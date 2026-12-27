@@ -21,6 +21,7 @@
 #include "documents.inc"
 #include "keymap.inc"  // the menu commands' keys: the defaults, the user's changes, the fixed keys (roadmap R57)
 #include "cmbw.inc"  // Cosmonarchy BW maps: tabs with the mod's data (src/mods/cmbw.cpp)
+#include "mod_maps.inc"  // maps with a mod of StarCraft: Remastered (File > Mod)
 #include "layout.inc"
 #include "menu_model.inc"
 #include "commands_core.inc"
@@ -66,6 +67,9 @@
 #include "views_data_buttons.inc"
 #include "data_model.inc"
 #include "data_nav.inc"  // the Data workspace's pins, back and forward, clipboard, menus and entry pictures
+#include "data_art.inc"  // the graphics of a mod: the Images tab's Graphics section and the command icons
+#include "data_scripts.inc"  // the animation scripts of a mod
+#include "data_overlays.inc"  // the overlay positions of a mod
 #include "data_pictures.inc"  // the Data pictures' model: the game's images, the image player, the timeline, the portraits
 #include "pathing_layer.inc"  // View > Display > Pathing, Scenario > Check pathing (the game's regions, the nooks and crannies)
 #include "terrain_flags_layer.inc"  // View > Display > Terrain flags (walkable, height, blocks view, buildable)

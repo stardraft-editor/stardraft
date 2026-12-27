@@ -154,7 +154,8 @@ public:
     virtual int& scroll() = 0;                       // the form's scroll in pixels (kept by the program: a tab switch resets it)
     virtual std::set<std::string>& hotFields() = 0;  // the fields under the mouse (the form's and the pictures')
     virtual bool hot(draw::Rect r) = 0;              // the mouse is over r
-    virtual bool projectOpen() = 0;                  // an EUD project is open (the text when no table loads)
+    virtual std::wstring noTableText() = 0;          // why there is no table to edit
+    virtual bool mapPreview() { return true; }       // a map shows the graphics values (a mod's tab has none)
     // The paint: before it (the program's click areas go), the Strings or Buttons tab (true: it is that tab, painted from
     // y down), and after it (what is drawn over the form).
     virtual void beforePaint() = 0;
@@ -174,6 +175,8 @@ public:
     // The program's parts, each from y down; each returns the y under it.
     virtual int widgets(draw::Canvas& c, int section, int x, int y, int w) = 0;  // a section's pictures
     virtual void soundButton(draw::Canvas& c, draw::Rect r, int sfx) = 0;
+    virtual void fieldMenu(draw::Canvas&, const DatField&, uint32_t /*v*/, draw::Rect) {}  // a button after a dropdown, at the place of the open button
+    virtual int graphics(draw::Canvas&, int y, int /*right*/, int /*labelW*/) { return y; }  // a mod's graphics (images.dat); the next y
     virtual int unitDisplay(draw::Canvas& c, int y) = 0;
     virtual int requirements(draw::Canvas& c, int x0, int y, int colW) = 0;
     virtual int mapPlayers(draw::Canvas& c, int x0, int y, int colW, int labelW, int rowH) = 0;
@@ -316,10 +319,7 @@ inline void DataFormView::paint(draw::Canvas& c) {
     if (host_.paintExtraTab(c, y)) {
     } else if (!tp) {
         c.text({x0, scale(40), rc.right - x0, rc.bottom},
-               host_.projectOpen() ? L"Could not read the .dat file of the game" :
-                                     L"To edit .dat files, use an EUD project.\r\n\r\nFile > Project > Convert map to project makes one. "
-                                     L"File > Project > Open project opens one.",
-               kDim, draw::kWrap);
+               host_.noTableText(), kDim, draw::kWrap);
     } else {
         const DatTable& t = *tp;
         const std::string& dat = t.schema().name;
@@ -327,7 +327,7 @@ inline void DataFormView::paint(draw::Canvas& c) {
         // Title: icon, name, id.
         int changedHere = 0;
         for (const auto& f : t.schema().fields) changedHere += f.covers(u) && t.changed(f, u);
-        const std::wstring name = entryName(dat, u);
+        const std::wstring name = datEntryName(dat, u);
         y = kitpaint::drawTitle(c, x0, y, rc.right - x0, host_.entryIcon(), true, host_.tabIcon(), name.empty() ? L"(unnamed)" : name,
                                 widen(dat) + L".dat entry " + std::to_wstring(u) +
                                     (changedHere ? L"  \x00B7  " + std::to_wstring(changedHere) + L" changed" : L""),
@@ -342,12 +342,12 @@ inline void DataFormView::paint(draw::Canvas& c) {
             return r.right;
         };
         // The name in the game: Rename (its stat_txt.tbl string, with colors), and a link to that string in Strings.
-        if (const int sid = host_.nameString(); sid > 0) {
+        if (const int sid = host_.nameString(); sid != 0) {  // (below 0: a mod's unit that has no name yet)
             const int lx = x0 + scale(52), ly = y - scale(12);
             const draw::Rect renameLink{lx, ly, lx + c.measure(L"Rename"), ly + scale(22)};
             const int right = link(lx, ly, scale(22), L"Rename", [this, sid, renameLink] { host_.rename(sid, renameLink); },
                                    L"Change the name that the game shows. Each entry that uses this string gets the new name.");
-            link(right + scale(16), ly, scale(22), L"String " + std::to_wstring(sid), [this, sid] { host_.openString(sid); },
+            if (sid > 0) link(right + scale(16), ly, scale(22), L"String " + std::to_wstring(sid), [this, sid] { host_.openString(sid); },
                  L"Open in Strings tab");
             y += scale(14);
         }
@@ -378,7 +378,7 @@ inline void DataFormView::paint(draw::Canvas& c) {
             // chip at the end of its row. Returns the right edge that is left for the row's note.
             // `minLeft`: where the chip may start at the most (a dropdown keeps its least width); no room: no chip.
             auto notOnMap = [&](const DatField& f, bool mod, int rowY, int minLeft = 0) {
-                if (!mod || stardraft::datFieldMapLook(dat, f.name) != stardraft::DatMapLook::NotShown) return colRight;
+                if (!mod || !host_.mapPreview() || stardraft::datFieldMapLook(dat, f.name) != stardraft::DatMapLook::NotShown) return colRight;
                 const std::wstring text = tr(L"Not shown on the map");
                 const int cw = c.measure(text) + scale(16);
                 if (colRight - cw < minLeft) return colRight;
@@ -429,8 +429,9 @@ inline void DataFormView::paint(draw::Canvas& c) {
                     kitpaint::drawPickFace(c, vb, note.empty() ? L"#" + std::to_wstring(v) : note, mod, !ro && host_.hot(vb),
                                            refDat.empty() ? draw::Image{} : host_.refIcon(refDat, v), int(v), !ro);
                     if (!ro) hits_.push_back({vb, f.index, -4});
+                    if (refDat == "iscript") host_.fieldMenu(c, f, v, {vb.right + scale(4), y + scale(2), vb.right + scale(4 + stardraft::kit::kIconBox), y + rowH - scale(2)});
                     const DatSchema* target = f.ref.empty() ? nullptr : DatSchema::find(f.ref);
-                    if (target && v < uint32_t(target->entries)) {  // follow it
+                    if ((target || f.ref == "buttons") && v < uint32_t(datEntries(f.ref)) && !datReserved(f.ref, int(v))) {  // follow it
                         const draw::Rect gt = kitpaint::square(
                             {vb.right + scale(4), y + scale(2), vb.right + scale(4 + stardraft::kit::kIconBox), y + rowH - scale(2)});
                         kitpaint::drawIconFace(c, gt, UiIcon::OpenExternal, kitpaint::Tone::Primary, false, host_.hot(gt));  // open: jump to the entry
@@ -463,7 +464,7 @@ inline void DataFormView::paint(draw::Canvas& c) {
                     const draw::Rect nt{fr.note.left, fr.note.top, std::max(fr.note.left, noteRight), fr.note.bottom};
 
                     const DatSchema* target = f.ref.empty() ? nullptr : DatSchema::find(f.ref);
-                    const bool isLink = has && target && v < uint32_t(target->entries);
+                    const bool isLink = has && target && v < uint32_t(datEntries(f.ref)) && !datReserved(f.ref, int(v));
                     c.text(nt, note, isLink ? kAccent : mod ? kGood : kDim, draw::kMiddle | draw::kEllipsis);
                     if (isLink) hits_.push_back({{nt.left, nt.top, std::min(nt.right, nt.left + c.measure(note)), nt.bottom}, f.index, -2});
                 }
@@ -477,6 +478,11 @@ inline void DataFormView::paint(draw::Canvas& c) {
                 }
             }
             if (y > fieldsTop) parts_.push_back({"fields " + std::to_string(si), {x0, fieldsTop, colRight, y}});
+            if (dat == "images" && si == 1) {  // (a mod's: under the fields, beside the animation)
+                const int top = y + scale(14), bottom = host_.graphics(c, top, colRight, labelW);
+                if (bottom > top) parts_.push_back({"graphics", {x0, top, colRight, bottom}}), y = bottom;
+                c.setFont(uiFont);
+            }
             if (twoCol) y = std::max(y, widgetsBottom);
             else if (const int wy = y + scale(14), wb = host_.widgets(c, si, lay.picX, wy, lay.picW); wb > wy)  // one column: under the fields
                 parts_.push_back({"pictures " + std::to_string(si), {lay.picX, wy, lay.picX + lay.picW, wb}}), y = wb;

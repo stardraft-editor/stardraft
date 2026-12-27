@@ -52,13 +52,15 @@ struct HdFrame {
 const HdFrame& hdFrame(int image, int frame) {
     static std::map<std::tuple<int, int, bool>, HdFrame> frames;
     static std::map<std::pair<int, bool>, std::unique_ptr<AnimImage>> anims;
+    static std::pair<std::wstring, int> kept;  // (a mod's graphics: made again when they change)
+    if (const auto now = dataArtKept(); kept != now) kept = now, frames.clear(), anims.clear();
     auto [it, fresh] = frames.try_emplace({image, frame, shellState().carbot});
     if (!fresh) return it->second;
     auto& anim = anims[{image, shellState().carbot}];
     if (!anim) {
         anim = std::make_unique<AnimImage>();
         std::string err;
-        if (!loadAnimImage(shellState().data, image, GraphicsQuality::HD2, *anim, err, shellState().carbot)) anim->frames.clear();
+        if (!dataArtOwn(image, *anim) && !loadAnimImage(shellState().data, image, GraphicsQuality::HD2, *anim, err, shellState().carbot)) anim->frames.clear();
     }
     HdFrame& f = it->second;
     if (anim->frames.empty() || frame < 0) return f;
@@ -300,6 +302,8 @@ LookRect hdFrameRect(int image, int frame, bool flip, const Sprite& s, int dx, i
 // A frame of the Warp Texture image (210) in HD2 art: the pixels of the frame, opaque.
 const Sprite* warpTexture(int, int frame) {
     static std::map<std::pair<int, bool>, Sprite> tex;
+    static std::pair<std::wstring, int> kept;
+    if (const auto now = dataArtKept(); kept != now) kept = now, tex.clear();
     auto [it, fresh] = tex.try_emplace({frame, shellState().carbot});
     Sprite& t = it->second;
     if (fresh && shellState().ed) {
@@ -462,6 +466,7 @@ int spriteSimPicture(const SpriteSim& sim, int owner, bool ground, Sprite& out) 
 // (-1: nothing pending), `kind` is what gave control back.
 // An attack repeats when the weapon's cooldown (weapons.dat Weapon Cooldown of the unit's weapon) has gone by since
 // the script attacked.
+int scriptsTab();  // (the IScript tab shows a long wait as long as it is)
 void simOrderStep(SpriteSim& sim, int image, int anim, int& pending, int& kind, int& sinceAttack) {
     if (sim.takeAttack()) sinceAttack = 0;
     else if (sinceAttack < 9999) ++sinceAttack;
@@ -473,7 +478,7 @@ void simOrderStep(SpriteSim& sim, int image, int anim, int& pending, int& kind, 
     }
     // Init that comes to a long wait: the unit is idle. The game does not start Init again (it makes the images
     // again: a building's shadow showed its first frame for a tick, once a second), so the sprite stays as it is.
-    if (const int h = sim.takeHandoff(); h && pending < 0 && !(h == 3 && anim == 0)) {
+    if (const int h = sim.takeHandoff(); h && pending < 0 && !(h == 3 && (anim == 0 || dataState().datTab == scriptsTab()))) {
         kind = h, pending = h == 2 ? 12 : 24;
         if (h == 1) {
             const int unit = unitOfImage(image), air = anim == 3 || anim == 6;
@@ -548,6 +553,7 @@ std::string imagePlayerRunText(int image, int anim, int ticks) {
 struct TimelineTick {
     int frame = 0;
     bool sound = false, attack = false;
+    size_t at = 0;  // the command that the script waits at from this tick on (0: it waits on)
 };
 std::vector<TimelineTick> animTimeline(int image, int anim, int maxTicks, bool& ends) {
     std::vector<TimelineTick> out;
@@ -555,7 +561,8 @@ std::vector<TimelineTick> animTimeline(int image, int anim, int maxTicks, bool& 
     if (!shellState().ed) return out;
     SpriteSim a = imagePlayerSim(image, anim, 0);
     // The constructor runs the first tick; what it played is the first step.
-    TimelineTick first{a.mainFrame(), !a.takeSounds().empty(), a.takeAttack()};
+    const auto at = [&a] { return a.ran() && !a.executed().empty() ? a.executed().back() : size_t(0); };
+    TimelineTick first{a.mainFrame(), !a.takeSounds().empty(), a.takeAttack(), at()};
     out.push_back(first);
     int pending = -1, kind = 0, sinceAttack = first.attack ? 0 : 99;
     for (int t = 1; t < maxTicks; ++t) {
@@ -571,7 +578,7 @@ std::vector<TimelineTick> animTimeline(int image, int anim, int maxTicks, bool& 
             ends = true;
             break;
         }
-        out.push_back({a.mainFrame(), !a.takeSounds().empty(), attack});
+        out.push_back({a.mainFrame(), !a.takeSounds().empty(), attack, at()});
     }
     return out;
 }

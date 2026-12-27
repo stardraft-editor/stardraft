@@ -722,7 +722,8 @@ std::string classicPlayerName(uint32_t g, const ClassicNames& names) {
 }
 
 namespace {
-uint32_t gUnitTypeCount = 233;  // (classicSetUnitTypeCount)
+uint32_t gUnitTypeCount = 233, gFirstNewUnit = 233;  // (classicSetUnitTypeCount)
+bool unitOutside(uint32_t v) { return v > 232 && (v < gFirstNewUnit || v >= gUnitTypeCount); }
 }
 
 std::string classicValueText(ClassicKind kind, uint32_t v, const ClassicNames& names) {
@@ -825,14 +826,17 @@ std::string classicActionText(const ClassicAction& a, const ClassicNames& names,
     return sentence(nullptr, &a, classicActionDef(a.type), names, scope);
 }
 
-void classicSetUnitTypeCount(uint32_t count) { gUnitTypeCount = std::max<uint32_t>(233, count); }
+bool classicCountsDeaths(bool condition, int type) {
+    return condition ? type == 5 || type == 8 || type == 15 || type == 18 : type == 20 || type == 36 || type == 45;
+}
+void classicSetUnitTypeCount(uint32_t count, uint32_t firstNew) { gUnitTypeCount = std::max<uint32_t>(233, count), gFirstNewUnit = firstNew; }
 
 bool classicEud(const ClassicCondition& c) {
     const ClassicDef* d = classicConditionDef(c.type);
     if (!d || c.internal == kMaskFlag) return true;
     for (const ClassicParam& p : d->params) {
         const uint32_t v = classicValue(c, p.field);
-        if ((p.kind == K::Player && v > 26) || (p.kind == K::Unit && v >= gUnitTypeCount)) return true;
+        if ((p.kind == K::Player && v > 26) || (p.kind == K::Unit && unitOutside(v))) return true;
     }
     return false;
 }
@@ -841,7 +845,7 @@ bool classicEud(const ClassicAction& a) {
     if (!d || a.internal == kMaskFlag) return true;
     for (const ClassicParam& p : d->params) {
         const uint32_t v = classicValue(a, p.field);
-        if ((p.kind == K::Player && v > 26) || (p.kind == K::Unit && v >= gUnitTypeCount)) return true;
+        if ((p.kind == K::Player && v > 26) || (p.kind == K::Unit && unitOutside(v))) return true;
     }
     return false;
 }

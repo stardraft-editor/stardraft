@@ -30,8 +30,9 @@ std::string shotBlockText(const TriggerCall& b) {
 std::string shotDataState() {
     DataModel& d = dataState();
     const DatTable* t = curTable();
+    if (d.mod && d.datTab == scriptsTab()) return sdlScriptsState();
     if (!t) return "data: no table";
-    const int entry = d.datTab >= 0 && size_t(d.datTab) < d.tabEntry.size() ? d.tabEntry[size_t(d.datTab)] : 0;
+    const int entry = d.entry;
     std::string s = "data: " + t->schema().name + " " + std::to_string(entry) + ":";
     int changed = 0;
     for (const DatField& f : t->schema().fields)
@@ -50,7 +51,7 @@ std::string shotDataState() {
         still += !drags;
     }
     if (!datapics::gHandles.empty()) s += "; " + std::to_string(datapics::gHandles.size()) + " handles, " + std::to_string(still) + " not dragged";
-    return s;
+    return s + sdlOverlaysState();
 }
 
 std::string shotTriggersState() {
@@ -396,6 +397,7 @@ std::string sdlShotUi() {
     }
     s += " cursor=" + cur;
     s += " tabs=" + std::to_string(gActive + 1) + "/" + std::to_string(gDocs.size()) + " project=" + (activeProject() ? "yes" : "no");
+    if (gLightCardVisible) s += " [" + gLight.state() + "]";
     if (gState.ed && gState.ed->isOpen()) {  // the map's parts (they stay when another workspace's commands run)
         int locs = 0;
         for (int i = 0; i < gState.ed->locationCount(); ++i) locs += gState.ed->locationUsed(i);
@@ -444,15 +446,17 @@ std::string sdlShotState() {
     const bool map = gState.ed && gState.ed->isOpen();
     if (gNewOpen && gWorkspace == Workspace::Map) return shotNewPageState();
     switch (gWorkspace) {
-    case Workspace::Data: return activeProject() ? shotDataState() : "";
+    case Workspace::Data: return activeProject() || activeGameMod() ? shotDataState() : "";
     case Workspace::Triggers: return activeProject() ? shotTriggersState() : "";
     case Workspace::ClassicTriggers: return map ? shotClassicState() : "";
     case Workspace::ClassicSettings: return map ? shotMapDataState() : "";
     case Workspace::Files:
+        if (activeGameMod()) return gSdlModFiles.state();
         return "files: search \"" + narrow(gFilesPage.searchText()) + "\", " + std::to_string(gFilesPage.gameSoundsShown()) + " game sounds; selected \"" +
                gFilesPage.selected() + "\"; " + std::to_string(gSoundAsks) + " plays, last \"" + gSoundAsked + "\"";
     case Workspace::Briefing: return map ? shotBriefingState() : "";
     case Workspace::AiScripts: return gSdlAiScripts.state();
+    case Workspace::Project: return activeGameMod() ? gSdlModPage.state() : map ? shotMapState() : "";
     default: return map ? shotMapState() : "";
     }
 }

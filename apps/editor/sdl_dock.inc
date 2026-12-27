@@ -17,7 +17,7 @@ void sdlFlushAssetDrops() {
 // A file dropped while the Assets workspace shows: a sound (WAV, OGG) goes into the map with the other files of the
 // drop; a map or a project opens as on the other workspaces (false); another file is named in the status bar.
 bool sdlAssetsDrop(const fs::path& f) {
-    if (gWorkspace != Workspace::Files) return false;
+    if (gWorkspace != Workspace::Files || activeGameMod()) return false;  // (a mod's Files page is of the mod, not of a map)
     std::wstring ext = f.extension().wstring();
     std::transform(ext.begin(), ext.end(), ext.begin(), ::towlower);
     std::error_code ec;
@@ -49,6 +49,17 @@ void sdlFileWatchTick() {
             shellPost([path, time, size, ok] {
                 asking = false;
                 if (ok && !sdlUiWaits() && !gHost->textInputOn()) fileWatchSeen(path, time, size);
+            });
+        }).detach();
+    }
+    static bool looking = false;  // (the open map's mod: core/mod_maps.inc)
+    if (const fs::path mod = looking || sdlUiWaits() ? fs::path() : tabMod(); !mod.empty()) {
+        looking = true;
+        std::thread([mod] {
+            const std::string stamp = modFilesStamp(mod);
+            shellPost([mod, stamp] {
+                looking = false;
+                if (!sdlUiWaits() && !gHost->textInputOn()) modMapSeen(mod, stamp, false);
             });
         }).detach();
     }

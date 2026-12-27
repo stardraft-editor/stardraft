@@ -172,6 +172,17 @@ bool sdlRuns(int id) {
     case ID_PROJ_ADDDOTS:
     case ID_PROJ_FOLDER:
     case ID_PROJ_SETTINGS:
+    case ID_GAMEMOD_NEW:  // (sdl_project.inc)
+    case ID_GAMEMOD_NEWMAP:
+    case ID_GAMEMOD_OPENMAP:
+    case ID_GAMEMOD_SHOW:
+    case ID_FILE_REOPEN_MOD:
+    case ID_GAMEMOD_OPEN:
+    case ID_GAMEMOD_EXPORT:
+    case ID_GAMEMOD_FOLDER:
+    case ID_GAMEMOD_START:
+    case ID_GAMEMOD_PACK:
+    case ID_GAMEMOD_LOADER:
     case ID_OPT_WINDOW:
     case ID_HELP_FEEDBACK:
     case ID_HELP_UPDATES:  // Check for updates (sdl_updates.inc)
@@ -290,7 +301,10 @@ bool pastLocksCommand(int id) {
 }
 
 // The commands of the features that the public builds do not have (ids.inc devFeatures).
-bool devCommand(int id) { return id == ID_MAP_HISTORY || id == ID_VIEW_TIMELINE || (id >= ID_THEME_SKIN && id < ID_THEME_SKIN + 3); }
+bool devCommand(int id) {
+    if ((id >= ID_GAMEMOD_NEW && id <= ID_GAMEMOD_SHOW) || id == ID_VIEW_MODLIGHT || id == ID_TOOLS_MODLIGHT) return true;  // (gameMods; File > Reopen as > Map with a mod is one of them)
+    return id == ID_MAP_HISTORY || id == ID_VIEW_TIMELINE || (id >= ID_THEME_SKIN && id < ID_THEME_SKIN + 3);
+}
 
 bool sdlEnabled(int id) {
     if (!sdlRuns(id) || (devCommand(id) && !devFeatures())) return false;
@@ -309,7 +323,15 @@ bool sdlEnabled(int id) {
     if (simBarShown() && id == ID_SYMMETRY_OPTIONS) return false;
     if (timelinePast() && pastLocksCommand(id)) return false;
     if (id >= ID_SIM_PLAY && id <= ID_SIM_CLOSE && !simCommandEnabled(id)) return false;  // (the bar's: while it shows)
-    if (mapCommand(id) && !docOpen()) return false;
+    if (mapCommand(id) && !docOpen() && !(activeGameMod() && gameModCommand(id))) return false;
+    if ((id == ID_GAMEMOD_EXPORT || id == ID_GAMEMOD_FOLDER) && !activeGameMod()) return false;
+    if (id == ID_GAMEMOD_PACK && !activeGameMod()) return false;
+    if (id == ID_TOOLS_MODLIGHT && !tabHasLightSettings()) return false;
+    if (id == ID_GAMEMOD_SHOW && tabMod().empty()) return false;
+    if ((id == ID_GAMEMOD_START || id == ID_GAMEMOD_NEWMAP || id == ID_GAMEMOD_OPENMAP) && anyTabMod().empty()) return false;  // (a map with a mod too)
+    if (id == ID_FILE_REOPEN_MOD && (!gDataOk || gState.data.isClassic() || !mapCanReopen())) return false;
+    if (id >= ID_GAMEMOD_START && id <= ID_GAMEMOD_LOADER && !modLoaderReady()) return false;
+    if ((id == ID_GAMEMOD_NEW || id == ID_GAMEMOD_OPEN) && !gDataOk) return false;
     if ((id == ID_EDIT_UNDO || id == ID_EDIT_REDO || id == ID_EDIT_HISTORY) && gWorkspace == Workspace::Help) return false;  // (GitHub 384)
     if (id == ID_EDIT_SNAPGRID && (gWorkspace != Workspace::Map || !canSnapToGrid(gState))) return false;  // (a selection in the map)
     if (id >= ID_EDIT_ARRANGE && id < ID_EDIT_ARRANGE + 12 && (gWorkspace != Workspace::Map || !canArrange(gState))) return false;  // (units to arrange)
@@ -325,7 +347,7 @@ bool sdlEnabled(int id) {
         return false;
     if (id == ID_PROJ_COMPILE && gBuilding) return false;  // (a build runs)
     if (mapMenuGrayed(id)) return false;                    // (Paste with no copy: core/map_edit_commands.inc)
-    return commandForMode(id, projectMode());
+    return activeGameMod() ? commandInMode(id) : commandForMode(id, projectMode());
 }
 
 // The top tool bar's icons are enabled as the menu items are (core/views_topbar.inc).
@@ -1406,6 +1428,7 @@ void sdlCommandShot(const std::string& name) {
                                                          {"options.unitsnap", ID_SNAP_UNITS},  // (Options > Units > Snap units to the grid)
                                                          {"options.stack", ID_OPT_STACK},  // (Options > Units > Can be on top of others)
                                                          {"options.tinticons", ID_OPT_TINTICONS},
+                                                         {"mod.start", ID_GAMEMOD_START}, {"mod.makeProgram", ID_GAMEMOD_PACK}, {"mod.downloadSamase", ID_GAMEMOD_LOADER}, {"mod.newMap", ID_GAMEMOD_NEWMAP}, {"mod.show", ID_GAMEMOD_SHOW},  // (File > Mod)
                                                          {"options.diagnostics", ID_OPT_DIAGNOSTICS},  // (Program options > Appearance > Unit icons)
                                                          {"view.pie", ID_PIE_PALETTE}};  // (View > Terrain pie palette)
     int id = -1;
@@ -1768,7 +1791,7 @@ void commandSdl(int id) {
     case ID_GO_BRIEFING: return command(ID_WS_BRIEFING);
     case ID_GO_PROPS: return command(ID_SCEN_PROPS);
     case ID_GO_ASSETS: return command(ID_WS_ASSETS);
-    case ID_GO_DATA: return command(activeProject() ? ID_WS_DATA : ID_SCEN_CLASSIC);
+    case ID_GO_DATA: return command(activeProject() || activeGameMod() ? ID_WS_DATA : ID_SCEN_CLASSIC);
     case ID_FILE_NEW: openNewPageSdl(-1); return;  // the start page (its cards: the kinds of maps and projects)
     case ID_PROJ_NEW: openNewPageSdl(1); return;   // the New page, an EUD project's choices
     case ID_OPT_WINDOW: showOptionsSdl(); return;
@@ -1860,11 +1883,11 @@ void commandSdl(int id) {
         return;
     case ID_DATA_TABLE:  // Ctrl+E: the Data workspace's Table view, or the entry's form again (sdl_data.inc); Map data's
         if (gWorkspace == Workspace::ClassicSettings) sdlClassicSetTable(!gClassicTableOn);
-        else if (activeProject()) sdlDataTableCommand();
+        else if (activeProject() || activeGameMod()) sdlDataTableCommand();
         return;
     case ID_DATA_ENTRY:
         if (gWorkspace == Workspace::ClassicSettings) sdlClassicSetTable(false);
-        else if (activeProject()) sdlDataTableCommand(0);
+        else if (activeProject() || activeGameMod()) sdlDataTableCommand(0);
         return;
     default:
         // (the workspaces in their order; a command this system does not run is gray in the menus, and its key does nothing)

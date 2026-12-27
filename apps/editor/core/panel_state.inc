@@ -42,6 +42,16 @@ void panelStore(PanelState& s) {
     if (a.ed) s.mirrors = a.ed->mirrors(), s.turns = a.ed->turns(), s.turnScale = a.ed->turnScale(), s.stableTurns = a.ed->stableTurns();
     if (a.ed) s.copyOptions = a.ed->copyOptions();
 }
+// The units that the map's game data does not have (another mod, or the mod changed) are not picked any more.
+void paletteDropUnknown() {
+    AppState& a = appState();
+    if (!a.ed || a.mode != Mode::Units) return;
+    const int count = int(a.ed->unitTypes().size());
+    if (!count) return;  // (no map is open in it yet)
+    std::vector<int>& chosen = shellPaletteChosen();
+    std::erase_if(chosen, [&](int v) { return v >= count; });
+    if (a.palette >= count) a.palette = chosen.empty() ? -1 : chosen.back();
+}
 void panelLoad(const PanelState& s) {
     AppState& a = appState();
     a.mode = s.mode;
@@ -50,6 +60,7 @@ void panelLoad(const PanelState& s) {
     a.otherBrushSize = s.otherBrushSize, a.otherBrushHeight = s.otherBrushHeight, a.otherBrushShape = s.otherBrushShape;
     a.toolByMode[int(s.mode)] = s.tool, a.sprayDensity = s.density, a.terrainRect = s.terrainRect;
     a.rotateBrush = s.rotateBrush;
+    paletteDropUnknown();
     if (a.ed) a.ed->setMirrors(s.mirrors), a.ed->setTurns(s.turns), a.ed->setTurnScale(s.turnScale), a.ed->setStableTurns(s.stableTurns);
     if (a.ed) a.ed->setCopyOptions(s.copyOptions);
     if (s.tiles && s.tilesGrid && s.tilesPanel) gTiles = s.tiles, gTilesGrid = s.tilesGrid, gTilesPanel = s.tilesPanel;

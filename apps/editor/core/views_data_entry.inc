@@ -9,7 +9,8 @@ enum class DataEntryRead { Empty, Number, NotNumber };
 
 // Reads the typed text as a value of at most `maxValue`. Decimal, or hex with 0x (wcstoull's base 0). With a `scale`
 // above 1 (fieldShownScale: hit points), the text is in the shown unit, with decimals, and the value is it times that.
-DataEntryRead dataReadEntry(const std::wstring& text, uint32_t maxValue, uint32_t& value, uint32_t scale = 1) {
+// `isSigned`: a number below 0 is stored as the field's bytes hold it (-5 in 16 bits: 65531), at least the lowest it can hold.
+DataEntryRead dataReadEntry(const std::wstring& text, uint32_t maxValue, uint32_t& value, uint32_t scale = 1, bool isSigned = false) {
     if (text.empty()) return DataEntryRead::Empty;
     if (scale > 1) {  // a value in the shown unit (hit points), decimals too: as stored
         wchar_t* end = nullptr;
@@ -19,6 +20,12 @@ DataEntryRead dataReadEntry(const std::wstring& text, uint32_t maxValue, uint32_
         return DataEntryRead::Number;
     }
     wchar_t* end = nullptr;
+    if (isSigned && text[0] == L'-') {
+        const unsigned long long below = std::wcstoull(text.c_str() + 1, &end, 0);
+        if (text.size() < 2 || !std::iswdigit(text[1]) || !end || *end != 0) return DataEntryRead::NotNumber;
+        value = uint32_t(0 - std::min<unsigned long long>(below, maxValue / 2 + 1)) & maxValue;
+        return DataEntryRead::Number;
+    }
     const unsigned long long v = std::wcstoull(text.c_str(), &end, 0);
     if (!end || *end != 0) return DataEntryRead::NotNumber;
     value = uint32_t(std::min<unsigned long long>(v, maxValue));

@@ -23,9 +23,9 @@ at its start.
 
 ### Workspace and tabs
 
-- DAT-1: The Data workspace edits the data of the open EUD project. A classic map has no Data workspace in its rail: it
+- DAT-1: The Data workspace edits the data of the open EUD project, or the .dat files of a game mod (game-mods.md, SCR-16). A classic map has no Data workspace in its rail: it
   has the Map data page.
-- DAT-2: With no project open, no table loads. The form shows no entry and the References panel shows nothing.
+- DAT-2: With no project or game mod open, no table loads. The form shows no entry and the References panel shows nothing.
 - DAT-3: The tabs are the ten .dat files in this order: Units, Weapons, Flingy, Sprites, Images, Upgrades, Tech data,
   Orders, SFX data, Port data. Then come Strings and Buttons (`datTitle`, `tabTitle` in `core/data_model.inc`).
 - DAT-4: A tab shows its icon, its name and its entry count. The count is the schema's: units 228, weapons 130, flingy
@@ -367,8 +367,8 @@ at its start.
 ## Non-goals
 
 - Editing a mod's own data format (.datex) is not done here (the workspace reads `.dat` files only).
-- Writing the changed .dat files into the map as files. Only the epScript output exists.
-- Editing the iscript code, the GRP frames, or the tbl files of the other tables (images.tbl, sfxdata.tbl, portdata.tbl).
+- Writing a project's changed .dat files into the map as files. Only the epScript output exists. (A game mod is its .dat files: game-mods.md.)
+- Editing the iscript code (in a game mod: game-mods.md, SCR-72 to SCR-81), the GRP frames, or the tbl files of the other tables (images.tbl, sfxdata.tbl, portdata.tbl).
 - A line-by-line diff or history view of the edits.
 - The classic map's Map data page. It belongs to the map pages (map-view.md).
 - Sounds, music and the map's own strings (assets.md).

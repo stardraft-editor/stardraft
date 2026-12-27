@@ -195,6 +195,13 @@ bool Editor::open(const std::filesystem::path& path, std::string& error) {
     return true;
 }
 
+bool Editor::reloadUnitData(std::string& error) {
+    UnitTypes types;
+    if (!types.load(data_, error) || !unitSprites_.load(data_, error)) return false;
+    types_ = std::move(types);
+    return unitDataLoaded_ = true;
+}
+
 bool Editor::openChk(const Chk& chk, std::string& error) {
     clearMasks();
     finishFiles();

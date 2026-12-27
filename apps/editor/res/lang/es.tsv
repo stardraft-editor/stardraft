@@ -6127,3 +6127,357 @@ Units by type	Unidades por tipo
 Specific unit	Unidad específica
 one unit	una unidad
 one for each player	una para cada jugador
+New IScript	Nuevo IScript
+Mo&d (experimental)	Mo&d (experimental)
+&New mod…	&Nuevo mod…
+&Open mod…	&Abrir mod…
+&Export mod…	&Exportar mod…
+Open mod &folder	Abrir &carpeta del mod
+Could not open the mod	No se pudo abrir el mod
+The mod is already open	El mod ya está abierto
+Opened the mod 	Mod abierto: 
+Open tab: mod	Pestaña abierta: mod
+Select empty mod folder	Seleccione una carpeta vacía para el mod
+Could not create the mod	No se pudo crear el mod
+Could not export the mod	No se pudo exportar el mod
+Exported the mod to 	Mod exportado a 
+Export mod	Exportar mod
+Select mod folder	Seleccione la carpeta del mod
+Select export folder	Seleccionar carpeta de exportación
+Could not save the mod	No se pudo guardar el mod
+&Start mod	&Iniciar mod
+&Build program…	&Crear programa…
+&Download Samase…	&Descargar Samase…
+&Duplicate as new entry	&Duplicar como entrada nueva
+Added entry 	Entrada añadida: 
+Could not add the entry	No se pudo añadir la entrada
+Extra entry	Entrada adicional
+Reserved	Reservado
+Samase starts and packs mods. Samase is a separate program by Neive.\r\n\r\nDownload samase64.exe (about 3 MB) from 	Samase inicia y empaqueta mods. Es un programa de Neive y no forma parte de StarDraft 2.\r\n\r\n¿Descargar samase64.exe (unos 3 MB) de 
+Download Samase	Descargar Samase
+Downloading Samase…	Descargando Samase…
+Downloaded Samase	Samase descargado
+Could not download Samase	No se pudo descargar Samase
+Starting the mod…	Iniciando el mod…
+Could not start the mod	No se pudo iniciar el mod
+Building the program…	Creando el programa…
+Could not build the program	No se pudo crear el programa
+Built the program 	Programa creado: 
+Build program	Crear programa
+Program (*.exe)	Programa (*.exe)
+Extended	Ampliado
+Wireframe mode	Modo de esquema
+Command icon	Icono de orden
+Linked button set	Conjunto de botones vinculado
+Speed multiplier	Multiplicador de velocidad
+Extended flags	Indicadores ampliados
+Turret max angle	Ángulo máximo de la torreta
+Bunker range bonus	Alcance adicional en búnker
+Death timer	Temporizador de muerte
+Other rank text	Otro texto de rango
+Max energy	Energía máxima
+Infestation hit points %	% de vida para infestar
+Cloak technology	Tecnología de camuflaje
+Cloak energy change	Cambio de energía al camuflarse
+AI flags	Indicadores de IA
+Segmented	Segmentado
+Gradual	Gradual
+AI	IA
+Attack speed upgrade	Mejora de velocidad de ataque
+No attack on cloaked units	No ataca unidades camufladas
+Other training text	Otro texto de entrenamiento
+Other rank text 1	Otro texto de rango 1
+Other rank text 2	Otro texto de rango 2
+Hide kills	Ocultar bajas
+Can rally	Puede fijar punto de reunión
+No AI town	Sin ciudad de IA
+AI town unit	Unidad de ciudad de la IA
+No campaign AI region	Sin región de IA en campañas
+Join AI region	Unirse a la región de IA
+Burrow when idle	Enterrarse en reposo
+Siege mode when idle	Modo asedio en reposo
+Defend nearby units	Defender unidades cercanas
+Build in any town	Construir en cualquier ciudad
+Bunker placement	Colocación de búnker
+Turret placement	Colocación de torreta
+Extra town hall placement	Colocación de segundo centro
+New town region	Nueva región de ciudad
+Small placement area	Área de colocación pequeña
+Choke defense	Defensa de paso estrecho
+1 tile spacing	1 casilla de espacio
+2 tile spacing	2 casillas de espacio
+Same type spread	Separar del mismo tipo
+All types spread	Separar de todos los tipos
+No town center mask	Sin máscara del centro
+Near unpowered buildings	Cerca de edificios sin energía
+Bunker chokes	Pasos con búnker
+Creep Colony chokes	Pasos con Creep Colony
+Unsafe areas	Zonas inseguras
+No extra space	Sin espacio adicional
+Near resource buildings	Cerca de edificios de recursos
+Near resources	Cerca de recursos
+Spread check	Comprobar la separación
+Prefer unpowered areas	Preferir zonas sin energía
+New entries need all mod .dat files in the Samase extended format. You cannot undo this change.	Las entradas nuevas necesitan todos los archivos .dat del mod en el formato ampliado de Samase. Este cambio no se puede deshacer.
+Change the .dat files?	¿Cambiar los archivos .dat?
+Change files	Cambiar archivos
+Neive, for Samase and Tatti 3, which make the game mods possible	Neive, por Samase y Tatti 3, que hacen posibles los mods del juego
+Neive	Neive
+400 (200 supply)	400 (200 de suministro)
+Map point: x, y	Punto del mapa: x, y
+Map point…	Punto del mapa…
+Custom number…	Número personalizado…
+Could not add the plugin	No se pudo añadir el plugin
+Could not remove the plugin	No se pudo quitar el plugin
+Could not change the map	No se pudo cambiar el mapa
+Could not save the settings	No se pudieron guardar los ajustes
+Edit settings as text	Editar los ajustes como texto
+Format: 	Formato: 
+32 pixels per tile	32 píxeles por casilla
+Map locations	Locations del mapa
+Maps (*.scx;*.scm)	Mapas (*.scx;*.scm)
+Map .dat files	Archivos .dat de mapas
+Mod	Mod
+More players	Más jugadores
+Open iscript.txt	Abrir iscript.txt
+Add .dat files to map	Poner archivos .dat en un mapa
+Add .dat files to map…	Poner archivos .dat en un mapa…
+Added .dat files to the map: 	Archivos .dat puestos en el mapa: 
+Search orders	Buscar órdenes
+Select a block to see its description	Selecciona un bloque para ver su descripción
+Supply	Suministros
+Zerg maximum	Máximo zerg
+Terran maximum	Máximo terran
+Protoss maximum	Máximo protoss
+Mod problems	Problemas del mod
+Enter two numbers from 0 to 8192, such as 512, 1024	Escribe dos números de 0 a 8192, por ejemplo 512, 1024
+Timed units	Unidades temporales
+a number	un número
+unit: time, unit: time	unidad: tiempo, unidad: tiempo
+unit, unit	unidad, unidad
+the Mod page: maps and plugins	la página Mod: mapas y plugins
+Return cargo for all workers	Devolver carga funciona con cada obrero
+Unit training in Zerg buildings	Los edificios zerg pueden entrenar unidades
+Rally point	Punto de reunión
+Rally point units	Unidades con punto de reunión
+Rally point orders	Órdenes en el punto de reunión
+Half supply in tooltips	Las descripciones muestran medio suministro
+stat_txt.tbl tooltips	Descripciones de stat_txt.tbl
+Color, enabled	Color, activado
+Color, disabled	Color, desactivado
+Color, active	Color, activo
+Color, in use	Color, en uso
+Lighting	Iluminación
+Start color	Color al inicio
+End color	Color al final
+Cycle frames	Fotogramas de un ciclo
+Always Brood War	Siempre Brood War
+Keep game shaders	Mantener los shaders del juego
+AI script commands (aise)	Comandos de scripts de IA (aise)
+Settings and map .dat files (mtl)	Ajustes y archivos .dat en mapas (mtl)
+IScript as text (aice)	Iscript como texto (aice)
+No room for %zu game scripts	No hay sitio para %zu scripts del juego
+New ma&p	Nuevo &mapa
+Open map with mod…	Abrir mapa con el mod…
+Open map with mod	Abrir mapa con el mod
+&Map with mod…	Mapa con un &mod…
+Mod &lighting	I&luminación del mod
+Showed the mod lighting	Iluminación del mod mostrada
+Hid the mod lighting	Iluminación del mod oculta
+ with the mod 	 con el mod 
+ without its mod	 sin su mod
+A map with a mod cannot be shared	Un mapa con un mod no se puede compartir
+Mod 	Mod 
+Edit m&od lighting	Editar iluminación del m&od
+Mod lighting	Iluminación del mod
+First color	Primer color
+Second color	Segundo color
+Change over time	Cambiar con el tiempo
+New map	Mapa nuevo
+Start the game with this map	Iniciar el juego con este mapa
+Go to open map	Ir al mapa abierto
+Could not change the list	No se pudo cambiar la lista
+&Go to mod	I&r al mod
+Could not change the .dat files	No se pudieron cambiar los archivos .dat
+Buttons and requirements need all mod .dat files in the Samase extended format. You cannot undo this change.	Los botones y requisitos necesitan todos los archivos .dat del mod en el formato extendido de Samase. Este cambio no se puede deshacer.
+Could not read the mod buttons: 	No se pudieron leer los botones del mod: 
+A button set can have 255 buttons	Un conjunto de botones puede tener 255 botones
+Layer	Capa
+Frame	Fotograma
+Loading…	Cargando…
+Mod file	Archivo del mod
+Game file	Archivo del juego
+Export	Exportar
+Colors	Colores
+Bright parts	Partes brillantes
+Player color	Color del jugador
+Glow	Resplandor
+Normals	Normales
+Specular	Especular
+Ambient occlusion	Oclusión ambiental
+Depth	Profundidad
+Importing	Importando
+Exporting	Exportando
+Copying	Copiando
+Resetting	Restableciendo
+Changing	Cambiando
+Imported pictures: 	Imágenes importadas: 
+Imported frames: 	Fotogramas importados: 
+Exported pictures: 	Imágenes exportadas: 
+Copied the graphics from HD	Copiado de HD
+Reset the graphics	Gráficos restablecidos
+Restored the previous version	Versión anterior restaurada
+Could not change the graphics: 	No se pudieron cambiar los gráficos: 
+PNG pictures…	Imágenes PNG…
+Import a folder of pictures, such as diffuse_000.png	Importar una carpeta de imágenes, como diffuse_000.png
+GRP file…	Archivo GRP…
+Select picture folder	Seleccionar carpeta de imágenes
+Select the folder for the pictures	Selecciona la carpeta para las imágenes
+Select GRP file	Seleccionar archivo GRP
+Export each frame as a PNG picture	Exportar cada fotograma como imagen PNG
+Copy from HD	Copiar de HD
+Resize the HD graphics to this size	Escalar los gráficos HD a este tamaño
+Reset to the game graphics	Restablecer los gráficos del juego
+Previous version	Versión anterior
+Restore the graphics before the last change	Restaurar los gráficos anteriores al último cambio
+Could not change the icon: 	No se pudo cambiar el icono: 
+Export icon	Exportar icono
+Select icon picture	Selecciona la imagen del icono
+Replace icon…	Reemplazar icono…
+Change this icon in all buttons and entries	Cambiar este icono en todos los botones y entradas
+New icon…	Icono nuevo…
+New icon	Icono nuevo
+Export icon…	Exportar icono…
+Reset icon	Restablecer icono
+Icon picture	Imagen del icono
+Edit IScript	Editar IScript
+Edit script	Editar script
+Edit IScript…	Editar IScript…
+Copy to new IScript	Copiar a un IScript nuevo
+Give this image a separate IScript	Esta imagen recibe un IScript propio
+Reset IScript	Restablecer IScript
+Reset to the game IScript	Restablecer el IScript del juego
+Script	Script
+Images with this IScript: 	Imágenes con este IScript: 
+Changed the IScript	IScript cambiado
+Could not change the IScript: 	No se pudo cambiar el IScript: 
+Added IScript 	IScript añadido: 
+Restored the game IScript	IScript restablecido
+Could not add an IScript	No se pudo añadir un IScript
+Could not change the image IScript	No se pudo cambiar el IScript de la imagen
+Could not read the mod IScripts: 	No se pudieron leer los IScripts del mod: 
+Open IScript	Abrir IScript
+Time and order	Tiempo y orden
+Attack	Ataque
+Add images and sprites	Añadir imágenes y sprites
+Hide image	Ocultar imagen
+Show image	Mostrar imagen
+End and remove image	Terminar y quitar imagen
+Edit this step as text	Edita este paso como texto
+Animations	Animaciones
+Labels	Etiquetas
+Steps	Pasos
+Last step	Último paso
+Add sound	Añadir sonido
+Change the last step	Cambiar el último paso
+Edit step	Editar paso
+Duplicate step	Duplicar paso
+Animation timeline	Línea de tiempo de la animación
+Change the wait	Cambiar la espera
+Use this frame in the selected step	Mostrar este fotograma en el paso seleccionado
+Add a step with this frame	Añadir un paso con este fotograma
+Add to IScript	Añadir al IScript
+Animation	Animación
+Could not find the IScript	No se encontró el IScript
+Frames	Fotogramas
+Play with image	Reproducir con imagen
+Remove animation from IScript	Quitar animación del IScript
+Make separate copy	Crear copia propia
+Shared with: 	Compartido con: 
+Give this animation separate steps	Esta animación recibe pasos propios
+Show frame	Mostrar fotograma
+Show frame + tileset	Mostrar fotograma + tileset
+Wait random time	Esperar tiempo aleatorio
+Set X offset	Fijar desplazamiento X
+Set Y offset	Fijar desplazamiento Y
+Set offset	Fijar desplazamiento
+Mirror image	Reflejar imagen
+Use main image frame	Usar fotograma de imagen principal
+Show engine frame	Mostrar fotograma de motor
+Show engine frame set	Mostrar grupo de motor
+Show warp-in frame	Mostrar fotograma de teletransporte
+Go to	Ir a
+If chance (of 255)	Si probabilidad (de 255)
+Run and return	Ejecutar y volver
+Wait for next order	Esperar la siguiente orden
+Block order changes	Bloquear cambios de orden
+Allow order changes	Permitir cambios de orden
+Send order signal	Enviar señal a la orden
+Clear order signal	Borrar señal de la orden
+If target in range	Si el objetivo está al alcance
+If target direction	Si dirección del objetivo
+If direction	Si dirección
+If building in air	Si el edificio está en el aire
+If carrying powerup	Si se lleva el powerup
+Play random sound	Reproducir sonido aleatorio
+Play sound from range	Reproducir sonido de un rango
+Attack with target weapon	Atacar con arma para el objetivo
+Attack with weapon type	Atacar con tipo de arma
+Melee attack with sound	Ataque cuerpo a cuerpo con sonido
+Fire weapon	Disparar arma
+Attack from distance ahead	Atacar desde más adelante
+Allow next attack	Permitir siguiente ataque
+Deal missile damage	Infligir daño del misil
+Deal damage to ground	Infligir daño al suelo
+Add image on top	Añadir imagen encima
+Add image below	Añadir imagen debajo
+Add image on top, special offset	Imagen encima, desplazamiento especial
+Add image below, special offset	Imagen debajo, desplazamiento especial
+Add image on top, by overlay	Imagen encima, por overlay
+Add image below, by overlay	Imagen debajo, por overlay
+Add next image below	Añadir imagen siguiente debajo
+Add sprite on top	Añadir sprite encima
+Add sprite below	Añadir sprite debajo
+Add sprite on top layer	Añadir sprite en capa superior
+Add sprite on lowest layer	Añadir sprite en capa inferior
+Add sprite on open ground	Añadir sprite en suelo libre
+Add sprite below, same direction	Sprite debajo, misma dirección
+Add sprite on top, by overlay	Sprite encima, por overlay
+Create flingy	Crear flingy
+Add gas smoke	Añadir humo de gas
+Set speed	Fijar velocidad
+Set direction	Fijar dirección
+Turn right	Girar a la derecha
+Turn left	Girar a la izquierda
+Turn right or left	Girar a derecha o izquierda
+Turn right without target	Girar a la derecha sin objetivo
+Set start direction	Fijar dirección inicial
+Remove sound	Quitar sonido
+ticks	ticks
+Search IScript	Buscar en IScript
+Could not change the file	No se pudo cambiar el archivo
+Select file for 	Selecciona el archivo para 
+Replacing	Reemplazando
+Extract file	Extraer archivo
+Could not save the file	No se pudo guardar el archivo
+Search files	Buscar archivos
+In mod	En el mod
+No files	No hay archivos
+Replace the file in the mod	Reemplazar el archivo en el mod
+Removed from the mod: 	Quitado del mod: 
+Reset to the game file	Restablecer al archivo del juego
+Remove file from mod	Quitar archivo del mod
+Restore the file before the last change	Restaurar el archivo anterior al último cambio
+Could not change the positions: 	No se pudieron cambiar las posiciones: 
+Enter a number from -128 to 127	Introduce un número de -128 a 127
+Overlay positions	Posiciones de superposiciones
+ images	 imágenes
+All images with this file share the positions	Todas las imágenes con este archivo comparten las posiciones
+Change all frames	Cambiar todos los fotogramas
+Move the point in all frames	Mover el punto en todos los fotogramas
+Enable this point	Activar este punto
+Disable this point	Desactivar este punto
+Reset to the game positions	Restablecer a las posiciones del juego
+the Files page: game and mod files	la página Archivos: los archivos del juego y del mod
+tick	tick
+Source	Origen

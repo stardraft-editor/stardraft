@@ -45,6 +45,11 @@ void sdlUndoSteps(bool redo, size_t steps) {
         if (aiUndo(redo, steps)) setMessage(historyMessage(redo, steps, name)), gSdlAiScripts.invalidate();
         return;
     }
+    if (modPageShows()) {  // the Mod page's settings (core/views_mod_page.inc)
+        const std::wstring name = steps == 1 ? workspaceNextStep(redo) : std::wstring();
+        if (modPageUndo(redo, steps)) setMessage(historyMessage(redo, steps, name)), gSdlModPage.invalidate();
+        return;
+    }
     if (gWorkspace == Workspace::Files && mediaUndoFirst(redo)) {  // the music tracks' and dot images' steps (core/media_model.inc)
         for (size_t k = 0; k < steps && mediaUndoFirst(redo); ++k) mediaUndo(redo);
         gFilesPage.invalidate();

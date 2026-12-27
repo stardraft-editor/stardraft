@@ -6127,3 +6127,357 @@ Units by type	Юниты по типу
 Specific unit	Конкретный юнит
 one unit	один юнит
 one for each player	по одному для каждого игрока
+New IScript	Новый IScript
+Mo&d (experimental)	Мо&д (экспериментально)
+&New mod…	&Новый мод…
+&Open mod…	&Открыть мод…
+&Export mod…	&Экспортировать мод…
+Open mod &folder	Открыть &папку мода
+Could not open the mod	Не удалось открыть мод
+The mod is already open	Мод уже открыт
+Opened the mod 	Открыт мод: 
+Open tab: mod	Открытая вкладка: мод
+Select empty mod folder	Выберите пустую папку для мода
+Could not create the mod	Не удалось создать мод
+Could not export the mod	Не удалось экспортировать мод
+Exported the mod to 	Мод экспортирован в 
+Export mod	Экспортировать мод
+Select mod folder	Выберите папку мода
+Select export folder	Выберите папку для экспорта
+Could not save the mod	Не удалось сохранить мод
+&Start mod	&Запустить мод
+&Build program…	&Собрать программу…
+&Download Samase…	&Скачать Samase…
+&Duplicate as new entry	&Дублировать как новую запись
+Added entry 	Добавлена запись 
+Could not add the entry	Не удалось добавить запись
+Extra entry	Дополнительная запись
+Reserved	Зарезервировано
+Samase starts and packs mods. Samase is a separate program by Neive.\r\n\r\nDownload samase64.exe (about 3 MB) from 	Samase запускает и упаковывает моды. Это программа Neive, она не является частью StarDraft 2.\r\n\r\nСкачать samase64.exe (около 3 МБ) с 
+Download Samase	Скачать Samase
+Downloading Samase…	Скачивание Samase…
+Downloaded Samase	Samase скачан
+Could not download Samase	Не удалось скачать Samase
+Starting the mod…	Запуск мода…
+Could not start the mod	Не удалось запустить мод
+Building the program…	Создание программы…
+Could not build the program	Не удалось создать программу
+Built the program 	Создана программа 
+Build program	Создать программу
+Program (*.exe)	Программа (*.exe)
+Extended	Расширенные
+Wireframe mode	Режим каркаса
+Command icon	Значок команды
+Linked button set	Связанный набор кнопок
+Speed multiplier	Множитель скорости
+Extended flags	Расширенные флаги
+Turret max angle	Наибольший угол башни
+Bunker range bonus	Бонус дальности в бункере
+Death timer	Таймер смерти
+Other rank text	Другой текст звания
+Max energy	Максимум энергии
+Infestation hit points %	% здоровья для заражения
+Cloak technology	Технология маскировки
+Cloak energy change	Изменение энергии при маскировке
+AI flags	Флаги ИИ
+Segmented	По частям
+Gradual	Плавно
+AI	ИИ
+Attack speed upgrade	Улучшение скорости атаки
+No attack on cloaked units	Не атакует замаскированных
+Other training text	Другой текст обучения
+Other rank text 1	Другой текст звания 1
+Other rank text 2	Другой текст звания 2
+Hide kills	Скрыть убийства
+Can rally	Может задать точку сбора
+No AI town	Без города ИИ
+AI town unit	Юнит города ИИ
+No campaign AI region	Без региона ИИ в кампаниях
+Join AI region	Войти в регион ИИ
+Burrow when idle	Закапываться в покое
+Siege mode when idle	Осадный режим в покое
+Defend nearby units	Защищать ближайших юнитов
+Build in any town	Строить в любом городе
+Bunker placement	Размещение как бункер
+Turret placement	Размещение как турель
+Extra town hall placement	Размещение как второй центр
+New town region	Новая область города
+Small placement area	Малая область размещения
+Choke defense	Защита прохода
+1 tile spacing	1 клетка отступа
+2 tile spacing	2 клетки отступа
+Same type spread	Отдалять от того же типа
+All types spread	Отдалять от всех типов
+No town center mask	Без маски центра города
+Near unpowered buildings	Рядом со зданиями без энергии
+Bunker chokes	Проходы с бункерами
+Creep Colony chokes	Проходы с Creep Colony
+Unsafe areas	Опасные области
+No extra space	Без отступа
+Near resource buildings	Рядом с ресурсными зданиями
+Near resources	Рядом с ресурсами
+Spread check	Проверять отдаление
+Prefer unpowered areas	Предпочитать области без энергии
+New entries need all mod .dat files in the Samase extended format. You cannot undo this change.	Для новых записей все файлы .dat мода должны быть в расширенном формате Samase. Это изменение нельзя отменить.
+Change the .dat files?	Изменить файлы .dat?
+Change files	Изменить файлы
+Neive, for Samase and Tatti 3, which make the game mods possible	Neive — за Samase и Tatti 3, благодаря которым возможны моды игры
+Neive	Neive
+400 (200 supply)	400 (200 припасов)
+Map point: x, y	Точка карты: x, y
+Map point…	Точка карты…
+Custom number…	Своё число…
+Could not add the plugin	Не удалось добавить плагин
+Could not remove the plugin	Не удалось убрать плагин
+Could not change the map	Не удалось изменить карту
+Could not save the settings	Не удалось сохранить настройки
+Edit settings as text	Изменить настройки как текст
+Format: 	Формат: 
+32 pixels per tile	32 пикселя на клетку
+Map locations	Локации карты
+Maps (*.scx;*.scm)	Карты (*.scx;*.scm)
+Map .dat files	Файлы .dat карт
+Mod	Мод
+More players	Другие игроки
+Open iscript.txt	Открыть iscript.txt
+Add .dat files to map	Поместить файлы .dat в карту
+Add .dat files to map…	Поместить файлы .dat в карту…
+Added .dat files to the map: 	Файлы .dat помещены в карту: 
+Search orders	Поиск приказов
+Select a block to see its description	Выберите блок, чтобы увидеть описание
+Supply	Припасы
+Zerg maximum	Максимум зергов
+Terran maximum	Максимум терранов
+Protoss maximum	Максимум протоссов
+Mod problems	Проблемы мода
+Enter two numbers from 0 to 8192, such as 512, 1024	Введите два числа от 0 до 8192, например 512, 1024
+Timed units	Временные юниты
+a number	число
+unit: time, unit: time	юнит: время, юнит: время
+unit, unit	юнит, юнит
+the Mod page: maps and plugins	страница «Мод»: карты и плагины
+Return cargo for all workers	Возврат груза работает для каждого рабочего
+Unit training in Zerg buildings	Здания зергов могут обучать юнитов
+Rally point	Точка сбора
+Rally point units	Юниты с точкой сбора
+Rally point orders	Приказы у точки сбора
+Half supply in tooltips	Подсказки показывают половину припаса
+stat_txt.tbl tooltips	Подсказки из stat_txt.tbl
+Color, enabled	Цвет, доступна
+Color, disabled	Цвет, недоступна
+Color, active	Цвет, активна
+Color, in use	Цвет, используется
+Lighting	Освещение
+Start color	Цвет в начале
+End color	Цвет в конце
+Cycle frames	Кадров в цикле
+Always Brood War	Всегда Brood War
+Keep game shaders	Оставить шейдеры игры
+AI script commands (aise)	Команды скриптов ИИ (aise)
+Settings and map .dat files (mtl)	Настройки и файлы .dat карт (mtl)
+IScript as text (aice)	Iscript как текст (aice)
+No room for %zu game scripts	Нет места для скриптов игры: %zu
+New ma&p	Новая &карта
+Open map with mod…	Открыть карту с модом…
+Open map with mod	Открыть карту с модом
+&Map with mod…	Карта с &модом…
+Mod &lighting	&Освещение мода
+Showed the mod lighting	Освещение мода показано
+Hid the mod lighting	Освещение мода скрыто
+ with the mod 	 с модом 
+ without its mod	 без мода
+A map with a mod cannot be shared	Картой с модом нельзя поделиться
+Mod 	Мод 
+Edit m&od lighting	Изменить освещение м&ода
+Mod lighting	Освещение мода
+First color	Первый цвет
+Second color	Второй цвет
+Change over time	Менять со временем
+New map	Новая карта
+Start the game with this map	Запустить игру с этой картой
+Go to open map	Перейти к открытой карте
+Could not change the list	Не удалось изменить список
+&Go to mod	&Перейти к моду
+Could not change the .dat files	Не удалось изменить файлы .dat
+Buttons and requirements need all mod .dat files in the Samase extended format. You cannot undo this change.	Для кнопок и требований все файлы .dat мода должны быть в расширенном формате Samase. Это изменение нельзя отменить.
+Could not read the mod buttons: 	Не удалось прочитать кнопки мода: 
+A button set can have 255 buttons	В наборе может быть 255 кнопок
+Layer	Слой
+Frame	Кадр
+Loading…	Загрузка…
+Mod file	Файл мода
+Game file	Файл игры
+Export	Экспорт
+Colors	Цвета
+Bright parts	Яркие части
+Player color	Цвет игрока
+Glow	Свечение
+Normals	Нормали
+Specular	Блики
+Ambient occlusion	Фоновое затенение
+Depth	Глубина
+Importing	Импорт
+Exporting	Экспорт
+Copying	Копирование
+Resetting	Сброс
+Changing	Изменение
+Imported pictures: 	Импортировано изображений: 
+Imported frames: 	Импортировано кадров: 
+Exported pictures: 	Экспортировано изображений: 
+Copied the graphics from HD	Скопировано из HD
+Reset the graphics	Графика сброшена
+Restored the previous version	Предыдущая версия восстановлена
+Could not change the graphics: 	Не удалось изменить графику: 
+PNG pictures…	Изображения PNG…
+Import a folder of pictures, such as diffuse_000.png	Импорт папки с изображениями, например diffuse_000.png
+GRP file…	Файл GRP…
+Select picture folder	Выберите папку с изображениями
+Select the folder for the pictures	Выберите папку для изображений
+Select GRP file	Выберите файл GRP
+Export each frame as a PNG picture	Экспорт каждого кадра в PNG
+Copy from HD	Скопировать из HD
+Resize the HD graphics to this size	Масштабировать HD-графику до этого размера
+Reset to the game graphics	Вернуть графику игры
+Previous version	Предыдущая версия
+Restore the graphics before the last change	Вернуть графику до последнего изменения
+Could not change the icon: 	Не удалось изменить значок: 
+Export icon	Экспорт значка
+Select icon picture	Выберите изображение значка
+Replace icon…	Заменить значок…
+Change this icon in all buttons and entries	Изменить этот значок во всех кнопках и записях
+New icon…	Новый значок…
+New icon	Новый значок
+Export icon…	Экспорт значка…
+Reset icon	Сбросить значок
+Icon picture	Изображение значка
+Edit IScript	Изменить IScript
+Edit script	Изменить скрипт
+Edit IScript…	Изменить IScript…
+Copy to new IScript	Копировать в новый IScript
+Give this image a separate IScript	Это изображение получит собственный IScript
+Reset IScript	Сбросить IScript
+Reset to the game IScript	Вернуть IScript игры
+Script	Скрипт
+Images with this IScript: 	Изображений с этим IScript: 
+Changed the IScript	IScript изменён
+Could not change the IScript: 	Не удалось изменить IScript: 
+Added IScript 	Добавлен IScript 
+Restored the game IScript	IScript сброшен
+Could not add an IScript	Не удалось добавить IScript
+Could not change the image IScript	Не удалось изменить IScript изображения
+Could not read the mod IScripts: 	Не удалось прочитать IScript мода: 
+Open IScript	Открыть IScript
+Time and order	Время и порядок
+Attack	Атака
+Add images and sprites	Добавить изображения и спрайты
+Hide image	Скрыть изображение
+Show image	Показать изображение
+End and remove image	Завершить и убрать изображение
+Edit this step as text	Измените этот шаг в виде текста
+Animations	Анимации
+Labels	Метки
+Steps	Шаги
+Last step	Последний шаг
+Add sound	Добавить звук
+Change the last step	Изменить последний шаг
+Edit step	Изменить шаг
+Duplicate step	Дублировать шаг
+Animation timeline	Шкала времени анимации
+Change the wait	Изменить ожидание
+Use this frame in the selected step	Показать этот кадр в выбранном шаге
+Add a step with this frame	Добавить шаг с этим кадром
+Add to IScript	Добавить в IScript
+Animation	Анимация
+Could not find the IScript	IScript не найден
+Frames	Кадры
+Play with image	Проигрывать с изображением
+Remove animation from IScript	Удалить анимацию из IScript
+Make separate copy	Создать свою копию
+Shared with: 	Общее с: 
+Give this animation separate steps	Эта анимация получит собственные шаги
+Show frame	Показать кадр
+Show frame + tileset	Показать кадр + тайлсет
+Wait random time	Ждать случайное время
+Set X offset	Задать смещение X
+Set Y offset	Задать смещение Y
+Set offset	Задать смещение
+Mirror image	Отразить изображение
+Use main image frame	Взять кадр главного изображения
+Show engine frame	Показать кадр двигателя
+Show engine frame set	Показать набор двигателя
+Show warp-in frame	Показать кадр телепортации
+Go to	Перейти к
+If chance (of 255)	Если шанс (из 255)
+Run and return	Выполнить и вернуться
+Wait for next order	Ждать следующего приказа
+Block order changes	Запретить смену приказа
+Allow order changes	Разрешить смену приказа
+Send order signal	Послать сигнал приказу
+Clear order signal	Снять сигнал приказа
+If target in range	Если цель в радиусе
+If target direction	Если направление на цель
+If direction	Если направление
+If building in air	Если здание в воздухе
+If carrying powerup	Если бонус несут
+Play random sound	Воспроизвести случайный звук
+Play sound from range	Воспроизвести звук из диапазона
+Attack with target weapon	Атаковать оружием для цели
+Attack with weapon type	Атаковать типом оружия
+Melee attack with sound	Ближняя атака со звуком
+Fire weapon	Выстрелить из оружия
+Attack from distance ahead	Атаковать с точки впереди
+Allow next attack	Разрешить следующую атаку
+Deal missile damage	Нанести урон снаряда
+Deal damage to ground	Нанести урон земле
+Add image on top	Добавить изображение сверху
+Add image below	Добавить изображение снизу
+Add image on top, special offset	Изображение сверху, особое смещение
+Add image below, special offset	Изображение снизу, особое смещение
+Add image on top, by overlay	Изображение сверху, по оверлею
+Add image below, by overlay	Изображение снизу, по оверлею
+Add next image below	Добавить следующее изображение снизу
+Add sprite on top	Добавить спрайт сверху
+Add sprite below	Добавить спрайт снизу
+Add sprite on top layer	Добавить спрайт на верхний слой
+Add sprite on lowest layer	Добавить спрайт на нижний слой
+Add sprite on open ground	Добавить спрайт на свободную землю
+Add sprite below, same direction	Спрайт снизу, то же направление
+Add sprite on top, by overlay	Спрайт сверху, по оверлею
+Create flingy	Создать flingy
+Add gas smoke	Добавить газовый дым
+Set speed	Задать скорость
+Set direction	Задать направление
+Turn right	Повернуть вправо
+Turn left	Повернуть влево
+Turn right or left	Повернуть вправо или влево
+Turn right without target	Повернуть вправо без цели
+Set start direction	Задать начальное направление
+Remove sound	Удалить звук
+ticks	тиков
+Search IScript	Поиск в IScript
+Could not change the file	Не удалось изменить файл
+Select file for 	Выберите файл для 
+Replacing	Замена
+Extract file	Извлечь файл
+Could not save the file	Не удалось сохранить файл
+Search files	Поиск файлов
+In mod	В моде
+No files	Нет файлов
+Replace the file in the mod	Заменить файл в моде
+Removed from the mod: 	Удалено из мода: 
+Reset to the game file	Вернуть файл игры
+Remove file from mod	Удалить файл из мода
+Restore the file before the last change	Вернуть файл до последнего изменения
+Could not change the positions: 	Не удалось изменить положения: 
+Enter a number from -128 to 127	Введите число от -128 до 127
+Overlay positions	Положения наложений
+ images	 изобр.
+All images with this file share the positions	Все изображения с этим файлом используют общие положения
+Change all frames	Изменять все кадры
+Move the point in all frames	Перемещать точку во всех кадрах
+Enable this point	Включить эту точку
+Disable this point	Отключить эту точку
+Reset to the game positions	Вернуть положения игры
+the Files page: game and mod files	страница «Файлы»: файлы игры и мода
+tick	тик
+Source	Источник

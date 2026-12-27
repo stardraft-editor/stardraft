@@ -1,6 +1,7 @@
 #include "stardraft/ai_script.h"
 
 #include <algorithm>
+#include <bit>
 #include <cstring>
 #include <map>
 #include <set>
@@ -23,23 +24,62 @@ void set32(Bytes& b, size_t at, uint32_t v) {
 
 size_t paramSize(Param p) {
     switch (p) {
+    case Param::Choice:
     case Param::Byte:
     case Param::Compare:
     case Param::Then:
     case Param::Player:
     case Param::Priority:
+    case Param::Order:
     case Param::Percent: return 1;
+    case Param::Place:
     case Param::Dword: return 4;
+    case Param::Players:
     case Param::Text: return 0;  // (its length)
     default: return 2;
     }
 }
 uint32_t paramMax(Param p) {
+    if (p == Param::Players) {
+        uint32_t all = 0;
+        for (const auto& [n, words] : playerGroups()) all |= 1u << n;
+        return all;
+    }
     switch (paramSize(p)) {
     case 1: return p == Param::Compare ? 1 : p == Param::Then ? 2 : 0xFF;
     case 2: return 0xFFFF;
     default: return 0xFFFFFFFF;
     }
+}
+
+// A value (not a Text) as the file has it.
+void putArg(Bytes& out, Param p, uint32_t v) {
+    if (p == Param::Players) {
+        const size_t from = out.size();
+        for (const auto& [n, words] : playerGroups())
+            if (v & 1u << n) out.push_back(uint8_t(n | 0x80));  // (0x80: one more follows)
+        if (out.size() == from) out.push_back(13);
+        else out.back() &= 0x7F;
+    } else if (paramSize(p) == 1) out.push_back(uint8_t(v));
+    else if (paramSize(p) == 2) put16(out, v);
+    else put32(out, v);
+}
+void putTexts(Bytes& out, const CommandInfo& ci, const std::string& text, size_t k) {
+    const std::string s = textPart(text, k, textCount(ci));
+    out.insert(out.end(), s.begin(), s.end()), out.push_back(0);
+}
+bool hasBlock(const CommandInfo& ci) {
+    return std::any_of(ci.params.begin(), ci.params.end(), [](const ParamInfo& p) { return p.type == Param::Block; });
+}
+size_t commandSize(const CommandInfo& ci, const Command& c) {
+    size_t n = 1, texts = 0;
+    for (size_t k = 0; k < ci.params.size(); ++k) {
+        const Param p = ci.params[k].type;
+        if (p == Param::Text) n += textPart(c.text, texts++, textCount(ci)).size() + 1;
+        else if (p == Param::Players) n += std::max<size_t>(1, size_t(std::popcount(k < c.args.size() ? c.args[k] : 0)));
+        else n += paramSize(p);
+    }
+    return n;
 }
 
 std::string idText(uint32_t v) {
@@ -194,6 +234,120 @@ std::vector<CommandInfo> makeCommands() {
     add(0x6F, "allies_watch", T, "Expand at resource area {area} with {block}", {{P::Byte, "area"}, {P::Block, "block"}},
         "Expand at that resource area (below 9: a start location).");
     add(0x70, "try_townpoint", T, "If exactly {count} expansions, go to {block}", {{P::Byte, "count"}, {P::Block, "block"}}, "Go to the block when the AI has exactly that number of expansions.");
+
+    // The aise plugin's (github.com/neivv/aise 2.42.1, src/aiscript.rs). Not here: the ones that do nothing in Remastered
+    // (player_jump, remove_creep, ping, unit_name, lift_land), and those that a newer one replaces (0x8A, 0x96, 0xA3).
+    const char* V = "aise: values and banks";
+    const char* U = "aise: units";
+    const char* W = "aise: towns";
+    const char* S = "aise: flow and game";
+    const auto more = [&](uint8_t op, const char* name, const char* group, const char* sentence, std::vector<ParamInfo> params, const char* help) {
+        add(op, name, group, sentence, std::move(params), help);
+        c.back().plugin = "aise";
+    };
+    // (the modes: what a compare does, then what a change does. aise's bytes: 0x40 wait, 0x80 call)
+#define SD_AISE_IF "0=if at least|1=if at most|10=if exactly|64=wait until at least|65=wait until at most|74=wait until exactly|128=call if at least|129=call if at most|138=call if exactly"
+    static const char* const test = SD_AISE_IF;
+    static const char* const change = SD_AISE_IF "|7=set to|8=add|9=subtract|11=set to a random number below";
+    static const char* const setOnly = SD_AISE_IF "|7=set to";
+#undef SD_AISE_IF
+    static const char* const town = "255=this town|#";
+    static const char* const onOff = "0=off|1=on";
+    more(0x98, "bank_data", V, "Bank value {label} in {category}: {mode} {amount}, {block}",
+         {{P::Choice, "mode", change}, {P::Dword, "amount"}, {P::Text, "category"}, {P::Text, "label"}, {P::Block, "block"}},
+         "Compare or change a bank value. Save the bank keeps the values for the next game.");
+    more(0x95, "load_bank", V, "Load the bank {file}", {{P::Text, "file"}},
+         "Load the bank values from a file. In a multiplayer game, each player has a separate file. Different values drop players from the game.");
+    more(0x94, "save_bank", V, "Save the bank as {file}", {{P::Text, "file"}}, "Save the bank values to a file in Documents\\StarCraft\\save.");
+    more(0x74, "deaths", V, "Deaths of {players}, {units}: {mode} {amount}, {block}",
+         {{P::Players, "players"}, {P::Choice, "mode", change}, {P::Dword, "amount"}, {P::Units, "units"}, {P::Block, "block"}},
+         "Compare or change deaths. Map triggers use the same counters.");
+    more(0x7E, "kills_command", V, "Kills by {players} of {victims}, {units}: {mode} {amount}, {block}",
+         {{P::Players, "players"}, {P::Players, "victims"}, {P::Choice, "mode", change}, {P::Dword, "amount"}, {P::Units, "units"}, {P::Block, "block"}},
+         "Compare or change the aise kill counters for each pair of players.");
+    more(0xA0, "bw_kills", V, "Kills of {players}, {units}: {mode} {amount}, {block}",
+         {{P::Players, "players"}, {P::Choice, "mode", change}, {P::Dword, "amount"}, {P::Units, "units"}, {P::Block, "block"}}, "Compare or change the game kill counters.");
+    more(0x86, "resources", V, "{resource} of {players}: {mode} {amount}, {block}",
+         {{P::Players, "players"}, {P::Choice, "mode", change}, {P::Choice, "resource", "0=Minerals|1=Gas|2=Minerals and gas"}, {P::Dword, "amount"}, {P::Block, "block"}},
+         "Compare or change minerals and gas.");
+    more(0x84, "supply", V, "Supply of {players} ({kind}, {race}, {units}): {mode} {amount}, {block}",
+         {{P::Players, "players"}, {P::Choice, "mode", change}, {P::Word, "amount"}, {P::Choice, "kind", "0=provided|1=used|2=maximum|3=in units"}, {P::Units, "units"},
+          {P::Choice, "race", "0=Zerg|1=Terran|2=Protoss|16=all races|17=the race with the most"}, {P::Block, "block"}},
+         "Compare supply, or change the maximum supply. The unit list applies only to the supply in units.");
+    more(0x85, "time", V, "Game time: {mode} {amount} {unit}, {block}",
+         {{P::Choice, "mode", test}, {P::Dword, "amount"}, {P::Choice, "unit", "0=frames|1=game minutes"}, {P::Block, "block"}}, "Compare the time since the game started.");
+    more(0x80, "upgrade_jump", V, "{upgrade} of {players}: level {mode} {level}, {block}",
+         {{P::Players, "players"}, {P::Choice, "mode", change}, {P::Upgrade, "upgrade"}, {P::Byte, "level"}, {P::Block, "block"}}, "Compare or change an upgrade level.");
+    more(0x81, "tech_jump", V, "{tech} of {players}: {mode} {level}, {block}",
+         {{P::Players, "players"}, {P::Choice, "mode", change}, {P::Tech, "tech"}, {P::Byte, "level"}, {P::Block, "block"}}, "Compare or change the research state of a technology: 1 is researched, 0 is not.");
+    more(0x92, "tech_avail", V, "{tech} is available for {players}: {mode} {level}, {block}",
+         {{P::Players, "players"}, {P::Choice, "mode", change}, {P::Tech, "tech"}, {P::Byte, "level"}, {P::Block, "block"}}, "Compare or change the availability of a technology: 1 is available, 0 is not.");
+    more(0x8E, "unit_avail", V, "{unit} is available for {players}: {mode} {state}, {block}",
+         {{P::Players, "players"}, {P::Choice, "mode", setOnly}, {P::Choice, "state", onOff}, {P::Unit, "unit"}, {P::Block, "block"}}, "Compare or change the availability of a unit.");
+    more(0x7B, "bring_jump", U, "{players} brings {units} to {place} (and {radius} pixels around): {mode} {amount}, {block}",
+         {{P::Players, "players"}, {P::Choice, "mode", test}, {P::Dword, "amount"}, {P::Units, "units"}, {P::Place, "place"}, {P::Word, "radius"}, {P::Block, "block"}},
+         "Compare the number of units at a place.");
+    more(0x73, "issue_order", U, "Order {order} to {count} {units} at {place} (and {radius} pixels around), target {target} (and {target_radius} pixels around), {target_units}, {options}",
+         {{P::Order, "order"}, {P::Word, "count"}, {P::Units, "units"}, {P::Place, "place"}, {P::Word, "radius"}, {P::Place, "target"}, {P::Word, "target_radius"}, {P::Units, "target_units"},
+          {P::Choice16, "options", "0=at the point|1=at enemies|2=at its own units|4=at allies|7=at each unit|8=at one unit|9=at one enemy|#"}},
+         "Give an order from orders.dat to units of the script player.");
+    more(0x75, "idle_orders", U, "Idle order {order}, every {rate} frames, {count} at a time: {units}, within {radius} pixels of {target_units}, priority {priority}, {options}",
+         {{P::Order, "order"}, {P::Word, "rate"}, {P::Word, "count"}, {P::Units, "units"}, {P::Word, "radius"}, {P::Units, "target_units"}, {P::Byte, "priority"},
+          {P::Choice16, "options",
+           "0=at enemies|1=not at enemies|2=at enemies and its own units|3=at its own units|4=at enemies and allies|5=at allies|16=at enemies, cloaked ones too|32=at enemies in combat|64=at enemies when it dies|"
+           "16384=remove this idle order|#"}},
+         "AI units use this order, such as a spell, when a target is near. Remove the order to stop it.");
+    more(0x8F, "load_bunkers", U, "Load {count} {units} into each of {bunkers} {bunker} at {place} (and {radius} pixels around), priority {priority}",
+         {{P::Place, "place"}, {P::Word, "radius"}, {P::Units, "units"}, {P::Byte, "count"}, {P::Units, "bunker"}, {P::Byte, "bunkers"}, {P::Priority, "priority"}},
+         "Keep units in the bunkers at a place.");
+    more(0x89, "guard", U, "Guard {place} with {count} {unit}, rebuilt {deaths} times, priority {priority}",
+         {{P::Unit, "unit"}, {P::Place, "place"}, {P::Byte, "count"}, {P::Choice, "deaths", "255=any number of|#"}, {P::Priority, "priority"}}, "Keep guards at a place. The AI replaces dead guards.");
+    more(0x9D, "defense", U, "Defense, {kind}: {count} {unit}, {from} units against {against} units",
+         {{P::Word, "count"}, {P::Unit, "unit"}, {P::Choice, "kind", "0=build|1=use"}, {P::Choice, "from", "0=ground|1=air"}, {P::Choice, "against", "0=ground|1=air"}},
+         "Set the game defense lists in one command. Units above 255 are allowed.");
+    more(0x83, "attack_rand", U, "Add {low} to {high} {unit} to the attack", {{P::Byte, "low"}, {P::Byte, "high"}, {P::Unit, "unit"}}, "attack_add with a random count.");
+    more(0x9C, "replace_requests", U, "Replace {first} with {second}", {{P::Unit, "first"}, {P::Unit, "second"}}, "All later requests for the first unit build the second unit.");
+    more(0x8D, "base_layout", W, "Base layout, {mode}: {count} {unit} at {place} (and {radius} pixels around), town {town}, priority {priority}",
+         {{P::Unit, "unit"}, {P::Choice, "mode", "0=set|1=remove"}, {P::Place, "place"}, {P::Word, "radius"}, {P::Byte, "count"}, {P::Choice, "town", town}, {P::Priority, "priority"}},
+         "Set the place for town buildings of this type.");
+    more(0xA1, "build_at", W, "The town builds {units} at {place}, {options}", {{P::Units, "units"}, {P::Place, "place"}, {P::Dword, "options"}},
+         "Set the exact place for a town building. Options: 0, or 2147483648 to remove the place.");
+    more(0x9A, "queue", W, "Queue {count} {unit} in {factory}, {scope}, town {town}, at {place} (and {radius} pixels around), priority {priority}",
+         {{P::Byte, "count"}, {P::Unit, "unit"}, {P::Unit, "factory"}, {P::Choice, "town", town}, {P::Choice, "scope", "0=in the town|1=anywhere"}, {P::Place, "place"}, {P::Word, "radius"},
+          {P::Priority, "priority"}},
+         "Train units in selected buildings.");
+    more(0x87, "set_id", W, "This town is town {number}", {{P::Byte, "number"}}, "Set the town number for the other town commands. 255 is not allowed.");
+    more(0x88, "remove_build", W, "Remove {count} {units} from the requests of town {town}", {{P::Byte, "count"}, {P::Units, "units"}, {P::Choice, "town", town}}, "Remove build requests.");
+    more(0x9E, "max_build", W, "Limit town {town} to {count} {unit}", {{P::Choice, "town", town}, {P::Unit, "unit"}, {P::Word, "count"}}, "Limit a building in one town.");
+    more(0x78, "max_workers", W, "Limit this town to {count} workers", {{P::Choice, "count", "255=the usual number of|#"}}, "Limit the workers of the script town.");
+    more(0x71, "attack_to", S, "Attack: gather at {place}, then go to {target}", {{P::Place, "place"}, {P::Place, "target"}}, "attack_prepare with selected places.");
+    more(0x9F, "attack_to_deaths", S, "Attack: gather at x {x_unit} {x_player}, y {y_unit} {y_player}, go to x {tx_unit} {tx_player}, y {ty_unit} {ty_player}",
+         {{P::Unit, "x_unit"}, {P::Word, "x_player"}, {P::Unit, "y_unit"}, {P::Word, "y_player"}, {P::Unit, "tx_unit"}, {P::Word, "tx_player"}, {P::Unit, "ty_unit"}, {P::Word, "ty_player"}},
+         "attack_to with places from death counters. Each number uses a unit and a player (0 is Player 1).");
+    more(0x72, "attack_timeout", S, "End attacks after {frames} frames", {{P::Dword, "frames"}}, "The attack units are free after this time.");
+    more(0x76, "if_attacking", S, "If the AI attacks, go to {block}", {{P::Block, "block"}}, "Go to the block during an attack.");
+    more(0x8C, "attacking", S, "The AI {mode}, {block}",
+         {{P::Choice, "mode", "1=if it attacks|0=if it does not attack|65=waits until it attacks|64=waits while it attacks|129=call if it attacks|128=call if it does not attack"}, {P::Block, "block"}},
+         "Check for an active attack.");
+    more(0x79, "under_attack", S, "Defend: {mode}", {{P::Choice, "mode", "0=never|1=as the game|2=always"}}, "Set when the AI acts as under attack.");
+    more(0x7A, "aicontrol", S, "AI setting: {setting}",
+         {{P::Choice, "setting",
+           "0=wait for resources|1=do not wait for resources|2=build gas|3=do not build gas|4=attack back|5=do not attack back|6=attack disabled units|7=do not attack disabled units|"
+           "8=attack spellcasters first|9=do not attack spellcasters first|10=attack units with acid spores first|11=do not attack units with acid spores first|12=attack Carriers first|13=do not attack Carriers first"}},
+         "Change an AI setting. The target priority settings affect all players.");
+    more(0x77, "unstart_campaign", S, "End the campaign AI", {}, "Undo start_campaign.");
+    more(0x7C, "create_script", S, "Start a script at {block} for {player}, at {place} (and {radius} pixels around), town {town}, resource area {area}",
+         {{P::Block, "block"}, {P::Choice, "player", "255=this player|0=Player 1|1=Player 2|2=Player 3|3=Player 4|4=Player 5|5=Player 6|6=Player 7|7=Player 8"}, {P::Place, "place"}, {P::Word, "radius"},
+          {P::Choice, "town", "255=this town|0=none"}, {P::Choice, "area", "255=this one|#"}},
+         "Start a thread for this or another player.");
+    more(0x82, "random_call", S, "With chance {chance}/256, run {block} and return", {{P::Percent, "chance"}, {P::Block, "block"}}, "call with a chance of N in 256.");
+    more(0x7F, "wait_rand", S, "Wait {low} to {high} frames", {{P::Dword, "low"}, {P::Dword, "high"}}, "Wait a random time.");
+    more(0x91, "reveal_area", S, "Show {place} (and {radius} pixels around) to {players} for {time} frames, {kind}",
+         {{P::Players, "players"}, {P::Place, "place"}, {P::Word, "radius"}, {P::Word, "time"}, {P::Choice, "kind", "0=as explored|1=as seen"}}, "Reveal a map area.");
+    more(0x8B, "print", S, "Show text {text}", {{P::Text, "text"}}, "Show text on the screen.");
+    more(0xA2, "debug_name", S, "Name this thread {text}", {{P::Text, "text"}}, "Set the thread name in aise messages.");
+    more(0x9B, "aise_debug", S, "Debug: {text}", {{P::Text, "text"}}, "An aise debug command.");
+    more(0xA4, "autosave", S, "Save the game as {file}, keep {count}", {{P::Text, "file"}, {P::Byte, "count"}}, "Save a single-player game. Above this count, the oldest file is deleted.");
     return c;
 }
 
@@ -210,13 +364,23 @@ bool readAt(const Bytes& f, size_t at, Raw& out) {
     if (!ci) return false;
     out = {};
     out.cmd.op = f[at];
-    size_t p = at + 1;
+    size_t p = at + 1, texts = 0;
     for (const ParamInfo& pi : ci->params) {
+        if (pi.type == Param::Players) {
+            uint32_t set = 0;
+            do {
+                if (p >= f.size() || (f[p] & 0x7F) > 31 || !(paramMax(pi.type) & 1u << (f[p] & 0x7F))) return false;
+                set |= 1u << (f[p] & 0x7F);
+            } while (f[p++] & 0x80);
+            out.cmd.args.push_back(set);
+            continue;
+        }
         if (pi.type == Param::Text) {
             const size_t s = p;
             while (p < f.size() && f[p]) ++p;
             if (p >= f.size()) return false;
-            out.cmd.text.assign(f.begin() + std::ptrdiff_t(s), f.begin() + std::ptrdiff_t(p));
+            if (texts++) out.cmd.text += '\n';
+            out.cmd.text.append(f.begin() + std::ptrdiff_t(s), f.begin() + std::ptrdiff_t(p));
             ++p;
             out.cmd.args.push_back(0);
             continue;
@@ -225,6 +389,7 @@ bool readAt(const Bytes& f, size_t at, Raw& out) {
         if (p + n > f.size()) return false;
         const uint32_t v = n == 1 ? f[p] : n == 2 ? get16(f, p) : get32(f, p);
         p += n;
+        if (pi.type == Param::Units && v >= 0x1000) return false;  // (a list of units: StarDraft has one here)
         if (pi.type == Param::Block) out.targets.push_back(v);
         out.cmd.args.push_back(v);
     }
@@ -239,8 +404,50 @@ const std::vector<CommandInfo>& commands() {
     return c;
 }
 const CommandInfo* command(uint8_t op) {
-    const auto& c = commands();
-    return op < c.size() && c[op].op == op ? &c[op] : nullptr;
+    static const std::vector<const CommandInfo*> at = [] {
+        std::vector<const CommandInfo*> t(256, nullptr);
+        for (const CommandInfo& c : commands()) t[c.op] = &c;
+        return t;
+    }();
+    return at[op];
+}
+const std::vector<std::pair<uint8_t, const char*>>& playerGroups() {
+    static const std::vector<std::pair<uint8_t, const char*>> g = {
+        {0, "Player 1"}, {1, "Player 2"},       {2, "Player 3"}, {3, "Player 4"}, {4, "Player 5"},     {5, "Player 6"}, {6, "Player 7"}, {7, "Player 8"}, {8, "Player 9"}, {9, "Player 10"},
+        {10, "Player 11"}, {11, "Player 12"}, {13, "this player"}, {14, "enemies"}, {15, "allies"}, {17, "all players"}, {18, "Force 1"},  {19, "Force 2"},  {20, "Force 3"},  {21, "Force 4"}};
+    return g;
+}
+std::vector<std::pair<uint32_t, std::string>> choices(const ParamInfo& p, bool* typed) {
+    std::vector<std::pair<uint32_t, std::string>> out;
+    if (typed) *typed = false;
+    std::string_view s = p.options ? p.options : "";
+    while (!s.empty()) {
+        const std::string_view one = s.substr(0, s.find('|'));
+        if (one == "#") {
+            if (typed) *typed = true;
+        } else out.push_back({uint32_t(std::strtoul(std::string(one).c_str(), nullptr, 10)), std::string(one.substr(one.find('=') + 1))});
+        s.remove_prefix(std::min(s.size(), one.size() + 1));
+    }
+    return out;
+}
+size_t textCount(const CommandInfo& ci) {
+    return size_t(std::count_if(ci.params.begin(), ci.params.end(), [](const ParamInfo& p) { return p.type == Param::Text; }));
+}
+std::string textPart(const std::string& text, size_t k, size_t count) {
+    if (count < 2) return text;
+    size_t from = 0;
+    for (; k; --k) {
+        const size_t nl = text.find('\n', from);
+        if (nl == std::string::npos) return {};
+        from = nl + 1;
+    }
+    return text.substr(from, text.find('\n', from) - from);
+}
+bool usesBlock(const CommandInfo& ci, const std::vector<uint32_t>& args) {
+    if (!*ci.plugin) return true;
+    for (size_t k = 0; k < ci.params.size() && k < args.size(); ++k)
+        if (std::string_view(ci.params[k].name) == "mode") return !((args[k] & 0x1F) >= 7 && (args[k] & 0x1F) != 10) && !(args[k] & 0x40);
+    return true;
 }
 const CommandInfo* commandByName(std::string_view name) {
     for (const CommandInfo& c : commands())
@@ -361,9 +568,8 @@ size_t codeSize(const Script& s) {
     size_t n = 0;
     for (const Block& b : s.blocks)
         for (const Command& c : b.commands) {
-            ++n;
-            if (const CommandInfo* ci = command(c.op))
-                for (const ParamInfo& p : ci->params) n += p.type == Param::Text ? c.text.size() + 1 : paramSize(p.type);
+            const CommandInfo* ci = command(c.op);
+            n += ci ? commandSize(*ci, c) : 1;
         }
     return n;
 }
@@ -410,7 +616,15 @@ std::vector<std::string> waitlessLoops(const Script& s) {
         if (c.op == 0x02) return !c.args.empty() && c.args[0] > 0;
         if (c.op == 0x0E) return true;  // (attack_do: waits until the group attacks)
         const CommandInfo* ci = command(c.op);
-        return ci && std::string_view(ci->name).rfind("wait_", 0) == 0;
+        if (!ci) return false;
+        if (*ci->plugin)  // (aise: "wait until at least")
+            for (size_t k = 0; k < ci->params.size() && k < c.args.size(); ++k)
+                if (std::string_view(ci->params[k].name) == "mode" && hasBlock(*ci)) return (c.args[k] & 0xC0) == 0x40;
+        return std::string_view(ci->name).rfind("wait_", 0) == 0;
+    };
+    const auto goes = [](const Command& c) {
+        const CommandInfo* ci = command(c.op);
+        return ci && usesBlock(*ci, c.args);
     };
     std::vector<size_t> first(s.blocks.size() + 1, 0);
     for (size_t b = 0; b < s.blocks.size(); ++b) first[b + 1] = first[b] + s.blocks[b].commands.size();
@@ -434,7 +648,7 @@ std::vector<std::string> waitlessLoops(const Script& s) {
             if (c.op == 0x41) return true;
             const CommandInfo* ci = command(c.op);
             if (!ci || !ci->endsFlow) todo.push_back(i + 1);
-            if (ci)
+            if (ci && goes(c))
                 for (size_t p = 0; p < ci->params.size() && p < c.args.size(); ++p)
                     if (ci->params[p].type == Param::Block && c.args[p] < s.blocks.size() && c.op != 0x40) todo.push_back(first[c.args[p]]);
         }
@@ -455,7 +669,7 @@ std::vector<std::string> waitlessLoops(const Script& s) {
             if ((!ci || !ci->endsFlow) && i + 1 < n && (c.op != 0x40 || c.args.empty() || c.args[0] >= s.blocks.size() || returnsWithoutWait(first[c.args[0]])))
                 next[i].push_back(i + 1);
             // (its blocks; an empty block: the next block's first command, as in the file)
-            if (ci)
+            if (ci && goes(c))
                 for (size_t p = 0; p < ci->params.size() && p < c.args.size(); ++p)
                     if (ci->params[p].type == Param::Block && c.args[p] < s.blocks.size() && first[c.args[p]] < n) next[i].push_back(first[c.args[p]]);
         }
@@ -538,14 +752,12 @@ std::vector<ListingLine> listing(const Script& s) {
             l.offset = p, l.block = bi, l.command = &c;
             l.bytes.push_back(c.op);
             if (const CommandInfo* ci = command(c.op))
-                for (size_t k = 0; k < ci->params.size(); ++k) {
+                for (size_t k = 0, texts = 0; k < ci->params.size(); ++k) {
                     const Param pt = ci->params[k].type;
                     const uint32_t a = k < c.args.size() ? c.args[k] : 0;
                     const uint32_t v = pt == Param::Block ? (a < at.size() ? uint32_t(at[a]) : 0) : a;
-                    if (pt == Param::Text) l.bytes.insert(l.bytes.end(), c.text.begin(), c.text.end()), l.bytes.push_back(0);
-                    else if (paramSize(pt) == 1) l.bytes.push_back(uint8_t(v));
-                    else if (paramSize(pt) == 2) put16(l.bytes, v);
-                    else put32(l.bytes, v);
+                    if (pt == Param::Text) putTexts(l.bytes, *ci, c.text, texts++);
+                    else putArg(l.bytes, pt, v);
                 }
             p += l.bytes.size();
             out.push_back(std::move(l));
@@ -578,13 +790,11 @@ bool build(const Bytes& base, const std::vector<Script>& scripts, Bytes& out, st
             for (const Command& c : b.commands) {
                 const CommandInfo* ci = command(c.op);
                 out.push_back(c.op);
-                for (size_t k = 0; k < ci->params.size(); ++k) {
+                for (size_t k = 0, texts = 0; k < ci->params.size(); ++k) {
                     const Param pt = ci->params[k].type;
                     const uint32_t v = pt == Param::Block ? uint32_t(at[c.args[k]]) : c.args[k];
-                    if (pt == Param::Text) out.insert(out.end(), c.text.begin(), c.text.end()), out.push_back(0);
-                    else if (paramSize(pt) == 1) out.push_back(uint8_t(v));
-                    else if (paramSize(pt) == 2) put16(out, v);
-                    else put32(out, v);
+                    if (pt == Param::Text) putTexts(out, *ci, c.text, texts++);
+                    else putArg(out, pt, v);
                 }
             }
     }
@@ -632,10 +842,10 @@ std::string toText(const std::vector<Script>& scripts) {
                 t += "  ";
                 t += ci ? ci->name : ("op" + std::to_string(c.op)).c_str();
                 if (ci)
-                    for (size_t k = 0; k < ci->params.size() && k < c.args.size(); ++k) {
+                    for (size_t k = 0, texts = 0; k < ci->params.size() && k < c.args.size(); ++k) {
                         t += ' ';
                         if (ci->params[k].type == Param::Block) t += c.args[k] < s.blocks.size() ? quote(s.blocks[c.args[k]].label) : quote("");
-                        else if (ci->params[k].type == Param::Text) t += quote(c.text);
+                        else if (ci->params[k].type == Param::Text) t += quote(textPart(c.text, texts++, textCount(*ci)));
                         else t += std::to_string(c.args[k]);
                     }
                 t += '\n';
@@ -727,12 +937,12 @@ bool fromText(std::string_view text, std::vector<Script>& out, std::string& err)
         if (toks.size() != ci->params.size() + 1) return err = where + ci->name + " needs " + std::to_string(ci->params.size()) + " values", false;
         Command c;
         c.op = ci->op;
-        for (size_t k = 0; k < ci->params.size(); ++k) {
+        for (size_t k = 0, texts = 0; k < ci->params.size(); ++k) {
             const Tok& t = toks[k + 1];
             if (ci->params[k].type == Param::Block) {
                 pending.push_back({s.blocks.size() - 1, s.blocks.back().commands.size(), k, t.s, lineNo});
                 c.args.push_back(0);
-            } else if (ci->params[k].type == Param::Text) c.text = t.s, c.args.push_back(0);
+            } else if (ci->params[k].type == Param::Text) c.text += (texts++ ? "\n" : "") + t.s, c.args.push_back(0);
             else {
                 char* end = nullptr;
                 const unsigned long v = std::strtoul(t.s.c_str(), &end, 10);

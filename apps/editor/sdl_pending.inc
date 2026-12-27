@@ -20,10 +20,11 @@ void sdlAiScriptsShown();  // (sdl_ai_scripts.inc: the project's AI scripts read
 void setWorkspace(Workspace w) {
     if (w == Workspace::Assets) w = Workspace::Files;  // Assets is part of Files
     if (w != Workspace::Map && mapPickActive()) mapPickCancel(false);  // (another workspace: a trigger value's pick stops, TRG-135)
+    if (activeGameMod() && !newPageCovers() && w != Workspace::Help && w != Workspace::Project && w != Workspace::Files && w != Workspace::AiScripts) w = Workspace::Data;  // (a mod's tab has no map: docs/spec/game-mods.md SCR-15)
     if (w != Workspace::Map && newPageCovers()) return;  // (the New page or the start page holds the Map workspace)
     if (w != Workspace::Files) previewStopSdl();
     if (w != Workspace::Briefing) briefingStopSdl();
-    if (!commandInMode(mapPageCommandOf(w))) {
+    if (!commandInMode(mapPageCommandOf(w)) && !(activeGameMod() && w == Workspace::Map)) {  // (the start page over a mod's tab)
         if (w == Workspace::ClassicTriggers || w == Workspace::ClassicSettings)
             setMessage(w == Workspace::ClassicTriggers ? L"This project's map has no classic triggers. Use the Triggers workspace."
                                                        : L"The Map data page is for classic maps. In a project, use the Data workspace.");
@@ -36,7 +37,7 @@ void setWorkspace(Workspace w) {
     // The pages that play sounds: the device opens now, so the first sound starts at once (a Bluetooth headset's
     // link takes a moment to wake up when sound begins).
     if (w == Workspace::Briefing || w == Workspace::Files) playbackDeviceSdl();
-    if (w == Workspace::Project) sdlProjectShown();
+    if (w == Workspace::Project && !activeGameMod()) sdlProjectShown();
     if (w == Workspace::AiScripts) sdlAiScriptsShown();
     if (w == Workspace::Help) {  // (with no page yet: its contents, not an empty page)
         void sdlHelpWorkspaceShown();
@@ -54,6 +55,14 @@ void setWorkspace(Workspace w) {
 void dataForgetProject(const EudProject* pr);
 void sdlDataForgetProject(const EudProject* pr);  // (sdl_data.inc: also the number entry)
 void aiForgetProject(const EudProject* pr);  // (core/views_ai_scripts.inc)
+void sdlDataForgetMod(const stardraft::GameMod* mod);
+void aiForgetMod(const stardraft::GameMod* mod);  // (core/views_ai_scripts.inc)
+void modPageForget(const stardraft::GameMod* mod);  // (core/views_mod_page.inc)
+void forgetGameMod(const stardraft::GameMod* mod) {
+    sdlDataForgetMod(mod);
+    aiForgetMod(mod);
+    modPageForget(mod);
+}
 void forgetProject(const EudProject* pr) {
     aiForgetProject(pr);
     trigForgetProject(pr);

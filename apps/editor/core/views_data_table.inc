@@ -224,6 +224,7 @@ private:
     DataNumberEntry entry_;
     stardraft::kit::TextField filter_;  // the columns that show: their names have this text
     bool changedOnly_ = false;          // only the columns with a value that is not the game's
+    std::vector<int> fields_;            // the table's fields (their indexes) that the columns are of
     int colsRev_ = 0, colsRevMade_ = 0;  // the filter changed: the columns again
     std::vector<int> fitDue_;           // the columns that the next paint makes as wide as their text
     std::string dat_;                   // the .dat the columns are of
@@ -248,9 +249,13 @@ inline void DataTableView::sync() {
     const DatTable* t = host_.table();
     const std::string dat = t ? t->schema().name : "";
     if (t) dataTableLayout(dat);  // (another project: its layouts are read, and the revision goes up)
-    if (dat != dat_ || hiddenRev_ != gDataTableHiddenRev || colsRevMade_ != colsRev_) {
+    // (a mod's extended file has more fields than another mod's file of the same name)
+    std::vector<int> fields;
+    if (t)
+        for (const DatField& f : t->schema().fields) fields.push_back(f.index);
+    if (dat != dat_ || fields != fields_ || hiddenRev_ != gDataTableHiddenRev || colsRevMade_ != colsRev_) {
         if (dat != dat_) sel_ = {}, sx_ = 0, sy_ = 0;
-        dat_ = dat, hiddenRev_ = gDataTableHiddenRev, colsRevMade_ = colsRev_;
+        dat_ = dat, fields_ = std::move(fields), hiddenRev_ = gDataTableHiddenRev, colsRevMade_ = colsRev_;
         cols_.clear();
         if (t) {
             const DataTableLayout& l = dataTableLayout(dat);

@@ -1,6 +1,7 @@
 #include <cstdlib>
 #include <sstream>
 
+int dataIconCount();  // (data_art.inc: a mod can have more)
 // The Data workspace's Buttons tab model (portable, core.inc): a button set's places on the command card, the names
 // the fields and the list show, a button's label and cost, the edits of a set (add, move, reorder, remove, drag to a
 // place) and a whole button's text (the trigger's Replace a button). The Buttons tab's paint and clicks, and the button
@@ -153,7 +154,7 @@ std::wstring buttonSetNameFrom(const ButtonSets& sets, int s, const std::functio
 // of a set shows it. The Strings tab then shows its hotkey and type as fields of their own.
 bool stringIsButtonText(const ButtonSets& sets, int id, const std::string& raw) {
     if (buttonPrefix(raw)) return true;
-    for (int s = 0; s < ButtonSets::kSets; ++s)
+    for (int s = 0; s < sets.count(); ++s)
         for (const Button& b : sets.set(s))
             if (b.enabledString == id) return true;
     return false;
@@ -165,6 +166,7 @@ struct DataPickNames {
     std::function<std::wstring(int)> buttonSet;
     std::function<std::wstring(int)> string;
     int strings = 0;
+    int buttonSets = ButtonSets::kSets;  // (a mod: as many as its file has)
     std::function<bool(const std::string&)> icons;
 };
 
@@ -174,18 +176,19 @@ std::vector<ListPickItem> dataEntryItems(const std::string& kind, bool none, con
     std::vector<ListPickItem> items;
     if (none) items.push_back({L"None", L"", "0"});
     if (kind == "buttons") {
-        for (int s = 0; s < ButtonSets::kSets; ++s)
+        for (int s = 0; s < n.buttonSets; ++s)
             items.push_back({n.buttonSet(s) + L"   #" + std::to_wstring(s), L"", std::to_string(s), s < 228 ? "units" : "", s < 228 ? s : -1});
     } else if (kind == "icons") {
         static const std::string kIcons = "icons";
         const auto& names = DatSchema::entryNames(kIcons);
         for (size_t i = 0; i < names.size(); ++i) items.push_back({widen(names[i]) + L"   #" + std::to_wstring(i), L"", std::to_string(i), "icons", int(i)});
+        for (int i = int(names.size()); i < dataIconCount(); ++i) items.push_back({tr(L"New icon") + (L"   #" + std::to_wstring(i)), L"", std::to_string(i), "icons", i});
     } else if (kind == "strings") {
         for (int i = 1; i <= n.strings; ++i) items.push_back({n.string(i) + L"   #" + std::to_wstring(i), L"", std::to_string(i)});
     } else if (const DatSchema* sc = DatSchema::find(kind)) {
         const bool icons = n.icons && n.icons(kind);
-        for (int i = 0; i < sc->entries; ++i) {
-            const std::wstring e = entryName(kind, i);
+        for (int i = 0; i < std::max(sc->entries, datEntries(kind)); ++i) {
+            const std::wstring e = datEntryName(kind, i);
             items.push_back({(e.empty() ? L"(unnamed)" : e) + L"   #" + std::to_wstring(i), L"", std::to_string(i), icons ? kind : "", icons ? i : -1});
         }
     }

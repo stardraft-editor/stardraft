@@ -288,7 +288,7 @@ void NewPageView::rightColumn(draw::Canvas& c, int cx, int cr, int top) {
         const std::vector<int> offered = formatsOffered();
         if (offered != formatItems_) {
             std::vector<stardraft::kit::DropdownItem> items;
-            for (int k : offered) items.push_back({kNewFormatNames[k], -1, -1});
+            for (int k : offered) items.push_back({formatName(k), -1, -1});
             format_.setItems(std::move(items));
             formatItems_ = offered;
         }

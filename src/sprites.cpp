@@ -149,7 +149,7 @@ std::vector<IscriptLine> disassembleIscript(const Bytes& d, size_t start, size_t
                 }
             } else {
                 if (op >= 0x45 || !kOpArgs[op]) {
-                    code[pc] = {pc, false, "??", hex(op, 2), op, {}};
+                    code[pc] = {pc, false, "??", hex(op, 2), op, {}, 1};
                     break;
                 }
                 const char* fmt = kOpArgs[op];
@@ -183,14 +183,14 @@ std::vector<IscriptLine> disassembleIscript(const Bytes& d, size_t start, size_t
                     argv.push_back(arg);
                 }
             }
-            code[pc] = {pc, false, kNames[op], args, op, std::move(argv)};
+            code[pc] = {pc, false, kNames[op], args, op, std::move(argv), 1 + len};
             pc += 1 + len;
             if (op == 0x07 || op == 0x16 || op == 0x36 || op == 0x30) break;  // goto, end, return, ignorerest: the code goes no further
         }
     }
     std::vector<IscriptLine> out;
     for (const auto& [at, line] : code) {
-        if (labels.count(at) || at == start) out.push_back({at, true, "L_" + hex(unsigned(at), 4), "", 0, {}});
+        if (labels.count(at) || at == start) out.push_back({at, true, "L_" + hex(unsigned(at), 4), "", 0, {}, 0});
         out.push_back(line);
     }
     return out;
@@ -253,6 +253,12 @@ std::vector<uint16_t> UnitSprites::changedUnitGraphics(const UnitSprites& game, 
             out.push_back(t);
     }
     return out;
+}
+
+void UnitSprites::setScriptFile(const Bytes& file) {
+    if (iscripts_.size() != 1 || (file.empty() && gameScripts_.empty())) return;
+    if (gameScripts_.empty()) gameScripts_ = iscripts_[0];
+    iscripts_[0] = file.empty() ? gameScripts_ : file;
 }
 
 void UnitSprites::loadScripts(const GameData& data, const std::vector<int>& scriptIds) {
@@ -968,7 +974,8 @@ void SpriteSim::tick() {
             images_.erase(images_.begin() + long(k));
             if (main_ > int(k)) --main_;
         }
-    if (executed_.empty()) executed_ = std::move(before);
+    ran_ = !executed_.empty();
+    if (!ran_) executed_ = std::move(before);
 }
 
 bool SpriteSim::execute(int index) {
@@ -1137,6 +1144,11 @@ std::vector<SpriteSim::Draw> SpriteSim::draws() const {
     return out;
 }
 
+bool UnitSprites::readOverlay(uint32_t tbl, Bytes& out) const {
+    if (overlayFiles_) return overlayFiles_(tbl, out);
+    std::string err;
+    return tbl && tbl <= imagePaths_.size() && data_->readFile("unit\\" + imagePaths_[tbl - 1], out, err);
+}
 std::pair<int, int> UnitSprites::loOffset(int image, int lo, int frame, int index) const {
     if (image < 0 || lo < 0 || lo > 5 || size_t(image) >= imageOverlays_[lo].size() || !data_) return {0, 0};
     const uint32_t tbl = imageOverlays_[lo][size_t(image)];
@@ -1145,8 +1157,7 @@ std::pair<int, int> UnitSprites::loOffset(int image, int lo, int frame, int inde
     if (fresh) {
         // .lol: u32 frames, u32 points per frame, then per frame a u32 file offset to (s8 x, s8 y) pairs.
         Bytes f;
-        std::string err;
-        if (tbl <= imagePaths_.size() && data_->readFile("unit\\" + imagePaths_[tbl - 1], f, err) && f.size() >= 8) {
+        if (readOverlay(tbl, f) && f.size() >= 8) {
             const uint32_t frames = readU32(f, 0), per = readU32(f, 4);
             for (uint32_t fr = 0; fr < frames && 8 + 4 * size_t(fr) + 4 <= f.size(); ++fr) {
                 const size_t o = readU32(f, 8 + 4 * size_t(fr));
@@ -1170,8 +1181,7 @@ std::pair<int, int> UnitSprites::specialOffset(int image, int frame) const {
         // .lol: u32 frames, u32 offsets per frame, then per frame a u32 file offset to (s8 x, s8 y) pairs.
         const uint32_t tbl = imageSpecial_[size_t(image)];
         Bytes lo;
-        std::string err;
-        if (tbl <= imagePaths_.size() && data_->readFile("unit\\" + imagePaths_[tbl - 1], lo, err) && lo.size() >= 8) {
+        if (readOverlay(tbl, lo) && lo.size() >= 8) {
             const uint32_t frames = readU32(lo, 0), per = readU32(lo, 4);
             for (uint32_t f = 0; per && f < frames && 8 + 4 * size_t(f) + 4 <= lo.size(); ++f) {
                 const size_t o = readU32(lo, 8 + 4 * size_t(f));

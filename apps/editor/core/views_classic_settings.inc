@@ -256,7 +256,7 @@ void classicCopyEntry(int tab, int e) {
     gClassicClip = {tab, e, {}};
     for (int f = 0; f < classicFieldCount(tab); ++f) gClassicClip.values.push_back(classicFieldValue(tab, e, f, def));
     // The Data workspace's clipboard: these fields only (a project pastes them onto the same kind of entry).
-    gDatClip.dat = classicDatName(tab), gDatClip.entry = e, gDatClip.values.clear();
+    gDatClip.dat = classicDatName(tab), gDatClip.entry = e, gDatClip.values.clear(), gDatClip.entries.clear();
     gUnitExtrasClip.from = -1;  // (no display or buttons to paste)
     const ClassicDialog& d = *gClassic;
     for (int f = 0; f < classicFieldCount(tab); ++f)
@@ -273,8 +273,10 @@ void classicClipFromDat(const DatTable& t, int e) {
     ClassicClipboard c{tab, e, {}};
     for (int f = 0; f < classicFieldCount(tab); ++f) {
         const int fi = classicDatField(tab, f);
-        if (fi < 0 || fi >= int(t.schema().fields.size()) || !t.schema().fields[size_t(fi)].covers(e)) return;
-        const uint32_t v = t.value(t.schema().fields[size_t(fi)], e);
+        const auto& all = t.schema().fields;
+        const auto f1 = std::find_if(all.begin(), all.end(), [fi](const DatField& x) { return x.index == fi; });
+        if (f1 == all.end() || !f1->covers(e)) return;
+        const uint32_t v = t.value(*f1, e);
         c.values.push_back(tab == kClassicUnits && f == 0 ? v >> 8 : v);
     }
     gClassicClip = std::move(c);

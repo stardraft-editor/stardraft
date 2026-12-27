@@ -23,6 +23,10 @@ public:
     virtual bool readFile(const std::string& name, Bytes& out, std::string& error) const = 0;
     virtual bool hasFile(const std::string& name, uint64_t* size) const = 0;
     virtual std::vector<std::string> listFiles() const = 0;
+    // More than one thread can read at once: GameData then does not make its reads wait for each other, and a worker's
+    // reads come here (else: readFile, one at a time).
+    virtual bool threadSafe() const { return false; }
+    virtual bool readFileOffThread(const std::string& name, Bytes& out, std::string& error) const { return readFile(name, out, error); }
 };
 
 // A game whose unit data is not in the classic .dat files (a mod's .datex) loads it with these: UnitTypes::load and
@@ -40,6 +44,11 @@ struct UnitDataLoader {
     std::string (*renameInComment)(const std::string& text, const std::string& from, const std::string& to) = nullptr;
     // How many of a tileset's tile groups are the game's own (a mod's CV5 has its own after them); nullptr: all of them.
     size_t (*gameTileGroups)(int era) = nullptr;
+    // A mod's own art of an image, for GraphicsQuality `quality`: 1 and the name of its .anim file (SD\\mainSD.anim: all
+    // images in one file), 0 when it has none: the game's art of `image`, which is another number for a new image of the mod.
+    int (*ownArt)(const GameData& data, int& image, int quality, bool carbot, std::string& name) = nullptr;
+    // Cosmonarchy BW: its own trigger commands, limits, colors and SD art only. False: a mod of Remastered (stardraft/mod_data.h).
+    bool cosmonarchy = false;
 };
 
 // Whether `dir` is a StarCraft 1.16.1 folder: StarDat.mpq and BrooDat.mpq in it, no .build.info (Remastered's), and not
@@ -65,6 +74,7 @@ public:
     // A number that changes at each open (also of another GameData): what a cache of the game's files is for.
     uint64_t generation() const { return generation_; }
     const UnitDataLoader* unitDataLoader() const;
+    std::shared_ptr<const FileSource> source() const;  // nullptr: CASC
 
     // Read a file by its CASC name, e.g. "tileset/badlands.cv5".
     bool readFile(const std::string& name, Bytes& out, std::string& error) const;

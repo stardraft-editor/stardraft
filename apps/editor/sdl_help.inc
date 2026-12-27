@@ -205,7 +205,7 @@ std::string sdlHelpTopicAt(draw::View* from, draw::Point at, const std::wstring&
     // section. Before the headings: the top bar's Overlays is the Display section, not the Overlays tab of the options.
     const bool project = activeProject() != nullptr;
     const std::string copyTopic = mode == Mode::Terrain ? "map-objects#copy-and-paste" : "map-objects#copy-paste-and-delete";
-    const std::string dataTopic = project ? "eud-projects#data-workspace" : "map-data";
+    const std::string dataTopic = activeGameMod() ? "files#mod" : project ? "eud-projects#data-workspace" : "map-data";
     const std::string brushTopic = mode == Mode::Terrain ? "map-objects#brush-shape-and-size" : "";
     auto byRule = [&](const std::string& name) -> std::string {
         const struct {
@@ -416,7 +416,7 @@ std::string sdlHelpTopicAt(draw::View* from, draw::Point at, const std::wstring&
         case Mode::Layers: return done("map-objects#map-layers");
         default: return done("map-objects#right-click-menu");
         }
-    case Workspace::Data: return done(project ? "eud-projects#data-workspace" : "map-data");
+    case Workspace::Data: return done(activeGameMod() ? "files#mod" : project ? "eud-projects#data-workspace" : "map-data");
     case Workspace::ClassicSettings: return done("map-data");
     case Workspace::Triggers:
         if (const std::string topic = project ? trigVariableTopic() : ""; !topic.empty()) return done(topic);
@@ -424,8 +424,8 @@ std::string sdlHelpTopicAt(draw::View* from, draw::Point at, const std::wstring&
     case Workspace::ClassicTriggers: return done(sdldyn::gTab == 1 ? "dynamic-triggers" : "classic-triggers");
     case Workspace::Briefing: return done("briefing");
     case Workspace::Assets:
-    case Workspace::Files: return done("assets");
-    case Workspace::Project: return done("eud-projects#the-project-page");
+    case Workspace::Files: return done(activeGameMod() ? "files#mod" : "assets");
+    case Workspace::Project: return done(activeGameMod() ? "files#mod-plugins" : "eud-projects#the-project-page");
     case Workspace::AiScripts: return done("ai-scripts");
     case Workspace::Properties: return done("map-settings#map-properties");
     case Workspace::Players: return done("map-settings#players-and-forces");

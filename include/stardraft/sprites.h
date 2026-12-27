@@ -5,6 +5,7 @@
 
 #include <array>
 #include <cstdint>
+#include <functional>
 #include <map>
 #include <memory>
 #include <span>
@@ -80,6 +81,7 @@ struct IscriptLine {
     std::string op, args;
     uint8_t opcode = 0;
     std::vector<IscriptArg> argv;
+    size_t size = 0;  // its bytes in the file
 };
 // The code of an animation from `start`: what it runs straight through, and every place its jumps and calls
 // lead to, in file order. At most `maxLines` instructions.
@@ -156,6 +158,7 @@ public:
     bool takeAttack() { return std::exchange(attacked_, false); }
     // The main image's instructions run in the last tick (offsets in iscript.bin), the last one where it stopped.
     const std::vector<size_t>& executed() const { return executed_; }
+    bool ran() const { return ran_; }  // (false: it only waited, and executed() is of the tick before)
     // Animation `anim` on every image that has it (the game gives a sprite's animation to all its images).
     void playAnim(int anim);
     // Where the main image gave control back to its unit's order since the last call: 1 gotorepeatattk (attack
@@ -207,6 +210,7 @@ private:
     std::vector<int> sounds_;
     bool attacked_ = false;
     std::vector<size_t> executed_;
+    bool ran_ = true;
     int rand();
     void setImageDirection(Image& im, int dir32);
     int addImage(int id, int ox, int oy, bool above, int rel, bool special);
@@ -381,6 +385,10 @@ public:
     // Function and Remapping. The GRP and
     // overlay files stay the game's (StarCraft: Remastered does not take changes to them).
     void applyEdits(const Bytes& sprites, const Bytes& images);
+    // Another file of the scripts (a mod's) in place of the game's from the next applyEdits on; empty: the game's.
+    void setScriptFile(const Bytes& file);
+    // Where the overlay files (.lo?) come from: `read` gets one's number in images.tbl. nullptr: the game's. They are read again.
+    void setOverlayFiles(std::function<bool(uint32_t tbl, Bytes& out)> read) { overlayFiles_ = std::move(read), lo_.clear(), specialLo_.clear(); }
     // A project's edited units.dat and flingy.dat (whole files): each unit type's flingy, subunit and Unit Direction, and each flingy's
     // sprite. With applyEdits too, a unit type shows as a unit that the game makes after the map's edits run.
     void applyUnitEdits(const Bytes& units, const Bytes& flingy);
@@ -407,10 +415,13 @@ private:
     std::vector<uint8_t> imageRemap_;      // images.dat remapping (1 ofire, 2 gfire, 3 bfire, 4 bexpl)
     mutable std::map<std::pair<uint16_t, int>, std::vector<uint8_t>> remapTables_;  // (era, remap) -> pcx
     mutable std::map<std::pair<uint16_t, std::string>, std::vector<uint8_t>> tilesetTables_;  // (era, name) -> pcx
+    bool readOverlay(uint32_t tbl, Bytes& out) const;
+    std::function<bool(uint32_t tbl, Bytes& out)> overlayFiles_;           // (setOverlayFiles)
     mutable std::map<int, std::vector<std::pair<int8_t, int8_t>>> specialLo_;  // loaded .lol offsets
     std::vector<ImageScript> scripts_;     // per image
     std::vector<std::string> iscriptFiles_;  // scripts\iscript.bin (a mod: more files)
     std::vector<Bytes> iscripts_;          // their contents
+    Bytes gameScripts_;                    // the game's while another file is in its place (setScriptFile)
     size_t headerAnimOffset(const Bytes& code, size_t header, int anim) const;
     struct ScriptAt {
         uint8_t file = 0;     // index in iscripts_

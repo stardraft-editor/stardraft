@@ -261,6 +261,7 @@ add_library(stardraft
     src/eud_project.cpp
     src/project_build.cpp
     src/dat_edit.cpp
+    src/game_mod.cpp src/mod_text.cpp src/anim_file.cpp src/mod_art.cpp src/mod_files.cpp src/dat_extended.cpp src/mod_loader.cpp src/mod_plugins.cpp src/iscript.cpp src/mod_data.cpp
     src/dat_preview.cpp
     src/dat_extras.cpp
     src/wireframes.cpp
@@ -338,6 +339,8 @@ add_executable(chk_sections tools/probes/chk_sections.cpp)  # the scenario.chk s
 target_link_libraries(chk_sections PRIVATE stardraft)
 add_executable(protection_scan tools/probes/protection_scan.cpp)  # the protected maps in folders and why (map_protection.h)
 target_link_libraries(protection_scan PRIVATE stardraft)
+add_executable(game_file tools/probes/game_file.cpp)  # lists the game's files and copies one out of the game
+target_link_libraries(game_file PRIVATE stardraft)
 add_executable(chk_raw tools/probes/chk_raw.cpp)  # the scenario.chk of each locale and its raw section headers (map protection checks)
 target_link_libraries(chk_raw PRIVATE stardraft storm)
 if(WIN32)
@@ -464,6 +467,16 @@ target_compile_definitions(trigger_test PRIVATE STARDRAFT_SOURCE_DIR="${CMAKE_SO
 # The map view's preview rules of .dat edits (no game data needed).
 add_executable(dat_preview_test tools/tests/dat_preview_test.cpp)
 target_link_libraries(dat_preview_test PRIVATE stardraft)
+
+# A StarCraft: Remastered mod's folder: open, save, export (no game data needed).
+add_executable(game_mod_test tools/tests/game_mod_test.cpp)
+target_link_libraries(game_mod_test PRIVATE stardraft)
+add_executable(anim_file_test tools/tests/anim_file_test.cpp)
+target_link_libraries(anim_file_test PRIVATE stardraft)
+add_executable(iscript_test tools/tests/iscript_test.cpp)
+target_link_libraries(iscript_test PRIVATE stardraft)
+add_executable(mod_files_test tools/tests/mod_files_test.cpp)
+target_link_libraries(mod_files_test PRIVATE stardraft)
 
 add_executable(dat_test tools/tests/dat_test.cpp)
 target_link_libraries(dat_test PRIVATE stardraft storm)  # storm: reading the protected maps euddraft writes
@@ -967,8 +980,16 @@ if(STARDRAFT_RENDERER)
             get_filename_component(n ${f} NAME)
             string(APPEND editorFilesText "\"fonts/${n}\" RCDATA \"${f}\"\n")
         endforeach()
+        set(modPlugins "")
+        if(NOT publicBuild)  # (the mods of StarCraft: Remastered are not in a public build yet: core/ids.inc gameMods)
+            file(GLOB modPlugins ${CMAKE_SOURCE_DIR}/third_party/samase-plugins/*.dll ${CMAKE_SOURCE_DIR}/third_party/samase-plugins/licence.txt)
+        endif()
+        foreach(f ${modPlugins})  # (File > Mod > Plugins: stardraft/mod_plugins.h)
+            get_filename_component(n ${f} NAME)
+            string(APPEND editorFilesText "\"plugins/${n}\" RCDATA \"${f}\"\n")
+        endforeach()
         file(CONFIGURE OUTPUT ${editorFiles} CONTENT "${editorFilesText}")  # (written only when it changes)
-        set_source_files_properties(${editorFiles} PROPERTIES OBJECT_DEPENDS "${STARDRAFT_ATLASES};${editorFonts};${editorThemeFiles}")
+        set_source_files_properties(${editorFiles} PROPERTIES OBJECT_DEPENDS "${STARDRAFT_ATLASES};${editorFonts};${editorThemeFiles};${modPlugins}")
         target_sources(${sdlEditor} PRIVATE apps/editor/res/stardraft_sdl.rc apps/editor/stardraft_sdl.manifest ${editorFiles})
         stardraft_version_rc(${sdlEditor} "${sdlEditorName}" "StarDraft 2")
         target_link_libraries(${sdlEditor} PRIVATE dwmapi shell32 ole32 advapi32 comctl32)

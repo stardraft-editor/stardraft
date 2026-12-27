@@ -209,6 +209,7 @@ std::vector<std::wstring> sdlOpenFiles() {
     std::vector<std::wstring> files;
     for (int i = 0; i < int(gDocs.size()); ++i) {
         const Doc& d = gDocs[size_t(i)];
+        if (d.mod) files.push_back(d.mod->folder().wstring());
         if (d.page) continue;
         const Editor* ed = i == gActive ? gState.ed.get() : d.ed.get();
         if (d.project && !isUnsavedProject(d.project.get())) files.push_back(d.project->folder().wstring());

@@ -181,7 +181,7 @@ std::vector<PaletteUnit> paletteItems(AppState& app) {
     }
     if (app.mode == Mode::Sprites) {  // sprites.dat: those with a picture
         UnitSprites& sp = ed.unitSprites();
-        const int n = DatSchema::find("sprites") ? DatSchema::find("sprites")->entries : 0;
+        const int n = int(sp.spriteTypes());  // (a mod's new sprites too)
         for (int i = 0; i < n; ++i) {
             const int image = sp.imageForSprite(uint16_t(i));
             if (image < 0 || !sp.grp(image) || !sp.grp(image)->width) continue;

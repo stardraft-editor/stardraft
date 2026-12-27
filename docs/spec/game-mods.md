@@ -1,0 +1,302 @@
+# Game mods
+
+Status: current (master, December 2026), but not in the public builds yet (SHL-150, `gameMods()`). Experimental: mods made here were run in the game on one computer only.
+
+## Purpose and users
+
+A game mod is a folder of files that take the place of the files of StarCraft: Remastered. A mod loader starts the game
+with the folder. This area covers how StarDraft makes, opens, edits, starts and exports such a folder, and how it edits maps that
+are made for a mod. Cosmonarchy BW, a mod of the 1.16.1 game, is another area (mods.md).
+
+Users: modders (STRATEGY.md, STR-3).
+
+## Behavior
+
+### The folder
+
+- SCR-1: A mod is the folder that the mod loader Samase takes (`samase.exe <folder>`). Its files are at the game's own paths
+  (`arr\units.dat`, `rez\stat_txt.json`, `scripts\iscript.bin`, ...). What is known of the loader, and from where, is in
+  `docs/dev/research-game-mods.md`.
+- SCR-2: StarDraft writes no file that the user did not change, but for the extended set (SCR-32). Its own files in the folder are
+  `.stardraft\aiscripts.json` (SCR-40), `.stardraft\maps.json` (SCR-60), `.stardraft\iscript.txt` (SCR-74) and `.stardraft\old` (SCR-70, SCR-71, SCR-74),
+  which do not go into the export.
+- SCR-3: A folder is a mod when it has one of the folders at the top of the game's paths, or `samase` or `firegraft`, in any case of
+  letters (`GameMod::isMod`). A folder with a `project.stardraft` or a `.eds` file is a project and not a mod.
+- SCR-4: A new mod needs an empty folder or a folder that is not there yet. It gets an empty `arr` folder.
+
+### The .dat files
+
+- SCR-5: A table of a mod has the game's values, and then the values of the mod's `arr\<name>.dat` when the mod has that file. The file is
+  found in any case of letters, and a save keeps its name.
+- SCR-6: A file in the game's own format has the size of the game's file. A save writes the whole file in that format. All bytes
+  that no edit changed stay.
+- SCR-7: A file that is in neither format (SCR-6, SCR-19), or a damaged one, does not open: its tab says why. Nothing writes that
+  file.
+- SCR-8: A file with no changed bytes is not written. A classic table with the game's values gets no file, and a file that an edit made goes when
+  its last edit goes. A file that the mod had stays, also with the game's values.
+- SCR-9: When another program changed the file after StarDraft read it, the save writes nothing and a box says why, as
+  for each save that fails.
+
+### The extended format
+
+- SCR-19: A file that starts with `Dat+` is in Samase's extended format (`DatTable::setExtended`). Its arrays can be in any order, each
+  with values of 8, 16 or 32 bits. An edit changes only the bytes of its value: the version, the lists, the requirements and the
+  fields that StarDraft does not know stay. `sfxdata.dat` has no such format.
+- SCR-20: The form and the Table view show the classic fields and the extended fields that have one value for each entry (the sections
+  Extended and AI). They do not show the places of lists and requirements, because a wrong place breaks the file.
+- SCR-21: The game's value of a classic field is the game's file's. The extended fields and entries have none: a change is marked against,
+  and Reset goes back to, the value when the file opened.
+- SCR-22: An entry that the game does not have shows the text of its Label, else "Extra entry". The entries that stand for "none" (units
+  228 to 260, weapon 130, upgrade 61, technology 44) show "Reserved". A field that points at one shows "None", and the dropdowns
+  leave them out but for the first.
+- SCR-23: A field can point at each entry that the mod's own files have, also above the game's count. An Iscript ID can be
+  up to the highest one of the mod's scripts.
+- SCR-24: Duplicate as new entry, in an entry's menu, adds a copy of the entry at the end of the file and opens it. It is one undo step.
+  A copy has the same lists. No entry is removed but by Undo, because values point at the entries by number. An extended file
+  without the reserved entries (SCR-22) takes no new entry, because it would be a reserved one: the box says so. The item is
+  gray for portdata and sfxdata.
+- SCR-32: When the mod does not have the whole extended set (SCR-31), the first new entry makes it, after a question. The mod's classic
+  values stay. The game's values fill the files that the mod does not have. The extended fields, the requirements and the button
+  sets get the default values of Tatti 3, which act as the game does. This change has no Undo, and it clears the undo steps before it. A mod
+  with a `.fgp` file in `firegraft` or `samase` is refused, because its requirements and buttons would be lost. When a file cannot be
+  written, all files go back to what they were, and the undo steps stay.
+- SCR-56: The requirements of a mod's units, upgrades, tech data and orders are in the same `.dat` files, in the extended format (`DatTable::requirementLists`). The
+  form has them in its Requirements section, as in a project (data-editor.md), without the bar of used memory: a kind's lists can take 65,535 words.
+  A list can also have the two steps that only Samase has: Must have fewer than (a unit and a number) and The tech is not researched. Default is
+  Samase's default list, which is the game's but for the orders 36 and 102. A new entry has the list of its original. A file that changes in another way keeps its lists byte for byte.
+  A list with an end between its steps and no level step before that end is refused: the game would stop reading there.
+- SCR-57: The Buttons tab of a mod has the button sets of `arr\buttons.dat` (`ButtonSets::setModFile`). A unit's field Button Set says which set it has, and several units
+  can have one. A set has the name of its first unit, with the count of the others (Terran Marine +3), else the button that opens it, else the state that
+  the game shows it in. References lists the units and the buttons that use the set. Duplicate as new entry adds a set. The conditions are the game's and the four that Samase
+  adds (The upgrade is at its maximum level, and at level 1, 2 or 3 or more). Show another button set takes a unit's number in the file and goes to that unit's set.
+  A set can have 255 buttons. When a save of `buttons.dat` fails, the next change tries it again.
+- SCR-58: A mod with classic files shows the default requirements and button sets. The first change to them makes the extended set after a question, as SCR-32. With
+  No, the change is not made. A mod with a `.fgp` file shows no requirements, and its Buttons tab says why.
+- SCR-59: A button's tooltip in a mod is one of its strings (SCR-62): another one can be picked, and its text can be changed, for each button that has it.
+
+### Game text
+
+- SCR-62: The Strings tab of a mod has the text of its `rez\stat_txt.json`, or of `locales\enUS\Assets\rez\stat_txt.json` when the mod has it
+  (`StatTxt::loadMod`). The game merges the file with its own, by key: the game's entries come first, with the mod's texts, then the entries that only the
+  mod has. The number of a string is its place in that list, from 1. With no file, the texts are the game's (English).
+- SCR-63: The first change makes the file, with all of the game's entries, because the plugins aice and mtl count the entries of the file. A change writes
+  only its own value, and a new entry goes to the end: the rest of the file stays byte for byte. Without the change (Undo, Reset), a file that StarDraft made goes.
+- SCR-64: A string has no size limit in a mod. Its second and third part (a unit's subtitle and editor group) stay.
+- SCR-65: Rename on a unit changes the string that the game finds by the unit's number (`FIRST_UNIT_STRING-<number>`). Duplicate as new entry on a unit makes
+  that string for the new unit, with the name of the unit that it copies (a mod that has the string keeps its text). Rename makes it when a unit has none.
+- SCR-66: Duplicate as new entry on a string adds one at the end (`MOD_STRING-<number>`), for a label or a tooltip.
+- SCR-67: A text file that StarDraft cannot read in full, or in the form `rez\stat_txt.xml`, stays as it is: the Strings tab says why, and Rename and the tooltips do not change it.
+- SCR-68: The form of an image in a mod has a Graphics section with the image's art in the three sizes: HD (`anim\main_NNN.anim`), HD2 (`HD2\anim\main_NNN.anim`)
+  and SD (its entry in `SD\mainSD.anim`; not for a new image). It says whether the art is the mod's or the game's, and shows each frame of each layer.
+- SCR-69: Export writes each frame of each layer as a PNG file (`<layer>_<frame>.png`, the names of Animosity) into a new folder. Import > PNG pictures takes a folder with such files:
+  only the pictures that are there change. Import > GRP file takes a `.grp` file of the 1.16.1 game: its player colors become the layer Player color. Copy from HD makes the shown
+  size from the mod's HD art.
+- SCR-70: A change writes the shown size only. The mod's art before it goes to `.stardraft\old`, and Previous version puts it back (again: the newer one). Reset puts the game's art
+  back; a file with only the game's art goes. The other images of `mainSD.anim` stay as they are, byte for byte.
+- SCR-71: The menu beside a button's Icon has the command icons of the mod: Replace icon, New icon, Export icon and Reset icon, with one PNG picture for the three sizes of
+  `unit\cmdicons\cmdicons.dds.grp`. The mod's icon before a change goes to `.stardraft\old`. The lists of icons have the new ones, and the pictures in the Data workspace are the mod's.
+- SCR-72: The IScript tab, the menu beside an image's Iscript ID, and Edit over the script's code change the animation scripts of the mod: `scripts\iscript.bin`, else the game's.
+  Edit script has one script as text in the format of IceCC: its header and all code that it reaches. OK is possible only while the text has no problem; the line of a problem shows.
+- SCR-73: A change of a script never changes another one. Code that other scripts use too stays theirs, and the changed script gets a copy with labels of its own.
+  Copy to new IScript gives the image a new script with the next free number and the same code. Its name is the comment before its header.
+- SCR-74: `.stardraft\iscript.txt` keeps the text with its names and comments. It counts only while it makes the same `iscript.bin` as the mod has. A file of another program goes to
+  `.stardraft\old` before the first change, and when another program changed the file while the mod is open, nothing is written.
+- SCR-75: With the plugin aice the scripts are those of `scripts\iscript.txt`, with aice's own commands. The pictures and the map leave those out.
+- SCR-76: In a mod the Data workspace has an IScript tab: the scripts, named by their images, and in the form the steps of one animation as a table. The columns are Step, Value, X, Y
+  and Go to. A label is a heading row; a label that an animation starts at has the animation's name. A command without a row of its own shows as text and is edited as text.
+- SCR-77: A click on a cell types a number, or picks an image, sprite, sound, weapon or target. A drag moves a step, a row has Duplicate (one with a list of sounds: Add sound) and Remove, and Add step puts one after the selected
+  step, else before the end. The last command of the steps stays the last: it can only become Go to, Wait for next order, End or Return. Each change is one undo step.
+- SCR-78: Steps that other animations run too show the names of those animations. Make separate copy gives this animation steps of its own.
+- SCR-79: The image plays beside the table, and the row that runs has a mark. A click on a row stops the image at that step. The timeline has one block for each wait; a drag of its right edge
+  changes a wait with one number.
+- SCR-80: Frames shows one picture for each set of directions, and each frame after the last whole set. A click puts the frame into the selected Show frame step, else it adds
+  a step with this frame and a wait of 2 ticks.
+- SCR-81: The Animation box also adds an animation that the script does not have. Init and Death cannot be removed.
+- SCR-82: Below the Graphics of an image, Overlay positions has the points of the overlay files (`.lo?`) that its images.dat entry names, on a
+  frame of the image. A drag or a typed number (-128 to 127) moves a point, and the eye turns one off: the file then has 127, 127, as the
+  game's files have. Change all frames moves the point as far in each frame, and
+  turns it on only where it was off. When another program changed the file, a change is refused once and the new points show. Each change writes the file into the mod and is one undo step.
+- SCR-83: Many images can have the same overlay file. The section says how many, and a change shows on each of them. Reset takes the
+  file out of the mod.
+
+### Files
+
+- SCR-84: The Files page of a mod has every file of the game with the mod's files on top, in folders. A dot marks what the mod has. The search looks for
+  each word anywhere in the path. In mod has the mod's files only. Files that the game knows by number only, and names that start with a
+  dot, are not in the list.
+- SCR-85: A file shows as a picture (`.png .jpg .dds .pcx .grp .anim .wpe`, with a frame slider), as text (text files, `.tbl` and `.lo?`), or with a
+  play button (sounds). Any other file shows its first 4 KB as numbers.
+- SCR-86: Replace puts a file with the same extension into the mod, at the same path. Pictures, sounds, `.tbl`, `.lo?`, the `.dat` files and
+  `iscript.bin` must be readable, else the mod's file stays; other files are not checked. A .png for a .dds becomes one. The game's own file never changes.
+- SCR-87: Before the mod's file changes or goes, a copy goes to `.stardraft\old\files`. Previous version puts the last one back, and again
+  changes them back. Reset takes out a file that the game has too, and Remove one that only the mod has.
+- SCR-88: Extract writes the shown file, the mod's or the game's. A picture can also be saved as a .png, in the frame that shows.
+- SCR-89: When Replace, Reset or Previous version changes a file that the Data workspace has open, the workspace reads it again, and its undo steps are gone.
+- SCR-25: A file with a field that StarDraft does not know takes no new entry, because the field can need a value for each entry.
+
+- SCR-30: A pasted value that the field has no room for, or that points at an entry which only the source mod has, is not set. The
+  message counts it. In a field that can be below 0, a number such as -5 can be typed.
+- SCR-31: Samase takes extended files only as a whole set: units, weapons, flingy, sprites, images, upgrades, techdata, portdata,
+  mapdata, orders and buttons. When a mod has some of them only, Start mod and Build program do not run, and the export warns. The
+  text names the files that are missing or classic.
+
+### Start and program
+
+- SCR-26: File > Mod > Start mod runs `samase64.exe <folder>`. Build program runs it with `--pack <file> --pack-name <the mod's name>` on a
+  temporary copy that Export makes (SCR-10), so that no dot files go into the program. Both save a value being typed first. The
+  loader's output goes to the Log. An error in the first 20 seconds of a start shows in a box.
+- SCR-27: StarDraft does not include Samase. When it is not there, both commands ask to download it; Download Samase gets the newest build
+  again. The question names the file, its size, its author and its source each time. Nothing downloads without a yes.
+- SCR-28: The download is `bin/samase64.exe` of `github.com/BoneHorror/sezam`, over https, from GitHub's own address for it. It takes the place
+  of StarDraft's copy (`%LOCALAPPDATA%\StarDraft\samase`) only when it is a program of the size that GitHub says.
+- SCR-29: These three commands are on Windows only, as the loader is. They are gray while a download or a packing runs.
+
+### Plugins
+
+- SCR-33: The Mod page has the three plugins of Samase that StarDraft knows, each On or Off: aise (AI script commands), mtl (settings and
+  .dat files in maps) and aice (iscript as text). StarDraft contains their .dll files (`third_party/samase-plugins`, built from the sources
+  that its `licence.txt` names), in the Windows program only.
+- SCR-34: On writes `samase\<id>.dll`, the licence (`samase\plugins-licence.txt`), and a line at the end of `samase\plugins`. Off takes out
+  the line and the .dll. The other lines and files stay, also the plugin's settings and scripts.
+- SCR-35: mtl does not start without `samase\mtl.ini`, and aice not without `scripts\iscript.txt`: On makes them when they are not there. The
+  iscript.txt has the scripts of the mod's iscript.bin, else the game's.
+- SCR-36: The Mod page shows the settings of mtl that have one value. An edit changes only the line of its value: comments, order and unknown lines stay. An
+  empty value takes the line out. Edit as text has the whole file, for upgrades, auras, tooltips and remaps. Each edit is one undo step.
+- SCR-37: mtl stops the game for a section, key or value that it does not know. The Mod page lists these with their lines (`checkSettings`),
+  by the rules of mtl's own reader.
+- SCR-38: Add .dat files to map puts the mod's .dat files that mtl can read from a map (units, weapons, flingy, upgrades, techdata, sprites, orders,
+  portdata) in the archive of a map file, and sets `enable_map_dat_files`. The map must not be open in a tab. The rest of the map stays.
+- SCR-39: Start mod and Build program show what stops the game at the start (a missing file of a plugin, SCR-37) and the problems
+  of the AI scripts (SCR-41), and ask first.
+- SCR-40: The AI Scripts workspace of a mod has the scripts as blocks (ai-scripts.md) in `.stardraft\aiscripts.json`. Each change also writes
+  `scripts\aiscript.bin`: the game's scripts, or those of the file that the mod had (kept as `.stardraft\aiscript.bin`), and the mod's own.
+  The kept file is never written again. When another program changed `aiscript.bin`, a copy of its file stays in `.stardraft`.
+- SCR-41: While a script has a problem, `aiscript.bin` stays as it was and a message says why. When the last script goes, the file that the
+  mod had comes back, or no file stays.
+- SCR-42: The file has no limit but the format's 64 KB: a mod loads it in place of the game's. The file that the mod had, or the game's, goes in
+  byte for byte. When the scripts do not fit after it, its own scripts are written again without unused code, and the last ones that have no
+  room are left out: the side panel names them.
+- SCR-43: With aise on, the workspace has aise's commands and conditions (AIS-67).
+
+### Maps with a mod
+
+- SCR-44: A map can be open with a mod. Its tab then has the mod's units, sprites and terrain: the game's files with the files of the mod on
+  top (`mod_data`). The map file is an ordinary map, and nothing of the mod goes into it. A map with a mod is a StarCraft map in all
+  other ways (it is not a Cosmonarchy BW map, mods.md). A project's map has no mod: Convert map to project refuses a map with a mod.
+- SCR-45: File > Mod has New map and Open map with mod in the tab of a mod and of a map with a mod. New map opens the New map page with the
+  mod as the Format, by its folder's name. File > Reopen as > Map with mod asks for the folder of a mod. Reopen as StarCraft:
+  Remastered map or StarCraft 1.16.1 map opens the map with no mod.
+- SCR-46: A map opens with a mod again when the user opened or saved it with that mod on this computer (the setting `ModMaps`: paths, 2000 at
+  most, the newest first). Else a map in a mod's folder, or up to three folders under it, opens with that mod: a folder with `arr` or `samase` in it.
+  When the mod does not open (its folder is not there, or a file is damaged), the map opens with the game's units, and the status bar and the
+  log say so. A save then keeps the map's mod. Reopen as with no mod is remembered too, also for a map in a mod's folder.
+- SCR-47: The units are those of the mod's units.dat, also the new ones (261 and up), with their sizes, hit points and flags. The
+  entries that stand for "none" (SCR-22) are not in the palette. New units are in the palette's section Extra units. A unit's name comes from the
+  mod's `rez\stat_txt.json` (`FIRST_UNIT_STRING-<number>`), else the game's, else "Extra unit #<number>".
+- SCR-48: A unit has the picture that the mod's units, flingy, sprites and images.dat give. The mod's `.anim` files are used at the game's own paths:
+  an HD file also shows in HD2 and an HD2 file in HD, when the mod has only one of them, and `SD\mainSD.anim` shows in Standard definition. An image above 998 is not in
+  mainSD.anim: Standard definition shows its HD art. A new image with no art of its own shows the game's image with the same
+  GRP File. A `.grp` file of the mod does not show, because Remastered does not draw it, but for the command icons.
+- SCR-49: The palettes, the ranges, the simulation and the unit lists of the map's pages use the mod's values. The unit settings of a map (UNIx) hold the first 228
+  units only. The simulation has no units above 227 and
+  no other new entries: a new weapon is none, and a new flingy, sprite or image is the game's own of that entry.
+- SCR-60: The Mod page starts with the maps of the mod: the map files in its folder, and the ones in the list `.stardraft\maps.json`. A map goes on
+  the list when it opens or is saved with the mod. The paths in the list are from the mod's folder when the map is on the same drive, so that the list works on
+  another computer with the same folders. A click opens the map with the mod, or goes to its tab. Under the mouse a row has Play, which goes to the map's tab and starts the game with
+  the map (SCR-52), and a cross for a map that is not in the mod's folder. The cross takes it off the list; the file stays, and it then opens with no mod. A map that is not there
+  shows Not found. A list that cannot be read is not written.
+- SCR-61: File > Mod > Go to mod, in the tab of a map with a mod, shows the mod's tab, and opens it when it is not open.
+- SCR-50: When a `.dat` file, a name, a graphics file or a setting of the mod changes, the open maps with that mod show the change at the next switch to their tab,
+  or in a few seconds while they show. The undo steps and the terrain masks of the maps stay.
+  A picked unit that the mod no longer has is not picked any more. A save of a map in the mod's folder is no change of the mod.
+- SCR-51: View > Graphics > Mod lighting shows the light that mtl puts on the map (`[lighting]`: start, end and cycle), when the mod has mtl
+  on. It colors the terrain, units and sprites, and not the glows, the locations and the grid. With Animate units on it goes through
+  its cycle at the game's speed; else it is the color of the first frame. It is on at first, and it never is in an exported picture. The `death` setting
+  works in the game only.
+- SCR-52: Start mod in the tab of a map with a mod saves the map and starts the game with that map (`--map`).
+- SCR-53: `stardraft-cli --mod <folder>` opens a map with a mod.
+- SCR-54: Tools > Edit mod lighting opens the Mod lighting card over a map whose mod has mtl on (other tabs do not have the item, and
+  the card closes). It has a slider for red, green and blue (0 to 2 in steps of 0.05; 1 is no change). With Change over time it has two colors and
+  the seconds of a cycle: First color is `end`, which the game starts with, and Second color is `start`. The map shows a slider's value while it moves, and the
+  color that the mouse is over. When the mouse button goes up, the value goes into `[lighting]` of the mod's `mtl.ini`; the other text
+  of the file stays. Undo is the card's own, for the changes made in it. A change is also an undo step of the Mod page, when that page has shown this mod last.
+  When the window loses the focus or the card closes with a slider held, its value is not kept. The card never
+  adds a plugin and changes none. A file with a problem (SCR-37) is not changed.
+- SCR-55: The unit lists of the map's triggers, and the values of a For each unit block, have the mod's named new units (261 and up). The conditions and actions of
+  deaths and kills (Deaths, Set deaths, Kill, Most kills, Least kills and the kills leader boards) do not offer them, nor the variable of a For each unit block that has one: the game counts these for its own 228 units
+  only. A trigger that has such a unit already keeps it, with its name.
+
+### Export
+
+- SCR-10: Export mod writes a copy in a new folder with the mod's name, in the folder that the user selects. Each file is the same, byte for byte, at the same
+  path. Files and folders whose name starts with a dot (`.git`) and links are left out.
+- SCR-11: The export's folder must be empty or not there yet, and outside the mod's own folder. A mod with no files has no export.
+- SCR-12: The export warns of a `.dat` file that is not extended and has a wrong size.
+
+### In the program
+
+- SCR-13: File > Mod has New mod, Open mod, Start mod, Build program, Download Samase, Export mod and Open mod folder. Make
+  program, Export mod and Open mod folder are gray in another tab, and Start mod also but in the tab of a map with a mod. New and Open need the
+  game's files. A mod's folder also opens from the command line, from a drop on the window, and from Recent projects, where mods are listed too.
+- SCR-14: A mod opens in a tab of its own, "<folder> (mod)". A mod that is open already shows its tab.
+- SCR-15: A mod's own tab has the Data workspace, the Files page (SCR-84), the Mod page (SCR-33), the AI Scripts workspace (SCR-40) and Help only. It has no map (maps have tabs of their own, SCR-44): the commands of maps and projects are gray and do nothing.
+- SCR-16: The Data workspace of a mod has the ten .dat tabs, Strings and Buttons. It has no Display and Players
+  sections, and no "Not shown on the map" chip.
+- SCR-17: In a mod no field is read-only: the reasons of DAT-36 are of EUD maps. The values that crash the game (DAT-113) are refused as in a project.
+- SCR-18: Each change is written to the mod's file at once and is one undo step (DAT-40). A value being typed goes into its own mod before a tab switch, a
+  close and the end of the program.
+
+## Invariants
+
+- SCR-I1: No file of a mod loses data: a file that StarDraft cannot read in full is never written (SCR-7, SCR-9).
+- SCR-I2: The core (`game_mod.cpp`) has no platform calls.
+
+## Deliberate tradeoffs
+
+- The folder is the mod, with no StarDraft project around it, so that other modding tools and version control work on the same files.
+- StarDraft does not include Samase: it is closed source and gives no license to share it. The download comes from the repository
+  that the loader's topic names for the newest builds. The file in the author's own first post is from 2023.
+- StarDraft contains the plugins because nobody publishes 64-bit builds of them, and their license (Apache-2.0) allows it.
+- Not every setting of mtl has a control: the ones with conditions and lists are text, with the checks of SCR-37.
+
+## Non-goals
+
+- The other lists in extended `.dat` files, game text in other languages or in `.xml`, buttons and requirements of Firegraft (`.fgp`), and Carbot graphics.
+  Such files stay as they are and go into the export.
+- An icon and a version number for the program (`--pack_icon`, `--pack-version`).
+
+## Code map
+
+- Library: `include/stardraft/game_mod.h`, `src/game_mod.cpp` (`GameMod`), on `DatTable` (data-editor.md). `src/dat_extended.cpp`: the
+  extended format (`src/data/samase_defaults.inc`: its default values). `include/stardraft/mod_loader.h`, `src/mod_loader.cpp`: the loader. `include/stardraft/mod_plugins.h`,
+  `include/stardraft/anim_file.h`, `src/anim_file.cpp`: `.anim` and `.dds.grp` files read and written; `mod_art.h`, `mod_art.cpp`: a mod's. `src/mod_text.cpp`: the texts. `include/stardraft/iscript.h`, `src/iscript.cpp`: the animation scripts as text. `include/stardraft/mod_files.h`, `src/mod_files.cpp`: the files of the game and the mod, and `.lo?` files. `src/mod_plugins.cpp`: the plugins, their settings and iscript.txt. `include/stardraft/mod_data.h`, `src/mod_data.cpp`: the game's data
+  with a mod on top (a `FileSource` and a `UnitDataLoader`).
+- Core: `apps/editor/core/documents.inc` (`openGameMod`, `activeGameMod`, `gameModCommand`), `data_model.inc` (`loadModTables`,
+  `dataSaveTable`), `data_art.inc` (the graphics), `data_scripts.inc` (the animation scripts), `data_overlays.inc` (the overlay positions), `views_mod_files.inc` (the Files page), `menu_model.inc`, `views_mod_page.inc` (the Mod page), `mod_maps.inc` (maps with a mod, the light), `views_ai_scripts.inc` (`aiSaveMod`).
+- SDL program: `apps/editor/sdl_project.inc` (the commands), `sdl_light_card.inc` (the Mod lighting card), `sdl_data.inc` (the form in a mod), `sdl_data_art.inc` (the Graphics section), `sdl_data_scripts.inc` (the script's menu and text), `sdl_data_overlays.inc` (the Overlay positions section), `sdl_mod_files.inc` (the Files page), `sdl_pending.inc` (`setWorkspace`).
+
+## Tests
+
+- `tools/tests/game_mod_test.cpp`: each value of each `.dat` changed, saved and read back; the files that stay; the extended format; the plugins; another
+  program's change; the export's files; a map's data with a mod (names, sizes, a new unit, its art, the light). With an install folder it also uses the game's own files.
+- `tools/tests/anim_file_test.cpp`: the graphics files read, written and changed; with an install folder also the game's own, and a mod's art and icons.
+- `tools/tests/iscript_test.cpp`: scripts as text and back, a change of one that leaves the others, what is wrong and in which line; with an install folder each script of the game, and a mod's files.
+- `tools/tests/mod_files_test.cpp`: files replaced, reset and put back, names that leave the folder, `.lo?` files; with an install folder the pictures and overlay files of the game.
+- Snapshot cases in `tools/sdl_snapshots.py`: `mod-files`, `mod-files-replace`, `mod-files-reset`, `mod-files-wrong`, `mod-overlays`, `mod-overlays-all`, `mod-script`, `mod-script-edit`, `mod-script-copy`, `mod-graphics`, `mod-graphics-export`, `mod-icon-new`, `mod-data`, `mod-data-edit`, `mod-data-typing`, `mod-data-add`, `mod-page`, `mod-page-edit`, `mod-ai`, `mod-newmap`, `mod-buttons`, `mod-buttons-extend`, `mod-requirements`, `mod-maps`,
+  `map-mod`, `map-mod-nolight`, `map-mod-lightcard`, `mod-page-colors` (`tools/tests/data/light-mod`).
+
+## Open questions
+
+- Tried in the game (1.23.10.13515, Samase 0.10.28): a mod with a classic units.dat, and one with the whole extended set (SCR-32), play with their new values. An extended
+  file that StarDraft makes has minor version 10.
+- Tried in the game: a mod with a changed button set and a changed requirement list, both written by StarDraft, starts and plays with a map. Not
+  looked at there: the changed buttons on a selected unit.
+- Tried in the game: aise's print, bank and deaths commands (a bank value kept over three games), mtl's lighting and a map's units.dat, and
+  a changed iscript.txt. The other commands and settings follow the plugins' sources and were not tried one by one.
+- Tried in the game: a map made here with a unit 261 whose flingy, sprite and image are new entries and whose art is `anim\main_999.anim`, started
+  with `--map`. The unit stands there with that art. The ground in mtl's light has the colors of SCR-51 (24.7, 30.1, 37.1 in the game; 24.7, 29.8, 36.8 here).
+  Not tried: whether the game shows the name `FIRST_UNIT_STRING-261`.
+- Tried in the game: an image moved by a script (the IScript tab), SD pictures imported into `SD\mainSD.anim`, and an overlay file with a moved point. All show as set.
+- Tried in the game: triggers with unit 261. Create unit, Command, Bring, Give units, Kill unit at location and Remove unit at location work. Deaths does not
+  count a dead unit 261, and Kill reads a wrong number. Set deaths and then Deaths agree, but they write and read outside the game's table. Not
+  tried: Move unit, Order, the Modify actions, and the leader boards (no clear result).

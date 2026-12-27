@@ -55,6 +55,7 @@ void NewHostSdl::cancel() {
     gNewView.stopPreview();
     gNewOpen = false, gStartOpen = false;
     shellRelayout(), shellMenusChanged();
+    if (activeGameMod()) setWorkspace(Workspace::Data);  // (a mod's tab has no map to show again)
 }
 
 // A made map in a tab of its own (an EUD project: the project folder around it); the page closes.
@@ -86,9 +87,9 @@ bool NewHostSdl::make() {
         v.stopPreview();  // (one thread plans ramps at a time)
         loadingStart(tr(L"Creating the map\x2026"), std::wstring());
         const GameData* gen = &gState.data;
-        if (v.cosmonarchy && !(gen = loadingTimed(tr(L"Loading the game data\x2026"), 0.2f, [&] { return cmbwGameData(err); }))) {  // (the mod's units and tiles)
+        if ((v.cosmonarchy || !v.mod.empty()) && !(gen = loadingTimed(tr(L"Loading the game data\x2026"), 0.2f, [&] { return v.mapData(err); }))) {  // (the mod's units and tiles)
             loadingEnd();
-            shellErrorBox(widen(err), shellTr(L"Could not create the Cosmonarchy map"));
+            shellErrorBox(widen(err), v.cosmonarchy ? shellTr(L"Could not create the Cosmonarchy map") : shellTr(L"Could not create the map"));
             return false;
         }
         auto ed = std::make_unique<Editor>(*gen);
@@ -122,9 +123,9 @@ bool NewHostSdl::make() {
     }
     const GameData* data = &gState.data;
     loadingStart(tr(L"Creating the map\x2026"), v.copyMap ? fs::path(v.fromMapText()).filename().wstring() : std::wstring());
-    if (v.cosmonarchy && !(data = loadingTimed(tr(L"Loading the game data\x2026"), 0.2f, [&] { return cmbwGameData(err); }))) {  // (the mod's units and tiles)
+    if ((v.cosmonarchy || !v.mod.empty()) && !(data = loadingTimed(tr(L"Loading the game data\x2026"), 0.2f, [&] { return v.mapData(err); }))) {  // (the mod's units and tiles)
         loadingEnd();
-        shellErrorBox(widen(err), shellTr(L"Could not create the Cosmonarchy map"));
+        shellErrorBox(widen(err), v.cosmonarchy ? shellTr(L"Could not create the Cosmonarchy map") : shellTr(L"Could not create the map"));
         return false;
     }
     auto ed = std::make_unique<Editor>(*data);
@@ -152,9 +153,9 @@ bool cmbwInstalled();  // (core/cmbw.inc)
 std::wstring newPageReportText() {
     const NewPageView& v = gNewView;
     static const char* const kinds[] = {"classic map", "EUD project", "Cosmonarchy BW map"};
-    static const char* const formats[] = {"Remastered", "1.16.1", "Cosmonarchy BW"};
+    static const char* const formats[] = {"Remastered", "1.16.1", "Cosmonarchy BW", "a mod"};
     const int from = v.source();
-    std::string t = std::string("New map page (") + kinds[std::clamp(v.kind, 0, 2)] + ", format " + formats[std::clamp(v.format, 0, 2)] + ", start from " +
+    std::string t = std::string("New map page (") + kinds[std::clamp(v.kind, 0, 2)] + ", format " + formats[std::clamp(v.format, 0, 3)] + ", start from " +
                     (from == 6 ? "Blank" : from == 0 ? "Noise" : from == 5 ? "Image" : from == 3 ? "Remix" : "Copy a map");
     if (!v.copyMap && (from == 6 || from == 0)) t += v.settings.addBases ? ", with bases" : ", no bases";
     return widen(t + "): " + v.stateText());
@@ -164,7 +165,10 @@ void openNewPageSdl(int kind) {
         kind = -1;
         setMessage(tr(L"Select the StarCraft folder first (Browse, on the start page): a new map needs the game's files"));
     }
-    if (gWorkspace != Workspace::Map) setWorkspace(Workspace::Map);
+    if (gWorkspace != Workspace::Map) {
+        gStartOpen = true;  // (the page covers a mod's tab, which else stays on Data)
+        setWorkspace(Workspace::Map);
+    }
     if (kind < 0) {
         gNewOpen = false, gStartOpen = true;
         gStartView.resetScroll();
@@ -185,7 +189,9 @@ void openNewPageSdl(int kind) {
     } else if (!gNewOpen) {
         gNewView.resetProjectFields();
     }
-    if (gNewView.kind != kind) gNewView.setKind(kind);  // (the same kind: the format stays too)
+    // (from a mod's tab, or a map's with a mod: a map with that mod; else with none)
+    const fs::path mod = kind == 0 ? anyTabMod() : fs::path();
+    if (gNewView.kind != kind || !samePath(gNewView.modOffered, mod)) gNewView.modOffered = mod, gNewView.setKind(kind);  // (the same kind: the format stays too)
     gNewView.changed();
     gNewOpen = true;
     shellRelayout(), shellMenusChanged();
@@ -217,6 +223,7 @@ bool newPageEscape() {
     if (gStartOpen && gStartView.shown() && gState.ed && gState.ed->isOpen()) {
         gStartOpen = false;
         shellRelayout(), shellMenusChanged();
+        if (activeGameMod()) setWorkspace(Workspace::Data);
         return true;
     }
     return false;

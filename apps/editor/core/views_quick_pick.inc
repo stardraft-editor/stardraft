@@ -111,6 +111,11 @@ std::vector<PaletteUnit> quickOpenItems() {
     std::vector<fs::path> openProjects, openMaps;
     for (int i = 0; i < int(gDocs.size()); ++i) {
         const Editor* ed = docEditor(i);
+        if (const auto& mod = gDocs[size_t(i)].mod) {
+            openProjects.push_back(mod->folder());
+            add(i, docTitle(i, false), std::wstring(tr(L"Open tab: mod")) + L"  \x00B7  " + mod->folder().wstring());
+            continue;
+        }
         if (!ed || gDocs[size_t(i)].page) continue;
         const auto& pr = gDocs[size_t(i)].project;
         if (pr) openProjects.push_back(pr->folder());
@@ -613,7 +618,7 @@ private:
         const int pic = scale(kPic);
         const draw::Rect box{r.left + scale(10), (r.top + r.bottom - pic) / 2, r.left + scale(10) + pic, (r.top + r.bottom - pic) / 2 + pic};
         if (kind_ == QuickPickKind::Open) {  // a tab, a recent project or map, or Browse
-            const bool project = u.value < kRecentProjectRow ? u.value < int(gDocs.size()) && gDocs[size_t(u.value)].project != nullptr : u.value < kRecentMapRow;
+            const bool project = u.value < kRecentProjectRow ? u.value < int(gDocs.size()) && (gDocs[size_t(u.value)].project || gDocs[size_t(u.value)].mod) : u.value < kRecentMapRow;
             c.icon(box, int(u.value == kBrowseProjectRow ? UiIcon::Open : project ? UiIcon::Project : UiIcon::Map), u.value < kRecentProjectRow ? kText : kFaint,
                    scale(20));
         } else if (kind_ == QuickPickKind::Custom && (u.mark & kQuickMarkOption)) {  // an option: its check box, on or off

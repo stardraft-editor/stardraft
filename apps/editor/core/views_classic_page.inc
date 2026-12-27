@@ -88,7 +88,7 @@ inline std::vector<std::pair<uint32_t, std::wstring>> ctKindChoices(CtPageHost& 
         for (uint32_t g : {229u, 230u, 231u, 232u, 228u}) out.emplace_back(g, widen(classicValueText(k, g, n)));
         out[228].second[0] = towupper(out[228].second[0]);
         for (size_t i = 229; i < out.size(); ++i) out[i].second[0] = towupper(out[i].second[0]);
-        if (modTab())  // a Cosmonarchy map: its named units past the groups (the mod's triggers read them)
+        if (mapHasNewUnits())  // a map with a mod: its named units past the groups
             for (uint16_t u = 233; u < ed.unitTypes().size(); ++u)
                 if (!ed.unitTypes()[u].name.empty()) out.emplace_back(u, unitDisplayName(u));
         break;
@@ -148,8 +148,11 @@ inline std::vector<std::pair<uint32_t, std::wstring>> ctChoices(CtPageHost& h, C
     if (const ClassicTrigger* t = ctModelSelected(m); t && slot >= 0 && m.kind == 1 && m.entry >= 0 && m.entry < t->actionCount()) {
         const ClassicAction& a = t->actions[size_t(m.entry)];
         const std::vector<const ClassicBatch*> scope = ctScopeOf(*t, m.entry);
+        const auto noCount = [&](const ClassicBatch& b) {  // (a new unit of a Remastered mod in the block: it has no deaths, SCR-55)
+            return k == ClassicKind::Unit && !modTab() && classicCountsDeaths(false, a.type) && std::any_of(b.values.begin(), b.values.end(), [](uint32_t v) { return v > 232; });
+        };
         for (size_t d = 0; d < scope.size(); ++d)
-            if (scope[d] && classicVarAllowed(a, slot, scope[d]->kind) && classicBatchValueKind(scope[d]->kind) == k)
+            if (scope[d] && (!noCount(*scope[d]) || current == kCtVariable + uint32_t(d)) && classicVarAllowed(a, slot, scope[d]->kind) && classicBatchValueKind(scope[d]->kind) == k)
                 out.emplace_back(kCtVariable + uint32_t(d), widen(classicBatchVariableText(*scope[d])));
     }
     for (auto& p : ctKindChoices(h, k)) out.push_back(std::move(p));
@@ -160,6 +163,13 @@ inline std::vector<std::pair<uint32_t, std::wstring>> ctChoices(CtPageHost& h, C
         std::erase_if(out, [&](const auto& p) {
             return p.first != current && std::any_of(m.ai.begin(), m.ai.end(), [&](const ClassicAiScript& s) { return s.id == p.first && s.location; });
         });
+    // (a mod of Remastered: the game counts no deaths and no kills of a new unit, SCR-55)
+    if (k == ClassicKind::Unit && !modTab()) {
+        const ClassicCondition* c = ctModelCondition(m);
+        const ClassicAction* a = ctModelAction(m);
+        if ((c && classicCountsDeaths(true, c->type)) || (a && classicCountsDeaths(false, a->type)))
+            std::erase_if(out, [&](const auto& p) { return p.first > 232 && p.first < kCtVariable && p.first != current; });
+    }
     if (std::none_of(out.begin(), out.end(), [&](const auto& p) { return p.first == current; }))
         out.emplace_back(current, widen(classicValueText(k, current, h.names())) + L" (EUD value)");
     return out;

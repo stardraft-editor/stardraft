@@ -30,7 +30,8 @@ Six user groups. Each group is a full user of the program, not a step to another
 - STR-2: An EUD feature shows only in an EUD project (or where the map already uses it). A user who does not need
   EUDs does not see them.
 - STR-3: Modders come after 1.0 as a full group. Mod support that exists now (Cosmonarchy BW) is built into the
-  program and uses the same rules as the vanilla game (see mods.md).
+  program and uses the same rules as the vanilla game (see mods.md). StarCraft: Remastered mods have a first,
+  experimental version: their .dat files (see game-mods.md).
 
 ## What the product must be
 

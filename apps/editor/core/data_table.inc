@@ -323,7 +323,7 @@ DataCellSet dataCellSet(DatTable& t, const DataTableColumn& col, int e, const st
         bool yes = false;
         if (dataReadYesNo(text, yes)) v = uint32_t(yes);
         else if (dataReadEntry(text, f.maxValue(), v) != DataEntryRead::Number) return DataCellSet::NotValue;  // (a yes/no byte holds any number)
-    } else if (dataReadEntry(text, f.maxValue(), v, fieldShownScale(f)) != DataEntryRead::Number) {
+    } else if (dataReadEntry(text, f.maxValue(), v, fieldShownScale(f), f.isSigned) != DataEntryRead::Number) {
         if (col.kind != DataCellKind::Pick) return DataCellSet::NotValue;
         // A dropdown: the name of one of its values ("Terran Marine", without the "   #0" the list adds).
         bool found = false;

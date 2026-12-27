@@ -10,7 +10,8 @@ bool gCmbwForced = false;  // (a snapshot's --cmbw: Cosmonarchy for the run)
 // from a standard map's where the mod does (no upgrades; its triggers, establishing shot, ...).
 bool modTab() {
     const AppState& s = shellState();
-    return s.ed && s.ed->gameData().unitDataLoader() != nullptr;
+    const stardraft::UnitDataLoader* l = s.ed ? s.ed->gameData().unitDataLoader() : nullptr;
+    return l && l->cosmonarchy;  // (a mod of StarCraft: Remastered, tabMod, is no other game)
 }
 // The active tab is a Cosmonarchy BW map (its menus, its title, SD art only).
 bool cmbwMode() { return modTab(); }
@@ -188,10 +189,12 @@ bool mapCanReopen() {
     return app.ed && app.ed->isOpen() && !app.ed->path().empty() && !activeProject();
 }
 // The kind's item is on: the tab's map is another kind (a Cosmonarchy map, or a StarCraft map of the other format).
+fs::path tabMod();  // (core/mod_maps.inc)
+void modMapRemember(const fs::path& map, const fs::path& folder);
 bool reopenAsEnabled(int kind) {
     if (!mapCanReopen()) return false;
     if (kind == 2) return cmbwInstalled() && !modTab();
-    return modTab() || int(shellState().ed->mapFormat()) != (kind == 1 ? int(MapFormat::Classic) : int(MapFormat::Remastered));
+    return modTab() || !tabMod().empty() || int(shellState().ed->mapFormat()) != (kind == 1 ? int(MapFormat::Classic) : int(MapFormat::Remastered));
 }
 void reopenActiveAs(int kind) {
     if (!reopenAsEnabled(kind) || !confirmDiscard()) return;
@@ -206,6 +209,7 @@ void reopenActiveAs(int kind) {
     if (app.ed.get() == was) return;  // (it did not open: the tab stays)
     const bool opened = modTab();  // (the mod's data may not have opened: then it is a StarCraft map again)
     if (cmbwInstalled()) cmbwRememberMap(path, opened);
+    modMapRemember(path, {});
     if (!toCmbw) app.ed->setMapFormat(kind == 1 ? MapFormat::Classic : MapFormat::Remastered);
     const int now = gActive;
     closeDocAsked(old);

@@ -300,7 +300,7 @@ def extract(repo):
 # --- Checks --------------------------------------------------------------------------------------
 
 # Proper nouns, game names and key names that keep their capitals in sentence case.
-PROPER = set("""StarDraft StarCraft Remastered Brood War GitHub Discord EUD euddraft epScript Windows Terran Zerg Protoss
+PROPER = set("""StarDraft StarCraft Remastered Brood War GitHub Discord EUD euddraft epScript Samase Windows Terran Zerg Protoss
 Independent Neutral Carbot Ctrl Shift Alt Space Del Esc Enter Tab Backspace Home End PgUp PgDn Insert F1 F2 F3 F4 F5
 F6 F7 F8 F9 F10 F11 F12 Player Turbo MSQC CASC MPQ SD HD OK StarEdit Blizzard Camelot Systems Battle.net I""".split())
 SMALL = set("a an the and or of in on at to for by with from as is are vs nor but into per".split())
@@ -349,6 +349,9 @@ def is_title_case(t):
 
 def sentences(t):
     return [s for s in re.split(r"(?<=[.?])\s+|\n+", t) if s.strip()]
+
+
+BARE_POSSESSIVE = r"^(Reset to )?[Tt]he (game|mod|map|image|file|program|script)'s( own)?( [\w.]+){0,2}( again)?$"
 
 
 def check(r):
@@ -421,6 +424,8 @@ def check(r):
             and re.search(r"[a-z0-9)\"']\.\s+[A-Z]|^\.\s+[A-Z]", t.strip("\r\n"))
             and re.search(r"[A-Za-z0-9)\"']$", t) and not re.search(r"[.?!:…][)\"']$", t) and "\t" not in t):
         v.append("last-stop")
+    if re.search(BARE_POSSESSIVE, t.strip()):
+        v.append("bare-possessive")  # "Mod file", "Game list", not "The mod's", "The game's list"
     return v
 
 

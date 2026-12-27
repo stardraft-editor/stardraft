@@ -85,5 +85,6 @@ bool rangeShown(int kind) { return (gRangeKinds >> kind) & 1; }
 struct MapLayers {
     bool terrain = true, doodads = true, sprites = true, units = true, revealers = true, creep = true, starts = true;
     bool protectedTerrain = true;  // View > Map content > Protected terrain (core/protected_layer.inc)
+    bool modLight = true;          // View > Graphics > Mod lighting (core/mod_maps.inc)
     bool unitWarnings = true;      // View > Map content > Unit warnings (core/unit_warnings.inc)
 } gLayers;

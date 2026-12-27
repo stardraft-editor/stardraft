@@ -111,6 +111,7 @@ uint32_t DatTable::read(const Bytes& b, const DatField& f, int entry) {
 
 bool DatTable::load(const GameData& data, const DatSchema& schema, std::string& error) {
     schema_ = &schema;
+    own_.reset(), classic_ = nullptr, classicStock_.clear(), opened_.clear();
     if (!data.readFile("arr\\" + schema.name + ".dat", stock_, error)) return false;
     if (stock_.size() != schema.fileSize) {
         error = "arr\\" + schema.name + ".dat is " + std::to_string(stock_.size()) + " bytes; expected " + std::to_string(schema.fileSize);
@@ -226,14 +227,17 @@ std::string DatTable::editsScript() const {
     return o.str();
 }
 
-bool DatSchema::badValue(const DatField& f, uint32_t v) const {
+bool DatSchema::badValue(const DatField& f, uint32_t v, const std::map<std::string, int>* counts) const {
     if (name == "weapons" && f.name == "Explosion Type") return v == 19 || v == 20 || v == 23 || v > 24;
     if (name == "units" && f.name == "Sight Range") return v > 11;
     if ((name == "units" && f.name == "Graphics") || (name == "flingy" && f.name == "Sprite") || (name == "sprites" && f.name == "Image File")) {
+        if (counts)
+            if (const auto it = counts->find(f.ref); it != counts->end()) return v >= uint32_t(it->second);
         const DatSchema* target = find(f.ref);
         return target && v >= uint32_t(target->entries);
     }
-    if (name == "images" && f.name == "Iscript ID") return v > kLastIscript || std::binary_search(std::begin(kNoIscript), std::end(kNoIscript), v);
+    if (name == "images" && f.name == "Iscript ID") return !(counts && counts->count("iscript")) &&
+                                                               (v > kLastIscript || std::binary_search(std::begin(kNoIscript), std::end(kNoIscript), v));
     return false;
 }
 

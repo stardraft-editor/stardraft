@@ -175,6 +175,8 @@ struct Renderer::Impl {
     SDL_GPUGraphicsPipeline* spritePipe = nullptr;
     SDL_GPUGraphicsPipeline* glowPipe = nullptr;  // sprites added onto what is drawn (glows)
     SDL_GPUGraphicsPipeline* solidPipe = nullptr;
+    SDL_GPUGraphicsPipeline* lightPipe = nullptr;  // solidPipe times what is there (setLight)
+    float light[3] = {1, 1, 1};
     SDL_GPUGraphicsPipeline* downPipe = nullptr;  // RGBA8 target, no depth
     SDL_GPUGraphicsPipeline* gradePipe = nullptr;  // setColorGrade (Direct3D 12 only): the target's format, no depth
     SDL_GPUTexture* gradeSource = nullptr;         // (a copy of the target that the pass reads)
@@ -605,6 +607,14 @@ bool Renderer::Impl::createPipelines(std::string& err) {
     pi.fragment_shader = rps;
     pi.depth_stencil_state = {};
     solidPipe = SDL_CreateGPUGraphicsPipeline(device, &pi);
+    {  // setLight: 2 x the color x what is there, so a light of up to 2 fits in a color
+        SDL_GPUColorTargetBlendState times = blend;
+        times.src_color_blendfactor = SDL_GPU_BLENDFACTOR_DST_COLOR, times.dst_color_blendfactor = SDL_GPU_BLENDFACTOR_SRC_COLOR;
+        times.src_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ZERO, times.dst_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ONE;
+        color.blend_state = times;
+        lightPipe = SDL_CreateGPUGraphicsPipeline(device, &pi);
+        color.blend_state = blend;
+    }
 
     for (auto* s : {tvs, tps, svs, sps, rvs, rps}) SDL_ReleaseGPUShader(device, s);
 
@@ -636,7 +646,7 @@ bool Renderer::Impl::createPipelines(std::string& err) {
         if (gps) SDL_ReleaseGPUShader(device, gps);
     }
 #endif
-    if (!terrainPipe || !spritePipe || !glowPipe || !solidPipe || !downPipe) {
+    if (!terrainPipe || !spritePipe || !glowPipe || !solidPipe || !lightPipe || !downPipe) {
         err = std::string("pipeline creation failed: ") + SDL_GetError();
         return false;
     }
@@ -665,7 +675,7 @@ bool Renderer::attach(SDL_Window* window, std::string& error) {
     SDL_SetGPUSwapchainParameters(r.device, window, SDL_GPU_SWAPCHAINCOMPOSITION_SDR, SDL_GPU_PRESENTMODE_VSYNC);
     const SDL_GPUTextureFormat format = SDL_GetGPUSwapchainTextureFormat(r.device, window);
     if (r.pipelinesReady && format == r.colorFormat) return true;
-    for (SDL_GPUGraphicsPipeline*& p : {std::ref(r.terrainPipe), std::ref(r.terrainBlendPipe), std::ref(r.spritePipe), std::ref(r.glowPipe), std::ref(r.solidPipe), std::ref(r.downPipe), std::ref(r.gradePipe)})
+    for (SDL_GPUGraphicsPipeline*& p : {std::ref(r.terrainPipe), std::ref(r.terrainBlendPipe), std::ref(r.spritePipe), std::ref(r.glowPipe), std::ref(r.solidPipe), std::ref(r.lightPipe), std::ref(r.downPipe), std::ref(r.gradePipe)})
         if (p) SDL_ReleaseGPUGraphicsPipeline(r.device, p), p = nullptr;
     r.colorFormat = format;
     return r.pipelinesReady = r.createPipelines(error);
@@ -838,7 +848,7 @@ void Renderer::shutdown() {
     for (SDL_GPUSampler* s : {r.pointClamp, r.linearClamp, r.linearMip})
         if (s) SDL_ReleaseGPUSampler(r.device, s);
     if (r.gradeSource) SDL_ReleaseGPUTexture(r.device, r.gradeSource);
-    for (SDL_GPUGraphicsPipeline* p : {r.terrainPipe, r.terrainBlendPipe, r.spritePipe, r.glowPipe, r.solidPipe, r.downPipe, r.gradePipe})
+    for (SDL_GPUGraphicsPipeline* p : {r.terrainPipe, r.terrainBlendPipe, r.spritePipe, r.glowPipe, r.solidPipe, r.lightPipe, r.downPipe, r.gradePipe})
         if (p) SDL_ReleaseGPUGraphicsPipeline(r.device, p);
     if (r.overlayIndex) SDL_ReleaseGPUTexture(r.device, r.overlayIndex);
     if (r.overlayUpload) SDL_ReleaseGPUTransferBuffer(r.device, r.overlayUpload);
@@ -1031,6 +1041,10 @@ void Renderer::setKnownD3d12Cards(const std::string& cards) { impl_->knownCards 
 const std::string& Renderer::d3d12Cards() const { return impl_->cards; }
 void Renderer::setPreferredDriver(const std::string& driver) { impl_->preferred = driver; }
 
+void Renderer::setLight(float red, float green, float blue) {
+    impl_->light[0] = red, impl_->light[1] = green, impl_->light[2] = blue;
+}
+
 void Renderer::setCarbot(bool carbot) {
     if (impl_->carbot != carbot) impl_->carbot = carbot, impl_->tilesetDirty = true;
 }
@@ -1086,6 +1100,10 @@ void Renderer::setSources(const GameData* data, UnitSprites* sprites, const Tile
 }
 
 void Renderer::reloadImages() { impl_->freeImages(); }
+void Renderer::reloadAll() {
+    impl_->freeImages();
+    impl_->loadedTileset = nullptr, impl_->tilesetDirty = true;
+}
 
 void Renderer::releaseMapData() {
     Impl& r = *impl_;
@@ -1212,6 +1230,13 @@ bool Renderer::Impl::ensureUpload(uint32_t bytes) {
 // The stars behind space: the extra image "parallax\star#<layer>" (core/stars_layer.inc).
 constexpr const char* kStarImage = "parallax\\star#";
 
+// In Standard definition the art is the game's .grp files, but a mod's own .anim (Remastered draws no .grp of a mod).
+static bool modSdArt(const GameData& data, int image) {  // (image: a copy, which ownArt can change)
+    std::string name;
+    const UnitDataLoader* mod = data.unitDataLoader();
+    return mod && mod->ownArt && mod->ownArt(data, image, int(GraphicsQuality::SD), false, name);
+}
+
 void Renderer::Impl::loadImage(int id, ImageTex& t, int row) {
     t.loaded = true;
     std::string err;
@@ -1225,9 +1250,11 @@ void Renderer::Impl::loadImage(int id, ImageTex& t, int row) {
         return;
     }
     const Grp* extraSd = extra ? unitSprites->grp(id) : nullptr;
-    const bool hd = artQuality() != GraphicsQuality::SD && data &&
+    const bool hd = data && (artQuality() != GraphicsQuality::SD || (bcTextures && !extra && modSdArt(*data, id))) &&
                     (extra ? extraSd && loadHdGrp(*data, *extra, *extraSd, artQuality(), a, err, carbot)
                            : loadAnimImage(*data, id, artQuality(), a, err, carbot));
+    if (hd && a.boxGuessed && a.texScale < 0.5f)  // (an SD file says no box: the game's .grp has it, and the frames' places are the same)
+        if (const Grp* g = unitSprites ? unitSprites->grp(id) : nullptr; g && g->width) a.boxWidth = g->width * 4, a.boxHeight = g->height * 4;
     finishImage(t, hd, a, id, row);
 }
 
@@ -1564,6 +1591,15 @@ bool Renderer::Impl::draw(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, uin
             }
     }
 
+    // (setLight: a rect over the picture, last in the list, drawn before the glows)
+    const bool lit = light[0] != 1 || light[1] != 1 || light[2] != 1;
+    if (lit) {
+        GpuRect l{};
+        l.rect[2] = float(w), l.rect[3] = float(h), l.color[3] = 1;
+        for (int c = 0; c < 3; ++c) l.color[c] = std::clamp(light[c] / 2, 0.0f, 1.0f);
+        rects.push_back(l);
+    }
+
     // Uploads: terrain indices (if changed), instances, rects.
     uint32_t instBytes = uint32_t(raw.size() * sizeof(GpuInstance));
     uint32_t rectBytes = uint32_t(rects.size() * sizeof(GpuRect)), underBytes = uint32_t(underRects.size() * sizeof(GpuRect));
@@ -1775,6 +1811,15 @@ bool Renderer::Impl::draw(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, uin
         pass = SDL_BeginGPURenderPass(cmd, &ct, 1, &dt);
     }
     drawSprites(3, 3, bends ? backdrop : nullptr);
+    if (lit) {
+        SDL_BindGPUGraphicsPipeline(pass, lightPipe);
+        SDL_BindGPUVertexStorageBuffers(pass, 0, &rectBuf, 1);
+        SolidUniforms lu{};
+        lu.viewport[0] = float(w), lu.viewport[1] = float(h), lu.firstRect = float(rects.size() - 1);
+        SDL_PushGPUVertexUniformData(cmd, 0, &lu, sizeof lu);
+        SDL_DrawGPUPrimitives(pass, 6, 1, 0, 0);
+        ++stats.drawCalls;
+    }
     drawSprites(2, 2, nullptr);  // (the glows last: a cloak drawn after a glow in front of it would cover the glow)
 
     if (gradePipe && grade.count >= 1) {  // setColorGrade: the picture so far, recolored (the rects after it stay as they are)
@@ -1808,13 +1853,13 @@ bool Renderer::Impl::draw(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, uin
         pass = SDL_BeginGPURenderPass(cmd, &ct, 1, &dt);
     }
 
-    if (!rects.empty()) {
+    if (rects.size() > size_t(lit)) {
         SDL_BindGPUGraphicsPipeline(pass, solidPipe);
         SDL_BindGPUVertexStorageBuffers(pass, 0, &rectBuf, 1);
         SolidUniforms u{};
         u.viewport[0] = float(w), u.viewport[1] = float(h);
         SDL_PushGPUVertexUniformData(cmd, 0, &u, sizeof u);
-        SDL_DrawGPUPrimitives(pass, 6, uint32_t(rects.size()), 0, 0);
+        SDL_DrawGPUPrimitives(pass, 6, uint32_t(rects.size() - size_t(lit)), 0, 0);
         ++stats.drawCalls;
     }
     SDL_EndGPURenderPass(pass);

@@ -204,8 +204,11 @@ void drawMapFrame(SDL_GPUCommandBuffer* cmd, int w, int h) {
             gRenderer->setColorMap([stops](uint8_t& r, uint8_t& g, uint8_t& b) { stardraft::cmbw::recolorRgb(stops, r, g, b); },
                                    std::hash<std::string>{}(line) | 1);
     } else gRenderer->setColorGrade(nullptr, 0), gRenderer->setColorMap(nullptr, 0);
-    // The scene (core/map_scene.inc), with the units' idle animations at the game's speed (View > Graphics > Animate units).
     if (gState.animate || gState.animateSprites) advanceAnims();
+    // The light of the map's mod (core/mod_maps.inc); not in an exported picture, as the recolor's preview.
+    const std::array<float, 3> light = recolorPreview().paused ? std::array<float, 3>{1, 1, 1} : modLightNow();
+    gRenderer->setLight(light[0], light[1], light[2]);
+    // The scene (core/map_scene.inc), with the units' idle animations at the game's speed (View > Graphics > Animate units; moved on above).
     render::Scene scene = buildScene();
     gameViewScene(scene, w, h);  // (View > In-game view: core/map_scene.inc)
     funModeScene(scene);  // (Options > Fun mode: core/fun_mode.inc)
@@ -246,6 +249,7 @@ struct NotHereView final : draw::View {
 // Map has the map's panes; a workspace with no view here shows the "Not on this system yet" view. Another lane adds its
 // view with registerWorkspaceView (before or after the window exists; the window adds it then).
 std::map<Workspace, draw::View*> gWorkspaceViews;
+constexpr Workspace kModPage = Workspace(100), kModFiles = Workspace(101);  // (gWorkspaceViews only)
 struct MainView;
 bool sdlMapPageTyping();  // a field of the open map page has the keyboard (sdl_map_pages.inc)
 bool sdlQuickPickTyping();  // the quick picker is open: its field types (sdl_map_dialogs.inc)
@@ -1487,7 +1491,8 @@ struct MainView final : draw::View {
             apply(o.list, G.list, rows);
         }
         // The workspace area: the registered view of the workspace shown, else the "Not on this system yet" view.
-        const auto found = gWorkspaceViews.find(gWorkspace);
+        // (a mod's tab: the Mod page in place of the Project page, core/views_mod_page.inc)
+        const auto found = gWorkspaceViews.find(!activeGameMod() ? gWorkspace : gWorkspace == Workspace::Project ? kModPage : gWorkspace == Workspace::Files ? kModFiles : gWorkspace);
         draw::View* wsView = mapWs || found == gWorkspaceViews.end() ? nullptr : found->second;
         for (auto& [w, v] : gWorkspaceViews) apply(*v, L.workspace, v == wsView);  // (the whole workspace, as the Windows windows)
         // The start page and "Not on this system yet" take the whole workspace too: the map's side columns are not
@@ -1824,6 +1829,7 @@ void registerWorkspaceView(Workspace w, draw::View& v) {
 // The frame hook's map work (the window's map view size, in pixels).
 void symmetryOptionsFrame();
 void overlaysWindowFrame();
+void lightCardFrame();  // (sdl_light_card.inc)
 void decorateCardFrame();
 void drawMapOfRoot(SDL_GPUCommandBuffer* cmd) {
     gState.dirty = false;  // (a change that sets it gets this frame; one in this frame, the next: sdlFrameClock)
@@ -1831,6 +1837,7 @@ void drawMapOfRoot(SDL_GPUCommandBuffer* cmd) {
     timelineFrame();  // (the map's history under it: the state that shows; core/views_timeline.inc)
     symmetryOptionsFrame();
     overlaysWindowFrame();
+    lightCardFrame();
     decorateCardFrame();
     menusIfDirty();
     const int w = gRoot->map.width(), h = gRoot->map.height();

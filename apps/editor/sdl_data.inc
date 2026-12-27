@@ -30,6 +30,18 @@ extern DataRefsPage gSdlDataRefs;
 extern DataNumberEntry gSdlDataEntry;
 extern DataTableView gSdlDataTable;
 void sdlDataRepaint();
+void dataPageRepaint() { sdlDataRepaint(); }  // (core/data_art.inc)
+void sdlScriptMenu(draw::Point at, int id);  // (sdl_data_scripts.inc, and these: a step's value that is typed)
+bool sdlScriptTyping();
+bool sdlScriptCommit();
+void sdlScriptCancel();
+void sdlScriptTab(int by);
+bool sdlOverlayTyping();  // (sdl_data_overlays.inc)
+bool sdlOverlayCommit();
+void sdlOverlayCancel();
+void sdlOverlayTab(int by);
+void sdlFormAreaCursor(draw::Rect r, std::function<void()> click, const std::wstring& tip, draw::Cursor cursor);
+int sdlPaintOverlays(draw::Canvas& c, int y, int colRight, int labelW);
 void sdlDataPicksChanged();
 // A tab that the Table view shows: each .dat, and Strings (not Buttons).
 bool sdlDataTableTab(int tab) { return !extraTab(tab) || tab == stringsTab(); }
@@ -46,6 +58,8 @@ void sdlDataRebuildList() {
 // The core's calls (core/data_nav.inc): the list again, the panes painted again.
 void dataRebuildList() { sdlDataRebuildList(); }
 void dataPanesChanged() { sdlDataRepaint(); }
+void sdlDataSelect(int e, bool keepPicked);
+void dataOpenAdded(int e) { sdlDataRebuildList(), sdlDataSelect(e, false), sdlDataRepaint(); }
 
 // A view that hides gives the keyboard back to the form (else the keys go to a box nobody sees: Ctrl+Z undoes its
 // hidden text, typed text changes a string of another tab). The Windows program does this when it hides a window.
@@ -66,6 +80,8 @@ bool sdlDataCommitEdit() {
     sdlStringsCommit();  // (the Strings tab's editor: its text goes in too)
     if (gSdlDataTable.editing()) gSdlDataTable.commitEdit(false);  // (the Table view's text box: before the rows change)
     DataModel& d = gSdlDataState;
+    if (sdlScriptTyping()) return sdlScriptCommit();
+    if (sdlOverlayTyping()) return sdlOverlayCommit();
     if (d.editing < 0) return true;
     const DatField* f = curField(d.editing);
     d.editing = -1;
@@ -73,7 +89,7 @@ bool sdlDataCommitEdit() {
     sdlDataHide(gSdlDataEntry);
     if (!f) return true;
     uint32_t v = 0;
-    const DataEntryRead r = dataReadEntry(text, f->maxValue(), v, fieldShownScale(*f));
+    const DataEntryRead r = dataReadEntry(text, f->maxValue(), v, fieldShownScale(*f), f->isSigned);
     if (r == DataEntryRead::Empty) return true;
     if (r == DataEntryRead::NotNumber) {
         setMessage(L"Not a number: " + text);
@@ -112,7 +128,7 @@ void sdlDataShowTab(int tab) {
 
 void sdlDataGoTo(const std::string& dat, int e) {
     const int tab = datTabOf(dat);
-    if (tab < 0) return;
+    if (tab < 0 || tab >= dataTabCount()) return;
     DataModel& d = gSdlDataState;
     if (gSdlDataWorkspace.filter().changedOnly && !tabEntryChanged(tab, e)) gSdlDataWorkspace.setChangedOn(false);
     d.tabEntry.resize(size_t(dataTabCount()), 0);
@@ -142,6 +158,7 @@ void sdlDataSaved() { dataSaved(); }
 
 draw::Image sdlDataImage(DataPicture p) {
     if (p.kind == DataPicture::None || !gDevice) return {};
+    if (p.kind == DataPicture::Unit && gSdlDataState.mod && p.value < 228 && dataModIcon(p.value)) p.kind = DataPicture::IconFrame;  // (a mod's own icon of the unit)
     draw::Bitmap* b = paletteBitmap(Mode::Units, p.value, gState.playerOwner, p.kind == DataPicture::IconFrame);
     return b ? kit_sdl::imageOfBitmap(gDevice, *b) : draw::Image{};
 }
@@ -461,6 +478,7 @@ bool sdlDataUndo(bool redo, const std::wstring& done) {
         setMessage(redo ? L"Nothing to redo" : L"Nothing to undo");
         return false;
     }
+    for (auto* places : {&gDataBack, &gDataForward}) std::erase_if(*places, [](const DataPlace& p) { return p.entry >= tabEntries(p.tab); });
     for (DataEditStep more; gSdlDataState.history.nextIn(redo, s.group);)  // (the other steps of the same change)
         if (std::string e2; !dataApplyUndo(redo, more, e2)) break;
         else if (err.empty()) err = e2;
@@ -483,9 +501,11 @@ bool sdlDataUndo(bool redo, const std::wstring& done) {
 void sdlDataLoad() {
     const DataModel& d = gSdlDataState;
     const EudProject* before = d.project;
+    const stardraft::GameMod* modBefore = d.mod;
     const bool hadTables = !d.tables.empty();
     dataLoadForProject();
-    if (d.project != before || d.tables.empty() != !hadTables) {
+    if (d.mod != modBefore) gDataBack.clear(), gDataForward.clear();  // (a mod has other tabs than a project)
+    if (d.project != before || d.mod != modBefore || d.tables.empty() != !hadTables) {
         gSdlDataWorkspace.resetSearch(dataSearchCue(tabTitle(d.datTab)));
         sdlDataRebuildList();
     }
@@ -501,7 +521,7 @@ public:
     std::wstring tabTitle(int tab) override { return ::tabTitle(tab); }
     int tabEntryCount(int tab) override { return tabEntries(tab) - tabFirstEntry(tab); }
     int tabChangedCount(int tab) override { return ::tabChangedCount(tab); }
-    int tabIcon(int tab) override { return int(::tabIcon(tab)); }
+    int tabIcon(int tab) override { return tab == scriptsTab() ? -1 : int(::tabIcon(tab)); }
     draw::FontDesc countFont() override {  // the counts: four fifths of the UI font's height (as the Windows strip has it)
         draw::FontDesc d;
         d.px = -(shellUiFontLfHeight() * 4 / 5);
@@ -580,9 +600,9 @@ void SdlDataListHost::open(int e) {
     if (curTable() && curTable()->schema().name == "sfxdata") sdlSfxToggle(e), gSdlDataForm.invalidate();
 }
 void SdlDataListHost::menu(int e, draw::Point pt) {  // the entry's menu (core/data_nav.inc), at the mouse
-    const DatTable* t = curTable();
-    if (!t) return;
-    sdlDataMenu(gSdlDataList, pt, dataEntryMenuModel(e), [e](int pick) { dataEntryMenuPick(e, pick); }, entryName(t->schema().name, e));
+    const MenuModel m = dataEntryMenuModel(e);
+    if (m.empty()) return;
+    sdlDataMenu(gSdlDataList, pt, m, [e](int pick) { dataEntryMenuPick(e, pick); }, tabEntryName(gSdlDataState.datTab, e));
 }
 
 class SdlDataRefsHost final : public DataRefsHost {
@@ -659,7 +679,16 @@ public:
         draw::Host* h = gSdlDataForm.host();
         return h && r.contains(h->mouse(gSdlDataForm));
     }
-    bool projectOpen() override { return activeProject() != nullptr; }
+    std::wstring noTableText() override {
+        const DataModel& d = gSdlDataState;
+        if (d.mod && d.datTab == stringsTab()) return widen(gSdlDataExtras.textWhy);
+        if (d.mod && d.datTab == buttonsTab()) return widen(gSdlDataExtras.modWhy);
+        if (d.mod && d.datTab == scriptsTab()) return widen(gSdlDataExtras.scriptsWhy);
+        if (d.mod && d.datTab < int(d.notLoaded.size())) return widen(d.notLoaded[size_t(d.datTab)]);
+        if (d.project) return L"Could not read the .dat file of the game";
+        return L"To edit .dat files, use an EUD project.\r\n\r\nFile > Project > Convert map to project makes one. File > Project > Open project opens one.";
+    }
+    bool mapPreview() override { return !gSdlDataState.mod; }
     void beforePaint() override { areas.clear(), datapics::gHandles.clear(); }
     bool paintExtraTab(draw::Canvas& c, int& y) override { return sdlPaintExtraTab(c, y); }
     void afterPaint(draw::Canvas&) override;
@@ -667,12 +696,13 @@ public:
     UiIcon tabIcon() override { return ::tabIcon(gSdlDataState.datTab); }
     int nameString() override {
         const int sid = entryNameString(dat(), gSdlDataState.entry);
-        return sid > 0 && gSdlDataState.project && sid <= gSdlDataExtras.strings.count() ? sid : 0;
+        if (sid == 0 && dat() == "units" && gSdlDataState.mod && gSdlDataExtras.strings.mod() && !datReserved("units", gSdlDataState.entry)) return -1;
+        return sid > 0 && (gSdlDataState.project || gSdlDataExtras.strings.mod()) && sid <= gSdlDataExtras.strings.count() ? sid : 0;
     }
     void rename(int sid, draw::Rect link) override {  // the name in the game text pop-out under Rename (its colors, Preview and Raw)
         // A unit that the map gives a name of its own (its unit settings: a map from another editor): the game shows
         // that name, so Rename changes it, in the map (one undo step; an empty name gives the game's name). Feedback #349.
-        if (const int u = gSdlDataState.entry; dat() == "units" && gState.ed && u >= 0 && u < kSettingUnits) {
+        if (const int u = gSdlDataState.entry; dat() == "units" && !gSdlDataState.mod && gState.ed && u >= 0 && u < kSettingUnits) {
             const UnitSettings s = gState.ed->unitSettings();
             if (!s.units[size_t(u)].useDefault && s.units[size_t(u)].nameString) {
                 std::string own = gState.ed->unitSettingName(u);
@@ -685,9 +715,11 @@ public:
                 return;
             }
         }
-        std::string text = gSdlDataExtras.strings.text(sid - 1);
-        const std::wstring title = shellTr(L"Name in the game (stat_txt.tbl string ") + std::to_wstring(sid) + L")";
+        std::string text = sid > 0 ? gSdlDataExtras.strings.text(sid - 1) : std::string();
+        const std::wstring title = sid > 0 && !gSdlDataState.mod ? shellTr(L"Name in the game (stat_txt.tbl string ") + std::to_wstring(sid) + L")" : shellTr(L"Name in the game");
         if (!shellEditGameText(gSdlDataForm, link, title, text)) return;
+        if (sid < 0) sid = gSdlDataExtras.strings.add("FIRST_UNIT_STRING-" + std::to_string(gSdlDataState.entry), 0) + 1;
+        if (sid <= 0) return;
         gSdlDataExtras.strings.set(sid - 1, text);
         sdlExtrasChanged();
         sdlDataRebuildList();
@@ -710,9 +742,16 @@ public:
         kitpaint::drawGlyph(c, r, kitpaint::Ico(playing ? UiIcon::Pause : UiIcon::Play), kAccent);
         areas.push_back({r, [sfx] { sdlSfxToggle(sfx), gSdlDataForm.invalidate(); }, playing ? L"Pause" : L"Play", draw::Cursor::Hand});
     }
-    int unitDisplay(draw::Canvas& c, int y) override { return sdlPaintUnitDisplay(c, gSdlDataState.entry, y); }  // (sdl_data_extras.inc)
+    void fieldMenu(draw::Canvas& c, const DatField&, uint32_t v, draw::Rect r) override {
+        if (!dataScriptsOn()) return;
+        kitpaint::drawIconFace(c, r, UiIcon::More, kitpaint::Tone::Normal, false, hot(r));
+        area(r, [r, v] { sdlScriptMenu({r.left, r.bottom}, int(v)); }, tr(L"IScript"), draw::Cursor::Hand);
+    }
+    int graphics(draw::Canvas& c, int y, int right, int labelW) override { return gSdlDataState.mod ? sdlPaintOverlays(c, sdlPaintGraphics(c, y, right, labelW), right, labelW) : y; }  // (sdl_data_art.inc)
+    int unitDisplay(draw::Canvas& c, int y) override { return gSdlDataState.mod ? y : sdlPaintUnitDisplay(c, gSdlDataState.entry, y); }  // (sdl_data_extras.inc)
     int requirements(draw::Canvas& c, int, int y, int) override { return sdlPaintRequirements(c, dat(), gSdlDataState.entry, y); }
     int mapPlayers(draw::Canvas& c, int x0, int y, int colW, int labelW, int rowH) override {  // (core/views_data_players.inc)
+        if (gSdlDataState.mod) return y;
         return paintMapPlayers(c, gSdlMapPlayers, dat(), gSdlDataState.entry, x0, y, colW, labelW, rowH);
     }
     void area(draw::Rect r, std::function<void()> click, const std::wstring& tip, draw::Cursor cursor) override {
@@ -804,6 +843,7 @@ private:
     std::set<std::string> hot_;
 };
 SdlDataFormHost gSdlDataFormHost;
+DataPicturesHost& sdlPicturesHost() { return gSdlDataFormHost; }
 DataFormView gSdlDataForm(gSdlDataFormHost);
 DataNumberEntry gSdlDataEntry;
 void SdlDataFormHost::afterPaint(draw::Canvas&) { placeEntry(); }
@@ -1016,11 +1056,15 @@ struct SdlDataView final : draw::View {
             static_cast<draw::View&>(gSdlDataForm).focus();
         };
         gSdlDataEntry.onCancel = [] {  // Escape: the value stays as it was
-            gSdlDataState.editing = -1;
+            gSdlDataState.editing = -1, sdlScriptCancel(), sdlOverlayCancel();
             sdlDataHide(gSdlDataEntry);
         };
         gSdlDataEntry.onFocusLost = [] { sdlDataCommitEdit(); };
-        gSdlDataEntry.onTab = [](bool back) { gSdlDataForm.editNeighbour(gSdlDataState.editing, back ? -1 : 1); };
+        gSdlDataEntry.onTab = [](bool back) {
+            if (sdlScriptTyping()) return sdlScriptTab(back ? -1 : 1);
+            if (sdlOverlayTyping()) return sdlOverlayTab(back ? -1 : 1);
+            gSdlDataForm.editNeighbour(gSdlDataState.editing, back ? -1 : 1);
+        };
         gSdlDataForm.add(gSdlStringsText, draw::Rect(0, 0, 0, 0));  // the Strings tab's editor (sdl_data_extras.inc)
         gSdlStringsText.setVisible(false);
         gSdlStringsText.onChange = [] {  // the preview follows; the text goes in when the editor loses the keyboard
@@ -1082,9 +1126,17 @@ void sdlDataRepaint() {
 // A tab with this project closed (forgetProject): the number entry goes, and the model drops the project's tables.
 void sdlDataForgetProject(const EudProject* pr) {
     if (!pr || gSdlDataState.project != pr) return;
-    gSdlDataState.editing = -1;
+    gSdlDataState.editing = -1, sdlScriptCancel(), sdlOverlayCancel();
     gSdlDataEntry.setVisible(false);
     dataForgetProject(pr);
+    sdlDataRepaint();
+}
+
+// A mod's tab closed: the value being typed goes into its file first.
+void sdlDataForgetMod(const stardraft::GameMod* mod) {
+    if (!mod || gSdlDataState.mod != mod) return;
+    sdlDataCommitEdit();
+    dataForgetMod(mod);
     sdlDataRepaint();
 }
 

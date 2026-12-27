@@ -7,7 +7,7 @@
 enum RequirementWay { kReqDefault, kReqAlways, kReqDisabled, kReqCustom };
 
 std::wstring requirementOpName(const RequirementOp& r) {
-    if (r.op < 0x100) return L"Must have";
+    if (r.isUnit()) return L"Must have";
     if (r.op == 0xFFFF) return L"End of the level's list";
     const RequirementOpDef* d = Requirements::op(r.op);
     return d ? widen(d->name) : L"Step 0x" + std::to_wstring(r.op);
@@ -15,13 +15,13 @@ std::wstring requirementOpName(const RequirementOp& r) {
 
 // The kind of value a step takes: "units" for a unit the player must have, the opcode's .dat, or nullptr.
 const char* requirementOpArgKind(const RequirementOp& r) {
-    if (r.op < 0x100) return "units";
+    if (r.isUnit()) return "units";
     const RequirementOpDef* d = Requirements::op(r.op);
     return d ? d->arg : nullptr;
 }
 
 // The value a step shows: the unit (a unit step) or its argument.
-uint16_t requirementOpValue(const RequirementOp& r) { return r.op < 0x100 ? r.op : r.arg; }
+uint16_t requirementOpValue(const RequirementOp& r) { return r.isUnit() ? r.op : r.arg; }
 
 // The way a list is set to: Default (not changed), Disabled (no list), Always (an empty list), Custom (its steps).
 int requirementWay(bool changed, const RequirementList& list) {
@@ -62,14 +62,14 @@ std::vector<int> requirementLevels(const std::vector<RequirementOp>& ops) {
 }
 
 // The opcode a step picker starts from: a unit step starts at "must have" with no value.
-uint16_t requirementPickerCurrent(uint16_t op) { return op < 0x100 ? 0xFF03 : op; }
+uint16_t requirementPickerCurrent(uint16_t op) { return op < 0xFF00 ? 0xFF03 : op; }
 
 // Step `i` takes the opcode `n`. A value of the same kind is kept.
 RequirementList requirementWithOp(RequirementList list, size_t i, RequirementOp n) {
     const RequirementOp old = list.ops[i];
     const char* nk = requirementOpArgKind(n);
     const char* ok = requirementOpArgKind(old);
-    if (nk && ok && std::string(nk) == ok) n.arg = old.op < 0x100 ? old.op : old.arg;
+    if (nk && ok && std::string(nk) == ok) n.arg = old.isUnit() ? old.op : old.arg;
     list.ops[i] = n;
     return list;
 }
@@ -77,7 +77,7 @@ RequirementList requirementWithOp(RequirementList list, size_t i, RequirementOp 
 // Step `i` takes the value `picked` (a "must have" value when it was a unit step).
 RequirementList requirementWithArg(RequirementList list, size_t i, uint16_t picked) {
     RequirementOp& n = list.ops[i];
-    if (n.op < 0x100) n.op = 0xFF03;  // "must have" with its value
+    if (n.isUnit()) n.op = 0xFF03;  // "must have" with its value
     n.arg = picked;
     return list;
 }

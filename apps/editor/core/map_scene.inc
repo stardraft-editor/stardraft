@@ -373,6 +373,7 @@ bool advanceAnims() {
     const uint64_t now = animNowMs();
     if (now - gAnimLast > 500) gAnimLast = now - kTickMs;  // after a pause: no catching up
     bool changed = false;
+    gModLightFrame += uint32_t((now - gAnimLast) / kTickMs);  // (core/mod_maps.inc)
     for (; now - gAnimLast >= kTickMs; gAnimLast += kTickMs)
         for (auto& [k, a] : gAnims) {
             a.main.tick(), a.sub.tick(), stepCloak(a);
@@ -1746,6 +1747,8 @@ const DatTable* rangeTable(const std::string& name) {
     if (data.project && data.project == activeProject())
         for (const auto& t : data.tables)
             if (t && t->schema().name == name) return t.get();
+    if (const AppState& s = shellState(); s.ed && !activeProject())  // (a map with a mod: the mod's, with its new entries)
+        if (const auto t = stardraft::mod_data::table(s.ed->gameData(), name)) return t.get();
     static std::map<std::string, std::unique_ptr<DatTable>> stock;
     auto& t = stock[name];
     if (!t) {
@@ -1758,6 +1761,17 @@ const DatTable* rangeTable(const std::string& name) {
     return t.get();
 }
 std::vector<bool> sightMask(int range, int& size);
+// The entries that are there: not the ones that a mod's extended file keeps for "none" (DatTable::reserved).
+bool rangeEntry(const DatTable& t, int e) {
+    const auto [first, count] = t.reserved();
+    return e >= 0 && e < t.schema().entries && (!count || e < first || e >= first + count);
+}
+// Whether the tables are others than the last time (a mod's: made again when its files changed, maybe at the same place).
+bool rangeTablesNew(uint64_t& of) {
+    const AppState& s = shellState();
+    const uint64_t now = s.ed ? s.ed->gameData().generation() : 0;
+    return std::exchange(of, now) != now;
+}
 // A unit's ranges in tiles, as the range overlay has them (rangesScene): sight, target acquisition, the ground and the
 // air weapon's range (a turret's for a unit with one), and detection; "" when the tables are not there. For the status
 // bar (selectionStatus).
@@ -1790,11 +1804,12 @@ std::wstring unitRangesText(const Unit& unit) {
     }
     const DatTable* units = rangeTable("units");
     const DatTable* weapons = rangeTable("weapons");
-    if (!units || !weapons || ut < 0 || ut >= 228) return L"";
+    if (!units || !weapons || !rangeEntry(*units, ut)) return L"";
     // (the fields by name once for the tables' schemas: the status bar asks each frame)
     static const DatSchema *unitsSchema = nullptr, *weaponsSchema = nullptr;
     static const DatField *sight = nullptr, *acqF = nullptr, *ground = nullptr, *air = nullptr, *sub = nullptr, *range = nullptr, *flags = nullptr;
-    if (unitsSchema != &units->schema() || weaponsSchema != &weapons->schema()) {
+    static uint64_t tablesOf = 0;
+    if (rangeTablesNew(tablesOf) || unitsSchema != &units->schema() || weaponsSchema != &weapons->schema()) {
         unitsSchema = &units->schema(), weaponsSchema = &weapons->schema();
         sight = units->field("Sight Range"), acqF = units->field("Target Acquisition Range"), ground = units->field("Ground Weapon");
         air = units->field("Air Weapon"), sub = units->field("Subunit 1"), range = weapons->field("Maximum Range");
@@ -1804,8 +1819,8 @@ std::wstring unitRangesText(const Unit& unit) {
     auto weaponRange = [&](const DatField& f) {  // (pixels; as rangesScene's)
         int w = int(units->value(f, ut));
         const int turret = int(units->value(*sub, ut));
-        if (w >= 130 && turret < 228) w = int(units->value(f, turret));
-        return w < 130 ? int(weapons->value(*range, w)) : 0;
+        if (!rangeEntry(*weapons, w) && rangeEntry(*units, turret)) w = int(units->value(f, turret));
+        return rangeEntry(*weapons, w) ? int(weapons->value(*range, w)) : 0;
     };
     std::wstring out;
     auto add = [&](const wchar_t* name, const std::wstring& v) { out += (out.empty() ? L"" : L", ") + std::wstring(tr(name)) + v; };
@@ -1834,7 +1849,8 @@ void rangesScene(render::Scene& s, float dx, float dy) {
     static const DatSchema *unitsSchema = nullptr, *weaponsSchema = nullptr;
     static const DatField *sight = nullptr, *acqF = nullptr, *ground = nullptr, *air = nullptr, *sub = nullptr, *range = nullptr, *sl = nullptr,
                           *su = nullptr, *sr = nullptr, *sd = nullptr, *flags = nullptr;
-    if (!mod && (unitsSchema != &units->schema() || weaponsSchema != &weapons->schema())) {
+    static uint64_t tablesOf = 0;
+    if (!mod && (rangeTablesNew(tablesOf) || unitsSchema != &units->schema() || weaponsSchema != &weapons->schema())) {
         unitsSchema = &units->schema(), weaponsSchema = &weapons->schema();
         sight = units->field("Sight Range"), acqF = units->field("Target Acquisition Range"), ground = units->field("Ground Weapon");
         air = units->field("Air Weapon"), sub = units->field("Subunit 1"), range = weapons->field("Maximum Range");
@@ -1845,8 +1861,8 @@ void rangesScene(render::Scene& s, float dx, float dy) {
     auto weaponRange = [&](int ut, const DatField& f) {
         int w = int(units->value(f, ut));
         const int turret = int(units->value(*sub, ut));
-        if (w >= 130 && turret < 228) w = int(units->value(f, turret));  // a turret's weapon
-        return w < 130 ? int(weapons->value(*range, w)) : 0;
+        if (!rangeEntry(*weapons, w) && rangeEntry(*units, turret)) w = int(units->value(f, turret));  // a turret's weapon
+        return rangeEntry(*weapons, w) ? int(weapons->value(*range, w)) : 0;
     };
     Editor& ed = *app.ed;
     const auto& list = ed.units();
@@ -1890,7 +1906,7 @@ void rangesScene(render::Scene& s, float dx, float dy) {
         Unit u = list[size_t(i)];
         const int ut = u.type;
         cmbw::UnitRanges mr;
-        if (ut < 0 || (mod ? !cmbw::unitRanges(ed.gameData(), uint16_t(ut), mr) : ut >= 228)) continue;
+        if (ut < 0 || (mod ? !cmbw::unitRanges(ed.gameData(), uint16_t(ut), mr) : !rangeEntry(*units, ut))) continue;
         if (dx || dy) {  // where the drag draws and drops it (buildScene, Editor::moveSelection)
             u.x = uint16_t(std::clamp(int(std::lround(u.x + dx)), 0, mw * 32 - 1));
             u.y = uint16_t(std::clamp(int(std::lround(u.y + dy)), 0, mh * 32 - 1));

@@ -152,7 +152,7 @@ private:
         std::set<uint32_t> checked(vals_.begin(), vals_.end());
         std::vector<std::pair<uint32_t, std::wstring>> offered;
         for (const auto& it : items)
-            if (!(shown_ == ClassicBatchKind::Unit && it.first > 227)) offered.push_back(it);  // (the groups of units are not one unit type)
+            if (!(shown_ == ClassicBatchKind::Unit && it.first > 227 && it.first <= 232)) offered.push_back(it);  // (the groups of units are not one unit type)
         const draw::Point at{batchOriginOf(addValues_).x, batchOriginOf(addValues_).y + addValues_.height()};
         if (!host_.pickValues(offered, checked, at)) return;
         std::vector<uint32_t> next;

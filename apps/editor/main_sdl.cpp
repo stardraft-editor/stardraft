@@ -138,6 +138,12 @@
 #include "stardraft/editor.h"
 #include "stardraft/area_measurement.h"
 #include "stardraft/eud_project.h"
+#include "stardraft/game_mod.h"
+#include "stardraft/iscript.h"  // a mod's animation scripts (core/data_scripts.inc)
+#include "stardraft/mod_files.h"  // the files of a mod on top of the game's (core/data_overlays.inc, core/views_mod_files.inc)
+#include "stardraft/mod_art.h"  // a mod's graphics (core/data_art.inc)
+#include "stardraft/mod_data.h"  // maps with a mod (core/mod_maps.inc)
+#include "stardraft/mod_loader.h"
 #include "stardraft/project_build.h"
 #include "stardraft/eptrace.h"  // epTrace's report (core/project_page.inc)
 #include "stardraft/game_data.h"
@@ -222,6 +228,7 @@ bool gKeysFromOpener = false;
 #include "sdl_selection_bar.inc"  // the actions of the selection, at the bottom of the map
 #include "sdl_symmetry_options.inc"
 #include "sdl_overlays_panel.inc"  // (View > Display > Display options)
+#include "sdl_light_card.inc"  // (Tools > Edit mod lighting)
 #include "sdl_decorate_card.inc"  // (Tools > Decorate terrain > Options, the map's menu: Decorate...)
 #include "sdl_simulation.inc"  // Tools > Simulate mining and combat: a live game run by StarDraft's simulation (experimental)
 #include "sdl_area_measure.inc"  // Terrain's Measure tools: the Measure card and the check
@@ -229,6 +236,7 @@ bool gKeysFromOpener = false;
 #include "sdl_map_image.inc"  // File > Export map image: the picture drawn in parts with the map's renderer (core/map_image.inc)
 #include "sdl_briefing.inc"  // the Briefing workspace's page (the edit model is core/views_briefing.inc)
 #include "sdl_data.inc"  // the Data workspace (the model is core/data_list.inc and core/views_data*.inc; the tables are the stock .dat files)
+#include "sdl_mod_files.inc"  // the Files page of a mod (core/views_mod_files.inc)
 #include "sdl_classic_table.inc"  // Map data's Table view (the model is core/classic_table.inc)
 #include "sdl_tips.inc"  // the hover tooltips (core/views_tip.inc)
 #include "sdl_build.inc"  // Build's parts of this system (core/project_build.inc)
@@ -684,7 +692,7 @@ int sdlFrameClockOwn() {
     if (mapShown && timelineBusy()) return timelineRepaint(), 16;  // (the timeline: the playback, a drag)
     // (Options > Fun mode: particles and pops; only while the map view has a size: it is what moves them on)
     if (mapShown && funModeBusy() && gRoot->map.width() > 0 && gRoot->map.height() > 0) return gRoot->map.invalidate(), 16;
-    if (mapShown && (gState.animate || gState.animateSprites) && !gAnims.empty()) {  // (one game tick each 42 ms: only the map view paints)
+    if (mapShown && (((gState.animate || gState.animateSprites) && !gAnims.empty()) || modLightMoves())) {  // (one game tick each 42 ms: only the map view paints)
         const uint64_t gone = animNowMs() - gAnimLast;
         if (gone < kTickMs) return int(kTickMs - gone);
         gRoot->map.invalidate();
@@ -761,6 +769,7 @@ int main(int argc, char** argv) {
     std::string saveAsArg;  // --saveas: the save round-trip (core/map_commands.inc: mapSaveRoundTrip)
     std::string importArg;      // --importproject <file>|<folder>: File > Import a project with the recommended choices (core/views_import_project.inc)
     std::string newProjectArg;  // --newproject: a new project in that folder (core/project_page.inc: createProject)
+    std::string mapModArg, gameModArg, exportModArg;  // --gamemod: File > Mod > New mod in that empty folder (a mod is there: Open mod); --exportmod: Export mod into that folder
     std::string newProjectMapArg;  // --newprojectmap: the open map becomes a project in that folder (its values move)
     int width = 1600, height = 1000;
     bool sizeArg = false;
@@ -821,6 +830,9 @@ int main(int argc, char** argv) {
         else if (a == "--build") buildArg = true;  // Build (Ctrl+B) runs first: its lines go to the Log; a snapshot waits for its end
         else if (a == "--importproject") importArg = next();
         else if (a == "--newprojectmap") newProjectMapArg = next();  // a folder: File > Project > Convert map to project makes the project Sample from the open map in it, and its unit values move (PRJ-85), for a snapshot
+        else if (a == "--gamemod") gameModArg = next();  // for a snapshot
+        else if (a == "--mapmod") mapModArg = next();  // a mod's folder: the map opens with it (File > Mod > Open map with mod), for a snapshot
+        else if (a == "--exportmod") exportModArg = next();  // (after the input)
         else if (a == "--newproject") newProjectArg = next();  // a folder: File > Project > New EUD project makes the project Sample (a new map) in it, for a snapshot
         else if (a == "--saveas") saveAsArg = next();  // a file: File > Save as saves the map there, then it is compared with the map that opens from it, for a snapshot
         else if (a == "--command") commandArgs.push_back(next());  // a command by name (view.towns, view.grid...) as its menu item runs it, for a snapshot
@@ -1111,6 +1123,8 @@ int main(int argc, char** argv) {
         registerWorkspaceView(Workspace::Briefing, gSdlBriefing);  // the Briefing workspace (sdl_briefing.inc)
         registerWorkspaceView(Workspace::Data, gSdlData);  // the Data workspace (sdl_data.inc)
         registerWorkspaceView(Workspace::Project, gSdlProject);  // the Project workspace (sdl_project.inc)
+        registerWorkspaceView(kModPage, gSdlModPage);  // a game mod's Mod page (core/views_mod_page.inc)
+        registerWorkspaceView(kModFiles, gSdlModFiles);  // and its Files page (core/views_mod_files.inc)
         registerWorkspaceView(Workspace::Triggers, gSdlTriggers);  // the Triggers workspace (sdl_triggers.inc)
         registerWorkspaceView(Workspace::AiScripts, gSdlAiScripts);  // the AI scripts workspace (sdl_ai_scripts.inc)
         registerWorkspaceView(Workspace::Help, gHelpWsView);  // the Help workspace (sdl_help.inc)
@@ -1163,7 +1177,19 @@ int main(int argc, char** argv) {
             gCampaignOpen = gCampaign.load(fs::path(widen(campaignArg)), cerr);
             std::printf("campaign: %s%s\n", gCampaignOpen ? "opened" : "not opened", cerr.empty() ? "" : (" (" + cerr + ")").c_str());
         }
+        if (!mapModArg.empty()) {
+            stardraft::GameMod mod;
+            std::string err;
+            if (mod.open(widen(mapModArg), err)) gModOpenAs = mod.folder();
+            else std::printf("map mod: %s (WRONG)\n", err.c_str());
+        }
+        const bool withMod = gModOpenAs.has_value();
         if (!mapArg.empty()) openAny(widen(mapArg));  // a map, or a project (.eds, .stardraft, its folder): as File > Open does
+        if (withMod) {
+            const auto light = modLightNow();
+            std::printf("map mod: %s; unit 0 \"%s\"; light %.2f,%.2f,%.2f\n", tabMod().empty() ? gameMods() ? "none (WRONG)" : "none" : narrow(modFolderName(tabMod())).c_str(),
+                        gState.ed && gState.ed->unitTypes().size() ? gState.ed->unitTypes()[0].name.c_str() : "", light[0], light[1], light[2]);
+        }
         if (gCampaignOpen && !campaignArg.empty())
             std::printf("campaign: the open map is %s\n", campaignHere().map >= 0 ? ("map " + std::to_string(campaignHere().map + 1)).c_str() : "not in it");
         bool openLast = false;  // Program options > Open the last project on start (as the Win32 program)
@@ -1175,6 +1201,17 @@ int main(int argc, char** argv) {
             if (fs::exists(gRecentProjects.front(), ec)) openAny(gRecentProjects.front());
         }
         if (untitledArg) newUntitledProject();
+        if (!gameModArg.empty()) {
+            const bool was = std::exchange(gSelfTest, true);  // (the user's recent lists stay as they are)
+            const fs::path folder = widen(gameModArg);
+            stardraft::GameMod mod;
+            std::string err;
+            if (gameModArg.ends_with("-2") && (!stardraft::GameMod::create(widen(gameModArg.substr(0, gameModArg.size() - 2) + "-1"), mod, err))) std::printf("mod: %s (WRONG)\n", err.c_str());
+            else if (gameModArg.ends_with("-2")) openAny(mod.folder());  // (<folder>-2: a mod <folder>-1 in a tab before it)
+            if (stardraft::GameMod::isMod(folder) || stardraft::GameMod::create(folder, mod, err)) openAny(folder);
+            gSelfTest = was;
+            std::printf("mod: %s %s\n", activeGameMod() ? "open (yes)" : gameMods() ? "not open (WRONG)" : "not open", err.c_str());
+        }
         if (!newProjectArg.empty()) {  // (as the Windows datashot project:)
             std::string err;
             const bool was = std::exchange(gSelfTest, true);  // (the user's recent lists stay as they are)
@@ -1684,6 +1721,7 @@ int main(int argc, char** argv) {
                 recentPreviewsWait();
                 host.snapshot(*shown, tex, width, height, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM);
             }
+            if (!exportModArg.empty()) exportGameMod(widen(exportModArg)), std::printf("mod export: %s\n", narrow(gState.message).c_str());
             if (!saveAsArg.empty()) std::printf("%s\n", mapSaveRoundTrip(fs::path(widen(saveAsArg))).c_str());  // (the status bar: Saved ...)
             if (pieArg) {  // the pie after the first frame (the map is placed), then a frame more
                 sdlPieShot();
@@ -1847,6 +1885,7 @@ int main(int argc, char** argv) {
     }
     releasePaletteArt();  // its pictures' textures: before the device goes
     releaseDataPictures();  // the Data pictures' textures too (core/views_data_pictures.inc)
+    sdlDataArtRelease();     // the shown frame of a mod's graphics, and their jobs (sdl_data_art.inc)
     sdlDataExtrasRelease();  // the Display section's wireframes (sdl_data_extras.inc)
     gSdlBriefing.silence();          // the preview's sounds and music: their streams before SDL_Quit destroys them
     gSdlBriefing.releasePictures();  // the briefing's portraits (sdl_briefing.inc): their textures before the device goes

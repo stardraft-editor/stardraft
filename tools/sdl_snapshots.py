@@ -1084,6 +1084,77 @@ CASES += [
     ("data-form-edits", ["--newproject", "{newdir}", "--workspace", "data", "--data", "units:0", "--click", "620,259", "--type", "50",
                          "--key", "Enter", "--click", "554,285", "--click", "690,389", "--type", "Medium", "--key", "Enter",
                          "--key", "Ctrl+Z", "--key", "Ctrl+Z", "--key", "Ctrl+Z"], "data"),
+    # File > Mod (docs/spec/game-mods.md): a new mod's Units tab, and an edit of Hit points that goes into the mod's file
+    # with its undo step, then Ctrl+3 and Ctrl+B (nothing: a mod has no such workspace and no Build) and the export.
+    ("mod-data", ["--gamemod", "{newdir}", "--data", "units:0"], "data"),
+    ("mod-data-edit", ["--gamemod", "{newdir}", "--data", "units:0", "--click", "620,259", "--type", "50", "--key", "Enter",
+                       "--key", "Ctrl+Z", "--key", "Ctrl+Y", "--key", "Ctrl+7", "--key", "Ctrl+B", "--exportmod", "{newdir}-export"], "data"),
+    # A weapon's menu (right-click): Duplicate as new entry asks (Change files), extends the mod's files and adds weapon 131, whose
+    # damage changes; then Undo of both (the extended files stay).
+    ("mod-data-add", ["--gamemod", "{newdir}", "--data", "weapons:0", "--box", "0", "--click", "200,188:Menu4", "--click", "620,259", "--type", "77",
+                      "--key", "Enter", "--key", "Ctrl+Z", "--key", "Ctrl+Z", "--key", "Ctrl+Y"], "data"),
+    # Two mods ({newdir}-1 and {newdir}-2, a tab each): a value typed in the second one (no Enter), then Ctrl+Tab and Enter: it is in the second mod only.
+    ("mod-page", ["--gamemod", "{newdir}", "--workspace", "project", "--click", "810,338"], "data"),
+    ("mod-page-edit", ["--gamemod", "{newdir}", "--workspace", "project", "--click", "810,338", "--click", "815,518", "--type", "300", "--key", "Enter", "--key", "Ctrl+Z", "--key", "Ctrl+Y"], "data"),
+    # A map with a mod (tools/tests/data/light-mod: mtl's lighting and a unit's name): the map in its light, the unit palette and the View menu's switch.
+    ("map-mod", ["--mapmod", "{root}/tools/tests/data/light-mod", "--mode", "units"], "map"),
+    ("map-mod-nolight", ["--mapmod", "{root}/tools/tests/data/light-mod", "--mode", "units", "--command", "view.modLight"], "map"),
+    # Edit mod lighting: a slider of each color, Change over time off, Undo ({lightmod}: a copy of the mod).
+    ("map-mod-lightcard", ["--mapmod", "{lightmod}", "--mode", "units", "--size", "1300x800", "--script", "{script:lightcard}"], "map"),
+    # The colors of the Mod page: a slider of Color at the start.
+    ("mod-page-colors", ["--gamemod", "{lightmod}", "--workspace", "project", "--size", "1300x1000", "--wheel", "400,600,0,-20",
+                         "--drag", "350,761-600,761"], "data"),
+    # A mod's button sets: a new button in the first change of a classic mod (Change files), and in an extended one.
+    ("mod-buttons-extend", ["--gamemod", "{newdir}", "--data", "buttons:4", "--box", "0", "--click", "427,599", "--key", "Ctrl+Z", "--key", "Ctrl+Y"], "data"),
+    ("mod-buttons", ["--gamemod", "{newdir}", "--data", "buttons:85"], "data"),
+    # A mod's texts: a new string with a text of its own, and a unit with a new name (Rename, then its string).
+    ("mod-strings", ["--gamemod", "{newdir}", "--data", "strings:3", "--box", "0", "--size", "1300x900", "--click", "200,245:Menu0", "--click", "500,360", "--key", "Ctrl+A", "--type", "Halt now"], "data"),
+    ("mod-strings-esc", ["--gamemod", "{newdir}", "--data", "strings:687", "--box", "0", "--size", "1300x900", "--click", "500,430", "--key", "End", "--type", "X"], "data"),
+    ("mod-rename", ["--gamemod", "{newdir}", "--data", "units:1", "--box", "0", "--size", "1300x900", "--click", "200,213:Menu4", "--click", "460,200", "--key", "Ctrl+A", "--type", "Big Ghost", "--key", "Tab", "--key", "Space"], "data"),
+    # A mod's graphics: the section in an image's form, in HD2; Export; and a new command icon for a button.
+    ("mod-graphics", ["--gamemod", "{newdir}", "--data", "images:239", "--box", "0", "--size", "1400x1150", "--click", "623,701", "--wait", "1500", "--wait", "500"], "data"),
+    ("mod-graphics-export", ["--gamemod", "{newdir}", "--data", "images:541", "--box", "0", "--size", "1400x1150", "--wait", "1500", "--wait", "500", "--pick", "{newdir}", "--click", "477,1073", "--wait", "1500", "--wait", "500"], "data"),
+    ("mod-icon-new", ["--gamemod", "{newdir}", "--data", "buttons:85", "--box", "0", "--size", "1400x1150", "--pick", "{dotpng}", "--click", "955,587:Pick1"], "data"),
+    # A mod's animation scripts: the menu beside Iscript ID, its Edit script, and a script of the image's own.
+    ("mod-script", ["--gamemod", "{newdir}", "--data", "images:239:650:code", "--box", "0", "--size", "1400x1150", "--popclick", "1088,601"], "data"),
+    ("mod-script-edit", ["--gamemod", "{newdir}", "--data", "images:239:650:code", "--box", "0", "--size", "1400x1150", "--click", "1088,601", "--key", "Ctrl+Home", "--type", "# Mine", "--key", "Enter", "--click", "745,848"], "data"),
+    ("mod-script-copy", ["--gamemod", "{newdir}", "--data", "images:239:0:code", "--box", "0", "--size", "1400x1150", "--click", "763,447:Pick1"], "data"),
+    # The IScript tab: a value that is typed, a frame for the selected step, a wait dragged in the timeline (then Undo), a step that moves, a new step,
+    # a removed step, and an animation that the script did not have.
+    ("mod-scripts", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "1900x1150", "--click", "1500,246", "--click", "605,487", "--type", "7", "--key", "Tab", "--type", "9", "--key", "Enter"], "data"),
+    ("mod-scripts-frame", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "1900x1150", "--click", "1500,246", "--click", "460,461", "--click", "1093,755"], "data"),
+    ("mod-scripts-wait", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "1900x1150", "--click", "1500,246", "--drag", "1121,640-1193,640"], "data"),
+    ("mod-scripts-undo", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "1900x1150", "--click", "1500,246", "--drag", "1121,640-1193,640", "--key", "Ctrl+Z"], "data"),
+    ("mod-scripts-move", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "1900x1150", "--click", "1500,246", "--drag", "391,461-391,545"], "data"),
+    ("mod-scripts-add", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "1900x1150", "--click", "1500,246", "--click", "420,959:Pick2"], "data"),
+    ("mod-scripts-remove", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "1900x1150", "--click", "1500,246", "--move", "990,461", "--click", "1021,461"], "data"),
+    ("mod-scripts-anim", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "1900x1150", "--click", "740,239:Pick12"], "data"),
+    # The overlay positions of an image: a point dragged, a number typed, a point that comes on (then one Undo); all frames, then Reset.
+    ("mod-overlays", ["--gamemod", "{newdir}", "--data", "images:275:700", "--box", "0", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--drag", "446,861-480,880",
+                      "--click", "745,846", "--key", "Ctrl+A", "--type", "30", "--key", "Tab", "--key", "Ctrl+A", "--type", "-5", "--key", "Enter", "--click", "881,898", "--key", "Ctrl+Z"], "data"),
+    ("mod-overlays-all", ["--gamemod", "{newdir}", "--data", "images:275:700", "--box", "0", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "624,763",
+                          "--drag", "446,861-480,880", "--drag", "625,737-800,737"], "data"),
+    # The Files page of a mod: a file found and shown; one extracted and put in the place of another; Reset, then Previous version; a file of
+    # another kind (refused); a PNG for a .dds.
+    ("mod-files", ["--gamemod", "{newdir}", "--workspace", "files", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,124", "--type", "terran marine.grp", "--click", "250,188",
+                   "--wait", "1000", "--wait", "500"], "data"),
+    ("mod-files-replace", ["--gamemod", "{newdir}", "--workspace", "files", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,124", "--type", "terran ghost.grp", "--click", "250,188",
+                           "--wait", "1000", "--wait", "500", "--pick", "{newdir}-ghost.grp", "--click", "762,188", "--click", "250,124", "--key", "Ctrl+A", "--type", "terran marine.grp", "--click", "250,188",
+                           "--wait", "1000", "--wait", "500", "--pick", "{newdir}-ghost.grp", "--click", "681,188", "--wait", "1500", "--wait", "2500", "--wait", "500"], "data"),
+    ("mod-files-reset", ["--gamemod", "{newdir}", "--workspace", "files", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,124", "--type", "nconsole_APMbox.dds", "--click", "250,188",
+                         "--wait", "1000", "--wait", "500", "--pick", "{dotpng}", "--click", "681,188", "--wait", "1500", "--wait", "2500", "--wait", "500", "--click", "840,188", "--wait", "1500", "--wait", "2500",
+                         "--wait", "500", "--click", "860,188", "--wait", "1500", "--wait", "2500", "--wait", "500"], "data"),
+    ("mod-files-wrong", ["--gamemod", "{newdir}", "--workspace", "files", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,124", "--type", "arr units.dat", "--click", "250,188",
+                         "--wait", "1000", "--wait", "500", "--pick", "{dotpng}", "--box", "0", "--click", "681,188", "--wait", "1500", "--wait", "500"], "data"),
+    # A mod's requirements: a step with a unit and a number.
+    ("mod-requirements", ["--gamemod", "{newdir}", "--data", "orders:36", "--size", "1300x1200", "--box", "0", "--click", "415,858", "--type", "fewer", "--key", "Enter"], "data"),
+    # The maps of a mod: the list of the Mod page, with one that is not there.
+    ("mod-maps", ["--gamemod", "{lightmod}", "--workspace", "project", "--move", "400,230"], "data"),
+    # The New map page over a mod's tab (as File > Mod > New map opens it): with the mod as its format, then Create.
+    ("mod-newmap", ["--gamemod", "{newdir}", "--size", "1300x800", "--newpage", "classic", "--click", "1144,722"], "data"),
+    ("mod-ai", ["--gamemod", "{newdir}", "--workspace", "aiscripts", "--aiscripts", "demo:2", "--click", "900,262"], "data"),
+    ("mod-data-typing", ["--gamemod", "{newdir}-2", "--data", "units:0", "--click", "620,259", "--type", "50",
+                         "--key", "Ctrl+Tab", "--key", "Enter", "--key", "Ctrl+Shift+R", "--key", "Ctrl+Tab", "--key", "Enter"], "data"),
     # Quick clicks (--click x,y:Repeat8: eight clicks, as SDL counts them: the second and each next one is a double
     # click to the views): each one acts, on each kind of control. The damage table's More armor (a diagram's button:
     # armor 8), a check box of the Data form (Shield enable: eight changes, eight undo steps, off again) and the brush
@@ -1497,6 +1568,9 @@ CASES += [
     ("map-dev-features", ["--check", "devfeatures"], "map"),
     ("map-public", ["--public", "--immersive", "2", "--script", "{script:public}", "--check", "devfeatures"], "map"),
     ("dialog-options-public-theme", ["--public", "--theme", "dominion", "--dialog", "options:1", "--size", "720x480", "--check", "devfeatures"], ""),
+    # A mod's folder and the menus of mods in a public build: nothing opens it.
+    ("mod-public", ["--public", "--gamemod", "{root}/tools/tests/data/light-mod", "--check", "devfeatures"], ""),
+    ("map-mod-public", ["--public", "--mapmod", "{root}/tools/tests/data/light-mod", "--check", "devfeatures"], "map"),
     ("dialog-options-public", ["--public", "--dialog", "options:1", "--size", "720x480", "--check", "devfeatures"], ""),
     ("map-dialog-history-off", ["--dialog", "maphistory"], "map"),
     ("map-dialog-history", ["--dialog", "maphistory:12"], "map"),
@@ -3814,6 +3888,58 @@ def check_data_edits(output):
     if "no changed values; 0 undo steps, 3 redo steps" not in s[9]:
         return f"the third Undo: {s[9]}"
     return None
+
+
+def check_mod_edit(output):
+    """None when Hit points went into the mod's table, Undo and Redo worked, the other keys did nothing, and the mod was exported."""
+    s = [st for _, st in states(output)]
+    if "mod: open (yes)" not in output or len(s) != 7:
+        return f"the mod did not open, or {len(s)} input lines, not 7"
+    for i in (2, 4, 5, 6):
+        if "Hit Points=12800 " not in s[i]:
+            return f"input {i + 1}: {s[i]}"
+    if "no changed values; 0 undo steps, 1 redo steps" not in s[3]:
+        return f"the Undo: {s[3]}"
+    return None if "mod export: Exported the mod to " in output else "no export"
+
+
+def check_mod_page(output):
+    """None when mtl went on, a value went into its settings, and Undo and Redo worked."""
+    s = [st for _, st in states(output)]
+    if "mod: open (yes)" not in output or len(s) != 6:
+        return f"the mod did not open, or {len(s)} input lines, not 6"
+    want = ["mod plugins=mtl, problems=0 steps=%d" % n for n in (0, 1, 0, 1)]
+    return None if [s[0], s[3], s[4], s[5]] == want else f"the states: {s}"
+
+
+def check_map_mod(light):
+    """None when the map opened with the test mod: its name for the Marine, and the light that it starts with."""
+    want = f'map mod: light-mod; unit 0 "Test Marine"; light {light}'
+    return lambda output: None if want in output else f"no line {want!r}"
+
+
+def check_mod_add(output):
+    """None when the copy of weapon 0 became weapon 131 and took a value, and the Undo steps took both away."""
+    s = [st for _, st in states(output)]
+    if len(s) != 7:
+        return f"{len(s)} input lines, not 7"
+    for i, want in ((0, "weapons 131: no changed values; 1 undo steps"), (3, "weapons 131: Damage Amount=77 "), (4, "weapons 131: no changed values; 1 undo steps, 1 redo"),
+                    (5, "weapons 0: no changed values; 0 undo steps, 2 redo"), (6, "1 undo steps, 1 redo")):
+        if want not in s[i]:
+            return f"input {i + 1}: {s[i]} (no {want})"
+    return None
+
+
+def check_mod_typing(output):
+    """None when the value typed in one mod is in that mod only after a tab switch."""
+    s = [st for _, st in states(output)]
+    if len(s) != 7:
+        return f"{len(s)} input lines, not 7"
+    if "Hit Points=12800 " not in s[2]:  # (the line of the switch itself: the other mod's tables come with its first frame)
+        return f"the switch: {s[2]}"
+    if any("no changed values; 0 undo steps" not in x for x in s[3:5]):
+        return f"the other mod: {s[3:5]}"
+    return None if "Hit Points=12800 " in s[6] else f"the mod: {s[6]}"
 
 
 def quick_check(want, what):
@@ -6176,11 +6302,29 @@ def check_import_settings(*wants):
 
 def check_dev_features(on):
     """--check devfeatures: the menu items and commands of the features that a public build does not have (SHL-150)."""
-    want = r"on; 2 in the menus, 2 enabled, .* immersive mode off, .* 3 themed looks, theme plain" if on else "off; 0 in the menus, 0 enabled, timeline not shown, history not kept, immersive mode not there, .* 0 themed looks, theme plain"
+    want = r"on; 13 in the menus, 2 enabled, .* immersive mode off, .* 3 themed looks, theme plain" if on else "off; 0 in the menus, 0 enabled, timeline not shown, history not kept, immersive mode not there, .* 0 themed looks, theme plain"
 
     def check(output):
         m = re.search(r"^development features: (.*)$", output, re.M)
         return None if m and re.match(want, m.group(1)) else f"development features: {m.group(1) if m else 'no line'}"
+    return check
+
+
+def check_no_mod(want):
+    """A public build (--public) with a mod's folder: nothing opened it, and no menu has a command for it (SHL-150)."""
+    def check(output):
+        return check_dev_features(False)(output) or (None if want in output else f"no line {want!r}")
+    return check
+
+
+def check_iscript(part, undo=1, redo=0):
+    """The IScript tab's last state: `part` in its steps, and the undo steps (SCR-76 to SCR-81)."""
+    def check(output):
+        lines = [line for line in output.splitlines() if line.startswith("  state: script ")]
+        if not lines:
+            return "no state of the IScript tab"
+        want = f"; {undo} undo steps, {redo} redo steps"
+        return None if part in lines[-1] and want in lines[-1] else f"not {part!r} with {want[2:]}: {lines[-1]}"
     return check
 
 
@@ -6762,6 +6906,15 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-classictext-narrow": lambda o: None if re.search(r"^layout: details off, code right", o, re.M) else "the details do not hide",
           "map-dev-features": check_dev_features(True),
           "map-public": check_dev_features(False),
+          "mod-scripts": check_iscript("| wait 7 | playfram 9 | wait 2 | playfram 0xDF", 2),
+          "mod-scripts-frame": check_iscript("| setfldirect 0 | playfram 0 | wait 2 | playfram 0xDE"),
+          "mod-scripts-wait": check_iscript("| playfram 0xDD | wait 5 | playfram 0xDE"),
+          "mod-scripts-undo": check_iscript("| playfram 0xDD | wait 2 | playfram 0xDE", 0, 1),
+          "mod-scripts-move": check_iscript("| setfldirect 0 | wait 2 | playfram 0xDE | wait 2 | playfram 0xDD | playfram 0xDF"),
+          "mod-scripts-add": check_iscript("| wait 1 | sethorpos 0 | end"),
+          "mod-scripts-remove": check_iscript("| setfldirect 0 | wait 2 | playfram 0xDE"),
+          "mod-scripts-anim": check_iscript("Unused 2, 4 steps, step -1 | MarineUnused2 | playfram 0 | wait 2 | goto MarineUnused2"),
+          "mod-public": check_no_mod("mod: not open"), "map-mod-public": check_no_mod("map mod: none"),
           "dialog-options-public": check_dev_features(False), "dialog-options-public-theme": check_dev_features(False),
           "map-history": check_map_history(3, 3),
           "map-history-restore": check_map_history(4, 4),
@@ -6815,7 +6968,10 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-terrain-paste-ghost": check_terrain_paste_ghost, "map-paste-ghost": check_paste_ghost,
           "map-paste-ghost-red": check_paste_ghost_red, "map-paste-placed": check_paste_placed, "map-paste-owner": check_paste_owner,
           "map-player-keys": check_player_keys, "map-terrain-keys": check_terrain_keys, "map-tabs": check_tabs, "map-quick-click": check_quick_click, "map-quick-typing": check_quick_typing, "map-terrain-brush-sizes": check_brush_sizes, "map-terrain-off-map": check_terrain_off_map, "map-terrain-paste-other-map": check_terrain_other_map, "map-units-paste-other-map": check_units_other_map,
-          "newpage-create": check_newpage_create, "data-form-edits": check_data_edits,
+          "newpage-create": check_newpage_create, "data-form-edits": check_data_edits, "mod-data-edit": check_mod_edit, "mod-page-edit": check_mod_page,
+          "map-mod": check_map_mod("0.50,0.75,1.50"), "map-mod-nolight": check_map_mod("0.50,0.75,1.50"),
+          "mod-newmap": lambda o: None if "tabs=2/2" in o else "the new map has no tab",
+          "mod-ai": lambda o: None if "aiscripts=1 sel=0 problems=0 " in o else "the mod does not have its script", "mod-data-typing": check_mod_typing, "mod-data-add": check_mod_add,
           "genpage-random": check_genpage_random, "genpage-remix": check_genpage_remix, "genpage-shapes": check_genpage_shapes, "genpage-image": check_genpage_image, "genpage-image-tiles": check_genpage_image_tiles, "genpage-image-light": check_genpage_image_light, "genpage-image-colors": check_genpage_image_colors, "genpage-image-hue": check_genpage_image_hue,
           "newpage-noise": check_newpage_noise, "newpage-melee-create": check_newpage_made, "newpage-copy": check_newpage_made, "newpage-zoom": check_newpage_zoom, "newpage-zoom-middle": check_newpage_zoom_middle, "newpage-noise-doodads": check_newpage_doodads,
           "newpage-number-wheel": check_newpage_number_wheel, "newpage-bases": check_newpage_bases, "newpage-base-drag": check_newpage_base_drag, "newpage-tall": check_newpage_tall, "newpage-base-size": check_newpage_base_size, "newpage-blank-bases": lambda o: check_newpage_bases(o, True), "newpage-field-handle": check_newpage_field_handle, "cmbw-newpage-noise": check_newpage_cmbw_noise,
@@ -7707,6 +7863,18 @@ SCRIPTS["simgas"] = """command edit.simulate.mining
 simstep 2400
 simstate
 """
+# The Mod lighting card: the sliders of a light that has two colors, then Change over time off and Undo.
+SCRIPTS["lightcard"] = """command tools.modLight
+wait 50
+lostdrag 525,230-600,230
+move 500,230
+drag 487,202-600,202
+drag 525,314-600,314
+click 380,398
+wait 50
+click 440,325
+wait 50
+"""
 # Zoomed in on Bottleneck's active start: each mineral field's numeric cycle label.
 SCRIPTS["simminingzoom"] = """command edit.simulate.mining
 simstep 1800
@@ -8271,7 +8439,8 @@ def write_timer_project(folder, map_path):
 NOT_PUBLIC = "not in a public build"
 DEV_CASES = {name for name, _, _ in CASES if name.startswith(("map-timeline", "map-history", "map-dialog-history"))} | {
     "map-file-watch-history", "dialog-options-immersive", "map-dev-features", "start-theme-swarm", "dialog-options-theme-dominion",
-    "dialog-options-theme-accent", "dialog-options-theme-pick"}
+    "dialog-options-theme-accent", "dialog-options-theme-pick"} | {name for name, args, _ in CASES if "--gamemod" in args or "--mapmod" in args}
+DEV_CASES -= {"mod-public", "map-mod-public"}
 
 
 def main():
@@ -8459,7 +8628,10 @@ def main():
         watchmap = os.path.join(a.out, f"{name}-watch-map.scm")  # (the case writes over it)
         if a.install and any("{watchmap}" in x for x in args) and os.path.exists(os.path.join(maps, "(2)Challenger.scm")):
             shutil.copyfile(os.path.join(maps, "(2)Challenger.scm"), watchmap)
-        paths = dict(agents=agents, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
+        lightmod = os.path.join(a.out, name + "-lightmod")  # {lightmod}: a copy of tools/tests/data/light-mod (the case writes in it)
+        if any("{lightmod}" in x for x in args):
+            shutil.copytree(os.path.join(ROOT, "tools", "tests", "data", "light-mod"), lightmod, dirs_exist_ok=True)
+        paths = dict(lightmod=lightmod, agents=agents, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
                      kodir=kodir, wav=wav, shotpcx=shotpcx, musicwav=musicwav, dotpng=dotpng, komusicwav=komusicwav, kodotpng=kodotpng, release=release, oldsettings=oldsettings, legacyhive=legacyhive, pfdir=pfdir,
                      releaseold=releaseold, symmetrystartsettings=symmetrystartsettings, nosnapsettings=nosnapsettings, keyssettings=keyssettings, simfieldsettings=simfieldsettings, simgassettings=simgassettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s,
                      campaign=campaign, campaignmap=os.path.join(campaign, "source", "Mission 1" + (os.path.splitext(a.map or "")[1] or ".scx")), campaignmissing=campaignmissing, timers=os.path.join(timers, "project.stardraft"), typed=os.path.join(typed, "project.stardraft"),

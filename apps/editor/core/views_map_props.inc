@@ -28,11 +28,12 @@ const wchar_t* kAnchorNames[] = {L"Top left", L"Top", L"Top right", L"Left", L"C
 // The game that the open map is saved for (Editor::mapFormat; a Cosmonarchy map: the mod), as the Map properties page
 // shows it. File > Reopen as and Save as change it.
 bool cmbwMode();  // (core/cmbw.inc)
-const wchar_t* mapFormatName() {
+std::wstring mapFormatName() {
     const AppState& s = appState();
     if (!s.ed) return L"";
     if (cmbwMode()) return L"Cosmonarchy BW";
-    return s.ed->mapFormat() == MapFormat::Classic ? L"StarCraft 1.16.1" : L"StarCraft: Remastered";
+    const std::wstring mod = tabMod().empty() ? L"" : L", " + modFolderName(tabMod());  // (core/mod_maps.inc)
+    return (s.ed->mapFormat() == MapFormat::Classic ? L"StarCraft 1.16.1" : L"StarCraft: Remastered") + mod;
 }
 
 // The first terrain of a tileset (the default terrain of new ground).

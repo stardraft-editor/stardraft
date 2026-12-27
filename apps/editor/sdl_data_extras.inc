@@ -35,6 +35,19 @@ bool sdlChoose(const std::wstring& prompt, const std::vector<ListPickItem>& item
     if (box.empty())
         if (draw::Host* h = form.host()) at = h->mouse(form);
     const draw::Point o = form.origin();
+    if (gMenuShotPick >= 0) {  // (a test's Pick<n>: item n)
+        const int n = std::exchange(gMenuShotPick, -2);
+        if (n >= int(items.size())) return false;
+        std::printf("list: picked %s\n", narrow(items[size_t(n)].label).c_str());
+        return out = items[size_t(n)].value, true;
+    }
+    if (gPopShot.wanted) {  // (a snapshot: the list shows in the picture, sdl_popshot.inc)
+        auto shown = std::make_unique<ListPickView>(prompt, items, current);
+        shown->iconOf = v.iconOf;
+        const draw::Point size = shown->outerSize();
+        popShotTake(std::move(shown), {o.x + at.x, o.y + at.y}, size);
+        return false;
+    }
     if (!runListPick(v, {o.x + at.x, o.y + at.y})) return false;
     out = v.result();
     return true;
@@ -88,8 +101,8 @@ void check(draw::Canvas& c, draw::Rect r, const std::wstring& label, bool on, st
 }
 // The entry's title, with the Reset link after its line when it is changed (ui::title).
 int title(draw::Canvas& c, const kitpaint::FormLayout& l, int y, const std::wstring& text, const std::wstring& sub, bool changed, std::function<void()> reset,
-          UiIcon kind, draw::Image icon = {}) {
-    const kitpaint::TitleLayout t = kitpaint::drawTitle(c, l.x0, y, l.colRight + l.picW, icon, true, kind, text, sub, changed);
+          std::optional<UiIcon> kind, draw::Image icon = {}) {
+    const kitpaint::TitleLayout t = kitpaint::drawTitle(c, l.x0, y, l.colRight + l.picW, icon, kind.has_value(), kind.value_or(UiIcon::Data), text, sub, changed);
     if (t.hasLine && changed && reset)
         link(c, t.line.left + c.measure(t.lineText), t.line.top, t.line.bottom - t.line.top, L"Reset", std::move(reset), L"Reset to game values");
     return t.next;
@@ -99,6 +112,12 @@ void fieldLabel(draw::Canvas& c, const kitpaint::FormLayout& l, int y, const std
 }
 
 }  // namespace sdlx
+
+void sdlFormDrag(draw::Rect r, std::function<void(draw::Point)> drag, std::function<void()> click, const std::wstring& tip, draw::Cursor cursor,
+                 std::function<void()> release);
+kitpaint::FormLayout sdlFormLayout();
+#include "sdl_data_art.inc"  // a mod's graphics
+#include "sdl_data_overlays.inc"  // a mod's overlay positions
 
 kitpaint::FormLayout sdlFormLayout() { return kitpaint::formLayout(gSdlDataForm.width()); }
 
@@ -141,7 +160,7 @@ int sdlPaintRequirements(draw::Canvas& c, const std::string& dat, int entry, int
     const kitpaint::FormLayout l = sdlFormLayout();
     gSdlRequirements.c = &c;
     for (int k = 0; k < Requirements::kKinds; ++k)
-        if (Requirements::kind(k).dat == dat && entry < Requirements::kind(k).entries)
+        if (Requirements::kind(k).dat == dat && entry < dataExtras().reqs.entries(k))
             y = paintRequirementList(gSdlRequirements, RequirementLayout{l.x0, l.labelW, l.rowH, l.colRight}, k, entry, y);
     return y;
 }
@@ -174,7 +193,7 @@ void sdlPaintStringsForm(draw::Canvas& c, int& y) {
     const kitpaint::FormLayout l = sdlFormLayout();
     const int id = std::clamp(dataState().entry, 1, x.strings.count());
     const std::string raw = x.strings.text(id - 1);
-    y = sdlx::title(c, l, y, stringLine(raw), L"stat_txt.tbl string " + std::to_wstring(id), x.strings.changed(id - 1), [id] {
+    y = sdlx::title(c, l, y, stringLine(raw), (dataState().mod ? L"stat_txt.json string " : L"stat_txt.tbl string ") + std::to_wstring(id), x.strings.changed(id - 1), [id] {
         dataExtras().strings.reset(id - 1);
         dataExtras().textFor = -1;
         sdlExtrasChanged();
@@ -248,9 +267,9 @@ void sdlPaintStringsForm(draw::Canvas& c, int& y) {
     gSdlStringsText.setChanged(x.strings.changed(id - 1));
     gSdlStringsText.setVisible(true);
     y = er.bottom + scale(10);
-    // Room: the game copies the strings over its own.
+    // Room: the game copies the strings over its own. (A mod's file has no limit.)
     gSdlRequirements.c = &c;
-    y = requirementCapacityBar(gSdlRequirements, RequirementLayout{l.x0, l.labelW, l.rowH, l.colRight}, y, x.strings.build().size(), x.strings.capacity(),
+    if (!dataState().mod) y = requirementCapacityBar(gSdlRequirements, RequirementLayout{l.x0, l.labelW, l.rowH, l.colRight}, y, x.strings.build().size(), x.strings.capacity(),
                                L"Size of all strings together. The game has room for at most the number after the slash.");
     if (l.twoCol) y = std::max(y, picBottom);
     y += scale(14);
@@ -260,6 +279,7 @@ void sdlPaintStringsForm(draw::Canvas& c, int& y) {
 
 // The set takes `bs`, and `sel` is the selected button.
 void sdlSetButtons(int set, std::vector<Button> bs, int sel) {
+    if (dataState().mod && bs.size() > size_t(ButtonSets::kMostButtons)) return setMessage(tr(L"A button set can have 255 buttons"));
     dataExtras().buttons.set(set, std::move(bs));
     dataExtras().button = sel;
     sdlExtrasChanged();
@@ -384,7 +404,7 @@ int sdlPaintCommandCard(draw::Canvas& c, int set, int x, int y, int cell) {
 void sdlPaintButtonsForm(draw::Canvas& c, int& y) {
     DataExtrasModel& x = dataExtras();
     const kitpaint::FormLayout l = sdlFormLayout();
-    const int set = std::clamp(dataState().entry, 0, ButtonSets::kSets - 1);
+    const int set = std::clamp(dataState().entry, 0, dataExtras().buttons.count() - 1);
     const std::vector<Button> bs = x.buttons.set(set);
     if (x.button >= int(bs.size())) x.button = bs.empty() ? 0 : int(bs.size()) - 1;
     y = sdlx::title(c, l, y, buttonSetName(set), L"Button set " + std::to_wstring(set) + L"  \x00B7  " + std::to_wstring(bs.size()) + L" buttons",
@@ -506,12 +526,17 @@ void sdlPaintButtonsForm(draw::Canvas& c, int& y) {
             b.pos);
         static const std::string kIcons = "icons";
         const auto& iconNames = DatSchema::entryNames(kIcons);
-        row(L"Icon", sb && sb->icon != b.icon, b.icon < iconNames.size() ? widen(iconNames[b.icon]) : L"Icon",
+        row(L"Icon", sb && sb->icon != b.icon, b.icon < iconNames.size() ? widen(iconNames[b.icon]) : dataArtOn() ? tr(L"New icon") : std::wstring(L"Icon"),
             [edit, b](draw::Rect) {
                 std::string picked;
                 if (sdlChoose(L"Icon", entryItems("icons"), std::to_string(b.icon), picked)) edit([&](Button& o) { o.icon = uint16_t(std::stoul(picked)); });
             },
             b.icon, L"", sdlDataImage(dataRefPicture("icons", b.icon)));
+        if (dataArtOn()) {  // (a mod: the icon's picture)
+            const int x = l.x0 + l.labelW + scale(324), top = y - l.rowH;
+            sdlx::iconButton(c, {x, top + scale(2), x + scale(stardraft::kit::kIconBox), y - scale(2)}, UiIcon::More,
+                             [x, y, edit, icon = b.icon] { sdlIconMenu({x, y}, icon, [edit](int n) { edit([n](Button& o) { o.icon = uint16_t(n); }); }); }, tr(L"Icon picture"));
+        }
         // Condition and action: their functions, and a value when the function takes one.
         for (int which = 0; which < 2; ++which) {
             const bool cond = which == 0;
@@ -523,6 +548,8 @@ void sdlPaintButtonsForm(draw::Canvas& c, int& y) {
                 [edit, cond, fn](draw::Rect) {
                     std::vector<ListPickItem> items;
                     for (const auto& f : cond ? ButtonSets::conditions() : ButtonSets::actions()) items.push_back({widen(f.name), L"", std::to_string(f.address)});
+                    if (cond && dataState().mod)
+                        for (const auto& f : ButtonSets::modConditions()) items.push_back({widen(f.name), L"", std::to_string(f.address)});
                     std::string picked;
                     if (sdlChoose(cond ? L"Shown when" : L"Action", items, std::to_string(fn), picked))
                         edit([&](Button& o) { (cond ? o.condition : o.action) = uint32_t(std::stoul(picked)); });
@@ -530,7 +557,7 @@ void sdlPaintButtonsForm(draw::Canvas& c, int& y) {
                 -1, cond ? L"The game's condition for showing the button" : L"Select the action that the button performs");
             if (d && d->arg) {
                 const uint16_t v = cond ? b.conditionArg : b.actionArg;
-                const char* kind = d->arg;
+                const char* kind = buttonArgKind(d->arg);
                 row(cond ? L"Shown when: value" : L"Action: value", sb && (cond ? sb->conditionArg != v : sb->actionArg != v), argName(kind, v),
                     [edit, cond, v, kind](draw::Rect) {
                         std::string picked;
@@ -569,7 +596,8 @@ void sdlPaintButtonsForm(draw::Canvas& c, int& y) {
                 c.popClip();
                 const int sid = s;
                 const wchar_t* title = which ? L"Tooltip when grayed" : L"Tooltip";
-                sdlFormArea(box,
+                if (dataState().mod && !x.strings.mod()) sdlFormArea(box, nullptr, L"", false);  // (the mod's texts did not open)
+                else sdlFormArea(box,
                             [sid, box, title] {  // the text in the game text pop-out under the box (its colors, Preview and Raw)
                                 const std::string raw = gSdlDataExtras.strings.text(sid - 1);
                                 std::string out = tooltipEditText(raw);
@@ -609,16 +637,19 @@ void sdlPaintButtonsForm(draw::Canvas& c, int& y) {
     y += scale(14);
 }
 
-// The Strings or Buttons tab (true: it is one of them, painted from y down). The editor shows only on the Strings tab.
+#include "sdl_data_scripts.inc"  // a mod's animation scripts, and the Scripts tab
+
+// The Strings, Buttons or Scripts tab (true: it is one of them, painted from y down). The editor shows only on the Strings tab.
 bool sdlPaintExtraTab(draw::Canvas& c, int& y) {
-    const bool strings = dataState().datTab == stringsTab() && dataState().project && dataExtras().strings.count() > 0;
+    const bool strings = dataState().datTab == stringsTab() && (dataState().project || dataExtras().strings.mod()) && dataExtras().strings.count() > 0;
     if (!strings) {
         sdlStringsCommit();
         sdlDataHide(gSdlStringsText);
     }
-    if (!extraTab(dataState().datTab) || !dataState().project) return false;
+    if (!extraTab(dataState().datTab) || (!dataState().project && !tabEntries(dataState().datTab))) return false;
     if (strings) sdlPaintStringsForm(c, y);
     else if (dataState().datTab == buttonsTab()) sdlPaintButtonsForm(c, y);
+    else if (dataState().datTab == scriptsTab()) sdlPaintScriptsForm(c, y);
     return true;
 }
 

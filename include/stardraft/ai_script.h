@@ -39,12 +39,27 @@ enum class Param : uint8_t {
     Frames,    // u16: game frames (24 are about 1 second at Fastest speed)
     Text,      // zero-terminated bytes
     Then,      // (a Build step's choice, not in a file) 0 wait until started, 1 wait until done, 2 continue
+    // The aise plugin's (a mod of StarCraft: Remastered, stardraft/mod_plugins.h):
+    Players,   // a set of players and groups: bit n is the number n of playerGroups(); a byte for each in the file
+    Order,     // u8 orders.dat id
+    Units,     // u16 units.dat id, or a group: 229 any unit, 230 men, 231 buildings, 232 factories
+    Place,     // two u16: x and y in pixels, or 65535 and a location's index, or 65534 twice: the script's own location
+    Choice,    // u8: one of ParamInfo::options
+    Choice16,  // u16: the same
 };
 
 struct ParamInfo {
     Param type;
     const char* name;  // the placeholder in the sentence ("count", "unit", ...)
+    // Choice: "0=if at least|1=if at most|..."; a last "#": another number can be typed too.
+    const char* options = nullptr;
 };
+// A Choice's values and their words, in order; `typed`: another number is allowed.
+std::vector<std::pair<uint32_t, std::string>> choices(const ParamInfo& p, bool* typed = nullptr);
+// The players and groups of Param::Players: the number in the file and its words.
+const std::vector<std::pair<uint8_t, const char*>>& playerGroups();
+inline constexpr uint32_t kPlaceOfScript = 0xFFFEFFFEu;  // Param::Place: x in the low 16 bits, y in the high ones
+inline constexpr uint32_t placeOfLocation(uint32_t index) { return 0xFFFFu | index << 16; }
 struct CommandInfo {
     uint8_t op = 0;
     const char* name = "";      // the community name (PyMS): "build"
@@ -54,9 +69,10 @@ struct CommandInfo {
     bool endsFlow = false;      // goto, stop, return, race_jump, debug: no next command
     bool location = false;      // uses the location of "Run AI Script At Location"
     const char* group = "";     // the palette's group ("Build", "Attack", "Jumps", ...)
+    const char* plugin = "";    // "aise": only a mod with that plugin has the command
 };
 
-// The game's commands, 0x00-0x70, by opcode.
+// The game's commands, 0x00-0x70, by opcode, then the commands of the aise plugin that work in Remastered.
 const std::vector<CommandInfo>& commands();
 const CommandInfo* command(uint8_t op);
 const CommandInfo* commandByName(std::string_view name);
@@ -64,8 +80,13 @@ const CommandInfo* commandByName(std::string_view name);
 struct Command {
     uint8_t op = 0;
     std::vector<uint32_t> args;  // one per parameter; a Block parameter: the block's index in the script
-    std::string text;            // the Text parameter (debug)
+    std::string text;            // the Text parameter (debug); more than one: a line for each (textPart)
 };
+// The k-th Text value of a command with `count` of them.
+std::string textPart(const std::string& text, size_t k, size_t count);
+size_t textCount(const CommandInfo& ci);
+// Whether the command can go to its block: not when its values set something or wait ("set to", "wait until at least").
+bool usesBlock(const CommandInfo& ci, const std::vector<uint32_t>& args);
 struct Block {
     std::string label;
     std::vector<Command> commands;

@@ -75,6 +75,10 @@ std::wstring fieldValueText(const DatField& f, uint32_t v) {
     return std::to_wstring(v);
 }
 
+int datEntries(const std::string& dat);  // (core/data_model.inc: the entries, of a mod's extended file too, and those that are "none")
+bool datReserved(const std::string& dat, int e);
+std::wstring datEntryName(const std::string& dat, int e);
+
 // The .dat a field's value is an entry of ("icons" for command icons); "" when it is not a reference.
 std::string fieldRefDat(const DatField& f) {
     if (!f.ref.empty()) return f.ref;

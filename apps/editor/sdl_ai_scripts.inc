@@ -23,6 +23,24 @@ void sdlAiScriptsShown() {
     aiRefresh();
     gSdlAiScripts.invalidate();
 }
+// What is wrong with the mod's scripts, for Start mod.
+std::vector<std::string> aiModProblems() {
+    aiRefresh();
+    if (!gAi.mod) return {};
+    if (!gAi.loadError.empty()) return {".stardraft/aiscripts.json did not read: " + gAi.loadError};
+    std::vector<std::string> out;
+    for (const std::string& p : gAi.proj.scripts.empty() ? std::vector<std::string>{} : gAi.problems) out.push_back("AI script " + p);
+    return out;
+}
+// The mod's plugins changed: the commands that the scripts can have.
+void aiModPluginsChanged() {
+    aiRefresh();
+    if (!gAi.mod) return;
+    gAi.proj.plugin = stardraft::mod_plugins::has(*gAi.mod, "aise") ? "aise" : "";
+    aiCheck();
+    if (!gAi.proj.scripts.empty() && gAi.loadError.empty()) aiSave();  // (scripts that waited for the plugin go into the file)
+    gSdlAiScripts.invalidate();
+}
 bool aiScriptsCommand(int id) { return gSdlAiScripts.command(id); }
 bool aiScriptsCanUndo(bool redo) {
     aiRefresh();
@@ -126,6 +144,25 @@ void sdlAiScriptsDemo(const std::string& arg) {
                 std::string err;
                 if (ai::decodeGame(gState.ed->gameData(), e, s, err)) aiEdit(L"Copy a game script", [&](ai::Project& p) { p.scripts.push_back(ai::fromScript(s)); });
             }
+    if (arg.rfind("aise", 0) == 0)  // aise[:block]: each command and condition of the aise plugin (a mod that has it)
+        aiEdit(L"Demo", [&](ai::Project& p) {
+            ai::Doc d;
+            d.id = "S003", d.name = "Plugin commands";
+            const std::vector<uint8_t> conditions = ai::conditions();
+            for (const ai::CommandInfo& ci : ai::commands()) {
+                if (!*ci.plugin) continue;
+                const bool condition = std::find(conditions.begin(), conditions.end(), ci.op) != conditions.end();
+                ai::Node n = condition ? ai::makeNode(K::If) : ai::makeCommand(ci.op);
+                if (condition) n.op = ci.op, n.args = ai::makeCommand(ci.op).args, n.args.resize(ai::conditionParams(ci.op).size());
+                if (!condition)
+                    for (std::string& l : n.labels) l = ai::usesBlock(ci, n.args) ? "later" : "";
+                d.body.push_back(std::move(n));
+            }
+            ai::Node later = ai::makeNode(K::Label);
+            later.text = "later";
+            d.body.push_back(later);
+            p.scripts.push_back(std::move(d));
+        });
     if (arg == "issues") gSdlAiScripts.openIssues();  // (the project's scripts, with Check for issues open)
     const size_t c = arg.find(':', arg.rfind("game:", 0) == 0 ? 5 : 0);
     gSdlAiScripts.select(int(gAi.proj.scripts.size()) - 1, c == std::string::npos ? -1 : std::atoi(arg.c_str() + c + 1));

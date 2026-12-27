@@ -47,11 +47,12 @@ void reloadActiveMap() {
     const Workspace workspace = gWorkspace;
     const Mode mode = app.mode;
     gCmbwOpenAs = modTab() ? 1 : 0;
+    if (const fs::path mod = tabMod(); !mod.empty()) gModOpenAs = mod, gCmbwOpenAs = -1;
     std::string error;
     mapLayersSync();  // (the last edit is in its layer, with its entry)
     const stardraft::Bytes history = app.ed->historyFile();
     openMap(path.wstring(), false, false, &error);
-    gCmbwOpenAs = -1;
+    gCmbwOpenAs = -1, gModOpenAs.reset();
     if (app.ed.get() == was) return setMessage(path.filename().wstring() + tr(L" changed on the disk, but it could not be read"));
     app.ed->takeHistory(history);  // (VIEW-87: the other program can have left it out)
     const int now = gActive;

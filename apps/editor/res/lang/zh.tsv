@@ -6127,3 +6127,357 @@ Units by type	按类型的单位
 Specific unit	特定单位
 one unit	一个单位
 one for each player	每个玩家一个
+New IScript	新建 IScript
+Mo&d (experimental)	模组(&D)（实验性）
+&New mod…	新建模组(&N)…
+&Open mod…	打开模组(&O)…
+&Export mod…	导出模组(&E)…
+Open mod &folder	打开模组文件夹(&F)
+Could not open the mod	无法打开模组
+The mod is already open	该模组已打开
+Opened the mod 	已打开模组：
+Open tab: mod	打开的标签页：模组
+Select empty mod folder	为模组选择一个空文件夹
+Could not create the mod	无法创建模组
+Could not export the mod	无法导出模组
+Exported the mod to 	已将模组导出到 
+Export mod	导出模组
+Select mod folder	选择模组的文件夹
+Select export folder	选择导出文件夹
+Could not save the mod	无法保存模组
+&Start mod	启动模组(&S)
+&Build program…	生成程序(&M)…
+&Download Samase…	下载 Samase(&D)…
+&Duplicate as new entry	复制为新条目(&D)
+Added entry 	已添加条目 
+Could not add the entry	无法添加条目
+Extra entry	额外条目
+Reserved	保留
+Samase starts and packs mods. Samase is a separate program by Neive.\r\n\r\nDownload samase64.exe (about 3 MB) from 	Samase 用于启动和打包模组。它是 Neive 开发的程序，不属于 StarDraft 2。\r\n\r\n是否下载 samase64.exe（约 3 MB）？来源：
+Download Samase	下载 Samase
+Downloading Samase…	正在下载 Samase…
+Downloaded Samase	已下载 Samase
+Could not download Samase	无法下载 Samase
+Starting the mod…	正在启动模组…
+Could not start the mod	无法启动模组
+Building the program…	正在制作程序…
+Could not build the program	无法制作程序
+Built the program 	已制作程序：
+Build program	制作程序
+Program (*.exe)	程序 (*.exe)
+Extended	扩展
+Wireframe mode	线框模式
+Command icon	命令图标
+Linked button set	关联按钮组
+Speed multiplier	速度倍率
+Extended flags	扩展标志
+Turret max angle	炮塔最大角度
+Bunker range bonus	地堡射程加成
+Death timer	死亡计时器
+Other rank text	其他军衔文本
+Max energy	最大能量
+Infestation hit points %	感染所需生命值 %
+Cloak technology	隐形技术
+Cloak energy change	隐形时能量变化
+AI flags	AI 标志
+Segmented	分段
+Gradual	渐变
+AI	AI
+Attack speed upgrade	攻击速度升级
+No attack on cloaked units	不攻击隐形单位
+Other training text	其他训练文本
+Other rank text 1	其他军衔文本 1
+Other rank text 2	其他军衔文本 2
+Hide kills	隐藏击杀数
+Can rally	可设集结点
+No AI town	无 AI 城镇
+AI town unit	AI 城镇单位
+No campaign AI region	战役中无 AI 区域
+Join AI region	加入 AI 区域
+Burrow when idle	闲置时潜地
+Siege mode when idle	闲置时攻城模式
+Defend nearby units	保护附近单位
+Build in any town	可在任意城镇建造
+Bunker placement	按地堡放置
+Turret placement	按炮塔放置
+Extra town hall placement	按第二主基地放置
+New town region	新城镇区域
+Small placement area	小放置区域
+Choke defense	隘口防御
+1 tile spacing	1 格间距
+2 tile spacing	2 格间距
+Same type spread	与同类分散
+All types spread	与所有类型分散
+No town center mask	无城镇中心遮罩
+Near unpowered buildings	靠近无供能建筑
+Bunker chokes	地堡隘口
+Creep Colony chokes	Creep Colony 隘口
+Unsafe areas	不安全区域
+No extra space	无额外间距
+Near resource buildings	靠近资源建筑
+Near resources	靠近资源
+Spread check	检查分散
+Prefer unpowered areas	优先无供能区域
+New entries need all mod .dat files in the Samase extended format. You cannot undo this change.	新条目要求模组的所有 .dat 文件都使用 Samase 的扩展格式。此更改无法撤销。
+Change the .dat files?	更改 .dat 文件？
+Change files	更改文件
+Neive, for Samase and Tatti 3, which make the game mods possible	Neive：Samase 和 Tatti 3，让游戏模组成为可能
+Neive	Neive
+400 (200 supply)	400（200 补给）
+Map point: x, y	地图坐标点：x, y
+Map point…	地图坐标点…
+Custom number…	自定义数字…
+Could not add the plugin	无法添加插件
+Could not remove the plugin	无法移除插件
+Could not change the map	无法更改地图
+Could not save the settings	无法保存设置
+Edit settings as text	以文本编辑设置
+Format: 	格式：
+32 pixels per tile	每格 32 像素
+Map locations	地图区域
+Maps (*.scx;*.scm)	地图 (*.scx;*.scm)
+Map .dat files	地图 .dat 文件
+Mod	模组
+More players	更多玩家
+Open iscript.txt	打开 iscript.txt
+Add .dat files to map	将 .dat 文件放入地图
+Add .dat files to map…	将 .dat 文件放入地图…
+Added .dat files to the map: 	已放入地图的 .dat 文件：
+Search orders	搜索指令
+Select a block to see its description	选择一个块以查看说明
+Supply	人口
+Zerg maximum	虫族上限
+Terran maximum	人族上限
+Protoss maximum	神族上限
+Mod problems	模组问题
+Enter two numbers from 0 to 8192, such as 512, 1024	输入两个 0 到 8192 的数字，例如 512, 1024
+Timed units	限时单位
+a number	数字
+unit: time, unit: time	单位: 时间, 单位: 时间
+unit, unit	单位, 单位
+the Mod page: maps and plugins	模组页面：地图和插件
+Return cargo for all workers	每个工人都可返回资源
+Unit training in Zerg buildings	虫族建筑可以训练单位
+Rally point	集结点
+Rally point units	有集结点的单位
+Rally point orders	集结点指令
+Half supply in tooltips	提示显示半人口
+stat_txt.tbl tooltips	使用 stat_txt.tbl 的提示
+Color, enabled	颜色：可用
+Color, disabled	颜色：不可用
+Color, active	颜色：激活
+Color, in use	颜色：使用中
+Lighting	光照
+Start color	起始颜色
+End color	结束颜色
+Cycle frames	每个循环的帧数
+Always Brood War	始终为 Brood War
+Keep game shaders	保留游戏的着色器
+AI script commands (aise)	AI 脚本命令 (aise)
+Settings and map .dat files (mtl)	设置与地图 .dat 文件 (mtl)
+IScript as text (aice)	文本形式的 iscript (aice)
+No room for %zu game scripts	没有空间容纳 %zu 个游戏脚本
+New ma&p	新建地图(&P)
+Open map with mod…	用模组打开地图…
+Open map with mod	用模组打开地图
+&Map with mod…	带模组的地图(&M)…
+Mod &lighting	模组光照(&L)
+Showed the mod lighting	已显示模组光照
+Hid the mod lighting	已隐藏模组光照
+ with the mod 	，模组：
+ without its mod	 （不带模组）
+A map with a mod cannot be shared	带模组的地图无法共享
+Mod 	模组 
+Edit m&od lighting	编辑模组光照(&O)
+Mod lighting	模组光照
+First color	第一种颜色
+Second color	第二种颜色
+Change over time	随时间变化
+New map	新建地图
+Start the game with this map	用此地图启动游戏
+Go to open map	转到已打开的地图
+Could not change the list	无法更改列表
+&Go to mod	转到模组(&G)
+Could not change the .dat files	无法更改 .dat 文件
+Buttons and requirements need all mod .dat files in the Samase extended format. You cannot undo this change.	按钮和需求要求模组的所有 .dat 文件均为 Samase 的扩展格式。此更改无法撤销。
+Could not read the mod buttons: 	无法读取模组按钮：
+A button set can have 255 buttons	按钮组最多可有 255 个按钮
+Layer	图层
+Frame	帧
+Loading…	正在加载…
+Mod file	模组文件
+Game file	游戏文件
+Export	导出
+Colors	颜色
+Bright parts	明亮部分
+Player color	玩家颜色
+Glow	发光
+Normals	法线
+Specular	高光
+Ambient occlusion	环境光遮蔽
+Depth	深度
+Importing	正在导入
+Exporting	正在导出
+Copying	正在复制
+Resetting	正在重置
+Changing	正在更改
+Imported pictures: 	已导入图片：
+Imported frames: 	已导入帧：
+Exported pictures: 	已导出图片：
+Copied the graphics from HD	已从 HD 复制
+Reset the graphics	已重置图像
+Restored the previous version	已恢复上一版本
+Could not change the graphics: 	无法更改图像：
+PNG pictures…	PNG 图片…
+Import a folder of pictures, such as diffuse_000.png	导入图片文件夹，例如 diffuse_000.png
+GRP file…	GRP 文件…
+Select picture folder	选择图片文件夹
+Select the folder for the pictures	选择保存图片的文件夹
+Select GRP file	选择 GRP 文件
+Export each frame as a PNG picture	将每一帧导出为 PNG 图片
+Copy from HD	从 HD 复制
+Resize the HD graphics to this size	将 HD 图像缩放到此尺寸
+Reset to the game graphics	重置为游戏图形
+Previous version	上一版本
+Restore the graphics before the last change	恢复上次更改前的图像
+Could not change the icon: 	无法更改图标：
+Export icon	导出图标
+Select icon picture	选择图标图片
+Replace icon…	替换图标…
+Change this icon in all buttons and entries	在所有按钮和条目中更改此图标
+New icon…	新建图标…
+New icon	新图标
+Export icon…	导出图标…
+Reset icon	重置图标
+Icon picture	图标图片
+Edit IScript	编辑 IScript
+Edit script	编辑脚本
+Edit IScript…	编辑 IScript…
+Copy to new IScript	复制到新 IScript
+Give this image a separate IScript	此图像将获得自己的 IScript
+Reset IScript	重置 IScript
+Reset to the game IScript	重置为游戏 IScript
+Script	脚本
+Images with this IScript: 	使用此 IScript 的图像：
+Changed the IScript	已更改 IScript
+Could not change the IScript: 	无法更改 IScript：
+Added IScript 	已添加 IScript 
+Restored the game IScript	已重置 IScript
+Could not add an IScript	无法添加 IScript
+Could not change the image IScript	无法更改图像的 IScript
+Could not read the mod IScripts: 	无法读取模组 IScript：
+Open IScript	打开 IScript
+Time and order	时间与顺序
+Attack	攻击
+Add images and sprites	添加图像和精灵
+Hide image	隐藏图像
+Show image	显示图像
+End and remove image	结束并移除图像
+Edit this step as text	请以文本方式编辑此步骤
+Animations	动画
+Labels	标签
+Steps	步骤
+Last step	最后一步
+Add sound	添加声音
+Change the last step	更改最后一步
+Edit step	编辑步骤
+Duplicate step	复制步骤
+Animation timeline	动画时间轴
+Change the wait	更改等待时间
+Use this frame in the selected step	在所选步骤中显示此帧
+Add a step with this frame	用此帧添加步骤
+Add to IScript	添加到 IScript
+Animation	动画
+Could not find the IScript	找不到该 IScript
+Frames	帧
+Play with image	播放所用图像
+Remove animation from IScript	从 IScript 中移除动画
+Make separate copy	创建独立副本
+Shared with: 	共用者：
+Give this animation separate steps	此动画将获得自己的步骤
+Show frame	显示帧
+Show frame + tileset	显示帧 + 地形
+Wait random time	等待随机时间
+Set X offset	设置 X 偏移
+Set Y offset	设置 Y 偏移
+Set offset	设置偏移
+Mirror image	镜像图像
+Use main image frame	使用主图像的帧
+Show engine frame	显示引擎帧
+Show engine frame set	显示引擎帧组
+Show warp-in frame	显示折跃帧
+Go to	转到
+If chance (of 255)	如果几率（共 255）
+Run and return	运行后返回
+Wait for next order	等待下一个命令
+Block order changes	禁止更改命令
+Allow order changes	允许更改命令
+Send order signal	向命令发送信号
+Clear order signal	清除命令的信号
+If target in range	如果目标在范围内
+If target direction	如果目标方向
+If direction	如果方向
+If building in air	如果建筑在空中
+If carrying powerup	如果道具被携带
+Play random sound	播放随机声音
+Play sound from range	播放范围内的声音
+Attack with target weapon	用适合目标的武器攻击
+Attack with weapon type	用武器类型攻击
+Melee attack with sound	带声音的近战攻击
+Fire weapon	发射武器
+Attack from distance ahead	从前方距离处攻击
+Allow next attack	允许下一次攻击
+Deal missile damage	造成投射物伤害
+Deal damage to ground	对地面造成伤害
+Add image on top	在上方添加图像
+Add image below	在下方添加图像
+Add image on top, special offset	在上方添加图像，特殊偏移
+Add image below, special offset	在下方添加图像，特殊偏移
+Add image on top, by overlay	在上方添加图像，按叠加层
+Add image below, by overlay	在下方添加图像，按叠加层
+Add next image below	在下方添加下一个图像
+Add sprite on top	在上方添加精灵
+Add sprite below	在下方添加精灵
+Add sprite on top layer	在最高层添加精灵
+Add sprite on lowest layer	在最低层添加精灵
+Add sprite on open ground	在空地上添加精灵
+Add sprite below, same direction	在下方添加精灵，朝向相同
+Add sprite on top, by overlay	在上方添加精灵，按叠加层
+Create flingy	创建 flingy
+Add gas smoke	添加气体烟雾
+Set speed	设置速度
+Set direction	设置方向
+Turn right	向右转
+Turn left	向左转
+Turn right or left	向右或向左转
+Turn right without target	没有目标时向右转
+Set start direction	设置初始方向
+Remove sound	移除声音
+ticks	刻
+Search IScript	搜索 IScript
+Could not change the file	无法更改文件
+Select file for 	选择文件用于 
+Replacing	正在替换
+Extract file	提取文件
+Could not save the file	无法保存文件
+Search files	搜索文件
+In mod	模组中
+No files	没有文件
+Replace the file in the mod	替换模组中的文件
+Removed from the mod: 	已从模组移除：
+Reset to the game file	恢复为游戏的文件
+Remove file from mod	从模组移除文件
+Restore the file before the last change	恢复上次更改前的文件
+Could not change the positions: 	无法更改位置：
+Enter a number from -128 to 127	请输入 -128 到 127 之间的数字
+Overlay positions	叠加层位置
+ images	 个图像
+All images with this file share the positions	使用此文件的所有图像共用这些位置
+Change all frames	更改所有帧
+Move the point in all frames	在所有帧中移动该点
+Enable this point	启用此点
+Disable this point	停用此点
+Reset to the game positions	恢复为游戏的位置
+the Files page: game and mod files	文件页面：游戏和模组的文件
+tick	刻
+Source	来源

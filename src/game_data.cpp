@@ -26,7 +26,7 @@ std::string cascError(const std::string& what) {
 
 struct GameData::Impl {
     HANDLE storage = nullptr;
-    std::unique_ptr<FileSource> source;  // set: files from it, not CASC
+    std::shared_ptr<const FileSource> source;  // set: files from it, not CASC (shared: a worker can still read from the one before)
     const UnitDataLoader* loader = nullptr;
     // (one read at a time: CascLib's and StormLib's handles are not for threads at once; the isom terrain editor makes its
     // maps on threads of their own, and a window's worker reads while the program does)
@@ -94,6 +94,11 @@ bool GameData::isClassic() const { return impl_->source && !impl_->loader; }
 
 const UnitDataLoader* GameData::unitDataLoader() const { return impl_->loader; }
 
+std::shared_ptr<const FileSource> GameData::source() const {
+    std::lock_guard<std::recursive_mutex> lock(impl_->reading);
+    return impl_->source;
+}
+
 bool GameData::hasFile(const std::string& name, uint64_t* size) const {
     std::lock_guard<std::recursive_mutex> lock(impl_->reading);
     if (impl_->source) return impl_->source->hasFile(name, size);
@@ -131,12 +136,14 @@ static bool readCasc(HANDLE storage, const std::string& name, Bytes& out, std::s
 }
 
 bool GameData::readFile(const std::string& name, Bytes& out, std::string& error) const {
+    if (const auto s = source(); s && s->threadSafe()) return s->readFile(name, out, error);
     std::lock_guard<std::recursive_mutex> lock(impl_->reading);
     if (impl_->source) return impl_->source->readFile(name, out, error);
     return readCasc(impl_->storage, name, out, error);
 }
 
 bool GameData::readFileOffThread(const std::string& name, Bytes& out, std::string& error) const {
+    if (const auto s = source(); s && s->threadSafe()) return s->readFileOffThread(name, out, error);
     {
         std::lock_guard<std::mutex> lock(impl_->workerReading);
         if (!impl_->workerTried && !impl_->installDir.empty()) {

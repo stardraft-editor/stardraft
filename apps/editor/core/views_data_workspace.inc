@@ -13,7 +13,7 @@ public:
     virtual std::wstring tabTitle(int tab) = 0;
     virtual int tabEntryCount(int tab) = 0;        // the entries the tab lists (its count)
     virtual int tabChangedCount(int tab) = 0;      // the changed entries (a green dot when any)
-    virtual int tabIcon(int tab) = 0;              // the tab's UI icon (apps/editor/res/ui_icons.h)
+    virtual int tabIcon(int tab) = 0;              // the tab's UI icon (apps/editor/res/ui_icons.h; -1: none)
     virtual draw::FontDesc countFont() = 0;        // the font of the counts
     virtual int currentTab() = 0;
     virtual bool canBack() = 0;                    // back and forward have a place to go
@@ -79,7 +79,8 @@ void DataTabsView::paint(draw::Canvas& c) {
         const std::wstring name = host_.tabTitle(i);
         const std::wstring count = layout.showCounts ? std::to_wstring(host_.tabEntryCount(i)) : L"";
         const int nameW = texts[size_t(i)].nameW;
-        const int iw = layout.showIcons ? scale(16) + scale(6) : 0;  // the tab's icon and the gap after it
+        const int icon = layout.showIcons ? host_.tabIcon(i) : -1;
+        const int iw = !layout.showIcons ? 0 : icon >= 0 ? scale(16) + scale(6) : scale(11);  // the tab's icon and the gap after it
         const auto [boxL, boxR] = layout.boxes[size_t(i)];
         const draw::Rect r{boxL, 0, boxR, top};
         const bool on = i == cur, hot = i == hot_;
@@ -89,7 +90,7 @@ void DataTabsView::paint(draw::Canvas& c) {
             const int rr = scale(3), cx = r.right - scale(6), cy = r.top + scale(9);
             c.ellipse({cx - rr, cy - rr, cx + rr, cy + rr}, kGood, draw::kNone);
         }
-        if (layout.showIcons) c.icon({r.left + scale(10), r.top, r.left + scale(10) + scale(16), r.bottom}, host_.tabIcon(i), on ? kAccent : hot ? kText : kDim, scale(16));
+        if (icon >= 0) c.icon({r.left + scale(10), r.top, r.left + scale(10) + scale(16), r.bottom}, icon, on ? kAccent : hot ? kText : kDim, scale(16));
         c.text({r.left + scale(10) + iw, r.top, r.right, r.bottom}, name, on ? kAccent : hot ? kText : kDim, draw::kMiddle);
         c.setFont(smallFont);
         c.text({r.left + scale(14) + iw + nameW, r.top + scale(1), r.right, r.bottom}, count, kDim, draw::kMiddle);

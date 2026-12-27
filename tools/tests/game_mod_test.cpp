@@ -1,0 +1,882 @@
+// A StarCraft: Remastered mod's folder (include/stardraft/game_mod.h; docs/spec/game-mods.md): the .dat files opened,
+// changed, saved and opened again with nothing lost, the files that stay as they are, and the export's layout.
+//
+// usage: game_mod_test <scratch dir> [install dir]   (the install: also with the game's own .dat files)
+
+#include <algorithm>
+#include <chrono>
+#include <cstdio>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <map>
+#include <memory>
+#include <set>
+#include <string>
+#include <vector>
+
+#include "stardraft/dat_edit.h"
+#include "stardraft/dat_extras.h"
+#include "stardraft/game_data.h"
+#include "stardraft/classic_settings.h"
+#include "stardraft/game_mod.h"
+#include "stardraft/hd_assets.h"
+#include "stardraft/mod_data.h"
+#include "stardraft/sprites.h"
+#include "stardraft/units.h"
+#include "stardraft/mod_loader.h"
+#include "stardraft/mod_plugins.h"
+
+using namespace stardraft;
+namespace fs = std::filesystem;
+
+static int failures = 0;
+// `err`: the message of the call that `ok` is from (a reference: read after the call).
+static void check(bool ok, const std::string& what, const std::string& err = {}) {
+    std::printf("%s  %s%s%s\n", ok ? "ok  " : "FAIL", what.c_str(), err.empty() ? "" : ": ", err.c_str());
+    if (!ok) ++failures;
+}
+static Bytes read(const fs::path& f) {
+    std::ifstream in(f, std::ios::binary);
+    return Bytes((std::istreambuf_iterator<char>(in)), {});
+}
+static void write(const fs::path& f, const Bytes& b) {
+    fs::create_directories(f.parent_path());
+    std::ofstream(f, std::ios::binary).write(reinterpret_cast<const char*>(b.data()), std::streamsize(b.size()));
+}
+// The files of a folder, relative, with "/".
+static std::set<std::string> files(const fs::path& folder) {
+    std::set<std::string> out;
+    for (const auto& e : fs::recursive_directory_iterator(folder))
+        if (e.is_regular_file()) out.insert(e.path().lexically_relative(folder).generic_string());
+    return out;
+}
+// Bytes that differ from place to place, so that a value at a wrong place shows.
+static Bytes pattern(size_t n, unsigned seed) {
+    Bytes b(n);
+    for (size_t i = 0; i < n; ++i) b[i] = uint8_t((i * 31 + seed + (i >> 8)) & 0xFF);
+    return b;
+}
+static DatTable table(const DatSchema& s, const Bytes& stock) {
+    DatTable t;
+    t.setValues(s, stock, stock);
+    return t;
+}
+
+static void roundTrip(const fs::path& scratch, const DatSchema& s, const Bytes& stock) {
+    const fs::path folder = scratch / ("trip-" + s.name);
+    std::string err;
+    GameMod mod;
+    check(GameMod::create(folder, mod, err), s.name + ": a new mod is made", err);
+    DatTable t = table(s, stock);
+    check(mod.loadTable(t, err) && t.bytes() == stock && mod.saveTable(t, err) && files(folder).empty(), s.name + ": no edits, no file");
+
+    // Every value of every field: a new value, saved, and read back at the same place. The other bytes stay.
+    int wrong = 0, values = 0;
+    for (const DatField& f : s.fields)
+        for (int e = f.first; e <= f.last; ++e) t.set(f, e, (t.stock(f, e) ^ uint32_t(e * 7 + f.index + 1)) & f.maxValue());
+    check(mod.saveTable(t, err), s.name + ": saved", err);
+    check(files(folder) == std::set<std::string>{"arr/" + s.name + ".dat"} && read(folder / "arr" / (s.name + ".dat")).size() == s.fileSize,
+          s.name + ": arr/" + s.name + ".dat, the size of the game's file");
+    GameMod again;
+    DatTable back = table(s, stock);
+    check(again.open(folder, err) && again.loadTable(back, err), s.name + ": opened again", err);
+    for (const DatField& f : s.fields)
+        for (int e = f.first; e <= f.last; ++e, ++values) wrong += back.value(f, e) != ((t.stock(f, e) ^ uint32_t(e * 7 + f.index + 1)) & f.maxValue());
+    check(!wrong && back.bytes() == t.bytes(), s.name + ": " + std::to_string(values) + " values read back, " + std::to_string(wrong) + " wrong");
+    check(again.saveTable(back, err) && read(folder / "arr" / (s.name + ".dat")) == t.bytes(), s.name + ": a save with no change keeps the bytes");
+
+    // The mod had the file when it was opened: it stays, also with the game's values.
+    back.setBytes(stock);
+    check(again.saveTable(back, err) && read(folder / "arr" / (s.name + ".dat")) == stock, s.name + ": the mod's own file stays with the game's values");
+    // The mod did not have it when it was opened: it goes when the edits go.
+    t.setBytes(stock);
+    check(!mod.saveTable(t, err), s.name + ": a file that another program wrote is not removed");
+}
+
+// --- The extended format, written here from its description and not with the library's code ---
+static void le(Bytes& b, uint32_t v, int size) {
+    for (int k = 0; k < size; ++k) b.push_back(uint8_t(v >> (8 * k)));
+}
+struct Arr {
+    int id, size;
+    std::vector<uint32_t> values;
+};
+static Bytes extendedFile(uint32_t entries, uint32_t minor, const std::vector<Arr>& arrays) {
+    Bytes b = {'D', 'a', 't', '+'}, body;
+    le(b, 1, 2), le(b, minor, 2), le(b, entries, 4), le(b, uint32_t(arrays.size()), 4);
+    for (const Arr& a : arrays) {
+        le(b, uint32_t(a.id), 2), le(b, a.size == 4 ? 2 : a.size - 1, 2);
+        le(b, uint32_t(16 + arrays.size() * 12 + body.size()), 4), le(b, uint32_t(a.values.size() * size_t(a.size)), 4);
+        for (uint32_t v : a.values) le(body, v, a.size);
+    }
+    b.insert(b.end(), body.begin(), body.end());
+    return b;
+}
+// The classic values of a .dat as the format's arrays, with `extra` more entries (99 in each).
+static std::vector<Arr> arraysOf(const DatTable& t, int extra) {
+    const DatSchema& s = t.schema();
+    std::vector<Arr> out;
+    for (size_t i = 0; i < s.fields.size(); ++i) {
+        const DatField& f = s.fields[i];
+        if (f.groupIndex != 1) continue;
+        const int id = out.empty() ? 0 : out.back().id + 1;
+        if (s.name == "portdata") {
+            for (int half = 0; half < 2; ++half) {
+                Arr a{int(i) * 2 + half, f.size, {}};
+                for (int e = 0; e < 110; ++e) a.values.push_back(t.value(f, e + half * 110));
+                out.push_back(a);
+            }
+            continue;
+        }
+        if (s.name == "techdata" && id == 4) {  // two 16-bit arrays
+            out.push_back({4, 2, std::vector<uint32_t>(size_t(s.entries + extra), 0)});
+            out.push_back({5, 2, std::vector<uint32_t>(size_t(s.entries + extra), 0)});
+            continue;
+        }
+        Arr a{id, f.size, {}};
+        for (int e = 0; e < s.entries + extra; ++e)
+            for (int m = 0; m < f.group; ++m) a.values.push_back(e < s.entries ? t.value(s.fields[i + size_t(m)], e) : 99);
+        out.push_back(a);
+    }
+    return out;
+}
+static int differs(const Bytes& a, const Bytes& b) {
+    int n = a.size() == b.size() ? 0 : 1000000;
+    for (size_t i = 0; i < std::min(a.size(), b.size()); ++i) n += a[i] != b[i];
+    return n;
+}
+
+// The requirement lists and the button sets of a mod.
+// The texts of a mod: rez\stat_txt.json.
+static void modTexts(const fs::path& scratch, const GameData& game) {
+    std::string err;
+    const fs::path folder = scratch / "texts", file = folder / "rez" / "stat_txt.json";
+    GameMod mod;
+    StatTxt t, tbl;
+    check(GameMod::create(folder, mod, err) && mod.loadTexts(t, game, err) && tbl.load(game, err), "texts: the game's", err);
+    int wrong = 0;
+    for (int i = 0; i < tbl.count() && i < t.count(); ++i) wrong += t.text(i) != tbl.text(i);
+    check(t.count() > tbl.count() && !t.changedCount() && wrong < 40, "texts: they are stat_txt.tbl's, with more at the end", std::to_string(t.count()) + ", other: " + std::to_string(wrong));
+    Bytes stock;
+    game.readFile("locales\\enUS\\Assets\\rez\\stat_txt.json", stock, err);
+    check(t.modFile() == stock && t.asLoaded() && mod.saveTexts(t, err) && !fs::exists(file), "texts: no change, no file", err);
+    const std::string odd = "a\\b \"q\"\n\x03" "C\x01 \xC3\xB6";
+    const int stop = t.find("STR_STOP");
+    check(stop >= 0 && t.text(stop) == std::string("s\0\3S\1top", 8), "texts: a button's type 0");
+    t.set(0, odd), t.set(stop, std::string("x\0Halt", 6));
+    const int unit = t.add("FIRST_UNIT_STRING-261", 0), other = t.add("", stop);
+    t.set(unit, "Big Marine");
+    check(unit == t.count() - 2 && other == unit + 1 && mod.saveTexts(t, err) && fs::exists(file), "texts: changed and new ones", err);
+    check(t.add("FIRST_UNIT_STRING-261", 1) == unit && t.text(unit) == "Big Marine" && t.count() == other + 1, "texts: a key that is there");
+    const Bytes written = read(file);
+    const std::string s(written.begin(), written.end());
+    check(s.find("Big Marine\\\\u0000*\\\\u0000Ground Units") != std::string::npos && s.find("\"x\\\\u0007Halt\"") != std::string::npos, "texts: written as the game has them");
+    GameMod second;
+    StatTxt back;
+    check(second.open(folder, err) && second.loadTexts(back, game, err) && back.count() == t.count() && back.text(0) == odd && back.text(stop) == t.text(stop) &&
+              back.text(unit) == "Big Marine" && back.find("FIRST_UNIT_STRING-261") == unit && back.changed(0) && !back.changed(1), "texts: read again", err);
+    check(back.modFile() == written && back.asLoaded(), "texts: written again, the same bytes");
+    const std::string edits = t.editsText();
+    t.setEditsText("", err);
+    check(t.count() == unit && t.asLoaded() && t.find("FIRST_UNIT_STRING-261") < 0 && mod.saveTexts(t, err) && !fs::exists(file), "texts: all undone, the file goes", err);
+    err.clear();
+    check(t.setEditsText(edits, err) && t.modFile() == written && mod.saveTexts(t, err), "texts: done again", err);
+    // A file from another program: one line, single escapes, another field, a comma at the end, and an entry with no text.
+    const std::string own = "[{\"id\":\"x\",\"n\":[1,{\"a\":null}],\"Key\":\"FIRST_UNIT_STRING\",\"Value\":\"One\\u0000*\"},{\"Key\":\"K\"},{\"Key\":\"MINE\",\"Value\":\"a\\u0007Go\"},]";
+    write(file, Bytes(own.begin(), own.end()));
+    check(!mod.saveTexts(back, err) || read(file).size() == own.size(), "texts: a file that another program changed stays", err);
+    check(second.loadTexts(back, game, err) && back.count() == unit + 1 && back.text(0) == "One" && back.text(1) == t.text(1) && back.text(unit) == std::string("a\0Go", 4) && back.modFile().size() == own.size(), "texts: another program's file", err);
+    back.set(0, "Two"), back.set(1, "Three"), back.add("NEW", unit);
+    const Bytes b = back.modFile();
+    const std::string now(b.begin(), b.end());
+    check(now.starts_with("[{\"id\":\"x\",\"n\":[1,{\"a\":null}],\"Key\":\"FIRST_UNIT_STRING\",\"Value\":\"Two\\\\u0000*\"},{\"Key\":\"K\"},{\"Key\":\"MINE\",\"Value\":\"a\\u0007Go\"}") && now.ends_with(",]"),
+          "texts: the rest of it stays", now);
+    write(folder / "rez" / "stat_txt.xml", Bytes{'<'});
+    check(!second.loadTexts(back, game, err) && !second.saveTexts(back, err) && read(file).size() == own.size(), "texts: an .xml file is not read", err);
+    fs::remove(folder / "rez" / "stat_txt.xml");
+    write(file, Bytes{'[', '{', 'x'});
+    check(!second.loadTexts(back, game, err) && !second.saveTexts(back, err) && read(file).size() == 3, "texts: a damaged file stays", err);
+}
+
+static void requirementsAndButtons(const fs::path& scratch, const GameData& game) {
+    std::string err;
+    const fs::path folder = scratch / "requirements";
+    GameMod mod;
+    check(GameMod::create(folder, mod, err), "requirements: a new mod", err);
+    std::vector<std::unique_ptr<DatTable>> own;
+    std::vector<DatTable*> all;
+    std::map<std::string, DatTable*> of;
+    for (const DatSchema& s : DatSchema::all()) {
+        own.push_back(std::make_unique<DatTable>());
+        check(own.back()->load(game, s, err) && mod.loadTable(*own.back(), err), "requirements: " + s.name, err);
+        all.push_back(own.back().get()), of[s.name] = all.back();
+    }
+    // Samase's default lists are the game's, but for two orders (Tatti 3 gives these a list, as it has no "always").
+    const Requirements stock;
+    Requirements reqs;
+    reqs.startMod();
+    std::set<std::string> other;
+    for (int k = 0; k < Requirements::kKinds; ++k) {
+        std::vector<RequirementList> lists;
+        check(of[Requirements::kind(k).dat]->requirementLists(k, lists, err) && int(lists.size()) >= Requirements::kind(k).entries, std::string("requirements: the default lists, ") + Requirements::kind(k).name, err);
+        for (int e = 0; e < Requirements::kind(k).entries && e < int(lists.size()); ++e)
+            if (!(lists[size_t(e)] == stock.stock(k, e))) other.insert(std::string(Requirements::kind(k).name) + " " + std::to_string(e));
+        reqs.setModLists(k, std::move(lists));
+    }
+    std::string names;
+    for (const std::string& o : other) names += o + ", ";
+    check(other == std::set<std::string>{"orders 102", "orders 36"}, "requirements: the default lists are the game's but for two orders", names);
+    check(!reqs.changedCount() && reqs.editsText().empty(), "requirements: no change at first");
+    // Samase's default button sets are the game's, by units.dat's Button Set: this proves the numbers of the functions.
+    ButtonSets buttons;
+    const ButtonSets gameSets;
+    check(mod.loadButtons(buttons, err) && buttons.count() == 99 && buttons.set(0).empty() && !buttons.changedCount(), "buttons: the default sets", err);
+    const std::vector<uint32_t> setOf = DatTable::extendedDefault("units", 0x44);
+    names.clear();
+    for (int u = 0; u < ButtonSets::kSets && u < int(setOf.size()); ++u)
+        if (buttons.set(int(setOf[size_t(u)])) != gameSets.stock(u)) names += std::to_string(u) + ", ";
+    check(names.empty(), "buttons: the default sets are the game's", names);
+
+    check(!of["units"]->setRequirementLists(0, reqs.lists(0), err), "requirements: not into a classic file", err);
+    check(mod.extend(all, err), "requirements: the extended set", err);
+    // A save with no change of the model writes nothing; the file is the one that extend made.
+    const fs::path file = folder / "arr" / "buttons.dat";
+    const Bytes made = read(file);
+    check(buttons.modFile() == made && mod.saveButtons(buttons, err) && read(file) == made, "buttons: written as Tatti 3 writes them", err);
+    // Each kind: a list with every step, an empty one, none, and the rest as they were.
+    for (int k = 0; k < Requirements::kKinds; ++k) {
+        DatTable& t = *of[Requirements::kind(k).dat];
+        const std::string name = std::string("requirements: ") + Requirements::kind(k).name;
+        const Bytes before = t.bytes();
+        std::vector<RequirementList> lists, back;
+        check(t.requirementLists(k, lists, err) && t.setRequirementLists(k, lists, err), name + ": written again", err);
+        check(t.requirementLists(k, back, err) && back == lists, name + ": the same lists", err);
+        lists[1] = {true, {{0xFF02, 7}, {0xFF01}, {300}, {0xFF40, 260, 12}, {0xFF41, 9}, {0xFF25, 3}, {0xFF1F}, {5}, {0xFFFF}, {0xFF20}, {6}, {0xFFFF}, {0xFF21}, {8}}};
+        lists[2] = {true, {}}, lists[3] = {false, {}};
+        check(t.setRequirementLists(k, lists, err) && t.requirementLists(k, back, err) && back == lists, name + ": every kind of step, an empty list and none", err);
+        int wrong = 0;
+        DatTable old = t;
+        old.setBytes(before);
+        for (size_t i = 0; i < t.schema().fields.size(); ++i) {  // (each file has its own places)
+            const DatField &f = t.schema().fields[i], &g = old.schema().fields[i];
+            for (int e = f.first; e <= f.last; ++e) wrong += t.value(f, e) != old.value(g, e);
+        }
+        check(!wrong, name + ": the other values stay");
+        check(t.requirementLists(k == 2 ? 3 : k == 3 ? 2 : k, back, err), name + ": the other list of the file", err);
+        check(mod.saveTable(t, err), name + ": saved", err);
+        DatTable again;
+        GameMod second;
+        check(again.load(game, *DatSchema::find(t.schema().name), err) && second.open(folder, err) && second.loadTable(again, err) && again.requirementLists(k, back, err) && back == lists,
+              name + ": opened again", err);
+        t.setBytes(before);
+        check(t.bytes() == before && mod.saveTable(t, err), name + ": undone", err);
+        const RequirementList leveled = std::exchange(lists[1], {true, {{5}, {0xFFFF}, {0xFF20}, {6}}});
+        check(!t.setRequirementLists(k, lists, err) && t.bytes() == before, name + ": an End that would cut the list is refused", err);
+        lists[1] = leveled;
+        {
+            Requirements two;
+            two.startMod();
+            const size_t had = lists.size();
+            auto with = lists;
+            with.resize(std::max(had, size_t(300)), RequirementList{true, {{5}}}), two.setModLists(k, with);
+            two.setModLists(k, lists);
+            with.back() = {true, {{6}}}, two.setModLists(k, with);
+            check(two.stock(k, int(with.size()) - 1) == with.back(), name + ": Default of an entry made again after Undo");
+        }
+        lists.pop_back();
+        check(!t.setRequirementLists(k, lists, err), name + ": a list for each entry", err);
+        std::vector<RequirementList> big(size_t(t.schema().entries), RequirementList{true, std::vector<RequirementOp>(2000, RequirementOp{5})});
+        check(!t.setRequirementLists(k, big, err) && t.bytes() == before, name + ": too many steps are refused", err);
+    }
+    // A new unit has the list of the unit that it is a copy of, and its own when it changes.
+    {
+        DatTable& t = *of["units"];
+        check(t.addEntry(0, err), "requirements: a new unit", err);
+        std::vector<RequirementList> lists, back;
+        t.requirementLists(0, lists, err);
+        check(lists.size() == 262 && lists[261] == lists[0], "requirements: a new unit has the list of its original");
+        lists[261].ops.push_back({111});
+        check(t.setRequirementLists(0, lists, err) && t.requirementLists(0, back, err) && back == lists && !(back[261] == back[0]), "requirements: the new unit's own list", err);
+    }
+    // Button sets: a new one, its buttons, the functions that only Samase has, and undo.
+    const int set = buttons.addSet(1);
+    check(set == 99 && buttons.set(99) == buttons.set(1) && !buttons.changed(99), "buttons: a new set");
+    std::vector<Button> bs = buttons.set(99);
+    bs.push_back({9, 300, 70, ButtonSets::actions()[59].address, 60, 260, 1500, 1501});
+    buttons.set(99, bs);
+    check(buttons.changed(99) && mod.saveButtons(buttons, err), "buttons: saved", err);
+    ButtonSets back;
+    GameMod second;
+    check(second.open(folder, err) && second.loadButtons(back, err) && back.count() == 100 && back.set(99) == bs && back.set(1) == buttons.set(1) && back.modFile() == read(file), "buttons: opened again", err);
+    check(buttons.setModFile(made, err) && buttons.count() == 99 && !buttons.changedCount() && mod.saveButtons(buttons, err) && read(file) == made, "buttons: undone", err);
+    // Another program changed the file; damaged files.
+    write(file, back.modFile());
+    bs = buttons.set(1), bs.pop_back(), buttons.set(1, bs);
+    check(!mod.saveButtons(buttons, err) && read(file) == back.modFile(), "buttons: not over another program's file", err);
+    for (size_t cut : {size_t(3), size_t(40), made.size() / 2, made.size() - 1}) {
+        ButtonSets b;
+        check(!b.setModFile(Bytes(made.begin(), made.begin() + long(cut)), err) && b.count() == ButtonSets::kSets && !b.mod(), "buttons: a file cut at " + std::to_string(cut), err);
+    }
+}
+
+static void extendedTrip(const fs::path& scratch, const DatSchema& s, const Bytes& stock) {
+    std::string err;
+    const DatTable classic = table(s, stock);
+    const int extra = s.name == "portdata" ? 0 : s.name == "units" ? 38 : 5;  // (units 228 to 260 are reserved)
+    const uint32_t entries = s.name == "portdata" ? 110 : uint32_t(s.entries + extra);
+    std::vector<Arr> arrays = arraysOf(classic, extra);
+    if (s.name == "units") {  // extended fields, a list with its places and lengths, the requirements
+        for (int id : {0x42, 0x44, 0x54}) arrays.push_back({id, 2, std::vector<uint32_t>(entries, uint32_t(id))});
+        arrays.push_back({0x40, 2, {0, 7, 0xffff}});
+        arrays.push_back({0x4e, 2, std::vector<uint32_t>(entries, 0)}), arrays.push_back({0x4f, 2, std::vector<uint32_t>(entries, 1)});
+        arrays.push_back({0x50, 2, {1}}), arrays.push_back({0x51, 4, {60}}), arrays.push_back({0x52, 2, {4}});
+        arrays[0].size = 2;  // Graphics with 16 bits: flingy entries above 255
+    }
+    if (s.name != "portdata") std::reverse(arrays.begin(), arrays.end());  // (the arrays can be in any order)
+    const Bytes file = extendedFile(entries, 7, arrays);
+    const fs::path folder = scratch / ("ext-" + s.name), path = folder / "arr" / (s.name + ".dat");
+    write(path, file);
+    GameMod mod;
+    DatTable t = table(s, stock);
+    check(mod.open(folder, err) && mod.loadTable(t, err) && t.extended() && t.schema().entries == s.entries + extra, s.name + " extended: opened", err);
+    int wrong = 0, values = 0;
+    for (const DatField& f : t.schema().fields) {
+        const DatField* c = nullptr;
+        for (const DatField& x : s.fields)
+            if (x.index == f.index) c = &x;
+        for (int e = f.first; e <= f.last; ++e, ++values)
+            wrong += c ? t.value(f, e) != (c->covers(e) ? classic.value(*c, e) : e < s.entries ? 0u : 99u) : t.value(f, e) != uint32_t(f.index - 1000);
+    }
+    check(!wrong, s.name + " extended: " + std::to_string(values) + " values, " + std::to_string(wrong) + " wrong");
+    // (0 where the classic file has no value; the bytes of the lists' places are not a classic field's)
+    check(!t.changedCount() && mod.saveTable(t, err) && read(path) == file, s.name + " extended: a save with no change keeps the bytes", err);
+    // One value changes only its own bytes; undone, the file is as it was. A new value of each field, read back.
+    const DatField& first = t.schema().fields[0];
+    const uint32_t was = t.value(first, 1);
+    t.set(first, 1, was ^ 1);
+    check(mod.saveTable(t, err) && differs(read(path), file) == 1 && t.changedCount() == 1, s.name + " extended: an edit changes its bytes only");
+    t.setBytes(file);
+    check(mod.saveTable(t, err) && read(path) == file && !t.changedCount(), s.name + " extended: undone");
+    for (const DatField& f : t.schema().fields)
+        for (int e = f.first; e <= f.last; ++e) t.set(f, e, (t.stock(f, e) ^ uint32_t(e * 7 + f.index + 1)) & f.maxValue());
+    GameMod again;
+    DatTable back = table(s, stock);
+    check(mod.saveTable(t, err) && again.open(folder, err) && again.loadTable(back, err), s.name + " extended: all values changed and opened again", err);
+    wrong = 0;
+    for (const DatField& f : back.schema().fields)
+        for (int e = f.first; e <= f.last; ++e) wrong += back.value(f, e) != ((t.stock(f, e) ^ uint32_t(e * 7 + f.index + 1)) & f.maxValue());
+    check(!wrong && back.bytes() == t.bytes(), s.name + " extended: " + std::to_string(wrong) + " wrong");
+    t.setBytes(file);
+    const Bytes c = t.classicBytes();
+    wrong = 0;
+    DatTable down = table(s, stock);
+    down.setBytes(c);
+    for (const DatField& f : t.schema().fields)
+        for (const DatField& x : s.fields)
+            if (x.index == f.index)
+                for (int e = x.first; e <= x.last; ++e) wrong += down.value(x, e) != classic.value(x, e);
+    check(!wrong, s.name + " extended: the classic layout of it has the same values");
+
+    // A new entry: the values of the one it is a copy of, with the other entries and the lists as they were.
+    std::string why;
+    if (s.name == "portdata") return check(!t.canAddEntry(why), s.name + " extended: no new entry", why);
+    check(t.addEntry(1, err) && t.schema().entries == s.entries + extra + 1, s.name + " extended: a new entry", err);
+    wrong = 0;
+    DatTable old = table(s, stock);
+    old.setExtended(file, err);
+    for (const DatField& f : old.schema().fields) {
+        const DatField* n = t.field(f.name);
+        for (int e = f.first; e <= f.last; ++e) wrong += t.value(*n, e) != old.value(f, e);
+        wrong += t.value(*n, n->last) != old.value(f, 1) || n->last != f.last + 1;
+    }
+    check(!wrong, s.name + " extended: a copy at the end, " + std::to_string(wrong) + " wrong");
+    std::vector<Arr> want = arrays;
+    for (Arr& a : want) {
+        const size_t per = a.values.size() / entries;
+        if (a.values.size() < entries) continue;  // (a list's data)
+        for (size_t k = 0; k < per; ++k) a.values.push_back(a.values[per + k]);
+    }
+    check(t.bytes() == extendedFile(entries + 1, 7, want), s.name + " extended: the file is as the format says, with its version");
+    t.setBytes(file);
+    check(t.bytes() == file && t.schema().entries == s.entries + extra, s.name + " extended: the new entry undone");
+
+    // A file with no more entries than the game's: a new one never takes the place of a reserved one.
+    DatTable few = table(s, stock);
+    check(few.setExtended(extendedFile(uint32_t(s.entries), 7, arraysOf(classic, 0)), err), s.name + " extended: the game's entries only", err);
+    if (s.name == "units" || s.name == "upgrades" || s.name == "techdata") return check(!few.addEntry(1, why), s.name + " extended: no new entry in a reserved place", why);
+    const int at = s.entries + (s.name == "weapons" ? 1 : 0);
+    check(few.addEntry(1, err) && few.schema().entries == at + 1 && few.value(few.schema().fields[0], at) == classic.value(s.fields[0], 1), s.name + " extended: the new entry after the reserved one", err);
+    if (s.name == "weapons") check(few.value(*few.field("Damage Upgrade"), 130) == 60, "weapons extended: weapon 130 has no upgrade");
+}
+
+// A map's data with a mod on top (stardraft/mod_data.h): names, sizes, new units, graphics, lighting.
+void mapData(const fs::path& scratch, const GameData& game) {
+    std::string err;
+    UnitTypes stockTypes;
+    UnitSprites stockSprites;
+    check(stockTypes.load(game, err) && stockSprites.load(game, err), "map data: the game's units load", err);
+    const fs::path folder = scratch / "map-data";
+    GameMod mod;
+    check(GameMod::create(folder, mod, err), "map data: a new mod", err);
+    std::vector<std::unique_ptr<DatTable>> tables;
+    std::vector<DatTable*> list;
+    std::map<std::string, DatTable*> by;
+    for (const DatSchema& s : DatSchema::all()) {
+        auto t = std::make_unique<DatTable>();
+        check(t->load(game, s, err) && mod.loadTable(*t, err), "map data: " + s.name, err);
+        by[s.name] = t.get(), list.push_back(t.get()), tables.push_back(std::move(t));
+    }
+    const auto get = [&](const char* dat, const char* field, int entry) { return int(by[dat]->value(*by[dat]->field(field), entry)); };
+    const int marine[4] = {0, get("units", "Graphics", 0), get("flingy", "Sprite", get("units", "Graphics", 0)), stockSprites.imageFor(0)};  // (units, flingy, sprites, images)
+    const int ghostFlingy = get("units", "Graphics", 1);
+    const auto set = [&](const char* dat, const char* field, int entry, uint32_t v) { by[dat]->set(*by[dat]->field(field), entry, v); };
+    set("units", "Hit Points", 0, 99 * 256), set("units", "Unit Size Left", 0, 31), set("units", "Graphics", 0, uint32_t(ghostFlingy));
+    check(mod.saveTable(*by["units"], err), "map data: a classic file", err);
+    GameData data;
+    check(mod_data::open(data, game, folder, err) && mod_data::folderOf(data) == folder && !data.isClassic(), "map data: opens", err);
+    check(mod_data::folderOf(game).empty() && !mod_data::table(game, "units"), "map data: the game's own data is no mod's");
+    UnitTypes types;
+    UnitSprites sprites;
+    check(types.load(data, err) && types.size() == 228 && types[0].hitPoints == 99 * 256 && types[0].sizeLeft == 31, "map data: a changed unit", err);
+    check(types[0].name == stockTypes[0].name && types[1].hitPoints == stockTypes[1].hitPoints, "map data: the rest is the game's");
+    check(sprites.load(data, err) && sprites.imageFor(0) == stockSprites.imageForSprite(uint16_t(by["flingy"]->value(*by["flingy"]->field("Sprite"), ghostFlingy))) &&
+              sprites.imageFor(0) != stockSprites.imageFor(0) && sprites.imageFor(1) == stockSprites.imageFor(1),
+          "map data: a changed unit's graphics", err);
+
+    // The extended set, with a new unit whose graphics are new entries all the way.
+    check(mod.extend(list, err), "map data: the extended set", err);
+    const int none = by["units"]->schema().entries;
+    const char* const chain[4] = {"units", "flingy", "sprites", "images"};
+    for (int k = 0; k < 4; ++k) check(by[chain[k]]->addEntry(marine[k], err), std::string("map data: a new entry in ") + chain[k], err);
+    const int unit = by["units"]->schema().entries - 1, flingy = by["flingy"]->schema().entries - 1, sprite = by["sprites"]->schema().entries - 1,
+              image = by["images"]->schema().entries - 1;
+    std::printf("     new unit %d (from %d), flingy %d, sprite %d, image %d\n", unit, none, flingy, sprite, image);
+    set("units", "Graphics", unit, uint32_t(flingy)), set("flingy", "Sprite", flingy, uint32_t(sprite)), set("sprites", "Image File", sprite, uint32_t(image));
+    set("units", "Hit Points", unit, 12345);
+    set("units", "Graphics", 2, uint32_t(flingy)), set("units", "Ground Weapon", 2, 131);  // (new entries: the classic files, which the simulation reads, have none)
+    for (DatTable* t : list) check(mod.saveTable(*t, err), "map data: saves " + t->schema().name, err);
+    write(folder / "rez" / "stat_txt.json", [&] {
+        const std::string j = "[{\"id\":\"1\",\"Key\":\"FIRST_UNIT_STRING\",\"Value\":\"Space Marine\\u0000*\\u0000Ground Units\"},"
+                              "{\"id\":\"2\",\"Key\":\"FIRST_UNIT_STRING-" + std::to_string(unit) + "\",\"Value\":\"Vulture Rider\\\\u0000New\\\\u0000Ground Units\"}]";
+        return Bytes(j.begin(), j.end());
+    }());
+    write(folder / "samase" / "plugins", [] { const std::string s = "samase/mtl.dll\n"; return Bytes(s.begin(), s.end()); }());
+    write(folder / "samase" / "mtl.ini", [] { const std::string s = "[lighting]\r\nstart = (1.0, 0.25, 0.5)\r\nend = (0.5, 0.75, 1.5)\r\ncycle = 100\r\n"; return Bytes(s.begin(), s.end()); }());
+    const uint64_t before = data.generation();
+    check(mod_data::open(data, game, folder, err) && data.generation() != before, "map data: opens again", err);
+    check(types.load(data, err) && int(types.size()) == unit + 1 && types[uint16_t(unit)].hitPoints == 12345, "map data: the new unit", err);
+    check(types[0].name == "Space Marine" && types[0].subtitle.empty() && types[uint16_t(unit)].name == "Vulture Rider" && types[uint16_t(unit)].subtitle == "New" &&
+              types[230].name.empty() && types.findByName("Space Marine") == 0,
+          "map data: names of stat_txt.json");
+    check(sprites.load(data, err) && sprites.imageFor(uint16_t(unit)) == image && sprites.grp(image) != nullptr && sprites.scriptId(image) == stockSprites.scriptId(marine[3]),
+          "map data: the new unit's graphics", err);
+    {
+        const DatSchema& s = *DatSchema::find("units");
+        const auto valueOf = [&](const GameData& from, const char* field) {
+            DatTable t;
+            Bytes b;
+            if (!t.load(game, s, err) || !from.readFile("arr\\units.dat", b, err)) return -1;
+            t.setBytes(b);
+            return int(t.value(*t.field(field), 2));
+        };
+        check(valueOf(data, "Graphics") == valueOf(game, "Graphics") && valueOf(data, "Ground Weapon") == 130, "map data: no new flingy or weapon in the classic units.dat", err);
+        check(types[uint16_t(unit + 1)].name.empty() && stockTypes[uint16_t(unit)].hitPoints == 0, "map data: a unit past the last one is a blank type");
+    }
+    SettingDefaults settings;
+    check(settings.load(data, err) && settings.units.units[0].hitPoints == 99 * 256, "map data: the settings pages", err);
+    AnimImage art, same;
+    const int shown = 0;
+    check(loadAnimImage(data, shown, GraphicsQuality::HD2, art, err) && art.texScale == 0.5f, "map data: the game's HD art", err);
+    // The mod's HD art of one image, for the game's and the new image, in both qualities.
+    Bytes hd;
+    char name[32];
+    const int ghost = stockSprites.imageFor(1);  // (as many frames as the Marine's: a picture that the Marine's script can show)
+    std::snprintf(name, sizeof name, "anim\\main_%03d.anim", ghost);
+    check(game.readFile(name, hd, err), "map data: an .anim of the game", err);
+    std::snprintf(name, sizeof name, "main_%03d.anim", image);
+    write(folder / "anim" / "main_000.anim", hd), write(folder / "ANIM" / name, hd);
+    check(mod_data::open(data, game, folder, err), "map data: opens with art", err);
+    for (const GraphicsQuality q : {GraphicsQuality::HD, GraphicsQuality::HD2})
+        for (const int i : {0, image})
+            check(loadAnimImage(data, i, q, art, err) && loadAnimImage(game, ghost, GraphicsQuality::HD, same, err) && art.texScale == 1 && art.diffuse.data == same.diffuse.data,
+                  "map data: the mod's art of image " + std::to_string(i) + " in " + qualityName(q), err);
+    check(loadAnimImage(data, 1, GraphicsQuality::HD2, art, err) && art.texScale == 0.5f, "map data: other art is the game's", err);
+    // The SD file: the same boxes and frames as the game's .grp.
+    Bytes sd;
+    check(game.readFile("SD\\mainSD.anim", sd, err), "map data: the SD art", err);
+    std::printf("     SD\\mainSD.anim: %zu bytes, scale %d, %d images\n", sd.size(), int(sd[4]), int(sd[10] | sd[11] << 8));
+    int looked = 0, alike = 0;
+    for (int i = 0; i < 999; ++i) {
+        AnimImage a;
+        const Grp* g = stockSprites.grp(i);
+        if (!g || !readAnimImage(sd, "mainSD", i, a, err)) continue;
+        ++looked, alike += a.boxWidth == g->width * 4 && a.boxHeight == g->height * 4 && a.frames.size() == g->frames.size() && !a.frames.empty() &&
+                           a.frames[0].width == g->frames[0].width * 4 && a.frames[0].xOff == g->frames[0].x * 4;
+        if (i < 3) std::printf("     image %d: box %dx%d (grp %dx%d), frame %dx%d at %d,%d (grp %dx%d at %d,%d), texture %dx%d, mask %dx%d\n", i, a.boxWidth / 4, a.boxHeight / 4, g->width, g->height,
+                               a.frames[0].width / 4, a.frames[0].height / 4, a.frames[0].xOff / 4, a.frames[0].yOff / 4, g->frames[0].width, g->frames[0].height, g->frames[0].x, g->frames[0].y,
+                               a.diffuse.width, a.diffuse.height, a.teamColor.width, a.teamColor.height);
+    }
+    std::printf("     SD art: %d images, %d like their .grp\n", looked, alike);
+    check(readAnimImage(sd, "mainSD", 0, art, err) && art.teamColor.width == 260 && art.teamColor.data.size() == 65 * 39 * 8, "map data: the SD art's team colors", err);
+    check(looked > 700, "map data: the SD art reads");
+    check(!readAnimImage(std::span(sd).first(400), "mainSD", 0, art, err) && !readAnimImage(std::span(sd).first(sd.size() / 50), "mainSD", 500, art, err), "map data: a cut file is refused");
+    // Lighting.
+    const auto light = mod_data::lighting(data);
+    check(light && light->at(0) == std::array<float, 3>{0.5f, 0.75f, 1.5f} && std::abs(light->at(50)[0] - 1.0f) < 0.01f && std::abs(light->at(50)[1] - 0.25f) < 0.01f, "map data: lighting");
+    check(!mod_plugins::lighting("[orders]\n") && mod_plugins::lighting("[lighting]\n") && !mod_plugins::lighting("[lighting]\nstart = 5\n"), "lighting: none, white, damaged");
+    check(mod_data::hasLighting(data) && !mod_data::hasLighting(game), "map data: the mod has mtl");
+    write(folder / "samase" / "mtl.ini", [] { const std::string s = "[lighting]\nend = (2.0, 1.0, 1.0)\n"; return Bytes(s.begin(), s.end()); }());
+    const uint64_t kept = data.generation();
+    mod_data::readLighting(data);
+    check(mod_data::lighting(data) && mod_data::lighting(data)->at(0) == std::array<float, 3>{2.0f, 1.0f, 1.0f} && data.generation() == kept, "map data: the lighting alone is read again");
+    // A damaged file: the game's units and a note.
+    const fs::path bad = scratch / "map-data-bad";  // (map-data stays good: a mod to look at in the program)
+    fs::copy(folder, bad, fs::copy_options::recursive);
+    write(bad / "arr" / "units.dat", Bytes(100, 7));
+    check(mod_data::open(data, game, bad, err) && types.load(data, err) && types.size() == 228 && types[0].hitPoints == stockTypes[0].hitPoints && mod_data::notes(data).size() == 1,
+          "map data: a damaged file gives the game's units and a note", err);
+}
+
+int main(int argc, char** argv) {
+    if (argc < 2) return std::fprintf(stderr, "usage: game_mod_test <scratch dir> [install dir]\n"), 2;
+    std::setvbuf(stdout, nullptr, _IONBF, 0);
+    // A new folder for each run: nothing is deleted.
+    const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
+    const fs::path scratch = fs::path(argv[1]) / ("game-mod-" + std::to_string(static_cast<long long>(stamp)));
+    fs::create_directories(scratch);
+    std::string err;
+
+    GameData data;
+    const bool game = argc > 2 && data.open(argv[2], err);
+    if (argc > 2) check(game, "the game's files open", err);
+    err.clear();
+    for (const DatSchema& s : DatSchema::all()) {
+        roundTrip(scratch, s, pattern(s.fileSize, 5));
+        if (s.name != "sfxdata") extendedTrip(scratch, s, pattern(s.fileSize, 5));
+        if (!game) continue;
+        Bytes b;
+        check(data.readFile("arr\\" + s.name + ".dat", b, err) && GameMod::datKind(b, s) == GameMod::DatKind::Classic, s.name + ": the game's file is in the classic format");
+        roundTrip(scratch / "game", s, b);
+    }
+
+    if (game) modTexts(scratch, data), mapData(scratch, data), requirementsAndButtons(scratch, data);
+
+    const DatSchema& units = *DatSchema::find("units");
+    const Bytes stock = pattern(units.fileSize, 5);
+    const DatField& hp = units.fields[8];
+    {  // A file made by an edit goes when its last edit goes.
+        GameMod mod;
+        DatTable t = table(units, stock);
+        const fs::path f = scratch / "undo";
+        check(GameMod::create(f, mod, err) && mod.loadTable(t, err), "undo: a new mod");
+        t.set(hp, 0, 1);
+        check(mod.saveTable(t, err) && fs::exists(f / "arr" / "units.dat"), "undo: the edit makes the file");
+        t.setBytes(stock);
+        check(mod.saveTable(t, err) && !fs::exists(f / "arr" / "units.dat"), "undo: with no edits left it goes");
+        t.set(hp, 0, 2);
+        check(mod.saveTable(t, err) && fs::exists(f / "arr" / "units.dat"), "undo: and comes back");
+        // Another program saves the file: a later edit does not write over it.
+        Bytes other = stock;
+        other[0] ^= 1;
+        write(f / "arr" / "units.dat", other);
+        t.set(hp, 0, 3);
+        check(!mod.saveTable(t, err) && read(f / "arr" / "units.dat") == other, "a file that changed on the disk is not written over", err);
+        check(mod.loadTable(t, err) && t.bytes() == other, "and a load reads it");
+        t.set(hp, 0, 3);
+        check(mod.saveTable(t, err) && read(f / "arr" / "units.dat") == t.bytes(), "then the edit is saved");
+    }
+    {  // A mod from other tools: its files in any case of letters, the extended format, a cut file, and files of other kinds.
+        const fs::path f = scratch / "Other Mod";
+        Bytes ext = pattern(400, 9);  // (damaged: its version is not 1)
+        ext[0] = 'D', ext[1] = 'a', ext[2] = 't', ext[3] = '+';
+        const Bytes cut = pattern(100, 3), text = {'a', '\r', '\n'};
+        write(f / "ARR" / "Units.DAT", stock);
+        write(f / "ARR" / "weapons.dat", ext);
+        write(f / "ARR" / "orders.dat", cut);
+        write(f / "samase" / "plugins", text);
+        write(f / "rez" / "stat_txt.json", text);
+        write(f / ".git" / "config", text);
+        write(f / ".gitignore", text);
+        GameMod mod;
+        check(GameMod::isMod(f) && mod.open(f / "", err) && mod.name() == "Other Mod", "a mod from other tools opens, also with a separator at the end");
+        DatTable u = table(units, pattern(units.fileSize, 77));
+        check(mod.loadTable(u, err) && u.bytes() == stock, "ARR/Units.DAT is its units.dat");
+        u.set(hp, 5, 1234);
+        check(mod.saveTable(u, err) && read(f / "ARR" / "Units.DAT") == u.bytes() && files(f).size() == 7, "saved to the same file: no second one");
+        for (const auto& [dat, bytes] : {std::pair<std::string, Bytes>{"weapons", ext}, {"orders", cut}}) {
+            const DatSchema& s = *DatSchema::find(dat);
+            DatTable t = table(s, pattern(s.fileSize, 5));
+            err.clear();
+            check(!mod.loadTable(t, err) && !err.empty(), dat + ".dat is not opened", err);
+            t.set(s.fields[0], 0, 1);
+            check(!mod.saveTable(t, err) && read(f / "ARR" / (dat + ".dat")) == bytes, dat + ".dat is not written over");
+        }
+        check(GameMod::datKind(ext, units) == GameMod::DatKind::Extended && GameMod::datKind(cut, units) == GameMod::DatKind::Unknown, "the kinds of the files");
+        Bytes sized = stock;
+        std::copy(ext.begin(), ext.begin() + 4, sized.begin());
+        check(GameMod::datKind(sized, units) == GameMod::DatKind::Extended, "an extended file of the classic size is an extended file");
+
+        // The export: the mod's files, byte for byte at their paths; no files with a dot in front.
+        const fs::path out = scratch / "export" / "Other Mod";
+        GameMod::ExportReport r;
+        check(mod.exportTo(out, r, err), "export", err);
+        const std::set<std::string> want = {"ARR/Units.DAT", "ARR/weapons.dat", "ARR/orders.dat", "samase/plugins", "rez/stat_txt.json"};
+        check(files(out) == want && r.files == 5, "the export has the mod's 5 files at their paths");
+        bool same = true;
+        for (const std::string& n : want) same &= read(out / n) == read(f / n);
+        check(same, "byte for byte");
+        check(r.notes.size() == 2 && r.notes[0].find("orders.dat is") != std::string::npos && r.notes[1].find("buttons.dat") != std::string::npos, "a note for the cut orders.dat, and one for the extended set that is not whole");
+        check(!mod.exportTo(out, r, err) && !err.empty(), "no export into a folder with files", err);
+        check(!mod.exportTo(f / "copy", r, err) && !fs::exists(f / "copy"), "no export into the mod itself", err);
+        check(!mod.exportTo(f, r, err), "nor onto it", err);
+        GameMod copy;
+        DatTable c = table(units, stock);
+        check(copy.open(out, err) && copy.loadTable(c, err) && c.bytes() == u.bytes(), "the export opens as a mod with the same values");
+    }
+    {  // A classic mod gets the whole extended set: its values, new entries, saved and opened.
+        const fs::path f = scratch / "extend";
+        GameMod mod;
+        check(GameMod::create(f, mod, err), "extend: a new mod", err);
+        std::vector<DatTable> own;
+        for (const std::string& name : GameMod::extendedSet())
+            if (const DatSchema* s = DatSchema::find(name)) own.push_back(table(*s, pattern(s->fileSize, 5)));
+        std::vector<DatTable*> all;
+        for (DatTable& t : own) all.push_back(&t), check(mod.loadTable(t, err), "extend: " + t.schema().name, err);
+        DatTable& u = own[0];
+        const std::vector<DatTable> before = own;
+        const int marineSight = int(u.value(*u.field("Sight Range"), 1));
+        fs::create_directories(f / "firegraft");
+        write(f / "firegraft" / "x.fgp", Bytes{1});
+        check(!mod.extend(all, err) && !u.extended() && files(f).size() == 1, "extend: not over a .fgp file", err);
+        fs::remove(f / "firegraft" / "x.fgp");
+        std::string why;
+        for (DatTable& t : own) check(!t.canAddEntry(why), t.schema().name + ": no new entry in a classic file", why);
+        // orders.dat, the last one, cannot be written (a folder is in its place): no other file stays. Then changed by another program.
+        const auto oldFiles = files(f);
+        fs::create_directories(f / "arr" / "orders.dat.tmp" / "x");
+        fs::create_directories(f / "arr" / "orders.dat" / "x");
+        check(!mod.extend(all, err) && !u.extended() && files(f) == oldFiles, "extend: a file that cannot be written: all as before", err);
+        fs::rename(f / "arr" / "orders.dat", scratch / "moved-orders");
+        fs::rename(f / "arr" / "orders.dat.tmp", scratch / "moved-orders-tmp");
+        write(f / "arr" / "orders.dat", Bytes{1, 2});
+        check(!mod.extend(all, err) && !u.extended() && files(f).size() == oldFiles.size() + 1, "extend: a file that another program made: none written", err);
+        fs::remove(f / "arr" / "orders.dat");
+        check(mod.extend(all, err) && mod.canStart(err) && files(f).size() == 11, "extend: the 11 files", err);
+        for (size_t i = 0; i < own.size(); ++i) {
+            DatTable& t = own[i];
+            const DatTable& c = before[i];
+            int wrong = 0;
+            for (const DatField& x : c.schema().fields)
+                if (const DatField* n = t.field(x.name))
+                    for (int e = x.first; e <= x.last; ++e) wrong += t.value(*n, e) != c.value(x, e);
+                else
+                    ++wrong;
+            const std::string name = t.schema().name;
+            // (the places of the requirement lists are no values: they are the new lists')
+            const int places = name == "units" || name == "upgrades" || name == "techdata" || name == "orders" ? 1 : 0;
+            check(wrong <= places, name + ": its own values, " + std::to_string(wrong) + " wrong");
+            const int at = t.schema().entries;
+            if (name != "portdata") check(t.addEntry(3, err) && t.schema().entries == at + 1 && t.value(t.schema().fields[0], at) == t.value(t.schema().fields[0], 3), name + ": a new entry", err);
+            DatTable back = c;
+            check(mod.saveTable(t, err) && GameMod(mod).loadTable(back, err) && back.bytes() == t.bytes(), name + ": saved and opened", err);
+        }
+        check(u.value(*u.field("Infestation"), 0) == 228 && u.value(*u.field("Ground Weapon"), 240) == 130, "extend: the entries for none");
+        check(u.value(*u.field("Button Set"), 0) > 0 && u.value(*u.field("Max Energy"), 0) == 200 * 256, "extend: the default values");
+        const Bytes up = read(f / "arr" / "upgrades.dat");  // (field 0x1a: the values of the effects; the first sight one is the Ghost's)
+        auto at = [&](int id) {
+            size_t p = 16;
+            while (up[p] != id) p += 12;
+            return size_t(up[p + 4]) | size_t(up[p + 5]) << 8 | size_t(up[p + 6]) << 16;
+        };
+        size_t k = 0;
+        while (up[at(0x16) + k] != 3) ++k;
+        check(int32_t(uint32_t(up[at(0x1a) + 4 * k]) | uint32_t(up[at(0x1a) + 4 * k + 3]) << 24) == ((11 - marineSight) & int(0xff0000ff)) && up[at(0x19) + 2 * k] == 1,
+              "extend: a sight upgrade gives 11 in all");
+    }
+#ifdef _WIN32  // (a read-only file: its save fails, the last one of the set. Elsewhere a rename goes over it)
+    {
+        const fs::path f = scratch / "extend-back";
+        GameMod mod;
+        check(GameMod::create(f, mod, err), "roll-back: a new mod", err);
+        const Bytes orders = pattern(DatSchema::find("orders")->fileSize, 9);
+        write(f / "arr" / "orders.dat", orders);
+        std::vector<DatTable> own;
+        for (const std::string& name : GameMod::extendedSet())
+            if (const DatSchema* s = DatSchema::find(name)) own.push_back(table(*s, pattern(s->fileSize, 5)));
+        std::vector<DatTable*> all;
+        for (DatTable& t : own) all.push_back(&t), check(mod.loadTable(t, err), "roll-back: " + t.schema().name, err);
+        fs::permissions(f / "arr" / "orders.dat", fs::perms::owner_write | fs::perms::group_write | fs::perms::others_write, fs::perm_options::remove);
+        err.clear();
+        const bool made = mod.extend(all, err);
+        fs::permissions(f / "arr" / "orders.dat", fs::perms::owner_write, fs::perm_options::add);
+        check(!made && !own[0].extended() && files(f) == std::set<std::string>{"arr/orders.dat"} && read(f / "arr" / "orders.dat") == orders, "roll-back: only the mod's own file is there", err);
+        check(mod.extend(all, err) && files(f).size() == 11, "roll-back: then it works", err);
+    }
+#endif
+    {  // The maps of a mod: in its folder and in its list.
+        const fs::path f = scratch / "with-maps" / "The Mod";
+        GameMod mod;
+        check(GameMod::create(f, mod, err) && mod.maps().empty(), "maps: a new mod has none", err);
+        const fs::path own = f / "maps" / "b.scx", other = scratch / "with-maps" / "Other" / "A.SCM", away = scratch / "with-maps" / "gone.scx";
+        write(own, pattern(10, 1)), write(other, pattern(10, 2)), write(f / ".git" / "c.scx", pattern(10, 3));
+        check(mod.addMap(own, err) && !fs::exists(f / ".stardraft"), "maps: one in the folder is there without the list", err);
+        check(mod.addMap(other, err) && mod.addMap(other, err) && mod.addMap(away, err), "maps: two added", err);
+        const Bytes listed = read(f / ".stardraft" / "maps.json");
+        const std::string text(listed.begin(), listed.end());
+        check(text.find("\"../Other/A.SCM\"") != std::string::npos && text.find("with-maps") == std::string::npos, "maps: their paths are from the mod's folder", text);
+        const auto maps = mod.maps();
+        check(maps.size() == 3 && fs::equivalent(maps[0].path, other) && !maps[0].inFolder && maps[0].there && fs::equivalent(maps[1].path, own) && maps[1].inFolder && !maps[2].there,
+              "maps: by name, with the one that is not there");
+        fs::rename(scratch / "with-maps", scratch / "with-maps-moved");
+        GameMod moved;
+        check(moved.open(scratch / "with-maps-moved" / "The Mod", err) && moved.maps().size() == 3 && moved.maps()[0].there, "maps: the folders at another place", err);
+        check(moved.removeMap(scratch / "with-maps-moved" / "Other" / "A.SCM", err) && moved.maps().size() == 2 && fs::exists(scratch / "with-maps-moved" / "Other" / "A.SCM"),
+              "maps: one off the list, its file stays", err);
+        write(scratch / "with-maps-moved" / "The Mod" / ".stardraft" / "maps.json", Bytes{'{', 'x'});
+        check(!moved.addMap(away, err) && moved.maps().size() == 1 && read(scratch / "with-maps-moved" / "The Mod" / ".stardraft" / "maps.json").size() == 2, "maps: a damaged list is not written", err);
+        const std::string ansi = "{\"version\": 1, \"maps\": [\"K\xf6nig.scx\"]}";
+        write(scratch / "with-maps-moved" / "The Mod" / ".stardraft" / "maps.json", Bytes(ansi.begin(), ansi.end()));
+        check(!moved.addMap(away, err) && moved.maps().size() == 1, "maps: a list that is not UTF-8", err);
+        GameMod::ExportReport r;
+        check(moved.exportTo(scratch / "with-maps-export", r, err) && !fs::exists(scratch / "with-maps-export" / ".stardraft"), "maps: the list is not in the export", err);
+    }
+    {  // Damaged extended files: none opens, none is changed.
+        const DatSchema& s = *DatSchema::find("flingy");
+        const Bytes game = pattern(s.fileSize, 5);
+        const Bytes good = extendedFile(uint32_t(s.entries), 1, arraysOf(table(s, game), 0));
+        auto changed = [&](size_t at, uint8_t v) {
+            Bytes b = good;
+            b[at] = v;
+            return b;
+        };
+        const std::vector<std::pair<std::string, Bytes>> bad = {
+            {"a cut header", Bytes(good.begin(), good.begin() + 10)}, {"a cut file", Bytes(good.begin(), good.end() - 5)},
+            {"version 2", changed(4, 2)},      {"too many fields", changed(14, 9)},       {"an offset past the end", changed(23, 0x7f)},
+            {"a field two times", changed(28, 0)}, {"an array on another", changed(32, good[20])}, {"no field 6", changed(16 + 6 * 12, 99)}};
+        int opened = 0;
+        for (const auto& [what, b] : bad) {
+            DatTable t = table(s, game);
+            err.clear();
+            const bool ok = t.setExtended(b, err);
+            opened += ok;
+            check(!ok && t.bytes() == game && !t.extended(), "damaged: " + what, err);
+        }
+        for (size_t n = 4; n < good.size(); n += 7) {  // (each length: no crash)
+            DatTable t = table(s, game);
+            t.setExtended(Bytes(good.begin(), good.begin() + std::ptrdiff_t(n)), err);
+        }
+    }
+    {  // The loader (mod_loader.h): its command lines, and what is taken from GitHub's answer.
+        namespace ml = mod_loader;
+        check(ml::startArgs("s.exe", "My mod") == std::vector<std::string>{"s.exe", "My mod"}, "loader: the start");
+        check(ml::startArgs("s.exe", "My mod", "a map.scx") == std::vector<std::string>{"s.exe", "My mod", "--map", "a map.scx"}, "loader: the start with a map");
+        check(ml::packArgs("s.exe", "My mod", "out.exe", "My mod") == std::vector<std::string>{"s.exe", "My mod", "--pack", "out.exe", "--pack-name", "My mod"}, "loader: the program");
+        const std::string sha(40, 'a'), at = "https://raw.githubusercontent.com/BoneHorror/sezam/main/bin/samase64.exe";
+        auto json = [&](const std::string& url) { return "{\"sha\": \"" + sha + "\", \"size\": 2765312, \"download_url\": \"" + url + "\"}"; };
+        uint64_t size = 0;
+        std::string url, version;
+        check(ml::parseListing(json(at), size, url, version) && size == 2765312 && url == at && version == sha, "loader: the download's address and size");
+        check(!ml::parseListing(json("https://example.com/samase64.exe"), size, url, version) && !ml::parseListing("{\"message\": \"rate limit\"}", size, url, version),
+              "loader: no other address");
+#ifdef _WIN32
+        // Make program with a stand-in for the loader: it writes the program from the copy it was given.
+        const fs::path at2 = scratch / "pack test";
+        fs::create_directories(at2 / "My mod" / "arr");
+        std::ofstream(at2 / "My mod" / "arr" / "x.txt") << "x";
+        std::ofstream(at2 / "My mod" / ".hidden") << "h";
+        std::ofstream(at2 / "loader.cmd") << "@echo off\r\nif exist \"%~1\\.hidden\" exit /b 3\r\nif not exist \"%~1\\arr\\x.txt\" exit /b 4\r\nif not \"%~2\"==\"--pack\" exit /b 5\r\necho %~5>\"%~3\"\r\n";
+        std::ofstream(at2 / "broken.cmd") << "@echo off\r\necho no luck\r\nexit /b 1\r\n";
+        GameMod mod;
+        std::string err;
+        check(mod.open(at2 / "My mod", err), "loader: the mod opens");
+        check(mod.pack(at2 / "loader.cmd", at2 / "out.exe", err) && fs::is_regular_file(at2 / "out.exe"), "loader: packs a clean copy " + err);
+        check(!mod.pack(at2 / "broken.cmd", at2 / "out2.exe", err) && err == "no luck" && !fs::exists(at2 / "out2.exe"), "loader: its error is the message");
+        check(!mod.pack(at2 / "loader.cmd", at2 / "My mod" / "out.exe", err), "loader: no program in the mod's folder");
+#endif
+        // Samase takes extended files only as a whole set.
+        const fs::path f = scratch / "set";
+        for (const std::string& name : GameMod::extendedSet()) write(f / "arr" / (name + ".dat"), Bytes{'D', 'a', 't', '+'});
+        GameMod set;
+        std::string why;
+        bool any = false;
+        check(set.open(f, why) && set.extendedGaps(&any).empty() && any && set.canStart(why), "loader: a whole set of extended files starts", why);
+        write(f / "arr" / "orders.dat", Bytes{0, 0, 0, 0});
+        fs::remove(f / "arr" / "buttons.dat");
+        check(set.extendedGaps() == std::vector<std::string>{"orders", "buttons"} && !set.canStart(why), "loader: a part of the set does not start", why);
+        for (const std::string& name : GameMod::extendedSet()) write(f / "arr" / (name + ".dat"), Bytes{0, 0, 0, 0});
+        check(set.extendedGaps(&any).empty() && !any && set.canStart(why), "loader: classic files need no set");
+    }
+    {  // What is not a mod.
+        GameMod mod;
+        const fs::path f = scratch / "not-a-mod";
+        write(f / "notes" / "a.txt", {'a'});
+        check(!GameMod::isMod(f) && !mod.open(f, err), "a folder of other files is not a mod", err);
+        check(!GameMod::create(f, mod, err) && files(f).size() == 1, "and no new mod is made in it", err);
+        check(!mod.open(scratch / "missing", err), "nor is a folder that is not there", err);
+        write(scratch / "eud" / "sound" / "a.wav", {'a'});
+        check(GameMod::isMod(scratch / "eud"), "a folder with sound files is a mod");
+        write(scratch / "eud" / "Map.eds", {'a'});
+        check(!GameMod::isMod(scratch / "eud") && !mod.open(scratch / "eud", err), "an EUD project with sound files is not", err);
+        GameMod::ExportReport r;
+        check(GameMod::create(scratch / "empty", mod, err) && !mod.exportTo(scratch / "empty-out", r, err), "a mod with no files has no export", err);
+    }
+    {  // The plugins of a mod (stardraft/mod_plugins.h).
+        namespace mp = stardraft::mod_plugins;
+        GameMod mod;
+        const fs::path f = scratch / "plugins";
+        const Bytes dll{'M', 'Z'}, licence{'L'};
+        check(GameMod::create(f, mod, err) && mp::list(mod).empty() && !mp::has(mod, "aise"), "plugins: none in a new mod", err);
+        write(f / "samase" / "plugins", Bytes{'s', 'a', 'm', 'a', 's', 'e', '/', 'O', 't', 'h', 'e', 'r'});
+        check(mp::add(mod, "aise", dll, licence, {}, err) && mp::list(mod) == std::vector<std::string>{"samase/Other", "samase/aise.dll"} && fs::exists(f / "samase" / "aise.dll"), "plugins: a new line after the ones that are there", err);
+        check(mp::add(mod, "aise", dll, licence, {}, err) && mp::list(mod).size() == 2, "plugins: one line for each", err);
+        check(mp::add(mod, "mtl", dll, licence, {}, err) && fs::exists(mp::settingsFile(mod)) && mp::problems(mod).empty(), "plugins: mtl gets its settings", err);
+        check(!mp::add(mod, "aice", dll, licence, {}, err) && !mp::has(mod, "aice"), "plugins: aice needs an iscript.bin", err);
+        check(!mp::add(mod, "mtl", {}, {}, {}, err), "plugins: no file, no plugin", err);
+        fs::remove(f / "samase" / "mtl.dll");
+        check(mp::problems(mod).size() == 1, "plugins: a missing file is a problem");
+        check(mp::remove(mod, "mtl", err) && mp::remove(mod, "aise", err) && mp::list(mod) == std::vector<std::string>{"samase/Other"} && fs::exists(mp::settingsFile(mod)) && !fs::exists(f / "samase" / "aise.dll"), "plugins: removed, the settings stay", err);
+
+        std::string ini = "; mine\r\n[timers]\r\nstim = 5\r\n\r\n[aura]\r\n; none\r\n";
+        ini = mp::withValue(ini, "timers", "plague", "0x10"), ini = mp::withValue(ini, "timers", "stim", "7"), ini = mp::withValue(ini, "menu", "always_bw", "true");
+        check(ini == "; mine\r\n[timers]\r\nstim = 7\r\nplague = 0x10\r\n\r\n[aura]\r\n; none\r\n\r\n[menu]\r\nalways_bw = true\r\n", "mtl: a value goes in its section, the rest stays", ini);
+        check(mp::withValue(ini, "timers", "stim", std::nullopt).find("stim") == std::string::npos && mp::value(ini, "timers", "plague") == "0x10" && !mp::value(ini, "timers", "matrix"), "mtl: a value is read and taken out");
+        const char* good =
+            "[timers]\nensnare= 0x48\nunit_deaths = 2: 3000, 65: 250\n[orders]\nzerg_training = true\nbunker_unit = 1, 2, 16\n[rally]\ncan_rally = 1, 2\ndefault_order = ground:6, unit:rclick\nunit.5 = ground: 6, unit: 0x7\n"
+            "[lighting]\nstart = (1.0, .5, 0.3)\nend=(1,1,1)\ncycle = 100\ndeath = (0, 5)\n[map]\nenable_map_dat_files = true\nunits_dat = 0, 1\n"
+            "[upgrade.1.level.0]\nunits = 0, 0x41\nstate = burrowed, order(1, 2)\ncondition = (hitpoints < 40 && !under_storm) || upgrade(player, 3) >= 1\nhp_regen = -10\nplayer_color = (frame_count % 255, min(3, 4), 0)\n"
+            "[aura]\nradius = bw_circle 96\nsource_unit = 3\naffected_players = 0, 13\nenergy_regen = 5 + energy / 2\ntarget_condition = dat(0, 5, unit_id) == 3\n[status_screen.weapon.x]\ntext = Hits {damage*2@5} {{x}} {expr(hitpoints), 1 = one, * = many {cooldown} }\nweapons = 1\n[sound_remaps]\n5 = 6 if unit_id == 5\n";
+        const auto okList = mp::checkSettings(good);
+        check(okList.empty(), "mtl: right settings", okList.empty() ? "" : std::to_string(okList[0].line) + ": " + okList[0].text);
+        for (const char* bad : {"[timer]\n", "[timers]\nstimm = 5\n", "[timers]\nstim = -1\n", "[timers]\nstim\n", "stim = 5\n", "[lighting]\nstart = 1.0,0.3,0.3\n", "[lighting]\nstart = {1.0,0.3,0.3}\n", "[orders]\nzerg_training = yes\n",
+                                "[aura]\nradius = 5\nsource_unit = 1\n", "[upgrade.1.level.0]\nhp_regen = 5\n", "[upgrade.1]\nunits = 1\n", "[upgrade.1.level.0]\nunits = 1\nhp_regen = 5 +\n",
+                                "[upgrade.1.level.0]\nunits = 1\ncondition = hitpoints\n", "[upgrade.1.level.0]\nunits = 1\ncondition = blind && parasited || disabled\n", "[upgrade.1.level.0]\nunits = 1\nhp_regen = foo\n", "[upgrade.1.level.0]\nunits = 1\nhp_regen = dat(units, 5, unit_id)\n",
+                                "[status_screen.weapon.x]\ntext = Hits {hitpoints}\nweapons = 1\n", "[status_screen.weapon.x]\ntext = a } b\nweapons = 1\n"})
+            check(mp::checkSettings(bad).size() == 1, std::string("mtl: refused: ") + bad);
+        static const struct { bool taken; const char* text; } kRead[] = {
+#include "mtl_settings_cases.inc"
+        };
+        for (const auto& c : kRead) {
+            std::string ini;
+            for (const char* p = c.text; *p; ++p) {
+                if (*p == '\\' && p[1] == 'n') ini += '\n', ++p;
+                else if (*p == '\\' && p[1] == 'x') ini += char(std::stoi(std::string(p + 2, 2), nullptr, 16)), p += 3;
+                else ini += *p;
+            }
+            const auto l = mp::checkSettings(ini);
+            check(l.empty() == c.taken, std::string("mtl reads the same: ") + c.text, l.empty() ? "" : l[0].text);
+        }
+        for (const mp::Setting& s : mp::settings()) {
+            const std::string v = s.type == mp::SettingType::Switch ? "true" : s.type == mp::SettingType::Color ? "(1.0, 0.5, 0.5)" : s.type == mp::SettingType::Number ? "5" : std::string(s.key) == "can_rally" ? "1, 2" : std::string(s.key) == "default_order" ? "ground:6, unit:rclick" : "1: 5";
+            check(mp::valueProblem(s, v).empty() && !mp::valueProblem(s, "x").empty(), std::string("mtl: a setting of the list: ") + s.key);
+        }
+        Bytes isc;
+        std::string text;
+        if (data.readFile("scripts\\iscript.bin", isc, err)) {
+            check(mp::iscriptText(isc, text, err), "aice: the game's scripts as text", err);
+            if (const char* to = std::getenv("ISCRIPT_OUT")) write(to, Bytes(text.begin(), text.end()));
+        } else check(false, "aice: the game's iscript.bin", err);
+    }
+    std::printf("%s\n", failures ? "FAILED" : "all ok");
+    return failures ? 1 : 0;
+}

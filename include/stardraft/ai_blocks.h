@@ -144,6 +144,10 @@ struct Project {
     // Keep::Used: the ids of the game scripts that the map's triggers run (set by the caller, gameAiScriptsRun in
     // project_build.h; not saved).
     std::vector<std::string> used;
+    // A mod's own file (not saved; set by the caller): the game loads it, so only the reach of a jump limits it, and
+    // `plugin` names the plugin whose commands it can have ("aise"; empty: none).
+    bool ownFile = false;
+    std::string plugin;
     // aiscripts.json; a missing file: no scripts.
     bool load(const std::filesystem::path& file, std::string& error);
     bool save(const std::filesystem::path& file, std::string& error) const;
@@ -191,5 +195,7 @@ AdviseData adviseData(const GameData& data);
 
 // The room left in the file for more code (spaceLeft, with the game's scripts that the project keeps).
 size_t projectSpaceLeft(const Project& p, const Bytes& gameAiscript);
+// The ids of the file's own scripts that a build leaves out because there is no room (Keep::Auto, and a mod's file).
+std::vector<std::string> droppedScripts(const Project& p, const Bytes& gameAiscript);
 
 }  // namespace stardraft::aiscript

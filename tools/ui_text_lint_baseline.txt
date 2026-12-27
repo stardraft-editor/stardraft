@@ -24,3 +24,7 @@ error-words | apps/editor/sdl_overlays_panel.inc | 'Invalid area for town halls'
 error-words | apps/editor/sdl_overlays_panel.inc | 'Invalid area for resources' | the owner's wording for the Overlays card row (2026-12-06)
 word:please | src/data/trigger_blocks.inc | 'a player types a chat line that ends with "please": give the help only to a player who asks nicely.' | the chat text of the example (the word that the player types), not filler
 term:scenario | apps/editor/core/views_triggers_pick.inc | 'set next scenario' | the classic action's own name, as a search word; it does not show
+bare-possessive | apps/editor/core/views_data_requirements_paint.inc | "The game's list" | from before the rule (2026-12-27); EUD projects show it too
+bare-possessive | apps/editor/sdl_classic_table.inc | "the map's" | from before the rule (2026-12-27)
+bare-possessive | apps/editor/sdl_simulation.inc | "The map's forces" | from before the rule (2026-12-27)
+bare-possessive | src/data/trigger_blocks.inc | "The game's language" | from before the rule (2026-12-27); a block name

@@ -1,0 +1,31 @@
+// The Files page of a mod on this system (core/views_mod_files.inc): its instance, and the sounds. Included by main_sdl.cpp after
+// sdl_project.inc.
+
+#include "core/views_mod_files.inc"
+
+ModFilesView gSdlModFiles;
+bool modFileSoundReads(const Bytes& b) {
+    SdlSound d;
+    return decodeSdlSound(b, d);
+}
+void modFilesRepaint() { gSdlModFiles.invalidate(); }
+bool modFilePlays(const std::string& name) { return previewPlayingSdl("mod:" + name); }
+void modFilePlay(const std::string& name) {
+    const std::string key = "mod:" + name;
+    ++gSoundAsks, gSoundAsked = key;
+    const bool same = previewPlayingSdl(key);
+    previewStopSdl();
+    if (same || !gModFiles.now || gModFiles.now->name != name || !gModFiles.now->bytes) return;
+    SdlSound d;
+    if (!decodeSdlSound(*gModFiles.now->bytes, d)) return setMessage(L"Could not read the sound");
+    SDL_AudioStream* s = openPlaybackSdl(&d.spec);
+    if (!s) {
+        if (!gSilent) setMessage(L"No sound device is available");
+        return;
+    }
+    SDL_PutAudioStreamData(s, d.pcm.data(), int(d.pcm.size()));
+    SDL_FlushAudioStream(s);
+    playStreamSdl(s);
+    gSdlPreview.stream = s, gSdlPreview.name = key, gSdlPreview.started = SDL_GetTicks(), gSdlPreview.ms = d.ms;
+    gHost->timer(int(d.ms) + 250, [] { gSdlModFiles.invalidate(); });  // (its Play button again)
+}

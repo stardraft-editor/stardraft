@@ -432,6 +432,10 @@ jobs:
           build-gcc/creep_test
           build-gcc/classic_text_test
           build-gcc/dat_preview_test
+          build-gcc/game_mod_test "$RUNNER_TEMP"
+          build-gcc/anim_file_test "$RUNNER_TEMP/anim"
+          build-gcc/iscript_test "$RUNNER_TEMP/iscript"
+          build-gcc/mod_files_test "$RUNNER_TEMP/mod_files"
           build-gcc/import_ee2_test
           build-gcc/import_ee3_classic_test
           build-gcc/import_ee3_blocks_test
@@ -878,6 +882,10 @@ jobs:
           build/creep_test
           build/classic_text_test
           build/dat_preview_test
+          build/game_mod_test "$RUNNER_TEMP"
+          build/anim_file_test "$RUNNER_TEMP/anim"
+          build/iscript_test "$RUNNER_TEMP/iscript"
+          build/mod_files_test "$RUNNER_TEMP/mod_files"
           build/import_ee2_test
           build/import_ee3_classic_test
           build/import_ee3_blocks_test

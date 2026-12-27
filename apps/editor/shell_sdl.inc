@@ -456,6 +456,10 @@ void shellForgetAnims() {  // (the units' idle animations: core/map_scene.inc)
 void shellRendererReloadImages() {
     if (gRenderer) gRenderer->reloadImages();
 }
+void shellGameDataChanging() {
+    releasePaletteArtData();
+    if (gRenderer) gRenderer->reloadAll();
+}
 void shellRailUpdateNow() {}  // (the rail's items are made each time it paints, and it paints each frame)
 // The map view takes the keyboard focus (the host's focus; the map view is the root's child).
 void floatPaletteKeysToMap();  // (also from a floating palette's window: sdl_palette_float.inc)

@@ -43,7 +43,7 @@ public:
         return at_ >= 0 && at_ < int(all.size()) ? all[size_t(at_)].second : nullptr;
     }
     // The source is a Cosmonarchy map (a file is read with this map's game data, so its own signs tell).
-    bool sourceIsMod() const { return source() == file_.get() ? fileMod_ : source() && source()->gameData().unitDataLoader() != nullptr; }
+    bool sourceIsMod() const { return source() == file_.get() ? fileMod_ : source() && source()->gameData().unitDataLoader() && source()->gameData().unitDataLoader()->cosmonarchy; }
     bool takes(int k) const { return part_[k].visible() && part_[k].enabled() && want_[k]; }
 
     bool key(const draw::KeyEvent& e) override {

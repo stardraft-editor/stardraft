@@ -53,12 +53,15 @@ struct LineSplitter {
 
 }  // namespace
 
-int runProcess(const std::vector<std::string>& args, const fs::path& workDir, const std::function<void(const std::string&)>& onLine) {
+int runProcess(const std::vector<std::string>& args, const fs::path& workDir, const std::function<void(const std::string&)>& onLine,
+               [[maybe_unused]] bool showWindows) {
 #ifdef _WIN32
     std::wstring cmd;
     for (const auto& a : args) {
         if (!cmd.empty()) cmd += L' ';
-        cmd += L'"' + widen(a) + L'"';
+        cmd += L'"' + widen(a);
+        for (size_t i = a.size(); i-- > 0 && a[i] == '\\';) cmd += L'\\';  // (a backslash before the closing quote: two, "D:\\")
+        cmd += L'"';
     }
     SECURITY_ATTRIBUTES sa{sizeof sa, nullptr, TRUE};
     HANDLE readEnd = nullptr, writeEnd = nullptr;
@@ -66,7 +69,7 @@ int runProcess(const std::vector<std::string>& args, const fs::path& workDir, co
     SetHandleInformation(readEnd, HANDLE_FLAG_INHERIT, 0);
     HANDLE nul = CreateFileW(L"NUL", GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, &sa, OPEN_EXISTING, 0, nullptr);
     STARTUPINFOW si{sizeof si};
-    si.dwFlags = STARTF_USESTDHANDLES | STARTF_USESHOWWINDOW;
+    si.dwFlags = STARTF_USESTDHANDLES | (showWindows ? 0 : STARTF_USESHOWWINDOW);
     si.wShowWindow = SW_HIDE;
     si.hStdInput = nul, si.hStdOutput = writeEnd, si.hStdError = writeEnd;
     PROCESS_INFORMATION pi{};

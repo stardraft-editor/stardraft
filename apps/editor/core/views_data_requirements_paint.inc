@@ -60,10 +60,13 @@ public:
 void requirementPickOp(RequirementsPaintHost& h, draw::Rect box, uint16_t current, std::function<void(RequirementOp)> then) {
     std::vector<ListPickItem> items;
     for (const auto& d : Requirements::ops()) items.push_back({widen(d.name), L"", std::to_string(d.op)});
+    if (h.reqs().mod())
+        for (const auto& d : Requirements::modOps()) items.push_back({widen(d.name), L"", std::to_string(d.op)});
     items.push_back({L"End of the level's list", L"", std::to_string(0xFFFF)});
     std::string picked;
     if (!h.choose(L"Step", items, std::to_string(requirementPickerCurrent(current)), box, picked)) return;
-    then({uint16_t(std::stoul(picked)), 0});
+    const uint16_t op = uint16_t(std::stoul(picked));
+    then({op, 0, uint16_t(op == 0xFF40 ? 1 : 0)});
 }
 
 // A thin bar, how much of the game's room is used, with the numbers beside it.
@@ -104,10 +107,10 @@ int paintRequirementList(RequirementsPaintHost& h, const RequirementLayout& l, i
             const wchar_t* name;
             const wchar_t* tip;
         };
-        static const Way ways[] = {
+        const Way ways[] = {
             {L"Default", L"The game's list"},
             {L"Always", L"Nothing is needed: an empty list"},
-            {L"Disabled", L"No list: the entry's offset is 0, as EUD Editor's \"Do not use\". Not checked in the game yet."},
+            {L"Disabled", h.reqs().mod() ? L"No list: disabled entry" : L"No list: the entry's offset is 0, as EUD Editor's \"Do not use\". Not checked in the game yet."},
             {L"Custom", L"Your own steps. Change a step below, or click here to start from the game's list."},
         };
         int x = l.x0 + l.labelW;
@@ -153,6 +156,20 @@ int paintRequirementList(RequirementsPaintHost& h, const RequirementLayout& l, i
                     h.edited();
                 });
             }
+            if (r.op == 0xFF40) {  // the number, under the unit
+                y += l.rowH;
+                kitpaint::drawFieldLabel(c, {l.x0 + indent + scale(8), y, l.x0 + l.labelW, y + l.rowH}, L"Number", false);
+                h.pickBox({l.x0 + l.labelW, y + scale(2), l.x0 + l.labelW + scale(100), y + l.rowH - scale(2)}, std::to_wstring(r.arg2), false, [&h, k, entry, i](draw::Rect b) {
+                    std::vector<ListPickItem> items;
+                    for (int n = 1; n <= 200; ++n) items.push_back({std::to_wstring(n), L"", std::to_string(n)});
+                    std::string picked;
+                    RequirementList now = h.reqs().list(k, entry);
+                    if (!h.choose(L"Number", items, std::to_string(now.ops[i].arg2), b, picked)) return;
+                    now.ops[i].arg2 = uint16_t(std::stoul(picked));
+                    h.reqs().set(k, entry, std::move(now));
+                    h.edited();
+                });
+            }
             h.removeRow({l.x0, y, l.colRight, y + l.rowH}, {l.colRight - scale(24), y, l.colRight, y + l.rowH},
                         [&h, k, entry, i] {
                             h.reqs().set(k, entry, requirementWithoutStep(h.reqs().list(k, entry), i));
@@ -170,6 +187,7 @@ int paintRequirementList(RequirementsPaintHost& h, const RequirementLayout& l, i
         });
     }
     y += l.rowH;
+    if (h.reqs().mod()) return y + scale(14);  // (a mod's file has room)
     y = requirementCapacityBar(h, l, y, h.reqs().used(), Requirements::capacity(), L"Memory all requirement lists use together");
     return y + scale(14);
 }

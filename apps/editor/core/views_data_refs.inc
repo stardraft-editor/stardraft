@@ -151,17 +151,17 @@ bool DataRefsPage::vscroll(int code, int pos, int track, int page) {
 std::vector<DataRefRow> dataRefRows(bool& shown, const std::function<draw::Image(int, int)>& icon) {
     const DataModel& d = dataState();
     const DatTable* t = curTable();
-    shown = t || (extraTab(d.datTab) && d.project);
+    shown = t || (extraTab(d.datTab) && (d.project || tabEntries(d.datTab)));
     std::vector<DataRefRow> out;
     if (!shown) return out;
-    const auto& list = dataRefs(t ? t->schema().name : d.datTab == stringsTab() ? "strings" : "buttons", d.entry);
+    const auto& list = dataRefs(t ? t->schema().name : dataTabName(d.datTab), d.entry);
     out.reserve(list.size());
     for (const auto& r : list) {
         DataRefRow row;
         row.dat = r.dat, row.entry = r.entry;
         row.group = tabTitle(datTabOf(r.dat)), row.groupIcon = tabIcon(datTabOf(r.dat));
         row.name = tabEntryName(datTabOf(r.dat), r.entry);
-        row.feedback = entryName(r.dat, r.entry);
+        row.feedback = datEntryName(r.dat, r.entry);
         if (row.name.empty()) row.name = L"#" + std::to_wstring(r.entry);
         row.icon = icon(datTabOf(r.dat), r.entry);
         out.push_back(std::move(row));

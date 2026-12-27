@@ -228,6 +228,9 @@ the workspace is only for a project.
   script's listing and ranges).
 - AIS-61: A new Attack block has a Wait of 500 frames in Before the attack, as the game's scripts have between attack_prepare and
   attack_do, so the units gather first (a game script's Attack keeps its own blocks).
+- AIS-67: A mod with the aise plugin (game-mods.md, SCR-43) has 44 commands more, in the groups "aise: ...". 13 of them are conditions of
+  If too. The five commands of aise that do nothing in Remastered are left out. Without the plugin the lists do not have them, and a
+  script that uses one has a problem. An EUD project and a Cosmonarchy BW map never have them.
 - AIS-I1: The base file's code is kept byte for byte. The game's scripts still work after a build with `keepGame`.
 - AIS-I2: A built file never has more than 65,536 bytes of code, and never more than the game's buffer.
 - AIS-I3: Each game script decodes, writes back and decodes to the same text. Each, as blocks, compiles to the same bytes.
