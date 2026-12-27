@@ -26,8 +26,8 @@ std::vector<int> unitsListRows(const Editor& ed, const std::wstring& search) {
     const auto& units = ed.units();
     for (int i = 0; i < int(units.size()); ++i) {
         if (!ed.pickable(i)) continue;
-        std::wstring text = unitDisplayName(units[size_t(i)].type) + L" " + unitsListOwner(units[size_t(i)].owner);
-        for (wchar_t& c : text) c = static_cast<wchar_t>(std::towlower(c));
+        const int type = units[size_t(i)].type;
+        const std::wstring text = searchText(unitDisplayName(type) + L" " + unitSearchNames(type) + L" " + unitsListOwner(units[size_t(i)].owner));
         bool all = true;
         for (const std::wstring& w : words) all = all && text.find(w) != std::wstring::npos;
         if (all) rows.push_back(i);

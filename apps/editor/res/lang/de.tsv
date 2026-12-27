@@ -6050,7 +6050,11 @@ field of images.dat	Feld aus images.dat
 field of upgrades.dat	Feld aus upgrades.dat
 field of techdata.dat	Feld aus techdata.dat
 field of orders.dat	Feld aus orders.dat
-The value that a new use of the block starts with. Each use has its own value.	Der Wert, mit dem eine neue Verwendung des Blocks beginnt. Jede Verwendung hat ihren eigenen Wert.
+Uses	Verwendungen
+A new use of the block starts with this value and can change it	Eine neue Verwendung des Blocks beginnt mit diesem Wert und kann ihn ändern
+Values in this block that use the parameter	Werte in diesem Block, die den Parameter verwenden
+No value in this block uses the parameter	Kein Wert in diesem Block verwendet den Parameter
+The sentence sets the order	Der Satz bestimmt die Reihenfolge
 How a use of the block reads in a trigger. Click to write it, with each parameter where you want it.	Wie eine Verwendung des Blocks in einem Auslöser zu lesen ist. Zum Schreiben klicken, mit jedem Parameter an der gewünschten Stelle.
 Sentence   {name}: the place of a parameter; empty: the usual sentence	Satz   {name}: die Stelle eines Parameters; leer: der übliche Satz
 An upgrade's stat	Ein Wert einer Verbesserung
@@ -6553,3 +6557,40 @@ Duplicated %d note	%d Notiz dupliziert
 Duplicated %d notes	%d Notizen dupliziert
 Changed %d note	%d Notiz geändert
 Changed %d notes	%d Notizen geändert
+Add image…	Bild hinzufügen…
+Add an image to the notes	Fügt den Notizen ein Bild hinzu
+Added the image	Bild hinzugefügt
+Bring to front	In den Vordergrund
+Send to back	In den Hintergrund
+Brought to the front	In den Vordergrund gebracht
+Sent to the back	In den Hintergrund gestellt
+Changed the image size	Bildgröße geändert
+Changed the note order	Reihenfolge der Notizen geändert
+Could not add the image. 	Das Bild konnte nicht hinzugefügt werden. 
+Delete the selected notes (Del)	Löscht die ausgewählten Notizen (Entf)
+Drag a corner	Ecke ziehen
+Drag to change the order	Ziehen ändert die Reihenfolge
+No notes. Draw on the map or add an image.	Keine Notizen. Zeichnen Sie auf die Karte oder fügen Sie ein Bild hinzu.
+Fit to map	An Karte anpassen
+Hid %d note	%d Notiz ausgeblendet
+Hid %d notes	%d Notizen ausgeblendet
+Showed %d note	%d Notiz eingeblendet
+Showed %d notes	%d Notizen eingeblendet
+Locked %d note	%d Notiz gesperrt
+Locked %d notes	%d Notizen gesperrt
+Unlocked %d note	%d Notiz entsperrt
+Unlocked %d notes	%d Notizen entsperrt
+Hide the note	Blendet die Notiz aus
+Show the note	Blendet die Notiz ein
+Lock the note	Sperrt die Notiz
+Unlock the note	Entsperrt die Notiz
+The note is locked	Die Notiz ist gesperrt
+The notes are locked	Die Notizen sind gesperrt
+Image in the notes	Bild in den Notizen
+Rename note	Notiz umbenennen
+Renamed the note	Notiz umbenannt
+StarDraft 2 cannot read the file.	StarDraft 2 kann die Datei nicht lesen.
+The file is too large.	Die Datei ist zu groß.
+The image is too large.	Das Bild ist zu groß.
+Use a PNG, JPEG, BMP or GIF file.	Verwenden Sie eine PNG-, JPEG-, BMP- oder GIF-Datei.
+The transparency of the selected image	Die Transparenz des ausgewählten Bildes

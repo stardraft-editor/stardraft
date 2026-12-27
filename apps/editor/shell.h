@@ -245,6 +245,8 @@ bool shellEditValue(stardraft::draw::View& v, stardraft::draw::Rect field, const
 // color code (OK then changes the text).
 bool shellEditGameText(stardraft::draw::View& v, stardraft::draw::Rect field, const std::wstring& title, std::string& text, bool typedTags = false);
 // A PNG, JPEG or BMP file's picture as RGBA (rows from the top). False: not a picture it reads.
+// Its size alone, from the file's start.
+bool shellImageSize(const std::vector<uint8_t>& file, int& width, int& height);
 bool shellDecodeImage(const std::vector<uint8_t>& file, int& width, int& height, std::vector<uint8_t>& rgba);
 // Writes an error line to the log (the Windows log shows it in the error color).
 void shellLogError(const std::wstring& line);

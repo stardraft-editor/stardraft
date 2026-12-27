@@ -1452,6 +1452,20 @@ static void soundFileSteps(const GameData& data, const char* map) {
     CHECK(!has(a) && e.archiveFiles().size() == files0, "sound files: undo of an import removes the file");
     e.redo();
     CHECK(has(a) && e.archiveFile(a)->data == bytes, "sound files: redo of an import adds it again");
+    // Steps of the wheel on an AI script of the map: the files of each next one go into the same undo step.
+    {
+        const size_t steps = e.undoSteps();
+        e.setArchiveFiles({{"ai.json", Bytes{1}}});
+        const uint64_t revision = e.revision();
+        e.amendLastStep({{"ai.json", Bytes{2}}, {"ai.bin", Bytes{7}}});
+        e.amendLastStep({{"ai.json", Bytes{3}}, {"ai.bin", Bytes{8}}});
+        CHECK(e.undoSteps() == steps + 1 && e.revision() != revision && e.archiveFile("ai.json")->data == Bytes{3} && e.archiveFile("ai.bin")->data == Bytes{8}, "map files: joined changes are one undo step");
+        e.undo();
+        CHECK(!has("ai.json") && !has("ai.bin"), "map files: one undo takes the joined changes back");
+        e.redo();
+        CHECK(has("ai.json") && has("ai.bin") && e.archiveFile("ai.json")->data == Bytes{3}, "map files: redo gives the last of them");
+        e.undo();
+    }
     // A briefing that plays it.
     std::vector<BriefingTrigger> br = e.briefings();
     BriefingTrigger t;

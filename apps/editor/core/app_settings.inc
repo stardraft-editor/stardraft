@@ -82,6 +82,7 @@ const std::vector<AppSetting>& appSettings() {
         {L"NotesEraser", [] { return gNotesStyle.eraser; }, [](int v) { gNotesStyle.eraser = std::clamp(v, 1, kNotesMaxEraser); }},
         {L"NotesFill", [] { return gNotesStyle.fill; }, [](int v) { gNotesStyle.fill = std::clamp(v, 0, 100); }},
         {L"NotesTextSize", [] { return gNotesStyle.textSize; }, [](int v) { gNotesStyle.textSize = std::clamp(v, MapNotes::kMinText, kNotesMaxText); }},
+        {L"NotesTransparency", [] { return gNotesStyle.transparency; }, [](int v) { gNotesStyle.transparency = std::clamp(v, 0, 100); }},
         SD_SETTING("NotesTextBackground", gNotesStyle.background, bool),
         SD_SETTING("NotesTextShadow", gNotesStyle.shadow, bool),
         SD_SETTING("LayerUnitWarnings", gLayers.unitWarnings, bool),

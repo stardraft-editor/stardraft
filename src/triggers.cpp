@@ -1492,6 +1492,9 @@ TriggerNode readNode(const Json& j, bool blocks = true) {  // (blocks: with thei
                 n.params.push_back(TriggerSet::newParam(x.str("name"), x.str("type", "Number")));
                 n.params.back().variable.initial = x.str("default");
             }
+        std::vector<TriggerNode> params;  // (a file from before the order followed the sentence; the uses have their values by name)
+        for (const int i : TriggerSet::sentenceOrder(n.sentence, n.params)) params.push_back(n.params[size_t(i)]);
+        n.params = std::move(params);
     }
     if (blocks) n.conditions = readCalls(j.get("conditions")), n.actions = readCalls(j.get("actions"));
     if (const Json* c = j.get("children"))
@@ -1686,6 +1689,15 @@ std::string TriggerSet::ownSentence(const TriggerNode& n, bool usual) {
         out += (first && !own ? ": " : ", ") + p.name + " {" + p.name + "}";
         first = false;
     }
+    return out;
+}
+
+std::vector<int> TriggerSet::sentenceOrder(const std::string& sentence, const std::vector<TriggerNode>& params) {
+    std::vector<std::pair<size_t, int>> at;  // (where the sentence has it; npos, after all the others: it does not)
+    for (size_t i = 0; i < params.size(); ++i) at.push_back({sentence.find("{" + params[i].name + "}"), int(i)});
+    std::sort(at.begin(), at.end());
+    std::vector<int> out;
+    for (const auto& [place, i] : at) out.push_back(i);
     return out;
 }
 
@@ -1984,6 +1996,33 @@ static int replaceVariable(const std::string& type, std::string& v, const std::s
     return replaceIdent(v, fromCode, toCode) + replaceIdent(v, fromCode + "_gen", toCode + "_gen");
 }
 
+int TriggerSet::paramUses(const TriggerNode& trigger, const TriggerNode& param) {
+    const std::string &name = param.name, words = "{" + name + "}";
+    if (name.empty()) return 0;
+    const bool text = paramType(param) == "Text";
+    int n = 0;
+    const std::function<void(const std::vector<TriggerCall>&)> calls = [&](const std::vector<TriggerCall>& list) {
+        for (const TriggerCall& c : list) {
+            const TriggerDef* d = TriggerDef::find(c.def);
+            for (size_t i = 0; d && i < d->params.size() && i < c.args.size(); ++i) {
+                if (i < c.argBlocks.size() && !c.argBlocks[i].empty()) continue;  // (a value block in the value's place: below)
+                if (c.args[i].find(name) == std::string::npos) continue;
+                if (text && d->params[i].type == "Text") {  // ({name} in a text with no other values)
+                    for (size_t at = 0; (at = c.args[i].find(words, at)) != std::string::npos; at += words.size()) ++n;
+                } else {
+                    std::string v = c.args[i];
+                    n += replaceVariable(d->params[i].type, v, name, name);
+                }
+            }
+            if (const auto* values = c.textValues()) calls(*values);
+            for (const auto& l : c.lists) calls(l);
+            for (const auto& b : c.argBlocks) calls(b);
+        }
+    };
+    calls(trigger.conditions), calls(trigger.actions);
+    return n;
+}
+
 int TriggerSet::renameLocal(std::vector<TriggerCall>& list, size_t index, const std::string& toRef) {
     const TriggerDef* d = TriggerDef::find("act.newvar");
     if (index >= list.size() || !d || list[index].def != d->id || list[index].args.size() != d->params.size()) return 0;
@@ -2058,7 +2097,9 @@ int TriggerSet::renameTrigger(const std::string& fromRef, const std::string& toR
     return n;
 }
 
-void TriggerSet::setParams(TriggerNode& trigger, std::vector<TriggerNode> params, const std::vector<int>& from) {
+void TriggerSet::setParams(TriggerNode& trigger, std::vector<TriggerNode> params, const std::vector<int>& was0) {
+    std::vector<int> from = was0;
+    from.resize(params.size(), -1);
     publishBlocks();
     // The names first, by way of names that no variable has (two parameters can change places).
     for (int pass = 0; pass < 2; ++pass)
@@ -2082,6 +2123,12 @@ void TriggerSet::setParams(TriggerNode& trigger, std::vector<TriggerNode> params
             replaceAll(trigger.sentence, " {" + trigger.params[was].name + "}", "");
             replaceAll(trigger.sentence, "{" + trigger.params[was].name + "}", "");
         }
+    {
+        std::vector<TriggerNode> ordered;
+        std::vector<int> places;
+        for (const int i : sentenceOrder(trigger.sentence, params)) ordered.push_back(params[size_t(i)]), places.push_back(from[size_t(i)]);
+        params = std::move(ordered), from = std::move(places);
+    }
     trigger.params = std::move(params);
     const std::string id = TriggerDef::kOwnPrefix + trigger.name;
     for (auto& r : roots)

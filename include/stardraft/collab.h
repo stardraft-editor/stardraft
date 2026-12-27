@@ -88,7 +88,7 @@ size_t patchCells(const Patch& p);
 // Each is a section of the map: UNIT, DD2 and THG2 are lists of records (an edit: the records removed and the records
 // added, merged by the host); MRGN is a list of slots (an edit: the slots that changed); STR and STRx (the locations'
 // names) are whole (the last edit wins). The map's notes (stardraft/map_notes.h) are a file of its archive, not a
-// section: a list of records of any length (u32 its bytes, then packNote), each known by its id as a unit by its serial.
+// section: a list of records of any length (u32 its bytes, then packNote, or packNotePicture for a picture that images use), each known by its id as a unit by its serial.
 enum ObjSection : uint8_t { oUnits = 0, oDoodads, oSprites, oLocations, oStrings, oStringsX, oNotes, kObjSections };
 struct ObjEdit {
     uint8_t section = 0;
@@ -224,7 +224,7 @@ public:
     // The protocol's number: programs with the same number work together (2: tickets, presence, pings, handover; 3: the
     // welcome in compressed parts, keep-alive). mJoin's first two bytes (the type, this number) and mDeny keep their
     // form in each version, so the host can tell a member of another protocol which version to use.
-    static constexpr uint8_t kProtocol = 5;  // (4: the host's protected terrain and drawing areas; 5: the map's notes)
+    static constexpr uint8_t kProtocol = 6;  // (4: the host's protected terrain and drawing areas; 5: the map's notes; 6: the notes' images, names, locks and levels)
     void setProtocol(uint8_t p) { proto_ = p; }  // (the tests: a program of another version)
     ~Session();
 

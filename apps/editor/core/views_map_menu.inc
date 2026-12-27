@@ -461,6 +461,8 @@ MenuModel mapMenuModel(float wx, float wy) {
         keyed(ID_EDIT_DUPLICATE, L"D&uplicate", L"Ctrl+D", none), keyed(ID_EDIT_DELETE, L"&Delete", L"Del", none);
         m.push_back(menuSeparator());
         keyed(ID_EDIT_SELECTALL, L"Select &all", L"Ctrl+A", gNotes.notes.items.empty() || !gLayers.notes);
+        m.push_back(menuSeparator());
+        notesMenuItems(m);
         return m;
     }
     if (app.mode == Mode::Layers) {  // The layers under the click, to select one (no layers in the map: no menu)
@@ -682,6 +684,7 @@ MenuModel mapMenuModel(float wx, float wy) {
 // What a pick of the map's menu does (the id of its item).
 void mapMenuPick(int pick) {
     AppState& app = appState();
+    if (pick >= ID_NOTES_CMD && pick <= ID_NOTES_CMD + int(NotesDo::Last)) return notesDo(NotesDo(pick - ID_NOTES_CMD));
     if (pick == ID_MAPMENU_REMIXSEL) return remixSelection();
     if (pick == ID_MAPMENU_REMIXREF) {  // (the reference, and the Remix brush)
         if (!remixUseSelection()) return;

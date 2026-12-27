@@ -215,6 +215,10 @@ Users:
 - TRG-231: The lists of the trigger values (EUD, classic and dynamic triggers) show the number of a unit type, a .dat entry, a game
   text, a location (from 1) and a switch (from 1) before its name: `0 • Terran Marine` (`numberedLabel`). Anywhere, the groups of
   units, players and variables have no number. The value in the block shows its name only.
+- TRG-239: A search finds a unit by each of its names: the game's, the project's own (Data) and the custom name of the map's
+  unit settings, also those that Program options > Unit names does not show (`unitSearchNames`). The game's color codes in
+  a name do not count: "A<04>rcher" is found as Archer (`searchText`). This holds in each list of unit types, the Units
+  palette, the unit list, the trigger search (TRG-22) and Find in triggers.
 - TRG-234: F1 on a variable opens its kind's place on the help page `website/help/trigger-variables.html` (`trigVariableTopic`).
 - TRG-46: Renaming a trigger in Definitions also renames its uses. No two of them have one name.
 - TRG-197: A trigger in Definitions is a block of the map's own: an action, a condition or a value (`TriggerNode::own`). Its
@@ -235,7 +239,14 @@ Users:
 - TRG-218: An own block with parameters can have a sentence (`TriggerNode::sentence`): words with each parameter as `{name}`, in any
   order. The uses show it with the values as chips. A parameter that it leaves out comes after it with its name. With no sentence the block
   reads as its name, then each parameter's name and value. A rename of a parameter changes the sentence too.
-- TRG-219: The parameters on a block's page have the columns Parameter, Kind and Default. The default is what a new use starts with.
+- TRG-219: The parameters on a block's page have the columns Parameter, Kind, Default and Uses. The default is what a new use starts
+  with: the mark at the column's name says so, and a click on it opens the help. Uses counts the places in the block's conditions
+  and actions that have the parameter (`TriggerSet::paramUses`), also in a block that is turned off; 0 is amber. The sentence
+  does not count.
+- TRG-240: With no sentence of its own, a block's parameters move by the grip at the left of their row, as one undo step, and each use
+  keeps its values. With a sentence, the parameters are in the order of the sentence, those that it leaves out last
+  (`TriggerSet::sentenceOrder`): also after a change of the sentence and when an older file opens. The grip then does not move the
+  row, and its tooltip says why.
 - TRG-199: An own condition is true when its conditions are true, after its actions ran; Return true or false gives the result
   at once. An own value is what Return a value gives, else 0 (a warning when it has none). Each Return works only in its kind.
 - TRG-200: "The current player" in an own block is the current player of the place that uses it. A use outside For each player has the

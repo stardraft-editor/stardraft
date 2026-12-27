@@ -644,9 +644,8 @@ private:
         c.popClip();
     }
     // `s` at (x, y), the parts that the typed words found in the accent, the rest in `rest`.
-    void textRuns(draw::Canvas& c, const std::wstring& s, int x, int y, draw::Color rest) {
-        std::wstring low = s;
-        std::transform(low.begin(), low.end(), low.begin(), ::towlower);
+    void textRuns(draw::Canvas& c, const std::wstring& label, int x, int y, draw::Color rest) {
+        const std::wstring s = withoutCodes(label), low = searchText(s);
         std::vector<uint8_t> hit(s.size(), 0);
         for (const auto& w : words_)
             if (const size_t at = w.empty() ? std::wstring::npos : low.find(w); at != std::wstring::npos)

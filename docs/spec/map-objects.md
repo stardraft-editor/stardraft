@@ -255,27 +255,36 @@ except that layers are flattened into the sections.
 
 ### Map notes
 
-- OBJ-127: Map notes are lines, shapes and texts that the user draws over the terrain to plan the map. The Notes mode
+- OBJ-127: Map notes are lines, shapes, texts and images that the user puts over the terrain to plan the map. The Notes mode
   (Shift+D, the pen in the mode bar) makes and changes them; they show over everything on the map in every mode, until
   View > Map content > Notes (also on the Display card and in the Notes panel) hides them. They never change the
   terrain, and the game does not read them.
 - OBJ-128: The notes are one file in the map's archive (`stardraft\map-notes.json`, FMT-95). They are saved with the map,
-  and each change is one undo step (a drag of a slider in the panel is one too). Resize and move of the whole map move them
+  its images in files next to it, and each change is one undo step (a drag of a slider in the panel is one too). Resize and move of the whole map move them
   with the terrain. An export leaves them out, unless "keep in export" is on for the file.
 - OBJ-129: The tools are Select, Brush, Erase, Line, Contour, Polygon, Rectangle, Ellipse and Diamond (each also filled)
   and Text, with the keys and the Shift rules of Terrain's tools. The panel has the color, the thickness, how much of the color is
   inside a closed shape, and a text's size, background and shadow. They are for the next note and for the selected ones,
   and stay after StarDraft closes. Alt+click uses the color of a note; Alt+wheel sets the thickness, the Erase brush size or the text size.
-- OBJ-130: The lines, the shapes and the Erase brush repeat with the map's symmetry. Each copy is a note of its own. Texts have
-  no copies.
+- OBJ-130: The lines, the shapes and the Erase brush repeat with the map's symmetry. Each copy is a note of its own. Texts and
+  images have no copies.
 - OBJ-131: Erase cuts the part of a line that is under it. A closed shape becomes an open line, and loses its fill. A
-  text that it touches goes.
+  text that it touches goes. Images, hidden notes and locked notes do not change.
 - OBJ-132: A text is typed at its place on the map: Enter makes a new line; Esc, Ctrl+Enter or a click on the map ends
   it. An empty text is deleted. It has a shadow, or a background in its color with black or white letters. Zoomed out, a new text gets
   a size that is readable at that zoom.
 - OBJ-133: Select picks a note by a click or a box; a drag or the arrow keys move the selected notes. Cut, copy, paste,
   duplicate, delete and Select all work on them; the copied notes can be pasted into another map.
 - OBJ-134: Notes that a newer version of StarDraft made are kept in the file and not shown or changed.
+- OBJ-135: An image comes from the + button in the Notes panel, Add image in the map's menu, or a picture file dropped on the
+  window in Notes mode. It goes under all the notes, centered, in the largest size that fits the map, with the last transparency that
+  the user set (50% at first; 0% is solid, 100% is invisible). A corner of a selected image changes its size with its
+  proportions (Shift: without them); Fit to map gives it the map's size.
+- OBJ-136: The Notes list in the panel has a row for each note, the top one first: a click selects (Ctrl and Shift as in
+  the other lists), a drag changes the order, F2 renames. Bring to front and Send to back are in the note's menu.
+- OBJ-137: The eye in the list hides a note for this user only (map data, FMT-93): no undo step, and the file's notes do not change.
+  The lock is a part of the note: a locked note is not picked, moved, resized, erased or deleted. Its look can change when
+  the list selects it.
 
 ### Overlays
 
@@ -483,7 +492,7 @@ Other files of this area:
   `map-protect-undo`, `map-locmenu-find` (OBJ-100, OBJ-101, OBJ-102), `map-dialog-decorate`, `map-decorate-options`,
   `map-decorate-card`, `map-decorate-cancel` (OBJ-105, OBJ-106).
 
-- Map notes: `tools/tests/map_notes_test.cpp`, `collab_test.cpp` (notes in a shared map); snapshot cases `map-notes-draw`, `map-notes-text`,
+- Map notes: `tools/tests/map_notes_test.cpp`, `collab_test.cpp` (notes in a shared map); snapshot cases `map-notes-draw`, `map-notes-image`, `map-notes-text`,
   `map-notes-select`.
 
 ## Open questions

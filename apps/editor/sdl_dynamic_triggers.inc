@@ -1064,7 +1064,7 @@ private:
         for (const std::string& n : names) items.push_back({widen(n), tr(L"Names"), "$" + n});
         switch (type) {
             case DynType::Unit:
-                for (int u = 0; u < 228; ++u) items.push_back({numberedLabel(u, unitDisplayName(u)), L"", std::to_string(u)});
+                for (int u = 0; u < 228; ++u) items.push_back({numberedLabel(u, unitDisplayName(u)), L"", std::to_string(u), "", -1, L"", unitSearchNames(u)});
                 items.push_back({tr(L"Any unit"), L"", "229"});
                 items.push_back({tr(L"Men"), L"", "230"});
                 items.push_back({tr(L"Buildings"), L"", "231"});
@@ -1377,7 +1377,7 @@ private:
                 for (const DynChoice& c : dynamicPlayers()) out.push_back({tr(widen(c.text)), L"", c.value});
                 break;
             case DynType::Unit:
-                for (int u = 0; u < 228; ++u) out.push_back({numberedLabel(u, unitDisplayName(u)), L"", std::to_string(u)});
+                for (int u = 0; u < 228; ++u) out.push_back({numberedLabel(u, unitDisplayName(u)), L"", std::to_string(u), "", -1, L"", unitSearchNames(u)});
                 out.push_back({tr(L"Any unit"), L"", "229"});
                 out.push_back({tr(L"Men"), L"", "230"});
                 out.push_back({tr(L"Buildings"), L"", "231"});

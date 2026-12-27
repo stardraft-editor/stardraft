@@ -229,6 +229,14 @@ void run() {
     check(kind("hitpoints < 40") == int(K::Compare) && kind("burrowed == false") == int(K::Flag) && kind("blind && cloaked") == int(K::Group) && kind("blind == cloaked") == int(K::Text) && kind("hitpoints") == -1 &&
               kind("blind && ") == -1 && kind("blind && cloaked || disabled") == -1 && kind("") == -1 && kind("kills > 1 == true") == -1 && mp::conditionParts("burrowed == false")->negated && mp::numberParts("5 + kills")->kind == K::Text && mp::numberParts("-5")->number == -5 && mp::numberParts("0x1F")->number == 31,
           "mtl: the kinds of the parts");
+    const auto n = [](const char* s) { const auto a = mp::numberParts(s); return a && a->kind == K::Number ? a->number : 99; };
+    check(n("0xFFFFFFF6") == -10 && n("-0xFFFFFFF6") == 10 && n("0x80000000") == -2147483648LL && n("0x7FFFFFFF") == 2147483647 && n("-10") == -10 && !mp::numberParts("4294967285") &&
+              mp::lineProblemOf("aura", "hp_regen", "0xFFFFFFF6").empty() && !mp::lineProblemOf("aura", "hp_regen", "4294967285").empty() && mp::lineProblemOf("aura", "hp_regen", "-11").empty(),
+          "mtl: a number has 32 bits with a sign");
+    const auto part = [](const char* s, size_t k) { return mp::withTuplePart(s, k, "9"); };
+    check(part("(0.3333, 3.0, 1)", 1) == "(0.3333, 9, 1)" && part("( 0.3333,3.0 ,1.25 )", 0) == "( 9,3.0 ,1.25 )" && part("(1, 2, 3)", 2) == "(1, 2, 9)" && part("(min(1, 2), kills, 3,)", 0) == "(9, kills, 3,)" &&
+              part("(min(1, 2), kills, 3,)", 1) == "(min(1, 2), 9, 3,)" && part("(1, 2, 3,)", 3) == "(1, 2, 3,)" && part("(1, 2)", 2) == "(1, 2)" && part("none", 0) == "none",
+          "mtl: one part of a color, the rest of the text stays");
     // The line of a condition in the file: the rest stays as it is.
     const std::string ini = "; a = b\r\n[upgrade.1.level.0]\r\nunits = 1\r\n# the condition\r\n  condition  =  hitpoints<40 && ( !burrowed )  \r\nhp_regen = 2 ; 3\r\n";
     const auto line = mp::sections(ini)[0].lines[1];

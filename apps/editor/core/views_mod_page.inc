@@ -126,16 +126,14 @@ inline std::wstring tintNumber(float v, int decimals = 2) {
     std::swprintf(b, 32, L"%.*f", decimals, double(v));
     return b;
 }
-inline std::string tintText(const std::array<float, 3>& rgb) {
-    const auto part = [](float v) {  // (as few digits as it needs: 0.5, 1.0, 0.333)
-        char b[32];
-        std::snprintf(b, sizeof b, "%.3f", double(v));
-        std::string s = b;
-        while (s.back() == '0' && s[s.size() - 2] != '.') s.pop_back();
-        return s;
-    };
-    return "(" + part(rgb[0]) + ", " + part(rgb[1]) + ", " + part(rgb[2]) + ")";
+inline std::string tintPart(float v) {  // (as few digits as it needs: 0.5, 1.0, 0.333)
+    char b[32];
+    std::snprintf(b, sizeof b, "%.3f", double(v));
+    std::string s = b;
+    while (s.back() == '0' && s[s.size() - 2] != '.') s.pop_back();
+    return s;
 }
+inline std::string tintText(const std::array<float, 3>& rgb) { return "(" + tintPart(rgb[0]) + ", " + tintPart(rgb[1]) + ", " + tintPart(rgb[2]) + ")"; }
 inline std::array<float, 3> tintOf(const std::string& text) {
     std::array<float, 3> v{1, 1, 1};
     const char* p = text.c_str();
@@ -148,6 +146,18 @@ inline std::array<float, 3> tintOf(const std::string& text) {
     }
     return v;
 }
+// The color's text with the parts of `rgb` that are other ones; the rest of the text stays.
+inline std::string tintInto(std::string text, const std::array<float, 3>& rgb) {
+    const std::array<float, 3> was = tintOf(text);
+    for (size_t k = 0; k < 3; ++k)
+        if (rgb[k] != was[k]) text = mp::withTuplePart(text, k, tintPart(rgb[k]));
+    return text;
+}
+// The text of a color of the settings: the file's, else what the game has.
+inline std::string tintNow(const mp::Setting& s, const std::string& ini) {
+    const auto now = mp::value(ini, s.section, s.key);
+    return now && mp::valueProblem(s, *now).empty() ? *now : s.hint;
+}
 // The color as it is on a light gray.
 inline void tintSwatch(draw::Canvas& c, draw::Rect r, const std::array<float, 3>& rgb) {
     const auto b = [](float v) { return uint8_t(std::clamp(v * 160.0f, 0.0f, 255.0f)); };
@@ -156,9 +166,13 @@ inline void tintSwatch(draw::Canvas& c, draw::Rect r, const std::array<float, 3>
 inline std::string lightingInto(std::string ini, const mp::Lighting& l) {
     const mp::Lighting was = mp::lighting(ini).value_or(mp::Lighting{});
     const std::array<float, 3> white{1, 1, 1};
-    // (a value that does not change keeps its text; white and no cycle are the defaults)
-    if (l.start != was.start) ini = mp::withValue(ini, "lighting", "start", l.start == white ? std::nullopt : std::optional<std::string>(tintText(l.start)));
-    if (l.end != was.end) ini = mp::withValue(ini, "lighting", "end", l.end == white ? std::nullopt : std::optional<std::string>(tintText(l.end)));
+    // (a value that does not change keeps its text, and so do its parts; white and no cycle are the defaults)
+    const auto into = [&](const char* key, const std::array<float, 3>& before, const std::array<float, 3>& now) {
+        const std::string text = mp::value(ini, "lighting", key).value_or("");
+        ini = mp::withValue(ini, "lighting", key, now == white ? std::nullopt : std::optional<std::string>(!text.empty() && tintOf(text) == before ? tintInto(text, now) : tintText(now)));
+    };
+    if (l.start != was.start) into("start", was.start, l.start);
+    if (l.end != was.end) into("end", was.end, l.end);
     if (l.cycle != was.cycle) ini = mp::withValue(ini, "lighting", "cycle", l.cycle ? std::optional<std::string>(std::to_string(l.cycle)) : std::nullopt);
     return ini;
 }
@@ -282,8 +296,8 @@ public:
                 part_.name(r, s.key, tr(widen(s.name)));
                 std::wstring text = now ? widen(*now) : tr(L"Default");
                 if (s.type == mp::SettingType::Color) {
-                    std::array<float, 3> rgb = tintOf(now && mp::valueProblem(s, *now).empty() ? *now : s.hint);
-                    if (drag_ == int(k)) rgb = dragRgb_, text = widen(tintText(rgb));
+                    std::array<float, 3> rgb = tintOf(tintNow(s, gModPage.ini));
+                    if (drag_ == int(k)) rgb = dragRgb_, text = widen(tintInto(tintNow(s, gModPage.ini), rgb));
                     const int right = r.right - scale(6) - scale(150), left = ModSettingsPart::controlLeft(r.left);
                     tintSwatch(c, {right - scale(34), r.top + scale(6), right - scale(8), r.bottom - scale(6)}, rgb);
                     const int each = (right - scale(42) - left) / 3;
@@ -331,7 +345,7 @@ public:
             if (e.kind == draw::MouseKind::Up) {
                 const mp::Setting& s = mp::settings()[size_t(std::exchange(drag_, -1))];
                 if (draw::Host* h = host()) h->capture(*this, false);
-                if (dragRgb_ != dragFrom_) modPageEdit(tr(widen(s.name)), mp::withValue(gModPage.ini, s.section, s.key, tintText(dragRgb_)));
+                if (dragRgb_ != dragFrom_) modPageEdit(tr(widen(s.name)), mp::withValue(gModPage.ini, s.section, s.key, tintInto(tintNow(s, gModPage.ini), dragRgb_)));
             }
             return invalidate(), true;
         }
@@ -526,8 +540,9 @@ private:
     }
     void stepSlide(const Slide& s, int by) {
         auto rgb = s.rgb;
-        rgb[size_t(s.part)] = std::clamp(tintStep(rgb[size_t(s.part)] + float(by) * 0.05f), 0.0f, kTintMax);
-        if (rgb != s.rgb) write(size_t(s.setting), std::string(gModPage.ini), tintText(rgb), true);
+        float& v = rgb[size_t(s.part)];
+        v = std::clamp(tintStep(v + float(by) * 0.05f), std::min(0.0f, v), std::max(kTintMax, v));  // (a value past the slider's end does not jump to it)
+        if (rgb != s.rgb) write(size_t(s.setting), std::string(gModPage.ini), tintInto(tintNow(mp::settings()[size_t(s.setting)], gModPage.ini), rgb), true);
     }
 
     void heading(draw::Canvas& c, int x, int& y, int w, const std::wstring& text, int px) {

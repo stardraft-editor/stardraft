@@ -683,6 +683,10 @@ bool UnitSprites::loadTables(const GameData& data, Tables t, std::string& error)
         std::vector<uint8_t> px = decodePcx(tunit, w, h);
         playerColors_.assign(px.begin(), px.begin() + std::min<size_t>(px.size(), size_t(w)));
     }
+    if (Bytes select; data.readFile("game\\tselect.pcx", select, error)) {
+        int w = 0, h = 0;
+        selectionColors_ = decodePcx(select, w, h);
+    }
     if (Bytes mini; data.readFile("game\\tminimap.pcx", mini, error)) {
         int w = 0, h = 0;
         minimapColors_ = decodePcx(mini, w, h), minimapWidth_ = w;
@@ -1268,7 +1272,7 @@ void UnitSprites::drawImage(Sprite& s, int image, int frame, bool flip, uint8_t 
             if (blend == Blend::Glow) {
                 // Additive: brightens what is under it.
                 Rgb c{};
-                if (!glowColor(image, idx, ts, c)) continue;
+                if (!glowColor(image, raw, ts, c)) continue;  // (the table's row: no player color)
                 uint8_t* d = &s.rgba[(size_t(py) * s.width + px) * 4];
                 d[0] = uint8_t(std::min(255, d[0] + c.r)), d[1] = uint8_t(std::min(255, d[1] + c.g)), d[2] = uint8_t(std::min(255, d[2] + c.b));
                 d[3] = std::max<uint8_t>(d[3], std::max({c.r, c.g, c.b}));

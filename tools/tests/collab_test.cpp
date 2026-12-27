@@ -160,8 +160,13 @@ static MapNotes notesOf(const Editor& e) {
 }
 static void setNotes(Editor& e, MapNotes n) {
     n.giveIds();
-    if (n.items.empty()) e.removeArchiveFile(kMapNotesFile);
-    else e.setArchiveFiles({{kMapNotesFile, n.serialize()}});
+    std::vector<std::string> gone;  // (the pictures that no note uses go, as in the editor)
+    std::set<std::string> used;
+    for (uint32_t id : notePictures(n.items)) used.insert(notePictureFile(id));
+    for (const ArchiveFile& f : e.archiveFiles())
+        if (isNotePictureFile(f.name) && !used.count(f.name)) gone.push_back(f.name);
+    if (n.items.empty()) gone.push_back(kMapNotesFile), e.removeArchiveFiles(gone);
+    else e.setArchiveFiles({{kMapNotesFile, n.serialize()}}, gone);
 }
 static void addNote(Editor& e, int x, int y, const char* text = nullptr) {
     MapNotes n = notesOf(e);
@@ -1039,6 +1044,52 @@ int main(int argc, char** argv) {
         std::erase_if(less.items, [&](const MapNote& n) { return n.id == line; });
         setNotes(*a.ed, less);
         CHECK(all(4), "notes: Ann deletes the host's line");
+        // An image: its picture goes with it once, stays while a note uses it, and goes with the last one.
+        const auto withPicture = [&](size_t notes, size_t pictures) {
+            return waitFor([&] {
+                for (Editor* e : {hostEd.get(), a.ed.get(), b.ed.get()}) {
+                    size_t n = 0;
+                    for (const ArchiveFile& f : e->archiveFiles()) n += isNotePictureFile(f.name);
+                    if (n != pictures || notesOf(*e).items.size() != notes) return false;
+                }
+                return sameMap(*a.ed, *hostEd) && sameMap(*b.ed, *hostEd);
+            });
+        };
+        const auto addImage = [&](Editor& e, uint8_t shade) {
+            std::vector<uint8_t> px(64 * 64 * 4, shade);
+            for (size_t i = 0; i < px.size(); i += 4) px[i + 3] = 255;
+            Bytes picture;
+            makeNotePicture(px.data(), 64, 64, picture);
+            MapNotes n = notesOf(e);
+            MapNote m;
+            m.kind = MapNote::Kind::Image, m.picture = notePictureId(picture), m.w = m.h = 2048, m.transparency = 50, m.name = "Sketch", m.locked = true;
+            n.items.push_back(m);
+            n.reorder({int(n.items.size()) - 1}, 0);
+            n.giveIds();
+            e.setArchiveFiles({{notePictureFile(m.picture), picture}, {kMapNotesFile, n.serialize()}});
+            return n.items.front().id;
+        };
+        const uint32_t image = addImage(*a.ed, 90);
+        CHECK(withPicture(5, 1) && notesOf(*b.ed).items.front().id == image, "notes: Ann adds an image under the others: all have it and its picture");
+        MapNotes twice = notesOf(*hostEd);
+        MapNote copy = twice.items.front();
+        copy.id = 0, copy.x = 100, copy.level = twice.items.back().level;
+        twice.items.push_back(copy);
+        setNotes(*hostEd, twice);
+        CHECK(withPicture(6, 1), "notes: the host copies the image: one picture");
+        MapNotes order = notesOf(*hostEd);
+        const uint32_t second = order.items[1].id;
+        order.reorder({1}, order.items.size());
+        setNotes(*hostEd, order);
+        CHECK(waitFor([&] { return notesOf(*a.ed).items.back().id == second && notesOf(*b.ed) == notesOf(*hostEd); }) && withPicture(6, 1), "notes: a new order reaches all");
+        a.ed->undo(1), a.s->afterUndo();
+        CHECK(withPicture(5, 1), "notes: Ann's undo of her image leaves the host's copy and the picture");
+        a.ed->redo(1), a.s->afterUndo();
+        CHECK(withPicture(6, 1), "notes: and her redo brings hers back");
+        MapNotes none = notesOf(*hostEd);
+        std::erase_if(none.items, [](const MapNote& n) { return n.kind == MapNote::Kind::Image; });
+        setNotes(*hostEd, none);
+        CHECK(withPicture(4, 0), "notes: the images go, and the picture with them");
         addNote(*b.ed, 10, 10);
         CHECK(waitFor([&] { return b.lastStatus.find("View only") != std::string::npos; }) && all(4), "notes: Bob can only view: his is taken back");
         Bytes evil = cb::readNotes(*hostEd);

@@ -6050,7 +6050,11 @@ field of images.dat	поле из images.dat
 field of upgrades.dat	поле из upgrades.dat
 field of techdata.dat	поле из techdata.dat
 field of orders.dat	поле из orders.dat
-The value that a new use of the block starts with. Each use has its own value.	Значение, с которого начинается новое использование блока. У каждого использования своё значение.
+Uses	Использований
+A new use of the block starts with this value and can change it	Новое использование блока начинается с этого значения и может его изменить
+Values in this block that use the parameter	Значения в этом блоке, которые используют параметр
+No value in this block uses the parameter	Ни одно значение в этом блоке не использует параметр
+The sentence sets the order	Порядок задаёт фраза
 How a use of the block reads in a trigger. Click to write it, with each parameter where you want it.	Как использование блока читается в триггере. Нажмите, чтобы написать фразу и поставить каждый параметр, где нужно.
 Sentence   {name}: the place of a parameter; empty: the usual sentence	Фраза   {name}: место параметра; пусто: обычная фраза
 An upgrade's stat	Характеристика улучшения
@@ -6553,3 +6557,40 @@ Duplicated %d note	Дублировано заметок: %d
 Duplicated %d notes	Дублировано заметок: %d
 Changed %d note	Изменено заметок: %d
 Changed %d notes	Изменено заметок: %d
+Add image…	Добавить изображение…
+Add an image to the notes	Добавить изображение в заметки
+Added the image	Изображение добавлено
+Bring to front	На передний план
+Send to back	На задний план
+Brought to the front	Перемещено на передний план
+Sent to the back	Перемещено на задний план
+Changed the image size	Размер изображения изменён
+Changed the note order	Порядок заметок изменён
+Could not add the image. 	Не удалось добавить изображение. 
+Delete the selected notes (Del)	Удалить выбранные заметки (Del)
+Drag a corner	Тянуть за угол
+Drag to change the order	Перетащите, чтобы изменить порядок
+No notes. Draw on the map or add an image.	Заметок нет. Рисуйте на карте или добавьте изображение.
+Fit to map	По размеру карты
+Hid %d note	Скрыто заметок: %d
+Hid %d notes	Скрыто заметок: %d
+Showed %d note	Показано заметок: %d
+Showed %d notes	Показано заметок: %d
+Locked %d note	Заблокировано заметок: %d
+Locked %d notes	Заблокировано заметок: %d
+Unlocked %d note	Разблокировано заметок: %d
+Unlocked %d notes	Разблокировано заметок: %d
+Hide the note	Скрыть заметку
+Show the note	Показать заметку
+Lock the note	Заблокировать заметку
+Unlock the note	Разблокировать заметку
+The note is locked	Заметка заблокирована
+The notes are locked	Заметки заблокированы
+Image in the notes	Изображение в заметках
+Rename note	Переименовать заметку
+Renamed the note	Заметка переименована
+StarDraft 2 cannot read the file.	StarDraft 2 не может прочитать файл.
+The file is too large.	Файл слишком большой.
+The image is too large.	Изображение слишком большое.
+Use a PNG, JPEG, BMP or GIF file.	Используйте файл PNG, JPEG, BMP или GIF.
+The transparency of the selected image	Прозрачность выбранного изображения

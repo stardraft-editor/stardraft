@@ -11,9 +11,8 @@
 // A row's text with the typed words in the accent (as the quick search shows them): each piece of the text is drawn at
 // its place, the matched ones in the accent. Draws in `r`, vertically centered.
 void drawMatched(stardraft::draw::Canvas& c, stardraft::draw::Rect r, const std::wstring& label, const std::vector<std::wstring>& words, stardraft::draw::Color normal) {
-    const std::wstring text = tr(label);  // (in the language in use: the letters are drawn one by one, so the text call cannot translate them)
-    std::wstring low = text;
-    std::transform(low.begin(), low.end(), low.begin(), ::towlower);
+    const std::wstring text = withoutCodes(tr(label));  // (in the language in use: the letters are drawn one by one, so the text call cannot translate them)
+    const std::wstring low = searchText(text);
     std::vector<uint8_t> hit(text.size(), 0);
     for (const auto& w : words)
         if (const size_t at = w.empty() ? std::wstring::npos : low.find(w); at != std::wstring::npos)
@@ -56,7 +55,7 @@ inline std::vector<std::wstring> listPickWords(const std::wstring& typed) {
     return words;
 }
 
-// The rows a search shows: each item whose label, detail and section have every word, a heading before each new section.
+// The rows a search shows: each item whose label, detail, section and other words (`more`) have every word, a heading before each new section.
 struct ListPickRows {
     std::vector<int> shown;  // indices into the items; -1 - n: the section heading n
     std::vector<std::wstring> headings;
@@ -68,8 +67,7 @@ inline ListPickRows listPickRows(const std::vector<ListPickItem>& items, const s
     bool exact = false;  // (a typed number is an item's value: "16" finds the option 16, GitHub 382)
     const bool number = words.size() == 1 && !words[0].empty() && std::all_of(words[0].begin(), words[0].end(), [](wchar_t c) { return c >= L'0' && c <= L'9'; });
     for (size_t i = 0; i < items.size(); ++i) {
-        std::wstring hay = items[i].label + L" " + items[i].detail + L" " + items[i].section;
-        std::transform(hay.begin(), hay.end(), hay.begin(), ::towlower);
+        const std::wstring hay = searchText(items[i].label + L" " + items[i].detail + L" " + items[i].section + L" " + items[i].more);
         bool ok = true;
         for (const auto& w : words) ok &= hay.find(w) != std::wstring::npos;
         const bool value = number && narrow(words[0]) == items[i].value;

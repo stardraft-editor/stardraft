@@ -252,6 +252,7 @@ private:
         if (name == kLayersFile || name == kLayersBaseFile || name == kLayersCheckFile) return L"Layers";
         if (name == kNotesFile) return L"Notes";
         if (name == kMapNotesFile) return L"Drawn notes";
+        if (isNotePictureFile(name)) return L"Image in the notes";
         if (name == kHistoryFile) return L"Map history";
         if (name == kMapSettingsFile) return L"Map settings";
         if (name == kExportListFile) return L"Export settings";

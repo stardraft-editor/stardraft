@@ -647,6 +647,7 @@ inline void ctPickValue(CtPageHost& h, int pi, const draw::View& from, draw::Poi
     for (const auto& [value, label] : ctChoices(h, p.kind, v, p.field)) {
         ListPickItem it;
         it.label = ctNumberedChoice(h, p.kind, value, label), it.value = std::to_string(value);
+        if (p.kind == ClassicKind::Unit) it.more = unitSearchNames(int(value) >= 228 && value <= 232 ? -1 : int(value));  // (228 to 232: the groups)
         items.push_back(std::move(it));
     }
     std::string picked;

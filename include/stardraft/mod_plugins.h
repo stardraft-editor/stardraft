@@ -69,6 +69,7 @@ std::vector<SettingSection> sections(const std::string& ini);
 // Each change writes only its own lines: the rest, comments too, stays.
 std::string withLineValue(const std::string& ini, int line, const std::string& value);
 std::string withoutLine(const std::string& ini, int line);
+std::string withTuplePart(const std::string& value, size_t part, const std::string& now);  // "(16, 252, 24)": one of its parts; the same text when it has no such part
 std::string withNewLine(const std::string& ini, const SettingSection& in, const std::string& key, const std::string& value);  // after its last value
 std::string withSectionName(const std::string& ini, const SettingSection& s, const std::string& name);
 std::string withNewSection(const std::string& ini, const std::string& name, const std::vector<std::pair<std::string, std::string>>& values, int after = -1);  // after the values of the section at that line (-1: at the end)

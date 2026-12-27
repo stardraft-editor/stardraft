@@ -6065,7 +6065,11 @@ field of images.dat	images.dat의 필드
 field of upgrades.dat	upgrades.dat의 필드
 field of techdata.dat	techdata.dat의 필드
 field of orders.dat	orders.dat의 필드
-The value that a new use of the block starts with. Each use has its own value.	블록을 새로 사용할 때 처음에 들어가는 값입니다. 사용하는 곳마다 값이 따로 있습니다.
+Uses	사용 횟수
+A new use of the block starts with this value and can change it	블록을 새로 사용하면 이 값으로 시작하며, 사용하는 곳에서 바꿀 수 있습니다
+Values in this block that use the parameter	이 블록에서 매개변수를 사용하는 값의 수
+No value in this block uses the parameter	이 블록에는 매개변수를 사용하는 값이 없습니다
+The sentence sets the order	문장이 순서를 정합니다
 How a use of the block reads in a trigger. Click to write it, with each parameter where you want it.	트리거에서 블록이 어떤 문장으로 보이는지입니다. 클릭해서 문장을 쓰고 매개변수를 원하는 곳에 넣으세요.
 Sentence   {name}: the place of a parameter; empty: the usual sentence	문장   {name}: 매개변수의 자리, 비워 두면 기본 문장
 An upgrade's stat	업그레이드 능력치
@@ -6568,3 +6572,40 @@ Duplicated %d note	메모 %d개를 복제했습니다
 Duplicated %d notes	메모 %d개를 복제했습니다
 Changed %d note	메모 %d개를 바꿨습니다
 Changed %d notes	메모 %d개를 바꿨습니다
+Add image…	이미지 추가…
+Add an image to the notes	메모에 이미지를 추가합니다
+Added the image	이미지를 추가했습니다
+Bring to front	맨 앞으로 가져오기
+Send to back	맨 뒤로 보내기
+Brought to the front	맨 앞으로 가져왔습니다
+Sent to the back	맨 뒤로 보냈습니다
+Changed the image size	이미지 크기를 바꿨습니다
+Changed the note order	메모 순서를 바꿨습니다
+Could not add the image. 	이미지를 추가하지 못했습니다. 
+Delete the selected notes (Del)	선택한 메모를 삭제합니다 (Del)
+Drag a corner	모서리 끌기
+Drag to change the order	끌어서 순서를 바꿉니다
+No notes. Draw on the map or add an image.	메모가 없습니다. 맵에 그리거나 이미지를 추가하세요.
+Fit to map	맵에 맞추기
+Hid %d note	메모 %d개를 숨겼습니다
+Hid %d notes	메모 %d개를 숨겼습니다
+Showed %d note	메모 %d개를 표시했습니다
+Showed %d notes	메모 %d개를 표시했습니다
+Locked %d note	메모 %d개를 잠갔습니다
+Locked %d notes	메모 %d개를 잠갔습니다
+Unlocked %d note	메모 %d개의 잠금을 풀었습니다
+Unlocked %d notes	메모 %d개의 잠금을 풀었습니다
+Hide the note	메모를 숨깁니다
+Show the note	메모를 표시합니다
+Lock the note	메모를 잠급니다
+Unlock the note	메모 잠금을 풉니다
+The note is locked	메모가 잠겨 있습니다
+The notes are locked	메모가 잠겨 있습니다
+Image in the notes	메모의 이미지
+Rename note	메모 이름 바꾸기
+Renamed the note	메모 이름을 바꿨습니다
+StarDraft 2 cannot read the file.	StarDraft 2가 파일을 읽을 수 없습니다.
+The file is too large.	파일이 너무 큽니다.
+The image is too large.	이미지가 너무 큽니다.
+Use a PNG, JPEG, BMP or GIF file.	PNG, JPEG, BMP 또는 GIF 파일을 사용하세요.
+The transparency of the selected image	선택한 이미지의 투명도

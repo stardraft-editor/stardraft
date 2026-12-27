@@ -204,6 +204,9 @@ CASES += [
                          "--drag", "600,400-1000,400", "--wait", "200"], "map"),
     ("map-classictrig", ["--workspace", "classictriggers", "--classictrig", "1:1:0"], "map"),
     # Edit as text: the Classic triggers in SCMDraft's text, the caret at the selected trigger (core/views_classic_text.inc)
+    # TRG-239: a unit is found by each of its names, a color code in the custom name too; in a project also by its own name.
+    ("map-unitsearch", ["--mode", "units", "--check", "unitsearch"], "map"),
+    ("project-unitsearch", ["--workspace", "triggers", "--check", "unitsearch"], "project"),
     ("map-classictext", ["--workspace", "classictriggers", "--classictrig", "2:1:0", "--classictext"], "map"),
     # TRG-179, TRG-196: the code pane's text replaced by one trigger and applied (Ctrl+Enter); an error, which stays in the
     # pane while another workspace shows and does not go into the map; Undo with the text applied.
@@ -284,6 +287,9 @@ CASES += [
     # map's terrain, in SD, HD2 and HD; each line says how it looks against the usual Dragoon and the bare terrain, and the
     # pictures go to {newdir}/drawfuncs-<sd|hd2|hd>.png (apps/editor/sdl_map_image.inc: sdlDrawFuncsCheck).
     ("map-drawfuncs", ["--check", "drawfuncs:{newdir}"], "map"),
+    # The same functions in the Data workspace's SD pictures, and each remapping (apps/editor/sdl_data.inc: sdlImageLooksCheck):
+    # each line says how many of the image's pixels change; the pictures go to {newdir}/imagelooks.png.
+    ("map-imagelooks", ["--check", "imagelooks:{newdir}"], "map"),
     # The free desktops (Linux, sdl_xdg.inc): the app id (the .desktop file's name, also SDL's), the XDG folders, what
     # the desktop has (the session bus, the portal, the notification server) and the recently used files' entry of the
     # map, written two times into {newdir} (one entry, its count 2). Elsewhere one line says that it is Linux only.
@@ -580,6 +586,10 @@ CASES += [
     ("map-notes-text", ["--mode", "notes", "--key", "Shift+T", "--click", "600,300", "--type", "Third base", "--key", "Enter", "--type", "watch the cliff", "--key", "Esc"], "map"),
     ("map-notes-select", ["--mode", "notes", "--key", "B", "--drag", "480,250-700,400", "--key", "V", "--drag", "590,325-690,425", "--key", "Ctrl+C", "--key", "Ctrl+V",
                           "--key", "Del"], "map"),
+    # OBJ-135: a picture dropped in Notes mode goes on the map (the drop comes before the other inputs), a line is drawn over it;
+    # Select: a drag moves the image, Undo puts it back.
+    ("map-notes-image", ["--mode", "notes", "--drop", "{wirepng}", "--key", "B", "--drag", "480,250-700,400", "--key", "V",
+                         "--drag", "800,450-840,480", "--key", "Ctrl+Z"], "map"),
     # A stack of units (Options > Units > Allow stacking): three Marines placed at one point of open ground
     # (700,650); the status bar counts the three under the mouse. Alt+click there: the list of the three, Down and
     # Enter select the second; Alt+click again, Down and Shift+Enter add the third. A click again at the same point
@@ -1156,8 +1166,11 @@ CASES += [
     ("mod-set-condition", ["--gamemod", "{setmod}", "--workspace", "project", "--size", "1300x900", "--click", "323,196", "--click", "200,240", "--click", "550,372:Pick0", "--click", "555,372:Pick1",
                            "--wheel", "502,372,0,1", "--wheel", "502,372,0,1", "--key", "Ctrl+Z", "--rclick", "378,372"], "data"),
     ("mod-set-auras", ["--gamemod", "{setmod}", "--workspace", "project", "--size", "1300x900", "--click", "393,196", "--click", "200,240"], "data"),
-    # Duplicate on a level of an upgrade: the copy has the next free level.
+    # Duplicate on a level of an upgrade: the copy has the same level. And a step of the wheel to a level that another section has.
     ("mod-set-level-copy", ["--gamemod", "{setmod}", "--workspace", "project", "--size", "1300x900", "--click", "323,196", "--click", "200,243", "--rclick", "250,283:0"], "data"),
+    ("mod-set-level-same", ["--gamemod", "{setmod}", "--workspace", "project", "--size", "1300x900", "--click", "323,196", "--click", "200,243", "--wheel", "172,444,0,-1"], "data"),
+    # "Open iscript.txt": the Files page shows it, also the first time.
+    ("mod-page-iscript", ["--gamemod", "{newdir}", "--workspace", "project", "--size", "1300x900", "--click", "179,196", "--click", "95,301", "--wait", "500", "--click", "140,340", "--wait", "1500"], "data"),
     ("mod-set-tooltips", ["--gamemod", "{setmod}", "--workspace", "project", "--size", "1300x900", "--click", "457,196", "--click", "200,240"], "data"),
     ("mod-set-tooltip-text", ["--gamemod", "{setmod}", "--workspace", "project", "--size", "1300x900", "--click", "457,196", "--click", "200,240", "--popclick", "450,341"], "data"),
     ("mod-page-colors", ["--gamemod", "{lightmod}", "--workspace", "project", "--size", "1300x1000", "--click", "248,196", "--wheel", "400,600,0,-20",
@@ -2352,6 +2365,25 @@ click 480,378
 wait 100
 type cooldown
 key Enter
+wait 100
+""",
+    # TRG-240: a parameter dragged by its grip to the top; a sentence then sets the order, and the grip moves nothing; Undo of
+    # both; a trigger that uses the block.
+    "trigparams": """drag 379,271-379,206
+wait 100
+click 600,331
+wait 100
+key Ctrl+A
+type Pay {{minerals}} to {{who}}
+key Enter
+wait 100
+drag 379,271-379,206
+wait 100
+click 162,230
+wait 100
+key Ctrl+Z
+wait 100
+click 162,230
 wait 100
 """,
     "trigown": """click 200,110
@@ -5538,6 +5570,18 @@ def check_list(want):
     return check
 
 
+def check_own_params_order(output):
+    # The parameters after the drag, and after the sentence (the drag then changes nothing); the uses' values in each order.
+    orders = [m for m in re.findall(r"own action((?: \w+:\w+=\w+)+)", output)]
+    orders = [" ".join(re.findall(r"(\w+):", x)) for x in orders]
+    steps = [o for i, o in enumerate(orders) if i == 0 or orders[i - 1] != o]
+    if steps[:2] != ["unit who minerals", "minerals who unit"]:
+        return f"the orders are {steps}"
+    if "own:Reward(100,P1,0) own:Reward(250,P2,37)" not in output:
+        return "the uses do not have their values in the sentence's order"
+    return None if "own:Reward(0,P1,100) own:Reward(37,P2,250)" in output else "Undo did not bring the dragged order back"
+
+
 def check_campaign_list(output):
     """The mod's own mission list in its order: its first mission selected, moved down by one, and its race (SCR-98)."""
     last = re.findall(r"state: campaign: (\d+) missions.*?; list line (\d+)( hidden)? race (-?\d+); selected \"([^\"]*)\"", output)
@@ -5911,6 +5955,8 @@ CASES += [("typed-form", TIMERS + ["--trig", "0:0", "{typed}"], "map"),
           ("typed-holds", TIMERS + ["--trig", "0:2", "--trigpop", "var:4", "{typed}"], "map"),
           ("typed-default", TIMERS + ["--trig", "0:1", "--trigpop", "var:2", "{typed}"], "map"),
           ("own-blocks", TIMERS + ["--trig", "2:0", "{defense}"], "map"),
+          ("own-params", TIMERS + ["--trig", "0:0", "--move", "770,191", "{defense}"], "map"),
+          ("own-params-order", TIMERS + ["--trig", "0:0", "--script", "{script:trigparams}", "{ownorder}"], "map"),
           ("typed-blocks", TIMERS + ["--trig", "2:0", "{typed}"], "map"),
           ("typed-value", TIMERS + ["--trig", "2:0", "--trigsel", "1", "--trigpop", "2", "{typed}"], "map"),
           ("typed-local-value", TIMERS + ["--trig", "2:0", "--trigsel", "4", "--trigpop", "0", "{typed}"], "map"),
@@ -7420,6 +7466,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "data-triggers-own-field": lambda o: None if "field:Property:Weapon=minRange; reads Set {field} now" in o and "act.prop.weapon(0,$field,SetTo,15)" in o and "own:Tune(cooldown)" in o else "the field parameter or its sentence",
           "data-triggers-own": lambda o: None if ('"Score"; 1 conditions: cond.always(); 1 actions: act.return(times * 10); own value times:Number=0' in o
                                                   and '"New trigger"; 1 conditions: own:Is ready(); 1 actions: act.setresources(Add,[own:Score(0)],Ore,[own:Score(0)])' in o) else "the own blocks",
+          "own-params-order": check_own_params_order,
           "data-triggers-find-uses": lambda o: None if "blocks: own:New action*" in o else "the use is not selected",
           "map-file-watch-tabs": lambda o: None if re.search(r'tab 0 \(open\) "Blood Bath"\s+filewatch: tab 1 "Bottleneck"\s+filewatch: tab 2 "Road War"', o) else "the tabs are not as they were",
           "data-triggers-tree-gap": lambda o: None if "names: On map start: New trigger 2, New trigger, New trigger 2 2;" in o else "not 2, 1, 3",
@@ -7445,7 +7492,8 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-drag-select": check_box_select, "map-mode-unselect": check_mode_unselect, "map-drag-unit": check_drag_unit,
           "map-notes-draw": check_notes(None, None, "Added the line", None, None, None, None, "Added the shape", "Undo: Change the map notes", "Redo: Change the map notes"),
           "map-notes-text": check_notes(None, None, None, None, None, "Added the text"),
-          "map-notes-select": check_notes(None, "Added the line", None, "Moved 1 note", "Copied 1 note", "Pasted 1 note", "Deleted 1 note"), "map-doodad-place": check_doodad_place,
+          "map-notes-select": check_notes(None, "Added the line", None, "Moved 1 note", "Copied 1 note", "Pasted 1 note", "Deleted 1 note"),
+          "map-notes-image": check_notes(None, "Added the line", None, "Moved 1 note", "Undo: Change the map notes"), "map-doodad-place": check_doodad_place,
           "map-doodad-ghost": check_doodad_ghost, "map-doodad-ghost-copies": check_doodad_ghost_copies, "map-undo-hold": check_undo_hold, "map-sprite-place": check_sprite_place,
           "map-location-make": check_location_make, "map-terrain-brush": check_terrain_brush,
           "map-terrain-rect-paint": check_rect_paint, "map-terrain-paste": check_terrain_paste,
@@ -7465,6 +7513,8 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-paste-ghost-red": check_paste_ghost_red, "map-paste-placed": check_paste_placed, "map-paste-owner": check_paste_owner,
           "map-player-keys": check_player_keys, "map-terrain-keys": check_terrain_keys, "map-tabs": check_tabs, "map-quick-click": check_quick_click, "map-quick-typing": check_quick_typing, "map-terrain-brush-sizes": check_brush_sizes, "map-terrain-off-map": check_terrain_off_map, "map-terrain-paste-other-map": check_terrain_other_map, "map-units-paste-other-map": check_units_other_map,
           "newpage-create": check_newpage_create, "data-form-edits": check_data_edits, "mod-data-edit": check_mod_edit, "mod-page-edit": check_mod_page, "mod-set-edit": check_mod_set_edit,
+          "mod-set-level-same": lambda o: None if "problems=0 steps=1 page=3" in o else "the level of another section was refused",
+          "mod-page-iscript": lambda o: None if r'selected "scripts\iscript.txt" (mod' in o else "Files does not show the file",
           "map-mod": check_map_mod("0.50,0.75,1.50"), "map-mod-nolight": check_map_mod("0.50,0.75,1.50"),
           "mod-newmap": lambda o: None if "tabs=2/2" in o else "the new map has no tab",
           "mod-ai": lambda o: None if "aiscripts=1 sel=0 problems=0 " in o else "the mod does not have its script", "mod-data-typing": check_mod_typing, "mod-data-add": check_mod_add, "mod-sound-add": lambda o: None if "Priority=9" in o and o.count("Added sound 1144") else "the sound was not added",
@@ -9115,7 +9165,7 @@ def main():
         if os.path.exists(png):
             os.replace(png, png + ".old")  # (a PNG from an earlier run does not count; never deleted)
         cmd = [a.exe]
-        given = any("{map}" in x or "{project}" in x or x in ("{watchmap}", "{campaignmap}", "{timers}", "{typed}", "{defense}", "{heroes}") for x in args)  # (the path is in the options)
+        given = any("{map}" in x or "{project}" in x or x in ("{watchmap}", "{campaignmap}", "{timers}", "{typed}", "{defense}", "{ownorder}", "{heroes}") for x in args)  # (the path is in the options)
         # {newdir}: a new empty folder in --out for each run (a folder is never deleted)
         newdir = tempfile.mkdtemp(prefix=name + "-", dir=a.out) if any("{newdir}" in x for x in args) else ""
         # {kodir}: the same, its name in Korean with spaces (a path that is not ASCII: the save and the open)
@@ -9173,6 +9223,10 @@ def main():
         defense = os.path.join(a.out, "defense")
         if any("{defense}" in x for x in args):
             write_once(defense, lambda: write_own_project(defense, a.map))
+        ownorder = os.path.join(a.out, "ownorder")  # (the case changes it)
+        if any("{ownorder}" in x for x in args):
+            shutil.rmtree(ownorder, ignore_errors=True)
+            write_own_project(ownorder, a.map)
         heroes = os.path.join(a.out, "heroes")
         if any("{heroes}" in x for x in args):
             write_once(heroes, lambda: write_hero_project(heroes, a.map))
@@ -9251,7 +9305,7 @@ def main():
         paths = dict(lightmod=lightmod, langmod=langmod, setmod=setmod, listmod=listmod, agents=agents, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
                      kodir=kodir, wav=wav, shotpcx=shotpcx, musicwav=musicwav, dotpng=dotpng, wirepng=wirepng, komusicwav=komusicwav, kodotpng=kodotpng, release=release, oldsettings=oldsettings, legacyhive=legacyhive, pfdir=pfdir,
                      releaseold=releaseold, symmetrystartsettings=symmetrystartsettings, nosnapsettings=nosnapsettings, keyssettings=keyssettings, simfieldsettings=simfieldsettings, simgassettings=simgassettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s,
-                     campaign=campaign, campaignmap=os.path.join(campaign, "source", "Mission 1" + (os.path.splitext(a.map or "")[1] or ".scx")), campaignmissing=campaignmissing, timers=os.path.join(timers, "project.stardraft"), typed=os.path.join(typed, "project.stardraft"), defense=os.path.join(defense, "project.stardraft"),
+                     campaign=campaign, campaignmap=os.path.join(campaign, "source", "Mission 1" + (os.path.splitext(a.map or "")[1] or ".scx")), campaignmissing=campaignmissing, timers=os.path.join(timers, "project.stardraft"), typed=os.path.join(typed, "project.stardraft"), defense=os.path.join(defense, "project.stardraft"), ownorder=os.path.join(ownorder, "project.stardraft"),
                      heroes=os.path.join(heroes, "project.stardraft"))
 
         def script(m):  # {script:<name>}: SCRIPTS[name] with the paths, as a file in --out

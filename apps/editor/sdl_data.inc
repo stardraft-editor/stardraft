@@ -1285,7 +1285,70 @@ std::string sdlDataLockedCheck() {
     return out;
 }
 
+// --check imagelooks:<folder> (a snapshot with a map open): the SD look of each draw function in the image player's picture
+// (core/data_pictures.inc: compositeLookSd), a Supply Depot with the functions 0 to 17 and one of the game's images for each
+// remapping. A line for each, with (WRONG) where a rule of the look does not hold; imagelooks.png has the pictures (128 x 128
+// each, 8 in a row), imagelooks-ground.png the ground under them.
+std::string sdlImageLooksCheck(const std::string& folder) {
+    if (!shellState().ed || widgetsHd()) return "image looks: no map open, or not SD (WRONG)\n";
+    constexpr int kCell = 128, kCols = 8;
+    UnitSprites& sp = dataSprites();
+    const Tileset& ts = shellState().ed->tileset();
+    struct Case {
+        int image, df, remapping;
+    };
+    std::vector<Case> cases;
+    for (int df = 0; df <= 17; ++df)
+        if (df != 9) cases.push_back({278, df, 0});  // (the depot's own remapping is None: function 9 has no table)
+    for (int r = 1; r <= 5; ++r)
+        for (int i = 0; i < sp.imageCount(); ++i)
+            if (sp.drawFunction(i) == 9 && sp.remapping(i) == r && sp.grp(i)) {
+                cases.push_back({i, 9, r});
+                break;
+            }
+    Image sheet, under;
+    sheet.width = kCell * kCols, sheet.height = kCell * ((int(cases.size()) + kCols - 1) / kCols);
+    sheet.rgba.assign(size_t(sheet.width) * sheet.height * 4, 0);
+    Sprite ground, look;
+    spriteSimPicture({}, 0, true, ground);
+    under.width = under.height = kCell, under.rgba.assign(size_t(kCell) * kCell * 4, 0);
+    std::string out;
+    for (size_t n = 0; n < cases.size(); ++n) {
+        const Case& c = cases[n];
+        const int level = c.df == 17 ? 50 : c.df == 12 ? 0 : 3;
+        spriteSimPicture({{c.image, 0, false, 0, 0, c.df, level}}, 0, true, look);
+        Sprite index;
+        index.width = look.width, index.height = look.height, index.originX = look.originX, index.originY = look.originY;
+        index.rgba.assign(look.rgba.size(), 0);
+        sp.drawImage(index, c.image, 0, false, 0, ts, 0, 0, UnitSprites::Blend::Index);
+        int pixels = 0, changed = 0, green = 0, outside = 0;
+        for (int y = 0; y < look.height; ++y)
+            for (int x = 0; x < look.width; ++x) {
+                const size_t i = (size_t(y) * look.width + x) * 4;
+                const bool diff = !std::equal(look.rgba.begin() + i, look.rgba.begin() + i + 3, ground.rgba.begin() + i);
+                const Rgb& g = ts.palette[117];
+                if (index.rgba[i + 3]) ++pixels, changed += diff;
+                else outside += diff;
+                green += diff && look.rgba[i] == g.r && look.rgba[i + 1] == g.g && look.rgba[i + 2] == g.b;
+                const int cx = x - (look.originX - kCell / 2), cy = y - (look.originY - kCell / 2);
+                if (cx < 0 || cy < 0 || cx >= kCell || cy >= kCell) continue;
+                const size_t to = ((size_t(n / kCols) * kCell + cy) * sheet.width + (n % kCols) * kCell + cx) * 4;
+                std::copy_n(look.rgba.begin() + i, 4, sheet.rgba.begin() + to);
+                std::copy_n(ground.rgba.begin() + i, 4, under.rgba.begin() + (size_t(cy) * kCell + cx) * 4);
+            }
+        const Grp::Frame& f = sp.grp(c.image)->frames[0];
+        const int box = 2 * (f.width + f.height) - 4;
+        // 11 draws nothing; 15 draws its box alone; the others only change the pixels that the frame has.
+        const bool ok = c.df == 11 ? !changed && !outside : c.df == 15 ? green > box * 9 / 10 && changed + outside <= box : changed > 0 && !outside;
+        out += "image looks: image " + std::to_string(c.image) + " function " + std::to_string(c.df) + " remapping " + std::to_string(c.remapping) + ": " +
+               std::to_string(changed) + " of " + std::to_string(pixels) + " pixels changed" + (ok ? "" : " (WRONG)") + "\n";
+    }
+    if (!writePng((folder + "/imagelooks.png").c_str(), sheet) || !writePng((folder + "/imagelooks-ground.png").c_str(), under)) out += "image looks: no pictures written (WRONG)\n";
+    return out;
+}
+
 bool sdlDataCheck(const std::string& what, std::string& out) {
+    if (what.rfind("imagelooks:", 0) == 0) return out = sdlImageLooksCheck(what.substr(11)), true;
     if (what == "datalocked") return out = sdlDataLockedCheck(), true;
     if (what == "classictable") return out = classicTableColumnsCheck(), true;  // (core/classic_table.inc: Map data's columns, Discord feedback #348)
     if (what.rfind("imageplayer:", 0) != 0) return false;

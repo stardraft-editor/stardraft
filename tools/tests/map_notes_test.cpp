@@ -23,6 +23,15 @@ static MapNote line(MapNote::Points pts, int width, bool closed = false, int fil
     n.pts = std::move(pts), n.width = width, n.closed = closed, n.fill = fill, n.color = 0x12AB34;
     return n;
 }
+// A picture of w x h pixels: colors that do not compress well, one corner clear when `clear`.
+static Bytes picture(int w, int h, bool clear) {
+    std::vector<uint8_t> px(size_t(w) * size_t(h) * 4);
+    uint32_t r = 7;
+    for (size_t i = 0; i < px.size(); ++i) r = r * 1664525 + 1013904223, px[i] = i % 4 == 3 ? 255 : uint8_t(r >> 24);
+    if (clear) px[3] = 0;
+    Bytes out;
+    return makeNotePicture(px.data(), w, h, out) ? out : Bytes{};
+}
 static Bytes bytes(const std::string& s) { return Bytes(s.begin(), s.end()); }
 static double area(const std::vector<std::array<NotePoint, 4>>& pieces) {
     double a = 0;
@@ -67,6 +76,57 @@ int main(int argc, char** argv) {
         Bytes loose = packNote(notes.items[0]);
         loose.back() |= 128, loose.push_back(0);
         check(same && !bad && !unpackNote(loose.data(), loose.size(), back), "a note in bytes and back; other bytes are refused");
+    }
+    const Bytes shot = picture(40, 20, true);
+    MapNote image;
+    image.kind = MapNote::Kind::Image, image.picture = notePictureId(shot), image.x = -10, image.y = 30, image.w = 400, image.h = 200, image.transparency = 35, image.id = 501;
+    image.name = "Sketch \"1\"", image.locked = true, image.level = -1024;
+    {  // Images, names, locks and levels: a file of version 2; without them version 1, which 0.9.8 reads.
+        MapNotes with = notes, back;
+        with.items.insert(with.items.begin(), image);
+        const auto text = [](const MapNotes& n) { const Bytes b = n.serialize(); return std::string(b.begin(), b.end()); };
+        check(MapNotes::parse(with.serialize(), back) && back == with, "an image, its name, its lock and its level read as they were written");
+        check(text(notes).find("\"version\": 1,") != std::string::npos && text(with).find("\"version\": 2,") != std::string::npos, "the version is 1 while the notes have nothing new");
+        MapNote packed;
+        const Bytes b = packNote(image);
+        check(unpackNote(b.data(), b.size(), packed) && packed == image, "an image in bytes and back");
+        check(noteHit(image, 0, 40, 0) && !noteHit(image, 395, 40, 0) && !eraseNote(image, 50, 50, 20), "an image is hit in its box, the eraser leaves it");
+        check(MapNotes::parse(bytes("{\"version\": 1, \"notes\": [{\"kind\": \"text\", \"id\": 5, \"color\": \"#ff0000\", \"x\": 1, \"y\": 2, \"size\": 28, \"background\": false, \"shadow\": true, \"text\": \"0.9.8\"}]}"), back) &&
+                  back.items.size() == 1 && back.items[0].text == "0.9.8" && !back.items[0].locked && back.items[0].name.empty(),
+              "a file of 0.9.8 reads");
+    }
+    {  // The order.
+        MapNotes n;
+        for (int k = 1; k <= 5; ++k) n.items.push_back(line({{k, k}}, 2)), n.items.back().id = uint32_t(k);
+        const auto order = [&] {
+            std::string s;
+            for (const MapNote& m : n.items) s += char('0' + m.id);
+            return s;
+        };
+        const auto sorted = [&] { return std::is_sorted(n.items.begin(), n.items.end(), [](const MapNote& a, const MapNote& b) { return a.level < b.level; }); };
+        n.reorder({4}, 0);
+        check(order() == "51234" && sorted() && n.items[1].level == n.items[2].level, "to the back: only its own level changes");
+        n.reorder({0, 2}, 4);
+        check(order() == "13524" && sorted(), "two notes between others");
+        n.reorder({1}, 5);
+        check(order() == "15243" && sorted(), "to the front");
+        MapNotes back;
+        check(MapNotes::parse(n.serialize(), back) && back == n, "the file keeps the order");
+    }
+    {  // Pictures.
+        int w = 0, h = 0;
+        check(notePictureSize(shot, w, h) && w == 40 && h == 20 && shot[1] == 'P', "a picture with a clear pixel is a PNG of its size");
+        const Bytes large = picture(3000, 1500, false);
+        check(!large.empty() && large.size() <= kMaxNotePicture && notePictureSize(large, w, h) && w <= kMaxNotePictureSide && std::abs(w - 2 * h) <= 2, "a large one gets smaller, with its proportions");
+        check(!picture(1500, 1500, true).empty(), "a large one with a clear pixel too");
+        uint32_t id = 0;
+        Bytes file, packed = packNotePicture(shot);
+        MapNote none;
+        check(unpackNotePicture(packed.data(), packed.size(), id, file) && file == shot && id == image.picture && !unpackNote(packed.data(), packed.size(), none), "a picture in bytes and back; it is no note");
+        packed.back() ^= 1;
+        check(!unpackNotePicture(packed.data(), packed.size(), id, file), "a picture that is not the one of its id is refused");
+        check(!notePictureSize(bytes("GIF89a, or something else entirely"), w, h) && !notePictureSize(Bytes(shot.begin(), shot.begin() + 20), w, h), "other files are refused");
+        check(isNotePictureFile(notePictureFile(1)) && !isNotePictureFile(kMapNotesFile), "a picture's file name");
     }
     {  // Hits.
         const MapNote a = line({{0, 0}, {100, 0}}, 10), box = line({{0, 0}, {100, 0}, {100, 100}, {0, 100}}, 4, true), filled = line(box.pts, 4, true, 30);

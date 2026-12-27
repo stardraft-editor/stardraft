@@ -6,8 +6,7 @@
 inline PaletteUnit quickRow(int value, const std::wstring& label, const std::wstring& section, const std::wstring& more = {}) {
     PaletteUnit u;
     u.value = value, u.label = label, u.section = section;
-    u.hay = label + L" " + section + L" " + more;
-    std::transform(u.hay.begin(), u.hay.end(), u.hay.begin(), ::towlower);
+    u.hay = searchText(label + L" " + section + L" " + more);
     return u;
 }
 
@@ -151,6 +150,17 @@ inline std::wstring trigCallSentence(const TriggerDef& d, const TriggerCall& cal
     return out;
 }
 
+// The names of a block's unit types that its sentence does not show (TRG-239), for Find in triggers.
+inline std::wstring trigCallUnitNames(const TriggerDef& d, const TriggerCall& call) {
+    std::wstring out;
+    for (size_t p = 0; p < d.params.size() && p < call.args.size(); ++p) {
+        const TriggerType* t = triggerType(d.params[p].type);
+        if (t && (t->picker == TriggerPicker::UnitType || t->picker == TriggerPicker::UnitFilter) && trigIsNumberText(call.args[p]))
+            if (const int u = std::atoi(call.args[p].c_str()); u < 228 || u > 232) out += L" " + unitSearchNames(u);  // (228 to 232: the groups)
+    }
+    return out;
+}
+
 struct TrigFindTarget {
     std::vector<int> path;  // the trigger
     TrigBlockRef ref;       // the block (index -1: the trigger itself)
@@ -197,7 +207,8 @@ inline std::vector<PaletteUnit> trigFindRows() {
                     }
                     gTrigFindTargets.push_back({path, b});
                     out.push_back(quickRow(int(gTrigFindTargets.size()) - 1, trigCallSentence(*d, c),
-                                           name + L"  \x00B7  " + tr(d->condition ? L"Condition" : L"Action") + L"  \x00B7  " + widen(d->title)));
+                                           name + L"  \x00B7  " + tr(d->condition ? L"Condition" : L"Action") + L"  \x00B7  " + widen(d->title),
+                                           trigCallUnitNames(*d, c)));
                     for (size_t k = 0; k < c.lists.size(); ++k) calls(c.lists[k], trigInside(b, int(k)));
                 }
             };
@@ -278,7 +289,7 @@ inline void ctFind(CtPageHost& h, std::optional<TriggerObjectRef> only = std::nu
         std::vector<PaletteUnit> out;
         gCtFindTargets.clear();
         const CtModel& m = h.model();
-        const ClassicNames n = h.names();
+        const ClassicNames n = h.names(), all = ctSearchNames(n);
         for (int i = 0; i < int(m.trig.triggers.size()); ++i) {
             const ClassicTrigger& t = m.trig.triggers[size_t(i)];
             if (uses && classicUsesOf({t}, kind, value, crigUses).empty()) continue;
@@ -295,20 +306,21 @@ inline void ctFind(CtPageHost& h, std::optional<TriggerObjectRef> only = std::nu
                                            widen(c.crig->line)));
                     continue;
                 }
-                out.push_back(quickRow(int(gCtFindTargets.size()) - 1, widen(classicConditionText(c, n)), title + L"  \x00B7  " + tr(L"Condition")));
+                out.push_back(quickRow(int(gCtFindTargets.size()) - 1, widen(classicConditionText(c, n)), title + L"  \x00B7  " + tr(L"Condition"),
+                                       widen(classicConditionText(c, all))));
             }
             for (int j = 0; j < t.actionCount(); ++j) {
                 const ClassicAction& a = t.actions[size_t(j)];
                 if (uses && !classicActionUses(a, kind, value, crigUses)) continue;
                 const std::vector<const ClassicBatch*> scope = ctScopeOf(t, j);
-                const std::string text = a.type == kClassicBlockType ? classicBatchText(*a.batch, n) : classicActionText(a, n, &scope);
+                const auto textWith = [&](const ClassicNames& names) { return a.type == kClassicBlockType ? classicBatchText(*a.batch, names) : classicActionText(a, names, &scope); };
                 gCtFindTargets.push_back({i, 1, j});
                 if (a.crig) {
                     out.push_back(quickRow(int(gCtFindTargets.size()) - 1, ctCrigReadable(*a.crig.p), title + L"  \x00B7  " + tr(L"Action"),
                                            widen(a.crig->line)));
                     continue;
                 }
-                out.push_back(quickRow(int(gCtFindTargets.size()) - 1, widen(text), title + L"  \x00B7  " + tr(L"Action")));
+                out.push_back(quickRow(int(gCtFindTargets.size()) - 1, widen(textWith(n)), title + L"  \x00B7  " + tr(L"Action"), widen(textWith(all))));
             }
         }
         return out;

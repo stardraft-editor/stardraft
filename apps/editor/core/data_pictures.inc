@@ -123,14 +123,23 @@ bool drawImageHd(Sprite& s, int image, int frame, bool flip, int owner, int dx, 
 //  11 the health bar: not part of the picture.
 //  12 warp texture (sprite_mapped_frag.glsl): the sprite's shape, filled with that frame of the Warp Texture image.
 //  16 hallucination (util_hallucinate.glsl).  17 warp flash (sprite_brighten_frag.glsl): white over the sprite.
-// SD (compositeLookSd), as OpenBW draws them on the palette: `src` holds palette indices (Blend::Index).
-//  2-7 cloak: trans50.pcx mixes each pixel with what is under it; while it cloaks or decloaks, the pixels brighter
-//      than the level (cloak_fade_selector) show as they are.  8 EMP: the pixel shows what is (palette index) pixels
-//      to the right.  10 shadow: dark.pcx row 18.  12 warp texture: the frame of the Warp Texture image at the same
-//      place.  17 warp flash: ofire.pcx row level - 1 over what is under it.
+// SD (compositeLookSd), as the classic game draws them on the palette: `src` holds palette indices (Blend::Index).
+// Checked pixel by pixel against pictures of the classic game's logic: a Supply Depot with each function, on Jungle.
+//  2-4 enemy cloak: the pixel shows what is (its brightness, 0 to 8) pixels to the right.  5-7 own cloak: trans50.pcx
+//      mixes each pixel with what is under it.  Both: while it cloaks or decloaks, the pixels brighter than the level
+//      show as they are.  8 EMP: the pixel shows what is (palette index) pixels to the right.
+//  9 remapping: row (palette index - 1) of the table that images.dat Remapping names, at what is under it: 1 ofire,
+//      2 gfire, 3 bfire, 4 bexpl, 5 trans50 (only this one with the player color), 6 red, 7 green.  Past the table's
+//      rows the game reads other memory: black here, as in OpenBW.  0: there is no table, nothing is drawn.
+//  10 shadow: dark.pcx row 18.  12 warp texture: the frame of the Warp Texture image at the same place.
+//  13 selection circle: the indices 1 to 8 are the green of the player's own units (tselect.pcx).  14 the player's
+//      color, as usual.  15 no picture: a green box round the frame.  16 hallucination: shift.pcx.
+//  17 warp flash: ofire.pcx row level - 1 over what is under it.
 // Where nothing is under the image, the stage's colors stand in for the ground.
 constexpr uint8_t kGround[3] = {12, 12, 14}, kGroundLine[3] = {24, 24, 28};
 bool drawFunctionLooks(int df) { return (df >= 2 && df <= 8) || df == 11 || df == 12 || df == 16 || df == 17; }
+// The same for the SD art: also the remapped colors, the selection circle and the size box.
+bool drawFunctionLooksSd(int df) { return drawFunctionLooks(df) || df == 9 || df == 13 || df == 15; }
 // The draw functions that show what is under the image (the image player then shows the map's terrain under it).
 bool drawFunctionBends(int df) { return df >= 2 && df <= 8; }
 // The state a picture with one frame shows: cloaked, the warp texture's first frame, the warp flash at its start.
@@ -231,7 +240,7 @@ uint8_t paletteIndex(const Tileset& ts, const float c[3]) {
     return cache[key] = uint8_t(best);
 }
 
-void compositeLookSd(Sprite& dst, const Sprite& src, int df, int level, const Tileset& ts, UnitSprites& sp, LookRect at) {
+void compositeLookSd(Sprite& dst, const Sprite& src, int image, int df, int level, const Tileset& ts, UnitSprites& sp, LookRect at) {
     if (df == 11) return;
     const int W = src.width, H = src.height;
     const Sprite back = dst;
@@ -249,6 +258,25 @@ void compositeLookSd(Sprite& dst, const Sprite& src, int df, int level, const Ti
     const std::vector<uint8_t>& trans50 = sp.tilesetTable(ts, "trans50");
     const std::vector<uint8_t>& dark = sp.tilesetTable(ts, "dark");
     const std::vector<uint8_t>& ofire = sp.tilesetTable(ts, "ofire");
+    const std::vector<uint8_t>& shift = sp.tilesetTable(ts, "shift");
+    static const std::vector<uint8_t> none;
+    static const char* remapTables[] = {nullptr, "ofire", "gfire", "bfire", "bexpl", "trans50", "red", "green"};
+    const int remapping = df == 9 ? sp.remapping(image) : 0;
+    const std::vector<uint8_t>& remapped = remapping >= 1 && remapping <= 7 ? sp.tilesetTable(ts, remapTables[remapping]) : none;
+    if (df == 9 && remapped.empty()) return;
+    if (df == 15) {
+        auto dot = [&](int x, int y) {
+            if (x >= 0 && y >= 0 && x < W && y < H) put(&dst.rgba[(size_t(y) * W + x) * 4], 117);
+        };
+        for (int x = at.x; x < at.x + at.w; ++x) dot(x, at.y), dot(x, at.y + at.h - 1);
+        for (int y = at.y; y < at.y + at.h; ++y) dot(at.x, y), dot(at.x + at.w - 1, y);
+        return;
+    }
+    // A color's brightness, 0 to 8: how far an enemy's cloak bends, and when the pixel fades while it cloaks.
+    auto brightness = [&](int index) {
+        const Rgb& p = ts.palette[size_t(index)];
+        return (p.r * 77 + p.g * 151 + p.b * 28 + 4096) / 8192;
+    };
     const Grp* tex = df == 12 ? sp.grp(210) : nullptr;  // the Warp Texture image
     const Grp::Frame* tf = tex && !tex->frames.empty() ? &tex->frames[size_t(std::clamp(level, 0, int(tex->frames.size()) - 1))] : nullptr;
     for (int y = 0; y < H; ++y)
@@ -257,18 +285,27 @@ void compositeLookSd(Sprite& dst, const Sprite& src, int df, int level, const Ti
             if (!c[3]) continue;
             const int raw = c[0], idx = c[1];
             uint8_t* o = &dst.rgba[(size_t(y) * W + x) * 4];
-            if (df == 8) {  // the pixel `raw` to the right
+            if ((df == 2 || df == 4 || df == 5 || df == 7) && brightness(idx) > level) {
+                put(o, idx);  // cloaking and decloaking: the pixels brighter than the level show as they are
+            } else if (df == 8 || (df >= 2 && df <= 4)) {  // what is to the right
+                const int dx = df == 8 ? raw : brightness(raw);
                 float b[3];
-                lookBehind(back, 1, x + raw < W ? x + raw : x, y, b);
+                lookBehind(back, 1, x + dx < W ? x + dx : x, y, b);
                 o[0] = uint8_t(b[0]), o[1] = uint8_t(b[1]), o[2] = uint8_t(b[2]), o[3] = 255;
-            } else if (drawFunctionBends(df)) {
-                int v = table(trans50, idx - 1, under(x, y));
-                // Cloaking and decloaking: the pixels brighter than the level show as they are.
-                if (df != 3 && df != 6) {
-                    const Rgb& p = ts.palette[size_t(raw)];
-                    if ((p.r * 28 + p.g * 77 + p.b * 151 + 4096) / 8192 > level) v = idx;
+            } else if (df >= 5 && df <= 7) {
+                put(o, table(trans50, idx - 1, under(x, y)));
+            } else if (df == 9) {
+                const int row = (remapping == 5 ? idx : raw) - 1;
+                if (back.rgba[(size_t(y) * W + x) * 4 + 3] || remapping > 4 || size_t(row + 1) * 256 > remapped.size()) {
+                    put(o, table(remapped, row, under(x, y)));
+                } else {  // light with nothing under it: its color over black, as see-through as it is dark
+                    const Rgb& l = ts.palette[size_t(table(remapped, row, 0))];
+                    const int a = std::max({l.r, l.g, l.b});
+                    if (a) o[0] = uint8_t(l.r * 255 / a), o[1] = uint8_t(l.g * 255 / a), o[2] = uint8_t(l.b * 255 / a), o[3] = uint8_t(a);
                 }
-                put(o, v);
+            } else if (df == 13) {
+                const std::vector<uint8_t>& select = sp.selectionColors();
+                put(o, raw <= 8 && select.size() >= 8 ? select[size_t(raw - 1)] : idx);
             } else if (df == 10) {
                 put(o, table(dark, 18, under(x, y)));
             } else if (df == 12) {
@@ -276,7 +313,9 @@ void compositeLookSd(Sprite& dst, const Sprite& src, int df, int level, const Ti
                 put(o, tf && wx >= 0 && wy >= 0 && wx < tf->width && wy < tf->height ? tf->pixels[size_t(wy) * tf->width + wx] : 0);
             } else if (df == 17) {
                 put(o, table(ofire, level - 1, under(x, y)));
-            } else if (df == 16) {  // hallucination: OpenBW does not draw it; the HD colors
+            } else if (df == 16 && shift.size() >= 256) {
+                put(o, shift[size_t(raw)]);
+            } else if (df == 16) {  // (no shift.pcx: the HD colors)
                 const Rgb& p = ts.palette[size_t(idx)];
                 const float l = 0.30196078f * p.r + 0.59215686f * p.g + 0.10980392f * p.b;
                 o[0] = uint8_t(std::min(255.0f, 0.75f * l)), o[1] = uint8_t(std::min(255.0f, 1.125f * l)), o[2] = uint8_t(std::min(255.0f, 2.65f * l)), o[3] = 255;
@@ -530,15 +569,15 @@ int spriteSimPicture(const std::vector<SpriteSim::Draw>& draws, int owner, bool 
     else s.rgba.assign(size_t(size) * size * 4, 0);
     Sprite scratch;
     for (const auto& d : draws) {
-        // On the ground, a shadow darkens it as OpenBW does (dark.pcx); else it darkens where nothing is drawn yet.
-        if (drawFunctionLooks(d.drawFunction) || (ground && d.drawFunction == 10)) {
+        // On the ground, a shadow darkens it as the game does (dark.pcx); else it darkens where nothing is drawn yet.
+        if (drawFunctionLooksSd(d.drawFunction) || (ground && d.drawFunction == 10)) {
             scratch.width = s.width, scratch.height = s.height, scratch.originX = s.originX, scratch.originY = s.originY;
             scratch.rgba.assign(s.rgba.size(), 0);
             sp.drawImage(scratch, d.image, d.frame, d.flip, uint8_t(owner), shellState().ed->tileset(), d.x, d.y, UnitSprites::Blend::Index);
-            compositeLookSd(s, scratch, d.drawFunction, d.level, shellState().ed->tileset(), sp, sdFrameRect(sp, d.image, d.frame, d.flip, s, d.x, d.y));
+            compositeLookSd(s, scratch, d.image, d.drawFunction, d.level, shellState().ed->tileset(), sp, sdFrameRect(sp, d.image, d.frame, d.flip, s, d.x, d.y));
             continue;
         }
-        const auto blend = d.drawFunction == 10 ? UnitSprites::Blend::Shadow : d.drawFunction == 9 ? UnitSprites::Blend::Glow : UnitSprites::Blend::Normal;
+        const auto blend = d.drawFunction == 10 ? UnitSprites::Blend::Shadow : UnitSprites::Blend::Normal;
         sp.drawImage(s, d.image, d.frame, d.flip, uint8_t(owner), shellState().ed->tileset(), d.x, d.y, blend);
     }
     return 1;
@@ -830,11 +869,12 @@ int gameImageSprite(int image, int frame, bool flip, int owner, Sprite& s) {
     s.rgba.assign(size_t(s.width) * s.height * 4, 0);
     const int df = sp.drawFunction(image);
     const Tileset& ts = shellState().ed->tileset();
-    sp.drawImage(s, image, frame, flip, uint8_t(std::clamp(owner, 0, 11)), ts, 0, 0, drawFunctionLooks(df) ? UnitSprites::Blend::Index : UnitSprites::Blend::Normal);
-    if (drawFunctionLooks(df)) {
+    sp.drawImage(s, image, frame, flip, uint8_t(std::clamp(owner, 0, 11)), ts, 0, 0,
+                 drawFunctionLooksSd(df) ? UnitSprites::Blend::Index : df == 10 ? UnitSprites::Blend::Shadow : UnitSprites::Blend::Normal);
+    if (drawFunctionLooksSd(df)) {
         Sprite out = s;
         std::fill(out.rgba.begin(), out.rgba.end(), uint8_t(0));
-        compositeLookSd(out, s, df, lookLevel(df), ts, sp, sdFrameRect(sp, image, frame, flip, out, 0, 0));
+        compositeLookSd(out, s, image, df, lookLevel(df), ts, sp, sdFrameRect(sp, image, frame, flip, out, 0, 0));
         s = std::move(out);
     }
     return 1;
