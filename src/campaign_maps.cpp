@@ -211,6 +211,88 @@ int unlinkCampaignMap(Editor& ed, const Campaign& c, int, int to) {
     return n;
 }
 
+bool planCampaignMove(const Campaign& c, const CampaignFlow& flow, int map, int from, int to, CampaignMove& plan, std::string& error) {
+    const int n = int(c.maps.size());
+    plan = {};
+    if (map < 0 || map >= n || from >= n || to >= n || from == map || to == map) return error = "The map has no such place", false;
+    std::vector<std::vector<std::pair<int, int>>> ways(size_t(n), std::vector<std::pair<int, int>>{});
+    for (const CampaignLink& l : flow.links) {
+        auto& w = ways[size_t(l.from)];
+        if (std::none_of(w.begin(), w.end(), [&](const auto& x) { return x.first == l.to; })) w.push_back({l.to, l.to});
+    }
+    int next = -1;
+    for (const auto& [old, now] : ways[size_t(map)]) {
+        if (old == map) continue;
+        if (next >= 0) return error = "The map has more than one next map", false;
+        next = old;
+    }
+    // The map goes out: what led to it leads to its next map.
+    for (int k = 0; k < n; ++k)
+        for (auto& way : ways[size_t(k)])
+            if (k != map && way.second == map) way.second = next;
+    // It goes in.
+    const bool in = from >= 0 || to >= 0;
+    const auto lead = [&](int k) {
+        auto& w = ways[size_t(k)];
+        for (auto& way : w)
+            if (way.second == to) way.second = map;
+        if (to < 0 && w.empty()) w.push_back({-1, map});
+    };
+    if (from >= 0) lead(from);
+    else if (from == kCampaignAllBefore)
+        for (int k = 0; k < n; ++k)
+            if (k != map) lead(k);
+    auto& mine = ways[size_t(map)];
+    for (auto& way : mine)
+        if (in && way.first != map) way.second = to;
+    if (next < 0 && to >= 0) mine.push_back({-1, to});
+    for (int k = 0; k < n; ++k) {
+        CampaignMoveStep step{k, {}};
+        for (const auto& way : ways[size_t(k)])
+            if (way.first != way.second) step.to.push_back(way);
+        if (!step.to.empty()) plan.steps.push_back(std::move(step));
+    }
+    if (!in) return plan.place = -1, plan.any = !plan.steps.empty(), true;
+    const int at = to >= 0 ? to : from + 1;
+    plan.place = at > map ? at - 1 : at;
+    plan.any = !plan.steps.empty() || plan.place != map;
+    return true;
+}
+
+bool applyCampaignMoveStep(Editor& ed, const Campaign& c, const CampaignMoveStep& step, std::string& error) {
+    return asOneStep(ed, error, [&](Editor& work) {
+        ClassicTriggers t = work.classicTriggers();
+        StringTable strings = work.strings();
+        bool changed = false;
+        for (const auto& [old, now] : step.to)
+            if (now >= 0 && c.nextMapText(now, {}).size() > Campaign::kMaxNextName)
+                return error = "The next map name \"" + c.nextMapText(now, {}) + "\" is too long. The game reads at most " + std::to_string(Campaign::kMaxNextName) + " bytes", false;
+        for (ClassicTrigger& x : t.triggers)
+            for (int i = x.actionCount() - 1; i >= 0; --i) {
+                ClassicAction& a = x.actions[size_t(i)];
+                if (a.type != kNextScenarioAction) continue;
+                std::string letters;
+                const int goes = c.nextMap(strings.get(a.text), letters);
+                const auto way = std::find_if(step.to.begin(), step.to.end(), [&](const auto& w) { return w.first >= 0 && w.first == goes; });
+                if (way == step.to.end()) continue;
+                if (way->second < 0) x.removeAction(i);
+                else a.text = classicStringId(strings, c.nextMapText(way->second, {}));
+                changed = true;
+            }
+        if (changed) work.setClassicTriggers(t, &strings);
+        bool made = false;
+        for (const auto& [old, now] : step.to)
+            if (old < 0 && !linkCampaignMap(work, c, step.map, now, -1, -1, made, error)) return false;
+        return true;
+    });
+}
+
+void placeCampaignMap(Campaign& c, int map, int place) {
+    const fs::path file = c.maps[size_t(map)];
+    c.maps.erase(c.maps.begin() + map);
+    c.maps.insert(c.maps.begin() + std::clamp(place, 0, int(c.maps.size())), file);
+}
+
 std::string campaignNextName(const Campaign& c, int from) {
     if (from < 0 || size_t(from) >= c.maps.size()) return "Mission 1";
     const fs::path file = c.mapFile(size_t(from));

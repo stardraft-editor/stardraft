@@ -642,9 +642,38 @@ int main(int argc, char** argv) {
         to->undo();
         check(to->scenarioName() == "The Start" && !to->canUndo(), "one undo step");
     }
+    // A map into another place: the maps around it lead to it and from it.
+    {
+        CampaignParts none;
+        check(newCampaignMap(f, data, *openMap(0), 0, "Mission 9", false, none, 3, err), "a map with no links");
+        const auto place = [&](int map, int from, int to) {
+            CampaignMove plan;
+            if (!planCampaignMove(f, campaignFlow(f), map, from, to, plan, err)) return false;
+            for (const CampaignMoveStep& step : plan.steps) {
+                const auto ed = openMap(step.map);
+                if (!applyCampaignMoveStep(*ed, f, step, err) || !ed->canUndo() || !ed->save(ed->path(), err)) return false;
+            }
+            placeCampaignMap(f, map, plan.place);
+            flow = campaignFlow(f);
+            return f.save(err);
+        };
+        check(place(3, 0, 1) && f.maps[1].filename() == "Mission 9.scx" && flow.links.size() == 3 && valuesOn(0, 1) == std::set<int>{0} && valuesOn(0, 3) == std::set<int>{1, 2} &&
+                  valuesOn(1, 2) != std::set<int>{-1},
+              "a map onto a branch: only that value goes to it");
+        check(place(1, 3, -1) && f.maps[3].filename() == "Mission 9.scx" && flow.links.size() == 3 && valuesOn(0, 1) == std::set<int>{0} && valuesOn(2, 3) != std::set<int>{-1},
+              "the same map to the end: the branch goes past its old place");
+        check(place(3, kCampaignAllBefore, 2) && f.maps[2].filename() == "Mission 9.scx" && valuesOn(0, 2) == std::set<int>{1, 2} && valuesOn(2, 3) != std::set<int>{-1} && flow.links.size() == 3,
+              "before the map that it came after");
+        CampaignMove same;
+        check(planCampaignMove(f, flow, 2, 0, 3, same, err) && !same.any, "its own place: nothing changes");
+        check(!planCampaignMove(f, flow, 0, 2, 3, same, err), "not a map with branches");
+        check(planCampaignMove(f, flow, 2, -1, -1, same, err) && same.place == -1 && same.steps.size() == 1 && same.steps[0].map == 0 && same.steps[0].to == std::vector<std::pair<int, int>>{{2, 3}},
+              "out of the campaign: the map before it goes to the map after it");
+        check(place(2, 3, -1), "back to the end");
+    }
     fs::remove(f.mapFile(1), ec);
     flow = campaignFlow(f);
-    check(!flow.maps[1].error.empty() && flow.links.size() == 2, "a map that is not there: the others show");
+    check(!flow.maps[1].error.empty() && flow.links.size() == 3, "a map that is not there: the others show");
 
     std::printf("%s: %d failed\n", gFailed ? "FAILED" : "passed", gFailed);
     return gFailed ? 1 : 0;

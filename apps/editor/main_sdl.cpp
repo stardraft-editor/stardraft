@@ -1126,7 +1126,11 @@ int main(int argc, char** argv) {
         host.setQuitRequest(requestQuit);  // the window's close and the system's quit ask about unsaved changes first
         // Files dropped on the window, and on macOS the maps that Finder opens with StarDraft: as the Windows program's
         // drop (core/documents.inc), after the save question for the open map (SDL has one tab).
-        host.setDropHook([](const std::string& path) { shellPost([path] { if (!sdlUiWaits()) dropFile(path); }); });
+        host.setDropHook([](const std::string& path, SDL_WindowID window) {
+            shellPost([path, window] {
+                if (!sdlUiWaits() && !sdlCampaignDrop(path, window)) dropFile(path);
+            });
+        });
         macDockSetup(sdlDockItems, sdlDockOpen);  // macOS: the Dock icon's menu of recent maps and projects (sdl_dock.inc)
         host.setBeforePump([] {
             runPosted();  // the posted work runs outside the frame hook (a dialog it opens pumps frames)

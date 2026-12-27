@@ -37,7 +37,20 @@ public:
     std::function<void(int)> onOpen, onNext;                // a double click on card i; its +
     std::function<void(int, int)> onLink;                   // the + of a card dragged onto another card
     std::function<void(int, draw::Point)> onMenu;           // a right click on card i
-    std::function<void()> onRemoveLink;                     // Delete with a link selected
+    std::function<void()> onRemove;                         // Delete
+    std::function<void(int)> onStep;                        // Alt+Left and Alt+Right: the card one place earlier or later
+    // Where a dragged card can go: onto a line, before or after a card, onto a card (its settings), or out (dropOut: over the
+    // owner's place for it).
+    struct Drop {
+        enum Kind { None, Line, Before, After, Onto, Out } kind = None;
+        int at = -1;  // the line, or the card
+        bool operator==(const Drop&) const = default;
+    };
+    std::function<bool(draw::Point)> dropOut;
+    std::function<std::pair<bool, std::wstring>(int, Drop)> dropText;  // what the drop of card i does (false: why it cannot); empty: nothing
+    std::function<void(int, Drop)> onDrop;
+    std::function<void()> onDrag;  // a card's drag starts, changes its place or ends
+    bool movable = true;
     std::wstring emptyHint;
 
     void set(std::vector<Card> cards, std::vector<Link> links) {
@@ -49,6 +62,8 @@ public:
     }
     int card() const { return card_; }
     int link() const { return link_; }
+    int dragged() const { return moving_ ? moveFrom_ : -1; }  // the card that the mouse moves
+    Drop drop() const { return drop_; }
     void select(int card, int link = -1) {
         card_ = card, link_ = link;
         invalidate();
@@ -84,14 +99,26 @@ public:
             const draw::Rect p = plusRect(dragFrom_);
             c.smoothLine({float(p.left + p.right) / 2, float(p.top + p.bottom) / 2}, {float(mouse_.x), float(mouse_.y)}, kAccentBright, float(px(2)));
         }
+        if (dragged() >= 0) paintDrag(c);
     }
     bool mouse(const draw::MouseEvent& e) override {
         mouse_ = e.pt;
         switch (e.kind) {
             case draw::MouseKind::Move: {
                 if (dragFrom_ >= 0) {
-                    dragging_ |= std::abs(e.pt.x - pressed_.x) + std::abs(e.pt.y - pressed_.y) > px(6);
+                    dragging_ |= movedFar(e.pt);
                     invalidate();
+                    return true;
+                }
+                if (moveFrom_ >= 0) {
+                    if (!moving_ && !movedFar(e.pt)) return true;
+                    const Drop at = dropAt(e.pt);
+                    const bool changed = !moving_ || !(at == drop_);
+                    moving_ = true, drop_ = at;
+                    text_ = dropText && at.kind != Drop::None ? dropText(moveFrom_, at) : std::pair<bool, std::wstring>{};
+                    if (text_.second.empty()) drop_ = {};
+                    invalidate();
+                    if (changed && onDrag) onDrag();
                     return true;
                 }
                 const int card = cardAt(e.pt), plus = plusAt(e.pt), link = card < 0 && plus < 0 ? linkAt(e.pt) : -1;
@@ -113,9 +140,21 @@ public:
                 pick(i, i < 0 ? linkAt(e.pt) : -1);
                 if (i >= 0 && e.button == 1 && onMenu) onMenu(i, e.pt);
                 else if (i >= 0 && e.button == 0 && e.kind == draw::MouseKind::DoubleClick && onOpen) onOpen(i);
+                else if (i >= 0 && e.button == 0 && movable) {
+                    moveFrom_ = i, moving_ = false, pressed_ = e.pt;
+                    if (host()) host()->capture(*this, true);
+                }
                 return true;
             }
             case draw::MouseKind::Up: {
+                if (moveFrom_ >= 0) {
+                    const int card = moveFrom_;
+                    const Drop at = moving_ && text_.first ? drop_ : Drop{};
+                    endDrag();
+                    if (host()) host()->capture(*this, false);
+                    if (at.kind != Drop::None && onDrop) onDrop(card, at);
+                    return true;
+                }
                 if (dragFrom_ < 0) return false;
                 const int from = dragFrom_, to = cardAt(e.pt);
                 const bool moved = dragging_;
@@ -141,7 +180,13 @@ public:
     void captureLost() override { endDrag(); }
     bool key(const draw::KeyEvent& e) override {
         if (!e.down || cards_.empty()) return false;
-        if (e.key == draw::Key::Delete && link_ >= 0 && onRemoveLink) return onRemoveLink(), true;
+        if (e.key == draw::Key::Escape && (moveFrom_ >= 0 || dragFrom_ >= 0)) {
+            endDrag();
+            if (host()) host()->capture(*this, false);
+            return true;
+        }
+        if (e.key == draw::Key::Delete && (link_ >= 0 || card_ >= 0) && onRemove) return onRemove(), true;
+        if ((e.mods & draw::kAlt) && (e.key == draw::Key::Left || e.key == draw::Key::Right) && card_ >= 0 && movable && onStep) return onStep(e.key == draw::Key::Left ? -1 : 1), true;
         if (e.key == draw::Key::Enter && card_ >= 0 && onOpen) return onOpen(card_), true;
         if (e.key == draw::Key::Insert && card_ >= 0 && cards_[size_t(card_)].plus && onNext) return onNext(card_), true;
         int dx = 0, dy = 0;
@@ -165,9 +210,10 @@ public:
         return true;
     }
     bool focusable() const override { return true; }
-    draw::Cursor cursor(draw::Point p) override { return plusAt(p) >= 0 || cardAt(p) >= 0 || linkAt(p) >= 0 ? draw::Cursor::Hand : draw::Cursor::Arrow; }
+    draw::Cursor cursor(draw::Point p) override { return dragged() >= 0 ? draw::Cursor::SizeAll : plusAt(p) >= 0 || cardAt(p) >= 0 || linkAt(p) >= 0 ? draw::Cursor::Hand : draw::Cursor::Arrow; }
     bool hoverTip() const override { return true; }
     std::wstring tip(draw::Point p) override {
+        if (dragged() >= 0) return {};
         if (plusAt(p) >= 0) return tr(L"Add the next map. Drag it to a map to go there.");
         if (const int i = cardAt(p); i >= 0) return cards_[size_t(i)].tip;
         if (const int i = linkAt(p); i >= 0) return links_[size_t(i)].tip;
@@ -178,6 +224,7 @@ public:
     void resized() override { route(); }
 
 private:
+    friend class CampaignView;
     static constexpr int kW = 172, kPic = 116, kH = 194, kGapX = 116, kGapY = 20, kPad = 16;  // (px at 100 %)
 
     static constexpr double kLeast = 0.62;
@@ -197,8 +244,61 @@ private:
         if (onSelect) onSelect();
     }
     void endDrag() {
-        dragFrom_ = -1, dragging_ = false;
+        const bool moved = moving_;
+        dragFrom_ = moveFrom_ = -1, dragging_ = moving_ = false, drop_ = {}, text_ = {};
         invalidate();
+        if (moved && onDrag) onDrag();
+    }
+    bool movedFar(draw::Point p) const { return std::abs(p.x - pressed_.x) + std::abs(p.y - pressed_.y) > scale(4); }
+    Drop dropAt(draw::Point p) const {
+        if (dropOut && dropOut(p)) return {Drop::Out, -1};
+        const auto side = [&](int i) {
+            const draw::Rect r = cardRect(i);
+            return Drop{p.x < (r.left + r.right) / 2 ? Drop::Before : Drop::After, i};
+        };
+        if (const int i = cardAt(p); i >= 0) {
+            const draw::Rect r = cardRect(i);
+            const bool middle = p.x > r.left + r.width() / 4 && p.x < r.right - r.width() / 4;
+            return i == moveFrom_ ? Drop{} : middle ? Drop{Drop::Onto, i} : side(i);
+        }
+        if (const int l = linkAt(p, px(34)); l >= 0) return links_[size_t(l)].from == moveFrom_ || links_[size_t(l)].to == moveFrom_ ? Drop{} : Drop{Drop::Line, l};
+        // (the space beside a card)
+        for (int i = 0; i < int(cards_.size()); ++i) {
+            const draw::Rect r = cardRect(i);
+            if (i != moveFrom_ && p.y > r.top && p.y < r.bottom && p.x > r.left - px(kGapX) && p.x < r.right + px(kGapX)) return side(i);
+        }
+        return {};
+    }
+    // The dragged card's picture at the mouse, where it goes, and what the drop does.
+    void paintDrag(draw::Canvas& c) {
+        const draw::Color col = text_.first ? kAccentBright : kWarn;
+        if (drop_.kind == Drop::Before || drop_.kind == Drop::After) {
+            const draw::Rect r = cardRect(drop_.at);
+            const int x = drop_.kind == Drop::Before ? r.left - px(10) : r.right + px(10), w = std::max(2, px(3));
+            c.fill({x - w / 2, r.top, x - w / 2 + w, r.bottom}, col);
+        }
+        const int w = px(96), h = px(72), x = mouse_.x + scale(12), y = mouse_.y + scale(12);
+        const Card& d = cards_[size_t(moveFrom_)];
+        kitpaint::drawBox(c, {x, y, x + w, y + h}, kCtl, col, 6);
+        paintPicture(c, d, {x + px(4), y + px(4), x + w - px(4), y + h - px(4)});
+        if (text_.second.empty()) return;
+        const draw::Font of = c.setFont(c.font(kitpaint::smallFontDesc()));
+        const int tw = c.measure(text_.second) + scale(16);
+        c.setFont(of);
+        const int tx = std::max(scale(4), std::min(x, width() - tw - scale(4)));
+        campaignPill(c, tx, y + h + scale(4), tw, text_.second, text_.first ? CampaignTone::Accent : CampaignTone::Warn);
+    }
+    static void paintPicture(draw::Canvas& c, const Card& d, draw::Rect pic) {
+        draw::Bitmap* image = d.missing ? nullptr : shellMapPicture(d.file);
+        if (image && image->width() > 0 && image->height() > 0) {
+            const double fit = std::min(double(pic.width()) / image->width(), double(pic.height()) / image->height());
+            const int w = std::max(1, int(image->width() * fit)), h = std::max(1, int(image->height() * fit));
+            const int x = pic.left + (pic.width() - w) / 2, y = pic.top + (pic.height() - h) / 2;
+            c.bitmap(*image, {0, 0, image->width(), image->height()}, {x, y, x + w, y + h}, true);
+        } else {
+            const int s = std::min(scale(32), pic.height()), x = (pic.left + pic.right - s) / 2, y = (pic.top + pic.bottom - s) / 2;
+            c.icon({x, y, x + s, y + s}, int(UiIcon::Map), d.missing ? kBad : kFaint, s);
+        }
     }
     // The chart is in the middle of a larger view.
     draw::Point offset() const { return {std::max(0, (width() - contentW_) / 2), std::max(0, (height() - contentH_) / 2)}; }
@@ -217,17 +317,19 @@ private:
             if (cardRect(i).contains(p)) return i;
         return -1;
     }
-    int linkAt(draw::Point p) const {
+    int linkAt(draw::Point p, int within = 0) const {
+        int best = -1;
+        float least = float(within ? within : px(6));
         for (int i = 0; i < int(paths_.size()); ++i) {
             if (labels_[size_t(i)].contains(p)) return i;
             const auto& line = paths_[size_t(i)];
             for (size_t k = 1; k < line.size(); ++k) {
                 const float ax = line[k - 1].x, ay = line[k - 1].y, bx = line[k].x - ax, by = line[k].y - ay;
                 const float len = bx * bx + by * by, t = len > 0 ? std::clamp(((float(p.x) - ax) * bx + (float(p.y) - ay) * by) / len, 0.0f, 1.0f) : 0.0f;
-                if (std::hypot(float(p.x) - ax - t * bx, float(p.y) - ay - t * by) < float(px(6))) return i;
+                if (const float far = std::hypot(float(p.x) - ax - t * bx, float(p.y) - ay - t * by); far < least) best = i, least = far;
             }
         }
-        return -1;
+        return best;
     }
 
     // The place of each card: a column for each step from the first map, so that a line always goes to the right (a way
@@ -351,12 +453,12 @@ private:
             }
         }
     }
-    draw::Color linkColor(int i) const { return i == link_ ? kAccentBright : i == hotLink_ ? kText : card_ >= 0 && (links_[size_t(i)].from == card_ || links_[size_t(i)].to == card_) ? kAccent : kBorderStrong; }
+    draw::Color linkColor(int i) const { return i == link_ || (drop_.kind == Drop::Line && drop_.at == i) ? kAccentBright : i == hotLink_ ? kText : card_ >= 0 && (links_[size_t(i)].from == card_ || links_[size_t(i)].to == card_) ? kAccent : kBorderStrong; }
     void paintLink(draw::Canvas& c, int i) {
         const auto& p = paths_[size_t(i)];
         if (p.size() < 2) return;
         const draw::Color col = linkColor(i);
-        const float w = float(px(i == link_ ? 3 : 2));
+        const float w = float(px(i == link_ || (drop_.kind == Drop::Line && drop_.at == i) ? 3 : 2));
         for (size_t k = 1; k < p.size(); ++k) c.smoothLine(p[k - 1], p[k], col, w);
         const auto e = p.back();
         const float s = float(px(7));
@@ -380,21 +482,12 @@ private:
     void paintCard(draw::Canvas& c, int i) {
         const Card& d = cards_[size_t(i)];
         const draw::Rect r = cardRect(i);
-        const bool on = i == card_, over = i == hot_, target = dragging_ && dragFrom_ >= 0 && r.contains(mouse_);
+        const bool on = i == card_, over = i == hot_, target = (dragging_ && dragFrom_ >= 0 && r.contains(mouse_)) || (drop_.kind == Drop::Onto && drop_.at == i);
         kitpaint::drawBox(c, r, on ? kSel : over ? kCtlHot : kCtl, target ? kAccentBright : on ? kAccent : d.missing ? kBad : over ? kBorderHot : kBorder, 6);
         const int pad = px(8);
         const draw::Rect pic{r.left + pad, r.top + pad, r.right - pad, r.top + px(kPic)};
         c.fill(pic, kBg);
-        draw::Bitmap* image = d.missing ? nullptr : shellMapPicture(d.file);
-        if (image && image->width() > 0 && image->height() > 0) {
-            const double fit = std::min(double(pic.width()) / image->width(), double(pic.height()) / image->height());
-            const int w = std::max(1, int(image->width() * fit)), h = std::max(1, int(image->height() * fit));
-            const int x = pic.left + (pic.width() - w) / 2, y = pic.top + (pic.height() - h) / 2;
-            c.bitmap(*image, {0, 0, image->width(), image->height()}, {x, y, x + w, y + h}, true);
-        } else {
-            const int s = px(32), x = (pic.left + pic.right - s) / 2, y = (pic.top + pic.bottom - s) / 2;
-            c.icon({x, y, x + s, y + s}, int(UiIcon::Map), d.missing ? kBad : kFaint, s);
-        }
+        paintPicture(c, d, pic);
         int y = r.top + px(kPic + 4);
         const draw::Font named = c.setFont(c.font(nameFont()));
         c.text({r.left + pad, y, r.right - pad, y + px(20)}, d.name, on ? kAccentBright : kText, draw::kMiddle | draw::kEllipsis);
@@ -428,6 +521,10 @@ private:
     int card_ = -1, link_ = -1, hot_ = -1, hotPlus_ = -1, hotLink_ = -1;
     int dragFrom_ = -1;  // the card whose + is held
     bool dragging_ = false;
+    int moveFrom_ = -1;  // the card that is held
+    bool moving_ = false;
+    Drop drop_;
+    std::pair<bool, std::wstring> text_;  // (it can go there, what the drop does)
     draw::Point pressed_, mouse_;
 };
 

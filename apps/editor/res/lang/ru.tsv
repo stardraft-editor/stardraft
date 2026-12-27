@@ -2379,6 +2379,25 @@ Select output folder	Выберите папку вывода
 Check campaign	Проверить кампанию
 Checking the campaign…	Проверка кампании…
 Build campaign	Собрать кампанию
+{1} sets scenario outcomes. They go out of the campaign with it.	{1} задаёт исходы сценария. Они уйдут из кампании вместе с картой.
+Copy settings to other maps…	Копировать настройки в другие карты…
+Show output folder	Показать папку вывода
+Build one copy…	Собрать одну копию…
+Take out of the campaign	Убрать из кампании
+Edit scenario outcome…	Изменить исход сценария…
+No maps yet: drop map files here	Карт пока нет: перетащите сюда файлы карт
+Did not add {1}: a campaign has only maps (.scx, .scm)	{1} не добавлен: в кампании могут быть только карты (.scx, .scm)
+Select a map to see its commands. Drag a map to move it. Drag its + onto another map to go there.	Выберите карту, чтобы увидеть её команды. Перетащите карту, чтобы переместить её. Перетащите её + на другую карту, чтобы перейти к ней.
+Drop here to take the map out. The file stays.	Перетащите сюда, чтобы убрать карту. Файл останется.
+Add map file…	Добавить файл карты…
+{1} has branches: drop the map on one of them	У карты {1} есть ветви: перетащите карту на одну из них
+{1} has branches: remove their links first	У карты {1} есть ветви: сначала удалите их связи
+Copy settings to {1}	Копировать настройки в {1}
+Between {1} and {2}	Между {1} и {2}
+Before {1}	Перед {1}
+After {1}	После {1}
+Move map	Переместить карту
+Moved {1}. The maps around it go to it and from it.	{1}: перемещено. Соседние карты ведут к ней и от неё.
 Units, upgrades, technologies	Юниты, улучшения, технологии
 Switch names	Имена переключателей
 When {1} is {2}	Когда {1}: {2}

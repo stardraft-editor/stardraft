@@ -2379,6 +2379,25 @@ Select output folder	选择输出文件夹
 Check campaign	检查战役
 Checking the campaign…	正在检查战役…
 Build campaign	构建战役
+{1} sets scenario outcomes. They go out of the campaign with it.	{1} 设置了场景结果。它们会随地图一起移出战役。
+Copy settings to other maps…	将设置复制到其他地图…
+Show output folder	显示输出文件夹
+Build one copy…	构建一个副本…
+Take out of the campaign	移出战役
+Edit scenario outcome…	编辑场景结果…
+No maps yet: drop map files here	还没有地图：将地图文件拖放到这里
+Did not add {1}: a campaign has only maps (.scx, .scm)	未添加 {1}：战役只包含地图（.scx、.scm）
+Select a map to see its commands. Drag a map to move it. Drag its + onto another map to go there.	选择一张地图以查看其命令。拖动地图可移动它。将它的 + 拖到另一张地图上即可前往该地图。
+Drop here to take the map out. The file stays.	拖放到此处以移出地图。文件会保留。
+Add map file…	添加地图文件…
+{1} has branches: drop the map on one of them	{1} 有分支：请将地图放到其中一条上
+{1} has branches: remove their links first	{1} 有分支：请先移除其连接
+Copy settings to {1}	将设置复制到 {1}
+Between {1} and {2}	{1} 与 {2} 之间
+Before {1}	{1} 之前
+After {1}	{1} 之后
+Move map	移动地图
+Moved {1}. The maps around it go to it and from it.	已移动 {1}。周围的地图已与它连接。
 Units, upgrades, technologies	单位、升级、科技
 Switch names	开关名称
 When {1} is {2}	当 {1} 为 {2} 时

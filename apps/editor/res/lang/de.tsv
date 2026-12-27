@@ -2379,6 +2379,25 @@ Select output folder	Ausgabeordner auswählen
 Check campaign	Kampagne prüfen
 Checking the campaign…	Kampagne wird geprüft…
 Build campaign	Kampagne erstellen
+{1} sets scenario outcomes. They go out of the campaign with it.	{1} setzt Szenario-Ergebnisse. Sie werden mit der Karte aus der Kampagne genommen.
+Copy settings to other maps…	Einstellungen in andere Karten kopieren…
+Show output folder	Ausgabeordner anzeigen
+Build one copy…	Eine Kopie erstellen…
+Take out of the campaign	Aus der Kampagne nehmen
+Edit scenario outcome…	Szenario-Ergebnis bearbeiten…
+No maps yet: drop map files here	Noch keine Karten: Kartendateien hier ablegen
+Did not add {1}: a campaign has only maps (.scx, .scm)	{1} nicht hinzugefügt: Eine Kampagne enthält nur Karten (.scx, .scm)
+Select a map to see its commands. Drag a map to move it. Drag its + onto another map to go there.	Wählen Sie eine Karte aus, um ihre Befehle zu sehen. Ziehen Sie eine Karte, um sie zu verschieben. Ziehen Sie ihr + auf eine andere Karte, um dorthin zu gehen.
+Drop here to take the map out. The file stays.	Hier ablegen, um die Karte herauszunehmen. Die Datei bleibt.
+Add map file…	Kartendatei hinzufügen…
+{1} has branches: drop the map on one of them	{1} hat Verzweigungen: Legen Sie die Karte auf einer davon ab
+{1} has branches: remove their links first	{1} hat Verzweigungen: Entfernen Sie zuerst deren Verbindungen
+Copy settings to {1}	Einstellungen nach {1} kopieren
+Between {1} and {2}	Zwischen {1} und {2}
+Before {1}	Vor {1}
+After {1}	Nach {1}
+Move map	Karte verschieben
+Moved {1}. The maps around it go to it and from it.	{1} verschoben. Die Karten daneben führen zu ihr und von ihr weg.
 Units, upgrades, technologies	Einheiten, Upgrades, Technologien
 Switch names	Schalternamen
 When {1} is {2}	Wenn {1} {2} ist

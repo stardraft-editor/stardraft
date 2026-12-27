@@ -2379,6 +2379,25 @@ Select output folder	Selecciona la carpeta de salida
 Check campaign	Comprobar la campaña
 Checking the campaign…	Comprobando la campaña…
 Build campaign	Compilar la campaña
+{1} sets scenario outcomes. They go out of the campaign with it.	{1} fija resultados del escenario. Se quitan de la campaña con él.
+Copy settings to other maps…	Copiar ajustes a otros mapas…
+Show output folder	Mostrar la carpeta de salida
+Build one copy…	Compilar una copia…
+Take out of the campaign	Quitar de la campaña
+Edit scenario outcome…	Editar resultado del escenario…
+No maps yet: drop map files here	Aún no hay mapas: suelte aquí archivos de mapa
+Did not add {1}: a campaign has only maps (.scx, .scm)	No se añadió {1}: una campaña solo tiene mapas (.scx, .scm)
+Select a map to see its commands. Drag a map to move it. Drag its + onto another map to go there.	Seleccione un mapa para ver sus comandos. Arrastre un mapa para moverlo. Arrastre su + a otro mapa para ir allí.
+Drop here to take the map out. The file stays.	Suelte aquí para quitar el mapa. El archivo se conserva.
+Add map file…	Añadir archivo de mapa…
+{1} has branches: drop the map on one of them	{1} tiene ramas: suelte el mapa en una de ellas
+{1} has branches: remove their links first	{1} tiene ramas: quite primero sus enlaces
+Copy settings to {1}	Copiar ajustes a {1}
+Between {1} and {2}	Entre {1} y {2}
+Before {1}	Antes de {1}
+After {1}	Después de {1}
+Move map	Mover mapa
+Moved {1}. The maps around it go to it and from it.	Se movió {1}. Los mapas de alrededor llevan a él y desde él.
 Units, upgrades, technologies	Unidades, mejoras, tecnologías
 Switch names	Nombres de interruptores
 When {1} is {2}	Cuando {1} es {2}

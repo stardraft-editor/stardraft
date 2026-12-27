@@ -913,6 +913,13 @@ bool shellRunCampaignForm(CampaignFormView& form, const std::wstring& title, con
     const draw::Point size = form.size();
     return dlg.run(*over, title, {size.x + scale(2 * kit::kDialogPad), size.y + scale(2 * kit::kDialogPad + kit::kDialogGap + kit::kButtonH)}) == 1;
 }
+// A file dropped on the Campaign window: a map for the campaign. False: another window.
+bool sdlCampaignDrop(const std::string& utf8, SDL_WindowID window) {
+    SDL_Window* w = gCampaignWindowOpen && gHost ? gHost->sdlWindow(gCampaignView) : nullptr;
+    if (!w || SDL_GetWindowID(w) != window) return false;
+    gCampaignView.dropFile(std::filesystem::path(widen(utf8)));
+    return true;
+}
 void sdlCampaignFollow() {
     static WindowPlace place{L"Layout/CampaignWindow"};
     if (!gCampaignWindowOpen || !gHost) return;

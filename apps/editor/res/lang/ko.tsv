@@ -2379,6 +2379,25 @@ Select output folder	출력 폴더를 선택하세요
 Check campaign	캠페인 검사
 Checking the campaign…	캠페인 검사 중…
 Build campaign	캠페인 빌드
+{1} sets scenario outcomes. They go out of the campaign with it.	{1}은(는) 시나리오 결과를 설정합니다. 결과도 함께 캠페인에서 빠집니다.
+Copy settings to other maps…	다른 맵에 설정 복사…
+Show output folder	출력 폴더 표시
+Build one copy…	복사본 하나 빌드…
+Take out of the campaign	캠페인에서 빼기
+Edit scenario outcome…	시나리오 결과 편집…
+No maps yet: drop map files here	아직 맵이 없습니다: 맵 파일을 여기에 놓으세요
+Did not add {1}: a campaign has only maps (.scx, .scm)	{1}을(를) 추가하지 않았습니다: 캠페인에는 맵(.scx, .scm)만 들어갑니다
+Select a map to see its commands. Drag a map to move it. Drag its + onto another map to go there.	맵을 선택하면 명령이 보입니다. 맵을 끌면 이동합니다. 맵의 +를 다른 맵으로 끌면 그 맵으로 이어집니다.
+Drop here to take the map out. The file stays.	여기에 놓으면 맵이 캠페인에서 빠집니다. 파일은 남습니다.
+Add map file…	맵 파일 추가…
+{1} has branches: drop the map on one of them	{1}에 분기가 있습니다: 그중 하나에 맵을 놓으세요
+{1} has branches: remove their links first	{1}에 분기가 있습니다: 먼저 그 연결을 제거하세요
+Copy settings to {1}	{1}에 설정 복사
+Between {1} and {2}	{1}와(과) {2} 사이
+Before {1}	{1} 앞
+After {1}	{1} 뒤
+Move map	맵 이동
+Moved {1}. The maps around it go to it and from it.	{1}을(를) 옮겼습니다. 앞뒤 맵이 이 맵과 이어집니다.
 Units, upgrades, technologies	유닛, 업그레이드, 기술
 Switch names	스위치 이름
 When {1} is {2}	{1}: {2}일 때

@@ -15,6 +15,8 @@
 <ul>
 <li>Select a card to see the facts and the commands of the map at the right. Double-click it to open the map.</li>
 <li>Select <strong>Copies</strong> to see each map that the build writes, with its values.</li>
+<li>Drag a card onto a line to put the map between two maps, or to the side of a card to put it before or after that map. The maps around it then go to it and from it. A map with branches stays where it is.</li>
+<li>Right-click a card for all its commands.</li>
 <li>Hold Ctrl and turn the wheel to change the size of the chart.</li>
 <li>The chart shows the maps as you saved them last.</li>
 </ul>
@@ -26,9 +28,9 @@
 <li>For a new map, select the settings that it takes from the map before it.</li>
 </ol>
 <p>StarDraft then adds the next map to the Victory triggers of the map and saves it. A map with no Victory trigger gets one: the opponents have no buildings. Change it in Classic triggers for your mission.</p>
-<p>To link two maps that you have already, drag the + of the first card onto the second card. To remove a link, select its line, then Remove link.</p>
+<p>To link two maps that you have already, drag the + of the first card onto the second card. To remove a link, select its line, then <strong>Remove link</strong> at the right, or press Delete.</p>
 <h2 id="copy-to-other-maps">Copy settings to other maps</h2>
-<p>Select the map with the correct settings, then Copy to other maps. Select the parts and the maps. The parts are units, upgrades and technologies, unit names, players and forces, switch names, the title and description, locations, and the terrain. StarDraft saves the maps.</p>
+<p>Drag the map with the correct settings onto the middle of another card, or select <strong>Copy settings to other maps</strong> at the right. Select the parts and the maps. The parts are units, upgrades and technologies, unit names, players and forces, switch names, the title and description, locations, and the terrain. StarDraft saves the maps.</p>
 <h2 id="next-map">Go to the next map with a trigger</h2>
 <p>In the Classic triggers page, select Add action, then <strong>Next map</strong> in the group Campaign. Put the action in the same trigger as Victory, before Victory. The game loads the map when the player continues after the win.</p>
 <h2 id="scenario-outcomes">Scenario outcomes and values</h2>
@@ -56,8 +58,9 @@
 <h2 id="change-a-campaign">Change a campaign</h2>
 <ul>
 <li>Rename gives a map a new file name and changes the Next map actions that go to it.</li>
-<li>Take out removes a map from the list. The file stays.</li>
-<li>Move earlier and Move later change the place of a map in the campaign. A map can only read scenario outcomes of the maps before it.</li>
+<li>Drop map files on the Campaign window to add them.</li>
+<li>To take a map out of the campaign, drag its card onto the panel at the right, or press Delete. The file stays, and the map before it goes to the map after it. The scenario outcomes that the map sets go out with it.</li>
+<li>Move earlier and Move later (Alt+Left and Alt+Right) change only the number of a map, not its links. A map can only read scenario outcomes of the maps before it.</li>
 </ul>
 <h2 id="sources-and-credits">Sources and credits</h2>
 <p>StarDraft made this page. Scenario outcomes were tested with StarCraft's game logic in a simulator: each map loaded by the name that the game gave for the next map. <em>Unconfirmed</em>: the folder in which StarCraft itself looks for the next map. If it does not find the map, put the output maps into StarCraft's Maps folder.</p>
