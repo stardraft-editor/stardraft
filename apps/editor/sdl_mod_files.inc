@@ -28,7 +28,7 @@ void modFilesMenu(draw::View& from, draw::Point at, const MenuModel& items, std:
 void modFilesRepaint() { gSdlModFiles.invalidate(), gSdlModCampaign.invalidate(), gSdlModScreens.invalidate(); }
 bool modLanguageCommit() { return sdlDataCommitEdit() && gSdlModScreens.commit(); }
 bool modFilesCommit() { return gSdlModFiles.commit(); }
-void modFilesShow(const std::string& name) { gSdlModFiles.show(name), setWorkspace(Workspace::Files); }  // (the Mod page)
+void modFilesShow(const std::string& name) { sdlModFilesShow(name); }  // (the Mod page)
 void modFilesForget(const stardraft::GameMod* mod) {
     if (mod && samePath(gModFiles.folder, mod->folder())) gSdlModFiles.forget();
     if (mod && samePath(gModScreens.folder, mod->folder())) gSdlModScreens.forget();
@@ -36,7 +36,7 @@ void modFilesForget(const stardraft::GameMod* mod) {
     if (mod) modRowsForget(mod->folder());
 }
 void modCampaignCommand(int id) { gSdlModCampaign.command(id), gSdlModCampaign.invalidate(); }
-void modFilesShowFile(const std::string& name) { setWorkspace(Workspace::Files), gSdlModFiles.show(name); }
+void modFilesShowFile(const std::string& name) { sdlModFilesShow(name); }
 void modCampaignShow(int mission, int story) { gSdlModCampaign.open(mission, story); }
 void modScreenShow(const std::string& screen) { gSdlModScreens.show(screen); }
 bool sdlModCampaignCommit() { return gSdlModCampaign.commit(); }
