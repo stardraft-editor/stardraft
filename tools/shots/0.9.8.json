@@ -1,0 +1,20 @@
+{
+  "runs": [
+    {
+      "map": "Maps/(2)Bottleneck.scm",
+      "cases": ["map-gameview", "map-inspector-units", "own-blocks", "typed-blocks", "timers-blocks"]
+    }
+  ],
+  "shots": [
+    {"run": 0, "from": "typed-blocks.png", "to": "variables.png", "crop": [62, 95, 1210, 540],
+     "alt": "EUD triggers: variables for unit types, locations, players and weapons"},
+    {"run": 0, "from": "timers-blocks.png", "to": "timers.png", "crop": [62, 95, 1210, 572],
+     "alt": "Timers: start, pause and change them, and show the time left in a text"},
+    {"run": 0, "from": "map-gameview.png", "to": "in-game-view.png", "crop": [345, 160, 974, 730],
+     "alt": "In-game view: the map with the game's own console"},
+    {"run": 0, "from": "map-inspector-units.png", "to": "inspector.png", "crop": [345, 100, 1250, 850],
+     "alt": "Inspector: the values of the selected units, and the bar with commands"},
+    {"run": 0, "from": "own-blocks.png", "to": "own-blocks.png", "crop": [62, 95, 1210, 405],
+     "alt": "EUD triggers: your own condition and action, with parameters, in a trigger"}
+  ]
+}

@@ -2,6 +2,72 @@
 
 StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, for Windows, macOS and Linux.
 
+## 0.9.8
+
+**Your own trigger blocks, timers, and a map workspace that you arrange your way.**
+
+[Video: what is new in 0.9.8](images/0.9.8/whats-new.mp4)
+
+### EUD triggers
+
+- Your own actions, conditions and values, with parameters: make them in Definitions and use them in each trigger.
+- Timers: start, pause and change them, and show the time left in a text.
+- Variables for unit types, locations, players, weapons and other types. New local variable makes one inside a trigger.
+- A unit variable can hold one unit for each player.
+- Favorites: the blocks that you use most, in a category at the top of the list.
+- New blocks: Unit count, Stars in space, and a camera that glides to a unit or follows one.
+- A compact list for long triggers.
+
+![EUD triggers: your own condition and action, with parameters, in a trigger](images/0.9.8/own-blocks.png)
+
+![EUD triggers: variables for unit types, locations, players and weapons](images/0.9.8/variables.png)
+
+![Timers: start, pause and change them, and show the time left in a text](images/0.9.8/timers.png)
+
+### Classic triggers
+
+- Triggers as text have syntax colors, and use the TrigEdit or the TrigEdit+ syntax.
+- A unit's menu on the map finds the triggers that use its type.
+
+### Map
+
+- Panels: drag them to each side of the map, or out to a window of their own.
+- Inspector: see and change the values of what you select. A bar at the selection has the most used commands.
+- In-game view shows the game's own console, in SD and HD.
+- Units, doors and traps show their state on the map: burrowed, lifted, open or closed.
+- Doodads: the preview shows where the doodad fits, also at each mirrored place.
+- Hold Shift to place units and doodads anywhere.
+- Custom terrain: select several. The Brush and the Spray place them at random.
+- Tiles: a filter for how much of a tile is walkable.
+- Terrain: an option to paint right up to protected terrain.
+- A warning on each unit that the game leaves out at the start.
+- Locations: an eye in the list hides a location.
+
+![In-game view: the map with the game's own console](images/0.9.8/in-game-view.png)
+
+![Inspector: the values of the selected units, and the bar with commands](images/0.9.8/inspector.png)
+
+### The program
+
+- StarCraft 1.16.1 works as the game folder.
+- Shorter right-click menus, and clearer toolbars.
+- Hold Ctrl+Z to undo several steps.
+
+### Fixes
+
+- No crash when the program closes with Program options open.
+- The search box on the start page works after a click.
+- Times in seconds match the game at Fastest speed.
+- Check map finds disabled sprites that can stop the game at the start of the map.
+- The scrambled locations of a protected map no longer cover the map.
+- Windows: the program starts without the Visual C++ Redistributable.
+
+### Cosmonarchy BW
+
+- In-game view shows the mod's widescreen console.
+- StarCraft's terrains keep their own tiles on the edges.
+- Trigger commands take variables, and more mistakes are marked while you type.
+
 ## 0.9.7
 
 **A quality update.** Fixes for crashes and lost work, and many small improvements that mappers asked for.
