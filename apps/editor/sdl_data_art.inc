@@ -158,14 +158,13 @@ bool sdlIconResets(int icon) { return icon < int(DatSchema::entryNames("icons").
 // The menu of a button's icon: `take` gets the number of a new one.
 void sdlIconMenu(draw::Point at, int icon, std::function<void(int)> take) {
     const bool there = icon >= 0 && icon < dataIconCount();
-    std::vector<kit::MenuItem> items(4);
+    std::vector<kit::MenuItem> items(3);
     items[0].label = tr(L"Replace icon\x2026"), items[0].run = [icon] { sdlIconImport(icon, nullptr); };
     if (icon < int(DatSchema::entryNames("icons").size())) items[0].tip = tr(L"Change this icon in all buttons and entries");
     items[1].label = tr(L"New icon\x2026"), items[1].run = [take] { sdlIconImport(-1, take); };
     items[2].label = tr(L"Export icon\x2026"), items[2].run = [icon] { sdlIconExport(icon); };
-    items[3].label = tr(L"Open in Icons"), items[3].run = [icon] { dataGoTo("icons", icon); };
-    if (sdlIconResets(icon)) items.emplace_back(), items[4].label = tr(L"Reset icon"), items[4].run = [icon] { sdlIconReset(icon); };
-    items[0].enabled = items[2].enabled = items[3].enabled = there;
+    if (sdlIconResets(icon)) items.emplace_back(), items[3].label = tr(L"Reset icon"), items[3].run = [icon] { sdlIconReset(icon); };
+    items[0].enabled = items[2].enabled = there;
     sdlPopupMenu(gSdlDataForm, at, std::move(items), L"Command icons");
 }
 

@@ -27,10 +27,38 @@ std::string shotBlockText(const TriggerCall& b) {
     return s;
 }
 
+// The Buttons tab: the open set's buttons as their texts (buttonToText), the selected one, the undo steps.
+std::string shotButtonsState() {
+    const DataModel& d = dataState();
+    const std::vector<Button> bs = dataExtras().buttons.set(d.entry);
+    std::string s = "buttons " + std::to_string(d.entry) + ": button " + std::to_string(dataExtras().button) + " of " + std::to_string(bs.size());
+    for (const Button& b : bs) s += " | " + buttonToText(b);
+    return s + "; " + std::to_string(d.history.undo.size()) + " undo steps, " + std::to_string(d.history.redo.size()) + " redo steps";
+}
+// The changed requirement lists of the open entry: each step's opcode, value and number.
+std::string shotRequirementsState(const std::string& dat, int entry) {
+    std::string s;
+    const Requirements& reqs = dataExtras().reqs;
+    for (int k = 0; k < Requirements::kKinds; ++k) {
+        if (Requirements::kind(k).dat != dat || entry >= reqs.entries(k) || !reqs.changed(k, entry)) continue;
+        s += "; requirements " + std::to_string(k) + ":";
+        for (const RequirementOp& r : reqs.list(k, entry).ops) {
+            char b[40];
+            std::snprintf(b, sizeof b, " %04X(%u,%u)", unsigned(r.op), unsigned(r.arg), unsigned(r.arg2));
+            s += b;
+        }
+    }
+    return s;
+}
+
 std::string shotDataState() {
     DataModel& d = dataState();
     const DatTable* t = curTable();
     if (d.mod && d.datTab == scriptsTab()) return sdlScriptsState();
+    if (d.datTab == buttonsTab() && (d.mod || d.project)) return shotButtonsState();
+    if (d.datTab == stringsTab() && d.entry >= 1 && d.entry <= dataExtras().strings.count())
+        return "strings " + std::to_string(d.entry) + ": " + StatTxt::escape(dataExtras().strings.text(d.entry - 1)) + "; " + std::to_string(d.history.undo.size()) + " undo steps, " + std::to_string(d.history.redo.size()) + " redo steps" +
+               (d.mod ? "; language \"" + modLanguage() + "\"" + (modTextOfAll(d.entry - 1) ? " its own" : "") : "");
     if (!t) return "data: no table";
     const int entry = d.entry;
     std::string s = "data: " + t->schema().name + " " + std::to_string(entry) + ":";
@@ -51,7 +79,7 @@ std::string shotDataState() {
         still += !drags;
     }
     if (!datapics::gHandles.empty()) s += "; " + std::to_string(datapics::gHandles.size()) + " handles, " + std::to_string(still) + " not dragged";
-    return s + sdlOverlaysState();
+    return s + sdlOverlaysState() + shotRequirementsState(t->schema().name, entry);
 }
 
 std::string shotTriggersState() {

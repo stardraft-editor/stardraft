@@ -22,11 +22,37 @@ void sdlExtrasChanged() {
     gSdlDataForm.invalidate();
 }
 
+void sdlFormStep(std::function<void(int, int)> step);  // (sdl_data.inc: the wheel over the area made last, and its right button)
+void sdlFormMenu(std::function<void(draw::Point)> menu);
+
+// The wheel over a closed pick box: its click runs, and sdlChoose gives the value `by` rows up (above 0) or down in place of
+// a list. One step for one click: a second list of it gives nothing.
+struct SdlChooseStep {
+    bool on = false;
+    int by = 0;
+} gSdlChooseStep;
+void sdlStepPick(const std::function<void(draw::Rect)>& click, draw::Rect r, int by) {
+    gSdlChooseStep = {true, by};
+    click(r);
+    gSdlChooseStep = {};
+}
+
 // The list picker (core/views_list_pick.inc, as the Windows program's showListPicker: the search, the sections and each
 // row's icon) under `box` of the form (or of `from`; empty: at the mouse): true with the item's value in `out`.
 bool sdlChoose(const std::wstring& prompt, const std::vector<ListPickItem>& items, const std::string& current, std::string& out, draw::Rect box = {},
                const draw::View* from = nullptr, const std::wstring& search = L"") {
     if (items.empty()) return false;
+    if (gSdlChooseStep.on) {
+        const int by = std::exchange(gSdlChooseStep.by, 0);
+        int at = -1;
+        for (size_t k = 0; k < items.size() && at < 0; ++k)
+            if (items[k].value == current) at = int(k);
+        if (!by || at < 0) return false;  // (a value that the list does not have stays)
+        const int next = std::clamp(at - by, 0, int(items.size()) - 1);
+        if (next == at) return false;
+        setMessage(prompt + L": " + items[size_t(next)].label);
+        return out = items[size_t(next)].value, true;
+    }
     ListPickView v(prompt, items, current);
     if (!search.empty()) v.setSearch(search);  // (a letter typed in the Table view's cell: the list starts with it)
     v.iconOf = [](const ListPickItem& it) { return it.iconDat.empty() || it.icon < 0 ? draw::Image{} : sdlDataImage(dataRefPicture(it.iconDat, uint32_t(it.icon))); };
@@ -89,12 +115,13 @@ namespace sdlx {
 
 void iconButton(draw::Canvas& c, draw::Rect r, kitpaint::Ico g, std::function<void()> click, const std::wstring& tip, kitpaint::Tone tone = kitpaint::Tone::Normal,
                 bool enabled = true);
-// A dropdown's face (with the value's icon); a click gets its box (ui::pickBox). `open`: the open button after the box
-// (go to the value's entry; openEntry).
+// A dropdown's face (with the value's icon); a click gets its box (ui::pickBox), and so does the wheel over it (sdlStepPick:
+// the click opens one list with sdlChoose). `open`: the open button after the box (go to the value's entry; openEntry).
 void pickBox(draw::Canvas& c, draw::Rect r, const std::wstring& text, bool changed, std::function<void(draw::Rect)> click, const std::wstring& tip = L"",
              int number = -1, draw::Image icon = {}, std::function<void()> open = nullptr) {
     kitpaint::drawPickFace(c, r, text, changed, sdlFormHot(r), icon, number);
     sdlFormArea(r, [r, click] { click(r); }, tip, true);
+    sdlFormStep([r, click](int by, int) { sdlStepPick(click, r, by); });
     if (open)
         iconButton(c, {r.right + scale(4), r.top, r.right + scale(4 + stardraft::kit::kIconBox), r.bottom}, UiIcon::OpenExternal, std::move(open), L"Open it",
                    kitpaint::Tone::Primary);
@@ -131,10 +158,10 @@ void check(draw::Canvas& c, draw::Rect r, const std::wstring& label, bool on, st
 }
 // The entry's title, with the Reset link after its line when it is changed (ui::title).
 int title(draw::Canvas& c, const kitpaint::FormLayout& l, int y, const std::wstring& text, const std::wstring& sub, bool changed, std::function<void()> reset,
-          std::optional<UiIcon> kind, draw::Image icon = {}) {
+          std::optional<UiIcon> kind, draw::Image icon = {}, const std::wstring& resetTip = L"Reset to game values") {
     const kitpaint::TitleLayout t = kitpaint::drawTitle(c, l.x0, y, l.colRight + l.picW, icon, kind.has_value(), kind.value_or(UiIcon::Data), text, sub, changed);
     if (t.hasLine && changed && reset)
-        link(c, t.line.left + c.measure(t.lineText), t.line.top, t.line.bottom - t.line.top, L"Reset", std::move(reset), L"Reset to game values");
+        link(c, t.line.left + c.measure(t.lineText), t.line.top, t.line.bottom - t.line.top, L"Reset", std::move(reset), resetTip);
     return t.next;
 }
 void fieldLabel(draw::Canvas& c, const kitpaint::FormLayout& l, int y, const std::wstring& name, bool changed) {
@@ -143,8 +170,100 @@ void fieldLabel(draw::Canvas& c, const kitpaint::FormLayout& l, int y, const std
 
 }  // namespace sdlx
 
+// The number boxes of the forms that are no .dat fields: as a field's (DAT-30, DAT-31), with the form's number entry.
+struct SdlNumberBox {
+    std::string id;
+    draw::Rect r;
+    long long value = 0, min = 0, max = 0;
+    std::function<void(long long)> set;
+};
+struct {
+    std::vector<SdlNumberBox> boxes;  // of the last paint, in its order (Tab goes through them)
+    std::string typing;               // the box that the entry is on
+} gSdlNumbers;
+const SdlNumberBox* sdlNumberOf(const std::string& id) {
+    for (const SdlNumberBox& b : gSdlNumbers.boxes)
+        if (b.id == id) return &b;
+    return nullptr;
+}
+void sdlNumbersPainted() { gSdlNumbers.boxes.clear(); }
+bool sdlNumberTyping() { return !gSdlNumbers.typing.empty(); }
+void sdlNumberCancel() { gSdlNumbers.typing.clear(); }
+void sdlNumberPlace() {
+    if (!sdlNumberTyping()) return;
+    const SdlNumberBox* b = sdlNumberOf(gSdlNumbers.typing);
+    if (!b) return sdlNumberCancel(), sdlDataHide(gSdlDataEntry);  // (the box went)
+    gSdlDataEntry.setFrame({b->r.left + scale(2), b->r.top + scale(3), b->r.right - scale(2), b->r.bottom - scale(3)});
+}
+void sdlNumberType(const std::string& id) {
+    sdlDataCommitEdit();
+    const SdlNumberBox* b = sdlNumberOf(id);
+    if (!b) return;
+    gSdlNumbers.typing = id;
+    gSdlDataEntry.setText(std::to_wstring(b->value));
+    gSdlDataEntry.setVisible(true);
+    sdlNumberPlace();
+    gSdlDataEntry.focus(), gSdlDataEntry.select();
+    gSdlDataForm.invalidate();
+}
+bool sdlNumberCommit() {
+    const std::string id = std::exchange(gSdlNumbers.typing, {});
+    const std::wstring text = gSdlDataEntry.text();
+    sdlDataHide(gSdlDataEntry);
+    const SdlNumberBox* b = sdlNumberOf(id);
+    if (!b || text.empty()) return true;
+    const size_t digits = text[0] == L'-' ? 1 : 0;
+    wchar_t* end = nullptr;
+    const long long typed = std::wcstoll(text.c_str(), &end, text.compare(digits, 2, L"0x") == 0 ? 16 : 10);
+    if (digits >= text.size() || *end) return setMessage(L"Not a number: " + text), false;
+    const long long v = std::clamp(typed, b->min, b->max), was = b->value;
+    const auto set = b->set;  // (a copy: the change can paint)
+    if (v != was) set(v);
+    gSdlDataForm.invalidate();
+    return true;
+}
+void sdlNumberTab(int by) {
+    const auto& all = gSdlNumbers.boxes;
+    std::string next;
+    for (int i = 0, n = int(all.size()); i < n; ++i)
+        if (all[size_t(i)].id == gSdlNumbers.typing) next = all[size_t((i + by + n) % n)].id;
+    if (sdlDataCommitEdit() && !next.empty()) shellPost([next] { sdlNumberType(next); });  // (after a paint: with the new values)
+}
+
+namespace sdlx {
+
+// A number: typed after a click, its arrows and the wheel step it by one (Shift: 10). `id`: its own name on the form.
+// While it is typed, its range shows after it when there is room to `right`.
+void numberBox(draw::Canvas& c, draw::Rect r, const std::string& id, long long value, long long min, long long max, bool changed, std::function<void(long long)> set,
+               int right = 0, const std::wstring& tip = L"") {
+    const bool typed = gSdlNumbers.typing == id;
+    kitpaint::drawFieldBox(c, r, typed ? kitpaint::Field::Focus : changed ? kitpaint::Field::Changed : sdlFormHot(r) ? kitpaint::Field::Hot : kitpaint::Field::Normal);
+    c.text({r.left + scale(6), r.top, kitpaint::numberArrowsRect(r).left - scale(4), r.bottom}, std::to_wstring(value), changed ? kGood : kText, draw::kMiddle | draw::kRight);
+    if (typed && right > r.right) c.text({r.right + scale(8), r.top, right, r.bottom}, std::to_wstring(min) + tr(L" to ") + std::to_wstring(max), kDim, draw::kMiddle | draw::kEllipsis);
+    const auto step = [value, min, max, set](long long by) {
+        if (const long long v = std::clamp(value + by, min, max); v != value) set(v), gSdlDataForm.invalidate();
+    };
+    sdlFormAreaCursor(r, [id] { sdlNumberType(id); }, tip, draw::Cursor::IBeam);
+    sdlFormStep([step](int by, int mods) { step((mods & draw::kShift ? 10 : 1) * by); });
+    draw::Rect up, down;
+    kitpaint::numberArrowHalves(r, up, down);
+    if (!typed) {
+        kitpaint::drawNumberArrows(c, r, sdlFormHot(r), sdlFormHot(up), sdlFormHot(down));
+        for (int k = 0; k < 2; ++k)
+            sdlFormArea(k ? down : up, [step, k] {
+                draw::Host* h = gSdlDataForm.host();
+                step((h && (h->modifiers() & draw::kShift) ? 10 : 1) * (k ? -1 : 1));
+            }, L"", false);
+    }
+    gSdlNumbers.boxes.push_back({id, r, value, min, max, std::move(set)});
+}
+
+}  // namespace sdlx
+
 void sdlFormDrag(draw::Rect r, std::function<void(draw::Point)> drag, std::function<void()> click, const std::wstring& tip, draw::Cursor cursor,
                  std::function<void()> release);
+void sdlReorderRow(draw::Canvas& c, const std::string& list, draw::Rect row, int index, std::function<void(int, int)> moved);
+void sdlReorderDropLine(draw::Canvas& c, const std::string& list);
 kitpaint::FormLayout sdlFormLayout();
 #include "sdl_data_art.inc"  // a mod's graphics
 #include "sdl_data_sounds.inc"  // a mod's sounds
@@ -174,12 +293,48 @@ struct SdlRequirements final : RequirementsPaintHost {
     void valueBox(draw::Rect r, const char* kind, int v, std::function<void(draw::Rect)> click) override {
         sdlx::pickBox(*c, r, argName(kind, v), false, std::move(click), L"", v, sdlDataImage(dataArgPicture(kind, v)), openEntry(kind, v));
     }
-    // The remove cross: on the row under the mouse (the row is a click area without a click, as on Windows).
-    void removeRow(draw::Rect row, draw::Rect at, std::function<void()> click, const std::wstring& tip) override {
-        sdlFormArea(row, nullptr, L"", false);
-        if (!sdlFormHot(row)) return;
-        sdlx::iconButton(*c, at, UiIcon::Close, std::move(click), tip, kitpaint::Tone::Danger);
+    void numberBox(draw::Rect r, const std::string& id, int v, int min, int max, std::function<void(int)> set) override {
+        sdlx::numberBox(*c, r, id, v, min, max, false, [set](long long n) { set(int(n)); }, r.right + scale(160));
     }
+    void change(int kind, int entry, RequirementList list) { reqs().set(kind, entry, std::move(list)), edited(); }
+    // The right button: a step's own items (`step` 0 or more), then the list's.
+    void menu(draw::Point at, int kind, int entry, int step) {
+        std::vector<kit::MenuItem> items;
+        const auto item = [&items](const std::wstring& label, UiIcon icon, bool enabled, std::function<void()> run) {
+            items.emplace_back();
+            items.back().label = label, items.back().icon = int(icon), items.back().enabled = enabled, items.back().run = std::move(run);
+        };
+        const RequirementList list = reqs().list(kind, entry);
+        const int n = int(list.ops.size());
+        if (step >= 0 && step < n) {
+            const auto now = [this, kind, entry] { return reqs().list(kind, entry); };
+            item(tr(L"Duplicate step"), UiIcon::Duplicate, true, [this, now, kind, entry, step] { change(kind, entry, requirementWithCopy(now(), size_t(step))); });
+            item(tr(L"Move up"), UiIcon::MoveUp, step > 0, [this, now, kind, entry, step] { change(kind, entry, requirementWithMove(now(), step, step - 1)); });
+            item(tr(L"Move down"), UiIcon::MoveDown, step + 1 < n, [this, now, kind, entry, step] { change(kind, entry, requirementWithMove(now(), step, step + 1)); });
+            item(tr(L"Remove step"), UiIcon::Delete, true, [this, now, kind, entry, step] { change(kind, entry, requirementWithoutStep(now(), size_t(step))); });
+            items.emplace_back(), items.back().separator = true;
+        }
+        item(tr(L"Copy requirements"), UiIcon::Copy, true, [list] { gRequirementClip = {true, list}; });
+        item(tr(L"Paste requirements"), UiIcon::Paste, requirementCanPaste(gRequirementClip, kind, reqs().mod()), [this, kind, entry] { change(kind, entry, gRequirementClip.list); });
+        sdlPopupMenu(gSdlDataForm, at, std::move(items), L"Requirements");
+    }
+    void listArea(draw::Rect r, int kind, int entry) override {
+        sdlFormArea(r, nullptr, L"", false);
+        sdlFormMenu([this, kind, entry](draw::Point at) { menu(at, kind, entry, -1); });
+    }
+    static std::string rowsOf(int kind) { return "requirements " + std::to_string(kind); }
+    void stepRow(draw::Rect row, int kind, int entry, int step) override {
+        sdlFormArea(row, nullptr, L"", false);
+        sdlFormMenu([this, kind, entry, step](draw::Point at) { menu(at, kind, entry, step); });
+        sdlReorderRow(*c, rowsOf(kind), row, step, [this, kind, entry](int from, int to) { change(kind, entry, requirementWithMove(reqs().list(kind, entry), from, to)); });
+    }
+    void stepRowEnd(draw::Rect row, int kind, int entry, int step) override {  // (on the row under the mouse: duplicate, remove)
+        if (!sdlFormHot(row)) return;
+        const int w = scale(stardraft::kit::kIconBox), top = row.top + (scale(26) - w) / 2;
+        sdlx::iconButton(*c, {row.right - 2 * w, top, row.right - w, top + w}, UiIcon::Duplicate, [this, kind, entry, step] { change(kind, entry, requirementWithCopy(reqs().list(kind, entry), size_t(step))); }, tr(L"Duplicate step"));
+        sdlx::iconButton(*c, {row.right - w, top, row.right, top + w}, UiIcon::Close, [this, kind, entry, step] { change(kind, entry, requirementWithoutStep(reqs().list(kind, entry), size_t(step))); }, tr(L"Remove step"), kitpaint::Tone::Danger);
+    }
+    void stepRowsEnd(int kind) override { sdlReorderDropLine(*c, rowsOf(kind)); }
     int linkButton(int x, int y, int h, const std::wstring& text, std::function<void()> click) override {
         return sdlx::smallButton(*c, x, y, h, text, std::move(click));
     }
@@ -219,17 +374,34 @@ void sdlStringsCommit() {
     sdlExtrasChanged();
 }
 
+void modLanguageFace(draw::Canvas& c, draw::Rect r, bool over);  // (core/views_mod_language.inc)
+void modLanguageAsk(const draw::View& from, draw::Rect r);
+// The language of a mod's texts: always on the Strings tab, on the others while one is selected (their names are in it).
+void sdlPaintLanguageRow(draw::Canvas& c, int& y) {
+    if (!dataState().mod || !dataExtras().strings.mod()) return;
+    const kitpaint::FormLayout l = sdlFormLayout();
+    const draw::Rect r{l.x0 + l.labelW, y + scale(2), std::min(l.colRight, l.x0 + l.labelW + scale(320)), y + l.rowH - scale(2)};
+    sdlx::fieldLabel(c, l, y, L"Language", false);
+    modLanguageFace(c, r, sdlFormHot(r));
+    sdlFormArea(r, [r] { modLanguageAsk(gSdlDataForm, r), sdlDataRebuildList(), sdlDataRepaint(); }, L"", true);
+    y += l.rowH + scale(8);
+}
+
 // The Strings tab's form (the Windows program's paintStringsForm), from y down.
 void sdlPaintStringsForm(draw::Canvas& c, int& y) {
     DataExtrasModel& x = dataExtras();
     const kitpaint::FormLayout l = sdlFormLayout();
     const int id = std::clamp(dataState().entry, 1, x.strings.count());
     const std::string raw = x.strings.text(id - 1);
-    y = sdlx::title(c, l, y, stringLine(raw), (dataState().mod ? L"stat_txt.json string " : L"stat_txt.tbl string ") + std::to_wstring(id), x.strings.changed(id - 1), [id] {
-        dataExtras().strings.reset(id - 1);
+    const bool one = dataState().mod && !modLanguageOf(dataState().mod->folder()).empty();
+    const auto all = modTextOfAll(id - 1);
+    y = sdlx::title(c, l, y, stringLine(raw), (dataState().mod ? L"stat_txt.json string " : L"stat_txt.tbl string ") + std::to_wstring(id), one ? all.has_value() : x.strings.changed(id - 1), [id, one] {
+        if (const auto text = modTextOfAll(id - 1)) dataExtras().strings.set(id - 1, *text);
+        else if (!one) dataExtras().strings.reset(id - 1);
         dataExtras().textFor = -1;
         sdlExtrasChanged();
-    }, UiIcon::DatStrings);
+    }, UiIcon::DatStrings, {}, one ? tr(L"Use the text for all languages") : L"Reset to game values");
+    sdlPaintLanguageRow(c, y);
     y = kitpaint::drawSectionHeader(c, l.x0, l.colRight, y, l.rowH, L"Text", x.strings.changed(id - 1));
     // The preview: a picture, in the right column (above the fields when narrow).
     std::string previewRaw = raw;
@@ -265,24 +437,24 @@ void sdlPaintStringsForm(draw::Canvas& c, int& y) {
         };
         sdlx::fieldLabel(c, l, y, L"Hotkey", hotChanged);
         sdlx::pickBox(c, {l.x0 + l.labelW, y + scale(2), l.x0 + l.labelW + scale(320), y + l.rowH - scale(2)}, stringHotkeyText(bp), hotChanged,
-                      [setPrefix, bp](draw::Rect) {
+                      [setPrefix, bp](draw::Rect box) {
                           std::vector<ListPickItem> items;
                           for (char ch = 'A'; ch <= 'Z'; ++ch) items.push_back({std::wstring(1, wchar_t(ch)), L"", std::string(1, char(std::tolower(ch)))});
                           for (char ch = '0'; ch <= '9'; ++ch) items.push_back({std::wstring(1, wchar_t(ch)), L"", std::string(1, ch)});
                           items.push_back({L"Esc", L"", std::string(1, char(27))});
                           std::string picked;
-                          if (sdlChoose(L"Hotkey", items, "", picked) && !picked.empty()) setPrefix(picked[0], bp.type);
+                          if (sdlChoose(L"Hotkey", items, bp.has ? std::string(1, char(std::tolower(uint8_t(bp.hot)))) : "", picked, box) && !picked.empty()) setPrefix(picked[0], bp.type);
                       },
                       L"The key that presses the button");
         y += l.rowH;
         sdlx::fieldLabel(c, l, y, L"Type", typeChanged);
         sdlx::pickBox(c, {l.x0 + l.labelW, y + scale(2), l.x0 + l.labelW + scale(320), y + l.rowH - scale(2)}, stringButtonTypeName(bp.has ? bp.type : -1),
                       typeChanged,
-                      [setPrefix, bp](draw::Rect) {
+                      [setPrefix, bp](draw::Rect box) {
                           std::vector<ListPickItem> items;
                           for (int t = 0; t < 6; ++t) items.push_back({stringButtonTypeName(t), L"", std::to_string(t)});
                           std::string picked;
-                          if (sdlChoose(L"Type", items, "", picked)) setPrefix(bp.has ? bp.hot : 'a', std::stoi(picked));
+                          if (sdlChoose(L"Type", items, bp.has ? std::to_string(bp.type) : "", picked, box)) setPrefix(bp.has ? bp.hot : 'a', std::stoi(picked));
                       },
                       L"The kind of button. For a unit, an upgrade or a technology, the game's tooltip shows the cost.", bp.has ? bp.type : -1);
         y += l.rowH + scale(8);
@@ -368,6 +540,99 @@ void sdlReorderDropLine(draw::Canvas& c, const std::string& list) {
     kitpaint::drawDropLine(c, rs.front().left, rs.front().right, y);
 }
 
+// What can be done with a button of the open set: the row's icons, its menu and the keys.
+enum class ButtonDo { Duplicate, Copy, Cut, Paste, Up, Down, Remove };
+struct {
+    bool has = false;
+    Button button;
+    std::wstring of;  // the project or the mod it is of (its strings and icons are numbers there)
+} gSdlButtonClip;
+std::wstring sdlButtonSource() {
+    const DataModel& d = dataState();
+    return d.mod ? d.mod->folder().wstring() : d.project ? d.project->folder().wstring() : L"";
+}
+int sdlButtonSet() { return std::clamp(dataState().entry, 0, dataExtras().buttons.count() - 1); }
+bool sdlButtonCan(ButtonDo what, int i) {
+    const int n = int(dataExtras().buttons.set(sdlButtonSet()).size());
+    if (what == ButtonDo::Paste) return gSdlButtonClip.has && gSdlButtonClip.of == sdlButtonSource();
+    return i >= 0 && i < n && (what != ButtonDo::Up || i > 0) && (what != ButtonDo::Down || i + 1 < n);
+}
+// A copy after button `i` (-1: at the end), in its own place on the card when that is free, else in a free one.
+void sdlButtonInsert(Button b, int i) {
+    auto bs = dataExtras().buttons.set(sdlButtonSet());
+    if (!buttonsAtPlace(bs, b.pos).empty()) b.pos = buttonFreePlace(bs);
+    const int at = i >= 0 && i < int(bs.size()) ? i + 1 : int(bs.size());
+    bs.insert(bs.begin() + at, b);
+    sdlSetButtons(sdlButtonSet(), std::move(bs), at);
+}
+void sdlButtonDo(ButtonDo what, int i) {
+    if (!sdlButtonCan(what, i)) return;
+    const int set = sdlButtonSet();
+    auto bs = dataExtras().buttons.set(set);
+    int sel = i;
+    switch (what) {
+    case ButtonDo::Duplicate: return sdlButtonInsert(bs[size_t(i)], i);
+    case ButtonDo::Paste: return sdlButtonInsert(gSdlButtonClip.button, i);
+    case ButtonDo::Copy:
+    case ButtonDo::Cut:
+        gSdlButtonClip.has = true, gSdlButtonClip.button = bs[size_t(i)], gSdlButtonClip.of = sdlButtonSource();
+        if (what == ButtonDo::Copy) return setMessage(tr(L"Copied the button"));
+        sel = buttonRemoveAt(bs, i);
+        break;
+    case ButtonDo::Up: sel = buttonSwapWith(bs, i, -1); break;
+    case ButtonDo::Down: sel = buttonSwapWith(bs, i, 1); break;
+    case ButtonDo::Remove: sel = buttonRemoveAt(bs, i); break;
+    }
+    sdlSetButtons(set, std::move(bs), sel);
+}
+void sdlButtonMenu(draw::Point at) {
+    struct Item {
+        const wchar_t *label, *keys;
+        UiIcon icon;
+        ButtonDo what;
+    };
+    static const Item all[] = {{L"Duplicate", L"Ctrl+D", UiIcon::Duplicate, ButtonDo::Duplicate}, {L"Cut", L"Ctrl+X", UiIcon::Cut, ButtonDo::Cut},
+                               {L"Copy", L"Ctrl+C", UiIcon::Copy, ButtonDo::Copy},                {L"Paste", L"Ctrl+V", UiIcon::Paste, ButtonDo::Paste},
+                               {L"Move up", L"Alt+Up", UiIcon::MoveUp, ButtonDo::Up},             {L"Move down", L"Alt+Down", UiIcon::MoveDown, ButtonDo::Down},
+                               {L"Remove", L"Del", UiIcon::Delete, ButtonDo::Remove}};
+    const int i = dataExtras().button;
+    std::vector<kit::MenuItem> items;
+    for (const Item& it : all) {
+        items.emplace_back();
+        items.back().label = tr(it.label), items.back().shortcut = it.keys, items.back().icon = int(it.icon), items.back().enabled = sdlButtonCan(it.what, i);
+        items.back().run = [what = it.what, i] { sdlButtonDo(what, i); };
+    }
+    gSdlDataForm.invalidate();
+    sdlPopupMenu(gSdlDataForm, at, std::move(items), L"Buttons");
+}
+// The keys while the form has the focus on the Buttons tab.
+bool sdlButtonsKey(const draw::KeyEvent& e) {
+    if (dataState().datTab != buttonsTab() || gSdlDataEntry.visible()) return false;
+    const bool ctrl = (e.mods & draw::kCtrl) != 0, alt = (e.mods & draw::kAlt) != 0, shift = (e.mods & draw::kShift) != 0;
+    ButtonDo what;
+    if (ctrl && !alt && !shift && int(e.key) == 'D') what = ButtonDo::Duplicate;
+    else if (ctrl && !alt && !shift && int(e.key) == 'C') what = ButtonDo::Copy;
+    else if (ctrl && !alt && !shift && int(e.key) == 'X') what = ButtonDo::Cut;
+    else if (ctrl && !alt && !shift && int(e.key) == 'V') what = ButtonDo::Paste;
+    else if (!ctrl && alt && e.key == draw::Key::Up) what = ButtonDo::Up;
+    else if (!ctrl && alt && e.key == draw::Key::Down) what = ButtonDo::Down;
+    else if (!ctrl && !alt && !shift && e.key == draw::Key::Delete) what = ButtonDo::Remove;
+    else return false;
+    sdlButtonDo(what, dataExtras().button);
+    return true;
+}
+// A button of a set that is picked, then one of its buttons: the open set gets a copy of it.
+void sdlButtonFromSet(draw::Rect under) {
+    std::string set, pick;
+    if (!sdlChoose(tr(L"Button set"), entryItems("buttons"), std::to_string(sdlButtonSet()), set, under)) return;
+    const std::vector<Button> bs = dataExtras().buttons.set(std::stoi(set));
+    std::vector<ListPickItem> items;
+    for (size_t i = 0; i < bs.size(); ++i)
+        items.push_back({buttonRowTextFrom(bs[i], bs[i].enabledString ? statString(bs[i].enabledString) : L""), L"", std::to_string(i), "icons", int(bs[i].icon)});
+    if (items.empty()) return setMessage(tr(L"This button set has no buttons"));
+    if (sdlChoose(tr(L"Button"), items, "", pick, under)) sdlButtonInsert(bs[size_t(std::stoi(pick))], -1);
+}
+
 // The command card: 3 x 3 cells, each with its button's icon (its number when it has none). Click selects
 // (again: the next button in that place); drag to another cell moves the selected button; an empty cell adds a button
 // there. Returns its height.
@@ -428,6 +693,7 @@ int sdlPaintCommandCard(draw::Canvas& c, int set, int x, int y, int cell) {
                         gSdlDataForm.invalidate();
                     },
                     tip, here.empty() ? draw::Cursor::Hand : draw::Cursor::SizeAll);
+        if (!here.empty()) sdlFormMenu([at = sel ? xs.button : here[0]](draw::Point pt) { dataExtras().button = at, sdlButtonMenu(pt); });
     }
     return card.bottom - y;
 }
@@ -474,12 +740,13 @@ void sdlPaintButtonsForm(draw::Canvas& c, int& y) {
                     },
                     sharing > 1 ? L"Shares its place with another button: the game shows the first whose condition holds (the higher one in this list)" : L"",
                     true);
+        sdlFormMenu([bi](draw::Point at) { dataExtras().button = bi, sdlButtonMenu(at); });
         sdlReorderRow(c, "buttons", r, bi, [set](int from, int to) {
             auto bs2 = dataExtras().buttons.set(set);
             const int sel = buttonReorder(bs2, from, to);
             sdlSetButtons(set, std::move(bs2), sel);
         });
-        // On the row under the mouse: earlier, later, remove (ui::rowActions).
+        // On the row under the mouse: duplicate, earlier, later, remove (ui::rowActions).
         if (hot) {
             auto move = [set, bi](int by) {
                 return [set, bi, by] {
@@ -489,29 +756,31 @@ void sdlPaintButtonsForm(draw::Canvas& c, int& y) {
                 };
             };
             const int w = scale(stardraft::kit::kIconBox), h = std::min(r.height(), scale(stardraft::kit::kIconBox));
-            int ax = r.right - scale(4) - w * 3;
+            int ax = r.right - scale(4) - w * 4;
             const int ay = (r.top + r.bottom - h) / 2;
+            sdlx::iconButton(c, {ax, ay, ax + w, ay + h}, UiIcon::Duplicate, [bi] { sdlButtonDo(ButtonDo::Duplicate, bi); }, tr(L"Duplicate button"));
+            ax += w;
             sdlx::iconButton(c, {ax, ay, ax + w, ay + h}, UiIcon::MoveUp, move(-1), L"Move up: checked before the one above", kitpaint::Tone::Normal, i > 0);
             ax += w;
             sdlx::iconButton(c, {ax, ay, ax + w, ay + h}, UiIcon::MoveDown, move(1), L"Move down", kitpaint::Tone::Normal, i + 1 < bs.size());
             ax += w;
             sdlx::iconButton(c, {ax, ay, ax + w, ay + h}, UiIcon::Close,
-                             [set, bi] {
-                                 auto bs2 = dataExtras().buttons.set(set);
-                                 const int sel = buttonRemoveAt(bs2, bi);
-                                 sdlSetButtons(set, std::move(bs2), sel);
-                             },
-                             L"Remove button", kitpaint::Tone::Danger);
+                             [bi] { sdlButtonDo(ButtonDo::Remove, bi); }, L"Remove button", kitpaint::Tone::Danger);
         }
         y += l.rowH;
     }
     sdlReorderDropLine(c, "buttons");
-    sdlx::smallButton(c, l.x0, y, l.rowH, L"Add button", [set] {
+    const int added = sdlx::smallButton(c, l.x0, y, l.rowH, L"Add button", [set] {
         auto bs2 = dataExtras().buttons.set(set);
         bs2.push_back(buttonNew(buttonFreePlace(bs2)));
         const int sel = int(bs2.size()) - 1;
         sdlSetButtons(set, std::move(bs2), sel);
     });
+    {
+        const int x0 = added + scale(8), w = c.measure(tr(L"Copy button from set\x2026")) + scale(20);
+        const draw::Rect under{x0, y, x0 + w, y + l.rowH};
+        sdlx::smallButton(c, x0, y, l.rowH, tr(L"Copy button from set\x2026"), [under] { sdlButtonFromSet(under); });
+    }
     y += l.rowH + scale(8);
     y = kitpaint::drawSectionHeader(c, l.x0, l.colRight, y, l.rowH, bs.empty() ? L"Button" : L"Button " + std::to_wstring(x.button), x.buttons.changed(set));
     if (!bs.empty()) {  // the tooltip as the game shows it, under the card
@@ -549,23 +818,23 @@ void sdlPaintButtonsForm(draw::Canvas& c, int& y) {
             y += l.rowH;
         };
         row(L"Position", sb && sb->pos != b.pos, buttonRowColumn(b.pos),
-            [edit, b](draw::Rect) {
+            [edit, b](draw::Rect box) {
                 std::vector<ListPickItem> items;
                 for (int p = 1; p <= 9; ++p) items.push_back({buttonRowColumn(p), L"", std::to_string(p)});
                 std::string picked;
-                if (sdlChoose(L"Position", items, std::to_string(b.pos), picked)) edit([&](Button& o) { o.pos = uint16_t(std::stoul(picked)); });
+                if (sdlChoose(L"Position", items, std::to_string(b.pos), picked, box)) edit([&](Button& o) { o.pos = uint16_t(std::stoul(picked)); });
             },
             b.pos);
         static const std::string kIcons = "icons";
         const auto& iconNames = DatSchema::entryNames(kIcons);
         row(L"Icon", sb && sb->icon != b.icon, b.icon < iconNames.size() ? widen(iconNames[b.icon]) : dataArtOn() ? tr(L"New icon") : std::wstring(L"Icon"),
-            [edit, b](draw::Rect) {
+            [edit, b](draw::Rect box) {
                 std::string picked;
-                if (sdlChoose(L"Icon", entryItems("icons"), std::to_string(b.icon), picked)) edit([&](Button& o) { o.icon = uint16_t(std::stoul(picked)); });
+                if (sdlChoose(L"Icon", entryItems("icons"), std::to_string(b.icon), picked, box)) edit([&](Button& o) { o.icon = uint16_t(std::stoul(picked)); });
             },
-            b.icon, L"", sdlDataImage(dataRefPicture("icons", b.icon)));
+            b.icon, L"", sdlDataImage(dataRefPicture("icons", b.icon)), dataArtOn() && b.icon < dataIconCount() ? openEntry("icons", b.icon) : nullptr);
         if (dataArtOn()) {  // (a mod: the icon's picture)
-            const int x = l.x0 + l.labelW + scale(324), top = y - l.rowH;
+            const int x = l.x0 + l.labelW + scale(326 + (b.icon < dataIconCount() ? stardraft::kit::kIconBox : -2)), top = y - l.rowH;
             sdlx::iconButton(c, {x, top + scale(2), x + scale(stardraft::kit::kIconBox), y - scale(2)}, UiIcon::More,
                              [x, y, edit, icon = b.icon] { sdlIconMenu({x, y}, icon, [edit](int n) { edit([n](Button& o) { o.icon = uint16_t(n); }); }); }, tr(L"Icon picture"));
         }
@@ -577,13 +846,13 @@ void sdlPaintButtonsForm(draw::Canvas& c, int& y) {
             wchar_t hex[24];
             std::swprintf(hex, 24, L"Function 0x%06X", unsigned(fn));
             row(cond ? L"Shown when" : L"Action", sb && (cond ? sb->condition != fn : sb->action != fn), d ? widen(d->name) : std::wstring(hex),
-                [edit, cond, fn](draw::Rect) {
+                [edit, cond, fn](draw::Rect box) {
                     std::vector<ListPickItem> items;
                     for (const auto& f : cond ? ButtonSets::conditions() : ButtonSets::actions()) items.push_back({widen(f.name), L"", std::to_string(f.address)});
                     if (cond && dataState().mod)
                         for (const auto& f : ButtonSets::modConditions()) items.push_back({widen(f.name), L"", std::to_string(f.address)});
                     std::string picked;
-                    if (sdlChoose(cond ? L"Shown when" : L"Action", items, std::to_string(fn), picked))
+                    if (sdlChoose(cond ? L"Shown when" : L"Action", items, std::to_string(fn), picked, box))
                         edit([&](Button& o) { (cond ? o.condition : o.action) = uint32_t(std::stoul(picked)); });
                 },
                 -1, cond ? L"The game's condition for showing the button" : L"Select the action that the button performs");
@@ -591,9 +860,9 @@ void sdlPaintButtonsForm(draw::Canvas& c, int& y) {
                 const uint16_t v = cond ? b.conditionArg : b.actionArg;
                 const char* kind = buttonArgKind(d->arg);
                 row(cond ? L"Shown when: value" : L"Action: value", sb && (cond ? sb->conditionArg != v : sb->actionArg != v), argName(kind, v),
-                    [edit, cond, v, kind](draw::Rect) {
+                    [edit, cond, v, kind](draw::Rect box) {
                         std::string picked;
-                        if (sdlChoose(L"Value", entryItems(kind), std::to_string(v), picked))
+                        if (sdlChoose(L"Value", entryItems(kind), std::to_string(v), picked, box))
                             edit([&](Button& o) { (cond ? o.conditionArg : o.actionArg) = uint16_t(std::stoul(picked)); });
                     },
                     v, L"", sdlDataImage(dataArgPicture(kind, v)), openEntry(kind, v));
@@ -644,13 +913,13 @@ void sdlPaintButtonsForm(draw::Canvas& c, int& y) {
             }
             const draw::Rect pick{box.right + scale(6), y + scale(2), l.colRight, y + l.rowH - scale(2)};
             kitpaint::drawGlyph(c, pick, UiIcon::Dropdown, sdlFormHot(pick) ? kAccent : kDim);  // a list: another string
-            sdlFormArea(pick,
-                        [edit, which, s] {
-                            std::string picked;
-                            if (sdlChoose(L"Text", entryItems("strings", true), std::to_string(s), picked))
-                                edit([&](Button& o) { (which ? o.disabledString : o.enabledString) = uint16_t(std::stoul(picked)); });
-                        },
-                        L"Another string", true);
+            const std::function<void(draw::Rect)> another = [edit, which, s](draw::Rect box) {
+                std::string picked;
+                if (sdlChoose(which ? L"Tooltip when grayed" : L"Tooltip", entryItems("strings", true), std::to_string(s), picked, box))
+                    edit([&](Button& o) { (which ? o.disabledString : o.enabledString) = uint16_t(std::stoul(picked)); });
+            };
+            sdlFormArea(pick, [another, box] { another(box); }, L"Another string", true);
+            sdlFormStep([another, box](int by, int) { sdlStepPick(another, box, by); });
             y += l.rowH;
             if (hasString) {  // the string: go to it; its raw value
                 const int sid = s;
@@ -677,6 +946,7 @@ bool sdlPaintExtraTab(draw::Canvas& c, int& y) {
     if (!strings) {
         sdlStringsCommit();
         sdlDataHide(gSdlStringsText);
+        if (dataState().mod && !modLanguageOf(dataState().mod->folder()).empty()) sdlPaintLanguageRow(c, y);
     }
     if (!extraTab(dataState().datTab) || (!dataState().project && !tabEntries(dataState().datTab))) return false;
     if (strings) sdlPaintStringsForm(c, y);

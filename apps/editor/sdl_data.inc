@@ -40,6 +40,13 @@ bool sdlOverlayTyping();  // (sdl_data_overlays.inc)
 bool sdlOverlayCommit();
 void sdlOverlayCancel();
 void sdlOverlayTab(int by);
+bool sdlNumberTyping();  // (sdl_data_extras.inc: a number box of a form that is no .dat field)
+bool sdlNumberCommit();
+void sdlNumberCancel();
+void sdlNumberTab(int by);
+void sdlNumberPlace();
+void sdlNumbersPainted();
+bool sdlButtonsKey(const draw::KeyEvent& e);
 int sdlPaintSoundButtons(draw::Canvas& c, int x, int y);  // (sdl_data_sounds.inc)
 void sdlFormAreaCursor(draw::Rect r, std::function<void()> click, const std::wstring& tip, draw::Cursor cursor);
 int sdlPaintOverlays(draw::Canvas& c, int y, int colRight, int labelW);
@@ -90,6 +97,7 @@ bool sdlDataCommitEdit() {
     DataModel& d = gSdlDataState;
     if (sdlScriptTyping()) return sdlScriptCommit();
     if (sdlOverlayTyping()) return sdlOverlayCommit();
+    if (sdlNumberTyping()) return sdlNumberCommit();
     if (d.editing < 0) return true;
     const DatField* f = curField(d.editing);
     d.editing = -1;
@@ -636,12 +644,18 @@ public:
         std::vector<std::string> fields;        // the fields a diagram's part shows (marked while the mouse is over it)
         bool edit = false;                      // its drag changes the entry: saved (one undo step) when the mouse is let go
         std::function<void()> release;          // after a drag: when the mouse is let go (a row dropped in its place)
+        std::function<void(int, int)> step;     // the wheel's steps over it (above 0: up) and the modifiers
+        std::function<void(draw::Point)> menu;  // the right button's menu
     };
     std::vector<Area> areas;
     std::function<void()> pressed;  // a link pressed: its click when the mouse goes up
     std::function<void(draw::Point)> dragging;  // a picture's part pressed: it follows the mouse until it goes up
     bool dragMoved = false, dragEdits = false;
     std::function<void()> released;  // the pressed part's release (after a drag)
+    // The wheel's steps that wait for a paint: the areas are of the values before the last step.
+    bool stepPainted = true;
+    int stepsWait = 0, stepMods = 0;
+    draw::Point stepAt{};
 
     static std::string dat() { return curTable() ? curTable()->schema().name : std::string(); }
     // The topmost area under p (`clicks`: the topmost one with a click or a drag; a row's area without one does not hide
@@ -697,7 +711,7 @@ public:
         return L"To edit .dat files, use an EUD project.\r\n\r\nFile > Project > Convert map to project makes one. File > Project > Open project opens one.";
     }
     bool mapPreview() override { return !gSdlDataState.mod; }
-    void beforePaint() override { areas.clear(), datapics::gHandles.clear(); }
+    void beforePaint() override { areas.clear(), datapics::gHandles.clear(), sdlNumbersPainted(), stepPainted = true; }
     bool paintExtraTab(draw::Canvas& c, int& y) override { return sdlPaintExtraTab(c, y); }
     void afterPaint(draw::Canvas&) override;
     draw::Image entryIcon() override { return sdlDataImage(dataEntryPicture(gSdlDataState.datTab, gSdlDataState.entry)); }
@@ -806,7 +820,33 @@ public:
         const Area* a = areaAt(p);
         return a ? a->tip : L"";
     }
-    bool widgetWheel(draw::Point, float) override { return false; }
+    const Area* areaWith(draw::Point p, bool menu) const {
+        for (auto it = areas.rbegin(); it != areas.rend(); ++it)
+            if (it->r.contains(p) && (menu ? it->menu != nullptr : it->step != nullptr)) return &*it;
+        return nullptr;
+    }
+    draw::Rect widgetWheelTarget(draw::Point p) override {
+        const Area* a = areaWith(p, false);
+        return a ? a->r : draw::Rect{};
+    }
+    void widgetStep(draw::Point p, int steps, int mods) override {
+        const bool typed = gSdlDataEntry.visible() || sdlScriptTextChanged() || dataExtras().textDirty;
+        if (typed) sdlDataCommitEdit(), stepPainted = false;  // (a typed value goes in: the areas are of the values before it)
+        if (!stepPainted) return stepsWait += steps, stepMods = mods, stepAt = p, gSdlDataForm.invalidate();
+        const Area* a = areaWith(p, false);
+        if (!a) return;
+        const auto step = a->step;  // (a copy: the step can paint)
+        stepPainted = false;
+        step(steps, mods);
+        gSdlDataForm.invalidate();
+    }
+    bool widgetMenu(draw::Point p) override {
+        const Area* a = areaWith(p, true);
+        if (!a) return false;
+        const auto menu = a->menu;
+        if (gSdlDataEntry.visible()) sdlDataCommitEdit();
+        return menu(p), true;
+    }
     void commitEdit() override { sdlDataCommitEdit(); }
     void beginEdit(int field, draw::Rect) override {
         sdlDataCommitEdit();
@@ -857,7 +897,13 @@ SdlDataFormHost gSdlDataFormHost;
 DataPicturesHost& sdlPicturesHost() { return gSdlDataFormHost; }
 DataFormView gSdlDataForm(gSdlDataFormHost);
 DataNumberEntry gSdlDataEntry;
-void SdlDataFormHost::afterPaint(draw::Canvas&) { placeEntry(); }
+void SdlDataFormHost::afterPaint(draw::Canvas&) {
+    placeEntry(), sdlNumberPlace();
+    if (stepsWait) shellPost([] {
+        SdlDataFormHost& h = gSdlDataFormHost;
+        if (const int n = std::exchange(h.stepsWait, 0)) h.widgetStep(h.stepAt, n, h.stepMods);
+    });
+}
 
 // --- The Table view (core/views_data_table.inc): the open .dat with an entry a row ------------------------------------
 
@@ -1046,6 +1092,9 @@ void sdlFormDrag(draw::Rect r, std::function<void(draw::Point)> drag, std::funct
 void sdlFormAreaCursor(draw::Rect r, std::function<void()> click, const std::wstring& tip, draw::Cursor cursor) {
     gSdlDataFormHost.area(r, std::move(click), tip, cursor);
 }
+// The wheel's steps, and the right button's menu, of the area that was made last.
+void sdlFormStep(std::function<void(int, int)> step) { gSdlDataFormHost.areas.back().step = std::move(step); }
+void sdlFormMenu(std::function<void(draw::Point)> menu) { gSdlDataFormHost.areas.back().menu = std::move(menu); }
 
 // --- The workspace view: the container and the three panes, each with its bar --------------------------------------
 
@@ -1071,13 +1120,14 @@ struct SdlDataView final : draw::View {
             static_cast<draw::View&>(gSdlDataForm).focus();
         };
         gSdlDataEntry.onCancel = [] {  // Escape: the value stays as it was
-            gSdlDataState.editing = -1, sdlScriptCancel(), sdlOverlayCancel();
+            gSdlDataState.editing = -1, sdlScriptCancel(), sdlOverlayCancel(), sdlNumberCancel();
             sdlDataHide(gSdlDataEntry);
         };
         gSdlDataEntry.onFocusLost = [] { sdlDataCommitEdit(); };
         gSdlDataEntry.onTab = [](bool back) {
             if (sdlScriptTyping()) return sdlScriptTab(back ? -1 : 1);
             if (sdlOverlayTyping()) return sdlOverlayTab(back ? -1 : 1);
+            if (sdlNumberTyping()) return sdlNumberTab(back ? -1 : 1);
             gSdlDataForm.editNeighbour(gSdlDataState.editing, back ? -1 : 1);
         };
         gSdlDataForm.add(gSdlStringsText, draw::Rect(0, 0, 0, 0));  // the Strings tab's editor (sdl_data_extras.inc)
@@ -1098,6 +1148,7 @@ struct SdlDataView final : draw::View {
         if (gSdlDataRevealDue && gSdlDataList.height() > 0) gSdlDataRevealDue = false, gSdlDataList.reveal(gSdlDataState.entry);
     }
     bool key(const draw::KeyEvent& e) override {
+        if (e.down && host() && host()->hasFocus(gSdlDataForm) && sdlButtonsKey(e)) return true;
         if (!e.down || !(e.mods & draw::kCtrl) || (e.mods & draw::kAlt)) return false;
         if (gSdlDataWorkspace.searchFocused()) return false;  // (the search box's own undo)
         if (int(e.key) == 'Z') return sdlDataUndo((e.mods & draw::kShift) != 0), true;

@@ -31,7 +31,7 @@ public:
     explicit MissionStory(Bytes file) : b_(std::move(file)) { parse(); }
     const Bytes& bytes() const { return b_; }
     size_t pages() const { return pages_.size(); }
-    std::string text(size_t page) const;                    // lines by \n
+    std::string text(size_t page) const;                    // lines by \n, as UTF-8 (a page of the file can be in an old code page)
     StorySetting setting(size_t page, StoryPart part) const;
     std::vector<std::string> others(size_t page) const;     // the commands that are not known, but for COMMENT, as they are in the file
 
@@ -41,8 +41,15 @@ public:
     bool clearSound(size_t page, std::string& error);
     bool add(size_t after, std::string& error);             // an empty page with the look of the one before it
     bool duplicate(size_t page, std::string& error);
+    // A page as a text of its own, with all that it has from the pages before it, and the pages of such a text after `after`. (Copy and paste.)
+    std::string copy(size_t page) const;
+    bool paste(size_t after, const std::string& pages, std::string& error);
     bool remove(size_t page, std::string& error);           // (not the only one)
     bool move(size_t page, size_t to, std::string& error);
+
+    // The page of this text that is `page` of `was`, after another program changed the file: the one that shows the same. npos: none, or not sure.
+    static constexpr size_t npos = size_t(-1);
+    size_t find(const MissionStory& was, size_t page) const;
 
     static bool textFits(const std::string& text, std::string& error);  // UTF-8, and no line that is a command
 

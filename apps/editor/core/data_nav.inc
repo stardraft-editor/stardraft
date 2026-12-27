@@ -425,6 +425,20 @@ std::function<void()> openEntry(const char* kind, int v) {
     if (k == "unitbuttons") return [v] { dataGoTo("buttons", modUnitButtonSet(v)); };
     return [k, v] { dataGoTo(k, v); };
 }
+// Where the open button of a field's value goes: a tab's name (or "strings") and the entry there; -1: nowhere.
+std::pair<std::string, int> dataFieldTarget(const DatField& f, uint32_t v) {
+    const std::pair<std::string, int> none{"", -1};
+    const std::string dat = fieldRefDat(f);
+    if (dat.empty()) return none;
+    if (dat == "ranks") {  // (a title is a string)
+        const int sid = UnitLooks::kRankString + int(v);
+        return v && v < 256 && (dataState().project || dataExtras().strings.mod()) && sid <= dataExtras().strings.count() ? std::pair{std::string("strings"), sid} : none;
+    }
+    if (dat == "iscript") return dataState().mod && dataExtras().scripts.loaded() && dataExtras().scripts.text().has(int(v)) ? std::pair{dat, int(v)} : none;
+    if (dat == "icons") return datTabOf(dat) >= 0 && dataArtOn() && v < uint32_t(dataIconCount()) ? std::pair{dat, int(v)} : none;
+    if (dat != "wireframes" && ((!DatSchema::find(dat) && dat != "buttons") || v >= uint32_t(datEntries(dat)) || datReserved(dat, int(v)))) return none;
+    return {dat, int(v)};
+}
 const std::vector<int>& dataScriptImagesOf(int id);  // (core/data_scripts.inc)
 // A list row's picture: the Strings tab has none; a button set has its unit's.
 DataPicture dataTabEntryPicture(int tab, int e) {

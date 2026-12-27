@@ -203,8 +203,8 @@ public:
     }
 
     // A value typed as its number (Dropdown::onNumber): the row of a typed number that is no item's, and its pick.
-    void setNumberPick(std::function<DropdownItem(int)> item, int most, std::function<void(int)> pick) {
-        numberItem_ = std::move(item), numberMax_ = most, numberPick_ = std::move(pick);
+    void setNumberPick(std::function<DropdownItem(int)> item, int most, std::function<void(int)> pick, std::function<int(const std::wstring&)> of) {
+        numberOf_ = std::move(of), numberItem_ = std::move(item), numberMax_ = most, numberPick_ = std::move(pick);
         refilter();
     }
 
@@ -277,7 +277,8 @@ private:
         const std::wstring q = lower(query_);
         items_.resize(size_t(base_));  // (the typed number's row of the search before goes)
         typedNumber_ = -1;
-        if (!q.empty() && q.size() <= 6 && std::all_of(q.begin(), q.end(), [](wchar_t ch) { return ch >= L'0' && ch <= L'9'; }))
+        if (numberOf_) typedNumber_ = q.empty() ? -1 : numberOf_(q);
+        else if (!q.empty() && q.size() <= 6 && std::all_of(q.begin(), q.end(), [](wchar_t ch) { return ch >= L'0' && ch <= L'9'; }))
             typedNumber_ = std::stoi(q);
         int exact = -1;  // (the item whose number is the typed number)
         for (int i = 0; i < base_ && typedNumber_ >= 0; ++i)
@@ -316,6 +317,7 @@ private:
     std::vector<int> shown_;  // the items the rows show (all, or the search's)
     int current_ = -1, hot_ = -1, top_ = 0;  // (hot_ and top_: rows of shown_)
     std::function<DropdownItem(int)> numberItem_;
+    std::function<int(const std::wstring&)> numberOf_;
     std::function<void(int)> numberPick_;
     int numberMax_ = 255, typedNumber_ = -1;  // (typedNumber_: the search as a number; -1: it is not one)
     bool search_ = false;
@@ -411,7 +413,7 @@ void Dropdown::openList() {
     retireList();  // the list made before (closed) goes now
     list_ = std::make_unique<List>(
         items_, value_, searchable, [this](int i) { pick(i); }, [this] { closeList(); });
-    if (searchable && onNumber) list_->setNumberPick(numberItem, numberMax, [this](int n) { pickNumber(n); });
+    if (searchable && onNumber) list_->setNumberPick(numberItem, numberMax, [this](int n) { pickNumber(n); }, numberOf);
     listHost_ = h;
     // (the list stays in the window: under the field, or over it when there is more room there; fewer rows when
     // neither has room for all: it scrolls)
@@ -509,7 +511,7 @@ void Dropdown::paint(Canvas& c) {
         }
         if (squares) tx = r.left + px(8) + c.measure(L"       ");
         const bool hasNumber = it.number >= 0 && !it.numberHidden;
-        c.text({tx, r.top, r.right - (hasNumber ? px(56) : px(22)), r.bottom}, it.label, !enabled_ ? th.faint : changed_ ? th.good : th.text,
+        c.text({tx, r.top, r.right - (hasNumber ? px(56) : px(22)), r.bottom}, it.label, !enabled_ ? th.faint : changed_ ? th.good : dim_ ? th.dim : th.text,
                draw::kMiddle | draw::kEllipsis);
         if (hasNumber) c.text({r.right - px(64), r.top, r.right - px(22), r.bottom}, std::to_wstring(it.number), th.dim, draw::kMiddle | draw::kRight);
     } else if (!placeholder_.empty()) {

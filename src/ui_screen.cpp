@@ -697,6 +697,7 @@ bool UiTexts::read(const Bytes& file, std::string& error) {
     for (const Node& it : root.items) {
         const Node *key = it.get("Key"), *value = it.get("Value");
         if (!key || !value || key->type != Node::Type::String || value->type != Node::Type::String) return r.fail("\"Key\" or \"Value\" is missing", it.from), error = r.error, false;
+        if (!t.loaded_.count(key->s)) t.order_.push_back(key->s);
         t.loaded_[key->s] = StatTxt::jsonText(value->s), t.at_[key->s] = {value->from, value->to};
     }
     t.texts_ = t.loaded_, t.source_ = std::move(text);
@@ -706,7 +707,13 @@ const std::string* UiTexts::find(const std::string& key) const {
     const auto it = texts_.find(key);
     return it == texts_.end() ? nullptr : &it->second;
 }
-void UiTexts::set(const std::string& key, const std::string& text) { texts_[key] = text; }
+void UiTexts::set(const std::string& key, const std::string& text) {
+    if (!texts_.count(key)) order_.push_back(key);
+    texts_[key] = text;
+}
+void UiTexts::erase(const std::string& key) {
+    if (texts_.erase(key)) std::erase(order_, key);
+}
 
 bool UiTexts::write(Bytes& out, std::string& error) const {
     // A value has its escapes twice: \\n, \\u0004.
@@ -729,8 +736,16 @@ bool UiTexts::write(Bytes& out, std::string& error) const {
     const std::string nl = source.find("\r\n") != std::string::npos ? "\r\n" : "\n";
     std::map<size_t, std::pair<size_t, std::string>> changed;
     std::string more;
-    bool comma = !root.items.empty();
-    for (const auto& [key, text] : texts_) {
+    // An entry that goes takes the comma before it with it (the first ones: the comma after them).
+    bool comma = false;
+    for (size_t i = 0; i < root.items.size(); ++i) {
+        const Node *key = root.items[i].get("Key"), &it = root.items[i];
+        if (!key || texts_.count(key->s)) comma = true;
+        else if (comma) changed[root.items[i - 1].to] = {it.to, ""};
+        else changed[it.from] = {i + 1 < root.items.size() ? root.items[i + 1].from : it.to, ""};
+    }
+    for (const std::string& key : order_) {
+        const std::string& text = texts_.at(key);
         const auto was = loaded_.find(key);
         if (was != loaded_.end() && was->second == text) continue;
         if (!validUtf8(text) || !validUtf8(key)) return error = "A text is not UTF-8.", false;
@@ -744,7 +759,7 @@ bool UiTexts::write(Bytes& out, std::string& error) const {
         comma = true;
     }
     const size_t end = root.items.empty() ? root.from + 1 : root.items.back().to;
-    if (!more.empty()) changed[end] = {end, more};
+    if (!more.empty()) changed[end] = {end, more};  // (an entry that goes ends at or before it)
     std::string o;
     size_t at = 0;
     for (const auto& [from, c] : changed) o.append(source, at, from - at), o += c.second, at = c.first;

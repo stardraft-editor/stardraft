@@ -59,8 +59,10 @@ public:
 
     // A mod's texts (src/mod_text.cpp): its rez\stat_txt.json (none: the game's), and the game's as the stock. An entry that
     // only the mod has is its own stock. The edits' text has the entries that add() made too.
-    bool loadMod(const GameData& data, const std::optional<Bytes>& file, std::string& error);
+    // `language`: whose texts of the game are the stock ("koKR"; English when they are not installed).
+    bool loadMod(const GameData& data, const std::optional<Bytes>& file, std::string& error, const std::string& language = "enUS");
     bool mod() const { return mod_; }
+    const std::string& key(int i) const { return keys_[size_t(i)]; }
     int find(const std::string& key) const;  // its index (-1: none)
     std::string key(int i) const { return i >= 0 && size_t(i) < keys_.size() ? keys_[size_t(i)] : std::string(); }
     int add(std::string key, int from);      // a copy of `from` at the end (no key: one is made): its index, -1 when it does not fit; a key that is there keeps its text
