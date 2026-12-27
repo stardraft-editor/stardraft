@@ -108,7 +108,7 @@ const ExtField kExtFields[] = {
      "No AI town|AI town unit|No campaign AI region|Join AI region",
      "", 0, false},
     {"units", 0x48, "Turret Max Angle", "", "", "", 0, false},
-    {"units", 0x49, "Bunker Range Bonus", "", "", "", 0, false},
+    {"units", 0x49, "Bunker Range Bonus", "", "", "", 0, true},
     {"units", 0x4a, "Death Timer", "", "", "", 0, false},
     {"units", 0x4b, "Other Rank Text", "", "", "", 0, false},
     {"units", 0x4c, "Max Energy", "", "", "", 0, false},

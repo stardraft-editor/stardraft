@@ -45,6 +45,8 @@ bool compile(const std::string& text, bool plugin, Bytes& out, std::vector<Probl
 enum class Value { Number, Frames, Ticks, Pixels, Turn, Percent, Image, Sprite, Sound, Weapon, Label };
 // The kinds of the values of a command ("playsndrand": the count is not one, each sound is). False: no command of the game.
 bool valuesOf(const std::string& op, int count, std::vector<Value>& out);
+// The numbers that value `k` of a command can have. False: it is no number.
+bool valueRange(const std::string& op, int k, int& least, int& most);
 bool lastCommand(const std::string& op);      // the code does not go on after it
 bool pluginCommand(const std::string& op);    // only aice has it
 

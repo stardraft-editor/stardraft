@@ -9,15 +9,25 @@ const std::vector<std::string>& dataOverlayFields() {
 }
 constexpr std::pair<int8_t, int8_t> kOverlayOff{127, 127};  // (the game's files have it for a point that is not used)
 
+// The files of images.tbl ("imagefiles") or portdata.tbl ("portraitfiles"): the mod's file, else the game's.
+const std::vector<std::string>& dataTblFiles(const std::string& ref) {
+    struct Names {
+        std::pair<fs::path, int> of{L"", -1};
+        std::vector<std::string> names;
+    };
+    static Names lists[2];
+    const DataModel& d = dataState();
+    Names& l = lists[ref == "imagefiles" ? 0 : 1];
+    if (const std::pair<fs::path, int> now{d.mod ? d.mod->folder() : fs::path(), d.mod || l.names.empty() ? d.edits : l.of.second}; l.of != now) {
+        l.of = now;
+        l.names = stardraft::ModFolderFiles(shellState().data, now.first).strings(ref == "imagefiles" ? "arr\\images.tbl" : "arr\\portdata.tbl");
+    }
+    return l.names;
+}
 // The file with the number `tbl` in images.tbl: "unit\terran\control.lof". Empty: none.
 std::string dataOverlayName(uint32_t tbl) {
-    static std::vector<std::string> names;
-    static std::pair<fs::path, int> of{L"", -1};
-    const DataModel& d = dataState();
-    if (!d.mod) return {};
-    if (const std::pair<fs::path, int> now{d.mod->folder(), d.edits}; of != now) {
-        of = now, names = stardraft::ModFolderFiles(shellState().data, d.mod->folder()).strings("arr\\images.tbl");
-    }
+    if (!dataState().mod) return {};
+    const std::vector<std::string>& names = dataTblFiles("imagefiles");
     if (!tbl || tbl > names.size() || names[tbl - 1].empty()) return {};
     std::string n = "unit\\" + names[tbl - 1];
     std::replace(n.begin(), n.end(), '/', '\\');

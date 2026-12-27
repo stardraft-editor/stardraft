@@ -4,6 +4,7 @@
 // files; each result comes back on the program's thread (shellPost).
 
 #include "stardraft/mod_files.h"
+#include "stardraft/mod_languages.h"
 #include "stardraft/portraits.h"
 
 void modFilePlay(const std::string& name);       // (sdl_mod_files.inc: play the sound, or stop it)
@@ -14,6 +15,11 @@ void modCampaignWait();  // (views_mod_campaign.inc)
 void modScreensWait();   // (views_mod_screens.inc)
 void modMapEdit(const std::string& to, const std::string& from);
 bool modMissionBusy(const fs::path& file);
+bool modCampaignOf(const std::string& file, int& mission, int& story);  // (views_mod_campaign.inc: the mission whose story text the file is)
+bool modCampaignList();
+void modCampaignShow(int mission, int story);  // (sdl_mod_files.inc: the Campaign page at that text, and the Screens page at that screen)
+void modScreenShow(const std::string& screen);
+bool modLanguageSet(const std::string& language);  // (views_mod_language.inc)
 void modFilesMenu(draw::View& from, draw::Point at, const MenuModel& items, std::function<void(int)> pick);  // (sdl_mod_files.inc)
 
 struct ModFilesState {
@@ -285,12 +291,59 @@ void modFileExtract(const std::string& name) {
     else shellErrorBox(to.wstring(), tr(L"Could not save the file"));
 }
 
-// What Edit opens: a map in a tab, a .dat file on its Data tab, and a text in a window. The file goes into the mod with the first change.
-enum class ModFileEdit { None, Map, Data, Text };
+// The file that is `name` for an English player (the mod's first): what the pages show and change that have no language to select.
+std::string modFileUsed(const std::string& name) {
+    const std::string english = "locales\\enUS\\Assets\\" + name;
+    for (const std::string& n : {english, name})
+        if (const auto* e = modFileEntry(n); e && e->mod) return e->name;
+    for (const std::string& n : {english, "SD\\" + name})
+        if (const auto* e = modFileEntry(n)) return e->name;
+    return name;
+}
+// `file` is the one that the pages have for `name`.
+bool modFileIsUsed(const std::string& file, const std::string& name) {
+    const std::string f = modFileLower(file), n = modFileLower(name);
+    return f.ends_with(n) && f == modFileLower(modFileUsed(name));
+}
+
+// "koKR" of locales\koKR\Assets\...; empty: a file of no language.
+std::string modFileLanguage(const std::string& file) {
+    if (file.size() < 20 || modFileLower(file.substr(0, 8)) != "locales\\" || modFileLower(file.substr(12, 8)) != "\\assets\\") return {};
+    std::string l = modFileLower(file.substr(8, 4));
+    for (size_t k = 2; k < 4; ++k)
+        if (l[k] >= 'a' && l[k] <= 'z') l[k] = char(l[k] - 'a' + 'A');
+    return l == file.substr(8, 4) || stardraft::languageName(l) != l ? l : std::string();
+}
+// The language in which the Strings tab and the Screens page change `file`, a file for `name` (docs/spec/game-mods.md SCR-241, SCR-242). False: none
+// does. `list`: a list of texts, which shows the game's texts of its language with the mod's on top.
+bool modFileOfPage(const std::string& file, const std::string& name, bool list, std::string& language) {
+    const auto* e = modFileEntry(file);
+    const std::string f = modFileLower(file), n = modFileLower(name), of = e ? modFileLanguage(e->name) : std::string();
+    if (!e || !f.ends_with(n)) return false;
+    const auto mods = [](const std::string& at) { const auto* m = modFileEntry(at); return m && m->mod; };
+    const std::string english = "locales\\enus\\assets\\" + n;
+    const bool own = !of.empty() && f.size() == english.size();  // (the language's own file)
+    language = stardraft::kAllLanguages;
+    if (f == (mods(n) ? n : mods(english) ? english : modFileEntry(english) ? english : modFileEntry("sd\\" + n) ? "sd\\" + n : n)) return true;
+    if (!own || (!e->mod && !list)) return false;  // (a layout of the game is changed for all languages)
+    return language = e->mod || f != english ? of : std::string(stardraft::kAllLanguages), true;
+}
+
+// What Edit opens: a map in a tab, a .dat file on its Data tab, the files of the other pages on theirs, and a text in the page. The file goes into the
+// mod with the first change.
+enum class ModFileEdit { None, Map, Data, Strings, Script, AiScripts, Screen, Story, Text };
 ModFileEdit modFileEditor(const std::string& name) {
+    std::string language;
     const std::string n = modFileLower(name);
     if (modFileIsMap(n)) return ModFileEdit::Map;
     if (n.starts_with("arr\\") && n.ends_with(".dat") && n.size() > 8 && datTabOf(n.substr(4, n.size() - 8)) >= 0) return ModFileEdit::Data;
+    if (n == "scripts\\iscript.bin") return ModFileEdit::Script;
+    if (n == "scripts\\aiscript.bin") return ModFileEdit::AiScripts;
+    if (modFileOfPage(n, "rez\\stat_txt.json", true, language)) return ModFileEdit::Strings;
+    if (n.ends_with("rez\\stat_txt.tbl"))  // (the tab changes the .json, which the game reads first: not a .tbl of the mod's)
+        if (const auto* e = modFileEntry(n); e && !e->mod && modFileIsUsed(n, "rez\\stat_txt.tbl")) return ModFileEdit::Strings;
+    if (n.ends_with(".ui.json") && modFileOfPage(n, "rez\\" + n.substr(n.find_last_of('\\') + 1), false, language)) return ModFileEdit::Screen;
+    if (int mission = 0, story = 0; n.ends_with(".txt") && modCampaignOf(n, mission, story)) return ModFileEdit::Story;
     return stardraft::gameFileKind(n) == stardraft::GameFileKind::Text ? ModFileEdit::Text : ModFileEdit::None;
 }
 // A text file being edited: what the file was, and how its text ends lines.
@@ -357,12 +410,19 @@ public:
         textBar_.onScroll = [this](int p) { textAt_ = p, invalidate(); };
         field_.setMultiline(true), field_.setWrap(false), field_.setFont(draw::FontDesc{draw::Face::Mono, 0});
         add(field_, {0, 0, 0, 0}), field_.setVisible(false);
+        for (int k = 0; k < 2; ++k) {
+            slider_[k].onChange = [this, k](int v) { pick(k, v), number_[k].setText(std::to_wstring(v)); };
+            number_[k].setFilter([](wchar_t ch) { return ch >= L'0' && ch <= L'9'; }), number_[k].setMaxLength(6);
+            number_[k].onEnter = number_[k].onFocusLost = [this, k] { typedNumber(k); };
+            number_[k].onEscape = [this, k] { number_[k].setText(std::to_wstring(slider_[k].value())), slider_[k].focus(); };
+            add(slider_[k], {0, 0, 0, 0}), add(number_[k], {0, 0, 0, 0});
+        }
         add(search_, {0, 0, 0, 0}), add(listBar_, {0, 0, 0, 0}), add(textBar_, {0, 0, 0, 0});
     }
     bool focusable() const override { return true; }
 
     void paint(draw::Canvas& c) override {
-        hits_.clear(), slides_.clear();
+        hits_.clear();
         c.fill({0, 0, width(), height()}, kBg);
         ModFilesState& s = gModFiles;
         const bool there = modFilesList();
@@ -415,19 +475,13 @@ public:
         c.popClip();
         if (rows_.empty()) c.text({pad, y, left, y + rowH}, !there ? tr(L"Loading\x2026") : tr(L"No files"), kDim, draw::kMiddle);
         c.fill({left, 0, left + 1, height()}, kBorder);
+        sliders_ = 0;
         paintFile(c, {left + 1, 0, width(), height()});
+        for (int k = 0; k < 2; ++k) slider_[k].setVisible(sliders_ >> k & 1), number_[k].setVisible(sliders_ >> k & 1);
     }
 
     bool mouse(const draw::MouseEvent& e) override {
         mouse_ = e.pt;
-        if (drag_ >= 0) {
-            slide(e.pt.x);
-            if (e.kind == draw::MouseKind::Up) {
-                drag_ = -1;
-                if (draw::Host* h = host()) h->capture(*this, false);
-            }
-            return invalidate(), true;
-        }
         if (e.kind == draw::MouseKind::Wheel) {
             const int by = -int(std::lround(e.wheel * 3));
             (e.pt.x < list_.right + scale(20) ? listAt_ : textAt_) += by;
@@ -436,12 +490,6 @@ public:
         if (e.kind == draw::MouseKind::Move || e.kind == draw::MouseKind::Leave) return invalidate(), true;
         if ((e.kind == draw::MouseKind::Down || e.kind == draw::MouseKind::DoubleClick) && e.button == 0) {
             if (!hasFocus()) focus();
-            for (const Slide& s : slides_)
-                if (s.r.contains(e.pt)) {
-                    drag_ = s.frame, dragR_ = s.r, dragMax_ = s.max;
-                    if (draw::Host* h = host()) h->capture(*this, true);
-                    return slide(e.pt.x), invalidate(), true;
-                }
             for (const Hit& h : hits_)
                 if (h.r.contains(e.pt)) {
                     if (e.kind == draw::MouseKind::DoubleClick && h.row >= 0) {  // (its first click opened or closed a folder)
@@ -504,10 +552,7 @@ public:
         if (cur_ >= listAt_ + page) listAt_ = cur_ - page + 1;
         return invalidate(), true;
     }
-    void captureLost() override { drag_ = -1; }
     draw::Cursor cursor(draw::Point pt) override {
-        for (const Slide& s : slides_)
-            if (s.r.contains(pt)) return draw::Cursor::Hand;
         for (const Hit& h : hits_)
             if (h.r.contains(pt)) return draw::Cursor::Hand;
         return draw::Cursor::Arrow;
@@ -597,21 +642,21 @@ private:
         std::wstring tip;
         int row = -1;  // (of the list)
     };
-    struct Slide {
-        draw::Rect r;
-        int frame, max;  // (0: the image, 1: the frame)
-    };
     SearchBox search_;
     stardraft::kit::TextField field_;  // a text file being edited
     ModFileTyped typed_;
     stardraft::kit::ScrollBar listBar_, textBar_;
     std::vector<Row> rows_;
     std::vector<Hit> hits_;
-    std::vector<Slide> slides_;
-    draw::Rect list_{}, dragR_{};
+    stardraft::kit::Slider slider_[2];     // the image and the frame that show
+    stardraft::kit::TextField number_[2];  // and their numbers, to type
+    int sliders_ = 0;                      // which of them show (bits)
+    std::string numbersOf_;                // the file that they are of
+    std::string waits_;                    // the file to edit when the missions are read
+    draw::Rect list_{};
     draw::Point mouse_{-1, -1};
     fs::path folder_;
-    int listAt_ = 0, textAt_ = 0, cur_ = -1, builtRev_ = -1, drag_ = -1, dragMax_ = 0;
+    int listAt_ = 0, textAt_ = 0, cur_ = -1, builtRev_ = -1;
     bool wantShown_ = false;
     std::string textOf_;
     draw::Bitmap picture_;
@@ -628,12 +673,42 @@ private:
         return k == K::Picture ? UiIcon::DatImages : k == K::Sound ? UiIcon::Sound : k == K::Strings ? UiIcon::DatStrings : UiIcon::New;
     }
     static double videoFps(const stardraft::PortraitVideo& v) { return v.fileFps >= 1 && v.fileFps <= 120 ? v.fileFps : v.fps; }
-    void edit(const std::string name) {  // (a copy: the list can be made again while it opens)
-        switch (modFileEditor(name)) {
+    static void inData(const std::string& tab, int entry) {
+        setWorkspace(Workspace::Data), dataLoadForProject();  // (the page would read the mod's data with its next paint)
+        dataGoTo(tab, entry);
+    }
+    // (it can be the story text of a mission: the missions are being read)
+    static bool storyUnknown(const std::string& low) { return low.ends_with(".txt") && low.find("rez\\") != std::string::npos && !modCampaignList(); }
+    void edit(const std::string name, bool asText = false) {  // (a copy: the list can be made again while it opens)
+        waits_.clear();
+        const std::string low = modFileLower(name);
+        if (!asText && storyUnknown(low)) return modFileSelect(name), waits_ = name, invalidate();  // (paintFile goes on)
+        const ModFileEdit how = asText ? ModFileEdit::Text : modFileEditor(name);
+        if (how != ModFileEdit::None && how != ModFileEdit::Map && how != ModFileEdit::Text && !commit()) return;
+        std::string language = stardraft::kAllLanguages;
+        switch (how) {
+        case ModFileEdit::Strings:
+            modFileOfPage(name, "rez\\stat_txt.json", true, language);
+            setWorkspace(Workspace::Data), dataLoadForProject();
+            if (modLanguageSet(language)) inData("strings", 1);
+            return;
+        case ModFileEdit::Script: return inData("iscript", 0);
+        case ModFileEdit::AiScripts: return setWorkspace(Workspace::AiScripts);
+        case ModFileEdit::Screen: {
+            const std::string screen = "rez\\" + name.substr(name.find_last_of('\\') + 1);
+            modFileOfPage(name, screen, false, language);
+            if (modLanguageSet(language)) setWorkspace(Workspace::Screens), modScreenShow(screen);
+            return;
+        }
+        case ModFileEdit::Story: {
+            int mission = 0, story = 0;
+            if (modCampaignOf(name, mission, story)) setWorkspace(Workspace::Briefing), modCampaignShow(mission, story);
+            return;
+        }
         case ModFileEdit::Map: return modMapEdit(name, name);
         case ModFileEdit::Data: {
             const std::string n = modFileLower(name);
-            setWorkspace(Workspace::Data), dataGoTo(n.substr(4, n.size() - 8), 0);
+            inData(n.substr(4, n.size() - 8), 0);
             return;
         }
         case ModFileEdit::Text: {
@@ -676,12 +751,16 @@ private:
         modFileSelect(e.name);
         const stardraft::ModFolderFiles files(shellState().data, gModFiles.folder);
         const bool free = gModFiles.doing.empty(), map = modFileIsMap(e.name);
-        if (modFileEditor(e.name) != ModFileEdit::None) item(1, L"Edit", free);
+        const ModFileEdit how = modFileEditor(e.name);
+        if (how != ModFileEdit::None) item(1, L"Edit", free);
+        if (how != ModFileEdit::None && (how != ModFileEdit::Text || storyUnknown(modFileLower(e.name))) && stardraft::gameFileKind(e.name) == stardraft::GameFileKind::Text) item(8, L"Edit as text", free);
         if (map && e.mod && findOpenMap(files.file(e.name)) >= 0) item(2, L"Close map");
         if (!m.empty()) line();
         item(3, L"Replace\x2026", free), item(4, L"Extract\x2026");
         if (files.hasOld(e.name)) item(5, L"Previous version", free);
-        if (e.mod) item(6, e.game ? L"Reset" : L"Remove", free), line(), item(7, L"Show in folder");
+        if (e.mod) item(6, e.game ? L"Reset" : L"Remove", free);
+        line(), item(9, L"Copy path");
+        if (e.mod) item(7, L"Show in folder");
         modFilesMenu(*this, pt, m, [this, e, file = files.file(e.name)](int pick) {
             if (pick == 3 || pick == 5 || pick == 6) commit();  // (the text being typed first: it is the version before)
             if (pick == 1) edit(e.name);
@@ -694,6 +773,8 @@ private:
             else if (pick == 5) restore(e.name);
             else if (pick == 6) reset(e.name);
             else if (pick == 7) shellRevealFile(file);
+            else if (pick == 8) edit(e.name, true);
+            else if (pick == 9 && host()) host()->setClipboardText(e.name), setMessage(tr(L"Copied ") + widen(e.name));
             invalidate();
         });
     }
@@ -714,10 +795,26 @@ private:
         if (row.entry < 0) return toggle(row.to);
         modFileSelect(gModFiles.files[size_t(row.entry)].name);
     }
-    void slide(int x) {
-        const int pad = scale(8), v = std::clamp(int(std::lround(double(x - dragR_.left - pad) * dragMax_ / std::max(1, dragR_.width() - 2 * pad))), 0, dragMax_);
-        if (drag_ == 0 && gModFiles.image != v) gModFiles.image = v, gModFiles.frame = 0;
-        if (drag_ == 1) gModFiles.frame = v;
+    // Another image (0) or frame (1) of the file shows.
+    void pick(int which, int v) {
+        if (which == 0 && gModFiles.image != v) gModFiles.image = v, gModFiles.frame = 0;
+        if (which == 1) gModFiles.frame = v;
+        invalidate();
+    }
+    void typedNumber(int which) {
+        const std::wstring t = number_[which].text();
+        if (!t.empty() && numbersOf_ == gModFiles.selected) slider_[which].setValue(std::stoi(t)), pick(which, slider_[which].value());
+        number_[which].setText(std::to_wstring(slider_[which].value()));
+    }
+    static std::wstring pageOf(ModFileEdit how) {
+        switch (how) {
+        case ModFileEdit::Strings: return tr(L"Strings");
+        case ModFileEdit::Script: return tr(L"IScript");
+        case ModFileEdit::AiScripts: return tr(L"AI Scripts");
+        case ModFileEdit::Screen: return tr(L"Screens");
+        case ModFileEdit::Story: return tr(L"Campaign");
+        default: return tr(L"Data");
+        }
     }
     void build() {
         const ModFilesState& s = gModFiles;
@@ -772,6 +869,9 @@ private:
         textBar_.setVisible(false);
         if (pictureOf_ && pictureOf_ != s.now) pictureOf_.reset();  // (a video's pictures can be large)
         if (videoOf_ && videoOf_ != s.now) videoOf_.reset();
+        if (!waits_.empty() && waits_ != s.selected) waits_.clear();
+        if (!waits_.empty() && modCampaignList())
+            shellPost([this, name = std::exchange(waits_, {})] { if (gModFiles.selected == name && shown()) edit(name); });
         const bool typing = !typed_.name.empty() && typed_.name == s.selected && typed_.folder == s.folder;
         field_.setVisible(typing);
         const auto* e = s.selected.empty() ? nullptr : modFileEntry(s.selected);
@@ -792,9 +892,9 @@ private:
         c.text({x + aw + scale(20), y, right, y + scale(24)}, path, kFaint, draw::kMiddle | draw::kEllipsis);
         y += scale(32);
         // What can be done with it.
-        const bool busy = !s.doing.empty();
+        const bool busy = !s.doing.empty() || !waits_.empty();  // (Edit waits for the missions)
         if (busy) {
-            c.text({x, y, right, y + scale(28)}, s.doing + L"\x2026", kDim, draw::kMiddle);
+            c.text({x, y, right, y + scale(28)}, (s.doing.empty() ? tr(L"Loading") : s.doing) + L"\x2026", kDim, draw::kMiddle);
         } else {
             int bx = x;
             const auto button = [&](const std::wstring& text, std::function<void()> click, const std::wstring& tip) {
@@ -808,8 +908,8 @@ private:
                 button(tr(L"Cancel"), [this] { cancelTyping(); }, L"");
             }
             const ModFileEdit how = typing ? ModFileEdit::None : modFileEditor(e->name);
-            if (how == ModFileEdit::Data || how == ModFileEdit::Text)
-                button(tr(L"Edit"), [this, name = e->name] { edit(name); }, how == ModFileEdit::Data ? tr(L"Open the file in Data") : tr(L"Edit the text"));
+            if (how != ModFileEdit::None && how != ModFileEdit::Map)
+                button(tr(L"Edit"), [this, name = e->name] { edit(name); }, how == ModFileEdit::Text ? tr(L"Edit the text") : tr(L"Open the file in ") + pageOf(how));
             if (how == ModFileEdit::Map)
                 button(tr(L"Edit map"), [name = e->name] { modMapEdit(name, name); }, e->mod ? tr(L"Open the map in a tab") : tr(L"Copy the game map to the mod and open it"));
             if (!typing) button(tr(L"Replace\x2026"), [name = e->name] { modFileReplace(name); }, tr(L"Replace the file in the mod"));
@@ -824,6 +924,7 @@ private:
         if (!now) return c.text({x, y, right, y + scale(24)}, tr(L"Loading\x2026"), kDim, draw::kMiddle);
         if (now->picture.images > 1) y = slider(c, x, right, y, tr(L"Image"), s.image, now->picture.images - 1, 0);
         if (now->picture.frames > 1) y = slider(c, x, right, y, tr(L"Frame"), s.frame, now->picture.frames - 1, 1);
+        numbersOf_ = now->name;
         if (!now->error.empty()) return c.text({x, y, right, y + scale(24)}, widen(now->error), kDim, draw::kMiddle | draw::kEllipsis);
         if (stardraft::gameFileKind(e->name) == stardraft::GameFileKind::Sound) {
             const bool plays = modFilePlays(e->name);
@@ -851,13 +952,18 @@ private:
         textBar_.setFrame({a.right - scale(stardraft::kit::kScrollBarW), box.top, a.right, box.bottom}), textBar_.setRange(n, page), textBar_.setPos(textAt_);
     }
     int slider(draw::Canvas& c, int x, int right, int y, const std::wstring& name, int now, int most, int which) {
-        const int h = scale(28), nameW = scale(70), w = std::min(right - x - nameW - scale(90), scale(360));
+        const int h = scale(28), nameW = scale(70), boxW = scale(64), w = std::min(right - x - nameW - boxW - scale(70), scale(360));
         if (w < scale(60)) return y;
         c.text({x, y, x + nameW, y + h}, name, kDim, draw::kMiddle);
-        const draw::Rect r{x + nameW - scale(8), y, x + nameW + w + scale(8), y + h};
-        kitpaint::drawSliderFace(c, x + nameW, x + nameW + w, y + h / 2, float(std::min(now, most)) / float(most), r.contains(mouse_) || drag_ == which);
-        slides_.push_back({r, which, most});
-        c.text({r.right + scale(8), y, r.right + scale(90), y + h}, std::to_wstring(now) + L" / " + std::to_wstring(most), kDim, draw::kMiddle);
+        stardraft::kit::Slider& s = slider_[which];
+        stardraft::kit::TextField& f = number_[which];
+        s.setRange(0, most), s.setValue(now);
+        const int sh = std::min(h, s.preferredHeight());
+        sliders_ |= 1 << which, s.setFrame({x + nameW - scale(8), y + (h - sh) / 2, x + nameW + w + scale(8), y + (h - sh) / 2 + sh});
+        const int fx = x + nameW + w + scale(16);
+        if (!f.hasFocus() && f.text() != std::to_wstring(s.value())) f.setText(std::to_wstring(s.value()));
+        f.setFrame({fx, y, fx + boxW, y + h});
+        c.text({fx + boxW + scale(8), y, right, y + h}, L"/ " + std::to_wstring(most), kDim, draw::kMiddle);
         return y + h + scale(4);
     }
     // A video plays from its start when it is selected, again and again. It has no sound here.

@@ -278,6 +278,11 @@ public:
     }
     bool focusable() const override { return true; }
 
+    // A mission's story text, from another page.
+    void open(int mission, int story) {
+        select(mission);
+        if (gModCampaign.selected == mission) choices_ = false, reveal_ = true, story_.pick(story), invalidate();
+    }
     bool commit() { return story_.commit(); }  // (the text that was typed goes into the mod)
     bool addFile(const fs::path& from) { return host() && shown() && story_.visible() && story_.addFile(from); }  // a file of the user's for the page of the story text
     void command(int id) {                     // Edit > Copy and the others: of the rows that show
@@ -726,3 +731,17 @@ private:
         c.frame(r, kBorder);
     }
 };
+bool modCampaignOf(const std::string& file, int& mission, int& story) {
+    if (!modCampaignList()) return false;
+    const ModCampaignState& s = gModCampaign;
+    const auto has = [&](int m) {
+        const auto& all = s.missions[size_t(m)].stories;
+        for (size_t k = 0; k < all.size(); ++k)
+            if (modFileIsUsed(file, all[k].name)) return mission = m, story = int(k), true;
+        return false;
+    };
+    if (s.selected >= 0 && s.selected < int(s.missions.size()) && has(s.selected)) return true;  // (more than one mission can have the text)
+    for (int m = 0; m < int(s.missions.size()); ++m)
+        if (has(m)) return true;
+    return false;
+}

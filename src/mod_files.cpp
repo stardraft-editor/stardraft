@@ -99,7 +99,7 @@ std::vector<ModFolderFiles::Entry> ModFolderFiles::list(const std::vector<std::s
 
 fs::path ModFolderFiles::file(const std::string& name) const {
     const std::vector<std::string> parts = partsOf(name);
-    if (parts.empty()) return {};
+    if (parts.empty() || folder_.empty()) return {};  // (no folder: only the game's files)
     fs::path at = folder_;
     for (const std::string& part : parts) {
         std::error_code ec;

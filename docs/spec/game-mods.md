@@ -47,8 +47,8 @@ Users: modders (STRATEGY.md, STR-3).
 - SCR-21: The game's value of a classic field is the game's file's. The extended fields and entries have none: a change is marked against,
   and Reset goes back to, the value when the file opened.
 - SCR-22: An entry that the game does not have shows the text of its Label, else "Extra entry". The entries that stand for "none" (units
-  228 to 260, weapon 130, upgrade 61, technology 44) show "Reserved". A field that points at one shows "None", and the dropdowns
-  leave them out but for the first.
+  228 to 260, weapon 130, upgrade 61, technology 44) are not in the list of entries. A field that points at one shows "None", and the dropdowns
+  leave them out but for the first. A unit's picture in the lists is its Command Icon.
 - SCR-23: A field can point at each entry that the mod's own files have, also above the game's count. An Iscript ID can be
   up to the highest one of the mod's scripts.
 - SCR-24: Duplicate as new entry, in an entry's menu, adds a copy of the entry at the end of the file and opens it. It is one undo step.
@@ -111,6 +111,8 @@ Users: modders (STRATEGY.md, STR-3).
 - SCR-195: A change writes all of its files or none. The pictures of the mod before it go to `.stardraft\old` as strips. Reset puts the game's picture back in all sizes, and a file with only the game's pictures
   goes. The classic `.grp` file of a set changes only when the mod has it. A file that StarDraft cannot read stays as it is, and the status bar says why. The changes have no undo step.
 - SCR-196: The form of a unit in a mod shows its three wireframes. A click opens one in the Wireframes tab.
+- SCR-230: The Frame of Graphics and of Overlay positions is a slider and a number. The wheel over them and, while the form has the focus, Left and Right step it (Shift: 10).
+- SCR-231: The right button on a picture under All icons and All wireframes opens that entry and has Replace, Export, Reset (when the mod changed it) and Copy number.
 - SCR-72: The IScript tab, the menu beside an image's Iscript ID, and Edit over the script's code change the animation scripts of the mod: `scripts\iscript.bin`, else the game's.
   Edit script has one script as text in the format of IceCC: its header and all code that it reaches. OK is possible only while the text has no problem; the line of a problem shows.
 - SCR-73: A change of a script never changes another one. Code that other scripts use too stays theirs, and the changed script gets a copy with labels of its own.
@@ -120,8 +122,12 @@ Users: modders (STRATEGY.md, STR-3).
 - SCR-75: With the plugin aice the scripts are those of `scripts\iscript.txt`, with aice's own commands. The pictures and the map leave those out.
 - SCR-76: In a mod the Data workspace has an IScript tab: the scripts, named by their images, and in the form the steps of one animation as a table. The columns are Step, Value, X, Y
   and Go to. A label is a heading row; a label that an animation starts at has the animation's name. A command without a row of its own shows as text and is edited as text.
-- SCR-77: A click on a cell types a number, or picks an image, sprite, sound, weapon or target. A drag moves a step, a row has Duplicate (one with a list of sounds: Add sound) and Remove, and Add step puts one after the selected
-  step, else before the end. The last command of the steps stays the last: it can only become Go to, Wait for next order, End or Return. Each change is one undo step.
+- SCR-77: A click on a cell types a number, or picks an image, sprite, flingy, sound, weapon, target or a named value (ground or air weapon, a direction, the kind of overlay). Mirror is a check box.
+  The wheel steps each of them but a target (Shift: 10): steps that nothing goes to any more are removed, so a target changes only by a pick, and a number stays in the range of the command. A number with a unit has it after it (pixels, degrees, percent).
+  Under the mouse, an entry has an open button and a sound also Play; a target's button selects the step at that label, in the animation that has it. A drag moves a step, a row has Duplicate (one with a list of sounds: Add sound) and Remove, and Add step puts one after the selected
+  step, else before the end. A command about an entry or a named value asks for it first, and Esc there adds nothing; one that goes to a label asks for the target.
+  The right button on a step, and the keys while the form has the focus, have Duplicate (Ctrl+D), Cut, Copy, Paste, Move up and Move down (Alt+Up, Alt+Down) and Remove (Del).
+  The name of a label and the text of a step are typed in a pop-out under the row, which shows what is wrong while it is typed. The last command of the steps stays the last: it can only become Go to, Wait for next order, End or Return. Each change is one undo step.
 - SCR-78: Steps that other animations run too show the names of those animations. Make separate copy gives this animation steps of its own.
 - SCR-79: The image plays beside the table, and the row that runs has a mark. A click on a row stops the image at that step. The timeline has one block for each wait; a drag of its right edge
   changes a wait with one number.
@@ -138,7 +144,7 @@ Users: modders (STRATEGY.md, STR-3).
   label works when nothing names it. A name has letters, digits and `_`, no digit first, and is no command or animation.
 - SCR-102: Add step finds a command by its text and by its own name (`playfram`), which is gray after the text there and in the steps' table.
 - SCR-82: Below the Graphics of an image, Overlay positions has the points of the overlay files (`.lo?`) that its images.dat entry names, on a
-  frame of the image. A drag or a typed number (-128 to 127) moves a point, and the eye turns one off: the file then has 127, 127, as the
+  frame of the image. A drag, a typed number (-128 to 127) or the wheel over a number moves a point, and the eye turns one off: the file then has 127, 127, as the
   game's files have. Change all frames moves the point as far in each frame, and
   turns it on only where it was off. When another program changed the file, a change is refused once and the new points show. Each change writes the file into the mod and is one undo step.
 - SCR-83: Many images can have the same overlay file. The section says how many, and a change shows on each of them. Reset takes the
@@ -149,7 +155,7 @@ Users: modders (STRATEGY.md, STR-3).
 - SCR-84: The Files page of a mod has every file of the game with the mod's files on top, in folders that open in the list. A dot marks what the mod has. The search looks for
   each word anywhere in the path. In mod has the mod's files only. Files that the game knows by number only, and names that start with a
   dot, are not in the list.
-- SCR-85: A file shows as a picture (`.png .jpg .dds .pcx .grp .anim .wpe`, with a frame slider), as text (text files, `.tbl` and `.lo?`), as a video that plays without
+- SCR-85: A file shows as a picture (`.png .jpg .dds .pcx .grp .anim .wpe`, with a slider for the frame and, in a file with more than one, the image: also with the wheel, the arrow keys and a typed number), as text (text files, `.tbl` and `.lo?`), as a video that plays without
   sound (`.webm`, its first 400 MB of pictures, and `.smk`, up to 64 million pixels in all), or with a play button (sounds). Any other file shows its first 4 KB as numbers.
 - SCR-86: Replace puts a file with the same extension into the mod, at the same path. Pictures, sounds, `.webm`, `.tbl`, `.lo?`, the `.dat` files and
   `iscript.bin` must be readable, else the mod's file stays; other files are not checked. A .png for a .dds becomes one. The game's own file never changes.
@@ -159,9 +165,10 @@ Users: modders (STRATEGY.md, STR-3).
 - SCR-89: When Replace, Reset or Previous version changes a file that the Data workspace has open, the workspace reads it again, and its undo steps are gone.
 - SCR-103: Back and Forward (Alt+Left, Alt+Right, and the mouse's buttons) go through the files that were selected. The folders of the file open, and a search
   that hides it ends. Left and Right close and open a folder.
-- SCR-104: Edit (also a double click or Enter) opens a map in a tab, a `.dat` file on its Data tab, and a text file in the page, with Save and Cancel. Another file, page or tab saves it too. A text file keeps its line ends and
+- SCR-104: Edit (also a double click or Enter) opens a map in a tab, a `.dat` file on its Data tab, `rez\stat_txt` in Strings, `iscript.bin` in IScript, `aiscript.bin` in AI Scripts, a `.ui.json` file in Screens,
+  a mission's story text in Campaign, and any other text file in the page, with Save and Cancel. Only a file that the other page changes opens there: not one in `SD`, or one that a file of the mod replaces. Strings and Screens then show the language of the file (SCR-243). A screen of the game in another language opens as text, because its change is for all languages. Edit as text opens the text files among them in the page. Another file, page or tab saves it too. A text file keeps its line ends and
   its byte order mark. One that is over 1 MB, is not UTF-8, or has mixed line ends or control characters is refused, and when another program changed the file since, that file stays and the text goes to `.stardraft\<file>.draft`.
-- SCR-105: The right-click menu of a file has Edit, Close map (when the map is open), Replace, Extract, Previous version, Reset or Remove, and Show in folder. A map that is
+- SCR-105: The right-click menu of a file has Edit, Edit as text (SCR-104), Close map (when the map is open), Replace, Extract, Previous version, Reset or Remove, Copy path (the name that the game has for the file), and Show in folder. A map that is
   open with unsaved changes is not replaced or reset.
 - SCR-90: The Campaign page of a mod has the missions of the game's campaigns, in the game's order (`arr\mapdata.dat`), and the epilogues
   that the game shows. A mission has the name in the last page of its story text, and its map is `<folder>\staredit\scenario.chk`, with
@@ -175,7 +182,7 @@ Users: modders (STRATEGY.md, STR-3).
   graphics use `*_hd.txt` where there is one. HD and SD select the file, and each has its own pages. A change of a text in the file for HD goes into the page for SD with the same words too; every other change is in the shown file only. Previous version takes back the last change in all files that it wrote: a file that the change put into the mod leaves the mod again.
   The text goes into the mod when the field loses the focus. A line that starts with `</` is refused, and stays in its field. Esc gets the text of the file back.
   A mod with its own SD text and none for HD shows that one, and a change makes it the text for HD too. Previous version takes the shown file before its last change. Reset text takes both
-  files out of the mod. Missions 4a to 4f of the Brood War Zerg campaign have one text. A mission with `rez\pre_mission.txt` beside its map shows that text.
+  files out of the mod, and Previous version puts them back, also when another text shows after the reset (SCR-94, `pre_mission.txt`). Missions 4a to 4f of the Brood War Zerg campaign have one text. A mission with `rez\pre_mission.txt` beside its map shows that text.
 - SCR-94: The mod's file of a mission is the one in `locales\enUS\Assets` when it is there, because the loader takes that one first, else the one at the plain
   path, which the loader uses for every language and for SD. A mission's stories and maps are the ones of the selected language (SCR-243, SCR-247); its choices and what is available are the same for all. Previous versions are kept as for the Files page (SCR-87).
 - SCR-25: A file with a field that StarDraft does not know takes no new entry, because the field can need a value for each entry.
@@ -220,10 +227,10 @@ Users: modders (STRATEGY.md, STR-3).
   `SOUND`, `DISPLAYTIME` (thousandths of a second), `FADESPEED`, `FONTCOLOR`, and the place of the text: `SCREENLEFT`, `SCREENRIGHT`, `SCREENTOP`, `SCREENBOTTOM`, `SCREENCENTER`, `SCREENLOWERLEFT`, `TEXTBOX`. A command that StarDraft does not know shows as it is and stays in the file.
 - SCR-201: A page with no command of a kind has the one of the page before it, but not its sound. Such a value is gray. A page that is added, moved or deleted changes no other page: a page that would change gets a line with the value that it had. No command means "none": a page that had no value of a kind gets black, the usual font color, 5 seconds (a video: 0), a fade speed of 100, or the left side.
 - SCR-202: A change writes only its own lines. Comments, order, line ends and all other bytes stay. When another program changed the file since the page read it, the change is refused. A text that was typed goes to its page when that page
-  is still the same; when the page itself changed, StarDraft asks which text to keep; when the page cannot be found, the text goes to the clipboard.
+  is still the same; when the page itself changed, StarDraft asks which text to keep; when the page cannot be found, the text goes to the clipboard. The same applies to a text that is being typed when a value of the wheel cannot be saved.
 - SCR-209: A text that is not UTF-8 is read as Korean (CP949) or Western European (Windows-1252). A page is written as UTF-8 only when its text changes.
 - SCR-203: The selected page shows at 4:3 with its picture or video and its text: the text at its rectangle in `rez\credits.ui.json` and in the color of its `FONTCOLOR` picture. A picture named `.pcx` is a `.dds` file: for HD at the plain path and in `HD2`, for SD in `SD`. Of a wider picture the middle shows, as in the game's own SD pictures; a video shows whole.
-- SCR-204: A click on the picture, or Picture, shows the pictures of the mod and of the game. Video and Sound have a list with a search. Font color has each color of the game's and the mod's story texts once. A video and a sound play in the page. A video of any length plays: only the next pictures are in memory. It stops when its page does not show any more.
+- SCR-204: A click on the picture, or Picture, shows the pictures of the mod and of the game. Video and Sound have a list with a search. Font color has each color of the game's and the mod's story texts once. A video and a sound play in the page. A video of any length plays: only the next pictures are in memory. It stops when its page does not show any more, also after a change that selects another page.
 - SCR-205: Browse, or a file dropped on the page, puts the user's own file into the mod: a picture (`.png`, `.jpg`, `.dds`) as `glue\screens\<name>.dds` at the three sizes of the game's (1920 high, half of it in `HD2`, 640 x 480 in `SD`), a `.webm` video in `interstitials`, a `.wav` sound in `interstitials\sounds`. The name is always a new one, so no other page changes. A file that StarDraft cannot read is refused.
 - SCR-206: A page that changes from a picture to a video gets no time and the text box; from a video to a picture, 5 seconds and the lower left. These are the values of the game's own pages.
 - SCR-210: Time and Fade speed are lists with the values of the game's own pages, and take a typed value: seconds (`2.5`) or a number. The text position has a small screen for each place, and the one under the mouse shows on the page. Font color shows
@@ -462,7 +469,7 @@ Users: modders (STRATEGY.md, STR-3).
 - `tools/tests/mission_story_test.cpp`: story texts read, changed and written back, and a user's picture in a mod; with an install folder and mods' folders each story text there.
 - `tools/tests/mod_languages_test.cpp`: which file counts in a language, and changes for one and for all, with Korean, Chinese and Russian texts: lists, story texts and maps, with data made up in the test.
 - `tools/tests/mod_files_test.cpp`: files replaced, reset and put back, names that leave the folder, `.lo?` files; with an install folder the pictures and overlay files of the game.
-- Snapshot cases in `tools/sdl_snapshots.py`: `mod-story` and `mod-story-*`, `mod-language` and `mod-language-*`, `mod-screens-language` and `mod-screens-language-*` (`tools/tests/data/lang-mod`), `mod-screens` and `mod-screens-*`, `mod-files`, `mod-files-replace`, `mod-files-reset`, `mod-files-wrong`, `mod-overlays`, `mod-overlays-all`, `mod-script`, `mod-script-edit`, `mod-script-copy`, `mod-sound-add`, `mod-graphics`, `mod-graphics-export`, `mod-icon-new`, `mod-wireframes`, `mod-wireframes-drop`, `mod-wireframes-new`, `mod-wireframes-reset`, `mod-wireframes-wrong`, `mod-wireframes-unit`, `mod-data`, `mod-data-edit`, `mod-data-typing`, `mod-data-add`, `mod-page`, `mod-page-edit`, `mod-set-general`, `mod-set-upgrades`, `mod-set-edit`, `mod-set-auras`, `mod-set-tooltips` (`tools/tests/data/settings-mod`), `mod-ai`, `mod-newmap`, `mod-buttons`, `mod-buttons-extend`, `mod-buttons-wheel`, `mod-buttons-keys`, `mod-buttons-menu`, `mod-buttons-set`, `mod-requirements`, `mod-requirements-menu`, `mod-maps`,
+- Snapshot cases in `tools/sdl_snapshots.py`: `mod-story` and `mod-story-*`, `mod-language` and `mod-language-*`, `mod-screens-language` and `mod-screens-language-*` (`tools/tests/data/lang-mod`), `mod-screens` and `mod-screens-*`, `mod-files`, `mod-files-replace`, `mod-files-reset`, `mod-files-wrong`, `mod-overlays`, `mod-overlays-all`, `mod-graphics-frame`, `mod-icons-menu`, `mod-fields-*`, `mod-scripts-*`, `mod-script`, `mod-script-edit`, `mod-script-copy`, `mod-sound-add`, `mod-graphics`, `mod-graphics-export`, `mod-icon-new`, `mod-wireframes`, `mod-wireframes-drop`, `mod-wireframes-new`, `mod-wireframes-reset`, `mod-wireframes-wrong`, `mod-wireframes-unit`, `mod-data`, `mod-data-edit`, `mod-data-typing`, `mod-data-add`, `mod-page`, `mod-page-edit`, `mod-set-general`, `mod-set-upgrades`, `mod-set-edit`, `mod-set-auras`, `mod-set-tooltips` (`tools/tests/data/settings-mod`), `mod-ai`, `mod-newmap`, `mod-buttons`, `mod-buttons-extend`, `mod-buttons-wheel`, `mod-buttons-keys`, `mod-buttons-menu`, `mod-buttons-set`, `mod-requirements`, `mod-requirements-menu`, `mod-maps`,
   `map-mod`, `map-mod-nolight`, `map-mod-lightcard`, `mod-page-colors` (`tools/tests/data/light-mod`).
 
 - `tools/tests/ai_script_test.cpp`: the long form, lists of units, the conditions of idle_orders and more than 64 KB, with data made up in the test.

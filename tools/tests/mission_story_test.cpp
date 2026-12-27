@@ -203,6 +203,31 @@ static void previous(const fs::path& dir) {
     check(s[1].old && campaignStoryBack(m, s[1], err) && read(hdTexts) == hdNew && read(texts) == sdNew, "and the change again, from the other file", err);
     check(campaignResetTexts(m, texts, err) && read(texts) == "-" && read(hdTexts) == "-", "both files leave the mod", err);
 
+    // Reset of a text in the folder of the language, for SD alone and for both.
+    const std::string english = "locales\\enUS\\Assets\\";
+    const auto putAt = [&](const std::string& name, const std::string& text) {
+        const fs::path p = m.file(name);
+        fs::create_directories(p.parent_path());
+        std::ofstream(p, std::ios::binary) << text;
+    };
+    putAt(english + "rez\\lang.txt", sd), putAt(english + "rez\\lang_hd.txt", hd), putAt("rez\\lang.txt", "Plain\n</PAGE>\n");
+    err.clear();
+    check(campaignResetTexts(m, "rez\\lang.txt", err) && read(english + "rez\\lang.txt") == "-", "a reset in the language's folder", err);
+    s = campaignStories(none, m, "rez\\lang.txt");
+    check(s.size() == 1 && str(s[0].bytes) == "Plain\n</PAGE>\n" && s[0].old && campaignStoryBack(m, s[0], err) && read(english + "rez\\lang.txt") == sd && read(english + "rez\\lang_hd.txt") == hd, "and back", err);
+
+    // Reset of a mission's own text beside its map: the text of the game's name shows, and has the version before.
+    const auto first = [&] { return campaignMissions(none, m)[1]; };
+    const std::string shared = first().texts, own = first().map.substr(0, first().map.rfind("\\staredit\\")) + "\\rez\\pre_mission.txt";
+    putAt(shared, "Shared\n</PAGE>\n");
+    check(first().stories.size() == 1 && !first().stories[0].old, "a text that never changed");
+    putAt(own, sd);
+    check(first().texts == own && campaignResetTexts(m, own, err) && read(own) == "-" && first().texts == shared, "the reset of a mission's own text", err);
+    check(first().stories[0].old && campaignStoryBack(m, first().stories[0], err) && read(own) == sd && first().texts == own && read(shared) == "Shared\n</PAGE>\n", "and back", err);
+    check(first().stories[0].old && campaignStoryBack(m, first().stories[0], err) && read(own) == "-", "and the reset again", err);
+    s = first().stories;
+    check(campaignSetStory(m, s[0], bytes("Later\n</PAGE>\n"), err) && first().stories[0].old && campaignStoryBack(m, first().stories[0], err) && read(shared) == "Shared\n</PAGE>\n" && read(own) == "-", "a later change of the shared text comes first", err);
+
     // A neighbor page that is not UTF-8.
     put("old.txt", "Caf\xE9 Two\n</PAGE>\n"), put("old_hd.txt", "Caf\xE9\n</PAGE>\nTwo\n</PAGE>\n");
     err.clear();

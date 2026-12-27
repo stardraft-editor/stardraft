@@ -28,7 +28,7 @@ DataEntryRead dataReadEntry(const std::wstring& text, uint32_t maxValue, uint32_
     }
     const unsigned long long v = std::wcstoull(text.c_str(), &end, 0);
     if (!end || *end != 0) return DataEntryRead::NotNumber;
-    value = uint32_t(std::min<unsigned long long>(v, maxValue));
+    value = uint32_t(std::min<unsigned long long>(v, isSigned && !(text.size() > 1 && (text[1] == L'x' || text[1] == L'X')) ? maxValue / 2 : maxValue));  // (hex: the bytes as they are)
     return DataEntryRead::Number;
 }
 

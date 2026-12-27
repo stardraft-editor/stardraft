@@ -135,6 +135,11 @@ void sdlPaintWiresForm(draw::Canvas& c, int& y) {
             if (own.count(k)) kitpaint::drawChangedDot(c, r.right - scale(7), r.top + scale(7));
         }
         sdlFormArea(r, [k] { sdlDataSelect(k); }, dataWireName(k) + L"   #" + std::to_wstring(k), true);
+        if (!busy)
+            sdlFormMenu([k, resets = own.count(k) > 0 && k < kDataWireGame[int(w.kind)]](draw::Point at) {
+                sdlDataSelect(k);
+                sdlPictureMenu(at, k, {true, resets, [k] { sdlWireImport(k); }, [k] { sdlWireExport(k); }, [k] { dataWireReset(k); }}, L"Wireframes");
+            });
     }
     y += (count + across - 1) / across * step + scale(14);
 }

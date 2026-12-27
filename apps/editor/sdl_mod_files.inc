@@ -7,6 +7,14 @@
 #include "core/views_mod_screens.inc"
 
 ModFilesView gSdlModFiles;
+// The Files page with the file `name` (the open button of an image's file: sdl_data.inc).
+void sdlModFilesShow(const std::string& name) {
+    setWorkspace(Workspace::Files);
+    modFilesList();  // (the list is of this mod first: another mod's forgets the file)
+    if (gModFiles.listing && gModFiles.lister.valid()) gModFiles.lister.wait();
+    if (gModFiles.listed) gSdlModFiles.show(name);
+    else shellPost([name] { gSdlModFiles.show(name); });  // (after the list, which was posted first)
+}
 ModCampaignView gSdlModCampaign;
 ModScreensView gSdlModScreens;
 void modScreensFont(Bytes file) { stardraft::kit_sdl::setGameFont({file.begin(), file.end()}); }
@@ -28,6 +36,8 @@ void modFilesForget(const stardraft::GameMod* mod) {
 }
 void modCampaignCommand(int id) { gSdlModCampaign.command(id), gSdlModCampaign.invalidate(); }
 void modFilesShowFile(const std::string& name) { setWorkspace(Workspace::Files), gSdlModFiles.show(name); }
+void modCampaignShow(int mission, int story) { gSdlModCampaign.open(mission, story); }
+void modScreenShow(const std::string& screen) { gSdlModScreens.show(screen); }
 bool sdlModCampaignCommit() { return gSdlModCampaign.commit(); }
 void modSoundPlay(const std::string& key, const Bytes& b) {
     ++gSoundAsks, gSoundAsked = key;
