@@ -800,8 +800,8 @@ const Grp* UnitSprites::grp(int image) {
 
 // --- SpriteSim: a sprite run as OpenBW's iscript_execute runs it --------------------------------------------------
 
-SpriteSim::SpriteSim(UnitSprites& sprites, int image, int anim, int dir32, uint32_t seed, int tilesetIndex)
-    : sp_(&sprites), heading_((dir32 & 31) * 8), tileset_(tilesetIndex), rng_(seed * 2654435761u + 1) {
+SpriteSim::SpriteSim(UnitSprites& sprites, int image, int anim, int dir32, uint32_t seed, int tilesetIndex, double x, double y)
+    : sp_(&sprites), heading_((dir32 & 31) * 8), tileset_(tilesetIndex), px_(x), py_(y), rng_(seed * 2654435761u + 1) {
     if (image < 0 || !sprites.initOffset(image)) return;
     main_ = addImage(image, 0, 0, true, -1, false);
     if (anim != 0) playAnim(anim);  // its overlays too (a shadow's Death ends it)
@@ -989,6 +989,10 @@ bool SpriteSim::execute(int index) {
     const Bytes& d = *im->code;
     const bool isMain = index == main_;
     auto u16 = [&](size_t a) { return int(d[a] | d[a + 1] << 8); };
+    auto attack = [&](int op, int arg) {
+        attacked_ = true;
+        if (attacks_.size() < 64) attacks_.push_back({op, arg});  // (nobody takes them: a script's attacks do not pile up)
+    };
     for (int n = 0; n < 512; ++n) {
         im = &images_[size_t(index)];
         if (im->pc >= d.size()) break;
@@ -1062,10 +1066,11 @@ bool SpriteSim::execute(int index) {
             break;
         }
         case 0x1C:                                                                            // attackmelee
-            attacked_ = true;
+            attack(op, 0);
             if (d[a]) sounds_.push_back(u16(a + 1 + 2 * size_t(rand() % d[a])));
             break;
-        case 0x1B: case 0x25: case 0x26: case 0x27: case 0x28: case 0x31: case 0x44: attacked_ = true; break;  // the attacks
+        case 0x25: case 0x28: case 0x31: attack(op, d[a]); break;                             // attackwith, useweapon, attkshiftproj
+        case 0x1B: case 0x26: case 0x27: case 0x44: attack(op, 0); break;                     // domissiledmg, attack, castspell, dogrddamage
         case 0x1D:                                                                            // followmaingraphic
             if (main_ >= 0 && main_ < int(images_.size())) {
                 const Image& m = images_[size_t(main_)];
@@ -1121,19 +1126,19 @@ bool SpriteSim::execute(int index) {
             im->wait = 10, im->pc = at;
             if (isMain) handoff_ = 2;
             return true;
-        case 0x2A: if (isMain) handoff_ = 1; break;                                            // gotorepeatattk
+        case 0x2A: if (isMain) handoff_ = 1, repeats_ = true; break;                           // gotorepeatattk
         default: break;  // orders, movement, targets: nothing to run here (no target, so no condition jumps)
         }
     }
     return true;
 }
 
-std::vector<SpriteSim::Draw> SpriteSim::draws() const {
+std::vector<SpriteSim::Draw> SpriteSim::draws(bool images) const {
     std::vector<Draw> out;
     for (const auto& c : children_)  // below: the sprites made under this one
         if (!c.above && c.sim)
             for (auto dd : c.sim->draws()) dd.x += c.x, dd.y += c.y, out.push_back(dd);
-    for (size_t k = images_.size(); k-- > 0;) {  // back to front
+    for (size_t k = images ? images_.size() : 0; k-- > 0;) {  // back to front
         const Image& im = images_[k];
         if (!im.alive || im.hidden) continue;
         out.push_back({im.id, im.base + im.dirIndex, im.flipped, im.ox + int(std::lround(px_)), im.oy + int(std::lround(py_)), im.mod, im.mod1});

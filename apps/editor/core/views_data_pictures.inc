@@ -137,14 +137,25 @@ int paintImagePlayer(draw::Canvas& c, DataPicturesHost& host, int image, int x, 
     box(c, st, draw::rgb(12, 12, 14));
     // The zoom fits every image the sprite draws (overlays can sit far from the main one), at its widest so far in this
     // animation, so the stage does not jump as images come and go.
+    const int weapon = animationWeapon(image, gImagePlayer.anim);  // (the attack fires its bullets)
     static int extentImage = -1, extentAnim = -1, extent = 0;
     if (extentImage != image || extentAnim != gImagePlayer.anim) extentImage = image, extentAnim = gImagePlayer.anim, extent = 0;
     if (const Grp* g = sp.grp(image); g && g->width) extent = std::max<int>(extent, std::max(g->width, g->height));
     for (const auto& d : gImagePlayer.run.draws())
         if (const Grp* gd = sp.grp(d.image); gd && gd->width)
             extent = std::max(extent, 2 * std::max(std::abs(d.x) + gd->width / 2, std::abs(d.y) + gd->height / 2));
-    const float zoom = extent ? std::clamp((stage - scale(40)) / float(extent), 0.5f, 4.0f * float(shellDpi()) / 96) : 1.0f;
-    const int cx = x + stage / 2, cy = y + stage / 2;
+    // An attack that fires bullets: from the sprite on one side to its target on the other (or to the end of the bullets'
+    // way: the behavior 9 flies to its maximum range). (A frame has room around its picture: 3/4 of its size.)
+    int fit = extent, reach = 0;
+    if (weapon >= 0) {
+        reach = int(imagePlayerReach(image, weapon));
+        if (datValue("weapons", "Weapon Behavior", weapon, 0) == 9) reach = std::clamp(datValue("weapons", "Maximum Range", weapon, 0) + 20, reach, 224);
+        fit = std::max(extent * 3 / 4, 48) + reach;
+    }
+    const float zoom = fit ? std::clamp((stage - scale(40)) / float(fit), 0.5f, 4.0f * float(shellDpi()) / 96) : 1.0f;
+    const int mx = x + stage / 2, my = y + stage / 2;
+    const auto [aside, down] = imagePlayerToward(reach / 2.0);
+    const int cx = mx - int(std::lround(aside * zoom)), cy = my - int(std::lround(down * zoom));  // the sprite's place
     {
         const draw::Rect in{st.left + 1, st.top + 1, st.right - 1, st.bottom - 1};
         c.pushClip(in);
@@ -155,26 +166,33 @@ int paintImagePlayer(draw::Canvas& c, DataPicturesHost& host, int image, int x, 
             if (ly > st.top && ly < st.bottom) c.line(st.left, ly, st.right, ly, draw::rgb(24, 24, 28));
         }
         // A cloak or an EMP shockwave shows what is under it: the map's terrain then stays under the sprite.
-        for (const auto& d : gImagePlayer.run.draws()) gImagePlayer.ground |= drawFunctionBends(d.drawFunction);
+        const std::vector<SpriteSim::Draw> draws = imagePlayerDraws();
+        for (const auto& d : draws) gImagePlayer.ground |= drawFunctionBends(d.drawFunction);
         static Sprite picture;
-        const int k = spriteSimPicture(gImagePlayer.run, gImagePlayer.owner, gImagePlayer.ground || gImagePlayer.groundOn, picture);
+        const int k = spriteSimPicture(draws, gImagePlayer.owner, gImagePlayer.ground || gImagePlayer.groundOn, picture);
         if (k > 0 && picture.width > 0) {
             spriteToBitmap(picture, gStage);
             const int sw = int(picture.width * zoom / k), sh = int(picture.height * zoom / k);
             const int left = cx - int(picture.originX * zoom / k), top = cy - int(picture.originY * zoom / k);
             c.bitmap(gStage, {0, 0, picture.width, picture.height}, {left, top, left + std::max(1, sw), top + std::max(1, sh)}, k > 1);
         }
-        if (gImagePlayer.target >= 0) {  // the target: a ring in its direction
-            const draw::Point t = dialPoint(cx, cy, gImagePlayer.target / 256.0, stage * 0.42);
-            c.ring({t.x - scale(7), t.y - scale(7), t.x + scale(7), t.y + scale(7)}, kBad, scale(2));
+        // The target: a ring in its direction. An attack that fires bullets has one at its place, dim when it is only
+        // what is ahead of the sprite.
+        if (gImagePlayer.target >= 0 || weapon >= 0) {
+            draw::Point t = dialPoint(cx, cy, std::max(0, gImagePlayer.target) / 256.0, stage * 0.42);
+            if (weapon >= 0) {
+                const auto [tx, ty] = imagePlayerTarget();
+                t = {cx + int(std::lround(tx * zoom)), cy + int(std::lround(ty * zoom))};
+            }
+            c.ring({t.x - scale(7), t.y - scale(7), t.x + scale(7), t.y + scale(7)}, gImagePlayer.target >= 0 ? kBad : kitpaint::kPictureDim, scale(2));
         }
         gridHover(c, host, in, float(cx), float(cy), 32 * zoom, kDataTileCell);
         c.popClip();
     }
-    if (sp.turns(image))
+    if (sp.turns(image) || weapon >= 0)
         host.pictureArea(st, nullptr,
-                         [cx, cy, &host](draw::Point p) {
-                             gImagePlayer.target = int(std::lround(dialTurns(cx, cy, p) * 256)) & 255;
+                         [mx, my, &host](draw::Point p) {
+                             gImagePlayer.target = int(std::lround(dialTurns(mx, my, p) * 256)) & 255;
                              gImagePlayer.run.setTarget(gImagePlayer.target);
                              host.pictureRepaint();
                          },

@@ -308,6 +308,7 @@ struct FogPaint {
 
 std::vector<std::pair<int, int>> tilesFootprint(int cx, int cy);  // (core/tiles_edit.inc)
 void tilesAt(float wx, float wy, int& tx, int& ty);
+void tilesBrushTile(float wx, float wy, int& tx, int& ty);  // (the footprint's tile: the brush centered on the pointer)
 std::vector<std::pair<int, int>> terrainSelTiles();  // (core/map_edit.inc)
 bool terrainSelHas(int tx, int ty);
 
@@ -414,6 +415,7 @@ void fogMouseDown(float wx, float wy, unsigned mods) {
         setHint(fogText(tr(L"Fog of war: %ls")));
     } else {  // Brush
         ed.beginStroke();  // (the press: one undo step, "Change the fog of war")
+        tilesBrushTile(wx, wy, tx, ty);
         gFogPaint.tool = TBrush, gFogPaint.lastX = tx, gFogPaint.lastY = ty;
         gFogPaint.changed = ed.setFog(fogBrushTiles(tx, ty, tx, ty), fogToolBits(), gFogPaint.add);
         app.drag = Drag::Fog;
@@ -427,7 +429,7 @@ void fogMouseMove(float wx, float wy, unsigned mods) {
     gFogPaint.shift = (mods & draw::kShift) != 0;
     if (gFogPaint.tool == TBrush) {
         int tx, ty;
-        tilesAt(wx, wy, tx, ty);
+        tilesBrushTile(wx, wy, tx, ty);
         if (tx == gFogPaint.lastX && ty == gFogPaint.lastY) return;
         gFogPaint.changed += app.ed->setFog(fogBrushTiles(gFogPaint.lastX, gFogPaint.lastY, tx, ty), fogToolBits(), gFogPaint.add);
         gFogPaint.lastX = tx, gFogPaint.lastY = ty;
@@ -459,9 +461,8 @@ void fogScene(render::Scene& s, float wx, float wy) {
         tiles = fogBoxTiles(TRectFill, app.dragWX, app.dragWY, wx, wy, gFogPaint.shift);
     } else {
         int tx, ty;
-        tilesAt(wx, wy, tx, ty);
-        if (gFogTool.shape == 0) tiles = tilesFootprint(tx, ty);
-        else tiles.push_back({tx, ty});
+        if (gFogTool.shape == 0) tilesBrushTile(wx, wy, tx, ty), tiles = tilesFootprint(tx, ty);
+        else tilesAt(wx, wy, tx, ty), tiles.push_back({tx, ty});
         std::erase_if(tiles, [&](const auto& t) { return t.first < 0 || t.second < 0 || t.first >= int(app.ed->width()) || t.second >= int(app.ed->height()); });
     }
     tileOutline(s, tiles, add ? 0x40FF40FFu : 0xFF6060F0u, 1.5f);

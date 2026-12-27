@@ -248,6 +248,7 @@ add_library(stardraft
     src/isom_core.cpp
     src/units.cpp
     src/sprites.cpp
+    src/bullet_sim.cpp
     src/strings.cpp
     src/locations.cpp
     src/doodads.cpp

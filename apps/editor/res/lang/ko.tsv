@@ -5355,6 +5355,7 @@ Select a terrain rules file (*.isom)	지형 규칙 파일 (*.isom) 선택
 Select a passages file (*.scpass)	통로 파일 (*.scpass) 선택
 Status bar	상태 표시줄
 Transparency	투명도
+0% is solid, 100% is invisible (default: 60%)	0%는 불투명, 100%는 보이지 않음 (기본값: 60%)
 Overlay colors	오버레이 색
 Saving maps	맵 저장
 Updates and crash reports	업데이트와 충돌 보고

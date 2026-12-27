@@ -339,15 +339,18 @@ public:
     // diamond grid mirrors onto itself (x + y keeps its parity), so the terrain stays valid ISOM. Units mirror with
     // it; doodads cannot (their tiles face one way) and are dropped. Returns how many doodads were dropped.
     int mirrorTerrainClipboard(bool upDown);
+    // What of the copied terrain a paste puts at its point: the origin (the top-left-most corner: a move, a script), or
+    // the middle of its corners (the mouse: the copy is centered on it, and so is each mirrored or turned copy on its point).
+    enum class PasteAt { Origin, Middle };
     // Corners a terrain paste at (px, py) would set (the unmirrored copy), for previews.
-    std::vector<std::pair<int, int>> terrainPasteCorners(int px, int py) const;
+    std::vector<std::pair<int, int>> terrainPasteCorners(int px, int py, PasteAt at = PasteAt::Origin) const;
     // The corners that a terrain paste at (px, py) sets, as it sets them: the paste's first, then each copy's (mirror
     // images and turns), for the outlines of the paste and its copies.
-    std::vector<std::vector<std::pair<int, int>>> terrainPasteCornerSets(int px, int py) const;
-    // Paste with the clipboard's top-left corner snapped near (px, py). The clipboard's units obey the placement
-    // options as placing does: with "units anywhere" they go where they were copied to; else each unit that does
+    std::vector<std::vector<std::pair<int, int>>> terrainPasteCornerSets(int px, int py, PasteAt at = PasteAt::Origin) const;
+    // Paste with the clipboard's origin (or its middle: `at`) snapped near (px, py). The clipboard's units obey the
+    // placement options as placing does: with "units anywhere" they go where they were copied to; else each unit that does
     // not fit moves to the nearest spot where it fits (`correct`) or is not pasted.
-    bool pasteTerrain(int px, int py, bool correct = true);
+    bool pasteTerrain(int px, int py, bool correct = true, PasteAt at = PasteAt::Origin);
     uint16_t terrainAt(int px, int py) const;  // terrain of the corner nearest a map pixel (0: the ISOM did not load)
     // The terrain list's value of the terrain at a map pixel: terrainAt, or the mod terrain whose piece the tile there is
     // (a mod terrain keeps its stand-in's ISOM: Tileset::modTerrains).
@@ -1359,7 +1362,8 @@ private:
     // cell: Stable's cell (setStableTurns).
     std::vector<SymmetricPlace> symmetricPlaces(int px, int py, int margin = 0, SymmetryCell cell = SymmetryCell::None) const;
     void tieAwayFromAnchor(std::vector<SymmetricPlace>& places, const Brush& brush) const;  // (terrainSymmetricPoints)
-    void pastePlaces(int px, int py, std::vector<std::pair<int, int>>& origins, std::vector<std::pair<int, int>>& flips) const;  // (pasteTerrain)
+    void pastePlaces(int px, int py, PasteAt at, std::vector<std::pair<int, int>>& origins, std::vector<std::pair<int, int>>& flips) const;  // (pasteTerrain)
+    std::pair<int, int> terrainClipMiddle() const;  // (the middle of the copied corners, in pixels from the origin)
     std::vector<SymmetricPlace> brushPlaces(int px, int py, const Brush& brush) const;  // (the Isometric brush's places)
     std::vector<std::vector<std::pair<int, int>>> symmetricBrushCornerSets(int px, int py, const Brush& brush, std::vector<SymmetricPlace>* places) const;
     void turnMatrix(int k, double m[4]) const;
