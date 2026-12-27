@@ -209,6 +209,19 @@ bool ModFolderFiles::hasOld(const std::string& name) const {
     return last > 0;
 }
 
+std::vector<Bytes> ModFolderFiles::olds(const std::string& name) const {
+    std::vector<Bytes> out;
+    int last = 0;
+    fs::path old = oldFile(name, last);
+    for (int n = 1; n <= last; ++n) {
+        old.replace_extension("." + std::to_string(n));
+        std::error_code ec;
+        std::string none;
+        if (Bytes b; fs::is_regular_file(old, ec) && readDisk(old, b, none)) out.push_back(std::move(b));
+    }
+    return out;
+}
+
 bool ModFolderFiles::restore(const std::string& name, std::string& error) const {
     int last = 0;
     const fs::path old = oldFile(name, last), own = file(name);

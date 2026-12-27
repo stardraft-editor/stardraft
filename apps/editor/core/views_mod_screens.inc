@@ -105,7 +105,7 @@ std::shared_ptr<ModScreenFiles> modScreenRead(const GameData& data, const fs::pa
     if (!s->raw && s->error.empty() && !game) return s->error = none, s;
     if (s->error.empty()) s->file.read(s->raw ? *s->raw : b, s->screen, s->error);
     if (stardraft::UiScreenFile f; game && !f.read(b, s->game, none)) s->game = {};
-    if (s->raw && s->error.empty()) stardraft::screenStandInsRead(folder, s->place, s->game, s->screen);
+    if (s->raw && s->error.empty()) stardraft::screenStandInsRead(files, s->place, *s->raw, s->game, s->screen);
     return s;
 }
 
@@ -260,7 +260,7 @@ ModScreensState::Step modScreenStepOf(const std::wstring& name) {
 void modScreenKeepStandIns() {
     const ModScreenFiles& n = *gModScreens.now;
     std::string none;
-    if (n.error.empty()) stardraft::screenStandInsWrite(n.folder, n.place, n.screen, none);
+    if (n.error.empty()) stardraft::screenStandInsWrite(stardraft::ModFolderFiles(shellState().data, n.folder), n.place, n.raw.get(), n.screen, none);
 }
 // The selected control in the screen as it was read again (the keys can be other ones).
 void modScreenKeepSelected(const ModScreenFiles& now) { gModScreens.control = modScreenSame(gModScreens.now->screen, gModScreens.control, now.screen, now.game); }
@@ -1006,14 +1006,17 @@ private:
         const auto& game = gModScreens.now->game.controls;
         return std::any_of(game.begin(), game.end(), [&](const auto& g) { return g.id != -1 && sameKind(g.kind(), c.kind()); });
     }
-    // The game's controls that the added one can take the place of: not one that another added control stands for, and no button with parts
-    // that the added one does not have (not tried in the game).
+    // The game's controls that the added one can take the place of: not one that another added control stands for. The ID says which one when two have the same name.
     std::vector<ListPickItem> roles(const stardraft::UiControl& c) const {
         std::vector<ListPickItem> out{{tr(L"None"), L"", "none"}};
         const auto& all = gModScreens.now->screen.controls;
         for (const auto& g : gModScreens.now->game.controls)
-            if (g.id != -1 && sameKind(g.kind(), c.kind()) && stardraft::uiHasParts(c, g) && std::none_of(all.begin(), all.end(), [&](const auto& o) { return o.id == g.id && o.key != c.key && !gameControl(o); }))
+            if (g.id != -1 && sameKind(g.kind(), c.kind()) && std::none_of(all.begin(), all.end(), [&](const auto& o) { return o.id == g.id && o.key != c.key && !gameControl(o); }))
                 out.push_back({rowName(g), L"", std::to_string(g.id)});
+        std::map<std::wstring, int> names;
+        for (const auto& i : out) ++names[i.label];
+        for (auto& i : out)
+            if (names[i.label] > 1) i.label += L" (" + widen(i.value) + L")";
         return out;
     }
     static size_t roleAt(const std::vector<ListPickItem>& all, int id) {

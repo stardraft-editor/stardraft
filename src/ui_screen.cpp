@@ -444,15 +444,51 @@ int putAt(UiScreen& s, const UiControl& control, size_t at) {
     s.controls.insert(s.controls.begin() + std::ptrdiff_t(at), std::move(c));
     return key;
 }
+// The controls in their order, with the game's that are out (other ones have their IDs) at their places. Not the one with the ID `but`.
+struct Slot {
+    std::pair<int, std::string> is;  // as in UiStandIn::under
+    int key = 0;                     // 0: it is out
+};
+std::vector<Slot> orderOf(const UiScreen& s, int but) {
+    std::vector<Slot> all;
+    for (const UiControl& c : s.controls) {
+        const auto it = s.standIns.find(c.id);
+        all.push_back({{it == s.standIns.end() ? c.id : it->second.own.value_or(c.id), c.content}, c.key});
+    }
+    std::vector<const UiStandIn*> out;
+    for (const auto& [id, n] : s.standIns)
+        if (n.game && id != but) out.push_back(&n);
+    // Each over the nearest of those under it. When that one is out too, it is first; `force`: they wait for each other.
+    for (bool force = false; !out.empty();) {
+        const size_t before = out.size();
+        std::erase_if(out, [&](const UiStandIn* n) {
+            if (force && out.size() != before) return false;
+            auto at = all.begin();
+            bool found = n->under.empty();
+            for (const auto& u : n->under) {
+                if (const auto o = std::find_if(all.begin(), all.end(), [&](const Slot& a) { return a.is == u; }); o != all.end()) {
+                    at = o + 1, found = true;
+                    break;
+                }
+                if (!force && std::any_of(out.begin(), out.end(), [&](const UiStandIn* o) { return o != n && o->game && o->game->id == u.first && o->game->content == u.second; })) return false;
+            }
+            if (found) all.insert(at, Slot{{n->game->id, n->game->content}});
+            return true;
+        });
+        force = out.size() == before;
+    }
+    return all;
+}
 // The game's control with the ID comes back when no control has the ID any more: over the nearest of the controls that were under it.
 bool restore(UiScreen& s, const UiScreen& game, int id, const UiStandIn& was, std::string& error) {
     const UiControl* g = withId(game, id);
     if (!g || hasId(s, id)) return true;
     if (!was.game || was.game->id != id) return uiPutBack(s, game, *g, error);
     if (was.under.empty()) return putAt(s, *was.game, 0);
-    for (const auto& [i, content] : was.under)
-        for (size_t k = 0; k < s.controls.size(); ++k)
-            if (s.controls[k].id == i && s.controls[k].content == content) return putAt(s, *was.game, k + 1);
+    const std::vector<Slot> all = orderOf(s, id);
+    for (const auto& u : was.under)
+        if (const auto at = std::find_if(all.begin(), all.end(), [&](const Slot& o) { return o.is == u; }); at != all.end())
+            return putAt(s, *was.game, size_t(std::count_if(all.begin(), at + 1, [](const Slot& o) { return o.key != 0; })));
     return uiPutBack(s, game, *was.game, error);
 }
 bool inRange(int v) { return v >= kMin && v <= kMax; }
@@ -664,12 +700,14 @@ bool uiSetRole(UiScreen& screen, const UiScreen& game, int key, int id, std::str
     const int was = c->id;
     if (was == id) return true;
     UiStandIn before, now;
+    const std::vector<Slot> all = orderOf(n, id);
     if (const auto it = n.standIns.find(was); it != n.standIns.end()) before = std::move(it->second), n.standIns.erase(it), now.own = before.own;
     else if (!withId(game, was)) now.own = was;
     if (withId(game, id)) {
         const auto o = std::find_if(n.controls.begin(), n.controls.end(), [&](const UiControl& u) { return u.key != key && u.id == id && uiGameControl(n, game, u); });
         if (o != n.controls.end()) {
-            for (auto u = o; u != n.controls.begin();) --u, now.under.push_back({u->key == key && now.own ? *now.own : u->id, u->content});
+            auto at = std::find_if(all.begin(), all.end(), [&](const Slot& u) { return u.key == o->key; });
+            while (at != all.begin()) now.under.push_back((--at)->is);
             now.game = std::move(*o);
             renumber(n, *now.game, true);
             n.controls.erase(o);
@@ -690,9 +728,6 @@ bool uiRemove(UiScreen& screen, const UiScreen& game, int key, std::string& erro
     if (const auto it = part ? n.standIns.end() : n.standIns.find(id); it != n.standIns.end()) was = std::move(it->second), n.standIns.erase(it);
     if (!uiDelete(n, key, error) || (!part && !restore(n, game, id, was, error))) return false;
     return screen = std::move(n), true;
-}
-bool uiHasParts(const UiControl& control, const UiControl& game) {
-    return std::all_of(game.parts.begin(), game.parts.end(), [&](const UiControl& p) { return partsLike(control, p) >= partsLike(game, p); });
 }
 bool uiPartStays(const UiScreen& screen, const UiScreen& game, int key) {
     for (const UiControl& c : screen.controls) {
@@ -792,14 +827,20 @@ bool UiScreenFile::write(const UiScreen& screen, Bytes& out, std::string& error)
     return true;
 }
 
-// {"version": 1, "screens": {"<file>": [{"id", "own", "type", "content", "rect", "children": [the game's control], "under": [[id, content], ...]}, ...]}}
-// "type", "content" and "rect" are the mod's control's.
-void uiStandInsRead(const std::string& text, const std::string& place, const UiScreen& game, UiScreen& screen) {
+std::string uiFileMark(const Bytes& file) {  // (FNV-1a)
+    uint64_t h = 14695981039346656037ull;
+    for (const uint8_t b : file) h = (h ^ b) * 1099511628211ull;
+    return std::to_string(h);
+}
+// {"version": 1, "screens": {"<file>": {"<mark>": [{"id", "own", "type", "content", "rect", "children": [the game's control], "under": [[id, content], ...]}, ...]}}}
+// "type", "content" and "rect" are the mod's control's. The last mark is the file's that was written last.
+void uiStandInsRead(const std::string& text, const std::string& place, const std::string& mark, const UiScreen& game, UiScreen& screen) {
     screen.standIns.clear();
     NodeReader r{text};
     Node root;
     if (!r.file(root)) return;
-    const Node *all = root.get("screens"), *list = all ? all->get(lower(place)) : nullptr;
+    const Node *all = root.get("screens"), *marks = all ? all->get(lower(place)) : nullptr, *list = marks ? marks->get(mark) : nullptr;
+    if (!list && marks && !marks->fields.empty()) list = &marks->items[marks->fields.back().value];
     if (!list || list->type != Node::Type::Array) return;
     for (const Node& n : list->items) {
         const Node *id = n.get("id"), *own = n.get("own"), *under = n.get("under");
@@ -812,21 +853,24 @@ void uiStandInsRead(const std::string& text, const std::string& place, const UiS
         if (!c || !g || c->type != was.type || c->content != was.content || (sameControl(*g, *c) && c->content == g->content && !(c->rect == was.rect))) continue;
         UiStandIn s;
         if (own && whole(*own, v)) s.own = v;
-        if (!back.empty() && back[0].id == i) s.game = std::move(back[0]), renumber(screen, *s.game, true);
+        if (!back.empty() && sameControl(*g, back[0])) s.game = std::move(back[0]), renumber(screen, *s.game, true);
         if (under)
             for (const Node& u : under->items)
                 if (u.type == Node::Type::Array && u.items.size() == 2 && whole(u.items[0], v)) s.under.push_back({v, u.items[1].s});
         screen.standIns[i] = std::move(s);
     }
 }
-std::string uiStandInsWrite(const std::string& text, const std::string& place, const UiScreen& screen) {
+std::string uiStandInsWrite(const std::string& text, const std::string& place, const std::string& mark, const std::set<std::string>& old, const UiScreen& screen) {
     NodeReader r{text};
     Node root;
     std::map<std::string, std::string> all;
     if (const Node* n = r.file(root) ? root.get("screens") : nullptr)
         for (const NodeField& f : n->fields) all[f.name] = text.substr(n->items[f.value].from, n->items[f.value].to - n->items[f.value].from);
     all.erase(lower(place));
-    std::string list;
+    std::string list, versions;
+    if (const Node* n = root.get("screens"); n && (n = n->get(lower(place))))
+        for (const NodeField& f : n->fields)
+            if (const Node& v = n->items[f.value]; f.name != mark && !v.items.empty() && old.contains(f.name)) versions += quote(f.name) + ": " + text.substr(v.from, v.to - v.from) + ",\n    ";
     for (const auto& [id, s] : screen.standIns) {
         const UiControl* c = withId(screen, id);
         if (!c) continue;
@@ -836,7 +880,7 @@ std::string uiStandInsWrite(const std::string& text, const std::string& place, c
         for (size_t k = 0; k < s.under.size(); ++k) list += (k ? "," : "") + std::string("[") + std::to_string(s.under[k].first) + "," + quote(s.under[k].second) + "]";
         list += "]}";
     }
-    if (!list.empty()) all[lower(place)] = "[" + list + "]";
+    if (!list.empty() || !versions.empty()) all[lower(place)] = "{\n    " + versions + quote(mark) + ": [" + list + "]}";
     if (all.empty()) return {};
     std::string o = "{\"version\": 1, \"screens\": {";
     bool first = true;
