@@ -431,7 +431,7 @@ std::uintptr_t sdlShellStart(const wchar_t* verb, const std::filesystem::path& e
     si.nShow = SW_SHOWNORMAL;
     if (ShellExecuteExW(&si) && si.hProcess) return std::uintptr_t(si.hProcess);
     const DWORD e = GetLastError();
-    error = e == ERROR_CANCELLED ? what + L" did not start: it needs administrator rights" : L"Could not start " + what + L" (error " + std::to_wstring(e) + L")";
+    error = e == ERROR_CANCELLED ? what + tr(L" did not start: it needs administrator rights") : tr(L"Could not start ") + what + tr(L" (error ") + std::to_wstring(e) + L")";
     return 0;
 }
 // A program with administrator rights (epTrace: its manifest asks for them): Windows' elevation prompt.

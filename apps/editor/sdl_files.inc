@@ -233,7 +233,7 @@ void importSoundFilesSdl(const std::vector<fs::path>& files, const Editor* targe
         Bytes data((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
         SdlSound d;
         if (!decodeSdlSound(data, d)) {
-            setMessage(L"Could not read the sound: " + f.filename().wstring());
+            setMessage(tr(L"Could not read the sound: ") + f.filename().wstring());
             continue;
         }
         const std::string name = "staredit\\wav\\" + narrow(f.filename().wstring());
@@ -242,7 +242,7 @@ void importSoundFilesSdl(const std::vector<fs::path>& files, const Editor* targe
     }
     if (read.empty()) return;
     gState.ed->setArchiveFiles(std::move(read));  // one undo step
-    setMessage(L"Imported " + std::to_wstring(added.size()) + L" sounds");
+    setMessage(tr(L"Imported ") + std::to_wstring(added.size()) + tr(L" sounds"));
     updateTitle();
     gFilesPage.setSelected(added.front());
 }
@@ -257,7 +257,7 @@ void addMapFilesSdl(const std::vector<fs::path>& files, const Editor* target) {
     for (const fs::path& f : files) {
         std::ifstream in(f, std::ios::binary);
         if (!in) {
-            setMessage(L"Could not read the file: " + f.filename().wstring());
+            setMessage(tr(L"Could not read the file: ") + f.filename().wstring());
             continue;
         }
         Bytes data((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
@@ -265,7 +265,7 @@ void addMapFilesSdl(const std::vector<fs::path>& files, const Editor* target) {
         std::transform(ext.begin(), ext.end(), ext.begin(), ::towlower);
         std::string name = (ext == L".wav" || ext == L".ogg" ? "staredit\\wav\\" : "") + narrow(f.filename().wstring());
         if (!archiveNameUsable(name)) {
-            setMessage(L"Did not add " + f.filename().wstring() + L": the game uses that name");
+            setMessage(tr(L"Did not add ") + f.filename().wstring() + tr(L": the game uses that name"));
             continue;
         }
         if (const ArchiveFile* same = gState.ed->archiveFile(name)) name = same->name, ++replaced;  // (the names of a map have no case)
@@ -275,7 +275,7 @@ void addMapFilesSdl(const std::vector<fs::path>& files, const Editor* target) {
     const std::string first = read.front().name;
     const size_t n = read.size();
     gState.ed->setArchiveFiles(std::move(read));
-    setMessage(L"Added " + std::to_wstring(n) + (n == 1 ? L" file" : L" files") + (replaced ? L" (" + std::to_wstring(replaced) + L" replaced)" : L""));
+    setMessage(tr(L"Added ") + std::to_wstring(n) + (n == 1 ? tr(L" file") : tr(L" files")) + (replaced ? L" (" + std::to_wstring(replaced) + tr(L" replaced)") : L""));
     updateTitle();
     gFilesPage.setSelected(first);
     gFilesPage.invalidate();
@@ -297,10 +297,10 @@ void replaceFilePicked(void* userdata, const char* const* list, int) {
     shellPost([file, target] {
         if (!gState.ed || gState.ed.get() != target || !gState.ed->archiveFile(gMapFileAsked)) return setMessage(L"The map changed while you selected the file: nothing changed");
         std::ifstream in(file, std::ios::binary);
-        if (!in) return setMessage(L"Could not read the file: " + file.filename().wstring());
+        if (!in) return setMessage(tr(L"Could not read the file: ") + file.filename().wstring());
         Bytes data((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
         gState.ed->setArchiveFiles({{gMapFileAsked, std::move(data)}});
-        setMessage(L"Replaced the data of " + widen(gMapFileAsked));
+        setMessage(tr(L"Replaced the data of ") + widen(gMapFileAsked));
         updateTitle();
         gFilesPage.invalidate();
         gFilesHostChanged();
@@ -315,7 +315,7 @@ void extractFilePicked(void* userdata, const char* const* list, int) {
         if (!f) return setMessage(L"The map changed while you selected the place: nothing was saved");
         std::ofstream out(file, std::ios::binary);
         out.write(reinterpret_cast<const char*>(f->data.data()), std::streamsize(f->data.size()));
-        setMessage(out ? L"Saved " + file.filename().wstring() : L"Could not save " + file.filename().wstring());
+        setMessage(out ? tr(L"Saved ") + file.filename().wstring() : tr(L"Could not save ") + file.filename().wstring());
     });
 }
 

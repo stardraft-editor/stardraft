@@ -467,7 +467,7 @@ inline int weaponRanges(draw::Canvas& c, DataPicturesHost& host, int wpn, int x,
                              frozen.on = true, frozen.wpn = wpn, frozen.zoom = z, frozen.dx = dx, frozen.dy = dy;
                              setLive(*hp, "weapons", field, wpn, std::max(0L, std::lround((from - p.y) / z)));
                          },
-                         nullptr, L"Drag to change: " + widen(d.field), draw::Cursor::SizeNS, {d.field});
+                         nullptr, tr(L"Drag to change: ") + widen(d.field), draw::Cursor::SizeNS, {d.field});
     }
     return ch;
 }
@@ -789,7 +789,7 @@ int paintIscriptUses(draw::Canvas& c, DataPicturesHost& host, int image, int x, 
         if (name.empty()) name = L"#" + std::to_wstring(v);
         const std::string d = dat;
         const int value = v;
-        put(name, [d, value] { dataGoTo(d, value); }, L"#" + std::to_wstring(v) + L": open it", true);
+        put(name, [d, value] { dataGoTo(d, value); }, L"#" + std::to_wstring(v) + tr(L": open it"), true);
     }
     return cy + rowH - y;
 }
@@ -819,7 +819,7 @@ int paintIscriptListing(draw::Canvas& c, DataPicturesHost& host, int image, int 
     const auto& lines = g.lines;
     const int id = sp.scriptId(image);  // the script's name over it: iscript ID and its name
     const std::wstring scriptName = dataScriptName(id);
-    const std::wstring head = L"Iscript " + std::to_wstring(id) + (!scriptName.empty() ? L"  \x00B7  " + scriptName : L"") +
+    const std::wstring head = tr(L"Iscript ") + std::to_wstring(id) + (!scriptName.empty() ? L"  \x00B7  " + scriptName : L"") +
                               L"  \x00B7  " + kAnimNames[std::clamp(gImagePlayer.anim, 0, 27)];
     c.text({x, y, x + w, y + scale(22)}, head, kDim, draw::kMiddle | draw::kEllipsis);
     DataPicturesHost* hp = &host;

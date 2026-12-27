@@ -83,6 +83,13 @@ inline UiLang uiLanguageOfCode(const std::wstring& code, UiLang system) {
     return system;
 }
 
+// The code of a language (the other way round).
+inline std::wstring uiLanguageCode(UiLang lang) {
+    for (const LanguageChoice& c : kLanguageChoices)
+        if (std::wstring(c.code) != L"auto" && uiLanguageOfCode(c.code, UiLang::English) == lang) return c.code;
+    return L"en";
+}
+
 // The chosen language's index in kLanguageChoices (the setting gLanguage).
 inline int languageChoice() {
     for (int i = 0; i < kLanguageChoiceCount; ++i)

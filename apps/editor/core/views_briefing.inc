@@ -37,13 +37,13 @@ std::vector<int> whoPlayers(const std::array<bool, 27>& who) {
     return out;
 }
 std::wstring ownerName(int owner) {
-    if (owner >= 0 && owner < 8) return L"Player " + std::to_wstring(owner + 1);
+    if (owner >= 0 && owner < 8) return tr(L"Player ") + std::to_wstring(owner + 1);
     if (owner == 17) return L"All players";
     if (owner >= 18 && owner <= 21) {
         std::string n = shellState().ed ? shellState().ed->force(owner - 18).name : "";
         n.erase(std::remove_if(n.begin(), n.end(), [](char c) { return static_cast<unsigned char>(c) < 0x20; }), n.end());  // color codes
         const bool blank = n.find_first_not_of(' ') == std::string::npos;
-        return blank ? L"Force " + std::to_wstring(owner - 17) : widen(n);
+        return blank ? tr(L"Force ") + std::to_wstring(owner - 17) : widen(n);
     }
     return L"";
 }
@@ -295,7 +295,7 @@ std::vector<BriefWordSpec> briefWords(const BriefingAction& a) {
     };
     auto sound = [&] {
         w.push_back({K::Sound, a.wav.empty() ? L"(a WAV file)" : widen(fs::path(a.wav).filename().string()), L"",
-                     a.wav.empty() ? L"A sound of the map, or of the game (by its path)" : widen(a.wav) + L"\n" + secs(a.wavTime) + L" seconds long"});
+                     a.wav.empty() ? tr(L"A sound of the map, or of the game (by its path)") : widen(a.wav) + L"\n" + secs(a.wavTime) + tr(L" seconds long")});
     };
     switch (a.type) {
     case BriefingAction::Wait: say(L"Pause for"), time(L"Pause for (seconds)"), say(L"seconds."); break;
@@ -305,7 +305,7 @@ std::vector<BriefWordSpec> briefWords(const BriefingAction& a) {
     case BriefingAction::ShowPortrait:
         say(L"Show portrait of");
         if (const std::wstring p = briefPortraitName(a.unit); !p.empty())  // a mod's named portraits: the portrait, by its name
-            w.push_back({K::Unit, p, L"", L"The map stores a unit with this portrait: " + entryName("units", a.unit)});
+            w.push_back({K::Unit, p, L"", tr(L"The map stores a unit with this portrait: ") + entryName("units", a.unit)});
         else
             w.push_back({K::Unit, entryName("units", a.unit), L"", L""});
         say(L"in slot"), slot(true), say(L".");
@@ -331,7 +331,7 @@ std::vector<BriefWordSpec> briefWords(const BriefingAction& a) {
 // The choices of the value chips (Slot, Modifier) and of Add an action, for the list picker.
 std::vector<ListPickItem> briefSlotItems() {
     std::vector<ListPickItem> items;
-    for (int i = 0; i < 4; ++i) items.push_back({L"Slot " + std::to_wstring(i + 1), L"", std::to_string(i)});
+    for (int i = 0; i < 4; ++i) items.push_back({tr(L"Slot ") + std::to_wstring(i + 1), L"", std::to_string(i)});
     return items;
 }
 std::vector<ListPickItem> briefModifierItems() { return {{L"Set", L"", "7"}, {L"Add", L"", "8"}, {L"Subtract", L"", "9"}}; }

@@ -838,7 +838,7 @@ inline std::wstring DataTableView::tip(draw::Point pt) {
         if (const DatField* f = col.kind == DataCellKind::Flags ? dataSchemaField(t->schema(), col.field) : nullptr; f && hit.bit >= 0) {
             wchar_t mask[16];
             std::swprintf(mask, 16, L"0x%X", 1u << hit.bit);
-            return datLabel(f->name) + L": " + widen(f->flags[size_t(hit.bit)]) + L" (bit " + std::to_wstring(hit.bit) + L", " + mask + L")";
+            return datLabel(f->name) + L": " + widen(f->flags[size_t(hit.bit)]) + tr(L" (bit ") + std::to_wstring(hit.bit) + L", " + mask + L")";
         }
         return dataColumnTitle(t->schema(), col) +
                L"\nClick: select the column\nDrag a selected column: move it\nDouble-click: sort by it (ascending, descending, then the default order)\nDrag the right edge: change the width (of all the selected columns)\nDouble-click the right edge: fit the width to the text\nRight-click: hide it";
@@ -853,7 +853,7 @@ inline std::wstring DataTableView::tip(draw::Point pt) {
     if (col.kind == DataCellKind::Flags) {
         const DatField* f = dataSchemaField(t->schema(), col.field);
         if (!f) return L"";
-        if (hit.bit >= 0) return widen(f->flags[size_t(hit.bit)]) + (((t->value(*f, e) >> hit.bit) & 1) ? L": on" : L": off");
+        if (hit.bit >= 0) return widen(f->flags[size_t(hit.bit)]) + (((t->value(*f, e) >> hit.bit) & 1) ? tr(L": on") : tr(L": off"));
         return dataFlagsText(*f, t->value(*f, e));
     }
     if (col.kind == DataCellKind::Name) return dataRowName(t->schema().name, e);
@@ -991,9 +991,9 @@ inline void DataTableView::commitEdit(bool down) {
 }
 
 inline void DataTableView::report(const std::wstring& verb, int changed, int bad, int locked, int crash) {
-    std::wstring s = changed ? verb + L" " + std::to_wstring(changed) + (changed == 1 ? L" value" : L" values") : L"No value changed";
-    if (bad) s += L"; " + std::to_wstring(bad) + (bad == 1 ? L" is not a value of its column" : L" are not values of their columns");
-    if (locked) s += L"; " + std::to_wstring(locked) + L" cannot change";
+    std::wstring s = changed ? verb + L" " + std::to_wstring(changed) + (changed == 1 ? tr(L" value") : tr(L" values")) : tr(L"No value changed");
+    if (bad) s += L"; " + std::to_wstring(bad) + (bad == 1 ? tr(L" is not a value of its column") : tr(L" are not values of their columns"));
+    if (locked) s += L"; " + std::to_wstring(locked) + tr(L" cannot change");
     s += dataBadValuesText(crash);
     if (changed) host_.saved(s);
     else host_.status(s);
@@ -1061,7 +1061,7 @@ inline void DataTableView::toggleFlag(int r, int c, int bit) {
         const DataCellSet s = dataCellSet(*t, cols_[size_t(sc)], se, dataFlagsHex(*f, on ? old | mask : old & ~mask));
         changed += s == DataCellSet::Changed, locked += s == DataCellSet::Locked;
     }
-    report((on ? L"Checked " : L"Cleared ") + widen(f->flags[size_t(bit)]) + L" in", changed, 0, locked);
+    report((on ? tr(L"Checked ") : tr(L"Cleared ")) + widen(f->flags[size_t(bit)]) + tr(L" in"), changed, 0, locked);
     invalidate();
 }
 
@@ -1086,7 +1086,7 @@ inline void DataTableView::resetSelected() {
         const DataCellSet s = dataCellReset(*t, cols_[size_t(c)], rows_[size_t(r)]);
         changed += s == DataCellSet::Changed, locked += s == DataCellSet::Locked && sel_.single();
     }
-    if (changed) host_.saved(L"Reset " + std::to_wstring(changed) + (changed == 1 ? L" value" : L" values") + L" to the game's");
+    if (changed) host_.saved(tr(L"Reset ") + std::to_wstring(changed) + (changed == 1 ? tr(L" value") : tr(L" values")) + tr(L" to the game's"));
     else host_.status(locked ? L"This value cannot change" : L"The selected values are the game's");
     invalidate();
 }
@@ -1185,7 +1185,7 @@ inline std::wstring DataTableView::copyText(CopyAs as) {
 inline void DataTableView::copy(CopyAs as) {
     if (draw::Host* h = host()) h->setClipboardText(narrow(copyText(as)));
     const std::wstring n = std::to_wstring(sel_.cells().size());
-    host_.status(as == CopyAs::Csv ? L"Copied " + n + L" cells as CSV" : as == CopyAs::Headers ? L"Copied " + n + L" cells with headers" : L"Copied " + n + L" cells");
+    host_.status(as == CopyAs::Csv ? tr(L"Copied ") + n + tr(L" cells as CSV") : as == CopyAs::Headers ? tr(L"Copied ") + n + tr(L" cells with headers") : tr(L"Copied ") + n + tr(L" cells"));
 }
 
 // Pastes text at the selection. One value: into every selected cell. A block of values (tab-separated): from the
@@ -1289,11 +1289,11 @@ inline void DataTableView::contextMenu(const Hit& hit, draw::Point pt) {
     if (hit.header) {
         separator();
         const bool nameOnly = hide.size() == 1 && cols_[size_t(hide[0])].kind == DataCellKind::Name;
-        item(5, hide.size() > 1 ? L"&Hide " + std::to_wstring(hide.size()) + L" columns" : L"&Hide column", L"", !nameOnly);
+        item(5, hide.size() > 1 ? tr(L"&Hide ") + std::to_wstring(hide.size()) + tr(L" columns") : tr(L"&Hide column"), L"", !nameOnly);
         item(6, L"&Show all columns", L"", !dataTableHidden(dat_).empty());
         item(11, L"Hide all c&olumns", L"", cols_.size() > 1);
         item(12, L"Default column o&rder", L"", !dataTableLayout(dat_).order.empty());
-        item(13, hide.size() > 1 ? L"&Fit " + std::to_wstring(hide.size()) + L" column widths" : L"&Fit column width");
+        item(13, hide.size() > 1 ? tr(L"&Fit ") + std::to_wstring(hide.size()) + tr(L" column widths") : tr(L"&Fit column width"));
         MenuItem only;
         only.id = 17, only.label = L"C&hanged columns only", only.checked = changedOnly_;
         m.push_back(only);
@@ -1311,7 +1311,7 @@ inline void DataTableView::contextMenu(const Hit& hit, draw::Point pt) {
     if (hit.col >= 0 && hit.col < int(cols_.size()))
         if (const DatField* f = dataSchemaField(t->schema(), cols_[size_t(hit.col)].field)) {
             helpTopic = dataFieldHelpTopic(t->schema().name, f->name);
-            if (!helpTopic.empty()) separator(), item(18, L"He&lp for " + datLabel(f->name, false));
+            if (!helpTopic.empty()) separator(), item(18, tr(L"He&lp for ") + datLabel(f->name, false));
         }
     const int openRow = hit.row, sortCol = hit.col;
     host_.menu(pt, m, [this, hide, openRow, sortCol, pt, helpTopic](int pick) {
@@ -1355,7 +1355,7 @@ inline void DataTableView::hideColumns(const std::vector<int>& cols) {
     for (int c : cols)
         if (c >= 0 && c < int(cols_.size()) && cols_[size_t(c)].kind != DataCellKind::Name) dataColumnSetShown(l, t->schema(), cols_[size_t(c)], false), ++n;
     dataTableLayoutSave(dat_);
-    host_.status(n == 1 ? L"Hid 1 column (Columns\x2026 shows it again)" : L"Hid " + std::to_wstring(n) + L" columns (Columns\x2026 shows them again)");
+    host_.status(n == 1 ? tr(L"Hid 1 column (Columns\x2026 shows it again)") : tr(L"Hid ") + std::to_wstring(n) + tr(L" columns (Columns\x2026 shows them again)"));
     refresh();
 }
 
@@ -1397,12 +1397,12 @@ inline void DataTableView::pickColumns(draw::Point pt) {
             int n = 0;
             for (const DataTableColumn& col : all)
                 if (col.kind != DataCellKind::Name && narrow(dataColumnGroup(sch, col)) == group) dataColumnSetShown(l, sch, col, on), ++n;
-            what = (on ? L"Showed the " : L"Hid the ") + std::to_wstring(n) + L" columns of " + widen(group);
+            what = (on ? tr(L"Showed the ") : tr(L"Hid the ")) + std::to_wstring(n) + tr(L" columns of ") + widen(group);
         } else {
             for (const DataTableColumn& col : all)
                 if (narrow(dataColumnKey(sch, col)) == value) {
                     dataColumnSetShown(l, sch, col, on);
-                    what = (on ? L"Showed " : L"Hid ") + dataColumnTitle(sch, col);
+                    what = (on ? tr(L"Showed ") : tr(L"Hid ")) + dataColumnTitle(sch, col);
                 }
         }
         dataTableLayoutSave(dat);
@@ -1439,7 +1439,7 @@ inline void DataTableView::paintFoot(draw::Canvas& c, const DatTable& t) {
         const uint32_t v = t.value(*f, e);
         wchar_t hex[16];
         std::swprintf(hex, 16, L"0x%X", v);
-        left += L":  raw " + std::to_wstring(v) + L" (" + hex + L")";
+        left += tr(L":  raw ") + std::to_wstring(v) + L" (" + hex + L")";
         if (col.kind == DataCellKind::Flags) left += L" = " + dataFlagsText(*f, v);
         else if (col.kind == DataCellKind::Number && fieldShownScale(*f) > 1) left += L" = " + fieldValueText(*f, v);
         else if (col.kind == DataCellKind::Pick) left += L" = " + host_.note(*f, v);
@@ -1480,7 +1480,7 @@ inline void DataTableView::paintFoot(draw::Canvas& c, const DatTable& t) {
         right = std::to_wstring(cells.size()) + L" cells  \x00B7  " + std::to_wstring(rowsSel.size()) + (rowsSel.size() == 1 ? L" row" : L" rows") +
                 L"  \x00B7  " + std::to_wstring(colsSel.size()) + (colsSel.size() == 1 ? L" column" : L" columns");
         if (nums > 1)
-            right += L"     Sum " + num(sum) + L"  \x00B7  Average " + num(sum / nums) + L"  \x00B7  Lowest " + num(lo) + L"  \x00B7  Highest " + num(hi);
+            right += tr(L"     Sum ") + num(sum) + tr(L"  \x00B7  Average ") + num(sum / nums) + tr(L"  \x00B7  Lowest ") + num(lo) + tr(L"  \x00B7  Highest ") + num(hi);
         if (boxes) right += L"     " + std::to_wstring(on) + L" of " + std::to_wstring(boxes) + L" checked";
     }
     const draw::Font of = c.setFont(c.font({draw::Face::Ui}));
@@ -1496,7 +1496,7 @@ inline void DataTableView::sortBy(int c, bool down) {
     if (!t) return;
     if (c >= 0 && c < int(cols_.size())) {
         sortKey_ = dataColumnKey(t->schema(), cols_[size_t(c)]), sortDown_ = down;
-        host_.status(L"Sorted by " + dataColumnTitle(t->schema(), cols_[size_t(c)]) + (down ? L", descending" : L", ascending"));
+        host_.status(tr(L"Sorted by ") + dataColumnTitle(t->schema(), cols_[size_t(c)]) + (down ? tr(L", descending") : tr(L", ascending")));
     } else {
         sortKey_.clear(), sortDown_ = false;
         host_.status(L"Sorted in the default order (the list's)");
@@ -1549,7 +1549,7 @@ inline void DataTableView::moveColumns(const std::vector<int>& cols, int before)
     sync();
     sel_.ranges = {{0, at, std::max(0, int(rows_.size()) - 1), at + int(moved.size()) - 1}};
     sel_.row = 0, sel_.col = sel_.anchorCol = at, sel_.anchorRow = 0;
-    host_.status(moved.size() == 1 ? L"Moved the column" : L"Moved " + std::to_wstring(moved.size()) + L" columns");
+    host_.status(moved.size() == 1 ? tr(L"Moved the column") : tr(L"Moved ") + std::to_wstring(moved.size()) + tr(L" columns"));
     invalidate();
 }
 
@@ -1559,7 +1559,7 @@ inline void DataTableView::editName(const std::string& start) {
     DatTable* t = host_.table();
     if (!t) return;
     std::string text = start;
-    const std::wstring title = dat_ == "strings" ? L"String " + std::to_wstring(rows_[size_t(sel_.row)]) : L"Name in the game";
+    const std::wstring title = dat_ == "strings" ? tr(L"String ") + std::to_wstring(rows_[size_t(sel_.row)]) : tr(L"Name in the game");
     if (!host_.editGameText(cellRect(sel_.row, sel_.col), title, text)) return;
     int changed = 0, locked = 0;
     for (const auto& [r, c] : sel_.cells()) {
@@ -1582,7 +1582,7 @@ inline void DataTableView::editName(const std::string& start) {
 inline void DataTableView::setChangedOnly(bool on) {
     changedOnly_ = on, ++colsRev_;
     sync();
-    host_.status(on ? L"Showed only the columns with changed values (" + std::to_wstring(cols_.size() > 0 ? cols_.size() - 1 : 0) + L")"
+    host_.status(on ? tr(L"Showed only the columns with changed values (") + std::to_wstring(cols_.size() > 0 ? cols_.size() - 1 : 0) + L")"
                     : L"Showed the columns again");
     invalidate();
 }
@@ -1624,5 +1624,5 @@ inline void DataTableView::fitColumns(draw::Canvas& c, const DatTable& t) {
     }
     c.setFont(was);
     dataTableLayoutSave(dat_);
-    host_.status(cols.size() == 1 ? L"Fitted the column width" : L"Fitted " + std::to_wstring(cols.size()) + L" column widths");
+    host_.status(cols.size() == 1 ? tr(L"Fitted the column width") : tr(L"Fitted ") + std::to_wstring(cols.size()) + tr(L" column widths"));
 }

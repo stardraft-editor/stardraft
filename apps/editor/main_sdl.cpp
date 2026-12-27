@@ -576,7 +576,7 @@ void before(render::Renderer& r) {
     if (known(last) && std::find(skips.begin(), skips.end(), last) == skips.end()) {
         skips.push_back(last);
         writeSkips(skips);
-        note = L"The last start with " + widen(last) + L" did not show its window: that driver is not used now (Program options > Graphics)";
+        note = tr(L"The last start with ") + widen(last) + tr(L" did not show its window: that driver is not used now (Program options > Graphics)");
     }
     std::string skip;
     for (const std::string& d : skips) skip += (skip.empty() ? "" : ",") + d;
@@ -1008,7 +1008,7 @@ int main(int argc, char** argv) {
 #else
         const wchar_t* needs = L"Vulkan";
 #endif
-        if (said.empty()) said = L"Could not start: the video card is not usable (" + widen(err) + L"). " + needs + L" is necessary.";
+        if (said.empty()) said = tr(L"Could not start: the video card is not usable (") + widen(err) + L"). " + needs + tr(L" is necessary.");
         std::printf("graphics: %s\n", narrow(said).c_str());
         if (!gNoBoxes) SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "StarDraft 2", narrow(said).c_str(), nullptr);
         return 1;
@@ -1281,7 +1281,7 @@ int main(int argc, char** argv) {
         if (!gDataOk) setMessage(widen(gDataError));
         std::printf("stardraft_editor: GPU %s, %s\n", renderer.driver(), gDataOk ? "game data" : gDataError.c_str());
         // (a report's Log says which driver and video card; not on the Log's bar: Program options shows it)
-        if (!gDemoRun) sdlLogQuiet(L"Graphics: " + sdlGraphicsInUse());
+        if (!gDemoRun) sdlLogQuiet(tr(L"Graphics: ") + sdlGraphicsInUse());
         // --check: one list for all the checks. Each part of the program takes its own values (false: not its value);
         // a value that no part takes is WRONG. (A new check: one more "||" here, not one more --check option.) The
         // window's, the menu bar's and the Dock's lines come after the snapshot (hasCheck).

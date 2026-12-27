@@ -95,12 +95,15 @@ void sdlHelpQuick() {
 }
 
 // The help from the web (roadmap: the pages are on the web, searchable there): at the start, the pages kept from the
-// last run (the cache folder's help-pages.json), then the web's pages.json on a thread; when they come, they are the
+// last run (the cache folder's help-pages.json; help-pages-de.json for German), then the web's pages.json in the
+// program's language on a thread; when they come, they are the
 // pages (and kept for the next start). Without the network: the pages kept, else the ones built into the program.
 void sdlHelpOnlineStart() {
     if (gSilent) return;  // (a test run: the built-in pages, no network)
     const fs::path cache = shellCacheFolder();
-    const fs::path kept = cache.empty() ? fs::path() : cache / "help-pages.json";
+    const std::string lang = narrow(uiLanguageCode(gUiLang));
+    stardraft::helpSetLanguage(lang);
+    const fs::path kept = cache.empty() ? fs::path() : cache / (gUiLang == UiLang::English ? "help-pages.json" : "help-pages-" + lang + ".json");
     std::error_code ec;
     if (!kept.empty() && fs::exists(kept, ec)) {
         std::ifstream in(kept, std::ios::binary);
@@ -109,7 +112,7 @@ void sdlHelpOnlineStart() {
     }
     std::thread([kept] {
         stardraft::platform::HttpRequest q;
-        q.url = std::string(stardraft::kHelpOnline) + "pages.json";
+        q.url = stardraft::helpWebFolder() + "pages.json";
         std::string text;
         const stardraft::platform::HttpReply r = stardraft::platform::httpRequest(q, &text);
         std::vector<stardraft::HelpPage> check;
@@ -307,13 +310,13 @@ std::string sdlHelpTopicAt(draw::View* from, draw::Point at, const std::wstring&
                         bool terrainPart = false;
                         for (const stardraft::HelpSection& s : p->sections) {
                             if (s.level == 2 && s.depth == 2) terrainPart = std::strcmp(page, "map-objects") == 0 && s.id == "terrain";
-                            if ((s.level == 2 || s.level == 3) && lower(s.title) == n && (pass == 1 || !terrainPart))
+                            if ((s.level == 2 || s.level == 3) && lower(s.englishTitle()) == n && (pass == 1 || !terrainPart))
                                 return std::string(page) + "#" + s.id;
                         }
                     }
         for (const std::string& n : names)  // (a page's title: the mode bar's Terrain)
             for (const char* page : order)
-                if (const stardraft::HelpPage* p = stardraft::helpPage(page); p && lower(p->title) == n) return std::string(page);
+                if (const stardraft::HelpPage* p = stardraft::helpPage(page); p && lower(p->englishTitle()) == n) return std::string(page);
         return "";
     };
     // the mode's own list (the palette): what its entries are for
@@ -376,7 +379,7 @@ std::string sdlHelpTopicAt(draw::View* from, draw::Point at, const std::wstring&
             if (const int t = ov->tab(); t >= 0 && t < optionsview::kTabCount)
                 if (const stardraft::HelpPage* p = stardraft::helpPage("program-options"))
                     for (const stardraft::HelpSection& s : p->sections)
-                        if (s.level == 3 && lower(s.title) == lower(narrow(optionsview::kTabs[t].name))) return "program-options#" + s.id;
+                        if (s.level == 3 && lower(s.englishTitle()) == lower(narrow(optionsview::kTabs[t].name))) return "program-options#" + s.id;
             return "program-options#program-options";
         }
         if (is((ShortcutsView*)nullptr)) return "keyboard-shortcuts";

@@ -52,6 +52,11 @@ inline bool readDisk(const fs::path& file, Bytes& out, std::string& error) {
 
 // In one step: a program that reads the file at this time gets the old one or the new one.
 inline bool writeDisk(const fs::path& file, const Bytes& b, std::string& error) {
+    // (elsewhere than on Windows a rename goes over a read-only file: its user said that it does not change)
+    std::error_code sec;
+    if (const fs::file_status st = fs::status(file, sec); fs::exists(st) &&
+        (st.permissions() & (fs::perms::owner_write | fs::perms::group_write | fs::perms::others_write)) == fs::perms::none)
+        return error = "cannot write " + utf8(file) + " (it is read-only)", false;
     std::error_code ec;
     fs::create_directories(file.parent_path(), ec);
     fs::path part = file;

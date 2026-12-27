@@ -137,9 +137,9 @@ void sdlPropsInfo(MapPropsValues& d) {
     std::wstring t;
     const Editor& ed = *gState.ed;
     if (d.w != ed.width() || d.h != ed.height())
-        t += L"The map becomes " + std::to_wstring(d.w) + L" x " + std::to_wstring(d.h) + L" tiles. The parts of the map outside the new size are deleted.\r\n";
+        t += tr(L"The map becomes ") + std::to_wstring(d.w) + L" x " + std::to_wstring(d.h) + tr(L" tiles. The parts of the map outside the new size are deleted.\r\n");
     if (d.era != int(ed.era()))
-        t += L"Each terrain becomes the " + std::wstring(kTilesetNames[d.era & 7]) +
+        t += tr(L"Each terrain becomes the ") + std::wstring(tr(kTilesetNames[d.era & 7])) +
              L" terrain of the same name or of the same kind (for example water or high ground). If there is none, it becomes the new ground's terrain. The doodads are deleted, because each tileset has its own doodads.\r\n";
     d.infoText = t;
     sdlPropsInvalidate();
@@ -194,7 +194,7 @@ bool sdlPropsApplyAll(MapPropsValues& d) {
     if (!ok) {
         mapLayersResizeFailed();
         // The title and description of the same step stay set; the size and tileset do not.
-        shellWarningBox(L"The map keeps its size and tileset: " + widen(err), L"Map properties");  // (the warning icon, as on Windows)
+        shellWarningBox(tr(L"The map keeps its size and tileset: ") + widen(err), tr(L"Map properties"));  // (the warning icon, as on Windows)
         return false;
     }
     if (text) d.nameBase = d.nameText, d.descBase = d.descText;
@@ -204,7 +204,7 @@ bool sdlPropsApplyAll(MapPropsValues& d) {
         fitMap();
     }
     updateTitle();
-    setMessage(resize ? L"Set the map properties: " + std::to_wstring(d.w) + L" x " + std::to_wstring(d.h) + L" " + kTilesetNames[d.era & 7]
+    setMessage(resize ? tr(L"Set the map properties: ") + std::to_wstring(d.w) + L" x " + std::to_wstring(d.h) + L" " + kTilesetNames[d.era & 7]
                       : std::wstring(L"Set map properties"));
     return true;
 }
@@ -225,16 +225,16 @@ std::vector<std::wstring> sdlPlayersProblems(const PlayersValues& d) {
         playing += c == Editor::Controller::Human || (c == Editor::Controller::Computer && (units[p] || starts[p]));  // (a Computer with neither: Inactive for the game)
         humans += c == Editor::Controller::Human;
         if (units[p] && !starts[p])
-            out.push_back(L"Player " + std::to_wstring(p + 1) + L" owns units but has no start location");
+            out.push_back(tr(L"Player ") + std::to_wstring(p + 1) + tr(L" owns units but has no start location"));
     }
-    if (playing < 2) out.push_back(L"Set at least two players to Human or Computer (" + std::to_wstring(playing) + L" now)");
+    if (playing < 2) out.push_back(tr(L"Set at least two players to Human or Computer (") + std::to_wstring(playing) + tr(L" now)"));
     if (!humans) out.push_back(L"Set at least one player to Human");
     return out;
 }
 void sdlPlayersRefresh(PlayersValues& d) {
     const auto problems = sdlPlayersProblems(d);
     d.problemsText.clear();
-    if (problems.empty()) d.problemsText = std::wstring(L"\x2713  ") + L"StarCraft can start this map";
+    if (problems.empty()) d.problemsText = std::wstring(L"\x2713  ") + tr(L"StarCraft can start this map");
     else
         for (const auto& pr : problems) d.problemsText += L"\x2717  " + pr + L"\r\n";
 }
@@ -1054,14 +1054,14 @@ bool sdlApplyResize(const ResizeValues& v, bool fromDialog) {
     const bool taken = fromDialog && resizeCopyHolds(gResizeRecord.preview, ed) && ed.takeScenario(resizeCopy(ed.gameData()), sx, sy);
     if (!taken && !ed.resizeMap(uint16_t(v.w), uint16_t(v.h), ed.era(), v.shiftX, v.shiftY, v.fill, err)) {
         mapLayersResizeFailed();
-        shellWarningBox(L"The map keeps its size: " + widen(err), fromDialog ? L"Crop or extend map" : L"Resize map");
+        shellWarningBox(tr(L"The map keeps its size: ") + widen(err), fromDialog ? tr(L"Crop or extend map") : tr(L"Resize map"));
         return false;
     }
     gResizeRecord.made = true, gResizeRecord.fromCopy = taken;
     shellRelayout();  // the minimap takes the new shape
     fitMap();
     updateTitle();
-    setMessage(L"Changed the map size to " + std::to_wstring(v.w) + L" x " + std::to_wstring(v.h) + L" tiles");
+    setMessage(tr(L"Changed the map size to ") + std::to_wstring(v.w) + L" x " + std::to_wstring(v.h) + tr(L" tiles"));
     // The page again: its size is the map's; a title, a description or a tileset that is not applied stays.
     MapPageCopies* now = sdlOpenCopies();
     if (!now || !sdlPropsCopy(*now).d) return true;
@@ -1430,9 +1430,9 @@ bool mapPagesConfirm() {
     std::wstring names;
     static const wchar_t* const kNames[kSdlPageCount] = {L"Properties", L"Players", L"Data", L"Classic triggers"};
     for (int k = 0; k < kSdlPageCount; ++k)
-        if (all->kinds[k]->has() && all->kinds[k]->changed) names += (names.empty() ? L"" : L", ") + std::wstring(kNames[k]);
+        if (all->kinds[k]->has() && all->kinds[k]->changed) names += (names.empty() ? L"" : L", ") + std::wstring(tr(kNames[k]));
     if (names.empty()) return true;
-    const std::wstring q = L"These pages have changes that are not applied: " + names + L".\n\nApply them to the map?";
+    const std::wstring q = tr(L"These pages have changes that are not applied: ") + names + tr(L".\n\nApply them to the map?");
     const int r = shellAskUnapplied(q, L"Unapplied changes");  // 0: Apply, 1: Do not apply, 2: Cancel
     if (r == 2) return false;
     for (int k = 0; k < kSdlPageCount; ++k) {

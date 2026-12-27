@@ -706,7 +706,7 @@ private:
         }
         label(L"Default", l.x1, l.formTop, l.nameColW);
         l.playersTop = l.formTop + l.step;
-        for (int p = 0; p < kClassicPlayers; ++p) label(L"Player " + std::to_wstring(p + 1), l.x1, l.playersTop + p * l.step, l.nameColW);
+        for (int p = 0; p < kClassicPlayers; ++p) label(tr(L"Player ") + std::to_wstring(p + 1), l.x1, l.playersTop + p * l.step, l.nameColW);
         y = std::max(y, l.playersTop + kClassicPlayers * l.step);
         if (tab_ == kClassicUnits) {  // the unit's weapons (base damage, and the damage each upgrade level adds)
             y += l.gap;
@@ -833,7 +833,7 @@ private:
         for (int k = 0; k < kCsWeaponRows; ++k)
             if (at(weaponDamage_[size_t(k)].field) || at(weaponBonus_[size_t(k)].field)) row = weaponLabel_[size_t(k)];
         for (int p = 0; p < kClassicPlayers; ++p) {
-            const std::wstring player = L"Player " + std::to_wstring(p + 1);
+            const std::wstring player = tr(L"Player ") + std::to_wstring(p + 1);
             if (at(pDefault_[size_t(p)])) row = player;
             if (at(pA_[size_t(p)].field) || at(pCheckA_[size_t(p)]) || at(pB_[size_t(p)].field) || at(pCheckB_[size_t(p)])) {
                 row = player, column = true;

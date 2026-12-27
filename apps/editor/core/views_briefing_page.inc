@@ -315,10 +315,10 @@ private:
         const auto rows = pickedRows();
         if (rows.empty()) return;
         clip = briefActionsOf(rows);
-        if (!cut) return setMessage(L"Copied " + std::to_wstring(rows.size()) + L" actions");
+        if (!cut) return setMessage(tr(L"Copied ") + std::to_wstring(rows.size()) + tr(L" actions"));
         edit([&](std::vector<BriefingTrigger>& b) { briefEraseRows(b, who, rows); });
         selectRange(std::min(rows.front(), std::max(0, int(gBriefRows.size()) - int(rows.size()) - 1)), 0);
-        setMessage(L"Cut " + std::to_wstring(rows.size()) + L" actions");
+        setMessage(tr(L"Cut ") + std::to_wstring(rows.size()) + tr(L" actions"));
     }
     void insert(int at, const std::vector<BriefingAction>& acts) {
         if (acts.empty()) return;
@@ -576,7 +576,7 @@ private:
                     setWho(list[size_t(std::stoi(got))]);
                     play(false);
                 },
-                n ? std::to_wstring(n) + L" actions" : L"None");
+                n ? std::to_wstring(n) + tr(L" actions") : tr(L"None"));
         y += scale(34);
         const int ax = smallButton(c, x, y, scale(24), L"New briefing",
                                    [this] {
@@ -589,7 +589,7 @@ private:
         if (n)
             smallButton(c, ax + scale(8), y, scale(24), L"Delete",
                         [this] {
-                            if (!host_.confirm(L"Delete briefing", L"Delete briefing for " + whoName(who) + L"?", L"&Delete")) return;
+                            if (!host_.confirm(tr(L"Delete briefing"), tr(L"Delete briefing for ") + whoName(who) + L"?", tr(L"&Delete"))) return;
                             const auto gone = who;
                             edit([&](std::vector<BriefingTrigger>& b) { std::erase_if(b, [&](const BriefingTrigger& tr) { return tr.players == gone; }); });
                             setWho(briefFirstWho());
@@ -600,7 +600,7 @@ private:
         y = sideGroup(c, x, y, w, L"For") + scale(4);
         const int rh = scale(26);
         for (int o : {17, 18, 19, 20, 21}) {
-            check(c, {x, y, x + w, y + rh}, ownerName(o), who[size_t(o)], [this, o] { toggleWho(o); }, o == 17 ? L"Every player" : L"Force players");
+            check(c, {x, y, x + w, y + rh}, ownerName(o), who[size_t(o)], [this, o] { toggleWho(o); }, o == 17 ? tr(L"Every player") : tr(L"Force players"));
             y += rh;
         }
         y += scale(6);
@@ -985,7 +985,7 @@ private:
                     if (draw::Bitmap* bm = portraitBitmap(*video, frameAt)) c.bitmap(*bm, {0, 0, bm->width(), bm->height()}, {f.left + in, f.top + in, f.right - in, f.bottom - in}, true);
                 if (talking) c.roundBox(f, draw::kNone, talk, float(std::max(2, int(4 * k))), std::max(2, int(2 * k)));
             }
-            hit(f, nullptr, p.shown ? L"Slot " + std::to_wstring(i + 1) + L": " + entryName("units", p.unit) : L"Slot " + std::to_wstring(i + 1));
+            hit(f, nullptr, p.shown ? tr(L"Slot ") + std::to_wstring(i + 1) + L": " + entryName("units", p.unit) : tr(L"Slot ") + std::to_wstring(i + 1));
         }
         // Objectives: as high as the game's (300-463) so it shows as many lines, moved down to clear the message box.
         const draw::Rect obj = at(33, 336, 272, 499);

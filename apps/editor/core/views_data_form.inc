@@ -65,7 +65,7 @@ DataFlagCell dataFlagCell(int x0, int labelW, int y, int cols, size_t b, const D
 // records the cell as a click area.
 void paintDataBool(draw::Canvas& c, const DataFieldRow& fr, uint32_t v, bool ro, bool mod, const std::function<bool(draw::Rect)>& hot) {
     kitpaint::drawCheckMark(c, fr.boolCheck, v != 0, !ro && hot(fr.boolCell), !ro);
-    const std::wstring label = v == 0 ? L"No" : v == 1 ? L"Yes" : L"Yes (" + std::to_wstring(v) + L")";
+    const std::wstring label = v == 0 ? tr(L"No") : v == 1 ? tr(L"Yes") : tr(L"Yes (") + std::to_wstring(v) + L")";
     c.text(fr.boolText, label, ro ? kFaint : mod ? kGood : kText, draw::kMiddle);
 }
 
@@ -344,7 +344,7 @@ inline void DataFormView::paint(draw::Canvas& c) {
         for (const auto& f : t.schema().fields) changedHere += f.covers(u) && t.changed(f, u);
         const std::wstring name = datEntryName(dat, u);
         y = kitpaint::drawTitle(c, x0, y, rc.right - x0, host_.entryIcon(), true, host_.tabIcon(), name.empty() ? L"(unnamed)" : name,
-                                widen(dat) + L".dat entry " + std::to_wstring(u) +
+                                widen(dat) + tr(L".dat entry ") + std::to_wstring(u) +
                                     (changedHere ? L"  \x00B7  " + std::to_wstring(changedHere) + L" changed" : L""),
                                 false)
                 .next;
@@ -362,7 +362,7 @@ inline void DataFormView::paint(draw::Canvas& c) {
             const draw::Rect renameLink{lx, ly, lx + c.measure(L"Rename"), ly + scale(22)};
             const int right = link(lx, ly, scale(22), L"Rename", [this, sid, renameLink] { host_.rename(sid, renameLink); },
                                    L"Change the name that the game shows. Each entry that uses this string gets the new name.");
-            if (sid > 0) link(right + scale(16), ly, scale(22), L"String " + std::to_wstring(sid), [this, sid] { host_.openString(sid); },
+            if (sid > 0) link(right + scale(16), ly, scale(22), tr(L"String ") + std::to_wstring(sid), [this, sid] { host_.openString(sid); },
                  L"Open in Strings tab");
             y += scale(14);
         }

@@ -21,7 +21,7 @@ void sdlStringsGoTo(const StringUse& u) {
             setWorkspace(Workspace::Map);
             setMode(Mode::Locations);
             if (gState.ed) gState.ed->selectLocation(u.index);
-            return setMessage(L"Selected location " + std::to_wstring(u.index + 1));
+            return setMessage(tr(L"Selected location ") + std::to_wstring(u.index + 1));
         case StringUseKind::SwitchName: return command(ID_SCEN_CLASSICTRIG);
         case StringUseKind::TriggerText:
         case StringUseKind::TriggerSound:

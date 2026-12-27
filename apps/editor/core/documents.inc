@@ -175,7 +175,7 @@ void openProject(const std::filesystem::path& edsOrFolder) {
     removeRecent(gRecentMaps, pr->inputMap());  // listed as the project, not as a map
     addRecent(gRecentProjects, pr->folder());
     rememberProjectsFolder(pr->folder());
-    setMessage(L"Opened the project " + widen(pr->name()) + L" (" + std::to_wstring(pr->scripts().size()) + L" scripts; Build: Ctrl+B)");
+    setMessage(tr(L"Opened the project ") + widen(pr->name()) + L" (" + std::to_wstring(pr->scripts().size()) + tr(L" scripts; Build: Ctrl+B)"));
 }
 
 // A mod's folder in a tab of its own, on its Data workspace (open already: its tab).
@@ -250,7 +250,7 @@ void openDropped(const std::vector<std::filesystem::path>& files, const std::fun
         std::transform(ext.begin(), ext.end(), ext.begin(), ::towlower);
         std::error_code ec;
         if ((campaigns() && f.filename() == stardraft::Campaign::kFileName) || ext == L".scm" || ext == L".scx" || ext == L".chk" || ext == L".stardraft" || ext == L".eds" || fs::is_directory(f, ec)) open(f);
-        else setMessage(L"Did not open " + f.filename().wstring() + L": the file is not a map (.scm, .scx, .chk) or a project");
+        else setMessage(tr(L"Did not open ") + f.filename().wstring() + tr(L": the file is not a map (.scm, .scx, .chk) or a project"));
     }
 }
 
@@ -305,7 +305,7 @@ void openMap(const std::wstring& path, bool switchToOpen, bool project, std::str
     if (const int open = switchToOpen ? findOpenMap(path) : -1; open >= 0) {  // open already: go to its tab
         activateDoc(open);
         addRecent(gRecentMaps, path);
-        setMessage(fs::path(path).filename().wstring() + L" is open already");
+        setMessage(fs::path(path).filename().wstring() + tr(L" is open already"));
         return;
     }
     bool asksStarCraft();  // (cmbw.inc: File > Reopen as a StarCraft map)
@@ -351,7 +351,7 @@ void openMap(const std::wstring& path, bool switchToOpen, bool project, std::str
     loadingEnd();
     addRecent(gRecentMaps, path);
     shellMapOpened(path);
-    setMessage(L"Opened " + fs::path(path).filename().wstring() + L" (" + widen(tilesetName(app.ed->era())) + L")" +
+    setMessage(tr(L"Opened ") + fs::path(path).filename().wstring() + L" (" + widen(tilesetName(app.ed->era())) + L")" +
                (onlyMod ? tr(L" as a Cosmonarchy map: the StarCraft folder is not set") : L"") +
                (mod.empty() ? std::wstring() : &app.ed->gameData() == &app.data ? std::wstring(tr(L" without its mod")) : tr(L" with the mod ") + mod.filename().wstring()));
     if (app.ed->isProtectedMap()) {  // (map_protection.h: view only, as in Chkdraft)
@@ -429,7 +429,7 @@ void newUntitledProject() {
     auto pr = std::make_shared<EudProject>();
     std::string err;
     if (!EudProject::create(parent, "Untitled", {}, *pr, err) || !app.ed->save(pr->folder() / "Untitled.scx", err) || !pr->open(pr->file(), err)) {
-        shellLogError(L"Could not make the new project: " + widen(err));  // the map stays: a plain map
+        shellLogError(tr(L"Could not make the new project: ") + widen(err));  // the map stays: a plain map
         return;
     }
     gDocs[size_t(gActive)].project = pr;

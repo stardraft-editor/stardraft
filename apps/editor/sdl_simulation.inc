@@ -1569,12 +1569,12 @@ std::wstring simDiagnostics() {
     sim::Simulator& e = simEngine();
     const int frame = simSkipRunning() ? gSimSkipFrame.load() : e.frame();
     std::wstring t = L"\n\n---\n";
-    t += gSim.combat ? L"Combat" : gSim.rush ? L"Rush distance" : L"Mining";
-    t += L", " + simClock(frame) + L" (frame " + std::to_wstring(frame) + L"), " + simSpeedText(gSim.speed);
-    if (gSim.done) t += L", ended: " + gSim.result;
+    t += gSim.combat ? tr(L"Combat") : gSim.rush ? tr(L"Rush distance") : tr(L"Mining");
+    t += L", " + simClock(frame) + tr(L" (frame ") + std::to_wstring(frame) + L"), " + simSpeedText(gSim.speed);
+    if (gSim.done) t += tr(L", ended: ") + gSim.result;
     if (simSkipRunning()) t += L", skipping";
     if (const Editor* ed = gState.ed.get())
-        t += L"\nMap: " + std::to_wstring(ed->width()) + L" x " + std::to_wstring(ed->height()) + L", " + kTilesetNames[ed->era() & 7] +
+        t += tr(L"\nMap: ") + std::to_wstring(ed->width()) + L" x " + std::to_wstring(ed->height()) + L", " + kTilesetNames[ed->era() & 7] +
              L", " + std::to_wstring(ed->units().size()) + L" units";
     if (!simSkipRunning()) {
         if (gSim.combat) {
@@ -1582,20 +1582,20 @@ std::wstring simDiagnostics() {
             for (const sim::CombatSide& s : r.teams) {
                 std::wstring players;
                 for (int pl : s.players) players += (players.empty() ? L"" : L",") + std::to_wstring(pl + 1);
-                t += L"\nPlayer " + players + L": " + std::to_wstring(s.alive) + L" of " + std::to_wstring(s.units) + L" alive";
-                if (s.unreachable) t += L", " + std::to_wstring(s.unreachable) + L" out of reach";
+                t += tr(L"\nPlayer ") + players + L": " + std::to_wstring(s.alive) + tr(L" of ") + std::to_wstring(s.units) + tr(L" alive");
+                if (s.unreachable) t += L", " + std::to_wstring(s.unreachable) + tr(L" out of reach");
             }
             if (r.stalemate) t += L"\nDraw";
         } else if (gSim.rush) {
             int reached = 0;
             const std::vector<sim::RushRoute> routes = e.rushResult();
             for (const sim::RushRoute& r : routes) reached += r.reached ? 1 : 0;
-            t += L"\n" + std::to_wstring(routes.size()) + L" routes, " + std::to_wstring(reached) + L" reached";
+            t += L"\n" + std::to_wstring(routes.size()) + tr(L" routes, ") + std::to_wstring(reached) + tr(L" reached");
         } else {
-            t += L"\n" + std::to_wstring(gSim.bases) + L" bases, " + std::to_wstring(gSim.workers) + (gSim.perField ? L" workers for each mineral field" : L" workers");
+            t += L"\n" + std::to_wstring(gSim.bases) + tr(L" bases, ") + std::to_wstring(gSim.workers) + (gSim.perField ? tr(L" workers for each mineral field") : tr(L" workers"));
         }
     }
-    if (!simSkipRunning() && !e.liveError().empty()) t += L"\nError: " + widen(e.liveError());
+    if (!simSkipRunning() && !e.liveError().empty()) t += tr(L"\nError: ") + widen(e.liveError());
     return t;
 }
 

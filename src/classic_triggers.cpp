@@ -710,15 +710,20 @@ std::vector<ClassicAiScript> loadClassicAiScripts(const GameData& data) {
 
 // --- Text ----------------------------------------------------------------------------------------------------
 
+namespace {
+// Words of the program in its language (ClassicNames::words).
+std::string inWords(const ClassicNames& names, const char* english) { return names.words ? names.words(english) : english; }
+}
+
 std::string classicPlayerName(uint32_t g, const ClassicNames& names) {
     if (g >= 18 && g <= 21 && names.force) {
         const std::string f = names.force(g - 18);
         if (!f.empty()) return f;
     }
-    if (g >= 22 && g <= 25) return "Unused " + number(g - 21);
+    if (g >= 22 && g <= 25) return inWords(names, "Unused ") + number(g - 21);
     for (const ClassicChoice& c : classicChoices(K::Player))
-        if (c.value == g) return c.name;
-    return "Player #" + number(g);
+        if (c.value == g) return inWords(names, c.name);
+    return inWords(names, "Player #") + number(g);
 }
 
 namespace {
@@ -729,42 +734,42 @@ bool unitOutside(uint32_t v) { return v > 232 && (v < gFirstNewUnit || v >= gUni
 std::string classicValueText(ClassicKind kind, uint32_t v, const ClassicNames& names) {
     auto choice = [&]() -> std::string {
         for (const ClassicChoice& c : classicChoices(kind))
-            if (c.value == v) return c.name;
+            if (c.value == v) return inWords(names, c.name);
         return "(" + number(v) + ")";
     };
     switch (kind) {
     case K::Player: return classicPlayerName(v, names);
     case K::Unit:
-        if (v == 228) return "no unit";
-        if (v == 229) return "any unit";
-        if (v == 230) return "men";
-        if (v == 231) return "buildings";
-        if (v == 232) return "factories";
+        if (v == 228) return inWords(names, "no unit");
+        if (v == 229) return inWords(names, "any unit");
+        if (v == 230) return inWords(names, "men");
+        if (v == 231) return inWords(names, "buildings");
+        if (v == 232) return inWords(names, "factories");
         if ((v < 228 || (v > 232 && v < gUnitTypeCount)) && names.unit)  // (a mod's units past the groups)
             if (std::string n = names.unit(v); !n.empty()) return n;
-        return "unit #" + number(v);
+        return inWords(names, "unit #") + number(v);
     case K::Location:
-        if (v == 0) return "no location";
+        if (v == 0) return inWords(names, "no location");
         if (names.location) {
             const std::string n = names.location(v);
             if (!n.empty()) return "'" + n + "'";
         }
-        return "'Location " + number(v) + "'";  // (quoted, as the game's editor shows a location)
+        return "'" + inWords(names, "Location ") + number(v) + "'";  // (quoted, as the game's editor shows a location)
     case K::Switch:
         if (names.switchName) {
             const std::string n = names.switchName(v);
             if (!n.empty()) return "'" + n + "'";
         }
-        return "'Switch " + number(v + 1) + "'";
+        return "'" + inWords(names, "Switch ") + number(v + 1) + "'";
     case K::Text:
     case K::Sound: {
-        if (!v) return kind == K::Sound ? "no sound" : "\"\"";
+        if (!v) return kind == K::Sound ? inWords(names, "no sound") : std::string("\"\"");
         const std::string s = names.string ? names.string(v) : std::string();
         return kind == K::Sound ? "'" + s + "'" : "\"" + s + "\"";
     }
-    case K::Milliseconds: return number(v) + " ms";
-    case K::Seconds: return number(v) + (v == 1 ? " second" : " seconds");
-    case K::Count: return v ? number(v) : "all";
+    case K::Milliseconds: return number(v) + inWords(names, " ms");
+    case K::Seconds: return number(v) + inWords(names, v == 1 ? " second" : " seconds");
+    case K::Count: return v ? number(v) : inWords(names, "all");
     case K::Percent: return number(v) + "%";
     case K::UnitProperties: {
         const std::string text = names.props ? names.props(v) : std::string();
@@ -787,7 +792,7 @@ std::string sentence(const ClassicCondition* c, const ClassicAction* a, const Cl
     const char* what = c ? "Condition" : "Action";
     const uint8_t type = c ? c->type : a->type;
     if (!d) return std::string(what) + " " + number(type) + " (the game does not have it; kept as it is)";
-    std::string out, s = d->sentence;
+    std::string out, s = names.words ? names.words(d->sentence) : d->sentence;
     for (size_t i = 0; i < s.size(); ++i) {
         if (s[i] != '{') {
             out += s[i];

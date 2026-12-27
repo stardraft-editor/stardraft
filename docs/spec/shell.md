@@ -505,7 +505,8 @@ and German. English is the source language.
 
 SHL-106: A translation is a line `ENGLISH<TAB>TRANSLATION` in `apps/editor/res/lang/<code>.tsv`. The English column is the
 exact text of the call site. `tools/ui_lang_gen.py` makes `apps/editor/res/lang/<code>.cpp` from it, and the .cpp files are
-in the repository.
+in the repository. The label of a trigger value's type or choice ("score") has its line in brackets, `(score)`, so that
+a variable that a user named "score" stays as it is (`trigLabelText`).
 
 SHL-107: CI runs `tools/ui_lang_gen.py` and fails when the generated files differ from the committed ones, and runs
 `tools/ui_text_lint.py`. An accepted exception of the lint is a line with its reason in
@@ -532,6 +533,12 @@ opens in the browser.
 
 SHL-113: "Send feedback about this page" opens Report feedback with the page named ("Help page: <title>"). A build with no
 help pages opens the page on the web.
+
+SHL-155: The help pages have the program's seven translations. A translation is a line of `website/help/lang/<page>.tsv`:
+the English text of a part of a page (a heading, a paragraph, a list item or a cell) and the text in each language. A part
+with no translation shows in English. The web has each language at `/help/<code>/`, with links between the languages. The
+program loads the pages of its language from there and keeps them for the next start. The pages that are built into the
+program are the English ones: they show until the program has loaded the others.
 
 ### Tooltips, status bar and Log
 

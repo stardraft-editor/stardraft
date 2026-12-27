@@ -11,18 +11,25 @@ namespace stardraft {
 
 namespace {
 
-// A JSON value with its place in the text.
+// A JSON value with its place in the text. (Member is a struct of its own: Clang refuses a std::pair with a Node in it here,
+// as the pair needs the whole Node, and Node its members.)
+struct Member;
 struct Node {
     char kind = 0;  // { [ " or another first character
     size_t at = 0, end = 0;
     std::string text;  // a string's text, else the characters
-    std::vector<std::pair<std::string, Node>> members;  // (an array's: no names)
-    const Node* find(std::string_view key) const {
-        for (const auto& [name, n] : members)
-            if (name == key) return &n;
-        return nullptr;
-    }
+    std::vector<Member> members;  // (an array's: no names)
+    const Node* find(std::string_view key) const;
 };
+struct Member {
+    std::string name;
+    Node value;
+};
+const Node* Node::find(std::string_view key) const {
+    for (const auto& [name, n] : members)
+        if (name == key) return &n;
+    return nullptr;
+}
 
 bool space(char c) { return c == ' ' || c == '\t' || c == '\r' || c == '\n'; }
 

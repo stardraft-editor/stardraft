@@ -204,7 +204,7 @@ bool tabMissionMoved() {
 void openMapWithMod(const fs::path& path, const fs::path& folder) {
     if (const int open = findOpenMap(path); open >= 0) {
         activateDoc(open);
-        if (samePath(tabMod(), folder)) return setMessage(path.filename().wstring() + L" is open already");
+        if (samePath(tabMod(), folder)) return setMessage(path.filename().wstring() + tr(L" is open already"));
         return reopenActiveWithMod(folder);
     }
     gModOpenAs = folder;

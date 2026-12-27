@@ -172,7 +172,7 @@ public:
             controller_[p].setVisible(row), race_[p].setVisible(row);
             if (p < 8) force_[p].setVisible(more), color_[p].setVisible(more);
             if (!row) continue;
-            text(L"Player " + std::to_wstring(p + 1), l.c0, y, l.c1 - l.c0, kText);
+            text(tr(L"Player ") + std::to_wstring(p + 1), l.c0, y, l.c1 - l.c0, kText);
             controller_[p].setFrame({l.c1, y, l.c2 - gap, y + l.rowH});
             race_[p].setFrame({l.c2, y, l.c3 - gap, y + l.rowH});
             if (more) {
@@ -262,7 +262,7 @@ private:
         std::vector<stardraft::kit::DropdownItem> forces;
         for (int f = 0; f < 4; ++f) {
             const std::string& n = v_.forces[size_t(f)].name;
-            forces.push_back({n.empty() ? L"Force " + std::to_wstring(f + 1) : widen(n), -1, -1});
+            forces.push_back({n.empty() ? tr(L"Force ") + std::to_wstring(f + 1) : widen(n), -1, -1});
         }
         for (int p = 0; p < rowCount(); ++p) {
             const Editor::Player& pl = v_.players[size_t(p)];
@@ -320,7 +320,7 @@ private:
         if (c.kind == Editor::PlayerColor::Custom) {
             wchar_t hex[16];
             std::swprintf(hex, 16, L"#%06X", unsigned(c.rgb));
-            items.push_back({L"Custom " + std::wstring(hex) + L" (multiplayer only)", -1, -1, bgr(c.rgb)});
+            items.push_back({tr(L"Custom ") + std::wstring(hex) + tr(L" (multiplayer only)"), -1, -1, bgr(c.rgb)});
         }
         if (c.kind == Editor::PlayerColor::Id && c.id >= colorIds()) items.push_back({kUnknownValue, -1, int(c.id)});  // (a byte of COLR with no name)
         return items;

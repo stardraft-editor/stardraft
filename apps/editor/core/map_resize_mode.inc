@@ -145,7 +145,7 @@ bool mapResizeMouse(AppState& app, int kind, int sx, int sy) {
         static const wchar_t* const kHints[] = {L"Drag: the top left corner", L"Drag: the top edge", L"Drag: the top right corner",
                                                L"Drag: the right edge", L"Drag: the bottom right corner", L"Drag: the bottom edge",
                                                L"Drag: the bottom left corner", L"Drag: the left edge", L"Drag: move the map's content"};
-        setHint(h >= 0 ? std::wstring(kHints[h]) + L" (" + std::to_wstring(gMapResize.v.w) + L" x " + std::to_wstring(gMapResize.v.h) + L" tiles)"
+        setHint(h >= 0 ? std::wstring(tr(kHints[h])) + L" (" + std::to_wstring(gMapResize.v.w) + L" x " + std::to_wstring(gMapResize.v.h) + tr(L" tiles)")
                        : std::wstring());
         return true;
     }

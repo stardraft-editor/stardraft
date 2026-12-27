@@ -440,7 +440,7 @@ int ownerChoices() { return modTab() ? 249 : 12; }
 void setPlayer(AppState& app, int i) {
     app.playerOwner = i;
     shellOwnerSelect(i);
-    setMessage(app, L"Player " + std::to_wstring(i + 1));
+    setMessage(app, tr(L"Player ") + std::to_wstring(i + 1));
     app.dirty = true;
     shellPaletteChanged();  // sprites wear the player's color
 }
@@ -517,11 +517,11 @@ void pickUnit(AppState& app, int v, bool add) {
             fillToolCombo(app);
         }
         if (app.palette >= 0 && add && shellPaletteChosen().size() > 1)
-            setMessage(app, L"Selected " + std::to_wstring(shellPaletteChosen().size()) +
+            setMessage(app, tr(L"Selected ") + std::to_wstring(shellPaletteChosen().size()) +
                                 (app.mode == Mode::Terrain ? L" terrains" : app.mode == Mode::Sprites ? L" sprites" : L" doodads") +
                                 L": Spray and Fill put them at random");
         else if (app.palette >= 0)
-            setMessage(app, (app.mode == Mode::Terrain ? L"Painting " : app.mode == Mode::Sprites ? L"Placing sprite " : L"Placing doodad ") + paletteItemName(app.palette) +
+            setMessage(app, (app.mode == Mode::Terrain ? tr(L"Painting ") : app.mode == Mode::Sprites ? tr(L"Placing sprite ") : tr(L"Placing doodad ")) + paletteItemName(app.palette) +
 
                        (app.mode == Mode::Doodads ? L": click to place it (green if it fits, red if it does not)" : L""));
         app.dirty = true;
@@ -546,7 +546,7 @@ void pickUnit(AppState& app, int v, bool add) {
         fillToolCombo(app);
     }
     if (app.palette >= 0)
-        setMessage(app, L"Placing " + widen(app.ed->unitTypes()[uint16_t(app.palette)].name) +
+        setMessage(app, tr(L"Placing ") + widen(app.ed->unitTypes()[uint16_t(app.palette)].name) +
                    (shellPaletteChosen().size() > 1 ? L" and " + std::to_wstring(shellPaletteChosen().size() - 1) + L" more" : L"") +
                    L": click to place. Drag to place a row. Right-click to stop.");
     app.dirty = true;

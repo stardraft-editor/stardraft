@@ -185,7 +185,7 @@ void NewPageView::rightColumn(draw::Canvas& c, int cx, int cr, int top) {
         placeChild(e, fieldBox(browse ? cr - bw - scale(6) : cr), true);
         if (browse) {
             button(c, {cr - bw, cy + (rowH - bh) / 2, cr, cy + (rowH - bh) / 2 + bh}, bt, false, std::move(browse));
-            hits_.back().name = std::wstring(name) + L": Browse";
+            hits_.back().name = std::wstring(name) + tr(L": Browse");
         }
         cy += rowH;
     };
@@ -404,7 +404,7 @@ void NewPageView::rightColumn(draw::Canvas& c, int cx, int cr, int top) {
                        : sym == MeleeSymmetry::MirrorLeftRight ? L"Mirror left and right: each player's part is the same, exactly"
                        : sym == MeleeSymmetry::MirrorTopBottom ? L"Mirror top and bottom: each player's part is the same, exactly"
                                                                : L"Each player's part is the same, exactly");
-                hits_.back().name = L"Symmetry: " + text;
+                hits_.back().name = tr(L"Symmetry: ") + text;
             }
             cy += rowH;
         }

@@ -172,7 +172,7 @@ MenuModel paletteMenuModel(Mode mode, const PaletteView& v, int pin, PaletteSort
                            int mask = -1) {
     MenuModel m;
     if (mask >= 0) {  // (a terrain's row: its mask item, as Alt+click; mask 1: it is in the mask)
-        m.push_back(menuItem(kPalMask, mask ? L"Remove from &mask" : L"Add to &mask", L"Alt+click"));
+        m.push_back(menuItem(kPalMask, mask ? tr(L"Remove from &mask") : tr(L"Add to &mask"), tr(L"Alt+click")));
         m.push_back(menuSeparator());
     }
     if (pin >= 0) {
@@ -425,7 +425,7 @@ bool paletteShiftPick(AppState& app, const std::vector<PaletteRow>& rows, int ro
     for (int k = std::min(from, row); k <= std::max(from, row); ++k)
         if (const int v = rows[size_t(k)].value; v >= 0 && std::find(chosen.begin(), chosen.end(), v) == chosen.end()) chosen.push_back(v);
     const wchar_t* what = app.mode == Mode::Units ? L" units" : app.mode == Mode::Sprites ? L" sprites" : app.mode == Mode::Terrain ? L" terrains" : L" doodads";
-    setMessage(L"Selected " + std::to_wstring(chosen.size()) + what +
+    setMessage(tr(L"Selected ") + std::to_wstring(chosen.size()) + what +
                (app.mode == Mode::Terrain ? L": Spray and Fill put them at random" : L": each click or spray places one of them, at random"));
     app.dirty = true;
     shellPaletteChanged();
@@ -439,7 +439,7 @@ void paletteMaskToggle(AppState& app, int value) {
     std::vector<uint16_t> mask = app.ed->terrainMask();
     if (const auto it = std::find(mask.begin(), mask.end(), uint16_t(value)); it != mask.end()) mask.erase(it);
     else mask.push_back(uint16_t(value));
-    setMessage(mask.empty() ? L"No mask: painting changes all terrains" : L"Mask: painting changes only the terrains with an outline. Alt+click takes one out.");
+    setMessage(mask.empty() ? tr(L"No mask: painting changes all terrains") : tr(L"Mask: painting changes only the terrains with an outline. Alt+click takes one out."));
     app.ed->setTerrainMask(std::move(mask));
     app.dirty = true;
     masksChanged();

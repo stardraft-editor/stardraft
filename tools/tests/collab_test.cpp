@@ -369,7 +369,7 @@ static int hostFor(const GameData& data, const std::string& server, const std::s
             // (for a look at the guest's screen: two units the host selected, its brush, a chat, a ping)
             ed->placeUnit(0, 0, 700, 1300), ed->placeUnit(0, 0, 760, 1340);
             cb::Presence pr;
-            pr.viewX = 900, pr.viewY = 200, pr.viewW = 1000, pr.viewH = 700, pr.tool = cb::Tool::Terrain, pr.brushW = 3, pr.brushH = 3;
+            pr.viewX = 900, pr.viewY = 200, pr.viewW = 1000, pr.viewH = 700, pr.tool = cb::Tool::Terrain, pr.brush = cb::BrushKind::Isometric, pr.brushW = 3, pr.brushH = 3;
             for (const Unit& u : ed->units()) pr.units.push_back(u.serial);
             host.s->presence(pr);
             host.s->chat("Ramp to the high ground here?");
@@ -1205,6 +1205,9 @@ int main(int argc, char** argv) {
     {
         cb::Presence pr;
         pr.viewX = 64, pr.viewY = 96, pr.viewW = 640, pr.viewH = 480, pr.tool = cb::Tool::Terrain, pr.brushW = 3, pr.brushH = 2;
+        pr.brush = cb::BrushKind::Tiles, pr.brushShape = 2, pr.brushErases = true;
+        pr.held = cb::Held::Doodad, pr.heldType = 300, pr.heldOwner = 11, pr.heldSnaps = true;
+        pr.look = {(1u << cb::kLookBits) - 1, 64, 32, 8, 16, cb::kTerrainViews - 1, 0x3F, 8, 39};
         pr.units = {7, 9}, pr.locations = {2}, pr.zoom = 384, pr.follows = 0;
         pr.selLeft = 32, pr.selTop = 64, pr.selRight = 320, pr.selBottom = 256;
         a.s->presence(pr);
@@ -1213,7 +1216,7 @@ int main(int argc, char** argv) {
                 if (p.name == "Ann" && p.presence == pr) return true;
             return false;
         };
-        CHECK(waitFor([&] { return sees(b) && sees(host); }), "Ann's view, zoom, tool, selection and whom she follows reach all");
+        CHECK(waitFor([&] { return sees(b) && sees(host); }), "Ann's view, zoom, tool, brush, selection, view settings, what she places and whom she follows reach all");
         cb::Presence hp;
         hp.viewW = 100, hp.viewH = 100, hp.tool = cb::Tool::Units;
         host.s->presence(hp);
