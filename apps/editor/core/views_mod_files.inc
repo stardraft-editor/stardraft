@@ -186,13 +186,15 @@ void modFileDone(bool ok, const std::string& error, const std::string& name, con
     }
     modFilesRepaint();
 }
-// A change of the mod's file `name`, on a worker. Then what shows of it is read again.
-void modFileRun(const std::wstring& doing, const std::string& name, std::function<bool(const stardraft::ModFolderFiles&, const GameData&, std::string& error)> work, const std::wstring& done) {
+// A change of the mod's file `name`, on a worker. Then what shows of it is read again. `in`: the mod's folder (empty: the one
+// that the Files page lists, which can still be the mod before).
+void modFileRun(const std::wstring& doing, const std::string& name, std::function<bool(const stardraft::ModFolderFiles&, const GameData&, std::string& error)> work, const std::wstring& done, const fs::path& in = {}) {
     ModFilesState& s = gModFiles;
-    if (!s.doing.empty() || s.folder.empty()) return;  // (a list being made is made again after it)
-    if (modFileIsMap(name) && modMissionBusy(stardraft::ModFolderFiles(shellState().data, s.folder).file(name))) return;
+    const fs::path folder = in.empty() ? s.folder : in;
+    if (!s.doing.empty() || folder.empty()) return;  // (a list being made is made again after it)
+    if (modFileIsMap(name) && modMissionBusy(stardraft::ModFolderFiles(shellState().data, folder).file(name))) return;
     s.doing = doing;
-    s.writer = std::async(std::launch::async, [folder = s.folder, name, work = std::move(work), done, data = &shellState().data] {
+    s.writer = std::async(std::launch::async, [folder, name, work = std::move(work), done, data = &shellState().data] {
         std::string error;
         bool ok = false;
         try {

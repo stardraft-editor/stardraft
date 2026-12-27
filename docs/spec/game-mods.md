@@ -209,7 +209,7 @@ Users: modders (STRATEGY.md, STR-3).
   while it runs (names, lists, portraits) is empty. The backgrounds, consoles and text sizes are not in the screen files: `docs/dev/ui-screens.md` says which are guesses.
 - SCR-222: A click selects the smallest control under the mouse, and the next click the one under it. A drag moves it and the eight handles resize it. Edges and middles
   go to the ones of other controls that are near, with a line. The arrow keys move by 1 and with Shift by 10; keys that follow fast are one step.
-- SCR-223: Cut, Copy, Paste, Duplicate and Delete work on the selected control. A pasted control keeps its text and gets a free ID below 0. Add control makes a text, a button or a picture
+- SCR-223: Cut, Copy, Paste, Duplicate and Delete work on the selected control. A copy has the same text under a key of its own, and a free ID below 0. Add control makes a text, a button or a picture
   in the middle of the screen. The list has all controls, the top one first, with hidden ones gray and the parts of the selected button under it.
 - SCR-224: The panel has the text with its colors, the hotkey (the first letter of the text, which does not show on the control), text size, position, size, ID and Visible. An ID connects a control with
   the game's code. The text goes into `rez\RC3.json`, which gets only the texts that the mod changes; a new text has the key `<screen>-<number>` from 100.

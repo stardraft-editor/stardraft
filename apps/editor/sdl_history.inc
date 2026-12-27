@@ -82,6 +82,9 @@ void sdlUndoSteps(bool redo, size_t steps) {
 // Edit > Undo history: the list of the steps, under the top bar's Undo icon. A pick goes to that step.
 void sdlShowUndoHistory() {
     if (gWorkspace == Workspace::Data) sdlDataCommitEdit();  // (a value being typed is a step of its own first)
+    else if (gWorkspace == Workspace::Screens) {
+        if (!gSdlModScreens.commit()) return;
+    }
     else if (gState.ed && gState.ed->isOpen()) {
         if (gState.ed->inStroke()) return setMessage(L"Release the mouse button to undo or redo");
         if (gWorkspace != Workspace::Triggers) typingFlush();

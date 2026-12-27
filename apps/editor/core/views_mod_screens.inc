@@ -147,6 +147,7 @@ struct ModScreensState {
     std::string selected;                    // a screen's file: "rez\gluMain.ui.json"
     std::shared_ptr<ModScreenFiles> now;
     int control = 0;                         // the selected one: UiControl::key (0: none)
+    int typedFor = 0;                        // the control whose text is being typed (0: none, or it is gone)
     bool hd = true;
     struct Step {                            // the mod's files after it
         std::shared_ptr<const Bytes> raw, rc3;
@@ -204,7 +205,9 @@ void modScreenTake(std::shared_ptr<ModScreenFiles> f) {
         s.now->old = f->old, s.now->places = std::move(f->places);
         return;
     }
+    const bool typed = s.typedFor && s.typedFor == s.control;
     s.control = s.now && s.now->name == f->name ? modScreenSame(s.now->screen, s.control, f->screen) : 0;
+    s.typedFor = typed ? s.control : 0;
     s.now = std::move(f), s.steps = {{s.now->raw, s.now->rc3, L""}}, s.at = 0;
 }
 void modScreenReadNow() {
@@ -222,7 +225,7 @@ void modScreensPump() {
     const GameData* data = &shellState().data;
     if (s.folder != mod->folder() || s.gameOf != data->generation()) {
         const bool other = s.gameOf != data->generation();
-        s.folder = mod->folder(), s.gameOf = data->generation(), s.now.reset(), s.steps.clear(), s.at = 0, s.control = 0, s.pictures.clear(), ++s.rev;
+        s.folder = mod->folder(), s.gameOf = data->generation(), s.now.reset(), s.steps.clear(), s.at = 0, s.control = s.typedFor = 0, s.pictures.clear(), ++s.rev;
         if (other) s.gameTexts.reset();
         if (s.selected.empty()) s.selected = "rez\\gluMain.ui.json";
     }
@@ -290,6 +293,17 @@ const ModScreenPicture& modScreenPicture(const std::string& name) {
 
 // --- The changes ---------------------------------------------------------------------------------------------------------------
 
+// The selected screen is the one that was read. While another one loads, `now` is still the one before: no change, no undo.
+bool modScreenReady() {
+    const ModScreensState& s = gModScreens;
+    return s.now && s.now->name == s.selected && s.now->folder == s.folder && !s.steps.empty();
+}
+// ...and it is of the mod in front.
+bool modScreenInFront() {
+    const stardraft::GameMod* mod = activeGameMod();
+    return mod && mod->folder() == gModScreens.folder && modScreenReady();
+}
+
 // The mod's files get `raw` and `rc3` (null: the mod has the file no more). False: a box said why.
 bool modScreenWrite(const std::shared_ptr<const Bytes>& raw, const std::shared_ptr<const Bytes>& rc3) {
     ModScreensState& s = gModScreens;
@@ -334,7 +348,7 @@ void modScreenStep(const std::wstring& name) {
 using ModScreenChange = std::function<bool(stardraft::UiScreen& screen, stardraft::UiTexts& texts, int& key, std::string& error)>;
 bool modScreenEdit(const std::wstring& name, const ModScreenChange& change) {
     ModScreensState& s = gModScreens;
-    if (!s.now || !s.now->error.empty()) return false;
+    if (!modScreenReady() || !s.now->error.empty()) return false;
     if (!modScreenIsNow()) modScreenReadNow();
     std::string error = s.now->error;
     stardraft::UiScreen screen = s.now->screen;
@@ -352,13 +366,13 @@ bool modScreenEdit(const std::wstring& name, const ModScreenChange& change) {
     modScreenStep(name);
     return true;
 }
-bool modScreensCanUndo(bool redo) { return redo ? gModScreens.at + 1 < gModScreens.steps.size() : gModScreens.at > 0; }
+bool modScreensCanUndo(bool redo) { return modScreenInFront() && (redo ? gModScreens.at + 1 < gModScreens.steps.size() : gModScreens.at > 0); }
 std::wstring modScreensStepName(bool redo) { return modScreensCanUndo(redo) ? gModScreens.steps[gModScreens.at + (redo ? 1 : 0)].name : std::wstring(); }
 bool modScreensUndo(bool redo, size_t count) {
     ModScreensState& s = gModScreens;
     size_t at = s.at;
     while (count-- && (redo ? at + 1 < s.steps.size() : at > 0)) at += redo ? 1 : size_t(-1);
-    if (!s.now || at == s.at) return false;
+    if (!modScreenInFront() || at == s.at) return false;
     if (!modScreenIsNow()) return modScreenReadNow(), setMessage(tr(L"Another program changed the file")), false;
     if (!modScreenWrite(s.steps[at].raw, s.steps[at].rc3)) return modScreenReadNow(), false;
     s.at = at;
@@ -477,7 +491,7 @@ public:
         add(search_, {0, 0, 0, 0}), add(listBar_, {0, 0, 0, 0}), add(partsBar_, {0, 0, 0, 0});
         for (GameTextView* t : {&menuText_, &matchText_}) {
             t->setColors(t == &menuText_ ? draw::rgb(84, 188, 44) : draw::rgb(220, 220, 60), kitpaint::kGameTextGround);
-            t->onChange = [this] { textTyped_ = true; };
+            t->onChange = [this] { textTyped_ = true, gModScreens.typedFor = gModScreens.control; };
             t->onFocusLost = [this] { commit(); };
             add(*t, {0, 0, 0, 0}), t->setVisible(false);
         }
@@ -503,6 +517,7 @@ public:
     bool commit() {
         if (committing_) return true;
         committing_ = true;
+        dropGoneText();
         bool ok = true;
         if (const auto m = std::exchange(moving_, std::nullopt)) ok = modScreenEdit(m->resized ? tr(L"Resize control") : tr(L"Move control"), [m](auto& s, auto&, int& key, std::string& e) { return stardraft::uiSetRect(s, key, m->to, e); });
         if (ok && textTyped_) {
@@ -543,6 +558,10 @@ public:
         invalidate();
         return ok;
     }
+    // A text that was refused stays in its field, but not when its control, screen or mod is gone.
+    void dropGoneText() {
+        if (textTyped_ && (!gModScreens.typedFor || gModScreens.typedFor != gModScreens.control)) textTyped_ = false, shownFor_ = 0;
+    }
     void forget() {
         moving_.reset(), textTyped_ = false, drag_ = {};
         for (Field& f : fields_) f.typed = false;
@@ -578,6 +597,7 @@ public:
         if (e.kind == draw::MouseKind::Move || e.kind == draw::MouseKind::Leave) return invalidate(), true;
         if ((e.kind != draw::MouseKind::Down && e.kind != draw::MouseKind::DoubleClick) || e.button != 0) return false;
         if (!hasFocus()) focus();  // (what was typed goes in: onFocusLost)
+        dropGoneText();
         if (textTyped_) return invalidate(), true;  // (it was refused, and a box said why)
         for (const Hit& h : hits_)
             if (h.r.contains(e.pt)) {
@@ -624,7 +644,7 @@ public:
 
     // Edit > Cut, Copy, Paste, Duplicate, Delete.
     void command(int id) {
-        if (!commit() || !gModScreens.now || !gModScreens.now->error.empty()) return;
+        if (!commit() || !modScreenInFront() || !gModScreens.now->error.empty()) return;
         ModScreensState& s = gModScreens;
         const stardraft::UiControl* c = modScreenControl();
         if (id == ID_EDIT_PASTE) return paste();
@@ -739,6 +759,12 @@ private:
         const std::string file = now.name.substr(now.name.find_last_of('\\') + 1), name = file.substr(0, file.find('.'));
         for (int n = 100;; ++n)
             if (const std::string k = name + "-" + std::to_string(n); !now.text(k) && !texts.find(k)) return k;
+    }
+    // A copy's text has a key of its own: a change of it does not change the control that it was copied from.
+    static bool ownText(stardraft::UiScreen& s, stardraft::UiTexts& texts, int key, const std::string& text, std::string& e) {
+        const std::string at = newTextKey(texts);
+        texts.set(at, text);
+        return stardraft::uiSetText(s, key, at, e);
     }
     // The selected control's text (it gets a key when it has none).
     static bool setText(const std::string& text) {
@@ -1281,9 +1307,11 @@ private:
 
     // --- Copies and new controls ---
     void duplicate() {
-        edit(tr(L"Duplicate control"), [](auto& s, auto&, int& key, std::string& e) {
+        edit(tr(L"Duplicate control"), [](auto& s, auto& texts, int& key, std::string& e) {
             const int k = stardraft::uiCopy(s, key, e);
             if (!k) return false;
+            const auto* c = stardraft::uiFind(s, k);
+            if (const std::string* t = stardraft::uiContentIsFile(c->kind()) || c->content.empty() ? nullptr : gModScreens.now->text(c->content); t && !ownText(s, texts, k, *t, e)) return false;
             Rect r = stardraft::uiFind(s, k)->rect;
             r.x += 8, r.y += 8;
             return key = k, stardraft::uiSetRect(s, k, r, e);
@@ -1309,10 +1337,8 @@ private:
             if (!k) return false;
             for (const auto& p : copy.control.parts)
                 if (!put(p, k)) return false;
-            // (a text that the mod lost since: the copy brings it)
-            for (const auto& [at, t] : copy.texts)
-                if (!gModScreens.now->text(at)) texts.set(at, t);
-            return key = k, true;
+            const auto t = copy.texts.find(copy.control.content);
+            return (t == copy.texts.end() || ownText(s, texts, k, t->second, e)) && (key = k, true);
         });
     }
     void addControl(draw::Rect at) {
@@ -1375,7 +1401,7 @@ private:
         const fs::path from = shellPickFile(d);
         if (from.empty()) return;
         const std::string file = pictureFile(content);
-        modFileRun(tr(L"Replacing"), file, [from, file](const stardraft::ModFolderFiles& files, const GameData& game, std::string& error) { return putPicture(files, game, file, from, error); }, tr(L"Replaced ") + widen(file));
+        modFileRun(tr(L"Replacing"), file, [from, file](const stardraft::ModFolderFiles& files, const GameData& game, std::string& error) { return putPicture(files, game, file, from, error); }, tr(L"Replaced ") + widen(file), gModScreens.folder);
     }
     static bool putPicture(const stardraft::ModFolderFiles& files, const GameData& game, const std::string& file, const fs::path& from, std::string& error) {
         Bytes b;
@@ -1473,6 +1499,7 @@ private:
                 const std::string* t = s.now->text(u->content);
                 const std::string now = t ? *t : std::string();
                 const size_t cut = (u->has("WS_HOTKEY") || u->has("WS_HOTVKEY")) && !now.empty() ? 1 : 0;
+                dropGoneText();
                 if (!textTyped_ && (shownFor_ != key || shownText_ != now)) shownFor_ = key, shownText_ = now, hot_ = now.substr(0, cut), box.setBytes(now.substr(cut));
                 const int h = box.heightFor(right - x, scale(64));
                 box.setFrame({x, y, right, y + h});
@@ -1528,7 +1555,7 @@ private:
                                                  for (const char* prefix : {"", "HD2\\", "SD\\"})
                                                      if (files.has(prefix + f) && !files.reset(prefix + f, error)) return false;
                                                  return true;
-                                             }, tr(L"Reset ") + widen(f));
+                                             }, tr(L"Reset ") + widen(f), gModScreens.folder);
                                          }, tr(L"Reset to the game file")});
                     }
                     y += rowH + gap;
