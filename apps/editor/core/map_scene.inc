@@ -608,7 +608,10 @@ void tileOutlines(render::Scene& s, const std::vector<Editor::TileAt>& all, size
 std::vector<std::pair<int, uint16_t>> ghostTiles;  // doodad preview tiles, set by buildScene
 
 void syncMapUnitGraphics();
-void rangesScene(render::Scene& s, float dx = 0, float dy = 0);
+void rangesScene(render::Scene& s, float dx = 0, float dy = 0, const std::vector<int>* of = nullptr);  // (of: these units; else the selected ones)
+void addOthersTools(render::Scene& s);  // (a shared map: core/others_tools.inc)
+std::vector<int> othersSelection(const Editor& ed);
+
 void addFogLayer(render::Scene& s);
 void fogScene(render::Scene& s, float wx, float wy);  // (the Fog of war tool: its brush or box; core/fog_layer.inc)
 void remixScene(render::Scene& s, float wx, float wy);  // (the Remix tools: the brush or the stroke; core/remix_tool.inc)
@@ -1144,7 +1147,10 @@ render::Scene buildScene() {
     addFogLayer(s);  // View > Display > Fog of war (core/fog_layer.inc)
     addUnitWarnings(s, moveDX, moveDY);  // View > Map content > Unit warnings (core/unit_warnings.inc)
     if (ed.looking()) return s;  // (an earlier state: no tool works on it)
-    if (gRangeKinds && app.mode == Mode::Units) rangesScene(s, moveDX, moveDY);  // (they follow a unit being moved)
+    // (they follow a unit being moved; a followed person's selected units have them in place of the user's: core/others_tools.inc)
+    if (const std::vector<int> theirs = gRangeKinds ? othersSelection(ed) : std::vector<int>(); !theirs.empty()) rangesScene(s, 0, 0, &theirs);
+    else if (gRangeKinds && app.mode == Mode::Units) rangesScene(s, moveDX, moveDY);
+    addOthersTools(s);
 
     // Symmetry axes.
     if (const int mm = ed.mirrors(); mm || ed.turns() > 1 || ed.copyOptions().opposite) {
@@ -1836,7 +1842,7 @@ std::wstring unitRangesText(const Unit& unit) {
 // tiles), and the target acquisition (orange), ground (red) and air (blue) ranges as the game measures them: from the
 // unit's size box, grown by the game's distance shape (rangeShape). While the units move, the ranges move with them
 // (dx, dy: the move so far).
-void rangesScene(render::Scene& s, float dx, float dy) {
+void rangesScene(render::Scene& s, float dx, float dy, const std::vector<int>* of) {
     AppState& app = shellState();
     if (!app.ed) return;
     // (a Cosmonarchy tab reads the mod's tables, cmbw::unitRanges: the game's .dat tables need not load)
@@ -1884,7 +1890,7 @@ void rangesScene(render::Scene& s, float dx, float dy) {
         viewSize(vw, vh);
         const float x0 = app.camX, y0 = app.camY, x1 = x0 + float(vw) / app.zoom, y1 = y0 + float(vh) / app.zoom, reach = 20 * 32.0f;
         const float mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
-        for (int i : ed.selection()) {
+        for (int i : of ? *of : ed.selection()) {
             if (i < 0 || i >= int(list.size())) continue;
             const float x = list[size_t(i)].x + dx, y = list[size_t(i)].y + dy;
             if (x < x0 - reach || x > x1 + reach || y < y0 - reach || y > y1 + reach) continue;

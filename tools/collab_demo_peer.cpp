@@ -15,13 +15,19 @@
 //   say <text>                                    a chat message
 //   chat <text>                                   text at the cursor ("chat" with no text: none)
 //   ping <x> <y>                                  point at a place
-//   view <x> <y> <w> <h>                          the part of the map this person sees
+//   view <x> <y> <w> <h> [zoom]                   the part of the map this person sees, and its zoom in percent
+//   brush <iso|tiles|circle|none> [w] [h] [erase] this person's brush
+//   hold <unit|doodad|sprite|none> [type] [player 1-12]  what a click of this person would place
+//   look <switches> <grid w> <grid h> [terrain overlay] [ranges] [fog player]  this person's view settings, as numbers
+//                                                 (cb::Look; the switches: bits of cb::LookBit, 0x for hexadecimal)
 //   off                                           the cursor leaves the map
 //   end                                           leave the session (else the program stays until the session ends)
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <deque>
 #include <fstream>
 #include <functional>
@@ -208,6 +214,7 @@ int main(int argc, char** argv) {
 
     Editor& ed = *p.ed;
     double cx = -1, cy = -1;
+    cb::Presence pr;  // (what this person shows of themselves)
     auto glide = [&](double x, double y, double ms, const std::function<void(double, double)>& at = {}) {
         if (cx < 0) cx = x, cy = y;
         const double x0 = cx, y0 = cy, t0 = seconds(), dur = std::max(ms, 1.0) / 1000;
@@ -281,8 +288,34 @@ int main(int argc, char** argv) {
             glide(x, y, 400);
             p.s->ping(x, y);
         } else if (cmd == "view") {
-            cb::Presence pr;
             args >> pr.viewX >> pr.viewY >> pr.viewW >> pr.viewH;
+            if (double zoom = 0; args >> zoom) pr.zoom = uint16_t(std::clamp(zoom, 1.0, 1600.0) * 2.56);
+            p.s->presence(pr);
+        } else if (cmd == "brush") {
+            std::string kind, erase;
+            int w = 1, h = 1;
+            args >> kind >> w >> h >> erase;
+            pr.tool = cb::Tool::Terrain, pr.held = cb::Held::None;
+            pr.brush = kind == "iso" ? cb::BrushKind::Isometric : kind == "tiles" ? cb::BrushKind::Tiles : kind == "circle" ? cb::BrushKind::Circle : cb::BrushKind::None;
+            pr.brushW = uint16_t(std::clamp(w, 1, int(cb::kMaxBrush))), pr.brushH = uint16_t(std::clamp(h, 1, int(cb::kMaxBrush))), pr.brushErases = erase == "erase";
+            p.s->presence(pr);
+        } else if (cmd == "hold") {
+            std::string kind;
+            int type = 0, player = 1;
+            args >> kind >> type >> player;
+            pr.brush = cb::BrushKind::None;
+            pr.held = kind == "unit" ? cb::Held::Unit : kind == "doodad" ? cb::Held::Doodad : kind == "sprite" ? cb::Held::Sprite : cb::Held::None;
+            pr.tool = kind == "doodad" ? cb::Tool::Doodads : kind == "sprite" ? cb::Tool::Sprites : cb::Tool::Units;
+            pr.heldType = uint16_t(type), pr.heldOwner = uint8_t(std::clamp(player, 1, 12) - 1);
+            p.s->presence(pr);
+        } else if (cmd == "look") {
+            std::string shows;
+            int w = 32, h = 32, terrain = 0, ranges = 0, fog = 0;
+            args >> shows >> w >> h >> terrain >> ranges >> fog;
+            pr.look = {};
+            pr.look.shows = uint32_t(std::strtoul(shows.c_str(), nullptr, 0));
+            pr.look.gridW = uint16_t(w), pr.look.gridH = uint16_t(h), pr.look.terrainView = uint8_t(terrain), pr.look.ranges = uint8_t(ranges), pr.look.fogPlayer = uint8_t(fog);
+            pr.look.pathingUnit = 0xFFFF;
             p.s->presence(pr);
         } else if (cmd == "off") {
             p.s->cursor(0, 0, false), cx = cy = -1;

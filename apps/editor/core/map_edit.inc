@@ -139,8 +139,8 @@ Rect previewLocationRect(float wx, float wy) {
 // lines (Ctrl held: the opposite of the option); a drag puts the first selected unit on the lines, and the others keep their places around it.
 // Buildings snap to tile edges (snapToGrid) while Options > Units > Snap buildings to tile edges is on (the default, as in
 // StarEdit); with it off they go where they are placed, as other units (setBuildingSnap: core/views_tabs.inc, the command).
-void snapUnitPoint(float& x, float& y) {
-    if (!placeUnitsSnap(appState()) || !appState().ed) return;
+void snapUnitPoint(float& x, float& y, bool on) {
+    if (!on || !appState().ed) return;
     // (the map's edge is a line, but a unit does not fit on it: the first line inside; no line inside: the point stays)
     auto inside = [](float v, int g, int o, int size) {
         v = std::clamp(v, 0.0f, float(size - 1));
@@ -152,6 +152,7 @@ void snapUnitPoint(float& x, float& y) {
     x = inside(x, gDock.gridW, gDock.gridX, appState().ed->width() * 32);
     y = inside(y, gDock.gridH, gDock.gridY, appState().ed->height() * 32);
 }
+void snapUnitPoint(float& x, float& y) { snapUnitPoint(x, y, placeUnitsSnap(appState())); }
 
 // Options > Sprites > Snap to the grid: where a sprite goes for a point on the map, and how far a drag of the selected
 // sprites goes (the first one ends on the lines, the others keep their places around it). Ctrl held while a sprite is

@@ -331,9 +331,15 @@ void tilesPasteAt(float wx, float wy, int& tx, int& ty) {
 // The tile that the brush's footprint (tilesFootprint) or the stamp (tilesStampOrigin) is made round: the tile under the
 // pointer; for an even width (height), the one left of (above) the tile edge nearest the pointer, so that the brush's middle
 // is the point of the grid nearest the pointer (the brush centered on it, feedback: it hung right and down by up to a tile).
+void brushTileAt(float wx, float wy, int n, int m, int w, int h, int& tx, int& ty) {  // (a brush of n x m tiles on a map of w x h)
+    tx = std::clamp(int(std::floor(wx / 32)), 0, w - 1), ty = std::clamp(int(std::floor(wy / 32)), 0, h - 1);
+    if (n % 2 == 0) tx = std::clamp(int(std::lround(wx / 32.0)) - 1, 0, w - 1);
+    if (m % 2 == 0) ty = std::clamp(int(std::lround(wy / 32.0)) - 1, 0, h - 1);
+}
+bool tilesStampAtMouse() { return currentTool() == TBrush && tilesStampOn() && !gTiles->scatter; }  // (Erase, Spray, Jumble: the brush's size)
 void tilesBrushTile(float wx, float wy, int& tx, int& ty) {
     tilesAt(wx, wy, tx, ty);
-    const bool stamp = currentTool() == TBrush && tilesStampOn() && !gTiles->scatter;  // (Erase, Spray, Jumble: the brush's size)
+    const bool stamp = tilesStampAtMouse();
     const int n = stamp ? gTiles->stampW : std::max(1, int(std::lround(appState().brushSize)));
     const int m = stamp ? gTiles->stampH : std::max(1, int(std::lround(brushHeightOf(appState()))));
     const int w = std::max(1, int(appState().ed->width())), h = std::max(1, int(appState().ed->height()));
@@ -460,28 +466,33 @@ int tilesPutCells(const std::vector<std::pair<int, int>>& cells, uint16_t value)
 // "radius" of size - 1 tiles; diamond, square or circle.
 // The brush's tiles: size n is n tiles across (size 2: 2 x 2 tiles; GitHub feedback #121), around the tile at the mouse
 // (an even size: the tile at the mouse is the one left of and above the middle).
-std::vector<std::pair<int, int>> tilesFootprint(int cx, int cy) {
+// n x m: its width and height; only the tiles on a map of w x h tiles (0: all).
+std::vector<std::pair<int, int>> brushTiles(int cx, int cy, int n, int m, Brush::Shape shape, int w, int h) {
     std::vector<std::pair<int, int>> out;
     // Its width is the size, its height the Height (GitHub #113; linked: the size): the circle stretches to it. The
     // diamond's height is half its size (GitHub #138: the map's diamonds are 2 to 1; brushHeightOf).
-    const int n = std::max(1, int(std::lround(appState().brushSize))), m = std::max(1, int(std::lround(brushHeightOf(appState()))));
     const int lo = -(n - 1) / 2, hi = n / 2, loY = -(m - 1) / 2, hiY = m / 2;
     const float mid = (lo + hi) / 2.0f, midY = (loY + hiY) / 2.0f, r = (n - 1) / 2.0f, rY = (m - 1) / 2.0f;
-    for (int dy = loY; dy <= hiY; ++dy)
-        for (int dx = lo; dx <= hi; ++dx) {
+    const int x0 = w ? std::max(lo, -cx) : lo, x1 = w ? std::min(hi, w - 1 - cx) : hi, y0 = h ? std::max(loY, -cy) : loY, y1 = h ? std::min(hiY, h - 1 - cy) : hiY;
+    for (int dy = y0; dy <= y1; ++dy)
+        for (int dx = x0; dx <= x1; ++dx) {
             // In the units of the width: y scaled by width / height, so a stretched shape keeps the size's rules.
             const float x = dx - mid, y = (dy - midY) * (rY > 0 ? r / rY : 1.0f);
             // The Diamond (its height about half its width): the rows at the middle line (one row, or two at an even
             // height) are the full width; each row further out is narrower, as the diamond's edge at the row's side
             // nearest the middle (GitHub #138: size 7 is 3, 7, 7, 3 tiles; size 5 is 3, 5, 3).
             const float e = std::max(0.0f, std::abs(dy - midY) - 0.5f), halfW = n / 2.0f * (1.0f - e / (m / 2.0f));
-            const bool in = appState().brushShape == Brush::Square ? true
+            const bool in = shape == Brush::Square ? true
                           : n == 1 || m == 1                ? true  // one tile wide or high: the whole line
-                          : appState().brushShape == Brush::Circle ? x * x + y * y <= r * r + r + 0.25f
+                          : shape == Brush::Circle ? x * x + y * y <= r * r + r + 0.25f
                                                             : std::abs(x) <= halfW + 0.01f;
             if (in) out.push_back({cx + dx, cy + dy});
         }
     return out;
+}
+std::vector<std::pair<int, int>> tilesFootprint(int cx, int cy) {
+    const AppState& app = appState();
+    return brushTiles(cx, cy, std::max(1, int(std::lround(app.brushSize))), std::max(1, int(std::lround(brushHeightOf(app)))), app.brushShape, 0, 0);
 }
 
 int gTilesStrokePlaced = 0;

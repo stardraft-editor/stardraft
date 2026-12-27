@@ -149,15 +149,45 @@ enum class Tool : uint8_t { None = 0, Terrain, Units, Doodads, Sprites, Location
 constexpr size_t kMaxSelected = 64;  // selected units or locations that the others see (the first ones)
 constexpr uint32_t kNobody = 0xFFFFFFFF;
 constexpr size_t kMaxSay = 255;  // a chat message: bytes of UTF-8 (a message's text has a length of one byte)  // (Presence::follows: nobody; 0 is the host)
+// The brush at a person's cursor. Isometric: brushW x brushH diamonds; Tiles: tiles; Circle (the sprays and Erase of units,
+// doodads, sprites and locations): brushW, its radius in 64 map pixels.
+enum class BrushKind : uint8_t { None = 0, Isometric, Tiles, Circle };
+constexpr int kMaxBrush = 999;
+// What a person is about to place at their cursor (UnitSprite: a unit's sprite, its unit type).
+enum class Held : uint8_t { None = 0, Unit, Doodad, Sprite, UnitSprite };
+// A person's view settings: what their map shows (a person who follows them sees the map so). A bit of `shows` for each
+// thing that is on or off, in this order (a new one goes at the end, with a new protocol number).
+enum LookBit : uint8_t { lGrid = 0, lTerrain, lDoodads, lSprites, lUnits, lStarts, lRevealers, lUnitWarnings, lLocations, lHiddenLocations,
+                         lNotes, lCreep, lProtected, lStars, lModLight, lTowns, lFog, lResourceDepot, lResourceNode, lPsiPower, lHitboxes,
+                         lPathing, lPathingAreas, lPathingProblems, lPathingLowRisk, kLookBits };
+struct Look {
+    uint32_t shows = 0;
+    uint16_t gridW = 0, gridH = 0, gridX = 0, gridY = 0;  // the grid, map pixels (gridW 0: this person sent no settings yet)
+    uint8_t terrainView = 0;  // the terrain overlay (0: none; Walkable, Height, ...: the program's TerrainFlagsView)
+    uint8_t ranges = 0;       // the ranges of the selected units: a bit for each kind
+    uint8_t fogPlayer = 0;    // Fog of war: 0 all players, else Player 1 to 8
+    uint16_t pathingUnit = 0xFFFF;  // Pathing problems: the unit type (0xFFFF: all unit sizes)
+    bool operator==(const Look&) const = default;
+};
+constexpr uint8_t kTerrainViews = 10, kRangeBits = 6;
 struct Presence {
     int viewX = 0, viewY = 0, viewW = 0, viewH = 0;  // map pixels (no size: no view)
     Tool tool = Tool::None;
-    uint8_t brushW = 0, brushH = 0;    // terrain brush: tiles (0: none)
+    BrushKind brush = BrushKind::None;
+    uint8_t brushShape = 0;            // 0 diamond, 1 square, 2 circle (Brush::Shape)
+    bool brushErases = false;
+    uint16_t brushW = 0, brushH = 0;   // at most kMaxBrush
+    Held held = Held::None;
+    uint16_t heldType = 0;             // the unit type, the doodad's or the sprite's number
+    uint8_t heldOwner = 0;             // 0-11
+    bool heldSnaps = false;            // it goes on the lines of the grid (Look)
+    bool heldSnapsToTiles = false;     // a building goes on the tile edges
     std::vector<uint32_t> units;       // the selected units (their serials)
     std::vector<uint16_t> locations;   // the selected locations (their indexes)
     uint16_t zoom = 0;                 // the view's zoom x 256 (0: none)
     int selLeft = 0, selTop = 0, selRight = 0, selBottom = 0;  // the terrain selection's box (map pixels; no size: none)
     uint32_t follows = kNobody;        // the person whose view this one follows (kNobody: none)
+    Look look;
     bool operator==(const Presence&) const = default;
 };
 
@@ -224,7 +254,8 @@ public:
     // The protocol's number: programs with the same number work together (2: tickets, presence, pings, handover; 3: the
     // welcome in compressed parts, keep-alive). mJoin's first two bytes (the type, this number) and mDeny keep their
     // form in each version, so the host can tell a member of another protocol which version to use.
-    static constexpr uint8_t kProtocol = 6;  // (4: the host's protected terrain and drawing areas; 5: the map's notes; 6: the notes' images, names, locks and levels)
+    static constexpr uint8_t kProtocol = 7;  // (4: the host's protected terrain and drawing areas; 5: the map's notes; 6: the notes'
+    // images, names, locks and levels; 7: what a person is about to place and their view settings)
     void setProtocol(uint8_t p) { proto_ = p; }  // (the tests: a program of another version)
     ~Session();
 
