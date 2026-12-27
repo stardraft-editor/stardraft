@@ -6,6 +6,14 @@
 #include "core/views_mod_screens.inc"
 
 ModFilesView gSdlModFiles;
+// The Files page with the file `name` (the open button of an image's file: sdl_data.inc).
+void sdlModFilesShow(const std::string& name) {
+    setWorkspace(Workspace::Files);
+    modFilesList();  // (the list is of this mod first: another mod's forgets the file)
+    if (gModFiles.listing && gModFiles.lister.valid()) gModFiles.lister.wait();
+    if (gModFiles.listed) gSdlModFiles.show(name);
+    else shellPost([name] { gSdlModFiles.show(name); });  // (after the list, which was posted first)
+}
 ModCampaignView gSdlModCampaign;
 ModScreensView gSdlModScreens;
 void modScreensFont(Bytes file) { stardraft::kit_sdl::setGameFont({file.begin(), file.end()}); }

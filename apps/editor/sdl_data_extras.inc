@@ -47,8 +47,9 @@ bool sdlChoose(const std::wstring& prompt, const std::vector<ListPickItem>& item
         int at = -1;
         for (size_t k = 0; k < items.size() && at < 0; ++k)
             if (items[k].value == current) at = int(k);
-        const int next = std::clamp(at < 0 ? 0 : at - by, 0, int(items.size()) - 1);
-        if (!by || next == at) return false;
+        if (!by || at < 0) return false;  // (a value that is not in the list stays)
+        const int next = std::clamp(at - by, 0, int(items.size()) - 1);
+        if (next == at) return false;
         setMessage(prompt + L": " + items[size_t(next)].label);
         return out = items[size_t(next)].value, true;
     }
@@ -264,6 +265,41 @@ void sdlFormDrag(draw::Rect r, std::function<void(draw::Point)> drag, std::funct
 void sdlReorderRow(draw::Canvas& c, const std::string& list, draw::Rect row, int index, std::function<void(int, int)> moved);
 void sdlReorderDropLine(draw::Canvas& c, const std::string& list);
 kitpaint::FormLayout sdlFormLayout();
+// The frame of a picture in the form: a slider and the number, both with the wheel, and the arrow keys while the form has
+// the focus (sdlFrameKey).
+struct {
+    int frame = 0, frames = 0, paint = -1;
+} gSdlFrame;
+void sdlFrameSet(int frame) {
+    if (gSdlFrame.frames < 1) return;
+    gDataArt.frame = std::clamp(frame, 0, gSdlFrame.frames - 1);
+    gSdlDataForm.invalidate();
+}
+bool sdlFrameKey(const draw::KeyEvent& e) {
+    const int by = e.key == draw::Key::Right ? 1 : e.key == draw::Key::Left ? -1 : 0;
+    if (!by || (e.mods & (draw::kCtrl | draw::kAlt)) || !dataState().mod || dataTabName(dataState().datTab) != "images" || gSdlDataEntry.visible() || gSdlFrame.frames < 2) return false;
+    return sdlFrameSet(gDataArt.frame + by * (e.mods & draw::kShift ? 10 : 1)), true;
+}
+namespace sdlx {
+void frameSlider(draw::Canvas& c, const kitpaint::FormLayout& l, int y, int colRight, const std::string& id, int frame, int frames) {
+    gSdlFrame.frame = frame, gSdlFrame.frames = frames;
+    fieldLabel(c, l, y, tr(L"Frame"), false);
+    const std::wstring of = L"/ " + std::to_wstring(std::max(0, frames - 1));
+    const int boxW = scale(64), numW = boxW + scale(6) + c.measure(L"/ 0000"), x0 = l.x0 + l.labelW + scale(8), x1 = std::min(colRight, x0 + scale(290)) - numW - scale(16), cy = y + l.rowH / 2;
+    if (x1 - x0 > scale(40)) {
+        const draw::Rect track{x0 - scale(8), y, x1 + scale(8), y + l.rowH};
+        kitpaint::drawSliderFace(c, x0, x1, cy, frames > 1 ? float(frame) / float(frames - 1) : 0.0f, sdlFormHot(track));
+        sdlFormDrag(track, [x0, x1, frames](draw::Point p) {
+            if (gSdlDataEntry.visible()) sdlDataCommitEdit();
+            sdlFrameSet(int(std::lround(double(p.x - x0) * (frames - 1) / std::max(1, x1 - x0))));
+        }, nullptr, L"", draw::Cursor::Hand, [] {});
+        sdlFormStep([frame](int by, int mods) { sdlFrameSet(frame + (mods & draw::kShift ? 10 : 1) * by); });
+    }
+    const draw::Rect box{x1 + scale(16), y + scale(2), x1 + scale(16) + boxW, y + l.rowH - scale(2)};
+    numberBox(c, box, id, frame, 0, std::max(0, frames - 1), false, [](long long v) { sdlFrameSet(int(v)); });
+    c.text({box.right + scale(6), y, box.right + scale(6) + c.measure(L"/ 0000"), y + l.rowH}, of, kDim, draw::kMiddle);
+}
+}  // namespace sdlx
 #include "sdl_data_art.inc"  // a mod's graphics
 #include "sdl_data_sounds.inc"  // a mod's sounds
 #include "sdl_data_wires.inc"  // a mod's wireframes
@@ -285,6 +321,7 @@ struct SdlRequirements final : RequirementsPaintHost {
     bool choose(const std::wstring& prompt, std::vector<ListPickItem> items, const std::string& current, draw::Rect box, std::string& out) override {
         return sdlChoose(prompt, items, current, out, box);
     }
+    bool stepping() const override { return gSdlChooseStep.on; }
     std::vector<ListPickItem> valueItems(const char* kind) override { return entryItems(kind ? kind : ""); }
     void pickBox(draw::Rect r, const std::wstring& text, bool changed, std::function<void(draw::Rect)> click) override {
         sdlx::pickBox(*c, r, text, changed, std::move(click));
@@ -481,7 +518,7 @@ void sdlFormDrag(draw::Rect r, std::function<void(draw::Point)> drag, std::funct
 // when it is let go in another place.
 struct SdlReorder {
     std::string list;
-    int from = -1, to = -1;
+    int from = -1, to = -1, count = -1;  // count: the rows when the drag began (it ends when the list changes)
     std::map<std::string, std::vector<draw::Rect>> rows;
 } gSdlReorder;
 void sdlReorderRow(draw::Canvas& c, const std::string& list, draw::Rect row, int index, std::function<void(int, int)> moved) {
@@ -495,6 +532,11 @@ void sdlReorderRow(draw::Canvas& c, const std::string& list, draw::Rect row, int
     sdlFormDrag({row.left, row.top, row.left + scale(18), row.bottom},
                 [list, index](draw::Point pt) {
                     const auto& rs = gSdlReorder.rows[list];
+                    if (gSdlReorder.count < 0) gSdlReorder.count = int(rs.size());
+                    if (gSdlReorder.count != int(rs.size())) {
+                        gSdlReorder.from = -1;
+                        return gSdlDataForm.invalidate();
+                    }
                     int to = int(rs.size());
                     for (size_t i = 0; i < rs.size(); ++i)
                         if (pt.y < (rs[i].top + rs[i].bottom) / 2) {
@@ -505,8 +547,10 @@ void sdlReorderRow(draw::Canvas& c, const std::string& list, draw::Rect row, int
                     gSdlDataForm.invalidate();
                 },
                 nullptr, L"Drag to move", draw::Cursor::SizeAll,
-                [moved] {
-                    const int from = std::exchange(gSdlReorder.from, -1), to = gSdlReorder.to;
+                [moved, list] {
+                    int from = std::exchange(gSdlReorder.from, -1);
+                    const int to = gSdlReorder.to;
+                    if (std::exchange(gSdlReorder.count, -1) != int(gSdlReorder.rows[list].size())) from = -1;
                     gSdlReorder.list.clear();
                     if (from < 0 || to == from || to == from + 1) return;
                     moved(from, to > from ? to - 1 : to);
@@ -725,8 +769,7 @@ void sdlPaintButtonsForm(draw::Canvas& c, int& y) {
         sdlFormMenu([bi](draw::Point at) { dataExtras().button = bi, sdlButtonMenu(at); });
         sdlReorderRow(c, "buttons", r, bi, [set](int from, int to) {
             auto bs2 = dataExtras().buttons.set(set);
-            const int sel = buttonReorder(bs2, from, to);
-            sdlSetButtons(set, std::move(bs2), sel);
+            if (const int sel = buttonReorder(bs2, from, to); sel >= 0) sdlSetButtons(set, std::move(bs2), sel);
         });
         // On the row under the mouse: duplicate, earlier, later, remove (ui::rowActions).
         if (hot) {

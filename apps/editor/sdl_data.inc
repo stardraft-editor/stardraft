@@ -36,10 +36,6 @@ bool sdlScriptTyping();
 bool sdlScriptCommit();
 void sdlScriptCancel();
 void sdlScriptTab(int by);
-bool sdlOverlayTyping();  // (sdl_data_overlays.inc)
-bool sdlOverlayCommit();
-void sdlOverlayCancel();
-void sdlOverlayTab(int by);
 bool sdlNumberTyping();  // (sdl_data_extras.inc: a number box of a form that is no .dat field)
 bool sdlNumberCommit();
 void sdlNumberCancel();
@@ -47,6 +43,7 @@ void sdlNumberTab(int by);
 void sdlNumberPlace();
 void sdlNumbersPainted();
 bool sdlButtonsKey(const draw::KeyEvent& e);
+bool sdlStepsKey(const draw::KeyEvent& e);
 int sdlPaintSoundButtons(draw::Canvas& c, int x, int y);  // (sdl_data_sounds.inc)
 void sdlFormAreaCursor(draw::Rect r, std::function<void()> click, const std::wstring& tip, draw::Cursor cursor);
 int sdlPaintOverlays(draw::Canvas& c, int y, int colRight, int labelW);
@@ -96,7 +93,6 @@ bool sdlDataCommitEdit() {
     if (gSdlDataTable.editing()) gSdlDataTable.commitEdit(false);  // (the Table view's text box: before the rows change)
     DataModel& d = gSdlDataState;
     if (sdlScriptTyping()) return sdlScriptCommit();
-    if (sdlOverlayTyping()) return sdlOverlayCommit();
     if (sdlNumberTyping()) return sdlNumberCommit();
     if (d.editing < 0) return true;
     const DatField* f = curField(d.editing);
@@ -142,7 +138,9 @@ void sdlDataShowTab(int tab) {
     sdlDataSelect(d.entry);
 }
 
+void sdlModFilesShow(const std::string& name);  // (sdl_mod_files.inc)
 void sdlDataGoTo(const std::string& dat, int e) {
+    if (dat == "imagefiles") return sdlDataCommitEdit(), sdlModFilesShow(dataOverlayName(uint32_t(e)));
     const int tab = datTabOf(dat);
     if (tab < 0 || tab >= dataTabCount()) return;
     DataModel& d = gSdlDataState;
@@ -1120,13 +1118,12 @@ struct SdlDataView final : draw::View {
             static_cast<draw::View&>(gSdlDataForm).focus();
         };
         gSdlDataEntry.onCancel = [] {  // Escape: the value stays as it was
-            gSdlDataState.editing = -1, sdlScriptCancel(), sdlOverlayCancel(), sdlNumberCancel();
+            gSdlDataState.editing = -1, sdlScriptCancel(), sdlNumberCancel();
             sdlDataHide(gSdlDataEntry);
         };
         gSdlDataEntry.onFocusLost = [] { sdlDataCommitEdit(); };
         gSdlDataEntry.onTab = [](bool back) {
             if (sdlScriptTyping()) return sdlScriptTab(back ? -1 : 1);
-            if (sdlOverlayTyping()) return sdlOverlayTab(back ? -1 : 1);
             if (sdlNumberTyping()) return sdlNumberTab(back ? -1 : 1);
             gSdlDataForm.editNeighbour(gSdlDataState.editing, back ? -1 : 1);
         };
@@ -1148,7 +1145,7 @@ struct SdlDataView final : draw::View {
         if (gSdlDataRevealDue && gSdlDataList.height() > 0) gSdlDataRevealDue = false, gSdlDataList.reveal(gSdlDataState.entry);
     }
     bool key(const draw::KeyEvent& e) override {
-        if (e.down && host() && host()->hasFocus(gSdlDataForm) && sdlButtonsKey(e)) return true;
+        if (e.down && host() && host()->hasFocus(gSdlDataForm) && (sdlButtonsKey(e) || sdlStepsKey(e) || sdlFrameKey(e))) return true;
         if (!e.down || !(e.mods & draw::kCtrl) || (e.mods & draw::kAlt)) return false;
         if (gSdlDataWorkspace.searchFocused()) return false;  // (the search box's own undo)
         if (int(e.key) == 'Z') return sdlDataUndo((e.mods & draw::kShift) != 0), true;
@@ -1199,7 +1196,7 @@ void sdlDataRepaint() {
 // A tab with this project closed (forgetProject): the number entry goes, and the model drops the project's tables.
 void sdlDataForgetProject(const EudProject* pr) {
     if (!pr || gSdlDataState.project != pr) return;
-    gSdlDataState.editing = -1, sdlScriptCancel(), sdlOverlayCancel();
+    gSdlDataState.editing = -1, sdlScriptCancel(), sdlNumberCancel();
     gSdlDataEntry.setVisible(false);
     dataForgetProject(pr);
     sdlDataRepaint();

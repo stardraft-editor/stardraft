@@ -60,7 +60,7 @@ using stardraft::iscript::Value;
 using datapics::drawGameImage;
 using Step = Steps::Step;
 
-// The commands as rows of the table: the name, and the column of each value: v Value, w after it, x X, y Y, g Go to; * the sounds of a list.
+// The commands as rows of the table: the name, and the column of each value: v Value, w after it, o under it, x X, y Y, g Go to; * the sounds of a list.
 struct Words {
     const char* op;
     const wchar_t* text;
@@ -114,8 +114,8 @@ const Words kWords[] = {
     {"imgul", L"Add image below", "vxy", 4},
     {"imgolorig", L"Add image on top, special offset", "v", 4},
     {"switchul", L"Add image below, special offset", "v", 4},
-    {"imgoluselo", L"Add image on top, by overlay", "vxy", 4},
-    {"imguluselo", L"Add image below, by overlay", "vxy", 4},
+    {"imgoluselo", L"Add image on top, by overlay", "voy", 4},
+    {"imguluselo", L"Add image below, by overlay", "voy", 4},
     {"imgulnextid", L"Add next image below", "xy", 4},
     {"sprol", L"Add sprite on top", "vxy", 4},
     {"sprul", L"Add sprite below", "vxy", 4},
@@ -123,7 +123,7 @@ const Words kWords[] = {
     {"lowsprul", L"Add sprite on lowest layer", "vxy", 4},
     {"grdsprol", L"Add sprite on open ground", "vxy", 4},
     {"spruluselo", L"Add sprite below, same direction", "vxy", 4},
-    {"sproluselo", L"Add sprite on top, by overlay", "vx", 4},
+    {"sproluselo", L"Add sprite on top, by overlay", "vo", 4},
     {"uflunstable", L"Create flingy", "v", 4},
     {"creategasoverlays", L"Add gas smoke", "v", 4},
     {"move", L"Move", "v", 5},
@@ -143,11 +143,51 @@ const Words* wordsOf(const std::string& op) {
 const char* datOf(Value v) {
     return v == Value::Image ? "images" : v == Value::Sprite ? "sprites" : v == Value::Sound ? "sfxdata" : v == Value::Weapon ? "weapons" : nullptr;
 }
+// The .dat that value `k` of a command names an entry of; nullptr: none.
+const char* datOf(const std::string& op, int k, Value v) { return op == "uflunstable" && k == 0 ? "flingy" : datOf(v); }
+// The names of a value that is one of a few (help: website/help/iscript-bin.html); none: it is a number.
+std::vector<ListPickItem> choicesOf(const std::string& op, int k) {
+    std::vector<ListPickItem> out;
+    const auto add = [&](int value, const std::wstring& name) { out.push_back({name, L"", std::to_string(value)}); };
+    if (op == "attackwith") add(1, tr(L"Ground weapon")), add(2, tr(L"Air weapon"));
+    else if (op == "setfldirect" || op == "setspawnframe") {
+        static const std::vector<std::string> none;
+        const DatField* f = nullptr;
+        for (const DatField& x : DatSchema::find("units")->fields)
+            if (x.name == "Unit Direction") f = &x;
+        const std::vector<std::string>& names = f ? f->valueNames : none;
+        for (int i = 0; i < 32 && i < int(names.size()); ++i) add(i, widen(names[size_t(i)]));
+    } else if (op == "creategasoverlays") {
+        for (int i = 0; i < 5; ++i) add(i, datEntryName("images", 430 + i));
+    } else if (k == 1 && (op == "imgoluselo" || op == "imguluselo" || op == "sproluselo")) {
+        int i = 0;
+        for (const wchar_t* name : {L"Attack overlay", L"Damage overlay", L"Special overlay", L"Landing dust overlay", L"Lift-Off overlay"}) add(i++, tr(name));
+    }
+    return out;
+}
+std::optional<int> numberOf(const std::string& s);
+// What a number is in a unit that says more, for after it.
+std::wstring noteOf(const std::string& op, const std::vector<std::string>& args, int v) {
+    const auto turn = [](int n) {
+        std::wstring s = std::to_wstring(n * 360 / 256);
+        if (const int part = n * 36000 / 256 % 100) s += L"." + std::to_wstring(part / 10) + (part % 10 ? std::to_wstring(part % 10) : L"");
+        return s + L"\x00B0";
+    };
+    if (op == "randcondjmp") return L"= " + std::to_wstring((v + 1) * 100 / 256) + L"%";
+    if (op == "turncwise" || op == "turnccwise" || op == "turnrand") return L"= " + turn(v * 8);
+    if (op == "setflspeed") return widen(stardraft::datConvertedText("flingy", "Speed", v));
+    if (op == "move" || op == "attkshiftproj" || op == "trgtrangecondjmp") return tr(L"pixels");
+    if ((op == "trgtarccondjmp" || op == "curdirectcondjmp") && args.size() > 1)
+        if (const auto a = numberOf(args[0]), b = numberOf(args[1]); a && b) return L"= " + turn(*a) + L" \x00B1 " + turn(*b);
+    return L"";
+}
 std::optional<int> numberOf(const std::string& s) {
     char* end = nullptr;
     const long v = std::strtol(s.c_str(), &end, s.find_first_of("xX") != std::string::npos ? 16 : 10);
     return s.empty() || !end || *end ? std::nullopt : std::optional<int>(int(v));
 }
+
+std::wstring valueText(const std::string& op, int k, Value v, const std::string& arg);
 
 // What the tab shows. A step is known by its place in `flow`: a change can move the lines of the text.
 struct State {
@@ -285,11 +325,15 @@ std::wstring labelText(const std::string& label) {
     const auto a = g.startsAt.find(label);
     return a != g.startsAt.end() ? std::wstring(tr(kAnimNames[a->second])) : widen(label);
 }
-std::wstring valueText(Value v, const std::string& arg) {
+std::wstring valueText(Value v, const std::string& arg) { return valueText("", 0, v, arg); }
+std::wstring valueText(const std::string& op, int k, Value v, const std::string& arg) {
     if (v == Value::Label) return labelText(arg);
     const auto n = numberOf(arg);
     if (!n) return widen(arg);
-    if (const char* dat = datOf(v)) {
+    for (const ListPickItem& it : choicesOf(op, k))
+        if (it.value == std::to_string(*n)) return it.label;
+    if (op == "attackwith") return tr(L"Air weapon");  // (all but 1)
+    if (const char* dat = datOf(op, k, v)) {
         const std::wstring name = *n >= 0 && *n < datEntries(dat) ? datEntryName(dat, *n) : L"";
         return name.empty() ? L"#" + std::to_wstring(*n) : name;
     }
@@ -305,7 +349,7 @@ std::wstring lineText(const Step& s) {
     stardraft::iscript::valuesOf(s.op, int(s.args.size()) - 1, kinds);
     const bool list = w && w->cells[0] == '*';
     for (size_t k = list ? 1 : 0; k < s.args.size(); ++k)
-        out += (k > (list ? 1u : 0u) ? L", " : L"  ") + valueText(list ? Value::Sound : k < kinds.size() ? kinds[k] : Value::Number, s.args[k]);
+        out += (k > (list ? 1u : 0u) ? L", " : L"  ") + valueText(list ? "" : s.op, int(k), list ? Value::Sound : k < kinds.size() ? kinds[k] : Value::Number, s.args[k]);
     return out;
 }
 
@@ -328,15 +372,39 @@ void setValue(int step, int k, const std::string& value) {
     if (step >= int(g.flow.size()) || k >= int(g.flow[size_t(step)].args.size()) || g.flow[size_t(step)].args[size_t(k)] == value) return;
     change([&](Steps& s) { s.setValue(g.flow[size_t(step)].line, k, value); }, step);
 }
+// A number `by` higher, in its range.
+void stepValue(int step, int k, int by) {
+    refresh();
+    int least = 0, most = 0;
+    if (!there(step, k) || !stardraft::iscript::valueRange(g.flow[size_t(step)].op, k, least, most)) return;
+    const auto n = numberOf(g.flow[size_t(step)].args[size_t(k)]);
+    if (n) setValue(step, k, std::to_string(std::clamp(int(least < 0 && *n > most ? *n - 256 : *n) + by, least, most)));
+}
+// The list of a value that is an entry of a .dat, or one of a few.
+bool chooseValue(const std::string& op, int k, Value v, const std::string& now, std::string& picked, draw::Rect box) {
+    const char* dat = datOf(op, k, v);
+    const std::wstring title = dat ? tr(v == Value::Image ? L"Image" : v == Value::Sprite ? L"Sprite" : v == Value::Weapon ? L"Weapon" : v == Value::Sound ? L"Sound" : L"Flingy") : tr(L"Value");
+    const auto n = numberOf(now);
+    return sdlChoose(title, dat ? entryItems(dat) : choicesOf(op, k), n ? std::to_string(*n) : now, picked, box);
+}
 void pickEntry(int step, int k, Value v, draw::Rect box) {
     refresh();
     if (!there(step, k)) return;
     std::string picked;
-    const std::string now = g.flow[size_t(step)].args[size_t(k)];
-    const auto n = numberOf(now);
-    if (sdlChoose(tr(v == Value::Image ? L"Image" : v == Value::Sprite ? L"Sprite" : v == Value::Weapon ? L"Weapon" : L"Sound"), entryItems(datOf(v)),
-                  n ? std::to_string(*n) : now, picked, box))
-        setValue(step, k, picked);
+    if (chooseValue(g.flow[size_t(step)].op, k, v, g.flow[size_t(step)].args[size_t(k)], picked, box)) setValue(step, k, picked);
+}
+// The step that a label is before: in this animation, else in the one that has it.
+void goToLabel(const std::string& label) {
+    refresh();
+    const auto find = [&](const std::vector<Step>& flow) {
+        for (int i = 0; i < int(flow.size()); ++i)
+            if (flow[size_t(i)].kind == Step::Label && flow[size_t(i)].op == label) return i;
+        return -1;
+    };
+    int at = find(g.flow);
+    for (int a = 0; at < 0 && a < int(std::size(kAnimNames)); ++a)
+        if (find(g.steps.flow(a)) >= 0) play(a), refresh(), at = find(g.flow);
+    if (at >= 0) select(at), gSdlDataForm.invalidate();
 }
 // Where a step goes to: an animation of the script, or a step of this one (which gets a label).
 void pickTarget(int step, int k, draw::Rect box) {
@@ -348,7 +416,7 @@ void pickTarget(int step, int k, draw::Rect box) {
     for (const std::string& l : g.steps.labels())
         if (!g.startsAt.count(l)) items.push_back({widen(l), tr(L"Labels"), "=" + l});
     for (int i = 0; i < int(g.flow.size()); ++i)
-        if (const Step& s = g.flow[size_t(i)]; s.line >= 0 && s.kind != Step::Label && !(i && g.flow[size_t(i) - 1].kind == Step::Label))
+        if (const Step& s = g.flow[size_t(i)]; !gSdlChooseStep.on && s.line >= 0 && s.kind != Step::Label && !(i && g.flow[size_t(i) - 1].kind == Step::Label))
             items.push_back({lineText(s), tr(L"Steps"), std::to_string(i)});
     std::string picked;
     if (!sdlChoose(tr(L"Go to"), items, "=" + g.flow[size_t(step)].args[size_t(k)], picked, box)) return;
@@ -366,22 +434,42 @@ void labelChange(const std::function<bool(Steps&, std::string&)>& f, int step) {
     if (!f(s, err)) return setMessage(widen(err));
     change([&](Steps& t) { t = s; }, step);
 }
-void addLabel() {
+// A line of text in a pop-out under `box`; what is wrong with it shows while it is typed. False: nothing new.
+bool askLine(const std::wstring& title, std::string& text, draw::Rect box, std::function<std::string(const std::string&)> problem) {
+    ValuePopSpec spec;
+    spec.type = "Text", spec.title = title, spec.initial = text;
+    spec.problem = [&](const std::string& t) { return t.empty() || t == text ? std::wstring() : widen(problem(t)); };
+    std::string typed;
+    if (!shellEditValue(gSdlDataForm, box, spec, typed) || typed.empty() || typed == text) return false;
+    return text = typed, true;
+}
+void addLabel(draw::Rect box) {
     refresh();
     int at = g.step >= 0 ? g.step : 0;
     while (at < int(g.flow.size()) && (g.flow[size_t(at)].line < 0 || (at == 0 && g.flow[0].kind == Step::Label))) ++at;  // (after the animation's own)
     if (!there(at)) return;
-    std::wstring name;
-    if (prompt(tr(L"New label"), name) && !name.empty())
-        labelChange([&](Steps& s, std::string& err) { return s.addLabel(g.flow[size_t(at)].line, narrow(name), err); }, at);
+    std::string name;
+    const auto add = [&](Steps& s, std::string& err) { return s.addLabel(g.flow[size_t(at)].line, name, err); };
+    if (askLine(tr(L"New label"), name, box, [&](const std::string& t) {
+            std::string err;
+            Steps s = g.steps;
+            s.addLabel(g.flow[size_t(at)].line, t, err);
+            return err;
+        }))
+        labelChange(add, at);
 }
-void renameLabel(int i) {
+void renameLabel(int i, draw::Rect box) {
     refresh();
     if (!there(i) || g.flow[size_t(i)].kind != Step::Label) return;
     const std::string was = g.flow[size_t(i)].op;
-    std::wstring name = widen(was);
-    if (prompt(tr(L"Rename label"), name) && !name.empty() && narrow(name) != was)
-        labelChange([&](Steps& s, std::string& err) { return s.renameLabel(was, narrow(name), err); }, i);
+    std::string name = was;
+    if (askLine(tr(L"Rename label"), name, box, [&](const std::string& t) {
+            std::string err;
+            Steps s = g.steps;
+            s.renameLabel(was, t, err);
+            return err;
+        }))
+        labelChange([&](Steps& s, std::string& err) { return s.renameLabel(was, name, err); }, i);
 }
 void removeLabel(int i) {
     refresh();
@@ -398,11 +486,18 @@ void addStep(draw::Rect box) {
     if (!sdlChoose(tr(L"Add step"), items, "", op, box)) return;
     std::vector<Value> kinds;
     stardraft::iscript::valuesOf(op, 1, kinds);
-    std::string line = op;
-    if (op == "playsndrand" || op == "attackmelee") line += " 1 0";
+    std::string line = op, value = "0";
+    const bool list = op == "playsndrand" || op == "attackmelee";
+    if (const Value v = list ? Value::Sound : kinds.empty() ? Value::Number : kinds[0]; (list || !kinds.empty()) && (datOf(op, 0, v) || !choicesOf(op, 0).empty()))
+        if (!chooseValue(op, 0, v, "0", value, box)) return;  // (what it is about: no step without it)
+    if (list) line += " 1 " + value;
     else
-        for (const Value v : kinds) line += v == Value::Label ? " " + g.steps.start(g.anim) : v == Value::Ticks ? " 2" : " 0";
+        for (size_t k = 0; k < kinds.size(); ++k)
+            line += kinds[k] == Value::Label ? " " + g.steps.start(g.anim) : kinds[k] == Value::Ticks ? " 2" : " " + (k == 0 || op == "playsndbtwn" ? value : std::string("0"));
+    refresh();
+    const int before = int(g.flow.size());
     insertAfter(g.step >= 0 ? g.step : endStep(), {line});
+    if (!kinds.empty() && kinds[0] == Value::Label && int(g.flow.size()) > before) pickTarget(g.step, 0, box);
 }
 // What an animation does at its end.
 void pickLast(int step, draw::Rect box) {
@@ -426,7 +521,7 @@ void changeSounds(int step, int k, bool add) {
     for (const std::string& one : sounds) line += " " + one;
     change([&](Steps& t) { t.setCommand(s.line, line); }, step);
 }
-void editRaw(int step) {
+void editRaw(int step, draw::Rect box) {
     refresh();
     if (!there(step)) return;
     const Step s = g.flow[size_t(step)];
@@ -436,8 +531,12 @@ void editRaw(int step) {
         t = s.op;
         for (const std::string& a : s.args) t += " " + a;
     }
-    std::wstring w = widen(t);
-    if (prompt(tr(L"Step"), w) && narrow(w) != t) change([&](Steps& x) { x.setCommand(s.line, narrow(w)); }, step);
+    if (askLine(tr(L"Step"), t, box, [&](const std::string& typed) {
+            Steps x = g.steps;
+            x.setCommand(s.line, typed);
+            return narrow(dataScriptCheck(x.text()));
+        }))
+        change([&](Steps& x) { x.setCommand(s.line, t); }, step);
 }
 void moveStep(int from, int to) {  // `to`: its place without it
     refresh();
@@ -453,6 +552,69 @@ void moveStep(int from, int to) {  // `to`: its place without it
     change([&](Steps& s) { s.move(own, line); }, before > from ? before - 1 : before);
 }
 
+// What can be done with a step: the row's icons, its menu and the keys.
+enum class StepDo { Duplicate, Cut, Copy, Paste, Up, Down, Remove };
+struct {
+    std::string line;
+    std::wstring of;  // the mod it is of (its images and sounds are numbers there)
+} gStepClip;
+bool stepCan(StepDo what, int i) {
+    if (what == StepDo::Paste) return !gStepClip.line.empty() && gStepClip.of == sdlButtonSource();
+    if (!there(i) || g.flow[size_t(i)].line < 0) return false;
+    const Step& s = g.flow[size_t(i)];
+    if (s.kind == Step::Label) return what == StepDo::Remove;
+    if (last(s) || (s.kind == Step::Raw && !s.whole)) return false;
+    return (what != StepDo::Up || i > 1) && (what != StepDo::Down || (i + 1 < int(g.flow.size()) && !last(g.flow[size_t(i) + 1])));
+}
+void stepDo(StepDo what, int i) {
+    refresh();
+    if (!stepCan(what, i)) return;
+    if (what == StepDo::Paste) return insertAfter(i >= 0 ? i : endStep(), {gStepClip.line});
+    const Step s = g.flow[size_t(i)];
+    std::string t = s.kind == Step::Raw ? s.raw : s.op;
+    if (s.kind != Step::Raw)
+        for (const std::string& a : s.args) t += " " + a;
+    if (s.kind == Step::Label) return removeLabel(i);
+    switch (what) {
+    case StepDo::Duplicate: return insertAfter(i, {t});
+    case StepDo::Copy: return gStepClip = {t, sdlButtonSource()}, setMessage(tr(L"Copied the step"));
+    case StepDo::Cut: gStepClip = {t, sdlButtonSource()}; [[fallthrough]];
+    case StepDo::Remove: return change([&](Steps& x) { x.remove(s.line); }, std::max(0, i - 1));
+    case StepDo::Up: return moveStep(i, i - 1);
+    case StepDo::Down: return moveStep(i, i + 1);
+    default: return;
+    }
+}
+void stepMenu(draw::Point at, int i, draw::Rect row) {
+    struct Item {
+        const wchar_t *label, *keys;
+        UiIcon icon;
+        StepDo what;
+    };
+    static const Item all[] = {{L"Duplicate", L"Ctrl+D", UiIcon::Duplicate, StepDo::Duplicate}, {L"Cut", L"Ctrl+X", UiIcon::Cut, StepDo::Cut},
+                               {L"Copy", L"Ctrl+C", UiIcon::Copy, StepDo::Copy},                {L"Paste", L"Ctrl+V", UiIcon::Paste, StepDo::Paste},
+                               {L"Move up", L"Alt+Up", UiIcon::MoveUp, StepDo::Up},             {L"Move down", L"Alt+Down", UiIcon::MoveDown, StepDo::Down},
+                               {L"Remove", L"Del", UiIcon::Delete, StepDo::Remove}};
+    refresh();
+    if (!there(i)) return;
+    select(i);
+    std::vector<kit::MenuItem> items;
+    const auto add = [&](const wchar_t* label, UiIcon icon, bool on, std::function<void()> run) {
+        items.emplace_back();
+        items.back().label = tr(label), items.back().icon = int(icon), items.back().enabled = on, items.back().run = std::move(run);
+    };
+    const bool label = g.flow[size_t(i)].kind == Step::Label;
+    if (label) add(L"Rename label", UiIcon::Edit, g.flow[size_t(i)].line >= 0, [i, row] { renameLabel(i, row); });
+    for (const Item& it : all) {
+        if (label && it.what != StepDo::Paste && it.what != StepDo::Remove) continue;
+        add(it.label, it.icon, stepCan(it.what, i), [what = it.what, i] { stepDo(what, i); });
+        items.back().shortcut = it.keys;
+    }
+    if (!label && g.flow[size_t(i)].kind != Step::GoesOn) add(L"Edit as text", UiIcon::Edit, g.flow[size_t(i)].line >= 0, [i, row] { editRaw(i, row); });
+    gSdlDataForm.invalidate();
+    sdlPopupMenu(gSdlDataForm, at, std::move(items), L"IScript");
+}
+
 // --- The table ---
 
 // The thumbnail of frame `frame` in `r`.
@@ -466,10 +628,26 @@ void drawThumb(draw::Canvas& c, draw::Rect r, int frame) {
     drawGameImage(c, g.image, f, flip, gImagePlayer.owner, (r.left + r.right) / 2, (r.top + r.bottom) / 2, std::min(2.0f, float(r.height()) / float(std::max(grp->width, grp->height)) * 1.4f));
     c.popClip();
 }
-// A cell with a value: flat text, a box under the mouse. A click types a number, or picks an entry or a target.
-void valueCell(draw::Canvas& c, draw::Rect r, int step, int k, Value v, const std::string& arg, draw::Color color) {
-    const bool hot = sdlFormHot(r), picks = v == Value::Label || datOf(v);
-    const std::wstring whole = valueText(v, arg);
+// A cell with a value: flat text, a box under the mouse. A click types a number, or picks an entry or a target; the wheel
+// steps it. Under the mouse are also the way to what it names, and a sound's Play.
+void valueCell(draw::Canvas& c, draw::Rect r, int step, int k, Value v, const std::string& op, const std::string& arg, draw::Color color) {
+    const bool hot = sdlFormHot(r), picks = v == Value::Label || datOf(op, k, v) || !choicesOf(op, k).empty();
+    const std::wstring whole = valueText(op, k, v, arg);
+    const char* dat = datOf(op, k, v);
+    if (const auto n = numberOf(arg); hot && picks && (v == Value::Label || (dat && n && *n >= 0 && *n < datEntries(dat)))) {
+        const int iw = scale(stardraft::kit::kIconBox), iy = (r.top + r.bottom - iw) / 2;
+        const auto button = [&](UiIcon icon, std::function<void()> go, const std::wstring& tip) {
+            sdlx::iconButton(c, {r.right - iw, iy, r.right, iy + iw}, icon, std::move(go), tip, kitpaint::Tone::Primary);
+            r.right -= iw;
+        };
+        if (v == Value::Label) button(UiIcon::OpenExternal, [arg] { goToLabel(arg); }, tr(L"Go to this step"));
+        else button(UiIcon::OpenExternal, [d = std::string(dat), n = *n] { sdlDataGoTo(d, n); }, tr(L"Open this entry"));
+        if (v == Value::Sound) {
+            bool playing = false;
+            sdlSfxPlayed(*n, playing);
+            button(playing ? UiIcon::Pause : UiIcon::Play, [n = *n] { sdlSfxToggle(n), gSdlDataForm.invalidate(); }, tr(playing ? L"Pause" : L"Play"));
+        }
+    }
     const std::wstring text = v == Value::Sound ? whole.substr(whole.find_last_of(L'\\') + 1) : whole;  // (a sound: its file without the folders)
     draw::Rect t{r.left + scale(6), r.top, r.right - scale(4), r.bottom};
     if (picks) {
@@ -477,14 +655,16 @@ void valueCell(draw::Canvas& c, draw::Rect r, int step, int k, Value v, const st
             kitpaint::drawPickFace(c, r, L"", false, true);
             t.right -= scale(18);
         }
-        if (const auto n = numberOf(arg); n && datOf(v) && datHasIcons(datOf(v)))
-            if (const draw::Image icon = sdlDataImage(dataRefPicture(datOf(v), uint32_t(*n)))) {
+        if (const auto n = numberOf(arg); n && dat && datHasIcons(dat))
+            if (const draw::Image icon = sdlDataImage(dataRefPicture(dat, uint32_t(*n)))) {
                 const int s = scale(18), iy = (r.top + r.bottom - s) / 2;
                 c.fitted(icon, {t.left, iy, t.left + s, iy + s});
                 t.left += s + scale(6);
             }
         c.text(t, text, color, draw::kMiddle | draw::kEllipsis);
-        sdlFormArea(r, [step, k, v, r] { v == Value::Label ? pickTarget(step, k, r) : pickEntry(step, k, v, r); }, text != whole || c.measure(text) > t.width() ? whole : L"", true);
+        const auto pick = [step, k, v](draw::Rect box) { v == Value::Label ? pickTarget(step, k, box) : pickEntry(step, k, v, box); };
+        sdlFormArea(r, [pick, r] { pick(r); }, text != whole || c.measure(text) > t.width() ? whole : L"", true);
+        sdlFormStep([pick, r](int by, int) { sdlStepPick(pick, r, by); });
         return;
     }
     const bool typed = g.typing == step && g.typingValue == k;
@@ -493,6 +673,17 @@ void valueCell(draw::Canvas& c, draw::Rect r, int step, int k, Value v, const st
     else c.text(t, text, color, draw::kMiddle | draw::kEllipsis);
     g.boxes.push_back({r, step, k});
     sdlFormAreaCursor(r, [step, k] { typeValue(step, k); }, L"", draw::Cursor::IBeam);
+    if (!numberOf(arg)) return;  // (aice: a calculation)
+    sdlFormStep([step, k](int by, int mods) { stepValue(step, k, (mods & draw::kShift ? 10 : 1) * by); });
+    if (typed || !hot) return;
+    draw::Rect up, down;
+    kitpaint::numberArrowHalves(r, up, down);
+    kitpaint::drawNumberArrows(c, r, true, sdlFormHot(up), sdlFormHot(down));
+    for (int way = 0; way < 2; ++way)
+        sdlFormArea(way ? down : up, [step, k, way] {
+            draw::Host* h = gSdlDataForm.host();
+            stepValue(step, k, (h && (h->modifiers() & draw::kShift) ? 10 : 1) * (way ? -1 : 1));
+        }, L"", false);
 }
 
 void paintSteps(draw::Canvas& c, const kitpaint::FormLayout& l, int& y) {
@@ -514,7 +705,8 @@ void paintSteps(draw::Canvas& c, const kitpaint::FormLayout& l, int& y) {
         kinds.clear();
         if (w) stardraft::iscript::valuesOf(s.op, int(s.args.size()) - 1, kinds);
         const bool range = s.op == "playsndbtwn";  // (two sounds: a line for each)
-        const int lines = list ? std::max(1, int(s.args.size()) - 1) : range ? 2 : 1;
+        const bool under = w && !raw && std::strchr(w->cells, 'o');  // (an overlay, under the image)
+        const int lines = list ? std::max(1, int(s.args.size()) - 1) : range || under ? 2 : 1;
         const draw::Rect r{x0, y, l.colRight, y + lines * rowH};
         const bool hot = sdlFormHot(r);
         if (label) c.fill({r.left, r.top, r.right, r.bottom}, kPanel);
@@ -530,6 +722,7 @@ void paintSteps(draw::Canvas& c, const kitpaint::FormLayout& l, int& y) {
             select(i);
             gSdlDataForm.invalidate();
         }, s.kind == Step::Command ? widen(s.op) : L"", true);
+        sdlFormMenu([i, r](draw::Point at) { stepMenu(at, i, r); });
         if (!end && !label) sdlReorderRow(c, "script", r, i, [](int from, int to) { moveStep(from, to); });
         else {  // (it stays, but the others go round it)
             auto& rows = gSdlReorder.rows["script"];
@@ -555,17 +748,18 @@ void paintSteps(draw::Canvas& c, const kitpaint::FormLayout& l, int& y) {
         if (s.kind == Step::GoesOn) {
             draw::Rect q = cell(ColTo);
             c.text({q.left + scale(6), q.top, q.right, q.bottom}, labelText(s.op), kDim, draw::kMiddle | draw::kEllipsis);
+            if (sdlFormHot(q)) sdlx::iconButton(c, {q.right - iw, y + (rowH - iw) / 2, q.right, y + (rowH - iw) / 2 + iw}, UiIcon::OpenExternal, [label = s.op] { goToLabel(label); }, tr(L"Go to this step"), kitpaint::Tone::Primary);
         }
         if (list) {
-            for (int k = 1; k < int(s.args.size()); ++k) valueCell(c, cell(ColValue, k - 1), i, k, Value::Sound, s.args[size_t(k)], kText);
+            for (int k = 1; k < int(s.args.size()); ++k) valueCell(c, cell(ColValue, k - 1), i, k, Value::Sound, "", s.args[size_t(k)], kText);
         } else {
             for (size_t k = 0; k < cells.size() && k < s.args.size() && k < kinds.size(); ++k) {
                 const char to = cells[k];
-                draw::Rect q = cell(to == 'x' ? ColX : to == 'y' ? ColY : to == 'g' ? ColTo : ColValue, range ? int(k) : 0);
-                const bool wide = kinds[k] == Value::Label || datOf(kinds[k]) || to == 'x' || to == 'y';
+                draw::Rect q = cell(to == 'x' ? ColX : to == 'y' ? ColY : to == 'g' ? ColTo : ColValue, range ? int(k) : to == 'o' ? 1 : 0);
+                const bool flip = s.op == "setflipstate", wide = flip || kinds[k] == Value::Label || datOf(s.op, int(k), kinds[k]) || !choicesOf(s.op, int(k)).empty() || to == 'x' || to == 'y';
                 const bool frame = kinds[k] == Value::Frames && (s.op == "playfram" || s.op == "playframtile");
                 if (!wide) {  // a number, and what is after it
-                    const int nw = scale(52);
+                    const int nw = scale(58);
                     if (to == 'w') {
                         c.text({q.left + nw, q.top, q.left + nw + scale(16), q.bottom}, s.op == "waitrand" ? tr(L"to") : L"\x00B1", kDim, draw::kMiddle | draw::kCenter);
                         q.left += nw + scale(16);
@@ -575,8 +769,17 @@ void paintSteps(draw::Canvas& c, const kitpaint::FormLayout& l, int& y) {
                         if (const auto f = numberOf(s.args[k])) drawThumb(c, {q.right + scale(4), y + 1, q.right + scale(4) + rowH, y + rowH - 1}, *f);
                     if (kinds[k] == Value::Ticks && (to == 'w' || cells == "v"))
                         c.text({q.left + scale(12) + c.measure(valueText(kinds[k], s.args[k])), q.top, cell(ColValue).right, q.bottom}, g.typing == i ? L"" : valueText(kinds[k], s.args[k]) == L"1" ? tr(L"tick") : tr(L"ticks"), kDim, draw::kMiddle);
+                    if (const auto n = numberOf(s.args[k]); n && (k + 1 == cells.size() || cells[k + 1] == 'g'))
+                        if (const std::wstring note = noteOf(s.op, s.args, *n); !note.empty())
+                            c.text({q.right + scale(6), q.top, cell(ColValue).right, q.bottom}, note, kDim, draw::kMiddle | draw::kEllipsis);
                 }
-                valueCell(c, q, i, int(k), kinds[k], s.args[k], kText);
+                if (const auto n = numberOf(s.args[k]); flip && n) {
+                    const int bx = scale(14), by = (q.top + q.bottom - bx) / 2;
+                    kitpaint::drawCheckMark(c, {q.left + scale(6), by, q.left + scale(6) + bx, by + bx}, *n & 1, sdlFormHot(q), true);
+                    sdlFormArea({q.left, q.top, q.left + scale(26), q.bottom}, [i, k, on = *n & 1] { setValue(i, int(k), on ? "0" : "1"); }, L"", true);
+                    continue;
+                }
+                valueCell(c, q, i, int(k), kinds[k], s.op, s.args[k], kText);
             }
         }
         if (hot && s.line >= 0) {  // what a row can do
@@ -584,23 +787,13 @@ void paintSteps(draw::Canvas& c, const kitpaint::FormLayout& l, int& y) {
             const int ax = q.right - 2 * iw, ay = y + (rowH - iw) / 2;
             const draw::Rect one{ax, ay, ax + iw, ay + iw}, two{ax + iw, ay, ax + 2 * iw, ay + iw};
             if (label) {
-                sdlx::iconButton(c, one, UiIcon::Edit, [i] { renameLabel(i); }, tr(L"Rename label"));
+                sdlx::iconButton(c, one, UiIcon::Edit, [i, r] { renameLabel(i, r); }, tr(L"Rename label"));
                 sdlx::iconButton(c, two, UiIcon::Close, [i] { removeLabel(i); }, tr(L"Remove label"), kitpaint::Tone::Danger);
             } else if (end) sdlx::iconButton(c, two, UiIcon::Replace, [i, r] { pickLast(i, r); }, tr(L"Change the last step"));
-            else if (raw) sdlx::iconButton(c, one, UiIcon::Edit, [i] { editRaw(i); }, tr(L"Edit step"));
+            else if (raw) sdlx::iconButton(c, one, UiIcon::Edit, [i, r] { editRaw(i, r); }, tr(L"Edit step"));
             else if (list) sdlx::iconButton(c, one, UiIcon::Add, [i] { changeSounds(i, 0, true); }, tr(L"Add sound"));
-            else if (!label) sdlx::iconButton(c, one, UiIcon::Duplicate, [i] {
-                refresh();
-                if (!there(i)) return;
-                std::string t = g.flow[size_t(i)].op;
-                for (const std::string& a : g.flow[size_t(i)].args) t += " " + a;
-                insertAfter(i, {t});
-            }, tr(L"Duplicate step"));
-            if (!end && !label) sdlx::iconButton(c, two, UiIcon::Close, [i] {
-                refresh();
-                if (!there(i)) return;
-                change([&](Steps& t) { t.remove(g.flow[size_t(i)].line); }, std::max(0, i - 1));
-            }, tr(L"Remove step"), kitpaint::Tone::Danger);
+            else if (!label) sdlx::iconButton(c, one, UiIcon::Duplicate, [i] { stepDo(StepDo::Duplicate, i); }, tr(L"Duplicate step"));
+            if (!end && !label) sdlx::iconButton(c, two, UiIcon::Close, [i] { stepDo(StepDo::Remove, i); }, tr(L"Remove step"), kitpaint::Tone::Danger);
             for (int k = 2; list && k < int(s.args.size()); ++k)
                 sdlx::iconButton(c, {two.left, two.top + (k - 1) * rowH, two.right, two.bottom + (k - 1) * rowH}, UiIcon::Remove, [i, k] { changeSounds(i, k, false); }, tr(L"Remove sound"));
         }
@@ -748,17 +941,39 @@ void pickAnimation(draw::Rect box) {
 
 }  // namespace scriptsview
 
+// The keys while the form has the focus on the IScript tab: a step's commands.
+bool sdlStepsKey(const draw::KeyEvent& e) {
+    using scriptsview::StepDo;
+    if (dataState().datTab != scriptsTab() || gSdlDataEntry.visible() || scriptsview::g.id != dataState().entry) return false;
+    const bool ctrl = (e.mods & draw::kCtrl) != 0, alt = (e.mods & draw::kAlt) != 0, shift = (e.mods & draw::kShift) != 0;
+    StepDo what;
+    if (ctrl && !alt && !shift && int(e.key) == 'D') what = StepDo::Duplicate;
+    else if (ctrl && !alt && !shift && int(e.key) == 'C') what = StepDo::Copy;
+    else if (ctrl && !alt && !shift && int(e.key) == 'X') what = StepDo::Cut;
+    else if (ctrl && !alt && !shift && int(e.key) == 'V') what = StepDo::Paste;
+    else if (!ctrl && alt && e.key == draw::Key::Up) what = StepDo::Up;
+    else if (!ctrl && alt && e.key == draw::Key::Down) what = StepDo::Down;
+    else if (!ctrl && !alt && !shift && e.key == draw::Key::Delete) what = StepDo::Remove;
+    else return false;
+    scriptsview::stepDo(what, scriptsview::g.step);
+    return true;
+}
 bool sdlScriptTyping() { return scriptsview::g.typing >= 0; }
 void sdlScriptCancel() { scriptsview::g.typing = -1; }
 // The typed value goes in; what is wrong with it is in the status.
 bool sdlScriptCommit() {
     using namespace scriptsview;
     const int step = std::exchange(g.typing, -1);
-    const std::string text = narrow(gSdlDataEntry.text());
+    std::string text = narrow(gSdlDataEntry.text());
     sdlDataHide(gSdlDataEntry);
     const size_t from = text.find_first_not_of(" \t"), to = text.find_last_not_of(" \t");
     if (from == std::string::npos || dataState().datTab != scriptsTab() || dataState().entry != g.id) return true;
-    setValue(step, g.typingValue, text.substr(from, to - from + 1));
+    text = text.substr(from, to - from + 1);
+    int least = 0, most = 0;
+    refresh();
+    if (const auto n = numberOf(text); n && there(step, g.typingValue) && stardraft::iscript::valueRange(g.flow[size_t(step)].op, g.typingValue, least, most))
+        if (*n < least || *n > (least < 0 ? 255 : most)) text = std::to_string(std::clamp(*n, least, most));
+    setValue(step, g.typingValue, text);
     return true;
 }
 void sdlScriptTab(int by) {
@@ -870,7 +1085,7 @@ void sdlPaintScriptsForm(draw::Canvas& c, int& y) {
     sdlScriptTextRefresh(id, there(g.step) ? g.flow[size_t(g.step)].line + 1 : 0);
     const int addY = y + scale(4);
     sdlx::smallButton(c, l.x0, addY, l.rowH, tr(L"Add step"), [x0 = l.x0, addY, h = l.rowH] { addStep({x0, addY, x0 + scale(280), addY + h}); });
-    sdlx::smallButton(c, l.x0 + c.measure(tr(L"Add step")) + scale(28), addY, l.rowH, tr(L"Add label"), [] { addLabel(); }, tr(L"Add a label before the selected step"));
+    sdlx::smallButton(c, l.x0 + c.measure(tr(L"Add step")) + scale(28), addY, l.rowH, tr(L"Add label"), [box = draw::Rect{l.x0 + c.measure(tr(L"Add step")) + scale(28), addY, l.x0 + c.measure(tr(L"Add step")) + scale(308), addY + l.rowH}] { addLabel(box); }, tr(L"Add a label before the selected step"));
     y = addY + l.rowH + scale(14);
     if (l.twoCol) y = std::max(y, py);
     else if (g.image >= 0) y = frames(y);

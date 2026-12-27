@@ -49,19 +49,7 @@ int sdlPaintGraphics(draw::Canvas& c, int y, int colRight, int labelW) {
             if (sdlChoose(tr(L"Layer"), items, gDataArt.layer, picked, box)) gDataArt.layer = picked, gSdlDataForm.invalidate();
         });
         y += l.rowH;
-        // The frame: a slider, with the one before and after at its ends.
-        sdlx::fieldLabel(c, l, y, tr(L"Frame"), false);
-        const std::wstring at = std::to_wstring(a.frame) + L" / " + std::to_wstring(std::max(0, frames - 1));
-        const int numW = c.measure(L"0000 / 0000"), x0 = l.x0 + l.labelW + scale(8), x1 = std::min(colRight, x0 + scale(260)) - numW - scale(16), cy = y + l.rowH / 2;
-        if (x1 - x0 > scale(40)) {
-            const draw::Rect track{x0 - scale(8), y, x1 + scale(8), y + l.rowH};
-            kitpaint::drawSliderFace(c, x0, x1, cy, frames > 1 ? float(a.frame) / float(frames - 1) : 0.0f, sdlFormHot(track));
-            sdlFormDrag(track, [x0, x1, frames](draw::Point p) {
-                gDataArt.frame = std::clamp(int(std::lround(double(p.x - x0) * (frames - 1) / std::max(1, x1 - x0))), 0, std::max(0, frames - 1));
-                gSdlDataForm.invalidate();
-            }, nullptr, L"", draw::Cursor::Hand, [] {});
-        }
-        c.text({x1 + scale(16), y, x1 + scale(16) + numW, y + l.rowH}, at, kDim, draw::kMiddle);
+        sdlx::frameSlider(c, l, y, colRight, "art frame", a.frame, frames);
         y += l.rowH + scale(4);
         // The picture, on the checks of a see-through one.
         const draw::Rect box{l.x0, y, l.x0 + side, y + side};
@@ -168,6 +156,26 @@ void sdlIconMenu(draw::Point at, int icon, std::function<void(int)> take) {
     sdlPopupMenu(gSdlDataForm, at, std::move(items), L"Command icons");
 }
 
+// The menu of an icon or a wireframe in the grid of all.
+struct SdlPictureMenu {
+    bool there = true, resets = false;
+    std::function<void()> replace, save, reset;
+};
+void sdlPictureMenu(draw::Point at, int entry, SdlPictureMenu m, const wchar_t* name) {
+    std::vector<kit::MenuItem> items;
+    const auto add = [&](const std::wstring& label, UiIcon icon, bool on, std::function<void()> run) {
+        items.emplace_back();
+        items.back().label = label, items.back().icon = int(icon), items.back().enabled = on, items.back().run = std::move(run);
+    };
+    add(tr(L"Replace\x2026"), UiIcon::Open, m.there, std::move(m.replace));
+    add(tr(L"Export\x2026"), UiIcon::Save, m.there, std::move(m.save));
+    if (m.resets) add(tr(L"Reset"), UiIcon::Undo, true, std::move(m.reset));
+    add(tr(L"Copy number"), UiIcon::Copy, true, [entry] {
+        if (draw::Host* h = gSdlDataForm.host()) h->setClipboardText(std::to_string(entry));
+    });
+    sdlPopupMenu(gSdlDataForm, at, std::move(items), name);
+}
+
 // The Icons tab: the open icon large, what can be done with it, and all icons.
 void sdlPaintIconsForm(draw::Canvas& c, int& y) {
     const kitpaint::FormLayout l = sdlFormLayout();
@@ -205,6 +213,10 @@ void sdlPaintIconsForm(draw::Canvas& c, int& y) {
             if (dataIconsChanged().count(k)) kitpaint::drawChangedDot(c, r.right - scale(7), r.top + scale(7));
         }
         sdlFormArea(r, [k] { sdlDataSelect(k); }, dataIconName(k) + L"   #" + std::to_wstring(k), true);
+        sdlFormMenu([k](draw::Point at) {
+            sdlDataSelect(k);
+            sdlPictureMenu(at, k, {true, sdlIconResets(k), [k] { sdlIconImport(k, nullptr); }, [k] { sdlIconExport(k); }, [k] { sdlIconReset(k); }}, L"Command icons");
+        });
     }
     y += (count + across - 1) / across * step + scale(14);
 }

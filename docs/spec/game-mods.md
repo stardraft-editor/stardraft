@@ -47,8 +47,8 @@ Users: modders (STRATEGY.md, STR-3).
 - SCR-21: The game's value of a classic field is the game's file's. The extended fields and entries have none: a change is marked against,
   and Reset goes back to, the value when the file opened.
 - SCR-22: An entry that the game does not have shows the text of its Label, else "Extra entry". The entries that stand for "none" (units
-  228 to 260, weapon 130, upgrade 61, technology 44) show "Reserved". A field that points at one shows "None", and the dropdowns
-  leave them out but for the first.
+  228 to 260, weapon 130, upgrade 61, technology 44) are not in the list of entries. A field that points at one shows "None", and the dropdowns
+  leave them out but for the first. A unit's picture in the lists is its Command Icon.
 - SCR-23: A field can point at each entry that the mod's own files have, also above the game's count. An Iscript ID can be
   up to the highest one of the mod's scripts.
 - SCR-24: Duplicate as new entry, in an entry's menu, adds a copy of the entry at the end of the file and opens it. It is one undo step.
@@ -111,6 +111,8 @@ Users: modders (STRATEGY.md, STR-3).
 - SCR-195: A change writes all of its files or none. The pictures of the mod before it go to `.stardraft\old` as strips. Reset puts the game's picture back in all sizes, and a file with only the game's pictures
   goes. The classic `.grp` file of a set changes only when the mod has it. A file that StarDraft cannot read stays as it is, and the status bar says why. The changes have no undo step.
 - SCR-196: The form of a unit in a mod shows its three wireframes. A click opens one in the Wireframes tab.
+- SCR-230: The Frame of Graphics and of Overlay positions is a slider and a number. The wheel over them and, while the form has the focus, Left and Right step it (Shift: 10).
+- SCR-231: The right button on a picture under All icons and All wireframes opens that entry and has Replace, Export, Reset (when the mod changed it) and Copy number.
 - SCR-72: The IScript tab, the menu beside an image's Iscript ID, and Edit over the script's code change the animation scripts of the mod: `scripts\iscript.bin`, else the game's.
   Edit script has one script as text in the format of IceCC: its header and all code that it reaches. OK is possible only while the text has no problem; the line of a problem shows.
 - SCR-73: A change of a script never changes another one. Code that other scripts use too stays theirs, and the changed script gets a copy with labels of its own.
@@ -120,8 +122,12 @@ Users: modders (STRATEGY.md, STR-3).
 - SCR-75: With the plugin aice the scripts are those of `scripts\iscript.txt`, with aice's own commands. The pictures and the map leave those out.
 - SCR-76: In a mod the Data workspace has an IScript tab: the scripts, named by their images, and in the form the steps of one animation as a table. The columns are Step, Value, X, Y
   and Go to. A label is a heading row; a label that an animation starts at has the animation's name. A command without a row of its own shows as text and is edited as text.
-- SCR-77: A click on a cell types a number, or picks an image, sprite, sound, weapon or target. A drag moves a step, a row has Duplicate (one with a list of sounds: Add sound) and Remove, and Add step puts one after the selected
-  step, else before the end. The last command of the steps stays the last: it can only become Go to, Wait for next order, End or Return. Each change is one undo step.
+- SCR-77: A click on a cell types a number, or picks an image, sprite, flingy, sound, weapon, target or a named value (ground or air weapon, a direction, the kind of overlay). Mirror is a check box.
+  The wheel steps each of them (Shift: 10), and a number stays in the range of the command. A number with a unit has it after it (pixels, degrees, percent).
+  Under the mouse, an entry has an open button and a sound also Play; a target's button selects the step at that label, in the animation that has it. A drag moves a step, a row has Duplicate (one with a list of sounds: Add sound) and Remove, and Add step puts one after the selected
+  step, else before the end. A command about an entry or a named value asks for it first, and Esc there adds nothing; one that goes to a label asks for the target.
+  The right button on a step, and the keys while the form has the focus, have Duplicate (Ctrl+D), Cut, Copy, Paste, Move up and Move down (Alt+Up, Alt+Down) and Remove (Del).
+  The name of a label and the text of a step are typed in a pop-out under the row, which shows what is wrong while it is typed. The last command of the steps stays the last: it can only become Go to, Wait for next order, End or Return. Each change is one undo step.
 - SCR-78: Steps that other animations run too show the names of those animations. Make separate copy gives this animation steps of its own.
 - SCR-79: The image plays beside the table, and the row that runs has a mark. A click on a row stops the image at that step. The timeline has one block for each wait; a drag of its right edge
   changes a wait with one number.
@@ -138,7 +144,7 @@ Users: modders (STRATEGY.md, STR-3).
   label works when nothing names it. A name has letters, digits and `_`, no digit first, and is no command or animation.
 - SCR-102: Add step finds a command by its text and by its own name (`playfram`), which is gray after the text there and in the steps' table.
 - SCR-82: Below the Graphics of an image, Overlay positions has the points of the overlay files (`.lo?`) that its images.dat entry names, on a
-  frame of the image. A drag or a typed number (-128 to 127) moves a point, and the eye turns one off: the file then has 127, 127, as the
+  frame of the image. A drag, a typed number (-128 to 127) or the wheel over a number moves a point, and the eye turns one off: the file then has 127, 127, as the
   game's files have. Change all frames moves the point as far in each frame, and
   turns it on only where it was off. When another program changed the file, a change is refused once and the new points show. Each change writes the file into the mod and is one undo step.
 - SCR-83: Many images can have the same overlay file. The section says how many, and a change shows on each of them. Reset takes the
@@ -428,7 +434,7 @@ Users: modders (STRATEGY.md, STR-3).
 - `tools/tests/ui_screen_test.cpp`: screens and texts read, changed and written, damaged files, the places of animations; with an install folder each screen of the game.
 - `tools/tests/mission_story_test.cpp`: story texts read, changed and written back, and a user's picture in a mod; with an install folder and mods' folders each story text there.
 - `tools/tests/mod_files_test.cpp`: files replaced, reset and put back, names that leave the folder, `.lo?` files; with an install folder the pictures and overlay files of the game.
-- Snapshot cases in `tools/sdl_snapshots.py`: `mod-story` and `mod-story-*`, `mod-screens` and `mod-screens-*`, `mod-files`, `mod-files-replace`, `mod-files-reset`, `mod-files-wrong`, `mod-overlays`, `mod-overlays-all`, `mod-script`, `mod-script-edit`, `mod-script-copy`, `mod-sound-add`, `mod-graphics`, `mod-graphics-export`, `mod-icon-new`, `mod-wireframes`, `mod-wireframes-drop`, `mod-wireframes-new`, `mod-wireframes-reset`, `mod-wireframes-wrong`, `mod-wireframes-unit`, `mod-data`, `mod-data-edit`, `mod-data-typing`, `mod-data-add`, `mod-page`, `mod-page-edit`, `mod-set-general`, `mod-set-upgrades`, `mod-set-edit`, `mod-set-auras`, `mod-set-tooltips` (`tools/tests/data/settings-mod`), `mod-ai`, `mod-newmap`, `mod-buttons`, `mod-buttons-extend`, `mod-buttons-wheel`, `mod-buttons-keys`, `mod-buttons-menu`, `mod-buttons-set`, `mod-requirements`, `mod-requirements-menu`, `mod-maps`,
+- Snapshot cases in `tools/sdl_snapshots.py`: `mod-story` and `mod-story-*`, `mod-screens` and `mod-screens-*`, `mod-files`, `mod-files-replace`, `mod-files-reset`, `mod-files-wrong`, `mod-overlays`, `mod-overlays-all`, `mod-graphics-frame`, `mod-icons-menu`, `mod-fields-*`, `mod-scripts-*`, `mod-script`, `mod-script-edit`, `mod-script-copy`, `mod-sound-add`, `mod-graphics`, `mod-graphics-export`, `mod-icon-new`, `mod-wireframes`, `mod-wireframes-drop`, `mod-wireframes-new`, `mod-wireframes-reset`, `mod-wireframes-wrong`, `mod-wireframes-unit`, `mod-data`, `mod-data-edit`, `mod-data-typing`, `mod-data-add`, `mod-page`, `mod-page-edit`, `mod-set-general`, `mod-set-upgrades`, `mod-set-edit`, `mod-set-auras`, `mod-set-tooltips` (`tools/tests/data/settings-mod`), `mod-ai`, `mod-newmap`, `mod-buttons`, `mod-buttons-extend`, `mod-buttons-wheel`, `mod-buttons-keys`, `mod-buttons-menu`, `mod-buttons-set`, `mod-requirements`, `mod-requirements-menu`, `mod-maps`,
   `map-mod`, `map-mod-nolight`, `map-mod-lightcard`, `mod-page-colors` (`tools/tests/data/light-mod`).
 
 - `tools/tests/ai_script_test.cpp`: the long form, lists of units, the conditions of idle_orders and more than 64 KB, with data made up in the test.
