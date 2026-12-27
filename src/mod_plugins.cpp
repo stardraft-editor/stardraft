@@ -12,6 +12,7 @@
 #include <string_view>
 
 #include "file_write.h"
+#include "plugin_expr.h"
 #include "stardraft/iscript.h"
 
 namespace stardraft::mod_plugins {
@@ -232,22 +233,6 @@ IniLine iniLine(const std::string& raw) {
     return {IniLine::Value, trim(std::string_view(l).substr(0, eq)), trim(std::string_view(l).substr(eq + 1))};
 }
 
-// A number as mtl reads it: decimal, or 0x and hexadecimal; no sign but '+', no spaces.
-bool number(std::string_view s, uint64_t max) {
-    int base = 10;
-    if (s.starts_with("0x")) s.remove_prefix(2), base = 16;
-    if (s.starts_with("+")) s.remove_prefix(1);
-    if (s.empty()) return false;
-    uint64_t v = 0;
-    for (char c : s) {
-        const int d = c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : c >= 'A' && c <= 'F' ? c - 'A' + 10 : 99;
-        if (d >= base) return false;
-        v = v * uint64_t(base) + uint64_t(d);
-        if (v > max) return false;
-    }
-    return true;
-}
-constexpr uint64_t k8 = 0xFF, k16 = 0xFFFF, k32 = 0xFFFFFFFF;
 bool real(const std::string& s) {  // (as Rust reads an f32)
     size_t p = !s.empty() && (s[0] == '-' || s[0] == '+') ? 1 : 0, digits = 0, dots = 0;
     std::string word = s.substr(p);
@@ -290,224 +275,6 @@ bool rally(const std::string& v) {  // "ground:6, unit:rclick"
     if (!u.starts_with("unit:")) return false;
     const std::string o = trim(u.substr(5));
     return o == "rclick" || number(o, k8);
-}
-
-// An expression of mtl (bw_dat's parse_expr.rs and mtl's expr.rs): its type, or what is wrong.
-struct Expr {
-    std::string_view s;
-    size_t p = 0;
-    std::string err;
-    enum Type { None, Int, Bool };
-
-    void space() { while (p < s.size() && (s[p] == ' ' || s[p] == '\t')) ++p; }
-    Type fail(const std::string& what) {
-        if (err.empty()) err = what;
-        return None;
-    }
-    static const std::map<std::string, int>& ints() {
-        static const std::map<std::string, int> m = {
-            {"stim_timer", 0}, {"ensnare_timer", 0}, {"maelstrom_timer", 0}, {"death_timer", 0}, {"lockdown_timer", 0}, {"stasis_timer", 0}, {"irradiate_timer", 0}, {"matrix_timer", 0},
-            {"matrix_hitpoints", 0}, {"acid_spore_count", 0}, {"fighters", 0}, {"mines", 0}, {"hitpoints", 0}, {"hitpoints_percent", 0}, {"shields", 0}, {"shields_percent", 0}, {"energy", 0},
-            {"kills", 0}, {"frame_count", 0}, {"tileset", 0}, {"minerals", 0}, {"gas", 0}, {"carried_resource_amount", 0}, {"ground_cooldown", 0}, {"air_cooldown", 0}, {"spell_cooldown", 0},
-            {"speed", 0}, {"sigorder", 0}, {"player", 0}, {"unit_id", 0}, {"order", 0}, {"sin", 1}, {"cos", 1}, {"tan", 1}, {"asin", 1}, {"acos", 1}, {"atan", 1}, {"deaths", 2}, {"upgrade", 2},
-            {"unit_count_completed", 2}, {"unit_count_any", 2}, {"min", 2}, {"max", 2}, {"clamp", 3}, {"tile_height", 0}, {"dat", 3},
-            // (mtl's own)
-            {"max_energy", 0}, {"sight_range", 0}, {"sight_range_ignore_blind", 0}, {"weapon_id", 0}, {"attack_range", 1}, {"unit_ext", -1}};
-        return m;
-    }
-    static const std::map<std::string, int>& bools() {
-        static const std::map<std::string, int> m = {
-            {"true", 0}, {"false", 0}, {"parasited", 0}, {"blind", 0}, {"under_storm", 0}, {"lifted_off", 0}, {"building", 0}, {"landed_building", 0}, {"building_unit", 0}, {"in_transport", 0},
-            {"in_bunker", 0}, {"carrying_powerup", 0}, {"carrying_minerals", 0}, {"carrying_gas", 0}, {"burrowed", 0}, {"disabled", 0}, {"completed", 0}, {"self_cloaked", 0}, {"arbiter_cloaked", 0},
-            {"cloaked", 0}, {"under_dweb", 0}, {"hallucination", 0}, {"tech", 2}, {"on_creep", 0}, {"terrain_protection", 0}, {"on_unbuildable", 0}};
-        return m;
-    }
-    // (no space before it: the reader takes one after an operator and a "(", not after a "!" and at the start)
-    Type operand() {
-        if (p >= s.size()) return fail("a value is missing");
-        if (s[p] == '(') {
-            ++p, space();
-            const Type t = expr(0);
-            space();
-            if (p >= s.size() || s[p] != ')') return fail("a ( has no )");
-            return ++p, t;
-        }
-        if (s[p] == '!') return ++p, operand();
-        const size_t from = p;
-        if (s[p] == '-' || std::isdigit(uint8_t(s[p]))) {
-            ++p;
-            while (p < s.size() && std::isalnum(uint8_t(s[p]))) ++p;
-            std::string_view n = s.substr(from, p - from);
-            if (n.starts_with("-")) n.remove_prefix(1);
-            return number(n, n.starts_with("0x") ? k32 : 0x7FFFFFFF) ? Int : fail("\"" + std::string(s.substr(from, p - from)) + "\" is not a number");
-        }
-        while (p < s.size() && (std::isalnum(uint8_t(s[p])) || s[p] == '_')) ++p;
-        const std::string name(s.substr(from, p - from));
-        if (name.empty()) return fail("a value is missing at \"" + std::string(s.substr(from)) + "\"");
-        const auto i = ints().find(name), b = bools().find(name);
-        if (i == ints().end() && b == bools().end()) return fail("unknown name \"" + name + "\"");
-        const Type t = b != bools().end() ? Bool : Int;
-        int argc = t == Bool ? b->second : i->second;
-        if (!argc) {  // (an empty "( )" is allowed)
-            const size_t end = s.find_first_not_of(" \t", p);
-            if (end == s.npos || s[end] != '(') return t;
-            p = end + 1, space();
-            return p < s.size() && s[p] == ')' ? (++p, t) : fail(name + " has no values");
-        }
-        space();
-        if (p >= s.size() || s[p] != '(') return fail(name + " needs values in ( )");
-        ++p;
-        if (argc < 0) {  // (a name that the mod made)
-            for (int depth = 1; p < s.size(); ++p)
-                if ((depth += (s[p] == '(') - (s[p] == ')')) == 0) return ++p, t;
-            return fail("a ( has no )");
-        }
-        for (; argc; --argc) {
-            if (name != "attack_range") space();
-            if (expr(0) != Int) return fail(name + " needs numbers");
-            space();
-            if (p >= s.size() || s[p] != (argc > 1 ? ',' : ')')) return fail(name + " needs another number of values");
-            ++p;
-        }
-        return t;
-    }
-    // The operators, by priority: * / % 20, + - 19, << >> 10, & 9, ^ 8, | 7, compares 6, && || 5.
-    std::pair<std::string_view, int> op() {
-        space();
-        static const std::pair<std::string_view, int> all[] = {{"||", 5}, {"&&", 5}, {"<=", 6}, {">=", 6}, {"==", 6}, {"!=", 6}, {"<<", 10}, {">>", 10}, {"<", 6}, {">", 6},
-                                                               {"|", 7}, {"&", 9}, {"^", 8}, {"+", 19}, {"-", 19}, {"*", 20}, {"/", 20}, {"%", 20}};
-        for (const auto& o : all)
-            if (s.substr(p).starts_with(o.first)) return o;
-        return {{}, -1};
-    }
-    Type expr(int min) {
-        Type left = operand();
-        std::string_view last;
-        int lastPrio = 0;
-        while (left) {
-            const auto [o, prio] = op();
-            if (prio < 0 || prio < min) break;
-            if (prio == lastPrio && prio < 19 && o != last) return fail("put ( ) around one of " + std::string(last) + " and " + std::string(o));
-            last = o, lastPrio = prio;
-            p += o.size(), space();
-            const Type right = expr(prio + 1);
-            if (!right) return None;
-            const bool logic = prio == 5, same = o == "==" || o == "!=";
-            if (left != right || (logic ? left != Bool : !same && left != Int)) return fail(std::string(o) + (logic ? " needs a condition on each side" : " needs a number on each side"));
-            left = prio <= 6 ? Bool : Int;
-        }
-        return left;
-    }
-    static std::string problem(const std::string& text, Type want) {
-        Expr e{text, 0, {}};
-        const Type t = e.expr(0);
-        e.space();
-        if (!t) return e.err;
-        if (e.p < e.s.size()) return "\"" + std::string(e.s.substr(e.p)) + "\" is not expected";
-        return t == want ? "" : want == Bool ? "a condition is needed" : "a number is needed";
-    }
-};
-
-// The parts of a text that Expr takes (it checks all; this reads the same grammar and only keeps the places).
-struct ExprParts {
-    using Part = ExprPart;
-    using K = ExprPart::Kind;
-    std::string_view s;
-    size_t p = 0;
-
-    void space() { while (p < s.size() && (s[p] == ' ' || s[p] == '\t')) ++p; }
-    static bool literal(const Part& a) { return a.kind == K::Flag && (a.word == "true" || a.word == "false"); }
-    static bool condition(const Part& a) { return a.kind == K::Flag || a.kind == K::Group || a.kind == K::Compare; }
-    static bool shown(const Part& a) { return a.kind == K::Number || a.kind == K::Word || a.kind == K::Text; }
-    Part operand() {
-        const size_t from = p;
-        Part out;
-        if (s[p] == '(') {
-            ++p, space();
-            out = expr(0);
-            space(), ++p;
-            if (out.kind == K::Number || out.kind == K::Word) out.kind = K::Text, out.parts.clear();  // (its brackets show in the text)
-        } else if (s[p] == '!') {
-            ++p;
-            out = operand();
-            if (condition(out) && (out.kind == K::Flag || !out.negated)) out.negated = !out.negated;
-            else out.kind = K::Text, out.parts.clear();
-        } else if (s[p] == '-' || std::isdigit(uint8_t(s[p]))) {
-            ++p;
-            while (p < s.size() && std::isalnum(uint8_t(s[p]))) ++p;
-            std::string n(s.substr(from, p - from));
-            const bool minus = n[0] == '-';
-            if (minus) n.erase(0, 1);
-            const bool hex = n.starts_with("0x");
-            const auto v = uint32_t(std::strtoull(hex ? n.c_str() + 2 : n.c_str(), nullptr, hex ? 16 : 10));  // (32 bits with a sign: 0xFFFFFFF6 is -10)
-            out.kind = K::Number, out.number = int32_t(minus ? 0 - v : v);
-        } else {
-            while (p < s.size() && (std::isalnum(uint8_t(s[p])) || s[p] == '_')) ++p;
-            out.word = std::string(s.substr(from, p - from));
-            const auto b = Expr::bools().find(out.word);
-            const int argc = b != Expr::bools().end() ? b->second : Expr::ints().find(out.word)->second;
-            out.kind = b != Expr::bools().end() ? K::Flag : K::Word;
-            if (argc < 0) {
-                p = s.find('(', p);
-                for (int depth = 0; p < s.size();)
-                    if ((depth += (s[p] == '(') - (s[p] == ')')) == 0 && ++p) break;
-                    else ++p;
-                out.kind = K::Text;
-            } else if (argc) {
-                space(), ++p;
-                for (int k = 0; k < argc; ++k) {
-                    space();
-                    out.parts.push_back(expr(0));
-                    space(), ++p;
-                }
-            } else if (const size_t end = s.find_first_not_of(" \t", p); end != s.npos && s[end] == '(') {
-                p = s.find(')', end) + 1;
-            }
-            out.wordFrom = from, out.wordTo = p;
-        }
-        out.from = from, out.to = p;
-        return out;
-    }
-    Part expr(int min) {
-        Part left = operand();
-        bool chain = false;  // (`left` is a group that began here, not one in brackets)
-        for (;;) {
-            const size_t end = p;
-            Expr e{s, p, {}};
-            const auto [o, prio] = e.op();
-            if (prio < 0 || prio < min) return p = end, left;
-            const size_t at = e.p;
-            p = at + o.size(), space();
-            Part right = expr(prio + 1), both;
-            both.from = left.from, both.to = right.to, both.word = std::string(o);
-            if (prio == 5) {
-                if (!chain) {
-                    both.kind = K::Group;
-                    both.parts.push_back(std::move(left)), left = std::move(both);
-                }
-                left.to = right.to, left.parts.push_back(std::move(right));
-                chain = true;
-                continue;
-            }
-            if (prio == 6 && shown(left) && shown(right) && !(boolean(left) || boolean(right))) {
-                both.kind = K::Compare, both.wordFrom = at, both.wordTo = at + o.size();
-                both.parts.push_back(std::move(left)), both.parts.push_back(std::move(right));
-            } else if (prio == 6 && left.kind == K::Flag && literal(right)) {
-                const bool is = (right.word == "true") != right.negated;
-                both.kind = K::Flag, both.word = left.word, both.wordFrom = left.wordFrom, both.wordTo = left.wordTo, both.parts = std::move(left.parts);
-                both.negated = left.negated != ((o == "==") != is);
-            } else if (prio == 6) {
-                both.word.clear();  // (two conditions: a text)
-            }
-            if (both.kind == K::Text) both.word.clear();
-            left = std::move(both);
-        }
-    }
-    bool boolean(const Part& a) const { return Expr::problem(std::string(s.substr(a.from, a.to - a.from)), Expr::Bool).empty(); }
-};
-std::optional<ExprPart> partsOf(const std::string& text, Expr::Type want) {
-    if (!Expr::problem(text, want).empty()) return std::nullopt;
-    return ExprParts{text, 0}.expr(0);
 }
 
 const std::set<std::string>& stats() {
@@ -825,8 +592,8 @@ std::string withoutSection(const std::string& ini, const SettingSection& s) {
 }
 std::string lineProblemOf(const std::string& section, const std::string& key, const std::string& value) { return lineProblem(section, key, value); }
 
-std::optional<ExprPart> conditionParts(const std::string& text) { return partsOf(text, Expr::Bool); }
-std::optional<ExprPart> numberParts(const std::string& text) { return partsOf(text, Expr::Int); }
+std::optional<ExprPart> conditionParts(const std::string& text) { return exprPartsOf(text, Expr::Bool); }
+std::optional<ExprPart> numberParts(const std::string& text) { return exprPartsOf(text, Expr::Int); }
 std::string withPart(const std::string& text, const ExprPart& part, const std::string& now) { return text.substr(0, part.from) + now + text.substr(part.to); }
 std::string withPartWord(const std::string& text, const ExprPart& part, const std::string& now) { return text.substr(0, part.wordFrom) + now + text.substr(part.wordTo); }
 std::string withTerm(const std::string& text, const ExprPart& group, const std::string& term) {

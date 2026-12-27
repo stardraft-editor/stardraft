@@ -263,7 +263,10 @@ private:
             GameMod mod;
             std::string err, text;
             std::vector<iscript::Problem> problems;
-            if (mod.open(folder_, err) && mod_plugins::has(mod, "aice") && mod_plugins::readText(mod_plugins::iscriptFile(mod), text) && iscript::compile(text, true, out, problems) && !out.empty()) return true;
+            if (mod.open(folder_, err) && mod_plugins::has(mod, "aice") && mod_plugins::readText(mod_plugins::iscriptFile(mod), text)) {
+                iscript::compile(text, true, out, problems);  // (also with a problem in a value of aice's)
+                if (!out.empty()) return true;
+            }
         }
         if (const fs::path* p = shown(n)) {
             if (readDisk(*p, out)) return true;

@@ -32,10 +32,6 @@ extern DataTableView gSdlDataTable;
 void sdlDataRepaint();
 void dataPageRepaint() { sdlDataRepaint(); }  // (core/data_art.inc)
 void sdlScriptMenu(draw::Point at, int id);  // (sdl_data_scripts.inc, and these: a step's value that is typed)
-bool sdlScriptTyping();
-bool sdlScriptCommit();
-void sdlScriptCancel();
-void sdlScriptTab(int by);
 bool sdlNumberTyping();  // (sdl_data_extras.inc: a number box of a form that is no .dat field)
 bool sdlNumberCommit();
 void sdlNumberCancel();
@@ -92,7 +88,6 @@ bool sdlDataCommitEdit() {
     sdlStringsCommit();  // (the Strings tab's editor: its text goes in too)
     if (gSdlDataTable.editing()) gSdlDataTable.commitEdit(false);  // (the Table view's text box: before the rows change)
     DataModel& d = gSdlDataState;
-    if (sdlScriptTyping()) return sdlScriptCommit();
     if (sdlNumberTyping()) return sdlNumberCommit();
     if (d.editing < 0) return true;
     const DatField* f = curField(d.editing);
@@ -1135,12 +1130,11 @@ struct SdlDataView final : draw::View {
             static_cast<draw::View&>(gSdlDataForm).focus();
         };
         gSdlDataEntry.onCancel = [] {  // Escape: the value stays as it was
-            gSdlDataState.editing = -1, sdlScriptCancel(), sdlNumberCancel();
+            gSdlDataState.editing = -1, sdlNumberCancel();
             sdlDataHide(gSdlDataEntry);
         };
         gSdlDataEntry.onFocusLost = [] { sdlDataCommitEdit(); };
         gSdlDataEntry.onTab = [](bool back) {
-            if (sdlScriptTyping()) return sdlScriptTab(back ? -1 : 1);
             if (sdlNumberTyping()) return sdlNumberTab(back ? -1 : 1);
             gSdlDataForm.editNeighbour(gSdlDataState.editing, back ? -1 : 1);
         };
@@ -1213,7 +1207,7 @@ void sdlDataRepaint() {
 // A tab with this project closed (forgetProject): the number entry goes, and the model drops the project's tables.
 void sdlDataForgetProject(const EudProject* pr) {
     if (!pr || gSdlDataState.project != pr) return;
-    gSdlDataState.editing = -1, sdlScriptCancel(), sdlNumberCancel();
+    gSdlDataState.editing = -1, sdlNumberCancel();
     gSdlDataEntry.setVisible(false);
     dataForgetProject(pr);
     sdlDataRepaint();

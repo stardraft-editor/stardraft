@@ -782,7 +782,7 @@ bool shellPromptText(const std::wstring& title, std::wstring& text, stardraft::d
 bool shellAskNumbers(const std::wstring& title, std::vector<NumberAsk>& asks) { return gRoot && runNumberPrompt(*gRoot, title, asks); }
 // The value pop-out (core/views_value_pop.inc) 2 px under the field, in the main window; "A text of the game..." lists
 // the Strings tab's entries. A text that is not changed is no change (as the Windows editTextValue).
-bool shellEditValue(stardraft::draw::View& v, stardraft::draw::Rect field, const ValuePopSpec& spec, std::string& out) {
+bool shellEditValue(stardraft::draw::View& v, stardraft::draw::Rect field, const ValuePopSpec& spec, std::string& out, int* advance) {
     const draw::Point o = v.origin();
     const draw::Point at{o.x + field.left, o.y + field.bottom + scale(2)};
     auto gameTexts = [] {
@@ -797,7 +797,7 @@ bool shellEditValue(stardraft::draw::View& v, stardraft::draw::Rect field, const
         popShotTake(std::move(p), at, {size.x - 2, size.y - 2});
         return false;
     }
-    return runValuePop(spec, at, out, nullptr, gameTexts);
+    return runValuePop(spec, at, out, nullptr, gameTexts, advance);
 }
 bool shellEditGameText(stardraft::draw::View& v, stardraft::draw::Rect field, const std::wstring& title, std::string& text, bool typedTags) {
     ValuePopSpec spec;

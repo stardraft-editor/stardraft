@@ -12,8 +12,10 @@
 #include <filesystem>
 #include <functional>
 #include <map>
+#include <optional>
 #include <set>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "stardraft/chk.h"
@@ -22,6 +24,9 @@ namespace stardraft {
 
 class GameData;
 class GameMod;
+namespace mod_plugins {
+struct ExprPart;
+}
 
 namespace iscript {
 
@@ -37,9 +42,20 @@ int typeCount(int type);
 // The whole file as text. The labels have the names of the scripts. `plugin`: for aice, which does not take the few
 // commands that no script of the game has.
 bool decompile(const Bytes& file, bool plugin, std::string& out, std::string& error);
+// A variable that aice's commands make and name (`set global`, `set spritelocal`, `with {`): a number or a unit, one for the whole
+// game or one for each sprite.
+struct Variable {
+    bool unit = false, global = false;
+    bool operator==(const Variable&) const = default;
+};
+using Variables = std::map<std::string, Variable, std::less<>>;
+// Those of a text. `problems`: the lines that make one again as another kind (also than in `out`, as it comes).
+void readVariables(const std::string& text, Variables& out, std::vector<Problem>* problems = nullptr);
+
 // The file that the text makes. `plugin`: the commands that only aice has are left out (a preview; else each is a problem).
-// `lineAt`: where each line's command is in the file (0: it has none).
-bool compile(const std::string& text, bool plugin, Bytes& out, std::vector<Problem>& problems, std::vector<size_t>* lineAt = nullptr);
+// `lineAt`: where each line's command is in the file (0: it has none). `others`: the variables of the scripts that are not in the text.
+// False: `problems`. When these are only in values of aice's commands, the file is there all the same.
+bool compile(const std::string& text, bool plugin, Bytes& out, std::vector<Problem>& problems, std::vector<size_t>* lineAt = nullptr, const Variables* others = nullptr);
 
 // What a value of a command is.
 enum class Value { Number, Frames, Ticks, Pixels, Turn, Percent, Image, Sprite, Sound, Weapon, Label };
@@ -50,6 +66,44 @@ bool valueRange(const std::string& op, int k, int& least, int& most);
 bool lastCommand(const std::string& op);      // the code does not go on after it
 bool pluginCommand(const std::string& op);    // only aice has it
 
+// A line with a command of aice as its values, each with its place in the line: an editor changes the text of one, and the rest
+// stays byte for byte (docs/spec/game-mods.md, SCR-310 to SCR-319).
+enum class PluginValue {
+    Condition, Jump, Label,           // if: the condition, "goto" or "call", the label
+    Storage, Place, Number, Unit,     // set: "global", "if_uninit spritelocal unit" (can be empty), what it changes, and its new value (Unit: a variable that is a unit)
+    Object,                           // a unit that the command is about ("unit.target")
+    UnitType, Weapon, Sprite, Image, Order, Frame, Player, X, Y, Elevation,  // numbers, each a formula too
+    Flags, Text, TextKey,
+};
+struct PluginPart {
+    PluginValue kind;
+    size_t from, to;
+    std::string of(const std::string& line) const { return line.substr(from, to - from); }
+};
+struct PluginLine {
+    std::string op;                 // empty: it is no command of aice (`playfram` with a formula is one)
+    std::vector<PluginPart> parts;  // up to the problem
+    bool with = false;              // "with {": the lines up to "}" are values of variables (pluginWithLine)
+    std::string problem;            // why aice would not read it
+};
+PluginLine pluginLine(const std::string& line, const Variables& vars);
+PluginLine pluginWithLine(const std::string& line, const Variables& vars);  // "name = 5" of a "with {": Place and Number (or Unit)
+// The line with `now` as its part `part`, in ( ) where aice needs them. Empty: `problem`.
+std::string withPluginPart(const std::string& line, size_t part, const std::string& now, const Variables& vars, std::string& problem, bool withLine = false);
+// A `set` with another place, and what goes before it ("global", "spritelocal unit"): the variable can be a new one.
+std::string withPluginPlace(const std::string& line, const std::string& storage, const std::string& place, const Variables& vars, std::string& problem);
+// Why a new variable cannot have the name (empty: it can).
+std::string pluginNameProblem(const std::string& name);
+// A condition and a number of aice as parts, as conditionParts and numberParts of mod_plugins.h are for mtl; their changes are the same.
+std::optional<mod_plugins::ExprPart> pluginCondition(const std::string& text, const Variables& vars);
+std::optional<mod_plugins::ExprPart> pluginNumber(const std::string& text, const Variables& vars);
+std::string pluginConditionProblem(const std::string& text, const Variables& vars);  // (empty: none)
+std::string pluginNumberProblem(const std::string& text, const Variables& vars);
+// `text` names a unit that can be gone: a value of it needs `default`.
+bool pluginOptional(const std::string& text, const Variables& vars);
+bool pluginWritable(const std::string& place);  // `set` changes it in the game (some values it only reads)
+const std::set<std::string, std::less<>>& pluginUnitFields();  // the names after "unit." that are numbers of a unit
+
 // One script as steps that an editor shows: the commands of an animation in the order that they run, and their changes in the text.
 class Steps {
 public:
@@ -58,8 +112,9 @@ public:
         int line = 0;                                              // in the text, from 0
         std::string op;                                            // the command; a label's name
         std::vector<std::string> args;
-        std::string raw;  // Raw (aice's own commands, blocks): the line as it is
+        std::string raw;  // Raw (aice's own commands, blocks): its words
         bool whole = true;  // Raw: the command is this one line
+        int lines = 1;      // else the lines that it has, up to its "}"
     };
     // False: the text has no header. `plugin`: aice reads it, which wants an `end` after `ignorerest` (no step: it stays there).
     bool set(const std::string& text, bool plugin = false);
@@ -77,8 +132,13 @@ public:
     void setValue(int line, int k, const std::string& value);  // value `k` (from 0) of a command
     void setCommand(int line, const std::string& command);     // another command in its place
     void insert(int line, const std::string& command);         // before the line
-    void remove(int line);
-    void move(int line, int before);
+    // Lines as they are, with their spaces and comments: `count` of them from `line` give way to `now`.
+    const std::string& lineText(int line) const;
+    void setLines(int line, int count, const std::vector<std::string>& now);
+    void remove(const std::vector<int>& lines);
+    void move(const std::vector<int>& lines, int before);  // together, in their order
+    void remove(int line) { remove(std::vector<int>{line}); }
+    void move(int line, int before) { move(std::vector<int>{line}, before); }
     // A label of the user's own before the line: it stays when nothing goes to it. A rename goes into all steps and animations that name it.
     // False: `error` says why the name cannot be one, and nothing changes.
     bool addLabel(int line, const std::string& name, std::string& error);
@@ -101,6 +161,9 @@ private:
     int partOf(int line) const;
     std::vector<std::pair<int, std::string>> walk(int anim) const;  // the parts; -1 and a label: the code goes on there
     void tidy();
+    void takeOut(const std::vector<int>& lines, int before);
+    std::set<int> reached() const;
+    bool commandIs(size_t part, const char* op) const;
     std::string freeLabel(const std::string& base) const;
     bool labelName(const std::string& name, std::string& error) const;
     bool named(const std::string& label) const;
@@ -110,7 +173,7 @@ private:
     std::map<std::string, int> labels_;  // the part of each
     std::map<int, std::pair<std::string, int>> starts_;  // of each animation: its label and line
     int id_ = -1, type_ = -1, typeLine_ = -1, headerEnd_ = -1;
-    bool blocks_ = false, plugin_ = false;
+    bool blocks_ = false, plugin_ = false, dead_ = false;  // dead_: the text came with code that no animation comes to
     std::set<std::string> others_;  // the labels that nothing named when the text came: another script can name them, so they stay
 };
 
@@ -131,6 +194,7 @@ public:
     // A script `to` with the code of `from`; `name`: its comment.
     bool copyScript(int from, int to, const std::string& name, bool plugin, std::vector<Problem>& problems);
     int freeId() const;
+    Variables variables(int without = -1) const;  // aice's, of all scripts, or of all but one
 
 private:
     struct Item {

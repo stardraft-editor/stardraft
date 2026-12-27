@@ -31,16 +31,19 @@ const std::vector<int>& dataScriptImagesOf(int id) {
     return of[id];
 }
 int dataScriptImages(int id) { return int(dataScriptImagesOf(id).size()); }
+// The variables that the other scripts make (aice's commands).
+stardraft::iscript::Variables dataScriptVariables(int id) { return dataExtras().scripts.plugin() ? dataExtras().scripts.text().variables(id) : stardraft::iscript::Variables(); }
 // The text of a problem, with its line.
 std::wstring dataScriptProblem(const std::vector<stardraft::iscript::Problem>& p) {
     if (p.empty()) return L"";
     return (p[0].line ? tr(L"Line") + (L" " + std::to_wstring(p[0].line)) + L": " : std::wstring()) + widen(p[0].text);
 }
-// What is wrong with a script's text (while it is typed): nothing of the other scripts.
-std::wstring dataScriptCheck(const std::string& text) {
+// What is wrong with the text of script `id` (while it is typed): nothing of the other scripts.
+std::wstring dataScriptCheck(const std::string& text, int id) {
     std::vector<stardraft::iscript::Problem> p;
     Bytes out;
-    stardraft::iscript::compile(text, dataExtras().scripts.plugin(), out, p);
+    const stardraft::iscript::Variables others = dataScriptVariables(id);
+    stardraft::iscript::compile(text, dataExtras().scripts.plugin(), out, p, nullptr, &others);
     return dataScriptProblem(p);
 }
 // Writes the changed scripts (dataSaveChange makes the undo step). False: `why`, and they are as `was`: no image gets a script

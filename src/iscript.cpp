@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <cstring>
 #include <fstream>
+#include <functional>
 #include <iterator>
 #include <optional>
 
@@ -119,10 +120,22 @@ int labelWord(const std::vector<std::string>& w, bool header) {
     if (op >= 0) return std::string(kOps[op].args).ends_with('L') ? last : -1;
     return first == "if" && (w[size_t(last) - 1] == "goto" || w[size_t(last) - 1] == "call") ? last : -1;
 }
-// The commands that take pictures of other sprites: "... with {" and lines up to "}".
+// The commands that make a sprite with variables: "... with {" and lines up to "}".
 bool withBlock(const std::vector<std::string>& w) {
     const size_t n = w.size();
+    if (!n || (w[0] != "create_unit" && w[0] != "create_sprite" && w[0] != "fireweapon" && w[0] != "fireweapon_at")) return false;
     return (n > 2 && w[n - 1] == "{" && w[n - 2] == "with") || (n > 1 && w[n - 1] == "with{");
+}
+
+// The line with `to` as its word `k`: the rest stays as it is.
+std::string withWord(const std::string& line, int k, const std::string& to) {
+    size_t i = 0, end = 0;
+    const auto space = [&](size_t at) { return std::isspace(static_cast<unsigned char>(line[at])) != 0; };
+    for (int n = 0; n <= k; ++n) {
+        for (i = end; i < line.size() && space(i);) ++i;
+        for (end = i; end < line.size() && !space(end) && line[end] != '#';) ++end;
+    }
+    return line.substr(0, i) + to + line.substr(end);
 }
 
 // The name of a script as the start of its labels: "Terran Marine" is TerranMarine.
@@ -275,8 +288,15 @@ bool decompile(const Bytes& d, bool plugin, std::string& out, std::string& error
     return true;
 }
 
-bool compile(const std::string& text, bool plugin, Bytes& out, std::vector<Problem>& problems, std::vector<size_t>* lineAt) {
+bool compile(const std::string& text, bool plugin, Bytes& out, std::vector<Problem>& problems, std::vector<size_t>* lineAt, const Variables* others) {
     if (lineAt) lineAt->clear();
+    out.clear();
+    std::vector<Problem> values;  // of aice's commands: the game's own code is there all the same
+    Variables variables;
+    if (plugin) {
+        if (others) variables = *others;
+        readVariables(text, variables, &values);
+    }
     struct Header {
         int line, id = -1, type = -1;
         std::map<int, std::pair<std::string, int>> at;  // the animation: its label and line
@@ -314,6 +334,7 @@ bool compile(const std::string& text, bool plugin, Bytes& out, std::vector<Probl
         if (w.empty()) continue;
         if (with) {
             if (w.size() == 1 && w[0] == "}") with = 0;
+            else if (std::string p = pluginWithLine(line, variables).problem; !p.empty()) values.push_back({n, std::move(p)});
             continue;
         }
         const std::string first = spelled(w[0]);
@@ -384,11 +405,15 @@ bool compile(const std::string& text, bool plugin, Bytes& out, std::vector<Probl
                     if (const int l = labelWord(w, false); l < 0) bad(n, "if ends with goto or call, and a label");
                     else jumps.push_back({0, w[size_t(l)], n, scope});
                 }
+                if (std::string p = pluginLine(line, variables).problem; !p.empty() && (first != "if" || labelWord(w, false) >= 0)) values.push_back({n, std::move(p)});
             }
             continue;
         }
         lastLine = n, open = !lastOp(first) || (plugin && op == 0x30);
-        if (plugin && op == 0x00 && w.size() > 1 && (w.size() > 2 || !number(w[1]))) continue;  // (a frame that the game calculates)
+        if (plugin && op == 0x00 && w.size() > 1 && (w.size() > 2 || !number(w[1]))) {  // (a frame that the game calculates)
+            if (std::string p = pluginLine(line, variables).problem; !p.empty()) values.push_back({n, std::move(p)});
+            continue;
+        }
         const std::string args = kOps[op].args;
         const size_t given = w.size() - 1;
         const size_t start = code.size();
@@ -469,15 +494,16 @@ bool compile(const std::string& text, bool plugin, Bytes& out, std::vector<Probl
     const size_t at = code.size();
     const bool large = at + table.size() * 4 + 4 > 0xFFFF;
     if (large && !plugin) bad(0, "the scripts are too large: " + std::to_string(at + table.size() * 4 + 4) + " bytes of 65,535");
+    const bool made = problems.empty();
+    problems.insert(problems.end(), values.begin(), values.end());
     std::stable_sort(problems.begin(), problems.end(), [](const Problem& a, const Problem& b) { return a.line < b.line; });
-    if (!problems.empty()) return false;
-    out.clear();
-    if (large) return true;  // (aice has most of its code elsewhere: only the preview has no room)
+    if (!made) return false;
+    if (large) return problems.empty();  // (aice has most of its code elsewhere: only the preview has no room)
     for (const auto& [id, off] : table) put16(code, size_t(id)), put16(code, off);
     put16(code, 0xFFFF), put16(code, 0);
     code[0] = uint8_t(at), code[1] = uint8_t(at >> 8);
     out = std::move(code);
-    return true;
+    return problems.empty();
 }
 
 // --- One script of the text -------------------------------------------------------------------------------------------------
@@ -600,6 +626,22 @@ std::string Text::name(int id) const {
     }
     return {};
 }
+Variables Text::variables(int without) const {
+    std::vector<char> gone(lines_.size(), 0);
+    if (without >= 0) {  // (the code that others use too stays)
+        std::set<int> mine, others;
+        for (int i = 0; i < int(items_.size()); ++i)
+            if (items_[size_t(i)].header) (items_[size_t(i)].id == without ? mine : others).merge(reach(i));
+        for (const int i : mine)
+            for (int l = items_[size_t(i)].lead; !others.count(i) && l <= items_[size_t(i)].last; ++l) gone[size_t(l)] = 1;
+    }
+    std::string rest;
+    for (size_t l = 0; l < lines_.size(); ++l)
+        if (!gone[l]) rest += lines_[l] + "\n";
+    Variables out;
+    readVariables(rest, out);
+    return out;
+}
 int Text::freeId() const {
     const std::vector<int> all = ids();
     // (after the game's: a name of the game's list would be wrong for it)
@@ -637,6 +679,54 @@ std::vector<int> Text::scriptLines(int id) const {
     return {};
 }
 
+static std::string endOf(const std::string& text) { return text.find("\r\n") != std::string::npos || text.find('\n') == std::string::npos ? "\r\n" : "\n"; }
+// The text without the lines of `gone`, and with others `before` a line (past the last one: at the end). The rest stays byte for byte.
+static std::string spliced(const std::string& text, const std::map<int, std::string>& before, const std::set<int>& gone) {
+    const std::string end = endOf(text);
+    std::string out;
+    out.reserve(text.size() + 256);
+    int line = 0;
+    for (size_t from = 0; from < text.size(); ++line) {
+        const size_t to = std::min(text.find('\n', from), text.size() - 1) + 1;
+        if (const auto b = before.find(line); b != before.end()) out += b->second;
+        if (!gone.count(line)) out.append(text, from, to - from);
+        from = to;
+    }
+    if (const auto b = before.lower_bound(line); b != before.end()) out += (out.empty() || out.back() == '\n' ? "" : end) + b->second;
+    return out;
+}
+// `now` in place of `was` in the lines of `text`, where they are: `at` is the line in the text of each line of `was` (-1: it has
+// none). The rest of the text stays byte for byte. None: a line that `mine` does not have changes, or the change is too large to follow.
+static std::optional<std::string> placed(const std::string& text, const std::vector<std::string>& was, const std::vector<int>& at, const std::vector<std::string>& now, const std::function<bool(int)>& mine) {
+    size_t head = 0, tail = 0;
+    while (head < was.size() && head < now.size() && was[head] == now[head]) ++head;
+    while (tail < was.size() - head && tail < now.size() - head && was[was.size() - 1 - tail] == now[now.size() - 1 - tail]) ++tail;
+    const size_t n = was.size() - head - tail, m = now.size() - head - tail;
+    if (n * m > 4000000) return std::nullopt;
+    std::vector<uint16_t> best((n + 1) * (m + 1), 0);  // the most lines that stay, from each pair of places on
+    const auto stay = [&](size_t i, size_t k) -> uint16_t& { return best[i * (m + 1) + k]; };
+    for (size_t i = n; i-- > 0;)
+        for (size_t k = m; k-- > 0;) stay(i, k) = was[head + i] == now[head + k] ? uint16_t(stay(i + 1, k + 1) + 1) : std::max(stay(i + 1, k), stay(i, k + 1));
+    std::map<int, std::string> before;  // new lines, before a line of the text
+    std::set<int> gone;
+    const std::string end = endOf(text);
+    for (size_t i = 0, k = 0; i < n || k < m;) {
+        if (i < n && k < m && was[head + i] == now[head + k]) {
+            ++i, ++k;
+        } else if (i < n && (k == m || stay(i + 1, k) >= stay(i, k + 1))) {
+            const int l = at[head + i++];
+            if (l < 0 || !mine(l)) return std::nullopt;
+            gone.insert(l);
+        } else {
+            const size_t a = head + i;
+            const int over = a ? at[a - 1] : -1, under = a < at.size() ? at[a] : -1, l = over >= 0 ? over + 1 : under;
+            if (l < 0 || !mine(over >= 0 ? over : under)) return std::nullopt;
+            before[l] += now[head + k++] + end;
+        }
+    }
+    return spliced(text, before, gone);
+}
+
 bool Text::setScript(int id, const std::string& text, bool plugin, std::vector<Problem>& problems) {
     problems.clear();
     Text n;
@@ -645,7 +735,8 @@ bool Text::setScript(int id, const std::string& text, bool plugin, std::vector<P
     const std::vector<int> ids = n.ids();
     if (ids.size() != 1) return problems.push_back({0, ids.empty() ? "there is no header (.headerstart ... .headerend)" : "there is more than one header"}), false;
     Bytes file;
-    if (!compile(text, plugin, file, problems)) return false;
+    const Variables theirs = plugin ? variables(id) : Variables();
+    if (!compile(text, plugin, file, problems, nullptr, &theirs)) return false;
     int h = 0;
     while (!n.items_[size_t(h)].header) ++h;
     n.items_[0].lead = 0;  // (all that was typed over it)
@@ -669,6 +760,23 @@ bool Text::setScript(int id, const std::string& text, bool plugin, std::vector<P
             const std::set<int> r = reach(i);
             others.insert(r.begin(), r.end());
         }
+    const auto sound = [&](const std::string& now) {  // (no problem that the other scripts did not have already)
+        std::vector<Problem> p, was;
+        return compile(now, plugin, file, p) || (!compile(text_, plugin, file, was) && p.size() <= was.size());
+    };
+    // A change of code that is this script's alone: in its place.
+    if (old >= 0) {
+        std::vector<char> own(lines_.size(), 0);
+        for (const int i : mine)
+            if (i == old || !others.count(i))
+                for (int l = items_[size_t(i)].lead; l <= items_[size_t(i)].last; ++l) own[size_t(l)] = 1;
+        if (auto s = placed(text_, linesOf(script(id)), scriptLines(id), n.lines_, [&](int l) { return own[size_t(l)] != 0; })) {
+            Text now;
+            now.set(std::move(*s));
+            if (now.has(id) && linesOf(now.script(id)) == n.lines_)
+                if (sound(now.text_)) return *this = std::move(now), true;
+        }
+    }
     // The new code that is the others' as it is stays theirs: the same words, going on to such code too.
     const auto body = [](const Text& t, const Item& it) {
         std::vector<std::vector<std::string>> b;
@@ -719,16 +827,76 @@ bool Text::setScript(int id, const std::string& text, bool plugin, std::vector<P
         const bool label = !header && labelLine(w, name);
         const int at = label ? 0 : labelWord(w, header);
         const auto r = at >= 0 ? renamed.find(label ? name : w[size_t(at)]) : renamed.end();
-        if (r == renamed.end()) return line;
-        size_t i = 0;
-        const auto space = [&](size_t k) { return std::isspace(static_cast<unsigned char>(line[k])) != 0; };
-        for (int k = 0;; ++k) {
-            while (space(i)) ++i;
-            if (k == at) break;
-            while (!space(i)) ++i;
-        }
-        return line.substr(0, i) + r->second + line.substr(i + r->first.size());
+        return r == renamed.end() ? line : withWord(line, at, r->second + (label ? ":" : ""));
     };
+    // Code of others changes too: the script's own code in its place, and the changed copies at the end of the text.
+    if (old >= 0) {
+        const auto own = [&](int i) { return i == old || (mine.count(i) && !others.count(i)); };
+        std::map<int, int> stays;  // an item of the new text: the script's own one here
+        std::set<int> kept;
+        for (int i = 0; i < int(n.items_.size()); ++i) {
+            const Item& it = n.items_[size_t(i)];
+            const auto at = it.header ? labels_.end() : labels_.find(it.labels.empty() ? "" : it.labels[0]);
+            const int to = it.header ? old : at != labels_.end() && own(at->second) && items_[size_t(at->second)].labels == it.labels ? at->second : -1;
+            if (to >= 0 && !same.count(i)) stays[i] = to, kept.insert(to);
+        }
+        const auto next = [&](int i) {  // the code after an item here, without what goes
+            do i = after(*this, i);
+            while (i < int(items_.size()) && own(i) && !kept.count(i));
+            return i;
+        };
+        const auto text2 = [&](const Text& t, const Item& it, bool names) {  // (without the empty lines after it)
+            std::vector<std::string> l;
+            for (int k = it.lead; k <= it.last; ++k) l.push_back(names ? put(t.lines_[size_t(k)], it.header) : t.lines_[size_t(k)]);
+            while (!l.empty() && l.back().find_first_not_of(" \t") == std::string::npos) l.pop_back();
+            return l;
+        };
+        const std::string end = endOf(text_);
+        const auto jump = [&](int i) {
+            const std::string& l = n.items_[size_t(i)].labels[0];
+            return "\tgoto " + (renamed.count(l) ? renamed[l] : l);
+        };
+        std::map<int, std::string> before2;
+        std::set<int> gone2;
+        std::string tail;
+        bool ok = !items_.back().goesOn;
+        for (const auto& [i, to] : same) ok &= text2(n, n.items_[size_t(i)], false) == text2(*this, items_[size_t(to)], false);
+        for (int i = 0; ok && i < int(items_.size()); ++i)
+            if (own(i) && !kept.count(i))
+                for (int l = items_[size_t(i)].lead; l <= items_[size_t(i)].last; ++l) gone2.insert(l);
+        for (int i = 0; ok && i < int(n.items_.size()); ++i) {
+            const Item& it = n.items_[size_t(i)];
+            if (same.count(i)) continue;
+            auto l = text2(n, it, true);
+            const int to = it.goesOn ? after(n, i) : -1;
+            if (to >= int(n.items_.size()) || (to >= 0 && n.items_[size_t(to)].labels.empty())) ok = false;
+            else if (const auto at = stays.find(i); at != stays.end()) {
+                const Item& was = items_[size_t(at->second)];
+                if (to >= 0) {
+                    const int there = same.count(to) ? same[to] : stays.count(to) ? stays[to] : -1;
+                    if (there != next(at->second)) l.push_back(jump(to));
+                }
+                const auto now = text2(*this, was, false);
+                size_t head = 0, foot = 0;
+                while (head < now.size() && head < l.size() && now[head] == l[head]) ++head;
+                while (foot < now.size() - head && foot < l.size() - head && now[now.size() - 1 - foot] == l[l.size() - 1 - foot]) ++foot;
+                for (size_t k = head; k + foot < now.size(); ++k) gone2.insert(was.lead + int(k));
+                for (size_t k = head; k + foot < l.size(); ++k) before2[was.lead + int(now.size() - foot)] += l[k] + end;
+            } else {
+                if (tail.empty()) tail = lines_.empty() || lines_.back().empty() ? "" : end;
+                for (const std::string& one : l) tail += one + end;
+                const bool follows = to == i + 1 && !same.count(to) && !stays.count(to);
+                if (to >= 0 && !follows) tail += jump(to) + end;
+                if (!follows) tail += end;
+            }
+        }
+        if (ok) {
+            if (!tail.empty()) before2[int(lines_.size())] += tail;
+            Text now;
+            now.set(spliced(text_, before2, gone2));
+            if (now.has(id) && sound(now.text_)) return *this = std::move(now), true;
+        }
+    }
     std::string add;
     int lastCode = int(n.lines_.size()) - 1;
     while (lastCode > 0 && wordsOf(n.lines_[size_t(lastCode)]).empty()) --lastCode;
@@ -784,6 +952,7 @@ bool Text::setScript(int id, const std::string& text, bool plugin, std::vector<P
         if (const auto c = comments.find(i); c != comments.end()) s += c->second;
         if (i < int(lines_.size()) && !gone[size_t(i)] && !(lines_[size_t(i)].empty() && i && gone[size_t(i) - 1] && s.ends_with("\r\n\r\n"))) s += lines_[size_t(i)] + "\r\n";
     }
+    if (!text_.empty() && text_.find("\r\n") == std::string::npos) std::erase(s, '\r');  // (the text has other line ends)
     Text now;
     now.set(std::move(s));
     // (too large together with the others; a text of aice that had a problem before keeps it)
@@ -870,7 +1039,8 @@ const Bytes& ModScripts::file() const {
     if (compiledOf_ != text_.text() || !compiledYet_) {
         compiledOf_ = text_.text(), compiledYet_ = true;
         std::vector<Problem> problems;
-        if (!compile(text_.text(), plugin_, compiled_, problems, &lineAt_)) compiled_.clear(), lineAt_.clear();
+        compile(text_.text(), plugin_, compiled_, problems, &lineAt_);
+        if (compiled_.empty()) lineAt_.clear();
         linesOf_.clear();
     }
     return compiled_;
@@ -990,6 +1160,7 @@ bool Steps::set(const std::string& text, bool plugin) {
             if (const int k = labelWord(p.words, false); k > 0) named.insert(p.words[size_t(k)]);
     for (const auto& [label, part] : labels_)
         if (!named.count(label)) others_.insert(label);
+    dead_ = int(reached().size()) < int(parts_.size());
     return id_ >= 0 && headerEnd_ >= 0;
 }
 void Steps::put(std::vector<std::string> lines) {
@@ -1080,7 +1251,7 @@ std::vector<Steps::Step> Steps::flow(int anim) const {
             s.kind = Step::GoesOn, s.line = -1, s.op = label;
         } else {
             const Part& p = parts_[size_t(i)];
-            s.kind = p.kind, s.line = p.line, s.whole = p.lines == 1;
+            s.kind = p.kind, s.line = p.line, s.whole = p.lines == 1, s.lines = p.lines;
             s.op = p.kind == Step::Label ? p.label : lower(p.words[0]);
             if (p.kind == Step::Command) s.args.assign(p.words.begin() + 1, p.words.end());
             if (p.kind == Step::Raw)
@@ -1117,8 +1288,18 @@ std::string Steps::freeLabel(const std::string& base) const {
     return name;
 }
 // Without the code that no animation comes to now, and the labels that nothing names. (Not with aice's blocks: what is in one belongs together.)
+bool Steps::commandIs(size_t part, const char* op) const { return part < parts_.size() && parts_[part].kind == Step::Command && lower(parts_[part].words[0]) == op; }
+std::set<int> Steps::reached() const {  // (the parts that an animation comes to)
+    std::set<int> used;
+    for (const auto& [anim, at] : starts_)
+        for (const auto& [i, label] : walk(anim)) used.insert(i);
+    for (size_t i = 0; plugin_ && i < parts_.size(); ++i)
+        if (used.count(int(i)) && commandIs(i, "ignorerest") && commandIs(i + 1, "end")) used.insert(int(i) + 1);
+    used.erase(-1);
+    return used;
+}
 void Steps::tidy() {
-    const auto is = [&](size_t i, const char* op) { return i < parts_.size() && parts_[i].kind == Step::Command && lower(parts_[i].words[0]) == op; };
+    const auto is = [&](size_t i, const char* op) { return commandIs(i, op); };
     if (plugin_)
         for (size_t i = parts_.size(); i-- > 0;)
             if (is(i, "ignorerest") && !is(i + 1, "end") && (i + 1 == parts_.size() || parts_[i + 1].kind == Step::Label)) {
@@ -1126,17 +1307,12 @@ void Steps::tidy() {
                 now.insert(now.begin() + parts_[i].line + 1, "\tend");
                 put(std::move(now));
             }
-    if (blocks_) return;
+    if (blocks_ || dead_) return;  // (code that nothing came to before: the user's own, and it stays)
     for (bool again = true; again;) {
         again = false;
-        std::set<int> used;
+        const std::set<int> used = reached();
         std::set<std::string> named;
-        for (const auto& [anim, at] : starts_) {
-            named.insert(at.first);
-            for (const auto& [i, label] : walk(anim)) used.insert(i);
-        }
-        for (size_t i = 0; plugin_ && i < parts_.size(); ++i)
-            if (used.count(int(i)) && is(i, "ignorerest") && is(i + 1, "end")) used.insert(int(i) + 1);
+        for (const auto& [anim, at] : starts_) named.insert(at.first);
         for (const Part& p : parts_)
             if (p.kind != Step::Label)
                 if (const int k = labelWord(p.words, false); k > 0) named.insert(p.words[size_t(k)]);
@@ -1152,7 +1328,7 @@ void Steps::tidy() {
         if (!again) return;
         std::vector<std::string> now;
         for (size_t l = 0; l < lines_.size(); ++l)
-            if (!gone[l] && !(lines_[l].empty() && !now.empty() && now.back().empty())) now.push_back(lines_[l]);
+            if (!gone[l] && !(lines_[l].empty() && l && gone[l - 1] && !now.empty() && now.back().empty())) now.push_back(lines_[l]);
         while (!now.empty() && now.back().empty()) now.pop_back();
         put(std::move(now));
     }
@@ -1178,28 +1354,45 @@ void Steps::setCommand(int line, const std::string& command) {
     now.insert(now.begin() + line, joined(w, aboutOf(w)));
     put(std::move(now)), tidy();
 }
+const std::string& Steps::lineText(int line) const {
+    static const std::string none;
+    return line >= 0 && line < int(lines_.size()) ? lines_[size_t(line)] : none;
+}
+void Steps::setLines(int line, int count, const std::vector<std::string>& now) {
+    if (line < 0 || count < 0 || line + count > int(lines_.size())) return;
+    auto all = lines_;
+    all.erase(all.begin() + line, all.begin() + line + count);
+    all.insert(all.begin() + line, now.begin(), now.end());
+    put(std::move(all)), tidy();
+}
 void Steps::insert(int line, const std::string& command) {
+    if (command.find('\n') != std::string::npos) {  // (a block, as it is)
+        auto now = lines_;
+        const auto block = linesOf(command);
+        now.insert(now.begin() + std::clamp(line, 0, int(now.size())), block.begin(), block.end());
+        return put(std::move(now));
+    }
     auto now = lines_;
     const auto w = wordsOf(command);
     now.insert(now.begin() + std::clamp(line, 0, int(now.size())), joined(w, aboutOf(w)));
     put(std::move(now));
 }
-void Steps::remove(int line) {
-    const int i = partOf(line);
-    if (i < 0) return;
-    auto now = lines_;
-    now.erase(now.begin() + line, now.begin() + line + parts_[size_t(i)].lines);
-    put(std::move(now)), tidy();
-}
-void Steps::move(int line, int before) {
-    const int i = partOf(line);
-    if (i < 0 || before == line) return;
-    const int n = parts_[size_t(i)].lines;
-    if (before > line && before < line + n) return;
-    auto now = lines_;
-    const std::vector<std::string> it(now.begin() + line, now.begin() + line + n);
-    now.erase(now.begin() + line, now.begin() + line + n);
-    now.insert(now.begin() + (before > line ? before - n : before), it.begin(), it.end());
+void Steps::remove(const std::vector<int>& lines) { takeOut(lines, -1); }
+void Steps::move(const std::vector<int>& lines, int before) { takeOut(lines, before); }
+void Steps::takeOut(const std::vector<int>& lines, int before) {
+    std::vector<char> mine(lines_.size() + 1, 0);
+    for (const int line : lines)
+        if (const int i = partOf(line); i >= 0)
+            for (int k = 0; k < parts_[size_t(i)].lines; ++k) mine[size_t(line + k)] = 1;
+    std::vector<std::string> now, out;
+    size_t at = 0;
+    for (int l = 0; l <= int(lines_.size()); ++l) {
+        if (l == before) at = now.size();
+        if (l < int(lines_.size())) (mine[size_t(l)] ? out : now).push_back(lines_[size_t(l)]);
+    }
+    if (out.empty()) return;
+    if (before >= 0) now.insert(now.begin() + std::ptrdiff_t(at), out.begin(), out.end());
+    if (now == lines_) return;
     put(std::move(now)), tidy();
 }
 std::string Steps::labelAt(int line) {
@@ -1246,11 +1439,15 @@ bool Steps::renameLabel(const std::string& from, const std::string& to, std::str
     for (const Part& p : parts_) {
         const int k = p.kind == Step::Label ? 0 : labelWord(p.words, false);
         if (k <= 0 || p.words[size_t(k)] != from) continue;
+        if (p.kind == Step::Raw) {
+            now[size_t(p.line)] = withWord(lines_[size_t(p.line)], k, to);
+            continue;
+        }
         auto w = p.words;
         const std::string comment = commentOf(lines_[size_t(p.line)]);
         const bool ours = comment.empty() || comment == aboutOf(w);
         w[size_t(k)] = to;
-        now[size_t(p.line)] = p.kind == Step::Command ? joined(w, ours ? aboutOf(w) : comment) : joined(w, comment);
+        now[size_t(p.line)] = joined(w, ours ? aboutOf(w) : comment);
     }
     for (const auto& [anim, at] : starts_)
         if (at.first == from) {  // (after the animation's name; its comment stays)
@@ -1328,7 +1525,9 @@ void Steps::ownCopy(int anim) {
             continue;
         }
         const int k = labelWord(p.words, false);
-        if (k > 0 && names.count(p.words[size_t(k)])) {
+        if (k > 0 && names.count(p.words[size_t(k)]) && p.kind == Step::Raw) {
+            now.push_back(withWord(lines_[size_t(p.line)], k, names[p.words[size_t(k)]]));
+        } else if (k > 0 && names.count(p.words[size_t(k)])) {
             auto w = p.words;
             w[size_t(k)] = names[w[size_t(k)]];
             now.push_back(joined(w, commentOf(lines_[size_t(p.line)])));

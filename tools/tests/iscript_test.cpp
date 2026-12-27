@@ -127,7 +127,7 @@ static void small() {
     wrong(".headerstart\nIsId 5\nType 1\nInit A\nWalking A\n.headerend\nA:\n\tend\n", 5, "an animation that the type does not have");
     wrong(head + "A:\n", 7, "a label with nothing after it");
     // With the plugin: its commands stay in the text.
-    check(text.setScript(5, head + "A:\n\tif frame == 3 goto B\n\tcreate_unit 1 (x, y) 0\n\tplayfram 1 + 2\n\tend\nB:\n\tend\n", true, p) && text.script(5).find("create_unit 1 (x, y) 0") != std::string::npos && text.script(5).find("B:") != std::string::npos,
+    check(text.setScript(5, head + "A:\n\tif image.frame == 3 goto B\n\tcreate_unit 1 (5) (6) 0\n\tplayfram 1 + 2\n\tend\nB:\n\tend\n", true, p) && text.script(5).find("create_unit 1 (5) (6) 0") != std::string::npos && text.script(5).find("B:") != std::string::npos,
           "commands of the plugin", all(p));
     // What aice takes (its own test scripts have these): blocks with labels of their own, "with { }", a Type that it does not read.
     const auto aice = [&](const std::string& s) { return iscript::compile(s, true, c, p); };
@@ -184,6 +184,104 @@ static void small() {
             Bytes x = b;
             x[i] = v, iscript::decompile(x, false, t, err);
         }
+}
+
+// The commands of aice as the parts of a step, and their changes in the text.
+static void pluginLines() {
+    std::puts("the commands of the plugin as values:");
+    iscript::Variables vars;
+    iscript::readVariables("\tset if_uninit spritelocal shots = 0\n\tset global spawns = 0\n\tset spritelocal unit healer = null\n", vars);
+    check(vars.size() == 3 && !vars["shots"].global && vars["spawns"].global && vars["healer"].unit, "the variables of a text");
+    const auto part = [&](const std::string& line, size_t k, const std::string& now) {
+        std::string why;
+        const std::string out = iscript::withPluginPart(line, k, now, vars, why);
+        return out.empty() ? "! " + why : out;
+    };
+    const auto place = [&](const std::string& line, const std::string& storage, const std::string& to) {
+        std::string why;
+        const std::string out = iscript::withPluginPlace(line, storage, to, vars, why);
+        return out.empty() ? "! " + why : out;
+    };
+    const std::string make = "\tcreate_unit  40 flingy.position_x flingy.position_y - 20\tplayer  # one";
+    for (size_t k = 0; k < 4; ++k) {
+        const auto l = iscript::pluginLine(make, vars);
+        check(l.parts.size() == 4 && part(make, k, l.parts[k].of(make)) == make, "a value that stays leaves the line as it is", make);
+    }
+    check(part(make, 0, "1") == "\tcreate_unit  1 flingy.position_x flingy.position_y - 20\tplayer  # one", "one value changes, and the spaces and the comment stay", part(make, 0, "1"));
+    check(part("imgol_on unit.target 239 0 0", 3, "-8") == "imgol_on unit.target 239 0 (-8)", "a value that aice would read with the one before it gets brackets", part("imgol_on unit.target 239 0 0", 3, "-8"));
+    check(part("create_unit 40 5 6 player", 3, "12 +").starts_with("!") && part("create_unit 40 5 6 player", 0, "1 # 2").starts_with("!"), "a value that aice does not read is refused");
+    check(part("if shots >= 3 goto A", 0, "shots >= 3 && hitpoints < 10240") == "if shots >= 3 && hitpoints < 10240 goto A" && part("if shots >= 3 goto A", 0, "shot >= 3").starts_with("!"), "a condition", part("if shots >= 3 goto A", 0, "shot >= 3"));
+    check(place("set global x = 0", "", "unit.stim_timer") == "set unit.stim_timer = 0", "a set gets a value of a unit", place("set global x = 0", "", "unit.stim_timer"));
+    check(place("set shots = 5", "global", "fresh") == "set global fresh = 5" && place("set shots = 5", "global", "2 x").starts_with("!"), "a set gets a new variable", place("set shots = 5", "global", "fresh"));
+    check(iscript::pluginLine("wait 5", vars).op.empty() && iscript::pluginLine("playfram 17 * 2", vars).problem.empty() && !iscript::pluginLine("create_unit 1", vars).problem.empty(), "what is a command of the plugin");
+    check(iscript::pluginNameProblem("energy") != "" && iscript::pluginNameProblem("cloaked") != "" && iscript::pluginNameProblem("unit") != "" && iscript::pluginNameProblem("5") != "" && iscript::pluginNameProblem("my unit") != "" && iscript::pluginNameProblem("shots").empty(),
+          "the name of a new variable: none that the game has", iscript::pluginNameProblem("shots"));
+    check(iscript::pluginLine("if shots >= 3 goto A more", vars).problem.empty(), "aice does not read what is after the label");
+    const auto with = iscript::pluginWithLine("  shots = shots * 2", vars);
+    check(with.problem.empty() && with.parts.size() == 2 && with.parts[1].of("  shots = shots * 2") == "shots * 2", "a line of a with", with.problem);
+}
+
+// The changes of the steps of a text with the plugin: all other lines stay byte for byte.
+static void pluginSteps() {
+    std::puts("the steps of a text with the plugin:");
+    const std::string head = "# Mine\n.headerstart\nIsId 5\nType 1\nInit A\nDeath D\n.headerend\n\n";
+    const std::string one = "A:\n\tplayfram  0x11   # first\n\tset spritelocal shots = 1\n\n\tcreate_unit 40 5 6 0 with {\n\t\t# its own\n\t\tshots = 2\n\t}\n\twait 1\n\tgoto A\n\nD:\n\tend\n", two = "\n# Other\n.headerstart\nIsId 6\nType 1\nInit B\nDeath D\n.headerend\n\nB:\n\tset global all = 1\n\twait  9\n\tgoto B\n";
+    iscript::Text all;
+    all.set(head + one + two);
+    check(all.variables().size() == 2 && all.variables(5).size() == 1, "the variables of all scripts, and of all but one");
+    iscript::Steps s;
+    check(s.set(all.script(5), true), "the script opens");
+    std::vector<int> lines;
+    for (const auto& x : s.flow(0))
+        if (x.line >= 0 && x.kind != iscript::Steps::Step::Label) lines.push_back(x.line);
+    check(lines.size() == 5, "a step with a block of lines is one", std::to_string(lines.size()));
+    if (lines.size() != 5) return;
+    const auto save = [&](const iscript::Steps& t) {
+        iscript::Text now = all;
+        std::vector<iscript::Problem> p;
+        return now.setScript(5, t.text(), true, p) ? now.text() : p.empty() ? "?" : p[0].text;
+    };
+    const auto lf = [](std::string t) { return std::erase(t, '\r'), t; };
+    const auto swapped = [](std::string t, const std::string& was, const std::string& now) { return t.replace(t.find(was), was.size(), now); };
+    check(save(s) == head + one + two, "no change: the text is the same", save(s));
+    iscript::Steps t = s;
+    t.setLines(lines[1], 1, {"\tset spritelocal shots = 7"});
+    check(save(t) == swapped(head + one + two, "shots = 1", "shots = 7"), "one step changes, and the rest stays byte for byte", save(t));
+    t = s, t.move({lines[0], lines[1]}, lines[3]);
+    check(lf(t.text()).find("\t}\n\tplayfram  0x11   # first\n\tset spritelocal shots = 1\n\twait 1\n") != std::string::npos, "two steps move together", t.text());
+    t = s, t.remove({lines[0], lines[2]});
+    check(t.text().find("playfram") == std::string::npos && t.text().find("its own") == std::string::npos && t.text().find("shots = 1") != std::string::npos, "two steps go together", t.text());
+    // Code that two scripts have: the other one keeps it.
+    s.set(all.script(5), true);
+    for (const auto& x : s.flow(1))
+        if (x.op == "end") {
+            t = s, t.insert(x.line, "wait 3");
+            const std::string now = save(t);
+            iscript::Text after;
+            after.set(now);
+            check(after.script(6) == all.script(6) && after.script(5).find("wait 3") != std::string::npos && now.starts_with(head.substr(0, 40)), "a change in shared code is only this script's", now);
+        }
+    // Another script with a problem: the rest stays as it is all the same.
+    {
+        const std::string bad = "\n.headerstart\nIsId 7\nType 1\nInit C\nDeath D\n.headerend\n\nC:\n\twait 999\n\tgoto C\n";
+        iscript::Text now;
+        now.set(head + one + two + bad);
+        std::vector<iscript::Problem> q;
+        s.set(now.script(5), true), t = s, t.setLines(lines[1], 1, {"\tset spritelocal shots = 7"});
+        check(now.setScript(5, t.text(), true, q) && now.text() == swapped(head + one + two + bad, "shots = 1", "shots = 7"), "a problem in another script changes nothing", now.text());
+    }
+    // A variable that only shared code makes is there for the script that shares it.
+    {
+        iscript::Text now;
+        now.set(head + "A:\n\twait 1\n\tgoto D\nD:\n\tset global kept = 1\n\tend\n" + two);
+        check(now.variables(5).count("kept") == 1, "the variables of shared code");
+    }
+    // Code that nothing comes to stays, and an error is at the right line.
+    iscript::Text dead;
+    dead.set(head + "A:\n\tgoto A\nunused:\n\twait 1\n\tend\nD:\n\tend\n");
+    std::vector<iscript::Problem> p;
+    Bytes file;
+    check(!iscript::compile(head + "A:\n\twait 1\n\tif shot == 1 goto A\n\tgoto A\nD:\n\tend\n", true, file, p) && !p.empty() && p[0].line == 11, "an unknown variable is a problem of its line", ::all(p));
 }
 
 // A script as steps, and the changes of an editor.
@@ -357,6 +455,8 @@ int main(int argc, char** argv) {
     if (argc < 2) return std::puts("usage: iscript_test <new folder> [<StarCraft folder>]"), 2;
     fs::create_directories(argv[1]);
     small();
+    pluginLines();
+    pluginSteps();
     steps({});
     labels();
     if (argc > 2) {

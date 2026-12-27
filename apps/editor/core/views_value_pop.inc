@@ -538,7 +538,7 @@ public:
             if (spec.code) field_.setFont({draw::Face::Mono, 0});
             field_.setText(widen(spec.initial));
             if (spec.problem && spec.code && spec.inserts.empty()) field_.model().setCaret(0);
-            else if (!spec.inserts.empty()) field_.model().setCaret(field_.text().size());  // (a value goes in after the text)
+            else if (!spec.inserts.empty() && spec.initial.find_first_not_of("-0123456789.") != std::string::npos) field_.model().setCaret(field_.text().size());  // (a value goes in after the text)
             else if (spec.lines) field_.model().setCaret(field_.text().size());  // (Enter makes a line: it must not replace the text)
             else field_.model().selectAll();
             field_.onChange = [this] { refresh(); };
