@@ -257,10 +257,20 @@ ModScreensState::Step modScreenStepOf(const std::wstring& name) {
     return {n.raw, n.rc3, n.layout, n.layoutLanguage, n.screen.standIns, name};
 }
 // Which controls stand for the game's goes beside the screen. (An error: the screen is written, and they count as the game's when it is read again.)
-void modScreenKeepStandIns() {
+// `was`: the version before the change.
+struct ModScreenWas {
+    std::string place;
+    std::shared_ptr<const Bytes> raw;
+    stardraft::UiScreen screen;
+};
+ModScreenWas modScreenWas() { return {gModScreens.now->place, gModScreens.now->raw, gModScreens.now->screen}; }
+void modScreenKeepStandIns(const ModScreenWas& was) {
     const ModScreenFiles& n = *gModScreens.now;
+    std::vector<stardraft::ScreenVersion> versions;
+    if (was.place == n.place) versions.push_back({was.raw.get(), &was.screen});
+    versions.push_back({n.raw.get(), &n.screen});
     std::string none;
-    if (n.error.empty()) stardraft::screenStandInsWrite(stardraft::ModFolderFiles(shellState().data, n.folder), n.place, n.raw.get(), n.screen, none);
+    if (n.error.empty()) stardraft::screenStandInsWrite(stardraft::ModFolderFiles(shellState().data, n.folder), n.place, versions, none);
 }
 // The selected control in the screen as it was read again (the keys can be other ones).
 void modScreenKeepSelected(const ModScreenFiles& now) { gModScreens.control = modScreenSame(gModScreens.now->screen, gModScreens.control, now.screen, now.game); }
@@ -457,9 +467,10 @@ bool modScreenEdit(const std::wstring& name, const ModScreenChange& change) {
     if (text && !s.now->textsError.empty()) return shellErrorBox(widen(s.now->textsError), tr(L"Could not read RC3.json")), false;
     auto raw = std::make_shared<Bytes>(), rc3 = std::make_shared<Bytes>();
     if ((layout && !s.now->file.write(screen, *raw, error)) || (text && !texts.write(*rc3, error))) return shellErrorBox(widen(error), tr(L"Could not change the screen")), false;
+    const ModScreenWas was = modScreenWas();
     if (!modScreenWrite(layout ? raw : s.now->raw, text ? rc3 : s.now->rc3)) return modScreenReadNow(), false;
     s.now->screen = std::move(screen), s.now->texts = std::move(texts);
-    if (layout) modScreenKeepStandIns();
+    if (layout) modScreenKeepStandIns(was);
     if (text && !s.now->language.empty()) {  // (a new text is in the list for all languages too)
         std::string none;
         s.now->all = {};
@@ -481,13 +492,14 @@ bool modScreensUndo(bool redo, size_t count) {
         while (count && !other(at) && (redo ? at + 1 < s.steps.size() : at > 0) && !other(at + (redo ? 1 : size_t(-1))));
         if (!modScreenIsNow()) return modScreenReadNow(), setMessage(tr(L"Another program changed the file")), any;
         const ModScreensState::Step to = s.steps[at];
+        const ModScreenWas was = modScreenWas();
         if (!modScreenWrite(to.raw, to.rc3, &to)) return modScreenReadNow(), any;
         auto next = modScreenReadAgain();
         const auto same = [](const std::shared_ptr<const Bytes>& a, const std::shared_ptr<const Bytes>& b) { return !a == !b && (!a || *a == *b); };
         if (same(next->raw, to.raw)) next->screen.standIns = to.standIns;
         modScreenKeepSelected(*next);
         s.now = std::move(next), s.at = at, any = true;
-        modScreenKeepStandIns();
+        modScreenKeepStandIns(was);
         if (other(at) || !same(s.now->raw, to.raw)) return s.steps = {modScreenStepOf(L"")}, s.at = 0, true;  // (the file for all languages changed since: the steps do not know it)
     }
     return any;
@@ -501,14 +513,14 @@ UndoHistory modScreensHistory() {
     return h;
 }
 // The screen of `next` (its files are on the disk) shows, as a step.
-void modScreenShowStep(const std::wstring& name) {
+void modScreenShowStep(const std::wstring& name, const ModScreenWas& was) {
     ModScreensState& s = gModScreens;
     const auto steps = s.steps;
     const size_t at = s.at;
     auto next = modScreenReadAgain();
     modScreenKeepSelected(*next);
     s.now = std::move(next), s.steps = steps, s.at = at;
-    modScreenKeepStandIns();
+    modScreenKeepStandIns(was);
     modScreenStep(name);
 }
 // The game's own layout and texts again; with a language, the ones for all languages.
@@ -523,18 +535,20 @@ void modScreenReset() {
         auto b = std::make_shared<Bytes>();
         if (std::string error; texts.write(*b, error)) rc3 = b;
     }
+    const ModScreenWas was = modScreenWas();
     if (!modScreenWrite(s.now->layoutLanguage == s.now->language ? nullptr : s.now->raw, rc3)) return modScreenReadNow();
-    modScreenShowStep(tr(L"Reset screen"));
+    modScreenShowStep(tr(L"Reset screen"), was);
 }
 void modScreenPrevious() {
     ModScreensState& s = gModScreens;
     if (!s.now) return;
     std::string error;
+    const ModScreenWas was = modScreenWas();
     ++s.rev;
     const bool ok = stardraft::languageRestore(stardraft::ModFolderFiles(shellState().data, s.folder), s.now->layout, s.now->layoutLanguage, error);
     modFilesChanged(s.now->place);
     if (!ok) return modScreenReadNow(), shellErrorBox(widen(error), tr(L"Could not change the screen"));
-    modScreenShowStep(tr(L"Previous version"));
+    modScreenShowStep(tr(L"Previous version"), was);
 }
 
 // The file of a screen on the Files page: the mod's, else the game's. nullptr: none.

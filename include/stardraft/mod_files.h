@@ -43,7 +43,6 @@ public:
     bool change(const std::vector<std::pair<std::string, Bytes>>& files, std::string& error) const;
     // The file that the mod had before the last change, and back again with the next call.
     bool hasOld(const std::string& name) const;
-    std::vector<Bytes> olds(const std::string& name) const;  // all versions before that it has, the oldest first
     bool restore(const std::string& name, std::string& error) const;
 
     const GameData& game() const { return game_; }

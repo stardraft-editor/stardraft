@@ -461,13 +461,13 @@ std::string standInsText(const fs::path& mod) {
 }
 }  // namespace
 void screenStandInsRead(const ModFolderFiles& files, const std::string& place, const Bytes& file, const UiScreen& game, UiScreen& screen) { uiStandInsRead(standInsText(files.folder()), place, uiFileMark(file), game, screen); }
-bool screenStandInsWrite(const ModFolderFiles& files, const std::string& place, const Bytes* file, const UiScreen& screen, std::string& error) {
+bool screenStandInsWrite(const ModFolderFiles& files, const std::string& place, const std::vector<ScreenVersion>& versions, std::string& error) {
     const fs::path& mod = files.folder();
     const std::string was = standInsText(mod);
-    if (was.empty() && screen.standIns.empty()) return true;
-    std::set<std::string> old;
-    for (const Bytes& b : files.olds(place)) old.insert(uiFileMark(b));
-    const std::string now = uiStandInsWrite(was, place, file ? uiFileMark(*file) : "", old, screen);
+    if (was.empty() && std::all_of(versions.begin(), versions.end(), [](const ScreenVersion& v) { return v.screen->standIns.empty(); })) return true;
+    std::vector<UiVersion> all;
+    for (const ScreenVersion& v : versions) all.push_back({v.file ? uiFileMark(*v.file) : "", v.screen});
+    const std::string now = uiStandInsWrite(was, place, all);
     if (now == was) return true;
     std::error_code ec;
     if (now.empty()) return fs::remove(standInsFile(mod), ec), !ec || (error = ec.message(), false);

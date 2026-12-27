@@ -328,7 +328,7 @@ static void roles() {
     uiSetRect(n, twin, {5, 6, 7, 8}, err), uiSetRect(n, empty, {15, 6, 7, 8}, err);
     const int ownTwin = uiFind(n, twin)->id, ownEmpty = uiFind(n, empty)->id;
     check(uiSetRole(n, bare, twin, 1, err) && uiSetRole(n, bare, empty, 9, err) && n.controls.size() == 3 && !uiGameControl(n, bare, *uiFind(n, twin)) && !uiGameControl(n, bare, *uiFind(n, empty)), "a copy of the game's picture and of a text without content", err);
-    const std::string kept = uiStandInsWrite("", "rez\\A.ui.json", "m", {}, n);
+    const std::string kept = uiStandInsWrite("", "rez\\A.ui.json", {{"m", &n}});
     check(file.write(n, out, err) && again.read(out, r, err), "written and read again", err);
     uiStandInsRead(kept, "REZ\\a.ui.json", "m", bare, r);
     const auto with = [](UiScreen& s, int id) -> UiControl& { return *std::find_if(s.controls.begin(), s.controls.end(), [&](const auto& c) { return c.id == id; }); };
@@ -349,19 +349,34 @@ static void roles() {
     uiStandInsRead("{\"screens\": {\"rez\\\\a.ui.json\": {\"m\": [3, {\"id\": 1}, {\"id\": \"x\"}]}}}", "rez\\A.ui.json", "m", bare, other);
     uiStandInsRead("not json", "rez\\A.ui.json", "m", bare, other);
     check(other.standIns.empty(), "a damaged text");
-    const std::string both = uiStandInsWrite(kept, "SD\\rez\\B.ui.json", "m", {}, n);
+    const std::string both = uiStandInsWrite(kept, "SD\\rez\\B.ui.json", {{"m", &n}});
     uiStandInsRead(both, "rez\\A.ui.json", "m", bare, n);
-    check(n.standIns.size() == 2 && uiStandInsWrite(both, "sd\\rez\\b.ui.json", "m", {}, bare) == kept && uiStandInsWrite(kept, "rez\\A.ui.json", "m", {}, bare).empty(), "two screens in one text");
+    check(n.standIns.size() == 2 && uiStandInsWrite(both, "sd\\rez\\b.ui.json", {{"m", &bare}}) == kept && uiStandInsWrite(kept, "rez\\A.ui.json", {{"m", &bare}}).empty(), "two screens in one text");
 
     // Versions: each file has its own.
-    std::string many = uiStandInsWrite(uiStandInsWrite("", "rez\\A.ui.json", "1", {}, n), "rez\\A.ui.json", "2", {"1"}, bare);
-    r = n;
-    uiStandInsRead(many, "rez\\A.ui.json", "2", bare, r);
-    check(r.standIns.empty(), "a version without stand-ins");
-    uiStandInsRead(many, "rez\\A.ui.json", "1", bare, r);
-    check(r.standIns.size() == 2, "the version before has them still");
-    uiStandInsRead(many, "rez\\A.ui.json", "3", bare, r);
-    check(r.standIns.empty() && uiStandInsWrite(many, "rez\\A.ui.json", "2", {}, bare).empty(), "a file that is not known: the last ones; a version that is gone");
+    const char* const A = "rez\\A.ui.json";
+    const auto marks = [&](const std::string& text, const char* mark) {
+        UiScreen s = n;
+        return uiStandInsRead(text, A, mark, bare, s), s.standIns.size();
+    };
+    std::string many = uiStandInsWrite("", A, {{"0", &bare}, {"1", &n}});
+    check(marks(many, "0") == 0 && marks(many, "1") == 2 && marks(many, "?") == 2, "a version without stand-ins is known; one that is not known has the last ones");
+    many = uiStandInsWrite(many, A, {{"1", &n}, {"2", &n}});
+    check(marks(many, "0") == 0 && marks(many, "2") == 2 && many.find("\"own\"") == many.rfind("\"own\"", many.find("\"own\"") + 1) && many.size() < kept.size() + 60, "equal lists once");
+    many = uiStandInsWrite(many, A, {{"2", &n}, {"3", &bare}});
+    check(marks(many, "3") == 0 && marks(many, "?") == 0 && marks(many, "2") == 2, "the last one without any");
+    many = uiStandInsWrite(many, A, {{"3", &bare}, {"2", &n}});  // (Previous version)
+    check(marks(many, "3") == 0 && marks(many, "?") == 2 && marks(many, "2") == 2, "and back");
+    for (const char* m : {"4", "5", "6", "7"}) many = uiStandInsWrite(many, A, {{m, &bare}});
+    check(many.empty(), "no version has any: nothing", many);
+    const std::string damaged = kept.substr(0, kept.size() - 6);
+    many = damaged;
+    for (int i = 0; i < 5; ++i) many = uiStandInsWrite(many + (i ? "x" : ""), A, {{"m", &n}});
+    check(many == kept, "a damaged text is not copied into the new one");
+    UiScreen changed = bare;  // (the game's own picture where the stand-in was)
+    changed.controls[0].rect = {5, 6, 7, 8};
+    uiStandInsRead(uiStandInsWrite("", A, {{"0", &changed}, {"1", &n}}), A, "0", bare, changed);
+    check(changed.standIns.empty() && uiGameControl(changed, bare, changed.controls[0]), "a known version without any: the game's changed picture stays the game's");
     std::string wrong = kept;
     const size_t at9 = wrong.find("\"children\": [{\"type\": \"LTEXT\"");
     check(at9 != std::string::npos, "the text has the game's label");
@@ -384,7 +399,7 @@ static void roles() {
         bool ok = true;
         for (const auto& v : moves) {
             ok = ok && uiSetRole(w, g, mine[size_t(v[0])], v[1] ? v[1] : own[v[0]], err);
-            const std::string t = uiStandInsWrite("", "rez\\A.ui.json", "m", {}, w);  // (read again after each)
+            const std::string t = uiStandInsWrite("", "rez\\A.ui.json", {{"m", &w}});  // (read again after each)
             uiStandInsRead(t, "rez\\A.ui.json", "m", g, w);
         }
         check(ok && w.standIns.empty() && alike(w, start), "the order: " + what, err);
@@ -545,12 +560,63 @@ static void places() {
     check(!uiAnimationPlaces(bytes("{\"flc\": [1]}"), p, err) && !uiAnimationPlaces(bytes("{\"flc\": {"), p, err) && !err.empty(), "refused: a file without the list");
 }
 
+// 2000 edits in a row, as the page makes them (views_mod_screens.inc): the screen's file, then the stand-ins.
+static void manyEdits() {
+    using Clock = std::chrono::steady_clock;
+    const fs::path mod = fs::temp_directory_path() / ("stardraft-screens-" + std::to_string(Clock::now().time_since_epoch().count()));
+    const GameData none;
+    const ModFolderFiles files(none, mod);
+    const std::string place = "rez\\A.ui.json";
+    UiScreen game, s;
+    UiScreenFile file;
+    std::string err;
+    if (!file.read(bytes(kScreen), game, err)) return check(false, "many edits: read", err);
+    s = game;
+    const int own = uiCopy(s, s.controls[0].key, err);
+    bool ok = uiSetRole(s, game, own, 1, err);
+    Bytes last = bytes(kScreen), older = last;
+    UiScreen lastScreen = game, olderScreen = game;
+    double first = 0, end = 0, wholeFirst = 0, wholeEnd = 0;
+    size_t size = 0;
+    constexpr int kEdits = 2000, kPart = 200;
+    for (int i = 0; ok && i < kEdits; ++i) {
+        uiSetRect(s, i % 2 ? own : s.controls.back().key, {i, i % 7, 50, 20}, err);
+        Bytes out;
+        const auto from = Clock::now();
+        ok = file.write(s, out, err) && files.write(place, out, err);
+        const auto mid = Clock::now();
+        ok = ok && screenStandInsWrite(files, place, {{&last, &lastScreen}, {&out, &s}}, err);
+        const auto to = Clock::now();
+        const double ms = std::chrono::duration<double, std::milli>(to - mid).count(), all = std::chrono::duration<double, std::milli>(to - from).count();
+        if (i < kPart) first += ms, wholeFirst += all;
+        if (i >= kEdits - kPart) end += ms, wholeEnd += all;
+        older = std::move(last), olderScreen = std::move(lastScreen), last = std::move(out), lastScreen = s;
+    }
+    std::error_code ec;
+    size = size_t(fs::file_size(mod / ".stardraft" / "screens.json", ec));
+    std::printf("      %d edits: screens.json has %d bytes; its part of an edit is %.2f ms (first %d) and %.2f ms (last %d), an edit on the disk %.2f and %.2f ms\n", kEdits, int(size), first / kPart, kPart, end / kPart, kPart, wholeFirst / kPart, wholeEnd / kPart);
+    check(ok && !ec && size > 0 && size < 4096, "many edits: a small file", err);
+    check(end < 3 * first + kPart, "many edits: no slower");
+    const auto right = [&](const Bytes& b, const UiScreen& want) {
+        UiScreen r;
+        UiScreenFile f;
+        if (!f.read(b, r, err)) return false;
+        screenStandInsRead(files, place, b, game, r);
+        return r.standIns.size() == 1 && r.standIns[1].own == want.standIns.at(1).own && r.standIns[1].under == want.standIns.at(1).under && r.standIns[1].game && alike(r, want);
+    };
+    Bytes now;
+    bool own1 = false;
+    check(right(last, lastScreen) && files.restore(place, err) && files.read(place, now, own1, err) && now == older && right(now, olderScreen), "many edits: the stand-ins of the last version and of the one before", err);
+    fs::remove_all(mod, ec);
+}
+
 int main(int argc, char** argv) {
     changes();
     damaged();
     texts();
     places();
     roles();
+    manyEdits();
     if (argc > 1) game(argv[1]);
     for (int i = 2; i < argc; ++i) mod(argv[i]);
     std::printf("%s\n", bad ? "FAILED" : "all ok");
