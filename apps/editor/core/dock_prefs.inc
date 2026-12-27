@@ -187,8 +187,18 @@ int triggerBottomHeight(int h, int keep) {
     return std::clamp(gDock.triggerBottomH > 0 ? scale(gDock.triggerBottomH) : std::min(h * 2 / 5, scale(280)), lo, hi);
 }
 
+// While one of these is there, the view settings are the user's own, also while the map has those of a followed person
+// (core/view_look.inc): the settings file is written then.
+struct OwnLook {
+    OwnLook();
+    ~OwnLook();
+    OwnLook(const OwnLook&) = delete;
+    OwnLook& operator=(const OwnLook&) = delete;
+    bool mine = false;
+};
 void saveDock() {
     if (gSelfTest || gSettingsOff) return;  // the self-test and the screenshot runs move panels without touching the user's layout
+    const OwnLook own;
     auto put = [](const wchar_t* name, int v) { prefs::setNumber(std::wstring(L"Layout/") + name, v); };
     prefs::setText(L"Layout/Panels", widen(gDock.panels.text(dockPanelNames())));
     put(L"MinimapHidden", gDock.minimapHidden);

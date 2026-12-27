@@ -486,8 +486,8 @@ Addon position	애드온 위치
 Direction	방향
 Sight	시야
 Target acquisition	목표 탐지
-Ground weapon	지상 무기
-Air weapon	공중 무기
+Ground weapon	대지 무기
+Air weapon	대공 무기
 Maximum range	최대 사거리
 Minimum range	최소 사거리
 Outer splash	바깥쪽 스플래시
@@ -1740,7 +1740,7 @@ Player 11	플레이어 11
 Player 12	플레이어 12
 Show ranges of the selected u&nits	선택한 유닛의 사거리 표시(&N)
 Hid the ranges	사거리를 숨겼습니다
-Ranges of the selected units: sight (yellow), target acquisition (orange), ground weapon (red), air weapon (blue), detection (green), psi field (purple)	선택한 유닛의 사거리: 시야(노랑), 목표 탐지(주황), 지상 무기(빨강), 공중 무기(파랑), 탐지(초록), 사이오닉 필드(보라)
+Ranges of the selected units: sight (yellow), target acquisition (orange), ground weapon (red), air weapon (blue), detection (green), psi field (purple)	선택한 유닛의 사거리: 시야(노랑), 목표 탐지(주황), 대지 무기(빨강), 대공 무기(파랑), 탐지(초록), 사이오닉 필드(보라)
 Favorites	즐겨찾기
 Add to favorites	즐겨찾기에 추가
 Show the favorites	즐겨찾기 표시
@@ -2651,8 +2651,8 @@ No winner: %d units are out of reach of their enemies	승자 없음: 적이 닿�
 %ls %d	%ls %d
 Lost (minerals + gas): %ls	손실 (미네랄 + 가스): %ls
 =All	=모두
-%d unit was out of reach: no enemy could get to it or attack it (an island, only air or ground weapons, or cloaked)	유닛 %d개가 닿을 수 없었습니다: 적이 다가가 공격할 수 없었습니다 (섬, 공중 또는 지상 무기만 있거나, 은폐 상태)
-%d units were out of reach: no enemy could get to it or attack it (an island, only air or ground weapons, or cloaked)	유닛 %d개가 닿을 수 없었습니다: 적이 다가가 공격할 수 없었습니다 (섬, 공중 또는 지상 무기만 있거나, 은폐 상태)
+%d unit was out of reach: no enemy could get to it or attack it (an island, only air or ground weapons, or cloaked)	유닛 %d개가 닿을 수 없었습니다: 적이 다가가 공격할 수 없었습니다 (섬, 대공 또는 대지 무기만 있거나, 은폐 상태)
+%d units were out of reach: no enemy could get to it or attack it (an island, only air or ground weapons, or cloaked)	유닛 %d개가 닿을 수 없었습니다: 적이 다가가 공격할 수 없었습니다 (섬, 대공 또는 대지 무기만 있거나, 은폐 상태)
 Fastest speed, with the map's upgrades. Every unit fights every other unit for at most 10 game minutes.	최고 속도, 맵의 업그레이드 적용. 모든 유닛이 다른 모든 유닛과 최대 게임 10분 동안 싸웁니다.
 Fastest speed, with the map's upgrades. The map's forces fight each other for at most 10 game minutes.	최고 속도, 맵의 업그레이드 적용. 맵의 포스끼리 최대 게임 10분 동안 싸웁니다.
 Fastest speed, with the map's upgrades. The human players fight the computer players for at most 10 game minutes.	최고 속도, 맵의 업그레이드 적용. 사람 플레이어가 컴퓨터 플레이어와 최대 게임 10분 동안 싸웁니다.
@@ -6702,10 +6702,10 @@ Mirrored tiles: 	대칭 타일:
 sight (yellow)	시야(노란색)
 &Target acquisition	목표 포착(&T)
 target acquisition (orange)	목표 포착(주황색)
-&Ground weapon	지상 무기(&G)
-ground weapon (red)	지상 무기(빨간색)
-&Air weapon	공중 무기(&A)
-air weapon (blue)	공중 무기(파란색)
+&Ground weapon	대지 무기(&G)
+ground weapon (red)	대지 무기(빨간색)
+&Air weapon	대공 무기(&A)
+air weapon (blue)	대공 무기(파란색)
 &Detection	탐지(&D)
 detection (green)	탐지(초록색)
 &Psi field	사이오닉 필드(&P)

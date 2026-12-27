@@ -486,8 +486,8 @@ Addon position	Position de l'extension
 Direction	Direction
 Sight	Vision
 Target acquisition	Acquisition de cible
-Ground weapon	Arme terrestre
-Air weapon	Arme aérienne
+Ground weapon	Arme anti-sol
+Air weapon	Arme antiaérienne
 Maximum range	Portée maximale
 Minimum range	Portée minimale
 Outer splash	Dégâts de zone extérieurs
@@ -1739,7 +1739,7 @@ Player 11	Joueur 11
 Player 12	Joueur 12
 Show ranges of the selected u&nits	Afficher la portée des u&nités sélectionnées
 Hid the ranges	Portées masquées
-Ranges of the selected units: sight (yellow), target acquisition (orange), ground weapon (red), air weapon (blue), detection (green), psi field (purple)	Portées des unités sélectionnées: vision (jaune), acquisition de cible (orange), arme terrestre (rouge), arme aérienne (bleu), détection (vert), champ psionique (violet)
+Ranges of the selected units: sight (yellow), target acquisition (orange), ground weapon (red), air weapon (blue), detection (green), psi field (purple)	Portées des unités sélectionnées: vision (jaune), acquisition de cible (orange), arme anti-sol (rouge), arme antiaérienne (bleu), détection (vert), champ psionique (violet)
 Favorites	Favoris
 Add to favorites	Ajouter aux favoris
 Show the favorites	Afficher les favoris
@@ -2651,8 +2651,8 @@ No winner: %d units are out of reach of their enemies	Aucun vainqueur: %d unité
 %ls %d	%ls %d
 Lost (minerals + gas): %ls	Pertes (minéraux + gaz): %ls
 =All	=Total
-%d unit was out of reach: no enemy could get to it or attack it (an island, only air or ground weapons, or cloaked)	%d unité était hors d'atteinte: aucun ennemi ne pouvait l'atteindre ni l'attaquer (une île, seulement des armes air ou sol, ou camouflée)
-%d units were out of reach: no enemy could get to it or attack it (an island, only air or ground weapons, or cloaked)	%d unités étaient hors d'atteinte: aucun ennemi ne pouvait les atteindre ni les attaquer (une île, seulement des armes air ou sol, ou camouflées)
+%d unit was out of reach: no enemy could get to it or attack it (an island, only air or ground weapons, or cloaked)	%d unité était hors d'atteinte: aucun ennemi ne pouvait l'atteindre ni l'attaquer (une île, seulement des armes antiaériennes ou anti-sol, ou camouflée)
+%d units were out of reach: no enemy could get to it or attack it (an island, only air or ground weapons, or cloaked)	%d unités étaient hors d'atteinte: aucun ennemi ne pouvait les atteindre ni les attaquer (une île, seulement des armes antiaériennes ou anti-sol, ou camouflées)
 Fastest speed, with the map's upgrades. Every unit fights every other unit for at most 10 game minutes.	Vitesse maximale, avec les améliorations de la carte. Chaque unité combat toutes les autres, pendant 10 minutes de jeu au maximum.
 Fastest speed, with the map's upgrades. The map's forces fight each other for at most 10 game minutes.	Vitesse maximale, avec les améliorations de la carte. Les forces de la carte s'affrontent pendant 10 minutes de jeu au maximum.
 Fastest speed, with the map's upgrades. The human players fight the computer players for at most 10 game minutes.	Vitesse maximale, avec les améliorations de la carte. Les joueurs humains affrontent les joueurs ordinateur pendant 10 minutes de jeu au maximum.
@@ -4859,7 +4859,7 @@ Map &only	&Carte seulement
 S&tart locations	Positions de &départ
 Start locations show	Les positions de départ sont affichées
 Start locations are hidden (View > Display shows them again)	Les positions de départ sont masquées (Affichage > Afficher les rétablit)
-C&over ground	&Couverture du sol
+C&over ground	Sol à &couvert
 Invalid resource &depot	&Dépôt de ressources invalide
 Invalid resource &node	&Nœud de ressources invalide
 Unit &collision boxes	&Boîtes de collision des unités
@@ -6688,10 +6688,10 @@ Mirrored tiles: 	Tuiles en miroir :
 sight (yellow)	vision (jaune)
 &Target acquisition	&Acquisition de cible
 target acquisition (orange)	acquisition de cible (orange)
-&Ground weapon	Arme &sol
-ground weapon (red)	arme sol (rouge)
-&Air weapon	Arme a&ir
-air weapon (blue)	arme air (bleu)
+&Ground weapon	Arme anti-&sol
+ground weapon (red)	arme anti-sol (rouge)
+&Air weapon	Arme ant&iaérienne
+air weapon (blue)	arme antiaérienne (bleu)
 &Detection	&Détection
 detection (green)	détection (vert)
 &Psi field	Champ &psi

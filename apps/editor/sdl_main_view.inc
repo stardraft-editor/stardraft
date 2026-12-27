@@ -214,7 +214,11 @@ void drawMapFrame(SDL_GPUCommandBuffer* cmd, int w, int h) {
     funModeScene(scene);  // (Options > Fun mode: core/fun_mode.inc)
     static const std::vector<std::pair<int, uint16_t>> kNoTiles;
     // (both lists by reference: no copy each frame; the mouse over a variation in the side bar: that preview)
-    gRenderer->setTerrainPreview(!gVarPreview.empty() ? gVarPreview : gState.mouseIn ? ghostTiles : kNoTiles);
+    const std::vector<std::pair<int, uint16_t>>& ownTiles = !gVarPreview.empty() ? gVarPreview : gState.mouseIn ? ghostTiles : kNoTiles;
+    static std::vector<std::pair<int, uint16_t>> withOthers;  // (a followed person's doodad under them: core/others_tools.inc)
+    const bool others = !gOthersTiles.empty() && gOthersTools.ed == gState.ed.get();
+    if (others) withOthers = gOthersTiles, withOthers.insert(withOthers.end(), ownTiles.begin(), ownTiles.end());
+    gRenderer->setTerrainPreview(others ? withOthers : ownTiles);
     gRenderer->drawTo(cmd, gMapTex, uint32_t(w), uint32_t(h), scene);
     {  // (the map's frames of the last second: the debug build's status bar shows them as fps)
         const auto now = std::chrono::steady_clock::now();

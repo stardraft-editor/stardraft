@@ -486,8 +486,8 @@ Addon position	Posição do acessório
 Direction	Direção
 Sight	Visão
 Target acquisition	Aquisição de alvo
-Ground weapon	Arma terrestre
-Air weapon	Arma aérea
+Ground weapon	Arma antiterrestre
+Air weapon	Arma antiaérea
 Maximum range	Alcance máximo
 Minimum range	Alcance mínimo
 Outer splash	Dano em área externo
@@ -1739,7 +1739,7 @@ Player 11	Jogador 11
 Player 12	Jogador 12
 Show ranges of the selected u&nits	Mostrar o alcance das &unidades selecionadas
 Hid the ranges	O alcance foi ocultado
-Ranges of the selected units: sight (yellow), target acquisition (orange), ground weapon (red), air weapon (blue), detection (green), psi field (purple)	Alcance das unidades selecionadas: visão (amarelo), aquisição de alvo (laranja), arma terrestre (vermelho), arma aérea (azul), detecção (verde), campo psiônico (roxo)
+Ranges of the selected units: sight (yellow), target acquisition (orange), ground weapon (red), air weapon (blue), detection (green), psi field (purple)	Alcance das unidades selecionadas: visão (amarelo), aquisição de alvo (laranja), arma antiterrestre (vermelho), arma antiaérea (azul), detecção (verde), campo psiônico (roxo)
 Favorites	Favoritos
 Add to favorites	Adicionar aos favoritos
 Show the favorites	Mostrar os favoritos
@@ -2651,8 +2651,8 @@ No winner: %d units are out of reach of their enemies	Sem vencedor: %d unidades 
 %ls %d	%ls %d
 Lost (minerals + gas): %ls	Perdido (minerais + gás): %ls
 =All	=Todos
-%d unit was out of reach: no enemy could get to it or attack it (an island, only air or ground weapons, or cloaked)	%d unidade ficou fora de alcance: nenhum inimigo pôde chegar a ela nem atacá-la (uma ilha, só armas aéreas ou terrestres, ou camuflada)
-%d units were out of reach: no enemy could get to it or attack it (an island, only air or ground weapons, or cloaked)	%d unidades ficaram fora de alcance: nenhum inimigo pôde chegar a elas nem atacá-las (uma ilha, só armas aéreas ou terrestres, ou camufladas)
+%d unit was out of reach: no enemy could get to it or attack it (an island, only air or ground weapons, or cloaked)	%d unidade ficou fora de alcance: nenhum inimigo pôde chegar a ela nem atacá-la (uma ilha, só armas antiaéreas ou antiterrestres, ou camuflada)
+%d units were out of reach: no enemy could get to it or attack it (an island, only air or ground weapons, or cloaked)	%d unidades ficaram fora de alcance: nenhum inimigo pôde chegar a elas nem atacá-las (uma ilha, só armas antiaéreas ou antiterrestres, ou camufladas)
 Fastest speed, with the map's upgrades. Every unit fights every other unit for at most 10 game minutes.	Velocidade máxima, com as melhorias do mapa. Cada unidade luta contra todas as outras por no máximo 10 minutos de jogo.
 Fastest speed, with the map's upgrades. The map's forces fight each other for at most 10 game minutes.	Velocidade máxima, com as melhorias do mapa. As forças do mapa lutam entre si por no máximo 10 minutos de jogo.
 Fastest speed, with the map's upgrades. The human players fight the computer players for at most 10 game minutes.	Velocidade máxima, com as melhorias do mapa. Os jogadores humanos lutam contra os jogadores de computador por no máximo 10 minutos de jogo.
@@ -4860,7 +4860,7 @@ Map &only	Só &mapa
 S&tart locations	Locais &iniciais
 Start locations show	Mostrar locais iniciais
 Start locations are hidden (View > Display shows them again)	Os locais iniciais estão ocultos (Exibir > Mostrar os exibe de novo)
-C&over ground	Cobrir &chão
+C&over ground	&Chão com cobertura
 Invalid resource &depot	&Depósito de recurso inválido
 Invalid resource &node	&Nó de recurso inválido
 Unit &collision boxes	Caixas de &colisão de unidades
@@ -6688,8 +6688,8 @@ Mirrored tiles: 	Blocos espelhados:
 sight (yellow)	visão (amarelo)
 &Target acquisition	&Aquisição de alvo
 target acquisition (orange)	aquisição de alvo (laranja)
-&Ground weapon	Arma de &terra
-ground weapon (red)	arma de terra (vermelho)
+&Ground weapon	Arma anti&terrestre
+ground weapon (red)	arma antiterrestre (vermelho)
 &Air weapon	Arma a&ntiaérea
 air weapon (blue)	arma antiaérea (azul)
 &Detection	&Detecção

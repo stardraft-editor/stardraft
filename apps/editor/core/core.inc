@@ -81,6 +81,7 @@
 #include "protected_layer.inc"  // Protected terrain: the menu, View > Map content > Protected terrain, kept in the map's data
 #include "stars_layer.inc"  // View > Graphics > Stars in space: the game's parallax stars behind space (Space Platform)
 #include "map_scene.inc"
+#include "others_tools.inc"  // a shared map: the others' brushes, and what the followed person is about to place
 #include "fun_mode.inc"  // Immersive mode: sounds, particles and pops when the map is edited
 #include "psi_power.inc"  // View > Display > Psi power: the buildings with and without power from Pylons
 #include "unit_hitboxes.inc"  // View > Display > Unit collision boxes: each unit's collision box
@@ -88,6 +89,7 @@
 #include "resource_zones.inc"  // View > Display > Invalid resource depot, Invalid resource node (GitHub feedback #181)
 #include "remix_tool.inc"  // Terrain's Remix brush (TER-115)
 #include "fog_layer.inc"  // View > Display > Fog of war of the selected player (roadmap R32)  // the map's scene: the grid, the sprites, the units and their animations, the locations, the selection, the ghosts (buildScene)
+#include "view_look.inc"  // the view settings that a followed person's map has, and the user's own in that time
 #include "map_image.inc"  // File > Export map image: the options, the dialog
 #include "views_data_pictures.inc"  // the Data pictures on the Canvas: the image player, the timeline, the portrait (the SDL form's)
 #include "views_data_diagrams.inc"  // the Data diagrams on the Canvas: footprint, ranges, damage, speed, sprite, sound player, script code

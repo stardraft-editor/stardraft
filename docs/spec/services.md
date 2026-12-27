@@ -266,6 +266,21 @@ a place, and can write a chat text of at most 255 bytes. A right click on the Ch
 map, in the person's color: four sets of bars close in on the place in 0.5 s, then a square blinks there. The square stays
 until 4 s after the ping. A new ping of the same person at the same place replaces the old one.
 
+SVC-128: The map shows each person's brush at their cursor, in their color and its real shape: isometric diamonds, tiles, or
+the circle of a spray or Erase. Following a person (their circle in the top bar, or Follow in the session window) shows
+more, until it stops:
+
+- What they are about to place, at half strength, where their click puts it: the unit, doodad or sprite, in a box in their
+  color. Their eraser is red.
+- Their view settings: the grid, the layers, locations, notes, fog of war, the terrain overlay, pathing, psi and power, creep
+  and hitboxes, and the ranges of the units that they have selected.
+
+The user's own view settings come back when following stops, when the person leaves and when the session ends, and while
+another tab or workspace shows. A setting that the user changes while following becomes the user's own. The settings file
+gets only the user's own settings. People who follow each other, also through others, keep their own settings and view. The
+graphics (HD, SD), the animations, the overlays' colors, the in-game view and which single locations are hidden stay the user's.
+A person's paste, symmetry copies and the red of a place that does not fit do not show.
+
 SVC-62: The relay keeps no message and logs no address, room or content. Node relay (`tools/collab-relay/relay.mjs`): keeps
 nothing on disk; 8 members in a room (the host is not counted), 200 rooms, 3 rooms and 16 connections for an address, 20 joins a
 minute for an address, 1.5 MB a message. The Cloudflare worker (`tools/collab-relay/worker`, which runs
@@ -567,7 +582,7 @@ its own files.
 | Crash handler and reports | `apps/common/crash_report.h`, `apps/common/crash_report.cpp`, `apps/common/crash_win32.cpp`, `apps/common/crash_posix.cpp`, `apps/editor/shell_sdl_win.inc` |
 | Feedback | `apps/editor/core/feedback_send.inc`, `apps/editor/core/views_feedback.inc`, `apps/editor/core/views_screenshot.inc`, `apps/editor/sdl_options.inc`, `apps/editor/sdl_menus.inc`, `apps/editor/shell_sdl_win.inc` (Whole screen), `.github/workflows/discord-issues.yml` |
 | Feedback screenshots host | `tools/feedback-shots/README.md`, `tools/feedback-shots/worker/wrangler.toml`, `tools/feedback-shots/worker/src/index.js` |
-| Collaboration | `include/stardraft/collab.h`, `src/collab.cpp`, `apps/editor/sdl_collab.inc`, `apps/common/websocket.h`, `websocket_win32.cpp`, `websocket_mac.mm`, `websocket_posix.cpp`, `websocket_proto.h`, `tools/collab-relay/` |
+| Collaboration | `include/stardraft/collab.h`, `src/collab.cpp`, `apps/editor/sdl_collab.inc`, `apps/editor/core/others_tools.inc`, `apps/editor/core/view_look.inc`, `apps/common/websocket.h`, `websocket_win32.cpp`, `websocket_mac.mm`, `websocket_posix.cpp`, `websocket_proto.h`, `tools/collab-relay/` |
 | CLI | `apps/cli/main.cpp` and its `.inc` files, `apps/cli/pathing_repair.cpp`, `apps/cli/SKILL.md`, `docs/dev/CLI.md`, `include/stardraft/remix_run.h`, `src/remix_run.cpp` |
 | Agent interface | `apps/cli/mcp.inc`, `apps/cli/mcp_files.inc`, `apps/cli/mcp_repair.inc`, `apps/cli/mcp_system.cpp`, `apps/cli/mcp_system.h`, `apps/cli/mcp_tools.json`, `apps/common/public_address.h`, `tools/mcp/smoke_test.py`, `tools/mcp/start_test.py`, `apps/editor/sdl_mcp.inc`, `apps/editor/sdl_mcp_actions.inc`, `docs/dev/agent-interface.md`, `docs/skills/stardraft-pathing-repair/` |
 | Simulation | `tools/sim/`, `tools/map_lab/`, `third_party/map-simulation/`, `apps/editor/sdl_simulation.inc`, `apps/editor/sdl_mining_panel.inc`, `apps/editor/sdl_rush_panel.inc`, `apps/cli/simulate.inc`, `docs/dev/SIMULATION.md` |

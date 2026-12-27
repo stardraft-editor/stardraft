@@ -120,6 +120,7 @@ static bool settingUsed(const AppSetting& a) {
 }
 bool saveSettingsTable() {
     if (gSelfTest || gSettingsOff) return false;
+    const OwnLook own;
     for (const AppSetting& a : appSettings())
         if (settingUsed(a)) putAppSetting(a.name, a.get());
     return true;
