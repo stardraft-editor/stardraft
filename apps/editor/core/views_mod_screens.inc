@@ -1170,16 +1170,17 @@ private:
         if (const Item* it = selectedItem(all)) {
             const draw::Rect r = px(it->at);
             if (it->in) box(px(all[size_t(std::find_if(all.begin(), all.end(), [&](const Item& x) { return x.c == it->in; }) - all.begin())].at), kPictureLine, 1);
-            box(r, kAccent, std::max(1, scale(1)));
-            for (int x : drag_.lineX) c.fill({px(x, 0, 0, 0).left, four.top, px(x, 0, 0, 0).left + 1, four.bottom}, kAccentBright);
-            for (int y : drag_.lineY) c.fill({four.left, px(0, y, 0, 0).top, four.right, px(0, y, 0, 0).top + 1}, kAccentBright);
+            box(r, kPictureMark, std::max(1, scale(1)));
+            for (int x : drag_.lineX) c.fill({px(x, 0, 0, 0).left, four.top, px(x, 0, 0, 0).left + 1, four.bottom}, kPictureMark);
+            for (int y : drag_.lineY) c.fill({four.left, px(0, y, 0, 0).top, four.right, px(0, y, 0, 0).top + 1}, kPictureMark);
             if (!it->art && sized(*it->c))
                 for (int k = 0; k < 8; ++k)
-                    if (!((k == 1 || k == 6) && r.width() < scale(20)) && !((k == 3 || k == 4) && r.height() < scale(20))) c.fill(grip(r, k), draw::rgb(0, 0, 0)), c.fill(inner(grip(r, k)), kAccentBright);
+                    if (!((k == 1 || k == 6) && r.width() < scale(20)) && !((k == 3 || k == 4) && r.height() < scale(20))) c.fill(grip(r, k), draw::rgb(0, 0, 0)), c.fill(inner(grip(r, k)), kPictureMark);
         }
         c.popClip();
     }
     static constexpr draw::Color kPictureLine = draw::rgb(208, 214, 224);  // (on the game's dark pictures, in both themes)
+    static constexpr draw::Color kPictureMark = draw::rgb(118, 192, 250);
     static draw::Rect inner(draw::Rect r) { return {r.left + 1, r.top + 1, r.right - 1, r.bottom - 1}; }
 
     void press(const draw::MouseEvent& e) {
