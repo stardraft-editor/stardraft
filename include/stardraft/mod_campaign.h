@@ -12,6 +12,7 @@
 
 #include "stardraft/chk.h"
 #include "stardraft/map_file.h"
+#include "stardraft/mission_map.h"
 #include "stardraft/mission_story.h"
 #include "stardraft/mod_files.h"
 #include "stardraft/mod_languages.h"
@@ -54,6 +55,8 @@ struct CampaignMission {
     bool modFiles = false;           // the mod has something of it: a file in the folder of its map, or a story text, in any language
     bool gameMap = false;            // the game has a map at this place
     int cinematic = 0;               // a cinematic's number
+    MissionMapFit fit = MissionMapFit::Fits;  // whether its campaign can start the map (looked at for a map of the mod, or of another campaign)
+    std::string misfit;              // the Brood War content of a map that a StarCraft campaign cannot have
 };
 const char* campaignTitle(int campaign);
 // With the mod's own list, its order; then the missions that are not in it. `problem`: why the list cannot be read (the game's order then).
@@ -68,12 +71,13 @@ bool campaignListRace(const ModFolderFiles& files, CampaignListLine& at, int rac
 // A list with the game's own order, for a mod that has none.
 bool campaignListCreate(const ModFolderFiles& files, std::string& error);
 // A mission's line leaves the list, or all lines of a campaign do. The map and the texts stay in the mod. The line stays as a comment, so that
-// campaignListAgain can put the mission back at its place with its name in the menu (the line of a cinematic goes).
+// campaignListAgain can put the mission back at its place with its name in the menu (the line of a cinematic goes: campaignAddFilm makes a new one).
 bool campaignListRemove(const ModFolderFiles& files, const CampaignListLine& at, std::string& error);
 bool campaignListClear(const ModFolderFiles& files, int campaign, std::string& error);
 // The mission `id` goes into the list: after the line `after`, or at the end of the campaign (after.line -1). `added` is its line.
 struct CampaignListEntry {
     int campaign = 0, id = 0, menuText = 0, race = 1;
+    int film = 0;  // not 0: a cinematic with this video (`race` does not count, and `id` comes from the missions beside it)
 };
 bool campaignListInsert(const ModFolderFiles& files, const CampaignListEntry& e, const CampaignListLine& after, CampaignListLine& added, std::string& error);
 
@@ -83,18 +87,28 @@ std::string campaignMenuText(const GameData& game, const ModFolderFiles& files, 
 bool campaignSetMenuText(const ModFolderFiles& files, int number, const std::string& text, std::string& error);
 int campaignFreeMenuText(const std::vector<CampaignMission>& missions);  // a number that the list has not (0: none)
 
-// A new mission in a mod with a list of its own. It takes the number of one that is not in the list (`missions` is the list as it was read), an
-// empty map, a story text with `name` and a name in the menu. Nothing of the mod is overwritten: a mission that the mod has changed keeps its
-// files, and the new one gets a folder of its own.
-bool campaignRoom(const std::vector<CampaignMission>& missions);  // false: no mission is free that the mod has nothing of
-// A mission that is not in the list goes back into it, with its own map and texts.
+// The videos that a cinematic of the list can play: the ones of the game's own lists, whose numbers and names are known from them.
+struct CampaignFilm {
+    int number = 0, menuText = 0, campaign = 0;
+};
+const std::vector<CampaignFilm>& campaignFilms();
+std::vector<std::string> campaignFilmNames(const GameData& game, const std::string& language = kEnglishFirst);  // one for each: "The Dream"
+// A new cinematic in the list, with the name of its video in the menu, after the line `after` or at the end of the campaign.
+bool campaignAddFilm(const GameData& game, const ModFolderFiles& files, const std::vector<CampaignMission>& missions, int campaign, int film, const CampaignListLine& after,
+                     CampaignListLine& added, std::string& error);
+// Another video. The name in the menu changes with it when it is the name of the video before.
+bool campaignSetFilm(const GameData& game, const ModFolderFiles& files, const std::vector<CampaignMission>& missions, CampaignListLine& at, int film, std::string& error);
+
+// A new mission in a mod with a list of its own. It takes the number of one that is not in the list and that the mod has nothing of (`missions` is
+// the list as it was read), else a new number: one more entry in arr\mapdata.dat, which must be in the extended format then. It gets an empty map, a
+// story text with `name` and a name in the menu. Nothing of the mod is overwritten. All files or none: a change that fails leaves the mod as it was.
+bool campaignRoom(const std::vector<CampaignMission>& missions);  // false: a new mission needs a new number
+bool campaignNewNumber(const ModFolderFiles& files, const std::vector<CampaignMission>& missions, std::string& error);  // it can get one: ask this before the mod's data gets the extended format
+// A mission that is not in the list goes back into it, with its own map and texts. In a StarCraft campaign its map is converted (campaignConvertMap).
 bool campaignListAgain(const ModFolderFiles& files, const std::vector<CampaignMission>& missions, const CampaignMission& m, int campaign, const CampaignListLine& after,
                        CampaignListLine& added, std::string& error);
 bool campaignAddMission(const GameData& game, const ModFolderFiles& files, const std::vector<CampaignMission>& missions, int campaign, const std::string& name,
-                        const CampaignListLine& after, CampaignListLine& added, std::string& error, const CampaignMission* instead = nullptr);
-// `instead`: a mission that the new one takes the number of, in the list or one that left it. It is not in the campaign then, and its map and
-// texts stay in the mod's files. All files or none: a change that fails leaves the mod as it was.
-bool campaignCanReplace(const std::vector<CampaignMission>& missions, const CampaignMission& m);
+                        const CampaignListLine& after, CampaignListLine& added, std::string& error);
 // The folder of the mission `id` ("campaign\custom\mission01") in arr\mapdata.dat and arr\mapdata.tbl.
 bool campaignSetFolder(const ModFolderFiles& files, int id, const std::string& folder, std::string& error);
 
@@ -105,8 +119,12 @@ bool campaignRead(const GameData& game, const ModFolderFiles& files, const std::
 bool campaignReadGame(const GameData& game, const std::string& name, Bytes& out, std::string& error, const std::string& language = kEnglishFirst);
 
 // The map file `from` (.scx, .scm or .chk) in the place of a mission's: the scenario, and its sounds. `sounds`: how many;
-// `left`: the sounds that cannot be a file beside the map (campaignSoundFits).
-bool campaignReplaceMap(const ModFolderFiles& files, const std::string& map, const std::filesystem::path& from, int& sounds, int& left, std::string& error, const std::string& language = kEnglishFirst);
+// `left`: the sounds that cannot be a file beside the map (campaignSoundFits). `campaign`: whose mission it is; a StarCraft campaign (0 to 2) gets the
+// map converted, when it has nothing of Brood War.
+bool campaignReplaceMap(const ModFolderFiles& files, const std::string& map, const std::filesystem::path& from, int& sounds, int& left, std::string& error, const std::string& language = kEnglishFirst, int campaign = -1);
+// The mission's map as a StarCraft campaign can start it (missionMapConvert), in the mod.
+bool campaignConvertMap(const ModFolderFiles& files, const std::string& map, std::string& error, const std::string& language = kEnglishFirst);
+constexpr bool campaignIsBroodWar(int campaign) { return campaign > 2; }  // (campaignTitle)
 // A map's file `name` is a sound that can be beside a mission's map: in staredit\wav, with a name that a folder can have.
 bool campaignSoundFits(const std::string& name);
 // The game's map and sounds again.

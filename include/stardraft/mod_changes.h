@@ -46,8 +46,8 @@ struct MapUnits {
     std::array<std::set<int>, kPlayers> units;
     std::array<std::set<int>, kPlayers> noUnits, noUpgrades, noTechs;  // what a player cannot make, research or use
 };
-// `choices` and `available`: the files beside the map (null: none). What one of the choices gives counts.
-MapUnits mapUnits(const GameData& game, const Chk& chk, const MissionChoices* choices = nullptr, const MissionChoices* available = nullptr);
+// `choices`: the file beside the map (null: none). What one of the choices gives counts.
+MapUnits mapUnits(const GameData& game, const Chk& chk, const MissionChoices* choices = nullptr);
 
 class ModChanges {
 public:

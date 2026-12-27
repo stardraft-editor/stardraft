@@ -248,22 +248,7 @@ static void campaigns(const GameData& game, const fs::path& dir) {
     check(problem.empty() && inList() == 64 + 15 && !campaignRoom(l) && campaignMenuText(game, m, 2) == "1. Wasteland" && l[0].menuText == 1 && l[0].id == 1 && l[0].gameMap, "it has all missions and cinematics", problem + std::to_string(inList()));
     check(std::all_of(l.begin(), l.end(), [&](const auto& c) { return c.at.line < 0 || c.kind == K::Cinematic || c.home == 0; }) && std::count_if(l.begin(), l.end(), [](const auto& c) { return c.at.line >= 0 && !c.menuText; }) == 6, "also the hidden ones with no name");
     CampaignListLine added;
-    check(!campaignAddMission(game, m, l, 0, "Mine", {}, added, err), "no number is free", err);
-    // In place of another one, also of the line that it goes after, or of a mission after it: one write, and nothing else moves.
-    for (const size_t out : {size_t(0), size_t(1), l.size() / 2}) {
-        const ModFolderFiles in(game, dir / ("instead" + std::to_string(out)));
-        check(campaignListCreate(in, err), "a list", err);
-        const auto was = campaignMissions(game, in);
-        size_t k = out;
-        while (k < was.size() && !campaignCanReplace(was, was[k])) ++k;
-        check(campaignAddMission(game, in, was, 0, "Instead", was[1].at, added, err, &was[k]), "in place of " + was[k].name, err);
-        const auto now = campaignMissions(game, in, &problem);
-        const auto made = std::find_if(now.begin(), now.end(), [&](const auto& c) { return c.at.line == added.line && c.at.text == added.text; });
-        const auto lines = [](const auto& v) { return std::count_if(v.begin(), v.end(), [](const auto& c) { return c.at.line >= 0; }); };
-        check(problem.empty() && made != now.end() && made->name == "Instead" && made->id == was[k].id && made->campaign == 0 && std::none_of(now.begin(), now.end(), [&](const auto& c) { return c.at.text == was[k].at.text; }) && lines(now) == lines(was),
-              "it has its number, and the other one is out", problem);
-        check(added.line == was[1].at.line + 1 - (was[k].at.line <= was[1].at.line), "after the mission that was selected", std::to_string(added.line));
-    }
+    check(!campaignAddMission(game, m, l, 0, "Mine", {}, added, err) && !m.has("arr\\mapdata.dat") && !m.has("rez\\gluHist.json") && listed() == first, "no number is free, and the mod has no extended files for a new one", err);
     {
         // A change that fails leaves the mod as it was: a list that changed since, and a file that cannot be written.
         const ModFolderFiles in(game, dir / "failed");
@@ -304,10 +289,11 @@ static void campaigns(const GameData& game, const fs::path& dir) {
     check(outOf()->campaign == 6 && outOf()->home == 5 && outOf()->menuText == ownName && outOf()->modFiles && campaignFreeMenuText(l) != ownName, "and keeps its campaign and its name", listed());
     check(campaignListAgain(m, l, *outOf(), outOf()->home, {}, added, err) && listed() == withMine && campaignListRemove(m, added, err), "with which it comes back", err + listed());
     l = campaignMissions(game, m, &problem);
-    // A number whose files the mod has changed is the user's to select: the new mission gets a folder of its own, and the old files stay.
-    check(!campaignRoom(l) && campaignCanReplace(l, *outOf()) && !campaignAddMission(game, m, l, 0, "Second", l[0].at, added, err) && !m.has("campaign\\custom\\mission01\\staredit\\scenario.chk"), "a mission with files of the mod does not give its number by itself");
-    const CampaignMission instead = *outOf();
-    check(campaignAddMission(game, m, l, 0, "Second", l[0].at, added, err, &instead) && listed().find("# map") == std::string::npos, "a new mission in place of a changed one", err + listed());
+    // A number whose files the mod has changed is not free: the new mission takes another one, with a folder of its own when that one has no text of its own.
+    check(!campaignRoom(l) && !campaignAddMission(game, m, l, 0, "Second", l[0].at, added, err) && !m.has("campaign\\custom\\mission01\\staredit\\scenario.chk"), "a mission with files of the mod does not give its number", err);
+    const auto shared = std::find_if(l.begin(), l.end(), [](const auto& c) { return c.id == 53; });  // (Zerg 4b of Brood War: one text for six maps)
+    check(campaignListRemove(m, shared->at, err) && (l = campaignMissions(game, m, &problem), campaignRoom(l)), "a mission that shares its text leaves", err);
+    check(campaignAddMission(game, m, l, 0, "Second", l[0].at, added, err) && listed().find(", 53, ") != std::string::npos, "a new mission with its number", err + listed());
     l = campaignMissions(game, m, &problem);
     Bytes stays;
     check(l[1].name == "Second" && l[1].at.line == added.line && l[1].map == "campaign\\custom\\mission01\\staredit\\scenario.chk" && !l[1].gameMap && l[1].texts == "campaign\\custom\\mission01\\rez\\pre_mission.txt" && m.read(oldMap, stays, mod, err) && stays == made && m.has("rez\\estt01.txt"),

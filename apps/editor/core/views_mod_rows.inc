@@ -1,11 +1,8 @@
-// The choices of a mission in its briefing room (staredit\briefing.ini), and what its players can use in the mission
-// (staredit\availability.ini): two parts of the Campaign page (views_mod_campaign.inc). They look and work as the triggers do: a choice, or the
-// settings of some players, is a card, and its rows are blocks with their values as chips (core/views_block_rows.inc). The model of both files is
+// The choices of a mission in its briefing room (staredit\briefing.ini): a part of the Campaign page (views_mod_campaign.inc). They look and work
+// as the triggers do: a choice is a card, and its rows are blocks with their values as chips (core/views_block_rows.inc). The model of the file is
 // stardraft/mission_choices.h. Each change goes into the mod's file at once, and Undo takes it back.
 
 struct ModRowsState {
-    using Format = stardraft::MissionChoices::Format;
-    explicit ModRowsState(Format f) : list(f) {}
     struct Step {  // the file after a change
         bool there = false;
         Bytes file;
@@ -34,7 +31,7 @@ struct ModRowsState {
     About about() const { return {folder, map, changes}; }
     History& history() { return histories[narrow(folder.wstring()) + "|" + modFileLower(name)]; }
 };
-ModRowsState gModChoices(ModRowsState::Format::Choices), gModAvailable(ModRowsState::Format::Availability);
+ModRowsState gModChoices;
 ModRowsState* gModRows = nullptr;  // the one that the page shows (none: another part of the mission)
 constexpr size_t kModRowsSteps = 100;
 void modCampaignChanged(const std::string& name);
@@ -45,9 +42,8 @@ void modRowsRead(ModRowsState& s, const fs::path& folder, const std::string& map
     const Bytes before = std::move(s.file);
     s.folder = folder, s.map = map, s.stamp = stamp, s.rev = rev;
     const stardraft::ModFolderFiles files(shellState().data, folder);
-    const auto format = s.list.format();
-    s.name = stardraft::campaignPlace(files, map.substr(0, map.find_last_of('\\') + 1) + (format == ModRowsState::Format::Choices ? "briefing.ini" : "availability.ini"));
-    s.problem.clear(), s.file.clear(), s.list = stardraft::MissionChoices(format);
+    s.name = stardraft::campaignPlace(files, map.substr(0, map.find_last_of('\\') + 1) + "briefing.ini");
+    s.problem.clear(), s.file.clear(), s.list = {};
     s.there = files.has(s.name);
     bool mod = false;
     std::string error;
@@ -58,10 +54,8 @@ void modRowsRead(ModRowsState& s, const fs::path& folder, const std::string& map
     if (h.steps.empty() || h.steps[h.at].there != s.there || h.steps[h.at].file != s.file) h.steps = {{s.there, s.file, L""}}, h.at = 0;
 }
 void modRowsForget(const fs::path& folder) {
-    for (ModRowsState* s : {&gModChoices, &gModAvailable}) {
-        std::erase_if(s->histories, [&](const auto& h) { return h.first.starts_with(narrow(folder.wstring()) + "|"); });
-        if (samePath(s->folder, folder)) s->folder.clear(), s->rev = -1;
-    }
+    std::erase_if(gModChoices.histories, [&](const auto& h) { return h.first.starts_with(narrow(folder.wstring()) + "|"); });
+    if (samePath(gModChoices.folder, folder)) gModChoices.folder.clear(), gModChoices.rev = -1;
     gModRows = nullptr;
 }
 // The file is still as it was read: another program's change stays.
@@ -92,7 +86,7 @@ bool modRowsChange(ModRowsState& s, const std::wstring& what, const std::functio
         setMessage(what);
     }
     modCampaignChanged(s.name);
-    if (!done) shellErrorBox(widen(error), s.list.format() == ModRowsState::Format::Choices ? tr(L"Could not change the choices") : tr(L"Could not change the availability"));
+    if (!done) shellErrorBox(widen(error), tr(L"Could not change the choices"));
     return done;
 }
 
@@ -130,7 +124,7 @@ bool modRowsUndo(bool redo, size_t steps) {
     std::string error;
     const bool ok = modRowsFresh(s, files, error) && (step.there ? files.write(s.name, step.file, error) : files.reset(s.name, error));
     if (ok) {
-        h.at = to, h.turned.clear(), s.there = step.there, s.file = step.file, s.list = stardraft::MissionChoices(s.list.format()), ++s.changes;
+        h.at = to, h.turned.clear(), s.there = step.there, s.file = step.file, s.list = {}, ++s.changes;
         if (s.there) s.list.read(s.file, error);
     }
     modCampaignChanged(s.name);
@@ -285,14 +279,14 @@ public:
         int y = -scroll_;
         if (!s_.problem.empty()) {
             bar_.setVisible(false);
-            return c.text({0, 0, right, scale(28)}, (choices() ? tr(L"Could not read briefing.ini. ") : tr(L"Could not read availability.ini. ")) + widen(s_.problem), kBad, draw::kMiddle | draw::kEllipsis);
+            return c.text({0, 0, right, scale(28)}, tr(L"Could not read briefing.ini. ") + widen(s_.problem), kBad, draw::kMiddle | draw::kEllipsis);
         }
         for (size_t k = 0; k < all.size(); ++k)  // the texts of the briefing room beside the choices
-            if (choices() && !all[k].choice) label(c, int(k), right, y);
+            if (!all[k].choice) label(c, int(k), right, y);
         for (size_t k = 0; k < all.size(); ++k)
-            if (!choices() || all[k].choice) card(c, int(k), right, y);
+            if (all[k].choice) card(c, int(k), right, y);
         if (drag_.dragging() && drop_.row < 0 && dropAt_.card == int(all.size())) blockrows::drawDropMark(c, 0, right, y);
-        const std::wstring more = !choices() ? tr(L"Add players") : any() ? tr(L"Add choice") : tr(L"Add choices");
+        const std::wstring more = any() ? tr(L"Add choice") : tr(L"Add choices");
         addRow(c, {0, y, right, y + blockrows::addH()}, more, [this](draw::Rect r) { addCard(r); });
         y += blockrows::addH() + scale(8);
         content_ = y + scroll_;
@@ -410,11 +404,11 @@ public:
         invalidate();
     }
     std::string state() const {
-        std::string t = (choices() ? "; choices in " : "; availability in ") + s_.name + (s_.there ? "" : " (none)") + ":";
+        std::string t = "; choices in " + s_.name + (s_.there ? "" : " (none)") + ":";
         const auto& all = s_.list.choices();
-        for (const auto& x : all) t += choices() ? " " + std::to_string(x.control) + "/" + std::to_string(x.choice) + " \"" + x.name + "\" " + std::to_string(x.effects.size()) : " " + narrow(modChoicePlayers(x.players)) + " " + std::to_string(x.effects.size());
+        for (const auto& x : all) t += " " + std::to_string(x.control) + "/" + std::to_string(x.choice) + " \"" + x.name + "\" " + std::to_string(x.effects.size());
         for (const auto& x : all)
-            for (const auto& e : x.effects) t += (&e == &x.effects[0] ? " || " : " | ") + Rows::lineOf(e, s_.list.format());
+            for (const auto& e : x.effects) t += (&e == &x.effects[0] ? " || " : " | ") + Rows::lineOf(e);
         t += "; at " + std::to_string(sel_.card) + "/" + std::to_string(sel_.row) + " of " + std::to_string(chosen().size());
         const auto h = modRowsHistory();
         return t + ", " + std::to_string(h.done.size()) + " to undo, " + std::to_string(h.redo.size()) + " to redo";
@@ -467,7 +461,6 @@ private:
     draw::Rect turnedAt_{};  // the value that the wheel turns, and the part of a notch that is left
     float turn_ = 0;
 
-    bool choices() const { return s_.list.format() == Rows::Format::Choices; }
     bool any() const { return std::any_of(s_.list.choices().begin(), s_.list.choices().end(), [](const auto& c) { return c.choice != 0; }); }
     int rowCount(int card) const { return card >= 0 && card < int(s_.list.choices().size()) ? int(s_.list.choices()[size_t(card)].effects.size()) : 0; }
     // A drag is of the rows that were pressed: it ends when others are there (Delete or Undo with the button down, or another program's change).
@@ -475,7 +468,7 @@ private:
         if (std::exchange(changes_, s_.changes) != s_.changes && drag_.armed()) drag_.cancel(*this), dropAt_ = {}, markPress_ = false;
     }
     bool isRow(Ref r) const { return isCard(r.card) && r.row >= 0 && r.row < rowCount(r.card); }
-    bool isCard(int card) const { return card >= 0 && card < int(s_.list.choices().size()) && (!choices() || s_.list.choices()[size_t(card)].choice); }
+    bool isCard(int card) const { return card >= 0 && card < int(s_.list.choices().size()) && s_.list.choices()[size_t(card)].choice; }
     void keepSelection() {
         if (!isCard(sel_.card)) return sel_ = {}, marks_.clear();
         const int n = rowCount(sel_.card);
@@ -582,7 +575,6 @@ private:
             }});
         };
         const auto players = [&] {
-            if (!choices()) return;  // (the card says whose they are)
             word(L"for");
             out.push_back({modChoicePlayers(e.players), [this, e, put](draw::Rect r) {
                 Effect n = e;
@@ -718,7 +710,7 @@ private:
         if (drag_.dragging() && sel_.row < 0 && dropAt_.card == k && dropAt_.row < 0) blockrows::drawDropMark(c, 0, right, y);
         const int n = int(all.effects.size());
         const size_t line = lines_.size();
-        const std::wstring name = choices() ? widen(all.name) : modChoicePlayers(all.players);
+        const std::wstring name = widen(all.name);
         block(c, {k, -1}, {{name, [this, k](draw::Rect r) { editCard(k, r); }, {}, true}}, kAccent, true, 0, right, y);
         const int from = y;
         y += blockrows::gap();
@@ -811,7 +803,7 @@ private:
         moveRows(rows, to.card, to.row);
     }
     void moveCard(int to) {
-        if (change(choices() ? tr(L"Move choice") : tr(L"Move players"), [&](Rows& l, std::string& e) { return l.move(size_t(sel_.card), size_t(to), e); })) folded_.clear(), sel_ = {to, -1}, reveal_ = true;
+        if (change(tr(L"Move choice"), [&](Rows& l, std::string& e) { return l.move(size_t(sel_.card), size_t(to), e); })) folded_.clear(), sel_ = {to, -1}, reveal_ = true;
     }
     void moveRows(const std::set<int>& rows, int card, int at) {
         const int from = sel_.card, first = at - (card == from ? int(std::count_if(rows.begin(), rows.end(), [&](int k) { return k < at; })) : 0);
@@ -838,20 +830,10 @@ private:
     void editCard(int k, draw::Rect r) {
         if (!isCard(k)) return;
         const auto was = s_.list.choices()[size_t(k)];
-        if (choices()) {
-            std::string t = was.name;
-            if (modChoiceAsk(*this, r, tr(L"Name"), t) && t != was.name) change(tr(L"Rename choice"), [&](Rows& l, std::string& e) { return l.setName(size_t(k), t, e); });
-            return;
-        }
-        std::vector<int> players = was.players;
-        if (askPlayers(r, false, players) && players != was.players) change(tr(L"Change players"), [&](Rows& l, std::string& e) { return l.setPlayers(size_t(k), players, e); });
+        std::string t = was.name;
+        if (modChoiceAsk(*this, r, tr(L"Name"), t) && t != was.name) change(tr(L"Rename choice"), [&](Rows& l, std::string& e) { return l.setName(size_t(k), t, e); });
     }
     void addCard(draw::Rect r) {
-        if (!choices()) {
-            std::vector<int> players{1};
-            if (askPlayers(r, false, players) && change(tr(L"Add players"), [&](Rows& l, std::string& e) { return l.addPlayers(players, e); })) sel_ = {int(s_.list.choices().size()) - 1, -1}, marks_.clear(), reveal_ = true;
-            return;
-        }
         if (!any()) return void(modChoicesStart());
         int control = Rows::kChoice;
         for (const auto& c : s_.list.choices())
@@ -872,24 +854,16 @@ private:
         Effect e;
         std::string to;
         const auto before = s_.about();
-        if (choices()) {
-            std::vector<ListPickItem> items;
-            const auto item = [&](const wchar_t* name, const char* dat, int icon) { items.push_back({tr(name), L"", std::to_string(items.size()), dat, icon}); };
-            item(L"Create unit", "units", 0), item(L"Set upgrade level", "upgrades", 7), item(L"Set technology", "techdata", 0), item(L"Set unit availability", "units", 7), item(L"Set deaths", "units", 214);
-            if (!modSettingPick(*this, r, tr(L"Search actions"), items, "", to) || s_.about() != before) return;
-            static const K kKinds[] = {K::Spawn, K::Upgrade, K::Tech, K::Unit, K::Deaths};
-            e.kind = kKinds[size_t(std::clamp(std::atoi(to.c_str()), 0, 4))], e.players = {1};
-            if (e.kind == K::Upgrade || e.kind == K::Tech) e.most = 1;
-            if (e.kind == K::Unit) e.value = 1;
-            if (e.kind == K::Deaths) e.id = 214, e.players = {6}, e.value = 1;
-        } else {
-            std::vector<ListPickItem> items;
-            for (const auto& [dat, section, key] : {std::tuple{"upgrades", L"Upgrades", "u"}, std::tuple{"techdata", L"Technologies", "t"}})
-                for (ListPickItem it : numberedItems(entryItems(dat))) it.section = section, it.value = key + it.value, items.push_back(std::move(it));
-            if (!modSettingPick(*this, r, tr(L"Search upgrades and technologies"), items, "", to) || to.empty() || s_.about() != before) return;
-            e.kind = to[0] == 'u' ? K::Upgrade : K::Tech, e.id = std::atoi(to.c_str() + 1), e.most = 1;
-        }
-        insert(card, {Rows::lineOf(e, s_.list.format())}, tr(L"Add action"));
+        std::vector<ListPickItem> items;
+        const auto item = [&](const wchar_t* name, const char* dat, int icon) { items.push_back({tr(name), L"", std::to_string(items.size()), dat, icon}); };
+        item(L"Create unit", "units", 0), item(L"Set upgrade level", "upgrades", 7), item(L"Set technology", "techdata", 0), item(L"Set unit availability", "units", 7), item(L"Set deaths", "units", 214);
+        if (!modSettingPick(*this, r, tr(L"Search actions"), items, "", to) || s_.about() != before) return;
+        static const K kKinds[] = {K::Spawn, K::Upgrade, K::Tech, K::Unit, K::Deaths};
+        e.kind = kKinds[size_t(std::clamp(std::atoi(to.c_str()), 0, 4))], e.players = {1};
+        if (e.kind == K::Upgrade || e.kind == K::Tech) e.most = 1;
+        if (e.kind == K::Unit) e.value = 1;
+        if (e.kind == K::Deaths) e.id = 214, e.players = {6}, e.value = 1;
+        insert(card, {Rows::lineOf(e)}, tr(L"Add action"));
     }
     bool insert(int card, const std::vector<std::string>& lines, const std::wstring& what) {
         const std::set<int> rows = chosen();
@@ -905,11 +879,7 @@ private:
         std::set<int> rows = chosen();
         std::string t;
         if (rows.empty()) {  // the whole card
-            if (choices()) t = "[control:" + std::to_string(c.control) + " choice:" + std::to_string(c.choice) + "]\nname = " + c.name + "\n";
-            else {
-                for (const int p : c.players) t += (t.empty() ? "[players:" : ",") + std::to_string(p);
-                t += "]\n";
-            }
+            t = "[control:" + std::to_string(c.control) + " choice:" + std::to_string(c.choice) + "]\nname = " + c.name + "\n";
             for (int k = 0; k < rowCount(sel_.card); ++k) rows.insert(k);
         }
         for (const std::string& l : s_.list.rows(size_t(sel_.card), rows)) t += l + "\n";
@@ -919,7 +889,7 @@ private:
     void paste() {
         std::string t = shellClipboardText();
         std::erase(t, '\r');
-        Rows from(s_.list.format());
+        Rows from;
         std::vector<std::string> lines;
         std::string error;
         for (size_t at = 0; at < t.size();) {
@@ -938,14 +908,14 @@ private:
             int control = Rows::kChoice;
             for (const auto& c : s_.list.choices())
                 if (c.choice) control = c.control;
-            if (choices() && !any()) return setMessage(tr(L"Add choices first"));
-            const bool ok = change(choices() ? tr(L"Paste choice") : tr(L"Paste players"), [&](Rows& l, std::string& e) {
+            if (!any()) return setMessage(tr(L"Add choices first"));
+            const bool ok = change(tr(L"Paste choice"), [&](Rows& l, std::string& e) {
                 for (size_t k = 0; k < from.choices().size(); ++k) {
                     const auto& c = from.choices()[k];
-                    if (choices() && !c.choice) continue;
-                    if (choices() ? !l.add(control, c.name, -1, e) : !l.addPlayers(c.players, e)) return false;
+                    if (!c.choice) continue;
+                    if (!l.add(control, c.name, -1, e)) return false;
                     size_t at = l.choices().size() - 1;
-                    for (size_t i = 0; choices() && i < l.choices().size(); ++i)
+                    for (size_t i = 0; i < l.choices().size(); ++i)
                         if (l.choices()[i].control == control && l.choices()[i].choice) at = i;
                     std::set<int> rows;
                     for (int r = 0; r < int(c.effects.size()); ++r) rows.insert(r);
@@ -953,8 +923,7 @@ private:
                 }
                 return true;
             });
-            if (ok && choices()) lastOf(control);
-            else if (ok) sel_ = {int(s_.list.choices().size()) - 1, -1}, marks_.clear(), reveal_ = true;
+            if (ok) lastOf(control);
             return;
         }
         if (lines.empty() || !std::all_of(lines.begin(), lines.end(), known)) return setMessage(tr(L"The clipboard has no rows for this page"));
@@ -967,20 +936,13 @@ private:
         if (sel_.card < 0) return;
         if (sel_.row >= 0) return void(insert(sel_.card, s_.list.rows(size_t(sel_.card), chosen()), tr(L"Duplicate rows")));
         const auto was = s_.list.choices()[size_t(sel_.card)];
-        std::set<int> rows;
-        for (int k = 0; k < rowCount(sel_.card); ++k) rows.insert(k);
-        const auto lines = s_.list.rows(size_t(sel_.card), rows);
-        if (choices()) {
-            if (change(tr(L"Duplicate choice"), [&](Rows& l, std::string& e) { return l.add(was.control, was.name + " 2", sel_.card, e); })) lastOf(was.control);
-        } else if (change(tr(L"Duplicate players"), [&](Rows& l, std::string& e) { return l.addPlayers(was.players, e) && l.insertRows(l.choices().size() - 1, 0, lines, e); })) {
-            sel_ = {int(s_.list.choices().size()) - 1, -1}, reveal_ = true;
-        }
+        if (change(tr(L"Duplicate choice"), [&](Rows& l, std::string& e) { return l.add(was.control, was.name + " 2", sel_.card, e); })) lastOf(was.control);
     }
     void remove(const std::wstring& what) {
         if (sel_.card < 0) return;
         const Ref at = sel_;
         if (at.row < 0) {
-            if (change(choices() ? tr(L"Delete choice") : tr(L"Delete players"), [&](Rows& l, std::string& e) { return l.remove(size_t(at.card), e); })) folded_.clear(), sel_ = {}, marks_.clear();
+            if (change(tr(L"Delete choice"), [&](Rows& l, std::string& e) { return l.remove(size_t(at.card), e); })) folded_.clear(), sel_ = {}, marks_.clear();
             return;
         }
         const std::set<int> rows = chosen();
@@ -992,7 +954,7 @@ private:
         invalidate();
         const bool on = sel_.card >= 0;
         MenuModel m;
-        if (on && sel_.row < 0) m.push_back(menuItem(1, choices() ? tr(L"Rename\x2026") : tr(L"Select players\x2026"), L"F2"));
+        if (on && sel_.row < 0) m.push_back(menuItem(1, tr(L"Rename\x2026"), L"F2"));
         const Effect e = on && sel_.row >= 0 ? s_.list.choices()[size_t(sel_.card)].effects[size_t(sel_.row)] : Effect{};
         if (datOf(e)) m.push_back(menuItem(5, tr(L"Open data entry")));
         if (e.kind == K::Spawn) m.push_back(menuItem(6, tr(L"Select on the map\x2026")));

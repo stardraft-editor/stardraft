@@ -343,7 +343,8 @@ static std::vector<std::pair<FileField, Bytes>> defaultFields(const std::string&
 Bytes DatTable::extendedFile(const std::string& dat, const Bytes& classicMaps) {
     uint32_t entries = 0;
     auto fields = defaultFields(dat, &entries);
-    if (dat == "mapdata" && classicMaps.size() == fields[0].second.size()) fields[0].second = classicMaps;
+    // (a classic file with more missions than the game's keeps them)
+    if (dat == "mapdata" && classicMaps.size() >= fields[0].second.size() && classicMaps.size() % 4 == 0) fields[0].second = classicMaps, entries = uint32_t(classicMaps.size() / 4);
     return writeFile(kDefaultsMinor, entries, std::move(fields));
 }
 
