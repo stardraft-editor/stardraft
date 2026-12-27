@@ -1108,7 +1108,7 @@ CASES += [
     # with its undo step, then Ctrl+3 and Ctrl+B (nothing: a mod has no such workspace and no Build) and the export.
     ("mod-data", ["--gamemod", "{newdir}", "--data", "units:0"], "data"),
     ("mod-data-edit", ["--gamemod", "{newdir}", "--data", "units:0", "--click", "620,259", "--type", "50", "--key", "Enter",
-                       "--key", "Ctrl+Z", "--key", "Ctrl+Y", "--key", "Ctrl+9", "--key", "Ctrl+B", "--exportmod", "{newdir}-export"], "data"),
+                       "--key", "Ctrl+Z", "--key", "Ctrl+Y", "--key", "Ctrl+8", "--key", "Ctrl+B", "--exportmod", "{newdir}-export"], "data"),
     # A weapon's menu (right-click): Duplicate as new entry asks (Change files), extends the mod's files and adds weapon 131, whose
     # damage changes; then Undo of both (the extended files stay).
     ("mod-data-add", ["--gamemod", "{newdir}", "--data", "weapons:0", "--box", "0", "--click", "200,188:Menu4", "--click", "620,259", "--type", "77",
