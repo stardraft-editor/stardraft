@@ -430,8 +430,8 @@ SHL-154: The themes Dominion, Templar and Swarm are the dark theme with their ow
 yellow tool bar symbols (`tools/themes`, `ThemeSkin` in the settings). They have a frame around the map and around the panels.
 The map's frame ends exactly at the map, with no gap. The panels' frames do not touch what is in them, and no frame touches another, and the panels' frames start and end level with the map's.
 A band of the theme's metal is behind the document tabs, and the active tab has a thin frame of it. The scroll bars are flat, in
-one color of the theme. A strip like the map's frame is along the window's lower edge, under the status bar; Map only and a window lower than
-560 pixels have none.
+one color of the theme. A strip is along the window's lower edge, under the status bar. It is darker than the map's frame and has shapes of its own.
+Map only and a window lower than 560 pixels have none.
 On the start page they show a quiet, dark wall, and the cards and the recent list in the map's ornate frame.
 Accent color has eight colors with each of them, the theme's own first, and each theme keeps its choice (`ThemeAccent.<theme>`).
 The accent changes the selection, small lights and the thin line of the frames (in Templar

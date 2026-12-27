@@ -66,24 +66,24 @@ patch thumb 1244 1916 16 48  3 6 3 6  0 2
 patch handleHot 1268 1916 16 48  3 6 3 6  0 2
 patch thumbHot 1292 1916 16 48  3 6 3 6  0 2
 patch barStatus 1316 1916 96 48  4 4 4 4  0 2
-patch bottomStrip 1420 1916 576 40  0 9 0 9  0 1
-stamp bottomStrip b 4 1984 392 40
-stamp bezel t 404 1984 392 40
-stamp bezel b 804 1984 392 40
-patch check 1204 1984 36 36  8 8 8 8  0 2
-patch radio 1248 1984 36 36  8 8 8 8  0 2
-patch checkHot 1292 1984 36 36  8 8 8 8  0 2
-patch radioHot 1336 1984 36 36  8 8 8 8  0 2
-patch checkOn 1380 1984 36 36  8 8 8 8  0 2
-patch radioOn 1424 1984 36 36  8 8 8 8  0 2
-patch mapView 1468 1984 32 32  4 4 4 4  0 2
-patch knob 1508 1984 28 32  6 7 6 7  0 2
-patch knobHot 1544 1984 28 32  6 7 6 7  0 2
-patch scrollTrack 1580 1984 32 32  5 5 5 5  0 2
-patch track 1620 1984 48 16  4 3 4 3  0 2
-patch trackFill 1676 1984 48 16  4 3 4 3  0 2
-patch handleH 1732 1984 48 16  6 3 6 3  0 2
-patch handleHHot 1788 1984 48 16  6 3 6 3  0 2
+patch bottomStrip 4 1984 1152 40  0 9 0 9  0 1
+stamp bottomStrip b 1164 1984 392 40
+stamp bezel t 1564 1984 392 40
+stamp bezel b 4 2032 392 40
+patch check 404 2032 36 36  8 8 8 8  0 2
+patch radio 448 2032 36 36  8 8 8 8  0 2
+patch checkHot 492 2032 36 36  8 8 8 8  0 2
+patch radioHot 536 2032 36 36  8 8 8 8  0 2
+patch checkOn 580 2032 36 36  8 8 8 8  0 2
+patch radioOn 624 2032 36 36  8 8 8 8  0 2
+patch mapView 668 2032 32 32  4 4 4 4  0 2
+patch knob 708 2032 28 32  6 7 6 7  0 2
+patch knobHot 744 2032 28 32  6 7 6 7  0 2
+patch scrollTrack 780 2032 32 32  5 5 5 5  0 2
+patch track 820 2032 48 16  4 3 4 3  0 2
+patch trackFill 876 2032 48 16  4 3 4 3  0 2
+patch handleH 932 2032 48 16  6 3 6 3  0 2
+patch handleHHot 988 2032 48 16  6 3 6 3  0 2
 accent Red 214 48 38
 accent Orange 199 111 53
 accentToken 1 accentLine 149 83 39

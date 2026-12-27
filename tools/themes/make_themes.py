@@ -130,10 +130,10 @@ def dominion():                   # gunmetal in steps with a worn bright edge, s
     R.shape=lambda x,y,w,h_,r: cbox(x,y,0,0,w,h_,r)
     def base(x,y,u,mid):                         # flat dark armor: one long row of slanted slots; the middle has the worn stripes
         if mid: k=np.abs(u); o=np.minimum(y+2,(92-k-y*.8)/1.28); q=np.minimum(np.minimum(66-k-(TV-y)*.5,y-6.),15.5-y); hh=1.6*sm(0,1.8,o)-1.6*sm(-.3,.6,q)
-        else: o=9+0*x; q=np.minimum(np.minimum(u-24,132-u),np.minimum(y-7,14.6-y)); q=np.where((u>24)&(u<132),np.minimum(q,1.5-np.abs((u+y*.6)%7-3.5)),-9); hh=-1.5*sm(-.3,.5,q)-1.1*(bump(u,8,.5)+bump(u,148,.5)+bump(u,276,.5))
+        else: k=np.minimum(u,576-u); o=9+0*x; q=np.minimum(y-7,14.6-y); q=np.where((k>109)&(k<179),np.minimum(q,1.5-np.abs((u+y*.6)%7-3.5)),-9); hh=-1.5*sm(-.3,.5,q)-1.1*(bump(k,0,.5)+bump(k,101,.5)+bump(k,187,.5)+bump(k,288,.5))
         c=gunmetal(hh,np.broadcast_to(STEEL*.62,(*x.shape,3))*(1+.08*per(en,x,y))[...,None],x,y,en); c=mix(c,stripes(u+400,y),sm(.5,1.,q)) if mid else mix(c,C(4,4,5),sm(.1,.7,q)*.9)
         return mix(c,EDGE*.42,bump(o,.9,.5)*.8) if mid else c,sm(0,.5,o)
-    R.base,R.baseW,R.midW,R.ledge=base,288,196,EDGE*.42
+    R.base,R.baseW,R.midW,R.ledge=base,576,196,EDGE*.42     # the window's middle is at u=0 or 288: no slot goes under the middle piece
     R.face=dict(line=C(142,142,147),sel=A(214,48,38)); R.led=C(238,214,60); R.steel=C(122,122,127); R.r=2.5
     R.metal=lambda hh,x,y: gunmetal(hh,np.broadcast_to(STEEL,(*x.shape,3))*(1+.08*per(en,x,y))[...,None],x,y,en); R.rim=EDGE
     return R
