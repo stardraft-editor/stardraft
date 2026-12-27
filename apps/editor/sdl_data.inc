@@ -40,6 +40,7 @@ bool sdlOverlayTyping();  // (sdl_data_overlays.inc)
 bool sdlOverlayCommit();
 void sdlOverlayCancel();
 void sdlOverlayTab(int by);
+int sdlPaintSoundButtons(draw::Canvas& c, int x, int y);  // (sdl_data_sounds.inc)
 void sdlFormAreaCursor(draw::Rect r, std::function<void()> click, const std::wstring& tip, draw::Cursor cursor);
 int sdlPaintOverlays(draw::Canvas& c, int y, int colRight, int labelW);
 void sdlDataPicksChanged();
@@ -183,13 +184,14 @@ void sfxPlayOnce(int sfx) {
         SDL_AudioSpec spec{};
         std::vector<Uint8> pcm;
     };
-    static std::map<int, Decoded> decoded;
-    auto it = decoded.find(sfx);
+    static std::map<std::string, Decoded> decoded;
+    const std::string key = sfxKey(sfx);
+    auto it = decoded.find(key);
     if (it == decoded.end()) {
         Decoded d;
         if (!sdlSfxLoad(sfx, d.spec, d.pcm)) return;
         if (decoded.size() > 64) decoded.clear();
-        it = decoded.emplace(sfx, std::move(d)).first;
+        it = decoded.emplace(key, std::move(d)).first;
     }
     if (SDL_AudioStream* s = openPlaybackSdl(&it->second.spec)) {
         SDL_PutAudioStreamData(s, it->second.pcm.data(), int(it->second.pcm.size()));
@@ -353,7 +355,7 @@ void funPlayReady(const std::string& key, const std::function<bool(SDL_AudioSpec
     }
 }
 void funPlaySfx(int sfx) {
-    funPlayReady("sfx " + std::to_string(sfx), [sfx](SDL_AudioSpec& spec, std::vector<Uint8>& pcm) { return sdlSfxLoad(sfx, spec, pcm); });
+    funPlayReady("sfx " + std::to_string(sfx) + (tabMod().empty() ? "" : " " + sfxKey(sfx)), [sfx](SDL_AudioSpec& spec, std::vector<Uint8>& pcm) { return sdlSfxLoad(sfx, spec, pcm); });
 }
 // A mod's ready sound: its file `path` in `data` (the mod's files: cmbw::unitReadySound).
 void funPlaySoundFile(const GameData& data, const std::string& path) {
@@ -370,11 +372,9 @@ void funPlaySoundFile(const GameData& data, const std::string& path) {
 // An SFX data entry's sound, as the Windows program's sfxLoad: its file under sound\ in the game's data, decoded
 // (Remastered's sounds are Ogg Vorbis under their .wav names; 1.16.1's are WAV).
 bool sdlSfxLoad(int sfx, SDL_AudioSpec& spec, std::vector<Uint8>& pcm) {
-    const std::wstring path = sfxPath(sfx);
     Bytes file;
-    std::string err;
     SdlSound d;
-    if (path.empty() || !gState.data.readFile("sound\\" + narrow(path), file, err) || !decodeSdlSound(file, d)) return false;
+    if (!sfxRead(sfx, file) || !decodeSdlSound(file, d)) return false;
     spec = d.spec, pcm = std::move(d.pcm);
     return true;
 }
@@ -433,10 +433,10 @@ bool sdlSfxWave(int sfx, std::vector<float>& peaks, double& seconds) {
         std::vector<float> peaks;
         double seconds = 0;
     };
-    static std::map<std::wstring, Wave> waves;
-    const std::wstring path = sfxPath(sfx);
-    if (path.empty()) return false;
-    auto [it, fresh] = waves.try_emplace(path);
+    static std::map<std::string, Wave> waves;
+    if (sfxPath(sfx).empty()) return false;
+    if (waves.size() > 512) waves.clear();
+    auto [it, fresh] = waves.try_emplace(sfxKey(sfx));
     Wave& w = it->second;
     if (fresh) {
         SDL_AudioSpec spec{};
@@ -734,7 +734,8 @@ public:
     int widgets(draw::Canvas& c, int section, int x, int y, int w) override {  // (the window paints each frame while they move: the image plays on)
         if (dat() == "images") imagePlayerTick();
         bool moving = false;
-        const int bottom = paintDataPictures(c, *this, dat(), section, gSdlDataState.entry, x, y, w, moving);
+        int bottom = paintDataPictures(c, *this, dat(), section, gSdlDataState.entry, x, y, w, moving);
+        if (dat() == "sfxdata" && section == 0 && modSoundsOn()) bottom = sdlPaintSoundButtons(c, x, bottom + scale(8));
         gSdlDataMoving |= moving;
         return bottom;
     }

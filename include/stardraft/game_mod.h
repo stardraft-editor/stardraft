@@ -26,6 +26,7 @@ namespace stardraft {
 
 struct DatSchema;
 class DatTable;
+class Firegraft;
 class ButtonSets;
 class GameData;
 class StatTxt;
@@ -52,10 +53,11 @@ public:
     // When the mod has an extended file: the files of the set that are missing or not extended. Empty: the set is whole, or the
     // mod has no extended file (`any` says which).
     std::vector<std::string> extendedGaps(bool* any = nullptr) const;
+    std::vector<std::string> startGaps() const;  // the ones that keep the mod from starting
 
     // The whole set from the mod's classic files and the game's: a mod must have it to take new entries. `tables`: the mod's,
     // loaded with loadTable; each is extended and saved. False: `error` says why, and the files and the tables are as before.
-    // A mod with requirements or buttons in a .fgp file is refused: they would be lost.
+    // The requirements and buttons of a .fgp file go into the new files, when it counts (firegraftCounts). The .fgp file stays.
     bool extend(const std::vector<DatTable*>& tables, std::string& error);
 
     enum class DatKind {
@@ -81,6 +83,9 @@ public:
     bool saveButtons(const ButtonSets& sets, std::string& error);
     // The mod's .fgp file, which has its requirements and buttons in Firegraft's format (relative to the folder; empty: none).
     std::filesystem::path firegraftFile() const;
+    // Whether its requirements and buttons count: extended .dat files have their own, which go first.
+    bool firegraftCounts() const;
+    bool loadFiregraft(Firegraft& out, std::string& error) const;
 
     // The maps of the mod: the ones in its folder, and the ones in .stardraft/maps.json, which can be anywhere (their paths are
     // from the mod's folder when they are on its drive, so that the list works for each person who has the same folders).

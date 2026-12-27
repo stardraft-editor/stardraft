@@ -26,6 +26,7 @@ struct DataModel {
 // The tables that are not .dat files: the strings, the button sets, the requirements and the units' display, each the
 // game's with the project's edits (the Windows program's DataExtras adds the Strings tab's edit box).
 struct DataExtrasModel {
+    std::array<std::vector<RequirementList>, size_t(Requirements::kKinds)> fireLists;  // a mod's lists of its .fgp file, when they count
     StatTxt strings;
     bool stringsLoaded = false;
     Requirements reqs;
@@ -173,14 +174,32 @@ void modRequirementsRead() {
     if (!dataState().mod) return;
     Requirements& r = dataExtras().reqs;
     if (!r.mod()) r.startMod();
-    const bool other = !dataState().mod->firegraftFile().empty();  // (they are in a .fgp file: the game's would be wrong)
+    stardraft::Firegraft fire;  // (classic files: the ones of a .fgp file)
+    std::string why;
+    const bool other = dataState().mod->firegraftCounts(), read = other && dataState().mod->loadFiregraft(fire, why);
+    if (!why.empty()) shellLogLine(widen(why));
     for (int k = 0; k < Requirements::kKinds; ++k) {
         const DatTable* t = datTable(datTabOf(Requirements::kind(k).dat));
         std::vector<RequirementList> lists;
         std::string err;
-        if (t && !other && !t->requirementLists(k, lists, err)) shellLogLine(widen(err)), lists.clear();
+        if (t && !t->requirementLists(k, lists, err)) shellLogLine(widen(err)), lists.clear();
+        if (t && other && !t->extended()) {
+            const int n = int(lists.size());
+            lists.clear();
+            if (read && !fire.requirementLists(k, n, lists, err)) shellLogLine(widen(err)), lists.clear();
+        }
+        dataExtras().fireLists[size_t(k)] = other ? lists : std::vector<RequirementList>{};
         r.setModLists(k, std::move(lists));
     }
+}
+void modButtonsLoad() {
+    DataModel& d = dataState();
+    DataExtrasModel& x = dataExtras();
+    x.modWhy.clear();
+    if (const fs::path f = d.mod->firegraftFile(); d.mod->firegraftCounts() && !d.mod->has("arr", "buttons.dat"))
+        x.modWhy = narrow(tr(L"Could not read the mod buttons: ") + f.wstring());
+    else if (!d.mod->loadButtons(x.buttons, x.modWhy)) shellLogLine(widen(x.modWhy));
+    x.saved[kExtraButtons] = extrasText(kExtraButtons);
 }
 void modScriptsLoad() {
     DataExtrasModel& x = dataExtras();
@@ -196,11 +215,7 @@ void modExtrasLoad() {
     if (StatTxt texts; d.mod->loadTexts(texts, shellState().data, x.textWhy)) x.strings = std::move(texts), x.stringsLoaded = false;  // (a project reads the game's again)
     else shellLogLine(widen(x.textWhy));
     x.saved[kExtraStrings] = extrasText(kExtraStrings);
-    x.modWhy.clear();
-    if (const fs::path f = d.mod->firegraftFile(); !f.empty())
-        x.modWhy = narrow(tr(L"Could not read the mod buttons: ") + f.wstring());
-    else if (!d.mod->loadButtons(x.buttons, x.modWhy)) shellLogLine(widen(x.modWhy));
-    x.saved[kExtraButtons] = extrasText(kExtraButtons);
+    modButtonsLoad();
     modScriptsLoad();
 }
 
@@ -255,6 +270,7 @@ bool datReserved(const std::string& dat, int e) {
     return e >= first && e < first + count;
 }
 // The name of an entry that the game does not have (an extended file's): the text of its Label, else "Extra entry".
+std::wstring sfxPath(int sfx);  // (data_pictures.inc)
 std::wstring datEntryName(const std::string& dat, int e) {
     const DatTable* t = datTable(datTabOf(dat));
     if (!t || !t->extended()) return entryName(dat, e);
@@ -265,6 +281,8 @@ std::wstring datEntryName(const std::string& dat, int e) {
         return k < game / 2 ? entryName(dat, e < half ? k : k + game / 2) : tr(L"Extra entry");
     }
     if (e < game) return entryName(dat, e);
+    if (dat == "sfxdata")  // (as the game's sounds: the file)
+        if (const std::wstring file = sfxPath(e); !file.empty()) return file;
     const std::wstring label = statString(entryNameString(dat, e));
     return label.empty() ? tr(L"Extra entry") : label;
 }
@@ -301,12 +319,15 @@ std::vector<std::unique_ptr<DatTable>> loadDatTables(const EudProject& pr, std::
 
 // The same for a game mod: its own files. One that does not open has no table (its tab says why, and
 // nothing writes the file).
+bool dataSoundsLoad(const stardraft::GameMod& mod, DatTable& t, std::string& err);  // (data_sounds.inc, and these)
+bool dataSoundsSave(const DatTable& t, std::string& err);
+void dataSoundsTidy(DatTable& t);
 std::vector<std::unique_ptr<DatTable>> loadModTables(stardraft::GameMod& mod, std::vector<std::string>& notLoaded) {
     std::vector<std::unique_ptr<DatTable>> out;
     for (const auto& sc : DatSchema::all()) {
         auto t = std::make_unique<DatTable>();
         std::string err;
-        if (!t->load(shellState().data, sc, err) || !mod.loadTable(*t, err)) {
+        if (!t->load(shellState().data, sc, err) || !(sc.name == "sfxdata" ? dataSoundsLoad(mod, *t, err) : mod.loadTable(*t, err))) {
             shellLogLine(widen(err));  // (its tab says it too)
             t.reset();
         }
@@ -858,7 +879,7 @@ DataListProgram gDataListProgram;
 bool dataSaveTable(const DatTable& t, std::string& err) {
     const DataModel& d = dataState();
     if (d.mod) {
-        if (d.mod->saveTable(t, err)) return true;
+        if (t.schema().name == "sfxdata" ? dataSoundsSave(t, err) : d.mod->saveTable(t, err)) return true;
         shellErrorBox(widen(err), tr(L"Could not save the mod"));  // (a box: the tab can close next, and its values go)
         return false;
     }
@@ -877,7 +898,9 @@ bool modExtend(const std::wstring& why) {
     std::vector<DatTable*> tables;
     for (const auto& x : d.tables) tables.push_back(x.get());
     std::string err;
+    const bool fire = d.mod->firegraftCounts();
     if (!d.mod->extend(tables, err)) return shellErrorBox(widen(err), tr(L"Could not change the .dat files")), false;
+    if (fire) modRequirementsRead(), modButtonsLoad();  // (they are in the .dat files now; the other parts can have changes that are not saved)
     dataRefCountsChanged();
     d.history.reset(d.tables);
     ++d.edits;
@@ -892,17 +915,20 @@ bool modExtrasCommit() {
     std::string err;
     auto changedKind = [&](int k) {
         std::vector<RequirementList> now;
-        return t && Requirements::kind(k).dat == t->schema().name && x.reqs.entries(k) && t->requirementLists(k, now, err) && now != x.reqs.lists(k);
+        if (!t || Requirements::kind(k).dat != t->schema().name || !x.reqs.entries(k)) return false;
+        if (!t->extended() && !x.fireLists[size_t(k)].empty()) return x.fireLists[size_t(k)] != x.reqs.lists(k);  // (a classic table does not have the ones of a .fgp file)
+        return t->requirementLists(k, now, err) && now != x.reqs.lists(k);
     };
-    bool reqs = false;
-    for (int k = 0; k < Requirements::kKinds; ++k) reqs |= changedKind(k);
+    bool reqs = false, kinds[Requirements::kKinds] = {};
+    for (int k = 0; k < Requirements::kKinds; ++k) reqs |= kinds[k] = changedKind(k);
     const bool buttons = extrasText(kExtraButtons) != x.saved[kExtraButtons];
     if (!reqs && !buttons) return true;
     // (the lists that the classic table shows are fewer or more than its entries: the same list for each)
     const Requirements want = x.reqs;
     bool ok = modExtend(tr(L"Buttons and requirements need all mod .dat files in the Samase extended format. You cannot undo this change."));
     for (int k = 0; ok && reqs && k < Requirements::kKinds; ++k)
-        if (changedKind(k) && !t->setRequirementLists(k, want.lists(k), err)) shellErrorBox(widen(err), tr(L"Could not save the mod")), ok = false;
+        if (kinds[k] && !t->setRequirementLists(k, want.lists(k), err)) shellErrorBox(widen(err), tr(L"Could not save the mod")), ok = false;
+    if (ok && reqs) modRequirementsRead();
     if (ok) return true;
     modRequirementsRead();
     setExtrasText(kExtraButtons, x.saved[kExtraButtons], err);
@@ -915,6 +941,7 @@ bool modExtrasCommit() {
 bool dataSaveChange() {
     DataModel& d = dataState();
     if (d.mod && !modExtrasCommit()) return false;
+    if (DatTable* t = curTable(); t && d.mod) dataSoundsTidy(*t);
     ++d.edits;
     d.history.beginGroup();  // (the strings and the table: one undo step)
     bool ok = extrasSaved();
@@ -965,7 +992,7 @@ bool dataApplyUndo(bool redo, DataEditStep& s, std::string& err) {
 bool dataCanAddEntry() {
     if (dataState().mod && extraTab(dataState().datTab)) return tabEntries(dataState().datTab) > 0;
     const DatTable* t = dataState().mod ? curTable() : nullptr;
-    return t && t->schema().name != "portdata" && t->schema().name != "sfxdata";
+    return t && t->schema().name != "portdata";
 }
 // A mod's new entry: a copy of entry `u`, as the last one. Samase reads new entries only when all the mod's .dat files are
 // extended, so the first one extends them (the user is asked: Undo does not go back over it). The entry's number, or -1.
@@ -998,6 +1025,12 @@ int dataAddEntry(int u) {
     }
     DatTable* t = curTable();
     std::string err;
+    if (t->schema().name == "sfxdata") {  // (no .dat file: rez\sfx.json)
+        if (!t->addEntry(u, err)) return shellErrorBox(widen(err), tr(L"Could not add the entry")), -1;
+        dataRefCountsChanged();
+        dataSaveChange();
+        return t->schema().entries - 1;
+    }
     if (t->extended() && !t->canAddEntry(err)) return shellErrorBox(widen(err), tr(L"Could not add the entry")), -1;
     if (!modExtend(tr(L"New entries need all mod .dat files in the Samase extended format. You cannot undo this change."))) return -1;
     if (!t->addEntry(u, err)) return shellErrorBox(widen(err), tr(L"Could not add the entry")), -1;

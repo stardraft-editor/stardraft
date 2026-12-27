@@ -56,16 +56,32 @@ std::string join(const std::vector<std::string>& lines) {
     return s;
 }
 std::string_view newline(const std::string& text) { return text.find("\r\n") != std::string::npos ? "\r\n" : "\n"; }
-fs::path listFile(const GameMod& mod) { return in(in(mod.folder(), "samase"), "plugins"); }
-// "samase/aise.dll", "samase\AISE", "aise.dll": aise
+// The mod's list: plugins64 is the one of the 64-bit loader, which goes first (a guess: no mod that we saw has both).
+fs::path listFile(const GameMod& mod) {
+    std::error_code ec;
+    const fs::path samase = in(mod.folder(), "samase"), own = in(samase, "plugins64");
+    return fs::exists(own, ec) ? own : in(samase, "plugins");
+}
+// "samase/aise.dll", "samase\AISE", "aise64.dll": aise
 std::string idOf(const std::string& line) {
     std::string s = lower(trim(line));
     if (const size_t p = s.find_last_of("/\\"); p != std::string::npos) s.erase(0, p + 1);
     if (s.ends_with(".dll")) s.resize(s.size() - 4);
+    if (s.ends_with("64")) s.resize(s.size() - 2);
     return s;
 }
 bool writeBytes(const fs::path& file, const Bytes& b, std::string& error) {
     return writeFile(file, std::string_view(reinterpret_cast<const char*>(b.data()), b.size()), error);
+}
+
+// The file that the list names for the plugin ("mtl64.dll"), else "mtl.dll".
+std::string fileOf(const GameMod& mod, const std::string& id) {
+    for (const std::string& line : list(mod))
+        if (idOf(line) == id) {
+            const std::string name = line.substr(line.find_last_of("/\\") + 1);
+            return lower(name).ends_with(".dll") ? name : name + ".dll";
+        }
+    return id + ".dll";
 }
 
 }  // namespace
@@ -130,7 +146,7 @@ bool add(const GameMod& mod, const std::string& id, const Bytes& dll, const Byte
         if (!writeText(iscriptFile(mod), text, error)) return false;
     }
     if (!licence.empty() && !writeBytes(in(folder, "plugins-licence.txt"), licence, error)) return false;
-    if (!writeBytes(in(folder, id + ".dll"), dll, error)) return false;
+    if (!writeBytes(in(folder, fileOf(mod, id)), dll, error)) return false;
     if (has(mod, id)) return true;
     std::string text;
     if (fs::exists(listFile(mod), ec) && !readText(listFile(mod), text)) return error = "cannot read " + utf8(listFile(mod)), false;
@@ -141,6 +157,7 @@ bool add(const GameMod& mod, const std::string& id, const Bytes& dll, const Byte
 
 bool remove(const GameMod& mod, const std::string& id, std::string& error) {
     if (!find(id)) return error = "unknown plugin " + id, false;
+    const std::string name = fileOf(mod, id);
     std::string text;
     std::error_code ec;
     if (fs::exists(listFile(mod), ec) && !readText(listFile(mod), text)) return error = "cannot read " + utf8(listFile(mod)), false;
@@ -152,8 +169,8 @@ bool remove(const GameMod& mod, const std::string& id, std::string& error) {
     } else if (!writeText(listFile(mod), join(lines), error)) {
         return false;
     }
-    fs::remove(in(in(mod.folder(), "samase"), id + ".dll"), ec);
-    if (ec) return error = "cannot remove " + id + ".dll (" + ec.message() + ")", false;
+    fs::remove(in(in(mod.folder(), "samase"), name), ec);
+    if (ec) return error = "cannot remove " + name + " (" + ec.message() + ")", false;
     return true;
 }
 
@@ -708,8 +725,11 @@ std::vector<std::pair<std::string, Bytes>> mapDatFiles(const GameMod& mod) {
 std::vector<std::string> problems(const GameMod& mod) {
     std::vector<std::string> out;
     std::error_code ec;
-    for (const Plugin& p : known())
-        if (has(mod, p.id) && !fs::is_regular_file(in(in(mod.folder(), "samase"), std::string(p.id) + ".dll"), ec)) out.push_back(std::string("samase/") + p.id + ".dll is not there. Add the plugin again.");
+    for (const Plugin& p : known()) {
+        if (!has(mod, p.id)) continue;
+        const std::string name = fileOf(mod, p.id);
+        if (!fs::is_regular_file(in(in(mod.folder(), "samase"), name), ec)) out.push_back("samase/" + name + " is not there. Add the plugin again.");
+    }
     if (has(mod, "mtl")) {
         std::string ini;
         if (!readText(settingsFile(mod), ini)) out.push_back("samase/mtl.ini is not there. Add the plugin again.");

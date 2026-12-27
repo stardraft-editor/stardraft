@@ -52,9 +52,15 @@ uint32_t paramMax(Param p) {
     }
 }
 
+const Bytes kNoMore;
+const Bytes& moreOf(const Command& c, size_t k) { return k < c.more.size() ? c.more[k] : kNoMore; }
+
 // A value (not a Text) as the file has it.
-void putArg(Bytes& out, Param p, uint32_t v) {
-    if (p == Param::Players) {
+void putArg(Bytes& out, Param p, uint32_t v, const Bytes& more) {
+    if (hasMore(p, v, more)) {
+        if (p == Param::IdleOptions) out.insert(out.end(), more.begin(), more.end()), put16(out, v);
+        else put16(out, v), out.insert(out.end(), more.begin(), more.end());
+    } else if (p == Param::Players) {
         const size_t from = out.size();
         for (const auto& [n, words] : playerGroups())
             if (v & 1u << n) out.push_back(uint8_t(n | 0x80));  // (0x80: one more follows)
@@ -77,9 +83,54 @@ size_t commandSize(const CommandInfo& ci, const Command& c) {
         const Param p = ci.params[k].type;
         if (p == Param::Text) n += textPart(c.text, texts++, textCount(ci)).size() + 1;
         else if (p == Param::Players) n += std::max<size_t>(1, size_t(std::popcount(k < c.args.size() ? c.args[k] : 0)));
-        else n += paramSize(p);
+        else n += paramSize(p) + (hasMore(p, k < c.args.size() ? c.args[k] : 0, moreOf(c, k)) ? moreOf(c, k).size() : 0);
     }
     return n;
+}
+// In a long file: the command's jumps are u32 (aise reads these commands itself, and it replaces the game's goto).
+bool wideJump(const CommandInfo& ci) { return ci.op == 0x00 || *ci.plugin; }
+
+// Goes over the conditions of idle_orders (aise src/idle_orders.rs, parse_flags) from p to the options after them.
+// each(self, word, the data's place and end); a self part's own options have kind 0.
+template <class F>
+bool walkIdle(const Bytes& f, size_t& p, F&& each) {
+    bool self = false;
+    for (;;) {
+        if (p + 2 > f.size()) return false;
+        const uint32_t w = get16(f, p);
+        const uint32_t kind = (w & 0x2F00) >> 8, low = w & 0xFF;
+        if (kind == 0 && !self) return true;
+        p += 2;
+        const size_t from = p;
+        switch (kind) {
+        case 0: break;
+        case 1:
+        case 2:
+        case 5:
+        case 7: break;
+        case 3:
+            if ((low & 0xF) > 3 || low >> 4 > 5) return false;
+            p += 4;
+            break;
+        case 4:
+            if (self || low) return false;
+            self = true;
+            continue;
+        case 6:
+        case 8: p += 4; break;
+        case 9:
+            p += 5;
+            do
+                if (p >= f.size()) return false;
+            while (f[p++] & 0x80);
+            break;
+        case 10: p += 1; break;
+        default: return false;
+        }
+        if (p > f.size()) return false;
+        each(self, uint16_t(w), from, p);
+        if (kind == 0) self = false;
+    }
 }
 
 std::string idText(uint32_t v) {
@@ -293,7 +344,7 @@ std::vector<CommandInfo> makeCommands() {
          "Give an order from orders.dat to units of the script player.");
     more(0x75, "idle_orders", U, "Idle order {order}, every {rate} frames, {count} at a time: {units}, within {radius} pixels of {target_units}, priority {priority}, {options}",
          {{P::Order, "order"}, {P::Word, "rate"}, {P::Word, "count"}, {P::Units, "units"}, {P::Word, "radius"}, {P::Units, "target_units"}, {P::Byte, "priority"},
-          {P::Choice16, "options",
+          {P::IdleOptions, "options",
            "0=at enemies|1=not at enemies|2=at enemies and its own units|3=at its own units|4=at enemies and allies|5=at allies|16=at enemies, cloaked ones too|32=at enemies in combat|64=at enemies when it dies|"
            "16384=remove this idle order|#"}},
          "AI units use this order, such as a spell, when a target is near. Remove the order to stop it.");
@@ -350,6 +401,40 @@ std::vector<CommandInfo> makeCommands() {
     more(0xA4, "autosave", S, "Save the game as {file}, keep {count}", {{P::Text, "file"}, {P::Byte, "count"}}, "Save a single-player game. Above this count, the oldest file is deleted.");
     return c;
 }
+// The commands of aise that commands() leaves out: they do nothing in Remastered, or a newer one replaces them. A mod's file
+// can have them, so they read, show and go back into the file.
+std::vector<CommandInfo> makeOldCommands() {
+    std::vector<CommandInfo> c;
+    const auto add = [&](uint8_t op, const char* name, const char* sentence, std::vector<ParamInfo> params, const char* help) {
+        CommandInfo i;
+        i.op = op, i.name = name, i.group = "aise: old", i.sentence = sentence, i.params = std::move(params), i.help = help, i.plugin = "aise";
+        c.push_back(std::move(i));
+    };
+    static const char* const change = "0=if at least|1=if at most|10=if exactly|64=wait until at least|65=wait until at most|74=wait until exactly|128=call if at least|"
+                                      "129=call if at most|138=call if exactly|7=set to|8=add|9=subtract|11=set to a random number below";
+    static const char* const town = "255=this town|#";
+    const char* nothing = "This command does nothing in Remastered.";
+    add(0x7D, "player_jump", "If the player name is {name}, go to {block}", {{P::Text, "name"}, {P::Block, "block"}}, nothing);
+    add(0x8A, "base_layout_old", "Base layout, {mode}: {count} {unit} at {place} (and {radius} pixels around), town {town}",
+        {{P::Unit, "unit"}, {P::Choice, "mode", "0=set|1=remove"}, {P::Place, "place"}, {P::Word, "radius"}, {P::Byte, "count"}, {P::Choice, "town", town}},
+        "An older base_layout, with no priority.");
+    add(0x90, "ping", "Ping the minimap at ({x}, {y}), color {color}", {{P::Word, "x"}, {P::Word, "y"}, {P::Byte, "color"}}, nothing);
+    add(0x93, "remove_creep", "Remove the creep at {place} (and {radius} pixels around)", {{P::Place, "place"}, {P::Word, "radius"}}, nothing);
+    add(0x96, "bank_data_old", "Bank value {label} in {category}: {mode} {amount}, {block}",
+        {{P::Choice, "mode", change}, {P::Text, "category"}, {P::Text, "label"}, {P::Dword, "amount"}, {P::Block, "block"}}, "An older bank_data.");
+    add(0x97, "unit_name", "Name {unit} of {players} at {place} (and {radius} pixels around) {text}, {mode}",
+        {{P::Players, "players"}, {P::Unit, "unit"}, {P::Place, "place"}, {P::Word, "radius"}, {P::Text, "text"}, {P::Byte, "mode"}}, nothing);
+    add(0x99, "lift_land", "Lift {count} {unit} at {place} (and {radius} pixels around) and land at {target} (and {target_radius} pixels around), town {town}, new town {target_town}, below {hp}% hit points return",
+        {{P::Unit, "unit"}, {P::Byte, "count"}, {P::Place, "place"}, {P::Word, "radius"}, {P::Place, "target"}, {P::Word, "target_radius"}, {P::Choice, "town", town},
+         {P::Choice, "target_town", town}, {P::Byte, "hp"}},
+        nothing);
+    add(0xA3, "command_a3", "Command A3 with {block}", {{P::Block, "block"}}, "aise reads this command and does nothing with it.");
+    return c;
+}
+const std::vector<CommandInfo>& oldCommands() {
+    static const std::vector<CommandInfo> c = makeOldCommands();
+    return c;
+}
 
 // (one command in a file)
 struct Raw {
@@ -358,7 +443,22 @@ struct Raw {
     size_t size = 0;
 };
 
-bool readAt(const Bytes& f, size_t at, Raw& out) {
+// (the form of a file, and in a long one the end of the gotos at its start)
+struct Form {
+    bool isLong = false;
+    size_t gotos = 4;
+    explicit Form(const Bytes& f) : isLong(hasLongJumps(f)) {
+        if (isLong)
+            while (gotos + 5 <= f.size() && f[gotos] == 0x00) gotos += 5;
+    }
+    // Where a jump to t goes: past the gotos at the start.
+    uint32_t follow(const Bytes& f, uint32_t t) const {
+        for (int n = 0; n < 16 && isLong && t >= 4 && t < gotos && (t - 4) % 5 == 0; ++n) t = get32(f, t + 1);
+        return t;
+    }
+};
+
+bool readAt(const Bytes& f, const Form& form, size_t at, Raw& out) {
     if (at >= f.size()) return false;
     const CommandInfo* ci = command(f[at]);
     if (!ci) return false;
@@ -385,11 +485,26 @@ bool readAt(const Bytes& f, size_t at, Raw& out) {
             out.cmd.args.push_back(0);
             continue;
         }
-        const size_t n = paramSize(pi.type);
+        const size_t k = out.cmd.args.size();
+        const auto more = [&](size_t from, size_t to) {
+            if (from != to) out.cmd.more.resize(k + 1), out.cmd.more[k].assign(f.begin() + std::ptrdiff_t(from), f.begin() + std::ptrdiff_t(to));
+        };
+        if (pi.type == Param::IdleOptions) {
+            const size_t from = p;
+            if (!walkIdle(f, p, [](bool, uint16_t, size_t, size_t) {})) return false;
+            more(from, p);
+        }
+        const size_t n = pi.type == Param::Block && form.isLong && wideJump(*ci) ? 4 : paramSize(pi.type);
         if (p + n > f.size()) return false;
-        const uint32_t v = n == 1 ? f[p] : n == 2 ? get16(f, p) : get32(f, p);
+        uint32_t v = n == 1 ? f[p] : n == 2 ? get16(f, p) : get32(f, p);
         p += n;
-        if (pi.type == Param::Units && v >= 0x1000) return false;  // (a list of units: StarDraft has one here)
+        if (pi.type == Param::Units && v >= 0x1000) {
+            const size_t bytes = 2 * (v & 0xFF);
+            if (v <= kUnitList || p + bytes > f.size()) return false;
+            more(p, p + bytes);
+            p += bytes;
+        }
+        if (pi.type == Param::Block) v = form.follow(f, v);
         if (pi.type == Param::Block) out.targets.push_back(v);
         out.cmd.args.push_back(v);
     }
@@ -397,7 +512,116 @@ bool readAt(const Bytes& f, size_t at, Raw& out) {
     return true;
 }
 
+// Reads the commands that a script reaches from `start`, into `at` by their offsets (the ones there are done).
+bool readFrom(const Bytes& f, const Form& form, const std::string& id, uint32_t start, std::map<uint32_t, Raw>& at, std::set<uint32_t>* labels, std::string& err) {
+    std::vector<uint32_t> todo{start};
+    while (!todo.empty()) {
+        uint32_t p = todo.back();
+        todo.pop_back();
+        while (!at.count(p)) {
+            Raw r;
+            if (!readAt(f, form, p, r)) return err = id + ": an unknown command at " + std::to_string(p), false;
+            for (uint32_t t : r.targets) {
+                if (t >= f.size()) return err = id + ": a jump out of the file at " + std::to_string(p), false;
+                if (labels) labels->insert(t);
+                todo.push_back(t);
+            }
+            const bool ends = command(r.cmd.op)->endsFlow;
+            const uint32_t next = p + uint32_t(r.size);
+            at[p] = std::move(r);
+            if (ends) break;
+            p = next;
+        }
+    }
+    return true;
+}
+
 }  // namespace
+
+bool hasLongJumps(const Bytes& file) { return get32(file, 0) > kReach; }
+
+bool hasMore(Param p, uint32_t v, const Bytes& more) { return p == Param::Units ? v > kUnitList : p == Param::IdleOptions && !more.empty(); }
+std::vector<uint32_t> unitList(uint32_t v, const Bytes& more) {
+    if (v <= kUnitList) return {v};
+    std::vector<uint32_t> out;
+    for (size_t at = 0; at + 2 <= more.size(); at += 2) out.push_back(get16(more, at));
+    return out;
+}
+uint32_t unitListValue(const std::vector<uint32_t>& units, Bytes& more) {
+    more.clear();
+    if (units.empty()) return 229;  // (any unit)
+    if (units.size() == 1) return units[0];
+    const size_t n = std::min<size_t>(units.size(), 0xFF);
+    for (size_t i = 0; i < n; ++i) put16(more, units[i]);
+    return kUnitList + uint32_t(n);
+}
+bool idleConditions(const Bytes& more, std::vector<IdleCondition>& out, uint32_t& selfOptions) {
+    out.clear(), selfOptions = 0;
+    Bytes f = more;
+    put16(f, 0);
+    size_t p = 0;
+    const bool ok = walkIdle(f, p, [&](bool self, uint16_t w, size_t from, size_t to) {
+        if ((w & 0x2F00) == 0) selfOptions = w;
+        else out.push_back({self, w, Bytes(f.begin() + std::ptrdiff_t(from), f.begin() + std::ptrdiff_t(to))});
+    });
+    return ok && p == more.size();
+}
+Bytes idleBytes(const std::vector<IdleCondition>& conditions, uint32_t selfOptions) {
+    Bytes out;
+    const auto put = [&](const IdleCondition& c) { put16(out, c.word), out.insert(out.end(), c.data.begin(), c.data.end()); };
+    bool self = selfOptions != 0;
+    for (const IdleCondition& c : conditions)
+        if (c.self) self = true;
+        else put(c);
+    if (!self) return out;
+    put16(out, 0x0400);
+    for (const IdleCondition& c : conditions)
+        if (c.self) put(c);
+    put16(out, selfOptions);
+    return out;
+}
+std::string valueText(Param p, uint32_t v, const Bytes& more) {
+    if (!hasMore(p, v, more)) return std::to_string(v);
+    std::string t;
+    if (p == Param::Units) {
+        const std::vector<uint32_t> units = unitList(v, more);
+        for (size_t i = 0; i < units.size(); ++i) t += (i ? "," : "") + std::to_string(units[i]);
+        return units.size() == 1 ? t + "," : t;
+    }
+    t = std::to_string(v) + ":";
+    for (uint8_t b : more) t += "0123456789abcdef"[b >> 4], t += "0123456789abcdef"[b & 15];
+    return t;
+}
+bool valueFrom(Param p, const std::string& text, uint32_t& v, Bytes& more) {
+    more.clear();
+    const auto number = [](const std::string& s, uint32_t& n) {
+        if (s.empty() || s.size() > 10 || s.find_first_not_of("0123456789") != std::string::npos) return false;
+        const unsigned long long x = std::strtoull(s.c_str(), nullptr, 10);
+        return n = uint32_t(x), x <= 0xFFFFFFFFull;
+    };
+    if (p == Param::Units && text.find(',') != std::string::npos) {
+        size_t count = 0;
+        for (size_t from = 0; from < text.size(); ++count) {
+            const size_t end = std::min(text.find(',', from), text.size());
+            uint32_t one = 0;
+            if (!number(text.substr(from, end - from), one) || one > 0xFFFF) return false;
+            put16(more, one);
+            from = end + 1;
+        }
+        return v = kUnitList + uint32_t(count), count >= 1 && count <= 0xFF;
+    }
+    if (const size_t colon = text.find(':'); p == Param::IdleOptions && colon != std::string::npos) {
+        const auto digit = [](char c) { return c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : -1; };
+        if ((text.size() - colon) % 2 != 1) return false;
+        for (size_t i = colon + 1; i + 1 < text.size(); i += 2) {
+            const int a = digit(text[i]), b = digit(text[i + 1]);
+            if (a < 0 || b < 0) return false;
+            more.push_back(uint8_t(a << 4 | b));
+        }
+        return number(text.substr(0, colon), v);
+    }
+    return number(text, v);
+}
 
 const std::vector<CommandInfo>& commands() {
     static const std::vector<CommandInfo> c = makeCommands();
@@ -407,6 +631,7 @@ const CommandInfo* command(uint8_t op) {
     static const std::vector<const CommandInfo*> at = [] {
         std::vector<const CommandInfo*> t(256, nullptr);
         for (const CommandInfo& c : commands()) t[c.op] = &c;
+        for (const CommandInfo& c : oldCommands()) t[c.op] = &c;
         return t;
     }();
     return at[op];
@@ -450,8 +675,9 @@ bool usesBlock(const CommandInfo& ci, const std::vector<uint32_t>& args) {
     return true;
 }
 const CommandInfo* commandByName(std::string_view name) {
-    for (const CommandInfo& c : commands())
-        if (name == c.name) return &c;
+    for (const std::vector<CommandInfo>* l : {&commands(), &oldCommands()})
+        for (const CommandInfo& c : *l)
+            if (name == c.name) return &c;
     return nullptr;
 }
 
@@ -483,7 +709,13 @@ std::vector<Entry> gameEntries(const GameData& data) {
     if (!data.readFile("scripts\\aiscript.bin", ai, err)) return {};
     const bool haveBw = data.readFile("scripts\\bwscript.bin", bw, err);
     std::vector<Entry> out = readEntries(ai, haveBw ? &bw : nullptr);
-    if (data.readFile("rez\\stat_txt.tbl", tbl, err) && tbl.size() >= 2) {
+    if (!data.readFile("rez\\stat_txt.tbl", tbl, err)) tbl.clear();
+    nameEntries(out, tbl);
+    return out;
+}
+
+void nameEntries(std::vector<Entry>& out, const Bytes& tbl) {
+    if (tbl.size() >= 2) {
         const size_t n = get16(tbl, 0);
         for (Entry& e : out) {
             if (e.nameString < 1 || e.nameString > n) continue;
@@ -494,7 +726,6 @@ std::vector<Entry> gameEntries(const GameData& data) {
     }
     for (Entry& e : out)
         if (e.name.empty()) e.name = e.id;
-    return out;
 }
 
 bool decode(const Bytes& f, const Entry& e, Script& out, std::string& err) {
@@ -503,24 +734,7 @@ bool decode(const Bytes& f, const Entry& e, Script& out, std::string& err) {
     if (e.offset == 0 || e.offset >= f.size()) return err = e.id + ": no code", false;
     std::map<uint32_t, Raw> at;  // (each command reached, by its offset)
     std::set<uint32_t> labels{e.offset};
-    std::vector<uint32_t> todo{e.offset};
-    while (!todo.empty()) {
-        uint32_t p = todo.back();
-        todo.pop_back();
-        while (!at.count(p)) {
-            Raw r;
-            if (!readAt(f, p, r)) return err = e.id + ": an unknown command at " + std::to_string(p), false;
-            for (uint32_t t : r.targets) {
-                if (t >= f.size()) return err = e.id + ": a jump out of the file at " + std::to_string(p), false;
-                labels.insert(t), todo.push_back(t);
-            }
-            const bool ends = command(r.cmd.op)->endsFlow;
-            const uint32_t next = p + uint32_t(r.size);
-            at[p] = std::move(r);
-            if (ends) break;
-            p = next;
-        }
-    }
+    if (!readFrom(f, Form(f), e.id, e.offset, at, &labels, err)) return false;
     // (blocks: from each label (and each place after a flow end) to the next one; a block that runs into the next
     // gets a goto to it)
     std::vector<uint32_t> starts;
@@ -574,6 +788,15 @@ size_t codeSize(const Script& s) {
     return n;
 }
 
+namespace {
+// (the options after the conditions must be the end of them, and the conditions must read)
+bool idleReadable(uint32_t options, const Bytes& more) {
+    std::vector<IdleCondition> c;
+    uint32_t self = 0;
+    return !(options & 0x2F00) && idleConditions(more, c, self);
+}
+}  // namespace
+
 std::vector<std::string> check(const std::vector<Script>& scripts) {
     std::vector<std::string> out;
     std::set<std::string> ids;
@@ -600,6 +823,9 @@ std::vector<std::string> check(const std::vector<Script>& scripts) {
                 for (size_t k = 0; k < ci->params.size(); ++k) {
                     const Param p = ci->params[k].type;
                     if (p == Param::Block && c.args[k] >= s.blocks.size()) out.push_back(who + ": block \"" + b.label + "\": " + ci->name + " goes to no block");
+                    else if (const Bytes& more = moreOf(c, k); (p == Param::Units && (c.args[k] >= 0x1000 && (c.args[k] <= kUnitList || more.size() != 2 * (c.args[k] & 0xFF)))) ||
+                                                               (p == Param::IdleOptions && !idleReadable(c.args[k], more)))
+                        out.push_back(who + ": block \"" + b.label + "\": " + ci->name + ": " + ci->params[k].name + " does not read");
                     else if (p != Param::Block && p != Param::Text && c.args[k] > paramMax(p))
                         out.push_back(who + ": block \"" + b.label + "\": " + ci->name + ": " + ci->params[k].name + " is too large (at most " +
                                       std::to_string(paramMax(p)) + ")");
@@ -624,7 +850,7 @@ std::vector<std::string> waitlessLoops(const Script& s) {
     };
     const auto goes = [](const Command& c) {
         const CommandInfo* ci = command(c.op);
-        return ci && usesBlock(*ci, c.args);
+        return ci && c.op != 0xA3 && usesBlock(*ci, c.args);  // (0xA3: aise reads it and does nothing)
     };
     std::vector<size_t> first(s.blocks.size() + 1, 0);
     for (size_t b = 0; b < s.blocks.size(); ++b) first[b + 1] = first[b] + s.blocks[b].commands.size();
@@ -718,7 +944,6 @@ std::vector<std::string> waitlessLoops(const Script& s) {
 }
 
 namespace {
-constexpr size_t kReach = 0x10000;  // (a jump is a u16 offset)
 size_t baseCodeEnd(const Bytes& base) { return base.size() >= 4 ? std::min<size_t>(get32(base, 0), base.size()) : 4; }
 }  // namespace
 
@@ -757,7 +982,7 @@ std::vector<ListingLine> listing(const Script& s) {
                     const uint32_t a = k < c.args.size() ? c.args[k] : 0;
                     const uint32_t v = pt == Param::Block ? (a < at.size() ? uint32_t(at[a]) : 0) : a;
                     if (pt == Param::Text) putTexts(l.bytes, *ci, c.text, texts++);
-                    else putArg(l.bytes, pt, v);
+                    else putArg(l.bytes, pt, v, moreOf(c, k));
                 }
             p += l.bytes.size();
             out.push_back(std::move(l));
@@ -765,16 +990,123 @@ std::vector<ListingLine> listing(const Script& s) {
     return out;
 }
 
-bool build(const Bytes& base, const std::vector<Script>& scripts, Bytes& out, std::string& err, size_t limit) {
+namespace {
+// The code of a long file (hasLongJumps): the base's scripts that stay (`kept`), then the new ones. Each entry's new place.
+bool buildLong(const Bytes& base, const std::vector<const Entry*>& kept, const std::vector<Script>& scripts, Bytes& out, std::vector<uint32_t>& keptAt, std::vector<uint32_t>& entry,
+               std::string& err) {
+    // (the commands in their order; `to`: the label of each of its jumps. A label is a place between two commands)
+    struct Item {
+        const Command* cmd;
+        std::vector<uint32_t> to;
+    };
+    std::vector<Item> items;
+    std::vector<size_t> labels;  // (the item that each label is before)
+    std::map<uint32_t, Raw> at;
+    {
+        const Form form(base);
+        for (const Entry* e : kept) {
+            if (e->offset >= base.size()) return err = e->id + ": no code", false;
+            if (!readFrom(base, form, e->id, e->offset, at, nullptr, err)) return false;
+        }
+    }
+    static const Command go{0x00, {0}, {}, {}};
+    std::map<uint32_t, uint32_t> labelAt;
+    for (const auto& [p, r] : at) {
+        const uint32_t l = uint32_t(labelAt.size());
+        labelAt[p] = l;
+    }
+    labels.resize(labelAt.size());
+    for (auto it = at.begin(); it != at.end(); ++it) {
+        labels[labelAt.at(it->first)] = items.size();
+        Item i{&it->second.cmd, {}};
+        for (uint32_t t : it->second.targets) i.to.push_back(labelAt.at(t));
+        items.push_back(std::move(i));
+        // (the next command is not next in the file: a jump goes into the middle of a command)
+        const uint32_t next = it->first + uint32_t(it->second.size);
+        if (const auto after = std::next(it); !command(it->second.cmd.op)->endsFlow && (after == at.end() || after->first != next)) items.push_back({&go, {labelAt.at(next)}});
+    }
+    std::vector<uint32_t> start;  // (each new script's first label)
+    for (const Script& s : scripts) {
+        const uint32_t first = uint32_t(labels.size());
+        start.push_back(first);
+        for (const Block& b : s.blocks) {
+            labels.push_back(items.size());
+            for (const Command& c : b.commands) {
+                Item i{&c, {}};
+                const CommandInfo* ci = command(c.op);
+                for (size_t k = 0; k < ci->params.size(); ++k)
+                    if (ci->params[k].type == Param::Block) i.to.push_back(first + c.args[k]);
+                items.push_back(std::move(i));
+            }
+        }
+    }
+    // (the places. A u16 jump to a far one goes through a goto at the start; more gotos move the code, so again until no
+    // place gets far)
+    std::vector<size_t> size, place(items.size() + 1);
+    for (const Item& i : items) {
+        const CommandInfo& ci = *command(i.cmd->op);
+        size.push_back(commandSize(ci, *i.cmd) + (wideJump(ci) ? 2 * i.to.size() : 0));
+    }
+    std::vector<char> far(labels.size(), 0);
+    size_t gotos = 0;
+    for (bool again = true; again;) {
+        again = false;
+        place[0] = 4 + 5 * gotos;
+        for (size_t i = 0; i < items.size(); ++i) place[i + 1] = place[i] + size[i];
+        for (const Item& i : items)
+            if (!wideJump(*command(i.cmd->op)))
+                for (uint32_t l : i.to)
+                    if (!far[l] && place[labels[l]] > kReach) far[l] = 1, ++gotos, again = true;
+    }
+    if (4 + 5 * gotos > kReach) return err = "the scripts are too large: the file has room for 13,106 far jumps of the game's commands", false;
+    out.assign(4, 0);
+    std::vector<uint32_t> through(labels.size(), 0);
+    for (size_t l = 0; l < labels.size(); ++l)
+        if (far[l]) through[l] = uint32_t(out.size()), out.push_back(0x00), put32(out, uint32_t(place[labels[l]]));
+    for (const Item& i : items) {
+        const CommandInfo& ci = *command(i.cmd->op);
+        out.push_back(ci.op);
+        for (size_t k = 0, texts = 0, jumps = 0; k < ci.params.size(); ++k) {
+            const Param pt = ci.params[k].type;
+            if (pt == Param::Text) putTexts(out, ci, i.cmd->text, texts++);
+            else if (pt != Param::Block) putArg(out, pt, i.cmd->args[k], moreOf(*i.cmd, k));
+            else {
+                const uint32_t l = i.to[jumps++], to = uint32_t(place[labels[l]]);
+                if (wideJump(ci)) put32(out, to);
+                else put16(out, far[l] ? through[l] : to);
+            }
+        }
+    }
+    if (out.size() <= kReach) out.resize(kReach + 1, 0);  // (the header table's place says that the file is a long one)
+    for (const Entry* e : kept) keptAt.push_back(uint32_t(place[labels[labelAt.at(e->offset)]]));
+    for (uint32_t l : start) entry.push_back(uint32_t(place[labels[l]]));
+    return true;
+}
+}  // namespace
+
+bool build(const Bytes& base, const std::vector<Script>& scripts, Bytes& out, std::string& err, size_t limit, bool longJumps) {
     if (const auto problems = check(scripts); !problems.empty()) return err = problems.front(), false;
     const std::vector<Entry> baseEntries = readEntries(base);
+    std::set<std::string> mine;
+    for (const Script& s : scripts) mine.insert(s.id);
+    if (hasLongJumps(base) && !longJumps) return err = "the file has long jumps", false;
+    std::vector<uint32_t> longKept, longEntry;
+    if (longJumps) {
+        std::vector<const Entry*> kept;
+        for (const Entry& e : baseEntries)
+            if (e.offset && !mine.count(e.id)) kept.push_back(&e);
+        if (!buildLong(base, kept, scripts, out, longKept, longEntry, err)) return false;
+    }
     const size_t codeEnd = baseCodeEnd(base);
-    out.assign(base.begin(), base.begin() + std::ptrdiff_t(std::min(codeEnd, base.size())));
-    if (out.size() < 4) out.assign(4, 0);
+    if (!longJumps) {
+        out.assign(base.begin(), base.begin() + std::ptrdiff_t(std::min(codeEnd, base.size())));
+        if (out.size() < 4) out.assign(4, 0);
+    }
     uint32_t nameString = 1;  // (new scripts: the name of the file's first script; only editors show it)
     if (!baseEntries.empty() && baseEntries.front().nameString) nameString = baseEntries.front().nameString;
-    std::vector<uint32_t> entry(scripts.size());
-    for (size_t si = 0; si < scripts.size(); ++si) {
+    std::vector<uint32_t> entry = longEntry;
+    entry.resize(scripts.size());
+    for (size_t si = 0; si < scripts.size() && !longJumps; ++si) {
         const Script& s = scripts[si];
         std::vector<size_t> at(s.blocks.size());  // (each block's offset)
         size_t p = out.size();
@@ -784,7 +1116,7 @@ bool build(const Bytes& base, const std::vector<Script>& scripts, Bytes& out, st
             one.blocks.push_back(s.blocks[bi]);
             p += codeSize(one);
         }
-        if (p > kReach) return err = s.id + ": the scripts are too large: the file can have 65,536 bytes of code", false;
+        if (p > kReach) return err = s.id + ": the scripts are too large: the file can have 65,535 bytes of code", false;
         entry[si] = uint32_t(at[0]);
         for (const Block& b : s.blocks)
             for (const Command& c : b.commands) {
@@ -794,16 +1126,15 @@ bool build(const Bytes& base, const std::vector<Script>& scripts, Bytes& out, st
                     const Param pt = ci->params[k].type;
                     const uint32_t v = pt == Param::Block ? uint32_t(at[c.args[k]]) : c.args[k];
                     if (pt == Param::Text) putTexts(out, *ci, c.text, texts++);
-                    else putArg(out, pt, v);
+                    else putArg(out, pt, v, moreOf(c, k));
                 }
             }
     }
     set32(out, 0, uint32_t(out.size()));
-    std::set<std::string> mine;
-    for (const Script& s : scripts) mine.insert(s.id);
+    size_t k = 0;
     for (const Entry& e : baseEntries) {
         if (mine.count(e.id)) continue;
-        put32(out, idValue(e.id)), put32(out, e.offset), put32(out, e.nameString), put32(out, e.flags);
+        put32(out, idValue(e.id)), put32(out, longJumps && e.offset ? longKept[k++] : e.offset), put32(out, e.nameString), put32(out, e.flags);
     }
     for (size_t si = 0; si < scripts.size(); ++si) {
         uint32_t ns = nameString;
@@ -846,7 +1177,7 @@ std::string toText(const std::vector<Script>& scripts) {
                         t += ' ';
                         if (ci->params[k].type == Param::Block) t += c.args[k] < s.blocks.size() ? quote(s.blocks[c.args[k]].label) : quote("");
                         else if (ci->params[k].type == Param::Text) t += quote(textPart(c.text, texts++, textCount(*ci)));
-                        else t += std::to_string(c.args[k]);
+                        else t += valueText(ci->params[k].type, c.args[k], moreOf(c, k));
                     }
                 t += '\n';
             }
@@ -944,10 +1275,11 @@ bool fromText(std::string_view text, std::vector<Script>& out, std::string& err)
                 c.args.push_back(0);
             } else if (ci->params[k].type == Param::Text) c.text += (texts++ ? "\n" : "") + t.s, c.args.push_back(0);
             else {
-                char* end = nullptr;
-                const unsigned long v = std::strtoul(t.s.c_str(), &end, 10);
-                if (t.s.empty() || *end) return err = where + "\"" + t.s + "\" is not a number", false;
-                c.args.push_back(uint32_t(v));
+                uint32_t v = 0;
+                Bytes more;
+                if (!valueFrom(ci->params[k].type, t.s, v, more)) return err = where + "\"" + t.s + "\" is not a number", false;
+                if (!more.empty()) c.more.resize(k + 1), c.more[k] = std::move(more);
+                c.args.push_back(v);
             }
         }
         s.blocks.back().commands.push_back(std::move(c));

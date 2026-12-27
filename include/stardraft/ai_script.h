@@ -26,7 +26,7 @@ enum class Param : uint8_t {
     Byte,      // u8 number
     Word,      // u16 number
     Dword,     // u32 number
-    Block,     // u16 file offset: a block of the script
+    Block,     // u16 file offset (a u32 in some commands of a long file, hasLongJumps): a block of the script
     Unit,      // u16 units.dat id
     Building,  // u16 units.dat id (a building)
     Military,  // u16 units.dat id (a unit that fights)
@@ -42,10 +42,12 @@ enum class Param : uint8_t {
     // The aise plugin's (a mod of StarCraft: Remastered, stardraft/mod_plugins.h):
     Players,   // a set of players and groups: bit n is the number n of playerGroups(); a byte for each in the file
     Order,     // u8 orders.dat id
-    Units,     // u16 units.dat id, or a group: 229 any unit, 230 men, 231 buildings, 232 factories
+    Units,     // u16 units.dat id, or a group: 229 any unit, 230 men, 231 buildings, 232 factories; or a list: kUnitList + its
+               // count, then an id for each (Command::more)
     Place,     // two u16: x and y in pixels, or 65535 and a location's index, or 65534 twice: the script's own location
     Choice,    // u8: one of ParamInfo::options
     Choice16,  // u16: the same
+    IdleOptions,  // u16 as Choice16, with the conditions of idle_orders before it (Command::more)
 };
 
 struct ParamInfo {
@@ -60,6 +62,7 @@ std::vector<std::pair<uint32_t, std::string>> choices(const ParamInfo& p, bool* 
 const std::vector<std::pair<uint8_t, const char*>>& playerGroups();
 inline constexpr uint32_t kPlaceOfScript = 0xFFFEFFFEu;  // Param::Place: x in the low 16 bits, y in the high ones
 inline constexpr uint32_t placeOfLocation(uint32_t index) { return 0xFFFFu | index << 16; }
+inline constexpr uint32_t kUnitList = 0xFF00;  // Param::Units: a larger value is this and the number of units in a list
 struct CommandInfo {
     uint8_t op = 0;
     const char* name = "";      // the community name (PyMS): "build"
@@ -74,6 +77,8 @@ struct CommandInfo {
 
 // The game's commands, 0x00-0x70, by opcode, then the commands of the aise plugin that work in Remastered.
 const std::vector<CommandInfo>& commands();
+// (command and commandByName also find the plugin's commands that commands() leaves out, because they do nothing in
+// Remastered or a newer one replaces them: a mod's file can have them)
 const CommandInfo* command(uint8_t op);
 const CommandInfo* commandByName(std::string_view name);
 
@@ -81,7 +86,29 @@ struct Command {
     uint8_t op = 0;
     std::vector<uint32_t> args;  // one per parameter; a Block parameter: the block's index in the script
     std::string text;            // the Text parameter (debug); more than one: a line for each (textPart)
+    // What a value has besides its number, as the file has it, by parameter (shorter or empty: nothing). Units: a list's
+    // ids, u16 each. IdleOptions: the conditions before the options.
+    std::vector<Bytes> more;
 };
+// Whether a value of the parameter has something in Command::more (a list of units; the conditions of idle_orders).
+bool hasMore(Param p, uint32_t v, const Bytes& more);
+// A list's units, and the value and the bytes for some units (one unit: no list).
+std::vector<uint32_t> unitList(uint32_t v, const Bytes& more);
+uint32_t unitListValue(const std::vector<uint32_t>& units, Bytes& more);
+// One condition of idle_orders: for the target, or (self) for the unit that gets the order.
+struct IdleCondition {
+    bool self = false;
+    uint16_t word = 0;  // its kind in the bits 0x2F00 (1 has an effect, 2 has no effect, 3 a number, 5 order, 6 units.dat flags,
+                        // 7 what it targets, 8 random rate, 9 count, 10 ground), and the kind's own bits
+    Bytes data;         // what follows the word
+    int kind() const { return (word & 0x2F00) >> 8; }
+};
+// The conditions, and `selfOptions`: the options (32: in combat, ...) for the unit that gets the order. False: not readable.
+bool idleConditions(const Bytes& more, std::vector<IdleCondition>& out, uint32_t& selfOptions);
+Bytes idleBytes(const std::vector<IdleCondition>& conditions, uint32_t selfOptions);
+// A value (not a Block or a Text) in the text forms: a number; "5,6,7" a list of units; "64:0004" options after conditions.
+std::string valueText(Param p, uint32_t v, const Bytes& more);
+bool valueFrom(Param p, const std::string& text, uint32_t& v, Bytes& more);
 // The k-th Text value of a command with `count` of them.
 std::string textPart(const std::string& text, size_t k, size_t count);
 size_t textCount(const CommandInfo& ci);
@@ -109,8 +136,15 @@ struct Entry {
 };
 // The scripts of aiscript.bin (and the code places of bwscript.bin's, when given), the hidden ones too.
 std::vector<Entry> readEntries(const Bytes& aiscript, const Bytes* bwscript = nullptr);
+// Gives the entries their names from a stat_txt.tbl (none there: the id).
+void nameEntries(std::vector<Entry>& entries, const Bytes& statTxt);
 // The game's scripts with their names (aiscript.bin, bwscript.bin, stat_txt.tbl from the game data).
 std::vector<Entry> gameEntries(const GameData& data);
+
+// The long form of a file, which the aise plugin reads: the header table is at 65,536 or later. goto and the plugin's
+// commands then have u32 jumps. The game's other commands keep their u16 jumps, so for a far place they jump to a goto in a
+// table at the start of the file. decode follows these gotos, and a build in the long form makes the table again.
+bool hasLongJumps(const Bytes& file);
 
 // A script's code from its file, as blocks (labels at the start and at each jump target). False: a command the table
 // does not know or a jump out of the file.
@@ -142,14 +176,19 @@ std::vector<std::string> waitlessLoops(const Script& s);
 
 // The complete aiscript.bin: the game's file (base: kept byte for byte, its scripts still work) with the new scripts
 // after its code, then the header table of all. An id that the game has too: the new script replaces it. Base empty:
-// only the new scripts. False when the code is larger than a jump can reach (64 KB), the file is larger than `limit`
+// only the new scripts. False when the code is larger than kReach, the file is larger than `limit`
 // (0: none), or check() finds a problem.
-bool build(const Bytes& base, const std::vector<Script>& scripts, Bytes& out, std::string& err, size_t limit = 0);
+//
+// longJumps: the long form (hasLongJumps), which has no such reach. The base's scripts are the same commands in the same
+// order at new places, and code that no script reaches is left out. False when a script of the base does not read, or for
+// too many far jumps. A base in the long form needs longJumps.
+bool build(const Bytes& base, const std::vector<Script>& scripts, Bytes& out, std::string& err, size_t limit = 0, bool longJumps = false);
+constexpr size_t kReach = 0xFFFF;  // the most code of a file with u16 jumps (at 65,536 the file is a long one)
 // The game's buffer for aiscript.bin: the game's file and this much more. 0: the buffer is as large as the file that
 // the game loaded (as Hyperion serves it to EUD maps); a file that the map copies over it must not be larger. A larger
 // room in Remastered's EUD emulator was assumed before and is not known.
 constexpr size_t kGameBufferExtra = 0;
-// The room left for more code: within 65,536 bytes of code, and within `limit` (0: none) with the header table.
+// The room left for more code: within kReach bytes of code, and within `limit` (0: none) with the header table.
 size_t spaceLeft(const Bytes& base, const std::vector<Script>& scripts, size_t limit = 0);
 
 // The project's text form, one file of scripts:

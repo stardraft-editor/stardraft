@@ -207,11 +207,11 @@ GameFileKind gameFileKind(const std::string& name) {
     const std::string n = lowerName(name);
     const auto any = [&](std::initializer_list<const char*> list) { return std::any_of(list.begin(), list.end(), [&](const char* e) { return ends(n, e); }); };
     if (any({".png", ".jpg", ".dds", ".pcx", ".grp", ".anim", ".wpe"})) return GameFileKind::Picture;
-    if (any({".json", ".txt", ".htm", ".html", ".xml", ".js", ".srt", ".css", ".ini", ".cfg", ".hlsl9", ".hlsl", ".glsl", ".rel", ".md", ".py"}) || n == "samase\\plugins") return GameFileKind::Text;
+    if (any({".json", ".txt", ".htm", ".html", ".xml", ".js", ".srt", ".css", ".ini", ".cfg", ".hlsl9", ".hlsl", ".glsl", ".md", ".py"}) || n == "samase\\plugins" || n == "samase\\plugins64" || n == "samase\\special_files") return GameFileKind::Text;
     if (any({".tbl"})) return GameFileKind::Strings;
     if (any({".wav", ".ogg"})) return GameFileKind::Sound;
     if (any({".webm", ".smk"})) return GameFileKind::Video;
-    if (n.size() > 4 && n.compare(n.size() - 4, 3, ".lo") == 0 && std::string_view("abdfglosu").find(n.back()) != std::string_view::npos) return GameFileKind::Overlay;
+    if (n.size() > 4 && n.compare(n.size() - 4, 3, ".lo") == 0 && std::string_view("abdfglosux").find(n.back()) != std::string_view::npos) return GameFileKind::Overlay;
     return GameFileKind::Other;
 }
 

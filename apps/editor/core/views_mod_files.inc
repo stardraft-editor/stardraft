@@ -165,6 +165,7 @@ bool modFileIsMap(const std::string& name) {
     const std::string n = modFileLower(name);
     return n.ends_with(".chk") || n.ends_with(".scx") || n.ends_with(".scm");
 }
+void aiForget();  // (views_ai_scripts.inc)
 // After a change of the mod's file `name`: all that has the file open reads it again.
 void modFileDone(bool ok, const std::string& error, const std::string& name, const std::wstring& done, const fs::path& folder) {
     ModFilesState& s = gModFiles;
@@ -174,8 +175,10 @@ void modFileDone(bool ok, const std::string& error, const std::string& name, con
         // (the pages that have the file open read it again; their undo steps are of the file before)
         const std::string n = modFileLower(name);
         const stardraft::GameMod* mod = activeGameMod();
-        if (mod && mod->folder() == folder && (n.starts_with("arr\\") || n.starts_with("scripts\\") || n.starts_with("samase\\") || n.ends_with("stat_txt.json") || n.ends_with(".fgp") || n.ends_with(".tbl"))) dataReloadMod();
+        if (mod && mod->folder() == folder && (n.starts_with("arr\\") || n.starts_with("scripts\\") || n.starts_with("samase\\") || n.ends_with("stat_txt.json") || n.ends_with("sfx.json") || n.ends_with(".fgp") || n.ends_with(".tbl"))) dataReloadMod();
         else if (mod && mod->folder() == folder && stardraft::gameFileKind(name) == stardraft::GameFileKind::Overlay) dataOverlaysForget();
+        if (n.starts_with("scripts\\") || n.ends_with("stat_txt.tbl")) aiForget();
+        if (n.find("sound\\") != std::string::npos) ++dataState().edits;  // (sfxKey)
         dataArtChanged();
         if (dataState().mod && dataState().mod != mod && dataState().mod->folder() == folder) dataState().tables.clear();  // (its tab is not in front: read again when it is)
     } else {

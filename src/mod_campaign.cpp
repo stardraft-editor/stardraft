@@ -279,8 +279,10 @@ std::vector<CampaignMission> campaignMissions(const GameData& game, const ModFol
     Bytes dat, tbl;
     bool mod = false;
     std::string error;
-    // (the mod's own order and folders, but for a mapdata.dat in the extended format: then the game's order)
-    if (!files.read("arr\\mapdata.dat", dat, mod, error) || dat.size() != kMapdataSize)
+    // The mod's own order and folders. (The extended format has a head of 28 bytes before the same values.)
+    constexpr uint8_t kExtended[] = {'D', 'a', 't', '+'};
+    if (files.read("arr\\mapdata.dat", dat, mod, error) && dat.size() == 28 + kMapdataSize && std::equal(std::begin(kExtended), std::end(kExtended), dat.begin())) dat.erase(dat.begin(), dat.begin() + 28);
+    if (dat.size() != kMapdataSize)
         if (!game.readFileOffThread("arr\\mapdata.dat", dat, error)) dat.clear();
     const std::vector<std::string> folders = files.strings("arr\\mapdata.tbl");
     std::string last;
@@ -317,6 +319,7 @@ std::vector<CampaignMission> campaignMissions(const GameData& game, const ModFol
         const size_t n = dat.size() == kMapdataSize ? readU32(dat, (i + 1) * 4) : 0;
         m.map = (n && n <= folders.size() && !folders[n - 1].empty() ? folders[n - 1] : std::string("campaign\\") + s.folder) + kScenario;
         m.modMap = files.has(campaignPlace(files, m.map));
+        m.modChoices = files.has(campaignPlace(files, m.map.substr(0, m.map.find_last_of('\\') + 1) + "briefing.ini"));
         m.texts = std::string("rez\\est") + s.texts + ".txt";
         texts(m);
         out.push_back(std::move(m));

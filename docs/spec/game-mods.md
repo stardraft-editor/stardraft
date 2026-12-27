@@ -54,11 +54,11 @@ Users: modders (STRATEGY.md, STR-3).
 - SCR-24: Duplicate as new entry, in an entry's menu, adds a copy of the entry at the end of the file and opens it. It is one undo step.
   A copy has the same lists. No entry is removed but by Undo, because values point at the entries by number. An extended file
   without the reserved entries (SCR-22) takes no new entry, because it would be a reserved one: the box says so. The item is
-  gray for portdata and sfxdata.
+  gray for portdata. Sounds: SCR-172.
 - SCR-32: When the mod does not have the whole extended set (SCR-31), the first new entry makes it. A question comes first when the mod has a `.dat` file of the set. The mod's classic
   values stay. The game's values fill the files that the mod does not have. The extended fields, the requirements and the button
-  sets get the default values of Tatti 3, which act as the game does. This change has no Undo, and it clears the undo steps before it. A mod
-  with a `.fgp` file in `firegraft` or `samase` is refused, because its requirements and buttons would be lost. When a file cannot be
+  sets get the default values of Tatti 3, which act as the game does. This change has no Undo, and it clears the undo steps before it. The requirements
+  and buttons of a `.fgp` file that counts (SCR-107) go into the new files, and the `.fgp` file stays. When a file cannot be
   written, all files go back to what they were, and the undo steps stay.
 - SCR-56: The requirements of a mod's units, upgrades, tech data and orders are in the same `.dat` files, in the extended format (`DatTable::requirementLists`). The
   form has them in its Requirements section, as in a project (data-editor.md), without the bar of used memory: a kind's lists can take 65,535 words.
@@ -71,7 +71,7 @@ Users: modders (STRATEGY.md, STR-3).
   adds (The upgrade is at its maximum level, and at level 1, 2 or 3 or more). Show another button set takes a unit's number in the file and goes to that unit's set.
   A set can have 255 buttons. When a save of `buttons.dat` fails, the next change tries it again.
 - SCR-58: A mod with classic files shows the default requirements and button sets. The first change to them makes the extended set, as SCR-32. With
-  No, the change is not made. A mod with a `.fgp` file shows no requirements, and its Buttons tab says why.
+  No, the change is not made. With a `.fgp` file that counts, the requirements are from it, and the Buttons tab shows a message in place of the buttons until the extended set is there.
 - SCR-59: A button's tooltip in a mod is one of its strings (SCR-62): another one can be picked, and its text can be changed, for each button that has it.
 
 ### Game text
@@ -170,6 +170,15 @@ Users: modders (STRATEGY.md, STR-3).
 - SCR-99: Move up, Move down, Hide in menu (`hidden`, `hidden_cinematic`), Show in menu and the race change one line of the file or swap two in the same campaign.
   All other lines stay, comments too. When another program changed the line, the change is refused. StarDraft does not make the file and adds no lines to it.
 - SCR-100: A file that mtl does not read shows its line and the reason, and the page shows the game's order.
+- SCR-107: Requirements and buttons in extended `.dat` files go before the ones in a `.fgp` file (`samase\firegraft.fgp`, else the first `firegraft\*.fgp`). The `.fgp`
+  file counts only when units, upgrades, techdata, orders or buttons are not extended. That the loader does the same is not tried in the game.
+- SCR-108: Choices shows what the player can select in a mission's briefing room: `staredit\briefing.ini` beside the map, which Samase reads
+  (`MissionChoices`). Each choice has a name and rows: units to create, levels of upgrades, techs, units that are available, and death counts, which a
+  trigger of the map can read. A row that StarDraft does not know shows as text. A change writes only its own line: comments and order stay.
+- SCR-109: Add choices makes the file with the choices Easy, Normal and Hard, each with its own death count, and adds the list (control -700) and its label
+  (-701) to the three briefing room screens of the mod (`rez\glurdy?.ui.json`) where they are not there. Samase hides both in missions without choices.
+- SCR-111: A mod that has extended files starts only when the whole set is extended, but a classic `images.dat` of the game's size is right: a released mod has it.
+- SCR-110: The plugins of a mod are the ones in `samase\plugins64` when the mod has it, else in `samase\plugins`. A file name can end in 64 (`mtl64.dll`).
 
 - SCR-30: A pasted value that the field has no room for, or that points at an entry which only the source mod has, is not set. The
   message counts it. In a field that can be below 0, a number such as -5 can be typed.
@@ -210,10 +219,26 @@ Users: modders (STRATEGY.md, STR-3).
   The kept file is never written again. When another program changed `aiscript.bin`, a copy of its file stays in `.stardraft`.
 - SCR-41: While a script has a problem, `aiscript.bin` stays as it was and a message says why. When the last script goes, the file that the
   mod had comes back, or no file stays.
-- SCR-42: The file has no limit but the format's 64 KB: a mod loads it in place of the game's. The file that the mod had, or the game's, goes in
-  byte for byte. When the scripts do not fit after it, its own scripts are written again without unused code, and the last ones that have no
-  room are left out: the side panel names them.
+- SCR-42: Without aise the file can have 65,535 bytes of code: a mod loads it in place of the game's. The file that the mod had, or the game's,
+  goes in byte for byte. When the scripts do not fit after it, its own scripts are written again without unused code. With aise the file is
+  then in the long form (SCR-150). Without it the last ones that have no room are left out: the side panel names them.
 - SCR-43: With aise on, the workspace has aise's commands and conditions (AIS-67).
+- SCR-150: The long form of aise is for more than 64 KB. aise reads a file so when the number at offset 0 (where the table starts) is 65,536 or more.
+  The jumps of go to and of aise's commands then have 4 bytes. The game's own commands keep 2 bytes: a far one goes to a go to
+  near the file's start, which goes on to the place (13,106 of them at most). StarDraft writes this form when the scripts need it, or when the
+  mod's file has it. The scripts of the mod's file keep their commands and values; their jumps get the new places, and code that no script
+  reaches is left out.
+- SCR-151: Without aise, a mod whose `aiscript.bin` is in the long form has a problem that names the plugin, and the file stays as it was.
+- SCR-152: The scripts whose code is in the mod's `bwscript.bin` (an entry with offset 0), or the game's when the mod has none, are read from it.
+  StarDraft never writes that file: a changed one goes into `aiscript.bin`, with its ID.
+- SCR-153: Open a script lists each script of the mod's files and shows it as blocks. It is not in `aiscripts.json` until its first change, which
+  replaces it in the mod. Undo of that change, or Delete, gives the file's script back. Copy a script makes a copy with a new ID.
+- SCR-154: A unit parameter of an aise command can be a list (a number above 0xFF00: its low byte is the count). The chip shows the first units, and its
+  tooltip all. A pick replaces the list; Add a unit type and Remove change it.
+- SCR-155: The options of idle_orders have conditions for the target and for the unit itself: effects, numbers and percents, an order, units.dat flags, the
+  target's own target, a random rate, units around it and the ground. The chip shows all, and its list adds and removes them. aise compares hit points, shields and
+  energy in 256ths, so a file's 3584 shows as 14. aiscripts.json keeps the bytes (`more`).
+- SCR-156: The old aise commands and the command 0xA3 (it reads a jump and does nothing) are read, shown and written, but the lists do not offer them.
 
 ### Maps with a mod
 
@@ -263,6 +288,27 @@ Users: modders (STRATEGY.md, STR-3).
   deaths and kills (Deaths, Set deaths, Kill, Most kills, Least kills and the kills leader boards) do not offer them, nor the variable of a For each unit block that has one: the game counts these for its own 228 units
   only. A trigger that has such a unit already keeps it, with its name.
 
+- SCR-176: A mission's folder beside its map can have files of its own: `arr\*.dat` and `samase\mtl_map.ini`. A map's archive can have the same files. They count for that map
+  only: the map shows the mission's file, else the mod's, else the game's. Of the `.dat` files, units, weapons, flingy, upgrades, techdata, sprites, orders and portdata
+  count, and only when the mod has mtl on with `enable_map_dat_files = true` in `[map]`. A map in the folder of a language (`locales`) has the files at the plain place.
+- SCR-177: A mission's `.dat` file is the whole table. A file in the game's format changes the game's entries only: the new entries of an extended mod stay (a guess, not tried in the game). A damaged
+  file gives the mod's values and a line in the log.
+- SCR-178: The light of a mission is `[lighting]` of its `mtl_map.ini`; a key that is not there has the value of the mod's `mtl.ini` (a guess, not tried in the game). Edit mod lighting on such a map changes the
+  mission's file and not the mod's. A light in a map's archive shows, and Edit mod lighting is not there for it.
+
+### Sounds
+
+- SCR-170: The sounds of Remastered are in `rez\sfx.json`, not in sfxdata.dat. The number of a sound is its place in the groups of `original`, in the order of the file. The first 1144 are those of
+  sfxdata.dat, with the same values. The groups of `scr` (the announcers) have no numbers and do not show.
+- SCR-171: A mod's `rez\sfx.json` replaces the game's: it is the whole list, with the mod's sounds at the end. A mod with no such file has the game's list. In a mod, and on a map with a mod, each place that
+  shows a sound uses this list for the name and for Play: SFX data, the fields of units, the steps of a script, the lists to choose from, and References. The sound itself is the mod's file under `sound\`, else the game's.
+- SCR-172: SFX data of a mod has all sounds of the list. Add sound asks for a `.wav` or `.ogg` file and makes a new sound from it, at the end. Replace file does the same for the shown sound only. The file is copied to
+  `sound\Custom`, with a number behind the name when another file has it; a file that is in the mod's folder `sound` already stays there. A file that is no sound is refused. Duplicate as new entry makes a copy of a sound. None of these needs the extended format.
+- SCR-173: A change is saved at once and can be undone. Undo of a new sound takes it out of the list; its file stays in the folder. The flags that the list does not have (0x04, 0x08, 0x40, 0x80) stay off.
+- SCR-174: A change writes only the characters of the changed values: the rest of `rez\sfx.json` stays, byte for byte. A new sound looks as the one before it and has an ID of its own (`SND_` and the file's name). With all
+  changes undone, a file that StarDraft made goes again. A file that another program changed is not written.
+- SCR-175: A list that cannot be read shows an error, and SFX data has the game's sounds with nothing saved.
+
 ### Export
 
 - SCR-10: Export mod writes a copy in a new folder with the mod's name, in the folder that the user selects. Each file is the same, byte for byte, at the same
@@ -298,31 +344,37 @@ Users: modders (STRATEGY.md, STR-3).
 
 ## Non-goals
 
-- The other lists in extended `.dat` files, game text in other languages or in `.xml`, buttons and requirements of Firegraft (`.fgp`), and Carbot graphics.
+- The other lists in extended `.dat` files, game text in other languages or in `.xml` without a `.json`, the status panels and program edits of Firegraft (`.fgp`), and Carbot graphics.
   Such files stay as they are and go into the export.
 - An icon and a version number for the program (`--pack_icon`, `--pack-version`).
 
 ## Code map
 
-- Library: `include/stardraft/game_mod.h`, `src/game_mod.cpp` (`GameMod`), on `DatTable` (data-editor.md). `src/dat_extended.cpp`: the
+- Library: `include/stardraft/game_mod.h`, `src/game_mod.cpp` (`GameMod`), on `DatTable` (data-editor.md). `include/stardraft/sfx_list.h`, `src/sfx_list.cpp`: the list of sounds. `src/dat_extended.cpp`: the
   extended format (`src/data/samase_defaults.inc`: its default values). `include/stardraft/mod_loader.h`, `src/mod_loader.cpp`: the loader. `include/stardraft/mod_plugins.h`,
   `include/stardraft/anim_file.h`, `src/anim_file.cpp`: `.anim` and `.dds.grp` files read and written; `mod_art.h`, `mod_art.cpp`: a mod's. `src/mod_text.cpp`: the texts. `include/stardraft/iscript.h`, `src/iscript.cpp`: the animation scripts as text. `include/stardraft/mod_files.h`, `src/mod_files.cpp`: the files of the game and the mod, and `.lo?` files. `src/mod_plugins.cpp`: the plugins, their settings and iscript.txt. `include/stardraft/mod_data.h`, `src/mod_data.cpp`: the game's data
   with a mod on top (a `FileSource` and a `UnitDataLoader`).
 - Core: `apps/editor/core/documents.inc` (`openGameMod`, `activeGameMod`, `gameModCommand`), `data_model.inc` (`loadModTables`,
-  `dataSaveTable`), `data_art.inc` (the graphics), `data_scripts.inc` (the animation scripts), `data_overlays.inc` (the overlay positions), `views_mod_campaign.inc` (the Campaign page, with `src/mod_campaign.cpp`), `views_mod_files.inc` (the Files page), `menu_model.inc`, `views_mod_page.inc` (the Mod page), `mod_maps.inc` (maps with a mod, the light), `views_ai_scripts.inc` (`aiSaveMod`).
-- SDL program: `apps/editor/sdl_project.inc` (the commands), `sdl_light_card.inc` (the Mod lighting card), `sdl_data.inc` (the form in a mod), `sdl_data_art.inc` (the Graphics section), `sdl_data_scripts.inc` (the script's menu and text), `sdl_data_overlays.inc` (the Overlay positions section), `sdl_mod_files.inc` (the Files page), `sdl_pending.inc` (`setWorkspace`).
+  `dataSaveTable`), `data_art.inc` (the graphics), `data_scripts.inc` (the animation scripts), `data_overlays.inc` (the overlay positions), `data_sounds.inc` (the sounds), `views_mod_campaign.inc` (the Campaign page, with `src/mod_campaign.cpp`), `views_mod_choices.inc` (its choices, with `src/mission_choices.cpp`), `src/firegraft.cpp`, `src/ui_screen.cpp`, `apps/editor/sdl_script_text.inc` (the script text), `views_mod_files.inc` (the Files page), `menu_model.inc`, `views_mod_page.inc` (the Mod page), `mod_maps.inc` (maps with a mod, the light), `views_ai_scripts.inc` (`aiSaveMod`).
+- SDL program: `apps/editor/sdl_project.inc` (the commands), `sdl_light_card.inc` (the Mod lighting card), `sdl_data.inc` (the form in a mod), `sdl_data_art.inc` (the Graphics section), `sdl_data_sounds.inc` (Add sound, Replace file), `sdl_data_scripts.inc` (the script's menu and text), `sdl_data_overlays.inc` (the Overlay positions section), `sdl_mod_files.inc` (the Files page), `sdl_pending.inc` (`setWorkspace`).
 
 ## Tests
 
 - `tools/tests/game_mod_test.cpp`: each value of each `.dat` changed, saved and read back; the files that stay; the extended format; the plugins; another
-  program's change; the export's files; a map's data with a mod (names, sizes, a new unit, its art, the light). With an install folder it also uses the game's own files.
+  program's change; the export's files; a map's data with a mod (names, sizes, a new unit, its art, the light), and a mission's own files. With an install folder it also uses the game's own files.
+- `tools/tests/sfx_list_test.cpp`: the list of sounds read, changed and written; with an install folder the game's list, and with mods' folders their lists and missions.
 - `tools/tests/anim_file_test.cpp`: the graphics files read, written and changed; with an install folder also the game's own, and a mod's art and icons.
 - `tools/tests/iscript_test.cpp`: scripts as text and back, a change of one that leaves the others, what is wrong and in which line; with an install folder each script of the game, and a mod's files.
 - `tools/tests/mod_files_test.cpp`: files replaced, reset and put back, names that leave the folder, `.lo?` files; with an install folder the pictures and overlay files of the game.
-- Snapshot cases in `tools/sdl_snapshots.py`: `mod-files`, `mod-files-replace`, `mod-files-reset`, `mod-files-wrong`, `mod-overlays`, `mod-overlays-all`, `mod-script`, `mod-script-edit`, `mod-script-copy`, `mod-graphics`, `mod-graphics-export`, `mod-icon-new`, `mod-data`, `mod-data-edit`, `mod-data-typing`, `mod-data-add`, `mod-page`, `mod-page-edit`, `mod-ai`, `mod-newmap`, `mod-buttons`, `mod-buttons-extend`, `mod-requirements`, `mod-maps`,
+- Snapshot cases in `tools/sdl_snapshots.py`: `mod-files`, `mod-files-replace`, `mod-files-reset`, `mod-files-wrong`, `mod-overlays`, `mod-overlays-all`, `mod-script`, `mod-script-edit`, `mod-script-copy`, `mod-sound-add`, `mod-graphics`, `mod-graphics-export`, `mod-icon-new`, `mod-data`, `mod-data-edit`, `mod-data-typing`, `mod-data-add`, `mod-page`, `mod-page-edit`, `mod-ai`, `mod-newmap`, `mod-buttons`, `mod-buttons-extend`, `mod-requirements`, `mod-maps`,
   `map-mod`, `map-mod-nolight`, `map-mod-lightcard`, `mod-page-colors` (`tools/tests/data/light-mod`).
 
+- `tools/tests/ai_script_test.cpp`: the long form, lists of units, the conditions of idle_orders and more than 64 KB, with data made up in the test.
+  `--mod <folder>` (more than one can be given) does the same with a mod's own files: each script reads, builds, and reads the same again.
+
 ## Open questions
+
+- Not tried in the game: a file in the long form that StarDraft wrote. It follows aise's source and the files of released mods.
 
 - Tried in the game (1.23.10.13515, Samase 0.10.28): a mod with a classic units.dat, and one with the whole extended set (SCR-32), play with their new values. An extended
   file that StarDraft makes has minor version 10.

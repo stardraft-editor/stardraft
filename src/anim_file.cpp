@@ -36,7 +36,7 @@ bool AnimFile::read(std::span<const uint8_t> d, std::string& error) {
     if (d.size() < kHeader || std::memcmp(d.data(), "ANIM", 4) != 0) return error = "not an .anim file", false;
     scale = d[4], type = d[5], unknown = readU16(d, 6);
     const size_t layers = readU16(d, 8), entries = readU16(d, 10);
-    if ((scale != 1 && scale != 2 && scale != 4) || (type != 1 && type != 2) || layers > 10 || (type == 2 && entries != 1))
+    if ((scale != 1 && scale != 2 && scale != 4) || (type != 1 && type != 2) || (type == 1 && scale != 1) || layers > 10 || (type == 2 && entries != 1))
         return error = "an .anim file of an unknown kind", false;
     for (size_t i = 0; i < layers; ++i) {
         const char* s = reinterpret_cast<const char*>(d.data()) + 12 + 32 * i;

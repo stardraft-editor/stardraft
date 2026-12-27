@@ -1,5 +1,5 @@
 // The Mod lighting card (Tools > Edit mod lighting; docs/spec/game-mods.md SCR-54): the light that mtl puts on
-// the map ([lighting] in the mod's samase\mtl.ini), with sliders over the map, which shows each change at once. A
+// the map ([lighting] in the mod's samase\mtl.ini, or in the mission's own mtl_map.ini), with sliders over the map, which shows each change at once. A
 // release of the mouse writes the file. Only for a mod that has the plugin mtl (the Mod page turns it on).
 // The colors and their sliders are also on the mod's own page (core/views_mod_page.inc).
 
@@ -17,7 +17,8 @@ public:
         const fs::path folder = tabMod();
         if (drag_ >= 0) return;
         const auto now = tabLightingOwn().value_or(mp::Lighting{});
-        if (folder != folder_) folder_ = folder, steps_.clear(), hover_ = -1, gLightShown.reset(), invalidate();
+        const fs::path file = tabLightingFile();
+        if (folder != folder_ || file != file_) folder_ = folder, file_ = file, steps_.clear(), hover_ = -1, gLightShown.reset(), invalidate();
         if (now.start != light_.start || now.end != light_.end || now.cycle != light_.cycle) light_ = now, invalidate();
     }
     void closing() {
@@ -127,7 +128,7 @@ private:
     Part parts_[kParts];
     draw::Rect groups_[2]{};
     mp::Lighting light_, before_;
-    fs::path folder_;
+    fs::path folder_, file_;  // (file_: the mission's own settings)
     std::vector<std::pair<std::string, std::string>> steps_;  // the file's text before each change, and after it
     int hover_ = -1, drag_ = -1;
 
@@ -183,7 +184,7 @@ private:
     void commit(const mp::Lighting& l) {
         if (l.start == light_.start && l.end == light_.end && l.cycle == light_.cycle) return invalidate();
         std::string was, now, err;
-        if (!modLightWrite(folder_, [&](const std::string& ini) { return changed(ini, light_, l); }, was, now, err)) return shellErrorBox(widen(err), tr(L"Could not save the settings")), refresh(), invalidate();
+        if (!modLightWrite(folder_, [&](const std::string& ini) { return changed(ini, light_, l); }, was, now, err, file_)) return shellErrorBox(widen(err), tr(L"Could not save the settings")), refresh(), invalidate();
         steps_.push_back({was, now});
         shellMenusChanged();  // (the first light of the mod: View > Graphics has Mod lighting now)
         showsLight();
@@ -196,7 +197,7 @@ private:
         std::string was, now, err;
         // (another program or the Mod page changed the file since: only the light goes back)
         const auto old = mp::lighting(before).value_or(mp::Lighting{}), made = mp::lighting(after).value_or(mp::Lighting{});
-        if (!modLightWrite(folder_, [&, a = after, b = before](const std::string& ini) { return ini == a ? b : changed(ini, made, old); }, was, now, err))
+        if (!modLightWrite(folder_, [&, a = after, b = before](const std::string& ini) { return ini == a ? b : changed(ini, made, old); }, was, now, err, file_))
             shellErrorBox(widen(err), tr(L"Could not save the settings"));
         shellMenusChanged();
         gState.dirty = true;
@@ -212,6 +213,8 @@ FloatingCard gLightCard{L"Mod lighting", gLight, [] {
 }};
 
 void toggleLightCard() {
+    if (!gLightCardVisible && !activePage() && tabMissionMoved()) reopenActiveWithMod(tabMod());  // (the light of the right mission)
+    if (!gLightCardVisible && !activePage() && tabMissionMoved()) return;  // (not opened again: the user kept the changes)
     if (!gLightCardVisible && !tabHasLightSettings()) return;
     gLightCardVisible = !gLightCardVisible;
     if (gLightCardVisible) {

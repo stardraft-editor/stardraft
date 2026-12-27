@@ -3,7 +3,9 @@
 
 #include <CascLib.h>
 
+#include <chrono>
 #include <mutex>
+#include <thread>
 #include <type_traits>
 
 #include "mpq_files.h"
@@ -71,7 +73,13 @@ bool GameData::open(const std::filesystem::path& installDir, std::string& error)
         CascCloseStorage(impl_->storage);
         impl_->storage = nullptr;
     }
-    if (!CascOpenStorage(nativePath(installDir).c_str(), 0, &impl_->storage)) {
+    // (it can fail while another program opens the same files: try again)
+    bool open = false;
+    for (int k = 0; !open && k < 3; ++k) {
+        if (k) std::this_thread::sleep_for(std::chrono::milliseconds(150));
+        open = CascOpenStorage(nativePath(installDir).c_str(), 0, &impl_->storage);
+    }
+    if (!open) {
         impl_->storage = nullptr;
         error = cascError("CascOpenStorage");
         return false;

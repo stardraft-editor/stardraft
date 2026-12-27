@@ -208,9 +208,31 @@ bool DatTable::isExtended(const Bytes& f) { return f.size() >= 4 && f[0] == 'D' 
 std::pair<int, int> DatTable::reserved() const { return own_ ? reservedOf(own_->name) : std::pair<int, int>{0, 0}; }
 
 bool DatTable::setExtended(const Bytes& file, std::string& error) {
+    if (schema_->name == "sfxdata") return error = "sfxdata.dat does not open: this file has no extended format", false;
+    return setFormat(file, error);
+}
+
+bool DatTable::setRows(const std::vector<std::vector<uint32_t>>& rows, const std::vector<std::string>& names, std::string& error) {
+    const DatSchema& classic = classic_ ? *classic_ : *schema_;
+    if (classic.name != "sfxdata") return error = classic.name + ".dat is not a list of sounds", false;
+    if (rows.size() < size_t(classic.entries) || rows.size() > kMostEntries) return error = "the list has " + std::to_string(rows.size()) + " sounds", false;
+    std::vector<std::pair<FileField, Bytes>> fields;
+    for (size_t k = 0; k < classic.fields.size(); ++k) {
+        const int size = classic.fields[k].size;
+        Bytes b(rows.size() * size_t(size), 0);
+        for (size_t e = 0; e < rows.size(); ++e) put(b, e * size_t(size), size, k < rows[e].size() ? rows[e][k] : 0);
+        fields.push_back({FileField{int(k), flagsOf(size), 0, 0}, std::move(b)});
+    }
+    if (!setFormat(writeFile(kDefaultsMinor, uint32_t(rows.size()), std::move(fields)), error)) return false;
+    auto s = std::make_shared<DatSchema>(*own_);
+    s->fields[0].valueNames = names;
+    own_ = std::move(s), schema_ = own_.get();
+    return true;
+}
+
+bool DatTable::setFormat(const Bytes& file, std::string& error) {
     const DatSchema& classic = classic_ ? *classic_ : *schema_;
     const std::string what = classic.name + ".dat does not open: ";
-    if (classic.name == "sfxdata") return error = what + "this file has no extended format", false;
     FileHead h;
     std::string why;
     if (!isExtended(file) || !readHead(file, h, why)) return error = what + why, false;
@@ -261,6 +283,7 @@ bool DatTable::setExtended(const Bytes& file, std::string& error) {
         any = true, ai |= x.section == 1;
         place(std::move(d), *f, 1, nullptr);
     }
+    if (own_ && classic.name == "sfxdata") s->fields[0].valueNames = own_->fields[0].valueNames;  // (setRows)
     if (any) s->sections.push_back("Extended");
     if (ai) s->sections.push_back("AI");
 
@@ -303,7 +326,7 @@ void DatTable::setBytes(const Bytes& b) {
         return;
     }
     std::string error;
-    if (isExtended(b)) setExtended(b, error);
+    if (isExtended(b)) setFormat(b, error);
 }
 
 // A file's default fields, in the order of the data.
@@ -426,7 +449,7 @@ bool DatTable::addEntry(int from, std::string& error) {
     }
     entries += spare;
     const Bytes made = writeFile(minor, entries + 1, std::move(fields));
-    return setExtended(made, error);
+    return setFormat(made, error);
 }
 
 Bytes DatTable::classicBytes() const {

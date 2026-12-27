@@ -262,7 +262,7 @@ add_library(stardraft
     src/eud_project.cpp
     src/project_build.cpp
     src/dat_edit.cpp
-    src/game_mod.cpp src/mod_text.cpp src/anim_file.cpp src/mod_art.cpp src/mod_files.cpp src/mod_campaign.cpp src/ui_screen.cpp src/dat_extended.cpp src/mod_loader.cpp src/mod_plugins.cpp src/iscript.cpp src/mod_data.cpp
+    src/game_mod.cpp src/mod_text.cpp src/anim_file.cpp src/mod_art.cpp src/mod_files.cpp src/mod_campaign.cpp src/mission_choices.cpp src/ui_screen.cpp src/firegraft.cpp src/dat_extended.cpp src/mod_loader.cpp src/mod_plugins.cpp src/iscript.cpp src/mod_data.cpp src/sfx_list.cpp
     src/dat_preview.cpp
     src/dat_extras.cpp
     src/wireframes.cpp
@@ -480,8 +480,20 @@ add_executable(iscript_test tools/tests/iscript_test.cpp)
 target_link_libraries(iscript_test PRIVATE stardraft)
 add_executable(mod_files_test tools/tests/mod_files_test.cpp)
 target_link_libraries(mod_files_test PRIVATE stardraft)
+# Reads a whole mod with all readers, to see what StarDraft 2 does not take: mod_check <mod folder> <StarCraft folder>
+add_executable(mod_check EXCLUDE_FROM_ALL tools/mod_check.cpp)
+target_link_libraries(mod_check PRIVATE stardraft)
+if(MSVC)
+    target_compile_options(mod_check PRIVATE /EHa)
+endif()
+add_executable(firegraft_test tools/tests/firegraft_test.cpp)
+target_link_libraries(firegraft_test PRIVATE stardraft)
 add_executable(ui_screen_test tools/tests/ui_screen_test.cpp)
 target_link_libraries(ui_screen_test PRIVATE stardraft)
+add_executable(mission_choices_test tools/tests/mission_choices_test.cpp)
+target_link_libraries(mission_choices_test PRIVATE stardraft)
+add_executable(sfx_list_test tools/tests/sfx_list_test.cpp)
+target_link_libraries(sfx_list_test PRIVATE stardraft)
 
 add_executable(dat_test tools/tests/dat_test.cpp)
 target_link_libraries(dat_test PRIVATE stardraft storm)  # storm: reading the protected maps euddraft writes

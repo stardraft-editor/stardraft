@@ -36,6 +36,7 @@ struct Node {
     std::vector<uint32_t> args;       // one per parameter of op (a block parameter: 0, its label in labels)
     std::vector<std::string> labels;  // Command: the Label each of its block parameters goes to
     std::string text;                 // Label: its name; debug: the text
+    std::vector<Bytes> more;          // lists of units and conditions of idle_orders, by parameter (Command::more)
     std::vector<std::vector<Node>> lists;
     bool enabled = true;  // off: not built
 };
@@ -145,7 +146,8 @@ struct Project {
     // project_build.h; not saved).
     std::vector<std::string> used;
     // A mod's own file (not saved; set by the caller): the game loads it, so only the reach of a jump limits it, and
-    // `plugin` names the plugin whose commands it can have ("aise"; empty: none).
+    // `plugin` names the plugin whose commands it can have ("aise"; empty: none). With aise not even that reach: a file
+    // that has no room, or that is one already, is a long one (hasLongJumps).
     bool ownFile = false;
     std::string plugin;
     // aiscripts.json; a missing file: no scripts.
@@ -193,7 +195,9 @@ std::vector<Advice> adviseProject(const Project& p, const AdviseData& data, cons
 // The data of the game's files: unit names (stat_txt.tbl) and gas costs (units.dat).
 AdviseData adviseData(const GameData& data);
 
-// The room left in the file for more code (spaceLeft, with the game's scripts that the project keeps).
+// The room left in the file for more code (spaceLeft, with the game's scripts that the project keeps). kNoLimit: a mod's
+// file with the aise plugin.
+inline constexpr size_t kNoLimit = size_t(-1);
 size_t projectSpaceLeft(const Project& p, const Bytes& gameAiscript);
 // The ids of the file's own scripts that a build leaves out because there is no room (Keep::Auto, and a mod's file).
 std::vector<std::string> droppedScripts(const Project& p, const Bytes& gameAiscript);

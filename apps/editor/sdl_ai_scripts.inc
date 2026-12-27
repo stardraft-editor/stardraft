@@ -144,6 +144,12 @@ void sdlAiScriptsDemo(const std::string& arg) {
                 std::string err;
                 if (ai::decodeGame(gState.ed->gameData(), e, s, err)) aiEdit(L"Copy a game script", [&](ai::Project& p) { p.scripts.push_back(ai::fromScript(s)); });
             }
+    if (arg.rfind("open:", 0) == 0) {  // open:<id>[:block]: a script of the mod's files, as Open a script shows it
+        std::string err;
+        aiOpenModScript(arg.substr(5, 4), err);
+        gSdlAiScripts.select(gAi.sel, arg.size() > 10 ? std::atoi(arg.c_str() + 10) : -1);
+        return;
+    }
     if (arg.rfind("aise", 0) == 0)  // aise[:block]: each command and condition of the aise plugin (a mod that has it)
         aiEdit(L"Demo", [&](ai::Project& p) {
             ai::Doc d;

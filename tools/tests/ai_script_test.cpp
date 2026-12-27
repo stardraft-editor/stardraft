@@ -1,10 +1,15 @@
 // AI scripts (stardraft/ai_script.h) on the game's files: every script of aiscript.bin and bwscript.bin decodes, writes
 // back as a file of its own and decodes again to the same text; the text form reads back the same; a file built on the
 // game's aiscript.bin keeps the game's bytes and scripts and adds the new ones.
-//   ai_script_test <install>
+//   ai_script_test <install>|- [--mod <folder>]...
+// -: only the made-up data. --mod: a mod's folder (its scripts\aiscript.bin and bwscript.bin), only read: each script reads,
+// shows as blocks that make the same script, and a file with one more script has all of them as they were.
 // The exit code is 1 when a check fails.
 #include <algorithm>
+#include <chrono>
 #include <cstdio>
+#include <filesystem>
+#include <fstream>
 #include <functional>
 #include <string>
 #include <vector>
@@ -16,13 +21,320 @@
 using namespace stardraft;
 namespace ai = stardraft::aiscript;
 
+namespace {
+using Check = std::function<void(bool, const std::string&)>;
+
+void put(Bytes& f, uint32_t v, int bytes) {
+    for (int k = 0; k < bytes; ++k) f.push_back(uint8_t(v >> (8 * k)));
+}
+void putEntry(Bytes& f, const std::string& id, uint32_t at) {
+    f.insert(f.end(), id.begin(), id.end());
+    put(f, at, 4), put(f, 1, 4), put(f, 4, 4);
+}
+void setAt(Bytes& f, size_t at, uint32_t v) {
+    for (int k = 0; k < 4; ++k) f[at + size_t(k)] = uint8_t(v >> (8 * k));
+}
+bool has(const std::vector<std::string>& v, const char* s) {
+    return std::any_of(v.begin(), v.end(), [&](const std::string& x) { return x.find(s) != std::string::npos; });
+}
+// Every script of a file (and its bwscript.bin) as text, one after the other; the first problem in err.
+std::vector<std::string> texts(const Bytes& file, const Bytes* bw, const std::string& without, std::string& err) {
+    std::vector<std::string> out;
+    for (const ai::Entry& e : ai::readEntries(file, bw)) {
+        ai::Script s;
+        std::string one;
+        if (e.id == without) continue;
+        if (!bw && !e.offset) {
+            out.push_back(e.id + " in bwscript.bin " + std::to_string(e.flags) + " " + std::to_string(e.nameString));
+            continue;
+        }
+        if (!ai::decode(e.bw ? *bw : file, e, s, one) && err.empty()) err = one;
+        out.push_back(ai::toText({s}));
+    }
+    return out;
+}
+
+// A long file, as aise reads it: [table at 65,536 or later] [gotos] [code] [header table].
+Bytes longFile(uint32_t& far) {
+    Bytes f(4, 0);
+    f.push_back(0x00), put(f, 0, 4);  // 4: goto <far>, set below
+    f.push_back(0x00), put(f, 4, 4);  // 9: goto 4 (a goto to a goto)
+    // 14: script LNGa
+    f.push_back(0x6A), put(f, 0, 2), put(f, 4, 2);                                              // if_owned Marine, 4 (far)
+    f.push_back(0x74), f.push_back(13), f.push_back(0), put(f, 5, 4);                           // deaths of this player, at least 5,
+    put(f, 0xFF03, 2), put(f, 0, 2), put(f, 300, 2), put(f, 34, 2);                             //   of 3 units,
+    const size_t deathsJump = f.size();
+    put(f, 0, 4);                                                                               //   <far>
+    f.push_back(0x75), f.push_back(10), put(f, 16, 2), put(f, 1, 2);                            // idle_orders: order 10, rate, count,
+    put(f, 0xFF02, 2), put(f, 32, 2), put(f, 34, 2), put(f, 128, 2), put(f, 7, 2), f.push_back(70);  //   2 units, 128, SCV, 70,
+    put(f, 0x0321, 2), put(f, 50, 4);                                                           //   health above 50,
+    put(f, 0x0900, 2), f.push_back(0), put(f, 2, 2), put(f, 24, 2), f.push_back(0x80 | 14), f.push_back(13);  // count,
+    put(f, 0x0400, 2), put(f, 0x050A, 2), put(f, 0x0020, 2);                                    //   itself: order 10, in combat
+    put(f, 0x0800, 2), put(f, 80, 2), put(f, 320, 2), put(f, 0x0A01, 2), f.push_back(4);        //   random rate, no creep,
+    put(f, 0x4100, 2), put(f, 0x0602, 2 - 2), put(f, 0x0600, 2), put(f, 1, 4), put(f, 0x0010, 2);  // stimmed, units.dat; cloaked too
+    f.push_back(0xA3), put(f, 14, 4);                                                           // 0xA3 to the start
+    f.push_back(0x40), put(f, 9, 2);                                                            // call 9 (far)
+    f.push_back(0x24);
+    f.push_back(0xFE);                    // (no command: no script comes here)
+    f.resize(70000, 0xFE);
+    far = 70000;
+    setAt(f, 5, far), setAt(f, deathsJump, far);
+    f.push_back(0x02), put(f, 24, 2), f.push_back(0x00), put(f, far, 4);                        // wait 24, goto <far>
+    setAt(f, 0, uint32_t(f.size()));
+    putEntry(f, "LNGa", 14), putEntry(f, "LNGb", far), putEntry(f, "BWsc", 0), put(f, 0, 4);
+    return f;
+}
+
+void madeUp(const Check& check) {
+    std::string err;
+    bool ok = false;
+    uint32_t far = 0;
+    const Bytes f = longFile(far);
+    check(ai::hasLongJumps(f), "long: the header's place says so");
+    const auto es = ai::readEntries(f);
+    ai::Script a;
+    ok = es.size() == 3 && ai::decode(f, es[0], a, err);
+    check(ok, "long: a script reads: " + (ok ? "" : err));
+    const std::string t = ai::toText({a});
+    const auto in = [&](const char* s) { return t.find(s) != std::string::npos; };
+    check(a.blocks.size() == 2 && a.blocks[1].commands.size() == 2, "long: the jumps go past the gotos, to one block");
+    check(in("if_owned 0 \"block 1\"") && in("call \"block 1\"") && in("command_a3 \"start\""), "long: u16 and u32 jumps");
+    check(in("deaths 8192 0 5 0,300,34 \"block 1\""), "a list of units");
+    check(in("idle_orders 10 16 1 32,34 128 7 70 16:210332000000"), "the conditions of idle_orders");
+    std::vector<ai::Script> parsed;
+    ok = ai::fromText(t, parsed, err) && ai::toText(parsed) == t;
+    check(ok, "long: the text reads back: " + (ok ? "" : err));
+    check(!ai::check(parsed).size(), "long: no problem in it");
+    {
+        const ai::Command* idle = nullptr;
+        for (const ai::Command& c : a.blocks[0].commands)
+            if (c.op == 0x75) idle = &c;
+        std::vector<ai::IdleCondition> c;
+        uint32_t self = 0;
+        ok = idle && idle->more.size() == 8 && ai::idleConditions(idle->more[7], c, self);
+        check(ok && c.size() == 7 && self == 0x20 && c[0].kind() == 3 && c[1].kind() == 9 && c[1].data.size() == 7 && c[2].self && c[2].kind() == 5 && !c[3].self && c[5].kind() == 1,
+              "idle_orders: 7 conditions, one of the unit itself");
+        std::vector<ai::IdleCondition> c2;
+        uint32_t self2 = 0;
+        check(ok && ai::idleConditions(ai::idleBytes(c, self), c2, self2) && c2.size() == 7 && self2 == self, "idle_orders: the conditions write and read back");
+        ai::Script bad = a;
+        for (ai::Command& x : bad.blocks[0].commands)
+            if (x.op == 0x75) x.more[7].pop_back();
+        check(!ai::check({bad}).empty(), "idle_orders: conditions that do not read are a problem");
+        bad = a;
+        for (ai::Command& x : bad.blocks[0].commands)
+            if (x.op == 0x74) x.more.clear();
+        check(!ai::check({bad}).empty(), "a list of units with no units is a problem");
+        Bytes cut(f.begin(), f.begin() + 60);
+        ai::Script none;
+        check(!ai::decode(cut, es[0], none, err), "a file that ends in a command does not read");
+        Bytes more;
+        check(ai::unitListValue({5, 6}, more) == 0xFF02 && more == Bytes{5, 0, 6, 0} && ai::unitList(0xFF02, more) == std::vector<uint32_t>{5, 6} && ai::unitListValue({5}, more) == 5 && more.empty(),
+              "a list of units from its units");
+    }
+
+    // The blocks: the same script; the conditions of an If with a list; aiscripts.json.
+    ai::Project p;
+    p.ownFile = true, p.plugin = "aise";
+    ai::Doc d = ai::fromScript(a);
+    ai::Node iff = ai::makeNode(ai::Node::Kind::If);
+    iff.op = 0x74, iff.args = ai::makeCommand(0x74).args, iff.args.resize(ai::conditionParams(0x74).size());
+    iff.more.resize(4), iff.args[3] = ai::unitListValue({1, 2, 3}, iff.more[3]);
+    d.body.insert(d.body.begin(), iff);
+    d.id = "MINE";
+    p.scripts = {d};
+    ai::Project back;
+    back.ownFile = true, back.plugin = "aise";
+    ok = back.fromText(p.text(), err) && back.text() == p.text() && p.text().find("\"1,2,3\"") != std::string::npos;
+    check(ok, "blocks: lists and conditions read back: " + (ok ? "" : err));
+    ai::Script s1, s2;
+    std::vector<std::string> pr;
+    ai::compile(p.scripts[0], s1, pr), ai::compile(back.scripts[0], s2, pr);
+    check(ai::toText({s1}) == ai::toText({s2}) && ai::toText({s1}).find("0,300,34") != std::string::npos && ai::toText({s1}).find(" 1,2,3 ") != std::string::npos, "blocks: and compile the same");
+
+    // A mod's long file with one more script: the others are the same, the file stays long, the entry with its code in bwscript.bin too.
+    Bytes out;
+    std::string was, now;
+    const auto before = texts(f, nullptr, "", was);
+    ok = ai::buildProject(p, f, out, err);
+    check(ok, "long: a script goes into a mod's file: " + (ok ? "" : err));
+    check(ai::hasLongJumps(out) && was.empty() && ai::readEntries(out).size() == 4, "long: the file stays a long one");
+    auto after = texts(out, nullptr, "", now);
+    check(now.empty() && after.size() == 4 && std::equal(before.begin(), before.end(), after.begin()), "long: the file's scripts are the same: " + now);
+    check(ai::readEntries(out)[2].id == "BWsc" && ai::readEntries(out)[2].offset == 0, "long: a script of bwscript.bin stays there");
+    check(ai::projectSpaceLeft(p, f) == ai::kNoLimit && ai::droppedScripts(p, f).empty(), "long: no limit, nothing left out");
+    Bytes twice;
+    check(ai::buildProject(p, f, twice, err) && twice == out, "long: the same bytes each time");
+    p.plugin.clear();
+    check(has(ai::checkProject(p, f), "needs the aise plugin") && !ai::buildProject(p, f, twice, err), "long: a problem without the plugin");
+
+    // A short file with no room for a new script: long with aise (far jumps of the game's commands through gotos), else its
+    // last scripts go and a script that is too large is a problem.
+    ai::Script big;
+    big.id = "BIGa", big.flags = 4, big.blocks.resize(3);
+    big.blocks[0].label = "start", big.blocks[1].label = "loop", big.blocks[2].label = "end";
+    big.blocks[0].commands = {{0x6A, {0, 2}, {}, {}}, {0x40, {1}, {}, {}}, {0x24, {}, {}, {}}};
+    for (int k = 0; k < 12000; ++k) big.blocks[1].commands.push_back({0x06, {1, uint32_t(k % 200), 80}, {}, {}});
+    big.blocks[1].commands.push_back({0x41, {}, {}, {}});
+    big.blocks[2].commands = {{0x02, {24}, {}, {}}, {0x00, {2}, {}, {}}};
+    Bytes shortFile;
+    ok = ai::build({}, {big}, shortFile, err) && !ai::hasLongJumps(shortFile);
+    check(ok, "short: 60,000 bytes are a short file: " + (ok ? "" : err));
+    ai::Project q;
+    q.ownFile = true, q.plugin = "aise";
+    ai::Script bigB = big;
+    bigB.id = "BIGb";
+    ai::Doc qd = ai::fromScript(bigB);
+    qd.name = "Second";
+    q.scripts = {qd};
+    ok = ai::checkProject(q, shortFile).empty() && ai::buildProject(q, shortFile, out, err) && ai::hasLongJumps(out) && out.size() > 120000;
+    check(ok, "short: becomes a long one when it has no room: " + (ok ? "" : err));
+    was.clear(), now.clear();
+    const auto qBefore = texts(shortFile, nullptr, "", was), qAfter = texts(out, nullptr, "", now);
+    check(was.empty() && now.empty() && qAfter.size() == 2 && qBefore[0] == qAfter[0], "short: its script is the same in the long file: " + now);
+    // (the gotos: one for the far end of the second script; its subroutine starts within reach)
+    check(out[4] == 0x00 && out[9] == 0x6A, "short: one far jump has one goto");
+    q.plugin.clear();
+    ok = ai::droppedScripts(q, shortFile) == std::vector<std::string>{"BIGa"} && ai::buildProject(q, shortFile, out, err) && !ai::hasLongJumps(out);
+    check(ok, "short: without aise a script is left out: " + (ok ? "" : err));
+    q.scripts[0].body.insert(q.scripts[0].body.end(), 2000, ai::makeCommand(0x06));
+    q.scripts[0].body.push_back(ai::makeCommand(0x24));
+    ai::Node l = ai::makeNode(ai::Node::Kind::Label);
+    q.scripts[0].body.insert(q.scripts[0].body.end() - 2001, l);
+    ai::Node j = ai::makeCommand(0x6A);
+    j.labels = {l.text};
+    q.scripts[0].body.insert(q.scripts[0].body.begin(), j);
+    const auto tooLarge = ai::checkProject(q, shortFile);
+    check(has(tooLarge, "With the aise plugin") && ai::isRoomProblem(tooLarge[0]), "short: too large, and the message names aise" + (tooLarge.empty() ? std::string() : ": " + tooLarge[0]));
+    q.plugin = "aise";
+    check(ai::checkProject(q, shortFile).empty() && ai::checkProject(q, {}).empty(), "short: and fits with it");
+
+    // The end of a short file: 65,535 bytes are one, 65,536 would be read as a long one.
+    ai::Script fill;
+    fill.id = "FILL", fill.blocks.resize(1);
+    fill.blocks[0].commands.assign(65535 - 4 - 1, {0x0B, {}, {}, {}});
+    fill.blocks[0].commands.push_back({0x24, {}, {}, {}});
+    check(ai::build({}, {fill}, out, err) && !ai::hasLongJumps(out) && ai::spaceLeft({}, {fill}) == 0, "short: 65,535 bytes of code");
+    fill.blocks[0].commands.push_back({0x24, {}, {}, {}});
+    ok = !ai::build({}, {fill}, out, err) && ai::isRoomProblem(err);
+    check(ok, "short: 65,536 are too many: " + (ok ? "" : err));
+    check(ai::build({}, {fill}, out, err, 0, true) && ai::hasLongJumps(out), "long: a small one keeps the long form");
+
+    // A jump into the middle of a command: both ways of reading it stay.
+    Bytes mid(4, 0);
+    mid.push_back(0x6A), put(mid, 0, 2), put(mid, 10, 2);   // 4: if_owned Marine, 10
+    mid.push_back(0x02), put(mid, 0x0B24, 2);               // 9: wait 0x0B24; 10: 0x24 stop
+    mid.push_back(0x24);
+    setAt(mid, 0, uint32_t(mid.size())), putEntry(mid, "MIDa", 4), put(mid, 0, 4);
+    was.clear(), now.clear();
+    texts(mid, nullptr, "", was);
+    ok = ai::build(mid, {fill}, out, err, 0, true) && texts(out, nullptr, "FILL", now).size() == 1 && was.empty() && now.empty();
+    check(ok, "long: a jump into a command: " + (ok ? "" : err + now));
+    ai::Script midS;
+    check(ai::decode(out, ai::readEntries(out)[0], midS, err) && midS.blocks.size() == 3 && midS.blocks[0].commands.back().op == 0x00, "long: and its parts");
+}
+
+void modFolder(const Check& check, const std::filesystem::path& folder) {
+    const auto read = [&](const char* name) {
+        std::ifstream in(folder / "scripts" / name, std::ios::binary);
+        return Bytes(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+    };
+    const Bytes ai_ = read("aiscript.bin"), bw = read("bwscript.bin");
+    std::printf("-- aiscript.bin %zu bytes%s, bwscript.bin %zu bytes%s\n", ai_.size(), ai::hasLongJumps(ai_) ? " (long)" : "", bw.size(), ai::hasLongJumps(bw) ? " (long)" : "");
+    const std::vector<ai::Entry> entries = ai::readEntries(ai_, &bw);
+    int reads = 0, blocks = 0, alone = 0, lists = 0, idle = 0, inBw = 0, problems = 0;
+    std::string err;
+    for (const ai::Entry& e : entries) {
+        ai::Script s;
+        if (!ai::decode(e.bw ? bw : ai_, e, s, err)) {
+            check(false, "read " + err);
+            continue;
+        }
+        ++reads, inBw += e.bw;
+        for (const ai::Block& b : s.blocks)
+            for (const ai::Command& c : b.commands)
+                for (size_t k = 0; k < c.more.size(); ++k)
+                    if (!c.more[k].empty()) ++(ai::command(c.op)->params[k].type == ai::Param::Units ? lists : idle);
+        const std::string t = ai::toText({s});
+        // (as blocks, and through aiscripts.json. The compile adds a stop at the end when the last block has none)
+        ai::Project p, q;
+        p.scripts = {ai::fromScript(s)};
+        ai::Script c1;
+        std::vector<std::string> pr;
+        if (q.fromText(p.text(), err)) {
+            ai::compile(q.scripts[0], c1, pr);
+            bool same = ai::codeSize(c1) == ai::codeSize(s) && c1.blocks.size() == s.blocks.size();
+            for (size_t b = 0; same && b < s.blocks.size(); ++b) c1.blocks[b].label = s.blocks[b].label;
+            c1.id = s.id, c1.name = s.name, c1.flags = s.flags;
+            problems += !pr.empty();
+            for (const std::string& x : pr) std::printf("     problem: %s\n", x.c_str());
+            if (same && ai::toText({c1}) == t) ++blocks;
+            else check(false, e.id + ": other blocks");
+        } else check(false, e.id + ": " + err);
+        Bytes f;
+        ai::Script again;
+        if (ai::build({}, {s}, f, err, 0, true) && ai::decode(f, ai::readEntries(f)[0], again, err)) {
+            again.name = s.name;
+            if (ai::toText({again}) == t) ++alone;
+            else check(false, e.id + ": other text after a build");
+        } else check(false, e.id + ": build: " + err);
+    }
+    const std::string n = std::to_string(entries.size());
+    check(!entries.empty() && reads == int(entries.size()), "  " + n + " scripts read");
+    std::printf("     %d scripts have problems that stop a build when they are changed\n", problems);
+    std::printf("     %d of %s read (%d in bwscript.bin), %d as the same blocks, %d the same after a write; %d lists of units, %d idle_orders with conditions\n", reads, n.c_str(), inBw, blocks, alone, lists, idle);
+    // The mod's files with a new script, twice (each file as the base too: bwscript.bin as an aiscript.bin of its own).
+    Bytes bwAsAi(bw.begin(), bw.begin() + std::ptrdiff_t(std::min<size_t>(bw.size(), bw.size() < 4 ? 0 : size_t(bw[0]) | size_t(bw[1]) << 8 | size_t(bw[2]) << 16 | size_t(bw[3]) << 24)));
+    for (const ai::Entry& e : entries)
+        if (e.bw) putEntry(bwAsAi, e.id, e.offset);
+    put(bwAsAi, 0, 4);
+    for (const Bytes* base : {&ai_, static_cast<const Bytes*>(&bwAsAi)}) {
+        ai::Project p;
+        p.ownFile = true, p.plugin = "aise";
+        ai::Doc d;
+        d.id = "SDt1";
+        d.body.push_back(ai::makeNode(ai::Node::Kind::StartTown));
+        ai::Node iff = ai::makeNode(ai::Node::Kind::If);
+        d.body.push_back(iff);
+        p.scripts = {d};
+        std::string was, now;
+        const auto before = texts(*base, nullptr, "SDt1", was);
+        Bytes one, two;
+        const auto t0 = std::chrono::steady_clock::now();
+        bool ok = ai::buildProject(p, *base, one, err);
+        const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+        check(ok, "a new script goes in: " + (ok ? "" : err));
+        d.id = "SDt2";
+        p.scripts = {d};
+        ok = ok && ai::buildProject(p, one, two, err);
+        check(ok, "and one more: " + (ok ? "" : err));
+        const auto after = texts(one, nullptr, "SDt1", now), last = texts(two, nullptr, "SDt2", now);
+        const bool same = now.empty() && was.size() == now.size() && before == after && last.size() == after.size() + 1 && std::equal(after.begin(), after.end(), last.begin());
+        int differ = 0;
+        for (size_t k = 0; k < before.size() && k < after.size(); ++k) differ += before[k] != after[k];
+        check(same, std::string(base == &ai_ ? "aiscript.bin" : "bwscript.bin") + " with a new script: " + std::to_string(before.size() - size_t(differ)) + " of " + std::to_string(before.size()) +
+                        " scripts are the same" + (now.empty() ? "" : ": " + now));
+        const size_t code = base->size() < 4 ? 0 : size_t((*base)[0]) | size_t((*base)[1]) << 8 | size_t((*base)[2]) << 16 | size_t((*base)[3]) << 24;
+        const bool kept = one.size() > code && std::equal(base->begin() + 4, base->begin() + std::ptrdiff_t(code), one.begin() + 4);
+        std::printf("     %zu bytes, then %zu, then %zu (%.0f ms)%s\n", base->size(), one.size(), two.size(), ms, kept ? ", its code byte for byte" : "");
+        p.plugin.clear();
+        if (ai::hasLongJumps(*base)) check(has(ai::checkProject(p, *base), "needs the aise plugin"), "without aise: a problem");
+    }
+}
+}  // namespace
+
 int main(int argc, char** argv) {
-    if (argc < 2) return std::fprintf(stderr, "usage: ai_script_test <install>\n"), 2;
+    if (argc < 2) return std::fprintf(stderr, "usage: ai_script_test <install>|- [--mod <folder>]...\n"), 2;
+    std::setvbuf(stdout, nullptr, _IONBF, 0);
     int failed = 0;
     auto check = [&](bool ok, const std::string& what) {
         if (!ok) ++failed;
         if (!ok || what.rfind("  ", 0) != 0) std::printf("%s %s\n", ok ? "ok  " : "FAIL", what.c_str());
     };
+    madeUp(check);
+    for (int k = 2; k + 1 < argc; ++k)
+        if (std::string(argv[k]) == "--mod") modFolder(check, std::filesystem::path(argv[++k]));
+    if (std::string(argv[1]) == "-") return std::printf("%d failed\n", failed), failed ? 1 : 0;
     GameData data;
     std::string err;
     if (!data.open(argv[1], err)) return std::fprintf(stderr, "%s\n", err.c_str()), 1;
@@ -101,7 +413,7 @@ int main(int argc, char** argv) {
     }
     check(found, "the new script decodes from the built file");
     check(replaced, "a script with a game id replaces the game's");
-    check(ai::spaceLeft(game, {}) == 0x10000 - gameCode, "space left: " + std::to_string(ai::spaceLeft(game, {})) + " bytes");
+    check(ai::spaceLeft(game, {}) == ai::kReach - gameCode, "space left: " + std::to_string(ai::spaceLeft(game, {})) + " bytes");
 
     // (problems)
     ai::Script bad = mine;

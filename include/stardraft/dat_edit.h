@@ -105,12 +105,16 @@ public:
     void setBytes(const Bytes& b);  // (an extended table: also one with another number of entries, or the classic file it was made from)
 
     // --- Samase's extended format ("Dat+", docs/dev/research-game-mods.md), for mods ---
+    // sfxdata.dat has no such file: setExtended refuses it, and setRows makes its table.
     // The bytes stay the file's own, and the schema is the table's: each array that has a value for each entry is a
     // field, at the place and with the width that the file gives. The other arrays (requirements, lists) stay as they are.
     // The game's value of a field is the game's file's; for what that file does not have, the value when the file opened.
     static bool isExtended(const Bytes& file);
     bool setExtended(const Bytes& file, std::string& error);  // after load(); false: nothing changed
     bool extended() const { return own_ != nullptr; }
+    // sfxdata.dat with more entries, in memory only (a mod's list of sounds is another file: stardraft/sfx_list.h). `rows`: for each entry
+    // the values of the fields, in their order; `names`: what the values of the first field stand for. setBytes and addEntry keep the names.
+    bool setRows(const std::vector<std::vector<uint32_t>>& rows, const std::vector<std::string>& names, std::string& error);
     // The entries that the game keeps for "none" (weapon 130): [first, first + count). Extended tables only, else count 0.
     std::pair<int, int> reserved() const;
     // The classic table as an extended one, with every field that Samase's whole set has (its defaults: Tatti 3's, in
@@ -154,6 +158,7 @@ public:
     const DatField* field(const std::string& name) const;
 
 private:
+    bool setFormat(const Bytes& file, std::string& error);  // (setExtended, for each table)
     static uint32_t read(const Bytes& b, const DatField& f, int entry);
     const DatSchema* schema_ = nullptr;
     Bytes stock_, data_;

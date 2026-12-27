@@ -131,6 +131,8 @@ void modMissionReset(const stardraft::CampaignMission& m) {
     setMessage(tr(L"Reset the map of ") + widen(m.name));
 }
 
+#include "views_mod_choices.inc"
+
 class ModCampaignView final : public draw::View {
 public:
     static constexpr size_t kPages = 8;  // (the game's longest text has 6)
@@ -138,6 +140,8 @@ public:
     ModCampaignView() {
         bar_.onScroll = [this](int p) { at_ = p, invalidate(); };
         add(bar_, {0, 0, 0, 0});
+        choiceBar_.onScroll = [this](int p) { choiceAt_ = p, invalidate(); };
+        add(choiceBar_, {0, 0, 0, 0}), choiceBar_.setVisible(false);
         for (size_t k = 0; k < kPages; ++k) {
             fields_[k].setMultiline(true), fields_[k].setWrap(true), fields_[k].setVisible(false);
             fields_[k].onChange = [this, k] { typed_[k] = true; };
@@ -223,7 +227,7 @@ public:
                 nameR -= c.measure(home) + scale(8);
             }
             c.text({nameX, r.top, nameR, r.bottom}, mission.name.empty() ? label : widen(mission.name), mission.hidden || mission.campaign > 5 ? kDim : kText, draw::kMiddle | draw::kEllipsis);
-            if (mission.modMap || mission.modTexts) kitpaint::drawChangedDot(c, r.right - scale(10), (r.top + r.bottom) / 2);
+            if (mission.modMap || mission.modTexts || mission.modChoices) kitpaint::drawChangedDot(c, r.right - scale(10), (r.top + r.bottom) / 2);
             hits_.push_back({r, [this, m] { select(m); }, L""});
         }
         c.popClip();
@@ -236,6 +240,7 @@ public:
         mouse_ = e.pt;
         if (e.kind == draw::MouseKind::Wheel) {
             if (e.pt.x < list_.right + scale(20)) at_ -= int(std::lround(e.wheel * 3));
+            else choiceAt_ -= int(std::lround(e.wheel * 3));
             return invalidate(), true;
         }
         if (e.kind == draw::MouseKind::Move || e.kind == draw::MouseKind::Leave) return invalidate(), true;
@@ -279,6 +284,12 @@ public:
             const auto& m = s.missions[size_t(s.selected)];
             t += "; selected \"" + m.name + "\" " + m.map + (m.modMap ? " (mod)" : " (game)") + ", " + std::to_string(m.pages.size()) + " pages in " + m.texts + (m.modTexts ? " (mod)" : " (game)");
         }
+        if (listed_) {
+            t += "; choices in " + gModChoices.name + (gModChoices.there ? "" : " (none)") + ":";
+            for (const auto& x : gModChoices.list.choices()) t += " " + std::to_string(x.control) + "/" + std::to_string(x.choice) + " \"" + x.name + "\" " + std::to_string(x.effects.size());
+            if (const auto& l = gModChoices.list.choices(); gModChoices.selected >= 0 && gModChoices.selected < int(l.size()))
+                for (const auto& e : l[size_t(gModChoices.selected)].effects) t += " | " + stardraft::MissionChoices::lineOf(e);
+        }
         return t;
     }
 
@@ -288,7 +299,10 @@ private:
         std::function<void()> click;
         std::wstring tip;
     };
-    stardraft::kit::ScrollBar bar_;
+    stardraft::kit::ScrollBar bar_, choiceBar_;
+    bool choices_ = false;  // the user selected Choices
+    bool listed_ = false;   // the panel shows them (a mission without a map has none)
+    int choiceAt_ = 0;
     std::array<stardraft::kit::TextField, kPages> fields_;
     std::array<bool, kPages> typed_{};  // the user typed in it, and it is not in the mod yet
     std::vector<std::string> pages_;    // what the fields showed at first
@@ -304,7 +318,7 @@ private:
 
     void select(int m) {
         if (!commit()) return;
-        gModCampaign.selected = m;
+        gModCampaign.selected = m, choiceAt_ = 0;
     }
     // The fields show the mission's pages; a text being typed stays.
     void show(const stardraft::CampaignMission* m) {
@@ -319,11 +333,13 @@ private:
         for (size_t k = 0; k < kPages; ++k) fields_[k].setVisible(shows(k));
     }
     // (a page that is a video alone shows when the mod gave it a text)
-    bool shows(size_t k) const { return k < std::min(kPages, pages_.size()) && (!pages_[k].empty() || std::find(silent_.begin(), silent_.end(), int(k)) == silent_.end()); }
+    bool shows(size_t k) const { return !listed_ && k < std::min(kPages, pages_.size()) && (!pages_[k].empty() || std::find(silent_.begin(), silent_.end(), int(k)) == silent_.end()); }
     void paintMission(draw::Canvas& c, draw::Rect a) {
         const ModCampaignState& s = gModCampaign;
         const auto* m = s.selected >= 0 && s.selected < int(s.missions.size()) ? &s.missions[size_t(s.selected)] : nullptr;
+        const bool list = listed_ = choices_ && m && !m->map.empty();
         show(m);
+        if (!list) choiceBar_.setVisible(false);
         if (!m) return;
         const int x = a.left + scale(20), right = std::min(a.right - scale(20), x + scale(760));
         int y = scale(12);
@@ -337,7 +353,18 @@ private:
         const draw::Font of = c.setFont(c.font(kitpaint::titleFontDesc()));
         c.text({x, y, right, y + scale(32)}, m->name.empty() ? modMissionLabel(*m) : widen(m->name), kText, draw::kMiddle | draw::kEllipsis);
         c.setFont(of);
+        if (!m->map.empty()) {  // the two parts of the panel
+            const std::wstring names[] = {tr(L"Mission"), tr(L"Choices")};
+            int sx = right - c.measure(names[0]) - c.measure(names[1]) - scale(48);
+            for (int k = 0; k < 2; ++k) {
+                const draw::Rect r{sx, y + scale(2), sx + c.measure(names[k]) + scale(24), y + scale(30)};
+                c.text(r, names[k], kitpaint::drawSegmentFace(c, r, !k, k == 1, list == (k == 1), r.contains(mouse_)), draw::kMiddle | draw::kCenter);
+                hits_.push_back({r, [this, k] { if (commit()) choices_ = k == 1; }, k ? tr(L"Choices in the briefing room, such as the difficulty") : L""});
+                sx = r.right;
+            }
+        }
         y += scale(36);
+        if (list) return paintChoices(c, *m, x, y + scale(8), right);
         draw::FontDesc bold;
         bold.bold = true;
         const auto heading = [&](const std::wstring& text, bool mod) {
@@ -411,6 +438,92 @@ private:
             const int h = std::max(scale(28), int(double(room) * double(m->pages[k].size() + 200) / double(all)));
             fields_[k].setFrame({x, y, right, y + h});
             y += h + gap;
+        }
+    }
+    void paintChoices(draw::Canvas& c, const stardraft::CampaignMission& m, int x, int y, int right) {
+        modChoicesRead(gModCampaign.folder, m.map, gModCampaign.stamp, gModCampaign.rev);
+        ModChoicesState& s = gModChoices;
+        const auto& all = s.list.choices();
+        choiceBar_.setVisible(false);
+        int bx = x;
+        const auto button = [&](const std::wstring& text, std::function<void()> click, const std::wstring& tip) {
+            const draw::Rect r{bx, y, bx + c.measure(text) + scale(24), y + scale(28)};
+            kitpaint::drawButtonFace(c, r, text, kitpaint::Tone::Normal, r.contains(mouse_) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
+            hits_.push_back({r, std::move(click), tip});
+            bx = r.right + scale(8);
+            return r;
+        };
+        const auto chip = [&](draw::Rect r, const std::wstring& text, std::function<void(draw::Rect)> click, const std::wstring& tip) {
+            kitpaint::drawChipFace(c, r, r.contains(mouse_));
+            c.text(r, text, kTrigBlue, draw::kCenter | draw::kMiddle | draw::kEllipsis);
+            hits_.push_back({r, [click = std::move(click), r] { click(r); }, tip});
+        };
+        const auto rename = [this](size_t k) {
+            return [this, k](draw::Rect r) {
+                const std::string was = gModChoices.list.choices()[k].name;
+                std::string t = was;
+                if (modChoiceAsk(*this, r, tr(L"Name"), t) && t != was)
+                    modChoicesChange([&](stardraft::MissionChoices& l, std::string& e) { return l.setName(k, t, e); });
+            };
+        };
+        if (!s.problem.empty()) return c.text({x, y, right, y + scale(28)}, tr(L"Could not read briefing.ini. ") + widen(s.problem), kBad, draw::kMiddle | draw::kEllipsis);
+        if (all.empty()) return button(tr(L"Add choices"), [this] { modChoicesStart(), choiceAt_ = 0; }, tr(L"Let the player select a difficulty in the briefing room")), void();
+        // The labels, and the choices of each control.
+        for (size_t k = 0; k < all.size(); ++k) {
+            if (all[k].choice) continue;
+            const std::wstring text = widen(all[k].name);
+            chip({x, y, std::min(right, x + std::max(scale(60), c.measure(text) + scale(20))), y + scale(24)}, text, rename(k), tr(L"Label in the briefing room"));
+            y += scale(32);
+        }
+        int control = 0;
+        for (size_t k = 0; k < all.size(); ++k) {
+            if (!all[k].choice) continue;
+            const std::wstring text = widen(all[k].name);
+            const int w = c.measure(text) + scale(24);
+            if (bx > x && (bx + w > right || (control && control != all[k].control))) bx = x, y += scale(34);
+            control = all[k].control;
+            const draw::Rect r{bx, y, bx + w, y + scale(28)};
+            c.text(r, text, kitpaint::drawSegmentFace(c, r, true, true, int(k) == s.selected, r.contains(mouse_)), draw::kMiddle | draw::kCenter);
+            hits_.push_back({r, [this, k] { gModChoices.selected = int(k), choiceAt_ = 0; }, L""});
+            bx = r.right + scale(4);
+        }
+        y += scale(44), bx = x;
+        if (s.selected < 0 || s.selected >= int(all.size())) return;
+        const size_t at = size_t(s.selected);
+        button(tr(L"Rename"), [this, rename, at, r = draw::Rect{bx, y, bx + scale(80), y + scale(28)}] { rename(at)(r); }, L"");
+        button(tr(L"Duplicate"), [this, at] {
+            const auto was = gModChoices.list.choices()[at];
+            if (!modChoicesChange([&](stardraft::MissionChoices& l, std::string& e) { return l.add(was.control, was.name + " 2", int(at), e); })) return;
+            const auto& now = gModChoices.list.choices();
+            for (size_t k = 0; k < now.size(); ++k)
+                if (now[k].control == was.control && now[k].choice) gModChoices.selected = int(k);
+            choiceAt_ = 0;
+        }, tr(L"Add a choice with the same rows"));
+        button(tr(L"Delete"), [this, at] { if (modChoicesChange([&](stardraft::MissionChoices& l, std::string& e) { return l.remove(at, e); })) gModChoices.selected = 0, gModChoices.rev = -1, choiceAt_ = 0; }, L"");
+        const draw::Rect addAt = {bx, y, bx, y + scale(28)};
+        button(tr(L"Add row\x2026"), [this, at, addAt] { modChoiceAddMenu(*this, {addAt.left, addAt.bottom + scale(2)}, at); }, tr(L"Add what this choice gives"));
+        y += scale(42);
+        // What the choice gives.
+        const int rowH = scale(30), n = int(all[at].effects.size()), page = std::max(1, (height() - y - scale(8)) / rowH), barW = scale(stardraft::kit::kScrollBarW);
+        choiceAt_ = std::clamp(choiceAt_, 0, std::max(0, n - page));
+        if (n > page) choiceBar_.setVisible(true), choiceBar_.setFrame({right - barW, y, right, y + page * rowH}), choiceBar_.setRange(n, page), choiceBar_.setPos(choiceAt_);
+        for (int k = choiceAt_; k < std::min(n, choiceAt_ + page); ++k) {
+            const draw::Rect row{x, y + (k - choiceAt_) * rowH, right - (n > page ? barW + scale(4) : 0), y + (k - choiceAt_ + 1) * rowH};
+            const bool over = row.contains(mouse_);
+            kitpaint::drawListRow(c, row, false, over);
+            c.fill({row.left, row.bottom - 1, row.right, row.bottom}, kBorder);
+            int px = row.left + scale(6);
+            for (ModChoicePart& p : modChoiceParts(*this, at, size_t(k))) {
+                const int w = c.measure(p.text) + (p.click ? scale(16) : 0), end = std::min(px + w, row.right - scale(34));
+                if (end <= px) break;
+                if (p.click) chip({px, row.top + scale(3), end, row.bottom - scale(4)}, p.text, std::move(p.click), L"");
+                else c.text({px, row.top, end, row.bottom}, p.text, kDim, draw::kMiddle | draw::kEllipsis);
+                px = end + scale(6);
+            }
+            if (!over) continue;
+            const draw::Rect b = kitpaint::square({row.right - scale(28), row.top + scale(2), row.right - scale(2), row.bottom - scale(2)});
+            kitpaint::drawIconFace(c, b, UiIcon::Close, kitpaint::Tone::Danger, false, b.contains(mouse_));
+            hits_.push_back({b, [at, k] { modChoicesChange([&](stardraft::MissionChoices& l, std::string& e) { return l.removeEffect(at, size_t(k), e); }); }, tr(L"Delete row")});
         }
     }
     bool changeList(const std::function<bool(const stardraft::ModFolderFiles&, std::string&)>& f) {

@@ -311,7 +311,7 @@ void openMap(const std::wstring& path, bool switchToOpen, bool project, std::str
     bool shellGameDataOk();  // (sdl_start.inc)
     const bool starCraft = asksStarCraft();
     fs::path modOfMap(const fs::path& path);  // (mod_maps.inc)
-    const GameData* modDataForMap(const fs::path& folder);
+    const GameData* modDataForMap(const fs::path& folder, const fs::path& map);
     const fs::path mod = project ? fs::path() : modOfMap(fs::path(path));
     bool cmbw = !project && mod.empty() && openAsCmbw(fs::path(path));
     const bool onlyMod = !project && !cmbw && mod.empty() && !starCraft && !shellGameDataOk() && cmbwInstalled();
@@ -324,7 +324,7 @@ void openMap(const std::wstring& path, bool switchToOpen, bool project, std::str
     loadingStart(tr(L"Opening the map\x2026"), fs::path(path).filename().wstring());
     shellWaitCursor();
     const GameData& data = *loadingTimed(tr(L"Loading the game data\x2026"), 0.15f, [&]() -> const GameData* {
-        if (const GameData* with = mod.empty() ? nullptr : modDataForMap(mod)) return with;
+        if (const GameData* with = mod.empty() ? nullptr : modDataForMap(mod, fs::path(path))) return with;
         return project ? &app.data : &gameDataForMap(cmbw);
     });
     auto ed = std::make_unique<Editor>(data);
