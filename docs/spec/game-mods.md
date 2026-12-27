@@ -544,8 +544,8 @@ Users: modders (STRATEGY.md, STR-3).
 - Not tried in the game: a changed or a new wireframe. Not known: how the game colors a wireframe of four shades by its health (the preview uses one color for the four), what
   the last cell of the set Single is for, and whether the game reads group and transport wireframes above its own 131 and 106.
 - Tried in the game (1.23.10, a campaign mission), in HD and SD: a changed cursor and resource icon show, and `game\tunit.pcx` gives the units their color. A changed `tileset\*\ofire.pcx` does not change the fire on a building
-  (SCR-295). On the minimap the player's own units are always the game's green, also with every color of `game\tminimap.pcx` changed.
-- Not known: whether the units of other players take their minimap color from `game\tminimap.pcx`, whether the colors that players select before a game go before both files, and which point of a cursor clicks. The score screen has minimap colors of its own (`glue\score*\tminimap.pcx`), which no page edits but Files.
+  (SCR-295). On the minimap the player's own units are always the game's green, also with every color of `game\tminimap.pcx` changed. Other players' units take their color from it; with ally and enemy colors on (Shift+Tab) the game uses its own.
+- Not known: whether the colors that players select before a game go before both files, and which point of a cursor clicks. The score screen has minimap colors of its own (`glue\score*\tminimap.pcx`), which no page edits but Files.
 - Tried in the game: aise's print, bank and deaths commands (a bank value kept over three games), mtl's lighting and a map's units.dat, and
   a changed iscript.txt. The other commands and settings follow the plugins' sources and were not tried one by one.
 - Tried in the game: a map made here with a unit 261 whose flingy, sprite and image are new entries and whose art is `anim\main_999.anim`, started
