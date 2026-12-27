@@ -818,6 +818,8 @@ void trigEditParamField(TrigVarHit h) {
         if (out == usual) out.clear();
         if (out == now->sentence) return;
         now->sentence = out;
+        gTE.set.setParams(*now, now->params, from);  // (the parameters follow the sentence's order)
+        trigUnmark();
         return trigChanged();
     }
     if (h.field == kTrigParamAdd) {
@@ -880,6 +882,21 @@ void trigEditParamField(TrigVarHit h) {
     if (!trigPopList(L"Default value", items, p.variable.initial, at, pick) || pick.empty()) return;
     p.variable.initial = pick;
     apply();
+}
+
+// A parameter's row dragged to before row `to` (the number of rows: to the end). With an own sentence the order is the sentence's.
+void trigMoveParam(int from, int to) {
+    TriggerNode* t = trigSelected();
+    if (!t || !t->sentence.empty() || from < 0 || from >= int(t->params.size()) || to < 0 || to > int(t->params.size()) || to == from || to == from + 1) return;
+    std::vector<int> order;
+    for (int i = 0; i < int(t->params.size()); ++i)
+        if (i != from) order.push_back(i);
+    order.insert(order.begin() + (to > from ? to - 1 : to), from);
+    std::vector<TriggerNode> params;
+    for (const int i : order) params.push_back(t->params[size_t(i)]);
+    gTE.set.setParams(*t, std::move(params), order);
+    trigUnmark();
+    trigChanged();
 }
 
 // The variable form's fields.

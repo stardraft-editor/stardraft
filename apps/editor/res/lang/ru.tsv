@@ -6050,7 +6050,11 @@ field of images.dat	поле из images.dat
 field of upgrades.dat	поле из upgrades.dat
 field of techdata.dat	поле из techdata.dat
 field of orders.dat	поле из orders.dat
-The value that a new use of the block starts with. Each use has its own value.	Значение, с которого начинается новое использование блока. У каждого использования своё значение.
+Uses	Использований
+A new use of the block starts with this value and can change it	Новое использование блока начинается с этого значения и может его изменить
+Values in this block that use the parameter	Значения в этом блоке, которые используют параметр
+No value in this block uses the parameter	Ни одно значение в этом блоке не использует параметр
+The sentence sets the order	Порядок задаёт фраза
 How a use of the block reads in a trigger. Click to write it, with each parameter where you want it.	Как использование блока читается в триггере. Нажмите, чтобы написать фразу и поставить каждый параметр, где нужно.
 Sentence   {name}: the place of a parameter; empty: the usual sentence	Фраза   {name}: место параметра; пусто: обычная фраза
 An upgrade's stat	Характеристика улучшения

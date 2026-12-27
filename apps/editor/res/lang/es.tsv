@@ -6050,7 +6050,11 @@ field of images.dat	campo de images.dat
 field of upgrades.dat	campo de upgrades.dat
 field of techdata.dat	campo de techdata.dat
 field of orders.dat	campo de orders.dat
-The value that a new use of the block starts with. Each use has its own value.	El valor con el que empieza cada uso nuevo del bloque. Cada uso tiene su propio valor.
+Uses	Usos
+A new use of the block starts with this value and can change it	Un uso nuevo del bloque empieza con este valor y puede cambiarlo
+Values in this block that use the parameter	Valores de este bloque que usan el parámetro
+No value in this block uses the parameter	Ningún valor de este bloque usa el parámetro
+The sentence sets the order	La frase determina el orden
 How a use of the block reads in a trigger. Click to write it, with each parameter where you want it.	Cómo se lee un uso del bloque en un disparador. Haz clic para escribirlo, con cada parámetro donde quieras.
 Sentence   {name}: the place of a parameter; empty: the usual sentence	Frase   {name}: el lugar de un parámetro; vacío: la frase habitual
 An upgrade's stat	Una estadística de mejora

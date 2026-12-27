@@ -124,6 +124,7 @@ inline std::string trigVariableKindKey(const TriggerVariable& v) {
 void trigQuickAdd();  // Q: Quick add (core/views_trigger_quick.inc)
 void trigEditComment();  // the trigger's comment (core/triggers_values.inc)
 void trigToggleOnce();   // the trigger's Run once (core/triggers_values.inc)
+void trigMoveParam(int from, int to);  // an own block's parameter to before row `to` (core/triggers_values.inc)
 void shellShowHelp(const std::string& topic);  // the help window at a topic ("trigger-checks#desync")
 
 // The part of the help page Trigger checks (website/help/trigger-checks.html, roadmap R38) that tells about a problem, from
@@ -348,6 +349,8 @@ struct TrigPaneState {
     std::vector<TrigFoldHit> folds;
     std::vector<TrigAddHit> adds;
     std::vector<TrigVarHit> varHits;
+    std::vector<draw::Rect> paramRows;  // an own block's parameters: each row, its grip at the left (paramGrip)
+    bool paramsMove = false;            // the grips drag (no: the sentence sets the order)
     RECT heading[2]{};
     RECT title{};  // the trigger's or variable's name at the top (click to rename)
     RECT comment{};  // the trigger's comment under its name (click to edit; roadmap R62)
@@ -874,6 +877,12 @@ public:
         case draw::MouseKind::Up:
             if (e.button == 0) {
                 pressed_ = false;
+                if (paramDrag_.armed()) {
+                    const int from = paramDrag_.release(*this, e.pt), to = std::exchange(paramDrop_, -1);
+                    if (from >= 0) trigMoveParam(from, to);
+                    invalidate();
+                    return true;
+                }
                 const bool dropped = blockDrag_.release(*this, e.pt) >= 0;  // (released outside the pane: no move)
                 if (gTP.dragging && dropped) host_.drop();
                 else if (!gTP.dragging && std::exchange(markPress_, false)) trigUnmark();  // (a plain click on one of several: only that one)
@@ -985,7 +994,8 @@ public:
     }
     draw::Cursor cursor(draw::Point p) override {
         const POINT pt{p.x, p.y};
-        if (gTP.dragging) return draw::Cursor::SizeAll;
+        if (gTP.dragging || paramDrag_.dragging()) return draw::Cursor::SizeAll;
+        if (paramGripAt(pt) >= 0) return gTP.paramsMove ? draw::Cursor::SizeAll : draw::Cursor::No;
         auto on = [&](const auto& hits) { return std::any_of(hits.begin(), hits.end(), [&](const auto& h) { return PtInRect(&h.r, pt) != 0; }); };
         if (on(gTP.params) || on(gTP.folds) || on(gTP.adds) || on(gTP.varHits) || on(gTP.rowButtons)) return draw::Cursor::Hand;
         if (PtInRect(&gTP.title, pt) || PtInRect(&gTP.comment, pt) || PtInRect(&gTP.once, pt) || PtInRect(&gTP.codeToggle, pt) || PtInRect(&gTP.codeMenu, pt)) return draw::Cursor::Hand;
@@ -1013,6 +1023,7 @@ public:
     }
     void captureLost() override {
         pressed_ = false;
+        if (paramDrag_.armed()) paramDrag_.cancel(*this), paramDrop_ = -1, invalidate();
         if (blockDrag_.armed()) blockDrag_.cancel(*this), gTP.dragging = false, gTP.drag = {}, gTP.dropIdx = -1, invalidate();
     }
 
@@ -1028,6 +1039,9 @@ private:
     bool pressed_ = false;     // the left button is down (since a press on the pane)
     bool markPress_ = false;     // the press was on one of the blocks chosen together
     kitui::ItemDrag blockDrag_;  // a block's drag (gTP.drag): 4 px before it starts, the mouse captured, Esc ends it
+    kitui::ItemDrag paramDrag_;  // a parameter's drag by its grip (its index), and the row that it goes before
+    int paramDrop_ = -1;
+    int overParam_ = -1;       // the parameter's row under the mouse
     bool overTitle_ = false;   // the mouse on the name at the top
     int overAdd_ = -1;         // the category page's button under the mouse
     int overTip_ = -1;         // the tip under the mouse
@@ -1049,6 +1063,13 @@ private:
     void glyph(draw::Canvas& c, draw::Rect r, kitpaint::Ico g, draw::Color col, int size = stardraft::kit::kGlyph) {
         kitpaint::drawGlyph(c, r, g, col, size);
         if (g.icon < 0) lastText_ = col;
+    }
+
+    static draw::Rect paramGrip(draw::Rect row) { return {row.left, row.top, row.left + scale(16), row.bottom}; }
+    int paramGripAt(POINT pt) const {
+        for (size_t i = 0; gTP.paramRows.size() > 1 && i < gTP.paramRows.size(); ++i)
+            if (paramGrip(gTP.paramRows[i]).contains({pt.x, pt.y})) return int(i);
+        return -1;
     }
 
     // --- Clicks ---
@@ -1076,6 +1097,10 @@ private:
         if (PtInRect(&gTP.once, pt)) return trigToggleOnce();
         for (const auto& h : gTP.varHits)
             if (PtInRect(&h.r, pt)) return host_.editVariable(h);
+        if (const int i = paramGripAt(pt); i >= 0) {
+            if (gTP.paramsMove) paramDrag_.press(*this, i, {pt.x, pt.y}), paramDrop_ = i;
+            return;
+        }
         TriggerNode* t = trigSelected();
         if (!t) return;
         const unsigned mods = host() ? host()->modifiers() : 0;
@@ -1180,6 +1205,10 @@ private:
             for (const auto& h : gTP.varHits)
                 if (PtInRect(&h.r, pt)) nowVar = h.field;
             if (nowVar != overVar_) overVar_ = nowVar, invalidate();
+            int nowParam = -1;
+            for (size_t i = 0; i < gTP.paramRows.size(); ++i)
+                if (gTP.paramRows[i].contains({pt.x, pt.y})) nowParam = int(i);
+            if (nowParam != overParam_) overParam_ = nowParam, invalidate();
             int nowTip = -1;
             for (size_t i = 0; i < gTP.tips.size(); ++i)
                 if (PtInRect(&gTP.tips[i].r, pt)) nowTip = int(i);
@@ -1192,6 +1221,12 @@ private:
             const TrigBlockRef overRow = row ? row->ref : TrigBlockRef{};
             if (!trigSameBlock(overRow, gTP.hoverRow) && !(overRow.index < 0 && gTP.hoverRow.index < 0)) gTP.hoverRow = overRow, invalidate();
             if (!trigSameHit(over, gTP.hover)) gTP.hover = over, invalidate();
+        }
+        if (paramDrag_.move(*this, {pt.x, pt.y})) {
+            paramDrop_ = kitpaint::dropIndex(gTP.paramRows, pt.y);
+            if (draw::Host* h = host()) h->setCursor(draw::Cursor::SizeAll);
+            invalidate();
+            return;
         }
         if (gTP.drag.index >= 0 && pressed_) {
             if (blockDrag_.move(*this, {pt.x, pt.y})) gTP.dragging = true;
@@ -1628,8 +1663,8 @@ private:
                                       : tr(L"The actions run each time the conditions are true"), kBorderHot});
     }
 
-    // An own block's parameters (Definitions), under its comment: a row each with its name, kind and default value; the last
-    // row adds one.
+    // An own block's parameters (Definitions), under its comment: a row each with its name, kind, default value and how many
+    // times the block uses it (TRG-219), and a grip that moves it (TRG-240); the last row adds one.
     void drawParams(draw::Canvas& c, const TriggerNode& t, int x0, int w, int& y) {
         const auto link = [&](const std::wstring& s, int x, int right, int field, COLORREF col) {
             const RECT r{x, y, std::min(right, x + c.measure(s) + 2 * scale(6)), y + scale(26)};
@@ -1638,24 +1673,42 @@ private:
             text(c, {r.left + scale(6), r.top, r.right - scale(4), r.bottom}, s, over ? kText : col, draw::kMiddle | draw::kEllipsis);
             gTP.varHits.push_back({field, r});
         };
-        const int col = std::clamp((w - scale(40)) / 3, scale(70), scale(180));
+        const int usesW = scale(60), col = std::clamp((w - scale(40) - usesW) / 3, scale(70), scale(180)), usesX = x0 + 3 * col;
+        const wchar_t* defaultTip = tr(L"A new use of the block starts with this value and can change it");
         if (!t.params.empty()) {  // the columns
-            const wchar_t* heads[] = {L"Parameter", L"Kind", L"Default"};
-            for (int k = 0; k < 3; ++k) text(c, {x0 + k * col, y, x0 + (k + 1) * col - scale(8), y + scale(22)}, tr(heads[k]), kDim, draw::kMiddle | draw::kEllipsis);
+            const wchar_t* heads[] = {L"Parameter", L"Kind", L"Default", L"Uses"};
+            for (int k = 0; k < 4; ++k) text(c, {x0 + k * col, y, x0 + k * col + (k < 3 ? col : usesW) - scale(8), y + scale(22)}, tr(heads[k]), kDim, draw::kMiddle | draw::kEllipsis);
+            const int info = std::min(x0 + 2 * col + c.measure(tr(heads[2])) + scale(4), usesX - scale(20));  // what Default is; a click: the help
+            const RECT mark{info, y + scale(3), info + scale(16), y + scale(19)}, about{x0 + 2 * col, y, mark.right, y + scale(22)};
+            glyph(c, mark, UiIcon::Info, hot(about) ? kTrigBlue : kFaint);
+            gTP.tips.push_back({about, defaultTip, kBorderHot});
+            gTP.issueHelp.push_back({about, "eud-triggers#own-blocks"});
             y += scale(22);
         }
+        gTP.paramsMove = t.sentence.empty();
         for (size_t i = 0; i < t.params.size(); ++i) {
             const TriggerNode& p = t.params[i];
             const std::string type = TriggerSet::paramType(p);
             const int field = kTrigParamField + 4 * int(i);
-            const RECT row{x0, y, x0 + 3 * col + scale(36), y + scale(28)};
+            const RECT row{x0 - scale(18), y, usesX + usesW + scale(28), y + scale(28)};
+            const bool moving = paramDrag_.dragging() && paramDrag_.item == int(i);
+            gTP.paramRows.push_back({row.left, row.top, row.right, row.bottom});
+            if (moving) c.fill(row, kSel);
+            if (t.params.size() > 1 && (moving || (hot(row) && !paramDrag_.dragging()))) {
+                kitpaint::drawGrip(c, row.left + scale(5), y + scale(14 - 6), moving);
+                gTP.tips.push_back({toRect(paramGrip(gTP.paramRows.back())), tr(gTP.paramsMove ? L"Drag to move" : L"The sentence sets the order"), kBorderHot});
+            }
             link(widen(p.name), x0, x0 + col - scale(8), field, kTrigBlue);
             link(trigParamTypeName(type), x0 + col, x0 + 2 * col - scale(8), field + 1, kText);
             if (type != "UnitRef") {
                 link(trigValueText(type, p.variable.initial), x0 + 2 * col, x0 + 3 * col - scale(8), field + 2, kText);
-                gTP.tips.push_back({gTP.varHits.back().r, tr(L"The value that a new use of the block starts with. Each use has its own value."), kBorderHot});
+                gTP.tips.push_back({gTP.varHits.back().r, defaultTip, kBorderHot});
             }
-            if (hot(row)) {
+            const int uses = TriggerSet::paramUses(t, p);
+            const RECT count{usesX, y, usesX + usesW - scale(8), y + scale(28)};
+            text(c, count, std::to_wstring(uses), uses ? kDim : kTrigAmber, draw::kMiddle);
+            gTP.tips.push_back({count, tr(uses ? L"Values in this block that use the parameter" : L"No value in this block uses the parameter"), kBorderHot});
+            if (hot(row) && !paramDrag_.dragging()) {
                 const RECT del{row.right - scale(28), y + scale(1), row.right - scale(4), y + scale(25)};
                 kitpaint::drawIconFace(c, del, UiIcon::Delete, kitpaint::Tone::Danger, false, hot(del));
                 gTP.varHits.push_back({field + 3, del});
@@ -1663,6 +1716,8 @@ private:
             }
             y += scale(28);
         }
+        if (paramDrag_.dragging() && paramDrop_ >= 0 && !gTP.paramRows.empty())
+            kitpaint::drawDropLine(c, x0, usesX + usesW, paramDrop_ < int(gTP.paramRows.size()) ? gTP.paramRows[size_t(paramDrop_)].top : gTP.paramRows.back().bottom);
         const std::wstring add = tr(L"Add parameter");
         const RECT r{x0, y, x0 + scale(20) + c.measure(add), y + scale(24)};
         const bool over = hot(r);
@@ -1819,7 +1874,7 @@ private:
     void paintAt(draw::Canvas& c) {
         host_.layoutCheck();
         const RECT rc{0, 0, width(), height()};
-        gTP.lines.clear(), gTP.params.clear(), gTP.folds.clear(), gTP.adds.clear(), gTP.varHits.clear(), gTP.rowButtons.clear(), gTP.sounds.clear(), gTP.tips.clear();
+        gTP.lines.clear(), gTP.params.clear(), gTP.folds.clear(), gTP.adds.clear(), gTP.varHits.clear(), gTP.paramRows.clear(), gTP.rowButtons.clear(), gTP.sounds.clear(), gTP.tips.clear();
         gTP.title = {}, gTP.comment = {}, gTP.once = {}, gTP.addButtons.clear(), gTP.issueHelp.clear();
         gTrigFixLinks.clear();
         if (gTE.project) gTP.codeToggle = {rc.right - scale(64), scale(10), rc.right - scale(34), scale(40)}, gTP.codeMenu = {rc.right - scale(34), scale(10), rc.right - scale(14), scale(40)};  // </>: the code pane

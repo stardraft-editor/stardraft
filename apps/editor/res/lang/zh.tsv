@@ -6050,7 +6050,11 @@ field of images.dat	images.dat 的字段
 field of upgrades.dat	upgrades.dat 的字段
 field of techdata.dat	techdata.dat 的字段
 field of orders.dat	orders.dat 的字段
-The value that a new use of the block starts with. Each use has its own value.	新使用此块时的初始值。每次使用都有自己的值。
+Uses	使用次数
+A new use of the block starts with this value and can change it	新使用此块时以该值开始，每次使用都可以更改
+Values in this block that use the parameter	此块中使用该参数的值
+No value in this block uses the parameter	此块中没有值使用该参数
+The sentence sets the order	顺序由句子决定
 How a use of the block reads in a trigger. Click to write it, with each parameter where you want it.	此块在触发器中显示的句子。单击即可编写，并把每个参数放在想要的位置。
 Sentence   {name}: the place of a parameter; empty: the usual sentence	句子   {name}：参数的位置；留空：默认句子
 An upgrade's stat	升级的数值
