@@ -443,13 +443,7 @@ private:
         draw::Rect r;
         int bottom = 0;  // a card: with its rows
     };
-    struct Part {  // of a row's sentence: words, or a value that a click changes
-        std::wstring text;
-        std::function<void(draw::Rect)> edit;
-        draw::Image icon = {};
-        bool bold = false;
-        std::function<void(int)> step = {};
-    };
+    using Part = blockrows::Part;
     static RECT toRect(draw::Rect r) { return {r.left, r.top, r.right, r.bottom}; }
     ModRowsState& s_;
     stardraft::kit::ScrollBar bar_;
@@ -604,38 +598,18 @@ private:
     }
     // The sentence of a block from (x0, y0), as wide as `w`: words and chips, on as many lines as it needs. Returns its height.
     int sentence(draw::Canvas& c, const std::vector<Part>& all, Ref ref, int x0, int y0, int w, bool dim, bool paint) {
-        const int lineH = blockrows::lineH();
-        int x = x0, y = y0, chip = 0;
-        const auto place = [&](int pw) {
-            if (x > x0 && x + pw > x0 + w) x = x0, y += lineH;
-            const draw::Rect r{x, y, x + pw, y + lineH};
-            return x += pw, r;
-        };
-        for (const Part& p : all) {
-            const draw::Font was = p.bold ? c.setFont(c.font([] { draw::FontDesc d; d.bold = true; return d; }())) : draw::Font{};
-            if (p.edit) {
-                const draw::Rect r = place(blockrows::chipWidth(c.measure(p.text), bool(p.icon), w));
-                if (paint) {
-                    const int left = r.left + blockrows::chipPad() + (p.icon ? blockrows::chipIconW() : 0);
-                    blockrows::drawChip(c, toRect(r), r.contains(mouse_) && !drag_.dragging(), dim, false, ref == sel_ && chip == focus_);
-                    if (p.icon) blockrows::drawChipIcon(c, toRect(r), p.icon);
-                    c.text({left, r.top, r.right - blockrows::chipPad(), r.bottom}, p.text, dim ? kFaint : kTrigBlue, draw::kMiddle | draw::kEllipsis);
-                    chips_.push_back({ref, r, p.edit, p.step});
-                }
-                x += c.measure(L" "), ++chip;
-            } else {
-                for (size_t from = 0; from < p.text.size();) {
-                    const size_t to = std::min(p.text.find(L' ', from), p.text.size());
-                    const std::wstring t = p.text.substr(from, to - from);
-                    if (t == L"," && x > x0) x -= c.measure(L" ");
-                    const draw::Rect r = place(std::min(c.measure(t), w));
-                    if (paint) c.text(r, t, dim ? kFaint : kText, draw::kMiddle | draw::kEllipsis);
-                    x += c.measure(L" "), from = to + 1;
-                }
-            }
-            if (p.bold) c.setFont(was);
-        }
-        return y + lineH - y0;
+        int chips = 0;
+        return blockrows::sentence(c, all, x0, y0, w, [&](const Part&, draw::Rect r, const std::wstring& t) {
+            if (paint) c.text(r, t, dim ? kFaint : kText, draw::kMiddle | draw::kEllipsis);
+        }, [&](const Part& p, draw::Rect r) {
+            const int chip = chips++;
+            if (!paint) return;
+            const int left = r.left + blockrows::chipPad() + (p.icon ? blockrows::chipIconW() : 0);
+            blockrows::drawChip(c, toRect(r), r.contains(mouse_) && !drag_.dragging(), dim, false, ref == sel_ && chip == focus_);
+            if (p.icon) blockrows::drawChipIcon(c, toRect(r), p.icon);
+            c.text({left, r.top, r.right - blockrows::chipPad(), r.bottom}, p.text, dim ? kFaint : kTrigBlue, draw::kMiddle | draw::kEllipsis);
+            chips_.push_back({ref, r, p.edit, p.step});
+        });
     }
 
     static const char* datOf(const Effect& e) { return e.kind == K::Upgrade ? "upgrades" : e.kind == K::Tech ? "techdata" : e.kind == K::Other ? nullptr : "units"; }

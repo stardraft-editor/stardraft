@@ -89,6 +89,9 @@ struct ExprPart {
         Number,   // `number`
         Word,     // a number that the game has (`word`; its values are in `parts`)
         Text,     // the rest: a calculation, or a form that has no other kind
+        // Only in aice's scripts (stardraft/iscript.h):
+        Default,  // a condition or a number (`parts`), and what counts when the unit that it names is gone
+        Sum,      // a word and a number (`parts`) with + or - (`word`)
     };
     Kind kind = Kind::Text;
     size_t from = 0, to = 0;         // with its ( ) and its !

@@ -1,0 +1,67 @@
+# Marine
+.headerstart
+IsId 78
+Type 12
+Init MarineInit
+Death MarineDeath
+GndAttkInit MarineAttack
+Walking MarineWalking
+SpecialState1 MarineSpecial
+.headerend
+
+MarineInit:
+	playfram 0
+	set if_uninit spritelocal shots = 0
+	set global spawns = 0
+	set spritelocal unit healer = null
+MarineWait:
+	wait 1
+	goto MarineWait
+
+MarineAttack:
+	set shots = shots + 1   # one more
+	if shots >= 3 && hitpoints < 10240 goto MarineHeal
+	if (unit.target.hitpoints < 2560 default false) || cloaked call MarineShow
+	wait 1
+	fireweapon 0
+	gotorepeatattk
+	goto MarineWait
+
+MarineHeal:
+	set shots = 0
+	set unit.hitpoints = unit.hitpoints + 1280
+	create_sprite 236 flingy.position_x flingy.position_y - 20 player 4
+	create_unit 40 (unit.target.position_x default flingy.position_x) (unit.target.position_y default flingy.position_y) player with {
+		# the new unit's own
+		shots = shots * 2
+	}
+	imgol_on unit.target 239 0 (-8)
+	goto MarineWait
+
+MarineShow:
+	print Target has {unit.target.hitpoints default 0} points
+	return
+
+MarineWalking:
+	issue_order 6 unit.order_target_x unit.order_target_y
+	fireweapon_at unit.target 5
+	give_unit unit.target 11
+	transform unit 1
+	hide_unit unit
+	show_unit unit
+	set_flag unit.flags 0x4
+	clear_flag unit.target.flags 0x4
+	set game.deaths(player, 0) = kills * 2
+	set healer = unit.target
+	playfram 17 * 2
+	goto MarineWait
+
+MarineSpecial:
+	print_stat_txt FIRST_UNIT_STRING
+	if has(unit.target) goto MarineWait
+	if frame_count / 24 % 2 == 0 goto MarineWait
+	goto MarineWait
+
+MarineDeath:
+	wait 1
+	end

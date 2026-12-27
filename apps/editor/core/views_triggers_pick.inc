@@ -21,6 +21,7 @@ const char* const kFavoriteCategory = "\x01" "Favorites";
 // Other words that find a block (TRG-154): the words people type for it that are not in its title. A typed word that is
 // one of them puts the block first, before the titles that start with it.
 std::wstring blockAliases(const std::string& id) {
+    if (id.starts_with("step.")) return widen(id.substr(5));  // (a step of an animation script: the name of its command)
     // The classic triggers' names (StarEdit's) of the blocks with another title.
     static const std::map<std::string, const wchar_t*> words = {
         {"cond.anyof", L"or|either"},
@@ -117,6 +118,22 @@ void setFavoriteBlock(const TriggerDef& d, bool on) {
 // The category each picker (actions, conditions) last showed, while StarDraft runs.
 std::string gLastBlockCategory[2];
 
+// What a picker shows: the blocks of the triggers, or others that look as they do (the steps of a mod's animation scripts).
+struct BlockPickSet {
+    std::vector<const TriggerDef*> blocks;  // in the order of Everything
+    std::vector<std::string> categories;
+    std::vector<std::string>* recent;  // the ids that were added last
+    std::string* last;                 // the category that it showed last
+    const wchar_t *search, *add;
+};
+inline BlockPickSet triggerPickSet(bool condition) {
+    BlockPickSet s{{}, TriggerDef::listedCategories(condition ? 0 : 1), &gRecentBlocks, &gLastBlockCategory[condition], condition ? L"Search conditions" : L"Search actions",
+                   condition ? L"Add condition" : L"Add action"};
+    for (const TriggerDef* d : TriggerDef::listed())
+        if (d->listKind() == (condition ? 0 : 1)) s.blocks.push_back(d);
+    return s;
+}
+
 std::wstring trigTypeNote(const TriggerParam& p) {
     if (p.type == "ValueOf:type") return tr(L"a value of the variable's type");
     if (p.type.rfind("ValueOf:", 0) == 0) return tr(L"a value of the property's type");
@@ -148,22 +165,19 @@ struct BlockPickList final : stardraft::kit::ListView {
 
 class BlockPickView final : public draw::View {
 public:
-    BlockPickView(BlockPickHost& host, bool condition, const std::string& startCategory, const std::wstring& search) : host_(host), condition_(condition) {
+    BlockPickView(BlockPickHost& host, BlockPickSet set, const std::string& startCategory, const std::wstring& search) : host_(host), set_(std::move(set)) {
         categories_.push_back("");
         categories_.push_back(kFavoriteCategory);
-        const bool anyRecent = std::any_of(gRecentBlocks.begin(), gRecentBlocks.end(), [&](const std::string& id) {
-            const TriggerDef* d = TriggerDef::find(id);
-            return d && !d->value && d->condition == condition;
-        });
+        const bool anyRecent = std::any_of(listed_.begin(), listed_.end(), [&](const TriggerDef* d) { return std::find(set_.recent->begin(), set_.recent->end(), d->id) != set_.recent->end(); });
         if (anyRecent) categories_.push_back(kRecentCategory);
-        for (const auto& c : TriggerDef::listedCategories(condition ? 0 : 1)) categories_.push_back(c);
+        for (const auto& c : set_.categories) categories_.push_back(c);
         for (const std::string& cn : categories_) {  // how many blocks each shows
             int count = 0;
-            for (const TriggerDef* def : listed_) count += def->listKind() == (condition ? 0 : 1) && (cn.empty() || def->category == cn);
+            for (const TriggerDef* def : listed_) count += (cn.empty() || def->category == cn);
             counts_.push_back(count);
         }
 
-        search_.setPlaceholder(condition ? L"Search conditions" : L"Search actions");
+        search_.setPlaceholder(set_.search);
         search_.field().setPlain(true);  // (the native edit had no frame: the row's icon and the line under it are its look)
         search_.onChange = [this] { fill(true); };
         cats_.setRowHeight(blockPickLayout::kCatRowH);
@@ -191,7 +205,7 @@ public:
             shellMenuAt(blocks_, p, {menuItem(1, isFavoriteBlock(*d) ? tr(L"&Remove from favorites") : tr(L"&Add to favorites"), L"Ctrl+D")}, widen(d->title),
                         [this, d](int) { toggleFavorite(*d); });
         };
-        add_.setText(condition ? L"Add condition" : L"Add action");
+        add_.setText(set_.add);
         add_.setTone(stardraft::kit::Tone::Primary);  // (the native default button)
         add_.onClick = [this] { choose(); };
         cancel_.setText(L"Cancel");
@@ -204,7 +218,7 @@ public:
         add(cancel_, {0, 0, 0, 0});
 
         int start = 0;
-        const std::string& want = startCategory.empty() ? gLastBlockCategory[condition] : startCategory;  // else the last one used
+        const std::string& want = startCategory.empty() ? *set_.last : startCategory;  // else the last one used
         for (size_t i = 0; i < categories_.size(); ++i)
             if (!want.empty() && categories_[i] == want) start = int(i);
         cats_.selectOnly(start);
@@ -352,15 +366,14 @@ private:
     void fill(bool best = false) {  // (best: a typed search selects its first row, else the selected block stays)
         const int cat = cats_.cursor();
         const std::string category = cat > 0 && cat < int(categories_.size()) ? categories_[size_t(cat)] : "";
-        gLastBlockCategory[condition_] = category;  // opens there next time
+        *set_.last = category;  // opens there next time
         const std::vector<std::wstring> ws = words();
         const std::string selId = selected() ? selected()->id : std::string();
         shown_.clear();
         for (const TriggerDef* def : listed_) {
             const TriggerDef& d = *def;
-            if (d.listKind() != (condition_ ? 0 : 1)) continue;
             const bool recent = category == kRecentCategory, favorite = category == kFavoriteCategory;
-            if (recent && ws.empty() && std::find(gRecentBlocks.begin(), gRecentBlocks.end(), d.id) == gRecentBlocks.end()) continue;
+            if (recent && ws.empty() && std::find(set_.recent->begin(), set_.recent->end(), d.id) == set_.recent->end()) continue;
             if (favorite && ws.empty() && !isFavoriteBlock(d)) continue;
             if (!recent && !favorite && !category.empty() && ws.empty() && d.category != category) continue;
             std::wstring hay = widen(d.title + " " + d.sentence + " " + d.category + " " + d.docs) + L" " + tr(widen(d.title)) + L" " + widen(trigSentence(d.sentence)) + L" " + blockAliases(d.id);
@@ -381,8 +394,8 @@ private:
             std::stable_sort(shown_.begin(), shown_.end(), [&](const TriggerDef* a, const TriggerDef* b) { return rank(a) < rank(b); });
         }
         if (category == kRecentCategory && ws.empty())
-            std::stable_sort(shown_.begin(), shown_.end(), [](const TriggerDef* a, const TriggerDef* b) {
-                return std::find(gRecentBlocks.begin(), gRecentBlocks.end(), a->id) < std::find(gRecentBlocks.begin(), gRecentBlocks.end(), b->id);
+            std::stable_sort(shown_.begin(), shown_.end(), [&all = *set_.recent](const TriggerDef* a, const TriggerDef* b) {
+                return std::find(all.begin(), all.end(), a->id) < std::find(all.begin(), all.end(), b->id);
             });
         int sel = 0;
         for (size_t i = 0; i < shown_.size() && !best; ++i)
@@ -416,11 +429,11 @@ private:
             const draw::Font of = c.setFont(c.font(kitpaint::smallFontDesc()));
             const bool favorites = cn == kFavoriteCategory;  // (its number changes while the picker is open)
             const std::wstring count = std::to_wstring(!favorites ? counts_[size_t(i)] : int(std::count_if(listed_.begin(), listed_.end(), [&](const TriggerDef* d) {
-                return d->listKind() == (condition_ ? 0 : 1) && isFavoriteBlock(*d);
+                return isFavoriteBlock(*d);
             })));
             c.text(r, count, kDim, draw::kRight | draw::kMiddle);
             if (std::any_of(listed_.begin(), listed_.end(), [&](const TriggerDef* d) {
-                    return !d->own && d->listKind() == (condition_ ? 0 : 1) && (cn.empty() || d->category == cn) && !seenBlocks().count(d->id);
+                    return !d->own && (cn.empty() || d->category == cn) && !seenBlocks().count(d->id);
                 }))
                 unseenDot(c, r.right - c.measure(count) - scale(12), (r.top + r.bottom) / 2);
             c.setFont(of);
@@ -479,10 +492,10 @@ private:
     }
 
     BlockPickHost& host_;
-    bool condition_ = false;
+    BlockPickSet set_;
     std::vector<std::string> categories_;  // "" first: all
     std::vector<int> counts_;              // the blocks of each category
-    std::vector<const TriggerDef*> listed_ = TriggerDef::listed();
+    std::vector<const TriggerDef*> listed_ = set_.blocks;
     std::vector<const TriggerDef*> shown_;
     SearchBox search_;
     stardraft::kit::ListView cats_;
@@ -495,14 +508,14 @@ private:
 
 // Runs the picker from `from` (the program's anchor view) in a window of `size` (its client area). Returns the picked
 // block's id, or "" when it was canceled. `shown` is the picker while it is open (the self-tests reach it there).
-inline std::string runBlockPicker(draw::View& from, BlockPickHost& host, bool condition, const std::string& startCategory, const std::wstring& search,
+inline std::string runBlockPicker(draw::View& from, BlockPickHost& host, const BlockPickSet& set, const std::string& startCategory, const std::wstring& search,
                                   draw::Point size, bool focusSearch, BlockPickView*& shown, std::function<void()> onOpen = {}) {
     draw::Host* h = from.host();
     if (!h) return "";
-    BlockPickView view(host, condition, startCategory, search);
+    BlockPickView view(host, set, startCategory, search);
     view.focusSearch = focusSearch, view.onOpen = std::move(onOpen);
     shown = &view;
-    h->runModal(from, view, draw::WindowSpec{draw::WindowKind::Dialog, draw::Rect{0, 0, size.x, size.y}, condition ? L"Add condition" : L"Add action", true});
+    h->runModal(from, view, draw::WindowSpec{draw::WindowKind::Dialog, draw::Rect{0, 0, size.x, size.y}, set.add, true});
     shown = nullptr;
     return view.picked() ? view.result() : std::string();
 }

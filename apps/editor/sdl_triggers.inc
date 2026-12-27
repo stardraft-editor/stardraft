@@ -45,7 +45,7 @@ void sdlTrigPaneHelp() {
 // --- The block picker's host (core/views_triggers_pick.inc) ------------------------------------------------------------
 
 struct SdlBlockPickHost final : BlockPickHost {
-    void help(const std::string& id) override { sdlShowBlockHelp(id); }
+    void help(const std::string& id) override { id.starts_with("step.") ? shellShowHelp("iscript-bin") : sdlShowBlockHelp(id); }
 };
 SdlBlockPickHost gSdlBlockPickHost;
 BlockPickView* gSdlBlockPick = nullptr;  // the picker while it is open
@@ -59,7 +59,10 @@ draw::Point sdlBlockPickSize() {
 
 std::string showBlockPicker(bool condition, const std::string& startCategory, const std::wstring& search) {
     if (!gRoot) return "";
-    return runBlockPicker(*gRoot, gSdlBlockPickHost, condition, startCategory, search, sdlBlockPickSize(), true, gSdlBlockPick);
+    return runBlockPicker(*gRoot, gSdlBlockPickHost, triggerPickSet(condition), startCategory, search, sdlBlockPickSize(), true, gSdlBlockPick);
+}
+std::string showStepPicker(const BlockPickSet& steps) {  // (sdl_data_scripts.inc)
+    return gRoot ? runBlockPicker(*gRoot, gSdlBlockPickHost, steps, "", L"", sdlBlockPickSize(), true, gSdlBlockPick) : "";
 }
 
 // --- The pane's host (core/views_triggers_pane.inc: TrigPaneHost) ------------------------------------------------------

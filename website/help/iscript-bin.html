@@ -116,6 +116,18 @@
 <li>The bytes 0x0C, 0x3E and 0x43 are not opcodes: the game skips them as one byte each.</li>
 <li>IDs past the ends of the tables: an image of 999 or more, a sprite of 517 or more, a frame past the GRP's frames, <code>useweapon</code> 131 to 255, <code>setspawnframe</code> above 31, a sound past sfxdata.dat. The game reads past its tables. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
+<h2 id="steps-in-a-mod">Steps in a mod</h2>
+<p>In a mod, the IScript tab of the Data workspace shows an animation as steps. A step works like an action of a trigger: click a value to change it, drag a step to move it, and use Add step (Q) for a new one. The text of the script is at the right.</p>
+<p>These steps need the plugin aice. StarDraft asks whether to turn it on.</p>
+<ul>
+<li><strong>If</strong>: goes to a label when its conditions are true. Click "and" to make it "or". The next steps run when the conditions are false.</li>
+<li><strong>Change value</strong>: changes a variable or a value of the unit, of its target or of another unit that it knows. New variable is in the list of values. A variable is for each sprite or for the whole game.</li>
+<li><strong>Create unit</strong>, <strong>Create sprite</strong>, <strong>Add image on top of unit</strong>: a position is a place (the unit, its target) and a distance from it in pixels.</li>
+<li><strong>Give order</strong>, <strong>Give unit to player</strong>, <strong>Change unit type</strong>, <strong>Hide unit</strong>, <strong>Show unit</strong>, <strong>Fire any weapon</strong>, <strong>Print</strong>.</li>
+</ul>
+<p>An ability of your own is usually these steps in an attack animation: change a variable by 1, an If that goes to a label when the variable is high enough, and at that label the effect and a step that sets the variable to 0.</p>
+<p>A value of a target needs a target. When there is none, the condition is false, unless it says "or no unit".</p>
+<p>The picture beside the steps does not play the steps of aice. Start the mod to see them.</p>
 <h2 id="opcodes">Opcodes</h2>
 <p>Argument sizes: B = 1 byte, W = 2 bytes, L = a position in iscript.bin (2 bytes). "Needs a unit": the opcode stops the game in an image with no unit (see <a href="#values-that-stop-the-game">Values that stop the game</a>).</p>
 <table>

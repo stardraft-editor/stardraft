@@ -308,6 +308,7 @@ void checkScripts(const GameMod& mod, const GameData& game, const ModFolderFiles
         gReaders["iscript"].note = std::to_string(ids.size()) + " scripts, " + std::to_string(made.size()) + " bytes compiled" + (made.size() > 65535 ? " (aice takes 65535)" : "");
         const std::set<int> once(ids.begin(), ids.end());
         if (once.size() != ids.size()) problem("iscript", "iscript.txt", std::to_string(ids.size() - once.size()) + " IDs are there more than once");
+        const iscript::Variables vars = t.variables();
         int raw = 0, noCopy = 0;
         for (const int id : once)
             with("iscript steps", "IsId " + std::to_string(id), [&] {
@@ -316,10 +317,11 @@ void checkScripts(const GameMod& mod, const GameData& game, const ModFolderFiles
                 if (!steps.set(one, true)) return problem("iscript steps", "IsId " + std::to_string(id), "has no steps");
                 noCopy += !steps.canCopy();
                 for (int a = 0; a < int(iscript::animations().size()); ++a)
-                    for (const auto& step : steps.flow(a)) raw += step.kind == iscript::Steps::Step::Raw;
+                    for (const auto& step : steps.flow(a)) raw += step.kind == iscript::Steps::Step::Raw && (iscript::pluginLine(step.raw, vars).op.empty() || !iscript::pluginLine(step.raw, vars).problem.empty());
                 Bytes single;
                 std::vector<iscript::Problem> bad;
-                if (ok && !iscript::compile(one, true, single, bad))
+                const iscript::Variables others = t.variables(id);
+                if (ok && !iscript::compile(one, true, single, bad, nullptr, &others))
                     problem("iscript steps", "IsId " + std::to_string(id), "does not compile alone: " + (bad.empty() ? std::string("no reason") : "line " + std::to_string(bad[0].line) + ": " + bad[0].text));
             });
         gReaders["iscript steps"].note = std::to_string(raw) + " steps only as text, " + std::to_string(noCopy) + " scripts with blocks";

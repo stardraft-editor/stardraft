@@ -263,7 +263,7 @@ add_library(stardraft
     src/eud_project.cpp
     src/project_build.cpp
     src/dat_edit.cpp
-    src/game_mod.cpp src/mod_text.cpp src/anim_file.cpp src/mod_art.cpp src/mod_files.cpp src/mod_languages.cpp src/mod_campaign.cpp src/mod_changes.cpp src/mission_story.cpp src/mission_choices.cpp src/mission_map.cpp src/ui_screen.cpp src/firegraft.cpp src/dat_extended.cpp src/mod_loader.cpp src/mod_plugins.cpp src/iscript.cpp src/mod_data.cpp src/sfx_list.cpp
+    src/game_mod.cpp src/mod_text.cpp src/anim_file.cpp src/mod_art.cpp src/mod_files.cpp src/mod_languages.cpp src/mod_campaign.cpp src/mod_changes.cpp src/mission_story.cpp src/mission_choices.cpp src/mission_map.cpp src/ui_screen.cpp src/firegraft.cpp src/dat_extended.cpp src/mod_loader.cpp src/mod_plugins.cpp src/iscript.cpp src/iscript_plugin.cpp src/mod_data.cpp src/sfx_list.cpp
     src/dat_preview.cpp
     src/dat_extras.cpp
     src/wireframes.cpp src/mod_wires.cpp src/mod_interface.cpp

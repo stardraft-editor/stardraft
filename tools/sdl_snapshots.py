@@ -66,6 +66,7 @@ LENS = ["--gamemod", "{newdir}", "--data", "units:0", "--box", "0", "--click", "
         "--click", "240,153", "--type", "hydralisk", "--click", "240,188", "--click", "620,337", "--type", "3", "--key", "Enter", "--click", "31,133"] + LONG
 LENSFULL = LENS[:12] + ["--click", "240,188"] + ["--key", "Down"] * 205 + ["--click", "31,133"] + LONG + ["--click", "250,175", "--click", "788,157"] + LONG + ["--click", "900,229", "--wait", "500", "--click", "240,250", "--wait", "500"]
 # The same page of a mod with a mission list of its own; a question gets its first button.
+AICE = ["--gamemod", "{aicemod}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150"]
 LANGMOD = ["{langmod}" if x == "{newdir}" else x for x in STORY] + ["--box", "0"]
 LISTMOD = ["{listmod}" if x == "{newdir}" else x for x in STORY] + ["--box", "0"]
 # The Settings tab of the first Terran mission, in a mod with settings of every kind: the mission has none, or some of its own.
@@ -455,6 +456,7 @@ CASES += [
     ("dialog-valuepop", ["--dialog", "valuepop"], ""),
     ("dialog-valuepop-number", ["--dialog", "valuepop:number"], ""),
     ("dialog-blockpick", ["--dialog", "blockpick", "--size", "1266x861"], "data"),
+    ("dialog-steppick", ["--dialog", "blockpick:step", "--size", "1266x861"], "data"),  # Add step of an animation script
     ("dialog-options-light", ["--dialog", "options", "--size", "720x480", "--theme", "light"], ""),
     ("map-log", ["--log"], "map"),
     # The Log in a narrow window: a long line wraps, its following lines start right of the time. Then its Clear button.
@@ -1245,7 +1247,7 @@ CASES += [
     # The script's text at the right: typed and compiled (Ctrl+Enter); one with an error stays, and is not lost by a click on another script.
     ("mod-scripts-text", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1850,500", "--key", "Ctrl+Home", "--type", "# Mine", "--key", "Enter", "--key", "Ctrl+Enter"], "data"),
     ("mod-scripts-error", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1850,500", "--key", "Ctrl+End", "--type", "nothing 5", "--key", "Enter", "--click", "200,1064", "--wait", "500", "--click", "200,1090", "--wait", "500"], "data"),
-    ("mod-scripts-opcode", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--click", "420,959", "--type", "imgulnext", "--key", "Enter"], "data"),
+    ("mod-scripts-opcode", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--click", "470,406", "--type", "imgulnext", "--key", "Enter"], "data"),
     # The choices of a mission, as cards with blocks (SCR-258 to SCR-261): shown, made for a mission that has none, a value turned by the wheel and a
     # choice copied, blocks dragged and pasted in another choice with an undo, the list of actions, and the place of a unit on the map.
     ("mod-choices", LISTMOD + ["--click", "250,306", "--click", "645,157"] + ["--wait", "500"], "data"),
@@ -1335,19 +1337,41 @@ CASES += [
      ["--click", "1500,700", "--key", "Ctrl+A", "--type", "\ub0b4 \uac83", "--click", "700,1000"] + LONG + ["--click", "1604,160:Pick0"] + LONG, "data"),
     ("mod-campaign-menu", LISTMOD + ["--rclick", "250,306"], "data"),
     ("mod-new", ["--pick", "{newdir}", "--command", "mod.new"], "data"),
-    ("mod-scripts", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--click", "605,487", "--type", "7", "--key", "Tab", "--type", "9", "--key", "Enter"], "data"),
-    ("mod-scripts-wheel", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--wheel", "640,435,0,-1", "--wheel", "605,487,0,1", "--wheel", "605,487,0,1:Shift", "--move", "640,877"], "data"),
-    ("mod-scripts-menu", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--click", "450,461:Menu0", "--click", "450,487:Menu-1"], "data"),
-    ("mod-scripts-keys", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--click", "460,461", "--key", "Ctrl+X", "--key", "Alt+Down", "--key", "Ctrl+V", "--key", "Ctrl+D", "--key", "Del"], "data"),
+    ("mod-scripts", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--click", "478,593", "--type", "7", "--key", "Enter", "--click", "540,691", "--type", "9", "--key", "Enter"], "data"),
+    ("mod-scripts-wheel", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--wheel", "555,495,0,-1", "--wheel", "478,642,0,1", "--wheel", "478,642,0,1:Shift", "--move", "640,642"], "data"),
+    ("mod-scripts-menu", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--click", "700,544:Menu0", "--click", "700,593:Menu-1"], "data"),
+    ("mod-scripts-keys", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--click", "700,544", "--key", "Ctrl+X", "--key", "Alt+Down", "--key", "Ctrl+V", "--key", "Ctrl+D", "--key", "Del"], "data"),
     ("mod-scripts-units", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,274", "--move", "640,591"], "data"),
-    ("mod-scripts-open", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--click", "450,877", "--move", "640,877", "--click", "738,877"], "data"),
-    ("mod-scripts-label", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--popclick", "498,959"], "data"),
-    ("mod-scripts-frame", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--click", "460,461", "--click", "1093,755"], "data"),
+    ("mod-scripts-open", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--click", "700,495"] + ["--key", "Down"] * 17 + ["--move", "640,1042", "--click", "968,1042"], "data"),
+    ("mod-scripts-label", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--click", "700,357", "--popclick", "470,406"], "data"),
+    ("mod-scripts-frame", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--click", "700,544", "--click", "1093,755"], "data"),
     ("mod-scripts-wait", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--drag", "1121,640-1193,640"], "data"),
     ("mod-scripts-undo", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--drag", "1121,640-1193,640", "--key", "Ctrl+Z"], "data"),
-    ("mod-scripts-move", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--drag", "391,461-391,545"], "data"),
-    ("mod-scripts-add", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--click", "420,959:Pick2"], "data"),
-    ("mod-scripts-remove", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--move", "990,461", "--click", "1021,461"], "data"),
+    ("mod-scripts-move", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--drag", "700,544-700,660"], "data"),
+    ("mod-scripts-add", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--click", "470,406", "--type", "x offset", "--key", "Enter"], "data"),
+    ("mod-scripts-remove", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--move", "700,544", "--click", "1016,544"], "data"),
+    # The commands of the plugin aice as steps (SCR-310 to SCR-319; {aicemod}: a copy of tools/tests/data/aice-mod).
+    ("mod-scripts-plugin", AICE + ["--click", "740,239:Pick2"], "data"),
+    ("mod-scripts-plugin-walk", AICE + ["--click", "740,239:Pick3"], "data"),
+    # A number typed, then the next one with Tab; the wheel over a comparison and a number; an entry, a position and an owner from their lists.
+    ("mod-scripts-plugin-values", AICE + ["--click", "740,239:Pick2", "--click", "772,957", "--type", "3", "--key", "Tab", "--wait", "200", "--type", "-16", "--key", "Enter", "--wheel", "518,432,0,1", "--wheel", "598,908,0,1",
+                                  "--click", "544,1028:Pick0", "--click", "656,1028:Pick2", "--click", "540,623:Pick7", "--move", "700,432"], "data"),
+    # A formula in its box, and one that aice does not read: nothing changes.
+    ("mod-scripts-plugin-formula", AICE + ["--click", "740,239:Pick2", "--click", "555,432", "--type", "kills + 1", "--key", "Enter", "--click", "598,908", "--type", "kils", "--key", "Enter", "--key", "Esc"], "data"),
+    ("mod-scripts-plugin-box", AICE + ["--click", "740,239:Pick2", "--move", "565,1050", "--popclick", "565,1050"], "data"),
+    # Conditions: one more, the join, and one less.
+    ("mod-scripts-plugin-if", AICE + ["--click", "740,239:Pick2", "--move", "700,432", "--click", "944,432", "--type", "Burrowed", "--key", "Enter", "--click", "455,454:Pick1", "--move", "800,454", "--click", "1018,454"], "data"),
+    # New steps from the list; an if asks where it goes. Undo.
+    ("mod-scripts-plugin-add", AICE + ["--click", "740,239:Pick3", "--click", "900,383", "--click", "470,966", "--type", "create unit", "--key", "Enter", "--type", "marine", "--key", "Enter",
+                               "--click", "470,1015", "--type", "change value", "--key", "Enter", "--type", "stim", "--key", "Enter"], "data"),
+    ("mod-scripts-plugin-undo", AICE + ["--click", "740,239:Pick2", "--click", "555,432", "--type", "5", "--key", "Enter", "--key", "Ctrl+Z"], "data"),
+    ("mod-scripts-plugin-variables", AICE + ["--click", "740,239:Pick2", "--popclick", "504,383"], "data"),
+    # Several steps: marked and copied as one; a label goes to its steps.
+    ("mod-scripts-plugin-several", AICE + ["--click", "740,239:Pick2", "--click", "700,383", "--key", "Shift+Down", "--key", "Ctrl+D"], "data"),
+    ("mod-scripts-plugin-jump", AICE + ["--click", "740,239:Pick2", "--click", "689,454"], "data"),
+    # With no plugin: a step that needs it turns it on (--box 0: yes).
+    ("mod-scripts-plugin-on", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--click", "470,406", "--type", "hide unit", "--key", "Enter", "--type", "own", "--key", "Enter"], "data"),
+    ("mod-scripts-plugin-off", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "1", "--size", "2040x1150", "--click", "1500,246", "--click", "470,406", "--type", "hide unit", "--key", "Enter"], "data"),
     ("mod-scripts-anim", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "740,239:Pick12"], "data"),
     # The overlay positions of an image: a point dragged, a number typed, a point that comes on (then one Undo); all frames, then Reset.
     ("mod-overlays", ["--gamemod", "{newdir}", "--data", "images:275:700", "--box", "0", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--drag", "446,861-480,880",
@@ -7610,9 +7634,18 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "mod-scripts-frame": check_iscript("| setfldirect 0 | playfram 0 | wait 2 | playfram 0xDE"),
           "mod-scripts-wait": check_iscript("| playfram 0xDD | wait 5 | playfram 0xDE"),
           "mod-scripts-undo": check_iscript("| playfram 0xDD | wait 2 | playfram 0xDE", 0, 1),
-          "mod-scripts-move": check_iscript("| setfldirect 0 | wait 2 | playfram 0xDE | wait 2 | playfram 0xDD | playfram 0xDF"),
-          "mod-scripts-add": check_iscript("| wait 1 | sethorpos 0 | end"),
+          "mod-scripts-move": check_iscript("| setfldirect 0 | wait 2 | playfram 0xDE | playfram 0xDD | wait 2 | playfram 0xDF"),
+          "mod-scripts-add": check_iscript("step 2 | MarineDeath | playsndbtwn 276 277 | sethorpos 0 | MarineDeathInit |"),
           "mod-scripts-remove": check_iscript("| setfldirect 0 | wait 2 | playfram 0xDE"),
+          "mod-scripts-plugin-values": check_iscript("| set unit.hitpoints = unit.hitpoints + 1536 | create_sprite 236 flingy.position_x + 3 flingy.position_y - 16 player 4 | create_unit 0 (unit.order_target_x) unit.order_target_y player with", 7),
+          "mod-scripts-plugin-formula": check_iscript("| if shots >= kills + 1 && hitpoints < 10240 goto MarineHeal |"),
+          "mod-scripts-plugin-if": check_iscript("| if shots >= 3 || burrowed goto MarineHeal |", 3),
+          "mod-scripts-plugin-add": check_iscript("| create_unit 0 flingy.position_x flingy.position_y player | set unit.stim_timer = 0 | fireweapon_at unit.target 5", 2),
+          "mod-scripts-plugin-undo": check_iscript("| if shots >= 3 && hitpoints < 10240 goto MarineHeal |", 0, 1),
+          "mod-scripts-plugin-several": check_iscript("| set shots = shots + 1 | if shots >= 3 && hitpoints < 10240 goto MarineHeal | set shots = shots + 1 | if shots >= 3 && hitpoints < 10240 goto MarineHeal |"),
+          "mod-scripts-plugin-jump": check_iscript("Ground attack, 21 steps, step 8 |", 0),
+          "mod-scripts-plugin-on": check_iscript("| playsndbtwn 276 277 | hide_unit unit | MarineDeathInit |"),
+          "mod-scripts-plugin-off": check_iscript("| playsndbtwn 276 277 | MarineDeathInit |", 0),
           "mod-scripts-anim": check_iscript("Unused 2, 4 steps, step -1 | MarineUnused2 | playfram 0 | wait 2 | goto MarineUnused2"),
           "mod-public": check_no_mod("mod: not open"), "map-mod-public": check_no_mod("map mod: none"),
           "dialog-options-public": check_dev_features(False), "dialog-options-public-theme": check_dev_features(False),
@@ -9501,6 +9534,9 @@ def main():
             with open(os.path.join(fitmod, "samase", "mtl_campaign.ini"), "wb") as f:
                 f.write(b"[terran]\r\nmap = 57, 49, terran\r\nmap = 58, 33, terran\r\n")
         langmod = os.path.join(a.out, name + "-langmod")  # {langmod}: a mod with texts for all languages, and Korean, Russian and Chinese ones
+        aicemod = os.path.join(a.out, name + "-aicemod")  # {aicemod}: a mod with the plugin aice and one script with its commands
+        if any("{aicemod}" in x for x in args):
+            shutil.copytree(os.path.join(ROOT, "tools", "tests", "data", "aice-mod"), aicemod, dirs_exist_ok=True)
         if any("{langmod}" in x for x in args):
             shutil.copytree(os.path.join(ROOT, "tools", "tests", "data", "lang-mod"), langmod, dirs_exist_ok=True)
         screenmod = os.path.join(a.out, name + "-screenmod")  # {screenmod}: a mod whose main menu has two controls
@@ -9521,7 +9557,7 @@ def main():
             os.makedirs(os.path.join(brokenmod, "campaign", "terran", "terran01", "samase"), exist_ok=True)
             with open(os.path.join(brokenmod, "campaign", "terran", "terran01", "samase", "mtl_map.ini"), "wb") as f:
                 f.write("[timers]\r\nstim = 5\r\n".encode("utf-16"))
-        paths = dict(brokenmod=brokenmod, missionmod=missionmod, lightmod=lightmod, fitmod=fitmod, screenmod=screenmod, langmod=langmod, setmod=setmod, listmod=listmod, agents=agents, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
+        paths = dict(brokenmod=brokenmod, missionmod=missionmod, lightmod=lightmod, fitmod=fitmod, screenmod=screenmod, langmod=langmod, aicemod=aicemod, setmod=setmod, listmod=listmod, agents=agents, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
                      kodir=kodir, wav=wav, shotpcx=shotpcx, musicwav=musicwav, dotpng=dotpng, wirepng=wirepng, komusicwav=komusicwav, kodotpng=kodotpng, release=release, oldsettings=oldsettings, legacyhive=legacyhive, pfdir=pfdir,
                      releaseold=releaseold, symmetrystartsettings=symmetrystartsettings, nosnapsettings=nosnapsettings, sdsettings=sdsettings, keyssettings=keyssettings, simfieldsettings=simfieldsettings, simgassettings=simgassettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s,
                      campaign=campaign, campaignmap=os.path.join(campaign, "source", "Mission 1" + (os.path.splitext(a.map or "")[1] or ".scx")), campaignmissing=campaignmissing, timers=os.path.join(timers, "project.stardraft"), typed=os.path.join(typed, "project.stardraft"), defense=os.path.join(defense, "project.stardraft"), ownorder=os.path.join(ownorder, "project.stardraft"),

@@ -239,7 +239,7 @@ bool shellEditValueBelow(stardraft::draw::View& v, stardraft::draw::Rect field, 
 // The value pop-out of `spec` under `field` (a part of the view `v`, in its coordinates): a trigger value's number, text,
 // code or text with values (core/views_value_pop.inc). True and `out` when applied.
 struct ValuePopSpec;
-bool shellEditValue(stardraft::draw::View& v, stardraft::draw::Rect field, const ValuePopSpec& spec, std::string& out);
+bool shellEditValue(stardraft::draw::View& v, stardraft::draw::Rect field, const ValuePopSpec& spec, std::string& out, int* advance = nullptr);  // (advance: 1 or -1, Tab or Shift+Tab applied it)
 // A text the game shows (its bytes, with the color codes) in the value pop-out's game text mode (the colors, Preview
 // and Raw) under `field`. False: Cancel, or the same text. `typedTags`: a "<04>" that `text` has typed out opens as the
 // color code (OK then changes the text).
