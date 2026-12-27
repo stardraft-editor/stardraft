@@ -840,7 +840,7 @@ std::vector<std::string> waitlessLoops(const Script& s) {
     // in it: a circle in it has no wait)
     auto waits = [](const Command& c) {
         if (c.op == 0x02) return !c.args.empty() && c.args[0] > 0;
-        if (c.op == 0x0E) return true;  // (attack_do: waits until the group attacks)
+        if (c.op == 0x0E || c.op == 0x4C) return true;  // (attack_do: waits until the group attacks; train: until the units are there)
         const CommandInfo* ci = command(c.op);
         if (!ci) return false;
         if (*ci->plugin)  // (aise: "wait until at least")

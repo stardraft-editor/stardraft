@@ -96,8 +96,9 @@ the workspace is only for a project.
   Attack whose list has one. An If or By enemy race counts only when each of its lists has a wait. The `wait_*` commands do
   not count. Without a wait, the build fails ("the AI never lets the game go on").
 - AIS-35a: After a compile, the built commands are checked for a loop with no wait (`waitlessLoops`): a circle of commands,
-  through the next command and the jumps, with no `wait` above 0, no `wait_*` command and no `attack_do` (it waits until
-  the group attacks) in it. A `call` goes on to the next command only when the part it runs can reach `return` with no wait. Each loop is a problem that
+  through the next command and the jumps, with no `wait` above 0, no `wait_*` command, no `train` (it waits until the
+  units are there) and no `attack_do` (it waits until the group attacks) in it. A `call` goes on to the next command only when the part it runs can reach `return` with no wait. A command that waits for something counts as a wait
+  also when that is there already, so a loop with only `train` is not found: scripts of released mods have such loops. Each loop is a problem that
   names the loop's label ("the loop at "again" has no Wait"). This finds a Label and a Go to with nothing that waits between
   them. No game script has such a loop.
 - AIS-36: A game script as blocks (`fromScript`) puts a Label at each block after the first, and at the first block when a jump
@@ -292,6 +293,7 @@ the workspace is only for a project.
   players count; the fixes (Academy; Refinery; Extractor, Spawning Pool, Lair, Spire); the 7 armies give no warning; none when the script builds what is needed). `ai_script_test <install> --dump <file>` writes every
   game script as text.
 - `tools/tests/trigger_test.cpp`: Run AI script with a game script that the file leaves out is an error.
+- The snapshot case `mod-ai-big` opens a generated script of more than 7000 blocks and scrolls it: a step takes less than 60 ms.
 - Snapshots: the workspaces list in `tools/sdl_snapshots.py` has `aiscripts`; `--aiscripts demo[bad][:<block>]` and
   `--aiscripts game:<id>` or, in a mod, `--aiscripts open:<id>[:<block>]` set up the workspace for a snapshot. With `--popclick`, the workspace's lists (Add a block, Game
   scripts, Import) show in the picture; `--pick <file>` answers Import's file dialog.
@@ -302,4 +304,3 @@ the workspace is only for a project.
   in the repository now.
 - The help page says that all AI scripts of a map run as campaign scripts, that they do not desync, and that the game may
   keep the copied file for the next game. The code does not show these. The help page says the last one is not tested.
-- The workspace has no snapshot case of its own yet in `tools/sdl_snapshots.py` beyond the generic workspace list.

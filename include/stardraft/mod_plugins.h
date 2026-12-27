@@ -79,6 +79,24 @@ std::string withNewSection(const std::string& ini, const std::string& name, cons
 std::string withoutSection(const std::string& ini, const SettingSection& s);  // its header and values; comments stay
 std::string lineProblemOf(const std::string& section, const std::string& key, const std::string& value);  // (empty: none)
 
+// --- Unit effects ([upgrade.N.level.M]) ---
+// A section gives its units values: at level 0 always, or while the player has the upgrade N at a level. One effect with a value for each
+// level is in as many sections; those are one card. Sections that only look alike (the same level twice, other units) stay apart.
+struct EffectCard {
+    int upgrade = 0;
+    std::vector<size_t> at;  // its sections (their places in the list), from the lowest level
+};
+bool effectName(const std::string& section, int& upgrade, int& level);  // "upgrade.7.level.1"; false: another section
+std::vector<EffectCard> effectCards(const std::vector<SettingSection>& all);  // in the order of their first sections
+// The levels of its upgrade at which a section counts. mtl takes the highest level up to the player's that has the unit, for each set of
+// states, so a section ends where a higher one with one of its units starts.
+struct EffectLevels {
+    bool always = false;  // from level 0, with no end
+    int from = 0;
+    int to = -1;  // the last one (-1: no end)
+};
+EffectLevels effectLevels(const std::vector<SettingSection>& all, size_t at);
+
 // A condition or a number of mtl (`hitpoints < 40 && !burrowed`) as its parts, each with its place in the text: an editor changes
 // a part by the text of that part, and the rest stays byte for byte.
 struct ExprPart {

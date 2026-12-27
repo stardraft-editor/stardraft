@@ -71,6 +71,7 @@ LANGMOD = ["{langmod}" if x == "{newdir}" else x for x in STORY] + ["--box", "0"
 LISTMOD = ["{listmod}" if x == "{newdir}" else x for x in STORY] + ["--box", "0"]
 # The Settings tab of the first Terran mission, in a mod with settings of every kind: the mission has none, or some of its own.
 MISSET = ["{setmod}" if x == "{newdir}" else x for x in STORY] + ["--box", "0", "--click", "250,175", "--click", "717,157", "--wait", "500"]
+EFFECTS = ["--gamemod", "{effectmod}", "--workspace", "project", "--size", "1300x1250", "--click", "323,196"]
 MISOWN = ["{missionmod}" if x == "{setmod}" else x for x in MISSET]
 FITMOD = ["{fitmod}" if x == "{newdir}" else x for x in STORY] + ["--box", "0"]
 
@@ -1167,17 +1168,24 @@ CASES += [
     # The colors of the Mod page: a slider of Color at the start.
     # The settings of mtl by tab: the values, the upgrades, the auras, the tooltips.
     ("mod-set-general", ["--gamemod", "{setmod}", "--workspace", "project", "--size", "1300x1250", "--click", "248,196"], "data"),
-    ("mod-set-upgrades", ["--gamemod", "{setmod}", "--workspace", "project", "--size", "1300x900", "--click", "323,196", "--click", "200,240"], "data"),
-    # A unit more in level 1, a new setting with its value, level 2 deleted, Undo.
-    ("mod-set-edit", ["--gamemod", "{setmod}", "--workspace", "project", "--size", "1300x900", "--click", "323,196", "--click", "200,240", "--click", "436,308:Pick5",
-                      "--click", "126,403:Pick1", "--type", "3", "--key", "Enter", "--click", "833,476", "--key", "Ctrl+Z"], "data"),
-    # A condition's chips: a term more, "or" in place of "and", two steps of the wheel on the number (one undo step), Undo; then the menu of the first chip.
-    ("mod-set-condition", ["--gamemod", "{setmod}", "--workspace", "project", "--size", "1300x900", "--click", "323,196", "--click", "200,240", "--click", "550,372:Pick0", "--click", "555,372:Pick1",
-                           "--wheel", "502,372,0,1", "--wheel", "502,372,0,1", "--key", "Ctrl+Z", "--rclick", "378,372"], "data"),
+    # Unit effects as sentences ({effectmod}): always, by level (a table), with conditions, one with a formula; the auras.
+    ("mod-effects", EFFECTS, "data"),
+    ("mod-effects-auras", EFFECTS + ["--click", "393,196"], "data"),
+    # A condition more with the +, two steps of the wheel on the value (one undo step), a level's value and a new value of a level in the table, Undo.
+    ("mod-effects-edit", EFFECTS + ["--click", "583,246:Pick22", "--wheel", "412,246,0,1", "--wheel", "412,246,0,1", "--wheel", "226,394,0,1", "--click", "601,394", "--key", "Ctrl+Z", "--key", "Ctrl+Y"], "data"),
+    # The list of conditions, under "always". Its first one makes "while an upgrade is at level 1", with an upgrade that nothing uses.
+    ("mod-effects-list", EFFECTS + ["--popclick", "547,246"], "data"),
+    ("mod-effects-switch", EFFECTS + ["--click", "547,246:Pick0", "--key", "Enter"], "data"),
+    # Add effect: the units, what changes, the value.
+    ("mod-effects-add", EFFECTS + ["--click", "127,853:Pick1", "--key", "Enter", "--type", "3", "--key", "Enter"], "data"),
+    # Duplicate in a card's menu: the copy has the same section name and is an effect of its own. Delete: the button of a card.
+    ("mod-effects-copy", EFFECTS + ["--rclick", "760,342:1"], "data"),
+    ("mod-effects-delete", EFFECTS + ["--move", "760,342", "--click", "831,342"], "data"),
+    # A condition: the menu of its first chip, "or" in place of "and", and an order more in the list of a state.
+    # On a mission's page: an effect of the mod goes to another upgrade of the mod, whose levels the mission then has too.
+    ("mod-effects-mission", MISSET + ["--click", "615,201", "--click", "600,346", "--type", "Infantry Weapons", "--key", "Enter", "--wait", "500"], "data"),
+    ("mod-effects-condition", EFFECTS + ["--click", "632,544:Pick1", "--rclick", "484,544"], "data"),
     ("mod-set-auras", ["--gamemod", "{setmod}", "--workspace", "project", "--size", "1300x900", "--click", "393,196", "--click", "200,240"], "data"),
-    # Duplicate on a level of an upgrade: the copy has the same level. And a step of the wheel to a level that another section has.
-    ("mod-set-level-copy", ["--gamemod", "{setmod}", "--workspace", "project", "--size", "1300x900", "--click", "323,196", "--click", "200,243", "--rclick", "250,283:0"], "data"),
-    ("mod-set-level-same", ["--gamemod", "{setmod}", "--workspace", "project", "--size", "1300x900", "--click", "323,196", "--click", "200,243", "--wheel", "172,444,0,-1"], "data"),
     # "Open iscript.txt": the Files page shows it, also the first time.
     ("mod-page-iscript", ["--gamemod", "{newdir}", "--workspace", "project", "--size", "1300x900", "--click", "179,196", "--click", "95,301", "--wait", "500", "--click", "140,340", "--wait", "1500"], "data"),
     ("mod-set-tooltips", ["--gamemod", "{setmod}", "--workspace", "project", "--size", "1300x900", "--click", "457,196", "--click", "200,240"], "data"),
@@ -1296,9 +1304,14 @@ CASES += [
     ("mod-mission-settings-sound-edit", MISOWN + ["--click", "818,201", "--wheel", "816,282,0,1", "--wheel", "816,282,0,1", "--wheel", "816,282,0,1", "--wait", "500"], "data"),
     ("mod-mission-settings-deaths", MISOWN + ["--wheel", "1100,600,0,-20", "--wait", "500"], "data"),
     ("mod-mission-settings-light", MISSET + ["--wheel", "1100,600,0,-20", "--wheel", "786,897,0,4", "--wait", "500"], "data"),
-    ("mod-mission-settings-upgrades", MISOWN + ["--click", "615,201", "--click", "600,247", "--wait", "500"], "data"),
-    ("mod-mission-settings-upgrade-edit", MISSET + ["--click", "615,201", "--click", "600,247", "--wheel", "790,345,0,1", "--wait", "500"], "data"),
-    ("mod-mission-settings-auras", MISOWN + ["--click", "685,201", "--click", "600,247", "--wait", "500"], "data"),
+    ("mod-mission-settings-upgrades", MISOWN + ["--click", "615,201", "--wait", "500"], "data"),
+    ("mod-mission-settings-upgrade-edit", MISSET + ["--click", "615,201", "--wheel", "814,250,0,1", "--wait", "500"], "data"),
+    ("mod-mission-settings-auras", MISOWN + ["--click", "685,201", "--wait", "500"], "data"),
+    # The mod's aura on a mission's page: the wheel and the right button on its values change nothing.
+    ("mod-effects-mission-aura", MISOWN + ["--click", "685,201", "--wheel", "1035,299,0,1", "--rclick", "1035,299:1", "--wait", "300"], "data"),
+    # An effect goes to an upgrade of the mod and on to another one: the mod's levels of the first one do not stay in the mission.
+    ("mod-effects-mission-back", MISSET + ["--click", "615,201", "--click", "600,346", "--type", "Infantry Weapons", "--key", "Enter", "--wait", "500",
+                                           "--click", "600,418", "--type", "Infantry Armor", "--key", "Enter", "--wait", "500"], "data"),
     ("mod-mission-settings-aura-mod", MISOWN + ["--click", "685,201", "--click", "600,281", "--wait", "500"], "data"),
     ("mod-mission-settings-tooltips", MISSET + ["--click", "749,201", "--click", "600,281", "--wait", "500"], "data"),
     # A tooltip of the mod gets a value of the mission's: it stays open, as the mission's.
@@ -1541,6 +1554,8 @@ CASES += [
     ("mod-ai", ["--gamemod", "{newdir}", "--workspace", "aiscripts", "--aiscripts", "demo:2", "--click", "900,262"], "data"),
     # An idle order of the plugin aise: its conditions and a map point as chips; a condition away, the wheel on a number, a block's menu.
     ("mod-ai-idle", ["--gamemod", "{newdir}", "--workspace", "aiscripts", "--aiscripts", "idle:0"], "data"),
+    # A script of the mod's file as large as the largest one of a released mod ({bigmod}): it opens, and scrolls to its end and back, fast (--kpi).
+    ("mod-ai-big", ["--gamemod", "{bigmod}", "--workspace", "aiscripts", "--aiscripts", "open:SDbg", "--kpi"] + ["--wheel", "900,400,0,-3"] * 10 + ["--wheel", "900,400,0,-9000", "--wheel", "900,400,0,3", "--wheel", "900,400,0,9000"], "data"),
     ("mod-ai-menu", ["--gamemod", "{newdir}", "--workspace", "aiscripts", "--aiscripts", "demo:2", "--rclick", "900,262"], "data"),
     ("mod-ai-list", ["--gamemod", "{newdir}", "--workspace", "aiscripts", "--aiscripts", "demo:1", "--popclick", "440,263"], "data"),
     # The same list with no --popclick: it opens as in the program (and closes at once).
@@ -4391,15 +4406,15 @@ def check_mod_page(output):
     return None if all(a.startswith(b) for a, b in zip([s[1], s[5], s[6], s[7]], want)) else f"the states: {s}"
 
 
-def check_mod_set_edit(output):
-    """None when each change of an upgrade was a step with no problem: a unit, a new setting, a level deleted, and Undo."""
-    s = [st for _, st in states(output)]
-    want = ["steps=%d page=3 open=u0," % n for n in (1, 2, 3, 2)]
-    at = 0
-    for st in s:
-        if at < len(want) and "problems=0 " + want[at] in st:
-            at += 1
-    return None if at == len(want) else f"the states: {s}"
+def check_effects(*want):
+    """The unit effects or the auras of the mod's file after the last input have each of `want`, and mtl has no problem with them."""
+    def check(output):
+        last = states(output)[-1][1]
+        if "problems=0 " not in last:
+            return f"problems: {last}"
+        missing = [w for w in want if w not in last]
+        return None if not missing else f"no {missing} in {last}"
+    return check
 
 
 def check_map_mod(light):
@@ -5712,6 +5727,15 @@ def check_mission(want):
         last = re.findall(r"state: campaign: .*?(; settings: ?.*)", output)
         return None if last and re.search(want, last[-1].strip()) else f"settings {last[-1:]}, not {want}"
     return check
+
+
+def check_ai_big(output):
+    """The large script is there, and a step of its scroll takes less than 60 ms (the middle one of all)."""
+    steps = [max(0.0, float(m.group(1))) + float(m.group(2)) for m in re.finditer(r"^kpi: h input ([\d.-]+) frame ([\d.]+)", output, re.M)]
+    if not re.search(r"id=SDbg blocks=\d{4}", output) or len(steps) < 13:
+        return f"the script did not open, or {len(steps)} steps, not 13"
+    middle = sorted(steps)[len(steps) // 2]
+    return None if middle < 60 else f"a step of the scroll takes {middle:.0f} ms"
 
 
 def check_list(want):
@@ -7572,10 +7596,10 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "mod-mission-settings-gone": check_mission(r"steps=2 page=2 open=$"),
           "mod-mission-settings-sound-edit": check_mission(r"steps=1 .*sound_remaps.279=[^}]*\} \{sound_remaps.302=300\}$"),
           "mod-mission-settings-light": check_mission(r"steps=1 page=2 open= \{lighting.start=\(1.05, 1.0, 1.0\)\}$"),
-          "mod-mission-settings-upgrades": check_mission(r"page=3 open=u0, "),
-          "mod-mission-settings-upgrade-edit": check_mission(r"steps=1 page=3 open=u0, \{upgrade.0.level.1=\}$"),
-          "mod-mission-settings-auras": check_mission(r"page=4 open=a0, "),
-          "mod-mission-settings-aura-mod": lambda o: None if re.findall(r"state: mod plugins=.*", o)[-1:] and "page=4 open=a0," in re.findall(r"state: mod plugins=.*", o)[-1] else "not the aura on the Mod page",
+          "mod-mission-settings-upgrades": check_mission(r"page=3 open= <upgrade.0.level.1 units=0; hp_regen=32;>"),
+          "mod-mission-settings-upgrade-edit": check_mission(r"steps=1 page=3 open= .*\{upgrade.0.level.1=\}$"),
+          "mod-mission-settings-auras": check_mission(r"page=4 open= <aura source_unit=34;"),
+          "mod-mission-settings-aura-mod": lambda o: None if re.findall(r"state: mod plugins=.*", o)[-1:] and "page=4 open= " in re.findall(r"state: mod plugins=.*", o)[-1] else "not the aura on the Mod page",
           "mod-mission-settings-tooltips": check_mission(r"steps=0 page=5 open=i54,$"),
           "mod-mission-settings-tooltip-edit": check_mission(r"steps=1 page=5 open=t0, \{status_screen.special=STAT_TXT:FIRST_UNIT_STRING-9\}$"),
           "mod-mission-settings-tooltip-steps": check_mission(r"page=5 open=t0, \{status_screen.special=STAT_TXT:FIRST_UNIT_STRING-9\}$"),
@@ -7583,7 +7607,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "mod-mission-settings-off": check_mission(r"plugin off problems=0"),
           "mod-mission-settings-on": check_mission(r"settings: problems=0 steps=0 page=2"),
           "mod-mission-settings-broken": check_mission(r"settings: broken"),
-          "mod-mission-settings-changes": check_list(r"\{Supply\|Terran maximum\|\|20\} \{Timers\|Stim Packs\|21 s\|50.4 s\}.*\{Upgrades\|Terran Infantry Armor\|\|Changed\}"),
+          "mod-mission-settings-changes": check_list(r"\{Supply\|Terran maximum\|\|20\} \{Timers\|Stim Packs\|21 s\|50.4 s\}.*\{Unit effects\|Terran Infantry Armor\|\|Changed\}"),
           "mod-mission-settings-campaign": check_list(r"\{1  WASTELAND\|Settings\|\|\}"),
           "mod-choices": lambda o: None if '-700/1 "Easy" 5 -700/2 "Hard" 1' in o else "the choices are not there",
           "mod-choices-add": lambda o: None if '-701/0 "Difficulty:" 0 -700/1 "Easy" 1 -700/2 "Normal" 1 -700/3 "Hard" 1' in o else "no new choices",
@@ -7718,11 +7742,21 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-terrain-paste-ghost": check_terrain_paste_ghost, "map-paste-ghost": check_paste_ghost,
           "map-paste-ghost-red": check_paste_ghost_red, "map-paste-placed": check_paste_placed, "map-paste-owner": check_paste_owner,
           "map-player-keys": check_player_keys, "map-terrain-keys": check_terrain_keys, "map-tabs": check_tabs, "map-quick-click": check_quick_click, "map-quick-typing": check_quick_typing, "map-terrain-brush-sizes": check_brush_sizes, "map-terrain-off-map": check_terrain_off_map, "map-terrain-paste-other-map": check_terrain_other_map, "map-units-paste-other-map": check_units_other_map,
-          "newpage-create": check_newpage_create, "data-form-edits": check_data_edits, "mod-data-edit": check_mod_edit, "mod-page-edit": check_mod_page, "mod-set-edit": check_mod_set_edit,
-          "mod-set-level-same": lambda o: None if "problems=0 steps=1 page=3" in o else "the level of another section was refused",
+          "newpage-create": check_newpage_create, "data-form-edits": check_data_edits, "mod-data-edit": check_mod_edit, "mod-page-edit": check_mod_page,
+          "mod-effects": check_effects("steps=0 page=3"),
+          "mod-effects-edit": check_effects("steps=4 ", "<upgrade.60.level.0 units=0, 32; hp_regen=8; condition=hitpoints_percent < 50;>", "cooldown=15; hp_regen=2; show_shields=1;>"),
+          "mod-effects-switch": check_effects("<upgrade.18.level.1 units=0, 32; hp_regen=6;>"),
+          "mod-effects-add": check_effects("steps=1 ", "<upgrade.57.level.0 units=0; hp_regen=32;>"),
+          "mod-effects-copy": lambda o: None if "menu: Duplicate" in o else "no Duplicate in the menu",  # (it runs after the last state; the picture has the copy)
+          "mod-effects-delete": check_effects("steps=1 ", "creep_spread_timer=-1;> <upgrade.57.level.0"),
+          "mod-effects-condition": check_effects("condition=hitpoints_percent < 50 || deaths(11, 57) >= 1;"),
+          "mod-effects-mission-aura": check_mission(r"steps=0 page=4"),
+          "mod-effects-mission-back": check_mission(r"open= <upgrade.0.level.1 (?!.*<upgrade.7.level.1 .*<upgrade.7.level.1 ).*"),
+          "mod-effects-mission": check_mission(r"<upgrade.0.level.1 .*<upgrade.7.level.1 units=0x20, 5; state=burrowed;> <upgrade.7.level.2 units=0; ground_cooldown=10;"),
           "mod-page-iscript": lambda o: None if r'selected "scripts\iscript.txt" (mod' in o else "Files does not show the file",
           "map-mod": check_map_mod("0.50,0.75,1.50"), "map-mod-nolight": check_map_mod("0.50,0.75,1.50"),
           "mod-newmap": lambda o: None if "tabs=2/2" in o else "the new map has no tab",
+          "mod-ai-big": check_ai_big,
           "mod-ai": lambda o: None if "aiscripts=1 sel=0 problems=0 " in o else "the mod does not have its script", "mod-data-typing": check_mod_typing, "mod-data-add": check_mod_add, "mod-sound-add": lambda o: None if "Priority=9" in o and o.count("Added sound 1144") else "the sound was not added",
           "genpage-random": check_genpage_random, "genpage-remix": check_genpage_remix, "genpage-shapes": check_genpage_shapes, "genpage-image": check_genpage_image, "genpage-image-tiles": check_genpage_image_tiles, "genpage-image-light": check_genpage_image_light, "genpage-image-colors": check_genpage_image_colors, "genpage-image-hue": check_genpage_image_hue,
           "newpage-noise": check_newpage_noise, "newpage-melee-create": check_newpage_made, "newpage-copy": check_newpage_made, "newpage-zoom": check_newpage_zoom, "newpage-zoom-middle": check_newpage_zoom_middle, "newpage-noise-doodads": check_newpage_doodads,
@@ -9557,6 +9591,15 @@ def main():
         setmod = os.path.join(a.out, name + "-setmod")  # {setmod}: a mod with settings of every kind
         if any("{setmod}" in x for x in args):
             shutil.copytree(os.path.join(ROOT, "tools", "tests", "data", "settings-mod"), setmod, dirs_exist_ok=True)
+        bigmod = os.path.join(a.out, name + "-bigmod")  # {bigmod}: a mod with one AI script of 25 KB: 1,500 parts, each with a jump to another
+        if any("{bigmod}" in x for x in args):
+            os.makedirs(os.path.join(bigmod, "scripts"), exist_ok=True)
+            code = b"".join(struct.pack("<BBHBBBHBHBHH", 0x06, k % 200 + 1, 106, 80, 0x4C, k % 9 + 1, 0, 0x02, k + 1, 0x01, 7, 4 + (k * 7) % 1500 * 17) for k in range(1500)) + b"\x24"
+            with open(os.path.join(bigmod, "scripts", "aiscript.bin"), "wb") as f:
+                f.write(struct.pack("<I", 4 + len(code)) + code + b"SDbg" + struct.pack("<III", 4, 0, 0) + bytes(4))
+        effectmod = os.path.join(a.out, name + "-effectmod")  # {effectmod}: a mod with unit effects of every kind
+        if any("{effectmod}" in x for x in args):
+            shutil.copytree(os.path.join(ROOT, "tools", "tests", "data", "effects-mod"), effectmod, dirs_exist_ok=True)
         missionmod = os.path.join(a.out, name + "-missionmod")  # {missionmod}: the same, and its first Terran mission has settings of its own
         if any("{missionmod}" in x for x in args):
             shutil.copytree(os.path.join(ROOT, "tools", "tests", "data", "settings-mod"), missionmod, dirs_exist_ok=True)
@@ -9569,7 +9612,7 @@ def main():
             os.makedirs(os.path.join(brokenmod, "campaign", "terran", "terran01", "samase"), exist_ok=True)
             with open(os.path.join(brokenmod, "campaign", "terran", "terran01", "samase", "mtl_map.ini"), "wb") as f:
                 f.write("[timers]\r\nstim = 5\r\n".encode("utf-16"))
-        paths = dict(brokenmod=brokenmod, missionmod=missionmod, lightmod=lightmod, fitmod=fitmod, screenmod=screenmod, langmod=langmod, aicemod=aicemod, setmod=setmod, listmod=listmod, agents=agents, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
+        paths = dict(brokenmod=brokenmod, missionmod=missionmod, lightmod=lightmod, fitmod=fitmod, screenmod=screenmod, langmod=langmod, aicemod=aicemod, setmod=setmod, effectmod=effectmod, bigmod=bigmod, listmod=listmod, agents=agents, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
                      kodir=kodir, wav=wav, shotpcx=shotpcx, musicwav=musicwav, dotpng=dotpng, wirepng=wirepng, komusicwav=komusicwav, kodotpng=kodotpng, release=release, oldsettings=oldsettings, legacyhive=legacyhive, pfdir=pfdir,
                      releaseold=releaseold, symmetrystartsettings=symmetrystartsettings, nosnapsettings=nosnapsettings, sdsettings=sdsettings, keyssettings=keyssettings, simfieldsettings=simfieldsettings, simgassettings=simgassettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s,
                      campaign=campaign, campaignmap=os.path.join(campaign, "source", "Mission 1" + (os.path.splitext(a.map or "")[1] or ".scx")), campaignmissing=campaignmissing, timers=os.path.join(timers, "project.stardraft"), typed=os.path.join(typed, "project.stardraft"), defense=os.path.join(defense, "project.stardraft"), ownorder=os.path.join(ownorder, "project.stardraft"),

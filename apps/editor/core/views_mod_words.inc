@@ -175,8 +175,11 @@ struct Shown {
     int decimals = 0;
     const wchar_t* unit = L"";  // after the number
     long long by = 1;        // a step of the wheel and the arrows, stored
-    std::wstring text(long long v) const { return each == 1 ? std::to_wstring(v) : decimalText(double(v) / each, decimals); }
+    long long plus = 0;      // added to the stored number (a timer that counts from n to 0)
+    const wchar_t* never = nullptr;  // the text of a number below 0
+    std::wstring text(long long v) const { return never && v < 0 ? std::wstring(tr(never)) : each == 1 ? std::to_wstring(v) : decimalText(double(v + plus) / each, decimals); }
     std::optional<long long> read(const std::string& t) const {
+        if (never && widen(trimmed(t)) == tr(never)) return -1;
         if (each == 1) {
             const std::string s = trimmed(t), d = s.starts_with('-') ? s.substr(1) : s;
             const bool hex = d.starts_with("0x");
@@ -184,7 +187,7 @@ struct Shown {
             return std::strtoll(hex ? d.c_str() + 2 : d.c_str(), nullptr, hex ? 16 : 10) * (s.starts_with('-') ? -1 : 1);
         }
         const auto v = decimal(t);
-        return v && std::abs(*v * each) < 1e15 ? std::optional<long long>(std::llround(*v * each)) : std::nullopt;
+        return v && std::abs(*v * each) < 1e15 ? std::optional<long long>(never ? std::max(0LL, std::llround(*v * each) - plus) : std::llround(*v * each) - plus) : std::nullopt;  // (never: only its word)
     }
 };
 inline Shown plainNumber() { return {}; }
@@ -192,6 +195,8 @@ inline Shown secondsNumber(int decimals = 1) { return {stardraft::kGameFramesPer
 inline Shown pointsNumber() { return {256, 2, L"", 256}; }
 inline Shown percentNumber() { return {1, 0, L"%"}; }
 inline Shown regenNumber() { return {256 / stardraft::kGameFramesPerSecond, 2, L"per second"}; }  // (1/256 in each frame)
+// The timers of larvae and creep count in steps of 9 frames, and act one step after 0; below 0 they never act. An aura's number is added to it.
+inline Shown buildingTimer(bool added) { return {stardraft::kGameFramesPerSecond / 9, 2, L"s", 1, added ? 0 : 1, added ? nullptr : L"never"}; }
 inline Shown supplyNumber() { return {2, 1, L"", 2}; }
 
 }  // namespace modset
