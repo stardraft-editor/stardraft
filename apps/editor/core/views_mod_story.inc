@@ -623,6 +623,7 @@ private:
         page_ = std::clamp(page_, 0, std::max(0, int(story_.pages()) - 1));
         if (const std::string text = story_.text(size_t(page_)); always || (shown_ != text && narrow(field_.text()) != text)) showText();
         else shown_ = text;
+        if (!gModStory.video.empty() && (!story_.pages() || !isVideo(story_, size_t(page_)) || pictureOf(story_, size_t(page_)) != gModStory.video)) stop();
     }
     // Another program changed the files while `typed` was typed: the files as they are now, and the page that the text is for. False: the text
     // does not go into them.
@@ -658,7 +659,7 @@ private:
     // The files as they are after a change that is not of one page.
     void reread(const std::wstring& done) {
         auto now = stardraft::campaignStories(shellState().data, stardraft::ModFolderFiles(shellState().data, of_), texts_);
-        which_ = std::clamp(which_, 0, std::max(0, int(now.size()) - 1));
+        which_ = std::clamp(which_, 0, std::max(0, int(now.size()) - 1)), stop();
         if (!now.empty()) return take(std::move(now), done);
         stories_.clear(), show(true), modCampaignChanged(texts_), setMessage(done);
     }
@@ -690,7 +691,7 @@ private:
         const bool ok = f(s, error) && (s.bytes() == story_.bytes() || stardraft::campaignSetStory(stardraft::ModFolderFiles(shellState().data, of_), now[size_t(which_)], s.bytes(), error));
         if (!ok) return modCampaignChanged(texts_), shellErrorBox(widen(error), tr(L"Could not change the story text")), false;
         if (s.bytes() == story_.bytes()) return true;
-        if (page >= 0) page_ = page, reveal_ = true;
+        if (page >= 0) page_ = page, reveal_ = true, stop();
         return take(std::move(now), done), true;
     }
     // The wheel and the arrow keys: the page shows each value at once, and the file gets the last one, as one change.
@@ -701,7 +702,16 @@ private:
         std::string error;
         if (story_.bytes() == now[size_t(which_)].bytes) return true;
         if (stardraft::campaignSetStory(stardraft::ModFolderFiles(shellState().data, of_), now[size_t(which_)], story_.bytes(), error)) return take(std::move(now), tr(L"Changed the page")), true;
-        reread(tr(L"Could not change the story text"));
+        if (typed_) {  // (the value is lost, but not the text that is being typed)
+            std::string text = narrow(field_.text());
+            std::erase(text, '\r');
+            const bool was = std::exchange(committing_, true);
+            story_ = Story(stories_[size_t(which_)].bytes), typed_ = false;
+            if (follows(text)) field_.setText(widen(text)), typed_ = true;
+            committing_ = was, setMessage(tr(L"Could not change the story text"));
+        } else {
+            reread(tr(L"Could not change the story text"));
+        }
         return shellErrorBox(widen(error), tr(L"Could not change the story text")), false;
     }
     void pickNumber(Part part, int n) {
@@ -917,8 +927,8 @@ private:
         modStoryDropLarge(value, sd());
         c.fill(stage_, draw::rgb(0, 0, 0));
         draw::Bitmap& b = a.large.width() ? a.large : a.thumb;
-        const bool plays = !gModStory.video.empty();
         if (!(gModStory.play && paintFrame(c)) && b.width()) c.bitmap(b, {0, 0, b.width(), b.height()}, stage_, true);
+        const bool plays = !gModStory.video.empty();  // (after the frame: the last one ends it)
         if (a.missing) c.text(stage_, tr(L"No picture"), kDim, draw::kMiddle | draw::kCenter);
         const draw::Rect words = paintText(c, stage_, page, typed_ ? field_.text() : widen(story_.text(page)), hoverPlace_ >= 0 ? modStoryPlaces()[size_t(hoverPlace_)].first : "");
         const bool over = stage_.contains(mouse_);

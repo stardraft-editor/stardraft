@@ -26,6 +26,7 @@ struct CampaignStory {  // a file with the text of a mission: the one for HD gra
     std::string alsoHd;          // a change goes into this file too: the mod has a text for SD only, and the game has one for HD
     Bytes bytes;
     bool mod = false, old = false;  // it is the mod's; the mod has a version before
+    std::string before;             // the mission's own text (`pre_mission.txt`) that Reset took out: the version before is that one
 };
 struct CampaignMission {
     int campaign = 0;                // 0 to 5, in the game's order (campaignTitle); 6: not in the mod's own list
