@@ -182,9 +182,9 @@ std::vector<std::pair<int, int>> shapeTilesOf(const std::vector<std::pair<int, i
         for (size_t i = 0; i < lines; ++i) {
             const auto& a = gShape.tool == TLine ? pts.front() : pts[i];
             const auto& b = gShape.tool == TLine ? pts.back() : pts[(i + 1) % pts.size()];
-            int ax, ay, bx, by;
-            tilesAt(float(a.first), float(a.second), ax, ay);
-            tilesAt(float(b.first), float(b.second), bx, by);
+            int ax, ay, bx, by;  // (the brush centered on the points, as the Brush on the pointer: an even size hung right and down)
+            tilesBrushTile(float(a.first), float(a.second), ax, ay);
+            tilesBrushTile(float(b.first), float(b.second), bx, by);
             for (auto [x, y] : shapeLineTiles(ax, ay, bx, by))
                 for (const auto& [dx, dy] : brush)
                     if (x + dx >= 0 && y + dy >= 0 && x + dx < w && y + dy < h) tiles.push_back({x + dx, y + dy});

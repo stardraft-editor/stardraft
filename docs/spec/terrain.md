@@ -79,7 +79,8 @@ Users (STRATEGY.md, "Users"):
   J Ramp, Shift+F Paint fog.
 - TER-19: The brush shapes are Diamond, Square and Circle. The size is in diamonds: 0.5, 1 to 16, then every other
   size up to 32. A typed size above the list is kept. The Rectangle, Tile and Custom tools have no 0.5. Alt + wheel
-  changes the size one step.
+  changes the size one step. A brush of tiles (also a stamp, a line, the fog tools and the Remix brush) has its middle at
+  the mouse: the middle tile of an odd size is under it, the middle of an even size is the tile corner nearest to it.
 - TER-20: The brush has a height that can differ from its width (GitHub #113). When it is linked, a Diamond brush keeps
   the 2 : 1 shape of the map's diamonds: the height in diamonds is the size; in the tile tools it is half the size,
   rounded up.
@@ -112,8 +113,9 @@ Users (STRATEGY.md, "Users"):
   keep their own shape). Shift adds, Ctrl removes. Lasso and Magic wand select too. Move moves the selection: in
   Isometric with its edges fitted, in the other kinds the tiles as they are, with null tiles where they were.
 - TER-31: Terrain copy (Ctrl+C) copies the ISOM corners of the selection, and units and doodads when Options > Terrain
-  copy includes them. Paste is corrected terrain, one undo step. R and Shift+R turn what is on the cursor; M mirrors
-  it. Isometric terrain makes its edges again after a turn. Tiles keep their pictures.
+  copy includes them. Paste is corrected terrain, one undo step. The middle of the copy is at the mouse, on the nearest
+  corner (Isometric) or tile, and each symmetry copy has its middle at its own point. R and Shift+R turn what is on the
+  cursor; M mirrors it. Isometric terrain makes its edges again after a turn. Tiles keep their pictures.
 
 ### Shape tools
 
@@ -241,7 +243,9 @@ Users (STRATEGY.md, "Users"):
 - TER-61: The file is JSON, `"version": 1`, with no "format" field. Fields: name, tileset, era, created,
   width, height, tiles (MTXM values row by row), mask (one character for each tile: 1 in the stamp, 0 not; it is written only when some tiles are not in the stamp). A reader takes a
   newer version when the fields are there. Files of 0.8 and before (`.sdstamp`) are read and moved.
-- TER-62: A name is 1 to 64 characters: letters, digits, spaces, `_` and `-`, no space at the start or the end. A stamp
+- TER-62: A name is 1 to 64 characters: letters, digits, spaces and the signs `_ - ( ) [ ] { } . , ' ! + = # @ ~`, no
+  space at the start or the end. It has no sign of a path (`/ \ : * ? " < > |`), of an access key (`&`), of a format
+  (`%`) or of commands (`$ ^ ; ` and the backtick). A folder's name has the same rule. A stamp
   is at most 256 x 256 tiles. The file name keeps ASCII letters, digits, `_` and `-`; each other byte is `%XX`. The file name is at most 120 characters (`kTerrainStampFileNameMax`). Windows
   device names (CON, NUL, COM1...) get their first letter as `%XX`. Names that differ only in case are the same.
 - TER-63: A stamp name is there once for a tileset (in any folder). Saving a name that exists asks Replace?
@@ -257,8 +261,8 @@ Users (STRATEGY.md, "Users"):
 ### Mirrored terrain version
 
 - TER-67: Select terrain, then right click > Create mirrored version, or Ctrl+Shift+M (Cmd+Shift+M on macOS). It puts a
-  left-right reflection into the raw tile clipboard; the paste preview follows the mouse; a click places it as one undo
-  step. The source is not changed. The selection's shape and holes stay.
+  left-right reflection into the raw tile clipboard; the paste preview follows the mouse with its middle; a click places
+  it as one undo step. The source is not changed. The selection's shape and holes stay.
 - TER-68: The mirror is direct tile mapping (`TileMirrorMatcher`): for each tile, the tile of the same tileset whose
   artwork is the reflection. Exact artwork is first. Else the nearest of the best 24 candidates by pixel distance is used
   (approximate). It does not run the ISOM and does not check CV5 or VF4 flags. Terrain is never replaced by doodad

@@ -2,6 +2,7 @@
 // Unit portraits: StarCraft: Remastered keeps them as WebM videos (VP9 for the SD and HD2 art, VP8 for the
 // Carbot skin), 10 frames a second. Decoded to RGBA frames here. GPU-free.
 #include <cstdint>
+#include <functional>
 #include <span>
 #include <string>
 #include <vector>
@@ -24,7 +25,9 @@ struct PortraitVideo {
 // Decodes a WebM file's video track (VP8 or VP9; 4:2:0 YUV or 4:4:4 RGB). It stops after `most` bytes of pictures.
 // `alpha`: with the transparent parts, which the videos of the menus have (else every pixel is opaque).
 // `width`: the pictures of a wider video are made smaller, to at most so many pixels (0: as they are); not with `alpha`.
-bool decodeWebm(std::span<const uint8_t> file, PortraitVideo& out, std::string& error, size_t most = SIZE_MAX, bool alpha = false, int width = 0);
+// `each` gets each picture as it is read, and `out` keeps none (it has the size and the speed already). It returns false to stop. Not with `alpha`.
+bool decodeWebm(std::span<const uint8_t> file, PortraitVideo& out, std::string& error, size_t most = SIZE_MAX, bool alpha = false, int width = 0,
+                const std::function<bool(std::vector<uint8_t>)>& each = nullptr);
 
 // Decodes a Smacker video's frames ("SMK2", "SMK4": StarCraft 1.16.1's portraits; no audio).
 bool decodeSmacker(std::span<const uint8_t> file, PortraitVideo& out, std::string& error);

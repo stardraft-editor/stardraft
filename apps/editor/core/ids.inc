@@ -68,7 +68,7 @@ enum : int {
     ID_CT_TEXT = 669,  // Edit > Triggers > Edit triggers as text: the Classic triggers page's text window (core/views_classic_text.inc)
     ID_TRIG_FIND = 662,  // Edit > Triggers > Find in triggers (Ctrl+Shift+F): the Triggers workspace and the Classic triggers page (roadmap R60)  // File > Quick open (Ctrl+Shift+O): an open tab, a recent project or map
     ID_GAMEMOD_NEW = 680, ID_GAMEMOD_OPEN, ID_GAMEMOD_EXPORT, ID_GAMEMOD_FOLDER, ID_GAMEMOD_START, ID_GAMEMOD_PACK, ID_GAMEMOD_LOADER,
-    ID_GAMEMOD_NEWMAP, ID_GAMEMOD_OPENMAP, ID_FILE_REOPEN_MOD, ID_GAMEMOD_SHOW,  // File > Mod: a StarCraft: Remastered mod's folder (stardraft/game_mod.h) and maps with it (core/mod_maps.inc)
+    ID_GAMEMOD_NEWMAP, ID_GAMEMOD_OPENMAP, ID_FILE_REOPEN_MOD, ID_GAMEMOD_SHOW, ID_GAMEMOD_BUILD,  // File > Mod: a StarCraft: Remastered mod's folder (stardraft/game_mod.h) and maps with it (core/mod_maps.inc)
     ID_PROJ_NEW = 700, ID_PROJ_OPEN, ID_PROJ_COMPILE, ID_PROJ_FOLDER, ID_PROJ_ADDSCRIPT, ID_PROJ_SETTINGS, ID_PROJ_FROMMAP, ID_PROJ_IMPORT,
     ID_PROJ_ADDMUSIC, ID_PROJ_ADDDOTS,  // File > Project > Add music, Add dot images (the Assets workspace: core/media_model.inc)
     ID_FILE_SCMSCX,  // File > Import from SCMSCX: maps from scmscx.com (sdl_scmscx.inc)

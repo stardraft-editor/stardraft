@@ -138,6 +138,15 @@ static void campaign(const fs::path& scratch, const GameData& game) {
     auto other = s[0];
     check(campaignSetStory(m.files, s[0], bytes(page), err) && !campaignSetStory(m.files, other, bytes("x"), err) && s[0].old && campaignStoryBack(m.files, s[0], err) && pageOf("ruRU") == kRussian, "set, refused when it changed, and back");
     check(campaignResetTexts(m.files, kStory, err, "ruRU") && pageOf("ruRU") == "Mine" && pageOf("zhCN") == kChinese, "back to the text for all languages", err);
+    {
+        // Previous version of a story: in one language, and of the plain one while a language has its own.
+        const Mod p(scratch / "previous", game);
+        check(campaignSetPage(game, p.files, kStory, 0, "Mine", err, kAllLanguages) && campaignSetPage(game, p.files, kStory, 0, kChinese, err, "zhCN"), "a plain story and a Chinese one", err);
+        const auto before = p.all();
+        const auto all = campaignStories(game, p.files, kStory, kAllLanguages).at(0), zh = campaignStories(game, p.files, kStory, "zhCN").at(0);
+        check(all.old && !campaignStoryBack(p.files, all, err) && p.all() == before, "the plain one stays while Chinese has its own", err);
+        check(zh.old && campaignStoryBack(p.files, zh, err) && p.all().size() == 1 && campaignStoryBack(p.files, campaignStories(game, p.files, kStory, kAllLanguages).at(0), err) && p.all().empty(), "the Chinese one goes, then the plain one", err);
+    }
     const auto missions = campaignMissions(game, m.files, nullptr, "zhCN");
     check(missions.size() > 1 && missions[1].modTexts && missions[1].pages == std::vector<std::string>{kChinese}, "the list of missions");
 

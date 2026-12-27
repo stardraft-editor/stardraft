@@ -1433,9 +1433,7 @@ render::Scene buildScene() {
         tilesScene(s, wx, wy);
     } else if (app.mode == Mode::Terrain && currentTool() == TSelect) {
         if (app.terrainPasting && ed.hasTerrainClipboard()) {
-            Rect b = ed.terrainClipboardBox();
-            const auto pts = ed.symmetricPoints(int(wx), int(wy), Editor::SymmetryCell::Isom);
-            const auto corners = ed.terrainPasteCorners(int(wx), int(wy));
+            const auto sets = ed.terrainPasteCornerSets(int(wx), int(wy), Editor::PasteAt::Middle);  // (centered on the mouse, as each copy on its point)
             // (the pasted terrain itself, as the map would have it: the paste on a copy of the map, its changed tiles
             // over the terrain; made again only when the paste's place, the map or the copy changes; GitHub #238)
             // The key: the map and its change, the copy (each copy and turn: gTerrainCopyRevision), the paste's places
@@ -1449,10 +1447,11 @@ render::Scene buildScene() {
                 std::chrono::steady_clock::time_point last{};
             };
             static PasteGhost g;
-            std::vector<int64_t> key = {int64_t(reinterpret_cast<uintptr_t>(&ed)), int64_t(ed.revision()), int64_t(gTerrainCopyRevision), int64_t(app.correction),
-                                        int64_t(corners.size())};
-            if (!corners.empty()) key.push_back(corners.front().first), key.push_back(corners.front().second);
-            for (const auto& [px, py] : pts) key.push_back(px / 64), key.push_back(py / 32);
+            std::vector<int64_t> key = {int64_t(reinterpret_cast<uintptr_t>(&ed)), int64_t(ed.revision()), int64_t(gTerrainCopyRevision), int64_t(app.correction)};
+            for (const auto& set : sets) {
+                key.push_back(int64_t(set.size()));
+                if (!set.empty()) key.push_back(set.front().first), key.push_back(set.front().second);
+            }
             const auto now = std::chrono::steady_clock::now();
             const bool soon = g.cost > 12 && std::chrono::duration<double, std::milli>(now - g.last).count() < 2 * g.cost;
             if (g.key != key && soon) appState().dirty = true;  // (again on a later frame)
@@ -1464,7 +1463,7 @@ render::Scene buildScene() {
                     shapeCopySettings(copy, ed);
                     copy.copySeed(ed);  // (the click gives the same tiles)
                     copy.setTerrainCopies(ed.terrainCopies());
-                    copy.pasteTerrain(int(wx), int(wy), app.correction);
+                    copy.pasteTerrain(int(wx), int(wy), app.correction, Editor::PasteAt::Middle);
                     const std::vector<uint16_t>&a = ed.terrain().tiles, &c = copy.terrain().tiles;
                     if (a.size() == c.size())
                         for (size_t i = 0; i < a.size(); ++i)
@@ -1474,7 +1473,7 @@ render::Scene buildScene() {
                 g.cost = std::chrono::duration<double, std::milli>(g.last - now).count();
             }
             ghostTiles = g.cells;
-            diamondOutlines(s, ed.terrainPasteCornerSets(int(wx), int(wy)), false);  // (the paste white, each copy grey: they had none)
+            diamondOutlines(s, sets, false);  // (the paste white, each copy grey: they had none)
         }
     } else if (app.mode == Mode::Terrain && (app.palette > 0 || (currentTool() == TJumble && !app.terrainRect))) {  // (Jumble: no pick)
         // Brush footprint as diamonds: the outline of the diamonds whose four corners the brush sets, at
@@ -2262,7 +2261,7 @@ void tilesScene(render::Scene& s, float wx, float wy) {
     }
     if (tool == TSelect) {
         if (!app.terrainPasting || !ed.hasTileClipboard()) return;
-        tilesPasteAt(wx, wy, cx, cy);  // (it may hang over the map's edge: the tiles on the map show)
+        tilesPasteAt(wx, wy, cx, cy);  // (centered on the mouse; it may hang over the map's edge: the tiles on the map show)
         const int cw = ed.tileClipboardWidth();
         std::vector<Editor::TileAt> pasted;
         for (int y = 0; y < ed.tileClipboardHeight(); ++y)

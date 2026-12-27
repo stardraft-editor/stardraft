@@ -5340,6 +5340,7 @@ Select a terrain rules file (*.isom)	Selecione um arquivo de regras de terreno (
 Select a passages file (*.scpass)	Selecione um arquivo de passagens (*.scpass)
 Status bar	Barra de status
 Transparency	Transparência
+0% is solid, 100% is invisible (default: 60%)	0% é opaco, 100% é invisível (padrão: 60%)
 Overlay colors	Cores de sobreposição
 Saving maps	Salvar mapas
 Updates and crash reports	Atualizações e relatórios de erros

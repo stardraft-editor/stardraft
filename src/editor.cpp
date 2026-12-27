@@ -3796,11 +3796,19 @@ int Editor::mirrorTerrainClipboard(bool upDown) {
     return dropped;
 }
 
-std::vector<std::pair<int, int>> Editor::terrainPasteCorners(int px, int py) const {
+std::pair<int, int> Editor::terrainClipMiddle() const {
+    if (terrainClip_.corners.empty()) return {0, 0};
+    int x0 = INT_MAX, y0 = INT_MAX, x1 = INT_MIN, y1 = INT_MIN;
+    for (const auto& c : terrainClip_.corners) x0 = std::min(x0, c.x), y0 = std::min(y0, c.y), x1 = std::max(x1, c.x), y1 = std::max(y1, c.y);
+    return {(x0 + x1) * 32, (y0 + y1) * 16};  // (64 x 32 px a corner step)
+}
+
+std::vector<std::pair<int, int>> Editor::terrainPasteCorners(int px, int py, PasteAt at) const {
     std::vector<std::pair<int, int>> out;
     if (!isomOk_) return out;
+    const auto [mx, my] = at == PasteAt::Middle ? terrainClipMiddle() : std::pair{0, 0};
     int x, y;
-    isom_.cornerAtPixel(px, py, x, y);
+    isom_.cornerAtPixel(px - mx, py - my, x, y);
     for (const auto& c : terrainClip_.corners) {
         int cx = x + c.x, cy = y + c.y;
         if ((cx + cy) & 1) out.push_back({cx, cy});
@@ -3810,13 +3818,14 @@ std::vector<std::pair<int, int>> Editor::terrainPasteCorners(int px, int py) con
 
 // The paste's places at (px, py): the corner-lattice origin of the paste and of each copy, and whether each is flipped
 // (flipX, flipY), the paste's first.
-void Editor::pastePlaces(int px, int py, std::vector<std::pair<int, int>>& origins, std::vector<std::pair<int, int>>& flips) const {
+void Editor::pastePlaces(int px, int py, PasteAt at, std::vector<std::pair<int, int>>& origins, std::vector<std::pair<int, int>>& flips) const {
     const auto places = symmetricPlaces(px, py, std::max(terrainClip_.width, terrainClip_.height), SymmetryCell::Isom);  // (off the map: what reaches it)
+    const auto [mx, my] = at == PasteAt::Middle ? terrainClipMiddle() : std::pair{0, 0};
     for (const auto& p : places) {
         // Mirror the clipboard for mirror images across a vertical or horizontal axis; diagonals and quarter turns
         // only move it.
         int x, y;
-        isom_.cornerAtPixel(p.x, p.y, x, y);
+        isom_.cornerAtPixel(p.x - (p.flipX ? -mx : mx), p.y - (p.flipY ? -my : my), x, y);
         origins.push_back({x, y});
         flips.push_back({p.flipX ? 1 : 0, p.flipY ? 1 : 0});
     }
@@ -3829,11 +3838,11 @@ static std::pair<int, int> pastedCorner(int cx, int cy, std::pair<int, int> orig
     return {x, y};
 }
 
-std::vector<std::vector<std::pair<int, int>>> Editor::terrainPasteCornerSets(int px, int py) const {
+std::vector<std::vector<std::pair<int, int>>> Editor::terrainPasteCornerSets(int px, int py, PasteAt at) const {
     std::vector<std::vector<std::pair<int, int>>> out;
     if (!isomOk_) return out;
     std::vector<std::pair<int, int>> origins, flips;
-    pastePlaces(px, py, origins, flips);
+    pastePlaces(px, py, at, origins, flips);
     for (size_t k = 0; k < origins.size(); ++k) {
         auto& set = out.emplace_back();
         for (const auto& c : terrainClip_.corners) set.push_back(pastedCorner(c.x, c.y, origins[k], flips[k]));
@@ -3841,12 +3850,12 @@ std::vector<std::vector<std::pair<int, int>>> Editor::terrainPasteCornerSets(int
     return out;
 }
 
-bool Editor::pasteTerrain(int px, int py, bool correct) {
+bool Editor::pasteTerrain(int px, int py, bool correct, PasteAt at) {
     if (!isomOk_ || terrainClip_.corners.empty()) return false;
     beginEdit();
     std::vector<std::pair<int, int>> origins;  // corner-lattice origin of each (mirrored) copy
     std::vector<std::pair<int, int>> flips;    // (flipX, flipY) per copy
-    pastePlaces(px, py, origins, flips);
+    pastePlaces(px, py, at, origins, flips);
     std::vector<CornerValue> corners;
     for (size_t k = 0; k < origins.size(); ++k)
         for (const auto& c : terrainClip_.corners) {

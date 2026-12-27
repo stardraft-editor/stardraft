@@ -1,9 +1,9 @@
 // The Data workspace's pictures beside the fields: their model (portable, core.inc, after data_nav.inc). The game's
 // images drawn as the game draws them (SD, or the HD2 and Carbot art: hdFrame, drawImageHd; the draw functions:
 // compositeLookHd, compositeLookSd), a running sprite's picture (spriteSimPicture), the image player (gImagePlayer: the
-// animation of an images.dat entry as its script runs it, a tick each 42 ms), its timeline (animTimeline) and a
-// portrait's clips (portraitClips: read here, decoded on a thread). The Windows program draws them with the GDI
-// (main.cpp's widgets); the SDL program draws them on the Canvas (core/views_data_pictures.inc).
+// animation of an images.dat entry as its script runs it, with the bullets of its attacks, a tick each 42 ms), its
+// timeline (animTimeline) and a portrait's clips (portraitClips: read here, decoded on a thread). The Windows program
+// draws them with the GDI (main.cpp's widgets); the SDL program draws them on the Canvas (core/views_data_pictures.inc).
 
 // The clock of the pictures that move, in milliseconds.
 uint64_t dataTickMs() {
@@ -324,11 +324,13 @@ struct ImagePlayer {
     uint64_t last = 0;
     int ticks = 0, idle = 0;  // ticks played; ticks since the animation came to its end
     int pending = -1, pendingKind = 0;  // the order's next step (simOrderStep)
-    int sinceAttack = 99;                // ticks since the script attacked (the weapon's cooldown counts from there)
+    int sinceStart = 0;                  // ticks since the attack's animation started (the weapon's cooldown counts from there)
     int target = -1;                     // the target's direction (256ths, 0 up, clockwise); -1: no target
     bool ground = false;                 // the map's terrain under the sprite (once an image of it bends what is under it)
     bool groundOn = false;               // the Ground button: the map's terrain under every image (DAT-108)
     int owner = 0;                       // the player whose color the images have (0 to 11; the color button, DAT-108)
+    std::vector<BulletSim> bullets;      // what the script's attacks fired: their flight and their hits (DAT-115)
+    int bulletsFired = 0;                // since the animation's start (each new bullet spins to the other side at its launch)
 };
 ImagePlayer gImagePlayer;
 const wchar_t* kAnimNames[28] = {L"Init", L"Death", L"Ground attack", L"Air attack", L"Unused 1", L"Ground attack repeat", L"Air attack repeat",
@@ -351,12 +353,29 @@ int unitOfImage(int image) {
     return it->second;
 }
 
+// The unit that attacks with `image`: the one whose graphics it is, else the first one whose sprite makes this image in its
+// Init or, a building, in its Built animation (the Archon's body, the Missile Turret's turret), or -1.
+int attackerOfImage(int image) {
+    if (const int unit = unitOfImage(image); unit >= 0) return unit;
+    static std::map<int, int> cache;
+    static int cachedEdits = -1;
+    if (cachedEdits != dataState().edits) cache.clear(), cachedEdits = dataState().edits;
+    auto [it, fresh] = cache.try_emplace(image, -1);
+    if (fresh)
+        for (int u = 0; u < 228 && it->second < 0; ++u) {
+            const int main = imageOfUnit(u);
+            for (const auto& d : SpriteSim(dataSprites(), main, dataSprites().animOffset(main, 16) ? 16 : 0, 12, 1, shellState().ed->tileset().era).draws())
+                if (d.image == image) it->second = u;
+        }
+    return it->second;
+}
+
 // The sprite as its unit's order runs it: it turns toward the target at the unit's turn rate (flingy.dat Turn
 // Radius), and the Warp in animation of a building plays the whole warp-in (the warp texture, then the flash).
 SpriteSim imagePlayerSim(int image, int anim, int dir32) {
     const bool warp = anim == 21 && dataSprites().animOffset(image, 21);
     SpriteSim sim(dataSprites(), image, warp ? 0 : anim, dir32, 1, shellState().ed->tileset().era);
-    const int unit = unitOfImage(image);
+    const int unit = attackerOfImage(image);
     if (unit >= 0) sim.setTurnRate(datValue("flingy", "Turn Radius", datValue("units", "Graphics", unit, -1), 0));
     sim.setTarget(gImagePlayer.target);
     if (warp) sim.warpIn();
@@ -367,9 +386,72 @@ void imagePlayerStart(int image, int anim) {
     if (!shellState().ed) return;
     if (gImagePlayer.image != image) gImagePlayer.target = -1;
     gImagePlayer.image = image, gImagePlayer.anim = anim, gImagePlayer.ticks = 0, gImagePlayer.idle = 0, gImagePlayer.pending = -1;
-    gImagePlayer.sinceAttack = 99, gImagePlayer.ground = false;
+    gImagePlayer.sinceStart = 0, gImagePlayer.ground = false, gImagePlayer.bullets.clear(), gImagePlayer.bulletsFired = 0;
     gImagePlayer.run = imagePlayerSim(image, anim, gImagePlayer.dir);
     gImagePlayer.last = dataTickMs();
+}
+
+// The weapon whose bullet an attack in animation `anim` of `image` makes, or -1 (bulletWeapon; the air attacks: 3 and 6).
+int attackWeapon(int image, int anim, const SpriteSim::Attack& a) { return bulletWeapon(a, attackerOfImage(image), anim == 3 || anim == 6, datValue); }
+// The weapon whose bullets animation `anim` of `image` fires, or -1 (its first 240 ticks).
+int animationWeapon(int image, int anim) {
+    static int forImage = -1, forAnim = -1, forEdits = -1, weapon = -1;
+    if (!shellState().ed || (forImage == image && forAnim == anim && forEdits == dataState().edits)) return weapon;
+    forImage = image, forAnim = anim, forEdits = dataState().edits, weapon = -1;
+    SpriteSim sim = imagePlayerSim(image, anim, gImagePlayer.dir);
+    for (int t = 0; t < 240 && weapon < 0 && sim.running(); ++t, sim.tick())
+        for (const SpriteSim::Attack& a : sim.takeAttacks()) weapon = std::max(weapon, attackWeapon(image, anim, a));
+    return weapon;
+}
+// How far the target of an attack with `weapon` is from the sprite, in pixels: near its graphics, so that the stage shows
+// both large, but a bullet that flies has its way of two ticks from where it starts (a laser shows before it hits).
+double imagePlayerReach(int image, int weapon) {
+    const Grp* g = dataSprites().grp(image);
+    const double reach = std::clamp(32.0 + (g ? std::max(g->width, g->height) / 2.0 : 32.0), 64.0, 96.0);
+    if (weapon < 0) return reach;
+    const BulletKind k = bulletKind(weapon, datValue);
+    if (k.scriptMoves || (k.behavior > 1 && k.behavior != 7 && k.behavior != 8)) return reach;
+    const int way = std::min(k.speed, k.acceleration) + std::min(k.speed, 2 * k.acceleration);  // (it speeds up from 0)
+    return std::max(reach, std::min(160.0, k.forward + way / 256.0));
+}
+// The place `distance` pixels from the sprite's in the target's direction; with no target, ahead of the sprite.
+std::pair<double, double> imagePlayerToward(double distance) {
+    const double turn = (gImagePlayer.target >= 0 ? gImagePlayer.target : gImagePlayer.run.heading()) * 3.14159265358979 / 128;
+    return {distance * std::sin(turn), -distance * std::cos(turn)};
+}
+std::pair<double, double> imagePlayerTarget() {
+    return imagePlayerToward(imagePlayerReach(gImagePlayer.image, animationWeapon(gImagePlayer.image, gImagePlayer.anim)));
+}
+// After the sprite's tick: the bullets of its attacks start, and each bullet runs a tick (the game updates its bullets
+// after its units), its sounds go to `sounds`; the ended ones go.
+void imagePlayerBullets(std::vector<int>& sounds) {
+    ImagePlayer& p = gImagePlayer;
+    const auto [tx, ty] = imagePlayerTarget();
+    for (const SpriteSim::Attack& a : p.run.takeAttacks()) {
+        const int weapon = attackWeapon(p.image, p.anim, a);
+        if (weapon < 0) continue;
+        BulletKind kind = bulletKind(weapon, datValue);
+        if (kind.image < 0 || kind.behavior > 9) continue;  // (another behavior makes no bullet)
+        if (a.op == 0x31) kind.forward = a.arg;  // attkshiftproj: from that many pixels ahead
+        const auto [x, y] = p.run.position();
+        for (int n = kind.count; n > 0 && p.bullets.size() < 64; --n) {
+            const int side = ++p.bulletsFired % 2 ? -1 : 1;
+            p.bullets.emplace_back(dataSprites(), kind, BulletSim::Shot{x, y, p.run.heading(), tx, ty, a.op == 0x28, side},
+                                   uint32_t(p.bulletsFired), shellState().ed->tileset().era);
+        }
+    }
+    for (BulletSim& b : p.bullets) {
+        b.setTarget(tx, ty), b.tick();
+        for (int sfx : b.takeSounds()) sounds.push_back(sfx);
+    }
+    p.bullets.erase(std::remove_if(p.bullets.begin(), p.bullets.end(), [](const BulletSim& b) { return !b.running(); }), p.bullets.end());
+}
+// What the stage shows, back to front: the sprite, and its bullets over it.
+std::vector<SpriteSim::Draw> imagePlayerDraws() {
+    std::vector<SpriteSim::Draw> out = gImagePlayer.run.draws();
+    for (const BulletSim& b : gImagePlayer.bullets)
+        for (const SpriteSim::Draw& d : b.draws()) out.push_back(d);
+    return out;
 }
 
 // The open map's terrain as the image player's ground: 16 x 16 tiles, SD (k = 1) or HD2 (k = 2).
@@ -407,10 +489,10 @@ const Sprite& stageGround(int k) {
     return g;
 }
 
-// A running sprite's picture: its images back to front, shadows darkening, glows adding light, on a 512 x 512 game pixel
-// canvas (its origin in the middle). `ground`: the map's terrain under it (what a cloak bends). Returns the picture's
-// pixels per game pixel (kHdScale for the HD art, 1 for SD), 0 for none.
-int spriteSimPicture(const SpriteSim& sim, int owner, bool ground, Sprite& out) {
+// The picture of running sprites: their images (`draws`, back to front), shadows darkening, glows adding light, on a
+// 512 x 512 game pixel canvas (their origin in the middle). `ground`: the map's terrain under them (what a cloak bends).
+// Returns the picture's pixels per game pixel (kHdScale for the HD art, 1 for SD), 0 for none.
+int spriteSimPicture(const std::vector<SpriteSim::Draw>& draws, int owner, bool ground, Sprite& out) {
     if (!shellState().ed) return 0;
     UnitSprites& sp = dataSprites();
     {  // (the SD art: the open map's color rows, so that a player's color is the map's, as in HD and the color button)
@@ -427,7 +509,7 @@ int spriteSimPicture(const SpriteSim& sim, int owner, bool ground, Sprite& out) 
         else hs.rgba.assign(size_t(hs.width) * hs.height * 4, 0);
         bool any = false;
         Sprite scratch;
-        for (const auto& d : sim.draws()) {
+        for (const auto& d : draws) {
             if (!drawFunctionLooks(d.drawFunction)) {
                 any |= drawImageHd(hs, d.image, d.frame, d.flip, owner, d.x, d.y, d.drawFunction);
                 continue;
@@ -447,7 +529,7 @@ int spriteSimPicture(const SpriteSim& sim, int owner, bool ground, Sprite& out) 
     if (ground && gr.width == size) s.rgba = gr.rgba;
     else s.rgba.assign(size_t(size) * size * 4, 0);
     Sprite scratch;
-    for (const auto& d : sim.draws()) {
+    for (const auto& d : draws) {
         // On the ground, a shadow darkens it as OpenBW does (dark.pcx); else it darkens where nothing is drawn yet.
         if (drawFunctionLooks(d.drawFunction) || (ground && d.drawFunction == 10)) {
             scratch.width = s.width, scratch.height = s.height, scratch.originX = s.originX, scratch.originY = s.originY;
@@ -462,14 +544,20 @@ int spriteSimPicture(const SpriteSim& sim, int owner, bool ground, Sprite& out) 
     return 1;
 }
 
+// The ticks from an attack's start to the next one's, as the game counts them: weapons.dat Weapon Cooldown of the unit's
+// weapon, 5 to 250 (the game adds -1 to 2 at random).
+int attackCooldown(int image, int anim) {
+    const int unit = attackerOfImage(image), air = anim == 3 || anim == 6;
+    const int weapon = unit < 0 ? -1 : datValue("units", air ? "Air Weapon" : "Ground Weapon", unit, -1);
+    return std::clamp(weapon >= 0 && weapon < 130 ? datValue("weapons", "Weapon Cooldown", weapon, 15) : 15, 5, 250);
+}
 // After a tick: what the unit's order would do when the script gives control back. `pending` counts down to it
 // (-1: nothing pending), `kind` is what gave control back.
-// An attack repeats when the weapon's cooldown (weapons.dat Weapon Cooldown of the unit's weapon) has gone by since
-// the script attacked.
+// An attack repeats when its script is done and its cooldown is over, which starts with its animation (`sinceStart`
+// ticks ago).
 int scriptsTab();  // (the IScript tab shows a long wait as long as it is)
-void simOrderStep(SpriteSim& sim, int image, int anim, int& pending, int& kind, int& sinceAttack) {
-    if (sim.takeAttack()) sinceAttack = 0;
-    else if (sinceAttack < 9999) ++sinceAttack;
+void simOrderStep(SpriteSim& sim, int image, int anim, int& pending, int& kind, int& sinceStart) {
+    if (sinceStart < 9999) ++sinceStart;
     // A warp-in: the order waits for the warp texture and the flash; then the sprite starts again.
     if (const int w = sim.warpState(); w == 1 || w == 2 || (w == 3 && pending < 0)) {
         sim.takeHandoff();
@@ -478,19 +566,15 @@ void simOrderStep(SpriteSim& sim, int image, int anim, int& pending, int& kind, 
     }
     // Init that comes to a long wait: the unit is idle. The game does not start Init again (it makes the images
     // again: a building's shadow showed its first frame for a tick, once a second), so the sprite stays as it is.
-    if (const int h = sim.takeHandoff(); h && pending < 0 && !(h == 3 && (anim == 0 || dataState().datTab == scriptsTab()))) {
+    const int handoff = sim.takeHandoff();
+    if (const int h = sim.takeRepeat() ? 1 : handoff; h && pending < 0 && !(h == 3 && (anim == 0 || dataState().datTab == scriptsTab()))) {
         kind = h, pending = h == 2 ? 12 : 24;
-        if (h == 1) {
-            const int unit = unitOfImage(image), air = anim == 3 || anim == 6;
-            const int weapon = unit < 0 ? -1 : datValue("units", air ? "Air Weapon" : "Ground Weapon", unit, -1);
-            const int cooldown = weapon >= 0 && weapon < 130 ? datValue("weapons", "Weapon Cooldown", weapon, 15) : 15;
-            pending = std::max(1, cooldown - sinceAttack);
-        }
+        if (h == 1) pending = std::max(1, attackCooldown(image, anim) - sinceStart + 1);
     }
     if (pending < 0 || --pending > 0) return;
     pending = -1;
     const int again = anim == 2 || anim == 5 ? 5 : anim == 3 || anim == 6 ? 6 : anim;  // an attack: its repeat
-    if (kind == 1 || kind == 2) sim.playAnim(again);
+    if (kind == 1 || kind == 2) sim.playAnim(again), sinceStart = 0;
     else if (sim.warpState()) sim = imagePlayerSim(image, anim, sim.direction());  // the whole warp-in again
     else sim.playAnim(anim);  // the order gives the animation again to the sprite's images (they are not made again)
 }
@@ -499,24 +583,25 @@ void sfxPlayOnce(int sfx);
 void imagePlayerStep() {
     gImagePlayer.run.tick(), ++gImagePlayer.ticks;
     if (gImagePlayer.loop)
-        simOrderStep(gImagePlayer.run, gImagePlayer.image, gImagePlayer.anim, gImagePlayer.pending, gImagePlayer.pendingKind, gImagePlayer.sinceAttack);
-    for (int sfx : gImagePlayer.run.takeSounds())
+        simOrderStep(gImagePlayer.run, gImagePlayer.image, gImagePlayer.anim, gImagePlayer.pending, gImagePlayer.pendingKind, gImagePlayer.sinceStart);
+    std::vector<int> sounds = gImagePlayer.run.takeSounds();
+    imagePlayerBullets(sounds);
+    for (int sfx : sounds)
         if (!gImagePlayer.muted) sfxPlayOnce(sfx);
     // A walking sprite that leaves the stage comes back on the other side.
     if (auto [x, y] = gImagePlayer.run.position(); std::abs(x) > 128 || std::abs(y) > 128)
         gImagePlayer.run.setPosition(std::abs(x) > 128 ? x - std::copysign(256.0, x) : x, std::abs(y) > 128 ? y - std::copysign(256.0, y) : y);
-    // The end: the death's remnants too (sprites the script made), then it starts again.
-    if (!gImagePlayer.run.anyRunning() && gImagePlayer.loop && ++gImagePlayer.idle > 12) imagePlayerStart(gImagePlayer.image, gImagePlayer.anim);
+    // The end: the death's remnants too (sprites the script made) and the bullets, then it starts again.
+    if (!gImagePlayer.run.anyRunning() && gImagePlayer.bullets.empty() && gImagePlayer.loop && ++gImagePlayer.idle > 12)
+        imagePlayerStart(gImagePlayer.image, gImagePlayer.anim);
 }
 void imagePlayerSeek(int tick) {
     imagePlayerStart(gImagePlayer.image, gImagePlayer.anim);
     gImagePlayer.playing = false;
     const bool muted = gImagePlayer.muted;
     gImagePlayer.muted = true;  // no sounds while it runs to the tick
-    const bool loop = gImagePlayer.loop;
-    gImagePlayer.loop = false;
-    while (gImagePlayer.ticks < tick && gImagePlayer.run.anyRunning()) imagePlayerStep();
-    gImagePlayer.muted = muted, gImagePlayer.loop = loop;
+    while (gImagePlayer.ticks < tick && (gImagePlayer.run.anyRunning() || !gImagePlayer.bullets.empty())) imagePlayerStep();
+    gImagePlayer.muted = muted;
 }
 
 // One game tick per 42 ms while the image plays; true if the picture changed.
@@ -532,7 +617,8 @@ bool imagePlayerTick() {
 
 // A check of the image player (the SDL program's --check imageplayer): `anim` of `image` played from its start for
 // `ticks` ticks with Play on, as the player plays it; a line for each tick with what the stage draws (image/frame,
-// and :df<n> for a draw function). After it, the player has its settings again and starts its animation again.
+// and :df<n> for a draw function; bullet<number>:<image>/<frame>@<x>,<y> for a bullet, hit<number>:... for one that hits).
+// After it, the player has its settings again and starts its animation again.
 std::string imagePlayerRunText(int image, int anim, int ticks) {
     const ImagePlayer kept = gImagePlayer;
     imagePlayerStart(image, anim);
@@ -542,6 +628,9 @@ std::string imagePlayerRunText(int image, int anim, int ticks) {
         out += "tick " + std::to_string(t) + ":";
         for (const auto& d : gImagePlayer.run.draws())
             out += " " + std::to_string(d.image) + "/" + std::to_string(d.frame) + (d.drawFunction ? ":df" + std::to_string(d.drawFunction) : "");
+        for (const BulletSim& b : gImagePlayer.bullets)
+            for (const auto& d : b.draws())
+                out += (b.hit() ? " hit" : " bullet") + std::to_string(b.number()) + ":" + std::to_string(d.image) + "/" + std::to_string(d.frame) + "@" + std::to_string(d.x) + "," + std::to_string(d.y);
         out += "\n";
         imagePlayerStep();
     }
@@ -564,7 +653,7 @@ std::vector<TimelineTick> animTimeline(int image, int anim, int maxTicks, bool& 
     const auto at = [&a] { return a.ran() && !a.executed().empty() ? a.executed().back() : size_t(0); };
     TimelineTick first{a.mainFrame(), !a.takeSounds().empty(), a.takeAttack(), at()};
     out.push_back(first);
-    int pending = -1, kind = 0, sinceAttack = first.attack ? 0 : 99;
+    int pending = -1, kind = 0, sinceStart = 0;
     for (int t = 1; t < maxTicks; ++t) {
         if (!a.running()) {
             ends = true;
@@ -572,8 +661,7 @@ std::vector<TimelineTick> animTimeline(int image, int anim, int maxTicks, bool& 
         }
         a.tick();
         const bool attack = a.takeAttack();
-        if (attack) sinceAttack = -1;
-        if (gImagePlayer.loop) simOrderStep(a, image, anim, pending, kind, sinceAttack);
+        if (gImagePlayer.loop) simOrderStep(a, image, anim, pending, kind, sinceStart);
         if (!a.running()) {  // it ended in this tick: nothing more shows
             ends = true;
             break;

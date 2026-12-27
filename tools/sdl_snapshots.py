@@ -20,7 +20,7 @@ case's options, {map}, {project}, {install} (the --install folder), {maps} (the 
 {newdir} (a new empty folder in --out), {kodir} (a new empty folder in --out with Korean letters and spaces in its
 name), {wav} (a short sound that the script writes in --out), {musicwav} and {dotpng} (a music track and a dot image for the Assets cases), {wirepng} (a picture for a wireframe), {e2s} (an EUD Editor 2 project of --map: IMPORT_E2S), {timers} (a project of --map with timers and no EUD Turbo: write_timer_project), {release} (GitHub's answer for the newest release, with a
 download for each system: RELEASE_JSON), {htmlpage} (the HTML view's test page HTML_PAGE, with its image), {oldsettings} (the settings file of an older release), {keyssettings} (saved keys, two of them fixed keys), {nosnapsettings} (a settings file with
-Options > Units > Snap buildings to tiles off)
+Options > Units > Snap buildings to tiles off), {setting:<name>=<number>} (a settings file with that one setting)
 and {legacyhive} (Windows: a registry file with the settings of the releases before the settings file) are paths, and
 {script:<name>} is the path of the input script SCRIPTS[name] (main_sdl.cpp's --script), written into --out with the
 same paths in it. A run also fails when its output has "(WRONG)", or when the
@@ -479,6 +479,12 @@ CASES += [
     # View > Ranges > Sight with all units selected: what they reveal in the game, the rest dark with soft edges (OBJ-107).
     ("map-ranges-sight", ["--mode", "units", "--key", "Ctrl+A", "--command", "view.ranges.sight"], "map"),
     ("map-terrain-flags-walkable", ["--command", "view.flags.walkable"], "map"),
+    # VIEW-82: the overlays at 0% (solid: the two colors of Buildable as they are), at 100% (invisible), and 0.9.7's
+    # setting at its end (90% more see-through than now: 95% of the new scale); then its middle in the options.
+    ("map-overlay-solid", ["--settings", "{setting:OverlayTransparencyPercent=0}", "--command", "view.flags.buildable"], "map"),
+    ("map-overlay-invisible", ["--settings", "{setting:OverlayTransparencyPercent=100}", "--command", "view.flags.buildable"], "map"),
+    ("map-overlay-old-setting", ["--settings", "{setting:OverlayTransparency=90}", "--command", "view.flags.buildable"], "map"),
+    ("dialog-options-overlays-old-setting", ["--settings", "{setting:OverlayTransparency=45}", "--dialog", "options:4", "--size", "720x480"], ""),
     ("map-terrain-flags-height", ["--command", "view.flags.height"], "map"),
     ("map-terrain-flags-sightHeight", ["--command", "view.flags.sightHeight"], "map"),
     ("map-terrain-flags-blocksview", ["--command", "view.flags.blocksview", "--key", "+", "--key", "+"], "map"),
@@ -908,6 +914,12 @@ CASES += [
     # Rectangle's Diamond: a diamond of whole tiles, its rows in steps of 2 tiles, as the map's diamonds.
     ("map-tiles-select-diamond", ["--rect", "--key", "V", "--wheel", "90,491,0,-1", "--drag", "520,600-680,680"], "map"),
     # Rectangle: Ctrl+C of a box makes the copied tiles the Brush's stamp (Discord feedback #49): a click places them there.
+    # TER-31: a paste of tiles has its middle at the mouse. The tiles round the mouse (--histbox) at the middle of 5 x 3 tiles, at
+    # another place before the paste, and there after it; then 4 x 2 tiles, with the mouse beside their middle.
+    ("map-tiles-paste-center", ["--rect", "--histbox", "mouse,2,1", "--key", "V", "--drag", "809,301-835,315", "--move", "822,308",
+                                "--move", "542,502", "--key", "Ctrl+C", "--key", "Ctrl+V", "--click", "542,502"], "map"),
+    ("map-tiles-paste-center-even", ["--rect", "--histbox", "mouse,1,0", "--key", "V", "--drag", "809,301-829,308", "--move", "820,306",
+                                     "--move", "540,500", "--key", "Ctrl+C", "--key", "Ctrl+V", "--click", "540,500"], "map"),
     ("map-rect-copy-stamp", ["--mode", "terrain", "--click", "246,427", "--wait", "300", "--key", "V", "--drag", "520,640-600,700",
                              "--key", "Ctrl+C", "--click", "900,800", "--move", "1000,850", "--wait", "200"], "map"),
     # Custom terrain (Terrain's Custom; the files in a new folder: --stamps, never the user's): the square shape, Select
@@ -1118,6 +1130,8 @@ CASES += [
     ("mod-data-add", ["--gamemod", "{newdir}", "--data", "weapons:0", "--box", "0", "--click", "200,188:Menu4", "--click", "620,259", "--type", "77",
                       "--key", "Enter", "--key", "Ctrl+Z", "--key", "Ctrl+Z", "--key", "Ctrl+Y"], "data"),
     # Two mods ({newdir}-1 and {newdir}-2, a tab each): a value typed in the second one (no Enter), then Ctrl+Tab and Enter: it is in the second mod only.
+    # The top bar of a mod in a small window: Start mod and Build program.
+    ("mod-topbar", ["--gamemod", "{newdir}", "--workspace", "project", "--size", "1280x720"], "data"),
     ("mod-page", ["--gamemod", "{newdir}", "--workspace", "project", "--click", "179,196", "--click", "810,271"], "data"),
     ("mod-page-edit", ["--gamemod", "{newdir}", "--workspace", "project", "--click", "179,196", "--click", "810,271", "--click", "248,196", "--click", "345,274", "--type", "300", "--key", "Enter", "--key", "Ctrl+Z", "--key", "Ctrl+Y"], "data"),
     # A map with a mod (tools/tests/data/light-mod: mtl's lighting and a unit's name): the map in its light, the unit palette and the View menu's switch.
@@ -1174,9 +1188,9 @@ CASES += [
     ("mod-scripts-text", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1850,500", "--key", "Ctrl+Home", "--type", "# Mine", "--key", "Enter", "--key", "Ctrl+Enter"], "data"),
     ("mod-scripts-error", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1850,500", "--key", "Ctrl+End", "--type", "nothing 5", "--key", "Enter", "--click", "200,1064", "--wait", "500", "--click", "200,1090", "--wait", "500"], "data"),
     ("mod-scripts-opcode", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--click", "420,959", "--type", "imgulnext", "--key", "Enter"], "data"),
-    ("mod-choices", ["--gamemod", "{listmod}", "--workspace", "briefing", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,175", "--click", "1230,127", "--wait", "500"], "data"),
-    ("mod-choices-add", ["--gamemod", "{newdir}", "--workspace", "briefing", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,175", "--click", "1230,127", "--click", "550,170", "--wait", "1500", "--wait", "500", "--click", "550,170", "--wait", "500"], "data"),
-    ("mod-choices-edit", ["--gamemod", "{listmod}", "--workspace", "briefing", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,175", "--click", "1230,127", "--click", "626,377", "--wait", "500", "--click", "618,245", "--wait", "500"], "data"),
+    ("mod-choices", ["--gamemod", "{listmod}", "--workspace", "briefing", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,175", "--click", "1670,127", "--wait", "500"], "data"),
+    ("mod-choices-add", ["--gamemod", "{newdir}", "--workspace", "briefing", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,175", "--click", "1670,127", "--click", "550,170", "--wait", "1500", "--wait", "500", "--click", "550,170", "--wait", "500"], "data"),
+    ("mod-choices-edit", ["--gamemod", "{listmod}", "--workspace", "briefing", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,175", "--click", "1670,127", "--click", "626,377", "--wait", "500", "--click", "618,245", "--wait", "500"], "data"),
     ("mod-campaign-list", ["--gamemod", "{listmod}", "--workspace", "briefing", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,175", "--click", "630,160", "--wait", "1500", "--wait", "500", "--click", "938,160", "--wait", "1500", "--wait", "500"], "data"),
     ("mod-new", ["--pick", "{newdir}", "--command", "mod.new"], "data"),
     ("mod-scripts", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--click", "605,487", "--type", "7", "--key", "Tab", "--type", "9", "--key", "Enter"], "data"),
@@ -1255,8 +1269,12 @@ CASES += [
     ("mod-story-colors", STORY + ["--click", "250,175"] + LONG + ["--popclick", "1455,461"], "data"),
     ("mod-story-video", STORY + ["--click", "250,150"] + LONG + ["--click", "900,400"] + LONG, "data"),
     # Changes: your own picture, the time, the place of the text, a page moved, two deleted and one of them back, one added.
+    ("mod-story-sd", STORY + ["--click", "250,150"] + LONG + ["--click", "1685,200", "--click", "1500,750", "--key", "Ctrl+A", "--type", "Mine", "--click", "1645,200", "--wait", "100"], "data"),
     ("mod-story-own", STORY + ["--click", "250,175", "--pick", "{dotpng}", "--click", "900,400", "--click", "980,460"] + LONG * 3, "data"),
-    ("mod-story-values", STORY + ["--click", "250,175", "--click", "1425,371", "--key", "Ctrl+A", "--type", "7.5", "--key", "Enter", "--wait", "500", "--click", "1445,431:Menu=Top"] + LONG, "data"),
+    ("mod-story-values", STORY + ["--click", "250,175", "--click", "1450,371", "--type", "7.5", "--key", "Enter", "--wait", "500", "--click", "1490,431"] + LONG, "data"),
+    ("mod-story-place", STORY + ["--click", "250,175"] + LONG + ["--move", "1520,431", "--wait", "100"], "data"),
+    ("mod-story-wheel", STORY + ["--click", "250,175", "--wait", "500", "--wheel", "1430,401,0,-1", "--wheel", "1430,401,0,-1", "--wheel", "1450,431,0,-1"] + LONG + ["--click", "1575,200"], "data"),
+    ("mod-story-keys", STORY + ["--click", "250,150"] + LONG + ["--click", "640,250", "--key", "Ctrl+X", "--wait", "300", "--key", "Del", "--wait", "300", "--key", "Ctrl+V", "--wait", "300", "--key", "Ctrl+D"] + LONG, "data"),
     ("mod-story-menu", STORY + ["--click", "250,150"] + LONG + ["--click", "545,250:Menu=Move right"] + LONG, "data"),
     ("mod-story-move", STORY + ["--click", "250,150"] + LONG + ["--drag", "545,250-900,250"] + LONG, "data"),
     ("mod-story-pages", STORY + ["--click", "250,150"] + LONG + ["--click", "640,250", "--click", "1027,252", "--wait", "500", "--click", "939,252", "--wait", "500", "--click", "1575,200"] + LONG, "data"),
@@ -1289,6 +1307,17 @@ CASES += [
     # The image player's player color (two clicks: Player 3's teal) and Ground (the map's terrain under the Marine): DAT-108.
     ("data-images-owner-ground", ["--newproject", "{newdir}", "--workspace", "data", "--data", "images:239", "--click", "1157,746",
                                   "--click", "1157,746", "--click", "1195,746", "--wait", "300"], "data"),
+    # An attack's bullets in the image player (DAT-115, DAT-116): the Dragoon's shot flies to its target and hits, again each
+    # 30 ticks (its cooldown); the Marine's hits show on the target at once, each 15 ticks; the Goliath's turret fires two
+    # missiles; the Missile Turret's turret, an overlay of its sprite, fires too; a Zealot fires nothing. The picture: the
+    # Dragoon's Ground attack 11 ticks after its start (a click on the timeline), the bolt between it and its target.
+    ("data-player-dragoon-attack", ["--newproject", "{newdir}", "--workspace", "data", "--data", "images:122", "--check", "imageplayer:2:110"], "data"),
+    ("data-player-marine-attack", ["--newproject", "{newdir}", "--workspace", "data", "--data", "images:239", "--check", "imageplayer:2:70"], "data"),
+    ("data-player-goliath-missiles", ["--newproject", "{newdir}", "--workspace", "data", "--data", "images:235", "--check", "imageplayer:3:60"], "data"),
+    ("data-player-turret-missile", ["--newproject", "{newdir}", "--workspace", "data", "--data", "images:297", "--check", "imageplayer:3:40"], "data"),
+    ("data-player-zealot-melee", ["--newproject", "{newdir}", "--workspace", "data", "--data", "images:151", "--check", "imageplayer:2:60"], "data"),
+    ("data-images-attack-shot", ["--newproject", "{newdir}", "--workspace", "data", "--data", "images:122", "--click", "1242,508", "--wait", "100",
+                                 "--click", "944,830", "--wait", "200"], "data"),
     ("map-edited-graphics-remake", ["--newproject", "{newdir}", "--check", "editedgraphics:remake", "--wheel", "832,522,0,8", "--wait", "600"], "data"),
     ("data-quick-toggle", ["--newproject", "{newdir}", "--workspace", "data", "--data", "units:0", "--click", "554,285:Repeat8"], "data"),
     ("map-quick-arrow", ["--mode", "terrain", "--wheel", "90,489,0,1", "--click", "293,489:Repeat8"], "map"),
@@ -3537,6 +3566,37 @@ def check_terrain_paste(output):
     ])
 
 
+def check_tiles_paste_center(output):
+    """The tiles round the mouse after a paste of tiles are those round the middle of what was copied (TER-31)."""
+    return expect(output, 7, [
+        ("the drag did not select tiles", lambda s: s[1]["tsel"] != "-"),
+        ("the two places have the same tiles", lambda s: s[2]["tilehist"] != s[3]["tilehist"]),
+        ("Ctrl+V did not start the paste", lambda s: s[5]["paste"] == "terrain"),
+        ("the paste's middle is not at the mouse", lambda s: s[6]["tilehist"] == s[2]["tilehist"]),
+    ])
+
+
+def check_overlay_look(solid):
+    """The picture of the Buildable overlay (VIEW-82): `solid`, its two colors as they are on the map; else none of them."""
+    def check(output):
+        m = re.search(r"^wrote (.+\.png)\r?$", output, re.M)
+        if not m:
+            return "no picture"
+        got = png_rows_to(m.group(1), 360)
+        if isinstance(got, str):
+            return got
+        _, _, ch, rows = got
+        dots = [tuple(rows[y][x * ch:x * ch + 3]) for y in range(120, 361, 16) for x in range(420, 1240, 16)]
+        plain = sum(d in ((0x30, 0xD0, 0x50), (0xE0, 0x30, 0x30)) for d in dots)
+        tinted = sum(max(d) - sorted(d)[1] > 40 for d in dots)
+        if solid and plain < len(dots) * 0.95:
+            return f"{plain} of {len(dots)} places have the overlay's plain colors"
+        if not solid and tinted > len(dots) * 0.05:
+            return f"{tinted} of {len(dots)} places have a color of the overlay"
+        return None
+    return check
+
+
 def check_terrain_paste_ghost(output):
     """The terrain paste follows the mouse (the picture shows its ghost)."""
     return expect(output, 5, [("the paste is not on", lambda s: s[4]["paste"] == "terrain")])  # (the selection goes: the copy follows the mouse)
@@ -4149,6 +4209,24 @@ def check_player_count(image, want, ticks):
             if k > want or (n == 0 and k != want):
                 return f"tick {n}: image {image} drawn {k} times, not {want}"
         return None
+    return check
+
+
+def check_player_bullets(ticks, bullets):
+    """None when the player ran `ticks` ticks and fired `bullets`, in their order: (the first tick that shows it, the first
+    tick of its hit, the hit's x and y from the sprite)."""
+    def check(output):
+        rows = re.findall(r"^tick (\d+):(.*)$", output, re.M)
+        if len(rows) != ticks:
+            return f"{len(rows)} ticks of the image player, not {ticks}"
+        first, hit = {}, {}
+        for t, (_, row) in enumerate(rows):
+            for kind, n, x, y in re.findall(r" (bullet|hit)(\d+):\d+/\d+@(-?\d+),(-?\d+)", row):
+                first.setdefault(int(n), t)
+                if kind == "hit":
+                    hit.setdefault(int(n), (t, int(x), int(y)))
+        got = [(first[n], *hit.get(n, (None, None, None))) for n in sorted(first)]
+        return None if got == bullets else f"bullets (first tick, tick of the hit, x, y): {got}, not {bullets}"
     return check
 
 
@@ -7118,6 +7196,9 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-units-list-pick": lambda o: None if "units=57" in o and re.findall(r"units=(\d+)", o)[-1] == "58"
           else "the picked unit was not deleted, or Ctrl+Z did not give it back (units 57, then 58 expected)",
           "map-view-fog": lambda o: None if "command view.fog: ran (yes)" in o and "Fog of war: " in o else "the fog did not show",
+          "map-tiles-paste-center": check_tiles_paste_center, "map-tiles-paste-center-even": check_tiles_paste_center,
+          "map-overlay-solid": check_overlay_look(True), "map-overlay-invisible": check_overlay_look(False),
+          "map-overlay-old-setting": check_overlay_look(False),
           **{"map-terrain-flags-" + v: (lambda o, v=v: check_terrain_flags(o, v)) for v in ("walkable", "height", "sightHeight", "blocksview", "buildable")},
           "map-pathing-layer": lambda o: check_pathing_layer(o, False), "map-pathing-areas": lambda o: check_pathing_layer(o, True),
           "map-pathing-check": check_pathing_check, "map-pathing-fix": check_pathing_fix,
@@ -7320,8 +7401,11 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "mod-story": check_story(r"HD, page 2 of 5: VIDEO=interstitials\\TR1020\.webm DISPLAYTIME=0 TEXTBOX$"),
           "mod-story-small": check_story(r"page 1 of 1: BACKGROUND=glue\\palta\\TerranA\.pcx .*SCREENLOWERLEFT$"),
           "mod-story-pictures": check_story(r"BACKGROUND=glue\\palpa\\Blank\.pcx ", "Changed the page"),
-          "mod-story-video": check_story(r"\(plays\)$"), "mod-story-own": check_story(r"BACKGROUND=glue\\screens\\\w+\.pcx ", "Changed the page"),
+          "mod-story-video": check_story(r"\(plays\)$"), "mod-story-sd": check_story(r"HD, page 1 of 5: VIDEO=interstitials\\TR1010\.webm ", "Changed the story text"), "mod-story-own": check_story(r"BACKGROUND=glue\\screens\\\w+\.pcx ", "Changed the page"),
           "mod-story-values": check_story(r"DISPLAYTIME=7500 FADESPEED=100 SCREENTOP$"),
+          "mod-story-place": check_story(r"FADESPEED=100 SCREENLOWERLEFT$"),
+          "mod-story-wheel": check_story(r"FADESPEED=100 SCREENLOWERLEFT$", "Restored the previous version"),
+          "mod-story-keys": check_story(r"HD, page 4 of 5: VIDEO=interstitials\\TR1020\.webm ", "Duplicated the page"),
           "mod-story-menu": check_story(r"HD, page 2 of 5: VIDEO=interstitials\\TR1010\.webm ", "Moved the page"),
           "mod-story-move": check_story(r"HD, page 5 of 5: VIDEO=interstitials\\TR1010\.webm ", "Moved the page"),
           "mod-story-pages": check_story(r"HD, page 2 of 4: VIDEO=interstitials\\TR1030\.webm ", "Restored the previous version"),
@@ -7455,6 +7539,11 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "data-sfx-double-click": check_double_click_rows(("list entry 3;", "list entry 5;"), '1 plays, last "sfx 5"'), "data-picker-typing": check_picker_typing,
           "project-player-turret-idle": check_player_follows(298, 296, 72), "project-player-scourge-air": check_player_follows(1, 0, 72),
           "project-player-turret-death": check_player_count(334, 1, 6),
+          "data-player-dragoon-attack": check_player_bullets(110, [(t, t + 6, 57, 57) for t in (8, 32, 62, 92)]),
+          "data-player-marine-attack": check_player_bullets(70, [(t, t, 45, 45) for t in (3, 16, 31, 46, 61)]),
+          "data-player-goliath-missiles": check_player_bullets(60, [(t, t + 10, 49, 49) for t in (1, 1, 23, 23, 45, 45)]),
+          "data-player-turret-missile": check_player_bullets(40, [(1, 14, 68, 68), (16, 29, 68, 68), (31, None, None, None)]),
+          "data-player-zealot-melee": check_player_bullets(60, []),
           "project-form-2560": check_data_form("two columns"), "project-form-2560-scale15": check_data_form("two columns"),
           "project-form-1600": check_data_form("two columns"), "project-form-1600-weapon": check_data_form("two columns"),
           "project-form-1600-image": check_data_form("two columns"), "project-form-2560-scale2": check_data_form("two columns"),
@@ -8993,12 +9082,17 @@ def main():
             path = os.path.join(a.out, f"leftwidth-{m.group(1)}-settings.json")
             write_once(path, write_text(path, json.dumps({"Layout/LeftWidth": int(m.group(1))})))
             return path.replace("{", "{{").replace("}", "}}")
+        def setting(m):  # {setting:<name>=<number>}: a settings file with that one setting
+            path = os.path.join(a.out, f"{m.group(1)}-{m.group(2)}-settings.json")
+            write_once(path, write_text(path, json.dumps({m.group(1): int(m.group(2))})))
+            return path.replace("{", "{{").replace("}", "}}")
         def recentgrid(m):  # {recentgrid:<rows>}: 12 of the maps folder's maps as the recent maps, as cards in that many rows
             path = os.path.join(a.out, f"recentgrid-{m.group(1)}-settings.json")
             found = sorted(os.path.join(maps, f) for f in os.listdir(maps) if f.lower().endswith((".scm", ".scx")))[:12] if os.path.isdir(maps) else []
             write_once(path, write_text(path, json.dumps({"RecentMaps": found, "Layout/RecentList": 0, "Layout/RecentRows": int(m.group(1))})))
             return path.replace("{", "{{").replace("}", "}}")
         args = [re.sub(r"\{recentgrid:(\d+)\}", recentgrid, x) for x in args]
+        args = [re.sub(r"\{setting:(\w+)=(\d+)\}", setting, x) for x in args]
         args = [re.sub(r"\{leftwidth:(\d+)\}", leftwidth, re.sub(r"\{script:(\w+)\}", script, x)).format(**paths) for x in args]
         # The mining controls write preferences. Never let a snapshot change the user's settings.
         if name.startswith("map-sim") and "--settings" not in args:

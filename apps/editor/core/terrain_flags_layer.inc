@@ -60,24 +60,37 @@ uint32_t overlayRgb(int k) {
     }
     return gOverlayColors.rgb[std::clamp(k, 0, kOcCount - 1)];
 }
-// How much more see-through than usual the overlays are, in % (Program options > Overlays; VIEW-82): 0, the default value, is
-// their own opacity.
-constexpr int kOverlayTransparencyMax = 90;
+// How see-through the overlays are, in % (Program options > Overlays; VIEW-82): 0 is solid, 100 is invisible. At the
+// default value each overlay has its own opacity (most are 56 to 62 % see-through); from there it changes evenly to
+// solid and to invisible.
+constexpr int kOverlayTransparencyStep = 5, kOverlayTransparencyDefault = 60;
 int gOverlayTransparency = -1;  // (-1: not read yet)
 int overlayTransparency() {
-    if (gOverlayTransparency < 0) gOverlayTransparency = 0, prefs::number(L"OverlayTransparency", gOverlayTransparency, 0, kOverlayTransparencyMax);
+    if (gOverlayTransparency >= 0) return gOverlayTransparency;
+    gOverlayTransparency = kOverlayTransparencyDefault;
+    // (0.9.7's setting: 0 to 90 % more see-through than each overlay's own opacity. The same look on this scale.)
+    if (int more = 0; !prefs::number(L"OverlayTransparencyPercent", gOverlayTransparency, 0, 100) && prefs::number(L"OverlayTransparency", more, 0, 90)) {
+        const int t = kOverlayTransparencyDefault + more * (100 - kOverlayTransparencyDefault) / 100;
+        gOverlayTransparency = (t + kOverlayTransparencyStep / 2) / kOverlayTransparencyStep * kOverlayTransparencyStep;
+    }
     return gOverlayTransparency;
 }
-uint8_t overlayAlpha(uint8_t alpha) { return uint8_t(alpha * (100 - overlayTransparency()) / 100); }
+// The opacity of an overlay whose own opacity is `alpha`.
+uint8_t overlayAlpha(uint8_t alpha) {
+    const int t = overlayTransparency();
+    if (t <= kOverlayTransparencyDefault) return uint8_t(255 - (255 - alpha) * t / kOverlayTransparencyDefault);
+    return uint8_t(alpha * (100 - t) / (100 - kOverlayTransparencyDefault));
+}
 // The overlay's RGBA (0xRRGGBBAA) of color k with that opacity.
 uint32_t overlayRgba(int k, uint8_t alpha) { return (overlayRgb(k) << 8) | overlayAlpha(alpha); }
 void shellPaletteRebuilt();
 void setOverlayTransparency(int percent) {
-    percent = std::clamp(percent, 0, kOverlayTransparencyMax);
+    percent = std::clamp(percent, 0, 100);
     if (percent == overlayTransparency()) return;
     if (!gSettingsOff) {
-        if (percent) prefs::setNumber(L"OverlayTransparency", percent);
-        else prefs::remove(L"OverlayTransparency");
+        prefs::remove(L"OverlayTransparency");  // (0.9.7's)
+        if (percent != kOverlayTransparencyDefault) prefs::setNumber(L"OverlayTransparencyPercent", percent);
+        else prefs::remove(L"OverlayTransparencyPercent");
     }
     gOverlayTransparency = percent;
     ++gOverlayColorRev;

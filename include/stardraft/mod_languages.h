@@ -46,6 +46,8 @@ struct LanguageChange {
 // All changes, or none and `error`. For all languages, a language's file that is a copy of the plain one changes too. For one language, the mod must
 // have the plain files: else players of the other languages would get this one.
 bool languageWrite(const ModFolderFiles& files, const std::vector<LanguageChange>& changes, const std::string& language, std::string& error);
+// What languageWrite writes, by place in the mod; it writes nothing.
+bool languageChanges(const ModFolderFiles& files, const std::vector<LanguageChange>& changes, const std::string& language, std::vector<LanguageChange>& all, std::string& error);
 // The version before the last change (ModFolderFiles::restore), with the same rules.
 bool languageRestore(const ModFolderFiles& files, const std::string& name, const std::string& language, std::string& error);
 

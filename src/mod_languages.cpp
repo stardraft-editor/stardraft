@@ -167,8 +167,8 @@ bool languageReadGame(const GameData& game, const std::string& name, const std::
     return false;
 }
 
-bool languageWrite(const ModFolderFiles& files, const std::vector<LanguageChange>& changes, const std::string& language, std::string& error) {
-    std::vector<LanguageChange> all;
+bool languageChanges(const ModFolderFiles& files, const std::vector<LanguageChange>& changes, const std::string& language, std::vector<LanguageChange>& all, std::string& error) {
+    all.clear();
     for (const LanguageChange& c : changes) {
         const std::string to = languageTarget(files, c.name, language);
         if (!c.bytes && !files.has(to)) continue;
@@ -181,7 +181,11 @@ bool languageWrite(const ModFolderFiles& files, const std::vector<LanguageChange
         if (!c.bytes && others) return error = "First reset this file for each language: " + c.name, false;
         for (std::string& f : copies) all.push_back({std::move(f), c.bytes});
     }
-    return putTogether(files, all, true, error);
+    return true;
+}
+bool languageWrite(const ModFolderFiles& files, const std::vector<LanguageChange>& changes, const std::string& language, std::string& error) {
+    std::vector<LanguageChange> all;
+    return languageChanges(files, changes, language, all, error) && putTogether(files, all, true, error);
 }
 bool languageRestore(const ModFolderFiles& files, const std::string& name, const std::string& language, std::string& error) {
     const std::string at = languageTarget(files, name, language);
