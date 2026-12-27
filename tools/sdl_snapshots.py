@@ -1135,8 +1135,8 @@ CASES += [
     # Two mods ({newdir}-1 and {newdir}-2, a tab each): a value typed in the second one (no Enter), then Ctrl+Tab and Enter: it is in the second mod only.
     # The top bar of a mod in a small window: Start mod and Build program.
     ("mod-topbar", ["--gamemod", "{newdir}", "--workspace", "project", "--size", "1280x720"], "data"),
-    ("mod-page", ["--gamemod", "{newdir}", "--workspace", "project", "--click", "179,196", "--click", "810,271"], "data"),
-    ("mod-page-edit", ["--gamemod", "{newdir}", "--workspace", "project", "--click", "179,196", "--click", "810,271", "--click", "248,196", "--click", "345,274", "--type", "300", "--key", "Enter", "--key", "Ctrl+Z", "--key", "Ctrl+Y"], "data"),
+    ("mod-page", ["--gamemod", "{newdir}", "--workspace", "project", "--click", "179,196", "--click", "95,271"], "data"),
+    ("mod-page-edit", ["--gamemod", "{newdir}", "--workspace", "project", "--click", "179,196", "--click", "95,271", "--click", "248,196", "--click", "345,274", "--type", "300", "--key", "Enter", "--key", "Ctrl+Z", "--key", "Ctrl+Y"], "data"),
     # A map with a mod (tools/tests/data/light-mod: mtl's lighting and a unit's name): the map in its light, the unit palette and the View menu's switch.
     ("map-mod", ["--mapmod", "{root}/tools/tests/data/light-mod", "--mode", "units"], "map"),
     ("map-mod-nolight", ["--mapmod", "{root}/tools/tests/data/light-mod", "--mode", "units", "--command", "view.modLight"], "map"),
@@ -1149,8 +1149,14 @@ CASES += [
     # A unit more in level 1, a new setting with its value, level 2 deleted, Undo.
     ("mod-set-edit", ["--gamemod", "{setmod}", "--workspace", "project", "--size", "1300x900", "--click", "323,196", "--click", "200,240", "--click", "436,308:Pick5",
                       "--click", "126,403:Pick1", "--type", "3", "--key", "Enter", "--click", "833,476", "--key", "Ctrl+Z"], "data"),
+    # A condition's chips: a term more, "or" in place of "and", two steps of the wheel on the number (one undo step), Undo; then the menu of the first chip.
+    ("mod-set-condition", ["--gamemod", "{setmod}", "--workspace", "project", "--size", "1300x900", "--click", "323,196", "--click", "200,240", "--click", "550,372:Pick0", "--click", "555,372:Pick1",
+                           "--wheel", "502,372,0,1", "--wheel", "502,372,0,1", "--key", "Ctrl+Z", "--rclick", "378,372"], "data"),
     ("mod-set-auras", ["--gamemod", "{setmod}", "--workspace", "project", "--size", "1300x900", "--click", "393,196", "--click", "200,240"], "data"),
+    # Duplicate on a level of an upgrade: the copy has the next free level.
+    ("mod-set-level-copy", ["--gamemod", "{setmod}", "--workspace", "project", "--size", "1300x900", "--click", "323,196", "--click", "200,243", "--rclick", "250,283:0"], "data"),
     ("mod-set-tooltips", ["--gamemod", "{setmod}", "--workspace", "project", "--size", "1300x900", "--click", "457,196", "--click", "200,240"], "data"),
+    ("mod-set-tooltip-text", ["--gamemod", "{setmod}", "--workspace", "project", "--size", "1300x900", "--click", "457,196", "--click", "200,240", "--popclick", "450,341"], "data"),
     ("mod-page-colors", ["--gamemod", "{lightmod}", "--workspace", "project", "--size", "1300x1000", "--click", "248,196", "--wheel", "400,600,0,-20",
                          "--drag", "350,761-600,761"], "data"),
     # A mod's button sets: a new button in the first change of a classic mod (Change files), and in an extended one.
@@ -1353,6 +1359,12 @@ CASES += [
     # The New map page over a mod's tab (as File > Mod > New map opens it): with the mod as its format, then Create.
     ("mod-newmap", ["--gamemod", "{newdir}", "--size", "1300x800", "--newpage", "classic", "--click", "1144,722"], "data"),
     ("mod-ai", ["--gamemod", "{newdir}", "--workspace", "aiscripts", "--aiscripts", "demo:2", "--click", "900,262"], "data"),
+    # An idle order of the plugin aise: its conditions and a map point as chips; a condition away, the wheel on a number, a block's menu.
+    ("mod-ai-idle", ["--gamemod", "{newdir}", "--workspace", "aiscripts", "--aiscripts", "idle:0"], "data"),
+    ("mod-ai-menu", ["--gamemod", "{newdir}", "--workspace", "aiscripts", "--aiscripts", "demo:2", "--rclick", "900,262"], "data"),
+    ("mod-ai-list", ["--gamemod", "{newdir}", "--workspace", "aiscripts", "--aiscripts", "demo:1", "--popclick", "440,263"], "data"),
+    # The same list with no --popclick: it opens as in the program (and closes at once).
+    ("mod-ai-list-run", ["--gamemod", "{newdir}", "--workspace", "aiscripts", "--aiscripts", "demo:1", "--click", "440,263"], "data"),
     ("mod-data-typing", ["--gamemod", "{newdir}-2", "--data", "units:0", "--click", "620,259", "--type", "50",
                          "--key", "Ctrl+Tab", "--key", "Ctrl+2", "--key", "Ctrl+Shift+R", "--key", "Ctrl+Tab", "--key", "Enter"], "data"),
     # Quick clicks (--click x,y:Repeat8: eight clicks, as SDL counts them: the second and each next one is a double

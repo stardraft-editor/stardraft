@@ -31,6 +31,7 @@ struct ValuePopSpec {
     bool timerFrames = false;     // a time (TimerLength, TimerAmount): in frames, else in seconds
     bool* timerUnit = nullptr;    // set: the pop-out has the buttons seconds and frames, and OK sets it (a timer's own length)
     std::string initial;
+    std::vector<ListPickItem> inserts;  // a text in another language: an "Insert value" button with these, whose value goes in at the caret
     // A property block's .dat value: shown in a picture with the value it would have (set, add or subtract).
     std::string previewDat, previewField;
     int previewEntry = -1, previewMod = 0;  // 0 set to, 1 add, 2 subtract
@@ -535,7 +536,8 @@ public:
             field_.setMultiline(spec.code || spec.lines);
             if (spec.code) field_.setFont({draw::Face::Mono, 0});
             field_.setText(widen(spec.initial));
-            if (spec.problem) field_.model().setCaret(0);
+            if (spec.problem && spec.code && spec.inserts.empty()) field_.model().setCaret(0);
+            else if (!spec.inserts.empty()) field_.model().setCaret(field_.text().size());  // (a value goes in after the text)
             else if (spec.lines) field_.model().setCaret(field_.text().size());  // (Enter makes a line: it must not replace the text)
             else field_.model().selectAll();
             field_.onChange = [this] { refresh(); };
@@ -580,6 +582,14 @@ public:
         if (spec.insertValues) {
             insert_.setText(tr(L"Insert value"));  // (and a chevron, paintOver: not every font has the Windows label's U+25BE)
             insert_.onClick = [this] { insertValue(); };
+            add(insert_, {0, 0, 0, 0});
+        } else if (!spec.inserts.empty()) {
+            insert_.setText(tr(L"Insert value"));
+            insert_.onClick = [this] {
+                const std::string picked = pick(tr(L"Insert value"), spec_.inserts, "", insert_.frame());
+                if (!picked.empty()) field_.model().insert(widen(picked)), field_.invalidate(), refresh();
+                field_.focus();
+            };
             add(insert_, {0, 0, 0, 0});
         }
         // The list is as tall as what it can hold (headings, the variables, the loop's values), up to a limit.
@@ -703,7 +713,7 @@ public:
     }
 
     void paintOver(draw::Canvas& c) override {
-        if (!spec_.insertValues) return;
+        if (!spec_.insertValues && spec_.inserts.empty()) return;
         const draw::Rect b = insert_.frame();
         const int is = scale(12), x = b.right - scale(10) - is, y = (b.top + b.bottom - is) / 2;
         c.icon({x, y, x + is, y + is}, int(UiIcon::ChevronDown), text_ && text_->isRaw() ? kDim : kText, is);

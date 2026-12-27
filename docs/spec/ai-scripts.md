@@ -158,7 +158,12 @@ the workspace is only for a project.
   else it gets a free id. Its name is "<id> from <file>".
 - AIS-49: Delete a script asks first; Undo brings it back.
 - AIS-50: Each block is a sentence with its values as chips. A click on a chip picks or types the value. A unit value shows the
-  unit's name; a frame value shows seconds at Fastest speed (a frame is 42 ms); a player shows as "Player N".
+  unit's name; a frame value shows seconds at Fastest speed (a frame is 42 ms); a player shows as "Player N". Players, unit
+  lists and the options of an idle order come from lists with check boxes. A map point has a chip for x and one for y. Each condition of an idle
+  order has its own chips, with + to add one and × to remove one. The list of places has the locations of the open map by name.
+- AIS-68: The mouse wheel over a chip changes its value (SHL-142); steps within one second of each other are one undo step. Tab in
+  a list opens the list or the box of the next value. The right button on a unit, upgrade, technology or order has Open in Data, and on
+  a label Go to label.
 - AIS-51: The block's Add row picks a block kind, a ready-made group of blocks or a command from a list. The ready-made groups
   (`templates`): for each race, attack waves in parallel every 90 seconds of units that its opening makes (Marines; Zerglings and Hydralisks; Zealots), and for each race the opening (one Build order: from the first Build order on, the way the script goes when no condition jumps, to the first Attack, expansion or block of another kind; AIS-58), an attack
   wave, the defense and the army limits of the game's melee AI (TMCx, ZMCx, PMCx, as blocks, from the game's files);
@@ -166,7 +171,8 @@ the workspace is only for a project.
   here, Disruption Web here). Adding a group that uses the location (`usesLocation`) sets Needs a location. Blocks can be moved by dragging the grip,
   also into or out of a block that holds blocks, but not into itself. Alt+Up and Alt+Down move the selected block,
   Up and Down select, Enter edits its first value, Delete removes it.
-- AIS-52: Copy, Cut and Paste work on one block. Duplicate puts a copy after the block. A block can be turned on or off.
+- AIS-52: Copy, Cut and Paste work on one block. Duplicate puts a copy after the block. A block can be turned on or off. The
+  right button on a block has these commands, Move up, Move down and Delete; on a script Duplicate (with a free id) and Delete.
 - AIS-53: Each change is saved to `aiscripts.json` at once, and is one undo step with a name. Undo and Redo are in the Edit
   menu and in Undo history.
 - AIS-54: When `aiscripts.json` does not read, the workspace does not change the file. The status bar says so.
