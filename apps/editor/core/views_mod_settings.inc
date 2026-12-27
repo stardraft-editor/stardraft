@@ -128,7 +128,7 @@ inline std::pair<std::wstring, std::wstring> changeName(const std::string& secti
     for (const mp::Setting& s : mp::settings())
         if (section == s.section && key == s.key) return {tr(widen(s.group)), tr(widen(s.name))};
     const auto t = parts(section, '.');
-    if (t[0] == "upgrade" && t.size() > 1) return {tr(L"Upgrades"), entryText("upgrades", numberOf(t[1]))};
+    if (t[0] == "upgrade" && t.size() > 1) return {tr(L"Unit effects"), entryText("upgrades", numberOf(t[1]))};
     if (section == "aura") return {tr(L"Auras"), L""};
     if (t[0] == "status_screen") return {tr(L"Tooltips"), t.size() < 2 ? L"" : t[1] == "weapon" ? tr(L"Weapon") : t[1] == "armor" ? tr(L"Armor") : t[1] == "shields" ? tr(L"Shields") : tr(L"Special")};
     if (section == "sound_remaps") return {tr(L"Sounds"), numberOf(key) < 0 ? widen(key) : entryText("sfxdata", numberOf(key))};
@@ -208,18 +208,19 @@ public:
     // Shows the setting of a line of the file (from 0): its tab, its section open. `lineY` is where it is after the next paint.
     // False: only the text of the file has it.
     bool show(int line) {
-        int upgrade = 0, level = 0, a = 0, t = 0;
+        int upgrade = 0, level = 0, t = 0;
         for (const auto& s : sections()) {
             const int end = s.lines.empty() ? s.line : s.lines.back().line;
-            const std::string key = upgradeOf(s.name, upgrade, level) ? "u" + std::to_string(upgrade) : s.name == "aura" ? "a" + std::to_string(a++) : s.name.starts_with("status_screen") ? "t" + std::to_string(t++) : "";
+            const bool effect = upgradeOf(s.name, upgrade, level), aura = s.name == "aura";
+            const std::string key = s.name.starts_with("status_screen") ? "t" + std::to_string(t++) : "";
             if (line < s.line || line > end) continue;
             bool simple = false;  // (of a key that is there twice, the last one shows)
             for (const mp::Setting& one : mp::settings()) simple = simple || lineOf(one) == line;
             for (const auto& l : s.lines) simple = simple || (l.line == line && (l.key == "unit_deaths" || l.key == "bunker_unit" || (s.name == "rally" && l.key.starts_with("unit.") && mp::lineProblemOf(s.name, l.key, l.value).empty())));
             simple = simple || ((s.name == "sound_remaps" || s.name == "info_message_remaps") && line != s.line);
-            if (key.empty() && !simple) return false;
+            if (key.empty() && !simple && !effect && !aura) return false;
             if (!key.empty()) open_.insert(key);
-            page_ = s.name == "sound_remaps" ? Sounds : s.name == "info_message_remaps" ? Messages : key.empty() ? General : key[0] == 'u' ? Upgrades : key[0] == 'a' ? Auras : Tooltips;
+            page_ = s.name == "sound_remaps" ? Sounds : s.name == "info_message_remaps" ? Messages : effect ? Effects : aura ? Auras : key.empty() ? General : Tooltips;
             goLine_ = line, lineY = -1;
             return true;
         }
@@ -239,9 +240,9 @@ public:
     }
 
     // The page's tabs: Maps, Plugins and, with mtl on, its settings. A mission has only the settings.
-    enum Tab { Maps, Plugins, General, Upgrades, Auras, Tooltips, Sounds, Messages };
+    enum Tab { Maps, Plugins, General, Effects, Auras, Tooltips, Sounds, Messages };
     Tab tabs(int x, int& y, bool settings) {
-        static const wchar_t* const names[] = {L"Maps", L"Plugins", L"Settings", L"Upgrades", L"Auras", L"Tooltips", L"Sounds", L"Messages"};
+        static const wchar_t* const names[] = {L"Maps", L"Plugins", L"Settings", L"Unit effects", L"Auras", L"Tooltips", L"Sounds", L"Messages"};
         std::vector<int> all;
         for (int k = d_.below() ? General : Maps; k <= (settings ? Messages : Plugins); ++k)
             if (k != Tooltips || !d_.below() || mp::missionTakes(*d_.below(), "status_screen", "") || d_.ini.find("[status_screen") != std::string::npos) all.push_back(k);
@@ -418,128 +419,6 @@ public:
         return y;
     }
 
-    // The upgrades: one row for each, with the units that it changes; open: its levels and what each one does.
-    int upgrades(int x0, int y, int w) {
-        std::vector<int> order;
-        std::map<int, std::vector<const mp::SettingSection*>> of;
-        const std::vector<mp::SettingSection>& all = sections();
-        for (const auto& s : all) {
-            int id = 0, level = 0;
-            if (!upgradeOf(s.name, id, level)) continue;
-            if (of[id].empty()) order.push_back(id);
-            of[id].push_back(&s);
-        }
-        const auto inMod = [this](int id) {
-            return d_.below() && std::any_of(mods_.begin(), mods_.end(), [&](const auto& s) { int u = 0, l = 0; return upgradeOf(s.name, u, l) && u == id; });
-        };
-        std::stable_sort(order.begin(), order.end(), [&](int a, int b) { return placeOf(of[a][0]->line) < placeOf(of[b][0]->line); });
-        for (const int id : order) {
-            const std::string key = "u" + std::to_string(id);
-            const bool from = inherited(of[id][0]->line), over = !from && inMod(id);  // (the mod's, or in place of the mod's)
-            const auto without = [this, id] {
-                std::string now = ini();
-                const auto all = sections();
-                for (size_t k = all.size(); k-- > 0;)  // (from the end: the lines before stay where they are)
-                    if (int u = 0, l = 0; upgradeOf(all[k].name, u, l) && u == id) now = mp::withoutSection(now, all[k]);
-                return now;
-            };
-            std::vector<int> units;
-            for (const auto* s : of[id])
-                for (const auto& l : s->lines)
-                    if (l.key == "units")
-                        for (const std::string& t : modset::parts(l.value))
-                            if (const int u = modset::numberOf(t); u >= 0 && std::find(units.begin(), units.end(), u) == units.end()) units.push_back(u);
-            const std::wstring title = entryText("upgrades", id);
-            const auto gone = [this, title, without] { apply(ini(), title, without()); };
-            inherit_ = from;
-            y = head(x0, y, w, key, title, modSettingPicture("upgrades", id), "units", units, {}, [this, id, title, from, over, gone, line = of[id][0]->line](draw::Point at) {
-                std::vector<stardraft::kit::MenuItem> items{menuItem(tr(L"Open in Data"), UiIcon::OpenExternal, [id] { dataGoTo("upgrades", id); })};
-                if (from) items.push_back(modItem(line));
-                else items.push_back(menuLine()), items.push_back(over ? menuItem(tr(L"Reset"), UiIcon::Undo, gone) : menuItem(tr(L"Delete"), UiIcon::Delete, gone));
-                showMenu(at, std::move(items), title);
-            }, over ? std::function<void()>(gone) : nullptr);
-            if (!open_.count(key)) continue;
-            for (const auto* s : of[id]) {
-                int level = 0, i = 0;
-                upgradeOf(s->name, i, level);
-                const draw::Rect r{x0 + scale(26), y, x0 + w, y + scale(32)};
-                Flow f{r.left, r.left, r.right, y};
-                seen(s->line, y);
-                word(f, tr(L"Level"));
-                Num num;
-                num.now = level, num.max = 255;
-                numberChip(f, num, tr(L"Level"), [this, s = *s, id, title](const std::string& was, std::optional<long long> v) {  // (another section can have the level too)
-                    if (v) apply(was, title, mp::withSectionName(was, s, upgradeName(id, int(*v))));
-                }, L"");
-                const bool last = of[id].size() == 1 && (from || over);  // (without it the mod's would count again: Reset does that)
-                if (!last) sectionButtons(r, *s, title);
-                hits_->push_back({r, nullptr, L"", nullptr, sectionMenu(*s, title, -1, "", !last)});
-                y = body(x0 + scale(26), r.bottom, w - scale(26), *s, title) + scale(6);
-            }
-            Flow f{x0 + scale(26), x0 + scale(26), x0 + w, y};
-            int most = 0;
-            for (const auto* o : of[id])
-                if (int i = 0, l = 0; upgradeOf(o->name, i, l)) most = std::max(most, l);
-            y = addButton(f.left, y, tr(L"Add level"), [this, id, title, most, last = *of[id].back()] {
-                std::string units = "0";
-                for (const auto& l : last.lines)
-                    if (l.key == "units") units = l.value;
-                apply(ini(), title, mp::withNewSection(ini(), upgradeName(id, std::min(most + 1, 255)), {{"units", units}}, last.line));
-            });
-        }
-        inherit_ = false;
-        return addButton(x0, y + scale(8), tr(L"Add upgrade"), [this](draw::Rect at) {
-            const std::string was = ini();
-            std::string id;
-            std::set<std::string> units;
-            if (!modSettingPick(*v_, at, tr(L"Upgrade"), ::entryItems("upgrades"), "", id)) return;
-            const auto& all = sections();
-            if (d_.below() && std::any_of(all.begin(), all.end(), [&](const auto& s) { int u = 0, l = 0; return upgradeOf(s.name, u, l) && u == std::stoi(id); })) return open_.insert("u" + id), v_->invalidate();  // (the mod's is in the list)
-            if (!modSettingPickMore(*v_, at, tr(L"Units"), ::entryItems("units"), units) || units.empty()) return;
-            open_.insert("u" + id);
-            apply(was, entryText("upgrades", std::stoi(id)), mp::withNewSection(was, "upgrade." + id + ".level.1", {{"units", numbersOf(units)}}));
-        });
-    }
-    int auras(int x0, int y, int w) {
-        int n = 0;
-        std::vector<std::pair<mp::SettingSection, bool>> list;  // (true: the mod's)
-        for (const auto& s : sections())
-            if (s.name == "aura") list.push_back({s, false});
-        if (d_.below())
-            for (const auto& s : mods_)
-                if (s.name == "aura") list.push_back({s, true});
-        for (const auto& [s, from] : list) {
-            const std::string key = from ? "" : "a" + std::to_string(n++);
-            std::vector<int> units;
-            std::wstring what;
-            for (const auto& l : s.lines) {
-                if (l.key == "source_unit")
-                    for (const std::string& t : modset::parts(l.value))
-                        if (const int u = modset::numberOf(t); u >= 0) units.push_back(u);
-                for (const modset::Key& k : modset::keysOf("aura"))
-                    if (l.key == k.key && k.kind != modset::Kind::Units && k.kind != modset::Kind::Radius && k.kind != modset::Kind::Players && l.key.find("condition") == l.key.npos) what += (what.empty() ? L"" : L", ") + std::wstring(tr(k.name));
-            }
-            const std::wstring title = units.empty() ? tr(L"Aura") : entryText("units", units[0]);
-            const draw::Image img = units.empty() ? draw::Image{} : modSettingPicture("units", units[0]);
-            if (from) {  // (the mission adds to it, and cannot change it)
-                inherit_ = true;
-                y = head(x0, y, w, key, title, img, "", {}, what, nullptr, nullptr, [line = s.line] { modSettingsGo(line); });
-                inherit_ = false;
-                continue;
-            }
-            y = head(x0, y, w, key, title, img, "", {}, what, sectionMenu(s, title, units.empty() ? -1 : units[0], "units"));
-            if (!open_.count(key)) continue;
-            sectionButtons({x0 + scale(26), y, x0 + w, y + scale(32)}, s, title);
-            y = body(x0 + scale(26), y, w - scale(26), s, title) + scale(6);
-        }
-        return addButton(x0, y + scale(8), tr(L"Add aura"), [this, n](draw::Rect at) {
-            const std::string was = ini();
-            std::set<std::string> units;
-            if (!modSettingPickMore(*v_, at, tr(L"From units"), ::entryItems("units"), units) || units.empty()) return;
-            open_.insert("a" + std::to_string(n));
-            apply(was, tr(L"Add aura"), mp::withNewSection(was, "aura", {{"source_unit", numbersOf(units)}, {"radius", "bw_circle 128"}, {"affected_players", "13"}}));
-        });
-    }
     int tooltips(int x0, int y, int w) {
         static const std::vector<std::pair<std::string, const wchar_t*>> kinds = {{"status_screen.weapon", L"Weapon"}, {"status_screen.armor", L"Armor"}, {"status_screen.shields", L"Shields"}, {"status_screen.special", L"Special"}};
         const auto nameOf = [](const std::string& s) -> std::wstring {
@@ -666,6 +545,13 @@ public:
     std::string state() const {
         std::string s = " page=" + std::to_string(page_) + " open=";
         for (const std::string& k : open_) s += k + ",";
+        if (page_ == Effects || page_ == Auras)  // (what the file has of them)
+            for (const auto& sec : mp::sections(d_.ini)) {
+                if (!(page_ == Auras ? sec.name == "aura" : sec.name.starts_with("upgrade"))) continue;
+                s += " <" + sec.name;
+                for (const auto& l : sec.lines) s += " " + l.key + "=" + l.value + ";";
+                s += ">";
+            }
         return s;
     }
 
@@ -820,6 +706,7 @@ private:
         bool set = true;     // (false: `now` is what the game has with no value)
         bool clear = false;
         bool dim = false;    // (the mod's, on a mission's page)
+        bool quiet = false;  // (its unit is in the words after it)
     };
     std::optional<std::optional<long long>> askNumber(draw::Rect at, const std::wstring& title, const Num& n) {
         const std::string now = n.set ? narrow(n.shown.text(n.now)) : "";
@@ -838,15 +725,25 @@ private:
 
     // --- The controls ---
     static Flow flow(int x0, int y, int w) { return {controlLeft(x0), controlLeft(x0), x0 + w - scale(30), y}; }
+    // In a sentence (views_mod_effects.inc) the chips have the sizes of a block's, and the words between them its color.
+    bool sentence_ = false;
+    int gapW() const { return c_->measure(L" "); }
+    int chipW(int text, bool icon) const { return sentence_ ? blockrows::chipWidth(text, icon, 1 << 20) : std::max(scale(30), text + scale(16) + (icon ? scale(26) : 0)); }
     draw::Rect place(Flow& f, int w) {
         w = std::min(w, f.right - f.left);
+        if (sentence_) {
+            if (f.x > f.left && f.x + w > f.right) f.x = f.left, f.y += blockrows::lineH() + scale(2);
+            const draw::Rect r{f.x, f.y, f.x + w, f.y + blockrows::lineH()};
+            f.x = r.right + gapW();
+            return r;
+        }
         if (f.x > f.left && f.x + w > f.right) f.x = f.left, f.y += scale(32);
         const draw::Rect r{f.x, f.y + scale(3), f.x + w, f.y + scale(29)};
         f.x = r.right + scale(6);
         return r;
     }
     void chip(Flow& f, const std::wstring& text, std::function<void(draw::Rect)> click, const std::wstring& tip, bool dim = false, bool bad = false) {
-        const draw::Rect r = place(f, std::max(scale(30), c_->measure(text) + scale(16)));
+        const draw::Rect r = place(f, chipW(c_->measure(text), false));
         kitpaint::drawChipFace(*c_, r, over(r), false, bad);
         c_->text({r.left + scale(4), r.top, r.right - scale(4), r.bottom}, text, bad ? kTrigRed : dim || inherit_ ? kDim : kTrigBlue, draw::kCenter | draw::kMiddle | draw::kEllipsis);
         hit(r, [click = std::move(click), r] { click(r); }, tip);
@@ -854,7 +751,7 @@ private:
     draw::Rect word(Flow& f, const std::wstring& text) {
         if (text.empty()) return {};
         const draw::Rect r = place(f, c_->measure(text) + scale(2));
-        c_->text(r, text, kDim, draw::kLeft | draw::kMiddle);
+        c_->text(r, text, sentence_ && !inherit_ ? kText : kDim, draw::kLeft | draw::kMiddle);
         return r;
     }
     // One of a list: a click opens the list, the wheel goes through it.
@@ -879,10 +776,10 @@ private:
     // `dat`, `id`: the entry that it shows. `remove`: under the mouse a button takes it away.
     void choice(Flow& f, const std::wstring& text, const Choice& c, const std::wstring& tip, const std::string& dat = "", int id = -1, std::function<void()> remove = nullptr, Menu menu = nullptr, bool dim = false) {
         const draw::Image img = dat.empty() || id < 0 ? draw::Image{} : modSettingPicture(dat, id);
-        const int pic = img ? scale(26) : 0;
-        const draw::Rect r = place(f, std::max(scale(30), c_->measure(text) + scale(16) + pic));
+        const int pic = !img ? 0 : sentence_ ? blockrows::chipIconW() : scale(26);
+        const draw::Rect r = place(f, chipW(c_->measure(text), bool(img)));
         kitpaint::drawChipFace(*c_, r, over(r));
-        if (img) c_->fitted(img, {r.left + scale(3), r.top + scale(1), r.left + scale(27), r.bottom - scale(1)});
+        if (img) c_->fitted(img, {r.left + scale(3), r.top + scale(1), r.left + scale(1) + pic, r.bottom - scale(1)});
         c_->text({r.left + scale(4) + pic, r.top, r.right - scale(4), r.bottom}, text, dim || inherit_ ? kDim : kTrigBlue, draw::kCenter | draw::kMiddle | draw::kEllipsis);
         if (remove) closeButton(r, std::move(remove), tr(L"Remove"));
         hit(r, [this, c, r] {
@@ -902,18 +799,20 @@ private:
         hits_->back().hover = true;
     }
     // A number: typed in a box, stepped by the wheel and by the arrows under the mouse. `instead`: a text for a value that is not there.
-    void numberChip(Flow& f, const Num& n, const std::wstring& title, std::function<void(const std::string&, std::optional<long long>)> put, const std::wstring& tip, const std::wstring& instead = L"", Menu menu = nullptr) {
+    void numberChip(Flow& f, const Num& n, const std::wstring& title, std::function<void(const std::string&, std::optional<long long>)> put, const std::wstring& tip, const std::wstring& instead = L"", Menu menu = nullptr, std::function<void()> remove = nullptr) {
         const std::wstring unit = *n.shown.unit && instead.empty() ? tr(n.shown.unit) : std::wstring(), text = !instead.empty() ? instead : n.shown.text(n.now) + (unit == L"%" ? unit : L"");
-        const draw::Rect r = place(f, std::max(scale(48), c_->measure(text) + scale(36)));
+        const int side = sentence_ ? blockrows::chipPad() : scale(18), arrows = side;  // (in a sentence, as in a trigger: no arrows)
+        const draw::Rect r = place(f, std::max(scale(sentence_ ? 24 : 48), c_->measure(text) + side + arrows));
         kitpaint::drawChipFace(*c_, r, over(r));
-        c_->text({r.left + scale(18), r.top, r.right - scale(18), r.bottom}, text, n.set && !n.dim && !inherit_ ? kTrigBlue : kDim, draw::kCenter | draw::kMiddle);
+        if (remove) closeButton(r, std::move(remove), tr(L"Remove"));
+        c_->text({r.left + side, r.top, r.right - arrows, r.bottom}, text, n.set && !n.dim && !inherit_ ? kTrigBlue : kDim, draw::kCenter | draw::kMiddle);
         std::function<void(int)> step;
         if (instead.empty())
             step = [this, n, put](int d) {
                 const long long v = std::clamp(n.now + d * n.shown.by, std::min(n.min, n.now), std::max(n.max, n.now));
                 if (v != n.now) stepped([&] { put(ini(), v); });
             };
-        if (step && over(r)) {
+        if (step && over(r) && !sentence_) {
             draw::Rect up, down;
             kitpaint::numberArrowHalves(r, up, down);
             kitpaint::drawNumberArrows(*c_, r, true, over(up), over(down));
@@ -925,7 +824,7 @@ private:
             if (const auto v = askNumber(r, title, n)) put(was, *v);
         }, tip);
         hits_->back().step = std::move(step), hits_->back().menu = std::move(menu);
-        if (!unit.empty() && unit != L"%") word(f, unit);
+        if (!unit.empty() && unit != L"%" && !n.quiet) word(f, unit);
     }
 
 public:  // (the page's own rows have them too)
@@ -1006,7 +905,7 @@ private:
         return [this, s, title, id, dat, deletes](draw::Point at) {
             std::vector<stardraft::kit::MenuItem> items;
             if (id >= 0) items = {openItem(dat, id), menuLine()};
-            if (inherited(s.line) && !s.name.starts_with("upgrade")) return items.push_back(modItem(s.line)), showMenu(at, std::move(items), title);
+            if (inherited(s.line)) return items.push_back(modItem(s.line)), showMenu(at, std::move(items), title);
             items.push_back(menuItem(tr(L"Duplicate"), UiIcon::Duplicate, [this, s, title] {
                 std::vector<std::pair<std::string, std::string>> values;
                 for (const auto& l : s.lines) values.push_back({l.key, l.value});
@@ -1017,7 +916,7 @@ private:
             showMenu(at, std::move(items), title);
         };
     }
-    void closeNumbered() { std::erase_if(open_, [](const std::string& k) { return k[0] != 'u'; }); }  // (the numbers of the ones after it change)
+    void closeNumbered() { open_.clear(); }  // (the numbers of the ones after it change)
 
     // --- Conditions: a row of chips, "Hit points below 40 and Cloaked". Each change writes only the words of its chip. ---
     using Part = mp::ExprPart;
@@ -1240,9 +1139,11 @@ private:
     // The range that the plugin takes of a value, and its unit. In an aura the number is added to what the unit has.
     static Num effectNumber(const std::string& section, const std::string& key) {
         Num n;
-        const bool aura = section == "aura", regen = key.ends_with("_regen");
-        if (regen) n.shown = modset::regenNumber(), n.min = -0x7FFFFFFF;
-        else n.max = 255, n.min = aura ? -255 : key == "larva_timer" || key == "creep_spread_timer" ? -1 : 0;
+        const bool aura = section == "aura", timer = key == "larva_timer" || key == "creep_spread_timer";
+        if (key.ends_with("_regen")) n.shown = modset::regenNumber(), n.min = -0x7FFFFFFF;
+        else n.max = 255, n.min = aura ? -255 : timer ? -1 : 0;
+        if (timer) n.shown = modset::buildingTimer(aura);
+        else if (key.ends_with("cooldown") || key.ends_with("harvest_time")) n.shown = modset::secondsNumber(2), n.shown.by = 1;
         return n;
     }
     static Num effectNow(const std::string& section, const std::string& key, long long now) {
@@ -1257,40 +1158,6 @@ private:
             if (const std::string bad = mp::lineProblemOf(section, key, v); !bad.empty()) setMessage(trMessage(bad));
             else set(was, v);
         };
-    }
-    void effect(Flow& f, const std::string& section, const mp::SettingLine& l, const std::wstring& label, Set set) {
-        set = checkedSet(section, l.key, std::move(set));
-        const auto a = mp::numberParts(l.value);
-        if (!a || a->kind != PartKind::Number) return textChip(f, l, section, label);
-        numberChip(f, effectNow(section, l.key, a->number), label, [set](const std::string& was, std::optional<long long> v) {
-            if (v) set(was, std::to_string(*v));
-        }, widen(l.key + " = " + l.value));
-        if (l.key.ends_with("cooldown") && l.key != "unload_cooldown" && a->number > 0) word(f, modset::decimalText(stardraft::secondsOfFrames(double(a->number)), 2) + tr(L" s"));
-    }
-    // "(16, 252, 24)": each part a number, or a formula.
-    void colorParts(Flow& f, const mp::SettingLine& l, const std::string& section, const std::wstring& label, Set set) {
-        set = checkedSet(section, l.key, std::move(set));
-        std::vector<std::string> all = modset::parts(l.value.substr(1, l.value.size() - 2));
-        if (!all.empty() && all.back().empty()) all.pop_back();
-        static const wchar_t* const letters[3] = {L"R", L"G", L"B"};
-        for (size_t k = 0; k < all.size(); ++k) {
-            const auto write = [set, k, text = l.value](const std::string& was, const std::string& v) { set(was, mp::withTuplePart(text, k, v)); };
-            if (all.size() == 3) word(f, letters[k]);
-            const auto a = mp::numberParts(all[k]);
-            if (a && a->kind == PartKind::Number) {
-                Num n;
-                n.now = a->number, n.min = std::min(0LL, a->number), n.max = std::max(255LL, a->number), n.shown.by = all.size() == 3 ? 4 : 1;
-                numberChip(f, n, label, [write](const std::string& was, std::optional<long long> v) {
-                    if (v) write(was, std::to_string(*v));
-                }, all.size() == 3 ? L"" : tr(L"Palette color"));
-                continue;
-            }
-            chip(f, widen(all[k]), [this, l, section, label, write, now = all[k]](draw::Rect at) {
-                const std::string was = ini();
-                const auto v = askText(at, label, now, [](const std::string& t) { return mp::lineProblemOf("upgrade.0.level.0", "hp_regen", t); }, false, modset::formulaItems(false));
-                if (v && !v->empty() && *v != now) write(was, *v);
-            }, tr(L"Formula"));
-        }
     }
     // The shades of each player color, as a palette's value.
     static std::vector<ListPickItem> paletteItems() {
@@ -1466,12 +1333,12 @@ private:
 
     // --- The sections that repeat ---
     // The row of a list's item: a click opens or closes it.
-    int head(int x0, int y, int w, const std::string& key, const std::wstring& title, draw::Image img, const std::string& dat, const std::vector<int>& ids, const std::wstring& text, Menu menu, std::function<void()> reset = nullptr, std::function<void()> go = nullptr) {  // `go`: a click does this, and it has nothing to open
+    int head(int x0, int y, int w, const std::string& key, const std::wstring& title, draw::Image img, const std::string& dat, const std::vector<int>& ids, const std::wstring& text, Menu menu) {
         const bool open = open_.count(key) > 0;
         const draw::Rect r{x0, y, x0 + w, y + scale(34)};
         kitpaint::drawListRow(*c_, r, false, over(r));
         c_->fill({r.left, r.bottom - 1, r.right, r.bottom}, kBorder);
-        if (!go) kitpaint::drawGlyph(*c_, {r.left, r.top, r.left + scale(20), r.bottom}, open ? UiIcon::ChevronDown : UiIcon::ChevronRight, kDim, 12);
+        kitpaint::drawGlyph(*c_, {r.left, r.top, r.left + scale(20), r.bottom}, open ? UiIcon::ChevronDown : UiIcon::ChevronRight, kDim, 12);
         int x = r.left + scale(26);
         if (img) c_->fitted(img, {x, r.top + scale(3), x + scale(30), r.bottom - scale(3)}), x += scale(38);
         const int mid = r.left + scale(270);
@@ -1485,8 +1352,7 @@ private:
             x += scale(32);
         }
         if (!text.empty()) c_->text({x + scale(x > mid ? 6 : 0), r.top, r.right - scale(6), r.bottom}, text, kDim, draw::kLeft | draw::kMiddle | draw::kEllipsis);
-        if (reset) resetButton(r, std::move(reset));
-        hit(r, go ? std::move(go) : [this, key] {
+        hit(r, [this, key] {
             if (!open_.erase(key)) open_.insert(key);
             v_->invalidate();
         }, inherit_ ? tr(L"Mod settings") : std::wstring());
@@ -1510,7 +1376,7 @@ private:
             const bool bad = !mp::lineProblemOf(s.name, l.key, l.value).empty();
             const std::wstring label = k ? tr(k->name) : widen(l.key);
             Flow f = flow(x0, y, w);
-            const bool beside = &l == &s.lines.front() && !s.name.starts_with("upgrade");  // (the section's Delete is in this row)
+            const bool beside = &l == &s.lines.front();  // (the section's Delete is in this row)
             if (beside) f.right -= scale(30);
             const int top = y;
             const auto set = [this, l, label](const std::string& was, const std::string& v) { apply(was, label, mp::withLineValue(was, l.line, v)); };
@@ -1518,86 +1384,6 @@ private:
             switch (kind) {
             case modset::Kind::Units: numbers(f, "units", l.value, label, 1, set); break;
             case modset::Kind::Weapons: numbers(f, "weapons", l.value, label, 1, set); break;
-            case modset::Kind::Unit:
-                if (const int u = modset::numberOf(l.value); u >= 0) {
-                    choice(f, entryText("units", u), {label, [] { return ::entryItems("units"); }, std::to_string(u), set}, widen(l.key), "units", u);
-                } else {
-                    textChip(f, l, s.name, label);
-                }
-                break;
-            case modset::Kind::Image: image(f, l, label, set); break;
-            case modset::Kind::Radius: {
-                const bool circle = l.value.starts_with("bw_circle"), square = l.value.starts_with("square");
-                const std::string n = modset::trimmed(l.value.substr(circle ? 9 : square ? 6 : 0));
-                Num num;
-                num.now = std::max(0, modset::numberOf(n)), num.max = 0xFFFF, num.shown.unit = L"px", num.shown.by = 16;
-                numberChip(f, num, label, [set, form = std::string(circle ? "bw_circle " : square ? "square " : "")](const std::string& was, std::optional<long long> v) {
-                    if (v) set(was, form + std::to_string(*v));
-                }, widen(l.key));
-                word(f, modset::decimalText(double(num.now) / 32, 1) + tr(L" tiles"));
-                for (int k2 = 0; k2 < 2; ++k2) {
-                    const draw::Rect r{f.x, f.y + scale(3), f.x + scale(32), f.y + scale(29)};
-                    const bool on = circle == (k2 == 0);
-                    kitpaint::drawGlyph(*c_, r, k2 ? UiIcon::ShapeSquare : UiIcon::ShapeCircle, kitpaint::drawSegmentFace(*c_, r, !k2, k2 == 1, on, over(r)));
-                    if (!on) hit(r, [this, set, n, k2] { set(ini(), (k2 ? "square " : "bw_circle ") + n); }, tr(k2 ? L"Square" : L"Circle"));
-                    f.x = r.right;
-                }
-                break;
-            }
-            case modset::Kind::Players: {
-                std::wstring text;
-                for (const std::string& t : modset::parts(l.value)) text += (text.empty() ? L"" : L", ") + modset::playerName(modset::numberOf(t));
-                chip(f, text, [this, l, label, set](draw::Rect at) {
-                    const std::string was = ini();
-                    if (const auto v = askKind(at, modset::Kind::Players, label, l.value, "", "")) set(was, *v);
-                }, widen(l.key));
-                break;
-            }
-            case modset::Kind::States: {
-                std::wstring text;
-                for (const std::string& t : modset::parts(l.value)) {
-                    std::wstring one = widen(t);
-                    for (const modset::State& st : modset::states())
-                        if (t == st.id) one = tr(st.name);
-                    text += (text.empty() ? L"" : L", ") + one;
-                }
-                chip(f, text.empty() ? tr(L"None") : text, [this, l, label, set](draw::Rect at) {
-                    const std::string was = ini();
-                    if (const auto v = askKind(at, modset::Kind::States, label, l.value, "", "")) set(was, *v);
-                }, widen(l.key));
-                break;
-            }
-            case modset::Kind::Color: {
-                const auto rgb = modset::parts(l.value.size() > 2 ? l.value.substr(1, l.value.size() - 2) : "");
-                int v[3] = {-1, -1, -1};
-                for (size_t p = 0; p < 3 && p < rgb.size(); ++p) v[p] = modset::numberOf(rgb[p]);
-                if (v[0] >= 0 && v[1] >= 0 && v[2] >= 0) {
-                    const draw::Rect r = place(f, scale(30));
-                    const auto b = [&](int p) { return uint8_t(std::clamp(v[p], 0, 255)); };
-                    c_->roundBox({r.left, r.top + scale(3), r.right, r.bottom - scale(3)}, draw::rgb(b(0), b(1), b(2)), kBorderStrong, float(scale(3)));
-                }
-                colorParts(f, l, s.name, label, set);
-                break;
-            }
-            case modset::Kind::Palette: {
-                const std::string now = "(" + modset::joined(modset::parts(l.value.substr(1, l.value.size() - 2))) + ")";
-                std::wstring name = tr(L"Custom");
-                for (const ListPickItem& i : paletteItems())
-                    if (i.value == now) name = i.label;
-                choice(f, name, {label, [] { return paletteItems(); }, now, set}, widen(l.key));
-                f.x = f.left, f.y += scale(32);
-                colorParts(f, l, s.name, label, set);
-                break;
-            }
-            case modset::Kind::Flag:
-                if (const int n = modset::numberOf(l.value); n == 0 || n == 1) {
-                    const draw::Rect r{f.left, y, f.left + scale(60), y + scale(30)};
-                    kitpaint::drawCheck(*c_, r, L"", n == 1, over(r));
-                    hit(r, [this, set, n] { set(ini(), n ? "0" : "1"); }, widen(l.key));
-                } else {
-                    textChip(f, l, s.name, label);
-                }
-                break;
             case modset::Kind::Long: tooltipText(f, l, s.name, label, set); break;
             case modset::Kind::Condition:
                 if (auto root = mp::conditionParts(l.value)) {
@@ -1609,8 +1395,7 @@ private:
                     textChip(f, l, s.name, label);
                 }
                 break;
-            case modset::Kind::Expression: effect(f, s.name, l, label, set); break;
-            case modset::Kind::Text: textChip(f, l, s.name, label, l.key == "text"); break;
+            default: textChip(f, l, s.name, label, l.key == "text"); break;
             }
             y = f.y + scale(32);
             const draw::Rect row{x0, top, x0 + w, y};
@@ -1662,19 +1447,6 @@ private:
         f.x = f.left, f.y += scale(32);
         if (game && t) choice(f, statString(t), texts, widen(l.value), "strings", t);
         else textChip(f, l, section, label, true);
-    }
-    void image(Flow& f, const mp::SettingLine& l, const std::wstring& label, std::function<void(const std::string&, const std::string&)> set) {
-        const std::string sized = l.value.starts_with("with_dat_size") ? "with_dat_size " : "";
-        const int id = modset::numberOf(modset::trimmed(l.value.substr(sized.empty() ? 0 : sized.size() - 1)));
-        const Choice c{label, [] { return ::entryItems("images"); }, std::to_string(id), [set, sized](const std::string& was, const std::string& v) { set(was, sized + v); }};
-        const draw::Rect r = place(f, scale(34));
-        kitpaint::drawChipFace(*c_, r, over(r));
-        if (id >= 0 && id < datEntries("images")) {
-            c_->pushClip({r.left + 1, r.top + 1, r.right - 1, r.bottom - 1});
-            modSettingDrawImage(*c_, id, r);
-            c_->popClip();
-        }
-        choice(f, entryText("images", id), c, widen(l.key), "images", id);
     }
     // The value of a new setting, or of one that a list has.
     std::optional<std::string> askKind(draw::Rect at, modset::Kind kind, const std::wstring& label, const std::string& now, const std::string& section, const std::string& key) {
@@ -1755,4 +1527,6 @@ private:
         });
         return y + scale(34);
     }
+
+#include "views_mod_effects.inc"  // the tabs Unit effects and Auras
 };

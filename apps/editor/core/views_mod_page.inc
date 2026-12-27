@@ -383,7 +383,7 @@ public:
                 y += scale(24);
             }
             y += scale(d_.problems.empty() ? 0 : 10);
-            if (tab == ModSettingsPart::Upgrades) y = part_.upgrades(x0, y, w);
+            if (tab == ModSettingsPart::Effects) y = part_.unitEffects(x0, y, w);
             if (tab == ModSettingsPart::Auras) y = part_.auras(x0, y, w);
             if (tab == ModSettingsPart::Tooltips) y = part_.tooltips(x0, y, w);
             if (tab == ModSettingsPart::Sounds) y = part_.remaps(x0, y, w, true);

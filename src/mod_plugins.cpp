@@ -831,6 +831,125 @@ std::string withoutSection(const std::string& ini, const SettingSection& s) {
         if (!gone.count(int(k))) kept.push_back(std::move(lines[k]));
     return join(kept);
 }
+
+bool effectName(const std::string& section, int& upgrade, int& level) {
+    const auto t = split(section, '.');
+    if (t.size() < 4 || t[0] != "upgrade" || t[2] != "level" || !number(t[1], k8) || !number(t[3], k8)) return false;
+    const auto of = [](const std::string& s) { return int(std::strtol(s.c_str(), nullptr, s.starts_with("0x") ? 16 : 10)); };
+    upgrade = of(t[1]), level = of(t[3]);
+    return true;
+}
+namespace {
+// The last value of a key ("units", "condition"), or all of "state", which adds up.
+std::string effectValue(const SettingSection& s, const char* key, bool adds = false) {
+    std::string out;
+    for (const SettingLine& l : s.lines)
+        if (l.key == key) out = adds && !out.empty() ? out + "," + l.value : l.value;
+    return out;
+}
+std::set<long> effectUnits(const SettingSection& s) {
+    std::set<long> out;
+    for (const std::string& t : split(effectValue(s, "units"), ','))
+        if (number(t, k16)) out.insert(std::strtol(t.c_str(), nullptr, t.starts_with("0x") ? 16 : 10));
+    return out;
+}
+// The states as mtl compares them: with no spaces, and the numbers of order() and animation() by value.
+std::string effectStates(const SettingSection& s) {
+    std::string out, word;
+    const auto end = [&] {
+        out += number(word, k16) ? std::to_string(std::strtol(word.c_str(), nullptr, word.starts_with("0x") ? 16 : 10)) : word;
+        word.clear();
+    };
+    for (const char c : effectValue(s, "state", true)) {
+        if (c == ' ' || c == '\t') continue;
+        if (c == ',' || c == '(' || c == ')') end(), out += c;
+        else word += c;
+    }
+    end();
+    return out;
+}
+std::set<std::string> effectKeys(const SettingSection& s) {  // what it changes
+    std::set<std::string> out;
+    for (const SettingLine& l : s.lines)
+        if (l.key != "units" && l.key != "condition" && l.key != "state") out.insert(l.key);
+    return out;
+}
+constexpr long kAnyUnit = 229;
+bool sharesUnit(const std::set<long>& a, const std::set<long>& b) {
+    if (a.count(kAnyUnit) || b.count(kAnyUnit)) return true;
+    return std::any_of(a.begin(), a.end(), [&](long u) { return b.count(u) > 0; });
+}
+}  // namespace
+std::vector<EffectCard> effectCards(const std::vector<SettingSection>& all) {
+    struct One {
+        size_t at;
+        int level;
+        std::set<std::string> keys;
+    };
+    std::map<std::tuple<int, std::set<long>, std::string, std::string>, std::vector<One>> alike;
+    for (size_t k = 0; k < all.size(); ++k) {
+        int upgrade = 0, level = 0;
+        if (effectName(all[k].name, upgrade, level)) alike[{upgrade, effectUnits(all[k]), effectValue(all[k], "condition"), effectStates(all[k])}].push_back({k, level, effectKeys(all[k])});
+    }
+    const auto distinct = [](const std::vector<One>& v) {
+        std::set<int> levels;
+        return std::all_of(v.begin(), v.end(), [&](const One& o) { return levels.insert(o.level).second; });
+    };
+    // A copy of an effect with levels: 1, 2, 3 and then 1, 2, 3 again. Each round is an effect. (No rounds with the same levels: one for each section.)
+    const auto rounds = [&](const std::vector<One>& v) {
+        std::vector<std::vector<One>> out;
+        std::set<int> levels, all;
+        for (const One& o : v) {
+            if (out.empty() || levels.count(o.level)) out.emplace_back(), levels.clear();
+            out.back().push_back(o), levels.insert(o.level), all.insert(o.level);
+        }
+        if (std::all_of(out.begin(), out.end(), [&](const std::vector<One>& r) { return r.size() == all.size(); })) return out;
+        out.clear();
+        for (const One& o : v) out.push_back({o});
+        return out;
+    };
+    std::vector<EffectCard> out;
+    for (const auto& entry : alike) {
+        const std::vector<One>& list = entry.second;
+        const auto card = [&out, upgrade = std::get<0>(entry.first)](std::vector<One> v) {
+            std::stable_sort(v.begin(), v.end(), [](const One& a, const One& b) { return a.level < b.level; });
+            EffectCard c{upgrade, {}};
+            for (const One& o : v) c.at.push_back(o.at);
+            out.push_back(std::move(c));
+        };
+        // (one effect: a value for each level, or one that has one more value from some level on)
+        const std::set<std::string>& first = list.front().keys;
+        const bool shared = std::any_of(first.begin(), first.end(), [&](const std::string& key) { return std::all_of(list.begin(), list.end(), [&](const One& o) { return o.keys.count(key) > 0; }); });
+        if (const auto parts = rounds(list); shared && (distinct(list) || parts.front().size() > 1)) {
+            for (const auto& r : parts) card(r);
+            continue;
+        }
+        std::map<std::set<std::string>, std::vector<One>> same;
+        for (const One& o : list) same[o.keys].push_back(o);
+        for (const auto& [keys, v] : same) {
+            if (keys.empty())
+                for (const One& o : v) card({o});
+            else
+                for (const auto& r : rounds(v)) card(r);
+        }
+    }
+    std::sort(out.begin(), out.end(), [](const EffectCard& a, const EffectCard& b) { return *std::min_element(a.at.begin(), a.at.end()) < *std::min_element(b.at.begin(), b.at.end()); });
+    return out;
+}
+EffectLevels effectLevels(const std::vector<SettingSection>& all, size_t at) {
+    EffectLevels out;
+    int upgrade = 0;
+    if (at >= all.size() || !effectName(all[at].name, upgrade, out.from)) return out;
+    const auto units = effectUnits(all[at]);
+    const std::string states = effectStates(all[at]);
+    for (const SettingSection& s : all) {
+        int u = 0, level = 0;
+        if (!effectName(s.name, u, level) || u != upgrade || level <= out.from || (out.to >= 0 && level > out.to) || effectStates(s) != states) continue;
+        if (sharesUnit(units, effectUnits(s))) out.to = level - 1;
+    }
+    out.always = !out.from && out.to < 0;
+    return out;
+}
 std::string lineProblemOf(const std::string& section, const std::string& key, const std::string& value) { return lineProblem(section, key, value); }
 
 std::optional<ExprPart> conditionParts(const std::string& text) { return partsOf(text, Expr::Bool); }

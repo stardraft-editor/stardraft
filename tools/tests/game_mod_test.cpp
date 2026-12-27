@@ -1369,6 +1369,36 @@ int main(int argc, char** argv) {
             check(mp::withNewSection("", "upgrade.1.level.0", {{"units", "0"}}) == "[upgrade.1.level.0]\nunits = 0\n" || mp::withNewSection("", "upgrade.1.level.0", {{"units", "0"}}) == "[upgrade.1.level.0]\r\nunits = 0\r\n", "sections: the first one");
             check(mp::withoutLine(t, s[1].lines[0].line).ends_with("[aura]\r\n") && mp::withSectionName(t, s[1], "timers").ends_with("[timers]\r\nradius = 6\r\n"), "sections: a line away, another name");
         }
+        {  // Unit effects: the sections that are one effect, and the levels at which each counts
+            const std::string t = "[upgrade.4.level.2]\nunits = 1, 0\ncooldown = 8\nhp_regen = 2\n[upgrade.9.level.0]\nunits = 3\nhp_regen = 5\n[upgrade.4.level.1]\nunits = 0,1\ncooldown = 9\n"
+                                  "[upgrade.4.level.1]\nunits = 0, 1\ncooldown = 7\ncondition = burrowed\n[upgrade.9.level.0]\nunits = 3\nhp_regen = 5\n[upgrade.9.level.3]\nunits = 3\nstate = burrowed\nhp_regen = 5\n"
+                                  "[upgrade.5.level.1]\nunits = 2\nshow_energy = 1\n[upgrade.5.level.2]\nunits = 2\nhp_regen = 1\n[upgrade.5.level.4]\nunits = 229\nhp_regen = 1\n[aura]\nsource_unit = 1\n";
+            const auto s = mp::sections(t);
+            std::string cards, levels;
+            for (const mp::EffectCard& c : mp::effectCards(s)) {
+                cards += std::to_string(c.upgrade) + ":";
+                for (const size_t k : c.at) cards += std::to_string(k);
+                cards += " ";
+            }
+            for (size_t k = 0; k < 9; ++k) {
+                const auto l = mp::effectLevels(s, k);
+                levels += (l.always ? "a" : std::to_string(l.from)) + "-" + std::to_string(l.to) + " ";
+            }
+            check(cards == "4:20 9:1 4:3 9:4 9:5 5:6 5:7 5:8 ", "unit effects: the levels of one effect are one card, others stay apart", cards);
+            check(levels == "2--1 a--1 1-1 1-1 a--1 3--1 1-1 2-3 4--1 ", "unit effects: the levels at which a section counts", levels);
+            // A copy of an effect with levels is a second card; states are the same by meaning.
+            const std::string one = "[upgrade.7.level.1]\r\nunits = 1\r\nstate = order(10), burrowed\r\nhp_regen = 1 ; own words\r\n[upgrade.7.level.2]\r\nunits = 1\r\nstate=order( 0xa ),burrowed\r\nhp_regen = 2\r\n";
+            const auto two = mp::effectCards(mp::sections(one + one));
+            check(two.size() == 2 && two[0].at == std::vector<size_t>{0, 1} && two[1].at == std::vector<size_t>{2, 3}, "unit effects: a copy of one with levels is a card of its own");
+            check(mp::effectLevels(mp::sections(one), 0).to == 1, "unit effects: a level ends the one below it with the same states");
+            const auto own = mp::sections(one);
+            const std::string renamed = mp::withSectionName(one, own[1], "upgrade.7.level.3"), valued = mp::withLineValue(one, own[1].lines[2].line, "9");
+            std::string wantName = one, wantValue = one;
+            wantName.replace(one.find("[upgrade.7.level.2]"), 19, "[upgrade.7.level.3]"), wantValue.replace(one.rfind('2'), 1, "9");
+            check(renamed == wantName && valued == wantValue, "unit effects: a change writes only its own line", renamed + valued);
+            int u = 0, l = 0;
+            check(mp::effectName("upgrade.0x10.level.3", u, l) && u == 16 && l == 3 && !mp::effectName("aura", u, l) && !mp::effectName("upgrade.300.level.1", u, l) && !mp::effectName("upgrade.1", u, l), "unit effects: the name of a section");
+        }
         const char* good =
             "[timers]\nensnare= 0x48\nunit_deaths = 2: 3000, 65: 250\n[orders]\nzerg_training = true\nbunker_unit = 1, 2, 16\n[rally]\ncan_rally = 1, 2\ndefault_order = ground:6, unit:rclick\nunit.5 = ground: 6, unit: 0x7\n"
             "[lighting]\nstart = (1.0, .5, 0.3)\nend=(1,1,1)\ncycle = 100\ndeath = (0, 5)\n[map]\nenable_map_dat_files = true\nunits_dat = 0, 1\n"
