@@ -357,7 +357,7 @@ void checkAi(const ModFolderFiles& files) {
         gReaders["aiscript"].note = std::to_string(entries.size()) + " scripts, " + std::to_string(inBw) + " of them in bwscript.bin, " + std::to_string(extended) + " commands of aise, " + std::to_string(ai.size()) + " bytes";
         Bytes out;
         std::string error;
-        if (!aiscript::build(ai, {}, out, error)) problem("aiscript", "aiscript.bin", "cannot be written with no change: " + error);
+        if (!aiscript::build(ai, {}, out, error, 0, true)) problem("aiscript", "aiscript.bin", "cannot be written with no change: " + error);
     });
 }
 

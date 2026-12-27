@@ -137,7 +137,7 @@ public:
         GameMod mod;
         std::string err, ini;
         light_.reset(), lightFile_.clear(), lightInMap_ = false;
-        mtl_ = mod.open(folder_, err) && mtlOn(mod, ModFolderFiles(base_, folder_));
+        mtl_ = mod.open(folder_, err) && mod_plugins::has(mod, "mtl");
         if (!mtl_) return;
         if (mod_plugins::readText(mod_plugins::settingsFile(mod), ini)) light_ = mod_plugins::lighting(ini);
         // The map's settings come after the mod's: its values of the light count, and the mod's for those that it does not have.
