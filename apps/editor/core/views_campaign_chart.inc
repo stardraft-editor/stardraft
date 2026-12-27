@@ -326,7 +326,7 @@ private:
             for (size_t k = 1; k < line.size(); ++k) {
                 const float ax = line[k - 1].x, ay = line[k - 1].y, bx = line[k].x - ax, by = line[k].y - ay;
                 const float len = bx * bx + by * by, t = len > 0 ? std::clamp(((float(p.x) - ax) * bx + (float(p.y) - ay) * by) / len, 0.0f, 1.0f) : 0.0f;
-                if (const float far = std::hypot(float(p.x) - ax - t * bx, float(p.y) - ay - t * by); far < least) best = i, least = far;
+                if (const float dist = std::hypot(float(p.x) - ax - t * bx, float(p.y) - ay - t * by); dist < least) best = i, least = dist;
             }
         }
         return best;
