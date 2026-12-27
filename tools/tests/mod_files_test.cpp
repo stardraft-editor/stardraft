@@ -160,9 +160,9 @@ static void campaigns(const GameData& game, const fs::path& dir) {
         }
         if (c.map.empty() ? c.pages.empty() : c.name.empty()) std::printf("     %s: no text\n", c.texts.c_str());
     }
-    check(l.size() == 66 && maps == 64 && own == 64, "every mission has a map in the game", std::to_string(own) + " of " + std::to_string(maps));
+    check(l.size() == 67 && maps == 64 && own == 64, "every mission has a map in the game", std::to_string(own) + " of " + std::to_string(maps));
     check(named == 64 && same == texts, "every mission has a name, and its text writes back the same", std::to_string(named) + ", " + std::to_string(same));
-    check(l[1].name == "WASTELAND" && l[1].number == "1" && l[0].name == "BOOT CAMP" && l[0].pages.size() == 5 && l[0].silent == std::vector<int>{3}, "the first missions", l[1].name);
+    check(l[1].name == "WASTELAND" && l[1].number == "1" && l[0].name == "BOOT CAMP" && l[0].pages.size() == 5 && l[0].pages[3].empty() && l[0].stories.size() == 2 && l[1].stories.size() == 1, "the first missions", l[1].name);
     // A text: the file for HD and the one for SD, whose pages are longer.
     check(campaignSetPage(game, m, l[0].texts, 4, "\"MINE\"\n\nHere", err) && campaignSetPage(game, m, l[0].texts, 2, "Second page.", err), "a changed story", err);
     Bytes sd, hd;

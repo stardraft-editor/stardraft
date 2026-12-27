@@ -17,15 +17,13 @@ void modFilesForget(const stardraft::GameMod* mod) {
     if (mod && samePath(gModFiles.folder, mod->folder())) gSdlModFiles.forget();
 }
 bool sdlModCampaignCommit() { return gSdlModCampaign.commit(); }
-bool modFilePlays(const std::string& name) { return previewPlayingSdl("mod:" + name); }
-void modFilePlay(const std::string& name) {
-    const std::string key = "mod:" + name;
+void modSoundPlay(const std::string& key, const Bytes& b) {
     ++gSoundAsks, gSoundAsked = key;
     const bool same = previewPlayingSdl(key);
     previewStopSdl();
-    if (same || !gModFiles.now || gModFiles.now->name != name || !gModFiles.now->bytes) return;
+    if (same) return;
     SdlSound d;
-    if (!decodeSdlSound(*gModFiles.now->bytes, d)) return setMessage(L"Could not read the sound");
+    if (!decodeSdlSound(b, d)) return setMessage(L"Could not read the sound");
     SDL_AudioStream* s = openPlaybackSdl(&d.spec);
     if (!s) {
         if (!gSilent) setMessage(L"No sound device is available");
@@ -35,5 +33,16 @@ void modFilePlay(const std::string& name) {
     SDL_FlushAudioStream(s);
     playStreamSdl(s);
     gSdlPreview.stream = s, gSdlPreview.name = key, gSdlPreview.started = SDL_GetTicks(), gSdlPreview.ms = d.ms;
-    gHost->timer(int(d.ms) + 250, [] { gSdlModFiles.invalidate(); });  // (its Play button again)
+    gHost->timer(int(d.ms) + 250, [] { modFilesRepaint(); });  // (its Play button again)
 }
+bool modSoundPlays(const std::string& key) { return previewPlayingSdl(key); }
+bool modFilePlays(const std::string& name) { return modSoundPlays("mod:" + name); }
+void modFilePlay(const std::string& name) {
+    if (gModFiles.now && gModFiles.now->name == name && gModFiles.now->bytes) modSoundPlay("mod:" + name, *gModFiles.now->bytes);
+}
+bool modTilePickShot(std::unique_ptr<ModTilePick>& v, draw::Point at, draw::Point size) {
+    if (!gPopShot.wanted) return false;
+    return popShotTake(std::move(v), at, {size.x - 2, size.y - 2}), true;
+}
+// A file dropped on the window while the Campaign page shows: a picture, a video or a sound for the page of its story text.
+bool sdlModStoryDrop(const std::string& path) { return gSdlModCampaign.addFile(fs::path(widen(path))); }

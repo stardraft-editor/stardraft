@@ -1149,7 +1149,7 @@ int main(int argc, char** argv) {
         // drop (core/documents.inc), after the save question for the open map (SDL has one tab).
         host.setDropHook([](const std::string& path, SDL_WindowID window) {
             shellPost([path, window] {
-                if (!sdlUiWaits() && !sdlCampaignDrop(path, window)) dropFile(path);
+                if (!sdlUiWaits() && !sdlCampaignDrop(path, window) && !sdlModStoryDrop(path)) dropFile(path);
             });
         });
         macDockSetup(sdlDockItems, sdlDockOpen);  // macOS: the Dock icon's menu of recent maps and projects (sdl_dock.inc)

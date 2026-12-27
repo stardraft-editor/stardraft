@@ -112,7 +112,7 @@ uint8_t clamp8(int v) { return uint8_t(std::clamp(v, 0, 255)); }
 
 }  // namespace
 
-bool decodeWebm(std::span<const uint8_t> file, PortraitVideo& out, std::string& error, size_t most) {
+bool decodeWebm(std::span<const uint8_t> file, PortraitVideo& out, std::string& error, size_t most, int width) {
     WebmFrames w;
     parseLevel(file, w, nullptr);
     const WebmTrack* video = nullptr;
@@ -158,6 +158,19 @@ bool decodeWebm(std::span<const uint8_t> file, PortraitVideo& out, std::string& 
                     }
                     o[3] = 255;
                 }
+            if (const int k = width > 0 ? (W + width - 1) / width : 1; k > 1 && H / k > 0) {  // (each pixel the mean of k x k)
+                out.width = W / k, out.height = H / k;
+                std::vector<uint8_t> less(size_t(out.width) * size_t(out.height) * 4, 255);
+                for (int y = 0; y < out.height; ++y)
+                    for (int x = 0; x < out.width; ++x)
+                        for (int c = 0; c < 3; ++c) {
+                            int sum = 0;
+                            for (int sy = 0; sy < k; ++sy)
+                                for (int sx = 0; sx < k; ++sx) sum += rgba[(size_t(y * k + sy) * W + size_t(x * k + sx)) * 4 + size_t(c)];
+                            less[(size_t(y) * size_t(out.width) + size_t(x)) * 4 + size_t(c)] = uint8_t(sum / (k * k));
+                        }
+                rgba = std::move(less);
+            }
             out.frames.push_back(std::move(rgba));
         }
     }
