@@ -8,6 +8,7 @@ namespace mdat = stardraft::mod_data;
 
 struct ModMapData {
     fs::path folder;
+    fs::path map;  // it has data of its own beside it or in it, and this is of that map only (empty: of the mod's other maps)
     std::unique_ptr<GameData> data;
     std::string stamp, seen;  // the mod's files when they were read, and at the last look
 };
@@ -56,14 +57,20 @@ void modMapNotes(const ModMapData& m) {
     for (const std::string& n : mdat::notes(*m.data)) shellLogLine(tr(L"Mod ") + modFolderName(m.folder) + L": " + widen(n));
 }
 
-// The game's data with the mod's on top (opened once for each mod, then kept current by modMapsLook); nullptr: err.
-const GameData* modGameData(const fs::path& folder, std::string& err) {
+// The game's data with the mod's on top (opened once for each mod, and for each map that has data of its own; then kept current by
+// modMapSeen); nullptr: err.
+void modMapReload(ModMapData& m, const std::string& stamp);
+const GameData* modGameData(const fs::path& folder, std::string& err, const fs::path& map = {}) {
+    const fs::path own = !map.empty() && mdat::mapHasData(folder, map) ? map : fs::path();
     for (const auto& m : gModMapData)
-        if (samePath(m->folder, folder)) return m->data.get();
+        if (samePath(m->folder, folder) && (own.empty() ? m->map.empty() : samePath(m->map, own))) {
+            if (!own.empty()) modMapReload(*m, modFilesStamp(folder));  // (the map's archive can have other files now)
+            return m->data.get();
+        }
     auto m = std::make_unique<ModMapData>();
-    m->folder = folder, m->data = std::make_unique<GameData>();
+    m->folder = folder, m->map = own, m->data = std::make_unique<GameData>();
     m->stamp = m->seen = modFilesStamp(folder);
-    if (!mdat::open(*m->data, shellState().data, folder, err)) return nullptr;
+    if (!mdat::open(*m->data, shellState().data, folder, err, own)) return nullptr;
     modMapNotes(*m);
     gModMapData.push_back(std::move(m));
     return gModMapData.back()->data.get();
@@ -81,7 +88,7 @@ void modMapReload(ModMapData& m, const std::string& stamp) {
         if (const Editor* ed = docEditor(i)) any |= &ed->gameData() == m.data.get();
     shellGameDataChanging();
     std::string err;
-    if (!mdat::open(*m.data, app.data, m.folder, err)) return shellLogLine(tr(L"Mod ") + modFolderName(m.folder) + L": " + widen(err));
+    if (!mdat::open(*m.data, app.data, m.folder, err, m.map)) return shellLogLine(tr(L"Mod ") + modFolderName(m.folder) + L": " + widen(err));
     modMapNotes(m);
     if (!any) return;
     const auto reload = [&](Editor* ed) {
@@ -174,9 +181,9 @@ void modMapSaved(const fs::path& path, const fs::path& before) {
     if (!mod.empty() || !samePath(path, before)) modMapRemember(path, mod);
 }
 // The data that it opens with; nullptr (and a line in the log): the mod does not open.
-const GameData* modDataForMap(const fs::path& folder) {
+const GameData* modDataForMap(const fs::path& folder, const fs::path& map) {
     std::string err;
-    const GameData* d = modGameData(folder, err);
+    const GameData* d = modGameData(folder, err, map);
     if (!d) shellLogLine(tr(L"Mod ") + modFolderName(folder) + L": " + widen(err));
     return d;
 }
@@ -234,10 +241,15 @@ std::array<float, 3> modLightNow() {
     const auto l = gLayers.modLight ? tabLighting() : std::nullopt;
     return l ? l->at(modLightMoves() ? gModLightFrame : 0) : std::array<float, 3>{1, 1, 1};
 }
-// The open map's mod has mtl, so its light can be edited.
+// The open map's mod has mtl, so its light can be edited (not one that is in the map's archive).
 bool tabHasLightSettings() {
     const AppState& s = shellState();
-    return s.ed && !activePage() && mdat::hasLighting(s.ed->gameData());
+    return s.ed && !activePage() && mdat::hasLighting(s.ed->gameData()) && !mdat::lightingInMap(s.ed->gameData());
+}
+// The mission's own file that has the open map's light (empty: the mod's mtl.ini).
+fs::path tabLightingFile() {
+    const AppState& s = shellState();
+    return s.ed && !activePage() ? mdat::lightingFile(s.ed->gameData()) : fs::path();
 }
 void toggleLightCard();  // (sdl_light_card.inc: Tools > Edit mod lighting)
 void toggleModLight() {

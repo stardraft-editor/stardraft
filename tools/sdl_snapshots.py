@@ -1128,6 +1128,9 @@ CASES += [
     ("mod-strings", ["--gamemod", "{newdir}", "--data", "strings:3", "--box", "0", "--size", "1300x900", "--click", "200,245:Menu0", "--click", "500,360", "--key", "Ctrl+A", "--type", "Halt now"], "data"),
     ("mod-strings-esc", ["--gamemod", "{newdir}", "--data", "strings:687", "--box", "0", "--size", "1300x900", "--click", "500,430", "--key", "End", "--type", "X"], "data"),
     ("mod-rename", ["--gamemod", "{newdir}", "--data", "units:1", "--box", "0", "--size", "1300x900", "--click", "200,213:Menu4", "--click", "460,200", "--key", "Ctrl+A", "--type", "Big Ghost", "--key", "Tab", "--key", "Space"], "data"),
+    # A mod's sounds: Add sound, its priority, Undo of both, and Redo of the first.
+    ("mod-sound-add", ["--gamemod", "{newdir}", "--data", "sfxdata:5", "--size", "1500x900", "--pick", "{wav}", "--click", "1000,370", "--click", "602,272", "--type", "9", "--key", "Enter",
+                       "--key", "Ctrl+Z", "--key", "Ctrl+Z", "--key", "Ctrl+Y"], "data"),
     # A mod's graphics: the section in an image's form, in HD2; Export; and a new command icon for a button.
     ("mod-graphics", ["--gamemod", "{newdir}", "--data", "images:239", "--box", "0", "--size", "1400x1150", "--click", "623,701", "--wait", "1500", "--wait", "500"], "data"),
     ("mod-graphics-export", ["--gamemod", "{newdir}", "--data", "images:541", "--box", "0", "--size", "1400x1150", "--wait", "1500", "--wait", "500", "--pick", "{newdir}", "--click", "477,1073", "--wait", "1500", "--wait", "500"], "data"),
@@ -7092,7 +7095,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "newpage-create": check_newpage_create, "data-form-edits": check_data_edits, "mod-data-edit": check_mod_edit, "mod-page-edit": check_mod_page,
           "map-mod": check_map_mod("0.50,0.75,1.50"), "map-mod-nolight": check_map_mod("0.50,0.75,1.50"),
           "mod-newmap": lambda o: None if "tabs=2/2" in o else "the new map has no tab",
-          "mod-ai": lambda o: None if "aiscripts=1 sel=0 problems=0 " in o else "the mod does not have its script", "mod-data-typing": check_mod_typing, "mod-data-add": check_mod_add,
+          "mod-ai": lambda o: None if "aiscripts=1 sel=0 problems=0 " in o else "the mod does not have its script", "mod-data-typing": check_mod_typing, "mod-data-add": check_mod_add, "mod-sound-add": lambda o: None if "Priority=9" in o and o.count("Added sound 1144") else "the sound was not added",
           "genpage-random": check_genpage_random, "genpage-remix": check_genpage_remix, "genpage-shapes": check_genpage_shapes, "genpage-image": check_genpage_image, "genpage-image-tiles": check_genpage_image_tiles, "genpage-image-light": check_genpage_image_light, "genpage-image-colors": check_genpage_image_colors, "genpage-image-hue": check_genpage_image_hue,
           "newpage-noise": check_newpage_noise, "newpage-melee-create": check_newpage_made, "newpage-copy": check_newpage_made, "newpage-zoom": check_newpage_zoom, "newpage-zoom-middle": check_newpage_zoom_middle, "newpage-noise-doodads": check_newpage_doodads,
           "newpage-number-wheel": check_newpage_number_wheel, "newpage-bases": check_newpage_bases, "newpage-base-drag": check_newpage_base_drag, "newpage-tall": check_newpage_tall, "newpage-base-size": check_newpage_base_size, "newpage-blank-bases": lambda o: check_newpage_bases(o, True), "newpage-field-handle": check_newpage_field_handle, "newpage-field-zero": check_newpage_field_zero, "cmbw-newpage-noise": check_newpage_cmbw_noise,

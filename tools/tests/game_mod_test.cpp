@@ -21,6 +21,7 @@
 #include "stardraft/classic_settings.h"
 #include "stardraft/game_mod.h"
 #include "stardraft/hd_assets.h"
+#include "stardraft/map_file.h"
 #include "stardraft/mod_data.h"
 #include "stardraft/sprites.h"
 #include "stardraft/units.h"
@@ -538,6 +539,71 @@ void mapData(const fs::path& scratch, const GameData& game) {
           "map data: a damaged file gives the game's units and a note", err);
 }
 
+// The files of a map that count before the mod's: beside a mission's map, and in a map's archive.
+void missionData(const fs::path& scratch, const GameData& game) {
+    std::string err;
+    const auto text = [](const std::string& s) { return Bytes(s.begin(), s.end()); };
+    const DatSchema &u = *DatSchema::find("units"), &w = *DatSchema::find("weapons"), &im = *DatSchema::find("images");
+    const auto fileWith = [&](const DatSchema& s, const char* field, int entry, uint32_t v) {
+        DatTable t;
+        check(t.load(game, s, err), "mission: " + s.name, err);
+        t.set(*t.field(field), entry, v);
+        return t.bytes();
+    };
+    const fs::path folder = scratch / "mission-mod", mission = folder / "campaign" / "terran" / "terran01", map = mission / "staredit" / "scenario.chk";
+    GameMod mod;
+    check(GameMod::create(folder, mod, err), "mission: a new mod", err);
+    std::vector<std::unique_ptr<DatTable>> tables;
+    std::vector<DatTable*> list;
+    for (const DatSchema& s : DatSchema::all()) {
+        auto t = std::make_unique<DatTable>();
+        check(t->load(game, s, err) && mod.loadTable(*t, err), "mission: " + s.name, err);
+        list.push_back(t.get()), tables.push_back(std::move(t));
+    }
+    check(mod.extend(list, err), "mission: the mod's extended set", err);
+    DatTable& units = *list[0];
+    check(units.schema().name == "units" && units.addEntry(0, err), "mission: a new unit", err);
+    units.set(*units.field("Hit Points"), 0, 50 * 256), units.set(*units.field("Hit Points"), 1, 51 * 256), units.set(*units.field("Hit Points"), 261, 52 * 256);
+    check(mod.saveTable(units, err), "mission: the mod's units", err);
+    write(folder / "samase" / "plugins", text("samase/mtl.dll\n"));
+    const std::string light = "[lighting]\nstart = (0.5, 0.5, 0.5)\nend = (0.25, 0.5, 0.75)\ncycle = 100\n";
+    write(folder / "samase" / "mtl.ini", text(light));
+    write(mission / "ARR" / "Units.dat", fileWith(u, "Hit Points", 0, 99 * 256));
+    write(mission / "arr" / "images.dat", fileWith(im, "Draw Function", 0, 5));  // (mtl does not take it from a map)
+    write(mission / "samase" / "mtl_map.ini", text("[timers]\nlockdown = 400\n[lighting]\nend = (1.5, 1.0, 0.5)\n"));
+    write(map, text("x"));
+    GameData data;
+    UnitTypes types;
+    const auto hp = [&](int unit) { return types.load(data, err) && unit < int(types.size()) ? int(types[uint16_t(unit)].hitPoints / 256) : -1; };
+    using Color = std::array<float, 3>;
+    check(mod_data::mapHasData(folder, map) && mod_data::open(data, game, folder, err, map) && hp(0) != 99 && hp(0) == 50, "mission: its .dat files need the setting of mtl", err);
+    write(folder / "samase" / "mtl.ini", text("[map]\nenable_map_dat_files = true\n" + light));
+    check(mod_data::open(data, game, folder, err, map) && hp(0) == 99, "mission: its unit", err);
+    check(types.size() == 262 && hp(261) == 52, "mission: a file in the game's format leaves the mod's new units", err);
+    check(hp(1) == int(units.stock(*units.field("Hit Points"), 1) / 256), "mission: and it is a whole file, without the mod's other values");
+    const auto images = mod_data::table(data, "images");
+    check(images && images->value(*images->field("Draw Function"), 0) != 5, "mission: its images.dat does not count");
+    auto l = mod_data::lighting(data);
+    check(l && l->end == Color{1.5f, 1.0f, 0.5f} && l->start == Color{0.5f, 0.5f, 0.5f} && l->cycle == 100 && mod_data::lightingFile(data).filename() == "mtl_map.ini", "mission: its light, and the mod's for the rest");
+    write(mission / "samase" / "mtl_map.ini", text("[lighting]\nend = (0.5, 0.5, 0.5)\n"));
+    mod_data::readLighting(data);
+    check(mod_data::lighting(data)->end == Color{0.5f, 0.5f, 0.5f}, "mission: its light is read again");
+    // Another map of the mod has none of it.
+    const fs::path other = folder / "campaign" / "terran" / "terran02" / "staredit" / "scenario.chk";
+    check(!mod_data::mapHasData(folder, other) && mod_data::open(data, game, folder, err, other) && hp(0) == 50 && mod_data::lighting(data)->end == Color{0.25f, 0.5f, 0.75f} && mod_data::lightingFile(data).empty(), "mission: the others have the mod's data", err);
+    // A mission in the folder of a language finds the files at the plain place.
+    const fs::path english = folder / "locales" / "enUS" / "Assets" / "campaign" / "terran" / "terran01" / "staredit" / "scenario.chk";
+    check(mod_data::open(data, game, folder, err, english) && hp(0) == 99, "mission: a map in the folder of a language", err);
+    // A damaged file: the mod's, and a note.
+    write(mission / "arr" / "weapons.dat", Bytes(20, 1));
+    check(mod_data::open(data, game, folder, err, map) && hp(0) == 99 && mod_data::table(data, "weapons") && mod_data::notes(data).size() == 1, "mission: a damaged file gives the mod's values and a note");
+    // In a map's archive.
+    const fs::path scx = scratch / "own-data.scx";
+    check(writeMap(scx, Bytes(100, 0), {{"arr\\units.dat", fileWith(u, "Hit Points", 0, 77 * 256)}, {"arr\\weapons.dat", fileWith(w, "Damage Amount", 0, 88)}, {"samase\\mtl_map.ini", text("[lighting]\nstart = (2.0, 1.0, 1.0)\ncycle = 0\nend = (2.0, 1.0, 1.0)\n")}}, err), "mission: a map with files", err);
+    check(mod_data::mapHasData(folder, scx) && mod_data::open(data, game, folder, err, scx) && hp(0) == 77 && mod_data::table(data, "weapons")->value(*mod_data::table(data, "weapons")->field("Damage Amount"), 0) == 88 &&
+              mod_data::lighting(data)->at(0) == Color{2.0f, 1.0f, 1.0f} && mod_data::lightingInMap(data), "mission: the files in the map's archive", err);
+}
+
 int main(int argc, char** argv) {
     if (argc < 2) return std::fprintf(stderr, "usage: game_mod_test <scratch dir> [install dir]\n"), 2;
     std::setvbuf(stdout, nullptr, _IONBF, 0);
@@ -560,7 +626,7 @@ int main(int argc, char** argv) {
         roundTrip(scratch / "game", s, b);
     }
 
-    if (game) modTexts(scratch, data), mapData(scratch, data), requirementsAndButtons(scratch, data);
+    if (game) modTexts(scratch, data), mapData(scratch, data), missionData(scratch, data), requirementsAndButtons(scratch, data);
 
     const DatSchema& units = *DatSchema::find("units");
     const Bytes stock = pattern(units.fileSize, 5);

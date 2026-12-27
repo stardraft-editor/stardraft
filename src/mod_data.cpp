@@ -17,6 +17,9 @@
 #include "stardraft/game_mod.h"
 #include "stardraft/hd_assets.h"
 #include "stardraft/iscript.h"
+#include "stardraft/map_file.h"
+#include "stardraft/mod_campaign.h"
+#include "stardraft/mod_files.h"
 #include "stardraft/mod_plugins.h"
 #include "stardraft/sprites.h"
 #include "stardraft/units.h"
@@ -44,11 +47,73 @@ bool readDisk(const fs::path& p, Bytes& out) {
     return !in.bad();
 }
 
+// The .dat files that mtl takes from a map (its enable_map_dat_files).
+constexpr const char* kMapDats[] = {"units", "weapons", "flingy", "upgrades", "techdata", "sprites", "orders", "portdata"};
+constexpr const char* kMapIni = "samase\\mtl_map.ini";
+
+bool textOf(const fs::path& p, std::string& out) {
+    Bytes b;
+    if (!readDisk(p, b)) return false;
+    out.assign(b.begin(), b.end());
+    return true;
+}
+// (the 64-bit loader can have a list of its own)
+bool mtlOn(const GameMod& mod, const ModFolderFiles& files) {
+    if (mod_plugins::has(mod, "mtl")) return true;
+    std::string list;
+    return textOf(files.file("samase\\plugins64"), list) && lowerName(list).find("mtl") != std::string::npos;
+}
+
+// What a map has of its own: the files by their names in the game, and the place on the disk when they are beside the map.
+struct MapFiles {
+    std::map<std::string, Bytes> files;
+    fs::path ini;
+};
+MapFiles mapFiles(const fs::path& folder, const fs::path& map) {
+    MapFiles out;
+    if (map.empty()) return out;
+    const GameData none;
+    const ModFolderFiles mod(none, folder);
+    std::string settings;
+    textOf(mod.file("samase\\mtl.ini"), settings);
+    std::string on = lowerName(mod_plugins::value(settings, "map", "enable_map_dat_files").value_or(""));
+    std::vector<std::string> names = {kMapIni};
+    if (on == "true" || on == "1")
+        for (const char* dat : kMapDats) names.push_back(std::string("arr\\") + dat + ".dat");
+    if (!campaignMapPath(map)) {
+        std::string err;
+        const std::u8string ext = map.extension().u8string();
+        const std::string e = lowerName(std::string(ext.begin(), ext.end()));
+        if (e != ".scx" && e != ".scm") return out;
+        for (const std::string& n : names)
+            if (Bytes b; readMapFile(map, b, err, n.c_str())) out.files[n] = std::move(b);
+        return out;
+    }
+    // Beside the mission's map; a mission in a language's folder can have them at the plain place, and the other way round.
+    const fs::path mission = map.parent_path().parent_path();
+    std::vector<fs::path> places = {mission};
+    const std::u8string rel8 = fs::absolute(mission).lexically_normal().lexically_relative(fs::absolute(folder).lexically_normal()).generic_u8string();
+    std::string rel = std::string(rel8.begin(), rel8.end());
+    if (const size_t at = lowerName(rel).find("campaign\\"); at != std::string::npos && !starts(rel, ".."))
+        for (const char* first : {"locales\\enUS\\Assets\\", ""}) places.push_back(mod.file(first + lowerName(rel).substr(at)));
+    for (const std::string& n : names)
+        for (const fs::path& place : places) {
+            if (place.empty()) continue;
+            const fs::path p = ModFolderFiles(none, place).file(n);
+            Bytes b;
+            if (p.empty() || !readDisk(p, b)) continue;
+            if (n == kMapIni) out.ini = p;
+            out.files[n] = std::move(b);
+            break;
+        }
+    return out;
+}
+
 // The game's data with the mod's folder on top. Nothing changes after the constructor but the .dat tables, which load at
 // their first use under a lock, so more than one thread can read.
 class ModFiles final : public FileSource {
 public:
-    ModFiles(const GameData& base, fs::path folder) : base_(base), folder_(std::move(folder)) {
+    ModFiles(const GameData& base, fs::path folder, fs::path map) : base_(base), folder_(std::move(folder)), map_(std::move(map)), own_(mapFiles(folder_, map_)) {
         std::error_code ec;
         for (auto it = fs::recursive_directory_iterator(folder_, fs::directory_options::skip_permission_denied, ec); !ec && it != fs::recursive_directory_iterator();
              it.increment(ec)) {
@@ -78,10 +143,25 @@ public:
     void readLight() const {
         GameMod mod;
         std::string err, ini;
-        light_.reset();
-        mtl_ = mod.open(folder_, err) && mod_plugins::has(mod, "mtl");
-        if (mtl_ && mod_plugins::readText(mod_plugins::settingsFile(mod), ini)) light_ = mod_plugins::lighting(ini);
+        light_.reset(), lightFile_.clear(), lightInMap_ = false;
+        mtl_ = mod.open(folder_, err) && mtlOn(mod, ModFolderFiles(base_, folder_));
+        if (!mtl_) return;
+        if (mod_plugins::readText(mod_plugins::settingsFile(mod), ini)) light_ = mod_plugins::lighting(ini);
+        // The map's settings come after the mod's: its values of the light count, and the mod's for those that it does not have.
+        std::string own;
+        if (!own_.ini.empty()) textOf(own_.ini, own);
+        else if (const auto it = own_.files.find(kMapIni); it != own_.files.end()) own.assign(it->second.begin(), it->second.end());
+        if (own.empty() || !mod_plugins::lighting(own)) return;
+        std::string both = "[lighting]\n";
+        for (const std::string* from : {&ini, &own}) {
+            if (from == &ini && !light_) continue;
+            for (const char* key : {"start", "end", "cycle", "death"})
+                if (const auto v = mod_plugins::value(*from, "lighting", key)) both = mod_plugins::withValue(both, "lighting", key, v);
+        }
+        if (const auto l = mod_plugins::lighting(both)) light_ = l, lightFile_ = own_.ini, lightInMap_ = own_.ini.empty();
     }
+    const fs::path& lightFile() const { return lightFile_; }
+    bool lightInMap() const { return lightInMap_; }
     const GameData& base() const { return base_; }
     const fs::path& folder() const { return folder_; }
 
@@ -130,6 +210,13 @@ public:
                     else if (kind == GameMod::DatKind::Unknown || !t->setExtended(b, err))
                         notes_.push_back(name + ".dat of the mod did not load. The map uses the game values" + (err.empty() ? "" : ": " + err));
                 }
+                if (const auto it = own_.files.find("arr\\" + name + ".dat"); it != own_.files.end()) {
+                    err.clear();
+                    const auto kind = GameMod::datKind(it->second, *schema);
+                    if (kind == GameMod::DatKind::Classic) classicInto(*t, *schema, it->second);
+                    else if (kind == GameMod::DatKind::Unknown || !t->setExtended(it->second, err))
+                        notes_.push_back(name + ".dat of the map did not load. The map uses the mod values" + (err.empty() ? "" : ": " + err));
+                }
                 out = std::move(t);
             }
         }
@@ -143,6 +230,22 @@ public:
         for (int i = 0; i < 999; ++i)
             if (t->value(*f, i) == t->value(*f, image)) return i;
         return image;
+    }
+    // A file in the game's format over the mod's table: it has the game's entries, and the mod's new ones stay.
+    void classicInto(DatTable& t, const DatSchema& schema, const Bytes& file) const {
+        if (!t.extended()) return t.setBytes(file);
+        DatTable classic;
+        std::string err;
+        if (!classic.load(base_, schema, err)) return;
+        classic.setBytes(file);
+        const int half = schema.entries / 2;
+        for (const DatField& c : schema.fields) {
+            const DatField* f = t.field(c.name);
+            for (int e = c.first; f && e <= c.last; ++e) {
+                const int at = schema.name == "portdata" && e >= half ? t.schema().entries / 2 + e - half : e;  // (the talking portraits are the second half)
+                t.set(*f, at, classic.value(c, e));
+            }
+        }
     }
     std::vector<std::string> notes() const {
         std::lock_guard<std::mutex> lock(lock_);
@@ -207,7 +310,10 @@ private:
     }
 
     const GameData& base_;
-    fs::path folder_;
+    fs::path folder_, map_;
+    MapFiles own_;
+    mutable fs::path lightFile_;
+    mutable bool lightInMap_ = false;
     mutable std::optional<mod_plugins::Lighting> light_;
     mutable bool mtl_ = false;
     std::map<std::string, fs::path> files_, language_;  // (by the name in lower case, with backslashes)
@@ -364,14 +470,15 @@ const UnitDataLoader kLoader = [] {
 
 }  // namespace
 
-bool open(GameData& out, const GameData& base, const fs::path& folder, std::string& error) {
+bool open(GameData& out, const GameData& base, const fs::path& folder, std::string& error, const fs::path& map) {
     std::error_code ec;
     if (!base.isOpen()) return error = "The game files are not open", false;
     if (base.isClassic() || base.unitDataLoader()) return error = "Mod units need the StarCraft: Remastered files", false;
     if (!fs::is_directory(folder, ec)) return error = "Could not find the mod folder", false;
-    out.open(std::make_unique<ModFiles>(base, folder), &kLoader);
+    out.open(std::make_unique<ModFiles>(base, folder, map), &kLoader);
     return true;
 }
+bool mapHasData(const fs::path& folder, const fs::path& map) { return !mapFiles(folder, map).files.empty(); }
 
 fs::path folderOf(const GameData& data) {
     const auto f = filesOf(data);
@@ -389,6 +496,14 @@ std::shared_ptr<const DatTable> table(const GameData& data, const std::string& n
 std::optional<mod_plugins::Lighting> lighting(const GameData& data) {
     const auto f = filesOf(data);
     return f ? f->light() : std::nullopt;
+}
+fs::path lightingFile(const GameData& data) {
+    const auto f = filesOf(data);
+    return f ? f->lightFile() : fs::path();
+}
+bool lightingInMap(const GameData& data) {
+    const auto f = filesOf(data);
+    return f && f->lightInMap();
 }
 bool hasLighting(const GameData& data) {
     const auto f = filesOf(data);

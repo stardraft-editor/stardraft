@@ -152,29 +152,31 @@ inline std::string lightingInto(std::string ini, const mp::Lighting& l) {
     return ini;
 }
 // Changes the settings file of the mod in `folder` (a map's tab: the Mod lighting card), and its open maps have the light at once.
-// The mod must have the plugin mtl. `was`, `now`: the file's text before and after.
-inline bool modLightWrite(const std::filesystem::path& folder, const std::function<std::string(const std::string&)>& change, std::string& was, std::string& now, std::string& err) {
+// The mod must have the plugin mtl. `was`, `now`: the file's text before and after. `own`: a mission's mtl_map.ini, in place of the mod's file.
+inline bool modLightWrite(const std::filesystem::path& folder, const std::function<std::string(const std::string&)>& change, std::string& was, std::string& now, std::string& err, const std::filesystem::path& own = {}) {
     stardraft::GameMod mod;
     if (!mod.open(folder, err)) return false;
-    ModMapData* data = nullptr;
+    std::vector<std::pair<ModMapData*, bool>> maps;  // (a map with data of its own has its own; true: no other change of the mod waits to be read)
+    const std::string stamp = modFilesStamp(folder);
     for (const auto& m : gModMapData)
-        if (samePath(m->folder, folder)) data = m.get();
-    const bool same = data && data->stamp == modFilesStamp(folder);  // (no other change of the mod waits to be read)
+        if (samePath(m->folder, folder)) maps.push_back({m.get(), m->stamp == stamp});
     if (!mp::has(mod, "mtl")) return err = "The mod needs the mtl plugin", false;
     was.clear();
-    mp::readText(mp::settingsFile(mod), was);
-    if (!mp::checkSettings(was).empty()) return err = "samase/mtl.ini has a problem. Correct it on the Mod page first.", false;
+    const std::filesystem::path file = own.empty() ? mp::settingsFile(mod) : own;
+    mp::readText(file, was);
+    if (!mp::checkSettings(was).empty()) return err = own.empty() ? "samase/mtl.ini has a problem. Correct it on the Mod page first." : "samase/mtl_map.ini of the map has a problem.", false;
     now = change(was);
-    if (now != was && !mp::writeText(mp::settingsFile(mod), now, err)) return false;
+    if (now != was && !mp::writeText(file, now, err)) return false;
     // The mod's own page: a step of it, when it shows this file.
-    if (gModPage.mod && samePath(gModPage.mod->folder(), folder) && gModPage.ini == was && now != was) {
+    if (own.empty() && gModPage.mod && samePath(gModPage.mod->folder(), folder) && gModPage.ini == was && now != was) {
         gModPage.steps.resize(gModPage.at + 1);
         gModPage.steps.push_back({now, tr(L"Lighting")}), ++gModPage.at;
         gModPage.ini = now;
     }
-    if (data) {
-        mdat::readLighting(*data->data);
-        if (same) data->stamp = data->seen = modFilesStamp(folder);
+    const std::string after = modFilesStamp(folder);
+    for (const auto& [m, same] : maps) {
+        mdat::readLighting(*m->data);
+        if (same) m->stamp = m->seen = after;
     }
     return true;
 }

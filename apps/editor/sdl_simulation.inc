@@ -1229,7 +1229,7 @@ bool simPlaySound(int sfx, float pan, float gain, float dist) {
         int freq = 0;
         std::vector<float> samples;
     };
-    static std::map<int, Mono> decoded;
+    static std::map<std::string, Mono> decoded;
     static std::map<int, Uint64> lastStart;
     for (auto it = voices.begin(); it != voices.end();)
         if (SDL_GetAudioStreamQueued(it->stream) <= 0) closeStreamSdl(it->stream), it = voices.erase(it);
@@ -1243,7 +1243,8 @@ bool simPlaySound(int sfx, float pan, float gain, float dist) {
         closeStreamSdl(farthest->stream);
         voices.erase(farthest);
     }
-    auto it = decoded.find(sfx);
+    const std::string key = sfxKey(sfx);
+    auto it = decoded.find(key);
     if (it == decoded.end()) {
         Mono m;
         SDL_AudioSpec spec{};
@@ -1259,7 +1260,7 @@ bool simPlaySound(int sfx, float pan, float gain, float dist) {
             }
         }
         if (decoded.size() > 128) decoded.clear();
-        it = decoded.emplace(sfx, std::move(m)).first;
+        it = decoded.emplace(key, std::move(m)).first;
     }
     const Mono& m = it->second;
     if (m.samples.empty()) return false;

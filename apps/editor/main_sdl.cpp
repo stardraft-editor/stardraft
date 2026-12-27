@@ -143,6 +143,7 @@
 #include "stardraft/mod_campaign.h"  // the missions of a mod (core/views_mod_campaign.inc)
 #include "stardraft/mod_files.h"  // the files of a mod on top of the game's (core/data_overlays.inc, core/views_mod_files.inc)
 #include "stardraft/mod_art.h"  // a mod's graphics (core/data_art.inc)
+#include "stardraft/sfx_list.h"  // a mod's sounds (core/data_sounds.inc)
 #include "stardraft/mod_data.h"  // maps with a mod (core/mod_maps.inc)
 #include "stardraft/mod_loader.h"
 #include "stardraft/project_build.h"
