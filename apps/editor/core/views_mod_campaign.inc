@@ -629,8 +629,9 @@ private:
         if (gModCampaign.waits || !commit()) return;
         if (!modChoiceAsk(*this, at, tr(L"Mission name"), name) || name.empty() || gModCampaign.folder != folder) return;
         ListLine added;
-        std::string error;  // (when it is not possible, the change below says why)
-        if (!stardraft::campaignRoom(gModCampaign.missions) && stardraft::campaignAddMission(shellState().data, Files(shellState().data, folder), gModCampaign.missions, campaign, name, after, added, error, true)) {  // (a new number: mapdata.dat gets one more entry, which only the extended files can have)
+        std::string error;
+        if (!stardraft::campaignRoom(gModCampaign.missions)) {
+            if (!stardraft::campaignAddMission(shellState().data, Files(shellState().data, folder), gModCampaign.missions, campaign, name, after, added, error, true)) return shellErrorBox(widen(error), tr(L"Could not change the mission list"));  // (a new number: mapdata.dat gets one more entry, which only the extended files can have)
             sdlDataLoad();
             if (!dataState().mod || dataState().mod != activeGameMod() || !modExtend(tr(L"More missions need all mod .dat files in the Samase extended format. You cannot undo this change."))) return;
         }
@@ -755,7 +756,7 @@ private:
             if (pick == 8 || pick == 9) moveMission(pick == 8 ? -1 : 1);
             if (pick == 10) removeMission();
             if (pick == 11) listMission();
-            if (pick == 12) modFilesShowFile(stardraft::campaignPlace(Files(shellState().data, gModCampaign.folder), tab_ == Intro && !mission.texts.empty() || mission.map.empty() ? mission.texts : mission.map));
+            if (pick == 12) modFilesShowFile(stardraft::campaignPlace(Files(shellState().data, gModCampaign.folder), tab_ == Intro && !mission.texts.empty() && !(!mission.stories.empty() && mission.stories[0].none) || mission.map.empty() ? mission.texts : mission.map));
             invalidate();
         });
     }
