@@ -112,9 +112,10 @@ int NewPageView::mapCards(draw::Canvas& c, int x, int y, int right) {
         const int thumbX = tk.left + (track - thumbW) * mapsScroll_ / mapsMax_;
         const draw::Rect th{thumbX, tk.top, thumbX + thumbW, tk.bottom};
         c.roundBox(tk, kBg, draw::kNone, float(barH / 2));
-        c.roundBox(th, hot(tk) || dragging_ >= 0 ? kBorderHot : kBorder, draw::kNone, float(barH / 2));
+        c.roundBox(th, hot(tk) || dragKey_ == "maps" ? kBorderHot : kBorder, draw::kNone, float(barH / 2));
         const draw::Rect grab{tk.left, tk.top - scale(4), tk.right, tk.bottom + scale(4)};
         hitAdd(grab, nullptr, L"", draw::Cursor::Arrow);
+        hits_.back().key = "maps";
         hits_.back().press = [this, left = tk.left, track, thumbW](draw::Point p) {
             const int room = std::max(1, track - thumbW);
             mapsScroll_ = std::clamp((p.x - left - thumbW / 2) * mapsMax_ / room, 0, mapsMax_);
@@ -294,7 +295,7 @@ int NewPageView::layerRows(draw::Canvas& c, int x, int y, int labelW, int right)
             const draw::Rect area{ax0 - scale(6), y, ax1 + scale(6), y + rowH};
             kitpaint::drawSliderFace(c, ax0, ax1, cy, float(std::clamp(L.amount, 0, 60)) / 60.0f, hot(area));
             Hit h;
-            h.r = area, h.cursor = draw::Cursor::Hand, h.name = L"Field: amount", h.tip = tr(L"The share of the map");
+            h.r = area, h.cursor = draw::Cursor::Hand, h.name = L"Field: amount", h.tip = tr(L"The share of the map"), h.key = "amount " + std::to_string(i);
             h.press = [this, i, ax0, ax1](draw::Point pt) {
                 const int v = int(std::lround(std::clamp(float(pt.x - ax0) / float(std::max(1, ax1 - ax0)), 0.0f, 1.0f) * 60));
                 if (i < settings.layers.size() && settings.layers[i].amount != v) settings.layers[i].amount = v, settings.layers[i].on = true, changed();
@@ -320,7 +321,7 @@ int NewPageView::layerRows(draw::Canvas& c, int x, int y, int labelW, int right)
             const draw::Rect area{ex0 - scale(4), y, ex1 + scale(4), y + rowH};
             kitpaint::drawSliderFace(c, ex0, ex1, cy, float(std::clamp(L.edges, 0, 100)) / 100.0f, hot(area));
             Hit h;
-            h.r = area, h.cursor = draw::Cursor::Hand, h.name = L"Field: edges", h.tip = tr(L"Edges: smooth to rough");
+            h.r = area, h.cursor = draw::Cursor::Hand, h.name = L"Field: edges", h.tip = tr(L"Edges: smooth to rough"), h.key = "edges " + std::to_string(i);
             h.press = [this, i, ex0, ex1](draw::Point pt) {
                 const int v = int(std::lround(std::clamp(float(pt.x - ex0) / float(std::max(1, ex1 - ex0)), 0.0f, 1.0f) * 100));
                 if (i < settings.layers.size() && settings.layers[i].edges != v) settings.layers[i].edges = v, changed();
@@ -424,7 +425,7 @@ int NewPageView::numberRow(draw::Canvas& c, int x, int y, int labelW, int right,
         const draw::Rect area{sx0 - scale(8), y, right, y + rowH};
         kitpaint::drawSliderFace(c, sx0, sx1, cy, hi > lo ? float(value - lo) / float(hi - lo) : 0.0f, hot(area));
         Hit h;
-        h.r = area, h.cursor = draw::Cursor::Hand, h.name = label, h.tip = tip;
+        h.r = area, h.cursor = draw::Cursor::Hand, h.name = label, h.tip = tip, h.key = std::string("row ") + id;
         h.press = [lo, hi, step, set, sx0, sx1, v0, stops](draw::Point pt) {
             const float f = std::clamp(float(pt.x - sx0) / float(std::max(1, sx1 - sx0)), 0.0f, 1.0f);
             int nv = std::clamp(lo + int(std::lround(f * float(hi - lo) / float(step))) * step, lo, hi);
@@ -829,7 +830,7 @@ int NewPageView::layerShares(draw::Canvas& c, int x, int y, int right) {
         const draw::Rect gr{x1 - scale(6), bar.top - scale(3), x1 + scale(6), bar.bottom + scale(3)};
         grips.push_back({x1, hot(gr)});
         Hit g;
-        g.r = gr, g.cursor = draw::Cursor::SizeWE, g.name = L"Field: amount";
+        g.r = gr, g.cursor = draw::Cursor::SizeWE, g.name = L"Field: amount", g.key = "share " + std::to_string(i);
         for (const GenTerrain& t : roles)
             if (t.id == L.terrain) g.tip = std::wstring(tr(widen(t.name))) + L" " + std::to_wstring(L.amount) + L"%";
         g.press = [this, i, x0, w, whole](draw::Point pt) {

@@ -832,7 +832,7 @@ public:
             request();  // (the preview of the pins without the drag)
             invalidate();
         }
-        dragging_ = -1;
+        dragKey_.clear();
     }
 
     // The preview's tileset (its colors); loaded for the page's era.
@@ -846,6 +846,7 @@ private:
         std::function<void(draw::Point)> press;
         std::function<void(int)> wheel;
         std::wstring tip, name;
+        std::string key;  // with `press`: which control it is, so that a drag finds it again after a paint (dragHit)
         draw::Cursor cursor = draw::Cursor::Arrow;
     };
     // The settings that the wheel steps (draw::WheelGesture), and whether their column scrolls.
@@ -1142,6 +1143,13 @@ private:
             if (hits_[i].r.contains(pt)) return int(i);
         return -1;
     }
+    // The control that is dragged. Each paint makes the hits again, and their number can change while the button is down (a
+    // field at 0% has no handle, a new preview has other rows): so a drag has the control's key, not its index.
+    const Hit* dragHit() const {
+        for (const Hit& h : hits_)
+            if (h.press && h.key == dragKey_) return &h;
+        return nullptr;
+    }
     int widgetAt(draw::Point pt) const {
         if (!previewRect.contains(pt)) return -1;  // (zoomed in: the widgets out of the preview are not there)
         for (size_t i = widgets_.size(); i-- > 0;) {
@@ -1336,7 +1344,7 @@ private:
     }
     float panX0_ = 0, panY0_ = 0;
     void zoomButtons(draw::Canvas& c, draw::Rect pv);
-    int dragging_ = -1;
+    std::string dragKey_;  // the control that is dragged (Hit::key; empty: none)
     int height_ = 0;
     uint16_t loadedEra_ = 0xFFFF;
     std::vector<uint32_t> megaColor_, tileColor_, pixels_;

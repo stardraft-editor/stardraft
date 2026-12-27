@@ -1055,6 +1055,10 @@ CASES += [
     ("newpage-blank-bases", ["--newpage", "classic", "--click", "1014,400", "--click", "1146,432", "--wait", "3500", "--wait", "300"], "data"),
     # The terrain fields' bar: a drag of the first part's handle makes the field larger.
     ("newpage-field-handle", ["--newpage", "classic", "--click", "130,261", "--wait", "2000", "--drag", "1005,360-1080,360", "--wait", "2000"], "data"),
+    # A field's Amount dragged to 0 and up again in one drag: at 0 the field has no handle in the bar, so the page has one
+    # control less while the button is down, and the drag still belongs to the same slider (GitHub #388: a crash).
+    ("newpage-field-zero", ["--size", "1600x950", "--newpage", "classic", "--click", "130,261", "--wait", "2000", "--drag", "1031,538-1010,538:Hold", "--wait", "500",
+                            "--move", "1070,538", "--wait", "2000"], "data"),
     # Start from Remix (TER-110 to TER-113): Add map... with Crescent Moon; its patterns in a new order.
     ("genpage-remix", ["--size", "1600x1000", "--newpage", "classic", "--click", "130,329", "--wait", "500",
                        "--click", "949,366", "--pick", "{maps}/BroodWar/(4)Crescent Moon.scx",
@@ -3729,6 +3733,16 @@ def check_newpage_field_handle(output):
     m = re.search(r"shapes layers \d+:(\d+):", last)
     if not m or int(m.group(1)) <= 17:
         return f"the first field's amount is {m.group(1) if m else 'not there'} (not more than 17): {last[:120]}"
+    return None
+
+
+def check_newpage_field_zero(output):
+    """None when the drag to 0 and up again made the last field large, and the other fields are as they were."""
+    last = newpage_last(output)
+    m = re.search(r"shapes layers ((?:\d+(?::\d+)+ )+)", last)
+    amounts = [int(f.split(":")[1]) for f in m.group(1).split()] if m else []
+    if amounts[:-1] != [17, 13, 5, 4] or amounts[-1] <= 20:
+        return f"the fields' amounts are {amounts} (not 17, 13, 5, 4 and more than 20): {last[:120]}"
     return None
 
 
@@ -6997,7 +7011,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "mod-ai": lambda o: None if "aiscripts=1 sel=0 problems=0 " in o else "the mod does not have its script", "mod-data-typing": check_mod_typing, "mod-data-add": check_mod_add,
           "genpage-random": check_genpage_random, "genpage-remix": check_genpage_remix, "genpage-shapes": check_genpage_shapes, "genpage-image": check_genpage_image, "genpage-image-tiles": check_genpage_image_tiles, "genpage-image-light": check_genpage_image_light, "genpage-image-colors": check_genpage_image_colors, "genpage-image-hue": check_genpage_image_hue,
           "newpage-noise": check_newpage_noise, "newpage-melee-create": check_newpage_made, "newpage-copy": check_newpage_made, "newpage-zoom": check_newpage_zoom, "newpage-zoom-middle": check_newpage_zoom_middle, "newpage-noise-doodads": check_newpage_doodads,
-          "newpage-number-wheel": check_newpage_number_wheel, "newpage-bases": check_newpage_bases, "newpage-base-drag": check_newpage_base_drag, "newpage-tall": check_newpage_tall, "newpage-base-size": check_newpage_base_size, "newpage-blank-bases": lambda o: check_newpage_bases(o, True), "newpage-field-handle": check_newpage_field_handle, "cmbw-newpage-noise": check_newpage_cmbw_noise,
+          "newpage-number-wheel": check_newpage_number_wheel, "newpage-bases": check_newpage_bases, "newpage-base-drag": check_newpage_base_drag, "newpage-tall": check_newpage_tall, "newpage-base-size": check_newpage_base_size, "newpage-blank-bases": lambda o: check_newpage_bases(o, True), "newpage-field-handle": check_newpage_field_handle, "newpage-field-zero": check_newpage_field_zero, "cmbw-newpage-noise": check_newpage_cmbw_noise,
           "data-triggers-multi-delete": lambda o: None if "blocks: act.victory act.dotdraw\n" in o.replace("\r", "") else "the two actions chosen were not deleted",
           "data-triggers-multi-drag": lambda o: None if "blocks: act.victory act.dotdraw act.gamespeed* act.defeat*" in o else "the two actions chosen are not at the end",
           "data-triggers-multi-copy": lambda o: None if "act.dotdraw act.gamespeed* act.victory*" in o else "the two actions copied are not after the last one",
