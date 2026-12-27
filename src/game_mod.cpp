@@ -212,6 +212,7 @@ bool GameMod::loadTexts(StatTxt& texts, const GameData& data, std::string& error
     const std::string stock = language.empty() ? "enUS" : language;
     if (!languageListRead(data, ModFolderFiles(data, folder_), "rez\\stat_txt.json", language, *l, error) || !texts.loadMod(data, l->start, error, stock)) return false;
     if (all && !all->loadMod(data, language.empty() ? l->file : l->all, error, stock)) return false;
+    texts.setTaken(languageListKeys(ModFolderFiles(data, folder_), "rez\\stat_txt.json"));
     texts_ = std::move(l), textsOwn_ = texts_->file.has_value();
     return true;
 }
@@ -229,7 +230,7 @@ bool GameMod::saveTexts(const StatTxt& texts, std::string& error, const GameData
     // (with an empty list the plugins would have no entry to count)
     if (!texts_->language.empty() && !texts_->all && (mod_plugins::has(*this, "aice") || mod_plugins::has(*this, "mtl")))
         return error = "First set a text for all languages: the plugins aice and mtl need all entries in rez\\stat_txt.json", false;
-    return languageListWrite(files.game(), files, *texts_, want, false, error);
+    return languageListWrite(files.game(), files, *texts_, want, false, error, texts.added());
 }
 
 bool GameMod::extend(const std::vector<DatTable*>& tables, std::string& error) {

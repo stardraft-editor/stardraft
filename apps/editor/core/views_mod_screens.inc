@@ -219,11 +219,6 @@ int modScreenSame(const stardraft::UiScreen& was, int key, const stardraft::UiSc
     }
     return 0;
 }
-// Another reading knows the translations that a change left as they are (LanguageList::kept).
-void modScreenKeep(ModScreenFiles& f) {
-    const auto& now = gModScreens.now;
-    if (now && now->folder == f.folder && now->language == f.language && f.list.kept.empty()) f.list.kept = now->list.kept;
-}
 ModScreensState::Step modScreenStepOf(const std::wstring& name) {
     const ModScreenFiles& n = *gModScreens.now;
     return {n.raw, n.rc3, n.layout, n.layoutLanguage, name};
@@ -233,8 +228,8 @@ void modScreenTake(std::shared_ptr<ModScreenFiles> f) {
     ModScreensState& s = gModScreens;
     const auto same = [](const auto& a, const auto& b) { return !a == !b && (!a || *a == *b); };
     s.gameTexts = f->gameTexts, s.gameTextsOf = f->language;
-    modScreenKeep(*f);
-    if (s.now && s.now->name == f->name && s.now->language == f->language && s.now->place == f->place && s.now->error == f->error && same(s.now->raw, f->raw) && same(s.now->rc3, f->rc3)) {
+    // (`start`: a language with no file of its own shows the list for all languages)
+    if (s.now && s.now->name == f->name && s.now->language == f->language && s.now->place == f->place && s.now->error == f->error && same(s.now->raw, f->raw) && same(s.now->rc3, f->rc3) && s.now->list.start == f->list.start) {
         s.now->old = f->old, s.now->places = std::move(f->places), s.now->list = std::move(f->list), s.now->all = std::move(f->all);
         return;
     }
@@ -247,9 +242,7 @@ void modScreenTake(std::shared_ptr<ModScreenFiles> f) {
 std::shared_ptr<ModScreenFiles> modScreenReadAgain() {
     const ModScreensState& s = gModScreens;
     const std::string language = s.now ? s.now->language : modLanguageOf(s.folder);
-    auto f = modScreenRead(shellState().data, s.folder, s.selected, language, s.gameTextsOf == language ? s.gameTexts : nullptr);
-    modScreenKeep(*f);
-    return f;
+    return modScreenRead(shellState().data, s.folder, s.selected, language, s.gameTextsOf == language ? s.gameTexts : nullptr);
 }
 void modScreenReadNow() {
     ++gModScreens.rev;
@@ -830,8 +823,9 @@ private:
     static std::string newTextKey(const stardraft::UiTexts& texts) {
         const ModScreenFiles& now = *gModScreens.now;
         const std::string file = now.name.substr(now.name.find_last_of('\\') + 1), name = file.substr(0, file.find('.'));
+        const auto taken = stardraft::languageListKeys(stardraft::ModFolderFiles(shellState().data, now.folder), kModScreenTexts);  // (of the other languages too)
         for (int n = 100;; ++n)
-            if (const std::string k = name + "-" + std::to_string(n); !now.text(k) && !texts.find(k)) return k;
+            if (const std::string k = name + "-" + std::to_string(n); !now.text(k) && !texts.find(k) && !taken.contains(k)) return k;
     }
     // A copy's text has a key of its own: a change of it does not change the control that it was copied from.
     static bool ownText(stardraft::UiScreen& s, stardraft::UiTexts& texts, int key, const std::string& text, std::string& e) {

@@ -452,6 +452,26 @@ void mapData(const fs::path& scratch, const GameData& game) {
               sprites.imageFor(0) != stockSprites.imageFor(0) && sprites.imageFor(1) == stockSprites.imageFor(1),
           "map data: a changed unit's graphics", err);
 
+    {
+        // Files for languages: English, the plain one, the only other one (languagePlace).
+        const fs::path many = scratch / "map-languages";
+        const auto put = [&](const char* name, const std::string& t) { fs::create_directories((many / name).parent_path()), std::ofstream(many / name, std::ios::binary) << t; };
+        const auto unit = [](const char* name) { return std::string("[{\"id\":\"FIRST_UNIT_STRING\",\"Key\":\"FIRST_UNIT_STRING\",\"Value\":\"") + name + "\"}]"; };
+        put("locales/deDE/Assets/a.txt", "de"), put("locales/koKR/Assets/b.txt", "ko"), put("locales/deDE/Assets/b.txt", "de"), put("locales/koKR/Assets/c.txt", "ko"), put("c.txt", "plain"), put("d.txt", "plain"), put("locales/enUS/Assets/d.txt", "en");
+        put("arr/units.dat", "x"), put("locales/koKR/Assets/rez/stat_txt.json", unit("Hangul")), put("rez/stat_txt.json", unit("Plain"));
+        GameData l;
+        UnitTypes t;
+        const auto text = [&](const char* n) {
+            Bytes b;
+            std::string no;
+            return l.readFile(n, b, no) ? std::string(b.begin(), b.end()) : "(none)";
+        };
+        check(mod_data::open(l, game, many, err) && text("a.txt") == "de" && text("b.txt") == "(none)" && text("c.txt") == "plain" && text("d.txt") == "en", "map data: the order of the languages", err);
+        check(t.load(l, err) && t[0].name == "Plain", "map data: the names for all languages", t.size() ? t[0].name : err);
+        put("rez/stat_txt.json", "[\n]\n");
+        check(mod_data::open(l, game, many, err) && t.load(l, err) && t[0].name == stockTypes[0].name, "map data: an empty list keeps the names of another language away", t.size() ? t[0].name : err);
+    }
+
     // The extended set, with a new unit whose graphics are new entries all the way.
     check(mod.extend(list, err), "map data: the extended set", err);
     const int none = by["units"]->schema().entries;
