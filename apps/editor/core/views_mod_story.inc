@@ -659,7 +659,7 @@ private:
     // The files as they are after a change that is not of one page.
     void reread(const std::wstring& done) {
         auto now = stardraft::campaignStories(shellState().data, stardraft::ModFolderFiles(shellState().data, of_), texts_, lang_);
-        which_ = std::clamp(which_, 0, std::max(0, int(now.size()) - 1));
+        which_ = std::clamp(which_, 0, std::max(0, int(now.size()) - 1)), stop();
         if (!now.empty()) return take(std::move(now), done);
         stories_.clear(), show(true), modCampaignChanged(texts_), setMessage(done);
     }

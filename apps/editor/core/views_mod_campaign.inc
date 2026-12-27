@@ -281,7 +281,7 @@ public:
     // A mission's story text, from another page.
     void open(int mission, int story) {
         select(mission);
-        if (gModCampaign.selected == mission) choices_ = false, reveal_ = true, story_.pick(story), invalidate();
+        if (gModCampaign.selected == mission) tab_ = Intro, gModCampaign.reveal = true, story_.pick(story), invalidate();
     }
     bool commit() { return story_.commit(); }  // (the text that was typed goes into the mod)
     bool addFile(const fs::path& from) { return host() && shown() && story_.visible() && story_.addFile(from); }  // a file of the user's for the page of the story text
