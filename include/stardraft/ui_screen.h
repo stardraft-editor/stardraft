@@ -7,6 +7,7 @@
 
 #include <map>
 #include <optional>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -52,7 +53,7 @@ struct UiControl {
 struct UiStandIn {
     std::optional<int> own;                          // the ID that the control had before. nullopt: not known
     std::optional<UiControl> game;                   // the game's control as the mod had it. nullopt: it was not in the screen
-    std::vector<std::pair<int, std::string>> under;  // the controls under that one, the nearest first: their IDs and contents
+    std::vector<std::pair<int, std::string>> under;  // the controls under that one, the nearest first: their IDs (a stand-in: its own) and contents. Those that other ones replaced too
     bool operator==(const UiStandIn&) const = default;
 };
 struct UiScreen {
@@ -98,10 +99,13 @@ int uiPutBack(UiScreen& screen, const UiScreen& game, const UiControl& control, 
 // at its place, as the mod had it (UiScreen::standIns, else the game's).
 bool uiSetRole(UiScreen& screen, const UiScreen& game, int key, int id, std::string& error);
 bool uiRemove(UiScreen& screen, const UiScreen& game, int key, std::string& error);  // the mod's own control goes, and what it stood for comes back
-// UiScreen::standIns in a text (JSON) with those of a mod's other screens: `place` is the screen's file. Read takes only what fits the
-// controls of `screen` as they are (another program can have changed the file). Write: the new text, "" when nothing is left.
-void uiStandInsRead(const std::string& text, const std::string& place, const UiScreen& game, UiScreen& screen);
-std::string uiStandInsWrite(const std::string& text, const std::string& place, const UiScreen& screen);
+// UiScreen::standIns in a text (JSON) with those of a mod's other screens, and of versions before: `place` is the screen's file, `mark` says
+// which version of it (uiFileMark; "": the mod has none). Read takes the version's, else the last ones that were written, and only what fits
+// the controls of `screen` as they are (another program can have changed the file). Write: the new text, "" when nothing is left; of the other
+// versions it keeps `old`.
+std::string uiFileMark(const Bytes& file);
+void uiStandInsRead(const std::string& text, const std::string& place, const std::string& mark, const UiScreen& game, UiScreen& screen);
+std::string uiStandInsWrite(const std::string& text, const std::string& place, const std::string& mark, const std::set<std::string>& old, const UiScreen& screen);
 // `control` has all the parts that the game's button `game` has, by type. What the game does without one is not known.
 bool uiHasParts(const UiControl& control, const UiControl& game);
 bool uiPartStays(const UiScreen& screen, const UiScreen& game, int key);  // without the part, a button with an ID of the game's would have fewer than the game's

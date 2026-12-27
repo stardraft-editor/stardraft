@@ -1359,6 +1359,9 @@ CASES += [
     # A copy of the lock picture that acts as the first one: another screen and back, and it is the mod's still; its deletion puts the game's back. And Undo of the role selects the copy, not the game's picture.
     ("mod-screens-role-again", SCREENS_PAGE + ["--click", "815,350", "--key", "Ctrl+D", "--wait", "300", "--click", "1760,340:Pick2", "--wait", "300", "--click", "200,212"] + ["--wait", "1000"] * 2 + ["--click", "200,186"] + ["--wait", "1000"] * 2 + ["--click", "835,370", "--wait", "300"], "data"),
     ("mod-screens-role-again-delete", SCREENS_PAGE + ["--click", "815,350", "--key", "Ctrl+D", "--wait", "300", "--click", "1760,340:Pick2", "--wait", "300", "--click", "200,212"] + ["--wait", "1000"] * 2 + ["--click", "200,186"] + ["--wait", "1000"] * 2 + ["--click", "835,370", "--key", "Del", "--click", "815,350", "--wait", "300"], "data"),
+    # Previous version two times, and Reset screen and Previous version: the copy that acts as the game's picture is the mod's still.
+    ("mod-screens-role-previous", SCREENS_PAGE + ["--click", "815,350", "--key", "Ctrl+D", "--wait", "300", "--click", "1760,340:Pick2", "--wait", "300", "--click", "1116,124"] + ["--wait", "1000"] * 2 + ["--click", "1116,124"] + ["--wait", "1000"] * 2 + ["--wait", "300"], "data"),
+    ("mod-screens-role-reset-previous", SCREENS_PAGE + ["--click", "815,350", "--key", "Ctrl+D", "--wait", "300", "--click", "1760,340:Pick2", "--wait", "300", "--click", "1225,124"] + ["--wait", "1000"] * 2 + ["--click", "1216,124"] + ["--wait", "1000"] * 2 + ["--wait", "300"], "data"),
     ("mod-screens-role-picture-undo", SCREENS_PAGE + ["--click", "815,350", "--key", "Ctrl+D", "--wait", "300", "--click", "1760,340:Pick2", "--wait", "300", "--key", "Ctrl+Z", "--wait", "300"], "data"),
     # The wheel over Acts as: no warning before it stops.
     ("mod-screens-role-try", SCREENS_PAGE + ["--click", "1765,124", "--type", "Button", "--key", "Enter", "--wait", "300", "--move", "1760,404", "--wait", "400", "--wheel", "1760,404,0,-1"], "data"),
@@ -7768,6 +7771,8 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "mod-screens-start-anyway": lambda o: None if 'box: "Mod problems": Start' in o and "command mod.start: ran (yes): Starting the mod" in o else "Start does not start it",
           "mod-screens-role-again": check_screens(r'\(mod\), 23 controls.* selected RECT 13 "[^"]*Lock\.dds" .*; added'),
           "mod-screens-role-again-delete": check_screens(r'\(mod\), 23 controls.* selected RECT 13 "[^"]*Lock\.dds" .*"Delete control"; place \d+\s*$'),
+          "mod-screens-role-previous": check_screens(r'\(mod\), 23 controls.* selected RECT 13 "[^"]*Lock\.dds" .*; step 4 of 4 "Previous version".*; added'),
+          "mod-screens-role-reset-previous": check_screens(r'\(mod\), 23 controls.* selected RECT 13 "[^"]*Lock\.dds" .*; step 4 of 4 "Previous version".*; added'),
           "mod-screens-role-picture-undo": check_screens(r'\(mod\), 24 controls.* selected RECT -\d+ "[^"]*Lock\.dds" .*; step 1 of 2 .*; added'),
           "mod-screens-role-try": lambda o: "a warning while the wheel turns" if "of the game not there" in o else check_screens(r'\(mod\), 24 controls.* selected FLCBTN -2 ')(o),
           "mod-screens-role-reset": check_screens(r'\(game\), 23 controls.* 28 "gluMain-6" \[0,370,160,20\] text .*ollections; step 4 of 4 "Reset screen"'),

@@ -328,9 +328,9 @@ static void roles() {
     uiSetRect(n, twin, {5, 6, 7, 8}, err), uiSetRect(n, empty, {15, 6, 7, 8}, err);
     const int ownTwin = uiFind(n, twin)->id, ownEmpty = uiFind(n, empty)->id;
     check(uiSetRole(n, bare, twin, 1, err) && uiSetRole(n, bare, empty, 9, err) && n.controls.size() == 3 && !uiGameControl(n, bare, *uiFind(n, twin)) && !uiGameControl(n, bare, *uiFind(n, empty)), "a copy of the game's picture and of a text without content", err);
-    const std::string kept = uiStandInsWrite("", "rez\\A.ui.json", n);
+    const std::string kept = uiStandInsWrite("", "rez\\A.ui.json", "m", {}, n);
     check(file.write(n, out, err) && again.read(out, r, err), "written and read again", err);
-    uiStandInsRead(kept, "REZ\\a.ui.json", bare, r);
+    uiStandInsRead(kept, "REZ\\a.ui.json", "m", bare, r);
     const auto with = [](UiScreen& s, int id) -> UiControl& { return *std::find_if(s.controls.begin(), s.controls.end(), [&](const auto& c) { return c.id == id; }); };
     check(r.standIns.size() == 2 && r.standIns[1].own == ownTwin && r.standIns[9].own == ownEmpty && !uiGameControl(r, bare, with(r, 1)) && !uiGameControl(r, bare, with(r, 9)) && uiGameControl(r, bare, with(r, 2)), "they are the mod's still");
     UiScreen back = r;
@@ -342,16 +342,61 @@ static void roles() {
     check(!uiSetRole(r, bare, three, 1, err) && r == full, "refused: the ID of the mod's picture, which another picture has", err);
     UiScreen other = r;
     with(other, 1).rect.x = 0;
-    uiStandInsRead(kept, "rez\\A.ui.json", bare, other);
+    uiStandInsRead(kept, "rez\\A.ui.json", "m", bare, other);
     check(!other.standIns.contains(1) && other.standIns.contains(9) == (with(other, 9).rect == with(n, 9).rect), "a picture of the game's name at another place is not known to be the mod's");
-    uiStandInsRead(kept, "rez\\B.ui.json", bare, other);
+    uiStandInsRead(kept, "rez\\B.ui.json", "m", bare, other);
     check(other.standIns.empty(), "another screen");
-    uiStandInsRead("{\"screens\": {\"rez\\\\a.ui.json\": [3, {\"id\": 1}, {\"id\": \"x\"}]}}", "rez\\A.ui.json", bare, other);
-    uiStandInsRead("not json", "rez\\A.ui.json", bare, other);
+    uiStandInsRead("{\"screens\": {\"rez\\\\a.ui.json\": {\"m\": [3, {\"id\": 1}, {\"id\": \"x\"}]}}}", "rez\\A.ui.json", "m", bare, other);
+    uiStandInsRead("not json", "rez\\A.ui.json", "m", bare, other);
     check(other.standIns.empty(), "a damaged text");
-    const std::string both = uiStandInsWrite(kept, "SD\\rez\\B.ui.json", n);
-    uiStandInsRead(both, "rez\\A.ui.json", bare, n);
-    check(n.standIns.size() == 2 && uiStandInsWrite(both, "sd\\rez\\b.ui.json", bare) == kept && uiStandInsWrite(kept, "rez\\A.ui.json", bare).empty(), "two screens in one text");
+    const std::string both = uiStandInsWrite(kept, "SD\\rez\\B.ui.json", "m", {}, n);
+    uiStandInsRead(both, "rez\\A.ui.json", "m", bare, n);
+    check(n.standIns.size() == 2 && uiStandInsWrite(both, "sd\\rez\\b.ui.json", "m", {}, bare) == kept && uiStandInsWrite(kept, "rez\\A.ui.json", "m", {}, bare).empty(), "two screens in one text");
+
+    // Versions: each file has its own.
+    std::string many = uiStandInsWrite(uiStandInsWrite("", "rez\\A.ui.json", "1", {}, n), "rez\\A.ui.json", "2", {"1"}, bare);
+    r = n;
+    uiStandInsRead(many, "rez\\A.ui.json", "2", bare, r);
+    check(r.standIns.empty(), "a version without stand-ins");
+    uiStandInsRead(many, "rez\\A.ui.json", "1", bare, r);
+    check(r.standIns.size() == 2, "the version before has them still");
+    uiStandInsRead(many, "rez\\A.ui.json", "3", bare, r);
+    check(r.standIns.empty() && uiStandInsWrite(many, "rez\\A.ui.json", "2", {}, bare).empty(), "a file that is not known: the last ones; a version that is gone");
+    std::string wrong = kept;
+    const size_t at9 = wrong.find("\"children\": [{\"type\": \"LTEXT\"");
+    check(at9 != std::string::npos, "the text has the game's label");
+    if (at9 != std::string::npos) wrong.replace(at9 + 23, 5, "RTEXT");
+    uiStandInsRead(wrong, "rez\\A.ui.json", "m", bare, r = n);
+    check(r.standIns.size() == 2 && !r.standIns[9].game && r.standIns[1].game, "a replaced control of another type is refused");
+
+    // The order, when more than one control is out.
+    const auto order = [&](const std::string& what, const std::vector<std::vector<int>>& moves, size_t ground) {
+        UiScreen g, w;
+        for (size_t i = 0; i < ground; ++i) {
+            const int k = uiAdd(g, UiKind::TextLeft, {int(i), 0, 9, 9}, err);
+            uiSetId(g, k, int(i) + 1, err), uiSetText(g, k, "g" + std::to_string(i + 1), err);
+        }
+        w = g;
+        std::vector<int> mine;
+        for (int i = 0; i < 2; ++i) mine.push_back(uiAdd(w, UiKind::TextLeft, {99, i, 9, 9}, err)), uiSetText(w, mine.back(), "m" + std::to_string(i), err);
+        const UiScreen start = w;
+        const int own[2] = {uiFind(w, mine[0])->id, uiFind(w, mine[1])->id};
+        bool ok = true;
+        for (const auto& v : moves) {
+            ok = ok && uiSetRole(w, g, mine[size_t(v[0])], v[1] ? v[1] : own[v[0]], err);
+            const std::string t = uiStandInsWrite("", "rez\\A.ui.json", "m", {}, w);  // (read again after each)
+            uiStandInsRead(t, "rez\\A.ui.json", "m", g, w);
+        }
+        check(ok && w.standIns.empty() && alike(w, start), "the order: " + what, err);
+    };
+    order("one control as 1, then as 2", {{0, 1}, {0, 2}, {0, 0}}, 2);
+    order("one control as 2, then as 3", {{0, 2}, {0, 3}, {0, 0}}, 3);
+    order("one control as 3, 2, 1", {{0, 3}, {0, 2}, {0, 1}, {0, 0}}, 4);
+    for (const int a : {1, 2, 3, 4})
+        for (const int c : {1, 2, 3, 4})
+            for (const int first : {0, 1})
+                if (a != c) order("two controls, as " + std::to_string(a) + " and " + std::to_string(c), {{0, a}, {1, c}, {first, 0}, {1 - first, 0}}, 4);
+    order("two controls, one of them two times", {{0, 2}, {1, 3}, {0, 1}, {1, 4}, {0, 0}, {1, 0}}, 4);
 
     // A mod's screen without the controls of the game.
     n = game, n.controls.clear();

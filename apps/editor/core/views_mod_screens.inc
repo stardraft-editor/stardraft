@@ -105,7 +105,7 @@ std::shared_ptr<ModScreenFiles> modScreenRead(const GameData& data, const fs::pa
     if (!s->raw && s->error.empty() && !game) return s->error = none, s;
     if (s->error.empty()) s->file.read(s->raw ? *s->raw : b, s->screen, s->error);
     if (stardraft::UiScreenFile f; game && !f.read(b, s->game, none)) s->game = {};
-    if (s->raw && s->error.empty()) stardraft::screenStandInsRead(folder, s->place, s->game, s->screen);
+    if (s->raw && s->error.empty()) stardraft::screenStandInsRead(files, s->place, *s->raw, s->game, s->screen);
     return s;
 }
 
@@ -260,7 +260,7 @@ ModScreensState::Step modScreenStepOf(const std::wstring& name) {
 void modScreenKeepStandIns() {
     const ModScreenFiles& n = *gModScreens.now;
     std::string none;
-    if (n.error.empty()) stardraft::screenStandInsWrite(n.folder, n.place, n.screen, none);
+    if (n.error.empty()) stardraft::screenStandInsWrite(stardraft::ModFolderFiles(shellState().data, n.folder), n.place, n.raw.get(), n.screen, none);
 }
 // The selected control in the screen as it was read again (the keys can be other ones).
 void modScreenKeepSelected(const ModScreenFiles& now) { gModScreens.control = modScreenSame(gModScreens.now->screen, gModScreens.control, now.screen, now.game); }
