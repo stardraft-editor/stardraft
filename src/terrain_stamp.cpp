@@ -5,6 +5,7 @@
 #include <fstream>
 #include <iterator>
 #include <sstream>
+#include <string_view>
 #include <system_error>
 
 #include "file_write.h"
@@ -55,6 +56,10 @@ bool otherLetter(char32_t c) {
     return true;
 }
 
+// The ASCII signs of a name. Not one that a file or a path cannot have (/ \ : * ? " < > |), "&" (the mark of an access
+// key in menus and buttons), "%" (a format, the file's name) or a sign of commands ($ ^ ` ;).
+constexpr std::string_view kNameSigns = "_-()[]{}.,'!+=#@~";
+
 }  // namespace
 
 bool terrainStampNameOk(const std::string& name, std::string& why) {
@@ -64,12 +69,13 @@ bool terrainStampNameOk(const std::string& name, std::string& why) {
     if (cps.size() > kTerrainStampNameMax) return why = "The name is too long (" + std::to_string(kTerrainStampNameMax) + " characters at most).", false;
     if (cps.front() == ' ' || cps.back() == ' ') return why = "The name cannot start or end with a space.", false;
     for (char32_t c : cps) {
-        const bool ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == ' ' || c == '_' || c == '-' || otherLetter(c);
-        if (!ok) return why = "Use only letters, digits, spaces, \"_\" and \"-\" in the name.", false;
+        const bool ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == ' ' ||
+                        (c < 0x80 && kNameSigns.find(char(c)) != std::string_view::npos) || otherLetter(c);
+        if (!ok) return why = "Use only letters, digits, spaces and _ - ( ) [ ] { } . , ' ! + = # @ ~ in the name.", false;
     }
-    // (a letter outside ASCII is 6 to 12 characters of the file's name: the name's file must fit in a file system's
-    // names and in Windows' paths)
-    if (terrainStampFileName(name).size() > kTerrainStampFileNameMax) return why = "The name is too long. Use fewer letters.", false;
+    // (a space or a sign is 3 characters of the file's name, a letter outside ASCII 6 to 12: the name's file must fit in
+    // a file system's names and in Windows' paths)
+    if (terrainStampFileName(name).size() > kTerrainStampFileNameMax) return why = "The name is too long. Use fewer characters.", false;
     return true;
 }
 

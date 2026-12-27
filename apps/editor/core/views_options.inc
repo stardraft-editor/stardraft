@@ -333,6 +333,7 @@ public:
         for (const wchar_t* n : optionsview::kUnitNameForms) forms.push_back({n});
         unitNames_.setItems(forms);
         transparency_.onChange = [this](int v) { setOverlayTransparency(v), invalidate(); };
+        transparency_.setTip(L"0% is solid, 100% is invisible (default: 60%)");  // (kOverlayTransparencyDefault)
         add(transparency_, {0, 0, 0, 0}), transparency_.setVisible(false);
         slider_.setRange(0, 100), slider_.setStep(1);
         slider_.onChange = [this](int v) { host_.setVolume(v), invalidate(); };
@@ -617,7 +618,7 @@ private:
     stardraft::kit::Dropdown language_{{}, -1}, unitNames_{{}, -1}, theme_{{}, -1};
     std::vector<int> themeIds_;  // the command of each row of theme_ (Automatic only with systemTheme)
     stardraft::kit::Dropdown overlayColor_[kOcCount];  // Overlay colors: Default, then kOverlayPalette
-    stardraft::kit::Slider level_{1, 4, 4}, slider_, transparency_{0, kOverlayTransparencyMax, 0, 5};  // (the volume; the overlays' transparency in %)
+    stardraft::kit::Slider level_{1, 4, 4}, slider_, transparency_{0, 100, kOverlayTransparencyDefault, kOverlayTransparencyStep};  // (the volume; the overlays' transparency in %)
     int agentCopied_ = 0;  // what was copied last: 1 the command, 2 the JSON
     int agentAsked_ = -1;  // the agent whose Set up was clicked last (kAgentNames), -1: none
     bool agentBusy_ = false;  // ... and it still runs

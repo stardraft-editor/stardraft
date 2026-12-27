@@ -10,6 +10,7 @@
 #include <bit>
 #include <cstdio>
 #include <filesystem>
+#include <map>
 #include <random>
 #include <set>
 #include <string>
@@ -29,6 +30,7 @@
 #include "stardraft/terrain_gen.h"
 #include "stardraft/game_data.h"
 #include "stardraft/sprites.h"
+#include "stardraft/bullet_sim.h"
 #include "stardraft/map_file.h"
 #include "stardraft/briefing.h"
 
@@ -525,6 +527,123 @@ static bool pairsAgree(const Chk& c) {
     return ok;
 }
 
+// DAT-115: the bullets of the image player (BulletSim) with the game's own .dat files: each unit's ground and air attack
+// played until its script fires, at a target 96 pixels to its right; the bullet's flight and its hit.
+static void bulletTest(Editor& ed, const GameData& data) {
+    std::printf("bullets of the units' attacks:\n");
+    UnitSprites& sp = ed.unitSprites();
+    const int era = ed.tileset().era;
+    std::map<std::string, DatTable> dats;
+    std::string err;
+    for (const char* name : {"units", "weapons", "flingy", "sprites"})
+        if (!dats[name].load(data, *DatSchema::find(name), err)) {
+            CHECK(false, "bullets: the .dat files load");
+            return;
+        }
+    const DatValueReader value = [&](const std::string& dat, const std::string& field, int entry, int fallback) {
+        const DatField* f = dats[dat].field(field);
+        return f && f->covers(entry) ? int(dats[dat].value(*f, entry)) : fallback;
+    };
+    struct Shot {
+        int weapon = -1, bullets = 0, firedAt = -1, hitAt = -1, endAt = -1;
+        double startX = 0, startY = 0, hitX = 0, hitY = 0;
+        bool drawn = false, hitDrawn = false;
+        std::vector<int> sounds;
+    };
+    auto shoot = [&](int unit, bool air) {
+        Shot s;
+        const int flingy = value("units", "Graphics", unit, -1), image = value("sprites", "Image File", value("flingy", "Sprite", flingy, -1), -1);
+        const int anim = air ? 3 : 2;
+        if (image < 0 || !sp.animOffset(image, anim)) return s;
+        SpriteSim sim(sp, image, anim, 8, 1, era);
+        std::vector<BulletSim> bullets;
+        for (int t = 0; t < 400 && s.endAt < 0; ++t) {
+            if (s.weapon < 0)
+                for (const SpriteSim::Attack& a : sim.takeAttacks()) {
+                    if (s.weapon >= 0 || (s.weapon = bulletWeapon(a, unit, air, value)) < 0) continue;
+                    const BulletKind kind = bulletKind(s.weapon, value);
+                    for (int n = 0; n < kind.count; ++n)
+                        bullets.emplace_back(sp, kind, BulletSim::Shot{0, 0, sim.heading(), 96, 0, a.op == 0x28, n % 2 ? -1 : 1}, uint32_t(n + 1), era);
+                    s.bullets = kind.count, s.firedAt = t, std::tie(s.startX, s.startY) = bullets[0].position();
+                }
+            sim.tick();
+            for (BulletSim& b : bullets) b.tick();
+            if (bullets.empty()) continue;
+            const BulletSim& b = bullets[0];
+            for (int sfx : bullets[0].takeSounds()) s.sounds.push_back(sfx);
+            s.drawn |= !b.draws().empty();
+            if (b.hit() && s.hitAt < 0) s.hitAt = t - s.firedAt, std::tie(s.hitX, s.hitY) = b.position();
+            if (b.hit()) s.hitDrawn |= !b.draws().empty();
+            if (std::none_of(bullets.begin(), bullets.end(), [](const BulletSim& x) { return x.running(); })) s.endAt = t - s.firedAt;
+        }
+        return s;
+    };
+    int fired = 0, ended = 0, atTarget = 0, away = 0;
+    std::set<int> unitImages;
+    auto imageOf = [&](int unit) { return value("sprites", "Image File", value("flingy", "Sprite", value("units", "Graphics", unit, -1), -1), -1); };
+    for (int unit = 0; unit < 228; ++unit) unitImages.insert(imageOf(unit));
+    for (int unit = 0; unit < 228; ++unit)
+        for (const bool air : {false, true}) {
+            const Shot s = shoot(unit, air);
+            if (s.weapon < 0) continue;
+            const int behavior = value("weapons", "Weapon Behavior", s.weapon, 0);
+            ++fired, ended += s.hitAt >= 0 && s.endAt >= 0;
+            if (behavior != 5 && behavior != 6 && behavior != 9) ++away, atTarget += std::hypot(s.hitX - 96, s.hitY) < 1.5;
+            std::printf("      unit %3d %s: weapon %3d (behavior %d) x %d, start %.0f,%.0f, hit after %d ticks at %.0f,%.0f, gone after %d%s\n", unit,
+                        air ? "air   " : "ground", s.weapon, behavior, s.bullets, s.startX, s.startY, s.hitAt, s.hitX, s.hitY, s.endAt, s.drawn ? "" : ", not drawn");
+        }
+    std::printf("      %d attacks with bullets, %d hit and end, %d of %d at the target\n", fired, ended, atTarget, away);
+    CHECK(fired > 80 && ended == fired, "bullets: each unit's bullets hit and end");
+    CHECK(atTarget == away, "bullets: those that start on the target or fly to it hit there");
+    // The images that fire but are no unit's graphics (an overlay of a unit's sprite).
+    std::string overlays;
+    for (int image = 0; image < sp.imageCount(); ++image)
+        for (const int anim : {2, 3}) {
+            if (unitImages.count(image) || !sp.animOffset(image, anim)) continue;
+            SpriteSim sim(sp, image, anim, 8, 1, era);
+            bool fires = false;
+            for (int t = 0; t < 240 && !fires; ++t, sim.tick())
+                for (const SpriteSim::Attack& a : sim.takeAttacks()) fires |= a.op == 0x25 || a.op == 0x26 || a.op == 0x28 || a.op == 0x31;
+            if (fires) overlays += " " + std::to_string(image) + (anim == 2 ? " ground" : " air");
+        }
+    std::printf("      images of no unit that fire:%s\n", overlays.c_str());
+    {  // Marine: on the target in the tick of the shot. Dragoon: it speeds up from 0, and the tick that would go past the target ends there.
+        const Shot marine = shoot(0, false), dragoon = shoot(66, false);
+        CHECK(marine.hitAt == 0 && marine.startX == 96 && marine.hitDrawn, "bullets: the marine's shot is on the target at once");
+        const int accel = value("flingy", "Acceleration", value("weapons", "Graphics", 66, 0), 0), top = value("flingy", "Speed", value("weapons", "Graphics", 66, 0), 0);
+        int ticks = 0, speed = 0;
+        for (double left = 96 * 256.0; accel > 0; ++ticks, left -= speed)
+            if (speed = std::min(top, speed + accel); speed >= left) break;
+        std::printf("      dragoon: hit after %d ticks (%d by its acceleration %d and top speed %d)\n", dragoon.hitAt, ticks, accel, top);
+        CHECK(dragoon.hitAt == ticks && dragoon.startX == 0 && dragoon.drawn && dragoon.hitDrawn, "bullets: the dragoon's shot flies by its flingy's acceleration");
+        const Shot lurker = shoot(103, false);
+        CHECK(std::abs(lurker.hitX - (value("weapons", "Maximum Range", lurker.weapon, 0) + 20)) < 1.5, "bullets: the lurker's spines go 20 pixels past their maximum range");
+        CHECK(shoot(4, true).bullets == 2 && shoot(58, true).bullets == 2, "bullets: a weapon with the Damage Factor 2 fires two");
+        CHECK(shoot(65, false).weapon < 0 && shoot(37, false).weapon < 0, "bullets: a melee attack (zealot, zergling) fires none");
+    }
+    {  // The target moves: behavior 1 follows it, behavior 0 goes where it was.
+        auto endAt = [&](int weapon) {
+            BulletSim b(sp, bulletKind(weapon, value), BulletSim::Shot{0, 0, 64, 96, 0, false, 1}, 1, era);
+            for (int t = 0; t < 200 && !b.hit(); ++t) {
+                if (t == 2) b.setTarget(96, 60);
+                b.tick();
+            }
+            return b.position();
+        };
+        const auto [fx, fy] = endAt(66);
+        const auto [sx, sy] = endAt(4);
+        std::printf("      the target moves 60 pixels down: the dragoon's shot ends at %.0f,%.0f, the vulture's grenade at %.0f,%.0f\n", fx, fy, sx, sy);
+        CHECK(value("weapons", "Weapon Behavior", 66, 0) == 1 && std::hypot(fx - 96, fy - 60) < 1.5, "bullets: a bullet that follows its target hits it where it went");
+        CHECK(value("weapons", "Weapon Behavior", 4, 0) == 0 && std::hypot(sx - 96, sy) < 1.5, "bullets: one that does not follow it hits where it was");
+    }
+    {  // A weapon with a launch spin: the two missiles start to the two sides.
+        const BulletKind k = bulletKind(8, value);
+        BulletSim right(sp, k, BulletSim::Shot{0, 0, 64, 96, 0, false, 1}, 1, era), left(sp, k, BulletSim::Shot{0, 0, 64, 96, 0, false, -1}, 1, era);
+        std::printf("      goliath missiles: launch spin %d, headings %d and %d\n", k.spin, right.heading(), left.heading());
+        CHECK(k.spin > 0 && right.heading() == ((64 + k.spin) & 255) && left.heading() == ((64 - k.spin) & 255), "bullets: the launch spin turns them to the two sides");
+    }
+}
+
 // R10: the image player (SpriteSim) against OpenBW's iscript_execute and order code, for a few units of the game's own
 // iscript.bin. The expected frames come from the scripts as OpenBW runs them: `wait n` stops for n ticks, `playfram f`
 // shows f plus the facing (0..16; 17 frames per set), `move n` moves n pixels ahead, a target turns the unit by its
@@ -557,6 +676,7 @@ static void iscriptPlayerTest(Editor& ed) {
         CHECK(f == want, "marine attack: frames as OpenBW plays GndAttkInit");
         CHECK(sounds == std::vector<int>{69} && attackAt == std::vector<int>{3}, "marine attack: sound 69 and the shot at tick 3");
         CHECK(sim.takeHandoff() == 2 && sim.running(), "marine attack: gotorepeatattk, then ignorerest waits for the order");
+        CHECK(sim.takeRepeat() && !sim.takeRepeat(), "marine attack: the script lets the unit attack again");
     }
     {  // Siege tank turret (image 251): Init sets the heading to 12 (96); a target down (128) turns it 13 per tick.
         SpriteSim sim(sp, 251, 0, 0, 1, era);
@@ -3336,6 +3456,40 @@ int main(int argc, char** argv) {
         re.undo();
     }
 
+    // A paste at the mouse (PasteAt::Middle, TER-31): the middle of the copy's corners is at the point, as near as the
+    // corners allow (a corner step is 64 x 32 pixels), also turned; each symmetry copy's is at its own point.
+    if (re.canPaintTerrain()) {
+        const int cx = re.width() * 16, cy = re.height() * 16;
+        CHECK(re.copyTerrain({cx - 300, cy - 200, cx + 260, cy + 100}, false, false), "copy terrain to paste at its middle");
+        auto off = [](const std::vector<std::pair<int, int>>& corners, std::pair<int, int> at) {  // (1: the next corner is as near)
+            int x0 = INT_MAX, y0 = INT_MAX, x1 = INT_MIN, y1 = INT_MIN;
+            for (const auto& [x, y] : corners) x0 = std::min(x0, x), y0 = std::min(y0, y), x1 = std::max(x1, x), y1 = std::max(y1, y);
+            return std::abs((x0 + x1) * 32 - at.first) / 64.0 + std::abs((y0 + y1) * 16 - at.second) / 32.0;
+        };
+        double most = 0, mostCopy = 0;
+        for (int turn = 0; turn < 4; ++turn, re.rotateTerrainClipboard())
+            for (int k = 0; k < 9; ++k) {
+                const std::pair<int, int> at{cx + k * 13 - 50, cy + k * 7 - 30};
+                most = std::max(most, off(re.terrainPasteCorners(at.first, at.second, Editor::PasteAt::Middle), at));
+            }
+        re.setSymmetry(Symmetry::Both);
+        for (int k = 0; k < 9; ++k) {
+            const int px = cx - 700 + k * 13, py = cy - 500 + k * 7;
+            const auto sets = re.terrainPasteCornerSets(px, py, Editor::PasteAt::Middle);
+            const auto points = re.symmetricPoints(px, py);
+            for (const auto& set : sets) {
+                double best = 1e9;
+                for (const auto& p : points) best = std::min(best, off(set, p));
+                mostCopy = std::max(mostCopy, best);
+            }
+            if (sets.size() != 4) mostCopy = 1e9;
+        }
+        re.setSymmetry(Symmetry::None);
+        std::printf("      paste at the middle: %.2f of a corner step off at most, %.2f in the symmetry copies\n", most, mostCopy);
+        CHECK(most <= 1.01, "terrain paste: the copy's middle is at the mouse");
+        CHECK(mostCopy <= 1.01, "terrain paste: each symmetry copy's middle is at its own point");
+    }
+
     // Init animations: units and buildings whose idle script shows more than one frame.
     {
         UnitSprites& sp = re.unitSprites();
@@ -3969,6 +4123,7 @@ int main(int argc, char** argv) {
     }
 
     iscriptPlayerTest(ed);
+    bulletTest(ed, data);
     brushOverPlacedTiles(data, argv[2]);
     rampsStay(data, argv[1]);
     classicSettings(data, argv[2], fs::path(argv[3]));

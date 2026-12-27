@@ -48,6 +48,28 @@ int main(int argc, char** argv) {
         check(!parseTerrainStamp(R"({"a": 1})", back, err) && !parseTerrainStamp("hello", back, err), "other text is not custom terrain");
     }
 
+    // The signs in a name of custom terrain (TER-62): on the disk as %XX (never a path of its own), the same name back
+    // from the file's name and from the text; the other signs are refused.
+    {
+        std::string why;
+        const std::string name = "ramp (left) [2x] {a} _-.,'!+=#@~";
+        const std::string file = terrainStampFileName(name);
+        check(terrainStampNameOk(name, why) && terrainStampNameOk("{", why) && terrainStampNameOk("}{", why), "custom terrain name: ( ) [ ] { } . , ' ! + = # @ ~");
+        check(file.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789ABCDEF_-%") == std::string::npos && terrainStampNameFromFile(file) == name,
+              "custom terrain name with signs: letters, digits and %XX on the disk, and back");
+        bool refused = true;
+        for (const char c : std::string("/\\:*?\"<>|&%$^;`\t\n\r\x1b\x7f")) refused = refused && !terrainStampNameOk(std::string("a") + c + "b", why);
+        check(refused, "custom terrain name: no sign of a path, an access key, a format or commands");
+        const fs::path folder = "stamps";
+        check(terrainStampNameOk("..", why) && terrainStampFolderPath(folder, 1, "..").filename() == "%2E%2E" && terrainStampPath(folder, 1, "..", "../.").lexically_normal() == terrainStampPath(folder, 1, "..", "../."),
+              "custom terrain name \"..\": a name, not the folder above");
+        TerrainStamp t, back;
+        t.name = name, t.era = 1, t.width = 1, t.height = 1, t.tiles = {5}, t.mask = {1};
+        check(parseTerrainStamp("Here:\n```json\n" + terrainStampText(t) + "```\n", back, err) && back.name == name && back.tiles == t.tiles, "custom terrain text: a name with signs reads back");
+        t.name = "}{", back = {};
+        check(parseTerrainStamp(terrainStampText(t), back, err) && back.name == "}{", "custom terrain text: a name of only braces reads back");
+    }
+
     // copyTerrain with a selection of any form: only the corners whose tiles are all in it.
     {
         Editor ed(data);

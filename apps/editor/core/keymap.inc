@@ -95,7 +95,7 @@ constexpr MenuKeyId kMenuKeyIds[] = {
     {ID_PROJ_ADDSCRIPT, "project.addScript"}, {ID_PROJ_ADDMUSIC, "project.addMusic"}, {ID_PROJ_ADDDOTS, "project.addDotImages"},
     {ID_PROJ_FOLDER, "project.openFolder"}, {ID_PROJ_SETTINGS, "project.settings"}, {ID_PROJ_IMPORT, "file.importProject"},
     {ID_GAMEMOD_NEW, "mod.new"}, {ID_GAMEMOD_OPEN, "mod.open"}, {ID_GAMEMOD_EXPORT, "mod.export"}, {ID_GAMEMOD_FOLDER, "mod.openFolder"},
-    {ID_GAMEMOD_START, "mod.start"}, {ID_GAMEMOD_PACK, "mod.makeProgram"}, {ID_GAMEMOD_LOADER, "mod.downloadSamase"},
+    {ID_GAMEMOD_START, "mod.start"}, {ID_GAMEMOD_BUILD, "mod.build"}, {ID_GAMEMOD_PACK, "mod.makeProgram"}, {ID_GAMEMOD_LOADER, "mod.downloadSamase"},
     {ID_GAMEMOD_NEWMAP, "mod.newMap"}, {ID_GAMEMOD_OPENMAP, "mod.openMap"}, {ID_FILE_REOPEN_MOD, "file.reopenWithMod"}, {ID_GAMEMOD_SHOW, "mod.show"},
     {ID_CAMPAIGN_NEW, "campaign.new"}, {ID_CAMPAIGN_OPEN, "campaign.open"}, {ID_CAMPAIGN_SHOW, "campaign.show"},
     {ID_FILE_SCMSCX, "file.importScmscx"}, {ID_FILE_SAVE, "file.save"}, {ID_FILE_SAVEAS, "file.saveAs"}, {ID_FILE_EXPORTMAP, "file.exportMap"},
@@ -139,7 +139,7 @@ constexpr DefaultKey kDefaultKeys[] = {
     {"file.startPage", kAll, {"Ctrl+N"}}, {"project.new", kAll, {"Ctrl+Shift+N"}}, {"file.open", kAll, {"Ctrl+O"}},
     {"file.quickOpen", kAll, {"Ctrl+Shift+O"}}, {"file.save", kAll, {"Ctrl+S"}}, {"file.saveAs", kAll, {"Ctrl+Shift+S"}},
     {"file.exportImage", kAll, {"Ctrl+Shift+E"}}, {"file.close", kAll, {"Ctrl+W"}}, {"file.closeAll", kAll, {"Ctrl+Shift+W"}},
-    {"project.build", kAll, {"Ctrl+B"}},
+    {"project.build", kAll, {"Ctrl+B"}}, {"mod.start", kAll, {"F5"}},  // (Build's key is Build program's in a mod's tab: shortcutRun)
 #ifndef __APPLE__  // (macOS: Cmd+, is a fixed key, the application menu's)
     {"options.program", kAll, {"Ctrl+,"}},
 #endif

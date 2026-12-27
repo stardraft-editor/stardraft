@@ -5340,6 +5340,7 @@ Select a terrain rules file (*.isom)	Выберите файл правил ме
 Select a passages file (*.scpass)	Выберите файл проходов (*.scpass)
 Status bar	Строка состояния
 Transparency	Прозрачность
+0% is solid, 100% is invisible (default: 60%)	0% — непрозрачно, 100% — невидимо (по умолчанию: 60%)
 Overlay colors	Цвета наложений
 Saving maps	Сохранение карт
 Updates and crash reports	Обновления и отчёты о сбоях
