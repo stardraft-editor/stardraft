@@ -36,6 +36,8 @@ bool starts(const std::string& s, std::string_view with) { return s.compare(0, w
 bool ends(const std::string& s, std::string_view with) { return s.size() >= with.size() && s.compare(s.size() - with.size(), with.size(), with) == 0; }
 
 bool readDisk(const fs::path& p, Bytes& out) {
+    std::error_code ec;
+    if (fs::is_directory(p, ec)) return false;  // (Linux opens a folder too, and its read throws)
     std::ifstream in(p, std::ios::binary);
     if (!in) return false;
     out.assign(std::istreambuf_iterator<char>(in), {});

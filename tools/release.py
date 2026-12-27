@@ -758,12 +758,13 @@ def set_repo_var(name, value, env, check=True):
     run(["gh", "variable", "set", name, "--repo", REPO, "--body", value], env=env, check=check)
 
 
-def wait_preflight(run_id, env, stuck_s=30 * 60):
-    """wait_run for the preflight: when only another system's jobs are open, for `stuck_s` after the Windows job ended
-    (a macOS runner that never came: GitHub keeps such a job queued for hours), the run is cancelled, so those jobs
-    count as failed (tried again, or that system left out)."""
+def wait_preflight(run_id, env, stuck_s=30 * 60, limit_s=5 * 3600):
+    """wait_run for the preflight: when only another system's jobs are open and none of them runs, for `stuck_s` after
+    the Windows job ended (a macOS runner that never came: GitHub keeps such a job queued for hours), the run is
+    cancelled, so those jobs count as failed (tried again, or that system left out). A job that runs gets its time: a
+    macOS build takes 80 to 110 minutes."""
     t, alone_at, cancelled = time.time(), None, False
-    while time.time() - t < 3 * 3600:
+    while time.time() - t < limit_s:
         out = run(["gh", "run", "view", str(run_id), "--repo", REPO, "--json", "status,conclusion,jobs"], env=env, check=False)
         try:
             st = json.loads(out)
@@ -774,10 +775,11 @@ def wait_preflight(run_id, env, stuck_s=30 * 60):
         jobs = st.get("jobs") or []
         still = [j["name"] for j in jobs if j.get("status") != "completed" and j["name"] not in PREFLIGHT_IGNORED]
         windows_done = any(j["name"] == "windows" and j.get("status") == "completed" for j in jobs)
-        if still and windows_done and all(platform_var(n) for n in still):
+        runs = any(j.get("status") == "in_progress" and j["name"] in still for j in jobs)
+        if still and windows_done and not runs and all(platform_var(n) for n in still):
             alone_at = alone_at or time.time()
             if not cancelled and time.time() - alone_at > stuck_s:
-                print(f"preflight build: {', '.join(still)} still waiting {stuck_s // 60} minutes after the others: cancelled")
+                print(f"preflight build: {', '.join(still)} without a runner for {stuck_s // 60} minutes: cancelled")
                 run(["gh", "run", "cancel", str(run_id), "--repo", REPO], env=env, check=False)
                 cancelled = True
         else:
@@ -787,9 +789,11 @@ def wait_preflight(run_id, env, stuck_s=30 * 60):
 
 
 def bad_jobs(run_id, env):
+    """The jobs that did not pass: failed, or not done yet (the wait reached its limit)."""
     out = run(["gh", "run", "view", str(run_id), "--repo", REPO, "--json", "jobs"], env=env, check=False)
     try:
-        return sorted({j["name"] for j in json.loads(out)["jobs"] if j.get("conclusion") in BAD_CONCLUSIONS} - PREFLIGHT_IGNORED)
+        return sorted({j["name"] for j in json.loads(out)["jobs"] if j.get("status") != "completed" or j.get("conclusion") in BAD_CONCLUSIONS}
+                      - PREFLIGHT_IGNORED)
     except (ValueError, KeyError):
         return []
 
@@ -897,7 +901,7 @@ def add_other_systems(version, release_run, systems, tries, env):
     conclusion, tried = wait_preflight(run_id, env), 1
     while conclusion != "success":
         bad = bad_jobs(run_id, env)
-        if not bad or tried >= tries:
+        if not bad or tried >= tries or conclusion == "timed out":  # (a job that still runs cannot run again)
             break
         print(f"{', '.join(bad)}: {conclusion} (try {tried} of {tries}); they run again")
         run(["gh", "run", "rerun", str(run_id), "--repo", REPO, "--failed"], env=env, check=False)

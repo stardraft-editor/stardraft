@@ -415,7 +415,7 @@ FMT-31 and FMT-68 to FMT-76 hold.)
 
 - Scenario: `src/chk.cpp`, `include/stardraft/chk.h`, `src/byteio.h`, `src/new_map.cpp`, `include/stardraft/new_map.h`,
   `src/vcod.inc`, `src/map_protection.cpp`, `include/stardraft/map_protection.h`
-- Map files: `src/map_file.cpp`, `include/stardraft/map_file.h`, `src/file_write.h`, `src/editor.cpp` (open, save,
+- Map files: `src/map_file.cpp`, `include/stardraft/map_file.h`, `src/file_write.h`, `src/utf8.h`, `src/editor.cpp` (open, save,
   savedChk, mapFormat, export), `include/stardraft/editor.h`, `apps/editor/sdl_menus.inc` (Save as), `src/editor_history.cpp`, `include/stardraft/layers.h`,
   `src/layers.cpp`, `src/map_history.cpp`, `apps/editor/core/map_prefs.inc`, `apps/editor/sdl_scmscx.inc`
 - Strings: `src/strings.cpp`, `include/stardraft/strings.h`, `src/tbl.h`, `apps/editor/core/strings.inc`,

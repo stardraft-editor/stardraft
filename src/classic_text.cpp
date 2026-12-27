@@ -13,6 +13,7 @@
 #include <type_traits>
 
 #include "stardraft/strings.h"
+#include "utf8.h"
 
 namespace stardraft {
 
@@ -295,29 +296,7 @@ std::string hex8(uint32_t v) {
 
 // --- Writing -------------------------------------------------------------------------------------------------------
 
-// Strict UTF-8: no overlong forms, no surrogates, nothing above U+10FFFF (a text that is not: its high bytes as \xHH, so
-// that the whole text stays UTF-8).
-bool validUtf8(const std::string& s) {
-    for (size_t i = 0; i < s.size();) {
-        const unsigned char b = static_cast<unsigned char>(s[i]);
-        if (b < 0x80) {
-            ++i;
-            continue;
-        }
-        const int n = b >= 0xF0 && b <= 0xF4 ? 3 : b >= 0xE0 && b <= 0xEF ? 2 : b >= 0xC2 && b <= 0xDF ? 1 : -1;
-        if (n < 0 || i + size_t(n) >= s.size()) return false;
-        uint32_t c = b & (n == 1 ? 0x1Fu : n == 2 ? 0x0Fu : 0x07u);
-        for (int k = 1; k <= n; ++k) {
-            const unsigned char t = static_cast<unsigned char>(s[i + size_t(k)]);
-            if ((t & 0xC0) != 0x80) return false;
-            c = c << 6 | (t & 0x3Fu);
-        }
-        if ((n == 2 && c < 0x800) || (n == 3 && (c < 0x10000 || c > 0x10FFFF)) || (c >= 0xD800 && c <= 0xDFFF)) return false;
-        i += size_t(n) + 1;
-    }
-    return true;
-}
-
+// (A text that is not UTF-8: its high bytes as \xHH, so that the whole text stays UTF-8.)
 std::string quote(const std::string& s) {
     const bool utf8 = validUtf8(s);
     std::string o = "\"";
