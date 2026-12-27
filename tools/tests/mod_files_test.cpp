@@ -8,6 +8,7 @@
 
 #include "stardraft/game_data.h"
 #include "stardraft/mod_campaign.h"
+#include "stardraft/terrain.h"
 #include "stardraft/mod_files.h"
 
 namespace fs = std::filesystem;
@@ -232,6 +233,53 @@ static void campaigns(const GameData& game, const fs::path& dir) {
     l = campaignMissions(game, m, &problem);
     check(problem.rfind("Line 2", 0) == 0 && l.size() == all && !campaignListHide(m, gone, true, err), "a list that the plugin does not read", problem);
     m.reset(campaignListFile, err);
+    // The game's own order as a list. Missions leave it, come back, and are added.
+    check(campaignListCreate(m, err) && !campaignListCreate(m, err), "a list with the game's order", err);
+    const std::string first = listed();
+    l = campaignMissions(game, m, &problem);
+    const auto inList = [&] { return std::count_if(l.begin(), l.end(), [](const auto& c) { return c.at.line >= 0; }); };
+    check(problem.empty() && inList() == 64 + 15 && !campaignRoom(l) && campaignMenuText(game, m, 2) == "1. Wasteland" && l[0].menuText == 1 && l[0].id == 1 && l[0].gameMap, "it has all missions and cinematics", problem + std::to_string(inList()));
+    check(std::all_of(l.begin(), l.end(), [&](const auto& c) { return c.at.line < 0 || c.kind == K::Cinematic || c.home == 0; }) && std::count_if(l.begin(), l.end(), [](const auto& c) { return c.at.line >= 0 && !c.menuText; }) == 6, "also the hidden ones with no name");
+    CampaignListLine added;
+    check(!campaignAddMission(game, m, l, 0, "Mine", {}, added, err), "no number is free", err);
+    check(campaignListRemove(m, l[1].at, err) && !campaignListRemove(m, l[1].at, err), "a mission leaves the list", err);
+    l = campaignMissions(game, m, &problem);
+    const auto wasteland = std::find_if(l.begin(), l.end(), [](const auto& c) { return c.id == 2; });
+    check(inList() == 64 + 14 && campaignRoom(l) && wasteland->campaign == 6 && wasteland->map == "campaign\\terran\\terran01\\staredit\\scenario.chk", "and is not in it");
+    check(campaignListAgain(m, l, *wasteland, 0, l[0].at, added, err) && listed() == first, "and back at its place, with its name", err + listed());
+    l = campaignMissions(game, m, &problem);
+    check(campaignListRemove(m, l[1].at, err) && campaignAddMission(game, m, l = campaignMissions(game, m), 5, "My Own", {}, added, err), "a new mission takes its number", err);
+    l = campaignMissions(game, m, &problem);
+    const auto mine = std::find_if(l.begin(), l.end(), [&](const auto& c) { return c.at.line == added.line; });
+    check(mine != l.end() && problem.empty() && mine->campaign == 5 && mine->id == 2 && mine->name == "My Own" && mine->pages.size() == 1 && mine->modMap && mine->race == 0 && campaignMenuText(game, m, mine->menuText) == "My Own" && !m.has("arr\\mapdata.dat"),
+          "with a map, a text and a name", problem);
+    Bytes made;
+    uint16_t mw = 0, mh = 0;
+    check(campaignRead(game, m, mine->map, made, mod, err) && readDimensions(Chk::parse(made), mw, mh) && mw == 128 && mh == 128, "its map opens", err);
+    check(storyPages(campaignStories(game, m, mine->texts)[0].bytes) == std::vector<std::string>{"\"My Own\""}, "its text is one page");
+    // A number whose files the mod has changed: the new mission gets a folder of its own, and the old files stay.
+    const std::string oldMap = mine->map;
+    check(campaignListRemove(m, mine->at, err), "it leaves the list too", err);
+    l = campaignMissions(game, m, &problem);
+    check(campaignAddMission(game, m, l, 0, "Second", l[0].at, added, err), "a new mission in place of a changed one", err);
+    l = campaignMissions(game, m, &problem);
+    Bytes stays;
+    check(l[1].name == "Second" && l[1].at.line == added.line && l[1].map == "campaign\\custom\\mission01\\staredit\\scenario.chk" && !l[1].gameMap && l[1].texts == "campaign\\custom\\mission01\\rez\\pre_mission.txt" && m.read(oldMap, stays, mod, err) && stays == made && m.has("rez\\estt01.txt"),
+          "gets a folder of its own", l[1].map + " " + l[1].texts);
+    check(m.strings("arr\\mapdata.tbl").size() == 66 && l[2].map == "campaign\\terran\\terran02\\staredit\\scenario.chk", "and the others keep theirs");
+    check(campaignSetMenuText(m, l[1].menuText, "Renamed", err) && campaignMenuText(game, m, l[1].menuText) == "Renamed" && !campaignSetMenuText(m, 0, "x", err) && !campaignSetMenuText(m, 3, " ", err), "another name in the menu", err);
+    check(campaignListClear(m, 2, err) && (l = campaignMissions(game, m, &problem), problem.empty()) && std::none_of(l.begin(), l.end(), [](const auto& c) { return c.campaign == 2; }) && campaignAddMission(game, m, l, 2, "Alone", {}, added, err), "an empty campaign gets a mission", err + problem);
+    l = campaignMissions(game, m, &problem);
+    check(std::count_if(l.begin(), l.end(), [](const auto& c) { return c.campaign == 2 && c.name == "Alone"; }) == 1, "in its section", listed());
+    for (const char* odd : {"", "[zerg]", "[zerg]\nmap = 1, 2, zerg", "# x\r\n[zerg]\r\nmap = 1, 2, zerg\r\nmap = 0, 0, zerg\r\nmap = 3, 3, zerg\r\n"}) {  // (0 ends the list: a new mission goes before it)
+        m.write(campaignListFile, bytes(odd), err);
+        const bool in = campaignListInsert(m, {1, 9, 5, 0}, {}, added, err) && campaignListInsert(m, {0, 10, 6, 1}, {}, added, err);
+        l = campaignMissions(game, m, &problem);
+        check(in && problem.empty() && std::count_if(l.begin(), l.end(), [](const auto& c) { return c.at.line >= 0 && ((c.id == 9 && c.campaign == 1) || (c.id == 10 && c.campaign == 0)); }) == 2, "missions into an odd list", err + problem + listed());
+    }
+    for (const std::string& f : {std::string(campaignListFile), oldMap, l[1].map, std::string("arr\\mapdata.dat"), std::string("arr\\mapdata.tbl"), std::string("rez\\gluHist.json"), std::string("rez\\estt01.txt"), std::string("rez\\estt01_hd.txt")})
+        if (m.has(f)) m.reset(f, err);
+    l = campaignMissions(game, m);
     // A mod with a text for SD only: it is the mission's, and a change goes into both files.
     m.write("rez\\estt05.txt", bytes("</SCREENLEFT>\nOLD\n</PAGE>\n</SCREENLEFT>\n\"MOD\"\n</PAGE>\n"), err);
     l = campaignMissions(game, m);

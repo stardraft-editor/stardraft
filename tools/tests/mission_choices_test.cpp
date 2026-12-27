@@ -38,6 +38,28 @@ int main(int argc, char** argv) {
     check(m.remove(0, err) && m.choices().size() == 3 && m.choices()[0].choice == 1 && m.choices()[0].name == "Hard" && m.choices()[1].choice == 2 && text(m).find("# hard") != std::string::npos, "a removed choice: the numbers go down", text(m));
     check(m.addEffect(0, to, err) && m.choices()[0].effects.size() == 1 && m.removeEffect(0, 0, err) && m.choices()[0].effects.empty(), "a line added and removed");
     check(m.read(MissionChoices::start("Level:", {"A", "B"}, 214, 6), err) && m.choices().size() == 3 && m.choices()[2].effects[0].value == 2, "a new file");
+    // Rows and choices as blocks: several at once, to another choice, and the numbers of the choices that move.
+    const std::string blocks = "[control:-701]\nname = L\n\n# one\n[control:-700 choice:1] # easy\nname = A\ndeaths 1 1 = 1 # a\n# between\ndeaths 2 1 = 1\nodd 3\n\n[control:-700 choice:2]\nname = B\n\n[control:-700 choice:3]\nname = C\ndeaths 4 1 = 1";
+    check(m.read(bytes(blocks), err) && m.rows(1, {0, 2}) == std::vector<std::string>{"deaths 1 1 = 1 # a", "odd 3"}, "rows as they are in the file");
+    check(m.moveRows(1, {0, 2}, 2, 0, err) && m.choices()[1].effects.size() == 1 && text(m).find("name = B\ndeaths 1 1 = 1 # a\nodd 3\n\n[") != std::string::npos && text(m).find("name = A\n# between\ndeaths 2") != std::string::npos, "rows to another choice", text(m));
+    check(m.moveRows(2, {0}, 2, 2, err) && m.choices()[2].effects[0].kind == K::Other && m.moveRows(2, {1}, 2, 0, err) && m.moveRows(2, {0, 1}, 1, 0, err) && m.choices()[1].effects.size() == 3, "rows down, up and back", text(m));
+    check(m.insertRows(3, 1, {"spawn 0 1 2 3 # x"}, err) && text(m).ends_with("deaths 4 1 = 1\nspawn 0 1 2 3 # x") && m.removeRows(3, {1}, err) && !m.insertRows(3, 0, {"name = X"}, err) && !m.insertRows(3, 0, {" [a]"}, err) && !m.insertRows(3, 0, {"a\nb"}, err), "rows in and out", text(m));
+    check(m.move(1, 3, err) && m.choices()[1].name == "B" && m.choices()[3].name == "A" && m.choices()[3].choice == 3 && text(m).find("[control:-700 choice:3] # easy\nname = A") != std::string::npos, "a choice at another place", text(m));
+    check(m.move(3, 1, err) && m.choices()[1].name == "A" && m.choices()[1].choice == 1 && !m.move(0, 1, err), "and back", text(m));
+    // What the players can use: availability.ini.
+    MissionChoices a(MissionChoices::Format::Availability);
+    const std::string can = "# all\n[players:1, 8] # two\nupgrade7 = 1,3 # note\ntech19 = 1,1\nunit7 = 0\n[players:2]\n";
+    check(a.read(bytes(can), err) && text(a) == can && a.choices().size() == 2 && a.choices()[0].players == std::vector<int>{1, 8}, "availability: read and written back equal", err);
+    const auto& u = a.choices()[0].effects;
+    check(u.size() == 3 && u[0].kind == K::Upgrade && u[0].id == 7 && u[0].value == 1 && u[0].most == 3 && u[1].kind == K::Tech && u[1].id == 19 && u[2].kind == K::Other && u[2].text == "unit7 = 0", "its lines");
+    ChoiceEffect up = u[0];
+    up.most = 2;
+    check(a.setEffect(0, 0, up, err) && a.setPlayers(0, {1, 2}, err) && a.addEffect(1, up, err) && a.addPlayers({3}, err) && !a.setPlayers(0, {13}, err) && !a.setPlayers(0, {}, err) &&
+              text(a) == "# all\n[players:1,2] # two\nupgrade7 = 1,2 # note\ntech19 = 1,1\nunit7 = 0\n[players:2]\nupgrade7 = 1,2\n\n[players:3]\n",
+          "its changes", text(a));
+    check(a.move(0, 1, err) && text(a).starts_with("# all\n[players:2]\nupgrade7 = 1,2\n[players:1,2] # two\n"), "its sections move", text(a));
+    MissionChoices fresh(MissionChoices::Format::Availability);
+    check(fresh.addPlayers({1}, err) && text(fresh) == "[players:1]\r\n", "a new file for it", text(fresh));
     check(!m.read(Bytes{65, 0, 66}, err), "not a text");
     for (const char* odd : {"", "\n", "[", "[control:", "[control:99999999999999]\nname", "name = x", "[control:-700 choice:1]\ndeaths", "[control:-700 choice:1]\nupgrade_availability 1 [", "]\r\n[\r\n"})
         check(m.read(bytes(odd), err) && text(m) == odd, "odd text stays");
