@@ -53,6 +53,36 @@ bool sdlChoose(const std::wstring& prompt, const std::vector<ListPickItem>& item
     return true;
 }
 
+// The Mod page's pictures and lists (core/views_mod_settings.inc).
+draw::Image modSettingPicture(const std::string& dat, int v) {
+    sdlDataLoad();
+    if (v < 0 || v >= datEntries(dat)) return {};
+    return sdlDataImage(dat == "units" ? DataPicture{DataPicture::Unit, v} : dataRefPicture(dat, uint32_t(v)));
+}
+void modSettingDrawImage(draw::Canvas& c, int image, draw::Rect r) {
+    datapics::drawGameImage(c, image, dataSprites().script(image).initFrame, false, 0, (r.left + r.right) / 2, (r.top + r.bottom) / 2, 0.4f);
+}
+bool modSettingPick(const draw::View& from, draw::Rect at, const std::wstring& prompt, const std::vector<ListPickItem>& items, const std::string& now, std::string& out) {
+    return sdlChoose(prompt, items, now, out, at, &from);
+}
+bool modSettingPickMore(const draw::View& from, draw::Rect at, const std::wstring& prompt, const std::vector<ListPickItem>& items, std::set<std::string>& checked) {
+    if (items.empty()) return false;
+    if (gMenuShotPick >= 0) {  // (a test's Pick<n>: a press on item n, then OK)
+        const int n = std::exchange(gMenuShotPick, -2);
+        if (n >= int(items.size())) return false;
+        std::printf("list: picked %s\n", narrow(items[size_t(n)].label).c_str());
+        if (!checked.erase(items[size_t(n)].value)) checked.insert(items[size_t(n)].value);
+        return true;
+    }
+    ListPickView v(prompt, items, "");
+    v.setMulti(checked, shellTr(L"OK"));
+    v.iconOf = [](const ListPickItem& it) { return it.iconDat.empty() ? draw::Image{} : modSettingPicture(it.iconDat, it.icon); };
+    const draw::Point o = from.origin();
+    if (!runListPick(v, {o.x + at.left, o.y + at.bottom + scale(2)})) return false;
+    checked = v.checked();
+    return true;
+}
+
 // --- The kit faces with their click areas (the Windows program's ui_kit.inc parts) -----------------------------------
 
 namespace sdlx {

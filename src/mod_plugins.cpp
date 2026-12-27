@@ -645,6 +645,82 @@ std::string withValue(const std::string& ini, const std::string& section, const 
     return out + "[" + section + "]" + nl + line;
 }
 
+std::vector<SettingSection> sections(const std::string& ini) {
+    std::vector<SettingSection> out;
+    int n = 0;
+    for (const std::string& raw : linesOf(ini)) {
+        const IniLine l = iniLine(raw);
+        if (l.kind == IniLine::Section) out.push_back({l.name, n, {}});
+        else if (l.kind == IniLine::Value && !out.empty()) out.back().lines.push_back({l.name, l.value, n});
+        ++n;
+    }
+    return out;
+}
+namespace {
+// `text` as the line k, with that line's own end.
+void setLine(std::vector<std::string>& lines, size_t k, std::string text) {
+    const std::string& was = lines[k];
+    text += was.ends_with("\r\n") ? "\r\n" : was.ends_with('\n') ? "\n" : "";
+    lines[k] = std::move(text);
+}
+void insertAt(std::vector<std::string>& lines, size_t k, std::vector<std::string> what, const std::string& nl) {
+    if (k && !lines[k - 1].ends_with('\n')) lines[k - 1] += nl;
+    for (std::string& w : what) w += nl;
+    lines.insert(lines.begin() + std::ptrdiff_t(k), what.begin(), what.end());
+}
+int endOf(const SettingSection& s) { return (s.lines.empty() ? s.line : s.lines.back().line) + 1; }
+}  // namespace
+std::string withLineValue(const std::string& ini, int line, const std::string& value) {
+    auto lines = linesOf(ini);
+    if (line < 0 || size_t(line) >= lines.size()) return ini;
+    const size_t eq = lines[size_t(line)].find('=');
+    if (eq == std::string::npos) return ini;
+    setLine(lines, size_t(line), lines[size_t(line)].substr(0, eq) + "= " + value);
+    return join(lines);
+}
+std::string withoutLine(const std::string& ini, int line) {
+    auto lines = linesOf(ini);
+    if (line < 0 || size_t(line) >= lines.size()) return ini;
+    lines.erase(lines.begin() + line);
+    return join(lines);
+}
+std::string withNewLine(const std::string& ini, const SettingSection& in, const std::string& key, const std::string& value) {
+    auto lines = linesOf(ini);
+    if (size_t(endOf(in)) > lines.size()) return ini;
+    insertAt(lines, size_t(endOf(in)), {key + " = " + value}, std::string(newline(ini)));
+    return join(lines);
+}
+std::string withSectionName(const std::string& ini, const SettingSection& s, const std::string& name) {
+    auto lines = linesOf(ini);
+    if (size_t(s.line) >= lines.size()) return ini;
+    setLine(lines, size_t(s.line), "[" + name + "]");
+    return join(lines);
+}
+std::string withNewSection(const std::string& ini, const std::string& name, const std::vector<std::pair<std::string, std::string>>& values, int after) {
+    auto lines = linesOf(ini);
+    size_t at = lines.size();
+    for (const SettingSection& s : sections(ini))
+        if (s.line == after) at = size_t(endOf(s));
+    std::vector<std::string> add;
+    if (at && !trim(lines[at - 1]).empty()) add.push_back("");
+    add.push_back("[" + name + "]");
+    for (const auto& [k, v] : values) add.push_back(k + " = " + v);
+    insertAt(lines, at, std::move(add), std::string(newline(ini)));
+    return join(lines);
+}
+std::string withoutSection(const std::string& ini, const SettingSection& s) {
+    auto lines = linesOf(ini);
+    std::set<int> gone{s.line};
+    for (const SettingLine& l : s.lines) gone.insert(l.line);
+    const int end = endOf(s);
+    if (end < int(lines.size()) && trim(lines[size_t(end)]).empty() && (!s.line || trim(lines[size_t(s.line) - 1]).empty())) gone.insert(end);  // (one empty line between the others)
+    std::vector<std::string> kept;
+    for (size_t k = 0; k < lines.size(); ++k)
+        if (!gone.count(int(k))) kept.push_back(std::move(lines[k]));
+    return join(kept);
+}
+std::string lineProblemOf(const std::string& section, const std::string& key, const std::string& value) { return lineProblem(section, key, value); }
+
 std::string valueProblem(const Setting& s, const std::string& v) { return lineProblem(s.section, s.key, v); }
 
 namespace {

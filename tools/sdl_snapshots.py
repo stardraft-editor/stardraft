@@ -1111,15 +1111,23 @@ CASES += [
     ("mod-data-add", ["--gamemod", "{newdir}", "--data", "weapons:0", "--box", "0", "--click", "200,188:Menu4", "--click", "620,259", "--type", "77",
                       "--key", "Enter", "--key", "Ctrl+Z", "--key", "Ctrl+Z", "--key", "Ctrl+Y"], "data"),
     # Two mods ({newdir}-1 and {newdir}-2, a tab each): a value typed in the second one (no Enter), then Ctrl+Tab and Enter: it is in the second mod only.
-    ("mod-page", ["--gamemod", "{newdir}", "--workspace", "project", "--click", "810,338"], "data"),
-    ("mod-page-edit", ["--gamemod", "{newdir}", "--workspace", "project", "--click", "810,338", "--click", "815,518", "--type", "300", "--key", "Enter", "--key", "Ctrl+Z", "--key", "Ctrl+Y"], "data"),
+    ("mod-page", ["--gamemod", "{newdir}", "--workspace", "project", "--click", "179,196", "--click", "810,271"], "data"),
+    ("mod-page-edit", ["--gamemod", "{newdir}", "--workspace", "project", "--click", "179,196", "--click", "810,271", "--click", "248,196", "--click", "345,274", "--type", "300", "--key", "Enter", "--key", "Ctrl+Z", "--key", "Ctrl+Y"], "data"),
     # A map with a mod (tools/tests/data/light-mod: mtl's lighting and a unit's name): the map in its light, the unit palette and the View menu's switch.
     ("map-mod", ["--mapmod", "{root}/tools/tests/data/light-mod", "--mode", "units"], "map"),
     ("map-mod-nolight", ["--mapmod", "{root}/tools/tests/data/light-mod", "--mode", "units", "--command", "view.modLight"], "map"),
     # Edit mod lighting: a slider of each color, Change over time off, Undo ({lightmod}: a copy of the mod).
     ("map-mod-lightcard", ["--mapmod", "{lightmod}", "--mode", "units", "--size", "1300x800", "--script", "{script:lightcard}"], "map"),
     # The colors of the Mod page: a slider of Color at the start.
-    ("mod-page-colors", ["--gamemod", "{lightmod}", "--workspace", "project", "--size", "1300x1000", "--wheel", "400,600,0,-20",
+    # The settings of mtl by tab: the values, the upgrades, the auras, the tooltips.
+    ("mod-set-general", ["--gamemod", "{setmod}", "--workspace", "project", "--size", "1300x1250", "--click", "248,196"], "data"),
+    ("mod-set-upgrades", ["--gamemod", "{setmod}", "--workspace", "project", "--size", "1300x900", "--click", "323,196", "--click", "200,240"], "data"),
+    # A unit more in level 1, a new setting with its value, level 2 deleted, Undo.
+    ("mod-set-edit", ["--gamemod", "{setmod}", "--workspace", "project", "--size", "1300x900", "--click", "323,196", "--click", "200,240", "--click", "436,308:Pick5",
+                      "--click", "126,403:Pick1", "--type", "3", "--key", "Enter", "--click", "833,476", "--key", "Ctrl+Z"], "data"),
+    ("mod-set-auras", ["--gamemod", "{setmod}", "--workspace", "project", "--size", "1300x900", "--click", "393,196", "--click", "200,240"], "data"),
+    ("mod-set-tooltips", ["--gamemod", "{setmod}", "--workspace", "project", "--size", "1300x900", "--click", "457,196", "--click", "200,240"], "data"),
+    ("mod-page-colors", ["--gamemod", "{lightmod}", "--workspace", "project", "--size", "1300x1000", "--click", "248,196", "--wheel", "400,600,0,-20",
                          "--drag", "350,761-600,761"], "data"),
     # A mod's button sets: a new button in the first change of a classic mod (Change files), and in an extended one.
     ("mod-buttons-extend", ["--gamemod", "{newdir}", "--data", "buttons:4", "--box", "0", "--click", "427,599", "--key", "Ctrl+Z", "--key", "Ctrl+Y"], "data"),
@@ -3982,10 +3990,21 @@ def check_mod_edit(output):
 def check_mod_page(output):
     """None when mtl went on, a value went into its settings, and Undo and Redo worked."""
     s = [st for _, st in states(output)]
-    if "mod: open (yes)" not in output or len(s) != 6:
-        return f"the mod did not open, or {len(s)} input lines, not 6"
-    want = ["mod plugins=mtl, problems=0 steps=%d" % n for n in (0, 1, 0, 1)]
-    return None if [s[0], s[3], s[4], s[5]] == want else f"the states: {s}"
+    if "mod: open (yes)" not in output or len(s) != 8:
+        return f"the mod did not open, or {len(s)} input lines, not 8"
+    want = ["mod plugins=mtl, problems=0 steps=%d page=" % n for n in (0, 1, 0, 1)]
+    return None if all(a.startswith(b) for a, b in zip([s[1], s[5], s[6], s[7]], want)) else f"the states: {s}"
+
+
+def check_mod_set_edit(output):
+    """None when each change of an upgrade was a step with no problem: a unit, a new setting, a level deleted, and Undo."""
+    s = [st for _, st in states(output)]
+    want = ["steps=%d page=3 open=u0," % n for n in (1, 2, 3, 2)]
+    at = 0
+    for st in s:
+        if at < len(want) and "problems=0 " + want[at] in st:
+            at += 1
+    return None if at == len(want) else f"the states: {s}"
 
 
 def check_map_mod(light):
@@ -7098,7 +7117,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-terrain-paste-ghost": check_terrain_paste_ghost, "map-paste-ghost": check_paste_ghost,
           "map-paste-ghost-red": check_paste_ghost_red, "map-paste-placed": check_paste_placed, "map-paste-owner": check_paste_owner,
           "map-player-keys": check_player_keys, "map-terrain-keys": check_terrain_keys, "map-tabs": check_tabs, "map-quick-click": check_quick_click, "map-quick-typing": check_quick_typing, "map-terrain-brush-sizes": check_brush_sizes, "map-terrain-off-map": check_terrain_off_map, "map-terrain-paste-other-map": check_terrain_other_map, "map-units-paste-other-map": check_units_other_map,
-          "newpage-create": check_newpage_create, "data-form-edits": check_data_edits, "mod-data-edit": check_mod_edit, "mod-page-edit": check_mod_page,
+          "newpage-create": check_newpage_create, "data-form-edits": check_data_edits, "mod-data-edit": check_mod_edit, "mod-page-edit": check_mod_page, "mod-set-edit": check_mod_set_edit,
           "map-mod": check_map_mod("0.50,0.75,1.50"), "map-mod-nolight": check_map_mod("0.50,0.75,1.50"),
           "mod-newmap": lambda o: None if "tabs=2/2" in o else "the new map has no tab",
           "mod-ai": lambda o: None if "aiscripts=1 sel=0 problems=0 " in o else "the mod does not have its script", "mod-data-typing": check_mod_typing, "mod-data-add": check_mod_add, "mod-sound-add": lambda o: None if "Priority=9" in o and o.count("Added sound 1144") else "the sound was not added",
@@ -8806,7 +8825,10 @@ def main():
         listmod = os.path.join(a.out, name + "-listmod")  # {listmod}: a mod with its own mission list
         if any("{listmod}" in x for x in args):
             shutil.copytree(os.path.join(ROOT, "tools", "tests", "data", "list-mod"), listmod, dirs_exist_ok=True)
-        paths = dict(lightmod=lightmod, listmod=listmod, agents=agents, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
+        setmod = os.path.join(a.out, name + "-setmod")  # {setmod}: a mod with settings of every kind
+        if any("{setmod}" in x for x in args):
+            shutil.copytree(os.path.join(ROOT, "tools", "tests", "data", "settings-mod"), setmod, dirs_exist_ok=True)
+        paths = dict(lightmod=lightmod, setmod=setmod, listmod=listmod, agents=agents, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
                      kodir=kodir, wav=wav, shotpcx=shotpcx, musicwav=musicwav, dotpng=dotpng, komusicwav=komusicwav, kodotpng=kodotpng, release=release, oldsettings=oldsettings, legacyhive=legacyhive, pfdir=pfdir,
                      releaseold=releaseold, symmetrystartsettings=symmetrystartsettings, nosnapsettings=nosnapsettings, keyssettings=keyssettings, simfieldsettings=simfieldsettings, simgassettings=simgassettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s,
                      campaign=campaign, campaignmap=os.path.join(campaign, "source", "Mission 1" + (os.path.splitext(a.map or "")[1] or ".scx")), campaignmissing=campaignmissing, timers=os.path.join(timers, "project.stardraft"), typed=os.path.join(typed, "project.stardraft"), defense=os.path.join(defense, "project.stardraft"),

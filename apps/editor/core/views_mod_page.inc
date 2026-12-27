@@ -181,6 +181,8 @@ inline bool modLightWrite(const std::filesystem::path& folder, const std::functi
     return true;
 }
 
+#include "views_mod_settings.inc"
+
 class ModPageView final : public draw::View {
 public:
     bool focusable() const override { return true; }
@@ -188,6 +190,7 @@ public:
     void paint(draw::Canvas& c) override {
         modPageRefresh();
         hits_.clear(), slides_.clear();
+        part_.begin(*this, c, mouse_, hits_);
         c.fill({0, 0, width(), height()}, kBg);
         const stardraft::GameMod* mod = gModPage.mod;
         if (!mod) return;
@@ -196,56 +199,66 @@ public:
         heading(c, x0, y, w, widen(mod->name()), 20);
         c.text({x0, y, x0 + w, y + scale(22)}, mod->folder().wstring(), kDim, draw::kLeft | draw::kMiddle | draw::kEllipsis);
         y += scale(36);
-        heading(c, x0, y, w, tr(L"Maps"), 0);
-        for (const stardraft::GameMod::Map& m : gModPage.maps) {
-            const draw::Rect r{x0, y, x0 + w, y + scale(30)};
-            mapRow(c, r, m);
-            y = r.bottom;
-        }
-        y += scale(gModPage.maps.empty() ? 0 : 8);
-        button(c, button(c, x0, y, tr(L"New map"), [] { command(ID_GAMEMOD_NEWMAP); }), y, tr(L"Add map\x2026"), [] { command(ID_GAMEMOD_OPENMAP); });
-        y += scale(46);
-        heading(c, x0, y, w, tr(L"Plugins"), 0);
-        for (const mp::Plugin& p : mp::known()) {
-            const bool on = gModPage.on.count(p.id) > 0;
-            const draw::Rect r{x0, y, x0 + w, y + scale(30)}, chip{r.right - scale(70), r.top + scale(3), r.right - scale(6), r.bottom - scale(3)};
-            row(c, r, tr(widen(p.title)));
-            value(c, chip, on ? tr(L"On") : tr(L"Off"), !on, false, [this, id = std::string(p.id), on](draw::Rect) { modSetPlugin(id, !on), invalidate(); }, widen(p.source));
-            y = r.bottom;
-        }
-        if (gModPage.on.count("aice")) {
-            y += scale(10);
-            button(c, x0, y, tr(L"Open iscript.txt"), [] { shellOpenInEditor(mp::iscriptFile(*activeGameMod())); });
-            y += scale(30);
-        }
-        if (gModPage.on.count("mtl")) {
-            y += scale(18);
-            heading(c, x0, y, w, tr(L"Settings"), 0);
-            int bx = button(c, x0, y, tr(L"Edit as text"), [this] { editText(); });
-            button(c, bx, y, tr(L"Add .dat files to map\x2026"), [] { modPutDatInMap(); });
+        const ModSettingsPart::Tab tab = part_.tabs(x0, y, gModPage.on.count("mtl") > 0);
+        if (std::exchange(part_.turned, false)) scroll_ = 0;
+        if (tab == ModSettingsPart::Maps) {
+            for (const stardraft::GameMod::Map& m : gModPage.maps) {
+                const draw::Rect r{x0, y, x0 + w, y + scale(30)};
+                mapRow(c, r, m);
+                y = r.bottom;
+            }
+            y += scale(gModPage.maps.empty() ? 0 : 8);
+            int bx = button(c, x0, y, tr(L"New map"), [] { command(ID_GAMEMOD_NEWMAP); });
+            bx = button(c, bx, y, tr(L"Add map\x2026"), [] { command(ID_GAMEMOD_OPENMAP); });
+            if (gModPage.on.count("mtl")) button(c, bx, y, tr(L"Add .dat files to map\x2026"), [] { modPutDatInMap(); });
             y += scale(38);
+        }
+        if (tab == ModSettingsPart::Plugins) {
+            for (const mp::Plugin& p : mp::known()) {
+                const bool on = gModPage.on.count(p.id) > 0;
+                const draw::Rect r{x0, y, x0 + w, y + scale(30)}, chip{r.right - scale(70), r.top + scale(3), r.right - scale(6), r.bottom - scale(3)};
+                row(c, r, tr(widen(p.title)));
+                value(c, chip, on ? tr(L"On") : tr(L"Off"), !on, false, [this, id = std::string(p.id), on](draw::Rect) { modSetPlugin(id, !on), invalidate(); }, widen(p.source));
+                y = r.bottom;
+            }
+            if (gModPage.on.count("aice")) {
+                y += scale(10);
+                button(c, x0, y, tr(L"Open iscript.txt"), [] { shellOpenInEditor(mp::iscriptFile(*activeGameMod())); });
+                y += scale(30);
+            }
+        }
+        if (tab >= ModSettingsPart::General) {
             for (const mp::Problem& p : gModPage.problems) {
                 c.icon({x0, y, x0 + scale(18), y + scale(22)}, int(UiIcon::Error), kTrigRed, scale(16));
                 c.text({x0 + scale(24), y, x0 + w, y + scale(22)}, tr(L"Line ") + std::to_wstring(p.line) + L": " + widen(p.text), kTrigRed, draw::kLeft | draw::kMiddle | draw::kEllipsis);
                 y += scale(24);
             }
-            const char* group = "";
-            for (size_t k = 0; k < mp::settings().size(); ++k) {
+            y += scale(gModPage.problems.empty() ? 0 : 10);
+            if (tab == ModSettingsPart::Upgrades) y = part_.upgrades(x0, y, w);
+            if (tab == ModSettingsPart::Auras) y = part_.auras(x0, y, w);
+            if (tab == ModSettingsPart::Tooltips) y = part_.tooltips(x0, y, w);
+            const char* group = tab == ModSettingsPart::General ? "" : nullptr;
+            for (size_t k = 0; group && k < mp::settings().size(); ++k) {
                 const mp::Setting& s = mp::settings()[k];
                 if (std::string_view(group) != s.group) {
+                    y = part_.perUnit(x0, y, w, group);
                     y += scale(8);
                     c.text({x0, y, x0 + w, y + scale(24)}, tr(widen(s.group)), kDim, draw::kLeft | draw::kMiddle);
                     y += scale(24);
                     group = s.group;
                 }
+                if (s.type != mp::SettingType::Color) {
+                    y = part_.setting(x0, y, w, s);
+                    continue;
+                }
                 const auto now = mp::value(gModPage.ini, s.section, s.key);
                 const draw::Rect r{x0, y, x0 + w, y + scale(30)};
-                row(c, r, tr(widen(s.name)));
+                part_.name(r, s.key, tr(widen(s.name)));
                 std::wstring text = now ? widen(*now) : tr(L"Default");
                 if (s.type == mp::SettingType::Color) {
                     std::array<float, 3> rgb = tintOf(now && mp::valueProblem(s, *now).empty() ? *now : s.hint);
                     if (drag_ == int(k)) rgb = dragRgb_, text = widen(tintText(rgb));
-                    const int right = r.right - scale(6) - scale(150), left = r.left + scale(200);
+                    const int right = r.right - scale(6) - scale(150), left = ModSettingsPart::controlLeft(r.left);
                     tintSwatch(c, {right - scale(34), r.top + scale(6), right - scale(8), r.bottom - scale(6)}, rgb);
                     const int each = (right - scale(42) - left) / 3;
                     if (each >= scale(70))
@@ -259,12 +272,14 @@ public:
                             slides_.push_back(slide);
                         }
                 }
-                if (now && s.type == mp::SettingType::Switch) text = isOn(*now) ? tr(L"On") : tr(L"Off");
                 const int vw = std::min(c.measure(text) + scale(14), scale(360));
                 value(c, {r.right - scale(6) - vw, r.top + scale(3), r.right - scale(6), r.bottom - scale(3)}, text, !now, now && !mp::valueProblem(s, *now).empty(),
                       [this, k](draw::Rect at) { edit(k, at); }, widen(std::string("[") + s.section + "] " + s.key));
                 y = r.bottom;
             }
+            y += scale(12);
+            button(c, x0, y, tr(L"Edit as text"), [this] { editText(); });
+            y += scale(28);
         }
         contentH_ = y + scroll_ + scale(24);
         scroll_ = std::clamp(scroll_, 0, std::max(0, contentH_ - height()));
@@ -332,15 +347,12 @@ public:
     std::string state() const {
         std::string s = "mod plugins=";
         for (const std::string& p : gModPage.on) s += p + ",";
-        return s + " problems=" + std::to_string(gModPage.problems.size()) + " steps=" + std::to_string(gModPage.at);
+        return s + " problems=" + std::to_string(gModPage.problems.size()) + " steps=" + std::to_string(gModPage.at) + part_.state();
     }
 
 private:
-    struct Hit {
-        draw::Rect r;
-        std::function<void()> click;
-        std::wstring tip;
-    };
+    using Hit = ModSettingsPart::Hit;
+    ModSettingsPart part_;
     struct Slide {  // one of the three sliders of a color
         draw::Rect r;
         int setting, part;
@@ -355,7 +367,6 @@ private:
     draw::Point mouse_{-1, -1};
     int scroll_ = 0, contentH_ = 0;
 
-    static bool isOn(const std::string& v) { return v == "true" || v == "True" || v == "1" || v == "y" || v == "Y"; }
     void heading(draw::Canvas& c, int x, int& y, int w, const std::wstring& text, int px) {
         draw::FontDesc fd;
         fd.bold = true, fd.px = px ? scale(px) : 0;
@@ -412,12 +423,7 @@ private:
         const auto now = mp::value(gModPage.ini, s.section, s.key);
         const std::wstring step = tr(widen(s.name));
         std::string v;
-        if (s.type == mp::SettingType::Switch) {
-            ListPickView list(tr(widen(s.name)), {{tr(L"Default"), L"", "-"}, {tr(L"On"), L"", "true"}, {tr(L"Off"), L"", "false"}}, !now ? "-" : isOn(*now) ? "true" : "false");
-            const draw::Point o = origin();
-            if (!runListPick(list, {o.x + at.left, o.y + at.bottom + scale(2)})) return;
-            v = list.result() == "-" ? "" : list.result();
-        } else {
+        {
             ValuePopSpec spec;
             spec.type = "Text", spec.title = tr(widen(s.name)), spec.initial = now ? *now : "", spec.help = tr(L"Format: ") + tr(widen(s.hint));
             if (!shellEditValue(*this, at, spec, v)) return;

@@ -940,6 +940,17 @@ int main(int argc, char** argv) {
         ini = mp::withValue(ini, "timers", "plague", "0x10"), ini = mp::withValue(ini, "timers", "stim", "7"), ini = mp::withValue(ini, "menu", "always_bw", "true");
         check(ini == "; mine\r\n[timers]\r\nstim = 7\r\nplague = 0x10\r\n\r\n[aura]\r\n; none\r\n\r\n[menu]\r\nalways_bw = true\r\n", "mtl: a value goes in its section, the rest stays", ini);
         check(mp::withValue(ini, "timers", "stim", std::nullopt).find("stim") == std::string::npos && mp::value(ini, "timers", "plague") == "0x10" && !mp::value(ini, "timers", "matrix"), "mtl: a value is read and taken out");
+        {  // Sections, and changes of their lines alone
+            const std::string t = "; a\r\n[aura]\r\nradius = 5\r\n; b\r\nsource_unit=1, 2\r\n\r\n[aura]\r\nradius = 6\r\n";
+            const auto s = mp::sections(t);
+            check(s.size() == 2 && s[0].lines.size() == 2 && s[0].lines[1].value == "1, 2" && s[1].lines[0].line == 7, "sections: read");
+            check(mp::withLineValue(t, s[0].lines[1].line, "3") == "; a\r\n[aura]\r\nradius = 5\r\n; b\r\nsource_unit= 3\r\n\r\n[aura]\r\nradius = 6\r\n", "sections: a value");
+            check(mp::withNewLine(t, s[0], "overlay", "4").find("source_unit=1, 2\r\noverlay = 4\r\n\r\n[aura]") != std::string::npos, "sections: a new value");
+            check(mp::withoutSection(t, s[0]) == "; a\r\n; b\r\n\r\n[aura]\r\nradius = 6\r\n", "sections: one away, its comments stay", mp::withoutSection(t, s[0]));
+            check(mp::withNewSection(t, "aura", {{"radius", "7"}}, s[0].line).find("source_unit=1, 2\r\n\r\n[aura]\r\nradius = 7\r\n\r\n[aura]\r\nradius = 6") != std::string::npos, "sections: a new one after another");
+            check(mp::withNewSection("", "upgrade.1.level.0", {{"units", "0"}}) == "[upgrade.1.level.0]\nunits = 0\n" || mp::withNewSection("", "upgrade.1.level.0", {{"units", "0"}}) == "[upgrade.1.level.0]\r\nunits = 0\r\n", "sections: the first one");
+            check(mp::withoutLine(t, s[1].lines[0].line).ends_with("[aura]\r\n") && mp::withSectionName(t, s[1], "timers").ends_with("[timers]\r\nradius = 6\r\n"), "sections: a line away, another name");
+        }
         const char* good =
             "[timers]\nensnare= 0x48\nunit_deaths = 2: 3000, 65: 250\n[orders]\nzerg_training = true\nbunker_unit = 1, 2, 16\n[rally]\ncan_rally = 1, 2\ndefault_order = ground:6, unit:rclick\nunit.5 = ground: 6, unit: 0x7\n"
             "[lighting]\nstart = (1.0, .5, 0.3)\nend=(1,1,1)\ncycle = 100\ndeath = (0, 5)\n[map]\nenable_map_dat_files = true\nunits_dat = 0, 1\n"

@@ -206,8 +206,12 @@ Users: modders (STRATEGY.md, STR-3).
   the line and the .dll. The other lines and files stay, also the plugin's settings and scripts.
 - SCR-35: mtl does not start without `samase\mtl.ini`, and aice not without `scripts\iscript.txt`: On makes them when they are not there. The
   iscript.txt has the scripts of the mod's iscript.bin, else the game's.
-- SCR-36: The Mod page shows the settings of mtl that have one value. An edit changes only the line of its value: comments, order and unknown lines stay. An
-  empty value takes the line out. Edit as text has the whole file, for upgrades, auras, tooltips and remaps. Each edit is one undo step.
+- SCR-36: The Mod page has the tabs Maps and Plugins and, with mtl on, Settings, Upgrades, Auras and Tooltips. An edit changes only the lines of its value: comments,
+  order and unknown lines stay. An empty value takes the line out. Edit as text has the whole file. Each edit is one undo step. When another program changed the file while a list or box was open, the edit is not made.
+- SCR-180: The settings show the names and pictures of the mod's data: units, weapons, images, sprites, orders and upgrades come from the lists of the Data workspace. A time shows its seconds at the Fastest
+  speed, and a maximum supply its half. A list of numbers keeps the numbers that stay as they are in the file (`0x6a`). A value that its control cannot show, or that has a problem, shows as text.
+- SCR-181: Upgrades has one row for each upgrade with a `[upgrade.N.level.N]` section, Auras one for each `[aura]`, and Tooltips one for each `[status_screen.*]`. An open row shows each line of its sections. Add setting lists the settings
+  of mtl that the section does not have. The lines that mtl needs in a section have no Delete. Delete of a section takes out its header and values; comments stay.
 - SCR-37: mtl stops the game for a section, key or value that it does not know. The Mod page lists these with their lines (`checkSettings`),
   by the rules of mtl's own reader.
 - SCR-38: Add .dat files to map puts the mod's .dat files that mtl can read from a map (units, weapons, flingy, upgrades, techdata, sprites, orders,
@@ -340,7 +344,7 @@ Users: modders (STRATEGY.md, STR-3).
 - StarDraft does not include Samase: it is closed source and gives no license to share it. The download comes from the repository
   that the loader's topic names for the newest builds. The file in the author's own first post is from 2023.
 - StarDraft contains the plugins because nobody publishes 64-bit builds of them, and their license (Apache-2.0) allows it.
-- Not every setting of mtl has a control: the ones with conditions and lists are text, with the checks of SCR-37.
+- Conditions and values with a calculation are text, with the checks of SCR-37. `[sound_remaps]`, `[info_message_remaps]`, `death` and `config_death` of `[lighting]`, and the lists of `[map]` are only in Edit as text.
 
 ## Non-goals
 
@@ -355,7 +359,7 @@ Users: modders (STRATEGY.md, STR-3).
   `include/stardraft/anim_file.h`, `src/anim_file.cpp`: `.anim` and `.dds.grp` files read and written; `mod_art.h`, `mod_art.cpp`: a mod's. `src/mod_text.cpp`: the texts. `include/stardraft/iscript.h`, `src/iscript.cpp`: the animation scripts as text. `include/stardraft/mod_files.h`, `src/mod_files.cpp`: the files of the game and the mod, and `.lo?` files. `src/mod_plugins.cpp`: the plugins, their settings and iscript.txt. `include/stardraft/mod_data.h`, `src/mod_data.cpp`: the game's data
   with a mod on top (a `FileSource` and a `UnitDataLoader`).
 - Core: `apps/editor/core/documents.inc` (`openGameMod`, `activeGameMod`, `gameModCommand`), `data_model.inc` (`loadModTables`,
-  `dataSaveTable`), `data_art.inc` (the graphics), `data_scripts.inc` (the animation scripts), `data_overlays.inc` (the overlay positions), `data_sounds.inc` (the sounds), `views_mod_campaign.inc` (the Campaign page, with `src/mod_campaign.cpp`), `views_mod_choices.inc` (its choices, with `src/mission_choices.cpp`), `src/firegraft.cpp`, `src/ui_screen.cpp`, `apps/editor/sdl_script_text.inc` (the script text), `views_mod_files.inc` (the Files page), `menu_model.inc`, `views_mod_page.inc` (the Mod page), `mod_maps.inc` (maps with a mod, the light), `views_ai_scripts.inc` (`aiSaveMod`).
+  `dataSaveTable`), `data_art.inc` (the graphics), `data_scripts.inc` (the animation scripts), `data_overlays.inc` (the overlay positions), `data_sounds.inc` (the sounds), `views_mod_settings.inc` (the settings of mtl on the Mod page), `views_mod_campaign.inc` (the Campaign page, with `src/mod_campaign.cpp`), `views_mod_choices.inc` (its choices, with `src/mission_choices.cpp`), `src/firegraft.cpp`, `src/ui_screen.cpp`, `apps/editor/sdl_script_text.inc` (the script text), `views_mod_files.inc` (the Files page), `menu_model.inc`, `views_mod_page.inc` (the Mod page), `mod_maps.inc` (maps with a mod, the light), `views_ai_scripts.inc` (`aiSaveMod`).
 - SDL program: `apps/editor/sdl_project.inc` (the commands), `sdl_light_card.inc` (the Mod lighting card), `sdl_data.inc` (the form in a mod), `sdl_data_art.inc` (the Graphics section), `sdl_data_sounds.inc` (Add sound, Replace file), `sdl_data_scripts.inc` (the script's menu and text), `sdl_data_overlays.inc` (the Overlay positions section), `sdl_mod_files.inc` (the Files page), `sdl_pending.inc` (`setWorkspace`).
 
 ## Tests
