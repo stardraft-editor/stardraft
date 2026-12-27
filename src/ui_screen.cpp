@@ -729,9 +729,6 @@ bool uiRemove(UiScreen& screen, const UiScreen& game, int key, std::string& erro
     if (!uiDelete(n, key, error) || (!part && !restore(n, game, id, was, error))) return false;
     return screen = std::move(n), true;
 }
-bool uiHasParts(const UiControl& control, const UiControl& game) {
-    return std::all_of(game.parts.begin(), game.parts.end(), [&](const UiControl& p) { return partsLike(control, p) >= partsLike(game, p); });
-}
 bool uiPartStays(const UiScreen& screen, const UiScreen& game, int key) {
     for (const UiControl& c : screen.controls) {
         const auto part = std::find_if(c.parts.begin(), c.parts.end(), [&](const UiControl& p) { return p.key == key; });

@@ -106,8 +106,6 @@ bool uiRemove(UiScreen& screen, const UiScreen& game, int key, std::string& erro
 std::string uiFileMark(const Bytes& file);
 void uiStandInsRead(const std::string& text, const std::string& place, const std::string& mark, const UiScreen& game, UiScreen& screen);
 std::string uiStandInsWrite(const std::string& text, const std::string& place, const std::string& mark, const std::set<std::string>& old, const UiScreen& screen);
-// `control` has all the parts that the game's button `game` has, by type. What the game does without one is not known.
-bool uiHasParts(const UiControl& control, const UiControl& game);
 bool uiPartStays(const UiScreen& screen, const UiScreen& game, int key);  // without the part, a button with an ID of the game's would have fewer than the game's
 
 // What the game's own screens never have: words that are not in its list of types and flags, an id twice, a part in the wrong place.

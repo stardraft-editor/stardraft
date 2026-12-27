@@ -420,9 +420,6 @@ static void roles() {
     check(uiPartStays(n, game, part) && !uiPartStays(n, game, button) && !uiPartStays(n, UiScreen(), part), "a part of the game's button stays");
     const int more = uiAdd(n, UiKind::ClickArea, {0, 0, 5, 5}, err, button);
     check(more && !uiPartStays(n, game, more) && uiRemove(n, game, more, err) && uiPartStays(n, game, part), "an added part goes", err);
-    UiControl plain;
-    plain.type = "FLCBTN";
-    check(!uiHasParts(plain, game.controls[1]) && uiHasParts(game.controls[1], game.controls[1]) && uiHasParts(plain, plain), "a plain button does not have the parts of the game's");
 }
 
 struct Totals {

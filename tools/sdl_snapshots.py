@@ -1345,17 +1345,17 @@ CASES += [
     ("mod-screens-menu", SCREENS_PAGE + ["--rclick", "640,763"], "data"),
     ("mod-screens-menu-empty", SCREENS_PAGE + ["--rclick", "900,960"], "data"),
     ("mod-screens-menu-list", SCREENS_PAGE + ["--rclick", "200,446"], "data"),
-    ("mod-screens-role", SCREENS_PAGE + ["--click", "1765,124", "--type", "Button", "--key", "Enter", "--wait", "300", "--click", "1760,404:Pick2", "--wait", "300"], "data"),
+    ("mod-screens-role", SCREENS_PAGE + ["--click", "1765,124", "--type", "Button", "--key", "Enter", "--wait", "300", "--click", "1760,404:Pick6", "--wait", "300"], "data"),
     ("mod-screens-role-undo", SCREENS_PAGE + ["--click", "1765,124", "--type", "Button", "--key", "Enter", "--wait", "300", "--move", "1760,404", "--wait", "400", "--wheel", "1760,404,0,-1", "--wait", "900", "--key", "Ctrl+Z", "--wait", "300"], "data"),
     ("mod-screens-wheel-undo", SCREENS_PAGE + ["--click", "640,763", "--move", "1810,332", "--wait", "400", "--wheel", "1810,332,0,1", "--key", "Ctrl+Z", "--wait", "900"], "data"),
     # A typed ID comes back with None (900), and the row that is selected already changes nothing; the wheel there and back too.
-    ("mod-screens-role-none", SCREENS_PAGE + ["--click", "1765,124", "--type", "Button", "--key", "Enter", "--wait", "300", "--click", "1690,368", "--key", "Ctrl+A", "--type", "900", "--key", "Enter", "--click", "1760,404:Pick0", "--click", "1760,404:Pick2", "--click", "1760,404:Pick0", "--click", "1760,404:Pick0", "--wait", "300"], "data"),
+    ("mod-screens-role-none", SCREENS_PAGE + ["--click", "1765,124", "--type", "Button", "--key", "Enter", "--wait", "300", "--click", "1690,368", "--key", "Ctrl+A", "--type", "900", "--key", "Enter", "--click", "1760,404:Pick0", "--click", "1760,404:Pick6", "--click", "1760,404:Pick0", "--click", "1760,404:Pick0", "--wait", "300"], "data"),
     ("mod-screens-role-wheel", SCREENS_PAGE + ["--click", "1765,124", "--type", "Button", "--key", "Enter", "--wait", "300", "--click", "1690,368", "--key", "Ctrl+A", "--type", "900", "--key", "Enter", "--move", "1760,404", "--wait", "400", "--wheel", "1760,404,0,-1", "--wheel", "1760,404,0,1", "--wait", "900"], "data"),
     # The game's own control: Delete and Cut hide it. One that an added button took the ID of comes back with None (as the mod had it), and when the button goes.
     ("mod-screens-delete", SCREENS_PAGE + ["--click", "640,763", "--key", "Del", "--wait", "300"], "data"),
     ("mod-screens-cut", SCREENS_PAGE + ["--click", "640,763", "--key", "Ctrl+X", "--key", "Ctrl+V", "--wait", "300"], "data"),
-    ("mod-screens-role-back", SCREENS_PAGE + ["--click", "640,763", "--key", "Shift+Right", "--wait", "900", "--key", "Esc", "--click", "1765,124", "--type", "Button", "--key", "Enter", "--wait", "300", "--click", "1760,404:Pick2", "--click", "1760,404:Pick0", "--click", "660,763", "--wait", "300"], "data"),
-    ("mod-screens-role-delete", SCREENS_PAGE + ["--click", "1765,124", "--type", "Button", "--key", "Enter", "--wait", "300", "--click", "1760,404:Pick2", "--key", "Del", "--click", "640,763", "--wait", "300"], "data"),
+    ("mod-screens-role-back", SCREENS_PAGE + ["--click", "640,763", "--key", "Shift+Right", "--wait", "900", "--key", "Esc", "--click", "1765,124", "--type", "Button", "--key", "Enter", "--wait", "300", "--click", "1760,404:Pick6", "--click", "1760,404:Pick0", "--click", "660,763", "--wait", "300"], "data"),
+    ("mod-screens-role-delete", SCREENS_PAGE + ["--click", "1765,124", "--type", "Button", "--key", "Enter", "--wait", "300", "--click", "1760,404:Pick6", "--key", "Del", "--click", "640,763", "--wait", "300"], "data"),
     # A copy of the lock picture that acts as the first one: another screen and back, and it is the mod's still; its deletion puts the game's back. And Undo of the role selects the copy, not the game's picture.
     ("mod-screens-role-again", SCREENS_PAGE + ["--click", "815,350", "--key", "Ctrl+D", "--wait", "300", "--click", "1760,340:Pick2", "--wait", "300", "--click", "200,212"] + ["--wait", "1000"] * 2 + ["--click", "200,186"] + ["--wait", "1000"] * 2 + ["--click", "835,370", "--wait", "300"], "data"),
     ("mod-screens-role-again-delete", SCREENS_PAGE + ["--click", "815,350", "--key", "Ctrl+D", "--wait", "300", "--click", "1760,340:Pick2", "--wait", "300", "--click", "200,212"] + ["--wait", "1000"] * 2 + ["--click", "200,186"] + ["--wait", "1000"] * 2 + ["--click", "835,370", "--key", "Del", "--click", "815,350", "--wait", "300"], "data"),
@@ -1366,7 +1366,7 @@ CASES += [
     # The wheel over Acts as: no warning before it stops.
     ("mod-screens-role-try", SCREENS_PAGE + ["--click", "1765,124", "--type", "Button", "--key", "Enter", "--wait", "300", "--move", "1760,404", "--wait", "400", "--wheel", "1760,404,0,-1"], "data"),
     # Reset screen: the text of a button of the game that another one took the place of is the game's again.
-    ("mod-screens-role-reset", SCREENS_PAGE + ["--click", "640,763", "--click", "1700,180", "--key", "Ctrl+A", "--type", "Typed", "--key", "Tab", "--click", "1765,452", "--type", "Button", "--key", "Enter", "--wait", "300", "--click", "1760,404:Pick2", "--wait", "300", "--click", "1225,124"] + ["--wait", "500"] * 4 + ["--click", "640,763", "--wait", "300"], "data"),
+    ("mod-screens-role-reset", SCREENS_PAGE + ["--click", "640,763", "--click", "1700,180", "--key", "Ctrl+A", "--type", "Typed", "--key", "Tab", "--click", "1765,452", "--type", "Button", "--key", "Enter", "--wait", "300", "--click", "1760,404:Pick6", "--wait", "300", "--click", "1225,124"] + ["--wait", "500"] * 4 + ["--click", "640,763", "--wait", "300"], "data"),
     ("mod-screens-role-list", SCREENS_PAGE + ["--click", "1765,124", "--type", "Button", "--key", "Enter", "--wait", "300", "--popclick", "1760,404"], "data"),
     ("mod-screens-part", SCREENS_PAGE + ["--click", "1650,702", "--wait", "300", "--click", "1650,850", "--wait", "300", "--key", "Del", "--wait", "300"], "data"),
     # A mod's screen without the game's controls ({screenmod}: a copy of tools/tests/data/screen-mod): the warning, and a click on it.
