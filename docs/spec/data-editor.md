@@ -89,14 +89,17 @@ at its start.
   equal to the entry count) when the field can hold that value. Choices come from the field's value names. Iscript ID
   lists the scripts of iscript.bin by name. Rank/Sublabel lists the game's titles ("Private" to "Admiral"). Icon and
   Highlight list the command icons. Graphics of units.dat, Sprite and Image File have no "None" (DAT-113).
-- DAT-28: The mouse wheel over a dropdown steps through its values, but not while the form scrolls (SHL-142).
+- DAT-28: The mouse wheel over a dropdown steps through its values, but not while the form scrolls (SHL-142). This is so for
+  each dropdown of the workspace, also those of the Buttons, Strings, IScript and Images tabs and of the requirements. A
+  list opens under its field.
   In the list of a field's options, a typed number finds the option with that value, selected first; Enter picks it.
-- DAT-29: An open button beside a reference jumps to the entry that it points to. An SFX reference also has a play
-  button.
+- DAT-29: An open button beside a reference jumps to the entry that it points to (`dataFieldTarget`). An SFX reference also
+  has a play button. Rank/Sublabel opens its string. In a mod, Icon, Highlight, Command Icon and Iscript ID open their tabs.
 - DAT-30: A number box takes a decimal number or hex (`0x`). A value above the field's maximum becomes the maximum.
   Enter commits, Esc cancels, Tab goes to the next value box (Shift+Tab to the one before), and leaving the box commits.
   Text that is not a number keeps the old value and the status says "Not a number".
-- DAT-31: The arrows of a number box, and the mouse wheel over it, step by 1 (Shift: 10).
+- DAT-31: The arrows of a number box, and the mouse wheel over it, step by 1 (Shift: 10). The numbers that are no .dat
+  field (the number of a requirement) are the same boxes, and show their range while one is typed.
 - DAT-32: Hit points of units.dat (no flags) are shown and typed in whole hit points, with up to 3 decimals. The stored
   value is 256 times that (`datShownScale`). The note says "stored as n (1/256 hit points)".
 - DAT-33: A field with a unit that is difficult to read shows the converted value after the raw value, for example
@@ -212,7 +215,11 @@ at its start.
   empty one.
 - DAT-67: A step is "Must have" a unit or one of the game's opcodes, with its value where the opcode takes one. A step
   with a value shows the entry's name and picture. The steps after a level's start are indented. Changing a step's
-  opcode keeps its value when the new value is of the same kind.
+  opcode keeps its value when the new value is of the same kind. The list of steps has sections. A step drags to another
+  place by its grip. The row under the mouse has Duplicate and Remove.
+- DAT-117: The right button on a requirement list opens Copy requirements and Paste requirements, and on a step also
+  Duplicate step, Move up, Move down and Remove step. A list with a step for an upgrade's level can be pasted only on an
+  upgrade, and one with a step of a mod only in a mod.
 - DAT-68: All five kinds share one block of memory. A kind's lists may run into the room of the kinds after it, never
   into the room before its own start. The entries set to Always share one empty list.
 - DAT-69: A bar shows the bytes that all lists use and the room. Build stops when the lists do not fit, and the message
@@ -225,10 +232,12 @@ at its start.
 - DAT-71: A set shows a command card of 3 x 3 places (1 to 9, left to right, top to bottom) and a list of its buttons
   in the order that the game checks them. In one place, the first button whose condition holds shows.
 - DAT-72: A click on a place selects its button (again: the next button in that place). A drag moves the selected
-  button to another place. A click on an empty place adds a button there. A drag in the list reorders. Earlier, Later and
-  Remove are row actions.
+  button to another place. A click on an empty place adds a button there. A drag in the list reorders. Duplicate, Move up,
+  Move down and Remove are row actions. The right button on a row or a place also has Cut, Copy and Paste. The keys are
+  Ctrl+D, Ctrl+X, Ctrl+C, Ctrl+V, Alt+Up, Alt+Down and Del.
 - DAT-73: A new button takes the first free place (the ninth when all are taken), and the game's default condition and
-  action.
+  action. A duplicate and a pasted button keep their place when it is free, else they take the first free one. Copy button
+  from set adds a copy of a button of another set. A copied button can be pasted in the project or the mod that it is from.
 - DAT-74: A button has a place, an icon, a condition and an action (each with a value), and two tooltip strings: the
   one shown when the button can be used and the one when it cannot. Its label is the tooltip's first line, or the action's
   name. The tooltip shows the cost line of the button's type (minerals, gas, supply, energy).
@@ -423,7 +432,7 @@ Other files of this area:
 - `tools/tests/hd_test.cpp`: HD art decoding.
 - Snapshot cases in `tools/sdl_snapshots.py`: `data-units`, `data-images`, `data-strings`, `project-data-open`,
   `project-form-*` (`--check dataform`: the form's columns at 1600 and 2560 px and scales 1.5 and 2),
-  `project-player-*` (`--check imageplayer`), `data-form-edits`, `data-quick-*`, `data-sfx-double-click`,
+  `project-player-*` (`--check imageplayer`), `data-form-edits`, `data-requirements-drag`, `data-strings-hotkey`, `data-quick-*`, `data-sfx-double-click`,
   `data-undo-history`, `data-map-undo`, `data-map-undo-history`, `data-help-f1`, `data-help-icon`,
   `data-form-units-converted`, `data-form-flingy-converted`, `data-turn-nohandle`, `data-range-handles`,
   `data-picker-typing`, `data-text-caret`, `project-textpop-*`. `--check datatable` checks the Table view.
