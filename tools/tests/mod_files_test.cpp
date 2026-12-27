@@ -183,6 +183,13 @@ static void campaigns(const GameData& game, const fs::path& dir) {
         check(added.add(4, err) && campaignSetStory(m, s[0], added.bytes(), err) && campaignSetPage(game, m, l[0].texts, 5, "A sixth page", err) && campaignStories(game, m, l[0].texts)[1].bytes == s[1].bytes, "and a new page for HD is not in it", err);
     }
     check(campaignResetTexts(m, l[0].texts, err) && !m.has("rez\\estt0t.txt") && !m.has("rez\\estt0t_hd.txt"), "the game's text again", err);
+    {
+        check(campaignSetPage(game, m, l[0].texts, 4, "\"MINE\"", err) && m.has("rez\\estt0t.txt") && m.has("rez\\estt0t_hd.txt"), "a change puts both files into the mod", err);
+        auto s = campaignStories(game, m, l[0].texts);
+        check(s[0].old && campaignStoryBack(m, s[0], err) && !m.has("rez\\estt0t.txt") && !m.has("rez\\estt0t_hd.txt"), "Previous version takes both out", err);
+        s = campaignStories(game, m, l[0].texts);
+        check(s[0].old && campaignStoryBack(m, s[0], err) && m.has("rez\\estt0t.txt") && m.has("rez\\estt0t_hd.txt") && campaignResetTexts(m, l[0].texts, err), "and puts them back", err);
+    }
     // Each page written again as it is: the SD file has the same words on the same pages.
     const auto words = [](const std::string& t) {
         std::string w;
@@ -280,6 +287,41 @@ static void campaigns(const GameData& game, const fs::path& dir) {
     for (const std::string& f : {std::string(campaignListFile), oldMap, l[1].map, std::string("arr\\mapdata.dat"), std::string("arr\\mapdata.tbl"), std::string("rez\\gluHist.json"), std::string("rez\\estt01.txt"), std::string("rez\\estt01_hd.txt")})
         if (m.has(f)) m.reset(f, err);
     l = campaignMissions(game, m);
+    // A mapdata.dat with more missions than the game's: as it is, and in the extended format (also with 2 bytes a value).
+    Bytes longer, names;
+    m.read("arr\\mapdata.dat", longer, mod, err), m.read("arr\\mapdata.tbl", names, mod, err);
+    const auto le = [](Bytes& b, uint32_t v, int size) {
+        for (int k = 0; k < size; ++k) b.push_back(uint8_t(v >> (8 * k)));
+    };
+    for (int kind = 0; kind < 3; ++kind) {
+        const int width = kind == 2 ? 2 : 4;
+        Bytes more;
+        if (kind) more = {'D', 'a', 't', '+'}, le(more, 1, 2), le(more, 1, 2), le(more, 67, 4), le(more, 1, 4), le(more, 0, 2), le(more, width == 2 ? 1 : 2, 2), le(more, 28, 4), le(more, 67 * width, 4);
+        for (size_t k = 0; k < longer.size(); k += 4) le(more, uint32_t(longer[k] | longer[k + 1] << 8), width);
+        le(more, 0, width), le(more, 0, width);
+        m.write("arr\\mapdata.dat", more, err), m.write("arr\\mapdata.tbl", names, err);
+        check(campaignSetFolder(m, 66, "campaign\\expzerg\\extra", err) && !campaignSetFolder(m, 67, "campaign\\no", err), "the folder of an added mission", err);
+        m.write("campaign\\expzerg\\extra\\rez\\pre_mission.txt", bytes("</SCREENLEFT>\n\"EXTRA\"\n</PAGE>\n"), err);
+        const auto now = campaignMissions(game, m, &problem);
+        check(problem.empty() && now.size() == l.size() + 1 && now.back().id == 66 && now.back().campaign == 6 && now.back().home == 5 && now.back().name == "EXTRA" && now[1].map == l[1].map, "a longer mapdata.dat", problem + std::to_string(now.size()));
+        m.write(campaignListFile, bytes("[zerg]\nmap = 2, 66, zerg\n"), err);
+        const auto listedNow = campaignMissions(game, m, &problem);
+        const auto extra = std::find_if(listedNow.begin(), listedNow.end(), [](const auto& c) { return c.id == 66; });
+        check(problem.empty() && extra != listedNow.end() && extra->at.line == 1 && extra->name == "EXTRA" && extra->number == "1", "in the mod's list", problem);
+        CampaignListLine line;
+        check(campaignListRemove(m, extra->at, err) && campaignAddMission(game, m, campaignMissions(game, m), 5, "More", {}, line, err), "and a new mission", err);
+        m.reset(campaignListFile, err);
+    }
+    m.write("arr\\mapdata.dat", bytes("short"), err);
+    campaignMissions(game, m, &problem);
+    check(!problem.empty(), "a mapdata.dat of another format says so");
+    for (const std::string& f : {std::string("arr\\mapdata.dat"), std::string("arr\\mapdata.tbl"), std::string("rez\\gluHist.json")})
+        if (m.has(f)) m.reset(f, err);
+    for (const auto& c : campaignMissions(game, m)) {
+        if (c.modMap) campaignResetMap(m, c.map, err);
+        if (c.modTexts) campaignResetTexts(m, c.texts, err);
+    }
+    l = campaignMissions(game, m, &problem);
     // A mod with a text for SD only: it is the mission's, and a change goes into both files.
     m.write("rez\\estt05.txt", bytes("</SCREENLEFT>\nOLD\n</PAGE>\n</SCREENLEFT>\n\"MOD\"\n</PAGE>\n"), err);
     l = campaignMissions(game, m);

@@ -913,7 +913,7 @@ EUD blocks:
   back after it); `triggerUsesOf`, `parseMapPoint` (`src/triggers.cpp`), `classicUsesOfLocation`
   (`src/classic_triggers.cpp`) and `cmbw::crigLineUsesLocation` (`src/mods/cmbw.cpp`): the uses of a map object.
 - `apps/editor/core/triggers_values.inc`, `views_value_pop.inc`: value pickers and the value pop-out.
-- `apps/editor/core/views_triggers_pane.inc`, `views_triggers_tree.inc`, `views_triggers_pick.inc`,
+- `apps/editor/core/views_triggers_pane.inc`, `views_block_rows.inc` (the look of a block, also for a mod's choices), `views_triggers_tree.inc`, `views_triggers_pick.inc`,
   `views_triggers_help.inc`, `views_trigger_quick.inc`: pane, tree, block picker, help pages, quick add and Find.
 - `src/project_build.cpp`: `writeTriggerCode` (generate, errors stop Build, `triggers.eps`, MSQC and chatEvent lines).
 

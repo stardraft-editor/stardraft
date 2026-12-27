@@ -49,8 +49,14 @@ public:
     virtual void pickBox(draw::Rect r, const std::wstring& text, bool changed, std::function<void(draw::Rect)> click) = 0;
     // A dropdown face for a step's value (its name and icon, the entry's open button); `click` gets its box.
     virtual void valueBox(draw::Rect r, const char* kind, int v, std::function<void(draw::Rect)> click) = 0;
-    // The remove cross of a row: shown under the mouse at `at`; the row's click area is `row`.
-    virtual void removeRow(draw::Rect row, draw::Rect at, std::function<void()> click, const std::wstring& tip) = 0;
+    // A number with its arrows; `set` gets the new one.
+    virtual void numberBox(draw::Rect r, const std::string& id, int v, int min, int max, std::function<void(int)> set) = 0;
+    // The list's heading and ways, and a step's row before its parts (drag, right button) and after them (what shows under
+    // the mouse).
+    virtual void listArea(draw::Rect r, int kind, int entry) = 0;
+    virtual void stepRow(draw::Rect row, int kind, int entry, int step) = 0;
+    virtual void stepRowEnd(draw::Rect row, int kind, int entry, int step) = 0;
+    virtual void stepRowsEnd(int kind) = 0;
     // A small button in a row ("Add a step"); returns its right edge.
     virtual int linkButton(int x, int y, int h, const std::wstring& text, std::function<void()> click) = 0;
     // A rectangle filled with `c` at `alpha` (the program's alpha fill).
@@ -60,10 +66,15 @@ public:
 // Picks a step: the opcodes, then "End of the level's list". `then` gets the new step.
 void requirementPickOp(RequirementsPaintHost& h, draw::Rect box, uint16_t current, std::function<void(RequirementOp)> then) {
     std::vector<ListPickItem> items;
-    for (const auto& d : Requirements::ops()) items.push_back({widen(d.name), L"", std::to_string(d.op)});
-    if (h.reqs().mod())
-        for (const auto& d : Requirements::modOps()) items.push_back({widen(d.name), L"", std::to_string(d.op)});
-    items.push_back({L"End of the level's list", L"", std::to_string(0xFFFF)});
+    for (const std::wstring& section : requirementSections()) {
+        auto add = [&](const std::wstring& name, uint16_t op) {
+            if (requirementOpSection(op) == section) items.push_back({name, tr(section), std::to_string(op)});
+        };
+        for (const auto& d : Requirements::ops()) add(widen(d.name), d.op);
+        if (h.reqs().mod())
+            for (const auto& d : Requirements::modOps()) add(widen(d.name), d.op);
+        add(L"End of the level's list", 0xFFFF);
+    }
     std::string picked;
     if (!h.choose(L"Step", items, std::to_string(requirementPickerCurrent(current)), box, picked)) return;
     const uint16_t op = uint16_t(std::stoul(picked));
@@ -96,7 +107,9 @@ int paintRequirementList(RequirementsPaintHost& h, const RequirementLayout& l, i
     const bool changed = h.reqs().changed(k, entry);
     static const wchar_t* titles[] = {L"Requirements to make", L"Requirements to research", L"Requirements to research",
                                       L"Requirements to use", L"Requirements"};
+    const int top = y;
     y = kitpaint::drawSectionHeader(c, l.x0, l.colRight, y, l.rowH, titles[k], changed);
+    h.listArea({l.x0, top, l.colRight, y + l.rowH}, k, entry);
     auto setList = [&h, k, entry](RequirementList n) {
         h.reqs().set(k, entry, std::move(n));
         h.edited();
@@ -138,6 +151,8 @@ int paintRequirementList(RequirementsPaintHost& h, const RequirementLayout& l, i
             const RequirementOp& r = list.ops[i];
             const int indent = scale(levels[i] ? 22 : 0);
             const bool end = r.op == 0xFFFF;
+            const draw::Rect row{l.x0 - scale(18), y, l.colRight, y + l.rowH * (r.op == 0xFF40 ? 2 : 1)};
+            h.stepRow(row, k, entry, int(i));
             const draw::Rect opBox{l.x0 + indent, y + scale(2), l.x0 + l.labelW - scale(12), y + l.rowH - scale(2)};
             h.pickBox(opBox, requirementOpName(r), false, [&h, k, entry, i](draw::Rect b) {
                 requirementPickOp(h, b, h.reqs().list(k, entry).ops[i].op, [&h, k, entry, i](RequirementOp n) {
@@ -160,28 +175,21 @@ int paintRequirementList(RequirementsPaintHost& h, const RequirementLayout& l, i
             if (r.op == 0xFF40) {  // the number, under the unit
                 y += l.rowH;
                 kitpaint::drawFieldLabel(c, {l.x0 + indent + scale(8), y, l.x0 + l.labelW, y + l.rowH}, L"Number", false);
-                h.pickBox({l.x0 + l.labelW, y + scale(2), l.x0 + l.labelW + scale(100), y + l.rowH - scale(2)}, std::to_wstring(r.arg2), false, [&h, k, entry, i](draw::Rect b) {
-                    std::vector<ListPickItem> items;
-                    for (int n = 1; n <= 200; ++n) items.push_back({std::to_wstring(n), L"", std::to_string(n)});
-                    std::string picked;
+                h.numberBox({l.x0 + l.labelW, y + scale(2), l.x0 + l.labelW + scale(110), y + l.rowH - scale(2)}, "requirement " + std::to_string(k) + " " + std::to_string(entry) + " " + std::to_string(i), r.arg2, 0, 0xFFFF, [&h, k, entry, i](int n) {
                     RequirementList now = h.reqs().list(k, entry);
-                    if (!h.choose(L"Number", items, std::to_string(now.ops[i].arg2), b, picked)) return;
-                    now.ops[i].arg2 = uint16_t(std::stoul(picked));
+                    if (i >= now.ops.size() || now.ops[i].op != 0xFF40) return;
+                    now.ops[i].arg2 = uint16_t(n);
                     h.reqs().set(k, entry, std::move(now));
                     h.edited();
                 });
             }
-            h.removeRow({l.x0, y, l.colRight, y + l.rowH}, {l.colRight - scale(24), y, l.colRight, y + l.rowH},
-                        [&h, k, entry, i] {
-                            h.reqs().set(k, entry, requirementWithoutStep(h.reqs().list(k, entry), i));
-                            h.edited();
-                        },
-                        L"Remove step");
+            h.stepRowEnd(row, k, entry, int(i));
             y += l.rowH;
         }
+        h.stepRowsEnd(k);
         const int ay = y;
-        h.linkButton(l.x0, y, l.rowH, L"Add step", [&h, k, entry, ay] {
-            requirementPickOp(h, {scale(18), ay, scale(218), ay + scale(26)}, 0xFF03, [&h, k, entry](RequirementOp n) {
+        h.linkButton(l.x0, y, l.rowH, L"Add step", [&h, k, entry, ay, x0 = l.x0, rowH = l.rowH] {
+            requirementPickOp(h, {x0, ay, x0 + scale(200), ay + rowH}, 0xFF03, [&h, k, entry](RequirementOp n) {
                 h.reqs().set(k, entry, requirementWithNewStep(h.reqs().list(k, entry), n));
                 h.edited();
             });

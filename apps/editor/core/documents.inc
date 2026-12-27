@@ -121,7 +121,7 @@ bool gameModCommand(int id) {
     case ID_VIEW_CARBOT: return true;
     case ID_EDIT_CUT:
     case ID_EDIT_DUPLICATE:
-    case ID_EDIT_DELETE:
+    case ID_EDIT_DELETE: return gWorkspace == Workspace::AiScripts || gWorkspace == Workspace::Screens || gWorkspace == Workspace::Briefing;
     case ID_EDIT_SELECTALL: return gWorkspace == Workspace::AiScripts || gWorkspace == Workspace::Screens || modRowsShow();
     default: return !gCommandIds.count(id) /* the Map workspace's table */ && !mapCommand(id) && !projectOnlyCommand(id) && !classicOnlyCommand(id);
     }

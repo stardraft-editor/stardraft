@@ -58,13 +58,17 @@ constexpr uint32_t kSegment = 0x18538067, kCluster = 0x1F43B675, kTracks = 0x165
                    kBlockGroup = 0xA0, kBlock = 0xA1, kInfo = 0x1549A966, kTick = 0x2AD7B1, kClusterTime = 0xE7,
                    kBlockAdditions = 0x75A1, kBlockMore = 0xA6, kBlockAdditional = 0xA5;
 
-void parseLevel(std::span<const uint8_t> d, WebmFrames& out, WebmTrack* track) {
+// `at`: the track in out.tracks that the elements are of (-1: none). No WebM file is more than `kDeepest` elements deep; a damaged one can be.
+constexpr int kDeepest = 12;
+void parseLevel(std::span<const uint8_t> d, WebmFrames& out, int at, int depth = 0) {
+    if (depth > kDeepest) return;
     Ebml e{d};
     while (e.ok && e.p < d.size()) {
         const uint64_t id = e.vint(true), size = e.vint(false);
         if (!e.ok) break;
         const size_t len = size == UINT64_MAX ? d.size() - e.p : size_t(std::min<uint64_t>(size, d.size() - e.p));
         const auto body = d.subspan(e.p, len);
+        WebmTrack* const track = at < 0 ? nullptr : &out.tracks[size_t(at)];  // (a new track moves them)
         switch (id) {
         case kSegment:
         case kCluster:
@@ -72,16 +76,17 @@ void parseLevel(std::span<const uint8_t> d, WebmFrames& out, WebmTrack* track) {
         case kTracks:
         case kBlockGroup:
         case kBlockAdditions:
-        case kBlockMore: parseLevel(body, out, track); break;
+        case kBlockMore: parseLevel(body, out, at, depth + 1); break;
         case kBlockAdditional:  // (after its block in the group)
             if (!out.alphas.empty()) out.alphas.back() = body;
             break;
         case kTrackEntry:
+            if (track) break;  // (a track has none in it)
             out.tracks.push_back({});
-            parseLevel(body, out, &out.tracks.back());
+            parseLevel(body, out, int(out.tracks.size()) - 1, depth + 1);
             break;
         case kVideo:
-            if (track) track->video = true, parseLevel(body, out, track);
+            if (track) track->video = true, parseLevel(body, out, at, depth + 1);
             break;
         case kTick: out.tick = std::max<uint64_t>(1, readUint(body)); break;
         case kClusterTime: out.cluster = readUint(body); break;
@@ -119,10 +124,11 @@ uint8_t clamp8(int v) { return uint8_t(std::clamp(v, 0, 255)); }
 
 }  // namespace
 
-bool decodeWebm(std::span<const uint8_t> file, PortraitVideo& out, std::string& error, size_t most, bool alpha, int width) {
+bool decodeWebm(std::span<const uint8_t> file, PortraitVideo& out, std::string& error, size_t most, bool alpha, int width, const std::function<bool(std::vector<uint8_t>)>& each) {
+    bool some = false;  // (`each` got one)
     int firstW = 0, firstH = 0;  // (a frame of another size is left out: all pictures of a video have one)
     WebmFrames w;
-    parseLevel(file, w, nullptr);
+    parseLevel(file, w, -1);
     const WebmTrack* video = nullptr;
     for (const auto& t : w.tracks)
         if (t.codec == "V_VP9" || t.codec == "V_VP8") video = &t;
@@ -187,6 +193,12 @@ bool decodeWebm(std::span<const uint8_t> file, PortraitVideo& out, std::string& 
             }
             out.frames.push_back(std::move(rgba));
         }
+        if (each && !alpha) {
+            bool more = true;
+            for (auto& f : out.frames) more = more && each(std::move(f)), some = true;
+            out.frames.clear();
+            if (!more) break;
+        }
         if (!alpha || w.alphas[i].empty() || out.frames.empty() || vpx_codec_decode(&clear, w.alphas[i].data(), unsigned(w.alphas[i].size()), nullptr, 0) != VPX_CODEC_OK) continue;
         it = nullptr;
         while (const vpx_image_t* img = vpx_codec_get_frame(&clear, &it)) {  // (its brightness is the alpha)
@@ -197,7 +209,7 @@ bool decodeWebm(std::span<const uint8_t> file, PortraitVideo& out, std::string& 
     }
     vpx_codec_destroy(&ctx);
     if (alpha) vpx_codec_destroy(&clear);
-    if (out.frames.empty()) return error = error.empty() ? "no frames" : error, false;
+    if (out.frames.empty() && !some) return error = error.empty() ? "no frames" : error, false;
     static std::atomic<uint64_t> next{1};
     out.serial = next++;
     error.clear();

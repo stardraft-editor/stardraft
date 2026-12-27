@@ -263,6 +263,7 @@ public:
     void command(int id) {                     // Edit > Copy and the others: of the rows that show
         if (choices_.visible()) choices_.command(id);
         else if (available_.visible()) available_.command(id);
+        else if (story_.visible()) story_.command(id);
     }
 
     void paint(draw::Canvas& c) override {
@@ -433,7 +434,7 @@ private:
     int dropAt_ = -1;       // before this mission
 
     void select(int m) {
-        if (commit()) gModCampaign.selected = m;
+        if (commit()) gModCampaign.selected = m, story_.sync();
     }
     void icon(draw::Canvas& c, draw::Rect r, UiIcon g, bool on, std::function<void(draw::Rect)> click, const std::wstring& tip) {
         kitpaint::drawIconFace(c, r, g, kitpaint::Tone::Normal, false, on && r.contains(mouse_), on);
