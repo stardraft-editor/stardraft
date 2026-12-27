@@ -1186,9 +1186,9 @@ CASES += [
     ("mod-scripts-opcode", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--click", "420,959", "--type", "imgulnext", "--key", "Enter"], "data"),
     # The choices of a mission, as cards with blocks (SCR-258 to SCR-261): shown, made for a mission that has none, a value turned by the wheel and a
     # choice copied, blocks dragged and pasted in another choice with an undo, the list of actions, and the place of a unit on the map.
-    ("mod-choices", LISTMOD + ["--click", "250,306", "--click", "645,157"], "data"),
+    ("mod-choices", LISTMOD + ["--click", "250,306", "--click", "645,157"] + ["--wait", "500"], "data"),
     ("mod-choices-add", STORY + ["--click", "250,175", "--click", "645,157", "--click", "700,202", "--wait", "1500", "--wait", "500"], "data"),
-    ("mod-choices-edit", LISTMOD + ["--click", "250,306", "--click", "645,157"] + ["--wheel", "795,446,0,-1", "--wheel", "880,446,0,-1", "--key", "Ctrl+Z", "--click", "1000,256", "--key", "Ctrl+D", "--wait", "500"], "data"),
+    ("mod-choices-edit", LISTMOD + ["--click", "250,306", "--click", "645,157"] + ["--wheel", "795,446,0,-1", "--wheel", "915,446,0,-1", "--key", "Ctrl+Z", "--click", "1000,256", "--key", "Ctrl+D", "--wait", "500"], "data"),
     ("mod-choices-drag", LISTMOD + ["--click", "250,306", "--click", "645,157"] + ["--drag", "1000,348-1000,640", "--wait", "500"], "data"),
     ("mod-choices-card", LISTMOD + ["--click", "250,306", "--click", "645,157"] + ["--drag", "900,587-900,240", "--wait", "500"], "data"),
     ("mod-choices-paste", LISTMOD + ["--click", "250,306", "--click", "645,157"] + ["--click", "1000,300", "--click", "1000,397:Shift", "--key", "Ctrl+C", "--click", "1000,587", "--key", "Ctrl+V", "--key", "Ctrl+Z", "--key", "Ctrl+Y",
