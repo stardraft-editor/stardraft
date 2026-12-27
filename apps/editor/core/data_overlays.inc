@@ -66,19 +66,27 @@ const DataOverlayShown& dataOverlayShown(uint32_t tbl) {
     return now;
 }
 
-// The file `name` becomes `want` (empty: the game's). dataSaveChange writes it and makes the undo step.
-bool dataOverlaySet(const std::string& name, const Bytes& want, std::string& error) {
+// Each file becomes these bytes (none: the game's). dataSaveChange writes them and makes the undo step.
+bool dataFilesSet(const std::vector<std::pair<std::string, Bytes>>& want, std::string& error) {
     DataExtrasModel& x = dataExtras();
     if (!dataState().mod) return false;
-    Bytes b;
-    bool mod = false;
-    if (!stardraft::ModFolderFiles(shellState().data, dataState().mod->folder()).read(name, b, mod, error)) return false;
-    // (the file as it is now is what Undo goes back to, also when another program changed it)
-    x.overlays[name] = x.overlaysStored[name] = mod ? b : Bytes{};
+    const stardraft::ModFolderFiles files(shellState().data, dataState().mod->folder());
+    std::map<std::string, Bytes> now;
+    for (const auto& [name, bytes] : want) {
+        Bytes b;
+        bool mod = false;
+        if (files.has(name) && !files.read(name, b, mod, error)) return false;
+        now[name] = std::move(b);
+    }
+    // (a step has its own files only: they can be large)
+    if (!x.unsaved[kExtraOverlays]) x.overlays.clear(), x.overlaysStored.clear();
+    // (the files as they are now are what Undo goes back to, also when another program changed them)
+    for (auto& [name, b] : now) x.overlays[name] = x.overlaysStored[name] = std::move(b);
     x.saved[kExtraOverlays] = extrasText(kExtraOverlays);
-    x.overlays[name] = want;
+    for (const auto& [name, bytes] : want) x.overlays[name] = bytes;
     return true;
 }
+bool dataOverlaySet(const std::string& name, const Bytes& want, std::string& error) { return dataFilesSet({{name, want}}, error); }
 bool dataOverlayReset(const std::string& name, std::string& error) { return dataOverlaySet(name, {}, error); }
 // Point `point` of frame `frame` goes to (x, y). `all`: it moves as far in every frame (a point that is off stays off).
 bool dataOverlayMove(const DataOverlayShown& of, int frame, int point, int x, int y, bool all, std::string& error) {
@@ -101,7 +109,7 @@ bool dataOverlayMove(const DataOverlayShown& of, int frame, int point, int x, in
     o.frames[size_t(frame)][size_t(point)] = now;
     return !(o == of.file) && dataOverlaySet(of.name, o.write(), error);
 }
-// The Files page changed an overlay file: the undo steps of the positions are of the file before.
+// The Files page changed an overlay file, or one of data_interface.inc: the undo steps of these files are of the file before.
 void dataOverlaysForget() {
     DataModel& d = dataState();
     DataExtrasModel& x = dataExtras();

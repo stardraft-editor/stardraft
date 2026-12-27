@@ -31,8 +31,8 @@ at its start.
 - DAT-4: A tab shows its icon and its name, not its number of entries. The entries are the schema's: units 228, weapons 130, flingy
   209, sprites 517, images 999, upgrades 61, tech data 44, orders 189, SFX data 1144, portraits 220. Buttons has 250
   sets. Strings has as many entries as stat_txt.tbl has strings.
-- DAT-5: When the tabs do not fit before the arrows, the strip drops the icons
-  (`dataTabLayout`).
+- DAT-5: When the tabs do not fit before the arrows, the strip drops the icons, then takes room between the names, then cuts the names short. No tab is
+  under the arrows (`dataTabLayout`).
 - DAT-6: A tab with at least one changed entry shows a green dot.
 - DAT-7: A tab remembers its open entry. A tab switch brings back that entry and puts the list and the form at the top.
 - DAT-8: Strings count from 1, as the game's references to them do. String 0 means "none" and has no row.

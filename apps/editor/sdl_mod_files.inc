@@ -86,6 +86,17 @@ bool modTilePickShot(std::unique_ptr<ModTilePick>& v, draw::Point at, draw::Poin
     if (!gPopShot.wanted) return false;
     return popShotTake(std::move(v), at, {size.x - 2, size.y - 2}), true;
 }
+int sdlPaletteColorPick(const std::vector<std::pair<int, uint32_t>>& colors, int now, draw::Point at) {
+    std::vector<ModTilePick::Tile> tiles;
+    for (const auto& [number, rgb] : colors) {
+        ModTilePick::Tile t;
+        t.value = std::to_string(number), t.color = int(rgb);
+        tiles.push_back(std::move(t));
+    }
+    auto v = std::make_unique<ModTilePick>(std::move(tiles), std::to_string(now), false);
+    const ModTilePick::Tile* got = modTilePickRun(v, at);
+    return got ? std::stoi(got->value) : -1;
+}
 bool modPlacePickShot(std::unique_ptr<ModPlacePick>& v, draw::Point at, draw::Point size) {
     if (!gPopShot.wanted) return false;
     return popShotTake(std::move(v), at, size), true;

@@ -268,9 +268,14 @@ kitpaint::FormLayout sdlFormLayout();
 // The frame of a picture in the form: a slider and the number, both with the wheel, and the arrow keys while the form has
 // the focus (sdlFrameKey).
 struct {
-    int entry = -1;
+    int tab = -1, entry = -1;
     std::map<std::string, int> frames;  // of each slider of the entry (the overlay file can have fewer frames than the graphics)
 } gSdlFrame;
+void sdlFrameCount(const std::string& id, int frames) {
+    const int tab = dataState().datTab, entry = dataState().entry;
+    if (gSdlFrame.tab != tab || gSdlFrame.entry != entry) gSdlFrame.tab = tab, gSdlFrame.entry = entry, gSdlFrame.frames.clear();
+    gSdlFrame.frames[id] = frames;
+}
 void sdlFrameSet(int frame, int frames) {
     if (frames < 1) return;
     gDataArt.frame = std::clamp(frame, 0, frames - 1);
@@ -278,7 +283,7 @@ void sdlFrameSet(int frame, int frames) {
 }
 bool sdlFrameKey(const draw::KeyEvent& e) {
     const int by = e.key == draw::Key::Right ? 1 : e.key == draw::Key::Left ? -1 : 0;
-    if (!by || (e.mods & (draw::kCtrl | draw::kAlt)) || !dataState().mod || dataTabName(dataState().datTab) != "images" || gSdlDataEntry.visible() || gSdlFrame.entry != dataState().entry) return false;
+    if (!by || (e.mods & (draw::kCtrl | draw::kAlt)) || !dataState().mod || (dataTabName(dataState().datTab) != "images" && dataState().datTab != interfaceTab()) || gSdlDataEntry.visible() || gSdlFrame.tab != dataState().datTab || gSdlFrame.entry != dataState().entry) return false;
     int frames = 0;
     for (const auto& [id, n] : gSdlFrame.frames) frames = std::max(frames, n);
     if (frames < 2) return false;
@@ -286,8 +291,7 @@ bool sdlFrameKey(const draw::KeyEvent& e) {
 }
 namespace sdlx {
 void frameSlider(draw::Canvas& c, const kitpaint::FormLayout& l, int y, int colRight, const std::string& id, int frame, int frames) {
-    if (gSdlFrame.entry != dataState().entry) gSdlFrame.entry = dataState().entry, gSdlFrame.frames.clear();
-    gSdlFrame.frames[id] = frames;
+    sdlFrameCount(id, frames);
     fieldLabel(c, l, y, tr(L"Frame"), false);
     const std::wstring of = L"/ " + std::to_wstring(std::max(0, frames - 1));
     const int boxW = scale(64), numW = boxW + scale(6) + c.measure(L"/ 0000"), x0 = l.x0 + l.labelW + scale(8), x1 = std::min(colRight, x0 + scale(290)) - numW - scale(16), cy = y + l.rowH / 2;
@@ -308,6 +312,7 @@ void frameSlider(draw::Canvas& c, const kitpaint::FormLayout& l, int y, int colR
 #include "sdl_data_art.inc"  // a mod's graphics
 #include "sdl_data_sounds.inc"  // a mod's sounds
 #include "sdl_data_wires.inc"  // a mod's wireframes
+#include "sdl_data_interface.inc"  // a mod's cursors, resource icons and player colors
 #include "sdl_data_overlays.inc"  // a mod's overlay positions
 
 kitpaint::FormLayout sdlFormLayout() { return kitpaint::formLayout(gSdlDataForm.width()); }
@@ -1001,6 +1006,8 @@ bool sdlPaintExtraTab(draw::Canvas& c, int& y) {
     else if (dataState().datTab == scriptsTab()) sdlPaintScriptsForm(c, y);
     else if (dataState().datTab == iconsTab()) sdlPaintIconsForm(c, y);
     else if (dataState().datTab == wiresTab()) sdlPaintWiresForm(c, y);
+    else if (dataState().datTab == interfaceTab()) sdlPaintInterfaceForm(c, y);
+    else if (dataState().datTab == colorsTab()) sdlPaintColorsForm(c, y);
     return true;
 }
 
