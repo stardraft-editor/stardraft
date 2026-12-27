@@ -753,6 +753,25 @@ bool UiTexts::write(Bytes& out, std::string& error) const {
     return true;
 }
 
+bool uiAnimationPlaces(const Bytes& file, std::map<std::string, UiRect>& out, std::string& error) {
+    std::string text(file.begin(), file.end());
+    if (text.starts_with("\xEF\xBB\xBF")) text.erase(0, 3);
+    if (text.size() > kMaxFile) return error = "The file is too large.", false;
+    NodeReader r{text};
+    Node root;
+    if (!r.file(root)) return error = r.error, false;
+    const Node* list = root.get("flc");
+    if (!list || list->type != Node::Type::Object) return error = "The list of animations is missing.", false;
+    for (const NodeField& f : list->fields) {
+        const Node& v = list->items[f.value];
+        if (v.items.size() != 4 || std::any_of(v.items.begin(), v.items.end(), [](const Node& n) { return n.type != Node::Type::Number || !(n.n >= kMin && n.n <= kMax); })) continue;
+        std::string name = f.name;
+        for (char& c : name) c = c == '/' ? '\\' : char(std::tolower(static_cast<unsigned char>(c)));
+        out[name] = {int(v.items[0].n), int(v.items[1].n), int(v.items[2].n), int(v.items[3].n)};
+    }
+    return true;
+}
+
 // --- The screens' names --------------------------------------------------------------------------------------------------------
 
 const std::vector<UiScreenName>& uiKeyScreens() {

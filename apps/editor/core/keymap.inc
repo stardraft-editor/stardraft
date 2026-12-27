@@ -110,7 +110,7 @@ constexpr MenuKeyId kMenuKeyIds[] = {
     {ID_DATA_ENTRY, "view.data.entry"}, {ID_DATA_TABLE, "view.data.table"}, {ID_VIEW_TRIGCODE, "view.triggers.codePane"},
     {ID_VIEW_KIT, "view.controlKit"},
     {ID_WS_MAP, "workspace.map"}, {ID_WS_DATA, "workspace.data"}, {ID_WS_TRIGGERS, "workspace.triggers"}, {ID_WS_BRIEFING, "workspace.briefing"},
-    {ID_WS_FILES, "workspace.assets"}, {ID_WS_PROJECT, "workspace.project"}, {ID_WS_HELP, "workspace.help"},
+    {ID_WS_FILES, "workspace.assets"}, {ID_WS_PROJECT, "workspace.project"}, {ID_WS_HELP, "workspace.help"}, {ID_WS_SCREENS, "workspace.screens"},
     {ID_SCEN_CLASSIC, "workspace.mapData"}, {ID_SCEN_CLASSICTRIG, "workspace.classicTriggers"}, {ID_SCEN_PROPS, "workspace.properties"},
     {ID_SNAP_UNITS, "options.units.snap"}, {ID_OPT_SNAPBUILDINGS, "options.units.snapBuildings"}, {ID_OPT_STRICT, "options.units.placeFits"},
     {ID_OPT_SNAPVALID, "options.units.placeNearest"}, {ID_OPT_ILLEGAL, "options.units.placeAnywhere"}, {ID_OPT_STACK, "options.units.stack"},

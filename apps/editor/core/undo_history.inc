@@ -189,10 +189,12 @@ size_t dataMapStepsShown(bool redo) {
 // Data: the Players steps of the map first (Data's Undo takes them first), then the Data steps.
 UndoHistory aiScriptsHistory();  // (sdl_ai_scripts.inc)
 UndoHistory modPageHistory();  // (core/views_mod_page.inc)
+UndoHistory modScreensHistory();  // (core/views_mod_screens.inc)
 UndoHistory workspaceHistory() {
     UndoHistory h;
     if (gWorkspace == Workspace::AiScripts) return aiScriptsHistory();
     if (modPageShows()) return modPageHistory();
+    if (gWorkspace == Workspace::Screens) return modScreensHistory();
     if (gWorkspace == Workspace::Triggers) {
         if (!trigCanUndo(false) && !trigCanUndo(true)) return h;
         const auto& st = gTrigHist.steps;
@@ -236,9 +238,11 @@ std::vector<ListPickItem> historyItems(const UndoHistory& h, std::string& curren
 // status bar ("Undo: Add 3 units").
 std::wstring aiScriptsStepName(bool redo);  // (sdl_ai_scripts.inc)
 std::wstring modPageStepName(bool redo);  // (core/views_mod_page.inc)
+std::wstring modScreensStepName(bool redo);  // (core/views_mod_screens.inc)
 std::wstring workspaceNextStep(bool redo) {
     if (gWorkspace == Workspace::AiScripts) return aiScriptsStepName(redo);
     if (modPageShows()) return modPageStepName(redo);
+    if (gWorkspace == Workspace::Screens) return modScreensStepName(redo);
     if (gWorkspace == Workspace::Triggers) {
         if (!trigCanUndo(redo)) return {};
         const auto& st = gTrigHist.steps;

@@ -44,6 +44,9 @@ from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
+# The Screens page of a new mod, with the main menu and its pictures there.
+SCREENS_PAGE = ["--gamemod", "{newdir}", "--workspace", "screens", "--size", "1900x1050"] + ["--wait", "1000"] * 4
+
 # (name, arguments, needs): needs is "" (nothing), "data" (--install), "map" (--map and --install) or "project".
 # Dialog sizes are those of the dialogs on Windows at scale 1 (a map's dialog sets its own size).
 WORKSPACES = ["map", "data", "triggers", "assets", "project", "briefing", "files", "aiscripts", "props", "players",
@@ -1105,7 +1108,7 @@ CASES += [
     # with its undo step, then Ctrl+3 and Ctrl+B (nothing: a mod has no such workspace and no Build) and the export.
     ("mod-data", ["--gamemod", "{newdir}", "--data", "units:0"], "data"),
     ("mod-data-edit", ["--gamemod", "{newdir}", "--data", "units:0", "--click", "620,259", "--type", "50", "--key", "Enter",
-                       "--key", "Ctrl+Z", "--key", "Ctrl+Y", "--key", "Ctrl+7", "--key", "Ctrl+B", "--exportmod", "{newdir}-export"], "data"),
+                       "--key", "Ctrl+Z", "--key", "Ctrl+Y", "--key", "Ctrl+8", "--key", "Ctrl+B", "--exportmod", "{newdir}-export"], "data"),
     # A weapon's menu (right-click): Duplicate as new entry asks (Change files), extends the mod's files and adds weapon 131, whose
     # damage changes; then Undo of both (the extended files stay).
     ("mod-data-add", ["--gamemod", "{newdir}", "--data", "weapons:0", "--box", "0", "--click", "200,188:Menu4", "--click", "620,259", "--type", "77",
@@ -1182,6 +1185,22 @@ CASES += [
     # The Files page of a mod: a file found and shown; one extracted and put in the place of another; Reset, then Previous version; a file of
     # another kind (refused); a PNG for a .dds.
     # Folders open in the list, Back goes to the file before, the menu of a file, a text changed, and a video.
+    # The Screens page (SCR-220 to SCR-229): the main menu, "Collections" selected at 640,763, the padlock at 815,350.
+    ("mod-screens", SCREENS_PAGE + ["--click", "640,763"], "data"),
+    ("mod-screens-small", ["--gamemod", "{newdir}", "--workspace", "screens", "--modscreen", "gluRdyT", "--size", "1280x720"] + ["--wait", "1000"] * 4, "data"),
+    ("mod-screens-choice", ["--gamemod", "{newdir}", "--workspace", "screens", "--modscreen", "gluExpCmpgn", "--size", "1900x1050"] + ["--wait", "1000"] * 4, "data"),
+    ("mod-screens-match", ["--gamemod", "{newdir}", "--workspace", "screens", "--modscreen", "gamemenu", "--size", "1900x1050"] + ["--wait", "1000"] * 4, "data"),
+    ("mod-screens-sd", SCREENS_PAGE + ["--click", "1486,124"] + ["--wait", "1000"] * 3, "data"),
+    ("mod-screens-move", SCREENS_PAGE + ["--click", "640,763", "--drag", "640,763-660,700", "--key", "Up", "--key", "Shift+Right", "--wait", "900"], "data"),
+    ("mod-screens-resize", SCREENS_PAGE + ["--click", "640,763", "--drag", "742,777-790,800", "--wait", "300"], "data"),
+    ("mod-screens-undo", SCREENS_PAGE + ["--click", "640,763", "--drag", "640,763-660,700", "--key", "Del", "--key", "Ctrl+Z", "--key", "Ctrl+Z", "--key", "Ctrl+Y", "--wait", "300"], "data"),
+    ("mod-screens-text", SCREENS_PAGE + ["--click", "640,763", "--click", "1700,180", "--key", "Ctrl+A", "--type", "Typed", "--click", "30,190", "--wait", "300", "--click", "30,306", "--wait", "500"], "data"),
+    ("mod-screens-hide", SCREENS_PAGE + ["--click", "640,763", "--click", "1773,404", "--wait", "300"], "data"),
+    ("mod-screens-copy", SCREENS_PAGE + ["--click", "640,763", "--key", "Ctrl+C", "--click", "200,290", "--wait", "1000", "--wait", "1000", "--wait", "1000", "--key", "Ctrl+V", "--wait", "300"], "data"),
+    ("mod-screens-add", SCREENS_PAGE + ["--click", "1765,124", "--type", "Text", "--key", "Enter", "--wait", "300"], "data"),
+    ("mod-screens-picture", SCREENS_PAGE + ["--click", "815,350", "--click", "1730,161", "--type", "pcredit", "--key", "Enter"] + ["--wait", "500"] * 6, "data"),
+    ("mod-screens-replace", SCREENS_PAGE + ["--click", "815,350", "--pick", "{dotpng}", "--click", "1630,197"] + ["--wait", "500"] * 10, "data"),
+    ("mod-screens-reset", SCREENS_PAGE + ["--click", "640,763", "--drag", "640,763-660,700", "--wait", "300", "--click", "1410,124"] + ["--wait", "500"] * 4, "data"),
     ("mod-files-tree", ["--gamemod", "{newdir}", "--workspace", "files", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,188", "--click", "250,214", "--wait", "300"], "data"),
     ("mod-files-back", ["--gamemod", "{newdir}", "--workspace", "files", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,124", "--type", "terran marine.grp", "--click", "250,188", "--wait", "500", "--click", "250,124", "--key", "Ctrl+A", "--type", "terran ghost.grp", "--click", "250,188", "--wait", "500", "--click", "89,162", "--wait", "500"], "data"),
     ("mod-files-menu", ["--gamemod", "{newdir}", "--workspace", "files", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,124", "--type", "enus rez estt05.txt", "--rclick", "250,188", "--wait", "500"], "data"),
@@ -5255,6 +5274,16 @@ def check_mod_campaign(maps, texts, name, message=""):
     return check
 
 
+def check_screens(want, rows=None):
+    """The last state line of the Screens page has `want` (a regular expression), and the list has a dot at `rows` screens."""
+    def check(output):
+        last = re.findall(r"state: screens: \d+ rows, (\d+) of the mod; (.*)", output)
+        if not last or not re.search(want, last[-1][1]):
+            return f"screens state {last[-1:]} (not {want})"
+        return None if rows is None or int(last[-1][0]) == rows else f"{last[-1][0]} screens with a dot (not {rows})"
+    return check
+
+
 def check_campaign_list(output):
     """The mod's own mission list in its order: its first mission selected, moved down by one, and its race (SCR-98)."""
     last = re.findall(r"state: campaign: (\d+) missions.*?; list line (\d+)( hidden)? race (-?\d+); selected \"([^\"]*)\"", output)
@@ -7236,6 +7265,21 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "mod-files-edit": lambda o: None if re.search(r"files: all, 1 of the mod; .*EstT05\.txt\" \(mod", o) and "editing" in o else "the text is not in the mod",
           "mod-files-video": lambda o: None if re.search(r"tmafid00\.webm\".* video \d+x\d+ of \d+ frames, \d+ a second", o, re.I) else "no video",
           "mod-files-back": lambda o: None if re.search(r"open folders, back 0, forward 1, .*selected \"[^\"]*marine\.grp", o, re.I) else "not back at the file before",
+          "mod-screens": check_screens(r'gluMain\.ui\.json \(game\), 23 controls, HD, 11 pictures, 0 missing; selected FLCBTN 28 "gluMain-6" \[0,370,160,20\]', 0),
+          "mod-screens-small": check_screens(r"gluRdyT\.ui\.json \(game\), 21 controls, HD, 11 pictures, 0 missing"),
+          "mod-screens-choice": check_screens(r"gluExpCmpgn\.ui\.json \(game\), 14 controls, HD, 15 pictures, 0 missing"),
+          "mod-screens-match": check_screens(r"gamemenu\.ui\.json \(game\), 10 controls, HD, 12 pictures, 0 missing"),
+          "mod-screens-sd": check_screens(r"gluMain\.ui\.json \(game\), 23 controls, SD, 22 pictures, 0 missing"),
+          "mod-screens-move": check_screens(r'\(mod\).* 28 "gluMain-6" \[25,319,160,20\].*; step 2 of 2 "Move control"'),
+          "mod-screens-resize": check_screens(r'\(mod\).* 28 "gluMain-6" \[0,370,195,37\].*; step 1 of 1 "Resize control"'),
+          "mod-screens-undo": check_screens(r'\(mod\), 23 controls.*; step 1 of 2 "Move control"'),
+          "mod-screens-text": check_screens(r"\(game\), 23 controls.* text c<04>Typed;", 1),
+          "mod-screens-hide": check_screens(r'\(mod\).* 28 "gluMain-6" \[0,370,160,20\] hidden'),
+          "mod-screens-copy": check_screens(r'gluLoad\.ui\.json \(mod\).* selected FLCBTN -2 "gluMain-6".*"Paste control"'),
+          "mod-screens-add": check_screens(r'\(mod\), 24 controls.* LTEXT -2 "gluMain-100" \[240,228,160,24\] text Text'),
+          "mod-screens-picture": check_screens(r'\(mod\).* 12 pictures.* RECT 13 "glue\\mainmenu\\pcredit\.(?i:dds)"'),
+          "mod-screens-replace": lambda o: check_screens(r'\(game\).* RECT 13 "glue\\mainmenu\\Lock\.dds"')(o) or (None if "Replaced glue\\mainmenu\\Lock.dds" in o else "no message Replaced"),
+          "mod-screens-reset": check_screens(r'\(game\), 23 controls.*\[0,370,160,20\].*; step 2 of 2 "Reset screen"', 0),
           "mod-files-tree": lambda o: None if re.search(r"files: .*; 2 open folders", o) else "no two open folders",
           "mod-files-chk": lambda o: None if re.search(r"^click 680,188: 296 units, .*Opened scenario\.chk", o, re.M) else "the map file did not open", "map-reopen-format": check_reopen_format,
           "map-reopen-menu": check_reopen_menu, "newpage-format": check_newpage_format, "map-saveas-tab": check_saveas_tab, "map-undo-midstroke": check_undo_midstroke,

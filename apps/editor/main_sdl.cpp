@@ -804,6 +804,7 @@ int main(int argc, char** argv) {
         else if (a == "--pickmod") pickModArg = next();  // a folder: the banner's Modded StarCraft folder picks it, for a snapshot
         else if (a == "--pickinstall") pickInstallArg = next();  // a folder: the start page's Browse picks it (the folder dialog's answer), for a snapshot; "found": the folder that the search finds
         else if (a == "--mode") modeArg = next();  // a mode's name (units, terrain, doodads, sprites, locations), for a snapshot
+        else if (a == "--modscreen") gModScreens.selected = "rez\\" + next() + ".ui.json";  // the Screens page of a mod: which screen, for a snapshot
         else if (a == "--workspace") workspaceArg = next();  // a workspace's name (map, data, triggers, project...), for a snapshot
         else if (a == "--data") dataArg = next();  // tab:entry (units:0, images:239, strings:5): the Data workspace opens it, for a snapshot
         else if (a == "--trig") trigArg = next();  // root:index[:child...]: the Triggers workspace selects that node, for a snapshot
@@ -1133,6 +1134,7 @@ int main(int argc, char** argv) {
         registerWorkspaceView(kModPage, gSdlModPage);  // a game mod's Mod page (core/views_mod_page.inc)
         registerWorkspaceView(kModFiles, gSdlModFiles);  // and its Files page (core/views_mod_files.inc)
         registerWorkspaceView(kModCampaign, gSdlModCampaign);  // and its Campaign page (core/views_mod_campaign.inc)
+        registerWorkspaceView(Workspace::Screens, gSdlModScreens);  // and its Screens page (core/views_mod_screens.inc)
         registerWorkspaceView(Workspace::Triggers, gSdlTriggers);  // the Triggers workspace (sdl_triggers.inc)
         registerWorkspaceView(Workspace::AiScripts, gSdlAiScripts);  // the AI scripts workspace (sdl_ai_scripts.inc)
         registerWorkspaceView(Workspace::Help, gHelpWsView);  // the Help workspace (sdl_help.inc)

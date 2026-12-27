@@ -3,18 +3,24 @@
 
 #include "core/views_mod_files.inc"
 #include "core/views_mod_campaign.inc"
+#include "core/views_mod_screens.inc"
 
 ModFilesView gSdlModFiles;
 ModCampaignView gSdlModCampaign;
+ModScreensView gSdlModScreens;
+void modScreensFont(Bytes file) { stardraft::kit_sdl::setGameFont({file.begin(), file.end()}); }
+void modScreensCommand(int id) { gSdlModScreens.command(id), gSdlModScreens.invalidate(); }
+bool sdlModScreensCommit() { return gSdlModScreens.commit(); }
 bool modFileSoundReads(const Bytes& b) {
     SdlSound d;
     return decodeSdlSound(b, d);
 }
 void modFilesMenu(draw::View& from, draw::Point at, const MenuModel& items, std::function<void(int)> pick) { sdlPopupMenu(from, at, sdlModelItems(items, std::move(pick)), tr(L"File")); }
-void modFilesRepaint() { gSdlModFiles.invalidate(), gSdlModCampaign.invalidate(); }
+void modFilesRepaint() { gSdlModFiles.invalidate(), gSdlModCampaign.invalidate(), gSdlModScreens.invalidate(); }
 bool modFilesCommit() { return gSdlModFiles.commit(); }
 void modFilesForget(const stardraft::GameMod* mod) {
     if (mod && samePath(gModFiles.folder, mod->folder())) gSdlModFiles.forget();
+    if (mod && samePath(gModScreens.folder, mod->folder())) gSdlModScreens.forget();
 }
 bool sdlModCampaignCommit() { return gSdlModCampaign.commit(); }
 bool modFilePlays(const std::string& name) { return previewPlayingSdl("mod:" + name); }

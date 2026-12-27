@@ -99,6 +99,7 @@ bool gameModCommand(int id) {
     case ID_WS_FILES:    // (its Files page: core/views_mod_files.inc)
     case ID_WS_BRIEFING:  // (its Campaign page: core/views_mod_campaign.inc)
     case ID_WS_AISCRIPTS:
+    case ID_WS_SCREENS:  // (core/views_mod_screens.inc)
     case ID_DATA_TABLE:
     case ID_DATA_ENTRY:
     case ID_EDIT_UNDO:
@@ -119,12 +120,13 @@ bool gameModCommand(int id) {
     case ID_VIEW_CARBOT: return true;
     case ID_EDIT_CUT:
     case ID_EDIT_DUPLICATE:
-    case ID_EDIT_DELETE: return gWorkspace == Workspace::AiScripts;
+    case ID_EDIT_DELETE: return gWorkspace == Workspace::AiScripts || gWorkspace == Workspace::Screens;
     default: return !gCommandIds.count(id) /* the Map workspace's table */ && !mapCommand(id) && !projectOnlyCommand(id) && !classicOnlyCommand(id);
     }
 }
 bool commandInMode(int id) {
     if (activeGameMod()) return gameModCommand(id);
+    if (id == ID_WS_SCREENS) return false;
     if (id == ID_WS_AISCRIPTS && modMapScripts()) return true;  // (a Cosmonarchy map keeps AI scripts of its own: views_ai_scripts.inc)
     if (projectOnlyCommand(id)) return projectMode();
     // Map data (the unit, upgrade and tech settings) is for classic maps only; a project's map keeps those sections.
@@ -136,6 +138,7 @@ bool commandInMode(int id) {
 // Is the command enabled in a tab of that mode (the self-test checks the menus with it)?
 bool commandForMode(int id, bool project) {
     if (id == ID_WS_AISCRIPTS && !project && modMapScripts()) return true;  // (as commandInMode)
+    if (id == ID_WS_SCREENS) return false;
     return classicOnlyCommand(id) ? !project : !projectOnlyCommand(id) || project;
 }
 
