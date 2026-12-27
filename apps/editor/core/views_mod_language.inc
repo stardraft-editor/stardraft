@@ -51,7 +51,8 @@ bool modLanguageSet(const std::string& language) {
         return false;
     gModLanguage.chosen[mod->folder()] = language;
     std::string why;
-    if (!dataModLanguageChanged(why)) {
+    const bool noTexts = dataState().mod == mod && !dataExtras().textWhy.empty();  // (the Strings tab says why; the Screens page has its own texts)
+    if (!dataModLanguageChanged(why) && !noTexts) {
         std::string none;
         gModLanguage.chosen[mod->folder()] = was, dataModLanguageChanged(none);
         shellErrorBox(widen(why), tr(L"Could not read the texts of the language"));
