@@ -56,7 +56,7 @@ inline std::vector<std::wstring> listPickWords(const std::wstring& typed) {
     return words;
 }
 
-// The rows a search shows: each item whose label and section have every word, a heading before each new section.
+// The rows a search shows: each item whose label, detail and section have every word, a heading before each new section.
 struct ListPickRows {
     std::vector<int> shown;  // indices into the items; -1 - n: the section heading n
     std::vector<std::wstring> headings;
@@ -68,7 +68,7 @@ inline ListPickRows listPickRows(const std::vector<ListPickItem>& items, const s
     bool exact = false;  // (a typed number is an item's value: "16" finds the option 16, GitHub 382)
     const bool number = words.size() == 1 && !words[0].empty() && std::all_of(words[0].begin(), words[0].end(), [](wchar_t c) { return c >= L'0' && c <= L'9'; });
     for (size_t i = 0; i < items.size(); ++i) {
-        std::wstring hay = items[i].label + L" " + items[i].section;
+        std::wstring hay = items[i].label + L" " + items[i].detail + L" " + items[i].section;
         std::transform(hay.begin(), hay.end(), hay.begin(), ::towlower);
         bool ok = true;
         for (const auto& w : words) ok &= hay.find(w) != std::wstring::npos;
@@ -404,7 +404,9 @@ private:
             const int cs = scale(16), cx = r.right - scale(8) - cs;
             c.icon({cx, (r.top + r.bottom - cs) / 2, cx + cs, (r.top + r.bottom + cs) / 2}, int(UiIcon::Check), kAccent, cs);
         }
-        drawMatched(c, {x, r.top, r.right - scale(10) - checkW, r.bottom}, it.label, words_, kText);
+        const int right = r.right - scale(10) - checkW;
+        drawMatched(c, {x, r.top, right, r.bottom}, it.label, words_, kText);
+        if (const int dx = x + c.measure(tr(it.label)) + scale(10); !it.detail.empty() && dx < right) drawMatched(c, {dx, r.top, right, r.bottom}, it.detail, words_, kDim);
     }
 
     std::vector<ListPickItem> items_;

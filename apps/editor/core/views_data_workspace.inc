@@ -1,4 +1,4 @@
-// The Data workspace's top part (portable, core.inc): the strip of .dat tabs with their counts, the changed dots, the back
+// The Data workspace's top part (portable, core.inc): the strip of .dat tabs, the changed dots, the back
 // and forward arrows, the search box and the Changed toggle above the entry list, and the edge between the list and the
 // form. The container is one view (DataWorkspaceView) in a view window; the entry list, the form and the References panel
 // stay windows of their own, placed by the container (placeLists). The program (main.cpp: DataWorkspaceProgram) gives the
@@ -11,10 +11,8 @@ public:
     virtual ~DataWorkspaceHost() = default;
     virtual int tabCount() = 0;                    // the tabs: the .dat files, then the extra ones
     virtual std::wstring tabTitle(int tab) = 0;
-    virtual int tabEntryCount(int tab) = 0;        // the entries the tab lists (its count)
     virtual int tabChangedCount(int tab) = 0;      // the changed entries (a green dot when any)
     virtual int tabIcon(int tab) = 0;              // the tab's UI icon (apps/editor/res/ui_icons.h; -1: none)
-    virtual draw::FontDesc countFont() = 0;        // the font of the counts
     virtual int currentTab() = 0;
     virtual bool canBack() = 0;                    // back and forward have a place to go
     virtual bool canForward() = 0;
@@ -61,13 +59,12 @@ private:
 void DataTabsView::paint(draw::Canvas& c) {
     const int w = width(), top = height();
     c.fill({0, 0, w, top}, kBg);
-    // The .dat tabs: name and entry count; the open one underlined in the accent color. The layout (core/views_data.inc):
+    // The .dat tabs: icon and name; the open one underlined in the accent color. The layout (core/views_data.inc):
     // what fits before the back and forward arrows; this paint measures the text.
-    const draw::Font uiFont = c.font({draw::Face::Ui, 0}), smallFont = c.font(host_.countFont());
-    const draw::Font outer = c.setFont(uiFont);
+    const draw::Font outer = c.setFont(c.font({draw::Face::Ui, 0}));
     const int n = host_.tabCount();
-    std::vector<DataTabText> texts;
-    for (int i = 0; i < n; ++i) texts.push_back({c.measure(host_.tabTitle(i)), c.measure(std::to_wstring(host_.tabEntryCount(i)))});
+    std::vector<int> texts;
+    for (int i = 0; i < n; ++i) texts.push_back(c.measure(host_.tabTitle(i)));
     // Entry | Table before the arrows: two icons (the form's lines, the table's grid), the chosen one lit.
     const int kind = host_.viewKind();
     const int kindW = kind >= 0 ? scale(28) : 0;
@@ -77,8 +74,6 @@ void DataTabsView::paint(draw::Canvas& c) {
     boxes_.clear();
     for (int i = 0; i < n; ++i) {
         const std::wstring name = host_.tabTitle(i);
-        const std::wstring count = layout.showCounts ? std::to_wstring(host_.tabEntryCount(i)) : L"";
-        const int nameW = texts[size_t(i)].nameW;
         const int icon = layout.showIcons ? host_.tabIcon(i) : -1;
         const int iw = !layout.showIcons ? 0 : icon >= 0 ? scale(16) + scale(6) : scale(11);  // the tab's icon and the gap after it
         const auto [boxL, boxR] = layout.boxes[size_t(i)];
@@ -92,9 +87,6 @@ void DataTabsView::paint(draw::Canvas& c) {
         }
         if (icon >= 0) c.icon({r.left + scale(10), r.top, r.left + scale(10) + scale(16), r.bottom}, icon, on ? kAccent : hot ? kText : kDim, scale(16));
         c.text({r.left + scale(10) + iw, r.top, r.right, r.bottom}, name, on ? kAccent : hot ? kText : kDim, draw::kMiddle);
-        c.setFont(smallFont);
-        c.text({r.left + scale(14) + iw + nameW, r.top + scale(1), r.right, r.bottom}, count, kDim, draw::kMiddle);
-        c.setFont(uiFont);
         boxes_.push_back(r);
     }
     for (int k = 0; k < 2; ++k) {

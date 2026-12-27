@@ -361,12 +361,41 @@ void pickTarget(int step, int k, draw::Rect box) {
         s.setValue(target <= line ? line + 1 : line, k, label);  // (the label is a line of its own)
     }, step);
 }
+// A label of the user's own: before step `i`, and its rename and removal in its row.
+void labelChange(const std::function<bool(Steps&, std::string&)>& f, int step) {
+    std::string err;
+    Steps s = g.steps;
+    if (!f(s, err)) return setMessage(widen(err));
+    change([&](Steps& t) { t = s; }, step);
+}
+void addLabel() {
+    refresh();
+    int at = g.step >= 0 ? g.step : 0;
+    while (at < int(g.flow.size()) && (g.flow[size_t(at)].line < 0 || (at == 0 && g.flow[0].kind == Step::Label))) ++at;  // (after the animation's own)
+    if (!there(at)) return;
+    std::wstring name;
+    if (prompt(tr(L"New label"), name) && !name.empty())
+        labelChange([&](Steps& s, std::string& err) { return s.addLabel(g.flow[size_t(at)].line, narrow(name), err); }, at);
+}
+void renameLabel(int i) {
+    refresh();
+    if (!there(i) || g.flow[size_t(i)].kind != Step::Label) return;
+    const std::string was = g.flow[size_t(i)].op;
+    std::wstring name = widen(was);
+    if (prompt(tr(L"Rename label"), name) && !name.empty() && narrow(name) != was)
+        labelChange([&](Steps& s, std::string& err) { return s.renameLabel(was, narrow(name), err); }, i);
+}
+void removeLabel(int i) {
+    refresh();
+    if (!there(i) || g.flow[size_t(i)].kind != Step::Label) return;
+    labelChange([&, was = g.flow[size_t(i)].op](Steps& s, std::string& err) { return s.removeLabel(was, err); }, i);
+}
 void addStep(draw::Rect box) {
     refresh();
     std::vector<ListPickItem> items;
     for (int group = 0; group < int(std::size(kGroups)); ++group)
         for (const Words& w : kWords)
-            if (w.group == group && !stardraft::iscript::lastCommand(w.op)) items.push_back({tr(w.text), tr(kGroups[group]), w.op});
+            if (w.group == group && !stardraft::iscript::lastCommand(w.op)) items.push_back({tr(w.text), tr(kGroups[group]), w.op, {}, -1, widen(w.op)});
     std::string op;
     if (!sdlChoose(tr(L"Add step"), items, "", op, box)) return;
     std::vector<Value> kinds;
@@ -382,7 +411,7 @@ void pickLast(int step, draw::Rect box) {
     refresh();
     if (!there(step) || !last(g.flow[size_t(step)])) return;
     std::vector<ListPickItem> items;
-    for (const char* op : {"goto", "ignorerest", "end", "return"}) items.push_back({tr(wordsOf(op)->text), L"", op});
+    for (const char* op : {"goto", "ignorerest", "end", "return"}) items.push_back({tr(wordsOf(op)->text), L"", op, {}, -1, widen(op)});
     std::string op;
     const Step now = g.flow[size_t(step)];
     if (!sdlChoose(tr(L"Last step"), items, now.op, op, box) || op == now.op) return;
@@ -519,6 +548,11 @@ void paintSteps(draw::Canvas& c, const kitpaint::FormLayout& l, int& y) {
         const draw::Rect name{nameX, y, cell(first).left - scale(4), y + rowH};  // (a name goes over the empty cells beside it)
         const draw::Font of = c.setFont(raw ? c.font({draw::Face::Mono}) : c.font({draw::Face::Ui}));
         c.text(name, label ? labelText(s.op) : s.kind == Step::GoesOn ? std::wstring(tr(L"Continue")) : raw ? lineText(s) : std::wstring(tr(w->text)), label ? kDim : kText, draw::kMiddle | draw::kEllipsis);
+        if (w && !raw) {  // the command's own name, where there is room for it
+            const std::wstring op = widen(s.op);
+            const int ox = name.left + c.measure(tr(w->text)) + scale(8);
+            if (ox + c.measure(op) <= name.right) c.text({ox, name.top, name.right, name.bottom}, op, kDim, draw::kMiddle);
+        }
         c.setFont(of);
         if (s.kind == Step::GoesOn) {
             draw::Rect q = cell(ColTo);
@@ -551,7 +585,10 @@ void paintSteps(draw::Canvas& c, const kitpaint::FormLayout& l, int& y) {
             const draw::Rect q = cell(ColDo);
             const int ax = q.right - 2 * iw, ay = y + (rowH - iw) / 2;
             const draw::Rect one{ax, ay, ax + iw, ay + iw}, two{ax + iw, ay, ax + 2 * iw, ay + iw};
-            if (end) sdlx::iconButton(c, two, UiIcon::Replace, [i, r] { pickLast(i, r); }, tr(L"Change the last step"));
+            if (label) {
+                sdlx::iconButton(c, one, UiIcon::Edit, [i] { renameLabel(i); }, tr(L"Rename label"));
+                sdlx::iconButton(c, two, UiIcon::Close, [i] { removeLabel(i); }, tr(L"Remove label"), kitpaint::Tone::Danger);
+            } else if (end) sdlx::iconButton(c, two, UiIcon::Replace, [i, r] { pickLast(i, r); }, tr(L"Change the last step"));
             else if (raw) sdlx::iconButton(c, one, UiIcon::Edit, [i] { editRaw(i); }, tr(L"Edit step"));
             else if (list) sdlx::iconButton(c, one, UiIcon::Add, [i] { changeSounds(i, 0, true); }, tr(L"Add sound"));
             else if (!label) sdlx::iconButton(c, one, UiIcon::Duplicate, [i] {
@@ -737,6 +774,7 @@ void sdlScriptTab(int by) {
     if (const int step = some ? commandAt(n) : -1; step >= 0) typeValue(step, b.value);
 }
 // What the tab shows, for a test.
+std::string sdlScriptTextState();  // (sdl_script_text.inc)
 std::string sdlScriptsState() {
     using namespace scriptsview;
     refresh();
@@ -747,10 +785,14 @@ std::string sdlScriptsState() {
         for (const std::string& a : one.args) s += " " + a;
     }
     const DataModel& d = dataState();
-    return s + "; " + std::to_string(d.history.undo.size()) + " undo steps, " + std::to_string(d.history.redo.size()) + " redo steps";
+    return s + "; " + std::to_string(d.history.undo.size()) + " undo steps, " + std::to_string(d.history.redo.size()) + " redo steps; " + sdlScriptTextState();
 }
 
 DataPicturesHost& sdlPicturesHost();  // (sdl_data.inc: the form's host)
+void sdlScriptTextRefresh(int id, int line);  // (sdl_script_text.inc)
+void sdlScriptStepNone() { scriptsview::g.step = -1; }
+bool sdlScriptTextShown();
+std::string sdlScriptTextState();
 void sdlPaintScriptsForm(draw::Canvas& c, int& y) {
     using namespace scriptsview;
     const kitpaint::FormLayout l = sdlFormLayout();
@@ -807,7 +849,7 @@ void sdlPaintScriptsForm(draw::Canvas& c, int& y) {
                 if (g.steps.start(a).empty()) play(0);
             }, tr(L"Remove animation from IScript"), kitpaint::Tone::Danger);
         const std::wstring text = tr(L"Edit as text");
-        sdlx::smallButton(c, std::max(bx + bw + scale(12) + iw, l.colRight - c.measure(text) - scale(20)), y - l.rowH, l.rowH, text, [id] { dataScriptEdit(id); });
+        if (!sdlScriptTextShown()) sdlx::smallButton(c, std::max(bx + bw + scale(12) + iw, l.colRight - c.measure(text) - scale(20)), y - l.rowH, l.rowH, text, [id] { dataScriptEdit(id); });
     }
     y += scale(8);
     y = kitpaint::drawSectionHeader(c, l.x0, l.colRight, y, l.rowH, tr(L"Steps"));
@@ -826,8 +868,10 @@ void sdlPaintScriptsForm(draw::Canvas& c, int& y) {
         y += l.rowH;
     }
     paintSteps(c, l, y);
+    sdlScriptTextRefresh(id, there(g.step) ? g.flow[size_t(g.step)].line + 1 : 0);
     const int addY = y + scale(4);
     sdlx::smallButton(c, l.x0, addY, l.rowH, tr(L"Add step"), [x0 = l.x0, addY, h = l.rowH] { addStep({x0, addY, x0 + scale(280), addY + h}); });
+    sdlx::smallButton(c, l.x0 + c.measure(tr(L"Add step")) + scale(28), addY, l.rowH, tr(L"Add label"), [] { addLabel(); }, tr(L"Add a label before the selected step"));
     y = addY + l.rowH + scale(14);
     if (l.twoCol) y = std::max(y, py);
     else if (g.image >= 0) y = frames(y);

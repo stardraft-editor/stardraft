@@ -1429,7 +1429,7 @@ void sdlCommandShot(const std::string& name) {
                                                          {"options.unitsnap", ID_SNAP_UNITS},  // (Options > Units > Snap units to the grid)
                                                          {"options.stack", ID_OPT_STACK},  // (Options > Units > Can be on top of others)
                                                          {"options.tinticons", ID_OPT_TINTICONS},
-                                                         {"mod.start", ID_GAMEMOD_START}, {"mod.makeProgram", ID_GAMEMOD_PACK}, {"mod.downloadSamase", ID_GAMEMOD_LOADER}, {"mod.newMap", ID_GAMEMOD_NEWMAP}, {"mod.show", ID_GAMEMOD_SHOW},  // (File > Mod)
+                                                         {"mod.new", ID_GAMEMOD_NEW}, {"mod.start", ID_GAMEMOD_START}, {"mod.makeProgram", ID_GAMEMOD_PACK}, {"mod.downloadSamase", ID_GAMEMOD_LOADER}, {"mod.newMap", ID_GAMEMOD_NEWMAP}, {"mod.show", ID_GAMEMOD_SHOW},  // (File > Mod)
                                                          {"options.diagnostics", ID_OPT_DIAGNOSTICS},  // (Program options > Appearance > Unit icons)
                                                          {"view.pie", ID_PIE_PALETTE}};  // (View > Terrain pie palette)
     int id = -1;

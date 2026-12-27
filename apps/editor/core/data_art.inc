@@ -245,6 +245,7 @@ struct DataModIcons {
     std::pair<std::wstring, int> of{L"-", -1};
     stardraft::DdsGrp mod, game;
     std::map<int, Sprite> pictures;
+    std::set<int> changed;  // the icons with a picture of the mod
 };
 DataModIcons gDataModIcons;
 const DataModIcons* dataModIcons() {
@@ -258,6 +259,8 @@ const DataModIcons* dataModIcons() {
         Bytes b;
         if (art.hasIcons() && (!art.readIcons(2, i.mod, from, err) || !shellState().data.readFile("HD2\\unit\\cmdicons\\cmdicons.dds.grp", b, err) || !i.game.read(b, err)))
             i.mod = {}, shellLogLine(widen(err));
+        for (size_t k = 0; k < i.mod.frames.size(); ++k)
+            if (k >= i.game.frames.size() || i.game.frames[k].dds != i.mod.frames[k].dds) i.changed.insert(int(k));
     }
     return i.mod.frames.empty() ? nullptr : &i;
 }
@@ -271,7 +274,7 @@ int dataIconCount() {
 const Sprite* dataModIcon(int icon) {
     const DataModIcons* i = dataModIcons();
     if (!i || icon < 0 || icon >= int(i->mod.frames.size())) return nullptr;
-    if (icon < int(i->game.frames.size()) && i->game.frames[size_t(icon)].dds == i->mod.frames[size_t(icon)].dds) return nullptr;
+    if (!i->changed.count(icon)) return nullptr;
     auto [it, fresh] = gDataModIcons.pictures.try_emplace(icon);
     if (fresh) {
         stardraft::ArtPicture p = i->mod.picture(icon);
@@ -279,6 +282,33 @@ const Sprite* dataModIcon(int icon) {
         it->second.rgba = std::move(p.rgba);
     }
     return it->second.width ? &it->second : nullptr;
+}
+const std::set<int>& dataIconsChanged() {
+    static const std::set<int> none;
+    const DataModIcons* i = dataModIcons();
+    return i ? i->changed : none;
+}
+std::wstring dataIconName(int icon) {
+    const auto& names = DatSchema::entryNames("icons");
+    return icon >= 0 && icon < int(names.size()) ? widen(names[size_t(icon)]) : std::wstring(tr(L"New icon"));
+}
+// A new icon with the picture of `from`. Its number (-1: `why`).
+int dataIconCopy(int from, std::wstring& why) {
+    if (!dataArtOn() || !gDataArt.doing.empty()) return why = tr(L"Could not add an icon"), -1;
+    const stardraft::ModArt art(shellState().data, dataState().mod->folder());
+    stardraft::DdsGrp g;
+    stardraft::ModArt::From is;
+    std::string error;
+    int to = -1;
+    if (art.readIcons(4, g, is, error)) {
+        const stardraft::ArtPicture p = g.picture(from);
+        to = int(g.frames.size());
+        if (p.empty()) error = "the icon has no picture", to = -1;
+        else if (!art.setIcon(to, p, error)) to = -1;
+    }
+    if (to < 0) return why = std::wstring(tr(L"Could not add an icon")) + L": " + widen(error), -1;
+    gDataArt.stamp.clear(), dataArtChanged();
+    return to;
 }
 // `icon` -1: a new one. Returns its number (-1: `error`).
 int dataIconImport(int icon, const fs::path& png, std::string& error) {

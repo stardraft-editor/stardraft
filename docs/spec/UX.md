@@ -59,6 +59,8 @@ list is shorter than those documents, they give the details; where they do not a
   first.
 - UX-32: Symbols are icons from the icon atlas (`tools/icongen`), at the nearest size. Never a glyph font and never
   a stretched bitmap.
+- UX-82: No text is smaller than `draw::kMinTextPx` (14 pixels of line height at 100% scale). Only text that grows and shrinks with a zoomed picture
+  (`FontDesc::zoomed`: notes on the map, the briefing's picture, zoomed trigger blocks) can be smaller.
 - UX-33: Colors come from the theme tokens (`apps/editor/core/colors.inc`), never fixed values in a control. Color
   never gives a meaning alone: a text, an icon or a tooltip gives it too. (Brand colors of a third party, such as the
   Join Discord button, are the exception.)

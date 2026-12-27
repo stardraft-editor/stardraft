@@ -255,7 +255,7 @@ struct Dock {
     bool folded[2] = {};  // a side bar is a strip of icons; a click on one opens it over the map
     bool minimapHidden = false;  // View > Panels > Minimap off: its side has the panel only (GitHub feedback #127)
     bool inspectorHidden = false;  // View > Panels > Inspector
-    int leftW = 280, rightW = 280, dataListW = 300;    // column widths, 96-dpi pixels; drag their edges
+    int leftW = 280, rightW = 280, dataListW = 300, scriptTextW = 400;    // column widths, 96-dpi pixels; drag their edges
     bool triggerCode = false;                          // the Triggers workspace's code pane is shown
     int triggerCodeW = 0;                              // its width, 96-dpi pixels (0: 2/5 of the workspace); drag its edge
     bool triggersCompact = false;                      // the trigger pane's rows are close together (TRG-206)

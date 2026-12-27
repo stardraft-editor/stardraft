@@ -27,11 +27,11 @@ at its start.
   has the Map data page.
 - DAT-2: With no project or game mod open, no table loads. The form shows no entry and the References panel shows nothing.
 - DAT-3: The tabs are the ten .dat files in this order: Units, Weapons, Flingy, Sprites, Images, Upgrades, Tech data,
-  Orders, SFX data, Port data. Then come Strings and Buttons (`datTitle`, `tabTitle` in `core/data_model.inc`).
-- DAT-4: A tab shows its icon, its name and its entry count. The count is the schema's: units 228, weapons 130, flingy
-  209, sprites 517, images 999, upgrades 61, tech data 44, orders 189, SFX data 1144, port data 220. Buttons has 250
+  Orders, SFX data, Portraits. Then come Strings and Buttons (`datTitle`, `tabTitle` in `core/data_model.inc`).
+- DAT-4: A tab shows its icon and its name, not its number of entries. The entries are the schema's: units 228, weapons 130, flingy
+  209, sprites 517, images 999, upgrades 61, tech data 44, orders 189, SFX data 1144, portraits 220. Buttons has 250
   sets. Strings has as many entries as stat_txt.tbl has strings.
-- DAT-5: When the tabs do not fit before the arrows, the strip drops the counts first, then the icons
+- DAT-5: When the tabs do not fit before the arrows, the strip drops the icons
   (`dataTabLayout`).
 - DAT-6: A tab with at least one changed entry shows a green dot.
 - DAT-7: A tab remembers its open entry. A tab switch brings back that entry and puts the list and the form at the top.
@@ -257,7 +257,7 @@ at its start.
 - DAT-81: An Images entry has an image player: the animation as its iscript runs it, one step every 42 ms, with
   transport buttons, a facing dial, a list of the animations and a timeline. It shows draw functions (cloak, shadow,
   warp, EMP, glow) as the game does.
-- DAT-82: A Port data entry shows its portrait, a video that plays at 10 frames a second. The files are read on the
+- DAT-82: An entry of Portraits shows its portrait, a video that plays at 10 frames a second. The files are read on the
   main thread and the videos are decoded on another thread. The last 8 portraits stay decoded.
 - DAT-83: An SFX data entry has a sound player (play, pause, a waveform with the part that has played, the time) and
   a play button on each sound reference. All of this sound goes through the program's one playback device (AST-18).

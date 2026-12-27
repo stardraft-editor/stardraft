@@ -57,6 +57,12 @@ DatTable* datTable(int tab) { return tab >= 0 && tab < int(dataState().tables.si
 int stringsTab();
 int buttonsTab();
 int scriptsTab();
+int iconsTab();
+int dataIconCount();  // (core/data_art.inc, and these)
+const std::set<int>& dataIconsChanged();
+std::wstring dataIconName(int icon);
+int dataIconCopy(int from, std::wstring& why);
+bool dataArtOn();
 
 DatTable* curTable() { return datTable(dataState().datTab); }
 
@@ -65,6 +71,7 @@ int datTabOf(const std::string& dat) {
     if (dat == "strings") return stringsTab();
     if (dat == "buttons") return buttonsTab();
     if (dat == "iscript") return dataState().mod ? scriptsTab() : -1;
+    if (dat == "icons") return dataState().mod ? iconsTab() : -1;
     for (size_t i = 0; i < all.size(); ++i)
         if (all[i].name == dat) return int(i);
     return -1;
@@ -82,7 +89,8 @@ int datTabCount() { return int(DatSchema::all().size()); }
 int stringsTab() { return datTabCount(); }
 int buttonsTab() { return datTabCount() + 1; }
 int scriptsTab() { return datTabCount() + 2; }  // (a mod's only: core/data_scripts.inc)
-int dataTabCount() { return datTabCount() + (dataState().mod ? 3 : 2); }
+int iconsTab() { return datTabCount() + 3; }    // (a mod's only: the command icons, core/data_art.inc)
+int dataTabCount() { return datTabCount() + (dataState().mod ? 4 : 2); }
 bool extraTab(int tab) { return tab >= datTabCount(); }
 
 fs::path extrasFile(const EudProject& pr, int k) {
@@ -332,7 +340,7 @@ bool dataLoadFailed() {
 }
 
 std::string dataTabName(int tab) {
-    return tab == stringsTab() ? "strings" : tab == buttonsTab() ? "buttons" : tab == scriptsTab() ? "iscript" : tab >= 0 && tab < datTabCount() ? DatSchema::all()[size_t(tab)].name : "";
+    return tab == stringsTab() ? "strings" : tab == buttonsTab() ? "buttons" : tab == scriptsTab() ? "iscript" : tab == iconsTab() ? "icons" : tab >= 0 && tab < datTabCount() ? DatSchema::all()[size_t(tab)].name : "";
 }
 
 void dataLoadForProject();
@@ -397,6 +405,7 @@ std::wstring tabTitle(int tab) {
     if (tab == stringsTab()) return L"Strings";
     if (tab == buttonsTab()) return L"Buttons";
     if (tab == scriptsTab()) return L"IScript";
+    if (tab == iconsTab()) return L"Icons";
     return tab >= 0 && tab < datTabCount() ? datTitle(DatSchema::all()[size_t(tab)].name) : L"";
 }
 // A tab's icon (the Data group of the UI icons).
@@ -411,6 +420,7 @@ UiIcon datIcon(const std::string& dat) {
 UiIcon tabIcon(int tab) {
     if (tab == stringsTab()) return UiIcon::DatStrings;
     if (tab == buttonsTab()) return UiIcon::DatButtons;
+    if (tab == iconsTab()) return UiIcon::Grid;
     return tab >= 0 && tab < datTabCount() ? datIcon(DatSchema::all()[size_t(tab)].name) : UiIcon::Data;
 }
 bool dataScriptsOn();  // (core/data_scripts.inc, and these)
@@ -421,6 +431,7 @@ int tabEntries(int tab) {
     if (tab == stringsTab()) return dataState().mod && !dataExtras().strings.mod() ? 0 : dataExtras().strings.count() + 1;
     if (tab == buttonsTab()) return dataState().mod && !dataExtras().modWhy.empty() ? 0 : dataExtras().buttons.count();
     if (tab == scriptsTab()) return dataScriptsOn() ? dataExtras().scripts.text().freeId() : 0;  // (some numbers have no script: dataListShown leaves them out)
+    if (tab == iconsTab()) return dataArtOn() ? dataIconCount() : 0;
     return tab >= 0 && tab < datTabCount() ? datEntries(DatSchema::all()[size_t(tab)].name) : 0;
 }
 int tabFirstEntry(int tab) { return tab == stringsTab() ? 1 : 0; }
@@ -428,6 +439,7 @@ int tabChangedCount(int tab) {
     if (tab == stringsTab()) return dataExtras().strings.changedCount();
     if (tab == buttonsTab()) return dataExtras().buttons.changedCount();
     if (tab == scriptsTab()) return int(dataScriptsChanged().size());
+    if (tab == iconsTab()) return int(dataIconsChanged().size());
     const DatTable* t = datTable(tab);
     return t ? t->changedCount() : 0;
 }
@@ -536,6 +548,7 @@ bool tabEntryChanged(int tab, int e) {
     if (tab == stringsTab()) return e >= 1 && dataExtras().strings.changed(e - 1);
     if (tab == buttonsTab()) return e >= 0 && e < dataExtras().buttons.count() && dataExtras().buttons.changed(e);
     if (tab == scriptsTab()) return dataScriptsChanged().count(e) > 0;
+    if (tab == iconsTab()) return dataIconsChanged().count(e) > 0;
     const DatTable* t = datTable(tab);
     bool req = false;
     if (t) {
@@ -549,6 +562,7 @@ std::wstring tabEntryName(int tab, int e) {
     if (tab == stringsTab()) return statString(e);
     if (tab == buttonsTab()) return buttonSetName(e);
     if (tab == scriptsTab()) return dataScriptName(e);
+    if (tab == iconsTab()) return dataIconName(e);
     const DatTable* t = datTable(tab);
     return t ? datEntryName(t->schema().name, e) : L"";
 }
@@ -772,7 +786,7 @@ const std::vector<DataRef>& dataRefs(const std::string& dat, int e) {
             for (const auto& f : t->schema().fields) {
                 if (dat == "buttons" && datReserved(sc.name, i)) continue;
                 // The selection circle is a number from image 561 on, not an image: it points nowhere here.
-                if ((dat == "iscript" ? fieldRefDat(f) : f.ref) != dat || !f.covers(i) || f.name == "Sel.Circle Image" || int(t->value(f, i)) != e) continue;
+                if ((dat == "iscript" || dat == "icons" ? fieldRefDat(f) : f.ref) != dat || !f.covers(i) || f.name == "Sel.Circle Image" || int(t->value(f, i)) != e) continue;
                 if (sc.name == dat && i == e) continue;
                 if (refs.empty() || refs.back().dat != sc.name || refs.back().entry != i) refs.push_back({sc.name, i, {}});
                 refs.back().via.push_back(f.name);
@@ -815,6 +829,7 @@ const std::vector<DataRef>& dataRefs(const std::string& dat, int e) {
                 }
         for (int b = 0; b < dataExtras().buttons.count(); ++b)
             for (const Button& btn : dataExtras().buttons.set(b)) {
+                if (dat == "icons" && btn.icon == e) add("buttons", b, "Icon");
                 const ButtonFunctionDef* c = ButtonSets::condition(btn.condition);
                 const ButtonFunctionDef* a = ButtonSets::action(btn.action);
                 const bool opens = dataState().mod && dat == "buttons" && a && a->arg && a->arg == dat;  // (a unit's number: its set)
@@ -851,11 +866,14 @@ bool dataSaveTable(const DatTable& t, std::string& err) {
 }
 
 // A mod's .dat files in Samase's extended format, all of them, after a question `why` (Undo does not go back over it).
+// A mod with none of the files has nothing to lose: no question.
 bool modExtend(const std::wstring& why) {
     DataModel& d = dataState();
     bool any = false;
     if (d.mod->extendedGaps(&any).empty() && any) return true;
-    if (!shellAskYesNo(why, tr(L"Change the .dat files?"), tr(L"Change files"), tr(L"Cancel"))) return false;
+    const auto& set = stardraft::GameMod::extendedSet();
+    const bool own = std::any_of(set.begin(), set.end(), [&](const std::string& n) { return d.mod->has("arr", n + ".dat"); });
+    if (own && !shellAskYesNo(why, tr(L"Change the .dat files?"), tr(L"Change files"), tr(L"Cancel"))) return false;
     std::vector<DatTable*> tables;
     for (const auto& x : d.tables) tables.push_back(x.get());
     std::string err;
@@ -970,6 +988,12 @@ int dataAddEntry(int u) {
         const int to = dataScriptAdd(u, why);
         if (to < 0) return setMessage(why), shellLogLine(why), -1;
         dataSaveChange();
+        return to;
+    }
+    if (d.datTab == iconsTab()) {
+        std::wstring why;
+        const int to = dataIconCopy(u, why);
+        if (to < 0) setMessage(why), shellLogLine(why);
         return to;
     }
     DatTable* t = curTable();

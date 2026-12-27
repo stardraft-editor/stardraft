@@ -4,12 +4,16 @@
 // files; each result comes back on the program's thread (shellPost).
 
 #include "stardraft/mod_files.h"
+#include "stardraft/portraits.h"
 
 void modFilePlay(const std::string& name);       // (sdl_mod_files.inc: play the sound, or stop it)
 bool modFilePlays(const std::string& name);
 void modFilesRepaint();
+bool modFilesCommit();  // (sdl_mod_files.inc: a text being typed goes into its file)
 void modCampaignWait();  // (views_mod_campaign.inc)
 void modMapEdit(const std::string& to, const std::string& from);
+bool modMissionBusy(const fs::path& file);
+void modFilesMenu(draw::View& from, draw::Point at, const MenuModel& items, std::function<void(int)> pick);  // (sdl_mod_files.inc)
 
 struct ModFilesState {
     struct Shown {  // what the page has of the selected file
@@ -18,6 +22,7 @@ struct ModFilesState {
         bool mod = false, old = false;  // whose file it is; the mod has a version before
         std::shared_ptr<const Bytes> bytes;
         stardraft::GameFilePicture picture;
+        std::shared_ptr<const stardraft::PortraitVideo> video;
         std::vector<std::wstring> lines;
         std::string error;
     };
@@ -30,7 +35,8 @@ struct ModFilesState {
     std::chrono::steady_clock::time_point looked;
     bool listed = false, listing = false, reading = false;
     int rev = 0;                         // counts the lists: the shown file is read again
-    std::string at;                      // the open folder: "unit\terran\", in lower case ("": the first one)
+    std::set<std::string> opened;        // the open folders: "unit\terran\", in lower case
+    std::vector<std::string> back, forward;  // the files selected before, and those that Back came from
     std::wstring filter;
     bool modOnly = false;
     std::string selected;
@@ -65,7 +71,7 @@ bool modFilesList() {
     const stardraft::GameMod* mod = activeGameMod();
     if (!mod || !shellState().data.isOpen()) return false;
     if (s.folder != mod->folder() && !s.listing && s.doing.empty()) {
-        s.folder = mod->folder(), s.files.clear(), s.keys.clear(), s.stamp.clear(), s.at.clear(), s.selected.clear(), s.now.reset(), s.listed = false;
+        s.folder = mod->folder(), s.files.clear(), s.keys.clear(), s.stamp.clear(), s.opened.clear(), s.back.clear(), s.forward.clear(), s.selected.clear(), s.now.reset(), s.listed = false;
         s.looked = {}, ++s.rev;
     }
     const auto t = std::chrono::steady_clock::now();
@@ -95,6 +101,7 @@ const stardraft::ModFolderFiles::Entry* modFileEntry(const std::string& name) {
     return it != gModFiles.keys.end() && *it == modFileLower(name) ? &gModFiles.files[size_t(it - gModFiles.keys.begin())] : nullptr;
 }
 
+constexpr size_t kModVideoBytes = size_t(400) << 20;  // (the pictures of a long video would fill the memory)
 // The selected file; nullptr: it is being read. (The one before stays while another frame of it is read.)
 std::shared_ptr<ModFilesState::Shown> modFileShown() {
     ModFilesState& s = gModFiles;
@@ -117,7 +124,12 @@ std::shared_ptr<ModFilesState::Shown> modFileShown() {
             }
             const auto kind = stardraft::gameFileKind(name);
             if (l->bytes && kind == stardraft::GameFileKind::Picture) stardraft::gameFilePicture(*data, name, *l->bytes, image, frame, l->picture, l->error);
-            else if (l->bytes && kind != stardraft::GameFileKind::Sound) {
+            else if (l->bytes && kind == stardraft::GameFileKind::Video) {
+                auto v = was && was->video ? nullptr : std::make_shared<stardraft::PortraitVideo>();
+                const bool smk = modFileLower(name).ends_with(".smk");
+                if (!v) l->video = was->video;
+                else if (smk ? stardraft::decodeSmacker(*l->bytes, *v, l->error) : stardraft::decodeWebm(*l->bytes, *v, l->error, kModVideoBytes)) l->video = v;
+            } else if (l->bytes && kind != stardraft::GameFileKind::Sound) {
                 const std::string t = stardraft::gameFileText(name, *l->bytes);
                 for (size_t p = 0; p < t.size() && l->lines.size() < 50000;) {
                     const size_t e = std::min(t.find('\n', p), t.size());
@@ -142,13 +154,39 @@ std::shared_ptr<ModFilesState::Shown> modFileShown() {
 void modFileSelect(const std::string& name) {
     ModFilesState& s = gModFiles;
     if (s.selected == name) return;
+    modFilesCommit();
+    if (!s.selected.empty()) s.back.push_back(s.selected);
+    s.forward.clear();
     s.selected = name, s.image = s.frame = 0, s.now.reset();
 }
 
+bool modFileIsMap(const std::string& name) {
+    const std::string n = modFileLower(name);
+    return n.ends_with(".chk") || n.ends_with(".scx") || n.ends_with(".scm");
+}
+// After a change of the mod's file `name`: all that has the file open reads it again.
+void modFileDone(bool ok, const std::string& error, const std::string& name, const std::wstring& done, const fs::path& folder) {
+    ModFilesState& s = gModFiles;
+    s.looked = {}, s.stamp.clear(), ++s.rev;
+    if (ok) {
+        setMessage(done);
+        // (the pages that have the file open read it again; their undo steps are of the file before)
+        const std::string n = modFileLower(name);
+        const stardraft::GameMod* mod = activeGameMod();
+        if (mod && mod->folder() == folder && (n.starts_with("arr\\") || n.starts_with("scripts\\") || n.starts_with("samase\\") || n.ends_with("stat_txt.json") || n.ends_with(".fgp") || n.ends_with(".tbl"))) dataReloadMod();
+        else if (mod && mod->folder() == folder && stardraft::gameFileKind(name) == stardraft::GameFileKind::Overlay) dataOverlaysForget();
+        dataArtChanged();
+        if (dataState().mod && dataState().mod != mod && dataState().mod->folder() == folder) dataState().tables.clear();  // (its tab is not in front: read again when it is)
+    } else {
+        shellErrorBox(widen(error), tr(L"Could not change the file"));
+    }
+    modFilesRepaint();
+}
 // A change of the mod's file `name`, on a worker. Then what shows of it is read again.
 void modFileRun(const std::wstring& doing, const std::string& name, std::function<bool(const stardraft::ModFolderFiles&, const GameData&, std::string& error)> work, const std::wstring& done) {
     ModFilesState& s = gModFiles;
     if (!s.doing.empty() || s.folder.empty()) return;  // (a list being made is made again after it)
+    if (modFileIsMap(name) && modMissionBusy(stardraft::ModFolderFiles(shellState().data, s.folder).file(name))) return;
     s.doing = doing;
     s.writer = std::async(std::launch::async, [folder = s.folder, name, work = std::move(work), done, data = &shellState().data] {
         std::string error;
@@ -159,20 +197,8 @@ void modFileRun(const std::wstring& doing, const std::string& name, std::functio
             error = e.what();
         }
         shellPost([ok, error, name, done, folder] {
-            ModFilesState& s = gModFiles;
-            s.doing.clear(), s.looked = {}, s.stamp.clear(), ++s.rev;
-            if (ok) {
-                setMessage(done);
-                // (the pages that have the file open read it again; their undo steps are of the file before)
-                const std::string n = modFileLower(name);
-                const stardraft::GameMod* mod = activeGameMod();
-                if (mod && mod->folder() == folder && (n.starts_with("arr\\") || n.starts_with("scripts\\") || n.starts_with("samase\\") || n.ends_with("stat_txt.json") || n.ends_with(".fgp") || n.ends_with(".tbl"))) dataReloadMod();
-                else if (mod && mod->folder() == folder && stardraft::gameFileKind(name) == stardraft::GameFileKind::Overlay) dataOverlaysForget();
-                dataArtChanged();
-            } else {
-                shellErrorBox(widen(error), tr(L"Could not change the file"));
-            }
-            modFilesRepaint();
+            gModFiles.doing.clear();
+            modFileDone(ok, error, name, done, folder);
         });
     });
 }
@@ -196,6 +222,8 @@ std::string modFileFits(const GameData& game, const std::string& name, Bytes& b,
     if (kind == stardraft::GameFileKind::Sound && !modFileSoundReads(b)) return "StarDraft cannot read this sound";
     if (stardraft::OverlayFile o; kind == stardraft::GameFileKind::Overlay && !o.read(b, error)) return error;
     if (kind == stardraft::GameFileKind::Picture && want != ".anim" && !stardraft::gameFilePicture(game, name, b, 0, 0, p, error)) return error;
+    if (stardraft::PortraitVideo v; want == ".webm" && !stardraft::decodeWebm(b, v, error, 1)) return error;
+    if (want == ".smk" && (b.size() < 104 || (std::memcmp(b.data(), "SMK2", 4) && std::memcmp(b.data(), "SMK4", 4)))) return "This is not a Smacker video";
     if (stardraft::AnimFile a; want == ".anim" && !a.read(b, error)) return error;
     if (want == ".dat" && n.starts_with("arr\\"))
         if (const auto* schema = stardraft::DatSchema::find(n.substr(4, n.size() - 8)); schema && stardraft::GameMod::datKind(b, *schema) == stardraft::GameMod::DatKind::Unknown) return "The game cannot read this .dat file";
@@ -221,8 +249,16 @@ void modFileReplace(const std::string& name) {
         return error.empty() && f.write(name, b, error);
     }, tr(L"Replaced ") + widen(name));
 }
-void modFileExtract(const std::shared_ptr<ModFilesState::Shown>& now) {
-    if (!now || !now->bytes) return;
+void modFileExtract(const std::string& name) {
+    std::shared_ptr<ModFilesState::Shown> now = gModFiles.now;
+    if (!now || now->name != name || !now->bytes) {  // (the menu can be quicker than the file's picture)
+        auto b = std::make_shared<Bytes>();
+        now = std::make_shared<ModFilesState::Shown>();
+        now->name = name;
+        std::string error;
+        if (!stardraft::ModFolderFiles(shellState().data, gModFiles.folder).read(name, *b, now->mod, error)) return shellErrorBox(widen(error), tr(L"Could not read the file"));
+        now->bytes = b;
+    }
     const std::string file = now->name.substr(now->name.find_last_of('\\') + 1);
     const std::wstring ext = widen(modFileLower(file.substr(std::min(file.size(), file.find_last_of('.')))));
     ShellFilePick d;
@@ -243,6 +279,69 @@ void modFileExtract(const std::shared_ptr<ModFilesState::Shown>& now) {
     else shellErrorBox(to.wstring(), tr(L"Could not save the file"));
 }
 
+// What Edit opens: a map in a tab, a .dat file on its Data tab, and a text in a window. The file goes into the mod with the first change.
+enum class ModFileEdit { None, Map, Data, Text };
+ModFileEdit modFileEditor(const std::string& name) {
+    const std::string n = modFileLower(name);
+    if (modFileIsMap(n)) return ModFileEdit::Map;
+    if (n.starts_with("arr\\") && n.ends_with(".dat") && n.size() > 8 && datTabOf(n.substr(4, n.size() - 8)) >= 0) return ModFileEdit::Data;
+    return stardraft::gameFileKind(n) == stardraft::GameFileKind::Text ? ModFileEdit::Text : ModFileEdit::None;
+}
+// A text file being edited: what the file was, and how its text ends lines.
+struct ModFileTyped {
+    std::string name;
+    fs::path folder;
+    Bytes was;
+    std::string shown;
+    bool bom = false, crlf = false;
+    // False: `error` (the file is no text that the field can keep).
+    bool open(const std::string& file, std::string& error) {
+        bool mod = false;
+        name = file, folder = gModFiles.folder;
+        if (!stardraft::ModFolderFiles(shellState().data, folder).read(name, was, mod, error)) return false;
+        bom = was.size() >= 3 && was[0] == 0xEF && was[1] == 0xBB && was[2] == 0xBF;
+        const std::string raw(was.begin() + (bom ? 3 : 0), was.end());
+        size_t ends = 0;
+        for (size_t i = 0; i < raw.size(); ++i)
+            if (raw[i] == '\r' && i + 1 < raw.size() && raw[i + 1] == '\n') ++ends;
+            else shown += raw[i];
+        crlf = ends > 0;
+        // (the field has no place for other characters, and mixed line ends would all change)
+        const bool plain = std::none_of(shown.begin(), shown.end(), [](unsigned char ch) { return ch < 32 && ch != '\n' && ch != '\t'; });
+        if (narrow(widen(shown)) == shown && plain && (!ends || ends == size_t(std::count(raw.begin(), raw.end(), '\n'))) && shown.size() <= (1u << 20)) return true;
+        return error = narrow(tr(L"This file is too large or has characters that are not text. Use another program, then Replace.")), false;
+    }
+    Bytes bytes(const std::string& text) const {
+        Bytes b;
+        if (bom) b = {0xEF, 0xBB, 0xBF};
+        for (const char ch : text) {
+            if (ch == '\n' && crlf) b.push_back('\r');
+            b.push_back(uint8_t(ch));
+        }
+        return b;
+    }
+    // Into the mod. A file that another program changed since stays, and the text goes into a file beside the mod's own.
+    bool save(const std::string& text, std::string& error) const {
+        const GameData& data = shellState().data;
+        const stardraft::ModFolderFiles files(data, folder);
+        Bytes there, made = bytes(text);
+        bool mod = false;
+        if (files.read(name, there, mod, error) && there == was) {
+            const std::string n = modFileLower(name);
+            error = modFileFits(data, name, made, n.substr(std::min(n.size(), n.find_last_of('.'))));
+            if (error.empty() && files.write(name, made, error)) return true;
+        } else if (error.empty()) error = narrow(tr(L"Another program changed the file."));
+        const fs::path draft = folder / ".stardraft" / widen(name.substr(name.find_last_of('\\') + 1) + ".draft");
+        std::error_code ec;
+        fs::create_directories(draft.parent_path(), ec);
+        std::ofstream out(draft, std::ios::binary);
+        out.write(reinterpret_cast<const char*>(made.data()), std::streamsize(made.size()));
+        out.flush();
+        if (out) error += "\n" + narrow(tr(L"Your text is in ") + draft.wstring());
+        return false;
+    }
+};
+
 class ModFilesView final : public draw::View {
 public:
     ModFilesView() {
@@ -250,6 +349,8 @@ public:
         search_.onChange = [this] { gModFiles.filter = search_.text(), listAt_ = 0, builtRev_ = -1, invalidate(); };
         listBar_.onScroll = [this](int p) { listAt_ = p, invalidate(); };
         textBar_.onScroll = [this](int p) { textAt_ = p, invalidate(); };
+        field_.setMultiline(true), field_.setWrap(false), field_.setFont(draw::FontDesc{draw::Face::Mono, 0});
+        add(field_, {0, 0, 0, 0}), field_.setVisible(false);
         add(search_, {0, 0, 0, 0}), add(listBar_, {0, 0, 0, 0}), add(textBar_, {0, 0, 0, 0});
     }
     bool focusable() const override { return true; }
@@ -276,24 +377,15 @@ public:
         int y = pad + fieldH + scale(8);
         build();
         const int rowH = scale(26);
+        for (const bool back : {true, false}) {
+            const draw::Rect r{pad + (back ? 0 : scale(26)), y, pad + (back ? scale(26) : scale(52)), y + rowH};
+            const bool can = !(back ? s.back : s.forward).empty();
+            if (can && r.contains(mouse_)) kitpaint::drawTableRow(c, r, false, true);
+            c.icon(r, int(back ? UiIcon::Back : UiIcon::Forward), can ? kText : kFaint, scale(16));
+            hits_.push_back({r, [this, back] { travel(back); }, back ? tr(L"Back (Alt+Left)") : tr(L"Forward (Alt+Right)")});
+        }
         if (flat()) {
-            c.text({pad, y, left, y + rowH}, std::to_wstring(rows_.size()) + tr(rows_.size() == 1 ? L" file" : L" files"), kDim, draw::kMiddle);
-        } else {  // the folders down to this one
-            int px = pad;
-            const auto part = [&](const std::wstring& name, const std::string& to) {
-                const draw::Rect r{px, y, std::min(left - pad, px + c.measure(name)), y + rowH};
-                if (r.right <= r.left) return;
-                const bool last = to == s.at;
-                c.text(r, name, last ? kText : r.contains(mouse_) ? kAccent : kDim, draw::kMiddle | draw::kEllipsis);
-                if (!last) hits_.push_back({r, [this, to] { open(to); }, L""});
-                px = r.right;
-                if (!last) c.icon({px, y, px + scale(16), y + rowH}, int(UiIcon::ChevronRight), kFaint, scale(12)), px += scale(16);
-            };
-            part(tr(L"Files"), "");
-            for (size_t p = 0; (p = s.at.find('\\', p)) != std::string::npos; ++p) {
-                const size_t from = p ? s.at.rfind('\\', p - 1) : std::string::npos;
-                part(widen(folderName(s.at.substr(0, p + 1), from == std::string::npos ? 0 : from + 1, p)), s.at.substr(0, p + 1));
-            }
+            c.text({pad + scale(60), y, left, y + rowH}, std::to_wstring(rows_.size()) + tr(rows_.size() == 1 ? L" file" : L" files"), kDim, draw::kMiddle);
         }
         y += rowH + scale(2);
         list_ = {pad - scale(6), y, left - barW - scale(2), height()};
@@ -304,13 +396,15 @@ public:
         for (int i = listAt_; i < int(rows_.size()) && i <= listAt_ + page; ++i) {
             const Row& row = rows_[size_t(i)];
             const draw::Rect r{list_.left, y + (i - listAt_) * rowH, list_.right, y + (i - listAt_ + 1) * rowH};
-            const bool on = row.entry >= 0 && s.files[size_t(row.entry)].name == s.selected;
+            const bool on = row.entry >= 0 ? s.files[size_t(row.entry)].name == s.selected : i == cur_ && hasFocus();
+            const int in = scale(16) * row.depth;
             kitpaint::drawTableRow(c, r, on, r.contains(mouse_));
-            c.icon({r.left + scale(8), r.top, r.left + scale(24), r.bottom}, int(row.entry < 0 ? UiIcon::Folder : iconOf(row.name)), kDim, scale(16));
-            const draw::Rect t{r.left + scale(32), r.top, r.right - scale(20), r.bottom};
+            if (row.entry < 0) c.icon({r.left + in, r.top, r.left + in + scale(16), r.bottom}, int(s.opened.count(row.to) ? UiIcon::ChevronDown : UiIcon::ChevronRight), kDim, scale(12));
+            c.icon({r.left + in + scale(18), r.top, r.left + in + scale(34), r.bottom}, int(row.entry < 0 ? UiIcon::Folder : iconOf(row.name)), kDim, scale(16));
+            const draw::Rect t{r.left + in + scale(40), r.top, r.right - scale(20), r.bottom};
             c.text(t, widen(row.name), kText, draw::kMiddle | draw::kEllipsis);
             if (row.mod) kitpaint::drawChangedDot(c, r.right - scale(10), (r.top + r.bottom) / 2);
-            hits_.push_back({r, [this, i] { choose(i); }, c.measure(widen(row.name)) > t.width() ? widen(row.name) : L""});
+            hits_.push_back({r, [this, i] { choose(i); }, c.measure(widen(row.name)) > t.width() ? widen(row.name) : L"", i});
         }
         c.popClip();
         if (rows_.empty()) c.text({pad, y, left, y + rowH}, !there ? tr(L"Loading\x2026") : tr(L"No files"), kDim, draw::kMiddle);
@@ -344,15 +438,29 @@ public:
                 }
             for (const Hit& h : hits_)
                 if (h.r.contains(e.pt)) {
+                    if (e.kind == draw::MouseKind::DoubleClick && h.row >= 0) {  // (its first click opened or closed a folder)
+                        if (h.row < int(rows_.size()) && rows_[size_t(h.row)].entry >= 0) edit(gModFiles.files[size_t(rows_[size_t(h.row)].entry)].name);
+                        return invalidate(), true;
+                    }
                     auto f = h.click;
                     return f(), invalidate(), true;
                 }
+            return true;
+        }
+        if (e.kind == draw::MouseKind::Down && e.button == 1) {
+            if (!hasFocus()) focus();
+            for (const Hit& h : hits_)
+                if (h.row >= 0 && h.row < int(rows_.size()) && list_.contains(e.pt) && h.r.contains(e.pt)) return menu(h.row, e.pt), invalidate(), true;
             return true;
         }
         return false;
     }
     bool key(const draw::KeyEvent& e) override {
         if (!e.down) return false;
+        if (e.mods & draw::kAlt) {
+            if (e.key != draw::Key::Left && e.key != draw::Key::Right) return false;
+            return travel(e.key == draw::Key::Left), true;
+        }
         const int page = std::max(1, list_.height() / scale(26));
         int by = 0;
         switch (e.key) {
@@ -361,14 +469,26 @@ public:
         case draw::Key::PageUp: by = -page; break;
         case draw::Key::PageDown: by = page; break;
         case draw::Key::Enter:
-            if (cur_ >= 0 && cur_ < int(rows_.size())) choose(cur_);
+            if (cur_ < 0 || cur_ >= int(rows_.size())) return true;
+            if (const int entry = rows_[size_t(cur_)].entry; entry >= 0) edit(gModFiles.files[size_t(entry)].name);
+            else choose(cur_);
             return invalidate(), true;
-        case draw::Key::Backspace:
-            if (!flat() && !gModFiles.at.empty()) {
-                const size_t p = gModFiles.at.size() > 1 ? gModFiles.at.rfind('\\', gModFiles.at.size() - 2) : std::string::npos;
-                open(p == std::string::npos ? "" : gModFiles.at.substr(0, p + 1));
-            }
-            return invalidate(), true;
+        case draw::Key::Right:
+            if (cur_ < 0 || cur_ >= int(rows_.size()) || rows_[size_t(cur_)].entry >= 0) return true;
+            if (!gModFiles.opened.count(rows_[size_t(cur_)].to)) return choose(cur_), invalidate(), true;
+            by = 1;
+            break;
+        case draw::Key::Left:
+        case draw::Key::Backspace: {
+            if (cur_ < 0 || cur_ >= int(rows_.size())) return true;
+            const Row& row = rows_[size_t(cur_)];
+            if (row.entry < 0 && gModFiles.opened.count(row.to)) return choose(cur_), invalidate(), true;
+            int up = cur_;
+            while (up >= 0 && rows_[size_t(up)].depth >= row.depth) --up;
+            if (up < 0) return true;
+            by = up - cur_;
+            break;
+        }
         default: return false;
         }
         if (rows_.empty()) return true;
@@ -391,26 +511,69 @@ public:
             if (h.r.contains(pt)) return h.tip;
         return {};
     }
+    bool extraButton(int button) override { return (button == 1 || button == 2) && (travel(button == 1), true); }
+    // The text being typed goes into its file. False: it could not (the user was told).
+    bool commit() {
+        if (typed_.name.empty()) return true;
+        const ModFileTyped t = std::exchange(typed_, {});
+        const std::string text = narrow(field_.text());
+        const bool focused = field_.hasFocus();
+        field_.setVisible(false);
+        if (focused) focus();
+        invalidate();
+        if (text == t.shown) return true;
+        std::string error;
+        const bool ok = t.save(text, error);
+        // (a failure shows at once: the tab or the program can close next; the rest not in the middle of a change of tab)
+        if (!ok) shellErrorBox(widen(error), tr(L"Could not change the file"));
+        else shellPost([t] { modFileDone(true, {}, t.name, tr(L"Changed ") + widen(t.name), t.folder); });
+        return ok;
+    }
+    void cancelTyping() { typed_ = {}, field_.setVisible(false), focus(), invalidate(); }
+    // A mod's tab closed: nothing of its files stays.
+    void forget() { pictureOf_.reset(), videoOf_.reset(), gModFiles.now.reset(), picture_ = draw::Bitmap(); }
+    // Back to the file selected before, or forward again.
+    void travel(bool back) {
+        ModFilesState& s = gModFiles;
+        auto& from = back ? s.back : s.forward;
+        auto& to = back ? s.forward : s.back;
+        while (!from.empty() && !modFileEntry(from.back())) from.pop_back();  // (gone from the mod since)
+        if (from.empty()) return invalidate();
+        commit();
+        if (!s.selected.empty()) to.push_back(s.selected);
+        const std::string name = from.back();
+        from.pop_back();
+        s.selected = name, s.image = s.frame = 0, s.now.reset();
+        build();
+        if (std::none_of(rows_.begin(), rows_.end(), [&](const Row& r) { return r.entry >= 0 && s.files[size_t(r.entry)].name == name; })) reveal(name);
+        else builtRev_ = -1, wantShown_ = true;
+        invalidate();
+    }
+    // The folders of a file open, and no search hides it.
+    void reveal(const std::string& name) {
+        const std::string n = modFileLower(name);
+        search_.setText(L""), gModFiles.filter.clear(), gModFiles.modOnly = false;
+        for (size_t p = 0; (p = n.find('\\', p)) != std::string::npos; ++p) gModFiles.opened.insert(n.substr(0, p + 1));
+        builtRev_ = -1, wantShown_ = true;
+    }
     // A file from elsewhere: its folder opens too.
     void show(const std::string& name) {
-        const std::string n = modFileLower(name);
-        search_.setText(L""), gModFiles.modOnly = false;
-        open(n.substr(0, n.rfind('\\') == std::string::npos ? 0 : n.rfind('\\') + 1));
+        reveal(name);
         const auto* e = modFileEntry(name);
         modFileSelect(e ? e->name : name);
-        wantShown_ = true;
     }
     std::string state() const {
         const ModFilesState& s = gModFiles;
         size_t own = 0;
         for (const auto& e : s.files) own += e.mod;
-        std::string t = "files: " + std::string(s.listed && s.files.size() > 50000 ? "all" : std::to_string(s.files.size())) + ", " + std::to_string(own) + " of the mod; at \"" + s.at + "\", " + std::to_string(rows_.size()) + " rows; selected \"" + s.selected + "\"";
+        std::string t = "files: " + std::string(s.listed && s.files.size() > 50000 ? "all" : std::to_string(s.files.size())) + ", " + std::to_string(own) + " of the mod; " + std::to_string(s.opened.size()) + " open folders, back " + std::to_string(s.back.size()) + ", forward " + std::to_string(s.forward.size()) + ", " + std::to_string(rows_.size()) + " rows; selected \"" + s.selected + "\"";
         if (s.now) {
             const auto& p = s.now->picture;
             t += s.now->mod ? " (mod" : " (game";
             t += s.now->old ? ", has a version before" : "";
             t += ", " + std::to_string(s.now->bytes ? s.now->bytes->size() : 0) + " bytes, picture " + std::to_string(p.picture.width) + "x" + std::to_string(p.picture.height) + " of " + std::to_string(p.frames) + " frames, frame " + std::to_string(s.now->frame) + ", " +
-                 std::to_string(s.now->lines.size()) + " lines" + (s.now->error.empty() ? "" : ", error: " + s.now->error) + ")";
+                 std::to_string(s.now->lines.size()) + " lines" + (s.now->video ? ", video " + std::to_string(s.now->video->width) + "x" + std::to_string(s.now->video->height) + " of " + std::to_string(s.now->video->frames.size()) + " frames, " + std::to_string(int(std::lround(videoFps(*s.now->video)))) + " a second" : std::string()) + (s.now->error.empty() ? "" : ", error: " + s.now->error) + ")";
+            if (!typed_.name.empty()) t += ", editing " + std::to_string(field_.text().size()) + " characters";
         }
         return t;
     }
@@ -420,17 +583,21 @@ private:
         int entry = -1;  // -1: a folder
         std::string name, to;
         bool mod = false;
+        int depth = 0;
     };
     struct Hit {
         draw::Rect r;
         std::function<void()> click;
         std::wstring tip;
+        int row = -1;  // (of the list)
     };
     struct Slide {
         draw::Rect r;
         int frame, max;  // (0: the image, 1: the frame)
     };
     SearchBox search_;
+    stardraft::kit::TextField field_;  // a text file being edited
+    ModFileTyped typed_;
     stardraft::kit::ScrollBar listBar_, textBar_;
     std::vector<Row> rows_;
     std::vector<Hit> hits_;
@@ -442,7 +609,11 @@ private:
     bool wantShown_ = false;
     std::string textOf_;
     draw::Bitmap picture_;
-    std::shared_ptr<ModFilesState::Shown> pictureOf_;
+    std::shared_ptr<ModFilesState::Shown> pictureOf_, videoOf_;
+    int pictureFrame_ = 0, videoAt_ = 0;  // (the video's frame while it does not play)
+    std::chrono::steady_clock::time_point videoFrom_;
+    bool videoPlays_ = false, videoTick_ = false;
+    std::string curFolder_;
 
     bool flat() const { return gModFiles.modOnly || !gModFiles.filter.empty(); }
     static UiIcon iconOf(const std::string& name) {
@@ -450,17 +621,91 @@ private:
         const K k = stardraft::gameFileKind(name);
         return k == K::Picture ? UiIcon::DatImages : k == K::Sound ? UiIcon::Sound : k == K::Strings ? UiIcon::DatStrings : UiIcon::New;
     }
-    // The name of the folder `path` (lower case) as a file in it spells it.
-    static std::string folderName(const std::string& path, size_t from, size_t to) {
-        const auto it = std::lower_bound(gModFiles.keys.begin(), gModFiles.keys.end(), path);
-        return it != gModFiles.keys.end() && it->starts_with(path) ? gModFiles.files[size_t(it - gModFiles.keys.begin())].name.substr(from, to - from) : path.substr(from, to - from);
+    static double videoFps(const stardraft::PortraitVideo& v) { return v.fileFps >= 1 && v.fileFps <= 120 ? v.fileFps : v.fps; }
+    void edit(const std::string name) {  // (a copy: the list can be made again while it opens)
+        switch (modFileEditor(name)) {
+        case ModFileEdit::Map: return modMapEdit(name, name);
+        case ModFileEdit::Data: {
+            const std::string n = modFileLower(name);
+            setWorkspace(Workspace::Data), dataGoTo(n.substr(4, n.size() - 8), 0);
+            return;
+        }
+        case ModFileEdit::Text: {
+            if (typed_.name == name) return field_.focus();
+            if (!gModFiles.doing.empty()) return;  // (the file is being changed)
+            modFileSelect(name), commit();
+            std::string error;
+            if (ModFileTyped t; t.open(name, error)) typed_ = std::move(t);
+            else return shellErrorBox(widen(error), tr(L"Could not edit the file"));
+            field_.setText(widen(typed_.shown)), field_.model().setCaret(0), field_.setVisible(true), field_.focus();
+            return;
+        }
+        default: return;
+        }
     }
-    void open(const std::string& at) { gModFiles.at = at, listAt_ = 0, cur_ = -1, builtRev_ = -1; }
+    void menu(int i, draw::Point pt) {
+        const Row row = rows_[size_t(i)];
+        cur_ = i;
+        MenuModel m;
+        const auto item = [&m](int id, const std::wstring& label, bool enabled = true) {
+            MenuItem it;
+            it.id = id, it.label = label, it.grayed = !enabled;
+            m.push_back(std::move(it));
+        };
+        const auto line = [&m] {
+            MenuItem it;
+            it.kind = MenuItem::Kind::Separator;
+            m.push_back(std::move(it));
+        };
+        if (row.entry < 0) {
+            item(1, gModFiles.opened.count(row.to) ? L"Close" : L"Open");
+            if (!gModFiles.opened.empty()) item(2, L"Close all folders");
+            return modFilesMenu(*this, pt, m, [this, to = row.to](int pick) {
+                if (pick == 1) toggle(to);
+                if (pick == 2) gModFiles.opened.clear(), builtRev_ = -1, listAt_ = 0;
+                invalidate();
+            });
+        }
+        const auto e = gModFiles.files[size_t(row.entry)];
+        modFileSelect(e.name);
+        const stardraft::ModFolderFiles files(shellState().data, gModFiles.folder);
+        const bool free = gModFiles.doing.empty(), map = modFileIsMap(e.name);
+        if (modFileEditor(e.name) != ModFileEdit::None) item(1, L"Edit", free);
+        if (map && e.mod && findOpenMap(files.file(e.name)) >= 0) item(2, L"Close map");
+        if (!m.empty()) line();
+        item(3, L"Replace\x2026", free), item(4, L"Extract\x2026");
+        if (files.hasOld(e.name)) item(5, L"Previous version", free);
+        if (e.mod) item(6, e.game ? L"Reset" : L"Remove", free), line(), item(7, L"Show in folder");
+        modFilesMenu(*this, pt, m, [this, e, file = files.file(e.name)](int pick) {
+            if (pick == 3 || pick == 5 || pick == 6) commit();  // (the text being typed first: it is the version before)
+            if (pick == 1) edit(e.name);
+            else if (pick == 2) {
+                // (the question whether to save it shows with the map's tab; then this tab comes back)
+                const int at = findOpenMap(file), here = gActive;
+                if (at >= 0 && closeDoc(at)) activateDoc(at < here ? here - 1 : here), setWorkspace(Workspace::Files);
+            } else if (pick == 3) modFileReplace(e.name);
+            else if (pick == 4) modFileExtract(e.name);
+            else if (pick == 5) restore(e.name);
+            else if (pick == 6) reset(e.name);
+            else if (pick == 7) shellRevealFile(file);
+            invalidate();
+        });
+    }
+    static void reset(const std::string& name) {
+        modFileRun(tr(L"Changing"), name, [name](const stardraft::ModFolderFiles& f, const GameData&, std::string& error) { return f.reset(name, error); }, tr(L"Removed from the mod: ") + widen(name));
+    }
+    static void restore(const std::string& name) {
+        modFileRun(tr(L"Changing"), name, [name](const stardraft::ModFolderFiles& f, const GameData&, std::string& error) { return f.restore(name, error); }, tr(L"Restored the previous version"));
+    }
+    void toggle(const std::string& folder) {
+        if (!gModFiles.opened.erase(folder)) gModFiles.opened.insert(folder);
+        curFolder_ = folder, builtRev_ = -1;
+    }
     void choose(int i) {
         if (i < 0 || i >= int(rows_.size())) return;
         const Row row = rows_[size_t(i)];
         cur_ = i;
-        if (row.entry < 0) return open(row.to);
+        if (row.entry < 0) return toggle(row.to);
         modFileSelect(gModFiles.files[size_t(row.entry)].name);
     }
     void slide(int x) {
@@ -484,28 +729,45 @@ private:
                 if ((!s.modOnly || s.files[i].mod) && std::all_of(words.begin(), words.end(), [&](const std::string& one) { return s.keys[i].find(one) != std::string::npos; }))
                     rows_.push_back({int(i), s.files[i].name, {}, s.files[i].mod});
         } else {
-            std::vector<Row> own;
-            for (size_t i = size_t(std::lower_bound(s.keys.begin(), s.keys.end(), s.at) - s.keys.begin()); i < s.keys.size() && s.keys[i].starts_with(s.at); ++i) {
-                const size_t sep = s.keys[i].find('\\', s.at.size());
-                if (sep == std::string::npos) {
-                    own.push_back({int(i), s.files[i].name.substr(s.at.size()), {}, s.files[i].mod});
-                } else {
-                    const std::string to = s.keys[i].substr(0, sep + 1);
-                    if (rows_.empty() || rows_.back().to != to) rows_.push_back({-1, s.files[i].name.substr(s.at.size(), sep - s.at.size()), to, false});
-                    rows_.back().mod |= s.files[i].mod;
-                }
-            }
-            rows_.insert(rows_.end(), own.begin(), own.end());
+            addFolder({}, 0);
         }
         cur_ = -1;
+        const std::string folder = std::exchange(curFolder_, {});
+        for (size_t i = 0; i < rows_.size() && !folder.empty(); ++i)
+            if (rows_[i].entry < 0 && rows_[i].to == folder) return void(cur_ = int(i));
         for (size_t i = 0; i < rows_.size(); ++i)
             if (rows_[i].entry >= 0 && s.files[size_t(rows_[i].entry)].name == s.selected) cur_ = int(i);
         if (std::exchange(wantShown_, false) && cur_ >= 0) listAt_ = std::max(0, cur_ - 5);
     }
 
+    // The folders in `at`, each with its own rows when it is open, then its files.
+    void addFolder(const std::string& at, int depth) {
+        const ModFilesState& s = gModFiles;
+        std::vector<Row> folders, own;
+        for (size_t i = size_t(std::lower_bound(s.keys.begin(), s.keys.end(), at) - s.keys.begin()); i < s.keys.size() && s.keys[i].starts_with(at); ++i) {
+            const size_t sep = s.keys[i].find('\\', at.size());
+            if (sep == std::string::npos) {
+                own.push_back({int(i), s.files[i].name.substr(at.size()), {}, s.files[i].mod, depth});
+            } else {
+                if (folders.empty() || s.keys[i].compare(0, sep + 1, folders.back().to) != 0) folders.push_back({-1, s.files[i].name.substr(at.size(), sep - at.size()), s.keys[i].substr(0, sep + 1), false, depth});
+                folders.back().mod |= s.files[i].mod;
+            }
+        }
+        for (Row& f : folders) {
+            const std::string to = f.to;
+            rows_.push_back(std::move(f));
+            if (s.opened.count(to)) addFolder(to, depth + 1);
+        }
+        rows_.insert(rows_.end(), own.begin(), own.end());
+    }
+
     void paintFile(draw::Canvas& c, draw::Rect a) {
         ModFilesState& s = gModFiles;
         textBar_.setVisible(false);
+        if (pictureOf_ && pictureOf_ != s.now) pictureOf_.reset();  // (a video's pictures can be large)
+        if (videoOf_ && videoOf_ != s.now) videoOf_.reset();
+        const bool typing = !typed_.name.empty() && typed_.name == s.selected && typed_.folder == s.folder;
+        field_.setVisible(typing);
         const auto* e = s.selected.empty() ? nullptr : modFileEntry(s.selected);
         if (!e) return;  // (none, or the mod had it and nobody has it now)
         const auto now = modFileShown();
@@ -535,20 +797,24 @@ private:
                 hits_.push_back({r, std::move(click), tip});
                 bx = r.right + scale(8);
             };
-            if (modFileLower(e->name).ends_with(".chk") || modFileLower(e->name).ends_with(".scx") || modFileLower(e->name).ends_with(".scm"))
+            if (typing) {
+                button(tr(L"Save"), [this] { commit(); }, tr(L"Save the text in the mod"));
+                button(tr(L"Cancel"), [this] { cancelTyping(); }, L"");
+            }
+            const ModFileEdit how = typing ? ModFileEdit::None : modFileEditor(e->name);
+            if (how == ModFileEdit::Data || how == ModFileEdit::Text)
+                button(tr(L"Edit"), [this, name = e->name] { edit(name); }, how == ModFileEdit::Data ? tr(L"Open the file in Data") : tr(L"Edit the text"));
+            if (how == ModFileEdit::Map)
                 button(tr(L"Edit map"), [name = e->name] { modMapEdit(name, name); }, e->mod ? tr(L"Open the map in a tab") : tr(L"Copy the game map to the mod and open it"));
-            button(tr(L"Replace\x2026"), [name = e->name] { modFileReplace(name); }, tr(L"Replace the file in the mod"));
-            if (now && now->bytes) button(tr(L"Extract\x2026"), [now] { modFileExtract(now); }, tr(L"Save a copy of the file on the computer"));
-            if (e->mod)
-                button(e->game ? tr(L"Reset") : tr(L"Remove"), [name = e->name] {
-                    modFileRun(tr(L"Changing"), name, [name](const stardraft::ModFolderFiles& f, const GameData&, std::string& error) { return f.reset(name, error); }, tr(L"Removed from the mod: ") + widen(name));
-                }, e->game ? tr(L"Reset to the game file") : tr(L"Remove file from mod"));
-            if (now && now->old)
-                button(tr(L"Previous version"), [name = e->name] {
-                    modFileRun(tr(L"Changing"), name, [name](const stardraft::ModFolderFiles& f, const GameData&, std::string& error) { return f.restore(name, error); }, tr(L"Restored the previous version"));
-                }, tr(L"Restore the file before the last change"));
+            if (!typing) button(tr(L"Replace\x2026"), [name = e->name] { modFileReplace(name); }, tr(L"Replace the file in the mod"));
+            if (!typing && now && now->bytes) button(tr(L"Extract\x2026"), [name = e->name] { modFileExtract(name); }, tr(L"Save a copy of the file on the computer"));
+            if (!typing && e->mod)
+                button(e->game ? tr(L"Reset") : tr(L"Remove"), [name = e->name] { reset(name); }, e->game ? tr(L"Reset to the game file") : tr(L"Remove file from mod"));
+            if (!typing && now && now->old)
+                button(tr(L"Previous version"), [name = e->name] { restore(name); }, tr(L"Restore the file before the last change"));
         }
         y += scale(44);
+        if (typing) return field_.setFrame({x, y, right, std::max(y + scale(40), height() - scale(16))});
         if (!now) return c.text({x, y, right, y + scale(24)}, tr(L"Loading\x2026"), kDim, draw::kMiddle);
         if (now->picture.images > 1) y = slider(c, x, right, y, tr(L"Image"), s.image, now->picture.images - 1, 0);
         if (now->picture.frames > 1) y = slider(c, x, right, y, tr(L"Frame"), s.frame, now->picture.frames - 1, 1);
@@ -562,7 +828,8 @@ private:
         }
         const draw::Rect box{x, y, right, height() - scale(16)};
         if (box.right <= box.left || box.bottom <= box.top) return;
-        if (!now->picture.picture.empty()) return paintPicture(c, box, now);
+        if (now->video) return paintVideo(c, box, now);
+        if (!now->picture.picture.empty()) return paintPicture(c, box, now, now->picture.picture.width, now->picture.picture.height, now->picture.picture.rgba, 0);
         if (textOf_ != now->name) textOf_ = now->name, textAt_ = 0;
         draw::FontDesc mono;
         mono.face = draw::Face::Mono;
@@ -587,14 +854,36 @@ private:
         c.text({r.right + scale(8), y, r.right + scale(90), y + h}, std::to_wstring(now) + L" / " + std::to_wstring(most), kDim, draw::kMiddle);
         return y + h + scale(4);
     }
-    void paintPicture(draw::Canvas& c, draw::Rect box, const std::shared_ptr<ModFilesState::Shown>& now) {
-        const stardraft::ArtPicture& p = now->picture.picture;
-        if (pictureOf_ != now) {
-            pictureOf_ = now;
-            picture_.resize(p.width, p.height);
+    // A video plays from its start when it is selected, again and again. It has no sound here.
+    void paintVideo(draw::Canvas& c, draw::Rect box, const std::shared_ptr<ModFilesState::Shown>& now) {
+        const stardraft::PortraitVideo& v = *now->video;
+        const auto t = std::chrono::steady_clock::now();
+        const int n = int(v.frames.size());
+        const double fps = videoFps(v);
+        if (videoOf_ != now) videoOf_ = now, videoPlays_ = true, videoFrom_ = t;
+        const auto frame = [&] { return int(int64_t(std::chrono::duration<double>(t - videoFrom_).count() * fps) % std::max(1, n)); };
+        const int at = videoPlays_ ? frame() : std::clamp(videoAt_, 0, n - 1);
+        const draw::Rect r{box.left, box.top, box.left + scale(36), box.top + scale(36)};
+        kitpaint::drawIconFace(c, r, videoPlays_ ? UiIcon::Pause : UiIcon::Play, kitpaint::Tone::Normal, videoPlays_, r.contains(mouse_));
+        hits_.push_back({r, [this, at, fps] {
+            videoPlays_ = !videoPlays_, videoAt_ = at;
+            videoFrom_ = std::chrono::steady_clock::now() - std::chrono::microseconds(int64_t((at + 0.5) * 1e6 / fps));  // (goes on from here)
+        }, videoPlays_ ? tr(L"Pause") : tr(L"Play")});
+        c.text({r.right + scale(12), r.top, box.right, r.bottom}, std::to_wstring(v.width) + L" \x00D7 " + std::to_wstring(v.height) + L"   " + std::to_wstring(int(std::lround(fps))) + std::wstring(tr(L" frames a second")) + (v.whole ? std::wstring() : L"   " + std::wstring(tr(L"Start of video only"))), kDim, draw::kMiddle | draw::kEllipsis);
+        box.top += scale(48);
+        if (box.bottom > box.top) paintPicture(c, box, now, v.width, v.height, v.frames[size_t(at)], at);
+        if (videoPlays_ && !videoTick_ && host()) videoTick_ = true, host()->timer(std::max(15, int(1000 / fps)), [this] { videoTick_ = false, invalidate(); });
+    }
+    struct Size { int width, height; };
+    void paintPicture(draw::Canvas& c, draw::Rect box, const std::shared_ptr<ModFilesState::Shown>& now, int pw, int ph, const std::vector<uint8_t>& rgba, int frame) {
+        const Size p{pw, ph};
+        if (rgba.size() < size_t(pw) * size_t(ph) * 4) return;
+        if (pictureOf_ != now || pictureFrame_ != frame) {
+            pictureOf_ = now, pictureFrame_ = frame;
+            if (picture_.width() != pw || picture_.height() != ph) picture_.resize(pw, ph);
             for (size_t i = 0; i < size_t(p.width) * size_t(p.height); ++i) {
-                const uint32_t al = p.rgba[i * 4 + 3];
-                picture_.pixels()[i] = uint32_t(p.rgba[i * 4] * al / 255) | uint32_t(p.rgba[i * 4 + 1] * al / 255) << 8 | uint32_t(p.rgba[i * 4 + 2] * al / 255) << 16 | al << 24;
+                const uint32_t al = rgba[i * 4 + 3];
+                picture_.pixels()[i] = uint32_t(rgba[i * 4] * al / 255) | uint32_t(rgba[i * 4 + 1] * al / 255) << 8 | uint32_t(rgba[i * 4 + 2] * al / 255) << 16 | al << 24;
             }
             picture_.changed();
         }

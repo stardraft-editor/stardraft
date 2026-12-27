@@ -100,10 +100,14 @@ enum class LineStyle { Solid, Dash, Dot };
 
 // A font by what it is for; the canvas makes it and keeps it.
 enum class Face { Ui, Mono, Glyphs /*the icon glyph font (Segoe MDL2 Assets on Windows)*/ };
+// The smallest text of the program, at 100 % (a FontDesc's px: 15 is the UI's own size). A font that asks for less gets this.
+constexpr int kMinTextPx = 14;
+
 struct FontDesc {
     Face face = Face::Ui;
     int px = 0;  // the height of the letters in pixels; 0: the UI's size
     bool bold = false, italic = false, underline = false;
+    bool zoomed = false;  // text that the user zooms, or the game's own: it can be smaller than the smallest text (kMinTextPx)
     int weight = 0;  // 0: bold (700) or the UI font's own weight; else this one (the About box's title: 600)
 };
 

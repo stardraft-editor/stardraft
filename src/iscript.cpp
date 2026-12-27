@@ -1135,7 +1135,7 @@ void Steps::tidy() {
         std::vector<char> gone(lines_.size(), 0);
         for (int i = 0; i < int(parts_.size()); ++i) {
             const Part& p = parts_[size_t(i)];
-            if (used.count(i) && (p.kind != Step::Label || named.count(p.label) || others_.count(p.label))) continue;
+            if (used.count(i) && (p.kind != Step::Label || named.count(p.label) || others_.count(p.label) || !p.label.starts_with(scriptName(id_) + "Loop"))) continue;  // (labelAt's go with their last step)
             // (its comments right over it go with it)
             for (int l = p.line; l < p.line + p.lines; ++l) gone[size_t(l)] = 1;
             for (int l = p.line - 1; !used.count(i) && l > headerEnd_ && !lines_[size_t(l)].empty() && wordsOf(lines_[size_t(l)]).empty(); --l) gone[size_t(l)] = 1;
@@ -1204,6 +1204,62 @@ std::string Steps::labelAt(int line) {
     now.insert(now.begin() + line, name + ":");
     put(std::move(now));
     return name;
+}
+bool Steps::labelName(const std::string& name, std::string& error) const {
+    const bool letters = !name.empty() && std::all_of(name.begin(), name.end(), [](unsigned char c) { return std::isalnum(c) || c == '_'; });
+    if (!letters || std::isdigit((unsigned char)name[0])) return error = "A label has letters, digits and _ only, and starts with no digit", false;
+    if (opOf(lower(name)) >= 0 || isPluginOp(lower(name)) || animationOf(name) >= 0) return error = "This name is a command or an animation", false;
+    if (labels_.count(name)) return error = "The IScript has this label already", false;
+    return true;
+}
+bool Steps::named(const std::string& label) const {
+    for (const auto& [anim, at] : starts_)
+        if (at.first == label) return true;
+    return std::any_of(parts_.begin(), parts_.end(), [&](const Part& p) {
+        const int k = p.kind == Step::Label ? 0 : labelWord(p.words, false);
+        return k > 0 && p.words[size_t(k)] == label;
+    });
+}
+bool Steps::addLabel(int line, const std::string& name, std::string& error) {
+    if (!labelName(name, error)) return false;
+    if (line < 0 || line > int(lines_.size())) return error = "There is no such step", false;
+    auto now = lines_;
+    now.insert(now.begin() + line, name + ":");
+    others_.insert(name);
+    return put(std::move(now)), true;
+}
+bool Steps::renameLabel(const std::string& from, const std::string& to, std::string& error) {
+    const auto it = labels_.find(from);
+    if (it == labels_.end()) return error = "The IScript has no such label", false;
+    if (!labelName(to, error)) return false;
+    auto now = lines_;
+    std::string& own = now[size_t(parts_[size_t(it->second)].line)];  // (its comment and { stay)
+    own.replace(own.find(from + ":"), from.size(), to);
+    for (const Part& p : parts_) {
+        const int k = p.kind == Step::Label ? 0 : labelWord(p.words, false);
+        if (k <= 0 || p.words[size_t(k)] != from) continue;
+        auto w = p.words;
+        const std::string comment = commentOf(lines_[size_t(p.line)]);
+        const bool ours = comment.empty() || comment == aboutOf(w);
+        w[size_t(k)] = to;
+        now[size_t(p.line)] = p.kind == Step::Command ? joined(w, ours ? aboutOf(w) : comment) : joined(w, comment);
+    }
+    for (const auto& [anim, at] : starts_)
+        if (at.first == from) {  // (after the animation's name; its comment stays)
+            std::string& l = now[size_t(at.second)];
+            l.replace(l.find(from, l.find_first_of(" \t", l.find_first_not_of(" \t"))), from.size(), to);
+        }
+    if (others_.erase(from)) others_.insert(to);
+    return put(std::move(now)), true;
+}
+bool Steps::removeLabel(const std::string& name, std::string& error) {
+    const auto it = labels_.find(name);
+    if (it == labels_.end()) return error = "The IScript has no such label", false;
+    if (named(name)) return error = "A step or an animation goes to this label", false;
+    auto now = lines_;
+    now.erase(now.begin() + parts_[size_t(it->second)].line);
+    others_.erase(name);
+    return put(std::move(now)), true;
 }
 void Steps::start(int anim, const std::string& label) {
     if (headerEnd_ < 0 || anim < 0 || anim >= int(animations().size())) return;

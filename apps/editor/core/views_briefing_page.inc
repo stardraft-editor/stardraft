@@ -642,7 +642,7 @@ private:
         int lastShown = first - 1;
         const int gutter = scale(58);  // the start times, left of the blocks
         rowTops_.clear();
-        const draw::Font mono = c.font({draw::Face::Mono, (10 * int(shellDpi()) + 36) / 72});
+        const draw::Font mono = c.font({draw::Face::Mono, (10 * int(shellDpi()) + 36) / 72, false, false, false, true});
         for (int i = first; i < int(rows.size()) && (i == first || y + scale(40) <= listBottom); ++i) {
             lastShown = i;
             const BriefRow& row = rows[size_t(i)];
@@ -964,7 +964,7 @@ private:
         // The game's font: about 14 px on its 480-line screen, lines 19 px apart.
         const int fpx = std::max(scale(10), int(14 * k));
         const double track = 1.15 * k;  // (the game's letters: about 1.15 px further apart on its 640-wide screen; its lines wrap there)
-        const draw::Font oldFont = c.setFont(c.font({draw::Face::Ui, fpx}));
+        const draw::Font oldFont = c.setFont(c.font({draw::Face::Ui, fpx, false, false, false, true}));
         const draw::Color frame = draw::rgb(84, 58, 54), talk = draw::rgb(230, 40, 30), textColor = draw::rgb(196, 204, 255);  // the game's frames, quieter
         auto panel = [&](draw::Rect b, draw::Color line, int lw = 1) {
             c.fill(b, draw::rgb(18, 19, 22));

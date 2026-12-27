@@ -542,6 +542,7 @@ const FontEntry* fontEntry(const draw::FontDesc& d) {
     const int face = d.face == draw::Face::Mono ? 1 : d.face == draw::Face::Glyphs ? 2 : d.bold && gBold && gBold != gUi ? 3 : 0;
     ImFont* base = face == 1 && gMono ? gMono : face == 2 && gGlyphs ? gGlyphs : face == 3 ? gBold : gUi;
     int px = d.px > 0 ? d.px : kit::px(15);
+    if (face != 2 && !d.zoomed) px = std::max(px, kit::px(draw::kMinTextPx));
     if ((face == 0 || face == 3) && gUiSizeFactor != 1) px = std::max(1, int(std::lround(float(px) * gUiSizeFactor)));
     const auto key = std::make_tuple(face, px, d.underline);
     if (auto it = gFontIndex.find(key); it != gFontIndex.end()) return &gFonts[it->second];

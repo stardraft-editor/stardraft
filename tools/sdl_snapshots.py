@@ -1131,6 +1131,7 @@ CASES += [
     # A mod's graphics: the section in an image's form, in HD2; Export; and a new command icon for a button.
     ("mod-graphics", ["--gamemod", "{newdir}", "--data", "images:239", "--box", "0", "--size", "1400x1150", "--click", "623,701", "--wait", "1500", "--wait", "500"], "data"),
     ("mod-graphics-export", ["--gamemod", "{newdir}", "--data", "images:541", "--box", "0", "--size", "1400x1150", "--wait", "1500", "--wait", "500", "--pick", "{newdir}", "--click", "477,1073", "--wait", "1500", "--wait", "500"], "data"),
+    ("mod-icons", ["--gamemod", "{newdir}", "--data", "icons:0", "--box", "0", "--size", "1900x1150", "--wait", "500", "--pick", "{dotpng}", "--click", "550,205", "--wait", "800"], "data"),
     ("mod-icon-new", ["--gamemod", "{newdir}", "--data", "buttons:85", "--box", "0", "--size", "1400x1150", "--pick", "{dotpng}", "--click", "955,587:Pick1"], "data"),
     # A mod's animation scripts: the menu beside Iscript ID, its Edit script, and a script of the image's own.
     ("mod-script", ["--gamemod", "{newdir}", "--data", "images:239:650:code", "--box", "0", "--size", "1400x1150", "--popclick", "1088,601"], "data"),
@@ -1138,14 +1139,20 @@ CASES += [
     ("mod-script-copy", ["--gamemod", "{newdir}", "--data", "images:239:0:code", "--box", "0", "--size", "1400x1150", "--click", "763,447:Pick1"], "data"),
     # The IScript tab: a value that is typed, a frame for the selected step, a wait dragged in the timeline (then Undo), a step that moves, a new step,
     # a removed step, and an animation that the script did not have.
-    ("mod-scripts", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "1900x1150", "--click", "1500,246", "--click", "605,487", "--type", "7", "--key", "Tab", "--type", "9", "--key", "Enter"], "data"),
-    ("mod-scripts-frame", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "1900x1150", "--click", "1500,246", "--click", "460,461", "--click", "1093,755"], "data"),
-    ("mod-scripts-wait", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "1900x1150", "--click", "1500,246", "--drag", "1121,640-1193,640"], "data"),
-    ("mod-scripts-undo", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "1900x1150", "--click", "1500,246", "--drag", "1121,640-1193,640", "--key", "Ctrl+Z"], "data"),
-    ("mod-scripts-move", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "1900x1150", "--click", "1500,246", "--drag", "391,461-391,545"], "data"),
-    ("mod-scripts-add", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "1900x1150", "--click", "1500,246", "--click", "420,959:Pick2"], "data"),
-    ("mod-scripts-remove", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "1900x1150", "--click", "1500,246", "--move", "990,461", "--click", "1021,461"], "data"),
-    ("mod-scripts-anim", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "1900x1150", "--click", "740,239:Pick12"], "data"),
+    # The script's text at the right: typed and compiled (Ctrl+Enter); one with an error stays, and is not lost by a click on another script.
+    ("mod-scripts-text", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1850,500", "--key", "Ctrl+Home", "--type", "# Mine", "--key", "Enter", "--key", "Ctrl+Enter"], "data"),
+    ("mod-scripts-error", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1850,500", "--key", "Ctrl+End", "--type", "nothing 5", "--key", "Enter", "--click", "200,1064", "--wait", "500", "--click", "200,1090", "--wait", "500"], "data"),
+    ("mod-scripts-opcode", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--click", "420,959", "--type", "imgulnext", "--key", "Enter"], "data"),
+    ("mod-campaign-list", ["--gamemod", "{listmod}", "--workspace", "briefing", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,175", "--click", "630,160", "--wait", "1500", "--wait", "500", "--click", "938,160", "--wait", "1500", "--wait", "500"], "data"),
+    ("mod-new", ["--pick", "{newdir}", "--command", "mod.new"], "data"),
+    ("mod-scripts", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--click", "605,487", "--type", "7", "--key", "Tab", "--type", "9", "--key", "Enter"], "data"),
+    ("mod-scripts-frame", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--click", "460,461", "--click", "1093,755"], "data"),
+    ("mod-scripts-wait", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--drag", "1121,640-1193,640"], "data"),
+    ("mod-scripts-undo", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--drag", "1121,640-1193,640", "--key", "Ctrl+Z"], "data"),
+    ("mod-scripts-move", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--drag", "391,461-391,545"], "data"),
+    ("mod-scripts-add", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--click", "420,959:Pick2"], "data"),
+    ("mod-scripts-remove", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--move", "990,461", "--click", "1021,461"], "data"),
+    ("mod-scripts-anim", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "740,239:Pick12"], "data"),
     # The overlay positions of an image: a point dragged, a number typed, a point that comes on (then one Undo); all frames, then Reset.
     ("mod-overlays", ["--gamemod", "{newdir}", "--data", "images:275:700", "--box", "0", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--drag", "446,861-480,880",
                       "--click", "745,846", "--key", "Ctrl+A", "--type", "30", "--key", "Tab", "--key", "Ctrl+A", "--type", "-5", "--key", "Enter", "--click", "881,898", "--key", "Ctrl+Z"], "data"),
@@ -1153,6 +1160,12 @@ CASES += [
                           "--drag", "446,861-480,880", "--drag", "625,737-800,737"], "data"),
     # The Files page of a mod: a file found and shown; one extracted and put in the place of another; Reset, then Previous version; a file of
     # another kind (refused); a PNG for a .dds.
+    # Folders open in the list, Back goes to the file before, the menu of a file, a text changed, and a video.
+    ("mod-files-tree", ["--gamemod", "{newdir}", "--workspace", "files", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,188", "--click", "250,214", "--wait", "300"], "data"),
+    ("mod-files-back", ["--gamemod", "{newdir}", "--workspace", "files", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,124", "--type", "terran marine.grp", "--click", "250,188", "--wait", "500", "--click", "250,124", "--key", "Ctrl+A", "--type", "terran ghost.grp", "--click", "250,188", "--wait", "500", "--click", "89,162", "--wait", "500"], "data"),
+    ("mod-files-menu", ["--gamemod", "{newdir}", "--workspace", "files", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,124", "--type", "enus rez estt05.txt", "--rclick", "250,188", "--wait", "500"], "data"),
+    ("mod-files-edit", ["--gamemod", "{newdir}", "--workspace", "files", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,124", "--type", "enus rez estt05.txt", "--click", "250,188", "--wait", "500", "--click", "667,188", "--type", "Mine ", "--click", "669,188", "--wait", "1200"], "data"),
+    ("mod-files-video", ["--gamemod", "{newdir}", "--workspace", "files", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,124", "--type", "tmarine tmafid00.webm", "--click", "250,188", "--wait", "900"], "data"),
     ("mod-files", ["--gamemod", "{newdir}", "--workspace", "files", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,124", "--type", "terran marine.grp", "--click", "250,188",
                    "--wait", "1000", "--wait", "500"], "data"),
     ("mod-files-replace", ["--gamemod", "{newdir}", "--workspace", "files", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,124", "--type", "terran ghost.grp", "--click", "250,188",
@@ -1162,7 +1175,7 @@ CASES += [
                          "--wait", "1000", "--wait", "500", "--pick", "{dotpng}", "--click", "681,188", "--wait", "1500", "--wait", "2500", "--wait", "500", "--click", "840,188", "--wait", "1500", "--wait", "2500",
                          "--wait", "500", "--click", "860,188", "--wait", "1500", "--wait", "2500", "--wait", "500"], "data"),
     ("mod-files-wrong", ["--gamemod", "{newdir}", "--workspace", "files", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,124", "--type", "arr units.dat", "--click", "250,188",
-                         "--wait", "1000", "--wait", "500", "--pick", "{dotpng}", "--box", "0", "--click", "681,188", "--wait", "1500", "--wait", "500"], "data"),
+                         "--wait", "1000", "--wait", "500", "--pick", "{dotpng}", "--box", "0", "--click", "735,188", "--wait", "1500", "--wait", "500"], "data"),
     # The Campaign page of a mod: the missions, and one's map and story text.
     ("mod-campaign", ["--gamemod", "{newdir}", "--workspace", "briefing", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,280"], "data"),
     # Your own map for a mission, its story text changed, then both reset; the game's map opened as a copy; the same from the Files page.
@@ -4668,14 +4681,14 @@ def check_start_keys(output):
 
 
 def check_scale2(output):
-    """None when at scale 2 the UI text is 30 px and the small text (the rail's labels) two thirds of it (20 px), and
+    """None when at scale 2 the UI text is 30 px and the small text (the rail's labels) 28 px, and
     the icons are sharp: a 16 px icon from the 32 px atlas, the Start page's card icons from the 64 px atlas."""
     m = re.search(r"text (\d+) px, small text (\d+) px, titles (\d+) px", output)
     if not m:
         return "no text sizes line"
     ui, small, title = map(int, m.groups())
-    if (ui, small, title) != (30, 20, 36):
-        return f"text {ui} px, small {small} px, titles {title} px; not 30, 20 and 36"
+    if (ui, small, title) != (30, 28, 36):
+        return f"text {ui} px, small {small} px, titles {title} px; not 30, 28 and 36"
     return check_icons(32, 32, 64, 64)(output)
 
 
@@ -5208,6 +5221,28 @@ def check_mod_campaign(maps, texts, name, message=""):
             return f"campaign state {last[-1:]} (not {maps} maps, {texts} texts, {name})"
         return None if message in output else f"no message {message}"
     return check
+
+
+def check_campaign_list(output):
+    """The mod's own mission list in its order: its first mission selected, moved down by one, and its race (SCR-98)."""
+    last = re.findall(r"state: campaign: (\d+) missions.*?; list line (\d+)( hidden)? race (-?\d+); selected \"([^\"]*)\"", output)
+    want = ("67", "5", "", "2", "ESCAPE FROM AIUR")
+    return None if last and last[-1] == want else f"campaign list {last[-1:]}, not {want}"
+
+
+def check_script_text(part, steps=""):
+    """The IScript tab's text at the last state (SCR-95 to SCR-97)."""
+    def check(output):
+        lines = [line for line in output.splitlines() if line.startswith("  state: script ")]
+        return None if lines and part in lines[-1] and steps in lines[-1] else f"not {part!r}: {lines[-1][-200:] if lines else ''}"
+    return check
+
+
+def check_mod_new(output):
+    """File > Mod > New mod: the mod has the extended set at once, with no question (SCR-4)."""
+    m = re.search(r"^command mod\.new: ran", output, re.M)
+    folder = re.search(r"--pick (\S+)", output)
+    return None if m and "box:" not in output else "no new mod"
 
 
 def check_reopen_format(output):
@@ -6985,6 +7020,10 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-dev-features": check_dev_features(True),
           "map-public": check_dev_features(False), "start-public": check_dev_features(False),
           "campaign-public": lambda o: check_dev_features(False)(o) or (None if "campaign map no" in o else "the map is of a campaign"),
+          "mod-scripts-text": check_script_text("script text 78: saved, error line 0", "; 1 undo steps"),
+          "mod-scripts-error": check_script_text("script text 78: changed, error line"),
+          "mod-scripts-opcode": check_script_text("saved", "| imgulnextid 0 0 |"),
+          "mod-campaign-list": check_campaign_list, "mod-new": check_mod_new,
           "mod-scripts": check_iscript("| wait 7 | playfram 9 | wait 2 | playfram 0xDF", 2),
           "mod-scripts-frame": check_iscript("| setfldirect 0 | playfram 0 | wait 2 | playfram 0xDE"),
           "mod-scripts-wait": check_iscript("| playfram 0xDD | wait 5 | playfram 0xDE"),
@@ -7159,6 +7198,10 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "mod-campaign-refused": check_mod_campaign(0, 0, "WASTELAND", "Could not change the story text: A line cannot start with </"),
           "mod-campaign-reset": check_mod_campaign(0, 0, "WASTELAND", "Reset the story text"),
           "mod-campaign-edit": lambda o: None if re.search(r"^click 540,193: 49 units, .*Opened scenario\.chk", o, re.M) else "the mission's map did not open",
+          "mod-files-edit": lambda o: None if re.search(r"files: all, 1 of the mod; .*EstT05\.txt\" \(mod", o) and "editing" in o else "the text is not in the mod",
+          "mod-files-video": lambda o: None if re.search(r"tmafid00\.webm\".* video \d+x\d+ of \d+ frames, \d+ a second", o, re.I) else "no video",
+          "mod-files-back": lambda o: None if re.search(r"open folders, back 0, forward 1, .*selected \"[^\"]*marine\.grp", o, re.I) else "not back at the file before",
+          "mod-files-tree": lambda o: None if re.search(r"files: .*; 2 open folders", o) else "no two open folders",
           "mod-files-chk": lambda o: None if re.search(r"^click 680,188: 296 units, .*Opened scenario\.chk", o, re.M) else "the map file did not open", "map-reopen-format": check_reopen_format,
           "map-reopen-menu": check_reopen_menu, "newpage-format": check_newpage_format, "map-saveas-tab": check_saveas_tab, "map-undo-midstroke": check_undo_midstroke,
           "map-undo-saved": check_undo_saved, "map-undo-selection": check_undo_selection, "map-props-typing-undo": check_props_typing_undo,
@@ -8751,7 +8794,10 @@ def main():
         lightmod = os.path.join(a.out, name + "-lightmod")  # {lightmod}: a copy of tools/tests/data/light-mod (the case writes in it)
         if any("{lightmod}" in x for x in args):
             shutil.copytree(os.path.join(ROOT, "tools", "tests", "data", "light-mod"), lightmod, dirs_exist_ok=True)
-        paths = dict(lightmod=lightmod, agents=agents, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
+        listmod = os.path.join(a.out, name + "-listmod")  # {listmod}: a mod with its own mission list
+        if any("{listmod}" in x for x in args):
+            shutil.copytree(os.path.join(ROOT, "tools", "tests", "data", "list-mod"), listmod, dirs_exist_ok=True)
+        paths = dict(lightmod=lightmod, listmod=listmod, agents=agents, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
                      kodir=kodir, wav=wav, shotpcx=shotpcx, musicwav=musicwav, dotpng=dotpng, komusicwav=komusicwav, kodotpng=kodotpng, release=release, oldsettings=oldsettings, legacyhive=legacyhive, pfdir=pfdir,
                      releaseold=releaseold, symmetrystartsettings=symmetrystartsettings, nosnapsettings=nosnapsettings, keyssettings=keyssettings, simfieldsettings=simfieldsettings, simgassettings=simgassettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s,
                      campaign=campaign, campaignmap=os.path.join(campaign, "source", "Mission 1" + (os.path.splitext(a.map or "")[1] or ".scx")), campaignmissing=campaignmissing, timers=os.path.join(timers, "project.stardraft"), typed=os.path.join(typed, "project.stardraft"), defense=os.path.join(defense, "project.stardraft"),

@@ -11,7 +11,7 @@ constexpr int kTypeAheadMs = 1000;  // a pause this long starts a new search
 constexpr int kTextInset = 8;       // at 100 %: a row's text from its edge
 constexpr int kCellInset = 4;       // at 100 %: a cell's text from its column's edges (as the table's)
 constexpr int kHeaderPad = 6;       // at 100 %: the first column from the list's left edge
-constexpr int kHeaderFont = 10;     // at 100 %: the header's letters (the list's small text)
+constexpr int kHeaderFont = draw::kMinTextPx;     // at 100 %: the header's letters (the list's small text)
 constexpr auto kKeyA = static_cast<draw::Key>('A');
 
 // ASCII capitals to small letters; the rest as it is.

@@ -49,7 +49,7 @@ private:
 };
 
 // What StarDraft can show of a file, by its name.
-enum class GameFileKind { Other, Picture, Text, Strings, Sound, Overlay };
+enum class GameFileKind { Other, Picture, Text, Strings, Sound, Overlay, Video };
 GameFileKind gameFileKind(const std::string& name);
 
 // A picture file (.png .jpg .dds .pcx .grp .dds.grp .anim .wpe): `image` and `frame` of those that it has. A .grp has no colors of

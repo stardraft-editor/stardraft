@@ -1037,7 +1037,7 @@ int main(int argc, char** argv) {
         startLap("host");
         std::printf("stardraft_editor: fonts %s, scale %.2f\n", kit_sdl::loadFonts(base + "fonts/").c_str(), double(scale));
         // The text sizes at this scale (the snapshots check that the small text grows with the UI's: the rail's labels)
-        std::printf("stardraft_editor: text %d px, small text %d px, titles %d px\n", kit::px(15), -(shellUiFontLfHeight() * 5 / 6),
+        std::printf("stardraft_editor: text %d px, small text %d px, titles %d px\n", kit::px(15), kit::px(draw::kMinTextPx),
                     -(shellUiFontLfHeight() * 3 / 2));
         startLap("fonts");
         if (!kit_sdl::loadIconAtlases(device, base + "res/")) std::printf("stardraft_editor: no icon atlases in res/\n");

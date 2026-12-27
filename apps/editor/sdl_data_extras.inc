@@ -650,6 +650,7 @@ bool sdlPaintExtraTab(draw::Canvas& c, int& y) {
     if (strings) sdlPaintStringsForm(c, y);
     else if (dataState().datTab == buttonsTab()) sdlPaintButtonsForm(c, y);
     else if (dataState().datTab == scriptsTab()) sdlPaintScriptsForm(c, y);
+    else if (dataState().datTab == iconsTab()) sdlPaintIconsForm(c, y);
     return true;
 }
 

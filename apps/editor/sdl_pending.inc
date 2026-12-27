@@ -17,12 +17,13 @@ bool sdlWorkspacePage(Workspace w);  // (sdl_map_pages.inc: the page of a map pa
 void sdlProjectShown();  // (sdl_project.inc: the Project page reads the project's scripts again)
 void sdlTriggersShown();  // (sdl_triggers.inc: the project's triggers, and the tree made again)
 void sdlAiScriptsShown();  // (sdl_ai_scripts.inc: the project's AI scripts read again)
+bool modFilesCommit();  // (sdl_mod_files.inc)
 void setWorkspace(Workspace w) {
     if (w == Workspace::Assets) w = Workspace::Files;  // Assets is part of Files
     if (w != Workspace::Map && mapPickActive()) mapPickCancel(false);  // (another workspace: a trigger value's pick stops, TRG-135)
     if (activeGameMod() && !newPageCovers() && w != Workspace::Help && w != Workspace::Project && w != Workspace::Files && w != Workspace::Briefing && w != Workspace::AiScripts) w = Workspace::Data;  // (a mod's tab has no map: docs/spec/game-mods.md SCR-15)
     if (w != Workspace::Map && newPageCovers()) return;  // (the New page or the start page holds the Map workspace)
-    if (w != Workspace::Files) previewStopSdl();
+    if (w != Workspace::Files) previewStopSdl(), modFilesCommit();
     if (w != Workspace::Briefing) briefingStopSdl();
     if (!commandInMode(mapPageCommandOf(w)) && !(activeGameMod() && w == Workspace::Map)) {  // (the start page over a mod's tab)
         if (w == Workspace::ClassicTriggers || w == Workspace::ClassicSettings)
@@ -58,10 +59,12 @@ void aiForgetProject(const EudProject* pr);  // (core/views_ai_scripts.inc)
 void sdlDataForgetMod(const stardraft::GameMod* mod);
 void aiForgetMod(const stardraft::GameMod* mod);  // (core/views_ai_scripts.inc)
 void modPageForget(const stardraft::GameMod* mod);  // (core/views_mod_page.inc)
+void modFilesForget(const stardraft::GameMod* mod);  // (sdl_mod_files.inc)
 void forgetGameMod(const stardraft::GameMod* mod) {
     sdlDataForgetMod(mod);
     aiForgetMod(mod);
     modPageForget(mod);
+    modFilesForget(mod);
 }
 void forgetProject(const EudProject* pr) {
     aiForgetProject(pr);

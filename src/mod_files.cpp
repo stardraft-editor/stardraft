@@ -210,6 +210,7 @@ GameFileKind gameFileKind(const std::string& name) {
     if (any({".json", ".txt", ".htm", ".html", ".xml", ".js", ".srt", ".css", ".ini", ".cfg", ".hlsl9", ".hlsl", ".glsl", ".rel", ".md", ".py"}) || n == "samase\\plugins") return GameFileKind::Text;
     if (any({".tbl"})) return GameFileKind::Strings;
     if (any({".wav", ".ogg"})) return GameFileKind::Sound;
+    if (any({".webm", ".smk"})) return GameFileKind::Video;
     if (n.size() > 4 && n.compare(n.size() - 4, 3, ".lo") == 0 && std::string_view("abdfglosu").find(n.back()) != std::string_view::npos) return GameFileKind::Overlay;
     return GameFileKind::Other;
 }

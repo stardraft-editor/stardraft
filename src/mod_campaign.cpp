@@ -3,7 +3,9 @@
 #include <algorithm>
 #include <cctype>
 #include <fstream>
+#include <functional>
 #include <iterator>
+#include <set>
 
 #include "byteio.h"
 #include "stardraft/game_data.h"
@@ -122,13 +124,136 @@ bool dropSounds(const ModFolderFiles& files, const std::string& folder, const st
     return true;
 }
 
+// --- The mod's own list ---
+struct ListLine {
+    int campaign = -1, map = 0, value = 0;  // value: the race, or the cinematic's number
+    bool cinematic = false, hidden = false;
+    int line = 0;
+};
+constexpr const char* kRaces[] = {"zerg", "terran", "protoss"};
+std::string trimmed(const std::string& s) {
+    const size_t from = s.find_first_not_of(" \t\r"), to = s.find_last_not_of(" \t\r");
+    return from == std::string::npos ? std::string() : s.substr(from, to - from + 1);
+}
+// (as the plugin reads a number: decimal, or 0x and hex digits)
+bool listNumber(const std::string& s, int most, int& out) {
+    const bool hex = s.rfind("0x", 0) == 0;
+    const std::string digits = hex ? s.substr(2) : s;
+    if (digits.empty() || digits.size() > 5 || digits.find_first_not_of(hex ? "0123456789abcdefABCDEF" : "0123456789") != std::string::npos) return false;
+    return (out = int(std::stol(digits, nullptr, hex ? 16 : 10))) <= most;
+}
+std::vector<std::string> textLines(const Bytes& b) {
+    std::vector<std::string> out(1);
+    for (const uint8_t c : b)
+        if (c == '\n') out.emplace_back();
+        else out.back() += char(c);
+    return out;
+}
+// The list's lines in the order of the file. False: the plugin stops the game for this file, and `error` says at which line.
+bool readList(const std::vector<std::string>& lines, std::vector<ListLine>& out, std::string& error) {
+    static const char* const kSections[] = {"terran", "zerg", "protoss", "expprotoss", "expterran", "expzerg"};
+    int section = -1;
+    for (size_t i = 0; i < lines.size(); ++i) {
+        const std::string l = trimmed(lines[i]);
+        const auto bad = [&](const std::string& why) { return error = "Line " + std::to_string(i + 1) + ": " + why, false; };
+        if (l.empty()) continue;
+        if (l.front() == '[' && l.back() == ']') {
+            const std::string name = trimmed(l.substr(1, l.size() - 2));
+            const auto at = std::find(std::begin(kSections), std::end(kSections), name);
+            if (at == std::end(kSections)) return bad("there is no campaign \"" + name + "\"");
+            section = int(at - std::begin(kSections));
+            std::erase_if(out, [&](const ListLine& o) { return o.campaign == section; });  // (the last section of a name counts)
+            continue;
+        }
+        if (l[0] == ';' || l[0] == '#' || l.rfind("//", 0) == 0) continue;
+        const size_t eq = l.find('=');
+        if (eq == std::string::npos || section < 0) return bad("this is not a setting of a campaign");
+        const std::string key = trimmed(l.substr(0, eq));
+        ListLine one;
+        one.campaign = section, one.line = int(i), one.hidden = key.rfind("hidden", 0) == 0, one.cinematic = key == "cinematic" || key == "hidden_cinematic";
+        if (!one.cinematic && key != "map" && key != "hidden") return bad("there is no setting \"" + key + "\"");
+        std::vector<std::string> v(1);
+        for (const char c : l.substr(eq + 1))
+            if (c == ',') v.emplace_back();
+            else v.back() += c;
+        for (std::string& s : v) s = trimmed(s);
+        int name = 0;
+        if (v.size() < 3 || !listNumber(v[0], 65535, name) || !listNumber(v[1], 65535, one.map)) return bad("it needs a text number, a mission number and a third value");
+        const auto race = std::find(std::begin(kRaces), std::end(kRaces), v[2]);
+        if (!one.cinematic && race != std::end(kRaces)) one.value = int(race - std::begin(kRaces));
+        else if (!listNumber(v[2], one.cinematic ? 65535 : 255, one.value)) return bad(one.cinematic ? "it needs the number of a cinematic" : "it needs a race: zerg, terran or protoss");
+        if (name) out.push_back(one);  // (0 ends the campaign's list)
+    }
+    return true;
+}
+// A change of the list's lines, which must read after it.
+bool changeList(const ModFolderFiles& files, CampaignListLine& at, const std::function<bool(std::vector<std::string>&, std::vector<ListLine>&, std::string&)>& f, std::string& error) {
+    Bytes b;
+    bool mod = false;
+    std::vector<ListLine> list, after;
+    if (!files.has(campaignListFile) || !files.read(campaignListFile, b, mod, error)) return error = error.empty() ? "The mod has no mission list" : error, false;
+    std::vector<std::string> lines = textLines(b);
+    if (at.line < 0 || at.line >= int(lines.size()) || trimmed(lines[size_t(at.line)]) != at.text) return error = "Another program changed the mission list. Try again when the page shows it.", false;
+    if (!readList(lines, list, error) || !f(lines, list, error) || !readList(lines, after, error)) return false;
+    Bytes out;
+    for (size_t i = 0; i < lines.size(); ++i) {
+        if (i) out.push_back('\n');
+        out.insert(out.end(), lines[i].begin(), lines[i].end());
+    }
+    if (!files.write(campaignListFile, out, error)) return false;
+    return at.text = trimmed(lines[size_t(at.line)]), true;
+}
+int listAt(const std::vector<ListLine>& list, int line) {
+    for (size_t i = 0; i < list.size(); ++i)
+        if (list[i].line == line) return int(i);
+    return -1;
+}
+
 // The mod has its own text for SD and none for HD (a mod that was made for 1.16.1): that one is the mission's text.
 bool onlySd(const ModFolderFiles& files, const std::string& texts) { return files.has(campaignPlace(files, texts)) && !files.has(campaignPlace(files, hdName(texts))); }
 
 }  // namespace
 
+const char* const campaignListFile = "samase\\mtl_campaign.ini";
+
+bool campaignListMove(const ModFolderFiles& files, CampaignListLine& at, int by, std::string& error) {
+    return changeList(files, at, [&, line = at.line](std::vector<std::string>& lines, std::vector<ListLine>& list, std::string& e) {
+        const int a = listAt(list, line), b = a + (by < 0 ? -1 : 1);
+        if (a < 0 || b < 0 || b >= int(list.size()) || list[size_t(a)].campaign != list[size_t(b)].campaign) return e = "There is no place to move it to", false;
+        std::string &one = lines[size_t(list[size_t(a)].line)], &two = lines[size_t(list[size_t(b)].line)];
+        const bool r1 = one.ends_with('\r'), r2 = two.ends_with('\r');  // (the last line of a file can have no line end)
+        if (r1) one.pop_back();
+        if (r2) two.pop_back();
+        std::swap(one, two);
+        if (r1) one += '\r';
+        if (r2) two += '\r';
+        at.line = list[size_t(b)].line;
+        return true;
+    }, error);
+}
+bool campaignListHide(const ModFolderFiles& files, CampaignListLine& at, bool hidden, std::string& error) {
+    return changeList(files, at, [&, line = at.line](std::vector<std::string>& lines, std::vector<ListLine>& list, std::string& e) {
+        const int a = listAt(list, line);
+        if (a < 0) return e = "This mission is not in the list", false;
+        const std::string was = lines[size_t(line)];
+        const char* const key = list[size_t(a)].cinematic ? (hidden ? "hidden_cinematic" : "cinematic") : hidden ? "hidden" : "map";
+        lines[size_t(line)] = was.substr(0, was.find_first_not_of(" \t")) + key + " " + was.substr(was.find('='));
+        return true;
+    }, error);
+}
+bool campaignListRace(const ModFolderFiles& files, CampaignListLine& at, int race, std::string& error) {
+    return changeList(files, at, [&, line = at.line](std::vector<std::string>& lines, std::vector<ListLine>& list, std::string& e) {
+        const int a = listAt(list, line);
+        if (a < 0 || list[size_t(a)].cinematic || race < 0 || race > 2) return e = "This mission is not in the list", false;
+        std::string& l = lines[size_t(line)];
+        const size_t third = l.find(',', l.find(',') + 1) + 1, more = l.find(',', third);
+        const std::string rest = more != std::string::npos ? l.substr(more) : l.ends_with('\r') ? "\r" : "";
+        return l = l.substr(0, third) + " " + kRaces[race] + rest, true;
+    }, error);
+}
+
 const char* campaignTitle(int campaign) {
-    static const char* const kTitles[] = {"Terran", "Zerg", "Protoss", "Brood War: Protoss", "Brood War: Terran", "Brood War: Zerg"};
+    static const char* const kTitles[] = {"Terran", "Zerg", "Protoss", "Brood War: Protoss", "Brood War: Terran", "Brood War: Zerg", "Not in the mission list"};
     return campaign >= 0 && campaign < int(std::size(kTitles)) ? kTitles[campaign] : "";
 }
 
@@ -149,7 +274,7 @@ bool campaignReadGame(const GameData& game, const std::string& name, Bytes& out,
     return false;
 }
 
-std::vector<CampaignMission> campaignMissions(const GameData& game, const ModFolderFiles& files) {
+std::vector<CampaignMission> campaignMissions(const GameData& game, const ModFolderFiles& files, std::string* problem) {
     std::vector<CampaignMission> out;
     Bytes dat, tbl;
     bool mod = false;
@@ -197,7 +322,39 @@ std::vector<CampaignMission> campaignMissions(const GameData& game, const ModFol
         out.push_back(std::move(m));
     }
     epilogue(5, "rez\\epilogx.txt");
-    return out;
+    Bytes own;
+    std::vector<ListLine> list;
+    if (!files.has(campaignListFile)) return out;
+    std::vector<std::string> lines;
+    if (!files.read(campaignListFile, own, mod, error) || !readList(lines = textLines(own), list, error)) {
+        if (problem) *problem = error;
+        return out;
+    }
+    // The mod's own order. A mission can be there more than once, and in another campaign than the game's.
+    std::stable_sort(list.begin(), list.end(), [](const ListLine& a, const ListLine& b) { return a.campaign < b.campaign; });
+    std::vector<const CampaignMission*> byId{nullptr};  // (mapdata.dat's entries)
+    for (const CampaignMission& m : out)
+        if (m.kind != CampaignMission::Kind::Epilogue) byId.push_back(&m);
+    std::vector<CampaignMission> ordered;
+    std::set<const CampaignMission*> used;
+    for (const ListLine& l : list) {
+        CampaignMission m;
+        const CampaignMission* const game1 = l.map > 0 && size_t(l.map) < byId.size() ? byId[size_t(l.map)] : nullptr;
+        if (l.cinematic) m.kind = CampaignMission::Kind::Cinematic, m.cinematic = l.value;
+        else if (game1) m = *game1, used.insert(game1);
+        else m.name = "Mission " + std::to_string(l.map);
+        m.number.clear();
+        m.campaign = l.campaign, m.at = {l.line, trimmed(lines[size_t(l.line)])}, m.hidden = l.hidden, m.race = l.cinematic ? -1 : l.value;
+        ordered.push_back(std::move(m));
+    }
+    int campaign = -1, number = 0;
+    for (CampaignMission& m : ordered) {
+        if (m.campaign != campaign) campaign = m.campaign, number = 0;
+        if (m.kind != CampaignMission::Kind::Cinematic) m.kind = CampaignMission::Kind::Mission, m.number = std::to_string(++number);
+    }
+    for (const CampaignMission& m : out)
+        if (!used.count(&m)) ordered.push_back(m), ordered.back().home = m.campaign, ordered.back().campaign = 6;
+    return ordered;
 }
 
 bool campaignSoundFits(const std::string& name) {

@@ -76,9 +76,13 @@ void sdlDataHide(draw::View& v) {
 }
 
 // The number entry's value goes in. False when the box held text that is not a number (the status says so).
+void sdlScriptTextLeave();    // (sdl_script_text.inc: a script's changed text)
+bool sdlScriptTextChanged();
+bool modFilesCommit();
 bool sdlModCampaignCommit();  // (sdl_mod_files.inc: a story text being typed)
 bool sdlDataCommitEdit() {
-    if (activeGameMod()) sdlModCampaignCommit();
+    if (activeGameMod()) sdlModCampaignCommit(), modFilesCommit();
+    sdlScriptTextLeave();
     sdlStringsCommit();  // (the Strings tab's editor: its text goes in too)
     if (gSdlDataTable.editing()) gSdlDataTable.commitEdit(false);  // (the Table view's text box: before the rows change)
     DataModel& d = gSdlDataState;
@@ -521,14 +525,8 @@ class SdlDataWorkspaceHost final : public DataWorkspaceHost {
 public:
     int tabCount() override { return dataTabCount(); }
     std::wstring tabTitle(int tab) override { return ::tabTitle(tab); }
-    int tabEntryCount(int tab) override { return tabEntries(tab) - tabFirstEntry(tab); }
     int tabChangedCount(int tab) override { return ::tabChangedCount(tab); }
     int tabIcon(int tab) override { return tab == scriptsTab() ? -1 : int(::tabIcon(tab)); }
-    draw::FontDesc countFont() override {  // the counts: four fifths of the UI font's height (as the Windows strip has it)
-        draw::FontDesc d;
-        d.px = -(shellUiFontLfHeight() * 4 / 5);
-        return d;
-    }
     int currentTab() override { return gSdlDataState.datTab; }
     bool canBack() override { return !gDataBack.empty(); }
     bool canForward() override { return !gDataForward.empty(); }
@@ -549,7 +547,7 @@ public:
         return moved;
     }
     void splitDone() override { saveDock(); }
-    int refsWidth() override { return scale(260); }
+    int refsWidth() override { return scale(dataState().mod && gSdlDataState.datTab == scriptsTab() ? gDock.scriptTextW : 260); }
     void placeLists(draw::Rect list, draw::Rect form, draw::Rect refs) override;
     void filterChanged() override { sdlDataRebuildList(); }
     void status(const std::wstring& text) override { setMessage(text); }
@@ -686,6 +684,7 @@ public:
         if (d.mod && d.datTab == stringsTab()) return widen(gSdlDataExtras.textWhy);
         if (d.mod && d.datTab == buttonsTab()) return widen(gSdlDataExtras.modWhy);
         if (d.mod && d.datTab == scriptsTab()) return widen(gSdlDataExtras.scriptsWhy);
+        if (d.mod && d.datTab == iconsTab()) return tr(L"Icons need StarCraft: Remastered.");
         if (d.mod && d.datTab < int(d.notLoaded.size())) return widen(d.notLoaded[size_t(d.datTab)]);
         if (d.project) return L"Could not read the .dat file of the game";
         return L"To edit .dat files, use an EUD project.\r\n\r\nFile > Project > Convert map to project makes one. File > Project > Open project opens one.";
@@ -762,7 +761,9 @@ public:
     bool widgetPress(draw::Point p) override {
         const Area* a = areaAt(p, true);
         if (!a || (!a->click && !a->drag)) return false;
+        const bool typed = sdlScriptTextChanged();
         sdlDataCommitEdit();
+        if (typed && !sdlScriptTextChanged()) return gSdlDataForm.invalidate(), true;  // (the steps are others now: no click on the ones before)
         pressed = a->click, dragging = a->drag, dragMoved = false, dragEdits = a->edit, released = a->release;
         if (dragging && !pressed) dragMoved = true, dragging(p);  // a press sets the value too (as on Windows)
         return true;
@@ -1040,6 +1041,8 @@ void sdlFormAreaCursor(draw::Rect r, std::function<void()> click, const std::wst
 
 // --- The workspace view: the container and the three panes, each with its bar --------------------------------------
 
+#include "sdl_script_text.inc"  // the open script's text, at the right of the IScript tab
+
 struct SdlDataView final : draw::View {
     SdlBarFrame listFrame{gSdlDataList}, formFrame{gSdlDataForm}, refsFrame{gSdlDataRefs};
     bool ready = false;
@@ -1050,6 +1053,8 @@ struct SdlDataView final : draw::View {
         add(formFrame, draw::Rect(0, 0, 0, 0));
         add(refsFrame, draw::Rect(0, 0, 0, 0));
         add(gSdlDataTable, draw::Rect(0, 0, 0, 0));
+        add(gSdlScriptText, draw::Rect(0, 0, 0, 0));
+        gSdlScriptText.setVisible(false);
         gSdlDataTable.setVisible(false);
         gSdlDataForm.add(gSdlDataEntry, draw::Rect(0, 0, 0, 0));
         gSdlDataEntry.setVisible(false);
@@ -1079,6 +1084,7 @@ struct SdlDataView final : draw::View {
     void resized() override { gSdlDataWorkspace.setFrame({0, 0, width(), height()}); }
     void paint(draw::Canvas& c) override {
         sdlDataLoad();  // (the active tab's project: its tables, once)
+        if (gSdlScriptText.visible() && !(dataState().mod && gSdlDataState.datTab == scriptsTab())) gSdlDataWorkspace.relayout();  // (another program tab)
         if (!ready) ready = true, gSdlDataWorkspace.resetSearch(dataSearchCue(tabTitle(gSdlDataState.datTab))), sdlDataRebuildList();
         c.fill({0, 0, width(), height()}, kBg);
         if (gSdlDataRevealDue && gSdlDataList.height() > 0) gSdlDataRevealDue = false, gSdlDataList.reveal(gSdlDataState.entry);
@@ -1097,6 +1103,12 @@ SdlDataView gSdlData;
 
 void SdlDataWorkspaceHost::placeLists(draw::Rect list, draw::Rect form, draw::Rect refs) {
     gSdlData.listFrame.setFrame(list);
+    const bool script = dataState().mod && gSdlDataState.datTab == scriptsTab() && !refs.empty() && dataScriptsOn() && !dataExtras().scripts.text().ids().empty();
+    if (script) {  // (the script's text, with the images that use it under it)
+        const int at = refs.bottom - std::min(scale(180), refs.height() / 3);
+        gSdlScriptText.setFrame({refs.left, refs.top, refs.right, at}), refs.top = at;
+        gSdlScriptText.setVisible(true);
+    } else if (gSdlScriptText.visible()) sdlDataHide(gSdlScriptText);
     // The Table view: in the form's and the References panel's place.
     if (gSdlDataState.table && sdlDataTableTab(gSdlDataState.datTab)) {
         gSdlDataTable.setFrame({form.left, form.top, std::max(form.right, refs.right), form.bottom});

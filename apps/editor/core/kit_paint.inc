@@ -28,10 +28,10 @@ inline draw::Rect square(draw::Rect r) {
 }
 
 // --- Small text and titles ----------------------------------------------------------------------------------------
-// The small font: the UI font at 5/6 of its height (captions, table headers, the side bar's groups).
+// The small font: the smallest text of the program (captions, table headers, the side bar's groups).
 inline draw::FontDesc smallFontDesc() {
     draw::FontDesc d;
-    d.px = -(shellUiFontLfHeight() * 5 / 6);
+    d.px = stardraft::kit::px(draw::kMinTextPx);
     return d;
 }
 // The title font: the UI font at 3/2 of its height (a page's or a form's title).

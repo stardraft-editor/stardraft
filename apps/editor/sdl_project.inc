@@ -71,6 +71,7 @@ void openProjectDialogSdl() {
 
 // File > Mod (stardraft/game_mod.h): a mod's folder, new or there already, opens in a tab; Export writes a copy of it in
 // a new folder with the mod's name, in the folder that the user selects.
+void sdlDataLoad();  // (sdl_data.inc)
 void newGameModSdl() {
     const std::wstring dir = shellPickFolder(shellTr(L"Select empty mod folder"));
     if (dir.empty()) return;
@@ -78,6 +79,9 @@ void newGameModSdl() {
     std::string err;
     if (!stardraft::GameMod::create(dir, mod, err)) return shellErrorBox(widen(err), shellTr(L"Could not create the mod"));
     openGameMod(dir);
+    if (!activeGameMod() || !samePath(activeGameMod()->folder(), mod.folder())) return;
+    sdlDataLoad();  // (the tab's tables)
+    if (dataState().mod) modExtend({});  // (more entries than the game's, from the start)
 }
 void exportGameMod(const fs::path& parent) {
     dataCommitEdit();

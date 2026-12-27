@@ -28,3 +28,5 @@ bare-possessive | apps/editor/core/views_data_requirements_paint.inc | "The game
 bare-possessive | apps/editor/sdl_classic_table.inc | "the map's" | from before the rule (2026-12-27)
 bare-possessive | apps/editor/sdl_simulation.inc | "The map's forces" | from before the rule (2026-12-27)
 bare-possessive | src/data/trigger_blocks.inc | "The game's language" | from before the rule (2026-12-27); a block name
+term:compile | apps/editor/sdl_script_text.inc | 'Compile' | the user's own word for the check and save of a script's text
+term:compile | apps/editor/sdl_script_text.inc | 'The steps changed after you started. Compile again to replace them.' | the user's own word for the check and save of a script's text

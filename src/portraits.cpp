@@ -48,11 +48,13 @@ struct WebmTrack {
 struct WebmFrames {
     std::vector<WebmTrack> tracks;
     std::vector<std::pair<uint64_t, std::span<const uint8_t>>> blocks;  // track number, frame data
+    std::vector<int64_t> times;   // of each block, in ticks
+    uint64_t cluster = 0, tick = 1000000;  // the cluster's time; a tick in nanoseconds
 };
 
 constexpr uint32_t kSegment = 0x18538067, kCluster = 0x1F43B675, kTracks = 0x1654AE6B, kTrackEntry = 0xAE, kTrackNumber = 0xD7,
                    kCodecId = 0x86, kVideo = 0xE0, kPixelWidth = 0xB0, kPixelHeight = 0xBA, kTrackType = 0x83, kSimpleBlock = 0xA3,
-                   kBlockGroup = 0xA0, kBlock = 0xA1;
+                   kBlockGroup = 0xA0, kBlock = 0xA1, kInfo = 0x1549A966, kTick = 0x2AD7B1, kClusterTime = 0xE7;
 
 void parseLevel(std::span<const uint8_t> d, WebmFrames& out, WebmTrack* track) {
     Ebml e{d};
@@ -64,6 +66,7 @@ void parseLevel(std::span<const uint8_t> d, WebmFrames& out, WebmTrack* track) {
         switch (id) {
         case kSegment:
         case kCluster:
+        case kInfo:
         case kTracks:
         case kBlockGroup: parseLevel(body, out, track); break;
         case kTrackEntry:
@@ -73,6 +76,8 @@ void parseLevel(std::span<const uint8_t> d, WebmFrames& out, WebmTrack* track) {
         case kVideo:
             if (track) track->video = true, parseLevel(body, out, track);
             break;
+        case kTick: out.tick = std::max<uint64_t>(1, readUint(body)); break;
+        case kClusterTime: out.cluster = readUint(body); break;
         case kTrackNumber:
             if (track) track->number = readUint(body);
             break;
@@ -92,7 +97,10 @@ void parseLevel(std::span<const uint8_t> d, WebmFrames& out, WebmTrack* track) {
         case kBlock: {
             Ebml b{body};
             const uint64_t tn = b.vint(false);
-            if (b.ok && b.p + 3 <= body.size() && !(body[b.p + 2] & 0x06)) out.blocks.push_back({tn, body.subspan(b.p + 3)});  // no lacing
+            if (b.ok && b.p + 3 <= body.size() && !(body[b.p + 2] & 0x06)) {  // no lacing
+                out.blocks.push_back({tn, body.subspan(b.p + 3)});
+                out.times.push_back(int64_t(out.cluster) + int16_t(uint16_t(body[b.p] << 8 | body[b.p + 1])));
+            }
             break;
         }
         }
@@ -104,7 +112,7 @@ uint8_t clamp8(int v) { return uint8_t(std::clamp(v, 0, 255)); }
 
 }  // namespace
 
-bool decodeWebm(std::span<const uint8_t> file, PortraitVideo& out, std::string& error) {
+bool decodeWebm(std::span<const uint8_t> file, PortraitVideo& out, std::string& error, size_t most) {
     WebmFrames w;
     parseLevel(file, w, nullptr);
     const WebmTrack* video = nullptr;
@@ -115,8 +123,16 @@ bool decodeWebm(std::span<const uint8_t> file, PortraitVideo& out, std::string& 
     if (vpx_codec_dec_init(&ctx, video->codec == "V_VP9" ? vpx_codec_vp9_dx() : vpx_codec_vp8_dx(), nullptr, 0) != VPX_CODEC_OK)
         return error = "cannot start the video decoder", false;
     out = {};
+    int64_t first = 0, last = 0, count = 0;
+    for (size_t i = 0; i < w.blocks.size(); ++i)
+        if (w.blocks[i].first == video->number) last = w.times[i], first = count++ ? first : last;
+    if (count > 1 && last > first) out.fileFps = double(count - 1) * 1e9 / (double(last - first) * double(w.tick));
     for (const auto& [track, data] : w.blocks) {
         if (track != video->number) continue;
+        if (out.frames.size() * size_t(out.width) * size_t(out.height) * 4 >= most) {
+            out.whole = false;
+            break;
+        }
         if (vpx_codec_decode(&ctx, data.data(), unsigned(data.size()), nullptr, 0) != VPX_CODEC_OK) {
             error = std::string("video: ") + vpx_codec_error(&ctx);
             continue;

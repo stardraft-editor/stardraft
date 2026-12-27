@@ -127,42 +127,85 @@ int sdlPaintGraphics(draw::Canvas& c, int y, int colRight, int labelW) {
 void modFilesWait();  // (core/views_mod_files.inc)
 void sdlDataArtRelease() { dataArtWait(), modFilesWait(), gSdlArtPicture = draw::Bitmap(); }
 
-// The menu of a command icon in a mod: `take` gets the number of a new one.
+// A command icon in a mod: its picture from a file (`icon` -1: a new icon, whose number `then` gets), to a file, and the game's again.
+void sdlIconFailed(const std::string& error) {
+    const std::wstring text = tr(L"Could not change the icon: ") + widen(error);
+    shellLogLine(text), setMessage(text);
+}
+void sdlIconImport(int icon, std::function<void(int)> then) {
+    ShellFilePick d;
+    d.title = shellTr(L"Select icon picture"), d.filters = {{L"PNG (*.png)", L"*.png"}}, d.defaultExtension = L"png";
+    const fs::path f = shellPickFile(d);
+    if (f.empty()) return;
+    std::string error;
+    const int n = dataIconImport(icon, f, error);
+    if (n < 0) return sdlIconFailed(error);
+    if (dataState().datTab == iconsTab()) sdlDataRebuildList();
+    if (then) then(n);
+}
+void sdlIconExport(int icon) {
+    ShellFilePick d;
+    d.title = shellTr(L"Export icon"), d.filters = {{L"PNG (*.png)", L"*.png"}}, d.defaultExtension = L"png", d.fileName = L"icon " + std::to_wstring(icon), d.save = true;
+    const fs::path f = shellPickFile(d);
+    std::string error;
+    if (!f.empty() && !dataIconExport(icon, f, error)) sdlIconFailed(error);
+}
+void sdlIconReset(int icon) {
+    if (std::string error; !dataIconReset(icon, error)) sdlIconFailed(error);
+    else if (dataState().datTab == iconsTab()) sdlDataRebuildList();
+}
+bool sdlIconResets(int icon) { return icon < int(DatSchema::entryNames("icons").size()) && dataModIcon(icon); }
+// The menu of a button's icon: `take` gets the number of a new one.
 void sdlIconMenu(draw::Point at, int icon, std::function<void(int)> take) {
-    const auto failed = [](const std::string& error) {
-        const std::wstring text = tr(L"Could not change the icon: ") + widen(error);
-        shellLogLine(text), setMessage(text);
-    };
-    const auto pick = [](bool save, const std::wstring& name) {
-        ShellFilePick d;
-        d.title = save ? shellTr(L"Export icon") : shellTr(L"Select icon picture");
-        d.filters = {{L"PNG (*.png)", L"*.png"}}, d.defaultExtension = L"png", d.fileName = name, d.save = save;
-        return shellPickFile(d);
-    };
-    const auto import = [failed, pick](int which, std::function<void(int)> then) {
-        const fs::path f = pick(false, L"");
-        if (f.empty()) return;
-        std::string error;
-        const int n = dataIconImport(which, f, error);
-        if (n < 0) return failed(error);
-        if (then) then(n);
-    };
-    std::vector<kit::MenuItem> items(3);
-    items[0].label = tr(L"Replace icon\x2026"), items[0].run = [import, icon] { import(icon, nullptr); };
-    items[0].tip = tr(L"Change this icon in all buttons and entries");
-    items[1].label = tr(L"New icon\x2026"), items[1].run = [import, take] { import(-1, take); };
-    items[2].label = tr(L"Export icon\x2026"), items[2].run = [failed, pick, icon] {
-        const fs::path f = pick(true, L"icon " + std::to_wstring(icon));
-        std::string error;
-        if (!f.empty() && !dataIconExport(icon, f, error)) failed(error);
-    };
-    if (icon >= int(DatSchema::entryNames("icons").size())) items[0].tip.clear();
-    else if (dataModIcon(icon)) {
-        items.emplace_back();
-        items[3].label = tr(L"Reset icon"), items[3].run = [failed, icon] {
-            if (std::string error; !dataIconReset(icon, error)) failed(error);
-        };
-    }
-    items[0].enabled = icon >= 0 && icon < dataIconCount(), items[2].enabled = items[0].enabled;
+    const bool there = icon >= 0 && icon < dataIconCount();
+    std::vector<kit::MenuItem> items(4);
+    items[0].label = tr(L"Replace icon\x2026"), items[0].run = [icon] { sdlIconImport(icon, nullptr); };
+    if (icon < int(DatSchema::entryNames("icons").size())) items[0].tip = tr(L"Change this icon in all buttons and entries");
+    items[1].label = tr(L"New icon\x2026"), items[1].run = [take] { sdlIconImport(-1, take); };
+    items[2].label = tr(L"Export icon\x2026"), items[2].run = [icon] { sdlIconExport(icon); };
+    items[3].label = tr(L"Open in Icons"), items[3].run = [icon] { dataGoTo("icons", icon); };
+    if (sdlIconResets(icon)) items.emplace_back(), items[4].label = tr(L"Reset icon"), items[4].run = [icon] { sdlIconReset(icon); };
+    items[0].enabled = items[2].enabled = items[3].enabled = there;
     sdlPopupMenu(gSdlDataForm, at, std::move(items), L"Command icons");
+}
+
+// The Icons tab: the open icon large, what can be done with it, and all icons.
+void sdlPaintIconsForm(draw::Canvas& c, int& y) {
+    const kitpaint::FormLayout l = sdlFormLayout();
+    const int count = dataIconCount(), icon = std::clamp(dataState().entry, 0, std::max(0, count - 1));
+    const bool added = icon >= int(DatSchema::entryNames("icons").size());
+    std::function<void()> reset;
+    if (sdlIconResets(icon)) reset = [icon] { sdlIconReset(icon); };
+    y = sdlx::title(c, l, y, dataIconName(icon), L"Icon " + std::to_wstring(icon), reset != nullptr, reset ? reset : [] {}, UiIcon::Grid, draw::Image{});
+    const auto picture = [&](draw::Rect r, int which) {
+        draw::Bitmap* b = paletteBitmap(Mode::Units, which, gState.playerOwner, true);
+        if (!b || b->width() <= 0 || b->height() <= 0) return;
+        const float k = std::min(float(r.width()) / float(b->width()), float(r.height()) / float(b->height()));
+        const int w = std::max(1, int(float(b->width()) * k)), h = std::max(1, int(float(b->height()) * k)), x = (r.left + r.right - w) / 2, top = (r.top + r.bottom - h) / 2;
+        c.bitmap(*b, {0, 0, b->width(), b->height()}, {x, top, x + w, top + h}, true);
+    };
+    const draw::Rect big{l.x0, y, l.x0 + scale(132), y + scale(132)};
+    c.fill(big, draw::rgb(20, 21, 24));
+    c.roundBox(big, draw::kNone, kBorder, float(scale(3)));
+    picture({big.left + scale(10), big.top + scale(10), big.right - scale(10), big.bottom - scale(10)}, icon);
+    int x = big.right + scale(16);
+    const auto button = [&](const std::wstring& text, std::function<void()> click, const std::wstring& tip) { x = sdlx::smallButton(c, x, y, l.rowH, text, std::move(click), tip) + scale(8); };
+    button(tr(L"Replace\x2026"), [icon] { sdlIconImport(icon, nullptr); }, added ? std::wstring() : std::wstring(tr(L"Change this icon in all buttons and entries")));
+    button(tr(L"Export\x2026"), [icon] { sdlIconExport(icon); }, L"");
+    button(tr(L"New icon\x2026"), [] { sdlIconImport(-1, [](int n) { dataOpenAdded(n); }); }, L"");
+    y = big.bottom + scale(20);
+    y = kitpaint::drawSectionHeader(c, l.x0, l.colRight, y, l.rowH, tr(L"All icons"), false) + scale(6);
+    const int cell = scale(44), step = cell + scale(4), across = std::max(1, (l.colRight - l.x0) / step);
+    for (int k = 0; k < count; ++k) {
+        const int cx = l.x0 + k % across * step, cy = y + k / across * step;
+        const draw::Rect r{cx, cy, cx + cell, cy + cell};
+        if (r.bottom >= 0 && r.top < gSdlDataForm.height()) {
+            c.fill(r, k == icon ? kSel : sdlFormHot(r) ? draw::rgb(36, 39, 44) : draw::rgb(20, 21, 24));
+            c.roundBox(r, draw::kNone, k == icon ? kAccent : draw::rgb(44, 47, 52), float(scale(3)));
+            picture({r.left + scale(4), r.top + scale(4), r.right - scale(4), r.bottom - scale(4)}, k);
+            if (dataIconsChanged().count(k)) kitpaint::drawChangedDot(c, r.right - scale(7), r.top + scale(7));
+        }
+        sdlFormArea(r, [k] { sdlDataSelect(k); }, dataIconName(k) + L"   #" + std::to_wstring(k), true);
+    }
+    y += (count + across - 1) / across * step + scale(14);
 }

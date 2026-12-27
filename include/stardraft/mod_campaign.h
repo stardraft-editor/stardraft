@@ -15,19 +15,37 @@
 
 namespace stardraft {
 
+struct CampaignListLine {  // a line of the mod's own list as it was read: a change is refused when the file has another one there
+    int line = -1;
+    std::string text;
+};
 struct CampaignMission {
-    int campaign = 0;                // 0 to 5, in the game's order (campaignTitle)
+    int campaign = 0;                // 0 to 5, in the game's order (campaignTitle); 6: not in the mod's own list
+    int home = 0;                    // its campaign in the game
     std::string number;              // "1", "5a"; empty: the tutorial, the bonus mission, the epilogue
-    enum class Kind { Mission, Tutorial, Bonus, Epilogue } kind = Kind::Mission;
+    enum class Kind { Mission, Tutorial, Bonus, Epilogue, Cinematic } kind = Kind::Mission;
     std::string map;                 // the map's name for the game (empty: an epilogue)
     std::string texts;               // the text file's
     std::string name;                // from the text ("WASTELAND")
     std::vector<std::string> pages;  // the story text, a page each, lines by \n
     std::vector<int> silent;         // the pages that have no text in the game: a video alone
     bool modMap = false, modTexts = false;  // the mod has its own
+    // In the mod's own list (campaignListFile): its line, from 0 (-1: no list, or not in it).
+    CampaignListLine at;
+    bool hidden = false;             // the menu does not show it until the player gets there
+    int race = -1;                   // the briefing room's: 0 Zerg, 1 Terran, 2 Protoss (-1: a cinematic, or no list)
+    int cinematic = 0;               // a cinematic's number
 };
 const char* campaignTitle(int campaign);
-std::vector<CampaignMission> campaignMissions(const GameData& game, const ModFolderFiles& files);
+// With the mod's own list, its order; then the missions that are not in it. `problem`: why the list cannot be read (the game's order then).
+std::vector<CampaignMission> campaignMissions(const GameData& game, const ModFolderFiles& files, std::string* problem = nullptr);
+
+// The mod's own list of missions, samase\mtl_campaign.ini, which the plugin mtl reads: a section for each campaign, a line for each
+// mission or cinematic. The changes keep every other line. False: `error`. `at` is the line after it.
+extern const char* const campaignListFile;
+bool campaignListMove(const ModFolderFiles& files, CampaignListLine& at, int by, std::string& error);  // up (-1) or down (1) in its campaign
+bool campaignListHide(const ModFolderFiles& files, CampaignListLine& at, bool hidden, std::string& error);
+bool campaignListRace(const ModFolderFiles& files, CampaignListLine& at, int race, std::string& error);
 
 // The name that a file of the game's has in the mod: the loader takes a language's own before the plain one, so the mod's file there is the one.
 std::string campaignPlace(const ModFolderFiles& files, const std::string& name);

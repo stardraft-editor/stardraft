@@ -196,6 +196,34 @@ static void campaigns(const GameData& game, const fs::path& dir) {
     }
     std::printf("     SD pages that differ: %s\n", differs.c_str());
     check(std::count(differs.begin(), differs.end(), ';') <= 1, "the pages for HD and SD belong together");
+    // The mod's own mission list: its order, its changes, and what the plugin does not read.
+    const std::string ini = "# mine\r\n[expzerg]\r\n  cinematic = 12, 32, 6\r\nmap = 57, 32, terran\r\n# between\r\nhidden = 58, 0x21, zerg\r\n[zerg]\r\n";
+    const auto listed = [&] {
+        Bytes b;
+        m.read(campaignListFile, b, mod, err);
+        return std::string(b.begin(), b.end());
+    };
+    const size_t all = l.size();
+    m.write(campaignListFile, bytes(ini), err);
+    std::string problem;
+    l = campaignMissions(game, m, &problem);
+    using K = CampaignMission::Kind;
+    check(problem.empty() && l.size() == all + 1 && l[0].kind == K::Cinematic && l[0].cinematic == 6 && l[0].campaign == 5 && l[1].map == "campaign\\expprotoss\\protoss01\\staredit\\scenario.chk" && l[1].race == 1 &&
+              l[1].number == "1" && l[2].hidden && l[2].race == 0 && l[3].campaign == 6 && l[3].at.line < 0, "the mod's own mission list", problem);
+    check(campaignListMove(m, l[2].at, -1, err) && listed().find("hidden = 58, 0x21, zerg\r\n# between\r\nmap = 57") != std::string::npos, "a move keeps the comments", err + listed());
+    check(!campaignListMove(m, l[0].at, -1, err), "and stays in its campaign");
+    check(l[2].at.line == 3 && campaignListHide(m, l[2].at, false, err) && campaignListRace(m, l[2].at, 2, err) && listed().find("\nmap = 58, 0x21, protoss\r\n") != std::string::npos, "shown, and its race", err + listed());
+    check(campaignListHide(m, l[0].at, true, err) && listed().find("\n  hidden_cinematic = 12, 32, 6\r\n") != std::string::npos, "a hidden cinematic", err + listed());
+    CampaignListLine gone{1, "map = 1, 2"};
+    m.write(campaignListFile, bytes("; new\r\n" + listed()), err);
+    check(!campaignListHide(m, l[2].at, true, err) && listed().find("hidden = 58") == std::string::npos, "a list that changed since", err + listed());
+    m.write(campaignListFile, bytes("[zerg]\r\nmap = 1, 2, zerg\r\nmap = 3, 4, zerg"), err);
+    CampaignListLine end{2, "map = 3, 4, zerg"};
+    check(campaignListMove(m, end, -1, err) && end.line == 1 && listed() == "[zerg]\r\nmap = 3, 4, zerg\r\nmap = 1, 2, zerg", "a move of the last line", err + listed());
+    m.write(campaignListFile, bytes("[zerg]\nmap = 1, 2\n"), err);
+    l = campaignMissions(game, m, &problem);
+    check(problem.rfind("Line 2", 0) == 0 && l.size() == all && !campaignListHide(m, gone, true, err), "a list that the plugin does not read", problem);
+    m.reset(campaignListFile, err);
     // A mod with a text for SD only: it is the mission's, and a change goes into both files.
     m.write("rez\\estt05.txt", bytes("</SCREENLEFT>\nOLD\n</PAGE>\n</SCREENLEFT>\n\"MOD\"\n</PAGE>\n"), err);
     l = campaignMissions(game, m);

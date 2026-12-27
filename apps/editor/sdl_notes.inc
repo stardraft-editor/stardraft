@@ -42,8 +42,8 @@ void notesFieldPlace(draw::Canvas& c) {
     kit::TextField& f = notesField().field;
     const MapNote& n = gNotes.draft;
     const int px = std::clamp(int(std::lround(float(n.size) * gState.zoom)), scale(13), scale(72));
-    if (f.fontDesc().px != px) f.setFont({draw::Face::Ui, px});
-    const draw::Font old = c.setFont(c.font({draw::Face::Ui, px}));
+    if (f.fontDesc().px != px) f.setFont({draw::Face::Ui, px, false, false, false, true});
+    const draw::Font old = c.setFont(c.font({draw::Face::Ui, px, false, false, false, true}));
     const std::wstring typed = f.text() + f.composition();
     int w = px * 4, lines = 1;
     for (size_t at = 0; at <= typed.size();) {

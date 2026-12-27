@@ -534,7 +534,7 @@ constexpr UiText kRows[] = {
     {L"on", L"activado"},
     {L"off", L"desactivado"},
     {L"SFX data", L"Datos SFX"},
-    {L"Port data", L"Datos Port"},
+    {L"Portraits", L"Retratos"},
     {L"Showing changed ", L"Mostrando solo cambios: "},
     {L"Showing all ", L"Mostrando todo: "},
     {L"Search units", L"Buscar unidades"},

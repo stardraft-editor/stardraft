@@ -9,6 +9,7 @@ void modFilesChanged(const std::string& name);  // (views_mod_files.inc: the mod
 struct ModCampaignState {
     fs::path folder;
     std::vector<stardraft::CampaignMission> missions;
+    std::string problem;  // why the mod's own mission list cannot be read
     std::string stamp;
     std::chrono::steady_clock::time_point looked;
     bool listed = false, listing = false;
@@ -26,7 +27,7 @@ std::string modCampaignStamp(const fs::path& folder) {
     std::string out = "files\n";  // (never empty: an empty stamp is a list to read again)
     std::error_code ec;
     const stardraft::ModFolderFiles files(shellState().data, folder);  // (in any case of letters)
-    for (const char* top : {"campaign", "rez", "arr", "locales"})
+    for (const char* top : {"campaign", "rez", "arr", "locales", "samase"})
         for (fs::recursive_directory_iterator it(files.file(top), fs::directory_options::skip_permission_denied, ec), end; !ec && it != end; it.increment(ec)) {
             std::error_code e;
             if (it->is_regular_file(e)) out += narrow(it->path().wstring()) + "|" + std::to_string(static_cast<long long>(it->last_write_time(e).time_since_epoch().count())) + "|" + std::to_string(it->file_size(e)) + "\n";
@@ -37,7 +38,7 @@ bool modCampaignList() {
     ModCampaignState& s = gModCampaign;
     const stardraft::GameMod* mod = activeGameMod();
     if (!mod || !shellState().data.isOpen()) return false;
-    if (s.folder != mod->folder()) s.folder = mod->folder(), s.missions.clear(), s.stamp.clear(), s.listed = false, s.looked = {}, s.selected = 0, ++s.rev;
+    if (s.folder != mod->folder()) s.folder = mod->folder(), s.missions.clear(), s.problem.clear(), s.stamp.clear(), s.listed = false, s.looked = {}, s.selected = 0, ++s.rev;
     const auto t = std::chrono::steady_clock::now();
     if (s.listing || t - s.looked < std::chrono::seconds(2)) return s.listed;
     s.looked = t;
@@ -46,15 +47,16 @@ bool modCampaignList() {
     s.listing = true;
     s.lister = std::async(std::launch::async, [folder = s.folder, stamp, rev = s.rev, data = &shellState().data] {
         std::vector<stardraft::CampaignMission> l;
+        std::string problem;
         try {
-            l = stardraft::campaignMissions(*data, stardraft::ModFolderFiles(*data, folder));
+            l = stardraft::campaignMissions(*data, stardraft::ModFolderFiles(*data, folder), &problem);
         } catch (const std::exception&) {  // (a damaged file; the page then has no missions)
             l.clear();
         }
-        shellPost([folder, stamp, rev, l = std::move(l)]() mutable {
+        shellPost([folder, stamp, rev, l = std::move(l), problem]() mutable {
             ModCampaignState& s = gModCampaign;
             s.listing = false;
-            if (s.folder == folder && s.rev == rev) s.missions = std::move(l), s.stamp = stamp, s.listed = true;
+            if (s.folder == folder && s.rev == rev) s.missions = std::move(l), s.problem = problem, s.stamp = stamp, s.listed = true;
             else s.looked = {};
             modFilesRepaint();
         });
@@ -63,7 +65,7 @@ bool modCampaignList() {
 }
 std::wstring modMissionLabel(const stardraft::CampaignMission& m) {
     using K = stardraft::CampaignMission::Kind;
-    return m.kind == K::Epilogue ? tr(L"Epilogue") : m.kind == K::Bonus ? tr(L"Bonus") : m.kind == K::Tutorial ? tr(L"Tutorial") : widen(m.number);
+    return m.kind == K::Epilogue ? tr(L"Epilogue") : m.kind == K::Bonus ? tr(L"Bonus") : m.kind == K::Tutorial ? tr(L"Tutorial") : m.kind == K::Cinematic ? tr(L"Cinematic ") + std::to_wstring(m.cinematic) : widen(m.number);
 }
 // The missions read again: `name` is the file that changed.
 void modCampaignChanged(const std::string& name) {
@@ -214,7 +216,13 @@ public:
             const int nameX = r.left + scale(44);
             const bool numbered = mission.kind == stardraft::CampaignMission::Kind::Mission;
             if (numbered) c.text({r.left + scale(8), r.top, nameX, r.bottom}, label, kDim, draw::kMiddle);
-            c.text({nameX, r.top, r.right - scale(20), r.bottom}, mission.name.empty() ? label : widen(mission.name), kText, draw::kMiddle | draw::kEllipsis);
+            int nameR = r.right - scale(20);
+            if (mission.campaign > 5) {  // (the numbers start again at each campaign of the game)
+                const std::wstring home = tr(widen(stardraft::campaignTitle(mission.home)));
+                c.text({nameX, r.top, nameR, r.bottom}, home, kFaint, draw::kMiddle | draw::kRight);
+                nameR -= c.measure(home) + scale(8);
+            }
+            c.text({nameX, r.top, nameR, r.bottom}, mission.name.empty() ? label : widen(mission.name), mission.hidden || mission.campaign > 5 ? kDim : kText, draw::kMiddle | draw::kEllipsis);
             if (mission.modMap || mission.modTexts) kitpaint::drawChangedDot(c, r.right - scale(10), (r.top + r.bottom) / 2);
             hits_.push_back({r, [this, m] { select(m); }, L""});
         }
@@ -265,7 +273,9 @@ public:
         size_t maps = 0, texts = 0;
         for (const auto& m : s.missions) maps += m.modMap, texts += m.modTexts;
         std::string t = "campaign: " + std::to_string(s.missions.size()) + " missions, " + std::to_string(maps) + " maps and " + std::to_string(texts) + " texts of the mod";
+        if (!s.problem.empty()) t += "; list problem: " + s.problem;
         if (s.selected >= 0 && s.selected < int(s.missions.size())) {
+            if (const auto& l = s.missions[size_t(s.selected)]; l.at.line >= 0) t += "; list line " + std::to_string(l.at.line + 1) + (l.hidden ? " hidden" : "") + " race " + std::to_string(l.race);
             const auto& m = s.missions[size_t(s.selected)];
             t += "; selected \"" + m.name + "\" " + m.map + (m.modMap ? " (mod)" : " (game)") + ", " + std::to_string(m.pages.size()) + " pages in " + m.texts + (m.modTexts ? " (mod)" : " (game)");
         }
@@ -317,6 +327,7 @@ private:
         if (!m) return;
         const int x = a.left + scale(20), right = std::min(a.right - scale(20), x + scale(760));
         int y = scale(12);
+        if (!s.problem.empty()) c.text({x, y, right, y + scale(24)}, tr(L"Could not read mtl_campaign.ini. ") + widen(s.problem), kBad, draw::kMiddle | draw::kEllipsis), y += scale(32);
         const auto button = [&](int& bx, const std::wstring& text, std::function<void()> click, const std::wstring& tip) {
             const draw::Rect r{bx, y, bx + c.measure(text) + scale(24), y + scale(28)};
             kitpaint::drawButtonFace(c, r, text, kitpaint::Tone::Normal, r.contains(mouse_) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
@@ -337,6 +348,37 @@ private:
             c.text({x + w + scale(12), y, right, y + scale(28)}, mod ? tr(L"Mod file") : tr(L"Game file"), mod ? kGood : kDim, draw::kMiddle);
             y += scale(32);
         };
+        if (m->at.line >= 0) {  // its place in the mod's own list
+            const auto place = [&](int by) {
+                const int at = s.selected + by;
+                return at >= 0 && at < int(s.missions.size()) && s.missions[size_t(at)].at.line >= 0 && s.missions[size_t(at)].campaign == m->campaign;
+            };
+            int bx = x;
+            // (the changed line shows at once: the list reads the file again a moment later)
+            const auto change = [this, where = m->at, at = s.selected](const std::function<bool(const stardraft::ModFolderFiles&, stardraft::CampaignListLine&, std::string&)>& f, int by) {
+                auto& v = gModCampaign.missions;
+                stardraft::CampaignListLine now = where;
+                if (!changeList([&](const stardraft::ModFolderFiles& files, std::string& e) { return f(files, now, e); })) return;
+                if (at + by < 0 || std::max(at, at + by) >= int(v.size()) || v[size_t(at)].at.line != where.line) return;
+                if (by) std::swap(v[size_t(at)], v[size_t(at + by)]), v[size_t(at)].at.line = where.line;
+                v[size_t(at + by)].at = now, gModCampaign.selected = at + by;
+            };
+            const auto move = [change](int by) { change([by](const stardraft::ModFolderFiles& f, stardraft::CampaignListLine& at, std::string& e) { return stardraft::campaignListMove(f, at, by, e); }, by); };
+            if (place(-1)) button(bx, tr(L"Move up"), [move] { move(-1); }, L"");
+            if (place(1)) button(bx, tr(L"Move down"), [move] { move(1); }, L"");
+            button(bx, m->hidden ? tr(L"Show in menu") : tr(L"Hide in menu"), [change, hide = !m->hidden] {
+                change([hide](const stardraft::ModFolderFiles& f, stardraft::CampaignListLine& at, std::string& e) { return stardraft::campaignListHide(f, at, hide, e); }, 0);
+            }, m->hidden ? tr(L"List this entry from the start") : tr(L"List this entry only after the player reaches it"));
+            for (int race = 0; m->race >= 0 && race < 3; ++race) {
+                static const wchar_t* const kNames[] = {L"Zerg", L"Terran", L"Protoss"};
+                const std::wstring name = tr(kNames[race]);
+                const draw::Rect r{bx + (race ? 0 : scale(16)), y, bx + (race ? 0 : scale(16)) + c.measure(name) + scale(24), y + scale(28)};
+                c.text(r, name, kitpaint::drawSegmentFace(c, r, race == 0, race == 2, m->race == race, r.contains(mouse_)), draw::kMiddle | draw::kCenter);
+                hits_.push_back({r, [change, race] { change([race](const stardraft::ModFolderFiles& f, stardraft::CampaignListLine& at, std::string& e) { return stardraft::campaignListRace(f, at, race, e); }, 0); }, tr(L"Briefing room race")});
+                bx = r.right;
+            }
+            y += scale(44);
+        }
         if (!m->map.empty()) {
             heading(tr(L"Map"), m->modMap);
             int bx = x;
@@ -370,6 +412,14 @@ private:
             fields_[k].setFrame({x, y, right, y + h});
             y += h + gap;
         }
+    }
+    bool changeList(const std::function<bool(const stardraft::ModFolderFiles&, std::string&)>& f) {
+        std::string error;
+        const bool ok = f(stardraft::ModFolderFiles(shellState().data, gModCampaign.folder), error);
+        modCampaignChanged(stardraft::campaignListFile);
+        if (!ok) shellErrorBox(widen(error), tr(L"Could not change the mission list"));
+        else setMessage(tr(L"Changed the mission list"));
+        return ok;
     }
     void resetText(const std::string& texts) {
         std::string error;

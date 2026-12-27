@@ -145,6 +145,7 @@ void loadDock() {
     auto number = [](const wchar_t* name, int& v, int lo, int hi) { prefs::number(std::wstring(L"Layout/") + name, v, lo, hi); };
     number(L"LeftWidth", gDock.leftW, kMinSideW, kMaxSideW), number(L"RightWidth", gDock.rightW, kMinSideW, kMaxSideW);
     number(L"DataListWidth", gDock.dataListW, kMinSideW, kMaxSideW);
+    number(L"IScriptTextWidth", gDock.scriptTextW, 260, 900);
     number(L"TimelineImmersive", gDock.timelineImmersive, 0, 2);
     get(L"TriggerCode", gDock.triggerCode);
     get(L"AiScriptCode", gDock.aiCode);
@@ -200,7 +201,7 @@ void saveDock() {
     put(L"TimelineImmersive", gDock.timelineImmersive);
     put(L"UnitNames", gDock.unitNames);
     put(L"Volume", gDock.volume);
-    put(L"LeftWidth", gDock.leftW), put(L"RightWidth", gDock.rightW), put(L"DataListWidth", gDock.dataListW);
+    put(L"LeftWidth", gDock.leftW), put(L"RightWidth", gDock.rightW), put(L"DataListWidth", gDock.dataListW), put(L"IScriptTextWidth", gDock.scriptTextW);
     put(L"LogHeight", gDock.logH);
     put(L"GridWidth", gDock.gridW), put(L"GridHeight", gDock.gridH), put(L"GridX", gDock.gridX), put(L"GridY", gDock.gridY);
     put(L"TriggerCode", gDock.triggerCode);

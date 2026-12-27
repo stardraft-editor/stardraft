@@ -15,12 +15,14 @@ class GameData;
 struct PortraitVideo {
     int width = 0, height = 0;
     double fps = 10;
+    double fileFps = 0;   // what the file's own times say (0: they say nothing)
+    bool whole = true;    // false: only the start of the file, up to `most` bytes of pictures
     std::vector<std::vector<uint8_t>> frames;  // RGBA, width x height each
     uint64_t serial = 0;  // a number no other decoded video has (a cache of its pictures keys on it, not on addresses)
 };
 
-// Decodes a WebM file's video track (VP8 or VP9; 4:2:0 YUV or 4:4:4 RGB).
-bool decodeWebm(std::span<const uint8_t> file, PortraitVideo& out, std::string& error);
+// Decodes a WebM file's video track (VP8 or VP9; 4:2:0 YUV or 4:4:4 RGB). It stops after `most` bytes of pictures.
+bool decodeWebm(std::span<const uint8_t> file, PortraitVideo& out, std::string& error, size_t most = SIZE_MAX);
 
 // Decodes a Smacker video's frames ("SMK2", "SMK4": StarCraft 1.16.1's portraits; no audio).
 bool decodeSmacker(std::span<const uint8_t> file, PortraitVideo& out, std::string& error);

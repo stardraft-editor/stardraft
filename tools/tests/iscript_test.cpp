@@ -187,6 +187,33 @@ static void small() {
 }
 
 // A script as steps, and the changes of an editor.
+// Labels of the user's own: made, renamed where they are named, and taken out.
+static void labels() {
+    iscript::Steps s;
+    std::string err;
+    check(s.set("# X\r\n.headerstart\r\nIsId 5\r\nType 0\r\nInit XInit\r\nDeath XInit\r\n.headerend\r\nXInit:\r\n\tplayfram 0\r\n\twait 2\r\n\tgoto XInit\r\n"), "labels: a script");
+    const int wait = s.flow(0)[2].line;
+    check(s.addLabel(wait, "Again", err) && s.flow(0)[2].op == "Again", "a label before a step", err);
+    check(!s.addLabel(wait, "Again", err) && !s.addLabel(wait, "1st", err) && !s.addLabel(wait, "a b", err) && !s.addLabel(wait, "wait", err) && !s.addLabel(wait, "", err), "names that cannot be a label");
+    s.setValue(s.flow(0)[4].line, 0, "Again");
+    check(s.renameLabel("Again", "Loop_2", err) && s.flow(0)[4].args[0] == "Loop_2" && s.text().find("Again") == std::string::npos, "a rename goes into the steps", s.text());
+    check(!s.removeLabel("Loop_2", err) && !s.removeLabel("XInit", err), "a label that something names stays");
+    check(s.renameLabel("XInit", "Start", err) && s.start(0) == "Start" && s.start(1) == "Start", "and into the animations", s.text());
+    s.setValue(s.flow(0)[4].line, 0, "Start");
+    iscript::Steps t;
+    t.set(s.text());
+    check(t.flow(0).size() == s.flow(0).size(), "the text reads the same");
+    if (s.addLabel(s.flow(0)[1].line, "Own", err)) s.setValue(s.flow(0)[2].line, 0, "4");
+    check(s.flow(0)[1].op == "Own" && s.removeLabel("Own", err) && s.text().find("Own") == std::string::npos, "an own label that nothing names stays until it is removed", s.text());
+    s.addLabel(s.flow(0)[1].line, "Mine", err);
+    const auto last = [&] { return s.flow(0).back().line; };
+    s.setValue(last(), 0, "Mine");
+    s.setValue(last(), 0, "Start");
+    check(s.text().find("Mine:") != std::string::npos, "an own label stays when its last step goes elsewhere", s.text());
+    iscript::Steps n;
+    n.set("# X\r\n.headerstart\r\nIsId 5\r\nType 0\r\nInit A  # its start\r\n.headerend\r\nA:  # my note\r\n\twait 1\r\n\tgoto A\r\n");
+    check(n.renameLabel("A", "B", err) && n.text().find("B:  # my note") != std::string::npos && n.text().find("Init B  # its start") != std::string::npos, "a rename keeps the comment", n.text());
+}
 static void steps(const std::string& game) {
     using S = iscript::Steps;
     Bytes b, c;
@@ -331,6 +358,7 @@ int main(int argc, char** argv) {
     fs::create_directories(argv[1]);
     small();
     steps({});
+    labels();
     if (argc > 2) {
         GameData game;
         std::string err;

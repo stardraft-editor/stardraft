@@ -669,7 +669,7 @@ draw::Color notesColor(uint32_t rgb) { return draw::rgb(int(rgb >> 16 & 255), in
 
 // A text's box on the map (its card too).
 NoteBox notesTextBox(draw::Canvas& c, const MapNote& n) {
-    const draw::Font old = c.setFont(c.font({draw::Face::Ui, n.size}));
+    const draw::Font old = c.setFont(c.font({draw::Face::Ui, n.size, false, false, false, true}));
     int w = 0;
     const std::vector<std::wstring> lines = notesLines(n.text);
     for (const std::wstring& t : lines) w = std::max(w, c.measure(t));
@@ -711,7 +711,7 @@ void notesPaintText(draw::Canvas& c, const MapNote& n, NoteBox box, float ox, fl
                 c.fill({l + pad, top, l + pad + std::max(1, int((r - l - 2 * pad) * lines[i].size() / most)), top + std::max(1, int(lineH * 0.4f))}, ink);
         return;
     }
-    const draw::Font old = c.setFont(c.font({draw::Face::Ui, px}));
+    const draw::Font old = c.setFont(c.font({draw::Face::Ui, px, false, false, false, true}));
     // (the shadow of a dark text is light)
     const uint32_t rgb = notesInk(n);
     const bool dark = int(rgb >> 16 & 255) * 299 + int(rgb >> 8 & 255) * 587 + int(rgb & 255) * 114 < 60000;

@@ -18,11 +18,11 @@ Users: modders (STRATEGY.md, STR-3).
   (`arr\units.dat`, `rez\stat_txt.json`, `scripts\iscript.bin`, ...). What is known of the loader, and from where, is in
   `docs/dev/research-game-mods.md`.
 - SCR-2: StarDraft writes no file that the user did not change, but for the extended set (SCR-32). Its own files in the folder are
-  `.stardraft\aiscripts.json` (SCR-40), `.stardraft\maps.json` (SCR-60), `.stardraft\iscript.txt` (SCR-74) and `.stardraft\old` (SCR-70, SCR-71, SCR-74),
+  `.stardraft\aiscripts.json` (SCR-40), `.stardraft\maps.json` (SCR-60), `.stardraft\iscript.txt` (SCR-74), `.stardraft\iscript-<number>.draft.txt` (SCR-97) and `.stardraft\old` (SCR-70, SCR-71, SCR-74),
   which do not go into the export.
 - SCR-3: A folder is a mod when it has one of the folders at the top of the game's paths, or `samase` or `firegraft`, in any case of
   letters (`GameMod::isMod`). A folder with a `project.stardraft` or a `.eds` file is a project and not a mod.
-- SCR-4: A new mod needs an empty folder or a folder that is not there yet. It gets an empty `arr` folder.
+- SCR-4: A new mod needs an empty folder or a folder that is not there yet. It gets the extended set (SCR-31) at once, with the game's values.
 
 ### The .dat files
 
@@ -55,7 +55,7 @@ Users: modders (STRATEGY.md, STR-3).
   A copy has the same lists. No entry is removed but by Undo, because values point at the entries by number. An extended file
   without the reserved entries (SCR-22) takes no new entry, because it would be a reserved one: the box says so. The item is
   gray for portdata and sfxdata.
-- SCR-32: When the mod does not have the whole extended set (SCR-31), the first new entry makes it, after a question. The mod's classic
+- SCR-32: When the mod does not have the whole extended set (SCR-31), the first new entry makes it. A question comes first when the mod has a `.dat` file of the set. The mod's classic
   values stay. The game's values fill the files that the mod does not have. The extended fields, the requirements and the button
   sets get the default values of Tatti 3, which act as the game does. This change has no Undo, and it clears the undo steps before it. A mod
   with a `.fgp` file in `firegraft` or `samase` is refused, because its requirements and buttons would be lost. When a file cannot be
@@ -70,7 +70,7 @@ Users: modders (STRATEGY.md, STR-3).
   the game shows it in. References lists the units and the buttons that use the set. Duplicate as new entry adds a set. The conditions are the game's and the four that Samase
   adds (The upgrade is at its maximum level, and at level 1, 2 or 3 or more). Show another button set takes a unit's number in the file and goes to that unit's set.
   A set can have 255 buttons. When a save of `buttons.dat` fails, the next change tries it again.
-- SCR-58: A mod with classic files shows the default requirements and button sets. The first change to them makes the extended set after a question, as SCR-32. With
+- SCR-58: A mod with classic files shows the default requirements and button sets. The first change to them makes the extended set, as SCR-32. With
   No, the change is not made. A mod with a `.fgp` file shows no requirements, and its Buttons tab says why.
 - SCR-59: A button's tooltip in a mod is one of its strings (SCR-62): another one can be picked, and its text can be changed, for each button that has it.
 
@@ -95,6 +95,8 @@ Users: modders (STRATEGY.md, STR-3).
   back; a file with only the game's art goes. The other images of `mainSD.anim` stay as they are, byte for byte.
 - SCR-71: The menu beside a button's Icon has the command icons of the mod: Replace icon, New icon, Export icon and Reset icon, with one PNG picture for the three sizes of
   `unit\cmdicons\cmdicons.dds.grp`. The mod's icon before a change goes to `.stardraft\old`. The lists of icons have the new ones, and the pictures in the Data workspace are the mod's.
+- SCR-106: The Icons tab has every command icon, in a list and in a grid. The open one has Replace, Export, New icon and Reset, and References has the entries and button
+  sets that show it. A dot marks a picture of the mod. Duplicate as new entry copies an icon. The changes have no undo step: SCR-71's old copies are the way back. The tab needs StarCraft: Remastered.
 - SCR-72: The IScript tab, the menu beside an image's Iscript ID, and Edit over the script's code change the animation scripts of the mod: `scripts\iscript.bin`, else the game's.
   Edit script has one script as text in the format of IceCC: its header and all code that it reaches. OK is possible only while the text has no problem; the line of a problem shows.
 - SCR-73: A change of a script never changes another one. Code that other scripts use too stays theirs, and the changed script gets a copy with labels of its own.
@@ -112,6 +114,15 @@ Users: modders (STRATEGY.md, STR-3).
 - SCR-80: Frames shows one picture for each set of directions, and each frame after the last whole set. A click puts the frame into the selected Show frame step, else it adds
   a step with this frame and a wait of 2 ticks.
 - SCR-81: The Animation box also adds an animation that the script does not have. Init and Death cannot be removed.
+- SCR-95: At the right of the IScript tab is the script's text (`SdlScriptTextPane`), with the images that use it under it. The line of the selected step is marked. Its left edge
+  drags; the width is kept. A window with no room for it has Edit as text in its place. A script with text that is not UTF-8 is read only there.
+- SCR-96: The text is checked while it is typed: the line that is wrong is red, with the reason under the text. Compile (Ctrl+Enter) puts it in the mod as one undo step. Revert shows the
+  mod's text again. When the script changed since the text began, Compile says so once, and the next one replaces it.
+- SCR-97: A click on a step, another script, tab or program compiles a changed text, and that click does nothing else in the steps. A text that has an error, or whose script changed since it began, goes to `.stardraft\iscript-<number>.draft.txt`, and
+  shows again when the script opens.
+- SCR-101: Add label puts a label with a name of the user's before the selected step. It stays with no step that goes to it. Rename label changes it in all steps and animations of the script that name it. Remove
+  label works when nothing names it. A name has letters, digits and `_`, no digit first, and is no command or animation.
+- SCR-102: Add step finds a command by its text and by its own name (`playfram`), which is gray after the text there and in the steps' table.
 - SCR-82: Below the Graphics of an image, Overlay positions has the points of the overlay files (`.lo?`) that its images.dat entry names, on a
   frame of the image. A drag or a typed number (-128 to 127) moves a point, and the eye turns one off: the file then has 127, 127, as the
   game's files have. Change all frames moves the point as far in each frame, and
@@ -121,17 +132,23 @@ Users: modders (STRATEGY.md, STR-3).
 
 ### Files
 
-- SCR-84: The Files page of a mod has every file of the game with the mod's files on top, in folders. A dot marks what the mod has. The search looks for
+- SCR-84: The Files page of a mod has every file of the game with the mod's files on top, in folders that open in the list. A dot marks what the mod has. The search looks for
   each word anywhere in the path. In mod has the mod's files only. Files that the game knows by number only, and names that start with a
   dot, are not in the list.
-- SCR-85: A file shows as a picture (`.png .jpg .dds .pcx .grp .anim .wpe`, with a frame slider), as text (text files, `.tbl` and `.lo?`), or with a
-  play button (sounds). Any other file shows its first 4 KB as numbers.
-- SCR-86: Replace puts a file with the same extension into the mod, at the same path. Pictures, sounds, `.tbl`, `.lo?`, the `.dat` files and
+- SCR-85: A file shows as a picture (`.png .jpg .dds .pcx .grp .anim .wpe`, with a frame slider), as text (text files, `.tbl` and `.lo?`), as a video that plays without
+  sound (`.webm`, its first 400 MB of pictures, and `.smk`, up to 64 million pixels in all), or with a play button (sounds). Any other file shows its first 4 KB as numbers.
+- SCR-86: Replace puts a file with the same extension into the mod, at the same path. Pictures, sounds, `.webm`, `.tbl`, `.lo?`, the `.dat` files and
   `iscript.bin` must be readable, else the mod's file stays; other files are not checked. A .png for a .dds becomes one. The game's own file never changes.
 - SCR-87: Before the mod's file changes or goes, a copy goes to `.stardraft\old\files`. Previous version puts the last one back, and again
   changes them back. Reset takes out a file that the game has too, and Remove one that only the mod has.
 - SCR-88: Extract writes the shown file, the mod's or the game's. A picture can also be saved as a .png, in the frame that shows.
 - SCR-89: When Replace, Reset or Previous version changes a file that the Data workspace has open, the workspace reads it again, and its undo steps are gone.
+- SCR-103: Back and Forward (Alt+Left, Alt+Right, and the mouse's buttons) go through the files that were selected. The folders of the file open, and a search
+  that hides it ends. Left and Right close and open a folder.
+- SCR-104: Edit (also a double click or Enter) opens a map in a tab, a `.dat` file on its Data tab, and a text file in the page, with Save and Cancel. Another file, page or tab saves it too. A text file keeps its line ends and
+  its byte order mark. One that is over 1 MB, is not UTF-8, or has mixed line ends or control characters is refused, and when another program changed the file since, that file stays and the text goes to `.stardraft\<file>.draft`.
+- SCR-105: The right-click menu of a file has Edit, Close map (when the map is open), Replace, Extract, Previous version, Reset or Remove, and Show in folder. A map that is
+  open with unsaved changes is not replaced or reset.
 - SCR-90: The Campaign page of a mod has the missions of the game's campaigns, in the game's order (`arr\mapdata.dat`), and the two epilogues
   that the game shows. A mission has the name in the last page of its story text, and its map is `<folder>\staredit\scenario.chk`, with
   the folder from `arr\mapdata.tbl`: the mod's when its files are in the game's format. A dot marks a mission with a file of the mod.
@@ -148,6 +165,11 @@ Users: modders (STRATEGY.md, STR-3).
 - SCR-94: The mod's file of a mission is the one in `locales\enUS\Assets` when it is there, because the loader takes that one first, else the one at the plain
   path, which the loader uses for every language and for SD. Previous versions are kept as for the Files page (SCR-87).
 - SCR-25: A file with a field that StarDraft does not know takes no new entry, because the field can need a value for each entry.
+- SCR-98: A mod with `samase\mtl_campaign.ini` (the plugin mtl reads it) shows its own mission list: the campaigns, missions and cinematics in the order of the
+  file, then the missions of the game that are not in it. A mission number is the entry of mapdata.dat. The file's text numbers do not show, because their table is not known.
+- SCR-99: Move up, Move down, Hide in menu (`hidden`, `hidden_cinematic`), Show in menu and the race change one line of the file or swap two in the same campaign.
+  All other lines stay, comments too. When another program changed the line, the change is refused. StarDraft does not make the file and adds no lines to it.
+- SCR-100: A file that mtl does not read shows its line and the reason, and the page shows the game's order.
 
 - SCR-30: A pasted value that the field has no room for, or that points at an entry which only the source mod has, is not set. The
   message counts it. In a field that can be below 0, a number such as -5 can be typed.

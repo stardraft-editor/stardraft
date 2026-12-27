@@ -938,7 +938,7 @@ public:
         draw::Font of{};
         if (zoom != 100) {
             gPaintZoom = zoom;
-            of = c.setFont(c.font({draw::Face::Ui, MulDiv(stardraft::kit::px(15), zoom, 100)}));  // (the UI text's size at the zoom)
+            of = c.setFont(c.font({draw::Face::Ui, MulDiv(stardraft::kit::px(15), zoom, 100), false, false, false, true}));  // (the UI text's size at the zoom)
         }
         paintEntries(c);
         gPaintZoom = 100;

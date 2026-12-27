@@ -77,6 +77,11 @@ public:
     void insert(int line, const std::string& command);         // before the line
     void remove(int line);
     void move(int line, int before);
+    // A label of the user's own before the line: it stays when nothing goes to it. A rename goes into all steps and animations that name it.
+    // False: `error` says why the name cannot be one, and nothing changes.
+    bool addLabel(int line, const std::string& name, std::string& error);
+    bool renameLabel(const std::string& from, const std::string& to, std::string& error);
+    bool removeLabel(const std::string& name, std::string& error);  // (one that something names stays)
     std::string labelAt(int line);  // the name of the label at the line: a new one if there is none
     void start(int anim, const std::string& label);  // empty: the script does not have the animation. The type gets higher if it must.
     void addAnimation(int anim);                     // with one frame, that repeats
@@ -95,6 +100,8 @@ private:
     std::vector<std::pair<int, std::string>> walk(int anim) const;  // the parts; -1 and a label: the code goes on there
     void tidy();
     std::string freeLabel(const std::string& base) const;
+    bool labelName(const std::string& name, std::string& error) const;
+    bool named(const std::string& label) const;
     std::string text_;
     std::vector<std::string> lines_;
     std::vector<Part> parts_;

@@ -179,6 +179,7 @@ public:
     }
     const std::wstring& note() const { return note_.text(); }
     stardraft::ClassicTextSyntax syntax = stardraft::ClassicTextSyntax::TrigEdit;  // the text's (its colors)
+    std::function<std::vector<stardraft::kit::Span>(const std::wstring&)> colors;  // another language's (the IScript tab's text)
     int noteRoom = 0;        // the pixels right of the line under the text that others use (the pane's buttons)
     int errorLine = 0;       // the line that is wrong (from 1), tinted; 0: none
     int markFrom = 0, markTo = -1;  // the selected trigger's lines (from 1), tinted
@@ -205,7 +206,7 @@ public:
         if (const ColorKey now{field_.model().revision(), gLightTheme, kFaint, syntax, gDock.triggerColors}; !(now == colored_)) {  // (the text or the theme changed)
             colored_ = now;
             const bool plus = syntax == stardraft::ClassicTextSyntax::TrigEditPlus;
-            field_.setSpans(!gDock.triggerColors ? std::vector<stardraft::kit::Span>() : plus ? classicPlusSpans(field_.text(), gLightTheme, kFaint) : classicTextSpans(field_.text(), gLightTheme, kFaint));
+            field_.setSpans(!gDock.triggerColors ? std::vector<stardraft::kit::Span>() : colors ? colors(field_.text()) : plus ? classicPlusSpans(field_.text(), gLightTheme, kFaint) : classicTextSpans(field_.text(), gLightTheme, kFaint));
         }
         const std::wstring& t = field_.text();  // (the numbers' width, before the text is painted beside them)
         const draw::Font prev = c.setFont(c.font(draw::FontDesc{draw::Face::Mono, 0}));

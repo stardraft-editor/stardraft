@@ -22,6 +22,7 @@ std::string dataTabKey(int tab) {
     const auto& all = DatSchema::all();
     if (dataState().mod && tab == buttonsTab()) return "modbuttons";  // (a mod's sets have other numbers than a project's, which are its units')
     if (tab == scriptsTab()) return "iscript";
+    if (tab == iconsTab()) return "icons";
     return tab >= 0 && tab < int(all.size()) ? all[size_t(tab)].name : tab == int(all.size()) ? "strings" : "buttons";
 }
 std::vector<int>& dataPins(int tab) {
@@ -426,6 +427,7 @@ const std::vector<int>& dataScriptImagesOf(int id);  // (core/data_scripts.inc)
 // A list row's picture: the Strings tab has none; a button set has its unit's.
 DataPicture dataTabEntryPicture(int tab, int e) {
     if (tab == stringsTab()) return {};
+    if (tab == iconsTab()) return {DataPicture::IconFrame, e};
     if (tab == scriptsTab()) return dataScriptImagesOf(e).empty() ? DataPicture{} : dataEntryPicture(datTabOf("images"), dataScriptImagesOf(e)[0]);
     if (tab == buttonsTab()) return buttonSetUnit(e) >= 0 ? dataEntryPicture(datTabOf("units"), buttonSetUnit(e)) : DataPicture{};
     return dataEntryPicture(tab, e);
