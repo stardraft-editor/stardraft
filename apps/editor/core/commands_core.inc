@@ -27,7 +27,6 @@ void shellMenusChanged();
 // Elsewhere (the Project page, Assets, the other map pages, and those commands that the workspace has not) they are gray and
 // do nothing. (A text field with the keyboard takes its own Ctrl+C, Ctrl+V, Ctrl+A first.)
 bool modStoryTakes(int id);    // (core/views_mod_story.inc: the selected page of a story text has the keyboard)
-void modStoryCommand(int id);
 bool workspaceEditCommand(int id) {
     return id == ID_EDIT_CUT || id == ID_EDIT_COPY || id == ID_EDIT_PASTE || id == ID_EDIT_DUPLICATE || id == ID_EDIT_DELETE ||
            id == ID_EDIT_SELECTALL || id == ID_EDIT_RENAME || id == ID_QUICKPICK || (id >= ID_PLAYER_1 && id < ID_PLAYER_1 + 12);
@@ -44,7 +43,7 @@ bool editInWorkspace(int id) {
     case Workspace::AiScripts:
     case Workspace::Screens: return id == ID_EDIT_COPY || id == ID_EDIT_CUT || id == ID_EDIT_PASTE || id == ID_EDIT_DUPLICATE || id == ID_EDIT_DELETE;
     case Workspace::Briefing:
-        if (activeGameMod()) return modStoryTakes(id);  // (a mod's Campaign page)
+        if (activeGameMod() && !modRowsShow()) return modStoryTakes(id);  // (a mod's Campaign page: a page of a story, or a mission's rows)
         return id == ID_EDIT_COPY || id == ID_EDIT_CUT || id == ID_EDIT_PASTE || id == ID_EDIT_DUPLICATE || id == ID_EDIT_DELETE ||
                id == ID_EDIT_SELECTALL;
     default: return false;
@@ -53,6 +52,7 @@ bool editInWorkspace(int id) {
 
 void trigQuickAdd();
 void modScreensCommand(int id);  // (sdl_mod_files.inc)
+void modCampaignCommand(int id);
 void campaignNew();
 void campaignOpen();
 void campaignShow();
@@ -81,7 +81,7 @@ bool commandPortable(AppState& app, int id) {
     if (gWorkspace == Workspace::AiScripts && (id == ID_EDIT_COPY || id == ID_EDIT_CUT || id == ID_EDIT_PASTE || id == ID_EDIT_DUPLICATE || id == ID_EDIT_DELETE))
         return aiScriptsCommand(id), true;
     if (gWorkspace == Workspace::Screens && workspaceEditCommand(id)) return modScreensCommand(id), true;  // (editInWorkspace: copy, cut, paste, duplicate, delete)
-    if (gWorkspace == Workspace::Briefing && activeGameMod() && workspaceEditCommand(id)) return modStoryCommand(id), true;
+    if (gWorkspace == Workspace::Briefing && activeGameMod() && workspaceEditCommand(id)) return modCampaignCommand(id), true;
     if (gWorkspace == Workspace::Briefing && (id == ID_EDIT_COPY || id == ID_EDIT_CUT || id == ID_EDIT_PASTE || id == ID_EDIT_DUPLICATE || id == ID_EDIT_DELETE ||
                                               id == ID_EDIT_SELECTALL))
         return briefCommand(id), true;  // (nothing for the map, also when the page has nothing to do)

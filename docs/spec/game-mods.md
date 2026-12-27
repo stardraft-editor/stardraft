@@ -165,13 +165,13 @@ Users: modders (STRATEGY.md, STR-3).
   open with unsaved changes is not replaced or reset.
 - SCR-90: The Campaign page of a mod has the missions of the game's campaigns, in the game's order (`arr\mapdata.dat`), and the epilogues
   that the game shows. A mission has the name in the last page of its story text, and its map is `<folder>\staredit\scenario.chk`, with
-  the folder from `arr\mapdata.tbl`: the mod's when its files are in the game's format. A dot marks a mission with a file of the mod.
+  the folder from `arr\mapdata.tbl`: the mod's when its files are in the game's or the extended format, with 64 missions or more. Another format shows a message. A dot marks a mission with a file of the mod.
 - SCR-91: Edit map opens a mission's map in a tab with the mod. The game's map (the English one) goes into the mod first. The Files page has the same button for
-  each map file. The tab has the name of the mission's folder, because each map is a `scenario.chk`.
+  each map file. Edit briefing does the same and shows the map's Briefing workspace. The tab has the name of the mission's folder, because each map is a `scenario.chk`.
 - SCR-92: Replace map puts the scenario of a .scx, .scm or .chk file in the mission's place, and the sounds of its archive (`staredit\wav\...`) beside it.
-  A sound that cannot be a file there (another folder, or a name that is no UTF-8) is left out, and the message counts it. The mod's sounds of the map before go. A file that is no map changes nothing. Reset map takes the mission's map and sounds out of the mod. A map that is
+  A sound that cannot be a file there (another folder, or a name that is no UTF-8) is left out, and the message counts it. The mod's sounds of the map before go. A file that is no map changes nothing. Reset map takes the mission's map and sounds out of the mod; it is there only when the game has a map at that place. A map that is
   open with unsaved changes is not replaced or reset. A save of a mission's map writes the sounds that the open map has beside it.
-- SCR-93: Story text has the pages that the game shows before a mission (`rez\est*.txt`) or at the end (`rez\epilog*.txt`, `rez\finz09bx.txt`). HD
+- SCR-93: Intro has the pages that the game shows before a mission (`rez\est*.txt`) or at the end (`rez\epilog*.txt`, `rez\finz09bx.txt`). HD
   graphics use `*_hd.txt` where there is one. HD and SD select the file, and each has its own pages. A change of a text in the file for HD goes into the page for SD with the same words too; every other change is in the shown file only. Previous version takes back the last change in all files that it wrote: a file that the change put into the mod leaves the mod again.
   The text goes into the mod when the field loses the focus. A line that starts with `</` is refused, and stays in its field. Esc gets the text of the file back.
   A mod with its own SD text and none for HD shows that one, and a change makes it the text for HD too. Previous version takes the shown file before its last change. Reset text takes both
@@ -180,17 +180,32 @@ Users: modders (STRATEGY.md, STR-3).
   path, which the loader uses for every language and for SD. The functions of `mod_campaign.h` take a language too (SCR-247); the page does not ask for one yet. Previous versions are kept as for the Files page (SCR-87).
 - SCR-25: A file with a field that StarDraft does not know takes no new entry, because the field can need a value for each entry.
 - SCR-98: A mod with `samase\mtl_campaign.ini` (the plugin mtl reads it) shows its own mission list: the campaigns, missions and cinematics in the order of the
-  file, then the missions of the game that are not in it. A mission number is the entry of mapdata.dat. The file's text numbers do not show, because their table is not known.
+  file, then the missions of the game that are not in it. A mission number is the entry of mapdata.dat. A text number N is the N-th name of the game's `rez\gluHist.json`, from 1 (SCR-255).
 - SCR-99: Move up, Move down, Hide in menu (`hidden`, `hidden_cinematic`), Show in menu and the race change one line of the file or swap two in the same campaign.
-  All other lines stay, comments too. When another program changed the line, the change is refused. StarDraft does not make the file and adds no lines to it.
+  All other lines stay, comments too. When another program changed the line, the change is refused. A drag of a mission does the same as Move up and Move down, and stays in its campaign.
 - SCR-100: A file that mtl does not read shows its line and the reason, and the page shows the game's order.
 - SCR-107: Requirements and buttons in extended `.dat` files go before the ones in a `.fgp` file (`samase\firegraft.fgp`, else the first `firegraft\*.fgp`). The `.fgp`
   file counts only when units, upgrades, techdata, orders or buttons are not extended. That the loader does the same is not tried in the game.
+- SCR-250: A mod opens on its Campaign page, the first item of the side bar, a new mod too. Data, Files, Screens, Mod and AI Scripts follow, and Ctrl+number follows the side bar. Another tab and back shows the page that the mod's tab was on.
+- SCR-251: A mission has the tabs Intro (its story), Map, Choices and Availability. An epilogue has its story only, and a cinematic has no tabs. The next mission shows the same tab, when it has it.
+- SCR-252: Map has a picture of the mission's map (`preview::render`), made on a worker, and a map that changes gets a new one. Its buttons are Edit map, Edit briefing, Replace map and Reset map.
+- SCR-253: Add mission list makes `samase\mtl_campaign.ini` with the game's own order for a mod that has none (`campaignListCreate`) and turns the plugin mtl on. When the mod has the file and the plugin is off, a button turns it on.
+- SCR-254: Add mission (the + of a campaign, or the right-click menu) asks a name and adds a mission: a mission number that is not in the list, a map of 128 x 128 with dirt only, a story of one page with the name, a name in the game menu, and the line.
+  Files of the mod are not overwritten: a mission that has some keeps them, and the new one gets a folder of its own (`campaign\custom\mission<n>`) in `arr\mapdata.dat` and `arr\mapdata.tbl`. The new mission is selected.
+  When all 64 numbers are in the list, Add mission is gray.
+- SCR-255: Menu name changes the mission's name in the game menu, in `rez\gluHist.json` of the mod. That file has the changed names only. The numbers of the list go to 87; a mission with no free name has none.
+- SCR-256: Remove takes the line out of the list. The mission stays under "Not in the mission list" with its map and texts, and Add to list puts it back at the end of its campaign. A cinematic has no such place, so the program asks first. Remove all missions empties one campaign, after a question. The section stays, because mtl gives a campaign without a section a mission of its own.
+- SCR-257: After a change of the list's lines no other change of it runs until the page has read the file again.
 - SCR-108: Choices shows what the player can select in a mission's briefing room: `staredit\briefing.ini` beside the map, which Samase reads
   (`MissionChoices`). Each choice has a name and rows: units to create, levels of upgrades, techs, units that are available, and death counts, which a
   trigger of the map can read. A row that StarDraft does not know shows as text. A change writes only its own line: comments and order stay.
 - SCR-109: Add choices makes the file with the choices Easy, Normal and Hard, each with its own death count, and adds the list (control -700) and its label
   (-701) to the three briefing room screens of the mod (`rez\glurdy?.ui.json`) where they are not there. Samase hides both in missions without choices.
+- SCR-258: A choice looks and works as a trigger (`views_block_rows.inc`): a card with the choice's name, and a block for each row, a sentence with its values as chips ("Create Zerg Zergling for Player 3 at 1216 , 1312"). A row that StarDraft does not know is a block with its text: it can move, and be copied and deleted.
+- SCR-259: Add action has a list with a search. A drag moves a block, also to another choice, or a card among the choices of its control. Shift and Ctrl select more blocks of a card. Cut, Copy, Paste, Duplicate, Delete and Select all have their keys and are in the right-click menu; Alt+Up and Alt+Down move. The clipboard has the file's lines as text. Lines that StarDraft does not know paste only when it copied them.
+- SCR-260: A click on a value opens its list or its number, a list of players with check marks, and the wheel steps it (SHL-142). Open data entry goes to the unit, upgrade or technology. Select on the map takes the place of a new unit on a picture of the map.
+- SCR-261: Undo and Redo take the changes of Choices and of Availability back, each for the mission and the mod that show. A turn of the wheel on one value is one step. When another program changed the file, Undo is refused, and the page starts a new history when it reads the file.
+- SCR-262: Availability shows what the players can use in the mission: `staredit\availability.ini` beside the map, which Samase reads, as cards for players with a block for each upgrade (level at start and highest level) and technology (researched, available). It works as Choices does (SCR-258 to SCR-261). Rows for units are not offered, because how Samase writes them is not known: such a line shows as text and stays.
 - SCR-111: A mod that has extended files starts only when the whole set is extended, but a classic `images.dat` of the game's size is right: a released mod has it.
 - SCR-110: The plugins of a mod are the ones in `samase\plugins64` when the mod has it, else in `samase\plugins`. A file name can end in 64 (`mtl64.dll`).
 
@@ -400,7 +415,7 @@ Users: modders (STRATEGY.md, STR-3).
   program, Export mod and Open mod folder are gray in another tab, and Start mod also but in the tab of a map with a mod. Start mod and Build program are in the top bar too (SHL-59). New and Open need the
   game's files. A mod's folder also opens from the command line, from a drop on the window, and from Recent projects, where mods are listed too.
 - SCR-14: A mod opens in a tab of its own, "<folder> (mod)". A mod that is open already shows its tab.
-- SCR-15: A mod's own tab has the Data workspace, the Campaign page (SCR-90), the Files page (SCR-84), the Mod page (SCR-33), the AI Scripts workspace (SCR-40) and Help only. It has no map (maps have tabs of their own, SCR-44): the commands of maps and projects are gray and do nothing.
+- SCR-15: A mod's own tab has the Campaign page (SCR-90), the Data workspace, the Files page (SCR-84), the Mod page (SCR-33), the AI Scripts workspace (SCR-40) and Help only. It has no map (maps have tabs of their own, SCR-44): the commands of maps and projects are gray and do nothing.
 - SCR-16: The Data workspace of a mod has the ten .dat tabs, Strings and Buttons. It has no Display and Players
   sections, and no "Not shown on the map" chip.
 - SCR-17: In a mod no field is read-only: the reasons of DAT-36 are of EUD maps. The values that crash the game (DAT-113) are refused as in a project.
@@ -433,7 +448,7 @@ Users: modders (STRATEGY.md, STR-3).
   `include/stardraft/anim_file.h`, `src/anim_file.cpp`: `.anim` and `.dds.grp` files read and written; `mod_art.h`, `mod_art.cpp`: a mod's. `src/mod_text.cpp`: the texts. `include/stardraft/iscript.h`, `src/iscript.cpp`: the animation scripts as text. `include/stardraft/mod_files.h`, `src/mod_files.cpp`: the files of the game and the mod, and `.lo?` files. `include/stardraft/mod_languages.h`, `src/mod_languages.cpp`: the languages. `src/mod_plugins.cpp`: the plugins, their settings and iscript.txt. `include/stardraft/mod_data.h`, `src/mod_data.cpp`: the game's data
   with a mod on top (a `FileSource` and a `UnitDataLoader`).
 - Core: `apps/editor/core/documents.inc` (`openGameMod`, `activeGameMod`, `gameModCommand`), `data_model.inc` (`loadModTables`,
-  `dataSaveTable`), `data_art.inc` (the graphics), `data_wires.inc` (the wireframes, with `src/mod_wires.cpp` and `src/mod_disk.h`), `data_scripts.inc` (the animation scripts), `data_overlays.inc` (the overlay positions), `data_sounds.inc` (the sounds), `views_mod_settings.inc` (the settings of mtl on the Mod page), `views_mod_campaign.inc` (the Campaign page, with `src/mod_campaign.cpp`), `views_mod_story.inc` (its story texts, with `src/mission_story.cpp`), `views_mod_choices.inc` (its choices, with `src/mission_choices.cpp`), `src/firegraft.cpp`, `src/ui_screen.cpp`, `apps/editor/sdl_script_text.inc` (the script text), `views_mod_files.inc` (the Files page), `views_mod_screens.inc` (the Screens page), `views_mod_language.inc` (the list of languages), `menu_model.inc`, `views_mod_page.inc` (the Mod page), `mod_maps.inc` (maps with a mod, the light), `views_ai_scripts.inc` (`aiSaveMod`).
+  `dataSaveTable`), `data_art.inc` (the graphics), `data_wires.inc` (the wireframes, with `src/mod_wires.cpp` and `src/mod_disk.h`), `data_scripts.inc` (the animation scripts), `data_overlays.inc` (the overlay positions), `data_sounds.inc` (the sounds), `views_mod_settings.inc` (the settings of mtl on the Mod page), `views_mod_campaign.inc` (the Campaign page, with `src/mod_campaign.cpp`), `views_mod_story.inc` (its story texts, with `src/mission_story.cpp`), `views_mod_language.inc` (the list of languages), `views_mod_rows.inc` (its choices and what is available, with `src/mission_choices.cpp`; the look of a block is `views_block_rows.inc`), `src/firegraft.cpp`, `src/ui_screen.cpp`, `apps/editor/sdl_script_text.inc` (the script text), `views_mod_files.inc` (the Files page), `views_mod_screens.inc` (the Screens page), `menu_model.inc`, `views_mod_page.inc` (the Mod page), `mod_maps.inc` (maps with a mod, the light), `views_ai_scripts.inc` (`aiSaveMod`).
 - SDL program: `apps/editor/sdl_project.inc` (the commands), `sdl_light_card.inc` (the Mod lighting card), `sdl_data.inc` (the form in a mod), `sdl_data_art.inc` (the Graphics section), `sdl_data_wires.inc` (the Wireframes tab), `sdl_data_sounds.inc` (Add sound, Replace file), `sdl_data_scripts.inc` (the script's menu and text), `sdl_data_overlays.inc` (the Overlay positions section), `sdl_mod_files.inc` (the Files page), `sdl_pending.inc` (`setWorkspace`).
 
 ## Tests
@@ -459,6 +474,9 @@ Users: modders (STRATEGY.md, STR-3).
 - Not known: whether the loader takes an `.xml` before the `.json` for `rez\RC3` too. The Screens page does not look for one.
 - Not tried in the game: a mod with files for one language. Not known: in which order the loader asks the other languages, whether an empty plain list keeps the other languages' lists away, and whether the game adds its own texts to a list in `locales` as it does for the plain one (SCR-244 writes them all when it can).
 - The first change of `rez\stat_txt.json` for all languages has all of the game's English entries (SCR-63), so players of other languages get these too.
+- Not tried in the game: a mission that StarDraft added, a mission list that it made, and the changed names in the game menu. They follow mtl's source and the game's files.
+- Not known: how `staredit\availability.ini` has units (no source or sample shows one); more than 64 mission numbers (the game's list uses all), and names after the game's 87 in `rez\gluHist.json`; so StarDraft adds none of these.
+- StarDraft adds no cinematics to a mission list. mtl looks for a mission's race only up to the first line of a campaign without a name (0), so the race of a mission after such a line can be ignored.
 
 - Not tried in the game: a story text that StarDraft changed, a picture of the user's in one, and a video on a screen of 4:3. That a page takes the settings of the page before it, that the text starts at the top left of its rectangle, and that `DISPLAYTIME` is in thousandths of a second come from the game's own files. The unit of
   `FADESPEED` is not known (the game's files have 100 only), and `rez\pre_mission.txt` comes from a released mod.
