@@ -142,6 +142,7 @@
 #include "stardraft/game_mod.h"
 #include "stardraft/iscript.h"  // a mod's animation scripts (core/data_scripts.inc)
 #include "stardraft/firegraft.h"  // a mod's .fgp file (core/data_model.inc)
+#include "stardraft/mod_changes.h"      // core/views_mod_lens.inc
 #include "stardraft/mission_choices.h"  // core/views_mod_rows.inc
 #include "stardraft/ui_screen.h"
 #include "stardraft/mod_campaign.h"  // the missions of a mod (core/views_mod_campaign.inc)

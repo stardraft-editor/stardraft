@@ -40,6 +40,25 @@ void modFilesShowFile(const std::string& name) { setWorkspace(Workspace::Files),
 void modCampaignShow(int mission, int story) { gSdlModCampaign.open(mission, story); }
 void modScreenShow(const std::string& screen) { gSdlModScreens.show(screen); }
 bool sdlModCampaignCommit() { return gSdlModCampaign.commit(); }
+void dataRefsRepaint() { gSdlDataRefs.invalidate(); }
+// An entry of Data, or a file, from the Campaign page. Back there shows the mission again.
+void modMissionBack(const fs::path& folder) {
+    if (const stardraft::GameMod* mod = activeGameMod(); mod && samePath(mod->folder(), folder)) setWorkspace(Workspace::Briefing);
+}
+void modMissionToData(const std::string& dat, int entry, const std::string& field) {
+    if (!sdlModCampaignCommit()) return;
+    setWorkspace(Workspace::Data), sdlDataLoad();
+    gDataReturn = {};
+    dataGoTo(dat, entry);
+    if (!field.empty()) gSdlDataForm.reveal(field);
+    gDataReturn = {gDataBack.size(), [folder = gModCampaign.folder] { modMissionBack(folder); }};
+}
+void modMissionToFile(const std::string& name) {
+    if (!sdlModCampaignCommit()) return;
+    sdlModFilesShow(name);
+    // (after the page selected the file)
+    shellPost([folder = gModCampaign.folder] { gSdlModFiles.returnTo([folder] { modMissionBack(folder); }); });
+}
 void modSoundPlay(const std::string& key, const Bytes& b) {
     ++gSoundAsks, gSoundAsked = key;
     const bool same = previewPlayingSdl(key);

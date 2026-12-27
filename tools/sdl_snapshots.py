@@ -60,6 +60,9 @@ DYN_TOUR = ["--workspace", "classictriggers", "--click", "240,127", "--click", "
 FILES = ["--gamemod", "{newdir}", "--workspace", "files", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,124", "--type"]
 STORY = ["--gamemod", "{newdir}", "--workspace", "briefing", "--size", "1900x1150", "--wait", "1500", "--wait", "500"]
 LONG = ["--wait", "3000", "--wait", "2000"]
+# A mod that changes the marine's hit points and build time and the hydralisk's armor, then its Campaign page.
+LENS = ["--gamemod", "{newdir}", "--data", "units:0", "--box", "0", "--click", "620,259", "--type", "50", "--key", "Enter", "--click", "620,809", "--type", "300", "--key", "Enter",
+        "--click", "240,153", "--type", "hydralisk", "--click", "240,188", "--click", "620,337", "--type", "3", "--key", "Enter", "--click", "31,133"] + LONG
 # The same page of a mod with a mission list of its own; a question gets its first button.
 LISTMOD = ["{listmod}" if x == "{newdir}" else x for x in STORY] + ["--box", "0"]
 
@@ -1231,6 +1234,19 @@ CASES += [
     # All numbers are in use after Add mission list: the list of missions to replace, and a new one in place of the third.
     ("mod-campaign-instead-list", STORY + ["--click", "130,1080"] + LONG + ["--popclick", "456,123"], "data"),
     ("mod-campaign-instead", STORY + ["--click", "130,1080"] + LONG + ["--click", "456,123:Pick2", "--type", "MY FIRST MISSION", "--key", "Enter"] + LONG, "data"),
+    # The changes that a mission shows (SCR-263 to SCR-267): a marine and a hydralisk with other values; of Wasteland, of the campaign Terran, the row
+    # that opens the field, Back to the mission, and the missions in the References of the marine.
+    ("mod-lens", LENS + ["--click", "250,175", "--click", "806,157"] + LONG, "data"),
+    ("mod-lens-campaign", LENS + ["--click", "250,123"] + LONG, "data"),
+    ("mod-lens-data", LENS + ["--click", "250,175", "--click", "806,157"] + LONG + ["--click", "900,254"] + LONG, "data"),
+    ("mod-lens-back", LENS + ["--click", "250,175", "--click", "806,157"] + LONG + ["--click", "900,254", "--wait", "500", "--click", "1545,114"] + LONG, "data"),
+    ("mod-lens-mission", LENS + ["--click", "31,190"] + LONG + ["--click", "1420,381"] + LONG, "data"),
+    # A mod with a list of 3 missions: a civilian that none of them uses, and the list's file; the file in Files, and Back.
+    ("mod-lens-unused", ["--gamemod", "{listmod}", "--data", "units:15", "--box", "0", "--click", "620,259", "--type", "77", "--key", "Enter", "--click", "31,133"] + LONG + ["--click", "250,123"] + LONG, "data"),
+    ("mod-lens-file", ["--gamemod", "{listmod}", "--data", "units:15", "--box", "0", "--click", "620,259", "--type", "77", "--key", "Enter", "--click", "31,133"] + LONG + ["--click", "250,123"] + LONG +
+     ["--click", "900,314"] + LONG, "data"),
+    ("mod-lens-file-back", ["--gamemod", "{listmod}", "--data", "units:15", "--box", "0", "--click", "620,259", "--type", "77", "--key", "Enter", "--click", "31,133"] + LONG + ["--click", "250,123"] + LONG +
+     ["--click", "900,314"] + LONG + ["--click", "89,159"] + LONG, "data"),
     ("mod-campaign-own", STORY + ["--click", "130,1080"] + LONG, "data"),
     # The language of the stories and maps (SCR-243, SCR-247): the list, a Korean page of a mod that has an English story, then All languages.
     ("mod-campaign-language", STORY + ["--click", "250,175", "--popclick", "1604,160"], "data"),
@@ -7363,6 +7379,14 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "mod-campaign-remove": check_list(r'own list of 3'), "mod-campaign-again": check_list(r'own list of 4.*list line \d+ race 1; selected "ESCAPE FROM AIUR"'),
           "mod-campaign-add": check_list(r'1 maps and 1 texts of the mod; own list of 5.*selected "MY FIRST MISSION" .*\(mod\), 1 pages .*map picture 512 x 512'),
           "mod-campaign-instead": check_list(r'1 maps and 1 texts of the mod; own list of 79; list line \d+ race 1; selected "MY FIRST MISSION"'),
+          "mod-lens": check_list(r'selected "WASTELAND".*changes: \[Units\] \{Terran Marine\|Hit points\|40\|50\} \{\|Build time\|360\|300\} 2 rows'),
+          "mod-lens-campaign": check_list(r'texts of the mod; campaign 0; changes: \[Units\] \{Terran Marine.*\{Zerg Hydralisk\|Armor\|0\|3\} 3 rows'),
+          "mod-lens-data": lambda out: None if re.findall(r"state: (\w+): ", out)[-1:] == ["data"] else "Data does not show",
+          "mod-lens-back": check_list(r'selected "WASTELAND".*changes: \[Units\] \{Terran Marine.* 2 rows'),
+          "mod-lens-mission": check_list(r'selected "\w'),
+          "mod-lens-file": lambda out: None if re.search(r'mtl_campaign\.ini" \(mod', (re.findall(r"state: (files: .*)", out) or [""])[-1]) else "The file does not show",
+          "mod-lens-file-back": check_list(r'campaign 0; changes: '),
+          "mod-lens-unused": check_list(r'campaign \d; changes: .*\[Not used in the missions\].*\[Other files\] \{samase'),
           "mod-campaign-own": check_list(r'own list of \d+; list line 2 race 1; selected "BOOT CAMP"'),
           "mod-campaign-menu": lambda o: None if re.search(r"^menu: Remove from list", o, re.M) else "no menu",
           "mod-campaign-map": check_list(r'selected "WASTELAND" .*map picture \d\d\d x \d\d\d'),

@@ -439,6 +439,7 @@ jobs:
           build-gcc/mod_files_test "$RUNNER_TEMP/mod_files"
           build-gcc/mission_story_test "$RUNNER_TEMP/mission_story"
           build-gcc/mod_languages_test "$RUNNER_TEMP/mod_languages"
+          build-gcc/mod_changes_test "$RUNNER_TEMP/mod_changes"
           build-gcc/import_ee2_test
           build-gcc/import_ee3_classic_test
           build-gcc/import_ee3_blocks_test
@@ -892,6 +893,7 @@ jobs:
           build/mod_files_test "$RUNNER_TEMP/mod_files"
           build/mission_story_test "$RUNNER_TEMP/mission_story"
           build/mod_languages_test "$RUNNER_TEMP/mod_languages"
+          build/mod_changes_test "$RUNNER_TEMP/mod_changes"
           build/import_ee2_test
           build/import_ee3_classic_test
           build/import_ee3_blocks_test

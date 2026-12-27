@@ -869,11 +869,15 @@ struct DataRef {
     int entry;
     std::vector<std::string> via;
 };
+int modLensSeen();  // (views_mod_lens.inc)
+std::vector<int> modMissionsUsing(const std::string& dat, int entry);
+std::string modMissionCampaign(int mission);
 const std::vector<DataRef>& dataRefs(const std::string& dat, int e) {
     static std::vector<DataRef> refs;
-    static std::tuple<std::string, int, int> key{"", -1, -1};
-    if (key == std::make_tuple(dat, e, dataState().edits)) return refs;
-    key = {dat, e, dataState().edits};
+    static std::tuple<std::string, int, int, int> key{"", -1, -1, -1};
+    const int missions = dataState().mod ? modLensSeen() : -1;
+    if (key == std::make_tuple(dat, e, dataState().edits, missions)) return refs;
+    key = {dat, e, dataState().edits, missions};
     refs.clear();
     for (const auto& sc : DatSchema::all()) {
         const DatTable* t = datTable(datTabOf(sc.name));
@@ -936,6 +940,8 @@ const std::vector<DataRef>& dataRefs(const std::string& dat, int e) {
                 }
             }
     }
+    if (dataState().mod)
+        for (const int m : modMissionsUsing(dat, e)) refs.push_back({"mission:" + modMissionCampaign(m), m, {}});  // (a mission of the Campaign page, not an entry)
     return refs;
 }
 

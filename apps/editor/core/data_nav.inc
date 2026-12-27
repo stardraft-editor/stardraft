@@ -109,6 +109,13 @@ struct DataPlace {
     int tab = 0, entry = 0;
 };
 std::vector<DataPlace> gDataBack, gDataForward;
+// Another page opened an entry: Back at that entry goes to the page again (`go`), while `depth` places are behind it.
+struct DataReturn {
+    size_t depth = 0;
+    std::function<void()> go;
+};
+DataReturn gDataReturn;
+bool dataReturns() { return gDataReturn.go && gDataBack.size() == gDataReturn.depth; }
 bool gDataTravelling = false;  // going back or forward: not a new place
 
 // Before the open entry changes to (tab, entry): the open one is a place to go back to. False when nothing is recorded
