@@ -31,6 +31,8 @@ std::string shotDataState() {
     DataModel& d = dataState();
     const DatTable* t = curTable();
     if (d.mod && d.datTab == scriptsTab()) return sdlScriptsState();
+    if (const auto& d = dataState(); d.mod && d.datTab == stringsTab() && dataExtras().strings.mod() && d.entry >= 1 && d.entry <= dataExtras().strings.count())
+        return "data: language \"" + modLanguage() + "\" string " + std::to_string(d.entry) + " \"" + StatTxt::escape(dataExtras().strings.text(d.entry - 1)) + "\"" + (modTextOfAll(d.entry - 1) ? " its own" : "");
     if (!t) return "data: no table";
     const int entry = d.entry;
     std::string s = "data: " + t->schema().name + " " + std::to_string(entry) + ":";

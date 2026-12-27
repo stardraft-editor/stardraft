@@ -131,10 +131,10 @@ void check(draw::Canvas& c, draw::Rect r, const std::wstring& label, bool on, st
 }
 // The entry's title, with the Reset link after its line when it is changed (ui::title).
 int title(draw::Canvas& c, const kitpaint::FormLayout& l, int y, const std::wstring& text, const std::wstring& sub, bool changed, std::function<void()> reset,
-          std::optional<UiIcon> kind, draw::Image icon = {}) {
+          std::optional<UiIcon> kind, draw::Image icon = {}, const std::wstring& resetTip = L"Reset to game values") {
     const kitpaint::TitleLayout t = kitpaint::drawTitle(c, l.x0, y, l.colRight + l.picW, icon, kind.has_value(), kind.value_or(UiIcon::Data), text, sub, changed);
     if (t.hasLine && changed && reset)
-        link(c, t.line.left + c.measure(t.lineText), t.line.top, t.line.bottom - t.line.top, L"Reset", std::move(reset), L"Reset to game values");
+        link(c, t.line.left + c.measure(t.lineText), t.line.top, t.line.bottom - t.line.top, L"Reset", std::move(reset), resetTip);
     return t.next;
 }
 void fieldLabel(draw::Canvas& c, const kitpaint::FormLayout& l, int y, const std::wstring& name, bool changed) {
@@ -219,17 +219,34 @@ void sdlStringsCommit() {
     sdlExtrasChanged();
 }
 
+void modLanguageFace(draw::Canvas& c, draw::Rect r, bool over);  // (core/views_mod_language.inc)
+void modLanguageAsk(const draw::View& from, draw::Rect r);
+// The language of a mod's texts: always on the Strings tab, on the others while one is selected (their names are in it).
+void sdlPaintLanguageRow(draw::Canvas& c, int& y) {
+    if (!dataState().mod || !dataExtras().strings.mod()) return;
+    const kitpaint::FormLayout l = sdlFormLayout();
+    const draw::Rect r{l.x0 + l.labelW, y + scale(2), std::min(l.colRight, l.x0 + l.labelW + scale(320)), y + l.rowH - scale(2)};
+    sdlx::fieldLabel(c, l, y, L"Language", false);
+    modLanguageFace(c, r, sdlFormHot(r));
+    sdlFormArea(r, [r] { modLanguageAsk(gSdlDataForm, r), sdlDataRebuildList(), sdlDataRepaint(); }, L"", true);
+    y += l.rowH + scale(8);
+}
+
 // The Strings tab's form (the Windows program's paintStringsForm), from y down.
 void sdlPaintStringsForm(draw::Canvas& c, int& y) {
     DataExtrasModel& x = dataExtras();
     const kitpaint::FormLayout l = sdlFormLayout();
     const int id = std::clamp(dataState().entry, 1, x.strings.count());
     const std::string raw = x.strings.text(id - 1);
-    y = sdlx::title(c, l, y, stringLine(raw), (dataState().mod ? L"stat_txt.json string " : L"stat_txt.tbl string ") + std::to_wstring(id), x.strings.changed(id - 1), [id] {
-        dataExtras().strings.reset(id - 1);
+    const bool one = dataState().mod && !modLanguageOf(dataState().mod->folder()).empty();
+    const auto all = modTextOfAll(id - 1);
+    y = sdlx::title(c, l, y, stringLine(raw), (dataState().mod ? L"stat_txt.json string " : L"stat_txt.tbl string ") + std::to_wstring(id), one ? all.has_value() : x.strings.changed(id - 1), [id, one] {
+        if (const auto text = modTextOfAll(id - 1)) dataExtras().strings.set(id - 1, *text);
+        else if (!one) dataExtras().strings.reset(id - 1);
         dataExtras().textFor = -1;
         sdlExtrasChanged();
-    }, UiIcon::DatStrings);
+    }, UiIcon::DatStrings, {}, one ? tr(L"Use the text for all languages") : L"Reset to game values");
+    sdlPaintLanguageRow(c, y);
     y = kitpaint::drawSectionHeader(c, l.x0, l.colRight, y, l.rowH, L"Text", x.strings.changed(id - 1));
     // The preview: a picture, in the right column (above the fields when narrow).
     std::string previewRaw = raw;
@@ -677,6 +694,7 @@ bool sdlPaintExtraTab(draw::Canvas& c, int& y) {
     if (!strings) {
         sdlStringsCommit();
         sdlDataHide(gSdlStringsText);
+        if (dataState().mod && !modLanguageOf(dataState().mod->folder()).empty()) sdlPaintLanguageRow(c, y);
     }
     if (!extraTab(dataState().datTab) || (!dataState().project && !tabEntries(dataState().datTab))) return false;
     if (strings) sdlPaintStringsForm(c, y);

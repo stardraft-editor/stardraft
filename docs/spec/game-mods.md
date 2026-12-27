@@ -76,8 +76,8 @@ Users: modders (STRATEGY.md, STR-3).
 
 ### Game text
 
-- SCR-62: The Strings tab of a mod has the text of its `rez\stat_txt.json`, or of `locales\enUS\Assets\rez\stat_txt.json` when the mod has it
-  (`StatTxt::loadMod`). The game merges the file with its own, by key: the game's entries come first, with the mod's texts, then the entries that only the
+- SCR-62: The Strings tab of a mod has the text of its `rez\stat_txt.json`, or of `locales\enUS\Assets\rez\stat_txt.json` when the mod has that one only
+  (`StatTxt::loadMod`), or of the selected language (SCR-243). The game merges the file with its own, by key: the game's entries come first, with the mod's texts, then the entries that only the
   mod has. The number of a string is its place in that list, from 1. With no file, the texts are the game's (English).
 - SCR-63: The first change makes the file, with all of the game's entries, because the plugins aice and mtl count the entries of the file. A change writes
   only its own value, and a new entry goes to the end: the rest of the file stays byte for byte. Without the change (Undo, Reset), a file that StarDraft made goes.
@@ -177,7 +177,7 @@ Users: modders (STRATEGY.md, STR-3).
   A mod with its own SD text and none for HD shows that one, and a change makes it the text for HD too. Previous version takes the shown file before its last change. Reset text takes both
   files out of the mod. Missions 4a to 4f of the Brood War Zerg campaign have one text. A mission with `rez\pre_mission.txt` beside its map shows that text.
 - SCR-94: The mod's file of a mission is the one in `locales\enUS\Assets` when it is there, because the loader takes that one first, else the one at the plain
-  path, which the loader uses for every language and for SD. Previous versions are kept as for the Files page (SCR-87).
+  path, which the loader uses for every language and for SD. The functions of `mod_campaign.h` take a language too (SCR-247); the page does not ask for one yet. Previous versions are kept as for the Files page (SCR-87).
 - SCR-25: A file with a field that StarDraft does not know takes no new entry, because the field can need a value for each entry.
 - SCR-98: A mod with `samase\mtl_campaign.ini` (the plugin mtl reads it) shows its own mission list: the campaigns, missions and cinematics in the order of the
   file, then the missions of the game that are not in it. A mission number is the entry of mapdata.dat. The file's text numbers do not show, because their table is not known.
@@ -225,15 +225,34 @@ Users: modders (STRATEGY.md, STR-3).
 - SCR-223: Cut, Copy, Paste, Duplicate and Delete work on the selected control. A copy has the same text under a key of its own, and a free ID below 0. Add control makes a text, a button or a picture
   in the middle of the screen. The list has all controls, the top one first, with hidden ones gray and the parts of the selected button under it.
 - SCR-224: The panel has the text with its colors, the hotkey (the first letter of the text, which does not show on the control), text size, position, size, ID and Visible. An ID connects a control with
-  the game's code. The text goes into `rez\RC3.json`, which gets only the texts that the mod changes; a new text has the key `<screen>-<number>` from 100.
+  the game's code. The text goes into `rez\RC3.json` (or a language's own, SCR-245), which gets only the texts that the mod changes; a new text has the key `<screen>-<number>` from 100.
 - SCR-225: The picture of a control is one of the mod's or the game's. Replace picture puts a .png or .dds in the place of the file in each size that the game has
   (no folder, `HD2`, `SD`), for all screens that use it. Reset picture takes these files out of the mod. Both are not undo steps; the Files page has their previous versions.
-- SCR-226: Each change writes the mod's file at once, and only the bytes that it is about change. The place is the one that the loader takes first (SCR-94), else a copy in `SD`.
+- SCR-226: Each change writes the mod's file at once, and only the bytes that it is about change. The place is the file for all languages (SCR-242), or the selected language's when the mod has a layout of its own for it, else a copy in `SD`.
   A value that was typed goes into the file before another control, screen, page or tab shows. A text that cannot be written stays in its field.
 - SCR-227: Undo and Redo have up to 200 steps of the shown screen, and end when another screen opens. When another program changed a file, the page reads it again, and
   a change goes on top of that file.
 - SCR-228: Reset screen takes the screen's file out of the mod and gives its texts the game's values; it is one undo step. Previous version is as on the Files page (SCR-87).
 - SCR-229: HD places an animation by `rez\flc.json`, not by the screen's file. The page shows that place and does not change it.
+
+### Languages
+
+- SCR-240: The languages are the folders `locales\<two small and two capital letters>\Assets` in the names of the game's files (`gameLanguages`), each with its name in its own language. The game's texts of a language that is not installed cannot be read: the
+  pages show the English ones in their place, and it is no error.
+- SCR-241: The file that counts for a player is the language's own (`locales\<language>\Assets\<path>`), the plain one (`<path>`), the one of another language, the same without `HD2\` or `SD\`, then the game's (`languagePlace`). With more than one other language, StarDraft shows the
+  English one, else the game's. No change depends on which one the loader takes.
+- SCR-242: All languages is the plain file. When the mod has only the English one, it is that one. When it has none, a change makes the plain one. A mod with both shows the plain one, and English is a language of its own.
+- SCR-243: The Strings tab and the Screens page have the same list of languages, with one choice for each open mod: All languages first, then the game's, then others that the mod has files for. The other Data tabs show the list while a language is selected, because
+  their names are in it. A selection writes nothing. What was being typed goes to the language before; a text that the mod did not take is lost only when the user says so. The undo steps of the texts, and the older ones, end.
+- SCR-244: A change for one language goes into its own file. A new list of texts starts with what its players see: the game's texts of the language with the mod's on top. When the game's are not installed, it is a copy of the mod's list, or only the changed texts when the mod has none.
+- SCR-245: A language's file never shows for players of other languages. A list of texts (`rez\stat_txt.json`, `rez\RC3.json`) with no plain file gets one in the same change: a copy of the English one, or an empty list. All files of a change are written, or none. When the
+  last text of a language goes with Undo, a list that StarDraft made goes, and the empty one too.
+- SCR-246: A change for all languages also changes the texts in the languages' own lists that were the same, or were the game's. A translation stays, also one that was the same as the text for all languages for a while. A new text (a new unit's name, a new control's) goes into every list, and Undo in a language leaves it in the others.
+- SCR-247: For one language, a whole file (a story text, a map, a sound) is refused before anything is written when the mod has no plain one, and the message names the file. A change for all languages also changes the copies in the languages that were the same bytes. The plain
+  file is not reset while a language has another one (`languageWrite`). A new picture, video or sound of a page is a plain file with a new name, for each language.
+- SCR-248: A text that is not the one for all languages has a way back to it: Reset in the Strings tab, and the arrow over the text on the Screens page. The screens' layouts are for all languages, unless the mod has one for the language beside the one for all. Reset screen with a language takes only the language's own layout
+  and texts back, and Undo writes them into the language's files again. A text of a language that is not installed goes out of its file, because the game's words are not known.
+- SCR-249: With the plugin aice or mtl, which count the texts (SCR-63), a text of one language is refused until the mod has a list for all languages: they would count an empty one. When another program changed one of the files, the change is refused.
 
 ### Start and program
 
@@ -398,7 +417,7 @@ Users: modders (STRATEGY.md, STR-3).
 
 ## Non-goals
 
-- The other lists in extended `.dat` files, game text in other languages or in `.xml` without a `.json`, the status panels and program edits of Firegraft (`.fgp`), and Carbot graphics.
+- The other lists in extended `.dat` files, game text in `.xml` without a `.json`, the status panels and program edits of Firegraft (`.fgp`), and Carbot graphics.
   Such files stay as they are and go into the export.
 - An icon and a version number for the program (`--pack_icon`, `--pack-version`).
 
@@ -406,10 +425,10 @@ Users: modders (STRATEGY.md, STR-3).
 
 - Library: `include/stardraft/game_mod.h`, `src/game_mod.cpp` (`GameMod`), on `DatTable` (data-editor.md). `include/stardraft/sfx_list.h`, `src/sfx_list.cpp`: the list of sounds. `src/dat_extended.cpp`: the
   extended format (`src/data/samase_defaults.inc`: its default values). `include/stardraft/mod_loader.h`, `src/mod_loader.cpp`: the loader. `include/stardraft/mod_plugins.h`,
-  `include/stardraft/anim_file.h`, `src/anim_file.cpp`: `.anim` and `.dds.grp` files read and written; `mod_art.h`, `mod_art.cpp`: a mod's. `src/mod_text.cpp`: the texts. `include/stardraft/iscript.h`, `src/iscript.cpp`: the animation scripts as text. `include/stardraft/mod_files.h`, `src/mod_files.cpp`: the files of the game and the mod, and `.lo?` files. `src/mod_plugins.cpp`: the plugins, their settings and iscript.txt. `include/stardraft/mod_data.h`, `src/mod_data.cpp`: the game's data
+  `include/stardraft/anim_file.h`, `src/anim_file.cpp`: `.anim` and `.dds.grp` files read and written; `mod_art.h`, `mod_art.cpp`: a mod's. `src/mod_text.cpp`: the texts. `include/stardraft/iscript.h`, `src/iscript.cpp`: the animation scripts as text. `include/stardraft/mod_files.h`, `src/mod_files.cpp`: the files of the game and the mod, and `.lo?` files. `include/stardraft/mod_languages.h`, `src/mod_languages.cpp`: the languages. `src/mod_plugins.cpp`: the plugins, their settings and iscript.txt. `include/stardraft/mod_data.h`, `src/mod_data.cpp`: the game's data
   with a mod on top (a `FileSource` and a `UnitDataLoader`).
 - Core: `apps/editor/core/documents.inc` (`openGameMod`, `activeGameMod`, `gameModCommand`), `data_model.inc` (`loadModTables`,
-  `dataSaveTable`), `data_art.inc` (the graphics), `data_wires.inc` (the wireframes, with `src/mod_wires.cpp` and `src/mod_disk.h`), `data_scripts.inc` (the animation scripts), `data_overlays.inc` (the overlay positions), `data_sounds.inc` (the sounds), `views_mod_settings.inc` (the settings of mtl on the Mod page), `views_mod_campaign.inc` (the Campaign page, with `src/mod_campaign.cpp`), `views_mod_story.inc` (its story texts, with `src/mission_story.cpp`), `views_mod_choices.inc` (its choices, with `src/mission_choices.cpp`), `src/firegraft.cpp`, `src/ui_screen.cpp`, `apps/editor/sdl_script_text.inc` (the script text), `views_mod_files.inc` (the Files page), `views_mod_screens.inc` (the Screens page), `menu_model.inc`, `views_mod_page.inc` (the Mod page), `mod_maps.inc` (maps with a mod, the light), `views_ai_scripts.inc` (`aiSaveMod`).
+  `dataSaveTable`), `data_art.inc` (the graphics), `data_wires.inc` (the wireframes, with `src/mod_wires.cpp` and `src/mod_disk.h`), `data_scripts.inc` (the animation scripts), `data_overlays.inc` (the overlay positions), `data_sounds.inc` (the sounds), `views_mod_settings.inc` (the settings of mtl on the Mod page), `views_mod_campaign.inc` (the Campaign page, with `src/mod_campaign.cpp`), `views_mod_story.inc` (its story texts, with `src/mission_story.cpp`), `views_mod_choices.inc` (its choices, with `src/mission_choices.cpp`), `src/firegraft.cpp`, `src/ui_screen.cpp`, `apps/editor/sdl_script_text.inc` (the script text), `views_mod_files.inc` (the Files page), `views_mod_screens.inc` (the Screens page), `views_mod_language.inc` (the list of languages), `menu_model.inc`, `views_mod_page.inc` (the Mod page), `mod_maps.inc` (maps with a mod, the light), `views_ai_scripts.inc` (`aiSaveMod`).
 - SDL program: `apps/editor/sdl_project.inc` (the commands), `sdl_light_card.inc` (the Mod lighting card), `sdl_data.inc` (the form in a mod), `sdl_data_art.inc` (the Graphics section), `sdl_data_wires.inc` (the Wireframes tab), `sdl_data_sounds.inc` (Add sound, Replace file), `sdl_data_scripts.inc` (the script's menu and text), `sdl_data_overlays.inc` (the Overlay positions section), `sdl_mod_files.inc` (the Files page), `sdl_pending.inc` (`setWorkspace`).
 
 ## Tests
@@ -422,14 +441,18 @@ Users: modders (STRATEGY.md, STR-3).
 - `tools/tests/iscript_test.cpp`: scripts as text and back, a change of one that leaves the others, what is wrong and in which line; with an install folder each script of the game, and a mod's files.
 - `tools/tests/ui_screen_test.cpp`: screens and texts read, changed and written, damaged files, the places of animations; with an install folder each screen of the game.
 - `tools/tests/mission_story_test.cpp`: story texts read, changed and written back, and a user's picture in a mod; with an install folder and mods' folders each story text there.
+- `tools/tests/mod_languages_test.cpp`: which file counts in a language, and changes for one and for all, with Korean, Chinese and Russian texts: lists, story texts and maps, with data made up in the test.
 - `tools/tests/mod_files_test.cpp`: files replaced, reset and put back, names that leave the folder, `.lo?` files; with an install folder the pictures and overlay files of the game.
-- Snapshot cases in `tools/sdl_snapshots.py`: `mod-story` and `mod-story-*`, `mod-screens` and `mod-screens-*`, `mod-files`, `mod-files-replace`, `mod-files-reset`, `mod-files-wrong`, `mod-overlays`, `mod-overlays-all`, `mod-script`, `mod-script-edit`, `mod-script-copy`, `mod-sound-add`, `mod-graphics`, `mod-graphics-export`, `mod-icon-new`, `mod-wireframes`, `mod-wireframes-drop`, `mod-wireframes-new`, `mod-wireframes-reset`, `mod-wireframes-wrong`, `mod-wireframes-unit`, `mod-data`, `mod-data-edit`, `mod-data-typing`, `mod-data-add`, `mod-page`, `mod-page-edit`, `mod-set-general`, `mod-set-upgrades`, `mod-set-edit`, `mod-set-auras`, `mod-set-tooltips` (`tools/tests/data/settings-mod`), `mod-ai`, `mod-newmap`, `mod-buttons`, `mod-buttons-extend`, `mod-requirements`, `mod-maps`,
+- Snapshot cases in `tools/sdl_snapshots.py`: `mod-story` and `mod-story-*`, `mod-language` and `mod-language-*`, `mod-screens-language` and `mod-screens-language-*` (`tools/tests/data/lang-mod`), `mod-screens` and `mod-screens-*`, `mod-files`, `mod-files-replace`, `mod-files-reset`, `mod-files-wrong`, `mod-overlays`, `mod-overlays-all`, `mod-script`, `mod-script-edit`, `mod-script-copy`, `mod-sound-add`, `mod-graphics`, `mod-graphics-export`, `mod-icon-new`, `mod-wireframes`, `mod-wireframes-drop`, `mod-wireframes-new`, `mod-wireframes-reset`, `mod-wireframes-wrong`, `mod-wireframes-unit`, `mod-data`, `mod-data-edit`, `mod-data-typing`, `mod-data-add`, `mod-page`, `mod-page-edit`, `mod-set-general`, `mod-set-upgrades`, `mod-set-edit`, `mod-set-auras`, `mod-set-tooltips` (`tools/tests/data/settings-mod`), `mod-ai`, `mod-newmap`, `mod-buttons`, `mod-buttons-extend`, `mod-requirements`, `mod-maps`,
   `map-mod`, `map-mod-nolight`, `map-mod-lightcard`, `mod-page-colors` (`tools/tests/data/light-mod`).
 
 - `tools/tests/ai_script_test.cpp`: the long form, lists of units, the conditions of idle_orders and more than 64 KB, with data made up in the test.
   `--mod <folder>` (more than one can be given) does the same with a mod's own files: each script reads, builds, and reads the same again.
 
 ## Open questions
+
+- Not tried in the game: a mod with files for one language. Not known: in which order the loader asks the other languages, whether an empty plain list keeps the other languages' lists away, and whether the game adds its own texts to a list in `locales` as it does for the plain one (SCR-244 writes them all when it can).
+- The first change of `rez\stat_txt.json` for all languages has all of the game's English entries (SCR-63), so players of other languages get these too.
 
 - Not tried in the game: a story text that StarDraft changed, a picture of the user's in one, and a video on a screen of 4:3. That a page takes the settings of the page before it, that the text starts at the top left of its rectangle, and that `DISPLAYTIME` is in thousandths of a second come from the game's own files. The unit of
   `FADESPEED` is not known (the game's files have 100 only), and `rez\pre_mission.txt` comes from a released mod.
