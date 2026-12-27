@@ -26,7 +26,7 @@ constexpr bool kCollab = false;
 constexpr bool kCollab = true;
 #endif
 // The features that the public builds (a release, a daily alpha: STARDRAFT_PUBLIC_BUILD, CMakeLists.txt) do not have yet
-// (docs/spec/shell.md SHL-150): the map history with its timeline, Immersive mode and the themes Terran, Protoss and Zerg. Nothing turns them on there. --public (a test): any build is as a public one.
+// (docs/spec/shell.md SHL-150): the map history with its timeline, Immersive mode and the themes Dominion, Templar and Swarm. Nothing turns them on there. --public (a test): any build is as a public one.
 #if defined(STARDRAFT_PUBLIC_BUILD) && STARDRAFT_PUBLIC_BUILD
 constexpr bool kDevFeatures = false;
 #else
@@ -99,6 +99,7 @@ enum : int {
     ID_SNAP_UNITS = 910, ID_SNAP_SPRITES, ID_SNAP_LOCATIONS, ID_DOODAD_FIT = 922, ID_DOODAD_NEAREST, ID_DOODAD_ANYWHERE,
     ID_DOODAD_KEEP,  // Options > Doodads > Keep doodads under painted terrain (a check item)
     ID_DOODAD_TO_TERRAIN,  // Options > Doodads > Auto convert to terrain (a check item)
+    ID_TERRAIN_TOPROTECTED,  // Options > Paint to protected terrain (a check item; also on the Terrain tool strip)
     ID_PAL_LIST = 620, ID_PAL_ICONS, ID_PAL_SPRITES, ID_PAL_NORMAL, ID_PAL_LARGE,
     ID_PAL_SORT_CATEGORY = 625, ID_PAL_SORT_NAME, ID_PAL_SORT_NUMBER,  // the palette's View menu: its order (PaletteSort)
     ID_PAL_NEW_PANEL = 628, ID_PAL_CLOSE_PANEL,  // ... a palette panel like it (sdl_palette_panels.inc), a panel's Close
@@ -249,6 +250,8 @@ struct Dock {
     bool triggersCompact = false;                      // the trigger pane's rows are close together (TRG-206)
     bool triggerCodeBelow = false;                     // the triggers pages' code pane is at the bottom (else at the right)
     int triggerBottomH = 0;                            // the height of the panels at their bottom, 96-dpi pixels (0: the program's); drag its edge
+    int triggerSyntax = 0;                             // the classic triggers' text: 0 TrigEdit, 1 TrigEdit+ (ClassicTextSyntax)
+    bool triggerColors = true, triggerLines = true;    // ... its syntax colors and line numbers
     bool ctCode = false;                               // the Classic triggers page's code pane is shown
     bool ctDetailsBelow = false;                       // that page's details are at the bottom (else at the right)
     bool aiCode = false;                               // the AI scripts workspace's code pane (the script's bytes) is shown

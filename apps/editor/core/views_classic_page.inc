@@ -123,6 +123,17 @@ inline std::vector<std::pair<uint32_t, std::wstring>> ctKindChoices(CtPageHost& 
     return out;
 }
 
+// A choice as a row of a list: a unit type, a location or a switch with its number first (TRG-231).
+inline std::wstring ctNumberedChoice(CtPageHost& h, ClassicKind k, uint32_t v, const std::wstring& label) {
+    if (k == ClassicKind::Unit && v < kCtVariable && (v < 228 || v > 232)) return numberedLabel(int(v), label);
+    if (k == ClassicKind::Location && v >= 1 && v < kCtVariable && int(v) != kAnywhereLocation + 1) return numberedLabel(int(v), label);
+    if (k == ClassicKind::Switch && v < 256) {
+        const std::string name = h.editor().switchName(int(v));
+        return numberedLabel(int(v) + 1, name.empty() ? label : widen(name));
+    }
+    return label;
+}
+
 // The variable's depth of the selected action's field `f` (a condition has none): -1 when the field holds a value.
 inline int ctVarDepthOf(CtModel& m, const ClassicCondition* c, ClassicField f) {
     const ClassicTrigger* t = ctModelSelected(m);
@@ -625,7 +636,7 @@ inline void ctPickValue(CtPageHost& h, int pi, const draw::View& from, draw::Poi
     if (p.kind == ClassicKind::Location) items.push_back({tr(L"Select on map\x2026"), L"", "\x01map"});  // (TRG-134)
     for (const auto& [value, label] : ctChoices(h, p.kind, v, p.field)) {
         ListPickItem it;
-        it.label = label, it.value = std::to_string(value);
+        it.label = ctNumberedChoice(h, p.kind, value, label), it.value = std::to_string(value);
         items.push_back(std::move(it));
     }
     std::string picked;
@@ -689,7 +700,12 @@ inline void ctPickUnitProps(CtPageHost& h, int pi, const draw::View& from, draw:
     h.buildEditor();
 }
 
+// A campaign's outcome rows (core/views_campaign.inc): the list of a chip, and the rows that the add lists offer.
+void campaignChipClick(CtPageHost& h, int chip, const draw::View& from, draw::Rect r);
+std::vector<ListPickItem> campaignAddItems(int kind);
+void campaignAdd(CtPageHost& h, const std::string& picked);
 inline void ctValueClick(CtPageHost& h, int pi, const draw::View& from, draw::Rect r) {
+    if (pi >= kCampaignChip) return campaignChipClick(h, pi, from, r);
     if (ctModelCrig(h.model())) return ctCrigArgClick(h, pi, from, r);
     const ClassicDef* def = ctModelDef(h.model());
     if (!def || pi < 0 || pi >= int(def->params.size())) return;
@@ -740,6 +756,8 @@ inline void ctChipClick(CtPageHost& h, int kind, int i, int pi, const draw::View
 inline std::vector<ListPickItem> ctAddItems(int kind) {
     std::vector<ListPickItem> items;
     const bool blocks = kind && kClassicBatchesOffered;
+    items = campaignAddItems(kind);  // (a map of the open campaign: its rows first, in a section of their own)
+    const bool campaign = !items.empty();
     if (blocks)
         for (const ClassicBlockKind& k : classicBlockKinds()) {
             ListPickItem it;
@@ -750,7 +768,7 @@ inline std::vector<ListPickItem> ctAddItems(int kind) {
     for (const ClassicDef* def : kind ? classicActionDefs() : classicConditionDefs()) {
         ListPickItem it;
         it.label = widen(def->name), it.value = std::to_string(def->type);
-        if (blocks || crigs) it.section = kind ? L"Actions" : L"Conditions";
+        if (blocks || crigs || campaign) it.section = kind ? L"Actions" : L"Conditions";
         items.push_back(std::move(it));
     }
     if (crigs) {
@@ -790,7 +808,12 @@ class CtBatchProgram final : public BatchHost {
 public:
     explicit CtBatchProgram(CtPageHost& h) : h_(h) {}
     std::wstring valueText(ClassicBatchKind kind, uint32_t v) override { return widen(classicValueText(classicBatchValueKind(kind), v, h_.names())); }
-    std::vector<std::pair<uint32_t, std::wstring>> offeredValues(ClassicBatchKind kind) override { return ctKindChoices(h_, classicBatchValueKind(kind)); }
+    std::vector<std::pair<uint32_t, std::wstring>> offeredValues(ClassicBatchKind kind) override {
+        const ClassicKind k = classicBatchValueKind(kind);
+        auto out = ctKindChoices(h_, k);
+        for (auto& [value, label] : out) label = ctNumberedChoice(h_, k, value, label);
+        return out;
+    }
     bool pickValues(const std::vector<std::pair<uint32_t, std::wstring>>& offered, std::set<uint32_t>& checked, draw::Point at) override {
         BatchView* shown = gCtBatchView;  // (the dialog that is open: the picker opens over it)
         if (!shown) return false;
@@ -868,6 +891,7 @@ inline void ctAddClick(CtPageHost& h, int kind, const draw::View& from, draw::Re
         ctAddCrig(h, kind, size_t(std::stoul(picked.substr(5))));
         return;
     }
+    if (picked.rfind("campaign:", 0) == 0) return campaignAdd(h, picked.substr(9));
     ctAddEntry(h, kind, uint8_t(std::stoi(picked)));
 }
 

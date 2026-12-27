@@ -35,6 +35,7 @@ void sdlShowBlockHelp(const std::string& id) {
 }
 // F1 in the pane: the selected block's page (F1 again, or Esc, closes it).
 void sdlTrigPaneHelp() {
+    if (const std::string topic = trigVariableTopic(); !topic.empty()) return shellShowHelp(topic);
     bool close = false;
     const std::string id = trigPaneHelpPick(gSdlBlockHelpOpen, gSdlBlockHelp.block(), close);
     if (close) sdlCloseBlockHelp();
@@ -311,7 +312,7 @@ bool trigPopList(const std::wstring& title, std::vector<ListPickItem> items, con
 // The value pop-out; "A text of the game..." lists the Strings tab's entries.
 std::vector<ListPickItem> sdlTrigGameTexts() {
     dataLoadForProject();
-    return entryItems("strings", true);
+    return numberedItems(entryItems("strings", true));
 }
 bool trigPopValue(const ValuePopSpec& spec, draw::Point at, std::string& out) {
     if (gPopShot.wanted) {  // (a snapshot: the pop-out shows in the picture)

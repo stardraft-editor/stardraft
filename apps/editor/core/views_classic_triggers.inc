@@ -58,6 +58,15 @@ inline std::wstring ctCrigValueText(const std::string& kind, const std::string& 
 
 // The sentence of a condition or action (`t` and `index` give an action's trigger and row: its blocks' variables; null
 // for a condition). Each value is a chip; a sentence that starts with a value starts with a capital.
+// An outcome row of the open campaign's map (core/views_campaign.inc): its words and its chips (`chip`: kCampaignChip and
+// the next numbers; -1: a word). Empty: not an outcome row.
+constexpr int kCampaignChip = 1000;
+struct CampaignPart {
+    std::wstring text;
+    int chip = -1;
+};
+std::vector<CampaignPart> campaignRowParts(const ClassicCondition& c, const std::string& text = {});
+std::vector<CampaignPart> campaignRowParts(const ClassicAction& a, const std::string& text);
 template <class E>
 std::vector<CtSegment> ctSentenceParts(const E& e, int kind, const ClassicTrigger* t, int index, const CtSentenceEnv& env) {
     std::vector<CtSegment> out;
@@ -97,14 +106,13 @@ std::vector<CtSegment> ctSentenceParts(const E& e, int kind, const ClassicTrigge
     std::vector<const ClassicBatch*> scope;
     if constexpr (std::is_same_v<E, ClassicAction>)
         if (kind == 1 && t) scope = ctScopeOf(*t, index);
-    {  // a campaign's outcome row (ClassicNames::conditionSentence, actionSentence): its sentence; the editor has its values
-        std::string s;
-        if constexpr (std::is_same_v<E, ClassicAction>) s = env.names.actionSentence ? env.names.actionSentence(e) : std::string();
-        else s = env.names.conditionSentence ? env.names.conditionSentence(e) : std::string();
-        if (!s.empty()) {
-            word(widen(s) + L".");
-            return out;
-        }
+    {  // a campaign's outcome row (ClassicNames::conditionSentence, actionSentence are set in a campaign's map)
+        std::vector<CampaignPart> parts;
+        if constexpr (std::is_same_v<E, ClassicAction>) {
+            if (env.names.actionSentence) parts = campaignRowParts(e, env.names.string && e.text ? env.names.string(e.text) : std::string());
+        } else if (env.names.conditionSentence) parts = campaignRowParts(e);
+        for (CampaignPart& p : parts) out.push_back({p.chip < 0 ? CtPart::Word : CtPart::Chip, std::move(p.text), p.chip});
+        if (!out.empty()) return out;
     }
     if (!def) {
         std::string s;
@@ -1196,7 +1204,7 @@ private:
                     const int pi = s.param;
                     hit(r, [this, kind, index, pi, r] { host_.chipClick(kind, index, pi, r); }, host_.chipTip(p), draw::Cursor::Hand);
                     chips_.push_back({r, kind, index, pi});
-                } else if (r.right > r.left && e.type == kClassicCrigType && s.param >= 0) {  // a Cosmonarchy command's value
+                } else if (r.right > r.left && (e.type == kClassicCrigType ? s.param >= 0 : s.param >= kCampaignChip)) {  // a Cosmonarchy command's value, a campaign's
                     const int pi = s.param;
                     hit(r, [this, kind, index, pi, r] { host_.chipClick(kind, index, pi, r); }, L"", draw::Cursor::Hand);
                 }

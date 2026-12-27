@@ -39,10 +39,40 @@ struct LocationListPanel final : kit::ListView {
     bool mouse(const draw::MouseEvent& e) override {
         const bool down = e.kind == draw::MouseKind::Down && e.button == 0;
         const int row = down ? rowAt(e.pt) : -1;
+        const int eye = eyeAt(pointer_);
+        pointer_ = e.kind == draw::MouseKind::Leave ? draw::Point{-1, -1} : e.pt;
+        if (eyeAt(pointer_) != eye) invalidate();
+        // (the eye: shows or hides, no pick; two quick clicks on it are two clicks)
+        if (const int at = (down || (e.kind == draw::MouseKind::DoubleClick && e.button == 0)) ? eyeAt(e.pt) : -1; at >= 0) {
+            locationEyeClick(gLocItems[size_t(at)]);
+            shellFocusView();
+            return true;
+        }
         const bool handled = kit::ListView::mouse(e);
         if (row >= 0) shellFocusView();
         return handled;
     }
+    std::wstring tip(draw::Point p) override { return eyeAt(p) >= 0 ? L"Show or hide" : L""; }
+    using kit::ListView::cursor;  // (the keyboard's row)
+    draw::Cursor cursor(draw::Point p) override { return eyeAt(p) >= 0 ? draw::Cursor::Hand : draw::Cursor::Arrow; }
+    // The row whose eye is at `p`, -1: none.
+    int eyeAt(draw::Point p) const {
+        const int row = rowAt(p);
+        return row >= 0 && row < int(gLocItems.size()) && gLocItems[size_t(row)] != kAnywhereLocation && locationEyeRect(rowRect(row)).contains(p) ? row : -1;
+    }
+    // A row: the name (dim while it is hidden), and the eye at its right.
+    void row(draw::Canvas& c, int i, const draw::Rect& r, const kit::RowState& s) const {
+        kitpaint::drawListRow(c, r, s.selected, s.hot);
+        const int loc = i < int(gLocItems.size()) ? gLocItems[size_t(i)] : -1;
+        const bool hidden = gState.ed && loc >= 0 && gState.ed->locationUsed(loc) && locationIsHidden(*gState.ed, loc);
+        const int right = drawLocationEye(c, r, loc, s.hot, eyeAt(pointer_) == i);
+        c.text({r.left + scale(8), r.top, right, r.bottom}, label(i), hidden ? kDim : kitpaint::rowText(s.selected),
+               draw::kMiddle | draw::kEllipsis);
+        if (s.focused) c.frame(r, kAccent);
+    }
+
+private:
+    draw::Point pointer_{-1, -1};
 };
 
 
@@ -571,6 +601,7 @@ void initPanels() {
     }
     gPalList.context = [](int row, draw::Point pt) { paletteMenuSdl(gPalList, gPalList, pt, row); };
     gLocList.label = [](int i) { return i >= 0 && i < int(gListRows.size()) ? gListRows[size_t(i)] : std::wstring(); };
+    gLocList.paintRow = [](draw::Canvas& c, int i, draw::Rect r, kit::RowState s) { gLocList.row(c, i, r, s); };
     gLocList.setMode(kit::SelectMode::Multiple);
     gLocList.onSelect = [] { locationListPicked(); };
     gLocList.onContext = [](int row, draw::Point pt) {  // the location's own menu, as on the map

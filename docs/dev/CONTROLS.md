@@ -224,10 +224,10 @@ these tabs. The tab holds a small blank map until it becomes a document.
   wizard. File > New and the + show the cards first; New project and the start page's buttons go to the settings of
   their kind.
   - *The cards*: the title "New project" and the four kinds side by side as large cards, in the middle of the page
-    (across, and up and down above the footer). All three are projects, one for each audience (docs/spec/STRATEGY.md,
+    (across, and up and down above the footer). All are projects, one for each audience (docs/spec/STRATEGY.md,
     "Users"): **Classic project** (a map without EUDs), **EUD project** (data, block triggers, euddraft) and
-    **Campaign project** and **Mod project** (gray, kReadOnly and kFaint, with a "Coming later" mark at the top right; they cannot
-    be selected). Cards are
+    **Campaign project** (all the maps of a campaign; File > Campaign > New campaign's form) and **Mod project** (gray,
+    kReadOnly and kFaint, with a "Coming later" mark at the top right; it cannot be selected). Cards are
     `ui::box` (kCtl, kBorder; under the mouse kCtlHot and kBorderHot; the keyboard's card has a kAccent line). Each card
     has a 32 px icon in kAccent, the name in the title font, and two sentences (kDim) on what the kind lets you make.
     What the kind cannot do (for an EUD project: up to 1,700 units, no save and load, no replays) shows as warning
@@ -387,7 +387,7 @@ A snap puts a click in the middle of a grid cell and moves a drag in whole cells
 a new location, a move, a resize and a paste. Spray scatters at random and does not snap. The place rule of units
 applies to placing, paste, duplicate, drag, the arrow keys and terrain paste (docs/project/ROADMAP.md N.2); the rule of
 doodads applies to placing, paste, drag, spray and Replace with. Options > Doodads > Auto convert to terrain (default:
-off) makes each placed doodad terrain. While something is placed, Shift held is Place anywhere (units also on units), and
+off) makes each placed doodad terrain. Enforce resource distance also holds with Place anywhere. While something is placed, Shift held is Place anywhere (units also on units and near resources), and
 Ctrl held is the opposite of the snap, or of Auto convert to terrain (OBJ-123). The options are not kept after StarDraft closes.
 
 **The Program options window** (`apps/editor/options_window.inc`, a `ui::Surface`) has the dialog metrics: 16 px

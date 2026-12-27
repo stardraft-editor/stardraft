@@ -215,6 +215,7 @@ private:
     ScrollBar hbar_{Axis::Horizontal};  // several lines that do not wrap and are wider than the field: the bar at the bottom
     int hbarTotal_ = -1, hbarPage_ = -1;
     std::vector<Span> spans_;
+    bool boldSpans_ = false;  // one of them is bold
     draw::FontDesc fontDesc_;
     bool wrap_ = true, changed_ = false, copyWhole_ = false, tabStop_ = true;
     bool plain_ = false, alignRight_ = false;

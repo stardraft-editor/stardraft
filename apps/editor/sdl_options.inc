@@ -78,8 +78,8 @@ void loadLanguageSdl(const std::string& given) {
 
 // The themed looks (tools/themes): each has its own frames, surfaces and colors over the dark theme, so the
 // system's theme does not apply to it, and it has its own few accent colors. Not in the public builds yet (devFeatures, SHL-150). In res/themes beside the program, or in StarDraft 2.exe.
-constexpr const char* kSkinNames[] = {"terran", "protoss", "zerg"};
-constexpr const wchar_t* kSkinLabels[] = {L"Terran", L"Protoss", L"Zerg"};
+constexpr const char* kSkinNames[] = {"dominion", "templar", "swarm"};
+constexpr const wchar_t* kSkinLabels[] = {L"Dominion", L"Templar", L"Swarm"};
 std::string gProgramFolder;  // where res/ is (main_sdl.cpp)
 int gSkin = -1;  // the look in use (kSkinNames), or -1
 int gSkinAccent[std::size(kSkinNames)] = {};  // each look's accent color (stardraft::kit_sdl::skinAccents; 0: its own)
@@ -637,7 +637,7 @@ std::vector<ProgramOptionRow> sdlProgramOptionRows() {
         {ID_OPT_MANYSTARTS, L"Allow extra start locations", L"Map", v.manyStartLocations},
         {ID_OPT_UPDATECHECK, L"Look for updates", L"General", v.checkUpdates},
     };
-    static constexpr const wchar_t* kThemeRows[] = {L"Theme: Terran", L"Theme: Protoss", L"Theme: Zerg"};
+    static constexpr const wchar_t* kThemeRows[] = {L"Theme: Dominion", L"Theme: Templar", L"Theme: Swarm"};
     for (int i = 0; devFeatures() && i < int(std::size(kThemeRows)); ++i) out.insert(out.begin() + 4 + i, {ID_THEME_SKIN + i, kThemeRows[i], L"Appearance", v.skin == i});
     if (v.systemTheme) out.insert(out.begin() + 4, {ID_THEME_SYSTEM, L"Theme: Automatic", L"Appearance", v.themeAuto});
     if (immersiveMode()) out.insert(out.begin() + 2, {ID_OPT_FUNMODE, L"Immersive mode", L"Appearance", v.immersive});
@@ -723,42 +723,20 @@ void OptionsProgramSdl::useDefaultWorkingFolder() {
 
 // The tab of Program options (core/views_options.inc: optionsview::kTabs): it stays chosen for the next open.
 int gSettingsTab = 0;
-
 #ifdef __APPLE__
-// macOS: Program options is a Settings window (mac_dock.h): a toolbar with the tabs, the tab's name as the title, the
-// window as high as the tab's content.
-std::vector<MacSettingsTab> sdlSettingsTabs();  // (sdl_dock.inc)
-bool gSettingsSized = false;  // the window has its first height (then a tab change animates the height)
-void* sdlNsWindow(draw::View& v) {
-    SDL_Window* w = gHost ? gHost->sdlWindow(v) : nullptr;
-    return w ? SDL_GetPointerProperty(SDL_GetWindowProperties(w), SDL_PROP_WINDOW_COCOA_WINDOW_POINTER, nullptr) : nullptr;
-}
-void sdlSettingsHeight(int px) {
-    SDL_Window* w = gOptionsOpen && gHost ? gHost->sdlWindow(gOptionsView) : nullptr;
-    if (!w) return;
-    const float density = SDL_GetWindowPixelDensity(w);
-    macSettingsContentHeight(sdlNsWindow(gOptionsView), double(px) / double(density > 0 ? density : 1), gSettingsSized);
-    gSettingsSized = true;
-}
-void sdlSettingsShowTab(int i) {
-    gSettingsTab = i;
-    gOptionsView.setTab(i);
-    if (SDL_Window* w = gHost ? gHost->sdlWindow(gOptionsView) : nullptr) SDL_SetWindowTitle(w, narrow(shellTr(optionsview::kTabs[i].name)).c_str());
-}
+constexpr bool kOptionsFooter = false;  // Close: the window's red button
+#else
+constexpr bool kOptionsFooter = true;
 #endif
 
-// Options > Program options (one window; a second Ctrl+, does nothing while it is open): the tabs in a strip at the top
-// and Close at the bottom, the window as high as the tallest tab where the main window has room. On macOS a Settings
-// window (a second Cmd+, brings it to the front).
+// Options > Program options (one window; a second Ctrl+, does nothing while it is open): the tabs in a list at the
+// left side and Close at the bottom, the window as high as the tallest tab where the main window has room. On macOS a window
+// of its own with no Close button (its red button closes it; a second Cmd+, brings it to the front).
 // Program options at the tab named `name` (the start page's Load mod: Plugins), open or not.
 void showOptionsTab(const wchar_t* name) {
     for (int i = 0; i < optionsview::kTabCount; ++i)
         if (std::wcscmp(optionsview::kTabs[i].name, name) == 0) gSettingsTab = i;
-#ifdef __APPLE__
-    if (gOptionsOpen) sdlSettingsShowTab(gSettingsTab);
-#else
     if (gOptionsOpen) gOptionsView.setTab(gSettingsTab);
-#endif
     showOptionsSdl();  // (an open window: to the front on macOS)
 }
 void showOptionsSdl() {
@@ -766,28 +744,20 @@ void showOptionsSdl() {
     if (SDL_Window* w = gOptionsOpen && gHost ? gHost->sdlWindow(gOptionsView) : nullptr) SDL_RaiseWindow(w);
 #endif
     if (!gRoot || gOptionsOpen) return;
-    int h = std::min(scale(680), std::max(scale(300), gRoot->height() - scale(80)));  // (General, the tallest tab, fits; resizable)
-    const wchar_t* title = L"Program options";
+    const int h = std::min(scale(680), std::max(scale(300), gRoot->height() - scale(80)));  // (General, the tallest tab, fits; resizable)
     gOptionsView.setTab(gSettingsTab);
-#ifdef __APPLE__
-    gSettingsSized = false;
-    gOptionsView.onTabHeight = [](int px) { shellPost([px] { sdlSettingsHeight(px); }); };  // (after the paint)
-    h = scale(400), title = optionsview::kTabs[gSettingsTab].name;  // (the first paint gives the tab's height)
-#else
-    gOptionsView.showTabStrip(true);
-#endif
+    gOptionsView.showTabStrip(true, kOptionsFooter);
     gOptionsView.resetScroll();
     gOptionsOpen = true;
-    draw::WindowSpec spec{draw::WindowKind::Dialog, draw::Rect(0, 0, scale(760), h), title};
-#ifndef __APPLE__
+    draw::WindowSpec spec{draw::WindowKind::Dialog, draw::Rect(0, 0, scale(760), h), L"Program options"};
     spec.resizable = true;  // (its content is laid out again; it scrolls with a bar when it is taller)
-#endif
     gHost->openWindow(*gRoot, gOptionsView, spec, [] {
         gOptionsOpen = false;
         if (gOptionsView.tab() >= 0) gSettingsTab = gOptionsView.tab();
     });
 #ifdef __APPLE__
-    macSettingsToolbar(sdlNsWindow(gOptionsView), sdlSettingsTabs(), gSettingsTab, [](int i) { shellPost([i] { sdlSettingsShowTab(i); }); });
+    if (SDL_Window* w = gHost->sdlWindow(gOptionsView))
+        macSettingsWindow(SDL_GetPointerProperty(SDL_GetWindowProperties(w), SDL_PROP_WINDOW_COCOA_WINDOW_POINTER, nullptr));
 #endif
 }
 
@@ -796,12 +766,25 @@ AboutView gAboutView;
 bool gAboutOpen = false;
 // File > Campaign: the Campaign window (core/views_campaign.inc; one window, it stays open beside the map).
 bool gCampaignWindowOpen = false;
+void restoreWindowPlace(SDL_Window* win, const std::wstring& prefix);
 void shellShowCampaignWindow() {
-    if (!gRoot || !gHost || gCampaignWindowOpen) return;
+    if (!gRoot || !gHost) return;
+    if (gCampaignWindowOpen) {
+        if (SDL_Window* w = gHost->sdlWindow(gCampaignView)) {  // (minimized: shown again first)
+            if (SDL_GetWindowFlags(w) & SDL_WINDOW_MINIMIZED) SDL_RestoreWindow(w);
+            SDL_RaiseWindow(w);
+        }
+        return;
+    }
     gCampaignWindowOpen = true;
-    const draw::Point sz = CampaignView::size();
-    gHost->openWindow(*gRoot, gCampaignView, draw::WindowSpec{draw::WindowKind::Dialog, draw::Rect(0, 0, sz.x, sz.y), L"Campaign"},
-                      [] { gCampaignWindowOpen = false; });
+    const draw::Point sz = CampaignView::size(), least = CampaignView::smallest();
+    draw::WindowSpec spec{draw::WindowKind::Dialog, draw::Rect(0, 0, std::max(least.x, std::min(sz.x, gRoot->width())), std::max(least.y, std::min(sz.y, gRoot->height()))), L"Campaign"};
+    spec.resizable = true;
+    spec.standalone = true;  // (a window of its own: its task bar button, it minimizes on its own)
+    gHost->openWindow(*gRoot, gCampaignView, spec, [] { gCampaignWindowOpen = false; });
+    SDL_Window* win = gHost->sdlWindow(gCampaignView);
+    if (win) SDL_SetWindowMinimumSize(win, least.x, least.y);
+    restoreWindowPlace(win, L"Layout/CampaignWindow");
 }
 
 // A tool window beside the map (the Mod terrain mapper, the Ramp and bridge mapper): its place and size from the
@@ -919,8 +902,29 @@ void shellSetTerrainMapperTitle(const std::wstring& title) {
     if (SDL_Window* w = gTerrainMapperOpen && gHost ? gHost->sdlWindow(gTerrainMapperView) : nullptr) SDL_SetWindowTitle(w, narrow(title).c_str());
 }
 
+// A form of the campaign's (New campaign, a decision, Build one copy): a dialog over its window or the main window.
+bool shellRunCampaignForm(CampaignFormView& form, const std::wstring& title, const std::wstring& ok, draw::View* from) {
+    draw::View* over = from && from->host() ? from : static_cast<draw::View*>(gRoot);
+    if (!over) return false;
+    kit::Dialog dlg;
+    form.focusFirst();
+    dlg.setContent(form);
+    dlg.setButtons({{ok, 1, true, false, false, 0}, {tr(L"Cancel"), 2, false, true, false, 0}});
+    const draw::Point size = form.size();
+    return dlg.run(*over, title, {size.x + scale(2 * kit::kDialogPad), size.y + scale(2 * kit::kDialogPad + kit::kDialogGap + kit::kButtonH)}) == 1;
+}
+// A file dropped on the Campaign window: a map for the campaign. False: another window.
+bool sdlCampaignDrop(const std::string& utf8, SDL_WindowID window) {
+    SDL_Window* w = gCampaignWindowOpen && gHost ? gHost->sdlWindow(gCampaignView) : nullptr;
+    if (!w || SDL_GetWindowID(w) != window) return false;
+    gCampaignView.dropFile(std::filesystem::path(widen(utf8)));
+    return true;
+}
 void sdlCampaignFollow() {
-    if (gCampaignWindowOpen) gCampaignView.enable();
+    static WindowPlace place{L"Layout/CampaignWindow"};
+    if (!gCampaignWindowOpen || !gHost) return;
+    gCampaignView.follow();
+    keepWindowPlace(gHost->sdlWindow(gCampaignView), place);
 }
 
 void showAboutSdl() {

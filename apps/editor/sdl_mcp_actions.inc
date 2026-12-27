@@ -10,8 +10,8 @@ constexpr McpNamedCommand kMcpNamedCommands[] = {
     {"edit.undo", ID_EDIT_UNDO}, {"edit.redo", ID_EDIT_REDO},
     {"view.towns", ID_VIEW_TOWNS}, {"view.log", ID_VIEW_LOG},
     {"options.theme.light", ID_THEME_LIGHT}, {"options.theme.dark", ID_THEME_DARK},
-    {"options.theme.terran", ID_THEME_SKIN},
-    {"options.theme.protoss", ID_THEME_SKIN + 1}, {"options.theme.zerg", ID_THEME_SKIN + 2},
+    {"options.theme.dominion", ID_THEME_SKIN},
+    {"options.theme.templar", ID_THEME_SKIN + 1}, {"options.theme.swarm", ID_THEME_SKIN + 2},
     {"options.tintIcons", ID_OPT_TINTICONS}, {"options.diagnostics", ID_OPT_DIAGNOSTICS},
     {"options.manyStartLocations", ID_OPT_MANYSTARTS},
 };

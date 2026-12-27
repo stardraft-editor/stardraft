@@ -49,14 +49,16 @@ except that layers are flattened into the sections.
   buildings may not overlap stays.
 - OBJ-13: Town halls (resource depots, and start locations) and resources keep 3 tiles (96 pixels) between their
   boxes, both ways. Options > Units > Enforce resource distance turns it off; it is on by default. The
-  rule is between buildings only.
+  rule is between buildings only. It also holds with "Place anywhere" on, for all that places or moves units: a town hall
+  or a resource nearer than that is refused. Shift held places it (OBJ-123).
 - OBJ-14: A start location blocks no unit and no unit blocks it. Two start locations keep out of each other. A mod's
   marker unit type (`blocksNothing`) blocks nothing and nothing blocks it.
 - OBJ-15: With "Place only where valid" (the default value), a click on a place that fails the check places
   nothing. With "Move to nearest valid place", the unit goes to the nearest valid place within 320
   pixels (steps of 8 pixels, buildings 32 pixels, rings of growing distance, nearest first), else it is refused. With
-  "Place anywhere", no check runs and terrain edits leave units alone.
-- OBJ-123: While Shift is held, units and doodads are placed as with Place anywhere, and units can be on other units. The
+  "Place anywhere", no check runs but the resource distance (OBJ-13), and terrain edits leave units alone.
+- OBJ-123: While Shift is held, units and doodads are placed as with Place anywhere, units can be on other units, and the
+  resource distance (OBJ-13) does not hold. The
   overlap check of doodads stays. While Ctrl (Cmd on macOS) is held, units, sprites and locations are placed with the
   opposite of their Snap to grid option, and doodads with the opposite of Auto convert to terrain (OBJ-124). Both keys
   together do both. It holds for a click, a drag, a paste, Spray and Fill, not for a move of what is on the map. The ghost
@@ -326,10 +328,14 @@ except that layers are flattened into the sections.
 - OBJ-112: A unit's menu on the map has Create location: a new location as large as the unit's collision box, at the
   unit. The mode and the selection stay.
 - OBJ-113: Each location has a small + at its center, when the location has room for it on the screen.
-- OBJ-114: Hide in a location's menu (on the map, or in the Locations list) hides the selected locations: the map does not draw
-  them and a click does not find them. The list keeps them, with "(hidden)". A selected location shows. Show in the menu
-  takes it back, and View > Map content > Hidden locations shows them all while it is on. The map's data keeps which are
-  hidden; hiding is no change of the map and no undo step.
+- OBJ-114: The eye at the right of a location in the Locations list hides it or shows it again; on a selected location, it does
+  so for all the selected ones. The eye shows under the mouse, and always while the location is hidden. It does not select. Hide and Show in a location's menu (on the map, or in the
+  list) do the same. The map does not draw a hidden location and a click does not find it. The list keeps it, with its name
+  dim. A selected location shows. Anywhere has no eye. View > Map content > Hidden locations shows them all while it is on.
+  The map's data keeps which are hidden; hiding is no change of the map and no undo step.
+- OBJ-126: A location with an edge more than a map's length outside the map does not show on the map, and a click does not find
+  it, as a hidden one: a map protection writes random numbers in the locations, and their fills together hid the map.
+  The list keeps it with its eye off; a click on the eye shows it, and the map's data keeps that.
 - OBJ-115: The Inspector (View > Panels > Inspector, shown by default) is a panel beside the map with the properties of what is
   selected: units, a location, sprites, doodads or a terrain selection. A changed value applies to every selected thing at
   Enter or when the field loses the keyboard, a list or a check box at once; each change is one undo step. A value that the

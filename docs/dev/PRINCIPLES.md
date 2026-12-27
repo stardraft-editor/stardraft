@@ -314,7 +314,7 @@ browser, runs at once, or opens a page or a workspace. A progress status ends wi
 
 | Use | Not |
 |---|---|
-| map ("scenario" only for the Scenario menu and the *.chk filter) | scenario |
+| map ("scenario" only for the Scenario menu, the *.chk filter and a campaign's "scenario outcome") | scenario |
 | Player 1 to Player 12 (a 0-based number only where people type the raw value) | P1, player 1 |
 | delete (an object); remove (from a list) ("Erase" only as the name of the brush tool) | erase |
 | trigger cycle ("frame" only for animation and the game's own frame counts; "tick" only in the image player) | trigger loop |

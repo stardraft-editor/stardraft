@@ -138,7 +138,7 @@ public:
     bool textInputOn() const;
     // A file dropped on a window, or (macOS) a file that Finder opens with the program, also at its start: `fn` gets its
     // path (UTF-8). Not while a modal dialog is open (runModal): the drop then does nothing.
-    void setDropHook(std::function<void(const std::string& path)> fn) { drop_ = std::move(fn); }
+    void setDropHook(std::function<void(const std::string& path, SDL_WindowID window)> fn) { drop_ = std::move(fn); }
     // A right click (the release) in a dialog or a pop-out window (not the window show() made, not a menu) that no
     // view took: `fn` gets the window's root view, the point in its pixels and the window's title (a pop-out: empty).
     // The program shows its Report feedback menu there (the Windows program's feedbackAfterRightClick).
@@ -164,7 +164,7 @@ public:
     // The SDL event that pushGesture pushes (a snapshot feeds it to snapshotMouse).
     static SDL_Event gestureEvent(draw::MouseKind kind, int swipe, SDL_WindowID window = 0);
     // The SDL window that shows `v` (a view in a window that show() or openWindow made), or nullptr: the program's
-    // system parts reach it (macOS: a Settings window's toolbar).
+    // system parts reach it (macOS: the window of Program options).
     SDL_Window* sdlWindow(const draw::View& v) const;
     // The window that show() made (the program's main window), or nullptr.
     SDL_Window* mainWindow() const;
@@ -286,7 +286,7 @@ private:
     std::function<void()> modifierHook_;  // setModifierHook
     unsigned modsSeen_ = 0;              // (the modifier keys that the hook knows)
     bool dropText_ = false;              // (a key that keyFilter_ took: the text it types goes nowhere)
-    std::function<void(const std::string&)> drop_;  // setDropHook
+    std::function<void(const std::string&, SDL_WindowID)> drop_;  // setDropHook
     RightClickHook rightClick_;                     // setRightClickHook
     std::function<bool()> precise_;                 // setPreciseScrollHook
     float pinchLast_ = 1;                           // a pinch's scale so far (the systems that give it from its start)

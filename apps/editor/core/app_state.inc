@@ -80,6 +80,7 @@ struct AppState {
     float lastValidDX = 0, lastValidDY = 0;  // offset of that spot from where the drag started
     bool correction = false, doodadCheck = true, showLocations = true;  // units: Place only where it fits (the default)
     bool doodadNearest = false;  // Options > Doodads > Move to the nearest place where it fits (with doodadCheck)
+    bool paintToProtected = false;  // Options > Paint to protected terrain (Editor::setPaintToProtected)
     bool keepDoodads = true;  // Options > Doodads > Keep doodads under painted terrain (Editor::setKeepDoodads)
     bool doodadsToTerrain = false;  // Options > Doodads > Auto convert to terrain: placed doodads become placed tiles (Editor::setDoodadsToTerrain)
     bool showGrid = false;
@@ -117,9 +118,10 @@ struct AppState {
 };
 
 // The keys held while something is placed (a click, a drag, a paste, a spray, a fill; the ghosts at the mouse show it).
-// Shift: units and doodads go anywhere, and units on other units. Ctrl: the opposite of the Snap to the grid option of
+// Shift: units and doodads go anywhere, and units on other units (also a town hall near resources). Ctrl: the opposite of the Snap to the grid option of
 // units, sprites and locations, and of Auto convert to terrain of doodads. Both keys together do both.
 inline bool placeUnitsAnywhere(const AppState& app) { return app.allowIllegalUnits || shellShiftDown(); }
+inline bool placeResourceDistance(const AppState& app) { return app.resourceDistance && !shellShiftDown(); }  // (also with Allow illegal units)
 inline bool placeUnitsSnap(const AppState& app) { return app.snapUnits != shellCtrlDown(); }
 inline bool placeSpritesSnap(const AppState& app) { return app.snapSprites != shellCtrlDown(); }
 inline bool placeLocationsSnap(const AppState& app) { return app.snapLocations != shellCtrlDown(); }
@@ -129,15 +131,16 @@ inline bool placeDoodadsToTerrain(const AppState& app) { return app.doodadsToTer
 
 // The map's editor has these rules while one of these is there (one placement), then the options' again.
 struct PlaceKeys {
-    PlaceKeys(const AppState& app, Editor& ed) : ed_(ed), anywhere_(ed.allowIllegalUnits()), toTerrain_(ed.doodadsToTerrain()) {
+    PlaceKeys(const AppState& app, Editor& ed) : ed_(ed), anywhere_(ed.allowIllegalUnits()), distance_(ed.resourceDistance()), toTerrain_(ed.doodadsToTerrain()) {
         ed_.setAllowIllegalUnits(placeUnitsAnywhere(app));
+        ed_.setResourceDistance(placeResourceDistance(app));
         ed_.setDoodadsToTerrain(placeDoodadsToTerrain(app));
     }
-    ~PlaceKeys() { ed_.setAllowIllegalUnits(anywhere_), ed_.setDoodadsToTerrain(toTerrain_); }
+    ~PlaceKeys() { ed_.setAllowIllegalUnits(anywhere_), ed_.setResourceDistance(distance_), ed_.setDoodadsToTerrain(toTerrain_); }
     PlaceKeys(const PlaceKeys&) = delete;
     PlaceKeys& operator=(const PlaceKeys&) = delete;
 
 private:
     Editor& ed_;
-    bool anywhere_, toTerrain_;
+    bool anywhere_, distance_, toTerrain_;
 };

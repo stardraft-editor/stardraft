@@ -1257,7 +1257,7 @@ Classic project	经典项目
 EUD project	EUD 项目
 Campaign project	战役项目
 Mod project	模组项目
-A project with all the maps of your campaign. Go from one map to the next, and copy data and terrain between the maps.	包含战役所有地图的项目。可以从一张地图切换到下一张，并在地图之间复制数据和地形。
+All the maps of your campaign in one place. What the player does in one map can change the maps after it.	战役的所有地图集中在一处。玩家在一张地图中的行为可以改变之后的地图。
 Make mods with your own graphics and game files. Use your own MPQs and data files, for StarCraft 1.16.1 and Remastered.	用您自己的图形和游戏文件制作模组。使用您自己的 MPQ 和数据文件，适用于 StarCraft 1.16.1 和 Remastered。
 Land scale	陆地规模
 Coastline	海岸线
@@ -2370,18 +2370,119 @@ Copy its terrain into the open map	将其地形复制到已打开的地图
 No maps yet: add the open map, or a map file	还没有地图：添加已打开的地图或地图文件
 Select or make a folder for the campaign	选择或新建战役文件夹
 Select campaign's folder	选择战役文件夹
-Add decision…	添加决定…
-Add decision	添加决定
-Remove decision	删除决定
-Decisions	决定
-Decision name	决定名称
-Outcomes (separated by commas)	结果（用逗号分隔）
-No decisions: select the map that sets one, then Add a decision	没有决定：选择设定决定的地图，然后点击添加决定
+Add scenario outcome…	添加场景结果…
+Add scenario outcome	添加场景结果
+Remove scenario outcome	移除场景结果
+Scenario outcomes	场景结果
 Change output folder…	更改输出文件夹…
 Select output folder	选择输出文件夹
 Check campaign	检查战役
 Checking the campaign…	正在检查战役…
 Build campaign	构建战役
+{1} sets scenario outcomes. They go out of the campaign with it.	{1} 设置了场景结果。它们会随地图一起移出战役。
+Copy settings to other maps…	将设置复制到其他地图…
+Show output folder	显示输出文件夹
+Build one copy…	构建一个副本…
+Take out of the campaign	移出战役
+Edit scenario outcome…	编辑场景结果…
+No maps yet: drop map files here	还没有地图：将地图文件拖放到这里
+Did not add {1}: a campaign has only maps (.scx, .scm)	未添加 {1}：战役只包含地图（.scx、.scm）
+Select a map to see its commands. Drag a map to move it. Drag its + onto another map to go there.	选择一张地图以查看其命令。拖动地图可移动它。将它的 + 拖到另一张地图上即可前往该地图。
+Drop here to take the map out. The file stays.	拖放到此处以移出地图。文件会保留。
+Add map file…	添加地图文件…
+{1} has branches: drop the map on one of them	{1} 有分支：请将地图放到其中一条上
+{1} has branches: remove their links first	{1} 有分支：请先移除其连接
+Copy settings to {1}	将设置复制到 {1}
+Between {1} and {2}	{1} 与 {2} 之间
+Before {1}	{1} 之前
+After {1}	{1} 之后
+Move map	移动地图
+Moved {1}. The maps around it go to it and from it.	已移动 {1}。周围的地图已与它连接。
+Units, upgrades, technologies	单位、升级、科技
+Switch names	开关名称
+When {1} is {2}	当 {1} 为 {2} 时
+New map, {1}	新地图，{1}
+Copy of {1}	{1} 的副本
+Map file…	地图文件…
+Go there	前往条件
+Copy settings	复制设置
+{1} has a next map now. Always replaces it. A value makes a branch, and the other values go on as now.	{1} 已有下一张地图。“总是”会替换它。选择一个值会创建分支，其他值保持不变。
+The Victory triggers of {1} then go to the next map. A map with no Victory trigger gets one: the opponents have no buildings.	{1} 的胜利触发器将前往下一张地图。没有胜利触发器的地图会得到一个：对手没有建筑。
+After a victory in {1}, the game goes to {2}.	在 {1} 中获胜后，游戏前往 {2}。
+Each part takes the place of the same part in the maps that you select. Terrain needs maps of the same size. The maps are saved.	每个部分会替换所选地图中的相同部分。地形需要相同大小的地图。地图会被保存。
+Add next map…	添加下一张地图…
+Copy to other maps…	复制到其他地图…
+Move earlier	前移
+Move later	后移
+Remove link	移除连接
+Each map of the campaign	战役的每张地图
+Each map that the build writes, one for each combination of the values	构建写出的每张地图，每种值的组合一张
+The map does not open	地图无法打开
+Back to {1}	返回 {1}
+Wrong next map	下一张地图错误
+{1} is not a map of the campaign	{1} 不是战役中的地图
+No next map	没有下一张地图
+Sets {1}	设置 {1}
+Checks ({1})	检查 ({1})
+Link	连接
+When	条件
+No map selected	未选择地图
+Select a map to see its commands. Drag the + of a map onto another map to go there.	选择一张地图以查看其命令。将地图的 + 拖到另一张地图上即可前往该地图。
+None: the campaign ends here	无：战役在此结束
+Sets	设置
+Reads	读取
+Copies in the build	构建中的副本
+{1} has a new Victory trigger: the opponents have no buildings. Change it in Classic triggers.	{1} 有一个新的胜利触发器：对手没有建筑。可在经典触发器中更改。
+{1} goes to the next map after a victory	{1} 在胜利后前往下一张地图
+Add next map	添加下一张地图
+Link maps	连接地图
+{1} has one next map less	{1} 减少了一张后续地图
+Copy from {1}	从 {1} 复制
+Copied to {1} maps	已复制到 {1} 张地图
+Add the next map. Drag it to a map to go there.	添加下一张地图。拖到一张地图上即可前往该地图。
+The triggers of this map set the value	此地图的触发器设置该值
+No trigger of this map sets the value yet. Add the action Set scenario outcome in Classic triggers.	此地图还没有触发器设置该值。请在经典触发器中添加设置场景结果的动作。
+The triggers of this map read the value	此地图的触发器读取该值
+The value goes through this map to a map after it	该值经过此地图传到之后的地图
+Not set yet	尚未设置
+Goes to itself	前往自身
+To maps	目标地图
+From map	来源地图
+To map	目标地图
+My campaign	我的战役
+Select folder for the campaign	选择战役所在的文件夹
+Output folder	输出文件夹
+output, in the campaign's folder	output，位于战役文件夹中
+The campaign gets a new folder with its name in the location. Put your maps in its folder "source". Build campaign writes the maps to play into the output folder.	在所选位置新建以战役命名的文件夹。请将地图放入“source”文件夹。构建战役会把可玩的地图写入输出文件夹。
+Value {1}	值 {1}
+Counter: deaths of	计数器：死亡数
+Counter: player	计数器：玩家
+The triggers of {1} set the scenario outcome. The maps after it read it. It has 2 to 8 values. The game keeps the value as a number of deaths: 1 for A, 2 for B.	{1} 的触发器设置场景结果，之后的地图读取它。它有 2 到 8 个值。游戏以死亡数保存该值：A 为 1，B 为 2。
+Edit…	编辑…
+Output folder…	输出文件夹…
+Show output	显示输出
+Build one…	构建一个…
+{1} copies	{1} 个副本
+No scenario outcomes: select the map that sets one, then Add scenario outcome	没有场景结果：选择设置场景结果的地图，然后添加
+{1} has changes that are not saved. Save it, then do this again.	{1} 有未保存的更改。请保存，然后重试。
+A value between two others has no name	两个值之间有一个值没有名称
+Edit scenario outcome	编辑场景结果
+The triggers of the maps use the counter. Remove those rows first, or keep the counter.	地图的触发器正在使用该计数器。请先删除这些行，或保留该计数器。
+Rename map	重命名地图
+Renamed to {1}	已重命名为 {1}
+Build one copy	构建一个副本
+Built {1}	已构建 {1}
+The name must be a folder's name, and the campaign needs a location	名称必须可用作文件夹名，且战役需要一个位置
+The scenario outcome {1} is {2}.	场景结果 {1} 是 {2}。
+Set the scenario outcome {1} to {2}.	将场景结果 {1} 设为 {2}。
+Go to {1} after this map.	本地图结束后前往 {1}。
+Go to {1} with {2} after this map.	本地图结束后以 {2} 前往 {1}。
+the values that the triggers set	触发器设置的值
+The values that the triggers set	触发器设置的值
+Next map	下一张地图
+Scenario outcome	场景结果
+Set scenario outcome {1}	设置场景结果 {1}
+Scenario outcome {1}	场景结果 {1}
 Building the campaign…	正在构建战役…
 Could not build the campaign. The open map has changes that are not saved. Save it, then build again.	无法构建战役。已打开的地图有未保存的更改。请保存，然后再次构建。
 Target	目标
@@ -4626,6 +4727,11 @@ Classic triggers as text	经典触发器文本
 Import file…	导入文件…
 Export file…	导出文件…
 Text triggers (*.txt)	文本触发器 (*.txt)
+The other syntax cannot show all changes. Apply them first.	另一种语法无法显示所有更改。请先应用更改。
+Text options	文本选项
+Syntax colors	语法颜色
+Line numbers	行号
+Apply the new unit properties first.	请先应用新的单位属性。
 All files (*.*)	所有文件 (*.*)
 Could not write the file: 	无法写入文件：
 Read 	已读取：
@@ -5468,6 +5574,7 @@ Keyboard and mouse	键盘和鼠标
 Text and screen	文本和屏幕
 Units at a location	位置处的单位
 Units owned	拥有的单位
+Unit count	单位数量
 Owns the most	拥有最多
 Owns the most at a location	在位置处拥有最多
 Owns the fewest	拥有最少
@@ -5549,6 +5656,7 @@ Mute unit speech	静音单位语音
 Unmute unit speech	取消静音单位语音
 Center the camera	居中镜头
 Center the camera on a unit	将镜头居中于单位
+Center the camera on the nearest unit	将镜头居中于最近的单位
 Pan the camera	平移镜头
 Shake the camera	晃动镜头
 Play music	播放音乐
@@ -5986,9 +6094,12 @@ Walkable: 	可通行：
 &Find unit in triggers…	在触发器中查找单位(&F)…
 Find unit type in tri&ggers…	在触发器中查找单位类型(&G)…
 Edit properties	编辑属性
-Theme: Terran	主题：人族
-Theme: Protoss	主题：神族
-Theme: Zerg	主题：虫族
+Dominion	帝国
+Theme: Dominion	主题：帝国
+Templar	圣堂
+Theme: Templar	主题：圣堂
+Swarm	虫群
+Theme: Swarm	主题：虫群
 Could not find the files of this theme	找不到此主题的文件
 no unit type	无单位类型
 no location	无区域
@@ -6005,3 +6116,15 @@ Use only letters, digits and _ in a variable's name	变量名只能使用字母�
 Save as new map	另存为新地图
 Restore to this point	恢复到此处
 Restore the map to this point? The later edits stay in the history.	将地图恢复到此处？之后的编辑会保留在历史记录中。
+Paint &to protected terrain	绘制到受保护地形(&T)
+Paint to protected terrain	绘制到受保护地形
+paint right up to protected tiles, also where the edge does not blend.	紧贴受保护的图块绘制，即使边缘无法衔接。
+Isometric terrain goes right up to protected tiles	等角地形会紧贴受保护的图块
+Isometric terrain blends in front of protected tiles	等角地形会在受保护的图块前过渡
+&Add to favorites	添加到收藏(&A)
+&Remove from favorites	从收藏中移除(&R)
+To add a favorite, click the star of a block.	要添加收藏，请点击模块上的星标。
+Units by type	按类型的单位
+Specific unit	特定单位
+one unit	一个单位
+one for each player	每个玩家一个

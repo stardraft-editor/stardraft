@@ -92,6 +92,7 @@
 <p>Many tiles have variations: other pictures of the same tile. With no brush active, put the mouse on a tile and use Alt+wheel to see its variations. The terrain side bar shows the variations of the selected tiles. A change is one undo step. Tiles under a doodad and protected tiles do not change.</p>
 <h2 class="sub" id="protected-terrain">Protected terrain</h2>
 <p>Protected tiles keep their tiles through every terrain edit. To protect tiles, select them, right click and select Protect terrain. Unprotect terrain on the same menu removes the protection. Each change is one undo step. View &gt; Map content &gt; Protected terrain shows them.</p>
+<p>Isometric terrain blends in front of protected tiles, so a cliff or a shore keeps a distance from them. To paint right up to them, select Paint to protected terrain below the terrain tools. The check shows when the map has protected tiles, and it is also in the Options menu. The edge can then be hard, because the protected tiles do not change. If the protected area is narrow, the terrain on its other side can change.</p>
 <p>The map file keeps the protected tiles in its own StarDraft data, so they go with the map to another folder or computer. StarCraft and other editors do not read this data. A .chk file does not keep them. A new tileset unprotects all tiles.</p>
 <h2 class="sub" id="custom-terrain">Custom terrain</h2>
 <p>Custom terrain is a set of tiles with a name that you keep in your own folder, not in a map. You can place it on any map of the same tileset with the Custom tools.</p>
@@ -161,12 +162,12 @@
 <ul>
 <li>Snap units to grid: a unit goes to the grid of View &gt; Grid.</li>
 <li>Snap buildings to tiles: a building goes to the tile grid.</li>
-<li>Place only where valid, Move to nearest valid place, Place anywhere: what a click on a bad place does. Move to nearest valid place moves the unit to the nearest good place (at most 10 tiles away). Place anywhere does no check, and terrain edits do not remove units.</li>
+<li>Place only where valid, Move to nearest valid place, Place anywhere: what a click on a bad place does. Move to nearest valid place moves the unit to the nearest good place (at most 10 tiles away). Place anywhere does no check except Enforce resource distance, and terrain edits do not remove units.</li>
 <li>Allow stacking: units can be on top of each other. Only the rule that two buildings do not overlap stays.</li>
-<li>Enforce resource distance: the 3-tile rule between town halls and resources.</li>
+<li>Enforce resource distance: the 3-tile rule between town halls and resources. It also holds with Place anywhere. Red zones show where a town hall or a resource cannot go while you place it.</li>
 <li>Random unit direction: each new unit faces a random direction.</li>
 <li>Return dragged units to valid place: a unit that you drag to a bad place goes to the nearest good place.</li>
-<li>Hold Shift while you place units to put them anywhere, also on top of each other. Hold Ctrl to do the opposite of Snap units to grid. Hold both keys to do both.</li>
+<li>Hold Shift while you place units to put them anywhere, also on top of each other and near resources. Hold Ctrl to do the opposite of Snap units to grid. Hold both keys to do both.</li>
 <li>Allow extra start locations: a player can have more than one start location. Without it, a new start location of a player moves the old one.</li>
 </ul>
 <h3 id="select-and-move-units">Select and move units</h3>

@@ -1334,7 +1334,7 @@ Classic project	Projeto clássico
 EUD project	Projeto EUD
 Campaign project	Projeto de campanha
 Mod project	Projeto de mod
-A project with all the maps of your campaign. Go from one map to the next, and copy data and terrain between the maps.	Um projeto com todos os mapas da sua campanha. Vá de um mapa ao próximo e copie dados e terreno entre os mapas.
+All the maps of your campaign in one place. What the player does in one map can change the maps after it.	Todos os mapas da sua campanha em um só lugar. O que o jogador faz em um mapa pode mudar os mapas seguintes.
 Make mods with your own graphics and game files. Use your own MPQs and data files, for StarCraft 1.16.1 and Remastered.	Crie mods com seus próprios gráficos e arquivos de jogo. Use seus próprios MPQs e arquivos de dados, para StarCraft 1.16.1 e Remastered.
 Land scale	Escala de terra
 Coastline	Litoral
@@ -2370,18 +2370,119 @@ Copy its terrain into the open map	Copiar seu terreno para o mapa aberto
 No maps yet: add the open map, or a map file	Ainda não há mapas: adicione o mapa aberto ou um arquivo de mapa
 Select or make a folder for the campaign	Selecione ou crie uma pasta para a campanha
 Select campaign's folder	Selecione a pasta da campanha
-Add decision…	Adicionar uma decisão…
-Add decision	Adicionar uma decisão
-Remove decision	Remover a decisão
-Decisions	Decisões
-Decision name	Nome da decisão
-Outcomes (separated by commas)	Resultados (separados por vírgulas)
-No decisions: select the map that sets one, then Add a decision	Nenhuma decisão: selecione o mapa que define uma e depois Adicionar uma decisão
+Add scenario outcome…	Adicionar resultado de cenário…
+Add scenario outcome	Adicionar resultado de cenário
+Remove scenario outcome	Remover resultado de cenário
+Scenario outcomes	Resultados de cenário
 Change output folder…	Alterar a pasta de saída…
 Select output folder	Selecione a pasta de saída
 Check campaign	Verificar a campanha
 Checking the campaign…	Verificando a campanha…
 Build campaign	Compilar a campanha
+{1} sets scenario outcomes. They go out of the campaign with it.	{1} define resultados do cenário. Eles saem da campanha com ele.
+Copy settings to other maps…	Copiar configurações para outros mapas…
+Show output folder	Mostrar a pasta de saída
+Build one copy…	Compilar uma cópia…
+Take out of the campaign	Retirar da campanha
+Edit scenario outcome…	Editar resultado do cenário…
+No maps yet: drop map files here	Ainda não há mapas: solte arquivos de mapa aqui
+Did not add {1}: a campaign has only maps (.scx, .scm)	{1} não foi adicionado: uma campanha só tem mapas (.scx, .scm)
+Select a map to see its commands. Drag a map to move it. Drag its + onto another map to go there.	Selecione um mapa para ver os comandos. Arraste um mapa para movê-lo. Arraste o + dele para outro mapa para ir até lá.
+Drop here to take the map out. The file stays.	Solte aqui para retirar o mapa. O arquivo permanece.
+Add map file…	Adicionar arquivo de mapa…
+{1} has branches: drop the map on one of them	{1} tem ramos: solte o mapa em um deles
+{1} has branches: remove their links first	{1} tem ramos: remova primeiro as ligações deles
+Copy settings to {1}	Copiar configurações para {1}
+Between {1} and {2}	Entre {1} e {2}
+Before {1}	Antes de {1}
+After {1}	Depois de {1}
+Move map	Mover mapa
+Moved {1}. The maps around it go to it and from it.	{1} movido. Os mapas ao redor levam a ele e partem dele.
+Units, upgrades, technologies	Unidades, melhorias, tecnologias
+Switch names	Nomes dos interruptores
+When {1} is {2}	Quando {1} é {2}
+New map, {1}	Novo mapa, {1}
+Copy of {1}	Cópia de {1}
+Map file…	Arquivo de mapa…
+Go there	Ir para lá
+Copy settings	Copiar configurações
+{1} has a next map now. Always replaces it. A value makes a branch, and the other values go on as now.	{1} já tem um próximo mapa. "Sempre" o substitui. Um valor cria um ramo, e os outros valores continuam como agora.
+The Victory triggers of {1} then go to the next map. A map with no Victory trigger gets one: the opponents have no buildings.	Os gatilhos de vitória de {1} então levam ao próximo mapa. Um mapa sem gatilho de vitória recebe um: os oponentes não têm construções.
+After a victory in {1}, the game goes to {2}.	Depois de uma vitória em {1}, o jogo vai para {2}.
+Each part takes the place of the same part in the maps that you select. Terrain needs maps of the same size. The maps are saved.	Cada parte substitui a mesma parte nos mapas selecionados. O terreno precisa de mapas do mesmo tamanho. Os mapas são salvos.
+Add next map…	Adicionar próximo mapa…
+Copy to other maps…	Copiar para outros mapas…
+Move earlier	Mover para antes
+Move later	Mover para depois
+Remove link	Remover ligação
+Each map of the campaign	Cada mapa da campanha
+Each map that the build writes, one for each combination of the values	Cada mapa que a compilação grava, um para cada combinação de valores
+The map does not open	O mapa não abre
+Back to {1}	Volta a {1}
+Wrong next map	Próximo mapa errado
+{1} is not a map of the campaign	{1} não é um mapa da campanha
+No next map	Sem próximo mapa
+Sets {1}	Define {1}
+Checks ({1})	Verificações ({1})
+Link	Ligação
+When	Quando
+No map selected	Nenhum mapa selecionado
+Select a map to see its commands. Drag the + of a map onto another map to go there.	Selecione um mapa para ver os comandos. Arraste o + de um mapa para outro mapa para ir até lá.
+None: the campaign ends here	Nenhum: a campanha termina aqui
+Sets	Define
+Reads	Lê
+Copies in the build	Cópias na compilação
+{1} has a new Victory trigger: the opponents have no buildings. Change it in Classic triggers.	{1} tem um novo gatilho de vitória: os oponentes não têm construções. Altere-o nos gatilhos clássicos.
+{1} goes to the next map after a victory	{1} vai para o próximo mapa depois de uma vitória
+Add next map	Adicionar próximo mapa
+Link maps	Ligar mapas
+{1} has one next map less	{1} tem um próximo mapa a menos
+Copy from {1}	Copiar de {1}
+Copied to {1} maps	Mapas que receberam a cópia: {1}
+Add the next map. Drag it to a map to go there.	Adicionar o próximo mapa. Arraste até um mapa para ir até lá.
+The triggers of this map set the value	Os gatilhos deste mapa definem o valor
+No trigger of this map sets the value yet. Add the action Set scenario outcome in Classic triggers.	Nenhum gatilho deste mapa define o valor ainda. Adicione nos gatilhos clássicos a ação que define o resultado do cenário.
+The triggers of this map read the value	Os gatilhos deste mapa leem o valor
+The value goes through this map to a map after it	O valor passa por este mapa para um mapa posterior
+Not set yet	Ainda não definido
+Goes to itself	Vai para si mesmo
+To maps	Para os mapas
+From map	Do mapa
+To map	Ao mapa
+My campaign	Minha campanha
+Select folder for the campaign	Selecionar pasta para a campanha
+Output folder	Pasta de saída
+output, in the campaign's folder	output, na pasta da campanha
+The campaign gets a new folder with its name in the location. Put your maps in its folder "source". Build campaign writes the maps to play into the output folder.	A campanha recebe uma nova pasta com o seu nome no local. Coloque os mapas na pasta "source". A compilação grava os mapas para jogar na pasta de saída.
+Value {1}	Valor {1}
+Counter: deaths of	Contador: mortes
+Counter: player	Contador: jogador
+The triggers of {1} set the scenario outcome. The maps after it read it. It has 2 to 8 values. The game keeps the value as a number of deaths: 1 for A, 2 for B.	Os triggers de {1} definem o resultado de cenário. Os mapas seguintes o leem. Ele tem de 2 a 8 valores. O jogo guarda o valor como um número de mortes: 1 para A, 2 para B.
+Edit…	Editar…
+Output folder…	Pasta de saída…
+Show output	Mostrar saída
+Build one…	Compilar um…
+{1} copies	{1} cópias
+No scenario outcomes: select the map that sets one, then Add scenario outcome	Sem resultados de cenário: selecione o mapa que define um e adicione-o
+{1} has changes that are not saved. Save it, then do this again.	{1} tem alterações não salvas. Salve-o e faça isto de novo.
+A value between two others has no name	Um valor entre outros dois não tem nome
+Edit scenario outcome	Editar resultado de cenário
+The triggers of the maps use the counter. Remove those rows first, or keep the counter.	Os triggers dos mapas usam o contador. Remova primeiro essas linhas ou mantenha o contador.
+Rename map	Renomear mapa
+Renamed to {1}	Renomeado para {1}
+Build one copy	Compilar uma cópia
+Built {1}	{1} compilado
+The name must be a folder's name, and the campaign needs a location	O nome deve servir como nome de pasta, e a campanha precisa de um local
+The scenario outcome {1} is {2}.	O resultado de cenário {1} é {2}.
+Set the scenario outcome {1} to {2}.	Definir o resultado de cenário {1} como {2}.
+Go to {1} after this map.	Ir para {1} depois deste mapa.
+Go to {1} with {2} after this map.	Ir para {1} com {2} depois deste mapa.
+the values that the triggers set	os valores que os triggers definem
+The values that the triggers set	Os valores que os triggers definem
+Next map	Próximo mapa
+Scenario outcome	Resultado de cenário
+Set scenario outcome {1}	Definir resultado de cenário {1}
+Scenario outcome {1}	Resultado de cenário {1}
 Building the campaign…	Compilando a campanha…
 Could not build the campaign. The open map has changes that are not saved. Save it, then build again.	Não foi possível compilar a campanha. O mapa aberto tem alterações não salvas. Salve-o e compile novamente.
 Target	Alvo
@@ -4626,6 +4727,11 @@ Classic triggers as text	Gatilhos clássicos como texto
 Import file…	Importar arquivo…
 Export file…	Exportar arquivo…
 Text triggers (*.txt)	Gatilhos de texto (*.txt)
+The other syntax cannot show all changes. Apply them first.	A outra sintaxe não consegue mostrar todas as alterações. Aplique-as primeiro.
+Text options	Opções de texto
+Syntax colors	Cores de sintaxe
+Line numbers	Números de linha
+Apply the new unit properties first.	Aplique primeiro as novas propriedades da unidade.
 All files (*.*)	Todos os arquivos (*.*)
 Could not write the file: 	Não foi possível gravar o arquivo: 
 Read 	Lido: 
@@ -5468,6 +5574,7 @@ Keyboard and mouse	Teclado e mouse
 Text and screen	Texto e tela
 Units at a location	Unidades em um local
 Units owned	Unidades que possui
+Unit count	Número de unidades
 Owns the most	Possui a maioria
 Owns the most at a location	Possui a maioria em um local
 Owns the fewest	Possui a menor quantidade
@@ -5549,6 +5656,7 @@ Mute unit speech	Silenciar fala das unidades
 Unmute unit speech	Ativar fala das unidades
 Center the camera	Centralizar a câmera
 Center the camera on a unit	Centralizar a câmera em uma unidade
+Center the camera on the nearest unit	Centralizar a câmera na unidade mais próxima
 Pan the camera	Mover a câmera
 Shake the camera	Tremer a câmera
 Play music	Tocar música
@@ -5986,9 +6094,12 @@ Walkable: 	Andáveis:
 &Find unit in triggers…	&Localizar unidade nos gatilhos…
 Find unit type in tri&ggers…	Localizar tipo de unidade nos &gatilhos…
 Edit properties	Editar propriedades
-Theme: Terran	Tema: Terran
-Theme: Protoss	Tema: Protoss
-Theme: Zerg	Tema: Zerg
+Dominion	Domínio
+Theme: Dominion	Tema: Domínio
+Templar	Templários
+Theme: Templar	Tema: Templários
+Swarm	Enxame
+Theme: Swarm	Tema: Enxame
 Could not find the files of this theme	Não foi possível encontrar os arquivos deste tema
 no unit type	nenhum tipo de unidade
 no location	nenhum local
@@ -6005,3 +6116,15 @@ Use only letters, digits and _ in a variable's name	Use apenas letras, dígitos 
 Save as new map	Salvar como novo mapa
 Restore to this point	Restaurar até este ponto
 Restore the map to this point? The later edits stay in the history.	Restaurar o mapa até este ponto? As alterações posteriores continuam no histórico.
+Paint &to protected terrain	Pintar a&té o terreno protegido
+Paint to protected terrain	Pintar até o terreno protegido
+paint right up to protected tiles, also where the edge does not blend.	pinta até os blocos protegidos, também onde a borda não combina.
+Isometric terrain goes right up to protected tiles	O terreno isométrico vai até os blocos protegidos
+Isometric terrain blends in front of protected tiles	O terreno isométrico se ajusta antes dos blocos protegidos
+&Add to favorites	&Adicionar aos favoritos
+&Remove from favorites	&Remover dos favoritos
+To add a favorite, click the star of a block.	Para adicionar um favorito, clique na estrela de um bloco.
+Units by type	Unidades por tipo
+Specific unit	Unidade específica
+one unit	uma unidade
+one for each player	uma para cada jogador

@@ -93,6 +93,7 @@ constexpr MenuKeyId kMenuKeyIds[] = {
     {ID_PROJ_OPEN, "project.open"}, {ID_PROJ_FROMMAP, "project.fromMap"}, {ID_PROJ_COMPILE, "project.build"},
     {ID_PROJ_ADDSCRIPT, "project.addScript"}, {ID_PROJ_ADDMUSIC, "project.addMusic"}, {ID_PROJ_ADDDOTS, "project.addDotImages"},
     {ID_PROJ_FOLDER, "project.openFolder"}, {ID_PROJ_SETTINGS, "project.settings"}, {ID_PROJ_IMPORT, "file.importProject"},
+    {ID_CAMPAIGN_NEW, "campaign.new"}, {ID_CAMPAIGN_OPEN, "campaign.open"}, {ID_CAMPAIGN_SHOW, "campaign.show"},
     {ID_FILE_SCMSCX, "file.importScmscx"}, {ID_FILE_SAVE, "file.save"}, {ID_FILE_SAVEAS, "file.saveAs"}, {ID_FILE_EXPORTMAP, "file.exportMap"},
     {ID_FILE_EXPORTIMAGE, "file.exportImage"}, {ID_COLLAB_SHARE, "file.collab.invite"}, {ID_COLLAB_JOIN, "file.collab.join"},
     {ID_FILE_CLOSE, "file.close"}, {ID_FILE_CLOSEALL, "file.closeAll"}, {ID_FILE_EXIT, "file.exit"},
@@ -113,6 +114,7 @@ constexpr MenuKeyId kMenuKeyIds[] = {
     {ID_OPT_DRAGBACK, "options.units.dragBack"}, {ID_OPT_MANYSTARTS, "options.units.manyStarts"}, {ID_DOODAD_FIT, "options.doodads.placeFits"},
     {ID_DOODAD_NEAREST, "options.doodads.placeNearest"}, {ID_DOODAD_ANYWHERE, "options.doodads.placeAnywhere"},
     {ID_DOODAD_KEEP, "options.doodads.keep"}, {ID_DOODAD_TO_TERRAIN, "options.doodads.toTerrain"},
+    {ID_TERRAIN_TOPROTECTED, "options.terrainToProtected"},
     {ID_SNAP_SPRITES, "options.sprites.snap"}, {ID_SNAP_LOCATIONS, "options.locations.snap"},
     {ID_OPT_LOCWRAP, "options.locations.wrapNames"}, {ID_OPT_DRAGOBJECTS, "options.dragObjects"},
     {ID_EDIT_TERRAINUNITS, "options.terrainCopyUnits"}, {ID_EDIT_TERRAINDOODADS, "options.terrainCopyDoodads"}, {ID_OPT_WINDOW, "options.program"},
@@ -147,7 +149,8 @@ constexpr DefaultKey kDefaultKeys[] = {
     {"edit.paste", kAll, {"Ctrl+V"}}, {"edit.duplicate", kAll, {"Ctrl+D"}}, {"edit.findInTriggers", kAll, {"Ctrl+Shift+F"}},
     {"edit.selectAll", kAll, {"Ctrl+A"}}, {"edit.renameLocation", kAll, {"F2"}}, {"edit.resizeMap", kAll, {"Ctrl+Shift+R"}},
     // SCMDraft's layer keys, in the Map workspace: Ctrl+T, G, L, U and R the modes (the letters alone are fixed keys;
-    // Doodads on G, as Ctrl+D is Duplicate), Ctrl+F the fog of war
+    // Doodads on G, as Ctrl+D is Duplicate), Ctrl+F the fog of war (the
+    // trigger pages: their search, triggerSearchKey in sdl_menus.inc)
     {"mode.terrain", kMap, {"Ctrl+T"}}, {"mode.doodads", kMap, {"Ctrl+G"}}, {"mode.locations", kMap, {"Ctrl+L"}},
     {"mode.units", kMap, {"Ctrl+U"}}, {"mode.sprites", kMap, {"Ctrl+R"}}, {"mode.terrain.next", kMap, {"Ctrl+Alt+T"}},
     {"mode.terrain.isometric", kAll, {"Ctrl+Alt+1"}}, {"mode.terrain.rectangle", kAll, {"Ctrl+Alt+2"}}, {"mode.terrain.tile", kAll, {"Ctrl+Alt+3"}},
@@ -161,7 +164,7 @@ constexpr DefaultKey kDefaultKeys[] = {
 #ifdef STARDRAFT_SIMULATION
     {"edit.simulate.mining", kAll, {"Ctrl+Alt+M"}}, {"edit.simulate.rush", kAll, {"Ctrl+Alt+R"}}, {"edit.simulate.combat", kAll, {"Ctrl+Alt+C"}},
 #endif
-    {"view.grid", kAll, {"G"}}, {"view.fog", kAll, {"Ctrl+F"}}, {"view.gameView", kAll, {"Ctrl+Shift+G"}},
+    {"view.grid", kAll, {"G"}}, {"view.fog", kMap, {"Ctrl+F"}}, {"view.gameView", kAll, {"Ctrl+Shift+G"}},
 #ifndef __APPLE__  // (macOS: Cmd+H is the system's Hide, which takes it first: Fit map has no default key there)
     {"view.fit", kAll, {"Ctrl+H"}},
 #endif
@@ -209,6 +212,7 @@ constexpr DefaultKey kDefaultKeys[] = {
     {"options.doodads.placeNearest", kAll, {"Ctrl+J, M"}}, {"options.doodads.placeAnywhere", kAll, {"Ctrl+J, Y"}},
     {"options.sprites.snap", kAll, {"Ctrl+J, 5"}}, {"options.locations.snap", kAll, {"Ctrl+J, Z"}}, {"options.locations.wrapNames", kAll, {"Ctrl+J, L"}},
     {"options.terrainCopyUnits", kAll, {"Ctrl+J, U"}}, {"options.terrainCopyDoodads", kAll, {"Ctrl+J, O"}},
+    {"options.terrainToProtected", kAll, {"Ctrl+J, E"}},
     {"help.feedback", kAll, {"Ctrl+Shift+K, B"}}, {"help.issue", kAll, {"Ctrl+Shift+K, G"}}, {"help.discord", kAll, {"Ctrl+Shift+K, D"}},
     {"help.github", kAll, {"Ctrl+Shift+K, L"}}, {"help.whatsNew", kAll, {"Ctrl+Shift+K, W"}}, {"help.updates", kAll, {"Ctrl+Shift+K, U"}},
     {"help.about", kAll, {"Ctrl+Shift+K, A"}},

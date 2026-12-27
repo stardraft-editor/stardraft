@@ -186,6 +186,48 @@ int main(int argc, char** argv) {
         std::vector<uint8_t> mask;
         check(!Editor::protectedTilesFromText("64,64:4090+100", 64, 64, mask) && !Editor::protectedTilesFromText("32,64:1+1", 64, 64, mask), "a mask out of the map or of another size is not read");
     }
+    // Protected terrain and the isometric brush (TER-42): with setPaintToProtected the painted terrain goes up to the protected tiles.
+    {
+        for (const bool upTo : {false, true}) {
+            for (const float size : {2.0f, 3.0f}) {  // (StarEdit's brush, the terrain core's; and the old engine's)
+                Editor ed(data);
+                check(ed.newMap(64, 64, 0, Dirt, err), "a new map");
+                std::vector<std::pair<int, int>> wall;  // (16 tiles wide: the border of the water stays under it)
+                for (int y = 0; y < 64; ++y)
+                    for (int x = 32; x < 48; ++x) wall.push_back({x, y});
+                ed.protectTiles(wall, true);
+                ed.setPaintToProtected(upTo);
+                const std::vector<uint16_t> before = ed.terrain().tiles;
+                ed.beginTerrainStroke();
+                for (int y = 20; y <= 44; y += 2)
+                    for (int x = 18; x <= 34; x += 2) ed.paintBrush(x * 32, y * 32, Water, Brush{Brush::Diamond, size});
+                ed.endTerrainStroke();
+                bool same = true, beyond = true;
+                int water = 0;  // (the rows' tiles next to the protected ones that are all water)
+                for (int y = 0; y < 64; ++y)
+                    for (int x = 32; x < 64; ++x) {
+                        const bool as = ed.terrain().tiles[size_t(y * 64 + x)] == before[size_t(y * 64 + x)];
+                        (x < 48 ? same : beyond) &= as;
+                    }
+                const uint16_t mid = ed.terrain().tiles[size_t(32 * 64 + 22)] >> 4;  // (a tile in the middle of the water)
+                for (int y = 26; y < 38; ++y)
+                    for (int x = 30; x < 32; ++x) water += std::abs(int(ed.terrain().tiles[size_t(y * 64 + x)] >> 4) - int(mid)) <= 1;
+                check(same && beyond, "the protected tiles and the ones behind them stay");
+                check(ed.invalidTerrain() == 0, "the ISOM stays valid");
+                check(upTo ? water == 24 : water == 0, upTo ? "the water goes up to the protected tiles" : "off: the shore stays in front of the protected tiles");
+                ed.undo();
+                check(ed.terrain().tiles == before, "one undo step");
+            }
+        }
+        Editor ed(data);  // (a brush only on protected tiles)
+        check(ed.newMap(64, 64, 0, Dirt, err), "a new map");
+        std::vector<std::pair<int, int>> all;
+        for (int y = 0; y < 64; ++y)
+            for (int x = 0; x < 64; ++x) all.push_back({x, y});
+        ed.protectTiles(all, true);
+        ed.setPaintToProtected(true);
+        check(!ed.paintBrush(1024, 1024, Water, Brush{Brush::Diamond, 2.0f}) && !ed.fillTerrain(1024, 1024, Water), "on protected tiles alone nothing is painted");
+    }
     // A save's check of the terrain; and a layered map whose terrain is not as at its last save (open it to see the message).
     {
         namespace fs = std::filesystem;

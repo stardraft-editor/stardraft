@@ -133,6 +133,7 @@
 #include "stardraft/help.h"  // the help pages (core/views_help.inc)
 #include "stardraft/campaign.h"
 #include "stardraft/campaign_build.h"
+#include "stardraft/campaign_maps.h"
 #include "stardraft/project_import.h"
 #include "stardraft/editor.h"
 #include "stardraft/area_measurement.h"
@@ -799,6 +800,8 @@ int main(int argc, char** argv) {
         else if (a == "--trigcode") trigCodeArg = true;  // the Triggers workspace's code pane on (not saved), for a snapshot
         else if (a == "--campaign") campaignArg = next();  // a campaign's folder: it is open (its maps' outcome rows show by name), for a snapshot
         else if (a == "--classictext") ctTextArg = true;  // the Classic triggers page's code pane (Edit triggers as text) in the snapshot, at the selected trigger
+        else if (a == "--classictext-plus") ctTextArg = true, gDock.triggerSyntax = 1;  // ... in the TrigEdit+ syntax
+        else if (a == "--classictext-plain") ctTextArg = true, gDock.triggerColors = gDock.triggerLines = false;  // ... without colors and line numbers
         else if (a == "--classictrig") ctArg = next();  // trigger:kind:entry[:value] (2:1:0): the Classic triggers page selects it (and shows the value's pop-out), for a snapshot
         else if (a == "--aiscripts") aiArg = next();  // demo[:block]: the AI scripts workspace with a demo script, that block selected, for a snapshot
         else if (a == "--briefing") briefArg = next();  // row[:ms]: the Briefing page selects that row of the first briefing, the preview at that time, for a snapshot
@@ -821,7 +824,7 @@ int main(int argc, char** argv) {
         else if (a == "--newproject") newProjectArg = next();  // a folder: File > Project > New EUD project makes the project Sample (a new map) in it, for a snapshot
         else if (a == "--saveas") saveAsArg = next();  // a file: File > Save as saves the map there, then it is compared with the map that opens from it, for a snapshot
         else if (a == "--command") commandArgs.push_back(next());  // a command by name (view.towns, view.grid...) as its menu item runs it, for a snapshot
-        else if (a == "--theme") themeArg = next();  // light, dark, system (macOS: the system's), terran, protoss or zerg: the theme for this run (not saved), for a snapshot
+        else if (a == "--theme") themeArg = next();  // light, dark, system (macOS: the system's), dominion, templar or swarm: the theme for this run (not saved), for a snapshot
         else if (a == "--accent") {  // the accent's number (theme::kAccents), or system (macOS: the system's accent color), for a snapshot
             const std::string n = next();
             accentArg = n == "system" ? -2 : std::atoi(n.c_str());
@@ -875,6 +878,7 @@ int main(int argc, char** argv) {
         else if (a == "--type") inputArgs.emplace_back('t', next());  // text typed into the view with the focus (a search box, a number), for a snapshot
         else if (a == "--mapimage") gShotMapImages.push_back(next());  // the first options of the next Export map image dialog (sdl_map_image.inc), for a snapshot
         else if (a == "--pick") gShotPicks.push_back(next());  // a path, or cancel: the answer of the next file or folder dialog (none shows; the output says what it asked), for a snapshot
+        else if (a == "--listpick") gShotListPicks.push_back(next());  // an item's label: the answer of the next list of the Classic triggers page (sdl_classic_triggers.inc pickOne), for a test
         else if (a == "--box") gShotBoxes.push_back(std::atoi(next().c_str()));  // n: the answer of the next message box, its button n from 0 (sdl_menus.inc: sdlShotBox), for a snapshot
         else if (a == "--ime") inputArgs.emplace_back('i', next());  // text[@caret]: an input method's composition (not committed; empty: it ends) in the view with the focus, for a snapshot
         else if (a == "--wheel") inputArgs.emplace_back('h', next());  // x,y,dx,dy[:precise][:mods][:Repeat<n>]: the wheel there (dy notches away from the user), or a trackpad's scroll (precise), for a snapshot
@@ -1122,7 +1126,11 @@ int main(int argc, char** argv) {
         host.setQuitRequest(requestQuit);  // the window's close and the system's quit ask about unsaved changes first
         // Files dropped on the window, and on macOS the maps that Finder opens with StarDraft: as the Windows program's
         // drop (core/documents.inc), after the save question for the open map (SDL has one tab).
-        host.setDropHook([](const std::string& path) { shellPost([path] { if (!sdlUiWaits()) dropFile(path); }); });
+        host.setDropHook([](const std::string& path, SDL_WindowID window) {
+            shellPost([path, window] {
+                if (!sdlUiWaits() && !sdlCampaignDrop(path, window)) dropFile(path);
+            });
+        });
         macDockSetup(sdlDockItems, sdlDockOpen);  // macOS: the Dock icon's menu of recent maps and projects (sdl_dock.inc)
         host.setBeforePump([] {
             runPosted();  // the posted work runs outside the frame hook (a dialog it opens pumps frames)
@@ -1322,9 +1330,7 @@ int main(int argc, char** argv) {
             if (dialogArg == "options" || dialogArg.rfind("options:", 0) == 0) {  // Program options at its first tab, or options:<tab>
                 shown = &gOptionsView;
                 gOptionsView.setTab(dialogArg == "options" ? 0 : std::atoi(dialogArg.c_str() + 8));
-#ifndef __APPLE__
-                gOptionsView.showTabStrip(true);  // (macOS: a Settings window, its tabs in the toolbar)
-#endif
+                gOptionsView.showTabStrip(true, kOptionsFooter);
             } else if (dialogArg == "feedback" || dialogArg == "feedback:shot") shown = &feedbackShot;
             else if (dialogArg == "screenshot") shown = &paintDlg;
             else if (dialogArg.rfind("terrainmapper", 0) == 0) {  // terrainmapper[:<era>[/<row>]]: the Mod terrain mapper on that tileset (--cmbw); its list printed
@@ -1484,10 +1490,25 @@ int main(int argc, char** argv) {
             else if (draw::View* notes = sdlChangelogShot(dialogArg, width, height)) shown = notes;  // html:<file>, changelog, changelog:offline (sdl_updates.inc)
             else if (draw::View* help = sdlHelpShot(dialogArg, width, height)) shown = help;  // help[:<topic>], help:search:<words> (sdl_help.inc)
             else if (draw::View* report = sdlSimReportShot(dialogArg, width, height)) shown = report;  // simreport:mining|combat (sdl_simulation.inc)
-            else if (dialogArg.rfind("campaign:", 0) == 0) {  // campaign:<folder>[|check]: the Campaign window of that campaign (core/views_campaign.inc), after Check the campaign
+            else if (dialogArg == "campaignnew") {  // File > Campaign > New campaign's form
+                static CampaignNewForm form;
+                shown = &form.view, width = form.view.size().x, height = form.view.size().y;
+            } else if (dialogArg.rfind("campaigndecision:", 0) == 0) {  // campaigndecision:<folder>: Edit decision's form of the campaign's first decision
+                std::string cerr;
+                if (gCampaign.load(fs::path(widen(dialogArg.substr(17))), cerr) && !gCampaign.decisions.empty()) {
+                    static CampaignDecisionForm form(gCampaign.decisions[0], gCampaign.decisions[0].map.stem().wstring());
+                    shown = &form.view, width = form.view.size().x, height = form.view.size().y;
+                }
+            }
+            else if (dialogArg.rfind("campaign:", 0) == 0) {  // campaign:<folder>[|check][|copies][|map<n>][|link<n>]: the Campaign window of that campaign (core/views_campaign.inc), after Check campaign, with the copies, or with a map or link selected
                 std::string cerr, folder = dialogArg.substr(9);
-                const bool runChecks = folder.size() > 6 && folder.ends_with("|check");
-                if (runChecks) folder.resize(folder.size() - 6);
+                const std::string options = folder.find('|') == std::string::npos ? std::string() : folder.substr(folder.find('|'));
+                folder.resize(folder.size() - options.size());
+                const bool runChecks = options.find("|check") != std::string::npos;
+                const auto number = [&](const char* key) {
+                    const size_t at = options.find(key);
+                    return at == std::string::npos ? 0 : std::atoi(options.c_str() + at + std::strlen(key));
+                };
                 gCampaignOpen = gCampaign.load(fs::path(widen(folder)), cerr);
                 std::printf("campaign: %s, %zu maps, target %s%s\n", gCampaignOpen ? "opened" : "not opened", gCampaign.maps.size(),
                             stardraft::campaignTargetKey(gCampaign.target), cerr.empty() ? "" : (" (" + cerr + ")").c_str());
@@ -1502,7 +1523,21 @@ int main(int argc, char** argv) {
                 const draw::Point sz = CampaignView::size();
                 width = sz.x, height = sz.y;
                 gCampaignView.setFrame({0, 0, width, height});
+                if (options.find("|copies") != std::string::npos) gCampaignView.showCopies(true);
+                if (const int n = number("|map")) gCampaignView.selectMap(n - 1);
+                if (const int n = number("|link")) gCampaignView.selectLink(n - 1);
+                std::printf("campaign flow: %zu links, %zu copies\n", gCampaignView.flow().links.size(), gCampaignView.flow().copies.size());
                 shown = &gCampaignView;
+            } else if (dialogArg.rfind("campaignnext:", 0) == 0 || dialogArg.rfind("campaigncopy:", 0) == 0) {  // campaignnext:<folder>, campaigncopy:<folder>: the forms of the first map
+                std::string cerr;
+                if (gCampaign.load(fs::path(widen(dialogArg.substr(13))), cerr) && !gCampaign.maps.empty()) {
+                    static std::unique_ptr<CampaignNextForm> next;
+                    static std::unique_ptr<CampaignCopyForm> copy;
+                    if (dialogArg[8] == 'n') next = std::make_unique<CampaignNextForm>(0, L"64 \xD7 64", true);
+                    else copy = std::make_unique<CampaignCopyForm>(0);
+                    CampaignFormView& form = next ? next->view : copy->view;
+                    shown = &form, width = form.size().x, height = form.size().y;
+                }
             }
             msgbox::MessageView messageShot;
             TipView tipShot;
@@ -1576,7 +1611,7 @@ int main(int argc, char** argv) {
             host.snapshot(*shown, tex, width, height, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM);
             // The first paint queues the visible recent-map pictures. Snapshot runs wait for those
             // jobs only, without writing the user's cache or changing their recent history.
-            if (mapArg.empty() && shown == &root) {
+            if ((mapArg.empty() && shown == &root) || shown == &gCampaignView) {
                 recentPreviewsWait();
                 host.snapshot(*shown, tex, width, height, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM);
             }
@@ -1730,8 +1765,8 @@ int main(int argc, char** argv) {
                 const std::set<int>& hidden = hiddenLocations(*gState.ed);
                 const auto kept = gState.ed->mapValue("HiddenLocations");
                 const auto* list = kept ? std::get_if<std::vector<std::string>>(&*kept) : nullptr;
-                std::printf("hidden locations: %zu hidden, %d of them show, %zu in the map's data\n", hidden.size(),
-                            int(std::count_if(hidden.begin(), hidden.end(), [](int i) { return locationShows(*gState.ed, i); })), list ? list->size() : size_t(0));
+                std::printf("hidden locations: %zu hidden, %d of them show, %zu in the map's data, %zu far outside shown, %zu selected\n", hidden.size(),
+                            int(std::count_if(hidden.begin(), hidden.end(), [](int i) { return locationShows(*gState.ed, i); })), list ? list->size() : size_t(0), gHiddenLocs.shown.size(), gState.ed->selectedLocations().size());
             }
             if (hasCheck("trigblocks")) sdlTrigBlocksCheck();  // (after the inputs)
             if (hasCheck("triggerslocked")) sdlCollabLockCheck();  // (after the inputs: a shared map's triggers, sdl_collab.inc)

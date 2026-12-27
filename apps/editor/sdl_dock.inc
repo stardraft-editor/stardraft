@@ -86,21 +86,6 @@ void sdlDockWatchBuild() {
     macDockBuild(gBuilding, gBuilding || gBuildResult == 1 ? 0 : std::max(1, logState().errors));
 }
 
-// The Settings window's tabs (core/views_options.inc: optionsview::kTabs), with their toolbar icons (SF Symbols).
-std::vector<MacSettingsTab> sdlSettingsTabs() {
-    static const char* const kSymbols[] = {"gearshape", "paintbrush", "keyboard", "map", "square.3.layers.3d", "puzzlepiece.extension",
-#if !defined(STARDRAFT_COLLAB) || STARDRAFT_COLLAB  // (Collaboration: as kTabs)
-                                           "person.2",
-#endif
-                                           "folder",
-                                           "link",
-    };
-    static_assert(std::size(kSymbols) == size_t(optionsview::kTabCount), "an icon for each Settings tab");
-    std::vector<MacSettingsTab> tabs;
-    for (int i = 0; i < optionsview::kTabCount; ++i) tabs.push_back({narrow(shellTr(optionsview::kTabs[i].name)), kSymbols[i]});
-    return tabs;
-}
-
 // --check dock (a snapshot): what the Dock and Finder parts set up, as lines (mac_dock.mm; on Windows and Linux one line
 // that says that they are macOS only). The Dock menu shows two sample maps and a project (a snapshot saves nothing).
 // Another name is another part's check: nothing.
@@ -110,7 +95,7 @@ void sdlDockCheck(const std::string& name) {
     gRecentMaps = {(fs::path(L"maps") / L"(2)Bottleneck.scm").wstring(), (fs::path(L"maps") / L"(4)Lost Temple.scx").wstring()};
     gRecentProjects = {(fs::path(L"projects") / L"AshenCrown").wstring()};
     std::printf("dock: window drops: %s\n", gHost ? "the drop hook takes them (SDL_EVENT_DROP_FILE)" : "no host (WRONG)");
-    std::printf("%s", macDockCheck(sdlSettingsTabs()).c_str());
+    std::printf("%s", macDockCheck().c_str());
     std::printf("dock: dialog waits: %s\n", sdlUiWaits() ? "yes (WRONG: a snapshot has none)" : "no; the menu's items and the drops open");
     gRecentMaps = maps, gRecentProjects = projects;
 }

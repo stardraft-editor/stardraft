@@ -113,6 +113,7 @@ void sdlClassicLayoutChanged();
 void sdlTrigLayoutMenu(draw::View& from, draw::Point at, bool details);  // (sdl_triggers.inc: where the panels are)
 void sdlClassicQuickAdd();  // (sdl_classic_triggers.inc: Q on the Classic triggers page)
 void sdlClassicFind();
+void sdlClassicSearch();
 void sdlClassicAdd(int what);  // (sdl_classic_triggers.inc: T, C, A)
 void sdlClassicEditText();  // (sdl_classic_triggers.inc: Edit > Triggers > Edit triggers as text)
 bool sdlOptionsRuns(int id);     // (sdl_options.inc: the Program options commands)
@@ -245,6 +246,7 @@ bool sdlRuns(int id) {
     case ID_DOODAD_ANYWHERE:
     case ID_DOODAD_KEEP:
     case ID_DOODAD_TO_TERRAIN:
+    case ID_TERRAIN_TOPROTECTED:
     case ID_GRID_CUSTOM:
     case ID_VIEW_TOWNS:  // View > Show town areas, and the other pathing overlays (core/path_overlay.inc)
     case ID_VIEW_WALK:
@@ -685,6 +687,15 @@ bool undoHoldRepeat(const draw::KeyEvent& e) {
     return true;
 }
 
+// Ctrl+F on the trigger pages: the search box of the Classic triggers page, Find in triggers in the Triggers workspace
+// (its list has no search box). A command that has the key in the keymap goes first.
+bool triggerSearchKey(const stardraft::KeyChord& c) {
+    if (c.key != "F" || !c.ctrl || c.shift || c.alt || !sdlEnabled(ID_TRIG_FIND)) return false;
+    if (gWorkspace == Workspace::ClassicTriggers) sdlClassicSearch();
+    else command(ID_TRIG_FIND);
+    return true;
+}
+
 // A key that a shortcut runs (the window's keys, after the views that take them). True when one ran. The fixed keys
 // first (core/keymap.inc: kFixedKeys; Ctrl+2 is the side bar's second item, T on the Classic triggers page adds a
 // trigger), then the keymap's (each command of the key whose scope is on and that is enabled), then the first key of
@@ -712,6 +723,7 @@ bool shortcutRun(const draw::KeyEvent& e) {
             return true;
         }
     }
+    if (triggerSearchKey(chord)) return true;
     // The first key of a two-key shortcut: the second key comes to sequenceKey.
     if (keymap().isPrefix(chord)) {
         gSequenceFirst = chord;
@@ -1134,6 +1146,14 @@ void sdlMouseShot(const std::string& spec, char kind) {
         if (sdlPaletteItemAt(widen(at.substr(4)), x0, y0)) got = 2;
         else return void(std::printf("%s%s: no palette shows that item (WRONG)\n", name.c_str(), spec.c_str()));
     }
+    if (!drag && at.rfind("loceye=", 0) == 0 && gRoot && gHost) {  // loceye=<number>: the eye of that location in the Locations list
+        gHost->snapshotLayout(*gRoot);
+        const auto it = std::find(gLocItems.begin(), gLocItems.end(), std::atoi(at.c_str() + 7) - 1);
+        const draw::Rect eye = it == gLocItems.end() ? draw::Rect{} : locationEyeRect(gLocList.rowRect(int(it - gLocItems.begin())));
+        const draw::Point c{(eye.left + eye.right) / 2, (eye.top + eye.bottom) / 2}, o = gLocList.origin();
+        if (it != gLocItems.end() && gLocList.visible() && gLocList.eyeAt(c) >= 0) x0 = o.x + c.x, y0 = o.y + c.y, got = 2;
+        else return void(std::printf("%s%s: the Locations list does not show that eye (WRONG)\n", name.c_str(), spec.c_str()));
+    }
     if (!gRoot || !gHost || got != (drag ? 4 : 2))
         return void(std::fprintf(stderr, "--%s%s: not %s[:mods]\n", name.c_str(), spec.c_str(), drag ? "x0,y0-x1,y1" : "x,y"));
     if (!drag) x1 = x0, y1 = y0;
@@ -1450,6 +1470,7 @@ bool sdlShotDeferredAnswer() {
 // else filter 0), and the output says what it asked: the kind, the title, the filters and where it starts.
 bool gShotDialogs = false;
 std::deque<std::string> gShotPicks;
+std::deque<std::string> gShotListPicks;  // --listpick: the answers of the next lists of the Classic triggers page
 // --box <n> in a snapshot: the answer of the next message box (its button n, from 0; the output says which button it took).
 // A box with no answer left is shown as before (its keys do not reach it in a snapshot: it closes with its cancel button).
 std::deque<int> gShotBoxes;
