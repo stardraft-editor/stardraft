@@ -1523,6 +1523,8 @@ CASES += [
     ("mod-ai", ["--gamemod", "{newdir}", "--workspace", "aiscripts", "--aiscripts", "demo:2", "--click", "900,262"], "data"),
     # An idle order of the plugin aise: its conditions and a map point as chips; a condition away, the wheel on a number, a block's menu.
     ("mod-ai-idle", ["--gamemod", "{newdir}", "--workspace", "aiscripts", "--aiscripts", "idle:0"], "data"),
+    # A script of the mod's file as large as the largest one of a released mod ({bigmod}): it opens, and scrolls to its end and back, fast (--kpi).
+    ("mod-ai-big", ["--gamemod", "{bigmod}", "--workspace", "aiscripts", "--aiscripts", "open:SDbg", "--kpi"] + ["--wheel", "900,400,0,-3"] * 10 + ["--wheel", "900,400,0,-9000", "--wheel", "900,400,0,3", "--wheel", "900,400,0,9000"], "data"),
     ("mod-ai-menu", ["--gamemod", "{newdir}", "--workspace", "aiscripts", "--aiscripts", "demo:2", "--rclick", "900,262"], "data"),
     ("mod-ai-list", ["--gamemod", "{newdir}", "--workspace", "aiscripts", "--aiscripts", "demo:1", "--popclick", "440,263"], "data"),
     # The same list with no --popclick: it opens as in the program (and closes at once).
@@ -5696,6 +5698,15 @@ def check_mission(want):
     return check
 
 
+def check_ai_big(output):
+    """The large script is there, and a step of its scroll takes less than 60 ms (the middle one of all)."""
+    steps = [max(0.0, float(m.group(1))) + float(m.group(2)) for m in re.finditer(r"^kpi: h input ([\d.-]+) frame ([\d.]+)", output, re.M)]
+    if not re.search(r"id=SDbg blocks=\d{4}", output) or len(steps) < 13:
+        return f"the script did not open, or {len(steps)} steps, not 13"
+    middle = sorted(steps)[len(steps) // 2]
+    return None if middle < 60 else f"a step of the scroll takes {middle:.0f} ms"
+
+
 def check_list(want):
     """The Campaign page's last state has `want` (a regular expression)."""
     def check(output):
@@ -7700,6 +7711,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "mod-page-iscript": lambda o: None if r'selected "scripts\iscript.txt" (mod' in o else "Files does not show the file",
           "map-mod": check_map_mod("0.50,0.75,1.50"), "map-mod-nolight": check_map_mod("0.50,0.75,1.50"),
           "mod-newmap": lambda o: None if "tabs=2/2" in o else "the new map has no tab",
+          "mod-ai-big": check_ai_big,
           "mod-ai": lambda o: None if "aiscripts=1 sel=0 problems=0 " in o else "the mod does not have its script", "mod-data-typing": check_mod_typing, "mod-data-add": check_mod_add, "mod-sound-add": lambda o: None if "Priority=9" in o and o.count("Added sound 1144") else "the sound was not added",
           "genpage-random": check_genpage_random, "genpage-remix": check_genpage_remix, "genpage-shapes": check_genpage_shapes, "genpage-image": check_genpage_image, "genpage-image-tiles": check_genpage_image_tiles, "genpage-image-light": check_genpage_image_light, "genpage-image-colors": check_genpage_image_colors, "genpage-image-hue": check_genpage_image_hue,
           "newpage-noise": check_newpage_noise, "newpage-melee-create": check_newpage_made, "newpage-copy": check_newpage_made, "newpage-zoom": check_newpage_zoom, "newpage-zoom-middle": check_newpage_zoom_middle, "newpage-noise-doodads": check_newpage_doodads,
@@ -9531,6 +9543,12 @@ def main():
         setmod = os.path.join(a.out, name + "-setmod")  # {setmod}: a mod with settings of every kind
         if any("{setmod}" in x for x in args):
             shutil.copytree(os.path.join(ROOT, "tools", "tests", "data", "settings-mod"), setmod, dirs_exist_ok=True)
+        bigmod = os.path.join(a.out, name + "-bigmod")  # {bigmod}: a mod with one AI script of 25 KB: 1,500 parts, each with a jump to another
+        if any("{bigmod}" in x for x in args):
+            os.makedirs(os.path.join(bigmod, "scripts"), exist_ok=True)
+            code = b"".join(struct.pack("<BBHBBBHBHBHH", 0x06, k % 200 + 1, 106, 80, 0x4C, k % 9 + 1, 0, 0x02, k + 1, 0x01, 7, 4 + (k * 7) % 1500 * 17) for k in range(1500)) + b"\x24"
+            with open(os.path.join(bigmod, "scripts", "aiscript.bin"), "wb") as f:
+                f.write(struct.pack("<I", 4 + len(code)) + code + b"SDbg" + struct.pack("<III", 4, 0, 0) + bytes(4))
         effectmod = os.path.join(a.out, name + "-effectmod")  # {effectmod}: a mod with unit effects of every kind
         if any("{effectmod}" in x for x in args):
             shutil.copytree(os.path.join(ROOT, "tools", "tests", "data", "effects-mod"), effectmod, dirs_exist_ok=True)
@@ -9546,7 +9564,7 @@ def main():
             os.makedirs(os.path.join(brokenmod, "campaign", "terran", "terran01", "samase"), exist_ok=True)
             with open(os.path.join(brokenmod, "campaign", "terran", "terran01", "samase", "mtl_map.ini"), "wb") as f:
                 f.write("[timers]\r\nstim = 5\r\n".encode("utf-16"))
-        paths = dict(brokenmod=brokenmod, missionmod=missionmod, lightmod=lightmod, fitmod=fitmod, screenmod=screenmod, langmod=langmod, setmod=setmod, effectmod=effectmod, listmod=listmod, agents=agents, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
+        paths = dict(brokenmod=brokenmod, missionmod=missionmod, lightmod=lightmod, fitmod=fitmod, screenmod=screenmod, langmod=langmod, setmod=setmod, effectmod=effectmod, bigmod=bigmod, listmod=listmod, agents=agents, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
                      kodir=kodir, wav=wav, shotpcx=shotpcx, musicwav=musicwav, dotpng=dotpng, wirepng=wirepng, komusicwav=komusicwav, kodotpng=kodotpng, release=release, oldsettings=oldsettings, legacyhive=legacyhive, pfdir=pfdir,
                      releaseold=releaseold, symmetrystartsettings=symmetrystartsettings, nosnapsettings=nosnapsettings, sdsettings=sdsettings, keyssettings=keyssettings, simfieldsettings=simfieldsettings, simgassettings=simgassettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s,
                      campaign=campaign, campaignmap=os.path.join(campaign, "source", "Mission 1" + (os.path.splitext(a.map or "")[1] or ".scx")), campaignmissing=campaignmissing, timers=os.path.join(timers, "project.stardraft"), typed=os.path.join(typed, "project.stardraft"), defense=os.path.join(defense, "project.stardraft"), ownorder=os.path.join(ownorder, "project.stardraft"),

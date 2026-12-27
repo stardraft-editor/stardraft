@@ -419,6 +419,7 @@ Users: modders (STRATEGY.md, STR-3).
   StarDraft never writes that file: a changed one goes into `aiscript.bin`, with its ID.
 - SCR-153: Open a script lists each script of the mod's files and shows it as blocks. It is not in `aiscripts.json` until its first change, which
   replaces it in the mod. Undo of that change, or Delete, gives the file's script back. Copy a script makes a copy with a new ID.
+  A script can have thousands of blocks: only the ones in view are painted, and the largest of the released mods (28 KB) scrolls without a delay.
 - SCR-154: A unit parameter of an aise command can be a list (a number above 0xFF00: its low byte is the count). The chip shows the first units, and its
   tooltip all. A pick replaces the list; Add a unit type and Remove change it.
 - SCR-155: The options of idle_orders have conditions for the target and for the unit itself: effects, numbers and percents, an order, units.dat flags, the

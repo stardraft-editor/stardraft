@@ -49,6 +49,7 @@ struct AiScriptsState {
     // (mod) a script of modEntries that is open and not changed yet: it shows after the project's scripts (sel is their count).
     // The first change puts it into the project, with its ID (aiEdit).
     std::optional<ai::Doc> viewed;
+    int viewedRead = 0;  // another number for each one that was read
     std::vector<ai::Template> templates;  // Add a block's ready-made blocks (from the game's melee scripts)
 };
 inline AiScriptsState gAi;
@@ -129,7 +130,8 @@ inline bool aiOpenModScript(const std::string& id, std::string& err) {
         if (e.id != id) continue;
         ai::Script s;
         if (!aiDecodeEntry(e, s, err)) return false;
-        gAi.viewed = ai::fromScript(s);
+        static int reads = 0;
+        gAi.viewed = ai::fromScript(s), gAi.viewedRead = ++reads;
         gAi.sel = int(gAi.proj.scripts.size());
         return true;
     }
@@ -729,6 +731,10 @@ private:
     Drag drag_;
     int scroll_ = 0, contentH_ = 0, viewH_ = 0;
     bool issuesOpen_ = false;  // (Check for issues)
+    std::vector<int> rowH_;    // the height of each block's sentence, in the order of the rows; of the text and the place below
+    size_t row_ = 0;
+    std::set<std::string> labels_;  // (the script's, for its jumps)
+    std::string rowsText_, rowsAbout_;
     int codeW_ = 0, codeScroll_ = 0, codeH_ = 0;  // the code pane: its width (0: hidden), scroll and content height
     struct CodeCache {
         std::string text;  // (the project's text that it was made from: aiscripts.json's)
@@ -1906,7 +1912,18 @@ private:
                 y += scale(24);
             }
         y += scale(6);
+        // (a script of a mod can have thousands of blocks: the heights stay from the paint before, and only the blocks in view are painted)
+        const std::string& now = gAi.at < gAi.steps.size() ? gAi.steps[gAi.at].first : d->id;
+        const std::string about = d->id + " " + (aiViewing() ? std::to_string(gAi.viewedRead) : "") + " " + std::to_string(gAi.sel) + " " + std::to_string(w) + " " + std::to_string(scale(1000)) + narrow(tr(L"Add a block"));
+        if (rowsText_ != now || rowsAbout_ != about) {
+            rowsText_ = now, rowsAbout_ = about, rowH_.clear();
+            std::vector<std::string> labels;
+            labelsOf(d->body, labels);
+            labels_ = {labels.begin(), labels.end()};
+        }
+        row_ = 0;
         paintList(c, *d, d->body, {}, x0, w, y, false);
+        rowH_.resize(row_);
         contentH_ = y + scroll_ + scale(40);
         c.popClip();
         if (drag_.moved && drag_.dropOk)
@@ -2111,9 +2128,7 @@ private:
                         continue;
                     }
                     const std::string l = k < int(n.labels.size()) ? n.labels[size_t(k)] : std::string();
-                    std::vector<std::string> labels;
-                    if (ai::Doc* d = doc()) labelsOf(d->body, labels);
-                    const bool bad = l.empty() || std::find(labels.begin(), labels.end(), l) == labels.end();
+                    const bool bad = l.empty() || !labels_.count(l);
                     put(l.empty() ? tr(L"(a label)") : widen(l), true, [this, list, index, k](draw::Rect r) { editLabel(list, index, k, r); }, bad,
                         bad ? tr(L"The script has no label with this name") : tr(L"The label it goes to"), {nullptr, nullptr, bad ? std::function<void(draw::Point)>() : [this, l](draw::Point at) {
                             shellPopupMenuAt(*this, at, {menuItem(tr(L"Go to label"), UiIcon::OpenExternal, [this, l] {
@@ -2201,36 +2216,44 @@ private:
             const bool container = !ki.lists.empty();
             const int textX = x + scale(26);
             // (measured: the sentence's height, then the block and the text)
-            const size_t hitsBefore = hits_.size();
-            const int h = sentence(c, n, path, i, textX, -10000, w - scale(120), dim);
-            hits_.resize(hitsBefore);
-            const draw::Rect head{x, y, x + w, y + h + 2 * padY};
-            const bool rowHot = hot(head);
-            c.roundBox(head, moving ? kCtlDown : on ? kSel : container ? kCtlHot : kCtl, on ? kTrigBlue : kBorder, float(scale(4)));
-            if (!dim) c.fill({head.left + scale(2), head.top + scale(5), head.left + scale(4), head.bottom - scale(5)}, container ? kGood : kTrigBlue);
-            // (the row: a click selects it, a drag moves it; its values are hits of their own, over it)
-            hits_.push_back({head, [this, path, i] { sel_ = {path, i}, invalidate(); }, L"", true, path, i, nullptr, [this, path, i](draw::Point at) { blockMenu(path, i, at); }});
-            if (on && showSel_) {
-                showSel_ = false;
-                if (head.top < 0 || head.bottom > viewH_) scroll_ = std::max(0, scroll_ + head.top - viewH_ / 3), invalidate();
+            if (row_ == rowH_.size()) rowH_.push_back(0);
+            int& h = rowH_[row_++];
+            const bool wanted = on || (next_.index == i && next_.list == path);  // (its values are needed, also out of view)
+            const bool shows = wanted || !h || (y < viewH_ && y + h + 2 * padY > 0);
+            if (shows) {
+                const size_t hitsBefore = hits_.size();
+                h = sentence(c, n, path, i, textX, -10000, w - scale(120), dim);
+                hits_.resize(hitsBefore);
             }
-            if (on || rowHot) kitpaint::drawGrip(c, head.left + scale(7), head.top + scale(9 + 12 - 6), on);
-            sentence(c, n, path, i, textX, y + padY, w - scale(120), dim);
-            if ((on || rowHot) && !drag_.moved) {
-                const kitpaint::Ico glyphs[3] = {UiIcon::Power, UiIcon::Duplicate, UiIcon::Delete};
-                const wchar_t* tips[3] = {n.enabled ? L"Turn off" : L"Turn on", L"Duplicate", L"Delete (Del)"};
-                const kitpaint::Tone tones[3] = {kitpaint::Tone::Quiet, kitpaint::Tone::Normal, kitpaint::Tone::Danger};
-                const draw::Rect line{head.left, head.top + padY - scale(2), head.right - scale(4), head.top + padY + scale(26)};
-                for (int k = 0; k < 3; ++k) {
-                    const draw::Rect br = kitpaint::rowActionRect(line, k, 3);
-                    kitpaint::drawIconFace(c, br, glyphs[k], tones[k], k == 0 && !n.enabled, hot(br));
-                    hits_.push_back({br, [this, path, i, k] {
-                                         sel_ = {path, i};
-                                         if (k == 0) toggle(path, i);
-                                         else if (k == 1) duplicateSelected();
-                                         else removeSelected();
-                                     },
-                                     tr(tips[k]), false, path, i});
+            const draw::Rect head{x, y, x + w, y + h + 2 * padY};
+            if (wanted || (y < viewH_ && head.bottom > 0)) {
+                const bool rowHot = hot(head);
+                c.roundBox(head, moving ? kCtlDown : on ? kSel : container ? kCtlHot : kCtl, on ? kTrigBlue : kBorder, float(scale(4)));
+                if (!dim) c.fill({head.left + scale(2), head.top + scale(5), head.left + scale(4), head.bottom - scale(5)}, container ? kGood : kTrigBlue);
+                // (the row: a click selects it, a drag moves it; its values are hits of their own, over it)
+                hits_.push_back({head, [this, path, i] { sel_ = {path, i}, invalidate(); }, L"", true, path, i, nullptr, [this, path, i](draw::Point at) { blockMenu(path, i, at); }});
+                if (on && showSel_) {
+                    showSel_ = false;
+                    if (head.top < 0 || head.bottom > viewH_) scroll_ = std::max(0, scroll_ + head.top - viewH_ / 3), invalidate();
+                }
+                if (on || rowHot) kitpaint::drawGrip(c, head.left + scale(7), head.top + scale(9 + 12 - 6), on);
+                sentence(c, n, path, i, textX, y + padY, w - scale(120), dim);
+                if ((on || rowHot) && !drag_.moved) {
+                    const kitpaint::Ico glyphs[3] = {UiIcon::Power, UiIcon::Duplicate, UiIcon::Delete};
+                    const wchar_t* tips[3] = {n.enabled ? L"Turn off" : L"Turn on", L"Duplicate", L"Delete (Del)"};
+                    const kitpaint::Tone tones[3] = {kitpaint::Tone::Quiet, kitpaint::Tone::Normal, kitpaint::Tone::Danger};
+                    const draw::Rect line{head.left, head.top + padY - scale(2), head.right - scale(4), head.top + padY + scale(26)};
+                    for (int k = 0; k < 3; ++k) {
+                        const draw::Rect br = kitpaint::rowActionRect(line, k, 3);
+                        kitpaint::drawIconFace(c, br, glyphs[k], tones[k], k == 0 && !n.enabled, hot(br));
+                        hits_.push_back({br, [this, path, i, k] {
+                                             sel_ = {path, i};
+                                             if (k == 0) toggle(path, i);
+                                             else if (k == 1) duplicateSelected();
+                                             else removeSelected();
+                                         },
+                                         tr(tips[k]), false, path, i});
+                    }
                 }
             }
             y = head.bottom + scale(4);

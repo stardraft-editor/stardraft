@@ -527,6 +527,35 @@ int main(int argc, char** argv) {
         cl.body = {again, call, back, sub, ret};
         cp.clear();
         check(!ai::compile(cl, cs, cp), "a loop that calls a part with no wait is a problem");
+        N train = ai::makeCommand(0x4C), morph = ai::makeCommand(0x46);
+        train.args = {3, 0}, morph.args = {3, 0};
+        cl.body = {again, train, back};
+        cp.clear();
+        check(ai::compile(cl, cs, cp), "a loop with train, which waits for its units, is no problem" + (cp.empty() ? std::string() : ": " + cp.front()));
+        cl.body = {again, morph, back};
+        cp.clear();
+        check(!ai::compile(cl, cs, cp), "a loop with do_morph, which does not wait, is a problem");
+    }
+    {  // (as large as the largest one of a released mod, about 30 KB of code: read, shown as blocks and compiled at once)
+        ai::Doc big;
+        big.id = "SDbg";
+        for (int k = 0; k < 1500; ++k) {
+            N label = ai::makeNode(N::Kind::Label), b = ai::makeCommand(0x06), t = ai::makeCommand(0x4C), wait = ai::makeCommand(0x02), jump = ai::makeCommand(0x01);
+            label.text = "part " + std::to_string(k), b.args = {uint32_t(k % 200 + 1), 106, 80}, t.args = {uint32_t(k % 9 + 1), 0}, wait.args = {uint32_t(k + 1)}, jump.args = {7, 0}, jump.labels = {"part " + std::to_string((k * 7) % 1500)};
+            big.body.insert(big.body.end(), {label, b, t, wait, jump});
+        }
+        big.body.push_back(ai::makeCommand(0x24));
+        ai::Script s, back, made;
+        std::vector<std::string> pr;
+        std::string e2;
+        Bytes f;
+        const bool built = ai::compile(big, s, pr) && ai::build({}, {s}, f, e2);
+        const auto t0 = std::chrono::steady_clock::now();
+        const bool ok = built && ai::decode(f, ai::readEntries(f)[0], back, e2);
+        const ai::Doc blocks = ai::fromScript(back);
+        const bool same = ok && ai::compile(blocks, made, pr) && ai::codeSize(made) == ai::codeSize(s);
+        const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+        check(same && ai::codeSize(s) > 20000 && ms < 1000, "a script of " + std::to_string(ai::codeSize(s)) + " bytes reads, shows as " + std::to_string(blocks.body.size()) + " blocks and compiles in " + std::to_string(int(ms)) + " ms");
     }
     N w5 = ai::makeCommand(0x02);
     w5.args = {120};
