@@ -459,8 +459,7 @@ public:
         const int right = width(), h = scale(28);
         // Whose text it is, and what applies to all of it.
         const bool mod = stories_[size_t(which_)].mod;
-        const bool own = std::any_of(stories_.begin(), stories_.end(), [](const auto& s) { return s.own; });
-        const std::wstring about = !gModStory.adding.empty() ? gModStory.adding : !mod ? tr(L"Game file") : lang_.empty() || stories_[size_t(which_)].own ? tr(L"Mod file") : tr(L"All languages");
+        const std::wstring about = !gModStory.adding.empty() ? gModStory.adding : stories_[size_t(which_)].none ? tr(L"No text") : !mod ? tr(L"Game file") : lang_.empty() || stories_[size_t(which_)].own ? tr(L"Mod file") : tr(L"All languages");
         c.text({0, 0, right, h}, about, mod && gModStory.adding.empty() ? kGood : kDim, draw::kMiddle);
         int bx = right;
         const auto button = [&](const std::wstring& text, std::function<void()> click, const std::wstring& tip) {
@@ -469,7 +468,7 @@ public:
             hits_.push_back({r, [click = std::move(click)](draw::Rect) { click(); }, tip});
             bx = r.left - scale(8);
         };
-        if (lang_.empty() ? m->modTexts : own) button(tr(L"Reset text"), [this] { reset(); }, lang_.empty() ? tr(L"Reset to the game text") : tr(L"Use the text for all languages"));
+        if (m->canReset) button(tr(L"Reset text"), [this] { reset(); }, lang_.empty() ? tr(L"Reset to the game text") : tr(L"Use the text for all languages"));
         if (stories_[size_t(which_)].old) button(tr(L"Previous version"), [this] { back(); }, tr(L"Restore the file before the last change"));
         for (int k = 1; stories_.size() > 1 && k >= 0; --k) {
             const std::wstring text = k ? L"SD" : L"HD";

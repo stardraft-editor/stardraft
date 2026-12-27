@@ -684,6 +684,15 @@ static void moreMissions(const fs::path& scratch, const GameData& game) {
             for (int k = 0; k < 3; ++k) check(campaignRoom(l) && campaignAddMission(game, m, l, 0, "Free", {}, added, err), what + "a free number", err), l = campaignMissions(game, m, &problem);
         }
         check(problem.empty() && !campaignRoom(l) && !campaignAddMission(game, m, l, 0, "New", {}, added, err), what + "all numbers are in use", problem);
+        // What Add mission can say before the files get the extended format.
+        const auto untried = files(f);
+        check(campaignAddMission(game, m, l, 0, "The \"Big\" One", {}, added, err, true) && !campaignAddMission(game, m, l, 0, "  ", {}, added, err, true) && !campaignAddMission(game, m, l, 0, "New", {3, "map = 1, 1, zerg"}, added, err, true) && files(f) == untried, what + "tried only", err);
+        if (kind == 1) {
+            Bytes broken = tbl;
+            broken.back() = 'x', write(f / "arr" / "mapdata.tbl", broken);
+            check(!campaignAddMission(game, m, l, 0, "New", {}, added, err, true), what + "a damaged mapdata.tbl", err);
+            write(f / "arr" / "mapdata.tbl", tbl);
+        }
         check(extend(f), what + "the extended files", err);
         if (kind == 4) {
             Bytes two = head(65, 2);
@@ -698,7 +707,7 @@ static void moreMissions(const fs::path& scratch, const GameData& game) {
         const Bytes maps = read(f / "arr" / "mapdata.dat");
         check(!campaignAddMission(game, m, l, 0, "None", {3, "map = 1, 1, zerg"}, added, err) && files(f) == none && read(f / "arr" / "mapdata.dat") == maps, what + "no part of a mission after a line that is gone", err);
         for (int k = 0; k < 3; ++k) {
-            const std::string name = "More " + std::to_string(k);
+            const std::string name = k == 1 ? "The \"Big\" </One>" : "More " + std::to_string(k);
             check(campaignAddMission(game, m, l, 0, name, k ? added : line, added, err), what + name, err);
             l = campaignMissions(game, m, &problem);
             const auto now = std::find_if(l.begin(), l.end(), [&](const auto& c) { return c.at.line == added.line; });
@@ -714,6 +723,14 @@ static void moreMissions(const fs::path& scratch, const GameData& game) {
         // It leaves the list as another mission does, and comes back.
         const auto last = std::find_if(l.begin(), l.end(), [&](const auto& c) { return c.at.line == added.line; });
         const std::string text = last->at.text;
+        // Its only text cannot be reset, and with no file it has an empty page to write on.
+        check(last->modTexts && !last->canReset, what + "no text of the game to go back to");
+        const Bytes story = last->stories[0].bytes;
+        const std::string storyName = last->texts;
+        check(m.reset(storyName, err), what + "its text goes", err);
+        auto bare = campaignMissions(game, m, &problem);
+        auto mine = std::find_if(bare.begin(), bare.end(), [&](const auto& c) { return c.at.line == added.line; });
+        check(mine->stories.size() == 1 && mine->stories[0].none && !mine->modTexts && mine->texts == storyName && mine->name == "Mission " + std::to_string(before + 2) && campaignSetStory(m, mine->stories[0], story, err) && read(m.file(storyName)) == story, what + "and can be written again", err + mine->name);
         check(campaignListRemove(m, last->at, err) && (l = campaignMissions(game, m, &problem), !campaignRoom(l)), what + "its number stays its own", err);
         const auto out = std::find_if(l.begin(), l.end(), [&](const auto& c) { return c.id == int(before) + 2; });
         check(out->at.line < 0 && out->name == "More 2" && campaignListAgain(m, l, *out, 0, {}, added, err) && added.text == text, what + "and it comes back", err);
@@ -815,7 +832,7 @@ static void missionMaps(const fs::path& scratch, const GameData& game) {
         const auto units = readUnits(chk);
         const int race = c == 0 || c == 4 ? 1 : c == 1 || c == 5 ? 0 : 2;
         check(now->fit == MissionMapFit::Fits && version(chk) == (c < 3 ? 63 : 206) && chk.has("UNIS") == (c < 3) && (c > 2 || missionMapFit(game, chk) == MissionMapFit::Fits), name + ": the version", std::to_string(version(chk)));
-        check(owner == Bytes{6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7} && chk.effective("IOWN") == owner && side == Bytes{uint8_t(race), 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 4} && units.size() == 1 && units[0].type == 214 && units[0].owner == 0 && units[0].x == 2048 && units[0].y == 2048,
+        check(owner == Bytes{6, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7} && chk.effective("IOWN") == owner && side == Bytes{uint8_t(race), 1, 7, 7, 7, 7, 7, 7, 7, 7, 7, 4} && units.size() == 3 && units[1].type == 214 && units[1].owner == 1 && units[2].type == 109 && units[2].owner == 1 && !missionMapAlone(chk) && chk.effective("FORC")[0] == 0 && chk.effective("FORC")[1] == 1 && !now->alone && units[0].type == 214 && units[0].owner == 0 && units[0].x == 2048 && units[0].y == 2048,
               name + ": its players");
     }
     {
@@ -857,10 +874,26 @@ static void missionMaps(const fs::path& scratch, const GameData& game) {
     units.push_back(units[0]), units.back().type = 103, units.back().serial = 1;
     writeUnits(lurker, units);
     write(scratch / "lurker.chk", lurker.serialize());
-    check(campaignReplaceMap(m, mine[1], scratch / "lurker.chk", sounds, left, err, kEnglishFirst, 1) && chkOf(mine[1]).serialize() == lurker.serialize(), "mission maps: one with a Lurker goes in as it is", err);
+    check(campaignReplaceMap(m, mine[1], scratch / "lurker.chk", sounds, left, err, kEnglishFirst, 1) && version(chkOf(mine[1])) == 63 && readUnits(chkOf(mine[1])).size() == units.size(), "mission maps: one with a Lurker converts, and keeps it", err);
     l = campaignMissions(game, m, &problem);
     const auto at = [&](const std::string& map) { return std::find_if(l.begin(), l.end(), [&](const auto& x) { return x.map == map; }); };
-    check(at(mine[1])->fit == MissionMapFit::BroodWar && at(mine[1])->misfit == "Zerg Lurker" && !campaignConvertMap(m, mine[1], err), "mission maps: and the mission says so", at(mine[1])->misfit + err);
+    check(at(mine[1])->fit == MissionMapFit::LeavesOut && at(mine[1])->misfit == "Zerg Lurker", "mission maps: and the mission says so", at(mine[1])->misfit + err);
+    Chk desert = chkOf(mine[1]), lonely = plain, eud = plain;
+    desert.set("ERA ", Bytes{5, 0});
+    check(missionMapFit(game, desert, &what) == MissionMapFit::BroodWar && what == "Desert", "mission maps: VER 63 with a Brood War tileset", what);
+    StringTable texts = StringTable::read(plain);
+    texts.setExtended(true), texts.write(eud);
+    check(missionMapFit(game, eud) == MissionMapFit::Converts, "mission maps: texts in STRx convert");
+    Bytes& strx = eud.find("STRx")->data;
+    strx.insert(strx.end(), {0, 0, 1, 2, 3, 0});
+    const Bytes eudWas = eud.serialize();
+    write(scratch / "eud.chk", eudWas);
+    check(missionMapFit(game, eud) == MissionMapFit::Eud && !missionMapConvert(eud, err) && err.find("EUD") != std::string::npos && eud.serialize() == eudWas, "mission maps: data beside the texts is not lost", err);
+    check(campaignReplaceMap(m, mine[1], scratch / "eud.chk", sounds, left, err, kEnglishFirst, 1) && chkOf(mine[1]).serialize() == eudWas && !campaignConvertMap(m, mine[1], err), "mission maps: and it goes in as it is", err);
+    lonely.set("OWNR", Bytes{6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7});
+    m.write(mine[4], lonely.serialize(), err), l = campaignMissions(game, m, &problem);
+    check(at(mine[4])->alone, "mission maps: a human with no opponent");
+    m.write(mine[4], plain.serialize(), err);
     m.write(mine[1], plain.serialize(), err);
     l = campaignMissions(game, m, &problem);
     check(at(mine[1])->fit == MissionMapFit::Converts && campaignConvertMap(m, mine[1], err) && (l = campaignMissions(game, m, &problem), at(mine[1])->fit == MissionMapFit::Fits), "mission maps: Convert map", err);
@@ -873,6 +906,17 @@ static void missionMaps(const fs::path& scratch, const GameData& game) {
     check(campaignListRemove(m, at(mine[4])->at, err) && (l = campaignMissions(game, m, &problem), campaignListAgain(m, l, *at(mine[4]), 0, {}, added, err)) && version(chkOf(mine[4])) == 63 && version(chkOf(english)) == 63, "mission maps: Add to list converts the maps of all languages", err);
     l = campaignMissions(game, m, &problem);
     check(at(mine[4])->fit == MissionMapFit::Fits && at(mine[4])->campaign == (at(mine[4])->at.line == added.line ? at(mine[4])->campaign : -1), "mission maps: and it fits");
+    // The game's Brood War map with no file in the mod, which has files for a language: one file, for all.
+    {
+        const fs::path g = scratch / "mission-maps-game";
+        check(GameMod::create(g, made, err), "mission maps: another mod", err);
+        const ModFolderFiles o(game, g);
+        check(campaignListCreate(o, err) && o.write(languageFile("koKR", "rez\\other.txt"), Bytes{'a'}, err) && !modLanguages(o).empty(), "mission maps: with a file for a language", err);
+        const auto of = [](std::vector<CampaignMission>& all) { return std::find_if(all.begin(), all.end(), [](const auto& c) { return c.id == 49; }); };
+        auto all = campaignMissions(game, o, &problem);
+        const std::string map = of(all)->map;
+        check(campaignListRemove(o, of(all)->at, err) && (all = campaignMissions(game, o, &problem), campaignListAgain(o, all, *of(all), 0, {}, added, err)) && o.has(map) && !o.has(languageFile("koKR", map)) && !o.has(languageFile("enUS", map)), "mission maps: Add to list converts the game's map for all languages", err);
+    }
     // What cannot be converted, and an odd file.
     Chk bare = plain;
     bare.remove("UNIx");

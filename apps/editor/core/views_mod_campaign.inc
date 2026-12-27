@@ -393,7 +393,7 @@ public:
             c.text({nameX, r.top, nameR, r.bottom}, mission.name.empty() ? label : widen(mission.name), mission.hidden || mission.campaign > 5 ? kDim : kText, draw::kMiddle | draw::kEllipsis);
             const bool own = mission.modMap || mission.modTexts || mission.modChoices;  // (its own files; a dim dot: only data that it uses with others)
             if (own || modLensChanged(mission)) kitpaint::drawChangedDot(c, r.right - scale(10), (r.top + r.bottom) / 2, own ? kGood : kFaint);
-            if (mission.fit != stardraft::MissionMapFit::Fits) kitpaint::drawChangedDot(c, r.right - scale(10), (r.top + r.bottom) / 2, kBad);  // (its campaign cannot start the map)
+            if (const auto [why, starts] = mapProblem(mission); !why.empty()) kitpaint::drawChangedDot(c, r.right - scale(10), (r.top + r.bottom) / 2, starts ? kWarn : kBad);
             hits_.push_back({r, [this, m](draw::Rect) {
                 select(m);
                 if (gModCampaign.selected == m && gModCampaign.missions[size_t(m)].at.line >= 0) drag_.press(*this, m, mouse_);
@@ -489,7 +489,7 @@ public:
             if (m->at.line >= 0) t += "; list line " + std::to_string(m->at.line + 1) + (m->hidden ? " hidden" : "") + " race " + std::to_string(m->race);
             if (m->kind == Mission::Kind::Cinematic) t += "; video " + std::to_string(m->cinematic) + " name " + std::to_string(m->menuText);
             t += "; selected \"" + m->name + "\" " + m->map + (m->modMap ? " (mod)" : " (game)") + ", " + std::to_string(m->pages.size()) + " pages in " + m->texts + (m->modTexts ? " (mod)" : " (game)") + ", number " + std::to_string(m->id);
-            if (m->fit != stardraft::MissionMapFit::Fits) t += m->fit == stardraft::MissionMapFit::Converts ? "; map to convert" : "; map of Brood War: " + m->misfit;
+            if (const std::wstring why = mapProblem(*m).first; !why.empty()) t += "; map problem: " + narrow(why);
             if (shows_ == Map) t += "; map picture " + std::to_string(gModMapPicture.bitmap.width()) + " x " + std::to_string(gModMapPicture.bitmap.height());
             if (story_.visible()) t += story_.state();
             if (choices_.visible()) t += choices_.state();
@@ -628,12 +628,12 @@ private:
         const fs::path folder = gModCampaign.folder;
         if (gModCampaign.waits || !commit()) return;
         if (!modChoiceAsk(*this, at, tr(L"Mission name"), name) || name.empty() || gModCampaign.folder != folder) return;
-        std::string error;  // (when a new number is not possible, the change below says why)
-        if (!stardraft::campaignRoom(gModCampaign.missions) && stardraft::campaignNewNumber(Files(shellState().data, folder), gModCampaign.missions, error)) {  // (a new number: mapdata.dat gets one more entry, which only the extended files can have)
+        ListLine added;
+        std::string error;  // (when it is not possible, the change below says why)
+        if (!stardraft::campaignRoom(gModCampaign.missions) && stardraft::campaignAddMission(shellState().data, Files(shellState().data, folder), gModCampaign.missions, campaign, name, after, added, error, true)) {  // (a new number: mapdata.dat gets one more entry, which only the extended files can have)
             sdlDataLoad();
             if (!dataState().mod || dataState().mod != activeGameMod() || !modExtend(tr(L"More missions need all mod .dat files in the Samase extended format. You cannot undo this change."))) return;
         }
-        ListLine added;
         if (changeLines([&](const Files& f, std::string& e) { return stardraft::campaignAddMission(shellState().data, f, gModCampaign.missions, campaign, name, after, added, e); })) gModCampaign.wanted = added;
     }
     // The videos of the game, by their names.
@@ -674,7 +674,11 @@ private:
         const Mission* m = modCampaignSelected();
         if (!m || m->at.line >= 0 || m->map.empty()) return;
         const Files files(shellState().data, gModCampaign.folder);
-        if (!stardraft::campaignIsBroodWar(m->home) && modMissionBusy(files.file(stardraft::campaignPlace(files, m->map, gModCampaign.language)))) return;  // (its map can be converted)
+        if (!stardraft::campaignIsBroodWar(m->home)) {  // (its map can be converted, in all languages)
+            std::vector<std::string> places{m->map};
+            for (const std::string& l : stardraft::modLanguages(files)) places.push_back(stardraft::languageFile(l, m->map));
+            if (std::any_of(places.begin(), places.end(), [&](const std::string& p) { return modMissionBusy(files.file(p)); })) return;
+        }
         ListLine added;
         if (changeLines([&, mission = *m](const Files& f, std::string& e) { return stardraft::campaignListAgain(f, gModCampaign.missions, mission, mission.home, {}, added, e); })) gModCampaign.wanted = added;
     }
@@ -831,6 +835,16 @@ private:
         if (shows_ == Changes) changes_.bind(s.selected, m->campaign), changes_.setFrame({x, y, right, height()});
         if (shows_ == Choices) choices_.bind(s.folder, m->map, s.stamp, s.rev), choices_.setFrame({x, y, std::min(right, x + scale(900)), height()});
     }
+    // What is wrong with the mission's map for the game, and whether it starts.
+    static std::pair<std::wstring, bool> mapProblem(const Mission& m) {
+        using Fit = stardraft::MissionMapFit;
+        if (m.fit == Fit::Converts) return {tr(L"StarCraft campaigns cannot start this map."), false};
+        if (m.fit == Fit::BroodWar) return {tr(L"StarCraft campaigns cannot start a map with a Brood War tileset."), false};
+        if (m.fit == Fit::Eud) return {tr(L"StarCraft campaigns cannot start this EUD map."), false};
+        if (m.fit == Fit::LeavesOut) return {tr(L"The game leaves out Brood War content: ") + widen(m.misfit), true};
+        if (m.alone) return {tr(L"The game needs an opponent to count a victory."), true};
+        return {{}, true};
+    }
     void paintMap(draw::Canvas& c, const Mission& m, draw::Rect a) {
         const bool one = !gModCampaign.language.empty();
         const std::wstring whose = !m.modMap ? tr(L"Game file") : one && !m.ownMap ? tr(L"All languages") : tr(L"Mod file");
@@ -842,11 +856,10 @@ private:
         x = button(c, x, a.top, tr(L"Replace map\x2026"), [mission = m] { modMissionReplace(mission); }, tr(L"Use your own map for this mission"));
         if (one ? m.ownMap : m.modMap && m.gameMap) button(c, x, a.top, tr(L"Reset map"), [mission = m] { modMissionReset(mission); }, one ? tr(L"Use the map for all languages") : tr(L"Reset to the game map"));
         int top = a.top + scale(44);
-        if (m.fit != stardraft::MissionMapFit::Fits) {
+        if (const auto [why, starts] = mapProblem(m); !why.empty()) {
             const bool converts = m.fit == stardraft::MissionMapFit::Converts;
-            const std::wstring why = converts ? tr(L"StarCraft campaigns cannot start this map.") : tr(L"StarCraft campaigns cannot start a map with Brood War content: ") + widen(m.misfit);
             const draw::Rect r{a.left, top - scale(4), a.right, top + scale(24)};
-            c.text(r, why, kBad, draw::kMiddle | draw::kEllipsis);
+            c.text(r, why, starts ? kWarn : kBad, draw::kMiddle | draw::kEllipsis);
             if (converts) button(c, a.left + c.measure(why) + scale(16), r.top, tr(L"Convert map"), [mission = m] { modMissionConvert(mission); }, tr(L"Make the map work in this campaign"));
             top += scale(36);
         }

@@ -61,18 +61,37 @@ bool original(const Pair& p, const Bytes& from, Bytes& to) {
     return true;
 }
 
+// Data in STRx that no text has: a conversion writes the texts only. (An EUD map has its payload there.)
+bool dataBesideTexts(const Chk& chk) {
+    const Section* s = chk.find("STRx");
+    if (!s || s->data.size() < 4) return false;
+    const Bytes& d = s->data;
+    const size_t count = std::min(size_t(readU32(d, 0)), (d.size() - 4) / 4);
+    std::vector<bool> text(d.size());
+    std::fill(text.begin(), text.begin() + long(4 + 4 * count), true);
+    for (size_t i = 0; i < count; ++i)
+        for (size_t at = readU32(d, 4 + 4 * i); at < d.size() && d[at] && !text[at]; ++at) text[at] = true;
+    for (size_t at = 0; at < d.size(); ++at)
+        if (d[at] && !text[at]) return true;
+    return false;
+}
+constexpr const char* kEudData = "The map has data of an EUD project beside its texts. StarDraft cannot convert it.";
+
 }  // namespace
 
 MissionMapFit missionMapFit(const GameData& game, const Chk& chk, std::string* what) {
     const int version = versionOf(chk);
     const bool sections = std::all_of(pairs().begin(), pairs().end(), [&](const Pair& p) { return chk.has(p.original); }) && chk.has("UNIS") && chk.has("IVER");
-    if (version >= 0 && version <= kHybrid && sections) return MissionMapFit::Fits;
+    const bool fits = version >= 0 && version <= kHybrid && sections;
     std::vector<std::string> has;
     const auto add = [&](const std::string& name) {
         if (!name.empty() && std::find(has.begin(), has.end(), name) == has.end()) has.push_back(name);
     };
     const int era = readEra(chk) & 7;
-    if (era >= kBroodWarEra) add(era == 5 ? "Desert" : era == 6 ? "Arctic" : "Twilight");
+    if (era >= kBroodWarEra) {
+        if (what) *what = era == 5 ? "Desert" : era == 6 ? "Arctic" : "Twilight";
+        return MissionMapFit::BroodWar;
+    }
     UnitTypes types;
     std::string error;
     if (types.load(game, error)) {
@@ -98,7 +117,8 @@ MissionMapFit missionMapFit(const GameData& game, const Chk& chk, std::string* w
         for (size_t k = 0; k < has.size() && k < 3; ++k) *what += (k ? ", " : "") + has[k];
         if (has.size() > 3) *what += ", \xE2\x80\xA6";
     }
-    return has.empty() ? MissionMapFit::Converts : MissionMapFit::BroodWar;
+    if (fits) return has.empty() ? MissionMapFit::Fits : MissionMapFit::LeavesOut;
+    return dataBesideTexts(chk) ? MissionMapFit::Eud : MissionMapFit::Converts;
 }
 
 bool missionMapConvert(Chk& chk, std::string& error) {
@@ -106,6 +126,7 @@ bool missionMapConvert(Chk& chk, std::string& error) {
     const int version = versionOf(chk);
     const char* const kDamaged = "The map has no unit, upgrade or technology settings, or damaged ones";
     if (version < 0) return error = "This file is not a map", false;
+    if (dataBesideTexts(chk)) return error = kEudData, false;
     // The values that the map has now are the ones of its version. An original section that is there already stays when the Brood War one is not.
     for (const Pair& p : pairs()) {
         const Section* from = chk.find(p.broodWar);
@@ -129,19 +150,31 @@ bool missionMapConvert(Chk& chk, std::string& error) {
     return chk = std::move(out), true;
 }
 
+bool missionMapAlone(const Chk& chk) {
+    const Bytes slots = chk.effective("OWNR");
+    if (slots.size() < 8) return false;
+    const auto players = [&](int kind) { return std::count(slots.begin(), slots.begin() + 8, uint8_t(kind)); };
+    return players(6) == 1 && !players(5) && !players(3);  // (6: human; 5: computer; 3: rescuable)
+}
+
 bool missionMapStart(Chk& chk, const GameData& game, int race, std::string& error) {
     uint16_t w = 0, h = 0;
     UnitTypes types;
     if (!readDimensions(chk, w, h)) return error = "This file is not a map", false;
     if (!types.load(game, error)) return false;
-    constexpr uint16_t kStart = 214;
+    constexpr uint16_t kStart = 214, kDepot = 109;
     Bytes slots(12, 0), races(12, 7);
-    slots[0] = 6, slots[11] = 7, races[0] = uint8_t(race), races[11] = 4;  // (6: human; 7: neutral. 7: no race; 4: neutral)
+    slots[0] = 6, slots[1] = 5, slots[11] = 7, races[0] = uint8_t(race), races[1] = 1, races[11] = 4;  // (6: human; 5: computer; 7: neutral. 1: Terran; 7: no race; 4: neutral)
+    if (Section* forces = chk.find("FORC"); forces && forces->data.size() >= 8) forces->data[0] = 0, forces->data[1] = 1;
     chk.set("IOWN", slots), chk.set("OWNR", slots), chk.set("SIDE", races);
     std::vector<Unit> units = readUnits(chk);
-    Unit start = makeUnit(types[kStart], 0, uint16_t(w * 16), uint16_t(h * 16));
-    start.serial = nextSerial(units);
-    units.push_back(start), writeUnits(chk, units);
+    const auto put = [&](uint16_t type, uint8_t owner, int x, int y) {
+        Unit u = makeUnit(types[type], owner, uint16_t(x), uint16_t(y));
+        u.serial = nextSerial(units), units.push_back(u);
+    };
+    put(kStart, 0, w * 16, h * 16);
+    put(kStart, 1, 96, 80), put(kDepot, 1, 208, 64);  // (a building that needs no creep and no power, and that does not attack)
+    writeUnits(chk, units);
     return true;
 }
 

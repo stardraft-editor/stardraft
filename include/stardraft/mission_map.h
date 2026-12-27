@@ -11,12 +11,21 @@ namespace stardraft {
 
 class GameData;
 
-enum class MissionMapFit { Fits, Converts, BroodWar };  // Converts: missionMapConvert makes it fit; BroodWar: it has content that StarCraft alone has not
-// Of a map for a StarCraft campaign. `what`: the Brood War content, a few names ("Twilight, Zerg Lurker").
+enum class MissionMapFit {
+    Fits,
+    LeavesOut,  // it starts, but the game leaves out what `what` names
+    Converts,   // missionMapConvert makes it fit (`what`: what the game leaves out then)
+    BroodWar,   // a tileset of Brood War (`what`): it does not start
+    Eud         // data of an EUD map in its texts, which a conversion would lose
+};
+// Of a map for a StarCraft campaign. `what`: a few names ("Zerg Lurker, Zerg Devourer").
 MissionMapFit missionMapFit(const GameData& game, const Chk& chk, std::string* what = nullptr);
 // VER 63, the original sections with the values that the map has, and the strings in STR. False: `error`, and nothing changed.
 bool missionMapConvert(Chk& chk, std::string& error);
-// A new mission's players: player 1 is the only human, of `race` (0 Zerg, 1 Terran, 2 Protoss), with a start location in the middle.
+// The map has one human and no computer: a Victory counts as a draw then, and the campaign does not go on.
+bool missionMapAlone(const Chk& chk);
+// A new mission's players: player 1, a human of `race` (0 Zerg, 1 Terran, 2 Protoss), with a start location in the middle, and player 2, a computer
+// with a force of its own, a start location and a Supply Depot in the corner: without an opponent no victory counts.
 bool missionMapStart(Chk& chk, const GameData& game, int race, std::string& error);
 
 }  // namespace stardraft

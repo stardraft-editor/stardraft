@@ -32,6 +32,7 @@ struct CampaignStory {  // a file with the text of a mission: the one for HD gra
     std::string before;             // the mission's own text (`pre_mission.txt`) that Reset took out: the version before is that one
     std::string language = kEnglishFirst, place;  // it was read for these players; the mod's file (empty: the game's)
     bool own = false;            // the mod has it for this language alone
+    bool none = false;           // nobody has a file yet: `bytes` is an empty page to start with
 };
 struct CampaignMission {
     int campaign = 0;                // 0 to 5, in the game's order (campaignTitle); 6: not in the mod's own list
@@ -55,8 +56,10 @@ struct CampaignMission {
     bool modFiles = false;           // the mod has something of it: a file in the folder of its map, or a story text, in any language
     bool gameMap = false;            // the game has a map at this place
     int cinematic = 0;               // a cinematic's number
+    bool canReset = false;           // the text of the mod can go: the game has one, or the mod has another for all languages
+    bool alone = false;              // missionMapAlone, of a map of the mod
     MissionMapFit fit = MissionMapFit::Fits;  // whether its campaign can start the map (looked at for a map of the mod, or of another campaign)
-    std::string misfit;              // the Brood War content of a map that a StarCraft campaign cannot have
+    std::string misfit;              // missionMapFit's `what`
 };
 const char* campaignTitle(int campaign);
 // With the mod's own list, its order; then the missions that are not in it. `problem`: why the list cannot be read (the game's order then).
@@ -103,12 +106,12 @@ bool campaignSetFilm(const GameData& game, const ModFolderFiles& files, const st
 // the list as it was read), else a new number: one more entry in arr\mapdata.dat, which must be in the extended format then. It gets an empty map, a
 // story text with `name` and a name in the menu. Nothing of the mod is overwritten. All files or none: a change that fails leaves the mod as it was.
 bool campaignRoom(const std::vector<CampaignMission>& missions);  // false: a new mission needs a new number
-bool campaignNewNumber(const ModFolderFiles& files, const std::vector<CampaignMission>& missions, std::string& error);  // it can get one: ask this before the mod's data gets the extended format
 // A mission that is not in the list goes back into it, with its own map and texts. In a StarCraft campaign its map is converted (campaignConvertMap).
 bool campaignListAgain(const ModFolderFiles& files, const std::vector<CampaignMission>& missions, const CampaignMission& m, int campaign, const CampaignListLine& after,
                        CampaignListLine& added, std::string& error);
 bool campaignAddMission(const GameData& game, const ModFolderFiles& files, const std::vector<CampaignMission>& missions, int campaign, const std::string& name,
-                        const CampaignListLine& after, CampaignListLine& added, std::string& error);
+                        const CampaignListLine& after, CampaignListLine& added, std::string& error, bool tryOnly = false);
+// `tryOnly`: only whether it can, and nothing is written. A classic mapdata.dat is no error then: ask this before the mod's data gets the extended format.
 // The folder of the mission `id` ("campaign\custom\mission01") in arr\mapdata.dat and arr\mapdata.tbl.
 bool campaignSetFolder(const ModFolderFiles& files, int id, const std::string& folder, std::string& error);
 
