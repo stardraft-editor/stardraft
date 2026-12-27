@@ -30,6 +30,7 @@ struct CampaignMission {
     std::vector<std::string> pages;  // the story text, a page each, lines by \n
     std::vector<int> silent;         // the pages that have no text in the game: a video alone
     bool modMap = false, modTexts = false;  // the mod has its own
+    bool modChoices = false;         // it has choices in the briefing room (stardraft/mission_choices.h)
     // In the mod's own list (campaignListFile): its line, from 0 (-1: no list, or not in it).
     CampaignListLine at;
     bool hidden = false;             // the menu does not show it until the player gets there

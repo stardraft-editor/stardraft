@@ -57,8 +57,8 @@ Users: modders (STRATEGY.md, STR-3).
   gray for portdata and sfxdata.
 - SCR-32: When the mod does not have the whole extended set (SCR-31), the first new entry makes it. A question comes first when the mod has a `.dat` file of the set. The mod's classic
   values stay. The game's values fill the files that the mod does not have. The extended fields, the requirements and the button
-  sets get the default values of Tatti 3, which act as the game does. This change has no Undo, and it clears the undo steps before it. A mod
-  with a `.fgp` file in `firegraft` or `samase` is refused, because its requirements and buttons would be lost. When a file cannot be
+  sets get the default values of Tatti 3, which act as the game does. This change has no Undo, and it clears the undo steps before it. The requirements
+  and buttons of a `.fgp` file that counts (SCR-107) go into the new files, and the `.fgp` file stays. When a file cannot be
   written, all files go back to what they were, and the undo steps stay.
 - SCR-56: The requirements of a mod's units, upgrades, tech data and orders are in the same `.dat` files, in the extended format (`DatTable::requirementLists`). The
   form has them in its Requirements section, as in a project (data-editor.md), without the bar of used memory: a kind's lists can take 65,535 words.
@@ -71,7 +71,7 @@ Users: modders (STRATEGY.md, STR-3).
   adds (The upgrade is at its maximum level, and at level 1, 2 or 3 or more). Show another button set takes a unit's number in the file and goes to that unit's set.
   A set can have 255 buttons. When a save of `buttons.dat` fails, the next change tries it again.
 - SCR-58: A mod with classic files shows the default requirements and button sets. The first change to them makes the extended set, as SCR-32. With
-  No, the change is not made. A mod with a `.fgp` file shows no requirements, and its Buttons tab says why.
+  No, the change is not made. With a `.fgp` file that counts, the requirements are from it, and the Buttons tab shows a message in place of the buttons until the extended set is there.
 - SCR-59: A button's tooltip in a mod is one of its strings (SCR-62): another one can be picked, and its text can be changed, for each button that has it.
 
 ### Game text
@@ -170,6 +170,15 @@ Users: modders (STRATEGY.md, STR-3).
 - SCR-99: Move up, Move down, Hide in menu (`hidden`, `hidden_cinematic`), Show in menu and the race change one line of the file or swap two in the same campaign.
   All other lines stay, comments too. When another program changed the line, the change is refused. StarDraft does not make the file and adds no lines to it.
 - SCR-100: A file that mtl does not read shows its line and the reason, and the page shows the game's order.
+- SCR-107: Requirements and buttons in extended `.dat` files go before the ones in a `.fgp` file (`samase\firegraft.fgp`, else the first `firegraft\*.fgp`). The `.fgp`
+  file counts only when units, upgrades, techdata, orders or buttons are not extended. That the loader does the same is not tried in the game.
+- SCR-108: Choices shows what the player can select in a mission's briefing room: `staredit\briefing.ini` beside the map, which Samase reads
+  (`MissionChoices`). Each choice has a name and rows: units to create, levels of upgrades, techs, units that are available, and death counts, which a
+  trigger of the map can read. A row that StarDraft does not know shows as text. A change writes only its own line: comments and order stay.
+- SCR-109: Add choices makes the file with the choices Easy, Normal and Hard, each with its own death count, and adds the list (control -700) and its label
+  (-701) to the three briefing room screens of the mod (`rez\glurdy?.ui.json`) where they are not there. Samase hides both in missions without choices.
+- SCR-111: A mod that has extended files starts only when the whole set is extended, but a classic `images.dat` of the game's size is right: a released mod has it.
+- SCR-110: The plugins of a mod are the ones in `samase\plugins64` when the mod has it, else in `samase\plugins`. A file name can end in 64 (`mtl64.dll`).
 
 - SCR-30: A pasted value that the field has no room for, or that points at an entry which only the source mod has, is not set. The
   message counts it. In a field that can be below 0, a number such as -5 can be typed.
@@ -298,7 +307,7 @@ Users: modders (STRATEGY.md, STR-3).
 
 ## Non-goals
 
-- The other lists in extended `.dat` files, game text in other languages or in `.xml`, buttons and requirements of Firegraft (`.fgp`), and Carbot graphics.
+- The other lists in extended `.dat` files, game text in other languages or in `.xml` without a `.json`, the status panels and program edits of Firegraft (`.fgp`), and Carbot graphics.
   Such files stay as they are and go into the export.
 - An icon and a version number for the program (`--pack_icon`, `--pack-version`).
 
@@ -309,7 +318,7 @@ Users: modders (STRATEGY.md, STR-3).
   `include/stardraft/anim_file.h`, `src/anim_file.cpp`: `.anim` and `.dds.grp` files read and written; `mod_art.h`, `mod_art.cpp`: a mod's. `src/mod_text.cpp`: the texts. `include/stardraft/iscript.h`, `src/iscript.cpp`: the animation scripts as text. `include/stardraft/mod_files.h`, `src/mod_files.cpp`: the files of the game and the mod, and `.lo?` files. `src/mod_plugins.cpp`: the plugins, their settings and iscript.txt. `include/stardraft/mod_data.h`, `src/mod_data.cpp`: the game's data
   with a mod on top (a `FileSource` and a `UnitDataLoader`).
 - Core: `apps/editor/core/documents.inc` (`openGameMod`, `activeGameMod`, `gameModCommand`), `data_model.inc` (`loadModTables`,
-  `dataSaveTable`), `data_art.inc` (the graphics), `data_scripts.inc` (the animation scripts), `data_overlays.inc` (the overlay positions), `views_mod_campaign.inc` (the Campaign page, with `src/mod_campaign.cpp`), `views_mod_files.inc` (the Files page), `menu_model.inc`, `views_mod_page.inc` (the Mod page), `mod_maps.inc` (maps with a mod, the light), `views_ai_scripts.inc` (`aiSaveMod`).
+  `dataSaveTable`), `data_art.inc` (the graphics), `data_scripts.inc` (the animation scripts), `data_overlays.inc` (the overlay positions), `views_mod_campaign.inc` (the Campaign page, with `src/mod_campaign.cpp`), `views_mod_choices.inc` (its choices, with `src/mission_choices.cpp`), `src/firegraft.cpp`, `src/ui_screen.cpp`, `apps/editor/sdl_script_text.inc` (the script text), `views_mod_files.inc` (the Files page), `menu_model.inc`, `views_mod_page.inc` (the Mod page), `mod_maps.inc` (maps with a mod, the light), `views_ai_scripts.inc` (`aiSaveMod`).
 - SDL program: `apps/editor/sdl_project.inc` (the commands), `sdl_light_card.inc` (the Mod lighting card), `sdl_data.inc` (the form in a mod), `sdl_data_art.inc` (the Graphics section), `sdl_data_scripts.inc` (the script's menu and text), `sdl_data_overlays.inc` (the Overlay positions section), `sdl_mod_files.inc` (the Files page), `sdl_pending.inc` (`setWorkspace`).
 
 ## Tests

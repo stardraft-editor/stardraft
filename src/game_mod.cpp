@@ -10,6 +10,7 @@
 #include "json.h"
 #include "utf8.h"
 #include "stardraft/dat_edit.h"
+#include "stardraft/firegraft.h"
 #include "stardraft/dat_extras.h"
 #include "stardraft/eud_project.h"
 #include "stardraft/mod_loader.h"
@@ -141,10 +142,24 @@ std::vector<std::string> GameMod::extendedGaps(bool* any) const {
 
 fs::path GameMod::firegraftFile() const {
     std::error_code ec;
-    for (const char* folder : {"firegraft", "samase"})
-        for (fs::directory_iterator it(findIn(folder_, folder), ec), end; !ec && it != end; it.increment(ec))
-            if (lower(utf8(it->path().extension())) == ".fgp") return it->path().lexically_relative(folder_);
-    return {};
+    if (const fs::path f = findIn(findIn(folder_, "samase"), "firegraft.fgp"); fs::is_regular_file(f, ec)) return f.lexically_relative(folder_);
+    std::vector<fs::path> all;
+    for (fs::directory_iterator it(findIn(folder_, "firegraft"), ec), end; !ec && it != end; it.increment(ec))
+        if (lower(utf8(it->path().extension())) == ".fgp") all.push_back(it->path().lexically_relative(folder_));
+    return all.empty() ? fs::path() : *std::min_element(all.begin(), all.end());
+}
+bool GameMod::firegraftCounts() const {
+    const std::vector<std::string> gaps = extendedGaps();
+    const auto gap = [&](const char* name) { return std::find(gaps.begin(), gaps.end(), name) != gaps.end(); };
+    bool any = false;
+    extendedGaps(&any);
+    return !firegraftFile().empty() && (!any || gap("units") || gap("upgrades") || gap("techdata") || gap("orders") || gap("buttons"));
+}
+bool GameMod::loadFiregraft(Firegraft& out, std::string& error) const {
+    std::optional<Bytes> b;
+    const fs::path file = firegraftFile();
+    if (file.empty()) return error = "The mod has no .fgp file.", false;
+    return readWhole(folder_ / file, b, error) && b && out.load(*b, error);
 }
 
 bool GameMod::loadButtons(ButtonSets& sets, std::string& error) {
@@ -186,7 +201,7 @@ bool GameMod::loadTexts(StatTxt& texts, const GameData& data, std::string& error
     s.loaded = false;
     std::optional<Bytes> b;
     std::error_code ec;
-    if (const fs::path xml = findIn(findIn(folder_, "rez"), "stat_txt.xml"); fs::exists(xml, ec))
+    if (const fs::path xml = findIn(findIn(folder_, "rez"), "stat_txt.xml"); fs::exists(xml, ec) && !fs::exists(textFile(), ec))
         return error = "The mod has its texts in " + utf8(xml) + ", and StarDraft 2 cannot read them.", false;
     if (!readWhole(textFile(), b, error) || !texts.loadMod(data, b, error)) return false;
     s.loaded = true, s.own = b.has_value(), s.bytes = std::move(b);
@@ -218,8 +233,15 @@ bool GameMod::saveTexts(const StatTxt& texts, std::string& error) {
 
 bool GameMod::extend(const std::vector<DatTable*>& tables, std::string& error) {
     std::error_code ec;
-    if (const fs::path fgp = firegraftFile(); !fgp.empty())
-        return error = "The mod has requirements or buttons in " + utf8(fgp) + ", and StarDraft 2 cannot read them.", false;
+    Firegraft fire;
+    const bool useFire = firegraftCounts();
+    if (useFire) {
+        if (!loadFiregraft(fire, error)) return false;
+        const auto gaps = extendedGaps();
+        for (const char* name : {"units", "upgrades", "techdata", "orders", "buttons"})
+            if (!gaps.empty() && std::find(gaps.begin(), gaps.end(), name) == gaps.end())
+                return error = std::string(name) + ".dat has requirements or buttons, and so has " + utf8(firegraftFile()) + ". Remove one of them.", false;
+    }
     const DatTable* units = nullptr;
     std::vector<std::pair<DatTable*, DatTable>> made;
     for (const std::string& name : extendedSet()) {
@@ -230,13 +252,21 @@ bool GameMod::extend(const std::vector<DatTable*>& tables, std::string& error) {
         made.push_back({*it, **it});
         if (!made.back().second.makeExtended(*units, error)) return false;
     }
+    ButtonSets sets;
+    if (useFire) {
+        if (!sets.setModFile(DatTable::extendedFile("buttons"), error)) return false;
+        const auto table = [&](const char* name) -> DatTable& {
+            return std::find_if(made.begin(), made.end(), [&](const auto& m) { return m.first->schema().name == name; })->second;
+        };
+        if (!fire.into(table("units"), table("upgrades"), table("techdata"), table("orders"), sets, error)) return false;
+    }
     // The two files that StarDraft has no table for.
     std::vector<std::pair<fs::path, Bytes>> others;
     for (const char* name : {"mapdata", "buttons"}) {
         std::optional<Bytes> b;
         if (!readWhole(datFile(name), b, error)) return false;
         if (b && DatTable::isExtended(*b)) continue;
-        others.push_back({datFile(name), DatTable::extendedFile(name, b.value_or(Bytes{}))});
+        others.push_back({datFile(name), useFire && std::string(name) == "buttons" ? sets.modFile() : DatTable::extendedFile(name, b.value_or(Bytes{}))});
         if (b && (std::string(name) == "buttons" || b->size() != 260)) return error = std::string(name) + ".dat is in a format that StarDraft 2 does not know.", false;
     }
     // Each file as the mod last had it, before the first write: another program can have changed one.
@@ -449,13 +479,21 @@ bool GameMod::exportTo(const fs::path& to, ExportReport& report, std::string& er
             report.notes.push_back("arr/" + schema.name + ".dat is " + std::to_string(b->size()) + " bytes, not " + std::to_string(schema.fileSize) +
                                    ": the game cannot use it");
     }
-    if (const auto gaps = extendedGaps(); !gaps.empty()) report.notes.push_back(gapsText(gaps));
+    if (const auto gaps = startGaps(); !gaps.empty()) report.notes.push_back(gapsText(gaps));
     error.clear();
     return true;
 }
 
+// (A classic images.dat of the game's size is right beside extended files: a released mod has that.)
+std::vector<std::string> GameMod::startGaps() const {
+    auto gaps = extendedGaps();
+    std::error_code ec;
+    if (const DatSchema* s = DatSchema::find("images"); s && fs::file_size(datFile("images"), ec) == s->fileSize && !ec) std::erase(gaps, "images");
+    return gaps;
+}
+
 bool GameMod::canStart(std::string& why) const {
-    const auto gaps = extendedGaps();
+    const auto gaps = startGaps();
     if (!gaps.empty()) why = gapsText(gaps);
     return gaps.empty();
 }

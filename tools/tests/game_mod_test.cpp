@@ -193,7 +193,10 @@ static void modTexts(const fs::path& scratch, const GameData& game) {
     check(now.starts_with("[{\"id\":\"x\",\"n\":[1,{\"a\":null}],\"Key\":\"FIRST_UNIT_STRING\",\"Value\":\"Two\\\\u0000*\"},{\"Key\":\"K\"},{\"Key\":\"MINE\",\"Value\":\"a\\u0007Go\"}") && now.ends_with(",]"),
           "texts: the rest of it stays", now);
     write(folder / "rez" / "stat_txt.xml", Bytes{'<'});
-    check(!second.loadTexts(back, game, err) && !second.saveTexts(back, err) && read(file).size() == own.size(), "texts: an .xml file is not read", err);
+    check(second.loadTexts(back, game, err), "texts: the .json file counts, beside an .xml file", err);
+    fs::rename(file, folder / "rez" / "old");
+    check(!second.loadTexts(back, game, err), "texts: an .xml file alone is not read", err);
+    fs::rename(folder / "rez" / "old", file);
     fs::remove(folder / "rez" / "stat_txt.xml");
     write(file, Bytes{'[', '{', 'x'});
     check(!second.loadTexts(back, game, err) && !second.saveTexts(back, err) && read(file).size() == 3, "texts: a damaged file stays", err);
@@ -648,8 +651,28 @@ int main(int argc, char** argv) {
         const int marineSight = int(u.value(*u.field("Sight Range"), 1));
         fs::create_directories(f / "firegraft");
         write(f / "firegraft" / "x.fgp", Bytes{1});
-        check(!mod.extend(all, err) && !u.extended() && files(f).size() == 1, "extend: not over a .fgp file", err);
+        check(!mod.extend(all, err) && !u.extended() && files(f).size() == 1, "extend: a damaged .fgp file stops it", err);
         fs::remove(f / "firegraft" / "x.fgp");
+        {  // A right one: its button set and requirement go into the new files, and it stays.
+            const fs::path g = scratch / "extend-fgp";
+            GameMod with;
+            check(GameMod::create(g, with, err), "extend: a mod with a .fgp file", err);
+            std::vector<DatTable> t = before;
+            std::vector<DatTable*> to;
+            for (DatTable& x : t) to.push_back(&x), check(with.loadTable(x, err), "extend: " + x.schema().name, err);
+            Bytes b;
+            const auto part = [&](const char* name, const Bytes& body) {
+                b.insert(b.end(), name, name + 4), b.push_back(uint8_t(body.size())), b.insert(b.end(), 3, uint8_t(0)), b.insert(b.end(), body.begin(), body.end());
+            };
+            part("FgPa", {'1', '.', '1', '6', '.', '1', 0}), part("Unit", {0, 0}), part("Buts", {0, 0});
+            part("UntR", {1, 0, 7, 2, 0x05, 0xFF, 0xFF, 0xFF, 1});
+            for (const char* name : {"UpgR", "TecR", "TecU", "OrdR"}) part(name, {0, 0});
+            fs::create_directories(g / "samase"), write(g / "samase" / "firegraft.fgp", b);
+            ButtonSets sets;
+            check(with.firegraftCounts() && with.extend(to, err) && with.canStart(err) && !with.firegraftCounts() && fs::exists(g / "samase" / "firegraft.fgp"), "extend: with a .fgp file", err);
+            std::vector<RequirementList> lists;
+            check(t[0].requirementLists(0, lists, err) && lists[7].ops == std::vector<RequirementOp>{{0xFF05}} && !lists[0].used && with.loadButtons(sets, err), "extend: the requirements of the .fgp file", err);
+        }
         std::string why;
         for (DatTable& t : own) check(!t.canAddEntry(why), t.schema().name + ": no new entry in a classic file", why);
         // orders.dat, the last one, cannot be written (a folder is in its place): no other file stays. Then changed by another program.
@@ -833,6 +856,16 @@ int main(int argc, char** argv) {
         check(mp::add(mod, "mtl", dll, licence, {}, err) && fs::exists(mp::settingsFile(mod)) && mp::problems(mod).empty(), "plugins: mtl gets its settings", err);
         check(!mp::add(mod, "aice", dll, licence, {}, err) && !mp::has(mod, "aice"), "plugins: aice needs an iscript.bin", err);
         check(!mp::add(mod, "mtl", {}, {}, {}, err), "plugins: no file, no plugin", err);
+        {  // plugins64: the list of the 64-bit loader
+            const fs::path l = scratch / "plugins64";
+            GameMod m;
+            check(GameMod::create(l, m, err), "plugins64: a mod", err);
+            fs::create_directories(l / "samase");
+            const std::string text = "samase/mtl64.dll\nsamase/aise64.dll\n";
+            write(l / "samase" / "plugins64", Bytes(text.begin(), text.end())), write(l / "samase" / "mtl64.dll", dll), write(l / "samase" / "mtl.ini", Bytes{'\n'});
+            check(mp::has(m, "mtl") && mp::has(m, "aise") && mp::problems(m).size() == 1 && mp::problems(m)[0].find("aise64.dll") != std::string::npos, "plugins64: read, with the names in it");
+            check(mp::add(m, "aise", dll, licence, {}, err) && mp::list(m).size() == 2 && mp::problems(m).empty() && !fs::exists(l / "samase" / "plugins"), "plugins64: a new plugin goes in it", err);
+        }
         fs::remove(f / "samase" / "mtl.dll");
         check(mp::problems(mod).size() == 1, "plugins: a missing file is a problem");
         check(mp::remove(mod, "mtl", err) && mp::remove(mod, "aise", err) && mp::list(mod) == std::vector<std::string>{"samase/Other"} && fs::exists(mp::settingsFile(mod)) && !fs::exists(f / "samase" / "aise.dll"), "plugins: removed, the settings stay", err);
