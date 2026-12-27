@@ -22,6 +22,7 @@ struct ModPageState {
     size_t at = 0;
     size_t wheelStep = 0;  // the undo step that the wheel made last (0: none), and when
     std::chrono::steady_clock::time_point wheelTime;
+    int wheelOn = -1, wheelOf = -1;  // the control that a step is on now, and the one of that undo step
     std::set<std::string> on;  // the plugins that the mod has
     std::vector<std::string> other;  // the other lines of its list
     std::vector<stardraft::GameMod::Map> maps;
@@ -69,14 +70,14 @@ inline bool modPageWrite(const std::string& ini) {
 inline void modPageEdit(const std::wstring& name, const std::string& ini, bool wheel = false) {
     if (!gModPage.mod || ini == gModPage.ini || !modPageWrite(ini)) return;
     const auto now = std::chrono::steady_clock::now();
-    const bool more = wheel && gModPage.wheelStep == gModPage.at && gModPage.at > 0 && gModPage.at + 1 == gModPage.steps.size() && gModPage.steps[gModPage.at].second == name && now - gModPage.wheelTime < std::chrono::seconds(1);
+    const bool more = wheel && gModPage.wheelStep == gModPage.at && gModPage.at > 0 && gModPage.at + 1 == gModPage.steps.size() && gModPage.wheelOn == gModPage.wheelOf && gModPage.steps[gModPage.at].second == name && now - gModPage.wheelTime < std::chrono::seconds(1);
     if (more) gModPage.steps[gModPage.at].first = ini;
     else {
         gModPage.steps.resize(gModPage.at + 1);
         gModPage.steps.push_back({ini, name});
         ++gModPage.at;
     }
-    gModPage.wheelStep = wheel ? gModPage.at : 0, gModPage.wheelTime = now;
+    gModPage.wheelStep = wheel ? gModPage.at : 0, gModPage.wheelOf = gModPage.wheelOn, gModPage.wheelTime = now;
 }
 bool modPageShows() { return gWorkspace == Workspace::Project && activeGameMod(); }
 bool modPageCanUndo(bool redo) { return redo ? gModPage.at + 1 < gModPage.steps.size() : gModPage.at > 0; }
@@ -335,6 +336,8 @@ public:
             return invalidate(), true;
         }
         if (e.kind == draw::MouseKind::Wheel) {
+            if (painted_ != gModPage.ini) return invalidate(), true;  // (the click areas are of the text before)
+            stepsOn(e.pt);
             if (const Slide* s = slideAt(e.pt); s && draw::wheelStep(e)) return stepSlide(*s, e.wheel > 0 ? 1 : -1), true;
             if (const Hit* h = stepAt(e.pt); h && draw::wheelStep(e)) {  // (a part of a notch waits)
                 wheelAcc_ += e.wheel;
@@ -362,6 +365,7 @@ public:
                     if (draw::Host* h = host()) h->capture(*this, true);
                     return invalidate(), true;
                 }
+            stepsOn(e.pt);
             for (const Hit& h : hits_)
                 if (h.click && h.r.contains(e.pt)) {
                     auto f = h.click;
@@ -371,6 +375,7 @@ public:
         }
         if (e.kind == draw::MouseKind::Down && e.button == 1) {
             if (!hasFocus()) focus();
+            if (painted_ != gModPage.ini) return invalidate(), true;
             for (const Hit& h : hits_)
                 if (h.menu && h.r.contains(e.pt)) {
                     auto f = h.menu;
@@ -406,8 +411,10 @@ public:
         if (!e.down || (e.mods & (draw::kCtrl | draw::kAlt | draw::kSuper))) return false;
         const auto stops = focusStops();
         if (focusAt_ >= 0 && focusAt_ < int(stops.size())) {
+            if (painted_ != gModPage.ini) return invalidate(), true;
             const Hit h = hits_[stops[size_t(focusAt_)]];
             if (e.key == Key::Enter || e.key == Key::Space) return h.click(), true;
+            stepsOn({(h.r.left + h.r.right) / 2, (h.r.top + h.r.bottom) / 2});
             if (h.step && (e.key == Key::Up || e.key == Key::Down)) return h.step(e.key == Key::Up ? 1 : -1), true;
             if (e.key == Key::F10 && (e.mods & draw::kShift)) {
                 for (const Hit& m : hits_)
@@ -485,8 +492,20 @@ private:
     std::vector<size_t> focusStops() const {
         std::vector<size_t> out;
         for (size_t k = 0; k < hits_.size(); ++k)
-            if (hits_[k].click) out.push_back(k);
+            if (hits_[k].click && !hits_[k].hover) out.push_back(k);
         return out;
+    }
+    // The steps that come now are of the control at `pt`: only steps of one control are one undo step.
+    void stepsOn(draw::Point pt) {
+        gModPage.wheelOn = -1;
+        for (size_t k = 0; k < slides_.size(); ++k)
+            if (slides_[k].r.contains(pt)) gModPage.wheelOn = 1000000 + int(k);
+        int n = 0;
+        for (const Hit& h : hits_) {
+            if (!h.step) continue;
+            if (h.r.contains(pt)) return void(gModPage.wheelOn = n);
+            ++n;
+        }
     }
     const Hit* stepAt(draw::Point pt) const {
         for (const Hit& h : hits_)
@@ -536,6 +555,7 @@ private:
             const draw::Rect b = kitpaint::square({r.right - scale(at), r.top + scale(2), r.right - scale(at - 26), r.bottom - scale(2)});
             kitpaint::drawIconFace(c, b, g, tone, false, b.contains(mouse_));
             hits_.push_back({b, std::move(click), tip});
+            hits_.back().hover = true;
         };
         const auto off = [this, path = m.path] {
             std::string err;

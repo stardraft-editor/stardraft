@@ -529,8 +529,8 @@ inline void (*gAiShowHelp)(const std::string& topic) = nullptr;
 // A test's hook: an item of the list in place of running it ("" and true: none).
 inline bool (*gAiPickTest)(const std::vector<ListPickItem>&, std::string&) = nullptr;
 // A snapshot's hook (the SDL program's sdl_popshot.inc): the list goes into the picture in place of running it. True
-// when it went.
-inline bool (*gAiPickShot)(std::unique_ptr<ListPickView>, draw::Point) = nullptr;
+// when it went (then `v` is empty; else it stays).
+inline bool (*gAiPickShot)(std::unique_ptr<ListPickView>& v, draw::Point) = nullptr;
 
 // --- The view -----------------------------------------------------------------------------------------------------
 
@@ -805,9 +805,7 @@ private:
     bool run(std::unique_ptr<ListPickView>& v, draw::Rect under) {
         v->iconOf = [](const ListPickItem& it) { return it.iconDat.empty() || it.icon < 0 ? draw::Image{} : modSettingPicture(it.iconDat, it.icon); };
         const draw::Point o = origin(), at{o.x + under.left, o.y + under.bottom + scale(2)};
-        if (gAiPickShot) {
-            if (gAiPickShot(std::move(v), at)) return false;
-        }
+        if (gAiPickShot && gAiPickShot(v, at)) return false;
         const bool ok = runListPick(*v, at);
         advance_ = v->advance();
         return ok;
@@ -1242,6 +1240,7 @@ private:
         shellPopupMenuAt(*this, at,
                          {menuItem(tr(L"Duplicate"), UiIcon::Duplicate, [this, i] {
                               const std::string id = freeId();
+                              gAi.viewed.reset();  // (a script of the mod's file that shows does not come into the project with it)
                               aiEdit(tr(L"Duplicate script"), [&](ai::Project& p) {
                                   ai::Doc d = p.scripts[size_t(i)];
                                   d.id = id;

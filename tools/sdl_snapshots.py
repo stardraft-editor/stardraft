@@ -1150,6 +1150,8 @@ CASES += [
     ("mod-set-condition", ["--gamemod", "{setmod}", "--workspace", "project", "--size", "1300x900", "--click", "323,196", "--click", "200,240", "--click", "550,372:Pick0", "--click", "555,372:Pick1",
                            "--wheel", "502,372,0,1", "--wheel", "502,372,0,1", "--key", "Ctrl+Z", "--rclick", "378,372"], "data"),
     ("mod-set-auras", ["--gamemod", "{setmod}", "--workspace", "project", "--size", "1300x900", "--click", "393,196", "--click", "200,240"], "data"),
+    # Duplicate on a level of an upgrade: the copy has the next free level.
+    ("mod-set-level-copy", ["--gamemod", "{setmod}", "--workspace", "project", "--size", "1300x900", "--click", "323,196", "--click", "200,243", "--rclick", "250,283:0"], "data"),
     ("mod-set-tooltips", ["--gamemod", "{setmod}", "--workspace", "project", "--size", "1300x900", "--click", "457,196", "--click", "200,240"], "data"),
     ("mod-set-tooltip-text", ["--gamemod", "{setmod}", "--workspace", "project", "--size", "1300x900", "--click", "457,196", "--click", "200,240", "--popclick", "450,341"], "data"),
     ("mod-page-colors", ["--gamemod", "{lightmod}", "--workspace", "project", "--size", "1300x1000", "--click", "248,196", "--wheel", "400,600,0,-20",
@@ -1310,6 +1312,8 @@ CASES += [
     ("mod-ai-idle", ["--gamemod", "{newdir}", "--workspace", "aiscripts", "--aiscripts", "idle:0"], "data"),
     ("mod-ai-menu", ["--gamemod", "{newdir}", "--workspace", "aiscripts", "--aiscripts", "demo:2", "--rclick", "900,262"], "data"),
     ("mod-ai-list", ["--gamemod", "{newdir}", "--workspace", "aiscripts", "--aiscripts", "demo:1", "--popclick", "440,263"], "data"),
+    # The same list with no --popclick: it opens as in the program (and closes at once).
+    ("mod-ai-list-run", ["--gamemod", "{newdir}", "--workspace", "aiscripts", "--aiscripts", "demo:1", "--click", "440,263"], "data"),
     ("mod-data-typing", ["--gamemod", "{newdir}-2", "--data", "units:0", "--click", "620,259", "--type", "50",
                          "--key", "Ctrl+Tab", "--key", "Enter", "--key", "Ctrl+Shift+R", "--key", "Ctrl+Tab", "--key", "Enter"], "data"),
     # Quick clicks (--click x,y:Repeat8: eight clicks, as SDL counts them: the second and each next one is a double

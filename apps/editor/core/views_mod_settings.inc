@@ -131,6 +131,7 @@ public:
         std::wstring tip;
         std::function<void(int)> step;                 // the wheel and the arrows: the value after it (1), or before it (-1)
         std::function<void(draw::Point)> menu;         // the right button
+        bool hover = false;                            // only there under the mouse: Tab does not go to it (the menu has it)
     };
     // Starts a paint: what is painted from now on is on `v`, with the mouse at `mouse`; the click areas go into `hits`.
     void begin(draw::View& v, draw::Canvas& c, draw::Point mouse, std::vector<Hit>& hits) { v_ = &v, c_ = &c, mouse_ = mouse, hits_ = &hits; }
@@ -144,9 +145,8 @@ public:
             const int end = s.lines.empty() ? s.line : s.lines.back().line;
             const std::string key = upgradeOf(s.name, upgrade, level) ? "u" + std::to_string(upgrade) : s.name == "aura" ? "a" + std::to_string(a++) : s.name.starts_with("status_screen") ? "t" + std::to_string(t++) : "";
             if (line < s.line || line > end) continue;
-            bool simple = false;
-            for (const auto& l : s.lines)
-                for (const mp::Setting& one : mp::settings()) simple = simple || (l.line == line && s.name == one.section && l.key == one.key);
+            bool simple = false;  // (of a key that is there twice, the last one shows)
+            for (const mp::Setting& one : mp::settings()) simple = simple || lineOf(one) == line;
             if (key.empty() && !simple) return false;
             if (!key.empty()) open_.insert(key);
             page_ = key.empty() ? General : key[0] == 'u' ? Upgrades : key[0] == 'a' ? Auras : Tooltips;
@@ -329,7 +329,14 @@ public:
                             if (const int u = modset::numberOf(t); u >= 0 && std::find(units.begin(), units.end(), u) == units.end()) units.push_back(u);
             const std::wstring title = entryText("upgrades", id);
             y = head(x0, y, w, key, title, modSettingPicture("upgrades", id), "units", units, {}, [this, id, title](draw::Point at) {
-                std::vector<stardraft::kit::MenuItem> items{menuItem(tr(L"Open in Data"), UiIcon::OpenExternal, [id] { dataGoTo("upgrades", id); })};
+                std::vector<stardraft::kit::MenuItem> items{menuItem(tr(L"Open in Data"), UiIcon::OpenExternal, [id] { dataGoTo("upgrades", id); }), menuLine(),
+                                                             menuItem(tr(L"Delete"), UiIcon::Delete, [this, id, title] {
+                                                                 std::string now = gModPage.ini;
+                                                                 const auto all = sections();
+                                                                 for (size_t k = all.size(); k-- > 0;)  // (from the end: the lines before stay where they are)
+                                                                     if (int u = 0, l = 0; upgradeOf(all[k].name, u, l) && u == id) now = mp::withoutSection(now, all[k]);
+                                                                 apply(gModPage.ini, title, now);
+                                                             })};
                 showMenu(at, std::move(items), title);
             });
             if (!open_.count(key)) continue;
@@ -356,16 +363,20 @@ public:
                     apply(was, title, mp::withSectionName(was, s, "upgrade." + std::to_string(id) + ".level." + std::to_string(*v)));
                 }, L"");
                 sectionButtons(r, *s, title);
+                hits_->push_back({r, nullptr, L"", nullptr, sectionMenu(*s, title, -1, "", upgradeName(id, freeLevel(taken, level)))});
                 y = body(x0 + scale(26), r.bottom, w - scale(26), *s, title) + scale(6);
             }
             Flow f{x0 + scale(26), x0 + scale(26), x0 + w, y};
-            y = addButton(f.left, y, tr(L"Add level"), [this, id, title, last = *of[id].back()] {
+            std::set<int> have;
+            for (const auto* o : of[id])
+                if (int i = 0, l = 0; upgradeOf(o->name, i, l)) have.insert(l);
+            y = addButton(f.left, y, tr(L"Add level"), [this, id, title, have, last = *of[id].back()] {
                 int i = 0, level = 0;
                 upgradeOf(last.name, i, level);
                 std::string units = "0";
                 for (const auto& l : last.lines)
                     if (l.key == "units") units = l.value;
-                apply(gModPage.ini, title, mp::withNewSection(gModPage.ini, "upgrade." + std::to_string(id) + ".level." + std::to_string(std::min(level + 1, 255)), {{"units", units}}, last.line));
+                apply(gModPage.ini, title, mp::withNewSection(gModPage.ini, upgradeName(id, freeLevel(have, level)), {{"units", units}}, last.line));
             });
         }
         return addButton(x0, y + scale(8), tr(L"Add upgrade"), [this](draw::Rect at) {
@@ -611,6 +622,7 @@ private:
         c_->fill(x, kCtl);
         kitpaint::drawGlyph(*c_, x, UiIcon::Close, over(x) ? kTrigRed : kText, 10);
         hit(x, std::move(remove), tip);
+        hits_->back().hover = true;
     }
     // A number: typed in a box, stepped by the wheel and by the arrows under the mouse. `instead`: a text for a value that is not there.
     void numberChip(Flow& f, const Num& n, const std::wstring& title, std::function<void(const std::string&, std::optional<long long>)> put, const std::wstring& tip, const std::wstring& instead = L"", Menu menu = nullptr) {
@@ -628,7 +640,8 @@ private:
             draw::Rect up, down;
             kitpaint::numberArrowHalves(r, up, down);
             kitpaint::drawNumberArrows(*c_, r, true, over(up), over(down));
-            hit(up, [step] { step(1); }, tip), hit(down, [step] { step(-1); }, tip);
+            hit(up, [step] { step(1); }, tip), hits_->back().hover = true;
+            hit(down, [step] { step(-1); }, tip), hits_->back().hover = true;
         }
         hit(r, [this, n, title, put, r] {
             const std::string was = gModPage.ini;
@@ -696,15 +709,23 @@ public:  // (the page's own rows have them too)
                           }});
     }
 private:
-    Menu sectionMenu(const mp::SettingSection& s, const std::wstring& title, int id, const std::string& dat) {
-        return [this, s, title, id, dat](draw::Point at) {
+    static std::string upgradeName(int id, int level) { return "upgrade." + std::to_string(id) + ".level." + std::to_string(level); }
+    // The next level after `level` that the upgrade does not have (after 255: the first one).
+    static int freeLevel(const std::set<int>& have, int level) {
+        for (int k = 1; k <= 256; ++k)
+            if (!have.count((level + k) % 256) && (level + k) % 256 != level) return (level + k) % 256;
+        return level;
+    }
+    // `copy`: the name of the section that Duplicate makes (none: the same).
+    Menu sectionMenu(const mp::SettingSection& s, const std::wstring& title, int id, const std::string& dat, const std::string& copy = "") {
+        return [this, s, title, id, dat, copy](draw::Point at) {
             std::vector<stardraft::kit::MenuItem> items;
             if (id >= 0) items = {openItem(dat, id), menuLine()};
-            items.push_back(menuItem(tr(L"Duplicate"), UiIcon::Duplicate, [this, s, title] {
+            items.push_back(menuItem(tr(L"Duplicate"), UiIcon::Duplicate, [this, s, title, copy] {
                 std::vector<std::pair<std::string, std::string>> values;
                 for (const auto& l : s.lines) values.push_back({l.key, l.value});
                 closeNumbered();
-                apply(gModPage.ini, title, mp::withNewSection(gModPage.ini, s.name, values, s.line));
+                apply(gModPage.ini, title, mp::withNewSection(gModPage.ini, copy.empty() ? s.name : copy, values, s.line));
             }));
             items.push_back(menuItem(tr(L"Delete"), UiIcon::Delete, [this, s, title] { closeNumbered(), apply(gModPage.ini, title, mp::withoutSection(gModPage.ini, s)); }));
             showMenu(at, std::move(items), title);
@@ -1030,6 +1051,7 @@ private:
         const draw::Rect r{row.right - scale(28), row.top + scale(3), row.right - scale(2), row.top + scale(29)};
         kitpaint::drawIconFace(*c_, r, UiIcon::Delete, kitpaint::Tone::Danger, false, over(r));
         hit(r, std::move(click), tr(L"Delete"));
+        hits_->back().hover = true;
     }
     // A list of entries of `dat` ("units", "weapons"): a click on one or on Add opens the list with checks. At least `least` stay.
     void numbers(Flow& f, const std::string& dat, const std::string& value, const std::wstring& title, size_t least, std::function<void(const std::string&, const std::string&)> set) {

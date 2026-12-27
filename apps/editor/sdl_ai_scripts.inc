@@ -9,7 +9,7 @@ void sdlShowHelp(const std::string& topic);  // (sdl_help.inc)
 const bool gAiShowHelpSet = (gAiShowHelp = [](const std::string& topic) { sdlShowHelp(topic); }, true);
 // (a snapshot with --popclick: the workspace's lists show in the picture, sdl_popshot.inc)
 const bool gAiPickShotSet = [] {
-    gAiPickShot = [](std::unique_ptr<ListPickView> v, draw::Point at) {
+    gAiPickShot = [](std::unique_ptr<ListPickView>& v, draw::Point at) {
         if (!gPopShot.wanted) return false;
         const draw::Point size = v->outerSize();
         popShotTake(std::move(v), at, size);
