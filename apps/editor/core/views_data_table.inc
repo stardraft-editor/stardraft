@@ -305,7 +305,7 @@ inline void DataTableView::sync() {
                 if (!f) return {0, 0};
                 if (!f->covers(e)) return {1, 0};
                 const uint32_t v = t->value(*f, e);
-                return {0, double(v)};
+                return {0, double(fieldSigned(*f, v))};
             };
             const bool down = sortDown_;
             std::stable_sort(rows_.begin(), rows_.end(), [&](int a, int b) {

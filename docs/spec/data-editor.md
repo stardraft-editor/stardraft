@@ -101,7 +101,7 @@ at its start.
   In the list of a field's options, a typed number finds the option with that value, selected first; Enter picks it.
 - DAT-29: An open button beside a reference jumps to the entry that it points to (`dataFieldTarget`). An SFX reference also
   has a play button. Rank/Sublabel opens its string. In a mod, Icon, Highlight, Command Icon and Iscript ID open their tabs,
-  and a graphics, overlay or portrait file opens in the Files page.
+  and a graphics or overlay file opens in the Files page.
 - DAT-30: A number box takes a decimal number or hex (`0x`). A value above the field's maximum becomes the maximum.
   Enter commits, Esc cancels, Tab goes to the next value box (Shift+Tab to the one before), and leaving the box commits.
   Text that is not a number keeps the old value and the status says "Not a number".

@@ -268,21 +268,26 @@ kitpaint::FormLayout sdlFormLayout();
 // The frame of a picture in the form: a slider and the number, both with the wheel, and the arrow keys while the form has
 // the focus (sdlFrameKey).
 struct {
-    int frame = 0, frames = 0, paint = -1;
+    int entry = -1;
+    std::map<std::string, int> frames;  // of each slider of the entry (the overlay file can have fewer frames than the graphics)
 } gSdlFrame;
-void sdlFrameSet(int frame) {
-    if (gSdlFrame.frames < 1) return;
-    gDataArt.frame = std::clamp(frame, 0, gSdlFrame.frames - 1);
+void sdlFrameSet(int frame, int frames) {
+    if (frames < 1) return;
+    gDataArt.frame = std::clamp(frame, 0, frames - 1);
     gSdlDataForm.invalidate();
 }
 bool sdlFrameKey(const draw::KeyEvent& e) {
     const int by = e.key == draw::Key::Right ? 1 : e.key == draw::Key::Left ? -1 : 0;
-    if (!by || (e.mods & (draw::kCtrl | draw::kAlt)) || !dataState().mod || dataTabName(dataState().datTab) != "images" || gSdlDataEntry.visible() || gSdlFrame.frames < 2) return false;
-    return sdlFrameSet(gDataArt.frame + by * (e.mods & draw::kShift ? 10 : 1)), true;
+    if (!by || (e.mods & (draw::kCtrl | draw::kAlt)) || !dataState().mod || dataTabName(dataState().datTab) != "images" || gSdlDataEntry.visible() || gSdlFrame.entry != dataState().entry) return false;
+    int frames = 0;
+    for (const auto& [id, n] : gSdlFrame.frames) frames = std::max(frames, n);
+    if (frames < 2) return false;
+    return sdlFrameSet(gDataArt.frame + by * (e.mods & draw::kShift ? 10 : 1), frames), true;
 }
 namespace sdlx {
 void frameSlider(draw::Canvas& c, const kitpaint::FormLayout& l, int y, int colRight, const std::string& id, int frame, int frames) {
-    gSdlFrame.frame = frame, gSdlFrame.frames = frames;
+    if (gSdlFrame.entry != dataState().entry) gSdlFrame.entry = dataState().entry, gSdlFrame.frames.clear();
+    gSdlFrame.frames[id] = frames;
     fieldLabel(c, l, y, tr(L"Frame"), false);
     const std::wstring of = L"/ " + std::to_wstring(std::max(0, frames - 1));
     const int boxW = scale(64), numW = boxW + scale(6) + c.measure(L"/ 0000"), x0 = l.x0 + l.labelW + scale(8), x1 = std::min(colRight, x0 + scale(290)) - numW - scale(16), cy = y + l.rowH / 2;
@@ -291,12 +296,12 @@ void frameSlider(draw::Canvas& c, const kitpaint::FormLayout& l, int y, int colR
         kitpaint::drawSliderFace(c, x0, x1, cy, frames > 1 ? float(frame) / float(frames - 1) : 0.0f, sdlFormHot(track));
         sdlFormDrag(track, [x0, x1, frames](draw::Point p) {
             if (gSdlDataEntry.visible()) sdlDataCommitEdit();
-            sdlFrameSet(int(std::lround(double(p.x - x0) * (frames - 1) / std::max(1, x1 - x0))));
+            sdlFrameSet(int(std::lround(double(p.x - x0) * (frames - 1) / std::max(1, x1 - x0))), frames);
         }, nullptr, L"", draw::Cursor::Hand, [] {});
-        sdlFormStep([frame](int by, int mods) { sdlFrameSet(frame + (mods & draw::kShift ? 10 : 1) * by); });
+        sdlFormStep([frame, frames](int by, int mods) { sdlFrameSet(frame + (mods & draw::kShift ? 10 : 1) * by, frames); });
     }
     const draw::Rect box{x1 + scale(16), y + scale(2), x1 + scale(16) + boxW, y + l.rowH - scale(2)};
-    numberBox(c, box, id, frame, 0, std::max(0, frames - 1), false, [](long long v) { sdlFrameSet(int(v)); });
+    numberBox(c, box, id, frame, 0, std::max(0, frames - 1), false, [frames](long long v) { sdlFrameSet(int(v), frames); });
     c.text({box.right + scale(6), y, box.right + scale(6) + c.measure(L"/ 0000"), y + l.rowH}, of, kDim, draw::kMiddle);
 }
 }  // namespace sdlx

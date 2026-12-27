@@ -653,8 +653,9 @@ inline void DataFormView::wheel(const draw::MouseEvent& e) {
             int i = -1;
             for (size_t k = 0; k < items.size(); ++k)
                 if (items[k].value == cur) i = int(k);
-            const int steps = delta / 120, next = std::clamp(i < 0 ? 0 : i - (steps ? steps : delta > 0 ? 1 : -1), 0, int(items.size()) - 1);
-            if (!items.empty() && next != i) {
+            if (i < 0) return;  // (a value that the list does not have stays)
+            const int steps = delta / 120, next = std::clamp(i - (steps ? steps : delta > 0 ? 1 : -1), 0, int(items.size()) - 1);
+            if (next != i) {
                 setValue(*f, uint32_t(std::stoul(items[size_t(next)].value)));
                 host_.status(datLabel(f->name) + L": " + items[size_t(next)].label);
             }

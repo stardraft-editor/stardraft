@@ -123,7 +123,7 @@ Users: modders (STRATEGY.md, STR-3).
 - SCR-76: In a mod the Data workspace has an IScript tab: the scripts, named by their images, and in the form the steps of one animation as a table. The columns are Step, Value, X, Y
   and Go to. A label is a heading row; a label that an animation starts at has the animation's name. A command without a row of its own shows as text and is edited as text.
 - SCR-77: A click on a cell types a number, or picks an image, sprite, flingy, sound, weapon, target or a named value (ground or air weapon, a direction, the kind of overlay). Mirror is a check box.
-  The wheel steps each of them (Shift: 10), and a number stays in the range of the command. A number with a unit has it after it (pixels, degrees, percent).
+  The wheel steps each of them but a target (Shift: 10): steps that nothing goes to any more are removed, so a target changes only by a pick, and a number stays in the range of the command. A number with a unit has it after it (pixels, degrees, percent).
   Under the mouse, an entry has an open button and a sound also Play; a target's button selects the step at that label, in the animation that has it. A drag moves a step, a row has Duplicate (one with a list of sounds: Add sound) and Remove, and Add step puts one after the selected
   step, else before the end. A command about an entry or a named value asks for it first, and Esc there adds nothing; one that goes to a label asks for the target.
   The right button on a step, and the keys while the form has the focus, have Duplicate (Ctrl+D), Cut, Copy, Paste, Move up and Move down (Alt+Up, Alt+Down) and Remove (Del).

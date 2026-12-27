@@ -416,7 +416,7 @@ void pickTarget(int step, int k, draw::Rect box) {
     for (const std::string& l : g.steps.labels())
         if (!g.startsAt.count(l)) items.push_back({widen(l), tr(L"Labels"), "=" + l});
     for (int i = 0; i < int(g.flow.size()); ++i)
-        if (const Step& s = g.flow[size_t(i)]; !gSdlChooseStep.on && s.line >= 0 && s.kind != Step::Label && !(i && g.flow[size_t(i) - 1].kind == Step::Label))
+        if (const Step& s = g.flow[size_t(i)]; s.line >= 0 && s.kind != Step::Label && !(i && g.flow[size_t(i) - 1].kind == Step::Label))
             items.push_back({lineText(s), tr(L"Steps"), std::to_string(i)});
     std::string picked;
     if (!sdlChoose(tr(L"Go to"), items, "=" + g.flow[size_t(step)].args[size_t(k)], picked, box)) return;
@@ -664,7 +664,7 @@ void valueCell(draw::Canvas& c, draw::Rect r, int step, int k, Value v, const st
         c.text(t, text, color, draw::kMiddle | draw::kEllipsis);
         const auto pick = [step, k, v](draw::Rect box) { v == Value::Label ? pickTarget(step, k, box) : pickEntry(step, k, v, box); };
         sdlFormArea(r, [pick, r] { pick(r); }, text != whole || c.measure(text) > t.width() ? whole : L"", true);
-        sdlFormStep([pick, r](int by, int) { sdlStepPick(pick, r, by); });
+        if (v != Value::Label) sdlFormStep([pick, r](int by, int) { sdlStepPick(pick, r, by); });  // (a target: steps that nothing goes to any more are removed)
         return;
     }
     const bool typed = g.typing == step && g.typingValue == k;
