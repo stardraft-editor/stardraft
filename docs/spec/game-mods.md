@@ -255,12 +255,12 @@ Users: modders (STRATEGY.md, STR-3).
   while it runs (names, lists, portraits) is empty. The backgrounds, consoles and text sizes are not in the screen files: `docs/dev/ui-screens.md` says which are guesses.
 - SCR-222: A click selects the smallest control under the mouse, and the next click the one under it. A drag moves it and the eight handles resize it. Edges and middles
   go to the ones of other controls that are near, with a line. The arrow keys move by 1 and with Shift by 10; keys that follow fast are one step.
-- SCR-223: Cut, Copy, Paste, Duplicate and Delete work on the selected control. A copy has the same text under a key of its own, and a free ID below 0. Add control makes a text, a button or a picture
+- SCR-223: Cut, Copy, Paste, Duplicate and Delete work on the selected control. Delete and Cut hide a control of the game (SCR-285), and the menu and the button then say Hide. A copy has the same text under a key of its own, and a free ID below 0. Add control makes a text, a button or a picture
   in the middle of the screen. The list has all controls, the top one first, with hidden ones gray and the parts of the selected button under it. A drag moves a row, with a line where it goes: one undo step. A right click on the screen or on a row selects the control
   and has these commands, Bring forward, Send backward, Hide control or Show control, and Open in Files for a picture; where no control is, it has Paste and Add control.
 - SCR-224: The panel has the text with its colors, the hotkey (the first letter of the text, which does not show on the control), text size, position, size, ID and Visible. The numbers of the place have arrows and step with the wheel (SHL-142; Shift: 10); steps that follow fast are one undo step. A hotkey that another control on the screen has too gets a warning
-  icon, which selects that control. An ID connects a control with the game's code: the one of a control of the game is shown and cannot be changed. An added control has a free ID, which can be typed (a plugin can need its own), but not one that another control has. When the
-  mod deleted controls of the game of the same kind, Acts as gives an added control the ID of one of them, and None the ID that it had before. The text goes into `rez\RC3.json` (or a language's own, SCR-245), which gets only the texts that the mod changes; a new text has the key `<screen>-<number>` from 100.
+  icon, which selects that control. An ID connects a control with the game's code: the one of a control of the game is shown and cannot be changed. An added control has a free ID, which can be typed (a plugin can need its own), but not one that another control has. An added
+  control has Acts as when the game has a control of its kind with an ID on the screen (SCR-286). The text goes into `rez\RC3.json` (or a language's own, SCR-245), which gets only the texts that the mod changes; a new text has the key `<screen>-<number>` from 100.
 - SCR-225: The picture of a control is one of the mod's or the game's. The wheel steps through them (SHL-142), and the icon beside it shows the file on the Files page. Replace picture puts a .png or .dds in the place of the file in each size that the game has
   (no folder, `HD2`, `SD`), for all screens that use it. Reset picture takes these files out of the mod. Both are not undo steps; the Files page has their previous versions.
 - SCR-226: Each change writes the mod's file at once, and only the bytes that it is about change. The place is the file for all languages (SCR-242), or the selected language's when the mod has a layout of its own for it, else a copy in `SD`.
@@ -269,6 +269,12 @@ Users: modders (STRATEGY.md, STR-3).
   a change goes on top of that file.
 - SCR-228: Reset screen takes the screen's file out of the mod and gives its texts the game's values; it is one undo step. Previous version is as on the Files page (SCR-87).
 - SCR-229: HD places an animation by `rez\flc.json`, not by the screen's file. The page shows that place and does not change it.
+- SCR-285: The page takes no control of the game out of a screen, because the game can crash without it: Delete hides it. Only a control that Acts as gives its ID takes its place. This is for each ID, also for -1 and lower, which were not tried. A part of
+  a button has the ID 0. A button with an ID of the game's keeps at least as many parts of each type as the game's button has: Delete is off for the others. A new control gets no ID that the game has on the screen (buttons on many screens have -2 and -3).
+- SCR-286: Acts as lists the game's controls of the same kind with an ID, by name, but not one that another added control acts as, and not a button with parts that the added one does not have. A selection gives the added control the ID and takes the game's control out. None gives
+  the ID from before back. None, another selection, another typed ID and Delete put the game's control back at its place among the others: as the mod had it while the screen shows, else as the game has it. Each is one undo step.
+- SCR-287: When a file of the mod does not have all controls of the game with an ID above 0 (`uiMissing`), a warning icon is before the title. A click puts them back as hidden controls, in one undo step. Start mod and Build program name each such file with the other
+  problems (SCR-39, `screenProblems`).
 
 ### Languages
 
@@ -336,7 +342,7 @@ Users: modders (STRATEGY.md, STR-3).
 - SCR-38: Add .dat files to map puts the mod's .dat files that mtl can read from a map (units, weapons, flingy, upgrades, techdata, sprites, orders,
   portdata) in the archive of a map file, and sets `enable_map_dat_files`. The map must not be open in a tab. The rest of the map stays.
 - SCR-39: Start mod and Build program show what stops the game at the start (a missing file of a plugin, SCR-37) and the problems
-  of the AI scripts (SCR-41), and ask first.
+  of the AI scripts (SCR-41) and of the screens (SCR-287), and ask first.
 - SCR-40: The AI Scripts workspace of a mod has the scripts as blocks (ai-scripts.md) in `.stardraft\aiscripts.json`. Each change also writes
   `scripts\aiscript.bin`: the game's scripts, or those of the file that the mod had (kept as `.stardraft\aiscript.bin`), and the mod's own.
   The kept file is never written again. When another program changed `aiscript.bin`, a copy of its file stays in `.stardraft`.
@@ -512,7 +518,9 @@ Users: modders (STRATEGY.md, STR-3).
 - Not tried in the game: a story text that StarDraft changed, a picture of the user's in one, and a video on a screen of 4:3. That a page takes the settings of the page before it, that the text starts at the top left of its rectangle, and that `DISPLAYTIME` is in thousandths of a second come from the game's own files. The unit of
   `FADESPEED` is not known (the game's files have 100 only), and `rez\pre_mission.txt` comes from a released mod.
 
-- Not tried in the game: a screen that the Screens page changed, and which text size and plate the game has for each screen.
+- Tried in the game (1.23.10, Samase 0.10.28), on the main menu: without a button of the game (ID 16) or a text (ID 9) the game crashes when the screen opens. The same control without `WS_VISIBLE` is fine. An added control with a free ID below 0 is fine and
+  shows. An added button with the ID of the game's button, and without the game's own, does its job (it opened the credits). Not tried: the other screens and types, a missing control with an ID below 0, a button with fewer parts, and a control of another type with the ID.
+- Not tried in the game: which text size and plate the game has for each screen.
 
 - Not tried in the game: a file in the long form that StarDraft wrote. It follows aise's source and the files of released mods.
 

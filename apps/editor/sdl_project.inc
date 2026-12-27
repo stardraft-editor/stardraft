@@ -150,6 +150,8 @@ bool modPluginsReady(const std::wstring& button) {
     std::string err;
     const stardraft::GameMod* mod = own ? own : ofMap.open(tabMod(), err) ? &ofMap : nullptr;
     auto list = mod ? mp::problems(*mod) : std::vector<std::string>{};
+    if (mod)
+        for (std::string& p : stardraft::screenProblems(stardraft::ModFolderFiles(gState.data, mod->folder()))) list.push_back(std::move(p));
     if (own)
         for (std::string& p : aiModProblems()) list.push_back(std::move(p));
     if (list.empty()) return true;

@@ -7,6 +7,7 @@
 #include <iterator>
 
 #include "stardraft/game_data.h"
+#include "stardraft/mod_languages.h"
 #include "stardraft/ui_screen.h"
 
 namespace fs = std::filesystem;
@@ -275,8 +276,78 @@ static void texts() {
     check(!t.write(out, err), "refused: a text that is not UTF-8", err);
 }
 
+// `a` is `b`, but for their numbers in the screen.
+static bool alike(const UiControl& a, const UiControl& b) {
+    UiControl x = a, y = b;
+    x.key = y.key = x.source = y.source = 0, x.parts.clear(), y.parts.clear();
+    return x == y && a.parts.size() == b.parts.size() && std::equal(a.parts.begin(), a.parts.end(), b.parts.begin(), alike);
+}
+static bool alike(const UiScreen& a, const UiScreen& b) { return a.controls.size() == b.controls.size() && std::equal(a.controls.begin(), a.controls.end(), b.controls.begin(), [](const auto& x, const auto& y) { return alike(x, y); }); }
+
+// The game's own controls stay in the screen, but for one whose ID another control has.
+static void roles() {
+    UiScreenFile file, again;
+    UiScreen game, s, r;
+    std::string err;
+    Bytes out;
+    if (!file.read(bytes(kScreen), game, err)) return check(false, "roles: read", err);
+    game.controls[2].id = 9, game.controls[2].content = "test-9";
+    s = game;
+    const int pic = s.controls[0].key, button = s.controls[1].key, label = s.controls[2].key, part = s.controls[1].parts[0].key;
+    check(uiMissing(s, game).empty() && uiGameControl(game, s.controls[1]) == &game.controls[1], "roles: nothing is missing");
+    const int own = uiAdd(s, UiKind::TextLeft, {1, 1, 50, 20}, err);
+    uiSetText(s, own, "mine-1", err);
+    const UiScreen added = s;
+    check(own && !uiGameControl(game, *uiFind(s, own)) && uiSetRole(s, game, own, 9, nullptr, err) && s.controls.size() == 3 && !uiFind(s, label) && uiFind(s, own)->id == 9 && uiMissing(s, game).empty(), "a role: the ID, and the game's control goes", err);
+    check(file.write(s, out, err) && again.read(out, r, err) && r.controls.size() == 3 && r.controls[2].id == 9 && r.controls[2].content == "mine-1", "a role: written and read again", err);
+    UiScreen n = s;
+    check(uiSetRole(n, game, own, -7, nullptr, err) && alike(n.controls[2], game.controls[2]) && uiFind(n, own)->id == -7 && n.controls.size() == 4, "no role: the game's control is back at its place", err);
+    n = s;
+    check(uiRemove(n, game, own, nullptr, err) && alike(n, game), "the added control goes: the screen is as before", err);
+    UiControl moved = game.controls[2];
+    moved.rect.x = 77;
+    n = s;
+    check(uiRemove(n, game, own, &moved, err) && n.controls[2].rect.x == 77 && file.write(n, out, err) && again.read(out, r, err) && alike(r, n), "it comes back as the mod had it", err);
+    n = added;
+    check(uiRemove(n, game, own, nullptr, err) && alike(n, game), "an added control with no role goes alone", err);
+    n = added;
+    const int two = uiAdd(n, UiKind::TextLeft, {1, 1, 50, 20}, err);
+    uiSetText(n, two, "mine-2", err);
+    check(uiSetRole(n, game, two, 9, nullptr, err), "a second control", err);
+    const UiScreen before = n;
+    check(!uiSetRole(n, game, own, 9, nullptr, err) && n == before, "refused: the ID that another added control has", err);
+    check(!uiSetRole(n, game, part, 9, nullptr, err) && !uiSetRole(n, game, 99, 9, nullptr, err) && n == before, "refused: a part, and a control that is not there", err);
+    check(uiSetRole(n, game, two, 1, nullptr, err) && !uiFind(n, pic) && n.controls[1].id == 9 && n.controls.size() == 4, "from one role to another: the first control is back", err);
+
+    // A mod's screen without the controls of the game.
+    n = game, n.controls.clear();
+    const int alone = uiAdd(n, UiKind::TextLeft, {1, 1, 50, 20}, err);
+    uiSetId(n, alone, -50, err);
+    check(uiMissing(n, game).size() == 3, "three are missing");
+    bool all = true;
+    for (const UiControl* g : uiMissing(n, game)) {
+        const int k = uiPutBack(n, game, *g, err);
+        all = all && k && uiSetVisible(n, k, false, err);
+    }
+    check(all && uiMissing(n, game).empty() && n.controls.size() == 4 && n.controls[0].id == 1 && n.controls[1].id == 2 && n.controls[2].id == 9 && n.controls[1].parts.size() == 1 && !n.controls[1].has("WS_VISIBLE") && n.controls[3].key == alone,
+          "they are back, hidden, in their order", err);
+    check(!uiPutBack(n, game, game.controls[0], err) && !uiPutBack(n, game, *uiFind(n, alone), err), "refused: one that is there, and one that the game does not have", err);
+    UiScreen low = game;
+    low.controls[0].id = -2, low.controls[2].id = -1;
+    check(uiMissing(UiScreen(), low).size() == 1 && uiFreeId(UiScreen(), &low) == -3 && uiFreeId(UiScreen()) == -2, "IDs below 0: no claim that one is missing, and no new control gets one of the game's");
+
+    // The parts of a button.
+    n = game;
+    check(uiPartStays(n, game, part) && !uiPartStays(n, game, button) && !uiPartStays(n, UiScreen(), part), "a part of the game's button stays");
+    const int more = uiAdd(n, UiKind::ClickArea, {0, 0, 5, 5}, err, button);
+    check(more && !uiPartStays(n, game, more) && uiRemove(n, game, more, nullptr, err) && uiPartStays(n, game, part), "an added part goes", err);
+    UiControl plain;
+    plain.type = "FLCBTN";
+    check(!uiHasParts(plain, game.controls[1]) && uiHasParts(game.controls[1], game.controls[1]) && uiHasParts(plain, plain), "a plain button does not have the parts of the game's");
+}
+
 struct Totals {
-    int screens = 0, controls = 0, unread = 0, notSame = 0, wrongChange = 0, wrongCopy = 0, problems = 0;
+    int screens = 0, controls = 0, unread = 0, notSame = 0, wrongChange = 0, wrongCopy = 0, wrongRole = 0, problems = 0;
     std::string first;
 };
 // Reads the screen, writes it, and changes one value after the other.
@@ -320,12 +391,24 @@ static void screen(const std::string& name, const Bytes& b, Totals& t) {
         const bool less = uiDelete(n, k, err) && file.write(n, out, err) && again.read(out, r, err) && changed(was, str(out)).second.size() <= 2;
         if (!copied || !gone || !less) note(t.wrongCopy, "control " + std::to_string(k) + " " + err);
     }
+    // Another control takes the ID of each control, and gives it back: the screen is as before, in the file too.
+    for (const UiControl& g : s.controls) {
+        if (g.id == -1) continue;
+        UiScreen n = s, r;
+        UiScreenFile again;
+        const int own = uiAdd(n, UiKind::TextLeft, {1, 1, 9, 9}, err);
+        uiSetText(n, own, "mine-1", err);
+        const bool taken = uiSetRole(n, s, own, g.id, nullptr, err) && n.controls.size() == s.controls.size() && uiFind(n, own)->id == g.id && uiMissing(n, s).empty();
+        const bool back = taken && uiRemove(n, s, own, nullptr, err) && alike(n, s) && file.write(n, out, err) && again.read(out, r, err) && alike(r, s);
+        if (!back) note(t.wrongRole, "ID " + std::to_string(g.id) + " " + err);
+    }
 }
 static void report(const std::string& of, const Totals& t) {
     std::printf("      %s: %d screens, %d controls\n", of.c_str(), t.screens, t.controls);
     check(t.screens && !t.unread && !t.notSame, of + ": read and written, the same bytes", t.first);
     check(!t.wrongChange, of + ": one value changed, only its text", t.first);
     check(!t.wrongCopy, of + ": copy and delete", t.first);
+    check(!t.wrongRole, of + ": the ID of each control to another one and back", t.first);
 }
 
 static void game(const fs::path& dir) {
@@ -353,6 +436,11 @@ static void game(const fs::path& dir) {
     check(!t.problems, "the check finds nothing in the game's own screens", t.first);
     check(lists && !badLists, "the lists of texts: the same bytes", std::to_string(lists));
     std::printf("      %d files not installed, %lld ms\n", notThere, static_cast<long long>(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count()));
+
+    // A mod with a screen that has two controls (tools/tests/data/screen-mod).
+    const auto lost = screenProblems(ModFolderFiles(g, fs::path(__FILE__).parent_path() / "data" / "screen-mod"));
+    check(lost.size() == 1 && lost[0].starts_with("rez\\gluMain.ui.json: 22 controls of the game missing."), "a mod's screen without the game's controls", lost.empty() ? "no problem" : lost[0]);
+    check(screenProblems(ModFolderFiles(g, fs::path(__FILE__).parent_path() / "data" / "lang-mod")).size() == 2 && screenProblems(ModFolderFiles(g, fs::path(__FILE__).parent_path() / "data" / "list-mod")).empty(), "and one for all languages and for Korean; a mod with no screens");
 
     std::string missing;
     for (const UiScreenName& n : uiKeyScreens())
@@ -386,6 +474,7 @@ int main(int argc, char** argv) {
     damaged();
     texts();
     places();
+    roles();
     if (argc > 1) game(argv[1]);
     for (int i = 2; i < argc; ++i) mod(argv[i]);
     std::printf("%s\n", bad ? "FAILED" : "all ok");

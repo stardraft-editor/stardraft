@@ -1,0 +1,24 @@
+{
+  "type": "DIALOG",
+  "name": "Test",
+  "rect": [0,0,640,480],
+  "style": ["DS_MODALFRAME"],
+  "children": [
+    {
+      "type": "LTEXT",
+      "content": "test-own",
+      "id": -50,
+      "rect": [40,40,200,20],
+      "flags": ["WS_VISIBLE"],
+      "children": null
+    },
+    {
+      "type": "FLCBTN",
+      "content": "test-two",
+      "id": 28,
+      "rect": [40,80,160,20],
+      "flags": ["WS_VISIBLE","WS_TABSTOP"],
+      "children": null
+    }
+  ]
+}
