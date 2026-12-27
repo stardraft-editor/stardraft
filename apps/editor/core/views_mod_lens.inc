@@ -156,7 +156,8 @@ class ModChangesView final : public draw::View {
 
 public:
     std::function<void(int)> onMission;     // a mission's row of a whole campaign
-    std::function<void(int)> onPart;        // 0: Intro, 1: Map, 2: Choices
+    std::function<void(int)> onPart;        // 0: Intro, 1: Map, 2: Choices, 3: Settings
+    std::function<void(int)> onSetting;     // a line of the mission's settings
     ModChangesView() {
         bar_.onScroll = [this](int p) { scroll_ = p, invalidate(); };
         add(bar_, {0, 0, 0, 0});
@@ -195,7 +196,7 @@ public:
                     int x = 0;
                     if (r.icon) c.icon({0, top, scale(20), top + rowH}, int(*r.icon), kDim, scale(16)), x = scale(24);
                     c.text({x, top, was, top + rowH}, r.name, kText, draw::kMiddle | draw::kEllipsis);
-                    if (r.values) c.text({was, top, now - scale(8), top + rowH}, tr(L"Game"), kDim, draw::kMiddle), c.text({now, top, right, top + rowH}, tr(L"Mod"), kDim, draw::kMiddle);
+                    if (r.values) c.text({was, top, now - scale(8), top + rowH}, r.was, kDim, draw::kMiddle), c.text({now, top, right, top + rowH}, r.now, kDim, draw::kMiddle);
                     c.fill({0, top + rowH - 1, right, top + rowH}, kBorder);
                 } else {
                     const draw::Rect box{0, y, right, y + rowH};
@@ -278,9 +279,9 @@ private:
         }
         return nullptr;
     }
-    void group(const std::wstring& name, std::optional<UiIcon> icon, bool values) {
+    void group(const std::wstring& name, std::optional<UiIcon> icon, bool values, const std::wstring& was = tr(L"Game"), const std::wstring& now = tr(L"Mod")) {
         Row r;
-        r.group = true, r.values = values, r.name = name, r.icon = icon;
+        r.group = true, r.values = values, r.name = name, r.icon = icon, r.was = was, r.now = now;
         rows_.push_back(std::move(r));
     }
     static std::string plain(const std::string& file) {  // (the HD2 and SD files of a picture are one row with it)
@@ -341,6 +342,26 @@ private:
             rows_.push_back(std::move(r));
         }
     }
+    // What the mission's own settings of mtl set, with the mod's values.
+    void settings(const stardraft::CampaignMission& m) {
+        modPageRefresh();
+        const stardraft::ModFolderFiles files(shellState().data, gModCampaign.folder);
+        stardraft::Bytes b;
+        bool mod = false;
+        std::string error;
+        if (!files.read(stardraft::campaignPlace(files, mp::missionSettingsName(m.map)), b, mod, error)) return;
+        const std::string ini(b.begin(), b.end());
+        bool first = true;
+        for (const mp::MissionChange& ch : mp::missionChanges(gModPage.ini, ini)) {
+            if (std::exchange(first, false)) group(tr(L"Mission settings"), UiIcon::Settings, true, tr(L"Mod"), tr(L"Mission"));
+            Row r;
+            std::tie(r.name, r.field) = modset::changeName(ch.section, ch.key);
+            r.was = ch.was ? modset::changeText(ch.section, ch.key, *ch.was) : L"", r.now = modset::changeText(ch.section, ch.key, ch.now.value_or(""));
+            if (ch.key.empty() && ch.section.starts_with("upgrade")) r.now = tr(ch.was ? L"Changed" : L"New");
+            r.go = [this, line = ch.line] { if (onSetting) onSetting(line); };
+            rows_.push_back(std::move(r));
+        }
+    }
     void build(const ModLens& lens, int mission, int campaign) {
         const auto& missions = gModCampaign.missions;
         const auto& all = lens.mod->changes();
@@ -355,14 +376,15 @@ private:
                 if (std::exchange(first, false)) group(tr(L"Mission files"), UiIcon::Briefing, false);
                 const std::string name = modFileLower(ch.file);
                 const bool story = std::any_of(m.stories.begin(), m.stories.end(), [&](const auto& s) { return name.ends_with(modFileLower(s.name)); });
-                const int part = name.ends_with("\\staredit\\scenario.chk") ? 1 : name.ends_with("\\briefing.ini") ? 2 : story ? 0 : -1;
-                static const wchar_t* const kNames[] = {L"Intro", L"Map", L"Choices"};
+                const int part = name.ends_with("\\staredit\\scenario.chk") ? 1 : name.ends_with("\\briefing.ini") ? 2 : name.ends_with("\\samase\\mtl_map.ini") ? 3 : story ? 0 : -1;
+                static const wchar_t* const kNames[] = {L"Intro", L"Map", L"Choices", L"Settings"};
                 Row r;
                 r.name = part < 0 ? tr(L"File") : tr(kNames[part]), r.field = widen(ch.file);
                 if (part < 0) r.go = [file = ch.file] { modMissionToFile(file); };
                 else r.go = [this, part] { if (onPart) onPart(part); };
                 rows_.push_back(std::move(r));
             }
+            if (m.modSettings) settings(m);
             if (const ModLens::Of* of = lens.of(m.map)) entries(all, of->changes);
             return;
         }
@@ -380,7 +402,7 @@ private:
             if (std::exchange(first, false)) group(tr(L"Missions"), UiIcon::Briefing, false);
             Row r;
             r.name = modMissionName(i);
-            for (const auto& [on, part] : {std::pair{m.modTexts, L"Intro"}, {m.modMap, L"Map"}, {m.modChoices, L"Choices"}})
+            for (const auto& [on, part] : {std::pair{m.modTexts, L"Intro"}, {m.modMap, L"Map"}, {m.modChoices, L"Choices"}, {m.modSettings, L"Settings"}})
                 if (on) r.field += (r.field.empty() ? std::wstring() : std::wstring(L", ")) + tr(part);
             r.go = [this, i] { if (onMission) onMission(i); };
             rows_.push_back(std::move(r));

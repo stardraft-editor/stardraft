@@ -636,6 +636,91 @@ void missionData(const fs::path& scratch, const GameData& game) {
               mod_data::lighting(data)->at(0) == Color{2.0f, 1.0f, 1.0f} && mod_data::lightingInMap(data), "mission: the files in the map's archive", err);
 }
 
+// The settings of one mission on top of the mod's (SCR-300 to SCR-305), as texts.
+static void missionSettings() {
+    using namespace mod_plugins;
+    const std::string mod = "[timers]\nstim = 500\n[orders]\nzerg_training = true\n[lighting]\nstart = (0.5, 0.5, 0.5)\nend = (0.25, 0.5, 0.75)\ncycle = 100\ndeath = (3, 5)\n"
+                            "[upgrade.7.level.1]\nunits = 32\n[upgrade.7.level.2]\nunits = 32\nhp_regen = 4\n[aura]\nsource_unit = 9\nradius = 64\naffected_players = 13\n"
+                            "[status_screen.armor]\nunits = 0, 1\ntext = Mod\n[sound_remaps]\n10 = 11\n12 = 13 if burrowed\n";
+    check(checkSettings(mod).empty(), "mission settings: the mod's file");
+    check(missionSettingsName("campaign\\terran\\terran01\\staredit\\scenario.chk") == "campaign\\terran\\terran01\\samase\\mtl_map.ini", "mission settings: the file's place");
+    // A value: the mod's until the mission has its own. The rest of the file stays.
+    const std::string rest = "; my note\n[later]\nx = 1\n\n[timers]\n  stim=700\nplague = 9 \n";
+    check(!missionValue(mod, "", "timers", "stim").own && missionValue(mod, "", "timers", "stim").value == "500", "mission settings: an inherited value");
+    check(missionValue(mod, rest, "timers", "stim").own && missionValue(mod, rest, "timers", "stim").value == "700", "mission settings: an own value");
+    const std::string set = withMissionValue(mod, "", "timers", "stim", "24");
+    check(set == "[timers]\nstim = 24\n" && withMissionValue(mod, set, "timers", "stim", std::nullopt).empty(), "mission settings: set and reset");
+    check(withMissionValue(mod, rest, "timers", "stim", std::nullopt) == "; my note\n[later]\nx = 1\n\n[timers]\nplague = 9 \n", "mission settings: a reset keeps the other lines");
+    check(withMissionValue(mod, "[timers]\n; note\nstim = 1\n", "timers", "stim", std::nullopt) == "[timers]\n; note\n", "mission settings: a section with a comment stays");
+    check(withMissionValue(mod, "[orders]\nzerg_training = true\n", "orders", "zerg_training", "false") == "[orders]\nzerg_training = false\n", "mission settings: off, where the mod has it on");
+    // The light: the section takes the place of the mod's whole one.
+    const std::string lit = withMissionValue(mod, "", "lighting", "end", "(2.0, 1.0, 1.0)");
+    check(missionValue(mod, lit, "lighting", "start").value == "(0.5, 0.5, 0.5)" && !missionValue(mod, lit, "lighting", "start").own && missionValue(mod, lit, "lighting", "death").value == "(3, 5)" && missionValue(mod, lit, "lighting", "end").own, "mission settings: the first color takes the mod's others");
+    check(withMissionValue(mod, lit, "lighting", "end", std::nullopt).empty(), "mission settings: the mod's light again");
+    check(missionValue(mod, "[lighting]\nend = (2.0, 1.0, 1.0)\n", "lighting", "start").own && !missionValue(mod, "[lighting]\nend = (2.0, 1.0, 1.0)\n", "lighting", "start").value, "mission settings: a color that is not there is white");
+    check(withMissionValue(mod, "[lighting]\nend = (2.0, 1.0, 1.0)\n", "lighting", "start", std::nullopt) == "[lighting]\nend = (2.0, 1.0, 1.0)\nstart = (0.5, 0.5, 0.5)\n", "mission settings: one color as in the mod");
+    // Which ones count in a mission.
+    check(!missionTakes(mod, "menu", "always_bw") && !missionTakes(mod, "rally", "can_rally") && missionTakes("[rally]\ncan_rally = 1\n", "rally", "default_order") && missionTakes(mod, "status_screen.armor", "text") &&
+              missionTakes(mod, "buttons", "enabled_color") && !missionTakes("", "buttons", "tooltip_half_supply"), "mission settings: the ones that count");
+    // The mod's upgrades, tooltips and sounds, to change them for the mission.
+    for (const std::string& own : {std::string(), rest.substr(rest.find("[timers]")), std::string("[timers]\nstim = 1"), std::string("[timers]\r\nstim = 1\r\n")}) {
+        const MissionText t = missionText(mod, own);
+        check(t.blocks.size() == 4 && checkSettings(t.text).empty() && missionOf(t, t.text) == own, "mission settings: the mod's stay the mod's");
+        for (const SettingSection& s : sections(t.text)) {
+            if (s.name != "upgrade.7.level.2") continue;
+            const std::string now = missionOf(t, withLineValue(t.text, s.lines[1].line, "8"));
+            const auto all = sections(now);
+            check(now.starts_with(own) && now.find('\x01') == now.npos && checkSettings(now).empty() && now.find("sound_remaps") == now.npos && now.find("status_screen") == now.npos && all.size() == (own.empty() ? 2 : 3) && value(now, "upgrade.7.level.2", "hp_regen") == "8",
+                  "mission settings: a changed upgrade has all its levels", now);
+            check(missionText(mod, now).blocks.size() == 3 && missionChanges(mod, now).back().was.has_value(), "mission settings: and takes the place of the mod's");
+            const std::string more = missionOf(t, withNewLine(t.text, s, "energy_regen", "1")), level = missionOf(t, withNewSection(t.text, "upgrade.7.level.3", {{"units", "32"}}, s.line));
+            check(value(more, "upgrade.7.level.2", "energy_regen") == "1" && value(more, "upgrade.7.level.1", "units") == "32" && value(level, "upgrade.7.level.3", "units") == "32" && value(level, "upgrade.7.level.1", "units") == "32", "mission settings: a new line and a new level");
+        }
+        const std::string timed = missionOf(t, withMissionValue(mod, t.text, "supplies", "zerg_max", "20"));
+        check(timed.starts_with(own) && value(timed, "supplies", "zerg_max") == "20" && missionText(mod, timed).blocks.size() == 4 && !timed.starts_with('\n'), "mission settings: another value beside them", timed);
+        // A section of the mission goes: the mod's stay the mod's.
+        if (!own.empty()) check(missionOf(t, withoutSection(t.text, sections(t.text)[0])).empty(), "mission settings: its last section");
+    }
+    check(missionText(mod, "[status_screen.armor]\nunits = 0, 1, 2\ntext = Own\n[sound_remaps]\n0xa = 0\n").blocks.size() == 2, "mission settings: what the mission replaces does not show");
+    check(missionText(mod, "[what]\n").blocks.empty() && missionText(mod, std::string("\0[", 2)).blocks.empty(), "mission settings: a file with a problem has only its own");
+    // The rows stay in the mod's order, also when the mission has them (SCR-304), and a row that no longer counts is not there.
+    const std::string rows = "[sound_remaps]\n10 = 11\n20 = 21 if burrowed\n30 = 31\n[upgrade.5.level.1]\nunits = 1\n[upgrade.6.level.1]\nunits = 1\n";
+    const auto order = [&](const std::string& own) {
+        const MissionText t = missionText(rows, own);
+        std::vector<std::pair<int, std::string>> all;
+        for (const SettingSection& s : sections(t.text)) {
+            if (s.name.starts_with("upgrade")) all.push_back({t.place.at(s.line), s.name.substr(8, 1)});
+            for (const SettingLine& l : s.name == "sound_remaps" ? s.lines : std::vector<SettingLine>{}) all.push_back({t.place.at(l.line), l.key + (l.line < t.own ? "o" : "")});
+        }
+        std::stable_sort(all.begin(), all.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+        std::string out;
+        for (const auto& [at, what] : all) out += what + " ";
+        return out;
+    };
+    check(order("") == "10 20 30 5 6 " && order("[sound_remaps]\n30 = 1\n5 = 1\n10 = 11 if burrowed\n[upgrade.6.level.1]\nunits = 2\n") == "10o 20 30o 5 6 5o ", "mission settings: the order of the rows", order("[sound_remaps]\n30 = 1\n5 = 1\n10 = 11 if burrowed\n[upgrade.6.level.1]\nunits = 2\n"));
+    check(order("[sound_remaps]\n20 = 21 if hitpoints < 50\n") == "10 20o 20 30 5 6 ", "mission settings: another condition is one more row", order("[sound_remaps]\n20 = 21 if hitpoints < 50\n"));
+    check(missionText(rows, "[sound_remaps]\n20 = 1\n").blocks.size() == 4 && missionText(rows, "[sound_remaps]\n20 = 1\n20 = 2 if hitpoints < 50\n").blocks.size() == 5, "mission settings: a later condition brings the mod's back");
+    const std::string tips = "[status_screen.armor]\nunits = 1\ntext = A\ncondition = hitpoints > 10\n[status_screen.armor]\nunits = 2\ntext = B\n";
+    const MissionText tip = missionText(tips, "[status_screen.armor]\nunits = 1\ntext = A\ncondition = hitpoints > 11\n");
+    check(tip.blocks.size() == 2 && tip.place.at(0) == 0, "mission settings: a changed tooltip with a condition stays where it is");
+    check(withoutLineAndEmpty("[timers]\nstim = 1\n[sound_remaps]\n1 = 2\n", 3) == "[timers]\nstim = 1\n" && withoutLineAndEmpty("[sound_remaps]\n; mine\n1 = 2\n", 2) == "[sound_remaps]\n; mine\n", "mission settings: no empty section stays");
+    if (const char* from = std::getenv("MTL_MAPS"))  // (a folder with mods: each mission's file is written back as it is)
+        for (const auto& e : fs::recursive_directory_iterator(from)) {
+            std::string low = e.path().filename().string(), own, theirs;
+            for (char& ch : low) ch = char(std::tolower(uint8_t(ch)));
+            if (low != "mtl_map.ini" || !readText(e.path(), own)) continue;
+            for (fs::path up = e.path().parent_path(); up != fs::path(from) && theirs.empty(); up = up.parent_path()) readText(up / "samase" / "mtl.ini", theirs);
+            const MissionText t = missionText(theirs, own);
+            const std::string set = missionOf(t, withMissionValue(theirs, t.text, "supplies", "zerg_max", "20")), back = missionOf(missionText(theirs, set), withMissionValue(theirs, missionText(theirs, set).text, "supplies", "zerg_max", std::nullopt));
+            const auto problems = checkSettings(own);
+            const bool same = missionOf(t, t.text) == own, kept = set.starts_with(own) && back.starts_with(own) && back.find_first_not_of("\r\n", own.size()) == back.npos;  // (an empty line can stay)
+            check(same && kept && problems.empty(), "a mission's file stays: " + std::to_string(own.size()) + " bytes, " + std::to_string(missionChanges(theirs, own).size()) + " changes", problems.empty() ? same && kept ? "" : "it has other bytes after a change and its Reset" : std::to_string(problems[0].line) + ": " + problems[0].text);
+        }
+    // The list of changes.
+    const auto c = missionChanges(mod, "[timers]\nstim = 24\nunit_deaths = 1: 2\n[aura]\nsource_unit = 3\nradius = 1\naffected_players = 1\n[sound_remaps]\n10 = 0\n[upgrade.1.level.1]\nunits = 0\n[upgrade.1.level.2]\nunits = 0\n");
+    check(c.size() == 5 && c[0].key == "stim" && c[0].was == "500" && c[0].now == "24" && c[0].line == 1 && c[1].key == "unit_deaths" && !c[1].was && c[2].section == "aura" && c[3].was == "11" && c[4].section == "upgrade.1.level.1" && !c[4].was, "mission settings: the changes");
+}
+
 // More missions than the game has (SCR-280 to SCR-282): new entries in arr\mapdata.dat, for a mod with each form of it; and cinematics (SCR-283).
 static void moreMissions(const fs::path& scratch, const GameData& game) {
     using K = CampaignMission::Kind;
@@ -929,6 +1014,7 @@ static void missionMaps(const fs::path& scratch, const GameData& game) {
 }
 
 int main(int argc, char** argv) {
+    missionSettings();
     if (argc < 2) return std::fprintf(stderr, "usage: game_mod_test <scratch dir> [install dir]\n"), 2;
     std::setvbuf(stdout, nullptr, _IONBF, 0);
     // A new folder for each run: nothing is deleted.
@@ -1310,7 +1396,7 @@ int main(int argc, char** argv) {
         }
         mod_expr::run();
         for (const mp::Setting& s : mp::settings()) {
-            const std::string v = s.type == mp::SettingType::Switch ? "true" : s.type == mp::SettingType::Color ? "(1.0, 0.5, 0.5)" : s.type == mp::SettingType::Number ? "5" : std::string(s.key) == "can_rally" ? "1, 2" : std::string(s.key) == "default_order" ? "ground:6, unit:rclick" : "1: 5";
+            const std::string v = s.type == mp::SettingType::Switch ? "true" : s.type == mp::SettingType::Color ? "(1.0, 0.5, 0.5)" : s.type == mp::SettingType::Number ? "5" : std::string(s.key) == "can_rally" ? "1, 2" : std::string(s.key) == "default_order" ? "ground:6, unit:rclick" : std::string(s.key) == "death" ? "(6, 127)" : std::string(s.key) == "config_death" ? "101" : "1: 5";
             check(mp::valueProblem(s, v).empty() && !mp::valueProblem(s, "x").empty(), std::string("mtl: a setting of the list: ") + s.key);
         }
         Bytes isc;

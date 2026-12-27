@@ -32,7 +32,7 @@ void modFilesShow(const std::string& name) { sdlModFilesShow(name); }  // (the M
 void modFilesForget(const stardraft::GameMod* mod) {
     if (mod && samePath(gModFiles.folder, mod->folder())) gSdlModFiles.forget();
     if (mod && samePath(gModScreens.folder, mod->folder())) gSdlModScreens.forget();
-    if (mod) modRowsForget(mod->folder());
+    if (mod) modRowsForget(mod->folder()), gModMission.forget(mod->folder());
     if (mod) modLanguageForget(mod->folder());
 }
 void modCampaignCommand(int id) { gSdlModCampaign.command(id), gSdlModCampaign.invalidate(); }

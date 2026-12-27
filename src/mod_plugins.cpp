@@ -209,6 +209,8 @@ const std::vector<Setting>& settings() {
         {"lighting", "start", T::Color, "Lighting", "Start color", "(1.0, 1.0, 1.0)"},
         {"lighting", "end", T::Color, "Lighting", "End color", "(1.0, 1.0, 1.0)"},
         {"lighting", "cycle", T::Number, "Lighting", "Cycle frames", "0"},
+        {"lighting", "death", T::Text, "Lighting", "Cycle by deaths", "(player, unit)"},
+        {"lighting", "config_death", T::Text, "Lighting", "Trigger control", "unit"},
         {"menu", "always_bw", T::Switch, "Program", "Always Brood War", ""},
         {"render", "dont_override_shaders", T::Switch, "Program", "Keep game shaders", ""},
     };
@@ -782,6 +784,12 @@ std::string withLineValue(const std::string& ini, int line, const std::string& v
     setLine(lines, size_t(line), lines[size_t(line)].substr(0, eq) + "= " + value);
     return join(lines);
 }
+std::string withLine(const std::string& ini, int line, const std::string& key, const std::string& value) {
+    auto lines = linesOf(ini);
+    if (line < 0 || size_t(line) >= lines.size()) return ini;
+    setLine(lines, size_t(line), key + " = " + value);
+    return join(lines);
+}
 std::string withoutLine(const std::string& ini, int line) {
     auto lines = linesOf(ini);
     if (line < 0 || size_t(line) >= lines.size()) return ini;
@@ -938,6 +946,259 @@ std::vector<Problem> checkSettings(const std::string& ini) {
     }
     finish();
     std::stable_sort(out.begin(), out.end(), [](const Problem& a, const Problem& b) { return a.line < b.line; });
+    return out;
+}
+
+// --- The settings of a mission -----------------------------------------------------------------------------------
+
+namespace {
+constexpr const char* kMark = ";\x01";  // the first and the last line of what missionText adds: no text has it
+long long intOf(const std::string& t) { return number(t, k32) ? std::strtoll(t.c_str(), nullptr, t.starts_with("0x") ? 16 : 10) : -1; }
+bool on(const std::optional<std::string>& v) { return v && (*v == "true" || *v == "True" || *v == "1" || *v == "y" || *v == "Y"); }
+std::optional<SettingSection> lastOf(const std::string& ini, const std::string& name) {  // (mtl takes the last [lighting] as a whole)
+    std::optional<SettingSection> out;
+    for (SettingSection& s : sections(ini))
+        if (s.name == name) out = std::move(s);
+    return out;
+}
+std::map<std::string, std::string> valuesOf(const std::optional<SettingSection>& s) {
+    std::map<std::string, std::string> out;
+    if (s)
+        for (const SettingLine& l : s->lines) out[l.key] = l.value;
+    return out;
+}
+long long upgradeOf(const std::string& section) {  // (-1: no upgrade)
+    const auto t = split(section, '.');
+    return t.size() >= 4 && t[0] == "upgrade" ? intOf(t[1]) : -1;
+}
+bool remaps(const std::string& section) { return section == "sound_remaps" || section == "info_message_remaps"; }
+bool conditional(const std::string& remap) { return remap.find_first_of(" \t") != std::string::npos; }
+// The tooltip `a` of the mission shows in place of the mod's `b`.
+bool replaces(const SettingSection& a, const SettingSection& b) {
+    if (a.name != b.name) return false;
+    const auto x = valuesOf(a), y = valuesOf(b);
+    if (x.count("condition") || y.count("condition")) return false;
+    const auto of = [](const auto& v, const char* key) {
+        std::set<long long> out;
+        if (const auto it = v.find(key); it != v.end())
+            for (const std::string& t : split(it->second, ',')) out.insert(intOf(t));
+        return out;
+    };
+    for (const char* key : {"units", "weapons"}) {
+        const auto xs = of(x, key), ys = of(y, key);
+        if (xs.empty() != ys.empty() || !std::includes(xs.begin(), xs.end(), ys.begin(), ys.end())) return false;
+    }
+    return true;
+}
+// Takes out the section `k` when it has nothing, no comment too.
+std::string withoutEmpty(const std::string& ini, size_t k) {
+    const auto all = sections(ini);
+    const auto lines = linesOf(ini);
+    if (k >= all.size() || !all[k].lines.empty()) return ini;
+    for (size_t n = size_t(all[k].line) + 1; n < lines.size() && iniLine(lines[n]).kind != IniLine::Section && !lines[n].starts_with(kMark); ++n)
+        if (!trim(lines[n]).empty()) return ini;
+    return withoutSection(ini, all[k]);
+}
+std::string withoutValue(const std::string& ini, const std::string& section, const std::string& key) {
+    const auto before = sections(ini);
+    std::string out = withValue(ini, section, key, std::nullopt);
+    for (size_t k = before.size(); k-- > 0;)
+        if (before[k].name == section && std::any_of(before[k].lines.begin(), before[k].lines.end(), [&](const SettingLine& l) { return l.key == key; })) out = withoutEmpty(out, k);
+    return out;
+}
+std::string conditionOf(const std::string& remap) { return conditional(remap) ? trim(std::string_view(remap).substr(remap.find_first_of(" \t"))) : ""; }
+bool sameSource(const SettingLine& a, const SettingLine& b) { return a.key == b.key || (intOf(a.key) >= 0 && intOf(a.key) == intOf(b.key)); }
+// The mod's row `b` for a sound or a message does not count with these sections of the mission. In mtl a row without a condition ends all rows
+// before it, a later one with a condition brings back the ones that have one, and the latest that is true counts.
+bool ended(const std::vector<SettingSection>& ours, const std::string& section, const SettingLine& b) {
+    bool any = false, simple = false;
+    for (const SettingSection& s : ours)
+        for (const SettingLine& a : s.name == section ? s.lines : std::vector<SettingLine>{}) {
+            if (!sameSource(a, b)) continue;
+            if (conditional(a.value) && conditionOf(a.value) == conditionOf(b.value)) return true;
+            any = true, simple = !conditional(a.value);
+        }
+    return any && (simple || !conditional(b.value));
+}
+}  // namespace
+
+std::string withoutLineAndEmpty(const std::string& ini, int line) {
+    const auto before = sections(ini);
+    std::string out = withoutLine(ini, line);
+    for (size_t k = before.size(); k-- > 0;)
+        if (std::any_of(before[k].lines.begin(), before[k].lines.end(), [&](const SettingLine& l) { return l.line == line; })) out = withoutEmpty(out, k);
+    return out;
+}
+
+std::string missionSettingsName(const std::string& map) {
+    const std::string end = "\\staredit\\scenario.chk";
+    std::string low = map;
+    for (char& c : low) c = char(std::tolower(uint8_t(c)));
+    return (low.ends_with(end) ? map.substr(0, map.size() - end.size()) : map.substr(0, map.find_last_of('\\'))) + "\\samase\\mtl_map.ini";
+}
+bool missionTakes(const std::string& mod, const std::string& section, const std::string& key) {
+    if (section == "render" || section == "menu" || section == "map") return false;
+    if (section == "rally") return !value(mod, "rally", "can_rally").value_or("").empty();
+    if (section.starts_with("status_screen") || key.starts_with("tooltip_") || key.starts_with("force_stat_txt")) {  // (mtl changes the tooltips of the game only then)
+        const auto all = sections(mod);
+        return on(value(mod, "buttons", "tooltip_half_supply")) || on(value(mod, "buttons", "force_stat_txt_tooltips")) ||
+               std::any_of(all.begin(), all.end(), [](const SettingSection& s) { return s.name.starts_with("status_screen"); });
+    }
+    return true;
+}
+MissionValue missionValue(const std::string& mod, const std::string& mission, const std::string& section, const std::string& key) {
+    if (section != "lighting") {
+        if (auto v = value(mission, section, key)) return {std::move(v), true};
+        return {value(mod, section, key), false};
+    }
+    const auto m = lastOf(mod, section), o = lastOf(mission, section);
+    const auto theirs = valuesOf(m), ours = valuesOf(o);
+    const auto of = [&](const auto& v) { return v.count(key) ? std::optional<std::string>(v.at(key)) : std::nullopt; };
+    if (!o) return {of(theirs), false};
+    return {of(ours), of(ours) != of(theirs)};
+}
+std::string withMissionValue(const std::string& mod, const std::string& mission, const std::string& section, const std::string& key, const std::optional<std::string>& v) {
+    if (section != "lighting") return v ? withValue(mission, section, key, v) : withoutValue(mission, section, key);
+    const auto m = lastOf(mod, section), o = lastOf(mission, section);
+    const auto theirs = valuesOf(m);
+    const std::optional<std::string> now = v ? v : theirs.count(key) ? std::optional(theirs.at(key)) : std::nullopt;
+    if (!o) {
+        if (!v) return mission;
+        std::vector<std::pair<std::string, std::string>> all;
+        for (const SettingLine& l : m ? m->lines : std::vector<SettingLine>{})
+            if (l.key != key) all.push_back({l.key, l.value});
+        all.push_back({key, *v});
+        return withNewSection(mission, section, all);
+    }
+    std::string out = mission;
+    int line = -1;
+    for (const SettingLine& l : o->lines)
+        if (l.key == key) line = l.line;
+    if (now) out = line < 0 ? withNewLine(out, *o, key, *now) : withLineValue(out, line, *now);
+    else
+        for (size_t k = o->lines.size(); k-- > 0;)
+            if (o->lines[k].key == key) out = withoutLine(out, o->lines[k].line);
+    const auto after = lastOf(out, section);
+    const auto all = sections(out);
+    if (!v && valuesOf(after) == theirs && std::count_if(all.begin(), all.end(), [](const SettingSection& s) { return s.name == "lighting"; }) == 1) out = withoutSection(out, *after);
+    return out;
+}
+
+MissionText missionText(const std::string& mod, const std::string& mission) {
+    MissionText out{mission, 0, {}, mission, {}};
+    const auto theirs = sections(mod), ours = sections(mission);
+    const std::string nl(newline(mission));
+    if (mission.find(kMark) != std::string::npos || !checkSettings(mission).empty()) return out.own = 1 << 30, out;
+    if (!out.text.empty() && out.text.back() != '\n') out.text += nl;
+    out.own = int(linesOf(out.text).size());
+    const auto add = [&](const std::string& what) {
+        const std::string mark = kMark + std::to_string(out.blocks.size());
+        out.blocks.push_back(mark + "a" + nl + what + mark + "b" + nl);
+        out.text += out.blocks.back();
+    };
+    const auto textOf = [&](const SettingSection& s) {
+        std::string t = "[" + s.name + "]" + nl;
+        for (const SettingLine& l : s.lines) t += l.key + " = " + l.value + nl;
+        return t;
+    };
+    std::set<long long> done;
+    for (const SettingSection& s : ours) done.insert(upgradeOf(s.name));
+    for (const SettingSection& s : theirs) {
+        if (const long long id = upgradeOf(s.name); id >= 0 && done.insert(id).second) {
+            std::string all;
+            for (const SettingSection& t : theirs)
+                if (upgradeOf(t.name) == id) all += (all.empty() ? "" : nl) + textOf(t);
+            add(all);
+        } else if (s.name.starts_with("status_screen")) {
+            if (std::none_of(ours.begin(), ours.end(), [&](const SettingSection& o) { return replaces(o, s); })) add(textOf(s));
+        } else if (remaps(s.name)) {
+            for (const SettingLine& l : s.lines) {
+                if (!ended(ours, s.name, l)) add(textOf({s.name, 0, {l}}));
+            }
+        }
+    }
+    // The order in the lists: the mod's, then what only the mission has.
+    const int none = 1 << 29;
+    for (const SettingSection& s : sections(out.text)) {
+        const auto first = [&](auto&& same) {
+            const auto i = std::find_if(theirs.begin(), theirs.end(), same);
+            return i == theirs.end() ? none + s.line : i->line;
+        };
+        if (const long long id = upgradeOf(s.name); id >= 0) out.place[s.line] = first([&](const SettingSection& t) { return upgradeOf(t.name) == id; });
+        if (s.name.starts_with("status_screen")) {
+            const auto mine = valuesOf(s);
+            int best = 0, at = none + s.line;
+            for (const SettingSection& t : theirs) {
+                if (t.name != s.name) continue;
+                const auto its = valuesOf(t);
+                int like = mine == its ? 100 : replaces(s, t) ? 50 : 0;
+                for (const auto& [key, value] : mine) like += its.count(key) && its.at(key) == value;
+                if (like > best) best = like, at = t.line;
+            }
+            out.place[s.line] = at;
+        }
+        for (const SettingLine& l : remaps(s.name) ? s.lines : std::vector<SettingLine>{}) {
+            int best = 0, at = none + l.line;
+            const auto to = [](const std::string& v) { return v.substr(0, v.find_first_of(" \t")); };
+            for (const SettingSection& t : theirs)
+                for (const SettingLine& k : t.lines) {
+                    if (t.name != s.name || !sameSource(l, k)) continue;
+                    const int like = l.value == k.value ? 4 : conditionOf(l.value) == conditionOf(k.value) ? 3 : to(l.value) == to(k.value) ? 2 : 1;
+                    if (like > best) best = like, at = k.line;
+                }
+            out.place[l.line] = at;
+        }
+    }
+    return out;
+}
+std::string missionOf(const MissionText& was, const std::string& now) {
+    std::string out = now;
+    for (const std::string& b : was.blocks)
+        if (const size_t at = out.find(b); at != std::string::npos) out.erase(at, b.size());
+    std::vector<std::string> lines = linesOf(out), kept;  // (the marks of the changed ones; an empty line stays before each)
+    for (size_t k = 0; k < lines.size(); ++k) {
+        if (!lines[k].starts_with(kMark)) kept.push_back(lines[k]);
+        else if (trim(lines[k]).ends_with("a") && !kept.empty() && !trim(kept.back()).empty()) kept.push_back(std::string(newline(was.mission)));
+    }
+    out = join(kept);
+    if (!was.mission.empty() && was.mission.back() != '\n' && out == was.mission + std::string(newline(was.mission))) return was.mission;
+    if (trim(was.mission).empty())  // (the first section)
+        while (out.starts_with('\n') || out.starts_with("\r\n")) out.erase(0, out[0] == '\r' ? 2 : 1);
+    return out;
+}
+
+std::vector<MissionChange> missionChanges(const std::string& mod, const std::string& mission) {
+    std::vector<MissionChange> out;
+    const auto theirs = sections(mod), ours = sections(mission);
+    const auto simple = [](const std::string& section, const std::string& key) {
+        return std::any_of(settings().begin(), settings().end(), [&](const Setting& s) { return section == s.section && key == s.key && key != "unit_deaths"; });
+    };
+    for (const Setting& s : settings()) {
+        if (!simple(s.section, s.key)) continue;
+        const MissionValue v = missionValue(mod, mission, s.section, s.key);
+        if (!v.own) continue;
+        MissionChange c{s.section, s.key, missionValue(mod, "", s.section, s.key).value, v.value, 0};
+        for (const SettingSection& o : ours)
+            if (o.name == s.section) {
+                c.line = o.line;
+                for (const SettingLine& l : o.lines)
+                    if (l.key == s.key) c.line = l.line;
+            }
+        out.push_back(std::move(c));
+    }
+    std::set<long long> done;
+    for (const SettingSection& s : ours) {
+        if (const long long id = upgradeOf(s.name); id >= 0) {
+            if (!done.insert(id).second) continue;
+            const bool has = std::any_of(theirs.begin(), theirs.end(), [&](const SettingSection& t) { return upgradeOf(t.name) == id; });
+            out.push_back({s.name, "", has ? std::optional<std::string>("") : std::nullopt, "", s.line});
+        } else if (s.name == "aura" || s.name.starts_with("status_screen")) {
+            out.push_back({s.name, "", std::nullopt, valuesOf(s)[s.name == "aura" ? "source_unit" : "text"], s.line});
+        } else {
+            for (const SettingLine& l : s.lines)
+                if (!simple(s.name, l.key)) out.push_back({s.name, l.key, l.key == "unit_deaths" || l.key == "bunker_unit" ? std::nullopt : value(mod, s.name, l.key), l.value, l.line});
+        }
+    }
     return out;
 }
 
