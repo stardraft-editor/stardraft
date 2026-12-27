@@ -535,7 +535,7 @@ Users: modders (STRATEGY.md, STR-3).
   `FADESPEED` is not known (the game's files have 100 only), and `rez\pre_mission.txt` comes from a released mod.
 
 - Tried in the game (1.23.10, Samase 0.10.28), on the main menu: without a button of the game (ID 16) or a text (ID 9) the game crashes when the screen opens. The same control without `WS_VISIBLE` is fine. An added control with a free ID below 0 is fine and
-  shows. An added button with the ID of the game's button, and without the game's own, does its job (it opened the credits). So do a copy of Exit (ID 2) with its parts, and a plain button with that ID and no parts: both exit. Not tried: the other screens and types, a missing control with an ID below 0, a plain button for the other buttons with parts, a button with only some of the parts, and a control of another type with the ID.
+  shows. An added button with the ID of the game's button, and without the game's own, does its job (it opened the credits). So do a copy of Exit (ID 2) with its parts, and a plain button with that ID and no parts: both exit. Plain buttons for Single Player (3) and Multiplayer (4) work too. The game hides the other Single Player button (21) by itself, also a plain one in its place. Not tried: the other screens and types, a missing control with an ID below 0, a button with only some of the parts, and a control of another type with the ID.
 - Not tried in the game: which text size and plate the game has for each screen.
 
 - Not tried in the game: a file in the long form that StarDraft wrote. It follows aise's source and the files of released mods.
