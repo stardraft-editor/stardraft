@@ -1,7 +1,7 @@
 // Map notes (docs/spec/map-objects.md, "Map notes"; the file and the geometry: stardraft/map_notes.h): lines, shapes and
 // texts over the terrain, to plan the map. The Notes mode's tools draw, erase, select and move them; the notes show in
 // every mode (View > Map content > Notes). A change is one undo step (the notes are a file of the map's archive). The
-// brush, the shapes and the eraser repeat with the symmetry, as terrain does; a text does not. The panel with the color,
+// brush, the shapes and the Erase brush repeat with the symmetry, as terrain does; a text does not. The panel with the color,
 // the thickness and the text's look: core/views_notes.inc. The text is typed in a field on the map (sdl_notes.inc).
 
 // What the next note gets (kept in the settings: core/app_settings.inc).
@@ -123,7 +123,7 @@ bool notesWaiting() { return gNotes.waiting; }
 bool notesReady() {
     if (!notesSync()) return false;
     if (gNotes.waiting) appState().ed->archiveFile(kMapNotesFile), notesSync();
-    if (!gNotes.readable) setMessage(L"A newer version of StarDraft 2 made these notes, so they cannot be changed here");
+    if (!gNotes.readable) setMessage(tr(L"Could not change the notes. A newer version of StarDraft 2 made them."));
     return gNotes.readable;
 }
 
@@ -150,7 +150,13 @@ void notesStore(const std::wstring& message, int join = 0) {
     notesPanelChanged();
     shellMenusChanged();
 }
-std::wstring notesCount(size_t n) { return std::to_wstring(n) + (n == 1 ? L" note" : L" notes"); }
+// What was done with `n` notes ("Moved 3 notes"): the text for one note, the text for more (with %d).
+std::wstring notesSaid(const wchar_t* one, const wchar_t* many, size_t n) {
+    wchar_t buf[128];
+    std::swprintf(buf, 128, tr(n == 1 ? one : many), int(n));
+    return buf;
+}
+void notesFull() { setMessage(notesSaid(L"A map has at most %d note", L"A map has at most %d notes", MapNotes::kMaxNotes)); }
 
 // The notes as the map has them again (a gesture that stops changes nothing).
 void notesRevert() {
@@ -216,11 +222,11 @@ std::vector<MapNote> notesCopies(const MapNote& n) {
     return out;
 }
 void notesAddStroke(MapNote n, const wchar_t* message) {
-    if (gNotes.notes.items.size() + 64 > MapNotes::kMaxNotes) return setMessage(L"This map has the most notes that are possible");
+    if (gNotes.notes.items.size() + 64 > MapNotes::kMaxNotes) return notesFull();
     if (n.pts.size() > MapNotes::kMaxPoints) n.pts.resize(MapNotes::kMaxPoints);
     for (MapNote& c : notesCopies(n)) gNotes.notes.items.push_back(std::move(c));
     gNotes.selected.clear();
-    notesStore(message);
+    notesStore(tr(message));
 }
 
 // The eraser at a map point, and at its symmetric places (texts: only under the mouse).
@@ -305,12 +311,12 @@ void notesEditDone(const std::wstring& typed) {
     if (index >= 0 && items[size_t(index)] == n) return void(gNotes.selected = {index});
     if (blank) {
         items.erase(items.begin() + index);
-        return notesStore(L"Deleted the text");
+        return notesStore(tr(L"Deleted the text"));
     }
     if (index < 0) items.push_back(std::move(n));
     else items[size_t(index)] = std::move(n);
     gNotes.selected = {index < 0 ? int(items.size()) - 1 : index};
-    notesStore(index < 0 ? L"Added the text" : L"Changed the text");
+    notesStore(tr(index < 0 ? L"Added the text" : L"Changed the text"));
 }
 
 // --- The mouse --------------------------------------------------------------------------------------------------------
@@ -330,7 +336,7 @@ void notesDown(AppState& app, float x, float y, unsigned mods) {
             const auto [fx, fy] = gNotes.corners.front();
             if (gNotes.corners.size() > 2 && std::hypot(float(fx) - x, float(fy) - y) * app.zoom < 8) return void(notesPolygonClose());
             if (shift) q = shapeSnap(gNotes.corners.back(), p);
-        } else setMessage(L"Polygon: click to add points. Double-click or press Enter to close it. Hold Shift to lock the angle.");
+        } else setMessage(tr(L"Polygon: click to add points. Double-click to close the polygon."));
         if (gNotes.corners.empty() || gNotes.corners.back() != q) gNotes.corners.push_back(q);
         gNotes.toX = float(q.first), gNotes.toY = float(q.second);
         return;
@@ -424,7 +430,7 @@ std::pair<int, int> notesOffset() {
 void notesMoveSelected(int dx, int dy, int join = 0) {
     if ((!dx && !dy) || gNotes.selected.empty()) return;
     for (int i : gNotes.selected) moveNote(gNotes.notes.items[size_t(i)], dx, dy);
-    notesStore(L"Moved " + notesCount(gNotes.selected.size()), join);
+    notesStore(notesSaid(L"Moved %d note", L"Moved %d notes", gNotes.selected.size()), join);
 }
 void notesUp(AppState& app) {
     app.drag = Drag::None, app.dirty = true;
@@ -439,9 +445,9 @@ void notesUp(AppState& app) {
         if (!any || (tool == NContour && n.pts.size() < 3)) return;
         if (tool == NBrush || tool == NContour) n.pts = simplifyLine(n.pts, std::clamp(0.7 / std::max(0.05f, app.zoom), 0.6, 6.0));
         if (tool == NLine && n.pts.size() == 2 && n.pts[0] == n.pts[1]) n.pts.pop_back();  // (a click: a dot)
-        notesAddStroke(std::move(n), tool == NBrush ? L"Drew a line" : tool == NLine ? L"Added the line" : L"Added the shape");
+        notesAddStroke(std::move(n), tool == NBrush || tool == NLine ? L"Added the line" : L"Added the shape");
     } else if (held == NotesHeld::Erase) {
-        if (gNotes.changed) gNotes.selected.clear(), notesStore(L"Deleted notes with the eraser");
+        if (gNotes.changed) gNotes.selected.clear(), notesStore(tr(L"Deleted the notes under the brush"));
     } else if (held == NotesHeld::Move) {
         gNotes.held = held;
         const auto [dx, dy] = notesOffset();
@@ -449,7 +455,7 @@ void notesUp(AppState& app) {
         if (gNotes.moved) notesMoveSelected(dx, dy);
         else if (const int i = gNotes.textUnder; i >= 0 && i < int(gNotes.notes.items.size())) notesEdit(i, gNotes.notes.items[size_t(i)]);
     } else if (held == NotesHeld::Box) {
-        if (!gNotes.selected.empty()) setMessage(L"Selected " + notesCount(gNotes.selected.size()));
+        if (!gNotes.selected.empty()) setMessage(notesSaid(L"Selected %d note", L"Selected %d notes", gNotes.selected.size()));
         notesPanelChanged();
     }
 }
@@ -459,7 +465,7 @@ bool notesPolygonClose() {
     MapNote::Points pts = std::move(gNotes.corners);
     gNotes.corners.clear();
     appState().dirty = true;
-    if (pts.size() < 3) return setMessage(L"A polygon needs three points"), true;
+    if (pts.size() < 3) return setMessage(tr(L"A polygon has at least 3 points")), true;
     notesAddStroke(notesNewStroke(std::move(pts), true, std::clamp(gNotesStyle.fill, 0, 100)), L"Added the shape");
     return true;
 }
@@ -516,19 +522,19 @@ std::vector<MapNote> notesPicked() {
     for (int i : order) out.push_back(gNotes.notes.items[size_t(i)]);
     return out;
 }
-void notesDelete(const wchar_t* verb = L"Deleted ") {
+void notesDelete(const wchar_t* one = L"Deleted %d note", const wchar_t* many = L"Deleted %d notes") {
     if (gNotes.selected.empty() || !notesReady()) return;
     std::vector<MapNote> kept;
     for (int i = 0; i < int(gNotes.notes.items.size()); ++i)
         if (!notesSelected(i)) kept.push_back(std::move(gNotes.notes.items[size_t(i)]));
     const size_t n = gNotes.selected.size();
     gNotes.notes.items = std::move(kept), gNotes.selected.clear();
-    notesStore(verb + notesCount(n));
+    notesStore(notesSaid(one, many, n));
 }
 // Copies go on the map and are selected. (cx, cy): the middle of them; none: 32 pixels right and down.
-void notesPut(std::vector<MapNote> add, const std::pair<int, int>* middle, const wchar_t* verb) {
+void notesPut(std::vector<MapNote> add, const std::pair<int, int>* middle, const wchar_t* one, const wchar_t* many) {
     if (add.empty() || !notesReady()) return;
-    if (gNotes.notes.items.size() + add.size() > MapNotes::kMaxNotes) return setMessage(L"This map has the most notes that are possible");
+    if (gNotes.notes.items.size() + add.size() > MapNotes::kMaxNotes) return notesFull();
     int dx = 32, dy = 32;
     if (middle) {
         NoteBox all = noteBox(add.front());
@@ -544,7 +550,7 @@ void notesPut(std::vector<MapNote> add, const std::pair<int, int>* middle, const
         gNotes.selected.push_back(int(gNotes.notes.items.size()));
         gNotes.notes.items.push_back(std::move(n));
     }
-    notesStore(verb + notesCount(gNotes.selected.size()));
+    notesStore(notesSaid(one, many, gNotes.selected.size()));
 }
 bool notesCommand(int id) {
     AppState& app = appState();
@@ -556,10 +562,10 @@ bool notesCommand(int id) {
     case ID_EDIT_DELETE: notesDelete(); break;
     case ID_EDIT_CUT:
     case ID_EDIT_COPY:
-        if (gNotes.selected.empty()) return setMessage(L"Select notes to copy first"), true;
+        if (gNotes.selected.empty()) return setMessage(tr(L"Select the notes to copy first")), true;
         gNotesClip = notesPicked();
-        if (id == ID_EDIT_CUT) notesDelete(L"Cut ");
-        else setMessage(L"Copied " + notesCount(gNotesClip.size()));
+        if (id == ID_EDIT_CUT) notesDelete(L"Cut %d note", L"Cut %d notes");
+        else setMessage(notesSaid(L"Copied %d note", L"Copied %d notes", gNotesClip.size()));
         break;
     case ID_EDIT_PASTE: {
         std::pair<int, int> at;
@@ -569,16 +575,16 @@ bool notesCommand(int id) {
             at = notesPoint(x, y);
         }
         if (!inSelection() && !gNotesClip.empty()) enterSelection();  // (the pasted notes are selected: a drag moves them)
-        notesPut(gNotesClip, app.mouseIn ? &at : nullptr, L"Pasted ");
+        notesPut(gNotesClip, app.mouseIn ? &at : nullptr, L"Pasted %d note", L"Pasted %d notes");
         break;
     }
-    case ID_EDIT_DUPLICATE: notesPut(notesPicked(), nullptr, L"Duplicated "); break;
+    case ID_EDIT_DUPLICATE: notesPut(notesPicked(), nullptr, L"Duplicated %d note", L"Duplicated %d notes"); break;
     case ID_EDIT_RENAME: notesEnter(); break;
     case ID_EDIT_SELECTALL:
         if (!inSelection()) enterSelection();
         gNotes.selected.clear();
         for (int i = 0; i < int(gNotes.notes.items.size()); ++i) gNotes.selected.push_back(i);
-        setMessage(L"Selected " + notesCount(gNotes.selected.size()));
+        setMessage(notesSaid(L"Selected %d note", L"Selected %d notes", gNotes.selected.size()));
         app.dirty = true;
         notesPanelChanged();
         break;
@@ -618,7 +624,7 @@ void notesSetStyle(NotesPart part, int value) {
             apply(n);
             any = any || !(n == was);
         }
-        if (any) notesStore(L"Changed " + notesCount(gNotes.selected.size()), 1 + int(part));
+        if (any) notesStore(notesSaid(L"Changed %d note", L"Changed %d notes", gNotes.selected.size()), 1 + int(part));
     }
     notesPanelChanged();
 }
@@ -630,14 +636,14 @@ bool notesWheel(bool up) {
     int& v = tool == NErase ? gNotesStyle.eraser : tool == NText ? gNotesStyle.textSize : gNotesStyle.width;
     const int step = v < 12 || (v == 12 && !up) ? 1 : v < 40 || (v == 40 && !up) ? 4 : 8;
     notesSetStyle(tool == NText ? NotesPart::TextSize : NotesPart::Width, v + (up ? step : -step));
-    setMessage((tool == NErase ? L"Eraser size " : tool == NText ? L"Text size " : L"Thickness ") + std::to_wstring(v));
+    setMessage(std::wstring(tr(tool == NErase ? L"Brush size" : tool == NText ? L"Text size" : L"Thickness")) + L" " + std::to_wstring(v));
     return true;
 }
 void toggleNotesLayer() {
     gLayers.notes = !gLayers.notes;
     if (gLayers.notes) ++gLayerShows;
     else notesCancel();
-    setMessage(gLayers.notes ? L"The notes show" : L"The notes are hidden (View > Map content shows them again)");
+    setMessage(tr(gLayers.notes ? L"Showed the notes" : L"Hid the notes"));
     shellMenusChanged();
     appState().dirty = true;
     notesPanelChanged();
@@ -646,11 +652,11 @@ void toggleNotesLayer() {
 // Alt+click: the color of the note there is the next one's.
 void notesPickColor(float x, float y) {
     const int hit = notesSync() ? notesAt(x, y) : -1;
-    if (hit < 0) return setMessage(L"Hold Alt and click a note to take its color");
+    if (hit < 0) return setMessage(tr(L"Alt+click a note to use its color"));
     gNotesStyle.color = int(gNotes.notes.items[size_t(hit)].color);
     shellSettingsChanged();
     notesPanelChanged();
-    setMessage(L"Took the note's color");
+    setMessage(tr(L"Selected the note color"));
 }
 // The mode, the tool or the tab changes: the text being typed goes on the map; a line or a shape under way goes.
 void notesFinish() {

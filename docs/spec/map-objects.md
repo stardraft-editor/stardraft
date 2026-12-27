@@ -264,14 +264,14 @@ except that layers are flattened into the sections.
   with the terrain. An export leaves them out, unless "keep in export" is on for the file.
 - OBJ-129: The tools are Select, Brush, Erase, Line, Contour, Polygon, Rectangle, Ellipse and Diamond (each also filled)
   and Text, with the keys and the Shift rules of Terrain's tools. The panel has the color, the thickness, how much of the color is
-  inside a closed shape, and a text's size, card and shadow. They are for the next note and for the selected ones,
-  and stay after StarDraft closes. Alt+click takes the color of a note; Alt+wheel sets the thickness, the eraser's size or the text size.
-- OBJ-130: The lines, the shapes and the eraser repeat with the map's symmetry. Each copy is a note of its own. Texts have
+  inside a closed shape, and a text's size, background and shadow. They are for the next note and for the selected ones,
+  and stay after StarDraft closes. Alt+click uses the color of a note; Alt+wheel sets the thickness, the Erase brush size or the text size.
+- OBJ-130: The lines, the shapes and the Erase brush repeat with the map's symmetry. Each copy is a note of its own. Texts have
   no copies.
 - OBJ-131: Erase cuts the part of a line that is under it. A closed shape becomes an open line, and loses its fill. A
   text that it touches goes.
 - OBJ-132: A text is typed at its place on the map: Enter makes a new line; Esc, Ctrl+Enter or a click on the map ends
-  it. An empty text is deleted. It has a shadow, or a card in its color with black or white letters. Zoomed out, a new text gets
+  it. An empty text is deleted. It has a shadow, or a background in its color with black or white letters. Zoomed out, a new text gets
   a size that is readable at that zoom.
 - OBJ-133: Select picks a note by a click or a box; a drag or the arrow keys move the selected notes. Cut, copy, paste,
   duplicate, delete and Select all work on them; the copied notes can be pasted into another map.

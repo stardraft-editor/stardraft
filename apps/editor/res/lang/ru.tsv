@@ -6484,33 +6484,71 @@ Source	Источник
 &Notes panel	Панель &заметок
 &Notes	&Заметки
 Search notes	Поиск заметок
-Select notes: click or drag a box. Drag them to move them. Double-click a text to change it.	Выбор заметок: щелкните или обведите рамкой. Перетащите, чтобы переместить. Двойной щелчок по тексту изменяет его.
 Brush: draw a line	Кисть: рисует линию
-Erase: drag over notes. A line loses the part under the eraser.	Ластик: проведите по заметкам. Линия теряет часть под ластиком.
-Line: drag from its start to its end. Hold Shift to lock the angle.	Линия: ведите от начала до конца. Удерживайте Shift, чтобы закрепить угол.
-Contour: draw a closed shape. The release closes it.	Контур: нарисуйте замкнутую фигуру. Отпускание кнопки замыкает ее.
-Polygon: click to add points. Double-click or press Enter to close it.	Многоугольник: щелкайте, чтобы добавить точки. Двойной щелчок или Enter замыкает его.
 Rectangle: drag from corner to corner. Hold Shift for a square.	Прямоугольник: ведите от угла до угла. С Shift получается квадрат.
 Ellipse: drag from corner to corner. Hold Shift for a circle.	Эллипс: ведите от угла до угла. С Shift получается круг.
 Filled ellipse: drag from corner to corner. Hold Shift for a circle.	Закрашенный эллипс: ведите от угла до угла. С Shift получается круг.
 Diamond: drag from corner to corner. Hold Shift for equal sides.	Ромб: ведите от угла до угла. С Shift стороны равны.
 Filled diamond: drag from corner to corner. Hold Shift for equal sides.	Закрашенный ромб: ведите от угла до угла. С Shift стороны равны.
-Text: click the map and type. Click a text to change it, drag it to move it.	Текст: щелкните по карте и пишите. Щелчок по тексту изменяет его, перетаскивание перемещает.
-New text or change text	Новый текст или правка
 Move text	Переместить текст
 Remove last point	Убрать последнюю точку
-Eraser size	Размер ластика
 Thickness	Толщина
-Take a note's color	Взять цвет заметки
 Text size	Размер текста
-Text on a card	Текст на карточке
 Text shadow	Тень текста
 Show notes	Показать заметки
 Dark gray	Темно-серый
 Dark red	Темно-красный
 Dark blue	Темно-синий
 Dark green	Темно-зеленый
-How much color is inside a closed shape	Сколько цвета внутри замкнутой фигуры
-The height of a text's letters, in map pixels	Высота букв в пикселях карты
-The eraser's size, in map pixels (Alt+wheel on the map)	Размер ластика в пикселях карты (Alt+колесо на карте)
-The line's thickness, in map pixels (Alt+wheel on the map)	Толщина линии в пикселях карты (Alt+колесо на карте)
+Select notes: click or drag a box. Drag notes to move them.	Выбор заметок: щелкните или обведите рамкой. Перетащите заметки, чтобы переместить их.
+Erase: drag over notes to delete the parts under the brush	Стирание: проведите по заметкам, чтобы удалить части под кистью
+Line: drag from the start to the end. Hold Shift to lock the angle.	Линия: ведите от начала до конца. Удерживайте Shift, чтобы закрепить угол.
+Contour: drag to draw a shape. The release closes the shape.	Контур: ведите, чтобы нарисовать фигуру. Отпускание кнопки замыкает фигуру.
+Polygon: click to add points. Double-click to close the polygon.	Многоугольник: щелкайте, чтобы добавить точки. Двойной щелчок замыкает многоугольник.
+Text: click the map to add a text. Click a text to edit it.	Текст: щелкните по карте, чтобы добавить текст. Щелкните по тексту, чтобы изменить его.
+Add or edit text	Добавить или изменить текст
+Edit text	Изменить текст
+Use this color	Использовать этот цвет
+Text background	Фон текста
+The opacity of the color inside a closed shape	Непрозрачность цвета внутри замкнутой фигуры
+The letter height, in map pixels	Высота букв в пикселях карты
+The brush width, in map pixels (Alt+wheel)	Ширина кисти в пикселях карты (Alt+колесо)
+The line thickness, in map pixels (Alt+wheel)	Толщина линии в пикселях карты (Alt+колесо)
+Could not change the notes. A newer version of StarDraft 2 made them.	Не удалось изменить заметки. Их создала более новая версия StarDraft 2.
+A map has at most %d notes	На карте может быть не более %d заметок
+Added the text	Текст добавлен
+Changed the text	Текст изменен
+Deleted the text	Текст удален
+Added the line	Линия добавлена
+Added the shape	Фигура добавлена
+Deleted the notes under the brush	Заметки под кистью удалены
+A polygon has at least 3 points	У многоугольника не менее 3 точек
+Select the notes to copy first	Сначала выберите заметки для копирования
+Showed the notes	Заметки показаны
+Hid the notes	Заметки скрыты
+Alt+click a note to use its color	Alt+щелчок по заметке, чтобы использовать ее цвет
+Selected the note color	Цвет заметки выбран
+Change the map notes	Изменить заметки карты
+Drawn notes	Нарисованные заметки
+Put the notes panel back in the side bar	Вернуть панель заметок на боковую панель
+Moved the notes panel to its own window	Панель заметок перемещена в отдельное окно
+The notes panel shows in its own window	Панель заметок показана в отдельном окне
+Moved the notes panel back to the side bar	Панель заметок возвращена на боковую панель
+a note	заметка
+ notes	 заметок
+Moved %d note	Перемещено заметок: %d
+Moved %d notes	Перемещено заметок: %d
+Selected %d note	Выбрано заметок: %d
+Selected %d notes	Выбрано заметок: %d
+Deleted %d note	Удалено заметок: %d
+Deleted %d notes	Удалено заметок: %d
+Cut %d note	Вырезано заметок: %d
+Cut %d notes	Вырезано заметок: %d
+Copied %d note	Скопировано заметок: %d
+Copied %d notes	Скопировано заметок: %d
+Pasted %d note	Вставлено заметок: %d
+Pasted %d notes	Вставлено заметок: %d
+Duplicated %d note	Дублировано заметок: %d
+Duplicated %d notes	Дублировано заметок: %d
+Changed %d note	Изменено заметок: %d
+Changed %d notes	Изменено заметок: %d

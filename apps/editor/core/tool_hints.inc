@@ -24,12 +24,12 @@ std::vector<KeyHint> mapKeyHints(const AppState& app) {
     switch (app.mode) {
     case Mode::Notes:  // (core/notes_tool.inc)
         if (tool == NSelect) {
-            add(L"Shift+click", L"Add to selection", draw::kShift);
+            add(L"Shift+click", L"Add to selection", draw::kShift), add(L"Double-click", L"Edit text");
             if (!gNotes.selected.empty()) add(L"Arrows", L"Move"), add(L"Shift+arrows", L"Move 8 pixels", draw::kShift);
             break;
         }
         if (tool == NText) {
-            add(L"Click", L"New text or change text"), add(L"Drag", L"Move text");
+            add(L"Click", L"Add or edit text"), add(L"Drag", L"Move text");
             break;
         }
         if (tool == NLine || tool == NPolygon) add(L"Shift", L"Lock angle", draw::kShift);
@@ -37,8 +37,8 @@ std::vector<KeyHint> mapKeyHints(const AppState& app) {
         else if (tool == NEllipse || tool == NEllipseFill) add(L"Shift", L"Circle", draw::kShift);
         else if (tool == NDiamond || tool == NDiamondFill) add(L"Shift", L"Equal sides", draw::kShift);
         if (tool == NPolygon) add(L"Enter", L"Close polygon"), add(L"Right-click", L"Remove last point");
-        add(L"Alt+wheel", tool == NErase ? L"Eraser size" : L"Thickness", draw::kAlt);
-        if (tool != NErase) add(L"Alt+click", L"Take a note's color", draw::kAlt);
+        add(L"Alt+wheel", tool == NErase ? L"Brush size" : L"Thickness", draw::kAlt);
+        if (tool != NErase) add(L"Alt+click", L"Use this color", draw::kAlt);
         break;
     case Mode::Terrain: {
         const bool tiles = app.terrainRect;  // (Rectangle: tiles; else the terrain brushes)

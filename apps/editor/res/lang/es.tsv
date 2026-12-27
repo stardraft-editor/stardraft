@@ -6484,33 +6484,71 @@ Source	Origen
 &Notes panel	Panel de &notas
 &Notes	&Notas
 Search notes	Buscar notas
-Select notes: click or drag a box. Drag them to move them. Double-click a text to change it.	Seleccionar notas: haz clic o arrastra un recuadro. Arrástralas para moverlas. Haz doble clic en un texto para cambiarlo.
 Brush: draw a line	Pincel: dibuja una línea
-Erase: drag over notes. A line loses the part under the eraser.	Borrar: arrastra sobre las notas. Una línea pierde la parte bajo el borrador.
-Line: drag from its start to its end. Hold Shift to lock the angle.	Línea: arrastra del principio al final. Mantén Mayús para fijar el ángulo.
-Contour: draw a closed shape. The release closes it.	Contorno: dibuja una forma cerrada. Al soltar se cierra.
-Polygon: click to add points. Double-click or press Enter to close it.	Polígono: haz clic para añadir puntos. Doble clic o Intro lo cierra.
 Rectangle: drag from corner to corner. Hold Shift for a square.	Rectángulo: arrastra de esquina a esquina. Con Mayús, un cuadrado.
 Ellipse: drag from corner to corner. Hold Shift for a circle.	Elipse: arrastra de esquina a esquina. Con Mayús, un círculo.
 Filled ellipse: drag from corner to corner. Hold Shift for a circle.	Elipse rellena: arrastra de esquina a esquina. Con Mayús, un círculo.
 Diamond: drag from corner to corner. Hold Shift for equal sides.	Rombo: arrastra de esquina a esquina. Con Mayús, lados iguales.
 Filled diamond: drag from corner to corner. Hold Shift for equal sides.	Rombo relleno: arrastra de esquina a esquina. Con Mayús, lados iguales.
-Text: click the map and type. Click a text to change it, drag it to move it.	Texto: haz clic en el mapa y escribe. Haz clic en un texto para cambiarlo, arrástralo para moverlo.
-New text or change text	Texto nuevo o cambiar texto
 Move text	Mover texto
 Remove last point	Quitar el último punto
-Eraser size	Tamaño del borrador
 Thickness	Grosor
-Take a note's color	Tomar el color de una nota
 Text size	Tamaño del texto
-Text on a card	Texto en una tarjeta
 Text shadow	Sombra del texto
 Show notes	Mostrar notas
 Dark gray	Gris oscuro
 Dark red	Rojo oscuro
 Dark blue	Azul oscuro
 Dark green	Verde oscuro
-How much color is inside a closed shape	Cuánto color hay dentro de una forma cerrada
-The height of a text's letters, in map pixels	La altura de las letras, en píxeles del mapa
-The eraser's size, in map pixels (Alt+wheel on the map)	El tamaño del borrador, en píxeles del mapa (Alt+rueda en el mapa)
-The line's thickness, in map pixels (Alt+wheel on the map)	El grosor de la línea, en píxeles del mapa (Alt+rueda en el mapa)
+Select notes: click or drag a box. Drag notes to move them.	Seleccionar notas: haz clic o arrastra un recuadro. Arrastra las notas para moverlas.
+Erase: drag over notes to delete the parts under the brush	Borrar: arrastra sobre las notas para eliminar las partes bajo el pincel
+Line: drag from the start to the end. Hold Shift to lock the angle.	Línea: arrastra del principio al final. Mantén Mayús para fijar el ángulo.
+Contour: drag to draw a shape. The release closes the shape.	Contorno: arrastra para dibujar una forma. Al soltar se cierra la forma.
+Polygon: click to add points. Double-click to close the polygon.	Polígono: haz clic para añadir puntos. Haz doble clic para cerrar el polígono.
+Text: click the map to add a text. Click a text to edit it.	Texto: haz clic en el mapa para añadir un texto. Haz clic en un texto para editarlo.
+Add or edit text	Añadir o editar texto
+Edit text	Editar texto
+Use this color	Usar este color
+Text background	Fondo del texto
+The opacity of the color inside a closed shape	La opacidad del color dentro de una forma cerrada
+The letter height, in map pixels	La altura de las letras, en píxeles del mapa
+The brush width, in map pixels (Alt+wheel)	El ancho del pincel, en píxeles del mapa (Alt+rueda)
+The line thickness, in map pixels (Alt+wheel)	El grosor de la línea, en píxeles del mapa (Alt+rueda)
+Could not change the notes. A newer version of StarDraft 2 made them.	No se pudieron cambiar las notas. Las creó una versión más reciente de StarDraft 2.
+A map has at most %d notes	Un mapa tiene como máximo %d notas
+Added the text	Texto añadido
+Changed the text	Texto cambiado
+Deleted the text	Texto eliminado
+Added the line	Línea añadida
+Added the shape	Forma añadida
+Deleted the notes under the brush	Notas bajo el pincel eliminadas
+A polygon has at least 3 points	Un polígono tiene al menos 3 puntos
+Select the notes to copy first	Selecciona primero las notas que quieras copiar
+Showed the notes	Notas mostradas
+Hid the notes	Notas ocultadas
+Alt+click a note to use its color	Alt+clic en una nota para usar su color
+Selected the note color	Color de la nota seleccionado
+Change the map notes	Cambiar las notas del mapa
+Drawn notes	Notas dibujadas
+Put the notes panel back in the side bar	Devolver el panel de notas a la barra lateral
+Moved the notes panel to its own window	Panel de notas movido a su propia ventana
+The notes panel shows in its own window	El panel de notas se muestra en su propia ventana
+Moved the notes panel back to the side bar	Panel de notas devuelto a la barra lateral
+a note	una nota
+ notes	 notas
+Moved %d note	%d nota movida
+Moved %d notes	%d notas movidas
+Selected %d note	%d nota seleccionada
+Selected %d notes	%d notas seleccionadas
+Deleted %d note	%d nota eliminada
+Deleted %d notes	%d notas eliminadas
+Cut %d note	%d nota cortada
+Cut %d notes	%d notas cortadas
+Copied %d note	%d nota copiada
+Copied %d notes	%d notas copiadas
+Pasted %d note	%d nota pegada
+Pasted %d notes	%d notas pegadas
+Duplicated %d note	%d nota duplicada
+Duplicated %d notes	%d notas duplicadas
+Changed %d note	%d nota cambiada
+Changed %d notes	%d notas cambiadas

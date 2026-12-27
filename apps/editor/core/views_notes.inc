@@ -37,8 +37,8 @@ public:
         width_.onChange = [](int v) { notesSetStyle(NotesPart::Width, v); };
         fill_.onChange = [](int v) { notesSetStyle(NotesPart::Fill, v); };
         size_.onChange = [](int v) { notesSetStyle(NotesPart::TextSize, v); };
-        fill_.setTip(L"How much color is inside a closed shape");
-        size_.setTip(L"The height of a text's letters, in map pixels");
+        fill_.setTip(L"The opacity of the color inside a closed shape");
+        size_.setTip(L"The letter height, in map pixels");
         background_.onChange = [](bool on) { notesSetStyle(NotesPart::Background, on); };
         shadow_.onChange = [](bool on) { notesSetStyle(NotesPart::Shadow, on); };
         show_.onChange = [](bool on) {
@@ -54,7 +54,7 @@ public:
         const bool erasing = appState().mode == Mode::Notes && currentTool(appState()) == NErase;
         const int most = erasing ? kNotesMaxEraser : kNotesMaxWidth, w = erasing ? s.eraser : s.width;
         if (width_.maxValue() != most) width_.setRange(1, most);
-        width_.setTip(erasing ? L"The eraser's size, in map pixels (Alt+wheel on the map)" : L"The line's thickness, in map pixels (Alt+wheel on the map)");
+        width_.setTip(erasing ? L"The brush width, in map pixels (Alt+wheel)" : L"The line thickness, in map pixels (Alt+wheel)");
         if (width_.value() != w) width_.setValue(w);
         if (fill_.value() != s.fill) fill_.setValue(s.fill);
         if (size_.value() != s.textSize) size_.setValue(s.textSize);
@@ -80,8 +80,8 @@ public:
             c.text({0, f.top, f.left - scale(4), f.bottom}, tr(label), kText, draw::kMiddle | draw::kEllipsis);
             c.text({f.right + scale(4), f.top, width(), f.bottom}, std::to_wstring(value) + unit, kDim, draw::kMiddle | draw::kRight);
         };
-        row(width_, erasing_ ? L"Eraser size" : L"Thickness", width_.value(), L"");
-        row(fill_, L"Fill", fill_.value(), L" %");
+        row(width_, erasing_ ? L"Brush size" : L"Thickness", width_.value(), L"");
+        row(fill_, L"Fill", fill_.value(), L"%");
         row(size_, L"Text size", size_.value(), L"");
         const int y = show_.frame().top - scale(5);
         c.fill({0, y, width(), y + 1}, kBorder);
@@ -125,7 +125,7 @@ private:
         show_.setFrame({0, y, w, y + scale(24)});
     }
     kit::Slider width_, fill_, size_;
-    kit::CheckBox background_{L"Text on a card"}, shadow_{L"Text shadow"}, show_{L"Show notes"};
+    kit::CheckBox background_{L"Text background"}, shadow_{L"Text shadow"}, show_{L"Show notes"};
     NotesStyle shown_;
     bool erasing_ = false;
     int over_ = -1;

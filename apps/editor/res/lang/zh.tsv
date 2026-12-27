@@ -6484,33 +6484,71 @@ Source	来源
 &Notes panel	备注面板
 &Notes	备注
 Search notes	搜索备注
-Select notes: click or drag a box. Drag them to move them. Double-click a text to change it.	选择备注：单击或拖出方框。拖动可移动。双击文本可修改。
 Brush: draw a line	画笔：画线
-Erase: drag over notes. A line loses the part under the eraser.	擦除：在备注上拖动。线条会失去橡皮擦下的部分。
-Line: drag from its start to its end. Hold Shift to lock the angle.	直线：从起点拖到终点。按住 Shift 锁定角度。
-Contour: draw a closed shape. The release closes it.	轮廓：画一个封闭形状。松开即闭合。
-Polygon: click to add points. Double-click or press Enter to close it.	多边形：单击添加点。双击或按 Enter 闭合。
 Rectangle: drag from corner to corner. Hold Shift for a square.	矩形：从一角拖到另一角。按住 Shift 为正方形。
 Ellipse: drag from corner to corner. Hold Shift for a circle.	椭圆：从一角拖到另一角。按住 Shift 为圆形。
 Filled ellipse: drag from corner to corner. Hold Shift for a circle.	填充椭圆：从一角拖到另一角。按住 Shift 为圆形。
 Diamond: drag from corner to corner. Hold Shift for equal sides.	菱形：从一角拖到另一角。按住 Shift 边长相等。
 Filled diamond: drag from corner to corner. Hold Shift for equal sides.	填充菱形：从一角拖到另一角。按住 Shift 边长相等。
-Text: click the map and type. Click a text to change it, drag it to move it.	文本：单击地图并输入。单击文本可修改，拖动可移动。
-New text or change text	新建或修改文本
 Move text	移动文本
 Remove last point	移除最后一点
-Eraser size	橡皮擦大小
 Thickness	粗细
-Take a note's color	取备注的颜色
 Text size	文本大小
-Text on a card	文本带底色
 Text shadow	文本阴影
 Show notes	显示备注
 Dark gray	深灰
 Dark red	深红
 Dark blue	深蓝
 Dark green	深绿
-How much color is inside a closed shape	封闭形状内部的颜色浓度
-The height of a text's letters, in map pixels	文字高度（地图像素）
-The eraser's size, in map pixels (Alt+wheel on the map)	橡皮擦大小（地图像素，在地图上按 Alt+滚轮）
-The line's thickness, in map pixels (Alt+wheel on the map)	线条粗细（地图像素，在地图上按 Alt+滚轮）
+Select notes: click or drag a box. Drag notes to move them.	选择备注：单击或拖出方框。拖动备注可移动。
+Erase: drag over notes to delete the parts under the brush	擦除：在备注上拖动，删除画笔下的部分
+Line: drag from the start to the end. Hold Shift to lock the angle.	直线：从起点拖到终点。按住 Shift 锁定角度。
+Contour: drag to draw a shape. The release closes the shape.	轮廓：拖动以绘制形状。松开即闭合形状。
+Polygon: click to add points. Double-click to close the polygon.	多边形：单击添加点。双击闭合多边形。
+Text: click the map to add a text. Click a text to edit it.	文本：单击地图添加文本。单击文本可编辑。
+Add or edit text	添加或编辑文本
+Edit text	编辑文本
+Use this color	使用此颜色
+Text background	文本背景
+The opacity of the color inside a closed shape	封闭形状内部颜色的不透明度
+The letter height, in map pixels	文字高度（地图像素）
+The brush width, in map pixels (Alt+wheel)	画笔宽度，以地图像素为单位 (Alt+滚轮)
+The line thickness, in map pixels (Alt+wheel)	线条粗细，以地图像素为单位 (Alt+滚轮)
+Could not change the notes. A newer version of StarDraft 2 made them.	无法更改备注。它们由更新版本的 StarDraft 2 创建。
+A map has at most %d notes	一张地图最多有 %d 条备注
+Added the text	已添加文本
+Changed the text	已更改文本
+Deleted the text	已删除文本
+Added the line	已添加线条
+Added the shape	已添加形状
+Deleted the notes under the brush	已删除画笔下的备注
+A polygon has at least 3 points	多边形至少有 3 个点
+Select the notes to copy first	请先选择要复制的备注
+Showed the notes	已显示备注
+Hid the notes	已隐藏备注
+Alt+click a note to use its color	Alt+单击备注以使用其颜色
+Selected the note color	已选择备注颜色
+Change the map notes	更改地图备注
+Drawn notes	绘制的备注
+Put the notes panel back in the side bar	将备注面板放回侧边栏
+Moved the notes panel to its own window	已将备注面板移到独立窗口
+The notes panel shows in its own window	备注面板显示在独立窗口中
+Moved the notes panel back to the side bar	已将备注面板移回侧边栏
+a note	一条备注
+ notes	 条备注
+Moved %d note	已移动 %d 条备注
+Moved %d notes	已移动 %d 条备注
+Selected %d note	已选择 %d 条备注
+Selected %d notes	已选择 %d 条备注
+Deleted %d note	已删除 %d 条备注
+Deleted %d notes	已删除 %d 条备注
+Cut %d note	已剪切 %d 条备注
+Cut %d notes	已剪切 %d 条备注
+Copied %d note	已复制 %d 条备注
+Copied %d notes	已复制 %d 条备注
+Pasted %d note	已粘贴 %d 条备注
+Pasted %d notes	已粘贴 %d 条备注
+Duplicated %d note	已创建副本：%d 条备注
+Duplicated %d notes	已创建副本：%d 条备注
+Changed %d note	已更改 %d 条备注
+Changed %d notes	已更改 %d 条备注

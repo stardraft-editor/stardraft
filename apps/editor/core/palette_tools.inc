@@ -684,19 +684,19 @@ std::vector<StripItem> stripTools(Mode m) {
     case Mode::Layers:
         return {{UiIcon::MoveLayer, L"Move layer: a drag on the map moves the selected layers. The other modes' tools change the selected layer.", LayersMove, true}};
     case Mode::Notes:  // (core/notes_tool.inc)
-        return {{UiIcon::Select, L"Select notes: click or drag a box. Drag them to move them. Double-click a text to change it.", NSelect, true},
+        return {{UiIcon::Select, L"Select notes: click or drag a box. Drag notes to move them.", NSelect, true},
                 {UiIcon::Brush, L"Brush: draw a line", NBrush, false},
-                {UiIcon::Erase, L"Erase: drag over notes. A line loses the part under the eraser.", NErase, false},
-                stripGroup(kNotesGroup, {{UiIcon::Line, L"Line: drag from its start to its end. Hold Shift to lock the angle.", NLine, false},
-                                         {UiIcon::Contour, L"Contour: draw a closed shape. The release closes it.", NContour, false},
-                                         {UiIcon::Polygon, L"Polygon: click to add points. Double-click or press Enter to close it.", NPolygon, false},
+                {UiIcon::Erase, L"Erase: drag over notes to delete the parts under the brush", NErase, false},
+                stripGroup(kNotesGroup, {{UiIcon::Line, L"Line: drag from the start to the end. Hold Shift to lock the angle.", NLine, false},
+                                         {UiIcon::Contour, L"Contour: drag to draw a shape. The release closes the shape.", NContour, false},
+                                         {UiIcon::Polygon, L"Polygon: click to add points. Double-click to close the polygon.", NPolygon, false},
                                          {UiIcon::Rect, L"Rectangle: drag from corner to corner. Hold Shift for a square.", NRect, false},
                                          {UiIcon::RectFill, L"Filled rectangle: drag from corner to corner. Hold Shift for a square.", NRectFill, false},
                                          {UiIcon::Ellipse, L"Ellipse: drag from corner to corner. Hold Shift for a circle.", NEllipse, false},
                                          {UiIcon::EllipseFill, L"Filled ellipse: drag from corner to corner. Hold Shift for a circle.", NEllipseFill, false},
                                          {UiIcon::Diamond, L"Diamond: drag from corner to corner. Hold Shift for equal sides.", NDiamond, false},
                                          {UiIcon::DiamondFill, L"Filled diamond: drag from corner to corner. Hold Shift for equal sides.", NDiamondFill, false}}),
-                {UiIcon::DatStrings, L"Text: click the map and type. Click a text to change it, drag it to move it.", NText, false}};
+                {UiIcon::DatStrings, L"Text: click the map to add a text. Click a text to edit it.", NText, false}};
     case Mode::Locations:
         return {{UiIcon::Select, L"Select, move and resize locations. Drag on empty ground to make one.", LSelect, true},
                 {UiIcon::Erase, L"Erase: drag over locations to delete them", LErase, false}};

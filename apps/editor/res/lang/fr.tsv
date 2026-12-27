@@ -6484,33 +6484,71 @@ Source	Source
 &Notes panel	Panneau des &notes
 &Notes	&Notes
 Search notes	Rechercher des notes
-Select notes: click or drag a box. Drag them to move them. Double-click a text to change it.	Sélectionner des notes : cliquez ou tracez un cadre. Faites-les glisser pour les déplacer. Double-cliquez sur un texte pour le modifier.
 Brush: draw a line	Pinceau : trace une ligne
-Erase: drag over notes. A line loses the part under the eraser.	Effacer : glissez sur les notes. Une ligne perd la partie sous la gomme.
-Line: drag from its start to its end. Hold Shift to lock the angle.	Ligne : glissez du début à la fin. Maintenez Maj pour bloquer l'angle.
-Contour: draw a closed shape. The release closes it.	Contour : tracez une forme fermée. Le relâchement la ferme.
-Polygon: click to add points. Double-click or press Enter to close it.	Polygone : cliquez pour ajouter des points. Double-cliquez ou appuyez sur Entrée pour le fermer.
 Rectangle: drag from corner to corner. Hold Shift for a square.	Rectangle : glissez d'un coin à l'autre. Avec Maj, un carré.
 Ellipse: drag from corner to corner. Hold Shift for a circle.	Ellipse : glissez d'un coin à l'autre. Avec Maj, un cercle.
 Filled ellipse: drag from corner to corner. Hold Shift for a circle.	Ellipse pleine : glissez d'un coin à l'autre. Avec Maj, un cercle.
 Diamond: drag from corner to corner. Hold Shift for equal sides.	Losange : glissez d'un coin à l'autre. Avec Maj, des côtés égaux.
 Filled diamond: drag from corner to corner. Hold Shift for equal sides.	Losange plein : glissez d'un coin à l'autre. Avec Maj, des côtés égaux.
-Text: click the map and type. Click a text to change it, drag it to move it.	Texte : cliquez sur la carte et écrivez. Cliquez sur un texte pour le modifier, faites-le glisser pour le déplacer.
-New text or change text	Nouveau texte ou modifier
 Move text	Déplacer le texte
 Remove last point	Retirer le dernier point
-Eraser size	Taille de la gomme
 Thickness	Épaisseur
-Take a note's color	Prendre la couleur d'une note
 Text size	Taille du texte
-Text on a card	Texte sur une carte
 Text shadow	Ombre du texte
 Show notes	Afficher les notes
 Dark gray	Gris foncé
 Dark red	Rouge foncé
 Dark blue	Bleu foncé
 Dark green	Vert foncé
-How much color is inside a closed shape	La quantité de couleur dans une forme fermée
-The height of a text's letters, in map pixels	La hauteur des lettres, en pixels de la carte
-The eraser's size, in map pixels (Alt+wheel on the map)	La taille de la gomme, en pixels de la carte (Alt+molette sur la carte)
-The line's thickness, in map pixels (Alt+wheel on the map)	L'épaisseur de la ligne, en pixels de la carte (Alt+molette sur la carte)
+Select notes: click or drag a box. Drag notes to move them.	Sélectionner des notes : cliquez ou tracez un cadre. Faites glisser les notes pour les déplacer.
+Erase: drag over notes to delete the parts under the brush	Effacer : glissez sur les notes pour supprimer les parties sous le pinceau
+Line: drag from the start to the end. Hold Shift to lock the angle.	Ligne : glissez du début à la fin. Maintenez Maj pour bloquer l'angle.
+Contour: drag to draw a shape. The release closes the shape.	Contour : glissez pour tracer une forme. Le relâchement ferme la forme.
+Polygon: click to add points. Double-click to close the polygon.	Polygone : cliquez pour ajouter des points. Double-cliquez pour fermer le polygone.
+Text: click the map to add a text. Click a text to edit it.	Texte : cliquez sur la carte pour ajouter un texte. Cliquez sur un texte pour le modifier.
+Add or edit text	Ajouter ou modifier un texte
+Edit text	Modifier le texte
+Use this color	Utiliser cette couleur
+Text background	Fond du texte
+The opacity of the color inside a closed shape	L'opacité de la couleur dans une forme fermée
+The letter height, in map pixels	La hauteur des lettres, en pixels de la carte
+The brush width, in map pixels (Alt+wheel)	La largeur du pinceau, en pixels de la carte (Alt+molette)
+The line thickness, in map pixels (Alt+wheel)	L'épaisseur de la ligne, en pixels de la carte (Alt+molette)
+Could not change the notes. A newer version of StarDraft 2 made them.	Impossible de modifier les notes. Une version plus récente de StarDraft 2 les a créées.
+A map has at most %d notes	Une carte a au plus %d notes
+Added the text	Texte ajouté
+Changed the text	Texte modifié
+Deleted the text	Texte supprimé
+Added the line	Ligne ajoutée
+Added the shape	Forme ajoutée
+Deleted the notes under the brush	Notes sous le pinceau supprimées
+A polygon has at least 3 points	Un polygone a au moins 3 points
+Select the notes to copy first	Sélectionnez d'abord les notes à copier
+Showed the notes	Notes affichées
+Hid the notes	Notes masquées
+Alt+click a note to use its color	Alt+clic sur une note pour utiliser sa couleur
+Selected the note color	Couleur de la note sélectionnée
+Change the map notes	Modifier les notes de la carte
+Drawn notes	Notes dessinées
+Put the notes panel back in the side bar	Remettre le panneau des notes dans la barre latérale
+Moved the notes panel to its own window	Panneau des notes déplacé dans sa propre fenêtre
+The notes panel shows in its own window	Le panneau des notes s'affiche dans sa propre fenêtre
+Moved the notes panel back to the side bar	Panneau des notes remis dans la barre latérale
+a note	une note
+ notes	 notes
+Moved %d note	%d note déplacée
+Moved %d notes	%d notes déplacées
+Selected %d note	%d note sélectionnée
+Selected %d notes	%d notes sélectionnées
+Deleted %d note	%d note supprimée
+Deleted %d notes	%d notes supprimées
+Cut %d note	%d note coupée
+Cut %d notes	%d notes coupées
+Copied %d note	%d note copiée
+Copied %d notes	%d notes copiées
+Pasted %d note	%d note collée
+Pasted %d notes	%d notes collées
+Duplicated %d note	%d note dupliquée
+Duplicated %d notes	%d notes dupliquées
+Changed %d note	%d note modifiée
+Changed %d notes	%d notes modifiées
