@@ -21,7 +21,7 @@ source code of the loader's plugins and tools (github.com/neivv: mtl, aise, sama
   The fields are in `datspec.md` of github.com/neivv/tatti3. techdata.dat's 32-bit field 4 is two 16-bit fields, and portdata.dat has 110
   entries with the idle and the talking portrait as two fields. The program there keeps units 228 to 260, weapon 130, upgrade
   61 and technology 44 for "none".
-- Game text is `rez\stat_txt.json` (or `.xml`; not `.tbl`): a list of `{"id", "Key", "Value"}` that is merged with the game's by key.
+- Game text is `rez\stat_txt.json` (or `.xml`, which the loader takes first when a mod has both; not `.tbl`): a list of `{"id", "Key", "Value"}` that is merged with the game's by key.
   A value has its escapes twice, and the type 0 of a button text is `\\u0007`. aice and mtl read the file itself and count its entries, so a file with
   only some of the entries gives them other numbers than the game.
 - AI scripts are `scripts\aiscript.bin`, animations `scripts\iscript.bin`, sprites `anim\main_xxx.anim`, `HD2\anim\...` and

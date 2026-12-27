@@ -85,7 +85,7 @@ Users: modders (STRATEGY.md, STR-3).
 - SCR-65: Rename on a unit changes the string that the game finds by the unit's number (`FIRST_UNIT_STRING-<number>`). Duplicate as new entry on a unit makes
   that string for the new unit, with the name of the unit that it copies (a mod that has the string keeps its text). Rename makes it when a unit has none.
 - SCR-66: Duplicate as new entry on a string adds one at the end (`MOD_STRING-<number>`), for a label or a tooltip.
-- SCR-67: A text file that StarDraft cannot read in full, or in the form `rez\stat_txt.xml`, stays as it is: the Strings tab says why, and Rename and the tooltips do not change it.
+- SCR-67: A text file that StarDraft cannot read in full, or in the form `rez\stat_txt.xml` (which the loader takes before a `stat_txt.json` beside it, by its author), stays as it is: the Strings tab says why, and Rename and the tooltips do not change it.
 - SCR-68: The form of an image in a mod has a Graphics section with the image's art in the three sizes: HD (`anim\main_NNN.anim`), HD2 (`HD2\anim\main_NNN.anim`)
   and SD (its entry in `SD\mainSD.anim`; not for a new image). It says whether the art is the mod's or the game's, and shows each frame of each layer.
 - SCR-69: Export writes each frame of each layer as a PNG file (`<layer>_<frame>.png`, the names of Animosity) into a new folder. Import > PNG pictures takes a folder with such files:
@@ -456,6 +456,7 @@ Users: modders (STRATEGY.md, STR-3).
 
 ## Open questions
 
+- Not known: whether the loader takes an `.xml` before the `.json` for `rez\RC3` too. The Screens page does not look for one.
 - Not tried in the game: a mod with files for one language. Not known: in which order the loader asks the other languages, whether an empty plain list keeps the other languages' lists away, and whether the game adds its own texts to a list in `locales` as it does for the plain one (SCR-244 writes them all when it can).
 - The first change of `rez\stat_txt.json` for all languages has all of the game's English entries (SCR-63), so players of other languages get these too.
 

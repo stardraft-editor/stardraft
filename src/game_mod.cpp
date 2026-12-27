@@ -198,12 +198,16 @@ fs::path GameMod::textFile() const {
     return files.file(languageTarget(files, "rez\\stat_txt.json", kAllLanguages));
 }
 
+// The mod loader takes a stat_txt.xml before the .json beside it. False: the mod has one for these players, and a .json does not show.
+static bool textsInJson(const ModFolderFiles& files, const std::string& language, std::string& error) {
+    for (const std::string& f : {languageFile(language.empty() ? "enUS" : language, "rez\\stat_txt.xml"), std::string("rez\\stat_txt.xml")})
+        if (files.has(f)) return error = "The mod has its texts in " + utf8(files.file(f)) + ", and StarDraft 2 cannot read them. The game takes that file, not a stat_txt.json.", false;
+    return true;
+}
+
 bool GameMod::loadTexts(StatTxt& texts, const GameData& data, std::string& error, const std::string& language, StatTxt* all) {
     texts_.reset();
-    std::error_code ec;
-    const fs::path file = textFile();
-    if (const fs::path xml = findIn(findIn(folder_, "rez"), "stat_txt.xml"); fs::exists(xml, ec) && !fs::exists(file, ec))
-        return error = "The mod has its texts in " + utf8(xml) + ", and StarDraft 2 cannot read them.", false;
+    if (!textsInJson(ModFolderFiles(data, folder_), language, error)) return false;
     auto l = std::make_shared<LanguageList>();
     const std::string stock = language.empty() ? "enUS" : language;
     if (!languageListRead(data, ModFolderFiles(data, folder_), "rez\\stat_txt.json", language, *l, error) || !texts.loadMod(data, l->start, error, stock)) return false;
@@ -220,6 +224,7 @@ bool GameMod::saveTexts(const StatTxt& texts, std::string& error, const GameData
     if (textsOwn_ || !texts.asLoaded()) want = texts.modFile();
     languageListBack(files.game(), *texts_, want);
     if (want == texts_->file) return true;
+    if (!textsInJson(files, texts_->language, error)) return false;
     if (!languageListIsNow(files, *texts_)) return error = utf8(files.file(texts_->place)) + " was changed by another program: not saved. Close the mod and open it again.", false;
     // (with an empty list the plugins would have no entry to count)
     if (!texts_->language.empty() && !texts_->all && (mod_plugins::has(*this, "aice") || mod_plugins::has(*this, "mtl")))
