@@ -281,6 +281,9 @@ CASES += [
     # map's terrain, in SD, HD2 and HD; each line says how it looks against the usual Dragoon and the bare terrain, and the
     # pictures go to {newdir}/drawfuncs-<sd|hd2|hd>.png (apps/editor/sdl_map_image.inc: sdlDrawFuncsCheck).
     ("map-drawfuncs", ["--check", "drawfuncs:{newdir}"], "map"),
+    # The same functions in the Data workspace's SD pictures, and each remapping (apps/editor/sdl_data.inc: sdlImageLooksCheck):
+    # each line says how many of the image's pixels change; the pictures go to {newdir}/imagelooks.png.
+    ("map-imagelooks", ["--check", "imagelooks:{newdir}"], "map"),
     # The free desktops (Linux, sdl_xdg.inc): the app id (the .desktop file's name, also SDL's), the XDG folders, what
     # the desktop has (the session bus, the portal, the notification server) and the recently used files' entry of the
     # map, written two times into {newdir} (one entry, its count 2). Elsewhere one line says that it is Linux only.
