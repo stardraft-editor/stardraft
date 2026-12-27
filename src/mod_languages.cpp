@@ -1,0 +1,339 @@
+#include "stardraft/mod_languages.h"
+
+#include <algorithm>
+#include <cctype>
+#include <set>
+
+#include "stardraft/game_data.h"
+
+namespace stardraft {
+
+namespace fs = std::filesystem;
+
+namespace {
+
+constexpr const char* kEnglish = "enUS";
+constexpr const char* kEmptyList = "[\n]\n";
+const GameLanguage kNames[] = {
+    {"enUS", "English"},
+    {"deDE", "Deutsch"},
+    {"esES", "Espa\xC3\xB1ol (Espa\xC3\xB1" "a)"},
+    {"esMX", "Espa\xC3\xB1ol (Latinoam\xC3\xA9rica)"},
+    {"frFR", "Fran\xC3\xA7" "ais"},
+    {"itIT", "Italiano"},
+    {"jaJP", "\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E"},
+    {"koKR", "\xED\x95\x9C\xEA\xB5\xAD\xEC\x96\xB4"},
+    {"plPL", "Polski"},
+    {"ptBR", "Portugu\xC3\xAAs (Brasil)"},
+    {"ruRU", "\xD0\xA0\xD1\x83\xD1\x81\xD1\x81\xD0\xBA\xD0\xB8\xD0\xB9"},
+    {"zhCN", "\xE7\xAE\x80\xE4\xBD\x93\xE4\xB8\xAD\xE6\x96\x87"},
+    {"zhTW", "\xE7\xB9\x81\xE9\xAB\x94\xE4\xB8\xAD\xE6\x96\x87"},
+};
+
+std::string lowerName(std::string s) {
+    for (char& c : s) c = c == '/' ? '\\' : char(std::tolower(static_cast<unsigned char>(c)));
+    return s;
+}
+// "kokr" as "koKR". Empty: not a language (the game has locales\NOLA too).
+std::string codeOf(const std::string& folder, bool exact) {
+    if (folder.size() != 4 || !std::all_of(folder.begin(), folder.end(), [](unsigned char c) { return c < 128 && std::isalpha(c); })) return {};
+    std::string s = lowerName(folder);
+    s[2] = char(std::toupper(static_cast<unsigned char>(s[2]))), s[3] = char(std::toupper(static_cast<unsigned char>(s[3])));
+    const bool known = std::any_of(std::begin(kNames), std::end(kNames), [&](const GameLanguage& l) { return l.code == s; });
+    return known || (exact && s == folder) ? s : std::string();
+}
+bool oneLanguage(const std::string& language) { return language != kAllLanguages && language != kEnglishFirst; }
+
+std::optional<Bytes> ownBytes(const ModFolderFiles& files, const std::string& name, bool& ok, std::string& error) {
+    Bytes b;
+    bool mod = false;
+    if (name.empty() || !files.has(name)) return std::nullopt;
+    if (!files.read(name, b, mod, error)) return ok = false, std::nullopt;
+    return b;
+}
+// All files, or none: what is written already goes back.
+bool putTogether(const ModFolderFiles& files, const std::vector<LanguageChange>& changes, bool keepOld, std::string& error) {
+    std::vector<LanguageChange> was;
+    for (const LanguageChange& c : changes) {
+        bool ok = true;
+        was.push_back({c.name, ownBytes(files, c.name, ok, error)});
+        if (!ok) return false;
+    }
+    const auto put = [&](const LanguageChange& c, std::string& e) { return c.bytes ? files.write(c.name, *c.bytes, e, keepOld) : files.reset(c.name, e, keepOld); };
+    for (size_t i = 0; i < changes.size(); ++i) {
+        if (put(changes[i], error)) continue;
+        std::string none;
+        for (size_t k = i + 1; k-- > 0;) put(was[k], none);
+        return false;
+    }
+    return true;
+}
+bool plainThere(const ModFolderFiles& files, const std::string& name, std::string& error) {
+    return files.has(name) || (error = "First set this file for all languages: " + name, false);
+}
+// The languages' own files for `name`, but the one at `base`.
+std::vector<std::string> languageFiles(const ModFolderFiles& files, const std::string& name, const std::string& base) {
+    std::vector<std::string> out;
+    for (const std::string& l : modLanguages(files))
+        if (const std::string f = languageFile(l, name); lowerName(f) != lowerName(base) && files.has(f)) out.push_back(f);
+    return out;
+}
+// The files of the languages that are the same as the one at `base` was.
+bool copiesOf(const ModFolderFiles& files, const std::string& name, const std::string& base, std::vector<std::string>& out, bool& others, std::string& error) {
+    bool ok = true;
+    const auto was = ownBytes(files, base, ok, error);
+    others = false;
+    for (const std::string& f : languageFiles(files, name, base)) {
+        const auto b = ownBytes(files, f, ok, error);
+        if (!ok) return false;
+        if (was && b == was) out.push_back(f);
+        else others = true;
+    }
+    return ok;
+}
+
+bool readTexts(const std::optional<Bytes>& b, UiTexts& out, std::string& error) { return !b || out.read(*b, error); }
+UiTexts gameTexts(const GameData& game, const std::string& name, const std::string& language) {
+    UiTexts t;
+    Bytes b;
+    std::string none;
+    if (game.readFileOffThread(languageFile(language, name), b, none)) t.read(b, none);
+    return t;
+}
+
+}  // namespace
+
+std::string languageName(const std::string& code) {
+    for (const GameLanguage& l : kNames)
+        if (l.code == code) return l.name;
+    return code;
+}
+std::vector<GameLanguage> gameLanguages(const std::vector<std::string>& gameNames) {
+    std::set<std::string> codes;
+    for (const std::string& n : gameNames) {
+        if (n.size() < 20 || lowerName(n.substr(0, 8)) != "locales\\" || lowerName(n.substr(12, 8)) != "\\assets\\") continue;
+        if (const std::string c = codeOf(n.substr(8, 4), true); !c.empty()) codes.insert(c);
+    }
+    std::vector<GameLanguage> out;
+    if (codes.erase(kEnglish)) out.push_back({kEnglish, languageName(kEnglish)});
+    for (const std::string& c : codes) out.push_back({c, languageName(c)});
+    return out;
+}
+std::string languageFile(const std::string& language, const std::string& name) { return "locales\\" + language + "\\Assets\\" + name; }
+
+std::vector<std::string> modLanguages(const ModFolderFiles& files) {
+    std::set<std::string> out;
+    std::error_code ec;
+    const fs::path at = files.file("locales");
+    for (fs::directory_iterator it(at, ec), end; !at.empty() && !ec && it != end; it.increment(ec)) {
+        const std::u8string n = it->path().filename().u8string();
+        const std::string code = codeOf(std::string(n.begin(), n.end()), true);
+        if (code.empty()) continue;
+        std::error_code e;
+        for (fs::recursive_directory_iterator f(files.file("locales\\" + code + "\\Assets"), fs::directory_options::skip_permission_denied, e), last; !e && f != last; f.increment(e))
+            if (std::error_code e2; f->is_regular_file(e2)) {
+                out.insert(code);
+                break;
+            }
+    }
+    return {out.begin(), out.end()};
+}
+
+LanguagePlace languagePlace(const ModFolderFiles& files, const std::string& name, const std::string& language) {
+    using Who = LanguagePlace::Who;
+    const std::string english = languageFile(kEnglish, name);
+    if (language == kEnglishFirst) return files.has(english) ? LanguagePlace{Who::Own, english} : files.has(name) ? LanguagePlace{Who::All, name} : LanguagePlace{};
+    if (oneLanguage(language))
+        if (const std::string own = languageFile(language, name); files.has(own)) return {Who::Own, own};
+    if (files.has(name)) return {Who::All, name};
+    // (English for what is not known: which one of several the loader takes)
+    if (files.has(english)) return {language == kAllLanguages ? Who::All : Who::Other, english};
+    if (oneLanguage(language)) {
+        if (const auto others = languageFiles(files, name, ""); others.size() == 1) return {Who::Other, others[0]};
+        const std::string l = lowerName(name.substr(0, 4));
+        if (l == "hd2\\" || l.starts_with("sd\\")) return languagePlace(files, name.substr(l == "hd2\\" ? 4 : 3), language);
+    }
+    return {};
+}
+std::string languageTarget(const ModFolderFiles& files, const std::string& name, const std::string& language) {
+    if (oneLanguage(language)) return languageFile(language, name);
+    const std::string english = languageFile(kEnglish, name);
+    return files.has(english) && (language == kEnglishFirst || !files.has(name)) ? english : name;
+}
+bool languageReadGame(const GameData& game, const std::string& name, const std::string& language, Bytes& out, std::string& error) {
+    if (oneLanguage(language) && game.readFileOffThread(languageFile(language, name), out, error)) return true;
+    for (const std::string& from : {languageFile(kEnglish, name), "SD\\" + name, name})
+        if (game.readFileOffThread(from, out, error)) return true;
+    return false;
+}
+
+bool languageWrite(const ModFolderFiles& files, const std::vector<LanguageChange>& changes, const std::string& language, std::string& error) {
+    std::vector<LanguageChange> all;
+    for (const LanguageChange& c : changes) {
+        const std::string to = languageTarget(files, c.name, language);
+        if (!c.bytes && !files.has(to)) continue;
+        if (oneLanguage(language) && !plainThere(files, c.name, error)) return false;
+        all.push_back({to, c.bytes});
+        if (language != kAllLanguages) continue;
+        std::vector<std::string> copies;
+        bool others = false;
+        if (!copiesOf(files, c.name, to, copies, others, error)) return false;
+        if (!c.bytes && others) return error = "First reset this file for each language: " + c.name, false;
+        for (std::string& f : copies) all.push_back({std::move(f), c.bytes});
+    }
+    return putTogether(files, all, true, error);
+}
+bool languageRestore(const ModFolderFiles& files, const std::string& name, const std::string& language, std::string& error) {
+    const std::string at = languageTarget(files, name, language);
+    if (oneLanguage(language) && !plainThere(files, name, error)) return false;
+    std::vector<std::string> copies;
+    bool others = false, ok = true;
+    if (language == kAllLanguages && !copiesOf(files, name, at, copies, others, error)) return false;
+    if (!files.restore(at, error)) return false;
+    const auto now = ownBytes(files, at, ok, error);
+    std::vector<LanguageChange> all;
+    for (std::string& f : copies) all.push_back({std::move(f), now});
+    if (ok && putTogether(files, all, true, error)) return true;
+    std::string none;
+    files.restore(at, none);
+    return false;
+}
+
+bool languageListRead(const GameData& game, const ModFolderFiles& files, const std::string& name, const std::string& language, LanguageList& out, std::string& error) {
+    LanguageList l;
+    bool ok = true;
+    l.name = name, l.language = language, l.place = languageTarget(files, name, language);
+    l.file = l.start = ownBytes(files, l.place, ok, error);
+    if (!ok) return false;
+    if (oneLanguage(language)) {
+        if (l.all = ownBytes(files, languagePlace(files, name, kAllLanguages).name, ok, error); !ok) return false;
+        if (!l.file) {
+            // What this player sees now: the game's list with the mod's texts on top. (Whether the game adds its own texts to a
+            // language's file as it does for the plain one is not known: so the new file has all of them, when they are installed.)
+            const auto now = ownBytes(files, languagePlace(files, name, language).name, ok, error);
+            if (!ok) return false;
+            Bytes own;
+            std::string none;
+            const bool installed = game.readFileOffThread(languageFile(language, name), own, none);
+            l.start = now ? now : installed ? own : Bytes(kEmptyList, kEmptyList + 4);
+            UiTexts base, top;
+            if (now && installed && base.read(own, none) && top.read(*now, none)) {
+                for (const std::string& k : top.keys()) base.set(k, *top.find(k));
+                Bytes b;
+                if (base.write(b, none)) l.start = std::move(b);
+            }
+        }
+    }
+    return out = std::move(l), true;
+}
+bool languageListIsNow(const ModFolderFiles& files, const LanguageList& list) {
+    bool ok = true;
+    std::string none;
+    if (languageTarget(files, list.name, list.language) != list.place || ownBytes(files, list.place, ok, none) != list.file || !ok) return false;
+    return !oneLanguage(list.language) || (ownBytes(files, languagePlace(files, list.name, kAllLanguages).name, ok, none) == list.all && ok);
+}
+void languageListBack(const GameData& game, const LanguageList& list, std::optional<Bytes>& want) {
+    if (!want || !oneLanguage(list.language) || list.language == kEnglish) return;
+    Bytes b;
+    std::string none;
+    if (game.readFileOffThread(languageFile(list.language, list.name), b, none)) return;
+    UiTexts now, was, all;
+    if (!now.read(*want, none) || !readTexts(list.file, was, none) || !readTexts(list.all, all, none)) return;
+    const UiTexts english = gameTexts(game, list.name, kEnglish);
+    std::vector<std::string> back;
+    for (const std::string& k : now.keys()) {
+        const std::string *e = english.find(k), *before = was.find(k);
+        if (e && *now.find(k) == *e && !all.find(k) && !(before && *before == *e)) back.push_back(k);
+    }
+    if (back.empty()) return;
+    for (const std::string& k : back) now.erase(k);
+    if (now.keys().empty()) want.reset();
+    else if (now.write(b, none)) want = std::move(b);
+}
+bool languageListWrite(const GameData& game, const ModFolderFiles& files, LanguageList& list, const std::optional<Bytes>& want, bool keepOld, std::string& error) {
+    if (!languageListIsNow(files, list)) return error = "Another program changed the file", false;
+    if (want == list.file) return true;
+    const Bytes empty(kEmptyList, kEmptyList + 4);
+    std::vector<LanguageChange> all;
+    std::optional<Bytes> now = want;
+    if (oneLanguage(list.language)) {
+        const auto others = languageFiles(files, list.name, list.place);
+        // A text that nobody had before (a new unit's name, a new control's text) is for all languages.
+        std::vector<std::string> fresh;
+        UiTexts after, before, shared;
+        std::string none;
+        if (want && after.read(*want, none) && readTexts(list.start, before, none) && readTexts(list.all, shared, none)) {
+            for (const std::string& k : after.keys())
+                if (!before.find(k) && !shared.find(k)) fresh.push_back(k);
+            if (!fresh.empty()) {
+                const UiTexts english = gameTexts(game, list.name, kEnglish);
+                std::erase_if(fresh, [&](const std::string& k) { return english.find(k) != nullptr; });
+            }
+        }
+        const auto withFresh = [&](UiTexts texts, Bytes& out) {
+            for (const std::string& k : fresh)
+                if (!texts.find(k)) texts.set(k, *after.find(k));
+            return texts.write(out, error);
+        };
+        if (!fresh.empty()) {
+            Bytes b;
+            if (!withFresh(shared, b)) return false;
+            all.push_back({list.name, b});
+            for (const std::string& f : others) {
+                bool mod = false;
+                UiTexts texts;
+                if (!files.read(f, b, mod, error) || !texts.read(b, error) || !withFresh(texts, b)) return error = f + ": " + error, false;
+                all.push_back({f, b});
+            }
+        } else if (want && !files.has(list.name)) {
+            all.push_back({list.name, list.all ? *list.all : empty});
+        } else if (!want && others.empty() && files.has(list.name) && list.all == empty) {
+            all.push_back({list.name, std::nullopt});
+        }
+    } else if (list.language == kAllLanguages) {
+        const std::vector<std::string> own = languageFiles(files, list.name, list.place);
+        if (!want && !own.empty()) now = empty;  // (without it, a language's own list would show in the others)
+        if (!own.empty()) {
+            UiTexts before, after;
+            if (!readTexts(list.file, before, error) || !readTexts(now, after, error)) return false;
+            const UiTexts english = gameTexts(game, list.name, kEnglish);
+            const auto either = [](const std::string* a, const std::string* b) { return a ? a : b; };
+            std::set<std::string> keys;
+            for (const UiTexts* t : {&before, &after}) keys.insert(t->keys().begin(), t->keys().end());
+            for (const std::string& f : own) {
+                Bytes b;
+                bool mod = false;
+                UiTexts texts;
+                if (!files.read(f, b, mod, error) || !texts.read(b, error)) return error = f + ": " + error, false;
+                const UiTexts local = gameTexts(game, list.name, f.substr(8, 4));
+                // The list is in the game's own words of this language, not in the English ones: then these are what a text goes back to.
+                int inLocal = 0, inEnglish = 0;
+                for (const std::string& k : texts.keys())
+                    if (const std::string *l = local.find(k), *e = english.find(k); l && e && *l != *e) inLocal += *texts.find(k) == *l, inEnglish += *texts.find(k) == *e;
+                const bool localized = inLocal >= inEnglish;
+                const bool part = local.keys().empty() && texts.keys().size() < english.keys().size();  // (the game's texts are not installed: it has the mod's only)
+                bool changed = false;
+                for (const std::string& k : keys) {
+                    const std::string *e = english.find(k), *was = either(before.find(k), e), *to = either(after.find(k), e), *v = texts.find(k), *l = localized && e ? local.find(k) : nullptr;
+                    if ((was && to && *was == *to) || (!was && !to)) continue;
+                    if (const auto own = list.kept.find({f, k}); v && own != list.kept.end() && own->second == *v) continue;
+                    if (v && !(was && *v == *was) && !(l && was && *was == *e && *v == *l)) list.kept[{f, k}] = *v;
+                    if (v ? !(was && *v == *was) && !(l && was && *was == *e && *v == *l) : !to || (e && *to == *e)) continue;  // (a text of its own, or no text to set)
+                    changed = true;
+                    if (!to || (part && e && *to == *e)) texts.erase(k);
+                    else texts.set(k, l && *to == *e ? *l : *to);
+                }
+                if (!changed) continue;
+                if (!texts.write(b, error)) return error = f + ": " + error, false;
+                all.push_back({f, std::move(b)});
+            }
+        }
+    }
+    if (now != list.file) all.push_back({list.place, now});
+    if (!putTogether(files, all, keepOld, error)) return false;
+    auto kept = std::move(list.kept);
+    const bool ok = languageListRead(game, files, list.name, list.language, list, error);
+    return list.kept = std::move(kept), ok;
+}
+
+}  // namespace stardraft

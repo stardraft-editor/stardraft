@@ -34,13 +34,15 @@ public:
     bool read(const std::string& name, Bytes& out, bool& mod, std::string& error) const;
     // The strings of a .tbl file (none: no such file).
     std::vector<std::string> strings(const std::string& name) const;
-    // Into the mod. The mod's file before it goes to .stardraft\old\files.
-    bool write(const std::string& name, const Bytes& bytes, std::string& error) const;
+    // Into the mod. The mod's file before it goes to .stardraft\old\files (keepOld).
+    bool write(const std::string& name, const Bytes& bytes, std::string& error, bool keepOld = true) const;
     // The file leaves the mod (it goes to .stardraft\old\files): the game's shows again, if it has one.
-    bool reset(const std::string& name, std::string& error) const;
+    bool reset(const std::string& name, std::string& error, bool keepOld = true) const;
     // The file that the mod had before the last change, and back again with the next call.
     bool hasOld(const std::string& name) const;
     bool restore(const std::string& name, std::string& error) const;
+
+    const GameData& game() const { return game_; }
 
 private:
     std::filesystem::path oldFile(const std::string& name, int& last) const;
