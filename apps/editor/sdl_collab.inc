@@ -521,6 +521,34 @@ struct PingMark {
 };
 std::vector<PingMark> gPings;
 constexpr double kPingFor = 4;
+// The ping's picture is the game's minimap ping (measured in its frames): four sets of bars close in on the place, then a
+// square blinks there. The game's square goes after the blink; here it stays for kPingFor, so that nobody misses it.
+constexpr double kPingFrame = 0.042;                                           // seconds (a game frame at the Fastest speed)
+constexpr int kPingBars[] = {41, 37, 33, 29, 25, 21, 17, 13, 9, 3, 0, -2};     // from the square to the bars, for each frame
+constexpr int kPingBlinks = 7;                                                 // frames: bright, dim, bright, ...
+constexpr int kPingSide = 18, kPingLine = 2;                                   // the square, in the game's pixels
+constexpr bool pingMoves(double t) { return t < kPingFrame * (std::size(kPingBars) + kPingBlinks); }
+// Draws the ping with its place at x, y, `t` seconds after it was made; `u`: the pixels of one of the game's pixels.
+void paintPing(draw::Canvas& c, int x, int y, int u, double t, draw::Color col) {
+    auto dimmed = [](int v) { return uint8_t((v * 3 + 55 * 2) / 5); };  // (the game's second green: darker and grayer)
+    const draw::Color dim = draw::rgb(dimmed(GetRValue(col)), dimmed(GetGValue(col)), dimmed(GetBValue(col)));
+    const int frame = std::max(0, int(t / kPingFrame)), closing = int(std::size(kPingBars));
+    const int side = kPingSide * u, l = x - side / 2, top = y - side / 2, r = l + side, b = top + side;
+    if (frame >= closing) {
+        const int blink = frame - closing;
+        c.frame({l, top, r, b}, blink < kPingBlinks && blink % 2 ? dim : col, kPingLine * u);
+        return;
+    }
+    // Each side has a bright bar next to the square, a dim line on it, and a dim line after a gap.
+    auto bars = [&](int from, int to, draw::Color k) {
+        from = (from + kPingBars[frame]) * u, to = (to + kPingBars[frame]) * u;
+        c.fill({l - to, top, l - from, b}, k);
+        c.fill({r + from, top, r + to, b}, k);
+        c.fill({l, top - to, r, top - from}, k);
+        c.fill({l, b + from, r, b + to}, k);
+    };
+    bars(8, 10, dim), bars(4, 6, dim), bars(0, 4, col);
+}
 struct Flash {
     std::vector<std::array<int, 4>> rects;
     draw::Color color = 0;
@@ -592,6 +620,8 @@ void addChange(const cb::Change& c) {
 }
 
 void addPing(uint32_t who, int x, int y) {
+    // (the same person at the same place again: the new ping takes the place of the old one, whose square would stay)
+    std::erase_if(gPings, [&](const PingMark& m) { return m.who == who && std::abs(m.x - x) < 64 && std::abs(m.y - y) < 64; });
     gPings.push_back({who, x, y, clockNow()});
     if (gPings.size() > 16) gPings.erase(gPings.begin());
     invalidateMapView();
@@ -788,21 +818,16 @@ void awarenessPaint(draw::Canvas& c, draw::Rect view) {
             for (int k = 0; k < 4; ++k) c.line(d[k].x, d[k].y, d[(k + 1) % 4].x, d[(k + 1) % 4].y, col, std::max(1, scale(2)), draw::LineStyle::Dash);
         }
     }
-    // Pings: rings that grow, in the color of the person who pinged, with the name.
+    // Pings: as the game's on its minimap, in the color of the person who pinged, with the name.
     for (const PingMark& m : gPings) {
         const double t = now - m.at;
         if (t > kPingFor) continue;
-        animate = true;
+        animate |= pingMoves(t);
         const cb::Peer* p = findPeer(m.who);
         const draw::Color col = p ? personColor(*p) : draw::rgb(240, 240, 240);
-        const int x = sx(float(m.x)), y = sy(float(m.y));
-        for (int k = 0; k < 2; ++k) {
-            const double f = std::fmod(t + k * 0.5, 1.0);
-            const int rad = scale(8) + int(f * scale(36));
-            c.ring({x - rad, y - rad, x + rad, y + rad}, col, std::max(1, scale(3) - int(f * scale(2))));
-        }
-        c.ellipse({x - scale(5), y - scale(5), x + scale(5), y + scale(5)}, col, darker(col));
-        tag(x + scale(8), y - scale(8), p ? widen(p->name) : shellTr(L"You"), col);
+        const int x = sx(float(m.x)), y = sy(float(m.y)), u = std::max(1, scale(3)), half = kPingSide * u / 2;
+        paintPing(c, x, y, u, t, col);
+        if (t >= kPingFrame * std::size(kPingBars)) tag(x + half + scale(4), y - half, p ? widen(p->name) : shellTr(L"You"), col);
     }
     // Arrows at the edge: people (their cursor, else the middle of their view) and pings out of the view.
     gChips.clear();
@@ -934,16 +959,16 @@ void collabMinimapPaint(draw::Canvas& c, RECT rr, float sc) {
             }
     const double now = clockNow();
     bool any = false;
+    const int u = std::max(1, int(std::lround(double(std::max(r.right - r.left, r.bottom - r.top)) / 128)));  // (the game's minimap: 128 pixels)
+    c.pushClip(r);  // (the bars start far out: only on the map, as the game's)
     for (const PingMark& m : gPings) {
         const double t = now - m.at;
         if (t > kPingFor) continue;
-        any = true;
+        any |= pingMoves(t);
         const cb::Peer* p = findPeer(m.who);
-        const draw::Color col = p ? personColor(*p) : draw::rgb(240, 240, 240);
-        const int x = mx(float(m.x)), y = my(float(m.y)), rad = scale(3) + int(std::fmod(t, 1.0) * scale(8));
-        c.ring({x - rad, y - rad, x + rad, y + rad}, col, std::max(1, scale(2)));
-        c.ellipse({x - scale(2), y - scale(2), x + scale(2), y + scale(2)}, col, col);
+        paintPing(c, mx(float(m.x)), my(float(m.y)), u, t, p ? personColor(*p) : draw::rgb(240, 240, 240));
     }
+    c.popClip();
     if (any) shellPost([] { if (gRoot) gRoot->minimap.invalidate(); });
 }
 
