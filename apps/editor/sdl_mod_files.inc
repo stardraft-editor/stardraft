@@ -22,6 +22,8 @@ void modFilesForget(const stardraft::GameMod* mod) {
     if (mod && samePath(gModFiles.folder, mod->folder())) gSdlModFiles.forget();
     if (mod && samePath(gModScreens.folder, mod->folder())) gSdlModScreens.forget();
 }
+void modCampaignShow(int mission, int story) { gSdlModCampaign.open(mission, story); }
+void modScreenShow(const std::string& screen) { gSdlModScreens.show(screen); }
 bool sdlModCampaignCommit() { return gSdlModCampaign.commit(); }
 void modSoundPlay(const std::string& key, const Bytes& b) {
     ++gSoundAsks, gSoundAsked = key;

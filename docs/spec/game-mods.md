@@ -149,7 +149,7 @@ Users: modders (STRATEGY.md, STR-3).
 - SCR-84: The Files page of a mod has every file of the game with the mod's files on top, in folders that open in the list. A dot marks what the mod has. The search looks for
   each word anywhere in the path. In mod has the mod's files only. Files that the game knows by number only, and names that start with a
   dot, are not in the list.
-- SCR-85: A file shows as a picture (`.png .jpg .dds .pcx .grp .anim .wpe`, with a frame slider), as text (text files, `.tbl` and `.lo?`), as a video that plays without
+- SCR-85: A file shows as a picture (`.png .jpg .dds .pcx .grp .anim .wpe`, with a slider for the frame and, in a file with more than one, the image: also with the wheel, the arrow keys and a typed number), as text (text files, `.tbl` and `.lo?`), as a video that plays without
   sound (`.webm`, its first 400 MB of pictures, and `.smk`, up to 64 million pixels in all), or with a play button (sounds). Any other file shows its first 4 KB as numbers.
 - SCR-86: Replace puts a file with the same extension into the mod, at the same path. Pictures, sounds, `.webm`, `.tbl`, `.lo?`, the `.dat` files and
   `iscript.bin` must be readable, else the mod's file stays; other files are not checked. A .png for a .dds becomes one. The game's own file never changes.
@@ -159,9 +159,10 @@ Users: modders (STRATEGY.md, STR-3).
 - SCR-89: When Replace, Reset or Previous version changes a file that the Data workspace has open, the workspace reads it again, and its undo steps are gone.
 - SCR-103: Back and Forward (Alt+Left, Alt+Right, and the mouse's buttons) go through the files that were selected. The folders of the file open, and a search
   that hides it ends. Left and Right close and open a folder.
-- SCR-104: Edit (also a double click or Enter) opens a map in a tab, a `.dat` file on its Data tab, and a text file in the page, with Save and Cancel. Another file, page or tab saves it too. A text file keeps its line ends and
+- SCR-104: Edit (also a double click or Enter) opens a map in a tab, a `.dat` file on its Data tab, `rez\stat_txt` in Strings, `iscript.bin` in IScript, `aiscript.bin` in AI Scripts, a `.ui.json` file in Screens,
+  a mission's story text in Campaign, and any other text file in the page, with Save and Cancel. Only the file that the game uses opens on another page: not one of another language or in `SD`, or one that a file of the mod replaces. Edit as text opens the text files among them in the page. Another file, page or tab saves it too. A text file keeps its line ends and
   its byte order mark. One that is over 1 MB, is not UTF-8, or has mixed line ends or control characters is refused, and when another program changed the file since, that file stays and the text goes to `.stardraft\<file>.draft`.
-- SCR-105: The right-click menu of a file has Edit, Close map (when the map is open), Replace, Extract, Previous version, Reset or Remove, and Show in folder. A map that is
+- SCR-105: The right-click menu of a file has Edit, Edit as text (SCR-104), Close map (when the map is open), Replace, Extract, Previous version, Reset or Remove, Copy path (the name that the game has for the file), and Show in folder. A map that is
   open with unsaved changes is not replaced or reset.
 - SCR-90: The Campaign page of a mod has the missions of the game's campaigns, in the game's order (`arr\mapdata.dat`), and the epilogues
   that the game shows. A mission has the name in the last page of its story text, and its map is `<folder>\staredit\scenario.chk`, with

@@ -57,6 +57,7 @@ MODES = ["units", "terrain", "doodads", "sprites", "locations"]  # main_sdl.cpp,
 DYN_TOUR = ["--workspace", "classictriggers", "--click", "240,127", "--click", "400,176",
             "--pick", "{root}/tools/tests/data/langums/examples/e_blocks_tour.l", "--wait", "300"]
 # The Campaign page of a new mod, and time for its pictures (a worker reads them).
+FILES = ["--gamemod", "{newdir}", "--workspace", "files", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,124", "--type"]
 STORY = ["--gamemod", "{newdir}", "--workspace", "briefing", "--size", "1900x1150", "--wait", "1500", "--wait", "500"]
 LONG = ["--wait", "3000", "--wait", "2000"]
 
@@ -1225,7 +1226,15 @@ CASES += [
     ("mod-files-tree", ["--gamemod", "{newdir}", "--workspace", "files", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,188", "--click", "250,214", "--wait", "300"], "data"),
     ("mod-files-back", ["--gamemod", "{newdir}", "--workspace", "files", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,124", "--type", "terran marine.grp", "--click", "250,188", "--wait", "500", "--click", "250,124", "--key", "Ctrl+A", "--type", "terran ghost.grp", "--click", "250,188", "--wait", "500", "--click", "89,162", "--wait", "500"], "data"),
     ("mod-files-menu", ["--gamemod", "{newdir}", "--workspace", "files", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,124", "--type", "enus rez estt05.txt", "--rclick", "250,188", "--wait", "500"], "data"),
-    ("mod-files-edit", ["--gamemod", "{newdir}", "--workspace", "files", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,124", "--type", "enus rez estt05.txt", "--click", "250,188", "--wait", "500", "--click", "667,188", "--type", "Mine ", "--click", "669,188", "--wait", "1200"], "data"),
+    ("mod-files-edit", ["--gamemod", "{newdir}", "--workspace", "files", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,124", "--type", "enus rez estt05.txt", "--click", "250,188:Menu=Edit as text", "--wait", "500", "--type", "Mine ", "--click", "669,188", "--wait", "1200"], "data"),
+    # Edit opens a file on the page for it; an image's frame with the wheel and as a typed number; the name in the game.
+    ("mod-files-story", FILES + ["enus rez estt05.txt", "--click", "250,188", "--wait", "500", "--click", "667,188", "--wait", "2000"], "data"),
+    ("mod-files-screen", FILES + ["enus glumain.ui.json", "--click", "250,188", "--wait", "500", "--key", "Enter", "--wait", "2000"], "data"),
+    ("mod-files-strings", FILES + ["enus stat_txt.json", "--click", "250,188", "--wait", "500", "--key", "Enter", "--wait", "1000"], "data"),
+    ("mod-files-iscript", FILES + ["scripts iscript.bin", "--click", "250,214", "--wait", "500", "--key", "Enter", "--wait", "1000"], "data"),
+    ("mod-files-ai", FILES + ["scripts aiscript.bin", "--click", "250,188", "--wait", "500", "--key", "Enter", "--wait", "1000"], "data"),
+    ("mod-files-frame", FILES + ["terran marine.grp", "--click", "250,188", "--wait", "1000", "--wheel", "750,232,0,3", "--wait", "500", "--click", "1122,232", "--key", "Ctrl+A", "--type", "12", "--key", "Enter", "--wait", "500"], "data"),
+    ("mod-files-copy", FILES + ["terran marine.grp", "--click", "250,188:Menu=Copy path"], "data"),
     ("mod-files-video", ["--gamemod", "{newdir}", "--workspace", "files", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,124", "--type", "tmarine tmafid00.webm", "--click", "250,188", "--wait", "900"], "data"),
     ("mod-files", ["--gamemod", "{newdir}", "--workspace", "files", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,124", "--type", "terran marine.grp", "--click", "250,188",
                    "--wait", "1000", "--wait", "500"], "data"),
@@ -7418,6 +7427,13 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "mod-campaign-reset": check_mod_campaign(0, 0, "WASTELAND", "Reset the story text"),
           "mod-campaign-edit": lambda o: None if re.search(r"^click 650,160: 49 units, .*Opened scenario\.chk", o, re.M) else "the mission's map did not open",
           "mod-files-edit": lambda o: None if re.search(r"files: all, 1 of the mod; .*EstT05\.txt\" \(mod", o) and "editing" in o else "the text is not in the mod",
+          "mod-files-story": lambda o: check_story(r"SD, page 1 of 2: BACKGROUND")(o) or (None if 'selected "REVOLUTION"' in o else "not the mission of the text"),
+          "mod-files-screen": check_screens(r"gluMain\.ui\.json \(game\)"),
+          "mod-files-strings": lambda o: None if "state: strings 1: Terran Marine" in o else "not in Strings",
+          "mod-files-iscript": lambda o: None if "state: script 0:" in o else "not in IScript",
+          "mod-files-ai": lambda o: None if "state: aiscripts=" in o else "not in AI Scripts",
+          "mod-files-frame": lambda o: None if re.search(r"229 frames, frame 3,.*229 frames, frame 12,", o, re.S) else "not frame 3 with the wheel and then frame 12",
+          "mod-files-copy": lambda o: None if "Copied unit\\terran\\marine.grp" in o else "no message Copied",
           "mod-files-video": lambda o: None if re.search(r"tmafid00\.webm\".* video \d+x\d+ of \d+ frames, \d+ a second", o, re.I) else "no video",
           "mod-files-back": lambda o: None if re.search(r"open folders, back 0, forward 1, .*selected \"[^\"]*marine\.grp", o, re.I) else "not back at the file before",
           "mod-screens": check_screens(r'gluMain\.ui\.json \(game\), 23 controls, HD, 11 pictures, 0 missing; selected FLCBTN 28 "gluMain-6" \[0,370,160,20\]', 0),

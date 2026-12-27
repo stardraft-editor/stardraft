@@ -373,6 +373,10 @@ public:
         invalidate();
     }
     bool focusable() const override { return true; }
+    // The text for HD (0) or SD (1).
+    void pick(int which) {
+        if (which != which_ && commit()) which_ = which, page_ = 0, reveal_ = true, stop(), show();
+    }
     void sync() { follow(); }        // (another mission is selected: before the next paint)
     bool typed() const { return typed_; }  // (a text that was refused, and a box said why)
 
