@@ -13,6 +13,7 @@
 
 #include "byteio.h"
 #include "stardraft/game_data.h"
+#include "stardraft/mod_plugins.h"
 #include "stardraft/new_map.h"
 #include "stardraft/terrain.h"
 #include "tbl.h"
@@ -654,6 +655,7 @@ std::vector<CampaignMission> campaignMissions(const GameData& game, const ModFol
         m.modMap = inMod(files, m.map, language), m.ownMap = languagePlace(files, m.map, language).who == LanguagePlace::Who::Own;
         m.gameMap = std::any_of(std::begin(kGameFolders), std::end(kGameFolders), [&](const char* from) { return game.hasFile(from + m.map); });
         m.modChoices = files.has(campaignPlace(files, m.map.substr(0, m.map.find_last_of('\\') + 1) + "briefing.ini"));
+        m.modSettings = files.has(campaignPlace(files, mod_plugins::missionSettingsName(m.map)));
         m.texts = std::string("rez\\est") + s.texts + ".txt";
         texts(m);
         out.push_back(std::move(m));
@@ -670,6 +672,7 @@ std::vector<CampaignMission> campaignMissions(const GameData& game, const ModFol
             if (const std::string_view f = s.folder; lowerName(m.map).rfind("campaign\\" + std::string(f.substr(0, f.find('\\') + 1)), 0) == 0) m.home = s.campaign;
         m.modMap = inMod(files, m.map, language), m.ownMap = languagePlace(files, m.map, language).who == LanguagePlace::Who::Own;
         m.modChoices = files.has(campaignPlace(files, folders[n - 1] + "\\staredit\\briefing.ini"));
+        m.modSettings = files.has(campaignPlace(files, mod_plugins::missionSettingsName(m.map)));
         texts(m);
         out.push_back(std::move(m));
     }

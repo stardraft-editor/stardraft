@@ -100,6 +100,7 @@ void exportGameMod(const fs::path& parent) {
 // The Mod page (core/views_mod_page.inc).
 #include "core/views_mod_page.inc"
 ModPageView gSdlModPage;
+void modSettingsGo(int line) { setWorkspace(Workspace::Project), modPageRefresh(), gSdlModPage.show(line); }  // (from the settings of a mission)
 stardraft::kit_sdl::EmbeddedFile sdlEmbeddedFiles();  // (shell_sdl_win.inc)
 stardraft::Bytes modPluginFile(const std::string& name) {
     const char* base = SDL_GetBasePath();
