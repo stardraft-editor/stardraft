@@ -6557,3 +6557,40 @@ Duplicated %d note	已创建副本：%d 条备注
 Duplicated %d notes	已创建副本：%d 条备注
 Changed %d note	已更改 %d 条备注
 Changed %d notes	已更改 %d 条备注
+Add image…	添加图片…
+Add an image to the notes	向备注添加图片
+Added the image	已添加图片
+Bring to front	移到最前
+Send to back	移到最后
+Brought to the front	已移到最前
+Sent to the back	已移到最后
+Changed the image size	已更改图片大小
+Changed the note order	已更改备注顺序
+Could not add the image. 	无法添加图片。
+Delete the selected notes (Del)	删除所选备注 (Del)
+Drag a corner	拖动角
+Drag to change the order	拖动以更改顺序
+No notes. Draw on the map or add an image.	没有备注。请在地图上绘制或添加图片。
+Fit to map	适应地图
+Hid %d note	已隐藏 %d 条备注
+Hid %d notes	已隐藏 %d 条备注
+Showed %d note	已显示 %d 条备注
+Showed %d notes	已显示 %d 条备注
+Locked %d note	已锁定 %d 条备注
+Locked %d notes	已锁定 %d 条备注
+Unlocked %d note	已解锁 %d 条备注
+Unlocked %d notes	已解锁 %d 条备注
+Hide the note	隐藏备注
+Show the note	显示备注
+Lock the note	锁定备注
+Unlock the note	解锁备注
+The note is locked	备注已锁定
+The notes are locked	这些备注已锁定
+Image in the notes	备注中的图片
+Rename note	重命名备注
+Renamed the note	已重命名备注
+StarDraft 2 cannot read the file.	StarDraft 2 无法读取该文件。
+The file is too large.	文件太大。
+The image is too large.	图片太大。
+Use a PNG, JPEG, BMP or GIF file.	请使用 PNG、JPEG、BMP 或 GIF 文件。
+The transparency of the selected image	所选图片的透明度

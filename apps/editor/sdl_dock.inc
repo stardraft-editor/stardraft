@@ -31,6 +31,16 @@ bool sdlAssetsDrop(const fs::path& f) {
     return true;
 }
 
+// A picture dropped while the map shows in Notes mode: an image in the notes (core/notes_tool.inc).
+bool sdlNotesDrop(const fs::path& f) {
+    if (gWorkspace != Workspace::Map || !notesToolOn() || modeLayerHidden()) return false;
+    std::wstring ext = f.extension().wstring();
+    std::transform(ext.begin(), ext.end(), ext.begin(), ::towlower);
+    if (ext != L".png" && ext != L".jpg" && ext != L".jpeg" && ext != L".bmp" && ext != L".gif") return false;
+    notesAddImage(f);
+    return true;
+}
+
 // --- The Dock (macOS) --------------------------------------------------------------------------------------------------
 
 // A dialog waits for an answer (runModal): what the Dock and Finder give (a recent map, a dropped file) does not open

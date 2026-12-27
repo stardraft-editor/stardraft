@@ -220,7 +220,7 @@ SVC-49: One program hosts a map and others join it with an invite link. One sess
 macOS and Linux can host and join.
 
 SVC-50: A session shares the map's terrain (ISOM, MTXM, TILE), units, doodads, sprites, locations (with their names)
-and map notes (OBJ-127). A note that is drawn shows for the others when it is finished. Two members' changes of different notes both stay; for the same note the last one wins.
+and map notes (OBJ-127). A note that is drawn shows for the others when it is finished. The images, the locks and the order are shared; a hidden note is hidden for one member only. Two members' changes of different notes both stay; for the same note the last one wins.
 Triggers, data, players and the other parts are not shared. While a map is shared, its triggers are read-only for the host
 and the guests (TRG-140, TRD-13).
 

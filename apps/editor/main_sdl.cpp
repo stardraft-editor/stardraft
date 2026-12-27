@@ -393,11 +393,11 @@ void ensureGameData() {
 }
 // A file dropped on the window, or (macOS) opened from Finder: the Windows program's drop (core/documents.inc), after the
 // save question for the open map (SDL has one tab).
-// In the Assets workspace a sound imports into the map (sdl_dock.inc); in a mod's Wireframes tab a picture replaces the open one.
+// In the Assets workspace a sound imports into the map (sdl_dock.inc); in a mod's Wireframes tab a picture replaces the open one; in Notes mode a picture goes on the map.
 void dropFile(const std::string& utf8) {
     // A stardraft:// invite link that macOS gives (SDL's URL handler sends it as a drop): it is not a file.
     if (utf8.rfind("stardraft:", 0) == 0) return openAny(fs::path(widen(utf8)));
-    if (sdlAssetsDrop(fs::path(widen(utf8))) || sdlWiresDrop(fs::path(widen(utf8)))) return;
+    if (sdlAssetsDrop(fs::path(widen(utf8))) || sdlWiresDrop(fs::path(widen(utf8))) || sdlNotesDrop(fs::path(widen(utf8)))) return;
     openDropped({fs::path(widen(utf8))}, [](const fs::path& f) { openAny(f); });
 }
 

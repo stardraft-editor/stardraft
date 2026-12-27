@@ -203,6 +203,7 @@ enum : int {
     ID_MAP_HISTORY = 1610,  // Edit > Map history (core/views_map_history.inc)
     ID_VIEW_MODLIGHT = 1613,  // View > Graphics > Mod lighting (core/mod_maps.inc)
     ID_TOOLS_MODLIGHT = 1614,  // Tools > Edit mod lighting (sdl_light_card.inc)
+    ID_NOTES_CMD = 1630,  // + what the notes' menu does (core/notes_tool.inc: NotesDo)
     ID_LAYER_NOTES = 1615,  // View > Map content > Notes (core/notes_tool.inc)
     ID_LAYER_UNITWARNINGS = 1611,  // View > Map content > Unit warnings (core/unit_warnings.inc)
     ID_VIEW_TRIGCOMPACT = 1612,  // View > Workspaces > Compact trigger list (core/views_triggers_pane.inc)

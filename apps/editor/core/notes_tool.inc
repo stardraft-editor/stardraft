@@ -1,20 +1,21 @@
-// Map notes (docs/spec/map-objects.md, "Map notes"; the file and the geometry: stardraft/map_notes.h): lines, shapes and
-// texts over the terrain, to plan the map. The Notes mode's tools draw, erase, select and move them; the notes show in
+// Map notes (docs/spec/map-objects.md, "Map notes"; the file and the geometry: stardraft/map_notes.h): lines, shapes,
+// texts and images over the terrain, to plan the map. The Notes mode's tools draw, erase, select and move them; the notes show in
 // every mode (View > Map content > Notes). A change is one undo step (the notes are a file of the map's archive). The
-// brush, the shapes and the Erase brush repeat with the symmetry, as terrain does; a text does not. The panel with the color,
-// the thickness and the text's look: core/views_notes.inc. The text is typed in a field on the map (sdl_notes.inc).
+// brush, the shapes and the Erase brush repeat with the symmetry, as terrain does; a text or an image does not. The panel with
+// the color, the thickness, the text's look and the list of the notes: core/views_notes.inc. The text is typed in a field on the map (sdl_notes.inc).
 
 // What the next note gets (kept in the settings: core/app_settings.inc).
 struct NotesStyle {
     int color = 0xFFD21E;  // 0xRRGGBB
     int width = 12, eraser = 48, fill = 30, textSize = 28;  // map pixels; fill: percent
     bool background = false, shadow = true;
+    int transparency = 50;  // an image's, percent
 };
 NotesStyle gNotesStyle;
 constexpr int kNotesMaxWidth = 96, kNotesMaxEraser = 256, kNotesMaxText = 128;
-enum class NotesPart { Color, Width, Fill, TextSize, Background, Shadow };
+enum class NotesPart { Color, Width, Fill, TextSize, Background, Shadow, Transparency };
 
-enum class NotesHeld { None, Draw, Erase, Box, Move };
+enum class NotesHeld { None, Draw, Erase, Box, Move, Size };
 struct NotesState {
     const Editor* ed = nullptr;
     uint64_t revision = 0;
@@ -34,6 +35,8 @@ struct NotesState {
     float fromX = 0, fromY = 0, toX = 0, toY = 0;  // Box and Move
     std::vector<int> before;      // Box with Shift: what was selected
     bool moved = false, changed = false;
+    int corner = 0;               // Size: the corner that the mouse holds (0 to 3: top left, top right, bottom right, bottom left)
+    MapNote sized;                // Size: the image as it will be
     int textUnder = -1;           // Move: the text that a click without a drag opens (the Text tool)
     // The text being typed: its place in notes.items, or -1 for a new one.
     bool editing = false;
@@ -43,6 +46,7 @@ struct NotesState {
 };
 NotesState gNotes;
 std::vector<MapNote> gNotesClip;
+std::map<uint32_t, Bytes> gNotesPictures;  // the pictures' files of gNotesClip and of an image that is added: notesStore puts them in the map
 void shellNotesCommit();        // (sdl_notes.inc: the text of the open field goes on the map)
 void shellNotesEdit(bool on);  // (sdl_notes.inc: the field on the map opens with gNotes.draft, or closes)
 void notesPanelChanged();      // (core/views_notes.inc)
@@ -83,17 +87,82 @@ std::vector<int> notesPlaces(const std::vector<uint32_t>& ids) {
 // A gesture that holds notes: another person's edits of a shared map wait for its end (sdl_collab.inc).
 bool notesHeld() { return gNotes.held != NotesHeld::None && gNotes.held != NotesHeld::Draw; }
 
+// --- Hidden notes -----------------------------------------------------------------------------------------------------
+// As the hidden locations (core/hidden_locations.inc): the map's data keeps the ids ("HiddenNotes"), with no undo step and no
+// change of the notes; in a shared map each person hides their own. A selected one shows.
+struct NotesHidden {
+    const Editor* ed = nullptr;
+    std::set<uint32_t> ids;
+};
+NotesHidden gNotesHidden;
+std::set<uint32_t>& notesHiddenIds() {
+    const Editor* ed = appState().ed.get();
+    if (gNotesHidden.ed != ed) {
+        gNotesHidden = {ed, {}};
+        if (ed)
+            if (const auto v = ed->mapValue("HiddenNotes"))
+                if (const auto* l = std::get_if<std::vector<std::string>>(&*v))
+                    for (const std::string& s : *l) gNotesHidden.ids.insert(uint32_t(std::strtoul(s.c_str(), nullptr, 10)));
+    }
+    return gNotesHidden.ids;
+}
+bool notesHidden(int i) { return notesHiddenIds().count(gNotes.notes.items[size_t(i)].id) != 0; }
+// A click or a box finds it: not hidden, not locked.
+bool notesFree(int i) { return !gNotes.notes.items[size_t(i)].locked && !notesHidden(i); }
+
+// --- The images' pictures --------------------------------------------------------------------------------------------------
+struct NotesPicture {
+    std::vector<std::unique_ptr<draw::Bitmap>> sizes;  // the picture, then each time half as large (none: it cannot be read)
+};
+std::map<uint32_t, NotesPicture> gNotesShownPictures;  // of the open map, by their ids
+// The picture for a place `w` pixels wide; null: it is not there, or damaged.
+draw::Bitmap* notesPicture(uint32_t id, int w) {
+    const auto [it, fresh] = gNotesShownPictures.try_emplace(id);
+    NotesPicture& p = it->second;
+    if (fresh && appState().ed) {
+        const ArchiveFile* f = appState().ed->archiveFile(notePictureFile(id));
+        int iw = 0, ih = 0;
+        std::vector<uint8_t> px;
+        if (f && notePictureSize(f->data, iw, ih) && shellDecodeImage(f->data, iw, ih, px) && iw > 0 && ih > 0) {
+            auto full = std::make_unique<draw::Bitmap>(iw, ih);
+            for (size_t k = 0; k < size_t(iw) * size_t(ih); ++k) {
+                const uint8_t* s = px.data() + 4 * k;
+                const uint32_t a = s[3];
+                full->pixels()[k] = a << 24 | (s[2] * a / 255) << 16 | (s[1] * a / 255) << 8 | (s[0] * a / 255);
+            }
+            p.sizes.push_back(std::move(full));
+            while (p.sizes.back()->width() > 64 && p.sizes.back()->height() > 64) {  // (small on the screen: thin lines stay)
+                const draw::Bitmap& b = *p.sizes.back();
+                auto half = std::make_unique<draw::Bitmap>(b.width() / 2, b.height() / 2);
+                for (int y = 0; y < half->height(); ++y)
+                    for (int x = 0; x < half->width(); ++x) {
+                        const uint32_t* s = b.pixels() + size_t(2 * y) * size_t(b.width()) + 2 * x;
+                        uint32_t out = 0;
+                        for (int shift = 0; shift < 32; shift += 8)
+                            out |= ((s[0] >> shift & 255) + (s[1] >> shift & 255) + (s[b.width()] >> shift & 255) + (s[b.width() + 1] >> shift & 255) + 2) / 4 << shift;
+                        half->pixels()[size_t(y) * size_t(half->width()) + size_t(x)] = out;
+                    }
+                p.sizes.push_back(std::move(half));
+            }
+        }
+    }
+    if (p.sizes.empty()) return nullptr;
+    size_t k = 0;
+    while (k + 1 < p.sizes.size() && p.sizes[k + 1]->width() >= w) ++k;
+    return p.sizes[k].get();
+}
+
 // The open map's notes are in gNotes (after an undo, another tab, a map's files read). False: no map is open.
 bool notesSync() {
     const AppState& app = appState();
     if (!app.ed || !app.ed->isOpen()) {
-        if (gNotes.ed) notesStopEdit(), gNotes = {}, notesPanelChanged();
+        if (gNotes.ed) notesStopEdit(), gNotes = {}, gNotesHidden = {}, gNotesShownPictures.clear(), notesPanelChanged();
         return false;
     }
     const Editor& ed = *app.ed;
     const bool same = gNotes.ed == &ed;
     if (same && gNotes.revision == ed.revision() && !gNotes.waiting) return true;
-    if (!same) notesStopEdit(), gNotes = {}, gNotes.ed = &ed, notesPanelChanged();
+    if (!same) notesStopEdit(), gNotes = {}, gNotes.ed = &ed, gNotesHidden = {}, gNotesShownPictures.clear(), notesPanelChanged();
     if (gNotes.waiting = !ed.filesRead(); gNotes.waiting) return true;
     gNotes.revision = ed.revision();
     const ArchiveFile* file = ed.archiveFile(kMapNotesFile);
@@ -107,8 +176,9 @@ bool notesSync() {
     gNotes.readable = !file || MapNotes::parse(file->data, gNotes.notes);
     if (!file || !gNotes.readable) gNotes.notes = {};
     gNotes.shown.clear(), gNotes.textUnder = -1;
+    std::erase_if(gNotesShownPictures, [](const auto& p) { return p.second.sizes.empty(); });  // (it can be there now)
     gNotes.selected = notesPlaces(ids), gNotes.before = notesPlaces(before);
-    if (gNotes.held == NotesHeld::Move && gNotes.selected.empty()) gNotes.held = NotesHeld::None;
+    if ((gNotes.held == NotesHeld::Move || gNotes.held == NotesHeld::Size) && gNotes.selected.empty()) gNotes.held = NotesHeld::None;
     if (gNotes.editing && gNotes.editIndex >= 0) {
         const std::vector<int> at = notesPlaces({gNotes.editId});
         gNotes.editIndex = at.empty() ? -1 : at.front();
@@ -138,10 +208,22 @@ void notesStore(const std::wstring& message, int join = 0) {
     const auto now = std::chrono::steady_clock::now();
     gNotes.notes.giveIds();
     gNotes.raw = gNotes.notes.items.empty() ? Bytes{} : gNotes.notes.serialize();
+    // The pictures: the ones that the map does not have go in, the ones that no note uses go.
+    std::vector<ArchiveFile> files;
+    std::vector<std::string> gone;
+    std::set<std::string> used;
+    for (uint32_t id : notePictures(gNotes.notes.items)) {
+        used.insert(notePictureFile(id));
+        if (const auto p = gNotesPictures.find(id); p != gNotesPictures.end() && !ed.archiveFile(notePictureFile(id))) files.push_back({notePictureFile(id), p->second}), gNotesShownPictures.erase(id);
+    }
+    for (const ArchiveFile& f : ed.archiveFiles())
+        if (isNotePictureFile(f.name) && !used.count(f.name)) gone.push_back(f.name);
+    if (gNotes.raw.empty()) gone.push_back(kMapNotesFile);
+    else files.push_back({kMapNotesFile, gNotes.raw});
     if (join && join == lastJoin && lastRevision == ed.revision() && now - lastAt < std::chrono::milliseconds(1200) && !gNotes.raw.empty())
-        ed.amendLastStep({{kMapNotesFile, gNotes.raw}}, {});
-    else if (gNotes.raw.empty()) ed.removeArchiveFile(kMapNotesFile);
-    else ed.setArchiveFiles({{kMapNotesFile, gNotes.raw}});
+        ed.amendLastStep(std::move(files), gone);
+    else if (gNotes.raw.empty()) ed.removeArchiveFiles(gone);
+    else ed.setArchiveFiles(std::move(files), gone);
     gNotes.revision = ed.revision(), gNotes.waiting = false;
     lastJoin = join, lastRevision = ed.revision(), lastAt = now;
     gNotes.shown.clear();
@@ -167,11 +249,12 @@ void notesRevert() {
 
 bool notesSelected(int i) { return std::find(gNotes.selected.begin(), gNotes.selected.end(), i) != gNotes.selected.end(); }
 
-// The topmost note at the map point, -1: none. The texts' boxes are the last paint's.
+// The topmost note at the map point that is not hidden or locked, -1: none. The texts' boxes are the last paint's.
 int notesAt(float x, float y, bool textOnly = false) {
     const double slack = 4 / std::max(0.05f, appState().zoom);
     for (int i = int(gNotes.notes.items.size()) - 1; i >= 0; --i) {
         const MapNote& n = gNotes.notes.items[size_t(i)];
+        if (!notesFree(i)) continue;
         if (n.kind == MapNote::Kind::Text) {
             if (size_t(i) >= gNotes.shown.size()) continue;
             const NoteBox& b = gNotes.shown[size_t(i)].box;
@@ -221,15 +304,21 @@ std::vector<MapNote> notesCopies(const MapNote& n) {
     }
     return out;
 }
+// A note goes on top of the others.
+void notesAppend(MapNote n) {
+    std::vector<MapNote>& items = gNotes.notes.items;
+    n.level = items.empty() ? 0 : items.back().level;
+    items.push_back(std::move(n));
+}
 void notesAddStroke(MapNote n, const wchar_t* message) {
     if (gNotes.notes.items.size() + 64 > MapNotes::kMaxNotes) return notesFull();
     if (n.pts.size() > MapNotes::kMaxPoints) n.pts.resize(MapNotes::kMaxPoints);
-    for (MapNote& c : notesCopies(n)) gNotes.notes.items.push_back(std::move(c));
+    for (MapNote& c : notesCopies(n)) notesAppend(std::move(c));
     gNotes.selected.clear();
     notesStore(tr(message));
 }
 
-// The eraser at a map point, and at its symmetric places (texts: only under the mouse).
+// The eraser at a map point, and at its symmetric places (texts: only under the mouse; hidden or locked notes and images: never).
 void notesEraseAt(float x, float y) {
     const double r = std::clamp(gNotesStyle.eraser, 1, kNotesMaxEraser) / 2.0;
     std::vector<std::pair<int, int>> places = appState().ed->symmetricPoints(int(x), int(y));
@@ -238,6 +327,10 @@ void notesEraseAt(float x, float y) {
     std::vector<MapNote> kept;
     bool any = false;
     for (size_t i = 0; i < items.size(); ++i) {
+        if (!notesFree(int(i))) {
+            kept.push_back(items[i]);
+            continue;
+        }
         if (items[i].kind == MapNote::Kind::Text) {
             const NoteBox b = i < gNotes.shown.size() ? gNotes.shown[i].box : NoteBox{items[i].x, items[i].y, items[i].x, items[i].y};
             const double dx = x - std::clamp(double(x), double(b.left), double(std::max(b.left, b.right))), dy = y - std::clamp(double(y), double(b.top), double(std::max(b.top, b.bottom)));
@@ -313,10 +406,81 @@ void notesEditDone(const std::wstring& typed) {
         items.erase(items.begin() + index);
         return notesStore(tr(L"Deleted the text"));
     }
-    if (index < 0) items.push_back(std::move(n));
+    if (index < 0) notesAppend(std::move(n));
     else items[size_t(index)] = std::move(n);
     gNotes.selected = {index < 0 ? int(items.size()) - 1 : index};
     notesStore(tr(index < 0 ? L"Added the text" : L"Changed the text"));
+}
+
+// --- Images --------------------------------------------------------------------------------------------------------------
+// The image's size changes with the mouse: its place in notes.items when it is the only selected note, else -1.
+int notesSizable() {
+    if (gNotes.selected.size() != 1 || !notesToolOn() || currentTool(appState()) != NSelect) return -1;
+    const int i = gNotes.selected.front();
+    const MapNote& n = gNotes.notes.items[size_t(i)];
+    return n.kind == MapNote::Kind::Image && !n.locked ? i : -1;
+}
+std::pair<int, int> notesCorner(const MapNote& n, int k) { return {k == 1 || k == 2 ? n.x + n.w : n.x, k >= 2 ? n.y + n.h : n.y}; }
+// The corner of the selected image at the map point, -1: none.
+int notesCornerAt(float x, float y) {
+    const int i = notesSizable();
+    if (i < 0) return -1;
+    const float reach = float(scale(8)) / std::max(0.01f, appState().zoom);
+    for (int k = 0; k < 4; ++k)
+        if (const auto [cx, cy] = notesCorner(gNotes.notes.items[size_t(i)], k); std::abs(x - float(cx)) <= reach && std::abs(y - float(cy)) <= reach) return k;
+    return -1;
+}
+// `n` with its corner `k` at the map point; the corner across stays. `free`: its proportions can change.
+MapNote notesSizedTo(MapNote n, int k, float x, float y, bool free) {
+    const auto [ax, ay] = notesCorner(n, (k + 2) % 4);
+    const auto [px, py] = notesCorner(n, k);
+    constexpr double kLeast = 8, kMost = 1 << 14;
+    double fx = (x - ax) / double(px - ax), fy = (y - ay) / double(py - ay);  // (how many times as large; behind the other corner: the least)
+    if (!free) fx = fy = std::clamp(std::max(fx, fy), kLeast / std::min(n.w, n.h), std::max(1.0, kMost / std::max(n.w, n.h)));
+    const int w = int(std::lround(std::clamp(n.w * fx, kLeast, kMost))), h = int(std::lround(std::clamp(n.h * fy, kLeast, kMost)));
+    n.x = px < ax ? ax - w : ax, n.y = py < ay ? ay - h : ay, n.w = w, n.h = h;
+    return n;
+}
+// As large as the map takes with these proportions, in its middle.
+void notesFitImage(MapNote& n) {
+    const Editor& ed = *appState().ed;
+    const double w = ed.width() * 32.0, h = ed.height() * 32.0, by = std::min(w / n.w, h / n.h);
+    n.w = std::max(1, int(std::lround(n.w * by))), n.h = std::max(1, int(std::lround(n.h * by)));
+    n.x = int(w - n.w) / 2, n.y = int(h - n.h) / 2;
+}
+void enterSelection();  // (core/map_input.inc)
+bool inSelection();
+// A picture file as a note under the others, over the whole map: to draw or build after it.
+void notesAddImage(const fs::path& path) {
+    if (path.empty() || !notesReady()) return;
+    if (gNotes.notes.items.size() >= MapNotes::kMaxNotes) return notesFull();
+    const auto refuse = [&](const wchar_t* why) { setMessage(std::wstring(tr(L"Could not add the image. ")) + tr(why)); };
+    std::error_code ec;
+    constexpr uintmax_t kMostBytes = 64 << 20;
+    if (const uintmax_t size = fs::file_size(path, ec); ec || size > kMostBytes) return refuse(ec ? L"StarDraft 2 cannot read the file." : L"The file is too large.");
+    std::ifstream in(path, std::ios::binary);
+    const std::vector<uint8_t> file((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    int w = 0, h = 0;
+    if (!shellImageSize(file, w, h) || w <= 0 || h <= 0) return refuse(L"Use a PNG, JPEG, BMP or GIF file.");
+    if (int64_t(w) * h > 100'000'000) return refuse(L"The image is too large.");
+    std::vector<uint8_t> px;
+    Bytes picture;
+    if (!shellDecodeImage(file, w, h, px) || !makeNotePicture(px.data(), w, h, picture)) return refuse(L"StarDraft 2 cannot read the file.");
+    MapNote n;
+    n.kind = MapNote::Kind::Image;
+    n.picture = notePictureId(picture), n.w = w, n.h = h, n.transparency = std::clamp(gNotesStyle.transparency, 0, 90);
+    n.name = narrow(path.stem().wstring());
+    while (n.name.size() > MapNotes::kMaxName) {  // (whole letters)
+        while ((uint8_t(n.name.back()) & 0xC0) == 0x80) n.name.pop_back();
+        n.name.pop_back();
+    }
+    notesFitImage(n);
+    gNotesPictures[n.picture] = std::move(picture);
+    if (!inSelection()) enterSelection();  // (it is selected: a drag moves it)
+    notesAppend(std::move(n));
+    gNotes.notes.reorder({int(gNotes.notes.items.size()) - 1}, 0);
+    gNotes.selected = {0};
+    notesStore(tr(L"Added the image"));
 }
 
 // --- The mouse --------------------------------------------------------------------------------------------------------
@@ -344,6 +508,11 @@ void notesDown(AppState& app, float x, float y, unsigned mods) {
     if (tool == NErase) {
         gNotes.held = NotesHeld::Erase, app.drag = Drag::Notes;
         return notesEraseAt(x, y);
+    }
+    if (const int k = notesCornerAt(x, y); k >= 0) {
+        gNotes.corner = k, gNotes.sized = gNotes.notes.items[size_t(gNotes.selected.front())];
+        gNotes.held = NotesHeld::Size, app.drag = Drag::Notes;
+        return;
     }
     if (tool == NSelect || tool == NText) {
         const int hit = notesAt(x, y, tool == NText);
@@ -408,6 +577,7 @@ void notesMove(AppState& app, float x, float y, unsigned mods) {
         gNotes.selected = gNotes.before;
         for (int i = 0; i < int(gNotes.notes.items.size()); ++i) {  // (a note whose box is in it, or a point of its line)
             const MapNote& n = gNotes.notes.items[size_t(i)];
+            if (!notesFree(i)) continue;
             const NoteBox box = size_t(i) < gNotes.shown.size() ? gNotes.shown[size_t(i)].box : noteBox(n);
             const bool in = n.kind == MapNote::Kind::Text ? box.right > l && box.left < r && box.bottom > t && box.top < b
                                                           : (box.left >= l && box.right <= r && box.top >= t && box.bottom <= b) ||
@@ -416,6 +586,9 @@ void notesMove(AppState& app, float x, float y, unsigned mods) {
         }
         return;
     }
+    case NotesHeld::Size:
+        if (const int i = notesSizable(); i >= 0) gNotes.sized = notesSizedTo(gNotes.notes.items[size_t(i)], gNotes.corner, x, y, shift), gNotes.moved = true;
+        return;
     case NotesHeld::Move:
         gNotes.toX = x, gNotes.toY = y;
         if (std::hypot(x - gNotes.fromX, y - gNotes.fromY) * app.zoom > 3) gNotes.moved = true;
@@ -427,10 +600,20 @@ std::pair<int, int> notesOffset() {
     if (gNotes.held != NotesHeld::Move || !gNotes.moved) return {0, 0};
     return {int(std::lround(gNotes.toX - gNotes.fromX)), int(std::lround(gNotes.toY - gNotes.fromY))};
 }
+// A command that moves or deletes: false when each selected note is locked (the message says it).
+bool notesUnlocked() {
+    if (gNotes.selected.empty()) return false;
+    for (int i : gNotes.selected)
+        if (!gNotes.notes.items[size_t(i)].locked) return true;
+    setMessage(tr(gNotes.selected.size() == 1 ? L"The note is locked" : L"The notes are locked"));
+    return false;
+}
 void notesMoveSelected(int dx, int dy, int join = 0) {
-    if ((!dx && !dy) || gNotes.selected.empty()) return;
-    for (int i : gNotes.selected) moveNote(gNotes.notes.items[size_t(i)], dx, dy);
-    notesStore(notesSaid(L"Moved %d note", L"Moved %d notes", gNotes.selected.size()), join);
+    if ((!dx && !dy) || !notesUnlocked()) return;
+    size_t count = 0;
+    for (int i : gNotes.selected)
+        if (MapNote& n = gNotes.notes.items[size_t(i)]; !n.locked) moveNote(n, dx, dy), ++count;
+    notesStore(notesSaid(L"Moved %d note", L"Moved %d notes", count), join);
 }
 void notesUp(AppState& app) {
     app.drag = Drag::None, app.dirty = true;
@@ -454,6 +637,9 @@ void notesUp(AppState& app) {
         gNotes.held = NotesHeld::None;
         if (gNotes.moved) notesMoveSelected(dx, dy);
         else if (const int i = gNotes.textUnder; i >= 0 && i < int(gNotes.notes.items.size())) notesEdit(i, gNotes.notes.items[size_t(i)]);
+    } else if (held == NotesHeld::Size) {
+        if (const int i = notesSizable(); i >= 0 && gNotes.moved)
+            if (MapNote& n = gNotes.notes.items[size_t(i)]; !(n == gNotes.sized)) n = gNotes.sized, notesStore(tr(L"Changed the image size"));
     } else if (held == NotesHeld::Box) {
         if (!gNotes.selected.empty()) setMessage(notesSaid(L"Selected %d note", L"Selected %d notes", gNotes.selected.size()));
         notesPanelChanged();
@@ -514,7 +700,7 @@ bool notesDeselect() {
     return true;
 }
 
-// --- The commands: Delete, Cut, Copy, Paste, Duplicate, Select all, the arrows, the thickness ---------------------------
+// --- The commands: Delete, Cut, Copy, Paste, Duplicate, Select all, the arrows, the thickness, the list's --------------------
 std::vector<MapNote> notesPicked() {
     std::vector<int> order = gNotes.selected;
     std::sort(order.begin(), order.end());
@@ -523,11 +709,11 @@ std::vector<MapNote> notesPicked() {
     return out;
 }
 void notesDelete(const wchar_t* one = L"Deleted %d note", const wchar_t* many = L"Deleted %d notes") {
-    if (gNotes.selected.empty() || !notesReady()) return;
+    if (gNotes.selected.empty() || !notesReady() || !notesUnlocked()) return;
     std::vector<MapNote> kept;
     for (int i = 0; i < int(gNotes.notes.items.size()); ++i)
-        if (!notesSelected(i)) kept.push_back(std::move(gNotes.notes.items[size_t(i)]));
-    const size_t n = gNotes.selected.size();
+        if (MapNote& n = gNotes.notes.items[size_t(i)]; !notesSelected(i) || n.locked) kept.push_back(std::move(n));
+    const size_t n = gNotes.notes.items.size() - kept.size();
     gNotes.notes.items = std::move(kept), gNotes.selected.clear();
     notesStore(notesSaid(one, many, n));
 }
@@ -547,10 +733,123 @@ void notesPut(std::vector<MapNote> add, const std::pair<int, int>* middle, const
     gNotes.selected.clear();
     for (MapNote& n : add) {
         moveNote(n, dx, dy);
+        n.locked = false;
         gNotes.selected.push_back(int(gNotes.notes.items.size()));
-        gNotes.notes.items.push_back(std::move(n));
+        notesAppend(std::move(n));
     }
     notesStore(notesSaid(one, many, gNotes.selected.size()));
+}
+// The selected notes go to where the note at `to` is (notes.items.size(): on top of all).
+void notesReorder(size_t to, const wchar_t* message) {
+    if (gNotes.selected.empty() || !notesReady()) return;
+    gNotes.notes.giveIds();
+    std::vector<uint32_t> ids;
+    for (int i : gNotes.selected) ids.push_back(gNotes.notes.items[size_t(i)].id);
+    const auto order = [] {
+        std::vector<uint32_t> out;
+        for (const MapNote& n : gNotes.notes.items) out.push_back(n.id);
+        return out;
+    };
+    const std::vector<uint32_t> was = order();
+    MapNotes next = gNotes.notes;
+    next.reorder(gNotes.selected, to);
+    std::swap(gNotes.notes, next);
+    if (order() == was) return void(std::swap(gNotes.notes, next));
+    gNotes.selected = notesPlaces(ids);
+    notesStore(tr(message));
+}
+// A note in the list: its name, else its text's first line, else what it is.
+std::wstring notesLabel(const MapNote& n) {
+    if (!n.name.empty()) return widen(n.name);
+    if (n.kind == MapNote::Kind::Image) return tr(L"Image");
+    if (n.kind == MapNote::Kind::Stroke) return tr(n.closed ? L"Shape" : L"Line");
+    for (const std::wstring& line : notesLines(n.text))
+        if (line.find_first_not_of(L" \t") != std::wstring::npos) return line;
+    return tr(L"Text");
+}
+void notesRename(int i) {
+    if (!notesReady() || i < 0 || i >= int(gNotes.notes.items.size())) return;
+    const uint32_t id = gNotes.notes.items[size_t(i)].id;
+    const Editor* ed = gNotes.ed;
+    std::wstring name = notesLabel(gNotes.notes.items[size_t(i)]);
+    const std::wstring was = name;
+    if (!shellPromptText(tr(L"Rename note"), name) || name == was || !notesReady() || gNotes.ed != ed) return;
+    const std::vector<int> at = notesPlaces({id});  // (another person's edit of a shared map can come while the box is open)
+    if (at.empty()) return;
+    std::string to = narrow(name.substr(0, MapNotes::kMaxName / 4));  // (a letter: at most 4 bytes; an empty name: what it is)
+    gNotes.notes.items[size_t(at.front())].name = std::move(to);
+    notesStore(tr(L"Renamed the note"));
+}
+void notesHide(const std::vector<int>& which, bool hide) {
+    if (!gNotes.ed || which.empty()) return;
+    std::set<uint32_t>& ids = notesHiddenIds();
+    for (int i : which)
+        if (const uint32_t id = gNotes.notes.items[size_t(i)].id; hide) ids.insert(id);
+        else ids.erase(id);
+    std::vector<std::string> list;
+    for (uint32_t id : ids)
+        if (!notesPlaces({id}).empty()) list.push_back(std::to_string(id));  // (a deleted note's: not kept)
+    appState().ed->setMapValue("HiddenNotes", list.empty() ? std::nullopt : std::optional<stardraft::Settings::Value>(list), false);
+    if (hide) std::erase_if(gNotes.selected, [&](int i) { return std::find(which.begin(), which.end(), i) != which.end(); });  // (a selected one shows)
+    gNotes.revision = appState().ed->revision();
+    setMessage(hide ? notesSaid(L"Hid %d note", L"Hid %d notes", which.size()) : notesSaid(L"Showed %d note", L"Showed %d notes", which.size()));
+    appState().dirty = true;
+    notesPanelChanged();
+}
+void notesLock(const std::vector<int>& which, bool lock) {
+    if (which.empty() || !notesReady()) return;
+    for (int i : which) gNotes.notes.items[size_t(i)].locked = lock;
+    notesStore(lock ? notesSaid(L"Locked %d note", L"Locked %d notes", which.size()) : notesSaid(L"Unlocked %d note", L"Unlocked %d notes", which.size()));
+}
+void notesFit() {
+    const int i = gNotes.selected.size() == 1 ? gNotes.selected.front() : -1;
+    if (i < 0 || !notesUnlocked() || !notesReady()) return;
+    MapNote& n = gNotes.notes.items[size_t(i)];
+    const MapNote was = n;
+    notesFitImage(n);
+    if (!(n == was)) notesStore(tr(L"Changed the image size"));
+}
+
+// What the menu of the map and of the list have for the notes besides the Edit menu's.
+enum class NotesDo { AddImage, Rename, Hide, Lock, Front, Back, Fit, Last = Fit };
+void notesMenuItems(MenuModel& m) {
+    const bool none = gNotes.selected.empty() || !gLayers.notes, one = !none && gNotes.selected.size() == 1;
+    const auto item = [&](NotesDo what, const wchar_t* label, bool gray) { m.push_back(menuItem(ID_NOTES_CMD + int(what), label, {}, gray)); };
+    const MapNote* first = none ? nullptr : &gNotes.notes.items[size_t(gNotes.selected.front())];
+    item(NotesDo::Rename, L"Rename\x2026", !one);
+    item(NotesDo::Hide, first && notesHidden(gNotes.selected.front()) ? L"Show" : L"Hide", none);
+    item(NotesDo::Lock, first && first->locked ? L"Unlock" : L"Lock", none);
+    item(NotesDo::Front, L"Bring to front", none), item(NotesDo::Back, L"Send to back", none);
+    if (one && first->kind == MapNote::Kind::Image) item(NotesDo::Fit, L"Fit to map", first->locked);
+    m.push_back(menuSeparator());
+    item(NotesDo::AddImage, L"Add image\x2026", !gLayers.notes);
+}
+void notesDo(NotesDo what) {
+    if (!notesSync()) return;
+    const std::vector<int> all = gNotes.selected;
+    switch (what) {
+    case NotesDo::AddImage: {
+        ShellFilePick d;
+        d.title = tr(L"Select image");
+        d.filters = {{L"Images (*.png;*.bmp;*.gif;*.jpg;*.jpeg)", L"*.png;*.bmp;*.gif;*.jpg;*.jpeg"}, {L"All files", L"*.*"}};
+        const Editor* ed = gNotes.ed;
+        const fs::path file = shellPickFile(d);
+        if (notesSync() && gNotes.ed == ed) notesAddImage(file);
+        break;
+    }
+    case NotesDo::Rename:
+        if (all.size() == 1) notesRename(all.front());
+        break;
+    case NotesDo::Hide:
+        if (!all.empty()) notesHide(all, !notesHidden(all.front()));
+        break;
+    case NotesDo::Lock:
+        if (!all.empty()) notesLock(all, !gNotes.notes.items[size_t(all.front())].locked);
+        break;
+    case NotesDo::Front: notesReorder(gNotes.notes.items.size(), L"Brought to the front"); break;
+    case NotesDo::Back: notesReorder(0, L"Sent to the back"); break;
+    case NotesDo::Fit: notesFit(); break;
+    }
 }
 bool notesCommand(int id) {
     AppState& app = appState();
@@ -564,6 +863,9 @@ bool notesCommand(int id) {
     case ID_EDIT_COPY:
         if (gNotes.selected.empty()) return setMessage(tr(L"Select the notes to copy first")), true;
         gNotesClip = notesPicked();
+        gNotesPictures.clear();
+        for (uint32_t p : notePictures(gNotesClip))
+            if (const ArchiveFile* f = app.ed->archiveFile(notePictureFile(p))) gNotesPictures[p] = f->data;
         if (id == ID_EDIT_CUT) notesDelete(L"Cut %d note", L"Cut %d notes");
         else setMessage(notesSaid(L"Copied %d note", L"Copied %d notes", gNotesClip.size()));
         break;
@@ -579,11 +881,14 @@ bool notesCommand(int id) {
         break;
     }
     case ID_EDIT_DUPLICATE: notesPut(notesPicked(), nullptr, L"Duplicated %d note", L"Duplicated %d notes"); break;
-    case ID_EDIT_RENAME: notesEnter(); break;
+    case ID_EDIT_RENAME:  // (a text: what it says)
+        if (!notesEnter() && gNotes.selected.size() == 1) notesRename(gNotes.selected.front());
+        break;
     case ID_EDIT_SELECTALL:
         if (!inSelection()) enterSelection();
         gNotes.selected.clear();
-        for (int i = 0; i < int(gNotes.notes.items.size()); ++i) gNotes.selected.push_back(i);
+        for (int i = 0; i < int(gNotes.notes.items.size()); ++i)
+            if (notesFree(i)) gNotes.selected.push_back(i);
         setMessage(notesSaid(L"Selected %d note", L"Selected %d notes", gNotes.selected.size()));
         app.dirty = true;
         notesPanelChanged();
@@ -603,12 +908,15 @@ void notesSetStyle(NotesPart part, int value) {
     case NotesPart::TextSize: s.textSize = std::clamp(value, MapNotes::kMinText, kNotesMaxText); break;
     case NotesPart::Background: s.background = value != 0; break;
     case NotesPart::Shadow: s.shadow = value != 0; break;
+    case NotesPart::Transparency: s.transparency = std::clamp(value, 0, 100); break;
     }
     shellSettingsChanged();
     appState().dirty = true;
     const auto apply = [&](MapNote& n) {
         const bool text = n.kind == MapNote::Kind::Text;
-        if (part == NotesPart::Color) n.color = uint32_t(s.color);
+        if (n.kind == MapNote::Kind::Image) {
+            if (part == NotesPart::Transparency) n.transparency = s.transparency;
+        } else if (part == NotesPart::Color) n.color = uint32_t(s.color);
         else if (part == NotesPart::Width && !text) n.width = s.width;
         else if (part == NotesPart::Fill && n.closed) n.fill = s.fill;
         else if (part == NotesPart::TextSize && text) n.size = s.textSize;
@@ -652,7 +960,7 @@ void toggleNotesLayer() {
 // Alt+click: the color of the note there is the next one's.
 void notesPickColor(float x, float y) {
     const int hit = notesSync() ? notesAt(x, y) : -1;
-    if (hit < 0) return setMessage(tr(L"Alt+click a note to use its color"));
+    if (hit < 0 || gNotes.notes.items[size_t(hit)].kind == MapNote::Kind::Image) return setMessage(tr(L"Alt+click a note to use its color"));
     gNotesStyle.color = int(gNotes.notes.items[size_t(hit)].color);
     shellSettingsChanged();
     notesPanelChanged();
@@ -726,6 +1034,16 @@ void notesPaintText(draw::Canvas& c, const MapNote& n, NoteBox box, float ox, fl
     c.setFont(old);
 }
 
+void notesPaintImage(draw::Canvas& c, const MapNote& n, draw::Rect r) {
+    const int shows = std::clamp(100 - n.transparency, 0, 100);
+    if (draw::Bitmap* b = notesPicture(n.picture, r.right - r.left)) {
+        if (shows) c.bitmap(*b, {0, 0, b->width(), b->height()}, r, true, uint8_t(shows * 255 / 100));
+        return;
+    }
+    // (its picture is not in the map: its place)
+    c.frame(r, draw::rgb(180, 180, 180)), c.line(r.left, r.top, r.right, r.bottom, draw::rgb(180, 180, 180)), c.line(r.left, r.bottom, r.right, r.top, draw::rgb(180, 180, 180));
+}
+
 // The notes on the map view `view`, and in Notes mode the selection, what is under way and the brush at the mouse.
 void notesPaint(draw::Canvas& c, draw::Rect view) {
     const AppState& app = appState();
@@ -746,16 +1064,24 @@ void notesPaint(draw::Canvas& c, draw::Rect view) {
     for (size_t i = 0; i < items.size(); ++i) {
         if (gNotes.editing && gNotes.editIndex == int(i)) continue;  // (the field shows it)
         const bool sel = on && notesSelected(int(i));
-        const NoteBox& b = gNotes.shown[i].box;
-        const float x = ox + (sel ? float(mx) * zoom : 0), y = oy + (sel ? float(my) * zoom : 0);
+        if (!sel && notesHidden(int(i))) continue;
+        const bool moves = sel && !items[i].locked, sizing = sel && gNotes.held == NotesHeld::Size;
+        const NoteBox b = sizing ? noteBox(gNotes.sized) : gNotes.shown[i].box;
+        const float x = ox + (moves ? float(mx) * zoom : 0), y = oy + (moves ? float(my) * zoom : 0);
         const draw::Rect r{int(x + float(b.left) * zoom), int(y + float(b.top) * zoom), int(x + float(b.right) * zoom) + 1, int(y + float(b.bottom) * zoom) + 1};
         if (r.right < view.left || r.left > view.right || r.bottom < view.top || r.top > view.bottom) continue;
         if (items[i].kind == MapNote::Kind::Text) notesPaintText(c, items[i], b, x, y, zoom);
+        else if (items[i].kind == MapNote::Kind::Image) notesPaintImage(c, items[i], r);
         else notesPaintStroke(c, items[i], gNotes.shown[i].pieces, x, y, zoom);
         if (sel) {
             const int m = scale(3);
             const draw::Rect f{r.left - m, r.top - m, r.right + m, r.bottom + m};
             c.frame({f.left - 1, f.top - 1, f.right + 1, f.bottom + 1}, draw::rgb(0, 0, 0)), c.frame(f, kAccent);
+            if (notesSizable() == int(i))
+                for (const auto& [hx, hy] : {std::pair{f.left, f.top}, std::pair{f.right, f.top}, std::pair{f.right, f.bottom}, std::pair{f.left, f.bottom}}) {
+                    const int d = scale(4);
+                    c.fill({hx - d - 1, hy - d - 1, hx + d + 1, hy + d + 1}, draw::rgb(0, 0, 0)), c.fill({hx - d, hy - d, hx + d, hy + d}, kAccent);
+                }
         }
     }
     if (on && !gNotes.editing) {
@@ -789,7 +1115,10 @@ draw::Cursor notesCursor(const AppState& app, int sx, int sy) {
     toWorld(app, sx, sy, x, y);
     const int tool = currentTool(appState());
     if (gNotes.held == NotesHeld::Move) return draw::Cursor::SizeAll;
+    const auto cornerCursor = [](int k) { return k % 2 ? draw::Cursor::SizeNESW : draw::Cursor::SizeNWSE; };
+    if (gNotes.held == NotesHeld::Size) return cornerCursor(gNotes.corner);
     if (gNotes.held != NotesHeld::None) return draw::Cursor::Arrow;
+    if (const int k = notesCornerAt(x, y); k >= 0) return cornerCursor(k);
     if (tool == NText) return draw::Cursor::IBeam;
     if (tool == NSelect && !gNotes.selected.empty())
         if (const int hit = notesAt(x, y); hit >= 0 && notesSelected(hit)) return draw::Cursor::SizeAll;
