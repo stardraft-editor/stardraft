@@ -28,6 +28,7 @@ struct CampaignStory {  // a file with the text of a mission: the one for HD gra
     std::string alsoHd;          // a change goes into this file too: the mod has a text for SD only, and the game has one for HD
     Bytes bytes;
     bool mod = false, old = false;  // it is the mod's; the mod has a version before
+    std::string before;             // the mission's own text (`pre_mission.txt`) that Reset took out: the version before is that one
     std::string language = kEnglishFirst, place;  // it was read for these players; the mod's file (empty: the game's)
     bool own = false;            // the mod has it for this language alone
 };
@@ -47,6 +48,9 @@ struct CampaignMission {
     CampaignListLine at;
     bool hidden = false;             // the menu does not show it until the player gets there
     int race = -1;                   // the briefing room's: 0 Zerg, 1 Terran, 2 Protoss (-1: a cinematic, or no list)
+    int id = 0;                      // its number in the game, an entry of arr\mapdata.dat (0: none)
+    int menuText = 0;                // in the mod's own list: the number of its name in the game's menu (campaignMenuText; 0: none)
+    bool gameMap = false;            // the game has a map at this place
     int cinematic = 0;               // a cinematic's number
 };
 const char* campaignTitle(int campaign);
@@ -59,6 +63,34 @@ extern const char* const campaignListFile;
 bool campaignListMove(const ModFolderFiles& files, CampaignListLine& at, int by, std::string& error);  // up (-1) or down (1) in its campaign
 bool campaignListHide(const ModFolderFiles& files, CampaignListLine& at, bool hidden, std::string& error);
 bool campaignListRace(const ModFolderFiles& files, CampaignListLine& at, int race, std::string& error);
+// A list with the game's own order, for a mod that has none.
+bool campaignListCreate(const ModFolderFiles& files, std::string& error);
+// A mission's line leaves the list, or all lines of a campaign do. The map and the texts stay in the mod.
+bool campaignListRemove(const ModFolderFiles& files, const CampaignListLine& at, std::string& error);
+bool campaignListClear(const ModFolderFiles& files, int campaign, std::string& error);
+// The mission `id` goes into the list: after the line `after`, or at the end of the campaign (after.line -1). `added` is its line.
+struct CampaignListEntry {
+    int campaign = 0, id = 0, menuText = 0, race = 1;
+};
+bool campaignListInsert(const ModFolderFiles& files, const CampaignListEntry& e, const CampaignListLine& after, CampaignListLine& added, std::string& error);
+
+// The names in the game's menu, rez\gluHist.json: the plugin's list has them by number, from 1.
+constexpr int kCampaignMenuTexts = 87;
+std::string campaignMenuText(const GameData& game, const ModFolderFiles& files, int number);
+bool campaignSetMenuText(const ModFolderFiles& files, int number, const std::string& text, std::string& error);
+int campaignFreeMenuText(const std::vector<CampaignMission>& missions);  // a number that the list has not (0: none)
+
+// A new mission in a mod with a list of its own. It takes the number of one that is not in the list (`missions` is the list as it was read), an
+// empty map, a story text with `name` and a name in the menu. Nothing of the mod is overwritten: a mission that the mod has changed keeps its
+// files, and the new one gets a folder of its own.
+bool campaignRoom(const std::vector<CampaignMission>& missions);  // false: all numbers are in the list
+// A mission that is not in the list goes back into it, with its own map and texts.
+bool campaignListAgain(const ModFolderFiles& files, const std::vector<CampaignMission>& missions, const CampaignMission& m, int campaign, const CampaignListLine& after,
+                       CampaignListLine& added, std::string& error);
+bool campaignAddMission(const GameData& game, const ModFolderFiles& files, const std::vector<CampaignMission>& missions, int campaign, const std::string& name,
+                        const CampaignListLine& after, CampaignListLine& added, std::string& error);
+// The folder of the mission `id` ("campaign\custom\mission01") in arr\mapdata.dat and arr\mapdata.tbl.
+bool campaignSetFolder(const ModFolderFiles& files, int id, const std::string& folder, std::string& error);
 
 // Where a change of the game's file goes in the mod (languageTarget).
 std::string campaignPlace(const ModFolderFiles& files, const std::string& name, const std::string& language = kEnglishFirst);

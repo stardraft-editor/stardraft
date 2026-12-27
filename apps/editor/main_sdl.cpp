@@ -1255,6 +1255,7 @@ int main(int argc, char** argv) {
         }
         // A workspace by name (the order of the Workspace enum): its view shows, or "Not on this system yet" where none is.
         if (!workspaceArg.empty()) sdlWorkspaceByName(workspaceArg);  // (sdl_soak.inc: kWorkspaceNames)
+        else if (activeGameMod() && !dataArg.empty()) setWorkspace(Workspace::Data);  // (a mod opens on its Campaign page)
         if (!aiArg.empty()) sdlAiScriptsDemo(aiArg);  // (sdl_ai_scripts.inc)
         if (!dropArg.empty() && !dataArg.empty()) sdlDataSelect(dataArg);  // (a mod's Wireframes tab takes a picture)
         if (!dropArg.empty()) {  // (after the workspace: in the Assets workspace a sound imports)

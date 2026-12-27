@@ -51,6 +51,26 @@ std::vector<std::string> split(const char* s) {
     return out;
 }
 
+// Names that the generated schema does not have (website/help/units-dat.html says the same): the values of a choice, or the flags.
+struct MoreNames {
+    const char *dat, *field, *flags, *values;
+};
+constexpr MoreNames kMoreNames[] = {
+    {"units", "Right-click Action", "", "No commands, auto attack|Move, attack|Move, no attack|No move, attack|Harvest|Harvest, repair|Nothing"},
+    {"units", "AI Internal", "Not in army counts|No guard post", ""},
+};
+// A unit's direction: 32 from up, clockwise, then a random one.
+std::vector<std::string> directionNames() {
+    std::vector<std::string> out;
+    for (int i = 0; i < 32; ++i) {
+        std::string s = std::to_string(i * 45 / 4);
+        if (i % 4) s += i % 4 == 1 ? ".25" : i % 4 == 2 ? ".5" : ".75";
+        out.push_back(s + "\xC2\xB0" + (i == 0 ? " (up)" : i == 8 ? " (right)" : i == 16 ? " (down)" : i == 24 ? " (left)" : ""));
+    }
+    out.push_back("Random");
+    return out;
+}
+
 std::vector<DatSchema> buildSchemas() {
     std::vector<DatSchema> out;
     for (const auto& f : kDatFiles) {
@@ -62,6 +82,9 @@ std::vector<DatSchema> buildSchemas() {
             x.index = d.index, x.name = d.name, x.size = d.size, x.first = d.first, x.last = d.last;
             x.group = d.group, x.groupIndex = d.groupIndex, x.fileOffset = d.fileOffset, x.memory = d.memory;
             x.ref = d.ref, x.flags = split(d.flags), x.valueNames = split(d.values), x.section = d.section, x.order = d.order;
+            for (const MoreNames& n : kMoreNames)
+                if (s.name == n.dat && x.name == n.field) x.flags = split(n.flags), x.valueNames = split(n.values);
+            if (s.name == "units" && x.name == "Unit Direction") x.valueNames = directionNames();
             for (const auto& r : kDatMemoryRuns)
                 if (s.name == r.dat && x.index == r.index) x.moreMemory.push_back({r.first, r.address});
             s.fields.push_back(std::move(x));

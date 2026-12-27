@@ -22,7 +22,7 @@ bool sdlModScreensCommit();
 void setWorkspace(Workspace w) {
     if (w == Workspace::Assets) w = Workspace::Files;  // Assets is part of Files
     if (w != Workspace::Map && mapPickActive()) mapPickCancel(false);  // (another workspace: a trigger value's pick stops, TRG-135)
-    if (activeGameMod() && !newPageCovers() && w != Workspace::Help && w != Workspace::Project && w != Workspace::Files && w != Workspace::Briefing && w != Workspace::AiScripts && w != Workspace::Screens) w = Workspace::Data;  // (a mod's tab has no map: docs/spec/game-mods.md SCR-15)
+    if (activeGameMod() && !newPageCovers() && w != Workspace::Help && w != Workspace::Project && w != Workspace::Files && w != Workspace::Briefing && w != Workspace::AiScripts && w != Workspace::Screens && w != Workspace::Data) w = Workspace::Briefing;  // (a mod's tab has no map: docs/spec/game-mods.md SCR-15)
     if (w != Workspace::Map && newPageCovers()) return;  // (the New page or the start page holds the Map workspace)
     if (w != Workspace::Files) previewStopSdl(), modFilesCommit();
     if (w != Workspace::Screens) sdlModScreensCommit();

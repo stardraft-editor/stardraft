@@ -118,8 +118,9 @@ int buttonSwapWith(std::vector<Button>& bs, int i, int by) {
     return i + by;
 }
 
-// Moves button `from` to index `to` (a drag in the list); returns `to`.
+// Moves button `from` to index `to` (a drag in the list); returns `to`, or -1 when the list has no such places (it changed since).
 int buttonReorder(std::vector<Button>& bs, int from, int to) {
+    if (from < 0 || to < 0 || from >= int(bs.size()) || to >= int(bs.size())) return -1;
     const Button moved = bs[size_t(from)];
     bs.erase(bs.begin() + from);
     bs.insert(bs.begin() + to, moved);

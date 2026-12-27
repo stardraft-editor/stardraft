@@ -55,13 +55,14 @@ struct RailItem {
 std::vector<RailItem> railItems() {
     const bool trigWs = commandInMode(ID_WS_TRIGGERS);
     const RailItem items[] = {
+        {activeGameMod() ? ID_WS_BRIEFING : 0, UiIcon::Briefing, L"Campaign", L"the Campaign page: missions, maps and intros", false, Workspace::Briefing},  // (a mod starts with its campaign)
         {ID_WS_MAP, UiIcon::Map, L"Map", L"the Map workspace", false, Workspace::Map},
         {ID_SCEN_CLASSIC, UiIcon::Data, L"Data", L"Data: the map's units, upgrades and technologies", true},
         {ID_WS_DATA, UiIcon::Data, L"Data", L"the Data workspace", false, Workspace::Data},
         {trigWs ? 0 : ID_SCEN_CLASSICTRIG, UiIcon::Triggers, L"Triggers", L"Classic triggers", true},
         {ID_WS_TRIGGERS, UiIcon::Triggers, L"Triggers", L"the Triggers workspace", false, Workspace::Triggers},
         {trigWs ? ID_SCEN_CLASSICTRIG : 0, UiIcon::Log, L"Classic", L"Classic triggers (the map's own triggers)", true},
-        {ID_WS_BRIEFING, UiIcon::Briefing, activeGameMod() ? L"Campaign" : L"Briefing", activeGameMod() ? L"the Campaign page: missions and story texts" : L"the Briefing workspace", false, Workspace::Briefing},
+        {activeGameMod() ? 0 : ID_WS_BRIEFING, UiIcon::Briefing, L"Briefing", L"the Briefing workspace", false, Workspace::Briefing},
         {ID_WS_FILES, UiIcon::Assets, activeGameMod() ? L"Files" : L"Assets", activeGameMod() ? L"the Files page: game and mod files" : L"the Assets workspace", false, Workspace::Files},
         {ID_WS_SCREENS, UiIcon::ControlKit, L"Screens", L"the Screens page: game menus, briefing rooms and panels", false, Workspace::Screens},
         {ID_SCEN_PROPS, UiIcon::Tag, L"Properties", L"Map properties: the title, size and tileset, players and forces", true},

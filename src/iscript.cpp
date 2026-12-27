@@ -922,6 +922,14 @@ bool ModScripts::save(std::string& error) {
 bool lastCommand(const std::string& op) { return lastOp(op); }
 bool pluginCommand(const std::string& op) { return isPluginOp(op); }
 
+bool valueRange(const std::string& op, int k, int& least, int& most) {
+    const int o = opOf(op);
+    const std::string args = o < 0 ? "" : kOps[o].args;
+    const char a = args == "*" ? 'H' : k >= 0 && k < int(args.size()) ? args[size_t(k)] : 'L';
+    least = a == 'b' ? -128 : 0, most = a == 'b' ? 127 : a == 'B' ? 255 : 0xFFFF;
+    return a != 'L';
+}
+
 bool valuesOf(const std::string& op, int count, std::vector<Value>& out) {
     out.clear();
     const int o = opOf(op);

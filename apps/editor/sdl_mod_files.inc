@@ -7,6 +7,14 @@
 #include "core/views_mod_screens.inc"
 
 ModFilesView gSdlModFiles;
+// The Files page with the file `name` (the open button of an image's file: sdl_data.inc).
+void sdlModFilesShow(const std::string& name) {
+    setWorkspace(Workspace::Files);
+    modFilesList();  // (the list is of this mod first: another mod's forgets the file)
+    if (gModFiles.listing && gModFiles.lister.valid()) gModFiles.lister.wait();
+    if (gModFiles.listed) gSdlModFiles.show(name);
+    else shellPost([name] { gSdlModFiles.show(name); });  // (after the list, which was posted first)
+}
 ModCampaignView gSdlModCampaign;
 ModScreensView gSdlModScreens;
 void modScreensFont(Bytes file) { stardraft::kit_sdl::setGameFont({file.begin(), file.end()}); }
@@ -25,7 +33,12 @@ void modFilesForget(const stardraft::GameMod* mod) {
     if (mod && samePath(gModFiles.folder, mod->folder())) gSdlModFiles.forget();
     if (mod && samePath(gModScreens.folder, mod->folder())) gSdlModScreens.forget();
     if (mod) modLanguageForget(mod->folder());
+    if (mod) modRowsForget(mod->folder());
 }
+void modCampaignCommand(int id) { gSdlModCampaign.command(id), gSdlModCampaign.invalidate(); }
+void modFilesShowFile(const std::string& name) { setWorkspace(Workspace::Files), gSdlModFiles.show(name); }
+void modCampaignShow(int mission, int story) { gSdlModCampaign.open(mission, story); }
+void modScreenShow(const std::string& screen) { gSdlModScreens.show(screen); }
 bool sdlModCampaignCommit() { return gSdlModCampaign.commit(); }
 void modSoundPlay(const std::string& key, const Bytes& b) {
     ++gSoundAsks, gSoundAsked = key;
@@ -53,6 +66,10 @@ void modFilePlay(const std::string& name) {
 bool modTilePickShot(std::unique_ptr<ModTilePick>& v, draw::Point at, draw::Point size) {
     if (!gPopShot.wanted) return false;
     return popShotTake(std::move(v), at, {size.x - 2, size.y - 2}), true;
+}
+bool modPlacePickShot(std::unique_ptr<ModPlacePick>& v, draw::Point at, draw::Point size) {
+    if (!gPopShot.wanted) return false;
+    return popShotTake(std::move(v), at, size), true;
 }
 // A file dropped on the window while the Campaign page shows: a picture, a video or a sound for the page of its story text.
 bool sdlModStoryDrop(const std::string& path) { return gSdlModCampaign.addFile(fs::path(widen(path))); }

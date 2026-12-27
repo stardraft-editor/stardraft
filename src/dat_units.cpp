@@ -23,6 +23,13 @@ struct UnitRow {
 const UnitRow kRows[] = {
     {"units", "Hit Points", {"1/256 hit points", "hit points", 1.0 / 256}},
     {"units", "Build Time", {"frames", "s (fastest)", 1.0 / kFastest}},
+    // (a mod's extended units.dat)
+    {"units", "Max Energy", {"1/256 energy", "energy", 1.0 / 256}},
+    {"units", "Speed Multiplier", {"1/1024 of the speed", "\xC3\x97 speed", 1.0 / 1024}},
+    {"units", "Turret Max Angle", {"1/256 of a full turn", "degrees", 360.0 / 256}},
+    {"units", "Bunker Range Bonus", {"pixels", "tiles", 1.0 / 32}},
+    {"units", "Death Timer", {"frames", "s (fastest)", 1.0 / kFastest}},
+    {"units", "Cloak Energy Change", {"1/256 energy per frame", "energy/s (fastest)", kFastest / 256}},
     {"units", "Sight Range", {"tiles", "pixels", 32}},
     {"units", "Target Acquisition Range", {"tiles", "pixels", 32}},
     {"units", "Supply Provided", {"half supply", "supply", 0.5}},
@@ -53,7 +60,7 @@ DatUnit datFieldUnit(const std::string& dat, const std::string& field) {
     return {};
 }
 
-std::string datConvertedText(const std::string& dat, const std::string& field, uint32_t raw) {
+std::string datConvertedText(const std::string& dat, const std::string& field, int64_t raw) {
     const DatUnit u = datFieldUnit(dat, field);
     if (!*u.unit) return "";
     const double v = double(raw) * u.factor;
@@ -62,10 +69,11 @@ std::string datConvertedText(const std::string& dat, const std::string& field, u
     std::string s = b;  // (no zeros at the end, and no point when it is a whole number)
     while (!s.empty() && s.back() == '0') s.pop_back();
     if (!s.empty() && s.back() == '.') s.pop_back();
+    if (s[0] == '-') s.replace(0, 1, "\xE2\x88\x92");
     return "= " + s + " " + u.unit;
 }
 
-uint32_t datShownScale(const DatField& field) { return field.flags.empty() && field.name == "Hit Points" ? 256 : 1; }
+uint32_t datShownScale(const DatField& field) { return field.flags.empty() && (field.name == "Hit Points" || field.name == "Max Energy") ? 256 : 1; }
 
 std::string datShownText(uint32_t scale, uint32_t raw) {
     if (scale <= 1) return std::to_string(raw);

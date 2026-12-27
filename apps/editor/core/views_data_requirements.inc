@@ -99,6 +99,7 @@ RequirementList requirementWithCopy(RequirementList list, size_t i) {
     return list;
 }
 RequirementList requirementWithMove(RequirementList list, int from, int to) {
+    if (from < 0 || to < 0 || from >= int(list.ops.size()) || to >= int(list.ops.size())) return list;  // (the list changed since)
     const RequirementOp step = list.ops[size_t(from)];
     list.ops.erase(list.ops.begin() + from);
     list.ops.insert(list.ops.begin() + to, step);

@@ -154,8 +154,8 @@ void activateDoc(int i) {
     app.pasting = d.pasting, app.terrainPasting = d.terrainPasting;
     showActive();
     // Each tab its own workspace or map page: the one it was on (a page tab: Map; one this tab has not: setWorkspace
-    // falls back to Map).
-    if (const Workspace w = d.mod ? Workspace::Data : d.page ? Workspace::Map : d.workspace; w != gWorkspace || w != Workspace::Map) setWorkspace(w);
+    // falls back to Map). A mod's tab: its Campaign page first.
+    if (const Workspace w = d.mod ? (d.workspace == Workspace::Map || d.workspace == Workspace::Help ? Workspace::Briefing : d.workspace) : d.page ? Workspace::Map : d.workspace; w != gWorkspace || w != Workspace::Map) setWorkspace(w);
     shellInvalidateWorkspaceBar();
     setMessage(L"Switched to " + docTitle(i));
 }

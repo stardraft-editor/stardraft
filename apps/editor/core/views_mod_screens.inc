@@ -584,6 +584,8 @@ public:
     }
     bool focusable() const override { return true; }
 
+    void show(const std::string& file) { search_.setText(L""), open(file), invalidate(); }  // (from another page)
+
     // What was typed or moved goes into the mod. False: it cannot (a box said why); it stays in its field.
     bool commit() {
         if (committing_) return true;

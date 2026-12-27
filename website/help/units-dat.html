@@ -461,12 +461,12 @@
 <blockquote><p>Address: 0x662098 &middot; EPD: 221005</p><p>SC:R: Read &amp; write</p><p>Stores: a choice (the form names each one).</p></blockquote>
 <table>
 <tr><th>Value</th><th>Right-click action</th></tr>
-<tr><td>0</td><td>No Commands/Auto Attack</td></tr>
-<tr><td>1</td><td>Normal Movement/Normal Attack</td></tr>
-<tr><td>2</td><td>Normal Movement/No Attack/Rally</td></tr>
-<tr><td>3</td><td>No Movement/Normal Attack</td></tr>
+<tr><td>0</td><td>No commands, auto attack</td></tr>
+<tr><td>1</td><td>Move, attack</td></tr>
+<tr><td>2</td><td>Move, no attack (rally)</td></tr>
+<tr><td>3</td><td>No move, attack</td></tr>
 <tr><td>4</td><td>Harvest</td></tr>
-<tr><td>5</td><td>Harvest/Repair/SCV Build</td></tr>
+<tr><td>5</td><td>Harvest, repair (SCV build)</td></tr>
 <tr><td>6</td><td>Nothing (with indicator)</td></tr>
 <tr><td>7 and above</td><td>Undefined: the game reads past its list of 7 actions.</td></tr>
 </table>
@@ -487,8 +487,8 @@
 <blockquote><p>Address: 0x660178 &middot; EPD: 219013</p><p>Size: u8 x 228 &middot; SC:R: Read &amp; write</p><p>Stores: a set of flags.</p></blockquote>
 <p>The AI Action Flags.</p>
 <ul>
-<li>0x01: Unit will not be included in Strategic Suicide Mission.</li>
-<li>0x02: Unit will not be assigned as a guard by Computer players.</li>
+<li>0x01 Not in army counts: Unit will not be included in Strategic Suicide Mission.</li>
+<li>0x02 No guard post: Unit will not be assigned as a guard by Computer players.</li>
 </ul>
 <p><strong>Hardcoded:</strong></p>
 <ul>

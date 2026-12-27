@@ -43,6 +43,7 @@ public:
     virtual void hit(draw::Rect r, std::function<void()> click, const std::wstring& tip, bool hand) = 0;
     // A list picker of `items` under `box`: true with the value picked in `out`.
     virtual bool choose(const std::wstring& prompt, std::vector<ListPickItem> items, const std::string& current, draw::Rect box, std::string& out) = 0;
+    virtual bool stepping() const = 0;  // the wheel over a dropdown runs `choose`: it gives the next item, with no list
     // The entries of a value kind ("units", "weapons", ...) for the value picker.
     virtual std::vector<ListPickItem> valueItems(const char* kind) = 0;
     // A dropdown face for a step's name; `click` gets its box.
@@ -63,17 +64,22 @@ public:
     virtual void fillAlpha(draw::Rect r, draw::Color c, uint8_t alpha) = 0;
 };
 
-// Picks a step: the opcodes, then "End of the level's list". `then` gets the new step.
-void requirementPickOp(RequirementsPaintHost& h, draw::Rect box, uint16_t current, std::function<void(RequirementOp)> then) {
+// Picks a step: the opcodes, then "End of the level's list". `then` gets the new step. The steps
+// of an upgrade's levels are only for an upgrade; the wheel leaves the end of a level's list alone (a list with a wrong end
+// cannot be saved).
+void requirementPickOp(RequirementsPaintHost& h, draw::Rect box, int kind, uint16_t current, std::function<void(RequirementOp)> then) {
+    if (h.stepping() && current == 0xFFFF) return;
+    const bool upgrade = Requirements::kind(kind).dat == "upgrades";
     std::vector<ListPickItem> items;
     for (const std::wstring& section : requirementSections()) {
+        if (section == L"Upgrade levels" && !upgrade && requirementOpSection(current) != section) continue;
         auto add = [&](const std::wstring& name, uint16_t op) {
             if (requirementOpSection(op) == section) items.push_back({name, tr(section), std::to_string(op)});
         };
         for (const auto& d : Requirements::ops()) add(widen(d.name), d.op);
         if (h.reqs().mod())
             for (const auto& d : Requirements::modOps()) add(widen(d.name), d.op);
-        add(L"End of the level's list", 0xFFFF);
+        if (!h.stepping()) add(L"End of the level's list", 0xFFFF);
     }
     std::string picked;
     if (!h.choose(L"Step", items, std::to_string(requirementPickerCurrent(current)), box, picked)) return;
@@ -155,7 +161,7 @@ int paintRequirementList(RequirementsPaintHost& h, const RequirementLayout& l, i
             h.stepRow(row, k, entry, int(i));
             const draw::Rect opBox{l.x0 + indent, y + scale(2), l.x0 + l.labelW - scale(12), y + l.rowH - scale(2)};
             h.pickBox(opBox, requirementOpName(r), false, [&h, k, entry, i](draw::Rect b) {
-                requirementPickOp(h, b, h.reqs().list(k, entry).ops[i].op, [&h, k, entry, i](RequirementOp n) {
+                requirementPickOp(h, b, k, h.reqs().list(k, entry).ops[i].op, [&h, k, entry, i](RequirementOp n) {
                     h.reqs().set(k, entry, requirementWithOp(h.reqs().list(k, entry), i, n));
                     h.edited();
                 });
@@ -189,7 +195,7 @@ int paintRequirementList(RequirementsPaintHost& h, const RequirementLayout& l, i
         h.stepRowsEnd(k);
         const int ay = y;
         h.linkButton(l.x0, y, l.rowH, L"Add step", [&h, k, entry, ay, x0 = l.x0, rowH = l.rowH] {
-            requirementPickOp(h, {x0, ay, x0 + scale(200), ay + rowH}, 0xFF03, [&h, k, entry](RequirementOp n) {
+            requirementPickOp(h, {x0, ay, x0 + scale(200), ay + rowH}, k, 0xFF03, [&h, k, entry](RequirementOp n) {
                 h.reqs().set(k, entry, requirementWithNewStep(h.reqs().list(k, entry), n));
                 h.edited();
             });
