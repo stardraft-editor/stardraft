@@ -228,6 +228,11 @@ static void previous(const fs::path& dir) {
     s = first().stories;
     check(campaignSetStory(m, s[0], bytes("Later\n</PAGE>\n"), err) && first().stories[0].old && campaignStoryBack(m, first().stories[0], err) && read(shared) == "Shared\n</PAGE>\n" && read(own) == "-", "a later change of the shared text comes first", err);
 
+    // The Files page (or another program) changes the text that shows after a reset: Previous version is of that file, and the reset stays.
+    putAt(own, sd);
+    check(campaignResetTexts(m, own, err) && first().stories[0].old, "a reset once more", err);
+    check(m.write(shared, bytes("Replaced\n</PAGE>\n"), err) && first().stories[0].old && campaignStoryBack(m, first().stories[0], err) && read(own) == "-" && read(shared) == "Shared\n</PAGE>\n", "a file replaced since then", err);
+
     // A neighbor page that is not UTF-8.
     put("old.txt", "Caf\xE9 Two\n</PAGE>\n"), put("old_hd.txt", "Caf\xE9\n</PAGE>\nTwo\n</PAGE>\n");
     err.clear();

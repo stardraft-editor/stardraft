@@ -337,7 +337,11 @@ ModFileEdit modFileEditor(const std::string& name) {
     const std::string n = modFileLower(name);
     if (modFileIsMap(n)) return ModFileEdit::Map;
     if (n.starts_with("arr\\") && n.ends_with(".dat") && n.size() > 8 && datTabOf(n.substr(4, n.size() - 8)) >= 0) return ModFileEdit::Data;
-    if (n == "scripts\\iscript.bin") return ModFileEdit::Script;
+    if (n == "scripts\\iscript.bin" || n == "scripts\\iscript.txt") {  // (the tab changes the .txt when aice is on, else the .bin)
+        const auto* mod = activeGameMod();
+        const bool text = mod && stardraft::mod_plugins::has(*mod, "aice");
+        if (text == n.ends_with(".txt")) return ModFileEdit::Script;
+    }
     if (n == "scripts\\aiscript.bin") return ModFileEdit::AiScripts;
     if (modFileOfPage(n, "rez\\stat_txt.json", true, language)) return ModFileEdit::Strings;
     if (n.ends_with("rez\\stat_txt.tbl"))  // (the tab changes the .json, which the game reads first: not a .tbl of the mod's)

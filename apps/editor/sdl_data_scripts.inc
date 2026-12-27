@@ -497,7 +497,7 @@ void addStep(draw::Rect box) {
     refresh();
     const int before = int(g.flow.size());
     insertAfter(g.step >= 0 ? g.step : endStep(), {line});
-    if (!kinds.empty() && kinds[0] == Value::Label && int(g.flow.size()) > before) pickTarget(g.step, 0, box);
+    if (const auto label = std::find(kinds.begin(), kinds.end(), Value::Label); label != kinds.end() && int(g.flow.size()) > before) pickTarget(g.step, int(label - kinds.begin()), box);
 }
 // What an animation does at its end.
 void pickLast(int step, draw::Rect box) {
