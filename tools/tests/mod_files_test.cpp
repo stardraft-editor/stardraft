@@ -160,9 +160,9 @@ static void campaigns(const GameData& game, const fs::path& dir) {
         }
         if (c.map.empty() ? c.pages.empty() : c.name.empty()) std::printf("     %s: no text\n", c.texts.c_str());
     }
-    check(l.size() == 66 && maps == 64 && own == 64, "every mission has a map in the game", std::to_string(own) + " of " + std::to_string(maps));
+    check(l.size() == 67 && maps == 64 && own == 64, "every mission has a map in the game", std::to_string(own) + " of " + std::to_string(maps));
     check(named == 64 && same == texts, "every mission has a name, and its text writes back the same", std::to_string(named) + ", " + std::to_string(same));
-    check(l[1].name == "WASTELAND" && l[1].number == "1" && l[0].name == "BOOT CAMP" && l[0].pages.size() == 5 && l[0].silent == std::vector<int>{3}, "the first missions", l[1].name);
+    check(l[1].name == "WASTELAND" && l[1].number == "1" && l[0].name == "BOOT CAMP" && l[0].pages.size() == 5 && l[0].pages[3].empty() && l[0].stories.size() == 2 && l[1].stories.size() == 1, "the first missions", l[1].name);
     // A text: the file for HD and the one for SD, whose pages are longer.
     check(campaignSetPage(game, m, l[0].texts, 4, "\"MINE\"\n\nHere", err) && campaignSetPage(game, m, l[0].texts, 2, "Second page.", err), "a changed story", err);
     Bytes sd, hd;
@@ -173,6 +173,14 @@ static void campaigns(const GameData& game, const fs::path& dir) {
     check(!campaignSetPage(game, m, l[0].texts, 0, "a\n </PAGE>", err), "a line that is a tag is refused", err);
     l = campaignMissions(game, m);
     check(l[0].name == "MINE" && l[0].modTexts && !l[0].modMap && !l[1].modTexts, "the list has the mod's name");
+    // A page for SD with words of its own stays, and so do all when a page for HD is a new one.
+    {
+        auto s = campaignStories(game, m, l[0].texts);
+        MissionStory own(s[1].bytes), added(s[0].bytes);
+        check(own.setText(0, "SD only", err) && campaignSetStory(m, s[1], own.bytes(), err) && campaignSetPage(game, m, l[0].texts, 0, "HD only", err) && storyPages(campaignStories(game, m, l[0].texts)[1].bytes)[0] == "SD only", "a text for SD of the user's stays", err);
+        s = campaignStories(game, m, l[0].texts), added = MissionStory(s[0].bytes);
+        check(added.add(4, err) && campaignSetStory(m, s[0], added.bytes(), err) && campaignSetPage(game, m, l[0].texts, 5, "A sixth page", err) && campaignStories(game, m, l[0].texts)[1].bytes == s[1].bytes, "and a new page for HD is not in it", err);
+    }
     check(campaignResetTexts(m, l[0].texts, err) && !m.has("rez\\estt0t.txt") && !m.has("rez\\estt0t_hd.txt"), "the game's text again", err);
     // Each page written again as it is: the SD file has the same words on the same pages.
     const auto words = [](const std::string& t) {

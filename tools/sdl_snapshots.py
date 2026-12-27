@@ -56,6 +56,10 @@ MODES = ["units", "terrain", "doodads", "sprites", "locations"]  # main_sdl.cpp,
 # Dynamic triggers: the tour example imported (Import a .l file).
 DYN_TOUR = ["--workspace", "classictriggers", "--click", "240,127", "--click", "400,176",
             "--pick", "{root}/tools/tests/data/langums/examples/e_blocks_tour.l", "--wait", "300"]
+# The Campaign page of a new mod, and time for its pictures (a worker reads them).
+STORY = ["--gamemod", "{newdir}", "--workspace", "briefing", "--size", "1900x1150", "--wait", "1500", "--wait", "500"]
+LONG = ["--wait", "3000", "--wait", "2000"]
+
 CASES = [("start", [], "")]
 # No StarCraft install found (--noinstall: no search): the start page's banner asks for the folder. --pickinstall gives
 # Browse's folder dialog an answer: a folder with no game data (the banner says so and stays), or the install (the game
@@ -1222,15 +1226,27 @@ CASES += [
     # The Campaign page of a mod: the missions, and one's map and story text.
     ("mod-campaign", ["--gamemod", "{newdir}", "--workspace", "briefing", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,280"], "data"),
     # Your own map for a mission, its story text changed, then both reset; the game's map opened as a copy; the same from the Files page.
-    ("mod-campaign-replace", ["--gamemod", "{newdir}", "--workspace", "briefing", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,175", "--pick", "{maps}/(2)Bottleneck.scm", "--click", "635,193", "--wait", "2500", "--wait", "1500", "--wait", "500",
-                              "--click", "800,265", "--key", "Ctrl+A", "--type", "MY MISSION", "--click", "250,201", "--wait", "2500", "--wait", "1500", "--wait", "500", "--click", "250,175"], "data"),
-    ("mod-campaign-reset", ["--gamemod", "{newdir}", "--workspace", "briefing", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,175", "--pick", "{maps}/(2)Bottleneck.scm", "--click", "635,193", "--wait", "2500", "--wait", "1500", "--wait", "500",
-                            "--click", "800,265", "--key", "Ctrl+A", "--type", "MY MISSION", "--click", "250,201", "--wait", "2500", "--wait", "1500", "--wait", "500", "--click", "250,175",
-                            "--click", "740,193", "--click", "1220,237", "--wait", "2500", "--wait", "1500", "--wait", "500"], "data"),
+    ("mod-campaign-replace", ["--gamemod", "{newdir}", "--workspace", "briefing", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,175", "--pick", "{maps}/(2)Bottleneck.scm", "--click", "745,160", "--wait", "2500", "--wait", "1500", "--wait", "500",
+                              "--click", "1500,700", "--key", "Ctrl+A", "--type", "MY MISSION", "--click", "250,201", "--wait", "2500", "--wait", "1500", "--wait", "500", "--click", "250,175"], "data"),
+    ("mod-campaign-reset", ["--gamemod", "{newdir}", "--workspace", "briefing", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,175", "--pick", "{maps}/(2)Bottleneck.scm", "--click", "745,160", "--wait", "2500", "--wait", "1500", "--wait", "500",
+                            "--click", "1500,700", "--key", "Ctrl+A", "--type", "MY MISSION", "--click", "250,201", "--wait", "2500", "--wait", "1500", "--wait", "500", "--click", "250,175",
+                            "--click", "845,160", "--click", "1660,200", "--wait", "2500", "--wait", "1500", "--wait", "500"], "data"),
     # A line that is a tag is refused: the text stays, and so does the mission.
     ("mod-campaign-refused", ["--gamemod", "{newdir}", "--workspace", "briefing", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,175", "--box", "0",
-                              "--click", "800,265", "--key", "Ctrl+A", "--type", "</PAGE>", "--click", "250,280"], "data"),
-    ("mod-campaign-edit", ["--gamemod", "{newdir}", "--workspace", "briefing", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,175", "--click", "540,193"], "data"),
+                              "--click", "1500,700", "--key", "Ctrl+A", "--type", "</PAGE>", "--click", "250,280"], "data"),
+    ("mod-campaign-edit", ["--gamemod", "{newdir}", "--workspace", "briefing", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,175", "--click", "650,160"], "data"),
+    # The story text of a mission (SCR-200 to SCR-208): the pages, a small window, the pictures and colors to select from, a video that plays.
+    ("mod-story", STORY + ["--click", "250,150"] + LONG + ["--click", "640,250"] + LONG, "data"),
+    ("mod-story-small", ["1280x720" if x == "1900x1150" else x for x in STORY] + ["--click", "250,175"] + LONG, "data"),
+    ("mod-story-pictures", STORY + ["--click", "250,175", "--click", "900,400"] + LONG * 3 + ["--click", "1130,460"] + LONG + ["--popclick", "900,400"], "data"),
+    ("mod-story-colors", STORY + ["--click", "250,175"] + LONG + ["--popclick", "1455,461"], "data"),
+    ("mod-story-video", STORY + ["--click", "250,150"] + LONG + ["--click", "900,400"] + LONG, "data"),
+    # Changes: your own picture, the time, the place of the text, a page moved, two deleted and one of them back, one added.
+    ("mod-story-own", STORY + ["--click", "250,175", "--pick", "{dotpng}", "--click", "900,400", "--click", "980,460"] + LONG * 3, "data"),
+    ("mod-story-values", STORY + ["--click", "250,175", "--click", "1425,371", "--key", "Ctrl+A", "--type", "7.5", "--key", "Enter", "--wait", "500", "--click", "1445,431:Menu=Top"] + LONG, "data"),
+    ("mod-story-menu", STORY + ["--click", "250,150"] + LONG + ["--click", "545,250:Menu=Move right"] + LONG, "data"),
+    ("mod-story-move", STORY + ["--click", "250,150"] + LONG + ["--drag", "545,250-900,250"] + LONG, "data"),
+    ("mod-story-pages", STORY + ["--click", "250,150"] + LONG + ["--click", "640,250", "--click", "1027,252", "--wait", "500", "--click", "939,252", "--wait", "500", "--click", "1575,200"] + LONG, "data"),
     ("mod-files-chk", ["--gamemod", "{newdir}", "--workspace", "files", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,124", "--type", "enus campaign terran01 scenario.chk", "--click", "250,188",
                        "--wait", "1000", "--wait", "500", "--click", "680,188"], "data"),
     # A mod's requirements: a step with a unit and a number.
@@ -5270,7 +5286,7 @@ def check_saveas_chk(output):
 def check_mod_campaign(maps, texts, name, message=""):
     """The last state line's counts of the mod's maps and texts, and the selected mission (SCR-90 to SCR-93)."""
     def check(output):
-        last = re.findall(r"state: campaign: 66 missions, (\d+) maps and (\d+) texts of the mod; selected \"([^\"]*)\"", output)
+        last = re.findall(r"state: campaign: 67 missions, (\d+) maps and (\d+) texts of the mod; selected \"([^\"]*)\"", output)
         if not last or last[-1] != (str(maps), str(texts), name):
             return f"campaign state {last[-1:]} (not {maps} maps, {texts} texts, {name})"
         return None if message in output else f"no message {message}"
@@ -5287,10 +5303,20 @@ def check_screens(want, rows=None):
     return check
 
 
+def check_story(want, message=""):
+    """The selected page of a mission's story text at the last state (SCR-200 to SCR-208)."""
+    def check(output):
+        last = re.findall(r"state: campaign: .*?; (story .*)", output)
+        if not last or not re.search(want, last[-1].strip()):
+            return f"story state {last[-1:]}, not {want}"
+        return None if message in output else f"no message {message}"
+    return check
+
+
 def check_campaign_list(output):
     """The mod's own mission list in its order: its first mission selected, moved down by one, and its race (SCR-98)."""
     last = re.findall(r"state: campaign: (\d+) missions.*?; list line (\d+)( hidden)? race (-?\d+); selected \"([^\"]*)\"", output)
-    want = ("67", "5", "", "2", "ESCAPE FROM AIUR")
+    want = ("68", "5", "", "2", "ESCAPE FROM AIUR")
     return None if last and last[-1] == want else f"campaign list {last[-1:]}, not {want}"
 
 
@@ -7261,10 +7287,18 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "text-input-cjk": check_text_cjk, "script-nodata": check_soak_nodata,
           "map-quit-tabs": check_quit_tabs, "map-save-typing": check_save_typing, "map-briefing-quit": check_briefing_quit,
           "map-program-files": check_program_files, "map-saveas-format": check_saveas_format, "map-saveas-chk": check_saveas_chk,
+          "mod-story": check_story(r"HD, page 2 of 5: VIDEO=interstitials\\TR1020\.webm DISPLAYTIME=0 TEXTBOX$"),
+          "mod-story-small": check_story(r"page 1 of 1: BACKGROUND=glue\\palta\\TerranA\.pcx .*SCREENLOWERLEFT$"),
+          "mod-story-pictures": check_story(r"BACKGROUND=glue\\palpa\\Blank\.pcx ", "Changed the page"),
+          "mod-story-video": check_story(r"\(plays\)$"), "mod-story-own": check_story(r"BACKGROUND=glue\\screens\\\w+\.pcx ", "Changed the page"),
+          "mod-story-values": check_story(r"DISPLAYTIME=7500 FADESPEED=100 SCREENTOP$"),
+          "mod-story-menu": check_story(r"HD, page 2 of 5: VIDEO=interstitials\\TR1010\.webm ", "Moved the page"),
+          "mod-story-move": check_story(r"HD, page 5 of 5: VIDEO=interstitials\\TR1010\.webm ", "Moved the page"),
+          "mod-story-pages": check_story(r"HD, page 2 of 4: VIDEO=interstitials\\TR1030\.webm ", "Restored the previous version"),
           "mod-campaign": check_mod_campaign(0, 0, "REVOLUTION"), "mod-campaign-replace": check_mod_campaign(1, 1, "MY MISSION", "Replaced the map of WASTELAND"),
           "mod-campaign-refused": check_mod_campaign(0, 0, "WASTELAND", "Could not change the story text: A line cannot start with </"),
           "mod-campaign-reset": check_mod_campaign(0, 0, "WASTELAND", "Reset the story text"),
-          "mod-campaign-edit": lambda o: None if re.search(r"^click 540,193: 49 units, .*Opened scenario\.chk", o, re.M) else "the mission's map did not open",
+          "mod-campaign-edit": lambda o: None if re.search(r"^click 650,160: 49 units, .*Opened scenario\.chk", o, re.M) else "the mission's map did not open",
           "mod-files-edit": lambda o: None if re.search(r"files: all, 1 of the mod; .*EstT05\.txt\" \(mod", o) and "editing" in o else "the text is not in the mod",
           "mod-files-video": lambda o: None if re.search(r"tmafid00\.webm\".* video \d+x\d+ of \d+ frames, \d+ a second", o, re.I) else "no video",
           "mod-files-back": lambda o: None if re.search(r"open folders, back 0, forward 1, .*selected \"[^\"]*marine\.grp", o, re.I) else "not back at the file before",

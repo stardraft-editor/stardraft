@@ -119,7 +119,8 @@ uint8_t clamp8(int v) { return uint8_t(std::clamp(v, 0, 255)); }
 
 }  // namespace
 
-bool decodeWebm(std::span<const uint8_t> file, PortraitVideo& out, std::string& error, size_t most, bool alpha) {
+bool decodeWebm(std::span<const uint8_t> file, PortraitVideo& out, std::string& error, size_t most, bool alpha, int width) {
+    int firstW = 0, firstH = 0;  // (a frame of another size is left out: all pictures of a video have one)
     WebmFrames w;
     parseLevel(file, w, nullptr);
     const WebmTrack* video = nullptr;
@@ -151,6 +152,8 @@ bool decodeWebm(std::span<const uint8_t> file, PortraitVideo& out, std::string& 
         vpx_codec_iter_t it = nullptr;
         while (const vpx_image_t* img = vpx_codec_get_frame(&ctx, &it)) {
             const int W = int(img->d_w), H = int(img->d_h);
+            if (!firstW) firstW = W, firstH = H;
+            if (W != firstW || H != firstH) continue;
             out.width = W, out.height = H;
             std::vector<uint8_t> rgba(size_t(W) * H * 4);
             const bool rgb = img->cs == VPX_CS_SRGB;  // 4:4:4 RGB: the planes are G, B, R
@@ -169,6 +172,19 @@ bool decodeWebm(std::span<const uint8_t> file, PortraitVideo& out, std::string& 
                     }
                     o[3] = 255;
                 }
+            if (const int k = width > 0 && !alpha ? (W + width - 1) / width : 1; k > 1 && H / k > 0) {  // (each pixel the mean of k x k)
+                out.width = W / k, out.height = H / k;
+                std::vector<uint8_t> less(size_t(out.width) * size_t(out.height) * 4, 255);
+                for (int y = 0; y < out.height; ++y)
+                    for (int x = 0; x < out.width; ++x)
+                        for (int c = 0; c < 3; ++c) {
+                            int sum = 0;
+                            for (int sy = 0; sy < k; ++sy)
+                                for (int sx = 0; sx < k; ++sx) sum += rgba[(size_t(y * k + sy) * W + size_t(x * k + sx)) * 4 + size_t(c)];
+                            less[(size_t(y) * size_t(out.width) + size_t(x)) * 4 + size_t(c)] = uint8_t(sum / (k * k));
+                        }
+                rgba = std::move(less);
+            }
             out.frames.push_back(std::move(rgba));
         }
         if (!alpha || w.alphas[i].empty() || out.frames.empty() || vpx_codec_decode(&clear, w.alphas[i].data(), unsigned(w.alphas[i].size()), nullptr, 0) != VPX_CODEC_OK) continue;

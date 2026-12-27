@@ -1,5 +1,5 @@
 // The Campaign page of a game mod's tab (portable view, the SDL program shows it: sdl_mod_files.inc): the missions of the game's
-// campaigns, the selected one's map (open it, the user's own in its place, the game's again) and its story text.
+// campaigns, the selected one's map (open it, the user's own in its place, the game's again) and its story text (views_mod_story.inc).
 // The model is stardraft/mod_campaign.h. A worker reads the list; the changes are small files and run at once.
 
 #include "stardraft/mod_campaign.h"
@@ -13,13 +13,21 @@ struct ModCampaignState {
     std::string stamp;
     std::chrono::steady_clock::time_point looked;
     bool listed = false, listing = false;
+    // What a page of a story text can have, the font colors by their pictures, and where the text goes. `seen` counts the lists that were read.
+    stardraft::StoryChoices choices;
+    std::map<std::string, uint32_t> colors;
+    std::map<std::string, stardraft::UiRect> places;
+    int seen = 0;
     int rev = 0;       // counts the changes made here: a list that was read before one is not taken
     int selected = 0;
     std::future<void> lister;
 };
 ModCampaignState gModCampaign;
+void modStoryWait();  // (views_mod_story.inc)
+bool sdlModCampaignCommit();  // (sdl_mod_files.inc)
 void modCampaignWait() {
     if (gModCampaign.lister.valid()) gModCampaign.lister.wait();
+    modStoryWait();
 }
 
 // The mod's files that the list is made of, as they are now (modFilesStamp leaves the maps out).
@@ -27,7 +35,7 @@ std::string modCampaignStamp(const fs::path& folder) {
     std::string out = "files\n";  // (never empty: an empty stamp is a list to read again)
     std::error_code ec;
     const stardraft::ModFolderFiles files(shellState().data, folder);  // (in any case of letters)
-    for (const char* top : {"campaign", "rez", "arr", "locales", "samase"})
+    for (const char* top : {"campaign", "rez", "arr", "locales", "samase", "glue", "interstitials"})
         for (fs::recursive_directory_iterator it(files.file(top), fs::directory_options::skip_permission_denied, ec), end; !ec && it != end; it.increment(ec)) {
             std::error_code e;
             if (it->is_regular_file(e)) out += narrow(it->path().wstring()) + "|" + std::to_string(static_cast<long long>(it->last_write_time(e).time_since_epoch().count())) + "|" + std::to_string(it->file_size(e)) + "\n";
@@ -48,15 +56,37 @@ bool modCampaignList() {
     s.lister = std::async(std::launch::async, [folder = s.folder, stamp, rev = s.rev, data = &shellState().data] {
         std::vector<stardraft::CampaignMission> l;
         std::string problem;
+        stardraft::StoryChoices choices;
+        std::map<std::string, uint32_t> colors;
+        std::map<std::string, stardraft::UiRect> places;
         try {
-            l = stardraft::campaignMissions(*data, stardraft::ModFolderFiles(*data, folder), &problem);
+            const stardraft::ModFolderFiles files(*data, folder);
+            l = stardraft::campaignMissions(*data, files, &problem);
+            choices = stardraft::storyChoices(files, data->listFiles(), l);
+            choices.fonts.push_back({stardraft::MissionStory::kFont, false});  // (the program's own, last: its color is another one's too)
+            for (const auto& f : choices.fonts) {
+                Bytes b;
+                bool own = false;
+                std::string error;
+                uint32_t rgb = 0;
+                if (stardraft::campaignRead(*data, files, f.value, b, own, error) && stardraft::storyFontColor(b, rgb)) colors[modFileLower(f.value)] = rgb;
+            }
+            std::erase_if(choices.fonts, [&](const auto& f) { return !colors.count(modFileLower(f.value)); });
+            for (const char* place : {"SCREENLEFT", "SCREENRIGHT", "SCREENTOP", "SCREENBOTTOM", "SCREENCENTER", "SCREENLOWERLEFT", "TEXTBOX"}) stardraft::storyPlace(*data, files, place, places[place]);
         } catch (const std::exception&) {  // (a damaged file; the page then has no missions)
             l.clear();
         }
-        shellPost([folder, stamp, rev, l = std::move(l), problem]() mutable {
+        shellPost([folder, stamp, rev, l = std::move(l), problem, choices = std::move(choices), colors = std::move(colors), places = std::move(places)]() mutable {
             ModCampaignState& s = gModCampaign;
             s.listing = false;
-            if (s.folder == folder && s.rev == rev) s.missions = std::move(l), s.problem = problem, s.stamp = stamp, s.listed = true;
+            // The selected mission stays selected when its place in the list changes. When it is gone, a text being typed goes into its file first.
+            if (s.folder == folder && s.rev == rev && s.selected >= 0 && s.selected < int(s.missions.size())) {
+                const auto same = [now = s.missions[size_t(s.selected)]](const auto& m) { return m.map == now.map && m.texts == now.texts && m.kind == now.kind && m.cinematic == now.cinematic; };
+                const auto it = std::find_if(l.begin(), l.end(), same);
+                if (it == l.end()) sdlModCampaignCommit();
+                else if (s.selected >= int(l.size()) || !same(l[size_t(s.selected)])) s.selected = int(it - l.begin());
+            }
+            if (s.folder == folder && s.rev == rev) s.missions = std::move(l), s.problem = problem, s.stamp = stamp, s.listed = true, s.choices = std::move(choices), s.colors = std::move(colors), s.places = std::move(places), ++s.seen;
             else s.looked = {};
             modFilesRepaint();
         });
@@ -131,55 +161,27 @@ void modMissionReset(const stardraft::CampaignMission& m) {
     setMessage(tr(L"Reset the map of ") + widen(m.name));
 }
 
+stardraft::CampaignMission* modCampaignSelected() {
+    ModCampaignState& s = gModCampaign;
+    return s.selected >= 0 && s.selected < int(s.missions.size()) ? &s.missions[size_t(s.selected)] : nullptr;
+}
+
 #include "views_mod_choices.inc"
+#include "views_mod_story.inc"
 
 class ModCampaignView final : public draw::View {
 public:
-    static constexpr size_t kPages = 8;  // (the game's longest text has 6)
-
     ModCampaignView() {
         bar_.onScroll = [this](int p) { at_ = p, invalidate(); };
         add(bar_, {0, 0, 0, 0});
         choiceBar_.onScroll = [this](int p) { choiceAt_ = p, invalidate(); };
         add(choiceBar_, {0, 0, 0, 0}), choiceBar_.setVisible(false);
-        for (size_t k = 0; k < kPages; ++k) {
-            fields_[k].setMultiline(true), fields_[k].setWrap(true), fields_[k].setVisible(false);
-            fields_[k].onChange = [this, k] { typed_[k] = true; };
-            fields_[k].onFocusLost = [this] { commit(); };
-            add(fields_[k], {0, 0, 0, 0});
-        }
+        add(story_, {0, 0, 0, 0}), story_.setVisible(false);
     }
     bool focusable() const override { return true; }
 
-    // The text that was typed goes into the mod.
-    bool commit() {
-        if (committing_ || std::none_of(typed_.begin(), typed_.end(), [](bool t) { return t; })) return true;
-        committing_ = true;
-        const auto typed = typed_;
-        const GameData& data = shellState().data;
-        const stardraft::ModFolderFiles files(data, of_);
-        std::string error;
-        bool ok = true;
-        for (size_t k = 0; ok && k < kPages; ++k) {
-            if (!typed[k]) continue;
-            typed_[k] = false;
-            if (k >= pages_.size()) continue;
-            std::string text = narrow(fields_[k].text());
-            std::erase(text, '\r');
-            if (text == pages_[k]) continue;
-            ok = stardraft::campaignSetPage(data, files, texts_, k, text, error);
-            if (!ok) typed_[k] = true;  // (the text stays in its field, to be corrected)
-            if (!ok) break;
-            pages_[k] = text;
-            for (auto& m : gModCampaign.missions)
-                if (m.texts == texts_ && k < m.pages.size()) m.pages[k] = text;
-            modCampaignChanged(texts_);
-            setMessage(tr(L"Changed the story text"));
-        }
-        if (!ok) shellErrorBox(widen(error), tr(L"Could not change the story text"));
-        committing_ = false;
-        return ok;
-    }
+    bool commit() { return story_.commit(); }  // (the text that was typed goes into the mod)
+    bool addFile(const fs::path& from) { return host() && shown() && story_.addFile(from); }  // a file of the user's for the page of the story text
 
     void paint(draw::Canvas& c) override {
         hits_.clear();
@@ -246,7 +248,7 @@ public:
         if (e.kind == draw::MouseKind::Move || e.kind == draw::MouseKind::Leave) return invalidate(), true;
         if ((e.kind == draw::MouseKind::Down || e.kind == draw::MouseKind::DoubleClick) && e.button == 0) {
             if (!hasFocus()) focus();  // (a text being typed goes in: onFocusLost)
-            if (std::any_of(typed_.begin(), typed_.end(), [](bool t) { return t; })) return invalidate(), true;  // (it was refused, and a box said why)
+            if (story_.typed()) return invalidate(), true;  // (it was refused, and a box said why)
             for (const Hit& h : hits_)
                 if (h.r.contains(e.pt)) {
                     auto f = h.click;
@@ -283,6 +285,7 @@ public:
             if (const auto& l = s.missions[size_t(s.selected)]; l.at.line >= 0) t += "; list line " + std::to_string(l.at.line + 1) + (l.hidden ? " hidden" : "") + " race " + std::to_string(l.race);
             const auto& m = s.missions[size_t(s.selected)];
             t += "; selected \"" + m.name + "\" " + m.map + (m.modMap ? " (mod)" : " (game)") + ", " + std::to_string(m.pages.size()) + " pages in " + m.texts + (m.modTexts ? " (mod)" : " (game)");
+            if (story_.visible()) t += story_.state();
         }
         if (listed_) {
             t += "; choices in " + gModChoices.name + (gModChoices.there ? "" : " (none)") + ":";
@@ -303,45 +306,26 @@ private:
     bool choices_ = false;  // the user selected Choices
     bool listed_ = false;   // the panel shows them (a mission without a map has none)
     int choiceAt_ = 0;
-    std::array<stardraft::kit::TextField, kPages> fields_;
-    std::array<bool, kPages> typed_{};  // the user typed in it, and it is not in the mod yet
-    std::vector<std::string> pages_;    // what the fields showed at first
-    std::vector<int> silent_;
-    std::string texts_;                 // whose pages: the file, and the mod
-    fs::path of_;
+    ModStoryView story_;
     std::vector<int> rows_;             // a mission, or -1 - a campaign
     std::vector<Hit> hits_;
     draw::Rect list_{};
     draw::Point mouse_{-1, -1};
     int at_ = 0;
-    bool reveal_ = false, committing_ = false;
+    bool reveal_ = false;
 
     void select(int m) {
         if (!commit()) return;
         gModCampaign.selected = m, choiceAt_ = 0;
     }
-    // The fields show the mission's pages; a text being typed stays.
-    void show(const stardraft::CampaignMission* m) {
-        const bool other = !m || texts_ != m->texts || of_ != gModCampaign.folder;
-        if (other) typed_ = {};
-        const bool typing = std::any_of(typed_.begin(), typed_.end(), [](bool t) { return t; });
-        if (m && (other || (!typing && pages_ != m->pages))) {
-            texts_ = m->texts, of_ = gModCampaign.folder, pages_ = m->pages, silent_ = m->silent;
-            for (size_t k = 0; k < std::min(kPages, pages_.size()); ++k) fields_[k].setText(widen(pages_[k]));
-        }
-        if (!m) texts_.clear(), pages_.clear();
-        for (size_t k = 0; k < kPages; ++k) fields_[k].setVisible(shows(k));
-    }
-    // (a page that is a video alone shows when the mod gave it a text)
-    bool shows(size_t k) const { return !listed_ && k < std::min(kPages, pages_.size()) && (!pages_[k].empty() || std::find(silent_.begin(), silent_.end(), int(k)) == silent_.end()); }
     void paintMission(draw::Canvas& c, draw::Rect a) {
         const ModCampaignState& s = gModCampaign;
         const auto* m = s.selected >= 0 && s.selected < int(s.missions.size()) ? &s.missions[size_t(s.selected)] : nullptr;
         const bool list = listed_ = choices_ && m && !m->map.empty();
-        show(m);
+        story_.setVisible(m && !list && !m->stories.empty());
         if (!list) choiceBar_.setVisible(false);
         if (!m) return;
-        const int x = a.left + scale(20), right = std::min(a.right - scale(20), x + scale(760));
+        const int x = a.left + scale(20), right = std::min(a.right - scale(20), x + scale(1200));
         int y = scale(12);
         if (!s.problem.empty()) c.text({x, y, right, y + scale(24)}, tr(L"Could not read mtl_campaign.ini. ") + widen(s.problem), kBad, draw::kMiddle | draw::kEllipsis), y += scale(32);
         const auto button = [&](int& bx, const std::wstring& text, std::function<void()> click, const std::wstring& tip) {
@@ -364,17 +348,9 @@ private:
             }
         }
         y += scale(36);
-        if (list) return paintChoices(c, *m, x, y + scale(8), right);
+        if (list) return paintChoices(c, *m, x, y + scale(8), std::min(right, x + scale(760)));
         draw::FontDesc bold;
         bold.bold = true;
-        const auto heading = [&](const std::wstring& text, bool mod) {
-            const draw::Font was = c.setFont(c.font(bold));
-            const int w = c.measure(text);
-            c.text({x, y, right, y + scale(28)}, text, kText, draw::kMiddle);
-            c.setFont(was);
-            c.text({x + w + scale(12), y, right, y + scale(28)}, mod ? tr(L"Mod file") : tr(L"Game file"), mod ? kGood : kDim, draw::kMiddle);
-            y += scale(32);
-        };
         if (m->at.line >= 0) {  // its place in the mod's own list
             const auto place = [&](int by) {
                 const int at = s.selected + by;
@@ -407,38 +383,19 @@ private:
             y += scale(44);
         }
         if (!m->map.empty()) {
-            heading(tr(L"Map"), m->modMap);
-            int bx = x;
+            const std::wstring title = tr(L"Map"), of_ = m->modMap ? tr(L"Mod file") : tr(L"Game file");
+            const draw::Font was = c.setFont(c.font(bold));
+            c.text({x, y, right, y + scale(28)}, title, kText, draw::kMiddle);
+            int bx = x + c.measure(title) + scale(12);
+            c.setFont(was);
+            c.text({bx, y, right, y + scale(28)}, of_, m->modMap ? kGood : kDim, draw::kMiddle);
+            bx += c.measure(of_) + scale(20);
             button(bx, tr(L"Edit map"), [mission = *m] { modMissionEdit(mission); }, m->modMap ? tr(L"Open the map in a tab") : tr(L"Copy the game map to the mod and open it"));
             button(bx, tr(L"Replace map\x2026"), [mission = *m] { modMissionReplace(mission); }, tr(L"Use your own map for this mission"));
             if (m->modMap) button(bx, tr(L"Reset map"), [mission = *m] { modMissionReset(mission); }, tr(L"Reset to the game map"));
-            y += scale(44);
+            y += scale(40);
         }
-        if (m->pages.empty()) return;
-        const int top = y;
-        heading(tr(L"Story text"), m->modTexts);
-        if (m->modTexts) {
-            const std::wstring text = tr(L"Reset text");
-            const int after = y;
-            y = top;
-            int bx = right - c.measure(text) - scale(24);
-            button(bx, text, [this, texts = m->texts] { resetText(texts); }, tr(L"Reset to the game text"));
-            y = after;
-        }
-        // The pages, one below the other: a long text gets more of the height.
-        const size_t n = std::min(kPages, m->pages.size());
-        int shown = 0;
-        for (size_t k = 0; k < n; ++k) shown += shows(k);
-        if (!shown) return;
-        const int gap = scale(8), room = std::min(height() - scale(16) - y - gap * (shown - 1), scale(190) * shown);
-        size_t all = 0;
-        for (size_t k = 0; k < n; ++k) all += shows(k) ? m->pages[k].size() + 200 : 0;
-        for (size_t k = 0; k < n; ++k) {
-            if (!shows(k)) continue;
-            const int h = std::max(scale(28), int(double(room) * double(m->pages[k].size() + 200) / double(all)));
-            fields_[k].setFrame({x, y, right, y + h});
-            y += h + gap;
-        }
+        story_.setFrame({x, y, right, std::max(y, height() - scale(16))});
     }
     void paintChoices(draw::Canvas& c, const stardraft::CampaignMission& m, int x, int y, int right) {
         modChoicesRead(gModCampaign.folder, m.map, gModCampaign.stamp, gModCampaign.rev);
@@ -533,12 +490,5 @@ private:
         if (!ok) shellErrorBox(widen(error), tr(L"Could not change the mission list"));
         else setMessage(tr(L"Changed the mission list"));
         return ok;
-    }
-    void resetText(const std::string& texts) {
-        std::string error;
-        const bool ok = stardraft::campaignResetTexts(stardraft::ModFolderFiles(shellState().data, gModCampaign.folder), texts, error);
-        modCampaignChanged(texts);
-        if (!ok) return shellErrorBox(widen(error), tr(L"Could not reset the story text"));
-        setMessage(tr(L"Reset the story text"));
     }
 };

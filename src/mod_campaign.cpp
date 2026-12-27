@@ -2,16 +2,17 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cmath>
 #include <fstream>
 #include <functional>
 #include <iterator>
 #include <set>
+#include <string_view>
 
 #include "byteio.h"
 #include "stardraft/game_data.h"
 #include "stardraft/terrain.h"
 #include "tbl.h"
-#include "utf8.h"
 
 namespace stardraft {
 
@@ -61,32 +62,6 @@ constexpr Slot kSlots[] = {
 };
 constexpr size_t kMapdataSize = (std::size(kSlots) + 1) * 4;
 static_assert(kMapdataSize == 260);
-
-// Where the pages' texts are in a file: the lines between a page's last tag and its </PAGE>, with no empty lines around them.
-struct Span {
-    size_t from, to;
-};
-std::vector<Span> pageSpans(const Bytes& b) {
-    std::vector<Span> out;
-    size_t after = 0;  // the end of the last tag's line
-    for (size_t p = 0; p < b.size();) {
-        const size_t e = size_t(std::find(b.begin() + long(p), b.end(), '\n') - b.begin()), next = std::min(b.size(), e + 1);
-        size_t q = p;
-        while (q < e && (b[q] == ' ' || b[q] == '\t')) ++q;
-        if (q + 1 < e && b[q] == '<' && b[q + 1] == '/') {
-            if (lowerName(std::string(b.begin() + long(q + 2), b.begin() + long(std::min(e, q + 6)))) == "page") {
-                Span s{after, p};
-                const auto blank = [&](size_t at) { return b[at] == '\r' || b[at] == '\n' || b[at] == ' ' || b[at] == '\t'; };
-                while (s.to > s.from && blank(s.to - 1)) --s.to;
-                while (s.from < s.to && blank(s.from)) ++s.from;
-                out.push_back(s);
-            }
-            after = next;
-        }
-        p = next;
-    }
-    return out;
-}
 
 // Which page of the SD file has page `k` of the HD one: by where its middle is in the text, which is the same in both. The last ones with a
 // text belong together, and a page that is a video alone goes with the one before.
@@ -287,19 +262,12 @@ std::vector<CampaignMission> campaignMissions(const GameData& game, const ModFol
     const std::vector<std::string> folders = files.strings("arr\\mapdata.tbl");
     std::string last;
     const auto texts = [&](CampaignMission& m) {
-        const bool sdOnly = onlySd(files, m.texts);
-        for (const std::string& n : {hdName(m.texts), m.texts}) {
-            if (sdOnly && n != m.texts) continue;
-            Bytes b;
-            if (!campaignRead(game, files, n, b, mod, error)) continue;
-            m.modTexts |= mod;
-            if (!m.pages.empty()) continue;
-            m.pages = storyPages(b);
-            if (mod && !campaignReadGame(game, n, b, error)) continue;
-            const std::vector<std::string> own = storyPages(b);
-            for (size_t k = 0; own.size() == m.pages.size() && k < own.size(); ++k)
-                if (own[k].empty()) m.silent.push_back(int(k));
-        }
+        // (a mission can have a text of its own beside its map: a released mod has one where missions share a text)
+        if (!m.map.empty())
+            if (const std::string own = m.map.substr(0, m.map.size() - std::string(kScenario).size()) + "\\rez\\pre_mission.txt"; files.has(campaignPlace(files, own))) m.texts = own;
+        m.stories = campaignStories(game, files, m.texts);
+        for (const CampaignStory& s : m.stories) m.modTexts |= s.mod;
+        if (!m.stories.empty()) m.pages = storyPages(m.stories[0].bytes);
         if (m.pages.empty() || m.kind == CampaignMission::Kind::Epilogue) return;
         m.name = m.pages.back().substr(0, m.pages.back().find('\n'));
         if (m.name.size() > 1 && m.name.front() == '"' && m.name.back() == '"') m.name = m.name.substr(1, m.name.size() - 2);
@@ -323,6 +291,7 @@ std::vector<CampaignMission> campaignMissions(const GameData& game, const ModFol
         m.texts = std::string("rez\\est") + s.texts + ".txt";
         texts(m);
         out.push_back(std::move(m));
+        if (i + 1 < std::size(kSlots) && kSlots[i].texts == std::string("z09bx")) epilogue(5, "rez\\finz09bx.txt");  // (after the bonus mission)
     }
     epilogue(5, "rez\\epilogx.txt");
     Bytes own;
@@ -422,39 +391,230 @@ bool campaignSaveSounds(const fs::path& path, const std::vector<ArchiveFile>& fi
 }
 
 std::vector<std::string> storyPages(const Bytes& file) {
+    const MissionStory s(file);
     std::vector<std::string> out;
-    for (const Span& s : pageSpans(file)) {
-        std::string t(file.begin() + long(s.from), file.begin() + long(s.to));
-        std::erase(t, '\r');
-        out.push_back(std::move(t));
-    }
+    for (size_t k = 0; k < s.pages(); ++k) out.push_back(s.text(k));
     return out;
 }
 
 bool storySetPage(Bytes& file, size_t page, const std::string& text) {
-    const std::vector<Span> spans = pageSpans(file);
-    if (page >= spans.size()) return false;
-    const auto [from, to] = spans[page];
-    const bool crlf = std::find(file.begin(), file.end(), '\r') != file.end();
-    std::string t;
-    for (char c : text) {
-        if (c == '\r') continue;
-        if (c == '\n' && crlf) t += '\r';
-        t += c;
+    MissionStory s(file);
+    std::string error;
+    return s.setText(page, text, error) && (file = s.bytes(), true);
+}
+
+std::vector<CampaignStory> campaignStories(const GameData& game, const ModFolderFiles& files, const std::string& texts) {
+    std::vector<CampaignStory> out;
+    const bool sdOnly = onlySd(files, texts);
+    for (const std::string& n : {hdName(texts), texts}) {
+        CampaignStory s;
+        std::string error;
+        if ((sdOnly && n != texts) || !campaignRead(game, files, n, s.bytes, s.mod, error)) continue;
+        s.name = n, s.old = files.hasOld(campaignPlace(files, n));
+        if (Bytes hd; sdOnly && campaignReadGame(game, hdName(texts), hd, error)) s.alsoHd = hdName(texts);
+        out.push_back(std::move(s));
     }
-    if (from == to && !t.empty()) t += crlf ? "\r\n" : "\n";  // (an empty page: </PAGE> stays on a line of its own)
-    file.erase(file.begin() + long(from), file.begin() + long(to));
-    file.insert(file.begin() + long(from), t.begin(), t.end());
-    return true;
+    return out;
+}
+bool campaignStoryFresh(const ModFolderFiles& files, const CampaignStory& s, std::string& error) {
+    Bytes b;
+    bool mod = false;
+    const std::string place = campaignPlace(files, s.name);
+    if (files.has(place) == s.mod && (!s.mod || (files.read(place, b, mod, error) && b == s.bytes))) return true;
+    if (error.empty()) error = "Another program changed the file. Try again when the page shows it.";
+    return false;
+}
+bool campaignSetStory(const ModFolderFiles& files, CampaignStory& s, const Bytes& bytes, std::string& error) {
+    if (!campaignStoryFresh(files, s, error)) return false;
+    // (the game's HD text would show in its place: the file for HD becomes the mod's too)
+    if (!s.alsoHd.empty() && !files.write(campaignPlace(files, s.alsoHd), bytes, error)) return false;
+    if (!files.write(campaignPlace(files, s.name), bytes, error)) return false;
+    s.old = files.hasOld(campaignPlace(files, s.name));
+    return s.bytes = bytes, s.mod = true;
+}
+bool campaignStoryBack(const ModFolderFiles& files, const CampaignStory& s, std::string& error) {
+    return campaignStoryFresh(files, s, error) && files.restore(campaignPlace(files, s.name), error);
+}
+
+namespace {
+
+std::string ddsName(const std::string& value) {
+    const std::string n = lowerName(value);
+    return n.ends_with(".pcx") ? n.substr(0, n.size() - 4) + ".dds" : n;
+}
+// (a name that a folder on each system can have)
+std::string safeStem(const std::string& stem) {
+    std::string s;
+    for (char c : lowerName(stem)) {
+        const bool ok = (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9');
+        if (ok) s += c;
+        else if (!s.empty() && s.back() != '_') s += '_';
+        if (s.size() >= 32) break;
+    }
+    while (!s.empty() && s.back() == '_') s.pop_back();
+    return s.empty() ? "page" : s;
+}
+std::string freeName(const GameData& game, const ModFolderFiles& files, const std::string& folder, const std::string& stem, const std::string& extension) {
+    for (int k = 1;; ++k) {
+        const std::string n = folder + safeStem(stem) + (k > 1 ? "_" + std::to_string(k) : "");
+        const auto taken = [&](const std::string& name) { return files.has(name) || files.has(kEnglish + name) || game.hasFile(name); };
+        if (!taken(n + extension) && !taken("HD2\\" + n + extension) && !taken("SD\\" + n + extension)) return n;
+    }
+}
+
+}  // namespace
+
+bool storyFile(const GameData& game, const ModFolderFiles& files, const std::string& value, bool sd, StoryFile& out) {
+    const std::string n = ddsName(value);
+    const std::vector<std::string> scales = sd ? std::vector<std::string>{"SD\\", "HD2\\", ""} : std::vector<std::string>{"HD2\\", "", "SD\\"};
+    for (const std::string& s : scales)
+        if (const std::string place = campaignPlace(files, s + n); files.has(place)) return out = {place, true}, true;
+    for (const std::string& s : scales)
+        for (const char* from : {kEnglish, ""})
+            if (game.hasFile(from + s + n)) return out = {from + s + n, false}, true;
+    return false;
+}
+ArtPicture storyView(const ArtPicture& p, int width) {
+    const int height = width * 3 / 4;
+    ArtPicture out = ArtPicture::blank(width, height);
+    for (size_t i = 3; i < out.rgba.size(); i += 4) out.rgba[i] = 255;
+    if (p.empty()) return out;
+    const int w = std::min(p.width, std::max(1, int(int64_t(p.height) * 4 / 3))), x0 = (p.width - w) / 2;
+    ArtPicture part = ArtPicture::blank(w, p.height);
+    for (int y = 0; y < p.height; ++y) std::copy_n(p.at(x0, y), size_t(w) * 4, part.at(0, y));
+    const int to = std::min(width, std::max(1, int(int64_t(w) * height / p.height)));
+    part = resizedPicture(part, to, height);
+    for (int y = 0; y < height; ++y)
+        for (int x = 0; x < to; ++x)
+            for (int c = 0; c < 3; ++c) out.at((width - to) / 2 + x, y)[c] = uint8_t(part.at(x, y)[c] * part.at(x, y)[3] / 255);
+    return out;
+}
+bool storyFontColor(const Bytes& pcx, uint32_t& rgb) {
+    if (pcx.size() < 128 + 769 || pcx[0] != 10 || pcx[pcx.size() - 769] != 12) return false;
+    // (the first line is one byte of color for each pixel, in runs; the second pixel is the face)
+    size_t at = 128, x = 0;
+    uint8_t c = 0;
+    while (x < 2 && at < pcx.size() - 769) {
+        size_t n = 1;
+        if (pcx[at] >= 0xC0) n = pcx[at++] & 0x3F;
+        c = pcx[at++], x += n;
+    }
+    const size_t p = pcx.size() - 768 + size_t(c) * 3;
+    return rgb = uint32_t(pcx[p]) << 16 | uint32_t(pcx[p + 1]) << 8 | pcx[p + 2], x >= 2;
+}
+bool storyPlace(const GameData& game, const ModFolderFiles& files, const std::string& command, UiRect& out) {
+    static const std::pair<const char*, UiRect> kPlaces[] = {
+        {"SCREENLEFT", {60, 0, 520, 480}}, {"SCREENRIGHT", {60, 0, 520, 480}},      {"SCREENTOP", {0, 60, 640, 220}}, {"SCREENBOTTOM", {0, 200, 640, 220}},
+        {"SCREENCENTER", {60, 60, 520, 360}}, {"SCREENLOWERLEFT", {10, 240, 520, 220}}, {"", {}}, {"TEXTBOX", {100, 400, 440, 75}}};
+    int id = 0;
+    for (const auto& [name, rect] : kPlaces) {
+        ++id;
+        if (command.empty() || command != name) continue;
+        out = rect;  // (the game's own, for a file that cannot be read)
+        Bytes b;
+        bool mod = false;
+        std::string error;
+        UiScreen screen;
+        if (!campaignRead(game, files, "rez\\credits.ui.json", b, mod, error) || !UiScreenFile().read(b, screen, error)) return true;
+        for (const UiControl& c : screen.controls)
+            if (c.id == id && c.rect.w > 0 && c.rect.h > 0) out = c.rect;
+        return true;
+    }
+    return false;
+}
+StoryChoices storyChoices(const ModFolderFiles& files, const std::vector<std::string>& gameNames, const std::vector<CampaignMission>& missions) {
+    StoryChoices out;
+    const auto put = [](std::vector<StoryChoices::Item>& to, const std::string& value, bool mod) {
+        for (StoryChoices::Item& i : to)
+            if (lowerName(i.value) == lowerName(value)) return void(i.mod |= mod);
+        to.push_back({value, mod});
+    };
+    // The game's: a picture's folder is glue\pal, a race's letter, a letter of the campaign, and x for Brood War.
+    put(out.pictures, MissionStory::kBlack, false);
+    std::vector<std::string> names;
+    for (const std::string& n : gameNames)
+        if (const std::string l = lowerName(n); l.starts_with("glue\\pal") || l.starts_with("interstitials\\")) names.push_back(l);
+    std::sort(names.begin(), names.end());
+    for (const std::string& n : names) {
+        if (n.starts_with("interstitials\\")) {
+            if (n.ends_with(".webm")) put(out.videos, n, false);
+            if (n.ends_with(".wav")) put(out.sounds, n, false);
+            continue;
+        }
+        const size_t end = n.find('\\', 8);
+        if (end == std::string::npos || end < 10 || end > 11 || std::string_view("tzp").find(n[8]) == std::string_view::npos || std::string_view("abc").find(n[9]) == std::string_view::npos || (end == 11 && n[10] != 'x')) continue;
+        if (n.substr(end) == "\\tfont.pcx") put(out.fonts, n, false);
+        else if (n.ends_with(".dds") && n.substr(end) != "\\blank.dds") put(out.pictures, n.substr(0, n.size() - 4) + ".pcx", false);
+    }
+    // The mod's: what its story texts have, and all in the folders of these files.
+    std::set<std::string> folders{"glue\\screens", "interstitials", "interstitials\\sounds"};
+    for (const CampaignMission& m : missions)
+        for (const CampaignStory& s : m.stories) {
+            const MissionStory story(s.bytes);
+            for (size_t p = 0; p < story.pages(); ++p)
+                for (const StoryPart part : {StoryPart::Picture, StoryPart::Font, StoryPart::Sound}) {
+                    const StorySetting v = story.setting(p, part);
+                    if (!v.own || v.value.empty()) continue;
+                    const std::string n = part == StoryPart::Picture ? ddsName(v.value) : lowerName(v.value);
+                    StoryFile f;
+                    if (n.find('\\') == std::string::npos || !(files.has(n) || files.has("SD\\" + n) || files.has("HD2\\" + n))) continue;
+                    if (!n.starts_with("glue\\pal")) folders.insert(n.substr(0, n.find_last_of('\\')));
+                    if (part == StoryPart::Font) put(out.fonts, v.value, true);
+                    else put(part == StoryPart::Sound ? out.sounds : v.name == "BACKGROUND" ? out.pictures : out.videos, v.value, true);
+                }
+        }
+    for (const std::string& folder : folders)
+        for (const char* scale : {"", "HD2\\", "SD\\"}) {
+            std::error_code ec;
+            const fs::path at = files.file(scale + folder);
+            std::vector<std::string> own;
+            for (fs::directory_iterator it(at, ec), end; !at.empty() && !ec && it != end; it.increment(ec)) {
+                std::error_code e;
+                const std::u8string n = it->path().filename().u8string();
+                if (it->is_regular_file(e)) own.push_back(folder + "\\" + std::string(n.begin(), n.end()));
+            }
+            std::sort(own.begin(), own.end());
+            for (const std::string& n : own) {
+                const std::string l = lowerName(n);
+                if (n.find_first_of("<>") != std::string::npos || std::any_of(n.begin(), n.end(), [](unsigned char c) { return c < 32 || c > 126; })) continue;
+                if (l.ends_with(".dds")) put(out.pictures, n.substr(0, n.size() - 4) + ".pcx", true);
+                if (l.ends_with("tfont.pcx")) put(out.fonts, n, true);
+                if (l.ends_with(".webm")) put(out.videos, n, true);
+                if (l.ends_with(".wav")) put(out.sounds, n, true);
+            }
+        }
+    return out;
+}
+bool storyAddPicture(const GameData& game, const ModFolderFiles& files, const std::string& stem, const ArtPicture& picture, std::string& value, std::string& error) {
+    if (picture.empty()) return error = "StarDraft cannot show this file", false;
+    // HD: 1920 high as the game's own of 4:3, which is also the least width; black at the sides of a narrower one. HD2: half of it. SD: 640 x 480.
+    constexpr int kHigh = 1920;
+    const int own = std::max(4, int(std::lround(double(picture.width) * kHigh / picture.height / 8)) * 8), width = std::clamp(own, kHigh * 4 / 3, kHigh * 3);
+    if (own > width) return error = "The picture is too wide", false;
+    ArtPicture hd = resizedPicture(picture, own, kHigh), wide = ArtPicture::blank(width, kHigh);
+    for (size_t i = 3; i < wide.rgba.size(); i += 4) wide.rgba[i] = 255;
+    for (int y = 0; y < kHigh; ++y)
+        for (int x = 0; x < own; ++x)
+            for (int c = 0; c < 3; ++c) wide.at((width - own) / 2 + x, y)[c] = uint8_t(hd.at(x, y)[c] * hd.at(x, y)[3] / 255);
+    const ArtPicture sd = storyView(wide, 640);
+    const std::string name = freeName(game, files, "glue\\screens\\", stem, ".dds");
+    // (SD: the plain pixels of the game's own SD pictures)
+    Bytes was, small;
+    std::string none;
+    game.readFileOffThread("SD\\glue\\palpa\\blank.dds", was, none);
+    if (!pictureAsFile("a.dds", was, sd, small)) return error = "The picture cannot go into this file", false;
+    if (!files.write(name + ".dds", encodeDds(wide, false, false, false), error) ||
+        !files.write("HD2\\" + name + ".dds", encodeDds(resizedPicture(wide, width / 2, kHigh / 2), false, false, false), error) || !files.write("SD\\" + name + ".dds", small, error))
+        return false;
+    return value = name + ".pcx", true;
+}
+bool storyAddFile(const GameData& game, const ModFolderFiles& files, const std::string& stem, const std::string& extension, const Bytes& bytes, std::string& value, std::string& error) {
+    const std::string name = freeName(game, files, extension == ".wav" ? "interstitials\\sounds\\" : "interstitials\\", stem, extension) + extension;
+    return files.write(name, bytes, error) && (value = name, true);
 }
 
 bool campaignSetPage(const GameData& game, const ModFolderFiles& files, const std::string& texts, size_t page, const std::string& text, std::string& error) {
-    if (!validUtf8(text)) return error = "The text is not UTF-8", false;
-    for (size_t p = 0; p != std::string::npos; p = text.find('\n', p)) {
-        p = text.find_first_not_of(" \t\r\n", p);
-        if (p == std::string::npos) break;
-        if (text.compare(p, 2, "</") == 0) return error = "A line cannot start with </", false;
-    }
+    if (!MissionStory::textFits(text, error)) return false;
     Bytes hd, sd;
     bool mod = false;
     std::string none;
@@ -463,6 +623,7 @@ bool campaignSetPage(const GameData& game, const ModFolderFiles& files, const st
     if (sdOnly && hasHd)  // (the game's HD text would show in its place: the file for HD becomes the mod's too)
         return storySetPage(sd, page, text) ? files.write(campaignPlace(files, hdName(texts)), sd, error) && files.write(campaignPlace(files, texts), sd, error) : (error = "The text has no such page", false);
     if (!hasHd) return storySetPage(sd, page, text) ? files.write(campaignPlace(files, texts), sd, error) : (error = "The text has no such page", false);
+    const std::vector<std::string> hdNow = storyPages(hd), sdNow = storyPages(sd);
     // (by the game's own texts: one that the user made much longer or shorter would move the pages after it)
     std::vector<std::string> hdText = storyPages(hd), sdText = storyPages(sd);
     if (Bytes h, s; campaignReadGame(game, hdName(texts), h, none) && campaignReadGame(game, texts, s, none))
@@ -470,14 +631,25 @@ bool campaignSetPage(const GameData& game, const ModFolderFiles& files, const st
     const std::vector<size_t> of = sdPages(hdText, sdText);
     if (!storySetPage(hd, page, text)) return error = "The text has no such page", false;
     // The page of the SD file: the text of all HD pages that it holds.
-    const std::vector<std::string> now = storyPages(hd);
-    std::string joined;
-    for (size_t k = 0; k < now.size() && k < of.size(); ++k) {
-        if (of[k] != of[page] || now[k].empty()) continue;
-        if (!joined.empty()) joined += std::string_view(".!?\"").find(joined.back()) != std::string_view::npos ? "\n\n" : " ";  // (a page can end in a sentence)
-        joined += now[k];
-    }
-    return storySetPage(sd, of[page], joined) && files.write(campaignPlace(files, hdName(texts)), hd, error) && files.write(campaignPlace(files, texts), sd, error);
+    const auto join = [&](const std::vector<std::string>& pages) {
+        std::string joined;
+        for (size_t k = 0; k < pages.size() && k < of.size(); ++k) {
+            if (of[k] != of[page] || pages[k].empty()) continue;
+            if (!joined.empty()) joined += std::string_view(".!?\"").find(joined.back()) != std::string_view::npos ? "\n\n" : " ";  // (a page can end in a sentence)
+            joined += pages[k];
+        }
+        return joined;
+    };
+    const auto words = [](const std::string& t) {
+        std::string w;
+        for (unsigned char c : t)
+            if (std::isalnum(c) || c >= 0x80) w += char(c);
+        return w;
+    };
+    // Only when it has their words now: the user can have given it a text of its own, and a new page for HD is in no page for SD.
+    const bool both = page < of.size() && of[page] < sdNow.size() && words(join(hdNow)) == words(sdNow[of[page]]) && (!hdNow[page].empty() || sdNow[of[page]].empty());
+    if (!both) return files.write(campaignPlace(files, hdName(texts)), hd, error);
+    return storySetPage(sd, of[page], join(storyPages(hd))) && files.write(campaignPlace(files, hdName(texts)), hd, error) && files.write(campaignPlace(files, texts), sd, error);
 }
 
 bool campaignResetTexts(const ModFolderFiles& files, const std::string& texts, std::string& error) {

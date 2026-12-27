@@ -11,13 +11,21 @@
 
 #include "stardraft/chk.h"
 #include "stardraft/map_file.h"
+#include "stardraft/mission_story.h"
 #include "stardraft/mod_files.h"
+#include "stardraft/ui_screen.h"
 
 namespace stardraft {
 
 struct CampaignListLine {  // a line of the mod's own list as it was read: a change is refused when the file has another one there
     int line = -1;
     std::string text;
+};
+struct CampaignStory {  // a file with the text of a mission: the one for HD graphics, or the one for SD (or for both, when there is one only)
+    std::string name;            // the game's name of it
+    std::string alsoHd;          // a change goes into this file too: the mod has a text for SD only, and the game has one for HD
+    Bytes bytes;
+    bool mod = false, old = false;  // it is the mod's; the mod has a version before
 };
 struct CampaignMission {
     int campaign = 0;                // 0 to 5, in the game's order (campaignTitle); 6: not in the mod's own list
@@ -28,7 +36,7 @@ struct CampaignMission {
     std::string texts;               // the text file's
     std::string name;                // from the text ("WASTELAND")
     std::vector<std::string> pages;  // the story text, a page each, lines by \n
-    std::vector<int> silent;         // the pages that have no text in the game: a video alone
+    std::vector<CampaignStory> stories;  // the file for HD, then the one for SD
     bool modMap = false, modTexts = false;  // the mod has its own
     bool modChoices = false;         // it has choices in the briefing room (stardraft/mission_choices.h)
     // In the mod's own list (campaignListFile): its line, from 0 (-1: no list, or not in it).
@@ -65,9 +73,44 @@ bool campaignResetMap(const ModFolderFiles& files, const std::string& map, std::
 bool campaignMapPath(const std::filesystem::path& path);
 bool campaignSaveSounds(const std::filesystem::path& path, const std::vector<ArchiveFile>& files, std::string& error);
 
+// What a page shows (docs/spec/game-mods.md SCR-203). A command names a picture as .pcx, and the file is a .dds: for HD at the plain path, with
+// half of the size in HD2\, and for SD in SD\. `sd`: the one for SD graphics first.
+// The file with the picture, or with the video or the sound: the mod's, else the game's. False: there is none.
+struct StoryFile {
+    std::string name;  // where it is, in the mod or the game
+    bool mod = false;
+};
+bool storyFile(const GameData& game, const ModFolderFiles& files, const std::string& value, bool sd, StoryFile& out);
+// The part that a screen of 4:3 shows, `width` pixels wide: the full height, and the middle of a wider picture (as the game's own SD pictures
+// are of its HD ones). A narrower picture has black at its sides.
+ArtPicture storyView(const ArtPicture& p, int width);
+// The color of the text (0xRRGGBB): the letter's face in the first color of the FONTCOLOR picture.
+bool storyFontColor(const Bytes& pcx, uint32_t& rgb);
+// The places of the text on the screen, 640 x 480: the rectangles of rez\credits.ui.json. False: not a command for a place.
+bool storyPlace(const GameData& game, const ModFolderFiles& files, const std::string& command, UiRect& out);
+// What a page can have: the pictures, font colors, videos and sounds of the game's own story texts, and those of the mod. As the commands name them.
+struct StoryChoices {
+    struct Item {
+        std::string value;
+        bool mod = false;
+    };
+    std::vector<Item> pictures, fonts, videos, sounds;
+};
+StoryChoices storyChoices(const ModFolderFiles& files, const std::vector<std::string>& gameNames, const std::vector<CampaignMission>& missions);
+// A picture in the mod for a page, at the game's three sizes, or a file as it is (a video or a sound, by `extension`). It gets a name that no file
+// has yet, from `stem`; `value`: for the command.
+bool storyAddPicture(const GameData& game, const ModFolderFiles& files, const std::string& stem, const ArtPicture& picture, std::string& value, std::string& error);
+bool storyAddFile(const GameData& game, const ModFolderFiles& files, const std::string& stem, const std::string& extension, const Bytes& bytes, std::string& value, std::string& error);
+
 // One page of a story text, in the mod: in the file for HD and in the one for SD.
 bool campaignSetPage(const GameData& game, const ModFolderFiles& files, const std::string& texts, size_t page, const std::string& text, std::string& error);
 bool campaignResetTexts(const ModFolderFiles& files, const std::string& texts, std::string& error);
+
+// The files with the text `texts`, as they are now. Fresh: nobody changed `s` since it was read (else `error`).
+std::vector<CampaignStory> campaignStories(const GameData& game, const ModFolderFiles& files, const std::string& texts);
+bool campaignStoryFresh(const ModFolderFiles& files, const CampaignStory& s, std::string& error);
+bool campaignSetStory(const ModFolderFiles& files, CampaignStory& s, const Bytes& bytes, std::string& error);  // `s` is the new file then
+bool campaignStoryBack(const ModFolderFiles& files, const CampaignStory& s, std::string& error);               // the version before the last change
 
 // A story text file's pages, and a page's new text: the rest of the file stays byte for byte.
 std::vector<std::string> storyPages(const Bytes& file);
