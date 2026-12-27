@@ -121,7 +121,7 @@ void simMiningReselect() {
     gSim.start = [seed](std::string& err) { return simEngine().startMining(simMiningOptions(seed), err); };
     std::string err;
     if (!simEngine().setMap(gSim.chk, err) || !gSim.start(err)) {
-        if (gRoot) msgbox::ask(*gRoot, tr(L"Simulation"), widen(err), {tr(L"OK")}, msgbox::Icon::Error);
+        if (gRoot) msgbox::ask(*gRoot, tr(L"Simulation"), trMessage(err), {tr(L"OK")}, msgbox::Icon::Error);
         return simClose();
     }
     gSim.bases = int(simEngine().miningResult().size());
@@ -739,7 +739,7 @@ void simBoostSearchNow(int k) {
     std::string error;
     if (!simEngine().startBoost(k, double(optionsview::simBoostSeconds(k)), error)) {
         gSim.boostFailed |= 1 << k;
-        if (gRoot) shellPost([error] { msgbox::ask(*gRoot, tr(L"Simulation"), widen(error), {tr(L"OK")}, msgbox::Icon::Info); });
+        if (gRoot) shellPost([error] { msgbox::ask(*gRoot, tr(L"Simulation"), trMessage(error), {tr(L"OK")}, msgbox::Icon::Info); });
         return;
     }
     if (simSelectedBaseCount() > 1) {  // (the note on shared processor time, for 6 seconds)

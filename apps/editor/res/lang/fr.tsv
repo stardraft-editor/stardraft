@@ -8888,3 +8888,1577 @@ The image is too large.	L'image est trop grande.
 Use a PNG, JPEG, BMP or GIF file.	Utilisez un fichier PNG, JPEG, BMP ou GIF.
 The transparency of the selected image	La transparence de l'image sélectionnée
 Color order	Ordre des couleurs
+Do	Faire
+Before the attack	Avant l'attaque
+(Town)	(Base)
+(then)	(ensuite)
+(building)	(bâtiment)
+(level)	(niveau)
+(tech)	(technologie)
+(kind)	(type)
+(terran)	(terran)
+(zerg)	(zerg)
+(protoss)	(protoss)
+(place)	(lieu)
+(keep)	(garder)
+(min)	(minimum)
+(compare)	(comparaison)
+(x)	(x)
+(y)	(y)
+(area)	(zone)
+aise: values and banks	aise : valeurs et banques
+Bank value {label} in {category}: {mode} {amount}, {block}	Valeur de banque {label} dans {category} : {mode} {amount}, {block}
+Compare or change a bank value. Save the bank keeps the values for the next game.	Compare ou change une valeur de la banque. Enregistrer la banque garde les valeurs pour la partie suivante.
+(mode)	(mode)
+(if at least)	(si au moins)
+(if at most)	(si au plus)
+(if exactly)	(si exactement)
+(wait until at least)	(attendre d'avoir au moins)
+(wait until at most)	(attendre d'avoir au plus)
+(wait until exactly)	(attendre d'avoir exactement)
+(call if at least)	(appeler si au moins)
+(call if at most)	(appeler si au plus)
+(call if exactly)	(appeler si exactement)
+(set to a random number below)	(régler sur un nombre au hasard inférieur à)
+(amount)	(quantité)
+(category)	(catégorie)
+(label)	(étiquette)
+Load the bank {file}	Charger la banque {file}
+Load the bank values from a file. In a multiplayer game, each player has a separate file. Different values drop players from the game.	Charge les valeurs de la banque depuis un fichier. En partie multijoueur, chaque joueur a son propre fichier. Des valeurs différentes font sortir les joueurs de la partie.
+(file)	(fichier)
+Save the bank as {file}	Enregistrer la banque sous {file}
+Save the bank values to a file in Documents\\StarCraft\\save.	Enregistre les valeurs de la banque dans un fichier de Documents\\StarCraft\\save.
+Deaths of {players}, {units}: {mode} {amount}, {block}	Morts de {players}, {units} : {mode} {amount}, {block}
+Compare or change deaths. Map triggers use the same counters.	Compare ou change les morts. Les déclencheurs de la carte utilisent les mêmes compteurs.
+(players)	(joueurs)
+Kills by {players} of {victims}, {units}: {mode} {amount}, {block}	Victimes de {players} chez {victims}, {units} : {mode} {amount}, {block}
+Compare or change the aise kill counters for each pair of players.	Compare ou change les compteurs de victimes d'aise pour chaque paire de joueurs.
+(victims)	(victimes)
+Kills of {players}, {units}: {mode} {amount}, {block}	Victimes de {players}, {units} : {mode} {amount}, {block}
+Compare or change the game kill counters.	Compare ou change les compteurs de victimes du jeu.
+{resource} of {players}: {mode} {amount}, {block}	{resource} de {players} : {mode} {amount}, {block}
+Compare or change minerals and gas.	Compare ou change le minerai et le gaz.
+(Minerals and gas)	(Minerai et gaz)
+Supply of {players} ({kind}, {race}, {units}): {mode} {amount}, {block}	Ravitaillement de {players} ({kind}, {race}, {units}) : {mode} {amount}, {block}
+Compare supply, or change the maximum supply. The unit list applies only to the supply in units.	Compare le ravitaillement, ou change le ravitaillement maximal. La liste d'unités ne s'applique qu'au ravitaillement en unités.
+(provided)	(fourni)
+(used)	(utilisé)
+(maximum)	(maximum)
+(in units)	(en unités)
+(all races)	(toutes les races)
+(the race with the most)	(la race qui en a le plus)
+Game time: {mode} {amount} {unit}, {block}	Temps de jeu : {mode} {amount} {unit}, {block}
+Compare the time since the game started.	Compare le temps écoulé depuis le début de la partie.
+(game minutes)	(minutes de jeu)
+{upgrade} of {players}: level {mode} {level}, {block}	{upgrade} de {players} : niveau {mode} {level}, {block}
+Compare or change an upgrade level.	Compare ou change le niveau d'une amélioration.
+{tech} of {players}: {mode} {level}, {block}	{tech} de {players} : {mode} {level}, {block}
+Compare or change the research state of a technology: 1 is researched, 0 is not.	Compare ou change l'état de recherche d'une technologie : 1 signifie recherchée, 0 non.
+{tech} is available for {players}: {mode} {level}, {block}	{tech} est disponible pour {players} : {mode} {level}, {block}
+Compare or change the availability of a technology: 1 is available, 0 is not.	Compare ou change la disponibilité d'une technologie : 1 signifie disponible, 0 non.
+{unit} is available for {players}: {mode} {state}, {block}	{unit} est disponible pour {players} : {mode} {state}, {block}
+Compare or change the availability of a unit.	Compare ou change la disponibilité d'une unité.
+(state)	(état)
+aise: units	aise : unités
+{players} brings {units} to {place} (and {radius} pixels around): {mode} {amount}, {block}	{players} amène {units} à {place} (et {radius} pixels autour) : {mode} {amount}, {block}
+Compare the number of units at a place.	Compare le nombre d'unités à un endroit.
+(radius)	(rayon)
+Order {order} to {count} {units} at {place} (and {radius} pixels around), target {target} (and {target_radius} pixels around), {target_units}, {options}	Ordre {order} à {count} {units} à {place} (et {radius} pixels autour), cible {target} (et {target_radius} pixels autour), {target_units}, {options}
+Give an order from orders.dat to units of the script player.	Donne un ordre d'orders.dat à des unités du joueur du script.
+(target)	(cible)
+(target_radius)	(rayon de la cible)
+(target_units)	(unités cibles)
+(options)	(options)
+(at the point)	(sur le point)
+(at each unit)	(sur chaque unité)
+(at one unit)	(sur une unité)
+(at one enemy)	(sur un ennemi)
+Idle order {order}, every {rate} frames, {count} at a time: {units}, within {radius} pixels of {target_units}, priority {priority}, {options}	Ordre d'inactivité {order}, toutes les {rate} images, {count} à la fois : {units}, à moins de {radius} pixels de {target_units}, priorité {priority}, {options}
+AI units use this order, such as a spell, when a target is near. Remove the order to stop it.	Les unités de l'IA utilisent cet ordre, par exemple un sort, quand une cible est proche. Retirez l'ordre pour l'arrêter.
+(rate)	(intervalle)
+(not at enemies)	(pas sur les ennemis)
+(at enemies and its own units)	(sur les ennemis et ses propres unités)
+(at enemies and allies)	(sur les ennemis et les alliés)
+(at enemies, cloaked ones too)	(sur les ennemis, même camouflés)
+(at enemies in combat)	(sur les ennemis en combat)
+(at enemies when it dies)	(sur les ennemis quand elle meurt)
+Load {count} {units} into each of {bunkers} {bunker} at {place} (and {radius} pixels around), priority {priority}	Charger {count} {units} dans chacun des {bunkers} {bunker} à {place} (et {radius} pixels autour), priorité {priority}
+Keep units in the bunkers at a place.	Garde des unités dans les bunkers d'un endroit.
+(bunker)	(bunker)
+(bunkers)	(bunkers)
+Guard {place} with {count} {unit}, rebuilt {deaths} times, priority {priority}	Garder {place} avec {count} {unit}, remplacés {deaths} fois, priorité {priority}
+Keep guards at a place. The AI replaces dead guards.	Garde des gardes à un endroit. L'IA remplace les gardes morts.
+(deaths)	(morts)
+(any number of)	(un nombre illimité de)
+Defense, {kind}: {count} {unit}, {from} units against {against} units	Défense, {kind} : {count} {unit}, unités {from} contre unités {against}
+Set the game defense lists in one command. Units above 255 are allowed.	Définit les listes de défense du jeu en une seule commande. Les unités au-dessus de 255 sont permises.
+(build)	(construire)
+(use)	(utiliser)
+(from)	(de)
+(against)	(contre)
+Add {low} to {high} {unit} to the attack	Ajouter de {low} à {high} {unit} à l'attaque
+attack_add with a random count.	attack_add avec un nombre au hasard.
+(low)	(minimum)
+(high)	(maximum)
+Replace {first} with {second}	Remplacer {first} par {second}
+All later requests for the first unit build the second unit.	Toutes les demandes suivantes de la première unité produisent la seconde.
+aise: towns	aise : bases
+Base layout, {mode}: {count} {unit} at {place} (and {radius} pixels around), town {town}, priority {priority}	Plan de la base, {mode} : {count} {unit} à {place} (et {radius} pixels autour), base {town}, priorité {priority}
+Set the place for town buildings of this type.	Définit l'endroit des bâtiments de la base de ce type.
+(remove)	(retirer)
+(town)	(base)
+(this town)	(cette base)
+The town builds {units} at {place}, {options}	La base construit {units} à {place}, {options}
+Set the exact place for a town building. Options: 0, or 2147483648 to remove the place.	Définit l'endroit exact d'un bâtiment de la base. Options : 0, ou 2147483648 pour retirer l'endroit.
+Queue {count} {unit} in {factory}, {scope}, town {town}, at {place} (and {radius} pixels around), priority {priority}	Mettre en file {count} {unit} dans {factory}, {scope}, base {town}, à {place} (et {radius} pixels autour), priorité {priority}
+Train units in selected buildings.	Produit des unités dans les bâtiments choisis.
+(factory)	(usine)
+(scope)	(portée)
+(in the town)	(dans la base)
+(anywhere)	(n'importe où)
+This town is town {number}	Cette base est la base {number}
+Set the town number for the other town commands. 255 is not allowed.	Définit le numéro de la base pour les autres commandes de base. 255 n'est pas permis.
+Remove {count} {units} from the requests of town {town}	Retirer {count} {units} des demandes de la base {town}
+Remove build requests.	Retire des demandes de construction.
+Limit town {town} to {count} {unit}	Limiter la base {town} à {count} {unit}
+Limit a building in one town.	Limite un bâtiment dans une base.
+Limit this town to {count} workers	Limiter cette base à {count} ouvriers
+Limit the workers of the script town.	Limite les ouvriers de la base du script.
+(the usual number of)	(le nombre habituel d')
+aise: flow and game	aise : déroulement et jeu
+Attack: gather at {place}, then go to {target}	Attaque : se réunir à {place}, puis aller à {target}
+attack_prepare with selected places.	attack_prepare avec des endroits choisis.
+Attack: gather at x {x_unit} {x_player}, y {y_unit} {y_player}, go to x {tx_unit} {tx_player}, y {ty_unit} {ty_player}	Attaque : se réunir à x {x_unit} {x_player}, y {y_unit} {y_player}, aller à x {tx_unit} {tx_player}, y {ty_unit} {ty_player}
+attack_to with places from death counters. Each number uses a unit and a player (0 is Player 1).	attack_to avec des endroits pris dans des compteurs de morts. Chaque nombre utilise une unité et un joueur (0 est le Joueur 1).
+(x_unit)	(unité de x)
+(x_player)	(joueur de x)
+(y_unit)	(unité de y)
+(y_player)	(joueur de y)
+(tx_unit)	(unité de x de la cible)
+(tx_player)	(joueur de x de la cible)
+(ty_unit)	(unité de y de la cible)
+(ty_player)	(joueur de y de la cible)
+End attacks after {frames} frames	Terminer les attaques après {frames} images
+The attack units are free after this time.	Les unités de l'attaque sont libres après ce temps.
+If the AI attacks, go to {block}	Si l'IA attaque, aller à {block}
+Go to the block during an attack.	Va au bloc pendant une attaque.
+The AI {mode}, {block}	L'IA : {mode}, {block}
+Check for an active attack.	Vérifie si une attaque est en cours.
+(if it attacks)	(si elle attaque)
+(if it does not attack)	(si elle n'attaque pas)
+(waits until it attacks)	(attend d'attaquer)
+(waits while it attacks)	(attend tant qu'elle attaque)
+(call if it attacks)	(appeler si elle attaque)
+(call if it does not attack)	(appeler si elle n'attaque pas)
+Defend: {mode}	Défendre : {mode}
+Set when the AI acts as under attack.	Définit quand l'IA agit comme si elle était attaquée.
+(as the game)	(comme le jeu)
+AI setting: {setting}	Réglage de l'IA : {setting}
+Change an AI setting. The target priority settings affect all players.	Change un réglage de l'IA. Les réglages de priorité des cibles touchent tous les joueurs.
+(setting)	(réglage)
+(wait for resources)	(attendre les ressources)
+(do not wait for resources)	(ne pas attendre les ressources)
+(build gas)	(construire le gaz)
+(do not build gas)	(ne pas construire le gaz)
+(attack back)	(riposter)
+(do not attack back)	(ne pas riposter)
+(attack disabled units)	(attaquer les unités neutralisées)
+(do not attack disabled units)	(ne pas attaquer les unités neutralisées)
+(attack spellcasters first)	(attaquer d'abord les lanceurs de sorts)
+(do not attack spellcasters first)	(ne pas attaquer d'abord les lanceurs de sorts)
+(attack units with acid spores first)	(attaquer d'abord les unités avec des spores acides)
+(do not attack units with acid spores first)	(ne pas attaquer d'abord les unités avec des spores acides)
+(attack Carriers first)	(attaquer d'abord les Carriers)
+(do not attack Carriers first)	(ne pas attaquer d'abord les Carriers)
+End the campaign AI	Terminer l'IA de campagne
+Undo start_campaign.	Annule start_campaign.
+Start a script at {block} for {player}, at {place} (and {radius} pixels around), town {town}, resource area {area}	Lancer un script à {block} pour {player}, à {place} (et {radius} pixels autour), base {town}, zone de ressources {area}
+Start a thread for this or another player.	Lance un fil pour ce joueur ou un autre.
+(this player)	(ce joueur)
+(none)	(aucune)
+(this one)	(celle-ci)
+With chance {chance}/256, run {block} and return	Avec une chance de {chance}/256, exécuter {block} et revenir
+call with a chance of N in 256.	call avec une chance de N sur 256.
+Wait {low} to {high} frames	Attendre de {low} à {high} images
+Wait a random time.	Attend un temps au hasard.
+Show {place} (and {radius} pixels around) to {players} for {time} frames, {kind}	Montrer {place} (et {radius} pixels autour) à {players} pendant {time} images, {kind}
+Reveal a map area.	Révèle une zone de la carte.
+(as explored)	(comme explorée)
+(as seen)	(comme vue)
+Show text {text}	Afficher le texte {text}
+Show text on the screen.	Affiche du texte à l'écran.
+Name this thread {text}	Nommer ce fil {text}
+Set the thread name in aise messages.	Définit le nom du fil dans les messages d'aise.
+Debug: {text}	Débogage : {text}
+An aise debug command.	Une commande de débogage d'aise.
+Save the game as {file}, keep {count}	Enregistrer la partie sous {file}, en garder {count}
+Save a single-player game. Above this count, the oldest file is deleted.	Enregistre une partie solo. Au-delà de ce nombre, le fichier le plus ancien est supprimé.
+aise: old	aise : anciens
+If the player name is {name}, go to {block}	Si le nom du joueur est {name}, aller à {block}
+This command does nothing in Remastered.	Cette commande ne fait rien dans Remastered.
+Base layout, {mode}: {count} {unit} at {place} (and {radius} pixels around), town {town}	Plan de la base, {mode} : {count} {unit} à {place} (et {radius} pixels autour), base {town}
+An older base_layout, with no priority.	Un ancien base_layout, sans priorité.
+Ping the minimap at ({x}, {y}), color {color}	Signaler sur la minicarte à ({x}, {y}), couleur {color}
+(color)	(couleur)
+Remove the creep at {place} (and {radius} pixels around)	Retirer le mucus à {place} (et {radius} pixels autour)
+An older bank_data.	Un ancien bank_data.
+Name {unit} of {players} at {place} (and {radius} pixels around) {text}, {mode}	Nommer {unit} de {players} à {place} (et {radius} pixels autour) {text}, {mode}
+Lift {count} {unit} at {place} (and {radius} pixels around) and land at {target} (and {target_radius} pixels around), town {town}, new town {target_town}, below {hp}% hit points return	Faire décoller {count} {unit} à {place} (et {radius} pixels autour) et atterrir à {target} (et {target_radius} pixels autour), base {town}, nouvelle base {target_town}, revenir sous {hp}% de points de vie
+(target_town)	(nouvelle base)
+(hp)	(points de vie)
+Command A3 with {block}	Commande A3 avec {block}
+aise reads this command and does nothing with it.	aise lit cette commande et n'en fait rien.
+Unknown command	Commande inconnue
+If deaths of {players}, {units} {mode} {amount}	Si les morts de {players}, {units} {mode} {amount}
+(is at least)	(valent au moins)
+(is at most)	(valent au plus)
+(is exactly)	(valent exactement)
+If the AI attacks	Si l'IA attaque
+If {players} brings {units} to {place} (and {radius} pixels around), {mode} {amount}	Si les {units} que {players} amène à {place} (et {radius} pixels autour) {mode} {amount}
+If kills by {players} of {victims}, {units} {mode} {amount}	Si les victimes de {players} chez {victims}, {units} {mode} {amount}
+If the level of {upgrade} for {players} {mode} {level}	Si les niveaux de {upgrade} de {players} {mode} {level}
+If {tech} is researched for {players}: {mode} {level}	Si {tech} est recherchée pour {players} : {mode} {level}
+If supply of {players} ({kind}, {race}, {units}) {mode} {amount}	Si les ravitaillements de {players} ({kind}, {race}, {units}) {mode} {amount}
+If the game time {mode} {amount} {unit}	Si les temps de jeu {mode} {amount} {unit}
+If {resource} of {players} {mode} {amount}	Si {resource} de {players} {mode} {amount}
+If {unit} is available for {players}: {mode} {state}	Si {unit} est disponible pour {players} : {mode} {state}
+If {tech} is available for {players}: {mode} {level}	Si {tech} est disponible pour {players} : {mode} {level}
+If the bank value {label} in {category} {mode} {amount}	Si les valeurs de banque {label} dans {category} {mode} {amount}
+If kills of {players}, {units} {mode} {amount}	Si les victimes de {players}, {units} {mode} {amount}
+(enemies)	(ennemis)
+(allies)	(alliés)
+Terran attack every 90 seconds	Attaque terran toutes les 90 secondes
+Zerg attack every 90 seconds	Attaque zerg toutes les 90 secondes
+Protoss attack every 90 seconds	Attaque protoss toutes les 90 secondes
+Terran bio army	Armée terran biologique
+Terran mech army	Armée terran mécanique
+Terran air army	Armée terran aérienne
+Zerg Hydralisk army	Armée zerg d'Hydralisks
+Zerg Mutalisk army	Armée zerg de Mutalisks
+Protoss Gateway army	Armée protoss de Gateway
+Protoss air army	Armée protoss aérienne
+Nuke here	Bombe nucléaire ici
+Recall here	Recall ici
+Recall, then nuke here	Recall, puis bombe nucléaire ici
+Nuke here every 3 minutes	Bombe nucléaire ici toutes les 3 minutes
+Harass here	Harceler ici
+Defend here	Défendre ici
+Disruption Web here	Disruption Web ici
+Shortest time	Temps minimal
+Longest time	Temps maximal
+If {condition}	Si {condition}
+When the condition is true, the blocks in Then run. Else the blocks in Else run. Then the script goes on after the If.	Quand la condition est vraie, les blocs de Ensuite s'exécutent. Sinon, les blocs de Sinon s'exécutent. Puis le script continue après le Si.
+No: the condition is checked once, when the script gets to the If.	Non : la condition est vérifiée une fois, quand le script arrive au Si.
+An If does not wait until the condition is true. To wait, put the If in a Repeat with a Wait.	Un Si n'attend pas que la condition soit vraie. Pour attendre, mettez le Si dans une Répétition avec un Attendre.
+Runs the blocks in Do again and again.	Exécute les blocs de Faire encore et encore.
+Only by the blocks in it. The blocks after the Repeat never run.	Seulement par les blocs qu'il contient. Les blocs après la Répétition ne s'exécutent jamais.
+Put a Wait in it (in each list of an If or By enemy race in it). Without a Wait, the AI never lets the game go on.	Mettez-y un Attendre (dans chaque liste d'un Si ou Selon la race ennemie qu'il contient). Sans Attendre, l'IA ne laisse jamais la partie continuer.
+Repeat every	Répéter toutes les
+Repeat every {time}	Répéter toutes les {time}
+Runs the blocks in Do, waits for the time, and runs them again.	Exécute les blocs de Faire, attend ce temps, puis les exécute à nouveau.
+Yes: for the time after each run. The blocks after it never run.	Oui : ce temps après chaque exécution. Les blocs qui suivent ne s'exécutent jamais.
+To run other blocks at the same time, put this block in an In parallel block.	Pour exécuter d'autres blocs en même temps, mettez ce bloc dans un bloc En parallèle.
+In parallel	En parallèle
+Runs the blocks in Do as a new thread of the script. The blocks after this one run at the same time.	Exécute les blocs de Faire dans un nouveau fil du script. Les blocs après celui-ci s'exécutent en même temps.
+No: the script goes on with the next block at once.	Non : le script passe aussitôt au bloc suivant.
+The new thread ends after its last block. The game has room for about 100 threads.	Le nouveau fil se termine après son dernier bloc. Le jeu a de la place pour environ 100 fils.
+By enemy race	Selon la race ennemie
+Runs the blocks of the enemy's race: Terran, Zerg or Protoss. Then the script goes on after this block.	Exécute les blocs de la race de l'ennemi : Terran, Zerg ou Protoss. Puis le script continue après ce bloc.
+No: the script goes on at once.	Non : le script continue aussitôt.
+Attack with	Attaquer avec
+Clears the attack group, adds the units in Units, and starts to train and gather them. It runs Before the attack (for example a Wait), then the AI attacks.	Vide le groupe d'attaque, ajoute les unités de Unités, et commence à les former et à les rassembler. Il exécute Avant l'attaque (par exemple un Attendre), puis l'IA attaque.
+Yes: until the group is ready and attacks. A Wait in Before the attack waits too.	Oui : jusqu'à ce que le groupe soit prêt et attaque. Un Attendre dans Avant l'attaque attend aussi.
+An attack has at most 64 units. When the AI can never train the units, the script stops here for ever. Do not start it in the first 16 frames of the game.	Une attaque a au plus 64 unités. Si l'IA ne peut jamais former les unités, le script reste arrêté ici pour toujours. Ne la lancez pas dans les 16 premières images de la partie.
+Start town	Démarrer une base
+The usual start of a town script: it waits 1 frame, starts the town, stops the default build, sets the default defense force to 0 and waits 1 frame.	Le début habituel d'un script de base : il attend 1 image, démarre la base, arrête la production par défaut, règle la force de défense par défaut sur 0 et attend 1 image.
+Yes: 2 frames in all.	Oui : 2 images en tout.
+Run the script with Run AI script at location, with a location over the computer's base (Needs a location: Yes). The town's center is the location's center.	Lancez le script avec Lancer un script d'IA à un emplacement, avec un emplacement sur la base de l'ordinateur (Nécessite un emplacement : Oui). Le centre de la base est le centre de l'emplacement.
+Label {name}	Étiquette {name}
+Gives a name to this place in the script. The jump commands (Go to, Run and come back, ...) go to it.	Donne un nom à cet endroit du script. Les commandes de saut (Aller à, Exécuter et revenir, ...) y mènent.
+No: it does nothing when the script gets to it.	Non : elle ne fait rien quand le script y arrive.
+Build step	Étape de construction
+Build {count} {unit} in this town, priority {priority}, then {then}	Construire {count} {unit} dans cette base, priorité {priority}, puis {then}
+Adds a request to the town: build the unit until the town has that count. Then, by its last value, the script waits until they have started, waits until they are done, or continues.	Ajoute une demande à la base : construire l'unité jusqu'à ce que la base en ait ce nombre. Puis, selon sa dernière valeur, le script attend leur début, attend leur fin, ou continue.
+By its Then value: until that count has started, until that count is finished, or no (continue). The build request itself does not hold the script.	Selon sa valeur [then] : jusqu'à ce que ce nombre soit commencé, jusqu'à ce qu'il soit fini, ou non (continuer). La demande de construction elle-même ne retient pas le script.
+Each Build step adds its own request. Requests do not replace each other and do not add up: steps of 1 and 2 Gateways give 2 Gateways. The request stays, so the town builds a lost unit again. A wait counts all of the town's units of that type, not one request. When the town can never build them, a wait stops the script here for ever.	Chaque Étape de construction ajoute sa propre demande. Les demandes ne se remplacent pas et ne s'additionnent pas : des étapes de 1 et 2 Gateways donnent 2 Gateways. La demande reste : la base reconstruit donc une unité perdue. Une attente compte toutes les unités de ce type de la base, pas une seule demande. Si la base ne peut jamais les construire, une attente arrête le script ici pour toujours.
+Build order	Ordre de construction
+Runs its Build steps and other blocks in order.	Exécute dans l'ordre ses Étapes de construction et ses autres blocs.
+Only by the blocks in it: a Build step that waits holds the next step until its units have started or are done.	Seulement par les blocs qu'il contient : une Étape de construction qui attend retient la suivante jusqu'au début ou à la fin de ses unités.
+A Build step with Continue does not hold the next step: the town gets all of those requests at once.	Une Étape de construction avec Continuer ne retient pas la suivante : la base reçoit toutes ces demandes à la fois.
+Flow	Déroulement
+Go to {block}	Aller à {block}
+The script goes on at the block. The lines after this one do not run.	Le script continue au bloc. Les lignes après celle-ci ne s'exécutent pas.
+No: the script goes on at the block at once.	Non : le script continue aussitôt au bloc.
+A Go to back to an earlier place makes a loop. Put a Wait in each loop: a loop that never waits stops the game.	Un Aller à vers un endroit précédent crée une boucle. Mettez un Attendre dans chaque boucle : une boucle qui n'attend jamais arrête le jeu.
+If it has no {unit}, go to {block}	S'il n'a pas de {unit}, aller à {block}
+When the player has no unit of that type in any town, the script goes on at the block. Else it goes on with the next line.	Quand le joueur n'a aucune unité de ce type dans aucune base, le script continue au bloc. Sinon, il passe à la ligne suivante.
+Wait {time}	Attendre {time}
+The script stops on this line for the time, then goes on with the next line.	Le script s'arrête sur cette ligne pendant ce temps, puis passe à la ligne suivante.
+Yes: until the time is over.	Oui : jusqu'à la fin du temps.
+Each loop needs a Wait with a time of 1 or more. Without one, the AI never lets the game go on.	Chaque boucle a besoin d'un Attendre d'une durée de 1 ou plus. Sans lui, l'IA ne laisse jamais la partie continuer.
+Start the town	Démarrer la base
+Starts the town: the AI gets workers, mines and builds what the town's requests ask for.	Démarre la base : l'IA obtient des ouvriers, récolte et construit ce que demandent les demandes de la base.
+Run the script with Run AI script at location, with a location over the computer's base. The town's center is the location's center. The build, upgrade and research requests after it go to this town.	Lancez le script avec Lancer un script d'IA à un emplacement, avec un emplacement sur la base de l'ordinateur. Le centre de la base est le centre de l'emplacement. Les demandes de construction, d'amélioration et de recherche qui suivent vont à cette base.
+Start the area town	Démarrer la base de zone
+Starts the town of an area town (an expansion), like Start the town.	Démarre la base d'une zone (une expansion), comme Démarrer la base.
+Expand {number}, with {block}	S'étendre {number}, avec {block}
+When the player has that number of towns or fewer, it starts a new town at an expansion. The block runs as a new thread: the new town's script.	Quand le joueur a ce nombre de bases ou moins, elle démarre une nouvelle base sur une expansion. Le bloc s'exécute dans un nouveau fil : le script de la nouvelle base.
+Nothing happens when no place is found. Nothing happens when the player has 5000 minerals and 3000 gas or more, except in a campaign AI.	Rien ne se passe si aucun endroit n'est trouvé. Rien ne se passe quand le joueur a 5000 minerais et 3000 gaz ou plus, sauf avec une IA de campagne.
+Build and research	Construction et recherche
+Build {count} {building}, priority {priority}	Construire {count} {building}, priorité {priority}
+Adds a request to the town: build the building until the town has that count. The request stays: when one is lost later, the town builds it again.	Ajoute une demande à la base : construire le bâtiment jusqu'à ce que la base en ait ce nombre. La demande reste : si l'un est perdu plus tard, la base le reconstruit.
+No: the script goes on at once. Add Wait for [count] [building] after it to wait.	Non : le script continue aussitôt. Ajoutez ensuite Attendre [count] [building] pour attendre.
+Each Build adds its own request. Requests do not replace each other and do not add up: Build 1 Gateway and Build 2 Gateway give 2 Gateways. No command removes a request. The town has room for 100 requests: when it is full, a new request does nothing. Use it after Start the town.	Chaque Construire ajoute sa propre demande. Les demandes ne se remplacent pas et ne s'additionnent pas : Construire 1 Gateway et Construire 2 Gateway donnent 2 Gateways. Aucune commande ne retire une demande. La base a de la place pour 100 demandes : quand elle est pleine, une nouvelle demande ne fait rien. Utilisez-la après Démarrer la base.
+Upgrade {upgrade} to level {level}, priority {priority}	Améliorer {upgrade} au niveau {level}, priorité {priority}
+Adds a request to the town: research the upgrade up to the level. The request is met at that level.	Ajoute une demande à la base : rechercher l'amélioration jusqu'au niveau. La demande est satisfaite à ce niveau.
+Each Upgrade adds its own request. The town has room for 100 requests. The town needs the building that researches the upgrade. In a campaign AI, each request in the same moment gets a priority 1 lower than the one before it.	Chaque Améliorer ajoute sa propre demande. La base a de la place pour 100 demandes. La base a besoin du bâtiment qui recherche l'amélioration. Avec une IA de campagne, chaque demande du même moment reçoit une priorité inférieure de 1 à la précédente.
+Research {tech}, priority {priority}	Rechercher {tech}, priorité {priority}
+Adds a request to the town: research the technology. The request is met when the research is done or in progress.	Ajoute une demande à la base : rechercher la technologie. La demande est satisfaite quand la recherche est faite ou en cours.
+Each Research adds its own request. The town has room for 100 requests. The town needs the building that researches the technology. In a campaign AI, each request in the same moment gets a priority 1 lower than the one before it.	Chaque Rechercher ajoute sa propre demande. La base a de la place pour 100 demandes. La base a besoin du bâtiment qui recherche la technologie. Avec une IA de campagne, chaque demande du même moment reçoit une priorité inférieure de 1 à la précédente.
+Wait for {count} {building}	Attendre {count} {building}
+The script stops until the town has that count of the building, finished. All of the town's units of that type count, not only the ones of one request.	Le script s'arrête jusqu'à ce que la base ait ce nombre de bâtiments, finis. Toutes les unités de ce type de la base comptent, pas seulement celles d'une demande.
+Yes: until the town has that count finished. While it has too few, it checks again every 30 frames.	Oui : jusqu'à ce que la base en ait fini ce nombre. Tant qu'il en manque, elle vérifie à nouveau toutes les 30 images.
+It does not ask for a build: put Build before it. When the town can never build them (no requirements, no money), the script stops here for ever.	Elle ne demande pas de construction : mettez Construire avant. Si la base ne peut jamais les construire (conditions ou argent manquants), le script reste arrêté ici pour toujours.
+Wait for {count} {unit} started	Attendre le début de {count} {unit}
+The script stops until the town has that count of the unit, started. Finished ones, ones under construction and queued ones count.	Le script s'arrête jusqu'à ce que la base ait commencé ce nombre d'unités. Les unités finies, en construction et en file comptent.
+Yes: until that count has started. While it has too few, it checks again every 30 frames.	Oui : jusqu'à ce que ce nombre soit commencé. Tant qu'il en manque, elle vérifie à nouveau toutes les 30 images.
+It does not ask for a build: put Build before it. When the town can never start them, the script stops here for ever.	Elle ne demande pas de construction : mettez Construire avant. Si la base ne peut jamais les commencer, le script reste arrêté ici pour toujours.
+Clear the attack group	Vider le groupe d'attaque
+Clears the attack group, so that a new attack can start.	Vide le groupe d'attaque pour qu'une nouvelle attaque puisse commencer.
+Add {count} {unit} to the attack	Ajouter {count} {unit} à l'attaque
+Adds units to the attack group. The AI trains the ones it does not have.	Ajoute des unités au groupe d'attaque. L'IA forme celles qu'elle n'a pas.
+An attack has at most 64 units. Clear the attack group before you add the units of a new attack.	Une attaque a au plus 64 unités. Videz le groupe d'attaque avant d'ajouter les unités d'une nouvelle attaque.
+Prepare the attack	Préparer l'attaque
+Starts the attack: the AI trains and gathers the attack group, then attacks.	Lance l'attaque : l'IA forme et rassemble le groupe d'attaque, puis attaque.
+Do not use it in the first 16 frames of the game. Add units to the attack before it.	Ne l'utilisez pas dans les 16 premières images de la partie. Ajoutez des unités à l'attaque avant.
+The AI trains and gathers the attack group, then attacks.	L'IA forme et rassemble le groupe d'attaque, puis attaque.
+Yes: until the attack is under way (the group has a target and stops gathering). It checks again every 30 frames.	Oui : jusqu'à ce que l'attaque soit en route (le groupe a une cible et ne se rassemble plus). Elle vérifie à nouveau toutes les 30 images.
+While the attack is held, it waits too. When the AI can never train the units, the script stops here for ever.	Tant que l'attaque est retenue, elle attend aussi. Si l'IA ne peut jamais former les unités, le script reste arrêté ici pour toujours.
+Defense	Défense
+Wait for a defense unit	Attendre une unité de défense
+The script stops until the AI trains a unit from the defense build lists.	Le script s'arrête jusqu'à ce que l'IA forme une unité des listes de production de défense.
+Yes: until the AI trains a defense unit.	Oui : jusqu'à ce que l'IA forme une unité de défense.
+With empty defense build lists, the script can stop here for ever.	Avec des listes de production de défense vides, le script peut rester arrêté ici pour toujours.
+Defend the regions around the base	Défendre les régions autour de la base
+Marks the regions around the defended regions for defense. With a default defense force above 0, the AI also trains defense units for them.	Marque pour la défense les régions autour des régions défendues. Avec une force de défense par défaut supérieure à 0, l'IA forme aussi des unités de défense pour elles.
+Build Bunkers	Construire des Bunkers
+The town builds up to 3 Bunkers around the base.	La base construit jusqu'à 3 Bunkers autour d'elle.
+Terran only. Use it after Start the town.	Terran seulement. Utilisez-la après Démarrer la base.
+Wait for the Bunkers	Attendre les Bunkers
+The script stops until the Bunkers of Build Bunkers are done.	Le script s'arrête jusqu'à la fin des Bunkers de Construire des Bunkers.
+Yes: until the Bunkers are done.	Oui : jusqu'à la fin des Bunkers.
+Use it after Build Bunkers.	Utilisez-la après Construire des Bunkers.
+Defense against ground attacks on ground: build {count} {unit}	Défense contre les attaques au sol sur le sol : produire {count} {unit}
+Adds units that the AI trains to defend its ground units from enemy ground units.	Ajoute des unités que l'IA forme pour défendre ses unités au sol contre les unités au sol ennemies.
+Defense against air attacks on ground: build {count} {unit}	Défense contre les attaques aériennes sur le sol : produire {count} {unit}
+Adds units that the AI trains to defend its ground units from enemy air units.	Ajoute des unités que l'IA forme pour défendre ses unités au sol contre les unités aériennes ennemies.
+Defense against ground attacks on air: build {count} {unit}	Défense contre les attaques au sol sur l'air : produire {count} {unit}
+Adds units that the AI trains to defend its air units from enemy ground units.	Ajoute des unités que l'IA forme pour défendre ses unités aériennes contre les unités au sol ennemies.
+Defense against air attacks on air: build {count} {unit}	Défense contre les attaques aériennes sur l'air : produire {count} {unit}
+Adds units that the AI trains to defend its air units from enemy air units.	Ajoute des unités que l'IA forme pour défendre ses unités aériennes contre les unités aériennes ennemies.
+Defense against ground attacks on ground: use {count} {unit}	Défense contre les attaques au sol sur le sol : utiliser {count} {unit}
+Adds units that the AI sends when enemy ground units attack its ground units.	Ajoute des unités que l'IA envoie quand des unités au sol ennemies attaquent ses unités au sol.
+Defense against air attacks on ground: use {count} {unit}	Défense contre les attaques aériennes sur le sol : utiliser {count} {unit}
+Adds units that the AI sends when enemy air units attack its ground units.	Ajoute des unités que l'IA envoie quand des unités aériennes ennemies attaquent ses unités au sol.
+Defense against ground attacks on air: use {count} {unit}	Défense contre les attaques au sol sur l'air : utiliser {count} {unit}
+Adds units that the AI sends when enemy ground units attack its air units.	Ajoute des unités que l'IA envoie quand des unités au sol ennemies attaquent ses unités aériennes.
+Defense against air attacks on air: use {count} {unit}	Défense contre les attaques aériennes sur l'air : utiliser {count} {unit}
+Adds units that the AI sends when enemy air units attack its air units.	Ajoute des unités que l'IA envoie quand des unités aériennes ennemies attaquent ses unités aériennes.
+Clear the defense against ground attacks on ground	Vider la défense contre les attaques au sol sur le sol
+Clears the defense lists for enemy ground units that attack the AI's ground units.	Vide les listes de défense contre les unités au sol ennemies qui attaquent les unités au sol de l'IA.
+Clear the defense against air attacks on ground	Vider la défense contre les attaques aériennes sur le sol
+Clears the defense lists for enemy air units that attack the AI's ground units.	Vide les listes de défense contre les unités aériennes ennemies qui attaquent les unités au sol de l'IA.
+Clear the defense against ground attacks on air	Vider la défense contre les attaques au sol sur l'air
+Clears the defense lists for enemy ground units that attack the AI's air units.	Vide les listes de défense contre les unités au sol ennemies qui attaquent les unités aériennes de l'IA.
+Clear the defense against air attacks on air	Vider la défense contre les attaques aériennes sur l'air
+Clears the defense lists for enemy air units that attack the AI's air units.	Vide les listes de défense contre les unités aériennes ennemies qui attaquent les unités aériennes de l'IA.
+Send all units to attack ({kind})	Envoyer toutes les unités à l'attaque ({kind})
+Sends all of the AI's units to attack the enemy.	Envoie toutes les unités de l'IA attaquer l'ennemi.
+All units go, also the units that defend the base.	Toutes les unités partent, même celles qui défendent la base.
+At the location	À l'emplacement
+Players at the location become enemies	Les joueurs à l'emplacement deviennent ennemis
+The players that have units at the location become enemies of the AI.	Les joueurs qui ont des unités à l'emplacement deviennent ennemis de l'IA.
+Works only in a script that a trigger runs with Run AI script at location.	Ne marche que dans un script qu'un déclencheur lance avec Lancer un script d'IA à un emplacement.
+Players at the location become allies	Les joueurs à l'emplacement deviennent alliés
+The players that have units at the location become allies of the AI.	Les joueurs qui ont des unités à l'emplacement deviennent alliés de l'IA.
+Default defense force {number}	Force de défense par défaut {number}
+Sets the default defense force for the regions that the AI defends.	Règle la force de défense par défaut des régions que l'IA défend.
+Stop the default build	Arrêter la production par défaut
+Stops the default build: the AI trains only what the script asks for.	Arrête la production par défaut : l'IA ne forme que ce que le script demande.
+Ends this thread of the script. Other threads go on.	Termine ce fil du script. Les autres fils continuent.
+No: the thread ends here.	Non : le fil se termine ici.
+The lines after it do not run, unless a jump goes to them.	Les lignes qui suivent ne s'exécutent pas, sauf si un saut y mène.
+Become rescuable	Devenir secourable
+The AI becomes a rescuable, passive player.	L'IA devient un joueur passif que l'on peut secourir.
+Move the Dark Templar to the location	Déplacer les Dark Templar vers l'emplacement
+Moves all Dark Templar of the AI to the location.	Déplace tous les Dark Templar de l'IA vers l'emplacement.
+Works only in a script that a trigger runs with Run AI script at location. The game can crash when a Dark Templar is in training.	Ne marche que dans un script qu'un déclencheur lance avec Lancer un script d'IA à un emplacement. Le jeu peut planter quand un Dark Templar est en formation.
+Show {text}, then go to {block}	Afficher {text}, puis aller à {block}
+Shows the text, then the script goes on at the block.	Affiche le texte, puis le script continue au bloc.
+The lines after it do not run.	Les lignes qui suivent ne s'exécutent pas.
+Stop the game with an error	Arrêter le jeu avec une erreur
+Stops the game with the error "Illegal AI script executed".	Arrête le jeu avec l'erreur "Illegal AI script executed".
+No: the game ends.	Non : la partie se termine.
+The game stops for all players.	La partie s'arrête pour tous les joueurs.
+Units at the location enter Bunkers	Les unités à l'emplacement entrent dans des Bunkers
+The AI's infantry at the location go into Bunkers at the location.	L'infanterie de l'IA à l'emplacement entre dans les Bunkers de l'emplacement.
+Defend the location's region	Défendre la région de l'emplacement
+The AI defends the region of the location.	L'IA défend la région de l'emplacement.
+Works only in a script that a trigger runs with Run AI script at location. When enemy units are in the region already, nothing happens.	Ne marche que dans un script qu'un déclencheur lance avec Lancer un script d'IA à un emplacement. Si des unités ennemies sont déjà dans la région, rien ne se passe.
+Stop managing transports	Arrêter la gestion des transports
+The AI stops managing transports until Manage transports.	L'IA arrête de gérer les transports jusqu'à Gérer les transports.
+Manage transports	Gérer les transports
+The AI makes and uses transports, for drops and expansions.	L'IA fabrique et utilise des transports, pour des largages et des expansions.
+Set the number of transports with At most [count] [unit].	Réglez le nombre de transports avec Au plus [count] [unit].
+Launch a nuke every {minutes} minutes	Lancer une bombe nucléaire toutes les {minutes} minutes
+The AI launches a nuke every N minutes.	L'IA lance une bombe nucléaire toutes les N minutes.
+The AI needs a Ghost and a Nuclear Silo with a nuke.	L'IA a besoin d'un Ghost et d'un Nuclear Silo avec une bombe nucléaire.
+Max force {number} for each defended region	Force maximale {number} pour chaque région défendue
+Sets the largest force that the AI sends to defend each region.	Règle la plus grande force que l'IA envoie défendre chaque région.
+Clear the combat data	Effacer les données de combat
+Clears the AI's data about past fights.	Efface les données de l'IA sur les combats passés.
+With chance {chance}/256, go to {block}	Avec une chance de {chance}/256, aller à {block}
+The script goes on at the block by chance. Else it goes on with the next line.	Le script continue au bloc selon le hasard. Sinon, il passe à la ligne suivante.
+After {minutes} minutes, go to {block}	Après {minutes} minutes, aller à {block}
+When the game time is at least N minutes, the script goes on at the block. Else it goes on with the next line.	Quand le temps de jeu est d'au moins N minutes, le script continue au bloc. Sinon, il passe à la ligne suivante.
+No: the time is checked once, when the script gets to this line.	Non : le temps est vérifié une fois, quand le script arrive à cette ligne.
+It does not wait for the time. To wait for it, put it in a loop with a Wait.	Elle n'attend pas ce moment. Pour l'attendre, mettez-la dans une boucle avec un Attendre.
+Supply buildings at the cap only	Bâtiments de ravitaillement seulement à la limite
+The town builds supply buildings only when the AI is at its supply limit.	La base ne construit des bâtiments de ravitaillement que quand l'IA est à sa limite de ravitaillement.
+Supply buildings in time	Bâtiments de ravitaillement à temps
+The town builds supply buildings before the AI gets to its supply limit.	La base construit des bâtiments de ravitaillement avant que l'IA atteigne sa limite.
+Build Missile Turrets	Construire des Missile Turrets
+The town builds up to 6 Missile Turrets around the base.	La base construit jusqu'à 6 Missile Turrets autour d'elle.
+Wait for the Missile Turrets	Attendre les Missile Turrets
+The script stops until the Missile Turrets of Build Missile Turrets are done.	Le script s'arrête jusqu'à la fin des Missile Turrets de Construire des Missile Turrets.
+Yes: until the Missile Turrets are done.	Oui : jusqu'à la fin des Missile Turrets.
+Use it after Build Missile Turrets.	Utilisez-la après Construire des Missile Turrets.
+Default build	Production par défaut
+When the AI has a lot of money and no other requests, it trains units of its race again and again.	Quand l'IA a beaucoup d'argent et aucune autre demande, elle forme des unités de sa race encore et encore.
+It uses money that your script can need. Most scripts stop it with Stop the default build.	Elle dépense de l'argent dont votre script peut avoir besoin. La plupart des scripts l'arrêtent avec Arrêter la production par défaut.
+Harass factor {number}	Facteur de harcèlement {number}
+Makes the attack groups larger when the enemy is strong.	Agrandit les groupes d'attaque quand l'ennemi est fort.
+The attack group gets at most 3 times larger.	Le groupe d'attaque grandit au plus 3 fois.
+Start the campaign AI	Démarrer l'IA de campagne
+Starts the campaign AI for this player.	Démarre l'IA de campagne pour ce joueur.
+After it, Expansion attacks [number] does not work.	Après elle, Attaques d'expansion [number] ne marche pas.
+Enemy Terran: {terran}, Zerg: {zerg}, Protoss: {protoss}	Ennemi Terran : {terran}, Zerg : {zerg}, Protoss : {protoss}
+The script goes on at one of the 3 blocks, by the race of the enemy.	Le script continue à l'un des 3 blocs, selon la race de l'ennemi.
+If the town has fewer than {number} × 32 regions, go to {block}	Si la base a moins de {number} × 32 régions, aller à {block}
+When the town has fewer ground regions than the number × 32, the script goes on at the block. Else it goes on with the next line.	Quand la base a moins de régions au sol que le nombre × 32, le script continue au bloc. Sinon, il passe à la ligne suivante.
+Use it in a town script.	Utilisez-la dans un script de base.
+Take {count} workers from the main base	Prendre {count} ouvriers à la base principale
+Moves workers from the main base to this town. The main base trains new workers in their place.	Déplace des ouvriers de la base principale vers cette base. La base principale forme de nouveaux ouvriers à leur place.
+Use it in the script of an expansion town.	Utilisez-la dans le script d'une expansion.
+If the enemy is reachable by ground, go to {block}	Si l'ennemi est accessible par le sol, aller à {block}
+When the AI can get to the enemy by ground, the script goes on at the block. Else it goes on with the next line.	Quand l'IA peut atteindre l'ennemi par le sol, le script continue au bloc. Sinon, il passe à la ligne suivante.
+Guard with {unit} at place {place}	Garder avec {unit} à la place {place}
+The town keeps one unit as a guard at a place of the town.	La base garde une unité en sentinelle à un endroit de la base.
+Train and wait for {count} {unit}	Former et attendre {count} {unit}
+The AI trains the unit until it has that count, and the script stops until that count is finished.	L'IA forme l'unité jusqu'à en avoir ce nombre, et le script s'arrête jusqu'à ce qu'elles soient finies.
+Yes: until the player has that count finished. While it has too few, it checks again every 30 frames.	Oui : jusqu'à ce que le joueur en ait ce nombre, finies. Tant qu'il en manque, elle vérifie à nouveau toutes les 30 images.
+When the AI can never train them (no building, no requirements, at the limit of At most), the script stops here for ever.	Si l'IA ne peut jamais les former (pas de bâtiment, conditions manquantes, limite de Au plus atteinte), le script reste arrêté ici pour toujours.
+Guard the resources with {unit}	Garder les ressources avec {unit}
+The AI sends units of that type to guard its resource places, one to each place.	L'IA envoie des unités de ce type garder ses emplacements de ressources, une par endroit.
+Run {block} and come back	Exécuter {block} et revenir
+The script runs the block until Return, then goes on with the line after this one.	Le script exécute le bloc jusqu'à Revenir, puis passe à la ligne après celle-ci.
+The game has only one return place, for all threads and all players. Each Run and come back replaces it: a nested call, or a call in another thread or by another player. Do not call from more than one thread.	Le jeu n'a qu'un seul point de retour, pour tous les fils et tous les joueurs. Chaque Exécuter et revenir le remplace : un appel imbriqué, ou un appel dans un autre fil ou par un autre joueur. N'appelez pas depuis plus d'un fil.
+The script goes back to the return place of the last Run and come back, and clears it.	Le script revient au point de retour du dernier Exécuter et revenir, et l'efface.
+Use it only in a block that Run and come back runs. A call in another thread or by another player can change the return place.	Utilisez-la seulement dans un bloc lancé par Exécuter et revenir. Un appel dans un autre fil ou par un autre joueur peut changer le point de retour.
+Attack; if stronger, go to {block}	Attaquer ; si plus fort, aller à {block}
+Starts an attack, if none is started. When the attack group is stronger than the enemy near the target, the script goes on at the block.	Lance une attaque si aucune n'est lancée. Quand le groupe d'attaque est plus fort que l'ennemi près de la cible, le script continue au bloc.
+The attack starts also when the group is weaker. To use it only as a check, clear the attack group after it.	L'attaque commence même si le groupe est plus faible. Pour ne vérifier que cela, videz ensuite le groupe d'attaque.
+Tower placement {number}	Placement des tours {number}
+Sets where the AI puts its towers.	Règle où l'IA place ses tours.
+When minerals get low, expand with {block}	Quand les minerais baissent, s'étendre avec {block}
+When the minerals in the AI's bases get low, the AI expands with the block.	Quand les minerais des bases de l'IA baissent, l'IA s'étend avec le bloc.
+No: the script goes on at once. The AI checks the minerals later.	Non : le script continue aussitôt. L'IA vérifie les minerais plus tard.
+The game can crash when a free resource area of the map has no resources.	Le jeu peut planter quand une zone de ressources libre de la carte n'a pas de ressources.
+Need {count} {building}	Avoir besoin de {count} {building}
+Adds a request to this town: build the building until the AI has that count in all of its towns. The request stays: when one is lost later, the town builds it again.	Ajoute une demande à cette base : construire le bâtiment jusqu'à ce que l'IA en ait ce nombre dans toutes ses bases. La demande reste : si l'un est perdu plus tard, la base le reconstruit.
+Like Build, each Need adds its own request, and no command removes it. Use it in a town script.	Comme Construire, chaque Avoir besoin ajoute sa propre demande, et aucune commande ne la retire. Utilisez-la dans un script de base.
+Train {unit} up to {count}	Former {unit} jusqu'à {count}
+Asks the AI to train the unit until the player has that count. It is the same request as Train, but it never waits.	Demande à l'IA de former l'unité jusqu'à ce que le joueur en ait ce nombre. C'est la même demande que Former, mais elle n'attend jamais.
+Wait for the upgrades to start	Attendre le début des améliorations
+For a campaign AI: the script stops until all upgrade and research requests are met.	Pour une IA de campagne : le script s'arrête jusqu'à ce que toutes les demandes d'amélioration et de recherche soient satisfaites.
+In a campaign AI: yes, until all upgrade and research requests are met. Else no: the script goes on at once.	Avec une IA de campagne : oui, jusqu'à ce que toutes les demandes d'amélioration et de recherche soient satisfaites. Sinon, non : le script continue aussitôt.
+Use it after Start the campaign AI. In other scripts it does nothing.	Utilisez-la après Démarrer l'IA de campagne. Dans les autres scripts, elle ne fait rien.
+Also run {block}	Exécuter aussi {block}
+Starts a new thread of the script at the block. This thread goes on too.	Démarre un nouveau fil du script au bloc. Ce fil continue aussi.
+The game has room for about 100 threads. End the new thread with Stop or a loop that waits.	Le jeu a de la place pour environ 100 fils. Terminez le nouveau fil par Arrêter ou par une boucle qui attend.
+If rush {kind} is seen, go to {block}	Si le rush {kind} est repéré, aller à {block}
+When the AI sees that combination of enemy units and buildings, the script goes on at the block.	Quand l'IA voit cette combinaison d'unités et de bâtiments ennemis, le script continue au bloc.
+Scout with {unit}	Explorer avec {unit}
+Nothing: the game does not use this command.	Rien : le jeu n'utilise pas cette commande.
+It does not make the AI scout.	Elle ne fait pas explorer l'IA.
+At most {count} {unit}	Au plus {count} {unit}
+Sets the largest count of the unit that the AI makes.	Règle le plus grand nombre de cette unité que l'IA fabrique.
+A wait for more than this count never ends. It also sets the number of transports for Manage transports.	Une attente de plus que ce nombre ne finit jamais. Elle règle aussi le nombre de transports de Gérer les transports.
+Train {count} {unit}	Former {count} {unit}
+Asks the AI to train the unit until the player has that count. The script stops until they exist, finished or not.	Demande à l'IA de former l'unité jusqu'à ce que le joueur en ait ce nombre. Le script s'arrête jusqu'à ce qu'elles existent, finies ou non.
+Yes: until the player has that count, finished or not. While it has too few, it checks again every 30 frames.	Oui : jusqu'à ce que le joueur en ait ce nombre, finies ou non. Tant qu'il en manque, elle vérifie à nouveau toutes les 30 images.
+The building that trains them, and what it needs, must be there or built before it. Else the script stops here for ever.	Le bâtiment qui les forme, et ce qu'il lui faut, doit exister ou être construit avant. Sinon, le script reste arrêté ici pour toujours.
+Attack an expansion	Attaquer une expansion
+Starts an attack on an enemy expansion, with the units that the AI has now.	Lance une attaque sur une expansion ennemie, avec les unités que l'IA a maintenant.
+The AI does not wait to gather the group: train the units before it. Set the number of these attacks with Expansion attacks [number].	L'IA n'attend pas de rassembler le groupe : formez les unités avant. Réglez le nombre de ces attaques avec Attaques d'expansion [number].
+Wait for {count} {unit}	Attendre {count} {unit}
+The script stops until the AI has that count of the unit.	Le script s'arrête jusqu'à ce que l'IA ait ce nombre d'unités.
+Yes: until the AI has that count.	Oui : jusqu'à ce que l'IA en ait ce nombre.
+It does not ask for training. When no other line trains the unit, the script stops here for ever.	Elle ne demande pas de formation. Si aucune autre ligne ne forme l'unité, le script reste arrêté ici pour toujours.
+Expansion attacks {number}	Attaques d'expansion {number}
+Sets how many attacks Attack an expansion can make.	Règle combien d'attaques Attaquer une expansion peut faire.
+It does not work after Start the campaign AI.	Elle ne marche pas après Démarrer l'IA de campagne.
+Set the location as the patrol target	Définir l'emplacement comme cible de patrouille
+Sets the location as the target of Units at the location patrol.	Définit l'emplacement comme cible de Les unités à l'emplacement patrouillent.
+Units at the location patrol	Les unités à l'emplacement patrouillent
+The AI's units at the location patrol to the location of Set the location as the patrol target.	Les unités de l'IA à l'emplacement patrouillent jusqu'à l'emplacement de Définir l'emplacement comme cible de patrouille.
+Works only in a script that a trigger runs with Run AI script at location. Set the patrol target first.	Ne marche que dans un script qu'un déclencheur lance avec Lancer un script d'IA à un emplacement. Définissez d'abord la cible de patrouille.
+Give money when low	Donner de l'argent quand il en manque
+When the AI's resources get low, it gets 2000 minerals and 2000 gas.	Quand les ressources de l'IA baissent, elle reçoit 2000 minerais et 2000 gaz.
+Made for campaign scripts.	Faite pour les scripts de campagne.
+Add all {unit} but {keep} (at least {min}) to the attack	Ajouter tous les {unit} sauf {keep} (au moins {min}) à l'attaque
+Adds all of the AI's units of that type to the attack group, but keeps some at home.	Ajoute toutes les unités de ce type de l'IA au groupe d'attaque, mais en garde quelques-unes à la base.
+An attack has at most 64 units.	Une attaque a au plus 64 unités.
+If it has {minerals} minerals and {gas} gas, go to {block}	S'il a {minerals} minerais et {gas} gaz, aller à {block}
+When the AI has at least that many minerals and that much gas, the script goes on at the block. Else it goes on with the next line.	Quand l'IA a au moins cette quantité de minerais et de gaz, le script continue au bloc. Sinon, il passe à la ligne suivante.
+Units at the location board transports	Les unités à l'emplacement montent dans des transports
+The AI's units at the location go into the nearest transport.	Les unités de l'IA à l'emplacement montent dans le transport le plus proche.
+Transports at the location unload	Les transports à l'emplacement débarquent
+The AI's transports at the location unload their units.	Les transports de l'IA à l'emplacement débarquent leurs unités.
+Get the vision of {player}	Obtenir la vision de {player}
+The player shares its vision with the AI.	Le joueur partage sa vision avec l'IA.
+Stop the vision of {player}	Arrêter la vision de {player}
+The player stops sharing its vision with the AI.	Le joueur arrête de partager sa vision avec l'IA.
+Nuke the location	Bombe nucléaire sur l'emplacement
+The AI launches a nuke at the location.	L'IA lance une bombe nucléaire sur l'emplacement.
+Works only in a script that a trigger runs with Run AI script at location. The AI needs a Ghost and a Nuclear Silo with a nuke.	Ne marche que dans un script qu'un déclencheur lance avec Lancer un script d'IA à un emplacement. L'IA a besoin d'un Ghost et d'un Nuclear Silo avec une bombe nucléaire.
+Harass the location	Harceler l'emplacement
+The AI attacks the location.	L'IA attaque l'emplacement.
+Implode	Contracter (Implode)
+Changes the state of the AI's regions: a region at a dead end gets a new defense state.	Change l'état des régions de l'IA : une région en cul-de-sac reçoit un nouvel état de défense.
+Guard all regions with units	Garder toutes les régions avec des unités
+The AI guards all regions that have its units.	L'IA garde toutes les régions où elle a des unités.
+If the enemy has {unit}, go to {block}	Si l'ennemi a {unit}, aller à {block}
+When an enemy has a unit of that type, the script goes on at the block. Else it goes on with the next line.	Quand un ennemi a une unité de ce type, le script continue au bloc. Sinon, il passe à la ligne suivante.
+If the enemy has {minerals} minerals and {gas} gas, go to {block}	Si l'ennemi a {minerals} minerais et {gas} gaz, aller à {block}
+When the enemy has at least that many minerals and that much gas, the script goes on at the block. Else it goes on with the next line.	Quand l'ennemi a au moins cette quantité de minerais et de gaz, le script continue au bloc. Sinon, il passe à la ligne suivante.
+If the difficulty is {compare} {number}, go to {block}	Si la difficulté est {compare} {number}, aller à {block}
+Compares the AI difficulty with the number. When the comparison is true, the script goes on at the block.	Compare la difficulté de l'IA au nombre. Quand la comparaison est vraie, le script continue au bloc.
+The difficulty is 1 for almost all AI players. It is 0 only when the AI never started a town.	La difficulté est 1 pour presque tous les joueurs IA. Elle est 0 seulement quand l'IA n'a jamais démarré de base.
+On easy, add {count} {unit} to the attack	En facile, ajouter {count} {unit} à l'attaque
+Like Add [count] [unit] to the attack, but only when the AI difficulty is 0.	Comme Ajouter [count] [unit] à l'attaque, mais seulement quand la difficulté de l'IA est 0.
+The difficulty is 0 only when the AI never started a town. In a town script, it does nothing.	La difficulté est 0 seulement quand l'IA n'a jamais démarré de base. Dans un script de base, elle ne fait rien.
+End the threads that let it	Terminer les fils qui le permettent
+Stops all threads that ran Let other threads end this one, for all players. Each one ends when its current wait is over.	Arrête tous les fils qui ont exécuté Permettre aux autres fils de terminer celui-ci, pour tous les joueurs. Chacun se termine à la fin de son attente en cours.
+It does not end the thread that runs it. To end this thread, use Stop.	Elle ne termine pas le fil qui l'exécute. Pour terminer ce fil, utilisez Arrêter.
+Let other threads end this one	Permettre aux autres fils de terminer celui-ci
+Lets End this thread stop this thread. End this thread in any thread of any player stops it.	Permet à Terminer les fils qui le permettent d'arrêter ce fil. Cette commande, dans n'importe quel fil de n'importe quel joueur, l'arrête.
+The thread ends when its current wait is over.	Le fil se termine à la fin de son attente en cours.
+Wait for the attack to end	Attendre la fin de l'attaque
+The script stops while an attack of the AI is still active.	Le script s'arrête tant qu'une attaque de l'IA est encore active.
+Yes: until no attack is active.	Oui : jusqu'à ce qu'aucune attaque ne soit active.
+Quick attack	Attaque rapide
+The current attack starts within about 5 seconds.	L'attaque en cours commence dans les 5 secondes environ.
+Do not use it in the first seconds of the game.	Ne l'utilisez pas dans les premières secondes de la partie.
+Units at the location wander	Les unités à l'emplacement errent
+The AI's units at the location wander around and attack the enemies near them.	Les unités de l'IA à l'emplacement errent et attaquent les ennemis proches.
+Reset the nuke timer	Réinitialiser le minuteur nucléaire
+Resets the nuke timer: the next nuke of Launch a nuke every [minutes] minutes comes later.	Réinitialise le minuteur : la prochaine bombe de Lancer une bombe nucléaire toutes les [minutes] minutes vient plus tard.
+Disruption Web at the location	Disruption Web à l'emplacement
+A Corsair of the AI casts Disruption Web at the location.	Un Corsair de l'IA lance Disruption Web à l'emplacement.
+Works only in a script that a trigger runs with Run AI script at location. The AI needs a Corsair and the Disruption Web research.	Ne marche que dans un script qu'un déclencheur lance avec Lancer un script d'IA à un emplacement. L'IA a besoin d'un Corsair et de la recherche de Disruption Web.
+Recall the units at the location	Recall des unités à l'emplacement
+An Arbiter of the AI recalls the AI's units at the location to the Arbiter.	Un Arbiter de l'IA rappelle à lui les unités de l'IA à l'emplacement.
+Works only in a script that a trigger runs with Run AI script at location. The AI needs an Arbiter (not Danimoth) and the Recall research.	Ne marche que dans un script qu'un déclencheur lance avec Lancer un script d'IA à un emplacement. L'IA a besoin d'un Arbiter (pas Danimoth) et de la recherche de Recall.
+Random seed {number}	Graine aléatoire {number}
+Sets the random seed of the game.	Règle la graine aléatoire de la partie.
+If it has {unit}, go to {block}	S'il a {unit}, aller à {block}
+When the AI has a unit of that type, the script goes on at the block. Units under construction count. Else it goes on with the next line.	Quand l'IA a une unité de ce type, le script continue au bloc. Les unités en construction comptent. Sinon, il passe à la ligne suivante.
+Make a nuke	Fabriquer une bombe nucléaire
+Puts a nuke in a free Nuclear Silo of the AI.	Met une bombe nucléaire dans un Nuclear Silo libre de l'IA.
+Made for campaign scripts. The AI needs an empty Nuclear Silo.	Faite pour les scripts de campagne. L'IA a besoin d'un Nuclear Silo vide.
+Make {unit} at ({x}, {y})	Créer {unit} en ({x}, {y})
+Makes a unit for the AI at a position on the map.	Crée une unité pour l'IA à une position de la carte.
+Nuke ({x}, {y})	Bombe nucléaire en ({x}, {y})
+The AI launches a nuke at a position on the map.	L'IA lance une bombe nucléaire sur une position de la carte.
+Made for campaign scripts. The AI needs a Ghost and a Nuclear Silo with a nuke.	Faite pour les scripts de campagne. L'IA a besoin d'un Ghost et d'un Nuclear Silo avec une bombe nucléaire.
+Ask allies for help	Demander de l'aide aux alliés
+When enemies attack the AI, it asks its allies for help.	Quand des ennemis attaquent l'IA, elle demande de l'aide à ses alliés.
+Expand at resource area {area} with {block}	S'étendre à la zone de ressources {area} avec {block}
+The AI expands at that resource area, with the block as the script of the new town.	L'IA s'étend à cette zone de ressources, avec le bloc comme script de la nouvelle base.
+When another player has the resource area, nothing happens.	Quand un autre joueur a la zone de ressources, rien ne se passe.
+If exactly {count} expansions, go to {block}	Si exactement {count} expansions, aller à {block}
+When the AI has exactly that number of expansions, the script goes on at the block. Else it goes on with the next line.	Quand l'IA a exactement ce nombre d'expansions, le script continue au bloc. Sinon, il passe à la ligne suivante.
+It does not jump when the AI has fewer or more expansions.	Elle ne saute pas quand l'IA a moins ou plus d'expansions.
+If the AI has no {unit}	Si l'IA n'a pas de {unit}
+If a chance of {chance}/256	Si une chance de {chance}/256 se réalise
+If {minutes} game minutes have passed	Si {minutes} minutes de jeu sont passées
+If the town has fewer than {number} × 32 regions	Si la base a moins de {number} × 32 régions
+If the enemy can be reached by ground	Si l'ennemi est accessible par le sol
+If rush {kind} is seen	Si le rush {kind} est repéré
+If the AI has {minerals} minerals and {gas} gas	Si l'IA a {minerals} minerais et {gas} gaz
+If the enemy has {unit}	Si l'ennemi a {unit}
+If the enemy has {minerals} minerals and {gas} gas	Si l'ennemi a {minerals} minerais et {gas} gaz
+If the difficulty is {compare} {number}	Si la difficulté est {compare} {number}
+If the AI has {unit}	Si l'IA a {unit}
+If the AI has exactly {count} expansions	Si l'IA a exactement {count} expansions
+(priority)	(priorité)
+(block)	(bloc)
+(chance)	(chance)
+(ordered at least once (movement flags))	(a reçu au moins un ordre (indicateurs de mouvement))
+(accelerating (movement flags))	(accélère (indicateurs de mouvement))
+(braking (movement flags))	(freine (indicateurs de mouvement))
+(starting attack (movement flags))	(commence une attaque (indicateurs de mouvement))
+(moving (movement flags))	(se déplace (indicateurs de mouvement))
+(lifted (movement flags))	(décollé (indicateurs de mouvement))
+(brake on path step (movement flags))	(freine à chaque étape du trajet (indicateurs de mouvement))
+(grounded building (status flags))	(bâtiment au sol (indicateurs d'état))
+(can be chased (status flags))	(peut être poursuivie (indicateurs d'état))
+(cloaking for free (status flags))	(camouflage gratuit (indicateurs d'état))
+(can turn around to attack (status flags))	(peut se tourner pour attaquer (indicateurs d'état))
+(is building (status flags))	(construit (indicateurs d'état))
+(is normal (status flags))	(est normale (indicateurs d'état))
+(subunit walking (status flags))	(sous-unité en marche (indicateurs d'état))
+(subunit follow (status flags))	(sous-unité qui suit (indicateurs d'état))
+(has collision (pathing flags))	(a une collision (indicateurs de trajet))
+(is stacked (pathing flags))	(est empilée (indicateurs de trajet))
+(decollide (pathing flags))	(se sépare (indicateurs de trajet))
+(building (special ability flags))	(bâtiment (indicateurs de capacité spéciale))
+(addon (special ability flags))	(annexe (indicateurs de capacité spéciale))
+(flyer (special ability flags))	(volante (indicateurs de capacité spéciale))
+(worker (special ability flags))	(ouvrier (indicateurs de capacité spéciale))
+(subunit (special ability flags))	(sous-unité (indicateurs de capacité spéciale))
+(flying building (special ability flags))	(bâtiment volant (indicateurs de capacité spéciale))
+(hero (special ability flags))	(héros (indicateurs de capacité spéciale))
+(regenerates HP (special ability flags))	(régénère sa vie (indicateurs de capacité spéciale))
+(animated idle(?) (special ability flags))	(animation au repos(?) (indicateurs de capacité spéciale))
+(cloakable (special ability flags))	(peut se camoufler (indicateurs de capacité spéciale))
+(two units in 1 egg (special ability flags))	(deux unités dans 1 œuf (indicateurs de capacité spéciale))
+(single entity (special ability flags))	(entité unique (indicateurs de capacité spéciale))
+(resource depot (special ability flags))	(dépôt de ressources (indicateurs de capacité spéciale))
+(resource container (special ability flags))	(contient des ressources (indicateurs de capacité spéciale))
+(robotic unit (special ability flags))	(unité robotique (indicateurs de capacité spéciale))
+(detector (special ability flags))	(détecteur (indicateurs de capacité spéciale))
+(organic unit (special ability flags))	(unité organique (indicateurs de capacité spéciale))
+(requires creep (special ability flags))	(exige du creep (indicateurs de capacité spéciale))
+(requires psi (special ability flags))	(exige du psi (indicateurs de capacité spéciale))
+(burrowable (special ability flags))	(peut s'enfouir (indicateurs de capacité spéciale))
+(spellcaster (special ability flags))	(lanceur de sorts (indicateurs de capacité spéciale))
+(permanent cloak (special ability flags))	(camouflage permanent (indicateurs de capacité spéciale))
+(pickup item(?) (special ability flags))	(objet à ramasser(?) (indicateurs de capacité spéciale))
+(ignore supply check (special ability flags))	(ignore le ravitaillement (indicateurs de capacité spéciale))
+(use medium overlays (special ability flags))	(surimpressions moyennes (indicateurs de capacité spéciale))
+(use large overlays (special ability flags))	(grandes surimpressions (indicateurs de capacité spéciale))
+(battle reactions (special ability flags))	(réagit au combat (indicateurs de capacité spéciale))
+(full auto-attack (special ability flags))	(attaque automatique complète (indicateurs de capacité spéciale))
+(invincible (special ability flags))	(invincible (indicateurs de capacité spéciale))
+(mechanical unit (special ability flags))	(unité mécanique (indicateurs de capacité spéciale))
+(produces units(?) (special ability flags))	(produit des unités(?) (indicateurs de capacité spéciale))
+(zerg (staredit group flags))	(zerg (indicateurs de groupe StarEdit))
+(terran (staredit group flags))	(terran (indicateurs de groupe StarEdit))
+(protoss (staredit group flags))	(protoss (indicateurs de groupe StarEdit))
+(men (staredit group flags))	(troupes (indicateurs de groupe StarEdit))
+(building (staredit group flags))	(bâtiment (indicateurs de groupe StarEdit))
+(factory (staredit group flags))	(usine (indicateurs de groupe StarEdit))
+(independent (staredit group flags))	(indépendant (indicateurs de groupe StarEdit))
+(neutral (staredit group flags))	(neutre (indicateurs de groupe StarEdit))
+(non-neutral (staredit availability flags))	(non neutre (indicateurs de disponibilité StarEdit))
+(unit listing and palette (staredit availability flags))	(liste et palette d'unités (indicateurs de disponibilité StarEdit))
+(mission briefing (staredit availability flags))	(briefing de mission (indicateurs de disponibilité StarEdit))
+(player settings (staredit availability flags))	(paramètres du joueur (indicateurs de disponibilité StarEdit))
+(all races (staredit availability flags))	(toutes les races (indicateurs de disponibilité StarEdit))
+(set doodad state (staredit availability flags))	(définir l'état d'un décor (indicateurs de disponibilité StarEdit))
+(non-location triggers (staredit availability flags))	(déclencheurs sans emplacement (indicateurs de disponibilité StarEdit))
+(unit and hero settings (staredit availability flags))	(paramètres des unités et héros (indicateurs de disponibilité StarEdit))
+(location triggers (staredit availability flags))	(déclencheurs avec emplacement (indicateurs de disponibilité StarEdit))
+(broodwar only (staredit availability flags))	(Brood War uniquement (indicateurs de disponibilité StarEdit))
+(air (target flags))	(air (indicateurs de cible))
+(ground (target flags))	(sol (indicateurs de cible))
+(mechanical (target flags))	(mécanique (indicateurs de cible))
+(organic (target flags))	(organique (indicateurs de cible))
+(non-building (target flags))	(hors bâtiments (indicateurs de cible))
+(non-robotic (target flags))	(hors robots (indicateurs de cible))
+(terrain (target flags))	(terrain (indicateurs de cible))
+(org. or mech. (target flags))	(organique ou mécanique (indicateurs de cible))
+(own (target flags))	(les siennes (indicateurs de cible))
+(move target x)	(x de la destination)
+(move target y)	(y de la destination)
+(facing direction (0-255))	(direction du regard (0-255))
+(turn speed)	(vitesse de rotation)
+(velocity direction1)	(direction de la vitesse 1)
+(velocity direction2)	(direction de la vitesse 2)
+(current direction2)	(direction actuelle 2)
+(flingy ID)	(ID flingy)
+(flingy movement type)	(type de mouvement flingy)
+(x position (pixels))	(position x (pixels))
+(y position (pixels))	(position y (pixels))
+(halt x)	(x d'arrêt)
+(halt y)	(y d'arrêt)
+(top speed)	(vitesse maximale)
+(current speed1)	(vitesse actuelle 1)
+(current speed2)	(vitesse actuelle 2)
+(current velocity x)	(vitesse actuelle en x)
+(current velocity y)	(vitesse actuelle en y)
+(acceleration)	(accélération)
+(owner)	(propriétaire)
+(current order)	(ordre actuel)
+(order ID)	(ID de l'ordre)
+(order state)	(état de l'ordre)
+(order signal)	(signal de l'ordre)
+(order unit type)	(type d'unité de l'ordre)
+(cooldown)	(recharge)
+(order timer)	(minuteur de l'ordre)
+(ground weapon cooldown (frames))	(recharge de l'arme sol (images))
+(air weapon cooldown (frames))	(recharge de l'arme air (images))
+(spell cooldown (frames))	(recharge du sort (images))
+(order target x (pixels))	(x de la cible de l'ordre (pixels))
+(order target y (pixels))	(y de la cible de l'ordre (pixels))
+(order queue count)	(ordres en file d'attente)
+(order queue timer)	(minuteur de la file d'ordres)
+(attack notify timer)	(minuteur d'alerte d'attaque)
+(rank bonus)	(bonus de grade)
+(kill count)	(nombre de victimes)
+(last player to attack it)	(dernier joueur à l'avoir attaquée)
+(secondary order timer)	(minuteur de l'ordre secondaire)
+(aiaction flag)	(indicateur d'action de l'IA)
+(user action flags)	(indicateurs d'action du joueur)
+(command card (button set of))	(panneau de commandes (boutons de))
+(is cloaked)	(est camouflée)
+(movement state)	(état du mouvement)
+(unit in the first place of its build queue (not always the next one))	(unité à la première place de sa file de production (pas toujours la suivante))
+(build queue2)	(file de production 2)
+(build queue3)	(file de production 3)
+(build queue4)	(file de production 4)
+(build queue5)	(file de production 5)
+(build queue12)	(file de production 1 et 2)
+(build queue34)	(file de production 3 et 4)
+(build queue slot)	(place dans la file de production)
+(uniqueness identifier)	(identifiant unique)
+(secondary order)	(ordre secondaire)
+(building overlay state)	(état de la surimpression du bâtiment)
+(hp gain)	(gain de points de vie)
+(shield gain)	(gain de boucliers)
+(build time left (frames))	(temps de production restant (images))
+(prev hp)	(points de vie précédents)
+(spider mines)	(mines araignées)
+(units in its hangar)	(unités dans son hangar)
+(units out of its hangar)	(unités hors de son hangar)
+(is outside hangar)	(est hors du hangar)
+(flag spawn frame)	(image d'apparition du drapeau)
+(addon build type)	(type d'annexe en construction)
+(upgrade research time)	(temps de recherche de l'amélioration)
+(tech type)	(type de technologie)
+(upgrade type)	(type d'amélioration)
+(larva timer)	(minuteur des larves)
+(landing timer)	(minuteur d'atterrissage)
+(creep timer)	(minuteur du creep)
+(upgrade level)	(niveau d'amélioration)
+(resources left)	(ressources restantes)
+(resource iscript)	(iscript de la ressource)
+(gather queue count)	(file de collecte)
+(resource group)	(groupe de ressources)
+(resource belongs to AI)	(la ressource appartient à l'IA)
+(ghost nuke dot)	(point de visée nucléaire du fantôme)
+(silo ready)	(silo prêt)
+(hatchery harvest LT)	(zone de collecte du couvoir : gauche et haut)
+(hatchery harvest RB)	(zone de collecte du couvoir : droite et bas)
+(hatchery harvest l)	(zone de collecte du couvoir : gauche)
+(hatchery harvest t)	(zone de collecte du couvoir : haut)
+(hatchery harvest r)	(zone de collecte du couvoir : droite)
+(hatchery harvest b)	(zone de collecte du couvoir : bas)
+(target resource x)	(x de la ressource visée)
+(target resource y)	(y de la ressource visée)
+(repair resource loss timer)	(minuteur du coût de réparation)
+(is carrying something)	(transporte quelque chose)
+(resources carried)	(ressources transportées)
+(powerup origin x)	(x d'origine de l'objet)
+(powerup origin y)	(y d'origine de l'objet)
+(in the air)	(en l'air)
+(disabled)	(désactivée)
+(visible only to detectors)	(visible seulement par les détecteurs)
+(cloaked)	(camouflée)
+(unable to take orders)	(ne peut pas recevoir d'ordres)
+(unable to attack)	(ne peut pas attaquer)
+(ignoring terrain collision)	(ignore la collision avec le terrain)
+(unable to move)	(ne peut pas se déplacer)
+(without collision)	(sans collision)
+(gathering)	(en collecte)
+(holding position)	(tient sa position)
+(speed upgraded)	(vitesse améliorée)
+(attack speed upgraded)	(vitesse d'attaque améliorée)
+(self-destructing)	(s'autodétruit)
+(resource type)	(type de ressource)
+(wireframe randomizer)	(hasard du wireframe)
+(secondary order state)	(état de l'ordre secondaire)
+(recent order timer)	(minuteur de l'ordre récent)
+(visibility status)	(état de visibilité)
+(secondary order x)	(x de l'ordre secondaire)
+(secondary order y)	(y de l'ordre secondaire)
+(rally point x (pixels))	(x du point de ralliement (pixels))
+(rally point y (pixels))	(y du point de ralliement (pixels))
+(pathing collision interval)	(intervalle de collision du trajet)
+(is being healed)	(est en cours de soin)
+(time until it disappears)	(temps avant sa disparition)
+(defensive matrix hit points)	(points de vie de la matrice défensive)
+(defensive matrix time left)	(temps restant de la matrice défensive)
+(stim time left)	(temps restant du stimulant)
+(ensnare time left)	(temps restant d'Ensnare)
+(lockdown time left)	(temps restant de Lockdown)
+(irradiate time left)	(temps restant d'Irradiate)
+(stasis field time left)	(temps restant de Stasis Field)
+(plague time left)	(temps restant de Plague)
+(psionic storm time left)	(temps restant de Psionic Storm)
+(is under storm)	(est sous une tempête)
+(irradiate player ID)	(ID du joueur d'Irradiate)
+(parasited by (players as bits))	(parasitée par (joueurs en bits))
+(cycle counter)	(compteur de cycles)
+(blinded by (players as bits))	(aveuglée par (joueurs en bits))
+(maelstrom time left)	(temps restant de Maelstrom)
+(unused timer)	(minuteur inutilisé)
+(acid spores)	(spores acides)
+(acid spore time0)	(temps de spore acide 0)
+(acid spore time1)	(temps de spore acide 1)
+(acid spore time2)	(temps de spore acide 2)
+(acid spore time3)	(temps de spore acide 3)
+(acid spore time4)	(temps de spore acide 4)
+(acid spore time5)	(temps de spore acide 5)
+(acid spore time6)	(temps de spore acide 6)
+(acid spore time7)	(temps de spore acide 7)
+(acid spore time8)	(temps de spore acide 8)
+(repulse unknown)	(répulsion (inconnu))
+(repulse angle)	(angle de répulsion)
+(drift pos)	(position de dérive)
+(drift x)	(dérive x)
+(drift y)	(dérive y)
+(movement (flingy))	(mouvement (flingy))
+(subunit (turret))	(sous-unité (tourelle))
+(construction animation)	(animation de construction)
+(unit direction)	(direction de l'unité)
+(has shields)	(a des boucliers)
+(elevation level)	(niveau d'élévation)
+(rank (sublabel))	(grade (sous-titre))
+(comp AI idle)	(inactivité, IA de l'ordinateur)
+(human AI idle)	(inactivité, joueur humain)
+(return to idle)	(retour à l'inactivité)
+(attack unit)	(attaquer une unité)
+(ground weapon)	(arme sol)
+(air weapon)	(arme air)
+(max ground hits)	(coups max. au sol)
+(max air hits)	(coups max. en l'air)
+(AI internal)	(valeur interne de l'IA)
+(target acquisition range)	(portée d'acquisition de cible)
+(sight range)	(portée de vue)
+(armor upgrade)	(amélioration du blindage)
+(armor)	(blindage)
+(right-click action)	(action du clic droit)
+(ready sound)	(son « prêt »)
+(what sound start)	(début des sons de sélection)
+(what sound end)	(fin des sons de sélection)
+(annoyed sound start)	(début des sons d'agacement)
+(annoyed sound end)	(fin des sons d'agacement)
+(yes sound start)	(début des sons de réponse)
+(yes sound end)	(fin des sons de réponse)
+(unit size left)	(taille de l'unité, gauche)
+(unit size up)	(taille de l'unité, haut)
+(unit size right)	(taille de l'unité, droite)
+(unit size down)	(taille de l'unité, bas)
+(mineral cost)	(coût en minerai)
+(vespene cost)	(coût en vespène)
+(build time)	(temps de production)
+(requirement offset)	(décalage des conditions requises)
+(supply provided)	(ravitaillement fourni)
+(supply required)	(ravitaillement requis)
+(space provided)	(place fournie)
+(space required)	(place requise)
+(build score)	(score de production)
+(destroy score)	(score de destruction)
+(name (map string))	(nom (texte de la carte))
+(broodwar unit flag)	(indicateur d'unité Brood War)
+(projectile (flingy))	(projectile (flingy))
+(minimum range (pixels))	(portée minimale (pixels))
+(range (pixels))	(portée (pixels))
+(damage upgrade)	(amélioration des dégâts)
+(weapon type)	(type d'arme)
+(weapon behavior)	(comportement de l'arme)
+(remove after)	(supprimer après)
+(explosion type)	(type d'explosion)
+(inner splash range)	(portée intérieure de l'explosion)
+(medium splash range)	(portée moyenne de l'explosion)
+(outer splash range)	(portée extérieure de l'explosion)
+(damage)	(dégâts)
+(damage per upgrade)	(dégâts par amélioration)
+(cooldown (frames))	(recharge (images))
+(hits per attack)	(coups par attaque)
+(attack angle)	(angle d'attaque)
+(launch spin)	(rotation au tir)
+(forward offset)	(décalage vers l'avant)
+(upward offset)	(décalage vers le haut)
+(target error message)	(message d'erreur de cible)
+(icon)	(icône)
+(speed)	(vitesse)
+(halt distance)	(distance d'arrêt)
+(turn radius)	(rayon de rotation)
+(movement control)	(contrôle du mouvement)
+(image file)	(fichier d'image)
+(is visible)	(est visible)
+(gfx turns)	(le graphique tourne)
+(clickable)	(cliquable)
+(use full iscript)	(utilise tout l'iscript)
+(draw if cloaked)	(dessinée si camouflée)
+(draw function)	(fonction de dessin)
+(iscript ID)	(ID iscript)
+(mineral cost base)	(coût de base en minerai)
+(mineral cost factor)	(coût en minerai par niveau)
+(vespene cost base)	(coût de base en vespène)
+(vespene cost factor)	(coût en vespène par niveau)
+(research time base)	(temps de recherche de base)
+(research time factor)	(temps de recherche par niveau)
+(max. repeats)	(niveaux max.)
+(broodwar flag)	(indicateur Brood War)
+(brood war flag)	(indicateur Brood War)
+(resarch time)	(temps de recherche)
+(energy required)	(énergie requise)
+(research requirement offset)	(décalage des conditions de recherche)
+(tech use requirement offset)	(décalage des conditions d'utilisation)
+(unused)	(inutilisé)
+(use weapon targeting)	(utilise les cibles de l'arme)
+(subunit inheritance)	(transmis à la sous-unité)
+(can be interrupted)	(peut être interrompu)
+(can be lifted)	(peut être soulevé)
+(can be queued)	(peut être mis en file)
+(disabling keeps target)	(garde la cible si désactivée)
+(can be obstructed)	(peut être gêné)
+(fleeable)	(permet la fuite)
+(targeting)	(ciblage)
+(animation)	(animation)
+(highlight)	(surbrillance)
+(obscured order)	(ordre si caché)
+(gas gathered in total)	(gaz collecté au total)
+(minerals gathered in total)	(minerai collecté au total)
+(control provided (Zerg))	(contrôle fourni (Zerg))
+(control used (Zerg))	(contrôle utilisé (Zerg))
+(control limit (Zerg))	(limite de contrôle (Zerg))
+(supply provided (Terran))	(ravitaillement fourni (Terran))
+(supply used (Terran))	(ravitaillement utilisé (Terran))
+(supply limit (Terran))	(limite de ravitaillement (Terran))
+(psi provided (Protoss))	(psi fourni (Protoss))
+(psi used (Protoss))	(psi utilisé (Protoss))
+(psi limit (Protoss))	(limite de psi (Protoss))
+(unit color)	(couleur des unités)
+(minimap color)	(couleur sur la minicarte)
+(pauses left)	(pauses restantes)
+(mission objectives)	(objectifs de mission)
+(units score)	(score des unités)
+(buildings score)	(score des bâtiments)
+(kills score)	(score des victimes)
+(razings score)	(score de destruction)
+(custom score)	(score personnalisé)
+Health	Santé
+Position and movement	Position et mouvement
+Owner and type	Propriétaire et type
+Production and resources	Production et ressources
+Spell effects	Effets des sorts
+Appearance & geometry	Apparence et géométrie
+Behavior	Comportement
+Cost & availability	Coût et disponibilité
+Presentation	Présentation
+Targeting	Ciblage
+Rendering	Rendu
+Script & overlays	Script et surimpressions
+Cost	Coût
+Display & rules	Affichage et règles
+Targeting & display	Ciblage et affichage
+Look	Apparence
+A building with more than its maximum hit points can stop the game when it is hit. Use Change a unit's hit points, shields or energy: it stops at the maximum.	Un bâtiment qui a plus de points de vie que son maximum peut arrêter le jeu quand il est touché. Utilisez le bloc qui modifie les points de vie, les boucliers ou l'énergie d'une unité : il s'arrête au maximum.
+This moves the unit, but not its graphic. Use Move units.	Ceci déplace l'unité, mais pas son graphique. Utilisez le bloc qui déplace des unités.
+If you change the owner directly, the game does not do the steps of Give units, for example supply and selection. Use Give units.	Si vous changez directement le propriétaire, le jeu ne fait pas les étapes du don d'unités, par exemple le ravitaillement et la sélection. Utilisez le bloc qui donne des unités.
+If you set it directly, the game does not do the setup of the order. Use Order units.	Si vous le définissez directement, le jeu ne prépare pas l'ordre. Utilisez le bloc qui donne un ordre à des unités.
+This changes the unit type without StarCraft's usual bookkeeping. Graphics and supply can become incorrect. Test it in the game.	Ceci change le type d'unité sans les mises à jour habituelles de StarCraft. Les graphiques et le ravitaillement peuvent devenir incorrects. Testez-le dans le jeu.
+The unit shows the buttons of this unit type.	L'unité affiche les boutons de ce type d'unité.
+Only for vultures.	Seulement pour les Vultures.
+Only for carriers and reavers.	Seulement pour les Carriers et les Reavers.
+Only for carriers.	Seulement pour les Carriers.
+Only for mineral fields and geysers.	Seulement pour les champs de minerai et les geysers.
+Only for workers.	Seulement pour les ouvriers.
+Only for buildings that make units.	Seulement pour les bâtiments qui produisent des unités.
+Hallucinations and broodlings disappear when this time ends. The value 0 means that they never disappear.	Les hallucinations et les Broodlings disparaissent à la fin de ce temps. La valeur 0 signifie qu'ils ne disparaissent jamais.
+Bit 0 is Player 1, bit 1 is Player 2, and so on.	Le bit 0 est le joueur 1, le bit 1 est le joueur 2, et ainsi de suite.
+The value as players see it. For example, a marine is 1.	La valeur telle que les joueurs la voient. Par exemple, un Marine compte pour 1.
+This is the limit. Its usual value is 200.	C'est la limite. Sa valeur habituelle est 200.
+Do not divide by zero	Ne divisez pas par zéro
+A number or variable is missing	Il manque un nombre ou une variable
+A ) is missing	Il manque une )
+A ] is missing	Il manque un ]
+A hex number has no digits	Un nombre hexadécimal n'a pas de chiffres
+A number is too large. Use a smaller number.	Un nombre est trop grand. Utilisez un nombre plus petit.
+name needs a player: name(P1), name(current player)	name demande un joueur : name(P1), name(current player)
+tbl needs the number of a game text: tbl(1)	tbl demande le numéro d'un texte du jeu : tbl(1)
+The game's texts start at 1	Les textes du jeu commencent à 1
+A player has no <1>. For example: P1.ore, P1.gas, P1.killScore	Un joueur n'a pas de <1>. Par exemple : P1.ore, P1.gas, P1.killScore
+"counter" has a value only in Repeat, For each number or For each item	"counter" n'a de valeur que dans les blocs qui répètent ou parcourent des nombres ou des éléments
+There is no variable with the name <1>	Il n'y a pas de variable nommée <1>
+<1> is not an array	<1> n'est pas un tableau
+<1> is a constant, not a list	<1> est une constante, pas une liste
+Use a player from 0 to 7	Utilisez un joueur de 0 à 7
+<1> is a list: say which item, <2>[0]	<1> est une liste : indiquez l'élément, <2>[0]
+Use an item of <1> from 0 to <2>	Utilisez un élément de <1> de 0 à <2>
+<1> is a unit, not a number	<1> est une unité, pas un nombre
+<1> is a unit group, not a number	<1> est un groupe d'unités, pas un nombre
+<1> is a text parameter. Use it in a text, as {<2>}	<1> est un paramètre de texte. Utilisez-le dans un texte, sous la forme {<2>}
+<1> says which property. Select it where a block asks for the property	<1> indique la propriété. Sélectionnez-le là où un bloc demande la propriété
+<1> is a text, not a list	<1> est un texte, pas une liste
+<1> is one timer for the whole game, not a list	<1> est un minuteur unique pour toute la partie, pas une liste
+The values are not known yet (<1>): type the number.	Les valeurs ne sont pas encore connues (<1>) : tapez le nombre.
+<1>: not valid trigger data	<1> : données de déclencheurs non valides
+<1> is from a newer version (format <2>): not saved, so nothing in it is lost	<1> vient d'une version plus récente (format <2>) : rien n'a été enregistré, donc rien n'est perdu
+<1> is not valid trigger data: not saved, so nothing in it is lost	<1> ne contient pas de données de déclencheurs valides : rien n'a été enregistré, donc rien n'est perdu
+<t1> accepts the current player, Player 1 to Player 8, all players, or a force	<1> accepte le joueur actuel, les joueurs 1 à 8, tous les joueurs ou une force
+<t1> is off. Turn it on in Definitions	<1> est désactivé. Activez-le dans les définitions
+<t1> acts for the current player. Put it in For each player	<1> agit pour le joueur actuel. Placez-le dans le bloc qui parcourt chaque joueur
+There is no <t1> in Definitions with the name <2>	Les définitions n'ont rien (<1>) qui porte le nom <2>
+<t1> accepts Player 1 to Player 8	<1> accepte les joueurs 1 à 8
+<1> is not a unit group	<1> n'est pas un groupe d'unités
+<t1>: this block cannot be built yet	<1> : ce bloc ne peut pas encore être compilé
+<1> is for a <t2>. This value is a <t3>	<1> est pour : <2>. Cette valeur est : <3>
+This AI script needs a location: use Run an AI script at a location	Ce script d'IA demande un emplacement : utilisez le bloc qui lance un script d'IA à un emplacement
+"<1>" has no clear type yet (<2>). Type it as a number	« <1> » n'a pas encore de type clair (<2>). Tapez un nombre
+The map's AI scripts leave out the game's script <1>. In the AI Scripts workspace, set Game scripts to All	Les scripts d'IA de la carte omettent le script du jeu <1>. Dans l'espace des scripts d'IA, choisissez tous les scripts du jeu
+"<1>" is not a player, a variable or a number	« <1> » n'est ni un joueur, ni une variable, ni un nombre
+The project has no AI script with the ID <1>	Le projet n'a pas de script d'IA avec l'ID <1>
+"<1>" is not a <t2>	« <1> » n'est pas une valeur valide (<2>)
+Use a value from <1> to <2>	Utilisez une valeur de <1> à <2>
+The map has no sound <1>	La carte n'a pas le son <1>
+The project has no music track "<1>". Add it in the Assets workspace	Le projet n'a pas la piste musicale « <1> ». Ajoutez-la dans l'espace des ressources
+The project has no dot image "<1>". Add it in the Assets workspace	Le projet n'a pas l'image en points « <1> ». Ajoutez-la dans l'espace des ressources
+There is no trigger in Definitions with the name <1>	Les définitions n'ont pas de déclencheur nommé <1>
+<1> is off. Turn it on, or select another trigger	<1> est désactivé. Activez-le ou sélectionnez un autre déclencheur
+There is no unit type <1>	Il n'y a pas de type d'unité <1>
+There is no unit type with the name <1>	Il n'y a pas de type d'unité nommé <1>
+The map has no location <1>	La carte n'a pas l'emplacement <1>
+There is no parameter with the name <1> for a <t2>	Il n'y a pas de paramètre nommé <1> (<2>)
+A <t1> has no property <2>	La propriété <2> n'existe pas (<1>)
+Unit #<1> has the same type, owner and position. Move one of them, or the triggers can find the wrong unit	L'unité n° <1> a les mêmes type, propriétaire et position. Déplacez l'une des deux, sinon les déclencheurs peuvent trouver la mauvaise unité
+<1> is not a unit variable	<1> n'est pas une variable d'unité
+<1> is one unit, not one for each player	<1> est une seule unité, pas une par joueur
+The default value of <1> is a unit on the map. That unit is not on the map now	La valeur par défaut de <1> est une unité de la carte. Cette unité n'est plus sur la carte
+<1> is a <t2>. Use a <t3> here	<1> est : <2>. Utilisez ici : <3>
+<1> is a constant. You cannot change it	<1> est une constante. Vous ne pouvez pas la modifier
+<t1>: the other triggers of the player stop until it is complete	<1> : les autres déclencheurs du joueur s'arrêtent jusqu'à la fin
+<t1>: the other triggers of the player stop until it is complete. Show text and Talking portrait do not stop them	<1> : les autres déclencheurs du joueur s'arrêtent jusqu'à la fin. Afficher un texte ou un portrait parlant ne les arrête pas
+<t1> is not the same on each computer. Use it in Run local block, or only for what a player sees or hears: if it changes the game, the game desyncs	<1> n'est pas identique sur chaque ordinateur. Utilisez-le dans un bloc local, ou seulement pour ce qu'un joueur voit ou entend : s'il change le jeu, la partie se désynchronise
+<t1> accepts the current player or Player 1 to Player 12	<1> accepte le joueur actuel ou les joueurs 1 à 12
+<t1> has no conditions	<1> n'a pas de conditions
+There is no parameter with the name <1> that says which property	Il n'y a pas de paramètre nommé <1> qui indique la propriété
+Compares <t1> as a number	Compare <1> comme un nombre
+The building has at most <1> hit points. With more, the game can stop when it is hit	Le bâtiment a au plus <1> points de vie. Avec plus, le jeu peut s'arrêter quand il est touché
+<t1> is not a number. Use set to	<1> n'est pas un nombre. Utilisez l'option qui fixe la valeur
+The game does not create this unit type with a trigger: the block makes no unit	Le jeu ne crée pas ce type d'unité avec un déclencheur : le bloc ne crée aucune unité
+<t1> moves one step each time its trigger runs: in On map start, with Run once or in a Sequence it runs one time. Put it in a trigger in On every trigger cycle without Run once	<1> avance d'un pas à chaque exécution de son déclencheur : au début de la carte, en exécution unique ou dans une séquence, il ne s'exécute qu'une fois. Placez-le dans un déclencheur de chaque cycle, sans exécution unique
+<t1> goes on only while its trigger runs again: in On map start or with Run once it runs one time. Put it in a trigger in On every trigger cycle without Run once	<1> ne continue que tant que son déclencheur se répète : au début de la carte ou en exécution unique, il ne s'exécute qu'une fois. Placez-le dans un déclencheur de chaque cycle, sans exécution unique
+<1> is not a text variable	<1> n'est pas une variable de texte
+The text has <1> letters; the maximum length of <2> is <3>	Le texte a <1> lettres ; la longueur maximale de <2> est <3>
+A leaderboard's label is a text, or one text variable alone. Put the text with its values in a text variable first	Le titre d'un classement est un texte, ou une seule variable de texte. Mettez d'abord le texte et ses valeurs dans une variable de texte
+<1> is not a player array	<1> n'est pas un tableau de joueurs
+"<1>" cannot be a variable name: letters, digits and _ only	« <1> » ne peut pas être un nom de variable : lettres, chiffres et _ seulement
+Another variable has the name <1>. Give this one a different name	Une autre variable porte le nom <1>. Donnez un autre nom à celle-ci
+Run local block: it is not known what <1> changes. Change only what this player sees, or the game desyncs	Bloc local : on ne sait pas ce que <1> change. Ne changez que ce que ce joueur voit, sinon la partie se désynchronise
+Run local block: <t1> holds up the triggers on this computer only, and the game desyncs	Bloc local : <1> retient les déclencheurs sur cet ordinateur seulement, et la partie se désynchronise
+Run local block: <t1> changes the game on this computer only: the other computers do not do it, and the game desyncs. Put it outside	Bloc local : <1> change le jeu sur cet ordinateur seulement : les autres ne le font pas, et la partie se désynchronise. Placez-le à l'extérieur
+Return a value works only in a value in Definitions	Renvoyer une valeur ne marche que dans une valeur des définitions
+Return true or false works only in a condition in Definitions	Renvoyer vrai ou faux ne marche que dans une condition des définitions
+<t1> in For each unit changes the units that the loop goes through: the loop can miss units or stop. Do it after the loop, or change only "the unit"	<1> dans le bloc qui parcourt chaque unité change les unités que la boucle parcourt : elle peut en manquer ou s'arrêter. Faites-le après la boucle, ou ne changez que « l'unité »
+The deaths of <1> also go up when a <2> dies in the game. To keep a number, use a variable	Les morts de <1> augmentent aussi quand un <2> meurt dans le jeu. Pour garder un nombre, utilisez une variable
+For each unit can check the unit type itself: then the blocks in it run only for units of that type	Le bloc qui parcourt chaque unité peut vérifier le type lui-même : ses blocs ne s'exécutent alors que pour les unités de ce type
+For each unit can check the owner itself: then it goes through only the units of that player	Le bloc qui parcourt chaque unité peut vérifier le propriétaire lui-même : il ne parcourt alors que les unités de ce joueur
+Do the actions one time each second (in Every so often), not in each trigger cycle	Faites les actions une fois par seconde (avec le bloc d'intervalle), pas à chaque cycle
+The map is protected: StarDraft does not export it	La carte est protégée : StarDraft ne l'exporte pas
+<t1> (the export would lose them)	<1> (l'export les perdrait)
+<t1> (saving would lose them)	<1> (l'enregistrement les perdrait)
+There is no location <1>	Il n'y a pas d'emplacement <1>
+An edge is less than 0	Un bord est inférieur à 0
+A comparison cannot be here: only + - * /	Une comparaison ne peut pas être ici : seulement + - * /
+++ and -- are for Set a variable	++ et -- servent au bloc qui définit une variable
+The number is not a hexadecimal number of 1 to 8 digits	Le nombre n'est pas un hexadécimal de 1 à 8 chiffres
+The number is too large	Le nombre est trop grand
+A number with letters after it	Un nombre suivi de lettres
+The value is empty	La valeur est vide
+The value ends with an operator	La valeur se termine par un opérateur
+The brackets do not agree	Les parenthèses ne correspondent pas
+There is no function "<1>"	Il n'y a pas de fonction « <1> »
+The value of <1>() is known only while the game runs: it cannot be here	La valeur de <1>() n'est connue que pendant le jeu : elle ne peut pas être ici
+"<1>" is not a name here	« <1> » n'est pas un nom connu ici
+"<1>" is not a number	« <1> » n'est pas un nombre
+"<1>" is a variable: its value is known only while the game runs, and it cannot be here	« <1> » est une variable : sa valeur n'est connue que pendant le jeu, elle ne peut pas être ici
+An array's index is a number or a name	L'indice d'un tableau est un nombre ou un nom
+The value has a character that is not a digit, a name or an operator: <1>	La valeur a un caractère qui n'est ni un chiffre, ni un nom, ni un opérateur : <1>
+The number has a character that is not a digit, a name or an operator: <1>	Le nombre a un caractère qui n'est ni un chiffre, ni un nom, ni un opérateur : <1>
+A text has no end quote	Un texte n'a pas de guillemet final
+The number is empty	Le nombre est vide
+Two numbers with no operator between them	Deux nombres sans opérateur entre eux
+Two values with no operator between them	Deux valeurs sans opérateur entre elles
+"<1>" is not a name of the repeat	« <1> » n'est pas un nom de la répétition
+A bracket after a value	Une parenthèse après une valeur
+An operator with no value before it	Un opérateur sans valeur avant lui
+The number ends with an operator	Le nombre se termine par un opérateur
+"<1>" is not a player	« <1> » n'est pas un joueur
+The unit type <1> does not exist	Le type d'unité <1> n'existe pas
+Location <1> has no name. A dynamic trigger finds a location by its name	L'emplacement <1> n'a pas de nom. Un déclencheur dynamique trouve un emplacement par son nom
+Locations <1> and <2> have the same name: the trigger uses location <3>	Les emplacements <1> et <2> ont le même nom : le déclencheur utilise l'emplacement <3>
+A switch is from 1 to 256	Un interrupteur va de 1 à 256
+Select a global variable	Sélectionnez une variable globale
+There is no global variable "<1>"	Il n'y a pas de variable globale « <1> »
+Select unit properties	Sélectionnez des propriétés d'unité
+There are no unit properties "<1>"	Il n'y a pas de propriétés d'unité « <1> »
+"<1>" is not a value of this kind	« <1> » n'est pas une valeur de ce type
+"<1>" is a name of another kind	« <1> » est un nom d'un autre type
+The map has no free death counter for the timer "<1>"	La carte n'a pas de compteur de morts libre pour le minuteur « <1> »
+This StarDraft does not know this block (<1>)	Ce StarDraft ne connaît pas ce bloc (<1>)
+<1> is empty	<1> est vide
+An action can be in at most <1> repeats, Ifs and Whiles	Une action peut être dans <1> répétitions, If et While au plus
+"<1>" cannot be a name: use letters, digits and _, not a word of LangUMS	« <1> » ne peut pas être un nom : utilisez lettres, chiffres et _, pas un mot de LangUMS
+"<1>" is a name here already	« <1> » est déjà un nom ici
+"<1>" is not a variable here	« <1> » n'est pas une variable ici
+"<1>" is not an operator of Set a variable	« <1> » n'est pas un opérateur du bloc qui définit une variable
+Select a function	Sélectionnez une fonction
+The function has more parameters: set <1>	La fonction a plus de paramètres : définissez <1>
+The function has fewer parameters: the last values are not used	La fonction a moins de paramètres : les dernières valeurs ne servent pas
+A repeat needs a list	Une répétition demande une liste
+"<1>" is a name of a repeat around this one, or a name of the program	« <1> » est un nom d'une répétition extérieure ou du programme
+Two names of the repeat are "<1>"	Deux noms de la répétition sont « <1> »
+The list is empty	La liste est vide
+The lists have different lengths (<1> and <2>)	Les listes ont des longueurs différentes (<1> et <2>)
+The repeats make more than <1> copies of an action	Les répétitions font plus de <1> copies d'une action
+A trigger needs a condition	Un déclencheur demande une condition
+"<1>" cannot run a trigger: select Player 1 to Player 8, all players or a force	« <1> » ne peut pas exécuter de déclencheur : sélectionnez un joueur de 1 à 8, tous les joueurs ou une force
+The program has one On map start	Le programme n'a qu'un bloc de début de carte
+Two definitions have the name "<1>"	Deux définitions portent le nom « <1> »
+The constant has no value	La constante n'a pas de valeur
+A global variable has at most 1024 values	Une variable globale a au plus 1024 valeurs
+The default value is a number, true, false or a constant	La valeur par défaut est un nombre, true, false ou une constante
+"<1>" is not a unit property	« <1> » n'est pas une propriété d'unité
+<1>: "<2>" is not a value of it	<1> : « <2> » n'est pas une de ses valeurs
+Unit properties need a property	Les propriétés d'unité demandent au moins une propriété
+the file is not JSON	le fichier n'est pas du JSON
+the file has no version	le fichier n'a pas de version
+the file is from a newer StarDraft (version <1>)	le fichier vient d'un StarDraft plus récent (version <1>)
+A text has no closing quote (").	Un texte n'a pas de guillemet final (").
+Expected "<1>" <2>, but the text ends.	« <1> » est attendu, mais le texte se termine.
+Expected "<1>" <2>, not <3>.	« <1> » est attendu, pas <3>.
+the end of the text	la fin du texte
+Briefing triggers are not read here: edit them on the Briefing page.	Les déclencheurs du briefing ne sont pas lus ici : modifiez-les sur la page du briefing.
+Expected a trigger (Trigger(...){ ... }), not <1>.	Un déclencheur (Trigger(...){ ... }) est attendu, pas <1>.
+This is TrigEdit+ syntax: choose TrigEdit+ in the menu above the text.	C'est la syntaxe de TrigEdit+ : choisissez TrigEdit+ dans le menu au-dessus du texte.
+A trigger cannot be for player <1>.	Un déclencheur ne peut pas être pour le joueur <1>.
+The value after ":" is at most 255.	La valeur après « : » est 255 au plus.
+Expected "Conditions:", not <1>.	« Conditions: » est attendu, pas <1>.
+The trigger that starts on line <1> has no "Actions:".	Le déclencheur qui commence à la ligne <1> n'a pas de « Actions: ».
+A trigger has at most 16 conditions.	Un déclencheur a au plus 16 conditions.
+The trigger that starts on line <1> has no closing "}".	Le déclencheur qui commence à la ligne <1> n'a pas de « } » final.
+A trigger has at most 64 actions.	Un déclencheur a au plus 64 actions.
+Expected the trigger's flags (32 binary digits), not <1>.	Les indicateurs du déclencheur (32 chiffres binaires) sont attendus, pas <1>.
+The trigger's flags are 32 binary digits (0 and 1).	Les indicateurs du déclencheur sont 32 chiffres binaires (0 et 1).
+Expected a condition or an action, not <1>.	Une condition ou une action est attendue, pas <1>.
+Expected a value, not <1>.	Une valeur est attendue, pas <1>.
+There is no condition "<1>".	Il n'y a pas de condition « <1> ».
+<1> has <2> value, not <3>.	<1> a <2> valeur, pas <3>.
+<1> has <2> values, not <3>.	<1> a <2> valeurs, pas <3>.
+There is no action "<1>".	Il n'y a pas d'action « <1> ».
+Expected a number, not <1>.	Un nombre est attendu, pas <1>.
+There is no player "<1>".	Il n'y a pas de joueur « <1> ».
+There is no unit "<1>".	Il n'y a pas d'unité « <1> ».
+There is no location "<1>".	Il n'y a pas d'emplacement « <1> ».
+There is no switch "<1>".	Il n'y a pas d'interrupteur « <1> ».
+There is no AI script "<1>".	Il n'y a pas de script d'IA « <1> ».
+Expected a sound file in quotes ("..."), not <1>.	Un fichier son entre guillemets ("...") est attendu, pas <1>.
+Expected a text in quotes ("..."), not <1>.	Un texte entre guillemets ("...") est attendu, pas <1>.
+Expected Always Display or Don't Always Display, not <1>.	Always Display ou Don't Always Display est attendu, pas <1>.
+A memory address must be a multiple of 4 from 0x0058A364.	Une adresse mémoire doit être un multiple de 4 à partir de 0x0058A364.
+Expected one of <1>, not <2>.	Un de ceux-ci est attendu : <1>, pas <2>.
+cannot read <1>	impossible de lire <1>
+cannot write <1>	impossible d'écrire <1>
+cannot open <1>	impossible d'ouvrir <1>
+cannot remove <1>	impossible de supprimer <1>
+cannot make the folder <1>	impossible de créer le dossier <1>
+cannot read the folder <1>	impossible de lire le dossier <1>
+cannot copy <1>	impossible de copier <1>
+cannot make a temporary folder	impossible de créer un dossier temporaire
+could not open <1>	impossible d'ouvrir <1>
+could not write <1>	impossible d'écrire <1>
+could not create <1>: <t2>	impossible de créer <1> : <2>
+could not copy <1>: <t2>	impossible de copier <1> : <2>
+could not copy the map: <t1>	impossible de copier la carte : <1>
+could not rename the file: <t1>	impossible de renommer le fichier : <1>
+could not load tileset <1>	impossible de charger le jeu de tuiles <1>
+could not unpack <1>	impossible de décompresser <1>
+could not reach GitHub (curl exit <1>)	impossible de joindre GitHub (code curl <1>)
+GitHub did not answer (curl exit <1>)	GitHub n'a pas répondu (code curl <1>)
+the download did not complete	le téléchargement ne s'est pas terminé
+the download did not complete (curl exit <1>)	le téléchargement ne s'est pas terminé (code curl <1>)
+the download is not complete, or an antivirus program blocked it	le téléchargement est incomplet, ou un antivirus l'a bloqué
+no release found	aucune version trouvée
+there is no version before this one	il n'y a pas de version avant celle-ci
+not a game file name: <1>	pas un nom de fichier du jeu : <1>
+file not found: <1>	fichier introuvable : <1>
+<1> is not valid	<1> n'est pas valide
+<1> is from a newer version	<1> vient d'une version plus récente
+<1> is damaged	<1> est endommagé
+<1> already exists and is not empty	<1> existe déjà et n'est pas vide
+<1> already exists	<1> existe déjà
+<1> does not exist	<1> n'existe pas
+The picture is too large	L'image est trop grande
+The picture is too wide	L'image est trop large
+The picture cannot go into this file	L'image ne peut pas aller dans ce fichier
+StarDraft cannot show this file	StarDraft ne peut pas afficher ce fichier
+This image shows the graphics of image <1>	Cette image montre les graphiques de l'image <1>
+This image has no graphics	Cette image n'a pas de graphiques
+The .tbl file is damaged	Le fichier .tbl est endommagé
+The file has no scripts	Le fichier n'a pas de scripts
+the overlay file is damaged	le fichier de surimpression est endommagé
+Choose an image	Choisissez une image
+Could not read the image (PNG, BMP, GIF or JPEG)	Impossible de lire l'image (PNG, BMP, GIF ou JPEG)
+The history has no such entry	L'historique n'a pas cette entrée
+The history is damaged at entry <1>	L'historique est endommagé à l'entrée <1>
+The history is damaged before entry <1>	L'historique est endommagé avant l'entrée <1>
+The strings take <1> bytes; a string table has room for 65535.	Les textes prennent <1> octets ; une table de textes en contient 65535.
+The requirements take <1> bytes; the game has room for <2>. Each kind's lists start at the kind's own place in the block, so room left by one kind is not room for the kinds before it.	Les conditions requises prennent <1> octets ; le jeu en contient <2>. Les listes de chaque type commencent à leur propre place dans le bloc : la place libre d'un type ne sert pas aux types précédents.
+The saved scenario did not pass read-back verification	Le scénario enregistré n'a pas passé la vérification de relecture
+Could not create separate map copy: <t1>	Impossible de créer une copie séparée de la carte : <1>
+the map's scenario (staredit\\scenario.chk) is empty	le scénario de la carte (staredit\\scenario.chk) est vide
+the file is damaged: <t1>	le fichier est endommagé : <1>
+the file is not an EUD Editor 3 project (its root is not SaveableData)	le fichier n'est pas un projet EUD Editor 3 (sa racine n'est pas SaveableData)
+the file is not an EUD Editor 2 project (it has no S_ProjectSET)	le fichier n'est pas un projet EUD Editor 2 (il n'a pas de S_ProjectSET)
+<1> is not an .e3s, .e2s, .eds or .edd project	<1> n'est pas un projet .e3s, .e2s, .eds ou .edd
+the map <1> is not there. Select the map in the first step	la carte <1> est introuvable. Sélectionnez la carte à la première étape
+The map is larger than 256 x 256	La carte est plus grande que 256 x 256
+The map's tileset has no isometric terrain	Le jeu de tuiles de la carte n'a pas de terrain isométrique
+Could not read the map's terrain: <t1>	Impossible de lire le terrain de la carte : <1>
+The map is too small to remix	La carte est trop petite pour un remix
+The map's terrain has too few patterns to remix	Le terrain de la carte a trop peu de motifs pour un remix
+The remix did not finish. Try another seed	Le remix ne s'est pas terminé. Essayez une autre graine
+For this symmetry the map width is a multiple of 4	Pour cette symétrie, la largeur de la carte doit être un multiple de 4
+For this symmetry the map height is even	Pour cette symétrie, la hauteur de la carte doit être paire
+The map has no tiles to remix	La carte n'a pas de tuiles à remixer
+The map's tiles have too few pairs to remix	Les tuiles de la carte ont trop peu de paires pour un remix
+The map is too small	La carte est trop petite
+The reference area has no tiles	La zone de référence n'a pas de tuiles
+The reference area's tiles have too few pairs to fill	Les tuiles de la zone de référence ont trop peu de paires pour remplir
+The reference area is too small	La zone de référence est trop petite
+The fill did not finish. Try again or mark another reference	Le remplissage ne s'est pas terminé. Réessayez ou marquez une autre référence
+The fill failed	Le remplissage a échoué
+The map needs more than 65535 bytes of strings in STR. The 1.16.1 game reads no more. Make the texts shorter or save as a StarCraft: Remastered map	La carte demande plus de 65535 octets de textes dans STR. Le jeu 1.16.1 n'en lit pas plus. Raccourcissez les textes ou enregistrez une carte StarCraft: Remastered
+The map needs more than 65535 bytes of strings in STR. Cosmonarchy BW reads no more. Make the texts shorter	La carte demande plus de 65535 octets de textes dans STR. Cosmonarchy BW n'en lit pas plus. Raccourcissez les textes
+map has no valid DIM section	la carte n'a pas de section DIM valide
+missing DIM section	section DIM manquante
+missing DIM	DIM manquant
+The map is protected: its terrain cannot be copied	La carte est protégée : son terrain ne peut pas être copié
+The map is protected: StarDraft does not save it	La carte est protégée : StarDraft ne l'enregistre pas
+The map is protected	La carte est protégée
+The tiles do not fit the map's size	Les tuiles ne correspondent pas à la taille de la carte
+The dynamic triggers could not be kept as classic triggers in the project's map: <t1>	Les déclencheurs dynamiques n'ont pas pu être gardés comme déclencheurs classiques dans la carte du projet : <1>
+off the map	hors de la carte
+overlaps another doodad	chevauche un autre décor
+does not fit here	ne va pas ici
+terrain underneath does not fit this doodad	le terrain en dessous ne convient pas à ce décor
+unknown doodad	décor inconnu
+the map's terrain has no ISOM data, so the size and tileset cannot change	le terrain de la carte n'a pas de données ISOM : la taille et le jeu de tuiles ne peuvent pas changer
+the size must be 16 to 1024 tiles	la taille doit être de 16 à 1024 tuiles
+unknown tileset	jeu de tuiles inconnu
+the fill terrain is not one of the tileset's	le terrain de remplissage n'est pas dans le jeu de tuiles
+the terrain does not fit the new tileset	le terrain ne convient pas au nouveau jeu de tuiles
+the map has no unit, upgrade or technology settings	la carte n'a pas de paramètres d'unités, d'améliorations ni de technologies
+the game's unit values did not load	les valeurs d'unités du jeu n'ont pas été chargées
+the maps have different sizes	les cartes ont des tailles différentes
+There are no maps of this tileset in the Maps folder of the StarCraft folder	Il n'y a pas de cartes de ce jeu de tuiles dans le dossier Maps de StarCraft
+None of the chosen maps has this tileset	Aucune des cartes choisies n'a ce jeu de tuiles
+Add a map to remix	Ajoutez une carte à remixer
+Could not read the map to remix	Impossible de lire la carte à remixer
+The map's tileset changed. Add the map again	Le jeu de tuiles de la carte a changé. Ajoutez de nouveau la carte
+no room for the start locations	pas de place pour les positions de départ
+no room for a start location and its resources	pas de place pour une position de départ et ses ressources
+no ramp fits a main's cliff	aucune rampe ne va sur la falaise d'une base principale
+no room for a main's start location and resources	pas de place pour le départ et les ressources d'une base principale
+no room for a base's resources	pas de place pour les ressources d'une base
+no room for the start locations beside the first	pas de place pour les autres positions de départ que la première
+fewer bases than the layout has	moins de bases que dans le plan
+a base is not joined to the others by ground	une base n'est pas reliée aux autres par le sol
+two starts are not joined by a path wide enough for large units	deux départs ne sont pas reliés par un chemin assez large pour les grandes unités
+a natural is far from its main by ground	une expansion naturelle est loin de sa base principale par le sol
+the handler does not compile on its own	le gestionnaire ne se compile pas seul
+the map's last triggers are not the dynamic triggers of the last compile (another editor moved or changed them); nothing was removed	les derniers déclencheurs de la carte ne sont pas les déclencheurs dynamiques de la dernière compilation (un autre éditeur les a déplacés ou modifiés) ; rien n'a été supprimé
+the dynamic triggers in the map were changed outside StarDraft; nothing was removed	les déclencheurs dynamiques de la carte ont été modifiés hors de StarDraft ; rien n'a été supprimé
+dynamic triggers are for classic maps; this map belongs to an EUD project	les déclencheurs dynamiques sont pour les cartes classiques ; cette carte appartient à un projet EUD
+it uses the variable <1>, whose value is known only while the game runs	il utilise la variable <1>, dont la valeur n'est connue que pendant le jeu
+the program needs <1> switches and the map has <2> that its triggers do not use	le programme demande <1> interrupteurs et la carte en a <2> que ses déclencheurs n'utilisent pas
+the map has no free sound entry (WAV) for <1>	la carte n'a pas d'entrée de son (WAV) libre pour <1>
+the compiler stopped with an unknown error	le compilateur s'est arrêté sur une erreur inconnue
+Could not open <1>. The file does not exist	Impossible d'ouvrir <1>. Le fichier n'existe pas
+Could not open <1>. <t2>	Impossible d'ouvrir <1>. <2>
+Could not write <1>. <t2>	Impossible d'écrire <1>. <2>
+Could not write <1>	Impossible d'écrire <1>
+Could not rename <1>. <t2>	Impossible de renommer <1>. <2>
+Could not read <1>: the file is not found	Impossible de lire <1> : fichier introuvable
+Could not read <1>	Impossible de lire <1>
+Could not use <1>: <t2>	Impossible d'utiliser <1> : <2>
+The file does not exist	Le fichier n'existe pas
+The output folder holds <1>. Select another output folder	Le dossier de sortie contient <1>. Sélectionnez un autre dossier de sortie
+Two maps have the name "<1>". Give each map its own name	Deux cartes portent le nom « <1> ». Donnez à chaque carte son propre nom
+Two files of the build are named "<1>". Give each map its own name	Deux fichiers de la compilation s'appellent « <1> ». Donnez à chaque carte son propre nom
+The map of the scenario outcome "<1>" is not in the campaign	La carte de l'issue « <1> » n'est pas dans la campagne
+<1> needs <2> copies. A map has at most <3>. Read fewer scenario outcomes in this map or the maps after it	<1> demande <2> copies. Une carte en a au plus <3>. Lisez moins d'issues dans cette carte ou dans les suivantes
+The campaign has no maps	La campagne n'a pas de cartes
+The counter of the scenario outcome "<1>" is not a unit type and player of the game (unit <2>, Player <3>). Select a unit of 0 to <4> and a player of 1 to 12	Le compteur de l'issue « <1> » n'est pas un type d'unité et un joueur du jeu (unité <2>, joueur <3>). Sélectionnez une unité de 0 à <4> et un joueur de 1 à 12
+The scenario outcome "<1>" has <2> value. A scenario outcome has 2 to <3>	L'issue « <1> » a <2> valeur. Une issue en a de 2 à <3>
+The scenario outcome "<1>" has <2> values. A scenario outcome has 2 to <3>	L'issue « <1> » a <2> valeurs. Une issue en a de 2 à <3>
+The scenario outcomes "<1>" and "<2>" use the same counter. Give each its own counter	Les issues « <1> » et « <2> » utilisent le même compteur. Donnez à chacune son propre compteur
+1 problem stops the build	1 problème arrête la compilation
+<1> problems stop the build	<1> problèmes arrêtent la compilation
+The map is not in the campaign	La carte n'est pas dans la campagne
+Select a value of "<1>"	Sélectionnez une valeur de « <1> »
+"<1>" has a character that a file name cannot have	« <1> » contient un caractère interdit dans un nom de fichier
+The campaign already has a map "<1>"	La campagne a déjà une carte « <1> »
+The folder already has a file "<1>"	Le dossier a déjà un fichier « <1> »
+The campaign does not have this scenario outcome	La campagne n'a pas cette issue
+A scenario outcome needs a name	Une issue demande un nom
+The campaign already has a scenario outcome "<1>"	La campagne a déjà une issue « <1> »
+A scenario outcome has 2 to <1> values	Une issue a de 2 à <1> valeurs
+<1> is not a campaign	<1> n'est pas une campagne
+All default counter units are in use	Toutes les unités de compteur par défaut sont utilisées
+The counter is a unit of 0 to 227 and a player of 1 to 12	Le compteur est une unité de 0 à 227 et un joueur de 1 à 12
+The scenario outcome "<1>" already uses this counter	L'issue « <1> » utilise déjà ce compteur
+The settings of a protected map cannot be copied	Les paramètres d'une carte protégée ne peuvent pas être copiés
+A new map cannot use the settings of a protected map	Une nouvelle carte ne peut pas utiliser les paramètres d'une carte protégée
+The map has too many strings	La carte a trop de textes
+The scenario outcome "<1>" does not have this value	L'issue « <1> » n'a pas cette valeur
+The scenario outcome "<1>" is set after this map	L'issue « <1> » est définie après cette carte
+The next map name "<1>" has <2> bytes. The game reads at most <3>	Le nom de la carte suivante « <1> » a <2> octets. Le jeu en lit au plus <3>
+The next map name "<1>" is too long. The game reads at most <2> bytes	Le nom de la carte suivante « <1> » est trop long. Le jeu lit au plus <2> octets
+A trigger that ends the map is full. A trigger has at most 16 conditions and 64 actions	Un déclencheur qui termine la carte est plein. Un déclencheur a au plus 16 conditions et 64 actions
+No trigger that ends the map has this value of "<1>"	Aucun déclencheur qui termine la carte n'a cette valeur de « <1> »
+The map cannot move there	La carte ne peut pas aller là
+The map has more than one next map	La carte a plus d'une carte suivante
+there is no campaign "<1>"	il n'y a pas de campagne « <1> »
+There is no such campaign	Cette campagne n'existe pas
+The mod has no mission list	Le mod n'a pas de liste de missions
+The mod has a mission list	Le mod a déjà une liste de missions
+Another program changed the mission list. Try again when the page shows it.	Un autre programme a modifié la liste de missions. Réessayez quand la page l'affiche.
+Another program changed the file. Try again when the page shows it.	Un autre programme a modifié le fichier. Réessayez quand la page l'affiche.
+This mission cannot be in the list	Cette mission ne peut pas être dans la liste
+This mission is in the list	Cette mission est déjà dans la liste
+The game has no name with this number	Le jeu n'a pas de nom avec ce numéro
+Type a name	Tapez un nom
+Type a name.	Tapez un nom.
+The game has no such video	Le jeu n'a pas cette vidéo
+The map has a Brood War tileset: <1>	La carte a un jeu de tuiles de Brood War : <1>
+This file is not a map	Ce fichier n'est pas une carte
+First set this file for all languages: <1>	Définissez d'abord ce fichier pour toutes les langues : <1>
+First reset this file for each language: <1>	Réinitialisez d'abord ce fichier pour chaque langue : <1>
+arr\\mapdata.dat has another format	arr\\mapdata.dat a un autre format
+arr\\mapdata.dat must be in the Samase extended format for more missions	arr\\mapdata.dat doit être au format étendu de Samase pour avoir plus de missions
+arr\\mapdata.dat is full	arr\\mapdata.dat est plein
+arr\\mapdata.tbl is full	arr\\mapdata.tbl est plein
+the file is not in the folder <1>	le fichier n'est pas dans le dossier <1>
+it is not a PNG, BMP, GIF or JPEG picture	ce n'est pas une image PNG, BMP, GIF ou JPEG
+its size (<1> x <2>) is not less than <3> pixels	sa taille (<1> x <2>) n'est pas inférieure à <3> pixels
+it is not an Ogg file	ce n'est pas un fichier Ogg
+the file is damaged (a page at byte <1>)	le fichier est endommagé (une page à l'octet <1>)
+the file is damaged (its end is missing)	le fichier est endommagé (il manque la fin)
+it is an Opus sound, not Ogg Vorbis	c'est un son Opus, pas Ogg Vorbis
+it is not an Ogg Vorbis sound	ce n'est pas un son Ogg Vorbis
+there is not enough memory for it	la mémoire est insuffisante
+it is a WAV file that cannot be read	c'est un fichier WAV illisible
+it is an MP3 file that cannot be read	c'est un fichier MP3 illisible
+it is not an OGG, WAV or MP3 file	ce n'est pas un fichier OGG, WAV ou MP3
+the sound has no channels	le son n'a pas de canaux
+the Ogg Vorbis encoder does not take its sample rate (<1> Hz)	l'encodeur Ogg Vorbis n'accepte pas sa fréquence (<1> Hz)
+it holds no sound	il ne contient pas de son
+it is longer than 2 hours	il dure plus de 2 heures
+its parts are larger than 512 MB	ses parties dépassent 512 Mo
+"<1>" is not a folder name	« <1> » n'est pas un nom de dossier
+Could not use the music track "<1>": its file is not in the folder music	Impossible d'utiliser la piste musicale « <1> » : son fichier n'est pas dans le dossier music
+Could not use the dot image "<1>": its file is not in the folder dots	Impossible d'utiliser l'image en points « <1> » : son fichier n'est pas dans le dossier dots
+the picture is empty	l'image est vide
+cannot make the picture	impossible de créer l'image
+cannot make the file	impossible de créer le fichier
+there is no such picture	cette image n'existe pas
+there is no such color	cette couleur n'existe pas
+the file gets too large	le fichier devient trop grand
+the file is full	le fichier est plein
+the picture has no transparent pixels	l'image n'a pas de pixels transparents
+the picture does not fit	l'image ne rentre pas
+it is not a .grp file	ce n'est pas un fichier .grp
+not an .anim file	pas un fichier .anim
+a frame is too large	une image est trop grande
+the image has no picture	l'image n'a pas de graphique
+there are no pictures	il n'y a pas d'images
+the pictures are too large	les images sont trop grandes
+the pictures do not fit into one texture (<1> x <2>)	les images ne tiennent pas dans une texture (<1> x <2>)
+the folder has no pictures with names such as diffuse_000.png	le dossier n'a pas d'images avec des noms comme diffuse_000.png
+The size of the video is not possible	La taille de la vidéo n'est pas possible
+This system has no video encoder	Ce système n'a pas d'encodeur vidéo
+no VP8 or VP9 video in the file	pas de vidéo VP8 ou VP9 dans le fichier
+cannot start the video decoder	impossible de démarrer le décodeur vidéo
+The server address is not valid. Type an address such as https://example.trycloudflare.com.	L'adresse du serveur n'est pas valide. Tapez une adresse comme https://example.trycloudflare.com.
+Use https for a server on another computer (http only for localhost).	Utilisez https pour un serveur sur un autre ordinateur (http seulement pour localhost).
+This is not a StarDraft invite link. It looks like https://<server>/j/<room>#e<code>.	Ce n'est pas un lien d'invitation StarDraft. Il a cette forme : https://<server>/j/<room>#e<code>.
+This invite link is not complete. Ask for the link again.	Ce lien d'invitation est incomplet. Demandez de nouveau le lien.
+The map has no valid size (DIM).	La carte n'a pas de taille valide (DIM).
+The map's ISOM section is missing or short.	La section ISOM de la carte manque ou est trop courte.
+The map's MTXM section is missing or short.	La section MTXM de la carte manque ou est trop courte.
+The map's TILE section is missing or short.	La section TILE de la carte manque ou est trop courte.
+This map's terrain cannot be shared: it has no isometric terrain (ISOM).	Le terrain de cette carte ne peut pas être partagé : il n'a pas de terrain isométrique (ISOM).
+This map's notes are larger than collaborative editing takes.	Les notes de cette carte dépassent ce que l'édition collaborative accepte.
+This map has units, doodads, sprites or locations that collaborative editing cannot share: a type that the game data does not have, or a place outside the map.	Cette carte a des unités, décors, sprites ou emplacements que l'édition collaborative ne peut pas partager : un type absent des données du jeu, ou un endroit hors de la carte.
+This map's units, doodads, sprites, locations or strings are larger than collaborative editing takes.	Les unités, décors, sprites, emplacements ou textes de cette carte dépassent ce que l'édition collaborative accepte.
+The host protected this terrain.	L'hôte a protégé ce terrain.
+Only the people of this drawing area can change its terrain.	Seules les personnes de cette zone de dessin peuvent changer son terrain.
+the name cannot be empty or hold \\ / : * ? " < > |	le nom ne peut pas être vide ni contenir \\ / : * ? " < > |
+no <1> or .eds file in <2>	pas de fichier <1> ou .eds dans <2>
+<1> has no [main] section	<1> n'a pas de section [main]
+<1> has no [project] section	<1> n'a pas de section [project]
+Build stopped: the linked file <1> is not found (<2>). Put the file back, or remove it from the build on the Project page.	Compilation arrêtée : le fichier lié <1> est introuvable (<2>). Remettez le fichier, ou retirez-le de la compilation sur la page du projet.
+Build stopped: the script <1> is not found (<2>). Put the file back, or remove it from the build on the Project page.	Compilation arrêtée : le script <1> est introuvable (<2>). Remettez le fichier, ou retirez-le de la compilation sur la page du projet.
+the project's map <1> is in the generated folder. Move it out of that folder, then build again	la carte du projet <1> est dans le dossier generated. Sortez-la de ce dossier, puis compilez de nouveau
+Build stopped: the project has its own [chatEvent] lines, and the triggers have chat blocks. Only one of them can read the chat. Remove the lines or the blocks, then build again.	Compilation arrêtée : le projet a ses propres lignes [chatEvent], et les déclencheurs ont des blocs de discussion. Un seul des deux peut lire la discussion. Retirez les lignes ou les blocs, puis compilez de nouveau.
+<1> problem(s) in the triggers (see the log; they are marked red in the Triggers workspace)	<1> problème(s) dans les déclencheurs (voir le journal ; ils sont en rouge dans l'espace Déclencheurs)
+AI scripts: cannot read the game's aiscript.bin: <t1>	Scripts d'IA : impossible de lire le fichier aiscript.bin du jeu : <1>
+AI scripts: cannot write <1>	Scripts d'IA : impossible d'écrire <1>
+AI scripts: <t1>	Scripts d'IA : <1>
+<t1>. Make a script shorter or delete one	<1>. Raccourcissez un script ou supprimez-en un
+The project's map is protected: StarDraft does not build it	La carte du projet est protégée : StarDraft ne la compile pas
+the scripts are <1> byte too large for the game's buffer	les scripts dépassent de <1> octet la mémoire tampon du jeu
+the scripts are <1> bytes too large for the game's buffer	les scripts dépassent de <1> octets la mémoire tampon du jeu
+the scripts are too large: the file has room for 13,106 far jumps of the game's commands	les scripts sont trop grands : le fichier contient au plus 13 106 sauts longs des commandes du jeu
+<1>: the scripts are too large: the file can have 65,535 bytes of code	<1> : les scripts sont trop grands : le fichier peut avoir 65 535 octets de code
+<1>. With the aise plugin (Mod page) the file can be larger	<1>. Avec le plugin aise (page Mod), le fichier peut être plus grand
+line <1>: no block "<2>"	ligne <1> : pas de bloc « <2> »
+line <1>: a text with no end quote	ligne <1> : un texte sans guillemet final
+unknown block kind "<1>"	type de bloc inconnu « <1> »
+unknown command "<1>"	commande inconnue « <1> »
+aiscripts.json is not valid	aiscripts.json n'est pas valide
+aiscripts.json is from a newer version of StarDraft	aiscripts.json vient d'une version plus récente de StarDraft
+cannot read aiscripts.json	impossible de lire aiscripts.json
+The computer stops here: <1> needs <2> first	L'ordinateur s'arrête ici : <1> demande d'abord <2>
+The computer stops here: <1> costs gas and no earlier block builds a <2>	L'ordinateur s'arrête ici : <1> coûte du gaz et aucun bloc précédent ne construit <2>
+The computer stops here: <1> needs a <2> for power	L'ordinateur s'arrête ici : <1> a besoin d'un <2> pour l'énergie
+No earlier block builds them, and the map has none for a computer player	Aucun bloc précédent ne les construit, et la carte n'en a pas pour un joueur ordinateur
+No earlier block builds it, and the map has none for a computer player	Aucun bloc précédent ne le construit, et la carte n'en a pas pour un joueur ordinateur
+No earlier block builds one, and the map has none for a computer player	Aucun bloc précédent n'en construit, et la carte n'en a pas pour un joueur ordinateur
+The map has no <1> for a computer player	La carte n'a pas de <1> pour un joueur ordinateur
+<1>: <2> needs the <3> plugin	<1> : <2> demande le plugin <3>
+the folder <1> is not empty	le dossier <1> n'est pas vide
+<1> is not a folder	<1> n'est pas un dossier
+the folder <1> is not a mod: it is an EUD project, or it has no mod files (for example arr/units.dat)	le dossier <1> n'est pas un mod : c'est un projet EUD, ou il n'a pas de fichiers de mod (par exemple arr/units.dat)
+<1> was changed by another program: not saved. Close the mod and open it again.	<1> a été modifié par un autre programme : non enregistré. Fermez le mod et rouvrez-le.
+<1> was changed by another program. Close the mod and open it again.	<1> a été modifié par un autre programme. Fermez le mod et rouvrez-le.
+The mod has its texts in <1>, and StarDraft 2 cannot read them. The game takes that file, not a stat_txt.json.	Le mod a ses textes dans <1>, et StarDraft 2 ne peut pas les lire. Le jeu prend ce fichier, pas un stat_txt.json.
+First set a text for all languages: the plugins aice and mtl need all entries in rez\\stat_txt.json	Définissez d'abord un texte pour toutes les langues : les plugins aice et mtl demandent toutes les entrées dans rez\\stat_txt.json
+<1>.dat has requirements or buttons, and so has <2>. Remove one of them.	<1>.dat a des conditions requises ou des boutons, et <2> aussi. Supprimez l'un des deux.
+<1>.dat did not open.	<1>.dat ne s'est pas ouvert.
+<1>.dat is in a format that StarDraft 2 does not know.	<1>.dat a un format que StarDraft 2 ne connaît pas.
+<1>.dat is <2> bytes, not <3>. The file stays as it is.	<1>.dat fait <2> octets, pas <3>. Le fichier reste tel quel.
+select a folder outside the mod folder	sélectionnez un dossier hors du dossier du mod
+the mod has no files yet: change a value first	le mod n'a pas encore de fichiers : modifiez d'abord une valeur
+Samase did not make the program (exit <1>)	Samase n'a pas créé le programme (code <1>)
+The game files are not open	Les fichiers du jeu ne sont pas ouverts
+Mod units need the StarCraft: Remastered files	Les unités de mod demandent les fichiers de StarCraft: Remastered
+Could not find the mod folder	Dossier du mod introuvable
+unknown plugin <1>	plugin inconnu <1>
+this build does not have the plugin file	cette version n'a pas le fichier du plugin
+a ( has no )	une ( n'a pas de )
+a value is missing at "<1>"	il manque une valeur à « <1> »
+unknown name "<1>"	nom inconnu « <1> »
+<1> has no values	<1> n'a pas de valeurs
+<1> needs values in ( )	<1> demande des valeurs entre ( )
+<1> needs numbers	<1> demande des nombres
+<1> needs another number of values	<1> demande un autre nombre de valeurs
+<1> needs a condition on each side	<1> demande une condition de chaque côté
+<1> needs a number on each side	<1> demande un nombre de chaque côté
+"<1>" is not expected	« <1> » n'est pas attendu ici
+a condition is needed	une condition est nécessaire
+a number is needed	un nombre est nécessaire
+the form is value = text	la forme est valeur = texte
+unknown section [<1>]	section inconnue [<1>]
+"<1>" is not a sound number	« <1> » n'est pas un numéro de son
+iscript.bin is empty	iscript.bin est vide
+iscript.bin has a jump to <1>, where no command is	iscript.bin a un saut vers <1>, où il n'y a pas de commande
+iscript.bin has code that ends in the middle (at <1>)	iscript.bin a du code qui s'arrête au milieu (à <1>)
+the header before this one has no .headerend	l'en-tête précédent n'a pas de .headerend
+the last header has no .headerend	le dernier en-tête n'a pas de .headerend
+the code before this header goes on: add end, return or a goto	le code avant cet en-tête continue : ajoutez end, return ou un goto
+the code goes on after its last command: add end, return or a goto	le code continue après sa dernière commande : ajoutez end, return ou un goto
+there is no header here	il n'y a pas d'en-tête ici
+a line of a header is a name and a value	une ligne d'en-tête est un nom et une valeur
+"<1>" is not a number of a script	« <1> » n'est pas un numéro de script
+there is no type <1>	il n'y a pas de type <1>
+script <1> is also at line <2>	le script <1> est aussi à la ligne <2>
+there is no animation "<1>"	il n'y a pas d'animation « <1> »
+there is no { for this }	il n'y a pas de { pour cette }
+this { has no }	cette { n'a pas de }
+a label has letters, digits and _ only	une étiquette n'a que des lettres, des chiffres et _
+there are two labels "<1>"	il y a deux étiquettes « <1> »
+{ needs the plugin aice	{ demande le plugin aice
+there is no command "<1>"	il n'y a pas de commande « <1> »
+"<1>" needs the plugin aice	« <1> » demande le plugin aice
+if ends with goto or call, and a label	if se termine par goto ou call, et une étiquette
+<1> is not from <2> to <3>	<1> n'est pas entre <2> et <3>
+at most 255 sounds	255 sons au plus
+<1> has no value	<1> n'a pas de valeur
+there is no command after the label "<1>"	il n'y a pas de commande après l'étiquette « <1> »
+there is no label "<1>"	il n'y a pas d'étiquette « <1> »
+the header has no IsId	l'en-tête n'a pas de IsId
+the header has no Type	l'en-tête n'a pas de Type
+the header has no animation	l'en-tête n'a pas d'animation
+there is no script	il n'y a pas de script
+the scripts are too large: <1> bytes of 65,535	les scripts sont trop grands : <1> octets sur 65 535
+in the file of all scripts, line <1>: <t2>	dans le fichier de tous les scripts, ligne <1> : <2>
+another program changed <1>: open the mod again to read it	un autre programme a modifié <1> : rouvrez le mod pour le lire
+A label has letters, digits and _ only, and starts with no digit	Une étiquette n'a que des lettres, des chiffres et _, et ne commence pas par un chiffre
+This name is a command or an animation	Ce nom est une commande ou une animation
+The IScript has this label already	L'IScript a déjà cette étiquette
+The IScript has no such label	L'IScript n'a pas cette étiquette
+There is no such step	Cette étape n'existe pas
+A step or an animation goes to this label	Une étape ou une animation va à cette étiquette
+<1>.dat takes no more entries	<1>.dat n'accepte plus d'entrées
+<1>.dat must be in the Samase extended format to take a new entry	<1>.dat doit être au format étendu de Samase pour accepter une nouvelle entrée
+<1>.dat must be in the Samase extended format	<1>.dat doit être au format étendu de Samase
+<1>.dat must have the reserved entries up to <2> to take a new entry	<1>.dat doit avoir les entrées réservées jusqu'à <2> pour en accepter une nouvelle
+<1>.dat has no requirements that StarDraft 2 can read	<1>.dat n'a pas de conditions requises que StarDraft 2 peut lire
+The requirements in <1>.dat are damaged	Les conditions requises de <1>.dat sont endommagées
+The requirements of all entries together are too long	Les conditions requises de toutes les entrées sont trop longues au total
+Each End step before other steps needs a level step before it. Remove the End step first.	Chaque étape de fin placée avant d'autres étapes demande une étape de niveau avant elle. Supprimez d'abord l'étape de fin.
+no such entry	cette entrée n'existe pas
+it is not in the Samase extended format	ce n'est pas au format étendu de Samase
+The text is not UTF-8	Le texte n'est pas en UTF-8
+The text is not UTF-8.	Le texte n'est pas en UTF-8.
+A text is not UTF-8.	Un texte n'est pas en UTF-8.
+The file is not UTF-8 text.	Le fichier n'est pas du texte UTF-8.
+This is not a text file	Ce n'est pas un fichier texte
+A line cannot start with </	Une ligne ne peut pas commencer par </
+The text has no such page	Le texte n'a pas cette page
+The game cannot read this value	Le jeu ne peut pas lire cette valeur
+The clipboard has no page	Le presse-papiers n'a pas de page
+The text needs at least one page	Le texte demande au moins une page
+The map has too many texts for a StarCraft campaign. Make them shorter.	La carte a trop de textes pour une campagne StarCraft. Raccourcissez-les.
+The name is not valid text.	Le nom n'est pas un texte valide.
+The name is too long (<1> characters at most).	Le nom est trop long (<1> caractères au plus).
+The name is too long. Use fewer characters.	Le nom est trop long. Utilisez moins de caractères.
+The name cannot start or end with a space.	Le nom ne peut pas commencer ni finir par une espace.
+Use only letters, digits, spaces and _ - ( ) [ ] { } . , ' ! + = # @ ~ in the name.	N'utilisez dans le nom que des lettres, chiffres, espaces et _ - ( ) [ ] { } . , ' ! + = # @ ~
+it is not custom terrain	ce n'est pas un terrain personnalisé
+The number <1> is not from <2> to <3>.	Le nombre <1> n'est pas entre <2> et <3>.
+The position or size is too large, or the size is below 0.	La position ou la taille est trop grande, ou la taille est inférieure à 0.
+This control has no text.	Ce contrôle n'a pas de texte.
+This control has no file.	Ce contrôle n'a pas de fichier.
+The file name is not UTF-8.	Le nom du fichier n'est pas en UTF-8.
+A picture needs a .dds or .pcx name.	Une image demande un nom en .dds ou .pcx.
+An animation needs a .webm name.	Une animation demande un nom en .webm.
+A web page needs an .html name.	Une page web demande un nom en .html.
+The ID is not from <1> to <2>.	L'ID n'est pas entre <1> et <2>.
+Another control has the ID <1>.	Un autre contrôle a l'ID <1>.
+The game has no control type <1>.	Le jeu n'a pas le type de contrôle <1>.
+Only a picture button has parts.	Seul un bouton avec image a des parties.
+Only the whole button can be hidden.	Seul le bouton entier peut être masqué.
+The value is not valid JSON.	La valeur n'est pas du JSON valide.
+This kind of control is unknown.	Ce type de contrôle est inconnu.
+The game does not have the control.	Le jeu n'a pas ce contrôle.
+No screen is open.	Aucun écran n'est ouvert.

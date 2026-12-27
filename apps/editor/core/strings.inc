@@ -2,6 +2,8 @@
 
 // UTF-8 when the bytes are valid UTF-8, else Windows-1252 (map strings are often in it).
 std::wstring widen(const std::string& s) { return stardraft::text::widen(s); }
+// An error or a warning of the core library, in the language in use.
+std::wstring trMessage(const std::string& s) { return trMessage(widen(s)); }
 
 std::string narrow(const std::wstring& w) { return stardraft::text::narrow(w); }
 // A block's sentence in the language of the program, with its {values} where that language has them. It is one text in the

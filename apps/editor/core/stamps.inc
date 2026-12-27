@@ -173,7 +173,7 @@ std::wstring stampsTrim(std::wstring t) {
 bool stampsNameOk(const std::wstring& name, const wchar_t* title) {
     std::string why;
     if (terrainStampNameOk(narrow(name), why)) return true;
-    shellErrorBox(widen(why), tr(title));
+    shellErrorBox(trMessage(why), tr(title));
     return false;
 }
 // Custom terrain of tileset `era` with the name `name` is there already, in any folder (not the file `keep`): replace it?
@@ -240,7 +240,7 @@ void stampsSaveSelection() {
     std::vector<fs::path> replaced;
     if (!stampsReplaceAsked(s.era, name, kTitle, replaced)) return setMessage(L"The custom terrain is not saved");
     std::string err;
-    if (!writeTerrainStamp(folder, s, err)) return shellErrorBox(widen(err), tr(kTitle));
+    if (!writeTerrainStamp(folder, s, err)) return shellErrorBox(trMessage(err), tr(kTitle));
     stampsRemoveReplaced(replaced, s.file);
     stampsChanged();
     setMessage(tr(L"Saved the custom terrain ") + name + L" (" + std::to_wstring(s.count()) +
@@ -265,7 +265,7 @@ void stampsRename(TerrainStamp s) {  // (a copy: the list is read again)
     std::vector<fs::path> replaced;
     if (!sameFile && !stampsReplaceAsked(s.era, name, kTitle, replaced, old)) return;
     std::string err;
-    if (!writeTerrainStamp(folder, s, err)) return shellErrorBox(widen(err), tr(kTitle));
+    if (!writeTerrainStamp(folder, s, err)) return shellErrorBox(trMessage(err), tr(kTitle));
     stampsRemoveReplaced(replaced, s.file);
     std::error_code ec;
     if (!sameFile) fs::remove(old, ec);
@@ -403,7 +403,7 @@ void stampsImportText(const std::string& text) {
     const fs::path folder = shellStampsFolder();
     std::vector<fs::path> replaced;
     if (!stampsReplaceAsked(s.era, name, kTitle, replaced)) return setMessage(L"The custom terrain is not imported");
-    if (!writeTerrainStamp(folder, s, err)) return shellErrorBox(widen(err), tr(kTitle));
+    if (!writeTerrainStamp(folder, s, err)) return shellErrorBox(trMessage(err), tr(kTitle));
     stampsRemoveReplaced(replaced, s.file);
     stampsChanged();
     AppState& app = appState();

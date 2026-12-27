@@ -201,7 +201,7 @@ const stardraft::SfxList* mapModSounds() {
         of = &data, at = data.generation();
         Bytes b;
         std::string err;
-        if (!data.readFile(kSfxList, b, err) || !list.read(b, err)) list = {}, shellLogLine(tr(L"Could not read the sound list: ") + widen(err));
+        if (!data.readFile(kSfxList, b, err) || !list.read(b, err)) list = {}, shellLogLine(tr(L"Could not read the sound list: ") + trMessage(err));
     }
     return list.sounds().empty() ? nullptr : &list;
 }

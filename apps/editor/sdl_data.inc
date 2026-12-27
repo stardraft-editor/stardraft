@@ -523,7 +523,7 @@ bool sdlDataUndo(bool redo, const std::wstring& done) {
         sdlDataSelect(s.entry, keep);
     }
     sdlDataRebuildList();
-    setMessage(!err.empty() ? widen(err) : !done.empty() ? done : redo ? L"Redo" : L"Undo");
+    setMessage(!err.empty() ? trMessage(err) : !done.empty() ? done : redo ? L"Redo" : L"Undo");
     return true;
 }
 

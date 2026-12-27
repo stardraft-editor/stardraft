@@ -478,7 +478,7 @@ public:
         if (!h) {  // (the map keeps none: Keep history begins one)
             const AppState& app = shellState();
             const std::string problem = app.ed ? app.ed->historyProblem() : std::string();
-            c.text({keep_.frame().right + scale(12), 0, close_.frame().left - scale(8), height()}, problem.empty() ? tr(L"This map keeps no history") : tr(widen(problem)), th.dim, draw::kMiddle | draw::kEllipsis);
+            c.text({keep_.frame().right + scale(12), 0, close_.frame().left - scale(8), height()}, problem.empty() ? tr(L"This map keeps no history") : trMessage(problem), th.dim, draw::kMiddle | draw::kEllipsis);
             return;
         }
         const TimelineState& t = gTimeline;

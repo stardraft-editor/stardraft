@@ -733,7 +733,7 @@ private:
     };
     using ConditionPtr = std::shared_ptr<const Condition>;
     void put(const ConditionPtr& q, const std::string& was, const std::string& now) {
-        if (const std::string bad = q->problem(now); !bad.empty()) return setMessage(widen(bad));
+        if (const std::string bad = q->problem(now); !bad.empty()) return setMessage(trMessage(bad));
         if (now != q->text) q->set(was, now);
     }
     void condition(Flow& f, const ConditionPtr& q) {
@@ -949,7 +949,7 @@ private:
     // `set`, with the plugin's rules for the value first.
     static Set checkedSet(const std::string& section, const std::string& key, Set set) {
         return [section, key, set = std::move(set)](const std::string& was, const std::string& v) {
-            if (const std::string bad = mp::lineProblemOf(section, key, v); !bad.empty()) setMessage(widen(bad));
+            if (const std::string bad = mp::lineProblemOf(section, key, v); !bad.empty()) setMessage(trMessage(bad));
             else set(was, v);
         };
     }

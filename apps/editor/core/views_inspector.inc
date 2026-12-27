@@ -496,7 +496,7 @@ private:
             e.rect = Rect{int(number(edge_[0])), int(number(edge_[1])), int(number(edge_[2])), int(number(edge_[3]))};
         std::string error;
         if (ed.editLocation(location_, e, &error)) edited(tr(L"Changed the location"));
-        else if (!error.empty()) setMessage(widen(error));
+        else if (!error.empty()) setMessage(trMessage(error));
     }
     void setOwner(int p) {
         if (p < 0 || !canEdit()) return refresh();

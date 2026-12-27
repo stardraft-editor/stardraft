@@ -302,7 +302,7 @@ bool saveMapFile(const fs::path& path, std::string& err) {
     if (dyn.saved && dyn.usedLast)
         return setMessage(std::wstring(tr(L"Saved the map. The dynamic triggers have an error: the map keeps the last triggers that built."))), true;
     if (dyn.saved && !dyn.built && !dyn.error.empty())
-        return setMessage(std::wstring(tr(L"Saved the map with no dynamic triggers. The blocks have an error: ")) + widen(dyn.error)), true;
+        return setMessage(std::wstring(tr(L"Saved the map with no dynamic triggers. The blocks have an error: ")) + trMessage(dyn.error)), true;
     setMessage(tr(L"Saved ") + path.filename().wstring() + (textIn ? std::wstring() : L". " + (tr(L"The trigger text is not in the map: ") + textWhy)));
     return true;
 }
@@ -705,7 +705,7 @@ void registerMapCommands() {
             }
         }
         setMessage(n ? tr(L"Snapped ") + std::to_wstring(n) + (n == 1 ? one : many) + tr(L" to the grid")
-                     : !why.empty() ? tr(L"The doodads stay: ") + widen(why)
+                     : !why.empty() ? tr(L"The doodads stay: ") + trMessage(why)
                                     : std::wstring(L"The selection is on the grid, or does not fit on it"));
         app.dirty = true;
     });

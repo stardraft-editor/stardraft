@@ -88,12 +88,12 @@ void modMapReload(ModMapData& m, const std::string& stamp) {
         if (const Editor* ed = docEditor(i)) any |= &ed->gameData() == m.data.get();
     shellGameDataChanging();
     std::string err;
-    if (!mdat::open(*m.data, app.data, m.folder, err, m.map)) return shellLogLine(tr(L"Mod ") + modFolderName(m.folder) + L": " + widen(err));
+    if (!mdat::open(*m.data, app.data, m.folder, err, m.map)) return shellLogLine(tr(L"Mod ") + modFolderName(m.folder) + L": " + trMessage(err));
     modMapNotes(m);
     if (!any) return;
     const auto reload = [&](Editor* ed) {
         if (!ed || &ed->gameData() != m.data.get()) return;
-        if (!ed->reloadUnitData(err)) shellLogLine(tr(L"Mod ") + modFolderName(m.folder) + L": " + widen(err));
+        if (!ed->reloadUnitData(err)) shellLogLine(tr(L"Mod ") + modFolderName(m.folder) + L": " + trMessage(err));
         if (ed->isOpen()) ed->reloadTileset(true);
     };
     reload(app.ed.get());
@@ -150,7 +150,7 @@ void modMapRemember(const fs::path& map, const fs::path& folder) {
     if (!folder.empty()) {  // (a map that is open with a mod is one of its maps)
         stardraft::GameMod mod;
         std::string err;
-        if (!mod.open(folder, err) || !mod.addMap(map, err)) shellLogLine(tr(L"Mod ") + modFolderName(folder) + L": " + widen(err));
+        if (!mod.open(folder, err) || !mod.addMap(map, err)) shellLogLine(tr(L"Mod ") + modFolderName(folder) + L": " + trMessage(err));
         modMapsChanged();
     }
     const auto known = modMapKnown(map);
@@ -187,7 +187,7 @@ void modMapSaved(const fs::path& path, const fs::path& before) {
 const GameData* modDataForMap(const fs::path& folder, const fs::path& map) {
     std::string err;
     const GameData* d = modGameData(folder, err, map);
-    if (!d) shellLogLine(tr(L"Mod ") + modFolderName(folder) + L": " + widen(err));
+    if (!d) shellLogLine(tr(L"Mod ") + modFolderName(folder) + L": " + trMessage(err));
     return d;
 }
 

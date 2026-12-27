@@ -333,7 +333,7 @@ struct MapView final : draw::View {
             if (simBarShown()) simPaintBar(c, all);
             return;
         }
-        const std::wstring text = open() ? std::wstring(L"") : gDataOk ? shellTr(L"No map is open. Start with a map file: stardraft_editor <map>") : widen(gDataError);
+        const std::wstring text = open() ? std::wstring(L"") : gDataOk ? shellTr(L"No map is open. Start with a map file: stardraft_editor <map>") : trMessage(gDataError);
         if (!text.empty()) c.text(all, text, kDim, draw::kCenter | draw::kMiddle | draw::kWrap);
     }
     // The keyboard: the map is a Tab stop between the side bars (its own keys: the letters, the arrows, Esc). When Tab

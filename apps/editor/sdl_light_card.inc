@@ -184,7 +184,7 @@ private:
     void commit(const mp::Lighting& l) {
         if (l.start == light_.start && l.end == light_.end && l.cycle == light_.cycle) return invalidate();
         std::string was, now, err;
-        if (!modLightWrite(folder_, [&](const std::string& ini) { return changed(ini, light_, l); }, was, now, err, file_)) return shellErrorBox(widen(err), tr(L"Could not save the settings")), refresh(), invalidate();
+        if (!modLightWrite(folder_, [&](const std::string& ini) { return changed(ini, light_, l); }, was, now, err, file_)) return shellErrorBox(trMessage(err), tr(L"Could not save the settings")), refresh(), invalidate();
         steps_.push_back({was, now});
         shellMenusChanged();  // (the first light of the mod: View > Graphics has Mod lighting now)
         showsLight();
@@ -198,7 +198,7 @@ private:
         // (another program or the Mod page changed the file since: only the light goes back)
         const auto old = mp::lighting(before).value_or(mp::Lighting{}), made = mp::lighting(after).value_or(mp::Lighting{});
         if (!modLightWrite(folder_, [&, a = after, b = before](const std::string& ini) { return ini == a ? b : changed(ini, made, old); }, was, now, err, file_))
-            shellErrorBox(widen(err), tr(L"Could not save the settings"));
+            shellErrorBox(trMessage(err), tr(L"Could not save the settings"));
         shellMenusChanged();
         gState.dirty = true;
         refresh();

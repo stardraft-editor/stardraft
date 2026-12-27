@@ -110,7 +110,7 @@ bool simReady(bool classic, std::string* error) {
         if (error) *error = err;
         else if (gRoot) {
             wchar_t text[1024];
-            std::swprintf(text, 1024, tr(L"The simulation cannot start: %ls"), widen(err).c_str());
+            std::swprintf(text, 1024, tr(L"The simulation cannot start: %ls"), trMessage(err).c_str());
             msgbox::ask(*gRoot, tr(L"Simulation"), text, {tr(L"OK")}, msgbox::Icon::Error);
         }
         return false;
@@ -1191,7 +1191,7 @@ bool simBegin(bool combat, const std::function<bool(std::string&)>& start, bool 
     Bytes chk = modTab() ? simModChk(gState.ed->chk(), gState.ed->unitTypes()) : tabMod().empty() ? gState.ed->chk().serialize() : simGameUnits(gState.ed->chk());
     if (!simEngine().setMap(chk, err) || !start(err)) {
         if (error) *error = err;
-        else if (gRoot) msgbox::ask(*gRoot, L"Simulation", widen(err), {L"OK"}, msgbox::Icon::Error);
+        else if (gRoot) msgbox::ask(*gRoot, L"Simulation", trMessage(err), {L"OK"}, msgbox::Icon::Error);
         return false;
     }
     gSim.playing = playing;

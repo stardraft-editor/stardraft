@@ -263,7 +263,7 @@ bool mapLayersExport(const fs::path& path) {
     bool cmbwMode();  // (core/cmbw.inc)
     app.ed->setModSaves(cmbwMode());  // (the version and the strings of the mod's engine, as a save)
     if (!app.ed->exportFlattened(path, err, &leftOut, &inUse)) {
-        setMessage(tr(L"Could not export the map: ") + widen(err));
+        setMessage(tr(L"Could not export the map: ") + trMessage(err));
         return false;
     }
     std::wstring text = tr(L"Exported ") + path.filename().wstring() + tr(L": the layers are flattened");

@@ -493,7 +493,7 @@ inline std::wstring rollBackUpdate(const fs::path& self, const std::vector<std::
     std::error_code ec;
     if (self.empty() || !fs::exists(stardraft::platform::oldProgramFile(self), ec) || !stardraft::platform::rollBackUpdate(self)) return {};
     const bool started = stardraft::platform::startProgram(self, args);
-    return tr(L"Could not start the new release on this computer: the video card is not usable (") + widen(why) +
+    return tr(L"Could not start the new release on this computer: the video card is not usable (") + trMessage(why) +
            tr(L").\n\nThe release before the update is in its place again") + (started ? tr(L" and starts now.") : tr(L". Start StarDraft 2 again."));
 }
 

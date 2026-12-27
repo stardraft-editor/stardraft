@@ -169,7 +169,7 @@ void cmbwRepairIsomCommand() {
     if (!app.ed || !app.ed->isOpen() || !modTab()) return;
     std::string err;
     const int n = app.ed->repairIsomFromTiles(err);
-    if (n < 0) return setMessage(tr(L"The ISOM could not be made from the tiles: ") + widen(err));
+    if (n < 0) return setMessage(tr(L"The ISOM could not be made from the tiles: ") + trMessage(err));
     setMessage(n ? tr(L"Made the ISOM again from the tiles: ") + std::to_wstring(n) + tr(L" values changed (Undo takes it back)") : tr(L"The ISOM already matches the tiles"));
     app.dirty = true;
 }
@@ -326,7 +326,7 @@ const GameData& gameDataForMap(bool cmbw) {
     if (!cmbw) return app.data;
     std::string err;
     const GameData* data = cmbwGameData(err);
-    if (!data) shellLogLine(tr(L"This map is a Cosmonarchy BW map, but ") + widen(err) + tr(L". It opens with the game's units."));
+    if (!data) shellLogLine(tr(L"This map is a Cosmonarchy BW map, but ") + trMessage(err) + tr(L". It opens with the game's units."));
     return data ? *data : app.data;
 }
 
@@ -339,7 +339,7 @@ void newCmbwMap() {
     auto ed = data ? std::make_unique<Editor>(*data) : nullptr;
     if (!ed || !loadingTimed(tr(L"Making the terrain\x2026"), 0.85f, [&] { return ed->newMap(128, 128, 0, 2, err); })) {  // (Badlands dirt, the New page's first terrain)
         loadingEnd();
-        shellErrorBox(widen(err), L"Could not create the Cosmonarchy map");
+        shellErrorBox(trMessage(err), L"Could not create the Cosmonarchy map");
         return;
     }
     loadingTimed(tr(L"Showing the map\x2026"), 1.0f, [&] { return addDocument(std::move(ed), false), 0; });

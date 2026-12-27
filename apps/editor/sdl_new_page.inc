@@ -68,7 +68,7 @@ bool newPageFinish(std::unique_ptr<Editor> ed, const std::wstring& message, bool
     shellRelayout(), shellMenusChanged();
     if (!project) return setMessage(message), true;
     if (!createProject(fs::path(location), narrow(name), true, err, projectOutputFile(location, name, output))) {
-        shellErrorBox(widen(err), shellTr(L"Could not create the project"));
+        shellErrorBox(trMessage(err), shellTr(L"Could not create the project"));
         return false;
     }
     return true;
@@ -89,7 +89,7 @@ bool NewHostSdl::make() {
         const GameData* gen = &gState.data;
         if ((v.cosmonarchy || !v.mod.empty()) && !(gen = loadingTimed(tr(L"Loading the game data\x2026"), 0.2f, [&] { return v.mapData(err); }))) {  // (the mod's units and tiles)
             loadingEnd();
-            shellErrorBox(widen(err), v.cosmonarchy ? shellTr(L"Could not create the Cosmonarchy map") : shellTr(L"Could not create the map"));
+            shellErrorBox(trMessage(err), v.cosmonarchy ? shellTr(L"Could not create the Cosmonarchy map") : shellTr(L"Could not create the map"));
             return false;
         }
         auto ed = std::make_unique<Editor>(*gen);
@@ -113,7 +113,7 @@ bool NewHostSdl::make() {
                                                [&] { return generateMelee(*ed, v.settings, v.seed, v.pins, r, err); });
         if (!ok) {
             loadingEnd();
-            shellErrorBox(widen(err), shellTr(L"Could not generate the map"));
+            shellErrorBox(trMessage(err), shellTr(L"Could not generate the map"));
             return false;
         }
         if (!v.cosmonarchy && v.format == 1) ed->setMapFormat(MapFormat::Classic);  // (the Format row)
@@ -125,7 +125,7 @@ bool NewHostSdl::make() {
     loadingStart(tr(L"Creating the map\x2026"), v.copyMap ? fs::path(v.fromMapText()).filename().wstring() : std::wstring());
     if ((v.cosmonarchy || !v.mod.empty()) && !(data = loadingTimed(tr(L"Loading the game data\x2026"), 0.2f, [&] { return v.mapData(err); }))) {  // (the mod's units and tiles)
         loadingEnd();
-        shellErrorBox(widen(err), v.cosmonarchy ? shellTr(L"Could not create the Cosmonarchy map") : shellTr(L"Could not create the map"));
+        shellErrorBox(trMessage(err), v.cosmonarchy ? shellTr(L"Could not create the Cosmonarchy map") : shellTr(L"Could not create the map"));
         return false;
     }
     auto ed = std::make_unique<Editor>(*data);
@@ -133,7 +133,7 @@ bool NewHostSdl::make() {
                               : loadingTimed(tr(L"Making the terrain\x2026"), 0.8f, [&] { return ed->newMap(v.w, v.h, v.settings.era, v.terrainId(), err); });
     if (!ok) {
         loadingEnd();
-        shellErrorBox(widen(err), shellTr(L"Could not create the map"));
+        shellErrorBox(trMessage(err), shellTr(L"Could not create the map"));
         return false;
     }
     if (!v.cosmonarchy) ed->setMapFormat(v.format == 1 ? MapFormat::Classic : MapFormat::Remastered);  // (the Format row)

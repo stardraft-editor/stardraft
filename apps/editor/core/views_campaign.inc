@@ -581,7 +581,7 @@ private:
             card.name = std::to_wstring(k + 1) + L". " + campaignMapName(k);
             card.missing = !m.error.empty(), card.plus = !card.missing;
             card.note = card.missing ? tr(L"Could not open the map") : sizeText(m);
-            card.tip = card.missing ? widen(m.error) : !m.title.empty() ? widen(m.title) : campaignMapName(k);
+            card.tip = card.missing ? trMessage(m.error) : !m.title.empty() ? widen(m.title) : campaignMapName(k);
             if (copies) {
                 for (size_t d = 0; d < flow_.copies[i].outcomes.size(); ++d)
                     if (const int o = flow_.copies[i].outcomes[d]; o >= 0) {
@@ -610,7 +610,7 @@ private:
             links.push_back({l.from, l.to, valueNames(l, false), from + L" \x2192 " + to + (values.empty() ? L"" : L"\n" + values)});
         }
         chart_.movable = !copies;
-        chart_.emptyHint = copies && !flow_.error.empty() ? widen(flow_.error) : tr(L"No maps. Drop map files here.");
+        chart_.emptyHint = copies && !flow_.error.empty() ? trMessage(flow_.error) : tr(L"No maps. Drop map files here.");
         chart_.set(std::move(cards), std::move(links));
         if (map >= 0 && mapOfCard(chart_.card()) != map) {
             chart_.select(-1);
@@ -721,7 +721,7 @@ private:
         const stardraft::CampaignFlowMap& m = flow_.maps[size_t(i)];
         title(campaignMapName(size_t(i)));
         y = toolsTop_ + scale(40);
-        if (!m.error.empty()) return line(widen(m.error), kBad);
+        if (!m.error.empty()) return line(trMessage(m.error), kBad);
         CampaignChart::Card card;
         card.file = gCampaign.mapFile(size_t(i));
         const draw::Rect pic{x, y, right, y + scale(200)};
@@ -822,7 +822,7 @@ private:
             if (!now) return false;
             Editor trial(shellState().data);
             std::string err;
-            if (!trial.openChk(now->chk(), err) || !stardraft::applyCampaignMoveStep(trial, gCampaign, step, err)) return shellErrorBox(campaignText(tr(L"Could not change {1}. "), campaignMapName(size_t(step.map))) + widen(err), title), false;
+            if (!trial.openChk(now->chk(), err) || !stardraft::applyCampaignMoveStep(trial, gCampaign, step, err)) return shellErrorBox(campaignText(tr(L"Could not change {1}. "), campaignMapName(size_t(step.map))) + trMessage(err), title), false;
         }
         for (const stardraft::CampaignMoveStep& step : plan.steps)
             if (!changeMap(step.map, title, [&](Editor& ed, std::string& err) { return stardraft::applyCampaignMoveStep(ed, gCampaign, step, err); })) return false;
@@ -868,7 +868,7 @@ private:
             Editor ed(shellState().data);
             ok = ed.open(file, err) && change(ed, err) && ed.save(file, err);
         }
-        if (!ok) shellErrorBox(campaignText(tr(L"Could not change {1}. "), campaignMapName(size_t(i))) + widen(err), title);
+        if (!ok) shellErrorBox(campaignText(tr(L"Could not change {1}. "), campaignMapName(size_t(i))) + trMessage(err), title);
         return ok;
     }
     // Map i to read: its tab's, else its file in `own`. Null: a message said why.
@@ -877,7 +877,7 @@ private:
         own = std::make_unique<Editor>(shellState().data);
         std::string err;
         if (own->open(gCampaign.mapFile(size_t(i)), err)) return own.get();
-        shellErrorBox(widen(err), title);
+        shellErrorBox(trMessage(err), title);
         return nullptr;
     }
     std::vector<int> nextOfMap(int i) const {
@@ -912,14 +912,14 @@ private:
                     const std::filesystem::path added = gCampaign.maps.back();
                     gCampaign.maps.pop_back();
                     gCampaign.maps.insert(gCampaign.maps.begin() + place, added), to = place;
-                    if (!gCampaign.save(err)) shellErrorBox(widen(err), title);
+                    if (!gCampaign.save(err)) shellErrorBox(trMessage(err), title);
                 }
             } else if (to < 0) {
                 std::unique_ptr<Editor> own;
                 const Editor* like = readMap(i, own, title);
                 if (!like) return;
                 if (!stardraft::newCampaignMap(gCampaign, shellState().data, *like, i, narrow(form.name->text()), form.kind() == CampaignNextForm::Copy, campaignPartsOf(form.parts), place, err)) {
-                    shellErrorBox(widen(err), title);
+                    shellErrorBox(trMessage(err), title);
                     continue;
                 }
                 to = place;
@@ -1016,7 +1016,7 @@ private:
         stardraft::CampaignDecision d;
         std::string err;
         // (its counter: a free one that the maps do not use, as addDecision gives it)
-        if (!trial.addDecision("?", map, {"A", "B"}, err, stardraft::campaignUsedUnits(gCampaign))) return shellErrorBox(widen(err), tr(L"Add scenario outcome"));
+        if (!trial.addDecision("?", map, {"A", "B"}, err, stardraft::campaignUsedUnits(gCampaign))) return shellErrorBox(trMessage(err), tr(L"Add scenario outcome"));
         d = trial.decisions.back(), d.name.clear(), d.outcomes.clear();
         CampaignDecisionForm form(d, map.stem().wstring());
         while (shellRunCampaignForm(form.view, tr(L"Add scenario outcome"), tr(L"Add"), this)) {
@@ -1027,7 +1027,7 @@ private:
                 selectDecision(int(gCampaign.decisions.size()) - 1);
                 return;
             }
-            shellErrorBox(widen(err), tr(L"Add scenario outcome"));
+            shellErrorBox(trMessage(err), tr(L"Add scenario outcome"));
         }
     }
     void editDecision() {
@@ -1041,7 +1041,7 @@ private:
             else if ((d.unit != gCampaign.decisions[size_t(i)].unit || d.player != gCampaign.decisions[size_t(i)].player) && counterUsed(i))
                 err = narrow(tr(L"Could not change the counter. Triggers in the maps use it. Remove those conditions and actions first."));
             else if (gCampaign.editDecision(size_t(i), d, err)) return saved(), selectDecision(i);
-            shellErrorBox(widen(err), tr(L"Edit scenario outcome"));
+            shellErrorBox(trMessage(err), tr(L"Edit scenario outcome"));
         }
     }
     // The maps' triggers have rows of decision i's counter (another counter would leave them behind).
@@ -1066,7 +1066,7 @@ private:
         if (i < 0 || !mapsSaved(tr(L"Remove scenario outcome"))) return;
         std::vector<std::filesystem::path> changed;
         std::string err;
-        if (!stardraft::removeCampaignDecision(gCampaign, size_t(i), changed, err)) shellErrorBox(widen(err), tr(L"Remove scenario outcome"));
+        if (!stardraft::removeCampaignDecision(gCampaign, size_t(i), changed, err)) shellErrorBox(trMessage(err), tr(L"Remove scenario outcome"));
         clearResults(), refresh();
     }
     // The selected map's new name: its file, and the Next map rows of the campaign's maps.
@@ -1079,7 +1079,7 @@ private:
         std::vector<std::filesystem::path> changed;
         std::string err;
         if (!stardraft::renameCampaignMap(gCampaign, size_t(i), narrow(name), changed, err)) {
-            shellErrorBox(widen(err), tr(L"Rename map"));
+            shellErrorBox(trMessage(err), tr(L"Rename map"));
         } else if (!changed.empty()) {
             setMessage(campaignText(tr(L"Renamed the map to {1}"), name));
             for (int k = 0; k < int(gDocs.size()); ++k) {  // (its tab: the file has another name now)
@@ -1111,7 +1111,7 @@ private:
         if (i < 0 || !mapsSaved(tr(L"Build one copy"))) return;
         std::vector<std::vector<int>> carried;
         std::string err;
-        if (!stardraft::campaignCarried(shellState().data, gCampaign, carried, err)) return shellErrorBox(widen(err), tr(L"Build one copy"));
+        if (!stardraft::campaignCarried(shellState().data, gCampaign, carried, err)) return shellErrorBox(trMessage(err), tr(L"Build one copy"));
         stardraft::CampaignVariant v;
         v.map = i, v.outcomes.assign(gCampaign.decisions.size(), -1);
         if (!carried[size_t(i)].empty()) {
@@ -1137,8 +1137,8 @@ private:
         // (a check that stops the build: its results are in the list; else the cause in a box)
         showResults(report, ok || !report.errors.empty() ? std::string() : err);
         if (!ok) {
-            setMessage(tr(L"Could not build the campaign. ") + widen(err));
-            if (report.errors.empty()) shellErrorBox(tr(L"Could not build the campaign. ") + widen(err) + L".", tr(L"Build campaign"));
+            setMessage(tr(L"Could not build the campaign. ") + trMessage(err));
+            if (report.errors.empty()) shellErrorBox(tr(L"Could not build the campaign. ") + trMessage(err) + L".", tr(L"Build campaign"));
             return;
         }
         if (only) return setMessage(campaignText(tr(L"Built {1}"), report.written[0].filename().wstring()));
@@ -1151,7 +1151,7 @@ private:
     void saved() {
         clearResults();  // (a changed campaign: the checks are not run for it)
         std::string err;
-        if (!gCampaign.save(err)) shellErrorBox(widen(err), L"Campaign");
+        if (!gCampaign.save(err)) shellErrorBox(trMessage(err), L"Campaign");
         refresh();
     }
     void addOpenMap() {
@@ -1249,14 +1249,14 @@ void campaignNew() {
             c.target = form.target->value() == 1 ? stardraft::CampaignTarget::Classic : stardraft::CampaignTarget::Remastered;
             if (c.save(err)) return campaignOpened(c);
         }
-        shellErrorBox(widen(err), L"New campaign");
+        shellErrorBox(trMessage(err), L"New campaign");
     }
 }
 // File > Campaign > Open campaign: a folder with campaign.json.
 void campaignOpenAt(const std::filesystem::path& path) {
     stardraft::Campaign c;
     std::string err;
-    if (!c.load(path, err)) return shellErrorBox(widen(err), L"Open campaign");
+    if (!c.load(path, err)) return shellErrorBox(trMessage(err), L"Open campaign");
     campaignOpened(c);
 }
 void campaignOpen() {

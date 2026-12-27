@@ -347,7 +347,7 @@ private:
             }
             t += L"\r\n\x2022 Locations move with the map";
         }
-        if (!preview_.error.empty()) t += L"\r\n\x2022 Not possible: " + widen(preview_.error);
+        if (!preview_.error.empty()) t += L"\r\n\x2022 Not possible: " + trMessage(preview_.error);
         infoText_ = t;
     }
     // The fields show the values (`all`: also the offset field that the user types in).

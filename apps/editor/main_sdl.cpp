@@ -346,7 +346,7 @@ bool modFolderPicked(const std::string& picked, std::wstring& note) {
     const fs::path in = cmbwInstallNear(fs::path(widen(picked)));
     if (in.empty()) return false;
     std::string err;
-    if (!cmbwFolderOpens(in, err)) return note = shellTr(L"Could not read the game data in this folder:") + L" " + widen(err), true;
+    if (!cmbwFolderOpens(in, err)) return note = shellTr(L"Could not read the game data in this folder:") + L" " + trMessage(err), true;
     useCmbwFolder(in);
     note.clear();
     gStartView.installNote.clear();
@@ -388,7 +388,7 @@ void ensureGameData() {
     } else {
         gDataError = "No StarCraft install found: choose the StarCraft folder, or start with --install <folder>, or STARDRAFT_INSTALL";
         gStartView.installMissing = true;
-        gStartView.dataError = widen(err);
+        gStartView.dataError = trMessage(err);
     }
     if (gRoot) gRoot->relayout(), gRoot->invalidate();
     gStartView.invalidate();
@@ -1009,7 +1009,7 @@ int main(int argc, char** argv) {
 #else
         const wchar_t* needs = L"Vulkan";
 #endif
-        if (said.empty()) said = tr(L"Could not start: the video card is not usable (") + widen(err) + L"). " + needs + tr(L" is necessary.");
+        if (said.empty()) said = tr(L"Could not start: the video card is not usable (") + trMessage(err) + L"). " + needs + tr(L" is necessary.");
         std::printf("graphics: %s\n", narrow(said).c_str());
         if (!gNoBoxes) SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "StarDraft 2", narrow(said).c_str(), nullptr);
         return 1;
@@ -1088,7 +1088,7 @@ int main(int argc, char** argv) {
             // The start page's banner asks for the folder (Browse); under the notice, the game data's own reason when
             // a folder was there but its data did not open (a damaged install).
             gStartView.installMissing = true;
-            gStartView.dataError = widen(dataErr);
+            gStartView.dataError = trMessage(dataErr);
         }
         gStartView.onBrowseInstall = [] { shellPost(browseInstallFolder); };  // (after the click: the dialog waits for its answer)
         gStartView.onLoadMod = [] { shellPost(browseModFolder); };
@@ -1279,7 +1279,7 @@ int main(int argc, char** argv) {
         if (newPageArg == "generate") openNewPageGenerateSdl();
         if (buildArg) snapshot.empty() ? command(ID_PROJ_COMPILE) : sdlBuildShot();  // (a snapshot: until the build ends, sdl_build.inc)
         if (logArg) gLogPane.setExpanded(true);
-        if (!gDataOk) setMessage(widen(gDataError));
+        if (!gDataOk) setMessage(trMessage(gDataError));
         std::printf("stardraft_editor: GPU %s, %s\n", renderer.driver(), gDataOk ? "game data" : gDataError.c_str());
         // (a report's Log says which driver and video card; not on the Log's bar: Program options shows it)
         if (!gDemoRun) sdlLogQuiet(tr(L"Graphics: ") + sdlGraphicsInUse());

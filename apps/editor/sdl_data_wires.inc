@@ -33,7 +33,7 @@ draw::Rect sdlWireTile(draw::Canvas& c, int x, int y, int side, const std::wstri
 
 void sdlWireFailed(const std::string& error) {
     if (error.empty()) return;
-    const std::wstring text = tr(L"Could not change the graphics: ") + widen(error);
+    const std::wstring text = tr(L"Could not change the graphics: ") + trMessage(error);
     shellLogLine(text), setMessage(text);
 }
 void sdlWireImport(int frame) {
@@ -112,7 +112,7 @@ void sdlPaintWiresForm(draw::Canvas& c, int& y) {
         if (drawn) sdlDrawWire(c, gSdlWireShown[k], in);
         else if (k == 0) c.text(in, busy ? gDataArt.doing + L"\x2026" : !now ? tr(L"Loading\x2026") : tr(L"None"), kDim, draw::kMiddle | draw::kCenter | draw::kEllipsis);
     }
-    if (now && !now->error.empty()) sdlFormArea({l.x0, y, l.x0 + side, y + side}, nullptr, widen(now->error), false);
+    if (now && !now->error.empty()) sdlFormArea({l.x0, y, l.x0 + side, y + side}, nullptr, trMessage(now->error), false);
     y += side + scale(26);
     if (!busy) {
         int x = l.x0;

@@ -270,7 +270,8 @@ not apply it to UI text.
 A text that names a control uses the control's words. When you change a label, change these in the same commit:
 
 - the other texts that name it (status texts, tooltips, questions),
-- the translations (`apps/editor/res/lang/*.tsv`: the key is the English text; then `python -I tools/ui_lang_gen.py`),
+- the translations (`apps/editor/res/lang/*.tsv`: the key is the English text; then `python -I tools/ui_lang_gen.py`;
+  a message of `src/` with values in it has the marks `<1>` and `<t1>`: see that script and `trMessage` in `ui_lang.h`),
 - the spec rules (`docs/spec/`) and the help pages (`website/help/`) that name it,
 - the snapshot cases and the tests that look for it (`tools/sdl_snapshots.py`, `tools/tests/`).
 

@@ -189,7 +189,7 @@ void modFileDone(bool ok, const std::string& error, const std::string& name, con
         dataArtChanged();
         if (dataState().mod && dataState().mod != mod && dataState().mod->folder() == folder) dataState().tables.clear();  // (its tab is not in front: read again when it is)
     } else {
-        shellErrorBox(widen(error), tr(L"Could not change the file"));
+        shellErrorBox(trMessage(error), tr(L"Could not change the file"));
     }
     modFilesRepaint();
 }
@@ -269,7 +269,7 @@ void modFileExtract(const std::string& name) {
         now = std::make_shared<ModFilesState::Shown>();
         now->name = name;
         std::string error;
-        if (!stardraft::ModFolderFiles(shellState().data, gModFiles.folder).read(name, *b, now->mod, error)) return shellErrorBox(widen(error), tr(L"Could not read the file"));
+        if (!stardraft::ModFolderFiles(shellState().data, gModFiles.folder).read(name, *b, now->mod, error)) return shellErrorBox(trMessage(error), tr(L"Could not read the file"));
         now->bytes = b;
     }
     const std::string file = now->name.substr(now->name.find_last_of('\\') + 1);
@@ -581,7 +581,7 @@ public:
         std::string error;
         const bool ok = t.save(text, error);
         // (a failure shows at once: the tab or the program can close next; the rest not in the middle of a change of tab)
-        if (!ok) shellErrorBox(widen(error), tr(L"Could not change the file"));
+        if (!ok) shellErrorBox(trMessage(error), tr(L"Could not change the file"));
         else shellPost([t] { modFileDone(true, {}, t.name, tr(L"Changed ") + widen(t.name), t.folder); });
         return ok;
     }
@@ -733,7 +733,7 @@ private:
             modFileSelect(name), commit();
             std::string error;
             if (ModFileTyped t; t.open(name, error)) typed_ = std::move(t);
-            else return shellErrorBox(widen(error), tr(L"Could not edit the file"));
+            else return shellErrorBox(trMessage(error), tr(L"Could not edit the file"));
             field_.setText(widen(typed_.shown)), field_.model().setCaret(0), field_.setVisible(true), field_.focus();
             return;
         }
@@ -941,7 +941,7 @@ private:
         if (now->picture.images > 1) y = slider(c, x, right, y, tr(L"Image"), s.image, now->picture.images - 1, 0);
         if (now->picture.frames > 1) y = slider(c, x, right, y, tr(L"Frame"), s.frame, now->picture.frames - 1, 1);
         numbersOf_ = now->name;
-        if (!now->error.empty()) return c.text({x, y, right, y + scale(24)}, widen(now->error), kDim, draw::kMiddle | draw::kEllipsis);
+        if (!now->error.empty()) return c.text({x, y, right, y + scale(24)}, trMessage(now->error), kDim, draw::kMiddle | draw::kEllipsis);
         if (stardraft::gameFileKind(e->name) == stardraft::GameFileKind::Sound) {
             const bool plays = modFilePlays(e->name);
             const draw::Rect r{x, y, x + scale(36), y + scale(36)};

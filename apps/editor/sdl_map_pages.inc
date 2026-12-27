@@ -194,7 +194,7 @@ bool sdlPropsApplyAll(MapPropsValues& d) {
     if (!ok) {
         mapLayersResizeFailed();
         // The title and description of the same step stay set; the size and tileset do not.
-        shellWarningBox(tr(L"The map keeps its size and tileset: ") + widen(err), tr(L"Map properties"));  // (the warning icon, as on Windows)
+        shellWarningBox(tr(L"The map keeps its size and tileset: ") + trMessage(err), tr(L"Map properties"));  // (the warning icon, as on Windows)
         return false;
     }
     if (text) d.nameBase = d.nameText, d.descBase = d.descText;
@@ -1054,7 +1054,7 @@ bool sdlApplyResize(const ResizeValues& v, bool fromDialog) {
     const bool taken = fromDialog && resizeCopyHolds(gResizeRecord.preview, ed) && ed.takeScenario(resizeCopy(ed.gameData()), sx, sy);
     if (!taken && !ed.resizeMap(uint16_t(v.w), uint16_t(v.h), ed.era(), v.shiftX, v.shiftY, v.fill, err)) {
         mapLayersResizeFailed();
-        shellWarningBox(tr(L"The map keeps its size: ") + widen(err), fromDialog ? tr(L"Crop or extend map") : tr(L"Resize map"));
+        shellWarningBox(tr(L"The map keeps its size: ") + trMessage(err), fromDialog ? tr(L"Crop or extend map") : tr(L"Resize map"));
         return false;
     }
     gResizeRecord.made = true, gResizeRecord.fromCopy = taken;

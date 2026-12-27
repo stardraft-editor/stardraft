@@ -134,7 +134,7 @@ void remixPoll() {
     gRemixArea.clear();
     invalidateMapView();  // (the bar goes)
     if (!current) return setMessage(tr(L"Remix: stopped. The terrain did not change."));
-    if (!r.ok) return setMessage(tr(L"Could not remix: ") + widen(r.error));
+    if (!r.ok) return setMessage(tr(L"Could not remix: ") + trMessage(r.error));
     Editor& ed = *app.ed;
     mapLayersSync();
     gRemixLastJoined = r.joined;

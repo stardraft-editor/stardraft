@@ -157,7 +157,7 @@ fs::path sdlExportSnapshot(int n) {
     if (findOpenMap(file) >= 0) return shellWarningBox(tr(L"This map is open in another tab. Select another file."), tr(L"Save as new map")), fs::path();
     std::string error;
     ed.setModSaves(cmbwMode());  // (as File > Export map)
-    if (!ed.exportHistory(size_t(n), file, error)) return shellWarningBox(tr(L"Could not export the map: ") + widen(error), tr(L"Save as new map")), fs::path();
+    if (!ed.exportHistory(size_t(n), file, error)) return shellWarningBox(tr(L"Could not export the map: ") + trMessage(error), tr(L"Save as new map")), fs::path();
     setMessage(tr(L"Exported ") + file.filename().wstring());
     return file;
 }

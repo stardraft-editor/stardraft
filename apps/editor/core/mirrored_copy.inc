@@ -83,6 +83,6 @@ void mirroredCopyPoll() {
         setMessage(tr(L"Mirrored tiles: ") + std::to_wstring(result.approximate) + tr(L" approximate, ") + std::to_wstring(result.unmatched) +
                    L" unmatched. Check the preview and terrain joins. Click to paste; Escape cancels.");
     } catch (const std::exception& e) {
-        setMessage(widen(e.what()));
+        setMessage(trMessage(e.what()));
     }
 }

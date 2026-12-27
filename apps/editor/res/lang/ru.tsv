@@ -8888,3 +8888,1577 @@ The image is too large.	Изображение слишком большое.
 Use a PNG, JPEG, BMP or GIF file.	Используйте файл PNG, JPEG, BMP или GIF.
 The transparency of the selected image	Прозрачность выбранного изображения
 Color order	Порядок цветов
+Do	Выполнять
+Before the attack	Перед атакой
+(Town)	(База)
+(then)	(затем)
+(building)	(здание)
+(level)	(уровень)
+(tech)	(технология)
+(kind)	(вид)
+(terran)	(терраны)
+(zerg)	(зерги)
+(protoss)	(протоссы)
+(place)	(место)
+(keep)	(оставить)
+(min)	(минимум)
+(compare)	(сравнение)
+(x)	(x)
+(y)	(y)
+(area)	(зона)
+aise: values and banks	aise: значения и банки
+Bank value {label} in {category}: {mode} {amount}, {block}	Значение банка {label} в {category}: {mode} {amount}, {block}
+Compare or change a bank value. Save the bank keeps the values for the next game.	Сравнивает или меняет значение банка. Сохранение банка хранит значения для следующей игры.
+(mode)	(режим)
+(if at least)	(если не меньше)
+(if at most)	(если не больше)
+(if exactly)	(если ровно)
+(wait until at least)	(ждать, пока не меньше)
+(wait until at most)	(ждать, пока не больше)
+(wait until exactly)	(ждать, пока ровно)
+(call if at least)	(вызвать, если не меньше)
+(call if at most)	(вызвать, если не больше)
+(call if exactly)	(вызвать, если ровно)
+(set to a random number below)	(задать случайное число меньше)
+(amount)	(количество)
+(category)	(категория)
+(label)	(метка)
+Load the bank {file}	Загрузить банк {file}
+Load the bank values from a file. In a multiplayer game, each player has a separate file. Different values drop players from the game.	Загружает значения банка из файла. В сетевой игре у каждого игрока свой файл. При разных значениях игроки выбывают из игры.
+(file)	(файл)
+Save the bank as {file}	Сохранить банк как {file}
+Save the bank values to a file in Documents\\StarCraft\\save.	Сохраняет значения банка в файл в Documents\\StarCraft\\save.
+Deaths of {players}, {units}: {mode} {amount}, {block}	Потери {players}, {units}: {mode} {amount}, {block}
+Compare or change deaths. Map triggers use the same counters.	Сравнивает или меняет потери. Триггеры карты используют те же счётчики.
+(players)	(игроки)
+Kills by {players} of {victims}, {units}: {mode} {amount}, {block}	Убийства игроков {players} у {victims}, {units}: {mode} {amount}, {block}
+Compare or change the aise kill counters for each pair of players.	Сравнивает или меняет счётчики убийств aise для каждой пары игроков.
+(victims)	(жертвы)
+Kills of {players}, {units}: {mode} {amount}, {block}	Убийства {players}, {units}: {mode} {amount}, {block}
+Compare or change the game kill counters.	Сравнивает или меняет счётчики убийств игры.
+{resource} of {players}: {mode} {amount}, {block}	{resource} у {players}: {mode} {amount}, {block}
+Compare or change minerals and gas.	Сравнивает или меняет минералы и газ.
+(Minerals and gas)	(Минералы и газ)
+Supply of {players} ({kind}, {race}, {units}): {mode} {amount}, {block}	Припасы {players} ({kind}, {race}, {units}): {mode} {amount}, {block}
+Compare supply, or change the maximum supply. The unit list applies only to the supply in units.	Сравнивает припасы или меняет их максимум. Список юнитов действует только для припасов в юнитах.
+(provided)	(доступно)
+(used)	(использовано)
+(maximum)	(максимум)
+(in units)	(в юнитах)
+(all races)	(все расы)
+(the race with the most)	(раса с наибольшим числом)
+Game time: {mode} {amount} {unit}, {block}	Время игры: {mode} {amount} {unit}, {block}
+Compare the time since the game started.	Сравнивает время с начала игры.
+(game minutes)	(минут игры)
+{upgrade} of {players}: level {mode} {level}, {block}	{upgrade} у {players}: уровень {mode} {level}, {block}
+Compare or change an upgrade level.	Сравнивает или меняет уровень улучшения.
+{tech} of {players}: {mode} {level}, {block}	{tech} у {players}: {mode} {level}, {block}
+Compare or change the research state of a technology: 1 is researched, 0 is not.	Сравнивает или меняет состояние исследования технологии: 1 — исследована, 0 — нет.
+{tech} is available for {players}: {mode} {level}, {block}	{tech} доступна для {players}: {mode} {level}, {block}
+Compare or change the availability of a technology: 1 is available, 0 is not.	Сравнивает или меняет доступность технологии: 1 — доступна, 0 — нет.
+{unit} is available for {players}: {mode} {state}, {block}	{unit} доступен для {players}: {mode} {state}, {block}
+Compare or change the availability of a unit.	Сравнивает или меняет доступность юнита.
+(state)	(состояние)
+aise: units	aise: юниты
+{players} brings {units} to {place} (and {radius} pixels around): {mode} {amount}, {block}	{players} приводит {units} в {place} (и {radius} пикселей вокруг): {mode} {amount}, {block}
+Compare the number of units at a place.	Сравнивает число юнитов в месте.
+(radius)	(радиус)
+Order {order} to {count} {units} at {place} (and {radius} pixels around), target {target} (and {target_radius} pixels around), {target_units}, {options}	Приказ {order} для {count} {units} в {place} (и {radius} пикселей вокруг), цель {target} (и {target_radius} пикселей вокруг), {target_units}, {options}
+Give an order from orders.dat to units of the script player.	Даёт приказ из orders.dat юнитам игрока скрипта.
+(target)	(цель)
+(target_radius)	(радиус цели)
+(target_units)	(юниты цели)
+(options)	(параметры)
+(at the point)	(по точке)
+(at each unit)	(по каждому юниту)
+(at one unit)	(по одному юниту)
+(at one enemy)	(по одному врагу)
+Idle order {order}, every {rate} frames, {count} at a time: {units}, within {radius} pixels of {target_units}, priority {priority}, {options}	Приказ бездействия {order}, каждые {rate} кадров, по {count}: {units}, в пределах {radius} пикселей от {target_units}, приоритет {priority}, {options}
+AI units use this order, such as a spell, when a target is near. Remove the order to stop it.	Юниты ИИ используют этот приказ, например заклинание, когда цель рядом. Чтобы остановить, уберите приказ.
+(rate)	(интервал)
+(not at enemies)	(не по врагам)
+(at enemies and its own units)	(по врагам и своим юнитам)
+(at enemies and allies)	(по врагам и союзникам)
+(at enemies, cloaked ones too)	(по врагам, и невидимым)
+(at enemies in combat)	(по врагам в бою)
+(at enemies when it dies)	(по врагам при гибели)
+Load {count} {units} into each of {bunkers} {bunker} at {place} (and {radius} pixels around), priority {priority}	Посадить {count} {units} в каждый из {bunkers} {bunker} в {place} (и {radius} пикселей вокруг), приоритет {priority}
+Keep units in the bunkers at a place.	Держит юниты в бункерах в этом месте.
+(bunker)	(бункер)
+(bunkers)	(бункеры)
+Guard {place} with {count} {unit}, rebuilt {deaths} times, priority {priority}	Охранять {place} силами {count} {unit}, восстановить {deaths} раз, приоритет {priority}
+Keep guards at a place. The AI replaces dead guards.	Держит охрану в этом месте. ИИ заменяет погибших.
+(deaths)	(потери)
+(any number of)	(любое число)
+Defense, {kind}: {count} {unit}, {from} units against {against} units	Оборона, {kind}: {count} {unit}, {from} юниты против: {against} юниты
+Set the game defense lists in one command. Units above 255 are allowed.	Задаёт списки обороны игры одной командой. Юниты выше 255 разрешены.
+(build)	(строить)
+(use)	(использовать)
+(from)	(от)
+(against)	(против)
+Add {low} to {high} {unit} to the attack	Добавить от {low} до {high} {unit} в атаку
+attack_add with a random count.	attack_add со случайным числом.
+(low)	(от)
+(high)	(до)
+Replace {first} with {second}	Заменить {first} на {second}
+All later requests for the first unit build the second unit.	Все последующие запросы первого юнита создают второй.
+aise: towns	aise: базы
+Base layout, {mode}: {count} {unit} at {place} (and {radius} pixels around), town {town}, priority {priority}	План базы, {mode}: {count} {unit} в {place} (и {radius} пикселей вокруг), база {town}, приоритет {priority}
+Set the place for town buildings of this type.	Задаёт место для зданий базы этого типа.
+(remove)	(убрать)
+(town)	(база)
+(this town)	(эта база)
+The town builds {units} at {place}, {options}	База строит {units} в {place}, {options}
+Set the exact place for a town building. Options: 0, or 2147483648 to remove the place.	Задаёт точное место здания базы. Параметры: 0 или 2147483648, чтобы убрать место.
+Queue {count} {unit} in {factory}, {scope}, town {town}, at {place} (and {radius} pixels around), priority {priority}	Поставить в очередь {count} {unit} в {factory}, {scope}, база {town}, в {place} (и {radius} пикселей вокруг), приоритет {priority}
+Train units in selected buildings.	Производит юниты в выбранных зданиях.
+(factory)	(производство)
+(scope)	(область)
+(in the town)	(на базе)
+(anywhere)	(где угодно)
+This town is town {number}	Эта база — база {number}
+Set the town number for the other town commands. 255 is not allowed.	Задаёт номер базы для других команд базы. 255 нельзя.
+Remove {count} {units} from the requests of town {town}	Убрать {count} {units} из запросов базы {town}
+Remove build requests.	Убирает запросы строительства.
+Limit town {town} to {count} {unit}	Ограничить базу {town}: {count} {unit}
+Limit a building in one town.	Ограничивает число зданий на одной базе.
+Limit this town to {count} workers	Ограничить эту базу: {count} рабочих
+Limit the workers of the script town.	Ограничивает число рабочих базы скрипта.
+(the usual number of)	(обычное число)
+aise: flow and game	aise: ход скрипта и игра
+Attack: gather at {place}, then go to {target}	Атака: собраться в {place}, затем идти в {target}
+attack_prepare with selected places.	attack_prepare с выбранными местами.
+Attack: gather at x {x_unit} {x_player}, y {y_unit} {y_player}, go to x {tx_unit} {tx_player}, y {ty_unit} {ty_player}	Атака: собраться в x {x_unit} {x_player}, y {y_unit} {y_player}, идти в x {tx_unit} {tx_player}, y {ty_unit} {ty_player}
+attack_to with places from death counters. Each number uses a unit and a player (0 is Player 1).	attack_to с местами из счётчиков потерь. Каждое число использует юнит и игрока (0 — Игрок 1).
+(x_unit)	(юнит x)
+(x_player)	(игрок x)
+(y_unit)	(юнит y)
+(y_player)	(игрок y)
+(tx_unit)	(юнит x цели)
+(tx_player)	(игрок x цели)
+(ty_unit)	(юнит y цели)
+(ty_player)	(игрок y цели)
+End attacks after {frames} frames	Завершать атаки через {frames} кадров
+The attack units are free after this time.	После этого времени юниты атаки свободны.
+If the AI attacks, go to {block}	Если ИИ атакует, перейти к {block}
+Go to the block during an attack.	Переходит к блоку во время атаки.
+The AI {mode}, {block}	ИИ: {mode}, {block}
+Check for an active attack.	Проверяет, идёт ли атака.
+(if it attacks)	(если атакует)
+(if it does not attack)	(если не атакует)
+(waits until it attacks)	(ждать, пока не атакует)
+(waits while it attacks)	(ждать, пока атакует)
+(call if it attacks)	(вызвать, если атакует)
+(call if it does not attack)	(вызвать, если не атакует)
+Defend: {mode}	Обороняться: {mode}
+Set when the AI acts as under attack.	Задаёт, когда ИИ ведёт себя так, будто его атакуют.
+(as the game)	(как в игре)
+AI setting: {setting}	Настройка ИИ: {setting}
+Change an AI setting. The target priority settings affect all players.	Меняет настройку ИИ. Настройки приоритета целей действуют на всех игроков.
+(setting)	(настройка)
+(wait for resources)	(ждать ресурсы)
+(do not wait for resources)	(не ждать ресурсы)
+(build gas)	(строить газ)
+(do not build gas)	(не строить газ)
+(attack back)	(отвечать на атаку)
+(do not attack back)	(не отвечать на атаку)
+(attack disabled units)	(атаковать обездвиженные юниты)
+(do not attack disabled units)	(не атаковать обездвиженные юниты)
+(attack spellcasters first)	(сначала атаковать заклинателей)
+(do not attack spellcasters first)	(не атаковать сначала заклинателей)
+(attack units with acid spores first)	(сначала атаковать юниты с кислотными спорами)
+(do not attack units with acid spores first)	(не атаковать сначала юниты с кислотными спорами)
+(attack Carriers first)	(сначала атаковать Carrier)
+(do not attack Carriers first)	(не атаковать сначала Carrier)
+End the campaign AI	Завершить ИИ кампании
+Undo start_campaign.	Отменяет start_campaign.
+Start a script at {block} for {player}, at {place} (and {radius} pixels around), town {town}, resource area {area}	Запустить скрипт с {block} для {player}, в {place} (и {radius} пикселей вокруг), база {town}, зона ресурсов {area}
+Start a thread for this or another player.	Запускает поток для этого или другого игрока.
+(this player)	(этот игрок)
+(none)	(нет)
+(this one)	(эта)
+With chance {chance}/256, run {block} and return	С шансом {chance}/256 выполнить {block} и вернуться
+call with a chance of N in 256.	call с шансом N из 256.
+Wait {low} to {high} frames	Ждать от {low} до {high} кадров
+Wait a random time.	Ждёт случайное время.
+Show {place} (and {radius} pixels around) to {players} for {time} frames, {kind}	Показать {place} (и {radius} пикселей вокруг) для {players} на {time} кадров, {kind}
+Reveal a map area.	Открывает участок карты.
+(as explored)	(как разведанное)
+(as seen)	(как видимое)
+Show text {text}	Показать текст {text}
+Show text on the screen.	Показывает текст на экране.
+Name this thread {text}	Назвать этот поток {text}
+Set the thread name in aise messages.	Задаёт имя потока в сообщениях aise.
+Debug: {text}	Отладка: {text}
+An aise debug command.	Команда отладки aise.
+Save the game as {file}, keep {count}	Сохранить игру как {file}, хранить {count}
+Save a single-player game. Above this count, the oldest file is deleted.	Сохраняет одиночную игру. Сверх этого числа удаляется самый старый файл.
+aise: old	aise: старые
+If the player name is {name}, go to {block}	Если имя игрока {name}, перейти к {block}
+This command does nothing in Remastered.	Эта команда ничего не делает в Remastered.
+Base layout, {mode}: {count} {unit} at {place} (and {radius} pixels around), town {town}	План базы, {mode}: {count} {unit} в {place} (и {radius} пикселей вокруг), база {town}
+An older base_layout, with no priority.	Старая base_layout, без приоритета.
+Ping the minimap at ({x}, {y}), color {color}	Сигнал на миникарте в ({x}, {y}), цвет {color}
+(color)	(цвет)
+Remove the creep at {place} (and {radius} pixels around)	Убрать слизь в {place} (и {radius} пикселей вокруг)
+An older bank_data.	Старая bank_data.
+Name {unit} of {players} at {place} (and {radius} pixels around) {text}, {mode}	Назвать {unit} игроков {players} в {place} (и {radius} пикселей вокруг) {text}, {mode}
+Lift {count} {unit} at {place} (and {radius} pixels around) and land at {target} (and {target_radius} pixels around), town {town}, new town {target_town}, below {hp}% hit points return	Поднять {count} {unit} в {place} (и {radius} пикселей вокруг) и посадить в {target} (и {target_radius} пикселей вокруг), база {town}, новая база {target_town}, вернуться при здоровье ниже {hp}%
+(target_town)	(новая база)
+(hp)	(очки здоровья)
+Command A3 with {block}	Команда A3 с {block}
+aise reads this command and does nothing with it.	aise читает эту команду и ничего с ней не делает.
+Unknown command	Неизвестная команда
+If deaths of {players}, {units} {mode} {amount}	Если потери {players}, {units} {mode} {amount}
+(is at least)	(не меньше)
+(is at most)	(не больше)
+(is exactly)	(ровно)
+If the AI attacks	Если ИИ атакует
+If {players} brings {units} to {place} (and {radius} pixels around), {mode} {amount}	Если {players} приводит {units} в {place} (и {radius} пикселей вокруг), {mode} {amount}
+If kills by {players} of {victims}, {units} {mode} {amount}	Если убийства игроков {players} у {victims}, {units} {mode} {amount}
+If the level of {upgrade} for {players} {mode} {level}	Если уровень {upgrade} у {players} {mode} {level}
+If {tech} is researched for {players}: {mode} {level}	Если {tech} исследована у {players}: {mode} {level}
+If supply of {players} ({kind}, {race}, {units}) {mode} {amount}	Если припасы {players} ({kind}, {race}, {units}) {mode} {amount}
+If the game time {mode} {amount} {unit}	Если время игры {mode} {amount} {unit}
+If {resource} of {players} {mode} {amount}	Если {resource} у {players} {mode} {amount}
+If {unit} is available for {players}: {mode} {state}	Если {unit} доступен для {players}: {mode} {state}
+If {tech} is available for {players}: {mode} {level}	Если {tech} доступна для {players}: {mode} {level}
+If the bank value {label} in {category} {mode} {amount}	Если значение банка {label} в {category} {mode} {amount}
+If kills of {players}, {units} {mode} {amount}	Если убийства {players}, {units} {mode} {amount}
+(enemies)	(враги)
+(allies)	(союзники)
+Terran attack every 90 seconds	Атака терранов каждые 90 секунд
+Zerg attack every 90 seconds	Атака зергов каждые 90 секунд
+Protoss attack every 90 seconds	Атака протоссов каждые 90 секунд
+Terran bio army	Армия терранов: пехота
+Terran mech army	Армия терранов: техника
+Terran air army	Армия терранов: авиация
+Zerg Hydralisk army	Армия зергов: Hydralisk
+Zerg Mutalisk army	Армия зергов: Mutalisk
+Protoss Gateway army	Армия протоссов: Gateway
+Protoss air army	Армия протоссов: авиация
+Nuke here	Ядерный удар здесь
+Recall here	Recall сюда
+Recall, then nuke here	Recall, затем ядерный удар здесь
+Nuke here every 3 minutes	Ядерный удар здесь каждые 3 минуты
+Harass here	Беспокоить здесь
+Defend here	Оборонять здесь
+Disruption Web here	Disruption Web здесь
+Shortest time	Наименьшее время
+Longest time	Наибольшее время
+If {condition}	Если {condition}
+When the condition is true, the blocks in Then run. Else the blocks in Else run. Then the script goes on after the If.	Когда условие истинно, выполняются блоки в «Затем». Иначе выполняются блоки в «Иначе». Затем скрипт продолжается после «Если».
+No: the condition is checked once, when the script gets to the If.	Нет: условие проверяется один раз, когда скрипт доходит до «Если».
+An If does not wait until the condition is true. To wait, put the If in a Repeat with a Wait.	«Если» не ждёт, пока условие станет истинным. Чтобы ждать, поместите «Если» в «Повтор» с «Паузой».
+Runs the blocks in Do again and again.	Выполняет блоки в «Делать» снова и снова.
+Only by the blocks in it. The blocks after the Repeat never run.	Только из-за блоков внутри. Блоки после «Повтора» никогда не выполняются.
+Put a Wait in it (in each list of an If or By enemy race in it). Without a Wait, the AI never lets the game go on.	Поместите в него «Паузу» (в каждый список «Если» или «По расе врага» внутри). Без «Паузы» ИИ не даёт игре идти дальше.
+Repeat every	Повторять каждые
+Repeat every {time}	Повторять каждые {time}
+Runs the blocks in Do, waits for the time, and runs them again.	Выполняет блоки в «Делать», ждёт заданное время и выполняет их снова.
+Yes: for the time after each run. The blocks after it never run.	Да: заданное время после каждого выполнения. Блоки после него никогда не выполняются.
+To run other blocks at the same time, put this block in an In parallel block.	Чтобы другие блоки выполнялись одновременно, поместите этот блок в блок «Параллельно».
+In parallel	Параллельно
+Runs the blocks in Do as a new thread of the script. The blocks after this one run at the same time.	Выполняет блоки в «Делать» как новый поток скрипта. Блоки после этого выполняются одновременно с ним.
+No: the script goes on with the next block at once.	Нет: скрипт сразу переходит к следующему блоку.
+The new thread ends after its last block. The game has room for about 100 threads.	Новый поток завершается после последнего блока. В игре есть место примерно для 100 потоков.
+By enemy race	По расе врага
+Runs the blocks of the enemy's race: Terran, Zerg or Protoss. Then the script goes on after this block.	Выполняет блоки для расы врага: Терраны, зерги или протоссы. Затем скрипт продолжается после этого блока.
+No: the script goes on at once.	Нет: скрипт сразу идёт дальше.
+Attack with	Атаковать силами
+Clears the attack group, adds the units in Units, and starts to train and gather them. It runs Before the attack (for example a Wait), then the AI attacks.	Очищает группу атаки, добавляет юнитов из «Юниты» и начинает обучать и собирать их. Выполняется «Перед атакой» (например, «Пауза»), затем ИИ атакует.
+Yes: until the group is ready and attacks. A Wait in Before the attack waits too.	Да: пока группа не будет готова и не атакует. «Пауза» в «Перед атакой» тоже ждёт.
+An attack has at most 64 units. When the AI can never train the units, the script stops here for ever. Do not start it in the first 16 frames of the game.	В атаке не больше 64 юнитов. Если ИИ никогда не сможет обучить юнитов, скрипт останется здесь навсегда. Не запускайте её в первые 16 кадров игры.
+Start town	Запуск базы
+The usual start of a town script: it waits 1 frame, starts the town, stops the default build, sets the default defense force to 0 and waits 1 frame.	Обычное начало скрипта базы: ждёт 1 кадр, запускает базу, останавливает производство по умолчанию, задаёт силу обороны по умолчанию 0 и ждёт 1 кадр.
+Yes: 2 frames in all.	Да: всего 2 кадра.
+Run the script with Run AI script at location, with a location over the computer's base (Needs a location: Yes). The town's center is the location's center.	Запускайте скрипт через «Запустить скрипт ИИ в локации» с местом над базой компьютера (Нужно место: Да). Центр базы — это центр места.
+Label {name}	Метка {name}
+Gives a name to this place in the script. The jump commands (Go to, Run and come back, ...) go to it.	Даёт имя этому месту скрипта. Команды перехода («Перейти к», «Выполнить и вернуться», ...) ведут к ней.
+No: it does nothing when the script gets to it.	Нет: она ничего не делает, когда скрипт до неё доходит.
+Build step	Шаг постройки
+Build {count} {unit} in this town, priority {priority}, then {then}	Построить {count} {unit} на этой базе, приоритет {priority}, затем {then}
+Adds a request to the town: build the unit until the town has that count. Then, by its last value, the script waits until they have started, waits until they are done, or continues.	Добавляет запрос базе: строить юнита, пока у базы не будет этого числа. Затем, по последнему значению, скрипт ждёт начала, ждёт завершения или продолжается.
+By its Then value: until that count has started, until that count is finished, or no (continue). The build request itself does not hold the script.	По значению [then]: пока это число не начато, пока не завершено, или нет («Продолжить»). Сам запрос на постройку не задерживает скрипт.
+Each Build step adds its own request. Requests do not replace each other and do not add up: steps of 1 and 2 Gateways give 2 Gateways. The request stays, so the town builds a lost unit again. A wait counts all of the town's units of that type, not one request. When the town can never build them, a wait stops the script here for ever.	Каждый «Шаг постройки» добавляет свой запрос. Запросы не заменяют друг друга и не складываются: шаги на 1 и 2 Gateway дают 2 Gateway. Запрос остаётся, поэтому база снова строит потерянного юнита. Ожидание считает всех юнитов этого типа у базы, а не один запрос. Если база никогда не сможет их построить, ожидание остановит скрипт здесь навсегда.
+Build order	Порядок постройки
+Runs its Build steps and other blocks in order.	Выполняет свои «Шаги постройки» и другие блоки по порядку.
+Only by the blocks in it: a Build step that waits holds the next step until its units have started or are done.	Только из-за блоков внутри: «Шаг постройки» с ожиданием держит следующий шаг, пока его юниты не начаты или не готовы.
+A Build step with Continue does not hold the next step: the town gets all of those requests at once.	«Шаг постройки» с «Продолжить» не держит следующий: база получает все эти запросы сразу.
+Flow	Ход скрипта
+Go to {block}	Перейти к {block}
+The script goes on at the block. The lines after this one do not run.	Скрипт продолжается с этого блока. Строки после этой не выполняются.
+No: the script goes on at the block at once.	Нет: скрипт сразу продолжается с этого блока.
+A Go to back to an earlier place makes a loop. Put a Wait in each loop: a loop that never waits stops the game.	«Перейти к» на более раннее место создаёт цикл. Ставьте «Паузу» в каждый цикл: цикл без ожидания останавливает игру.
+If it has no {unit}, go to {block}	Если нет {unit}, перейти к {block}
+When the player has no unit of that type in any town, the script goes on at the block. Else it goes on with the next line.	Если у игрока ни на одной базе нет юнита этого типа, скрипт продолжается с блока. Иначе он идёт к следующей строке.
+Wait {time}	Ждать {time}
+The script stops on this line for the time, then goes on with the next line.	Скрипт стоит на этой строке заданное время, затем идёт к следующей.
+Yes: until the time is over.	Да: пока не пройдёт время.
+Each loop needs a Wait with a time of 1 or more. Without one, the AI never lets the game go on.	Каждому циклу нужна «Пауза» со временем 1 или больше. Без неё ИИ не даёт игре идти дальше.
+Start the town	Запустить базу
+Starts the town: the AI gets workers, mines and builds what the town's requests ask for.	Запускает базу: ИИ получает рабочих, добывает ресурсы и строит то, что просят запросы базы.
+Run the script with Run AI script at location, with a location over the computer's base. The town's center is the location's center. The build, upgrade and research requests after it go to this town.	Запускайте скрипт через «Запустить скрипт ИИ в локации» с местом над базой компьютера. Центр базы — это центр места. Запросы на постройку, улучшения и исследования после этого идут этой базе.
+Start the area town	Запустить базу области
+Starts the town of an area town (an expansion), like Start the town.	Запускает базу области (экспанд), как «Запустить базу».
+Expand {number}, with {block}	Экспанд {number}, с {block}
+When the player has that number of towns or fewer, it starts a new town at an expansion. The block runs as a new thread: the new town's script.	Когда у игрока столько баз или меньше, запускается новая база на экспанде. Блок выполняется как новый поток: скрипт новой базы.
+Nothing happens when no place is found. Nothing happens when the player has 5000 minerals and 3000 gas or more, except in a campaign AI.	Если место не найдено, ничего не происходит. Ничего не происходит, если у игрока 5000 минералов и 3000 газа или больше, кроме ИИ кампании.
+Build and research	Постройка и исследования
+Build {count} {building}, priority {priority}	Построить {count} {building}, приоритет {priority}
+Adds a request to the town: build the building until the town has that count. The request stays: when one is lost later, the town builds it again.	Добавляет запрос базе: строить здание, пока у базы не будет этого числа. Запрос остаётся: если позже здание потеряно, база строит его снова.
+No: the script goes on at once. Add Wait for [count] [building] after it to wait.	Нет: скрипт сразу идёт дальше. Чтобы ждать, добавьте после неё «Ждать [count] [building]».
+Each Build adds its own request. Requests do not replace each other and do not add up: Build 1 Gateway and Build 2 Gateway give 2 Gateways. No command removes a request. The town has room for 100 requests: when it is full, a new request does nothing. Use it after Start the town.	Каждое «Построить» добавляет свой запрос. Запросы не заменяют друг друга и не складываются: «Построить 1 Gateway» и «Построить 2 Gateway» дают 2 Gateway. Ни одна команда не удаляет запрос. У базы место для 100 запросов: когда оно занято, новый запрос ничего не делает. Используйте после «Запустить базу».
+Upgrade {upgrade} to level {level}, priority {priority}	Улучшить {upgrade} до уровня {level}, приоритет {priority}
+Adds a request to the town: research the upgrade up to the level. The request is met at that level.	Добавляет запрос базе: исследовать улучшение до этого уровня. Запрос выполнен на этом уровне.
+Each Upgrade adds its own request. The town has room for 100 requests. The town needs the building that researches the upgrade. In a campaign AI, each request in the same moment gets a priority 1 lower than the one before it.	Каждое «Улучшить» добавляет свой запрос. У базы место для 100 запросов. Базе нужно здание, которое исследует улучшение. В ИИ кампании каждый запрос того же момента получает приоритет на 1 ниже предыдущего.
+Research {tech}, priority {priority}	Исследовать {tech}, приоритет {priority}
+Adds a request to the town: research the technology. The request is met when the research is done or in progress.	Добавляет запрос базе: исследовать технологию. Запрос выполнен, когда исследование завершено или идёт.
+Each Research adds its own request. The town has room for 100 requests. The town needs the building that researches the technology. In a campaign AI, each request in the same moment gets a priority 1 lower than the one before it.	Каждое «Исследовать» добавляет свой запрос. У базы место для 100 запросов. Базе нужно здание, которое исследует технологию. В ИИ кампании каждый запрос того же момента получает приоритет на 1 ниже предыдущего.
+Wait for {count} {building}	Ждать {count} {building}
+The script stops until the town has that count of the building, finished. All of the town's units of that type count, not only the ones of one request.	Скрипт стоит, пока у базы не будет столько готовых зданий. Считаются все юниты этого типа у базы, а не только из одного запроса.
+Yes: until the town has that count finished. While it has too few, it checks again every 30 frames.	Да: пока у базы не будет столько готовых. Пока их мало, проверка повторяется каждые 30 кадров.
+It does not ask for a build: put Build before it. When the town can never build them (no requirements, no money), the script stops here for ever.	Она не просит строить: поставьте перед ней «Построить». Если база никогда не сможет их построить (нет требований, нет денег), скрипт останется здесь навсегда.
+Wait for {count} {unit} started	Ждать начала {count} {unit}
+The script stops until the town has that count of the unit, started. Finished ones, ones under construction and queued ones count.	Скрипт стоит, пока база не начнёт столько юнитов. Считаются готовые, строящиеся и стоящие в очереди.
+Yes: until that count has started. While it has too few, it checks again every 30 frames.	Да: пока это число не начато. Пока их мало, проверка повторяется каждые 30 кадров.
+It does not ask for a build: put Build before it. When the town can never start them, the script stops here for ever.	Она не просит строить: поставьте перед ней «Построить». Если база никогда не сможет их начать, скрипт останется здесь навсегда.
+Clear the attack group	Очистить группу атаки
+Clears the attack group, so that a new attack can start.	Очищает группу атаки, чтобы можно было начать новую атаку.
+Add {count} {unit} to the attack	Добавить {count} {unit} в атаку
+Adds units to the attack group. The AI trains the ones it does not have.	Добавляет юнитов в группу атаки. Недостающих ИИ обучает.
+An attack has at most 64 units. Clear the attack group before you add the units of a new attack.	В атаке не больше 64 юнитов. Очищайте группу атаки перед добавлением юнитов новой атаки.
+Prepare the attack	Подготовить атаку
+Starts the attack: the AI trains and gathers the attack group, then attacks.	Начинает атаку: ИИ обучает и собирает группу атаки, затем атакует.
+Do not use it in the first 16 frames of the game. Add units to the attack before it.	Не используйте в первые 16 кадров игры. Добавьте юнитов в атаку до неё.
+The AI trains and gathers the attack group, then attacks.	ИИ обучает и собирает группу атаки, затем атакует.
+Yes: until the attack is under way (the group has a target and stops gathering). It checks again every 30 frames.	Да: пока атака не началась (у группы есть цель, и она перестала собираться). Проверка повторяется каждые 30 кадров.
+While the attack is held, it waits too. When the AI can never train the units, the script stops here for ever.	Пока атака придержана, она тоже ждёт. Если ИИ никогда не сможет обучить юнитов, скрипт останется здесь навсегда.
+Defense	Оборона
+Wait for a defense unit	Ждать защитника
+The script stops until the AI trains a unit from the defense build lists.	Скрипт стоит, пока ИИ не обучит юнита из списков производства обороны.
+Yes: until the AI trains a defense unit.	Да: пока ИИ не обучит защитника.
+With empty defense build lists, the script can stop here for ever.	Если списки производства обороны пусты, скрипт может остаться здесь навсегда.
+Defend the regions around the base	Защищать регионы вокруг базы
+Marks the regions around the defended regions for defense. With a default defense force above 0, the AI also trains defense units for them.	Отмечает для обороны регионы вокруг защищаемых. Если сила обороны по умолчанию больше 0, ИИ также обучает для них защитников.
+Build Bunkers	Построить Bunker
+The town builds up to 3 Bunkers around the base.	База строит вокруг себя до 3 Bunker.
+Terran only. Use it after Start the town.	Только терраны. Используйте после «Запустить базу».
+Wait for the Bunkers	Ждать Bunker
+The script stops until the Bunkers of Build Bunkers are done.	Скрипт стоит, пока не готовы Bunker из «Построить Bunker».
+Yes: until the Bunkers are done.	Да: пока Bunker не готовы.
+Use it after Build Bunkers.	Используйте после «Построить Bunker».
+Defense against ground attacks on ground: build {count} {unit}	Оборона от наземных атак по земле: создать {count} {unit}
+Adds units that the AI trains to defend its ground units from enemy ground units.	Добавляет юнитов, которых ИИ обучает для защиты своих наземных юнитов от наземных юнитов врага.
+Defense against air attacks on ground: build {count} {unit}	Оборона от воздушных атак по земле: создать {count} {unit}
+Adds units that the AI trains to defend its ground units from enemy air units.	Добавляет юнитов, которых ИИ обучает для защиты своих наземных юнитов от воздушных юнитов врага.
+Defense against ground attacks on air: build {count} {unit}	Оборона от наземных атак по воздуху: создать {count} {unit}
+Adds units that the AI trains to defend its air units from enemy ground units.	Добавляет юнитов, которых ИИ обучает для защиты своих воздушных юнитов от наземных юнитов врага.
+Defense against air attacks on air: build {count} {unit}	Оборона от воздушных атак по воздуху: создать {count} {unit}
+Adds units that the AI trains to defend its air units from enemy air units.	Добавляет юнитов, которых ИИ обучает для защиты своих воздушных юнитов от воздушных юнитов врага.
+Defense against ground attacks on ground: use {count} {unit}	Оборона от наземных атак по земле: использовать {count} {unit}
+Adds units that the AI sends when enemy ground units attack its ground units.	Добавляет юнитов, которых ИИ посылает, когда наземные юниты врага атакуют его наземных юнитов.
+Defense against air attacks on ground: use {count} {unit}	Оборона от воздушных атак по земле: использовать {count} {unit}
+Adds units that the AI sends when enemy air units attack its ground units.	Добавляет юнитов, которых ИИ посылает, когда воздушные юниты врага атакуют его наземных юнитов.
+Defense against ground attacks on air: use {count} {unit}	Оборона от наземных атак по воздуху: использовать {count} {unit}
+Adds units that the AI sends when enemy ground units attack its air units.	Добавляет юнитов, которых ИИ посылает, когда наземные юниты врага атакуют его воздушных юнитов.
+Defense against air attacks on air: use {count} {unit}	Оборона от воздушных атак по воздуху: использовать {count} {unit}
+Adds units that the AI sends when enemy air units attack its air units.	Добавляет юнитов, которых ИИ посылает, когда воздушные юниты врага атакуют его воздушных юнитов.
+Clear the defense against ground attacks on ground	Очистить оборону от наземных атак по земле
+Clears the defense lists for enemy ground units that attack the AI's ground units.	Очищает списки обороны от наземных юнитов врага, атакующих наземных юнитов ИИ.
+Clear the defense against air attacks on ground	Очистить оборону от воздушных атак по земле
+Clears the defense lists for enemy air units that attack the AI's ground units.	Очищает списки обороны от воздушных юнитов врага, атакующих наземных юнитов ИИ.
+Clear the defense against ground attacks on air	Очистить оборону от наземных атак по воздуху
+Clears the defense lists for enemy ground units that attack the AI's air units.	Очищает списки обороны от наземных юнитов врага, атакующих воздушных юнитов ИИ.
+Clear the defense against air attacks on air	Очистить оборону от воздушных атак по воздуху
+Clears the defense lists for enemy air units that attack the AI's air units.	Очищает списки обороны от воздушных юнитов врага, атакующих воздушных юнитов ИИ.
+Send all units to attack ({kind})	Отправить всех юнитов в атаку ({kind})
+Sends all of the AI's units to attack the enemy.	Отправляет всех юнитов ИИ атаковать врага.
+All units go, also the units that defend the base.	Идут все юниты, даже защитники базы.
+At the location	В локации
+Players at the location become enemies	Игроки в локации становятся врагами
+The players that have units at the location become enemies of the AI.	Игроки, чьи юниты стоят в этом месте, становятся врагами ИИ.
+Works only in a script that a trigger runs with Run AI script at location.	Работает только в скрипте, который триггер запускает через «Запустить скрипт ИИ в локации».
+Players at the location become allies	Игроки в локации становятся союзниками
+The players that have units at the location become allies of the AI.	Игроки, чьи юниты стоят в этом месте, становятся союзниками ИИ.
+Default defense force {number}	Сила обороны по умолчанию {number}
+Sets the default defense force for the regions that the AI defends.	Задаёт силу обороны по умолчанию для регионов, которые защищает ИИ.
+Stop the default build	Остановить производство по умолчанию
+Stops the default build: the AI trains only what the script asks for.	Останавливает производство по умолчанию: ИИ обучает только то, что просит скрипт.
+Ends this thread of the script. Other threads go on.	Завершает этот поток скрипта. Другие потоки продолжаются.
+No: the thread ends here.	Нет: поток здесь завершается.
+The lines after it do not run, unless a jump goes to them.	Строки после неё не выполняются, если к ним не ведёт переход.
+Become rescuable	Стать спасаемым
+The AI becomes a rescuable, passive player.	ИИ становится пассивным игроком, которого можно спасти.
+Move the Dark Templar to the location	Переместить Dark Templar в локацию
+Moves all Dark Templar of the AI to the location.	Перемещает всех Dark Templar ИИ в это место.
+Works only in a script that a trigger runs with Run AI script at location. The game can crash when a Dark Templar is in training.	Работает только в скрипте, который триггер запускает через «Запустить скрипт ИИ в локации». Игра может упасть, если Dark Templar ещё обучается.
+Show {text}, then go to {block}	Показать {text}, затем перейти к {block}
+Shows the text, then the script goes on at the block.	Показывает текст, затем скрипт продолжается с блока.
+The lines after it do not run.	Строки после неё не выполняются.
+Stop the game with an error	Остановить игру с ошибкой
+Stops the game with the error "Illegal AI script executed".	Останавливает игру с ошибкой "Illegal AI script executed".
+No: the game ends.	Нет: игра заканчивается.
+The game stops for all players.	Игра останавливается у всех игроков.
+Units at the location enter Bunkers	Юниты в локации входят в Bunker
+The AI's infantry at the location go into Bunkers at the location.	Пехота ИИ в этом месте входит в Bunker в нём.
+Defend the location's region	Защищать регион локации
+The AI defends the region of the location.	ИИ защищает регион этого места.
+Works only in a script that a trigger runs with Run AI script at location. When enemy units are in the region already, nothing happens.	Работает только в скрипте, который триггер запускает через «Запустить скрипт ИИ в локации». Если в регионе уже есть юниты врага, ничего не происходит.
+Stop managing transports	Прекратить управлять транспортами
+The AI stops managing transports until Manage transports.	ИИ перестаёт управлять транспортами до «Управлять транспортами».
+Manage transports	Управлять транспортами
+The AI makes and uses transports, for drops and expansions.	ИИ строит и использует транспорты для высадок и экспандов.
+Set the number of transports with At most [count] [unit].	Задайте число транспортов через «Не больше [count] [unit]».
+Launch a nuke every {minutes} minutes	Запускать ядерную бомбу каждые {minutes} минут
+The AI launches a nuke every N minutes.	ИИ запускает ядерную бомбу каждые N минут.
+The AI needs a Ghost and a Nuclear Silo with a nuke.	ИИ нужны Ghost и Nuclear Silo с ядерной бомбой.
+Max force {number} for each defended region	Наибольшая сила {number} на каждый защищаемый регион
+Sets the largest force that the AI sends to defend each region.	Задаёт наибольшую силу, которую ИИ посылает защищать каждый регион.
+Clear the combat data	Очистить данные о боях
+Clears the AI's data about past fights.	Очищает данные ИИ о прошлых боях.
+With chance {chance}/256, go to {block}	С шансом {chance}/256 перейти к {block}
+The script goes on at the block by chance. Else it goes on with the next line.	Скрипт продолжается с блока по воле случая. Иначе он идёт к следующей строке.
+After {minutes} minutes, go to {block}	После {minutes} минут перейти к {block}
+When the game time is at least N minutes, the script goes on at the block. Else it goes on with the next line.	Когда идёт не меньше N минут игры, скрипт продолжается с блока. Иначе он идёт к следующей строке.
+No: the time is checked once, when the script gets to this line.	Нет: время проверяется один раз, когда скрипт доходит до этой строки.
+It does not wait for the time. To wait for it, put it in a loop with a Wait.	Она не ждёт этого времени. Чтобы ждать, поместите её в цикл с «Паузой».
+Supply buildings at the cap only	Здания припасов только при достижении лимита
+The town builds supply buildings only when the AI is at its supply limit.	База строит здания припасов, только когда ИИ достиг лимита припасов.
+Supply buildings in time	Здания припасов заранее
+The town builds supply buildings before the AI gets to its supply limit.	База строит здания припасов до того, как ИИ достигнет лимита.
+Build Missile Turrets	Построить Missile Turret
+The town builds up to 6 Missile Turrets around the base.	База строит вокруг себя до 6 Missile Turret.
+Wait for the Missile Turrets	Ждать Missile Turret
+The script stops until the Missile Turrets of Build Missile Turrets are done.	Скрипт стоит, пока не готовы Missile Turret из «Построить Missile Turret».
+Yes: until the Missile Turrets are done.	Да: пока Missile Turret не готовы.
+Use it after Build Missile Turrets.	Используйте после «Построить Missile Turret».
+Default build	Производство по умолчанию
+When the AI has a lot of money and no other requests, it trains units of its race again and again.	Когда у ИИ много денег и нет других запросов, он снова и снова обучает юнитов своей расы.
+It uses money that your script can need. Most scripts stop it with Stop the default build.	Она тратит деньги, которые могут понадобиться скрипту. Большинство скриптов останавливают его через «Остановить производство по умолчанию».
+Harass factor {number}	Коэффициент набегов {number}
+Makes the attack groups larger when the enemy is strong.	Увеличивает группы атаки, когда враг силён.
+The attack group gets at most 3 times larger.	Группа атаки увеличивается не больше чем в 3 раза.
+Start the campaign AI	Запустить ИИ кампании
+Starts the campaign AI for this player.	Запускает ИИ кампании для этого игрока.
+After it, Expansion attacks [number] does not work.	После неё «Атаки на экспанды [number]» не работает.
+Enemy Terran: {terran}, Zerg: {zerg}, Protoss: {protoss}	Враг терран: {terran}, зерг: {zerg}, протосс: {protoss}
+The script goes on at one of the 3 blocks, by the race of the enemy.	Скрипт продолжается с одного из 3 блоков, по расе врага.
+If the town has fewer than {number} × 32 regions, go to {block}	Если у базы меньше {number} × 32 регионов, перейти к {block}
+When the town has fewer ground regions than the number × 32, the script goes on at the block. Else it goes on with the next line.	Если у базы наземных регионов меньше, чем число × 32, скрипт продолжается с блока. Иначе он идёт к следующей строке.
+Use it in a town script.	Используйте в скрипте базы.
+Take {count} workers from the main base	Взять {count} рабочих с главной базы
+Moves workers from the main base to this town. The main base trains new workers in their place.	Переводит рабочих с главной базы на эту. Главная база обучает новых рабочих взамен.
+Use it in the script of an expansion town.	Используйте в скрипте экспанда.
+If the enemy is reachable by ground, go to {block}	Если до врага можно дойти по земле, перейти к {block}
+When the AI can get to the enemy by ground, the script goes on at the block. Else it goes on with the next line.	Если ИИ может дойти до врага по земле, скрипт продолжается с блока. Иначе он идёт к следующей строке.
+Guard with {unit} at place {place}	Охранять с {unit} место {place}
+The town keeps one unit as a guard at a place of the town.	База держит одного юнита на охране в месте базы.
+Train and wait for {count} {unit}	Обучить и ждать {count} {unit}
+The AI trains the unit until it has that count, and the script stops until that count is finished.	ИИ обучает юнита до этого числа, а скрипт стоит, пока оно не будет готово.
+Yes: until the player has that count finished. While it has too few, it checks again every 30 frames.	Да: пока у игрока не будет столько готовых. Пока их мало, проверка повторяется каждые 30 кадров.
+When the AI can never train them (no building, no requirements, at the limit of At most), the script stops here for ever.	Если ИИ никогда не сможет их обучить (нет здания, нет требований, достигнут предел «Не больше»), скрипт останется здесь навсегда.
+Guard the resources with {unit}	Охранять ресурсы с {unit}
+The AI sends units of that type to guard its resource places, one to each place.	ИИ посылает юнитов этого типа охранять места с ресурсами, по одному на место.
+Run {block} and come back	Выполнить {block} и вернуться
+The script runs the block until Return, then goes on with the line after this one.	Скрипт выполняет блок до «Вернуться», затем продолжается со строки после этой.
+The game has only one return place, for all threads and all players. Each Run and come back replaces it: a nested call, or a call in another thread or by another player. Do not call from more than one thread.	В игре только одно место возврата на все потоки и всех игроков. Каждое «Выполнить и вернуться» его заменяет: вложенный вызов, вызов в другом потоке или у другого игрока. Не вызывайте из нескольких потоков.
+The script goes back to the return place of the last Run and come back, and clears it.	Скрипт идёт к месту возврата последнего «Выполнить и вернуться» и очищает его.
+Use it only in a block that Run and come back runs. A call in another thread or by another player can change the return place.	Используйте только в блоке, который запускает «Выполнить и вернуться». Вызов в другом потоке или у другого игрока может изменить место возврата.
+Attack; if stronger, go to {block}	Атаковать; если сильнее, перейти к {block}
+Starts an attack, if none is started. When the attack group is stronger than the enemy near the target, the script goes on at the block.	Начинает атаку, если она ещё не начата. Если группа атаки сильнее врага возле цели, скрипт продолжается с блока.
+The attack starts also when the group is weaker. To use it only as a check, clear the attack group after it.	Атака начинается и тогда, когда группа слабее. Чтобы только проверить, очистите после неё группу атаки.
+Tower placement {number}	Расположение башен {number}
+Sets where the AI puts its towers.	Задаёт, где ИИ ставит башни.
+When minerals get low, expand with {block}	Когда минералов мало, экспанд с {block}
+When the minerals in the AI's bases get low, the AI expands with the block.	Когда минералов на базах ИИ становится мало, ИИ делает экспанд с этим блоком.
+No: the script goes on at once. The AI checks the minerals later.	Нет: скрипт сразу идёт дальше. ИИ проверяет минералы позже.
+The game can crash when a free resource area of the map has no resources.	Игра может упасть, если в свободной области ресурсов карты нет ресурсов.
+Need {count} {building}	Нужно {count} {building}
+Adds a request to this town: build the building until the AI has that count in all of its towns. The request stays: when one is lost later, the town builds it again.	Добавляет запрос этой базе: строить здание, пока у ИИ не будет этого числа на всех базах. Запрос остаётся: если позже здание потеряно, база строит его снова.
+Like Build, each Need adds its own request, and no command removes it. Use it in a town script.	Как и «Построить», каждое «Нужно» добавляет свой запрос, и ни одна команда его не удаляет. Используйте в скрипте базы.
+Train {unit} up to {count}	Обучать {unit} до {count}
+Asks the AI to train the unit until the player has that count. It is the same request as Train, but it never waits.	Просит ИИ обучать юнита, пока у игрока не будет этого числа. Это тот же запрос, что и «Обучить», но без ожидания.
+Wait for the upgrades to start	Ждать начала улучшений
+For a campaign AI: the script stops until all upgrade and research requests are met.	Для ИИ кампании: скрипт стоит, пока не выполнены все запросы улучшений и исследований.
+In a campaign AI: yes, until all upgrade and research requests are met. Else no: the script goes on at once.	В ИИ кампании: да, пока не выполнены все запросы улучшений и исследований. Иначе нет: скрипт сразу идёт дальше.
+Use it after Start the campaign AI. In other scripts it does nothing.	Используйте после «Запустить ИИ кампании». В других скриптах она ничего не делает.
+Also run {block}	Также выполнить {block}
+Starts a new thread of the script at the block. This thread goes on too.	Запускает новый поток скрипта с этого блока. Этот поток тоже продолжается.
+The game has room for about 100 threads. End the new thread with Stop or a loop that waits.	В игре есть место примерно для 100 потоков. Заканчивайте новый поток блоком «Стоп» или циклом с ожиданием.
+If rush {kind} is seen, go to {block}	Если замечен раш {kind}, перейти к {block}
+When the AI sees that combination of enemy units and buildings, the script goes on at the block.	Когда ИИ видит это сочетание юнитов и зданий врага, скрипт продолжается с блока.
+Scout with {unit}	Разведка с {unit}
+Nothing: the game does not use this command.	Ничего: игра не использует эту команду.
+It does not make the AI scout.	Она не заставляет ИИ вести разведку.
+At most {count} {unit}	Не больше {count} {unit}
+Sets the largest count of the unit that the AI makes.	Задаёт наибольшее число этих юнитов, которое делает ИИ.
+A wait for more than this count never ends. It also sets the number of transports for Manage transports.	Ожидание большего числа никогда не закончится. Также задаёт число транспортов для «Управлять транспортами».
+Train {count} {unit}	Обучить {count} {unit}
+Asks the AI to train the unit until the player has that count. The script stops until they exist, finished or not.	Просит ИИ обучать юнита, пока у игрока не будет этого числа. Скрипт стоит, пока они не появятся, готовые или нет.
+Yes: until the player has that count, finished or not. While it has too few, it checks again every 30 frames.	Да: пока у игрока не будет этого числа, готовых или нет. Пока их мало, проверка повторяется каждые 30 кадров.
+The building that trains them, and what it needs, must be there or built before it. Else the script stops here for ever.	Здание для их обучения и всё нужное для него должно уже быть или строиться раньше. Иначе скрипт останется здесь навсегда.
+Attack an expansion	Атаковать экспанд
+Starts an attack on an enemy expansion, with the units that the AI has now.	Начинает атаку на экспанд врага теми юнитами, которые есть у ИИ сейчас.
+The AI does not wait to gather the group: train the units before it. Set the number of these attacks with Expansion attacks [number].	ИИ не ждёт сбора группы: обучите юнитов заранее. Задайте число таких атак через «Атаки на экспанды [number]».
+Wait for {count} {unit}	Ждать {count} {unit}
+The script stops until the AI has that count of the unit.	Скрипт стоит, пока у ИИ не будет столько юнитов.
+Yes: until the AI has that count.	Да: пока у ИИ не будет этого числа.
+It does not ask for training. When no other line trains the unit, the script stops here for ever.	Она не просит обучать. Если ни одна другая строка не обучает юнита, скрипт останется здесь навсегда.
+Expansion attacks {number}	Атаки на экспанды {number}
+Sets how many attacks Attack an expansion can make.	Задаёт, сколько атак может сделать «Атаковать экспанд».
+It does not work after Start the campaign AI.	Не работает после «Запустить ИИ кампании».
+Set the location as the patrol target	Сделать локацию целью патруля
+Sets the location as the target of Units at the location patrol.	Делает место целью для «Юниты в локации патрулируют».
+Units at the location patrol	Юниты в локации патрулируют
+The AI's units at the location patrol to the location of Set the location as the patrol target.	Юниты ИИ в этом месте патрулируют до места из «Сделать локацию целью патруля».
+Works only in a script that a trigger runs with Run AI script at location. Set the patrol target first.	Работает только в скрипте, который триггер запускает через «Запустить скрипт ИИ в локации». Сначала задайте цель патруля.
+Give money when low	Дать денег, когда их мало
+When the AI's resources get low, it gets 2000 minerals and 2000 gas.	Когда у ИИ становится мало ресурсов, он получает 2000 минералов и 2000 газа.
+Made for campaign scripts.	Предназначена для скриптов кампании.
+Add all {unit} but {keep} (at least {min}) to the attack	Добавить в атаку всех {unit}, кроме {keep} (не меньше {min})
+Adds all of the AI's units of that type to the attack group, but keeps some at home.	Добавляет в группу атаки всех юнитов ИИ этого типа, но часть оставляет дома.
+An attack has at most 64 units.	В атаке не больше 64 юнитов.
+If it has {minerals} minerals and {gas} gas, go to {block}	Если есть {minerals} минералов и {gas} газа, перейти к {block}
+When the AI has at least that many minerals and that much gas, the script goes on at the block. Else it goes on with the next line.	Когда у ИИ не меньше этих минералов и газа, скрипт продолжается с блока. Иначе он идёт к следующей строке.
+Units at the location board transports	Юниты в локации садятся в транспорты
+The AI's units at the location go into the nearest transport.	Юниты ИИ в этом месте садятся в ближайший транспорт.
+Transports at the location unload	Транспорты в локации высаживают юнитов
+The AI's transports at the location unload their units.	Транспорты ИИ в этом месте высаживают своих юнитов.
+Get the vision of {player}	Получить обзор игрока {player}
+The player shares its vision with the AI.	Игрок делится обзором с ИИ.
+Stop the vision of {player}	Прекратить обзор игрока {player}
+The player stops sharing its vision with the AI.	Игрок перестаёт делиться обзором с ИИ.
+Nuke the location	Ядерный удар по локации
+The AI launches a nuke at the location.	ИИ запускает ядерную бомбу в это место.
+Works only in a script that a trigger runs with Run AI script at location. The AI needs a Ghost and a Nuclear Silo with a nuke.	Работает только в скрипте, который триггер запускает через «Запустить скрипт ИИ в локации». ИИ нужны Ghost и Nuclear Silo с ядерной бомбой.
+Harass the location	Набег на локацию
+The AI attacks the location.	ИИ атакует это место.
+Implode	Сжать (Implode)
+Changes the state of the AI's regions: a region at a dead end gets a new defense state.	Меняет состояние регионов ИИ: регион в тупике получает новое состояние обороны.
+Guard all regions with units	Охранять все регионы с юнитами
+The AI guards all regions that have its units.	ИИ охраняет все регионы, где есть его юниты.
+If the enemy has {unit}, go to {block}	Если у врага есть {unit}, перейти к {block}
+When an enemy has a unit of that type, the script goes on at the block. Else it goes on with the next line.	Когда у врага есть юнит этого типа, скрипт продолжается с блока. Иначе он идёт к следующей строке.
+If the enemy has {minerals} minerals and {gas} gas, go to {block}	Если у врага есть {minerals} минералов и {gas} газа, перейти к {block}
+When the enemy has at least that many minerals and that much gas, the script goes on at the block. Else it goes on with the next line.	Когда у врага не меньше этих минералов и газа, скрипт продолжается с блока. Иначе он идёт к следующей строке.
+If the difficulty is {compare} {number}, go to {block}	Если сложность {compare} {number}, перейти к {block}
+Compares the AI difficulty with the number. When the comparison is true, the script goes on at the block.	Сравнивает сложность ИИ с числом. Когда сравнение истинно, скрипт продолжается с блока.
+The difficulty is 1 for almost all AI players. It is 0 only when the AI never started a town.	Сложность равна 1 почти у всех игроков ИИ. Она равна 0, только если ИИ ни разу не запускал базу.
+On easy, add {count} {unit} to the attack	На лёгкой сложности добавить {count} {unit} в атаку
+Like Add [count] [unit] to the attack, but only when the AI difficulty is 0.	Как «Добавить [count] [unit] в атаку», но только при сложности ИИ 0.
+The difficulty is 0 only when the AI never started a town. In a town script, it does nothing.	Сложность равна 0, только если ИИ ни разу не запускал базу. В скрипте базы она ничего не делает.
+End the threads that let it	Завершить потоки, которые это разрешили
+Stops all threads that ran Let other threads end this one, for all players. Each one ends when its current wait is over.	Останавливает все потоки, которые выполнили «Разрешить другим потокам завершить этот», у всех игроков. Каждый завершается, когда закончится его текущая пауза.
+It does not end the thread that runs it. To end this thread, use Stop.	Она не завершает поток, который её выполняет. Чтобы завершить этот поток, используйте «Стоп».
+Let other threads end this one	Разрешить другим потокам завершить этот
+Lets End this thread stop this thread. End this thread in any thread of any player stops it.	Позволяет блоку «Завершить потоки, которые это разрешили» остановить этот поток. Эта команда в любом потоке любого игрока останавливает его.
+The thread ends when its current wait is over.	Поток завершается, когда закончится его текущая пауза.
+Wait for the attack to end	Ждать конца атаки
+The script stops while an attack of the AI is still active.	Скрипт стоит, пока атака ИИ ещё идёт.
+Yes: until no attack is active.	Да: пока не останется идущих атак.
+Quick attack	Быстрая атака
+The current attack starts within about 5 seconds.	Текущая атака начинается примерно в течение 5 секунд.
+Do not use it in the first seconds of the game.	Не используйте в первые секунды игры.
+Units at the location wander	Юниты в локации бродят
+The AI's units at the location wander around and attack the enemies near them.	Юниты ИИ в этом месте бродят вокруг и атакуют врагов поблизости.
+Reset the nuke timer	Сбросить таймер ядерной бомбы
+Resets the nuke timer: the next nuke of Launch a nuke every [minutes] minutes comes later.	Сбрасывает таймер: следующая бомба из «Запускать ядерную бомбу каждые [minutes] минут» будет позже.
+Disruption Web at the location	Disruption Web в локации
+A Corsair of the AI casts Disruption Web at the location.	Corsair ИИ применяет Disruption Web в этом месте.
+Works only in a script that a trigger runs with Run AI script at location. The AI needs a Corsair and the Disruption Web research.	Работает только в скрипте, который триггер запускает через «Запустить скрипт ИИ в локации». ИИ нужны Corsair и исследование Disruption Web.
+Recall the units at the location	Recall юнитов в локации
+An Arbiter of the AI recalls the AI's units at the location to the Arbiter.	Arbiter ИИ переносит к себе юнитов ИИ из этого места.
+Works only in a script that a trigger runs with Run AI script at location. The AI needs an Arbiter (not Danimoth) and the Recall research.	Работает только в скрипте, который триггер запускает через «Запустить скрипт ИИ в локации». ИИ нужны Arbiter (не Danimoth) и исследование Recall.
+Random seed {number}	Случайный сид {number}
+Sets the random seed of the game.	Задаёт случайный сид игры.
+If it has {unit}, go to {block}	Если есть {unit}, перейти к {block}
+When the AI has a unit of that type, the script goes on at the block. Units under construction count. Else it goes on with the next line.	Когда у ИИ есть юнит этого типа, скрипт продолжается с блока. Строящиеся юниты считаются. Иначе он идёт к следующей строке.
+Make a nuke	Сделать ядерную бомбу
+Puts a nuke in a free Nuclear Silo of the AI.	Помещает ядерную бомбу в свободный Nuclear Silo ИИ.
+Made for campaign scripts. The AI needs an empty Nuclear Silo.	Предназначена для скриптов кампании. ИИ нужен пустой Nuclear Silo.
+Make {unit} at ({x}, {y})	Создать {unit} в ({x}, {y})
+Makes a unit for the AI at a position on the map.	Создаёт юнита для ИИ в точке карты.
+Nuke ({x}, {y})	Ядерный удар по ({x}, {y})
+The AI launches a nuke at a position on the map.	ИИ запускает ядерную бомбу в точку карты.
+Made for campaign scripts. The AI needs a Ghost and a Nuclear Silo with a nuke.	Предназначена для скриптов кампании. ИИ нужны Ghost и Nuclear Silo с ядерной бомбой.
+Ask allies for help	Просить помощи у союзников
+When enemies attack the AI, it asks its allies for help.	Когда враги атакуют ИИ, он просит помощи у союзников.
+Expand at resource area {area} with {block}	Экспанд в области ресурсов {area} с {block}
+The AI expands at that resource area, with the block as the script of the new town.	ИИ делает экспанд в этой области ресурсов, а блок становится скриптом новой базы.
+When another player has the resource area, nothing happens.	Если область ресурсов занял другой игрок, ничего не происходит.
+If exactly {count} expansions, go to {block}	Если ровно {count} экспандов, перейти к {block}
+When the AI has exactly that number of expansions, the script goes on at the block. Else it goes on with the next line.	Когда у ИИ ровно столько экспандов, скрипт продолжается с блока. Иначе он идёт к следующей строке.
+It does not jump when the AI has fewer or more expansions.	Перехода нет, если экспандов меньше или больше.
+If the AI has no {unit}	Если у ИИ нет {unit}
+If a chance of {chance}/256	Если выпал шанс {chance}/256
+If {minutes} game minutes have passed	Если прошло {minutes} игровых минут
+If the town has fewer than {number} × 32 regions	Если у базы меньше {number} × 32 регионов
+If the enemy can be reached by ground	Если до врага можно дойти по земле
+If rush {kind} is seen	Если замечен раш {kind}
+If the AI has {minerals} minerals and {gas} gas	Если у ИИ есть {minerals} минералов и {gas} газа
+If the enemy has {unit}	Если у врага есть {unit}
+If the enemy has {minerals} minerals and {gas} gas	Если у врага есть {minerals} минералов и {gas} газа
+If the difficulty is {compare} {number}	Если сложность {compare} {number}
+If the AI has {unit}	Если у ИИ есть {unit}
+If the AI has exactly {count} expansions	Если у ИИ ровно {count} экспандов
+(priority)	(приоритет)
+(block)	(блок)
+(chance)	(шанс)
+(ordered at least once (movement flags))	(приказ был хотя бы раз (флаги движения))
+(accelerating (movement flags))	(разгоняется (флаги движения))
+(braking (movement flags))	(тормозит (флаги движения))
+(starting attack (movement flags))	(начинает атаку (флаги движения))
+(moving (movement flags))	(движется (флаги движения))
+(lifted (movement flags))	(поднято (флаги движения))
+(brake on path step (movement flags))	(тормозит на шаге пути (флаги движения))
+(grounded building (status flags))	(здание на земле (флаги состояния))
+(can be chased (status flags))	(можно преследовать (флаги состояния))
+(cloaking for free (status flags))	(маскировка без затрат (флаги состояния))
+(can turn around to attack (status flags))	(может повернуться для атаки (флаги состояния))
+(is building (status flags))	(строит (флаги состояния))
+(is normal (status flags))	(в обычном состоянии (флаги состояния))
+(subunit walking (status flags))	(подъединица идёт (флаги состояния))
+(subunit follow (status flags))	(подъединица следует (флаги состояния))
+(has collision (pathing flags))	(есть столкновения (флаги поиска пути))
+(is stacked (pathing flags))	(стоит на другой (флаги поиска пути))
+(decollide (pathing flags))	(расходится (флаги поиска пути))
+(building (special ability flags))	(здание (флаги особых способностей))
+(addon (special ability flags))	(пристройка (флаги особых способностей))
+(flyer (special ability flags))	(летающая (флаги особых способностей))
+(worker (special ability flags))	(рабочий (флаги особых способностей))
+(subunit (special ability flags))	(подъединица (флаги особых способностей))
+(flying building (special ability flags))	(летающее здание (флаги особых способностей))
+(hero (special ability flags))	(герой (флаги особых способностей))
+(regenerates HP (special ability flags))	(восстанавливает здоровье (флаги особых способностей))
+(animated idle(?) (special ability flags))	(анимация покоя(?) (флаги особых способностей))
+(cloakable (special ability flags))	(может маскироваться (флаги особых способностей))
+(two units in 1 egg (special ability flags))	(два юнита в 1 яйце (флаги особых способностей))
+(single entity (special ability flags))	(единый объект (флаги особых способностей))
+(resource depot (special ability flags))	(хранилище ресурсов (флаги особых способностей))
+(resource container (special ability flags))	(источник ресурсов (флаги особых способностей))
+(robotic unit (special ability flags))	(роботизированная (флаги особых способностей))
+(detector (special ability flags))	(детектор (флаги особых способностей))
+(organic unit (special ability flags))	(органическая (флаги особых способностей))
+(requires creep (special ability flags))	(нужна слизь (флаги особых способностей))
+(requires psi (special ability flags))	(нужно пси-поле (флаги особых способностей))
+(burrowable (special ability flags))	(может закапываться (флаги особых способностей))
+(spellcaster (special ability flags))	(заклинатель (флаги особых способностей))
+(permanent cloak (special ability flags))	(постоянная маскировка (флаги особых способностей))
+(pickup item(?) (special ability flags))	(подбираемый предмет(?) (флаги особых способностей))
+(ignore supply check (special ability flags))	(без проверки припасов (флаги особых способностей))
+(use medium overlays (special ability flags))	(средние накладки (флаги особых способностей))
+(use large overlays (special ability flags))	(большие накладки (флаги особых способностей))
+(battle reactions (special ability flags))	(реагирует на бой (флаги особых способностей))
+(full auto-attack (special ability flags))	(полная автоатака (флаги особых способностей))
+(invincible (special ability flags))	(неуязвимая (флаги особых способностей))
+(mechanical unit (special ability flags))	(механическая (флаги особых способностей))
+(produces units(?) (special ability flags))	(производит юнитов(?) (флаги особых способностей))
+(zerg (staredit group flags))	(зерги (флаги групп StarEdit))
+(terran (staredit group flags))	(терраны (флаги групп StarEdit))
+(protoss (staredit group flags))	(протоссы (флаги групп StarEdit))
+(men (staredit group flags))	(войска (флаги групп StarEdit))
+(building (staredit group flags))	(здание (флаги групп StarEdit))
+(factory (staredit group flags))	(завод (флаги групп StarEdit))
+(independent (staredit group flags))	(независимая (флаги групп StarEdit))
+(neutral (staredit group flags))	(нейтральная (флаги групп StarEdit))
+(non-neutral (staredit availability flags))	(не нейтральная (флаги доступности StarEdit))
+(unit listing and palette (staredit availability flags))	(список и палитра юнитов (флаги доступности StarEdit))
+(mission briefing (staredit availability flags))	(брифинг задания (флаги доступности StarEdit))
+(player settings (staredit availability flags))	(настройки игрока (флаги доступности StarEdit))
+(all races (staredit availability flags))	(все расы (флаги доступности StarEdit))
+(set doodad state (staredit availability flags))	(задать состояние декорации (флаги доступности StarEdit))
+(non-location triggers (staredit availability flags))	(триггеры без локации (флаги доступности StarEdit))
+(unit and hero settings (staredit availability flags))	(настройки юнитов и героев (флаги доступности StarEdit))
+(location triggers (staredit availability flags))	(триггеры с локацией (флаги доступности StarEdit))
+(broodwar only (staredit availability flags))	(только Brood War (флаги доступности StarEdit))
+(air (target flags))	(воздух (флаги цели))
+(ground (target flags))	(земля (флаги цели))
+(mechanical (target flags))	(механические (флаги цели))
+(organic (target flags))	(органические (флаги цели))
+(non-building (target flags))	(не здания (флаги цели))
+(non-robotic (target flags))	(не роботы (флаги цели))
+(terrain (target flags))	(ландшафт (флаги цели))
+(org. or mech. (target flags))	(органические или механические (флаги цели))
+(own (target flags))	(свои (флаги цели))
+(move target x)	(цель движения x)
+(move target y)	(цель движения y)
+(facing direction (0-255))	(направление взгляда (0-255))
+(turn speed)	(скорость поворота)
+(velocity direction1)	(направление скорости 1)
+(velocity direction2)	(направление скорости 2)
+(current direction2)	(текущее направление 2)
+(flingy ID)	(ID flingy)
+(flingy movement type)	(тип движения flingy)
+(x position (pixels))	(позиция x (пиксели))
+(y position (pixels))	(позиция y (пиксели))
+(halt x)	(остановка x)
+(halt y)	(остановка y)
+(top speed)	(максимальная скорость)
+(current speed1)	(текущая скорость 1)
+(current speed2)	(текущая скорость 2)
+(current velocity x)	(текущая скорость по x)
+(current velocity y)	(текущая скорость по y)
+(acceleration)	(ускорение)
+(owner)	(владелец)
+(current order)	(текущий приказ)
+(order ID)	(ID приказа)
+(order state)	(состояние приказа)
+(order signal)	(сигнал приказа)
+(order unit type)	(тип юнита приказа)
+(cooldown)	(перезарядка)
+(order timer)	(таймер приказа)
+(ground weapon cooldown (frames))	(перезарядка наземного оружия (кадры))
+(air weapon cooldown (frames))	(перезарядка воздушного оружия (кадры))
+(spell cooldown (frames))	(перезарядка заклинания (кадры))
+(order target x (pixels))	(цель приказа x (пиксели))
+(order target y (pixels))	(цель приказа y (пиксели))
+(order queue count)	(приказов в очереди)
+(order queue timer)	(таймер очереди приказов)
+(attack notify timer)	(таймер оповещения об атаке)
+(rank bonus)	(бонус звания)
+(kill count)	(число убийств)
+(last player to attack it)	(последний атаковавший игрок)
+(secondary order timer)	(таймер второго приказа)
+(aiaction flag)	(флаг действия ИИ)
+(user action flags)	(флаги действий игрока)
+(command card (button set of))	(панель команд (кнопки от))
+(is cloaked)	(замаскирована)
+(movement state)	(состояние движения)
+(unit in the first place of its build queue (not always the next one))	(юнит на первом месте очереди производства (не всегда следующий))
+(build queue2)	(очередь производства 2)
+(build queue3)	(очередь производства 3)
+(build queue4)	(очередь производства 4)
+(build queue5)	(очередь производства 5)
+(build queue12)	(очередь производства 1 и 2)
+(build queue34)	(очередь производства 3 и 4)
+(build queue slot)	(место в очереди производства)
+(uniqueness identifier)	(уникальный идентификатор)
+(secondary order)	(второй приказ)
+(building overlay state)	(состояние накладки здания)
+(hp gain)	(прирост здоровья)
+(shield gain)	(прирост щитов)
+(build time left (frames))	(осталось до постройки (кадры))
+(prev hp)	(прежнее здоровье)
+(spider mines)	(мины-пауки)
+(units in its hangar)	(юнитов в ангаре)
+(units out of its hangar)	(юнитов вне ангара)
+(is outside hangar)	(вне ангара)
+(flag spawn frame)	(кадр появления флага)
+(addon build type)	(тип строящейся пристройки)
+(upgrade research time)	(время исследования улучшения)
+(tech type)	(тип технологии)
+(upgrade type)	(тип улучшения)
+(larva timer)	(таймер личинок)
+(landing timer)	(таймер посадки)
+(creep timer)	(таймер слизи)
+(upgrade level)	(уровень улучшения)
+(resources left)	(осталось ресурсов)
+(resource iscript)	(iscript ресурса)
+(gather queue count)	(очередь на сбор)
+(resource group)	(группа ресурсов)
+(resource belongs to AI)	(ресурс принадлежит ИИ)
+(ghost nuke dot)	(точка наведения ядерного удара)
+(silo ready)	(шахта готова)
+(hatchery harvest LT)	(зона сбора инкубатория: слева и сверху)
+(hatchery harvest RB)	(зона сбора инкубатория: справа и снизу)
+(hatchery harvest l)	(зона сбора инкубатория: слева)
+(hatchery harvest t)	(зона сбора инкубатория: сверху)
+(hatchery harvest r)	(зона сбора инкубатория: справа)
+(hatchery harvest b)	(зона сбора инкубатория: снизу)
+(target resource x)	(целевой ресурс x)
+(target resource y)	(целевой ресурс y)
+(repair resource loss timer)	(таймер затрат на ремонт)
+(is carrying something)	(что-то несёт)
+(resources carried)	(переносимые ресурсы)
+(powerup origin x)	(исходное место предмета x)
+(powerup origin y)	(исходное место предмета y)
+(in the air)	(в воздухе)
+(disabled)	(отключена)
+(visible only to detectors)	(видна только детекторам)
+(cloaked)	(замаскирована)
+(unable to take orders)	(не принимает приказы)
+(unable to attack)	(не может атаковать)
+(ignoring terrain collision)	(без столкновений с ландшафтом)
+(unable to move)	(не может двигаться)
+(without collision)	(без столкновений)
+(gathering)	(собирает ресурсы)
+(holding position)	(удерживает позицию)
+(speed upgraded)	(скорость улучшена)
+(attack speed upgraded)	(скорость атаки улучшена)
+(self-destructing)	(самоуничтожается)
+(resource type)	(тип ресурса)
+(wireframe randomizer)	(случайность каркаса)
+(secondary order state)	(состояние второго приказа)
+(recent order timer)	(таймер последнего приказа)
+(visibility status)	(состояние видимости)
+(secondary order x)	(второй приказ x)
+(secondary order y)	(второй приказ y)
+(rally point x (pixels))	(точка сбора x (пиксели))
+(rally point y (pixels))	(точка сбора y (пиксели))
+(pathing collision interval)	(интервал столкновений пути)
+(is being healed)	(лечится)
+(time until it disappears)	(время до исчезновения)
+(defensive matrix hit points)	(прочность защитной матрицы)
+(defensive matrix time left)	(осталось защитной матрицы)
+(stim time left)	(осталось стимулятора)
+(ensnare time left)	(осталось Ensnare)
+(lockdown time left)	(осталось Lockdown)
+(irradiate time left)	(осталось Irradiate)
+(stasis field time left)	(осталось Stasis Field)
+(plague time left)	(осталось Plague)
+(psionic storm time left)	(осталось Psionic Storm)
+(is under storm)	(под штормом)
+(irradiate player ID)	(ID игрока, применившего Irradiate)
+(parasited by (players as bits))	(Parasite от (игроки как биты))
+(cycle counter)	(счётчик циклов)
+(blinded by (players as bits))	(ослеплена (игроки как биты))
+(maelstrom time left)	(осталось Maelstrom)
+(unused timer)	(неиспользуемый таймер)
+(acid spores)	(кислотные споры)
+(acid spore time0)	(время кислотной споры 0)
+(acid spore time1)	(время кислотной споры 1)
+(acid spore time2)	(время кислотной споры 2)
+(acid spore time3)	(время кислотной споры 3)
+(acid spore time4)	(время кислотной споры 4)
+(acid spore time5)	(время кислотной споры 5)
+(acid spore time6)	(время кислотной споры 6)
+(acid spore time7)	(время кислотной споры 7)
+(acid spore time8)	(время кислотной споры 8)
+(repulse unknown)	(отталкивание (неизвестно))
+(repulse angle)	(угол отталкивания)
+(drift pos)	(позиция сноса)
+(drift x)	(снос x)
+(drift y)	(снос y)
+(movement (flingy))	(движение (flingy))
+(subunit (turret))	(подъединица (башня))
+(construction animation)	(анимация строительства)
+(unit direction)	(направление юнита)
+(has shields)	(есть щиты)
+(elevation level)	(уровень высоты)
+(rank (sublabel))	(звание (подпись))
+(comp AI idle)	(покой ИИ компьютера)
+(human AI idle)	(покой у игрока-человека)
+(return to idle)	(возврат к покою)
+(attack unit)	(атака юнита)
+(ground weapon)	(наземное оружие)
+(air weapon)	(воздушное оружие)
+(max ground hits)	(макс. ударов по земле)
+(max air hits)	(макс. ударов по воздуху)
+(AI internal)	(внутреннее значение ИИ)
+(target acquisition range)	(дальность поиска цели)
+(sight range)	(дальность обзора)
+(armor upgrade)	(улучшение брони)
+(armor)	(броня)
+(right-click action)	(действие правой кнопки)
+(ready sound)	(звук готовности)
+(what sound start)	(начало звуков выбора)
+(what sound end)	(конец звуков выбора)
+(annoyed sound start)	(начало звуков раздражения)
+(annoyed sound end)	(конец звуков раздражения)
+(yes sound start)	(начало звуков ответа)
+(yes sound end)	(конец звуков ответа)
+(unit size left)	(размер юнита слева)
+(unit size up)	(размер юнита сверху)
+(unit size right)	(размер юнита справа)
+(unit size down)	(размер юнита снизу)
+(mineral cost)	(цена в минералах)
+(vespene cost)	(цена в веспене)
+(build time)	(время постройки)
+(requirement offset)	(смещение требований)
+(supply provided)	(даёт припасов)
+(supply required)	(требует припасов)
+(space provided)	(даёт места)
+(space required)	(требует места)
+(build score)	(очки за постройку)
+(destroy score)	(очки за уничтожение)
+(name (map string))	(название (строка карты))
+(broodwar unit flag)	(флаг юнита Brood War)
+(projectile (flingy))	(снаряд (flingy))
+(minimum range (pixels))	(минимальная дальность (пиксели))
+(range (pixels))	(дальность (пиксели))
+(damage upgrade)	(улучшение урона)
+(weapon type)	(тип оружия)
+(weapon behavior)	(поведение оружия)
+(remove after)	(убрать через)
+(explosion type)	(тип взрыва)
+(inner splash range)	(внутренний радиус урона)
+(medium splash range)	(средний радиус урона)
+(outer splash range)	(внешний радиус урона)
+(damage)	(урон)
+(damage per upgrade)	(урон за улучшение)
+(cooldown (frames))	(перезарядка (кадры))
+(hits per attack)	(ударов за атаку)
+(attack angle)	(угол атаки)
+(launch spin)	(поворот при пуске)
+(forward offset)	(смещение вперёд)
+(upward offset)	(смещение вверх)
+(target error message)	(сообщение о неверной цели)
+(icon)	(значок)
+(speed)	(скорость)
+(halt distance)	(тормозной путь)
+(turn radius)	(радиус поворота)
+(movement control)	(управление движением)
+(image file)	(файл изображения)
+(is visible)	(виден)
+(gfx turns)	(графика поворачивается)
+(clickable)	(можно щёлкнуть)
+(use full iscript)	(использует весь iscript)
+(draw if cloaked)	(рисуется при маскировке)
+(draw function)	(функция рисования)
+(iscript ID)	(ID iscript)
+(mineral cost base)	(базовая цена в минералах)
+(mineral cost factor)	(прибавка цены в минералах)
+(vespene cost base)	(базовая цена в веспене)
+(vespene cost factor)	(прибавка цены в веспене)
+(research time base)	(базовое время исследования)
+(research time factor)	(прибавка времени исследования)
+(max. repeats)	(макс. уровней)
+(broodwar flag)	(флаг Brood War)
+(brood war flag)	(флаг Brood War)
+(resarch time)	(время исследования)
+(energy required)	(требуется энергии)
+(research requirement offset)	(смещение требований исследования)
+(tech use requirement offset)	(смещение требований применения)
+(unused)	(не используется)
+(use weapon targeting)	(использует цели оружия)
+(subunit inheritance)	(передаётся подъединице)
+(can be interrupted)	(можно прервать)
+(can be lifted)	(можно поднять)
+(can be queued)	(можно поставить в очередь)
+(disabling keeps target)	(цель сохраняется при отключении)
+(can be obstructed)	(можно помешать)
+(fleeable)	(можно бежать)
+(targeting)	(выбор цели)
+(animation)	(анимация)
+(highlight)	(подсветка)
+(obscured order)	(приказ при скрытой цели)
+(gas gathered in total)	(всего собрано газа)
+(minerals gathered in total)	(всего собрано минералов)
+(control provided (Zerg))	(даётся контроля (зерги))
+(control used (Zerg))	(занято контроля (зерги))
+(control limit (Zerg))	(предел контроля (зерги))
+(supply provided (Terran))	(даётся припасов (терраны))
+(supply used (Terran))	(занято припасов (терраны))
+(supply limit (Terran))	(предел припасов (терраны))
+(psi provided (Protoss))	(даётся пси (протоссы))
+(psi used (Protoss))	(занято пси (протоссы))
+(psi limit (Protoss))	(предел пси (протоссы))
+(unit color)	(цвет юнитов)
+(minimap color)	(цвет на миникарте)
+(pauses left)	(осталось пауз)
+(mission objectives)	(цели задания)
+(units score)	(очки за юниты)
+(buildings score)	(очки за здания)
+(kills score)	(очки за убийства)
+(razings score)	(очки за разрушения)
+(custom score)	(особые очки)
+Health	Здоровье
+Position and movement	Позиция и движение
+Owner and type	Владелец и тип
+Production and resources	Производство и ресурсы
+Spell effects	Эффекты заклинаний
+Appearance & geometry	Вид и размеры
+Behavior	Поведение
+Cost & availability	Цена и доступность
+Presentation	Представление
+Targeting	Выбор цели
+Rendering	Отрисовка
+Script & overlays	Скрипт и накладки
+Cost	Цена
+Display & rules	Отображение и правила
+Targeting & display	Цели и отображение
+Look	Вид
+A building with more than its maximum hit points can stop the game when it is hit. Use Change a unit's hit points, shields or energy: it stops at the maximum.	Здание, у которого здоровья больше максимума, может остановить игру при попадании. Используйте блок, который меняет здоровье, щиты или энергию юнита: он не превышает максимум.
+This moves the unit, but not its graphic. Use Move units.	Это перемещает юнит, но не его графику. Используйте блок перемещения юнитов.
+If you change the owner directly, the game does not do the steps of Give units, for example supply and selection. Use Give units.	Если сменить владельца напрямую, игра не выполнит шаги передачи юнитов, например припасы и выделение. Используйте блок передачи юнитов.
+If you set it directly, the game does not do the setup of the order. Use Order units.	Если задать его напрямую, игра не подготовит приказ. Используйте блок приказа юнитам.
+This changes the unit type without StarCraft's usual bookkeeping. Graphics and supply can become incorrect. Test it in the game.	Это меняет тип юнита без обычного учёта StarCraft. Графика и припасы могут стать неверными. Проверьте в игре.
+The unit shows the buttons of this unit type.	Юнит показывает кнопки этого типа юнитов.
+Only for vultures.	Только для Vulture.
+Only for carriers and reavers.	Только для Carrier и Reaver.
+Only for carriers.	Только для Carrier.
+Only for mineral fields and geysers.	Только для залежей минералов и гейзеров.
+Only for workers.	Только для рабочих.
+Only for buildings that make units.	Только для зданий, которые производят юнитов.
+Hallucinations and broodlings disappear when this time ends. The value 0 means that they never disappear.	Галлюцинации и Broodling исчезают, когда это время кончается. Значение 0 означает, что они не исчезают.
+Bit 0 is Player 1, bit 1 is Player 2, and so on.	Бит 0 — игрок 1, бит 1 — игрок 2 и так далее.
+The value as players see it. For example, a marine is 1.	Значение, как его видят игроки. Например, Marine — это 1.
+This is the limit. Its usual value is 200.	Это предел. Обычное значение — 200.
+Do not divide by zero	Не делите на ноль
+A number or variable is missing	Не хватает числа или переменной
+A ) is missing	Не хватает )
+A ] is missing	Не хватает ]
+A hex number has no digits	В шестнадцатеричном числе нет цифр
+A number is too large. Use a smaller number.	Число слишком большое. Используйте меньшее.
+name needs a player: name(P1), name(current player)	Для name нужен игрок: name(P1), name(current player)
+tbl needs the number of a game text: tbl(1)	Для tbl нужен номер текста игры: tbl(1)
+The game's texts start at 1	Тексты игры начинаются с 1
+A player has no <1>. For example: P1.ore, P1.gas, P1.killScore	У игрока нет <1>. Например: P1.ore, P1.gas, P1.killScore
+"counter" has a value only in Repeat, For each number or For each item	"counter" имеет значение только в блоках повтора, перебора чисел или элементов
+There is no variable with the name <1>	Нет переменной с именем <1>
+<1> is not an array	<1> не массив
+<1> is a constant, not a list	<1> — константа, а не список
+Use a player from 0 to 7	Используйте игрока от 0 до 7
+<1> is a list: say which item, <2>[0]	<1> — список: укажите элемент, <2>[0]
+Use an item of <1> from 0 to <2>	Используйте элемент <1> от 0 до <2>
+<1> is a unit, not a number	<1> — юнит, а не число
+<1> is a unit group, not a number	<1> — группа юнитов, а не число
+<1> is a text parameter. Use it in a text, as {<2>}	<1> — текстовый параметр. Используйте его в тексте так: {<2>}
+<1> says which property. Select it where a block asks for the property	<1> указывает свойство. Выберите его там, где блок спрашивает свойство
+<1> is a text, not a list	<1> — текст, а не список
+<1> is one timer for the whole game, not a list	<1> — один таймер на всю игру, а не список
+The values are not known yet (<1>): type the number.	Значения пока не известны (<1>): введите число.
+<1>: not valid trigger data	<1>: неверные данные триггеров
+<1> is from a newer version (format <2>): not saved, so nothing in it is lost	<1> — из более новой версии (формат <2>): файл не сохранён, поэтому ничего не потеряно
+<1> is not valid trigger data: not saved, so nothing in it is lost	<1> содержит неверные данные триггеров: файл не сохранён, поэтому ничего не потеряно
+<t1> accepts the current player, Player 1 to Player 8, all players, or a force	<1> принимает текущего игрока, игроков 1–8, всех игроков или команду
+<t1> is off. Turn it on in Definitions	<1> отключено. Включите в определениях
+<t1> acts for the current player. Put it in For each player	<1> действует для текущего игрока. Поместите его в блок для каждого игрока
+There is no <t1> in Definitions with the name <2>	В определениях нет элемента (<1>) с именем <2>
+<t1> accepts Player 1 to Player 8	<1> принимает игроков 1–8
+<1> is not a unit group	<1> не группа юнитов
+<t1>: this block cannot be built yet	<1>: этот блок пока нельзя собрать
+<1> is for a <t2>. This value is a <t3>	<1> для значения «<2>». Это значение — «<3>»
+This AI script needs a location: use Run an AI script at a location	Этому скрипту ИИ нужна локация: используйте блок запуска скрипта ИИ в локации
+"<1>" has no clear type yet (<2>). Type it as a number	У «<1>» пока нет ясного типа (<2>). Введите число
+The map's AI scripts leave out the game's script <1>. In the AI Scripts workspace, set Game scripts to All	В скриптах ИИ карты нет скрипта игры <1>. В разделе скриптов ИИ включите все скрипты игры
+"<1>" is not a player, a variable or a number	«<1>» не игрок, не переменная и не число
+The project has no AI script with the ID <1>	В проекте нет скрипта ИИ с ID <1>
+"<1>" is not a <t2>	«<1>» не подходит (<2>)
+Use a value from <1> to <2>	Используйте значение от <1> до <2>
+The map has no sound <1>	На карте нет звука <1>
+The project has no music track "<1>". Add it in the Assets workspace	В проекте нет музыки «<1>». Добавьте её в разделе «Ассеты»
+The project has no dot image "<1>". Add it in the Assets workspace	В проекте нет точечного рисунка «<1>». Добавьте его в разделе «Ассеты»
+There is no trigger in Definitions with the name <1>	В определениях нет триггера с именем <1>
+<1> is off. Turn it on, or select another trigger	<1> отключён. Включите его или выберите другой триггер
+There is no unit type <1>	Нет типа юнитов <1>
+There is no unit type with the name <1>	Нет типа юнитов с именем <1>
+The map has no location <1>	На карте нет локации <1>
+There is no parameter with the name <1> for a <t2>	Нет параметра с именем <1> (<2>)
+A <t1> has no property <2>	Нет свойства <2> (<1>)
+Unit #<1> has the same type, owner and position. Move one of them, or the triggers can find the wrong unit	У юнита №<1> те же тип, владелец и позиция. Переместите один из них, иначе триггеры могут найти не тот юнит
+<1> is not a unit variable	<1> не переменная юнита
+<1> is one unit, not one for each player	<1> — один юнит, а не по одному на игрока
+The default value of <1> is a unit on the map. That unit is not on the map now	Значение по умолчанию для <1> — юнит на карте. Сейчас этого юнита на карте нет
+<1> is a <t2>. Use a <t3> here	<1> — «<2>». Здесь нужно «<3>»
+<1> is a constant. You cannot change it	<1> — константа. Её нельзя изменить
+<t1>: the other triggers of the player stop until it is complete	<1>: другие триггеры игрока остановятся, пока это не завершится
+<t1>: the other triggers of the player stop until it is complete. Show text and Talking portrait do not stop them	<1>: другие триггеры игрока остановятся, пока это не завершится. Показ текста и говорящий портрет их не останавливают
+<t1> is not the same on each computer. Use it in Run local block, or only for what a player sees or hears: if it changes the game, the game desyncs	<1> различается на разных компьютерах. Используйте в локальном блоке или только для того, что игрок видит или слышит: если это меняет игру, возникнет рассинхронизация
+<t1> accepts the current player or Player 1 to Player 12	<1> принимает текущего игрока или игроков 1–12
+<t1> has no conditions	<1>: нет условий
+There is no parameter with the name <1> that says which property	Нет параметра с именем <1>, который указывает свойство
+Compares <t1> as a number	Сравнивает <1> как число
+The building has at most <1> hit points. With more, the game can stop when it is hit	У здания не больше <1> здоровья. Если больше, игра может остановиться при попадании
+<t1> is not a number. Use set to	<1> — не число. Используйте присвоение значения
+The game does not create this unit type with a trigger: the block makes no unit	Игра не создаёт этот тип юнитов триггером: блок не создаст юнит
+<t1> moves one step each time its trigger runs: in On map start, with Run once or in a Sequence it runs one time. Put it in a trigger in On every trigger cycle without Run once	<1> делает один шаг при каждом запуске триггера: в начале карты, с однократным запуском или в последовательности — только один раз. Поместите его в триггер каждого цикла без однократного запуска
+<t1> goes on only while its trigger runs again: in On map start or with Run once it runs one time. Put it in a trigger in On every trigger cycle without Run once	<1> продолжается, только пока триггер запускается снова: в начале карты или с однократным запуском — один раз. Поместите его в триггер каждого цикла без однократного запуска
+<1> is not a text variable	<1> не текстовая переменная
+The text has <1> letters; the maximum length of <2> is <3>	В тексте <1> букв; максимальная длина <2> — <3>
+A leaderboard's label is a text, or one text variable alone. Put the text with its values in a text variable first	Подпись таблицы лидеров — это текст или одна текстовая переменная. Сначала поместите текст со значениями в текстовую переменную
+<1> is not a player array	<1> не массив игроков
+"<1>" cannot be a variable name: letters, digits and _ only	«<1>» не может быть именем переменной: только буквы, цифры и _
+Another variable has the name <1>. Give this one a different name	Имя <1> уже у другой переменной. Дайте этой другое имя
+Run local block: it is not known what <1> changes. Change only what this player sees, or the game desyncs	Локальный блок: неизвестно, что меняет <1>. Меняйте только то, что видит этот игрок, иначе возникнет рассинхронизация
+Run local block: <t1> holds up the triggers on this computer only, and the game desyncs	Локальный блок: <1> задерживает триггеры только на этом компьютере, и возникает рассинхронизация
+Run local block: <t1> changes the game on this computer only: the other computers do not do it, and the game desyncs. Put it outside	Локальный блок: <1> меняет игру только на этом компьютере, другие этого не делают, и возникает рассинхронизация. Вынесите его наружу
+Return a value works only in a value in Definitions	Возврат значения работает только в значении из определений
+Return true or false works only in a condition in Definitions	Возврат истины или лжи работает только в условии из определений
+<t1> in For each unit changes the units that the loop goes through: the loop can miss units or stop. Do it after the loop, or change only "the unit"	<1> в блоке для каждого юнита меняет юнитов, которых обходит цикл: он может пропустить юнитов или остановиться. Сделайте это после цикла или меняйте только «юнит»
+The deaths of <1> also go up when a <2> dies in the game. To keep a number, use a variable	Потери <1> также растут, когда в игре погибает <2>. Чтобы хранить число, используйте переменную
+For each unit can check the unit type itself: then the blocks in it run only for units of that type	Блок для каждого юнита сам может проверять тип: тогда блоки в нём работают только для юнитов этого типа
+For each unit can check the owner itself: then it goes through only the units of that player	Блок для каждого юнита сам может проверять владельца: тогда он обходит только юнитов этого игрока
+Do the actions one time each second (in Every so often), not in each trigger cycle	Выполняйте действия раз в секунду (в блоке с интервалом), а не в каждом цикле триггеров
+The map is protected: StarDraft does not export it	Карта защищена: StarDraft её не экспортирует
+<t1> (the export would lose them)	<1> (при экспорте они потеряются)
+<t1> (saving would lose them)	<1> (при сохранении они потеряются)
+There is no location <1>	Нет локации <1>
+An edge is less than 0	Край меньше 0
+A comparison cannot be here: only + - * /	Здесь не может быть сравнения: только + - * /
+++ and -- are for Set a variable	++ и -- — для блока задания переменной
+The number is not a hexadecimal number of 1 to 8 digits	Это не шестнадцатеричное число из 1–8 цифр
+The number is too large	Число слишком большое
+A number with letters after it	После числа идут буквы
+The value is empty	Значение пустое
+The value ends with an operator	Значение заканчивается оператором
+The brackets do not agree	Скобки не совпадают
+There is no function "<1>"	Нет функции «<1>»
+The value of <1>() is known only while the game runs: it cannot be here	Значение <1>() известно только во время игры: здесь его нельзя использовать
+"<1>" is not a name here	«<1>» — здесь нет такого имени
+"<1>" is not a number	«<1>» не число
+"<1>" is a variable: its value is known only while the game runs, and it cannot be here	«<1>» — переменная: её значение известно только во время игры, здесь её нельзя использовать
+An array's index is a number or a name	Индекс массива — число или имя
+The value has a character that is not a digit, a name or an operator: <1>	В значении есть знак, который не цифра, не имя и не оператор: <1>
+The number has a character that is not a digit, a name or an operator: <1>	В числе есть знак, который не цифра, не имя и не оператор: <1>
+A text has no end quote	У текста нет закрывающей кавычки
+The number is empty	Число пустое
+Two numbers with no operator between them	Между двумя числами нет оператора
+Two values with no operator between them	Между двумя значениями нет оператора
+"<1>" is not a name of the repeat	«<1>» не имя повтора
+A bracket after a value	Скобка после значения
+An operator with no value before it	Перед оператором нет значения
+The number ends with an operator	Число заканчивается оператором
+"<1>" is not a player	«<1>» не игрок
+The unit type <1> does not exist	Типа юнитов <1> не существует
+Location <1> has no name. A dynamic trigger finds a location by its name	У локации <1> нет имени. Динамический триггер находит локацию по имени
+Locations <1> and <2> have the same name: the trigger uses location <3>	У локаций <1> и <2> одно имя: триггер использует локацию <3>
+A switch is from 1 to 256	Переключатель — от 1 до 256
+Select a global variable	Выберите глобальную переменную
+There is no global variable "<1>"	Нет глобальной переменной «<1>»
+Select unit properties	Выберите свойства юнита
+There are no unit properties "<1>"	Нет свойств юнита «<1>»
+"<1>" is not a value of this kind	«<1>» — не значение этого вида
+"<1>" is a name of another kind	«<1>» — имя другого вида
+The map has no free death counter for the timer "<1>"	На карте нет свободного счётчика потерь для таймера «<1>»
+This StarDraft does not know this block (<1>)	Этот StarDraft не знает этот блок (<1>)
+<1> is empty	<1>: пусто
+An action can be in at most <1> repeats, Ifs and Whiles	Действие может быть не более чем в <1> повторах, If и While
+"<1>" cannot be a name: use letters, digits and _, not a word of LangUMS	«<1>» не может быть именем: используйте буквы, цифры и _, а не слово LangUMS
+"<1>" is a name here already	Имя «<1>» здесь уже есть
+"<1>" is not a variable here	«<1>» здесь не переменная
+"<1>" is not an operator of Set a variable	«<1>» не оператор блока задания переменной
+Select a function	Выберите функцию
+The function has more parameters: set <1>	У функции есть ещё параметры: задайте <1>
+The function has fewer parameters: the last values are not used	У функции меньше параметров: последние значения не используются
+A repeat needs a list	Повтору нужен список
+"<1>" is a name of a repeat around this one, or a name of the program	«<1>» — имя внешнего повтора или имя программы
+Two names of the repeat are "<1>"	Два имени повтора — «<1>»
+The list is empty	Список пуст
+The lists have different lengths (<1> and <2>)	Списки разной длины (<1> и <2>)
+The repeats make more than <1> copies of an action	Повторы создают больше <1> копий действия
+A trigger needs a condition	Триггеру нужно условие
+"<1>" cannot run a trigger: select Player 1 to Player 8, all players or a force	«<1>» не может запускать триггер: выберите игроков 1–8, всех игроков или команду
+The program has one On map start	В программе один блок начала карты
+Two definitions have the name "<1>"	У двух определений имя «<1>»
+The constant has no value	У константы нет значения
+A global variable has at most 1024 values	У глобальной переменной не больше 1024 значений
+The default value is a number, true, false or a constant	Значение по умолчанию — число, true, false или константа
+"<1>" is not a unit property	«<1>» не свойство юнита
+<1>: "<2>" is not a value of it	<1>: «<2>» — недопустимое значение
+Unit properties need a property	Свойствам юнита нужно хотя бы одно свойство
+the file is not JSON	файл не в формате JSON
+the file has no version	в файле нет версии
+the file is from a newer StarDraft (version <1>)	файл из более новой версии StarDraft (версия <1>)
+A text has no closing quote (").	У текста нет закрывающей кавычки (").
+Expected "<1>" <2>, but the text ends.	Ожидалось «<1>», но текст закончился.
+Expected "<1>" <2>, not <3>.	Ожидалось «<1>», а не <3>.
+the end of the text	конец текста
+Briefing triggers are not read here: edit them on the Briefing page.	Триггеры брифинга здесь не читаются: измените их на странице брифинга.
+Expected a trigger (Trigger(...){ ... }), not <1>.	Ожидался триггер (Trigger(...){ ... }), а не <1>.
+This is TrigEdit+ syntax: choose TrigEdit+ in the menu above the text.	Это синтаксис TrigEdit+: выберите TrigEdit+ в меню над текстом.
+A trigger cannot be for player <1>.	Триггер не может быть для игрока <1>.
+The value after ":" is at most 255.	Значение после «:» — не больше 255.
+Expected "Conditions:", not <1>.	Ожидалось «Conditions:», а не <1>.
+The trigger that starts on line <1> has no "Actions:".	У триггера, который начинается в строке <1>, нет «Actions:».
+A trigger has at most 16 conditions.	У триггера не больше 16 условий.
+The trigger that starts on line <1> has no closing "}".	У триггера, который начинается в строке <1>, нет закрывающей «}».
+A trigger has at most 64 actions.	У триггера не больше 64 действий.
+Expected the trigger's flags (32 binary digits), not <1>.	Ожидались флаги триггера (32 двоичные цифры), а не <1>.
+The trigger's flags are 32 binary digits (0 and 1).	Флаги триггера — 32 двоичные цифры (0 и 1).
+Expected a condition or an action, not <1>.	Ожидалось условие или действие, а не <1>.
+Expected a value, not <1>.	Ожидалось значение, а не <1>.
+There is no condition "<1>".	Нет условия «<1>».
+<1> has <2> value, not <3>.	У <1> должно быть значений: <2>, а не <3>.
+<1> has <2> values, not <3>.	У <1> должно быть значений: <2>, а не <3>.
+There is no action "<1>".	Нет действия «<1>».
+Expected a number, not <1>.	Ожидалось число, а не <1>.
+There is no player "<1>".	Нет игрока «<1>».
+There is no unit "<1>".	Нет юнита «<1>».
+There is no location "<1>".	Нет локации «<1>».
+There is no switch "<1>".	Нет переключателя «<1>».
+There is no AI script "<1>".	Нет скрипта ИИ «<1>».
+Expected a sound file in quotes ("..."), not <1>.	Ожидался звуковой файл в кавычках ("..."), а не <1>.
+Expected a text in quotes ("..."), not <1>.	Ожидался текст в кавычках ("..."), а не <1>.
+Expected Always Display or Don't Always Display, not <1>.	Ожидалось Always Display или Don't Always Display, а не <1>.
+A memory address must be a multiple of 4 from 0x0058A364.	Адрес памяти должен быть кратен 4, считая от 0x0058A364.
+Expected one of <1>, not <2>.	Ожидалось одно из: <1>, а не <2>.
+cannot read <1>	не удаётся прочитать <1>
+cannot write <1>	не удаётся записать <1>
+cannot open <1>	не удаётся открыть <1>
+cannot remove <1>	не удаётся удалить <1>
+cannot make the folder <1>	не удаётся создать папку <1>
+cannot read the folder <1>	не удаётся прочитать папку <1>
+cannot copy <1>	не удаётся скопировать <1>
+cannot make a temporary folder	не удаётся создать временную папку
+could not open <1>	не удалось открыть <1>
+could not write <1>	не удалось записать <1>
+could not create <1>: <t2>	не удалось создать <1>: <2>
+could not copy <1>: <t2>	не удалось скопировать <1>: <2>
+could not copy the map: <t1>	не удалось скопировать карту: <1>
+could not rename the file: <t1>	не удалось переименовать файл: <1>
+could not load tileset <1>	не удалось загрузить тайлсет <1>
+could not unpack <1>	не удалось распаковать <1>
+could not reach GitHub (curl exit <1>)	не удалось связаться с GitHub (код curl <1>)
+GitHub did not answer (curl exit <1>)	GitHub не ответил (код curl <1>)
+the download did not complete	загрузка не завершилась
+the download did not complete (curl exit <1>)	загрузка не завершилась (код curl <1>)
+the download is not complete, or an antivirus program blocked it	загрузка неполная, или её заблокировал антивирус
+no release found	выпуск не найден
+there is no version before this one	более ранней версии нет
+not a game file name: <1>	не имя файла игры: <1>
+file not found: <1>	файл не найден: <1>
+<1> is not valid	<1>: неверные данные
+<1> is from a newer version	<1> — из более новой версии
+<1> is damaged	<1>: повреждено
+<1> already exists and is not empty	<1> уже существует и не пуста
+<1> already exists	<1> уже существует
+<1> does not exist	<1> не существует
+The picture is too large	Изображение слишком большое
+The picture is too wide	Изображение слишком широкое
+The picture cannot go into this file	Изображение нельзя поместить в этот файл
+StarDraft cannot show this file	StarDraft не может показать этот файл
+This image shows the graphics of image <1>	Это изображение показывает графику изображения <1>
+This image has no graphics	У этого изображения нет графики
+The .tbl file is damaged	Файл .tbl повреждён
+The file has no scripts	В файле нет скриптов
+the overlay file is damaged	файл накладки повреждён
+Choose an image	Выберите изображение
+Could not read the image (PNG, BMP, GIF or JPEG)	Не удалось прочитать изображение (PNG, BMP, GIF или JPEG)
+The history has no such entry	В истории нет такой записи
+The history is damaged at entry <1>	История повреждена на записи <1>
+The history is damaged before entry <1>	История повреждена перед записью <1>
+The strings take <1> bytes; a string table has room for 65535.	Строки занимают <1> байт; в таблице строк есть место для 65535.
+The requirements take <1> bytes; the game has room for <2>. Each kind's lists start at the kind's own place in the block, so room left by one kind is not room for the kinds before it.	Требования занимают <1> байт; в игре есть место для <2>. Списки каждого вида начинаются в своём месте блока, поэтому свободное место одного вида нельзя отдать видам перед ним.
+The saved scenario did not pass read-back verification	Сохранённый сценарий не прошёл проверку чтением
+Could not create separate map copy: <t1>	Не удалось создать отдельную копию карты: <1>
+the map's scenario (staredit\\scenario.chk) is empty	сценарий карты (staredit\\scenario.chk) пуст
+the file is damaged: <t1>	файл повреждён: <1>
+the file is not an EUD Editor 3 project (its root is not SaveableData)	файл не проект EUD Editor 3 (корень не SaveableData)
+the file is not an EUD Editor 2 project (it has no S_ProjectSET)	файл не проект EUD Editor 2 (нет S_ProjectSET)
+<1> is not an .e3s, .e2s, .eds or .edd project	<1> не проект .e3s, .e2s, .eds или .edd
+the map <1> is not there. Select the map in the first step	карты <1> нет. Выберите карту на первом шаге
+The map is larger than 256 x 256	Карта больше 256 x 256
+The map's tileset has no isometric terrain	В тайлсете карты нет изометрического ландшафта
+Could not read the map's terrain: <t1>	Не удалось прочитать ландшафт карты: <1>
+The map is too small to remix	Карта слишком мала для ремикса
+The map's terrain has too few patterns to remix	В ландшафте карты слишком мало узоров для ремикса
+The remix did not finish. Try another seed	Ремикс не завершился. Попробуйте другой сид
+For this symmetry the map width is a multiple of 4	Для этой симметрии ширина карты должна быть кратна 4
+For this symmetry the map height is even	Для этой симметрии высота карты должна быть чётной
+The map has no tiles to remix	На карте нет тайлов для ремикса
+The map's tiles have too few pairs to remix	У тайлов карты слишком мало пар для ремикса
+The map is too small	Карта слишком мала
+The reference area has no tiles	В образце нет тайлов
+The reference area's tiles have too few pairs to fill	У тайлов образца слишком мало пар для заливки
+The reference area is too small	Образец слишком мал
+The fill did not finish. Try again or mark another reference	Заливка не завершилась. Попробуйте снова или отметьте другой образец
+The fill failed	Заливка не удалась
+The map needs more than 65535 bytes of strings in STR. The 1.16.1 game reads no more. Make the texts shorter or save as a StarCraft: Remastered map	Карте нужно больше 65535 байт строк в STR. Игра 1.16.1 больше не читает. Сократите тексты или сохраните как карту StarCraft: Remastered
+The map needs more than 65535 bytes of strings in STR. Cosmonarchy BW reads no more. Make the texts shorter	Карте нужно больше 65535 байт строк в STR. Cosmonarchy BW больше не читает. Сократите тексты
+map has no valid DIM section	в карте нет верного раздела DIM
+missing DIM section	нет раздела DIM
+missing DIM	нет DIM
+The map is protected: its terrain cannot be copied	Карта защищена: её ландшафт нельзя скопировать
+The map is protected: StarDraft does not save it	Карта защищена: StarDraft её не сохраняет
+The map is protected	Карта защищена
+The tiles do not fit the map's size	Тайлы не соответствуют размеру карты
+The dynamic triggers could not be kept as classic triggers in the project's map: <t1>	Динамические триггеры не удалось сохранить как обычные в карте проекта: <1>
+off the map	за пределами карты
+overlaps another doodad	перекрывает другую декорацию
+does not fit here	здесь не помещается
+terrain underneath does not fit this doodad	ландшафт под ней не подходит для этой декорации
+unknown doodad	неизвестная декорация
+the map's terrain has no ISOM data, so the size and tileset cannot change	в ландшафте карты нет данных ISOM, поэтому размер и тайлсет изменить нельзя
+the size must be 16 to 1024 tiles	размер должен быть от 16 до 1024 тайлов
+unknown tileset	неизвестный тайлсет
+the fill terrain is not one of the tileset's	ландшафт для заливки не из этого тайлсета
+the terrain does not fit the new tileset	ландшафт не подходит новому тайлсету
+the map has no unit, upgrade or technology settings	на карте нет настроек юнитов, улучшений и технологий
+the game's unit values did not load	значения юнитов игры не загрузились
+the maps have different sizes	у карт разные размеры
+There are no maps of this tileset in the Maps folder of the StarCraft folder	В папке Maps игры StarCraft нет карт с этим тайлсетом
+None of the chosen maps has this tileset	Ни у одной из выбранных карт нет этого тайлсета
+Add a map to remix	Добавьте карту для ремикса
+Could not read the map to remix	Не удалось прочитать карту для ремикса
+The map's tileset changed. Add the map again	Тайлсет карты изменился. Добавьте карту снова
+no room for the start locations	нет места для начальных позиций
+no room for a start location and its resources	нет места для начальной позиции и её ресурсов
+no ramp fits a main's cliff	ни один пандус не подходит к утёсу главной базы
+no room for a main's start location and resources	нет места для старта и ресурсов главной базы
+no room for a base's resources	нет места для ресурсов базы
+no room for the start locations beside the first	нет места для начальных позиций, кроме первой
+fewer bases than the layout has	баз меньше, чем в схеме
+a base is not joined to the others by ground	одна база не связана с другими по земле
+two starts are not joined by a path wide enough for large units	между двумя стартами нет пути, достаточно широкого для больших юнитов
+a natural is far from its main by ground	естественное расширение далеко от главной базы по земле
+the handler does not compile on its own	обработчик не компилируется сам по себе
+the map's last triggers are not the dynamic triggers of the last compile (another editor moved or changed them); nothing was removed	последние триггеры карты — не динамические триггеры прошлой сборки (другой редактор их переместил или изменил); ничего не удалено
+the dynamic triggers in the map were changed outside StarDraft; nothing was removed	динамические триггеры карты изменены вне StarDraft; ничего не удалено
+dynamic triggers are for classic maps; this map belongs to an EUD project	динамические триггеры — для обычных карт; эта карта принадлежит проекту EUD
+it uses the variable <1>, whose value is known only while the game runs	используется переменная <1>, значение которой известно только во время игры
+the program needs <1> switches and the map has <2> that its triggers do not use	программе нужно переключателей: <1>, а свободных на карте: <2>
+the map has no free sound entry (WAV) for <1>	на карте нет свободной записи звука (WAV) для <1>
+the compiler stopped with an unknown error	компилятор остановился с неизвестной ошибкой
+Could not open <1>. The file does not exist	Не удалось открыть <1>. Файл не существует
+Could not open <1>. <t2>	Не удалось открыть <1>. <2>
+Could not write <1>. <t2>	Не удалось записать <1>. <2>
+Could not write <1>	Не удалось записать <1>
+Could not rename <1>. <t2>	Не удалось переименовать <1>. <2>
+Could not read <1>: the file is not found	Не удалось прочитать <1>: файл не найден
+Could not read <1>	Не удалось прочитать <1>
+Could not use <1>: <t2>	Не удалось использовать <1>: <2>
+The file does not exist	Файл не существует
+The output folder holds <1>. Select another output folder	В папке вывода находится <1>. Выберите другую папку вывода
+Two maps have the name "<1>". Give each map its own name	У двух карт имя «<1>». Дайте каждой карте своё имя
+Two files of the build are named "<1>". Give each map its own name	Два файла сборки называются «<1>». Дайте каждой карте своё имя
+The map of the scenario outcome "<1>" is not in the campaign	Карты исхода «<1>» нет в кампании
+<1> needs <2> copies. A map has at most <3>. Read fewer scenario outcomes in this map or the maps after it	Для <1> нужно копий: <2>. У карты их не больше <3>. Читайте меньше исходов на этой карте или на следующих
+The campaign has no maps	В кампании нет карт
+The counter of the scenario outcome "<1>" is not a unit type and player of the game (unit <2>, Player <3>). Select a unit of 0 to <4> and a player of 1 to 12	Счётчик исхода «<1>» — не тип юнита и игрок игры (юнит <2>, игрок <3>). Выберите юнит от 0 до <4> и игрока от 1 до 12
+The scenario outcome "<1>" has <2> value. A scenario outcome has 2 to <3>	У исхода «<1>» значений: <2>. У исхода их от 2 до <3>
+The scenario outcome "<1>" has <2> values. A scenario outcome has 2 to <3>	У исхода «<1>» значений: <2>. У исхода их от 2 до <3>
+The scenario outcomes "<1>" and "<2>" use the same counter. Give each its own counter	Исходы «<1>» и «<2>» используют один счётчик. Дайте каждому свой счётчик
+1 problem stops the build	1 проблема останавливает сборку
+<1> problems stop the build	Сборку останавливают проблемы: <1>
+The map is not in the campaign	Карты нет в кампании
+Select a value of "<1>"	Выберите значение «<1>»
+"<1>" has a character that a file name cannot have	В «<1>» есть знак, недопустимый в имени файла
+The campaign already has a map "<1>"	В кампании уже есть карта «<1>»
+The folder already has a file "<1>"	В папке уже есть файл «<1>»
+The campaign does not have this scenario outcome	В кампании нет этого исхода
+A scenario outcome needs a name	Исходу нужно имя
+The campaign already has a scenario outcome "<1>"	В кампании уже есть исход «<1>»
+A scenario outcome has 2 to <1> values	У исхода от 2 до <1> значений
+<1> is not a campaign	<1> не кампания
+All default counter units are in use	Все юниты-счётчики по умолчанию заняты
+The counter is a unit of 0 to 227 and a player of 1 to 12	Счётчик — это юнит от 0 до 227 и игрок от 1 до 12
+The scenario outcome "<1>" already uses this counter	Исход «<1>» уже использует этот счётчик
+The settings of a protected map cannot be copied	Настройки защищённой карты нельзя скопировать
+A new map cannot use the settings of a protected map	Новая карта не может использовать настройки защищённой карты
+The map has too many strings	На карте слишком много строк
+The scenario outcome "<1>" does not have this value	У исхода «<1>» нет этого значения
+The scenario outcome "<1>" is set after this map	Исход «<1>» задаётся после этой карты
+The next map name "<1>" has <2> bytes. The game reads at most <3>	Имя следующей карты «<1>» занимает <2> байт. Игра читает не больше <3>
+The next map name "<1>" is too long. The game reads at most <2> bytes	Имя следующей карты «<1>» слишком длинное. Игра читает не больше <2> байт
+A trigger that ends the map is full. A trigger has at most 16 conditions and 64 actions	Триггер, который завершает карту, заполнен. У триггера не больше 16 условий и 64 действий
+No trigger that ends the map has this value of "<1>"	Ни у одного триггера, который завершает карту, нет этого значения «<1>»
+The map cannot move there	Карту нельзя переместить туда
+The map has more than one next map	У карты больше одной следующей карты
+there is no campaign "<1>"	нет кампании «<1>»
+There is no such campaign	Такой кампании нет
+The mod has no mission list	В моде нет списка заданий
+The mod has a mission list	В моде уже есть список заданий
+Another program changed the mission list. Try again when the page shows it.	Другая программа изменила список заданий. Повторите, когда страница его покажет.
+Another program changed the file. Try again when the page shows it.	Другая программа изменила файл. Повторите, когда страница его покажет.
+This mission cannot be in the list	Это задание не может быть в списке
+This mission is in the list	Это задание уже в списке
+The game has no name with this number	В игре нет имени с этим номером
+Type a name	Введите имя
+Type a name.	Введите имя.
+The game has no such video	В игре нет такого видео
+The map has a Brood War tileset: <1>	У карты тайлсет Brood War: <1>
+This file is not a map	Этот файл не карта
+First set this file for all languages: <1>	Сначала задайте этот файл для всех языков: <1>
+First reset this file for each language: <1>	Сначала сбросьте этот файл для каждого языка: <1>
+arr\\mapdata.dat has another format	У arr\\mapdata.dat другой формат
+arr\\mapdata.dat must be in the Samase extended format for more missions	Для дополнительных заданий arr\\mapdata.dat должен быть в расширенном формате Samase
+arr\\mapdata.dat is full	arr\\mapdata.dat заполнен
+arr\\mapdata.tbl is full	arr\\mapdata.tbl заполнен
+the file is not in the folder <1>	файла нет в папке <1>
+it is not a PNG, BMP, GIF or JPEG picture	это не изображение PNG, BMP, GIF или JPEG
+its size (<1> x <2>) is not less than <3> pixels	его размер (<1> x <2>) не меньше <3> пикселей
+it is not an Ogg file	это не файл Ogg
+the file is damaged (a page at byte <1>)	файл повреждён (страница на байте <1>)
+the file is damaged (its end is missing)	файл повреждён (нет конца)
+it is an Opus sound, not Ogg Vorbis	это звук Opus, а не Ogg Vorbis
+it is not an Ogg Vorbis sound	это не звук Ogg Vorbis
+there is not enough memory for it	недостаточно памяти
+it is a WAV file that cannot be read	это файл WAV, который нельзя прочитать
+it is an MP3 file that cannot be read	это файл MP3, который нельзя прочитать
+it is not an OGG, WAV or MP3 file	это не файл OGG, WAV или MP3
+the sound has no channels	в звуке нет каналов
+the Ogg Vorbis encoder does not take its sample rate (<1> Hz)	кодировщик Ogg Vorbis не принимает его частоту (<1> Гц)
+it holds no sound	в нём нет звука
+it is longer than 2 hours	он длиннее 2 часов
+its parts are larger than 512 MB	его части больше 512 МБ
+"<1>" is not a folder name	«<1>» не имя папки
+Could not use the music track "<1>": its file is not in the folder music	Не удалось использовать музыку «<1>»: её файла нет в папке music
+Could not use the dot image "<1>": its file is not in the folder dots	Не удалось использовать точечный рисунок «<1>»: его файла нет в папке dots
+the picture is empty	изображение пустое
+cannot make the picture	не удаётся создать изображение
+cannot make the file	не удаётся создать файл
+there is no such picture	такого изображения нет
+there is no such color	такого цвета нет
+the file gets too large	файл становится слишком большим
+the file is full	файл заполнен
+the picture has no transparent pixels	в изображении нет прозрачных пикселей
+the picture does not fit	изображение не помещается
+it is not a .grp file	это не файл .grp
+not an .anim file	не файл .anim
+a frame is too large	кадр слишком большой
+the image has no picture	у изображения нет картинки
+there are no pictures	нет изображений
+the pictures are too large	изображения слишком большие
+the pictures do not fit into one texture (<1> x <2>)	изображения не помещаются в одну текстуру (<1> x <2>)
+the folder has no pictures with names such as diffuse_000.png	в папке нет изображений с именами вида diffuse_000.png
+The size of the video is not possible	Такой размер видео невозможен
+This system has no video encoder	В этой системе нет видеокодировщика
+no VP8 or VP9 video in the file	в файле нет видео VP8 или VP9
+cannot start the video decoder	не удаётся запустить видеодекодер
+The server address is not valid. Type an address such as https://example.trycloudflare.com.	Неверный адрес сервера. Введите адрес вида https://example.trycloudflare.com.
+Use https for a server on another computer (http only for localhost).	Для сервера на другом компьютере используйте https (http — только для localhost).
+This is not a StarDraft invite link. It looks like https://<server>/j/<room>#e<code>.	Это не ссылка-приглашение StarDraft. Она выглядит так: https://<server>/j/<room>#e<code>.
+This invite link is not complete. Ask for the link again.	Ссылка-приглашение неполная. Попросите ссылку ещё раз.
+The map has no valid size (DIM).	У карты нет верного размера (DIM).
+The map's ISOM section is missing or short.	Раздел ISOM карты отсутствует или слишком короткий.
+The map's MTXM section is missing or short.	Раздел MTXM карты отсутствует или слишком короткий.
+The map's TILE section is missing or short.	Раздел TILE карты отсутствует или слишком короткий.
+This map's terrain cannot be shared: it has no isometric terrain (ISOM).	Ландшафтом этой карты нельзя делиться: в ней нет изометрического ландшафта (ISOM).
+This map's notes are larger than collaborative editing takes.	Заметки этой карты больше, чем допускает совместное редактирование.
+This map has units, doodads, sprites or locations that collaborative editing cannot share: a type that the game data does not have, or a place outside the map.	На этой карте есть юниты, декорации, спрайты или локации, которыми нельзя делиться при совместном редактировании: тип, которого нет в данных игры, или место за пределами карты.
+This map's units, doodads, sprites, locations or strings are larger than collaborative editing takes.	Юнитов, декораций, спрайтов, локаций или строк этой карты больше, чем допускает совместное редактирование.
+The host protected this terrain.	Хост защитил этот ландшафт.
+Only the people of this drawing area can change its terrain.	Менять ландшафт могут только участники этой области рисования.
+the name cannot be empty or hold \\ / : * ? " < > |	имя не может быть пустым и содержать \\ / : * ? " < > |
+no <1> or .eds file in <2>	в <2> нет файла <1> или .eds
+<1> has no [main] section	в <1> нет раздела [main]
+<1> has no [project] section	в <1> нет раздела [project]
+Build stopped: the linked file <1> is not found (<2>). Put the file back, or remove it from the build on the Project page.	Сборка остановлена: связанный файл <1> не найден (<2>). Верните файл или уберите его из сборки на странице проекта.
+Build stopped: the script <1> is not found (<2>). Put the file back, or remove it from the build on the Project page.	Сборка остановлена: скрипт <1> не найден (<2>). Верните файл или уберите его из сборки на странице проекта.
+the project's map <1> is in the generated folder. Move it out of that folder, then build again	карта проекта <1> находится в папке generated. Переместите её из этой папки и соберите снова
+Build stopped: the project has its own [chatEvent] lines, and the triggers have chat blocks. Only one of them can read the chat. Remove the lines or the blocks, then build again.	Сборка остановлена: в проекте есть свои строки [chatEvent], а в триггерах — блоки чата. Читать чат может только что-то одно. Уберите строки или блоки и соберите снова.
+<1> problem(s) in the triggers (see the log; they are marked red in the Triggers workspace)	Проблем в триггерах: <1> (см. журнал; в разделе триггеров они отмечены красным)
+AI scripts: cannot read the game's aiscript.bin: <t1>	Скрипты ИИ: не удаётся прочитать aiscript.bin игры: <1>
+AI scripts: cannot write <1>	Скрипты ИИ: не удаётся записать <1>
+AI scripts: <t1>	Скрипты ИИ: <1>
+<t1>. Make a script shorter or delete one	<1>. Сократите или удалите скрипт
+The project's map is protected: StarDraft does not build it	Карта проекта защищена: StarDraft её не собирает
+the scripts are <1> byte too large for the game's buffer	скрипты больше буфера игры на <1> байт
+the scripts are <1> bytes too large for the game's buffer	скрипты больше буфера игры на <1> байт
+the scripts are too large: the file has room for 13,106 far jumps of the game's commands	скрипты слишком большие: в файле есть место для 13 106 дальних переходов команд игры
+<1>: the scripts are too large: the file can have 65,535 bytes of code	<1>: скрипты слишком большие: в файле может быть 65 535 байт кода
+<1>. With the aise plugin (Mod page) the file can be larger	<1>. С плагином aise (страница мода) файл может быть больше
+line <1>: no block "<2>"	строка <1>: нет блока «<2>»
+line <1>: a text with no end quote	строка <1>: у текста нет закрывающей кавычки
+unknown block kind "<1>"	неизвестный вид блока «<1>»
+unknown command "<1>"	неизвестная команда «<1>»
+aiscripts.json is not valid	aiscripts.json: неверные данные
+aiscripts.json is from a newer version of StarDraft	aiscripts.json — из более новой версии StarDraft
+cannot read aiscripts.json	не удаётся прочитать aiscripts.json
+The computer stops here: <1> needs <2> first	Компьютер останавливается здесь: для <1> сначала нужно <2>
+The computer stops here: <1> costs gas and no earlier block builds a <2>	Компьютер останавливается здесь: <1> стоит газа, а ни один блок раньше не строит <2>
+The computer stops here: <1> needs a <2> for power	Компьютер останавливается здесь: для <1> нужна энергия от <2>
+No earlier block builds them, and the map has none for a computer player	Ни один блок раньше их не строит, и на карте их нет у компьютерного игрока
+No earlier block builds it, and the map has none for a computer player	Ни один блок раньше его не строит, и на карте его нет у компьютерного игрока
+No earlier block builds one, and the map has none for a computer player	Ни один блок раньше такого не строит, и на карте его нет у компьютерного игрока
+The map has no <1> for a computer player	На карте нет <1> у компьютерного игрока
+<1>: <2> needs the <3> plugin	<1>: для <2> нужен плагин <3>
+the folder <1> is not empty	папка <1> не пуста
+<1> is not a folder	<1> не папка
+the folder <1> is not a mod: it is an EUD project, or it has no mod files (for example arr/units.dat)	папка <1> — не мод: это проект EUD, или в ней нет файлов мода (например, arr/units.dat)
+<1> was changed by another program: not saved. Close the mod and open it again.	<1> изменён другой программой: не сохранено. Закройте мод и откройте его снова.
+<1> was changed by another program. Close the mod and open it again.	<1> изменён другой программой. Закройте мод и откройте его снова.
+The mod has its texts in <1>, and StarDraft 2 cannot read them. The game takes that file, not a stat_txt.json.	Тексты мода находятся в <1>, и StarDraft 2 не может их прочитать. Игра берёт этот файл, а не stat_txt.json.
+First set a text for all languages: the plugins aice and mtl need all entries in rez\\stat_txt.json	Сначала задайте текст для всех языков: плагинам aice и mtl нужны все записи в rez\\stat_txt.json
+<1>.dat has requirements or buttons, and so has <2>. Remove one of them.	Требования или кнопки есть и в <1>.dat, и в <2>. Удалите одно из них.
+<1>.dat did not open.	<1>.dat не открылся.
+<1>.dat is in a format that StarDraft 2 does not know.	<1>.dat в формате, который StarDraft 2 не знает.
+<1>.dat is <2> bytes, not <3>. The file stays as it is.	<1>.dat занимает <2> байт, а не <3>. Файл остаётся как есть.
+select a folder outside the mod folder	выберите папку вне папки мода
+the mod has no files yet: change a value first	в моде пока нет файлов: сначала измените значение
+Samase did not make the program (exit <1>)	Samase не создал программу (код <1>)
+The game files are not open	Файлы игры не открыты
+Mod units need the StarCraft: Remastered files	Для юнитов мода нужны файлы StarCraft: Remastered
+Could not find the mod folder	Не удалось найти папку мода
+unknown plugin <1>	неизвестный плагин <1>
+this build does not have the plugin file	в этой сборке нет файла плагина
+a ( has no )	у ( нет )
+a value is missing at "<1>"	у «<1>» не хватает значения
+unknown name "<1>"	неизвестное имя «<1>»
+<1> has no values	у <1> нет значений
+<1> needs values in ( )	для <1> нужны значения в ( )
+<1> needs numbers	для <1> нужны числа
+<1> needs another number of values	для <1> нужно другое число значений
+<1> needs a condition on each side	для <1> нужно условие с каждой стороны
+<1> needs a number on each side	для <1> нужно число с каждой стороны
+"<1>" is not expected	«<1>» здесь лишнее
+a condition is needed	нужно условие
+a number is needed	нужно число
+the form is value = text	вид: значение = текст
+unknown section [<1>]	неизвестный раздел [<1>]
+"<1>" is not a sound number	«<1>» не номер звука
+iscript.bin is empty	iscript.bin пуст
+iscript.bin has a jump to <1>, where no command is	в iscript.bin есть переход на <1>, где нет команды
+iscript.bin has code that ends in the middle (at <1>)	в iscript.bin есть код, который обрывается (в <1>)
+the header before this one has no .headerend	у предыдущего заголовка нет .headerend
+the last header has no .headerend	у последнего заголовка нет .headerend
+the code before this header goes on: add end, return or a goto	код перед этим заголовком не заканчивается: добавьте end, return или goto
+the code goes on after its last command: add end, return or a goto	код не заканчивается после последней команды: добавьте end, return или goto
+there is no header here	здесь нет заголовка
+a line of a header is a name and a value	строка заголовка — это имя и значение
+"<1>" is not a number of a script	«<1>» не номер скрипта
+there is no type <1>	нет типа <1>
+script <1> is also at line <2>	скрипт <1> есть также в строке <2>
+there is no animation "<1>"	нет анимации «<1>»
+there is no { for this }	у этой } нет {
+this { has no }	у этой { нет }
+a label has letters, digits and _ only	в метке только буквы, цифры и _
+there are two labels "<1>"	есть две метки «<1>»
+{ needs the plugin aice	для { нужен плагин aice
+there is no command "<1>"	нет команды «<1>»
+"<1>" needs the plugin aice	для «<1>» нужен плагин aice
+if ends with goto or call, and a label	if заканчивается на goto или call и метку
+<1> is not from <2> to <3>	<1> не от <2> до <3>
+at most 255 sounds	не больше 255 звуков
+<1> has no value	у <1> нет значения
+there is no command after the label "<1>"	после метки «<1>» нет команды
+there is no label "<1>"	нет метки «<1>»
+the header has no IsId	в заголовке нет IsId
+the header has no Type	в заголовке нет Type
+the header has no animation	в заголовке нет анимации
+there is no script	нет скрипта
+the scripts are too large: <1> bytes of 65,535	скрипты слишком большие: <1> байт из 65 535
+in the file of all scripts, line <1>: <t2>	в файле всех скриптов, строка <1>: <2>
+another program changed <1>: open the mod again to read it	другая программа изменила <1>: откройте мод снова, чтобы прочитать файл
+A label has letters, digits and _ only, and starts with no digit	В метке только буквы, цифры и _, и она не начинается с цифры
+This name is a command or an animation	Это имя команды или анимации
+The IScript has this label already	В IScript уже есть эта метка
+The IScript has no such label	В IScript нет такой метки
+There is no such step	Такого шага нет
+A step or an animation goes to this label	К этой метке ведёт шаг или анимация
+<1>.dat takes no more entries	<1>.dat больше не принимает записи
+<1>.dat must be in the Samase extended format to take a new entry	Чтобы добавить запись, <1>.dat должен быть в расширенном формате Samase
+<1>.dat must be in the Samase extended format	<1>.dat должен быть в расширенном формате Samase
+<1>.dat must have the reserved entries up to <2> to take a new entry	Чтобы добавить запись, в <1>.dat должны быть резервные записи до <2>
+<1>.dat has no requirements that StarDraft 2 can read	В <1>.dat нет требований, которые StarDraft 2 может прочитать
+The requirements in <1>.dat are damaged	Требования в <1>.dat повреждены
+The requirements of all entries together are too long	Требования всех записей вместе слишком длинные
+Each End step before other steps needs a level step before it. Remove the End step first.	Перед каждым шагом конца, за которым есть другие шаги, нужен шаг уровня. Сначала удалите шаг конца.
+no such entry	такой записи нет
+it is not in the Samase extended format	файл не в расширенном формате Samase
+The text is not UTF-8	Текст не в UTF-8
+The text is not UTF-8.	Текст не в UTF-8.
+A text is not UTF-8.	Один из текстов не в UTF-8.
+The file is not UTF-8 text.	Файл не является текстом UTF-8.
+This is not a text file	Это не текстовый файл
+A line cannot start with </	Строка не может начинаться с </
+The text has no such page	В тексте нет такой страницы
+The game cannot read this value	Игра не может прочитать это значение
+The clipboard has no page	В буфере обмена нет страницы
+The text needs at least one page	В тексте должна быть хотя бы одна страница
+The map has too many texts for a StarCraft campaign. Make them shorter.	На карте слишком много текста для кампании StarCraft. Сократите его.
+The name is not valid text.	Имя — недопустимый текст.
+The name is too long (<1> characters at most).	Имя слишком длинное (не больше <1> знаков).
+The name is too long. Use fewer characters.	Имя слишком длинное. Используйте меньше знаков.
+The name cannot start or end with a space.	Имя не может начинаться или заканчиваться пробелом.
+Use only letters, digits, spaces and _ - ( ) [ ] { } . , ' ! + = # @ ~ in the name.	Используйте в имени только буквы, цифры, пробелы и _ - ( ) [ ] { } . , ' ! + = # @ ~
+it is not custom terrain	это не пользовательский ландшафт
+The number <1> is not from <2> to <3>.	Число <1> не от <2> до <3>.
+The position or size is too large, or the size is below 0.	Позиция или размер слишком велики, или размер меньше 0.
+This control has no text.	У этого элемента нет текста.
+This control has no file.	У этого элемента нет файла.
+The file name is not UTF-8.	Имя файла не в UTF-8.
+A picture needs a .dds or .pcx name.	Имя изображения должно быть .dds или .pcx.
+An animation needs a .webm name.	Имя анимации должно быть .webm.
+A web page needs an .html name.	Имя веб-страницы должно быть .html.
+The ID is not from <1> to <2>.	ID не от <1> до <2>.
+Another control has the ID <1>.	ID <1> уже у другого элемента.
+The game has no control type <1>.	В игре нет типа элемента <1>.
+Only a picture button has parts.	Части есть только у кнопки с изображением.
+Only the whole button can be hidden.	Скрыть можно только всю кнопку.
+The value is not valid JSON.	Значение — неверный JSON.
+This kind of control is unknown.	Неизвестный вид элемента.
+The game does not have the control.	В игре нет этого элемента.
+No screen is open.	Ни один экран не открыт.

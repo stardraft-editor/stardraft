@@ -39,7 +39,7 @@ draw::Bitmap* sdlColorPicture(int color) {
 
 void sdlInterfaceFailed(const std::string& error) {
     if (error.empty()) return;
-    const std::wstring text = tr(L"Could not change the mod: ") + widen(error);
+    const std::wstring text = tr(L"Could not change the mod: ") + trMessage(error);
     shellLogLine(text), setMessage(text);
 }
 void sdlInterfaceImport(int entry, std::vector<int> frames) {

@@ -191,7 +191,7 @@ bool extrasStore(int k, std::string& err) {
             : k == kExtraStrings ? !dataExtras().strings.mod() || d.mod->saveTexts(dataExtras().strings, err, &shellState().data)
                                : k != kExtraButtons || d.mod->saveButtons(dataExtras().buttons, err))
             return true;
-        shellErrorBox(widen(err), tr(L"Could not save the mod"));
+        shellErrorBox(trMessage(err), tr(L"Could not save the mod"));
         return false;
     }
     return !d.project || k >= kExtraScripts || extrasSaveFile(k, extrasFile(*d.project, k), err);
@@ -205,16 +205,16 @@ void modRequirementsRead() {
     stardraft::Firegraft fire;  // (classic files: the ones of a .fgp file)
     std::string why;
     const bool other = dataState().mod->firegraftCounts(), read = other && dataState().mod->loadFiregraft(fire, why);
-    if (!why.empty()) shellLogLine(widen(why));
+    if (!why.empty()) shellLogLine(trMessage(why));
     for (int k = 0; k < Requirements::kKinds; ++k) {
         const DatTable* t = datTable(datTabOf(Requirements::kind(k).dat));
         std::vector<RequirementList> lists;
         std::string err;
-        if (t && !t->requirementLists(k, lists, err)) shellLogLine(widen(err)), lists.clear();
+        if (t && !t->requirementLists(k, lists, err)) shellLogLine(trMessage(err)), lists.clear();
         if (t && other && !t->extended()) {
             const int n = int(lists.size());
             lists.clear();
-            if (read && !fire.requirementLists(k, n, lists, err)) shellLogLine(widen(err)), lists.clear();
+            if (read && !fire.requirementLists(k, n, lists, err)) shellLogLine(trMessage(err)), lists.clear();
         }
         dataExtras().fireLists[size_t(k)] = other ? lists : std::vector<RequirementList>{};
         r.setModLists(k, std::move(lists));
@@ -285,7 +285,7 @@ void extrasLoad(const EudProject* pr) {
                         : k == kExtraLooks   ? dataExtras().looks.loadEdits(f, err)
                                              : dataExtras().reqs.loadEdits(f, err);
         dataExtras().loadFailed[k] = !ok;
-        if (!ok) shellErrorBox(widen(err), tr(L"Could not read ") + f.filename().wstring()), err.clear();
+        if (!ok) shellErrorBox(trMessage(err), tr(L"Could not read ") + f.filename().wstring()), err.clear();
         dataExtras().saved[k] = extrasText(k);
     }
 }
@@ -348,12 +348,12 @@ std::vector<std::unique_ptr<DatTable>> loadDatTables(const EudProject& pr, std::
     for (const auto& sc : DatSchema::all()) {
         auto t = std::make_unique<DatTable>();
         if (!t->load(shellState().data, sc, err)) {
-            shellLogError(widen(err));
-            setMessage(widen(err));
+            shellLogError(trMessage(err));
+            setMessage(trMessage(err));
             if (first.empty()) first = err;
             t.reset();
         } else if (!t->loadEdits(pr.datFile(sc.name), err)) {
-            shellErrorBox(widen(err), tr(L"Could not read the project's ") + widen(sc.name) + L".dat");
+            shellErrorBox(trMessage(err), tr(L"Could not read the project's ") + widen(sc.name) + L".dat");
             err.clear();
         }
         out.push_back(std::move(t));
@@ -373,7 +373,7 @@ std::vector<std::unique_ptr<DatTable>> loadModTables(stardraft::GameMod& mod, st
         auto t = std::make_unique<DatTable>();
         std::string err;
         if (!t->load(shellState().data, sc, err) || !(sc.name == "sfxdata" ? dataSoundsLoad(mod, *t, err) : mod.loadTable(*t, err))) {
-            shellLogLine(widen(err));  // (its tab says it too)
+            shellLogLine(trMessage(err));  // (its tab says it too)
             t.reset();
         }
         notLoaded.push_back(t ? "" : err);
@@ -689,13 +689,13 @@ bool extrasSaved() {
     for (int k = 0; k < kExtraKinds; ++k) {
         const std::string now = extrasText(k);
         if (now == dataExtras().saved[k]) {
-            if (dataExtras().unsaved[k] && (dataExtras().unsaved[k] = !extrasStore(k, err))) setMessage(widen(err)), ok = false;
+            if (dataExtras().unsaved[k] && (dataExtras().unsaved[k] = !extrasStore(k, err))) setMessage(trMessage(err)), ok = false;
             continue;
         }
         // The step shows where the edit was made: a unit's Rename changes a string, and its Undo stays on the unit.
         dataState().history.recordExtra(dataState().datTab, dataState().entry, k + 1, Bytes(dataExtras().saved[k].begin(), dataExtras().saved[k].end()), Bytes(now.begin(), now.end()));
         dataExtras().saved[k] = now;
-        if ((dataExtras().unsaved[k] = !extrasStore(k, err))) setMessage(widen(err)), ok = false;
+        if ((dataExtras().unsaved[k] = !extrasStore(k, err))) setMessage(trMessage(err)), ok = false;
     }
     return ok;
 }
@@ -996,7 +996,7 @@ bool dataSaveTable(const DatTable& t, std::string& err) {
     const DataModel& d = dataState();
     if (d.mod) {
         if (t.schema().name == "sfxdata" ? dataSoundsSave(t, err) : d.mod->saveTable(t, err)) return true;
-        shellErrorBox(widen(err), tr(L"Could not save the mod"));  // (a box: the tab can close next, and its values go)
+        shellErrorBox(trMessage(err), tr(L"Could not save the mod"));  // (a box: the tab can close next, and its values go)
         return false;
     }
     return !d.project || t.saveEdits(d.project->datFile(t.schema().name), err);
@@ -1015,7 +1015,7 @@ bool modExtend(const std::wstring& why) {
     for (const auto& x : d.tables) tables.push_back(x.get());
     std::string err;
     const bool fire = d.mod->firegraftCounts();
-    if (!d.mod->extend(tables, err)) return shellErrorBox(widen(err), tr(L"Could not change the .dat files")), false;
+    if (!d.mod->extend(tables, err)) return shellErrorBox(trMessage(err), tr(L"Could not change the .dat files")), false;
     if (fire) modRequirementsRead(), modButtonsLoad();  // (they are in the .dat files now; the other parts can have changes that are not saved)
     dataRefCountsChanged();
     d.history.reset(d.tables);
@@ -1043,7 +1043,7 @@ bool modExtrasCommit() {
     const Requirements want = x.reqs;
     bool ok = modExtend(tr(L"Buttons and requirements need all mod .dat files in the Samase extended format. You cannot undo this change."));
     for (int k = 0; ok && reqs && k < Requirements::kKinds; ++k)
-        if (kinds[k] && !t->setRequirementLists(k, want.lists(k), err)) shellErrorBox(widen(err), tr(L"Could not save the mod")), ok = false;
+        if (kinds[k] && !t->setRequirementLists(k, want.lists(k), err)) shellErrorBox(trMessage(err), tr(L"Could not save the mod")), ok = false;
     if (ok && reqs) modRequirementsRead();
     if (ok) return true;
     modRequirementsRead();
@@ -1062,7 +1062,7 @@ bool dataSaveChange() {
     d.history.beginGroup();  // (the strings and the table: one undo step)
     bool ok = extrasSaved();
     std::string err;
-    if (const DatTable* t = curTable(); t && !dataSaveTable(*t, err)) setMessage(widen(err)), ok = false;
+    if (const DatTable* t = curTable(); t && !dataSaveTable(*t, err)) setMessage(trMessage(err)), ok = false;
     if (const DatTable* t = curTable()) d.history.recordTable(d.datTab, d.entry, t->bytes());
     d.history.endGroup();
     return ok;
@@ -1144,14 +1144,14 @@ int dataAddEntry(int u) {
     DatTable* t = curTable();
     std::string err;
     if (t->schema().name == "sfxdata") {  // (no .dat file: rez\sfx.json)
-        if (!t->addEntry(u, err)) return shellErrorBox(widen(err), tr(L"Could not add the entry")), -1;
+        if (!t->addEntry(u, err)) return shellErrorBox(trMessage(err), tr(L"Could not add the entry")), -1;
         dataRefCountsChanged();
         dataSaveChange();
         return t->schema().entries - 1;
     }
-    if (t->extended() && !t->canAddEntry(err)) return shellErrorBox(widen(err), tr(L"Could not add the entry")), -1;
+    if (t->extended() && !t->canAddEntry(err)) return shellErrorBox(trMessage(err), tr(L"Could not add the entry")), -1;
     if (!modExtend(tr(L"New entries need all mod .dat files in the Samase extended format. You cannot undo this change."))) return -1;
-    if (!t->addEntry(u, err)) return shellErrorBox(widen(err), tr(L"Could not add the entry")), -1;
+    if (!t->addEntry(u, err)) return shellErrorBox(trMessage(err), tr(L"Could not add the entry")), -1;
     if (const int s = entryNameString("units", u); t->schema().name == "units" && s > 0)  // (its name, which the game finds by the unit's number)
         dataExtras().strings.add("FIRST_UNIT_STRING-" + std::to_string(t->schema().entries - 1), s - 1);
     dataRefCountsChanged();
