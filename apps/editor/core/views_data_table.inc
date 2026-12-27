@@ -305,7 +305,7 @@ inline void DataTableView::sync() {
                 if (!f) return {0, 0};
                 if (!f->covers(e)) return {1, 0};
                 const uint32_t v = t->value(*f, e);
-                return {0, double(v)};
+                return {0, double(fieldSigned(*f, v))};
             };
             const bool down = sortDown_;
             std::stable_sort(rows_.begin(), rows_.end(), [&](int a, int b) {
@@ -457,7 +457,7 @@ inline void DataTableView::paintCell(draw::Canvas& c, const DatTable& t, const D
     }
     case DataCellKind::Pick: {
         const std::string refDat = fieldRefDat(*f);
-        const draw::Image img = refDat.empty() ? draw::Image{} : host_.refIcon(refDat, v);
+        const draw::Image img = refDat.empty() ? draw::Image{} : host_.refIcon(refDat, v + fieldRefFrom(*f));
         draw::Rect tr{in.left, r.top, r.right - scale(22), r.bottom};
         if (img) c.fitted(img, {tr.left - scale(2), r.top + scale(4), tr.left + scale(16), r.bottom - scale(4)}), tr.left += scale(20);
         const std::wstring note = host_.note(*f, v);

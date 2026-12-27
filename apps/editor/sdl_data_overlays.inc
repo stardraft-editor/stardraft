@@ -6,10 +6,8 @@ namespace overlaysview {
 struct State {
     int image = -1, field = 0, point = 0;
     bool all = false;                        // a change goes into every frame
-    int typing = -1;                         // point * 2 + (0: x, 1: y)
     int drag = -1, dragX = 0, dragY = 0;     // the point that the mouse drags, and where it is
     draw::Point dragFrom{};                  // where the mouse began
-    std::vector<std::pair<draw::Rect, int>> boxes;  // the number boxes of the last paint
 };
 State g;
 
@@ -28,50 +26,10 @@ void move(int point, int x, int y) {
     std::string error;
     done(dataOverlayMove(now, frameOf(now), point, x, y, g.all, error), error);
 }
-void typeValue(int box) {
-    sdlDataCommitEdit();
-    const DataOverlayShown& now = dataOverlayShown(tblOf(g.field));
-    if (now.file.frames.empty() || box / 2 >= now.file.points) return;
-    const auto p = now.file.frames[size_t(frameOf(now))][size_t(box / 2)];
-    g.typing = box, g.point = box / 2;
-    gSdlDataEntry.setText(std::to_wstring(box % 2 ? p.second : p.first));
-    gSdlDataEntry.setVisible(true);
-    for (const auto& [r, b] : g.boxes)
-        if (b == box) gSdlDataEntry.setFrame({r.left + scale(2), r.top + scale(3), r.right - scale(2), r.bottom - scale(3)});
-    gSdlDataEntry.focus(), gSdlDataEntry.select();
-    gSdlDataForm.invalidate();
-}
-
 }  // namespace overlaysview
-
-bool sdlOverlayTyping() { return overlaysview::g.typing >= 0; }
-void sdlOverlayCancel() { overlaysview::g.typing = -1; }
-bool sdlOverlayCommit() {
-    using namespace overlaysview;
-    const int box = std::exchange(g.typing, -1);
-    const std::wstring text = gSdlDataEntry.text();
-    sdlDataHide(gSdlDataEntry);
-    const DataOverlayShown& now = dataOverlayShown(tblOf(g.field));
-    if (text.empty() || g.image != gSdlDataState.entry || now.file.frames.empty() || box / 2 >= now.file.points) return true;
-    wchar_t* end = nullptr;
-    const long v = std::wcstol(text.c_str(), &end, 10);
-    if (*end || v < -128 || v > 127) return setMessage(tr(L"Enter a number from -128 to 127")), false;
-    const auto p = now.file.frames[size_t(frameOf(now))][size_t(box / 2)];
-    move(box / 2, box % 2 ? p.first : int(v), box % 2 ? int(v) : p.second);
-    return true;
-}
-void sdlOverlayTab(int by) {
-    using namespace overlaysview;
-    int at = -1;
-    for (int i = 0; i < int(g.boxes.size()); ++i)
-        if (g.boxes[size_t(i)].second == g.typing) at = i + by;
-    const int box = at >= 0 && at < int(g.boxes.size()) ? g.boxes[size_t(at)].second : -1;
-    if (sdlDataCommitEdit() && box >= 0) typeValue(box);
-}
 
 int sdlPaintOverlays(draw::Canvas& c, int y, int colRight, int labelW) {
     using namespace overlaysview;
-    g.boxes.clear();
     if (!dataArtOn() || !shellState().ed) return y;
     kitpaint::FormLayout l = sdlFormLayout();
     l.labelW = labelW, l.colRight = colRight;
@@ -81,7 +39,7 @@ int sdlPaintOverlays(draw::Canvas& c, int y, int colRight, int labelW) {
     for (int k = 0; k < int(fields.size()); ++k)
         if (tblOf(k)) has.push_back(k);
     if (has.empty()) return y;
-    if (g.image != image) g.image = image, g.point = 0, g.drag = g.typing = -1;
+    if (g.image != image) g.image = image, g.point = 0, g.drag = -1;
     if (!tblOf(g.field)) g.field = has[0], g.point = 0;
     const DataOverlayShown& now = dataOverlayShown(tblOf(g.field));
     y = kitpaint::drawSectionHeader(c, l.x0, colRight, y, l.rowH, tr(L"Overlay positions"));
@@ -103,18 +61,7 @@ int sdlPaintOverlays(draw::Canvas& c, int y, int colRight, int labelW) {
     const int frames = int(now.file.frames.size()), frame = frameOf(now);
     if (frames && now.file.points) {
         if (g.point >= now.file.points) g.point = 0;
-        sdlx::fieldLabel(c, l, y, tr(L"Frame"), false);
-        const int numW = c.measure(L"0000 / 0000"), x0 = l.x0 + l.labelW + scale(8), x1 = std::min(colRight, x0 + scale(260)) - numW - scale(16), cy = y + l.rowH / 2;
-        if (x1 - x0 > scale(40)) {
-            const draw::Rect track{x0 - scale(8), y, x1 + scale(8), y + l.rowH};
-            kitpaint::drawSliderFace(c, x0, x1, cy, frames > 1 ? float(frame) / float(frames - 1) : 0.0f, sdlFormHot(track));
-            sdlFormDrag(track, [x0, x1, frames](draw::Point p) {
-                sdlDataCommitEdit();
-                gDataArt.frame = std::clamp(int(std::lround(double(p.x - x0) * (frames - 1) / std::max(1, x1 - x0))), 0, frames - 1);
-                gSdlDataForm.invalidate();
-            }, nullptr, L"", draw::Cursor::Hand, [] {});
-        }
-        c.text({x1 + scale(16), y, x1 + scale(16) + numW, y + l.rowH}, std::to_wstring(frame) + L" / " + std::to_wstring(frames - 1), kDim, draw::kMiddle);
+        sdlx::frameSlider(c, l, y, colRight, "overlay frame", frame, frames);
         y += l.rowH;
         sdlx::check(c, {l.x0 + l.labelW, y, colRight, y + l.rowH}, tr(L"Change all frames"), g.all, [] { g.all = !g.all, gSdlDataForm.invalidate(); }, tr(L"Move the point in all frames"));
         y += l.rowH + scale(4);
@@ -146,7 +93,7 @@ int sdlPaintOverlays(draw::Canvas& c, int y, int colRight, int labelW) {
                 const int grab = scale(9);
                 sdlFormDrag({std::max(box.left, sx - grab), std::max(box.top, sy - grab), std::min(box.right, sx + grab), std::min(box.bottom, sy + grab)},
                             [k, zoom, was = points[size_t(k)]](draw::Point p) {
-                                if (g.typing >= 0) sdlDataCommitEdit();
+                                if (gSdlDataEntry.visible()) sdlDataCommitEdit();
                                 if (g.drag != k) g.drag = g.point = k, g.dragFrom = p;
                                 g.dragX = std::clamp(was.first + int(std::lround(float(p.x - g.dragFrom.x) / zoom)), -128, 126);
                                 g.dragY = std::clamp(was.second + int(std::lround(float(p.y - g.dragFrom.y) / zoom)), -128, 126);
@@ -160,11 +107,11 @@ int sdlPaintOverlays(draw::Canvas& c, int y, int colRight, int labelW) {
         c.popClip();
 
         // The numbers, beside the picture (under it in a narrow form).
-        const int tw = scale(230);
+        const int tw = scale(246);
         const bool beside = colRight - box.right >= tw + scale(16);
         const int tx = beside ? box.right + scale(16) : l.x0;
         int ty = beside ? y : box.bottom + scale(8);
-        const std::vector<kitpaint::Column> cols{{tr(L"Point"), 60}, {L"X", 60}, {L"Y", 60}, {L"", stardraft::kit::kIconBox}};
+        const std::vector<kitpaint::Column> cols{{tr(L"Point"), 60}, {L"X", 68}, {L"Y", 68}, {L"", stardraft::kit::kIconBox}};
         kitpaint::drawTableHeader(c, {tx, ty, tx + tw, ty + l.rowH}, cols);
         ty += l.rowH;
         for (int k = 0; k < now.file.points; ++k, ty += l.rowH) {
@@ -175,17 +122,18 @@ int sdlPaintOverlays(draw::Canvas& c, int y, int colRight, int labelW) {
             sdlFormArea(row, [k] { sdlDataCommitEdit(), g.point = k, gSdlDataForm.invalidate(); }, L"", false);
             c.text({row.left + scale(6), ty, row.left + scale(60), row.bottom}, std::to_wstring(k + 1), kDim, draw::kMiddle);
             for (int axis = 0; axis < 2; ++axis) {
-                const draw::Rect r{row.left + scale(60 + 60 * axis), ty, row.left + scale(120 + 60 * axis), row.bottom};
+                const draw::Rect r{row.left + scale(60 + 68 * axis), ty, row.left + scale(128 + 68 * axis), row.bottom};
                 if (off) {
                     c.text({r.left + scale(6), r.top, r.right, r.bottom}, axis ? L"" : std::wstring(tr(L"Off")), kFaint, draw::kMiddle);
                     continue;
                 }
-                const bool typed = g.typing == 2 * k + axis;
-                if (typed || sdlFormHot(r)) kitpaint::drawFieldBox(c, r, typed ? kitpaint::Field::Focus : kitpaint::Field::Hot);
-                if (typed) gSdlDataEntry.setFrame({r.left + scale(2), r.top + scale(3), r.right - scale(2), r.bottom - scale(3)});
-                else c.text({r.left + scale(6), r.top, r.right, r.bottom}, std::to_wstring(axis ? py : px), kText, draw::kMiddle);
-                g.boxes.push_back({r, 2 * k + axis});
-                sdlFormAreaCursor(r, [box = 2 * k + axis] { typeValue(box); }, L"", draw::Cursor::IBeam);
+                sdlx::numberBox(c, {r.left, r.top + scale(2), r.right - scale(4), r.bottom - scale(2)}, "overlay " + std::to_string(k) + (axis ? " y" : " x"), axis ? py : px, -128, 127, false,
+                                [k, axis](long long v) {
+                                    const DataOverlayShown& s = dataOverlayShown(tblOf(g.field));
+                                    if (s.file.frames.empty() || k >= s.file.points) return;
+                                    const auto p = s.file.frames[size_t(frameOf(s))][size_t(k)];
+                                    g.point = k, move(k, axis ? p.first : int(v), axis ? int(v) : p.second);
+                                });
             }
             const int ib = scale(stardraft::kit::kIconBox);
             sdlx::iconButton(c, {row.right - ib, ty + (l.rowH - ib) / 2, row.right, ty + (l.rowH - ib) / 2 + ib}, off ? UiIcon::ShowOff : UiIcon::Show, [k, off] {

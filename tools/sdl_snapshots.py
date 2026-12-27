@@ -1153,6 +1153,14 @@ CASES += [
     ("mod-page-colors", ["--gamemod", "{lightmod}", "--workspace", "project", "--size", "1300x1000", "--click", "248,196", "--wheel", "400,600,0,-20",
                          "--drag", "350,761-600,761"], "data"),
     # A mod's button sets: a new button in the first change of a classic mod (Change files), and in an extended one.
+    # The fields that count something by a number: a unit's choices, names and units of measure (a new unit, thus the extended
+    # file), a weapon's strings, an image's files, a sprite's circle and a portrait's file (DAT-29, DAT-33, DAT-34).
+    ("mod-fields-unit", ["--gamemod", "{newdir}", "--data", "units:0", "--box", "0", "--size", "1500x2600", "--click", "200,188:Menu4", "--wheel", "1000,2000,0,-40",
+                         "--click", "600,1541", "--type", "-13", "--key", "Enter", "--wait", "1000", "--wheel", "600,1541,0,-1", "--wheel", "640,1437,0,-1"], "data"),
+    ("mod-fields-weapon", ["--gamemod", "{newdir}", "--data", "weapons:0"], "data"),
+    ("mod-fields-image", ["--gamemod", "{newdir}", "--data", "images:239", "--size", "1500x1400", "--click", "803,245", "--wait", "1500", "--wait", "500"], "data"),
+    ("mod-fields-sprite", ["--gamemod", "{newdir}", "--data", "sprites:150"], "data"),
+    ("mod-fields-portrait", ["--gamemod", "{newdir}", "--data", "portdata:0"], "data"),
     ("mod-buttons-extend", ["--gamemod", "{newdir}", "--data", "buttons:4", "--box", "0", "--click", "427,599", "--key", "Ctrl+Z", "--key", "Ctrl+Y"], "data"),
     ("mod-buttons", ["--gamemod", "{newdir}", "--data", "buttons:85"], "data"),
     # A mod's texts: a new string with a text of its own, and a unit with a new name (Rename, then its string).
@@ -1173,6 +1181,9 @@ CASES += [
     ("mod-graphics-export", ["--gamemod", "{newdir}", "--data", "images:541", "--box", "0", "--size", "1400x1150", "--wait", "1500", "--wait", "500", "--pick", "{newdir}", "--click", "477,1073", "--wait", "1500", "--wait", "500"], "data"),
     ("mod-icons", ["--gamemod", "{newdir}", "--data", "icons:0", "--box", "0", "--size", "1900x1150", "--wait", "500", "--pick", "{dotpng}", "--click", "550,205", "--wait", "800"], "data"),
     # A mod's wireframes: the tab, a unit's in its form, one from a picture dropped on the window, a new one, Reset, and a picture that cannot be one.
+    # The grid's menu (Replace takes the picture), and the frame of the graphics: typed, then the keys and the wheel.
+    ("mod-icons-menu", ["--gamemod", "{newdir}", "--data", "icons:0", "--box", "0", "--size", "1900x1150", "--wait", "500", "--pick", "{dotpng}", "--click", "456,400:Menu0", "--wait", "800"], "data"),
+    ("mod-graphics-frame", ["--gamemod", "{newdir}", "--data", "images:275", "--box", "0", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "840,779", "--type", "2", "--key", "Enter", "--key", "Right", "--key", "Right", "--wheel", "700,779,0,-1"], "data"),
     ("mod-wireframes", ["--gamemod", "{newdir}", "--data", "wireframes:0", "--box", "0", "--size", "1900x1150", "--wait", "2500", "--wait", "1500", "--wait", "1500", "--wait", "500"], "data"),
     ("mod-wireframes-drop", ["--gamemod", "{newdir}", "--data", "wireframes:65", "--box", "0", "--size", "1900x1150", "--drop", "{wirepng}", "--wait", "2500", "--wait", "2500", "--wait", "2500", "--wait", "1500", "--wait", "500"], "data"),
     ("mod-wireframes-new", ["--gamemod", "{newdir}", "--data", "wireframes:7", "--box", "0", "--size", "1900x1150", "--wait", "2500", "--pick", "{wirepng}", "--click", "742,214", "--wait", "1500", "--click", "590,450", "--wait", "2500", "--wait", "2500", "--wait", "1500", "--click", "826,240", "--wait", "2500", "--wait", "500"], "data"),
@@ -1214,6 +1225,12 @@ CASES += [
     ("mod-campaign-menu", LISTMOD + ["--rclick", "250,306"], "data"),
     ("mod-new", ["--pick", "{newdir}", "--command", "mod.new"], "data"),
     ("mod-scripts", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--click", "605,487", "--type", "7", "--key", "Tab", "--type", "9", "--key", "Enter"], "data"),
+    ("mod-scripts-wheel", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--wheel", "640,435,0,-1", "--wheel", "605,487,0,1", "--wheel", "605,487,0,1:Shift", "--move", "640,877"], "data"),
+    ("mod-scripts-menu", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--click", "450,461:Menu0", "--click", "450,487:Menu-1"], "data"),
+    ("mod-scripts-keys", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--click", "460,461", "--key", "Ctrl+X", "--key", "Alt+Down", "--key", "Ctrl+V", "--key", "Ctrl+D", "--key", "Del"], "data"),
+    ("mod-scripts-units", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,274", "--move", "640,591"], "data"),
+    ("mod-scripts-open", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--click", "450,877", "--move", "640,877", "--click", "738,877"], "data"),
+    ("mod-scripts-label", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--popclick", "498,959"], "data"),
     ("mod-scripts-frame", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--click", "460,461", "--click", "1093,755"], "data"),
     ("mod-scripts-wait", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--drag", "1121,640-1193,640"], "data"),
     ("mod-scripts-undo", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--drag", "1121,640-1193,640", "--key", "Ctrl+Z"], "data"),
@@ -7313,6 +7330,13 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "mod-campaign-briefing": lambda o: None if re.search(r"state: briefing: \d+ briefings", o) else "no Briefing workspace",
           "mod-campaign-list": check_campaign_list, "mod-new": check_mod_new,
           "mod-scripts": check_iscript("| wait 7 | playfram 9 | wait 2 | playfram 0xDF", 2),
+          "mod-fields-unit": check_last_state("units 261: Other Rank Text=1 (stock 0) Cloak Energy Change=65522 (stock 0); 5 undo steps"),
+          "mod-fields-image": check_last_state('selected "unit\\terran\\marine.grp" (game,'),
+          "mod-scripts-wheel": check_iscript("| setfldirect 1 | playfram 0xDD | wait 13 | playfram 0xDE", 3),
+          "mod-scripts-menu": check_iscript("| setfldirect 0 | playfram 0xDD | playfram 0xDD | wait 2 |"),
+          "mod-scripts-keys": check_iscript("| wait 2 | setfldirect 0 | playfram 0xDD | playfram 0xDE |", 5),
+          "mod-scripts-open": check_last_state("data: sprites 236"),
+          "mod-graphics-frame": check_last_state("frame 3 of 6"),
           "mod-scripts-frame": check_iscript("| setfldirect 0 | playfram 0 | wait 2 | playfram 0xDE"),
           "mod-scripts-wait": check_iscript("| playfram 0xDD | wait 5 | playfram 0xDE"),
           "mod-scripts-undo": check_iscript("| playfram 0xDD | wait 2 | playfram 0xDE", 0, 1),

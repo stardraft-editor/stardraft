@@ -52,8 +52,16 @@ std::wstring datTitle(const std::string& name) {
 // 1/256 of a hit point). The stored values in one shown unit; 1: as stored.
 uint32_t fieldShownScale(const DatField& f) { return stardraft::datShownScale(f); }  // (dat_units.h: shared with the CLI)
 
+// The number that a stored value stands for (a field that can be below 0: its bytes are two's complement).
+int64_t fieldSigned(const DatField& f, uint32_t v) { return f.isSigned && v > f.maxValue() / 2 ? int64_t(v) - int64_t(f.maxValue()) - 1 : int64_t(v); }
+// The stored value `steps` up or down from `v` (in the shown unit: a whole hit point), in the field's range.
+uint32_t fieldStepped(const DatField& f, uint32_t v, int64_t steps) {
+    const int64_t most = f.isSigned ? f.maxValue() / 2 : f.maxValue(), least = f.isSigned ? -most - 1 : 0;
+    return uint32_t(std::clamp<int64_t>(fieldSigned(f, v) + steps * int64_t(fieldShownScale(f)), least, most)) & f.maxValue();
+}
 std::wstring fieldValueText(const DatField& f, uint32_t v) {
     if (const uint32_t k = fieldShownScale(f); k > 1) return widen(stardraft::datShownText(k, v));  // whole ones, or with the part of one
+    if (f.isSigned) return std::to_wstring(fieldSigned(f, v));
 
     if (!f.flags.empty()) {
         wchar_t b[16];
@@ -74,8 +82,14 @@ std::string fieldRefDat(const DatField& f) {
     if (f.name == "Wireframe") return "wireframes";  // (a mod's extended units.dat: core/data_wires.inc)
     if (f.name == "Iscript ID") return "iscript";  // named (EUD Editor's list), not a .dat
     if (f.name == "Rank/Sublabel") return "ranks";  // stat_txt.tbl's titles, not a .dat
+    if (f.name == "Label" || f.name == "Target Error Message" || f.name == "Other Rank Text") return "strings";  // stat_txt.tbl, from 1 (0: none)
+    if (f.name == "GRP File" || f.name.ends_with(" Overlay")) return "imagefiles";  // images.tbl, from 1 (0: none)
+    if (f.name == "Portrait File") return "portraitfiles";  // portdata.tbl, from 1 (0: none)
     return "";
 }
+// What the field counts from: a sprite's selection circle is a number from image 561 on.
+uint32_t fieldRefFrom(const DatField& f) { return f.name == "Sel.Circle Image" ? 561 : 0; }
+constexpr uint32_t kSelCircles = 10;  // (0 to 9: with another one the game does not find the circle)
 bool fieldIsDropdown(const DatField& f) { return f.flags.empty() && (!fieldRefDat(f).empty() || !f.valueNames.empty()); }
 
 // A yes/no value: a checkbox. These are the bytes the game reads as bools (OpenBW data_types.h, and how
