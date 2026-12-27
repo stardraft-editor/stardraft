@@ -1,6 +1,6 @@
 // The Campaign page of a game mod's tab (portable view, the SDL program shows it: sdl_mod_files.inc): the missions of the game's
 // campaigns, which the mod can have a list of its own for, and the selected one with its tabs: the story before it (views_mod_story.inc), its
-// map, and the choices in it (views_mod_rows.inc).
+// map, the choices in it (views_mod_rows.inc) and its settings of the plugin mtl (views_mod_page.inc).
 // The model is stardraft/mod_campaign.h. A worker reads the list; the changes are small files and run at once.
 
 #include "stardraft/mod_campaign.h"
@@ -309,9 +309,11 @@ public:
         add(bar_, {0, 0, 0, 0});
         add(story_, {0, 0, 0, 0}), story_.setVisible(false);
         add(choices_, {0, 0, 0, 0}), choices_.setVisible(false);
+        add(settings_, {0, 0, 0, 0}), settings_.setVisible(false);
         add(changes_, {0, 0, 0, 0}), changes_.setVisible(false);
         changes_.onMission = [this](int m) { select(m), gModCampaign.reveal = true, invalidate(); };
-        changes_.onPart = [this](int part) { tab_ = part == 0 ? Intro : part == 1 ? Map : Choices, invalidate(); };
+        changes_.onPart = [this](int part) { tab_ = part == 0 ? Intro : part == 1 ? Map : part == 2 ? Choices : Settings, invalidate(); };
+        changes_.onSetting = [this](int line) { tab_ = Settings, settings_.show(line), invalidate(); };
     }
     bool focusable() const override { return true; }
 
@@ -391,7 +393,7 @@ public:
                 nameR -= c.measure(home) + scale(8);
             }
             c.text({nameX, r.top, nameR, r.bottom}, mission.name.empty() ? label : widen(mission.name), mission.hidden || mission.campaign > 5 ? kDim : kText, draw::kMiddle | draw::kEllipsis);
-            const bool own = mission.modMap || mission.modTexts || mission.modChoices;  // (its own files; a dim dot: only data that it uses with others)
+            const bool own = mission.modMap || mission.modTexts || mission.modChoices || mission.modSettings;  // (its own files; a dim dot: only data that it uses with others)
             if (own || modLensChanged(mission)) kitpaint::drawChangedDot(c, r.right - scale(10), (r.top + r.bottom) / 2, own ? kGood : kFaint);
             if (const auto [why, starts] = mapProblem(mission); !why.empty()) kitpaint::drawChangedDot(c, r.right - scale(10), (r.top + r.bottom) / 2, starts ? kWarn : kBad);
             hits_.push_back({r, [this, m](draw::Rect) {
@@ -493,6 +495,7 @@ public:
             if (shows_ == Map) t += "; map picture " + std::to_string(gModMapPicture.bitmap.width()) + " x " + std::to_string(gModMapPicture.bitmap.height());
             if (story_.visible()) t += story_.state();
             if (choices_.visible()) t += choices_.state();
+            if (settings_.visible()) t += settings_.state();
         }
         if (s.selected < 0) t += "; campaign " + std::to_string(-1 - s.selected);
         if (changes_.visible()) t += changes_.state();
@@ -500,7 +503,7 @@ public:
     }
 
 private:
-    enum Tab { Intro, Map, Choices, Changes, None };  // the parts of a mission
+    enum Tab { Intro, Map, Choices, Settings, Changes, None };  // the parts of a mission
     struct Hit {
         draw::Rect r;
         std::function<void(draw::Rect)> click;
@@ -511,6 +514,7 @@ private:
     Tab tab_ = Intro, shows_ = None;  // the one that the user selected (it stays for the next mission), and the one that shows
     ModStoryView story_;
     ModRowsView choices_{gModChoices};
+    ModPageView settings_{gModMission};
     ModChangesView changes_;
     int seen_ = 0;                      // the list that the last paint had
     std::vector<int> rows_;             // a mission, or -1 - a campaign
@@ -768,15 +772,15 @@ private:
         // Its tabs: an epilogue has its story only, and a cinematic has nothing to edit.
         std::vector<std::pair<Tab, const wchar_t*>> tabs;
         if (m && !m->stories.empty()) tabs.push_back({Intro, L"Intro"});
-        if (m && !m->map.empty()) tabs.push_back({Map, L"Map"}), tabs.push_back({Choices, L"Choices"});
+        if (m && !m->map.empty()) tabs.push_back({Map, L"Map"}), tabs.push_back({Choices, L"Choices"}), tabs.push_back({Settings, L"Settings"});
         if (m && !m->map.empty()) tabs.push_back({Changes, L"Changes"});
         shows_ = tabs.empty() ? None : tabs[0].first;
         for (const auto& [t, name] : tabs)
             if (t == tab_) shows_ = t;
-        story_.setVisible(shows_ == Intro), choices_.setVisible(shows_ == Choices);
+        story_.setVisible(shows_ == Intro), choices_.setVisible(shows_ == Choices), settings_.setVisible(shows_ == Settings);
         const bool whole = !m && s.selected < 0 && !s.missions.empty();
         changes_.setVisible(shows_ == Changes || whole);
-        gModRows = shows_ == Choices ? &gModChoices : nullptr;
+        gModRows = shows_ == Choices ? &gModChoices : nullptr, gModMission.shows = shows_ == Settings;
         const int x = a.left + scale(20), right = std::min(a.right - scale(20), x + scale(1200));
         int y = scale(12);
         if (!s.problem.empty()) c.text({x, y, right, y + scale(24)}, tr(L"Could not read mtl_campaign.ini. ") + trMessage(s.problem), kBad, draw::kMiddle | draw::kEllipsis), y += scale(32);
@@ -810,7 +814,7 @@ private:
             hits_.push_back({r, [this, t = tabs[k].first](draw::Rect) { if (commit()) tab_ = t; }, L""});
             tx = size_t(r.right);
         }
-        if (shows_ == Intro || shows_ == Map) {  // (the choices are the same for all languages)
+        if (shows_ == Intro || shows_ == Map) {  // (the choices and the settings are the same for all languages)
             const draw::Rect r{right - scale(200), y, right, y + scale(28)};
             modLanguageFace(c, r, r.contains(mouse_));
             hits_.push_back({r, [this](draw::Rect at) { if (commit()) modLanguageAsk(*this, at); }, tr(L"Language")});
@@ -834,6 +838,7 @@ private:
         if (shows_ == Intro) story_.setFrame(room);
         if (shows_ == Map) paintMap(c, *m, room);
         if (shows_ == Changes) changes_.bind(s.selected, m->campaign), changes_.setFrame({x, y, right, height()});
+        if (shows_ == Settings) gModMission.bind(s.folder, m->map, s.stamp, s.rev), settings_.setFrame({x, y, right, height()});
         if (shows_ == Choices) choices_.bind(s.folder, m->map, s.stamp, s.rev), choices_.setFrame({x, y, std::min(right, x + scale(900)), height()});
     }
     // What is wrong with the mission's map for the game, and whether it starts.

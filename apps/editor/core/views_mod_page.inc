@@ -3,6 +3,8 @@
 // for the settings with more than one value, the .dat files for a map, and aice's iscript.txt.
 // The model is stardraft::mod_plugins (include/stardraft/mod_plugins.h). The settings' changes have Undo and Redo.
 
+#include "stardraft/mod_campaign.h"
+#include "stardraft/mod_files.h"
 #include "stardraft/mod_plugins.h"
 
 namespace mp = stardraft::mod_plugins;
@@ -13,21 +15,68 @@ void modPutDatInMap();     // (sdl_project.inc: asks for a map and puts the mod'
 void aiModPluginsChanged();  // (the AI scripts read the mod's plugins again)
 std::vector<std::string> aiModProblems();  // (sdl_ai_scripts.inc)
 
-struct ModPageState {
-    const stardraft::GameMod* mod = nullptr;
+// The text of a settings file of mtl that a page shows, with its steps for Undo: the mod's, or the one of a mission.
+struct ModSettingsDoc {
     std::string ini;
-    std::filesystem::file_time_type time{};  // (the file's: another program can save it)
+    std::string broken;  // why it cannot be changed (a mission's file that is no text)
     std::vector<mp::Problem> problems;
     std::vector<std::pair<std::string, std::wstring>> steps;  // the file's text after each step, and the step's name
     size_t at = 0;
     size_t wheelStep = 0;  // the undo step that the wheel made last (0: none), and when
     std::chrono::steady_clock::time_point wheelTime;
     int wheelOn = -1, wheelOf = -1;  // the control that a step is on now, and the one of that undo step
+
+    virtual ~ModSettingsDoc() = default;
+    virtual void look() = 0;     // at each paint: the file again when it changed
+    virtual void refresh() = 0;  // before a change
+    virtual bool write(const std::string& text) = 0;
+    virtual const std::string* below() const { return nullptr; }  // of a mission: the mod's settings, which count where it sets none
+    virtual std::string file() const = 0;
+
+    // `wheel`: a step of the wheel; the ones that follow it at once, of the same setting, are the same undo step.
+    void edit(const std::wstring& name, std::string text, bool wheel = false) {
+        if (below() && text.find_first_not_of(" \t\r\n") == text.npos) text.clear();  // (nothing left: a mission needs no file)
+        if (text == ini || !write(text)) return;
+        const auto now = std::chrono::steady_clock::now();
+        const bool more = wheel && wheelStep == at && at > 0 && at + 1 == steps.size() && wheelOn == wheelOf && steps[at].second == name && now - wheelTime < std::chrono::seconds(1);
+        if (more) steps[at].first = text;
+        else {
+            steps.resize(at + 1);
+            steps.push_back({text, name});
+            ++at;
+        }
+        wheelStep = wheel ? at : 0, wheelOf = wheelOn, wheelTime = now;
+    }
+    bool canUndo(bool redo) const { return redo ? at + 1 < steps.size() : at > 0; }
+    std::wstring stepName(bool redo) const { return canUndo(redo) ? steps[at + (redo ? 1 : 0)].second : std::wstring(); }
+    bool undo(bool redo, size_t count) {
+        refresh();
+        size_t to = at;
+        while (count-- && (redo ? to + 1 < steps.size() : to > 0)) to += redo ? 1 : size_t(-1);
+        if (to == at || !write(std::string(steps[to].first))) return false;
+        at = to;
+        return true;
+    }
+    UndoHistory history() const {
+        UndoHistory h;
+        for (size_t i = at; i > 0 && h.done.size() < kHistoryShown; --i) h.done.push_back(steps[i].second);
+        for (size_t i = at + 1; i < steps.size() && h.redo.size() < kHistoryShown; ++i) h.redo.push_back(steps[i].second);
+        return h;
+    }
+};
+struct ModPageState final : ModSettingsDoc {
+    const stardraft::GameMod* mod = nullptr;
+    std::filesystem::file_time_type time{};  // (the file's: another program can save it)
     std::set<std::string> on;  // the plugins that the mod has
     std::vector<std::string> other;  // the other lines of its list
     std::vector<stardraft::GameMod::Map> maps;
     bool mapsRead = false;
     std::chrono::steady_clock::time_point mapsTime;
+
+    void look() override;
+    void refresh() override { look(); }
+    bool write(const std::string& text) override;
+    std::string file() const override { return "mtl.ini"; }
 };
 inline ModPageState gModPage;
 void modMapsChanged() { gModPage.mapsRead = false; }
@@ -66,36 +115,85 @@ inline bool modPageWrite(const std::string& ini) {
     gModPage.time = std::filesystem::last_write_time(mp::settingsFile(*gModPage.mod), ec);
     return true;
 }
-// `wheel`: a step of the wheel; the ones that follow it at once, of the same setting, are the same undo step.
-inline void modPageEdit(const std::wstring& name, const std::string& ini, bool wheel = false) {
-    if (!gModPage.mod || ini == gModPage.ini || !modPageWrite(ini)) return;
-    const auto now = std::chrono::steady_clock::now();
-    const bool more = wheel && gModPage.wheelStep == gModPage.at && gModPage.at > 0 && gModPage.at + 1 == gModPage.steps.size() && gModPage.wheelOn == gModPage.wheelOf && gModPage.steps[gModPage.at].second == name && now - gModPage.wheelTime < std::chrono::seconds(1);
-    if (more) gModPage.steps[gModPage.at].first = ini;
-    else {
-        gModPage.steps.resize(gModPage.at + 1);
-        gModPage.steps.push_back({ini, name});
-        ++gModPage.at;
-    }
-    gModPage.wheelStep = wheel ? gModPage.at : 0, gModPage.wheelOf = gModPage.wheelOn, gModPage.wheelTime = now;
-}
+inline void ModPageState::look() { modPageRefresh(); }
+inline bool ModPageState::write(const std::string& text) { return mod && modPageWrite(text); }
+inline void modPageEdit(const std::wstring& name, const std::string& ini) { gModPage.edit(name, ini); }
 bool modPageShows() { return gWorkspace == Workspace::Project && activeGameMod(); }
-bool modPageCanUndo(bool redo) { return redo ? gModPage.at + 1 < gModPage.steps.size() : gModPage.at > 0; }
-std::wstring modPageStepName(bool redo) { return modPageCanUndo(redo) ? gModPage.steps[gModPage.at + (redo ? 1 : 0)].second : std::wstring(); }
-bool modPageUndo(bool redo, size_t count) {
-    modPageRefresh();
-    size_t at = gModPage.at;
-    while (count-- && (redo ? at + 1 < gModPage.steps.size() : at > 0)) at += redo ? 1 : size_t(-1);
-    if (at == gModPage.at || !modPageWrite(gModPage.steps[at].first)) return false;
-    gModPage.at = at;
-    return true;
-}
-UndoHistory modPageHistory() {
-    UndoHistory h;
-    for (size_t i = gModPage.at; i > 0 && h.done.size() < kHistoryShown; --i) h.done.push_back(gModPage.steps[i].second);
-    for (size_t i = gModPage.at + 1; i < gModPage.steps.size() && h.redo.size() < kHistoryShown; ++i) h.redo.push_back(gModPage.steps[i].second);
-    return h;
-}
+bool modPageCanUndo(bool redo) { return gModPage.canUndo(redo); }
+std::wstring modPageStepName(bool redo) { return gModPage.stepName(redo); }
+bool modPageUndo(bool redo, size_t count) { return gModPage.undo(redo, count); }
+UndoHistory modPageHistory() { return gModPage.history(); }
+
+// The settings of one mission (samase\mtl_map.ini in the folder of its map), which the Campaign page shows on top of the mod's. Each file has its own steps.
+void modCampaignChanged(const std::string& name);  // (views_mod_campaign.inc)
+struct ModMissionDoc final : ModSettingsDoc {
+    struct History {
+        std::vector<std::pair<std::string, std::wstring>> steps;
+        size_t at = 0;
+    };
+    std::filesystem::path folder;
+    std::string map, name;  // the mission's map, and the file's name in the mod
+    std::string stamp;      // the mod's files when it was read
+    int rev = -1;
+    bool there = false, shows = false;  // (shows: the page has it now)
+    std::map<std::string, History> histories;
+
+    std::string key() const { return narrow(folder.wstring()) + "|" + map; }
+    // The mission that the page shows; the file again when the mod's files changed.
+    void bind(const std::filesystem::path& f, const std::string& m, const std::string& now, int r) {
+        modPageRefresh();
+        if (folder != f || map != m) {
+            if (!map.empty()) histories[key()] = {std::move(steps), at};
+            folder = f, map = m, wheelStep = 0;
+            const auto it = histories.find(key());
+            steps = it == histories.end() ? decltype(steps){} : it->second.steps, at = it == histories.end() ? 0 : it->second.at;
+        } else if (stamp == now && rev == r) {
+            return;
+        }
+        stamp = now, rev = r;
+        refresh();
+    }
+    void forget(const std::filesystem::path& f) {
+        std::erase_if(histories, [&](const auto& h) { return h.first.starts_with(narrow(f.wstring()) + "|"); });
+        if (samePath(folder, f)) *this = {};
+    }
+    void look() override {}
+    void refresh() override {
+        if (map.empty()) return;
+        const stardraft::ModFolderFiles files(shellState().data, folder);
+        name = stardraft::campaignPlace(files, mp::missionSettingsName(map));
+        there = files.has(name), broken.clear();
+        std::string text;
+        if (!get(files, text, broken)) return ini.clear(), problems.clear();
+        if (text.find('\0') != text.npos) broken = "The file is not text";
+        if (steps.empty() || text != steps[at].first) steps = {{text, L""}}, at = 0;
+        ini = std::move(text), problems = mp::checkSettings(ini);
+    }
+    bool write(const std::string& text) override {
+        const stardraft::ModFolderFiles files(shellState().data, folder);
+        std::string now, err = broken;
+        const bool same = err.empty() && files.has(name) == there && get(files, now, err) && now == ini;
+        if (!same && err.empty()) err = "Another program changed the file. Try again.";
+        const bool ok = same && (text.empty() ? !there || files.reset(name, err) : files.write(name, {text.begin(), text.end()}, err));
+        if (ok) ini = text, there = !text.empty(), problems = mp::checkSettings(ini);
+        modCampaignChanged(name);
+        if (!ok) shellErrorBox(widen(err), shellTr(L"Could not save the settings"));
+        return ok;
+    }
+    const std::string* below() const override { return &gModPage.ini; }
+    std::string file() const override { return "mtl_map.ini"; }
+
+private:
+    bool get(const stardraft::ModFolderFiles& files, std::string& text, std::string& err) const {
+        stardraft::Bytes b;
+        bool own = false;
+        text.clear();
+        if (!files.has(name)) return true;
+        if (!files.read(name, b, own, err)) return err = err.empty() ? "The file cannot be read" : err, false;
+        return text.assign(b.begin(), b.end()), true;
+    }
+};
+inline ModMissionDoc gModMission;
 
 // Turns a plugin of the mod on or off.
 bool modSetPlugin(const std::string& id, bool on) {
@@ -153,9 +251,8 @@ inline std::string tintInto(std::string text, const std::array<float, 3>& rgb) {
         if (rgb[k] != was[k]) text = mp::withTuplePart(text, k, tintPart(rgb[k]));
     return text;
 }
-// The text of a color of the settings: the file's, else what the game has.
-inline std::string tintNow(const mp::Setting& s, const std::string& ini) {
-    const auto now = mp::value(ini, s.section, s.key);
+// The text of a color of the settings: the file's (`now`), else what the game has.
+inline std::string tintNow(const mp::Setting& s, const std::optional<std::string>& now) {
     return now && mp::valueProblem(s, *now).empty() ? *now : s.hint;
 }
 // The color as it is on a light gray.
@@ -208,24 +305,37 @@ inline bool modLightWrite(const std::filesystem::path& folder, const std::functi
 
 #include "views_mod_settings.inc"
 
+// The Mod page, or (with a mission's settings) the same settings on the Campaign page.
 class ModPageView final : public draw::View {
 public:
+    explicit ModPageView(ModSettingsDoc& d = gModPage) : d_(d), part_(d) {}
+    // Goes to the setting of a line of the file (from 0).
+    void show(int line) { goTo_ = line, invalidate(); }  // (at the next paint: the file can be another one until then)
     bool focusable() const override { return true; }
 
     void paint(draw::Canvas& c) override {
-        modPageRefresh();
+        d_.look();
         hits_.clear(), slides_.clear();
-        painted_ = gModPage.ini;
+        painted_ = d_.ini;
         part_.begin(*this, c, mouse_, hits_);
         c.fill({0, 0, width(), height()}, kBg);
         const stardraft::GameMod* mod = gModPage.mod;
         if (!mod) return;
         if (std::exchange(shown_, mod->folder()) != mod->folder()) part_.forget(), scroll_ = 0;  // (another mod's tab)
-        const int x0 = scale(24), w = std::min(width() - 2 * x0, scale(760));
-        int y = scale(16) - scroll_;
-        heading(c, x0, y, w, widen(mod->name()), 20);
-        c.text({x0, y, x0 + w, y + scale(22)}, mod->folder().wstring(), kDim, draw::kLeft | draw::kMiddle | draw::kEllipsis);
-        y += scale(36);
+        const bool mission = d_.below() != nullptr;
+        if (mission && std::exchange(shownMap_, gModMission.map) != gModMission.map) part_.close(), scroll_ = 0;
+        if (const int line = std::exchange(goTo_, -1); line >= 0 && part_.show(line)) showLine_ = true;
+        const int x0 = mission ? 0 : scale(24), w = std::min(width() - 2 * x0, scale(760));
+        int y = (mission ? 0 : scale(16)) - scroll_;
+        if (!mission) {
+            heading(c, x0, y, w, widen(mod->name()), 20);
+            c.text({x0, y, x0 + w, y + scale(22)}, mod->folder().wstring(), kDim, draw::kLeft | draw::kMiddle | draw::kEllipsis);
+            y += scale(36);
+        } else if (!gModPage.on.count("mtl")) {
+            return void(button(c, x0, y, tr(L"Turn on mtl"), [] { modSetPlugin("mtl", true), modCampaignChanged(gModMission.name); }, tr(L"The game reads these settings only with this plugin")));
+        } else if (!d_.broken.empty()) {
+            return c.text({x0, y, width(), y + scale(28)}, tr(L"Could not read the settings. ") + widen(d_.broken), kTrigRed, draw::kLeft | draw::kMiddle | draw::kEllipsis);
+        }
         const ModSettingsPart::Tab tab = part_.tabs(x0, y, gModPage.on.count("mtl") > 0);
         if (std::exchange(part_.turned, false)) scroll_ = 0;
         if (tab == ModSettingsPart::Maps) {
@@ -261,7 +371,7 @@ public:
             }
         }
         if (tab >= ModSettingsPart::General) {
-            for (const mp::Problem& p : gModPage.problems) {
+            for (const mp::Problem& p : d_.problems) {
                 const draw::Rect line{x0, y, x0 + w, y + scale(24)};
                 if (line.contains(mouse_)) c.fill(line, kRowHot);
                 hits_.push_back({line, [this, at = p.line - 1] {
@@ -272,13 +382,16 @@ public:
                 c.text({x0 + scale(24), y, x0 + w, y + scale(22)}, tr(L"Line ") + std::to_wstring(p.line) + L": " + widen(p.text), kTrigRed, draw::kLeft | draw::kMiddle | draw::kEllipsis);
                 y += scale(24);
             }
-            y += scale(gModPage.problems.empty() ? 0 : 10);
+            y += scale(d_.problems.empty() ? 0 : 10);
             if (tab == ModSettingsPart::Upgrades) y = part_.upgrades(x0, y, w);
             if (tab == ModSettingsPart::Auras) y = part_.auras(x0, y, w);
             if (tab == ModSettingsPart::Tooltips) y = part_.tooltips(x0, y, w);
+            if (tab == ModSettingsPart::Sounds) y = part_.remaps(x0, y, w, true);
+            if (tab == ModSettingsPart::Messages) y = part_.remaps(x0, y, w, false);
             const char* group = tab == ModSettingsPart::General ? "" : nullptr;
             for (size_t k = 0; group && k < mp::settings().size(); ++k) {
                 const mp::Setting& s = mp::settings()[k];
+                if (!part_.takes(s)) continue;
                 if (std::string_view(group) != s.group) {
                     y = part_.perUnit(x0, y, w, group);
                     y += scale(8);
@@ -291,13 +404,15 @@ public:
                     continue;
                 }
                 part_.seen(part_.lineOf(s), y);
-                const auto now = mp::value(gModPage.ini, s.section, s.key);
-                const draw::Rect r{x0, y, x0 + w, y + scale(30)};
-                part_.name(r, s.key, tr(widen(s.name)));
+                const mp::MissionValue has = part_.valueOf(s);
+                const auto& now = has.value;
+                const bool from = mission && !has.own;  // (the mod's)
+                const draw::Rect whole{x0, y, x0 + w, y + scale(30)}, r{x0, y, whole.right - (mission ? scale(30) : 0), whole.bottom};
+                part_.name(whole, s.key, tr(widen(s.name)), mission && has.own);
                 std::wstring text = now ? widen(*now) : tr(L"Default");
                 if (s.type == mp::SettingType::Color) {
-                    std::array<float, 3> rgb = tintOf(tintNow(s, gModPage.ini));
-                    if (drag_ == int(k)) rgb = dragRgb_, text = widen(tintInto(tintNow(s, gModPage.ini), rgb));
+                    std::array<float, 3> rgb = tintOf(tintNow(s, now));
+                    if (drag_ == int(k)) rgb = dragRgb_, text = widen(tintInto(tintNow(s, now), rgb));
                     const int right = r.right - scale(6) - scale(150), left = ModSettingsPart::controlLeft(r.left);
                     tintSwatch(c, {right - scale(34), r.top + scale(6), right - scale(8), r.bottom - scale(6)}, rgb);
                     const int each = (right - scale(42) - left) / 3;
@@ -313,10 +428,11 @@ public:
                         }
                 }
                 const int vw = std::min(c.measure(text) + scale(14), scale(360));
-                value(c, {r.right - scale(6) - vw, r.top + scale(3), r.right - scale(6), r.bottom - scale(3)}, text, !now, now && !mp::valueProblem(s, *now).empty(),
+                value(c, {r.right - scale(6) - vw, r.top + scale(3), r.right - scale(6), r.bottom - scale(3)}, text, !now || from, now && !from && !mp::valueProblem(s, *now).empty(),
                       [this, k](draw::Rect at) { edit(k, at); }, widen(std::string("[") + s.section + "] " + s.key));
-                part_.rowMenu(r, s.section, s.key, now, tr(widen(s.name)), now ? std::function<void(const std::string&)>([this, k](const std::string& was) { write(k, was, std::nullopt); }) : nullptr,
-                              [this, k](const std::string& was, const std::string& v) { write(k, was, v); }, tr(L"Use default"));
+                const std::function<void(const std::string&)> clear = has.own ? [this, k](const std::string& was) { write(k, was, std::nullopt); } : std::function<void(const std::string&)>();
+                if (mission && clear) part_.resetButton(whole, [this, clear] { clear(part_.ini()); });
+                part_.rowMenu(whole, s.section, s.key, now, tr(widen(s.name)), clear, [this, k](const std::string& was, const std::string& v) { write(k, was, v); }, tr(mission ? L"Reset" : L"Use default"));
                 y = r.bottom;
             }
             y += scale(12);
@@ -345,12 +461,12 @@ public:
             if (e.kind == draw::MouseKind::Up) {
                 const mp::Setting& s = mp::settings()[size_t(std::exchange(drag_, -1))];
                 if (draw::Host* h = host()) h->capture(*this, false);
-                if (dragRgb_ != dragFrom_) modPageEdit(tr(widen(s.name)), mp::withValue(gModPage.ini, s.section, s.key, tintInto(tintNow(s, gModPage.ini), dragRgb_)));
+                if (dragRgb_ != dragFrom_) d_.edit(tr(widen(s.name)), part_.with(d_.ini, s, tintInto(tintNow(s, part_.valueOf(s).value), dragRgb_)));
             }
             return invalidate(), true;
         }
         if (e.kind == draw::MouseKind::Wheel) {
-            if (painted_ != gModPage.ini) return invalidate(), true;  // (the click areas are of the text before)
+            if (painted_ != d_.ini) return invalidate(), true;  // (the click areas are of the text before)
             stepsOn(e.pt);
             if (const Slide* s = slideAt(e.pt); s && draw::wheelStep(e)) return stepSlide(*s, e.wheel > 0 ? 1 : -1), true;
             if (const Hit* h = stepAt(e.pt); h && draw::wheelStep(e)) {  // (a part of a notch waits)
@@ -371,7 +487,7 @@ public:
         if ((e.kind == draw::MouseKind::Down || e.kind == draw::MouseKind::DoubleClick) && e.button == 0) {
             if (!hasFocus()) focus();
             focusAt_ = -1;
-            if (painted_ != gModPage.ini) return invalidate(), true;  // (the click areas are of the text before)
+            if (painted_ != d_.ini) return invalidate(), true;  // (the click areas are of the text before)
             for (const Slide& s : slides_)
                 if (draw::Rect{s.r.left - scale(8), s.r.top, s.r.right + scale(8), s.r.bottom}.contains(e.pt)) {
                     dragMod_ = gModPage.mod, drag_ = s.setting, dragPart_ = s.part, dragRgb_ = dragFrom_ = s.rgb, dragTrack_ = s.r;
@@ -389,7 +505,7 @@ public:
         }
         if (e.kind == draw::MouseKind::Down && e.button == 1) {
             if (!hasFocus()) focus();
-            if (painted_ != gModPage.ini) return invalidate(), true;
+            if (painted_ != d_.ini) return invalidate(), true;
             for (const Hit& h : hits_)
                 if (h.menu && h.r.contains(e.pt)) {
                     auto f = h.menu;
@@ -425,7 +541,7 @@ public:
         if (!e.down || (e.mods & (draw::kCtrl | draw::kAlt | draw::kSuper))) return false;
         const auto stops = focusStops();
         if (focusAt_ >= 0 && focusAt_ < int(stops.size())) {
-            if (painted_ != gModPage.ini) return invalidate(), true;
+            if (painted_ != d_.ini) return invalidate(), true;
             const Hit h = hits_[stops[size_t(focusAt_)]];
             if (e.key == Key::Enter || e.key == Key::Space) return h.click(), true;
             stepsOn({(h.r.left + h.r.right) / 2, (h.r.top + h.r.bottom) / 2});
@@ -470,19 +586,26 @@ public:
         return {};
     }
     std::string state() const {
-        std::string s = "mod plugins=";
-        for (const std::string& p : gModPage.on) s += p + ",";
-        return s + " problems=" + std::to_string(gModPage.problems.size()) + " steps=" + std::to_string(gModPage.at) + part_.state();
+        std::string s = d_.below() ? "; settings:" : "mod plugins=";
+        if (!d_.below())
+            for (const std::string& p : gModPage.on) s += p + ",";
+        if (d_.below() && (!d_.broken.empty() || !gModPage.on.count("mtl"))) s += d_.broken.empty() ? " plugin off" : " broken";
+        s += " problems=" + std::to_string(d_.problems.size()) + " steps=" + std::to_string(d_.at) + part_.state();
+        if (d_.below())  // (what the mission sets)
+            for (const mp::MissionChange& ch : mp::missionChanges(*d_.below(), d_.ini)) s += " {" + ch.section + (ch.key.empty() ? "" : ".") + ch.key + "=" + ch.now.value_or("") + "}";
+        return s;
     }
 
 private:
     using Hit = ModSettingsPart::Hit;
+    ModSettingsDoc& d_;
     ModSettingsPart part_;
     std::filesystem::path shown_;  // the mod of the last paint
+    std::string shownMap_;         // and the mission
     // The settings changed in another program while a box was open: nothing is written.
-    static bool changedSince(const std::string& was) {
-        modPageRefresh();
-        if (gModPage.ini == was) return false;
+    bool changedSince(const std::string& was) {
+        d_.refresh();
+        if (part_.ini() == was) return false;
         return setMessage(tr(L"Another program changed the settings. Try again.")), true;
     }
     struct Slide {  // one of the three sliders of a color
@@ -502,6 +625,7 @@ private:
     int focusAt_ = -1;  // the control with the keyboard (of focusStops; -1: none)
     float wheelAcc_ = 0;
     bool showLine_ = false;  // the next paint scrolls to the setting of a problem
+    int goTo_ = -1;  // the line that show() goes to
 
     std::vector<size_t> focusStops() const {
         std::vector<size_t> out;
@@ -511,13 +635,13 @@ private:
     }
     // The steps that come now are of the control at `pt`: only steps of one control are one undo step.
     void stepsOn(draw::Point pt) {
-        gModPage.wheelOn = -1;
+        d_.wheelOn = -1;
         for (size_t k = 0; k < slides_.size(); ++k)
-            if (slides_[k].r.contains(pt)) gModPage.wheelOn = 1000000 + int(k);
+            if (slides_[k].r.contains(pt)) d_.wheelOn = 1000000 + int(k);
         int n = 0;
         for (const Hit& h : hits_) {
             if (!h.step) continue;
-            if (h.r.contains(pt)) return void(gModPage.wheelOn = n);
+            if (h.r.contains(pt)) return void(d_.wheelOn = n);
             ++n;
         }
     }
@@ -532,17 +656,17 @@ private:
         return nullptr;
     }
     // A color's value that is read as the text `was` was: nothing when another program changed the file.
-    void write(size_t k, const std::string& was, const std::optional<std::string>& v, bool wheel = false) {
+    void write(size_t k, std::string was, const std::optional<std::string>& v, bool wheel = false) {
         const mp::Setting& s = mp::settings()[k];
         if (changedSince(was)) return;
-        modPageEdit(tr(widen(s.name)), mp::withValue(gModPage.ini, s.section, s.key, v), wheel);
+        d_.edit(tr(widen(s.name)), part_.with(d_.ini, s, v), wheel);
         invalidate();
     }
     void stepSlide(const Slide& s, int by) {
         auto rgb = s.rgb;
         float& v = rgb[size_t(s.part)];
         v = std::clamp(tintStep(v + float(by) * 0.05f), std::min(0.0f, v), std::max(kTintMax, v));  // (a value past the slider's end does not jump to it)
-        if (rgb != s.rgb) write(size_t(s.setting), std::string(gModPage.ini), tintInto(tintNow(mp::settings()[size_t(s.setting)], gModPage.ini), rgb), true);
+        if (rgb != s.rgb) write(size_t(s.setting), std::string(part_.ini()), tintInto(tintNow(mp::settings()[size_t(s.setting)], part_.valueOf(mp::settings()[size_t(s.setting)]).value), rgb), true);
     }
 
     void heading(draw::Canvas& c, int x, int& y, int w, const std::wstring& text, int px) {
@@ -596,16 +720,16 @@ private:
         c.text(r, text, bad ? kTrigRed : dim ? kDim : kTrigBlue, draw::kCenter | draw::kMiddle | draw::kEllipsis);
         hits_.push_back({r, [click = std::move(click), r] { click(r); }, tip});
     }
-    int button(draw::Canvas& c, int x, int y, const std::wstring& text, std::function<void()> click) {
+    int button(draw::Canvas& c, int x, int y, const std::wstring& text, std::function<void()> click, const std::wstring& tip = L"") {
         const draw::Rect r{x, y, x + c.measure(text) + scale(24), y + scale(28)};
         kitpaint::drawButtonFace(c, r, text, kitpaint::Tone::Normal, r.contains(mouse_) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
-        hits_.push_back({r, std::move(click), L""});
+        hits_.push_back({r, std::move(click), tip});
         return r.right + scale(8);
     }
     void edit(size_t k, draw::Rect at) {
         const mp::Setting& s = mp::settings()[k];
-        const auto now = mp::value(gModPage.ini, s.section, s.key);
-        const std::string was = gModPage.ini;
+        const auto now = part_.valueOf(s).value;
+        const std::string was = part_.ini();
         std::string v;
         ValuePopSpec spec;
         spec.type = "Text", spec.title = tr(widen(s.name)), spec.initial = now ? *now : s.hint;
@@ -619,15 +743,15 @@ private:
     }
     void editText() {
         ValuePopSpec spec;
-        spec.type = "Text", spec.title = L"mtl.ini", spec.code = true, spec.initial = gModPage.ini;
+        spec.type = "Text", spec.title = widen(d_.file()), spec.code = true, spec.initial = d_.ini;
         spec.initial.erase(std::remove(spec.initial.begin(), spec.initial.end(), '\r'), spec.initial.end());
-        const std::string shown = spec.initial, was = gModPage.ini;
+        const std::string shown = spec.initial, was = part_.ini();
         std::string text, out;
         if (!shellEditValue(*this, {scale(24), scale(120), scale(760), scale(150)}, spec, text)) return;
         if (text == shown || changedSince(was)) return;
-        const bool lf = gModPage.ini.find('\n') != std::string::npos && gModPage.ini.find('\r') == std::string::npos;  // (the file's own line ends)
+        const bool lf = d_.ini.find('\n') != std::string::npos && d_.ini.find('\r') == std::string::npos;  // (the file's own line ends)
         for (char ch : text) out += ch == '\n' && !lf ? "\r\n" : std::string(1, ch);
-        modPageEdit(tr(L"Edit settings as text"), out);
+        d_.edit(tr(L"Edit settings as text"), out);
         invalidate();
     }
 };
