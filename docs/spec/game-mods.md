@@ -224,6 +224,7 @@ Users: modders (STRATEGY.md, STR-3).
   order and unknown lines stay. An empty value takes the line out. Edit as text has the whole file. Each edit is one undo step. When another program changed the file while a list or box was open, the edit is not made.
 - SCR-180: The settings show the names and pictures of the mod's data: units, weapons, images, sprites, orders and upgrades come from the lists of the Data workspace. A time shows its seconds at the Fastest
   speed, and a maximum supply its half. A list of numbers keeps the numbers that stay as they are in the file (`0x6a`). A value that its control cannot show, or that has a problem, shows as text.
+  An entry that the game does not have also shows its number. A tooltip with a `STAT_TXT:` key also shows that game text, and a click opens it in the Strings tab.
 - SCR-181: Upgrades has one row for each upgrade with a `[upgrade.N.level.N]` section, Auras one for each `[aura]`, and Tooltips one for each `[status_screen.*]`. An open row shows each line of its sections. Add setting lists the settings
   of mtl that the section does not have. The lines that mtl needs in a section have no Delete. Delete of a section takes out its header and values; comments stay.
 - SCR-37: mtl stops the game for a section, key or value that it does not know. The Mod page lists these with their lines (`checkSettings`),

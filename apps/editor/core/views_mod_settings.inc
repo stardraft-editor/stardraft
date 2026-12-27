@@ -105,7 +105,19 @@ inline std::pair<const char*, int> pictureOf(const std::string& key) {
     return i == all.end() ? std::pair<const char*, int>{nullptr, 0} : i->second;
 }
 
+// An entry's name; one that the game does not have also with its number.
+inline std::wstring entryText(const std::string& dat, int id) {
+    std::wstring t = argName(dat.c_str(), id);
+    if (dat == "upgrades" && dataState().mod && t.starts_with(L"Unknown"))  // (not used in the game: the mod's own label)
+        if (const std::wstring label = statString(entryNameString(dat, id)); !label.empty()) t = label;
+    if (const DatSchema* s = DatSchema::find(dat); s && id >= s->entries) t += L" #" + std::to_wstring(id);
+    return t;
+}
+// The number of the game text that a tooltip takes ("STAT_TXT:key"); 0: it has a text of its own, or no such key.
+inline int textOf(const std::string& value) { return value.starts_with("STAT_TXT:") ? dataExtras().strings.find(trimmed(value.substr(9))) + 1 : 0; }
+
 }  // namespace modset
+using modset::entryText;
 
 class ModSettingsPart {
 public:
@@ -188,13 +200,14 @@ public:
                     const int u = modset::numberOf(l.key.substr(5));
                     if (u < 0 || !mp::lineProblemOf(s.name, l.key, l.value).empty()) continue;
                     Flow f = flow(x0, y, w);
-                    const draw::Rect r{x0, y, x0 + w, y + scale(32)};
-                    orders(f, l.value, argName("units", u), [this, l, u](const std::string& was, std::optional<std::string> v) { apply(was, argName("units", u), v ? mp::withLineValue(was, l.line, *v) : mp::withoutLine(was, l.line)); });
-                    removeButton(r, [this, l, u] { apply(gModPage.ini, argName("units", u), mp::withoutLine(gModPage.ini, l.line)); });
-                    c_->fill({r.left, r.bottom - 1, r.right, r.bottom}, kBorder);
+                    const int top = y;
+                    orders(f, l.value, entryText("units", u), [this, l, u](const std::string& was, std::optional<std::string> v) { apply(was, entryText("units", u), v ? mp::withLineValue(was, l.line, *v) : mp::withoutLine(was, l.line)); });
+                    const draw::Rect whole{x0, top, x0 + w, f.y + scale(32)}, r{x0, top, x0 + w, top + scale(32)};
+                    removeButton(whole, [this, l, u] { apply(gModPage.ini, entryText("units", u), mp::withoutLine(gModPage.ini, l.line)); });
+                    c_->fill({r.left, whole.bottom - 1, r.right, whole.bottom}, kBorder);
                     if (const draw::Image img = modSettingPicture("units", u)) c_->fitted(img, {r.left, r.top + scale(3), r.left + scale(26), r.bottom - scale(3)});
-                    c_->text({r.left + scale(34), r.top, f.left - scale(8), r.bottom}, argName("units", u), kText, draw::kLeft | draw::kMiddle | draw::kEllipsis);
-                    y = r.bottom;
+                    c_->text({r.left + scale(34), r.top, f.left - scale(8), r.bottom}, entryText("units", u), kText, draw::kLeft | draw::kMiddle | draw::kEllipsis);
+                    y = whole.bottom;
                 }
         if (group == "Orders") {
             const std::wstring label = tr(L"Bunkers");
@@ -223,7 +236,7 @@ public:
                         };
                     };
                     tile(f, "units", modset::numberOf(p[0]), pick(0, "units"), [this, l, label] { apply(gModPage.ini, label, mp::withoutLine(gModPage.ini, l.line)); });
-                    chip(f, argName("sprites", modset::numberOf(p[1])), pick(1, "sprites"), tr(L"Sprite of the attack"));
+                    chip(f, entryText("sprites", modset::numberOf(p[1])), pick(1, "sprites"), tr(L"Sprite of the attack"));
                     chip(f, widen(p[2]), [this, l, p, put, label](draw::Rect at) {
                         const std::string was = gModPage.ini;
                         const auto v = askText(at, label, p[2], [&](const std::string& t) { return mp::lineProblemOf("orders", "bunker_unit", p[0] + "," + p[1] + "," + t); });
@@ -263,7 +276,7 @@ public:
                     if (l.key == "units")
                         for (const std::string& t : modset::parts(l.value))
                             if (const int u = modset::numberOf(t); u >= 0 && std::find(units.begin(), units.end(), u) == units.end()) units.push_back(u);
-            const std::wstring title = argName("upgrades", id);
+            const std::wstring title = entryText("upgrades", id);
             y = head(x0, y, w, key, title, modSettingPicture("upgrades", id), "units", units, {});
             if (!open_.count(key)) continue;
             for (const auto* s : of[id]) {
@@ -296,7 +309,7 @@ public:
             std::set<std::string> units;
             if (!modSettingPick(*v_, at, tr(L"Upgrade"), ::entryItems("upgrades"), "", id) || !modSettingPickMore(*v_, at, tr(L"Units"), ::entryItems("units"), units) || units.empty()) return;
             open_.insert("u" + id);
-            apply(was, argName("upgrades", std::stoi(id)), mp::withNewSection(was, "upgrade." + id + ".level.1", {{"units", numbersOf(units)}}));
+            apply(was, entryText("upgrades", std::stoi(id)), mp::withNewSection(was, "upgrade." + id + ".level.1", {{"units", numbersOf(units)}}));
         });
     }
     int auras(int x0, int y, int w) {
@@ -310,10 +323,10 @@ public:
                 if (l.key == "source_unit")
                     for (const std::string& t : modset::parts(l.value))
                         if (const int u = modset::numberOf(t); u >= 0) units.push_back(u);
-                for (const modset::Key& k : modset::effects())
-                    if (l.key == k.key) what += (what.empty() ? L"" : L", ") + std::wstring(tr(k.name));
+                for (const modset::Key& k : modset::keysOf("aura"))
+                    if (l.key == k.key && k.kind != modset::Kind::Units && k.kind != modset::Kind::Radius && k.kind != modset::Kind::Players && l.key.find("condition") == l.key.npos) what += (what.empty() ? L"" : L", ") + std::wstring(tr(k.name));
             }
-            const std::wstring title = units.empty() ? tr(L"Aura") : argName("units", units[0]);
+            const std::wstring title = units.empty() ? tr(L"Aura") : entryText("units", units[0]);
             y = head(x0, y, w, key, title, units.empty() ? draw::Image{} : modSettingPicture("units", units[0]), "", {}, what);
             if (!open_.count(key)) continue;
             sectionButtons({x0 + scale(26), y, x0 + w, y + scale(32)}, s, title);
@@ -342,7 +355,8 @@ public:
             std::wstring text;
             const char* dat = "units";
             for (const auto& l : s.lines) {
-                if (l.key == "text") text = widen(l.value);
+                if (const int t = l.key == "text" ? modset::textOf(l.value) : 0) text = statString(t);
+                else if (l.key == "text") text = widen(l.value);
                 if (l.key != "units" && l.key != "weapons") continue;
                 dat = l.key == "weapons" ? "weapons" : "units";
                 for (const std::string& t : modset::parts(l.value))
@@ -397,6 +411,10 @@ private:
         id = modset::numberOf(p[1]), level = modset::numberOf(p[3]);
         return id >= 0 && level >= 0;
     }
+    // mtl stops the game when a section does not have it.
+    static bool needed(const std::string& section, const std::string& key) {
+        return key == "source_unit" || key == "radius" || key == "affected_players" || key == "text" || (key == "units" && section.starts_with("upgrade"));
+    }
     static std::optional<mp::SettingSection> lastSection(const std::string& ini, const std::string& name) {
         std::optional<mp::SettingSection> out;
         for (auto& s : mp::sections(ini))
@@ -410,7 +428,7 @@ private:
     bool over(draw::Rect r) const { return r.contains(mouse_); }
     void hit(draw::Rect r, std::function<void()> click, const std::wstring& tip = L"") { hits_->push_back({r, std::move(click), tip}); }
     // A change of the text `was`, which the page showed when the control was selected.
-    void apply(const std::string& was, const std::wstring& step, const std::string& now) {
+    void apply(std::string was, const std::wstring& step, const std::string& now) {  // (a copy: `was` can be the page's own text, which the refresh replaces)
         modPageRefresh();
         if (gModPage.ini != was) setMessage(tr(L"Another program changed the settings. Try again."));
         else modPageEdit(step, now);
@@ -428,7 +446,7 @@ private:
         std::string v;
         if (!shellEditValue(*v_, at, spec, v)) return std::nullopt;
         std::erase(v, '\r');
-        while (!v.empty() && v.back() == '\n') v.pop_back();
+        while (!lines && !v.empty() && v.back() == '\n') v.pop_back();
         std::string out;
         for (const char ch : v) out += ch == '\n' ? lines ? "\\n" : " " : std::string(1, ch);
         out = modset::trimmed(out);
@@ -467,12 +485,13 @@ private:
     void textChip(Flow& f, const mp::SettingLine& l, const std::string& section, const std::wstring& title, bool lines = false) {
         chip(f, widen(l.value), [this, l, section, title, lines](draw::Rect at) {
             const std::string was = gModPage.ini;
-            if (const auto v = ask(at, title, l.value, section, l.key, lines); v && *v != l.value) apply(was, title, v->empty() ? mp::withoutLine(was, l.line) : mp::withLineValue(was, l.line, *v));
+            if (const auto v = ask(at, title, l.value, section, l.key, lines); v && v->empty() && needed(section, l.key)) setMessage(tr(L"A value is needed"));
+            else if (v && *v != l.value) apply(was, title, v->empty() ? mp::withoutLine(was, l.line) : mp::withLineValue(was, l.line, *v));
         }, widen(l.key), false, !mp::lineProblemOf(section, l.key, l.value).empty());
     }
     // An entry of the game: its picture, else its name. Under the mouse: a button takes it off (`remove`).
     void tile(Flow& f, const std::string& dat, int id, std::function<void(draw::Rect)> click, std::function<void()> remove) {
-        const std::wstring text = argName(dat.c_str(), id);
+        const std::wstring text = entryText(dat, id);
         const draw::Image img = modSettingPicture(dat, id);
         const draw::Rect r = place(f, img ? scale(34) : c_->measure(text) + scale(16));
         const bool hot = over(r);
@@ -519,16 +538,15 @@ private:
             for (const std::string& p : checked) n.insert(modset::numberOf(p));
             if (const std::string v = modset::withNumbers(value, n); v != value) set(was, v);
         };
-        for (const std::string& t : all) {
+        for (size_t k = 0; k < all.size(); ++k) {
             std::function<void()> remove;
             if (all.size() > least)
-                remove = [all, t, set] {
-                    std::vector<std::string> rest;
-                    for (const std::string& o : all)
-                        if (o != t) rest.push_back(o);
+                remove = [all, k, set] {
+                    std::vector<std::string> rest = all;
+                    rest.erase(rest.begin() + std::ptrdiff_t(k));
                     set(gModPage.ini, modset::joined(rest));
                 };
-            tile(f, dat, modset::numberOf(t), edit, std::move(remove));
+            tile(f, dat, modset::numberOf(all[k]), edit, std::move(remove));
         }
         add(f, title, edit);
     }
@@ -587,7 +605,7 @@ private:
         for (int k = 0; k < 2; ++k) {
             const int n = modset::numberOf(at[k]);
             word(f, names[k]);
-            chip(f, at[k] == "rclick" ? tr(L"Right click") : n >= 0 ? argName("orders", n) : tr(L"Default"), [this, k, at0 = at[0], at1 = at[1], title, set](draw::Rect r) {
+            chip(f, at[k] == "rclick" ? tr(L"Right click") : n >= 0 ? entryText("orders", n) : tr(L"Default"), [this, k, at0 = at[0], at1 = at[1], title, set](draw::Rect r) {
                 const std::string was = gModPage.ini;
                 std::string now[2] = {at0, at1}, v;
                 std::vector<ListPickItem> items = ::entryItems("orders");
@@ -642,6 +660,8 @@ private:
             const bool bad = !mp::lineProblemOf(s.name, l.key, l.value).empty();
             const std::wstring label = k ? tr(k->name) : widen(l.key);
             Flow f = flow(x0, y, w);
+            const bool beside = &l == &s.lines.front() && !s.name.starts_with("upgrade");  // (the section's Delete is in this row)
+            if (beside) f.right -= scale(30);
             const int top = y;
             const auto set = [this, l, label](const std::string& was, const std::string& v) { apply(was, label, mp::withLineValue(was, l.line, v)); };
             const modset::Kind kind = !k || bad ? modset::Kind::Expression : k->kind;
@@ -655,7 +675,7 @@ private:
                         std::string v;
                         if (modSettingPick(*v_, at, label, ::entryItems("units"), std::to_string(u), v)) set(was, v);
                     }, nullptr);
-                    word(f, argName("units", u));
+                    word(f, entryText("units", u));
                 } else {
                     textChip(f, l, s.name, label);
                 }
@@ -723,13 +743,18 @@ private:
                 }
                 break;
             case modset::Kind::Long:
-            case modset::Kind::Expression: textChip(f, l, s.name, label, kind == modset::Kind::Long); break;
+            case modset::Kind::Expression: 
+                textChip(f, l, s.name, label, kind == modset::Kind::Long);
+                if (const int t = kind == modset::Kind::Long ? modset::textOf(l.value) : 0) {  // (the game text: a click opens it)
+                    f.x = f.left, f.y += scale(32);
+                    chip(f, statString(t), [t](draw::Rect) { dataGoTo("strings", t); }, tr(L"Open in Strings"));
+                }
+                break;
             }
             y = f.y + scale(32);
             const draw::Rect row{x0, top, x0 + w, y};
             c_->text({x0, top, controlLeft(x0) - scale(8), top + scale(32)}, label, kDim, draw::kLeft | draw::kMiddle | draw::kEllipsis);
-            const bool needed = l.key == "source_unit" || l.key == "radius" || l.key == "affected_players" || l.key == "text" || (l.key == "units" && s.name.starts_with("upgrade"));
-            if (!needed && !(top == s.line)) removeIn(row, l, label, &l == &s.lines.front() && !s.name.starts_with("upgrade"));
+            if (!needed(s.name, l.key)) removeIn(row, l, label, beside);
         }
         return addSetting(x0, y, s, title);
     }
@@ -753,8 +778,8 @@ private:
             modSettingDrawImage(*c_, id, r);
             c_->popClip();
         }
-        hit(r, [pick, r] { pick(r); }, argName("images", id));
-        chip(f, argName("images", id), pick, widen(l.key));
+        hit(r, [pick, r] { pick(r); }, entryText("images", id));
+        chip(f, entryText("images", id), pick, widen(l.key));
     }
     // The value of a new setting, or of one that a list has.
     std::optional<std::string> askKind(draw::Rect at, modset::Kind kind, const std::wstring& label, const std::string& now, const std::string& section, const std::string& key) {

@@ -194,6 +194,7 @@ public:
         c.fill({0, 0, width(), height()}, kBg);
         const stardraft::GameMod* mod = gModPage.mod;
         if (!mod) return;
+        if (std::exchange(shown_, mod->folder()) != mod->folder()) part_.forget(), scroll_ = 0;  // (another mod's tab)
         const int x0 = scale(24), w = std::min(width() - 2 * x0, scale(760));
         int y = scale(16) - scroll_;
         heading(c, x0, y, w, widen(mod->name()), 20);
@@ -353,6 +354,13 @@ public:
 private:
     using Hit = ModSettingsPart::Hit;
     ModSettingsPart part_;
+    std::filesystem::path shown_;  // the mod of the last paint
+    // The settings changed in another program while a box was open: nothing is written.
+    static bool changedSince(const std::string& was) {
+        modPageRefresh();
+        if (gModPage.ini == was) return false;
+        return setMessage(tr(L"Another program changed the settings. Try again.")), true;
+    }
     struct Slide {  // one of the three sliders of a color
         draw::Rect r;
         int setting, part;
@@ -422,6 +430,7 @@ private:
         const mp::Setting& s = mp::settings()[k];
         const auto now = mp::value(gModPage.ini, s.section, s.key);
         const std::wstring step = tr(widen(s.name));
+        const std::string was = gModPage.ini;
         std::string v;
         {
             ValuePopSpec spec;
@@ -431,6 +440,7 @@ private:
             while (!v.empty() && v.front() == ' ') v.erase(0, 1);
             if (const std::string bad = v.empty() ? "" : mp::valueProblem(s, v); !bad.empty()) return setMessage(widen(bad));
         }
+        if (changedSince(was)) return;
         modPageEdit(step, mp::withValue(gModPage.ini, s.section, s.key, v.empty() ? std::nullopt : std::optional<std::string>(v)));
         invalidate();
     }
@@ -438,10 +448,10 @@ private:
         ValuePopSpec spec;
         spec.type = "Text", spec.title = L"mtl.ini", spec.code = true, spec.initial = gModPage.ini;
         spec.initial.erase(std::remove(spec.initial.begin(), spec.initial.end(), '\r'), spec.initial.end());
-        const std::string shown = spec.initial;
+        const std::string shown = spec.initial, was = gModPage.ini;
         std::string text, out;
         if (!shellEditValue(*this, {scale(24), scale(120), scale(760), scale(150)}, spec, text)) return;
-        if (text == shown) return;
+        if (text == shown || changedSince(was)) return;
         const bool lf = gModPage.ini.find('\n') != std::string::npos && gModPage.ini.find('\r') == std::string::npos;  // (the file's own line ends)
         for (char ch : text) out += ch == '\n' && !lf ? "\r\n" : std::string(1, ch);
         modPageEdit(tr(L"Edit settings as text"), out);
