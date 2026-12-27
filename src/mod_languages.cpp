@@ -2,7 +2,11 @@
 
 #include <algorithm>
 #include <cctype>
+#include <functional>
+#include <map>
+#include <mutex>
 #include <set>
+#include <string_view>
 
 #include "stardraft/game_data.h"
 
@@ -83,16 +87,53 @@ std::vector<std::string> languageFiles(const ModFolderFiles& files, const std::s
         if (const std::string f = languageFile(l, name); lowerName(f) != lowerName(base) && files.has(f)) out.push_back(f);
     return out;
 }
-// The files of the languages that are the same as the one at `base` was.
-bool copiesOf(const ModFolderFiles& files, const std::string& name, const std::string& base, std::vector<std::string>& out, bool& others, std::string& error) {
+// What the changes for all languages left as it was in the languages' own files, for each mod while the program runs. (A mod's texts are read
+// again when a language is selected or its data is: what one reading knows is not enough.)
+struct KeptText {
+    std::optional<std::string> text;   // the translation (none: the list did not have the text)
+    std::optional<std::string> plain;  // with none: the text for all languages then
+    bool operator==(const KeptText&) const = default;
+};
+using KeptTexts = std::map<std::pair<std::string, std::string>, KeptText>;  // by file and key
+struct Kept {
+    KeptTexts texts;
+    std::map<std::string, std::pair<size_t, size_t>> files;  // a whole file: its size and hash
+};
+std::mutex gKeptLock;  // (story texts and maps are written on a worker)
+Kept& keptOf(const ModFolderFiles& files) {
+    static std::map<fs::path, Kept> all;
+    std::error_code ec;
+    const fs::path at = fs::weakly_canonical(files.folder(), ec);
+    return all[ec ? files.folder() : at];
+}
+std::pair<size_t, size_t> stampOf(const Bytes& b) { return {b.size(), std::hash<std::string_view>{}({reinterpret_cast<const char*>(b.data()), b.size()})}; }
+bool isKept(const ModFolderFiles& files, const std::string& place, const Bytes& b) {
+    const std::lock_guard lock(gKeptLock);
+    const auto& all = keptOf(files).files;
+    const auto it = all.find(lowerName(place));
+    return it != all.end() && it->second == stampOf(b);
+}
+void keep(const ModFolderFiles& files, const std::string& place, const Bytes* b) {
+    const std::lock_guard lock(gKeptLock);
+    auto& all = keptOf(files).files;
+    if (b) all[lowerName(place)] = stampOf(*b);
+    else all.erase(lowerName(place));
+}
+
+// The files of the languages that are copies of the one at `base`. The others that are the same as it is (or as `next`, what it becomes) are no copies.
+bool copiesOf(const ModFolderFiles& files, const std::string& name, const std::string& base, const std::optional<Bytes>& next, std::vector<std::string>& out, bool& others, std::string& error) {
     bool ok = true;
     const auto was = ownBytes(files, base, ok, error);
     others = false;
     for (const std::string& f : languageFiles(files, name, base)) {
         const auto b = ownBytes(files, f, ok, error);
         if (!ok) return false;
-        if (was && b == was) out.push_back(f);
-        else others = true;
+        if (was && b == was && !isKept(files, f, *b)) {
+            out.push_back(f);
+            continue;
+        }
+        others = true;
+        if (b && b == next) keep(files, f, &*b);
     }
     return ok;
 }
@@ -187,10 +228,11 @@ bool languageChanges(const ModFolderFiles& files, const std::vector<LanguageChan
             return false;
         }
         all.push_back({to, c.bytes});
+        if (oneLanguage(language)) keep(files, to, nullptr);  // (the user's own now)
         if (language != kAllLanguages) continue;
         std::vector<std::string> copies;
         bool others = false;
-        if (!copiesOf(files, c.name, to, copies, others, error)) return false;
+        if (!copiesOf(files, c.name, to, c.bytes, copies, others, error)) return false;
         if (!c.bytes && others) return error = "First reset this file for each language: " + c.name, false;
         for (std::string& f : copies) all.push_back({std::move(f), c.bytes});
     }
@@ -205,9 +247,12 @@ bool languageRestore(const ModFolderFiles& files, const std::string& name, const
     if (oneLanguage(language) && !plainThere(files, name, error)) return false;
     std::vector<std::string> copies;
     bool others = false, ok = true;
-    if (language == kAllLanguages && !copiesOf(files, name, at, copies, others, error)) return false;
+    if (language == kAllLanguages && !copiesOf(files, name, at, std::nullopt, copies, others, error)) return false;
     if (!files.restore(at, error)) return false;
     const auto now = ownBytes(files, at, ok, error);
+    if (language == kAllLanguages && now && ok)
+        for (const std::string& f : languageFiles(files, name, at))
+            if (std::find(copies.begin(), copies.end(), f) == copies.end() && ownBytes(files, f, ok, error) == now) keep(files, f, &*now);
     std::vector<LanguageChange> all;
     for (std::string& f : copies) all.push_back({std::move(f), now});
     if (ok && putTogether(files, all, true, error)) return true;
@@ -243,6 +288,18 @@ bool languageListRead(const GameData& game, const ModFolderFiles& files, const s
     }
     return out = std::move(l), true;
 }
+std::set<std::string> languageListKeys(const ModFolderFiles& files, const std::string& name) {
+    std::set<std::string> out;
+    std::vector<std::string> all = languageFiles(files, name, "");
+    all.push_back(name);
+    for (const std::string& f : all) {
+        bool ok = true;
+        std::string none;
+        UiTexts t;
+        if (const auto b = ownBytes(files, f, ok, none); b && t.read(*b, none)) out.insert(t.keys().begin(), t.keys().end());
+    }
+    return out;
+}
 bool languageListIsNow(const ModFolderFiles& files, const LanguageList& list) {
     bool ok = true;
     std::string none;
@@ -267,12 +324,14 @@ void languageListBack(const GameData& game, const LanguageList& list, std::optio
     if (now.keys().empty()) want.reset();
     else if (now.write(b, none)) want = std::move(b);
 }
-bool languageListWrite(const GameData& game, const ModFolderFiles& files, LanguageList& list, const std::optional<Bytes>& want, bool keepOld, std::string& error) {
+bool languageListWrite(const GameData& game, const ModFolderFiles& files, LanguageList& list, const std::optional<Bytes>& want, bool keepOld, std::string& error, const std::set<std::string>& created) {
     if (!languageListIsNow(files, list)) return error = "Another program changed the file", false;
     if (want == list.file) return true;
     const Bytes empty(kEmptyList, kEmptyList + 4);
     std::vector<LanguageChange> all;
     std::optional<Bytes> now = want;
+    KeptTexts kept;  // (what this change adds to the mod's, when it is written)
+    std::set<std::pair<std::string, std::string>> gone;
     if (oneLanguage(list.language)) {
         const auto others = languageFiles(files, list.name, list.place);
         // A text that nobody had before (a new unit's name, a new control's text) is for all languages.
@@ -281,7 +340,9 @@ bool languageListWrite(const GameData& game, const ModFolderFiles& files, Langua
         std::string none;
         if (want && after.read(*want, none) && readTexts(list.start, before, none) && readTexts(list.all, shared, none)) {
             for (const std::string& k : after.keys())
-                if (!before.find(k) && !shared.find(k)) fresh.push_back(k);
+                if (!before.find(k) && (created.contains(k) || !shared.find(k))) fresh.push_back(k);
+            for (const std::string& k : after.keys())  // (what the user sets here is no longer what a change left)
+                if (const std::string* b = before.find(k); !b || *b != *after.find(k)) gone.insert({lowerName(list.place), k});
             if (!fresh.empty()) {
                 const UiTexts english = gameTexts(game, list.name, kEnglish);
                 std::erase_if(fresh, [&](const std::string& k) { return english.find(k) != nullptr; });
@@ -289,7 +350,7 @@ bool languageListWrite(const GameData& game, const ModFolderFiles& files, Langua
         }
         const auto withFresh = [&](UiTexts texts, Bytes& out) {
             for (const std::string& k : fresh)
-                if (!texts.find(k)) texts.set(k, *after.find(k));
+                if (created.contains(k) || !texts.find(k)) texts.set(k, *after.find(k));
             return texts.write(out, error);
         };
         if (!fresh.empty()) {
@@ -314,6 +375,11 @@ bool languageListWrite(const GameData& game, const ModFolderFiles& files, Langua
             UiTexts before, after;
             if (!readTexts(list.file, before, error) || !readTexts(now, after, error)) return false;
             const UiTexts english = gameTexts(game, list.name, kEnglish);
+            KeptTexts known;
+            {
+                const std::lock_guard lock(gKeptLock);
+                known = keptOf(files).texts;
+            }
             const auto either = [](const std::string* a, const std::string* b) { return a ? a : b; };
             std::set<std::string> keys;
             for (const UiTexts* t : {&before, &after}) keys.insert(t->keys().begin(), t->keys().end());
@@ -333,11 +399,22 @@ bool languageListWrite(const GameData& game, const ModFolderFiles& files, Langua
                 for (const std::string& k : keys) {
                     const std::string *e = english.find(k), *was = either(before.find(k), e), *to = either(after.find(k), e), *v = texts.find(k), *l = localized && e ? local.find(k) : nullptr;
                     if ((was && to && *was == *to) || (!was && !to)) continue;
-                    if (const auto own = list.kept.find({f, k}); v && own != list.kept.end() && own->second == *v) continue;
-                    if (v && !(was && *v == *was) && !(l && was && *was == *e && *v == *l)) list.kept[{f, k}] = *v;
-                    if (v ? !(was && *v == *was) && !(l && was && *was == *e && *v == *l) : !to || (e && *to == *e)) continue;  // (a text of its own, or no text to set)
+                    const std::pair at(lowerName(f), k);
+                    if (created.contains(k) && !was && to) {
+                        if (!v || *v != *to) texts.set(k, *to), changed = true;
+                        gone.insert(at);
+                        continue;
+                    }
+                    const auto own = known.find(at);
+                    if (v && own != known.end() && own->second.text == *v) continue;
+                    const bool follows = v && ((was && *v == *was) || (l && was && *was == *e && *v == *l));
+                    if (v && !follows) kept[at] = {*v, std::nullopt};
+                    if (v ? !follows : !to || (e && *to == *e)) continue;  // (a text of its own, or no text to set)
                     changed = true;
-                    if (!to || (part && e && *to == *e)) texts.erase(k);
+                    if (!v) kept[at] = {std::nullopt, was ? std::optional(*was) : std::nullopt};
+                    const bool none = v && to && own != known.end() && !own->second.text && own->second.plain == *to;  // (as it was before a change gave it one)
+                    if (none) gone.insert(at);
+                    if (none || !to || (part && e && *to == *e)) texts.erase(k);
                     else texts.set(k, l && *to == *e ? *l : *to);
                 }
                 if (!changed) continue;
@@ -348,9 +425,13 @@ bool languageListWrite(const GameData& game, const ModFolderFiles& files, Langua
     }
     if (now != list.file) all.push_back({list.place, now});
     if (!putTogether(files, all, keepOld, error)) return false;
-    auto kept = std::move(list.kept);
-    const bool ok = languageListRead(game, files, list.name, list.language, list, error);
-    return list.kept = std::move(kept), ok;
+    if (!kept.empty() || !gone.empty()) {
+        const std::lock_guard lock(gKeptLock);
+        KeptTexts& to = keptOf(files).texts;
+        for (const auto& at : gone) to.erase(at);
+        for (auto& [at, k] : kept) to[at] = std::move(k);
+    }
+    return languageListRead(game, files, list.name, list.language, list, error);
 }
 
 }  // namespace stardraft

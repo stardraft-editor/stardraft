@@ -8,6 +8,7 @@
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <iterator>
 #include <map>
 #include <memory>
@@ -37,6 +38,8 @@ static void check(bool ok, const std::string& what, const std::string& err = {})
     std::printf("%s  %s%s%s\n", ok ? "ok  " : "FAIL", what.c_str(), err.empty() ? "" : ": ", err.c_str());
     if (!ok) ++failures;
 }
+
+#include "mod_expr_test.inc"
 static Bytes read(const fs::path& f) {
     std::ifstream in(f, std::ios::binary);
     return Bytes((std::istreambuf_iterator<char>(in)), {});
@@ -451,6 +454,26 @@ void mapData(const fs::path& scratch, const GameData& game) {
     check(sprites.load(data, err) && sprites.imageFor(0) == stockSprites.imageForSprite(uint16_t(by["flingy"]->value(*by["flingy"]->field("Sprite"), ghostFlingy))) &&
               sprites.imageFor(0) != stockSprites.imageFor(0) && sprites.imageFor(1) == stockSprites.imageFor(1),
           "map data: a changed unit's graphics", err);
+
+    {
+        // Files for languages: English, the plain one, the only other one (languagePlace).
+        const fs::path many = scratch / "map-languages";
+        const auto put = [&](const char* name, const std::string& t) { fs::create_directories((many / name).parent_path()), std::ofstream(many / name, std::ios::binary) << t; };
+        const auto unit = [](const char* name) { return std::string("[{\"id\":\"FIRST_UNIT_STRING\",\"Key\":\"FIRST_UNIT_STRING\",\"Value\":\"") + name + "\"}]"; };
+        put("locales/deDE/Assets/a.txt", "de"), put("locales/koKR/Assets/b.txt", "ko"), put("locales/deDE/Assets/b.txt", "de"), put("locales/koKR/Assets/c.txt", "ko"), put("c.txt", "plain"), put("d.txt", "plain"), put("locales/enUS/Assets/d.txt", "en");
+        put("arr/units.dat", "x"), put("locales/koKR/Assets/rez/stat_txt.json", unit("Hangul")), put("rez/stat_txt.json", unit("Plain"));
+        GameData l;
+        UnitTypes t;
+        const auto text = [&](const char* n) {
+            Bytes b;
+            std::string no;
+            return l.readFile(n, b, no) ? std::string(b.begin(), b.end()) : "(none)";
+        };
+        check(mod_data::open(l, game, many, err) && text("a.txt") == "de" && text("b.txt") == "(none)" && text("c.txt") == "plain" && text("d.txt") == "en", "map data: the order of the languages", err);
+        check(t.load(l, err) && t[0].name == "Plain", "map data: the names for all languages", t.size() ? t[0].name : err);
+        put("rez/stat_txt.json", "[\n]\n");
+        check(mod_data::open(l, game, many, err) && t.load(l, err) && t[0].name == stockTypes[0].name, "map data: an empty list keeps the names of another language away", t.size() ? t[0].name : err);
+    }
 
     // The extended set, with a new unit whose graphics are new entries all the way.
     check(mod.extend(list, err), "map data: the extended set", err);
@@ -938,6 +961,17 @@ int main(int argc, char** argv) {
         }
         fs::remove(f / "samase" / "mtl.dll");
         check(mp::problems(mod).size() == 1, "plugins: a missing file is a problem");
+        {  // (the loader's own name of a plugin file)
+            const fs::path q = scratch / "plugins-qdp";
+            GameMod m;
+            fs::create_directories(q);
+            const bool made = GameMod::create(q, m, err);
+            const std::string text = "samase/mtl.qdp\nsamase/Other.qdp\n";
+            write(q / "samase" / "plugins", Bytes(text.begin(), text.end())), write(q / "samase" / "mtl.qdp", dll), write(q / "samase" / "mtl.ini", Bytes{'\n'});
+            check(made && mp::has(m, "mtl") && !mp::has(m, "aise") && mp::problems(m).empty(), "plugins: a .qdp line is the plugin", err);
+            check(mp::add(m, "mtl", dll, licence, {}, err) && mp::list(m).size() == 2 && !fs::exists(q / "samase" / "mtl.dll"), "plugins: on again makes no second line", err);
+            check(mp::remove(m, "mtl", err) && mp::list(m) == std::vector<std::string>{"samase/Other.qdp"} && !fs::exists(q / "samase" / "mtl.qdp"), "plugins: a .qdp plugin goes, with its file", err);
+        }
         check(mp::remove(mod, "mtl", err) && mp::remove(mod, "aise", err) && mp::list(mod) == std::vector<std::string>{"samase/Other"} && fs::exists(mp::settingsFile(mod)) && !fs::exists(f / "samase" / "aise.dll"), "plugins: removed, the settings stay", err);
 
         std::string ini = "; mine\r\n[timers]\r\nstim = 5\r\n\r\n[aura]\r\n; none\r\n";
@@ -980,6 +1014,7 @@ int main(int argc, char** argv) {
             const auto l = mp::checkSettings(ini);
             check(l.empty() == c.taken, std::string("mtl reads the same: ") + c.text, l.empty() ? "" : l[0].text);
         }
+        mod_expr::run();
         for (const mp::Setting& s : mp::settings()) {
             const std::string v = s.type == mp::SettingType::Switch ? "true" : s.type == mp::SettingType::Color ? "(1.0, 0.5, 0.5)" : s.type == mp::SettingType::Number ? "5" : std::string(s.key) == "can_rally" ? "1, 2" : std::string(s.key) == "default_order" ? "ground:6, unit:rclick" : "1: 5";
             check(mp::valueProblem(s, v).empty() && !mp::valueProblem(s, "x").empty(), std::string("mtl: a setting of the list: ") + s.key);

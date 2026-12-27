@@ -8,6 +8,7 @@
 #include <filesystem>
 #include <map>
 #include <optional>
+#include <set>
 #include <span>
 #include <string>
 #include <vector>
@@ -65,6 +66,8 @@ public:
     const std::string& key(int i) const { return keys_[size_t(i)]; }
     int find(const std::string& key) const;  // its index (-1: none)
     int add(std::string key, int from);      // a copy of `from` at the end (no key: one is made): its index, -1 when it does not fit; a key that is there keeps its text
+    void setTaken(std::set<std::string> keys) { taken_ = std::move(keys); }  // keys that add() does not make: the mod's texts of other languages have them
+    std::set<std::string> added() const { return {keys_.begin() + loaded_, keys_.end()}; }  // the keys of the entries since loadMod
     static std::string jsonText(const std::string& value);  // a value of the file (as a JSON reader gives it), its second escapes read
     bool asLoaded() const;                   // no change since loadMod
     Bytes modFile() const;                   // the file with the changes, the rest of it as it was
@@ -79,6 +82,7 @@ private:
     size_t last_ = 0;     // where new ones go in it
     std::string source_;  // the file
     std::vector<std::string> keys_;
+    std::set<std::string> taken_;
     std::map<std::string, int> byKey_;  // the first entry of each key
     void indexKeys();
     std::string value(int i) const;  // as the file has it

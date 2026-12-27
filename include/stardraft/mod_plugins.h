@@ -75,6 +75,38 @@ std::string withNewSection(const std::string& ini, const std::string& name, cons
 std::string withoutSection(const std::string& ini, const SettingSection& s);  // its header and values; comments stay
 std::string lineProblemOf(const std::string& section, const std::string& key, const std::string& value);  // (empty: none)
 
+// A condition or a number of mtl (`hitpoints < 40 && !burrowed`) as its parts, each with its place in the text: an editor changes
+// a part by the text of that part, and the rest stays byte for byte.
+struct ExprPart {
+    enum class Kind {
+        Group,    // parts joined by && or || (`word`)
+        Flag,     // a yes or no word (`word`; its values are in `parts`), also as "word == false"
+        Compare,  // two numbers (`parts`) with a comparison (`word`)
+        Number,   // `number`
+        Word,     // a number that the game has (`word`; its values are in `parts`)
+        Text,     // the rest: a calculation, or a form that has no other kind
+    };
+    Kind kind = Kind::Text;
+    size_t from = 0, to = 0;         // with its ( ) and its !
+    size_t wordFrom = 0, wordTo = 0;  // Flag, Word: the word with its values; Compare: the comparison
+    bool negated = false;            // Group, Flag, Compare: a condition that must not be there
+    std::string word;
+    long long number = 0;
+    std::vector<ExprPart> parts;
+    std::string of(const std::string& text) const { return text.substr(from, to - from); }
+};
+// None: mtl cannot read the text as a condition (as a number).
+std::optional<ExprPart> conditionParts(const std::string& text);
+std::optional<ExprPart> numberParts(const std::string& text);
+// The changes. `group`, `part`: parts of the same text. `term`: a condition with no && or || of its own.
+std::string withPart(const std::string& text, const ExprPart& part, const std::string& now);
+std::string withPartWord(const std::string& text, const ExprPart& part, const std::string& now);  // (a comparison's operator)
+std::string withTerm(const std::string& text, const ExprPart& group, const std::string& term);    // after the last part of the group (of what is no group: && and the term)
+std::string withoutTerm(const std::string& text, const ExprPart& group, size_t part);
+std::string withJoin(const std::string& text, const ExprPart& group, bool all);                   // && (all) or || between all its parts
+std::string withNegated(const std::string& text, const ExprPart& part, bool negated);
+std::string withAlternative(const std::string& text, const ExprPart& part, const std::string& term, bool all);  // ( part && term ), or with ||
+
 struct Problem {
     int line = 0;  // 1-based
     std::string text;

@@ -165,7 +165,7 @@ Users: modders (STRATEGY.md, STR-3).
 - SCR-89: When Replace, Reset or Previous version changes a file that the Data workspace has open, the workspace reads it again, and its undo steps are gone.
 - SCR-103: Back and Forward (Alt+Left, Alt+Right, and the mouse's buttons) go through the files that were selected. The folders of the file open, and a search
   that hides it ends. Left and Right close and open a folder.
-- SCR-104: Edit (also a double click or Enter) opens a map in a tab, a `.dat` file on its Data tab, `rez\stat_txt` in Strings, `iscript.bin` in IScript, `aiscript.bin` in AI Scripts, a `.ui.json` file in Screens,
+- SCR-104: Edit (also a double click or Enter) opens a map in a tab, a `.dat` file on its Data tab, `rez\stat_txt` in Strings, `iscript.bin` (with the plugin aice: `iscript.txt`) in IScript, `aiscript.bin` in AI Scripts, a `.ui.json` file in Screens,
   a mission's story text in Campaign, and any other text file in the page, with Save and Cancel. Only a file that the other page changes opens there: not one in `SD`, or one that a file of the mod replaces. Strings and Screens then show the language of the file (SCR-243). A screen of the game in another language opens as text, because its change is for all languages. Edit as text opens the text files among them in the page. Another file, page or tab saves it too. A text file keeps its line ends and
   its byte order mark. One that is over 1 MB, is not UTF-8, or has mixed line ends or control characters is refused, and when another program changed the file since, that file stays and the text goes to `.stardraft\<file>.draft`.
 - SCR-105: The right-click menu of a file has Edit, Edit as text (SCR-104), Close map (when the map is open), Replace, Extract, Previous version, Reset or Remove, Copy path (the name that the game has for the file), and Show in folder. A map that is
@@ -266,15 +266,15 @@ Users: modders (STRATEGY.md, STR-3).
 - SCR-240: The languages are the folders `locales\<two small and two capital letters>\Assets` in the names of the game's files (`gameLanguages`), each with its name in its own language. The game's texts of a language that is not installed cannot be read: the
   pages show the English ones in their place, and it is no error.
 - SCR-241: The file that counts for a player is the language's own (`locales\<language>\Assets\<path>`), the plain one (`<path>`), the one of another language, the same without `HD2\` or `SD\`, then the game's (`languagePlace`). With more than one other language, StarDraft shows the
-  English one, else the game's. No change depends on which one the loader takes.
+  English one, else the game's. No change depends on which one the loader takes. A map that is opened with the mod shows what an English player gets, in this order.
 - SCR-242: All languages is the plain file. When the mod has only the English one, it is that one. When it has none, a change makes the plain one. A mod with both shows the plain one, and English is a language of its own.
 - SCR-243: The Strings tab, the Screens page and a mission's tabs Intro and Map have the same list of languages, with one choice for each open mod: All languages first, then the game's, then others that the mod has files for. The other Data tabs show the list while a language is selected, because
   their names are in it. A selection writes nothing. What was being typed goes to the language before; a text that the mod did not take is lost only when the user says so. The undo steps of the texts, and the older ones, end.
 - SCR-244: A change for one language goes into its own file. A new list of texts starts with what its players see: the game's texts of the language with the mod's on top. When the game's are not installed, it is a copy of the mod's list, or only the changed texts when the mod has none.
 - SCR-245: A language's file never shows for players of other languages. A list of texts (`rez\stat_txt.json`, `rez\RC3.json`) with no plain file gets one in the same change: a copy of the English one, or an empty list. All files of a change are written, or none. When the
   last text of a language goes with Undo, a list that StarDraft made goes, and the empty one too.
-- SCR-246: A change for all languages also changes the texts in the languages' own lists that were the same, or were the game's. A translation stays, also one that was the same as the text for all languages for a while. A new text (a new unit's name, a new control's) goes into every list, and Undo in a language leaves it in the others.
-- SCR-247: For one language, a whole file (a story text, a map, a sound) is refused before anything is written when the mod has no plain one, and the message names the file. When the mod has the English one only, the same change makes the plain one of it, so that the other players keep it. Reset text and Reset map take the language's own files out of the mod; they show only when it has some. A change for all languages also changes the copies in the languages that were the same bytes. The plain
+- SCR-246: A change for all languages also changes the texts in the languages' own lists that were the same, or were the game's. A translation stays, also one that was the same as the text for all languages for a while. A list that did not have the text gets it, and has none again when the text for all languages goes back (Undo). A new text gets a key that no list of the mod has, or, for a new unit, the unit's key in place of a text that is left there. It (a new unit's name, a new control's) goes into every list, and Undo in a language leaves it in the others.
+- SCR-247: For one language, a whole file (a story text, a map, a sound) is refused before anything is written when the mod has no plain one, and the message names the file. When the mod has the English one only, the same change makes the plain one of it, so that the other players keep it. Reset text and Reset map take the language's own files out of the mod; they show only when it has some. A change for all languages also changes the copies in the languages that were the same bytes, but not a file that such a change made the same: it stays, also with Undo. The plain
   file is not reset while a language has another one (`languageWrite`). A new picture, video or sound of a page is a plain file with a new name, for each language.
 - SCR-248: A text that is not the one for all languages has a way back to it: Reset in the Strings tab, and the arrow over the text on the Screens page. The screens' layouts are for all languages, unless the mod has one for the language beside the one for all. Reset screen with a language takes only the language's own layout
   and texts back, and Undo writes them into the language's files again. A text of a language that is not installed goes out of its file, because the game's words are not known.
@@ -293,20 +293,35 @@ Users: modders (STRATEGY.md, STR-3).
 
 ### Plugins
 
-- SCR-33: The Mod page has the three plugins of Samase that StarDraft knows, each On or Off: aise (AI script commands), mtl (settings and
+- SCR-33: The Mod page has the three plugins of Samase that StarDraft knows, each with a check box: aise (AI script commands), mtl (settings and
   .dat files in maps) and aice (iscript as text). StarDraft contains their .dll files (`third_party/samase-plugins`, built from the sources
   that its `licence.txt` names), in the Windows program only.
 - SCR-34: On writes `samase\<id>.dll`, the licence (`samase\plugins-licence.txt`), and a line at the end of `samase\plugins`. Off takes out
   the line and the .dll. The other lines and files stay, also the plugin's settings and scripts.
+  A line can also name the plugin with `.qdp`, with no ending, or with `64` after the name.
 - SCR-35: mtl does not start without `samase\mtl.ini`, and aice not without `scripts\iscript.txt`: On makes them when they are not there. The
   iscript.txt has the scripts of the mod's iscript.bin, else the game's.
 - SCR-36: The Mod page has the tabs Maps and Plugins and, with mtl on, Settings, Upgrades, Auras and Tooltips. An edit changes only the lines of its value: comments,
   order and unknown lines stay. An empty value takes the line out. Edit as text has the whole file. Each edit is one undo step. When another program changed the file while a list or box was open, the edit is not made.
 - SCR-180: The settings show the names and pictures of the mod's data: units, weapons, images, sprites, orders and upgrades come from the lists of the Data workspace. A time shows its seconds at the Fastest
   speed, and a maximum supply its half. A list of numbers keeps the numbers that stay as they are in the file (`0x6a`). A value that its control cannot show, or that has a problem, shows as text.
-  An entry that the game does not have also shows its number. A tooltip with a `STAT_TXT:` key also shows that game text, and a click opens it in the Strings tab.
+  A timer with no value shows "Default": StarDraft does not know the value of the game. An entry that the game does not have also shows its number. A tooltip has a text of its own or a text of the game (`STAT_TXT:`), which a list has. A game text with a key that an earlier text also has is not in the list.
 - SCR-181: Upgrades has one row for each upgrade with a `[upgrade.N.level.N]` section, Auras one for each `[aura]`, and Tooltips one for each `[status_screen.*]`. An open row shows each line of its sections. Add setting lists the settings
   of mtl that the section does not have. The lines that mtl needs in a section have no Delete. Delete of a section takes out its header and values; comments stay.
+- SCR-270: A condition shows as chips: a chip for each part (what the game compares, the comparison, the value, the player or the entry), with "and" or "or" between two terms and brackets around a group.
+  A change writes only the characters of its chip. The rest of the condition stays byte for byte, with its spaces, brackets and hexadecimal numbers. A part that the chips cannot show stays as text (a "Formula" chip).
+- SCR-271: "and" and "or" in one group are always the same word, because mtl stops at a mix of `&&` and `||` with no brackets. A new "or" beside an "and" gets brackets.
+- SCR-272: The words, their types and the range of a value come from the source of mtl. Hit points, shields and energy show in points (the file has 1/256). Regeneration shows per second (the file has 1/256 per game frame).
+  A value whose unit is not known shows as in the file. The tooltip of a chip has the text of the file.
+- SCR-273: A box for a value says at once what is wrong, by the rules of SCR-37, and does not apply such a value. The box of a formula or a tooltip text has Insert value, with each value that mtl has there.
+  The same text in a number box makes no change, so a number between two shown ones stays.
+- SCR-274: The mouse wheel over a chip changes its value as in the other pages (SHL-142): a number by one step, a list by one entry. Steps of the wheel on the same value within one second of each other are one undo step.
+- SCR-275: The right button opens a menu: on an entry Open in Data; on a setting Edit as text, Copy, Paste and Delete (Use default); on a term of a condition also Add "and" condition, Add "or" condition and Reverse condition; on a level of an upgrade, an aura or a tooltip Duplicate and Delete; on an upgrade Delete. Duplicate gives a level the next number that the upgrade does not have.
+  Paste is gray when mtl does not take the text there. On a map: Open map, Start the game with this map, Show in folder and Remove from list.
+- SCR-276: A click on a problem of the settings opens its section and scrolls to it. For a line that no control shows, Edit as text opens.
+- SCR-277: Tab and Shift+Tab go through the controls of the Mod page. Enter or Space is a click, Up and Down change the value, and Shift+F10 opens the menu. With no control selected, Up, Down, Home, End, Page Up and Page Down scroll.
+- SCR-278: Open iscript.txt opens the file in the Files workspace.
+- SCR-279: In a mod, the lists of the AI Scripts workspace have the units, upgrades, technologies and orders of the mod, also the new ones.
 - SCR-37: mtl stops the game for a section, key or value that it does not know. The Mod page lists these with their lines (`checkSettings`),
   by the rules of mtl's own reader.
 - SCR-38: Add .dat files to map puts the mod's .dat files that mtl can read from a map (units, weapons, flingy, upgrades, techdata, sprites, orders,
@@ -439,7 +454,7 @@ Users: modders (STRATEGY.md, STR-3).
 - StarDraft does not include Samase: it is closed source and gives no license to share it. The download comes from the repository
   that the loader's topic names for the newest builds. The file in the author's own first post is from 2023.
 - StarDraft contains the plugins because nobody publishes 64-bit builds of them, and their license (Apache-2.0) allows it.
-- Conditions and values with a calculation are text, with the checks of SCR-37. `[sound_remaps]`, `[info_message_remaps]`, `death` and `config_death` of `[lighting]`, and the lists of `[map]` are only in Edit as text.
+- A value with a calculation is text, with the checks of SCR-37. In a condition, only the part with the calculation is text. `[sound_remaps]`, `[info_message_remaps]`, `death` and `config_death` of `[lighting]`, and the lists of `[map]` are only in Edit as text.
 
 ## Non-goals
 
@@ -454,13 +469,14 @@ Users: modders (STRATEGY.md, STR-3).
   `include/stardraft/anim_file.h`, `src/anim_file.cpp`: `.anim` and `.dds.grp` files read and written; `mod_art.h`, `mod_art.cpp`: a mod's. `src/mod_text.cpp`: the texts. `include/stardraft/iscript.h`, `src/iscript.cpp`: the animation scripts as text. `include/stardraft/mod_files.h`, `src/mod_files.cpp`: the files of the game and the mod, and `.lo?` files. `include/stardraft/mod_languages.h`, `src/mod_languages.cpp`: the languages. `src/mod_plugins.cpp`: the plugins, their settings and iscript.txt. `include/stardraft/mod_data.h`, `src/mod_data.cpp`: the game's data
   with a mod on top (a `FileSource` and a `UnitDataLoader`).
 - Core: `apps/editor/core/documents.inc` (`openGameMod`, `activeGameMod`, `gameModCommand`), `data_model.inc` (`loadModTables`,
-  `dataSaveTable`), `data_art.inc` (the graphics), `data_wires.inc` (the wireframes, with `src/mod_wires.cpp` and `src/mod_disk.h`), `data_scripts.inc` (the animation scripts), `data_overlays.inc` (the overlay positions), `data_sounds.inc` (the sounds), `views_mod_settings.inc` (the settings of mtl on the Mod page), `views_mod_campaign.inc` (the Campaign page, with `src/mod_campaign.cpp`), `views_mod_story.inc` (its story texts, with `src/mission_story.cpp`), `views_mod_language.inc` (the list of languages), `views_mod_rows.inc` (its choices and what is available, with `src/mission_choices.cpp`; the look of a block is `views_block_rows.inc`), `src/firegraft.cpp`, `src/ui_screen.cpp`, `apps/editor/sdl_script_text.inc` (the script text), `views_mod_files.inc` (the Files page), `views_mod_screens.inc` (the Screens page), `menu_model.inc`, `views_mod_page.inc` (the Mod page), `mod_maps.inc` (maps with a mod, the light), `views_ai_scripts.inc` (`aiSaveMod`).
+  `dataSaveTable`), `data_art.inc` (the graphics), `data_wires.inc` (the wireframes, with `src/mod_wires.cpp` and `src/mod_disk.h`), `data_scripts.inc` (the animation scripts), `data_overlays.inc` (the overlay positions), `data_sounds.inc` (the sounds), `views_mod_settings.inc` (the settings of mtl on the Mod page), `views_mod_words.inc` (the words of its conditions and values), `views_mod_campaign.inc` (the Campaign page, with `src/mod_campaign.cpp`), `views_mod_story.inc` (its story texts, with `src/mission_story.cpp`), `views_mod_language.inc` (the list of languages), `views_mod_rows.inc` (its choices and what is available, with `src/mission_choices.cpp`; the look of a block is `views_block_rows.inc`), `src/firegraft.cpp`, `src/ui_screen.cpp`, `apps/editor/sdl_script_text.inc` (the script text), `views_mod_files.inc` (the Files page), `views_mod_screens.inc` (the Screens page), `menu_model.inc`, `views_mod_page.inc` (the Mod page), `mod_maps.inc` (maps with a mod, the light), `views_ai_scripts.inc` (`aiSaveMod`).
 - SDL program: `apps/editor/sdl_project.inc` (the commands), `sdl_light_card.inc` (the Mod lighting card), `sdl_data.inc` (the form in a mod), `sdl_data_art.inc` (the Graphics section), `sdl_data_wires.inc` (the Wireframes tab), `sdl_data_sounds.inc` (Add sound, Replace file), `sdl_data_scripts.inc` (the script's menu and text), `sdl_data_overlays.inc` (the Overlay positions section), `sdl_mod_files.inc` (the Files page), `sdl_pending.inc` (`setWorkspace`).
 
 ## Tests
 
 - `tools/tests/game_mod_test.cpp`: each value of each `.dat` changed, saved and read back; the files that stay; the extended format; the plugins; another
   program's change; the export's files; a map's data with a mod (names, sizes, a new unit, its art, the light), and a mission's own files. With an install folder it also uses the game's own files.
+- `tools/tests/mod_expr_test.inc` (in `game_mod_test.cpp`): 434 conditions, read as parts and changed in each way that the editor can; a reader of the test gives the value of each text before and after.
 - `tools/tests/sfx_list_test.cpp`: the list of sounds read, changed and written; with an install folder the game's list, and with mods' folders their lists and missions.
 - `tools/tests/anim_file_test.cpp`: the graphics files read, written and changed; with an install folder also the game's own, and a mod's art and icons.
 - `tools/tests/mod_wires_test.cpp`: wireframes as strips and back, one changed cell, an ordinary picture, a new one, a copy, a damaged file, the classic files; with an install folder also each wireframe of the game.

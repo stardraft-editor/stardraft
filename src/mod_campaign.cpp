@@ -864,19 +864,31 @@ std::vector<StoryChange> lastChange(const ModFolderFiles& files, const std::stri
         if (c.after == "?" || c.before == c.after || stampOf(files, c.place) != c.after || (c.before != "-" && !files.hasOld(c.place))) return {};
     return out;
 }
+// The mod's file that shows for the text `name` is newer than the record of the last change (the Files page or another program changed it).
+bool changedSince(const ModFolderFiles& files, const std::string& record, const std::string& name, const std::string& language) {
+    std::error_code ec;
+    const auto at = fs::last_write_time(changeFile(files, record, language), ec);
+    if (ec) return false;
+    for (const std::string& n : {name, hdName(name)}) {
+        const std::string place = languagePlace(files, n, language).name;
+        if (place.empty()) continue;
+        if (const auto t = fs::last_write_time(files.file(place), ec); !ec && t > at) return true;
+    }
+    return false;
+}
 // `change` is one of the text `name`: of the file that a player of `language` has, or it took a file of the text out (another one shows since then),
 // or all files of the text.
 bool changedLast(const ModFolderFiles& files, const std::vector<StoryChange>& change, const std::string& name, const std::string& language) {
     const std::string n = lowerName(name), sd = n.ends_with("_hd.txt") ? n.substr(0, n.size() - 7) + ".txt" : n;
     const std::string now = lowerName(campaignPlace(files, name, language)), english = lowerName(languageFile("enUS", name));
-    if (std::any_of(change.begin(), change.end(), [&](const StoryChange& c) { return lowerName(c.place) == now || (c.after == "-" && (lowerName(c.place) == n || lowerName(c.place) == english)); })) return true;
+    if (std::any_of(change.begin(), change.end(), [&](const StoryChange& c) { return lowerName(c.place) == now || (c.after == "-" && !changedSince(files, name, name, language) && (lowerName(c.place) == n || lowerName(c.place) == english)); })) return true;
     return !change.empty() && std::all_of(change.begin(), change.end(), [](const StoryChange& c) { return c.after == "-"; }) && !inMod(files, sd, language) && !inMod(files, hdName(sd), language);
 }
 // The last change took the mission's own text `own` out, and `texts`, which shows since then, has no later one.
 bool resetLast(const ModFolderFiles& files, const std::string& own, const std::string& texts, const std::string& language) {
     std::error_code ec, none;
     const auto at = fs::last_write_time(changeFile(files, own, language), ec), later = fs::last_write_time(changeFile(files, texts, language), none);
-    return !ec && (none || at > later) && changedLast(files, lastChange(files, own, language), own, language);
+    return !ec && (none || at > later) && !changedSince(files, own, texts, language) && changedLast(files, lastChange(files, own, language), own, language);
 }
 // The files as they were before `change`: all, or none.
 bool takeBack(const ModFolderFiles& files, const std::vector<StoryChange>& change, std::string& error) {

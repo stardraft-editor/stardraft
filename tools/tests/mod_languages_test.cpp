@@ -187,6 +187,35 @@ static void kept(const fs::path& scratch, const GameData& game) {
         m.put(kTexts, one), m.put(de, two);
         check(languageListRead(game, m.files, kTexts, kAllLanguages, l, err) && languageListWrite(game, m.files, l, bytes(two), true, err) && languageListWrite(game, m.files, l, bytes(one), true, err) && m.get(kTexts) == one && m.get(de) == two, "undo: the translation that was the same stays", m.get(de) + err);
     }
+    const std::string ko = languageFile("koKR", kTexts), three = list({{"U0", "Three"}});
+    const auto change = [&](const Mod& m, const char* language, const std::string& to) {  // (read again each time, as after a language is selected)
+        LanguageList a;
+        return languageListRead(game, m.files, kTexts, language, a, err) && languageListWrite(game, m.files, a, bytes(to), true, err);
+    };
+    {
+        const Mod m(scratch / "again", game);
+        m.put(kTexts, one), m.put(de, two);
+        check(change(m, "", two) && change(m, "", three) && m.get(de) == two && change(m, "", one) && m.get(de) == two, "read again in between: it stays too", m.get(de) + err);
+        check(change(m, "deDE", three) && change(m, "", three) && change(m, "", one) && m.get(de) == three, "and a new translation", m.get(de) + err);
+    }
+    {
+        const Mod m(scratch / "none", game);
+        const std::string other = list({{"U1", "x"}}), unit = list({{"U0", "One"}, {"NEW", "New"}});
+        m.put(kTexts, unit), m.put(ko, other);
+        check(change(m, "", list({{"U0", "Two"}, {"NEW", "Newer"}})) && m.sees("U0", "koKR") == "Two" && m.sees("NEW", "koKR") == "Newer" && change(m, "", unit) && m.get(ko).find("U0") == std::string::npos && m.get(ko).find("NEW") == std::string::npos,
+              "a list without the text gets it, and Undo leaves none", m.get(ko) + err);
+        check(change(m, "", list({{"U0", "Two"}, {"NEW", "New"}})) && change(m, "", list({{"U0", "Three"}, {"NEW", "New"}})) && m.sees("U0", "koKR") == "Three", "it follows the next change", m.get(ko) + err);
+    }
+    {
+        // The layout of a screen: a translation that is the same for one step of a drag, and a copy.
+        const Mod m(scratch / "layout", game);
+        const std::string s = "rez\\gluMain.ui.json", own = languageFile("koKR", s), copy = languageFile("deDE", s);
+        const auto put = [&](const char* to) { return languageWrite(m.files, {{s, bytes(to)}}, kAllLanguages, err); };
+        m.put(s, "a"), m.put(own, "b"), m.put(copy, "a");
+        check(put("b") && put("c") && m.get(own) == "b" && m.get(copy) == "c", "a layout that was the same for a step stays", m.get(own) + err);
+        check(put("b") && put("a") && m.get(own) == "b" && m.get(copy) == "a", "undo leaves it too, and the copy follows", m.get(own) + err);
+        check(languageWrite(m.files, {{s, bytes("a")}}, "koKR", err) && put("d") && m.get(own) == "d", "the user makes it a copy: it follows", m.get(own) + err);
+    }
     {
         const Mod m(scratch / "back", game);
         m.put(kTexts, "[\n]\n"), m.put(de, two);
@@ -201,6 +230,25 @@ static void kept(const fs::path& scratch, const GameData& game) {
         UiTexts t;
         check(want && t.read(*want, err) && t.find("U0") && !t.find("U1"), "only the text that changed goes", err);
     }
+}
+// New entries: a key that no list of the mod has, and the text in all of them.
+static void created(const fs::path& scratch, const GameData& game) {
+    std::string err;
+    const Mod m(scratch / "created", game);
+    const std::string ko = languageFile("koKR", kTexts);
+    m.put(kTexts, list({{"U0", "One"}, {"MOD_STRING-4", "Mine"}, {"UNIT-9", "Left over"}})), m.put(ko, list({{"U0", "KO"}, {"MOD_STRING-5", "Theirs"}}));
+    check(languageListKeys(m.files, kTexts) == std::set<std::string>{"U0", "MOD_STRING-4", "MOD_STRING-5", "UNIT-9"}, "the keys of all lists");
+    GameMod mod;
+    StatTxt t;
+    check(mod.open(m.folder, err) && mod.loadTexts(t, game, err, "koKR"), "open", err);
+    const int a = t.add("", 0), b = t.add("UNIT-9", 0);
+    const std::string key = a < 0 ? "" : t.key(a);
+    check(b >= 0 && key != "MOD_STRING-4" && key != "MOD_STRING-5" && mod.saveTexts(t, err, &game) && m.sees(key, "enUS") == "KO" && m.sees("UNIT-9", "enUS") == "KO" && m.sees("MOD_STRING-4", "enUS") == "Mine", "in a language: a free key, and no text of another entry", key + err);
+    if (b >= 0) t.set(b, kKorean);
+    check(mod.saveTexts(t, err, &game) && m.sees("UNIT-9", "koKR") == kKorean && m.sees("UNIT-9", "enUS") == "KO", "then it is translated", err);
+    m.put(ko, list({{"U0", "KO"}, {"UNIT-10", "Left over"}}));
+    StatTxt all;
+    check(mod.loadTexts(all, game, err) && all.add("UNIT-10", 0) >= 0 && mod.saveTexts(all, err, &game) && m.sees("UNIT-10", "koKR") == "One", "for all languages: the same", err);
 }
 static void lists(const fs::path& scratch, const GameData& game) {
     std::string err;
@@ -277,6 +325,7 @@ int main(int argc, char** argv) {
     campaign(scratch, game);
     lists(scratch, game);
     kept(scratch, game);
+    created(scratch, game);
     std::printf("%d failed\n", bad);
     return bad ? 1 : 0;
 }
