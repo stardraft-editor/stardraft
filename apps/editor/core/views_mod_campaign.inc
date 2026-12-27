@@ -154,7 +154,7 @@ void modMapEdit(const std::string& to, const std::string& from) {
         bool own = false;
         std::string error;
         const bool read = from.empty() ? stardraft::campaignRead(data, files, to, b, own, error) : files.read(from, b, own, error);
-        if (!read || !files.write(to, b, error)) return shellErrorBox(widen(error), tr(L"Could not open the map"));
+        if (!read || !files.write(to, b, error)) return shellErrorBox(trMessage(error), tr(L"Could not open the map"));
         modCampaignChanged(to), modMapsChanged();
     }
     openMapWithMod(files.file(to), folder);
@@ -170,7 +170,7 @@ void modMissionEdit(const stardraft::CampaignMission& m) {
         bool own = false;
         std::string error;
         if (!stardraft::campaignRead(shellState().data, files, m.map, b, own, error, language) || !stardraft::languageWrite(files, {{m.map, b}}, language, error))
-            return shellErrorBox(widen(error), tr(L"Could not open the map"));
+            return shellErrorBox(trMessage(error), tr(L"Could not open the map"));
         modCampaignChanged(to), modMapsChanged();
     }
     openMapWithMod(files.file(to), folder);
@@ -215,7 +215,7 @@ void modMissionReplace(const stardraft::CampaignMission& m) {
     std::string error;
     const bool ok = stardraft::campaignReplaceMap(files, m.map, from, sounds, left, error, language, m.campaign);
     modCampaignChanged(m.map), modMapsChanged();
-    if (!ok) return shellErrorBox(widen(error), tr(L"Could not replace the map"));
+    if (!ok) return shellErrorBox(trMessage(error), tr(L"Could not replace the map"));
     setMessage(tr(L"Replaced the map of ") + widen(m.name) + (sounds ? L" (" + std::to_wstring(sounds) + tr(sounds == 1 ? L" sound)" : L" sounds)") : L"") + (left ? std::wstring(L". ") + tr(L"Sounds not copied: ") + std::to_wstring(left) : std::wstring()));
 }
 void modMissionConvert(const stardraft::CampaignMission& m) {
@@ -226,7 +226,7 @@ void modMissionConvert(const stardraft::CampaignMission& m) {
     std::string error;
     const bool ok = stardraft::campaignConvertMap(files, m.map, error, gModCampaign.language);
     modCampaignChanged(m.map), modMapsChanged();
-    if (!ok) return shellErrorBox(widen(error), tr(L"Could not convert the map"));
+    if (!ok) return shellErrorBox(trMessage(error), tr(L"Could not convert the map"));
     setMessage(tr(L"Converted the map of ") + widen(m.name));
 }
 void modMissionReset(const stardraft::CampaignMission& m) {
@@ -237,7 +237,7 @@ void modMissionReset(const stardraft::CampaignMission& m) {
     std::string error;
     const bool ok = stardraft::campaignResetMap(files, m.map, error, gModCampaign.language);
     modCampaignChanged(m.map), modMapsChanged();
-    if (!ok) return shellErrorBox(widen(error), tr(L"Could not reset the map"));
+    if (!ok) return shellErrorBox(trMessage(error), tr(L"Could not reset the map"));
     setMessage(tr(L"Reset the map of ") + widen(m.name));
 }
 
@@ -586,7 +586,7 @@ private:
         std::string error;
         const bool ok = f(Files(shellState().data, gModCampaign.folder), error);
         modCampaignChanged(stardraft::campaignListFile);
-        if (!ok) shellErrorBox(widen(error), tr(L"Could not change the mission list"));
+        if (!ok) shellErrorBox(trMessage(error), tr(L"Could not change the mission list"));
         else setMessage(tr(L"Changed the mission list"));
         return ok;
     }
@@ -635,7 +635,7 @@ private:
         ListLine added;
         std::string error;
         if (!stardraft::campaignRoom(gModCampaign.missions)) {
-            if (!stardraft::campaignAddMission(shellState().data, Files(shellState().data, folder), gModCampaign.missions, campaign, name, after, added, error, true)) return shellErrorBox(widen(error), tr(L"Could not change the mission list"));  // (a new number: mapdata.dat gets one more entry, which only the extended files can have)
+            if (!stardraft::campaignAddMission(shellState().data, Files(shellState().data, folder), gModCampaign.missions, campaign, name, after, added, error, true)) return shellErrorBox(trMessage(error), tr(L"Could not change the mission list"));  // (a new number: mapdata.dat gets one more entry, which only the extended files can have)
             sdlDataLoad();
             if (!dataState().mod || dataState().mod != activeGameMod() || !modExtend(tr(L"More missions need all mod .dat files in the Samase extended format. You cannot undo this change."))) return;
         }
@@ -708,7 +708,7 @@ private:
         if (!modChoiceAsk(*this, at, tr(L"Name in the game menu"), t) || t == was || t.empty()) return;
         const bool ok = stardraft::campaignSetMenuText(files, number, t, error);
         modCampaignChanged("rez\\gluHist.json");
-        if (!ok) return shellErrorBox(widen(error), tr(L"Could not change the menu name"));
+        if (!ok) return shellErrorBox(trMessage(error), tr(L"Could not change the menu name"));
         setMessage(tr(L"Changed the menu name"));
     }
     void menu(draw::Point pt) {
@@ -783,7 +783,7 @@ private:
         gModRows = shows_ == Choices ? &gModChoices : nullptr, gModMission.shows = shows_ == Settings;
         const int x = a.left + scale(20), right = std::min(a.right - scale(20), x + scale(1200));
         int y = scale(12);
-        if (!s.problem.empty()) c.text({x, y, right, y + scale(24)}, tr(L"Could not read mtl_campaign.ini. ") + widen(s.problem), kBad, draw::kMiddle | draw::kEllipsis), y += scale(32);
+        if (!s.problem.empty()) c.text({x, y, right, y + scale(24)}, tr(L"Could not read mtl_campaign.ini. ") + trMessage(s.problem), kBad, draw::kMiddle | draw::kEllipsis), y += scale(32);
         if (whole) {  // (a campaign: what the mod changes in it)
             const draw::Font of = c.setFont(c.font(kitpaint::titleFontDesc()));
             c.text({x, y, right, y + scale(32)}, tr(widen(stardraft::campaignTitle(-1 - s.selected))), kText, draw::kMiddle | draw::kEllipsis);

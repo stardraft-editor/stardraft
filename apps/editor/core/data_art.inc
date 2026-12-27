@@ -127,7 +127,7 @@ void dataArtRun(const std::wstring& doing, std::function<bool(const stardraft::M
             gDataArt.doing.clear(), gDataArt.stamp.clear();
             dataArtChanged();
             if (ok) return setMessage(done);
-            const std::wstring text = tr(L"Could not change the graphics: ") + widen(error);
+            const std::wstring text = tr(L"Could not change the graphics: ") + trMessage(error);
             shellLogLine(text), setMessage(text);
         });
     });
@@ -258,7 +258,7 @@ const DataModIcons* dataModIcons() {
         std::string err;
         Bytes b;
         if (art.hasIcons() && (!art.readIcons(2, i.mod, from, err) || !shellState().data.readFile("HD2\\unit\\cmdicons\\cmdicons.dds.grp", b, err) || !i.game.read(b, err)))
-            i.mod = {}, shellLogLine(widen(err));
+            i.mod = {}, shellLogLine(trMessage(err));
         for (size_t k = 0; k < i.mod.frames.size(); ++k)
             if (k >= i.game.frames.size() || i.game.frames[k].dds != i.mod.frames[k].dds) i.changed.insert(int(k));
     }
@@ -306,7 +306,7 @@ int dataIconCopy(int from, std::wstring& why) {
         if (p.empty()) error = "the icon has no picture", to = -1;
         else if (!art.setIcon(to, p, error)) to = -1;
     }
-    if (to < 0) return why = std::wstring(tr(L"Could not add an icon")) + L": " + widen(error), -1;
+    if (to < 0) return why = std::wstring(tr(L"Could not add an icon")) + L": " + trMessage(error), -1;
     gDataArt.stamp.clear(), dataArtChanged();
     return to;
 }

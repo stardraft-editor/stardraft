@@ -192,7 +192,7 @@ public:
         stardraft::ImportScan s;
         file_ = f;
         scanned_ = stardraft::scanImport(f, shellState().data, s, err);
-        error_ = scanned_ ? std::wstring() : widen(err);
+        error_ = scanned_ ? std::wstring() : trMessage(err);
         if (scanned_) {
             scan_ = s;
             choices_ = stardraft::defaultChoices(scan_);
@@ -723,7 +723,7 @@ inline bool importFromWizard(const ImportWizardView& view) {
     stardraft::ImportReport rep;
     std::string err;
     if (!stardraft::importProject(view.scan(), view.choices(), fs::path(view.location()), narrow(view.name()), shellState().data, pr, rep, err)) {
-        shellErrorBox(importFmt(tr(L"Could not import the project. %s"), {widen(err)}), tr(L"Import project"));
+        shellErrorBox(importFmt(tr(L"Could not import the project. %s"), {trMessage(err)}), tr(L"Import project"));
         return false;
     }
     std::string text = "Import of " + narrow(view.scan().file.filename().wstring()) +

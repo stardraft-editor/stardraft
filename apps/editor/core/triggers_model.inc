@@ -94,7 +94,7 @@ void trigSave() {
     if (!gTE.project) return;
     if (gTE.set.newerFormat()) return setMessage(L"Did not save the triggers: a newer version of StarDraft saved them");
     std::string err;
-    if (!gTE.set.save(triggersFile(*gTE.project), err)) shellLogError(widen(err));
+    if (!gTE.set.save(triggersFile(*gTE.project), err)) shellLogError(trMessage(err));
 }
 
 // Issues of a node (its own and its blocks').
@@ -129,11 +129,11 @@ bool trigLoadSet() {
     gTE.set = TriggerSet();
     gTE.sel.clear();
     std::string err;
-    if (pr && !gTE.set.load(triggersFile(*pr), err)) shellLogError(widen(err));
+    if (pr && !gTE.set.load(triggersFile(*pr), err)) shellLogError(trMessage(err));
     if (pr && gTE.set.newerFormat())
         shellLogError(L"A newer version of StarDraft saved these triggers. The parts that this version can read show here. Saves do not change them, so nothing is lost.");
     else if (pr && (gTE.set.upgradeNames(trigMapInfo()) > 0 || gTE.set.fileVersion < gTE.set.formatVersion()) && std::filesystem::exists(triggersFile(*pr))) {
-        if (!gTE.set.save(triggersFile(*pr), err)) shellLogError(widen(err));
+        if (!gTE.set.save(triggersFile(*pr), err)) shellLogError(trMessage(err));
         else shellLogLine(tr(L"triggers.json is now in the current format (version ") + std::to_wstring(gTE.set.formatVersion()) + L")");
     }
     trigHistoryReset();
@@ -483,7 +483,7 @@ bool trigUndo(bool redo, size_t steps = 1) {
     if (!trigHistoryStep(redo, sel)) return false;
     for (size_t done = 1; done < steps && trigHistoryStep(redo, sel);) ++done;
     std::string err;
-    if (!gTE.set.newerFormat() && !gTE.set.save(triggersFile(*gTE.project), err)) shellLogError(widen(err));
+    if (!gTE.set.newerFormat() && !gTE.set.save(triggersFile(*gTE.project), err)) shellLogError(trMessage(err));
     trigRecheck();
     trigRefreshTree(gTE.set.at(sel) ? sel : std::vector<int>{1});
     trigPaneRepaint();
@@ -1097,5 +1097,5 @@ void trigRenameMedia(bool track, const std::string& from, const std::string& to)
     std::string err;
     if (!std::filesystem::exists(triggersFile(*pr)) || !set.load(triggersFile(*pr), err)) return;
     for (TriggerNode& r : set.roots) node(r);
-    if (changed && !set.save(triggersFile(*pr), err)) shellLogError(widen(err));
+    if (changed && !set.save(triggersFile(*pr), err)) shellLogError(trMessage(err));
 }

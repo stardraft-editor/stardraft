@@ -14,6 +14,11 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - Follow a person to see their brush, the unit, doodad or sprite they are about to place, and their view settings. Your own view settings come back when you stop following.
 - Everyone in a session needs this version or a newer one.
 
+### Languages
+
+- All help pages are now in Korean, Spanish, Russian, Chinese, French, Portuguese and German.
+- AI script blocks, trigger property names and most error messages are in these languages too.
+
 ## 0.9.8
 
 **Your own trigger blocks, timers, and a map workspace that you arrange your way.**

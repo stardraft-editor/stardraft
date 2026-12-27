@@ -314,10 +314,10 @@ void trigEditParam(TrigParamHit h) {
             for (const auto& pr : triggerProperties(type->of))
                 if (!pr.advanced && pr.group == g) {
                     const TriggerType* vt = triggerType(pr.type);
-                    items.push_back({trigLabelText(pr.label) + L"   \x2192 " + (vt ? trigLabelText(vt->label) : widen(pr.type)), widen(g), pr.code});
+                    items.push_back({trigLabelText(pr.label) + L"   \x2192 " + (vt ? trigLabelText(vt->label) : widen(pr.type)), tr(widen(g)), pr.code});
                 }
         for (const auto& pr : triggerProperties(type->of))
-            if (pr.advanced) advanced.push_back({trigLabelText(pr.label) + L"   \x2192 " + widen(pr.code), L"Advanced (eudplib names)", pr.code});
+            if (pr.advanced) advanced.push_back({trigLabelText(pr.label) + L"   \x2192 " + widen(pr.code), tr(L"Advanced (eudplib names)"), pr.code});
         items.insert(items.end(), advanced.begin(), advanced.end());
         // An own block's parameters that say which property, first.
         std::vector<ListPickItem> params;
@@ -602,7 +602,7 @@ void trigEditText(TrigParamHit h, const std::string& value, bool, bool) {
                 }
             }
     }
-    spec.help = spec.prop ? widen(spec.prop->notes) : L"";
+    spec.help = spec.prop && !spec.prop->notes.empty() ? tr(widen(spec.prop->notes)) : L"";
     spec.code = type && type->picker == TriggerPicker::Code;
     if (spec.type == "TimerLength" || spec.type == "TimerAmount") {
         const int unit = d->param("unit");
@@ -874,7 +874,7 @@ void trigEditParamField(TrigVarHit h) {
     } else if (vt->picker == TriggerPicker::Property) {
         for (const bool advanced : {false, true})
             for (const auto& pr : triggerProperties(vt->of))
-                if (pr.advanced == advanced) items.push_back({trigLabelText(pr.label), advanced ? L"Advanced (eudplib names)" : widen(pr.group), pr.code});
+                if (pr.advanced == advanced) items.push_back({trigLabelText(pr.label), advanced ? std::wstring(tr(L"Advanced (eudplib names)")) : tr(widen(pr.group)), pr.code});
     } else {
         items = trigTypeValues(type);
         if (items.empty()) return;

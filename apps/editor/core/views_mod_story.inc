@@ -410,7 +410,7 @@ public:
             if (ok) take(std::move(now), tr(L"Changed the story text"));
         }
         if (!ok) typed_ = true;  // (the text stays in its field, to be corrected)
-        if (!ok) shellErrorBox(widen(error), tr(L"Could not change the story text"));
+        if (!ok) shellErrorBox(trMessage(error), tr(L"Could not change the story text"));
         committing_ = false;
         return ok;
     }
@@ -441,7 +441,7 @@ public:
             shellPost([this, ok, error, value, video, sound, folder, texts, which, page, was] {
                 gModStory.adding.clear();
                 if (ok) modCampaignChanged(value);
-                if (!ok) shellErrorBox(widen(error), tr(L"Could not add the file"));
+                if (!ok) shellErrorBox(trMessage(error), tr(L"Could not add the file"));
                 else if (of_ == folder && texts_ == texts && which_ == which && page_ == page && story_.bytes() == was) use(sound ? "SOUND" : video ? videoName() : "BACKGROUND", value);
                 else setMessage(tr(L"Added ") + widen(value));
                 invalidate();
@@ -683,14 +683,14 @@ private:
         Story s = story_;
         std::string error;
         if (stepping_ && host()) {
-            if (!f(s, error)) return shellErrorBox(widen(error), tr(L"Could not change the story text")), false;
+            if (!f(s, error)) return shellErrorBox(trMessage(error), tr(L"Could not change the story text")), false;
             story_ = std::move(s), pending_ = true;
             host()->timer(600, [this, n = ++stepNo_] { if (n == stepNo_) flush(); });
             return invalidate(), true;
         }
         std::vector<stardraft::CampaignStory> now = stories_;
         const bool ok = f(s, error) && (s.bytes() == story_.bytes() || stardraft::campaignSetStory(stardraft::ModFolderFiles(shellState().data, of_), now[size_t(which_)], s.bytes(), error));
-        if (!ok) return modCampaignChanged(texts_), shellErrorBox(widen(error), tr(L"Could not change the story text")), false;
+        if (!ok) return modCampaignChanged(texts_), shellErrorBox(trMessage(error), tr(L"Could not change the story text")), false;
         if (s.bytes() == story_.bytes()) return true;
         if (page >= 0) page_ = page, reveal_ = true, stop();
         return take(std::move(now), done), true;
@@ -713,7 +713,7 @@ private:
         } else {
             reread(tr(L"Could not change the story text"));
         }
-        return shellErrorBox(widen(error), tr(L"Could not change the story text")), false;
+        return shellErrorBox(trMessage(error), tr(L"Could not change the story text")), false;
     }
     void pickNumber(Part part, int n) {
         set(part, part == Part::Time ? "DISPLAYTIME" : "FADESPEED", std::to_string(n));
@@ -811,14 +811,14 @@ private:
         std::string error;
         const bool ok = stardraft::campaignResetTexts(stardraft::ModFolderFiles(shellState().data, of_), texts_, error, lang_);
         reread(ok ? tr(L"Reset the story text") : tr(L"Could not reset the story text"));
-        if (!ok) shellErrorBox(widen(error), tr(L"Could not reset the story text"));
+        if (!ok) shellErrorBox(trMessage(error), tr(L"Could not reset the story text"));
     }
     void back() {
         if (!commit()) return;
         std::string error;
         const bool ok = stardraft::campaignStoryBack(stardraft::ModFolderFiles(shellState().data, of_), stories_[size_t(which_)], error);
         reread(ok ? tr(L"Restored the previous version") : tr(L"Could not change the story text"));
-        if (!ok) shellErrorBox(widen(error), tr(L"Could not change the story text"));
+        if (!ok) shellErrorBox(trMessage(error), tr(L"Could not change the story text"));
     }
     draw::Point below(draw::Rect r) const {
         const draw::Point o = origin();
@@ -1001,7 +1001,7 @@ private:
                 gModStory.decoding = false;
                 if (gModStory.video.empty()) return;
                 if (gModStory.play != play) return decode();  // (another one, or the same one again)
-                if (!some) stop(), setMessage(tr(L"Could not play the video. ") + widen(error));
+                if (!some) stop(), setMessage(tr(L"Could not play the video. ") + trMessage(error));
                 modStoryRepaint();
             });
         });
@@ -1208,7 +1208,7 @@ private:
         stardraft::StoryFile f;
         Bytes b;
         std::string error = "The file is not there";
-        if (!stardraft::storyFile(data, files, value, sd(), f, lang_) || !modStoryRead(data, files, f, b, error)) return setMessage(tr(L"Could not play the sound. ") + widen(error));
+        if (!stardraft::storyFile(data, files, value, sd(), f, lang_) || !modStoryRead(data, files, f, b, error)) return setMessage(tr(L"Could not play the sound. ") + trMessage(error));
         modSoundPlay("mod:" + value, b);
     }
 };

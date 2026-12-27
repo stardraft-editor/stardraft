@@ -528,6 +528,8 @@ add_executable(commands_test tools/tests/commands_test.cpp)
 target_link_libraries(commands_test PRIVATE stardraft)
 add_executable(creep_test tools/tests/creep_test.cpp)
 target_link_libraries(creep_test PRIVATE stardraft)
+add_executable(ui_lang_test tools/tests/ui_lang_test.cpp apps/editor/res/lang/ko.cpp apps/editor/res/lang/es.cpp apps/editor/res/lang/ru.cpp apps/editor/res/lang/zh.cpp
+               apps/editor/res/lang/fr.cpp apps/editor/res/lang/pt.cpp apps/editor/res/lang/de.cpp)  # the editor's translation tables: messages with values
 add_executable(help_test tools/tests/help_test.cpp)
 target_link_libraries(help_test PRIVATE stardraft)
 

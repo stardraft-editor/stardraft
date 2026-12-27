@@ -278,7 +278,7 @@ inline std::wstring ctTriggerTextProblem(const std::wstring& text, const StringT
     line = 0, count = 0;
     if (classicTriggersFromText(narrow(text), strings, names, read, err)) return count = read.size(), std::wstring();
     line = err.line;
-    return (err.line ? tr(L"Line ") + std::to_wstring(err.line) + L": " : std::wstring()) + widen(err.message);
+    return (err.line ? tr(L"Line ") + std::to_wstring(err.line) + L": " : std::wstring()) + trMessage(err.message);
 }
 
 // `text` (in the syntax of `names`) in the syntax `to`: a text that is not in the map yet, or the triggers' text of when
@@ -291,7 +291,7 @@ inline std::wstring ctConvertTriggerText(Editor& ed, ClassicTextNames names, con
     error.clear(), line = 0;
     if (!classicTriggersFromText(narrow(text), strings, names, read, err, &props)) {
         line = err.line;
-        error = (err.line ? tr(L"Line ") + std::to_wstring(err.line) + L": " : std::wstring()) + widen(err.message);
+        error = (err.line ? tr(L"Line ") + std::to_wstring(err.line) + L": " : std::wstring()) + trMessage(err.message);
         return {};
     }
     const size_t size = size_t(stardraft::UnitPropSlots::kSize);
@@ -327,7 +327,7 @@ inline bool ctSetTriggersFromText(Editor& ed, const ClassicTextNames& names, con
     ClassicTextNames after = names;  // (with the sets of unit properties that the text added)
     if (!classicTriggersFromText(narrow(text), strings, names, read, err, &after.props)) {
         line = err.line;
-        error = (err.line ? tr(L"Line ") + std::to_wstring(err.line) + L": " : std::wstring()) + widen(err.message);
+        error = (err.line ? tr(L"Line ") + std::to_wstring(err.line) + L": " : std::wstring()) + trMessage(err.message);
         return false;
     }
     ClassicTriggers t = ed.classicTriggers();  // (the bytes after the last trigger stay)

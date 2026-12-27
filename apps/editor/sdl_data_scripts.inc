@@ -431,7 +431,7 @@ void pickTarget(int step, int k, draw::Rect box) {
 void labelChange(const std::function<bool(Steps&, std::string&)>& f, int step) {
     std::string err;
     Steps s = g.steps;
-    if (!f(s, err)) return setMessage(widen(err));
+    if (!f(s, err)) return setMessage(trMessage(err));
     change([&](Steps& t) { t = s; }, step);
 }
 // A line of text in a pop-out under `box`; what is wrong with it shows while it is typed. False: nothing new.

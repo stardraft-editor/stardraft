@@ -57,7 +57,7 @@ void showProjectDialogSdl() {
     if (!runNewProjectDialog(*gRoot, start, c, shown)) return;
     std::string err;
     if (!createProject(fs::path(c.location), narrow(c.name), c.fromOpenMap, err, fs::path(c.output)))
-        shellErrorBox(widen(err), shellTr(L"Could not create the project"));
+        shellErrorBox(trMessage(err), shellTr(L"Could not create the project"));
     shellRelayout(), shellMenusChanged();
 }
 
@@ -77,7 +77,7 @@ void newGameModSdl() {
     if (dir.empty()) return;
     stardraft::GameMod mod;
     std::string err;
-    if (!stardraft::GameMod::create(dir, mod, err)) return shellErrorBox(widen(err), shellTr(L"Could not create the mod"));
+    if (!stardraft::GameMod::create(dir, mod, err)) return shellErrorBox(trMessage(err), shellTr(L"Could not create the mod"));
     openGameMod(dir);
     if (!activeGameMod() || !samePath(activeGameMod()->folder(), mod.folder())) return;
     sdlDataLoad();  // (the tab's tables)
@@ -90,7 +90,7 @@ void exportGameMod(const fs::path& parent) {
     const fs::path to = parent / mod->folder().filename();
     stardraft::GameMod::ExportReport r;
     std::string err;
-    if (!mod->exportTo(to, r, err)) return shellErrorBox(widen(err), shellTr(L"Could not export the mod"));
+    if (!mod->exportTo(to, r, err)) return shellErrorBox(trMessage(err), shellTr(L"Could not export the mod"));
     setMessage(shellTr(L"Exported the mod to ") + to.wstring());
     std::wstring notes;
     for (const std::string& n : r.notes) notes += (notes.empty() ? L"" : L"\n") + widen(n);
@@ -141,7 +141,7 @@ void modPutDatInMap() {
     d.filters = {{shellTr(L"Maps (*.scx;*.scm)"), L"*.scx;*.scm"}};
     const fs::path map = shellPickFile(d);
     std::string err;
-    if (!map.empty() && !modPutDatIn(map, err)) shellErrorBox(widen(err), shellTr(L"Could not change the map"));
+    if (!map.empty() && !modPutDatIn(map, err)) shellErrorBox(trMessage(err), shellTr(L"Could not change the map"));
     gSdlModPage.invalidate();
 }
 // What the plugins would stop the game for, and scripts that are not in the mod's file for a problem: the user can go on.
@@ -179,7 +179,7 @@ void modLoaderRun(std::function<bool(std::string&)> work, const std::wstring& fa
             gModLoaderBusy = false;
             shellMenusChanged();
             if (ok) done();
-            else shellErrorBox(widen(err), failed);
+            else shellErrorBox(trMessage(err), failed);
         });
     }).detach();
 }
@@ -205,14 +205,14 @@ void startGameMod() {
     fs::path map;
     if (const fs::path with = tabMod(); !with.empty()) {
         std::string err;
-        if (!ofMap.emplace().open(with, err)) return shellErrorBox(widen(err), shellTr(L"Could not start the mod"));
+        if (!ofMap.emplace().open(with, err)) return shellErrorBox(trMessage(err), shellTr(L"Could not start the mod"));
         if (gState.ed->path().empty() || gState.ed->modified()) command(ID_FILE_SAVE);
         if (gState.ed->path().empty() || gState.ed->modified()) return;
         map = gState.ed->path();
     }
     const stardraft::GameMod* mod = ofMap ? &*ofMap : activeGameMod();
     if (!mod) return;
-    if (std::string why; !mod->canStart(why)) return shellErrorBox(widen(why), shellTr(L"Could not start the mod"));
+    if (std::string why; !mod->canStart(why)) return shellErrorBox(trMessage(why), shellTr(L"Could not start the mod"));
     const fs::path loader = stardraft::mod_loader::find();
     if (loader.empty()) return modLoaderDownload(startGameMod);
     if (!modPluginsReady(shellTr(L"Start"))) return;
@@ -267,7 +267,7 @@ void packGameMod(const fs::path& program) {
 void packGameModSdl(bool ask) {
     const stardraft::GameMod* mod = activeGameMod();
     if (!mod) return;
-    if (std::string why; !mod->canStart(why)) return shellErrorBox(widen(why), shellTr(L"Could not build the program"));
+    if (std::string why; !mod->canStart(why)) return shellErrorBox(trMessage(why), shellTr(L"Could not build the program"));
     if (stardraft::mod_loader::find().empty()) return modLoaderDownload([ask] { packGameModSdl(ask); });
     if (!modPluginsReady(shellTr(L"Build program"))) return;
     const fs::path last = modProgramPlace(*mod);
@@ -294,7 +294,7 @@ void reopenWithModSdl() {
     if (dir.empty()) return;
     stardraft::GameMod mod;
     std::string err;
-    if (!mod.open(dir, err)) return shellErrorBox(widen(err), shellTr(L"Could not open the mod"));
+    if (!mod.open(dir, err)) return shellErrorBox(trMessage(err), shellTr(L"Could not open the mod"));
     reopenActiveWithMod(mod.folder());
 }
 

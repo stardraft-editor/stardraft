@@ -182,7 +182,7 @@ void sdlExportTimelineVideo() {
     const int frames = job->frames();
     job.reset();
     if (r == kMapImageCancel) return setMessage(tr(L"Canceled the video export"));
-    if (r != kMapImageDone) return shellErrorBox(tr(widen(err)), tr(L"Could not export the video"));
+    if (r != kMapImageDone) return shellErrorBox(trMessage(err), tr(L"Could not export the video"));
     if (gSilent) std::printf("timeline video: %d frames\n", frames);
     setMessage(tr(L"Exported ") + file.filename().wstring());
 }

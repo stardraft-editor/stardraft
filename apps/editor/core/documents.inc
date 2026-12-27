@@ -158,7 +158,7 @@ void openProject(const std::filesystem::path& edsOrFolder) {
     auto pr = std::make_shared<EudProject>();
     std::string err;
     if (!pr->open(edsOrFolder, err)) {
-        shellErrorBox(widen(err), L"Could not open the project");
+        shellErrorBox(trMessage(err), L"Could not open the project");
         return;
     }
     if (const int open = findOpenProject(pr->folder()); open >= 0) {  // open already: go to its tab
@@ -190,7 +190,7 @@ void openGameMod(const fs::path& folder) {
     auto mod = std::make_shared<stardraft::GameMod>();
     std::string err;
     if (!shellGameDataOk()) return shellErrorBox(tr(L"No StarCraft game files found. Select the StarCraft folder on the start page (Browse)."), tr(L"Could not open the mod"));
-    if (!mod->open(folder, err)) return shellErrorBox(widen(err), tr(L"Could not open the mod"));
+    if (!mod->open(folder, err)) return shellErrorBox(trMessage(err), tr(L"Could not open the mod"));
     int open = -1;
     for (int i = 0; i < int(gDocs.size()); ++i)
         if (gDocs[size_t(i)].mod && samePath(gDocs[size_t(i)].mod->folder(), mod->folder())) open = i;
@@ -200,7 +200,7 @@ void openGameMod(const fs::path& folder) {
         return setMessage(tr(L"The mod is already open"));
     }
     auto ed = std::make_unique<Editor>(app.data);
-    if (!ed->newMap(64, 64, 0, 1, err)) return shellErrorBox(widen(err), tr(L"Could not open the mod"));
+    if (!ed->newMap(64, 64, 0, 1, err)) return shellErrorBox(trMessage(err), tr(L"Could not open the mod"));
     gNewDocPage = kPageMod, gNewDocMod = mod;
     addDocument(std::move(ed), true);
     setWorkspace(Workspace::Briefing);  // (its Campaign page)
@@ -336,14 +336,14 @@ void openMap(const std::wstring& path, bool switchToOpen, bool project, std::str
     fileWatchOpening(fs::path(path));
     bool opened = ed->open(fs::path(path), err);
     if (!opened && !mod.empty() && &data != &app.data) {  // (a damaged file of the mod: the map opens without it, SCR-46)
-        shellLogLine(tr(L"Mod ") + mod.filename().wstring() + L": " + widen(err));
+        shellLogLine(tr(L"Mod ") + mod.filename().wstring() + L": " + trMessage(err));
         ed = std::make_unique<Editor>(app.data);
         loadingSteps(*ed, 0.15f, 0.85f);
         opened = ed->open(fs::path(path), err);
     }
     if (!opened) {
         loadingEnd();
-        fail(widen(err));
+        fail(trMessage(err));
         return;
     }
     ed->onOpenStep = nullptr;
@@ -429,7 +429,7 @@ void newUntitledProject() {
     auto pr = std::make_shared<EudProject>();
     std::string err;
     if (!EudProject::create(parent, "Untitled", {}, *pr, err) || !app.ed->save(pr->folder() / "Untitled.scx", err) || !pr->open(pr->file(), err)) {
-        shellLogError(tr(L"Could not make the new project: ") + widen(err));  // the map stays: a plain map
+        shellLogError(tr(L"Could not make the new project: ") + trMessage(err));  // the map stays: a plain map
         return;
     }
     gDocs[size_t(gActive)].project = pr;

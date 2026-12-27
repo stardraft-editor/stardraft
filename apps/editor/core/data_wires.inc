@@ -93,7 +93,7 @@ std::shared_ptr<DataWires::Set> dataWireSet(stardraft::WireKind kind) {
             s->count = std::max(s->count, kDataWireGame[int(kind)]);
             shellPost([s, kind] {
                 gDataWires.readingSet = false, gDataWires.sets[int(kind)] = s;
-                if (!s->error.empty()) shellLogLine(widen(s->error));
+                if (!s->error.empty()) shellLogLine(trMessage(s->error));
                 if (gDataWires.openNew >= 0 && gDataWires.kind == kind && gDataWires.rev == s->rev) {
                     const int e = std::exchange(gDataWires.openNew, -1);
                     if (e < s->count && dataState().datTab == wiresTab()) dataOpenAdded(e);

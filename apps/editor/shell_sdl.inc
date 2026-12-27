@@ -578,7 +578,7 @@ void shellChooseInstallFolder() {
     GameData probe;
     std::string err;
     if (!probe.open(dir, err)) {
-        msgbox::ask(*gRoot, shellTr(L"StarCraft folder"), shellTr(L"Could not read the game data in this folder:") + L"\r\n" + widen(err), {L"OK"},
+        msgbox::ask(*gRoot, shellTr(L"StarCraft folder"), shellTr(L"Could not read the game data in this folder:") + L"\r\n" + trMessage(err), {L"OK"},
                     msgbox::Icon::Warning);
         return;
     }
@@ -627,7 +627,7 @@ void shellChooseCmbwFolder() {
         return;
     }
     if (std::string err; !cmbwFolderOpens(in, err)) {
-        msgbox::ask(*gRoot, shellTr(L"Cosmonarchy folder"), shellTr(L"Could not read the game data in this folder:") + L"\r\n" + widen(err), {L"OK"},
+        msgbox::ask(*gRoot, shellTr(L"Cosmonarchy folder"), shellTr(L"Could not read the game data in this folder:") + L"\r\n" + trMessage(err), {L"OK"},
                     msgbox::Icon::Warning);
         return;
     }
@@ -655,7 +655,7 @@ void shellChooseTerrainOverride() {
     stardraft::terrainrules::Rules r;
     std::string err;
     if (!stardraft::terrainrules::load(picked, r, err)) {
-        msgbox::ask(*gRoot, shellTr(L"Terrain rules file"), shellTr(L"Could not read the terrain rules file:") + L"\r\n" + widen(err), {L"OK"},
+        msgbox::ask(*gRoot, shellTr(L"Terrain rules file"), shellTr(L"Could not read the terrain rules file:") + L"\r\n" + trMessage(err), {L"OK"},
                     msgbox::Icon::Warning);
         return;
     }

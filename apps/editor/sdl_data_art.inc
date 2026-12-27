@@ -35,7 +35,7 @@ int sdlPaintGraphics(draw::Canvas& c, int y, int colRight, int labelW) {
     if (!now) {
         value(tr(L"File"), busy ? a.doing + L"\x2026" : tr(L"Loading\x2026"), false);
     } else if (now->from == From::None) {
-        value(tr(L"File"), now->error.empty() ? tr(L"None") : widen(now->error), false);
+        value(tr(L"File"), now->error.empty() ? tr(L"None") : trMessage(now->error), false);
     } else {
         value(tr(L"Source"), now->from != From::Game ? tr(L"Mod") : tr(L"Game"), now->from == From::Mod);
         const int frames = int(now->file.images[0].frames.size());
@@ -117,7 +117,7 @@ void sdlDataArtRelease() { dataArtWait(), modFilesWait(), gSdlArtPicture = draw:
 
 // A command icon in a mod: its picture from a file (`icon` -1: a new icon, whose number `then` gets), to a file, and the game's again.
 void sdlIconFailed(const std::string& error) {
-    const std::wstring text = tr(L"Could not change the icon: ") + widen(error);
+    const std::wstring text = tr(L"Could not change the icon: ") + trMessage(error);
     shellLogLine(text), setMessage(text);
 }
 void sdlIconImport(int icon, std::function<void(int)> then) {

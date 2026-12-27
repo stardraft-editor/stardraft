@@ -55,7 +55,7 @@ bool modLanguageSet(const std::string& language) {
     if (!dataModLanguageChanged(why) && !noTexts) {
         std::string none;
         gModLanguage.chosen[mod->folder()] = was, dataModLanguageChanged(none);
-        shellErrorBox(widen(why), tr(L"Could not read the texts of the language"));
+        shellErrorBox(trMessage(why), tr(L"Could not read the texts of the language"));
     }
     modFilesRepaint();
     return modLanguageOf(mod->folder()) == language;

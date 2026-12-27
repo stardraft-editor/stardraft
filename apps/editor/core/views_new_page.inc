@@ -1113,7 +1113,7 @@ private:
             rebuildWidgets();  // (the new layout's widgets: a press before the next paint finds them)
         } else if (!cancelled && !ok) {
             resultKey_.clear(), sketchKey_.clear();  // (no sketch of a map that could not be made)
-            host_.message(tr(L"Could not generate the preview. ") + widen(err));
+            host_.message(tr(L"Could not generate the preview. ") + trMessage(err));
         }
         if (hasPending_ && !stopped_) {
             hasPending_ = false;

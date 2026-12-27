@@ -53,7 +53,7 @@ void dataInterfaceLook() {
     if (!w.colors.load(shellState().data, dataState().mod->folder(), w.colorsWhy)) shellLogLine(widen(w.colorsWhy));
 }
 void dataInterfaceFailed(const std::string& error) {
-    if (!error.empty() && gDataInterface.logged.insert(error).second) shellLogLine(widen(error));
+    if (!error.empty() && gDataInterface.logged.insert(error).second) shellLogLine(trMessage(error));
 }
 
 const stardraft::DdsGrp& dataInterfaceGrp(const std::string& file, int scale) {
@@ -177,7 +177,7 @@ bool dataInterfaceResetEntries(const std::vector<int>& entries) {
     const int tab = dataState().datTab;
     if (tab != interfaceTab() && tab != colorsTab()) return false;
     std::string error;
-    if (!(tab == colorsTab() ? dataColorReset(entries, error) : dataInterfaceReset(entries, {}, error)) && !error.empty()) setMessage(widen(error));
+    if (!(tab == colorsTab() ? dataColorReset(entries, error) : dataInterfaceReset(entries, {}, error)) && !error.empty()) setMessage(trMessage(error));
     return true;
 }
 bool dataInterfaceResets(int entry) { return dataState().datTab == colorsTab() ? dataColorResets(entry) : dataInterfaceEntryChanged(entry); }

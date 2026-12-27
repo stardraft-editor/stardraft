@@ -605,7 +605,7 @@ inline void exportMapImage(draw::View& from) {
     }
     job.reset();
     if (r != kMapImageDone) {
-        shellErrorBox(widen(err), tr(L"Could not export the map image"));
+        shellErrorBox(trMessage(err), tr(L"Could not export the map image"));
         return;
     }
     {

@@ -108,7 +108,7 @@ std::set<std::string> mediaFiles(const stardraft::ProjectMedia& m) {
 bool mediaCanEdit() {
     MediaModel& m = mediaModel();
     if (!m.project) return setMessage(L"No project is open"), false;
-    if (!m.loadError.empty()) return setMessage(mediaText(L"Did not change the lists: media.json cannot be read (%s)", widen(m.loadError))), false;
+    if (!m.loadError.empty()) return setMessage(mediaText(L"Did not change the lists: media.json cannot be read (%s)", trMessage(m.loadError))), false;
     return true;
 }
 
@@ -116,7 +116,7 @@ bool mediaSave(const stardraft::ProjectMedia& to) {
     MediaModel& m = mediaModel();
     std::string err;
     if (!m.project) return setMessage(L"No project is open"), false;
-    if (!to.save(stardraft::mediaFileOf(*m.project), err)) return setMessage(mediaText(L"Could not save the lists: %s", widen(err))), false;
+    if (!to.save(stardraft::mediaFileOf(*m.project), err)) return setMessage(mediaText(L"Could not save the lists: %s", trMessage(err))), false;
     m.media = to;
     return true;
 }

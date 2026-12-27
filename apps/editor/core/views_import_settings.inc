@@ -94,7 +94,7 @@ private:
         if (file.empty()) return false;
         auto ed = std::make_unique<Editor>(to_.gameData());
         std::string error;
-        if (!ed->open(file, error)) return shellWarningBox(widen(error), tr(L"Import from map")), false;
+        if (!ed->open(file, error)) return shellWarningBox(trMessage(error), tr(L"Import from map")), false;
         if (ed->isProtectedMap()) return shellWarningBox(tr(L"This map is protected. Its settings cannot be imported."), tr(L"Import from map")), false;
         file_ = std::move(ed), fileMod_ = openAsCmbw(file), fileName_ = file.filename().wstring();
         at_ = int(open_.size());

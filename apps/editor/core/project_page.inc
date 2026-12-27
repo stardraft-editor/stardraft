@@ -38,7 +38,7 @@ extern ProjectPageView gProjView;
 
 void projectSave(EudProject& pr, const std::wstring& done = L"") {
     std::string err;
-    if (!pr.save(err)) setMessage(tr(L"Could not save the project: ") + widen(err));
+    if (!pr.save(err)) setMessage(tr(L"Could not save the project: ") + trMessage(err));
     else if (!done.empty()) setMessage(done);
     gProjView.invalidate();
 }
@@ -130,8 +130,8 @@ bool projectShowScriptError(const std::string& log) {
     EudProject* pr = activeProject();
     EudProject::ScriptError se;
     if (!pr || !pr->scriptError(log, se) || se.file.empty() || se.file == (pr->folder() / "generated" / "triggers.eps").lexically_normal()) return false;
-    shellLogError(tr(L"euddraft found an error in ") + fs::path(se.file).make_preferred().wstring() + tr(L", line ") + std::to_wstring(se.line) + L": " + widen(se.message));
-    setMessage(tr(L"euddraft found an error in ") + se.file.filename().wstring() + tr(L", line ") + std::to_wstring(se.line) + L": " + widen(se.message));
+    shellLogError(tr(L"euddraft found an error in ") + fs::path(se.file).make_preferred().wstring() + tr(L", line ") + std::to_wstring(se.line) + L": " + trMessage(se.message));
+    setMessage(tr(L"euddraft found an error in ") + se.file.filename().wstring() + tr(L", line ") + std::to_wstring(se.line) + L": " + trMessage(se.message));
     for (const auto& s : gProj.sections)
         if (pr->scriptFile(s) == se.file) gProj.selected = s;
     gProjView.invalidate();
@@ -163,7 +163,7 @@ void addProjectScript() {
     if (ec || rel.empty() || rel.native().rfind(fs::path("..").native(), 0) == 0) rel = file;  // outside the folder: keep the full path
     pr->addScript(rel.generic_string());
     std::string err;
-    if (!pr->save(err)) shellErrorBox(widen(err), L"Could not save the project");
+    if (!pr->save(err)) shellErrorBox(trMessage(err), L"Could not save the project");
     else setMessage(tr(L"Added ") + rel.wstring() + tr(L" to the project"));
     triggersRefresh(rel.generic_string());
 }
@@ -596,7 +596,7 @@ void newMap(uint16_t width, uint16_t height, uint16_t era, uint16_t terrain) {
     shellWaitCursor();
     if (!loadingTimed(tr(L"Making the terrain\x2026"), 0.8f, [&] { return ed->newMap(width, height, era, terrain, err); })) {
         loadingEnd();
-        shellErrorBox(widen(err), L"Could not create the map");
+        shellErrorBox(trMessage(err), L"Could not create the map");
         return;
     }
     loadingTimed(tr(L"Showing the map\x2026"), 1.0f, [&] { return addDocument(std::move(ed), false), 0; });
@@ -683,7 +683,7 @@ bool createProject(const fs::path& parent, const std::string& name, bool fromOpe
     const bool classic = fromOpenMap && (!app.ed->classicTriggers().triggers.empty() || !app.ed->chk().effective("MBRF").empty());
     setMessage(tr(L"Created the project ") + widen(name) + tr(L" in ") + pr.folder().wstring() + tr(L" (Build: Ctrl+B)") +
                (moved ? tr(L". The Data workspace has the map's values of ") + std::to_wstring(moved) + (moved == 1 ? tr(L" unit, weapon, upgrade or technology") : tr(L" units, weapons, upgrades and technologies")) : L"") +
-               (moveError.empty() ? L"" : tr(L". Could not move the map's unit values: ") + widen(moveError) + tr(L". The map keeps them")) +
+               (moveError.empty() ? L"" : tr(L". Could not move the map's unit values: ") + trMessage(moveError) + tr(L". The map keeps them")) +
                (classic ? (moved ? L". The project's map keeps its classic triggers and briefings. The side bar's Classic shows the triggers."
                                  : L". The project's map keeps its classic triggers, unit, upgrade and technology settings, and briefings. The side bar's Classic shows the triggers.")
                         : L""));
@@ -706,7 +706,7 @@ bool saveUnsavedProjectTo(const fs::path& chosen) {
         return false;
     }
     std::string err;
-    if (!app.ed->save(pr->inputMap(), err)) return shellErrorBox(widen(err), L"Could not save the map"), false;
+    if (!app.ed->save(pr->inputMap(), err)) return shellErrorBox(trMessage(err), L"Could not save the map"), false;
     // Everything in the folder, with the project's own files named after it.
     const fs::path from = pr->folder();
     fs::create_directories(dest, ec);
@@ -737,7 +737,7 @@ bool saveUnsavedProjectTo(const fs::path& chosen) {
     }
     // The tab goes on as the saved project (the same project object: the workspaces keep it).
     const fs::path oldParent = from.parent_path();
-    if (!pr->open(dest / EudProject::kFileName, err) || !app.ed->save(pr->inputMap(), err)) return shellErrorBox(widen(err), L"Save project"), false;
+    if (!pr->open(dest / EudProject::kFileName, err) || !app.ed->save(pr->inputMap(), err)) return shellErrorBox(trMessage(err), L"Save project"), false;
     fs::remove_all(oldParent, ec);
     addRecent(gRecentProjects, pr->folder());
     rememberProjectsFolder(pr->folder());

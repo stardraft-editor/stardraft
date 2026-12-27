@@ -80,7 +80,7 @@ inline bool valuePopHint(const ValuePopSpec& spec, bool number, const std::strin
                                       : !constant                           ? "The time must be a number from 0 or a constant"
                                       : ms > int64_t(1000000) * 1000 ? "The time is at most 1000000 seconds"
                                                                             : "";
-            if (!error.empty()) return hint = tr(widen(error)), bad = true, false;
+            if (!error.empty()) return hint = trMessage(error), bad = true, false;
             wchar_t b[96];
             if (spec.timerFrames) {  // (exact: up to 3 decimals, without zeros at the end)
                 std::string s = std::to_string(ms / 1000) + "." + std::to_string(1000 + ms % 1000).substr(1);
@@ -102,7 +102,7 @@ inline bool valuePopHint(const ValuePopSpec& spec, bool number, const std::strin
         for (const TriggerDef* d : TriggerDef::ownBlocks())
             if (d->value && text.size() <= d->title.size() && std::equal(text.begin(), text.end(), d->title.begin(), [](unsigned char a, unsigned char b) { return std::tolower(a) == std::tolower(b); }))
                 return hint = L"", bad = false, false;
-    if (!r.ok) return hint = widen(r.error), bad = true, false;
+    if (!r.ok) return hint = trMessage(r.error), bad = true, false;
     if (spec.constantOnly && !r.constant) return hint = spec.constantsNamed ? L"a number or a constant here" : L"a plain number here", bad = true, false;
     if (!r.constant) {
         hint = L"The game calculates this value while it runs";

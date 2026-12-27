@@ -86,7 +86,7 @@ bool modRowsChange(ModRowsState& s, const std::wstring& what, const std::functio
         setMessage(what);
     }
     modCampaignChanged(s.name);
-    if (!done) shellErrorBox(widen(error), tr(L"Could not change the choices"));
+    if (!done) shellErrorBox(trMessage(error), tr(L"Could not change the choices"));
     return done;
 }
 
@@ -136,7 +136,7 @@ bool modRowsUndo(bool redo, size_t steps) {
         if (s.there) s.list.read(s.file, error);
     }
     modCampaignChanged(s.name);
-    if (!ok) shellErrorBox(widen(error), tr(L"Could not undo the change"));
+    if (!ok) shellErrorBox(trMessage(error), tr(L"Could not undo the change"));
     return ok;
 }
 
@@ -169,7 +169,7 @@ bool modChoicesStart() {
     ModRowsState& s = gModChoices;
     const stardraft::ModFolderFiles files(shellState().data, s.folder);
     std::string error;
-    if (!modRowsFresh(s, files, error) || !modChoicesControls(files, error)) return shellErrorBox(widen(error), tr(L"Could not add the choices")), false;
+    if (!modRowsFresh(s, files, error) || !modChoicesControls(files, error)) return shellErrorBox(trMessage(error), tr(L"Could not add the choices")), false;
     return modRowsChange(s, tr(L"Add choices"), [](stardraft::MissionChoices& c, std::string& e) { return c.addStart("Difficulty:", {"Easy", "Normal", "Hard"}, 214, 6, e); });
 }
 
@@ -287,7 +287,7 @@ public:
         int y = -scroll_;
         if (!s_.problem.empty()) {
             bar_.setVisible(false);
-            return c.text({0, 0, right, scale(28)}, tr(L"Could not read briefing.ini. ") + widen(s_.problem), kBad, draw::kMiddle | draw::kEllipsis);
+            return c.text({0, 0, right, scale(28)}, tr(L"Could not read briefing.ini. ") + trMessage(s_.problem), kBad, draw::kMiddle | draw::kEllipsis);
         }
         for (size_t k = 0; k < all.size(); ++k)  // the texts of the briefing room beside the choices
             if (!all[k].choice) label(c, int(k), right, y);

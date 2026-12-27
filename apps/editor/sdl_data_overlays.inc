@@ -15,7 +15,7 @@ uint32_t tblOf(int field) { return uint32_t(std::max(0, datValue("images", dataO
 int frameOf(const DataOverlayShown& s) { return std::clamp(gDataArt.frame, 0, std::max(0, int(s.file.frames.size()) - 1)); }
 void done(bool ok, const std::string& error) {
     if (!error.empty()) {
-        const std::wstring text = tr(L"Could not change the positions: ") + widen(error);
+        const std::wstring text = tr(L"Could not change the positions: ") + trMessage(error);
         return shellLogLine(text), setMessage(text);
     }
     if (ok) dataSaved();
@@ -53,7 +53,7 @@ int sdlPaintOverlays(draw::Canvas& c, int y, int colRight, int labelW) {
     y += l.rowH;
     sdlx::fieldLabel(c, l, y, tr(L"File"), now.mod);
     const draw::Rect file{l.x0 + l.labelW, y, colRight, y + l.rowH};
-    std::wstring what = now.error.empty() ? widen(now.name) : widen(now.error);
+    std::wstring what = now.error.empty() ? widen(now.name) : trMessage(now.error);
     if (now.images > 1) what += L"  \x00B7  " + std::to_wstring(now.images) + tr(L" images");
     c.text(file, what, now.mod ? kGood : kText, draw::kMiddle | draw::kEllipsis);
     if (now.images > 1) sdlFormArea(file, nullptr, tr(L"All images with this file share the positions"), false);

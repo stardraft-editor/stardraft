@@ -420,7 +420,7 @@ bool modScreenWrite(const std::shared_ptr<const Bytes>& raw, const std::shared_p
         std::string none;
         texts(was, none);
     }
-    shellErrorBox(widen(error), tr(L"Could not change the screen"));
+    shellErrorBox(trMessage(error), tr(L"Could not change the screen"));
     return false;
 }
 // The disk has the files that the page read.
@@ -460,13 +460,13 @@ bool modScreenEdit(const std::wstring& name, const ModScreenChange& change) {
     stardraft::UiScreen screen = s.now->screen;
     stardraft::UiTexts texts = s.now->texts;
     int key = s.control;
-    if (!error.empty() || !change(screen, texts, key, error)) return shellErrorBox(widen(error), tr(L"Could not change the screen")), false;
+    if (!error.empty() || !change(screen, texts, key, error)) return shellErrorBox(trMessage(error), tr(L"Could not change the screen")), false;
     const bool layout = !(screen == s.now->screen), text = texts.all() != s.now->texts.all();
     s.control = key;
     if (!layout && !text) return true;
-    if (text && !s.now->textsError.empty()) return shellErrorBox(widen(s.now->textsError), tr(L"Could not read RC3.json")), false;
+    if (text && !s.now->textsError.empty()) return shellErrorBox(trMessage(s.now->textsError), tr(L"Could not read RC3.json")), false;
     auto raw = std::make_shared<Bytes>(), rc3 = std::make_shared<Bytes>();
-    if ((layout && !s.now->file.write(screen, *raw, error)) || (text && !texts.write(*rc3, error))) return shellErrorBox(widen(error), tr(L"Could not change the screen")), false;
+    if ((layout && !s.now->file.write(screen, *raw, error)) || (text && !texts.write(*rc3, error))) return shellErrorBox(trMessage(error), tr(L"Could not change the screen")), false;
     const ModScreenWas was = modScreenWas();
     if (!modScreenWrite(layout ? raw : s.now->raw, text ? rc3 : s.now->rc3)) return modScreenReadNow(), false;
     s.now->screen = std::move(screen), s.now->texts = std::move(texts);
@@ -547,7 +547,7 @@ void modScreenPrevious() {
     ++s.rev;
     const bool ok = stardraft::languageRestore(stardraft::ModFolderFiles(shellState().data, s.folder), s.now->layout, s.now->layoutLanguage, error);
     modFilesChanged(s.now->place);
-    if (!ok) return modScreenReadNow(), shellErrorBox(widen(error), tr(L"Could not change the screen"));
+    if (!ok) return modScreenReadNow(), shellErrorBox(trMessage(error), tr(L"Could not change the screen"));
     modScreenShowStep(tr(L"Previous version"), was);
 }
 
@@ -1665,7 +1665,7 @@ private:
         };
         if (const auto* e = s.now->raw ? modFileEntry(s.now->place) : modScreenFileEntry(s.selected)) jump(UiIcon::OpenExternal, [this, at = e->name] { toFiles(at); }, tr(L"Open in Files"));
         if (modScreenOfCampaign(s.selected)) jump(UiIcon::Briefing, [this] { toCampaign(); }, tr(L"Open in Campaign"));
-        if (!s.now->error.empty()) return c.text({a.left + pad, stage_.top, a.right - pad, stage_.top + scale(28)}, tr(L"Could not read the screen. ") + widen(s.now->error), kBad, draw::kMiddle | draw::kEllipsis);
+        if (!s.now->error.empty()) return c.text({a.left + pad, stage_.top, a.right - pad, stage_.top + scale(28)}, tr(L"Could not read the screen. ") + trMessage(s.now->error), kBad, draw::kMiddle | draw::kEllipsis);
 
         look_ = modScreenStage(s.now->name, s.now->screen.rect);
         const double w = s.hd ? 853 : 640;

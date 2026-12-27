@@ -629,7 +629,7 @@ private:
             const int l = i.error ? 2 : 1;
             if (l > level) {
                 level = l;
-                if (message) *message = widen(i.message);
+                if (message) *message = trMessage(i.message);
             }
         }
         return level;
@@ -997,7 +997,7 @@ private:
             if (!editFree(title, label, widen(val.v), out)) return false;
             const std::string expr = narrow(out);
             const std::string problem = dynamicValueProblem(expr, namesAt(p), functionNames(), runtime, false);
-            if (!problem.empty()) return setMessage(std::wstring(tr(L"Could not set the number: ")) + widen(problem)), false;
+            if (!problem.empty()) return setMessage(std::wstring(tr(L"Could not set the number: ")) + trMessage(problem)), false;
             if (expr == val.v && !val.var) return false;
             val = {expr, false};
             return true;
@@ -1156,7 +1156,7 @@ private:
         const std::string expr = narrow(out);
         if (!(c->id == kDynReturnId && expr.empty())) {
             const std::string problem = dynamicValueProblem(expr, namesAt(p), functionNames(), true, true);
-            if (!problem.empty()) return setMessage(std::wstring(tr(L"Could not set the value: ")) + widen(problem));
+            if (!problem.empty()) return setMessage(std::wstring(tr(L"Could not set the value: ")) + trMessage(problem));
         }
         if (expr == c->expr) return;
         c->expr = expr;
@@ -1628,7 +1628,7 @@ private:
         if (!gState.ed) return;
         const Editor::DynamicState& st = gState.ed->dynamicState();
         if (!readError_.empty()) {
-            text = std::wstring(tr(L"The blocks file could not be read. StarDraft does not save over it: ")) + widen(readError_);
+            text = std::wstring(tr(L"The blocks file could not be read. StarDraft does not save over it: ")) + trMessage(readError_);
         } else if (st.stale) {
             text = tr(L"Another program changed the generated triggers. They show as classic triggers, and a save does not build the blocks. "
                       L"Delete them on the Classic triggers page, then select Build again.");
@@ -1723,7 +1723,7 @@ private:
         } else {
             segment(onSave(saveCount_) + last, kDim);  // (a save compiles the last text that built: rebuild)
             std::wstring e = tr(L"The blocks do not build.");
-            if (!buildError_.empty()) e += L" " + widen(buildError_);
+            if (!buildError_.empty()) e += L" " + trMessage(buildError_);
             segment(e, kBad);
         }
         for (const DynIssue& i : issues_) {
@@ -1736,7 +1736,7 @@ private:
                 if (w.right <= w.left + scale(24)) continue;
                 c.icon({w.left, w.top + scale(4), w.left + scale(16), w.top + scale(20)}, int(UiIcon::Warning), kWarn, scale(16));
                 c.text({w.left + scale(24), w.top, w.right, w.bottom}, m, kWarn, draw::kMiddle | draw::kEllipsis);
-                addHit(hits_, w, nullptr, widen(i.message));
+                addHit(hits_, w, nullptr, trMessage(i.message));
                 const draw::Rect b{w.right + scale(8), y, w.right + scale(8) + fw, y + scale(24)};
                 if (canEdit()) {
                     c.roundBox(b, hot(b) ? kCtlHot : kCtl, kBorder, float(scale(stardraft::kit::kRadius)));
@@ -1747,7 +1747,7 @@ private:
                 x = b.right + scale(20);
                 continue;
             }
-            const std::wstring m = widen(i.message);
+            const std::wstring m = trMessage(i.message);
             const draw::Rect w{x, y, std::min(right, x + scale(24) + c.measure(m)), y + scale(24)};
             c.icon({w.left, w.top + scale(4), w.left + scale(16), w.top + scale(20)}, int(UiIcon::Warning), kWarn, scale(16));
             c.text({w.left + scale(24), w.top, w.right, w.bottom}, m, kWarn, draw::kMiddle | draw::kEllipsis);
@@ -1826,8 +1826,8 @@ private:
             if (!(i.path == sel_.block())) continue;
             const draw::Color col = i.error ? kBad : kWarn;
             c.icon({x0, y + scale(2), x0 + scale(16), y + scale(18)}, int(i.error ? UiIcon::Error : UiIcon::Warning), col, scale(16));
-            c.text({x0 + scale(24), y, x0 + w, y + scale(20)}, widen(i.message), col, draw::kMiddle | draw::kEllipsis);
-            addHit(flowHits_, {x0, y, x0 + w, y + scale(20)}, nullptr, widen(i.message));
+            c.text({x0 + scale(24), y, x0 + w, y + scale(20)}, trMessage(i.message), col, draw::kMiddle | draw::kEllipsis);
+            addHit(flowHits_, {x0, y, x0 + w, y + scale(20)}, nullptr, trMessage(i.message));
             y += scale(22);
         }
     }

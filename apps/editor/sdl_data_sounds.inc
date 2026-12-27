@@ -15,7 +15,7 @@ void sdlSoundPick(const std::wstring& title, const std::function<void(const fs::
     take(f);
 }
 void sdlSoundFailed(const std::string& error) {
-    const std::wstring text = tr(L"Could not save the sound: ") + widen(error);
+    const std::wstring text = tr(L"Could not save the sound: ") + trMessage(error);
     shellLogLine(text), setMessage(text);
 }
 void sdlSoundAdd() {

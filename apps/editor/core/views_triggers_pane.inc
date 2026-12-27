@@ -769,7 +769,7 @@ std::wstring trigIssueText(const std::vector<const TriggerIssue*>& issues, COLOR
     for (const TriggerIssue* i : issues) {
         const int rank = i->level == TriggerIssue::Level::Error ? 0 : i->level == TriggerIssue::Level::Warning ? 1 : 2;
         worst = std::min(worst, rank);
-        t += (t.empty() ? L"" : L"\n") + widen(i->message);
+        t += (t.empty() ? L"" : L"\n") + trMessage(i->message);
     }
     color = worst == 0 ? kTrigRed : worst == 1 ? kTrigAmber : trigPurple();
     return t;
@@ -1828,7 +1828,7 @@ private:
         y += scale(8);
         for (const auto& i : gTE.issues)
             if (i.node == &v) {
-                text(c, {x0, y, x0 + w, y + scale(20)}, widen(i.message), i.level == TriggerIssue::Level::Error ? kTrigRed : kTrigAmber, draw::kMiddle);
+                text(c, {x0, y, x0 + w, y + scale(20)}, trMessage(i.message), i.level == TriggerIssue::Level::Error ? kTrigRed : kTrigAmber, draw::kMiddle);
                 y += scale(22);
             }
         if (v.variable.kind == TriggerVariable::Kind::Timer) {  // what the field under the mouse means
@@ -1925,7 +1925,7 @@ private:
             }
             for (const auto& i : gTE.issues)
                 if (i.node == t && !i.call) {
-                    text(c, {x0, y, x0 + w, y + scale(20)}, widen(i.message), i.level == TriggerIssue::Level::Error ? kTrigRed : i.level == TriggerIssue::Level::Info ? kDim : kTrigAmber, draw::kMiddle);
+                    text(c, {x0, y, x0 + w, y + scale(20)}, trMessage(i.message), i.level == TriggerIssue::Level::Error ? kTrigRed : i.level == TriggerIssue::Level::Info ? kDim : kTrigAmber, draw::kMiddle);
                     y += scale(22);
                 }
             y += scale(6);
@@ -1989,7 +1989,7 @@ public:
         if (const TriggerProperty* pr = d ? triggerCallProperty(*d, call->args) : nullptr) {
             const TriggerType* vt = triggerType(pr->type);
             const std::wstring line = trigLabelText(pr->label) + L" \x2192 " + (vt ? trigLabelText(vt->label) : widen(pr->type)) +
-                                      (pr->notes.empty() ? L"" : L"  \x00B7  " + widen(pr->notes));
+                                      (pr->notes.empty() ? L"" : L"  \x00B7  " + tr(widen(pr->notes)));
             c.text({r.left, r.bottom - scale(22), r.right, r.bottom}, line, triggerTypeClear(pr->type) ? kDim : trigPurple(), draw::kEllipsis);
         }
     }

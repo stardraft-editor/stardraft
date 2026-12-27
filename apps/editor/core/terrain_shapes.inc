@@ -319,7 +319,7 @@ void bridgeMake(const std::vector<std::pair<int, int>>& pts) {
     // (the shore and the bridge on the copy of the map: the preview is what it changes, and the end takes the copy)
     Editor& copy = shapeCopy(ed.gameData());
     std::string error;
-    if (!copy.openChk(ed.chk(), error)) return setMessage(bridgeText(L"Could not make the bridge: %ls", widen(error)));
+    if (!copy.openChk(ed.chk(), error)) return setMessage(bridgeText(L"Could not make the bridge: %ls", trMessage(error)));
     shapeCopySettings(copy, ed);
     copy.setMirrors(0), copy.setTurns(1), copy.setTerrainMask({});  // (one bridge: symmetry does not apply to bridges)
     applyBridge(copy, p);
@@ -355,7 +355,7 @@ void rampMake(const std::vector<std::pair<int, int>>& stroke) {
                                                                        : L"Ramp: paint along a cliff edge");
         Editor& copy = shapeCopy(ed.gameData());
         std::string error;
-        if (!copy.openChk(ed.chk(), error)) return setMessage(bridgeText(L"Could not make the ramp: %ls", widen(error)));
+        if (!copy.openChk(ed.chk(), error)) return setMessage(bridgeText(L"Could not make the ramp: %ls", trMessage(error)));
         shapeCopySettings(copy, ed);
         copy.setMirrors(0), copy.setTurns(1), copy.setTerrainMask({});
         int placed = 0;
@@ -383,7 +383,7 @@ void rampMake(const std::vector<std::pair<int, int>>& stroke) {
         if (under.empty()) return setMessage(L"Ramp with Shift: paint over a ramp to make it the cliff again");
         Editor& copy = shapeCopy(ed.gameData());
         std::string error;
-        if (!copy.openChk(ed.chk(), error)) return setMessage(bridgeText(L"Could not make the cliff again: %ls", widen(error)));
+        if (!copy.openChk(ed.chk(), error)) return setMessage(bridgeText(L"Could not make the cliff again: %ls", trMessage(error)));
         shapeCopySettings(copy, ed);
         copy.setMirrors(0), copy.setTurns(1), copy.setTerrainMask({});
         copy.remakeTilesFromIsom(under);

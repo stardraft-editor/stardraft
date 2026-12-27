@@ -47,7 +47,7 @@ DEFAULT_INSTALL = "C:/Program Files (x86)/Starcraft Remastered"
 MAPS = {"small": "(2)Boxer.scm", "medium": "(2)Bottleneck.scm", "large": "(8)Killing Fields.scm"}
 # The test programs that need no game data (as build.yml runs them on Linux), with their arguments ({tmp}: a new folder).
 TESTS = [("trigger_test", ["{tmp}/trigger_test"]), ("render_smoke_test", ["{tmp}/render_smoke.png"]), ("settings_test", ["{tmp}"]),
-         ("commands_test", []), ("help_test", []), ("platform_test", ["{tmp}"]), ("kit_test", []), ("pathing_regions_test", []),
+         ("commands_test", []), ("help_test", []), ("ui_lang_test", []), ("platform_test", ["{tmp}"]), ("kit_test", []), ("pathing_regions_test", []),
          ("map_preview_test", ["{tmp}/map_preview"]), ("creep_test", []), ("dat_preview_test", []), ("import_ee2_test", []),
          ("import_ee3_classic_test", []), ("import_ee3_blocks_test", []), ("media_test", ["{tmp}/media_test"])]
 # Symbols that come from a font, not from the icon set (arrows other than the text's "->" one, shapes, dingbats, the

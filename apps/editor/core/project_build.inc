@@ -225,16 +225,16 @@ void compileProject() {
     }
     if (!built) {
         if (report.failedStep == "dat") {
-            shellErrorBox(widen(err), L"Could not write the .dat edits");
+            shellErrorBox(trMessage(err), L"Could not write the .dat edits");
             return;
         }
         if (report.failedStep == "save") {
-            shellErrorBox(widen(err), L"Could not save the project's map");
+            shellErrorBox(trMessage(err), L"Could not save the project's map");
             return;
         }
         for (const std::string& m : report.triggerErrors) shellLogError(widen(m));  // the checker's problems, then the reason
-        shellLogError(widen(err));
-        buildStatus(tr(L"Did not build the map: ") + widen(err));
+        shellLogError(trMessage(err));
+        buildStatus(tr(L"Did not build the map: ") + trMessage(err));
         return;
     }
     if (reread) {  // the repaired .dat files load now: the Data workspace takes them

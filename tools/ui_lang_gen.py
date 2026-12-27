@@ -7,6 +7,10 @@ Each translation file has one line per English UI text: ENGLISH<TAB>TRANSLATION.
 tr() looks up in apps/editor/ui_lang.h, so it must be the exact text of the call site. Lines that are empty or start
 with # are skipped. A translation that is equal to another English key is reported: tr() would translate it again.
 
+A message of the core library (src/) with values in it has a mark for each value: "The map has no location <1>". The mark
+<t1> is for a value that is a text of the program or another message: it is translated too. The translation has <1> for
+both. trMessage() in ui_lang.h finds these lines.
+
 The output is a C++ file per language: a table of {L"English", L"translation"}, with non-ASCII characters as \\uXXXX,
 and the function that returns it (langTableKo, langTableEs, langTableRu, langTableZh, langTableFr, langTablePt or langTableDe, declared in apps/editor/ui_lang.h).
 """

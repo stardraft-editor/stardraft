@@ -49,7 +49,7 @@ bool dataScriptsWrite(const stardraft::iscript::Text& was, std::wstring& why) {
     std::string err;
     if (dataExtras().scripts.save(err)) return true;
     dataExtras().scripts.text() = was;
-    return why = widen(err), false;
+    return why = trMessage(err), false;
 }
 // A script's new text. False: `why`.
 bool dataScriptSet(int id, const std::string& text, std::wstring& why) {

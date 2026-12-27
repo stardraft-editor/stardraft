@@ -109,7 +109,7 @@ inline void modPageForget(const stardraft::GameMod* mod) {
 }
 inline bool modPageWrite(const std::string& ini) {
     std::string err;
-    if (!mp::writeText(mp::settingsFile(*gModPage.mod), ini, err)) return shellErrorBox(widen(err), shellTr(L"Could not save the settings")), false;
+    if (!mp::writeText(mp::settingsFile(*gModPage.mod), ini, err)) return shellErrorBox(trMessage(err), shellTr(L"Could not save the settings")), false;
     std::error_code ec;
     gModPage.ini = ini, gModPage.problems = mp::checkSettings(ini);
     gModPage.time = std::filesystem::last_write_time(mp::settingsFile(*gModPage.mod), ec);
@@ -208,7 +208,7 @@ bool modSetPlugin(const std::string& id, bool on) {
     }
     err.clear();
     const bool ok = on ? mp::add(*mod, id, modPluginFile(id + ".dll"), modPluginFile("licence.txt"), iscript, err) : mp::remove(*mod, id, err);
-    if (!ok) shellErrorBox(widen(err), on ? shellTr(L"Could not add the plugin") : shellTr(L"Could not remove the plugin"));
+    if (!ok) shellErrorBox(trMessage(err), on ? shellTr(L"Could not add the plugin") : shellTr(L"Could not remove the plugin"));
     modPageRefresh(true);
     aiModPluginsChanged();
     if (id == "aice") dataModPluginsChanged();
@@ -698,7 +698,7 @@ private:
         };
         const auto off = [this, path = m.path] {
             std::string err;
-            if (!gModPage.mod->removeMap(path, err)) shellErrorBox(widen(err), tr(L"Could not change the list"));
+            if (!gModPage.mod->removeMap(path, err)) shellErrorBox(trMessage(err), tr(L"Could not change the list"));
             else if (const auto with = modMapKnown(path); with && samePath(*with, gModPage.mod->folder())) modMapRemember(path, {});  // (it opens without the mod now)
             modMapsChanged(), invalidate();
         };

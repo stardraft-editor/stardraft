@@ -108,7 +108,7 @@ public:
             std::string err;
             std::error_code ec;
             fs::create_directories(keptFile().parent_path(), ec);
-            if (!stardraft::mod_plugins::writeText(keptFile(), key_ + "\n" + narrow(text_.field().text()), err)) shellLogError(widen(err));
+            if (!stardraft::mod_plugins::writeText(keptFile(), key_ + "\n" + narrow(text_.field().text()), err)) shellLogError(trMessage(err));
         }
         busy_ = false;
     }

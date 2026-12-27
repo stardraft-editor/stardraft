@@ -1668,7 +1668,7 @@ void showFileDialog(bool save, std::function<void(const fs::path&)> done, std::f
 bool saveTo(const fs::path& path, const Editor* asked = nullptr) {
     std::string err;
     if (saveMapFileOf(asked ? asked : gState.ed.get(), path, err)) return true;
-    shellErrorBox(widen(err), shellTr(L"Could not save the map"));  // (the core message box, as on Windows)
+    shellErrorBox(trMessage(err), shellTr(L"Could not save the map"));  // (the core message box, as on Windows)
     return false;
 }
 

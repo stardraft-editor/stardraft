@@ -65,7 +65,7 @@ inline LocPropsCheck locPropsCheck(const std::wstring (&edges)[4], const Rect& s
 inline void locPropsApply(Editor& ed, int loc, const Editor::LocationEdit& e) {
     std::string err;
     if (ed.editLocation(loc, e, &err)) setMessage(tr(L"Changed the location \"") + widen(ed.locationName(loc)) + L"\"");
-    else if (!err.empty()) setMessage(tr(L"Could not change the location: ") + widen(err));
+    else if (!err.empty()) setMessage(tr(L"Could not change the location: ") + trMessage(err));
 }
 
 // The layout is the old window's, in pixels at 100 %, from the window's client area (the content view starts 16 px in

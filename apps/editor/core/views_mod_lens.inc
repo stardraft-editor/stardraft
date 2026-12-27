@@ -178,7 +178,7 @@ public:
     void paint(draw::Canvas& c) override {
         c.fill({0, 0, width(), height()}, kBg);
         const int rowH = scale(26), right = width() - scale(stardraft::kit::kScrollBarW) - scale(4);
-        if (!error_.empty()) return bar_.setVisible(false), c.text({0, 0, right, scale(28)}, tr(L"Could not read the mod. ") + widen(error_), kBad, draw::kMiddle | draw::kEllipsis);
+        if (!error_.empty()) return bar_.setVisible(false), c.text({0, 0, right, scale(28)}, tr(L"Could not read the mod. ") + trMessage(error_), kBad, draw::kMiddle | draw::kEllipsis);
         if (rows_.empty()) return bar_.setVisible(false), c.text({0, 0, right, scale(28)}, loading_ ? tr(L"Loading\x2026") : tr(L"No changes"), kDim, draw::kMiddle);
         int content = 0;
         for (const Row& r : rows_) content += heightOf(r);

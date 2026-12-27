@@ -8888,3 +8888,1577 @@ The image is too large.	图片太大。
 Use a PNG, JPEG, BMP or GIF file.	请使用 PNG、JPEG、BMP 或 GIF 文件。
 The transparency of the selected image	所选图片的透明度
 Color order	颜色顺序
+Do	执行
+Before the attack	攻击前
+(Town)	(基地)
+(then)	(然后)
+(building)	(建筑)
+(level)	(等级)
+(tech)	(科技)
+(kind)	(种类)
+(terran)	(人族)
+(zerg)	(虫族)
+(protoss)	(神族)
+(place)	(地点)
+(keep)	(保留)
+(min)	(最小)
+(compare)	(比较)
+(x)	(x)
+(y)	(y)
+(area)	(区域)
+aise: values and banks	aise：数值和存储库
+Bank value {label} in {category}: {mode} {amount}, {block}	{category} 中的存储库值 {label}：{mode} {amount}，{block}
+Compare or change a bank value. Save the bank keeps the values for the next game.	比较或更改存储库中的值。保存存储库会把这些值保留到下一局游戏。
+(mode)	(方式)
+(if at least)	(如果至少为)
+(if at most)	(如果至多为)
+(if exactly)	(如果恰好为)
+(wait until at least)	(等到至少为)
+(wait until at most)	(等到至多为)
+(wait until exactly)	(等到恰好为)
+(call if at least)	(如果至少为则调用)
+(call if at most)	(如果至多为则调用)
+(call if exactly)	(如果恰好为则调用)
+(set to a random number below)	(设为小于此数的随机数)
+(amount)	(数量)
+(category)	(类别)
+(label)	(标签)
+Load the bank {file}	加载存储库 {file}
+Load the bank values from a file. In a multiplayer game, each player has a separate file. Different values drop players from the game.	从文件加载存储库的值。多人游戏中，每个玩家有单独的文件。值不同会使玩家掉线。
+(file)	(文件)
+Save the bank as {file}	将存储库保存为 {file}
+Save the bank values to a file in Documents\\StarCraft\\save.	将存储库的值保存到 Documents\\StarCraft\\save 中的文件。
+Deaths of {players}, {units}: {mode} {amount}, {block}	{players} 的 {units} 死亡数：{mode} {amount}，{block}
+Compare or change deaths. Map triggers use the same counters.	比较或更改死亡数。地图触发器使用同样的计数器。
+(players)	(玩家)
+Kills by {players} of {victims}, {units}: {mode} {amount}, {block}	{players} 击杀 {victims} 的 {units}：{mode} {amount}，{block}
+Compare or change the aise kill counters for each pair of players.	比较或更改每对玩家的 aise 击杀计数器。
+(victims)	(被击杀方)
+Kills of {players}, {units}: {mode} {amount}, {block}	{players} 的击杀数，{units}：{mode} {amount}，{block}
+Compare or change the game kill counters.	比较或更改游戏的击杀计数器。
+{resource} of {players}: {mode} {amount}, {block}	{players} 的 {resource}：{mode} {amount}，{block}
+Compare or change minerals and gas.	比较或更改晶体矿和瓦斯。
+(Minerals and gas)	(晶体矿和瓦斯)
+Supply of {players} ({kind}, {race}, {units}): {mode} {amount}, {block}	{players} 的人口（{kind}、{race}、{units}）：{mode} {amount}，{block}
+Compare supply, or change the maximum supply. The unit list applies only to the supply in units.	比较人口，或更改最大人口。单位列表只用于单位占用的人口。
+(provided)	(已提供)
+(used)	(已使用)
+(maximum)	(最大)
+(in units)	(单位占用)
+(all races)	(所有种族)
+(the race with the most)	(最多的种族)
+Game time: {mode} {amount} {unit}, {block}	游戏时间：{mode} {amount} {unit}，{block}
+Compare the time since the game started.	比较自游戏开始以来的时间。
+(game minutes)	(游戏分钟)
+{upgrade} of {players}: level {mode} {level}, {block}	{players} 的 {upgrade}：等级{mode} {level}，{block}
+Compare or change an upgrade level.	比较或更改升级等级。
+{tech} of {players}: {mode} {level}, {block}	{players} 的 {tech}：{mode} {level}，{block}
+Compare or change the research state of a technology: 1 is researched, 0 is not.	比较或更改科技的研究状态：1 为已研究，0 为未研究。
+{tech} is available for {players}: {mode} {level}, {block}	{tech} 对 {players} 可用：{mode} {level}，{block}
+Compare or change the availability of a technology: 1 is available, 0 is not.	比较或更改科技是否可用：1 为可用，0 为不可用。
+{unit} is available for {players}: {mode} {state}, {block}	{unit} 对 {players} 可用：{mode} {state}，{block}
+Compare or change the availability of a unit.	比较或更改单位是否可用。
+(state)	(状态)
+aise: units	aise：单位
+{players} brings {units} to {place} (and {radius} pixels around): {mode} {amount}, {block}	{players} 将 {units} 带到 {place}（及周围 {radius} 像素）：{mode} {amount}，{block}
+Compare the number of units at a place.	比较某地点的单位数量。
+(radius)	(半径)
+Order {order} to {count} {units} at {place} (and {radius} pixels around), target {target} (and {target_radius} pixels around), {target_units}, {options}	命令 {order} 给 {place}（及周围 {radius} 像素）的 {count} 个 {units}，目标 {target}（及周围 {target_radius} 像素），{target_units}，{options}
+Give an order from orders.dat to units of the script player.	向脚本玩家的单位下达 orders.dat 中的命令。
+(target)	(目标)
+(target_radius)	(目标半径)
+(target_units)	(目标单位)
+(options)	(选项)
+(at the point)	(对该点)
+(at each unit)	(对每个单位)
+(at one unit)	(对一个单位)
+(at one enemy)	(对一个敌人)
+Idle order {order}, every {rate} frames, {count} at a time: {units}, within {radius} pixels of {target_units}, priority {priority}, {options}	空闲命令 {order}，每 {rate} 帧，每次 {count} 个：{units}，在 {target_units} 的 {radius} 像素内，优先级 {priority}，{options}
+AI units use this order, such as a spell, when a target is near. Remove the order to stop it.	当目标在附近时，AI 单位使用此命令（例如法术）。移除该命令可停止。
+(rate)	(间隔)
+(not at enemies)	(不对敌人)
+(at enemies and its own units)	(对敌人和自己的单位)
+(at enemies and allies)	(对敌人和盟友)
+(at enemies, cloaked ones too)	(对敌人，包括隐形的)
+(at enemies in combat)	(对战斗中的敌人)
+(at enemies when it dies)	(死亡时对敌人)
+Load {count} {units} into each of {bunkers} {bunker} at {place} (and {radius} pixels around), priority {priority}	在 {place}（及周围 {radius} 像素）的 {bunkers} 个 {bunker} 中各装入 {count} 个 {units}，优先级 {priority}
+Keep units in the bunkers at a place.	让某地点的地堡中保持有单位。
+(bunker)	(地堡)
+(bunkers)	(地堡数)
+Guard {place} with {count} {unit}, rebuilt {deaths} times, priority {priority}	用 {count} 个 {unit} 守卫 {place}，重建 {deaths} 次，优先级 {priority}
+Keep guards at a place. The AI replaces dead guards.	在某地点保持守卫。AI 会补充死亡的守卫。
+(deaths)	(死亡数)
+(any number of)	(任意)
+Defense, {kind}: {count} {unit}, {from} units against {against} units	防御，{kind}：{count} 个 {unit}，{from}单位对{against}单位
+Set the game defense lists in one command. Units above 255 are allowed.	用一个命令设置游戏的防御列表。允许大于 255 的单位。
+(build)	(建造)
+(use)	(使用)
+(from)	(来自)
+(against)	(对抗)
+Add {low} to {high} {unit} to the attack	向攻击添加 {low} 到 {high} 个 {unit}
+attack_add with a random count.	数量随机的 attack_add。
+(low)	(下限)
+(high)	(上限)
+Replace {first} with {second}	将 {first} 替换为 {second}
+All later requests for the first unit build the second unit.	之后对第一个单位的所有请求都改为建造第二个单位。
+aise: towns	aise：基地
+Base layout, {mode}: {count} {unit} at {place} (and {radius} pixels around), town {town}, priority {priority}	基地布局，{mode}：{place}（及周围 {radius} 像素）处 {count} 个 {unit}，基地 {town}，优先级 {priority}
+Set the place for town buildings of this type.	设置此类基地建筑的地点。
+(remove)	(移除)
+(town)	(基地)
+(this town)	(此基地)
+The town builds {units} at {place}, {options}	基地在 {place} 建造 {units}，{options}
+Set the exact place for a town building. Options: 0, or 2147483648 to remove the place.	设置基地建筑的精确地点。选项：0，或用 2147483648 移除该地点。
+Queue {count} {unit} in {factory}, {scope}, town {town}, at {place} (and {radius} pixels around), priority {priority}	在 {factory} 中排队 {count} 个 {unit}，{scope}，基地 {town}，在 {place}（及周围 {radius} 像素），优先级 {priority}
+Train units in selected buildings.	在选定的建筑中训练单位。
+(factory)	(生产建筑)
+(scope)	(范围)
+(in the town)	(在基地内)
+(anywhere)	(任意地点)
+This town is town {number}	此基地为基地 {number}
+Set the town number for the other town commands. 255 is not allowed.	为其他基地命令设置基地编号。不允许 255。
+Remove {count} {units} from the requests of town {town}	从基地 {town} 的请求中移除 {count} 个 {units}
+Remove build requests.	移除建造请求。
+Limit town {town} to {count} {unit}	将基地 {town} 限制为 {count} 个 {unit}
+Limit a building in one town.	限制一个基地中的某种建筑。
+Limit this town to {count} workers	将此基地限制为 {count} 工人
+Limit the workers of the script town.	限制脚本基地的工人数量。
+(the usual number of)	(通常数量的)
+aise: flow and game	aise：流程和游戏
+Attack: gather at {place}, then go to {target}	攻击：在 {place} 集结，然后前往 {target}
+attack_prepare with selected places.	可选择地点的 attack_prepare。
+Attack: gather at x {x_unit} {x_player}, y {y_unit} {y_player}, go to x {tx_unit} {tx_player}, y {ty_unit} {ty_player}	攻击：集结于 x {x_unit} {x_player}，y {y_unit} {y_player}，前往 x {tx_unit} {tx_player}，y {ty_unit} {ty_player}
+attack_to with places from death counters. Each number uses a unit and a player (0 is Player 1).	从死亡计数器读取地点的 attack_to。每个数字使用一个单位和一个玩家（0 为玩家 1）。
+(x_unit)	(x 单位)
+(x_player)	(x 玩家)
+(y_unit)	(y 单位)
+(y_player)	(y 玩家)
+(tx_unit)	(目标 x 单位)
+(tx_player)	(目标 x 玩家)
+(ty_unit)	(目标 y 单位)
+(ty_player)	(目标 y 玩家)
+End attacks after {frames} frames	{frames} 帧后结束攻击
+The attack units are free after this time.	超过此时间后，攻击单位恢复自由。
+If the AI attacks, go to {block}	如果 AI 正在攻击，转到 {block}
+Go to the block during an attack.	攻击期间转到该块。
+The AI {mode}, {block}	AI：{mode}，{block}
+Check for an active attack.	检查是否有正在进行的攻击。
+(if it attacks)	(如果正在攻击)
+(if it does not attack)	(如果未在攻击)
+(waits until it attacks)	(等到攻击)
+(waits while it attacks)	(攻击期间等待)
+(call if it attacks)	(如果正在攻击则调用)
+(call if it does not attack)	(如果未在攻击则调用)
+Defend: {mode}	防守：{mode}
+Set when the AI acts as under attack.	设置 AI 何时表现为受到攻击。
+(as the game)	(与游戏相同)
+AI setting: {setting}	AI 设置：{setting}
+Change an AI setting. The target priority settings affect all players.	更改 AI 设置。目标优先级设置影响所有玩家。
+(setting)	(设置)
+(wait for resources)	(等待资源)
+(do not wait for resources)	(不等待资源)
+(build gas)	(建造气矿)
+(do not build gas)	(不建造气矿)
+(attack back)	(反击)
+(do not attack back)	(不反击)
+(attack disabled units)	(攻击被禁用的单位)
+(do not attack disabled units)	(不攻击被禁用的单位)
+(attack spellcasters first)	(优先攻击施法者)
+(do not attack spellcasters first)	(不优先攻击施法者)
+(attack units with acid spores first)	(优先攻击带酸性孢子的单位)
+(do not attack units with acid spores first)	(不优先攻击带酸性孢子的单位)
+(attack Carriers first)	(优先攻击 Carrier)
+(do not attack Carriers first)	(不优先攻击 Carrier)
+End the campaign AI	结束战役 AI
+Undo start_campaign.	撤销 start_campaign。
+Start a script at {block} for {player}, at {place} (and {radius} pixels around), town {town}, resource area {area}	从 {block} 为 {player} 启动脚本，在 {place}（及周围 {radius} 像素），基地 {town}，资源区域 {area}
+Start a thread for this or another player.	为此玩家或其他玩家启动线程。
+(this player)	(此玩家)
+(none)	(无)
+(this one)	(此处)
+With chance {chance}/256, run {block} and return	以 {chance}/256 的几率运行 {block} 并返回
+call with a chance of N in 256.	以 N/256 的几率执行 call。
+Wait {low} to {high} frames	等待 {low} 到 {high} 帧
+Wait a random time.	等待随机时间。
+Show {place} (and {radius} pixels around) to {players} for {time} frames, {kind}	向 {players} 显示 {place}（及周围 {radius} 像素）{time} 帧，{kind}
+Reveal a map area.	显示地图的一个区域。
+(as explored)	(作为已探索)
+(as seen)	(作为可见)
+Show text {text}	显示文本 {text}
+Show text on the screen.	在屏幕上显示文本。
+Name this thread {text}	将此线程命名为 {text}
+Set the thread name in aise messages.	设置 aise 消息中的线程名称。
+Debug: {text}	调试：{text}
+An aise debug command.	aise 调试命令。
+Save the game as {file}, keep {count}	将游戏保存为 {file}，保留 {count} 个
+Save a single-player game. Above this count, the oldest file is deleted.	保存单人游戏。超过此数量时，最旧的文件会被删除。
+aise: old	aise：旧命令
+If the player name is {name}, go to {block}	如果玩家名称是 {name}，转到 {block}
+This command does nothing in Remastered.	此命令在 Remastered 中不起作用。
+Base layout, {mode}: {count} {unit} at {place} (and {radius} pixels around), town {town}	基地布局，{mode}：{place}（及周围 {radius} 像素）处 {count} 个 {unit}，基地 {town}
+An older base_layout, with no priority.	旧版 base_layout，没有优先级。
+Ping the minimap at ({x}, {y}), color {color}	在小地图 ({x}, {y}) 处发出信号，颜色 {color}
+(color)	(颜色)
+Remove the creep at {place} (and {radius} pixels around)	移除 {place}（及周围 {radius} 像素）的菌毯
+An older bank_data.	旧版 bank_data。
+Name {unit} of {players} at {place} (and {radius} pixels around) {text}, {mode}	将 {players} 在 {place}（及周围 {radius} 像素）的 {unit} 命名为 {text}，{mode}
+Lift {count} {unit} at {place} (and {radius} pixels around) and land at {target} (and {target_radius} pixels around), town {town}, new town {target_town}, below {hp}% hit points return	{place}（及周围 {radius} 像素）的 {count} 个 {unit} 升空，降落在 {target}（及周围 {target_radius} 像素），基地 {town}，新基地 {target_town}，生命值低于 {hp}% 时返回
+(target_town)	(新基地)
+(hp)	(生命值)
+Command A3 with {block}	命令 A3，{block}
+aise reads this command and does nothing with it.	aise 读取此命令但不执行任何操作。
+Unknown command	未知命令
+If deaths of {players}, {units} {mode} {amount}	如果 {players} 的 {units} 死亡数{mode} {amount}
+(is at least)	(至少为)
+(is at most)	(至多为)
+(is exactly)	(恰好为)
+If the AI attacks	如果 AI 正在攻击
+If {players} brings {units} to {place} (and {radius} pixels around), {mode} {amount}	如果 {players} 带到 {place}（及周围 {radius} 像素）的 {units} {mode} {amount}
+If kills by {players} of {victims}, {units} {mode} {amount}	如果 {players} 击杀 {victims} 的 {units} {mode} {amount}
+If the level of {upgrade} for {players} {mode} {level}	如果 {players} 的 {upgrade} 等级{mode} {level}
+If {tech} is researched for {players}: {mode} {level}	如果 {players} 已研究 {tech}：{mode} {level}
+If supply of {players} ({kind}, {race}, {units}) {mode} {amount}	如果 {players} 的人口（{kind}、{race}、{units}）{mode} {amount}
+If the game time {mode} {amount} {unit}	如果游戏时间{mode} {amount} {unit}
+If {resource} of {players} {mode} {amount}	如果 {players} 的 {resource} {mode} {amount}
+If {unit} is available for {players}: {mode} {state}	如果 {unit} 对 {players} 可用：{mode} {state}
+If {tech} is available for {players}: {mode} {level}	如果 {tech} 对 {players} 可用：{mode} {level}
+If the bank value {label} in {category} {mode} {amount}	如果 {category} 中的存储库值 {label} {mode} {amount}
+If kills of {players}, {units} {mode} {amount}	如果 {players} 的击杀数，{units} {mode} {amount}
+(enemies)	(敌人)
+(allies)	(盟友)
+Terran attack every 90 seconds	人族每 90 秒攻击
+Zerg attack every 90 seconds	虫族每 90 秒攻击
+Protoss attack every 90 seconds	神族每 90 秒攻击
+Terran bio army	人族生化部队
+Terran mech army	人族机械部队
+Terran air army	人族空军
+Zerg Hydralisk army	虫族 Hydralisk 部队
+Zerg Mutalisk army	虫族 Mutalisk 部队
+Protoss Gateway army	神族 Gateway 部队
+Protoss air army	神族空军
+Nuke here	在此发射核弹
+Recall here	Recall 到此处
+Recall, then nuke here	先 Recall，然后在此发射核弹
+Nuke here every 3 minutes	每 3 分钟在此发射核弹
+Harass here	在此骚扰
+Defend here	在此防守
+Disruption Web here	在此施放 Disruption Web
+Shortest time	最短时间
+Longest time	最长时间
+If {condition}	如果 {condition}
+When the condition is true, the blocks in Then run. Else the blocks in Else run. Then the script goes on after the If.	当条件为真时，运行“然后”中的块。否则运行“否则”中的块。然后脚本在“如果”之后继续。
+No: the condition is checked once, when the script gets to the If.	否：脚本到达“如果”时检查一次条件。
+An If does not wait until the condition is true. To wait, put the If in a Repeat with a Wait.	“如果”不会等到条件为真。要等待，请将“如果”放入带有“等待”的“重复”中。
+Runs the blocks in Do again and again.	一次又一次地运行“执行”中的块。
+Only by the blocks in it. The blocks after the Repeat never run.	仅由其中的块决定。“重复”之后的块永远不会运行。
+Put a Wait in it (in each list of an If or By enemy race in it). Without a Wait, the AI never lets the game go on.	请在其中放一个“等待”（其中“如果”或“按敌方种族”的每个列表也要放）。没有“等待”，AI 永远不会让游戏继续。
+Repeat every	每隔一段时间重复
+Repeat every {time}	每隔 {time} 重复
+Runs the blocks in Do, waits for the time, and runs them again.	运行“执行”中的块，等待该时间，然后再次运行。
+Yes: for the time after each run. The blocks after it never run.	是：每次运行后等待该时间。其后的块永远不会运行。
+To run other blocks at the same time, put this block in an In parallel block.	要同时运行其他块，请将此块放入“并行”块中。
+In parallel	并行
+Runs the blocks in Do as a new thread of the script. The blocks after this one run at the same time.	将“执行”中的块作为脚本的新线程运行。此块之后的块会同时运行。
+No: the script goes on with the next block at once.	否：脚本立即继续下一个块。
+The new thread ends after its last block. The game has room for about 100 threads.	新线程在其最后一个块之后结束。游戏最多可容纳约 100 个线程。
+By enemy race	按敌方种族
+Runs the blocks of the enemy's race: Terran, Zerg or Protoss. Then the script goes on after this block.	运行对应敌方种族的块：人族、虫族或神族。然后脚本在此块之后继续。
+No: the script goes on at once.	否：脚本立即继续。
+Attack with	用以下单位攻击
+Clears the attack group, adds the units in Units, and starts to train and gather them. It runs Before the attack (for example a Wait), then the AI attacks.	清空攻击编队，加入“单位”中的单位，并开始训练和集结。它先运行“攻击前”（例如一个“等待”），然后 AI 发起攻击。
+Yes: until the group is ready and attacks. A Wait in Before the attack waits too.	是：直到编队准备好并发起攻击。“攻击前”中的“等待”也会等待。
+An attack has at most 64 units. When the AI can never train the units, the script stops here for ever. Do not start it in the first 16 frames of the game.	一次攻击最多有 64 个单位。如果 AI 永远无法训练这些单位，脚本会一直停在这里。不要在游戏的前 16 帧内启动它。
+Start town	启动基地
+The usual start of a town script: it waits 1 frame, starts the town, stops the default build, sets the default defense force to 0 and waits 1 frame.	基地脚本的常用开头：等待 1 帧，启动基地，停止默认生产，将默认防御兵力设为 0，再等待 1 帧。
+Yes: 2 frames in all.	是：共 2 帧。
+Run the script with Run AI script at location, with a location over the computer's base (Needs a location: Yes). The town's center is the location's center.	请用“在位置运行 AI 脚本”运行脚本，位置应覆盖电脑的基地（需要位置：是）。基地的中心就是该位置的中心。
+Label {name}	标签 {name}
+Gives a name to this place in the script. The jump commands (Go to, Run and come back, ...) go to it.	为脚本中的此处命名。跳转命令（转到、运行后返回等）会跳到这里。
+No: it does nothing when the script gets to it.	否：脚本到达时它不做任何事。
+Build step	建造步骤
+Build {count} {unit} in this town, priority {priority}, then {then}	在此基地建造 {count} 个 {unit}，优先级 {priority}，然后 {then}
+Adds a request to the town: build the unit until the town has that count. Then, by its last value, the script waits until they have started, waits until they are done, or continues.	向基地添加请求：建造该单位，直到基地达到该数量。然后，根据最后一个值，脚本等待其开始、等待其完成，或继续。
+By its Then value: until that count has started, until that count is finished, or no (continue). The build request itself does not hold the script.	由 [then] 值决定：直到该数量开始、直到该数量完成，或否（继续）。建造请求本身不会阻塞脚本。
+Each Build step adds its own request. Requests do not replace each other and do not add up: steps of 1 and 2 Gateways give 2 Gateways. The request stays, so the town builds a lost unit again. A wait counts all of the town's units of that type, not one request. When the town can never build them, a wait stops the script here for ever.	每个“建造步骤”都会添加自己的请求。请求不会互相替换，也不会相加：1 个和 2 个 Gateway 的步骤得到 2 个 Gateway。请求会保留，因此基地会重建失去的单位。等待会统计基地中该类型的所有单位，而不是单个请求。如果基地永远无法建造，等待会让脚本永远停在这里。
+Build order	建造顺序
+Runs its Build steps and other blocks in order.	按顺序运行其中的“建造步骤”和其他块。
+Only by the blocks in it: a Build step that waits holds the next step until its units have started or are done.	仅由其中的块决定：会等待的“建造步骤”会挡住下一步，直到其单位开始或完成。
+A Build step with Continue does not hold the next step: the town gets all of those requests at once.	带“继续”的“建造步骤”不会挡住下一步：基地会同时收到所有这些请求。
+Flow	流程
+Go to {block}	转到 {block}
+The script goes on at the block. The lines after this one do not run.	脚本从该块继续。此行之后的行不会运行。
+No: the script goes on at the block at once.	否：脚本立即从该块继续。
+A Go to back to an earlier place makes a loop. Put a Wait in each loop: a loop that never waits stops the game.	跳回前面位置的“转到”会形成循环。每个循环都要放一个“等待”：从不等待的循环会使游戏停止。
+If it has no {unit}, go to {block}	如果没有 {unit}，转到 {block}
+When the player has no unit of that type in any town, the script goes on at the block. Else it goes on with the next line.	当玩家的任何基地都没有该类型单位时，脚本从该块继续。否则继续下一行。
+Wait {time}	等待 {time}
+The script stops on this line for the time, then goes on with the next line.	脚本在此行停留该时间，然后继续下一行。
+Yes: until the time is over.	是：直到时间结束。
+Each loop needs a Wait with a time of 1 or more. Without one, the AI never lets the game go on.	每个循环都需要时间为 1 或更长的“等待”。没有它，AI 永远不会让游戏继续。
+Start the town	启动此基地
+Starts the town: the AI gets workers, mines and builds what the town's requests ask for.	启动基地：AI 获得工人、采矿，并建造基地请求的内容。
+Run the script with Run AI script at location, with a location over the computer's base. The town's center is the location's center. The build, upgrade and research requests after it go to this town.	请用“在位置运行 AI 脚本”运行脚本，位置应覆盖电脑的基地。基地的中心就是该位置的中心。其后的建造、升级和研究请求都归此基地。
+Start the area town	启动区域基地
+Starts the town of an area town (an expansion), like Start the town.	启动区域基地（分矿），与“启动此基地”类似。
+Expand {number}, with {block}	扩张 {number}，使用 {block}
+When the player has that number of towns or fewer, it starts a new town at an expansion. The block runs as a new thread: the new town's script.	当玩家的基地数不超过该数时，在分矿启动新基地。该块作为新线程运行：即新基地的脚本。
+Nothing happens when no place is found. Nothing happens when the player has 5000 minerals and 3000 gas or more, except in a campaign AI.	找不到地点时什么也不会发生。当玩家拥有 5000 晶体矿和 3000 瓦斯或更多时什么也不会发生，战役 AI 除外。
+Build and research	建造和研究
+Build {count} {building}, priority {priority}	建造 {count} 个 {building}，优先级 {priority}
+Adds a request to the town: build the building until the town has that count. The request stays: when one is lost later, the town builds it again.	向基地添加请求：建造该建筑，直到基地达到该数量。请求会保留：以后失去时，基地会重建。
+No: the script goes on at once. Add Wait for [count] [building] after it to wait.	否：脚本立即继续。要等待，请在其后添加“等待 [count] 个 [building]”。
+Each Build adds its own request. Requests do not replace each other and do not add up: Build 1 Gateway and Build 2 Gateway give 2 Gateways. No command removes a request. The town has room for 100 requests: when it is full, a new request does nothing. Use it after Start the town.	每个“建造”都会添加自己的请求。请求不会互相替换，也不会相加：“建造 1 个 Gateway”和“建造 2 个 Gateway”得到 2 个 Gateway。没有命令可以移除请求。基地可容纳 100 个请求：满了之后，新请求不起作用。请在“启动此基地”之后使用。
+Upgrade {upgrade} to level {level}, priority {priority}	将 {upgrade} 升级到 {level} 级，优先级 {priority}
+Adds a request to the town: research the upgrade up to the level. The request is met at that level.	向基地添加请求：将该升级研究到该等级。达到该等级时请求即满足。
+Each Upgrade adds its own request. The town has room for 100 requests. The town needs the building that researches the upgrade. In a campaign AI, each request in the same moment gets a priority 1 lower than the one before it.	每个“升级”都会添加自己的请求。基地可容纳 100 个请求。基地需要能研究该升级的建筑。在战役 AI 中，同一时刻的每个请求的优先级比前一个低 1。
+Research {tech}, priority {priority}	研究 {tech}，优先级 {priority}
+Adds a request to the town: research the technology. The request is met when the research is done or in progress.	向基地添加请求：研究该科技。研究完成或进行中时请求即满足。
+Each Research adds its own request. The town has room for 100 requests. The town needs the building that researches the technology. In a campaign AI, each request in the same moment gets a priority 1 lower than the one before it.	每个“研究”都会添加自己的请求。基地可容纳 100 个请求。基地需要能研究该科技的建筑。在战役 AI 中，同一时刻的每个请求的优先级比前一个低 1。
+Wait for {count} {building}	等待 {count} 个 {building}
+The script stops until the town has that count of the building, finished. All of the town's units of that type count, not only the ones of one request.	脚本停住，直到基地拥有该数量的已完成建筑。基地中该类型的所有单位都计入，而不仅是某个请求的。
+Yes: until the town has that count finished. While it has too few, it checks again every 30 frames.	是：直到基地完成该数量。数量不足时，每 30 帧再检查一次。
+It does not ask for a build: put Build before it. When the town can never build them (no requirements, no money), the script stops here for ever.	它不会请求建造：请在前面放“建造”。如果基地永远无法建造（不满足条件、没有资金），脚本会一直停在这里。
+Wait for {count} {unit} started	等待 {count} 个 {unit} 开始
+The script stops until the town has that count of the unit, started. Finished ones, ones under construction and queued ones count.	脚本停住，直到基地开始该数量的单位。已完成、建造中和排队中的都计入。
+Yes: until that count has started. While it has too few, it checks again every 30 frames.	是：直到该数量开始。数量不足时，每 30 帧再检查一次。
+It does not ask for a build: put Build before it. When the town can never start them, the script stops here for ever.	它不会请求建造：请在前面放“建造”。如果基地永远无法开始，脚本会一直停在这里。
+Clear the attack group	清空攻击编队
+Clears the attack group, so that a new attack can start.	清空攻击编队，以便开始新的攻击。
+Add {count} {unit} to the attack	将 {count} 个 {unit} 加入攻击
+Adds units to the attack group. The AI trains the ones it does not have.	向攻击编队添加单位。AI 会训练它没有的单位。
+An attack has at most 64 units. Clear the attack group before you add the units of a new attack.	一次攻击最多有 64 个单位。在添加新攻击的单位之前，请清空攻击编队。
+Prepare the attack	准备攻击
+Starts the attack: the AI trains and gathers the attack group, then attacks.	开始攻击：AI 训练并集结攻击编队，然后攻击。
+Do not use it in the first 16 frames of the game. Add units to the attack before it.	不要在游戏的前 16 帧内使用。请在其之前向攻击添加单位。
+The AI trains and gathers the attack group, then attacks.	AI 训练并集结攻击编队，然后攻击。
+Yes: until the attack is under way (the group has a target and stops gathering). It checks again every 30 frames.	是：直到攻击开始进行（编队有目标并停止集结）。每 30 帧再检查一次。
+While the attack is held, it waits too. When the AI can never train the units, the script stops here for ever.	攻击被搁置时它也会等待。如果 AI 永远无法训练这些单位，脚本会一直停在这里。
+Defense	防御
+Wait for a defense unit	等待防御单位
+The script stops until the AI trains a unit from the defense build lists.	脚本停住，直到 AI 训练出防御生产列表中的一个单位。
+Yes: until the AI trains a defense unit.	是：直到 AI 训练出防御单位。
+With empty defense build lists, the script can stop here for ever.	如果防御生产列表为空，脚本可能永远停在这里。
+Defend the regions around the base	防守基地周围的区域
+Marks the regions around the defended regions for defense. With a default defense force above 0, the AI also trains defense units for them.	将已防守区域周围的区域标记为防守。当默认防御兵力大于 0 时，AI 还会为它们训练防御单位。
+Build Bunkers	建造 Bunker
+The town builds up to 3 Bunkers around the base.	基地在周围建造最多 3 个 Bunker。
+Terran only. Use it after Start the town.	仅限人族。请在“启动此基地”之后使用。
+Wait for the Bunkers	等待 Bunker
+The script stops until the Bunkers of Build Bunkers are done.	脚本停住，直到“建造 Bunker”的 Bunker 完成。
+Yes: until the Bunkers are done.	是：直到 Bunker 完成。
+Use it after Build Bunkers.	请在“建造 Bunker”之后使用。
+Defense against ground attacks on ground: build {count} {unit}	防御地面对地攻击：生产 {count} 个 {unit}
+Adds units that the AI trains to defend its ground units from enemy ground units.	添加 AI 为保护其地面单位免受敌方地面单位攻击而训练的单位。
+Defense against air attacks on ground: build {count} {unit}	防御空中对地攻击：生产 {count} 个 {unit}
+Adds units that the AI trains to defend its ground units from enemy air units.	添加 AI 为保护其地面单位免受敌方空中单位攻击而训练的单位。
+Defense against ground attacks on air: build {count} {unit}	防御地面对空攻击：生产 {count} 个 {unit}
+Adds units that the AI trains to defend its air units from enemy ground units.	添加 AI 为保护其空中单位免受敌方地面单位攻击而训练的单位。
+Defense against air attacks on air: build {count} {unit}	防御空中对空攻击：生产 {count} 个 {unit}
+Adds units that the AI trains to defend its air units from enemy air units.	添加 AI 为保护其空中单位免受敌方空中单位攻击而训练的单位。
+Defense against ground attacks on ground: use {count} {unit}	防御地面对地攻击：使用 {count} 个 {unit}
+Adds units that the AI sends when enemy ground units attack its ground units.	添加敌方地面单位攻击 AI 地面单位时 AI 派出的单位。
+Defense against air attacks on ground: use {count} {unit}	防御空中对地攻击：使用 {count} 个 {unit}
+Adds units that the AI sends when enemy air units attack its ground units.	添加敌方空中单位攻击 AI 地面单位时 AI 派出的单位。
+Defense against ground attacks on air: use {count} {unit}	防御地面对空攻击：使用 {count} 个 {unit}
+Adds units that the AI sends when enemy ground units attack its air units.	添加敌方地面单位攻击 AI 空中单位时 AI 派出的单位。
+Defense against air attacks on air: use {count} {unit}	防御空中对空攻击：使用 {count} 个 {unit}
+Adds units that the AI sends when enemy air units attack its air units.	添加敌方空中单位攻击 AI 空中单位时 AI 派出的单位。
+Clear the defense against ground attacks on ground	清空地面对地攻击的防御
+Clears the defense lists for enemy ground units that attack the AI's ground units.	清空针对攻击 AI 地面单位的敌方地面单位的防御列表。
+Clear the defense against air attacks on ground	清空空中对地攻击的防御
+Clears the defense lists for enemy air units that attack the AI's ground units.	清空针对攻击 AI 地面单位的敌方空中单位的防御列表。
+Clear the defense against ground attacks on air	清空地面对空攻击的防御
+Clears the defense lists for enemy ground units that attack the AI's air units.	清空针对攻击 AI 空中单位的敌方地面单位的防御列表。
+Clear the defense against air attacks on air	清空空中对空攻击的防御
+Clears the defense lists for enemy air units that attack the AI's air units.	清空针对攻击 AI 空中单位的敌方空中单位的防御列表。
+Send all units to attack ({kind})	派所有单位攻击 ({kind})
+Sends all of the AI's units to attack the enemy.	派 AI 的所有单位攻击敌人。
+All units go, also the units that defend the base.	所有单位都会出动，包括防守基地的单位。
+At the location	在位置处
+Players at the location become enemies	位置处的玩家成为敌人
+The players that have units at the location become enemies of the AI.	在该位置有单位的玩家成为 AI 的敌人。
+Works only in a script that a trigger runs with Run AI script at location.	仅在触发器用“在位置运行 AI 脚本”运行的脚本中有效。
+Players at the location become allies	位置处的玩家成为盟友
+The players that have units at the location become allies of the AI.	在该位置有单位的玩家成为 AI 的盟友。
+Default defense force {number}	默认防御兵力 {number}
+Sets the default defense force for the regions that the AI defends.	设置 AI 所防守区域的默认防御兵力。
+Stop the default build	停止默认生产
+Stops the default build: the AI trains only what the script asks for.	停止默认生产：AI 只训练脚本请求的单位。
+Ends this thread of the script. Other threads go on.	结束脚本的此线程。其他线程继续。
+No: the thread ends here.	否：线程在此结束。
+The lines after it do not run, unless a jump goes to them.	其后的行不会运行，除非有跳转到达。
+Become rescuable	变为可营救
+The AI becomes a rescuable, passive player.	AI 变为可被营救的被动玩家。
+Move the Dark Templar to the location	将 Dark Templar 移到位置
+Moves all Dark Templar of the AI to the location.	将 AI 的所有 Dark Templar 移到该位置。
+Works only in a script that a trigger runs with Run AI script at location. The game can crash when a Dark Templar is in training.	仅在触发器用“在位置运行 AI 脚本”运行的脚本中有效。当有 Dark Templar 正在训练时，游戏可能崩溃。
+Show {text}, then go to {block}	显示 {text}，然后转到 {block}
+Shows the text, then the script goes on at the block.	显示文本，然后脚本从该块继续。
+The lines after it do not run.	其后的行不会运行。
+Stop the game with an error	以错误停止游戏
+Stops the game with the error "Illegal AI script executed".	以错误 "Illegal AI script executed" 停止游戏。
+No: the game ends.	否：游戏结束。
+The game stops for all players.	游戏对所有玩家停止。
+Units at the location enter Bunkers	位置处的单位进入 Bunker
+The AI's infantry at the location go into Bunkers at the location.	AI 在该位置的步兵进入该位置的 Bunker。
+Defend the location's region	防守位置所在区域
+The AI defends the region of the location.	AI 防守该位置所在的区域。
+Works only in a script that a trigger runs with Run AI script at location. When enemy units are in the region already, nothing happens.	仅在触发器用“在位置运行 AI 脚本”运行的脚本中有效。如果敌方单位已在该区域内，则什么也不会发生。
+Stop managing transports	停止管理运输机
+The AI stops managing transports until Manage transports.	AI 停止管理运输机，直到“管理运输机”。
+Manage transports	管理运输机
+The AI makes and uses transports, for drops and expansions.	AI 会制造并使用运输机进行空投和扩张。
+Set the number of transports with At most [count] [unit].	请用“至多 [count] 个 [unit]”设置运输机数量。
+Launch a nuke every {minutes} minutes	每 {minutes} 分钟发射一枚核弹
+The AI launches a nuke every N minutes.	AI 每 N 分钟发射一枚核弹。
+The AI needs a Ghost and a Nuclear Silo with a nuke.	AI 需要一个 Ghost 和一个装有核弹的 Nuclear Silo。
+Max force {number} for each defended region	每个防守区域的最大兵力 {number}
+Sets the largest force that the AI sends to defend each region.	设置 AI 派去防守每个区域的最大兵力。
+Clear the combat data	清除战斗数据
+Clears the AI's data about past fights.	清除 AI 关于过往战斗的数据。
+With chance {chance}/256, go to {block}	以 {chance}/256 的几率转到 {block}
+The script goes on at the block by chance. Else it goes on with the next line.	脚本按几率从该块继续。否则继续下一行。
+After {minutes} minutes, go to {block}	{minutes} 分钟后转到 {block}
+When the game time is at least N minutes, the script goes on at the block. Else it goes on with the next line.	当游戏时间至少为 N 分钟时，脚本从该块继续。否则继续下一行。
+No: the time is checked once, when the script gets to this line.	否：脚本到达此行时检查一次时间。
+It does not wait for the time. To wait for it, put it in a loop with a Wait.	它不会等到该时间。要等待，请将其放入带“等待”的循环中。
+Supply buildings at the cap only	仅在达到上限时建造人口建筑
+The town builds supply buildings only when the AI is at its supply limit.	只有当 AI 达到人口上限时，基地才建造人口建筑。
+Supply buildings in time	提前建造人口建筑
+The town builds supply buildings before the AI gets to its supply limit.	基地会在 AI 达到人口上限之前建造人口建筑。
+Build Missile Turrets	建造 Missile Turret
+The town builds up to 6 Missile Turrets around the base.	基地在周围建造最多 6 个 Missile Turret。
+Wait for the Missile Turrets	等待 Missile Turret
+The script stops until the Missile Turrets of Build Missile Turrets are done.	脚本停住，直到“建造 Missile Turret”的 Missile Turret 完成。
+Yes: until the Missile Turrets are done.	是：直到 Missile Turret 完成。
+Use it after Build Missile Turrets.	请在“建造 Missile Turret”之后使用。
+Default build	默认生产
+When the AI has a lot of money and no other requests, it trains units of its race again and again.	当 AI 资金充足且没有其他请求时，会不断训练本种族的单位。
+It uses money that your script can need. Most scripts stop it with Stop the default build.	它会花掉脚本可能需要的资金。大多数脚本用“停止默认生产”停掉它。
+Harass factor {number}	骚扰系数 {number}
+Makes the attack groups larger when the enemy is strong.	敌人强大时使攻击编队更大。
+The attack group gets at most 3 times larger.	攻击编队最多变为 3 倍。
+Start the campaign AI	启动战役 AI
+Starts the campaign AI for this player.	为该玩家启动战役 AI。
+After it, Expansion attacks [number] does not work.	在其之后，“分矿攻击次数 [number]”不起作用。
+Enemy Terran: {terran}, Zerg: {zerg}, Protoss: {protoss}	敌人为人族：{terran}，虫族：{zerg}，神族：{protoss}
+The script goes on at one of the 3 blocks, by the race of the enemy.	脚本根据敌方种族从 3 个块之一继续。
+If the town has fewer than {number} × 32 regions, go to {block}	如果基地的区域少于 {number} × 32 个，转到 {block}
+When the town has fewer ground regions than the number × 32, the script goes on at the block. Else it goes on with the next line.	当基地的地面区域少于该数 × 32 时，脚本从该块继续。否则继续下一行。
+Use it in a town script.	请在基地脚本中使用。
+Take {count} workers from the main base	从主基地调来 {count} 个工人
+Moves workers from the main base to this town. The main base trains new workers in their place.	将工人从主基地调到此基地。主基地会训练新工人补上。
+Use it in the script of an expansion town.	请在分矿的脚本中使用。
+If the enemy is reachable by ground, go to {block}	如果可以从地面到达敌人，转到 {block}
+When the AI can get to the enemy by ground, the script goes on at the block. Else it goes on with the next line.	当 AI 可以从地面到达敌人时，脚本从该块继续。否则继续下一行。
+Guard with {unit} at place {place}	用 {unit} 守卫地点 {place}
+The town keeps one unit as a guard at a place of the town.	基地在其某处保留一个单位作为守卫。
+Train and wait for {count} {unit}	训练并等待 {count} 个 {unit}
+The AI trains the unit until it has that count, and the script stops until that count is finished.	AI 训练该单位直到达到该数量，脚本停住直到全部完成。
+Yes: until the player has that count finished. While it has too few, it checks again every 30 frames.	是：直到玩家拥有该数量的已完成单位。数量不足时，每 30 帧再检查一次。
+When the AI can never train them (no building, no requirements, at the limit of At most), the script stops here for ever.	如果 AI 永远无法训练（没有建筑、不满足条件、达到“至多”的上限），脚本会一直停在这里。
+Guard the resources with {unit}	用 {unit} 守卫资源
+The AI sends units of that type to guard its resource places, one to each place.	AI 派该类型单位守卫其资源点，每处一个。
+Run {block} and come back	运行 {block} 后返回
+The script runs the block until Return, then goes on with the line after this one.	脚本运行该块直到“返回”，然后继续此行的下一行。
+The game has only one return place, for all threads and all players. Each Run and come back replaces it: a nested call, or a call in another thread or by another player. Do not call from more than one thread.	游戏只有一个返回位置，供所有线程和所有玩家共用。每次“运行后返回”都会替换它：嵌套调用、其他线程或其他玩家的调用。不要从多个线程中调用。
+The script goes back to the return place of the last Run and come back, and clears it.	脚本回到最后一次“运行后返回”的返回位置，并将其清除。
+Use it only in a block that Run and come back runs. A call in another thread or by another player can change the return place.	仅在由“运行后返回”运行的块中使用。其他线程或其他玩家的调用可能改变返回位置。
+Attack; if stronger, go to {block}	攻击；如果更强，转到 {block}
+Starts an attack, if none is started. When the attack group is stronger than the enemy near the target, the script goes on at the block.	如果没有正在进行的攻击，则开始一次攻击。当攻击编队强于目标附近的敌人时，脚本从该块继续。
+The attack starts also when the group is weaker. To use it only as a check, clear the attack group after it.	即使编队较弱，攻击也会开始。若只用于检查，请在其后清空攻击编队。
+Tower placement {number}	防御塔布置 {number}
+Sets where the AI puts its towers.	设置 AI 放置防御塔的位置。
+When minerals get low, expand with {block}	当晶体矿不多时，用 {block} 扩张
+When the minerals in the AI's bases get low, the AI expands with the block.	当 AI 基地的晶体矿不多时，AI 用该块扩张。
+No: the script goes on at once. The AI checks the minerals later.	否：脚本立即继续。AI 稍后会检查晶体矿。
+The game can crash when a free resource area of the map has no resources.	当地图中空闲的资源区没有资源时，游戏可能崩溃。
+Need {count} {building}	需要 {count} 个 {building}
+Adds a request to this town: build the building until the AI has that count in all of its towns. The request stays: when one is lost later, the town builds it again.	向此基地添加请求：建造该建筑，直到 AI 所有基地合计达到该数量。请求会保留：以后失去时，基地会重建。
+Like Build, each Need adds its own request, and no command removes it. Use it in a town script.	与“建造”一样，每个“需要”都会添加自己的请求，且没有命令可以移除它。请在基地脚本中使用。
+Train {unit} up to {count}	训练 {unit} 至 {count} 个
+Asks the AI to train the unit until the player has that count. It is the same request as Train, but it never waits.	请求 AI 训练该单位，直到玩家达到该数量。与“训练”的请求相同，但从不等待。
+Wait for the upgrades to start	等待升级开始
+For a campaign AI: the script stops until all upgrade and research requests are met.	用于战役 AI：脚本停住，直到所有升级和研究请求都满足。
+In a campaign AI: yes, until all upgrade and research requests are met. Else no: the script goes on at once.	在战役 AI 中：是，直到所有升级和研究请求都满足。否则为否：脚本立即继续。
+Use it after Start the campaign AI. In other scripts it does nothing.	请在“启动战役 AI”之后使用。在其他脚本中不起作用。
+Also run {block}	同时运行 {block}
+Starts a new thread of the script at the block. This thread goes on too.	从该块启动脚本的新线程。此线程也继续。
+The game has room for about 100 threads. End the new thread with Stop or a loop that waits.	游戏最多可容纳约 100 个线程。请用“停止”或会等待的循环结束新线程。
+If rush {kind} is seen, go to {block}	如果发现快攻 {kind}，转到 {block}
+When the AI sees that combination of enemy units and buildings, the script goes on at the block.	当 AI 看到该敌方单位和建筑组合时，脚本从该块继续。
+Scout with {unit}	用 {unit} 侦察
+Nothing: the game does not use this command.	无：游戏不使用此命令。
+It does not make the AI scout.	它不会让 AI 侦察。
+At most {count} {unit}	至多 {count} 个 {unit}
+Sets the largest count of the unit that the AI makes.	设置 AI 制造该单位的最大数量。
+A wait for more than this count never ends. It also sets the number of transports for Manage transports.	等待超过此数量将永远不会结束。它还设置“管理运输机”的运输机数量。
+Train {count} {unit}	训练 {count} 个 {unit}
+Asks the AI to train the unit until the player has that count. The script stops until they exist, finished or not.	请求 AI 训练该单位，直到玩家达到该数量。脚本停住，直到它们存在，无论是否完成。
+Yes: until the player has that count, finished or not. While it has too few, it checks again every 30 frames.	是：直到玩家达到该数量，无论是否完成。数量不足时，每 30 帧再检查一次。
+The building that trains them, and what it needs, must be there or built before it. Else the script stops here for ever.	训练它们的建筑及其所需条件必须已存在或在此之前建造。否则脚本会一直停在这里。
+Attack an expansion	攻击分矿
+Starts an attack on an enemy expansion, with the units that the AI has now.	用 AI 现有的单位对敌方分矿发起攻击。
+The AI does not wait to gather the group: train the units before it. Set the number of these attacks with Expansion attacks [number].	AI 不会等待编队集结：请在此之前训练单位。请用“分矿攻击次数 [number]”设置此类攻击的次数。
+Wait for {count} {unit}	等待 {count} 个 {unit}
+The script stops until the AI has that count of the unit.	脚本停住，直到 AI 拥有该数量的单位。
+Yes: until the AI has that count.	是：直到 AI 达到该数量。
+It does not ask for training. When no other line trains the unit, the script stops here for ever.	它不会请求训练。如果没有其他行训练该单位，脚本会一直停在这里。
+Expansion attacks {number}	分矿攻击次数 {number}
+Sets how many attacks Attack an expansion can make.	设置“攻击分矿”可以发起多少次攻击。
+It does not work after Start the campaign AI.	在“启动战役 AI”之后不起作用。
+Set the location as the patrol target	将位置设为巡逻目标
+Sets the location as the target of Units at the location patrol.	将该位置设为“位置处的单位巡逻”的目标。
+Units at the location patrol	位置处的单位巡逻
+The AI's units at the location patrol to the location of Set the location as the patrol target.	AI 在该位置的单位巡逻到“将位置设为巡逻目标”的位置。
+Works only in a script that a trigger runs with Run AI script at location. Set the patrol target first.	仅在触发器用“在位置运行 AI 脚本”运行的脚本中有效。请先设置巡逻目标。
+Give money when low	资源不足时给予资金
+When the AI's resources get low, it gets 2000 minerals and 2000 gas.	当 AI 的资源不足时，它会获得 2000 晶体矿和 2000 瓦斯。
+Made for campaign scripts.	为战役脚本而设。
+Add all {unit} but {keep} (at least {min}) to the attack	除 {keep} 个外，将所有 {unit}（至少 {min} 个）加入攻击
+Adds all of the AI's units of that type to the attack group, but keeps some at home.	将 AI 该类型的所有单位加入攻击编队，但留一些在家。
+An attack has at most 64 units.	一次攻击最多有 64 个单位。
+If it has {minerals} minerals and {gas} gas, go to {block}	如果有 {minerals} 晶体矿和 {gas} 瓦斯，转到 {block}
+When the AI has at least that many minerals and that much gas, the script goes on at the block. Else it goes on with the next line.	当 AI 至少拥有这么多晶体矿和瓦斯时，脚本从该块继续。否则继续下一行。
+Units at the location board transports	位置处的单位登上运输机
+The AI's units at the location go into the nearest transport.	AI 在该位置的单位进入最近的运输机。
+Transports at the location unload	位置处的运输机卸载
+The AI's transports at the location unload their units.	AI 在该位置的运输机卸下其单位。
+Get the vision of {player}	获得 {player} 的视野
+The player shares its vision with the AI.	该玩家与 AI 共享视野。
+Stop the vision of {player}	停止 {player} 的视野
+The player stops sharing its vision with the AI.	该玩家停止与 AI 共享视野。
+Nuke the location	对位置进行核打击
+The AI launches a nuke at the location.	AI 向该位置发射核弹。
+Works only in a script that a trigger runs with Run AI script at location. The AI needs a Ghost and a Nuclear Silo with a nuke.	仅在触发器用“在位置运行 AI 脚本”运行的脚本中有效。AI 需要一个 Ghost 和一个装有核弹的 Nuclear Silo。
+Harass the location	骚扰位置
+The AI attacks the location.	AI 攻击该位置。
+Implode	收缩 (Implode)
+Changes the state of the AI's regions: a region at a dead end gets a new defense state.	更改 AI 区域的状态：死路处的区域获得新的防御状态。
+Guard all regions with units	守卫所有有单位的区域
+The AI guards all regions that have its units.	AI 守卫所有有其单位的区域。
+If the enemy has {unit}, go to {block}	如果敌人有 {unit}，转到 {block}
+When an enemy has a unit of that type, the script goes on at the block. Else it goes on with the next line.	当敌人拥有该类型单位时，脚本从该块继续。否则继续下一行。
+If the enemy has {minerals} minerals and {gas} gas, go to {block}	如果敌人有 {minerals} 晶体矿和 {gas} 瓦斯，转到 {block}
+When the enemy has at least that many minerals and that much gas, the script goes on at the block. Else it goes on with the next line.	当敌人至少拥有这么多晶体矿和瓦斯时，脚本从该块继续。否则继续下一行。
+If the difficulty is {compare} {number}, go to {block}	如果难度 {compare} {number}，转到 {block}
+Compares the AI difficulty with the number. When the comparison is true, the script goes on at the block.	将 AI 难度与该数比较。当比较为真时，脚本从该块继续。
+The difficulty is 1 for almost all AI players. It is 0 only when the AI never started a town.	几乎所有 AI 玩家的难度都是 1。只有当 AI 从未启动基地时才为 0。
+On easy, add {count} {unit} to the attack	简单难度下，将 {count} 个 {unit} 加入攻击
+Like Add [count] [unit] to the attack, but only when the AI difficulty is 0.	与“将 [count] 个 [unit] 加入攻击”类似，但仅在 AI 难度为 0 时生效。
+The difficulty is 0 only when the AI never started a town. In a town script, it does nothing.	只有当 AI 从未启动基地时难度才为 0。在基地脚本中不起作用。
+End the threads that let it	结束允许被结束的线程
+Stops all threads that ran Let other threads end this one, for all players. Each one ends when its current wait is over.	停止所有运行过“允许其他线程结束此线程”的线程，对所有玩家有效。每个线程在当前等待结束时终止。
+It does not end the thread that runs it. To end this thread, use Stop.	它不会结束运行它的线程。要结束此线程，请使用“停止”。
+Let other threads end this one	允许其他线程结束此线程
+Lets End this thread stop this thread. End this thread in any thread of any player stops it.	让“结束允许被结束的线程”可以停止此线程。任何玩家的任何线程中的该命令都会停止它。
+The thread ends when its current wait is over.	线程在当前等待结束时终止。
+Wait for the attack to end	等待攻击结束
+The script stops while an attack of the AI is still active.	当 AI 的攻击仍在进行时，脚本停住。
+Yes: until no attack is active.	是：直到没有进行中的攻击。
+Quick attack	快速攻击
+The current attack starts within about 5 seconds.	当前攻击将在约 5 秒内开始。
+Do not use it in the first seconds of the game.	不要在游戏的最初几秒使用。
+Units at the location wander	位置处的单位四处游走
+The AI's units at the location wander around and attack the enemies near them.	AI 在该位置的单位四处游走并攻击附近的敌人。
+Reset the nuke timer	重置核弹计时器
+Resets the nuke timer: the next nuke of Launch a nuke every [minutes] minutes comes later.	重置核弹计时器：“每 [minutes] 分钟发射一枚核弹”的下一枚核弹会推迟。
+Disruption Web at the location	在位置处施放 Disruption Web
+A Corsair of the AI casts Disruption Web at the location.	AI 的 Corsair 在该位置施放 Disruption Web。
+Works only in a script that a trigger runs with Run AI script at location. The AI needs a Corsair and the Disruption Web research.	仅在触发器用“在位置运行 AI 脚本”运行的脚本中有效。AI 需要一个 Corsair 和 Disruption Web 研究。
+Recall the units at the location	对位置处的单位施放 Recall
+An Arbiter of the AI recalls the AI's units at the location to the Arbiter.	AI 的 Arbiter 将 AI 在该位置的单位召回到 Arbiter 处。
+Works only in a script that a trigger runs with Run AI script at location. The AI needs an Arbiter (not Danimoth) and the Recall research.	仅在触发器用“在位置运行 AI 脚本”运行的脚本中有效。AI 需要一个 Arbiter（不是 Danimoth）和 Recall 研究。
+Random seed {number}	随机种子 {number}
+Sets the random seed of the game.	设置游戏的随机种子。
+If it has {unit}, go to {block}	如果有 {unit}，转到 {block}
+When the AI has a unit of that type, the script goes on at the block. Units under construction count. Else it goes on with the next line.	当 AI 拥有该类型单位时，脚本从该块继续。建造中的单位也计入。否则继续下一行。
+Make a nuke	制造核弹
+Puts a nuke in a free Nuclear Silo of the AI.	在 AI 的空闲 Nuclear Silo 中放入一枚核弹。
+Made for campaign scripts. The AI needs an empty Nuclear Silo.	为战役脚本而设。AI 需要一个空的 Nuclear Silo。
+Make {unit} at ({x}, {y})	在 ({x}, {y}) 创建 {unit}
+Makes a unit for the AI at a position on the map.	在地图上的某个位置为 AI 创建一个单位。
+Nuke ({x}, {y})	核弹打击 ({x}, {y})
+The AI launches a nuke at a position on the map.	AI 向地图上的某个位置发射核弹。
+Made for campaign scripts. The AI needs a Ghost and a Nuclear Silo with a nuke.	为战役脚本而设。AI 需要一个 Ghost 和一个装有核弹的 Nuclear Silo。
+Ask allies for help	向盟友求助
+When enemies attack the AI, it asks its allies for help.	当敌人攻击 AI 时，它会向盟友求助。
+Expand at resource area {area} with {block}	在资源区 {area} 用 {block} 扩张
+The AI expands at that resource area, with the block as the script of the new town.	AI 在该资源区扩张，该块作为新基地的脚本。
+When another player has the resource area, nothing happens.	当其他玩家占有该资源区时，什么也不会发生。
+If exactly {count} expansions, go to {block}	如果正好有 {count} 个分矿，转到 {block}
+When the AI has exactly that number of expansions, the script goes on at the block. Else it goes on with the next line.	当 AI 的分矿数正好为该数时，脚本从该块继续。否则继续下一行。
+It does not jump when the AI has fewer or more expansions.	当 AI 的分矿更少或更多时不会跳转。
+If the AI has no {unit}	如果 AI 没有 {unit}
+If a chance of {chance}/256	如果以 {chance}/256 的几率
+If {minutes} game minutes have passed	如果已过 {minutes} 个游戏分钟
+If the town has fewer than {number} × 32 regions	如果基地的区域少于 {number} × 32 个
+If the enemy can be reached by ground	如果可以从地面到达敌人
+If rush {kind} is seen	如果发现快攻 {kind}
+If the AI has {minerals} minerals and {gas} gas	如果 AI 有 {minerals} 晶体矿和 {gas} 瓦斯
+If the enemy has {unit}	如果敌人有 {unit}
+If the enemy has {minerals} minerals and {gas} gas	如果敌人有 {minerals} 晶体矿和 {gas} 瓦斯
+If the difficulty is {compare} {number}	如果难度 {compare} {number}
+If the AI has {unit}	如果 AI 有 {unit}
+If the AI has exactly {count} expansions	如果 AI 正好有 {count} 个分矿
+(priority)	(优先级)
+(block)	(块)
+(chance)	(几率)
+(ordered at least once (movement flags))	(至少接到过一次命令 (移动标志))
+(accelerating (movement flags))	(正在加速 (移动标志))
+(braking (movement flags))	(正在减速 (移动标志))
+(starting attack (movement flags))	(正在开始攻击 (移动标志))
+(moving (movement flags))	(正在移动 (移动标志))
+(lifted (movement flags))	(已升空 (移动标志))
+(brake on path step (movement flags))	(在路径步骤处减速 (移动标志))
+(grounded building (status flags))	(地面上的建筑 (状态标志))
+(can be chased (status flags))	(可被追击 (状态标志))
+(cloaking for free (status flags))	(免费隐形 (状态标志))
+(can turn around to attack (status flags))	(可转身攻击 (状态标志))
+(is building (status flags))	(正在建造 (状态标志))
+(is normal (status flags))	(处于正常状态 (状态标志))
+(subunit walking (status flags))	(子单位行走 (状态标志))
+(subunit follow (status flags))	(子单位跟随 (状态标志))
+(has collision (pathing flags))	(有碰撞 (寻路标志))
+(is stacked (pathing flags))	(已重叠 (寻路标志))
+(decollide (pathing flags))	(解除重叠 (寻路标志))
+(building (special ability flags))	(建筑 (特殊能力标志))
+(addon (special ability flags))	(附属建筑 (特殊能力标志))
+(flyer (special ability flags))	(飞行单位 (特殊能力标志))
+(worker (special ability flags))	(工人 (特殊能力标志))
+(subunit (special ability flags))	(子单位 (特殊能力标志))
+(flying building (special ability flags))	(飞行建筑 (特殊能力标志))
+(hero (special ability flags))	(英雄 (特殊能力标志))
+(regenerates HP (special ability flags))	(恢复生命值 (特殊能力标志))
+(animated idle(?) (special ability flags))	(待机动画（?） (特殊能力标志))
+(cloakable (special ability flags))	(可隐形 (特殊能力标志))
+(two units in 1 egg (special ability flags))	(一卵两单位 (特殊能力标志))
+(single entity (special ability flags))	(单一实体 (特殊能力标志))
+(resource depot (special ability flags))	(资源站 (特殊能力标志))
+(resource container (special ability flags))	(资源容器 (特殊能力标志))
+(robotic unit (special ability flags))	(机器人单位 (特殊能力标志))
+(detector (special ability flags))	(探测单位 (特殊能力标志))
+(organic unit (special ability flags))	(生物单位 (特殊能力标志))
+(requires creep (special ability flags))	(需要菌毯 (特殊能力标志))
+(requires psi (special ability flags))	(需要水晶塔能量 (特殊能力标志))
+(burrowable (special ability flags))	(可潜地 (特殊能力标志))
+(spellcaster (special ability flags))	(施法单位 (特殊能力标志))
+(permanent cloak (special ability flags))	(永久隐形 (特殊能力标志))
+(pickup item(?) (special ability flags))	(可拾取物品（?） (特殊能力标志))
+(ignore supply check (special ability flags))	(忽略人口检查 (特殊能力标志))
+(use medium overlays (special ability flags))	(使用中型叠加图 (特殊能力标志))
+(use large overlays (special ability flags))	(使用大型叠加图 (特殊能力标志))
+(battle reactions (special ability flags))	(战斗反应 (特殊能力标志))
+(full auto-attack (special ability flags))	(完全自动攻击 (特殊能力标志))
+(invincible (special ability flags))	(无敌 (特殊能力标志))
+(mechanical unit (special ability flags))	(机械单位 (特殊能力标志))
+(produces units(?) (special ability flags))	(生产单位（?） (特殊能力标志))
+(zerg (staredit group flags))	(虫族 (StarEdit 分组标志))
+(terran (staredit group flags))	(人族 (StarEdit 分组标志))
+(protoss (staredit group flags))	(神族 (StarEdit 分组标志))
+(men (staredit group flags))	(部队 (StarEdit 分组标志))
+(building (staredit group flags))	(建筑 (StarEdit 分组标志))
+(factory (staredit group flags))	(工厂 (StarEdit 分组标志))
+(independent (staredit group flags))	(独立 (StarEdit 分组标志))
+(neutral (staredit group flags))	(中立 (StarEdit 分组标志))
+(non-neutral (staredit availability flags))	(非中立 (StarEdit 可用性标志))
+(unit listing and palette (staredit availability flags))	(单位列表和面板 (StarEdit 可用性标志))
+(mission briefing (staredit availability flags))	(任务简报 (StarEdit 可用性标志))
+(player settings (staredit availability flags))	(玩家设置 (StarEdit 可用性标志))
+(all races (staredit availability flags))	(所有种族 (StarEdit 可用性标志))
+(set doodad state (staredit availability flags))	(设置装饰物状态 (StarEdit 可用性标志))
+(non-location triggers (staredit availability flags))	(不含位置的触发器 (StarEdit 可用性标志))
+(unit and hero settings (staredit availability flags))	(单位和英雄设置 (StarEdit 可用性标志))
+(location triggers (staredit availability flags))	(含位置的触发器 (StarEdit 可用性标志))
+(broodwar only (staredit availability flags))	(仅限母巢之战 (StarEdit 可用性标志))
+(air (target flags))	(空中 (目标标志))
+(ground (target flags))	(地面 (目标标志))
+(mechanical (target flags))	(机械 (目标标志))
+(organic (target flags))	(生物 (目标标志))
+(non-building (target flags))	(非建筑 (目标标志))
+(non-robotic (target flags))	(非机器人 (目标标志))
+(terrain (target flags))	(地形 (目标标志))
+(org. or mech. (target flags))	(生物或机械 (目标标志))
+(own (target flags))	(己方 (目标标志))
+(move target x)	(移动目标 x)
+(move target y)	(移动目标 y)
+(facing direction (0-255))	(朝向 (0-255))
+(turn speed)	(转向速度)
+(velocity direction1)	(速度方向 1)
+(velocity direction2)	(速度方向 2)
+(current direction2)	(当前方向 2)
+(flingy ID)	(flingy ID)
+(flingy movement type)	(flingy 移动类型)
+(x position (pixels))	(x 位置（像素）)
+(y position (pixels))	(y 位置（像素）)
+(halt x)	(停止 x)
+(halt y)	(停止 y)
+(top speed)	(最高速度)
+(current speed1)	(当前速度 1)
+(current speed2)	(当前速度 2)
+(current velocity x)	(当前 x 方向速度)
+(current velocity y)	(当前 y 方向速度)
+(acceleration)	(加速度)
+(owner)	(所有者)
+(current order)	(当前命令)
+(order ID)	(命令 ID)
+(order state)	(命令状态)
+(order signal)	(命令信号)
+(order unit type)	(命令单位类型)
+(cooldown)	(冷却)
+(order timer)	(命令计时器)
+(ground weapon cooldown (frames))	(对地武器冷却（帧）)
+(air weapon cooldown (frames))	(对空武器冷却（帧）)
+(spell cooldown (frames))	(法术冷却（帧）)
+(order target x (pixels))	(命令目标 x(像素))
+(order target y (pixels))	(命令目标 y(像素))
+(order queue count)	(队列中的命令数)
+(order queue timer)	(命令队列计时器)
+(attack notify timer)	(受攻击提示计时器)
+(rank bonus)	(军衔加成)
+(kill count)	(击杀数)
+(last player to attack it)	(最后攻击它的玩家)
+(secondary order timer)	(次要命令计时器)
+(aiaction flag)	(AI 行动标志)
+(user action flags)	(用户操作标志)
+(command card (button set of))	(命令面板（按钮组来自）)
+(is cloaked)	(已隐形)
+(movement state)	(移动状态)
+(unit in the first place of its build queue (not always the next one))	(生产队列第一格的单位（不一定是下一个）)
+(build queue2)	(生产队列 2)
+(build queue3)	(生产队列 3)
+(build queue4)	(生产队列 4)
+(build queue5)	(生产队列 5)
+(build queue12)	(生产队列 1 和 2)
+(build queue34)	(生产队列 3 和 4)
+(build queue slot)	(生产队列格)
+(uniqueness identifier)	(唯一标识符)
+(secondary order)	(次要命令)
+(building overlay state)	(建筑叠加图状态)
+(hp gain)	(生命值增量)
+(shield gain)	(护盾增量)
+(build time left (frames))	(剩余建造时间（帧）)
+(prev hp)	(之前的生命值)
+(spider mines)	(蜘蛛雷)
+(units in its hangar)	(机库内的单位)
+(units out of its hangar)	(机库外的单位)
+(is outside hangar)	(在机库外)
+(flag spawn frame)	(旗帜出现帧)
+(addon build type)	(在建附属建筑类型)
+(upgrade research time)	(升级研究时间)
+(tech type)	(科技类型)
+(upgrade type)	(升级类型)
+(larva timer)	(幼虫计时器)
+(landing timer)	(降落计时器)
+(creep timer)	(菌毯计时器)
+(upgrade level)	(升级等级)
+(resources left)	(剩余资源)
+(resource iscript)	(资源 iscript)
+(gather queue count)	(采集队列数)
+(resource group)	(资源组)
+(resource belongs to AI)	(资源属于 AI)
+(ghost nuke dot)	(幽灵核弹红点)
+(silo ready)	(发射井就绪)
+(hatchery harvest LT)	(孵化场采集区：左和上)
+(hatchery harvest RB)	(孵化场采集区：右和下)
+(hatchery harvest l)	(孵化场采集区：左)
+(hatchery harvest t)	(孵化场采集区：上)
+(hatchery harvest r)	(孵化场采集区：右)
+(hatchery harvest b)	(孵化场采集区：下)
+(target resource x)	(目标资源 x)
+(target resource y)	(目标资源 y)
+(repair resource loss timer)	(维修资源消耗计时器)
+(is carrying something)	(正在携带物品)
+(resources carried)	(携带的资源)
+(powerup origin x)	(物品原位置 x)
+(powerup origin y)	(物品原位置 y)
+(in the air)	(在空中)
+(disabled)	(已禁用)
+(visible only to detectors)	(仅探测单位可见)
+(cloaked)	(已隐形)
+(unable to take orders)	(无法接受命令)
+(unable to attack)	(无法攻击)
+(ignoring terrain collision)	(忽略地形碰撞)
+(unable to move)	(无法移动)
+(without collision)	(无碰撞)
+(gathering)	(正在采集)
+(holding position)	(坚守阵地)
+(speed upgraded)	(速度已升级)
+(attack speed upgraded)	(攻击速度已升级)
+(self-destructing)	(正在自毁)
+(resource type)	(资源类型)
+(wireframe randomizer)	(线框图随机值)
+(secondary order state)	(次要命令状态)
+(recent order timer)	(最近命令计时器)
+(visibility status)	(可见状态)
+(secondary order x)	(次要命令 x)
+(secondary order y)	(次要命令 y)
+(rally point x (pixels))	(集结点 x(像素))
+(rally point y (pixels))	(集结点 y(像素))
+(pathing collision interval)	(寻路碰撞间隔)
+(is being healed)	(正在接受治疗)
+(time until it disappears)	(消失前的时间)
+(defensive matrix hit points)	(防御矩阵生命值)
+(defensive matrix time left)	(防御矩阵剩余时间)
+(stim time left)	(兴奋剂剩余时间)
+(ensnare time left)	(诱捕剩余时间)
+(lockdown time left)	(锁定剩余时间)
+(irradiate time left)	(辐射剩余时间)
+(stasis field time left)	(静滞力场剩余时间)
+(plague time left)	(瘟疫剩余时间)
+(psionic storm time left)	(灵能风暴剩余时间)
+(is under storm)	(处于风暴中)
+(irradiate player ID)	(施放辐射的玩家 ID)
+(parasited by (players as bits))	(被寄生，来自（玩家按位）)
+(cycle counter)	(周期计数器)
+(blinded by (players as bits))	(被致盲，来自（玩家按位）)
+(maelstrom time left)	(大漩涡剩余时间)
+(unused timer)	(未使用的计时器)
+(acid spores)	(酸性孢子)
+(acid spore time0)	(酸性孢子时间 0)
+(acid spore time1)	(酸性孢子时间 1)
+(acid spore time2)	(酸性孢子时间 2)
+(acid spore time3)	(酸性孢子时间 3)
+(acid spore time4)	(酸性孢子时间 4)
+(acid spore time5)	(酸性孢子时间 5)
+(acid spore time6)	(酸性孢子时间 6)
+(acid spore time7)	(酸性孢子时间 7)
+(acid spore time8)	(酸性孢子时间 8)
+(repulse unknown)	(排斥（未知）)
+(repulse angle)	(排斥角度)
+(drift pos)	(漂移位置)
+(drift x)	(漂移 x)
+(drift y)	(漂移 y)
+(movement (flingy))	(移动 (flingy))
+(subunit (turret))	(子单位（炮塔）)
+(construction animation)	(建造动画)
+(unit direction)	(单位朝向)
+(has shields)	(有护盾)
+(elevation level)	(高度层级)
+(rank (sublabel))	(军衔（副标题）)
+(comp AI idle)	(电脑 AI 空闲)
+(human AI idle)	(真人玩家空闲)
+(return to idle)	(返回空闲)
+(attack unit)	(攻击单位)
+(ground weapon)	(对地武器)
+(air weapon)	(对空武器)
+(max ground hits)	(对地最大攻击次数)
+(max air hits)	(对空最大攻击次数)
+(AI internal)	(AI 内部值)
+(target acquisition range)	(索敌射程)
+(sight range)	(视野范围)
+(armor upgrade)	(护甲升级)
+(armor)	(护甲)
+(right-click action)	(右键操作)
+(ready sound)	(就绪音效)
+(what sound start)	(选中音效起始)
+(what sound end)	(选中音效结束)
+(annoyed sound start)	(厌烦音效起始)
+(annoyed sound end)	(厌烦音效结束)
+(yes sound start)	(应答音效起始)
+(yes sound end)	(应答音效结束)
+(unit size left)	(单位尺寸左)
+(unit size up)	(单位尺寸上)
+(unit size right)	(单位尺寸右)
+(unit size down)	(单位尺寸下)
+(mineral cost)	(晶体矿费用)
+(vespene cost)	(高能瓦斯费用)
+(build time)	(建造时间)
+(requirement offset)	(需求偏移)
+(supply provided)	(提供人口)
+(supply required)	(所需人口)
+(space provided)	(提供空间)
+(space required)	(所需空间)
+(build score)	(建造得分)
+(destroy score)	(摧毁得分)
+(name (map string))	(名称（地图字符串）)
+(broodwar unit flag)	(母巢之战单位标志)
+(projectile (flingy))	(弹射物 (flingy))
+(minimum range (pixels))	(最小射程（像素）)
+(range (pixels))	(射程（像素）)
+(damage upgrade)	(伤害升级)
+(weapon type)	(武器类型)
+(weapon behavior)	(武器行为)
+(remove after)	(移除时间)
+(explosion type)	(爆炸类型)
+(inner splash range)	(内圈溅射范围)
+(medium splash range)	(中圈溅射范围)
+(outer splash range)	(外圈溅射范围)
+(damage)	(伤害)
+(damage per upgrade)	(每级升级伤害)
+(cooldown (frames))	(冷却（帧）)
+(hits per attack)	(每次攻击的命中数)
+(attack angle)	(攻击角度)
+(launch spin)	(发射旋转)
+(forward offset)	(向前偏移)
+(upward offset)	(向上偏移)
+(target error message)	(目标错误消息)
+(icon)	(图标)
+(speed)	(速度)
+(halt distance)	(停止距离)
+(turn radius)	(转向半径)
+(movement control)	(移动控制)
+(image file)	(图像文件)
+(is visible)	(可见)
+(gfx turns)	(图形转向)
+(clickable)	(可点击)
+(use full iscript)	(使用完整 iscript)
+(draw if cloaked)	(隐形时绘制)
+(draw function)	(绘制函数)
+(iscript ID)	(iscript ID)
+(mineral cost base)	(晶体矿基础费用)
+(mineral cost factor)	(每级晶体矿费用)
+(vespene cost base)	(高能瓦斯基础费用)
+(vespene cost factor)	(每级高能瓦斯费用)
+(research time base)	(基础研究时间)
+(research time factor)	(每级研究时间)
+(max. repeats)	(最大等级数)
+(broodwar flag)	(母巢之战标志)
+(brood war flag)	(母巢之战标志)
+(resarch time)	(研究时间)
+(energy required)	(所需能量)
+(research requirement offset)	(研究需求偏移)
+(tech use requirement offset)	(科技使用需求偏移)
+(unused)	(未使用)
+(use weapon targeting)	(使用武器目标规则)
+(subunit inheritance)	(子单位继承)
+(can be interrupted)	(可中断)
+(can be lifted)	(可升空)
+(can be queued)	(可排队)
+(disabling keeps target)	(禁用时保留目标)
+(can be obstructed)	(可被阻挡)
+(fleeable)	(可逃跑)
+(targeting)	(目标选择)
+(animation)	(动画)
+(highlight)	(高亮)
+(obscured order)	(被遮蔽时的命令)
+(gas gathered in total)	(累计采集瓦斯)
+(minerals gathered in total)	(累计采集晶体矿)
+(control provided (Zerg))	(提供的控制（虫族）)
+(control used (Zerg))	(已用控制（虫族）)
+(control limit (Zerg))	(控制上限（虫族）)
+(supply provided (Terran))	(提供的补给（人族）)
+(supply used (Terran))	(已用补给（人族）)
+(supply limit (Terran))	(补给上限（人族）)
+(psi provided (Protoss))	(提供的灵能（神族）)
+(psi used (Protoss))	(已用灵能（神族）)
+(psi limit (Protoss))	(灵能上限（神族）)
+(unit color)	(单位颜色)
+(minimap color)	(小地图颜色)
+(pauses left)	(剩余暂停次数)
+(mission objectives)	(任务目标)
+(units score)	(单位得分)
+(buildings score)	(建筑得分)
+(kills score)	(击杀得分)
+(razings score)	(拆毁得分)
+(custom score)	(自定义得分)
+Health	生命
+Position and movement	位置和移动
+Owner and type	所有者和类型
+Production and resources	生产和资源
+Spell effects	法术效果
+Appearance & geometry	外观和几何
+Behavior	行为
+Cost & availability	费用和可用性
+Presentation	呈现
+Targeting	目标选择
+Rendering	渲染
+Script & overlays	脚本和叠加图
+Cost	费用
+Display & rules	显示和规则
+Targeting & display	目标和显示
+Look	外观
+A building with more than its maximum hit points can stop the game when it is hit. Use Change a unit's hit points, shields or energy: it stops at the maximum.	生命值超过上限的建筑在受到攻击时可能使游戏停止。请使用更改单位生命值、护盾或能量的块：它到上限即止。
+This moves the unit, but not its graphic. Use Move units.	这会移动单位，但不会移动其图形。请使用移动单位的块。
+If you change the owner directly, the game does not do the steps of Give units, for example supply and selection. Use Give units.	如果直接更改所有者，游戏不会执行给予单位的步骤，例如人口和选择。请使用给予单位的块。
+If you set it directly, the game does not do the setup of the order. Use Order units.	如果直接设置，游戏不会做命令的准备工作。请使用命令单位的块。
+This changes the unit type without StarCraft's usual bookkeeping. Graphics and supply can become incorrect. Test it in the game.	这会更改单位类型，但不做 StarCraft 通常的记录。图形和人口可能变得不正确。请在游戏中测试。
+The unit shows the buttons of this unit type.	该单位显示此单位类型的按钮。
+Only for vultures.	仅用于秃鹫战车。
+Only for carriers and reavers.	仅用于航母和金甲虫。
+Only for carriers.	仅用于航母。
+Only for mineral fields and geysers.	仅用于晶体矿区和瓦斯喷泉。
+Only for workers.	仅用于工人。
+Only for buildings that make units.	仅用于生产单位的建筑。
+Hallucinations and broodlings disappear when this time ends. The value 0 means that they never disappear.	此时间结束时，幻象和小寄生虫会消失。值 0 表示永不消失。
+Bit 0 is Player 1, bit 1 is Player 2, and so on.	位 0 是玩家 1，位 1 是玩家 2，依此类推。
+The value as players see it. For example, a marine is 1.	玩家看到的值。例如，一个机枪兵是 1。
+This is the limit. Its usual value is 200.	这是上限。通常的值是 200。
+Do not divide by zero	不要除以零
+A number or variable is missing	缺少数字或变量
+A ) is missing	缺少 )
+A ] is missing	缺少 ]
+A hex number has no digits	十六进制数没有数字
+A number is too large. Use a smaller number.	数字太大。请使用较小的数字。
+name needs a player: name(P1), name(current player)	name 需要一个玩家：name(P1)、name(current player)
+tbl needs the number of a game text: tbl(1)	tbl 需要游戏文本的编号：tbl(1)
+The game's texts start at 1	游戏文本从 1 开始
+A player has no <1>. For example: P1.ore, P1.gas, P1.killScore	玩家没有 <1>。例如：P1.ore、P1.gas、P1.killScore
+"counter" has a value only in Repeat, For each number or For each item	"counter" 仅在重复、遍历数字或遍历项目的块中有值
+There is no variable with the name <1>	没有名为 <1> 的变量
+<1> is not an array	<1> 不是数组
+<1> is a constant, not a list	<1> 是常量，不是列表
+Use a player from 0 to 7	请使用 0 到 7 的玩家
+<1> is a list: say which item, <2>[0]	<1> 是列表：请指定项目，<2>[0]
+Use an item of <1> from 0 to <2>	请使用 <1> 中 0 到 <2> 的项目
+<1> is a unit, not a number	<1> 是单位，不是数字
+<1> is a unit group, not a number	<1> 是单位组，不是数字
+<1> is a text parameter. Use it in a text, as {<2>}	<1> 是文本参数。请在文本中以 {<2>} 使用
+<1> says which property. Select it where a block asks for the property	<1> 表示哪个属性。请在块要求属性的地方选择它
+<1> is a text, not a list	<1> 是文本，不是列表
+<1> is one timer for the whole game, not a list	<1> 是整个游戏共用的一个计时器，不是列表
+The values are not known yet (<1>): type the number.	尚不知道这些值（<1>）：请输入数字。
+<1>: not valid trigger data	<1>：触发器数据无效
+<1> is from a newer version (format <2>): not saved, so nothing in it is lost	<1> 来自较新的版本（格式 <2>）：未保存，因此其中内容不会丢失
+<1> is not valid trigger data: not saved, so nothing in it is lost	<1> 不是有效的触发器数据：未保存，因此其中内容不会丢失
+<t1> accepts the current player, Player 1 to Player 8, all players, or a force	<1> 接受当前玩家、玩家 1 到玩家 8、所有玩家或一个势力
+<t1> is off. Turn it on in Definitions	<1> 已关闭。请在定义中将其打开
+<t1> acts for the current player. Put it in For each player	<1> 对当前玩家生效。请将其放入遍历每个玩家的块中
+There is no <t1> in Definitions with the name <2>	定义中没有名为 <2> 的项（<1>）
+<t1> accepts Player 1 to Player 8	<1> 接受玩家 1 到玩家 8
+<1> is not a unit group	<1> 不是单位组
+<t1>: this block cannot be built yet	<1>：此块尚无法构建
+<1> is for a <t2>. This value is a <t3>	<1> 用于<2>。此值是<3>
+This AI script needs a location: use Run an AI script at a location	此 AI 脚本需要位置：请使用在位置运行 AI 脚本的块
+"<1>" has no clear type yet (<2>). Type it as a number	“<1>”尚无明确类型（<2>）。请以数字输入
+The map's AI scripts leave out the game's script <1>. In the AI Scripts workspace, set Game scripts to All	地图的 AI 脚本没有包含游戏脚本 <1>。请在 AI 脚本工作区中将游戏脚本设为全部
+"<1>" is not a player, a variable or a number	“<1>”不是玩家、变量或数字
+The project has no AI script with the ID <1>	项目中没有 ID 为 <1> 的 AI 脚本
+"<1>" is not a <t2>	“<1>”不是有效值（<2>）
+Use a value from <1> to <2>	请使用 <1> 到 <2> 的值
+The map has no sound <1>	地图没有声音 <1>
+The project has no music track "<1>". Add it in the Assets workspace	项目没有音乐曲目“<1>”。请在素材工作区中添加
+The project has no dot image "<1>". Add it in the Assets workspace	项目没有点阵图“<1>”。请在素材工作区中添加
+There is no trigger in Definitions with the name <1>	定义中没有名为 <1> 的触发器
+<1> is off. Turn it on, or select another trigger	<1> 已关闭。请将其打开，或选择其他触发器
+There is no unit type <1>	没有单位类型 <1>
+There is no unit type with the name <1>	没有名为 <1> 的单位类型
+The map has no location <1>	地图没有位置 <1>
+There is no parameter with the name <1> for a <t2>	没有名为 <1> 的参数（<2>）
+A <t1> has no property <2>	没有属性 <2>（<1>）
+Unit #<1> has the same type, owner and position. Move one of them, or the triggers can find the wrong unit	单位 #<1> 的类型、所有者和位置相同。请移动其中一个，否则触发器可能找到错误的单位
+<1> is not a unit variable	<1> 不是单位变量
+<1> is one unit, not one for each player	<1> 是一个单位，不是每个玩家一个
+The default value of <1> is a unit on the map. That unit is not on the map now	<1> 的默认值是地图上的一个单位。该单位现在不在地图上
+<1> is a <t2>. Use a <t3> here	<1> 是<2>。此处请使用<3>
+<1> is a constant. You cannot change it	<1> 是常量。无法更改
+<t1>: the other triggers of the player stop until it is complete	<1>：该玩家的其他触发器会停止，直到它完成
+<t1>: the other triggers of the player stop until it is complete. Show text and Talking portrait do not stop them	<1>：该玩家的其他触发器会停止，直到它完成。显示文本和说话头像不会使其停止
+<t1> is not the same on each computer. Use it in Run local block, or only for what a player sees or hears: if it changes the game, the game desyncs	<1> 在每台电脑上不相同。请在本地块中使用，或仅用于玩家看到或听到的内容：如果它改变游戏，游戏会不同步
+<t1> accepts the current player or Player 1 to Player 12	<1> 接受当前玩家或玩家 1 到玩家 12
+<t1> has no conditions	<1> 没有条件
+There is no parameter with the name <1> that says which property	没有名为 <1> 且指定属性的参数
+Compares <t1> as a number	将 <1> 作为数字比较
+The building has at most <1> hit points. With more, the game can stop when it is hit	该建筑最多有 <1> 点生命值。超过时，受到攻击可能使游戏停止
+<t1> is not a number. Use set to	<1> 不是数字。请使用设为
+The game does not create this unit type with a trigger: the block makes no unit	游戏不会用触发器创建此单位类型：该块不会创建单位
+<t1> moves one step each time its trigger runs: in On map start, with Run once or in a Sequence it runs one time. Put it in a trigger in On every trigger cycle without Run once	<1> 在其触发器每次运行时移动一步：在地图开始时、只运行一次或序列中，它只运行一次。请放入每个触发周期运行且未设为只运行一次的触发器
+<t1> goes on only while its trigger runs again: in On map start or with Run once it runs one time. Put it in a trigger in On every trigger cycle without Run once	<1> 仅在其触发器再次运行时继续：在地图开始时或只运行一次时，它只运行一次。请放入每个触发周期运行且未设为只运行一次的触发器
+<1> is not a text variable	<1> 不是文本变量
+The text has <1> letters; the maximum length of <2> is <3>	文本有 <1> 个字符；<2> 的最大长度是 <3>
+A leaderboard's label is a text, or one text variable alone. Put the text with its values in a text variable first	排行榜的标签是文本，或单独一个文本变量。请先将带值的文本放入文本变量
+<1> is not a player array	<1> 不是玩家数组
+"<1>" cannot be a variable name: letters, digits and _ only	“<1>”不能作为变量名：仅限字母、数字和 _
+Another variable has the name <1>. Give this one a different name	另一个变量名为 <1>。请为此变量另取名称
+Run local block: it is not known what <1> changes. Change only what this player sees, or the game desyncs	本地块：不知道 <1> 会改变什么。请只改变此玩家看到的内容，否则游戏会不同步
+Run local block: <t1> holds up the triggers on this computer only, and the game desyncs	本地块：<1> 只会在这台电脑上阻塞触发器，游戏会不同步
+Run local block: <t1> changes the game on this computer only: the other computers do not do it, and the game desyncs. Put it outside	本地块：<1> 只在这台电脑上改变游戏：其他电脑不会执行，游戏会不同步。请将其放在外面
+Return a value works only in a value in Definitions	返回值仅在定义的值中有效
+Return true or false works only in a condition in Definitions	返回真或假仅在定义的条件中有效
+<t1> in For each unit changes the units that the loop goes through: the loop can miss units or stop. Do it after the loop, or change only "the unit"	遍历每个单位的块中的 <1> 会改变循环经过的单位：循环可能漏掉单位或停止。请在循环之后执行，或只更改“该单位”
+The deaths of <1> also go up when a <2> dies in the game. To keep a number, use a variable	当游戏中有 <2> 死亡时，<1> 的死亡数也会增加。要保存数字，请使用变量
+For each unit can check the unit type itself: then the blocks in it run only for units of that type	遍历每个单位的块自身就能检查单位类型：这样其中的块只对该类型的单位运行
+For each unit can check the owner itself: then it goes through only the units of that player	遍历每个单位的块自身就能检查所有者：这样它只遍历该玩家的单位
+Do the actions one time each second (in Every so often), not in each trigger cycle	请每秒执行一次动作（使用每隔一段时间的块），而不是每个触发周期
+The map is protected: StarDraft does not export it	地图受保护：StarDraft 不会导出它
+<t1> (the export would lose them)	<1>（导出会丢失它们）
+<t1> (saving would lose them)	<1>（保存会丢失它们）
+There is no location <1>	没有位置 <1>
+An edge is less than 0	某条边小于 0
+A comparison cannot be here: only + - * /	此处不能使用比较：仅限 + - * /
+++ and -- are for Set a variable	++ 和 -- 用于设置变量的块
+The number is not a hexadecimal number of 1 to 8 digits	该数字不是 1 到 8 位的十六进制数
+The number is too large	数字太大
+A number with letters after it	数字后面有字母
+The value is empty	值为空
+The value ends with an operator	值以运算符结尾
+The brackets do not agree	括号不匹配
+There is no function "<1>"	没有函数“<1>”
+The value of <1>() is known only while the game runs: it cannot be here	<1>（） 的值仅在游戏运行时可知：不能用在此处
+"<1>" is not a name here	“<1>”不是此处的名称
+"<1>" is not a number	“<1>”不是数字
+"<1>" is a variable: its value is known only while the game runs, and it cannot be here	“<1>”是变量：其值仅在游戏运行时可知，不能用在此处
+An array's index is a number or a name	数组的索引是数字或名称
+The value has a character that is not a digit, a name or an operator: <1>	值中有不属于数字、名称或运算符的字符：<1>
+The number has a character that is not a digit, a name or an operator: <1>	数字中有不属于数字、名称或运算符的字符：<1>
+A text has no end quote	文本缺少结束引号
+The number is empty	数字为空
+Two numbers with no operator between them	两个数字之间没有运算符
+Two values with no operator between them	两个值之间没有运算符
+"<1>" is not a name of the repeat	“<1>”不是该重复中的名称
+A bracket after a value	值后面有括号
+An operator with no value before it	运算符前面没有值
+The number ends with an operator	数字以运算符结尾
+"<1>" is not a player	“<1>”不是玩家
+The unit type <1> does not exist	单位类型 <1> 不存在
+Location <1> has no name. A dynamic trigger finds a location by its name	位置 <1> 没有名称。动态触发器按名称查找位置
+Locations <1> and <2> have the same name: the trigger uses location <3>	位置 <1> 和 <2> 同名：触发器使用位置 <3>
+A switch is from 1 to 256	开关的范围是 1 到 256
+Select a global variable	请选择全局变量
+There is no global variable "<1>"	没有全局变量“<1>”
+Select unit properties	请选择单位属性
+There are no unit properties "<1>"	没有单位属性“<1>”
+"<1>" is not a value of this kind	“<1>”不是此类值
+"<1>" is a name of another kind	“<1>”是另一类的名称
+The map has no free death counter for the timer "<1>"	地图没有可用于计时器“<1>”的空闲死亡计数器
+This StarDraft does not know this block (<1>)	此版本的 StarDraft 不认识此块（<1>）
+<1> is empty	<1> 为空
+An action can be in at most <1> repeats, Ifs and Whiles	一个动作最多可位于 <1> 层重复、If 和 While 中
+"<1>" cannot be a name: use letters, digits and _, not a word of LangUMS	“<1>”不能作为名称：请使用字母、数字和 _，不要使用 LangUMS 的关键字
+"<1>" is a name here already	“<1>”在此处已是名称
+"<1>" is not a variable here	“<1>”不是此处的变量
+"<1>" is not an operator of Set a variable	“<1>”不是设置变量的运算符
+Select a function	请选择函数
+The function has more parameters: set <1>	该函数还有更多参数：请设置 <1>
+The function has fewer parameters: the last values are not used	该函数的参数较少：最后的值不会使用
+A repeat needs a list	重复需要一个列表
+"<1>" is a name of a repeat around this one, or a name of the program	“<1>”是外层重复或程序中的名称
+Two names of the repeat are "<1>"	该重复有两个名称都是“<1>”
+The list is empty	列表为空
+The lists have different lengths (<1> and <2>)	列表长度不同（<1> 和 <2>）
+The repeats make more than <1> copies of an action	这些重复会产生超过 <1> 份动作副本
+A trigger needs a condition	触发器需要条件
+"<1>" cannot run a trigger: select Player 1 to Player 8, all players or a force	“<1>”不能运行触发器：请选择玩家 1 到玩家 8、所有玩家或一个势力
+The program has one On map start	程序只有一个地图开始时的块
+Two definitions have the name "<1>"	有两个定义名为“<1>”
+The constant has no value	常量没有值
+A global variable has at most 1024 values	全局变量最多有 1024 个值
+The default value is a number, true, false or a constant	默认值是数字、true、false 或常量
+"<1>" is not a unit property	“<1>”不是单位属性
+<1>: "<2>" is not a value of it	<1>：“<2>”不是它的值
+Unit properties need a property	单位属性需要至少一个属性
+the file is not JSON	文件不是 JSON
+the file has no version	文件没有版本
+the file is from a newer StarDraft (version <1>)	文件来自较新的 StarDraft(版本 <1>)
+A text has no closing quote (").	文本缺少结束引号（"）。
+Expected "<1>" <2>, but the text ends.	此处应为“<1>”，但文本已结束。
+Expected "<1>" <2>, not <3>.	此处应为“<1>”，而不是 <3>。
+the end of the text	文本结尾
+Briefing triggers are not read here: edit them on the Briefing page.	此处不读取任务简报触发器：请在任务简报页面编辑。
+Expected a trigger (Trigger(...){ ... }), not <1>.	此处应为触发器(Trigger(...){ ... })，而不是 <1>。
+This is TrigEdit+ syntax: choose TrigEdit+ in the menu above the text.	这是 TrigEdit+ 语法：请在文本上方的菜单中选择 TrigEdit+。
+A trigger cannot be for player <1>.	触发器不能用于玩家 <1>。
+The value after ":" is at most 255.	“：”后面的值最大为 255。
+Expected "Conditions:", not <1>.	此处应为“Conditions:”，而不是 <1>。
+The trigger that starts on line <1> has no "Actions:".	从第 <1> 行开始的触发器没有“Actions:”。
+A trigger has at most 16 conditions.	触发器最多有 16 个条件。
+The trigger that starts on line <1> has no closing "}".	从第 <1> 行开始的触发器缺少结束的“}”。
+A trigger has at most 64 actions.	触发器最多有 64 个动作。
+Expected the trigger's flags (32 binary digits), not <1>.	此处应为触发器标志（32 位二进制数），而不是 <1>。
+The trigger's flags are 32 binary digits (0 and 1).	触发器标志是 32 位二进制数（0 和 1）。
+Expected a condition or an action, not <1>.	此处应为条件或动作，而不是 <1>。
+Expected a value, not <1>.	此处应为值，而不是 <1>。
+There is no condition "<1>".	没有条件“<1>”。
+<1> has <2> value, not <3>.	<1> 有 <2> 个值，而不是 <3> 个。
+<1> has <2> values, not <3>.	<1> 有 <2> 个值，而不是 <3> 个。
+There is no action "<1>".	没有动作“<1>”。
+Expected a number, not <1>.	此处应为数字，而不是 <1>。
+There is no player "<1>".	没有玩家“<1>”。
+There is no unit "<1>".	没有单位“<1>”。
+There is no location "<1>".	没有位置“<1>”。
+There is no switch "<1>".	没有开关“<1>”。
+There is no AI script "<1>".	没有 AI 脚本“<1>”。
+Expected a sound file in quotes ("..."), not <1>.	此处应为引号（"..."）中的声音文件，而不是 <1>。
+Expected a text in quotes ("..."), not <1>.	此处应为引号（"..."）中的文本，而不是 <1>。
+Expected Always Display or Don't Always Display, not <1>.	此处应为 Always Display 或 Don't Always Display，而不是 <1>。
+A memory address must be a multiple of 4 from 0x0058A364.	内存地址必须从 0x0058A364 起为 4 的倍数。
+Expected one of <1>, not <2>.	此处应为以下之一：<1>，而不是 <2>。
+cannot read <1>	无法读取 <1>
+cannot write <1>	无法写入 <1>
+cannot open <1>	无法打开 <1>
+cannot remove <1>	无法删除 <1>
+cannot make the folder <1>	无法创建文件夹 <1>
+cannot read the folder <1>	无法读取文件夹 <1>
+cannot copy <1>	无法复制 <1>
+cannot make a temporary folder	无法创建临时文件夹
+could not open <1>	未能打开 <1>
+could not write <1>	未能写入 <1>
+could not create <1>: <t2>	未能创建 <1>：<2>
+could not copy <1>: <t2>	未能复制 <1>：<2>
+could not copy the map: <t1>	未能复制地图：<1>
+could not rename the file: <t1>	未能重命名文件：<1>
+could not load tileset <1>	未能加载图块集 <1>
+could not unpack <1>	未能解压 <1>
+could not reach GitHub (curl exit <1>)	无法连接 GitHub(curl 退出代码 <1>)
+GitHub did not answer (curl exit <1>)	GitHub 没有响应（curl 退出代码 <1>）
+the download did not complete	下载未完成
+the download did not complete (curl exit <1>)	下载未完成（curl 退出代码 <1>）
+the download is not complete, or an antivirus program blocked it	下载不完整，或被杀毒软件阻止
+no release found	未找到发布版本
+there is no version before this one	没有更早的版本
+not a game file name: <1>	不是游戏文件名：<1>
+file not found: <1>	未找到文件：<1>
+<1> is not valid	<1> 无效
+<1> is from a newer version	<1> 来自较新的版本
+<1> is damaged	<1> 已损坏
+<1> already exists and is not empty	<1> 已存在且不为空
+<1> already exists	<1> 已存在
+<1> does not exist	<1> 不存在
+The picture is too large	图片太大
+The picture is too wide	图片太宽
+The picture cannot go into this file	图片不能放入此文件
+StarDraft cannot show this file	StarDraft 无法显示此文件
+This image shows the graphics of image <1>	此图像显示图像 <1> 的图形
+This image has no graphics	此图像没有图形
+The .tbl file is damaged	.tbl 文件已损坏
+The file has no scripts	文件没有脚本
+the overlay file is damaged	叠加图文件已损坏
+Choose an image	请选择图片
+Could not read the image (PNG, BMP, GIF or JPEG)	未能读取图片（PNG、BMP、GIF 或 JPEG）
+The history has no such entry	历史记录中没有此条目
+The history is damaged at entry <1>	历史记录在条目 <1> 处损坏
+The history is damaged before entry <1>	历史记录在条目 <1> 之前损坏
+The strings take <1> bytes; a string table has room for 65535.	字符串占用 <1> 字节；字符串表最多容纳 65535 字节。
+The requirements take <1> bytes; the game has room for <2>. Each kind's lists start at the kind's own place in the block, so room left by one kind is not room for the kinds before it.	需求占用 <1> 字节；游戏最多容纳 <2> 字节。每一类的列表从块中各自的位置开始，因此一类剩余的空间不能给前面的类使用。
+The saved scenario did not pass read-back verification	保存的场景未通过回读验证
+Could not create separate map copy: <t1>	未能创建单独的地图副本：<1>
+the map's scenario (staredit\\scenario.chk) is empty	地图的场景（staredit\\scenario.chk）为空
+the file is damaged: <t1>	文件已损坏：<1>
+the file is not an EUD Editor 3 project (its root is not SaveableData)	文件不是 EUD Editor 3 项目（其根不是 SaveableData）
+the file is not an EUD Editor 2 project (it has no S_ProjectSET)	文件不是 EUD Editor 2 项目（没有 S_ProjectSET）
+<1> is not an .e3s, .e2s, .eds or .edd project	<1> 不是 .e3s、.e2s、.eds 或 .edd 项目
+the map <1> is not there. Select the map in the first step	地图 <1> 不存在。请在第一步选择地图
+The map is larger than 256 x 256	地图大于 256 x 256
+The map's tileset has no isometric terrain	地图的图块集没有等距地形
+Could not read the map's terrain: <t1>	未能读取地图的地形：<1>
+The map is too small to remix	地图太小，无法重混
+The map's terrain has too few patterns to remix	地图地形的图案太少，无法重混
+The remix did not finish. Try another seed	重混未完成。请尝试其他种子
+For this symmetry the map width is a multiple of 4	此对称方式要求地图宽度为 4 的倍数
+For this symmetry the map height is even	此对称方式要求地图高度为偶数
+The map has no tiles to remix	地图没有可重混的图块
+The map's tiles have too few pairs to remix	地图图块的配对太少，无法重混
+The map is too small	地图太小
+The reference area has no tiles	参考区域没有图块
+The reference area's tiles have too few pairs to fill	参考区域图块的配对太少，无法填充
+The reference area is too small	参考区域太小
+The fill did not finish. Try again or mark another reference	填充未完成。请重试或标记其他参考
+The fill failed	填充失败
+The map needs more than 65535 bytes of strings in STR. The 1.16.1 game reads no more. Make the texts shorter or save as a StarCraft: Remastered map	地图的 STR 字符串需要超过 65535 字节。1.16.1 游戏无法读取更多。请缩短文本或另存为 StarCraft: Remastered 地图
+The map needs more than 65535 bytes of strings in STR. Cosmonarchy BW reads no more. Make the texts shorter	地图的 STR 字符串需要超过 65535 字节。Cosmonarchy BW 无法读取更多。请缩短文本
+map has no valid DIM section	地图没有有效的 DIM 段
+missing DIM section	缺少 DIM 段
+missing DIM	缺少 DIM
+The map is protected: its terrain cannot be copied	地图受保护：无法复制其地形
+The map is protected: StarDraft does not save it	地图受保护：StarDraft 不会保存它
+The map is protected	地图受保护
+The tiles do not fit the map's size	图块与地图尺寸不符
+The dynamic triggers could not be kept as classic triggers in the project's map: <t1>	未能将动态触发器保留为项目地图中的经典触发器：<1>
+off the map	超出地图
+overlaps another doodad	与其他装饰物重叠
+does not fit here	不适合此处
+terrain underneath does not fit this doodad	下方地形不适合此装饰物
+unknown doodad	未知的装饰物
+the map's terrain has no ISOM data, so the size and tileset cannot change	地图地形没有 ISOM 数据，因此无法更改尺寸和图块集
+the size must be 16 to 1024 tiles	尺寸必须为 16 到 1024 个图块
+unknown tileset	未知的图块集
+the fill terrain is not one of the tileset's	填充地形不属于该图块集
+the terrain does not fit the new tileset	地形不适合新的图块集
+the map has no unit, upgrade or technology settings	地图没有单位、升级或科技设置
+the game's unit values did not load	未能加载游戏的单位数值
+the maps have different sizes	地图尺寸不同
+There are no maps of this tileset in the Maps folder of the StarCraft folder	StarCraft 文件夹的 Maps 文件夹中没有此图块集的地图
+None of the chosen maps has this tileset	所选地图都不使用此图块集
+Add a map to remix	请添加要重混的地图
+Could not read the map to remix	未能读取要重混的地图
+The map's tileset changed. Add the map again	地图的图块集已更改。请重新添加地图
+no room for the start locations	没有放置起始位置的空间
+no room for a start location and its resources	没有放置起始位置及其资源的空间
+no ramp fits a main's cliff	没有适合主基地悬崖的坡道
+no room for a main's start location and resources	没有放置主基地起始位置和资源的空间
+no room for a base's resources	没有放置基地资源的空间
+no room for the start locations beside the first	除第一个外，没有放置其他起始位置的空间
+fewer bases than the layout has	基地数量少于布局要求
+a base is not joined to the others by ground	有基地未与其他基地通过地面相连
+two starts are not joined by a path wide enough for large units	有两个起始位置之间没有足够大型单位通过的路径
+a natural is far from its main by ground	有自然分基地与主基地的地面距离太远
+the handler does not compile on its own	该处理程序无法单独编译
+the map's last triggers are not the dynamic triggers of the last compile (another editor moved or changed them); nothing was removed	地图最后的触发器不是上次编译的动态触发器（其他编辑器移动或更改了它们）；未删除任何内容
+the dynamic triggers in the map were changed outside StarDraft; nothing was removed	地图中的动态触发器在 StarDraft 之外被更改；未删除任何内容
+dynamic triggers are for classic maps; this map belongs to an EUD project	动态触发器用于经典地图；此地图属于一个 EUD 项目
+it uses the variable <1>, whose value is known only while the game runs	它使用变量 <1>，其值仅在游戏运行时可知
+the program needs <1> switches and the map has <2> that its triggers do not use	程序需要 <1> 个开关，而地图中触发器未使用的有 <2> 个
+the map has no free sound entry (WAV) for <1>	地图没有可用于 <1> 的空闲声音条目（WAV）
+the compiler stopped with an unknown error	编译器因未知错误停止
+Could not open <1>. The file does not exist	未能打开 <1>。文件不存在
+Could not open <1>. <t2>	未能打开 <1>。<2>
+Could not write <1>. <t2>	未能写入 <1>。<2>
+Could not write <1>	未能写入 <1>
+Could not rename <1>. <t2>	未能重命名 <1>。<2>
+Could not read <1>: the file is not found	未能读取 <1>：未找到文件
+Could not read <1>	未能读取 <1>
+Could not use <1>: <t2>	未能使用 <1>：<2>
+The file does not exist	文件不存在
+The output folder holds <1>. Select another output folder	输出文件夹中有 <1>。请选择其他输出文件夹
+Two maps have the name "<1>". Give each map its own name	有两个地图名为“<1>”。请为每个地图取不同的名称
+Two files of the build are named "<1>". Give each map its own name	构建中有两个文件名为“<1>”。请为每个地图取不同的名称
+The map of the scenario outcome "<1>" is not in the campaign	场景结果“<1>”的地图不在战役中
+<1> needs <2> copies. A map has at most <3>. Read fewer scenario outcomes in this map or the maps after it	<1> 需要 <2> 个副本。一个地图最多有 <3> 个。请在此地图或其后的地图中读取更少的场景结果
+The campaign has no maps	战役没有地图
+The counter of the scenario outcome "<1>" is not a unit type and player of the game (unit <2>, Player <3>). Select a unit of 0 to <4> and a player of 1 to 12	场景结果“<1>”的计数器不是游戏的单位类型和玩家（单位 <2>，玩家 <3>）。请选择 0 到 <4> 的单位和 1 到 12 的玩家
+The scenario outcome "<1>" has <2> value. A scenario outcome has 2 to <3>	场景结果“<1>”有 <2> 个值。场景结果应有 2 到 <3> 个
+The scenario outcome "<1>" has <2> values. A scenario outcome has 2 to <3>	场景结果“<1>”有 <2> 个值。场景结果应有 2 到 <3> 个
+The scenario outcomes "<1>" and "<2>" use the same counter. Give each its own counter	场景结果“<1>”和“<2>”使用同一个计数器。请为每个指定不同的计数器
+1 problem stops the build	1 个问题阻止了构建
+<1> problems stop the build	<1> 个问题阻止了构建
+The map is not in the campaign	地图不在战役中
+Select a value of "<1>"	请选择“<1>”的值
+"<1>" has a character that a file name cannot have	“<1>”包含文件名不能使用的字符
+The campaign already has a map "<1>"	战役中已有地图“<1>”
+The folder already has a file "<1>"	文件夹中已有文件“<1>”
+The campaign does not have this scenario outcome	战役没有此场景结果
+A scenario outcome needs a name	场景结果需要名称
+The campaign already has a scenario outcome "<1>"	战役中已有场景结果“<1>”
+A scenario outcome has 2 to <1> values	场景结果有 2 到 <1> 个值
+<1> is not a campaign	<1> 不是战役
+All default counter units are in use	所有默认的计数器单位都已使用
+The counter is a unit of 0 to 227 and a player of 1 to 12	计数器是 0 到 227 的单位和 1 到 12 的玩家
+The scenario outcome "<1>" already uses this counter	场景结果“<1>”已使用此计数器
+The settings of a protected map cannot be copied	无法复制受保护地图的设置
+A new map cannot use the settings of a protected map	新地图不能使用受保护地图的设置
+The map has too many strings	地图的字符串太多
+The scenario outcome "<1>" does not have this value	场景结果“<1>”没有此值
+The scenario outcome "<1>" is set after this map	场景结果“<1>”在此地图之后才设置
+The next map name "<1>" has <2> bytes. The game reads at most <3>	下一地图名“<1>”有 <2> 字节。游戏最多读取 <3> 字节
+The next map name "<1>" is too long. The game reads at most <2> bytes	下一地图名“<1>”太长。游戏最多读取 <2> 字节
+A trigger that ends the map is full. A trigger has at most 16 conditions and 64 actions	结束地图的触发器已满。触发器最多有 16 个条件和 64 个动作
+No trigger that ends the map has this value of "<1>"	结束地图的触发器都没有“<1>”的此值
+The map cannot move there	地图不能移动到那里
+The map has more than one next map	地图有多个下一地图
+there is no campaign "<1>"	没有战役“<1>”
+There is no such campaign	没有这个战役
+The mod has no mission list	模组没有任务列表
+The mod has a mission list	模组已有任务列表
+Another program changed the mission list. Try again when the page shows it.	其他程序更改了任务列表。请在页面显示后重试。
+Another program changed the file. Try again when the page shows it.	其他程序更改了文件。请在页面显示后重试。
+This mission cannot be in the list	此任务不能在列表中
+This mission is in the list	此任务已在列表中
+The game has no name with this number	游戏没有此编号的名称
+Type a name	请输入名称
+Type a name.	请输入名称。
+The game has no such video	游戏没有此视频
+The map has a Brood War tileset: <1>	地图使用母巢之战图块集：<1>
+This file is not a map	此文件不是地图
+First set this file for all languages: <1>	请先为所有语言设置此文件：<1>
+First reset this file for each language: <1>	请先为每种语言重置此文件：<1>
+arr\\mapdata.dat has another format	arr\\mapdata.dat 的格式不同
+arr\\mapdata.dat must be in the Samase extended format for more missions	要有更多任务，arr\\mapdata.dat 必须是 Samase 扩展格式
+arr\\mapdata.dat is full	arr\\mapdata.dat 已满
+arr\\mapdata.tbl is full	arr\\mapdata.tbl 已满
+the file is not in the folder <1>	文件不在文件夹 <1> 中
+it is not a PNG, BMP, GIF or JPEG picture	它不是 PNG、BMP、GIF 或 JPEG 图片
+its size (<1> x <2>) is not less than <3> pixels	其尺寸（<1> x <2>）不小于 <3> 像素
+it is not an Ogg file	它不是 Ogg 文件
+the file is damaged (a page at byte <1>)	文件已损坏（字节 <1> 处的页）
+the file is damaged (its end is missing)	文件已损坏（缺少结尾）
+it is an Opus sound, not Ogg Vorbis	它是 Opus 声音，不是 Ogg Vorbis
+it is not an Ogg Vorbis sound	它不是 Ogg Vorbis 声音
+there is not enough memory for it	内存不足
+it is a WAV file that cannot be read	这是无法读取的 WAV 文件
+it is an MP3 file that cannot be read	这是无法读取的 MP3 文件
+it is not an OGG, WAV or MP3 file	它不是 OGG、WAV 或 MP3 文件
+the sound has no channels	声音没有声道
+the Ogg Vorbis encoder does not take its sample rate (<1> Hz)	Ogg Vorbis 编码器不支持其采样率（<1> Hz）
+it holds no sound	其中没有声音
+it is longer than 2 hours	它超过 2 小时
+its parts are larger than 512 MB	其各部分超过 512 MB
+"<1>" is not a folder name	“<1>”不是文件夹名
+Could not use the music track "<1>": its file is not in the folder music	未能使用音乐曲目“<1>”：其文件不在 music 文件夹中
+Could not use the dot image "<1>": its file is not in the folder dots	未能使用点阵图“<1>”：其文件不在 dots 文件夹中
+the picture is empty	图片为空
+cannot make the picture	无法创建图片
+cannot make the file	无法创建文件
+there is no such picture	没有这张图片
+there is no such color	没有这种颜色
+the file gets too large	文件会变得太大
+the file is full	文件已满
+the picture has no transparent pixels	图片没有透明像素
+the picture does not fit	图片放不下
+it is not a .grp file	它不是 .grp 文件
+not an .anim file	不是 .anim 文件
+a frame is too large	某一帧太大
+the image has no picture	该图像没有图片
+there are no pictures	没有图片
+the pictures are too large	图片太大
+the pictures do not fit into one texture (<1> x <2>)	图片放不进一张纹理（<1> x <2>）
+the folder has no pictures with names such as diffuse_000.png	文件夹中没有 diffuse_000.png 之类名称的图片
+The size of the video is not possible	视频尺寸无效
+This system has no video encoder	此系统没有视频编码器
+no VP8 or VP9 video in the file	文件中没有 VP8 或 VP9 视频
+cannot start the video decoder	无法启动视频解码器
+The server address is not valid. Type an address such as https://example.trycloudflare.com.	服务器地址无效。请输入类似 https://example.trycloudflare.com 的地址。
+Use https for a server on another computer (http only for localhost).	其他电脑上的服务器请使用 https(http 仅用于 localhost)。
+This is not a StarDraft invite link. It looks like https://<server>/j/<room>#e<code>.	这不是 StarDraft 邀请链接。其格式为 https://<server>/j/<room>#e<code>。
+This invite link is not complete. Ask for the link again.	此邀请链接不完整。请重新索取链接。
+The map has no valid size (DIM).	地图没有有效的尺寸（DIM）。
+The map's ISOM section is missing or short.	地图的 ISOM 段缺失或过短。
+The map's MTXM section is missing or short.	地图的 MTXM 段缺失或过短。
+The map's TILE section is missing or short.	地图的 TILE 段缺失或过短。
+This map's terrain cannot be shared: it has no isometric terrain (ISOM).	此地图的地形无法共享：它没有等距地形（ISOM）。
+This map's notes are larger than collaborative editing takes.	此地图的备注超出协作编辑的上限。
+This map has units, doodads, sprites or locations that collaborative editing cannot share: a type that the game data does not have, or a place outside the map.	此地图有协作编辑无法共享的单位、装饰物、精灵或位置：游戏数据中没有的类型，或在地图之外。
+This map's units, doodads, sprites, locations or strings are larger than collaborative editing takes.	此地图的单位、装饰物、精灵、位置或字符串超出协作编辑的上限。
+The host protected this terrain.	主持人已保护此地形。
+Only the people of this drawing area can change its terrain.	只有此绘制区域的成员可以更改其地形。
+the name cannot be empty or hold \\ / : * ? " < > |	名称不能为空，也不能包含 \\ / : * ? " < > |
+no <1> or .eds file in <2>	<2> 中没有 <1> 或 .eds 文件
+<1> has no [main] section	<1> 没有 [main] 段
+<1> has no [project] section	<1> 没有 [project] 段
+Build stopped: the linked file <1> is not found (<2>). Put the file back, or remove it from the build on the Project page.	构建已停止：未找到链接的文件 <1>（<2>）。请放回文件，或在项目页面将其从构建中移除。
+Build stopped: the script <1> is not found (<2>). Put the file back, or remove it from the build on the Project page.	构建已停止：未找到脚本 <1>（<2>）。请放回文件，或在项目页面将其从构建中移除。
+the project's map <1> is in the generated folder. Move it out of that folder, then build again	项目的地图 <1> 在 generated 文件夹中。请将其移出该文件夹，然后重新构建
+Build stopped: the project has its own [chatEvent] lines, and the triggers have chat blocks. Only one of them can read the chat. Remove the lines or the blocks, then build again.	构建已停止：项目有自己的 [chatEvent] 行，而触发器有聊天块。只有其中之一能读取聊天。请移除这些行或块，然后重新构建。
+<1> problem(s) in the triggers (see the log; they are marked red in the Triggers workspace)	触发器中有 <1> 个问题（见日志；它们在触发器工作区中以红色标记）
+AI scripts: cannot read the game's aiscript.bin: <t1>	AI 脚本：无法读取游戏的 aiscript.bin:<1>
+AI scripts: cannot write <1>	AI 脚本：无法写入 <1>
+AI scripts: <t1>	AI 脚本：<1>
+<t1>. Make a script shorter or delete one	<1>。请缩短或删除一个脚本
+The project's map is protected: StarDraft does not build it	项目的地图受保护：StarDraft 不会构建它
+the scripts are <1> byte too large for the game's buffer	脚本超出游戏缓冲区 <1> 字节
+the scripts are <1> bytes too large for the game's buffer	脚本超出游戏缓冲区 <1> 字节
+the scripts are too large: the file has room for 13,106 far jumps of the game's commands	脚本太大：文件最多容纳游戏命令的 13,106 个远跳转
+<1>: the scripts are too large: the file can have 65,535 bytes of code	<1>：脚本太大：文件最多有 65,535 字节代码
+<1>. With the aise plugin (Mod page) the file can be larger	<1>。使用 aise 插件（模组页面）时文件可以更大
+line <1>: no block "<2>"	第 <1> 行：没有块“<2>”
+line <1>: a text with no end quote	第 <1> 行：文本缺少结束引号
+unknown block kind "<1>"	未知的块类型“<1>”
+unknown command "<1>"	未知的命令“<1>”
+aiscripts.json is not valid	aiscripts.json 无效
+aiscripts.json is from a newer version of StarDraft	aiscripts.json 来自较新版本的 StarDraft
+cannot read aiscripts.json	无法读取 aiscripts.json
+The computer stops here: <1> needs <2> first	电脑会停在这里：<1> 需要先有 <2>
+The computer stops here: <1> costs gas and no earlier block builds a <2>	电脑会停在这里：<1> 需要瓦斯，而前面没有块建造 <2>
+The computer stops here: <1> needs a <2> for power	电脑会停在这里：<1> 需要 <2> 提供能量
+No earlier block builds them, and the map has none for a computer player	前面没有块建造它们，地图上也没有电脑玩家的
+No earlier block builds it, and the map has none for a computer player	前面没有块建造它，地图上也没有电脑玩家的
+No earlier block builds one, and the map has none for a computer player	前面没有块建造它，地图上也没有电脑玩家的
+The map has no <1> for a computer player	地图上没有电脑玩家的 <1>
+<1>: <2> needs the <3> plugin	<1>：<2> 需要 <3> 插件
+the folder <1> is not empty	文件夹 <1> 不为空
+<1> is not a folder	<1> 不是文件夹
+the folder <1> is not a mod: it is an EUD project, or it has no mod files (for example arr/units.dat)	文件夹 <1> 不是模组：它是 EUD 项目，或没有模组文件（例如 arr/units.dat）
+<1> was changed by another program: not saved. Close the mod and open it again.	<1> 已被其他程序更改：未保存。请关闭模组并重新打开。
+<1> was changed by another program. Close the mod and open it again.	<1> 已被其他程序更改。请关闭模组并重新打开。
+The mod has its texts in <1>, and StarDraft 2 cannot read them. The game takes that file, not a stat_txt.json.	模组的文本在 <1> 中，StarDraft 2 无法读取。游戏使用该文件，而不是 stat_txt.json。
+First set a text for all languages: the plugins aice and mtl need all entries in rez\\stat_txt.json	请先为所有语言设置文本：插件 aice 和 mtl 需要 rez\\stat_txt.json 中的所有条目
+<1>.dat has requirements or buttons, and so has <2>. Remove one of them.	<1>.dat 和 <2> 都有需求或按钮。请移除其中一个。
+<1>.dat did not open.	未能打开 <1>.dat。
+<1>.dat is in a format that StarDraft 2 does not know.	<1>.dat 的格式是 StarDraft 2 不认识的。
+<1>.dat is <2> bytes, not <3>. The file stays as it is.	<1>.dat 是 <2> 字节，而不是 <3>。文件保持原样。
+select a folder outside the mod folder	请选择模组文件夹之外的文件夹
+the mod has no files yet: change a value first	模组还没有文件：请先更改一个值
+Samase did not make the program (exit <1>)	Samase 未能生成程序（退出代码 <1>）
+The game files are not open	游戏文件未打开
+Mod units need the StarCraft: Remastered files	模组单位需要 StarCraft: Remastered 文件
+Could not find the mod folder	未找到模组文件夹
+unknown plugin <1>	未知的插件 <1>
+this build does not have the plugin file	此版本没有该插件文件
+a ( has no )	( 缺少 )
+a value is missing at "<1>"	“<1>”处缺少值
+unknown name "<1>"	未知的名称“<1>”
+<1> has no values	<1> 没有值
+<1> needs values in ( )	<1> 需要在 ( ) 中给出值
+<1> needs numbers	<1> 需要数字
+<1> needs another number of values	<1> 需要不同数量的值
+<1> needs a condition on each side	<1> 的两侧都需要条件
+<1> needs a number on each side	<1> 的两侧都需要数字
+"<1>" is not expected	此处不应有“<1>”
+a condition is needed	需要条件
+a number is needed	需要数字
+the form is value = text	格式为 值 = 文本
+unknown section [<1>]	未知的段 [<1>]
+"<1>" is not a sound number	“<1>”不是声音编号
+iscript.bin is empty	iscript.bin 为空
+iscript.bin has a jump to <1>, where no command is	iscript.bin 有一个跳转到 <1>，而那里没有命令
+iscript.bin has code that ends in the middle (at <1>)	iscript.bin 有中途结束的代码（在 <1>）
+the header before this one has no .headerend	前一个头部没有 .headerend
+the last header has no .headerend	最后一个头部没有 .headerend
+the code before this header goes on: add end, return or a goto	此头部之前的代码没有结束：请添加 end、return 或 goto
+the code goes on after its last command: add end, return or a goto	代码在最后一条命令之后没有结束：请添加 end、return 或 goto
+there is no header here	此处没有头部
+a line of a header is a name and a value	头部的一行是名称和值
+"<1>" is not a number of a script	“<1>”不是脚本编号
+there is no type <1>	没有类型 <1>
+script <1> is also at line <2>	脚本 <1> 也在第 <2> 行
+there is no animation "<1>"	没有动画“<1>”
+there is no { for this }	此 } 没有对应的 {
+this { has no }	此 { 没有对应的 }
+a label has letters, digits and _ only	标签只能有字母、数字和 _
+there are two labels "<1>"	有两个标签“<1>”
+{ needs the plugin aice	{ 需要插件 aice
+there is no command "<1>"	没有命令“<1>”
+"<1>" needs the plugin aice	“<1>”需要插件 aice
+if ends with goto or call, and a label	if 以 goto 或 call 加标签结尾
+<1> is not from <2> to <3>	<1> 不在 <2> 到 <3> 之间
+at most 255 sounds	最多 255 个声音
+<1> has no value	<1> 没有值
+there is no command after the label "<1>"	标签“<1>”之后没有命令
+there is no label "<1>"	没有标签“<1>”
+the header has no IsId	头部没有 IsId
+the header has no Type	头部没有 Type
+the header has no animation	头部没有动画
+there is no script	没有脚本
+the scripts are too large: <1> bytes of 65,535	脚本太大：<1> 字节，上限 65,535
+in the file of all scripts, line <1>: <t2>	在所有脚本的文件中，第 <1> 行：<2>
+another program changed <1>: open the mod again to read it	其他程序更改了 <1>：请重新打开模组以读取它
+A label has letters, digits and _ only, and starts with no digit	标签只能有字母、数字和 _，且不能以数字开头
+This name is a command or an animation	此名称是命令或动画
+The IScript has this label already	IScript 已有此标签
+The IScript has no such label	IScript 没有此标签
+There is no such step	没有此步骤
+A step or an animation goes to this label	有步骤或动画跳转到此标签
+<1>.dat takes no more entries	<1>.dat 不能再添加条目
+<1>.dat must be in the Samase extended format to take a new entry	要添加新条目，<1>.dat 必须是 Samase 扩展格式
+<1>.dat must be in the Samase extended format	<1>.dat 必须是 Samase 扩展格式
+<1>.dat must have the reserved entries up to <2> to take a new entry	要添加新条目，<1>.dat 必须有直到 <2> 的保留条目
+<1>.dat has no requirements that StarDraft 2 can read	<1>.dat 没有 StarDraft 2 可读取的需求
+The requirements in <1>.dat are damaged	<1>.dat 中的需求已损坏
+The requirements of all entries together are too long	所有条目的需求合计太长
+Each End step before other steps needs a level step before it. Remove the End step first.	其他步骤之前的每个结束步骤前面都需要一个等级步骤。请先移除结束步骤。
+no such entry	没有此条目
+it is not in the Samase extended format	它不是 Samase 扩展格式
+The text is not UTF-8	文本不是 UTF-8
+The text is not UTF-8.	文本不是 UTF-8。
+A text is not UTF-8.	有文本不是 UTF-8。
+The file is not UTF-8 text.	文件不是 UTF-8 文本。
+This is not a text file	这不是文本文件
+A line cannot start with </	行不能以 </ 开头
+The text has no such page	文本没有此页
+The game cannot read this value	游戏无法读取此值
+The clipboard has no page	剪贴板中没有页面
+The text needs at least one page	文本至少需要一页
+The map has too many texts for a StarCraft campaign. Make them shorter.	地图的文本对 StarCraft 战役来说太多。请缩短它们。
+The name is not valid text.	名称不是有效文本。
+The name is too long (<1> characters at most).	名称太长（最多 <1> 个字符）。
+The name is too long. Use fewer characters.	名称太长。请使用较少的字符。
+The name cannot start or end with a space.	名称不能以空格开头或结尾。
+Use only letters, digits, spaces and _ - ( ) [ ] { } . , ' ! + = # @ ~ in the name.	名称只能使用字母、数字、空格和 _ - ( ) [ ] { } . , ' ! + = # @ ~
+it is not custom terrain	它不是自定义地形
+The number <1> is not from <2> to <3>.	数字 <1> 不在 <2> 到 <3> 之间。
+The position or size is too large, or the size is below 0.	位置或尺寸太大，或尺寸小于 0。
+This control has no text.	此控件没有文本。
+This control has no file.	此控件没有文件。
+The file name is not UTF-8.	文件名不是 UTF-8。
+A picture needs a .dds or .pcx name.	图片需要 .dds 或 .pcx 名称。
+An animation needs a .webm name.	动画需要 .webm 名称。
+A web page needs an .html name.	网页需要 .html 名称。
+The ID is not from <1> to <2>.	ID 不在 <1> 到 <2> 之间。
+Another control has the ID <1>.	另一个控件的 ID 是 <1>。
+The game has no control type <1>.	游戏没有控件类型 <1>。
+Only a picture button has parts.	只有图片按钮才有部件。
+Only the whole button can be hidden.	只能隐藏整个按钮。
+The value is not valid JSON.	该值不是有效的 JSON。
+This kind of control is unknown.	未知的控件类型。
+The game does not have the control.	游戏没有此控件。
+No screen is open.	没有打开的界面。

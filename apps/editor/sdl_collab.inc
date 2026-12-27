@@ -275,7 +275,7 @@ cb::Session::Events events() {
     };
     ev.ended = [](const std::string& why) {
         gEnded = true;
-        gEndWhy = widen(why);
+        gEndWhy = trMessage(why);
     };
     ev.peersChanged = [] { changed(); };
     ev.connection = [](bool lost) {
@@ -391,11 +391,11 @@ void invite() {
     if (!askName()) return;
     const std::wstring server = savedServer();
     std::string err, normalized;
-    if (!cb::normalizeServer(narrow(server), normalized, err)) return shellErrorBox(widen(err), shellTr(L"Could not start the session"));
+    if (!cb::normalizeServer(narrow(server), normalized, err)) return shellErrorBox(trMessage(err), shellTr(L"Could not start the session"));
     auto conn = std::make_unique<Conn>();
     auto s = cb::Session::host(*gState.ed, normalized, narrow(savedName()), *conn, events(), err);
     if (s) s->setMod(cmbwMode() ? "cmbw" : "");  // (the members open the map with its mod's data)
-    if (!s) return shellErrorBox(widen(err), shellTr(L"Could not start the session"));
+    if (!s) return shellErrorBox(trMessage(err), shellTr(L"Could not start the session"));
     s->setClock(clockNow);
     s->setVersion(narrow(shellVersion()));  // (a member of another protocol is told which version to use)
     gConn = std::move(conn);
@@ -411,7 +411,7 @@ void invite() {
 void join(const std::string& text) {
     cb::InviteLink link;
     std::string err;
-    if (!cb::parseInviteLink(text, link, err)) return shellErrorBox(widen(err), shellTr(L"Could not join the session"));
+    if (!cb::parseInviteLink(text, link, err)) return shellErrorBox(trMessage(err), shellTr(L"Could not join the session"));
     if (gSession)
         return shellErrorBox(gSession->isHost() ? shellTr(L"This program hosts a session, so it cannot join one. An invite link opens the StarDraft that runs "
                                                           L"first. To try a session on one computer, paste the link in the other program: File > "
@@ -1808,7 +1808,7 @@ std::wstring OptionsProgramSdl::setCollabServer(const std::wstring& server) {
     if (!server.empty()) {
         std::string norm, err;
         if (!stardraft::collab::normalizeServer(narrow(server), norm, err)) {
-            const std::wstring why = widen(err);
+            const std::wstring why = trMessage(err);
             shellPost([why] { shellErrorBox(why, shellTr(L"Could not change the server")); });  // (after the field's change ends)
             std::wstring old;
             prefs::text(L"CollabServer", old);

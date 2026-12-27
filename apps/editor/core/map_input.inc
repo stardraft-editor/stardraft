@@ -696,7 +696,7 @@ void mapMouseDown(AppState& app, int sx, int sy, unsigned mods) {
                 if (paletteChosen().size() > 1) {
                     pickNextChosen();
                 }
-            } else setMessage(app, tr(L"Did not place the doodad: ") + widen(why));
+            } else setMessage(app, tr(L"Did not place the doodad: ") + trMessage(why));
             app.lastPlaceX = wx, app.lastPlaceY = wy;
             app.drag = Drag::PlaceStroke;
         } else if (app.pastingItems) {
@@ -1165,7 +1165,7 @@ void mapMouseUp(AppState& app, int sx, int sy, unsigned mods) {
                 app.selDoodads.clear();  // the moved ones are the last ones now
                 for (int i = int(ed.doodads().size()) - n; i < int(ed.doodads().size()); ++i) app.selDoodads.push_back(i);
                 setMessage(app, tr(L"Moved ") + std::to_wstring(n) + tr(L" doodads"));
-            } else setMessage(app, tr(L"The doodads stay: ") + widen(why));
+            } else setMessage(app, tr(L"The doodads stay: ") + trMessage(why));
         }
         break;
     case Drag::MoveSprite:
@@ -1454,7 +1454,7 @@ bool mapArrowKey(AppState& app, int dx, int dy, bool big, bool ctrl) {
             app.selDoodads.clear();  // (the moved ones are the last ones now)
             for (int i = int(app.ed->doodads().size()) - n; i < int(app.ed->doodads().size()); ++i) app.selDoodads.push_back(i);
             setMessage(app, tr(L"Moved ") + std::to_wstring(n) + tr(L" doodads"));
-        } else setMessage(app, tr(L"The doodads stay: ") + widen(why));
+        } else setMessage(app, tr(L"The doodads stay: ") + trMessage(why));
         app.dirty = true;
         return true;
     }
