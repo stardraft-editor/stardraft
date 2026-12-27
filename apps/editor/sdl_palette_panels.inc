@@ -509,7 +509,7 @@ std::unique_ptr<PanelWindow> palettePanelMake(Mode m, const PaletteView& view, P
 // A new panel like a palette (its mode, view and order), of the active tab; by the window `nearView` (a floating palette or
 // a panel: a step down and right of it), else over the map by the side bar.
 void palettePanelNew(Mode m, const PaletteView& view, PaletteSort sort, draw::View* nearView) {
-    if (!gRoot || !docOpen() || m == Mode::Locations || m == Mode::Layers) return;
+    if (!gRoot || !docOpen() || modePanelSingle(m)) return;
     const int slot = panelCopySlot(activeDocKey());
     if (!slot) return setMessage(tr(L"This map has the most palette panels that are possible"));
     auto p = palettePanelMake(m, view, sort, activeDocKey());
@@ -770,7 +770,7 @@ PanelWindow* floatingPanelOf(int doc, Mode m) {
     return nullptr;
 }
 bool paletteFloats(Mode m) {
-    if (m == Mode::Locations || m == Mode::Layers) return gFloatPal[int(m)].floating;
+    if (modePanelSingle(m)) return gFloatPal[int(m)].floating;
     return floatingPanelOf(activeDocKey(), m) != nullptr;
 }
 
@@ -829,15 +829,15 @@ void floatPalettesTiles() {
 bool floatPalettesSync(Mode active, bool shown, bool, draw::Rect) {
     gPanelsShown = shown;
     floatPalettesTiles();  // (each Terrain panel in Rectangle shows its own Tiles list)
-    return active != Mode::Locations && active != Mode::Layers && floatingPanelOf(activeDocKey(), active) != nullptr;
+    return !modePanelSingle(active) && floatingPanelOf(activeDocKey(), active) != nullptr;
 }
 PanelState* floatingPanelStateOf(Mode m) {
-    PanelWindow* p = m == Mode::Locations || m == Mode::Layers ? nullptr : floatingPanelOf(activeDocKey(), m);
+    PanelWindow* p = modePanelSingle(m) ? nullptr : floatingPanelOf(activeDocKey(), m);
     return p ? &p->view->states[size_t(m)] : nullptr;
 }
 
 draw::View* floatingWindowOf(Mode m) {
-    if (m == Mode::Locations || m == Mode::Layers) return gFloatPalOpen && gFloatPalMode == m ? &gFloatPalView : nullptr;
+    if (modePanelSingle(m)) return gFloatPalOpen && gFloatPalMode == m ? &gFloatPalView : nullptr;
     PanelWindow* p = floatingPanelOf(activeDocKey(), m);
     return p && p->open ? p->view.get() : nullptr;
 }

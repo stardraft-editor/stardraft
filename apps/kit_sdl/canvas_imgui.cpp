@@ -984,6 +984,17 @@ void ImguiCanvas::smoothPolygon(const PointF* pts, int n, Color fill) {
     dl_->AddConvexPolyFilled(ps.data(), n, colorOf(fill));
 }
 
+void ImguiCanvas::fillQuads(const PointF* pts, int n, Color fill, uint8_t alpha) {
+    if (fill == kNone) return;
+    const ImDrawListFlags old = dl_->Flags;
+    dl_->Flags &= ~ImDrawListFlags_AntiAliasedFill;  // (soft edges would show where two pieces touch)
+    for (int i = 0; i < n; ++i) {
+        const PointF* q = pts + i * 4;
+        dl_->AddQuadFilled(at(q[0].x, q[0].y), at(q[1].x, q[1].y), at(q[2].x, q[2].y), at(q[3].x, q[3].y), colorOf(fill, alpha));
+    }
+    dl_->Flags = old;
+}
+
 void ImguiCanvas::smoothEllipse(PointF p, float w, float h, Color fill) {
     if (fill == kNone) return;
     dl_->AddEllipseFilled(at(p.x + w / 2, p.y + h / 2), ImVec2(w / 2, h / 2), colorOf(fill), 0, 0);

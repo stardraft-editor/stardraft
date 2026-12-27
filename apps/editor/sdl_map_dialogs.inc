@@ -141,6 +141,7 @@ bool mapDoubleClickSdl(int x, int y) {
     if (shapeDoubleClick()) return true;  // (Terrain's Polygon: it closes and is filled)
     float wx, wy;
     toWorld(x, y, wx, wy);
+    if (gState.mode == Mode::Notes) return !modeLayerHidden() && notesDoubleClick(wx, wy);  // (a polygon closes, a text opens)
     Editor& ed = *gState.ed;
     if (gState.mode == Mode::Locations) {
         const int sel = ed.selectedLocation();
@@ -164,6 +165,7 @@ bool mapDoubleClickSdl(int x, int y) {
 bool mapEnterSdl() {
     if (areaMeasurePolyClose()) return true;  // (Measure polygon: it closes)
     if (!gState.ed || !gState.ed->isOpen() || gState.drag != Drag::None) return false;
+    if (gState.mode == Mode::Notes) return !modeLayerHidden() && notesEnter();
     Editor& ed = *gState.ed;
     if (gState.mode == Mode::Locations && ed.locationUsed(ed.selectedLocation())) {
         const int loc = ed.selectedLocation();
@@ -237,6 +239,7 @@ std::vector<kit::MenuItem> mapMenuKit(const MenuModel& items) {
 void mapRightClickSdl(draw::View& map, draw::Point at) {
     if (areaMeasureRight()) return;  // (Measure polygon: its last corner goes)
     if (!gState.ed || !gState.ed->isOpen() || gState.drag != Drag::None) return;
+    if (notesRight()) return;  // (Notes, Polygon: its last corner goes)
     if (mapPickActive()) return mapPickCancel(true);  // (a trigger value's pick: no menu; a right click stops it, as Esc)
     float wx, wy;
     toWorld(at.x, at.y, wx, wy);

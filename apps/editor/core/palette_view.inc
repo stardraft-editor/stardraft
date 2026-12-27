@@ -51,16 +51,17 @@ void setPaletteSortBits(int v) {
 
 // The views of each mode as one number (3 bits a mode: grid, sprites, large; then a bit a mode from bit 15: extra
 // large), as the settings file keeps them.
+constexpr int kViewBitModes = 5;  // (the modes with a palette: Map layers and Notes have none)
 int paletteViewBits() {
     int bits = 0;
-    for (int m = 0; m < kModeCount; ++m) {
+    for (int m = 0; m < kViewBitModes; ++m) {
         bits |= (int(gViewByMode[m].grid) | int(gViewByMode[m].sprites) << 1 | int(gViewByMode[m].large) << 2) << (m * 3);
         bits |= int(gViewByMode[m].xl) << (15 + m);
     }
     return bits;
 }
 void setPaletteViewBits(int v) {
-    for (int m = 0; m < kModeCount; ++m) {
+    for (int m = 0; m < kViewBitModes; ++m) {
         const int b = v >> (m * 3);
         gViewByMode[m] = {(b & 1) != 0, (b & 2) != 0, (b & 4) != 0, (b & 4) != 0 && (v >> (15 + m) & 1) != 0, gViewByMode[m].pct};
     }

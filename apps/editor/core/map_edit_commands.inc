@@ -422,6 +422,7 @@ bool commandMapEdit(AppState& app, int id) {
     if (areaMeasureCommand(id)) return true;
     const bool open = app.ed && app.ed->isOpen();
     mapLayersSync();  // (the last edit is in its layer before the next one: core/map_layers.inc)
+    if (notesCommand(id)) return true;  // (Notes mode: core/notes_tool.inc)
     if (app.mode == Mode::Layers && id == ID_EDIT_DUPLICATE) return mapLayersCurrentDuplicate(), true;
     if (app.mode == Mode::Layers && id == ID_EDIT_RENAME) return mapLayersCurrentRename(), true;
     if (app.mode == Mode::Layers && id == ID_EDIT_SELECTALL) return mapLayersSelectAll(), true;
@@ -731,7 +732,8 @@ bool commandMapEdit(AppState& app, int id) {
     case ID_SHAPE_KEY + 13:
     case ID_SHAPE_KEY + 14:
     case ID_SHAPE_KEY + 15:
-    case ID_SHAPE_KEY + 16: stripToolByKey(4 + id - ID_SHAPE_KEY); break;
+    case ID_SHAPE_KEY + 16:
+    case ID_SHAPE_KEY + 17: stripToolByKey(4 + id - ID_SHAPE_KEY); break;
     case ID_TERRAIN_KIND_NEXT:  // (the Terrain tool strip's choice: another mode has none)
         if (app.mode == Mode::Terrain) setTerrainKind(nextTerrainKind(terrainKind()));
         break;
@@ -843,6 +845,7 @@ bool mapMenuGrayed(int id) {
             gWorkspace == Workspace::AiScripts)
             return false;
         const bool open = app.ed && app.ed->isOpen();
+        if (gWorkspace == Workspace::Map && app.mode == Mode::Notes) return !open || gNotesClip.empty();
         // Every kind of copy (a gray item also stops Ctrl+V): units, terrain, tiles, locations, doodads, sprites (#83).
         // (Terrain: custom terrain as text on the clipboard too, stampsPasteText: not read for each menu; else a message)
         return !(open && (app.mode == Mode::Terrain || app.ed->canPaste() || app.ed->hasTerrainClipboard() || app.ed->hasTileClipboard() || !app.locationClip.empty() ||

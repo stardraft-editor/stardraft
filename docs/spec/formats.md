@@ -137,7 +137,7 @@ FMT-27: After a save, the map is not modified and the saved state is the current
 saved path.
 
 FMT-28: StarDraft keeps its own data in the archive in files under `stardraft\`: `layers.bin`, `layers-base.bin`,
-`layers-map.txt`, `notes.txt`, `map.json`, `export.txt` and `history.bin` (FMT-94). The scenario sections always hold the flattened map, so
+`layers-map.txt`, `notes.txt`, `map.json`, `export.txt`, `history.bin` (FMT-94) and `map-notes.json` (FMT-95). The scenario sections always hold the flattened map, so
 other editors and the game see the map without the layers.
 
 FMT-93: `stardraft\map.json` is the map's data: what StarDraft keeps about the map that the game does not read, so
@@ -158,6 +158,11 @@ parts can be covered later. Changes are runs of copied and new bytes. The entrie
 like the ones before it. A chunk or field that is not known is skipped. A file of a newer version, of version 1 (never in a public
 build), or a damaged one, is not read: the map opens with no history, and a save keeps the file as it is. A state with more than 1024
 parts, a part of more than 64 MB or 256 MB in all counts as damaged, and so do more than 4 GB of chunks. File > Export and Build (PRJ-113) leave the file out.
+
+FMT-95: `stardraft\map-notes.json` is the map's notes (OBJ-127), a JSON object with the version (1) and the list of notes, from the
+bottom up. A stroke has its points (map pixels), color (RRGGBB), thickness, whether it is closed, and its fill in
+percent; a text has its place, text (UTF-8), size, card and shadow. Each note has an id, which stays the same while the note changes. A map
+with no notes has no file. A damaged note is left out; a file of a newer version is kept as it is.
 
 FMT-29: File > Export writes the flattened map without the layers' files. A file that the user set not to export stays
 out, and the layers' files and the list itself never go.
@@ -440,7 +445,8 @@ FMT-31 and FMT-68 to FMT-76 hold.)
 - `tools/tests/hd_test.cpp`, `tools/tests/terrain_render_test.cpp`, `tools/probes/terrain_check.cpp` (every map's
   tiles resolve, HD tiles match SD megatiles), `tools/tests/portrait_test.cpp` (WebM and Smacker).
 - `tools/tests/import_test.cpp` (NRBF, also cut and damaged streams), `tools/tests/kit/text_codec_test.cpp`
-  (UTF-8, CP949, Windows-1252, against Win32 on Windows), `tools/tests/layers_test.cpp`, `tools/tests/map_history_test.cpp` (FMT-94).
+  (UTF-8, CP949, Windows-1252, against Win32 on Windows), `tools/tests/layers_test.cpp`, `tools/tests/map_history_test.cpp` (FMT-94),
+  `tools/tests/map_notes_test.cpp` (FMT-95).
 - `tools/probes/chk_raw.cpp`, `chk_sections.cpp`, `protection_scan.cpp` (surveys of the corpus).
 - `editor_test <install> <map> <dir> format`: the formats of the versions, a 1.16.1 save (VER 205, STR), a Remastered
   save of a 205 map (206), 1.16.1 saves of strings of more than 65535 bytes (STRx kept, or refused when required), and

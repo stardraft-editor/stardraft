@@ -451,6 +451,18 @@ MenuModel mapMenuModel(float wx, float wy) {
     gMapMenuStack = 0;
     if (!app.ed || !app.ed->isOpen()) return m;
     Editor& ed = *app.ed;
+    if (app.mode == Mode::Notes) {  // What the Edit menu does with the selected notes (core/notes_tool.inc)
+        if (gLayers.notes && notesSync())
+            if (const int hit = notesAt(wx, wy); hit >= 0 && !notesSelected(hit)) gNotes.selected = {hit}, notesPanelChanged();
+        const bool none = gNotes.selected.empty() || !gLayers.notes;
+        const auto keyed = [&](int id, const wchar_t* label, const wchar_t* key, bool gray) { m.push_back(menuItem(id, label, key, gray)); };
+        keyed(ID_EDIT_CUT, L"Cu&t", L"Ctrl+X", none), keyed(ID_EDIT_COPY, L"&Copy", L"Ctrl+C", none);
+        keyed(ID_EDIT_PASTE, L"&Paste", L"Ctrl+V", gNotesClip.empty() || !gLayers.notes);
+        keyed(ID_EDIT_DUPLICATE, L"D&uplicate", L"Ctrl+D", none), keyed(ID_EDIT_DELETE, L"&Delete", L"Del", none);
+        m.push_back(menuSeparator());
+        keyed(ID_EDIT_SELECTALL, L"Select &all", L"Ctrl+A", gNotes.notes.items.empty() || !gLayers.notes);
+        return m;
+    }
     if (app.mode == Mode::Layers) {  // The layers under the click, to select one (no layers in the map: no menu)
         mapLayersSync();
         const MapLayersState& s = gMapLayers;

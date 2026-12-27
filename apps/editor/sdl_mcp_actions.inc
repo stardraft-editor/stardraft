@@ -128,9 +128,9 @@ constexpr const char* kMcpWorkspaces[] = {
     "map", "data", "triggers", "assets", "project", "briefing", "files", "help", "ai_scripts",
     "properties", "players", "classic_triggers", "classic_settings",
 };
-constexpr const char* kMcpModes[] = {"terrain", "units", "doodads", "locations", "sprites", "layers"};
+constexpr const char* kMcpModes[] = {"terrain", "units", "doodads", "locations", "sprites", "layers", "notes"};
 static_assert(std::size(kMcpWorkspaces) == size_t(Workspace::ClassicSettings) + 1, "a name for each workspace (core/ids.inc)");
-static_assert(std::size(kMcpModes) == size_t(Mode::Layers) + 1, "a name for each mode (core/ids.inc)");
+static_assert(std::size(kMcpModes) == size_t(Mode::Notes) + 1, "a name for each mode (core/ids.inc)");
 
 std::string mcpView(const stardraft::Json& request) {
     const auto* workspace = request.get("workspace");

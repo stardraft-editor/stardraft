@@ -127,7 +127,7 @@ std::vector<OverlayGroup> overlayGroups() {
          {cmd(L"Terrain", "view.layer.terrain"), cmd(L"Doodads", "view.layer.doodads"), cmd(L"Sprites", "view.layer.sprites"),
           cmd(L"Units", "view.layer.units"), OverlayRow{L"Start locations", overlayCommand("view.layer.starts"), overlayChecked("view.layer.starts"), {}, {}, {}, {}, 1},
           OverlayRow{L"Unit warnings", overlayCommand("view.layer.unitWarnings"), overlayChecked("view.layer.unitWarnings"), {}, {}, {}, {}, 1},
-          cmd(L"Locations", "view.locations")}},
+          cmd(L"Locations", "view.locations"), cmd(L"Notes", "view.layer.notes")}},
         {L"Ground",
          {cmd(L"Walkable", "view.flags.walkable", {kOcUnwalkable}), cmd(L"Height", "view.flags.height", {kOcLow, kOcMiddle, kOcHigh}),
           cmd(L"Sight height", "view.flags.sightHeight", {kOcLow, kOcMiddle, kOcHigh, kOcBlocksView}),

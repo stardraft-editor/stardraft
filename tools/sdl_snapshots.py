@@ -551,6 +551,13 @@ CASES += [
     ("map-drag-select", ["--mode", "units", "--drag", "780,110-880,150", "--drag", "1225,560-1260,600:Shift", "--key", "Ctrl+Z"], "map"),
     # A click selects the unit; a drag moves it 40 px down (192 map pixels); Undo puts it back.
     ("map-drag-unit", ["--mode", "units", "--click", "825,128", "--drag", "825,128-825,168", "--key", "Ctrl+Z"], "map"),
+    # Notes mode (OBJ-127): with a mirror on, a line of the Brush and a polygon (three clicks, Enter), each with its copy; Undo takes the polygon back. The text
+    # of the Text tool on two lines goes on the map with Esc. Select: a click and a drag move the line, Delete deletes it.
+    ("map-notes-draw", ["--mode", "notes", "--key", "Alt+4", "--key", "B", "--drag", "480,250-700,400", "--key", "P", "--click", "600,500", "--click", "700,500",
+                        "--click", "750,600", "--key", "Enter", "--key", "Ctrl+Z", "--key", "Ctrl+Y"], "map"),
+    ("map-notes-text", ["--mode", "notes", "--key", "Shift+T", "--click", "600,300", "--type", "Third base", "--key", "Enter", "--type", "watch the cliff", "--key", "Esc"], "map"),
+    ("map-notes-select", ["--mode", "notes", "--key", "B", "--drag", "480,250-700,400", "--key", "V", "--drag", "590,325-690,425", "--key", "Ctrl+C", "--key", "Ctrl+V",
+                          "--key", "Del"], "map"),
     # A stack of units (Options > Units > Allow stacking): three Marines placed at one point of open ground
     # (700,650); the status bar counts the three under the mouse. Alt+click there: the list of the three, Down and
     # Enter select the second; Alt+click again, Down and Shift+Enter add the third. A click again at the same point
@@ -1048,6 +1055,10 @@ CASES += [
     ("newpage-blank-bases", ["--newpage", "classic", "--click", "1014,400", "--click", "1146,432", "--wait", "3500", "--wait", "300"], "data"),
     # The terrain fields' bar: a drag of the first part's handle makes the field larger.
     ("newpage-field-handle", ["--newpage", "classic", "--click", "130,261", "--wait", "2000", "--drag", "1005,360-1080,360", "--wait", "2000"], "data"),
+    # A field's Amount dragged to 0 and up again in one drag: at 0 the field has no handle in the bar, so the page has one
+    # control less while the button is down, and the drag still belongs to the same slider (GitHub #388: a crash).
+    ("newpage-field-zero", ["--size", "1600x950", "--newpage", "classic", "--click", "130,261", "--wait", "2000", "--drag", "1031,538-1010,538:Hold", "--wait", "500",
+                            "--move", "1070,538", "--wait", "2000"], "data"),
     # Start from Remix (TER-110 to TER-113): Add map... with Crescent Moon; its patterns in a new order.
     ("genpage-remix", ["--size", "1600x1000", "--newpage", "classic", "--click", "130,329", "--wait", "500",
                        "--click", "949,366", "--pick", "{maps}/BroodWar/(4)Crescent Moon.scx",
@@ -2979,6 +2990,19 @@ def check_drag_unit(output):
     return None
 
 
+def check_notes(*expected):
+    """A check that each input's line ends with its message (Notes mode says what it did); None: any message."""
+    def check(output):
+        said = [line for line in output.splitlines() if INPUT_LINE.match(line)]
+        if len(said) != len(expected):
+            return f"{len(said)} input lines, not {len(expected)}"
+        for line, message in zip(said, expected):
+            if message is not None and not line.endswith(": " + message):
+                return f"not \"{message}\": {line}"
+        return None
+    return check
+
+
 STATE_FIELD = re.compile(r'(\w+)=("[^"]*"|\S+)')
 
 
@@ -3712,6 +3736,16 @@ def check_newpage_field_handle(output):
     m = re.search(r"shapes layers \d+:(\d+):", last)
     if not m or int(m.group(1)) <= 17:
         return f"the first field's amount is {m.group(1) if m else 'not there'} (not more than 17): {last[:120]}"
+    return None
+
+
+def check_newpage_field_zero(output):
+    """None when the drag to 0 and up again made the last field large, and the other fields are as they were."""
+    last = newpage_last(output)
+    m = re.search(r"shapes layers ((?:\d+(?::\d+)+ )+)", last)
+    amounts = [int(f.split(":")[1]) for f in m.group(1).split()] if m else []
+    if amounts[:-1] != [17, 13, 5, 4] or amounts[-1] <= 20:
+        return f"the fields' amounts are {amounts} (not 17, 13, 5, 4 and more than 20): {last[:120]}"
     return None
 
 
@@ -5075,7 +5109,7 @@ def check_update_checks(output):
 
 # The registry of 0.5.0.7 that write_legacy_hive writes: the lines of --check settings.
 LEGACY_LINES = ["settings: language ko", "settings: theme light, accent Green", "settings: Quality 0", "settings: ShowGrid 1",
-                "settings: BrushShape 1", "settings: PaletteViews 777", "settings: layout panels terrain,doodads,sprites,locations,layers,*units|*minimap;*inspector",
+                "settings: BrushShape 1", "settings: PaletteViews 777", "settings: layout panels terrain,doodads,sprites,locations,notes,layers,*units|*minimap;*inspector",
                 "settings: layout widths 350 280 300, log 220, grid 64x32+0+0, trigger zoom 150, volume 25, unit names 2, code pane no, "
                 "script preview no",
                 "settings: recent map C:\\Maps\\(2)Bottleneck.scm", "settings: recent map C:\\Maps\\Ice \uc5bc\uc74c.scx",
@@ -5763,7 +5797,7 @@ click 742,78
 # With an earlier state, the Layers panel makes no layer. The strip is gray while the Decorate options have their doodads
 # on the map (an entry of their own until they go).
 SCRIPTS["timelinelayers"] = SCRIPTS["timeline"] + """click 442,928
-click 291,397
+click 313,397
 click 88,468
 """
 SCRIPTS["timelinedecorate"] = SCRIPTS["timeline"] + """command edit.decorate.options
@@ -6954,7 +6988,10 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "cmbw-est-page-undo": check_est("page=1/2 place=6 pages=MAP TITLE|NEW PAGE"),
           "map-players-races": check_players_classic, "cmbw-crig-words": check_crig_words, "cmbw-crig-quickadd": check_crig_quickadd, "cmbw-crig-comment-condition": check_crig_comment_condition,
           "map-terrain-lostdrag": check_terrain_lostdrag, "map-key-undo": check_undo, "map-save-edited": check_edited, "map-click-place": check_place,
-          "map-drag-select": check_box_select, "map-mode-unselect": check_mode_unselect, "map-drag-unit": check_drag_unit, "map-doodad-place": check_doodad_place,
+          "map-drag-select": check_box_select, "map-mode-unselect": check_mode_unselect, "map-drag-unit": check_drag_unit,
+          "map-notes-draw": check_notes(None, None, "Drew a line", None, None, None, None, "Added the shape", "Undo: Change the map notes", "Redo: Change the map notes"),
+          "map-notes-text": check_notes(None, None, None, None, None, "Added the text"),
+          "map-notes-select": check_notes(None, "Drew a line", None, "Moved 1 note", "Copied 1 note", "Pasted 1 note", "Deleted 1 note"), "map-doodad-place": check_doodad_place,
           "map-doodad-ghost": check_doodad_ghost, "map-doodad-ghost-copies": check_doodad_ghost_copies, "map-undo-hold": check_undo_hold, "map-sprite-place": check_sprite_place,
           "map-location-make": check_location_make, "map-terrain-brush": check_terrain_brush,
           "map-terrain-rect-paint": check_rect_paint, "map-terrain-paste": check_terrain_paste,
@@ -6979,7 +7016,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "mod-ai": lambda o: None if "aiscripts=1 sel=0 problems=0 " in o else "the mod does not have its script", "mod-data-typing": check_mod_typing, "mod-data-add": check_mod_add,
           "genpage-random": check_genpage_random, "genpage-remix": check_genpage_remix, "genpage-shapes": check_genpage_shapes, "genpage-image": check_genpage_image, "genpage-image-tiles": check_genpage_image_tiles, "genpage-image-light": check_genpage_image_light, "genpage-image-colors": check_genpage_image_colors, "genpage-image-hue": check_genpage_image_hue,
           "newpage-noise": check_newpage_noise, "newpage-melee-create": check_newpage_made, "newpage-copy": check_newpage_made, "newpage-zoom": check_newpage_zoom, "newpage-zoom-middle": check_newpage_zoom_middle, "newpage-noise-doodads": check_newpage_doodads,
-          "newpage-number-wheel": check_newpage_number_wheel, "newpage-bases": check_newpage_bases, "newpage-base-drag": check_newpage_base_drag, "newpage-tall": check_newpage_tall, "newpage-base-size": check_newpage_base_size, "newpage-blank-bases": lambda o: check_newpage_bases(o, True), "newpage-field-handle": check_newpage_field_handle, "cmbw-newpage-noise": check_newpage_cmbw_noise,
+          "newpage-number-wheel": check_newpage_number_wheel, "newpage-bases": check_newpage_bases, "newpage-base-drag": check_newpage_base_drag, "newpage-tall": check_newpage_tall, "newpage-base-size": check_newpage_base_size, "newpage-blank-bases": lambda o: check_newpage_bases(o, True), "newpage-field-handle": check_newpage_field_handle, "newpage-field-zero": check_newpage_field_zero, "cmbw-newpage-noise": check_newpage_cmbw_noise,
           "data-triggers-multi-delete": lambda o: None if "blocks: act.victory act.dotdraw\n" in o.replace("\r", "") else "the two actions chosen were not deleted",
           "data-triggers-multi-drag": lambda o: None if "blocks: act.victory act.dotdraw act.gamespeed* act.defeat*" in o else "the two actions chosen are not at the end",
           "data-triggers-multi-copy": lambda o: None if "act.dotdraw act.gamespeed* act.victory*" in o else "the two actions copied are not after the last one",
@@ -7059,10 +7096,10 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-tab-focus": check_main_tab, "map-tab-press": check_tab_press, "map-message-tab": check_message_tab,
           "map-inspector-units": check_inspector_units, "map-inspector-location": check_inspector_location,
           "map-inspector-doodads": check_inspector_doodads, "map-inspector-flush": check_inspector_flush, "map-inspector-edit": check_inspector_edit, "map-selection-bar": check_selection_bar,
-          "map-dock-move": check_panels(["*minimap;*terrain,doodads,sprites,locations,layers|*units;*inspector; shows: minimap terrain units inspector",
-                                       "*minimap;*terrain,doodads,sprites,locations,layers;*inspector|*units; shows",
-                                       "*minimap;*terrain,sprites,locations,layers;*inspector|*doodads;*units; shows",
-                                       "*minimap;terrain,*doodads,sprites,locations,layers;*inspector|*units; shows"]),
+          "map-dock-move": check_panels(["*minimap;*terrain,doodads,sprites,locations,notes,layers|*units;*inspector; shows: minimap terrain units inspector",
+                                       "*minimap;*terrain,doodads,sprites,locations,notes,layers;*inspector|*units; shows",
+                                       "*minimap;*terrain,sprites,locations,notes,layers;*inspector|*doodads;*units; shows",
+                                       "*minimap;terrain,*doodads,sprites,locations,notes,layers;*inspector|*units; shows"]),
           "map-dock-float": check_panels(["floats: minimap inspector", "|*units;*inspector; shows: minimap terrain units inspector; floats: none"]),
           "map-dock-low": check_panels([";*units|*inspector; shows: minimap terrain units inspector"] * 2),
           "map-dock-copy": check_panels(["|*units;*copy1;*inspector; shows: minimap terrain units copy1 inspector"]),

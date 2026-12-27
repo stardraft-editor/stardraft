@@ -222,6 +222,7 @@ void updateStatus(AppState& app) {
                   placeTool ? (app.palette >= 0 ? L"Place" : L"Select")
                   : app.mode == Mode::Terrain ? kTerrainTools[currentTool(app)] : app.mode == Mode::Units ? kUnitTools[currentTool(app)]
                   : app.mode == Mode::Layers ? kLayersTools[currentTool(app)]
+                  : app.mode == Mode::Notes ? kNotesTools[currentTool(app)]
                   : app.mode == Mode::Doodads ? kDoodadTools[currentTool(app)]
                   : app.mode == Mode::Sprites ? (currentTool(app) == SErase ? L"Erase" : L"Spray")
                   : currentTool(app) == LErase ? L"Erase" : L"Select");  // (Locations: as their tools' tips name them)
@@ -346,6 +347,7 @@ std::wstring itemLabel(const AppState& app, int v) {
         return widen(ed.locationName(v));
     case Mode::Sprites: break;
     case Mode::Layers: break;
+    case Mode::Notes: break;
     }
     return L"";
 }
@@ -379,6 +381,7 @@ void rebuildList(AppState& app) {
             break;
         }
         case Mode::Layers: break;  // (its list is the layers: core/views_layers.inc)
+        case Mode::Notes: break;   // (core/views_notes.inc)
         case Mode::Locations:
             for (int i = 0; i < ed.locationCount(); ++i)
                 if (ed.locationUsed(i)) all.push_back(i);
@@ -625,6 +628,7 @@ StripItem sprayGroup(std::vector<StripItem> members) {
     members.push_back({UiIcon::FogErase, kFogEraseTip, TFogErase, false});
     return stripGroup(1, std::move(members));
 }
+constexpr int kNotesGroup = 8;  // (the Notes mode's shapes; 1 to 7: Terrain's groups)
 // Every mode's tools, Select first. Select is the mode's tool with nothing picked (Terrain has a Select tool of its
 // own); Place is the same tool with a pick from the list.
 std::vector<StripItem> stripTools(Mode m) {
@@ -679,6 +683,20 @@ std::vector<StripItem> stripTools(Mode m) {
                 {UiIcon::Spray, L"Spray: place the selected sprites at random in the brush. Hold to spray more.", SSpray, false}};
     case Mode::Layers:
         return {{UiIcon::MoveLayer, L"Move layer: a drag on the map moves the selected layers. The other modes' tools change the selected layer.", LayersMove, true}};
+    case Mode::Notes:  // (core/notes_tool.inc)
+        return {{UiIcon::Select, L"Select notes: click or drag a box. Drag them to move them. Double-click a text to change it.", NSelect, true},
+                {UiIcon::Brush, L"Brush: draw a line", NBrush, false},
+                {UiIcon::Erase, L"Erase: drag over notes. A line loses the part under the eraser.", NErase, false},
+                stripGroup(kNotesGroup, {{UiIcon::Line, L"Line: drag from its start to its end. Hold Shift to lock the angle.", NLine, false},
+                                         {UiIcon::Contour, L"Contour: draw a closed shape. The release closes it.", NContour, false},
+                                         {UiIcon::Polygon, L"Polygon: click to add points. Double-click or press Enter to close it.", NPolygon, false},
+                                         {UiIcon::Rect, L"Rectangle: drag from corner to corner. Hold Shift for a square.", NRect, false},
+                                         {UiIcon::RectFill, L"Filled rectangle: drag from corner to corner. Hold Shift for a square.", NRectFill, false},
+                                         {UiIcon::Ellipse, L"Ellipse: drag from corner to corner. Hold Shift for a circle.", NEllipse, false},
+                                         {UiIcon::EllipseFill, L"Filled ellipse: drag from corner to corner. Hold Shift for a circle.", NEllipseFill, false},
+                                         {UiIcon::Diamond, L"Diamond: drag from corner to corner. Hold Shift for equal sides.", NDiamond, false},
+                                         {UiIcon::DiamondFill, L"Filled diamond: drag from corner to corner. Hold Shift for equal sides.", NDiamondFill, false}}),
+                {UiIcon::DatStrings, L"Text: click the map and type. Click a text to change it, drag it to move it.", NText, false}};
     case Mode::Locations:
         return {{UiIcon::Select, L"Select, move and resize locations. Drag on empty ground to make one.", LSelect, true},
                 {UiIcon::Erase, L"Erase: drag over locations to delete them", LErase, false}};
@@ -688,7 +706,7 @@ std::vector<StripItem> stripTools(Mode m) {
 // The key of a strip tool (ID_TOOL_KEY + it): 0 V select, 1 B brush or place, 2 A spray, 3 F fill; (ID_SHAPE_KEY + it - 4)
 // 4 I line, 5 O contour, 6 P polygon, 7 X jumble, 8 E erase, 9 H bridge, 10 J ramp, 11 W magic wand, 12 K lasso,
 // 13 M move, 14 N rectangle (Shift: filled), 16 C ellipse (Shift: filled), 18 Z diamond (Shift: filled), 20 Shift+F paint
-// fog; -1 none.
+// fog, 21 Shift+T text; -1 none.
 int stripToolKey(const StripItem& it) {
     if (it.select) return 0;
     if (it.icon == UiIcon::Spray) return 2;
@@ -711,12 +729,13 @@ int stripToolKey(const StripItem& it) {
     if (it.icon == UiIcon::Diamond) return 18;
     if (it.icon == UiIcon::DiamondFill) return 19;
     if (it.icon == UiIcon::Fog) return 20;
+    if (it.icon == UiIcon::DatStrings) return 21;
     return -1;
 }
 
 // The name of that key, for a tool's tip.
 const wchar_t* stripKeyName(int key) {
-    static const wchar_t* const names[] = {L"V", L"B", L"A", L"F", L"I", L"O", L"P", L"X", L"E", L"H", L"J", L"W", L"K", L"M", L"N", L"Shift+N", L"C", L"Shift+C", L"Z", L"Shift+Z", L"Shift+F"};
+    static const wchar_t* const names[] = {L"V", L"B", L"A", L"F", L"I", L"O", L"P", L"X", L"E", L"H", L"J", L"W", L"K", L"M", L"N", L"Shift+N", L"C", L"Shift+C", L"Z", L"Shift+Z", L"Shift+F", L"Shift+T"};
     return names[key];
 }
 // The key of a strip tool at the end of its tip: " Key: V." (-1: none).

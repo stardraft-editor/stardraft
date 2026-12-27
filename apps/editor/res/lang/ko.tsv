@@ -6496,3 +6496,36 @@ Reset to the game positions	게임의 위치로 되돌리기
 the Files page: game and mod files	파일 페이지: 게임과 모드의 파일
 tick	틱
 Source	출처
+&Notes panel	메모 패널
+&Notes	메모
+Search notes	메모 검색
+Select notes: click or drag a box. Drag them to move them. Double-click a text to change it.	메모 선택: 클릭하거나 상자를 끕니다. 끌어서 옮깁니다. 글을 두 번 클릭하면 바꿀 수 있습니다.
+Brush: draw a line	브러시: 선을 그립니다
+Erase: drag over notes. A line loses the part under the eraser.	지우기: 메모 위로 끕니다. 선은 지우개 아래 부분이 없어집니다.
+Line: drag from its start to its end. Hold Shift to lock the angle.	선: 시작에서 끝까지 끕니다. Shift를 누르면 각도가 고정됩니다.
+Contour: draw a closed shape. The release closes it.	윤곽: 닫힌 모양을 그립니다. 놓으면 닫힙니다.
+Polygon: click to add points. Double-click or press Enter to close it.	다각형: 클릭하여 점을 추가합니다. 두 번 클릭하거나 Enter를 누르면 닫힙니다.
+Rectangle: drag from corner to corner. Hold Shift for a square.	사각형: 모서리에서 모서리로 끕니다. Shift를 누르면 정사각형입니다.
+Ellipse: drag from corner to corner. Hold Shift for a circle.	타원: 모서리에서 모서리로 끕니다. Shift를 누르면 원입니다.
+Filled ellipse: drag from corner to corner. Hold Shift for a circle.	채운 타원: 모서리에서 모서리로 끕니다. Shift를 누르면 원입니다.
+Diamond: drag from corner to corner. Hold Shift for equal sides.	다이아몬드: 모서리에서 모서리로 끕니다. Shift를 누르면 변의 길이가 같습니다.
+Filled diamond: drag from corner to corner. Hold Shift for equal sides.	채운 다이아몬드: 모서리에서 모서리로 끕니다. Shift를 누르면 변의 길이가 같습니다.
+Text: click the map and type. Click a text to change it, drag it to move it.	글: 맵을 클릭하고 입력합니다. 글을 클릭하면 바꾸고, 끌면 옮깁니다.
+New text or change text	새 글 또는 글 바꾸기
+Move text	글 옮기기
+Remove last point	마지막 점 빼기
+Eraser size	지우개 크기
+Thickness	두께
+Take a note's color	메모 색 가져오기
+Text size	글 크기
+Text on a card	카드 위의 글
+Text shadow	글 그림자
+Show notes	메모 표시
+Dark gray	진회색
+Dark red	진빨강
+Dark blue	진파랑
+Dark green	진초록
+How much color is inside a closed shape	닫힌 모양 안의 색 농도
+The height of a text's letters, in map pixels	글자 높이(맵 픽셀)
+The eraser's size, in map pixels (Alt+wheel on the map)	지우개 크기(맵 픽셀, 맵에서 Alt+휠)
+The line's thickness, in map pixels (Alt+wheel on the map)	선 두께(맵 픽셀, 맵에서 Alt+휠)

@@ -99,6 +99,7 @@ public:
     void smoothLine(PointF a, PointF b, draw::Color c, float width = 1.0f, uint8_t alpha = 255) override;
     void smoothFrame(PointF topLeft, float w, float h, draw::Color c, float width = 1.0f, uint8_t alpha = 255) override;
     void smoothArc(PointF topLeft, float w, float h, float startDeg, float sweepDeg, draw::Color c, float width = 1.0f) override;
+    void fillQuads(const PointF* pts, int n, draw::Color fill, uint8_t alpha = 255) override;
     void smoothPolygon(const PointF* pts, int n, draw::Color fill) override;
     void smoothEllipse(PointF topLeft, float w, float h, draw::Color fill) override;
     void ellipse(draw::Rect r, draw::Color fill, draw::Color line) override;

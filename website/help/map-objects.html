@@ -1,9 +1,9 @@
 <h1 id="map-tools">Map tools</h1>
-<p>The Map item of the side bar opens the Map workspace. It has six modes: Terrain, Units, Doodads, Sprites, Locations and Map layers. Select a mode in the mode bar, select an item in its palette, then use a tool on the map. General has the tools that work in more than one mode. For the view, the palettes and the pickers, see <a href="map-view.html">Map view</a>.</p>
+<p>The Map item of the side bar opens the Map workspace. It has seven modes: Terrain, Units, Doodads, Sprites, Locations, Notes and Map layers. Select a mode in the mode bar, select an item in its palette, then use a tool on the map. General has the tools that work in more than one mode. For the view, the palettes and the pickers, see <a href="map-view.html">Map view</a>.</p>
 <h2 id="general">General</h2>
 <p>These tools work in more than one mode. Each mode below links here for them.</p>
 <ul>
-<li><em><a href="symmetry-copies.html">Symmetry</a></em>: each edit also at the mirrored and turned places (Terrain, Units, Doodads, Sprites, Locations).</li>
+<li><em><a href="symmetry-copies.html">Symmetry</a></em>: each edit also at the mirrored and turned places (Terrain, Units, Doodads, Sprites, Locations, Notes).</li>
 <li><em><a href="map-view.html#undo-and-redo">Undo and redo</a></em>: each stroke, placement or edit is one undo step.</li>
 <li><em><a href="map-view.html#pipette">Pipette</a></em> (Alt+click): picks the terrain, tile, unit or doodad under the mouse.</li>
 <li><em><a href="map-view.html#palettes-and-pickers">Palettes and pickers</a></em>: the palette, the quick picker (Q) and the pie palette.</li>
@@ -235,6 +235,32 @@
 </ul>
 <h3 id="location-menu">The location's menu</h3>
 <p>A right click on a location has: Properties (Enter: the name, the edges and the elevations), Rename (F2), Delete, Copy edges (left, top, right and bottom in pixels), Find in triggers (with the number of triggers that use the location), and the six elevations that the location holds (with All elevations). When locations are one over another, Select location here lists them.</p>
+<h2 id="notes">Notes</h2>
+<p>Notes mode (Shift+D) draws over the map: lines, shapes and texts to plan a map before you make its terrain. The notes are saved in the map file. They do not change the terrain, and the game does not show them.</p>
+<p>Tools: Select, Brush, Erase, Line, Contour, Polygon, Rectangle, Ellipse, Diamond and Text. Shared: <em><a href="#copy-paste-and-delete">Copy, paste and delete</a></em>, <em><a href="symmetry-copies.html">Symmetry</a></em>.</p>
+<h3 id="draw-notes">Draw</h3>
+<ul>
+<li>Select a color and a thickness in the Notes panel, then draw with a tool. Fill sets how much of the color is inside a closed shape.</li>
+<li>Polygon: click to add points. Double-click, press Enter or click the first point to close it. A right click removes the last point.</li>
+<li>Hold Shift to lock a line's angle, or to make a square or a circle.</li>
+<li>Alt+wheel changes the thickness. Alt+click takes the color of a note.</li>
+<li>Erase removes the part of a line under it, and each text that it touches.</li>
+<li>With symmetry on, lines, shapes and the eraser repeat at the other places. Texts do not.</li>
+</ul>
+<h3 id="note-texts">Texts</h3>
+<ul>
+<li>Text (Shift+T): click the map and type. Enter makes a new line. Press Esc or click the map when you are done.</li>
+<li>Text on a card puts the text on a card in its color, like a sticky note. Text shadow keeps a text without a card readable on any terrain.</li>
+<li>To change a text, click it with the Text tool, or double-click it with Select. An empty text is deleted.</li>
+</ul>
+<h3 id="change-notes">Move and change</h3>
+<ul>
+<li>With Select, click a note or drag a box. Drag the selected notes, or use the arrow keys, to move them.</li>
+<li>A color, thickness or text option that you change in the panel also changes the selected notes.</li>
+<li>Show notes in the panel, or View &gt; Map content &gt; Notes, hides and shows all the notes.</li>
+<li>In a shared map, everyone sees and can change the notes. A new line shows for the others when you finish it.</li>
+<li>File &gt; Export leaves the notes out of the exported map.</li>
+</ul>
 <h2 id="map-layers">Map layers</h2>
 <p>Map layers shows for a map that has layers. To use layers in other maps, turn on <strong>Options &gt; Program options &gt; Map &gt; Map layers</strong>.</p>
 <p>Map layers mode shows the layers of the map. A layer holds a part of the terrain and the objects, as a layer in a drawing program does. The map that StarCraft reads is always all the layers flattened together. Mode &gt; Layer has the layer commands.</p>

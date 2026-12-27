@@ -22,6 +22,24 @@ std::vector<KeyHint> mapKeyHints(const AppState& app) {
         if (out.size() < 5 && !keys.empty()) out.push_back({keys, what, mod});
     };
     switch (app.mode) {
+    case Mode::Notes:  // (core/notes_tool.inc)
+        if (tool == NSelect) {
+            add(L"Shift+click", L"Add to selection", draw::kShift);
+            if (!gNotes.selected.empty()) add(L"Arrows", L"Move"), add(L"Shift+arrows", L"Move 8 pixels", draw::kShift);
+            break;
+        }
+        if (tool == NText) {
+            add(L"Click", L"New text or change text"), add(L"Drag", L"Move text");
+            break;
+        }
+        if (tool == NLine || tool == NPolygon) add(L"Shift", L"Lock angle", draw::kShift);
+        else if (tool == NRect || tool == NRectFill) add(L"Shift", L"Square", draw::kShift);
+        else if (tool == NEllipse || tool == NEllipseFill) add(L"Shift", L"Circle", draw::kShift);
+        else if (tool == NDiamond || tool == NDiamondFill) add(L"Shift", L"Equal sides", draw::kShift);
+        if (tool == NPolygon) add(L"Enter", L"Close polygon"), add(L"Right-click", L"Remove last point");
+        add(L"Alt+wheel", tool == NErase ? L"Eraser size" : L"Thickness", draw::kAlt);
+        if (tool != NErase) add(L"Alt+click", L"Take a note's color", draw::kAlt);
+        break;
     case Mode::Terrain: {
         const bool tiles = app.terrainRect;  // (Rectangle: tiles; else the terrain brushes)
         if (tool == TMoveSel || tool == TErase) break;

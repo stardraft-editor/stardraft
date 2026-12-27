@@ -810,6 +810,7 @@ bool modeLayerHidden() {
     case Mode::Doodads: return !gLayers.doodads;
     case Mode::Sprites: return !gLayers.sprites;
     case Mode::Locations: return false;  // (Locations mode always shows them)
+    case Mode::Notes: return !gLayers.notes;
     }
     return false;
 }
@@ -825,7 +826,7 @@ void shellMenusChanged();
 int gLayerShows = 0;  // +1 each time a layer shows again (View > Map content): the question asks again after it
 void modeLayerHiddenClick() {
     AppState& app = appState();
-    static int asked[kModeCount] = {-1, -1, -1, -1, -1, -1};  // the gLayerShows of each mode's last question
+    static int asked[kModeCount] = {-1, -1, -1, -1, -1, -1, -1};  // the gLayerShows of each mode's last question
     if (asked[int(app.mode)] == gLayerShows || gSelfTest) return modeLayerHiddenMessage();
     asked[int(app.mode)] = gLayerShows;
     const std::wstring name = kModeNames[int(app.mode)];
@@ -837,6 +838,7 @@ void modeLayerHiddenClick() {
     case Mode::Doodads: gLayers.doodads = true; break;
     case Mode::Sprites: gLayers.sprites = true; break;
     case Mode::Locations: app.showLocations = true; break;
+    case Mode::Notes: gLayers.notes = true; break;
     }
     ++gLayerShows;
     shellMenusChanged();

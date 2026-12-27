@@ -799,8 +799,11 @@ bool NewPageView::mouse(const draw::MouseEvent& e) {
             invalidate();
             return true;
         }
-        if (dragging_ >= 0 && e.kind == draw::MouseKind::Move) {
-            if (hits_[size_t(dragging_)].press) hits_[size_t(dragging_)].press(e.pt);
+        if (!dragKey_.empty() && e.kind == draw::MouseKind::Move) {
+            if (const Hit* h = dragHit()) {
+                const auto press = h->press;  // (a copy: a paint in the call makes the hits again)
+                press(e.pt);
+            }
             invalidate();
             return true;
         }
@@ -860,7 +863,7 @@ bool NewPageView::mouse(const draw::MouseEvent& e) {
         if (e.button != 0) return false;
         // A button on the preview (the zoom): before the preview's own clicks.
         if (const int bi = hitAt(e.pt); bi >= 0 && previewRect.contains(e.pt)) {
-            if (hits_[size_t(bi)].click) hits_[size_t(bi)].click();
+            if (const auto click = hits_[size_t(bi)].click) click();
             invalidate();
             return true;
         }
@@ -919,9 +922,9 @@ bool NewPageView::mouse(const draw::MouseEvent& e) {
                     fh->focus(*this);
                     if (box->hasFocus()) commitBox(id);
                 }
-        Hit& h = hits_[size_t(hi)];
+        const Hit h = hits_[size_t(hi)];  // (a copy: the call can paint the page, which makes the hits again)
         if (h.press) {
-            dragging_ = hi;
+            dragKey_ = h.key;
             if (host()) host()->capture(*this, true);
             h.press(e.pt);
             invalidate();
@@ -974,8 +977,8 @@ bool NewPageView::mouse(const draw::MouseEvent& e) {
             invalidate();
             return true;
         }
-        if (dragging_ >= 0) {
-            dragging_ = -1;
+        if (!dragKey_.empty()) {
+            dragKey_.clear();
             if (host()) host()->capture(*this, false);
             invalidate();
             return true;

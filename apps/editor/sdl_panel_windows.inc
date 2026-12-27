@@ -200,7 +200,7 @@ void shellPanelMenu(int panel, int x, int y, const std::wstring& on) {
     items.push_back(std::move(to));
     if (panelWindows(panel)) item(tr(L"Make floating"), [panel] { shellPanelFloat(panel, true); });
     const Mode m = panel < kModeCount ? Mode(panel) : panel >= kPanelCopy ? panelCopyMode(panel) : Mode::Layers;
-    if (m != Mode::Locations && m != Mode::Layers)
+    if (!modePanelSingle(m))
         item(tr(L"Duplicate"), [panel] {  // (under the panel, in a group of its own)
             const int made = panelCopyMake(panel);
             if (made < 0) return;

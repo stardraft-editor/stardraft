@@ -470,7 +470,7 @@ void rebuildOtherRows(Mode m) {
     int pinned = 0;
     PalettePanel& list = gOther[size_t(m)].list;
     OtherSearchRow& row = gOther[size_t(m)].row;
-    const std::wstring search = m == Mode::Locations || m == Mode::Layers ? std::wstring() : dockedPaletteGet(activeDocKey(), m).search;
+    const std::wstring search = modePanelSingle(m) ? std::wstring() : dockedPaletteGet(activeDocKey(), m).search;
     row.mode = row.catcher.mode = row.ownerCatch.mode = row.sectionCatch.mode = m;
     row.box.setPlaceholder(paletteSearchCue(m));
     if (row.box.text() != search) row.box.setText(search);

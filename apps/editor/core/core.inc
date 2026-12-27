@@ -35,6 +35,7 @@
 #include "panel_state.inc"  // each palette panel's own pick, tools, brush, player, mirrors, Isometric or Rectangle and tiles
 #include "path_overlay.inc"
 #include "area_measure.inc"
+#include "notes_tool.inc"  // Notes: lines, shapes and texts over the terrain
 #include "map_input.inc"
 #include "map_pick.inc"  // Select on the map: a trigger value's location, unit or point by a click on the map (TRG-135)
 #include "tool_hints.inc"  // the key hints at the bottom of the map: what the modifier keys do with the tool that is on
@@ -97,6 +98,7 @@
 #include "sound_lists.inc"
 #include "media_model.inc"  // the project's music tracks and dot images (the Assets workspace), with their undo steps
 #include "views_files.inc"
+#include "views_notes.inc"  // The Notes panel
 #include "views_layers.inc"  // The Layers panel (a prototype)
 #include "views_data_refs.inc"
 #include "views_data_list.inc"

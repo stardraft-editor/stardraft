@@ -152,7 +152,7 @@ inline MainLayout computeLayout(const LayoutInput& in) {
                 int need = tabsRowH + pad + sc(100);
                 if (p < kModeCount) {
                     const Mode m = Mode(p);
-                    const int rows = (m == Mode::Units || m == Mode::Sprites) + (m == Mode::Units || m == Mode::Doodads || m == Mode::Sprites) + (m != Mode::Layers);
+                    const int rows = (m == Mode::Units || m == Mode::Sprites) + (m == Mode::Units || m == Mode::Doodads || m == Mode::Sprites) + !modePanelPlain(m);
                     need += in.toolStripOf(inner, m) + pad + rows * (rowH + pad);
                 }
                 hs[size_t(i)] = own > 0 ? std::max(sc(own), sc(160)) : std::max(room / n, std::min(need, room * 45 / 100)), least[size_t(i)] = sc(160);
@@ -193,7 +193,7 @@ inline MainLayout computeLayout(const LayoutInput& in) {
                 row(out.section, m == Mode::Units || m == Mode::Doodads || m == Mode::Sprites);
                 // The search row: the search (Locations: the filter), the Sort button (Terrain: the pie palette's button in
                 // its place), the View button. The Layer List has none.
-                const bool search = m != Mode::Layers, view = search && m != Mode::Locations;
+                const bool search = !modePanelPlain(m), view = search && m != Mode::Locations;
                 const int btnW = sc(64), viewW = view ? btnW + pad : 0;
                 out.search = S(x, ry, inner - viewW - rowH - pad, rowH, search, search);
                 out.view = S(x + inner - btnW, ry, btnW, rowH, view, view);

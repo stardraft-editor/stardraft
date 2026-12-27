@@ -230,6 +230,7 @@ add_library(stardraft
     src/map_file.cpp
     src/map_protection.cpp
     src/layers.cpp
+    src/map_notes.cpp
     src/game_data.cpp
     src/mpq_files.cpp
     src/creep.cpp
@@ -426,6 +427,8 @@ target_link_libraries(ramp_test PRIVATE stardraft)
 
 add_executable(layers_test tools/tests/layers_test.cpp)  # map layers: the file, moves, merges, flattening
 target_link_libraries(layers_test PRIVATE stardraft)
+add_executable(map_notes_test tools/tests/map_notes_test.cpp)  # map notes: the file, the eraser, fills, undo, resizing
+target_link_libraries(map_notes_test PRIVATE stardraft)
 add_executable(dock_layout_test tools/tests/dock_layout_test.cpp)  # the Map workspace's panels: moves, the settings' text
 target_include_directories(dock_layout_test PRIVATE apps/editor/core)
 
