@@ -290,7 +290,7 @@ std::vector<Act> actsOf(int i, const Block& b) {
     }
     return out;
 }
-int buttonsW() { return scale(5 * stardraft::kit::kIconBox); }
+int buttonsW(const Block& b) { return scale((!b.parts.empty() && b.parts.front().remove ? 6 : 5) * stardraft::kit::kIconBox); }
 
 // The sentence of a block. `at`: its own part of the form (the measure has none).
 int paintSentence(draw::Canvas& c, const Block& b, int step, draw::Rect head, int x, int w, bool dim, bool paint) {
@@ -376,9 +376,10 @@ void paintSteps(draw::Canvas& c, const kitpaint::FormLayout& l, int& y) {
         const bool label = s.kind == Step::Label;
         if (label) endCard(i), card = i, folded = g.folded.count(s.op) != 0;
         else if (folded) continue;
-        const int x = label || card < 0 ? l.x0 : l.x0 + blockrows::listX(), textX = x + blockrows::textX() + (label ? scale(18) : 0), w = std::max(scale(60), right - textX - buttonsW());
+        const int x = label || card < 0 ? l.x0 : l.x0 + blockrows::listX(), textX = x + blockrows::textX() + (label ? scale(18) : 0);
         auto& kept = blockOf(i);
         Block& b = const_cast<Block&>(kept);
+        const int w = std::max(scale(60), right - textX - buttonsW(b));
         if (b.width != w || g.rowsFor != blockrows::lineH() * 1000 + blockrows::pad()) b.width = w, b.height = paintSentence(c, b, i, {x, 0, right, 0}, textX, w, false, false) + 2 * blockrows::pad();
         const draw::Rect head{x, y, right, y + b.height};
         g.rects[size_t(i)] = head;

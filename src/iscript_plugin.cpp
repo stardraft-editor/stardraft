@@ -270,39 +270,62 @@ std::string withPluginPart(const std::string& line, size_t part, const std::stri
     return {};
 }
 
-std::string pluginScaled(const std::string& text, const std::function<std::optional<long long>(const std::string&)>& read) {
-    std::string out, term;
+namespace {
+// The pieces of a formula between the operators `ops`, outside of ( ): each with the operator before it (0: the first). A sign is no operator.
+std::vector<std::pair<char, std::string>> pieces(const std::string& text, std::string_view ops) {
+    std::vector<std::pair<char, std::string>> out{{'\0', ""}};
     int depth = 0;
-    bool factor = false;  // the term is one of a product: "kills * -5"
-    const auto flush = [&] {
-        const size_t from = term.find_first_not_of(" \t"), last = term.find_last_not_of(" \t");
-        if (from != term.npos && !factor) {
-            const std::string one = term.substr(from, last + 1 - from);
-            int open = 0;
-            size_t close = one.npos;  // of its first (
-            for (size_t k = 0; k < one.size() && close == one.npos; ++k)
-                if ((open += (one[k] == '(') - (one[k] == ')')) == 0) close = k;
-            if (one[0] == '(' && close == one.size() - 1) {
-                term = term.substr(0, from) + "(" + pluginScaled(one.substr(1, one.size() - 2), read) + ")" + term.substr(last + 1);
-            } else if (one.find_first_not_of("0123456789. \t*/") == one.npos && one.find("256") == one.npos) {  // ("40*256" is in parts already)
-                const size_t to = std::min(one.find_first_not_of("0123456789."), one.size());
-                if (const auto n = read(one.substr(0, to))) term = term.substr(0, from) + std::to_string(*n) + one.substr(to) + term.substr(last + 1);
-            }
-        }
-        out += term, term.clear();
-    };
+    char last = 0;  // the last character that is no space
     for (const char c : text) {
         depth += (c == '(') - (c == ')');
-        if (depth || (c != '+' && c != '-')) {
-            term += c;
-            continue;
-        }
-        flush();
-        const size_t before = out.find_last_not_of(" \t");
-        factor = before != out.npos && std::string_view("*/%<>&|^").find(out[before]) != std::string_view::npos;
-        out += c;
+        const bool sign = (c == '+' || c == '-') && (!last || std::string_view("+-*/%").find(last) != std::string_view::npos);
+        if (!depth && c != ')' && !sign && ops.find(c) != ops.npos) out.push_back({c, ""});
+        else out.back().second += c;
+        if (c != ' ' && c != '\t') last = c;
     }
-    return flush(), out;
+    return out;
+}
+}  // namespace
+
+std::string pluginScaled(const std::string& text, const std::function<std::optional<long long>(const std::string&)>& read) {
+    if (pieces(text, "<>&|^=").size() > 1) return text;  // (no sum: a shift, bits)
+    int depth = 0;
+    for (size_t k = 0; k < text.size(); ++k) {
+        depth += (text[k] == '(') - (text[k] == ')');
+        if (!depth && k && (text[k - 1] == ' ' || text[k - 1] == ')') && text.compare(k, 8, "default ") == 0) return pluginScaled(text.substr(0, k), read) + "default " + pluginScaled(text.substr(k + 8), read);
+    }
+    std::string out;
+    for (const auto& [op, term] : pieces(text, "+-")) {
+        if (op) out += op;
+        auto factors = pieces(term, "*/%");
+        // One factor of a product has the unit: the first ( ) with a sum in it, else the first number. None when a value of the game is a factor.
+        const auto core = [](const std::string& f) {  // without spaces and sign: where it is
+            const size_t from = f.find_first_not_of(" \t+-"), to = f.find_last_not_of(" \t");
+            return from == f.npos ? std::pair<size_t, size_t>{0, 0} : std::pair<size_t, size_t>{from, to + 1 - from};
+        };
+        int group = -1;
+        bool other = false;
+        for (size_t k = 0; k < factors.size(); ++k) {
+            const auto [from, n] = core(factors[k].second);
+            const std::string f = factors[k].second.substr(from, n);
+            if (f.starts_with('(') && f.ends_with(')')) {
+                if (group < 0 && factors[k].first != '/' && factors[k].first != '%' && pluginScaled(f.substr(1, n - 2), read) != f.substr(1, n - 2)) group = int(k);
+            } else if (f.empty() || f.find_first_not_of("0123456789.") != f.npos || (f == "256" && factors.size() > 1)) {  // ("40*256" is in parts already)
+                other = true;
+            }
+        }
+        if (!other) {
+            std::string& f = factors[size_t(std::max(group, 0))].second;
+            const auto [from, n] = core(f);
+            if (group >= 0) f = f.substr(0, from) + "(" + pluginScaled(f.substr(from + 1, n - 2), read) + ")" + f.substr(from + n);
+            else if (const auto v = read(f.substr(from, n))) f = f.substr(0, from) + std::to_string(*v) + f.substr(from + n);
+        }
+        for (const auto& [by, f] : factors) {
+            if (by) out += by;
+            out += f;
+        }
+    }
+    return out;
 }
 
 std::string pluginNameProblem(const std::string& name) {

@@ -167,11 +167,11 @@ Users: modders (STRATEGY.md, STR-3).
   Add and subtract keep a formula as what is added. Another player or unit of the value changes in both places of the text.
 - SCR-313: A value of a unit has the name and the group that the triggers have for the same value (`triggerField`; Hit points, Stim time left). Hit points, shields and energy show in points, not in the 256 parts of the text.
 - SCR-314: A number of aice can be a formula: the value pop-out takes one, with Insert value, and says while it is typed why aice would not read it. A formula that goes into a longer one gets the ( ) that keep the result. A formula that has no chips of its own shows as text in one chip. What aice does not read is never written.
-  Where a number shows in points or seconds, the numbers that a formula adds or takes away are points or seconds too (`40 + 5`); factors are not.
+  Where a number shows in points or seconds, the numbers that a formula adds or takes away are points or seconds too (`40 + 5`); factors are not (`(40 + 5) * 2` is 90 points).
 - SCR-315: Create unit, Create sprite and Give order have a position from a list (unit's position, target's position, order target, position on map) and a distance from it. A player is "its owner" or a number.
 - SCR-316: The variables of a new unit, sprite or bullet (`with { }`) are lines of its step, each with a remove button; Add variable adds one.
 - SCR-317: A change of a step changes only its own value in the text: the spaces, the comments, the order of the scripts and the line ends of all other lines stay as they are. Only when the code is shared with another script do the steps that change go into a copy with new labels at
-  the end of the text (SCR-73). Code that no animation comes to stays.
+  the end of the text (SCR-73). Code that no animation comes to stays. A change that gives another script a new problem (its variable is gone) is refused with that problem.
 - SCR-318: With aice, a step that no sentence shows (a block in `{ }`, a line that aice does not read) is a step with its text: it can move, be copied, deleted and edited.
 - SCR-82: Below the Graphics of an image, Overlay positions has the points of the overlay files (`.lo?`) that its images.dat entry names, on a
   frame of the image. A drag, a typed number (-128 to 127) or the wheel over a number moves a point, and the eye turns one off: the file then has 127, 127, as the

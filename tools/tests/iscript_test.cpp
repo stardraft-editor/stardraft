@@ -217,6 +217,9 @@ static void pluginLines() {
     };
     check(points("40 + 5") == "10240 + 1280" && points("0.5+kills") == "128+kills" && points("(40 + kills) - 1") == "(10240 + kills) - 256", "the numbers of a formula in points", points("(40 + kills) - 1"));
     check(points("kills * -5") == "kills * -5" && points("40*256") == "40*256" && points("kills * 2 + 1") == "kills * 2 + 256" && points("20 * 2") == "5120 * 2", "but no factors", points("kills * -5"));
+    check(points("256 + 5") == "65536 + 1280" && points("2560 + kills") == "655360 + kills" && points("5 * 256 + 1") == "5 * 256 + 256", "256 as a number of its own", points("256 + 5"));
+    check(points("(40 + 5) * 2") == "(10240 + 1280) * 2" && points("10 + 2 * (40 + kills)") == "2560 + 2 * (10240 + kills)" && points("100 / (2 + 3)") == "25600 / (2 + 3)" && points("-(40 + 5) / 2") == "-(10240 + 1280) / 2", "a sum in a product", points("10 + 2 * (40 + kills)"));
+    check(points("kills << 1 + 1") == "kills << 1 + 1" && points("kills * (1 + 2)") == "kills * (1 + 2)" && points("(unit.target.hitpoints default 40) - 5") == "(unit.target.hitpoints default 10240) - 1280" && points("game.deaths(player, 5) + 1") == "game.deaths(player, 5) + 256", "a shift, a value of the game, a default", points("(unit.target.hitpoints default 40) - 5"));
     const auto sum = iscript::pluginNumber("shots - (kills * 2)", vars), chain = iscript::pluginNumber("shots + 1 + 2", vars);
     check(sum && sum->kind == mod_plugins::ExprPart::Kind::Sum && sum->parts[1].of("shots - (kills * 2)") == "(kills * 2)" && chain && chain->kind != mod_plugins::ExprPart::Kind::Sum, "a formula that is taken away");
     check(part("create_unit 40 5 6 player", 3, "12 +").starts_with("!") && part("create_unit 40 5 6 player", 0, "1 # 2").starts_with("!"), "a value that aice does not read is refused");
@@ -290,6 +293,18 @@ static void pluginSteps() {
         std::vector<iscript::Problem> q;
         s.set(now.script(8), true), t = s, t.remove({t.flow(0)[1].line});
         check(t.text().find("spawns") == std::string::npos && !now.setScript(8, t.text(), true, q) && now.text() == only && !q.empty() && q[0].text.find("spawns") != std::string::npos, "a change that breaks another script is refused", q.empty() ? now.text() : q[0].text);
+    }
+    // Also when the change takes away a problem of its own script; one that shows because a `{` is closed was there before.
+    {
+        const auto script = [](const std::string& id, const std::string& label, const std::string& code) { return "\n.headerstart\nIsId " + id + "\nType 1\nInit " + label + "\nDeath " + label + "\n.headerend\n\n" + label + ":\n" + code + "\twait 1\n\tgoto " + label + "\n"; };
+        const std::string both = script("8", "E", "\tset global spawns = kil\n") + script("9", "F", "\tplayfram spawns\n");
+        iscript::Text now;
+        now.set(both);
+        std::vector<iscript::Problem> q;
+        const std::string without = script("8", "E", "");
+        check(!now.setScript(8, without.substr(1), true, q) && now.text() == both, "one problem less, and another script broken", now.text());
+        const std::string right = script("8", "E", "\tset global spawns = 2\n");
+        check(now.setScript(8, right.substr(1), true, q) && now.text().find("spawns = 2") != std::string::npos, "the problem corrected", q.empty() ? now.text() : q[0].text);
     }
     // A variable that only shared code makes is there for the script that shares it.
     {

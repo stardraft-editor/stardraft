@@ -760,9 +760,31 @@ bool Text::setScript(int id, const std::string& text, bool plugin, std::vector<P
             const std::set<int> r = reach(i);
             others.insert(r.begin(), r.end());
         }
-    const auto sound = [&](const std::string& now) {  // (no problem that the other scripts did not have already)
-        std::vector<Problem> p, was;
-        return compile(now, plugin, file, p) || (!compile(text_, plugin, file, was) && p.size() <= was.size());
+    // What the change breaks in other scripts: the problems that they did not have already. (More of them can also show because the
+    // change closes a `{` that hid the scripts after it: those were there.)
+    const auto broken = [&](const Text& now, std::vector<Problem>& fresh) {
+        std::vector<Problem> was;
+        fresh.clear();
+        if (compile(now.text_, plugin, file, fresh)) return false;
+        if (compile(text_, plugin, file, was)) return true;
+        const size_t before = was.size(), after = fresh.size();
+        std::erase_if(fresh, [&](const Problem& one) {
+            const auto same = std::find_if(was.begin(), was.end(), [&](const Problem& b) { return b.text == one.text; });
+            return same != was.end() && (was.erase(same), true);
+        });
+        const auto scripts = [](const Text& t) { return std::count_if(t.items_.begin(), t.items_.end(), [](const Item& i) { return i.header; }); };
+        if (after > before && scripts(now) <= scripts(*this) + (old < 0)) return true;
+        Variables had, has;
+        readVariables(text_, had), readVariables(now.text_, has);
+        for (const auto& [name, v] : had)
+            if (!has.count(name))
+                for (const Problem& one : fresh)
+                    if (one.text.find(name) != one.text.npos) return true;
+        return false;
+    };
+    const auto sound = [&](const Text& now) {
+        std::vector<Problem> fresh;
+        return !broken(now, fresh);
     };
     // A change of code that is this script's alone: in its place.
     if (old >= 0) {
@@ -774,7 +796,7 @@ bool Text::setScript(int id, const std::string& text, bool plugin, std::vector<P
             Text now;
             now.set(std::move(*s));
             if (now.has(id) && linesOf(now.script(id)) == n.lines_)
-                if (sound(now.text_)) return *this = std::move(now), true;
+                if (sound(now)) return *this = std::move(now), true;
         }
     }
     // The new code that is the others' as it is stays theirs: the same words, going on to such code too.
@@ -894,7 +916,7 @@ bool Text::setScript(int id, const std::string& text, bool plugin, std::vector<P
             if (!tail.empty()) before2[int(lines_.size())] += tail;
             Text now;
             now.set(spliced(text_, before2, gone2));
-            if (now.has(id) && sound(now.text_)) return *this = std::move(now), true;
+            if (now.has(id) && sound(now)) return *this = std::move(now), true;
         }
     }
     std::string add;
@@ -956,12 +978,7 @@ bool Text::setScript(int id, const std::string& text, bool plugin, std::vector<P
     Text now;
     now.set(std::move(s));
     // (too large together with the others; a text of aice that had a problem before keeps it)
-    if (std::vector<Problem> p, before2; !compile(now.text_, plugin, file, p) && (!plugin || compile(text_, plugin, file, before2) || p.size() > before2.size())) {
-        // (only what is new, when there is more than before)
-        std::vector<Problem> fresh;
-        for (const Problem& one : p)
-            if (std::none_of(before2.begin(), before2.end(), [&](const Problem& b) { return b.text == one.text; })) fresh.push_back(one);
-        if (!fresh.empty()) p = std::move(fresh);
+    if (std::vector<Problem> p; plugin ? broken(now, p) : !compile(now.text_, plugin, file, p)) {
         for (Problem& one : p)
             if (one.line) one.text = "in the file of all scripts, line " + std::to_string(one.line) + ": " + one.text, one.line = 0;
         problems = std::move(p);
