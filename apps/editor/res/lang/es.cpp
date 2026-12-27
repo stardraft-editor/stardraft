@@ -6109,7 +6109,7 @@ constexpr UiText kRows[] = {
     {L"Item number\u2026", L"N\u00FAmero del elemento\u2026"},
     {L"list", L"lista"},
     {L"constant", L"constante"},
-    {L"flag", L"s\u00ED o no"},
+    {L"flag", L"marca"},
     {L"New local variable", L"Nueva variable local"},
     {L"Use only letters, digits and _ in a variable's name", L"Usa solo letras, d\u00EDgitos y _ en el nombre de una variable"},
     {L"Save as new map", L"Guardar como mapa nuevo"},

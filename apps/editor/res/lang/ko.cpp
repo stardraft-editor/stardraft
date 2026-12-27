@@ -6124,7 +6124,7 @@ constexpr UiText kRows[] = {
     {L"Item number\u2026", L"\uD56D\uBAA9 \uBC88\uD638\u2026"},
     {L"list", L"\uBAA9\uB85D"},
     {L"constant", L"\uC0C1\uC218"},
-    {L"flag", L"\uC608/\uC544\uB2C8\uC694"},
+    {L"flag", L"\uD50C\uB798\uADF8"},
     {L"New local variable", L"\uC0C8 \uC9C0\uC5ED \uBCC0\uC218"},
     {L"Use only letters, digits and _ in a variable's name", L"\uBCC0\uC218 \uC774\uB984\uC5D0\uB294 \uBB38\uC790, \uC22B\uC790, _\uB9CC \uC0AC\uC6A9\uD558\uC138\uC694"},
     {L"Save as new map", L"\uC0C8 \uB9F5\uC73C\uB85C \uC800\uC7A5"},

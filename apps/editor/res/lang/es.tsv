@@ -6114,7 +6114,7 @@ Which player…	Qué jugador…
 Item number…	Número del elemento…
 list	lista
 constant	constante
-flag	sí o no
+flag	marca
 New local variable	Nueva variable local
 Use only letters, digits and _ in a variable's name	Usa solo letras, dígitos y _ en el nombre de una variable
 Save as new map	Guardar como mapa nuevo
