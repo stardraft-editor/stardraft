@@ -80,7 +80,7 @@ constexpr UiText kRows[] = {
     {L"StarCraft folder", L"Dossier de StarCraft"},
     {L"The new folder applies after a restart:", L"Le nouveau dossier s'applique apr\u00E8s un red\u00E9marrage:"},
     {L"To use it now, restart StarDraft 2.", L"Pour l'utiliser maintenant, red\u00E9marrez StarDraft 2."},
-    {L"Start", L"Accueil"},
+    {L"Start", L"D\u00E9marrage"},
     {L"Untitled ", L"Sans titre "},
     {L" (project)", L" (projet)"},
     {L" (map)", L" (carte)"},
