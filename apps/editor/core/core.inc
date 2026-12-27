@@ -73,6 +73,7 @@
 #include "data_wires.inc"  // the wireframes of a mod
 #include "data_scripts.inc"  // the animation scripts of a mod
 #include "data_overlays.inc"  // the overlay positions of a mod
+#include "data_interface.inc"  // the cursors, the resource icons and the player colors of a mod
 #include "data_pictures.inc"  // the Data pictures' model: the game's images, the image player, the timeline, the portraits
 #include "pathing_layer.inc"  // View > Display > Pathing, Scenario > Check pathing (the game's regions, the nooks and crannies)
 #include "terrain_flags_layer.inc"  // View > Display > Terrain flags (walkable, height, blocks view, buildable)

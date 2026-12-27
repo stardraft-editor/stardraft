@@ -16,6 +16,7 @@ struct DataTabMetrics {
 // The layout: whether the icons show, and each tab's box (left and right edges, in order).
 struct DataTabLayout {
     bool showIcons = true;
+    int pad = 0;  // the padding that the tabs have (less in a narrow window)
     std::vector<std::pair<int, int>> boxes;  // (left, right) per tab
 };
 
@@ -26,10 +27,16 @@ DataTabLayout dataTabLayout(const std::vector<int>& tabs, int width, const DataT
     for (const int w : tabs) names += w + m.pad + m.gap;
     const int room = width - m.reserved, icons = int(tabs.size()) * m.iconRoom;
     if (names + icons > room) out.showIcons = false;
+    out.pad = m.pad;
+    // Too narrow for the names too: less padding, then the names cut short, so that no tab is under what follows them.
+    const int n = std::max(1, int(tabs.size())), over = names + m.startX - room, least = m.pad * 2 / 5;
+    if (over > 0) out.pad = std::max(least, m.pad - (over + n - 1) / n);
+    const int rest = room - m.startX - n * (out.pad + m.gap), text = names - n * (m.pad + m.gap);
     int x = m.startX;
-    for (const int w : tabs) {
+    for (int w : tabs) {
+        if (over > 0 && text > rest && text > 0) w = int(int64_t(w) * std::max(0, rest) / text);
         const int iw = out.showIcons ? m.iconW : 0;
-        const int right = x + iw + w + m.pad;
+        const int right = x + iw + w + out.pad;
         out.boxes.push_back({x, right});
         x = right + m.gap;
     }

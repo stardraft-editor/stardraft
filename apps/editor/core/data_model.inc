@@ -44,7 +44,7 @@ struct DataExtrasModel {
     std::string textWhy;    // the same for its texts (the Strings tab)
     stardraft::iscript::ModScripts scripts;  // a mod's animation scripts (data_scripts.inc)
     std::string scriptsWhy;
-    // The overlay files that changed here, and what the mod has of them (empty: the game's shows; data_overlays.inc).
+    // The overlay files that changed here, and what the mod has of them (empty: the game's shows; data_overlays.inc). The files of data_interface.inc too.
     std::map<std::string, Bytes> overlays, overlaysStored;
 };
 enum { kExtraStrings, kExtraButtons, kExtraReqs, kExtraLooks, kExtraScripts, kExtraOverlays, kExtraKinds };  // (the last two: a mod's only)
@@ -71,6 +71,16 @@ const std::set<int>& dataWiresChanged();
 int dataWiresChangedCount();
 std::wstring dataWireName(int frame);
 void dataWireCopy(int from);
+int interfaceTab();
+int colorsTab();
+int dataInterfaceCount();  // (core/data_interface.inc, and these)
+int dataInterfaceChangedCount();
+bool dataInterfaceEntryChanged(int entry);
+std::wstring dataInterfaceName(int entry);
+void dataInterfaceChangedFiles();
+int dataColorCount();
+const stardraft::PlayerColors& dataColors();
+std::wstring dataColorName(int color);
 
 DatTable* curTable() { return datTable(dataState().datTab); }
 
@@ -81,6 +91,8 @@ int datTabOf(const std::string& dat) {
     if (dat == "iscript") return dataState().mod ? scriptsTab() : -1;
     if (dat == "icons") return dataState().mod ? iconsTab() : -1;
     if (dat == "wireframes") return dataState().mod ? wiresTab() : -1;
+    if (dat == "interface") return dataState().mod ? interfaceTab() : -1;
+    if (dat == "colors") return dataState().mod ? colorsTab() : -1;
     for (size_t i = 0; i < all.size(); ++i)
         if (all[i].name == dat) return int(i);
     return -1;
@@ -100,7 +112,9 @@ int buttonsTab() { return datTabCount() + 1; }
 int scriptsTab() { return datTabCount() + 2; }  // (a mod's only: core/data_scripts.inc)
 int iconsTab() { return datTabCount() + 3; }    // (a mod's only: the command icons, core/data_art.inc)
 int wiresTab() { return datTabCount() + 4; }    // (a mod's only: the wireframes, core/data_wires.inc)
-int dataTabCount() { return datTabCount() + (dataState().mod ? 5 : 2); }
+int interfaceTab() { return datTabCount() + 5; }  // (a mod's only: the cursors and the resource icons, core/data_interface.inc)
+int colorsTab() { return datTabCount() + 6; }   // (a mod's only: the player colors)
+int dataTabCount() { return datTabCount() + (dataState().mod ? 7 : 2); }
 bool extraTab(int tab) { return tab >= datTabCount(); }
 
 fs::path extrasFile(const EudProject& pr, int k) {
@@ -162,11 +176,12 @@ bool extrasStore(int k, std::string& err) {
         if (k == kExtraOverlays) {
             const stardraft::ModFolderFiles files(shellState().data, d.mod->folder());
             for (const auto& [name, b] : dataExtras().overlays) {
-                Bytes& stored = dataExtras().overlaysStored[name];
-                if (stored == b) continue;
-                if (b.empty() ? files.reset(name, err) : files.write(name, b, err)) stored = b;
-                else overlays = false;
+                const auto [stored, fresh] = dataExtras().overlaysStored.try_emplace(name);  // (fresh: a step back to a file that is not here any more)
+                if (!fresh && stored->second == b) continue;
+                if (b.empty() ? files.reset(name, err) : files.write(name, b, err)) stored->second = b;
+                else overlays = false, dataExtras().overlaysStored.erase(stored);
             }
+            dataInterfaceChangedFiles();
         }
         if (k == kExtraOverlays ? overlays : k == kExtraScripts ? dataExtras().scripts.save(err)
             : k == kExtraStrings ? !dataExtras().strings.mod() || d.mod->saveTexts(dataExtras().strings, err, &shellState().data)
@@ -387,7 +402,7 @@ bool dataLoadFailed() {
 }
 
 std::string dataTabName(int tab) {
-    return tab == stringsTab() ? "strings" : tab == buttonsTab() ? "buttons" : tab == scriptsTab() ? "iscript" : tab == iconsTab() ? "icons" : tab == wiresTab() ? "wireframes" : tab >= 0 && tab < datTabCount() ? DatSchema::all()[size_t(tab)].name : "";
+    return tab == stringsTab() ? "strings" : tab == buttonsTab() ? "buttons" : tab == scriptsTab() ? "iscript" : tab == iconsTab() ? "icons" : tab == wiresTab() ? "wireframes" : tab == interfaceTab() ? "interface" : tab == colorsTab() ? "colors" : tab >= 0 && tab < datTabCount() ? DatSchema::all()[size_t(tab)].name : "";
 }
 
 void dataLoadForProject();
@@ -474,6 +489,8 @@ std::wstring tabTitle(int tab) {
     if (tab == scriptsTab()) return L"IScript";
     if (tab == iconsTab()) return L"Icons";
     if (tab == wiresTab()) return L"Wireframes";
+    if (tab == interfaceTab()) return L"Interface";
+    if (tab == colorsTab()) return L"Colors";
     return tab >= 0 && tab < datTabCount() ? datTitle(DatSchema::all()[size_t(tab)].name) : L"";
 }
 // A tab's icon (the Data group of the UI icons).
@@ -490,6 +507,8 @@ UiIcon tabIcon(int tab) {
     if (tab == buttonsTab()) return UiIcon::DatButtons;
     if (tab == iconsTab()) return UiIcon::Grid;
     if (tab == wiresTab()) return UiIcon::Fit;
+    if (tab == interfaceTab()) return UiIcon::Select;
+    if (tab == colorsTab()) return UiIcon::Fill;
     return tab >= 0 && tab < datTabCount() ? datIcon(DatSchema::all()[size_t(tab)].name) : UiIcon::Data;
 }
 bool dataScriptsOn();  // (core/data_scripts.inc, and these)
@@ -502,6 +521,8 @@ int tabEntries(int tab) {
     if (tab == scriptsTab()) return dataScriptsOn() ? dataExtras().scripts.text().freeId() : 0;  // (some numbers have no script: dataListShown leaves them out)
     if (tab == iconsTab()) return dataArtOn() ? dataIconCount() : 0;
     if (tab == wiresTab()) return dataArtOn() ? dataWireCount() : 0;
+    if (tab == interfaceTab()) return dataArtOn() ? dataInterfaceCount() : 0;
+    if (tab == colorsTab()) return dataColorCount();
     return tab >= 0 && tab < datTabCount() ? datEntries(DatSchema::all()[size_t(tab)].name) : 0;
 }
 int tabFirstEntry(int tab) { return tab == stringsTab() ? 1 : 0; }
@@ -511,6 +532,12 @@ int tabChangedCount(int tab) {
     if (tab == scriptsTab()) return int(dataScriptsChanged().size());
     if (tab == iconsTab()) return int(dataIconsChanged().size());
     if (tab == wiresTab()) return dataArtOn() ? dataWiresChangedCount() : 0;
+    if (tab == interfaceTab()) return dataInterfaceChangedCount();
+    if (tab == colorsTab()) {
+        int n = 0;
+        for (int c = dataColorCount() - 1; c >= 0; --c) n += dataColors().changed(c);
+        return n;
+    }
     const DatTable* t = datTable(tab);
     return t ? t->changedCount() : 0;
 }
@@ -621,6 +648,8 @@ bool tabEntryChanged(int tab, int e) {
     if (tab == scriptsTab()) return dataScriptsChanged().count(e) > 0;
     if (tab == iconsTab()) return dataIconsChanged().count(e) > 0;
     if (tab == wiresTab()) return dataWiresChanged().count(e) > 0;
+    if (tab == interfaceTab()) return dataInterfaceEntryChanged(e);
+    if (tab == colorsTab()) return e < dataColorCount() && dataColors().changed(e);
     const DatTable* t = datTable(tab);
     bool req = false;
     if (t) {
@@ -636,6 +665,8 @@ std::wstring tabEntryName(int tab, int e) {
     if (tab == scriptsTab()) return dataScriptName(e);
     if (tab == iconsTab()) return dataIconName(e);
     if (tab == wiresTab()) return dataWireName(e);
+    if (tab == interfaceTab()) return dataInterfaceName(e);
+    if (tab == colorsTab()) return dataColorName(e);
     const DatTable* t = datTable(tab);
     return t ? datEntryName(t->schema().name, e) : L"";
 }
@@ -1071,6 +1102,7 @@ bool dataApplyUndo(bool redo, DataEditStep& s, std::string& err) {
 
 // Whether the open .dat file of a mod can take a new entry (a classic one is extended first).
 bool dataCanAddEntry() {
+    if (dataState().datTab == interfaceTab() || dataState().datTab == colorsTab()) return false;
     if (dataState().mod && extraTab(dataState().datTab)) return tabEntries(dataState().datTab) > 0;
     const DatTable* t = dataState().mod ? curTable() : nullptr;
     return t && t->schema().name != "portdata";

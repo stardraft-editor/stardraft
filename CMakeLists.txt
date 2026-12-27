@@ -266,7 +266,7 @@ add_library(stardraft
     src/game_mod.cpp src/mod_text.cpp src/anim_file.cpp src/mod_art.cpp src/mod_files.cpp src/mod_languages.cpp src/mod_campaign.cpp src/mod_changes.cpp src/mission_story.cpp src/mission_choices.cpp src/ui_screen.cpp src/firegraft.cpp src/dat_extended.cpp src/mod_loader.cpp src/mod_plugins.cpp src/iscript.cpp src/mod_data.cpp src/sfx_list.cpp
     src/dat_preview.cpp
     src/dat_extras.cpp
-    src/wireframes.cpp src/mod_wires.cpp
+    src/wireframes.cpp src/mod_wires.cpp src/mod_interface.cpp
     src/trigger_timers.cpp
     src/triggers.cpp
     src/editor.cpp
@@ -479,6 +479,8 @@ add_executable(anim_file_test tools/tests/anim_file_test.cpp)
 target_link_libraries(anim_file_test PRIVATE stardraft)
 add_executable(mod_wires_test tools/tests/mod_wires_test.cpp)
 target_link_libraries(mod_wires_test PRIVATE stardraft)
+add_executable(mod_interface_test tools/tests/mod_interface_test.cpp)
+target_link_libraries(mod_interface_test PRIVATE stardraft)
 add_executable(iscript_test tools/tests/iscript_test.cpp)
 target_link_libraries(iscript_test PRIVATE stardraft)
 add_executable(mod_files_test tools/tests/mod_files_test.cpp)

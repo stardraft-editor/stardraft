@@ -177,11 +177,17 @@ void sdlDataSaved() { dataSaved(); }
 // --- The entries' pictures: the palette's pictures (sdl_pictures.inc) as images for the core's views ------------------
 
 draw::Bitmap* sdlWirePicture(stardraft::WireKind kind, int frame, bool shields = false, int size = 0);  // (sdl_data_wires.inc)
+draw::Bitmap* sdlInterfacePicture(int entry, int frame, int size);  // (sdl_data_interface.inc; -1: its first frame)
+draw::Bitmap* sdlColorPicture(int color);
 draw::Image sdlDataImage(DataPicture p) {
     if (p.kind == DataPicture::None || !gDevice) return {};
     if (p.kind == DataPicture::Wireframe) {
         draw::Bitmap* wire = sdlWirePicture(gDataWires.kind, p.value);
         return wire && wire->width() > 0 ? kit_sdl::imageOfBitmap(gDevice, *wire) : draw::Image{};
+    }
+    if (p.kind == DataPicture::Interface || p.kind == DataPicture::Color) {
+        draw::Bitmap* b = p.kind == DataPicture::Color ? sdlColorPicture(p.value) : sdlInterfacePicture(p.value, -1, 2);
+        return b && b->width() > 0 ? kit_sdl::imageOfBitmap(gDevice, *b) : draw::Image{};
     }
     if (p.kind == DataPicture::Unit && gSdlDataState.mod && p.value < 228 && dataModIcon(p.value)) p.kind = DataPicture::IconFrame;  // (a mod's own icon of the unit)
     draw::Bitmap* b = paletteBitmap(Mode::Units, p.value, gState.playerOwner, p.kind == DataPicture::IconFrame);
@@ -713,6 +719,8 @@ public:
         if (d.mod && d.datTab == scriptsTab()) return widen(gSdlDataExtras.scriptsWhy);
         if (d.mod && d.datTab == iconsTab()) return tr(L"Icons need StarCraft: Remastered.");
         if (d.mod && d.datTab == wiresTab()) return tr(L"Wireframes need StarCraft: Remastered.");
+        if (d.mod && d.datTab == interfaceTab()) return tr(L"Cursors and icons need StarCraft: Remastered.");
+        if (d.mod && d.datTab == colorsTab()) return dataArtOn() ? tr(L"Could not read the colors: ") + widen(gDataInterface.colorsWhy) : std::wstring(tr(L"Colors need StarCraft: Remastered."));
         if (d.mod && d.datTab < int(d.notLoaded.size())) return widen(d.notLoaded[size_t(d.datTab)]);
         if (d.project) return L"Could not read the .dat file of the game";
         return L"To edit .dat files, use an EUD project.\r\n\r\nFile > Project > Convert map to project makes one. File > Project > Open project opens one.";

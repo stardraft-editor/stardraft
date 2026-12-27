@@ -24,6 +24,7 @@ std::string dataTabKey(int tab) {
     if (tab == scriptsTab()) return "iscript";
     if (tab == iconsTab()) return "icons";
     if (tab == wiresTab()) return "wireframes";
+    if (tab == interfaceTab() || tab == colorsTab()) return dataTabName(tab);
     return tab >= 0 && tab < int(all.size()) ? all[size_t(tab)].name : tab == int(all.size()) ? "strings" : "buttons";
 }
 std::vector<int>& dataPins(int tab) {
@@ -262,7 +263,10 @@ void dataPasteEntry(int u) {
 }
 
 // Every entry that the menu of `u` acts on (dataMenuEntries), in one undo step.
+bool dataInterfaceResetEntries(const std::vector<int>& entries);  // (core/data_interface.inc, and the next one)
+bool dataInterfaceResets(int entry);
 void dataResetEntry(int u) {
+    if (dataInterfaceResetEntries(dataMenuEntries(u))) return dataPanesChanged();
     DatTable* t = curTable();
     if (!t) return;
     const std::vector<int> es = dataMenuEntries(u);
@@ -287,6 +291,10 @@ MenuModel dataEntryMenuModel(int u) {
     if (dataState().mod && extraTab(dataState().datTab)) {  // (a mod's button sets and strings: as many as it needs)
         MenuItem it;
         it.id = 8, it.label = tr(L"&Duplicate as new entry"), it.grayed = !dataCanAddEntry();
+        if (dataState().datTab == interfaceTab() || dataState().datTab == colorsTab()) {
+            const std::vector<int> all = dataMenuEntries(u);
+            it.id = 3, it.label = tr(L"&Reset"), it.grayed = std::none_of(all.begin(), all.end(), dataInterfaceResets);
+        }
         m.push_back(std::move(it));
         return m;
     }
@@ -394,8 +402,8 @@ void dataFieldMenuPick(const DatField& f, int pick) {
 // What picture an entry has; each program makes it from the game's art (the Windows program's unitPaletteBitmap, the
 // SDL program's paletteBitmap).
 struct DataPicture {
-    enum Kind { None, Unit, IconFrame, Wireframe } kind = None;
-    int value = 0;  // the unit, or the command icon's frame, or the wireframe's (of the set that the Wireframes tab shows)
+    enum Kind { None, Unit, IconFrame, Wireframe, Interface, Color } kind = None;
+    int value = 0;  // the unit, or the command icon's frame, or the wireframe's (of the set that the Wireframes tab shows), or the entry of the Interface or Colors tab
 };
 // An entry's picture: units their command icon (or sprite); weapons, upgrades and tech their Icon field; orders their
 // Highlight icon. The rest have none.
@@ -468,6 +476,8 @@ DataPicture dataTabEntryPicture(int tab, int e) {
     if (tab == stringsTab()) return {};
     if (tab == iconsTab()) return {DataPicture::IconFrame, e};
     if (tab == wiresTab()) return {DataPicture::Wireframe, e};
+    if (tab == interfaceTab()) return {DataPicture::Interface, e};
+    if (tab == colorsTab()) return {DataPicture::Color, e};
     if (tab == scriptsTab()) return dataScriptImagesOf(e).empty() ? DataPicture{} : dataEntryPicture(datTabOf("images"), dataScriptImagesOf(e)[0]);
     if (tab == buttonsTab()) return buttonSetUnit(e) >= 0 ? dataEntryPicture(datTabOf("units"), buttonSetUnit(e)) : DataPicture{};
     return dataEntryPicture(tab, e);

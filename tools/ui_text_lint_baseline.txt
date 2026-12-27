@@ -5,6 +5,7 @@ term:pick | src/data/trigger_blocks.inc | 'Picks a whole number in the range. Th
 dash | apps/editor/main_sdl.cpp | 'Amount   0–100' | the sample title of a snapshot (--dialog valuepop:number), not a UI text
 range | apps/editor/main_sdl.cpp | 'Amount   0–100' | the sample title of a snapshot (--dialog valuepop:number), not a UI text
 title-case | apps/editor/core/views_mod_screens.inc | 'Open in Files' | Files is the name of the workspace
+title-case | apps/editor/sdl_data_interface.inc | 'Open in Files' | Files is the name of the workspace
 title-case | apps/editor/core/views_mod_screens.inc | 'Open in Campaign' | Campaign is the name of the workspace
 title-case | apps/editor/core/views_ai_scripts.inc | 'Open in Data' | Data is the name of the workspace
 title-case | apps/editor/core/views_mod_settings.inc | 'Open in Data' | Data is the name of the workspace

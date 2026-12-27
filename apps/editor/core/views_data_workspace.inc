@@ -86,7 +86,7 @@ void DataTabsView::paint(draw::Canvas& c) {
             c.ellipse({cx - rr, cy - rr, cx + rr, cy + rr}, kGood, draw::kNone);
         }
         if (icon >= 0) c.icon({r.left + scale(10), r.top, r.left + scale(10) + scale(16), r.bottom}, icon, on ? kAccent : hot ? kText : kDim, scale(16));
-        c.text({r.left + scale(10) + iw, r.top, r.right, r.bottom}, name, on ? kAccent : hot ? kText : kDim, draw::kMiddle);
+        c.text({r.left + scale(10) * layout.pad / metrics.pad + iw, r.top, r.right, r.bottom}, name, on ? kAccent : hot ? kText : kDim, draw::kMiddle | draw::kEllipsis);
         boxes_.push_back(r);
     }
     for (int k = 0; k < 2; ++k) {

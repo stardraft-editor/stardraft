@@ -226,23 +226,24 @@ public:
     };
     ModTilePick(std::vector<Tile> tiles, const std::string& current, bool sd) : tiles_(std::move(tiles)), current_(modFileLower(current)), sd_(sd) {
         colors_ = !tiles_.empty() && tiles_[0].color >= 0;
+        if (colors_ && tiles_.size() > 64) cols_ = 16;  // (all colors of the palette, small)
         for (size_t i = 0; i < tiles_.size(); ++i)
             if (!tiles_[i].browse && modFileLower(tiles_[i].value) == current_) sel_ = int(i);
         bar_.onScroll = [this](int p) { top_ = p, invalidate(); };
         add(bar_, {0, 0, 0, 0});
     }
     bool focusable() const override { return true; }
-    draw::Point outerSize() const { return {2 + 2 * pad() + kCols * tileW() + scale(stardraft::kit::kScrollBarW), 2 + 2 * pad() + std::min(rows(), shownRows()) * tileH()}; }
+    draw::Point outerSize() const { return {2 + 2 * pad() + cols_ * tileW() + scale(stardraft::kit::kScrollBarW), 2 + 2 * pad() + std::min(rows(), shownRows()) * tileH()}; }
     const Tile* picked() const { return picked_ >= 0 ? &tiles_[size_t(picked_)] : nullptr; }
     void paint(draw::Canvas& c) override {
         c.fill({0, 0, width(), height()}, kBg);
         page_ = std::max(1, (height() - 2 * pad()) / tileH());
-        if (std::exchange(reveal_, false)) top_ = std::clamp(top_, sel_ / kCols - page_ + 1, sel_ / kCols);
+        if (std::exchange(reveal_, false)) top_ = std::clamp(top_, sel_ / cols_ - page_ + 1, sel_ / cols_);
         top_ = std::clamp(top_, 0, std::max(0, rows() - page_));
         bar_.setVisible(rows() > page_), bar_.setFrame({width() - scale(stardraft::kit::kScrollBarW), 0, width(), height()}), bar_.setRange(rows(), page_), bar_.setPos(top_);
-        for (int i = top_ * kCols; i < int(tiles_.size()) && i < (top_ + page_) * kCols; ++i) {
+        for (int i = top_ * cols_; i < int(tiles_.size()) && i < (top_ + page_) * cols_; ++i) {
             const Tile& t = tiles_[size_t(i)];
-            const draw::Rect r = at(i), p{r.left + scale(4), r.top + scale(4), r.right - scale(4), r.bottom - scale(colors_ ? 4 : 24)};
+            const draw::Rect r = at(i), p{r.left + scale(gap()), r.top + scale(gap()), r.right - scale(gap()), r.bottom - scale(colors_ ? gap() : 24)};
             kitpaint::drawListRow(c, r, i == sel_, r.contains(mouse_));
             if (t.browse) {
                 kitpaint::drawBox(c, p, kCtlDown, kBorder);
@@ -272,13 +273,13 @@ public:
             return true;
         }
         if (e.kind == draw::MouseKind::Down && e.button == 0)
-            for (int i = top_ * kCols; i < int(tiles_.size()) && i < (top_ + page_) * kCols; ++i)
+            for (int i = top_ * cols_; i < int(tiles_.size()) && i < (top_ + page_) * cols_; ++i)
                 if (at(i).contains(e.pt)) down_ = sel_ = i;
         return invalidate(), true;
     }
     bool key(const draw::KeyEvent& e) override {
         if (!e.down) return false;
-        const int by = e.key == draw::Key::Left ? -1 : e.key == draw::Key::Right ? 1 : e.key == draw::Key::Up ? -kCols : e.key == draw::Key::Down ? kCols : 0;
+        const int by = e.key == draw::Key::Left ? -1 : e.key == draw::Key::Right ? 1 : e.key == draw::Key::Up ? -cols_ : e.key == draw::Key::Down ? cols_ : 0;
         if (e.key == draw::Key::Enter && sel_ >= 0) return finish(sel_), true;
         if (!by) return false;
         if (const int to = sel_ + by; to >= 0 && to < int(tiles_.size())) sel_ = to;
@@ -287,20 +288,21 @@ public:
     draw::Cursor cursor(draw::Point) override { return draw::Cursor::Hand; }
 
 private:
-    static constexpr int kCols = 4;
+    int cols_ = 4;
     std::vector<Tile> tiles_;
     std::string current_;
     stardraft::kit::ScrollBar bar_;
     draw::Point mouse_{-1, -1};
     int sel_ = 0, top_ = 0, page_ = 1, picked_ = -1, down_ = -1;
     bool sd_ = false, colors_ = false, reveal_ = true;
+    int gap() const { return cols_ > 4 ? 2 : 4; }
     static int pad() { return scale(6); }
-    int tileW() const { return scale(colors_ ? 92 : 148); }
-    int tileH() const { return colors_ ? scale(44) : (tileW() - scale(8)) * 3 / 4 + scale(28); }
-    int shownRows() const { return colors_ ? 6 : 3; }
-    int rows() const { return (int(tiles_.size()) + kCols - 1) / kCols; }
+    int tileW() const { return scale(cols_ > 4 ? 28 : colors_ ? 92 : 148); }
+    int tileH() const { return cols_ > 4 ? scale(28) : colors_ ? scale(44) : (tileW() - scale(8)) * 3 / 4 + scale(28); }
+    int shownRows() const { return cols_ > 4 ? 12 : colors_ ? 6 : 3; }
+    int rows() const { return (int(tiles_.size()) + cols_ - 1) / cols_; }
     draw::Rect at(int i) const {
-        const int x = pad() + i % kCols * tileW(), y = pad() + (i / kCols - top_) * tileH();
+        const int x = pad() + i % cols_ * tileW(), y = pad() + (i / cols_ - top_) * tileH();
         return {x, y, x + tileW(), y + tileH()};
     }
     void finish(int i) { picked_ = i, shellClosePopout(*this); }
