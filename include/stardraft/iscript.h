@@ -99,6 +99,8 @@ std::optional<mod_plugins::ExprPart> pluginCondition(const std::string& text, co
 std::optional<mod_plugins::ExprPart> pluginNumber(const std::string& text, const Variables& vars);
 std::string pluginConditionProblem(const std::string& text, const Variables& vars);  // (empty: none)
 std::string pluginNumberProblem(const std::string& text, const Variables& vars);
+// A formula typed where a number shows in points or seconds: the numbers that are added or taken away, as the text has them (`read`).
+std::string pluginScaled(const std::string& text, const std::function<std::optional<long long>(const std::string&)>& read);
 // `text` names a unit that can be gone: a value of it needs `default`.
 bool pluginOptional(const std::string& text, const Variables& vars);
 bool pluginWritable(const std::string& place);  // `set` changes it in the game (some values it only reads)

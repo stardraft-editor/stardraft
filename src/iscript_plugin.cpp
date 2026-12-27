@@ -246,7 +246,10 @@ std::string withPluginPart(const std::string& line, size_t part, const std::stri
         const auto put = [&](size_t k, const std::string& text, bool brackets) {
             const PluginPart& p = was.parts[k];
             std::string s = brackets && !(text.starts_with('(') && bare(text).size() < text.size()) ? "(" + text + ")" : text;
-            if (p.from == p.to && !s.empty() && p.from < line.size()) s += " ";  // (a storage that was not there)
+            if (p.from == p.to && !s.empty()) {  // (a storage or a text that was not there)
+                if (p.from < line.size() && line[p.from] != ' ' && line[p.from] != '\t') s += " ";
+                if (p.from && line[p.from - 1] != ' ' && line[p.from - 1] != '\t') s = " " + s;
+            }
             if (s.empty() && p.kind == PluginValue::Storage) {
                 size_t to = p.to;
                 while (to < out.size() && (out[to] == ' ' || out[to] == '\t')) ++to;
@@ -265,6 +268,41 @@ std::string withPluginPart(const std::string& line, size_t part, const std::stri
         if (!mask) problem = is.problem.empty() ? "\"" + now + "\" does not fit here" : is.problem;
     }
     return {};
+}
+
+std::string pluginScaled(const std::string& text, const std::function<std::optional<long long>(const std::string&)>& read) {
+    std::string out, term;
+    int depth = 0;
+    bool factor = false;  // the term is one of a product: "kills * -5"
+    const auto flush = [&] {
+        const size_t from = term.find_first_not_of(" \t"), last = term.find_last_not_of(" \t");
+        if (from != term.npos && !factor) {
+            const std::string one = term.substr(from, last + 1 - from);
+            int open = 0;
+            size_t close = one.npos;  // of its first (
+            for (size_t k = 0; k < one.size() && close == one.npos; ++k)
+                if ((open += (one[k] == '(') - (one[k] == ')')) == 0) close = k;
+            if (one[0] == '(' && close == one.size() - 1) {
+                term = term.substr(0, from) + "(" + pluginScaled(one.substr(1, one.size() - 2), read) + ")" + term.substr(last + 1);
+            } else if (one.find_first_not_of("0123456789. \t*/") == one.npos && one.find("256") == one.npos) {  // ("40*256" is in parts already)
+                const size_t to = std::min(one.find_first_not_of("0123456789."), one.size());
+                if (const auto n = read(one.substr(0, to))) term = term.substr(0, from) + std::to_string(*n) + one.substr(to) + term.substr(last + 1);
+            }
+        }
+        out += term, term.clear();
+    };
+    for (const char c : text) {
+        depth += (c == '(') - (c == ')');
+        if (depth || (c != '+' && c != '-')) {
+            term += c;
+            continue;
+        }
+        flush();
+        const size_t before = out.find_last_not_of(" \t");
+        factor = before != out.npos && std::string_view("*/%<>&|^").find(out[before]) != std::string_view::npos;
+        out += c;
+    }
+    return flush(), out;
 }
 
 std::string pluginNameProblem(const std::string& name) {

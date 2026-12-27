@@ -1364,6 +1364,13 @@ CASES += [
     # New steps from the list; an if asks where it goes. Undo.
     ("mod-scripts-plugin-add", AICE + ["--click", "740,239:Pick3", "--click", "900,383", "--click", "470,966", "--type", "create unit", "--key", "Enter", "--type", "marine", "--key", "Enter",
                                "--click", "470,1015", "--type", "change value", "--key", "Enter", "--type", "stim", "--key", "Enter"], "data"),
+    # Add takes the formula along, and another unit changes both places; the wheel back gives the formula as it was.
+    ("mod-scripts-plugin-sum", AICE + ["--click", "740,239:Pick3", "--wheel", "750,776,0,-1", "--click", "670,776", "--type", "Ghost", "--key", "Enter"], "data"),
+    ("mod-scripts-plugin-sum-back", AICE + ["--click", "740,239:Pick3", "--wheel", "750,776,0,-1", "--wheel", "750,776,0,1"], "data"),
+    # Formulas from a number in points, and one with >>; the first condition goes; a unit variable of the target.
+    ("mod-scripts-plugin-points", AICE + ["--click", "740,239:Pick2", "--click", "598,454", "--type", "40 + 5", "--key", "Enter", "--click", "575,383", "--type", "kills>>1", "--key", "Enter"], "data"),
+    ("mod-scripts-plugin-first", AICE + ["--click", "740,239:Pick2", "--move", "700,432", "--click", "920,432"], "data"),
+    ("mod-scripts-plugin-healer", AICE + ["--click", "740,239:Pick3", "--click", "507,825", "--type", "Target \u00b7 healer", "--key", "Enter"], "data"),
     ("mod-scripts-plugin-undo", AICE + ["--click", "740,239:Pick2", "--click", "555,432", "--type", "5", "--key", "Enter", "--key", "Ctrl+Z"], "data"),
     ("mod-scripts-plugin-variables", AICE + ["--click", "740,239:Pick2", "--popclick", "504,383"], "data"),
     # Several steps: marked and copied as one; a label goes to its steps.
@@ -7641,6 +7648,11 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "mod-scripts-plugin-formula": check_iscript("| if shots >= kills + 1 && hitpoints < 10240 goto MarineHeal |"),
           "mod-scripts-plugin-if": check_iscript("| if shots >= 3 || burrowed goto MarineHeal |", 3),
           "mod-scripts-plugin-add": check_iscript("| create_unit 0 flingy.position_x flingy.position_y player | set unit.stim_timer = 0 | fireweapon_at unit.target 5", 2),
+          "mod-scripts-plugin-sum": check_iscript("| set game.deaths(player, 1) = game.deaths(player, 1) + (kills * 2) |", 2),
+          "mod-scripts-plugin-sum-back": check_iscript("| set game.deaths(player, 0) = kills * 2 |", 2),
+          "mod-scripts-plugin-points": check_iscript("| set shots = shots + (kills>>1) | if shots >= 3 && hitpoints < 10240 + 1280 goto MarineHeal |", 2),
+          "mod-scripts-plugin-first": check_iscript("| if hitpoints < 10240 goto MarineHeal |"),
+          "mod-scripts-plugin-healer": check_iscript("| set unit.target.healer = unit |"),
           "mod-scripts-plugin-undo": check_iscript("| if shots >= 3 && hitpoints < 10240 goto MarineHeal |", 0, 1),
           "mod-scripts-plugin-several": check_iscript("| set shots = shots + 1 | if shots >= 3 && hitpoints < 10240 goto MarineHeal | set shots = shots + 1 | if shots >= 3 && hitpoints < 10240 goto MarineHeal |"),
           "mod-scripts-plugin-jump": check_iscript("Ground attack, 21 steps, step 8 |", 0),

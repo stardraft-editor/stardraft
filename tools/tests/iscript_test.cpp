@@ -1,5 +1,6 @@
 // The animation scripts as text (stardraft/iscript.h): the text and back, one script at a time, and a mod's files.
 // iscript_test <new folder> [<StarCraft folder>]
+#include <cmath>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
@@ -9,6 +10,7 @@
 #include "stardraft/game_data.h"
 #include "stardraft/game_mod.h"
 #include "stardraft/iscript.h"
+#include "stardraft/mod_plugins.h"
 #include "stardraft/sprites.h"
 
 namespace fs = std::filesystem;
@@ -209,6 +211,14 @@ static void pluginLines() {
     }
     check(part(make, 0, "1") == "\tcreate_unit  1 flingy.position_x flingy.position_y - 20\tplayer  # one", "one value changes, and the spaces and the comment stay", part(make, 0, "1"));
     check(part("imgol_on unit.target 239 0 0", 3, "-8") == "imgol_on unit.target 239 0 (-8)", "a value that aice would read with the one before it gets brackets", part("imgol_on unit.target 239 0 0", 3, "-8"));
+    check(part("\tprint x", 0, "") == "\tprint " && part("\tprint ", 0, "x y").starts_with("\tprint x y") && part("\tprint", 0, "x") == "\tprint x", "an empty message takes a text again", part("\tprint ", 0, "x y"));
+    const auto points = [](const std::string& t) {
+        return iscript::pluginScaled(t, [](const std::string& one) { return std::optional<long long>(std::llround(std::stod(one) * 256)); });
+    };
+    check(points("40 + 5") == "10240 + 1280" && points("0.5+kills") == "128+kills" && points("(40 + kills) - 1") == "(10240 + kills) - 256", "the numbers of a formula in points", points("(40 + kills) - 1"));
+    check(points("kills * -5") == "kills * -5" && points("40*256") == "40*256" && points("kills * 2 + 1") == "kills * 2 + 256" && points("20 * 2") == "5120 * 2", "but no factors", points("kills * -5"));
+    const auto sum = iscript::pluginNumber("shots - (kills * 2)", vars), chain = iscript::pluginNumber("shots + 1 + 2", vars);
+    check(sum && sum->kind == mod_plugins::ExprPart::Kind::Sum && sum->parts[1].of("shots - (kills * 2)") == "(kills * 2)" && chain && chain->kind != mod_plugins::ExprPart::Kind::Sum, "a formula that is taken away");
     check(part("create_unit 40 5 6 player", 3, "12 +").starts_with("!") && part("create_unit 40 5 6 player", 0, "1 # 2").starts_with("!"), "a value that aice does not read is refused");
     check(part("if shots >= 3 goto A", 0, "shots >= 3 && hitpoints < 10240") == "if shots >= 3 && hitpoints < 10240 goto A" && part("if shots >= 3 goto A", 0, "shot >= 3").starts_with("!"), "a condition", part("if shots >= 3 goto A", 0, "shot >= 3"));
     check(place("set global x = 0", "", "unit.stim_timer") == "set unit.stim_timer = 0", "a set gets a value of a unit", place("set global x = 0", "", "unit.stim_timer"));
@@ -269,6 +279,17 @@ static void pluginSteps() {
         std::vector<iscript::Problem> q;
         s.set(now.script(5), true), t = s, t.setLines(lines[1], 1, {"\tset spritelocal shots = 7"});
         check(now.setScript(5, t.text(), true, q) && now.text() == swapped(head + one + two + bad, "shots = 1", "shots = 7"), "a problem in another script changes nothing", now.text());
+    }
+    // The same with a change that gives another script a problem: it is refused, and the message names only the new problem.
+    {
+        const std::string only = "\n.headerstart\nIsId 7\nType 1\nInit C\nDeath C\n.headerend\n\nC:\n\twait 999\n\tgoto C\n"
+                                 "\n.headerstart\nIsId 8\nType 1\nInit E\nDeath E\n.headerend\n\nE:\n\tset global spawns = 0\n\twait 1\n\tgoto E\n"
+                                 "\n.headerstart\nIsId 9\nType 1\nInit F\nDeath F\n.headerend\n\nF:\n\tplayfram spawns\n\twait 1\n\tgoto F\n";
+        iscript::Text now;
+        now.set(only);
+        std::vector<iscript::Problem> q;
+        s.set(now.script(8), true), t = s, t.remove({t.flow(0)[1].line});
+        check(t.text().find("spawns") == std::string::npos && !now.setScript(8, t.text(), true, q) && now.text() == only && !q.empty() && q[0].text.find("spawns") != std::string::npos, "a change that breaks another script is refused", q.empty() ? now.text() : q[0].text);
     }
     // A variable that only shared code makes is there for the script that shares it.
     {
@@ -336,6 +357,8 @@ static void steps(const std::string& game) {
     check(shape(s.flow(0)) == ":A | :L | wait 1 | playfram 0 | playsnd 5 | imgul 7 0 0 | goto L" && s.text().find("playsnd 5\t# ") != std::string::npos && ok(s), "a new step, and one that moves", shape(s.flow(0)));
     s.setValue(lineOf(s, 0, 4), 0, "6");
     check(s.text().find("# old words") != std::string::npos, "the comment of the user stays");
+    s.setCommand(lineOf(s, 0, 5), "imgul 6 0 1");
+    check(s.text().find("imgul 6 0 1\t# old words") != std::string::npos, "also with another command", s.text());
     s.remove(lineOf(s, 0, 4)), s.remove(lineOf(s, 0, 4));
     check(shape(s.flow(0)) == ":A | :L | wait 1 | playfram 0 | goto L" && ok(s), "steps that go", shape(s.flow(0)));
     s.ownCopy(1);

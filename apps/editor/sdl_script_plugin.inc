@@ -307,6 +307,7 @@ struct At {
     int step, sub;
     size_t part;
     std::string text;
+    std::function<std::string(const std::string&)> sum = {};  // add and subtract name the place again: their value for another place
 };
 is::PluginLine readLine(const std::string& line, int sub) { return sub < 0 ? is::pluginLine(line, g.vars) : is::pluginWithLine(line, g.vars); }
 // The line with other values. Empty: `bad`.
@@ -317,6 +318,7 @@ std::string changed(const At& a, const std::vector<std::pair<size_t, std::string
     if (a.part >= was.parts.size() || was.parts[a.part].of(line) != a.text) return {};  // (a click can come after another change)
     for (const auto& [part, value] : now) {
         line = is::withPluginPart(line, part, value, g.vars, bad, a.sub >= 0);
+        if (!line.empty() && a.sum && part == a.part) line = is::withPluginPart(line, part + 1, a.sum(value), g.vars, bad, a.sub >= 0);
         if (line.empty()) return {};
     }
     return line;
@@ -371,19 +373,21 @@ struct Builder {
     }
     // `t` in the place of `e`: in ( ) where the text beside it would take a part of it.
     static std::string fit(const std::string& text, const Expression& e, const std::string& t) {
-        if ((!e.from && e.to >= text.size()) || wrapped(t) || t.find_first_of(" \t+-*/%&|") == t.npos) return t;
+        if ((!e.from && e.to >= text.size()) || wrapped(t) || t.find_first_of(" \t+-*/%&|<>^") == t.npos) return t;
         const size_t before = e.from ? text.find_last_not_of(" \t", e.from - 1) : text.npos, after = text.find_first_not_of(" \t", e.to);
         const char l = before == text.npos ? ' ' : text[before], r = after == text.npos ? ' ' : text[after];
         if (l == '(' && r == ')') return t;
-        const auto sign = [](char c) { return std::string_view("+-*/%!").find(c) != std::string_view::npos; };
-        return sign(l) || sign(r) || t.find("default") != t.npos || t.find_first_of("&|") != t.npos ? "(" + t + ")" : t;
+        const auto sign = [](char c) { return std::string_view("+-*/%!^").find(c) != std::string_view::npos; };
+        const auto shift = [&](size_t at) { return at < text.size() && (text.compare(at, 2, "<<") == 0 || text.compare(at, 2, ">>") == 0); };
+        return sign(l) || sign(r) || (before != text.npos && before && shift(before - 1)) || shift(after) || t.find("default") != t.npos || t.find_first_of("&|") != t.npos ? "(" + t + ")" : t;
     }
     static std::function<void(draw::Rect)> formulaBox(const At& a, const Expression& e, bool condition, modset::Shown shown = {}) {
         return [a, e, condition, shown](draw::Rect box) {
             refresh();
             const auto now = [&](const std::string& t) {
                 const auto n = condition ? std::nullopt : shown.read(t);
-                return mp::withPart(a.text, e, n ? pointsAs(e.of(a.text), std::to_string(*n)) : fit(a.text, e, t));
+                // (the numbers of a formula are typed as the one that shows: 40 + 5 points)
+                return mp::withPart(a.text, e, n ? pointsAs(e.of(a.text), std::to_string(*n)) : fit(a.text, e, condition || shown.each == 1 ? t : is::pluginScaled(t, [&](const std::string& one) { return shown.read(one); })));
             };
             ValuePopSpec spec;
             spec.type = "Text", spec.title = tr(condition ? L"Condition" : L"Value"), spec.inserts = formulaItems(condition);
@@ -551,6 +555,7 @@ struct Builder {
         const auto root = is::pluginCondition(a.text, g.vars);
         if (!root) return;
         const bool group = root->kind == ExprKind::Group && !root->negated;
+        if (group && !b.parts.empty()) b.parts.front().remove = [a, root = *root] { put(a, mp::withoutTerm(a.text, root, 0)); }, b.parts.front().removeTip = L"Remove condition";  // (with the step's buttons)
         if (!group) term(a, *root);
         for (size_t k = 0; group && k < root->parts.size(); ++k) {
             if (k) {
@@ -580,15 +585,20 @@ struct Builder {
             refresh();
             std::string storage, to, bad;
             if (!pickPlace(For::Write, withArgs(id, n.args), storage, to, box) || to == place.text || to == withArgs(id, n.args) || !there(place.step)) return;
-            putLine(place, newSet(g.steps.lineText(g.flow[size_t(place.step)].line), storage, to, value), bad);
+            const std::string line = newSet(g.steps.lineText(g.flow[size_t(place.step)].line), storage, to, value, bad);
+            putLine(place, line, bad);
         });
-        if (where && where->kind == ExprKind::Word) arguments(place, *where);
         const auto e = where ? is::pluginNumber(now.text, g.vars) : std::nullopt;
         const auto same = [&](const Expression& x) {  // the value that is changed, as it is now
             const Expression& w = x.kind == ExprKind::Default ? x.parts[0] : x;
             return w.kind == ExprKind::Word && nameOf(w.word).name == n.name && squeezed(w.of(now.text)).substr(w.word.size()) == squeezed(place.text).substr(std::min(place.text.size(), id.size()));
         };
         const bool sum = e && e->kind == ExprKind::Sum && same(e->parts[0]), first = storage.text.starts_with("if_uninit");
+        if (where && where->kind == ExprKind::Word) {
+            At to = place;
+            if (sum) to.sum = [w = e->parts[0].kind == ExprKind::Default ? e->parts[0].parts[0] : e->parts[0], was = now.text](const std::string& other) { return was.substr(0, w.wordFrom) + other + was.substr(w.wordTo); };
+            arguments(to, *where);
+        }
         const auto v = g.vars.find(place.text);
         const bool own = v != g.vars.end() && !v->second.global;  // (a variable that each sprite has)
         const std::string how = sum ? e->word : first ? "first" : "=";
@@ -602,7 +612,9 @@ struct Builder {
             std::wstring name;
             for (const ListPickItem& it : hows())
                 if (it.value == how) name = it.label;
-            const long long amount = sum ? e->parts[1].number : e && e->kind == ExprKind::Number && e->number ? e->number : n.is == Is::Points ? 256 : 1;
+            // (a formula goes along, and comes back without its ( ))
+            std::string amount = sum ? e->parts[1].of(now.text) : e && (e->kind != ExprKind::Number || e->number) ? now.text : n.is == Is::Points ? "256" : "1";
+            if (sum && e->parts[1].kind != ExprKind::Number && wrapped(amount)) amount = amount.substr(1, amount.size() - 2);
             choice(name, [=](draw::Rect box) {
                 refresh();
                 std::string to, bad;
@@ -611,8 +623,8 @@ struct Builder {
                 if (first) before = before.size() > 9 ? before.substr(before.find_first_not_of(" \t", 9)) : "";
                 if (to == "first") before = before.empty() ? "if_uninit" : "if_uninit " + before;
                 const bool counts = to == "+" || to == "-";
-                std::string value = how == "=" || how == "first" ? now.text : std::to_string(amount);
-                if (counts) value = (is::pluginOptional(place.text, g.vars) ? "(" + place.text + " default 0)" : place.text) + " " + to + " " + std::to_string(amount);
+                std::string value = how == "=" || how == "first" ? now.text : amount;
+                if (counts) value = (is::pluginOptional(place.text, g.vars) ? "(" + place.text + " default 0)" : place.text) + " " + to + " " + (wrapped(amount) || is::pluginNumber(amount, g.vars)->kind == ExprKind::Word || is::pluginNumber(amount, g.vars)->kind == ExprKind::Number ? amount : "(" + amount + ")");
                 putLine(now, changed(now, {{2, value}, {0, before}}, bad), bad);
             });
         }
@@ -636,10 +648,10 @@ struct Builder {
         return s;
     }
     // A set of another value: with a value that fits it.
-    static std::string newSet(const std::string& line, const std::string& storage, const std::string& to, const std::string& was) {
-        std::string bad;
+    static std::string newSet(const std::string& line, const std::string& storage, const std::string& to, const std::string& was, std::string& bad) {
         const Named n = nameOf(to.substr(0, to.find('(')));
-        const bool unit = storage.ends_with("unit") || (g.vars.count(to) && g.vars.at(to).unit);
+        const auto v = g.vars.find(to.substr(to.rfind('.') + 1));  // (also one of another unit)
+        const bool unit = storage.ends_with("unit") || (v != g.vars.end() && v->second.unit && (v->first == to || !is::pluginNumber(to, g.vars)));
         const std::string first = unit ? "unit" : n.is == Is::Points ? (is::pluginOptional(to, g.vars) ? "(" + to + " default 0)" : to) + " + 256" : modset::isEntry(n.is) || !is::pluginNumber(was, g.vars) || was.find_first_not_of("0123456789") != was.npos ? "0" : was;
         // (the value goes with its place: the line without them, then with both)
         is::Variables own = g.vars;
@@ -676,7 +688,7 @@ struct Builder {
             const auto e = is::pluginNumber(at[k].text, g.vars);
             if (!e) return;
             if (e->kind == ExprKind::Number) of[k].by = e->number;
-            else if (e->kind == ExprKind::Sum) of[k] = {e->parts[0].of(at[k].text), e->word == "-" ? -e->parts[1].number : e->parts[1].number};
+            else if (e->kind == ExprKind::Sum && e->parts[1].kind == ExprKind::Number) of[k] = {e->parts[0].of(at[k].text), e->word == "-" ? -e->parts[1].number : e->parts[1].number};
             else of[k].base = at[k].text;
         }
         for (int i = 0; i < int(positions().size()); ++i)
@@ -904,7 +916,11 @@ bool newPlugin(const std::string& op, std::string& line, draw::Rect box) {
     }
     if (op == "set") {
         if (!pickPlace(For::Write, "", storage, v, box)) return false;
-        return line = Builder::newSet("set global x = 0", storage, v, "0"), !line.empty();
+        std::string any = "x", bad;  // (the place of the first line: a name that no variable has)
+        while (g.vars.count(any)) any += "x";
+        line = Builder::newSet("set global " + any + " = 0", storage, v, "0", bad);
+        if (line.empty() && !bad.empty()) setMessage(widen(bad));
+        return !line.empty();
     }
     if (op == "set_flag" || op == "clear_flag") return pickPlace(For::Flags, "", storage, v, box) && (line += " " + v + " 0x1", true);
     if (op == "fireweapon") return entry("weapons", v) && (line += " " + v, true);

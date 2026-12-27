@@ -508,7 +508,7 @@ struct ExprParts {
                 both.word.clear();  // (two conditions: a text)
             } else if (aice && o == "*" && left.kind == K::Number && right.kind == K::Number) {
                 both.kind = K::Number, both.number = left.number * right.number;  // (points: "40*256")
-            } else if (aice && prio == 19 && right.kind == K::Number && (left.kind == K::Word || (left.kind == K::Default && left.parts[0].kind == K::Word))) {
+            } else if (aice && prio == 19 && shown(right) && (left.kind == K::Word || (left.kind == K::Default && left.parts[0].kind == K::Word))) {
                 both.kind = K::Sum, both.wordFrom = at, both.wordTo = at + o.size();
                 both.parts.push_back(std::move(left)), both.parts.push_back(std::move(right));
             }

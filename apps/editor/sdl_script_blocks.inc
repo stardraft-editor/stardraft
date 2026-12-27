@@ -266,6 +266,7 @@ std::vector<Act> actsOf(int i, const Block& b) {
         if (s.line >= 0 && !g.startsAt.count(s.op)) add(UiIcon::Close, tr(L"Remove label"), [i](draw::Rect) { removeLabel(i); }, kitpaint::Tone::Danger);
         return out;
     }
+    if (!b.parts.empty() && b.parts.front().remove && s.line >= 0) add(UiIcon::Remove, tr(b.parts.front().removeTip), [remove = b.parts.front().remove](draw::Rect) { remove(); });
     if (b.add && s.line >= 0) add(UiIcon::Add, tr(b.addTip), b.add);
     for (const Part& p : b.parts) {
         if (p.id >= 0 && p.dat == "sfxdata") {

@@ -956,7 +956,12 @@ bool Text::setScript(int id, const std::string& text, bool plugin, std::vector<P
     Text now;
     now.set(std::move(s));
     // (too large together with the others; a text of aice that had a problem before keeps it)
-    if (std::vector<Problem> p, before2; !compile(now.text_, plugin, file, p) && (!plugin || compile(text_, plugin, file, before2))) {
+    if (std::vector<Problem> p, before2; !compile(now.text_, plugin, file, p) && (!plugin || compile(text_, plugin, file, before2) || p.size() > before2.size())) {
+        // (only what is new, when there is more than before)
+        std::vector<Problem> fresh;
+        for (const Problem& one : p)
+            if (std::none_of(before2.begin(), before2.end(), [&](const Problem& b) { return b.text == one.text; })) fresh.push_back(one);
+        if (!fresh.empty()) p = std::move(fresh);
         for (Problem& one : p)
             if (one.line) one.text = "in the file of all scripts, line " + std::to_string(one.line) + ": " + one.text, one.line = 0;
         problems = std::move(p);
@@ -1349,9 +1354,13 @@ void Steps::setCommand(int line, const std::string& command) {
     const int i = partOf(line);
     if (i < 0) return;
     auto now = lines_;
-    now.erase(now.begin() + line, now.begin() + line + parts_[size_t(i)].lines);
     const auto w = wordsOf(command);
-    now.insert(now.begin() + line, joined(w, aboutOf(w)));
+    // The user's comment stays; the names that StarDraft writes there are those of the new command.
+    std::string comment = commentOf(command);
+    if (comment.empty()) comment = commentOf(lines_[size_t(line)]);
+    if (comment.empty() || comment == aboutOf(parts_[size_t(i)].words)) comment = aboutOf(w);
+    now.erase(now.begin() + line, now.begin() + line + parts_[size_t(i)].lines);
+    now.insert(now.begin() + line, joined(w, comment));
     put(std::move(now)), tidy();
 }
 const std::string& Steps::lineText(int line) const {
