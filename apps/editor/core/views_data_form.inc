@@ -224,6 +224,8 @@ public:
         host_.scroll() = std::clamp(pos, 0, std::max(0, height_ - height()));
         invalidate();
     }
+    // The field `name` of the open entry scrolls into view, and its row is marked until a press or another entry.
+    void reveal(const std::string& name) { marked_ = name, markedAt_ = markKey(), revealDue_ = true, invalidate(); }
     // A field's value on the open entry (kept inside what the field can hold), saved with its undo step.
     void setValue(const DatField& f, uint32_t v) {
         DatTable* t = host_.editTable();
@@ -300,6 +302,12 @@ private:
     int height_ = 0;
     bool pressed_ = false;  // a press on a program's part: the mouse is captured until it goes up
     int lastField_ = -1;    // the field that was clicked last (its index; F1's page when the mouse is on no field)
+    std::string marked_, markedAt_;  // reveal: the field, and the entry that it is of
+    bool revealDue_ = false;
+    std::string markKey() const {
+        const DatTable* t = host_.table();
+        return t ? t->schema().name + ":" + std::to_string(host_.entry()) : std::string();
+    }
     int hoverField_ = -1;   // the field whose row is under the mouse (-1: none)
 };
 
@@ -320,6 +328,8 @@ inline void DataFormView::paint(draw::Canvas& c) {
     const bool twoCol = lay.twoCol;
     parts_.clear();
     notes_.clear();
+    if (!marked_.empty() && markKey() != markedAt_) marked_.clear(), revealDue_ = false;
+    int markedY = -1;  // (in the form)
     const DatTable* tp = host_.table();
     if (host_.paintExtraTab(c, y)) {
     } else if (!tp) {
@@ -401,7 +411,8 @@ inline void DataFormView::paint(draw::Canvas& c) {
                 const bool ro = !readOnlyWhy.empty();
                 const DataFieldRow fr = dataFieldRow(x0, labelW, valW, y, rowH, colRight, s);
                 if (ro) host_.area({x0, y, colRight, y + rowH}, nullptr, readOnlyWhy, draw::Cursor::No);
-                if (hotFields.count(f.name)) c.fill({x0 - scale(8), y, colRight, y + rowH}, kSel);
+                if (f.name == marked_) markedY = y + scrollPos;
+                if (hotFields.count(f.name) || f.name == marked_) c.fill({x0 - scale(8), y, colRight, y + rowH}, kSel);
                 // The row under the mouse: the help icon at the label's end (a click opens the field's help page).
                 draw::Rect labelText = fr.label;
                 if (hotFields.count(f.name) && host_.hasHelp(f)) {
@@ -508,10 +519,12 @@ inline void DataFormView::paint(draw::Canvas& c) {
     height_ = y + scrollPos;
     if (const int most = std::max(0, height_ - rc.bottom); scrollPos > most)  // taller window: the bar hides, so no scroll is left
         scrollPos = most, invalidate();
+    if (std::exchange(revealDue_, false) && markedY >= 0 && (markedY < scrollPos || markedY + rowH > scrollPos + rc.bottom)) scrollTo(markedY - rc.bottom / 3);
     host_.afterPaint(c);
 }
 
 inline bool DataFormView::mouse(const draw::MouseEvent& e) {
+    if (e.kind == draw::MouseKind::Down || e.kind == draw::MouseKind::DoubleClick) marked_.clear();
     using draw::MouseKind;
     switch (e.kind) {
     case MouseKind::Move:

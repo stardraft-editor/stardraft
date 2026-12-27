@@ -97,6 +97,7 @@
 #include "stardraft/ui_screen.h"
 #include "stardraft/mod_wires.h"  // a mod's wireframes (core/data_wires.inc)
 #include "stardraft/mod_campaign.h"
+#include "stardraft/mod_changes.h"
 #include "stardraft/mod_files.h"
 #include "stardraft/mod_languages.h"  // a mod in one language (core/views_mod_language.inc)
 #include "stardraft/sfx_list.h"

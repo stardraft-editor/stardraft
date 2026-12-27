@@ -139,6 +139,7 @@ void sdlDataShowTab(int tab) {
 }
 
 void sdlModFilesShow(const std::string& name);  // (sdl_mod_files.inc)
+void modCampaignShow(int mission, int story);   // (sdl_mod_files.inc; story -1: the tab that shows)
 void sdlDataGoTo(const std::string& dat, int e) {
     if (dat == "imagefiles") return sdlDataCommitEdit(), sdlModFilesShow(dataOverlayName(uint32_t(e)));
     const int tab = datTabOf(dat);
@@ -155,6 +156,11 @@ void dataGoTo(const std::string& dat, int e) { sdlDataGoTo(dat, e); }  // (the c
 
 // Back and forward (the arrows, the mouse's side buttons): core/data_nav.inc.
 void sdlDataTravel(bool back) {
+    if (back && dataReturns()) {
+        sdlDataCommitEdit();
+        const auto go = std::exchange(gDataReturn, {}).go;
+        return go();
+    }
     if (dataTravelTo(back, [](int tab) { sdlDataShowTab(tab); }, [](int e) { sdlDataSelect(e); })) sdlDataRepaint();
 }
 
@@ -522,7 +528,7 @@ void sdlDataLoad() {
     const stardraft::GameMod* modBefore = d.mod;
     const bool hadTables = !d.tables.empty();
     dataLoadForProject();
-    if (d.mod != modBefore) gDataBack.clear(), gDataForward.clear();  // (a mod has other tabs than a project)
+    if (d.mod != modBefore) dataPlacesClear();  // (a mod has other tabs than a project)
     if (d.project != before || d.mod != modBefore || d.tables.empty() != !hadTables) {
         gSdlDataWorkspace.resetSearch(dataSearchCue(tabTitle(d.datTab)));
         sdlDataRebuildList();
@@ -540,7 +546,7 @@ public:
     int tabChangedCount(int tab) override { return ::tabChangedCount(tab); }
     int tabIcon(int tab) override { return tab == scriptsTab() ? -1 : int(::tabIcon(tab)); }
     int currentTab() override { return gSdlDataState.datTab; }
-    bool canBack() override { return !gDataBack.empty(); }
+    bool canBack() override { return dataReturns() || !gDataBack.empty(); }
     bool canForward() override { return !gDataForward.empty(); }
     void tabClicked(int tab) override {
         sdlDataShowTab(tab);
@@ -622,7 +628,10 @@ public:
     std::vector<DataRefRow> refs(bool& shown) override {
         return dataRefRows(shown, [](int tab, int e) { return sdlDataImage(dataTabEntryPicture(tab, e)); });
     }
-    void goTo(const std::string& dat, int entry) override { sdlDataGoTo(dat, entry); }
+    void goTo(const std::string& dat, int entry) override {
+        if (dat.starts_with("mission:")) return sdlDataCommitEdit(), setWorkspace(Workspace::Briefing), modCampaignShow(entry, -1);
+        sdlDataGoTo(dat, entry);
+    }
     bool travel(int button) override { return sdlDataTravel(button == 1), true; }
 };
 SdlDataRefsHost gSdlDataRefsHost;
@@ -1207,6 +1216,7 @@ void sdlDataForgetMod(const stardraft::GameMod* mod) {
     if (!mod || gSdlDataState.mod != mod) return;
     sdlDataCommitEdit();
     dataForgetMod(mod);
+    dataPlacesClear();
     sdlDataRepaint();
 }
 

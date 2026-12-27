@@ -39,11 +39,13 @@ struct ModMapPicture {  // the selected mission's map
 };
 ModMapPicture gModMapPicture;
 void modStoryWait();  // (views_mod_story.inc)
+void modLensWait();   // (views_mod_lens.inc)
 bool sdlModCampaignCommit();  // (sdl_mod_files.inc)
 void modCampaignWait() {
     if (gModCampaign.lister.valid()) gModCampaign.lister.wait();
     if (gModMapPicture.worker.valid()) gModMapPicture.worker.wait();
     modStoryWait();
+    modLensWait();
 }
 
 // The mod's files that the list is made of, as they are now (modFilesStamp leaves the maps out).
@@ -102,8 +104,9 @@ bool modCampaignList() {
             if (s.folder == folder && language != s.language) sdlModCampaignCommit();  // (a text being typed is for the language before)
             if (s.folder != folder || modLanguageOf(folder) != language) return s.looked = {}, modFilesRepaint();
             // The selected mission stays selected when its place in the list changes. When it is gone, a text being typed goes into its file first.
-            if (s.folder == folder && s.rev == rev && s.selected >= 0 && s.selected < int(s.missions.size())) {
-                const auto same = [now = s.missions[size_t(s.selected)]](const auto& m) { return m.map == now.map && m.texts == now.texts && m.kind == now.kind && m.cinematic == now.cinematic; };
+            if (s.folder == folder && s.rev == rev && (s.selected < 0 || s.selected < int(s.missions.size())) && !s.missions.empty()) {
+                const bool whole = s.selected < 0;  // (a campaign's heading: it stays)
+                const auto same = [now = s.missions[size_t(std::max(s.selected, 0))]](const auto& m) { return m.map == now.map && m.texts == now.texts && m.kind == now.kind && m.cinematic == now.cinematic; };
                 auto it = std::find_if(l.begin(), l.end(), same);
                 if (s.wanted.line >= 0) {  // (a mission that was added: a text being typed for the one before it goes into its file first)
                     const auto added = std::find_if(l.begin(), l.end(), [want = s.wanted](const auto& m) { return m.at.line == want.line && m.at.text == want.text; });
@@ -113,7 +116,8 @@ bool modCampaignList() {
                         if (added != l.end() && !typed) it = added, s.selected = int(added - l.begin()), s.reveal = true;
                     }
                 }
-                if (it == l.end()) sdlModCampaignCommit();
+                if (whole) {}
+                else if (it == l.end()) sdlModCampaignCommit();
                 else if (!s.reveal && (s.selected >= int(l.size()) || !same(l[size_t(s.selected)]))) s.selected = int(it - l.begin());
             }
             if (s.folder == folder && s.rev == rev) s.language = language, s.own = own, s.plugin = activeGameMod() && mp::has(*activeGameMod(), "mtl"), s.waits = false, s.missions = std::move(l), s.problem = problem, s.stamp = stamp, s.listed = true, s.choices = std::move(choices), s.colors = std::move(colors), s.places = std::move(places), ++s.seen;
@@ -262,8 +266,12 @@ draw::Bitmap& modMapPicture(const stardraft::CampaignMission& m) {
     return p.bitmap;
 }
 
+void modMissionToData(const std::string& dat, int entry, const std::string& field);  // (sdl_mod_files.inc)
+void modMissionToFile(const std::string& name);
+void dataRefsRepaint();
 #include "views_mod_rows.inc"
 #include "views_mod_story.inc"
+#include "views_mod_lens.inc"
 
 void modFilesShowFile(const std::string& name);  // (sdl_mod_files.inc)
 
@@ -279,13 +287,17 @@ public:
         add(story_, {0, 0, 0, 0}), story_.setVisible(false);
         add(choices_, {0, 0, 0, 0}), choices_.setVisible(false);
         add(available_, {0, 0, 0, 0}), available_.setVisible(false);
+        add(changes_, {0, 0, 0, 0}), changes_.setVisible(false);
+        changes_.onMission = [this](int m) { select(m), gModCampaign.reveal = true, invalidate(); };
+        changes_.onPart = [this](int part) { tab_ = part == 0 ? Intro : part == 1 ? Map : part == 2 ? Choices : Available, invalidate(); };
     }
     bool focusable() const override { return true; }
 
-    // A mission's story text, from another page.
+    // A mission's story text, from another page (`story` -1: the mission, with the tab that shows).
     void open(int mission, int story) {
         select(mission);
-        if (gModCampaign.selected == mission) tab_ = Intro, gModCampaign.reveal = true, story_.pick(story), invalidate();
+        if (gModCampaign.selected == mission) gModCampaign.reveal = true, invalidate();
+        if (gModCampaign.selected == mission && story >= 0) tab_ = Intro, story_.pick(story);
     }
     bool commit() { return story_.commit(); }  // (the text that was typed goes into the mod)
     bool addFile(const fs::path& from) { return host() && shown() && story_.visible() && story_.addFile(from); }  // a file of the user's for the page of the story text
@@ -300,6 +312,9 @@ public:
         c.fill({0, 0, width(), height()}, kBg);
         ModCampaignState& s = gModCampaign;
         const bool there = modCampaignList();
+        gDataReturn = {};  // (the mission shows: Back in Data has its own places again)
+        modLens();
+        if (std::exchange(seen_, s.seen) != s.seen && drag_.armed()) drag_.cancel(*this), dropAt_ = -1;  // (another list: the dragged row is another mission)
         const int pad = scale(12), rowH = scale(26), barW = scale(stardraft::kit::kScrollBarW), left = std::clamp(width() / 3, scale(260), scale(420));
         const int foot = there && !s.missions.empty() ? scale(44) : 0, bottom = height() - foot;
         // The rows: a campaign's name, then its missions. The mod's own list shows a campaign without missions too.
@@ -327,6 +342,8 @@ public:
             const draw::Rect r{list_.left, pad + (i - at_) * rowH, list_.right, pad + (i - at_ + 1) * rowH};
             const int m = rows_[size_t(i)];
             if (m < 0) {
+                kitpaint::drawTableRow(c, r, m == s.selected, r.contains(mouse_));
+                hits_.push_back({r, [this, m](draw::Rect) { select(m); }, L""});
                 draw::FontDesc fd;
                 fd.bold = true;
                 const draw::Font of = c.setFont(c.font(fd));
@@ -350,7 +367,8 @@ public:
                 nameR -= c.measure(home) + scale(8);
             }
             c.text({nameX, r.top, nameR, r.bottom}, mission.name.empty() ? label : widen(mission.name), mission.hidden || mission.campaign > 5 ? kDim : kText, draw::kMiddle | draw::kEllipsis);
-            if (mission.modMap || mission.modTexts || mission.modChoices) kitpaint::drawChangedDot(c, r.right - scale(10), (r.top + r.bottom) / 2);
+            const bool own = mission.modMap || mission.modTexts || mission.modChoices;  // (its own files; a dim dot: only data that it uses with others)
+            if (own || modLensChanged(mission)) kitpaint::drawChangedDot(c, r.right - scale(10), (r.top + r.bottom) / 2, own ? kGood : kFaint);
             hits_.push_back({r, [this, m](draw::Rect) {
                 select(m);
                 if (gModCampaign.selected == m && gModCampaign.missions[size_t(m)].at.line >= 0) drag_.press(*this, m, mouse_);
@@ -401,9 +419,7 @@ public:
             if (e.mods & draw::kAlt) return moveMission(e.key == draw::Key::Up ? -1 : 1), true;
         const int page = std::max(1, list_.height() / scale(26)), by = e.key == draw::Key::Up ? -1 : e.key == draw::Key::Down ? 1 : e.key == draw::Key::PageUp ? -page : e.key == draw::Key::PageDown ? page : 0;
         if (!by) return false;
-        std::vector<int> order;
-        for (const int r : rows_)
-            if (r >= 0) order.push_back(r);
+        const std::vector<int>& order = rows_;
         if (order.empty()) return true;
         const int at = int(std::find(order.begin(), order.end(), gModCampaign.selected) - order.begin());
         select(order[size_t(std::clamp(at + by, 0, int(order.size()) - 1))]);
@@ -439,11 +455,13 @@ public:
             if (choices_.visible()) t += choices_.state();
             if (available_.visible()) t += available_.state();
         }
+        if (s.selected < 0) t += "; campaign " + std::to_string(-1 - s.selected);
+        if (changes_.visible()) t += changes_.state();
         return t;
     }
 
 private:
-    enum Tab { Intro, Map, Choices, Available, None };  // the parts of a mission
+    enum Tab { Intro, Map, Choices, Available, Changes, None };  // the parts of a mission
     struct Hit {
         draw::Rect r;
         std::function<void(draw::Rect)> click;
@@ -453,6 +471,8 @@ private:
     Tab tab_ = Intro, shows_ = None;  // the one that the user selected (it stays for the next mission), and the one that shows
     ModStoryView story_;
     ModRowsView choices_{gModChoices}, available_{gModAvailable};
+    ModChangesView changes_;
+    int seen_ = 0;                      // the list that the last paint had
     std::vector<int> rows_;             // a mission, or -1 - a campaign
     std::vector<Hit> hits_;
     draw::Rect list_{};
@@ -669,14 +689,23 @@ private:
         std::vector<std::pair<Tab, const wchar_t*>> tabs;
         if (m && !m->stories.empty()) tabs.push_back({Intro, L"Intro"});
         if (m && !m->map.empty()) tabs.push_back({Map, L"Map"}), tabs.push_back({Choices, L"Choices"}), tabs.push_back({Available, L"Availability"});
+        if (m && !m->map.empty()) tabs.push_back({Changes, L"Changes"});
         shows_ = tabs.empty() ? None : tabs[0].first;
         for (const auto& [t, name] : tabs)
             if (t == tab_) shows_ = t;
         story_.setVisible(shows_ == Intro), choices_.setVisible(shows_ == Choices), available_.setVisible(shows_ == Available);
+        const bool whole = !m && s.selected < 0 && !s.missions.empty();
+        changes_.setVisible(shows_ == Changes || whole);
         gModRows = shows_ == Choices ? &gModChoices : shows_ == Available ? &gModAvailable : nullptr;
         const int x = a.left + scale(20), right = std::min(a.right - scale(20), x + scale(1200));
         int y = scale(12);
         if (!s.problem.empty()) c.text({x, y, right, y + scale(24)}, tr(L"Could not read mtl_campaign.ini. ") + widen(s.problem), kBad, draw::kMiddle | draw::kEllipsis), y += scale(32);
+        if (whole) {  // (a campaign: what the mod changes in it)
+            const draw::Font of = c.setFont(c.font(kitpaint::titleFontDesc()));
+            c.text({x, y, right, y + scale(32)}, tr(widen(stardraft::campaignTitle(-1 - s.selected))), kText, draw::kMiddle | draw::kEllipsis);
+            c.setFont(of);
+            return changes_.bind(-1, -1 - s.selected), changes_.setFrame({x, y + scale(48), right, height()});
+        }
         if (!m) return;
         int titleR = right;
         if (m->at.line >= 0 && m->race >= 0) {
@@ -711,6 +740,7 @@ private:
         const draw::Rect room{x, y, right, std::max(y, height() - scale(16))};
         if (shows_ == Intro) story_.setFrame(room);
         if (shows_ == Map) paintMap(c, *m, room);
+        if (shows_ == Changes) changes_.bind(s.selected, m->campaign), changes_.setFrame({x, y, right, height()});
         if (shows_ == Choices || shows_ == Available) {
             ModRowsView& v = shows_ == Choices ? choices_ : available_;
             v.bind(s.folder, m->map, s.stamp, s.rev), v.setFrame({x, y, std::min(right, x + scale(900)), height()});

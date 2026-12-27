@@ -449,7 +449,7 @@ public:
         const int rowH = scale(26);
         for (const bool back : {true, false}) {
             const draw::Rect r{pad + (back ? 0 : scale(26)), y, pad + (back ? scale(26) : scale(52)), y + rowH};
-            const bool can = !(back ? s.back : s.forward).empty();
+            const bool can = !(back ? s.back : s.forward).empty() || (back && returns());
             if (can && r.contains(mouse_)) kitpaint::drawTableRow(c, r, false, true);
             c.icon(r, int(back ? UiIcon::Back : UiIcon::Forward), can ? kText : kFaint, scale(16));
             hits_.push_back({r, [this, back] { travel(back); }, back ? tr(L"Back (Alt+Left)") : tr(L"Forward (Alt+Right)")});
@@ -590,6 +590,11 @@ public:
     // Back to the file selected before, or forward again.
     void travel(bool back) {
         ModFilesState& s = gModFiles;
+        if (back && returns()) {
+            if (!commit()) return;
+            const auto go = std::exchange(return_, {});
+            return go();
+        }
         auto& from = back ? s.back : s.forward;
         auto& to = back ? s.forward : s.back;
         while (!from.empty() && !modFileEntry(from.back())) from.pop_back();  // (gone from the mod since)
@@ -604,6 +609,9 @@ public:
         else builtRev_ = -1, wantShown_ = true;
         invalidate();
     }
+    // Another page opened the selected file: Back there goes to the page again.
+    void returnTo(std::function<void()> go) { return_ = std::move(go), returnFolder_ = gModFiles.folder, returnDepth_ = gModFiles.back.size(); }
+    bool returns() const { return return_ && samePath(returnFolder_, gModFiles.folder) && gModFiles.back.size() == returnDepth_; }
     // The folders of a file open, and no search hides it.
     void reveal(const std::string& name) {
         const std::string n = modFileLower(name);
@@ -658,6 +666,9 @@ private:
     std::string numbersOf_;                // the file that they are of
     std::string waits_;                    // the file to edit when the missions are read
     draw::Rect list_{};
+    std::function<void()> return_;  // returnTo: the page, the mod, and how many files were behind the one that it opened
+    fs::path returnFolder_;
+    size_t returnDepth_ = 0;
     draw::Point mouse_{-1, -1};
     fs::path folder_;
     int listAt_ = 0, textAt_ = 0, cur_ = -1, builtRev_ = -1;

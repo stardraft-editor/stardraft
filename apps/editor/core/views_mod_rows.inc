@@ -688,7 +688,7 @@ private:
             if (ref.row >= 0) {
                 const Effect e = s_.list.choices()[size_t(ref.card)].effects[size_t(ref.row)];
                 if (e.kind == K::Spawn) acts.push_back({UiIcon::Locations, kitpaint::Tone::Normal, tr(L"Select on the map"), [this, ref] { pickPlace(ref); }});
-                if (datOf(e)) acts.push_back({UiIcon::OpenExternal, kitpaint::Tone::Normal, tr(L"Open data entry"), [e] { setWorkspace(Workspace::Data), dataGoTo(datOf(e), e.id); }});
+                if (datOf(e)) acts.push_back({UiIcon::OpenExternal, kitpaint::Tone::Normal, tr(L"Open data entry"), [e] { modMissionToData(datOf(e), e.id, ""); }});
             }
             acts.push_back({UiIcon::Duplicate, kitpaint::Tone::Normal, tipKey(L"Duplicate", ID_EDIT_DUPLICATE), [this] { duplicate(); }});
             acts.push_back({UiIcon::Delete, kitpaint::Tone::Danger, tipKey(L"Delete", ID_EDIT_DELETE), [this] { remove(tr(L"Delete rows")); }});
@@ -1004,7 +1004,7 @@ private:
             if (pick == 1) editCard(sel_.card, headOf(sel_.card));
             else if (pick == 2) addRowTo(sel_.card, {pt.x, pt.y, pt.x, pt.y});
             else if (pick == 3 || pick == 4) moveBy(pick == 3 ? -1 : 1);
-            else if (pick == 5) return setWorkspace(Workspace::Data), dataGoTo(datOf(e), e.id);
+            else if (pick == 5) return modMissionToData(datOf(e), e.id, "");
             else if (pick == 6) pickPlace(sel_);
             else command(pick);
             invalidate();

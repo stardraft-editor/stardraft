@@ -143,9 +143,9 @@ inline void drawLinkFace(draw::Canvas& c, draw::Rect r, const std::wstring& text
 }
 
 // The mark of a changed entry: a small green dot centered on (cx, cy).
-inline void drawChangedDot(draw::Canvas& c, int cx, int cy) {
+inline void drawChangedDot(draw::Canvas& c, int cx, int cy, draw::Color color = kGood) {
     const int r = scale(3);
-    c.ellipse({cx - r, cy - r, cx + r + 1, cy + r + 1}, kGood, draw::kNone);
+    c.ellipse({cx - r, cy - r, cx + r + 1, cy + r + 1}, color, draw::kNone);
 }
 
 // --- Form parts ---------------------------------------------------------------------------------------------------

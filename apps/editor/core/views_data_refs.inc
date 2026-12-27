@@ -148,6 +148,7 @@ bool DataRefsPage::vscroll(int code, int pos, int track, int page) {
 // The panel's rows for the open entry of the Data workspace (dataRefs, core/data_model.inc). `shown`: false when no
 // entry is open (no table, and not the Strings or Buttons tab of a project). `icon` gives an entry's picture (the
 // program's: tab, entry).
+std::wstring modMissionName(int mission);  // (views_mod_lens.inc)
 std::vector<DataRefRow> dataRefRows(bool& shown, const std::function<draw::Image(int, int)>& icon) {
     const DataModel& d = dataState();
     const DatTable* t = curTable();
@@ -159,6 +160,11 @@ std::vector<DataRefRow> dataRefRows(bool& shown, const std::function<draw::Image
     for (const auto& r : list) {
         DataRefRow row;
         row.dat = r.dat, row.entry = r.entry;
+        if (r.dat.starts_with("mission:")) {  // (by campaign: the numbers of the missions start again in each)
+            row.group = tr(widen(r.dat.substr(8))), row.groupIcon = UiIcon::Briefing, row.name = row.feedback = modMissionName(r.entry);
+            out.push_back(std::move(row));
+            continue;
+        }
         row.group = tabTitle(datTabOf(r.dat)), row.groupIcon = tabIcon(datTabOf(r.dat));
         row.name = tabEntryName(datTabOf(r.dat), r.entry);
         row.feedback = datEntryName(r.dat, r.entry);
