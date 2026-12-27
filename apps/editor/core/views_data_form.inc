@@ -431,7 +431,7 @@ inline void DataFormView::paint(draw::Canvas& c) {
                     if (!ro) hits_.push_back({vb, f.index, -4});
                     if (refDat == "iscript") host_.fieldMenu(c, f, v, {vb.right + scale(4), y + scale(2), vb.right + scale(4 + stardraft::kit::kIconBox), y + rowH - scale(2)});
                     const DatSchema* target = f.ref.empty() ? nullptr : DatSchema::find(f.ref);
-                    if ((target || f.ref == "buttons") && v < uint32_t(datEntries(f.ref)) && !datReserved(f.ref, int(v))) {  // follow it
+                    if (refDat == "wireframes" || ((target || f.ref == "buttons") && v < uint32_t(datEntries(f.ref)) && !datReserved(f.ref, int(v)))) {  // follow it
                         const draw::Rect gt = kitpaint::square(
                             {vb.right + scale(4), y + scale(2), vb.right + scale(4 + stardraft::kit::kIconBox), y + rowH - scale(2)});
                         kitpaint::drawIconFace(c, gt, UiIcon::OpenExternal, kitpaint::Tone::Primary, false, host_.hot(gt));  // open: jump to the entry
@@ -572,7 +572,7 @@ inline void DataFormView::press(draw::Point pt, bool right) {
             const int64_t step = (host() && (host()->modifiers() & draw::kShift) ? 10 : 1) * (h.bit == -6 ? 1 : -1) * int64_t(fieldShownScale(*f));
             setValue(*f, uint32_t(std::clamp<int64_t>(int64_t(table->value(*f, host_.entry())) + step, 0, int64_t(f->maxValue()))));
         } else if (h.bit >= 0) setValue(*f, v ^ (1u << h.bit));
-        else if (h.bit == -2) host_.goTo(f->ref, int(v));
+        else if (h.bit == -2) host_.goTo(fieldRefDat(*f), int(v));
         break;
     }
 }

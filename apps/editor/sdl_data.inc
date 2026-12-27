@@ -164,8 +164,13 @@ void sdlDataSaved() { dataSaved(); }
 
 // --- The entries' pictures: the palette's pictures (sdl_pictures.inc) as images for the core's views ------------------
 
+draw::Bitmap* sdlWirePicture(stardraft::WireKind kind, int frame, bool shields = false, int size = 0);  // (sdl_data_wires.inc)
 draw::Image sdlDataImage(DataPicture p) {
     if (p.kind == DataPicture::None || !gDevice) return {};
+    if (p.kind == DataPicture::Wireframe) {
+        draw::Bitmap* wire = sdlWirePicture(gDataWires.kind, p.value);
+        return wire && wire->width() > 0 ? kit_sdl::imageOfBitmap(gDevice, *wire) : draw::Image{};
+    }
     if (p.kind == DataPicture::Unit && gSdlDataState.mod && p.value < 228 && dataModIcon(p.value)) p.kind = DataPicture::IconFrame;  // (a mod's own icon of the unit)
     draw::Bitmap* b = paletteBitmap(Mode::Units, p.value, gState.playerOwner, p.kind == DataPicture::IconFrame);
     return b ? kit_sdl::imageOfBitmap(gDevice, *b) : draw::Image{};
@@ -686,6 +691,7 @@ public:
         if (d.mod && d.datTab == buttonsTab()) return widen(gSdlDataExtras.modWhy);
         if (d.mod && d.datTab == scriptsTab()) return widen(gSdlDataExtras.scriptsWhy);
         if (d.mod && d.datTab == iconsTab()) return tr(L"Icons need StarCraft: Remastered.");
+        if (d.mod && d.datTab == wiresTab()) return tr(L"Wireframes need StarCraft: Remastered.");
         if (d.mod && d.datTab < int(d.notLoaded.size())) return widen(d.notLoaded[size_t(d.datTab)]);
         if (d.project) return L"Could not read the .dat file of the game";
         return L"To edit .dat files, use an EUD project.\r\n\r\nFile > Project > Convert map to project makes one. File > Project > Open project opens one.";
@@ -751,7 +757,7 @@ public:
         area(r, [r, v] { sdlScriptMenu({r.left, r.bottom}, int(v)); }, tr(L"IScript"), draw::Cursor::Hand);
     }
     int graphics(draw::Canvas& c, int y, int right, int labelW) override { return gSdlDataState.mod ? sdlPaintOverlays(c, sdlPaintGraphics(c, y, right, labelW), right, labelW) : y; }  // (sdl_data_art.inc)
-    int unitDisplay(draw::Canvas& c, int y) override { return gSdlDataState.mod ? y : sdlPaintUnitDisplay(c, gSdlDataState.entry, y); }  // (sdl_data_extras.inc)
+    int unitDisplay(draw::Canvas& c, int y) override { return gSdlDataState.mod ? sdlPaintUnitWires(c, gSdlDataState.entry, y) : sdlPaintUnitDisplay(c, gSdlDataState.entry, y); }  // (sdl_data_extras.inc)
     int requirements(draw::Canvas& c, int, int y, int) override { return sdlPaintRequirements(c, dat(), gSdlDataState.entry, y); }
     int mapPlayers(draw::Canvas& c, int x0, int y, int colW, int labelW, int rowH) override {  // (core/views_data_players.inc)
         if (gSdlDataState.mod) return y;

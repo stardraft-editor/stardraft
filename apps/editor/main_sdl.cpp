@@ -145,6 +145,7 @@
 #include "stardraft/ui_screen.h"
 #include "stardraft/mod_campaign.h"  // the missions of a mod (core/views_mod_campaign.inc)
 #include "stardraft/mod_files.h"  // the files of a mod on top of the game's (core/data_overlays.inc, core/views_mod_files.inc)
+#include "stardraft/mod_wires.h"  // a mod's wireframes (core/data_wires.inc)
 #include "stardraft/mod_art.h"  // a mod's graphics (core/data_art.inc)
 #include "stardraft/sfx_list.h"  // a mod's sounds (core/data_sounds.inc)
 #include "stardraft/mod_data.h"  // maps with a mod (core/mod_maps.inc)
@@ -390,11 +391,11 @@ void ensureGameData() {
 }
 // A file dropped on the window, or (macOS) opened from Finder: the Windows program's drop (core/documents.inc), after the
 // save question for the open map (SDL has one tab).
-// In the Assets workspace a sound imports into the map (sdl_dock.inc).
+// In the Assets workspace a sound imports into the map (sdl_dock.inc); in a mod's Wireframes tab a picture replaces the open one.
 void dropFile(const std::string& utf8) {
     // A stardraft:// invite link that macOS gives (SDL's URL handler sends it as a drop): it is not a file.
     if (utf8.rfind("stardraft:", 0) == 0) return openAny(fs::path(widen(utf8)));
-    if (sdlAssetsDrop(fs::path(widen(utf8)))) return;
+    if (sdlAssetsDrop(fs::path(widen(utf8))) || sdlWiresDrop(fs::path(widen(utf8)))) return;
     openDropped({fs::path(widen(utf8))}, [](const fs::path& f) { openAny(f); });
 }
 
@@ -1253,6 +1254,7 @@ int main(int argc, char** argv) {
         // A workspace by name (the order of the Workspace enum): its view shows, or "Not on this system yet" where none is.
         if (!workspaceArg.empty()) sdlWorkspaceByName(workspaceArg);  // (sdl_soak.inc: kWorkspaceNames)
         if (!aiArg.empty()) sdlAiScriptsDemo(aiArg);  // (sdl_ai_scripts.inc)
+        if (!dropArg.empty() && !dataArg.empty()) sdlDataSelect(dataArg);  // (a mod's Wireframes tab takes a picture)
         if (!dropArg.empty()) {  // (after the workspace: in the Assets workspace a sound imports)
             dropFile(dropArg);
             sdlFlushAssetDrops();
@@ -1894,6 +1896,7 @@ int main(int argc, char** argv) {
     }
     releasePaletteArt();  // its pictures' textures: before the device goes
     releaseDataPictures();  // the Data pictures' textures too (core/views_data_pictures.inc)
+    sdlDataWiresRelease();   // the pictures of a mod's wireframes, and their jobs (sdl_data_wires.inc)
     sdlDataArtRelease();     // the shown frame of a mod's graphics, and their jobs (sdl_data_art.inc)
     sdlDataExtrasRelease();  // the Display section's wireframes (sdl_data_extras.inc)
     gSdlBriefing.silence();          // the preview's sounds and music: their streams before SDL_Quit destroys them

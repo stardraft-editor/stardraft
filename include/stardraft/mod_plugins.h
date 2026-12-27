@@ -55,6 +55,26 @@ const std::vector<Setting>& settings();
 std::optional<std::string> value(const std::string& ini, const std::string& section, const std::string& key);
 std::string withValue(const std::string& ini, const std::string& section, const std::string& key, const std::optional<std::string>& value);
 
+// The settings as sections with their lines, for the ones that can be there more than once (upgrades, auras, tooltips, sound numbers).
+struct SettingLine {
+    std::string key, value;
+    int line = 0;  // from 0
+};
+struct SettingSection {
+    std::string name;  // "upgrade.7.level.1"
+    int line = 0;
+    std::vector<SettingLine> lines;
+};
+std::vector<SettingSection> sections(const std::string& ini);
+// Each change writes only its own lines: the rest, comments too, stays.
+std::string withLineValue(const std::string& ini, int line, const std::string& value);
+std::string withoutLine(const std::string& ini, int line);
+std::string withNewLine(const std::string& ini, const SettingSection& in, const std::string& key, const std::string& value);  // after its last value
+std::string withSectionName(const std::string& ini, const SettingSection& s, const std::string& name);
+std::string withNewSection(const std::string& ini, const std::string& name, const std::vector<std::pair<std::string, std::string>>& values, int after = -1);  // after the values of the section at that line (-1: at the end)
+std::string withoutSection(const std::string& ini, const SettingSection& s);  // its header and values; comments stay
+std::string lineProblemOf(const std::string& section, const std::string& key, const std::string& value);  // (empty: none)
+
 struct Problem {
     int line = 0;  // 1-based
     std::string text;
