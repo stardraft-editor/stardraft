@@ -23,6 +23,8 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import make_cards  # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import ui_text_lint  # noqa: E402
 
 W, H, FPS = 1600, 1016, 30  # (W and H: the clips', main)
 TITLE_S, FEATURE_S, END_S, FADE = 4.2, 1.8, 3.0, 0.35
@@ -54,6 +56,10 @@ def main():
     a = p.parse_args()
     if not a.version and not a.category and not a.feature:
         p.error("--version, --category or --feature is needed")
+    bad = ui_text_lint.caption_problems([c[2] for f in a.clips if not f.endswith(".png") for c in captions(f) if c[2]] + ([a.line] if a.line else []))
+    bad += ui_text_lint.caption_problems((a.items or "").split("|") if a.items else [], card=True)
+    if bad:
+        sys.exit("captions that break the text rules (docs/dev/PRINCIPLES.md, Text):\n  " + "\n  ".join(bad))
     title_s = FEATURE_S if a.feature else TITLE_S
     global W, H
     size = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0",

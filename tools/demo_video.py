@@ -156,6 +156,10 @@ def main():
     exe, demo_path, out = (os.path.abspath(p) for p in sys.argv[1:4])
     with open(demo_path, encoding="utf-8") as f:
         demo = json.load(f)
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import ui_text_lint
+    if bad := ui_text_lint.caption_problems([s["text"] for s in demo["steps"] if s.get("text")]):
+        sys.exit("captions that break the text rules (docs/dev/PRINCIPLES.md, Text):\n  " + "\n  ".join(bad))
     w, h = demo.get("size", [1600, 1000])
     code = 1
     with tempfile.TemporaryDirectory() as folder:

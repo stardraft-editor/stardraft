@@ -456,6 +456,30 @@ def warnings(r):
     return w
 
 
+CAPTION_WORDS, CARD_WORDS = 10, 4
+
+
+def caption_problems(texts, card=False):
+    """What breaks the text rules in a video's captions (docs/dev/PRINCIPLES.md, "Surfaces"): lines to print. card: the
+    names on a title card. A key cap ([F11]) and a player's or a trigger's name in quotes count as words too."""
+    out = []
+    for t in texts:
+        r = {"file": "caption", "line": 0, "text": t, "surface": "status"}
+        bad = check(r) + [w for w in warnings(r) if w in ("semicolon", "two-colons")]
+        n, most = len(re.findall(r"[A-Za-z0-9'+]+", t)), CARD_WORDS if card else CAPTION_WORDS
+        if n > most:
+            bad.append(f"{n} words, the most is {most}")
+        if re.match(r"(And|Or|But|Then|Also|So)\b", t):
+            bad.append("starts in the middle of a sentence")
+        if re.search(r"\b(you can|if you want|wherever|whatever)\b", t, re.I):
+            bad.append("voice")
+        if t.rstrip().endswith(".") and "full-stop" not in bad:
+            bad.append("full-stop")
+        if bad:
+            out.append(f"{t!r}: {', '.join(bad)}")
+    return out
+
+
 DOCS = ["README.md", "docs/user/CHANGELOG.md"]
 
 

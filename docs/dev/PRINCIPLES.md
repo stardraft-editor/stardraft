@@ -355,6 +355,7 @@ selection", "Copied the location".
 | Tooltip | What the control does or shows, as a noun phrase or one sentence of at most 15 words. Shortcut at the end in parentheses. | "Build the map of the project with euddraft (Ctrl+B)" | The label again; "Click to build" |
 | Cue banner | In a value field: the default value only. In a search box: what it searches. | "0", "Search units" | "Type a number here" |
 | Progress status | Present participle and "…". | "Building the map…" | "Please wait" |
+| Video caption, title card | One sentence of at most 10 words that says what to do or what the program shows. It is complete without the caption before it. No full stop. A card's item is a name of 1 to 4 words. `tools/demo_video.py` and `tools/video_cards/stitch.py` stop at a caption that breaks the rules. | "Drag a panel to a side of the map", "Use your value in place of a number" | "Or out to a window of its own", "And your value wherever a number goes" |
 | Empty value | "None", dim, no full stop. An empty table cell: "—". | "None" | "No units yet. Add one to start." |
 
 An icon button with no text has a tooltip with the name of its command. Do not give a meaning only with a color or
