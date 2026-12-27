@@ -57,7 +57,8 @@ std::string shotDataState() {
     if (d.mod && d.datTab == scriptsTab()) return sdlScriptsState();
     if (d.datTab == buttonsTab() && (d.mod || d.project)) return shotButtonsState();
     if (d.datTab == stringsTab() && d.entry >= 1 && d.entry <= dataExtras().strings.count())
-        return "strings " + std::to_string(d.entry) + ": " + StatTxt::escape(dataExtras().strings.text(d.entry - 1)) + "; " + std::to_string(d.history.undo.size()) + " undo steps, " + std::to_string(d.history.redo.size()) + " redo steps";
+        return "strings " + std::to_string(d.entry) + ": " + StatTxt::escape(dataExtras().strings.text(d.entry - 1)) + "; " + std::to_string(d.history.undo.size()) + " undo steps, " + std::to_string(d.history.redo.size()) + " redo steps" +
+               (d.mod ? "; language \"" + modLanguage() + "\"" + (modTextOfAll(d.entry - 1) ? " its own" : "") : "");
     if (!t) return "data: no table";
     const int entry = d.entry;
     std::string s = "data: " + t->schema().name + " " + std::to_string(entry) + ":";

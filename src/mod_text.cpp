@@ -162,9 +162,9 @@ std::string join(std::string first, const std::string& rest, bool parts) {
 
 std::string StatTxt::jsonText(const std::string& value) { return unescaped(value); }
 
-bool StatTxt::loadMod(const GameData& data, const std::optional<Bytes>& file, std::string& error) {
+bool StatTxt::loadMod(const GameData& data, const std::optional<Bytes>& file, std::string& error, const std::string& language) {
     Bytes b;
-    if (!data.readFile("locales\\enUS\\Assets\\rez\\stat_txt.json", b, error)) return false;
+    if (!data.readFile("locales\\" + language + "\\Assets\\rez\\stat_txt.json", b, error) && !data.readFile("locales\\enUS\\Assets\\rez\\stat_txt.json", b, error)) return false;
     std::vector<Item> game, own;
     size_t last = 0;
     std::string text(b.begin(), b.end());

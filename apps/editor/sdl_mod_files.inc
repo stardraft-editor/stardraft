@@ -2,6 +2,7 @@
 // sdl_project.inc.
 
 #include "core/views_mod_files.inc"
+#include "core/views_mod_language.inc"
 #include "core/views_mod_campaign.inc"
 #include "core/views_mod_screens.inc"
 
@@ -17,11 +18,13 @@ bool modFileSoundReads(const Bytes& b) {
 }
 void modFilesMenu(draw::View& from, draw::Point at, const MenuModel& items, std::function<void(int)> pick) { sdlPopupMenu(from, at, sdlModelItems(items, std::move(pick)), tr(L"File")); }
 void modFilesRepaint() { gSdlModFiles.invalidate(), gSdlModCampaign.invalidate(), gSdlModScreens.invalidate(); }
+bool modLanguageCommit() { return sdlDataCommitEdit() && gSdlModScreens.commit() && gSdlModCampaign.commit(); }
 bool modFilesCommit() { return gSdlModFiles.commit(); }
 void modFilesForget(const stardraft::GameMod* mod) {
     if (mod && samePath(gModFiles.folder, mod->folder())) gSdlModFiles.forget();
     if (mod && samePath(gModScreens.folder, mod->folder())) gSdlModScreens.forget();
     if (mod) modRowsForget(mod->folder());
+    if (mod) modLanguageForget(mod->folder());
 }
 void modCampaignCommand(int id) { gSdlModCampaign.command(id), gSdlModCampaign.invalidate(); }
 void modFilesShowFile(const std::string& name) { setWorkspace(Workspace::Files), gSdlModFiles.show(name); }

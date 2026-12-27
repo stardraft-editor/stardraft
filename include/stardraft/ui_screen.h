@@ -106,13 +106,16 @@ public:
     bool read(const Bytes& file, std::string& error);
     const std::string* find(const std::string& key) const;  // nullptr: no such key
     void set(const std::string& key, const std::string& text);
+    void erase(const std::string& key);  // (its entry leaves the file)
     bool write(Bytes& out, std::string& error) const;  // with no file read: a new one
     const std::map<std::string, std::string>& all() const { return texts_; }
+    const std::vector<std::string>& keys() const { return order_; }  // as the file has them, then the new ones
 
 private:
     std::string source_;
     std::map<std::string, std::string> texts_, loaded_;
     std::map<std::string, std::pair<size_t, size_t>> at_;  // a text's place in the file
+    std::vector<std::string> order_;
 };
 
 // rez\flc.json: where HD shows each animation, by its name in small letters, from the corner of its button and in the screen's units.

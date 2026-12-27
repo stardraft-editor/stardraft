@@ -193,8 +193,12 @@ static void modTexts(const fs::path& scratch, const GameData& game) {
     const std::string now(b.begin(), b.end());
     check(now.starts_with("[{\"id\":\"x\",\"n\":[1,{\"a\":null}],\"Key\":\"FIRST_UNIT_STRING\",\"Value\":\"Two\\\\u0000*\"},{\"Key\":\"K\"},{\"Key\":\"MINE\",\"Value\":\"a\\u0007Go\"}") && now.ends_with(",]"),
           "texts: the rest of it stays", now);
+    check(second.loadTexts(back, game, err), "texts: read again", err);
+    back.set(0, "Two");
+    const Bytes json = read(file);
     write(folder / "rez" / "stat_txt.xml", Bytes{'<'});
-    check(second.loadTexts(back, game, err), "texts: the .json file counts, beside an .xml file", err);
+    check(!second.saveTexts(back, err) && read(file) == json, "texts: an .xml file came: the .json file beside it stays", err);
+    check(!second.loadTexts(back, game, err) && err.find("stat_txt.xml") != std::string::npos, "texts: the .xml file counts, also beside a .json file", err);
     fs::rename(file, folder / "rez" / "old");
     check(!second.loadTexts(back, game, err), "texts: an .xml file alone is not read", err);
     fs::rename(folder / "rez" / "old", file);
