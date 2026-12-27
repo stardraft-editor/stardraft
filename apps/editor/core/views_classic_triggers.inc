@@ -282,7 +282,13 @@ inline std::wstring ctCrigReadable(const ClassicCrig& c) {
     return s;
 }
 
-inline std::wstring ctSearchTextOf(const ClassicTrigger& t, const ClassicNames& n) {
+// The names with each unit's other names too (TRG-239), for the texts that a search looks at.
+inline ClassicNames ctSearchNames(ClassicNames n) {
+    n.unit = [shown = n.unit](uint32_t u) { return narrow(withoutCodes((shown ? widen(shown(u)) : std::wstring()) + L" " + unitSearchNames(int(u)))); };  // (a trigger's line makes a code a space)
+    return n;
+}
+inline std::wstring ctSearchTextOf(const ClassicTrigger& t, const ClassicNames& shown) {
+    const ClassicNames n = ctSearchNames(shown);
     std::wstring s = ctTriggerLineOf(t, false, n, SIZE_MAX) + L" " + ctTriggerLineOf(t, true, n, SIZE_MAX);
     for (int i = 0; i < t.conditionCount(); ++i)  // (a command row: its sentence too, beside its line)
         if (t.conditions[size_t(i)].crig) s += L" " + ctCrigReadable(*t.conditions[size_t(i)].crig.p);
@@ -290,8 +296,7 @@ inline std::wstring ctSearchTextOf(const ClassicTrigger& t, const ClassicNames& 
         if (t.actions[size_t(i)].crig) s += L" " + ctCrigReadable(*t.actions[size_t(i)].crig.p);
     for (int g = 0; g < kClassicGroups; ++g)
         if (t.players[size_t(g)]) s += L" " + widen(classicPlayerName(uint32_t(g), n));
-    std::transform(s.begin(), s.end(), s.begin(), ::towlower);
-    return s;
+    return searchText(std::move(s));
 }
 
 // The words of a search (lower case, split at every wide space, as the stream's >> did).

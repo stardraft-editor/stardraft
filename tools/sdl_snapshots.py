@@ -198,6 +198,9 @@ CASES += [
                          "--drag", "600,400-1000,400", "--wait", "200"], "map"),
     ("map-classictrig", ["--workspace", "classictriggers", "--classictrig", "1:1:0"], "map"),
     # Edit as text: the Classic triggers in SCMDraft's text, the caret at the selected trigger (core/views_classic_text.inc)
+    # TRG-239: a unit is found by each of its names, a color code in the custom name too; in a project also by its own name.
+    ("map-unitsearch", ["--mode", "units", "--check", "unitsearch"], "map"),
+    ("project-unitsearch", ["--workspace", "triggers", "--check", "unitsearch"], "project"),
     ("map-classictext", ["--workspace", "classictriggers", "--classictrig", "2:1:0", "--classictext"], "map"),
     # TRG-179, TRG-196: the code pane's text replaced by one trigger and applied (Ctrl+Enter); an error, which stays in the
     # pane while another workspace shows and does not go into the map; Undo with the text applied.

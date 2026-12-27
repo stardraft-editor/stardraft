@@ -189,7 +189,8 @@ std::vector<ListPickItem> dataEntryItems(const std::string& kind, bool none, con
         const bool icons = n.icons && n.icons(kind);
         for (int i = 0; i < std::max(sc->entries, datEntries(kind)); ++i) {
             const std::wstring e = datEntryName(kind, i);
-            items.push_back({(e.empty() ? L"(unnamed)" : e) + L"   #" + std::to_wstring(i), L"", std::to_string(i), icons ? kind : "", icons ? i : -1});
+            items.push_back({(e.empty() ? L"(unnamed)" : e) + L"   #" + std::to_wstring(i), L"", std::to_string(i), icons ? kind : "", icons ? i : -1, L"",
+                             kind == "units" ? unitSearchNames(i) : std::wstring()});
         }
     }
     return items;

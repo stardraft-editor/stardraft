@@ -1288,7 +1288,7 @@ int main(int argc, char** argv) {
             std::string out;
             if(areaMeasureControlsCheck(c,out)){std::printf("%s",out.c_str());continue;}
             if (editedGraphicsCheck(c, out) || outlinesCheck(c, out)) { std::printf("%s", out.c_str()); continue; }  // (core/map_scene.inc)
-            const bool afterSnapshot = c == "window" || c == "menus" || c == "dock" || c == "names" || c == "caret" || c == "dataform" || c == "datatable" || c == "resize" || c == "screenshot" || c == "windowpicture" || c == "recolor" || c == "devfeatures" || c == "maphistory" || c == "timeline" || c == "timelineway" || c == "players" || c == "est" || c == "classicrows" || c == "classictext" || c == "protect" || c == "dynamic" || c == "clipboard" || c == "ui" || c == "mapsettings" || c == "trignames" || c == "hiddenlocs" || c.rfind("filewatch:", 0) == 0 || c.rfind("agentsetup:", 0) == 0 || c == "trigblocks" || c == "triggerslocked" || c == "keymap" || c == "shortcuts" || c.rfind("drawfuncs:", 0) == 0;
+            const bool afterSnapshot = c == "window" || c == "menus" || c == "dock" || c == "names" || c == "caret" || c == "dataform" || c == "datatable" || c == "resize" || c == "screenshot" || c == "windowpicture" || c == "recolor" || c == "devfeatures" || c == "maphistory" || c == "timeline" || c == "timelineway" || c == "players" || c == "est" || c == "classicrows" || c == "unitsearch" || c == "classictext" || c == "protect" || c == "dynamic" || c == "clipboard" || c == "ui" || c == "mapsettings" || c == "trignames" || c == "hiddenlocs" || c.rfind("filewatch:", 0) == 0 || c.rfind("agentsetup:", 0) == 0 || c == "trigblocks" || c == "triggerslocked" || c == "keymap" || c == "shortcuts" || c.rfind("drawfuncs:", 0) == 0;
             if(symmetryCopiesCheck(c,out)||symmetryOptionsCheck(c,out)||symmetrySourceProfilesCheck(c,out)){std::printf("%s",out.c_str());continue;}
             if (!(scmscxStartCheck(c, out) || sdlDistCheck(c, out) || sdlXdgCheck(c, out) || sdlFloatPaletteCheck(c, out) || sdlUpdateCheck(c, out) || sdlDataCheck(c, out) || sdlHelpCheck(c, out) || creepCheck(c, out) || afterSnapshot)) out = "check: no check \"" + c + "\" (WRONG)\n";
             {std::string mirrored;if(mirroredCopyCheck(c,mirrored))out=std::move(mirrored);}
@@ -1791,6 +1791,7 @@ int main(int argc, char** argv) {
             if (cursorsArg) sdlCursorChecks();  // (after the picture: it changes the mode and the camera)
             if (hasCheck("menus")) sdlMenuCheck();
             if (hasCheck("keymap")) sdlKeymapCheck();  // (core/keymap.inc: the default keys' rules)
+            if (hasCheck("unitsearch")) sdlUnitSearchCheck();  // (a unit is found by each of its names)
             if (hasCheck("names")) sdlNamesCheck();  // (after the inputs: a map saved and opened again)
             if (hasCheck("dynamic")) sdlDynamicCheck();  // (after the inputs: the Dynamic triggers page, the map saved and opened again)
             if (hasCheck("clipboard")) std::printf("clipboard: \"%s\"\n", gClipboardArg.c_str());

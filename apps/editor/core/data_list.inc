@@ -42,7 +42,7 @@ DataListRows dataListRows(DataListHost& host, int tab, const std::wstring& searc
     for (int e = host.firstEntry(tab); e < host.entries(tab); ++e) {
         if (changedOnly && !host.changed(tab, e)) continue;
         if (!filter.empty()) {
-            const std::wstring hay = dataLower(std::to_wstring(e) + L" " + host.name(tab, e));
+            const std::wstring hay = searchText(std::to_wstring(e) + L" " + host.name(tab, e));
             if (fuzzyScore(hay, filter) < 0) continue;
         }
         out.shown.push_back(e);

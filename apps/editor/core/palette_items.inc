@@ -101,8 +101,7 @@ std::vector<PaletteUnit> paletteUnits(AppState& app) {
             u.order = race * 1000 + firstId[u.section];
         }
         // Label first, so a match at the start of the name scores best.
-        u.hay = u.label + L" " + widen(t.name) + L" " + u.section;
-        std::transform(u.hay.begin(), u.hay.end(), u.hay.begin(), ::towlower);
+        u.hay = searchText(u.label + L" " + unitSearchNames(i) + L" " + u.section);
         out.push_back(std::move(u));
     }
     std::stable_sort(out.begin(), out.end(), [](const PaletteUnit& a, const PaletteUnit& b) {
@@ -204,8 +203,8 @@ std::vector<PaletteUnit> paletteItems(AppState& app) {
             u.group.clear(), u.groupSection.clear();
             u.order = 1000 + u.order;
             u.label = u.label + L"  #" + std::to_wstring(u.value);
+            u.hay = searchText(u.section + L" " + u.label + L" " + unitSearchNames(u.value));
             u.value += kUnitSpriteValue;
-            u.hay = lower(u.section + L" " + u.label);
             out.push_back(std::move(u));
         }
         std::stable_sort(out.begin(), out.end(), [](const PaletteUnit& a, const PaletteUnit& b) { return a.order < b.order; });

@@ -150,7 +150,7 @@ inline bool crigEditValue(CtPageHost& h, const draw::View& from, draw::Point at,
                 items.push_back({widen(g), tr(L"Groups"), g});
         }
         for (uint16_t u = 0; u < ed->unitTypes().size(); ++u)
-            if (!ed->unitTypes()[u].name.empty()) items.push_back({unitDisplayName(u) + L"   #" + std::to_wstring(u), tr(L"Units"), std::to_string(u), "units", u});
+            if (!ed->unitTypes()[u].name.empty()) items.push_back({unitDisplayName(u) + L"   #" + std::to_wstring(u), tr(L"Units"), std::to_string(u), "units", u, L"", unitSearchNames(u)});
         for (ListPickItem& it : variables()) items.push_back(std::move(it));
         return pick(std::move(items));
     }

@@ -12,6 +12,7 @@ struct ListPickItem {
     std::string iconDat;  // "units", "weapons", ...: drawn with that entry's icon
     int icon = -1;
     std::wstring detail;  // gray after the label, and found by the search too (a command's own name)
+    std::wstring more;  // other words that the search finds it by (a unit's other names: unitSearchNames); not shown
 };
 // The row of an entry with a number (a unit type, a .dat entry, a location, a switch) in the trigger lists: "0 • Terran
 // Marine" (TRG-231). The name is translated here: the list looks a whole row up, and a row with its number is in no table.

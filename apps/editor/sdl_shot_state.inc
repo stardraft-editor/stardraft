@@ -378,6 +378,56 @@ void sdlNamesCheck() {
             std::printf("names: unit %d \"%s\" (%s)\n", u, narrow(gameTextPlain(n)).c_str(), kind(n));
 }
 
+// --check unitsearch: units are found by each of their names (TRG-239). The Hunter Killer gets a custom name with a color code
+// in it (and in a project a name of the project's own), each form of Program options > Unit names is tried, and undo takes
+// the custom name back. "(WRONG)" on a search that does not find it.
+void sdlUnitSearchCheck() {
+    if (!gState.ed || !gState.ed->isOpen()) return void(std::printf("unit search: no map open (WRONG)\n"));
+    constexpr int kUnit = 53;
+    Editor& ed = *gState.ed;
+    UnitSettings s = ed.unitSettings();
+    s.units[kUnit].useDefault = false;
+    if (!ed.setUnitSettings(s, {{kUnit, "\x04" "Arc\x1F" "her"}})) return void(std::printf("unit search: the name is not set (WRONG)\n"));
+    std::vector<std::wstring> searches = {L"Archer", L"53", L"hunter", L"hydralisk", L"zerg heroes"};
+    if (projectMode()) {
+        dataLoadForProject();
+        dataExtras().strings.set(kUnit, "Bow\x03man");
+        searches.push_back(L"Bowman");
+    }
+    const std::string value = std::to_string(kUnit);
+    const auto listFinds = [&](const std::vector<ListPickItem>& items, const std::wstring& typed) {
+        const ListPickRows rows = listPickRows(items, "", listPickWords(typed));
+        return std::any_of(rows.shown.begin(), rows.shown.end(), [&](int i) { return i >= 0 && items[size_t(i)].value == value; });
+    };
+    const int form = gDock.unitNames;
+    for (int f = 0; f < 4; ++f) {
+        gDock.unitNames = f;
+        const std::vector<ListPickItem> list = trigTypeValues("UnitType"), data = entryItems("units");
+        const std::vector<PaletteUnit> palette = paletteUnits(gState);
+        ClassicTrigger t;
+        ClassicCondition c = makeClassicCondition(3);  // (Bring)
+        c.unit = kUnit;
+        t.conditions[0] = c;
+        ClassicNames names;
+        names.unit = [](uint32_t u) { return narrow(unitDisplayName(int(u))); };
+        const std::wstring trigger = ctSearchTextOf(t, names);
+        for (const std::wstring& typed : searches) {
+            const bool number = typed == L"53", section = typed == L"zerg heroes";
+            const std::wstring low = searchText(typed);
+            const bool inList = listFinds(list, typed), inData = section || listFinds(data, typed);
+            const bool inPalette = number || std::any_of(palette.begin(), palette.end(), [&](const PaletteUnit& u) { return u.value == kUnit && paletteWordsFound(u, low); });
+            const bool inTrigger = number || section || trigger.find(low) != std::wstring::npos;
+            std::string missing;
+            for (const auto& [ok, where] : {std::pair{inList, " list"}, {inData, " data"}, {inPalette, " palette"}, {inTrigger, " trigger"}})
+                if (!ok) missing += where;
+            std::printf("unit search: names %d, \"%s\": %s\n", f, narrow(typed).c_str(), missing.empty() ? "(yes)" : ("not in" + missing + " (WRONG)").c_str());
+        }
+        std::printf("unit search: names %d, another name: %s\n", f, listFinds(list, L"Archerx") ? "(WRONG)" : "(yes)");
+    }
+    gDock.unitNames = form;
+    ed.undo();
+}
+
 // The New map page: its choices (Blank and Copy a map: "new page: ..."; the generator's sources: "gen page: ..." with the
 // seed code, the previews made, the last one's numbers and the seed history), then the places of its controls (their
 // middles): the left column's rows, the buttons, and the widgets shown on the preview.

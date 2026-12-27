@@ -129,7 +129,7 @@ std::vector<ListPickItem> trigTypeValues(const std::string& type) {
     const TriggerType* t = triggerType(type);
     if (!t) return items;
     if (type == "UnitType") {
-        for (const auto& u : paletteUnits(appState())) items.push_back({numberedLabel(u.value, u.label), u.section, std::to_string(u.value), "units", u.value});
+        for (const auto& u : paletteUnits(appState())) items.push_back({numberedLabel(u.value, u.label), u.section, std::to_string(u.value), "units", u.value, L"", unitSearchNames(u.value)});
     } else if (type == "Location") {
         if (const Editor* ed = appState().ed.get())
             for (int i = 0; i < ed->locationCount(); ++i)
@@ -411,7 +411,7 @@ void trigEditParam(TrigParamHit h) {
                 items.push_back({widen(name), trigVariableSection(*node), name});
         }
         for (auto& it : trigListItems("UnitType")) items.push_back(it);
-        for (const auto& u : paletteUnits(appState())) items.push_back({numberedLabel(u.value, u.label), u.section, std::to_string(u.value), "units", u.value});
+        for (const auto& u : paletteUnits(appState())) items.push_back({numberedLabel(u.value, u.label), u.section, std::to_string(u.value), "units", u.value, L"", unitSearchNames(u.value)});
         other(items);
         got = trigPopList(L"Search unit types", items, value, at, picked);
         break;
