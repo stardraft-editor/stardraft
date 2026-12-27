@@ -128,6 +128,12 @@ def terran():                   # gunmetal in steps with a worn bright edge, str
         return edge(glow(c,lm,red,1.4,.2),t),sm(0,.5,y)*sm(0,.45,d)*sm(98,97.4,cx)
     R.crest=crest; R.frame=lambda w,h,T,orn,cut,quiet=False: gunFrame(en,STEEL,w,h,T,orn,cut,quiet,False)
     R.shape=lambda x,y,w,h_,r: cbox(x,y,0,0,w,h_,r)
+    def base(x,y,u,mid):                         # flat dark armor: one long row of slanted slots; the middle has the worn stripes
+        if mid: k=np.abs(u); o=np.minimum(y+2,(92-k-y*.8)/1.28); q=np.minimum(np.minimum(66-k-(TV-y)*.5,y-6.),15.5-y); hh=1.6*sm(0,1.8,o)-1.6*sm(-.3,.6,q)
+        else: o=9+0*x; q=np.minimum(np.minimum(u-24,132-u),np.minimum(y-7,14.6-y)); q=np.where((u>24)&(u<132),np.minimum(q,1.5-np.abs((u+y*.6)%7-3.5)),-9); hh=-1.5*sm(-.3,.5,q)-1.1*(bump(u,8,.5)+bump(u,148,.5)+bump(u,276,.5))
+        c=gunmetal(hh,np.broadcast_to(STEEL*.62,(*x.shape,3))*(1+.08*per(en,x,y))[...,None],x,y,en); c=mix(c,stripes(u+400,y),sm(.5,1.,q)) if mid else mix(c,C(4,4,5),sm(.1,.7,q)*.9)
+        return mix(c,EDGE*.42,bump(o,.9,.5)*.8) if mid else c,sm(0,.5,o)
+    R.base,R.baseW,R.midW,R.ledge=base,288,196,EDGE*.42
     R.face=dict(line=C(142,142,147),sel=A(214,48,38)); R.led=C(238,214,60); R.steel=C(122,122,127); R.r=2.5
     R.metal=lambda hh,x,y: gunmetal(hh,np.broadcast_to(STEEL,(*x.shape,3))*(1+.08*per(en,x,y))[...,None],x,y,en); R.rim=EDGE
     return R
@@ -186,6 +192,12 @@ def protoss():
         return c,hard(0,o)*hard(0,b)
     R.frame=frame
     R.shape=lambda x,y,w,h_,r: rbox(x,y,0,0,w,h_,r)
+    def base(x,y,u,mid):                         # dark blue metal with one thin line of gold laid in; the middle has a flat gold eye with a stone
+        dark=lambda hh: speck(shade(hh,np.broadcast_to(C(33,39,47),(*x.shape,3))*(1+.07*per(sheen,x,y))[...,None],metal=.2,spec=.3,p=20,ao=.5,sc=C(190,220,240)),47,.018,x,y); k=np.abs(u) if mid else np.abs(u-96)
+        if not mid: T=np.interp(k,(0,40,48,96),(15,15,7,7)); d=(y-T)/np.where((k>40)&(k<48),1.414,1.); return mix(mix(dark(-.9*bump(d,0,.8)),C(4,6,9),bump(d,0,1.3)*.8),gold,hard(0,.55-np.abs(d))*.85),1+0*x
+        o=(74-k-np.abs(y-11)*1.6)/1.89; e=9.-np.hypot(k*.30,y-11.5); hh=1.3*sm(0,1.8,o)+1.2*sm(0,1.6,e)-1.6*sm(2.6,3.6,e); c=mix(dark(hh),lacquer(hh,x,y,x),sm(0,.4,e)); c=mix(c,gold,hard(0,.5-np.abs(o-1.6))*.85)
+        c=mix(c,C(6,8,10),bump(e,0,.5)*.9); c=mix(c,C(3,5,9),sm(2.9,3.2,e)); g=np.minimum(3.6-np.abs(y-11.5),(9-k-np.abs(y-11.5)*1.2)/1.5); c=mix(mix(c,A(52,140,216),sm(0,.3,g)*.9),cyanL,sm(0,.3,g)*sm(1.3,1.,g)); return c,sm(0,.5,o)
+    R.base,R.baseW,R.midW,R.ledge=base,192,160,gold*.55
     R.face=dict(line=A(58,102,132),sel=A(88,196,212)); R.led=A(92,196,212); R.steel=A(52,108,136); R.r=3
     def bronze(x,y):                             # behind the document tabs: dark bronze plates, one laid over the next in a stepped seam
         s=np.full_like(x,9.); lo=np.where((x>40)&(x<136),20.,10.); s=y-lo
@@ -255,6 +267,12 @@ def zerg():
         return c,a
     R.frame=frame
     R.shape=lambda x,y,w,h_,r: rbox(x,y,0,0,w,h_,r)
+    shell=lambda t,x,y: mix(mix(np.broadcast_to(C(24,19,18),(*x.shape,3)),C(74,60,53),sm(.1,.7,t)),C(128,108,95),sm(.7,1.1,t))*(1+.06*per(en,x,y))[...,None]
+    def base(x,y,u,mid):                         # dark shell plates, each over the next one; the middle has the broad plate that all of them go under
+        if mid: k=np.abs(u); o=(74-k-9*((y-12)/13)**2-1.5*per(vn,x,y))*.8; hh=.09*per(eb,x,y)+.45*np.exp(-(per(vm,x,y)/.14)**2)*sm(4,10,o)+3.*sm(0,2.6,o)+2.2*dome(y-12,19)-1.*bump(k-30-5*((y-12)/13)**2,0,.8)+.8*bump(y-12,0,1.6)*sm(44,8,k); c=wet(hh,shell(.35+.5*sm(9,0,o)+.25*bump(y-12,0,2.)*sm(44,8,k),x,y),x,y,.30); return edge(c,o,1.2),sm(0,.5,o)
+        at=C(0,22,62,84,128,152,192); v=(u-5*(1-((y-14)/14)**2)-1.6*per(vn,x,y)-1.6*np.sin(y/4.2+per(vm,x,y)*.5))%192; i=np.searchsorted(at,v,'right')-1; w=at[i+1]-at[i]; s=v-at[i]; r_=at[i+1]-v         # r_: from the plate's front edge
+        hh=2.2*sm(0,2.,r_)+1.9*(s/w)+2.*dome(y-12,19)-.5*bump(r_,6.5,.7)+.09*per(eb,x,y)+.45*np.exp(-(per(vm,x,y)/.14)**2)*sm(4,10,r_); c=wet(hh,shell(.12+.55*(s/w)**2+.22*bump(r_,2.6,1.6),x,y),x,y,.28); return mix(c,C(5,4,4),np.maximum(sm(.8,.2,r_),sm(5.,0,s)*.75)),1+0*x
+    R.base,R.baseW,R.midW,R.ledge=base,192,176,C(92,78,70)
     R.face=dict(line=C(142,136,133),sel=A(206,146,120)); R.led=C(230,204,104); R.steel=C(120,110,106); R.r=3
     R.metal=lambda hh,x,y: gunmetal(hh,np.broadcast_to(iron,(*x.shape,3))*(1+.08*per(en,x,y))[...,None],x,y,en); R.rim=EDGE
     vn=noise(BANDW,7.,61,lo=2); vm=noise(BANDW,4.,62,lo=3)
@@ -300,8 +318,9 @@ def docTab(R,on=False,hot=False):    # a document's tab, open below. The active 
     if on: c=mix(c,f,g*(1-a)); a=np.maximum(a,g)
     else: c=mix(c,C(3,3,5),hard(0,2-(TABH-y))); c=mix(c,R.rim*.75,hard(0,1-(TABH-y)))
     return c,a
-def bottom(R):                       # along the window's lower edge: the lower side of the map's frame, from window side to window side (no corners)
-    c,a=R.bezel(); n,u,v=R.inset[1]*SS,BL*SS,(BL+BP)*SS; return c[-n:,u:v],a[-n:,u:v]
+def bottom(R,mid=False):             # along the window's lower edge: a low plinth of its own (R.base), straight on top and calmer than the map's frame; mid: its middle piece
+    n=R.midW if mid else R.baseW; h=R.inset[1]; p=0 if mid else 96; x,y=grid(n+2*p,h); u=x-n/2 if mid else (x-p)%n; c,a=R.base(x,y,u,mid)      # (drawn wider, so that the light goes on over the repeat)
+    c=mix(c,C(3,3,4),sm(h-3,h,y)*.6); c=mix(c,R.ledge,hard(0,1-np.abs(y-1.5)*2)); c=mix(c,C(3,3,4),hard(0,1-y)); k=slice(p*SS,(p+n)*SS); return c[:,k],(a*np.ones_like(x))[:,k]
 def draw(name,race,quiet,tint):      # the atlas, skin.txt's lines, the accent's swatch and its tokens
     global TINT,BP
     TINT=tint; R=race(); BP=getattr(R,'bp',192); tok=R.tok; follow=ACCENTED+getattr(R,'follow',()); tok.update({k:tuple(int(v) for v in A(*tok[k])) for k in follow})
@@ -319,7 +338,7 @@ def draw(name,race,quiet,tint):      # the atlas, skin.txt's lines, the accent's
     if quiet: P('doc',raised(R,'readOnly',h=30,top=True),m); P('docHot',raised(R,'ctl',h=30,top=True),m); P('docOn',raised(R,'ctl',h=30,top=True,hot=True),m)
     else:
         m4=(18,16,18,6); P('doc',docTab(R),m4); P('docHot',docTab(R,hot=True),m4); P('docOn',docTab(R,on=True),m4)
-        P('tabStrip',band(R),(0,14,0,14),0,1); P('bottomStrip',bottom(R),(0,R.inset[1]//2-1,0,R.inset[1]//2-1),0,1); items.append(('stamp','bottomStrip b',out(*R.crest('b')),(0,)*4,0,0))
+        P('tabStrip',band(R),(0,14,0,14),0,1); P('bottomStrip',bottom(R),(0,R.inset[1]//2-1,0,R.inset[1]//2-1),0,1); items.append(('stamp','bottomStrip b',out(*bottom(R,True)),(0,)*4,0,0))
     P('title',raised(R,'ctl',h=28,top=True),m)
     for k,o,h in(('check',0,0),('checkHot',0,1),('checkOn',1,0)): P(k,check(R,o,h),(8,)*4); P(k.replace('check','radio'),check(R,o,h,True),(8,)*4)
     P('track',sunk(R,'field',24,8,2.),(4,3,4,3)); P('trackFill',plate(R,R.led*.86,R.led,24,8,2.),(4,3,4,3))

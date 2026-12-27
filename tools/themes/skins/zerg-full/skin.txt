@@ -62,7 +62,7 @@ patch docOn 612 1724 120 60  18 16 18 6  0 2
 patch tabStrip 740 1724 384 60  0 14 0 14  0 1
 patch title 1132 1724 80 56  10 10 10 10  0 2
 patch bottomStrip 1220 1724 384 50  0 11 0 11  0 1
-stamp bottomStrip b 1612 1724 380 50
+stamp bottomStrip b 1612 1724 352 50
 stamp bezel t 4 1792 380 50
 stamp bezel b 392 1792 380 50
 patch handle 780 1792 16 48  3 6 3 6  0 2
