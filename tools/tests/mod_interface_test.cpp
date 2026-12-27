@@ -1,5 +1,6 @@
 // The cursors, the resource icons and the player colors of a mod (stardraft/mod_interface.h): `mod_interface_test <new folder>
 // [<StarCraft folder>]`.
+#include <algorithm>
 #include <cstdio>
 #include <fstream>
 #include <map>
