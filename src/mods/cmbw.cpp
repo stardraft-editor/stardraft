@@ -852,6 +852,17 @@ std::string crigVariableProblem(const std::string& text, const CrigMapInfo& map)
 }
 }  // namespace
 
+std::vector<size_t> crigAddList(bool actions) {
+    std::vector<size_t> out;
+    const auto& all = crigCommands();
+    // (a vector: of two std::initializer_lists in a ?: only a copy is left, whose words are gone when the loop runs)
+    const std::vector<std::string> kinds = actions ? std::vector<std::string>{"action", "local_action"} : std::vector<std::string>{"condition"};
+    for (const std::string& kind : kinds)
+        for (size_t i = 0; i < all.size(); ++i)
+            if (all[i].kind == kind) out.push_back(i);
+    return out;
+}
+
 const std::vector<CrigCommand>& crigCommands() {
     static const std::vector<CrigCommand> all = [] {
         std::vector<CrigCommand> v;

@@ -8,6 +8,7 @@
 
 #include "file_write.h"
 #include "json.h"
+#include "utf8.h"
 #include "stardraft/dat_edit.h"
 #include "stardraft/dat_extras.h"
 #include "stardraft/eud_project.h"
@@ -44,6 +45,7 @@ bool readWhole(const fs::path& file, std::optional<Bytes>& out, std::string& err
     const bool there = fs::exists(file, ec);
     if (ec) return error = "cannot read " + utf8(file) + " (" + ec.message() + ")", false;
     if (!there) return true;
+    if (fs::is_directory(file, ec)) return error = "cannot read " + utf8(file), false;  // (Linux opens a folder too, and its read throws)
     std::ifstream in(file, std::ios::binary);
     Bytes b((std::istreambuf_iterator<char>(in)), {});
     if (!in.is_open() || in.bad()) return error = "cannot read " + utf8(file), false;
@@ -358,13 +360,10 @@ bool readMaps(const fs::path& folder, std::vector<std::string>& out, std::string
     const Json j = p.value();
     const Json* list = p.ok ? j.get("maps") : nullptr;
     if (!list || j.integer("version", 1) > 1) return error = utf8(mapsFile(folder)) + " is not valid", false;
-    try {
-        for (const Json& m : list->items)
-            if (!m.s.empty()) mapPath(folder, m.s), out.push_back(m.s);
-    } catch (const std::exception&) {  // (a path that is not UTF-8 text)
-        out.clear();
+    if (std::any_of(list->items.begin(), list->items.end(), [](const Json& m) { return !validUtf8(m.s); }))
         return error = utf8(mapsFile(folder)) + " is not valid", false;
-    }
+    for (const Json& m : list->items)
+        if (!m.s.empty()) out.push_back(m.s);
     return true;
 }
 bool writeMaps(const fs::path& folder, const std::vector<std::string>& maps, std::string& error) {

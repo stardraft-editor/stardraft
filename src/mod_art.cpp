@@ -40,6 +40,8 @@ fs::path findPath(fs::path folder, std::initializer_list<std::string> parts) {
 }
 
 bool readDisk(const fs::path& file, Bytes& out, std::string& error) {
+    std::error_code ec;
+    if (fs::is_directory(file, ec)) return error = "cannot read " + utf8(file), false;  // (Linux opens a folder too, and its read throws)
     std::ifstream in(file, std::ios::binary);
     out.assign(std::istreambuf_iterator<char>(in), {});
     return (in.is_open() && !in.bad()) || (error = "cannot read " + utf8(file), false);

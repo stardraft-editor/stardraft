@@ -136,6 +136,9 @@ struct CrigCommand {
     bool readsMore = false;          // the command reads more of its line itself (the rest is kept as text)
 };
 const std::vector<CrigCommand>& crigCommands();
+// The commands (indices in crigCommands) that a list to add from shows: the conditions, or the actions and then the
+// actions on each player's screen (local_action).
+std::vector<size_t> crigAddList(bool actions);
 // A line's words: quoted text ("Omega Squadron") and parentheses ((4000 5024 ~128 ~128)) are one word each.
 std::vector<std::string> crigWords(const std::string& line);
 struct CrigLine {

@@ -15,6 +15,7 @@
 #include "stardraft/media.h"
 #include "stardraft/sprites.h"
 #include "tbl.h"
+#include "utf8.h"
 
 namespace stardraft {
 
@@ -40,15 +41,13 @@ std::vector<std::string> partsOf(const std::string& name) {
         else out.back() += c;
     for (const std::string& p : out)
         if (p.empty() || p[0] == '.' || p.find(':') != std::string::npos) return {};
-    try {  // (a name in a damaged or old .tbl can be no UTF-8: it is no file of the folder)
-        for (const std::string& p : out) (void)fs::path(std::u8string(p.begin(), p.end())).native().size();
-    } catch (const std::exception&) {
-        return {};
-    }
+    if (!validUtf8(name)) return {};  // (a name in a damaged or old .tbl can be no UTF-8: it is no file of the folder)
     return out;
 }
 
 bool readDisk(const fs::path& file, Bytes& out, std::string& error) {
+    std::error_code ec;
+    if (fs::is_directory(file, ec)) return error = "cannot read " + utf8(file), false;  // (Linux opens a folder too, and its read throws)
     std::ifstream in(file, std::ios::binary);
     out.assign(std::istreambuf_iterator<char>(in), {});
     return (in.is_open() && !in.bad()) || (error = "cannot read " + utf8(file), false);

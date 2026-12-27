@@ -783,15 +783,13 @@ inline std::vector<ListPickItem> ctAddItems(int kind) {
     }
     if (crigs) {
         const auto& all = stardraft::cmbw::crigCommands();
-        for (const char* k : kind ? std::initializer_list<const char*>{"action", "local_action"} : std::initializer_list<const char*>{"condition"})
-            for (size_t i = 0; i < all.size(); ++i) {
-                if (all[i].kind != k) continue;
-                ListPickItem it;
-                it.label = widen(stardraft::cmbw::crigTitle(all[i]));
-                it.section = !kind ? L"Conditions" : all[i].kind == "local_action" ? tr(L"Actions on each player's screen") : L"Actions";
-                it.value = "crig:" + std::to_string(i);
-                items.push_back(std::move(it));
-            }
+        for (const size_t i : stardraft::cmbw::crigAddList(kind != 0)) {
+            ListPickItem it;
+            it.label = widen(stardraft::cmbw::crigTitle(all[i]));
+            it.section = !kind ? L"Conditions" : all[i].kind == "local_action" ? tr(L"Actions on each player's screen") : L"Actions";
+            it.value = "crig:" + std::to_string(i);
+            items.push_back(std::move(it));
+        }
     }
     return items;
 }

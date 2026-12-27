@@ -102,6 +102,20 @@ void crigChecks() {
         CHECK(marks({"wait 1s", "-----", "wait 2s", "what"}) == ".x.." && marks({"wait 1s", "-----"}) == "..", "a line with no word ends the comment");
         CHECK(marks({"#lua test", "wait 1s", "x = 1"}) == "...", "a Lua script is not checked");
     }
+    {  // The lists to add from (GitHub #389: Add action crashed).
+        const auto& all = cmbw::crigCommands();
+        std::string wrong;
+        size_t listed = 0;
+        for (const bool actions : {false, true}) {
+            bool local = false;
+            for (const size_t i : cmbw::crigAddList(actions)) {
+                ++listed;
+                if ((all[i].kind == "condition") == actions || (local && all[i].kind != "local_action")) wrong += " " + all[i].names.front();
+                local = all[i].kind == "local_action";
+            }
+        }
+        CHECK(listed == all.size() && wrong.empty(), "the lists to add from have each command once, the actions on each player's screen last");
+    }
     {  // The help and the first values.
         std::string without;
         for (const cmbw::CrigCommand& c : cmbw::crigCommands())
