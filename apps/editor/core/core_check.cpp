@@ -77,6 +77,7 @@
 #include "stardraft/dat_units.h"  // the converted values on the Data form (core/data_model.inc)
 #include "stardraft/help.h"  // the help pages (core/views_help.inc)
 #include "stardraft/campaign.h"
+#include "stardraft/campaign_values.h"  // core/saved_values.inc
 #include "stardraft/campaign_build.h"  // the campaign's build (core/views_campaign.inc)
 #include "stardraft/campaign_maps.h"   // its links, moved, new and copied maps
 #include "stardraft/dat_preview.h"  // the .dat preview (core/views_data_form.inc, core/map_scene.inc)
@@ -145,5 +146,6 @@ namespace fs = std::filesystem;
 // (A named namespace: the core declares editor functions and globals that only the program (main_sdl.cpp) defines; this object is never
 // linked, and MSVC refuses undefined declarations with internal linkage.)
 namespace core_check {
+std::wstring trMessage(const std::wstring& message, int depth = 0);  // (ui_lang.h, of the program)
 #include "core.inc"
 }  // namespace core_check

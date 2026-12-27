@@ -283,6 +283,8 @@ bool saveMapFile(const fs::path& path, std::string& err) {
     app.ed->setClassicStringsRequired(!activeProject());
     const fs::path pathBefore = app.ed->path();
     if (stardraft::campaignMapPath(path) && !stardraft::campaignSaveSounds(path, app.ed->archiveFiles(), err)) return app.ed->setClassicStringsRequired(false), false;  // (a mission's sounds are beside its map)
+    void savedMapFresh(Editor& ed);  // (core/saved_values.inc)
+    savedMapFresh(*app.ed);
     const bool saved = app.ed->save(path, err);
     app.ed->setClassicStringsRequired(false);  // (the other saves: projects, exports; a mod's tab stays a mod's)
     if (!saved) return false;

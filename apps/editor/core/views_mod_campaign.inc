@@ -25,6 +25,7 @@ struct ModCampaignState {
     int rev = 0;       // counts the changes made here: a list that was read before one is not taken
     int selected = 0;
     bool own = false, plugin = false;  // the mod has a mission list of its own; the plugin that reads it is on
+    bool aise = false;                 // the plugin that saves values is on
     bool waits = false;                // the list changed: its lines are not the ones of `missions` until it was read again
     stardraft::CampaignListLine wanted;  // the new mission's line: selected when it is there
     bool reveal = false;               // the selected one scrolls into view
@@ -123,7 +124,7 @@ bool modCampaignList() {
                 else if (it == l.end()) sdlModCampaignCommit();
                 else if (!s.reveal && (s.selected >= int(l.size()) || !same(l[size_t(s.selected)]))) s.selected = int(it - l.begin());
             }
-            if (s.folder == folder && s.rev == rev) s.language = language, s.own = own, s.plugin = activeGameMod() && mp::has(*activeGameMod(), "mtl"), s.waits = false, s.missions = std::move(l), s.problem = problem, s.stamp = stamp, s.listed = true, s.choices = std::move(choices), s.colors = std::move(colors), s.places = std::move(places), s.films = std::move(films), ++s.seen;
+            if (s.folder == folder && s.rev == rev) s.language = language, s.own = own, s.plugin = activeGameMod() && mp::has(*activeGameMod(), "mtl"), s.aise = activeGameMod() && mp::has(*activeGameMod(), "aise"), s.waits = false, s.missions = std::move(l), s.problem = problem, s.stamp = stamp, s.listed = true, s.choices = std::move(choices), s.colors = std::move(colors), s.places = std::move(places), s.films = std::move(films), ++s.seen;
             else s.looked = {};
             modFilesRepaint();
         });
@@ -200,6 +201,7 @@ bool modMissionBusy(const fs::path& file) {
     shellErrorBox(tr(L"The map is open with unsaved changes. Save or close it first."), tr(L"Could not change the map"));
     return true;
 }
+void modValuesMapAgain(const std::string& map);  // (views_mod_values.inc: a choice sets a saved value)
 void modMissionReplace(const stardraft::CampaignMission& m) {
     const stardraft::GameMod* mod = activeGameMod();
     if (!mod) return;
@@ -216,6 +218,7 @@ void modMissionReplace(const stardraft::CampaignMission& m) {
     const bool ok = stardraft::campaignReplaceMap(files, m.map, from, sounds, left, error, language, m.campaign);
     modCampaignChanged(m.map), modMapsChanged();
     if (!ok) return shellErrorBox(trMessage(error), tr(L"Could not replace the map"));
+    modValuesMapAgain(m.map);
     setMessage(tr(L"Replaced the map of ") + widen(m.name) + (sounds ? L" (" + std::to_wstring(sounds) + tr(sounds == 1 ? L" sound)" : L" sounds)") : L"") + (left ? std::wstring(L". ") + tr(L"Sounds not copied: ") + std::to_wstring(left) : std::wstring()));
 }
 void modMissionConvert(const stardraft::CampaignMission& m) {
@@ -238,6 +241,7 @@ void modMissionReset(const stardraft::CampaignMission& m) {
     const bool ok = stardraft::campaignResetMap(files, m.map, error, gModCampaign.language);
     modCampaignChanged(m.map), modMapsChanged();
     if (!ok) return shellErrorBox(trMessage(error), tr(L"Could not reset the map"));
+    modValuesMapAgain(m.map);
     setMessage(tr(L"Reset the map of ") + widen(m.name));
 }
 
@@ -292,6 +296,7 @@ draw::Bitmap& modMapPicture(const stardraft::CampaignMission& m) {
 void modMissionToData(const std::string& dat, int entry, const std::string& field);  // (sdl_mod_files.inc)
 void modMissionToFile(const std::string& name);
 void dataRefsRepaint();
+#include "views_mod_values.inc"
 #include "views_mod_rows.inc"
 #include "views_mod_story.inc"
 #include "views_mod_lens.inc"
@@ -311,6 +316,7 @@ public:
         add(choices_, {0, 0, 0, 0}), choices_.setVisible(false);
         add(settings_, {0, 0, 0, 0}), settings_.setVisible(false);
         add(changes_, {0, 0, 0, 0}), changes_.setVisible(false);
+        add(values_, {0, 0, 0, 0}), values_.setVisible(false);
         changes_.onMission = [this](int m) { select(m), gModCampaign.reveal = true, invalidate(); };
         changes_.onPart = [this](int part) { tab_ = part == 0 ? Intro : part == 1 ? Map : part == 2 ? Choices : Settings, invalidate(); };
         changes_.onSetting = [this](int line) { tab_ = Settings, settings_.show(line), invalidate(); };
@@ -327,6 +333,7 @@ public:
     bool addFile(const fs::path& from) { return host() && shown() && story_.visible() && story_.addFile(from); }  // a file of the user's for the page of the story text
     void command(int id) {                     // Edit > Copy and the others: of the rows that show
         if (choices_.visible()) choices_.command(id);
+        else if (values_.visible()) values_.command(id);
         else if (story_.visible()) story_.command(id);
     }
 
@@ -498,6 +505,7 @@ public:
             if (settings_.visible()) t += settings_.state();
         }
         if (s.selected < 0) t += "; campaign " + std::to_string(-1 - s.selected);
+        if (values_.visible()) t += values_.state();
         if (changes_.visible()) t += changes_.state();
         return t;
     }
@@ -516,6 +524,7 @@ private:
     ModRowsView choices_{gModChoices};
     ModPageView settings_{gModMission};
     ModChangesView changes_;
+    ModValuesView values_;
     int seen_ = 0;                      // the list that the last paint had
     std::vector<int> rows_;             // a mission, or -1 - a campaign
     std::vector<Hit> hits_;
@@ -779,8 +788,8 @@ private:
             if (t == tab_) shows_ = t;
         story_.setVisible(shows_ == Intro), choices_.setVisible(shows_ == Choices), settings_.setVisible(shows_ == Settings);
         const bool whole = !m && s.selected < 0 && !s.missions.empty();
-        changes_.setVisible(shows_ == Changes || whole);
-        gModRows = shows_ == Choices ? &gModChoices : nullptr, gModMission.shows = shows_ == Settings;
+        changes_.setVisible(shows_ == Changes || whole), values_.setVisible(whole);
+        gModRows = shows_ == Choices ? &gModChoices : nullptr, gModMission.shows = shows_ == Settings, gModValues.shows = whole;
         const int x = a.left + scale(20), right = std::min(a.right - scale(20), x + scale(1200));
         int y = scale(12);
         if (!s.problem.empty()) c.text({x, y, right, y + scale(24)}, tr(L"Could not read mtl_campaign.ini. ") + trMessage(s.problem), kBad, draw::kMiddle | draw::kEllipsis), y += scale(32);
@@ -788,7 +797,9 @@ private:
             const draw::Font of = c.setFont(c.font(kitpaint::titleFontDesc()));
             c.text({x, y, right, y + scale(32)}, tr(widen(stardraft::campaignTitle(-1 - s.selected))), kText, draw::kMiddle | draw::kEllipsis);
             c.setFont(of);
-            return changes_.bind(-1, -1 - s.selected), changes_.setFrame({x, y + scale(48), right, height()});
+            const int top = y + scale(44), under = std::min(top + values_.wanted(), std::max(top, top + (height() - top) / 2));  // (the values are of all campaigns)
+            values_.setFrame({x, top, right, under});
+            return changes_.bind(-1, -1 - s.selected), changes_.setFrame({x, under + scale(8), right, height()});
         }
         if (!m) return;
         int titleR = right;

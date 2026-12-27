@@ -715,7 +715,14 @@ inline void ctPickUnitProps(CtPageHost& h, int pi, const draw::View& from, draw:
 void campaignChipClick(CtPageHost& h, int chip, const draw::View& from, draw::Rect r);
 std::vector<ListPickItem> campaignAddItems(int kind);
 void campaignAdd(CtPageHost& h, const std::string& picked);
+// The same for the saved values of a mod's campaign (core/saved_values.inc).
+void savedChipClick(CtPageHost& h, int chip, const draw::View& from, draw::Rect r);
+void savedChipStep(CtPageHost& h, int chip, int dir);
+std::vector<ListPickItem> savedAddItems(int kind);
+void savedAdd(CtPageHost& h, int kind, const std::string& picked);
+bool savedRow(const CtModel& m, const ClassicCondition* c, const ClassicAction* a);
 inline void ctValueClick(CtPageHost& h, int pi, const draw::View& from, draw::Rect r) {
+    if (pi >= kCampaignChip + 10) return savedChipClick(h, pi, from, r);
     if (pi >= kCampaignChip) return campaignChipClick(h, pi, from, r);
     if (ctModelCrig(h.model())) return ctCrigArgClick(h, pi, from, r);
     const ClassicDef* def = ctModelDef(h.model());
@@ -730,6 +737,7 @@ inline void ctValueClick(CtPageHost& h, int pi, const draw::View& from, draw::Re
 inline void ctStepValue(CtPageHost& h, int kind, int i, int pi, int dir) {
     CtModel& m = h.model();
     if (m.kind != kind || m.entry != i) h.selectEntry(kind, i);
+    if (pi >= kCampaignChip + 10) return savedChipStep(h, pi, dir);
     ClassicCondition* c = ctModelCondition(m);
     ClassicAction* a = ctModelAction(m);
     const ClassicDef* def = c ? classicConditionDef(c->type) : a ? classicActionDef(a->type) : nullptr;
@@ -768,6 +776,7 @@ inline std::vector<ListPickItem> ctAddItems(int kind) {
     std::vector<ListPickItem> items;
     const bool blocks = kind && kClassicBatchesOffered;
     items = campaignAddItems(kind);  // (a map of the open campaign: its rows first, in a section of their own)
+    for (ListPickItem& it : savedAddItems(kind)) items.push_back(std::move(it));  // (and the saved values of a mod's campaign)
     const bool campaign = !items.empty();
     if (blocks)
         for (const ClassicBlockKind& k : classicBlockKinds()) {
@@ -900,6 +909,7 @@ inline void ctAddClick(CtPageHost& h, int kind, const draw::View& from, draw::Re
         ctAddCrig(h, kind, size_t(std::stoul(picked.substr(5))));
         return;
     }
+    if (picked.rfind("saved:", 0) == 0) return savedAdd(h, kind, picked.substr(6));
     if (picked.rfind("campaign:", 0) == 0) return campaignAdd(h, picked.substr(9));
     ctAddEntry(h, kind, uint8_t(std::stoi(picked)));
 }
@@ -1455,6 +1465,10 @@ public:
         }
         if (!any) return place();
         title.setText(ctEntryTitle(m, c != nullptr));
+        if (savedRow(m, c, a)) {  // a saved value: its sentence has all of it, and the game's row under it is not for people
+            type.setVisible(false), disabled.setVisible(false);
+            return place();
+        }
         const uint8_t t = c ? c->type : a->type;
         const uint8_t flags = c ? c->flags : a->flags;
         std::vector<stardraft::kit::DropdownItem> items;

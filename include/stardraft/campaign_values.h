@@ -1,0 +1,96 @@
+#pragma once
+// The saved values of a mod's campaign: numbers and on/off values that one mission changes and a later one reads (docs/spec/game-mods.md
+// SCR-320 to SCR-333, with the reasons). The plugin aise keeps them in a bank file, and an AI script of StarDraft moves them between the
+// bank and death counts, which the triggers of a map read and set.
+//
+// A value has a unit type of its own, and one more unit type is the script's. The counts are those of players 9 to 11, which the game never
+// changes on its own:
+//   player 9   a value: the value itself        the script's: 1 when the values are loaded
+//   player 10  a value: 1 after a change        the script's: 1 when a player started the script
+//   player 11  a value: a mission choice set it (the value + 1); then the script's work
+//
+// In a map a value is plain triggers: "Deaths" and "Set deaths". savedExpand puts what they need beside them (the script's start, the wait for
+// the loaded values, the mark of a change, the time to save before the mission ends), and savedCollapse takes it out for the editor.
+
+#include <cstdint>
+#include <filesystem>
+#include <set>
+#include <string>
+#include <vector>
+
+#include "stardraft/ai_blocks.h"
+#include "stardraft/chk.h"
+#include "stardraft/classic_triggers.h"
+#include "stardraft/mission_choices.h"
+
+namespace stardraft {
+
+struct SavedValue {
+    std::string key;     // in the bank file: it stays when the name changes
+    std::string name;
+    bool onOff = false;
+    uint32_t start = 0;  // when the bank does not have it
+    int unit = 0;
+};
+
+class SavedValues {
+public:
+    static constexpr uint32_t kMost = 999999;
+    static constexpr uint32_t kValue = 8, kChanged = 9, kChosen = 10;   // the players, from 0
+    static constexpr uint32_t kLoaded = 8, kStarted = 9;                // the script's own counts
+    static constexpr uint32_t kSaveTime = 84;                           // milliseconds before the mission ends: two game frames
+    static constexpr const char* kFile = "values.json";                 // in the mod's .stardraft folder
+
+    std::string bank;    // the file in Documents\StarCraft\save, a name of the mod's own (empty: nothing was made yet)
+    std::string script;  // the ID of the AI script
+    int unit = -1;       // the script's
+    int next = 1;        // the number of the next key
+    std::vector<SavedValue> values;
+
+    bool made() const { return !bank.empty(); }
+    uint32_t most(const SavedValue& v) const { return v.onOff ? 1 : kMost; }
+    int byUnit(int unit) const;  // the value with this unit (-1: none)
+    int byKey(const std::string& key) const;
+    std::string text() const;
+    bool fromText(const std::string& text, std::string& error);  // (empty: no values)
+
+    // A new value. `used`: the units whose counts of players 9 to 11 something of the mod has already; `scripts`: the IDs of the AI scripts.
+    bool add(const std::string& name, bool onOff, uint32_t start, const std::set<int>& used, const std::set<std::string>& scripts, std::string& error);
+    bool rename(size_t value, const std::string& name, std::string& error);
+};
+
+// The AI script (no values: false, `error` empty).
+bool savedScript(const SavedValues& v, aiscript::Doc& out, std::string& error);
+std::string savedScriptText(const SavedValues& v);
+
+// The units whose counts of players 9 to 11 are in use: by triggers, by AI scripts, by the choices of a mission, by expressions of mtl.
+void savedUnitsUsed(const std::vector<ClassicTrigger>& t, std::set<int>& units);
+void savedUnitsUsed(const std::vector<aiscript::Script>& scripts, std::set<int>& units);
+void savedUnitsUsed(const MissionChoices& c, std::set<int>& units);
+void savedUnitsUsed(const std::string& settings, std::set<int>& units);
+
+// The value that a row reads or sets (-1: another row).
+int savedValueOf(const SavedValues& v, const ClassicCondition& c);
+int savedValueOf(const SavedValues& v, const ClassicAction& a);
+int savedValueOf(const SavedValues& v, const ChoiceEffect& e);
+ClassicCondition savedCondition(const SavedValue& v, uint8_t comparison, uint32_t number);
+ClassicAction savedAction(const SavedValue& v, uint8_t modifier, uint32_t number);
+ChoiceEffect savedChoice(const SavedValue& v, uint32_t number);
+// The condition of a unit effect in mtl_map.ini: "deaths(8, 120) >= 3 && ...". `comparison`: >=, <=, ==. It is false until the values are
+// loaded, and in a mission whose map has no saved value (savedStart).
+std::string savedMtlCondition(const SavedValues& v, const SavedValue& value, const std::string& comparison, uint32_t number);
+
+// The map's triggers for the editor, and back. `humans`: the players (0 to 7) that a person plays. `always`: the script starts also when no
+// trigger has a value (a choice or a unit effect has one). False: `error`, and `out` is not valid.
+ClassicTriggers savedCollapse(const ClassicTriggers& in, const SavedValues& v);
+bool savedExpand(const ClassicTriggers& in, const SavedValues& v, const std::vector<int>& humans, bool always, ClassicTriggers& out, std::string& error);
+bool savedStarts(const ClassicTriggers& map, const SavedValues& v);  // the map's own triggers have the script's start
+std::vector<int> savedHumans(const Chk& chk);
+
+// A count of the saved values that a trigger of the map uses for something else: the trigger, and the value (-1: the script's own count).
+struct SavedClash {
+    int trigger = 0, value = -1;
+};
+std::vector<SavedClash> savedClashes(const std::vector<ClassicTrigger>& collapsed, const SavedValues& v);
+
+}  // namespace stardraft

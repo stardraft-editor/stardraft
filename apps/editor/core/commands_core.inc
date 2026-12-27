@@ -26,6 +26,7 @@ void shellMenusChanged();
 // copies, pastes and duplicates triggers and blocks; Briefing edits its rows.
 // Elsewhere (the Project page, Assets, the other map pages, and those commands that the workspace has not) they are gray and
 // do nothing. (A text field with the keyboard takes its own Ctrl+C, Ctrl+V, Ctrl+A first.)
+bool modValuesTakes(int id);   // (core/views_mod_values.inc: the list of the saved values shows)
 bool modStoryTakes(int id);    // (core/views_mod_story.inc: the selected page of a story text has the keyboard)
 bool workspaceEditCommand(int id) {
     return id == ID_EDIT_CUT || id == ID_EDIT_COPY || id == ID_EDIT_PASTE || id == ID_EDIT_DUPLICATE || id == ID_EDIT_DELETE ||
@@ -43,7 +44,7 @@ bool editInWorkspace(int id) {
     case Workspace::AiScripts:
     case Workspace::Screens: return id == ID_EDIT_COPY || id == ID_EDIT_CUT || id == ID_EDIT_PASTE || id == ID_EDIT_DUPLICATE || id == ID_EDIT_DELETE;
     case Workspace::Briefing:
-        if (activeGameMod() && !modRowsShow()) return modStoryTakes(id);  // (a mod's Campaign page: a page of a story, or a mission's rows)
+        if (activeGameMod() && !modRowsShow()) return modValuesTakes(id) || modStoryTakes(id);  // (a mod's Campaign page: a page of a story, or a mission's rows)
         return id == ID_EDIT_COPY || id == ID_EDIT_CUT || id == ID_EDIT_PASTE || id == ID_EDIT_DUPLICATE || id == ID_EDIT_DELETE ||
                id == ID_EDIT_SELECTALL;
     default: return false;

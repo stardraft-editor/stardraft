@@ -73,6 +73,9 @@ LISTMOD = ["{listmod}" if x == "{newdir}" else x for x in STORY] + ["--box", "0"
 MISSET = ["{setmod}" if x == "{newdir}" else x for x in STORY] + ["--box", "0", "--click", "250,175", "--click", "717,157", "--wait", "500"]
 EFFECTS = ["--gamemod", "{effectmod}", "--workspace", "project", "--size", "1300x1250", "--click", "323,196"]
 MISOWN = ["{missionmod}" if x == "{setmod}" else x for x in MISSET]
+# The page of a whole campaign, with two saved values: a number, and an on/off value.
+VALUES = STORY + ["--box", "0"] + ["--click", "250,123"] + LONG + ["--click", "660,208", "--type", "Marines rescued", "--key", "Enter", "--click", "660,238", "--type", "Easy mode", "--key", "Enter"]
+VALUESON = ["--click", "616,233:Pick1", "--click", "720,233", "--wheel", "740,203,0,1", "--click", "1643,168"] + LONG
 FITMOD = ["{fitmod}" if x == "{newdir}" else x for x in STORY] + ["--box", "0"]
 
 CASES = [("start", [], "")]
@@ -1343,6 +1346,20 @@ CASES += [
      ["--click", "900,314"] + LONG, "data"),
     ("mod-lens-file-back", ["--gamemod", "{listmod}", "--data", "units:15", "--box", "0", "--click", "620,259", "--type", "77", "--key", "Enter", "--click", "31,133"] + LONG + ["--click", "250,123"] + LONG +
      ["--click", "900,314"] + LONG + ["--click", "89,159"] + LONG, "data"),
+    # The saved values of a campaign (SCR-320): none, two that are added with a number at start and another kind, Undo, and the names of the missions that use one.
+    ("mod-values", STORY + ["--click", "250,123"] + LONG, "data"),
+    ("mod-values-add", VALUES + ["--wait", "500"], "data"),
+    ("mod-values-edit", VALUES + VALUESON + ["--key", "Ctrl+Z", "--key", "Ctrl+Y"], "data"),
+    # A key that a value had is never the key of another one (SCR-322).
+    ("mod-values-undo", VALUES + ["--key", "Ctrl+Z", "--click", "660,238", "--type", "Gold", "--key", "Enter", "--key", "Ctrl+Z", "--key", "Ctrl+Z", "--key", "Ctrl+Y", "--wait", "500"], "data"),
+    ("mod-values-delete", VALUES + ["--key", "Del", "--wait", "500"], "data"),
+    # A mission's map of the mod: the rows that set and ask for a value are in the add lists, and their sentences have chips.
+    ("mod-values-map", VALUES + VALUESON + ["--click", "250,175", "--click", "585,157", "--click", "611,200"] + LONG + ["--click", "31,250", "--listpick", "Marines rescued", "--click", "550,327", "--listpick", "Add to Marines rescued", "--click", "550,461",
+                                                 "--listpick", "Set Easy mode", "--click", "550,487", "--listpick", "exactly", "--click", "632,321", "--wheel", "540,455,0,2"] + LONG, "data"),
+    ("mod-values-choice", VALUES + VALUESON + ["--click", "250,175", "--click", "645,157", "--click", "700,202"] + LONG + ["--popclick", "600,343"], "data"),
+    ("mod-values-choice-set", VALUES + VALUESON + ["--click", "250,175", "--click", "645,157", "--click", "700,202"] + LONG + ["--click", "600,343:Pick6", "--wait", "500"], "data"),
+    ("mod-values-used", VALUES + VALUESON + ["--click", "250,175", "--click", "645,157", "--click", "700,202"] + LONG + ["--click", "600,343:Pick6", "--wait", "500", "--click", "250,123"] + LONG +
+     ["--click", "900,233", "--key", "Del", "--wait", "500"], "data"),
     ("mod-campaign-own", STORY + ["--click", "130,1080"] + LONG, "data"),
     # The language of the stories and maps (SCR-243, SCR-247): the list, a Korean page of a mod that has an English story, then All languages.
     ("mod-campaign-language", STORY + ["--click", "250,175", "--popclick", "1604,160"], "data"),
@@ -5713,6 +5730,14 @@ def check_story(want, message=""):
     return check
 
 
+def check_values(want):
+    """The saved values of a mod at the last state (SCR-320)."""
+    def check(output):
+        last = re.findall(r"; saved values:(.*?); changes", output)
+        return None if last and re.search(want, last[-1]) else f"saved values {last[-1:]}, not {want}"
+    return check
+
+
 def check_rows(want):
     """The choices, or what is available, of the selected mission at the last state (SCR-258 to SCR-262)."""
     def check(output):
@@ -7609,6 +7634,13 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "mod-mission-settings-broken": check_mission(r"settings: broken"),
           "mod-mission-settings-changes": check_list(r"\{Supply\|Terran maximum\|\|20\} \{Timers\|Stim Packs\|21 s\|50.4 s\}.*\{Unit effects\|Terran Infantry Armor\|\|Changed\}"),
           "mod-mission-settings-campaign": check_list(r"\{1  WASTELAND\|Settings\|\|\}"),
+          "mod-values": check_values('aise off, 0 to undo'), "mod-values-add": check_values(r'"Marines rescued" number 0 v1 unit \d+ "Easy mode" number 0 v2 unit \d+; aise off, 2 to undo'),
+          "mod-values-edit": check_values(r'"Marines rescued" number 1 v1 unit \d+ "Easy mode" on/off 0 v2 unit \d+; aise on, 4 to undo, 0 to redo'),
+          "mod-values-undo": lambda o: check_values(r'"Marines rescued" number 0 v1 unit \d+; aise off, 1 to undo, 1 to redo')(o) or (None if '"Gold" number 0 v3 ' in o else "the key of Gold"),
+          "mod-values-delete": check_values(r'"Marines rescued" number 0 v1 unit \d+; aise off, 3 to undo'),
+          "mod-values-used": lambda o: check_values(r'"Marines rescued" number 1 v1 unit \d+; aise on, 5 to undo')(o) or (None if 'box: "Easy mode"' in o else "no question"),
+          "mod-values-map": lambda o: None if re.findall(r"state: classic triggers: (.*)", o)[-1:] and re.search(r"the page has 9, .*2 conditions, 3 actions.* type 45 location 0 number 3 .*the map has 10", re.findall(r"state: classic triggers: (.*)", o)[-1]) else "the triggers",
+          "mod-values-choice-set": check_rows(r'deaths 214 6 = 1 \| deaths \d+ 11 = 2 \|\|'),
           "mod-choices": lambda o: None if '-700/1 "Easy" 5 -700/2 "Hard" 1' in o else "the choices are not there",
           "mod-choices-add": lambda o: None if '-701/0 "Difficulty:" 0 -700/1 "Easy" 1 -700/2 "Normal" 1 -700/3 "Hard" 1' in o else "no new choices",
           "mod-choices-edit": check_rows(r'"Easy" 5 -700/2 "Hard" 1 -700/3 "Easy 2" 5 .*tech_availability 0 \[1\] = 0,1 .*2 to undo, 0 to redo'),

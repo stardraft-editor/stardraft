@@ -155,6 +155,7 @@
 #include "views_number_prompt.inc"  // the number form: numbers with their ranges and units, OK and Cancel (shellAskNumbers)
 #include "views_map_menu.inc"
 #include "views_quick_pick.inc"
+#include "saved_values.inc"  // the saved values of a mod's campaign in the triggers of a mission
 #include "views_campaign_chart.inc"  // the Campaign window's flow chart and table
 #include "views_campaign.inc"  // File > Campaign: the campaign's maps (roadmap R25)
 #include "views_trigger_quick.inc"  // Q in the trigger editors: Quick add (roadmap R61)

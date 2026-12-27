@@ -1,0 +1,425 @@
+// The saved values of a mod's campaign (stardraft/campaign_values.h).
+#include "stardraft/campaign_values.h"
+
+#include <algorithm>
+#include <cctype>
+#include <cstdio>
+#include <random>
+
+#include "json.h"
+
+namespace stardraft {
+
+namespace {
+
+constexpr uint8_t kDeaths = 15, kSetDeaths = 45, kRunScript = 15, kWait = 4;  // (conditions; actions)
+constexpr uint8_t kAtLeast = 0, kExactly = 10, kSetTo = 7;
+constexpr int kBits = 20;  // of kMost + 1
+constexpr uint32_t kAllPlayers = 17;
+
+bool plainName(const std::string& s, size_t most) {  // (it goes into a script and into a file name)
+    return !s.empty() && s.size() <= most && s[0] != '.' &&
+           std::all_of(s.begin(), s.end(), [](unsigned char c) { return std::isalnum(c) || c == '.' || c == '_' || c == '-'; });
+}
+uint32_t fourCC(const std::string& id) {
+    uint32_t v = 0;
+    for (size_t k = 0; k < 4 && k < id.size(); ++k) v |= uint32_t(uint8_t(id[k])) << (8 * k);
+    return v;
+}
+bool ends(uint8_t action) { return action == 1 || action == 2 || action == 56; }  // Victory, Defeat, Draw
+bool isOn(const ClassicAction& a) { return !(a.flags & 2); }
+
+ClassicCondition deaths(uint32_t player, int unit, uint8_t comparison, uint32_t number) {
+    ClassicCondition c = makeClassicCondition(kDeaths);
+    c.player = player, c.unit = uint16_t(unit), c.comparison = comparison, c.amount = number;
+    return c;
+}
+ClassicAction setDeaths(uint32_t player, int unit, uint8_t modifier, uint32_t number) {
+    ClassicAction a = makeClassicAction(kSetDeaths);
+    a.player = player, a.unit = uint16_t(unit), a.modifier = modifier, a.number = number;
+    return a;
+}
+bool sameCount(const ClassicCondition& c, uint32_t player, int unit, uint8_t comparison, uint32_t number) {
+    return c.type == kDeaths && c.player == player && int(c.unit) == unit && c.comparison == comparison && c.amount == number && !c.internal && !(c.flags & 2);
+}
+bool sameCount(const ClassicAction& a, uint32_t player, int unit, uint8_t modifier, uint32_t number) {
+    return a.type == kSetDeaths && a.player == player && int(a.unit) == unit && a.modifier == modifier && a.number == number && !a.internal && isOn(a);
+}
+bool isStart(const ClassicTrigger& t, const SavedValues& v) {
+    if (v.unit < 0 || v.script.empty() || t.conditionCount() != 1 || t.actionCount() != 2) return false;
+    return sameCount(t.conditions[0], SavedValues::kStarted, v.unit, kExactly, 0) && sameCount(t.actions[0], SavedValues::kStarted, v.unit, kSetTo, 1) &&
+           t.actions[1].type == kRunScript && t.actions[1].number == fourCC(v.script);
+}
+// The counts of players 9 to 11 are in the player or group.
+bool touches(uint32_t player) { return (player >= SavedValues::kValue && player <= SavedValues::kChosen) || player == kAllPlayers; }
+
+}  // namespace
+
+// --- The list ---------------------------------------------------------------------------------------------------------
+
+int SavedValues::byUnit(int u) const {
+    for (size_t k = 0; k < values.size(); ++k)
+        if (values[k].unit == u) return int(k);
+    return -1;
+}
+int SavedValues::byKey(const std::string& key) const {
+    for (size_t k = 0; k < values.size(); ++k)
+        if (values[k].key == key) return int(k);
+    return -1;
+}
+
+std::string SavedValues::text() const {
+    std::string o = "{\n  \"version\": 1,\n  \"bank\": " + quote(bank) + ",\n  \"script\": " + quote(script) + ",\n  \"unit\": " + std::to_string(unit) +
+                    ",\n  \"next\": " + std::to_string(next) + ",\n  \"values\": [";
+    for (size_t k = 0; k < values.size(); ++k) {
+        const SavedValue& v = values[k];
+        o += (k ? ",\n    " : "\n    ") + ("{\"key\": " + quote(v.key)) + ", \"name\": " + quote(v.name) + ", \"kind\": " + (v.onOff ? "\"switch\"" : "\"number\"") +
+             ", \"start\": " + std::to_string(v.start) + ", \"unit\": " + std::to_string(v.unit) + "}";
+    }
+    return o + (values.empty() ? "]\n}\n" : "\n  ]\n}\n");
+}
+
+bool SavedValues::fromText(const std::string& text, std::string& error) {
+    *this = {};
+    if (text.empty()) return true;
+    JsonParser p{text};
+    const Json j = p.value();
+    if (!p.ok || j.type != Json::Type::Object) return error = "values.json is not valid", false;
+    if (j.integer("version", 1) > 1) return error = "values.json is from a newer version of StarDraft", false;
+    SavedValues v;
+    v.bank = j.str("bank"), v.script = j.str("script"), v.unit = j.integer("unit", -1), v.next = std::max(1, j.integer("next", 1));
+    std::set<int> units{v.unit};
+    std::set<std::string> keys;
+    if (!plainName(v.bank, 40) || !plainName(v.script, 4) || v.script.size() != 4 || v.unit < 0 || v.unit > 227) return error = "values.json is not valid", false;
+    if (const Json* l = j.get("values"))
+        for (const Json& i : l->items) {
+            SavedValue s;
+            s.key = i.str("key"), s.name = i.str("name"), s.onOff = i.str("kind") == "switch", s.unit = i.integer("unit", -1);
+            s.start = uint32_t(std::clamp(i.integer("start", 0), 0, int(s.onOff ? 1 : kMost)));
+            if (!plainName(s.key, 12) || s.unit < 0 || s.unit > 227 || !units.insert(s.unit).second || !keys.insert(s.key).second) return error = "values.json is not valid", false;
+            v.values.push_back(std::move(s));
+        }
+    return *this = std::move(v), true;
+}
+
+namespace {
+bool nameFits(const SavedValues& v, const std::string& name, size_t own, std::string& error) {
+    if (name.empty()) return error = "A saved value needs a name", false;
+    for (size_t k = 0; k < v.values.size(); ++k)
+        if (k != own && v.values[k].name == name) return error = "Another saved value has this name", false;
+    return true;
+}
+// Units that a mission is least likely to count: the ones that the game does not use, and the doors, traps and start location's neighbors.
+// Then all others from the end.
+int freeUnit(const std::set<int>& used) {
+    static const int first[] = {119, 121, 145, 153, 158, 161, 91, 92, 119, 126, 128, 129, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 179, 180, 181, 182, 183, 184, 185, 186, 187};
+    for (const int u : first)
+        if (!used.count(u)) return u;
+    for (int u = 227; u >= 0; --u)
+        if (!used.count(u)) return u;
+    return -1;
+}
+}  // namespace
+
+bool SavedValues::add(const std::string& name, bool onOff, uint32_t start, const std::set<int>& used, const std::set<std::string>& scripts, std::string& error) {
+    if (!nameFits(*this, name, values.size(), error)) return false;
+    std::set<int> all = used;
+    SavedValues to = *this;
+    for (const SavedValue& s : values) all.insert(s.unit);
+    if (!made()) {
+        std::random_device rnd;
+        char b[40];
+        std::snprintf(b, sizeof b, "sd%08x%08x.bank", unsigned(rnd()), unsigned(rnd()));
+        to.bank = b;
+        for (int k = 0; to.script.empty() || scripts.count(to.script); ++k) {
+            if (k > 99) return error = "No AI script ID is free", false;
+            char id[8];
+            std::snprintf(id, sizeof id, "SV%02d", k);
+            to.script = id;
+        }
+        to.unit = freeUnit(all);
+    }
+    all.insert(to.unit);
+    SavedValue v;
+    v.key = "v" + std::to_string(to.next++), v.name = name, v.onOff = onOff, v.start = std::min(start, onOff ? 1u : kMost), v.unit = freeUnit(all);
+    if (to.unit < 0 || v.unit < 0) return error = "No death count is free for the value", false;
+    to.values.push_back(std::move(v));
+    return *this = std::move(to), true;
+}
+
+bool SavedValues::rename(size_t value, const std::string& name, std::string& error) {
+    if (value >= values.size() || !nameFits(*this, name, value, error)) return false;
+    return values[value].name = name, true;
+}
+
+// --- The AI script ----------------------------------------------------------------------------------------------------
+
+// aise has no command that copies a number, so a number moves bit by bit: from the highest bit down, while the source has the bit, it is taken
+// from the source and added to the targets. In the bank a value is one more than it is: a bank value of 0 is one that is not there.
+std::string savedScriptText(const SavedValues& v) {
+    const std::string value = std::to_string(1u << SavedValues::kValue), changed = std::to_string(1u << SavedValues::kChanged), chosen = std::to_string(1u << SavedValues::kChosen);
+    std::string t = "script \"" + v.script + "\" flags 2 \"Saved values\"\n";
+    const auto line = [&t](const std::string& s) { t += "  " + s + "\n"; };
+    const auto block = [&t](const std::string& s) { t += "block \"" + s + "\"\n"; };
+    // (the command deaths: players, mode, amount, unit, the block to go to: a change does not use it)
+    const auto count = [&](const std::string& player, int mode, uint32_t n, int unit, const std::string& to = "start") {
+        line("deaths " + player + " " + std::to_string(mode) + " " + std::to_string(n) + " " + std::to_string(unit) + " \"" + to + "\"");
+    };
+    const auto bank = [&](int mode, uint32_t n, const std::string& key, const std::string& to = "start") {
+        line("bank_data " + std::to_string(mode) + " " + std::to_string(n) + " \"value\" \"" + key + "\" \"" + to + "\"");
+    };
+    block("start");
+    line("load_bank \"" + v.bank + "\"");
+    for (size_t k = 0; k < v.values.size(); ++k) {
+        const SavedValue& s = v.values[k];
+        const std::string n = std::to_string(k);
+        block("load" + n);
+        count(value, 7, 0, s.unit), count(changed, 7, 0, s.unit);
+        bank(0, 1, s.key, "have" + n);
+        count(value, 7, s.start + 1, s.unit);
+        line("goto \"choice" + n + "\"");
+        block("have" + n);
+        for (int b = kBits - 1; b >= 0; --b) {
+            const std::string to = "have" + n + "_" + std::to_string(b);
+            bank(1, (1u << b) - 1, s.key, to), bank(9, 1u << b, s.key), count(value, 8, 1u << b, s.unit);
+            block(to);
+        }
+        block("choice" + n);
+        count(chosen, 10, 0, s.unit, "loaded" + n);
+        count(changed, 7, 1, s.unit), count(value, 7, 0, s.unit);
+        for (int b = kBits - 1; b >= 0; --b) {
+            const std::string to = "choice" + n + "_" + std::to_string(b);
+            count(chosen, 1, (1u << b) - 1, s.unit, to), count(chosen, 9, 1u << b, s.unit), count(value, 8, 1u << b, s.unit);
+            block(to);
+        }
+        block("loaded" + n);
+        count(value, 9, 1, s.unit);
+        count(value, 1, v.most(s), s.unit, "fits" + n);
+        count(value, 7, v.most(s), s.unit);
+        block("fits" + n);
+    }
+    count(value, 7, 1, v.unit);
+    // Every frame: the values that changed go into the bank. The bank is read again first, and no wait is between: the plugin has one bank for
+    // all scripts, and a saved game has the bank of the time when it was saved.
+    block("loop");
+    line("wait 1");
+    for (size_t k = 0; k < v.values.size(); ++k) count(changed, 0, 1, v.values[k].unit, "save" + std::to_string(k)), block("next" + std::to_string(k));
+    line("goto \"loop\"");
+    for (size_t k = 0; k < v.values.size(); ++k) {
+        const SavedValue& s = v.values[k];
+        const std::string n = std::to_string(k);
+        block("save" + n);
+        count(changed, 7, 0, s.unit);
+        count(value, 1, v.most(s), s.unit, "write" + n);
+        count(value, 7, v.most(s), s.unit);
+        block("write" + n);
+        line("load_bank \"" + v.bank + "\"");
+        bank(7, 1, s.key), count(chosen, 7, 0, s.unit);
+        for (int b = kBits - 1; b >= 0; --b) {
+            const std::string to = "write" + n + "_" + std::to_string(b);
+            count(value, 1, (1u << b) - 1, s.unit, to), count(value, 9, 1u << b, s.unit), count(chosen, 8, 1u << b, s.unit), bank(8, 1u << b, s.key);
+            block(to);
+        }
+        for (int b = kBits - 1; b >= 0; --b) {
+            const std::string to = "back" + n + "_" + std::to_string(b);
+            count(chosen, 1, (1u << b) - 1, s.unit, to), count(chosen, 9, 1u << b, s.unit), count(value, 8, 1u << b, s.unit);
+            block(to);
+        }
+        line("save_bank \"" + v.bank + "\"");
+        line("goto \"next" + n + "\"");
+    }
+    return t;
+}
+
+bool savedScript(const SavedValues& v, aiscript::Doc& out, std::string& error) {
+    if (!v.made()) return false;  // (with no value left too: a mission's map can still start it)
+    std::vector<aiscript::Script> l;
+    if (!aiscript::fromText(savedScriptText(v), l, error) || l.size() != 1) return false;
+    return out = aiscript::fromScript(l[0]), true;
+}
+
+// --- What is in use ---------------------------------------------------------------------------------------------------
+
+void savedUnitsUsed(const std::vector<ClassicTrigger>& t, std::set<int>& units) {
+    for (const ClassicTrigger& x : t) {
+        for (int k = 0; k < x.conditionCount(); ++k)
+            if (const auto& c = x.conditions[size_t(k)]; c.type == kDeaths && touches(c.player)) units.insert(c.unit);
+        for (int k = 0; k < x.actionCount(); ++k)
+            if (const auto& a = x.actions[size_t(k)]; a.type == kSetDeaths && touches(a.player)) units.insert(a.unit);
+    }
+}
+void savedUnitsUsed(const std::vector<aiscript::Script>& scripts, std::set<int>& units) {
+    constexpr uint32_t players = 1u << SavedValues::kValue | 1u << SavedValues::kChanged | 1u << SavedValues::kChosen | 1u << kAllPlayers;
+    for (const auto& s : scripts)
+        for (const auto& b : s.blocks)
+            for (const auto& c : b.commands) {
+                const aiscript::CommandInfo* i = aiscript::command(c.op);
+                if (!i || std::string(i->name) != "deaths" || c.args.size() < 4 || !(c.args[0] & players)) continue;
+                for (const uint32_t u : aiscript::unitList(c.args[3], c.more.size() > 3 ? c.more[3] : Bytes{})) units.insert(int(u));
+            }
+}
+void savedUnitsUsed(const MissionChoices& c, std::set<int>& units) {
+    for (const MissionChoice& x : c.choices())
+        for (const ChoiceEffect& e : x.effects)
+            if (e.kind == ChoiceEffect::Kind::Deaths && std::any_of(e.players.begin(), e.players.end(), [](int p) { return p >= 9 && p <= 11; })) units.insert(e.id);
+}
+void savedUnitsUsed(const std::string& t, std::set<int>& units) {
+    // ("deaths(8, 119)" of a condition, and the light's "death = (8, 119)" and "config_death = 119", which is of each player)
+    for (size_t at = t.find("death"); at != std::string::npos; at = t.find("death", at + 1)) {
+        size_t p = at + 5;
+        const auto blank = [&] {
+            while (p < t.size() && (t[p] == ' ' || t[p] == '\t')) ++p;
+        };
+        if (p < t.size() && t[p] == 's') ++p;
+        blank();
+        if (p < t.size() && t[p] == '=') ++p, blank();
+        const bool open = p < t.size() && t[p] == '(';
+        if (open) ++p;
+        const auto number = [&](int& n) {
+            while (p < t.size() && (t[p] == ' ' || t[p] == '\t')) ++p;
+            const size_t from = p;
+            for (n = 0; p < t.size() && std::isdigit(uint8_t(t[p])) && p - from < 6; ++p) n = n * 10 + (t[p] - '0');
+            while (p < t.size() && (t[p] == ' ' || t[p] == '\t')) ++p;
+            return p > from;
+        };
+        int player = 0, unit = 0;
+        if (!open) {
+            if (at >= 7 && t.compare(at - 7, 7, "config_") == 0 && number(unit)) units.insert(unit);
+            continue;
+        }
+        if (number(player) && p < t.size() && t[p] == ',' && ++p && number(unit) && player >= 8 && player <= 10) units.insert(unit);
+    }
+}
+
+// --- The rows ---------------------------------------------------------------------------------------------------------
+
+int savedValueOf(const SavedValues& v, const ClassicCondition& c) {
+    if (c.type != kDeaths || c.player != SavedValues::kValue || c.internal || (c.comparison != 0 && c.comparison != 1 && c.comparison != 10)) return -1;
+    return v.byUnit(c.unit);
+}
+int savedValueOf(const SavedValues& v, const ClassicAction& a) {
+    if (a.type != kSetDeaths || a.player != SavedValues::kValue || a.internal || a.modifier < 7 || a.modifier > 9 || a.var != decltype(a.var){}) return -1;
+    return v.byUnit(a.unit);
+}
+int savedValueOf(const SavedValues& v, const ChoiceEffect& e) {
+    if (e.kind != ChoiceEffect::Kind::Deaths || e.players != std::vector<int>{int(SavedValues::kChosen) + 1} || e.value < 1) return -1;
+    return v.byUnit(e.id);
+}
+ClassicCondition savedCondition(const SavedValue& v, uint8_t comparison, uint32_t number) { return deaths(SavedValues::kValue, v.unit, comparison, number); }
+ClassicAction savedAction(const SavedValue& v, uint8_t modifier, uint32_t number) { return setDeaths(SavedValues::kValue, v.unit, modifier, number); }
+ChoiceEffect savedChoice(const SavedValue& v, uint32_t number) {
+    ChoiceEffect e;
+    e.kind = ChoiceEffect::Kind::Deaths, e.id = v.unit, e.players = {int(SavedValues::kChosen) + 1}, e.value = int(std::min(number, v.onOff ? 1u : SavedValues::kMost - 1)) + 1;
+    return e;
+}
+std::string savedMtlCondition(const SavedValues& v, const SavedValue& s, const std::string& comparison, uint32_t number) {
+    return "deaths(" + std::to_string(SavedValues::kValue) + ", " + std::to_string(s.unit) + ") " + comparison + " " + std::to_string(number) + " && deaths(" +
+           std::to_string(SavedValues::kLoaded) + ", " + std::to_string(v.unit) + ") >= 1";
+}
+
+// --- A map's triggers -------------------------------------------------------------------------------------------------
+
+bool savedStarts(const ClassicTriggers& map, const SavedValues& v) {
+    return std::any_of(map.triggers.begin(), map.triggers.end(), [&](const ClassicTrigger& t) { return isStart(t, v); });
+}
+
+// (`waits`: also the time to save. In a map that does not start the script such a Wait is the user's own.)
+static ClassicTriggers withoutParts(const ClassicTriggers& in, const SavedValues& v, bool waits) {
+    ClassicTriggers out;
+    out.tail = in.tail;
+    for (ClassicTrigger t : in.triggers) {
+        if (isStart(t, v)) continue;
+        for (int k = t.conditionCount(); k-- > 0;)
+            if (sameCount(t.conditions[size_t(k)], SavedValues::kLoaded, v.unit, kAtLeast, 1)) t.removeCondition(k);
+        for (int k = t.actionCount(); k-- > 0;) {
+            const ClassicAction& a = t.actions[size_t(k)];
+            const int value = k ? savedValueOf(v, t.actions[size_t(k) - 1]) : -1;
+            const bool mark = value >= 0 && sameCount(a, SavedValues::kChanged, v.values[size_t(value)].unit, kSetTo, 1);
+            const bool time = waits && a.type == kWait && isOn(a) && a.time == SavedValues::kSaveTime && k + 1 < t.actionCount() && ends(t.actions[size_t(k) + 1].type) && isOn(t.actions[size_t(k) + 1]);
+            if (mark || time) t.removeAction(k);
+        }
+        out.triggers.push_back(std::move(t));
+    }
+    return out;
+}
+ClassicTriggers savedCollapse(const ClassicTriggers& in, const SavedValues& v) {
+    return v.made() && savedStarts(in, v) ? withoutParts(in, v, true) : in;
+}
+
+bool savedExpand(const ClassicTriggers& in, const SavedValues& v, const std::vector<int>& humans, bool always, ClassicTriggers& out, std::string& error) {
+    out = v.made() ? withoutParts(in, v, savedStarts(in, v)) : in;  // (the triggers of another map or of a text can have the parts already)
+    if (!v.made() || v.values.empty()) return true;
+    bool sets = false, reads = false;
+    for (const ClassicTrigger& t : out.triggers) {
+        for (int k = 0; k < t.actionCount(); ++k) sets = sets || savedValueOf(v, t.actions[size_t(k)]) >= 0;
+        for (int k = 0; k < t.conditionCount(); ++k) reads = reads || savedValueOf(v, t.conditions[size_t(k)]) >= 0;
+    }
+    if (!sets && !reads && !always) return true;
+    for (size_t n = 0; n < out.triggers.size(); ++n) {
+        ClassicTrigger& t = out.triggers[n];
+        bool uses = false;
+        for (int k = 0; k < t.conditionCount(); ++k) uses = uses || savedValueOf(v, t.conditions[size_t(k)]) >= 0;
+        std::vector<ClassicAction> rows;
+        for (int k = 0; k < t.actionCount(); ++k) {
+            const ClassicAction& a = t.actions[size_t(k)];
+            if (sets && isOn(a) && ends(a.type) && !(!rows.empty() && rows.back().type == kWait && isOn(rows.back()) && rows.back().time >= SavedValues::kSaveTime)) {
+                ClassicAction wait = makeClassicAction(kWait);
+                wait.time = SavedValues::kSaveTime, wait.depth = a.depth;
+                rows.push_back(wait);
+            }
+            rows.push_back(a);
+            const int value = savedValueOf(v, a);
+            if (value < 0) continue;
+            uses = true;
+            if (!isOn(a)) continue;
+            ClassicAction mark = setDeaths(SavedValues::kChanged, v.values[size_t(value)].unit, kSetTo, 1);
+            mark.depth = a.depth;
+            rows.push_back(mark);
+        }
+        const bool blocks = std::any_of(rows.begin(), rows.end(), [](const ClassicAction& a) { return a.type == kClassicBlockType || a.type == kClassicCrigType; });
+        if (rows.size() > size_t(kClassicActions) && !blocks) return error = "Trigger " + std::to_string(n + 1) + " needs more than 64 actions with its saved values", false;
+        if (rows.size() != size_t(t.actionCount())) rows.resize(std::max(rows.size(), size_t(kClassicActions))), t.actions = std::move(rows);
+        if (uses && !t.addCondition(deaths(SavedValues::kLoaded, v.unit, kAtLeast, 1)))
+            return error = "Trigger " + std::to_string(n + 1) + " can have only 15 conditions with a saved value", false;
+    }
+    // The last trigger: the numbers of the others stay the same.
+    ClassicTrigger start = ClassicTrigger::make();
+    for (int k = start.conditionCount(); k-- > 0;) start.removeCondition(k);
+    start.addCondition(deaths(SavedValues::kStarted, v.unit, kExactly, 0));
+    start.addAction(setDeaths(SavedValues::kStarted, v.unit, kSetTo, 1));
+    ClassicAction run = makeClassicAction(kRunScript);
+    run.number = fourCC(v.script);
+    start.addAction(run);
+    for (const int p : humans)
+        if (p >= 0 && p < 8) start.players[size_t(p)] = 1;
+    if (humans.empty()) start.players[kAllPlayers] = 1;
+    out.triggers.push_back(std::move(start));
+    return true;
+}
+
+std::vector<int> savedHumans(const Chk& chk) {
+    std::vector<int> out;
+    const Bytes b = chk.effective("OWNR");
+    for (int p = 0; p < 8 && size_t(p) < b.size(); ++p)
+        if (b[size_t(p)] == 6) out.push_back(p);
+    return out;
+}
+
+std::vector<SavedClash> savedClashes(const std::vector<ClassicTrigger>& t, const SavedValues& v) {
+    std::vector<SavedClash> out;
+    if (!v.made()) return out;
+    const auto look = [&](int trigger, uint32_t player, int unit, bool value) {
+        if (!touches(player) || value) return;
+        const int k = v.byUnit(unit);
+        if ((k >= 0 || unit == v.unit) && (out.empty() || out.back().trigger != trigger || out.back().value != k)) out.push_back({trigger, k});
+    };
+    for (size_t n = 0; n < t.size(); ++n) {
+        for (int k = 0; k < t[n].conditionCount(); ++k)
+            if (const auto& c = t[n].conditions[size_t(k)]; c.type == kDeaths) look(int(n), c.player, c.unit, savedValueOf(v, c) >= 0);
+        for (int k = 0; k < t[n].actionCount(); ++k)
+            if (const auto& a = t[n].actions[size_t(k)]; a.type == kSetDeaths) look(int(n), a.player, a.unit, savedValueOf(v, a) >= 0);
+    }
+    return out;
+}
+
+}  // namespace stardraft
