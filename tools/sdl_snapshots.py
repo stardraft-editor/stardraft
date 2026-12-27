@@ -668,6 +668,9 @@ CASES += [
     ("map-symmetry-menu-many", ["--size", "1000x600", "--mode", "terrain", "--key", "Alt+1", "--click", "127,481", "--type", "64", "--key", "Enter",
                                 "--click", "185,481"], "map"),
     ("cmbw-start-card", ["--cmbwstart", "--size", "1400x900"], "cmbw"),
+    ("cmbw-start-card-narrow", ["--cmbwstart", "--size", "1000x700"], "cmbw"),
+    ("cmbw-start-card-themed", ["--cmbwstart", "--theme", "dominion", "--size", "1000x700"], "cmbw"),
+    ("cmbw-start-card-public", ["--public", "--cmbwstart", "--size", "1400x900"], "cmbw"),
     # The mod installed: File > New has Cosmonarchy map first.
     ("cmbw-file-menu", ["--cmbwstart", "--size", "1400x900", "--click", "18,14"], "cmbw"),
     # File > Reopen as > Classic map: the Cosmonarchy map's tab opens again with the game's data (its palette, no mod units).

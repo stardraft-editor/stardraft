@@ -16,7 +16,11 @@ const wchar_t* const kKindCards[] = {
     L"Remastered.",
 };
 
-// The last card when Program options > Start > Show Cosmonarchy BW is on (core/cmbw.inc).
+// Mod project's text in a build that has it (game-mods.md: mods of Remastered).
+const wchar_t* const kModCardText = L"Make mods for StarCraft: Remastered with your own graphics and game files.";
+
+// The first card when the Cosmonarchy BW mod is installed (core/cmbw.inc). Its number comes after the kinds'.
+constexpr int kModCard = 3, kCosmonarchyCardNo = 4;
 const wchar_t* const kCosmonarchyName = L"Cosmonarchy map";
 const wchar_t* const kCosmonarchyCard = L"Make maps with the units of the Cosmonarchy BW mod.";
 
@@ -231,7 +235,7 @@ public:
     const StartSuggest& mapSuggest() const { return suggest_; }
     void pickMapForTest(int i) { pickMap(i); }
 
-    // What the page does. onCard: 0 a classic project, 1 an EUD project. onOpenRecent / onRemoveRecent: project (else a
+    // What the page does. onCard: 0 a classic project, 1 an EUD project, 2 a campaign, 3 a mod. onOpenRecent / onRemoveRecent: project (else a
     // map) and its index in the recent list. dateOf: the date a file was last saved ("" when it is not there).
     std::function<void(int)> onCard;
     std::function<void(bool, size_t)> onOpenRecent, onRemoveRecent;
@@ -253,8 +257,8 @@ public:
     // onBrowseInstall (the host's folder dialog). installNote: the banner's second line (a picked folder with no game
     // data); empty: none.
     bool installMissing = false;
-    // Cosmonarchy BW is installed: the Cosmonarchy map card first, in Mod project's place (its maps need no Remastered
-    // install: no banner).
+    // Cosmonarchy BW is installed: the Cosmonarchy map card first (its maps need no Remastered install: no banner). It
+    // takes Mod project's place in a build that has no mod projects.
     bool modReady = false;
     // The game's files are there (the host's: a StarCraft folder, or the plugin's): else the cards that make maps are off,
     // with the reason in their tips (a new map needs the game's files). Empty: on.
@@ -339,10 +343,9 @@ public:
         const bool roomy = themed_ && w >= scale(1080);  // (room around the frames)
         const int pad = scale(roomy ? 40 : themed_ ? 28 : stardraft::kit::kDialogPad), rowH = scale(stardraft::kit::kRowH), bh = scale(stardraft::kit::kButtonH), gap = scale(roomy ? 24 : 16);
         const int avail = w - 2 * pad;
-        // (the cards shown: Cosmonarchy map first when the mod is installed, then the projects)
-        const std::vector<int> kinds = modReady ? std::vector<int>{3, 0, 1, 2} : std::vector<int>{0, 1, 2, 3};
+        const std::vector<int> kinds = cards();
         const int n = int(kinds.size());
-        const int cardW = std::clamp((avail - 3 * gap) / 4, scale(180), scale(320));
+        const int cardW = std::clamp((avail - (n - 1) * gap) / n, scale(n > 4 ? 140 : 180), scale(320));
         int cw = n * cardW + (n - 1) * gap;
         const int cardsW = n * cardW + (n - 1) * gap;
         int x1 = std::max(pad, (w - cw) / 2);
@@ -368,21 +371,19 @@ public:
 
         // The cards: the kinds side by side. Click a card (or Enter on it) to go to its settings.
         // (inPad, inTop: from the card's edge; in a frame, as much room inside the frame at the top as at the sides)
-        const int inPad = scale(roomy ? 36 : themed_ ? 30 : 16), inTop = scale(roomy ? 40 : themed_ ? 34 : 16), iconS = scale(32);
+        const int inPad = scale(themed_ && n > 4 ? 20 : roomy ? 36 : themed_ ? 30 : 16), inTop = scale(roomy ? 40 : themed_ ? 34 : 16), iconS = scale(32);
         int textH = 0;  // all cards have the height of the longest text
-        // Cosmonarchy map in place of Mod project, when the mod is installed.
-        const bool cmbwCard = modReady;
-        auto cardName = [cmbwCard](int k) { return k == 3 && cmbwCard ? kCosmonarchyName : kKindNames[k]; };
-        auto cardText = [cmbwCard](int k) { return k == 3 && cmbwCard ? kCosmonarchyCard : kKindCards[k]; };
-        for (int k = 0; k < 4; ++k) textH = std::max(textH, c.measureBox(cardText(k), cardW - 2 * inPad, kWrap).y);
+        auto cardName = [](int k) { return k == kCosmonarchyCardNo ? kCosmonarchyName : kKindNames[k]; };
+        auto cardText = [](int k) { return k == kCosmonarchyCardNo ? kCosmonarchyCard : k == kModCard && cardReady(k) ? kModCardText : kKindCards[k]; };
+        for (const int k : kinds) textH = std::max(textH, c.measureBox(cardText(k), cardW - 2 * inPad, kWrap).y);
         const int cardH = inTop + iconS + scale(12) + scale(26) + scale(6) + textH + inTop;
-        const UiIcon icons[] = {UiIcon::Map, UiIcon::Project, UiIcon::Folder, UiIcon::Assets};
+        const UiIcon icons[] = {UiIcon::Map, UiIcon::Project, UiIcon::Folder, UiIcon::Assets, UiIcon::Map};
         cardsEnabled_ = 0;
         const int cx1 = x1 + (cw - cardsW) / 2;  // (the cards in the middle of the page's column)
         for (int slot = 0; slot < n; ++slot) {
             const int k = kinds[size_t(slot)];
-            const bool soon = !(k <= lastCard() || (k == 3 && cmbwCard));  // Mod project: later (and Campaign project in a public build)
-            const bool enabled = !soon && (k == 3 || !mapsReady || mapsReady());  // (no game files: no map can be made yet)
+            const bool soon = !cardReady(k);
+            const bool enabled = !soon && (k == kCosmonarchyCardNo || !mapsReady || mapsReady());  // (no game files: no map can be made yet)
             const Rect card{cx1 + slot * (cardW + gap), y, cx1 + slot * (cardW + gap) + cardW, y + cardH};
             const bool over = enabled && hot(card), focused = enabled && recentFocus_ < 0 && card_ == k && hasFocus();
             if (themed_) {
@@ -392,7 +393,7 @@ public:
             else c.roundBox(card, over ? kCtlHot : kCtl, focused ? kAccent : over ? kBorderHot : kBorder, float(scale(stardraft::kit::kRadius)));
             // (a narrow themed card has no room for the icon beside "Coming later")
             const bool crowded = themed_ && soon && cardW - 2 * inPad < iconS + scale(24) + c.measure(L"Coming later");
-            if (!crowded) c.icon({card.left + inPad, card.top + inTop, card.left + inPad + iconS, card.top + inTop + iconS}, int(k == 3 && cmbwCard ? UiIcon::Map : icons[k]), enabled ? kAccent : kFaint, iconS);
+            if (!crowded) c.icon({card.left + inPad, card.top + inTop, card.left + inPad + iconS, card.top + inTop + iconS}, int(icons[k]), enabled ? kAccent : kFaint, iconS);
             int ty = card.top + inTop + iconS + scale(12);
             {
                 const draw::Font of = c.setFont(c.font(kitpaint::titleFontDesc()));
@@ -410,9 +411,7 @@ public:
             if (enabled) {
                 ++cardsEnabled_;
                 surface_.add({card, nullptr, [this, k] {
-                                  if (k == 3) {
-                                      if (onCosmonarchy) onCosmonarchy();
-                                  } else if (onCard) onCard(k);
+                                  openCard(k);
                               }, L"", Cursor::Hand, nullptr, std::wstring(L"the ") + cardName(k) + L" card"});
             } else {
                 surface_.add({card, nullptr, nullptr,
@@ -758,10 +757,8 @@ public:
                 browse_.focus();
             } else card_ = nextCard(card_, back);
         } else if (e.key == draw::Key::Enter || e.key == draw::Key::Space) {
-            if (card_ != 3 && mapsReady && !mapsReady()) return true;  // (no game files: the cards are off)
-            if (card_ == 3) {
-                if (onCosmonarchy) onCosmonarchy();
-            } else if (onCard) onCard(card_);
+            if (card_ != kCosmonarchyCardNo && mapsReady && !mapsReady()) return true;  // (no game files: the cards are off)
+            openCard(card_);
             return true;
         } else return false;
         invalidate();
@@ -910,12 +907,33 @@ private:
     }
     int recentColumns_ = 1;  // the cards in a row at the last paint
     int card_ = 0;
-    // The cards the keys reach: Cosmonarchy map (first, when it shows), then the two projects.
-    int firstCard() const { return modReady ? 3 : 0; }
-    int lastCard() const { return campaigns() ? 2 : 1; }
+    // The cards shown, in their order.
+    std::vector<int> cards() const {
+        std::vector<int> v{0, 1, 2};
+        if (modReady) v.insert(v.begin(), kCosmonarchyCardNo);
+        if (!modReady || gameMods()) v.push_back(kModCard);
+        return v;
+    }
+    // Campaign project and Mod project come later in a public build.
+    static bool cardReady(int k) { return k == 2 ? campaigns() : k != kModCard || gameMods(); }
+    void openCard(int k) {
+        if (k == kCosmonarchyCardNo) {
+            if (onCosmonarchy) onCosmonarchy();
+        } else if (onCard) onCard(k);
+    }
+    // The cards the keys reach.
+    std::vector<int> keyCards() const {
+        std::vector<int> v = cards();
+        std::erase_if(v, [](int k) { return !cardReady(k); });
+        return v;
+    }
+    int firstCard() const { return keyCards().front(); }
+    int lastCard() const { return keyCards().back(); }
     int nextCard(int k, bool back) const {
-        if (back) return k == 2 ? 1 : k == 1 ? 0 : firstCard();
-        return k == 3 ? 0 : std::min(k + 1, lastCard());
+        const std::vector<int> v = keyCards();
+        const auto at = std::find(v.begin(), v.end(), k);
+        if (at == v.end()) return v.front();
+        return back ? (at == v.begin() ? k : *(at - 1)) : (at + 1 == v.end() ? k : *(at + 1));
     }
     int scroll_ = 0, height_ = 0, blockH_ = 0;
     int shownHeight_ = -1, shownPage_ = -1, shownPos_ = -1;
