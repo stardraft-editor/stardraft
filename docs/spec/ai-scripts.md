@@ -49,13 +49,13 @@ the workspace is only for a project.
 - AIS-14: The header table has the base file's entries (those whose id the new scripts do not use), then the new scripts.
   A new script with the id of a base script replaces it, and keeps its string number.
 - AIS-15: A new script's string number is the first base script's, or 1 when there is no base. Only editors show it.
-- AIS-16: The code can be at most 65,536 bytes, because a jump is a 16-bit offset. A build that is larger fails with the
+- AIS-16: The code can be at most 65,535 bytes, because a jump is a 16-bit offset and aise reads a larger file as its long form (game-mods.md, SCR-150). A build that is larger fails with the
   script's id.
 - AIS-17: With a `limit`, the whole file (the code, 16 bytes for each script, and 4 bytes for the end) must be at most the
   limit, else the build fails. The project's limit is the game's file size (`kGameBufferExtra` 0): dataDumper's `copy`
   writes the file into the buffer that 0x68C104 points to, with no size check, and that buffer is as large as the file
   that the game loaded (Hyperion serves it so to EUD maps; a larger room in Remastered is not known).
-- AIS-18: `spaceLeft` is the smaller of the room within 65,536 bytes of code and the room within the limit.
+- AIS-18: `spaceLeft` is the smaller of the room within 65,535 bytes of code and the room within the limit. A mod with aise has no limit.
 - AIS-19: A script's code size is 1 byte for each command plus the size of each of its parameters.
 - AIS-20: The text form (`toText`, `fromText`) is one file of scripts: `script "ID" flags N "Name"`, then `block "label"`, then
   one command per line with its values. A block parameter is the block's label in quotes. `#` starts a comment. The text of a
@@ -229,10 +229,10 @@ the workspace is only for a project.
 - AIS-61: A new Attack block has a Wait of 500 frames in Before the attack, as the game's scripts have between attack_prepare and
   attack_do, so the units gather first (a game script's Attack keeps its own blocks).
 - AIS-67: A mod with the aise plugin (game-mods.md, SCR-43) has 44 commands more, in the groups "aise: ...". 13 of them are conditions of
-  If too. The five commands of aise that do nothing in Remastered are left out. Without the plugin the lists do not have them, and a
+  If too. The commands of aise that are old or do nothing in Remastered are not offered, but a mod's file with them reads (game-mods.md, SCR-156). Without the plugin the lists do not have them, and a
   script that uses one has a problem. An EUD project and a Cosmonarchy BW map never have them.
 - AIS-I1: The base file's code is kept byte for byte. The game's scripts still work after a build with `keepGame`.
-- AIS-I2: A built file never has more than 65,536 bytes of code, and never more than the game's buffer.
+- AIS-I2: A built file for a map never has more than 65,535 bytes of code, and never more than the game's buffer.
 - AIS-I3: Each game script decodes, writes back and decodes to the same text. Each, as blocks, compiles to the same bytes.
 - AIS-I4: An id is 4 printable characters and appears once in a built file.
 - AIS-I5: The same project gives the same bytes each time.
@@ -274,7 +274,7 @@ the workspace is only for a project.
 
 ## Tests
 
-- `tools/tests/ai_script_test.cpp` (target `ai_script_test <install>`): the game has 293 scripts; each decodes, builds, decodes
+- `tools/tests/ai_script_test.cpp` (target `ai_script_test <install>|- [--mod <folder>]...`; `-`: only the data made up in the test): the game has 293 scripts; each decodes, builds, decodes
   again to the same text; the text reads back; a build on the game's file keeps its bytes and adds the new script; an id
   of the game is replaced; `spaceLeft`; `check` finds 4 problems; each game script as blocks compiles to the same bytes; each kind
   of block compiles and has its commands; a jump to no label is a problem; `aiscripts.json` reads back the same;
@@ -287,7 +287,7 @@ the workspace is only for a project.
   game script as text.
 - `tools/tests/trigger_test.cpp`: Run AI script with a game script that the file leaves out is an error.
 - Snapshots: the workspaces list in `tools/sdl_snapshots.py` has `aiscripts`; `--aiscripts demo[bad][:<block>]` and
-  `--aiscripts game:<id>` set up the workspace for a snapshot. With `--popclick`, the workspace's lists (Add a block, Game
+  `--aiscripts game:<id>` or, in a mod, `--aiscripts open:<id>[:<block>]` set up the workspace for a snapshot. With `--popclick`, the workspace's lists (Add a block, Game
   scripts, Import) show in the picture; `--pick <file>` answers Import's file dialog.
 
 ## Open questions

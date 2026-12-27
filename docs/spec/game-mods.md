@@ -210,10 +210,26 @@ Users: modders (STRATEGY.md, STR-3).
   The kept file is never written again. When another program changed `aiscript.bin`, a copy of its file stays in `.stardraft`.
 - SCR-41: While a script has a problem, `aiscript.bin` stays as it was and a message says why. When the last script goes, the file that the
   mod had comes back, or no file stays.
-- SCR-42: The file has no limit but the format's 64 KB: a mod loads it in place of the game's. The file that the mod had, or the game's, goes in
-  byte for byte. When the scripts do not fit after it, its own scripts are written again without unused code, and the last ones that have no
-  room are left out: the side panel names them.
+- SCR-42: Without aise the file can have 65,535 bytes of code: a mod loads it in place of the game's. The file that the mod had, or the game's,
+  goes in byte for byte. When the scripts do not fit after it, its own scripts are written again without unused code. With aise the file is
+  then in the long form (SCR-150). Without it the last ones that have no room are left out: the side panel names them.
 - SCR-43: With aise on, the workspace has aise's commands and conditions (AIS-67).
+- SCR-150: The long form of aise is for more than 64 KB. aise reads a file so when the number at offset 0 (where the table starts) is 65,536 or more.
+  The jumps of go to and of aise's commands then have 4 bytes. The game's own commands keep 2 bytes: a far one goes to a go to
+  near the file's start, which goes on to the place (13,106 of them at most). StarDraft writes this form when the scripts need it, or when the
+  mod's file has it. The scripts of the mod's file keep their commands and values; their jumps get the new places, and code that no script
+  reaches is left out.
+- SCR-151: Without aise, a mod whose `aiscript.bin` is in the long form has a problem that names the plugin, and the file stays as it was.
+- SCR-152: The scripts whose code is in the mod's `bwscript.bin` (an entry with offset 0), or the game's when the mod has none, are read from it.
+  StarDraft never writes that file: a changed one goes into `aiscript.bin`, with its ID.
+- SCR-153: Open a script lists each script of the mod's files and shows it as blocks. It is not in `aiscripts.json` until its first change, which
+  replaces it in the mod. Undo of that change, or Delete, gives the file's script back. Copy a script makes a copy with a new ID.
+- SCR-154: A unit parameter of an aise command can be a list (a number above 0xFF00: its low byte is the count). The chip shows the first units, and its
+  tooltip all. A pick replaces the list; Add a unit type and Remove change it.
+- SCR-155: The options of idle_orders have conditions for the target and for the unit itself: effects, numbers and percents, an order, units.dat flags, the
+  target's own target, a random rate, units around it and the ground. The chip shows all, and its list adds and removes them. aise compares hit points, shields and
+  energy in 256ths, so a file's 3584 shows as 14. aiscripts.json keeps the bytes (`more`).
+- SCR-156: The old aise commands and the command 0xA3 (it reads a jump and does nothing) are read, shown and written, but the lists do not offer them.
 
 ### Maps with a mod
 
@@ -322,7 +338,12 @@ Users: modders (STRATEGY.md, STR-3).
 - Snapshot cases in `tools/sdl_snapshots.py`: `mod-files`, `mod-files-replace`, `mod-files-reset`, `mod-files-wrong`, `mod-overlays`, `mod-overlays-all`, `mod-script`, `mod-script-edit`, `mod-script-copy`, `mod-graphics`, `mod-graphics-export`, `mod-icon-new`, `mod-data`, `mod-data-edit`, `mod-data-typing`, `mod-data-add`, `mod-page`, `mod-page-edit`, `mod-ai`, `mod-newmap`, `mod-buttons`, `mod-buttons-extend`, `mod-requirements`, `mod-maps`,
   `map-mod`, `map-mod-nolight`, `map-mod-lightcard`, `mod-page-colors` (`tools/tests/data/light-mod`).
 
+- `tools/tests/ai_script_test.cpp`: the long form, lists of units, the conditions of idle_orders and more than 64 KB, with data made up in the test.
+  `--mod <folder>` (more than one can be given) does the same with a mod's own files: each script reads, builds, and reads the same again.
+
 ## Open questions
+
+- Not tried in the game: a file in the long form that StarDraft wrote. It follows aise's source and the files of released mods.
 
 - Tried in the game (1.23.10.13515, Samase 0.10.28): a mod with a classic units.dat, and one with the whole extended set (SCR-32), play with their new values. An extended
   file that StarDraft makes has minor version 10.
