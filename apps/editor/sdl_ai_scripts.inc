@@ -42,6 +42,9 @@ std::vector<std::string> aiModProblems() {
     if (!gAi.loadError.empty()) return {".stardraft/aiscripts.json did not read: " + gAi.loadError};
     std::vector<std::string> out;
     for (const std::string& p : gAi.proj.scripts.empty() ? std::vector<std::string>{} : gAi.problems) out.push_back("AI script " + p);
+    std::vector<stardraft::aiscript::Doc> own;
+    if (std::string why; !aiModOwnScripts(*gAi.mod, own, why)) out.push_back(why);
+    for (std::string& p : modValuesProblems()) out.push_back(std::move(p));
     return out;
 }
 // The mod's plugins changed: the commands that the scripts can have.
@@ -50,7 +53,8 @@ void aiModPluginsChanged() {
     if (!gAi.mod) return;
     gAi.proj.plugin = stardraft::mod_plugins::has(*gAi.mod, "aise") ? "aise" : "";
     aiCheck();
-    if (!gAi.proj.scripts.empty() && gAi.loadError.empty()) aiSave();  // (scripts that waited for the plugin go into the file)
+    std::error_code ec;
+    if ((!gAi.proj.scripts.empty() || std::filesystem::exists(savedValuesFile(gAi.mod->folder()), ec)) && gAi.loadError.empty()) aiSave();  // (scripts that waited for the plugin go into the file)
     gSdlAiScripts.invalidate();
 }
 bool aiScriptsCommand(int id) { return gSdlAiScripts.command(id); }

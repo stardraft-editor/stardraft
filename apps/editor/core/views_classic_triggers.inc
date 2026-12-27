@@ -67,6 +67,12 @@ struct CampaignPart {
 };
 std::vector<CampaignPart> campaignRowParts(const ClassicCondition& c, const std::string& text = {});
 std::vector<CampaignPart> campaignRowParts(const ClassicAction& a, const std::string& text);
+// A saved value's row in a mission of a mod (core/saved_values.inc), with chips from kCampaignChip + 10 on; the map's triggers without the parts
+// that StarDraft keeps for them, and with them.
+std::vector<CampaignPart> savedRowParts(const ClassicCondition& c);
+std::vector<CampaignPart> savedRowParts(const ClassicAction& a);
+ClassicTriggers savedMapCollapse(const ClassicTriggers& in);
+bool savedMapExpand(const ClassicTriggers& in, const Editor& ed, ClassicTriggers& out, std::string& error);
 template <class E>
 std::vector<CtSegment> ctSentenceParts(const E& e, int kind, const ClassicTrigger* t, int index, const CtSentenceEnv& env) {
     std::vector<CtSegment> out;
@@ -111,6 +117,7 @@ std::vector<CtSegment> ctSentenceParts(const E& e, int kind, const ClassicTrigge
         if constexpr (std::is_same_v<E, ClassicAction>) {
             if (env.names.actionSentence) parts = campaignRowParts(e, env.names.string && e.text ? env.names.string(e.text) : std::string());
         } else if (env.names.conditionSentence) parts = campaignRowParts(e);
+        if (parts.empty()) parts = savedRowParts(e);
         for (CampaignPart& p : parts) out.push_back({p.chip < 0 ? CtPart::Word : CtPart::Chip, std::move(p.text), p.chip});
         if (!out.empty()) return out;
     }
@@ -454,7 +461,7 @@ inline void ctFreeProps(CtModel& m) {
 inline void ctModelLoad(CtModel& m, Editor& ed) {
     m.strings = ed.strings();
     m.props = m.propsBefore = UnitPropSlots::read(ed.chk());
-    m.trig = classicCollapseBatches(ed.classicTriggers(), m.strings);
+    m.trig = savedMapCollapse(classicCollapseBatches(ed.classicTriggers(), m.strings));
     if (modTab()) m.trig = stardraft::cmbw::crigCollapse(m.trig, m.strings);  // (a Cosmonarchy map: its commands as rows)
     m.before = m.trig.triggers;
 }
@@ -699,7 +706,17 @@ inline int ctModelApply(CtModel& m, Editor& ed, std::wstring& message) {
     // again would.
     ClassicTriggers reread;
     const ClassicTriggers commands = stardraft::cmbw::crigExpand(m.trig, m.strings, &m.ownStrings, modTab() ? &reread : nullptr);
-    const ClassicTriggers expanded = classicExpandBatches(commands, m.strings);
+    // (a mission's saved values: what the game needs beside their rows)
+    ClassicTriggers valued;
+    if (std::string why; !savedMapExpand(commands, ed, valued, why)) {
+        message = tr(L"Could not set the classic triggers. ") + trMessage(why);
+        return kCtApplyRefused;
+    }
+    if (!classicCanExpand(valued)) {
+        message = tr(L"Could not set the classic triggers. ") + trMessage("A long trigger needs a switch that no trigger uses.");
+        return kCtApplyRefused;
+    }
+    const ClassicTriggers expanded = classicExpandBatches(valued, m.strings);
     if (modTab()) m.trig = std::move(reread);
     if (!ed.setClassicTriggers(expanded, &m.strings, &m.props)) {
         message = L"Classic triggers: no change";
@@ -1212,6 +1229,7 @@ private:
                 } else if (r.right > r.left && (e.type == kClassicCrigType ? s.param >= 0 : s.param >= kCampaignChip)) {  // a Cosmonarchy command's value, a campaign's
                     const int pi = s.param;
                     hit(r, [this, kind, index, pi, r] { host_.chipClick(kind, index, pi, r); }, L"", draw::Cursor::Hand);
+                    if (e.type != kClassicCrigType && pi >= kCampaignChip + 10) chips_.push_back({r, kind, index, pi});  // (a saved value's: the wheel)
                 }
             }
         }

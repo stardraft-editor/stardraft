@@ -133,6 +133,7 @@
 #include "stardraft/new_map.h"  // (core/map_layers.inc: the scratch map of the layers' terrain outside of the map)
 #include "stardraft/help.h"  // the help pages (core/views_help.inc)
 #include "stardraft/campaign.h"
+#include "stardraft/campaign_values.h"  // core/saved_values.inc
 #include "stardraft/campaign_build.h"
 #include "stardraft/campaign_maps.h"
 #include "stardraft/project_import.h"

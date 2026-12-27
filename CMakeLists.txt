@@ -263,7 +263,7 @@ add_library(stardraft
     src/eud_project.cpp
     src/project_build.cpp
     src/dat_edit.cpp
-    src/game_mod.cpp src/mod_text.cpp src/anim_file.cpp src/mod_art.cpp src/mod_files.cpp src/mod_languages.cpp src/mod_campaign.cpp src/mod_changes.cpp src/mission_story.cpp src/mission_choices.cpp src/mission_map.cpp src/ui_screen.cpp src/firegraft.cpp src/dat_extended.cpp src/mod_loader.cpp src/mod_plugins.cpp src/iscript.cpp src/mod_data.cpp src/sfx_list.cpp
+    src/game_mod.cpp src/mod_text.cpp src/anim_file.cpp src/mod_art.cpp src/mod_files.cpp src/mod_languages.cpp src/mod_campaign.cpp src/mod_changes.cpp src/mission_story.cpp src/mission_choices.cpp src/campaign_values.cpp src/mission_map.cpp src/ui_screen.cpp src/firegraft.cpp src/dat_extended.cpp src/mod_loader.cpp src/mod_plugins.cpp src/iscript.cpp src/mod_data.cpp src/sfx_list.cpp
     src/dat_preview.cpp
     src/dat_extras.cpp
     src/wireframes.cpp src/mod_wires.cpp src/mod_interface.cpp
@@ -497,6 +497,8 @@ add_executable(ui_screen_test tools/tests/ui_screen_test.cpp)
 target_link_libraries(ui_screen_test PRIVATE stardraft)
 add_executable(mission_choices_test tools/tests/mission_choices_test.cpp)
 target_link_libraries(mission_choices_test PRIVATE stardraft)
+add_executable(campaign_values_test tools/tests/campaign_values_test.cpp)
+target_link_libraries(campaign_values_test PRIVATE stardraft)
 add_executable(mission_story_test tools/tests/mission_story_test.cpp)
 target_link_libraries(mission_story_test PRIVATE stardraft)
 add_executable(mod_languages_test tools/tests/mod_languages_test.cpp)

@@ -54,6 +54,7 @@ void modRowsRead(ModRowsState& s, const fs::path& folder, const std::string& map
     if (h.steps.empty() || h.steps[h.at].there != s.there || h.steps[h.at].file != s.file) h.steps = {{s.there, s.file, L""}}, h.at = 0;
 }
 void modRowsForget(const fs::path& folder) {
+    modValuesForget(folder);
     std::erase_if(gModChoices.histories, [&](const auto& h) { return h.first.starts_with(narrow(folder.wstring()) + "|"); });
     if (samePath(gModChoices.folder, folder)) gModChoices.folder.clear(), gModChoices.rev = -1;
     gModRows = nullptr;
@@ -87,6 +88,8 @@ bool modRowsChange(ModRowsState& s, const std::wstring& what, const std::functio
     }
     modCampaignChanged(s.name);
     if (!done) shellErrorBox(trMessage(error), tr(L"Could not change the choices"));
+    // A choice that sets a saved value: the script of the values must run in the mission.
+    if (done) modValuesMapAgain(s.map);
     return done;
 }
 
@@ -103,16 +106,19 @@ const ModRowsState::History* modRowsHistoryShown() {
     return m && m->map == gModRows->map ? &gModRows->history() : nullptr;
 }
 bool modRowsCanUndo(bool redo) {
+    if (modValuesShow()) return modValuesCanUndo(redo);
     if (modMissionSteps()) return gModMission.canUndo(redo);
     const auto* h = modRowsHistoryShown();
     return h && (redo ? h->at + 1 < h->steps.size() : h->at > 0);
 }
 std::wstring modRowsStepName(bool redo) {
+    if (modValuesShow()) return modValuesStepName(redo);
     if (modMissionSteps()) return gModMission.stepName(redo);
     const auto* h = modRowsHistoryShown();
     return modRowsCanUndo(redo) ? h->steps[redo ? h->at + 1 : h->at].name : std::wstring();
 }
 UndoHistory modRowsHistory() {
+    if (modValuesShow()) return modValuesHistory();
     if (modMissionSteps()) return gModMission.history();
     UndoHistory out;
     if (const auto* h = modRowsHistoryShown()) {
@@ -122,6 +128,7 @@ UndoHistory modRowsHistory() {
     return out;
 }
 bool modRowsUndo(bool redo, size_t steps) {
+    if (modValuesShow()) return modValuesUndo(redo, steps);
     if (!modRowsCanUndo(redo) || !steps) return false;
     if (modMissionSteps()) return gModMission.undo(redo, steps);
     ModRowsState& s = *gModRows;
@@ -592,6 +599,34 @@ private:
                 turn([&](Effect& n) { if (n.players.size() == 1) n.players[0] = std::clamp(n.players[0] - by, 1, 12); }, "player");
             };
         };
+        if (const int k = stardraft::savedValueOf(modSavedValues(), e); k >= 0) {  // (a saved value: the count has one more than it)
+            const auto s = modSavedValues().values[size_t(k)];
+            word(L"Set");
+            out.push_back({widen(s.name), [this, k, e, put](draw::Rect r) {
+                std::vector<ListPickItem> items;
+                const auto all = modSavedValues();
+                for (size_t i = 0; i < all.values.size(); ++i) items.push_back({widen(all.values[i].name), L"", std::to_string(i)});
+                std::string to;
+                const auto before = s_.about();
+                if (!modSettingPick(*this, r, tr(L"Search saved values"), items, std::to_string(k), to) || to.empty() || s_.about() != before) return;
+                put(stardraft::savedChoice(all.values[size_t(std::atoi(to.c_str()))], uint32_t(e.value - 1)));
+            }});
+            word(L"to");
+            const auto step = [turn, s](int by) {
+                turn([&](Effect& n) { n.value = std::clamp(n.value + by, 1, s.onOff ? 2 : int(stardraft::SavedValues::kMost)); }, "saved");
+            };
+            if (s.onOff) out.push_back({e.value > 1 ? tr(L"on") : tr(L"off"), [put, s, e](draw::Rect) { put(stardraft::savedChoice(s, e.value > 1 ? 0 : 1)); }, {}, false, step});
+            else out.push_back({std::to_wstring(e.value - 1), [this, put, s, e](draw::Rect r) {
+                ValuePopSpec spec;
+                spec.type = "Number", spec.title = widen(s.name), spec.initial = std::to_string(e.value - 1), spec.min = 0, spec.max = stardraft::SavedValues::kMost - 1, spec.constantOnly = true;
+                std::string t;
+                const auto before = s_.about();
+                if (!shellEditValue(*this, r, spec, t) || s_.about() != before) return;
+                if (t.empty() || t.size() > 6 || t.find_first_not_of("0123456789") != std::string::npos) return setMessage(tr(L"Type a number from 0 to ") + std::to_wstring(stardraft::SavedValues::kMost - 1));
+                put(stardraft::savedChoice(s, uint32_t(std::atoi(t.c_str()))));
+            }, {}, false, step});
+            return out;
+        }
         switch (e.kind) {
         case K::Deaths: word(L"Set deaths of"), entry("units", L"Unit"), players(), word(L"to"), number(&Effect::value, L"Deaths", 999999); break;
         case K::Spawn: word(L"Create"), entry("units", L"Unit"), players(), word(L"at"), number(&Effect::x, L"X", 8191), word(L","), number(&Effect::y, L"Y", 8191); break;
@@ -638,7 +673,7 @@ private:
         return y + lineH - y0;
     }
 
-    static const char* datOf(const Effect& e) { return e.kind == K::Upgrade ? "upgrades" : e.kind == K::Tech ? "techdata" : e.kind == K::Other ? nullptr : "units"; }
+    static const char* datOf(const Effect& e) { return stardraft::savedValueOf(modSavedValues(), e) >= 0 ? nullptr : e.kind == K::Upgrade ? "upgrades" : e.kind == K::Tech ? "techdata" : e.kind == K::Other ? nullptr : "units"; }
     void pickPlace(Ref ref) {
         const stardraft::CampaignMission* m = modCampaignSelected();
         if (!isRow(ref)) return;
@@ -863,9 +898,16 @@ private:
         std::string to;
         const auto before = s_.about();
         std::vector<ListPickItem> items;
-        const auto item = [&](const wchar_t* name, const char* dat, int icon) { items.push_back({tr(name), L"", std::to_string(items.size()), dat, icon}); };
+        const auto saved = modSavedValues();
+        const auto item = [&](const wchar_t* name, const char* dat, int icon) { items.push_back({tr(name), saved.values.empty() ? L"" : tr(L"Actions"), std::to_string(items.size()), dat, icon}); };
         item(L"Create unit", "units", 0), item(L"Set upgrade level", "upgrades", 7), item(L"Set technology", "techdata", 0), item(L"Set unit availability", "units", 7), item(L"Set deaths", "units", 214);
+        for (size_t k = 0; k < saved.values.size(); ++k) {
+            std::wstring label = tr(L"Set {1}");
+            if (const size_t at = label.find(L"{1}"); at != std::wstring::npos) label.replace(at, 3, widen(saved.values[k].name));
+            items.push_back({label, tr(L"Saved values"), "saved" + std::to_string(k)});
+        }
         if (!modSettingPick(*this, r, tr(L"Search actions"), items, "", to) || s_.about() != before) return;
+        if (to.starts_with("saved")) return void(insert(card, {Rows::lineOf(stardraft::savedChoice(saved.values[size_t(std::atoi(to.c_str() + 5))], 1))}, tr(L"Add action")));
         static const K kKinds[] = {K::Spawn, K::Upgrade, K::Tech, K::Unit, K::Deaths};
         e.kind = kKinds[size_t(std::clamp(std::atoi(to.c_str()), 0, 4))], e.players = {1};
         if (e.kind == K::Upgrade || e.kind == K::Tech) e.most = 1;

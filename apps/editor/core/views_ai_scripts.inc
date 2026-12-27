@@ -199,14 +199,32 @@ inline void aiReadMap(const std::string& source) {
 
 // A game mod's scripts: the blocks, then scripts\aiscript.bin made from them. With no script the mod has the file that it
 // had before (or none). A script with a problem: the file stays as it was.
+// StarDraft's own scripts of the mod go into the file with the project's: the one of the saved values (stardraft/campaign_values.h), with aise.
+inline bool aiModOwnScripts(const stardraft::GameMod& mod, std::vector<ai::Doc>& out, std::string& err) {
+    std::string text;
+    stardraft::SavedValues v;
+    stardraft::mod_plugins::readText(savedValuesFile(mod.folder()), text);
+    if (!stardraft::mod_plugins::has(mod, "aise")) return true;
+    if (!v.fromText(text, err)) return err = ".stardraft/values.json did not read: " + err, false;
+    ai::Doc d;
+    if (stardraft::savedScript(v, d, err)) {
+        if (std::any_of(gAi.proj.scripts.begin(), gAi.proj.scripts.end(), [&](const ai::Doc& s) { return s.id == d.id; })) return err = "The saved values use the AI script ID " + d.id, false;
+        out.push_back(std::move(d));
+    }
+    return err.empty();
+}
 inline bool aiSaveMod(const stardraft::GameMod& mod, std::string& err) {
     namespace mp = stardraft::mod_plugins;
     namespace fs = std::filesystem;
     std::error_code ec;
     const fs::path out = mp::scriptFile(mod, "aiscript.bin"), blocks = aiModBlocks(mod), base = aiModBase(mod);
     std::string own, changed;
+    ai::Project all = gAi.proj;
+    std::string ownErr;
+    if (std::vector<ai::Doc> mine; aiModOwnScripts(mod, mine, ownErr)) all.scripts.insert(all.scripts.end(), mine.begin(), mine.end());
+    else if (gAi.proj.scripts.empty() && !fs::exists(blocks, ec)) return err = ownErr, false;
     fs::create_directories(blocks.parent_path(), ec);
-    if (!fs::exists(blocks, ec) && !gAi.proj.scripts.empty()) {  // (the first script: what the mod had is kept)
+    if (!fs::exists(blocks, ec) && !all.scripts.empty()) {  // (the first script: what the mod had is kept)
         aiReadModBase(mod);  // (as it is now: another program can have written it)
         if (fs::exists(out, ec) && !fs::exists(base, ec) && (!mp::readText(out, own) || !mp::writeText(base, own, err))) return err = "Could not keep the mod aiscript.bin", false;
     } else if (fs::exists(out, ec)) {  // (another program wrote it since: a copy of that file stays)
@@ -218,7 +236,7 @@ inline bool aiSaveMod(const stardraft::GameMod& mod, std::string& err) {
             changed = "Another program changed the mod aiscript.bin. That version is now .stardraft/" + copy.filename().string();
         }
     }
-    if (gAi.proj.scripts.empty()) {
+    if (all.scripts.empty() && ownErr.empty()) {
         if (!fs::exists(blocks, ec)) return true;
         if (fs::exists(base, ec)) {
             if (!mp::readText(base, own)) return err = "Could not read the mod aiscript.bin", false;
@@ -233,13 +251,41 @@ inline bool aiSaveMod(const stardraft::GameMod& mod, std::string& err) {
         return !ec || (err = "Could not remove the scripts: " + ec.message(), false);
     }
     if (!gAi.proj.save(blocks, err)) return err = "Could not save the scripts: " + err, false;
+    if (!ownErr.empty()) return err = ownErr, false;  // (the blocks are kept; aiscript.bin stays as it was)
     stardraft::Bytes code;
-    if (!ai::buildProject(gAi.proj, gAi.game, code, err)) return err = "Could not save the mod aiscript.bin: " + err, false;
+    if (!ai::buildProject(all, gAi.game, code, err)) return err = "Could not save the mod aiscript.bin: " + err, false;
     fs::create_directories(out.parent_path(), ec);
     if (const std::string text(code.begin(), code.end()); mp::writeText(out, text, err)) gAi.builtFile = text;
     else return false;
     err = changed;
     return changed.empty();
+}
+
+// The Campaign page changed the saved values: the mod's file again, with their script.
+bool aiValuesSave(const stardraft::GameMod& mod, std::string& err) {
+    aiRefresh();
+    if (gAi.mod != &mod) return err = "The mod is closed", false;
+    if (!gAi.loadError.empty()) return err = ".stardraft/aiscripts.json did not read: " + gAi.loadError, false;
+    if (aiSaveMod(mod, err)) return true;
+    if (!err.starts_with("Another program changed the mod aiscript.bin.")) return false;
+    return shellErrorBox(trMessage(err), tr(L"AI scripts")), true;  // (the file is written, and a copy of the other one stays)
+}
+void aiValuesUsed(const stardraft::GameMod& mod, std::set<int>& units, std::set<std::string>& ids) {
+    aiRefresh();
+    if (gAi.mod != &mod) return;
+    std::vector<ai::Script> all;
+    std::string err;
+    for (const ai::Entry& e : gAi.modEntries) {
+        ids.insert(e.id);
+        if (ai::Script s; e.offset && aiDecodeEntry(e, s, err)) all.push_back(std::move(s));
+    }
+    for (const ai::Doc& d : gAi.proj.scripts) {
+        std::vector<std::string> problems;
+        ids.insert(d.id);
+        ai::Script s;
+        ai::compile(d, s, problems), all.push_back(std::move(s));
+    }
+    stardraft::savedUnitsUsed(all, units);
 }
 
 // The scripts as they are now, kept: the project's aiscripts.json, or the Cosmonarchy map's files (one step of the map).

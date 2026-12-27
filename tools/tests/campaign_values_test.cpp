@@ -1,0 +1,255 @@
+// The saved values of a mod's campaign (stardraft/campaign_values.h): the list, the triggers with their hidden parts, and the AI script, which
+// runs here as the plugin runs it (the commands of the script on a bank and death counts).
+#include <array>
+#include <cstdio>
+#include <map>
+
+#include "stardraft/campaign_values.h"
+#include "stardraft/mod_plugins.h"
+
+using namespace stardraft;
+static int bad = 0;
+static void check(bool ok, const std::string& what, const std::string& more = {}) {
+    std::printf("%s %s%s\n", ok ? "ok   " : "FAIL ", what.c_str(), more.empty() || ok ? "" : (": " + more).c_str());
+    bad += !ok;
+}
+
+// The game and the plugin, as far as the script needs them.
+struct Game {
+    using Bank = std::map<std::string, uint32_t>;
+    std::map<std::string, Bank>* disk;
+    aiscript::Script script;
+    std::map<std::pair<int, int>, uint32_t> deaths;  // player, unit
+    Bank bank;
+    size_t block = 0, at = 0;
+    int saves = 0;
+    bool started = false;
+
+    static bool jumps(uint32_t mode, uint32_t now, uint32_t n) { return mode == 0 ? now >= n : mode == 1 ? now <= n : now == n; }
+    static uint32_t changed(uint32_t mode, uint32_t now, uint32_t n) { return mode == 7 ? n : mode == 8 ? (now + n < now ? ~0u : now + n) : now < n ? 0 : now - n; }
+    bool frame() {  // until the next wait
+        if (!started) return true;
+        for (int steps = 0; steps < 100000; ++steps) {
+            while (block < script.blocks.size() && at >= script.blocks[block].commands.size()) ++block, at = 0;
+            if (block >= script.blocks.size()) return false;
+            const auto& c = script.blocks[block].commands[at++];
+            const std::string name = aiscript::command(c.op)->name;
+            const auto go = [&](uint32_t to) { block = to, at = 0; };
+            if (name == "wait") return true;
+            if (name == "goto") go(c.args[0]);
+            else if (name == "load_bank") bank = disk->count(c.text) ? (*disk)[c.text] : Bank{};
+            else if (name == "save_bank") (*disk)[c.text] = bank, ++saves;
+            else if (name == "deaths") {
+                int player = 0;
+                while (!(c.args[0] >> player & 1)) ++player;
+                uint32_t& d = deaths[{player, int(c.args[3])}];
+                if (c.args[1] >= 7 && c.args[1] <= 9) d = changed(c.args[1], d, c.args[2]);
+                else if (jumps(c.args[1], d, c.args[2])) go(c.args[4]);
+            } else if (name == "bank_data") {
+                const std::string key = aiscript::textPart(c.text, 1, 2);
+                const uint32_t now = bank.count(key) ? bank[key] : 0;
+                if (c.args[0] >= 7 && c.args[0] <= 9) {
+                    const uint32_t to = changed(c.args[0], now, c.args[1]);
+                    if (to) bank[key] = to;
+                    else bank.erase(key);
+                } else if (jumps(c.args[0], now, c.args[1])) go(c.args[4]);
+            } else return false;
+        }
+        return false;
+    }
+    // One trigger cycle for player 1: the conditions and actions that the test has. `ran`: which triggers ran already.
+    void triggers(const ClassicTriggers& t, std::set<size_t>& ran) {
+        for (size_t n = 0; n < t.triggers.size(); ++n) {
+            const ClassicTrigger& x = t.triggers[n];
+            bool all = !ran.count(n);
+            for (int k = 0; all && k < x.conditionCount(); ++k)
+                if (const auto& c = x.conditions[size_t(k)]; c.type == 15) all = jumps(c.comparison, deaths[{int(c.player), c.unit}], c.amount);
+            if (!all) continue;
+            ran.insert(n);
+            for (int k = 0; k < x.actionCount(); ++k) {
+                const auto& a = x.actions[size_t(k)];
+                if (a.type == 45) deaths[{int(a.player), a.unit}] = changed(a.modifier, deaths[{int(a.player), a.unit}], a.number);
+                if (a.type == 15) started = true;
+            }
+        }
+    }
+};
+
+int main() {
+    std::string err;
+    SavedValues v;
+    std::set<int> used{119};
+    check(v.fromText("", err) && !v.made() && v.values.empty(), "no file");
+    check(v.add("Marines rescued", false, 3, used, {"SV00"}, err) && v.add("Easy mode", true, 1, used, {}, err) && v.add("Research", false, 0, used, {}, err), "three values", err);
+    check(v.script == "SV01" && v.bank.size() > 10 && v.bank.ends_with(".bank"), "an ID that is free, and a bank of its own", v.script + " " + v.bank);
+    std::set<int> units{v.unit};
+    for (const auto& s : v.values) units.insert(s.unit);
+    check(units.size() == 4 && !units.count(119), "each count has a unit of its own, and none that is in use");
+    {
+        std::set<int> units;
+        savedUnitsUsed(std::string("condition = deaths( 9 , 30 ) >= 1 && deaths(1, 31) >= 1\ndeath = (8, 119)\nconfig_death = 121\ndeath = 7\n"), units);
+        check(units == std::set<int>{30, 119, 121}, "the counts that a text of mtl uses");
+    }
+    check(!v.add("Research", true, 0, used, {}, err) && !v.add("", true, 0, used, {}, err) && !v.rename(0, "Research", err), "names that are taken or empty");
+    const std::string key = v.values[0].key;
+    check(v.rename(0, "Rescued \"men\"", err) && v.values[0].key == key, "a new name keeps the key");
+    SavedValues again;
+    check(again.fromText(v.text(), err) && again.text() == v.text() && again.values[0].name == "Rescued \"men\"" && again.values[1].onOff, "written and read back", err);
+    check(!again.fromText("{\"version\":1,\"bank\":\"..\\\\x\",\"script\":\"SV00\",\"unit\":3}", err) && !again.fromText("nonsense", err), "a file with another name for the bank is refused");
+    {
+        SavedValues many;
+        std::set<int> all;
+        for (int k = 0; k < 228; ++k)
+            if (k != 5 && k != 9) all.insert(k);
+        check(many.add("a", false, 0, all, {}, err) && !many.add("b", false, 0, all, {}, err) && many.values.size() == 1, "no count is free");
+    }
+
+    // The triggers.
+    ClassicTriggers map;
+    const auto trigger = [&] {
+        ClassicTrigger t = ClassicTrigger::make();
+        t.players[0] = 1;
+        return t;
+    };
+    ClassicTrigger t = trigger();
+    t.addAction(savedAction(v.values[0], 8, 2));
+    t.addAction(makeClassicAction(9));
+    map.triggers.push_back(t);
+    t = trigger();
+    t.conditions[0] = savedCondition(v.values[0], 0, 5);
+    t.addAction(savedAction(v.values[2], 7, 7));
+    t.addAction(makeClassicAction(1));
+    map.triggers.push_back(t);
+    t = trigger();
+    t.addAction(makeClassicAction(9)), t.addAction(makeClassicAction(2));
+    map.triggers.push_back(t);
+    ClassicTriggers file;
+    check(savedExpand(map, v, {0}, false, file, err) && file.triggers.size() == 4, "the map gets one trigger more", err);
+    check(file.triggers[0].actionCount() == 3 && file.triggers[0].conditionCount() == 2 && file.triggers[1].actionCount() == 4 && file.triggers[2].conditionCount() == 1 && file.triggers[2].actions[1].type == 4,
+          "a wait for the values, a mark for each change, and time to save before the end");
+    check(file.triggers[3].players[0] == 1 && file.triggers[3].actions[1].number == uint32_t('S' | 'V' << 8 | '0' << 16 | '1' << 24), "the start is the last trigger, for the person");
+    const Bytes bytes = encodeClassicTriggers(file);
+    Chk chk;
+    chk.set("TRIG", bytes);
+    const ClassicTriggers read = readClassicTriggers(chk);
+    const ClassicTriggers back = savedCollapse(read, v);
+    check(back.triggers == map.triggers && savedStarts(read, v) && !savedStarts(back, v), "the editor gets its triggers back");
+    ClassicTriggers twice;
+    check(savedExpand(read, v, {0}, false, twice, err) && encodeClassicTriggers(twice) == bytes, "a map that has the parts gets them once");
+    {
+        ClassicTriggers copied = read;  // (into a map with no start: the text of triggers of another map)
+        copied.triggers.pop_back();
+        check(savedExpand(copied, v, {0}, false, twice, err) && encodeClassicTriggers(twice) == bytes, "triggers that bring their parts get them once");
+        ClassicTriggers off = read;  // (a Wait and a Victory that are off are the user's, or a template's)
+        ClassicTrigger x = trigger();
+        ClassicAction wait = makeClassicAction(4), win = makeClassicAction(1);
+        wait.time = SavedValues::kSaveTime, wait.flags |= 2, win.flags |= 2;
+        x.addAction(wait), x.addAction(win);
+        off.triggers.insert(off.triggers.begin(), x);
+        check(savedCollapse(off, v).triggers[0].actionCount() == 2, "a wait that is off stays");
+    }
+    check(savedValueOf(v, back.triggers[1].conditions[0]) == 0 && savedValueOf(v, back.triggers[1].actions[0]) == 2 && savedValueOf(v, back.triggers[0].actions[1]) == -1, "the rows of the values");
+    {
+        ClassicTriggers plain;
+        plain.triggers.push_back(map.triggers[2]);
+        check(savedExpand(plain, v, {0}, false, file, err) && file.triggers == plain.triggers, "a map without values stays as it is");
+        check(savedExpand(plain, v, {}, true, file, err) && file.triggers.size() == 2 && file.triggers[1].players[17] == 1 && file.triggers[0].actionCount() == 2, "the start for a choice alone");
+        ClassicTrigger full = trigger();
+        for (int k = 0; k < 40; ++k) full.addAction(savedAction(v.values[0], 8, 1));
+        plain.triggers = {full};
+        check(!savedExpand(plain, v, {0}, false, file, err) && err.find("64") != std::string::npos, "too many actions", err);
+        full = trigger();
+        full.addAction(savedAction(v.values[0], 8, 1));
+        for (int k = 0; k < 15; ++k) full.addCondition(makeClassicCondition(22));
+        plain.triggers = {full};
+        check(!savedExpand(plain, v, {0}, false, file, err) && err.find("15") != std::string::npos, "too many conditions", err);
+        full = trigger();
+        ClassicAction off = savedAction(v.values[0], 8, 1);
+        off.flags |= 2;
+        full.addAction(off);
+        plain.triggers = {full};
+        check(savedExpand(plain, v, {0}, false, file, err) && file.triggers[0].actionCount() == 1 && savedCollapse(file, v).triggers == plain.triggers, "an action that is off");
+        full = trigger();
+        ClassicAction other = savedAction(v.values[1], 7, 1);
+        other.player = 9;
+        full.addAction(other);
+        const auto clash = savedClashes({map.triggers[0], full}, v);
+        check(clash.size() == 1 && clash[0].trigger == 1 && clash[0].value == 1, "a count that a trigger uses for something else");
+        std::set<int> u;
+        savedUnitsUsed(plain.triggers, u), savedUnitsUsed(std::vector<ClassicTrigger>{full}, u), savedUnitsUsed(std::string("cond = deaths( 9 , 77) >= 1 || deaths(3, 78) > 0"), u);
+        check(u.count(v.values[0].unit) && u.count(v.values[1].unit) && u.count(77) && !u.count(78), "the counts that are in use");
+        map.triggers.resize(3);
+    }
+    check(savedMtlCondition(v, v.values[0], ">=", 3) == "deaths(8, " + std::to_string(v.values[0].unit) + ") >= 3 && deaths(8, " + std::to_string(v.unit) + ") >= 1", "a condition for a unit effect");
+    MissionChoices choices;
+    check(choices.read(MissionChoices::start("Level:", {"A", "B"}, 214, 6), err) && choices.addEffect(1, savedChoice(v.values[2], 0), err) && savedValueOf(v, choices.choices()[1].effects.back()) == 2 &&
+              MissionChoices::lineOf(choices.choices()[1].effects.back()) == "deaths " + std::to_string(v.values[2].unit) + " 11 = 1",
+          "a choice that sets a value", err);
+
+    // The script.
+    aiscript::Doc doc;
+    aiscript::Script script;
+    std::vector<std::string> problems;
+    check(savedScript(v, doc, err) && aiscript::compile(doc, script, problems) && problems.empty() && script.id == v.script, "the script compiles", err + (problems.empty() ? "" : problems[0]));
+    aiscript::Project project;
+    project.ownFile = true, project.plugin = "aise", project.scripts = {doc};
+    Bytes built;
+    check(aiscript::buildProject(project, {}, built, err), "the script builds", err);
+    std::vector<aiscript::Script> decoded;
+    for (const auto& e : aiscript::readEntries(built)) {
+        aiscript::Script s;
+        if (aiscript::decode(built, e, s, err)) decoded.push_back(s);
+    }
+    std::set<int> inScript;
+    savedUnitsUsed(decoded, inScript);
+    check(decoded.size() == 1 && inScript == units, "the file has it, with the counts of the values", err);
+    std::printf("      %zu bytes for %zu values\n", built.size(), v.values.size());
+
+    std::map<std::string, Game::Bank> disk;
+    const auto unit = [&](int k) { return v.values[size_t(k)].unit; };
+    // A mission: `frames` of the game, with a trigger cycle every 31 of them.
+    const auto play = [&](const ClassicTriggers& m, int frames, std::map<std::pair<int, int>, uint32_t> counts = {}) {
+        Game g{&disk, decoded[0], counts, {}, 0, 0, 0, false};
+        std::set<size_t> ran;
+        bool ok = true;
+        for (int f = 0; f < frames; ++f) {
+            if (f % 31 == 0) g.triggers(m, ran);
+            ok = ok && g.frame();
+        }
+        check(ok, "the script goes on");
+        return g;
+    };
+    ClassicTriggers first, second;
+    ClassicTriggers one;
+    one.triggers = {map.triggers[0]};
+    savedExpand(one, v, {0}, false, first, err);
+    Game g = play(first, 100);
+    check(g.deaths[{8, unit(0)}] == 5 && g.deaths[{8, unit(1)}] == 1 && g.deaths[{8, unit(2)}] == 0, "the first start: the values at start, then the trigger adds");
+    check(g.saves == 1 && disk[v.bank].size() == 1 && disk[v.bank][key] == 6, "only the changed value is in the bank");
+    g = play(first, 100);
+    check(g.deaths[{8, unit(0)}] == 7 && disk[v.bank][key] == 8, "the next start goes on from there");
+    savedExpand(map, v, {0}, false, second, err);
+    g = play(second, 200);
+    check(g.deaths[{8, unit(0)}] == 9 && g.deaths[{8, unit(2)}] == 7 && disk[v.bank].size() == 2, "a condition reads the value that the first trigger changed");
+    disk[v.bank][key] = 1;
+    ClassicTriggers none;
+    savedExpand(none, v, {0}, true, none, err);
+    g = play(none, 100);
+    check(g.deaths[{8, unit(0)}] == 0 && g.deaths[{8, v.unit}] == 1 && g.saves == 0, "a saved 0 is not the value at start");
+    g = play(none, 100, {{{10, unit(0)}, 1000000}, {{10, unit(1)}, 1}});
+    check(g.deaths[{8, unit(0)}] == 999999 && g.deaths[{8, unit(1)}] == 0 && disk[v.bank][key] == 1000000 && disk[v.bank][v.values[1].key] == 1, "a mission choice sets values, 0 too");
+    ClassicTriggers over;
+    ClassicTrigger more = trigger();
+    more.addAction(savedAction(v.values[0], 8, 5000000)), more.addAction(savedAction(v.values[1], 8, 4)), more.addAction(savedAction(v.values[2], 9, 100));
+    over.triggers = {more};
+    savedExpand(over, v, {0}, false, over, err);
+    g = play(over, 100);
+    check(g.deaths[{8, unit(0)}] == 999999 && g.deaths[{8, unit(1)}] == 1 && g.deaths[{8, unit(2)}] == 0, "values stay in their range");
+    for (const uint32_t n : {1u, 2u, 3u, 1023u, 65535u, 524288u, 999998u}) {
+        disk[v.bank][key] = n + 1;
+        g = play(none, 40);
+        if (g.deaths[{8, unit(0)}] != n) check(false, "a number comes back", std::to_string(n));
+    }
+    std::printf("%s\n", bad ? "FAILED" : "all right");
+    return bad ? 1 : 0;
+}
