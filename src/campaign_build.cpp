@@ -48,7 +48,7 @@ struct Source {
 
 bool readSource(const GameData& data, const Campaign& c, size_t map, Source& out, std::string& error) {
     std::error_code ec;
-    if (!fs::is_regular_file(c.mapFile(map), ec)) return error = "Could not open " + mapLabel(c, map) + ". The file is not there", false;
+    if (!fs::is_regular_file(c.mapFile(map), ec)) return error = "Could not open " + mapLabel(c, map) + ". The file does not exist", false;
     Editor ed(data);
     Bytes chk;
     std::string err;
@@ -65,7 +65,7 @@ bool readSource(const GameData& data, const Campaign& c, size_t map, Source& out
 // The same without the game's files, for the flow of the maps: the triggers as they are in the map file.
 bool readSourceLight(const Campaign& c, size_t map, Source& out, std::string& error) {
     std::error_code ec;
-    if (!fs::is_regular_file(c.mapFile(map), ec)) return error = "The file is not there", false;
+    if (!fs::is_regular_file(c.mapFile(map), ec)) return error = "The file does not exist", false;
     Bytes chk;
     if (!readMapChk(c.mapFile(map), chk, error)) return false;
     out.chk = Chk::parse(chk);
@@ -170,7 +170,7 @@ bool makePlan(const GameData& data, const Campaign& c, Plan& p, std::string& err
             return error = "The output folder holds " + mapLabel(c, k) + ". Select another output folder", false;
         for (size_t j = 0; j < k; ++j)
             if (lower(stemOf(c, j)) == lower(stemOf(c, k)))
-                return error = "Two maps are named \"" + stemOf(c, k) + "\". Give each map its own name", false;
+                return error = "Two maps have the name \"" + stemOf(c, k) + "\". Give each map its own name", false;
     }
     p.sources.resize(c.maps.size());
     for (size_t k = 0; k < c.maps.size(); ++k)
@@ -413,7 +413,7 @@ void checkSource(const Campaign& c, const Plan& p, size_t k, CampaignBuildReport
                 addOnce(report.errors, "In " + label + ", the next map \"" + strings.get(a.text) + "\" is not a map of the campaign");
         }
     }
-    if (eud) addOnce(report.errors, label + " has EUD conditions or actions. The game does not go on to the next map after an EUD map");
+    if (eud) addOnce(report.errors, label + " has EUD conditions or actions. The game does not load the next map after an EUD map");
     if (src.eudProject) addOnce(report.errors, label + " is the map of an EUD project. A campaign has classic maps only");
     const cmbw::MapSigns signs = cmbw::mapSigns(src.chk);
     if (signs.modUnits || signs.modSprites || signs.crigLines)  // (not the tiles: Remastered's tiles can look like the mod's)
@@ -790,16 +790,16 @@ bool renameCampaignMap(Campaign& c, size_t i, const std::string& name, std::vect
     if (i >= c.maps.size()) return error = "The map is not in the campaign", false;
     if (name.empty() || name.find_first_of("\\/:*?\"<>|") != std::string::npos || name.back() == '.' || name.back() == ' ' ||
         std::any_of(name.begin(), name.end(), [](char ch) { return static_cast<unsigned char>(ch) < 32; }))
-        return error = "\"" + name + "\" is not a file name", false;
+        return error = "\"" + name + "\" has a character that a file name cannot have", false;
     if (name == stemOf(c, i)) return true;
     for (size_t k = 0; k < c.maps.size(); ++k)
-        if (k != i && lower(stemOf(c, k)) == lower(name)) return error = "The campaign has a map \"" + stemOf(c, k) + "\" already", false;
+        if (k != i && lower(stemOf(c, k)) == lower(name)) return error = "The campaign already has a map \"" + stemOf(c, k) + "\"", false;
     const fs::path from = c.mapFile(i);
     const std::string ext = text::ofPath(from.extension());
     const fs::path to = from.parent_path() / fs::u8path(name + ext);
     std::error_code ec;
-    if (!fs::exists(from, ec)) return error = "Could not open " + mapLabel(c, i) + ". The file is not there", false;
-    if (fs::exists(to, ec) && !fs::equivalent(from, to, ec)) return error = "The folder has a file \"" + name + ext + "\" already", false;  // (only the case changes: the same file)
+    if (!fs::exists(from, ec)) return error = "Could not open " + mapLabel(c, i) + ". The file does not exist", false;
+    if (fs::exists(to, ec) && !fs::equivalent(from, to, ec)) return error = "The folder already has a file \"" + name + ext + "\"", false;  // (only the case changes: the same file)
     std::map<size_t, Bytes> made;
     const auto text = [&](size_t, const std::string& old) {
         std::string letters;
@@ -821,7 +821,7 @@ bool renameCampaignMap(Campaign& c, size_t i, const std::string& name, std::vect
 }
 
 bool removeCampaignDecision(Campaign& c, size_t i, std::vector<fs::path>& changed, std::string& error) {
-    if (i >= c.decisions.size()) return error = "The campaign has no such scenario outcome", false;
+    if (i >= c.decisions.size()) return error = "The campaign does not have this scenario outcome", false;
     const int setIn = c.mapIndex(c.decisions[i].map);
     const std::vector<int> mine = c.decisionsSetIn(setIn);
     const size_t place = size_t(std::find(mine.begin(), mine.end(), int(i)) - mine.begin());

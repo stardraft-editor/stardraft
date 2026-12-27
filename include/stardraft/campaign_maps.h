@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-#include "stardraft/campaign.h"
+#include "stardraft/campaign_build.h"
 
 namespace stardraft {
 
@@ -42,6 +42,28 @@ bool linkCampaignMap(Editor& ed, const Campaign& c, int from, int to, int decisi
 
 // Map `from`, open in `ed`, does not go to map `to` any more: its Set next scenario actions for it go. Returns how many.
 int unlinkCampaignMap(Editor& ed, const Campaign& c, int from, int to);
+
+// A map of the campaign taken out of its place in the flow and put into another one: the maps that led to it lead to its
+// next map, and the maps around the new place lead to it and from it.
+struct CampaignMoveStep {
+    int map = 0;                          // whose triggers change
+    std::vector<std::pair<int, int>> to;  // each way to a map and its new map (-1: no way before; no way now)
+};
+struct CampaignMove {
+    std::vector<CampaignMoveStep> steps;
+    int place = 0;  // the map's place in the campaign, after it is taken out
+    bool any = false;  // something changes
+};
+constexpr int kCampaignAllBefore = -2;
+// The plan to put map `map` between the maps `from` and `to`, which `flow` has a link between. `from` -1: before `to`, the first
+// map; kCampaignAllBefore: before `to`, after every map that leads to it. `to` -1: after `from`, the last map. Both -1: the
+// map goes out, and only the maps that led to it change (`place` -1). False with
+// `error`: the map has more than one next map.
+bool planCampaignMove(const Campaign& c, const CampaignFlow& flow, int map, int from, int to, CampaignMove& plan, std::string& error);
+// One step of the plan in its map, open in `ed`, as one undo step. The campaign still has its old order.
+bool applyCampaignMoveStep(Editor& ed, const Campaign& c, const CampaignMoveStep& step, std::string& error);
+// The campaign's order after the steps (does not save).
+void placeCampaignMap(Campaign& c, int map, int place);
 
 // The name for a map after map `from`: its number one higher ("Mission 1" gives "Mission 2"), or a number at its end; no
 // map of the campaign and no file in its folder has it.

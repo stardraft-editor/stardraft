@@ -11,7 +11,7 @@ const wchar_t* const kKindCards[] = {
     L"Make standard StarCraft maps.",
     L"Make maps with your own units, weapons and game rules. Change the game's data, and make new triggers with blocks "
     L"or with your own code.",
-    L"All the maps of your campaign in one place. What the player does in one map can change the maps after it.",
+    L"Keep all maps of your campaign in one place. Player choices in one map can change later maps.",
     L"Make mods with your own graphics and game files. Use your own MPQs and data files, for StarCraft 1.16.1 and "
     L"Remastered.",
 };

@@ -305,8 +305,9 @@ Make StarDraft 2 a more powerful creation suite.
 
   Done (2026-12-26), the flow chart: the Campaign window shows the maps as cards with pictures and the ways between them,
   with the values that take them, or each copy that the build writes. The + of a card adds the next map and the way to
-  it; Copy to other maps gives settings, players, names, locations or terrain to several maps at once; a table shows
-  where each scenario outcome is set and read (PRJ-118 to PRJ-122).
+  it; Copy settings gives settings, players, names, locations or terrain to several maps at once; a table shows
+  where each scenario outcome is set and read (PRJ-118 to PRJ-122). A card dragged onto a
+  line or beside a card moves the map with its links (PRJ-123).
 - [x] **R35 Pathfinder region overlay.** *Tag:* Terrain.
   Show the regions that units use to find their paths, to see why units take a path or get stuck.
 

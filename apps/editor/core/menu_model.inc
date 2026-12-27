@@ -112,7 +112,7 @@ MenuModel buildMenuModel() {
                                           menuItem(ID_FILE_SCMSCX, L"&Map from SCMSCX\x2026")}),  // maps from scmscx.com (sdl_scmscx.inc)
                    menuPopup(L"&Campaign", {menuItem(ID_CAMPAIGN_NEW, L"&New campaign\x2026"),  // (roadmap R25; core/views_campaign.inc)
                                             menuItem(ID_CAMPAIGN_OPEN, L"&Open campaign\x2026"),
-                                            menuItem(ID_CAMPAIGN_SHOW, L"&Show the campaign")}),
+                                            menuItem(ID_CAMPAIGN_SHOW, L"&Show campaign")}),
                    menuSeparator(),
                    menuItem(ID_FILE_SAVE, L"&Save"),
                    menuItem(ID_FILE_SAVEAS, L"Save &as\x2026"),

@@ -17,9 +17,10 @@
 //                                          remove_decision (name), link_map and unlink_map (map, to; link_map: decision
 //                                          and value, a name, for a branch), new_map (after, name, copy: true or parts),
 //                                          copy_parts (from, to: [maps], parts: "settings", "unit_names", "title",
-//                                          "players", "switches", "locations", "terrain"); saved when all of them work
-//                                          (rename_map, remove_decision, link_map, unlink_map, new_map and copy_parts
-//                                          change the map files at once)
+//                                          "players", "switches", "locations", "terrain"),
+//                                          place_map (map, after, before: between two maps, with its next maps); saved
+//                                          when all of them work (rename_map, remove_decision, link_map, unlink_map,
+//                                          new_map, copy_parts and place_map change the map files at once)
 //   campaign-build <folder> [--map <file> --outcomes <A,B>] [--check]
 //                                          the maps into the output folder for the target (docs/dev/campaign-outcomes.md);
 //                                          with --map, only that map's copy for the outcomes (one letter for each decision
@@ -297,6 +298,19 @@ void campaignMapOp(const GameData& data, Campaign& c, const std::string& name, c
         for (const Json& v : p->items)
             if (!campaignPartFromName(v.s, parts)) fail("no part \"" + v.s + "\": settings, unit_names, title, players, switches, locations, terrain");
     std::string e;
+    if (name == "place_map") {
+        const int map = mapOf(op.str("map")), to = op.str("before").empty() ? -1 : mapOf(op.str("before"));
+        const int from = !op.str("after").empty() ? mapOf(op.str("after")) : to >= 0 ? kCampaignAllBefore : -1;
+        CampaignMove plan;
+        if (!planCampaignMove(c, campaignFlow(c), map, from, to, plan, e)) fail(e);
+        std::vector<std::unique_ptr<Editor>> maps;  // (each change is good before a file is written)
+        for (const CampaignMoveStep& step : plan.steps) {
+            open(*maps.emplace_back(std::make_unique<Editor>(data)), step.map);
+            if (!applyCampaignMoveStep(*maps.back(), c, step, e)) fail(e);
+        }
+        for (size_t k = 0; k < maps.size(); ++k) save(*maps[k], plan.steps[k].map);
+        return placeCampaignMap(c, map, plan.place);
+    }
     if (name == "copy_parts") {
         if (!parts.any()) fail("missing \"parts\"");
         const int from = mapOf(op.str("from"));
@@ -370,7 +384,7 @@ Json cmdCampaignApply(const Args& args, const std::function<const GameData&()>& 
                 const fs::path file = fs::absolute(upath(op.str("file")));
                 std::error_code ec;
                 if (!fs::is_regular_file(file, ec)) fail("no map file " + ustr(file));
-                if (!c.add(file)) fail("the map is in the campaign already");
+                if (!c.add(file)) fail("the map is already in the campaign");
             } else if (name == "set_name") {
                 c.name = textOf(op, "name");
             } else if (name == "set_target") {
@@ -414,7 +428,7 @@ Json cmdCampaignApply(const Args& args, const std::function<const GameData&()>& 
                     to.unit = uint16_t(unit), to.player = uint8_t(player - 1);
                 }
                 if (!c.editDecision(which, to, e)) fail(e);
-            } else if (name == "link_map" || name == "unlink_map" || name == "new_map" || name == "copy_parts") {
+            } else if (name == "link_map" || name == "unlink_map" || name == "new_map" || name == "copy_parts" || name == "place_map") {
                 campaignMapOp(game(), c, name, op);
             } else if (name == "move_map" || name == "remove_map" || name == "rename_map") {
                 fs::path map = upath(op.str("map"));

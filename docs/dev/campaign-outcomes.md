@@ -17,7 +17,7 @@ as with any variable:
 
 1. In the map that sets the decision, any trigger sets the outcome: "Set the scenario outcome Weapon to Nuke" (Set deaths, set
    to 2). It can change later; the last value counts.
-2. One trigger ends the map: "Go to Mission 2 with the values that the triggers set" (Set next scenario, text
+2. One trigger ends the map: "Go to Mission 2 with the values set by triggers" (Set next scenario, text
    "Mission 2.scx") and Victory.
 3. The build makes one trigger for each outcome from that trigger, in the same place. Each has one more condition on the
    counter: the first outcome "at most 1" (so a value that was never set is outcome A), the last "at least n", the others

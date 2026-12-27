@@ -1255,7 +1255,6 @@ Classic project	Классический проект
 EUD project	Проект EUD
 Campaign project	Проект кампании
 Mod project	Проект мода
-All the maps of your campaign in one place. What the player does in one map can change the maps after it.	Все карты вашей кампании в одном месте. То, что игрок делает на одной карте, может изменить следующие карты.
 Make mods with your own graphics and game files. Use your own MPQs and data files, for StarCraft 1.16.1 and Remastered.	Создавайте моды с собственной графикой и игровыми файлами. Используйте собственные MPQ и файлы данных для StarCraft 1.16.1 и Remastered.
 Land scale	Масштаб суши
 Coastline	Береговая линия
@@ -2359,17 +2358,15 @@ After the terrain, put doodads where they fit the terrain	После местн�
 &Campaign	&Кампания
 &New campaign…	&Новая кампания…
 &Open campaign…	&Открыть кампанию…
-&Show the campaign	&Показать кампанию
+&Show campaign	&Показать кампанию
 Add open map	Добавить открытую карту
 Add map…	Добавить карту…
 Move up	Вверх
 Move down	Вниз
-Take out	Убрать
 Copy its data into the open map	Скопировать её данные в открытую карту
 Copy its terrain into the open map	Скопировать её местность в открытую карту
 No maps yet: add the open map, or a map file	Карт пока нет: добавьте открытую карту или файл карты
 Select or make a folder for the campaign	Выберите или создайте папку для кампании
-Select campaign's folder	Выберите папку кампании
 Add scenario outcome…	Добавить исход сценария…
 Add scenario outcome	Добавить исход сценария
 Remove scenario outcome	Удалить исход сценария
@@ -2379,29 +2376,83 @@ Select output folder	Выберите папку вывода
 Check campaign	Проверить кампанию
 Checking the campaign…	Проверка кампании…
 Build campaign	Собрать кампанию
+{1}: {2}	{1}: {2}
+Not set	Не задано
+Could not change {1}. 	Не удалось изменить {1}. 
+Built {1} maps	Собрано карт: {1}
+Built 1 map	Собрана 1 карта
+Copied the settings to 1 map	Настройки скопированы в 1 карту
+Found {1} problems	Найдено проблем: {1}
+Found 1 problem	Найдена 1 проблема
+Settings	Настройки
+Settings to copy	Копировать
+Keep all maps of your campaign in one place. Player choices in one map can change later maps.	Все карты кампании в одном месте. Выбор игрока на одной карте может изменить следующие карты.
+Values set by triggers	Значения, заданные триггерами
+the values set by triggers	значениями, заданными триггерами
+A later map reads the value	Значение читает одна из следующих карт
+Triggers in this map read the value	Триггеры этой карты читают значение
+No trigger in this map sets the value	Ни один триггер этой карты не задаёт значение
+Triggers in this map set the value	Триггеры этой карты задают значение
+Add the next map, or drag onto a map to link it	Добавить следующую карту или перетащить на карту, чтобы связать
+The campaign needs a location and a name without \\ / : * ? " < > |	Кампании нужны расположение и имя без знаков \\ / : * ? " < > |
+Remove {1} from the campaign? This also removes its scenario outcomes.	Убрать {1} из кампании? Исходы сценария этой карты тоже будут удалены.
+Add map file	Добавить файл карты
+The map is already in the campaign	Карта уже в кампании
+Renamed the map to {1}	Карта переименована в {1}
+Could not change the counter. Triggers in the maps use it. Remove those conditions and actions first.	Не удалось изменить счётчик. Его используют триггеры карт. Сначала удалите эти условия и действия.
+Give each value a name. Only the last rows can be empty.	Дайте каждому значению имя. Пустыми могут быть только последние строки.
+{1} has unsaved changes. Save the map, then try again.	В карте {1} есть несохранённые изменения. Сохраните карту и повторите.
+Copied the settings to {1} maps	Настройки скопированы, карт: {1}
+Removed the link from {1}	Связь от карты {1} удалена
+Linked {1} to the next map	{1}: связь со следующей картой создана
+Linked {1}. A new trigger gives Victory when the opponents have no buildings.	{1}: карта связана. Новый триггер даёт победу, когда у противников нет зданий.
+Moved {1} and updated the links	{1}: карта перемещена, связи обновлены
+{1} has branches. Remove them first.	У карты {1} есть ветви. Сначала удалите их.
+{1} has branches. Drop the map on a branch.	У карты {1} есть ветви. Перетащите карту на ветвь.
+Drop here to remove the map from the campaign. The file is not deleted.	Перетащите сюда, чтобы убрать карту из кампании. Файл не удаляется.
+Drag a map to move it. Drag its + onto another map to link them.	Перетащите карту, чтобы переместить её. Перетащите её + на другую карту, чтобы связать их.
+The campaign has no map "{1}"	В кампании нет карты "{1}"
+Unknown next map	Неизвестная следующая карта
+Link to itself	Связь с собой
+Did not add {1}. A campaign has only maps (.scx, .scm).	{1} не добавлен. В кампании могут быть только карты (.scx, .scm).
+Found no problems	Проблем не найдено
+No scenario outcomes	Нет исходов сценария
+No maps. Drop map files here.	Карт нет. Перетащите сюда файлы карт.
+Maps that the build writes, one for each combination of values	Карты, которые пишет сборка, по одной на каждое сочетание значений
+Maps of the campaign and the links between them	Карты кампании и связи между ними
+Error: 	Ошибка: 
+These settings replace the same settings in the selected maps. The maps are saved. Terrain needs maps of the same size.	Эти настройки заменяют такие же настройки выбранных карт. Карты сохраняются. Для ландшафта нужны карты одного размера.
+The Victory triggers in {1} get the new next map. If there are none, a new trigger gives Victory when the opponents have no buildings.	Триггеры победы карты {1} получают новую следующую карту. Если их нет, новый триггер даёт победу, когда у противников нет зданий.
+{1} already has a next map. "Always" replaces it. A value adds a branch for that value only.	У карты {1} уже есть следующая карта. "Всегда" заменяет её. Значение добавляет ветвь только для этого значения.
+Triggers in {1} set the value, and later maps read it. Enter 2 to 8 values. The game stores the value as deaths of the counter unit: 1 for A, 2 for B.	Триггеры карты {1} задают значение, а следующие карты читают его. Введите от 2 до 8 значений. Игра хранит значение как число смертей юнита счётчика: 1 для A, 2 для B.
+Counter player	Игрок счётчика
+Counter unit	Юнит счётчика
+The campaign gets its own folder in the location. Put your maps in its "source" folder. Build campaign writes the finished maps to the output folder.	Кампания получает собственную папку в этом расположении. Поместите карты в её папку "source". Сборка кампании записывает готовые карты в папку вывода.
+Select campaign folder	Выбор папки кампании
+Remove from campaign	Убрать из кампании
+Copy settings…	Копировать настройки…
+Show output folder	Показать папку вывода
+Build one copy…	Собрать одну копию…
+Edit scenario outcome…	Изменить исход сценария…
+Add map file…	Добавить файл карты…
+Copy settings to {1}	Копировать настройки в {1}
+Between {1} and {2}	Между {1} и {2}
+Before {1}	Перед {1}
+After {1}	После {1}
+Move map	Переместить карту
 Units, upgrades, technologies	Юниты, улучшения, технологии
 Switch names	Имена переключателей
-When {1} is {2}	Когда {1}: {2}
 New map, {1}	Новая карта, {1}
 Copy of {1}	Копия карты {1}
 Map file…	Файл карты…
-Go there	Переходить
 Copy settings	Копировать настройки
-{1} has a next map now. Always replaces it. A value makes a branch, and the other values go on as now.	У карты {1} уже есть следующая карта. «Всегда» заменяет её. Значение создаёт ветвь, остальные значения ведут туда же, что и сейчас.
-The Victory triggers of {1} then go to the next map. A map with no Victory trigger gets one: the opponents have no buildings.	Триггеры победы карты {1} будут вести на следующую карту. Карта без триггера победы получит его: у противников нет зданий.
 After a victory in {1}, the game goes to {2}.	После победы на карте {1} игра переходит к карте {2}.
-Each part takes the place of the same part in the maps that you select. Terrain needs maps of the same size. The maps are saved.	Каждая часть заменяет такую же часть выбранных карт. Для ландшафта нужны карты одного размера. Карты сохраняются.
 Add next map…	Добавить следующую карту…
 Copy to other maps…	Копировать в другие карты…
 Move earlier	Раньше
 Move later	Позже
 Remove link	Удалить связь
-Each map of the campaign	Каждая карта кампании
-Each map that the build writes, one for each combination of the values	Каждая карта, которую пишет сборка, по одной на каждое сочетание значений
-The map does not open	Карта не открывается
 Back to {1}	Назад к {1}
-Wrong next map	Неверная следующая карта
-{1} is not a map of the campaign	{1} не карта этой кампании
 No next map	Нет следующей карты
 Sets {1}	Задаёт {1}
 Checks ({1})	Проверки ({1})
@@ -2409,57 +2460,28 @@ Link	Связь
 When	Когда
 No map selected	Карта не выбрана
 Select a map to see its commands. Drag the + of a map onto another map to go there.	Выберите карту, чтобы увидеть её команды. Перетащите + карты на другую карту, чтобы перейти к ней.
-None: the campaign ends here	Нет: здесь кампания заканчивается
 Sets	Задаёт
 Reads	Читает
-Copies in the build	Копий в сборке
-{1} has a new Victory trigger: the opponents have no buildings. Change it in Classic triggers.	У карты {1} новый триггер победы: у противников нет зданий. Измените его в классических триггерах.
-{1} goes to the next map after a victory	{1}: после победы игра переходит к следующей карте
 Add next map	Добавить следующую карту
 Link maps	Связать карты
-{1} has one next map less	{1}: одной следующей картой меньше
-Copy from {1}	Копировать из {1}
-Copied to {1} maps	Скопировано в карты: {1}
-Add the next map. Drag it to a map to go there.	Добавить следующую карту. Перетащите на карту, чтобы перейти к ней.
-The triggers of this map set the value	Триггеры этой карты задают значение
-No trigger of this map sets the value yet. Add the action Set scenario outcome in Classic triggers.	Ни один триггер этой карты ещё не задаёт значение. Добавьте в классических триггерах действие, которое задаёт исход сценария.
-The triggers of this map read the value	Триггеры этой карты читают значение
-The value goes through this map to a map after it	Значение проходит через эту карту к следующей
-Not set yet	Ещё не задано
-Goes to itself	Ведёт на себя
-To maps	В карты
 From map	С карты
 To map	На карту
 My campaign	Моя кампания
-Select folder for the campaign	Выберите папку для кампании
 Output folder	Папка вывода
-output, in the campaign's folder	output, в папке кампании
-The campaign gets a new folder with its name in the location. Put your maps in its folder "source". Build campaign writes the maps to play into the output folder.	В указанном месте создаётся новая папка с именем кампании. Поместите карты в папку «source». Сборка записывает карты для игры в папку вывода.
 Value {1}	Значение {1}
-Counter: deaths of	Счётчик: смерти
-Counter: player	Счётчик: игрок
-The triggers of {1} set the scenario outcome. The maps after it read it. It has 2 to 8 values. The game keeps the value as a number of deaths: 1 for A, 2 for B.	Триггеры карты {1} задают исход сценария. Следующие карты его читают. У него от 2 до 8 значений. Игра хранит значение как число смертей: 1 для A, 2 для B.
 Edit…	Изменить…
 Output folder…	Папка вывода…
 Show output	Показать вывод
 Build one…	Собрать одну…
 {1} copies	Копий: {1}
-No scenario outcomes: select the map that sets one, then Add scenario outcome	Исходов сценария нет: выберите карту, которая задаёт исход, затем добавьте его
-{1} has changes that are not saved. Save it, then do this again.	В {1} есть несохранённые изменения. Сохраните карту и повторите.
-A value between two others has no name	У значения между двумя другими нет имени
 Edit scenario outcome	Изменить исход сценария
-The triggers of the maps use the counter. Remove those rows first, or keep the counter.	Триггеры карт используют этот счётчик. Сначала удалите эти строки или оставьте счётчик.
 Rename map	Переименовать карту
-Renamed to {1}	Новое имя: {1}
 Build one copy	Собрать одну копию
 Built {1}	Собрано: {1}
-The name must be a folder's name, and the campaign needs a location	Имя должно подходить для папки, и кампании нужно расположение
 The scenario outcome {1} is {2}.	Исход сценария {1}: {2}.
 Set the scenario outcome {1} to {2}.	Задать исход сценария {1}: {2}.
 Go to {1} after this map.	После этой карты перейти к {1}.
 Go to {1} with {2} after this map.	После этой карты перейти к {1}, исход: {2}.
-the values that the triggers set	который задали триггеры
-The values that the triggers set	Значения, которые задали триггеры
 Next map	Следующая карта
 Scenario outcome	Исход сценария
 Set scenario outcome {1}	Задать исход сценария {1}
@@ -2470,8 +2492,6 @@ Target	Цель
 Classic: 1.16.1 and Remastered	Классика: 1.16.1 и Remastered
 Checks	Проверки
 Not checked yet	Ещё не проверено
-The checks found no problems	Проверки не нашли проблем
-Stops the build: 	Останавливает сборку: 
 Warning: 	Предупреждение: 
 Import project	Импортировать проект
 Imported:	Импортировано:
@@ -5020,8 +5040,6 @@ The music of the preview. The game plays the briefing music of the player's race
 Cantina	Cantina
 Campaign	Кампания
 Source maps in "	Исходные карты в "
-The map is in the campaign already	Карта уже есть в кампании
-Add map to campaign	Добавить карту в кампанию
 New campaign	Новая кампания
 Open campaign	Открыть кампанию
 Pasted, but with no unit properties: the map has 64 sets, and all are in use	Вставлено, но без свойств юнитов: в карте 64 набора, и все заняты

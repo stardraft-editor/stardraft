@@ -36,7 +36,7 @@ namespace {
 bool namesOk(const Campaign& c, size_t self, const std::string& name, const std::vector<std::string>& outcomes, std::string& error) {
     if (name.empty()) return error = "A scenario outcome needs a name", false;
     for (size_t k = 0; k < c.decisions.size(); ++k)
-        if (k != self && c.decisions[k].name == name) return error = "The campaign has a scenario outcome \"" + name + "\" already", false;
+        if (k != self && c.decisions[k].name == name) return error = "The campaign already has a scenario outcome \"" + name + "\"", false;
     if (outcomes.size() < 2 || outcomes.size() > size_t(Campaign::kMaxOutcomes))
         return error = "A scenario outcome has 2 to " + std::to_string(Campaign::kMaxOutcomes) + " values", false;
     return true;
@@ -54,7 +54,7 @@ bool Campaign::create(const fs::path& dir, const std::string& campaignName, std:
                       const fs::path& outputDir) {
     std::error_code ec;
     fs::create_directories(dir, ec);
-    if (fs::exists(dir / kFileName, ec)) return error = (dir / kFileName).string() + " is there already", false;
+    if (fs::exists(dir / kFileName, ec)) return error = (dir / kFileName).string() + " already exists", false;
     folder = dir, name = campaignName, maps.clear(), decisions.clear(), target = CampaignTarget::Remastered;
     source = inside(dir, sourceDir.empty() ? fs::path("source") : sourceDir);
     output = inside(dir, outputDir.empty() ? fs::path("output") : outputDir);
@@ -112,7 +112,7 @@ bool Campaign::save(std::string& error) const {
     std::ofstream out(folder / kFileName, std::ios::binary);
     out << text;
     out.close();
-    if (!out) return error = "cannot write " + (folder / kFileName).string(), false;
+    if (!out) return error = "Could not write " + (folder / kFileName).string(), false;
     return true;
 }
 
@@ -164,12 +164,12 @@ bool Campaign::addDecision(const std::string& decisionName, const fs::path& map,
 }
 
 bool Campaign::editDecision(size_t i, const CampaignDecision& to, std::string& error) {
-    if (i >= decisions.size()) return error = "The campaign has no such scenario outcome", false;
+    if (i >= decisions.size()) return error = "The campaign does not have this scenario outcome", false;
     if (!namesOk(*this, i, to.name, to.outcomes, error)) return false;
     if (to.unit >= 228 || to.player > 11) return error = "The counter is a unit of 0 to 227 and a player of 1 to 12", false;
     for (size_t k = 0; k < decisions.size(); ++k)
         if (k != i && decisions[k].unit == to.unit && decisions[k].player == to.player)
-            return error = "The scenario outcome \"" + decisions[k].name + "\" has this counter", false;
+            return error = "The scenario outcome \"" + decisions[k].name + "\" already uses this counter", false;
     CampaignDecision& d = decisions[i];
     d.name = to.name, d.outcomes = to.outcomes, d.unit = to.unit, d.player = to.player;
     return true;
