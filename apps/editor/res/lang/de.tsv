@@ -4134,7 +4134,7 @@ Set list	Liste gesetzt
 Add list	Liste hinzufügen
 Added a list	Liste hinzugefügt
 The blocks file could not be read. StarDraft does not save over it: 	Die Blockdatei konnte nicht gelesen werden. StarDraft speichert nicht darüber: 
-Another program changed the generated triggers. They show as classic triggers, and a save does not build the blocks. Delete them on the Classic triggers page, then select Build again.	Ein anderes Programm hat die erzeugten Auslöser geändert. Sie erscheinen als klassische Auslöser, und beim Speichern werden die Blöcke nicht erstellt. Löschen Sie sie auf der Seite Klassische Auslöser und wähle dann Erneut erstellen.
+Another program changed the generated triggers. They show as classic triggers, and a save does not build the blocks. Delete them on the Classic triggers page, then select Build again.	Ein anderes Programm hat die erzeugten Auslöser geändert. Sie erscheinen als klassische Auslöser, und beim Speichern werden die Blöcke nicht erstellt. Löschen Sie sie auf der Seite Klassische Auslöser und wählen Sie dann Erneut erstellen.
 Build again	Erneut erstellen
 Another program changed the LangUMS text in the map. Its triggers stay, and a save does not build the blocks.	Ein anderes Programm hat den LangUMS-Text in der Karte geändert. Seine Auslöser bleiben, und beim Speichern werden die Blöcke nicht erstellt.
 Use blocks	Blöcke verwenden

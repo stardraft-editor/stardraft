@@ -4133,7 +4133,7 @@ constexpr UiText kRows[] = {
     {L"Add list", L"Liste hinzuf\u00FCgen"},
     {L"Added a list", L"Liste hinzugef\u00FCgt"},
     {L"The blocks file could not be read. StarDraft does not save over it: ", L"Die Blockdatei konnte nicht gelesen werden. StarDraft speichert nicht dar\u00FCber: "},
-    {L"Another program changed the generated triggers. They show as classic triggers, and a save does not build the blocks. Delete them on the Classic triggers page, then select Build again.", L"Ein anderes Programm hat die erzeugten Ausl\u00F6ser ge\u00E4ndert. Sie erscheinen als klassische Ausl\u00F6ser, und beim Speichern werden die Bl\u00F6cke nicht erstellt. L\u00F6schen Sie sie auf der Seite Klassische Ausl\u00F6ser und w\u00E4hle dann Erneut erstellen."},
+    {L"Another program changed the generated triggers. They show as classic triggers, and a save does not build the blocks. Delete them on the Classic triggers page, then select Build again.", L"Ein anderes Programm hat die erzeugten Ausl\u00F6ser ge\u00E4ndert. Sie erscheinen als klassische Ausl\u00F6ser, und beim Speichern werden die Bl\u00F6cke nicht erstellt. L\u00F6schen Sie sie auf der Seite Klassische Ausl\u00F6ser und w\u00E4hlen Sie dann Erneut erstellen."},
     {L"Build again", L"Erneut erstellen"},
     {L"Another program changed the LangUMS text in the map. Its triggers stay, and a save does not build the blocks.", L"Ein anderes Programm hat den LangUMS-Text in der Karte ge\u00E4ndert. Seine Ausl\u00F6ser bleiben, und beim Speichern werden die Bl\u00F6cke nicht erstellt."},
     {L"Use blocks", L"Bl\u00F6cke verwenden"},
