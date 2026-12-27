@@ -8,6 +8,7 @@
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <iterator>
 #include <map>
 #include <memory>
@@ -37,6 +38,8 @@ static void check(bool ok, const std::string& what, const std::string& err = {})
     std::printf("%s  %s%s%s\n", ok ? "ok  " : "FAIL", what.c_str(), err.empty() ? "" : ": ", err.c_str());
     if (!ok) ++failures;
 }
+
+#include "mod_expr_test.inc"
 static Bytes read(const fs::path& f) {
     std::ifstream in(f, std::ios::binary);
     return Bytes((std::istreambuf_iterator<char>(in)), {});
@@ -934,9 +937,6 @@ int main(int argc, char** argv) {
         }
         fs::remove(f / "samase" / "mtl.dll");
         check(mp::problems(mod).size() == 1, "plugins: a missing file is a problem");
-        check(mp::remove(mod, "mtl", err) && mp::remove(mod, "aise", err) && mp::list(mod) == std::vector<std::string>{"samase/Other"} && fs::exists(mp::settingsFile(mod)) && !fs::exists(f / "samase" / "aise.dll"), "plugins: removed, the settings stay", err);
-
-        std::string ini = "; mine\r\n[timers]\r\nstim = 5\r\n\r\n[aura]\r\n; none\r\n";
         {  // (the loader's own name of a plugin file)
             const fs::path q = scratch / "plugins-qdp";
             GameMod m;
@@ -948,6 +948,9 @@ int main(int argc, char** argv) {
             check(mp::add(m, "mtl", dll, licence, {}, err) && mp::list(m).size() == 2 && !fs::exists(q / "samase" / "mtl.dll"), "plugins: on again makes no second line", err);
             check(mp::remove(m, "mtl", err) && mp::list(m) == std::vector<std::string>{"samase/Other.qdp"} && !fs::exists(q / "samase" / "mtl.qdp"), "plugins: a .qdp plugin goes, with its file", err);
         }
+        check(mp::remove(mod, "mtl", err) && mp::remove(mod, "aise", err) && mp::list(mod) == std::vector<std::string>{"samase/Other"} && fs::exists(mp::settingsFile(mod)) && !fs::exists(f / "samase" / "aise.dll"), "plugins: removed, the settings stay", err);
+
+        std::string ini = "; mine\r\n[timers]\r\nstim = 5\r\n\r\n[aura]\r\n; none\r\n";
         ini = mp::withValue(ini, "timers", "plague", "0x10"), ini = mp::withValue(ini, "timers", "stim", "7"), ini = mp::withValue(ini, "menu", "always_bw", "true");
         check(ini == "; mine\r\n[timers]\r\nstim = 7\r\nplague = 0x10\r\n\r\n[aura]\r\n; none\r\n\r\n[menu]\r\nalways_bw = true\r\n", "mtl: a value goes in its section, the rest stays", ini);
         check(mp::withValue(ini, "timers", "stim", std::nullopt).find("stim") == std::string::npos && mp::value(ini, "timers", "plague") == "0x10" && !mp::value(ini, "timers", "matrix"), "mtl: a value is read and taken out");
@@ -987,6 +990,7 @@ int main(int argc, char** argv) {
             const auto l = mp::checkSettings(ini);
             check(l.empty() == c.taken, std::string("mtl reads the same: ") + c.text, l.empty() ? "" : l[0].text);
         }
+        mod_expr::run();
         for (const mp::Setting& s : mp::settings()) {
             const std::string v = s.type == mp::SettingType::Switch ? "true" : s.type == mp::SettingType::Color ? "(1.0, 0.5, 0.5)" : s.type == mp::SettingType::Number ? "5" : std::string(s.key) == "can_rally" ? "1, 2" : std::string(s.key) == "default_order" ? "ground:6, unit:rclick" : "1: 5";
             check(mp::valueProblem(s, v).empty() && !mp::valueProblem(s, "x").empty(), std::string("mtl: a setting of the list: ") + s.key);

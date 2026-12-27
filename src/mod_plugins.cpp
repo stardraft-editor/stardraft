@@ -408,6 +408,107 @@ struct Expr {
     }
 };
 
+// The parts of a text that Expr takes (it checks all; this reads the same grammar and only keeps the places).
+struct ExprParts {
+    using Part = ExprPart;
+    using K = ExprPart::Kind;
+    std::string_view s;
+    size_t p = 0;
+
+    void space() { while (p < s.size() && (s[p] == ' ' || s[p] == '\t')) ++p; }
+    static bool literal(const Part& a) { return a.kind == K::Flag && (a.word == "true" || a.word == "false"); }
+    static bool condition(const Part& a) { return a.kind == K::Flag || a.kind == K::Group || a.kind == K::Compare; }
+    static bool shown(const Part& a) { return a.kind == K::Number || a.kind == K::Word || a.kind == K::Text; }
+    Part operand() {
+        const size_t from = p;
+        Part out;
+        if (s[p] == '(') {
+            ++p, space();
+            out = expr(0);
+            space(), ++p;
+            if (out.kind == K::Number || out.kind == K::Word) out.kind = K::Text, out.parts.clear();  // (its brackets show in the text)
+        } else if (s[p] == '!') {
+            ++p;
+            out = operand();
+            if (condition(out) && (out.kind == K::Flag || !out.negated)) out.negated = !out.negated;
+            else out.kind = K::Text, out.parts.clear();
+        } else if (s[p] == '-' || std::isdigit(uint8_t(s[p]))) {
+            ++p;
+            while (p < s.size() && std::isalnum(uint8_t(s[p]))) ++p;
+            std::string n(s.substr(from, p - from));
+            const bool minus = n[0] == '-';
+            if (minus) n.erase(0, 1);
+            const bool hex = n.starts_with("0x");
+            out.kind = K::Number, out.number = std::strtoll(hex ? n.c_str() + 2 : n.c_str(), nullptr, hex ? 16 : 10) * (minus ? -1 : 1);
+        } else {
+            while (p < s.size() && (std::isalnum(uint8_t(s[p])) || s[p] == '_')) ++p;
+            out.word = std::string(s.substr(from, p - from));
+            const auto b = Expr::bools().find(out.word);
+            const int argc = b != Expr::bools().end() ? b->second : Expr::ints().find(out.word)->second;
+            out.kind = b != Expr::bools().end() ? K::Flag : K::Word;
+            if (argc < 0) {
+                p = s.find('(', p);
+                for (int depth = 0; p < s.size();)
+                    if ((depth += (s[p] == '(') - (s[p] == ')')) == 0 && ++p) break;
+                    else ++p;
+                out.kind = K::Text;
+            } else if (argc) {
+                space(), ++p;
+                for (int k = 0; k < argc; ++k) {
+                    space();
+                    out.parts.push_back(expr(0));
+                    space(), ++p;
+                }
+            } else if (const size_t end = s.find_first_not_of(" \t", p); end != s.npos && s[end] == '(') {
+                p = s.find(')', end) + 1;
+            }
+            out.wordFrom = from, out.wordTo = p;
+        }
+        out.from = from, out.to = p;
+        return out;
+    }
+    Part expr(int min) {
+        Part left = operand();
+        bool chain = false;  // (`left` is a group that began here, not one in brackets)
+        for (;;) {
+            const size_t end = p;
+            Expr e{s, p, {}};
+            const auto [o, prio] = e.op();
+            if (prio < 0 || prio < min) return p = end, left;
+            const size_t at = e.p;
+            p = at + o.size(), space();
+            Part right = expr(prio + 1), both;
+            both.from = left.from, both.to = right.to, both.word = std::string(o);
+            if (prio == 5) {
+                if (!chain) {
+                    both.kind = K::Group;
+                    both.parts.push_back(std::move(left)), left = std::move(both);
+                }
+                left.to = right.to, left.parts.push_back(std::move(right));
+                chain = true;
+                continue;
+            }
+            if (prio == 6 && shown(left) && shown(right) && !(boolean(left) || boolean(right))) {
+                both.kind = K::Compare, both.wordFrom = at, both.wordTo = at + o.size();
+                both.parts.push_back(std::move(left)), both.parts.push_back(std::move(right));
+            } else if (prio == 6 && left.kind == K::Flag && literal(right)) {
+                const bool is = (right.word == "true") != right.negated;
+                both.kind = K::Flag, both.word = left.word, both.wordFrom = left.wordFrom, both.wordTo = left.wordTo, both.parts = std::move(left.parts);
+                both.negated = left.negated != ((o == "==") != is);
+            } else if (prio == 6) {
+                both.word.clear();  // (two conditions: a text)
+            }
+            if (both.kind == K::Text) both.word.clear();
+            left = std::move(both);
+        }
+    }
+    bool boolean(const Part& a) const { return Expr::problem(std::string(s.substr(a.from, a.to - a.from)), Expr::Bool).empty(); }
+};
+std::optional<ExprPart> partsOf(const std::string& text, Expr::Type want) {
+    if (!Expr::problem(text, want).empty()) return std::nullopt;
+    return ExprParts{text, 0}.expr(0);
+}
+
 const std::set<std::string>& stats() {
     static const std::set<std::string> s = {"hp_regen", "shield_regen", "energy_regen", "resource_regen", "cooldown", "air_cooldown", "ground_cooldown", "larva_timer", "mineral_harvest_time", "gas_harvest_time",
                                             "unload_cooldown", "creep_spread_timer", "mineral_harvest_reduce", "mineral_harvest_carry", "gas_harvest_reduce", "gas_harvest_carry", "gas_harvest_carry_depleted",
@@ -722,6 +823,43 @@ std::string withoutSection(const std::string& ini, const SettingSection& s) {
     return join(kept);
 }
 std::string lineProblemOf(const std::string& section, const std::string& key, const std::string& value) { return lineProblem(section, key, value); }
+
+std::optional<ExprPart> conditionParts(const std::string& text) { return partsOf(text, Expr::Bool); }
+std::optional<ExprPart> numberParts(const std::string& text) { return partsOf(text, Expr::Int); }
+std::string withPart(const std::string& text, const ExprPart& part, const std::string& now) { return text.substr(0, part.from) + now + text.substr(part.to); }
+std::string withPartWord(const std::string& text, const ExprPart& part, const std::string& now) { return text.substr(0, part.wordFrom) + now + text.substr(part.wordTo); }
+std::string withTerm(const std::string& text, const ExprPart& group, const std::string& term) {
+    const bool inside = group.kind == ExprPart::Kind::Group && !group.parts.empty();
+    const size_t at = inside ? group.parts.back().to : group.to;
+    return text.substr(0, at) + (inside ? " " + group.word + " " : " && ") + term + text.substr(at);
+}
+std::string withoutTerm(const std::string& text, const ExprPart& group, size_t part) {
+    const auto& all = group.parts;
+    if (part >= all.size() || all.size() < 2) return text;
+    const size_t from = part ? all[part - 1].to : all[0].from, to = part ? all[part].to : all[1].from;
+    return text.substr(0, from) + text.substr(to);
+}
+std::string withJoin(const std::string& text, const ExprPart& group, bool all) {
+    std::string out = text;
+    for (size_t k = group.parts.size(); k-- > 1;) {
+        const size_t at = text.find_first_not_of(" \t", group.parts[k - 1].to);
+        out.replace(at, 2, all ? "&&" : "||");
+    }
+    return out;
+}
+std::string withNegated(const std::string& text, const ExprPart& part, bool negated) {
+    if (part.negated == negated) return text;
+    if (part.kind == ExprPart::Kind::Flag) return withPart(text, part, (negated ? "!" : "") + text.substr(part.wordFrom, part.wordTo - part.wordFrom));
+    std::string was = part.of(text);
+    while (part.negated && was.starts_with('(')) was = trim(std::string_view(was).substr(1, was.size() - 2));  // ( "(!(a < 3))" )
+    if (part.negated && was.starts_with('!')) return withPart(text, part, was.substr(1));
+    return withPart(text, part, was.starts_with('(') && conditionParts("!" + was) && conditionParts("!" + was)->negated ? "!" + was : "!(" + was + ")");
+}
+std::string withAlternative(const std::string& text, const ExprPart& part, const std::string& term, bool all) {
+    const std::string was = part.of(text);
+    const bool bare = part.kind == ExprPart::Kind::Group && was[0] != '!' && !(conditionParts("!" + was) && conditionParts("!" + was)->negated);
+    return withPart(text, part, "(" + (bare ? "(" + was + ")" : was) + (all ? " && " : " || ") + term + ")");
+}
 
 std::string valueProblem(const Setting& s, const std::string& v) { return lineProblem(s.section, s.key, v); }
 

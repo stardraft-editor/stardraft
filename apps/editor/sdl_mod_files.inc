@@ -18,6 +18,7 @@ bool modFileSoundReads(const Bytes& b) {
 void modFilesMenu(draw::View& from, draw::Point at, const MenuModel& items, std::function<void(int)> pick) { sdlPopupMenu(from, at, sdlModelItems(items, std::move(pick)), tr(L"File")); }
 void modFilesRepaint() { gSdlModFiles.invalidate(), gSdlModCampaign.invalidate(), gSdlModScreens.invalidate(); }
 bool modFilesCommit() { return gSdlModFiles.commit(); }
+void modFilesShow(const std::string& name) { gSdlModFiles.show(name), setWorkspace(Workspace::Files); }  // (the Mod page)
 void modFilesForget(const stardraft::GameMod* mod) {
     if (mod && samePath(gModFiles.folder, mod->folder())) gSdlModFiles.forget();
     if (mod && samePath(gModScreens.folder, mod->folder())) gSdlModScreens.forget();

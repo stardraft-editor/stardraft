@@ -20,6 +20,8 @@ struct ModPageState {
     std::vector<mp::Problem> problems;
     std::vector<std::pair<std::string, std::wstring>> steps;  // the file's text after each step, and the step's name
     size_t at = 0;
+    size_t wheelStep = 0;  // the undo step that the wheel made last (0: none), and when
+    std::chrono::steady_clock::time_point wheelTime;
     std::set<std::string> on;  // the plugins that the mod has
     std::vector<std::string> other;  // the other lines of its list
     std::vector<stardraft::GameMod::Map> maps;
@@ -29,6 +31,7 @@ struct ModPageState {
 inline ModPageState gModPage;
 void modMapsChanged() { gModPage.mapsRead = false; }
 void modStartWithMap(const std::filesystem::path& map);  // (sdl_project.inc)
+void modFilesShow(const std::string& name);  // (sdl_mod_files.inc: a file of the mod in the Files workspace)
 
 // Reads what the page shows; the settings again when the file changed.
 inline void modPageRefresh(bool again = false) {
@@ -62,11 +65,18 @@ inline bool modPageWrite(const std::string& ini) {
     gModPage.time = std::filesystem::last_write_time(mp::settingsFile(*gModPage.mod), ec);
     return true;
 }
-inline void modPageEdit(const std::wstring& name, const std::string& ini) {
+// `wheel`: a step of the wheel; the ones that follow it at once, of the same setting, are the same undo step.
+inline void modPageEdit(const std::wstring& name, const std::string& ini, bool wheel = false) {
     if (!gModPage.mod || ini == gModPage.ini || !modPageWrite(ini)) return;
-    gModPage.steps.resize(gModPage.at + 1);
-    gModPage.steps.push_back({ini, name});
-    ++gModPage.at;
+    const auto now = std::chrono::steady_clock::now();
+    const bool more = wheel && gModPage.wheelStep == gModPage.at && gModPage.at > 0 && gModPage.at + 1 == gModPage.steps.size() && gModPage.steps[gModPage.at].second == name && now - gModPage.wheelTime < std::chrono::seconds(1);
+    if (more) gModPage.steps[gModPage.at].first = ini;
+    else {
+        gModPage.steps.resize(gModPage.at + 1);
+        gModPage.steps.push_back({ini, name});
+        ++gModPage.at;
+    }
+    gModPage.wheelStep = wheel ? gModPage.at : 0, gModPage.wheelTime = now;
 }
 bool modPageShows() { return gWorkspace == Workspace::Project && activeGameMod(); }
 bool modPageCanUndo(bool redo) { return redo ? gModPage.at + 1 < gModPage.steps.size() : gModPage.at > 0; }
@@ -190,6 +200,7 @@ public:
     void paint(draw::Canvas& c) override {
         modPageRefresh();
         hits_.clear(), slides_.clear();
+        painted_ = gModPage.ini;
         part_.begin(*this, c, mouse_, hits_);
         c.fill({0, 0, width(), height()}, kBg);
         const stardraft::GameMod* mod = gModPage.mod;
@@ -217,19 +228,31 @@ public:
         if (tab == ModSettingsPart::Plugins) {
             for (const mp::Plugin& p : mp::known()) {
                 const bool on = gModPage.on.count(p.id) > 0;
-                const draw::Rect r{x0, y, x0 + w, y + scale(30)}, chip{r.right - scale(70), r.top + scale(3), r.right - scale(6), r.bottom - scale(3)};
-                row(c, r, tr(widen(p.title)));
-                value(c, chip, on ? tr(L"On") : tr(L"Off"), !on, false, [this, id = std::string(p.id), on](draw::Rect) { modSetPlugin(id, !on), invalidate(); }, widen(p.source));
+                const draw::Rect r{x0, y, x0 + w, y + scale(30)}, check{r.left, r.top, std::min(r.right, r.left + scale(40) + c.measure(tr(widen(p.title)))), r.bottom};
+                c.fill({r.left, r.bottom - 1, r.right, r.bottom}, kBorder);
+                kitpaint::drawCheck(c, check, tr(widen(p.title)), on, check.contains(mouse_));
+                hits_.push_back({check, [this, id = std::string(p.id), on] { modSetPlugin(id, !on), invalidate(); }, widen(p.source)});
                 y = r.bottom;
             }
             if (gModPage.on.count("aice")) {
                 y += scale(10);
-                button(c, x0, y, tr(L"Open iscript.txt"), [] { shellOpenInEditor(mp::iscriptFile(*activeGameMod())); });
+                button(c, x0, y, tr(L"Open iscript.txt"), [] {
+                    const auto file = mp::iscriptFile(*activeGameMod()).lexically_relative(activeGameMod()->folder());
+                    std::string name = narrow(file.wstring());
+                    std::replace(name.begin(), name.end(), '/', '\\');
+                    modFilesShow(name);
+                });
                 y += scale(30);
             }
         }
         if (tab >= ModSettingsPart::General) {
             for (const mp::Problem& p : gModPage.problems) {
+                const draw::Rect line{x0, y, x0 + w, y + scale(24)};
+                if (line.contains(mouse_)) c.fill(line, kRowHot);
+                hits_.push_back({line, [this, at = p.line - 1] {
+                    if (!part_.show(at)) return editText();
+                    showLine_ = true, invalidate();
+                }, tr(L"Go to setting")});
                 c.icon({x0, y, x0 + scale(18), y + scale(22)}, int(UiIcon::Error), kTrigRed, scale(16));
                 c.text({x0 + scale(24), y, x0 + w, y + scale(22)}, tr(L"Line ") + std::to_wstring(p.line) + L": " + widen(p.text), kTrigRed, draw::kLeft | draw::kMiddle | draw::kEllipsis);
                 y += scale(24);
@@ -252,6 +275,7 @@ public:
                     y = part_.setting(x0, y, w, s);
                     continue;
                 }
+                part_.seen(part_.lineOf(s), y);
                 const auto now = mp::value(gModPage.ini, s.section, s.key);
                 const draw::Rect r{x0, y, x0 + w, y + scale(30)};
                 part_.name(r, s.key, tr(widen(s.name)));
@@ -276,6 +300,8 @@ public:
                 const int vw = std::min(c.measure(text) + scale(14), scale(360));
                 value(c, {r.right - scale(6) - vw, r.top + scale(3), r.right - scale(6), r.bottom - scale(3)}, text, !now, now && !mp::valueProblem(s, *now).empty(),
                       [this, k](draw::Rect at) { edit(k, at); }, widen(std::string("[") + s.section + "] " + s.key));
+                part_.rowMenu(r, s.section, s.key, now, tr(widen(s.name)), now ? std::function<void(const std::string&)>([this, k](const std::string& was) { write(k, was, std::nullopt); }) : nullptr,
+                              [this, k](const std::string& was, const std::string& v) { write(k, was, v); }, tr(L"Use default"));
                 y = r.bottom;
             }
             y += scale(12);
@@ -283,7 +309,14 @@ public:
             y += scale(28);
         }
         contentH_ = y + scroll_ + scale(24);
+        if (std::exchange(showLine_, false) && part_.lineY >= 0) scroll_ += part_.lineY - height() / 3, invalidate();  // (the problem's setting)
         scroll_ = std::clamp(scroll_, 0, std::max(0, contentH_ - height()));
+        if (focusAt_ >= 0 && hasFocus()) {
+            std::vector<size_t> stops = focusStops();
+            if (stops.empty()) return;
+            focusAt_ = std::min(focusAt_, int(stops.size()) - 1);
+            paintFocusOutline(c, hits_[stops[size_t(focusAt_)]].r);
+        }
     }
     bool mouse(const draw::MouseEvent& e) override {
         mouse_ = e.pt;
@@ -302,12 +335,26 @@ public:
             return invalidate(), true;
         }
         if (e.kind == draw::MouseKind::Wheel) {
+            if (const Slide* s = slideAt(e.pt); s && draw::wheelStep(e)) return stepSlide(*s, e.wheel > 0 ? 1 : -1), true;
+            if (const Hit* h = stepAt(e.pt); h && draw::wheelStep(e)) {  // (a part of a notch waits)
+                wheelAcc_ += e.wheel;
+                const int n = int(wheelAcc_);
+                wheelAcc_ -= float(n);
+                if (n) {
+                    const auto step = h->step;
+                    step(n);
+                }
+                return invalidate(), true;
+            }
+            wheelAcc_ = 0;
             scroll_ = std::clamp(scroll_ - int(e.wheel * float(scale(60))), 0, std::max(0, contentH_ - height()));
             return invalidate(), true;
         }
         if (e.kind == draw::MouseKind::Move || e.kind == draw::MouseKind::Leave) return invalidate(), true;
         if ((e.kind == draw::MouseKind::Down || e.kind == draw::MouseKind::DoubleClick) && e.button == 0) {
             if (!hasFocus()) focus();
+            focusAt_ = -1;
+            if (painted_ != gModPage.ini) return invalidate(), true;  // (the click areas are of the text before)
             for (const Slide& s : slides_)
                 if (draw::Rect{s.r.left - scale(8), s.r.top, s.r.right + scale(8), s.r.bottom}.contains(e.pt)) {
                     dragMod_ = gModPage.mod, drag_ = s.setting, dragPart_ = s.part, dragRgb_ = dragFrom_ = s.rgb, dragTrack_ = s.r;
@@ -316,17 +363,73 @@ public:
                     return invalidate(), true;
                 }
             for (const Hit& h : hits_)
-                if (h.r.contains(e.pt)) {
+                if (h.click && h.r.contains(e.pt)) {
                     auto f = h.click;
                     return f(), true;
                 }
             return true;
         }
+        if (e.kind == draw::MouseKind::Down && e.button == 1) {
+            if (!hasFocus()) focus();
+            for (const Hit& h : hits_)
+                if (h.menu && h.r.contains(e.pt)) {
+                    auto f = h.menu;
+                    return f(e.pt), true;
+                }
+            return true;
+        }
         return false;
     }
+    draw::Rect wheelTarget(draw::Point pt) override {  // (a value: draw::WheelGesture)
+        if (const Slide* s = slideAt(pt)) return s->r;
+        const Hit* h = stepAt(pt);
+        return h ? h->r : draw::Rect{};
+    }
+    int wheelScrolls(draw::Point) override { return contentH_ > height(); }
+    // The keys: Tab goes through the controls, Enter or Space selects, Up and Down step a value (else they scroll), the menu
+    // key or Shift+F10 opens the menu.
+    bool tabWithin(bool back) override {
+        const int n = int(focusStops().size()), next = focusAt_ < 0 ? (back ? n - 1 : 0) : focusAt_ + (back ? -1 : 1);
+        if (next < 0 || next >= n) return focusAt_ = -1, invalidate(), false;
+        focusAt_ = next;
+        const draw::Rect& r = hits_[focusStops()[size_t(next)]].r;
+        if (r.top < 0) scroll_ += r.top - scale(8);
+        if (r.bottom > height()) scroll_ += r.bottom - height() + scale(8);
+        return invalidate(), true;
+    }
+    void tabbedTo(bool back) override { focusAt_ = -1, tabWithin(back); }
+    void focusChanged(bool has) override {
+        if (!has) invalidate();
+    }
     bool key(const draw::KeyEvent& e) override {
-        if (!e.down || (e.key != draw::Key::PageUp && e.key != draw::Key::PageDown)) return false;
-        scroll_ = std::clamp(scroll_ + (e.key == draw::Key::PageUp ? -1 : 1) * height() * 3 / 4, 0, std::max(0, contentH_ - height()));
+        using draw::Key;
+        if (!e.down || (e.mods & (draw::kCtrl | draw::kAlt | draw::kSuper))) return false;
+        const auto stops = focusStops();
+        if (focusAt_ >= 0 && focusAt_ < int(stops.size())) {
+            const Hit h = hits_[stops[size_t(focusAt_)]];
+            if (e.key == Key::Enter || e.key == Key::Space) return h.click(), true;
+            if (h.step && (e.key == Key::Up || e.key == Key::Down)) return h.step(e.key == Key::Up ? 1 : -1), true;
+            if (e.key == Key::F10 && (e.mods & draw::kShift)) {
+                for (const Hit& m : hits_)
+                    if (m.menu && m.r.contains({h.r.left + 1, (h.r.top + h.r.bottom) / 2})) {
+                        const auto f = m.menu;
+                        return f({h.r.left, h.r.bottom}), true;
+                    }
+                return true;
+            }
+        }
+        const int most = std::max(0, contentH_ - height());
+        int to = scroll_;
+        switch (e.key) {
+        case Key::PageUp: to -= height() * 3 / 4; break;
+        case Key::PageDown: to += height() * 3 / 4; break;
+        case Key::Up: to -= scale(32); break;
+        case Key::Down: to += scale(32); break;
+        case Key::Home: to = 0; break;
+        case Key::End: to = most; break;
+        default: return false;
+        }
+        scroll_ = std::clamp(to, 0, most);
         return invalidate(), true;
     }
     void captureLost() override {  // (another window came to the front with a slider held: its value is not kept)
@@ -337,12 +440,12 @@ public:
         for (const Slide& s : slides_)
             if (s.r.contains(pt)) return draw::Cursor::Hand;
         for (const Hit& h : hits_)
-            if (h.r.contains(pt)) return draw::Cursor::Hand;
+            if (h.click && h.r.contains(pt)) return draw::Cursor::Hand;
         return draw::Cursor::Arrow;
     }
     std::wstring tip(draw::Point pt) override {
         for (const Hit& h : hits_)
-            if (h.r.contains(pt)) return h.tip;
+            if (h.click && h.r.contains(pt)) return h.tip;
         return {};
     }
     std::string state() const {
@@ -374,6 +477,39 @@ private:
     draw::Rect dragTrack_{};
     draw::Point mouse_{-1, -1};
     int scroll_ = 0, contentH_ = 0;
+    std::string painted_;  // the text that the click areas are of
+    int focusAt_ = -1;  // the control with the keyboard (of focusStops; -1: none)
+    float wheelAcc_ = 0;
+    bool showLine_ = false;  // the next paint scrolls to the setting of a problem
+
+    std::vector<size_t> focusStops() const {
+        std::vector<size_t> out;
+        for (size_t k = 0; k < hits_.size(); ++k)
+            if (hits_[k].click) out.push_back(k);
+        return out;
+    }
+    const Hit* stepAt(draw::Point pt) const {
+        for (const Hit& h : hits_)
+            if (h.step && h.r.contains(pt)) return &h;
+        return nullptr;
+    }
+    const Slide* slideAt(draw::Point pt) const {
+        for (const Slide& s : slides_)
+            if (s.r.contains(pt)) return &s;
+        return nullptr;
+    }
+    // A color's value that is read as the text `was` was: nothing when another program changed the file.
+    void write(size_t k, const std::string& was, const std::optional<std::string>& v, bool wheel = false) {
+        const mp::Setting& s = mp::settings()[k];
+        if (changedSince(was)) return;
+        modPageEdit(tr(widen(s.name)), mp::withValue(gModPage.ini, s.section, s.key, v), wheel);
+        invalidate();
+    }
+    void stepSlide(const Slide& s, int by) {
+        auto rgb = s.rgb;
+        rgb[size_t(s.part)] = std::clamp(tintStep(rgb[size_t(s.part)] + float(by) * 0.05f), 0.0f, kTintMax);
+        if (rgb != s.rgb) write(size_t(s.setting), std::string(gModPage.ini), tintText(rgb), true);
+    }
 
     void heading(draw::Canvas& c, int x, int& y, int w, const std::wstring& text, int px) {
         draw::FontDesc fd;
@@ -382,10 +518,6 @@ private:
         c.text({x, y, x + w, y + scale(30)}, text, kText, draw::kLeft | draw::kMiddle | draw::kEllipsis);
         c.setFont(of);
         y += scale(32);
-    }
-    void row(draw::Canvas& c, draw::Rect r, const std::wstring& name) {
-        c.fill({r.left, r.bottom - 1, r.right, r.bottom}, kBorder);
-        c.text({r.left, r.top, r.right - scale(80), r.bottom}, name, kText, draw::kLeft | draw::kMiddle | draw::kEllipsis);
     }
     // A map of the mod: a click opens it with the mod. Under the mouse: start the game with it, and off the list.
     void mapRow(draw::Canvas& c, draw::Rect r, const stardraft::GameMod::Map& m) {
@@ -405,15 +537,24 @@ private:
             kitpaint::drawIconFace(c, b, g, tone, false, b.contains(mouse_));
             hits_.push_back({b, std::move(click), tip});
         };
-        if (over && !m.inFolder)
-            icon(28, UiIcon::Close, kitpaint::Tone::Danger, [this, path = m.path] {
-                std::string err;
-                if (!gModPage.mod->removeMap(path, err)) shellErrorBox(widen(err), tr(L"Could not change the list"));
-                else if (const auto with = modMapKnown(path); with && samePath(*with, gModPage.mod->folder())) modMapRemember(path, {});  // (it opens without the mod now)
-                modMapsChanged(), invalidate();
-            }, tr(L"Remove from list"));
+        const auto off = [this, path = m.path] {
+            std::string err;
+            if (!gModPage.mod->removeMap(path, err)) shellErrorBox(widen(err), tr(L"Could not change the list"));
+            else if (const auto with = modMapKnown(path); with && samePath(*with, gModPage.mod->folder())) modMapRemember(path, {});  // (it opens without the mod now)
+            modMapsChanged(), invalidate();
+        };
+        if (over && !m.inFolder) icon(28, UiIcon::Close, kitpaint::Tone::Danger, off, tr(L"Remove from list"));
         if (over && m.there) icon(m.inFolder ? 28 : 56, UiIcon::Play, kitpaint::Tone::Normal, [path = m.path] { modStartWithMap(path); }, tr(L"Start the game with this map"));
-        if (m.there) hits_.push_back({r, [path = m.path, folder = gModPage.mod->folder()] { openMapWithMod(path, folder); }, open ? tr(L"Go to open map") : tr(L"Open map")});
+        const auto go = [path = m.path, folder = gModPage.mod->folder()] { openMapWithMod(path, folder); };
+        if (m.there) hits_.push_back({r, go, open ? tr(L"Go to open map") : tr(L"Open map")});
+        else hits_.push_back({r, nullptr, L""});
+        hits_.back().menu = [this, go, name, path = m.path, there = m.there, inFolder = m.inFolder, off](draw::Point at) {
+            using P = ModSettingsPart;
+            std::vector<stardraft::kit::MenuItem> items{P::menuItem(tr(L"Open map"), UiIcon::Open, go, there), P::menuItem(tr(L"Start the game with this map"), UiIcon::Play, [path] { modStartWithMap(path); }, there),
+                                                        P::menuItem(tr(L"Show in folder"), UiIcon::Folder, [path] { shellRevealFile(path); }, there)};
+            if (!inFolder) items.push_back(P::menuLine()), items.push_back(P::menuItem(tr(L"Remove from list"), UiIcon::Remove, off));
+            shellPopupMenuAt(*this, at, std::move(items), name, {});
+        };
     }
     void value(draw::Canvas& c, draw::Rect r, const std::wstring& text, bool dim, bool bad, std::function<void(draw::Rect)> click, const std::wstring& tip) {
         kitpaint::drawChipFace(c, r, r.contains(mouse_), false, bad);
@@ -429,20 +570,17 @@ private:
     void edit(size_t k, draw::Rect at) {
         const mp::Setting& s = mp::settings()[k];
         const auto now = mp::value(gModPage.ini, s.section, s.key);
-        const std::wstring step = tr(widen(s.name));
         const std::string was = gModPage.ini;
         std::string v;
-        {
-            ValuePopSpec spec;
-            spec.type = "Text", spec.title = tr(widen(s.name)), spec.initial = now ? *now : "", spec.help = tr(L"Format: ") + tr(widen(s.hint));
-            if (!shellEditValue(*this, at, spec, v)) return;
-            while (!v.empty() && (v.back() == ' ' || v.back() == '\n')) v.pop_back();
-            while (!v.empty() && v.front() == ' ') v.erase(0, 1);
-            if (const std::string bad = v.empty() ? "" : mp::valueProblem(s, v); !bad.empty()) return setMessage(widen(bad));
-        }
-        if (changedSince(was)) return;
-        modPageEdit(step, mp::withValue(gModPage.ini, s.section, s.key, v.empty() ? std::nullopt : std::optional<std::string>(v)));
-        invalidate();
+        ValuePopSpec spec;
+        spec.type = "Text", spec.title = tr(widen(s.name)), spec.initial = now ? *now : s.hint;
+        spec.problem = [&s](const std::string& t) {
+            const std::string one = modset::trimmed(t);
+            return one.empty() ? std::wstring() : widen(mp::valueProblem(s, one));
+        };
+        if (!shellEditValue(*this, at, spec, v)) return;
+        v = modset::trimmed(v);
+        if (v != (now ? *now : s.hint)) write(k, was, v.empty() ? std::nullopt : std::optional<std::string>(v));
     }
     void editText() {
         ValuePopSpec spec;
