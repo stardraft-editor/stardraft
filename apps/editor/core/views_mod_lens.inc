@@ -30,6 +30,7 @@ struct ModLensState {
     bool working = false;
     int seen = 0;  // counts what `now` was
     std::shared_ptr<const ModLens> now;
+    std::string error;  // why there is none
     std::future<void> worker;
 };
 ModLensState gModLens;
@@ -49,7 +50,7 @@ std::shared_ptr<const ModLens> modLensRead(const GameData& game, const fs::path&
     if (was && was->stamp == now->stamp) now->mod = was->mod;
     else {
         auto mod = std::make_shared<ModChanges>();
-        mod->load(game, folder);
+        mod->load(game, folder, language);
         now->mod = std::move(mod);
     }
     const auto& all = now->mod->changes();
@@ -102,23 +103,24 @@ const ModLens* modLens() {
     ModLensState& s = gModLens;
     if (!modCampaignList()) return nullptr;
     const ModCampaignState& c = gModCampaign;
-    if (s.folder != c.folder || s.language != c.language) s.folder = c.folder, s.language = c.language, s.now.reset(), s.at = {-1, -1, -1, -1}, ++s.seen;
+    if (s.folder != c.folder || s.language != c.language) s.folder = c.folder, s.language = c.language, s.now.reset(), s.error.clear(), s.at = {-1, -1, -1, -1}, ++s.seen;
     const std::array<int, 4> at{dataState().edits, gModFiles.rev, c.rev, c.seen};
     const auto t = std::chrono::steady_clock::now();
     if (s.working || (at == s.at && t - s.looked < std::chrono::seconds(2))) return s.now.get();
     s.at = at, s.looked = t, s.working = true;
     s.worker = std::async(std::launch::async, [folder = s.folder, language = s.language, missions = c.missions, was = s.now, data = &shellState().data] {
         std::shared_ptr<const ModLens> now;
+        std::string error;
         try {
             now = modLensRead(*data, folder, language, missions, was);
-        } catch (const std::exception&) {  // (a damaged file: what was read before stays)
-            now = was;
+        } catch (const std::exception& e) {
+            error = *e.what() ? e.what() : "unknown error";
         }
-        shellPost([folder, language, was, now] {
+        shellPost([folder, language, was, now, error] {
             ModLensState& s = gModLens;
             s.working = false;
             if (s.folder != folder || s.language != language) return modFilesRepaint();
-            if (now != was) s.now = now, ++s.seen, modFilesRepaint(), dataRefsRepaint();
+            if (now != was || error != s.error) s.now = now, s.error = error, ++s.seen, modFilesRepaint(), dataRefsRepaint();
         });
     });
     return s.now.get();
@@ -165,10 +167,11 @@ public:
     bool focusable() const override { return true; }
     // The rows of a mission, or (`mission` below 0) of a campaign.
     void bind(int mission, int campaign) {
+        sdlDataLoad();  // (the names and the values of the mod)
         const ModLens* lens = modLens();
         const std::string what = narrow(gModCampaign.folder.wstring()) + "|" + std::to_string(mission) + "|" + std::to_string(campaign);
         const std::string now = what + "|" + std::to_string(gModLens.seen) + "|" + std::to_string(gModCampaign.seen) + "|" + std::to_string(dataState().edits);
-        loading_ = !lens;
+        loading_ = !lens, error_ = gModLens.error;
         if (now == built_) return;
         if (what != what_) scroll_ = 0;
         what_ = what, built_ = now, rows_.clear();
@@ -177,6 +180,7 @@ public:
     void paint(draw::Canvas& c) override {
         c.fill({0, 0, width(), height()}, kBg);
         const int rowH = scale(26), right = width() - scale(stardraft::kit::kScrollBarW) - scale(4);
+        if (!error_.empty()) return bar_.setVisible(false), c.text({0, 0, right, scale(28)}, tr(L"Could not read the mod. ") + widen(error_), kBad, draw::kMiddle | draw::kEllipsis);
         if (rows_.empty()) return bar_.setVisible(false), c.text({0, 0, right, scale(28)}, loading_ ? tr(L"Loading\x2026") : tr(L"No changes"), kDim, draw::kMiddle);
         int content = 0;
         for (const Row& r : rows_) content += heightOf(r);
@@ -244,7 +248,7 @@ public:
         return !r || r->was.size() + r->now.size() < 40 ? std::wstring() : r->was.empty() ? r->now : r->was + L"\n" + r->now;
     }
     std::string state() const {
-        std::string t = loading_ ? "; changes: loading" : "; changes:";
+        std::string t = !error_.empty() ? "; changes: error" : loading_ ? "; changes: loading" : "; changes:";
         size_t n = 0;
         for (const Row& r : rows_)
             if (r.group || ++n <= 12) t += (r.group ? " [" : " {") + narrow(r.name) + (r.group ? "" : "|" + narrow(r.field) + "|" + narrow(r.was) + "|" + narrow(r.now)) + (r.group ? "]" : "}");
@@ -262,7 +266,7 @@ private:
     };
     stardraft::kit::ScrollBar bar_;
     std::vector<Row> rows_;
-    std::string what_, built_;
+    std::string what_, built_, error_;
     bool loading_ = true;
     int scroll_ = 0;
     draw::Point mouse_{-1, -1};

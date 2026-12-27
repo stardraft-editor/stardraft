@@ -107,15 +107,18 @@ std::vector<int> dataListShown(const std::wstring& search, bool changedOnly) {
 
 struct DataPlace {
     int tab = 0, entry = 0;
+    int id = 0;  // which visit it is: an entry can be there more than once
 };
 std::vector<DataPlace> gDataBack, gDataForward;
-// Another page opened an entry: Back at that entry goes to the page again (`go`), while `depth` places are behind it.
+int gDataVisit = 0, gDataVisits = 0;  // the visit of the open entry, and how many there were
+// Another page opened an entry: Back at that visit goes to the page again (`go`).
 struct DataReturn {
-    size_t depth = 0;
+    int visit = 0;
     std::function<void()> go;
 };
 DataReturn gDataReturn;
-bool dataReturns() { return gDataReturn.go && gDataBack.size() == gDataReturn.depth; }
+bool dataReturns() { return gDataReturn.go && gDataVisit == gDataReturn.visit; }
+void dataPlacesClear() { gDataBack.clear(), gDataForward.clear(), gDataReturn = {}; }
 bool gDataTravelling = false;  // going back or forward: not a new place
 
 // Before the open entry changes to (tab, entry): the open one is a place to go back to. False when nothing is recorded
@@ -123,7 +126,7 @@ bool gDataTravelling = false;  // going back or forward: not a new place
 bool dataPlaceRecord(int tab, int entry) {
     const DataModel& d = dataState();
     if (gDataTravelling || (tab == d.datTab && entry == d.entry)) return false;
-    gDataBack.push_back({d.datTab, d.entry});
+    gDataBack.push_back({d.datTab, d.entry, std::exchange(gDataVisit, ++gDataVisits)});
     if (gDataBack.size() > 200) gDataBack.erase(gDataBack.begin());
     gDataForward.clear();
     return true;
@@ -137,7 +140,7 @@ bool dataTravelTo(bool back, const std::function<void(int)>& showTab, const std:
     DataModel& d = dataState();
     const DataPlace p = from.back();
     from.pop_back();
-    to.push_back({d.datTab, d.entry});
+    to.push_back({d.datTab, d.entry, std::exchange(gDataVisit, p.id)});
     gDataTravelling = true;
     // (Every tab's entry, the Strings and Buttons tabs' too: a place can be on them.)
     d.tabEntry.resize(std::max(d.tabEntry.size(), size_t(dataTabCount())), 0);

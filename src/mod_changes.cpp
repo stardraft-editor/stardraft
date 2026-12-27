@@ -14,6 +14,8 @@
 #include "stardraft/iscript.h"
 #include "stardraft/mod_campaign.h"
 #include "stardraft/mod_files.h"
+#include "stardraft/mod_languages.h"
+#include "stardraft/mod_plugins.h"
 #include "stardraft/sfx_list.h"
 #include "stardraft/units.h"
 
@@ -23,7 +25,7 @@ namespace fs = std::filesystem;
 
 namespace {
 
-constexpr int kClassicUnits = 228;
+constexpr int kClassicUnits = 228, kNewUnits = 261;  // (the numbers between stand for "none" and groups of units)
 constexpr const char* kSfx = "rez\\sfx.json";
 
 std::string lowerName(std::string s) {
@@ -34,6 +36,10 @@ std::string lowerName(std::string s) {
 std::string plainName(const std::string& name) {
     const std::string n = lowerName(name);
     return n.size() > 20 && n.compare(0, 8, "locales\\") == 0 && n.compare(12, 8, "\\assets\\") == 0 ? n.substr(20) : n;
+}
+std::string fileName(const fs::path& p) {  // (as ModFolderFiles has it, in lower case)
+    const auto s = p.u8string();
+    return lowerName(std::string(s.begin(), s.end()));
 }
 std::string withoutQuality(std::string n) {
     for (const char* q : {"hd2\\", "sd\\"})
@@ -64,7 +70,7 @@ std::string target(const std::string& dat, const DatField& f) {
 struct ModChanges::Tables {
     std::map<std::string, DatTable> dat;
     ButtonSets buttons;
-    std::vector<uint32_t> defaultSets = DatTable::extendedDefault("units", 0x44);
+    std::vector<uint32_t> unitSets = DatTable::extendedDefault("units", 0x44);  // of classic files
     std::map<int, int> unitText;  // the text with the name of a new unit
 
     const DatTable* find(const std::string& name) const {
@@ -77,14 +83,14 @@ struct ModChanges::Tables {
         }
         const DatTable* t = find(e.first);
         if (!t || e.second < 0 || e.second >= t->schema().entries) return false;
-        const auto [from, to] = t->reserved();
-        return e.second < from || e.second >= to;
+        const auto [first, count] = t->reserved();
+        return e.second < first || e.second >= first + count;
     }
     int buttonSet(int unit) const {
         const DatTable* t = find("units");
         if (t && t->extended())
             if (const DatField* f = t->field("Button Set")) return f->covers(unit) ? int(t->value(*f, unit)) : -1;
-        return unit >= 0 && size_t(unit) < defaultSets.size() ? int(defaultSets[size_t(unit)]) : -1;
+        return unit >= 0 && size_t(unit) < unitSets.size() ? int(unitSets[size_t(unit)]) : -1;
     }
 };
 
@@ -99,15 +105,15 @@ MapUnits mapUnits(const GameData& game, const Chk& chk, const MissionChoices* ch
         else if (group == 13) to = run;
         else
             for (int p = 0; p < 8; ++p)
-                if (active(p) && (group < 18 || group > 21 || (size_t(p) < forces.size() ? forces[size_t(p)] : 0) == group - 18)) to.insert(p);
+                if (active(p) && (group < 18 || group > 21 || (size_t(p) < forces.size() ? forces[size_t(p)] : 0u) == group - 18)) to.insert(p);
         return to;
     };
     const auto give = [&](const std::set<int>& to, int unit) {
-        if (unit < kClassicUnits)
+        if (unit < kClassicUnits || unit >= kNewUnits)
             for (const int p : to) out.units[size_t(p)].insert(unit);
     };
     for (const Unit& u : readUnits(chk))
-        if (u.owner < MapUnits::kPlayers && u.type < kClassicUnits) out.units[u.owner].insert(u.type);
+        if (u.owner < MapUnits::kPlayers) give({int(u.owner)}, u.type);
     for (const ClassicTrigger& t : readClassicTriggers(chk).triggers) {
         if (t.disabled()) continue;
         std::set<int> run;
@@ -159,7 +165,7 @@ MapUnits mapUnits(const GameData& game, const Chk& chk, const MissionChoices* ch
     return out;
 }
 
-void ModChanges::load(const GameData& game, const fs::path& folder) {
+void ModChanges::load(const GameData& game, const fs::path& folder, const std::string& language) {
     changes_.clear(), notes_.clear();
     auto all = std::make_shared<Tables>();
     const ModFolderFiles files(game, folder);
@@ -168,7 +174,7 @@ void ModChanges::load(const GameData& game, const fs::path& folder) {
     const auto note = [&] { if (!error.empty()) notes_.push_back(error), error.clear(); };
     if (!mod.open(folder, error)) return note();
     using Kind = ModChange::Kind;
-    std::set<std::string> known;  // files that the changes of entries come from
+    std::set<std::string> known;  // the files that were read for the changes of entries
 
     for (const DatSchema& sc : DatSchema::all()) {
         DatTable t;
@@ -177,10 +183,11 @@ void ModChanges::load(const GameData& game, const fs::path& folder) {
             continue;
         }
         if (sc.name != "sfxdata") known.insert("arr\\" + sc.name + ".dat");
-        const auto [from, to] = t.reserved();
+        const auto [first, count] = t.reserved();
+        const int half = sc.name == "portdata" ? 2 : 1;  // (portdata.dat: the idle portraits, then the talking ones)
         for (int e = 0; e < t.schema().entries && sc.name != "sfxdata"; ++e) {
-            if (e >= from && e < to) continue;
-            if (e >= sc.entries) {
+            if (e >= first && e < first + count) continue;
+            if (e % (t.schema().entries / half) >= sc.entries / half) {
                 changes_.push_back({Kind::New, {sc.name, e}, {}, {}, 0, 0, {}, {}});
                 continue;
             }
@@ -196,7 +203,7 @@ void ModChanges::load(const GameData& game, const fs::path& folder) {
     Firegraft fire;
     const bool other = mod.firegraftCounts(), read = other && mod.loadFiregraft(fire, error);
     note();
-    if (other) known.insert(lowerName(mod.firegraftFile().generic_string()));
+    bool allOfIt = read && fire.panelUnits().empty();  // (no table has the status panels)
     for (int k = 0; k < Requirements::kKinds; ++k) {
         const std::string dat = Requirements::kind(k).dat;
         const DatTable* t = all->find(dat);
@@ -208,7 +215,7 @@ void ModChanges::load(const GameData& game, const fs::path& folder) {
         if (other && !t->extended()) {
             const int n = int(lists.size());
             lists.clear();
-            if (read && !fire.requirementLists(k, n, lists, error)) note(), lists.clear();
+            if (read && !fire.requirementLists(k, n, lists, error)) note(), lists.clear(), allOfIt = false;
         }
         reqs.setModLists(k, std::move(lists));
         const int most = std::min(reqs.entries(k), DatSchema::find(dat)->entries);
@@ -216,14 +223,27 @@ void ModChanges::load(const GameData& game, const fs::path& folder) {
             if (reqs.changed(k, e)) changes_.push_back({Kind::Other, {dat, e}, "Requirements", {}, 0, 0, {}, {}});
     }
 
-    if (!mod.loadButtons(all->buttons, error)) note();
-    known.insert("arr\\buttons.dat");
+    if (!other || files.has("arr\\buttons.dat")) {
+        if (mod.loadButtons(all->buttons, error)) known.insert("arr\\buttons.dat");
+    } else if (read) {
+        // (Another version of the game numbers the functions of the buttons in another way.)
+        std::vector<int> sets, linked;
+        if (fire.version() != "1.16.1") error = "the Firegraft file is for version " + fire.version() + " of the game, not 1.16.1";
+        const DatTable* units = all->find("units");
+        if (error.empty() && fire.buttonSets(all->buttons, sets, linked, error)) {
+            for (int u = 0; u < kClassicUnits && units && !units->extended(); ++u)
+                if (size_t(u) < sets.size() && size_t(u) < all->unitSets.size() && sets[size_t(u)] != int(all->unitSets[size_t(u)])) changes_.push_back({Kind::Other, {"units", u}, "Button Set", {}, 0, 0, {}, {}});
+            if (units && !units->extended()) all->unitSets.assign(sets.begin(), sets.end());
+        } else allOfIt = false;
+    }
+    note();
+    if (allOfIt) known.insert(fileName(mod.firegraftFile()));
     for (int s = 0; s < all->buttons.count(); ++s)
         if (all->buttons.changed(s)) changes_.push_back({Kind::Other, {"buttons", s}, {}, {}, 0, 0, {}, {}});
 
     StatTxt texts;
-    if (mod.loadTexts(texts, game, error)) {
-        known.insert("rez\\stat_txt.json");
+    if (mod.loadTexts(texts, game, error, language)) {
+        known.insert(lowerName(languagePlace(files, "rez\\stat_txt.json", language).name));
         for (const auto& [i, text] : texts.edits()) changes_.push_back({Kind::Text, {"strings", i + 1}, {}, {}, 0, 0, texts.stock(i), text});
         for (int u = kClassicUnits; all->find("units") && u < all->find("units")->schema().entries; ++u)
             if (const int at = texts.find("FIRST_UNIT_STRING-" + std::to_string(u)); at >= 0) all->unitText[u] = at + 1;
@@ -233,7 +253,7 @@ void ModChanges::load(const GameData& game, const fs::path& folder) {
     iscript::ModScripts scripts;
     if (files.has("scripts\\iscript.bin") || files.has("scripts\\iscript.txt")) {
         if (scripts.load(mod, game, error) && scripts.loaded()) {
-            known.insert("scripts\\iscript.bin"), known.insert("scripts\\iscript.txt");
+            known.insert(mod_plugins::has(mod, "aice") ? "scripts\\iscript.txt" : "scripts\\iscript.bin");
             if (scripts.text().text() != scripts.gameText().text())
                 for (const int id : scripts.text().ids()) {
                     const bool there = scripts.gameText().has(id);
@@ -248,11 +268,11 @@ void ModChanges::load(const GameData& game, const fs::path& folder) {
     Bytes b;
     bool own = false;
     SfxList now, stock;
-    const std::string place = campaignPlace(files, kSfx);
-    if (files.read(place, b, own, error) && now.read(b, error)) {
+    bool heard = campaignRead(game, files, kSfx, b, own, error, language) && now.read(b, error);
+    if (heard) {
         for (size_t i = 0; i < now.sounds().size(); ++i) soundOf[lowerName(now.sounds()[i].file)].push_back(int(i));
-        if (own && campaignReadGame(game, kSfx, b, error) && stock.read(b, error)) {
-            known.insert(kSfx);
+        if (own && (heard = campaignReadGame(game, kSfx, b, error, language) && stock.read(b, error))) {
+            known.insert(lowerName(languagePlace(files, kSfx, language).name));
             for (size_t i = 0; i < now.sounds().size(); ++i) {
                 if (i >= stock.sounds().size()) changes_.push_back({Kind::New, {"sfxdata", int(i)}, {}, {}, 0, 0, {}, {}});
                 else if (now.sounds()[i].file != stock.sounds()[i].file) changes_.push_back({Kind::Sound, {"sfxdata", int(i)}, "Sound File", {}, 0, 0, stock.sounds()[i].file, now.sounds()[i].file});
@@ -260,7 +280,8 @@ void ModChanges::load(const GameData& game, const fs::path& folder) {
             }
         }
     }
-    error.clear();
+    if (heard) error.clear();  // (of a place that does not have it)
+    note();
     std::vector<std::pair<std::string, int>> portraits;  // the start of the file names of a portrait
     const std::vector<std::string> portraitNames = files.strings("arr\\portdata.tbl");
     if (const DatTable* t = all->find("portdata"))
@@ -276,10 +297,14 @@ void ModChanges::load(const GameData& game, const fs::path& folder) {
     };
     std::stable_sort(changes_.begin(), changes_.end(), [&](const ModChange& a, const ModChange& c) { return std::make_pair(rank(a.at), a.at) < std::make_pair(rank(c.at), c.at); });
 
+    // (The extended set has a mapdata.dat too: the same missions as the game's are no change.)
+    if (Bytes maps; files.has("arr\\mapdata.dat") && files.read("arr\\mapdata.dat", b, own, error) && game.readFileOffThread("arr\\mapdata.dat", maps, error) && b.size() >= maps.size() && std::equal(maps.begin(), maps.end(), b.end() - std::ptrdiff_t(maps.size()))) known.insert("arr\\mapdata.dat");
+    error.clear();
+
     std::vector<ModChange> rest;
     for (const auto& f : files.list({})) {
         const std::string plain = plainName(f.name), name = withoutQuality(plain);
-        if (!f.mod || known.count(plain)) continue;
+        if (!f.mod || known.count(lowerName(f.name))) continue;
         ModChange c{Kind::File, {}, {}, f.name, 0, 0, {}, {}};
         std::vector<int> entries;
         std::string dat;
@@ -364,6 +389,7 @@ std::set<DataEntry> ModChanges::uses(const MapUnits& map) const {
             const int v = int(table->value(f, e.second));
             if (dat == "strings" && !v) continue;
             add(dat, v);
+            if (const DatTable* p = dat == "portdata" ? t.find(dat) : nullptr; p && v < p->schema().entries / 2) add(dat, v + p->schema().entries / 2);  // (the talking one)
             if (dat == "sfxdata" && f.name.ends_with(" Start"))  // (all sounds up to the last one)
                 if (const DatField* end = table->field(f.name.substr(0, f.name.size() - 5) + "End"); end && end->covers(e.second))
                     for (int s = v + 1; s <= int(table->value(*end, e.second)); ++s) add(dat, s);

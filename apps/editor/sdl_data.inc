@@ -528,7 +528,7 @@ void sdlDataLoad() {
     const stardraft::GameMod* modBefore = d.mod;
     const bool hadTables = !d.tables.empty();
     dataLoadForProject();
-    if (d.mod != modBefore) gDataBack.clear(), gDataForward.clear(), gDataReturn = {};  // (a mod has other tabs than a project)
+    if (d.mod != modBefore) dataPlacesClear();  // (a mod has other tabs than a project)
     if (d.project != before || d.mod != modBefore || d.tables.empty() != !hadTables) {
         gSdlDataWorkspace.resetSearch(dataSearchCue(tabTitle(d.datTab)));
         sdlDataRebuildList();
@@ -1216,6 +1216,7 @@ void sdlDataForgetMod(const stardraft::GameMod* mod) {
     if (!mod || gSdlDataState.mod != mod) return;
     sdlDataCommitEdit();
     dataForgetMod(mod);
+    dataPlacesClear();
     sdlDataRepaint();
 }
 

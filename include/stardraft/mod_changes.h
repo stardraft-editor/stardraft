@@ -51,8 +51,9 @@ MapUnits mapUnits(const GameData& game, const Chk& chk, const MissionChoices* ch
 
 class ModChanges {
 public:
-    // What cannot be read is left out, and `notes` has a line for each.
-    void load(const GameData& game, const std::filesystem::path& folder);
+    // What cannot be read is left out, and `notes` has a line for each; its file is one with no entry then. `language` (mod_languages.h): the texts
+    // and the sounds are the ones of its players, and the files for the other languages have no entry.
+    void load(const GameData& game, const std::filesystem::path& folder, const std::string& language = {});
     const std::vector<ModChange>& changes() const { return changes_; }  // by .dat, entry and field; the files last
     const std::vector<std::string>& notes() const { return notes_; }
 

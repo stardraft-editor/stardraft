@@ -51,7 +51,7 @@ void modMissionToData(const std::string& dat, int entry, const std::string& fiel
     gDataReturn = {};
     dataGoTo(dat, entry);
     if (!field.empty()) gSdlDataForm.reveal(field);
-    gDataReturn = {gDataBack.size(), [folder = gModCampaign.folder] { modMissionBack(folder); }};
+    gDataReturn = {gDataVisit, [folder = gModCampaign.folder] { modMissionBack(folder); }};
 }
 void modMissionToFile(const std::string& name) {
     if (!sdlModCampaignCommit()) return;

@@ -63,7 +63,9 @@ LONG = ["--wait", "3000", "--wait", "2000"]
 # A mod that changes the marine's hit points and build time and the hydralisk's armor, then its Campaign page.
 LENS = ["--gamemod", "{newdir}", "--data", "units:0", "--box", "0", "--click", "620,259", "--type", "50", "--key", "Enter", "--click", "620,809", "--type", "300", "--key", "Enter",
         "--click", "240,153", "--type", "hydralisk", "--click", "240,188", "--click", "620,337", "--type", "3", "--key", "Enter", "--click", "31,133"] + LONG
+LENSFULL = LENS[:12] + ["--click", "240,188"] + ["--key", "Down"] * 205 + ["--click", "31,133"] + LONG + ["--click", "250,175", "--click", "806,157"] + LONG + ["--click", "900,229", "--wait", "500", "--click", "240,250", "--wait", "500"]
 # The same page of a mod with a mission list of its own; a question gets its first button.
+LANGMOD = ["{langmod}" if x == "{newdir}" else x for x in STORY] + ["--box", "0"]
 LISTMOD = ["{listmod}" if x == "{newdir}" else x for x in STORY] + ["--box", "0"]
 
 CASES = [("start", [], "")]
@@ -1253,7 +1255,14 @@ CASES += [
     ("mod-lens-campaign", LENS + ["--click", "250,123"] + LONG, "data"),
     ("mod-lens-data", LENS + ["--click", "250,175", "--click", "806,157"] + LONG + ["--click", "900,254"] + LONG, "data"),
     ("mod-lens-back", LENS + ["--click", "250,175", "--click", "806,157"] + LONG + ["--click", "900,254", "--wait", "500", "--click", "1545,114"] + LONG, "data"),
+    # With 205 entries before it (the history keeps 200): from the row to another entry, Back to the marine, and once more to the mission.
+    ("mod-lens-back-full", LENSFULL + ["--click", "1545,114", "--wait", "500"], "data"),
+    ("mod-lens-back-full-twice", LENSFULL + ["--click", "1545,114", "--wait", "500", "--click", "1545,114"] + LONG, "data"),
     ("mod-lens-mission", LENS + ["--click", "31,190"] + LONG + ["--click", "1420,381"] + LONG, "data"),
+    # The page as the first one that shows (no --data before it): a changed text, the files for other languages, and the text of one language.
+    ("mod-lens-first", LANGMOD + ["--click", "250,175", "--click", "806,157"] + LONG, "data"),
+    ("mod-lens-other-languages", LANGMOD + ["--click", "250,123"] + LONG, "data"),
+    ("mod-lens-language", LANGMOD + ["--click", "250,175", "--click", "1604,160:Pick8"] + LONG + ["--click", "806,157"] + LONG, "data"),
     # A mod with a list of 3 missions: a civilian that none of them uses, and the list's file; the file in Files, and Back.
     ("mod-lens-unused", ["--gamemod", "{listmod}", "--data", "units:15", "--box", "0", "--click", "620,259", "--type", "77", "--key", "Enter", "--click", "31,133"] + LONG + ["--click", "250,123"] + LONG, "data"),
     ("mod-lens-file", ["--gamemod", "{listmod}", "--data", "units:15", "--box", "0", "--click", "620,259", "--type", "77", "--key", "Enter", "--click", "31,133"] + LONG + ["--click", "250,123"] + LONG +
@@ -7427,8 +7436,13 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "mod-campaign-instead": check_list(r'1 maps and 1 texts of the mod; own list of 79; list line \d+ race 1; selected "MY FIRST MISSION"'),
           "mod-lens": check_list(r'selected "WASTELAND".*changes: \[Units\] \{Terran Marine\|Hit points\|40\|50\} \{\|Build time\|360\|300\} 2 rows'),
           "mod-lens-campaign": check_list(r'texts of the mod; campaign 0; changes: \[Units\] \{Terran Marine.*\{Zerg Hydralisk\|Armor\|0\|3\} 3 rows'),
+          "mod-lens-first": check_list(r'selected "WASTELAND".*changes: \[[^\]]+\] \{[^}]*Test Marine'),
+          "mod-lens-other-languages": check_list(r'campaign 0; changes: .*Test Marine.*\[Other files\].*locales\\koKR\\Assets\\rez\\stat_txt\.json'),
+          "mod-lens-language": check_list(r'selected "WASTELAND".*changes: \[[^\]]+\] \{[^}]*\uc2dc\ud5d8'),
           "mod-lens-data": lambda out: None if re.findall(r"state: (\w+): ", out)[-1:] == ["data"] else "Data does not show",
           "mod-lens-back": check_list(r'selected "WASTELAND".*changes: \[Units\] \{Terran Marine.* 2 rows'),
+          "mod-lens-back-full": lambda out: None if re.findall(r"state: (\w+): ", out)[-1:] == ["data"] else "Data does not show",
+          "mod-lens-back-full-twice": check_list(r'selected "WASTELAND".*changes: \[Units\] \{Terran Marine'),
           "mod-lens-mission": check_list(r'selected "\w'),
           "mod-lens-file": lambda out: None if re.search(r'mtl_campaign\.ini" \(mod', (re.findall(r"state: (files: .*)", out) or [""])[-1]) else "The file does not show",
           "mod-lens-file-back": check_list(r'campaign 0; changes: '),
