@@ -33,7 +33,8 @@ It writes the six skins again (numpy and Pillow, about a minute). `make_themes.p
 those themes. 
 
 Each theme has a few accent colors (`ACCENTS`, its own first). A color made with `A(...)` and the tokens in `ACCENTED` follow
-the accent; the frames keep their material. `flush` fills a frame's steps down to the map, so that no gap shows.
+the accent; the frames keep their material. `flush` fills a frame's steps down to the map, so that no gap shows. `base` is the strip along the window's
+lower edge: the material of the map's frame in a layout of its own, with no ornament in the middle.
 
 ## How a skin works
 

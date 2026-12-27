@@ -128,6 +128,10 @@ def dominion():                   # gunmetal in steps with a worn bright edge, s
         return edge(glow(c,lm,red,1.4,.2),t),sm(0,.5,y)*sm(0,.45,d)*sm(98,97.4,cx)
     R.crest=crest; R.frame=lambda w,h,T,orn,cut,quiet=False: gunFrame(en,STEEL,w,h,T,orn,cut,quiet,False)
     R.shape=lambda x,y,w,h_,r: cbox(x,y,0,0,w,h_,r)
+    def base(x,y,u):                         # flat dark armor: short rows of slanted slots
+        k=np.minimum(u,576-u); q=np.minimum(y-7,14.6-y); q=np.where((k>109)&(k<179),np.minimum(q,1.5-np.abs((u+y*.6)%7-3.5)),-9); hh=-1.5*sm(-.3,.5,q)-1.1*(bump(k,0,.5)+bump(k,101,.5)+bump(k,187,.5)+bump(k,288,.5))
+        c=gunmetal(hh,np.broadcast_to(STEEL*.62,(*x.shape,3))*(1+.08*per(en,x,y))[...,None],x,y,en); return mix(c,C(4,4,5),sm(.1,.7,q)*.9)
+    R.base,R.baseW,R.ledge=base,576,EDGE*.42
     R.face=dict(line=C(142,142,147),sel=A(214,48,38)); R.led=C(238,214,60); R.steel=C(122,122,127); R.r=2.5
     R.metal=lambda hh,x,y: gunmetal(hh,np.broadcast_to(STEEL,(*x.shape,3))*(1+.08*per(en,x,y))[...,None],x,y,en); R.rim=EDGE
     return R
@@ -186,6 +190,15 @@ def templar():
         return c,hard(0,o)*hard(0,b)
     R.frame=frame
     R.shape=lambda x,y,w,h_,r: rbox(x,y,0,0,w,h_,r)
+    def base(x,y,u):                         # the frame's yellow plates, but with the blue in a long channel through them
+        def channel(c,q):                   # q: how deep a point is in it
+            c=mix(c,C(8,8,4),bump(q,-.3,.5)*.85); c=mix(c,blue*.62,sm(-.1,.2,q)); return mix(c,cyan,bump(q,1.,.42)*.8)
+        k=np.minimum(u,576-u); d=np.full_like(x,99.)
+        for ax,ay,bx,by in((-9,11.5,100,11.5),(100,11.5,104,15.,),(104,15.,184,15.),(184,15.,188,11.5),(188,11.5,300,11.5)):
+            t=np.clip(((k-ax)*(bx-ax)+(y-ay)*(by-ay))/((bx-ax)**2+(by-ay)**2),0,1); d=np.minimum(d,np.hypot(k-ax-t*(bx-ax),y-ay-t*(by-ay)))
+        q=2.7-d; hh=1.4*sm(.5,2.6,y)+1.4*sm(0,2.2,TV-y)-1.2*sm(-.4,.6,q); sd=np.minimum(np.minimum(np.abs(k-92),np.abs(k-196)),9.); hh=hh-1.3*bump(sd,0,.6)
+        c=lacquer(hh,x,y,x); return channel(mix(c,C(8,8,4),bump(sd,0,.45)*.9),q)
+    R.base,R.baseW,R.ledge=base,576,goldL*.62
     R.face=dict(line=A(58,102,132),sel=A(88,196,212)); R.led=A(92,196,212); R.steel=A(52,108,136); R.r=3
     def bronze(x,y):                             # behind the document tabs: dark bronze plates, one laid over the next in a stepped seam
         s=np.full_like(x,9.); lo=np.where((x>40)&(x<136),20.,10.); s=y-lo
@@ -255,6 +268,12 @@ def swarm():
         return c,a
     R.frame=frame
     R.shape=lambda x,y,w,h_,r: rbox(x,y,0,0,w,h_,r)
+    def base(x,y,u):                         # the frame's flesh, but as a low, closed bed: a ribbed cord on top, smooth muscle under it, thin sinews over both
+        S=Skin_(x,y); f=2*np.pi/192
+        S.strand(u,y,lambda t: 17.6+1.1*np.sin(f*t+1.),lambda t: 7.6+1.*np.sin(2*f*t+.4),0,1.); S.strand(u,y,lambda t: 6.4+1.2*np.sin(f*t+3.6),lambda t: 4.9+.9*np.sin(2*f*t+2.2),lambda t: sm(-.5,.1,np.sin(f*t+.3)),1.4,pitch=4.8)
+        S.strand(u,y,lambda t: 12.6+5.4*np.sin(f*t+5.),lambda t: 1.3+.4*np.sin(2*f*t),0,5.4); S.strand(u,y,lambda t: 14.+6.*np.sin(f*t+2.2),lambda t: .9+.2*np.sin(3*f*t),0,6.)
+        c=S.color(.42); k=np.clip(blur(S.m*1.,.2)*1.15,0,1); return mix(np.broadcast_to(C(13,9,8),c.shape),c,k)
+    R.base,R.baseW,R.ledge=base,192,C(74,50,42)
     R.face=dict(line=C(142,136,133),sel=A(206,146,120)); R.led=C(230,204,104); R.steel=C(120,110,106); R.r=3
     R.metal=lambda hh,x,y: gunmetal(hh,np.broadcast_to(iron,(*x.shape,3))*(1+.08*per(en,x,y))[...,None],x,y,en); R.rim=EDGE
     vn=noise(BANDW,7.,61,lo=2); vm=noise(BANDW,4.,62,lo=3)
@@ -300,8 +319,9 @@ def docTab(R,on=False,hot=False):    # a document's tab, open below. The active 
     if on: c=mix(c,f,g*(1-a)); a=np.maximum(a,g)
     else: c=mix(c,C(3,3,5),hard(0,2-(TABH-y))); c=mix(c,R.rim*.75,hard(0,1-(TABH-y)))
     return c,a
-def bottom(R):                       # along the window's lower edge: the lower side of the map's frame, from window side to window side (no corners)
-    c,a=R.bezel(); n,u,v=R.inset[1]*SS,BL*SS,(BL+BP)*SS; return c[-n:,u:v],a[-n:,u:v]
+def bottom(R):                       # along the window's lower edge: a low plinth (R.base) of the material of the map's frame, straight on top, with a layout of its own and nothing in the middle
+    n,h,p=R.baseW,R.inset[1],96; x,y=grid(n+2*p,h); c=R.base(x,y,(x-p)%n)      # (drawn wider, so that the light goes on over the repeat)
+    c=mix(c,C(3,3,4),sm(h-3,h,y)*.6); c=mix(c,R.ledge,hard(0,1-np.abs(y-1.5)*2)); c=mix(c,C(3,3,4),hard(0,1-y)); c=c[:,p*SS:(p+n)*SS]; return c,np.ones(c.shape[:2])
 def draw(name,race,quiet,tint):      # the atlas, skin.txt's lines, the accent's swatch and its tokens
     global TINT,BP
     TINT=tint; R=race(); BP=getattr(R,'bp',192); tok=R.tok; follow=ACCENTED+getattr(R,'follow',()); tok.update({k:tuple(int(v) for v in A(*tok[k])) for k in follow})
@@ -319,7 +339,7 @@ def draw(name,race,quiet,tint):      # the atlas, skin.txt's lines, the accent's
     if quiet: P('doc',raised(R,'readOnly',h=30,top=True),m); P('docHot',raised(R,'ctl',h=30,top=True),m); P('docOn',raised(R,'ctl',h=30,top=True,hot=True),m)
     else:
         m4=(18,16,18,6); P('doc',docTab(R),m4); P('docHot',docTab(R,hot=True),m4); P('docOn',docTab(R,on=True),m4)
-        P('tabStrip',band(R),(0,14,0,14),0,1); P('bottomStrip',bottom(R),(0,R.inset[1]//2-1,0,R.inset[1]//2-1),0,1); items.append(('stamp','bottomStrip b',out(*R.crest('b')),(0,)*4,0,0))
+        P('tabStrip',band(R),(0,14,0,14),0,1); P('bottomStrip',bottom(R),(0,R.inset[1]//2-1,0,R.inset[1]//2-1),0,1)
     P('title',raised(R,'ctl',h=28,top=True),m)
     for k,o,h in(('check',0,0),('checkHot',0,1),('checkOn',1,0)): P(k,check(R,o,h),(8,)*4); P(k.replace('check','radio'),check(R,o,h,True),(8,)*4)
     P('track',sunk(R,'field',24,8,2.),(4,3,4,3)); P('trackFill',plate(R,R.led*.86,R.led,24,8,2.),(4,3,4,3))
