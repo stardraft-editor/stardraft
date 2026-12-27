@@ -5168,8 +5168,8 @@ constexpr UiText kRows[] = {
     {L"The tiles nearest to the image's colors", L"\u4E0E\u56FE\u7247\u989C\u8272\u6700\u63A5\u8FD1\u7684\u56FE\u5757"},
     {L"Light and saturation", L"\u660E\u5EA6\u4E0E\u9971\u548C\u5EA6"},
     {L"The tiles as light and as gray or colorful as the image, in any hue", L"\u56FE\u5757\u7684\u660E\u5EA6\u4EE5\u53CA\u7070\u5EA6\u6216\u8272\u5F69\u4E0E\u56FE\u7247\u76F8\u7B26\uFF0C\u8272\u76F8\u4E0D\u9650"},
-    {L"Own colors", L"\u81EA\u5B9A\u4E49\u989C\u8272"},
-    {L"The image's three main color groups are water, ground and high ground (Order: which is which)", L"\u56FE\u7247\u7684\u4E09\u4E2A\u4E3B\u8981\u989C\u8272\u7EC4\u5206\u522B\u4E3A\u6C34\u57DF\u3001\u5730\u9762\u548C\u9AD8\u5730\uFF08\u201C\u987A\u5E8F\u201D\uFF1A\u6307\u5B9A\u5404\u7EC4\u5BF9\u5E94\u5173\u7CFB\uFF09"},
+    {L"Own colors", L"\u56FE\u50CF\u81EA\u8EAB\u989C\u8272"},
+    {L"The image's three main color groups are water, ground and high ground (Color order: which is which)", L"\u56FE\u7247\u7684\u4E09\u4E2A\u4E3B\u8981\u989C\u8272\u7EC4\u5206\u522B\u4E3A\u6C34\u57DF\u3001\u5730\u9762\u548C\u9AD8\u5730\uFF08\u989C\u8272\u987A\u5E8F\uFF1A\u6307\u5B9A\u5404\u7EC4\u5BF9\u5E94\u5173\u7CFB\uFF09"},
     {L"Blue is water, white and light gray are high ground, the rest is ground", L"\u84DD\u8272\u4E3A\u6C34\u57DF\uFF0C\u767D\u8272\u548C\u6D45\u7070\u8272\u4E3A\u9AD8\u5730\uFF0C\u5176\u4F59\u4E3A\u5730\u9762"},
     {L"Satellite", L"\u536B\u661F\u56FE"},
     {L"Blue is water, green is ground; brown, gray and white are high ground", L"\u84DD\u8272\u4E3A\u6C34\u57DF\uFF0C\u7EFF\u8272\u4E3A\u5730\u9762\uFF1B\u68D5\u8272\u3001\u7070\u8272\u548C\u767D\u8272\u4E3A\u9AD8\u5730"},
@@ -5191,9 +5191,9 @@ constexpr UiText kRows[] = {
     {L"The new map has the map's water, levels and cliffs at the same places, with new tiles", L"\u65B0\u5730\u56FE\u7684\u6C34\u57DF\u3001\u9AD8\u5EA6\u5C42\u548C\u60AC\u5D16\u4F4D\u7F6E\u4E0E\u539F\u56FE\u76F8\u540C\uFF0C\u4F46\u4F7F\u7528\u65B0\u56FE\u5757"},
     {L"The new map has parts of the map at random places: a new layout each time", L"\u65B0\u5730\u56FE\u7684\u90E8\u5206\u533A\u57DF\u653E\u5728\u968F\u673A\u4F4D\u7F6E\uFF1A\u6BCF\u6B21\u90FD\u4F1A\u751F\u6210\u65B0\u5E03\u5C40"},
     {L"Select the map to copy", L"\u8BF7\u9009\u62E9\u8981\u590D\u5236\u7684\u5730\u56FE"},
-    {L"Previous generation", L"\u4E0A\u4E00\u4EE3"},
+    {L"Previous generation", L"\u4E0A\u4E00\u4E2A\u751F\u6210\u7ED3\u679C"},
     {L"The generation before (Alt+Left)", L"\u4E0A\u4E00\u7248\u672C (Alt+Left)"},
-    {L"Next generation", L"\u4E0B\u4E00\u4EE3"},
+    {L"Next generation", L"\u4E0B\u4E00\u4E2A\u751F\u6210\u7ED3\u679C"},
     {L"The generation after (Alt+Right)", L"\u4E0B\u4E00\u7248\u672C (Alt+Right)"},
     {L"Randomize settings", L"\u968F\u673A\u8BBE\u7F6E"},
     {L"Random settings and a new map. The tileset and map size stay, the pins go.", L"\u968F\u673A\u8BBE\u7F6E\u5E76\u751F\u6210\u65B0\u5730\u56FE\u3002\u56FE\u5757\u96C6\u548C\u5730\u56FE\u5927\u5C0F\u4FDD\u6301\u4E0D\u53D8\uFF0C\u56FE\u9489\u5C06\u88AB\u79FB\u9664\u3002"},
@@ -8882,6 +8882,7 @@ constexpr UiText kRows[] = {
     {L"The image is too large.", L"\u56FE\u7247\u592A\u5927\u3002"},
     {L"Use a PNG, JPEG, BMP or GIF file.", L"\u8BF7\u4F7F\u7528 PNG\u3001JPEG\u3001BMP \u6216 GIF \u6587\u4EF6\u3002"},
     {L"The transparency of the selected image", L"\u6240\u9009\u56FE\u7247\u7684\u900F\u660E\u5EA6"},
+    {L"Color order", L"\u989C\u8272\u987A\u5E8F"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

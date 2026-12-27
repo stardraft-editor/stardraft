@@ -1608,7 +1608,7 @@ Language	Язык
 Automatic	Автоматически
 Follow the language of Windows	Следовать языку Windows
 The language changes at the next start of StarDraft 2	Язык изменится при следующем запуске StarDraft 2
-Randomize seed	Случайное зерно
+Randomize seed	Случайный сид
 Randomize values	Случайные значения
 ground and air	наземные и воздушные
 air	воздушные
@@ -4168,8 +4168,8 @@ The last generated triggers are in the map again, and a save does not build the 
 Saved the map. Its former dynamic triggers are not in it: an undo took them out.	Карта сохранена. Её прежних динамических триггеров в ней нет: их убрала отмена.
 # The Generate map page (core/views_gen_page.inc)
 Generate map	Создание карты
-A Melee map from a seed: bases, ramps and resources	Карта Melee по зерну: базы, подъёмы и ресурсы
-Open the Generate map page: its settings, its seed and a large preview	Открыть страницу создания карты: настройки, зерно и большой предпросмотр
+A Melee map from a seed: bases, ramps and resources	Карта Melee по сиду: базы, подъёмы и ресурсы
+Open the Generate map page: its settings, its seed and a large preview	Открыть страницу создания карты: настройки, сид и большой предпросмотр
 &Generated map	&Созданная карта
 New &generated map	Новая &созданная карта
 the Generate map page	страница создания карты
@@ -4227,12 +4227,12 @@ About 2 doodads for each 100 tiles	Около 2 дудадов на 100 клет
 Doodads go on the map that Create makes, not on the preview	Дудады ставятся на карту, которую делает Создать, а не в предпросмотр
 Generate again	Создать снова
 Forward	Вперёд
-Copy the seed code: the seed and the pins	Копировать код зерна: зерно и закрепления
-A new seed: the settings and the pins stay	Новое зерно: настройки и закрепления остаются
-The seed before	Предыдущее зерно
-The seed after	Следующее зерно
+Copy the seed code: the seed and the pins	Копировать код сида: сид и закрепления
+A new seed: the settings and the pins stay	Новый сид: настройки и закрепления остаются
+The seed before	Предыдущий сид
+The seed after	Следующий сид
 Unpin all	Открепить всё
-The bases, ramps and chokes that you moved or set go back to the seed	Перемещённые или настроенные базы, подъёмы и проходы возвращаются к зерну
+The bases, ramps and chokes that you moved or set go back to the seed	Перемещённые или настроенные базы, подъёмы и проходы возвращаются к сиду
 Advanced	Дополнительно
 Show advanced settings	Показать дополнительные настройки
 Hide advanced settings	Скрыть дополнительные настройки
@@ -4282,8 +4282,8 @@ A natural: drag it	Естественная база: перетащите её
 Base. Drag to move, right-click to remove.	База: перетащите; правый щелчок удаляет.
 The main's size: drag it	Размер основной: перетащите
 Copied the seed: 	Зерно скопировано: 
-Type a seed: a number, or a seed code that Copy gave	Введите зерно: число или код зерна из Копировать
-seed	зерно
+Type a seed: a number, or a seed code that Copy gave	Введите сид: число или код сида из Копировать
+seed	сид
 Generating terrain, ramps and resources…	Создание местности, подъёмов и ресурсов…
 Could not generate the preview. 	Не удалось создать предпросмотр. 
 # Select on the map
@@ -4550,7 +4550,7 @@ Water place	Место воды
 Includes the main and the natural. Most ladder maps: 4 or 5.	Включает основную базу и натурал. У большинства ладдерных карт: 4 или 5.
 slopes	склонов
 Random settings	Случайные настройки
-Random settings and a new seed. The tileset and map size stay, the pins go.	Случайные настройки и новое зерно. Тайлсет и размер карты остаются, закрепления снимаются.
+Random settings and a new seed. The tileset and map size stay, the pins go.	Случайные настройки и новый сид. Тайлсет и размер карты остаются, закрепления снимаются.
 Left-right	Слева-справа
 Top-bottom	Сверху-снизу
 Mirror left and right: each player's part is the same, exactly	Зеркально слева и справа: часть каждого игрока точно такая же
@@ -4680,7 +4680,7 @@ No limit	Без ограничения
 Near the edges of walkable ground	У краёв проходимой земли
 Away from the edges	Вдали от краёв
 Only on unwalkable ground	Только на непроходимой земле
-Same seed each time	Одно и то же зерно каждый раз
+Same seed each time	Один и тот же сид каждый раз
  doodads pass the filter	 декораций проходят фильтр
 Decorate	Украсить
 No doodad passes the Decorate filters (Tools > Decorate terrain > Options)	Ни одна декорация не проходит фильтры (Инструменты > Украсить местность > Параметры)
@@ -5172,8 +5172,8 @@ Each tile is the tileset's tile with the nearest colors: no edges, no isometric 
 The tiles nearest to the image's colors	Тайлы с ближайшими к изображению цветами
 Light and saturation	Яркость и насыщенность
 The tiles as light and as gray or colorful as the image, in any hue	Тайлы по яркости и серости или цветности изображения, в любом оттенке
-Own colors	Свои цвета
-The image's three main color groups are water, ground and high ground (Order: which is which)	Три основные группы цветов изображения — вода, земля и высокая земля («Порядок»: что есть что)
+Own colors	Цвета изображения
+The image's three main color groups are water, ground and high ground (Color order: which is which)	Три основные группы цветов изображения — вода, земля и высокая земля (Порядок цветов: что есть что)
 Blue is water, white and light gray are high ground, the rest is ground	Синий — вода, белый и светло-серый — высокая земля, остальное — земля
 Satellite	Спутник
 Blue is water, green is ground; brown, gray and white are high ground	Синий — вода, зелёный — земля; коричневый, серый и белый — высокая земля
@@ -5195,9 +5195,9 @@ Keep	Сохранить
 The new map has the map's water, levels and cliffs at the same places, with new tiles	В новой карте вода, уровни и обрывы находятся на тех же местах, но с новыми тайлами
 The new map has parts of the map at random places: a new layout each time	В новой карте части карты стоят в случайных местах: каждый раз новая компоновка
 Select the map to copy	Выберите карту для копирования
-Previous generation	Предыдущее поколение
+Previous generation	Предыдущий вариант
 The generation before (Alt+Left)	Предыдущий вариант (Alt+Left)
-Next generation	Следующее поколение
+Next generation	Следующий вариант
 The generation after (Alt+Right)	Следующий вариант (Alt+Right)
 Randomize settings	Случайные настройки
 Random settings and a new map. The tileset and map size stay, the pins go.	Случайные настройки и новая карта. Тайлсет и размер карты остаются, булавки убираются.
@@ -5257,7 +5257,7 @@ Start locations and bases with minerals and geysers, on open ground of the terra
 The start locations of the map: 2 to 8	Стартовые позиции карты: от 2 до 8
 Expansions	Расширения
 Bases with no start location, for each player. The first is near the start location.	Базы без стартовой позиции, для каждого игрока. Первая находится рядом со стартовой позицией.
-Main minerals	Минералы основной
+Main minerals	Минералы главной базы
 Expansion minerals	Минералы расширения
 The size of the high ground's shapes and of the water	Размер форм высокой земли и воды
 How uneven the edges of the high ground and of the coast are	Насколько неровны края высокой земли и побережья
@@ -5831,7 +5831,7 @@ Rename a unit type	Переименовать тип юнита
 Change a game text	Изменить текст игры
 Remove this unit	Удалить этот юнит
 Grow a location	Увеличить локацию
-Set the random seed	Задать случайное зерно
+Set the random seed	Задать случайный сид
 Share a local value	Поделиться локальным значением
 Add a unit to a group	Добавить юнит в группу
 Right-click as a player	Правый щелчок от имени игрока
@@ -8345,8 +8345,8 @@ Writes a text of the game (stat_txt.tbl: unit names, tooltips, messages) again w
 The new text must not be longer than the old one. Values in it are read when the block runs, not when the text shows.	Новый текст не должен быть длиннее старого. Значения в нём читаются при выполнении блока, а не при показе текста.
 Removes one unit from the game without a death: no death animation, no sound, and no death counted.	Убирает юнита из игры без смерти: без анимации, без звука и без учёта смерти.
 Makes a location larger on each side by a number of pixels (smaller with a negative number).	Увеличивает локацию с каждой стороны на число пикселей (с отрицательным числом — уменьшает).
-Starts the random numbers again from a number: the same seed gives the same random numbers.	Начинает случайные числа заново с заданного числа: одно и то же зерно даёт одни и те же случайные числа.
-Starts the random numbers again from a number that is different in each game. A map with random blocks does this by itself when the game starts. Use the block after Set the random seed.	Начинает случайные числа заново с числа, которое в каждой игре своё. Карта со случайными блоками делает это сама в начале игры. Используйте блок после «Задать случайное зерно».
+Starts the random numbers again from a number: the same seed gives the same random numbers.	Начинает случайные числа заново с заданного числа: один и тот же сид даёт одни и те же случайные числа.
+Starts the random numbers again from a number that is different in each game. A map with random blocks does this by itself when the game starts. Use the block after Set the random seed.	Начинает случайные числа заново с числа, которое в каждой игре своё. Карта со случайными блоками делает это сама в начале игры. Используйте блок после «Задать случайный сид».
 Each computer sends its own value to every computer, for example the screen position or a value from Run local block. Each computer puts the value in the player array, at the place of that player. The build sets up euddraft's MSQC plugin for it.	Каждый компьютер отправляет своё значение всем компьютерам, например позицию экрана или значение из «Запустить локальный блок». Каждый компьютер кладёт его в массив игроков на место этого игрока. Сборка настраивает плагин MSQC программы euddraft.
 The values arrive a few frames later, and only when the block ran on that computer. A value has at most 16 bits (0 to 65535).	Значения приходят через несколько кадров и только если блок выполнился на том компьютере. Значение — не больше 16 бит (от 0 до 65535).
 Adds a unit to a unit group, to go through later with For each unit in the group. A full group, or a unit that is in it already, stays as it is.	Добавляет юнита в группу юнитов, чтобы потом перебирать её в цикле. Полная группа или группа, где он уже есть, не меняется.
@@ -8630,7 +8630,7 @@ name Terran Marine "Soldier" in every language: the marine has another name in t
 name Jim Raynor (Marine) with the text variable heroName: the hero has the name of the player.	назвать Jim Raynor (Marine) текстовой переменной heroName: у героя имя игрока.
 remove the unit: inside For each unit, remove each unit that leaves the map through the exit.	убрать юнита: внутри «Для каждого юнита» убирает каждого, кто покидает карту через выход.
 grow Blast by x 32, y 32: make the area of the explosion one tile larger on each side.	увеличить Blast на x 32, y 32: сделайте область взрыва на один тайл больше с каждой стороны.
-set the random seed to 42: the random numbers are the same in each game, for a test.	задать случайное зерно 42: случайные числа одинаковы в каждой игре, для проверки.
+set the random seed to 42: the random numbers are the same in each game, for a test.	задать случайный сид 42: случайные числа одинаковы в каждой игре, для проверки.
 randomize the random numbers: after a part of the map that must be the same in each game.	перемешать случайные числа: после части карты, которая должна быть одинаковой в каждой игре.
 send this computer's choice to choices: each player makes a choice in Run local block. Every computer then has the choice of each player.	отправить choice этого компьютера в choices: каждый игрок делает выбор в «Запустить локальный блок». После этого выбор каждого игрока есть на всех компьютерах.
 add the unit to guards: inside For each new unit, put each new marine in the guards group.	добавить юнита в guards: внутри «Для каждого нового юнита» помещает каждого нового морпеха в группу guards.
@@ -8887,3 +8887,4 @@ The file is too large.	Файл слишком большой.
 The image is too large.	Изображение слишком большое.
 Use a PNG, JPEG, BMP or GIF file.	Используйте файл PNG, JPEG, BMP или GIF.
 The transparency of the selected image	Прозрачность выбранного изображения
+Color order	Порядок цветов

@@ -357,7 +357,7 @@ void NewPageView::rightColumn(draw::Canvas& c, int cx, int cr, int top) {
             if (!s.imageTiles && s.imageColors)  // the colors: the way to read them
                 cy = stepsRow(c, cx, cy, labelW, cr, L"Colors as", genpage::kImageRules, s.imageColorRule, [this](int v) { settings.imageColorRule = v, changed(); });
             if (!s.imageTiles && s.imageColors && s.imageColorRule == 4)  // (which color group is water, ground and high ground)
-                cy = numberRow(c, cx, cy, labelW, cr, "iorder", L"Order", s.imageColorOrder + 1, 1, 6, 1, nullptr,
+                cy = numberRow(c, cx, cy, labelW, cr, "iorder", L"Color order", s.imageColorOrder + 1, 1, 6, 1, nullptr,
                                [this](int v) { settings.imageColorOrder = v - 1, changed(); }, L"",
                                L"Which of the dark, middle and light colors are water, ground and high ground: 6 orders");
             if (!s.imageTiles && !s.imageColors) {  // light and dark: the contrast, then where the water and the high ground start

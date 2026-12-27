@@ -1715,7 +1715,7 @@ Language	Sprache
 Automatic	Automatisch
 Follow the language of Windows	Folgt der Sprache von Windows
 The language changes at the next start of StarDraft 2	Die Sprache ändert sich beim nächsten Start von StarDraft 2
-Randomize seed	Startwert zufällig
+Randomize seed	Seed zufällig
 Randomize values	Werte zufällig
 ground and air	Boden und Luft
 air	Luft
@@ -5154,7 +5154,7 @@ Terrain fields of random shapes	Gelände-Felder mit zufälligen Formen
 The light and dark parts, or the colors, of an image	Die hellen und dunklen Teile oder die Farben eines Bildes
 A new map that looks like another map	Eine neue Karte, die wie eine andere Karte aussieht
 Copy a map	Eine Karte kopieren
-The size, tileset, terrain and doodads of a map that you have	Größe, Feldset, Gelände und Doodads einer Karte, die Sie haben
+The size, tileset, terrain and doodads of a map that you have	Größe, Tileset, Gelände und Doodads einer Karte, die Sie haben
 Tiny shapes (about 6 tiles)	Winzige Formen (etwa 6 Felder)
 Small shapes (about 12 tiles)	Kleine Formen (etwa 12 Felder)
 Medium shapes (about 24 tiles)	Mittlere Formen (etwa 24 Felder)
@@ -5168,12 +5168,12 @@ Dark parts are water, light parts are high ground, the rest is ground	Dunkle Tei
 The colors are water, ground and high ground (Colors as: the way to read them)	Die Farben sind Wasser, Boden und erhöhtes Gelände (Farben als: die Art, sie zu lesen)
 Water, ground and high ground with their edges: the map can be edited as usual	Wasser, Boden und erhöhtes Gelände mit ihren Rändern: Die Karte lässt sich wie gewohnt bearbeiten
 Tiles	Felder
-Each tile is the tileset's tile with the nearest colors: no edges, no isometric terrain	Jedes Feld ist das Feld des Feldsets mit den nächsten Farben: keine Ränder, kein isometrisches Gelände
+Each tile is the tileset's tile with the nearest colors: no edges, no isometric terrain	Jedes Feld ist das Feld des Tilesets mit den nächsten Farben: keine Ränder, kein isometrisches Gelände
 The tiles nearest to the image's colors	Die Felder mit den nächsten Farben des Bildes
 Light and saturation	Helligkeit und Sättigung
 The tiles as light and as gray or colorful as the image, in any hue	Die Felder so hell und so grau oder bunt wie das Bild, in jedem Farbton
-Own colors	Eigene Farben
-The image's three main color groups are water, ground and high ground (Order: which is which)	Die drei Hauptfarbgruppen des Bildes sind Wasser, Boden und erhöhtes Gelände (Reihenfolge: was was ist)
+Own colors	Farben des Bildes
+The image's three main color groups are water, ground and high ground (Color order: which is which)	Die drei Hauptfarbgruppen des Bildes sind Wasser, Boden und erhöhtes Gelände (Farbreihenfolge: was was ist)
 Blue is water, white and light gray are high ground, the rest is ground	Blau ist Wasser, Weiß und Hellgrau sind erhöhtes Gelände, der Rest ist Boden
 Satellite	Satellit
 Blue is water, green is ground; brown, gray and white are high ground	Blau ist Wasser, Grün ist Boden; Braun, Grau und Weiß sind erhöhtes Gelände
@@ -5195,12 +5195,12 @@ Keep	Behalten
 The new map has the map's water, levels and cliffs at the same places, with new tiles	Die neue Karte hat Wasser, Ebenen und Klippen der Karte an denselben Stellen, mit neuen Feldern
 The new map has parts of the map at random places: a new layout each time	Die neue Karte hat Teile der Karte an zufälligen Stellen: jedes Mal ein neues Layout
 Select the map to copy	Wählen Sie die Karte zum Kopieren
-Previous generation	Vorherige Generation
+Previous generation	Vorheriges Ergebnis
 The generation before (Alt+Left)	Die Generation davor (Alt+Left)
-Next generation	Nächste Generation
+Next generation	Nächstes Ergebnis
 The generation after (Alt+Right)	Die Generation danach (Alt+Right)
 Randomize settings	Einstellungen zufällig wählen
-Random settings and a new map. The tileset and map size stay, the pins go.	Zufällige Einstellungen und eine neue Karte. Feldset und Kartengröße bleiben, die Nadeln werden entfernt.
+Random settings and a new map. The tileset and map size stay, the pins go.	Zufällige Einstellungen und eine neue Karte. Tileset und Kartengröße bleiben, die Nadeln werden entfernt.
 Randomize map	Karte zufällig erstellen
 Another map of the same settings; the pins stay (Space)	Eine andere Karte mit denselben Einstellungen; die Nadeln bleiben (Leertaste)
 Generated in	Erzeugt in
@@ -5222,10 +5222,10 @@ The map's height: 16 to 256 tiles	Höhe der Karte: 16 bis 256 Felder
 The map's width in tiles: 128 as most ladder maps	Breite der Karte in Feldern: 128 wie bei den meisten Ranglistenkarten
 The map's height in tiles	Höhe der Karte in Feldern
 The players of the map: 2 to 4	Die Spieler der Karte: 2 bis 4
-The new map gets this map's size, tileset, terrain and doodads. The map's file does not change.	Die neue Karte erhält die Größe, das Feldset, das Gelände und die Doodads dieser Karte. Die Datei der Karte ändert sich nicht.
+The new map gets this map's size, tileset, terrain and doodads. The map's file does not change.	Die neue Karte erhält die Größe, das Tileset, das Gelände und die Doodads dieser Karte. Die Datei der Karte ändert sich nicht.
 Add reference map…	Referenzkarte hinzufügen…
-Select a map of the same tileset. With Map's tiles, its tile neighbors are allowed too.	Wählen Sie eine Karte mit demselben Feldset. Mit Felder der Karte sind auch ihre Feld-Nachbarn erlaubt.
-Select the map to remix. Its tileset is the tileset of the new map.	Wählen Sie die Karte zum Remixen. Ihr Feldset ist das Feldset der neuen Karte.
+Select a map of the same tileset. With Map's tiles, its tile neighbors are allowed too.	Wählen Sie eine Karte mit demselben Tileset. Mit Felder der Karte sind auch ihre Feld-Nachbarn erlaubt.
+Select the map to remix. Its tileset is the tileset of the new map.	Wählen Sie die Karte zum Remixen. Ihr Tileset ist das Tileset der neuen Karte.
 Add map	Karte hinzufügen
 Select image…	Bild auswählen…
 A PNG, BMP, GIF or JPEG image: a drawing, a photo or a height map	Ein PNG-, BMP-, GIF- oder JPEG-Bild: eine Zeichnung, ein Foto oder eine Höhenkarte
@@ -5257,7 +5257,7 @@ Start locations and bases with minerals and geysers, on open ground of the terra
 The start locations of the map: 2 to 8	Die Startorte der Karte: 2 bis 8
 Expansions	Erweiterungen
 Bases with no start location, for each player. The first is near the start location.	Basen ohne Startort, für jeden Spieler. Die erste liegt nahe dem Startort.
-Main minerals	Hauptmineralien
+Main minerals	Mineralien der Hauptbasis
 Expansion minerals	Mineralien der Erweiterung
 The size of the high ground's shapes and of the water	Die Größe der Formen des erhöhten Geländes und des Wassers
 How uneven the edges of the high ground and of the coast are	Wie unregelmäßig die Ränder des erhöhten Geländes und der Küste sind
@@ -5282,12 +5282,12 @@ Fix passes	Korrekturdurchläufe
 After the map is filled, how many times the remix makes the areas with tiles that do not fit again.	Nachdem die Karte gefüllt ist, wie oft das Remix die Bereiche mit nicht passenden Feldern erneut erzeugt.
 Tries	Versuche
 When the result's terrain is far from the source map's, the remix makes the map again, up to this many times, and keeps the best.	Wenn das Gelände des Ergebnisses weit vom Gelände der Quellkarte entfernt ist, erzeugt das Remix die Karte erneut, bis zu so vielen Mal, und behält die beste.
-The seed, or a seed code with the pins. Type or paste one, then Enter.	Der Startwert oder ein Startwert-Code mit den Nadeln. Eingeben oder einfügen, dann Eingabe.
-Retry with new seeds	Mit neuen Startwerten erneut versuchen
-When a generation fails, the page tries new seeds (up to 5)	Wenn eine Generation fehlschlägt, versucht die Seite neue Startwerte (bis zu 5)
+The seed, or a seed code with the pins. Type or paste one, then Enter.	Der Seed oder ein Seed-Code mit den Nadeln. Eingeben oder einfügen, dann Eingabe.
+Retry with new seeds	Mit neuen Seeds erneut versuchen
+When a generation fails, the page tries new seeds (up to 5)	Wenn eine Generation fehlschlägt, versucht die Seite neue Seeds (bis zu 5)
 Copy of a map	Kopie einer Karte
 Copy of	Kopie von
-Not used: other tileset	Nicht verwendet: anderes Feldset
+Not used: other tileset	Nicht verwendet: anderes Tileset
 Not used with Isometric	Nicht verwendet mit Isometrisch
 Remove this map	Diese Karte entfernen
 Cannot be read	Kann nicht gelesen werden
@@ -5357,7 +5357,7 @@ Bloodsummon	Bloodsummon
 Freeze protection	Freeze-Schutz
 Off on macOS for now, for compatibility: euddraft's freeze crashes there. Build makes the map without it.	Auf macOS vorerst aus, aus Kompatibilitätsgründen: Der Einfrierschutz von euddraft stürzt dort ab. Erstellen erstellt die Karte ohne ihn.
 Place custom terrain	Eigenes Gelände setzen
-Map properties: the title, size and tileset, players and forces	Karteneigenschaften: Titel, Größe und Feldset, Spieler und Gruppen
+Map properties: the title, size and tileset, players and forces	Karteneigenschaften: Titel, Größe und Tileset, Spieler und Gruppen
 Help: the documentation (also F1)	Hilfe: die Dokumentation (auch F1)
 CRIG	CRIG
 The width of the map after the change, in tiles	Die Breite der Karte nach der Änderung, in Feldern
@@ -5516,7 +5516,7 @@ Distance	Entfernung
 Ashworld	Ashworld
 The combat simulation is not available for Cosmonarchy BW maps. The mining simulation is.	Die Kampfsimulation ist für Cosmonarchy-BW-Karten nicht verfügbar. Die Abbausimulation schon.
 Inherit	Übernehmen
-Enter a raw tile ID from this tileset, or leave it blank	Geben Sie eine Roh-Feld-ID dieses Feldsets ein oder lassen Sie es leer
+Enter a raw tile ID from this tileset, or leave it blank	Geben Sie eine Roh-Feld-ID dieses Tilesets ein oder lassen Sie es leer
 Source brush	Quell-Pinsel
 Left / right	Links / rechts
 Top / bottom	Oben / unten
@@ -8345,7 +8345,7 @@ Writes a text of the game (stat_txt.tbl: unit names, tooltips, messages) again w
 The new text must not be longer than the old one. Values in it are read when the block runs, not when the text shows.	Der neue Text darf nicht länger sein als der alte. Werte darin werden gelesen, wenn der Block läuft, nicht wenn der Text erscheint.
 Removes one unit from the game without a death: no death animation, no sound, and no death counted.	Entfernt eine Einheit ohne Tod aus dem Spiel: keine Todesanimation, kein Sound, kein gezählter Tod.
 Makes a location larger on each side by a number of pixels (smaller with a negative number).	Vergrößert einen Ort auf jeder Seite um eine Anzahl Pixel (kleiner bei einer negativen Zahl).
-Starts the random numbers again from a number: the same seed gives the same random numbers.	Beginnt die Zufallszahlen ab einer Zahl neu: Derselbe Startwert ergibt dieselben Zufallszahlen.
+Starts the random numbers again from a number: the same seed gives the same random numbers.	Beginnt die Zufallszahlen ab einer Zahl neu: Derselbe Seed ergibt dieselben Zufallszahlen.
 Starts the random numbers again from a number that is different in each game. A map with random blocks does this by itself when the game starts. Use the block after Set the random seed.	Beginnt die Zufallszahlen ab einer Zahl neu, die in jedem Spiel anders ist. Eine Karte mit Zufallsblöcken tut das bei Spielbeginn von selbst. Verwenden Sie den Block nach „Den Zufallsstartwert setzen“.
 Each computer sends its own value to every computer, for example the screen position or a value from Run local block. Each computer puts the value in the player array, at the place of that player. The build sets up euddraft's MSQC plugin for it.	Jeder Computer sendet seinen eigenen Wert an alle, zum Beispiel die Bildschirmposition oder einen Wert aus „Lokalen Block ausführen“. Jeder Computer legt den Wert im Spieler-Array am Platz dieses Spielers ab. Der Build richtet dafür das euddraft-Plugin MSQC ein.
 The values arrive a few frames later, and only when the block ran on that computer. A value has at most 16 bits (0 to 65535).	Die Werte kommen einige Frames später an, und nur, wenn der Block auf dem Computer lief. Ein Wert hat höchstens 16 Bit (0 bis 65535).
@@ -8887,3 +8887,4 @@ The file is too large.	Die Datei ist zu groß.
 The image is too large.	Das Bild ist zu groß.
 Use a PNG, JPEG, BMP or GIF file.	Verwenden Sie eine PNG-, JPEG-, BMP- oder GIF-Datei.
 The transparency of the selected image	Die Transparenz des ausgewählten Bildes
+Color order	Farbreihenfolge

@@ -5165,7 +5165,7 @@ Give the string the id before it and change each use of it (Alt+Up)	앞 ID를 �
 Give the string the id after it and change each use of it (Alt+Down)	뒤 ID를 문자열에 주고 각 사용처를 바꿈 (Alt+Down)
 No string	문자열 없음
 One terrain on the whole map	맵 전체에 하나의 지형
-Terrain fields of random shapes	무작위 모양의 지형 지점
+Terrain fields of random shapes	무작위 모양의 지형 영역
 The light and dark parts, or the colors, of an image	그림의 밝은 부분과 어두운 부분, 또는 색
 A new map that looks like another map	다른 맵과 비슷한 새 맵
 Copy a map	맵 복사
@@ -5187,8 +5187,8 @@ Each tile is the tileset's tile with the nearest colors: no edges, no isometric 
 The tiles nearest to the image's colors	그림 색과 가장 가까운 타일
 Light and saturation	밝기와 채도
 The tiles as light and as gray or colorful as the image, in any hue	그림처럼 밝고, 회색 또는 색이 있는 타일을 어떤 색상으로든 사용합니다
-Own colors	직접 지정한 색
-The image's three main color groups are water, ground and high ground (Order: which is which)	그림의 세 가지 주요 색 그룹이 물, 지면, 높은 지대입니다 (순서: 각 색의 역할)
+Own colors	이미지의 색
+The image's three main color groups are water, ground and high ground (Color order: which is which)	그림의 세 가지 주요 색 그룹이 물, 지면, 높은 지대입니다 (색 순서: 각 색의 역할)
 Blue is water, white and light gray are high ground, the rest is ground	파랑은 물, 흰색과 밝은 회색은 높은 지대, 나머지는 지면입니다
 Satellite	위성
 Blue is water, green is ground; brown, gray and white are high ground	파랑은 물, 초록은 지면, 갈색, 회색, 흰색은 높은 지대입니다
@@ -5210,10 +5210,10 @@ Keep	유지
 The new map has the map's water, levels and cliffs at the same places, with new tiles	새 맵은 원래 맵의 물, 높이, 절벽을 같은 위치에 두고 새 타일을 씁니다
 The new map has parts of the map at random places: a new layout each time	새 맵은 맵의 일부를 무작위 위치에 배치합니다. 매번 새 배치가 됩니다.
 Select the map to copy	복사할 맵을 선택하세요
-Previous generation	이전 세대
-The generation before (Alt+Left)	이전 세대 (Alt+Left)
-Next generation	다음 세대
-The generation after (Alt+Right)	다음 세대 (Alt+Right)
+Previous generation	이전 생성 결과
+The generation before (Alt+Left)	이전 생성 결과 (Alt+Left)
+Next generation	다음 생성 결과
+The generation after (Alt+Right)	다음 생성 결과 (Alt+Right)
 Randomize settings	설정 무작위화
 Random settings and a new map. The tileset and map size stay, the pins go.	무작위 설정과 새 맵. 타일셋과 맵 크기는 그대로 두고 핀은 지웁니다.
 Randomize map	맵 무작위화
@@ -5258,9 +5258,9 @@ Read as	읽는 방식
 Colors as	색의 기준
 Which of the dark, middle and light colors are water, ground and high ground: 6 orders	어두운, 중간, 밝은 색 중 무엇이 물, 지면, 높은 지대인지: 6가지 순서
 More than 50: the light and the dark parts are further apart (more water and high ground)	50보다 크면 밝은 부분과 어두운 부분의 차이가 커집니다 (물과 높은 지대가 많아짐)
-Water below	아래쪽은 물
+Water below	물 (이 값 미만)
 Parts darker than this are water (0: no water)	이보다 어두운 부분은 물입니다 (0: 물 없음)
-High ground above	위쪽은 높은 지대
+High ground above	높은 지대 (이 값 초과)
 Parts lighter than this are high ground (100: no high ground)	이보다 밝은 부분은 높은 지대입니다 (100: 높은 지대 없음)
 Invert	반전
 On: dark parts are high ground and light parts are water	켜기: 어두운 부분은 높은 지대, 밝은 부분은 물입니다
@@ -5306,29 +5306,29 @@ Not used: other tileset	사용 안 함: 다른 타일셋
 Not used with Isometric	아이소메트릭에서 사용 안 함
 Remove this map	이 맵 제거
 Cannot be read	읽을 수 없음
-Terrain fields	지형 지점
-Hide this field	이 지점 숨기기
-Show this field	이 지점 보기
-Field: show or hide	지점: 표시 또는 숨김
-Random amount, size and edges for this field	이 지점의 무작위 양, 크기, 가장자리
-Field: randomize	지점: 무작위화
-Remove this field	이 지점 제거
-Field: remove	지점: 제거
+Terrain fields	지형 영역
+Hide this field	이 영역 숨기기
+Show this field	이 영역 보기
+Field: show or hide	영역: 표시 또는 숨김
+Random amount, size and edges for this field	이 영역의 무작위 양, 크기, 가장자리
+Field: randomize	영역: 무작위화
+Remove this field	이 영역 제거
+Field: remove	영역: 제거
 Less than asked: paths and bases cannot have this terrain	요청보다 적음: 경로와 기지에는 이 지형을 둘 수 없습니다
 The share of the map that this terrain got	이 지형이 맵에서 차지한 비율
 The image puts this terrain	그림이 이 지형을 배치합니다
 The features put this terrain	기능이 이 지형을 배치합니다
-Field: amount	지점: 양
+Field: amount	영역: 양
 The share of the map	맵의 비율
-Field: size	지점: 크기
-Field: edges	지점: 가장자리
+Field: size	영역: 크기
+Field: edges	영역: 가장자리
 Edges: smooth to rough	가장자리: 부드러움에서 거칠음으로
-Add field	지점 추가
-A new field: a terrain in shapes of one size	새 지점: 같은 크기의 모양으로 된 지형
+Add field	영역 추가
+A new field: a terrain in shapes of one size	새 영역: 같은 크기의 모양으로 된 지형
 Stop the remix. Its tiles so far stay in the preview.	리믹스를 중지합니다. 지금까지의 타일은 미리 보기에 남습니다.
 Zoom out	축소
 Zoom in (or the wheel; drag the map to move it)	확대 (또는 휠; 맵을 끌면 이동)
-The share of the map that each field asks for. The rest is the ground.	각 지점이 요청하는 맵의 비율. 나머지는 지면입니다.
+The share of the map that each field asks for. The rest is the ground.	각 영역이 요청하는 맵의 비율. 나머지는 지면입니다.
 Amount	양
 Edges	가장자리
 The project file	프로젝트 파일
@@ -8887,3 +8887,4 @@ The file is too large.	파일이 너무 큽니다.
 The image is too large.	이미지가 너무 큽니다.
 Use a PNG, JPEG, BMP or GIF file.	PNG, JPEG, BMP 또는 GIF 파일을 사용하세요.
 The transparency of the selected image	선택한 이미지의 투명도
+Color order	색 순서

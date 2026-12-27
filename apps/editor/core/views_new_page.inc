@@ -197,7 +197,7 @@ const Step kImageMake[] = {{L"Isometric terrain", 0, L"Water, ground and high gr
                            {L"Tiles", 1, L"Each tile is the tileset's tile with the nearest colors: no edges, no isometric terrain"}};
 const Step kImageMatch[] = {{L"Colors", 0, L"The tiles nearest to the image's colors"},
                             {L"Light and saturation", 1, L"The tiles as light and as gray or colorful as the image, in any hue"}};
-const Step kImageRules[] = {{L"Own colors", 4, L"The image's three main color groups are water, ground and high ground (Order: which is which)"},
+const Step kImageRules[] = {{L"Own colors", 4, L"The image's three main color groups are water, ground and high ground (Color order: which is which)"},
                             {L"Map", 0, L"Blue is water, white and light gray are high ground, the rest is ground"},
                             {L"Satellite", 1, L"Blue is water, green is ground; brown, gray and white are high ground"},
                             {L"Heat map", 2, L"Cold colors (blue, violet) are water, green is ground, warm colors (yellow, red) are high ground"},

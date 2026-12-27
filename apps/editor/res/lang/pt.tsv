@@ -5172,8 +5172,8 @@ Each tile is the tileset's tile with the nearest colors: no edges, no isometric 
 The tiles nearest to the image's colors	Os blocos mais próximos às cores da imagem
 Light and saturation	Luz e saturação
 The tiles as light and as gray or colorful as the image, in any hue	Os blocos tão claros e tão cinzas ou coloridos quanto a imagem, em qualquer matiz
-Own colors	Cores próprias
-The image's three main color groups are water, ground and high ground (Order: which is which)	Os três grupos principais de cor da imagem são água, chão e terreno alto (Ordem: qual é qual)
+Own colors	Cores da imagem
+The image's three main color groups are water, ground and high ground (Color order: which is which)	Os três grupos principais de cor da imagem são água, chão e terreno alto (Ordem das cores: qual é qual)
 Blue is water, white and light gray are high ground, the rest is ground	Azul é água, branco e cinza claro são terreno alto, o resto é chão
 Satellite	Satélite
 Blue is water, green is ground; brown, gray and white are high ground	Azul é água, verde é chão; marrom, cinza e branco são terreno alto
@@ -5257,7 +5257,7 @@ Start locations and bases with minerals and geysers, on open ground of the terra
 The start locations of the map: 2 to 8	Os locais iniciais do mapa: de 2 a 8
 Expansions	Expansões
 Bases with no start location, for each player. The first is near the start location.	Bases sem local inicial, para cada jogador. A primeira fica perto do local inicial.
-Main minerals	Minerais principais
+Main minerals	Minerais da base principal
 Expansion minerals	Minerais de expansão
 The size of the high ground's shapes and of the water	O tamanho das formas do terreno alto e da água
 How uneven the edges of the high ground and of the coast are	O quão irregulares são as bordas do terreno alto e da costa
@@ -8887,3 +8887,4 @@ The file is too large.	O arquivo é grande demais.
 The image is too large.	A imagem é grande demais.
 Use a PNG, JPEG, BMP or GIF file.	Use um arquivo PNG, JPEG, BMP ou GIF.
 The transparency of the selected image	A transparência da imagem selecionada
+Color order	Ordem das cores
