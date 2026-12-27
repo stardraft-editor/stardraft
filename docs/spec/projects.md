@@ -225,20 +225,20 @@ itself stays a classic map. Modders use the same Build for their own .dat edits.
   output folder and the target. It makes a folder with the campaign's name in the location, with `campaign.json` and the
   folder "source". A folder that has a `campaign.json` is refused, and the form keeps its values after an error.
 - PRJ-91: The campaign window changes the file at once: Add map (the open map or a file; also map files dropped on the window),
-  Move earlier, Move later (the order only), Rename, Take out of the campaign (also Delete, and a card dragged onto the
-  panel at the right). Take out keeps the map's file, and the
+  Move earlier, Move later (the order only), Rename, Remove from campaign (also Delete, and a card dragged onto the
+  panel at the right). This keeps the map's file, and the
   maps that led to the map lead to its next map (a map with branches: the links stay). When the map sets scenario
   outcomes, a question comes first, because they go with it.
 - PRJ-123: A card dragged onto a line, or to the side of a card, moves the map there (CLI `campaign-apply` `place_map`): the
   maps that led to it lead to its next map, and the maps around its new place lead to it and from it, each with the
-  triggers and the values that they have. A map with more than one next map does not move, and a text at the mouse says so.
+  triggers and the values that they have. A map with more than one next map does not move, and a text at the pointer says so.
   All the changes are tried before a map is saved. A card dragged onto the middle of another card opens Copy settings
   with that map ticked. Esc stops a drag. The cards of Copies do not move.
 - PRJ-114: Rename gives the selected map's file a new name and changes the Set next scenario texts that name it in all
   the campaign's maps. When a map of the campaign in any tab has unsaved changes, Rename, Remove scenario outcome, a link,
-  Add next map, a moved map, Copy settings to other maps and the builds do nothing and name that map.
+  Add next map, a moved map, Copy settings and the builds do nothing and name that map.
 - PRJ-92: Open opens the selected map in a tab. The maps of a campaign are classic maps, not projects.
-- PRJ-93: Copy settings to other maps puts parts of the selected map into the maps of the campaign that the form's check boxes
+- PRJ-93: Copy settings puts parts of the selected map into the maps of the campaign that the form's check boxes
   give (CLI `campaign-apply` `copy_parts`): the unit, upgrade and technology settings, the unit names, the players and
   forces, the switch names, the title and description, the locations (not Anywhere), and the terrain (maps of the same
   size). Each part takes the place of the same part. A map that is open in a tab gets one undo step and is saved; any
@@ -260,10 +260,10 @@ itself stays a classic map. Modders use the same Build for their own .dat edits.
   outcome, only the triggers that set that value or have it in a condition change; any other is split: one trigger for
   the value, and the trigger as it was for the values under it and over it. The + of a card dragged onto another card
   links the two. Remove link takes the Set next scenario actions for that map out.
-- PRJ-122: Under the chart, a table has a row for each scenario outcome and a column for each map: Sets, Not set yet (its map
+- PRJ-122: Under the chart, a table has a row for each scenario outcome and a column for each map: Sets, Not set (its map
   has no trigger that sets it), Reads, and a line where the value goes through a map. Add is for the selected map, Edit
   and Remove for the selected row. The second tab has the results of the checks.
-- PRJ-94: One campaign is open at a time. File > Campaign > Show the campaign shows it, or else the last one. A map whose
+- PRJ-94: One campaign is open at a time. File > Campaign > Show campaign shows it, or else the last one. A map whose
   folder, or the folder above it, has a campaign with that map opens the campaign with it (no window shows). File > Open,
   and a drop on the window, open a `campaign.json` too.
 - PRJ-105: A campaign has one target: StarCraft: Remastered (the default value) or Classic (the 1.16.1 game and

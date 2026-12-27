@@ -8151,7 +8151,7 @@ CHECKS.update({
     "dialog-campaign-copies": lambda o: None if "campaign flow: 0 links, 2 copies" in o else "the flow of the maps is wrong",
     "dialog-campaign-check": lambda o: (None if "campaign check: 0 stop the build, 2 warnings" in o and "warning: Mission 1 has no next map" in o
                                         and 'warning: No map reads the scenario outcome "Weapon"' in o else "the checks did not give the two warnings"),
-    "dialog-campaign-check-missing": lambda o: (None if "campaign check: 1 stop the build, 0 warnings" in o and "stops: Could not open Mission 3. The file is not there" in o
+    "dialog-campaign-check-missing": lambda o: (None if "campaign check: 1 stop the build, 0 warnings" in o and "stops: Could not open Mission 3. The file does not exist" in o
                                                 else "the check of a missing map did not stop"),
 })
 

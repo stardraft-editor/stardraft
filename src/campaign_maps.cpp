@@ -74,7 +74,7 @@ bool campaignPartFromName(const std::string& name, CampaignParts& p) {
 }
 
 bool copyCampaignParts(Editor& to, const Editor& from, const CampaignParts& parts, std::string& error) {
-    if (from.isProtectedMap()) return error = "The map is protected: its settings cannot be copied", false;
+    if (from.isProtectedMap()) return error = "The settings of a protected map cannot be copied", false;
     return asOneStep(to, error, [&](Editor& work) {
         if (parts.terrain && !work.copyTerrain(from.chk(), error)) return false;
         if (parts.settings && !work.copyMapData(from.chk(), error)) return false;
@@ -133,9 +133,9 @@ bool linkCampaignMap(Editor& ed, const Campaign& c, int from, int to, int decisi
     if (ed.isProtectedMap()) return error = "The map is protected", false;
     const CampaignDecision* d = nullptr;
     if (decision >= 0) {
-        if (size_t(decision) >= c.decisions.size()) return error = "The campaign has no such scenario outcome", false;
+        if (size_t(decision) >= c.decisions.size()) return error = "The campaign does not have this scenario outcome", false;
         d = &c.decisions[size_t(decision)];
-        if (value < 0 || size_t(value) >= d->outcomes.size()) return error = "The scenario outcome \"" + d->name + "\" has no such value", false;
+        if (value < 0 || size_t(value) >= d->outcomes.size()) return error = "The scenario outcome \"" + d->name + "\" does not have this value", false;
         if (const int m = c.mapIndex(d->map); m < 0 || m > from) return error = "The scenario outcome \"" + d->name + "\" is set after this map", false;
     }
     const std::string next = c.nextMapText(to, {});
@@ -191,7 +191,7 @@ bool linkCampaignMap(Editor& ed, const Campaign& c, int from, int to, int decisi
         if (*can.begin() < value) part(kAtMost, value, false);
         if (*can.rbegin() > value) part(kAtLeast, value + 2, false);
     }
-    if (full) return error = "A trigger that ends the map has no room for one more condition or action", false;
+    if (full) return error = "A trigger that ends the map is full. A trigger has at most 16 conditions and 64 actions", false;
     if (!any) return error = "No trigger that ends the map has this value of \"" + d->name + "\"", false;
     t.triggers = std::move(made);
     ed.setClassicTriggers(t, &strings);
@@ -214,7 +214,7 @@ int unlinkCampaignMap(Editor& ed, const Campaign& c, int, int to) {
 bool planCampaignMove(const Campaign& c, const CampaignFlow& flow, int map, int from, int to, CampaignMove& plan, std::string& error) {
     const int n = int(c.maps.size());
     plan = {};
-    if (map < 0 || map >= n || from >= n || to >= n || from == map || to == map) return error = "The map has no such place", false;
+    if (map < 0 || map >= n || from >= n || to >= n || from == map || to == map) return error = "The map cannot move there", false;
     std::vector<std::vector<std::pair<int, int>>> ways(size_t(n), std::vector<std::pair<int, int>>{});
     for (const CampaignLink& l : flow.links) {
         auto& w = ways[size_t(l.from)];
@@ -326,14 +326,14 @@ bool newCampaignMap(Campaign& c, const GameData& data, const Editor& like, int f
                     std::string& error) {
     if (name.empty() || name.find_first_of("\\/:*?\"<>|") != std::string::npos || name.back() == '.' || name.back() == ' ' ||
         std::any_of(name.begin(), name.end(), [](char ch) { return static_cast<unsigned char>(ch) < 32; }))
-        return error = "\"" + name + "\" is not a file name", false;
-    if (like.isProtectedMap()) return error = "The map is protected: a new map cannot be made from it", false;
+        return error = "\"" + name + "\" has a character that a file name cannot have", false;
+    if (like.isProtectedMap()) return error = "A new map cannot use the settings of a protected map", false;
     for (size_t k = 0; k < c.maps.size(); ++k)
-        if (lower(text::ofPath(c.mapFile(k).stem())) == lower(name)) return error = "The campaign has a map \"" + name + "\" already", false;
+        if (lower(text::ofPath(c.mapFile(k).stem())) == lower(name)) return error = "The campaign already has a map \"" + name + "\"", false;
     const fs::path dir = from >= 0 && size_t(from) < c.maps.size() ? c.mapFile(size_t(from)).parent_path() : c.sourceFolder();
     const fs::path file = dir / fs::u8path(name + ".scx");
     std::error_code ec;
-    if (fs::exists(file, ec)) return error = "The folder has a file \"" + name + ".scx\" already", false;
+    if (fs::exists(file, ec)) return error = "The folder already has a file \"" + name + ".scx\"", false;
 
     Editor ed(data);
     if (copy) {
@@ -356,7 +356,7 @@ bool newCampaignMap(Campaign& c, const GameData& data, const Editor& like, int f
     }
     if (!ed.save(file, error)) return false;
     Campaign now = c;
-    if (!now.add(file)) return error = "The map is in the campaign already", false;
+    if (!now.add(file)) return error = "The map is already in the campaign", false;
     const fs::path added = now.maps.back();
     now.maps.pop_back();
     now.maps.insert(now.maps.begin() + std::clamp(at, 0, int(now.maps.size())), added);

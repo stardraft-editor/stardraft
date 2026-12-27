@@ -1334,7 +1334,6 @@ Classic project	Projet classique
 EUD project	Projet EUD
 Campaign project	Projet de campagne
 Mod project	Projet de mod
-All the maps of your campaign in one place. What the player does in one map can change the maps after it.	Toutes les cartes de votre campagne au même endroit. Ce que le joueur fait sur une carte peut changer les cartes suivantes.
 Make mods with your own graphics and game files. Use your own MPQs and data files, for StarCraft 1.16.1 and Remastered.	Créez des mods avec vos propres graphismes et fichiers de jeu. Utilisez vos propres MPQ et fichiers de données, pour StarCraft 1.16.1 et Remastered.
 Land scale	Échelle des terres
 Coastline	Côtes
@@ -2359,17 +2358,15 @@ After the terrain, put doodads where they fit the terrain	Après le terrain, pla
 &Campaign	&Campagne
 &New campaign…	&Nouvelle campagne…
 &Open campaign…	&Ouvrir une campagne…
-&Show the campaign	&Afficher la campagne
+&Show campaign	&Afficher la campagne
 Add open map	Ajouter la carte ouverte
 Add map…	Ajouter une carte…
 Move up	Monter
 Move down	Descendre
-Take out	Retirer
 Copy its data into the open map	Copier ses données dans la carte ouverte
 Copy its terrain into the open map	Copier son terrain dans la carte ouverte
 No maps yet: add the open map, or a map file	Aucune carte pour l'instant: ajoutez la carte ouverte ou un fichier de carte
 Select or make a folder for the campaign	Sélectionnez ou créez un dossier pour la campagne
-Select campaign's folder	Sélectionnez le dossier de la campagne
 Add scenario outcome…	Ajouter un résultat de scénario…
 Add scenario outcome	Ajouter un résultat de scénario
 Remove scenario outcome	Supprimer le résultat de scénario
@@ -2379,48 +2376,83 @@ Select output folder	Sélectionnez le dossier de sortie
 Check campaign	Vérifier la campagne
 Checking the campaign…	Vérification de la campagne…
 Build campaign	Compiler la campagne
-{1} sets scenario outcomes. They go out of the campaign with it.	{1} fixe des issues du scénario. Elles sont retirées de la campagne avec elle.
-Copy settings to other maps…	Copier les réglages vers d'autres cartes…
+{1}: {2}	{1} : {2}
+Not set	Non fixé
+Could not change {1}. 	Impossible de modifier {1}. 
+Built {1} maps	{1} cartes compilées
+Built 1 map	1 carte compilée
+Copied the settings to 1 map	Réglages copiés vers 1 carte
+Found {1} problems	{1} problèmes trouvés
+Found 1 problem	1 problème trouvé
+Settings	Réglages
+Settings to copy	À copier
+Keep all maps of your campaign in one place. Player choices in one map can change later maps.	Toutes les cartes de votre campagne au même endroit. Les choix du joueur dans une carte peuvent changer les cartes suivantes.
+Values set by triggers	Valeurs fixées par les déclencheurs
+the values set by triggers	les valeurs fixées par les déclencheurs
+A later map reads the value	Une carte suivante lit la valeur
+Triggers in this map read the value	Des déclencheurs de cette carte lisent la valeur
+No trigger in this map sets the value	Aucun déclencheur de cette carte ne fixe la valeur
+Triggers in this map set the value	Des déclencheurs de cette carte fixent la valeur
+Add the next map, or drag onto a map to link it	Ajouter la carte suivante, ou faire glisser sur une carte pour la lier
+The campaign needs a location and a name without \\ / : * ? " < > |	La campagne a besoin d'un emplacement et d'un nom sans \\ / : * ? " < > |
+Remove {1} from the campaign? This also removes its scenario outcomes.	Retirer {1} de la campagne ? Ses issues du scénario sont aussi retirées.
+Add map file	Ajouter un fichier de carte
+The map is already in the campaign	La carte est déjà dans la campagne
+Renamed the map to {1}	Carte renommée en {1}
+Could not change the counter. Triggers in the maps use it. Remove those conditions and actions first.	Impossible de modifier le compteur. Des déclencheurs des cartes l'utilisent. Supprimez d'abord ces conditions et actions.
+Give each value a name. Only the last rows can be empty.	Donnez un nom à chaque valeur. Seules les dernières lignes peuvent être vides.
+{1} has unsaved changes. Save the map, then try again.	{1} a des modifications non enregistrées. Enregistrez la carte, puis réessayez.
+Copied the settings to {1} maps	Réglages copiés vers {1} cartes
+Removed the link from {1}	Lien depuis {1} supprimé
+Linked {1} to the next map	{1} liée à la carte suivante
+Linked {1}. A new trigger gives Victory when the opponents have no buildings.	{1} liée. Un nouveau déclencheur donne la victoire quand les adversaires n'ont aucun bâtiment.
+Moved {1} and updated the links	{1} déplacée et liens mis à jour
+{1} has branches. Remove them first.	{1} a des branches. Supprimez-les d'abord.
+{1} has branches. Drop the map on a branch.	{1} a des branches. Déposez la carte sur une branche.
+Drop here to remove the map from the campaign. The file is not deleted.	Déposez ici pour retirer la carte de la campagne. Le fichier n'est pas supprimé.
+Drag a map to move it. Drag its + onto another map to link them.	Faites glisser une carte pour la déplacer. Faites glisser son + sur une autre carte pour les lier.
+The campaign has no map "{1}"	La campagne n'a pas de carte "{1}"
+Unknown next map	Carte suivante inconnue
+Link to itself	Lien vers elle-même
+Did not add {1}. A campaign has only maps (.scx, .scm).	{1} n'a pas été ajouté. Une campagne ne contient que des cartes (.scx, .scm).
+Found no problems	Aucun problème trouvé
+No scenario outcomes	Aucune issue du scénario
+No maps. Drop map files here.	Aucune carte. Déposez des fichiers de carte ici.
+Maps that the build writes, one for each combination of values	Cartes écrites à la compilation, une par combinaison de valeurs
+Maps of the campaign and the links between them	Cartes de la campagne et leurs liens
+Error: 	Erreur : 
+These settings replace the same settings in the selected maps. The maps are saved. Terrain needs maps of the same size.	Ces réglages remplacent les mêmes réglages dans les cartes sélectionnées. Les cartes sont enregistrées. Le terrain demande des cartes de même taille.
+The Victory triggers in {1} get the new next map. If there are none, a new trigger gives Victory when the opponents have no buildings.	Les déclencheurs de victoire de {1} reçoivent la nouvelle carte suivante. S'il n'y en a pas, un nouveau déclencheur donne la victoire quand les adversaires n'ont aucun bâtiment.
+{1} already has a next map. "Always" replaces it. A value adds a branch for that value only.	{1} a déjà une carte suivante. "Toujours" la remplace. Une valeur ajoute une branche pour cette valeur seulement.
+Triggers in {1} set the value, and later maps read it. Enter 2 to 8 values. The game stores the value as deaths of the counter unit: 1 for A, 2 for B.	Les déclencheurs de {1} fixent la valeur et les cartes suivantes la lisent. Entrez 2 à 8 valeurs. Le jeu enregistre la valeur en morts de l'unité du compteur : 1 pour A, 2 pour B.
+Counter player	Joueur du compteur
+Counter unit	Unité du compteur
+The campaign gets its own folder in the location. Put your maps in its "source" folder. Build campaign writes the finished maps to the output folder.	La campagne reçoit son propre dossier à cet emplacement. Placez vos cartes dans son dossier "source". "Compiler la campagne" écrit les cartes finies dans le dossier de sortie.
+Select campaign folder	Sélectionner le dossier de la campagne
+Remove from campaign	Retirer de la campagne
+Copy settings…	Copier les réglages…
 Show output folder	Afficher le dossier de sortie
 Build one copy…	Compiler une copie…
-Take out of the campaign	Retirer de la campagne
 Edit scenario outcome…	Modifier l'issue du scénario…
-No maps yet: drop map files here	Pas encore de carte : déposez des fichiers de carte ici
-Did not add {1}: a campaign has only maps (.scx, .scm)	{1} n'a pas été ajouté : une campagne ne contient que des cartes (.scx, .scm)
-Select a map to see its commands. Drag a map to move it. Drag its + onto another map to go there.	Sélectionnez une carte pour voir ses commandes. Faites glisser une carte pour la déplacer. Faites glisser son + sur une autre carte pour y aller.
-Drop here to take the map out. The file stays.	Déposez ici pour retirer la carte. Le fichier reste.
 Add map file…	Ajouter un fichier de carte…
-{1} has branches: drop the map on one of them	{1} a des branches : déposez la carte sur l'une d'elles
-{1} has branches: remove their links first	{1} a des branches : supprimez d'abord leurs liens
 Copy settings to {1}	Copier les réglages vers {1}
 Between {1} and {2}	Entre {1} et {2}
 Before {1}	Avant {1}
 After {1}	Après {1}
 Move map	Déplacer la carte
-Moved {1}. The maps around it go to it and from it.	{1} déplacée. Les cartes autour y mènent et en partent.
 Units, upgrades, technologies	Unités, améliorations, technologies
 Switch names	Noms des interrupteurs
-When {1} is {2}	Quand {1} est {2}
 New map, {1}	Nouvelle carte, {1}
 Copy of {1}	Copie de {1}
 Map file…	Fichier de carte…
-Go there	Y aller
 Copy settings	Copier les réglages
-{1} has a next map now. Always replaces it. A value makes a branch, and the other values go on as now.	{1} a déjà une carte suivante. « Toujours » la remplace. Une valeur crée une branche, et les autres valeurs restent comme maintenant.
-The Victory triggers of {1} then go to the next map. A map with no Victory trigger gets one: the opponents have no buildings.	Les déclencheurs de victoire de {1} mènent alors à la carte suivante. Une carte sans déclencheur de victoire en reçoit un : les adversaires n'ont aucun bâtiment.
 After a victory in {1}, the game goes to {2}.	Après une victoire dans {1}, le jeu passe à {2}.
-Each part takes the place of the same part in the maps that you select. Terrain needs maps of the same size. The maps are saved.	Chaque partie remplace la même partie dans les cartes sélectionnées. Le terrain demande des cartes de même taille. Les cartes sont enregistrées.
 Add next map…	Ajouter la carte suivante…
 Copy to other maps…	Copier vers d'autres cartes…
 Move earlier	Avancer
 Move later	Reculer
 Remove link	Supprimer le lien
-Each map of the campaign	Chaque carte de la campagne
-Each map that the build writes, one for each combination of the values	Chaque carte écrite à la compilation, une par combinaison de valeurs
-The map does not open	La carte ne s'ouvre pas
 Back to {1}	Retour à {1}
-Wrong next map	Carte suivante incorrecte
-{1} is not a map of the campaign	{1} n'est pas une carte de la campagne
 No next map	Pas de carte suivante
 Sets {1}	Fixe {1}
 Checks ({1})	Vérifications ({1})
@@ -2428,57 +2460,28 @@ Link	Lien
 When	Quand
 No map selected	Aucune carte sélectionnée
 Select a map to see its commands. Drag the + of a map onto another map to go there.	Sélectionnez une carte pour voir ses commandes. Faites glisser le + d'une carte sur une autre pour y aller.
-None: the campaign ends here	Aucune : la campagne se termine ici
 Sets	Fixe
 Reads	Lit
-Copies in the build	Copies à la compilation
-{1} has a new Victory trigger: the opponents have no buildings. Change it in Classic triggers.	{1} a un nouveau déclencheur de victoire : les adversaires n'ont aucun bâtiment. Modifiez-le dans les déclencheurs classiques.
-{1} goes to the next map after a victory	{1} passe à la carte suivante après une victoire
 Add next map	Ajouter la carte suivante
 Link maps	Lier des cartes
-{1} has one next map less	{1} a une carte suivante de moins
-Copy from {1}	Copier depuis {1}
-Copied to {1} maps	Cartes modifiées : {1}
-Add the next map. Drag it to a map to go there.	Ajouter la carte suivante. Glissez-le sur une carte pour y aller.
-The triggers of this map set the value	Les déclencheurs de cette carte fixent la valeur
-No trigger of this map sets the value yet. Add the action Set scenario outcome in Classic triggers.	Aucun déclencheur de cette carte ne fixe encore la valeur. Ajoutez dans les déclencheurs classiques l'action qui fixe le résultat de scénario.
-The triggers of this map read the value	Les déclencheurs de cette carte lisent la valeur
-The value goes through this map to a map after it	La valeur passe par cette carte vers une carte suivante
-Not set yet	Pas encore fixé
-Goes to itself	Mène à elle-même
-To maps	Vers les cartes
 From map	De la carte
 To map	Vers la carte
 My campaign	Ma campagne
-Select folder for the campaign	Sélectionner le dossier de la campagne
 Output folder	Dossier de sortie
-output, in the campaign's folder	output, dans le dossier de la campagne
-The campaign gets a new folder with its name in the location. Put your maps in its folder "source". Build campaign writes the maps to play into the output folder.	La campagne reçoit un nouveau dossier à son nom dans l'emplacement. Placez vos cartes dans le dossier « source ». La compilation écrit les cartes à jouer dans le dossier de sortie.
 Value {1}	Valeur {1}
-Counter: deaths of	Compteur : morts
-Counter: player	Compteur : joueur
-The triggers of {1} set the scenario outcome. The maps after it read it. It has 2 to 8 values. The game keeps the value as a number of deaths: 1 for A, 2 for B.	Les triggers de {1} fixent le résultat de scénario. Les cartes suivantes le lisent. Il a de 2 à 8 valeurs. Le jeu garde la valeur comme un nombre de morts : 1 pour A, 2 pour B.
 Edit…	Modifier…
 Output folder…	Dossier de sortie…
 Show output	Voir la sortie
 Build one…	Compiler une…
 {1} copies	{1} copies
-No scenario outcomes: select the map that sets one, then Add scenario outcome	Aucun résultat de scénario : sélectionnez la carte qui en fixe un, puis ajoutez-le
-{1} has changes that are not saved. Save it, then do this again.	{1} a des modifications non enregistrées. Enregistrez-la, puis recommencez.
-A value between two others has no name	Une valeur entre deux autres n'a pas de nom
 Edit scenario outcome	Modifier le résultat de scénario
-The triggers of the maps use the counter. Remove those rows first, or keep the counter.	Les triggers des cartes utilisent le compteur. Supprimez d'abord ces lignes, ou gardez le compteur.
 Rename map	Renommer la carte
-Renamed to {1}	Renommée en {1}
 Build one copy	Compiler une copie
 Built {1}	{1} compilée
-The name must be a folder's name, and the campaign needs a location	Le nom doit être un nom de dossier, et la campagne a besoin d'un emplacement
 The scenario outcome {1} is {2}.	Le résultat de scénario {1} est {2}.
 Set the scenario outcome {1} to {2}.	Fixer le résultat de scénario {1} à {2}.
 Go to {1} after this map.	Aller à {1} après cette carte.
 Go to {1} with {2} after this map.	Aller à {1} avec {2} après cette carte.
-the values that the triggers set	les valeurs que les triggers fixent
-The values that the triggers set	Les valeurs que les triggers fixent
 Next map	Carte suivante
 Scenario outcome	Résultat de scénario
 Set scenario outcome {1}	Fixer le résultat de scénario {1}
@@ -2489,8 +2492,6 @@ Target	Cible
 Classic: 1.16.1 and Remastered	Classique: 1.16.1 et Remastered
 Checks	Vérifications
 Not checked yet	Pas encore vérifiée
-The checks found no problems	Les vérifications n'ont trouvé aucun problème
-Stops the build: 	Arrête la compilation: 
 Warning: 	Avertissement: 
 Import project	Importer un projet
 Imported:	Importé:
@@ -5039,8 +5040,6 @@ The music of the preview. The game plays the briefing music of the player's race
 Cantina	Cantina
 Campaign	Campagne
 Source maps in "	Cartes sources dans "
-The map is in the campaign already	La carte est déjà dans la campagne
-Add map to campaign	Ajouter la carte à la campagne
 New campaign	Nouvelle campagne
 Open campaign	Ouvrir la campagne
 Pasted, but with no unit properties: the map has 64 sets, and all are in use	Collé, mais sans propriétés d'unités: la carte a 64 ensembles, et tous sont utilisés

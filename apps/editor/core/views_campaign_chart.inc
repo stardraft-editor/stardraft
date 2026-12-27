@@ -214,7 +214,7 @@ public:
     bool hoverTip() const override { return true; }
     std::wstring tip(draw::Point p) override {
         if (dragged() >= 0) return {};
-        if (plusAt(p) >= 0) return tr(L"Add the next map. Drag it to a map to go there.");
+        if (plusAt(p) >= 0) return tr(L"Add the next map, or drag onto a map to link it");
         if (const int i = cardAt(p); i >= 0) return cards_[size_t(i)].tip;
         if (const int i = linkAt(p); i >= 0) return links_[size_t(i)].tip;
         return {};
@@ -326,7 +326,7 @@ private:
             for (size_t k = 1; k < line.size(); ++k) {
                 const float ax = line[k - 1].x, ay = line[k - 1].y, bx = line[k].x - ax, by = line[k].y - ay;
                 const float len = bx * bx + by * by, t = len > 0 ? std::clamp(((float(p.x) - ax) * bx + (float(p.y) - ay) * by) / len, 0.0f, 1.0f) : 0.0f;
-                if (const float far = std::hypot(float(p.x) - ax - t * bx, float(p.y) - ay - t * by); far < least) best = i, least = far;
+                if (const float away = std::hypot(float(p.x) - ax - t * bx, float(p.y) - ay - t * by); away < least) best = i, least = away;
             }
         }
         return best;
@@ -613,17 +613,17 @@ public:
         if (m < 0) return r.name + L": " + r.values;
         if (m >= int(r.cells.size())) return {};
         for (Cell cell : r.cells[size_t(m)]) {
-            if (cell == Cell::Sets) return tr(L"The triggers of this map set the value");
-            if (cell == Cell::SetHere) return tr(L"No trigger of this map sets the value yet. Add the action Set scenario outcome in Classic triggers.");
-            if (cell == Cell::Reads) return tr(L"The triggers of this map read the value");
-            if (cell == Cell::Carries) return tr(L"The value goes through this map to a map after it");
+            if (cell == Cell::Sets) return tr(L"Triggers in this map set the value");
+            if (cell == Cell::SetHere) return tr(L"No trigger in this map sets the value");
+            if (cell == Cell::Reads) return tr(L"Triggers in this map read the value");
+            if (cell == Cell::Carries) return tr(L"A later map reads the value");
         }
         return {};
     }
 
 private:
     static constexpr int kNameW = 240, kColW = 130, kHeadH = 26, kRowH = 42;  // (px at 100 %)
-    static std::wstring text(Cell cell) { return cell == Cell::Sets ? tr(L"Sets") : cell == Cell::Reads ? tr(L"Reads") : tr(L"Not set yet"); }
+    static std::wstring text(Cell cell) { return cell == Cell::Sets ? tr(L"Sets") : cell == Cell::Reads ? tr(L"Reads") : tr(L"Not set"); }
     void choose(int i) {
         if (i == row_) return;
         row_ = i, invalidate();

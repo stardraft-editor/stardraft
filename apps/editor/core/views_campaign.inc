@@ -205,10 +205,10 @@ struct CampaignNewForm {
     stardraft::kit::Dropdown* target;
     CampaignNewForm() {
         name = &view.text(tr(L"Name"), tr(L"My campaign"));
-        location = &view.text(tr(L"Location"), defaultProjectsFolder().make_preferred().wstring(), {}, tr(L"Select folder for the campaign"));
-        output = &view.text(tr(L"Output folder"), L"", tr(L"output, in the campaign's folder"), tr(L"Select output folder"));
+        location = &view.text(tr(L"Location"), defaultProjectsFolder().make_preferred().wstring(), {}, tr(L"Select campaign folder"));
+        output = &view.text(tr(L"Output folder"), L"", L"output", tr(L"Select output folder"));
         target = &view.pick(tr(L"Target"), campaignTargetItems(), 0);
-        view.note(tr(L"The campaign gets a new folder with its name in the location. Put your maps in its folder \"source\". Build campaign writes the maps to play into the output folder."), 2);
+        view.note(tr(L"The campaign gets its own folder in the location. Put your maps in its \"source\" folder. Build campaign writes the finished maps to the output folder."), 3);
     }
 };
 
@@ -228,10 +228,10 @@ struct CampaignDecisionForm {
         if (std::find(units.begin(), units.end(), d.unit) == units.end()) units.insert(units.begin(), d.unit);
         std::vector<stardraft::kit::DropdownItem> items, players;
         for (uint16_t u : units) items.push_back({campaignUnitName(u) + L" (" + std::to_wstring(u) + L")", -1, -1});
-        for (int p = 1; p <= 12; ++p) players.push_back({tr(L"Player ") + std::to_wstring(p), -1, -1});
-        unit = &view.pick(tr(L"Counter: deaths of"), std::move(items), int(std::find(units.begin(), units.end(), d.unit) - units.begin()));
-        player = &view.pick(tr(L"Counter: player"), std::move(players), d.player);
-        view.note(campaignText(tr(L"The triggers of {1} set the scenario outcome. The maps after it read it. It has 2 to 8 values. The game keeps the value as a number of deaths: 1 for A, 2 for B."), map), 3);
+        for (int p = 1; p <= 12; ++p) players.push_back({std::wstring(tr(L"Player")) + L" " + std::to_wstring(p), -1, -1});
+        unit = &view.pick(tr(L"Counter unit"), std::move(items), int(std::find(units.begin(), units.end(), d.unit) - units.begin()));
+        player = &view.pick(tr(L"Counter player"), std::move(players), d.player);
+        view.note(campaignText(tr(L"Triggers in {1} set the value, and later maps read it. Enter 2 to 8 values. The game stores the value as deaths of the counter unit: 1 for A, 2 for B."), map), 3);
     }
     // The form's decision. False: an empty outcome between two others.
     bool read(stardraft::CampaignDecision& d) const {
@@ -281,7 +281,7 @@ struct CampaignWhen {
             const stardraft::CampaignDecision& dec = gCampaign.decisions[d];
             if (const int m = gCampaign.mapIndex(dec.map); m < 0 || m > from) continue;
             for (size_t o = 0; o < dec.outcomes.size(); ++o) {
-                std::wstring text = campaignText(tr(L"When {1} is {2}"), widen(dec.name));
+                std::wstring text = campaignText(tr(L"{1}: {2}"), widen(dec.name));
                 if (const size_t at = text.find(L"{2}"); at != std::wstring::npos) text.replace(at, 3, widen(dec.outcomes[o]));
                 items.push_back({std::move(text), -1, -1}), values.push_back({int(d), int(o)});
             }
@@ -307,10 +307,10 @@ struct CampaignNextForm {
             if (i != from) items.push_back({campaignMapName(size_t(i)), int(UiIcon::Link), -1}), maps.push_back(i);
         what = &view.pick(tr(L"Next map"), std::move(items), 0);
         name = &view.text(tr(L"Name"), widen(stardraft::campaignNextName(gCampaign, from)));
-        whenList = &view.pick(tr(L"Go there"), when.items, 0);
-        parts = campaignPartChecks(view, tr(L"Copy settings"), 6, 4);
-        view.note(goes ? campaignText(tr(L"{1} has a next map now. Always replaces it. A value makes a branch, and the other values go on as now."), map)
-                       : campaignText(tr(L"The Victory triggers of {1} then go to the next map. A map with no Victory trigger gets one: the opponents have no buildings."), map),
+        whenList = &view.pick(tr(L"When"), when.items, 0);
+        parts = campaignPartChecks(view, tr(L"Settings to copy"), 6, 4);
+        view.note(goes ? campaignText(tr(L"{1} already has a next map. \"Always\" replaces it. A value adds a branch for that value only."), map)
+                       : campaignText(tr(L"The Victory triggers in {1} get the new next map. If there are none, a new trigger gives Victory when the opponents have no buildings."), map),
                   2);
         what->onChange = [this](int) { sync(); };
     }
@@ -329,10 +329,10 @@ struct CampaignLinkForm {
     stardraft::kit::Dropdown* whenList;
     // `goes`: the map goes to other maps now.
     CampaignLinkForm(int from, int to, bool goes) : when(from) {
-        whenList = &view.pick(tr(L"Go there"), when.items, 0);
+        whenList = &view.pick(tr(L"When"), when.items, 0);
         std::wstring text = campaignText(tr(L"After a victory in {1}, the game goes to {2}."), campaignMapName(size_t(from)));
         if (const size_t at = text.find(L"{2}"); at != std::wstring::npos) text.replace(at, 3, campaignMapName(size_t(to)));
-        if (goes) text += L" " + campaignText(tr(L"{1} has a next map now. Always replaces it. A value makes a branch, and the other values go on as now."), campaignMapName(size_t(from)));
+        if (goes) text += L" " + campaignText(tr(L"{1} already has a next map. \"Always\" replaces it. A value adds a branch for that value only."), campaignMapName(size_t(from)));
         view.note(text, goes ? 3 : 1);
     }
 };
@@ -343,14 +343,14 @@ struct CampaignCopyForm {
     std::vector<stardraft::kit::CheckBox*> parts, to;
     std::vector<int> maps;
     explicit CampaignCopyForm(int from, int only = -1) {
-        parts = campaignPartChecks(view, tr(L"Copy"), int(std::size(kCampaignParts)), 2);
+        parts = campaignPartChecks(view, tr(L"Settings"), int(std::size(kCampaignParts)), 2);
         std::vector<std::wstring> names;
         for (int i = 0; i < int(gCampaign.maps.size()); ++i)
             if (i != from) names.push_back(campaignMapName(size_t(i))), maps.push_back(i);
         std::vector<bool> ticks;
         for (int m : maps) ticks.push_back(only < 0 || m == only);
-        to = view.checks(tr(L"To maps"), names, ticks);
-        view.note(tr(L"Each part takes the place of the same part in the maps that you select. Terrain needs maps of the same size. The maps are saved."), 2);
+        to = view.checks(tr(L"Maps"), names, ticks);
+        view.note(tr(L"These settings replace the same settings in the selected maps. The maps are saved. Terrain needs maps of the same size."), 2);
     }
 };
 
@@ -364,10 +364,10 @@ public:
           build_(L"Build campaign", stardraft::kit::Tone::Primary, [this] { buildAll(); }),
           open_(stardraft::kit::IconGlyph::ofIcon(int(UiIcon::Open)), stardraft::kit::IconStyle::Boxed, L"Open map", [this] { openSelected(); }),
           next_(stardraft::kit::IconGlyph::ofIcon(int(UiIcon::Add)), stardraft::kit::IconStyle::Boxed, L"Add next map\x2026", [this] { addNext(selected()); }),
-          copy_(stardraft::kit::IconGlyph::ofIcon(int(UiIcon::Copy)), stardraft::kit::IconStyle::Boxed, L"Copy settings to other maps\x2026", [this] { copyTo(); }),
+          copy_(stardraft::kit::IconGlyph::ofIcon(int(UiIcon::Copy)), stardraft::kit::IconStyle::Boxed, L"Copy settings\x2026", [this] { copyTo(); }),
           rename_(stardraft::kit::IconGlyph::ofIcon(int(UiIcon::Rename)), stardraft::kit::IconStyle::Boxed, L"Rename\x2026", [this] { renameMap(); }),
           one_(stardraft::kit::IconGlyph::ofIcon(int(UiIcon::Build)), stardraft::kit::IconStyle::Boxed, L"Build one copy\x2026", [this] { buildOne(); }),
-          remove_(stardraft::kit::IconGlyph::ofIcon(int(UiIcon::Remove)), stardraft::kit::IconStyle::Boxed, L"Take out of the campaign", [this] { takeOut(); }),
+          remove_(stardraft::kit::IconGlyph::ofIcon(int(UiIcon::Remove)), stardraft::kit::IconStyle::Boxed, L"Remove from campaign", [this] { takeOut(); }),
           removeLink_(stardraft::kit::IconGlyph::ofIcon(int(UiIcon::Delete)), stardraft::kit::IconStyle::Boxed, L"Remove link", [this] { removeLink(); }),
           addDecision_(stardraft::kit::IconGlyph::ofIcon(int(UiIcon::Add)), stardraft::kit::IconStyle::Boxed, L"Add scenario outcome\x2026", [this] { addDecision(); }),
           editDecision_(stardraft::kit::IconGlyph::ofIcon(int(UiIcon::Edit)), stardraft::kit::IconStyle::Boxed, L"Edit scenario outcome\x2026", [this] { editDecision(); }),
@@ -378,15 +378,15 @@ public:
         target_.onChange = [this](int i) { setTarget(i == 1 ? stardraft::CampaignTarget::Classic : stardraft::CampaignTarget::Remastered); };
         checks_.label = [this](int i) {
             const auto& [stops, text] = results_[size_t(i)];
-            return (stops ? tr(L"Stops the build: ") : tr(L"Warning: ")) + text;
+            return (stops ? tr(L"Error: ") : tr(L"Warning: ")) + text;
         };
         checks_.setEmptyHint(L"Not checked yet");
-        mode_.setTabs({{tr(L"Maps"), -1, false, false, tr(L"Each map of the campaign")}, {tr(L"Copies"), -1, false, false, tr(L"Each map that the build writes, one for each combination of the values")}});
+        mode_.setTabs({{tr(L"Maps"), -1, false, false, tr(L"Maps of the campaign and the links between them")}, {tr(L"Copies"), -1, false, false, tr(L"Maps that the build writes, one for each combination of values")}});
         mode_.select(0), mode_.movable = false;
         mode_.onSelect = [this](int) { showFlow(), enable(); };
         below_.movable = false;
         below_.onSelect = [this](int) { showBelow(); };
-        chart_.emptyHint = tr(L"No maps yet: drop map files here");
+        chart_.emptyHint = tr(L"No maps. Drop map files here.");
         chart_.onSelect = [this] { showSelected(); };
         chart_.onOpen = [this](int) { openSelected(); };
         chart_.onNext = [this](int i) { addNext(mapOfCard(i)); };
@@ -400,7 +400,7 @@ public:
         chart_.onDrop = [this](int i, CampaignChart::Drop at) { dropped(i, at); };
         chart_.onDrag = [this] { showSelected(); };
         scroll_.setHorizontal(true), scroll_.setContent(&chart_);
-        table_.emptyHint = tr(L"No scenario outcomes: select the map that sets one, then Add scenario outcome");
+        table_.emptyHint = tr(L"No scenario outcomes");
         table_.onEdit = [this](int) { editDecision(); };
         table_.onSelect = [this] { enable(); };
         table_.onMap = [this](int m) { selectMap(m); };
@@ -432,7 +432,7 @@ public:
         setMessage(L"Checking the campaign\x2026");
         const bool ok = stardraft::checkCampaign(app.data, gCampaign, report, err);
         showResults(report, ok ? std::string() : err);
-        setMessage(results_.empty() ? std::wstring(L"The checks found no problems") : std::to_wstring(results_.size()) + (results_.size() == 1 ? L" result of the checks" : L" results of the checks"));
+        setMessage(results_.empty() ? tr(L"Found no problems") : results_.size() == 1 ? tr(L"Found 1 problem") : campaignText(tr(L"Found {1} problems"), std::to_wstring(results_.size())));
     }
     // The results of the checks as text (a snapshot prints them).
     std::vector<std::pair<bool, std::wstring>> results() const { return results_; }
@@ -465,7 +465,7 @@ public:
         std::wstring ext = f.extension().wstring();
         std::transform(ext.begin(), ext.end(), ext.begin(), ::towlower);
         if (!gCampaignOpen) return;
-        if (ext != L".scx" && ext != L".scm") return setMessage(campaignText(tr(L"Did not add {1}: a campaign has only maps (.scx, .scm)"), f.filename().wstring()));
+        if (ext != L".scx" && ext != L".scm") return setMessage(campaignText(tr(L"Did not add {1}. A campaign has only maps (.scx, .scm)."), f.filename().wstring()));
         addFile(f);
     }
     void repaint() {
@@ -579,7 +579,7 @@ private:
             card.file = gCampaign.mapFile(k);
             card.name = std::to_wstring(k + 1) + L". " + campaignMapName(k);
             card.missing = !m.error.empty(), card.plus = !card.missing;
-            card.note = card.missing ? tr(L"The map does not open") : sizeText(m);
+            card.note = card.missing ? tr(L"Could not open the map") : sizeText(m);
             card.tip = card.missing ? widen(m.error) : !m.title.empty() ? widen(m.title) : campaignMapName(k);
             if (copies) {
                 for (size_t d = 0; d < flow_.copies[i].outcomes.size(); ++d)
@@ -593,9 +593,9 @@ private:
                 for (const stardraft::CampaignLink& l : flow_.links) {
                     goes |= l.from == int(i);
                     if (l.from != int(i) || l.to > int(i)) continue;
-                    card.pills.push_back({l.to == int(i) ? tr(L"Goes to itself") : campaignText(tr(L"Back to {1}"), campaignMapName(size_t(l.to))), CampaignTone::Neutral});
+                    card.pills.push_back({l.to == int(i) ? tr(L"Link to itself") : campaignText(tr(L"Back to {1}"), campaignMapName(size_t(l.to))), CampaignTone::Neutral});
                 }
-                if (!m.lost.empty()) card.pills.push_back({tr(L"Wrong next map"), CampaignTone::Bad}), card.tip += L"\n" + campaignText(tr(L"{1} is not a map of the campaign"), widen(m.lost[0]));
+                if (!m.lost.empty()) card.pills.push_back({tr(L"Unknown next map"), CampaignTone::Bad}), card.tip += L"\n" + campaignText(tr(L"The campaign has no map \"{1}\""), widen(m.lost[0]));
                 else if (!goes && !card.missing && i + 1 < count) card.pills.push_back({tr(L"No next map"), CampaignTone::Warn});
                 for (int d : gCampaign.decisionsSetIn(int(i))) card.pills.push_back({campaignText(tr(L"Sets {1}"), widen(gCampaign.decisions[size_t(d)].name)), CampaignTone::Good});
                 if (m.copies > 1) card.pills.push_back({campaignText(tr(L"{1} copies"), std::to_wstring(m.copies)), CampaignTone::Neutral});
@@ -609,7 +609,7 @@ private:
             links.push_back({l.from, l.to, valueNames(l, false), from + L" \x2192 " + to + (values.empty() ? L"" : L"\n" + values)});
         }
         chart_.movable = !copies;
-        chart_.emptyHint = copies && !flow_.error.empty() ? widen(flow_.error) : tr(L"No maps yet: drop map files here");
+        chart_.emptyHint = copies && !flow_.error.empty() ? widen(flow_.error) : tr(L"No maps. Drop map files here.");
         chart_.set(std::move(cards), std::move(links));
         if (map >= 0 && mapOfCard(chart_.card()) != map) {
             chart_.select(-1);
@@ -715,7 +715,7 @@ private:
         const int i = selected();
         if (i < 0 || size_t(i) >= flow_.maps.size()) {
             title(tr(L"No map selected"));
-            return line(tr(L"Select a map to see its commands. Drag a map to move it. Drag its + onto another map to go there."), kDim);
+            return line(tr(L"Drag a map to move it. Drag its + onto another map to link them."), kDim);
         }
         const stardraft::CampaignFlowMap& m = flow_.maps[size_t(i)];
         title(campaignMapName(size_t(i)));
@@ -738,10 +738,10 @@ private:
             }
         for (int d : gCampaign.decisionsSetIn(i)) sets += (sets.empty() ? L"" : L", ") + widen(gCampaign.decisions[size_t(d)].name);
         for (int d : m.reads) reads += (reads.empty() ? L"" : L", ") + widen(gCampaign.decisions[size_t(d)].name);
-        group(tr(L"Next map"), next.empty() ? tr(L"None: the campaign ends here") : next);
+        group(tr(L"Next map"), next.empty() ? tr(L"None") : next);
         group(tr(L"Sets"), sets);
         group(tr(L"Reads"), reads);
-        group(tr(L"Copies in the build"), m.copies > 1 ? std::to_wstring(m.copies) : std::wstring());
+        group(tr(L"Copies"), m.copies > 1 ? std::to_wstring(m.copies) : std::wstring());
     }
     // While a map is dragged: the panel takes it out of the campaign.
     void paintOut(draw::Canvas& c) {
@@ -749,7 +749,7 @@ private:
         kitpaint::drawBox(c, panel_, on ? kSel : kPanel, on ? kAccentBright : kBorder);
         const int s = scale(32), x = (panel_.left + panel_.right - s) / 2, y = (panel_.top + panel_.bottom) / 2 - s;
         c.icon({x, y, x + s, y + s}, int(UiIcon::Remove), on ? kAccentBright : kDim, s);
-        c.text({panel_.left + scale(12), y + s + scale(8), panel_.right - scale(12), y + s + scale(60)}, tr(L"Drop here to take the map out. The file stays."), on ? kAccentBright : kDim,
+        c.text({panel_.left + scale(12), y + s + scale(8), panel_.right - scale(12), y + s + scale(60)}, tr(L"Drop here to remove the map from the campaign. The file is not deleted."), on ? kAccentBright : kDim,
                draw::kWrap | draw::kCenter);
     }
     draw::Point fromChart(draw::Point p) const {
@@ -772,10 +772,10 @@ private:
         line.separator = true;
         const auto of = [](const wchar_t* label, UiIcon icon, stardraft::kit::IconButton& b, const wchar_t* keys = L"") { return campaignItem(tr(label), icon, b.enabled(), b.onClick, keys); };
         shellPopupMenuAt(*this, fromChart(at),
-                         {of(L"Open map", UiIcon::Open, open_, L"Enter"), of(L"Add next map\x2026", UiIcon::Add, next_, L"Insert"), of(L"Copy settings to other maps\x2026", UiIcon::Copy, copy_),
+                         {of(L"Open map", UiIcon::Open, open_, L"Enter"), of(L"Add next map\x2026", UiIcon::Add, next_, L"Insert"), of(L"Copy settings\x2026", UiIcon::Copy, copy_),
                           of(L"Add scenario outcome\x2026", UiIcon::Flow, addDecision_), of(L"Rename\x2026", UiIcon::Rename, rename_), of(L"Build one copy\x2026", UiIcon::Build, one_), line,
                           campaignItem(tr(L"Move earlier"), UiIcon::Back, i > 0, [this] { move(-1); }, L"Alt+Left"), campaignItem(tr(L"Move later"), UiIcon::Forward, i + 1 < n, [this] { move(1); }, L"Alt+Right"), line,
-                          of(L"Take out of the campaign", UiIcon::Remove, remove_, L"Delete")},
+                          of(L"Remove from campaign", UiIcon::Remove, remove_, L"Delete")},
                          campaignMapName(size_t(i)), {});
     }
 
@@ -787,18 +787,18 @@ private:
         else if (at.kind == CampaignChart::Drop::Before) from = stardraft::kCampaignAllBefore, to = at.at;
         else {
             const std::vector<int> next = nextOfMap(from = at.at);
-            if (next.size() > 1) return why = campaignText(tr(L"{1} has branches: drop the map on one of them"), campaignMapName(size_t(from))), false;
+            if (next.size() > 1) return why = campaignText(tr(L"{1} has branches. Drop the map on a branch."), campaignMapName(size_t(from))), false;
             if (!next.empty() && next[0] == i) return plan = {}, true;
             if (!next.empty() && next[0] != from) to = next[0];
         }
         std::string err;
         if (stardraft::planCampaignMove(gCampaign, flow_, i, from, to, plan, err)) return true;
-        why = campaignText(tr(L"{1} has branches: remove their links first"), campaignMapName(size_t(i)));
+        why = campaignText(tr(L"{1} has branches. Remove them first."), campaignMapName(size_t(i)));
         return false;
     }
     std::pair<bool, std::wstring> dropText(int i, CampaignChart::Drop at) const {
         const std::wstring name = at.at >= 0 && at.kind != CampaignChart::Drop::Line ? campaignMapName(size_t(at.at)) : std::wstring();
-        if (at.kind == CampaignChart::Drop::Out) return {true, tr(L"Take out of the campaign")};
+        if (at.kind == CampaignChart::Drop::Out) return {true, tr(L"Remove from campaign")};
         if (at.kind == CampaignChart::Drop::Onto) return {true, campaignText(tr(L"Copy settings to {1}"), name)};
         stardraft::CampaignMove plan;
         std::wstring why;
@@ -821,7 +821,7 @@ private:
             if (!now) return false;
             Editor trial(shellState().data);
             std::string err;
-            if (!trial.openChk(now->chk(), err) || !stardraft::applyCampaignMoveStep(trial, gCampaign, step, err)) return shellErrorBox(campaignMapName(size_t(step.map)) + L": " + widen(err), title), false;
+            if (!trial.openChk(now->chk(), err) || !stardraft::applyCampaignMoveStep(trial, gCampaign, step, err)) return shellErrorBox(campaignText(tr(L"Could not change {1}. "), campaignMapName(size_t(step.map))) + widen(err), title), false;
         }
         for (const stardraft::CampaignMoveStep& step : plan.steps)
             if (!changeMap(step.map, title, [&](Editor& ed, std::string& err) { return stardraft::applyCampaignMoveStep(ed, gCampaign, step, err); })) return false;
@@ -839,7 +839,7 @@ private:
         stardraft::placeCampaignMap(gCampaign, i, plan.place);
         saved();
         selectMap(plan.place);
-        setMessage(campaignText(tr(L"Moved {1}. The maps around it go to it and from it."), name));
+        setMessage(campaignText(tr(L"Moved {1} and updated the links"), name));
     }
 
     // --- Changes of the maps -------------------------------------------------------------------------------------------
@@ -867,7 +867,7 @@ private:
             Editor ed(shellState().data);
             ok = ed.open(file, err) && change(ed, err) && ed.save(file, err);
         }
-        if (!ok) shellErrorBox(campaignMapName(size_t(i)) + L": " + widen(err), title);
+        if (!ok) shellErrorBox(campaignText(tr(L"Could not change {1}. "), campaignMapName(size_t(i))) + widen(err), title);
         return ok;
     }
     // Map i to read: its tab's, else its file in `own`. Null: a message said why.
@@ -889,7 +889,7 @@ private:
         bool made = false;
         if (!changeMap(from, title, [&](Editor& ed, std::string& err) { return stardraft::linkCampaignMap(ed, gCampaign, from, to, when.first, when.second, made, err); })) return false;
         clearResults();
-        setMessage(campaignText(made ? tr(L"{1} has a new Victory trigger: the opponents have no buildings. Change it in Classic triggers.") : tr(L"{1} goes to the next map after a victory"),
+        setMessage(campaignText(made ? tr(L"Linked {1}. A new trigger gives Victory when the opponents have no buildings.") : tr(L"Linked {1} to the next map"),
                                 campaignMapName(size_t(from))));
         return true;
     }
@@ -944,7 +944,7 @@ private:
         if (!l || !mapsSaved(title)) return;
         const int from = mapOfCard(l->from), to = mapOfCard(l->to);
         if (changeMap(from, title, [&](Editor& ed, std::string&) { return stardraft::unlinkCampaignMap(ed, gCampaign, from, to) > 0; }))
-            setMessage(campaignText(tr(L"{1} has one next map less"), campaignMapName(size_t(from))));
+            setMessage(campaignText(tr(L"Removed the link from {1}"), campaignMapName(size_t(from))));
         clearResults(), refresh();
         selectMap(from);
     }
@@ -952,7 +952,7 @@ private:
     // `only`: the one map that is ticked (-1: all).
     void copyTo(int only = -1) {
         const int i = selected();
-        const std::wstring title = campaignText(tr(L"Copy from {1}"), i < 0 ? std::wstring() : campaignMapName(size_t(i)));
+        const std::wstring title = tr(L"Copy settings");
         if (i < 0 || !mapsSaved(title)) return;
         CampaignCopyForm form(i, only);
         if (!shellRunCampaignForm(form.view, title, tr(L"Copy"), this)) return;
@@ -964,7 +964,7 @@ private:
         for (size_t k = 0; from && k < form.to.size(); ++k)
             if (form.to[k]->on() && changeMap(form.maps[k], title, [&](Editor& ed, std::string& err) { return stardraft::copyCampaignParts(ed, *from, parts, err); })) ++done;
         clearResults(), refresh();
-        setMessage(campaignText(tr(L"Copied to {1} maps"), std::to_wstring(done)));
+        if (done) setMessage(done == 1 ? tr(L"Copied the settings to 1 map") : campaignText(tr(L"Copied the settings to {1} maps"), std::to_wstring(done)));
     }
 
     // --- The commands ----------------------------------------------------------------------------------------------------
@@ -974,7 +974,7 @@ private:
         for (int i = 0; i < int(gDocs.size()); ++i) {
             const Editor* ed = gDocs[size_t(i)].page ? nullptr : docEditor(i);
             if (!ed || !docHasWork(i) || ed->path().empty() || gCampaign.mapIndex(ed->path()) < 0) continue;
-            shellErrorBox(campaignText(tr(L"{1} has changes that are not saved. Save it, then do this again."), ed->path().filename().wstring()), title);
+            shellErrorBox(campaignText(tr(L"{1} has unsaved changes. Save the map, then try again."), ed->path().filename().wstring()), title);
             return false;
         }
         return true;
@@ -992,7 +992,7 @@ private:
         if (!failed.empty()) results_.push_back({true, widen(failed)});
         for (const std::string& e : report.errors) results_.push_back({true, widen(e)});
         for (const std::string& w : report.warnings) results_.push_back({false, widen(w)});
-        checks_.setEmptyHint(L"The checks found no problems");
+        checks_.setEmptyHint(L"Found no problems");
         checks_.setCount(int(results_.size()));
         below_.select(1), showBelow();
     }
@@ -1019,7 +1019,7 @@ private:
         d = trial.decisions.back(), d.name.clear(), d.outcomes.clear();
         CampaignDecisionForm form(d, map.stem().wstring());
         while (shellRunCampaignForm(form.view, tr(L"Add scenario outcome"), tr(L"Add"), this)) {
-            if (!form.read(d)) err = narrow(tr(L"A value between two others has no name"));
+            if (!form.read(d)) err = narrow(tr(L"Give each value a name. Only the last rows can be empty."));
             else if (trial = gCampaign; trial.addDecision(d.name, map, d.outcomes, err) && trial.editDecision(trial.decisions.size() - 1, d, err)) {
                 gCampaign = trial;
                 saved();
@@ -1036,9 +1036,9 @@ private:
         CampaignDecisionForm form(d, d.map.stem().wstring());
         while (shellRunCampaignForm(form.view, tr(L"Edit scenario outcome"), tr(L"OK"), this)) {
             std::string err;
-            if (!form.read(d)) err = narrow(tr(L"A value between two others has no name"));
+            if (!form.read(d)) err = narrow(tr(L"Give each value a name. Only the last rows can be empty."));
             else if ((d.unit != gCampaign.decisions[size_t(i)].unit || d.player != gCampaign.decisions[size_t(i)].player) && counterUsed(i))
-                err = narrow(tr(L"The triggers of the maps use the counter. Remove those rows first, or keep the counter."));
+                err = narrow(tr(L"Could not change the counter. Triggers in the maps use it. Remove those conditions and actions first."));
             else if (gCampaign.editDecision(size_t(i), d, err)) return saved(), selectDecision(i);
             shellErrorBox(widen(err), tr(L"Edit scenario outcome"));
         }
@@ -1080,7 +1080,7 @@ private:
         if (!stardraft::renameCampaignMap(gCampaign, size_t(i), narrow(name), changed, err)) {
             shellErrorBox(widen(err), tr(L"Rename map"));
         } else if (!changed.empty()) {
-            setMessage(campaignText(tr(L"Renamed to {1}"), name));
+            setMessage(campaignText(tr(L"Renamed the map to {1}"), name));
             for (int k = 0; k < int(gDocs.size()); ++k) {  // (its tab: the file has another name now)
                 const Editor* ed = gDocs[size_t(k)].page ? nullptr : docEditor(k);
                 if (!ed || ed->path() != was) continue;
@@ -1141,7 +1141,7 @@ private:
             return;
         }
         if (only) return setMessage(campaignText(tr(L"Built {1}"), report.written[0].filename().wstring()));
-        setMessage(L"Built " + std::to_wstring(report.written.size()) + (report.written.size() == 1 ? L" map" : L" maps") + L" of the campaign");
+        setMessage(report.written.size() == 1 ? tr(L"Built 1 map") : campaignText(tr(L"Built {1} maps"), std::to_wstring(report.written.size())));
     }
     int selected() const {
         const int i = mapOfCard(chart_.card());
@@ -1156,13 +1156,13 @@ private:
     void addOpenMap() {
         const AppState& app = shellState();
         if (!app.ed || app.ed->path().empty()) return;
-        if (!gCampaign.add(app.ed->path())) return setMessage(L"The map is in the campaign already");
+        if (!gCampaign.add(app.ed->path())) return setMessage(L"The map is already in the campaign");
         saved();
         selectMap(int(gCampaign.maps.size()) - 1);
     }
     static std::filesystem::path pickMapFile() {
         ShellFilePick p;
-        p.title = L"Add map to campaign";
+        p.title = L"Add map file";
         p.filters = {{L"StarCraft maps (*.scx, *.scm)", L"*.scx;*.scm"}};
         p.initialDir = gCampaign.folder;
         return shellPickFile(p);
@@ -1171,7 +1171,7 @@ private:
         if (const std::filesystem::path f = pickMapFile(); !f.empty()) addFile(f);
     }
     void addFile(const std::filesystem::path& f) {
-        if (!gCampaign.add(f)) return setMessage(L"The map is in the campaign already");
+        if (!gCampaign.add(f)) return setMessage(L"The map is already in the campaign");
         saved();
         selectMap(int(gCampaign.maps.size()) - 1);
     }
@@ -1184,12 +1184,12 @@ private:
     }
     void takeOut() {
         const int i = selected();
-        const std::wstring title = tr(L"Take out of the campaign");
+        const std::wstring title = tr(L"Remove from campaign");
         if (i < 0 || !mapsSaved(title)) return;
         if (!gCampaign.decisionsSetIn(i).empty()) {  // (a question over this window)
             CampaignFormView form;
-            form.note(campaignText(tr(L"{1} sets scenario outcomes. They go out of the campaign with it."), campaignMapName(size_t(i))), 2);
-            if (!shellRunCampaignForm(form, title, tr(L"Take out"), this)) return;
+            form.note(campaignText(tr(L"Remove {1} from the campaign? This also removes its scenario outcomes."), campaignMapName(size_t(i))), 2);
+            if (!shellRunCampaignForm(form, title, tr(L"Remove"), this)) return;
         }
         // (what led to the map leads to its next map; a map with branches leaves its links as they are)
         stardraft::CampaignMove plan;
@@ -1228,7 +1228,7 @@ private:
 };
 CampaignView gCampaignView;
 
-// The campaign that opened: its window shows, and File > Campaign > Show the campaign opens it again in the next run.
+// The campaign that opened: its window shows, and File > Campaign > Show campaign opens it again in the next run.
 void campaignOpened(const stardraft::Campaign& c) {
     gCampaign = c, gCampaignOpen = true, gCampaignByMap = false;
     prefs::setText(L"LastCampaign", gCampaign.folder.wstring());
@@ -1243,7 +1243,7 @@ void campaignNew() {
         std::string err;
         const std::wstring name = form.name->text(), location = form.location->text();
         if (name.empty() || name.find_first_of(L"\\/:*?\"<>|") != std::wstring::npos || location.empty())
-            err = narrow(tr(L"The name must be a folder's name, and the campaign needs a location"));
+            err = narrow(tr(L"The campaign needs a location and a name without \\ / : * ? \" < > |"));
         else if (c.create(std::filesystem::path(location) / name, narrow(name), err, "source", std::filesystem::path(form.output->text()))) {
             c.target = form.target->value() == 1 ? stardraft::CampaignTarget::Classic : stardraft::CampaignTarget::Remastered;
             if (c.save(err)) return campaignOpened(c);
@@ -1259,10 +1259,10 @@ void campaignOpenAt(const std::filesystem::path& path) {
     campaignOpened(c);
 }
 void campaignOpen() {
-    const std::wstring dir = shellPickFolder(L"Select campaign's folder");
+    const std::wstring dir = shellPickFolder(L"Select campaign folder");
     if (!dir.empty()) campaignOpenAt(std::filesystem::path(dir));
 }
-// File > Campaign > Show the campaign: the open one, else the open map's, else the last one.
+// File > Campaign > Show campaign: the open one, else the open map's, else the last one.
 void campaignShow() {
     campaignHere();
     if (!gCampaignOpen) {
@@ -1317,7 +1317,7 @@ std::vector<CampaignPart> campaignRowParts(const ClassicAction& a, const std::st
     const std::wstring map = gCampaign.mapFile(size_t(j)).stem().wstring(), names = campaignOutcomeNames(letters);
     if (names.empty() && !letters.empty()) return {};  // (wrong letters: the game's row shows them)
     if (here.sets.empty()) return campaignSentence(tr(L"Go to {1} after this map."), map);
-    return campaignSentence(tr(L"Go to {1} with {2} after this map."), map, names.empty() ? std::wstring(tr(L"the values that the triggers set")) : names);
+    return campaignSentence(tr(L"Go to {1} with {2} after this map."), map, names.empty() ? std::wstring(tr(L"the values set by triggers")) : names);
 }
 
 // The decisions that the open map reads: set in a map before it, or in it.
@@ -1367,7 +1367,7 @@ void campaignChipClick(CtPageHost& h, int chip, const draw::View& from, draw::Re
                 for (int o = 0; o < int(gCampaign.decisions[size_t(d)].outcomes.size()) && more.size() < 200; ++o) more.push_back(row), more.back().push_back(o);
             all = std::move(more);
         }
-        item(tr(L"The values that the triggers set"), 0);
+        item(tr(L"Values set by triggers"), 0);
         int current = 0;
         for (size_t k = 0; k < all.size(); ++k) {
             std::string text;

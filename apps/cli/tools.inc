@@ -384,7 +384,7 @@ Json cmdCampaignApply(const Args& args, const std::function<const GameData&()>& 
                 const fs::path file = fs::absolute(upath(op.str("file")));
                 std::error_code ec;
                 if (!fs::is_regular_file(file, ec)) fail("no map file " + ustr(file));
-                if (!c.add(file)) fail("the map is in the campaign already");
+                if (!c.add(file)) fail("the map is already in the campaign");
             } else if (name == "set_name") {
                 c.name = textOf(op, "name");
             } else if (name == "set_target") {

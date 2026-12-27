@@ -325,7 +325,7 @@ commands `core/map_commands.inc`, the pages `sdl_map_pages.inc`, `sdl_briefing.i
 | Ground distances (start locations, bases) | none | Yes (`get distances`: from each start location to the others and to each group of resources, along the walkable ground) |
 | Simulate mining, combat (experimental) | tools | Part: `simulate-mining` (`--gas`, `--gas-workers 1..60`), `simulate-combat` (when built with STARDRAFT_SIMULATION) |
 | Campaign: new, open, show, add a map | File menu | Yes (`campaign-new`, `campaign`, `campaign-apply`: `add_map`, `move_map`, `remove_map`, `rename_map`, `set_name`, `set_output`, `set_target`, `add_decision`, `edit_decision`, `remove_decision`) |
-| Campaign: flow chart, Add next map, links, a moved map, Copy settings to other maps | Campaign window | Yes (`campaign`: `flow`; `campaign-apply`: `new_map`, `link_map`, `unlink_map`, `place_map`, `copy_parts`) |
+| Campaign: flow chart, Add next map, links, a moved map, Copy settings | Campaign window | Yes (`campaign`: `flow`; `campaign-apply`: `new_map`, `link_map`, `unlink_map`, `place_map`, `copy_parts`) |
 | Campaign: target, Check campaign, Build one, Build campaign | Campaign window | Yes (`campaign-apply` `set_target`; `campaign-build --check`; `campaign-build --map --outcomes`; `campaign-build`) |
 | EUD projects: new, open, import, make from map | File and Project menus | Yes (`project-new`, `project`, `import`); "make a project from a map": `project-new` copies the map |
 | Project scripts: add, link, remove, move, plugins, flags | Project page | Yes (`project-apply`) |
