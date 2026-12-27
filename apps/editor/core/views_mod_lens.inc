@@ -68,9 +68,8 @@ std::shared_ptr<const ModLens> modLensRead(const GameData& game, const fs::path&
     bool same = was && was->mod == now->mod && was->maps.size() == maps.size() && was->own == now->own;
     for (const auto& [map, own] : maps) {
         const std::string dir = map.substr(0, map.find_last_of('\\') + 1);
-        std::string beside[2] = {campaignPlace(files, dir + "briefing.ini"), campaignPlace(files, dir + "availability.ini")};
-        std::string key = own.empty() ? "game\n" : stampOf(own);
-        for (std::string& b : beside) key += files.has(b) ? stampOf(b) : (b.clear(), "\n");
+        const std::string beside = campaignPlace(files, dir + "briefing.ini");
+        const std::string key = (own.empty() ? "game\n" : stampOf(own)) + (files.has(beside) ? stampOf(beside) : "\n");
         const auto before = was ? was->maps.find(modFileLower(map)) : std::map<std::string, std::shared_ptr<const ModLens::Of>>::const_iterator{};
         const bool known = was && before != was->maps.end() && before->second->key == key;
         if (known && was->mod == now->mod) {
@@ -85,11 +84,9 @@ std::shared_ptr<const ModLens> modLensRead(const GameData& game, const fs::path&
             Bytes b;
             bool mod = false;
             std::string error;
-            MissionChoices rows[2] = {MissionChoices(MissionChoices::Format::Choices), MissionChoices(MissionChoices::Format::Availability)};
-            const MissionChoices* there[2] = {};
-            for (int k = 0; k < 2; ++k)
-                if (!beside[k].empty() && files.read(beside[k], b, mod, error) && rows[k].read(b, error)) there[k] = &rows[k];
-            if (campaignRead(game, files, map, b, mod, error, language)) of->units = mapUnits(game, Chk::parse(b), there[0], there[1]);
+            MissionChoices rows;
+            const bool there = files.has(beside) && files.read(beside, b, mod, error) && rows.read(b, error);
+            if (campaignRead(game, files, map, b, mod, error, language)) of->units = mapUnits(game, Chk::parse(b), there ? &rows : nullptr);
         }
         of->uses = now->mod->uses(of->units);
         for (size_t i = 0; i < all.size(); ++i)
@@ -159,7 +156,7 @@ class ModChangesView final : public draw::View {
 
 public:
     std::function<void(int)> onMission;     // a mission's row of a whole campaign
-    std::function<void(int)> onPart;        // 0: Intro, 1: Map, 2: Choices, 3: Availability
+    std::function<void(int)> onPart;        // 0: Intro, 1: Map, 2: Choices
     ModChangesView() {
         bar_.onScroll = [this](int p) { scroll_ = p, invalidate(); };
         add(bar_, {0, 0, 0, 0});
@@ -358,8 +355,8 @@ private:
                 if (std::exchange(first, false)) group(tr(L"Mission files"), UiIcon::Briefing, false);
                 const std::string name = modFileLower(ch.file);
                 const bool story = std::any_of(m.stories.begin(), m.stories.end(), [&](const auto& s) { return name.ends_with(modFileLower(s.name)); });
-                const int part = name.ends_with("\\staredit\\scenario.chk") ? 1 : name.ends_with("\\briefing.ini") ? 2 : name.ends_with("\\availability.ini") ? 3 : story ? 0 : -1;
-                static const wchar_t* const kNames[] = {L"Intro", L"Map", L"Choices", L"Availability"};
+                const int part = name.ends_with("\\staredit\\scenario.chk") ? 1 : name.ends_with("\\briefing.ini") ? 2 : story ? 0 : -1;
+                static const wchar_t* const kNames[] = {L"Intro", L"Map", L"Choices"};
                 Row r;
                 r.name = part < 0 ? tr(L"File") : tr(kNames[part]), r.field = widen(ch.file);
                 if (part < 0) r.go = [file = ch.file] { modMissionToFile(file); };

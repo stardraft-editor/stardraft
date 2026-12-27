@@ -1,4 +1,4 @@
-// A mission's choices, staredit\briefing.ini, and what its players can use, staredit\availability.ini (stardraft/mission_choices.h).
+// A mission's choices, staredit\briefing.ini (stardraft/mission_choices.h).
 #include "stardraft/mission_choices.h"
 
 #include <algorithm>
@@ -69,39 +69,6 @@ ChoiceEffect effectOf(const std::string& text, int line) {
     return p.done() ? r : e;
 }
 
-// A row of availability.ini: "upgrade7 = 1,3".
-ChoiceEffect availableOf(const std::string& text, int line) {
-    ChoiceEffect e;
-    e.line = line, e.text = text;
-    ChoiceEffect r = e;
-    const bool upgrade = text.rfind("upgrade", 0) == 0;
-    if (!upgrade && text.rfind("tech", 0) != 0) return e;
-    Parts p{text, size_t(upgrade ? 7 : 4)};
-    if (p.at >= text.size() || text[p.at] < '0' || text[p.at] > '9') return e;
-    r.kind = upgrade ? ChoiceEffect::Kind::Upgrade : ChoiceEffect::Kind::Tech;
-    r.id = p.number(), p.need('='), r.value = p.number(), p.need(','), r.most = p.number();
-    return p.done() ? r : e;
-}
-// "[players:1,8]". False: another section.
-bool playersOf(const std::string& text, std::vector<int>& players) {
-    if (text.rfind("[players:", 0) != 0) return false;
-    Parts p{text, 9};
-    players.clear();
-    do players.push_back(p.number());
-    while (p.ok && p.is(','));
-    p.need(']');
-    return p.done();
-}
-bool playersFit(const std::vector<int>& players, std::string& error) {
-    if (!players.empty() && std::all_of(players.begin(), players.end(), [](int p) { return p >= 1 && p <= 12; })) return true;
-    return error = "Select players from 1 to 12", false;
-}
-std::string playersLine(const std::vector<int>& players) {
-    std::string t;
-    for (int p : players) t += (t.empty() ? "" : ",") + std::to_string(p);
-    return "[players:" + t + "]";
-}
-
 // "[control:-700 choice:2]". False: another section.
 bool sectionOf(const std::string& text, int& control, int& choice) {
     Parts p{text, 1};
@@ -136,13 +103,9 @@ std::string sectionLine(int control, int choice) {
 
 }  // namespace
 
-std::string MissionChoices::lineOf(const ChoiceEffect& e, Format format) {
+std::string MissionChoices::lineOf(const ChoiceEffect& e) {
     const auto n = [](int v) { return std::to_string(v); };
     if (e.kind == ChoiceEffect::Kind::Other) return e.text;
-    if (format == Format::Availability) {
-        if ((e.kind != ChoiceEffect::Kind::Upgrade && e.kind != ChoiceEffect::Kind::Tech) || e.id < 0) return {};
-        return (e.kind == ChoiceEffect::Kind::Upgrade ? "upgrade" : "tech") + n(e.id) + " = " + n(e.value) + "," + n(e.most);
-    }
     if (e.players.empty() || e.id < 0) return {};
     std::string list = "[";
     for (size_t i = 0; i < e.players.size(); ++i) list += (i ? "," : "") + n(e.players[i]);
@@ -192,7 +155,7 @@ void MissionChoices::parse() {
         if (text.empty()) continue;
         if (text[0] == '[') {
             MissionChoice c;
-            in = format_ == Format::Availability ? playersOf(text, c.players) : sectionOf(text, c.control, c.choice);
+            in = sectionOf(text, c.control, c.choice);
             c.line = i, c.end = i + 1;
             if (in) choices_.push_back(std::move(c));
             continue;
@@ -200,13 +163,11 @@ void MissionChoices::parse() {
         if (!in) continue;
         MissionChoice& c = choices_.back();
         c.end = i + 1;
-        if (format_ == Format::Availability) c.effects.push_back(availableOf(text, i));
-        else if (!isName(text, &c.name)) c.effects.push_back(effectOf(text, i));
+        if (!isName(text, &c.name)) c.effects.push_back(effectOf(text, i));
     }
 }
 ChoiceEffect MissionChoices::effect(const std::string& line) const {
-    const std::string text = bare(line);
-    return format_ == Format::Availability ? availableOf(text, -1) : effectOf(text, -1);
+    return effectOf(bare(line), -1);
 }
 
 std::vector<std::string> MissionChoices::rows(size_t choice, const std::set<int>& which) const {
@@ -220,7 +181,7 @@ bool MissionChoices::insertRows(size_t choice, size_t at, const std::vector<std:
     // (a line that is a section or a name would change more than the rows)
     const bool rows = std::all_of(lines.begin(), lines.end(), [&](const std::string& l) {
         const std::string t = bare(l);
-        return !t.empty() && t[0] != '[' && (format_ == Format::Availability || !isName(t)) && std::none_of(l.begin(), l.end(), [](char c) { return c == '\n' || c == '\r'; });
+        return !t.empty() && t[0] != '[' && !isName(t) && std::none_of(l.begin(), l.end(), [](char c) { return c == '\n' || c == '\r'; });
     });
     if (choice >= choices_.size() || at > choices_[choice].effects.size() || !rows) return error = "These lines cannot go here", false;
     const MissionChoice& c = choices_[choice];
@@ -252,29 +213,13 @@ bool MissionChoices::move(size_t choice, size_t to, std::string& error) {
     else std::rotate(parts.begin(), parts.end() - 1, parts.end());
     for (size_t i = at.size(); i-- > 0;) {
         const MissionChoice& c = choices_[at[i]];
-        if (format_ == Format::Choices) {
-            const size_t note = commentAt(parts[i][0]);
-            parts[i][0] = sectionLine(c.control, c.choice) + (note == std::string::npos ? std::string() : " " + parts[i][0].substr(note));
-        }
+        const size_t note = commentAt(parts[i][0]);
+        parts[i][0] = sectionLine(c.control, c.choice) + (note == std::string::npos ? std::string() : " " + parts[i][0].substr(note));
         lines_.erase(lines_.begin() + c.line, lines_.begin() + c.end);
         lines_.insert(lines_.begin() + c.line, parts[i].begin(), parts[i].end());
     }
     return parse(), true;
 }
-bool MissionChoices::addPlayers(const std::vector<int>& players, std::string& error) {
-    if (!playersFit(players, error)) return false;
-    if (!lines_.empty() && !trim(lines_.back()).empty()) lines_.push_back("");
-    lines_.push_back(playersLine(players)), last_ = true;
-    return parse(), true;
-}
-bool MissionChoices::setPlayers(size_t choice, const std::vector<int>& players, std::string& error) {
-    if (choice >= choices_.size() || !playersFit(players, error)) return false;
-    std::string& l = lines_[size_t(choices_[choice].line)];
-    const size_t note = commentAt(l);
-    l = playersLine(players) + (note == std::string::npos ? std::string() : " " + l.substr(note));
-    return parse(), true;
-}
-
 bool MissionChoices::setName(size_t choice, const std::string& name, std::string& error) {
     if (choice >= choices_.size()) return error = "The choice is not there", false;
     if (!nameFits(name, error)) return false;
@@ -290,7 +235,7 @@ bool MissionChoices::setName(size_t choice, const std::string& name, std::string
     return parse(), true;
 }
 bool MissionChoices::setEffect(size_t choice, size_t effect, const ChoiceEffect& to, std::string& error) {
-    const std::string line = lineOf(to, format_);
+    const std::string line = lineOf(to);
     if (choice >= choices_.size() || effect >= choices_[choice].effects.size() || line.empty()) return error = "The value cannot be written", false;
     std::string& l = lines_[size_t(choices_[choice].effects[effect].line)];
     const size_t note = commentAt(l);
@@ -298,7 +243,7 @@ bool MissionChoices::setEffect(size_t choice, size_t effect, const ChoiceEffect&
     return parse(), true;
 }
 bool MissionChoices::addEffect(size_t choice, const ChoiceEffect& e, std::string& error) {
-    const std::string line = lineOf(e, format_);
+    const std::string line = lineOf(e);
     if (choice >= choices_.size() || line.empty()) return error = "The value cannot be written", false;
     lines_.insert(lines_.begin() + choices_[choice].end, line);
     return parse(), true;

@@ -1,6 +1,6 @@
 // The Campaign page of a game mod's tab (portable view, the SDL program shows it: sdl_mod_files.inc): the missions of the game's
 // campaigns, which the mod can have a list of its own for, and the selected one with its tabs: the story before it (views_mod_story.inc), its
-// map, and the choices and what is available in it (views_mod_rows.inc).
+// map, and the choices in it (views_mod_rows.inc).
 // The model is stardraft/mod_campaign.h. A worker reads the list; the changes are small files and run at once.
 
 #include "stardraft/mod_campaign.h"
@@ -20,6 +20,7 @@ struct ModCampaignState {
     stardraft::StoryChoices choices;
     std::map<std::string, uint32_t> colors;
     std::map<std::string, stardraft::UiRect> places;
+    std::vector<std::string> films;  // the names of the videos that a cinematic can have (campaignFilms)
     int seen = 0;
     int rev = 0;       // counts the changes made here: a list that was read before one is not taken
     int selected = 0;
@@ -79,11 +80,13 @@ bool modCampaignList() {
         stardraft::StoryChoices choices;
         std::map<std::string, uint32_t> colors;
         std::map<std::string, stardraft::UiRect> places;
+        std::vector<std::string> films;
         bool own = false;
         try {
             const stardraft::ModFolderFiles files(*data, folder);
             own = files.has(stardraft::campaignListFile);
             l = stardraft::campaignMissions(*data, files, &problem, language);
+            films = stardraft::campaignFilmNames(*data, language);
             choices = stardraft::storyChoices(files, data->listFiles(), l);
             choices.fonts.push_back({stardraft::MissionStory::kFont, false});  // (the program's own, last: its color is another one's too)
             for (const auto& f : choices.fonts) {
@@ -98,7 +101,7 @@ bool modCampaignList() {
         } catch (const std::exception&) {  // (a damaged file; the page then has no missions)
             l.clear();
         }
-        shellPost([folder, language, stamp, rev, own, l = std::move(l), problem, choices = std::move(choices), colors = std::move(colors), places = std::move(places)]() mutable {
+        shellPost([folder, language, stamp, rev, own, l = std::move(l), problem, choices = std::move(choices), colors = std::move(colors), places = std::move(places), films = std::move(films)]() mutable {
             ModCampaignState& s = gModCampaign;
             s.listing = false;
             if (s.folder == folder && language != s.language) sdlModCampaignCommit();  // (a text being typed is for the language before)
@@ -120,7 +123,7 @@ bool modCampaignList() {
                 else if (it == l.end()) sdlModCampaignCommit();
                 else if (!s.reveal && (s.selected >= int(l.size()) || !same(l[size_t(s.selected)]))) s.selected = int(it - l.begin());
             }
-            if (s.folder == folder && s.rev == rev) s.language = language, s.own = own, s.plugin = activeGameMod() && mp::has(*activeGameMod(), "mtl"), s.waits = false, s.missions = std::move(l), s.problem = problem, s.stamp = stamp, s.listed = true, s.choices = std::move(choices), s.colors = std::move(colors), s.places = std::move(places), ++s.seen;
+            if (s.folder == folder && s.rev == rev) s.language = language, s.own = own, s.plugin = activeGameMod() && mp::has(*activeGameMod(), "mtl"), s.waits = false, s.missions = std::move(l), s.problem = problem, s.stamp = stamp, s.listed = true, s.choices = std::move(choices), s.colors = std::move(colors), s.places = std::move(places), s.films = std::move(films), ++s.seen;
             else s.looked = {};
             modFilesRepaint();
         });
@@ -181,6 +184,15 @@ void modMissionBriefing(const stardraft::CampaignMission& m) {
     const auto& ed = shellState().ed;
     if (!activeGameMod() && !activePage() && ed && samePath(ed->path(), files.file(stardraft::campaignPlace(files, m.map, gModCampaign.language)))) setWorkspace(Workspace::Briefing);
 }
+// The map with its page of the units, upgrades and technologies.
+void modMissionData(const stardraft::CampaignMission& m) {
+    const stardraft::GameMod* mod = activeGameMod();
+    if (!mod) return;
+    const stardraft::ModFolderFiles files(shellState().data, mod->folder());
+    modMissionEdit(m);
+    const auto& ed = shellState().ed;
+    if (!activeGameMod() && !activePage() && ed && samePath(ed->path(), files.file(stardraft::campaignPlace(files, m.map, gModCampaign.language)))) setWorkspace(Workspace::ClassicSettings);
+}
 // The map is open with changes that are not saved: the file does not change under it.
 bool modMissionBusy(const fs::path& file) {
     const int open = findOpenMap(file);
@@ -201,10 +213,21 @@ void modMissionReplace(const stardraft::CampaignMission& m) {
     if (from.empty()) return;
     int sounds = 0, left = 0;
     std::string error;
-    const bool ok = stardraft::campaignReplaceMap(files, m.map, from, sounds, left, error, language);
+    const bool ok = stardraft::campaignReplaceMap(files, m.map, from, sounds, left, error, language, m.campaign);
     modCampaignChanged(m.map), modMapsChanged();
     if (!ok) return shellErrorBox(widen(error), tr(L"Could not replace the map"));
     setMessage(tr(L"Replaced the map of ") + widen(m.name) + (sounds ? L" (" + std::to_wstring(sounds) + tr(sounds == 1 ? L" sound)" : L" sounds)") : L"") + (left ? std::wstring(L". ") + tr(L"Sounds not copied: ") + std::to_wstring(left) : std::wstring()));
+}
+void modMissionConvert(const stardraft::CampaignMission& m) {
+    const stardraft::GameMod* mod = activeGameMod();
+    if (!mod) return;
+    const stardraft::ModFolderFiles files(shellState().data, mod->folder());
+    if (modMissionBusy(files.file(stardraft::campaignPlace(files, m.map, gModCampaign.language)))) return;
+    std::string error;
+    const bool ok = stardraft::campaignConvertMap(files, m.map, error, gModCampaign.language);
+    modCampaignChanged(m.map), modMapsChanged();
+    if (!ok) return shellErrorBox(widen(error), tr(L"Could not convert the map"));
+    setMessage(tr(L"Converted the map of ") + widen(m.name));
 }
 void modMissionReset(const stardraft::CampaignMission& m) {
     const stardraft::GameMod* mod = activeGameMod();
@@ -286,10 +309,9 @@ public:
         add(bar_, {0, 0, 0, 0});
         add(story_, {0, 0, 0, 0}), story_.setVisible(false);
         add(choices_, {0, 0, 0, 0}), choices_.setVisible(false);
-        add(available_, {0, 0, 0, 0}), available_.setVisible(false);
         add(changes_, {0, 0, 0, 0}), changes_.setVisible(false);
         changes_.onMission = [this](int m) { select(m), gModCampaign.reveal = true, invalidate(); };
-        changes_.onPart = [this](int part) { tab_ = part == 0 ? Intro : part == 1 ? Map : part == 2 ? Choices : Available, invalidate(); };
+        changes_.onPart = [this](int part) { tab_ = part == 0 ? Intro : part == 1 ? Map : Choices, invalidate(); };
     }
     bool focusable() const override { return true; }
 
@@ -303,7 +325,6 @@ public:
     bool addFile(const fs::path& from) { return host() && shown() && story_.visible() && story_.addFile(from); }  // a file of the user's for the page of the story text
     void command(int id) {                     // Edit > Copy and the others: of the rows that show
         if (choices_.visible()) choices_.command(id);
-        else if (available_.visible()) available_.command(id);
         else if (story_.visible()) story_.command(id);
     }
 
@@ -350,7 +371,10 @@ public:
                 c.text({r.left + scale(8), r.top, r.right, r.bottom}, tr(widen(stardraft::campaignTitle(-1 - m))), kDim, draw::kMiddle | draw::kEllipsis);
                 c.setFont(of);
                 if (s.own && -1 - m < 6 && s.problem.empty()) {
-                    icon(c, kitpaint::square({r.right - rowH, r.top, r.right, r.bottom}), UiIcon::Add, true, [this, k = -1 - m](draw::Rect at) { addMission(k, {}, at); }, tr(L"Add mission"));
+                    icon(c, kitpaint::square({r.right - rowH, r.top, r.right, r.bottom}), UiIcon::Add, true, [this, k = -1 - m](draw::Rect at) {
+                        modFilesMenu(*this, {at.left, at.bottom}, {menuItem(1, tr(L"Add mission\x2026")), menuItem(2, tr(L"Add cinematic\x2026"))},
+                                     [this, k, at](int pick) { pick == 1 ? addMission(k, {}, at) : addFilm(k, {}, at), invalidate(); });
+                    }, tr(L"Add mission or cinematic"));
                 }
                 continue;
             }
@@ -369,6 +393,7 @@ public:
             c.text({nameX, r.top, nameR, r.bottom}, mission.name.empty() ? label : widen(mission.name), mission.hidden || mission.campaign > 5 ? kDim : kText, draw::kMiddle | draw::kEllipsis);
             const bool own = mission.modMap || mission.modTexts || mission.modChoices;  // (its own files; a dim dot: only data that it uses with others)
             if (own || modLensChanged(mission)) kitpaint::drawChangedDot(c, r.right - scale(10), (r.top + r.bottom) / 2, own ? kGood : kFaint);
+            if (const auto [why, starts] = mapProblem(mission); !why.empty()) kitpaint::drawChangedDot(c, r.right - scale(10), (r.top + r.bottom) / 2, starts ? kWarn : kBad);
             hits_.push_back({r, [this, m](draw::Rect) {
                 select(m);
                 if (gModCampaign.selected == m && gModCampaign.missions[size_t(m)].at.line >= 0) drag_.press(*this, m, mouse_);
@@ -386,6 +411,14 @@ public:
     bool mouse(const draw::MouseEvent& e) override {
         mouse_ = e.pt;
         if (e.kind == draw::MouseKind::Wheel) {
+            for (const Hit& h : hits_)
+                if (h.step && h.r.contains(e.pt) && draw::wheelStep(e)) {  // (as a drop-down: away from the user, the one before)
+                    turn_ += e.wheel;
+                    const auto step = h.step;
+                    if (const int by = -int(turn_)) turn_ += float(by), step(by);
+                    return invalidate(), true;
+                }
+            turn_ = 0;
             if (e.pt.x < list_.right + scale(20)) at_ -= int(std::lround(e.wheel * 3));
             return invalidate(), true;
         }
@@ -428,6 +461,11 @@ public:
     void captureLost() override {
         if (drag_.armed()) drag_.cancel(*this), dropAt_ = -1, invalidate();
     }
+    draw::Rect wheelTarget(draw::Point pt) override {  // (a value: draw::WheelGesture)
+        for (const Hit& h : hits_)
+            if (h.step && h.r.contains(pt)) return h.r;
+        return {};
+    }
     draw::Cursor cursor(draw::Point pt) override {
         if (drag_.dragging()) return draw::Cursor::SizeAll;
         for (const Hit& h : hits_)
@@ -449,11 +487,12 @@ public:
         if (!s.language.empty()) t += "; language " + s.language;
         if (const Mission* m = modCampaignSelected()) {
             if (m->at.line >= 0) t += "; list line " + std::to_string(m->at.line + 1) + (m->hidden ? " hidden" : "") + " race " + std::to_string(m->race);
-            t += "; selected \"" + m->name + "\" " + m->map + (m->modMap ? " (mod)" : " (game)") + ", " + std::to_string(m->pages.size()) + " pages in " + m->texts + (m->modTexts ? " (mod)" : " (game)");
+            if (m->kind == Mission::Kind::Cinematic) t += "; video " + std::to_string(m->cinematic) + " name " + std::to_string(m->menuText);
+            t += "; selected \"" + m->name + "\" " + m->map + (m->modMap ? " (mod)" : " (game)") + ", " + std::to_string(m->pages.size()) + " pages in " + m->texts + (m->modTexts ? " (mod)" : " (game)") + ", number " + std::to_string(m->id);
+            if (const std::wstring why = mapProblem(*m).first; !why.empty()) t += "; map problem: " + narrow(why);
             if (shows_ == Map) t += "; map picture " + std::to_string(gModMapPicture.bitmap.width()) + " x " + std::to_string(gModMapPicture.bitmap.height());
             if (story_.visible()) t += story_.state();
             if (choices_.visible()) t += choices_.state();
-            if (available_.visible()) t += available_.state();
         }
         if (s.selected < 0) t += "; campaign " + std::to_string(-1 - s.selected);
         if (changes_.visible()) t += changes_.state();
@@ -461,16 +500,17 @@ public:
     }
 
 private:
-    enum Tab { Intro, Map, Choices, Available, Changes, None };  // the parts of a mission
+    enum Tab { Intro, Map, Choices, Changes, None };  // the parts of a mission
     struct Hit {
         draw::Rect r;
         std::function<void(draw::Rect)> click;
         std::wstring tip;
+        std::function<void(int)> step = nullptr;  // the wheel: so many values on
     };
     stardraft::kit::ScrollBar bar_;
     Tab tab_ = Intro, shows_ = None;  // the one that the user selected (it stays for the next mission), and the one that shows
     ModStoryView story_;
-    ModRowsView choices_{gModChoices}, available_{gModAvailable};
+    ModRowsView choices_{gModChoices};
     ModChangesView changes_;
     int seen_ = 0;                      // the list that the last paint had
     std::vector<int> rows_;             // a mission, or -1 - a campaign
@@ -480,6 +520,7 @@ private:
     int at_ = 0;
     kitui::ItemDrag drag_;  // of a mission in the mod's list
     int dropAt_ = -1;       // before this mission
+    float turn_ = 0;        // the part of a notch of the wheel that is left
 
     void select(int m) {
         if (commit()) gModCampaign.selected = m, story_.sync();
@@ -586,27 +627,58 @@ private:
         std::string name;
         const fs::path folder = gModCampaign.folder;
         if (gModCampaign.waits || !commit()) return;
-        std::optional<Mission> instead;
-        if (!stardraft::campaignRoom(gModCampaign.missions)) {  // (the game has a fixed number of missions: the new one takes the place of one)
-            const std::vector<Mission> missions = gModCampaign.missions;
-            std::vector<ListPickItem> items;
-            for (size_t i = 0; i < missions.size(); ++i) {
-                const Mission& m = missions[i];
-                if (!stardraft::campaignCanReplace(missions, m)) continue;
-                const std::wstring number = modMissionLabel(m), called = m.name.empty() ? number : m.kind == Mission::Kind::Mission ? number + L"  " + widen(m.name) : widen(m.name);
-                items.push_back({called, tr(widen(stardraft::campaignTitle(m.campaign))), std::to_string(i), {}, -1, m.modFiles ? tr(L"changed") : L""});
-            }
-            std::string to;
-            if (!modSettingPick(*this, at, tr(L"Replace mission (its map stays in Files)"), items, to, to) || to.empty() || gModCampaign.folder != folder) return;
-            instead = missions[size_t(std::atoi(to.c_str()))];
-        }
         if (!modChoiceAsk(*this, at, tr(L"Mission name"), name) || name.empty() || gModCampaign.folder != folder) return;
         ListLine added;
-        if (changeLines([&](const Files& f, std::string& e) { return stardraft::campaignAddMission(shellState().data, f, gModCampaign.missions, campaign, name, after, added, e, instead ? &*instead : nullptr); })) gModCampaign.wanted = added;
+        std::string error;  // (when it is not possible, the change below says why)
+        if (!stardraft::campaignRoom(gModCampaign.missions) && stardraft::campaignAddMission(shellState().data, Files(shellState().data, folder), gModCampaign.missions, campaign, name, after, added, error, true)) {  // (a new number: mapdata.dat gets one more entry, which only the extended files can have)
+            sdlDataLoad();
+            if (!dataState().mod || dataState().mod != activeGameMod() || !modExtend(tr(L"More missions need all mod .dat files in the Samase extended format. You cannot undo this change."))) return;
+        }
+        if (changeLines([&](const Files& f, std::string& e) { return stardraft::campaignAddMission(shellState().data, f, gModCampaign.missions, campaign, name, after, added, e); })) gModCampaign.wanted = added;
+    }
+    // The videos of the game, by their names.
+    static std::wstring filmName(size_t k) {
+        const auto& names = gModCampaign.films;
+        return k < names.size() && !names[k].empty() ? widen(names[k]) : tr(L"Cinematic ") + std::to_wstring(stardraft::campaignFilms()[k].number);
+    }
+    static int filmAt(int number) {  // (-1: another number)
+        const auto& all = stardraft::campaignFilms();
+        const auto it = std::find_if(all.begin(), all.end(), [&](const auto& f) { return f.number == number; });
+        return it == all.end() ? -1 : int(it - all.begin());
+    }
+    bool pickFilm(draw::Rect at, int& number) {
+        const auto& all = stardraft::campaignFilms();
+        std::vector<ListPickItem> items;
+        for (size_t k = 0; k < all.size(); ++k) items.push_back({filmName(k), tr(widen(stardraft::campaignTitle(all[k].campaign))), std::to_string(all[k].number)});
+        std::string to = number ? std::to_string(number) : "";
+        const fs::path folder = gModCampaign.folder;
+        if (!modSettingPick(*this, at, tr(L"Search videos"), items, to, to) || to.empty() || gModCampaign.folder != folder) return false;
+        return number = std::atoi(to.c_str()), true;
+    }
+    void addFilm(int campaign, const ListLine& after, draw::Rect at) {
+        int film = 0;
+        if (gModCampaign.waits || !commit() || !pickFilm(at, film)) return;
+        ListLine added;
+        if (changeLines([&](const Files& f, std::string& e) { return stardraft::campaignAddFilm(shellState().data, f, gModCampaign.missions, campaign, film, after, added, e); })) gModCampaign.wanted = added;
+    }
+    void setFilm(int film) {
+        const Mission* m = modCampaignSelected();
+        if (!m || m->kind != Mission::Kind::Cinematic || m->cinematic == film) return;
+        const int at = gModCampaign.selected, line = m->at.line;
+        changeLine([film](const Files& f, ListLine& where, std::string& e) { return stardraft::campaignSetFilm(shellState().data, f, gModCampaign.missions, where, film, e); }, 0);
+        const Files files(shellState().data, gModCampaign.folder);
+        if (Mission* now = modCampaignSelected(); now && gModCampaign.selected == at && now->at.line == line && now->at.text.ends_with(std::to_string(film)))
+            now->cinematic = film, now->name = now->menuText ? stardraft::campaignMenuText(shellState().data, files, now->menuText) : narrow(filmName(size_t(std::max(0, filmAt(film)))));
     }
     void listMission() {
         const Mission* m = modCampaignSelected();
         if (!m || m->at.line >= 0 || m->map.empty()) return;
+        const Files files(shellState().data, gModCampaign.folder);
+        if (!stardraft::campaignIsBroodWar(m->home)) {  // (its map can be converted, in all languages)
+            std::vector<std::string> places{m->map};
+            for (const std::string& l : stardraft::modLanguages(files)) places.push_back(stardraft::languageFile(l, m->map));
+            if (std::any_of(places.begin(), places.end(), [&](const std::string& p) { return modMissionBusy(files.file(p)); })) return;
+        }
         ListLine added;
         if (changeLines([&, mission = *m](const Files& f, std::string& e) { return stardraft::campaignListAgain(f, gModCampaign.missions, mission, mission.home, {}, added, e); })) gModCampaign.wanted = added;
     }
@@ -614,8 +686,7 @@ private:
         const Mission* m = modCampaignSelected();
         if (!m || m->at.line < 0 || gModCampaign.waits) return;
         const ListLine at = m->at;
-        // (a mission stays under "Not in the list", with its map and texts; a cinematic has no such place)
-        if (m->kind == Mission::Kind::Cinematic && !shellAskYesNo(tr(L"StarDraft cannot add a cinematic to the list again."), tr(L"Remove cinematic"), tr(L"Remove"), tr(L"Cancel"))) return;
+        // (a mission stays under "Not in the list", with its map and texts; a cinematic has only its video, and Add cinematic has that one again)
         changeLines([at](const Files& f, std::string& e) { return stardraft::campaignListRemove(f, at, e); });
     }
     void clearCampaign(int campaign) {
@@ -645,9 +716,16 @@ private:
         MenuModel l;
         if (m < 0) {
             const int campaign = -1 - m;
-            if (!s.own || campaign > 5) return;
-            l = {menuItem(1, tr(L"Add mission\x2026")), menuItem(2, tr(L"Remove all missions\x2026"))};
-            return modFilesMenu(*this, pt, l, [this, campaign, at](int pick) { pick == 1 ? addMission(campaign, {}, at) : clearCampaign(campaign), invalidate(); });
+            if (campaign > 5) return;
+            if (s.own) l = {menuItem(1, tr(L"Add mission\x2026")), menuItem(3, tr(L"Add cinematic\x2026")), menuItem(2, tr(L"Remove all missions\x2026")), menuSeparator()};
+            l.push_back(menuItem(4, tr(L"Edit menu screen")));  // (the name of the campaign is a text of it)
+            return modFilesMenu(*this, pt, l, [this, campaign, at](int pick) {
+                if (pick == 1) addMission(campaign, {}, at);
+                if (pick == 2) clearCampaign(campaign);
+                if (pick == 3) addFilm(campaign, {}, at);
+                if (pick == 4 && commit()) setWorkspace(Workspace::Screens), modScreenShow(campaign < 3 ? "rez\\gluCmpgn.ui.json" : "rez\\gluExpCmpgn.ui.json");
+                invalidate();
+            });
         }
         select(m), invalidate();
         const Mission* now = modCampaignSelected();
@@ -657,7 +735,7 @@ private:
         if (s.own) {
             if (!l.empty()) l.push_back(menuSeparator());
             if (now->at.line >= 0) {
-                l.push_back(menuItem(5, tr(L"Add mission\x2026")));
+                l.push_back(menuItem(5, tr(L"Add mission\x2026"))), l.push_back(menuItem(13, tr(L"Add cinematic\x2026")));
                 if (now->menuText) l.push_back(menuItem(6, tr(L"Menu name\x2026")));
                 l.push_back(menuItem(7, now->hidden ? tr(L"Show in menu") : tr(L"Hide in menu")));
                 l.push_back(menuItem(8, tr(L"Move up"), L"Alt+Up", !canMove(-1))), l.push_back(menuItem(9, tr(L"Move down"), L"Alt+Down", !canMove(1)));
@@ -671,6 +749,7 @@ private:
             if (pick == 3) modMissionEdit(mission);
             if (pick == 4) modMissionBriefing(mission);
             if (pick == 5) addMission(mission.campaign, mission.at, at);
+            if (pick == 13) addFilm(mission.campaign, mission.at, at);
             if (pick == 6) menuName(at);
             if (pick == 7) hideMission();
             if (pick == 8 || pick == 9) moveMission(pick == 8 ? -1 : 1);
@@ -688,15 +767,15 @@ private:
         // Its tabs: an epilogue has its story only, and a cinematic has nothing to edit.
         std::vector<std::pair<Tab, const wchar_t*>> tabs;
         if (m && !m->stories.empty()) tabs.push_back({Intro, L"Intro"});
-        if (m && !m->map.empty()) tabs.push_back({Map, L"Map"}), tabs.push_back({Choices, L"Choices"}), tabs.push_back({Available, L"Availability"});
+        if (m && !m->map.empty()) tabs.push_back({Map, L"Map"}), tabs.push_back({Choices, L"Choices"});
         if (m && !m->map.empty()) tabs.push_back({Changes, L"Changes"});
         shows_ = tabs.empty() ? None : tabs[0].first;
         for (const auto& [t, name] : tabs)
             if (t == tab_) shows_ = t;
-        story_.setVisible(shows_ == Intro), choices_.setVisible(shows_ == Choices), available_.setVisible(shows_ == Available);
+        story_.setVisible(shows_ == Intro), choices_.setVisible(shows_ == Choices);
         const bool whole = !m && s.selected < 0 && !s.missions.empty();
         changes_.setVisible(shows_ == Changes || whole);
-        gModRows = shows_ == Choices ? &gModChoices : shows_ == Available ? &gModAvailable : nullptr;
+        gModRows = shows_ == Choices ? &gModChoices : nullptr;
         const int x = a.left + scale(20), right = std::min(a.right - scale(20), x + scale(1200));
         int y = scale(12);
         if (!s.problem.empty()) c.text({x, y, right, y + scale(24)}, tr(L"Could not read mtl_campaign.ini. ") + widen(s.problem), kBad, draw::kMiddle | draw::kEllipsis), y += scale(32);
@@ -737,14 +816,34 @@ private:
             if (tabs.size() == 1) y += scale(40);
         }
         if (tabs.size() > 1) y += scale(40);
+        if (m->kind == Mission::Kind::Cinematic) {
+            const int k = filmAt(m->cinematic), named = scale(80);
+            const draw::Rect r{x + named, y + scale(4), std::min(right, x + named + scale(320)), y + scale(32)};
+            c.text({x, r.top, r.left, r.bottom}, tr(L"Video"), kDim, draw::kMiddle);
+            kitpaint::drawPickFace(c, r, k < 0 ? tr(L"Cinematic ") + std::to_wstring(m->cinematic) : filmName(size_t(k)), false, r.contains(mouse_));
+            hits_.push_back({r, [this, now = m->cinematic](draw::Rect at) {
+                int film = now;
+                if (pickFilm(at, film)) setFilm(film);
+            }, L"", [this, k](int by) {
+                const auto& all = stardraft::campaignFilms();
+                setFilm(all[size_t(std::clamp(k < 0 ? 0 : k + by, 0, int(all.size()) - 1))].number);
+            }});
+        }
         const draw::Rect room{x, y, right, std::max(y, height() - scale(16))};
         if (shows_ == Intro) story_.setFrame(room);
         if (shows_ == Map) paintMap(c, *m, room);
         if (shows_ == Changes) changes_.bind(s.selected, m->campaign), changes_.setFrame({x, y, right, height()});
-        if (shows_ == Choices || shows_ == Available) {
-            ModRowsView& v = shows_ == Choices ? choices_ : available_;
-            v.bind(s.folder, m->map, s.stamp, s.rev), v.setFrame({x, y, std::min(right, x + scale(900)), height()});
-        }
+        if (shows_ == Choices) choices_.bind(s.folder, m->map, s.stamp, s.rev), choices_.setFrame({x, y, std::min(right, x + scale(900)), height()});
+    }
+    // What is wrong with the mission's map for the game, and whether it starts.
+    static std::pair<std::wstring, bool> mapProblem(const Mission& m) {
+        using Fit = stardraft::MissionMapFit;
+        if (m.fit == Fit::Converts) return {tr(L"StarCraft campaigns cannot start this map."), false};
+        if (m.fit == Fit::BroodWar) return {tr(L"StarCraft campaigns cannot start a map with a Brood War tileset."), false};
+        if (m.fit == Fit::Eud) return {tr(L"StarCraft campaigns cannot start this EUD map."), false};
+        if (m.fit == Fit::LeavesOut) return {tr(L"The game leaves out Brood War content: ") + widen(m.misfit), true};
+        if (m.alone) return {tr(L"The game needs an opponent to count a victory."), true};
+        return {{}, true};
     }
     void paintMap(draw::Canvas& c, const Mission& m, draw::Rect a) {
         const bool one = !gModCampaign.language.empty();
@@ -753,11 +852,20 @@ private:
         int x = a.left + c.measure(whose) + scale(20);
         x = button(c, x, a.top, tr(L"Edit map"), [mission = m] { modMissionEdit(mission); }, m.modMap ? tr(L"Open the map in a tab") : tr(L"Copy the game map to the mod and open it"));
         x = button(c, x, a.top, tr(L"Edit briefing"), [mission = m] { modMissionBriefing(mission); }, m.modMap ? tr(L"Open the map in the Briefing workspace") : tr(L"Copy the game map to the mod and open its briefing"));
+        x = button(c, x, a.top, tr(L"Edit map data"), [mission = m] { modMissionData(mission); }, tr(L"The units, upgrades and technologies that players can use"));
         x = button(c, x, a.top, tr(L"Replace map\x2026"), [mission = m] { modMissionReplace(mission); }, tr(L"Use your own map for this mission"));
         if (one ? m.ownMap : m.modMap && m.gameMap) button(c, x, a.top, tr(L"Reset map"), [mission = m] { modMissionReset(mission); }, one ? tr(L"Use the map for all languages") : tr(L"Reset to the game map"));
+        int top = a.top + scale(44);
+        if (const auto [why, starts] = mapProblem(m); !why.empty()) {
+            const bool converts = m.fit == stardraft::MissionMapFit::Converts;
+            const draw::Rect r{a.left, top - scale(4), a.right, top + scale(24)};
+            c.text(r, why, starts ? kWarn : kBad, draw::kMiddle | draw::kEllipsis);
+            if (converts) button(c, a.left + c.measure(why) + scale(16), r.top, tr(L"Convert map"), [mission = m] { modMissionConvert(mission); }, tr(L"Make the map work in this campaign"));
+            top += scale(36);
+        }
         draw::Bitmap& b = modMapPicture(m);
         if (b.width() <= 0 || b.height() <= 0) return;
-        const int top = a.top + scale(44), w = std::min(a.width(), scale(640)), h = std::min(a.bottom - top, scale(640));
+        const int w = std::min(a.width(), scale(640)), h = std::min(a.bottom - top, scale(640));
         const double k = std::min(double(w) / b.width(), double(h) / b.height());
         if (k <= 0) return;
         const draw::Rect r{a.left, top, a.left + int(b.width() * k), top + int(b.height() * k)};

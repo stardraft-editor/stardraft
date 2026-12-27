@@ -269,7 +269,7 @@ bool GameMod::extend(const std::vector<DatTable*>& tables, std::string& error) {
         if (!readWhole(datFile(name), b, error)) return false;
         if (b && DatTable::isExtended(*b)) continue;
         others.push_back({datFile(name), useFire && std::string(name) == "buttons" ? sets.modFile() : DatTable::extendedFile(name, b.value_or(Bytes{}))});
-        if (b && (std::string(name) == "buttons" || b->size() != 260)) return error = std::string(name) + ".dat is in a format that StarDraft 2 does not know.", false;
+        if (b && (std::string(name) == "buttons" || b->size() < 260 || b->size() % 4 || b->size() > 65536 * 4)) return error = std::string(name) + ".dat is in a format that StarDraft 2 does not know.", false;
     }
     // Each file as the mod last had it, before the first write: another program can have changed one.
     std::vector<std::pair<fs::path, std::optional<Bytes>>> before;

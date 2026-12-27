@@ -12,13 +12,6 @@
 //   [control:-701]                 a control without choices: its text
 //   name = Select the difficulty:
 //
-// Beside it, staredit\availability.ini says what the players can use in the mission (SCR-262). It is the same kind of file, with players in place
-// of a choice (Format::Availability):
-//
-//   [players:1,8]
-//   upgrade7 = 1,3                 level at the start and highest level
-//   tech19 = 1,1                   known at the start, can be researched
-//
 // A change writes only its own lines: comments, order and lines that are not known stay.
 
 #include <set>
@@ -33,7 +26,7 @@ struct ChoiceEffect {
     enum class Kind { Deaths, Spawn, Upgrade, Tech, Unit, Other } kind = Kind::Other;
     int id = 0;                // the unit, upgrade or tech
     int x = 0, y = 0;          // Spawn, in pixels
-    std::vector<int> players;  // Deaths and Spawn: one (availability.ini: none, they are the section's)
+    std::vector<int> players;  // Deaths and Spawn: one
     int value = 0, most = 0;   // Deaths: the number; Upgrade: level, highest; Tech: known, can be researched; Unit: 1 or 0
     int line = -1;             // from 0
     std::string text;          // the line as it is, without its comment (Other: all there is to know)
@@ -41,7 +34,6 @@ struct ChoiceEffect {
 struct MissionChoice {
     int control = 0, choice = 0;  // choice 0: a control without choices
     std::string name;
-    std::vector<int> players;     // availability.ini: whose section it is
     int line = -1, end = -1;      // its section: the first line, and the one after the last that belongs to it
     std::vector<ChoiceEffect> effects;
 };
@@ -49,10 +41,6 @@ struct MissionChoice {
 class MissionChoices {
 public:
     static constexpr int kChoice = -700, kLabel = -701;  // the controls that mods use, which the loader hides in missions without choices
-
-    enum class Format { Choices, Availability };
-    explicit MissionChoices(Format format = Format::Choices) : format_(format) {}
-    Format format() const { return format_; }
 
     // False: the file is not text (a text of any content is read: lines that are not known are `Other`).
     bool read(const Bytes& file, std::string& error);
@@ -67,9 +55,6 @@ public:
     // A new choice after the control's last one, with the effects of `like` (-1: none).
     bool add(int control, const std::string& name, int like, std::string& error);
     bool remove(size_t choice, std::string& error);  // (the numbers of the control's later choices go down by one)
-    // availability.ini: a section for these players at the end of the file; other players for a section.
-    bool addPlayers(const std::vector<int>& players, std::string& error);
-    bool setPlayers(size_t choice, const std::vector<int>& players, std::string& error);
 
     // Rows as the lines of the file (with their comments): to copy them, to put them before row `at` of a choice (its number of rows: at the
     // end), to take them out, and to move them, also to another choice.
@@ -86,10 +71,9 @@ public:
     bool addStart(const std::string& label, const std::vector<std::string>& names, int unit, int player, std::string& error);
     // The same as a file of its own.
     static Bytes start(const std::string& label, const std::vector<std::string>& names, int unit, int player);
-    static std::string lineOf(const ChoiceEffect& e, Format format = Format::Choices);  // (empty: not valid)
+    static std::string lineOf(const ChoiceEffect& e);  // (empty: not valid)
 
 private:
-    Format format_;
     std::vector<std::string> lines_;
     std::string end_ = "\r\n";
     bool bom_ = false, last_ = true;  // the file ends with a line end

@@ -94,7 +94,7 @@ struct ModChanges::Tables {
     }
 };
 
-MapUnits mapUnits(const GameData& game, const Chk& chk, const MissionChoices* choices, const MissionChoices* available) {
+MapUnits mapUnits(const GameData& game, const Chk& chk, const MissionChoices* choices) {
     MapUnits out;
     const Bytes owners = chk.effective("OWNR"), forces = chk.effective("FORC");
     const auto active = [&](int p) { return p < 8 && (owners.size() <= size_t(p) || (owners[size_t(p)] != 0 && owners[size_t(p)] != 7)); };
@@ -141,21 +141,20 @@ MapUnits mapUnits(const GameData& game, const Chk& chk, const MissionChoices* ch
                 if (const auto& a = t.players[i]; !(a.usesDefault[p] ? a.defaultAvailable || a.defaultResearched : a.available[p] || a.researched[p])) out.noTechs[p].insert(int(i));
         }
     }
-    const auto rows = [&](const MissionChoices& file, bool block) {
+    const auto rows = [&](const MissionChoices& file) {
         for (const MissionChoice& c : file.choices())
             for (const ChoiceEffect& e : c.effects)
-                for (const int n : e.players.empty() ? c.players : e.players) {
+                for (const int n : e.players) {
                     const size_t p = size_t(n - 1);  // (the files count players from 1)
                     if (n < 1 || n > MapUnits::kPlayers) continue;
-                    const auto set = [&](std::set<int>& no, bool can) { can ? void(no.erase(e.id)) : block ? void(no.insert(e.id)) : void(); };
+                    const auto set = [&](std::set<int>& no, bool can) { if (can) no.erase(e.id); };
                     if (e.kind == ChoiceEffect::Kind::Upgrade) set(out.noUpgrades[p], e.value > 0 || e.most > 0);
                     if (e.kind == ChoiceEffect::Kind::Tech) set(out.noTechs[p], e.value > 0 || e.most > 0);
                     if (e.kind == ChoiceEffect::Kind::Unit) set(out.noUnits[p], e.value > 0);
                 }
     };
-    if (available) rows(*available, true);
     if (choices) {
-        rows(*choices, false);
+        rows(*choices);
         for (const MissionChoice& c : choices->choices())
             for (const ChoiceEffect& e : c.effects)
                 if (e.kind == ChoiceEffect::Kind::Spawn)

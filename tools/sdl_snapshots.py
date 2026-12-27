@@ -64,10 +64,11 @@ LONG = ["--wait", "3000", "--wait", "2000"]
 # A mod that changes the marine's hit points and build time and the hydralisk's armor, then its Campaign page.
 LENS = ["--gamemod", "{newdir}", "--data", "units:0", "--box", "0", "--click", "620,259", "--type", "50", "--key", "Enter", "--click", "620,809", "--type", "300", "--key", "Enter",
         "--click", "240,153", "--type", "hydralisk", "--click", "240,188", "--click", "620,337", "--type", "3", "--key", "Enter", "--click", "31,133"] + LONG
-LENSFULL = LENS[:12] + ["--click", "240,188"] + ["--key", "Down"] * 205 + ["--click", "31,133"] + LONG + ["--click", "250,175", "--click", "806,157"] + LONG + ["--click", "900,229", "--wait", "500", "--click", "240,250", "--wait", "500"]
+LENSFULL = LENS[:12] + ["--click", "240,188"] + ["--key", "Down"] * 205 + ["--click", "31,133"] + LONG + ["--click", "250,175", "--click", "717,157"] + LONG + ["--click", "900,229", "--wait", "500", "--click", "240,250", "--wait", "500"]
 # The same page of a mod with a mission list of its own; a question gets its first button.
 LANGMOD = ["{langmod}" if x == "{newdir}" else x for x in STORY] + ["--box", "0"]
 LISTMOD = ["{listmod}" if x == "{newdir}" else x for x in STORY] + ["--box", "0"]
+FITMOD = ["{fitmod}" if x == "{newdir}" else x for x in STORY] + ["--box", "0"]
 
 CASES = [("start", [], "")]
 # No StarCraft install found (--noinstall: no search): the start page's banner asks for the folder. --pickinstall gives
@@ -1253,32 +1254,44 @@ CASES += [
                                 "--click", "1000,300", "--key", "Del", "--wait", "500"], "data"),
     ("mod-choices-list", LISTMOD + ["--click", "250,306", "--click", "645,157"] + ["--popclick", "600,540"], "data"),
     ("mod-choices-place", LISTMOD + ["--click", "250,306", "--click", "645,157"] + ["--click", "585,157", "--wait", "1500", "--wait", "500", "--click", "645,157", "--move", "1000,348", "--popclick", "1297,348"], "data"),
-    # What the players can use in a mission (SCR-262): a card for players 1 and 2, an upgrade, both taken back and done again.
-    ("mod-available", LISTMOD + ["--click", "250,306", "--click", "723,157", "--click", "600,202:Pick1", "--wait", "500", "--click", "600,250:Pick5", "--wait", "500",
-                                 "--key", "Ctrl+Z", "--key", "Ctrl+Z", "--key", "Ctrl+Y", "--key", "Ctrl+Y", "--wait", "500"], "data"),
+    # What the players can use in a mission: the page of its map (SCR-262).
+    ("mod-campaign-mapdata", LISTMOD + ["--click", "250,306", "--click", "585,157", "--click", "820,197"] + LONG, "data"),
+    # Cinematics (SCR-283, SCR-284): the menu of a campaign's +, the list of the videos, one added after a mission, another video by the wheel and by
+    # the list, and the one that was there removed. The menu of a campaign's name, and the screen with the names of the campaigns (SCR-296).
+    ("mod-campaign-add-menu", LISTMOD + ["--popclick", "456,123"], "data"),
+    ("mod-campaign-films", LISTMOD + ["--popclick", "456,123:Pick1"], "data"),
+    ("mod-campaign-film", LISTMOD + ["--click", "250,306:Menu5", "--type", "fenix", "--key", "Enter"] + LONG, "data"),
+    ("mod-campaign-film-wheel", LISTMOD + ["--click", "250,306:Menu5", "--type", "fenix", "--key", "Enter"] + LONG + ["--wheel", "700,164,0,-1", "--wait", "1500", "--wait", "500", "--wheel", "700,164,0,-1"] + LONG, "data"),
+    ("mod-campaign-film-pick", LISTMOD + ["--click", "250,280", "--click", "700,164:Pick0"] + LONG, "data"),
+    ("mod-campaign-film-remove", LISTMOD + ["--click", "250,280", "--click", "183,1080"] + LONG, "data"),
+    ("mod-campaign-name-menu", LISTMOD + ["--rclick", "250,123"], "data"),
+    ("mod-campaign-name-screen", LISTMOD + ["--click", "250,123:Menu=Edit menu screen"] + LONG, "data"),
+    # Brood War maps in a StarCraft campaign (SCR-288, SCR-289): one that can be converted, then converted, and one with Brood War content.
+    ("mod-campaign-fit", FITMOD + ["--click", "250,150", "--click", "585,157"] + LONG, "data"),
+    ("mod-campaign-convert", FITMOD + ["--click", "250,150", "--click", "585,157"] + LONG + ["--click", "793,240"] + LONG, "data"),
+    ("mod-campaign-content", FITMOD + ["--click", "250,175", "--click", "585,157"] + LONG, "data"),
     # The mod's own mission list: a mission moved down, dragged, removed and put back, added; a list for a mod that has none (SCR-98, SCR-253 to SCR-256).
     ("mod-campaign-list", LISTMOD + ["--click", "250,306", "--click", "119,1080", "--wait", "1500", "--wait", "500", "--click", "1672,127", "--wait", "1500", "--wait", "500"], "data"),
     ("mod-campaign-drag", LISTMOD + ["--drag", "250,332-250,274", "--wait", "1500", "--wait", "500"], "data"),
     ("mod-campaign-remove", LISTMOD + ["--click", "250,306", "--click", "183,1080", "--wait", "1500", "--wait", "500"], "data"),
     ("mod-campaign-again", LISTMOD + ["--click", "250,306", "--click", "183,1080", "--wait", "1500", "--wait", "500", "--click", "87,1080", "--wait", "1500", "--wait", "500"], "data"),
-    ("mod-campaign-add", LISTMOD + ["--click", "456,123", "--type", "MY FIRST MISSION", "--key", "Enter"] + LONG + ["--click", "585,157"] + LONG, "data"),
-    # All numbers are in use after Add mission list: the list of missions to replace, and a new one in place of the third.
-    ("mod-campaign-instead-list", STORY + ["--click", "130,1080"] + LONG + ["--popclick", "456,123"], "data"),
-    ("mod-campaign-instead", STORY + ["--click", "130,1080"] + LONG + ["--click", "456,123:Pick2", "--type", "MY FIRST MISSION", "--key", "Enter"] + LONG, "data"),
+    ("mod-campaign-add", LISTMOD + ["--click", "456,123:Pick0", "--type", "MY FIRST MISSION", "--key", "Enter"] + LONG + ["--click", "585,157"] + LONG, "data"),
+    # A mod with the game's own list: the mission after the 64th, which makes the mod's data extended first (SCR-254).
+    ("mod-campaign-more", STORY + ["--click", "130,1080"] + LONG + ["--click", "456,123:Pick0", "--box", "0", "--type", "MY FIRST MISSION", "--key", "Enter"] + LONG + LONG, "data"),
     # The changes that a mission shows (SCR-263 to SCR-267): a marine and a hydralisk with other values; of Wasteland, of the campaign Terran, the row
     # that opens the field, Back to the mission, and the missions in the References of the marine.
-    ("mod-lens", LENS + ["--click", "250,175", "--click", "806,157"] + LONG, "data"),
+    ("mod-lens", LENS + ["--click", "250,175", "--click", "717,157"] + LONG, "data"),
     ("mod-lens-campaign", LENS + ["--click", "250,123"] + LONG, "data"),
-    ("mod-lens-data", LENS + ["--click", "250,175", "--click", "806,157"] + LONG + ["--click", "900,254"] + LONG, "data"),
-    ("mod-lens-back", LENS + ["--click", "250,175", "--click", "806,157"] + LONG + ["--click", "900,254", "--wait", "500", "--click", "1545,114"] + LONG, "data"),
+    ("mod-lens-data", LENS + ["--click", "250,175", "--click", "717,157"] + LONG + ["--click", "900,254"] + LONG, "data"),
+    ("mod-lens-back", LENS + ["--click", "250,175", "--click", "717,157"] + LONG + ["--click", "900,254", "--wait", "500", "--click", "1545,114"] + LONG, "data"),
     # With 205 entries before it (the history keeps 200): from the row to another entry, Back to the marine, and once more to the mission.
     ("mod-lens-back-full", LENSFULL + ["--click", "1545,114", "--wait", "500"], "data"),
     ("mod-lens-back-full-twice", LENSFULL + ["--click", "1545,114", "--wait", "500", "--click", "1545,114"] + LONG, "data"),
     ("mod-lens-mission", LENS + ["--click", "31,190"] + LONG + ["--click", "1420,381"] + LONG, "data"),
     # The page as the first one that shows (no --data before it): a changed text, the files for other languages, and the text of one language.
-    ("mod-lens-first", LANGMOD + ["--click", "250,175", "--click", "806,157"] + LONG, "data"),
+    ("mod-lens-first", LANGMOD + ["--click", "250,175", "--click", "717,157"] + LONG, "data"),
     ("mod-lens-other-languages", LANGMOD + ["--click", "250,123"] + LONG, "data"),
-    ("mod-lens-language", LANGMOD + ["--click", "250,175", "--click", "1604,160:Pick8"] + LONG + ["--click", "806,157"] + LONG, "data"),
+    ("mod-lens-language", LANGMOD + ["--click", "250,175", "--click", "1604,160:Pick8"] + LONG + ["--click", "717,157"] + LONG, "data"),
     # A mod with a list of 3 missions: a civilian that none of them uses, and the list's file; the file in Files, and Back.
     ("mod-lens-unused", ["--gamemod", "{listmod}", "--data", "units:15", "--box", "0", "--click", "620,259", "--type", "77", "--key", "Enter", "--click", "31,133"] + LONG + ["--click", "250,123"] + LONG, "data"),
     ("mod-lens-file", ["--gamemod", "{listmod}", "--data", "units:15", "--box", "0", "--click", "620,259", "--type", "77", "--key", "Enter", "--click", "31,133"] + LONG + ["--click", "250,123"] + LONG +
@@ -1415,11 +1428,11 @@ CASES += [
     ("mod-campaign-map", STORY + ["--click", "250,175", "--click", "585,157"] + LONG, "data"),
     ("mod-campaign-briefing", STORY + ["--click", "250,175", "--click", "585,157", "--click", "695,197"] + LONG, "data"),
     # Your own map for a mission, its story text changed, then both reset; the game's map opened as a copy; the same from the Files page.
-    ("mod-campaign-replace", ["--gamemod", "{newdir}", "--workspace", "briefing", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,175", "--click", "585,157", "--pick", "{maps}/(2)Bottleneck.scm", "--click", "797,197", "--wait", "2500", "--wait", "1500", "--wait", "500",
+    ("mod-campaign-replace", ["--gamemod", "{newdir}", "--workspace", "briefing", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,175", "--click", "585,157", "--pick", "{maps}/(2)Bottleneck.scm", "--click", "909,197", "--wait", "2500", "--wait", "1500", "--wait", "500",
                               "--click", "531,157", "--click", "1500,700", "--key", "Ctrl+A", "--type", "MY MISSION", "--click", "250,201", "--wait", "2500", "--wait", "1500", "--wait", "500", "--click", "250,175"], "data"),
-    ("mod-campaign-reset", ["--gamemod", "{newdir}", "--workspace", "briefing", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,175", "--click", "585,157", "--pick", "{maps}/(2)Bottleneck.scm", "--click", "797,197", "--wait", "2500", "--wait", "1500", "--wait", "500",
+    ("mod-campaign-reset", ["--gamemod", "{newdir}", "--workspace", "briefing", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,175", "--click", "585,157", "--pick", "{maps}/(2)Bottleneck.scm", "--click", "909,197", "--wait", "2500", "--wait", "1500", "--wait", "500",
                             "--click", "531,157", "--click", "1500,700", "--key", "Ctrl+A", "--type", "MY MISSION", "--click", "250,201", "--wait", "2500", "--wait", "1500", "--wait", "500", "--click", "250,175",
-                            "--click", "1660,200", "--wait", "2500", "--wait", "1500", "--wait", "500", "--click", "585,157", "--click", "897,197", "--wait", "2500", "--wait", "1500", "--wait", "500"], "data"),
+                            "--click", "1660,200", "--wait", "2500", "--wait", "1500", "--wait", "500", "--click", "585,157", "--click", "1012,197", "--wait", "2500", "--wait", "1500", "--wait", "500"], "data"),
     # A line that is a tag is refused: the text stays, and so does the mission.
     ("mod-campaign-refused", ["--gamemod", "{newdir}", "--workspace", "briefing", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,175", "--box", "0",
                               "--click", "1500,700", "--key", "Ctrl+A", "--type", "</PAGE>", "--click", "250,280"], "data"),
@@ -7490,11 +7503,16 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "mod-choices-card": check_rows(r'-700/1 "Hard" 1 -700/2 "Easy" 5 .*; at 0/-1 of 0, 1 to undo'),
           "mod-choices-paste": check_rows(r'"Easy" 4 -700/2 "Hard" 4 .*2 to undo, 0 to redo'),
           "mod-choices-list": check_rows(r'"Easy" 5 .*0 to undo'), "mod-choices-place": check_rows(r'"Easy" 5 .*0 to undo'),
-          "mod-available": check_rows(r'availability\.ini: Players 1-2 1 \|\| upgrade5 = 0,1; .*2 to undo, 0 to redo'),
+          "mod-campaign-film": check_list(r'own list of 5, plugin off; list line 5 race -1; video 20 name 27; selected "Cinematic: The Fall of Fenix"'),
+          "mod-campaign-film-wheel": check_list(r'own list of 5, plugin off; list line 5 race -1; video 22 name 27'),
+          "mod-campaign-film-pick": check_list(r'own list of 4, plugin off; list line 3 race -1; video 6 name 12; selected "Cinematic: Wasteland Patrol"'),
+          "mod-campaign-film-remove": check_list(r'own list of 3'),
+          "mod-campaign-fit": check_list(r'(\(game\)).*; map problem: StarCraft campaigns cannot start this map\.'), "mod-campaign-convert": check_list(r'1 maps and 0 texts of the mod; (?!.*cannot start)'),
+          "mod-campaign-content": check_list(r'; map problem: StarCraft campaigns cannot start a map with a Brood War tileset'),
           "mod-campaign-drag": check_list(r'own list of 4.*list line 3 .*selected "DUNES OF SHAKURAS"'),
           "mod-campaign-remove": check_list(r'own list of 3'), "mod-campaign-again": check_list(r'own list of 4.*list line \d+ race 1; selected "ESCAPE FROM AIUR"'),
           "mod-campaign-add": check_list(r'1 maps and 1 texts of the mod; own list of 5.*selected "MY FIRST MISSION" .*\(mod\), 1 pages .*map picture 512 x 512'),
-          "mod-campaign-instead": check_list(r'1 maps and 1 texts of the mod; own list of 79; list line \d+ race 1; selected "MY FIRST MISSION"'),
+          "mod-campaign-more": check_list(r'1 maps and 1 texts of the mod; own list of 80; list line \d+ race 1; selected "MY FIRST MISSION" .*, number 65'),
           "mod-lens": check_list(r'selected "WASTELAND".*changes: \[Units\] \{Terran Marine\|Hit points\|40\|50\} \{\|Build time\|360\|300\} 2 rows'),
           "mod-lens-campaign": check_list(r'texts of the mod; campaign 0; changes: \[Units\] \{Terran Marine.*\{Zerg Hydralisk\|Armor\|0\|3\} 3 rows'),
           "mod-lens-first": check_list(r'selected "WASTELAND".*changes: \[[^\]]+\] \{[^}]*Test Marine'),
@@ -9419,6 +9437,11 @@ def main():
         listmod = os.path.join(a.out, name + "-listmod")  # {listmod}: a mod with its own mission list
         if any("{listmod}" in x for x in args):
             shutil.copytree(os.path.join(ROOT, "tools", "tests", "data", "list-mod"), listmod, dirs_exist_ok=True)
+        fitmod = os.path.join(a.out, name + "-fitmod")  # {fitmod}: a mod with two missions of Brood War in a StarCraft campaign
+        if any("{fitmod}" in x for x in args):
+            os.makedirs(os.path.join(fitmod, "samase"), exist_ok=True)
+            with open(os.path.join(fitmod, "samase", "mtl_campaign.ini"), "wb") as f:
+                f.write(b"[terran]\r\nmap = 57, 49, terran\r\nmap = 58, 33, terran\r\n")
         langmod = os.path.join(a.out, name + "-langmod")  # {langmod}: a mod with texts for all languages, and Korean, Russian and Chinese ones
         if any("{langmod}" in x for x in args):
             shutil.copytree(os.path.join(ROOT, "tools", "tests", "data", "lang-mod"), langmod, dirs_exist_ok=True)
@@ -9428,7 +9451,7 @@ def main():
         setmod = os.path.join(a.out, name + "-setmod")  # {setmod}: a mod with settings of every kind
         if any("{setmod}" in x for x in args):
             shutil.copytree(os.path.join(ROOT, "tools", "tests", "data", "settings-mod"), setmod, dirs_exist_ok=True)
-        paths = dict(lightmod=lightmod, screenmod=screenmod, langmod=langmod, setmod=setmod, listmod=listmod, agents=agents, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
+        paths = dict(lightmod=lightmod, fitmod=fitmod, screenmod=screenmod, langmod=langmod, setmod=setmod, listmod=listmod, agents=agents, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
                      kodir=kodir, wav=wav, shotpcx=shotpcx, musicwav=musicwav, dotpng=dotpng, wirepng=wirepng, komusicwav=komusicwav, kodotpng=kodotpng, release=release, oldsettings=oldsettings, legacyhive=legacyhive, pfdir=pfdir,
                      releaseold=releaseold, symmetrystartsettings=symmetrystartsettings, nosnapsettings=nosnapsettings, sdsettings=sdsettings, keyssettings=keyssettings, simfieldsettings=simfieldsettings, simgassettings=simgassettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s,
                      campaign=campaign, campaignmap=os.path.join(campaign, "source", "Mission 1" + (os.path.splitext(a.map or "")[1] or ".scx")), campaignmissing=campaignmissing, timers=os.path.join(timers, "project.stardraft"), typed=os.path.join(typed, "project.stardraft"), defense=os.path.join(defense, "project.stardraft"), ownorder=os.path.join(ownorder, "project.stardraft"),

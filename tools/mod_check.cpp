@@ -380,7 +380,7 @@ void checkCampaign(const GameMod& mod, const GameData& game, const ModFolderFile
     for (const std::string& n : own) {
         const std::string l = lower(n);
         if (((l.starts_with("rez\\e") || l.starts_with("rez\\f")) && l.ends_with(".txt") && !shown.count(l)) || l.find("rez\\pre_mission") != std::string::npos) problem("campaign", n, "a text that the Campaign page does not show");
-        if (l.ends_with("\\staredit\\availability.ini")) problem("campaign", n, "a mission's settings with no page (only as text)");
+        if (l.ends_with("\\staredit\\availability.ini")) problem("campaign", n, "the mod loader does not read this file");
         if (l.ends_with("scenario.chk") && !shown.count(l)) problem("campaign", n, "a map that the Campaign page does not show");
         const bool chk = l.ends_with(".chk"), archive = l.ends_with(".scx") || l.ends_with(".scm");
         if (!chk && !archive) continue;

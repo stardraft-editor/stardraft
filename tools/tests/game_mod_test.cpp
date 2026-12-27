@@ -18,11 +18,13 @@
 
 #include "stardraft/dat_edit.h"
 #include "stardraft/dat_extras.h"
+#include "stardraft/editor.h"
 #include "stardraft/game_data.h"
 #include "stardraft/classic_settings.h"
 #include "stardraft/game_mod.h"
 #include "stardraft/hd_assets.h"
 #include "stardraft/map_file.h"
+#include "stardraft/mod_campaign.h"
 #include "stardraft/mod_data.h"
 #include "stardraft/sprites.h"
 #include "stardraft/units.h"
@@ -634,6 +636,298 @@ void missionData(const fs::path& scratch, const GameData& game) {
               mod_data::lighting(data)->at(0) == Color{2.0f, 1.0f, 1.0f} && mod_data::lightingInMap(data), "mission: the files in the map's archive", err);
 }
 
+// More missions than the game has (SCR-280 to SCR-282): new entries in arr\mapdata.dat, for a mod with each form of it; and cinematics (SCR-283).
+static void moreMissions(const fs::path& scratch, const GameData& game) {
+    using K = CampaignMission::Kind;
+    std::string err, problem;
+    CampaignListLine added;
+    Bytes stock, tbl;
+    check(game.readFile("arr\\mapdata.dat", stock, err) && game.readFile("arr\\mapdata.tbl", tbl, err) && stock.size() == 260, "missions: the game's files", err);
+    const auto extend = [&](const fs::path& f) {
+        GameMod mod;
+        std::vector<DatTable> own;
+        std::vector<DatTable*> all;
+        if (!mod.open(f, err)) return false;
+        for (const std::string& name : GameMod::extendedSet())
+            if (const DatSchema* s = DatSchema::find(name)) {
+                Bytes b;
+                if (!game.readFile("arr\\" + name + ".dat", b, err)) return false;
+                own.push_back(table(*s, b));
+            }
+        for (DatTable& t : own) all.push_back(&t);
+        for (DatTable& t : own)
+            if (!mod.loadTable(t, err)) return false;
+        return mod.extend(all, err) && mod.canStart(err);
+    };
+    const auto u32 = [](const Bytes& b, size_t at) { return size_t(b[at]) | size_t(b[at + 1]) << 8 | size_t(b[at + 2]) << 16; };
+    const auto head = [&](size_t entries, int width, int id = 0) {
+        Bytes b{'D', 'a', 't', '+'};
+        le(b, 1, 2), le(b, 10, 2), le(b, uint32_t(entries), 4), le(b, 1, 4), le(b, uint32_t(id), 2), le(b, width == 2 ? 1 : 2, 2), le(b, 28, 4), le(b, uint32_t(entries) * uint32_t(width), 4);
+        return b;
+    };
+    // (none; classic; classic with three more; extended; extended with 2 bytes a value)
+    for (int kind = 0; kind < 5; ++kind) {
+        const std::string what = "missions " + std::to_string(kind) + ": ";
+        const fs::path f = scratch / ("missions" + std::to_string(kind));
+        GameMod made;
+        check(GameMod::create(f, made, err), what + "a new mod", err);
+        const ModFolderFiles m(game, f);
+        const size_t before = kind == 2 ? 68 : 65;
+        Bytes own = stock;
+        if (kind == 2) le(own, 2, 4), le(own, 3, 4), le(own, 4, 4);  // (folders that the game has too)
+        if (kind >= 1 && kind < 4) write(f / "arr" / "mapdata.dat", own);
+        if (kind == 1) write(f / "arr" / "mapdata.tbl", tbl);
+        check(campaignListCreate(m, err), what + "a list", err);
+        auto l = campaignMissions(game, m, &problem);
+        if (kind == 2) {
+            // (the three missions that nobody uses are free numbers: they go first)
+            for (int k = 0; k < 3; ++k) check(campaignRoom(l) && campaignAddMission(game, m, l, 0, "Free", {}, added, err), what + "a free number", err), l = campaignMissions(game, m, &problem);
+        }
+        check(problem.empty() && !campaignRoom(l) && !campaignAddMission(game, m, l, 0, "New", {}, added, err), what + "all numbers are in use", problem);
+        // What Add mission can say before the files get the extended format.
+        const auto untried = files(f);
+        check(campaignAddMission(game, m, l, 0, "The \"Big\" One", {}, added, err, true) && !campaignAddMission(game, m, l, 0, "  ", {}, added, err, true) && !campaignAddMission(game, m, l, 0, "New", {3, "map = 1, 1, zerg"}, added, err, true) && files(f) == untried, what + "tried only", err);
+        if (kind == 1) {
+            Bytes broken = tbl;
+            broken.back() = 'x', write(f / "arr" / "mapdata.tbl", broken);
+            check(!campaignAddMission(game, m, l, 0, "New", {}, added, err, true), what + "a damaged mapdata.tbl", err);
+            write(f / "arr" / "mapdata.tbl", tbl);
+        }
+        check(extend(f), what + "the extended files", err);
+        if (kind == 4) {
+            Bytes two = head(65, 2);
+            for (size_t k = 0; k < stock.size(); k += 4) two.push_back(stock[k]), two.push_back(stock[k + 1]);
+            write(f / "arr" / "mapdata.dat", two);
+        }
+        l = campaignMissions(game, m, &problem);
+        const std::vector<CampaignMission> was = l;
+        const auto line = std::find_if(l.begin(), l.end(), [](const auto& c) { return c.campaign == 0 && c.at.line >= 0; })->at;
+        // A list that cannot be written: no part of the mission is there.
+        const auto none = files(f);
+        const Bytes maps = read(f / "arr" / "mapdata.dat");
+        check(!campaignAddMission(game, m, l, 0, "None", {3, "map = 1, 1, zerg"}, added, err) && files(f) == none && read(f / "arr" / "mapdata.dat") == maps, what + "no part of a mission after a line that is gone", err);
+        for (int k = 0; k < 3; ++k) {
+            const std::string name = k == 1 ? "The \"Big\" </One>" : "More " + std::to_string(k);
+            check(campaignAddMission(game, m, l, 0, name, k ? added : line, added, err), what + name, err);
+            l = campaignMissions(game, m, &problem);
+            const auto now = std::find_if(l.begin(), l.end(), [&](const auto& c) { return c.at.line == added.line; });
+            check(problem.empty() && now != l.end() && now->id == int(before) + k && now->name == name && now->modMap && !now->gameMap && now->pages.size() == 1 && now->map.find("campaign\\custom\\mission") == 0 && campaignMenuText(game, m, now->menuText) == name,
+                  what + "with a number of its own", problem + (now != l.end() ? now->map + " " + std::to_string(now->id) : ""));
+        }
+        const Bytes after = read(f / "arr" / "mapdata.dat");
+        const size_t width = kind == 4 ? 2 : 4;
+        check(after.size() == 28 + (before + 3) * width && u32(after, 8) == before + 3 && u32(after, 24) == (before + 3) * width && std::equal(maps.begin() + 28, maps.end(), after.begin() + 28), what + "all entries stay");
+        check(l.size() == was.size() + 3 && std::all_of(was.begin(), was.end(), [&](const auto& c) { return std::any_of(l.begin(), l.end(), [&](const auto& n) { return n.at.text == c.at.text && n.map == c.map && n.id == c.id && n.campaign == c.campaign; }); }), what + "no mission left the list");
+        GameMod again;
+        check(again.open(f, err) && again.canStart(err), what + "the mod starts", err);
+        // It leaves the list as another mission does, and comes back.
+        const auto last = std::find_if(l.begin(), l.end(), [&](const auto& c) { return c.at.line == added.line; });
+        const std::string text = last->at.text;
+        // Its only text cannot be reset, and with no file it has an empty page to write on.
+        check(last->modTexts && !last->canReset, what + "no text of the game to go back to");
+        const Bytes story = last->stories[0].bytes;
+        const std::string storyName = last->texts;
+        check(m.reset(storyName, err), what + "its text goes", err);
+        auto bare = campaignMissions(game, m, &problem);
+        auto mine = std::find_if(bare.begin(), bare.end(), [&](const auto& c) { return c.at.line == added.line; });
+        check(mine->stories.size() == 1 && mine->stories[0].none && !mine->modTexts && mine->texts == storyName && mine->name == "Mission " + std::to_string(before + 2) && campaignSetStory(m, mine->stories[0], story, err) && read(m.file(storyName)) == story, what + "and can be written again", err + mine->name);
+        check(campaignListRemove(m, last->at, err) && (l = campaignMissions(game, m, &problem), !campaignRoom(l)), what + "its number stays its own", err);
+        const auto out = std::find_if(l.begin(), l.end(), [&](const auto& c) { return c.id == int(before) + 2; });
+        check(out->at.line < 0 && out->name == "More 2" && campaignListAgain(m, l, *out, 0, {}, added, err) && added.text == text, what + "and it comes back", err);
+        if (kind == 2) continue;
+        // Until the names in the menu end: then nothing changes.
+        int more = 0;
+        for (l = campaignMissions(game, m, &problem); more < 20 && campaignAddMission(game, m, l, 5, "N" + std::to_string(more), {}, added, err); ++more) l = campaignMissions(game, m, &problem);
+        std::set<int> names;
+        size_t named = 0;
+        for (const auto& c : l)
+            if (c.at.line >= 0 && c.menuText) names.insert(c.menuText), ++named;
+        check(names.size() == kCampaignMenuTexts && named == names.size() && *names.rbegin() == kCampaignMenuTexts && err.find("87 menu names") != std::string::npos, what + std::to_string(more) + " more, each with a name of its own", err);
+        if (kind == 3) {  // A field that StarDraft does not know: no new entry.
+            std::string none2;
+            Bytes odd{'D', 'a', 't', '+'};
+            le(odd, 1, 2), le(odd, 10, 2), le(odd, 65, 4), le(odd, 2, 4);
+            le(odd, 0, 2), le(odd, 2, 2), le(odd, 40, 4), le(odd, 260, 4), le(odd, 9, 2), le(odd, 0, 2), le(odd, 300, 4), le(odd, 65, 4);
+            odd.insert(odd.end(), stock.begin(), stock.end()), odd.insert(odd.end(), 65, uint8_t(1));
+            const fs::path g = scratch / "missions-odd";
+            check(GameMod::create(g, made, err), what + "another mod", err);
+            write(g / "arr" / "mapdata.dat", odd);
+            const ModFolderFiles o(game, g);
+            check(campaignListCreate(o, err) && (l = campaignMissions(game, o, &problem), problem.empty()) && !campaignAddMission(game, o, l, 0, "No", {}, added, none2) && none2.find("field") != std::string::npos && read(g / "arr" / "mapdata.dat") == odd,
+                  what + "a field that is not known", none2);
+        }
+    }
+    // Cinematics: each video has a name, and one is added, changed and removed.
+    const std::vector<std::string> names = campaignFilmNames(game);
+    check(campaignFilms().size() == 15 && names.size() == 15 && std::set<std::string>(names.begin(), names.end()).size() == 15 && names[0] == "Wasteland Patrol" && std::none_of(names.begin(), names.end(), [](const auto& n) { return n.empty(); }), "cinematics: the game's 15 videos have names",
+          names.empty() ? "" : names[0]);
+    const fs::path f = scratch / "cinematics";
+    GameMod made;
+    check(GameMod::create(f, made, err), "cinematics: a new mod", err);
+    const ModFolderFiles m(game, f);
+    const auto listed = [&] { const Bytes b = read(f / "samase" / "mtl_campaign.ini"); return std::string(b.begin(), b.end()); };
+    const auto put = [&](const std::string& t) { write(f / "samase" / "mtl_campaign.ini", Bytes(t.begin(), t.end())); };
+    put("[terran]\r\nmap = 2, 2, terran\r\nmap = 3, 9, terran\r\n[zerg]\r\n");
+    auto l = campaignMissions(game, m, &problem);
+    check(campaignAddFilm(game, m, l, 0, 6, l[0].at, added, err) && listed() == "[terran]\r\nmap = 2, 2, terran\r\ncinematic = 12, 9, 6\r\nmap = 3, 9, terran\r\n[zerg]\r\n" && !m.has("rez\\gluHist.json"), "cinematics: between two missions, with the game's own name", err + listed());
+    l = campaignMissions(game, m, &problem);
+    check(l[1].kind == K::Cinematic && l[1].cinematic == 6 && l[1].name == "Cinematic: Wasteland Patrol" && l[1].at.line == added.line, "cinematics: its name shows", l[1].name);
+    check(campaignAddFilm(game, m, l, 0, 6, {}, added, err) && added.line == 4 && added.text.ends_with(", 10, 6") && (l = campaignMissions(game, m, &problem), l[3].menuText != 12 && l[3].name == "Cinematic: Wasteland Patrol"), "cinematics: the same video at the end has a name of its own", err + listed());
+    check(campaignAddFilm(game, m, l, 1, 13, {}, added, err) && added.text == "cinematic = 42, 1, 13", "cinematics: in an empty campaign", err + added.text);
+    l = campaignMissions(game, m, &problem);
+    CampaignListLine at = l[3].at;
+    check(campaignSetFilm(game, m, l, at, 20, err) && at.text.ends_with(", 10, 20") && (l = campaignMissions(game, m, &problem), l[3].cinematic == 20 && l[3].name == "Cinematic: The Fall of Fenix" && l[1].name == "Cinematic: Wasteland Patrol"), "cinematics: another video, and its name", err + l[3].name);
+    check(campaignSetMenuText(m, l[3].menuText, "My Film", err) && (l = campaignMissions(game, m, &problem), campaignSetFilm(game, m, l, at, 21, err)) && (l = campaignMissions(game, m, &problem), l[3].name == "My Film" && l[3].cinematic == 21), "cinematics: a name of the user's stays", err + l[3].name);
+    const std::string was = listed();
+    check(!campaignSetFilm(game, m, l, at, 99, err) && !campaignAddFilm(game, m, l, 0, 0, {}, added, err) && !campaignSetFilm(game, m, l, l[0].at, 6, err) && listed() == was, "cinematics: no such video, and a mission has none", err);
+    check(campaignListRemove(m, l[1].at, err) && (l = campaignMissions(game, m, &problem), l[1].kind != K::Cinematic) && listed().find("12, 9, 6") == std::string::npos, "cinematics: removed", err + listed());
+    check(campaignAddFilm(game, m, l, 0, 6, l[0].at, added, err) && added.text == "cinematic = 12, 9, 6", "cinematics: and added again", err + added.text);
+}
+
+// A mission's map for its campaign (SCR-288, SCR-289, SCR-297, SCR-298).
+static void missionMaps(const fs::path& scratch, const GameData& game) {
+    std::string err, problem, what;
+    const fs::path f = scratch / "mission-maps";
+    GameMod made;
+    check(GameMod::create(f, made, err), "mission maps: a new mod", err);
+    const ModFolderFiles m(game, f);
+    auto l = campaignMissions(game, m, &problem);
+    const auto chkOf = [&](const std::string& map) {
+        Bytes b;
+        bool mod = false;
+        campaignRead(game, m, map, b, mod, err);
+        return Chk::parse(b);
+    };
+    const auto version = [](const Chk& c) { const Section* s = c.find("VER "); return s ? int(s->data[0]) : -1; };
+    std::map<std::string, int> kinds;
+    int fits = 0;
+    for (const auto& c : l)
+        if (c.id && c.id <= 64) {
+            const Chk chk = chkOf(c.map);
+            const auto fit = missionMapFit(game, chk, &what);
+            if (c.id <= 31) fits += fit == MissionMapFit::Fits;
+            else if (fit == MissionMapFit::Converts) std::printf("      converts: %d\n", c.id);
+            ++kinds[(c.id <= 31 ? "StarCraft, VER " : "Brood War, VER ") + std::to_string(version(chk)) + (fit == MissionMapFit::Fits ? " fits" : fit == MissionMapFit::Converts ? " converts" : " has content")];
+        }
+    for (const auto& [k, n] : kinds) std::printf("      %s: %d\n", k.c_str(), n);
+    check(fits == 31, "mission maps: the game's own fit", std::to_string(fits));
+    // A new mission in each campaign: its version, its sections and its players.
+    check(campaignListCreate(m, err), "mission maps: a list", err);
+    l = campaignMissions(game, m, &problem);
+    for (int c = 0; c < 6; ++c) {
+        const auto old = std::find_if(l.begin(), l.end(), [&](const auto& x) { return x.campaign == c && x.id && x.kind == CampaignMission::Kind::Mission && x.at.line >= 0; });
+        check(campaignListRemove(m, old->at, err), "mission maps: a free number", err);
+        l = campaignMissions(game, m, &problem);
+    }
+    std::string mine[6];
+    for (int c = 0; c < 6; ++c) {
+        CampaignListLine added;
+        const std::string name = "Map " + std::to_string(c);
+        check(campaignAddMission(game, m, l, c, name, {}, added, err), "mission maps: " + name, err);
+        l = campaignMissions(game, m, &problem);
+        const auto now = std::find_if(l.begin(), l.end(), [&](const auto& x) { return x.name == name; });
+        mine[c] = now->map;
+        const Chk chk = chkOf(now->map);
+        const Bytes owner = chk.effective("OWNR"), side = chk.effective("SIDE");
+        const auto units = readUnits(chk);
+        const int race = c == 0 || c == 4 ? 1 : c == 1 || c == 5 ? 0 : 2;
+        check(now->fit == MissionMapFit::Fits && version(chk) == (c < 3 ? 63 : 206) && chk.has("UNIS") == (c < 3) && (c > 2 || missionMapFit(game, chk) == MissionMapFit::Fits), name + ": the version", std::to_string(version(chk)));
+        check(owner == Bytes{6, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7} && chk.effective("IOWN") == owner && side == Bytes{uint8_t(race), 1, 7, 7, 7, 7, 7, 7, 7, 7, 7, 4} && units.size() == 3 && units[1].type == 214 && units[1].owner == 1 && units[2].type == 109 && units[2].owner == 1 && !missionMapAlone(chk) && chk.effective("FORC")[0] == 0 && chk.effective("FORC")[1] == 1 && !now->alone && units[0].type == 214 && units[0].owner == 0 && units[0].x == 2048 && units[0].y == 2048,
+              name + ": its players");
+    }
+    {
+        const Chk chk = chkOf(mine[0]);
+        const auto size = [&](const char (&n)[5]) { const Section* s = chk.find(SectionName(n)); return s ? s->data.size() : 0; };
+        check(size("IVER") == 2 && size("UNIS") == 4048 && size("UPGS") == 598 && size("TECS") == 216 && size("UPGR") == 1748 && size("PTEC") == 912 && size("UNIx") == 4168 && size("PUPx") == 2318, "mission maps: the sections of both games");
+        // The same values for a game that reads the original ones (VER 59).
+        SettingDefaults d;
+        check(d.load(game, err), "mission maps: the default values", err);
+        Chk old = chk;
+        old.set("VER ", Bytes{59, 0});
+        const auto ua = readUnitSettings(chk, d), ub = readUnitSettings(old, d);
+        const auto ga = readUpgradeSettings(chk, d), gb = readUpgradeSettings(old, d);
+        const auto ta = readTechSettings(chk, d), tb = readTechSettings(old, d);
+        check(ua.units == ub.units && std::equal(ub.weapons.begin(), ub.weapons.begin() + kOriginalWeapons, ua.weapons.begin()), "mission maps: the units' values");
+        check(std::equal(ga.upgrades.begin(), ga.upgrades.begin() + kOriginalUpgrades, gb.upgrades.begin()) && std::equal(ga.levels.begin(), ga.levels.begin() + kOriginalUpgrades, gb.levels.begin()), "mission maps: the upgrades' values");
+        check(std::equal(ta.techs.begin(), ta.techs.begin() + kOriginalTechs, tb.techs.begin()) && std::equal(ta.players.begin(), ta.players.begin() + kOriginalTechs, tb.players.begin()), "mission maps: the technologies' values");
+        // A save in the editor keeps the version and the sections, and a changed value is in both.
+        const fs::path file = m.file(mine[0]);
+        Editor ed(game);
+        check(ed.open(file, err), "mission maps: opens in the editor", err);
+        auto to = ua;
+        to.units[0].useDefault = false, to.units[0].hitPoints = 99 * 256;
+        ed.setUnitSettings(to);
+        check(ed.save(file, err), "mission maps: is saved", err);
+        const Chk now = chkOf(mine[0]);
+        Chk now59 = now;
+        now59.set("VER ", Bytes{59, 0});
+        check(version(now) == 63 && missionMapFit(game, now) == MissionMapFit::Fits && readUnitSettings(now, d).units[0].hitPoints == 99 * 256 && readUnitSettings(now59, d).units[0].hitPoints == 99 * 256, "mission maps: a save keeps the version and both sections");
+    }
+    // Another map in a StarCraft campaign: converted, or said to have Brood War content.
+    Chk plain = chkOf(mine[3]);
+    write(scratch / "plain.chk", plain.serialize());
+    int sounds = 0, left = 0;
+    check(missionMapFit(game, plain) == MissionMapFit::Converts && campaignReplaceMap(m, mine[1], scratch / "plain.chk", sounds, left, err, kEnglishFirst, 1) && version(chkOf(mine[1])) == 63 && missionMapFit(game, chkOf(mine[1])) == MissionMapFit::Fits, "mission maps: Replace map converts", err);
+    check(campaignReplaceMap(m, mine[4], scratch / "plain.chk", sounds, left, err, kEnglishFirst, 4) && version(chkOf(mine[4])) == 206, "mission maps: not in a Brood War campaign", err);
+    Chk lurker = plain;
+    auto units = readUnits(lurker);
+    units.push_back(units[0]), units.back().type = 103, units.back().serial = 1;
+    writeUnits(lurker, units);
+    write(scratch / "lurker.chk", lurker.serialize());
+    check(campaignReplaceMap(m, mine[1], scratch / "lurker.chk", sounds, left, err, kEnglishFirst, 1) && version(chkOf(mine[1])) == 63 && readUnits(chkOf(mine[1])).size() == units.size(), "mission maps: one with a Lurker converts, and keeps it", err);
+    l = campaignMissions(game, m, &problem);
+    const auto at = [&](const std::string& map) { return std::find_if(l.begin(), l.end(), [&](const auto& x) { return x.map == map; }); };
+    check(at(mine[1])->fit == MissionMapFit::LeavesOut && at(mine[1])->misfit == "Zerg Lurker", "mission maps: and the mission says so", at(mine[1])->misfit + err);
+    Chk desert = chkOf(mine[1]), lonely = plain, eud = plain;
+    desert.set("ERA ", Bytes{5, 0});
+    check(missionMapFit(game, desert, &what) == MissionMapFit::BroodWar && what == "Desert", "mission maps: VER 63 with a Brood War tileset", what);
+    StringTable texts = StringTable::read(plain);
+    texts.setExtended(true), texts.write(eud);
+    check(missionMapFit(game, eud) == MissionMapFit::Converts, "mission maps: texts in STRx convert");
+    Bytes& strx = eud.find("STRx")->data;
+    strx.insert(strx.end(), {0, 0, 1, 2, 3, 0});
+    const Bytes eudWas = eud.serialize();
+    write(scratch / "eud.chk", eudWas);
+    check(missionMapFit(game, eud) == MissionMapFit::Eud && !missionMapConvert(eud, err) && err.find("EUD") != std::string::npos && eud.serialize() == eudWas, "mission maps: data beside the texts is not lost", err);
+    check(campaignReplaceMap(m, mine[1], scratch / "eud.chk", sounds, left, err, kEnglishFirst, 1) && chkOf(mine[1]).serialize() == eudWas && !campaignConvertMap(m, mine[1], err), "mission maps: and it goes in as it is", err);
+    lonely.set("OWNR", Bytes{6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7});
+    m.write(mine[4], lonely.serialize(), err), l = campaignMissions(game, m, &problem);
+    check(at(mine[4])->alone, "mission maps: a human with no opponent");
+    m.write(mine[4], plain.serialize(), err);
+    m.write(mine[1], plain.serialize(), err);
+    l = campaignMissions(game, m, &problem);
+    check(at(mine[1])->fit == MissionMapFit::Converts && campaignConvertMap(m, mine[1], err) && (l = campaignMissions(game, m, &problem), at(mine[1])->fit == MissionMapFit::Fits), "mission maps: Convert map", err);
+    // Add to list: into a StarCraft campaign, and the map of a mission of the game's Brood War campaigns.
+    CampaignListLine added;
+    check(campaignListRemove(m, at(mine[4])->at, err) && (l = campaignMissions(game, m, &problem), campaignListAgain(m, l, *at(mine[4]), 0, {}, added, err)) && version(chkOf(mine[4])) == 63, "mission maps: Add to list converts", err);
+    l = campaignMissions(game, m, &problem);
+    const std::string english = languageFile("enUS", mine[4]);
+    m.write(mine[4], plain.serialize(), err), m.write(english, plain.serialize(), err);
+    check(campaignListRemove(m, at(mine[4])->at, err) && (l = campaignMissions(game, m, &problem), campaignListAgain(m, l, *at(mine[4]), 0, {}, added, err)) && version(chkOf(mine[4])) == 63 && version(chkOf(english)) == 63, "mission maps: Add to list converts the maps of all languages", err);
+    l = campaignMissions(game, m, &problem);
+    check(at(mine[4])->fit == MissionMapFit::Fits && at(mine[4])->campaign == (at(mine[4])->at.line == added.line ? at(mine[4])->campaign : -1), "mission maps: and it fits");
+    // The game's Brood War map with no file in the mod, which has files for a language: one file, for all.
+    {
+        const fs::path g = scratch / "mission-maps-game";
+        check(GameMod::create(g, made, err), "mission maps: another mod", err);
+        const ModFolderFiles o(game, g);
+        check(campaignListCreate(o, err) && o.write(languageFile("koKR", "rez\\other.txt"), Bytes{'a'}, err) && !modLanguages(o).empty(), "mission maps: with a file for a language", err);
+        const auto of = [](std::vector<CampaignMission>& all) { return std::find_if(all.begin(), all.end(), [](const auto& c) { return c.id == 49; }); };
+        auto all = campaignMissions(game, o, &problem);
+        const std::string map = of(all)->map;
+        check(campaignListRemove(o, of(all)->at, err) && (all = campaignMissions(game, o, &problem), campaignListAgain(o, all, *of(all), 0, {}, added, err)) && o.has(map) && !o.has(languageFile("koKR", map)) && !o.has(languageFile("enUS", map)), "mission maps: Add to list converts the game's map for all languages", err);
+    }
+    // What cannot be converted, and an odd file.
+    Chk bare = plain;
+    bare.remove("UNIx");
+    const Bytes was = bare.serialize();
+    check(!missionMapConvert(bare, err) && bare.serialize() == was, "mission maps: no unit settings", err);
+    Chk cut = plain;
+    cut.find("PUPx")->data.resize(100);
+    Chk none;
+    check(!missionMapConvert(cut, err) && !missionMapConvert(none, err), "mission maps: a damaged map", err);
+}
+
 int main(int argc, char** argv) {
     if (argc < 2) return std::fprintf(stderr, "usage: game_mod_test <scratch dir> [install dir]\n"), 2;
     std::setvbuf(stdout, nullptr, _IONBF, 0);
@@ -656,7 +950,7 @@ int main(int argc, char** argv) {
         roundTrip(scratch / "game", s, b);
     }
 
-    if (game) modTexts(scratch, data), mapData(scratch, data), missionData(scratch, data), requirementsAndButtons(scratch, data);
+    if (game) moreMissions(scratch, data), missionMaps(scratch, data), modTexts(scratch, data), mapData(scratch, data), missionData(scratch, data), requirementsAndButtons(scratch, data);
 
     const DatSchema& units = *DatSchema::find("units");
     const Bytes stock = pattern(units.fileSize, 5);
