@@ -565,13 +565,13 @@ void mapMouseDown(AppState& app, int sx, int sy, unsigned mods) {
             }
             if (app.terrainPasting && mapLayersOnLayer() && !ed.mirrors() && ed.turns() <= 1) {  // (with symmetry: a brush, as on the Background)
                 std::set<std::pair<int, int>> tiles;  // (the tiles of the four rects round each corner: what copies these corners again)
-                for (const auto& [cx, cy] : ed.terrainPasteCorners(int(wx), int(wy)))
+                for (const auto& [cx, cy] : ed.terrainPasteCorners(int(wx), int(wy), Editor::PasteAt::Middle))
                     for (int ty = cy - 1; ty <= cy; ++ty)
                         for (int tx = 2 * cx - 2; tx <= 2 * cx + 1; ++tx)
                             if (tx >= 0 && ty >= 0 && tx < int(ed.width()) && ty < int(ed.height())) tiles.insert({tx, ty});
                 ed.beginStroke();
                 applyUnitLimit(ed);
-                const bool pasted = ed.pasteTerrain(int(wx), int(wy), app.correction);
+                const bool pasted = ed.pasteTerrain(int(wx), int(wy), app.correction, Editor::PasteAt::Middle);
                 ed.endStroke();
                 if (pasted) terrainPastedOnLayer({tiles.begin(), tiles.end()});
                 app.drag = Drag::None;
@@ -580,7 +580,7 @@ void mapMouseDown(AppState& app, int sx, int sy, unsigned mods) {
             if (app.terrainPasting) {  // a brush of the copy: a click pastes it, a drag pastes it along the way (one undo step)
                 ed.beginStroke();
                 applyUnitLimit(ed);
-                if (ed.pasteTerrain(int(wx), int(wy), app.correction)) setMessage(app, L"Pasted terrain");
+                if (ed.pasteTerrain(int(wx), int(wy), app.correction, Editor::PasteAt::Middle)) setMessage(app, L"Pasted terrain");
                 app.lastPlaceX = wx, app.lastPlaceY = wy;
                 app.drag = Drag::PasteStroke;
             } else {
@@ -879,7 +879,7 @@ void mapMouseMove(AppState& app, int sx, int sy, unsigned mods) {
         const Rect box = app.ed->terrainClipboardBox();
         if (std::abs(wx - app.lastPlaceX) >= float(std::max(32, box.right)) || std::abs(wy - app.lastPlaceY) >= float(std::max(32, box.bottom))) {
             applyUnitLimit(*app.ed);
-            app.ed->pasteTerrain(int(wx), int(wy), app.correction);
+            app.ed->pasteTerrain(int(wx), int(wy), app.correction, Editor::PasteAt::Middle);
             app.lastPlaceX = wx, app.lastPlaceY = wy;
         }
     }

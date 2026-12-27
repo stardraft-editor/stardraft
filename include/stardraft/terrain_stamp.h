@@ -43,8 +43,9 @@ constexpr size_t kTerrainStampNameMax = 64;       // characters
 constexpr size_t kTerrainStampFileNameMax = 120;  // the file name's characters (terrainStampFileName), without ".scterrain"
 constexpr int kTerrainStampSizeMax = 256;    // tiles across and down (a map's largest side)
 
-// A name is 1 to kTerrainStampNameMax characters: letters, digits, spaces, "_" and "-", and no space at the start or
-// the end; its file name is kTerrainStampFileNameMax characters at most. `why` tells what is wrong.
+// A name is 1 to kTerrainStampNameMax characters: letters, digits, spaces and the signs _ - ( ) [ ] { } . , ' ! + = #
+// @ ~, and no space at the start or the end; its file name is kTerrainStampFileNameMax characters at most. `why` tells
+// what is wrong.
 bool terrainStampNameOk(const std::string& name, std::string& why);
 // The file's name for a stamp name (without the folder and ".scterrain"): the name's ASCII letters, digits, "_" and "-"
 // as they are, each other byte as %XX (a space too), and a name that Windows keeps for a device (CON, NUL, COM1...)

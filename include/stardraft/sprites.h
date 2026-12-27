@@ -130,7 +130,7 @@ private:
 // A sprite as the game runs it (OpenBW iscript_execute): its main image and the images its scripts add above and
 // below (shadows, flashes, glows, turrets), each with its own script, offsets, flip and facing; the sprites the
 // scripts make (dust, smoke); sounds and attacks. Orders, weapons and movement are not run: a "move" or an attack
-// is noted, nothing more. A tick is 42 ms at the fastest speed.
+// is noted, nothing more (an attack's bullet: BulletSim, stardraft/bullet_sim.h). A tick is 42 ms at the fastest speed.
 class SpriteSim {
 public:
     struct Draw {
@@ -141,8 +141,8 @@ public:
         int level = 0;         // the draw function's state: 0..8 cloaking, 48..63 warp flash
     };
     SpriteSim() = default;
-    // The sprite of `image`, playing animation `anim` (0 Init), facing `dir32` (0 up, 8 right, clockwise).
-    SpriteSim(UnitSprites& sprites, int image, int anim, int dir32, uint32_t seed, int tilesetIndex = 0);
+    // The sprite of `image`, playing animation `anim` (0 Init), facing `dir32` (0 up, 8 right, clockwise), at (x, y).
+    SpriteSim(UnitSprites& sprites, int image, int anim, int dir32, uint32_t seed, int tilesetIndex = 0, double x = 0, double y = 0);
     void tick();
     void setDirection(int dir32);
     int direction() const { return ((heading_ + 4) / 8) & 31; }
@@ -152,10 +152,19 @@ public:
     // The main image runs, or a sprite it made does (a death's remnants).
     bool anyRunning() const { return running() || !children_.empty(); }
     int mainFrame() const;
-    // What to draw, back to front.
-    std::vector<Draw> draws() const;
+    // What to draw, back to front. `images` false: a sprite that the game does not draw (sprites.dat Is Visible 0), only
+    // the sprites that its script made.
+    std::vector<Draw> draws(bool images = true) const;
     std::vector<int> takeSounds() { return std::exchange(sounds_, {}); }
     bool takeAttack() { return std::exchange(attacked_, false); }
+    // The attacks since the last call: the script's instruction (0x1C attackmelee, 0x25 attackwith, 0x26 attack, 0x27
+    // castspell, 0x28 useweapon, 0x31 attkshiftproj; a bullet's hit: 0x1B domissiledmg, 0x44 dogrddamage) and its argument.
+    struct Attack {
+        int op = 0, arg = 0;
+    };
+    std::vector<Attack> takeAttacks() { return std::exchange(attacks_, {}); }
+    // The signals to its order since the last call (sigorder's bits; 1 starts a bullet).
+    int takeSignals() { return std::exchange(signals_, 0); }
     // The main image's instructions run in the last tick (offsets in iscript.bin), the last one where it stopped.
     const std::vector<size_t>& executed() const { return executed_; }
     bool ran() const { return ran_; }  // (false: it only waited, and executed() is of the tick before)
@@ -164,6 +173,9 @@ public:
     // Where the main image gave control back to its unit's order since the last call: 1 gotorepeatattk (attack
     // again after the cooldown), 2 ignorerest (waits for an order), 3 a long wait (idle); 0 none.
     int takeHandoff() { return std::exchange(handoff_, 0); }
+    // The main image's script ran gotorepeatattk since the last call, whatever it did after that (it can go on to a long
+    // wait in the same tick): the unit attacks again when its cooldown is over.
+    bool takeRepeat() { return std::exchange(repeats_, false); }
     // The unit's order, as far as the script reads it (OpenBW's iscript_unit). A target in direction `dir256`
     // (256ths, 0 up, clockwise), `distance` pixels away; -1: no target. The sprite turns toward the target by
     // `turnRate` (flingy.dat Turn Radius, 256ths per tick; 0: at once), as a turret does.
@@ -183,6 +195,7 @@ public:
 
 private:
     int handoff_ = 0;
+    bool repeats_ = false;
     struct Image {
         int id = 0, base = 0, dirIndex = 0;
         bool flipped = false, hidden = false, special = false, directional = false, alive = true;
@@ -209,6 +222,7 @@ private:
     uint32_t rng_ = 1;
     std::vector<int> sounds_;
     bool attacked_ = false;
+    std::vector<Attack> attacks_;
     std::vector<size_t> executed_;
     bool ran_ = true;
     int rand();

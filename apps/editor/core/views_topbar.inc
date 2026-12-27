@@ -77,6 +77,23 @@ inline std::wstring topBarUpdateTip(const releases::Release& r) {
 }
 
 bool anyOverlayOn();  // (core/map_commands.inc)
+bool modBuilding();   // (sdl_project.inc: Build program or a download of the loader runs)
+
+// Start mod, and in a mod's own tab Build program, where a project has Build and Debug mode. A map with a mod has Start mod only.
+struct TopModButton {
+    int cmd;
+    UiIcon icon;
+    const wchar_t* text;
+    const wchar_t* tip;
+};
+inline std::vector<TopModButton> topBarModButtons() {
+    std::vector<TopModButton> out;
+    if (anyTabMod().empty()) return out;
+    out.push_back({ID_GAMEMOD_START, UiIcon::Play, L"Start mod", activeGameMod() ? L"Start the game with the mod" : L"Save the map and start the game with it and the mod"});
+    if (activeGameMod()) out.push_back({ID_GAMEMOD_BUILD, UiIcon::Build, modBuilding() ? L"Building" : L"Build program", L"Pack the mod into one .exe file to share"});
+    return out;
+}
+inline int topBarModButtonW(stardraft::draw::Canvas& c, const TopModButton& m) { return scale(16) + scale(8) + c.measure(tr(m.text)) + scale(24); }
 
 struct TopBarView final : stardraft::draw::View {
     kitui::Surface surface;
@@ -118,6 +135,10 @@ struct TopBarView final : stardraft::draw::View {
             int used = scale(8) + b + c.measure(L"Report feedback") + scale(12);
             if (releases::available()) used += scale(8) + scale(50) + c.measure(topBarUpdateLabel());
             if (activeProject()) used += scale(30) + scale(48) + c.measure(gBuilding ? L"Building" : L"Build") + scale(6) + int(topBarModesRect().bottom - topBarModesRect().top);
+            if (const auto mods = topBarModButtons(); !mods.empty()) {
+                used += scale(14);
+                for (const TopModButton& m : mods) used += topBarModButtonW(c, m) + scale(6);
+            }
             c.setFont(of);
             // (and not past the modes' room: Invite too)
             return gTopBarRightEnd > 0 ? std::min(w - used, gTopBarRightEnd - gTopBarBuildW - scale(16)) : w - used;
@@ -195,6 +216,25 @@ struct TopBarView final : stardraft::draw::View {
                          on ? L"Debug mode is on: Build adds index checks and the trace for epTrace (turn it off for the map that you release)"
                             : L"Debug mode: Build adds index checks and the trace for epTrace (Project page > Build)",
                          draw::Cursor::Hand});
+        } else if (const auto mods = topBarModButtons(); !mods.empty()) {
+            const Font of2 = c.setFont(ui);
+            const RECT mr = topBarModesRect();
+            const int divX = (topBarModesShown() ? afterModes : topBarIconsWidth()) + scale(10);
+            c.fill({divX, y + scale(6), divX + 1, y + b - scale(6)}, kBorder);
+            int bx = divX + scale(10);
+            for (const TopModButton& m : mods) {
+                const RECT bb{bx, mr.top, bx + topBarModButtonW(c, m), mr.bottom};
+                const bool on = commandEnabled(m.cmd), first = m.cmd == ID_GAMEMOD_START, hot = on && surface.hot(bb);
+                kitpaint::drawButtonFace(c, bb, L"", first ? kitui::Tone::Primary : kitui::Tone::Normal, !on ? kitui::State::Disabled : hot ? kitui::State::Hot : kitui::State::Normal, ui);
+                const draw::Color col = !on ? kFaint : first ? kAccent : kText;
+                c.icon({bb.left + scale(12), bb.top, bb.left + scale(12) + scale(16), bb.bottom}, int(m.icon), col, scale(16));
+                c.text({bb.left + scale(12) + scale(16) + scale(8), bb.top, bb.right, bb.bottom}, m.text, col, kMiddle);
+                surface.add({bb, nullptr, on ? std::function<void()>([cmd = m.cmd] { command(cmd); }) : std::function<void()>(), tipKey(m.tip, m.cmd == ID_GAMEMOD_BUILD ? ID_PROJ_COMPILE : m.cmd), on ? draw::Cursor::Hand : draw::Cursor::Arrow});
+                bx = int(bb.right) + scale(6);
+            }
+            c.setFont(of2);
+            usedRight = bx + scale(2);
+            buildW = bx - scale(6) - divX + scale(10);
         }
         const int rx = w - scale(8);
         // The icon and its label "Report feedback" (GitHub feedback #96).

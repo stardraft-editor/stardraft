@@ -169,7 +169,7 @@ std::vector<std::pair<int, int>> remixFootprint(float wx, float wy) {
         out.assign(tiles.begin(), tiles.end());
     } else {
         int tx, ty;
-        tilesAt(wx, wy, tx, ty);
+        tilesBrushTile(wx, wy, tx, ty);  // (the brush centered on the pointer)
         out = tilesFootprint(tx, ty);
     }
     std::erase_if(out, [&](const auto& t) { return t.first < 0 || t.second < 0 || t.first >= int(ed.width()) || t.second >= int(ed.height()); });

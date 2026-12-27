@@ -171,6 +171,7 @@
 #include "stardraft/portraits.h"  // the portraits' clips (core/data_pictures.inc)
 #include "stardraft/previews.h"  // the terrain and doodad pictures (sdl_pictures.inc)
 #include "stardraft/sprites.h"  // the image player (core/data_pictures.inc)
+#include "stardraft/bullet_sim.h"  // ... and its bullets
 #include "stardraft/renderer.h"
 #include "stardraft/scene.h"
 #include "stardraft/settings.h"

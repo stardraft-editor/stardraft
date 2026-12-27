@@ -77,7 +77,7 @@
 <h3 id="move">Move</h3>
 <p>Move (M) moves the selected terrain. In Isometric, the program fits the edges at the new place.</p>
 <h3 id="copy-and-paste">Copy and paste</h3>
-<p>Ctrl+C copies the selected terrain. Ctrl+V pastes it at the mouse; click to place it. Before you place it, R and Shift+R turn it, and M mirrors it. Options &gt; Terrain copy includes units and Terrain copy includes doodads add the units and doodads in the selection to the copy.</p>
+<p>Ctrl+C copies the selected terrain. Ctrl+V pastes it with its middle at the mouse; click to place it. Before you place it, R and Shift+R turn it, and M mirrors it. Options &gt; Terrain copy includes units and Terrain copy includes doodads add the units and doodads in the selection to the copy.</p>
 <h3 id="terrain-right-click-menu">Right-click menu</h3>
 <p>A right click on a terrain selection opens a menu with: Cut (null tiles go in its place), Copy, Paste, Fill selection (Rectangle and Tile kinds), Create mirrored version, Remix (Remix terrain, Use as remix reference), Decorate selection, Save as custom terrain, Protect terrain and Unprotect terrain, Select (Select all, and every tile of a terrain or a kind), Copy as (Copy position, Copy as text), Symmetry (its anchors, while symmetry is on) and Clear mask (while a mask is on).</p>
 <h3 id="create-mirrored-version">Create mirrored version</h3>
@@ -97,7 +97,7 @@
 <h2 class="sub" id="custom-terrain">Custom terrain</h2>
 <p>Custom terrain is a set of tiles with a name that you keep in your own folder, not in a map. You can place it on any map of the same tileset with the Custom tools.</p>
 <ul>
-<li>To make one, select terrain, right click and select Save as custom terrain. A name has 1 to 64 letters, digits, spaces, _ and -.</li>
+<li>To make one, select terrain, right click and select Save as custom terrain. A name has 1 to 64 characters: letters, digits, spaces and _ - ( ) [ ] { } . , ' ! + = # @ ~.</li>
 <li>Copy as text and Import from clipboard share custom terrain as text. Ctrl+V pastes such text as the stamp.</li>
 <li>Folders keep your custom terrain in groups. You can delete a folder only when it is empty. You cannot undo the delete of custom terrain.</li>
 <li>The View button shows the custom terrain as a list or a grid, in three sizes. Names shows or hides the names. The button next to it sorts by name, by date or by size (width x height, the largest first).</li>
@@ -232,6 +232,7 @@
 <li>Drag an edge or a corner to change the size.</li>
 <li>Edit &gt; Rename location (F2) changes the name. Options &gt; Wrap location names shows long names on more lines.</li>
 <li>A pasted location gets the old name with " copy" and a number.</li>
+<li>In the Locations list, put the mouse on a row and click the eye at its end to hide that location on the map or show it again. On a selected location, the eye does this for all the selected ones. A hidden location has a crossed-out eye and a gray name. The map file does not change.</li>
 </ul>
 <h3 id="location-menu">The location's menu</h3>
 <p>A right click on a location has: Properties (Enter: the name, the edges and the elevations), Rename (F2), Delete, Copy edges (left, top, right and bottom in pixels), Find in triggers (with the number of triggers that use the location), and the six elevations that the location holds (with All elevations). When locations are one over another, Select location here lists them.</p>

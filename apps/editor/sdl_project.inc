@@ -226,6 +226,7 @@ void startGameMod() {
             shellPost([code, last] { shellErrorBox(last.empty() ? L"Samase: exit " + std::to_wstring(code) : widen(last), shellTr(L"Could not start the mod")); });
     }).detach();
 }
+bool modBuilding() { return gModLoaderBusy; }  // (core/views_topbar.inc)
 // The Mod page's Play on a map: the map's tab, and the game with it (an unsaved change is saved first, as in that tab).
 void modStartWithMap(const fs::path& map) {
     const stardraft::GameMod* mod = activeGameMod();
@@ -235,6 +236,16 @@ void modStartWithMap(const fs::path& map) {
     openMapWithMod(map, folder);
     if (samePath(tabMod(), folder) && samePath(gState.ed->path(), map)) startGameMod();
 }
+// Where Build program puts the program: the place of the last one, in the mod's .stardraft folder (no part of an export).
+fs::path modProgramFile(const stardraft::GameMod& mod) { return mod.folder() / ".stardraft" / "program.txt"; }
+fs::path modProgramPlace(const stardraft::GameMod& mod) {
+    std::ifstream in(modProgramFile(mod), std::ios::binary);
+    std::string line;
+    std::getline(in, line);
+    const fs::path p = widen(line);
+    std::error_code ec;
+    return p.is_absolute() && (p.extension() == ".exe" || p.extension() == ".EXE") && fs::is_directory(p.parent_path(), ec) ? p : fs::path();
+}
 void packGameMod(const fs::path& program) {
     dataCommitEdit();
     const stardraft::GameMod* mod = activeGameMod();
@@ -242,18 +253,26 @@ void packGameMod(const fs::path& program) {
     if (!mod || loader.empty()) return;
     setMessage(shellTr(L"Building the program\x2026"));
     modLoaderRun([copy = *mod, loader, program](std::string& err) { return copy.pack(loader, program, err, modLoaderLog); }, shellTr(L"Could not build the program"),
-                 [program] { setMessage(shellTr(L"Built the program ") + program.wstring()); });
+                 [program, copy = *mod] {
+                     std::error_code ec;
+                     fs::create_directories(modProgramFile(copy).parent_path(), ec);
+                     std::ofstream(modProgramFile(copy), std::ios::binary | std::ios::trunc) << narrow(program.wstring()) << "\n";
+                     setMessage(shellTr(L"Built the program ") + program.wstring());
+                 });
 }
-void packGameModSdl() {
+// `ask`: a dialog selects the file (Build program as); else it goes to the last place, and the first time asks.
+void packGameModSdl(bool ask) {
     const stardraft::GameMod* mod = activeGameMod();
     if (!mod) return;
     if (std::string why; !mod->canStart(why)) return shellErrorBox(widen(why), shellTr(L"Could not build the program"));
-    if (stardraft::mod_loader::find().empty()) return modLoaderDownload(packGameModSdl);
+    if (stardraft::mod_loader::find().empty()) return modLoaderDownload([ask] { packGameModSdl(ask); });
     if (!modPluginsReady(shellTr(L"Build program"))) return;
+    const fs::path last = modProgramPlace(*mod);
+    if (!ask && !last.empty()) return packGameMod(last);
     ShellFilePick d;
     d.filters = {{shellTr(L"Program (*.exe)"), L"*.exe"}};
     d.title = shellTr(L"Build program");
-    d.initialDir = mod->folder().parent_path(), d.fileName = mod->folder().filename().wstring() + L".exe";
+    d.initialDir = last.empty() ? mod->folder().parent_path() : last.parent_path(), d.fileName = last.empty() ? mod->folder().filename().wstring() + L".exe" : last.filename().wstring();
     d.defaultExtension = L"exe", d.save = true;
     if (const fs::path to = shellPickFile(d); !to.empty()) packGameMod(to);
 }
@@ -289,7 +308,8 @@ bool sdlProjectCommand(int id) {
         if (const std::wstring dir = shellPickFolder(shellTr(L"Select export folder")); !dir.empty()) exportGameMod(dir);
         return true;
     case ID_GAMEMOD_START: startGameMod(); return true;
-    case ID_GAMEMOD_PACK: packGameModSdl(); return true;
+    case ID_GAMEMOD_PACK: packGameModSdl(true); return true;
+    case ID_GAMEMOD_BUILD: packGameModSdl(false); return true;
     case ID_GAMEMOD_LOADER: modLoaderDownload({}); return true;
     case ID_GAMEMOD_NEWMAP:
         dataCommitEdit();
