@@ -42,7 +42,7 @@ bool editInWorkspace(int id) {
     case Workspace::AiScripts:
     case Workspace::Screens: return id == ID_EDIT_COPY || id == ID_EDIT_CUT || id == ID_EDIT_PASTE || id == ID_EDIT_DUPLICATE || id == ID_EDIT_DELETE;
     case Workspace::Briefing:
-        if (activeGameMod()) return false;  // (a mod's Campaign page: its text fields have the keys)
+        if (activeGameMod() && !modRowsShow()) return false;  // (a mod's Campaign page: its text fields have the keys)
         return id == ID_EDIT_COPY || id == ID_EDIT_CUT || id == ID_EDIT_PASTE || id == ID_EDIT_DUPLICATE || id == ID_EDIT_DELETE ||
                id == ID_EDIT_SELECTALL;
     default: return false;
@@ -51,6 +51,7 @@ bool editInWorkspace(int id) {
 
 void trigQuickAdd();
 void modScreensCommand(int id);  // (sdl_mod_files.inc)
+void modCampaignCommand(int id);
 void campaignNew();
 void campaignOpen();
 void campaignShow();
@@ -79,6 +80,7 @@ bool commandPortable(AppState& app, int id) {
     if (gWorkspace == Workspace::AiScripts && (id == ID_EDIT_COPY || id == ID_EDIT_CUT || id == ID_EDIT_PASTE || id == ID_EDIT_DUPLICATE || id == ID_EDIT_DELETE))
         return aiScriptsCommand(id), true;
     if (gWorkspace == Workspace::Screens && workspaceEditCommand(id)) return modScreensCommand(id), true;  // (editInWorkspace: copy, cut, paste, duplicate, delete)
+    if (gWorkspace == Workspace::Briefing && activeGameMod() && workspaceEditCommand(id)) return modCampaignCommand(id), true;  // (a mission's rows)
     if (gWorkspace == Workspace::Briefing && (id == ID_EDIT_COPY || id == ID_EDIT_CUT || id == ID_EDIT_PASTE || id == ID_EDIT_DUPLICATE || id == ID_EDIT_DELETE ||
                                               id == ID_EDIT_SELECTALL))
         return briefCommand(id), true;  // (nothing for the map, also when the page has nothing to do)

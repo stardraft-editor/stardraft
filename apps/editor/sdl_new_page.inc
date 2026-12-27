@@ -55,7 +55,7 @@ void NewHostSdl::cancel() {
     gNewView.stopPreview();
     gNewOpen = false, gStartOpen = false;
     shellRelayout(), shellMenusChanged();
-    if (activeGameMod()) setWorkspace(Workspace::Data);  // (a mod's tab has no map to show again)
+    if (activeGameMod()) setWorkspace(Workspace::Briefing);  // (a mod's tab has no map to show again)
 }
 
 // A made map in a tab of its own (an EUD project: the project folder around it); the page closes.
@@ -223,7 +223,7 @@ bool newPageEscape() {
     if (gStartOpen && gStartView.shown() && gState.ed && gState.ed->isOpen()) {
         gStartOpen = false;
         shellRelayout(), shellMenusChanged();
-        if (activeGameMod()) setWorkspace(Workspace::Data);
+        if (activeGameMod()) setWorkspace(Workspace::Briefing);
         return true;
     }
     return false;

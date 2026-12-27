@@ -57,6 +57,11 @@ void sdlUndoSteps(bool redo, size_t steps) {
         gSdlModScreens.invalidate();
         return;
     }
+    if (gWorkspace == Workspace::Briefing && activeGameMod()) {  // a mission's choices and availability (core/views_mod_rows.inc)
+        const std::wstring name = steps == 1 ? workspaceNextStep(redo) : std::wstring();
+        if (modRowsUndo(redo, steps)) setMessage(historyMessage(redo, steps, name));
+        return;
+    }
     if (gWorkspace == Workspace::Files && mediaUndoFirst(redo)) {  // the music tracks' and dot images' steps (core/media_model.inc)
         for (size_t k = 0; k < steps && mediaUndoFirst(redo); ++k) mediaUndo(redo);
         gFilesPage.invalidate();

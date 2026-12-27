@@ -390,17 +390,10 @@ public:
         const stardraft::CampaignMission* m = modCampaignSelected();
         if (!m || stories_.empty()) return field_.setVisible(false);
         const int right = width(), h = scale(28);
-        // The heading, whose text it is, and what applies to all of it.
-        draw::FontDesc bold;
-        bold.bold = true;
-        const draw::Font was = c.setFont(c.font(bold));
-        const std::wstring title = tr(L"Story text");
-        const int titleW = c.measure(title);
-        c.text({0, 0, right, h}, title, kText, draw::kMiddle);
-        c.setFont(was);
+        // Whose text it is, and what applies to all of it.
         const bool mod = stories_[size_t(which_)].mod;
         const std::wstring about = !gModStory.adding.empty() ? gModStory.adding : mod ? tr(L"Mod file") : tr(L"Game file");
-        c.text({titleW + scale(12), 0, right, h}, about, mod && gModStory.adding.empty() ? kGood : kDim, draw::kMiddle);
+        c.text({0, 0, right, h}, about, mod && gModStory.adding.empty() ? kGood : kDim, draw::kMiddle);
         int bx = right;
         const auto button = [&](const std::wstring& text, std::function<void()> click, const std::wstring& tip) {
             const draw::Rect r{bx - c.measure(text) - scale(24), 0, bx, h};

@@ -666,6 +666,7 @@ COLORREF trigContainerFill() { return gLightTheme ? RGB(250, 245, 232) : RGB(46,
 COLORREF trigContainerLine() { return gLightTheme ? RGB(200, 170, 110) : RGB(120, 100, 60); }
 COLORREF trigConditionLabel() { return gLightTheme ? RGB(140, 98, 0) : RGB(220, 184, 104); }
 COLORREF trigElseLabel() { return gLightTheme ? RGB(178, 64, 44) : RGB(224, 140, 120); }
+#include "views_block_rows.inc"  // how a block looks (also a row of a mission's choices)
 
 // The issues of one block (and of one of its values).
 std::vector<const TriggerIssue*> trigIssuesOf(const TriggerCall* c, int param = -2) {
@@ -1244,9 +1245,9 @@ private:
             const draw::Image icon = chip ? chipIcon : draw::Image{};
             chipIcon = {};
             const std::vector<const TriggerIssue*> issues = link ? std::exchange(chipIssues, {}) : std::vector<const TriggerIssue*>{};
-            const int iconW = icon ? scale(20) : 0;
+            const int iconW = icon ? blockrows::chipIconW() : 0;
             const bool glyphMark = bracket && (word == L"\x27E8" || word == L"\x27E9");  // a value block's bracket: room to click it
-            const int padX = chip ? scale(5) : glyphMark ? scale(4) : 0;
+            const int padX = chip ? blockrows::chipPad() : glyphMark ? scale(4) : 0;
             // Code of several lines (an epScript action): a chip as wide as the sentence on lines of its own, a line of
             // the code on each row (at most kCodeRows; a line too long ends in an ellipsis). Another chip wider than the
             // sentence is as wide as the sentence, its text ends in an ellipsis (feedback #354).
@@ -1263,7 +1264,7 @@ private:
                 if (int(rows.size()) > kCodeRows) rows.resize(size_t(kCodeRows)), rows.back() = L"\x2026";
                 if (x > x0) x = x0, y += lineH;
             }
-            const int w = !rows.empty() ? width : chip ? std::min(cx + 2 * padX + iconW, width) : cx + 2 * padX + iconW;
+            const int w = !rows.empty() ? width : chip ? blockrows::chipWidth(cx, bool(icon), width) : cx + 2 * padX + iconW;
             if (x > x0 && x + w > x0 + width) x = x0, y += lineH;
             const int h = rows.empty() ? lineH : lineH + (int(rows.size()) - 1) * scale(18);
             RECT r{x, y, x + w, y + h};
@@ -1272,11 +1273,9 @@ private:
                 if (chip) {
                     const TrigParamHit me{curRef, param, r, inner, bracket, putToken};
                     const bool hotChip = trigSameHit(gTP.hover, me), focused = trigSameHit(gTP.focus, me);
-                    RECT cr{r.left, r.top + scale(2), r.right, r.bottom - scale(2)};
-                    const bool bad = !dim && col == kTrigRed;  // a value to fix: a red field
-                    kitpaint::drawChipFace(c, cr, hotChip, dim, bad, focused);
+                    blockrows::drawChip(c, r, hotChip, dim, !dim && col == kTrigRed /* a value to fix: a red field */, focused);
                 }
-                if (icon) c.fitted(icon, {r.left + padX - scale(1), r.top + scale(3), r.left + padX + scale(17), r.bottom - scale(3)});
+                if (icon) blockrows::drawChipIcon(c, r, icon);
                 const RECT tr{r.left + padX + iconW, r.top, r.right - padX, r.bottom};
                 if (pencil) c.icon({tr.left, tr.top, tr.left + scale(16), tr.bottom}, int(UiIcon::Edit), col, scale(16)), lastText_ = col;
                 else if (!rows.empty())
@@ -1436,16 +1435,13 @@ private:
     }
 
     // The rows' heights: the usual ones, or the compact list's (TRG-206), which has the same text with less room round it.
-    static int rowPad() { return scale(gDock.triggersCompact ? 2 : 9); }    // above and below a block's sentence
-    static int rowGap() { return scale(gDock.triggersCompact ? 1 : 5); }    // under a block, before its lists
-    static int blockGap() { return scale(gDock.triggersCompact ? 1 : 4); }  // under a block and its lists
-    static int addRowH() { return scale(gDock.triggersCompact ? 22 : 30); }
+    static int rowPad() { return blockrows::pad(); }
+    static int rowGap() { return blockrows::gap(); }
+    static int blockGap() { return blockrows::listGap(); }
+    static int addRowH() { return blockrows::addH(); }
     static int listLabelH() { return scale(gDock.triggersCompact ? 20 : 24); }
-
-    // Centered on the first line of the sentence (rowPad() above it, lines 22 px high; the grip is 12 px high).
-    static void grip(draw::Canvas& c, RECT block, bool on) { kitpaint::drawGrip(c, block.left + scale(7), block.top + rowPad() + scale(11 - 6), on); }
-    static void insertMark(draw::Canvas& c, int x, int w, int y) { kitpaint::drawDropLine(c, x, x + w, y - scale(2)); }
-    static void roundRect(draw::Canvas& c, RECT r, COLORREF fill, COLORREF line) { c.roundBox(r, fill, line, float(scale(stardraft::kit::kRadius))); }
+    static void insertMark(draw::Canvas& c, int x, int w, int y) { blockrows::drawDropMark(c, x, w, y); }
+    static void roundRect(draw::Canvas& c, RECT r, COLORREF fill, COLORREF line) { blockrows::roundRect(c, r, fill, line); }
 
     // "Add a condition" / "Add an action" under a list: a row as wide as the blocks (the kit's add row).
     void drawAdd(draw::Canvas& c, const TrigListRef& ref, bool condition, int x, int w, int& y) {
@@ -1455,7 +1451,7 @@ private:
         kitpaint::drawAddRowFace(c, r, label, over);
         lastText_ = over ? kAccent : kDim;
         gTP.adds.push_back({ref, r});
-        y += addRowH() + scale(gDock.triggersCompact ? 3 : 6);
+        y += addRowH() + blockrows::addGap();
     }
 
     void drawList(draw::Canvas& c, TriggerNode& t, const TrigListRef& ref, int x, int w, int& y, bool dimAll) {
@@ -1472,8 +1468,7 @@ private:
             const TriggerDef* d = TriggerDef::find(call.def);
             bool hasError = false;
             for (const TriggerIssue* is : trigIssuesOf(&call)) hasError |= is->level == TriggerIssue::Level::Error;
-            const COLORREF border = on ? kTrigBlue : hasError ? kTrigRed : kBorder;
-            const int textX = x + scale(26);
+            const int textX = x + blockrows::textX();
             // Measure the sentence (nothing drawn), then draw the block and the text.
             int hgt = scale(22);
             const int own = d && d->own ? scale(22) : 0;  // (an own block's icon before its sentence)
@@ -1484,16 +1479,13 @@ private:
             const bool container = d && !d->lists.empty();
             // A comment (roadmap R62) is a row with no box of its own: it reads as a note between the blocks.
             const bool note = d && d->id == "act.comment", rowHot = trigSameBlock(gTP.hoverRow, me);
-            if (note && !on && !moving) roundRect(c, head, kBg, rowHot || hasError ? border : kBg);
-            else roundRect(c, head, moving ? kCtlDown : on ? kSel : container ? trigContainerFill() : kCtl, container && !on && !hasError ? trigContainerLine() : border);
-            if (on || rowHot || moving) grip(c, head, on);  // the drag handle: on the row under the mouse
-            if (!dim && !note) c.fill({head.left + scale(2), head.top + scale(gDock.triggersCompact ? 3 : 5), head.left + scale(4), head.bottom - scale(gDock.triggersCompact ? 3 : 5)}, trigCategoryColor(d));
+            blockrows::drawFace(c, head, {on, rowHot, moving, dim, hasError, container, note, trigCategoryColor(d)});
             // On the row under the mouse, or selected: on/off, duplicate, delete.
             if (((on && !trigIsMarked(me)) || trigSameBlock(gTP.hoverRow, me)) && !gTP.dragging) {
                 const kitpaint::Ico glyphs[3] = {UiIcon::Power, UiIcon::Duplicate, UiIcon::Delete};
                 const wchar_t* tips[3] = {call.enabled ? L"Turn off" : L"Turn on", L"Duplicate", L"Delete (Del)"};
                 const kitpaint::Tone tones[3] = {kitpaint::Tone::Quiet, kitpaint::Tone::Normal, kitpaint::Tone::Danger};
-                const RECT line{head.left, head.top + padY - scale(2), head.right - scale(4), head.top + padY + scale(24)};
+                const RECT line = blockrows::actionLine(head);
                 if (cond) {  // NOT: in a Not block, or out of it (a Not: lit)
                     const bool isNot = call.def == "cond.not";
                     const RECT nb4 = toRect(kitpaint::rowActionRect(line, 0, 4));
@@ -1535,7 +1527,7 @@ private:
             }
             y = head.bottom + rowGap();
             if (container && !call.folded) {
-                const int ix = x + scale(28), iw = w - scale(28);
+                const int ix = x + blockrows::listX(), iw = w - blockrows::listX();
                 for (size_t l = 0; l < d->lists.size(); ++l) {
                     const TriggerListDef& ld = d->lists[l];
                     // Labels say which list is which; an If's own conditions and a single "Do" need none.
@@ -1547,7 +1539,7 @@ private:
                     }
                     drawList(c, t, trigInside(me, int(l)), ix, iw, y, dim);
                 }
-                c.fill({x + scale(10), head.bottom, x + scale(12), y - blockGap()}, on ? kTrigBlue : trigContainerLine());
+                blockrows::drawListLine(c, x, head.bottom, y - blockGap(), on);
             } else if (container) {
                 size_t n = 0;
                 for (const auto& l : call.lists) n += l.size();

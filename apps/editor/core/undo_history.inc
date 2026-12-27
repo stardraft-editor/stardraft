@@ -190,11 +190,13 @@ size_t dataMapStepsShown(bool redo) {
 UndoHistory aiScriptsHistory();  // (sdl_ai_scripts.inc)
 UndoHistory modPageHistory();  // (core/views_mod_page.inc)
 UndoHistory modScreensHistory();  // (core/views_mod_screens.inc)
+UndoHistory modRowsHistory();  // (core/views_mod_rows.inc)
 UndoHistory workspaceHistory() {
     UndoHistory h;
     if (gWorkspace == Workspace::AiScripts) return aiScriptsHistory();
     if (modPageShows()) return modPageHistory();
     if (gWorkspace == Workspace::Screens) return modScreensHistory();
+    if (gWorkspace == Workspace::Briefing && activeGameMod()) return modRowsHistory();
     if (gWorkspace == Workspace::Triggers) {
         if (!trigCanUndo(false) && !trigCanUndo(true)) return h;
         const auto& st = gTrigHist.steps;
@@ -239,10 +241,12 @@ std::vector<ListPickItem> historyItems(const UndoHistory& h, std::string& curren
 std::wstring aiScriptsStepName(bool redo);  // (sdl_ai_scripts.inc)
 std::wstring modPageStepName(bool redo);  // (core/views_mod_page.inc)
 std::wstring modScreensStepName(bool redo);  // (core/views_mod_screens.inc)
+std::wstring modRowsStepName(bool redo);  // (core/views_mod_rows.inc)
 std::wstring workspaceNextStep(bool redo) {
     if (gWorkspace == Workspace::AiScripts) return aiScriptsStepName(redo);
     if (modPageShows()) return modPageStepName(redo);
     if (gWorkspace == Workspace::Screens) return modScreensStepName(redo);
+    if (gWorkspace == Workspace::Briefing && activeGameMod()) return modRowsStepName(redo);
     if (gWorkspace == Workspace::Triggers) {
         if (!trigCanUndo(redo)) return {};
         const auto& st = gTrigHist.steps;

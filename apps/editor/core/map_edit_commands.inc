@@ -828,6 +828,7 @@ bool aiScriptsCanUndo(bool redo);  // (sdl_ai_scripts.inc)
 bool modPageShows();  // (core/views_mod_page.inc)
 bool modPageCanUndo(bool redo);
 bool modScreensCanUndo(bool redo);  // (core/views_mod_screens.inc)
+bool modRowsCanUndo(bool redo);  // (core/views_mod_rows.inc)
 bool mapMenuGrayed(int id) {
     const AppState& app = shellState();
     if (id == ID_EDIT_UNDO || id == ID_EDIT_REDO) {  // a step to undo (or redo) in the workspace that shows
@@ -837,6 +838,7 @@ bool mapMenuGrayed(int id) {
         if (gWorkspace == Workspace::AiScripts) return !aiScriptsCanUndo(redo);
         if (modPageShows()) return !modPageCanUndo(redo);
         if (gWorkspace == Workspace::Screens) return !modScreensCanUndo(redo);
+        if (gWorkspace == Workspace::Briefing && activeGameMod()) return !modRowsCanUndo(redo);
         if (gWorkspace == Workspace::Files && mediaCanUndo(redo)) return false;  // (the music tracks' and dot images' steps)
         if (!redo && gWorkspace == Workspace::Map && areaMeasureCanUndo()) return false;  // (Measure area's selection steps)
         return !(app.ed && app.ed->isOpen() && (redo ? app.ed->canRedo() : app.ed->canUndo()));
