@@ -3,6 +3,7 @@
 // into the mod's files at once (rez\<name>.ui.json, and rez\RC3.json for its text). The model is stardraft/ui_screen.h, the
 // format docs/dev/ui-screens.md. A worker reads the files and the pictures.
 
+#include "stardraft/mod_languages.h"
 #include "stardraft/ui_screen.h"
 
 void modFilesChanged(const std::string& name);  // (views_mod_files.inc: the mod's file `name` changed)
@@ -21,8 +22,12 @@ inline const std::vector<ModScreenArt>& modScreenArt(bool hd) {
 // A screen's files as they are now. Changes are made from it, and only when the disk still has these.
 struct ModScreenFiles {
     fs::path folder;
-    std::string name, place, textsPlace;     // "rez\gluMain.ui.json"; where the mod has it, or gets it
+    std::string name, language;              // "rez\gluMain.ui.json"; whose texts: "koKR", or kAllLanguages
+    std::string layout, layoutLanguage, place;  // the layout's name, whose it is (a language's own when the mod has it), and where a change goes
     std::shared_ptr<const Bytes> raw, rc3;   // the mod's files (null: it has none)
+    stardraft::LanguageList list;            // the texts: `rc3` is its file
+    stardraft::UiTexts all;                  // one language: the mod's texts for all languages
+    bool gameLocal = false;                  // gameTexts are of the language (else English: it is not installed)
     stardraft::UiScreenFile file;
     stardraft::UiScreen screen;
     stardraft::UiTexts texts;                // the mod's own
@@ -35,12 +40,23 @@ struct ModScreenFiles {
         const std::string* t = texts.find(key);
         return t || !gameTexts ? t : gameTexts->find(key);
     }
+    // The text that is not this language's own: the one for all languages, else the game's.
+    const std::string* shared(const std::string& key) const {
+        const std::string* t = language.empty() ? nullptr : all.find(key);
+        return t || !gameTexts ? t : gameTexts->find(key);
+    }
+    bool ownText(const std::string& key) const {
+        const std::string *own = texts.find(key), *other = own ? shared(key) : nullptr;
+        return own && (!other || *own != *other);
+    }
+    bool ownLayout() const { return raw && layoutLanguage == language; }
 };
 constexpr const char* kModScreenTexts = "rez\\RC3.json";
-// Where the mod has the screen, or gets it: the copy that the game takes first.
-std::string modScreenPlace(const stardraft::ModFolderFiles& files, const std::string& name) {
-    const std::string place = stardraft::campaignPlace(files, name);
-    return !files.has(place) && files.has("SD\\" + name) ? "SD\\" + name : place;
+// Which file has the layout: the language's own when the mod has it, else the one for all languages; the copy in SD when the mod has that one only.
+void modScreenPlace(const stardraft::ModFolderFiles& files, const std::string& name, const std::string& language, std::string& layout, std::string& of) {
+    const std::string own = stardraft::languageFile(language, name);  // (the English one is for all languages when it is the only one)
+    of = !language.empty() && files.has(own) && stardraft::languagePlace(files, name, stardraft::kAllLanguages).name != own ? language : std::string(stardraft::kAllLanguages);
+    layout = stardraft::languagePlace(files, name, of).name.empty() && files.has("SD\\" + name) ? "SD\\" + name : name;
 }
 std::shared_ptr<const Bytes> modScreenOwn(const stardraft::ModFolderFiles& files, const std::string& place, std::string& error) {
     Bytes b;
@@ -49,24 +65,29 @@ std::shared_ptr<const Bytes> modScreenOwn(const stardraft::ModFolderFiles& files
     return std::make_shared<const Bytes>(std::move(b));
 }
 // (On a worker too.) `texts`: the game's, when they were read before.
-std::shared_ptr<ModScreenFiles> modScreenRead(const GameData& data, const fs::path& folder, const std::string& name, std::shared_ptr<const stardraft::UiTexts> texts) {
+std::shared_ptr<ModScreenFiles> modScreenRead(const GameData& data, const fs::path& folder, const std::string& name, const std::string& language, std::shared_ptr<const stardraft::UiTexts> texts) {
     auto s = std::make_shared<ModScreenFiles>();
     const stardraft::ModFolderFiles files(data, folder);
-    s->folder = folder, s->name = name, s->place = modScreenPlace(files, name), s->textsPlace = stardraft::campaignPlace(files, kModScreenTexts);
-    s->raw = modScreenOwn(files, s->place, s->error), s->rc3 = modScreenOwn(files, s->textsPlace, s->textsError);
+    s->folder = folder, s->name = name, s->language = language;
+    modScreenPlace(files, name, language, s->layout, s->layoutLanguage);
+    s->place = stardraft::languageTarget(files, s->layout, s->layoutLanguage);
+    s->raw = modScreenOwn(files, s->place, s->error);
+    if (stardraft::languageListRead(data, files, kModScreenTexts, language, s->list, s->textsError) && s->list.file) s->rc3 = std::make_shared<const Bytes>(*s->list.file);
     s->old = files.hasOld(s->place);
     Bytes b;
     std::string none;
-    if (!texts && stardraft::campaignReadGame(data, kModScreenTexts, b, none)) {
+    if (!texts && stardraft::languageReadGame(data, kModScreenTexts, language, b, none)) {
         auto t = std::make_shared<stardraft::UiTexts>();
         if (t->read(b, none)) texts = t;
     }
     s->gameTexts = texts;
-    if (s->rc3) s->texts.read(*s->rc3, s->textsError);
-    const std::string flc = stardraft::campaignPlace(files, "rez\\flc.json");
+    if (s->list.start) s->texts.read(*s->list.start, s->textsError);
+    if (s->list.all) s->all.read(*s->list.all, s->textsError);
+    s->gameLocal = !language.empty() && data.readFileOffThread(stardraft::languageFile(language, kModScreenTexts), b, none);
+    const std::string flc = stardraft::languagePlace(files, "rez\\flc.json", language).name;
     if (const auto own = modScreenOwn(files, flc, none)) stardraft::uiAnimationPlaces(*own, s->places, none);
-    else if (stardraft::campaignReadGame(data, "rez\\flc.json", b, none)) stardraft::uiAnimationPlaces(b, s->places, none);
-    if (!s->raw && s->error.empty() && !stardraft::campaignReadGame(data, name, b, s->error)) return s;
+    else if (stardraft::languageReadGame(data, "rez\\flc.json", language, b, none)) stardraft::uiAnimationPlaces(b, s->places, none);
+    if (!s->raw && s->error.empty() && !stardraft::languageReadGame(data, name, language, b, s->error)) return s;
     if (s->error.empty()) s->file.read(s->raw ? *s->raw : b, s->screen, s->error);
     return s;
 }
@@ -151,12 +172,14 @@ struct ModScreensState {
     bool hd = true;
     struct Step {                            // the mod's files after it
         std::shared_ptr<const Bytes> raw, rc3;
+        std::string layout, layoutLanguage;  // whose layout `raw` is (ModScreenFiles)
         std::wstring name;
     };
     std::vector<Step> steps;                 // of the screen that shows
     size_t at = 0;
     std::map<std::string, ModScreenPicture> pictures;  // by quality and name
     std::shared_ptr<const stardraft::UiTexts> gameTexts;
+    std::string gameTextsOf;                 // their language
     uint64_t gameOf = 0;
     int seenRev = -1, rev = 0;               // the lists of the mod's files (ModFilesState::rev) that were looked at; the changes made here
     bool busy = false, fontAsked = false;
@@ -196,24 +219,41 @@ int modScreenSame(const stardraft::UiScreen& was, int key, const stardraft::UiSc
     }
     return 0;
 }
+// Another reading knows the translations that a change left as they are (LanguageList::kept).
+void modScreenKeep(ModScreenFiles& f) {
+    const auto& now = gModScreens.now;
+    if (now && now->folder == f.folder && now->language == f.language && f.list.kept.empty()) f.list.kept = now->list.kept;
+}
+ModScreensState::Step modScreenStepOf(const std::wstring& name) {
+    const ModScreenFiles& n = *gModScreens.now;
+    return {n.raw, n.rc3, n.layout, n.layoutLanguage, name};
+}
 // Another reading of the shown screen takes its place. The steps go when its files are not the ones that the steps know.
 void modScreenTake(std::shared_ptr<ModScreenFiles> f) {
     ModScreensState& s = gModScreens;
     const auto same = [](const auto& a, const auto& b) { return !a == !b && (!a || *a == *b); };
-    s.gameTexts = f->gameTexts;
-    if (s.now && s.now->name == f->name && s.now->place == f->place && s.now->error == f->error && same(s.now->raw, f->raw) && same(s.now->rc3, f->rc3)) {
-        s.now->old = f->old, s.now->places = std::move(f->places);
+    s.gameTexts = f->gameTexts, s.gameTextsOf = f->language;
+    modScreenKeep(*f);
+    if (s.now && s.now->name == f->name && s.now->language == f->language && s.now->place == f->place && s.now->error == f->error && same(s.now->raw, f->raw) && same(s.now->rc3, f->rc3)) {
+        s.now->old = f->old, s.now->places = std::move(f->places), s.now->list = std::move(f->list), s.now->all = std::move(f->all);
         return;
     }
     const bool typed = s.typedFor && s.typedFor == s.control;
     s.control = s.now && s.now->name == f->name ? modScreenSame(s.now->screen, s.control, f->screen) : 0;
     s.typedFor = typed ? s.control : 0;
-    s.now = std::move(f), s.steps = {{s.now->raw, s.now->rc3, L""}}, s.at = 0;
+    s.now = std::move(f), s.steps = {modScreenStepOf(L"")}, s.at = 0;
+}
+// The selected screen as the disk has it, in the language that shows.
+std::shared_ptr<ModScreenFiles> modScreenReadAgain() {
+    const ModScreensState& s = gModScreens;
+    const std::string language = s.now ? s.now->language : modLanguageOf(s.folder);
+    auto f = modScreenRead(shellState().data, s.folder, s.selected, language, s.gameTextsOf == language ? s.gameTexts : nullptr);
+    modScreenKeep(*f);
+    return f;
 }
 void modScreenReadNow() {
-    ModScreensState& s = gModScreens;
-    ++s.rev;
-    modScreenTake(modScreenRead(shellState().data, s.folder, s.selected, s.gameTexts));
+    ++gModScreens.rev;
+    modScreenTake(modScreenReadAgain());
 }
 
 // The page's reads, one after the other: the screen, then its pictures.
@@ -230,25 +270,26 @@ void modScreensPump() {
         if (s.selected.empty()) s.selected = "rez\\gluMain.ui.json";
     }
     if (s.busy) return;
-    if (!s.now || s.now->name != s.selected || s.seenRev != gModFiles.rev) {
+    const std::string language = modLanguageOf(s.folder);
+    if (!s.now || s.now->name != s.selected || s.now->language != language || s.seenRev != gModFiles.rev) {
         if (s.now) for (auto& [k, p] : s.pictures) p.stale = true;
         s.busy = true, s.seenRev = gModFiles.rev;
-        s.worker = std::async(std::launch::async, [data, folder = s.folder, name = s.selected, rev = s.rev, texts = s.gameTexts, font = !std::exchange(s.fontAsked, true)] {
+        s.worker = std::async(std::launch::async, [data, folder = s.folder, name = s.selected, language, rev = s.rev, texts = s.gameTextsOf == language ? s.gameTexts : nullptr, font = !std::exchange(s.fontAsked, true)] {
             std::shared_ptr<ModScreenFiles> f;
             Bytes ttf;
             std::string none;
             try {
                 if (font) data->readFileOffThread("font\\bl.ttf", ttf, none);
-                f = modScreenRead(*data, folder, name, texts);
+                f = modScreenRead(*data, folder, name, language, texts);
             } catch (const std::exception& e) {
                 f = std::make_shared<ModScreenFiles>();
-                f->folder = folder, f->name = name, f->error = e.what();
+                f->folder = folder, f->name = name, f->language = language, f->error = e.what();
             }
             shellPost([f, rev, ttf = std::move(ttf)]() mutable {
                 ModScreensState& s = gModScreens;
                 s.busy = false;
                 if (!ttf.empty()) modScreensFont(std::move(ttf));
-                if (s.folder == f->folder && s.selected == f->name && s.rev == rev) modScreenTake(f);
+                if (s.folder == f->folder && s.selected == f->name && modLanguageOf(s.folder) == f->language && s.rev == rev) modScreenTake(f);
                 else s.seenRev = -1;
                 modFilesRepaint();
             });
@@ -293,10 +334,10 @@ const ModScreenPicture& modScreenPicture(const std::string& name) {
 
 // --- The changes ---------------------------------------------------------------------------------------------------------------
 
-// The selected screen is the one that was read. While another one loads, `now` is still the one before: no change, no undo.
+// The selected screen and language are what was read. While another one loads, `now` is still the one before: no change, no undo.
 bool modScreenReady() {
     const ModScreensState& s = gModScreens;
-    return s.now && s.now->name == s.selected && s.now->folder == s.folder && !s.steps.empty();
+    return s.now && s.now->name == s.selected && s.now->folder == s.folder && s.now->language == modLanguageOf(s.folder) && !s.steps.empty();
 }
 // ...and it is of the mod in front.
 bool modScreenInFront() {
@@ -304,21 +345,35 @@ bool modScreenInFront() {
     return mod && mod->folder() == gModScreens.folder && modScreenReady();
 }
 
-// The mod's files get `raw` and `rc3` (null: the mod has the file no more). False: a box said why.
-bool modScreenWrite(const std::shared_ptr<const Bytes>& raw, const std::shared_ptr<const Bytes>& rc3) {
+// The mod's files get `raw` and `rc3` (null: the mod has the file no more). False: a box said why. `to`: a step whose layout can be another file
+// than the one that shows (a language's own came or went).
+bool modScreenWrite(const std::shared_ptr<const Bytes>& raw, const std::shared_ptr<const Bytes>& rc3, const ModScreensState::Step* to = nullptr) {
     ModScreensState& s = gModScreens;
     const stardraft::ModFolderFiles files(shellState().data, s.folder);
     std::string error;
-    const auto put = [&](const std::string& place, const std::shared_ptr<const Bytes>& now, const std::shared_ptr<const Bytes>& to) {
-        if (now == to || (now && to && *now == *to)) return true;
-        const bool ok = to ? files.write(place, *to, error) : files.reset(place, error);
-        modFilesChanged(place);
+    const auto bytes = [](const std::shared_ptr<const Bytes>& b) { return b ? std::optional(*b) : std::nullopt; };
+    const auto texts = [&](const std::shared_ptr<const Bytes>& to, std::string& e) {
+        if (s.now->list.file == bytes(to)) return true;
+        const bool ok = stardraft::languageListWrite(shellState().data, files, s.now->list, bytes(to), true, e);
+        modFilesChanged(s.now->list.place);
         return ok;
     };
     ++s.rev;
-    if (put(s.now->textsPlace, s.now->rc3, rc3)) {
-        s.now->rc3 = rc3;
-        if (put(s.now->place, s.now->raw, raw)) return s.now->raw = raw, s.now->old = files.hasOld(s.now->place), true;
+    const auto was = s.now->rc3;
+    if (texts(rc3, error)) {
+        bool ok = true;
+        if (to && (to->layout != s.now->layout || to->layoutLanguage != s.now->layoutLanguage)) {
+            // The language's own goes or comes back, and the one for all languages stays as it is.
+            std::vector<stardraft::LanguageChange> all;
+            if (s.now->raw && (!s.now->layoutLanguage.empty() || to->layoutLanguage.empty())) all.push_back({s.now->layout, std::nullopt});
+            const std::string of = s.now->layoutLanguage.empty() ? to->layoutLanguage : s.now->layoutLanguage;
+            if (raw && (!to->layoutLanguage.empty() || s.now->layoutLanguage.empty())) all.push_back({to->layout, bytes(raw)});
+            ok = stardraft::languageWrite(files, all, of, error);
+            modFilesChanged(s.now->place), modFilesChanged(stardraft::languageTarget(files, to->layout, to->layoutLanguage));
+        } else if (bytes(s.now->raw) != bytes(raw)) ok = stardraft::languageWrite(files, {{s.now->layout, bytes(raw)}}, s.now->layoutLanguage, error), modFilesChanged(s.now->place);
+        if (ok) return s.now->rc3 = s.now->list.file ? std::make_shared<const Bytes>(*s.now->list.file) : nullptr, s.now->raw = raw, s.now->old = files.hasOld(s.now->place), true;
+        std::string none;
+        texts(was, none);
     }
     shellErrorBox(widen(error), tr(L"Could not change the screen"));
     return false;
@@ -328,20 +383,26 @@ bool modScreenIsNow() {
     const ModScreenFiles& n = *gModScreens.now;
     const stardraft::ModFolderFiles files(shellState().data, n.folder);
     std::string none;
-    const auto same = [&](const std::string& place, const std::shared_ptr<const Bytes>& was) {
-        const auto b = modScreenOwn(files, place, none);
-        return !b == !was && (!b || *b == *was);
-    };
-    return modScreenPlace(files, n.name) == n.place && stardraft::campaignPlace(files, kModScreenTexts) == n.textsPlace && same(n.place, n.raw) && same(n.textsPlace, n.rc3);
+    std::string layout, of;
+    modScreenPlace(files, n.name, n.language, layout, of);
+    const auto b = modScreenOwn(files, n.place, none);
+    return layout == n.layout && of == n.layoutLanguage && stardraft::languageTarget(files, layout, of) == n.place && !b == !n.raw && (!b || *b == *n.raw) && stardraft::languageListIsNow(files, n.list);
 }
 void modScreenStep(const std::wstring& name) {
     ModScreensState& s = gModScreens;
     constexpr size_t kSteps = 200;
     s.steps.resize(s.at + 1);
-    s.steps.push_back({s.now->raw, s.now->rc3, name});
+    s.steps.push_back(modScreenStepOf(name));
     if (s.steps.size() > kSteps) s.steps.erase(s.steps.begin());
     s.at = s.steps.size() - 1;
     setMessage(name);
+}
+// The text `key` is the one for all languages again (else the game's).
+void modScreenShareText(const ModScreenFiles& n, stardraft::UiTexts& texts, const std::string& key) {
+    if (!n.ownText(key)) return;
+    const std::string* to = n.shared(key);
+    if (!n.language.empty() && !n.gameLocal && !n.all.find(key)) texts.erase(key);  // (the game's in English: a player of the language has another one)
+    else if (to) texts.set(key, *to);
 }
 // One change of the shown screen, its texts, or the selected control (`key`: the change can select another one). When another
 // program changed a file, it is read again and the change is made on that.
@@ -363,6 +424,11 @@ bool modScreenEdit(const std::wstring& name, const ModScreenChange& change) {
     if ((layout && !s.now->file.write(screen, *raw, error)) || (text && !texts.write(*rc3, error))) return shellErrorBox(widen(error), tr(L"Could not change the screen")), false;
     if (!modScreenWrite(layout ? raw : s.now->raw, text ? rc3 : s.now->rc3)) return modScreenReadNow(), false;
     s.now->screen = std::move(screen), s.now->texts = std::move(texts);
+    if (text && !s.now->language.empty()) {  // (a new text is in the list for all languages too)
+        std::string none;
+        s.now->all = {};
+        if (s.now->list.all) s.now->all.read(*s.now->list.all, none);
+    }
     modScreenStep(name);
     return true;
 }
@@ -370,17 +436,23 @@ bool modScreensCanUndo(bool redo) { return modScreenInFront() && (redo ? gModScr
 std::wstring modScreensStepName(bool redo) { return modScreensCanUndo(redo) ? gModScreens.steps[gModScreens.at + (redo ? 1 : 0)].name : std::wstring(); }
 bool modScreensUndo(bool redo, size_t count) {
     ModScreensState& s = gModScreens;
-    size_t at = s.at;
-    while (count-- && (redo ? at + 1 < s.steps.size() : at > 0)) at += redo ? 1 : size_t(-1);
-    if (!modScreenInFront() || at == s.at) return false;
-    if (!modScreenIsNow()) return modScreenReadNow(), setMessage(tr(L"Another program changed the file")), false;
-    if (!modScreenWrite(s.steps[at].raw, s.steps[at].rc3)) return modScreenReadNow(), false;
-    s.at = at;
-    const auto steps = s.steps;  // (they are of the same files)
-    auto next = modScreenRead(shellState().data, s.folder, s.selected, s.gameTexts);
-    s.control = modScreenSame(s.now->screen, s.control, next->screen);
-    s.now = std::move(next), s.steps = steps, s.at = at;
-    return true;
+    bool any = false;
+    // (one after the other to the step before a layout of another file)
+    while (count && modScreenInFront() && (redo ? s.at + 1 < s.steps.size() : s.at > 0)) {
+        size_t at = s.at;
+        const auto other = [&](size_t i) { return s.steps[i].layout != s.now->layout || s.steps[i].layoutLanguage != s.now->layoutLanguage; };
+        do at += redo ? 1 : size_t(-1), --count;
+        while (count && !other(at) && (redo ? at + 1 < s.steps.size() : at > 0) && !other(at + (redo ? 1 : size_t(-1))));
+        if (!modScreenIsNow()) return modScreenReadNow(), setMessage(tr(L"Another program changed the file")), any;
+        const ModScreensState::Step to = s.steps[at];
+        if (!modScreenWrite(to.raw, to.rc3, &to)) return modScreenReadNow(), any;
+        auto next = modScreenReadAgain();
+        s.control = modScreenSame(s.now->screen, s.control, next->screen);
+        s.now = std::move(next), s.at = at, any = true;
+        const auto same = [](const std::shared_ptr<const Bytes>& a, const std::shared_ptr<const Bytes>& b) { return !a == !b && (!a || *a == *b); };
+        if (other(at) || !same(s.now->raw, to.raw)) return s.steps = {modScreenStepOf(L"")}, s.at = 0, true;  // (the file for all languages changed since: the steps do not know it)
+    }
+    return any;
 }
 UndoHistory modScreensHistory() {
     const ModScreensState& s = gModScreens;
@@ -395,26 +467,25 @@ void modScreenShowStep(const std::wstring& name) {
     ModScreensState& s = gModScreens;
     const auto steps = s.steps;
     const size_t at = s.at;
-    auto next = modScreenRead(shellState().data, s.folder, s.selected, s.gameTexts);
+    auto next = modScreenReadAgain();
     s.control = modScreenSame(s.now->screen, s.control, next->screen);
     s.now = std::move(next), s.steps = steps, s.at = at;
     modScreenStep(name);
 }
-// The game's own layout and texts again.
+// The game's own layout and texts again; with a language, the ones for all languages.
 void modScreenReset() {
     ModScreensState& s = gModScreens;
     if (!s.now) return;
     if (!modScreenIsNow()) modScreenReadNow();
     stardraft::UiTexts texts = s.now->texts;
     for (const auto& c : s.now->screen.controls)
-        if (const std::string* own = stardraft::uiContentIsFile(c.kind()) ? nullptr : texts.find(c.content))
-            if (const std::string* game = s.now->gameTexts ? s.now->gameTexts->find(c.content) : nullptr; game && *own != *game) texts.set(c.content, *game);
+        if (!stardraft::uiContentIsFile(c.kind())) modScreenShareText(*s.now, texts, c.content);
     auto rc3 = s.now->rc3;
     if (texts.all() != s.now->texts.all()) {
         auto b = std::make_shared<Bytes>();
         if (std::string error; texts.write(*b, error)) rc3 = b;
     }
-    if (!modScreenWrite(nullptr, rc3)) return modScreenReadNow();
+    if (!modScreenWrite(s.now->layoutLanguage == s.now->language ? nullptr : s.now->raw, rc3)) return modScreenReadNow();
     modScreenShowStep(tr(L"Reset screen"));
 }
 void modScreenPrevious() {
@@ -422,7 +493,7 @@ void modScreenPrevious() {
     if (!s.now) return;
     std::string error;
     ++s.rev;
-    const bool ok = stardraft::ModFolderFiles(shellState().data, s.folder).restore(s.now->place, error);
+    const bool ok = stardraft::languageRestore(stardraft::ModFolderFiles(shellState().data, s.folder), s.now->layout, s.now->layoutLanguage, error);
     modFilesChanged(s.now->place);
     if (!ok) return modScreenReadNow(), shellErrorBox(widen(error), tr(L"Could not change the screen"));
     modScreenShowStep(tr(L"Previous version"));
@@ -669,6 +740,7 @@ public:
         size_t there = 0, missing = 0;
         for (const auto& [k, p] : s.pictures) there += !!p.bitmap, missing += p.id == "none";
         std::string t = "screens: " + std::to_string(rows_.size()) + " rows, " + std::to_string(changed_) + " of the mod";
+        if (s.now && !s.now->language.empty()) t += "; language " + s.now->language;
         if (!s.now) return t + "; no screen";
         t += "; " + s.now->place + (s.now->raw ? " (mod)" : " (game)") + ", " + std::to_string(s.now->screen.controls.size()) + " controls, " + (s.hd ? "HD" : "SD") + ", " + std::to_string(there) + " pictures, " +
              std::to_string(missing) + " missing";
@@ -726,6 +798,7 @@ private:
     std::wstring rowsOf_ = L"\1";
     int rowsRev_ = -1;
     std::shared_ptr<const Bytes> rowsTexts_;
+    std::string rowsLanguage_;
     size_t changed_ = 0;
     int listAt_ = 0, partsAt_ = 0, partsFor_ = 0, timer_ = 0;
     draw::Rect list_{}, partsBox_{}, stage_{};
@@ -798,15 +871,14 @@ private:
     // The mod has another text for one of the screen's controls.
     static bool ownTexts(const ModScreenFiles& n) {
         return std::any_of(n.screen.controls.begin(), n.screen.controls.end(), [&](const auto& c) {
-            const std::string *own = n.texts.find(c.content), *game = own && n.gameTexts ? n.gameTexts->find(c.content) : nullptr;
-            return own && (!game || *own != *game);
+            return !stardraft::uiContentIsFile(c.kind()) && n.ownText(c.content);
         });
     }
     // --- The list of the screens ---
     void build() {
         const auto rc3 = gModScreens.now ? gModScreens.now->rc3 : nullptr;
-        if (rowsOf_ == search_.text() && rowsRev_ == gModFiles.rev && rowsTexts_ == rc3 && !rows_.empty()) return;
-        rowsTexts_ = rc3, rowsOf_ = search_.text(), rowsRev_ = gModFiles.rev, rows_.clear(), changed_ = 0;
+        if (rowsOf_ == search_.text() && rowsRev_ == gModFiles.rev && rowsTexts_ == rc3 && rowsLanguage_ == modLanguage() && !rows_.empty()) return;
+        rowsLanguage_ = modLanguage(), rowsTexts_ = rc3, rowsOf_ = search_.text(), rowsRev_ = gModFiles.rev, rows_.clear(), changed_ = 0;
         std::wstring want = rowsOf_;
         for (wchar_t& ch : want) ch = wchar_t(std::towlower(ch));
         // The screens of the game and the mod, and which the mod has.
@@ -814,17 +886,17 @@ private:
         for (size_t i = 0; i < gModFiles.keys.size(); ++i) {
             const std::string& n = gModFiles.keys[i];
             if (!n.ends_with(".ui.json")) continue;
-            for (const char* from : {"rez\\", "sd\\rez\\", "locales\\enus\\assets\\rez\\"})
-                if (n.starts_with(from) && n.find('\\', std::strlen(from)) == std::string::npos) {
+            for (const std::string& from : {std::string("rez\\"), std::string("sd\\rez\\"), modFileLower(stardraft::languageFile(rowsLanguage_.empty() ? "enUS" : rowsLanguage_, "rez\\"))})
+                if (n.starts_with(from) && n.find('\\', from.size()) == std::string::npos) {
                     const std::string own = gModFiles.files[i].name.substr(gModFiles.files[i].name.find_last_of('\\') + 1);
-                    auto& e = all.try_emplace("rez\\" + n.substr(std::strlen(from)), "rez\\" + own, false).first->second;
+                    auto& e = all.try_emplace("rez\\" + n.substr(from.size()), "rez\\" + own, false).first->second;
                     e.second |= gModFiles.files[i].mod;
                 }
         }
         // (a screen whose texts alone are the mod's: a text's key is the name of its screen and a number)
         if (rc3 && gModScreens.now->gameTexts)
-            for (const auto& [at, t] : gModScreens.now->texts.all())
-                if (const std::string* game = gModScreens.now->gameTexts->find(at); !game || *game != t)
+            for (const std::string& at : gModScreens.now->texts.keys())
+                if (gModScreens.now->ownText(at))
                     if (const auto it = all.find("rez\\" + modFileLower(at.substr(0, at.find_last_of('-'))) + ".ui.json"); it != all.end()) it->second.second = true;
         for (const auto& [n, e] : all) changed_ += e.second;
         const auto row = [&](const std::string& group, bool& headed, const std::string& file, const std::wstring& title) {
@@ -1156,11 +1228,16 @@ private:
             right = r.left;
         }
         right -= scale(8);
-        const bool own = there && (s.now->raw || ownTexts(*s.now));
-        if (own) button(tr(L"Reset screen"), [this] {
+        if (const draw::Rect r{right - scale(180), a.top + pad, right, a.top + pad + scale(28)}; r.left >= a.left + pad) {
+            modLanguageFace(c, r, r.contains(mouse_));
+            hits_.push_back({r, [this, r] { modLanguageAsk(*this, r); }, tr(L"Language")});
+            right = r.left - scale(8);
+        }
+        const bool own = there && (s.now->raw || ownTexts(*s.now)), mine = there && (s.now->ownLayout() || ownTexts(*s.now));
+        if (mine) button(tr(L"Reset screen"), [this] {
             if (commit()) modScreenReset();
-        }, tr(L"Reset to the game file"));
-        if (there && s.now->old) button(tr(L"Previous version"), [this] {
+        }, s.now->language.empty() ? tr(L"Reset to the game file") : tr(L"Use the screen for all languages"));
+        if (there && s.now->old && s.now->layoutLanguage == s.now->language) button(tr(L"Previous version"), [this] {
             if (commit()) modScreenPrevious();
         }, tr(L"Go back to the file before the last change"));
         const draw::Font of = c.setFont(c.font(kitpaint::titleFontDesc()));
@@ -1496,6 +1573,16 @@ private:
             const draw::Font of = c.setFont(c.font(kitpaint::titleFontDesc()));
             c.text({x, y, right, y + rowH}, tr(widen(stardraft::uiKindTitle(kind))), kText, draw::kMiddle | draw::kEllipsis);
             c.setFont(of);
+            if (text && !s.now->language.empty() && s.now->ownText(u->content) && (s.now->shared(u->content) || !s.now->gameLocal)) {
+                const draw::Rect r{right - rowH, y, right, y + rowH};
+                kitpaint::drawIconFace(c, r, UiIcon::Undo, kitpaint::Tone::Normal, false, r.contains(mouse_));
+                hits_.push_back({r, [this] {
+                                     if (commit()) edit(tr(L"Reset text"), [](auto& s, auto& texts, int& key, std::string&) {
+                                         if (const auto* c = stardraft::uiFind(s, key)) modScreenShareText(*gModScreens.now, texts, c->content);
+                                         return true;
+                                     });
+                                 }, tr(L"Use the text for all languages")});
+            }
             y += rowH + gap;
             const int key = u->key;
             if (text) {

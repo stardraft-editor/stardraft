@@ -16,6 +16,7 @@
 #include <filesystem>
 #include <functional>
 #include <map>
+#include <memory>
 #include <optional>
 #include <string>
 #include <vector>
@@ -24,6 +25,7 @@
 
 namespace stardraft {
 
+struct LanguageList;
 struct DatSchema;
 class DatTable;
 class Firegraft;
@@ -76,10 +78,12 @@ public:
     bool saveTable(const DatTable& table, std::string& error);
     // The same for the button sets (arr/buttons.dat, Samase's extended format only). No file: Samase's default sets.
     bool loadButtons(ButtonSets& sets, std::string& error);
-    // The mod's game text: rez\stat_txt.json, or the English one in locales (no file: the game's texts, and the first change makes it).
+    // The mod's game text (stardraft/mod_languages.h): rez\stat_txt.json, or the English one in locales when the mod has that one only
+    // (no file: the game's texts, and the first change makes it); with a `language` ("koKR"), what its players see and the file of that language.
+    // `all`: the text for all languages then. saveTexts writes what loadTexts read; `data`: the game's own texts of the languages.
     std::filesystem::path textFile() const;
-    bool loadTexts(StatTxt& texts, const GameData& data, std::string& error);
-    bool saveTexts(const StatTxt& texts, std::string& error);
+    bool loadTexts(StatTxt& texts, const GameData& data, std::string& error, const std::string& language = {}, StatTxt* all = nullptr);
+    bool saveTexts(const StatTxt& texts, std::string& error, const GameData* data = nullptr);
     bool saveButtons(const ButtonSets& sets, std::string& error);
     // The mod's .fgp file, which has its requirements and buttons in Firegraft's format (relative to the folder; empty: none).
     std::filesystem::path firegraftFile() const;
@@ -122,6 +126,8 @@ private:
     };
     std::filesystem::path folder_;
     std::map<std::string, Seen> seen_;
+    std::shared_ptr<LanguageList> texts_;  // the game text as last read or written (none: it did not load)
+    bool textsOwn_ = false;                // the mod had the file before StarDraft wrote it
 };
 
 }  // namespace stardraft

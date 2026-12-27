@@ -235,6 +235,35 @@ static void texts() {
     t.set("a-3", "new");
     UiTexts r;
     check(t.write(out, err) && r.read(out, err) && r.all() == t.all() && r.all().size() == 3, "a new text", err);
+    // Entries that go: the commas stay right, and the order of the others too.
+    const auto keysOf = [](const UiTexts& x) {
+        std::string o;
+        for (const std::string& k : x.keys()) o += k + " ";
+        return o;
+    };
+    for (const char* form : {"[{\"Key\":\"%s\",\"Value\":\"1\"}, ", "[\n  {\n    \"Key\": \"%s\",\n    \"Value\": \"1\"\n  },\n  "}) {
+        std::string l;
+        for (const char* k : {"z", "b", "m", "a"}) {
+            char one[128];
+            std::snprintf(one, sizeof one, form, k);
+            l += l.empty() ? one : one + 1;
+        }
+        l = l.substr(0, l.find_last_of(',')) + "]\n";
+        for (int gone = 0; gone < 16; ++gone)
+            for (const bool fresh : {false, true}) {
+                UiTexts x, y;
+                bool ok = x.read(bytes(l), err) && keysOf(x) == "z b m a ";
+                std::string want;
+                for (int k = 0; k < 4; ++k) {
+                    const std::string key(1, "zbma"[k]);
+                    if (gone >> k & 1) x.erase(key);
+                    else want += key + " ";
+                }
+                if (fresh) x.set("q", "new"), x.set("c", "new"), want += "q c ";
+                ok = ok && x.write(out, err) && y.read(out, err) && keysOf(y) == want && y.all() == x.all();
+                if (!ok || (!gone && !fresh && out != bytes(l))) check(false, "texts that go: " + std::to_string(gone) + (fresh ? " and new ones" : ""), std::string(out.begin(), out.end()) + err);
+            }
+    }
     UiTexts none;
     none.set("a-1", "x");
     check(none.write(out, err) && r.read(out, err) && r.all() == none.all(), "a new file", err);

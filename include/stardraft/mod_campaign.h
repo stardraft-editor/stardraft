@@ -4,6 +4,7 @@
 // A mission's map is `<folder>\staredit\scenario.chk` with its sounds in `<folder>\staredit\wav`; arr\mapdata.dat and
 // arr\mapdata.tbl give the folder. The texts are `rez\est*.txt` and `rez\epilog*.txt`. HD graphics use the file `*_hd.txt` where there is one:
 // the same text on more pages. Each call reads the disk again, so a worker can do it.
+// `language` (stardraft/mod_languages.h): "koKR", kAllLanguages, or kEnglishFirst. A change for one language needs the mod's file for all languages.
 
 #include <filesystem>
 #include <string>
@@ -13,6 +14,7 @@
 #include "stardraft/map_file.h"
 #include "stardraft/mission_story.h"
 #include "stardraft/mod_files.h"
+#include "stardraft/mod_languages.h"
 #include "stardraft/ui_screen.h"
 
 namespace stardraft {
@@ -27,6 +29,8 @@ struct CampaignStory {  // a file with the text of a mission: the one for HD gra
     Bytes bytes;
     bool mod = false, old = false;  // it is the mod's; the mod has a version before
     std::string before;             // the mission's own text (`pre_mission.txt`) that Reset took out: the version before is that one
+    std::string language = kEnglishFirst, place;  // it was read for these players; the mod's file (empty: the game's)
+    bool own = false;            // the mod has it for this language alone
 };
 struct CampaignMission {
     int campaign = 0;                // 0 to 5, in the game's order (campaignTitle); 6: not in the mod's own list
@@ -48,7 +52,7 @@ struct CampaignMission {
 };
 const char* campaignTitle(int campaign);
 // With the mod's own list, its order; then the missions that are not in it. `problem`: why the list cannot be read (the game's order then).
-std::vector<CampaignMission> campaignMissions(const GameData& game, const ModFolderFiles& files, std::string* problem = nullptr);
+std::vector<CampaignMission> campaignMissions(const GameData& game, const ModFolderFiles& files, std::string* problem = nullptr, const std::string& language = kEnglishFirst);
 
 // The mod's own list of missions, samase\mtl_campaign.ini, which the plugin mtl reads: a section for each campaign, a line for each
 // mission or cinematic. The changes keep every other line. False: `error`. `at` is the line after it.
@@ -57,19 +61,19 @@ bool campaignListMove(const ModFolderFiles& files, CampaignListLine& at, int by,
 bool campaignListHide(const ModFolderFiles& files, CampaignListLine& at, bool hidden, std::string& error);
 bool campaignListRace(const ModFolderFiles& files, CampaignListLine& at, int race, std::string& error);
 
-// The name that a file of the game's has in the mod: the loader takes a language's own before the plain one, so the mod's file there is the one.
-std::string campaignPlace(const ModFolderFiles& files, const std::string& name);
-// The mod's file, else the game's in English.
-bool campaignRead(const GameData& game, const ModFolderFiles& files, const std::string& name, Bytes& out, bool& mod, std::string& error);
-bool campaignReadGame(const GameData& game, const std::string& name, Bytes& out, std::string& error);
+// Where a change of the game's file goes in the mod (languageTarget).
+std::string campaignPlace(const ModFolderFiles& files, const std::string& name, const std::string& language = kEnglishFirst);
+// The mod's file, else the game's (in English when the language is not installed).
+bool campaignRead(const GameData& game, const ModFolderFiles& files, const std::string& name, Bytes& out, bool& mod, std::string& error, const std::string& language = kEnglishFirst);
+bool campaignReadGame(const GameData& game, const std::string& name, Bytes& out, std::string& error, const std::string& language = kEnglishFirst);
 
 // The map file `from` (.scx, .scm or .chk) in the place of a mission's: the scenario, and its sounds. `sounds`: how many;
 // `left`: the sounds that cannot be a file beside the map (campaignSoundFits).
-bool campaignReplaceMap(const ModFolderFiles& files, const std::string& map, const std::filesystem::path& from, int& sounds, int& left, std::string& error);
+bool campaignReplaceMap(const ModFolderFiles& files, const std::string& map, const std::filesystem::path& from, int& sounds, int& left, std::string& error, const std::string& language = kEnglishFirst);
 // A map's file `name` is a sound that can be beside a mission's map: in staredit\wav, with a name that a folder can have.
 bool campaignSoundFits(const std::string& name);
 // The game's map and sounds again.
-bool campaignResetMap(const ModFolderFiles& files, const std::string& map, std::string& error);
+bool campaignResetMap(const ModFolderFiles& files, const std::string& map, std::string& error, const std::string& language = kEnglishFirst);
 // A mission's map saved as a .chk: true for its path. The sounds that the open map has go beside it.
 bool campaignMapPath(const std::filesystem::path& path);
 bool campaignSaveSounds(const std::filesystem::path& path, const std::vector<ArchiveFile>& files, std::string& error);
@@ -81,14 +85,14 @@ struct StoryFile {
     std::string name;  // where it is, in the mod or the game
     bool mod = false;
 };
-bool storyFile(const GameData& game, const ModFolderFiles& files, const std::string& value, bool sd, StoryFile& out);
+bool storyFile(const GameData& game, const ModFolderFiles& files, const std::string& value, bool sd, StoryFile& out, const std::string& language = kEnglishFirst);
 // The part that a screen of 4:3 shows, `width` pixels wide: the full height, and the middle of a wider picture (as the game's own SD pictures
 // are of its HD ones). A narrower picture has black at its sides.
 ArtPicture storyView(const ArtPicture& p, int width);
 // The color of the text (0xRRGGBB): the letter's face in the first color of the FONTCOLOR picture.
 bool storyFontColor(const Bytes& pcx, uint32_t& rgb);
 // The places of the text on the screen, 640 x 480: the rectangles of rez\credits.ui.json. False: not a command for a place.
-bool storyPlace(const GameData& game, const ModFolderFiles& files, const std::string& command, UiRect& out);
+bool storyPlace(const GameData& game, const ModFolderFiles& files, const std::string& command, UiRect& out, const std::string& language = kEnglishFirst);
 // What a page can have: the pictures, font colors, videos and sounds of the game's own story texts, and those of the mod. As the commands name them.
 struct StoryChoices {
     struct Item {
@@ -104,11 +108,11 @@ bool storyAddPicture(const GameData& game, const ModFolderFiles& files, const st
 bool storyAddFile(const GameData& game, const ModFolderFiles& files, const std::string& stem, const std::string& extension, const Bytes& bytes, std::string& value, std::string& error);
 
 // One page of a story text, in the mod: in the file for HD and in the one for SD.
-bool campaignSetPage(const GameData& game, const ModFolderFiles& files, const std::string& texts, size_t page, const std::string& text, std::string& error);
-bool campaignResetTexts(const ModFolderFiles& files, const std::string& texts, std::string& error);
+bool campaignSetPage(const GameData& game, const ModFolderFiles& files, const std::string& texts, size_t page, const std::string& text, std::string& error, const std::string& language = kEnglishFirst);
+bool campaignResetTexts(const ModFolderFiles& files, const std::string& texts, std::string& error, const std::string& language = kEnglishFirst);
 
-// The files with the text `texts`, as they are now. Fresh: nobody changed `s` since it was read (else `error`).
-std::vector<CampaignStory> campaignStories(const GameData& game, const ModFolderFiles& files, const std::string& texts);
+// The files with the text `texts`, as they are now. The calls after it change the file for the language of `s`. Fresh: nobody changed `s` since it was read (else `error`).
+std::vector<CampaignStory> campaignStories(const GameData& game, const ModFolderFiles& files, const std::string& texts, const std::string& language = kEnglishFirst);
 bool campaignStoryFresh(const ModFolderFiles& files, const CampaignStory& s, std::string& error);
 bool campaignSetStory(const ModFolderFiles& files, CampaignStory& s, const Bytes& bytes, std::string& error);  // `s` is the new file then
 bool campaignStoryBack(const ModFolderFiles& files, const CampaignStory& s, std::string& error);               // the files before the last change: all that it wrote

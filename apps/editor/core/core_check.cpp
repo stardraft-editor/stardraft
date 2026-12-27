@@ -98,6 +98,7 @@
 #include "stardraft/mod_wires.h"  // a mod's wireframes (core/data_wires.inc)
 #include "stardraft/mod_campaign.h"
 #include "stardraft/mod_files.h"
+#include "stardraft/mod_languages.h"  // a mod in one language (core/views_mod_language.inc)
 #include "stardraft/sfx_list.h"
 #include "stardraft/mod_data.h"  // maps with a mod (core/mod_maps.inc)
 #include "stardraft/project_build.h"  // the build's steps (core/project_build.inc, core/triggers_model.inc)

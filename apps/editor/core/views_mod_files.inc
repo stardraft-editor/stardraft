@@ -4,6 +4,7 @@
 // files; each result comes back on the program's thread (shellPost).
 
 #include "stardraft/mod_files.h"
+#include "stardraft/mod_languages.h"
 #include "stardraft/portraits.h"
 
 void modFilePlay(const std::string& name);       // (sdl_mod_files.inc: play the sound, or stop it)
@@ -18,6 +19,7 @@ bool modCampaignOf(const std::string& file, int& mission, int& story);  // (view
 bool modCampaignList();
 void modCampaignShow(int mission, int story);  // (sdl_mod_files.inc: the Campaign page at that text, and the Screens page at that screen)
 void modScreenShow(const std::string& screen);
+bool modLanguageSet(const std::string& language);  // (views_mod_language.inc)
 void modFilesMenu(draw::View& from, draw::Point at, const MenuModel& items, std::function<void(int)> pick);  // (sdl_mod_files.inc)
 
 struct ModFilesState {
@@ -289,7 +291,7 @@ void modFileExtract(const std::string& name) {
     else shellErrorBox(to.wstring(), tr(L"Could not save the file"));
 }
 
-// The file that is `name` for the game (the mod's first, English before the plain path): what the pages of the mod show and change.
+// The file that is `name` for an English player (the mod's first): what the pages show and change that have no language to select.
 std::string modFileUsed(const std::string& name) {
     const std::string english = "locales\\enUS\\Assets\\" + name;
     for (const std::string& n : {english, name})
@@ -304,19 +306,43 @@ bool modFileIsUsed(const std::string& file, const std::string& name) {
     return f.ends_with(n) && f == modFileLower(modFileUsed(name));
 }
 
+// "koKR" of locales\koKR\Assets\...; empty: a file of no language.
+std::string modFileLanguage(const std::string& file) {
+    if (file.size() < 20 || modFileLower(file.substr(0, 8)) != "locales\\" || modFileLower(file.substr(12, 8)) != "\\assets\\") return {};
+    std::string l = modFileLower(file.substr(8, 4));
+    for (size_t k = 2; k < 4; ++k)
+        if (l[k] >= 'a' && l[k] <= 'z') l[k] = char(l[k] - 'a' + 'A');
+    return l == file.substr(8, 4) || stardraft::languageName(l) != l ? l : std::string();
+}
+// The language in which the Strings tab and the Screens page change `file`, a file for `name` (docs/spec/game-mods.md SCR-241, SCR-242). False: none
+// does. `list`: a list of texts, which shows the game's texts of its language with the mod's on top.
+bool modFileOfPage(const std::string& file, const std::string& name, bool list, std::string& language) {
+    const auto* e = modFileEntry(file);
+    const std::string f = modFileLower(file), n = modFileLower(name), of = e ? modFileLanguage(e->name) : std::string();
+    if (!e || !f.ends_with(n)) return false;
+    const auto mods = [](const std::string& at) { const auto* m = modFileEntry(at); return m && m->mod; };
+    const std::string english = "locales\\enus\\assets\\" + n;
+    const bool own = !of.empty() && f.size() == english.size();  // (the language's own file)
+    language = stardraft::kAllLanguages;
+    if (f == (mods(n) ? n : mods(english) ? english : modFileEntry(english) ? english : modFileEntry("sd\\" + n) ? "sd\\" + n : n)) return true;
+    if (!own || (!e->mod && !list)) return false;  // (a layout of the game is changed for all languages)
+    return language = e->mod || f != english ? of : std::string(stardraft::kAllLanguages), true;
+}
+
 // What Edit opens: a map in a tab, a .dat file on its Data tab, the files of the other pages on theirs, and a text in the page. The file goes into the
 // mod with the first change.
 enum class ModFileEdit { None, Map, Data, Strings, Script, AiScripts, Screen, Story, Text };
 ModFileEdit modFileEditor(const std::string& name) {
+    std::string language;
     const std::string n = modFileLower(name);
     if (modFileIsMap(n)) return ModFileEdit::Map;
     if (n.starts_with("arr\\") && n.ends_with(".dat") && n.size() > 8 && datTabOf(n.substr(4, n.size() - 8)) >= 0) return ModFileEdit::Data;
     if (n == "scripts\\iscript.bin") return ModFileEdit::Script;
     if (n == "scripts\\aiscript.bin") return ModFileEdit::AiScripts;
-    if (modFileIsUsed(n, "rez\\stat_txt.json")) return ModFileEdit::Strings;
+    if (modFileOfPage(n, "rez\\stat_txt.json", true, language)) return ModFileEdit::Strings;
     if (n.ends_with("rez\\stat_txt.tbl"))  // (the tab changes the .json, which the game reads first: not a .tbl of the mod's)
         if (const auto* e = modFileEntry(n); e && !e->mod && modFileIsUsed(n, "rez\\stat_txt.tbl")) return ModFileEdit::Strings;
-    if (n.ends_with(".ui.json") && modFileIsUsed(n, "rez\\" + n.substr(n.find_last_of('\\') + 1))) return ModFileEdit::Screen;
+    if (n.ends_with(".ui.json") && modFileOfPage(n, "rez\\" + n.substr(n.find_last_of('\\') + 1), false, language)) return ModFileEdit::Screen;
     if (int mission = 0, story = 0; n.ends_with(".txt") && modCampaignOf(n, mission, story)) return ModFileEdit::Story;
     return stardraft::gameFileKind(n) == stardraft::GameFileKind::Text ? ModFileEdit::Text : ModFileEdit::None;
 }
@@ -659,11 +685,21 @@ private:
         if (!asText && storyUnknown(low)) return modFileSelect(name), waits_ = name, invalidate();  // (paintFile goes on)
         const ModFileEdit how = asText ? ModFileEdit::Text : modFileEditor(name);
         if (how != ModFileEdit::None && how != ModFileEdit::Map && how != ModFileEdit::Text && !commit()) return;
+        std::string language = stardraft::kAllLanguages;
         switch (how) {
-        case ModFileEdit::Strings: return inData("strings", 1);
+        case ModFileEdit::Strings:
+            modFileOfPage(name, "rez\\stat_txt.json", true, language);
+            setWorkspace(Workspace::Data), dataLoadForProject();
+            if (modLanguageSet(language)) inData("strings", 1);
+            return;
         case ModFileEdit::Script: return inData("iscript", 0);
         case ModFileEdit::AiScripts: return setWorkspace(Workspace::AiScripts);
-        case ModFileEdit::Screen: return setWorkspace(Workspace::Screens), modScreenShow("rez\\" + name.substr(name.find_last_of('\\') + 1));
+        case ModFileEdit::Screen: {
+            const std::string screen = "rez\\" + name.substr(name.find_last_of('\\') + 1);
+            modFileOfPage(name, screen, false, language);
+            if (modLanguageSet(language)) setWorkspace(Workspace::Screens), modScreenShow(screen);
+            return;
+        }
         case ModFileEdit::Story: {
             int mission = 0, story = 0;
             if (modCampaignOf(name, mission, story)) setWorkspace(Workspace::Briefing), modCampaignShow(mission, story);
@@ -856,9 +892,9 @@ private:
         c.text({x + aw + scale(20), y, right, y + scale(24)}, path, kFaint, draw::kMiddle | draw::kEllipsis);
         y += scale(32);
         // What can be done with it.
-        const bool busy = !s.doing.empty();
+        const bool busy = !s.doing.empty() || !waits_.empty();  // (Edit waits for the missions)
         if (busy) {
-            c.text({x, y, right, y + scale(28)}, s.doing + L"\x2026", kDim, draw::kMiddle);
+            c.text({x, y, right, y + scale(28)}, (s.doing.empty() ? tr(L"Loading") : s.doing) + L"\x2026", kDim, draw::kMiddle);
         } else {
             int bx = x;
             const auto button = [&](const std::wstring& text, std::function<void()> click, const std::wstring& tip) {
