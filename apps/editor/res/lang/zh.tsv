@@ -2555,7 +2555,7 @@ Brush: the 	笔刷：
 Creep shows	显示菌毯
 Creep is hidden (View > Layers shows it again)	菌毯已隐藏（“视图 > 图层”可再次显示）
 &Creep	&菌毯
-Simulate melee &mining	模拟近战&采矿
+Simulate melee &mining	模拟对战&采矿
 Simulate com&bat	模拟战斗(&B)
 &Tools	工具(&T)
 press the second key (Esc: none)	请按第二个键（Esc：取消）
@@ -4168,12 +4168,12 @@ The last generated triggers are in the map again, and a save does not build the 
 Saved the map. Its former dynamic triggers are not in it: an undo took them out.	已保存地图。其以前的动态触发器不在地图中：撤销操作移除了它们。
 # The Generate map page (core/views_gen_page.inc)
 Generate map	生成地图
-A Melee map from a seed: bases, ramps and resources	由种子生成的混战地图：基地、坡道和资源
+A Melee map from a seed: bases, ramps and resources	由种子生成的对战地图：基地、坡道和资源
 Open the Generate map page: its settings, its seed and a large preview	打开“生成地图”页面：设置、种子和大预览
 &Generated map	生成的地图(&G)
 New &generated map	新建生成的地图(&G)
 the Generate map page	“生成地图”页面
-Melee	混战
+Melee	对战
 Two players	两名玩家
 Three players	三名玩家
 Four players	四名玩家
@@ -5008,12 +5008,12 @@ A script of the game as blocks, to change	以块形式显示的游戏脚本，�
 Import from a file…	从文件导入…
 A script of an aiscript.bin file (of a mod or another map) as blocks	以块形式显示 aiscript.bin 文件（模组或其他地图）中的脚本
 Game scripts: automatic	游戏脚本：自动
-Game scripts: trigger actions and melee AI	游戏脚本：触发器动作和近战 AI
+Game scripts: trigger actions and melee AI	游戏脚本：触发器动作和对战 AI
 Game scripts: trigger actions	游戏脚本：触发器动作
 Game scripts: none	游戏脚本：无
 The game's scripts in the map	地图中的游戏脚本
 Run by triggers	由触发器运行
-Trigger actions and melee AI	触发器动作和近战 AI
+Trigger actions and melee AI	触发器动作和对战 AI
 Trigger actions	触发器动作
 Game scripts	游戏脚本
 Which of the game's AI scripts stay in the map with this project's scripts	游戏的哪些 AI 脚本与此项目的脚本一同保留在地图中

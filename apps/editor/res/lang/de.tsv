@@ -5008,12 +5008,12 @@ A script of the game as blocks, to change	Ein Spielskript als Blöcke zum Änder
 Import from a file…	Aus einer Datei importieren…
 A script of an aiscript.bin file (of a mod or another map) as blocks	Ein Skript aus einer aiscript.bin-Datei (von einer Mod oder einer anderen Karte) als Blöcke
 Game scripts: automatic	Spielskripte: automatisch
-Game scripts: trigger actions and melee AI	Spielskripte: Auslöser-Aktionen und Nahkampf-KI
+Game scripts: trigger actions and melee AI	Spielskripte: Auslöser-Aktionen und Melee-KI
 Game scripts: trigger actions	Spielskripte: Auslöser-Aktionen
 Game scripts: none	Spielskripte: keine
 The game's scripts in the map	Die Spielskripte in der Karte
 Run by triggers	Durch Auslöser gestartet
-Trigger actions and melee AI	Auslöser-Aktionen und Nahkampf-KI
+Trigger actions and melee AI	Auslöser-Aktionen und Melee-KI
 Trigger actions	Auslöser-Aktionen
 Game scripts	Spielskripte
 Which of the game's AI scripts stay in the map with this project's scripts	Welche KI-Skripte des Spiels mit den Skripten dieses Projekts in der Karte bleiben

@@ -2555,7 +2555,7 @@ Brush: the 	Кисть:
 Creep shows	Слизь показана
 Creep is hidden (View > Layers shows it again)	Слизь скрыта (Вид > Слои снова её показывают)
 &Creep	&Слизь
-Simulate melee &mining	Моделировать ближнюю &добычу
+Simulate melee &mining	Моделировать &добычу (melee)
 Simulate com&bat	Моделировать &бой
 &Tools	&Инструменты
 press the second key (Esc: none)	нажмите вторую клавишу (Esc: отмена)
@@ -3596,7 +3596,7 @@ Pie palett&e	&Круговая палитра
 &Program options…	&Параметры программы…
 &Quick open…	&Быстрое открытие…
 &Quick picker…	&Быстрый выбор…
-&Test in Hyperion (melee)	&Тест в Hyperion (мелее)
+&Test in Hyperion (melee)	&Тест в Hyperion (melee)
 (not necessary)	(не нужно)
 (older lines dropped)\n	(старые строки удалены)\n
 ).\n\nThe release before the update is in its place again	).\n\nВерсия до обновления возвращена на место
@@ -4608,7 +4608,7 @@ Other maps	Другие карты
 Layout	Расстановка
 From an image	Из изображения
 From other maps	Из других карт
-Noise: Melee	Шум: мили
+Noise: Melee	Шум: Melee
 Noise: Scenario	Шум: сценарий
 Noise: RPG	Шум: RPG
 Method	Метод
@@ -4627,7 +4627,7 @@ Features	Содержимое
 Blank	Пусто
 Terrain layers	Слои местности
 Add layer	Добавить слой
-Blank: Melee	Пусто: мили
+Blank: Melee	Пусто: Melee
 Blank: Scenario	Пусто: сценарий
 Blank: RPG	Пусто: RPG
 StarCraft: &Remastered map	Карта StarCraft: &Remastered
@@ -5008,12 +5008,12 @@ A script of the game as blocks, to change	Скрипт игры в виде бл
 Import from a file…	Импорт из файла…
 A script of an aiscript.bin file (of a mod or another map) as blocks	Скрипт из файла aiscript.bin (мода или другой карты) в виде блоков
 Game scripts: automatic	Скрипты игры: автоматически
-Game scripts: trigger actions and melee AI	Скрипты игры: действия триггеров и ИИ ближнего боя
+Game scripts: trigger actions and melee AI	Скрипты игры: действия триггеров и ИИ Melee
 Game scripts: trigger actions	Скрипты игры: действия триггеров
 Game scripts: none	Скрипты игры: нет
 The game's scripts in the map	Скрипты игры на карте
 Run by triggers	Запускаются триггерами
-Trigger actions and melee AI	Действия триггеров и ИИ ближнего боя
+Trigger actions and melee AI	Действия триггеров и ИИ Melee
 Trigger actions	Действия триггеров
 Game scripts	Скрипты игры
 Which of the game's AI scripts stay in the map with this project's scripts	Какие AI-скрипты игры остаются на карте вместе со скриптами этого проекта

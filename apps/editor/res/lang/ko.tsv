@@ -2555,7 +2555,7 @@ Brush: the 	브러시:
 Creep shows	점막이 표시됩니다
 Creep is hidden (View > Layers shows it again)	점막이 숨겨졌습니다 (보기 > 레이어에서 다시 표시)
 &Creep	점막(&C)
-Simulate melee &mining	근접 채취 시뮬레이션(&M)
+Simulate melee &mining	밀리 채취 시뮬레이션(&M)
 Simulate com&bat	전투 시뮬레이션(&B)
 &Tools	도구(&T)
 press the second key (Esc: none)	두 번째 키를 누르십시오 (Esc: 취소)
@@ -3626,7 +3626,7 @@ Pie palett&e	파이 팔레트(&E)
 &Program options…	프로그램 옵션(&P)…
 &Quick open…	빠른 열기(&Q)…
 &Quick picker…	빠른 선택기(&Q)…
-&Test in Hyperion (melee)	Hyperion에서 테스트(&T) (멜리)
+&Test in Hyperion (melee)	Hyperion에서 테스트(&T) (밀리)
 (not necessary)	(필요 없음)
 (older lines dropped)\n	(이전 줄은 삭제됨)\n
 ).\n\nThe release before the update is in its place again	).\n\n업데이트 전의 릴리스가 다시 설치됩니다
@@ -4196,12 +4196,12 @@ The last generated triggers are in the map again, and a save does not build the 
 Saved the map. Its former dynamic triggers are not in it: an undo took them out.	맵을 저장했습니다. 이전 동적 트리거가 맵에 없습니다. 실행 취소로 빠졌습니다.
 # The Generate map page (core/views_gen_page.inc)
 Generate map	맵 생성
-A Melee map from a seed: bases, ramps and resources	시드로 만드는 근접전 맵: 기지, 경사로, 자원
+A Melee map from a seed: bases, ramps and resources	시드로 만드는 밀리 맵: 기지, 경사로, 자원
 Open the Generate map page: its settings, its seed and a large preview	맵 생성 페이지 열기: 설정, 시드, 큰 미리 보기
 &Generated map	생성된 맵(&G)
 New &generated map	새 생성 맵(&G)
 the Generate map page	맵 생성 페이지
-Melee	근접전
+Melee	밀리
 Two players	플레이어 2명
 Three players	플레이어 3명
 Four players	플레이어 4명
@@ -4636,7 +4636,7 @@ Other maps	다른 맵
 Layout	배치
 From an image	이미지에서
 From other maps	다른 맵에서
-Noise: Melee	노이즈: 근접전
+Noise: Melee	노이즈: 밀리
 Noise: Scenario	노이즈: 시나리오
 Noise: RPG	노이즈: RPG
 Method	방법
@@ -4655,7 +4655,7 @@ Features	구성
 Blank	빈 지형
 Terrain layers	지형 레이어
 Add layer	레이어 추가
-Blank: Melee	빈 지형: 근접전
+Blank: Melee	빈 지형: 밀리
 Blank: Scenario	빈 지형: 시나리오
 Blank: RPG	빈 지형: RPG
 StarCraft: &Remastered map	StarCraft: Remastered 맵(&R)
@@ -5025,12 +5025,12 @@ A script of the game as blocks, to change	게임 스크립트를 블록으로 �
 Import from a file…	파일에서 가져오기…
 A script of an aiscript.bin file (of a mod or another map) as blocks	aiscript.bin 파일(모드 또는 다른 맵)의 스크립트를 블록으로 가져옵니다
 Game scripts: automatic	게임 스크립트: 자동
-Game scripts: trigger actions and melee AI	게임 스크립트: 트리거 동작과 근접 AI
+Game scripts: trigger actions and melee AI	게임 스크립트: 트리거 동작과 밀리 AI
 Game scripts: trigger actions	게임 스크립트: 트리거 동작
 Game scripts: none	게임 스크립트: 없음
 The game's scripts in the map	맵에 있는 게임 스크립트
 Run by triggers	트리거로 실행
-Trigger actions and melee AI	트리거 동작과 근접 AI
+Trigger actions and melee AI	트리거 동작과 밀리 AI
 Trigger actions	트리거 동작
 Game scripts	게임 스크립트
 Which of the game's AI scripts stay in the map with this project's scripts	이 프로젝트의 스크립트와 함께 맵에 남을 게임 AI 스크립트

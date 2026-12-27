@@ -2555,7 +2555,7 @@ Brush: the 	Pincel: os
 Creep shows	O creep aparece
 Creep is hidden (View > Layers shows it again)	O creep está oculto (Exibir > Camadas o mostra de novo)
 &Creep	&Creep
-Simulate melee &mining	Simular &mineração padrão
+Simulate melee &mining	Simular &mineração (melee)
 Simulate com&bat	Simular com&bate
 &Tools	&Ferramentas
 press the second key (Esc: none)	pressione a segunda tecla (Esc: nenhuma)
@@ -5008,12 +5008,12 @@ A script of the game as blocks, to change	Um script do jogo como blocos, para al
 Import from a file…	Importar de um arquivo…
 A script of an aiscript.bin file (of a mod or another map) as blocks	Um script de um arquivo aiscript.bin (de um mod ou outro mapa) como blocos
 Game scripts: automatic	Scripts do jogo: automáticos
-Game scripts: trigger actions and melee AI	Scripts do jogo: ações de gatilhos e IA corpo a corpo
+Game scripts: trigger actions and melee AI	Scripts do jogo: ações de gatilhos e IA melee
 Game scripts: trigger actions	Scripts do jogo: ações de gatilhos
 Game scripts: none	Scripts do jogo: nenhum
 The game's scripts in the map	Os scripts do jogo no mapa
 Run by triggers	Executado por gatilhos
-Trigger actions and melee AI	Ações de gatilhos e IA corpo a corpo
+Trigger actions and melee AI	Ações de gatilhos e IA melee
 Trigger actions	Ações de gatilhos
 Game scripts	Scripts do jogo
 Which of the game's AI scripts stay in the map with this project's scripts	Quais scripts de IA do jogo permanecem no mapa junto com os scripts deste projeto

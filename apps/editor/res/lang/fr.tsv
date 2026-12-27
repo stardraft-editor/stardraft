@@ -2555,7 +2555,7 @@ Brush: the 	Pinceau: les
 Creep shows	Le creep est affiché
 Creep is hidden (View > Layers shows it again)	Le creep est masqué (Affichage > Calques le réaffiche)
 &Creep	&Creep
-Simulate melee &mining	Simuler la &récolte en mêlée
+Simulate melee &mining	Simuler la &récolte (melee)
 Simulate com&bat	Simuler le com&bat
 &Tools	&Outils
 press the second key (Esc: none)	appuyez sur la deuxième touche (Échap: aucune)
@@ -4607,7 +4607,7 @@ Other maps	Autres cartes
 Layout	Disposition
 From an image	À partir d'une image
 From other maps	À partir d'autres cartes
-Noise: Melee	Bruit : Mêlée
+Noise: Melee	Bruit : Melee
 Noise: Scenario	Bruit : Scénario
 Noise: RPG	Bruit : RPG
 Method	Méthode
@@ -4626,7 +4626,7 @@ Features	Contenu
 Blank	Vide
 Terrain layers	Couches de terrain
 Add layer	Ajouter une couche
-Blank: Melee	Vide : Mêlée
+Blank: Melee	Vide : Melee
 Blank: Scenario	Vide : Scénario
 Blank: RPG	Vide : RPG
 StarCraft: &Remastered map	Carte StarCraft: &Remastered
@@ -5008,12 +5008,12 @@ A script of the game as blocks, to change	Un script du jeu sous forme de blocs, 
 Import from a file…	Importer depuis un fichier…
 A script of an aiscript.bin file (of a mod or another map) as blocks	Un script d'un fichier aiscript.bin (d'un mod ou d'une autre carte) sous forme de blocs
 Game scripts: automatic	Scripts du jeu: automatiques
-Game scripts: trigger actions and melee AI	Scripts du jeu: actions de déclencheurs et IA de mêlée
+Game scripts: trigger actions and melee AI	Scripts du jeu : actions de déclencheurs et IA melee
 Game scripts: trigger actions	Scripts du jeu: actions de déclencheurs
 Game scripts: none	Scripts du jeu: aucun
 The game's scripts in the map	Les scripts du jeu dans la carte
 Run by triggers	Lancés par les déclencheurs
-Trigger actions and melee AI	Actions de déclencheurs et IA de mêlée
+Trigger actions and melee AI	Actions de déclencheurs et IA melee
 Trigger actions	Actions de déclencheurs
 Game scripts	Scripts du jeu
 Which of the game's AI scripts stay in the map with this project's scripts	Quels scripts IA du jeu restent dans la carte avec les scripts de ce projet
