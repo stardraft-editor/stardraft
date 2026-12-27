@@ -33,6 +33,8 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 
 - Panels: drag them to each side of the map, or out to a window of their own.
 - Inspector: see and change the values of what you select. A bar at the selection has the most used commands.
+- Notes: draw lines, shapes and texts over the map to plan it. They are saved in the map file, follow the symmetry
+  and show in a shared map.
 - In-game view shows the game's own console, in SD and HD.
 - Units, doors and traps show their state on the map: burrowed, lifted, open or closed.
 - Doodads: the preview shows where the doodad fits, also at each mirrored place.
