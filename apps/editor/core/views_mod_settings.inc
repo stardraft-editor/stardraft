@@ -1294,7 +1294,7 @@ private:
             const auto& strings = dataExtras().strings;
             for (ListPickItem& i : all) {
                 const int at = std::atoi(i.value.c_str()) - 1;
-                const std::string key = at < 0 ? "" : strings.key(at);
+                const std::string key = at < 0 || !strings.mod() ? "" : strings.key(at);
                 i.value = !key.empty() && strings.find(key) == at ? "STAT_TXT:" + key : "";
             }
             std::erase_if(all, [](const ListPickItem& i) { return i.value.empty(); });

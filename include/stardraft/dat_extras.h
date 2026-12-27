@@ -64,7 +64,6 @@ public:
     bool mod() const { return mod_; }
     const std::string& key(int i) const { return keys_[size_t(i)]; }
     int find(const std::string& key) const;  // its index (-1: none)
-    std::string key(int i) const { return i >= 0 && size_t(i) < keys_.size() ? keys_[size_t(i)] : std::string(); }
     int add(std::string key, int from);      // a copy of `from` at the end (no key: one is made): its index, -1 when it does not fit; a key that is there keeps its text
     static std::string jsonText(const std::string& value);  // a value of the file (as a JSON reader gives it), its second escapes read
     bool asLoaded() const;                   // no change since loadMod
