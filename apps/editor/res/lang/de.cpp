@@ -940,7 +940,7 @@ constexpr UiText kRows[] = {
     {L"&Move to nearest valid place", L"An den &n\u00E4chsten passenden Platz verschieben"},
     {L"Place &anywhere", L"&\u00DCberall platzieren"},
     {L"Allow sta&cking", L"&Stapeln erlauben"},
-    {L"Return dra&gged units to valid place", L"Gezogene Einheiten gehen &zur\u00FCck an den letzten passenden Platz"},
+    {L"Return dra&gged units to valid place", L"Gezogene Einheiten an einen passenden Platz \tGezogene Einheiten gehen &zur\u00FCck an den letzten passenden Platzzur\u00FCcksetzen"},
     {L"Snap to tiles (32 px): always, a doodad is made of tiles", L"An Feldern einrasten (32 px): immer, ein Doodad besteht aus Feldern"},
     {L"Can be on top of others: no, a doodad replaces the tiles under it", L"Kann auf anderen liegen: nein, ein Doodad ersetzt die Felder darunter"},
     {L"Place anywhere: always", L"\u00DCberall platzieren: immer"},

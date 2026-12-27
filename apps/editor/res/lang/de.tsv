@@ -936,7 +936,7 @@ Place &only where valid	Nur platzieren, &wo es passt
 &Move to nearest valid place	An den &nächsten passenden Platz verschieben
 Place &anywhere	&Überall platzieren
 Allow sta&cking	&Stapeln erlauben
-Return dra&gged units to valid place	Gezogene Einheiten gehen &zurück an den letzten passenden Platz
+Return dra&gged units to valid place	Gezogene Einheiten an einen passenden Platz 	Gezogene Einheiten gehen &zurück an den letzten passenden Platzzurücksetzen
 Snap to tiles (32 px): always, a doodad is made of tiles	An Feldern einrasten (32 px): immer, ein Doodad besteht aus Feldern
 Can be on top of others: no, a doodad replaces the tiles under it	Kann auf anderen liegen: nein, ein Doodad ersetzt die Felder darunter
 Place anywhere: always	Überall platzieren: immer
