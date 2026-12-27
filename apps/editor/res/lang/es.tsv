@@ -486,8 +486,8 @@ Addon position	Posición del addon
 Direction	Dirección
 Sight	Visión
 Target acquisition	Adquisición de objetivo
-Ground weapon	Arma terrestre
-Air weapon	Arma aérea
+Ground weapon	Arma antitierra
+Air weapon	Arma antiaérea
 Maximum range	Alcance máximo
 Minimum range	Alcance mínimo
 Outer splash	Daño en área exterior
@@ -1739,7 +1739,7 @@ Player 11	Jugador 11
 Player 12	Jugador 12
 Show ranges of the selected u&nits	Mostrar el alcance de las u&nidades seleccionadas
 Hid the ranges	Se ocultó el alcance
-Ranges of the selected units: sight (yellow), target acquisition (orange), ground weapon (red), air weapon (blue), detection (green), psi field (purple)	Alcance de las unidades seleccionadas: visión (amarillo), adquisición de objetivo (naranja), arma terrestre (rojo), arma aérea (azul), detección (verde), campo psiónico (morado)
+Ranges of the selected units: sight (yellow), target acquisition (orange), ground weapon (red), air weapon (blue), detection (green), psi field (purple)	Alcance de las unidades seleccionadas: visión (amarillo), adquisición de objetivo (naranja), arma antitierra (rojo), arma antiaérea (azul), detección (verde), campo psiónico (morado)
 Favorites	Favoritos
 Add to favorites	Agregar a favoritos
 Show the favorites	Mostrar los favoritos
@@ -2651,8 +2651,8 @@ No winner: %d units are out of reach of their enemies	Sin ganador: %d unidades e
 %ls %d	%ls %d
 Lost (minerals + gas): %ls	Perdido (minerales + gas): %ls
 =All	=Total
-%d unit was out of reach: no enemy could get to it or attack it (an island, only air or ground weapons, or cloaked)	%d unidad quedó fuera de alcance: ningún enemigo pudo llegar a ella ni atacarla (una isla, solo armas aéreas o terrestres, o camuflada)
-%d units were out of reach: no enemy could get to it or attack it (an island, only air or ground weapons, or cloaked)	%d unidades quedaron fuera de alcance: ningún enemigo pudo llegar a ellas ni atacarlas (una isla, solo armas aéreas o terrestres, o camufladas)
+%d unit was out of reach: no enemy could get to it or attack it (an island, only air or ground weapons, or cloaked)	%d unidad quedó fuera de alcance: ningún enemigo pudo llegar a ella ni atacarla (una isla, solo armas antiaéreas o antitierra, o camuflada)
+%d units were out of reach: no enemy could get to it or attack it (an island, only air or ground weapons, or cloaked)	%d unidades quedaron fuera de alcance: ningún enemigo pudo llegar a ellas ni atacarlas (una isla, solo armas antiaéreas o antitierra, o camufladas)
 Fastest speed, with the map's upgrades. Every unit fights every other unit for at most 10 game minutes.	Más rápido, con las mejoras del mapa. Cada unidad lucha contra todas las demás durante 10 minutos de juego como máximo.
 Fastest speed, with the map's upgrades. The map's forces fight each other for at most 10 game minutes.	Más rápido, con las mejoras del mapa. Las fuerzas del mapa luchan entre sí durante 10 minutos de juego como máximo.
 Fastest speed, with the map's upgrades. The human players fight the computer players for at most 10 game minutes.	Más rápido, con las mejoras del mapa. Los jugadores humanos luchan contra los de computadora durante 10 minutos de juego como máximo.
@@ -4860,7 +4860,7 @@ Map &only	Solo &mapa
 S&tart locations	Ubicaciones de &inicio
 Start locations show	Mostrar ubicaciones de inicio
 Start locations are hidden (View > Display shows them again)	Las ubicaciones de inicio están ocultas (Ver > Mostrar las vuelve a mostrar)
-C&over ground	Cubrir &suelo
+C&over ground	&Suelo con cobertura
 Invalid resource &depot	Depósito de recursos &no válido
 Invalid resource &node	Nodo de recurso &no válido
 Unit &collision boxes	Cajas de &colisión de unidades
@@ -6688,8 +6688,8 @@ Mirrored tiles: 	Tiles reflejados:
 sight (yellow)	visión (amarillo)
 &Target acquisition	&Adquisición de objetivo
 target acquisition (orange)	adquisición de objetivo (naranja)
-&Ground weapon	Arma de &tierra
-ground weapon (red)	arma de tierra (rojo)
+&Ground weapon	Arma anti&tierra
+ground weapon (red)	arma antitierra (rojo)
 &Air weapon	Arma a&ntiaérea
 air weapon (blue)	arma antiaérea (azul)
 &Detection	&Detección

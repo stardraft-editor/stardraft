@@ -465,8 +465,8 @@ Addon position	Положение аддона
 Direction	Направление
 Sight	Обзор
 Target acquisition	Обнаружение цели
-Ground weapon	Наземное оружие
-Air weapon	Воздушное оружие
+Ground weapon	Оружие по земле
+Air weapon	Оружие по воздуху
 Maximum range	Максимальная дальность
 Minimum range	Минимальная дальность
 Outer splash	Внешний сплэш
@@ -1632,7 +1632,7 @@ Player 11	Игрок 11
 Player 12	Игрок 12
 Show ranges of the selected u&nits	Показать дальность выбранных ю&нитов
 Hid the ranges	Дальность скрыта
-Ranges of the selected units: sight (yellow), target acquisition (orange), ground weapon (red), air weapon (blue), detection (green), psi field (purple)	Дальность выбранных юнитов: обзор (жёлтый), обнаружение цели (оранжевый), наземное оружие (красный), воздушное оружие (синий), обнаружение (зелёный), пси-поле (фиолетовый)
+Ranges of the selected units: sight (yellow), target acquisition (orange), ground weapon (red), air weapon (blue), detection (green), psi field (purple)	Дальность выбранных юнитов: обзор (жёлтый), обнаружение цели (оранжевый), оружие по земле (красный), оружие по воздуху (синий), обнаружение (зелёный), пси-поле (фиолетовый)
 Favorites	Избранное
 Add to favorites	Добавить в избранное
 Show the favorites	Показать избранное
@@ -2651,8 +2651,8 @@ No winner: %d units are out of reach of their enemies	Победителя не�
 %ls %d	%ls %d
 Lost (minerals + gas): %ls	Потеряно (минералы + газ): %ls
 =All	=Всего
-%d unit was out of reach: no enemy could get to it or attack it (an island, only air or ground weapons, or cloaked)	%d юнит вне досягаемости: ни один враг не смог подойти к нему и атаковать его (остров, только воздушное или наземное оружие, или невидимость)
-%d units were out of reach: no enemy could get to it or attack it (an island, only air or ground weapons, or cloaked)	%d юнитов вне досягаемости: ни один враг не смог подойти к ним и атаковать их (остров, только воздушное или наземное оружие, или невидимость)
+%d unit was out of reach: no enemy could get to it or attack it (an island, only air or ground weapons, or cloaked)	%d юнит вне досягаемости: ни один враг не смог подойти к нему и атаковать его (остров, оружие только по воздуху или только по земле, или невидимость)
+%d units were out of reach: no enemy could get to it or attack it (an island, only air or ground weapons, or cloaked)	%d юнитов вне досягаемости: ни один враг не смог подойти к ним и атаковать их (остров, оружие только по воздуху или только по земле, или невидимость)
 Fastest speed, with the map's upgrades. Every unit fights every other unit for at most 10 game minutes.	Быстрее всего, с улучшениями карты. Каждый юнит сражается с каждым другим, но не более 10 игровых минут.
 Fastest speed, with the map's upgrades. The map's forces fight each other for at most 10 game minutes.	Быстрее всего, с улучшениями карты. Силы карты сражаются друг с другом, но не более 10 игровых минут.
 Fastest speed, with the map's upgrades. The human players fight the computer players for at most 10 game minutes.	Быстрее всего, с улучшениями карты. Люди сражаются с компьютерными игроками, но не более 10 игровых минут.
@@ -4860,7 +4860,7 @@ Map &only	Только &карта
 S&tart locations	&Стартовые позиции
 Start locations show	Стартовые позиции показаны
 Start locations are hidden (View > Display shows them again)	Стартовые позиции скрыты (Вид > Отображение покажет их снова)
-C&over ground	Укрытие &местности
+C&over ground	Местность с &укрытием
 Invalid resource &depot	Недопустимый &ресурсный центр
 Invalid resource &node	Недопустимый &источник ресурсов
 Unit &collision boxes	Рамки &столкновения юнитов
@@ -6688,10 +6688,10 @@ Mirrored tiles: 	Отражённые тайлы:
 sight (yellow)	обзор (жёлтый)
 &Target acquisition	&Захват цели
 target acquisition (orange)	захват цели (оранжевый)
-&Ground weapon	&Наземное оружие
-ground weapon (red)	наземное оружие (красный)
-&Air weapon	&Воздушное оружие
-air weapon (blue)	воздушное оружие (синий)
+&Ground weapon	&Оружие по земле
+ground weapon (red)	оружие по земле (красный)
+&Air weapon	Оружие по &воздуху
+air weapon (blue)	оружие по воздуху (синий)
 &Detection	&Обнаружение
 detection (green)	обнаружение (зелёный)
 &Psi field	&Пси-поле

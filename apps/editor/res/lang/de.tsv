@@ -232,8 +232,8 @@ At start: open the last project	Beim Start: letztes Projekt öffnen
 At start: open no project	Beim Start: kein Projekt öffnen
 At start: open the last session's tabs	Beim Start: Registerkarten der letzten Sitzung öffnen
 At start: do not open the last session's tabs	Beim Start: Registerkarten der letzten Sitzung nicht öffnen
-Units: stacking on	Einheiten: kann auf anderen liegen
-Units: stacking off	Einheiten: nicht übereinander liegen
+Units: stacking on	Einheiten: Stapeln erlaubt
+Units: stacking off	Einheiten: Stapeln nicht erlaubt
 Units: place anywhere (terrain edits do not move them)	Einheiten: überall platzieren (Geländeänderungen verschieben sie nicht)
 Units: place only where valid	Einheiten: nur dort platzieren, wo sie passen
 Units: move to nearest valid place	Einheiten: an den nächsten passenden Platz verschieben
@@ -486,8 +486,8 @@ Addon position	Anbauposition
 Direction	Richtung
 Sight	Sichtweite
 Target acquisition	Zielerfassung
-Ground weapon	Bodenwaffe
-Air weapon	Luftwaffe
+Ground weapon	Waffe gegen Boden
+Air weapon	Waffe gegen Luft
 Maximum range	Maximale Reichweite
 Minimum range	Minimale Reichweite
 Outer splash	Äußerer Flächenschaden
@@ -935,7 +935,7 @@ Snap to &quarter tiles (8 px)	An &Viertelfeldern einrasten (8 px)
 Place &only where valid	Nur platzieren, &wo es passt
 &Move to nearest valid place	An den &nächsten passenden Platz verschieben
 Place &anywhere	&Überall platzieren
-Allow sta&cking	&Kann auf anderen liegen
+Allow sta&cking	&Stapeln erlauben
 Return dra&gged units to valid place	Gezogene Einheiten gehen &zurück an den letzten passenden Platz
 Snap to tiles (32 px): always, a doodad is made of tiles	An Feldern einrasten (32 px): immer, ein Doodad besteht aus Feldern
 Can be on top of others: no, a doodad replaces the tiles under it	Kann auf anderen liegen: nein, ein Doodad ersetzt die Felder darunter
@@ -1739,7 +1739,7 @@ Player 11	Spieler 11
 Player 12	Spieler 12
 Show ranges of the selected u&nits	Reichweiten der ausgewählten &Einheiten anzeigen
 Hid the ranges	Reichweiten ausgeblendet
-Ranges of the selected units: sight (yellow), target acquisition (orange), ground weapon (red), air weapon (blue), detection (green), psi field (purple)	Reichweiten der ausgewählten Einheiten: Sicht (gelb), Zielerfassung (orange), Bodenwaffe (rot), Luftwaffe (blau), Aufdeckung (grün), Psi-Feld (violett)
+Ranges of the selected units: sight (yellow), target acquisition (orange), ground weapon (red), air weapon (blue), detection (green), psi field (purple)	Reichweiten der ausgewählten Einheiten: Sicht (gelb), Zielerfassung (orange), Waffe gegen Boden (rot), Waffe gegen Luft (blau), Aufdeckung (grün), Psi-Feld (violett)
 Favorites	Favoriten
 Add to favorites	Zu Favoriten hinzufügen
 Show the favorites	Favoriten anzeigen
@@ -2651,8 +2651,8 @@ No winner: %d units are out of reach of their enemies	Kein Sieger: %d Einheiten 
 %ls %d	%ls %d
 Lost (minerals + gas): %ls	Verloren (Mineralien + Vespingas): %ls
 =All	=Alle
-%d unit was out of reach: no enemy could get to it or attack it (an island, only air or ground weapons, or cloaked)	%d Einheit war außer Reichweite: Kein Feind konnte sie erreichen oder angreifen (eine Insel, nur Luft- oder Bodenwaffen oder getarnt)
-%d units were out of reach: no enemy could get to it or attack it (an island, only air or ground weapons, or cloaked)	%d Einheiten waren außer Reichweite: Kein Feind konnte sie erreichen oder angreifen (eine Insel, nur Luft- oder Bodenwaffen oder getarnt)
+%d unit was out of reach: no enemy could get to it or attack it (an island, only air or ground weapons, or cloaked)	%d Einheit war außer Reichweite: Kein Feind konnte sie erreichen oder angreifen (eine Insel, nur Waffen gegen Luft oder Boden oder getarnt)
+%d units were out of reach: no enemy could get to it or attack it (an island, only air or ground weapons, or cloaked)	%d Einheiten waren außer Reichweite: Kein Feind konnte sie erreichen oder angreifen (eine Insel, nur Waffen gegen Luft oder Boden oder getarnt)
 Fastest speed, with the map's upgrades. Every unit fights every other unit for at most 10 game minutes.	Höchste Geschwindigkeit, mit den Verbesserungen der Karte. Jede Einheit kämpft gegen jede andere, höchstens 10 Spielminuten lang.
 Fastest speed, with the map's upgrades. The map's forces fight each other for at most 10 game minutes.	Höchste Geschwindigkeit, mit den Verbesserungen der Karte. Die Bündnisse der Karte kämpfen gegeneinander, höchstens 10 Spielminuten lang.
 Fastest speed, with the map's upgrades. The human players fight the computer players for at most 10 game minutes.	Höchste Geschwindigkeit, mit den Verbesserungen der Karte. Die menschlichen Spieler kämpfen gegen die Computerspieler, höchstens 10 Spielminuten lang.
@@ -4860,7 +4860,7 @@ Map &only	Nur &Karte
 S&tart locations	&Startorte
 Start locations show	Startorte werden angezeigt
 Start locations are hidden (View > Display shows them again)	Startorte sind ausgeblendet (Ansicht > Anzeige zeigt sie wieder)
-C&over ground	&Deckung am Boden
+C&over ground	&Boden mit Deckung
 Invalid resource &depot	Ungültiges Ressourcen-&Depot
 Invalid resource &node	Ungültiger Ressourcen-&Knoten
 Unit &collision boxes	Einheiten-&Kollisionsboxen
@@ -6688,10 +6688,10 @@ Mirrored tiles: 	Gespiegelte Felder:
 sight (yellow)	Sicht (gelb)
 &Target acquisition	&Zielerfassung
 target acquisition (orange)	Zielerfassung (orange)
-&Ground weapon	&Bodenwaffe
-ground weapon (red)	Bodenwaffe (rot)
-&Air weapon	&Luftwaffe
-air weapon (blue)	Luftwaffe (blau)
+&Ground weapon	Waffe gegen &Boden
+ground weapon (red)	Waffe gegen Boden (rot)
+&Air weapon	Waffe gegen &Luft
+air weapon (blue)	Waffe gegen Luft (blau)
 &Detection	&Detektion
 detection (green)	Detektion (grün)
 &Psi field	&Psi-Feld

@@ -465,8 +465,8 @@ Addon position	附加建筑位置
 Direction	方向
 Sight	视野
 Target acquisition	索敌范围
-Ground weapon	地面武器
-Air weapon	空中武器
+Ground weapon	对地武器
+Air weapon	对空武器
 Maximum range	最大射程
 Minimum range	最小射程
 Outer splash	外圈溅射
@@ -1632,7 +1632,7 @@ Player 11	玩家 11
 Player 12	玩家 12
 Show ranges of the selected u&nits	显示所选单位的范围(&N)
 Hid the ranges	已隐藏范围
-Ranges of the selected units: sight (yellow), target acquisition (orange), ground weapon (red), air weapon (blue), detection (green), psi field (purple)	所选单位的范围：视野（黄色）、目标获取（橙色）、地面武器（红色）、空中武器（蓝色）、探测（绿色）、灵能场（紫色）
+Ranges of the selected units: sight (yellow), target acquisition (orange), ground weapon (red), air weapon (blue), detection (green), psi field (purple)	所选单位的范围：视野（黄色）、目标获取（橙色）、对地武器（红色）、对空武器（蓝色）、探测（绿色）、灵能场（紫色）
 Favorites	收藏
 Add to favorites	添加到收藏
 Show the favorites	显示收藏
@@ -2651,8 +2651,8 @@ No winner: %d units are out of reach of their enemies	没有胜者: 有 %d 个�
 %ls %d	%ls %d
 Lost (minerals + gas): %ls	损失（矿物 + 瓦斯）：%ls
 =All	=总计
-%d unit was out of reach: no enemy could get to it or attack it (an island, only air or ground weapons, or cloaked)	%d 个单位超出攻击范围: 没有敌人能接近或攻击它（孤岛、只有空中或地面武器、或隐形）
-%d units were out of reach: no enemy could get to it or attack it (an island, only air or ground weapons, or cloaked)	%d 个单位超出攻击范围: 没有敌人能接近或攻击它们（孤岛、只有空中或地面武器、或隐形）
+%d unit was out of reach: no enemy could get to it or attack it (an island, only air or ground weapons, or cloaked)	%d 个单位超出攻击范围: 没有敌人能接近或攻击它（孤岛、只有对空或对地武器、或隐形）
+%d units were out of reach: no enemy could get to it or attack it (an island, only air or ground weapons, or cloaked)	%d 个单位超出攻击范围: 没有敌人能接近或攻击它们（孤岛、只有对空或对地武器、或隐形）
 Fastest speed, with the map's upgrades. Every unit fights every other unit for at most 10 game minutes.	最快，使用地图的升级。每个单位与其他所有单位交战，最多 10 游戏分钟。
 Fastest speed, with the map's upgrades. The map's forces fight each other for at most 10 game minutes.	最快，使用地图的升级。地图的势力之间互相交战，最多 10 游戏分钟。
 Fastest speed, with the map's upgrades. The human players fight the computer players for at most 10 game minutes.	最快，使用地图的升级。人类玩家与电脑玩家交战，最多 10 游戏分钟。
