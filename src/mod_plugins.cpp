@@ -62,11 +62,13 @@ fs::path listFile(const GameMod& mod) {
     const fs::path samase = in(mod.folder(), "samase"), own = in(samase, "plugins64");
     return fs::exists(own, ec) ? own : in(samase, "plugins");
 }
-// "samase/aise.dll", "samase\AISE", "aise64.dll": aise
+// The file name of a plugin: a .dll, or the same under the loader's own name for it.
+bool pluginName(const std::string& lowerName) { return lowerName.ends_with(".dll") || lowerName.ends_with(".qdp"); }
+// "samase/aise.dll", "samase/aise.qdp", "samase\AISE", "aise64.dll": aise
 std::string idOf(const std::string& line) {
     std::string s = lower(trim(line));
     if (const size_t p = s.find_last_of("/\\"); p != std::string::npos) s.erase(0, p + 1);
-    if (s.ends_with(".dll")) s.resize(s.size() - 4);
+    if (pluginName(s)) s.resize(s.size() - 4);
     if (s.ends_with("64")) s.resize(s.size() - 2);
     return s;
 }
@@ -79,7 +81,7 @@ std::string fileOf(const GameMod& mod, const std::string& id) {
     for (const std::string& line : list(mod))
         if (idOf(line) == id) {
             const std::string name = line.substr(line.find_last_of("/\\") + 1);
-            return lower(name).ends_with(".dll") ? name : name + ".dll";
+            return pluginName(lower(name)) ? name : name + ".dll";
         }
     return id + ".dll";
 }

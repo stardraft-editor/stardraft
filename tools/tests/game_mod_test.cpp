@@ -937,6 +937,17 @@ int main(int argc, char** argv) {
         check(mp::remove(mod, "mtl", err) && mp::remove(mod, "aise", err) && mp::list(mod) == std::vector<std::string>{"samase/Other"} && fs::exists(mp::settingsFile(mod)) && !fs::exists(f / "samase" / "aise.dll"), "plugins: removed, the settings stay", err);
 
         std::string ini = "; mine\r\n[timers]\r\nstim = 5\r\n\r\n[aura]\r\n; none\r\n";
+        {  // (the loader's own name of a plugin file)
+            const fs::path q = scratch / "plugins-qdp";
+            GameMod m;
+            fs::create_directories(q);
+            const bool made = GameMod::create(q, m, err);
+            const std::string text = "samase/mtl.qdp\nsamase/Other.qdp\n";
+            write(q / "samase" / "plugins", Bytes(text.begin(), text.end())), write(q / "samase" / "mtl.qdp", dll), write(q / "samase" / "mtl.ini", Bytes{'\n'});
+            check(made && mp::has(m, "mtl") && !mp::has(m, "aise") && mp::problems(m).empty(), "plugins: a .qdp line is the plugin", err);
+            check(mp::add(m, "mtl", dll, licence, {}, err) && mp::list(m).size() == 2 && !fs::exists(q / "samase" / "mtl.dll"), "plugins: on again makes no second line", err);
+            check(mp::remove(m, "mtl", err) && mp::list(m) == std::vector<std::string>{"samase/Other.qdp"} && !fs::exists(q / "samase" / "mtl.qdp"), "plugins: a .qdp plugin goes, with its file", err);
+        }
         ini = mp::withValue(ini, "timers", "plague", "0x10"), ini = mp::withValue(ini, "timers", "stim", "7"), ini = mp::withValue(ini, "menu", "always_bw", "true");
         check(ini == "; mine\r\n[timers]\r\nstim = 7\r\nplague = 0x10\r\n\r\n[aura]\r\n; none\r\n\r\n[menu]\r\nalways_bw = true\r\n", "mtl: a value goes in its section, the rest stays", ini);
         check(mp::withValue(ini, "timers", "stim", std::nullopt).find("stim") == std::string::npos && mp::value(ini, "timers", "plague") == "0x10" && !mp::value(ini, "timers", "matrix"), "mtl: a value is read and taken out");

@@ -253,6 +253,7 @@ Users: modders (STRATEGY.md, STR-3).
   that its `licence.txt` names), in the Windows program only.
 - SCR-34: On writes `samase\<id>.dll`, the licence (`samase\plugins-licence.txt`), and a line at the end of `samase\plugins`. Off takes out
   the line and the .dll. The other lines and files stay, also the plugin's settings and scripts.
+  A line can also name the plugin with `.qdp`, with no ending, or with `64` after the name.
 - SCR-35: mtl does not start without `samase\mtl.ini`, and aice not without `scripts\iscript.txt`: On makes them when they are not there. The
   iscript.txt has the scripts of the mod's iscript.bin, else the game's.
 - SCR-36: The Mod page has the tabs Maps and Plugins and, with mtl on, Settings, Upgrades, Auras and Tooltips. An edit changes only the lines of its value: comments,
