@@ -587,7 +587,7 @@ void missionData(const fs::path& scratch, const GameData& game) {
     const auto images = mod_data::table(data, "images");
     check(images && images->value(*images->field("Draw Function"), 0) != 5, "mission: its images.dat does not count");
     auto l = mod_data::lighting(data);
-    check(l && l->end == Color{1.5f, 1.0f, 0.5f} && l->start == Color{0.5f, 0.5f, 0.5f} && l->cycle == 100 && mod_data::lightingFile(data).filename() == "mtl_map.ini", "mission: its light, and the mod's for the rest");
+    check(l && l->end == Color{1.5f, 1.0f, 0.5f} && l->start == Color{1, 1, 1} && l->cycle == 0 && mod_data::lightingFile(data).filename() == "mtl_map.ini", "mission: its light takes the place of the mod's");
     write(mission / "samase" / "mtl_map.ini", text("[lighting]\nend = (0.5, 0.5, 0.5)\n"));
     mod_data::readLighting(data);
     check(mod_data::lighting(data)->end == Color{0.5f, 0.5f, 0.5f}, "mission: its light is read again");

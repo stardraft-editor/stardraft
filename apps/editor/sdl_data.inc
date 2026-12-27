@@ -830,7 +830,7 @@ public:
         return a ? a->r : draw::Rect{};
     }
     void widgetStep(draw::Point p, int steps, int mods) override {
-        const bool typed = gSdlDataEntry.visible() || sdlScriptTextChanged();
+        const bool typed = gSdlDataEntry.visible() || sdlScriptTextChanged() || dataExtras().textDirty;
         if (typed) sdlDataCommitEdit(), stepPainted = false;  // (a typed value goes in: the areas are of the values before it)
         if (!stepPainted) return stepsWait += steps, stepMods = mods, stepAt = p, gSdlDataForm.invalidate();
         const Area* a = areaWith(p, false);
