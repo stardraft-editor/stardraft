@@ -1307,6 +1307,15 @@ CASES += [
     ("mod-screens-role", SCREENS_PAGE + ["--click", "640,763", "--key", "Del", "--click", "1765,124", "--type", "Button", "--key", "Enter", "--wait", "300", "--click", "1760,404:Pick1", "--wait", "300"], "data"),
     ("mod-screens-role-undo", SCREENS_PAGE + ["--click", "640,763", "--key", "Del", "--click", "1765,124", "--type", "Button", "--key", "Enter", "--wait", "300", "--move", "1760,404", "--wait", "400", "--wheel", "1760,404,0,-1", "--wait", "900", "--key", "Ctrl+Z", "--wait", "300"], "data"),
     ("mod-screens-wheel-undo", SCREENS_PAGE + ["--click", "640,763", "--move", "1810,332", "--wait", "400", "--wheel", "1810,332,0,1", "--key", "Ctrl+Z", "--wait", "900"], "data"),
+    # A typed ID comes back with None (900), and the row that is selected already changes nothing; the wheel there and back too.
+    ("mod-screens-role-none", SCREENS_PAGE + ["--click", "640,763", "--key", "Del", "--click", "1765,124", "--type", "Button", "--key", "Enter", "--wait", "300", "--click", "1690,368", "--key", "Ctrl+A", "--type", "900", "--key", "Enter", "--click", "1760,404:Pick0", "--click", "1760,404:Pick1", "--click", "1760,404:Pick0", "--click", "1760,404:Pick0", "--wait", "300"], "data"),
+    ("mod-screens-role-wheel", SCREENS_PAGE + ["--click", "640,763", "--key", "Del", "--click", "1765,124", "--type", "Button", "--key", "Enter", "--wait", "300", "--click", "1690,368", "--key", "Ctrl+A", "--type", "900", "--key", "Enter", "--move", "1760,404", "--wait", "400", "--wheel", "1760,404,0,-1", "--wheel", "1760,404,0,1", "--wait", "900"], "data"),
+    # The copy of a picture is undone: the game's picture that is at its place then keeps its ID.
+    ("mod-screens-copy-undo", SCREENS_PAGE + ["--click", "1620,572", "--key", "Ctrl+D", "--wait", "300", "--click", "1690,304", "--key", "Ctrl+A", "--type", "900", "--key", "Enter", "--wait", "300", "--key", "Ctrl+Z", "--wait", "300", "--key", "Ctrl+Z", "--wait", "300"], "data"),
+    # Past the edge of the list: not past what it shows.
+    ("mod-screens-order-edge", SCREENS_PAGE + ["--click", "640,763", "--drag", "1650,821-1650,1040", "--wait", "300"], "data"),
+    # Another screen for a moment: the first one still changes.
+    ("mod-screens-back", SCREENS_PAGE + ["--click", "200,212", "--click", "200,186", "--wait", "1000", "--wait", "1000", "--click", "640,763", "--drag", "640,763-660,700", "--wait", "300"], "data"),
     ("mod-screens-picture-wheel", SCREENS_PAGE + ["--click", "815,350", "--move", "1700,161", "--wait", "400", "--wheel", "1700,161,0,-1", "--wheel", "1700,161,0,-1", "--wait", "900"], "data"),
     ("mod-screens-to-files", SCREENS_PAGE + ["--click", "815,350", "--click", "1874,160"] + ["--wait", "500"] * 4, "data"),
     ("mod-screens-to-campaign", ["--gamemod", "{newdir}", "--workspace", "screens", "--modscreen", "gluRdyT", "--size", "1900x1050"] + ["--wait", "1000"] * 4 + ["--click", "610,124"] + ["--wait", "500"] * 4, "data"),
@@ -7662,6 +7671,11 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "mod-screens-menu-empty": check_screens(r"\(game\), 23 controls"),
           "mod-screens-role": check_screens(r'FLCBTN 28 "gluMain-100".* step 3 of 3 "Change ID"; place 22; added\b', 1),
           "mod-screens-role-undo": check_screens(r'FLCBTN -2 "gluMain-100".* step 2 of 3 .*; added\b'),
+          "mod-screens-role-none": check_screens(r'FLCBTN 900 "gluMain-100".* step 5 of 5 "Change ID"; place 22; added\b'),
+          "mod-screens-role-wheel": check_screens(r'FLCBTN 900 "gluMain-100".* step 3 of 3 "Change ID"; place 22; added\b'),
+          "mod-screens-copy-undo": check_screens(r'selected RECT 7 "[^"]*pCredit\.dds".*; step 0 of 2; place \d+\s*$'),
+          "mod-screens-order-edge": check_screens(r'"gluMain-6" .*; step 1 of 1 "Send backward"; place 1\b'),
+          "mod-screens-back": check_screens(r'"gluMain-6" .*; step 1 of 1 "Move control"'),
           "mod-screens-picture-wheel": check_screens(r'RECT 13 "glue\\mainmenu\\pintro\.(?i:dds)".*; step 1 of 1 "Change picture"'),
           "mod-screens-wheel-undo": check_screens(r'"gluMain-6" \[0,370,160,20\].*; step 0 of 1'),
           "mod-screens-to-files": lambda o: None if re.search(r'state: files: .*selected "[^"]*Lock\.DDS"', o, re.I) else "not the file of the picture",
