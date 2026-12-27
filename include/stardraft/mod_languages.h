@@ -79,4 +79,7 @@ void languageListBack(const GameData& game, const LanguageList& list, std::optio
 // `created`: the keys of new entries, whose texts go into all lists, also in the place of one that is left there from another entry.
 bool languageListWrite(const GameData& game, const ModFolderFiles& files, LanguageList& list, const std::optional<Bytes>& want, bool keepOld, std::string& error, const std::set<std::string>& created = {});
 
+// The screens of the mod (rez\*.ui.json, each language's too) in which a control of the game is missing (uiMissing): a sentence for each file.
+std::vector<std::string> screenProblems(const ModFolderFiles& files);
+
 }  // namespace stardraft

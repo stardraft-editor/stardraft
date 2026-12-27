@@ -1323,18 +1323,28 @@ CASES += [
     ("mod-screens-add", SCREENS_PAGE + ["--click", "1765,124", "--type", "Text", "--key", "Enter", "--wait", "300"], "data"),
     ("mod-screens-picture", SCREENS_PAGE + ["--click", "815,350", "--click", "1730,161", "--type", "pcredit", "--key", "Enter"] + ["--wait", "500"] * 6, "data"),
     ("mod-screens-replace", SCREENS_PAGE + ["--click", "815,350", "--pick", "{dotpng}", "--click", "1630,197"] + ["--wait", "500"] * 10, "data"),
-    # The controls of the panel and the list: arrows and the wheel (one step), a row dragged, menus, an added button for a deleted one, and jumps.
+    # The controls of the panel and the list: arrows and the wheel (one step), a row dragged, menus, an added button in the place of the game's, and jumps.
     ("mod-screens-number", SCREENS_PAGE + ["--click", "640,763", "--click", "1748,326", "--click", "1748,326", "--move", "1810,332", "--wait", "400", "--wheel", "1810,332,0,1:Shift", "--wait", "900"], "data"),
     ("mod-screens-order", SCREENS_PAGE + ["--click", "640,763", "--drag", "1650,821-1650,700", "--wait", "300"], "data"),
     ("mod-screens-menu", SCREENS_PAGE + ["--rclick", "640,763"], "data"),
     ("mod-screens-menu-empty", SCREENS_PAGE + ["--rclick", "900,960"], "data"),
     ("mod-screens-menu-list", SCREENS_PAGE + ["--rclick", "200,446"], "data"),
-    ("mod-screens-role", SCREENS_PAGE + ["--click", "640,763", "--key", "Del", "--click", "1765,124", "--type", "Button", "--key", "Enter", "--wait", "300", "--click", "1760,404:Pick1", "--wait", "300"], "data"),
-    ("mod-screens-role-undo", SCREENS_PAGE + ["--click", "640,763", "--key", "Del", "--click", "1765,124", "--type", "Button", "--key", "Enter", "--wait", "300", "--move", "1760,404", "--wait", "400", "--wheel", "1760,404,0,-1", "--wait", "900", "--key", "Ctrl+Z", "--wait", "300"], "data"),
+    ("mod-screens-role", SCREENS_PAGE + ["--click", "1765,124", "--type", "Button", "--key", "Enter", "--wait", "300", "--click", "1760,404:Pick2", "--wait", "300"], "data"),
+    ("mod-screens-role-undo", SCREENS_PAGE + ["--click", "1765,124", "--type", "Button", "--key", "Enter", "--wait", "300", "--move", "1760,404", "--wait", "400", "--wheel", "1760,404,0,-1", "--wait", "900", "--key", "Ctrl+Z", "--wait", "300"], "data"),
     ("mod-screens-wheel-undo", SCREENS_PAGE + ["--click", "640,763", "--move", "1810,332", "--wait", "400", "--wheel", "1810,332,0,1", "--key", "Ctrl+Z", "--wait", "900"], "data"),
     # A typed ID comes back with None (900), and the row that is selected already changes nothing; the wheel there and back too.
-    ("mod-screens-role-none", SCREENS_PAGE + ["--click", "640,763", "--key", "Del", "--click", "1765,124", "--type", "Button", "--key", "Enter", "--wait", "300", "--click", "1690,368", "--key", "Ctrl+A", "--type", "900", "--key", "Enter", "--click", "1760,404:Pick0", "--click", "1760,404:Pick1", "--click", "1760,404:Pick0", "--click", "1760,404:Pick0", "--wait", "300"], "data"),
-    ("mod-screens-role-wheel", SCREENS_PAGE + ["--click", "640,763", "--key", "Del", "--click", "1765,124", "--type", "Button", "--key", "Enter", "--wait", "300", "--click", "1690,368", "--key", "Ctrl+A", "--type", "900", "--key", "Enter", "--move", "1760,404", "--wait", "400", "--wheel", "1760,404,0,-1", "--wheel", "1760,404,0,1", "--wait", "900"], "data"),
+    ("mod-screens-role-none", SCREENS_PAGE + ["--click", "1765,124", "--type", "Button", "--key", "Enter", "--wait", "300", "--click", "1690,368", "--key", "Ctrl+A", "--type", "900", "--key", "Enter", "--click", "1760,404:Pick0", "--click", "1760,404:Pick2", "--click", "1760,404:Pick0", "--click", "1760,404:Pick0", "--wait", "300"], "data"),
+    ("mod-screens-role-wheel", SCREENS_PAGE + ["--click", "1765,124", "--type", "Button", "--key", "Enter", "--wait", "300", "--click", "1690,368", "--key", "Ctrl+A", "--type", "900", "--key", "Enter", "--move", "1760,404", "--wait", "400", "--wheel", "1760,404,0,-1", "--wheel", "1760,404,0,1", "--wait", "900"], "data"),
+    # The game's own control: Delete and Cut hide it. One that an added button took the ID of comes back with None (as the mod had it), and when the button goes.
+    ("mod-screens-delete", SCREENS_PAGE + ["--click", "640,763", "--key", "Del", "--wait", "300"], "data"),
+    ("mod-screens-cut", SCREENS_PAGE + ["--click", "640,763", "--key", "Ctrl+X", "--key", "Ctrl+V", "--wait", "300"], "data"),
+    ("mod-screens-role-back", SCREENS_PAGE + ["--click", "640,763", "--key", "Shift+Right", "--wait", "900", "--key", "Esc", "--click", "1765,124", "--type", "Button", "--key", "Enter", "--wait", "300", "--click", "1760,404:Pick2", "--click", "1760,404:Pick0", "--click", "660,763", "--wait", "300"], "data"),
+    ("mod-screens-role-delete", SCREENS_PAGE + ["--click", "1765,124", "--type", "Button", "--key", "Enter", "--wait", "300", "--click", "1760,404:Pick2", "--key", "Del", "--click", "640,763", "--wait", "300"], "data"),
+    ("mod-screens-role-list", SCREENS_PAGE + ["--click", "1765,124", "--type", "Button", "--key", "Enter", "--wait", "300", "--popclick", "1760,404"], "data"),
+    ("mod-screens-part", SCREENS_PAGE + ["--click", "1650,702", "--wait", "300", "--click", "1650,850", "--wait", "300", "--key", "Del", "--wait", "300"], "data"),
+    # A mod's screen without the game's controls ({screenmod}: a copy of tools/tests/data/screen-mod): the warning, and a click on it.
+    ("mod-screens-missing", ["--gamemod", "{screenmod}", "--workspace", "screens", "--size", "1900x1050"] + ["--wait", "1000"] * 4 + ["--move", "391,124", "--wait", "1200"], "data"),
+    ("mod-screens-missing-back", ["--gamemod", "{screenmod}", "--workspace", "screens", "--size", "1900x1050"] + ["--wait", "1000"] * 4 + ["--click", "391,124", "--wait", "300"], "data"),
     # The copy of a picture is undone: the game's picture that is at its place then keeps its ID.
     ("mod-screens-copy-undo", SCREENS_PAGE + ["--click", "1620,572", "--key", "Ctrl+D", "--wait", "300", "--click", "1690,304", "--key", "Ctrl+A", "--type", "900", "--key", "Enter", "--wait", "300", "--key", "Ctrl+Z", "--wait", "300", "--key", "Ctrl+Z", "--wait", "300"], "data"),
     # Past the edge of the list: not past what it shows.
@@ -7707,10 +7717,17 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "mod-screens-order": check_screens(r'"gluMain-6" .*; step 1 of 1 "Bring forward"; place 13\b'),
           "mod-screens-menu": check_screens(r"\(game\), 23 controls"),
           "mod-screens-menu-empty": check_screens(r"\(game\), 23 controls"),
-          "mod-screens-role": check_screens(r'FLCBTN 28 "gluMain-100".* step 3 of 3 "Change ID"; place 22; added\b', 1),
-          "mod-screens-role-undo": check_screens(r'FLCBTN -2 "gluMain-100".* step 2 of 3 .*; added\b'),
-          "mod-screens-role-none": check_screens(r'FLCBTN 900 "gluMain-100".* step 5 of 5 "Change ID"; place 22; added\b'),
-          "mod-screens-role-wheel": check_screens(r'FLCBTN 900 "gluMain-100".* step 3 of 3 "Change ID"; place 22; added\b'),
+          "mod-screens-role": check_screens(r'\(mod\), 23 controls.*FLCBTN 28 "gluMain-100".* step 2 of 2 "Change ID"; place 22; added\b', 1),
+          "mod-screens-role-undo": check_screens(r'24 controls.*FLCBTN -2 "gluMain-100".* step 1 of 2 .*; added\b'),
+          "mod-screens-role-none": check_screens(r'24 controls.*FLCBTN 900 "gluMain-100".* step 4 of 4 "Change ID"; place 23; added\b'),
+          "mod-screens-role-wheel": check_screens(r'24 controls.*FLCBTN 900 "gluMain-100".* step 2 of 2 "Change ID"; place 23; added\b'),
+          "mod-screens-delete": check_screens(r'\(mod\), 23 controls.* 28 "gluMain-6" \[0,370,160,20\] hidden.*; step 1 of 1 "Hide control"'),
+          "mod-screens-cut": check_screens(r'\(mod\), 24 controls.* selected FLCBTN -2 "gluMain-100".*; step 2 of 2 "Paste control"'),
+          "mod-screens-role-back": check_screens(r'\(mod\), 24 controls.* 28 "gluMain-6" \[10,370,160,20\] text .*; step 4 of 4 "Change ID"; place 9\s*$'),
+          "mod-screens-role-delete": check_screens(r'\(mod\), 23 controls.* 28 "gluMain-6" \[0,370,160,20\] text .*; step 3 of 3 "Delete control"; place 9\s*$'),
+          "mod-screens-part": check_screens(r'\(game\), 23 controls.* selected (FLC|HOTBOX|TEXTBOX) .*; step 0 of 0'),
+          "mod-screens-missing": check_screens(r'\(mod\), 2 controls.*; 22 of the game not there'),
+          "mod-screens-missing-back": check_screens(r'\(mod\), 24 controls, HD, \d+ pictures, \d+ missing; step 1 of 1 "Restore controls"'),
           "mod-screens-copy-undo": check_screens(r'selected RECT 7 "[^"]*pCredit\.dds".*; step 0 of 2; place \d+\s*$'),
           "mod-screens-order-edge": check_screens(r'"gluMain-6" .*; step 1 of 1 "Send backward"; place 1\b'),
           "mod-screens-back": check_screens(r'"gluMain-6" .*; step 1 of 1 "Move control"'),
@@ -9352,10 +9369,13 @@ def main():
         langmod = os.path.join(a.out, name + "-langmod")  # {langmod}: a mod with texts for all languages, and Korean, Russian and Chinese ones
         if any("{langmod}" in x for x in args):
             shutil.copytree(os.path.join(ROOT, "tools", "tests", "data", "lang-mod"), langmod, dirs_exist_ok=True)
+        screenmod = os.path.join(a.out, name + "-screenmod")  # {screenmod}: a mod whose main menu has two controls
+        if any("{screenmod}" in x for x in args):
+            shutil.copytree(os.path.join(ROOT, "tools", "tests", "data", "screen-mod"), screenmod, dirs_exist_ok=True)
         setmod = os.path.join(a.out, name + "-setmod")  # {setmod}: a mod with settings of every kind
         if any("{setmod}" in x for x in args):
             shutil.copytree(os.path.join(ROOT, "tools", "tests", "data", "settings-mod"), setmod, dirs_exist_ok=True)
-        paths = dict(lightmod=lightmod, langmod=langmod, setmod=setmod, listmod=listmod, agents=agents, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
+        paths = dict(lightmod=lightmod, screenmod=screenmod, langmod=langmod, setmod=setmod, listmod=listmod, agents=agents, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
                      kodir=kodir, wav=wav, shotpcx=shotpcx, musicwav=musicwav, dotpng=dotpng, wirepng=wirepng, komusicwav=komusicwav, kodotpng=kodotpng, release=release, oldsettings=oldsettings, legacyhive=legacyhive, pfdir=pfdir,
                      releaseold=releaseold, symmetrystartsettings=symmetrystartsettings, nosnapsettings=nosnapsettings, sdsettings=sdsettings, keyssettings=keyssettings, simfieldsettings=simfieldsettings, simgassettings=simgassettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s,
                      campaign=campaign, campaignmap=os.path.join(campaign, "source", "Mission 1" + (os.path.splitext(a.map or "")[1] or ".scx")), campaignmissing=campaignmissing, timers=os.path.join(timers, "project.stardraft"), typed=os.path.join(typed, "project.stardraft"), defense=os.path.join(defense, "project.stardraft"), ownorder=os.path.join(ownorder, "project.stardraft"),

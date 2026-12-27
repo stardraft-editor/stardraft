@@ -417,6 +417,30 @@ UiControl* found(UiScreen& s, int key, std::string& error) {
     if (!c) error = "The control is not in the screen.";
     return c;
 }
+bool hasId(const UiScreen& s, int id) {
+    return std::any_of(s.controls.begin(), s.controls.end(), [&](const UiControl& c) { return c.id == id; });
+}
+const UiControl* withId(const UiScreen& s, int id) {
+    const auto it = std::find_if(s.controls.begin(), s.controls.end(), [&](const UiControl& c) { return c.id == id; });
+    return id == -1 || it == s.controls.end() ? nullptr : &*it;
+}
+bool sameControl(const UiControl& game, const UiControl& c) {
+    return game.id == c.id && game.type == c.type && ((c.id != -1 && uiContentIsFile(c.kind())) || game.content.empty() || game.content == c.content);
+}
+std::ptrdiff_t partsLike(const UiControl& in, const UiControl& part) {
+    return std::count_if(in.parts.begin(), in.parts.end(), [&](const UiControl& p) { return p.type == part.type && p.has("RC_FLC_HD") == part.has("RC_FLC_HD"); });
+}
+// New keys for a copy. `fresh`: it is not of the file that is open.
+void renumber(UiScreen& s, UiControl& c, bool fresh) {
+    c.key = ++s.lastKey;
+    if (fresh) c.source = -1;
+    for (UiControl& p : c.parts) renumber(s, p, fresh);
+}
+// The game's control with the ID comes back when no control has the ID any more.
+bool restore(UiScreen& s, const UiScreen& game, int id, const UiControl* back, std::string& error) {
+    const UiControl* g = withId(game, id);
+    return !g || hasId(s, id) || uiPutBack(s, game, back && back->id == id ? *back : *g, error);
+}
 bool inRange(int v) { return v >= kMin && v <= kMax; }
 bool goodRect(const UiRect& r, bool edges, std::string& error) {
     if (!inRange(r.x) || !inRange(r.y) || r.w < 0 || r.h < 0 || !inRange(r.w) || !inRange(r.h) || (edges && (!inRange(r.x + r.w) || !inRange(r.y + r.h))))
@@ -493,8 +517,10 @@ bool uiSetFile(UiScreen& screen, int key, const std::string& file, std::string& 
         return error = kind == UiKind::Picture ? "A picture needs a .dds or .pcx name." : kind == UiKind::Animation ? "An animation needs a .webm name." : "A web page needs an .html name.", false;
     return c->content = file, true;
 }
-int uiFreeId(const UiScreen& screen) {
+int uiFreeId(const UiScreen& screen, const UiScreen* game) {
     std::set<int> ids;
+    if (game)
+        for (const UiControl& c : game->controls) ids.insert(c.id);
     each(screen.controls, [&](const UiControl& c, const UiControl*) { ids.insert(c.id); });
     int id = -2;
     while (ids.contains(id)) --id;
@@ -572,11 +598,7 @@ int uiCopy(UiScreen& screen, int key, std::string& error) {
     if (!list) return error = "The control is not in the screen.", 0;
     UiControl c = (*list)[at];
     if (!uiKindIsPart(c.kind())) c.id = uiFreeId(screen);
-    const auto renumber = [&](auto&& self, UiControl& u) -> void {
-        u.key = ++screen.lastKey;
-        for (UiControl& p : u.parts) self(self, p);
-    };
-    renumber(renumber, c);
+    renumber(screen, c, false);
     const int out = c.key;
     list->insert(list->begin() + std::ptrdiff_t(at) + 1, std::move(c));
     return out;
@@ -596,6 +618,64 @@ bool uiOrder(UiScreen& screen, int key, int by, std::string& error) {
     if (const auto from = std::ptrdiff_t(at); to > from) std::rotate(b + from, b + from + 1, b + to + 1);
     else std::rotate(b + to, b + from, b + from + 1);
     return true;
+}
+
+const UiControl* uiGameControl(const UiScreen& game, const UiControl& control) {
+    const auto it = std::find_if(game.controls.begin(), game.controls.end(), [&](const UiControl& g) { return sameControl(g, control); });
+    return it == game.controls.end() ? nullptr : &*it;
+}
+std::vector<const UiControl*> uiMissing(const UiScreen& screen, const UiScreen& game) {
+    std::vector<const UiControl*> out;
+    for (const UiControl& g : game.controls)
+        if (g.id > 0 && !hasId(screen, g.id)) out.push_back(&g);
+    return out;
+}
+int uiPutBack(UiScreen& screen, const UiScreen& game, const UiControl& control, std::string& error) {
+    size_t from = 0, at = 0;
+    while (from < game.controls.size() && game.controls[from].id != control.id) ++from;
+    if (control.id == -1 || from == game.controls.size()) return error = "The game does not have the control.", 0;
+    if (hasId(screen, control.id)) return error = "Another control has the ID " + std::to_string(control.id) + ".", 0;
+    // After the nearest of the game's controls before it that the screen has.
+    while (from-- > 0 && !at)
+        for (size_t k = 0; k < screen.controls.size() && !at; ++k)
+            if (sameControl(game.controls[from], screen.controls[k])) at = k + 1;
+    UiControl c = control;
+    renumber(screen, c, true);
+    const int key = c.key;
+    screen.controls.insert(screen.controls.begin() + std::ptrdiff_t(at), std::move(c));
+    return key;
+}
+bool uiSetRole(UiScreen& screen, const UiScreen& game, int key, int id, const UiControl* back, std::string& error) {
+    UiScreen n = screen;
+    const UiControl* c = found(n, key, error);
+    if (!c) return false;
+    if (uiKindIsPart(c->kind())) return error = "A part of a button has no ID.", false;
+    const int was = c->id;
+    if (was == id) return true;
+    if (id != -1) std::erase_if(n.controls, [&](const UiControl& o) { return o.key != key && o.id == id && uiGameControl(game, o); });
+    if (!uiSetId(n, key, id, error) || !restore(n, game, was, back, error)) return false;
+    return screen = std::move(n), true;
+}
+bool uiRemove(UiScreen& screen, const UiScreen& game, int key, const UiControl* back, std::string& error) {
+    UiScreen n = screen;
+    const UiControl* c = found(n, key, error);
+    if (!c) return false;
+    const bool part = uiKindIsPart(c->kind());
+    const int id = c->id;
+    if (!uiDelete(n, key, error) || (!part && !restore(n, game, id, back, error))) return false;
+    return screen = std::move(n), true;
+}
+bool uiHasParts(const UiControl& control, const UiControl& game) {
+    return std::all_of(game.parts.begin(), game.parts.end(), [&](const UiControl& p) { return partsLike(control, p) >= partsLike(game, p); });
+}
+bool uiPartStays(const UiScreen& screen, const UiScreen& game, int key) {
+    for (const UiControl& c : screen.controls) {
+        const auto part = std::find_if(c.parts.begin(), c.parts.end(), [&](const UiControl& p) { return p.key == key; });
+        if (part == c.parts.end()) continue;
+        const UiControl* g = c.id == -1 ? uiGameControl(game, c) : withId(game, c.id);
+        return g && partsLike(c, *part) <= partsLike(*g, *part);
+    }
+    return false;
 }
 
 const std::vector<std::string>& uiTypeNames() {

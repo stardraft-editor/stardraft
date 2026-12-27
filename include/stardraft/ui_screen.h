@@ -65,7 +65,8 @@ bool uiSetRect(UiScreen& screen, int key, const UiRect& rect, std::string& error
 bool uiSetText(UiScreen& screen, int key, const std::string& content, std::string& error);  // the key of the text (UiTexts has the text)
 bool uiSetFile(UiScreen& screen, int key, const std::string& file, std::string& error);     // the picture, video or web page
 bool uiSetId(UiScreen& screen, int key, int id, std::string& error);  // not one that another control has (-1: any number of them)
-int uiFreeId(const UiScreen& screen);  // below 0: the game's code looks for none of its own there
+// Below 0, and not one that `game` has: buttons on many of its screens have -2 and -3.
+int uiFreeId(const UiScreen& screen, const UiScreen* game = nullptr);
 bool uiSetType(UiScreen& screen, int key, const std::string& type, std::string& error);
 bool uiSetFlag(UiScreen& screen, int key, const std::string& flag, bool on, std::string& error);
 bool uiSetVisible(UiScreen& screen, int key, bool visible, std::string& error);
@@ -76,6 +77,20 @@ int uiAdd(UiScreen& screen, UiKind kind, const UiRect& rect, std::string& error,
 int uiCopy(UiScreen& screen, int key, std::string& error);  // after the control: its key, or 0
 bool uiDelete(UiScreen& screen, int key, std::string& error);
 bool uiOrder(UiScreen& screen, int key, int by, std::string& error);  // -1: one place to the back, 1: to the front; it stops at the end
+
+// The game's own controls. The game crashes when a screen opens without one of them, so a control of the game is hidden, never deleted, and
+// it leaves the file only when another control has its ID. `game`: the game's own file of the screen (no controls: nothing is known).
+const UiControl* uiGameControl(const UiScreen& game, const UiControl& control);  // the one that `control` is: its ID, type and content. nullptr: the mod's own
+std::vector<const UiControl*> uiMissing(const UiScreen& screen, const UiScreen& game);  // those with an ID above 0 that no control of `screen` has
+// A copy of the game's control `control` (as it is in `game`, or as the mod had it) at its place among the game's others: its key, or 0.
+int uiPutBack(UiScreen& screen, const UiScreen& game, const UiControl& control, std::string& error);
+// The mod's own control `key` gets the ID `id`. The game's control that has it leaves the screen, and the one of the ID before comes back
+// (`back`: as the mod had it, else the game's).
+bool uiSetRole(UiScreen& screen, const UiScreen& game, int key, int id, const UiControl* back, std::string& error);
+bool uiRemove(UiScreen& screen, const UiScreen& game, int key, const UiControl* back, std::string& error);  // the mod's own control goes, and what it stood for comes back
+// `control` has all the parts that the game's button `game` has, by type. What the game does without one is not known.
+bool uiHasParts(const UiControl& control, const UiControl& game);
+bool uiPartStays(const UiScreen& screen, const UiScreen& game, int key);  // without the part, a button with an ID of the game's would have fewer than the game's
 
 // What the game's own screens never have: words that are not in its list of types and flags, an id twice, a part in the wrong place.
 struct UiProblem {

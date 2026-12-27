@@ -434,4 +434,21 @@ bool languageListWrite(const GameData& game, const ModFolderFiles& files, Langua
     return languageListRead(game, files, list.name, list.language, list, error);
 }
 
+std::vector<std::string> screenProblems(const ModFolderFiles& files) {
+    std::vector<std::string> out;
+    for (const auto& e : files.list({})) {
+        std::string low = e.name, error;
+        for (char& c : low) c = char(std::tolower(static_cast<unsigned char>(c)));
+        const size_t at = low.find_last_of('\\');
+        if (!low.ends_with(".ui.json") || at == std::string::npos || !("\\" + low.substr(0, at)).ends_with("\\rez")) continue;
+        Bytes mod, game;
+        bool own = false;
+        UiScreen now, was;
+        if (!files.read(e.name, mod, own, error) || !languageReadGame(files.game(), "rez" + e.name.substr(at), kAllLanguages, game, error)) continue;
+        if (!UiScreenFile().read(mod, now, error) || !UiScreenFile().read(game, was, error)) continue;
+        if (const size_t n = uiMissing(now, was).size()) out.push_back(e.name + ": " + std::to_string(n) + (n == 1 ? " control" : " controls") + " of the game missing. The screen can crash the game.");
+    }
+    return out;
+}
+
 }  // namespace stardraft
