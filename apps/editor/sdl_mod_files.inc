@@ -36,6 +36,8 @@ void modFilesForget(const stardraft::GameMod* mod) {
 }
 void modCampaignCommand(int id) { gSdlModCampaign.command(id), gSdlModCampaign.invalidate(); }
 void modFilesShowFile(const std::string& name) { setWorkspace(Workspace::Files), gSdlModFiles.show(name); }
+void modCampaignShow(int mission, int story) { gSdlModCampaign.open(mission, story); }
+void modScreenShow(const std::string& screen) { gSdlModScreens.show(screen); }
 bool sdlModCampaignCommit() { return gSdlModCampaign.commit(); }
 void modSoundPlay(const std::string& key, const Bytes& b) {
     ++gSoundAsks, gSoundAsked = key;

@@ -28,6 +28,7 @@ struct CampaignStory {  // a file with the text of a mission: the one for HD gra
     std::string alsoHd;          // a change goes into this file too: the mod has a text for SD only, and the game has one for HD
     Bytes bytes;
     bool mod = false, old = false;  // it is the mod's; the mod has a version before
+    std::string before;             // the mission's own text (`pre_mission.txt`) that Reset took out: the version before is that one
     std::string language = kEnglishFirst, place;  // it was read for these players; the mod's file (empty: the game's)
     bool own = false;            // the mod has it for this language alone
 };
