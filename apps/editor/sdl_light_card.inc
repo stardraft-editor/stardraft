@@ -213,6 +213,8 @@ FloatingCard gLightCard{L"Mod lighting", gLight, [] {
 }};
 
 void toggleLightCard() {
+    if (!gLightCardVisible && !activePage() && tabMissionMoved()) reopenActiveWithMod(tabMod());  // (the light of the right mission)
+    if (!gLightCardVisible && !activePage() && tabMissionMoved()) return;  // (not opened again: the user kept the changes)
     if (!gLightCardVisible && !tabHasLightSettings()) return;
     gLightCardVisible = !gLightCardVisible;
     if (gLightCardVisible) {

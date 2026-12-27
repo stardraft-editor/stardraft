@@ -133,6 +133,9 @@ inline bool aiOpenModScript(const std::string& id, std::string& err) {
     return false;
 }
 
+// The files of the mod's scripts changed: read again when they show.
+void aiForget() { gAi.loaded = false; }
+
 // The active project's scripts (read again when another project is active).
 inline void aiRefresh() {
     const stardraft::EudProject* pr = activeProject();
@@ -277,6 +280,14 @@ inline void aiEdit(const std::wstring& name, const std::function<void(ai::Projec
         return setMessage(gAi.map ? L"The map's AI scripts did not read, so StarDraft does not change them: " + widen(gAi.loadError) + L". Delete the file in Assets to start again."
                                   : L"aiscripts.json did not read, so StarDraft does not change it: " + widen(gAi.loadError));
     const bool viewing = aiViewing();  // (a script of the mod's file: this is its first change)
+    if (viewing && gAi.mod) {
+        const auto was = std::pair(gAi.game, gAi.bw);
+        aiReadModBase(*gAi.mod);
+        if (was != std::pair(gAi.game, gAi.bw)) {  // (what shows is of the file before)
+            aiForget();
+            return setMessage(tr(L"Another program changed the mod AI scripts. Open the script again."));
+        }
+    }
     std::string before;
     if (viewing) gAi.proj.scripts.push_back(*gAi.viewed), before = gAi.proj.text();
     f(gAi.proj);
@@ -305,7 +316,14 @@ inline bool aiUndo(bool redo, size_t steps) {
     std::string err;
     gAi.proj.fromText(gAi.steps[gAi.at].first, err);
     aiSave();
-    if (viewing) gAi.sel = int(gAi.proj.scripts.size());
+    // (Redo of the first change of the script that shows: the project has it now)
+    const int own = !gAi.viewed ? -1 : [&] {
+        for (size_t i = 0; i < gAi.proj.scripts.size(); ++i)
+            if (gAi.proj.scripts[i].id == gAi.viewed->id) return int(i);
+        return -1;
+    }();
+    if (own >= 0) gAi.viewed.reset();
+    if (viewing) gAi.sel = own >= 0 ? own : int(gAi.proj.scripts.size());
     else if (gAi.mod && !shown.empty() && std::none_of(gAi.proj.scripts.begin(), gAi.proj.scripts.end(), [&](const ai::Doc& d) { return d.id == shown; }))
         aiOpenModScript(shown, err);  // (the first change of a script of the mod's file, taken back: the file's script shows)
     if (gAi.sel >= aiShownCount()) gAi.sel = std::max(0, aiShownCount() - 1);

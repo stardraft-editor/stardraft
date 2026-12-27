@@ -1,9 +1,6 @@
 // The choices of a mission in its briefing room (stardraft/mission_choices.h), a part of the Campaign page (views_mod_campaign.inc):
 // the choices beside each other, and what the selected one gives, a row each. Each change goes into the mod's file at once.
 
-#include "stardraft/mission_choices.h"
-#include "stardraft/ui_screen.h"
-
 struct ModChoicesState {
     fs::path folder;
     std::string map, stamp, name, problem;  // the mission's map, the mod's files when it was read, and the file's name in the mod

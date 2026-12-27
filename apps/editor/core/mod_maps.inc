@@ -174,11 +174,14 @@ fs::path modOfMap(const fs::path& path) {
     const fs::path around = modAround(path);
     return around.empty() && known ? *known : around;  // (its folder is not there now: modDataForMap says so, and the map keeps it)
 }
+extern bool gLightCardVisible;
+void toggleLightCard();  // (sdl_light_card.inc: Tools > Edit mod lighting)
 // A map was saved at `path` (it was `before`). With no mod it is a new choice only at another place: a map whose mod did not
 // open keeps that mod, and Reopen as has said so already.
 void modMapSaved(const fs::path& path, const fs::path& before) {
     const fs::path mod = tabMod();
     if (!mod.empty() || !samePath(path, before)) modMapRemember(path, mod);
+    if (!samePath(path, before) && gLightCardVisible) toggleLightCard();  // (its light can be another mission's)
 }
 // The data that it opens with; nullptr (and a line in the log): the mod does not open.
 const GameData* modDataForMap(const fs::path& folder, const fs::path& map) {
@@ -189,6 +192,14 @@ const GameData* modDataForMap(const fs::path& folder, const fs::path& map) {
 }
 
 void reopenActiveWithMod(const fs::path& folder);
+// The open map has data of its own now, or none any more, or was saved at another mission's place: its data is not the right one
+// until it opens again.
+bool tabMissionMoved() {
+    const ModMapData* m = tabModData();
+    if (!m) return false;
+    const fs::path map = shellState().ed->path(), own = !map.empty() && mdat::mapHasData(m->folder, map) ? map : fs::path();
+    return own.empty() ? !m->map.empty() : !samePath(m->map, own);
+}
 // File > Mod > Open map: the map file in a tab with the mod (it is open already with another: Reopen as).
 void openMapWithMod(const fs::path& path, const fs::path& folder) {
     if (const int open = findOpenMap(path); open >= 0) {
@@ -225,7 +236,6 @@ uint32_t gModLightFrame = 0;  // (game frames that the animations ran: map_scene
 // While the Mod lighting card (sdl_light_card.inc) changes it: the light, and the one color that shows.
 std::optional<stardraft::mod_plugins::Lighting> gLightPreview;
 std::optional<std::array<float, 3>> gLightShown;
-extern bool gLightCardVisible;
 std::optional<stardraft::mod_plugins::Lighting> tabLightingOwn() {
     const AppState& s = shellState();
     return s.ed && !activePage() ? mdat::lighting(s.ed->gameData()) : std::nullopt;
@@ -251,7 +261,6 @@ fs::path tabLightingFile() {
     const AppState& s = shellState();
     return s.ed && !activePage() ? mdat::lightingFile(s.ed->gameData()) : fs::path();
 }
-void toggleLightCard();  // (sdl_light_card.inc: Tools > Edit mod lighting)
 void toggleModLight() {
     gLayers.modLight = !gLayers.modLight;
     setMessage(std::wstring(tr(gLayers.modLight ? L"Showed the mod lighting" : L"Hid the mod lighting")));

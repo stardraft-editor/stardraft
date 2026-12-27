@@ -92,6 +92,9 @@
 #include "stardraft/media.h"  // a picture for a command icon (core/data_art.inc)
 #include "stardraft/iscript.h"  // a mod's animation scripts (core/data_scripts.inc)
 #include "stardraft/mod_art.h"  // a mod's graphics (core/data_art.inc)
+#include "stardraft/firegraft.h"
+#include "stardraft/mission_choices.h"
+#include "stardraft/ui_screen.h"
 #include "stardraft/mod_campaign.h"
 #include "stardraft/mod_files.h"
 #include "stardraft/sfx_list.h"

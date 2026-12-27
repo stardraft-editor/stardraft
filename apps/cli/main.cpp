@@ -2172,7 +2172,7 @@ static Json cmdAiBlocks() {
         case ai::Param::Percent: return "chance";
         case ai::Param::Frames: return "time";
         case ai::Param::Text: return "text";
-        case ai::Param::Then:
+        case ai::Param::Then: case ai::Param::IdleOptions:
         case ai::Param::Choice: case ai::Param::Choice16: return "choice";
         case ai::Param::Players: return "players";
         case ai::Param::Units: return "unit";

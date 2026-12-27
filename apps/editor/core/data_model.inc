@@ -1,4 +1,3 @@
-#include "stardraft/firegraft.h"
 // The Data workspace's model (portable, core.inc): the open tab and entry, the .dat tables with the project's edits, the
 // extras (stat_txt.tbl's strings, the button sets, the requirements, the units' display) and their files, what each tab
 // lists, the fields' notes, the dropdowns' values, the references to an entry, and the saves and undo steps of a value's
