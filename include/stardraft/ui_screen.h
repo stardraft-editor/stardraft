@@ -64,7 +64,8 @@ const UiControl* uiFind(const UiScreen& screen, int key);
 bool uiSetRect(UiScreen& screen, int key, const UiRect& rect, std::string& error);
 bool uiSetText(UiScreen& screen, int key, const std::string& content, std::string& error);  // the key of the text (UiTexts has the text)
 bool uiSetFile(UiScreen& screen, int key, const std::string& file, std::string& error);     // the picture, video or web page
-bool uiSetId(UiScreen& screen, int key, int id, std::string& error);
+bool uiSetId(UiScreen& screen, int key, int id, std::string& error);  // not one that another control has (-1: any number of them)
+int uiFreeId(const UiScreen& screen);  // below 0: the game's code looks for none of its own there
 bool uiSetType(UiScreen& screen, int key, const std::string& type, std::string& error);
 bool uiSetFlag(UiScreen& screen, int key, const std::string& flag, bool on, std::string& error);
 bool uiSetVisible(UiScreen& screen, int key, bool visible, std::string& error);

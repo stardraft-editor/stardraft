@@ -249,17 +249,19 @@ Users: modders (STRATEGY.md, STR-3).
 ### Screens
 
 - SCR-220: The Screens page of a mod has the game's screens (`rez\*.ui.json`): the ones that mods change most, in groups, and then all others. A search finds
-  them by title and file name. A dot marks a screen with a file or a text of the mod.
+  them by title and file name. A dot marks a screen with a file or a text of the mod. The icons beside the title show the screen's file on the Files page and, for a screen of the campaign, the Campaign page; a right click on a row has them too, and Reset screen.
 - SCR-221: The page draws the selected screen with the files of the mod, then the game's: background, pictures, the first picture of each animation, texts
   in the game's font and colors. SD and HD use the art of that quality. HD shows the wide screen, with the parts outside 4:3 dark. What the game's code sets
   while it runs (names, lists, portraits) is empty. The backgrounds, consoles and text sizes are not in the screen files: `docs/dev/ui-screens.md` says which are guesses.
 - SCR-222: A click selects the smallest control under the mouse, and the next click the one under it. A drag moves it and the eight handles resize it. Edges and middles
   go to the ones of other controls that are near, with a line. The arrow keys move by 1 and with Shift by 10; keys that follow fast are one step.
 - SCR-223: Cut, Copy, Paste, Duplicate and Delete work on the selected control. A copy has the same text under a key of its own, and a free ID below 0. Add control makes a text, a button or a picture
-  in the middle of the screen. The list has all controls, the top one first, with hidden ones gray and the parts of the selected button under it.
-- SCR-224: The panel has the text with its colors, the hotkey (the first letter of the text, which does not show on the control), text size, position, size, ID and Visible. An ID connects a control with
-  the game's code. The text goes into `rez\RC3.json` (or a language's own, SCR-245), which gets only the texts that the mod changes; a new text has the key `<screen>-<number>` from 100.
-- SCR-225: The picture of a control is one of the mod's or the game's. Replace picture puts a .png or .dds in the place of the file in each size that the game has
+  in the middle of the screen. The list has all controls, the top one first, with hidden ones gray and the parts of the selected button under it. A drag moves a row, with a line where it goes: one undo step. A right click on the screen or on a row selects the control
+  and has these commands, Bring forward, Send backward, Hide control or Show control, and Open in Files for a picture; where no control is, it has Paste and Add control.
+- SCR-224: The panel has the text with its colors, the hotkey (the first letter of the text, which does not show on the control), text size, position, size, ID and Visible. The numbers of the place have arrows and step with the wheel (SHL-142; Shift: 10); steps that follow fast are one undo step. A hotkey that another control on the screen has too gets a warning
+  icon, which selects that control. An ID connects a control with the game's code: the one of a control of the game is shown and cannot be changed. An added control has a free ID, which can be typed (a plugin can need its own), but not one that another control has. When the
+  mod deleted controls of the game of the same kind, Acts as gives an added control the ID of one of them, and None the ID that it had before. The text goes into `rez\RC3.json` (or a language's own, SCR-245), which gets only the texts that the mod changes; a new text has the key `<screen>-<number>` from 100.
+- SCR-225: The picture of a control is one of the mod's or the game's. The wheel steps through them (SHL-142), and the icon beside it shows the file on the Files page. Replace picture puts a .png or .dds in the place of the file in each size that the game has
   (no folder, `HD2`, `SD`), for all screens that use it. Reset picture takes these files out of the mod. Both are not undo steps; the Files page has their previous versions.
 - SCR-226: Each change writes the mod's file at once, and only the bytes that it is about change. The place is the file for all languages (SCR-242), or the selected language's when the mod has a layout of its own for it, else a copy in `SD`.
   A value that was typed goes into the file before another control, screen, page or tab shows. A text that cannot be written stays in its field.
