@@ -235,6 +235,36 @@ bool MissionStory::duplicate(size_t page, std::string& error) {
     looks.insert(looks.begin() + long(page), looks[page]);
     return keep(looks), true;
 }
+std::string MissionStory::copy(size_t page) const {
+    if (page >= pages_.size()) return {};
+    std::string t;
+    for (const std::string& o : others(page)) t += (validUtf8(o) ? o : text::narrow(text::widenLegacy(o))) + "\n";
+    for (const StoryPart part : {StoryPart::Fade, StoryPart::Time, StoryPart::Picture, StoryPart::Font, StoryPart::Sound, StoryPart::Place}) {
+        StorySetting s = setting(page, part);
+        if (s.name.empty() && part == StoryPart::Picture) s = {"BACKGROUND", kBlack};
+        if (s.name.empty() && part == StoryPart::Font) s = {"FONTCOLOR", kFont};
+        if (!s.name.empty()) t += line(s.name, s.value) + "\n";
+    }
+    if (const std::string words = text(page); !words.empty()) t += words + "\n";
+    return t + "</PAGE>\n";
+}
+bool MissionStory::paste(size_t after, const std::string& pages, std::string& error) {
+    if (after >= pages_.size()) return error = "The text has no such page", false;
+    const MissionStory from(Bytes(pages.begin(), pages.end()));
+    if (!validUtf8(pages) || !from.pages()) return error = "The clipboard has no page", false;
+    std::vector<Look> looks;
+    for (size_t p = 0; p < pages_.size(); ++p) looks.push_back(look(p));
+    const std::string n = eol();
+    std::string t = b_[pages_[after].to - 1] == '\n' ? n : n + n;
+    for (const Page& p : from.pages_)
+        for (size_t k = p.from; k < p.to; ++k)
+            if (const char c = char(from.b_[k]); c == '\n') t += n;
+            else if (c != '\r') t += c;
+    if (t.back() != '\n') t += n;
+    insertAt(pages_[after].to, t);
+    for (size_t p = 0; p < from.pages(); ++p) looks.insert(looks.begin() + long(after + 1 + p), from.look(p));
+    return keep(looks), true;
+}
 bool MissionStory::remove(size_t page, std::string& error) {
     if (page >= pages_.size()) return error = "The text has no such page", false;
     if (pages_.size() == 1) return error = "The text needs at least one page", false;

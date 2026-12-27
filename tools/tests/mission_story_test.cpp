@@ -138,6 +138,19 @@ static void noCommands() {
     MissionStory a(bytes(four));
     check(a.add(0, err) && a.pages() == 4 && show(a.setting(2, StoryPart::Place)) == "SCREENLEFT" && show(a.setting(2, StoryPart::Time)) == "DISPLAYTIME=5000", "nor after a new page", str(a.bytes()));
 }
+// Copy and paste of pages, also into another text.
+static void copies() {
+    std::string err;
+    const MissionStory s(bytes(kText));
+    for (size_t p = 0; p < s.pages(); ++p) {
+        MissionStory t = s, other(bytes("Words\n</PAGE>\n</DISPLAYTIME 9>\nMore\n</PAGE>\n"));
+        check(t.paste(2, s.copy(p), err) && t.pages() == 4 && t.text(3) == s.text(p) && t.others(3) == s.others(p) && str(t.bytes()).find("\n</PAGE>\n") == std::string::npos, "page " + std::to_string(p + 1) + " copied", err + s.copy(p));
+        for (int k = 0; k < kStoryParts; ++k) check(t.setting(3, StoryPart(k)).value == s.setting(p, StoryPart(k)).value && t.setting(3, StoryPart(k)).name == s.setting(p, StoryPart(k)).name, "with its values");
+        check(other.paste(0, s.copy(p), err) && other.pages() == 3 && other.text(1) == s.text(p) && other.text(2) == "More" && show(other.setting(2, StoryPart::Place)) == "SCREENLEFT" && show(other.setting(2, StoryPart::Picture)) == std::string("BACKGROUND=") + MissionStory::kBlack && other.setting(2, StoryPart::Time).value == "9", "into another text, whose pages stay the same", str(other.bytes()));
+    }
+    MissionStory t = s;
+    check(!t.paste(0, "only words", err) && err == "The clipboard has no page" && !t.paste(9, s.copy(0), err) && t.bytes() == s.bytes(), "a text with no page is refused");
+}
 // Texts from before UTF-8, and a page looked for after another program's change.
 static void oldTexts() {
     std::string err;
@@ -300,6 +313,7 @@ int main(int argc, char** argv) {
     if (fs::exists(dir, ec) && !fs::is_empty(dir, ec)) return std::printf("the folder is not empty\n"), 2;
     pages();
     noCommands();
+    copies();
     oldTexts();
     videos();
     files(dir / "files");

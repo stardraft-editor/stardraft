@@ -52,6 +52,8 @@ public:
     std::function<void(int)> onNumber;
     std::function<DropdownItem(int)> numberItem;
     int numberMax = 255;
+    // Set: how a typed text gives the number (a time in seconds: "2.5" is 2500); -1: it is none. By default a whole number.
+    std::function<int(const std::wstring&)> numberOf;
     // The rows the open list shows at most (then it scrolls), and whether it stays in the window (the default: fewer
     // rows when the window has no room). Off: the list may go past a small window (a dialog's long list).
     int listRows = 12;
@@ -71,6 +73,10 @@ public:
     // The green Changed look (a value that differs from the saved one, as the program's pickers show it).
     void setChanged(bool on);
     bool changed() const { return changed_; }
+    // A dim value: it is not the control's own (a page has it from the page before).
+    void setDim(bool on) {
+        if (dim_ != on) dim_ = on, invalidate();
+    }
     bool listOpen() const { return listOpen_; }
     // The last onChange came from the list (a click or Enter on an item), not from Up, Down or the wheel.
     bool pickedFromList() const { return fromList_; }
@@ -103,7 +109,7 @@ private:
     std::vector<DropdownItem> items_;
     std::wstring tip_, placeholder_;
     int value_ = -1;
-    bool enabled_ = true, listOpen_ = false, hover_ = false, justClosed_ = false, changed_ = false, fromList_ = false;
+    bool enabled_ = true, listOpen_ = false, hover_ = false, justClosed_ = false, changed_ = false, fromList_ = false, dim_ = false;
     float wheelAcc_ = 0;
     // Lets go of the list (the host forgets it) and drops the host: a closed list keeps no host, so nothing touches a
     // host that is gone (a page's window goes before its views). The list is deleted by a timer on the host: its own

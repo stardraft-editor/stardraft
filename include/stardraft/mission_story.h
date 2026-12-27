@@ -41,6 +41,9 @@ public:
     bool clearSound(size_t page, std::string& error);
     bool add(size_t after, std::string& error);             // an empty page with the look of the one before it
     bool duplicate(size_t page, std::string& error);
+    // A page as a text of its own, with all that it has from the pages before it, and the pages of such a text after `after`. (Copy and paste.)
+    std::string copy(size_t page) const;
+    bool paste(size_t after, const std::string& pages, std::string& error);
     bool remove(size_t page, std::string& error);           // (not the only one)
     bool move(size_t page, size_t to, std::string& error);
 
