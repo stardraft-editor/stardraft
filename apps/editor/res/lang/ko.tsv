@@ -5724,8 +5724,8 @@ Change an upgrade's stats	업그레이드 능력치 변경
 Check an upgrade's stats	업그레이드 능력치 확인
 Change a technology's stats	기술 능력치 변경
 Check a technology's stats	기술 능력치 확인
-Change a flingy's movement	플링가 이동 변경
-Check a flingy's movement	플링가 이동 확인
+Change a flingy's movement	플링기 이동 변경
+Check a flingy's movement	플링기 이동 확인
 Change a sprite's settings	스프라이트 설정 변경
 Check a sprite's settings	스프라이트 설정 확인
 Change an image's settings	이미지 설정 변경
@@ -6074,7 +6074,7 @@ How a use of the block reads in a trigger. Click to write it, with each paramete
 Sentence   {name}: the place of a parameter; empty: the usual sentence	문장   {name}: 매개변수의 자리, 비워 두면 기본 문장
 An upgrade's stat	업그레이드 능력치
 A technology's stat	기술 능력치
-A flingy's movement value	플링가 이동 값
+A flingy's movement value	플링기 이동 값
 A sprite's setting	스프라이트 설정
 An image's setting	이미지 설정
 An order's setting	명령 설정
@@ -6463,7 +6463,7 @@ Add sprite on lowest layer	스프라이트를 맨 아래 레이어에 추가
 Add sprite on open ground	스프라이트를 빈 지면에 추가
 Add sprite below, same direction	스프라이트를 아래에 추가, 같은 방향
 Add sprite on top, by overlay	스프라이트를 위에 추가, 오버레이 기준
-Create flingy	플린지 생성
+Create flingy	플링기 생성
 Add gas smoke	가스 연기 추가
 Set speed	속도 설정
 Set direction	방향 설정

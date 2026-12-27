@@ -1,5 +1,6 @@
 // The languages of a mod (stardraft/mod_languages.h), and its story texts, maps and game texts in one.
 // mod_languages_test <new folder>
+#include <algorithm>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
