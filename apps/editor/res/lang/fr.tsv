@@ -5172,8 +5172,8 @@ Each tile is the tileset's tile with the nearest colors: no edges, no isometric 
 The tiles nearest to the image's colors	Les tuiles aux couleurs les plus proches de l'image
 Light and saturation	Luminosité et saturation
 The tiles as light and as gray or colorful as the image, in any hue	Les tuiles aussi claires et aussi grises ou colorées que l'image, dans toute teinte
-Own colors	Couleurs personnalisées
-The image's three main color groups are water, ground and high ground (Order: which is which)	Les trois groupes de couleurs principaux de l'image sont l'eau, le sol et les hauteurs (Ordre: quoi est quoi)
+Own colors	Couleurs de l'image
+The image's three main color groups are water, ground and high ground (Color order: which is which)	Les trois groupes de couleurs principaux de l'image sont l'eau, le sol et les hauteurs (Ordre des couleurs: quoi est quoi)
 Blue is water, white and light gray are high ground, the rest is ground	Le bleu est l'eau, le blanc et le gris clair sont des hauteurs, le reste est du sol
 Satellite	Satellite
 Blue is water, green is ground; brown, gray and white are high ground	Le bleu est l'eau, le vert est le sol; le brun, le gris et le blanc sont des hauteurs
@@ -5257,7 +5257,7 @@ Start locations and bases with minerals and geysers, on open ground of the terra
 The start locations of the map: 2 to 8	Les positions de départ de la carte: 2 à 8
 Expansions	Expansions
 Bases with no start location, for each player. The first is near the start location.	Bases sans position de départ, pour chaque joueur. La première est près de la position de départ.
-Main minerals	Minéraux principaux
+Main minerals	Minéraux de la base principale
 Expansion minerals	Minéraux des expansions
 The size of the high ground's shapes and of the water	La taille des formes des hauteurs et de l'eau
 How uneven the edges of the high ground and of the coast are	À quel point les bords des hauteurs et de la côte sont irréguliers
@@ -8887,3 +8887,4 @@ The file is too large.	Le fichier est trop volumineux.
 The image is too large.	L'image est trop grande.
 Use a PNG, JPEG, BMP or GIF file.	Utilisez un fichier PNG, JPEG, BMP ou GIF.
 The transparency of the selected image	La transparence de l'image sélectionnée
+Color order	Ordre des couleurs

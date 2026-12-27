@@ -1743,7 +1743,7 @@ Ranges of the selected units: sight (yellow), target acquisition (orange), groun
 Favorites	Favoritos
 Add to favorites	Agregar a favoritos
 Show the favorites	Mostrar los favoritos
-&Fill selection with selected tiles	&Rellenar la selección con las fichas seleccionadas
+&Fill selection with selected tiles	&Rellenar la selección con los tiles seleccionados
 Fill: click in the selection to fill the whole selection. Click elsewhere to fill the connected tiles that match the clicked tile. Shift+click fills every matching tile (in the selection, if there is one). With several tiles selected in the Tiles list, Fill repeats them as a pattern.	Relleno: haga clic dentro de la selección para rellenarla entera. Haga clic fuera de la selección para rellenar los tiles conectados iguales al tile en el que hace clic. Shift+clic rellena todos los tiles iguales a ese tile (dentro de la selección, si la hay). Con varios tiles seleccionados en la lista de Tiles, Rellenar los repite como un patrón.
 Crash reports	Informes de errores
 Ask	Preguntar
@@ -1758,7 +1758,7 @@ The reports stay on this computer	Los informes se quedan en este equipo
 Hide	Ocultar
 La&yers	&Capas
 &Terrain	&Terreno
-tiles	fichas
+tiles	tiles
 diamonds	rombos
 If ▾	Si ▾
 For each ▾	Para cada ▾
@@ -5172,8 +5172,8 @@ Each tile is the tileset's tile with the nearest colors: no edges, no isometric 
 The tiles nearest to the image's colors	Los tiles más cercanos a los colores de la imagen
 Light and saturation	Luz y saturación
 The tiles as light and as gray or colorful as the image, in any hue	Los tiles tan claros y tan grises o coloridos como la imagen, en cualquier tono
-Own colors	Colores propios
-The image's three main color groups are water, ground and high ground (Order: which is which)	Los tres grupos principales de color de la imagen son agua, suelo y terreno elevado (Orden: cuál es cuál)
+Own colors	Colores de la imagen
+The image's three main color groups are water, ground and high ground (Color order: which is which)	Los tres grupos principales de color de la imagen son agua, suelo y terreno elevado (Orden de colores: cuál es cuál)
 Blue is water, white and light gray are high ground, the rest is ground	El azul es agua, el blanco y el gris claro son terreno elevado, el resto es suelo
 Satellite	Satélite
 Blue is water, green is ground; brown, gray and white are high ground	El azul es agua, el verde es suelo; el marrón, el gris y el blanco son terreno elevado
@@ -5257,7 +5257,7 @@ Start locations and bases with minerals and geysers, on open ground of the terra
 The start locations of the map: 2 to 8	Ubicaciones de inicio del mapa: de 2 a 8
 Expansions	Expansiones
 Bases with no start location, for each player. The first is near the start location.	Bases sin ubicación de inicio, para cada jugador. La primera está cerca de la ubicación de inicio.
-Main minerals	Minerales principales
+Main minerals	Minerales de la base principal
 Expansion minerals	Minerales de expansión
 The size of the high ground's shapes and of the water	El tamaño de las formas del terreno elevado y del agua
 How uneven the edges of the high ground and of the coast are	Lo irregulares que son los bordes del terreno elevado y de la costa
@@ -8887,3 +8887,4 @@ The file is too large.	El archivo es demasiado grande.
 The image is too large.	La imagen es demasiado grande.
 Use a PNG, JPEG, BMP or GIF file.	Usa un archivo PNG, JPEG, BMP o GIF.
 The transparency of the selected image	La transparencia de la imagen seleccionada
+Color order	Orden de colores

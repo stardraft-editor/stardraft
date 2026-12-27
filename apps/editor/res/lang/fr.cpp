@@ -5168,8 +5168,8 @@ constexpr UiText kRows[] = {
     {L"The tiles nearest to the image's colors", L"Les tuiles aux couleurs les plus proches de l'image"},
     {L"Light and saturation", L"Luminosit\u00E9 et saturation"},
     {L"The tiles as light and as gray or colorful as the image, in any hue", L"Les tuiles aussi claires et aussi grises ou color\u00E9es que l'image, dans toute teinte"},
-    {L"Own colors", L"Couleurs personnalis\u00E9es"},
-    {L"The image's three main color groups are water, ground and high ground (Order: which is which)", L"Les trois groupes de couleurs principaux de l'image sont l'eau, le sol et les hauteurs (Ordre: quoi est quoi)"},
+    {L"Own colors", L"Couleurs de l'image"},
+    {L"The image's three main color groups are water, ground and high ground (Color order: which is which)", L"Les trois groupes de couleurs principaux de l'image sont l'eau, le sol et les hauteurs (Ordre des couleurs: quoi est quoi)"},
     {L"Blue is water, white and light gray are high ground, the rest is ground", L"Le bleu est l'eau, le blanc et le gris clair sont des hauteurs, le reste est du sol"},
     {L"Satellite", L"Satellite"},
     {L"Blue is water, green is ground; brown, gray and white are high ground", L"Le bleu est l'eau, le vert est le sol; le brun, le gris et le blanc sont des hauteurs"},
@@ -5253,7 +5253,7 @@ constexpr UiText kRows[] = {
     {L"The start locations of the map: 2 to 8", L"Les positions de d\u00E9part de la carte: 2 \u00E0 8"},
     {L"Expansions", L"Expansions"},
     {L"Bases with no start location, for each player. The first is near the start location.", L"Bases sans position de d\u00E9part, pour chaque joueur. La premi\u00E8re est pr\u00E8s de la position de d\u00E9part."},
-    {L"Main minerals", L"Min\u00E9raux principaux"},
+    {L"Main minerals", L"Min\u00E9raux de la base principale"},
     {L"Expansion minerals", L"Min\u00E9raux des expansions"},
     {L"The size of the high ground's shapes and of the water", L"La taille des formes des hauteurs et de l'eau"},
     {L"How uneven the edges of the high ground and of the coast are", L"\u00C0 quel point les bords des hauteurs et de la c\u00F4te sont irr\u00E9guliers"},
@@ -8882,6 +8882,7 @@ constexpr UiText kRows[] = {
     {L"The image is too large.", L"L'image est trop grande."},
     {L"Use a PNG, JPEG, BMP or GIF file.", L"Utilisez un fichier PNG, JPEG, BMP ou GIF."},
     {L"The transparency of the selected image", L"La transparence de l'image s\u00E9lectionn\u00E9e"},
+    {L"Color order", L"Ordre des couleurs"},
 };
 }  // namespace
 std::span<const UiText> langTableFr() { return kRows; }

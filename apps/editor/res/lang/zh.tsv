@@ -5172,8 +5172,8 @@ Each tile is the tileset's tile with the nearest colors: no edges, no isometric 
 The tiles nearest to the image's colors	与图片颜色最接近的图块
 Light and saturation	明度与饱和度
 The tiles as light and as gray or colorful as the image, in any hue	图块的明度以及灰度或色彩与图片相符，色相不限
-Own colors	自定义颜色
-The image's three main color groups are water, ground and high ground (Order: which is which)	图片的三个主要颜色组分别为水域、地面和高地（“顺序”：指定各组对应关系）
+Own colors	图像自身颜色
+The image's three main color groups are water, ground and high ground (Color order: which is which)	图片的三个主要颜色组分别为水域、地面和高地（颜色顺序：指定各组对应关系）
 Blue is water, white and light gray are high ground, the rest is ground	蓝色为水域，白色和浅灰色为高地，其余为地面
 Satellite	卫星图
 Blue is water, green is ground; brown, gray and white are high ground	蓝色为水域，绿色为地面；棕色、灰色和白色为高地
@@ -5195,9 +5195,9 @@ Keep	保留
 The new map has the map's water, levels and cliffs at the same places, with new tiles	新地图的水域、高度层和悬崖位置与原图相同，但使用新图块
 The new map has parts of the map at random places: a new layout each time	新地图的部分区域放在随机位置：每次都会生成新布局
 Select the map to copy	请选择要复制的地图
-Previous generation	上一代
+Previous generation	上一个生成结果
 The generation before (Alt+Left)	上一版本 (Alt+Left)
-Next generation	下一代
+Next generation	下一个生成结果
 The generation after (Alt+Right)	下一版本 (Alt+Right)
 Randomize settings	随机设置
 Random settings and a new map. The tileset and map size stay, the pins go.	随机设置并生成新地图。图块集和地图大小保持不变，图钉将被移除。
@@ -8887,3 +8887,4 @@ The file is too large.	文件太大。
 The image is too large.	图片太大。
 Use a PNG, JPEG, BMP or GIF file.	请使用 PNG、JPEG、BMP 或 GIF 文件。
 The transparency of the selected image	所选图片的透明度
+Color order	颜色顺序

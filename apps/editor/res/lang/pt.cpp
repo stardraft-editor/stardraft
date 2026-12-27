@@ -5168,8 +5168,8 @@ constexpr UiText kRows[] = {
     {L"The tiles nearest to the image's colors", L"Os blocos mais pr\u00F3ximos \u00E0s cores da imagem"},
     {L"Light and saturation", L"Luz e satura\u00E7\u00E3o"},
     {L"The tiles as light and as gray or colorful as the image, in any hue", L"Os blocos t\u00E3o claros e t\u00E3o cinzas ou coloridos quanto a imagem, em qualquer matiz"},
-    {L"Own colors", L"Cores pr\u00F3prias"},
-    {L"The image's three main color groups are water, ground and high ground (Order: which is which)", L"Os tr\u00EAs grupos principais de cor da imagem s\u00E3o \u00E1gua, ch\u00E3o e terreno alto (Ordem: qual \u00E9 qual)"},
+    {L"Own colors", L"Cores da imagem"},
+    {L"The image's three main color groups are water, ground and high ground (Color order: which is which)", L"Os tr\u00EAs grupos principais de cor da imagem s\u00E3o \u00E1gua, ch\u00E3o e terreno alto (Ordem das cores: qual \u00E9 qual)"},
     {L"Blue is water, white and light gray are high ground, the rest is ground", L"Azul \u00E9 \u00E1gua, branco e cinza claro s\u00E3o terreno alto, o resto \u00E9 ch\u00E3o"},
     {L"Satellite", L"Sat\u00E9lite"},
     {L"Blue is water, green is ground; brown, gray and white are high ground", L"Azul \u00E9 \u00E1gua, verde \u00E9 ch\u00E3o; marrom, cinza e branco s\u00E3o terreno alto"},
@@ -5253,7 +5253,7 @@ constexpr UiText kRows[] = {
     {L"The start locations of the map: 2 to 8", L"Os locais iniciais do mapa: de 2 a 8"},
     {L"Expansions", L"Expans\u00F5es"},
     {L"Bases with no start location, for each player. The first is near the start location.", L"Bases sem local inicial, para cada jogador. A primeira fica perto do local inicial."},
-    {L"Main minerals", L"Minerais principais"},
+    {L"Main minerals", L"Minerais da base principal"},
     {L"Expansion minerals", L"Minerais de expans\u00E3o"},
     {L"The size of the high ground's shapes and of the water", L"O tamanho das formas do terreno alto e da \u00E1gua"},
     {L"How uneven the edges of the high ground and of the coast are", L"O qu\u00E3o irregulares s\u00E3o as bordas do terreno alto e da costa"},
@@ -8882,6 +8882,7 @@ constexpr UiText kRows[] = {
     {L"The image is too large.", L"A imagem \u00E9 grande demais."},
     {L"Use a PNG, JPEG, BMP or GIF file.", L"Use um arquivo PNG, JPEG, BMP ou GIF."},
     {L"The transparency of the selected image", L"A transpar\u00EAncia da imagem selecionada"},
+    {L"Color order", L"Ordem das cores"},
 };
 }  // namespace
 std::span<const UiText> langTablePt() { return kRows; }
