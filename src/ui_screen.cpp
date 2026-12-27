@@ -423,14 +423,6 @@ bool goodRect(const UiRect& r, bool edges, std::string& error) {
         return error = "The position or size is too large, or the size is below 0.", false;
     return true;
 }
-// Below the ids of the other controls: the game's code looks for none of its own there.
-int freeId(const UiScreen& s) {
-    std::set<int> ids;
-    each(s.controls, [&](const UiControl& c, const UiControl*) { ids.insert(c.id); });
-    int id = -2;
-    while (ids.contains(id)) --id;
-    return id;
-}
 std::string lower(std::string s) {
     for (char& c : s) c = char(std::tolower(static_cast<unsigned char>(c)));
     return s;
@@ -501,10 +493,19 @@ bool uiSetFile(UiScreen& screen, int key, const std::string& file, std::string& 
         return error = kind == UiKind::Picture ? "A picture needs a .dds or .pcx name." : kind == UiKind::Animation ? "An animation needs a .webm name." : "A web page needs an .html name.", false;
     return c->content = file, true;
 }
+int uiFreeId(const UiScreen& screen) {
+    std::set<int> ids;
+    each(screen.controls, [&](const UiControl& c, const UiControl*) { ids.insert(c.id); });
+    int id = -2;
+    while (ids.contains(id)) --id;
+    return id;
+}
 bool uiSetId(UiScreen& screen, int key, int id, std::string& error) {
     UiControl* c = found(screen, key, error);
     if (!c) return false;
     if (!inRange(id)) return error = "The ID is not from " + std::to_string(kMin) + " to " + std::to_string(kMax) + ".", false;
+    if (id != -1 && !uiKindIsPart(c->kind()) && std::any_of(screen.controls.begin(), screen.controls.end(), [&](const UiControl& o) { return o.key != key && o.id == id; }))
+        return error = "Another control has the ID " + std::to_string(id) + ".", false;
     return c->id = id, true;
 }
 bool uiSetType(UiScreen& screen, int key, const std::string& type, std::string& error) {
@@ -560,7 +561,7 @@ int uiAdd(UiScreen& screen, UiKind kind, const UiRect& rect, std::string& error,
         c.flags.push_back("WS_TABSTOP");
     if (kind == UiKind::ScrollBar) c.flags.push_back("SBS_HORZ");
     if (kind == UiKind::ArtButton) c.flags.insert(c.flags.end(), {"FB_HTEXTCENTER", "FB_VTEXTCENTER"});
-    c.id = in ? 0 : freeId(screen);  // (a part has 0)
+    c.id = in ? 0 : uiFreeId(screen);  // (a part has 0)
     c.key = ++screen.lastKey;
     (in ? in->parts : screen.controls).push_back(std::move(c));
     return screen.lastKey;
@@ -570,7 +571,7 @@ int uiCopy(UiScreen& screen, int key, std::string& error) {
     auto* list = listOf(screen.controls, key, at);
     if (!list) return error = "The control is not in the screen.", 0;
     UiControl c = (*list)[at];
-    if (!uiKindIsPart(c.kind())) c.id = freeId(screen);
+    if (!uiKindIsPart(c.kind())) c.id = uiFreeId(screen);
     const auto renumber = [&](auto&& self, UiControl& u) -> void {
         u.key = ++screen.lastKey;
         for (UiControl& p : u.parts) self(self, p);

@@ -110,6 +110,9 @@ static void changes() {
     is(n, "\"rect\": [5,5,50,20] }", "\"rect\": [5,5,50,20], \"flags\": [\"WS_VISIBLE\"] }", "show: a control with no flags gets them");
     n = s, uiSetId(n, label, 9, err);
     is(n, "[5,5,50,20] }", "[5,5,50,20], \"id\": 9 }", "an ID for a control with none");
+    const UiScreen nine = n;
+    check(!uiSetId(n, button, 9, err) && n == nine && uiSetId(n, label, 9, err) && uiSetId(n, button, -1, err) && uiSetId(n, label, -1, err), "an ID that another control has is refused, but not -1", err);
+    check(uiFreeId(s) == -2 && uiSetId(n, button, -2, err) && uiFreeId(n) == -3, "a free ID", err);
     n = s, uiSetType(n, label, "CTEXT", err);
     is(n, "\"LTEXT\"", "\"CTEXT\"", "another type");
     n = s, uiSetOther(n, pic, "mine", "{\"a\":2}", err);
