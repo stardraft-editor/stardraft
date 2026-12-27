@@ -59,6 +59,9 @@ namespace {
 ImFont* gUi = nullptr;
 ImFont* gMono = nullptr;
 ImFont* gBold = nullptr;    // the UI face in bold (a help page's headings and <strong>); the UI face when there is none
+ImFont* gGame = nullptr;    // the game's font (setGameFont); null: not there yet
+std::vector<unsigned char> gGameFile;     // (its bytes, which ImGui reads while the program runs)
+std::vector<std::string> gOtherLetters;  // the fonts with the letters that a Latin font does not have (loadFonts)
 ImFont* gGlyphs = nullptr;  // the icon glyph face (Segoe MDL2 Assets on Windows); the UI face when there is none
 int gUiEmPx = 0;            // setUiFontHeight: the UI text's character height at scale 1 (0: the kit's own size)
 float gUiSizeFactor = 1;    // the ImGui size of a UI face font for each of its pixels (loadFonts, from gUiEmPx)
@@ -539,8 +542,8 @@ ImFont* addFont(const std::string& path, float size, const ImFontConfig* cfg = n
 std::string fileName(const std::string& path) { return fs::path(reinterpret_cast<const char8_t*>(path.c_str())).filename().string(); }
 
 const FontEntry* fontEntry(const draw::FontDesc& d) {
-    const int face = d.face == draw::Face::Mono ? 1 : d.face == draw::Face::Glyphs ? 2 : d.bold && gBold && gBold != gUi ? 3 : 0;
-    ImFont* base = face == 1 && gMono ? gMono : face == 2 && gGlyphs ? gGlyphs : face == 3 ? gBold : gUi;
+    const int face = d.face == draw::Face::Mono ? 1 : d.face == draw::Face::Glyphs ? 2 : d.face == draw::Face::Game && gGame ? 4 : d.bold && gBold && gBold != gUi ? 3 : 0;
+    ImFont* base = face == 4 ? gGame : face == 1 && gMono ? gMono : face == 2 && gGlyphs ? gGlyphs : face == 3 ? gBold : gUi;
     int px = d.px > 0 ? d.px : kit::px(15);
     if (face != 2 && !d.zoomed) px = std::max(px, kit::px(draw::kMinTextPx));
     if ((face == 0 || face == 3) && gUiSizeFactor != 1) px = std::max(1, int(std::lround(float(px) * gUiSizeFactor)));
@@ -646,10 +649,26 @@ std::string windowsFonts() {
 
 }  // namespace
 
+bool setGameFont(std::vector<unsigned char> file) {
+    if (gGame) return true;
+    // (stb_truetype trusts a font's tables: only a file that says it is one gets there)
+    static const unsigned char kTrueType[] = {0, 1, 0, 0};
+    if (file.size() < 1024 || (std::memcmp(file.data(), kTrueType, 4) && std::memcmp(file.data(), "OTTO", 4))) return false;
+    gGameFile = std::move(file);
+    ImFontConfig cfg;
+    cfg.FontDataOwnedByAtlas = false;
+    gGame = ImGui::GetIO().Fonts->AddFontFromMemoryTTF(gGameFile.data(), int(gGameFile.size()), 15.0f, &cfg);
+    cfg = ImFontConfig();
+    cfg.MergeMode = true;
+    for (const std::string& f : gOtherLetters)
+        if (gGame) addFont(f, 15.0f, &cfg);
+    return gGame != nullptr;
+}
+
 std::string loadFonts(const std::string& fontDir) {
     ImGuiIO& io = ImGui::GetIO();
     io.Fonts->Clear();
-    gFonts.clear(), gFontIndex.clear();
+    gFonts.clear(), gFontIndex.clear(), gGame = nullptr;
     const std::string d = fontDir;
     // The program's own fonts first (Noto Sans, KR, SC: the build puts them beside the program), so every system shows
     // the same text; else the system's. (Windows: the other way round, below.)
@@ -741,6 +760,9 @@ std::string loadFonts(const std::string& fontDir) {
     }
     // The bold face: the UI font's bold file, with the same characters merged after it (Korean, Chinese and the symbols
     // in their regular weight). The glyphs are made when text uses them, so a face that nothing draws costs nothing.
+    gOtherLetters.clear();
+    for (const std::string* f : {&korean, &chinese, &symbols})
+        if (!f->empty() && std::find(gOtherLetters.begin(), gOtherLetters.end(), *f) == gOtherLetters.end()) gOtherLetters.push_back(*f);
     gBold = bold.empty() || fileName(bold) == fileName(latin) ? nullptr : addFont(bold, size, &cfg);
     if (gBold) {
         loaded += "; bold: " + fileName(bold);
@@ -1125,7 +1147,7 @@ void ImguiCanvas::text(Rect r, std::wstring_view t, Color c, unsigned flags) {
     if (c == kNone || r.empty()) return;
     if (missingGlyph(*cur_, t)) return;
     std::wstring tb;  // (the translation, uiText)
-    const std::string s = utf8Text(uiText(t, tb));
+    const std::string s = utf8Text(flags & draw::kAsIs ? t : uiText(t, tb));
     if (s.empty()) return;
     const FontEntry& f = *cur_;
     const float lh = lineHeight(f);
@@ -1192,7 +1214,7 @@ int ImguiCanvas::measureAt(std::wstring_view t) {
 Point ImguiCanvas::measureBox(std::wstring_view t, int width, unsigned flags) {
     if (flags & (draw::kPrefix | draw::kPrefixHidden)) return measureBox(withoutPrefix(t, nullptr), width, flags & ~(draw::kPrefix | draw::kPrefixHidden));
     std::wstring tb;
-    const std::string s = utf8Text(uiText(t, tb));
+    const std::string s = utf8Text(flags & draw::kAsIs ? t : uiText(t, tb));
     const float lh = lineHeight(*cur_);
     if (!(flags & draw::kWrap)) return {int(std::ceil(textWidth(*cur_, s))), int(std::ceil(lh))};
     const std::vector<std::string> lines = wrapLines(*cur_, s, float(width));

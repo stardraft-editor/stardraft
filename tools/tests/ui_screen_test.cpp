@@ -341,10 +341,19 @@ static void mod(const fs::path& dir) {
     std::printf("      problems: %d\n", t.problems);
 }
 
+static void places() {
+    std::map<std::string, UiRect> p;
+    std::string err;
+    check(uiAnimationPlaces(bytes("\xEF\xBB\xBF{\"flc\": {\"glue/Test\\\\A.webm\": [-5, 6, 70, 80], \"b.webm\": [1, 2, 3], \"c.webm\": [1, 2, 3, \"4\"]}}"), p, err) && p.size() == 1 && p["glue\\test\\a.webm"] == UiRect{-5, 6, 70, 80},
+          "the places of the animations; one that is not four numbers is left out", err);
+    check(!uiAnimationPlaces(bytes("{\"flc\": [1]}"), p, err) && !uiAnimationPlaces(bytes("{\"flc\": {"), p, err) && !err.empty(), "refused: a file without the list");
+}
+
 int main(int argc, char** argv) {
     changes();
     damaged();
     texts();
+    places();
     if (argc > 1) game(argv[1]);
     for (int i = 2; i < argc; ++i) mod(argv[i]);
     std::printf("%s\n", bad ? "FAILED" : "all ok");

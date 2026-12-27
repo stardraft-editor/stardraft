@@ -83,7 +83,7 @@ void modStoryWork() {
                     if (job.video) {
                         // (it can start in black, or flash in white: the picture with the most contrast of its first ones)
                         stardraft::PortraitVideo v;
-                        if (stardraft::decodeWebm(b, v, error, size_t(960 * 540 * 4) * 24, kLarge)) {
+                        if (stardraft::decodeWebm(b, v, error, size_t(960 * 540 * 4) * 24, false, kLarge)) {
                             size_t best = 0;
                             double most = -1;
                             for (size_t k = 0; k < v.frames.size(); ++k) {
@@ -357,7 +357,7 @@ public:
                 stardraft::GameFilePicture p;
                 stardraft::PortraitVideo v;
                 if (!modFileReadDisk(from, b, error)) ok = false;
-                else if (video) ok = stardraft::decodeWebm(b, v, error, 1, 64) && stardraft::storyAddFile(*data, files, stem, ext, b, value, error);
+                else if (video) ok = stardraft::decodeWebm(b, v, error, 1, false, 64) && stardraft::storyAddFile(*data, files, stem, ext, b, value, error);
                 else if (sound) ok = (modFileSoundReads(b) || (error = "StarDraft cannot read this sound", false)) && stardraft::storyAddFile(*data, files, stem, ext, b, value, error);
                 else ok = stardraft::gameFilePicture(*data, "a" + ext, b, 0, 0, p, error) && stardraft::storyAddPicture(*data, files, stem, p.picture, value, error);
             } catch (const std::exception& e) {  // (a damaged file can ask for more memory than there is)
@@ -456,7 +456,7 @@ public:
                 if (draw::Host* host_ = host()) host_->capture(*this, true);
                 return invalidate(), true;
             }
-        if (e.button != 0) return true;
+        if (e.button != 0 && e.pt.x < stage_.right) return true;  // (the menu of a value opens with both buttons)
         for (auto it = hits_.rbegin(); it != hits_.rend(); ++it)
             if (it->r.contains(e.pt)) {
                 const auto f = it->click;
@@ -733,7 +733,7 @@ private:
                 stardraft::StoryFile f;
                 Bytes b;
                 if (!stardraft::storyFile(*data, files, value, sd, f)) error = "The file is not there";
-                else if (modStoryRead(*data, files, f, b, error)) stardraft::decodeWebm(b, *v, error, kModVideoBytes, 960);
+                else if (modStoryRead(*data, files, f, b, error)) stardraft::decodeWebm(b, *v, error, kModVideoBytes, false, 960);
             } catch (const std::exception& e) {
                 error = e.what();
             }

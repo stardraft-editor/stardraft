@@ -95,6 +95,7 @@
 #include "stardraft/firegraft.h"
 #include "stardraft/mission_choices.h"
 #include "stardraft/ui_screen.h"
+#include "stardraft/mod_wires.h"  // a mod's wireframes (core/data_wires.inc)
 #include "stardraft/mod_campaign.h"
 #include "stardraft/mod_files.h"
 #include "stardraft/sfx_list.h"

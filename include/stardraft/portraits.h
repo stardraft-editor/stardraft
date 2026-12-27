@@ -22,8 +22,9 @@ struct PortraitVideo {
 };
 
 // Decodes a WebM file's video track (VP8 or VP9; 4:2:0 YUV or 4:4:4 RGB). It stops after `most` bytes of pictures.
-// `width`: the pictures of a wider video are made smaller, to at most so many pixels (0: as they are).
-bool decodeWebm(std::span<const uint8_t> file, PortraitVideo& out, std::string& error, size_t most = SIZE_MAX, int width = 0);
+// `alpha`: with the transparent parts, which the videos of the menus have (else every pixel is opaque).
+// `width`: the pictures of a wider video are made smaller, to at most so many pixels (0: as they are); not with `alpha`.
+bool decodeWebm(std::span<const uint8_t> file, PortraitVideo& out, std::string& error, size_t most = SIZE_MAX, bool alpha = false, int width = 0);
 
 // Decodes a Smacker video's frames ("SMK2", "SMK4": StarCraft 1.16.1's portraits; no audio).
 bool decodeSmacker(std::span<const uint8_t> file, PortraitVideo& out, std::string& error);

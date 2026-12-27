@@ -64,6 +64,12 @@ const std::set<int>& dataIconsChanged();
 std::wstring dataIconName(int icon);
 int dataIconCopy(int from, std::wstring& why);
 bool dataArtOn();
+int wiresTab();
+int dataWireCount();  // (core/data_wires.inc, and these)
+const std::set<int>& dataWiresChanged();
+int dataWiresChangedCount();
+std::wstring dataWireName(int frame);
+void dataWireCopy(int from);
 
 DatTable* curTable() { return datTable(dataState().datTab); }
 
@@ -73,6 +79,7 @@ int datTabOf(const std::string& dat) {
     if (dat == "buttons") return buttonsTab();
     if (dat == "iscript") return dataState().mod ? scriptsTab() : -1;
     if (dat == "icons") return dataState().mod ? iconsTab() : -1;
+    if (dat == "wireframes") return dataState().mod ? wiresTab() : -1;
     for (size_t i = 0; i < all.size(); ++i)
         if (all[i].name == dat) return int(i);
     return -1;
@@ -91,7 +98,8 @@ int stringsTab() { return datTabCount(); }
 int buttonsTab() { return datTabCount() + 1; }
 int scriptsTab() { return datTabCount() + 2; }  // (a mod's only: core/data_scripts.inc)
 int iconsTab() { return datTabCount() + 3; }    // (a mod's only: the command icons, core/data_art.inc)
-int dataTabCount() { return datTabCount() + (dataState().mod ? 4 : 2); }
+int wiresTab() { return datTabCount() + 4; }    // (a mod's only: the wireframes, core/data_wires.inc)
+int dataTabCount() { return datTabCount() + (dataState().mod ? 5 : 2); }
 bool extraTab(int tab) { return tab >= datTabCount(); }
 
 fs::path extrasFile(const EudProject& pr, int k) {
@@ -361,7 +369,7 @@ bool dataLoadFailed() {
 }
 
 std::string dataTabName(int tab) {
-    return tab == stringsTab() ? "strings" : tab == buttonsTab() ? "buttons" : tab == scriptsTab() ? "iscript" : tab == iconsTab() ? "icons" : tab >= 0 && tab < datTabCount() ? DatSchema::all()[size_t(tab)].name : "";
+    return tab == stringsTab() ? "strings" : tab == buttonsTab() ? "buttons" : tab == scriptsTab() ? "iscript" : tab == iconsTab() ? "icons" : tab == wiresTab() ? "wireframes" : tab >= 0 && tab < datTabCount() ? DatSchema::all()[size_t(tab)].name : "";
 }
 
 void dataLoadForProject();
@@ -427,6 +435,7 @@ std::wstring tabTitle(int tab) {
     if (tab == buttonsTab()) return L"Buttons";
     if (tab == scriptsTab()) return L"IScript";
     if (tab == iconsTab()) return L"Icons";
+    if (tab == wiresTab()) return L"Wireframes";
     return tab >= 0 && tab < datTabCount() ? datTitle(DatSchema::all()[size_t(tab)].name) : L"";
 }
 // A tab's icon (the Data group of the UI icons).
@@ -442,6 +451,7 @@ UiIcon tabIcon(int tab) {
     if (tab == stringsTab()) return UiIcon::DatStrings;
     if (tab == buttonsTab()) return UiIcon::DatButtons;
     if (tab == iconsTab()) return UiIcon::Grid;
+    if (tab == wiresTab()) return UiIcon::Fit;
     return tab >= 0 && tab < datTabCount() ? datIcon(DatSchema::all()[size_t(tab)].name) : UiIcon::Data;
 }
 bool dataScriptsOn();  // (core/data_scripts.inc, and these)
@@ -453,6 +463,7 @@ int tabEntries(int tab) {
     if (tab == buttonsTab()) return dataState().mod && !dataExtras().modWhy.empty() ? 0 : dataExtras().buttons.count();
     if (tab == scriptsTab()) return dataScriptsOn() ? dataExtras().scripts.text().freeId() : 0;  // (some numbers have no script: dataListShown leaves them out)
     if (tab == iconsTab()) return dataArtOn() ? dataIconCount() : 0;
+    if (tab == wiresTab()) return dataArtOn() ? dataWireCount() : 0;
     return tab >= 0 && tab < datTabCount() ? datEntries(DatSchema::all()[size_t(tab)].name) : 0;
 }
 int tabFirstEntry(int tab) { return tab == stringsTab() ? 1 : 0; }
@@ -461,6 +472,7 @@ int tabChangedCount(int tab) {
     if (tab == buttonsTab()) return dataExtras().buttons.changedCount();
     if (tab == scriptsTab()) return int(dataScriptsChanged().size());
     if (tab == iconsTab()) return int(dataIconsChanged().size());
+    if (tab == wiresTab()) return dataArtOn() ? dataWiresChangedCount() : 0;
     const DatTable* t = datTable(tab);
     return t ? t->changedCount() : 0;
 }
@@ -570,6 +582,7 @@ bool tabEntryChanged(int tab, int e) {
     if (tab == buttonsTab()) return e >= 0 && e < dataExtras().buttons.count() && dataExtras().buttons.changed(e);
     if (tab == scriptsTab()) return dataScriptsChanged().count(e) > 0;
     if (tab == iconsTab()) return dataIconsChanged().count(e) > 0;
+    if (tab == wiresTab()) return dataWiresChanged().count(e) > 0;
     const DatTable* t = datTable(tab);
     bool req = false;
     if (t) {
@@ -584,6 +597,7 @@ std::wstring tabEntryName(int tab, int e) {
     if (tab == buttonsTab()) return buttonSetName(e);
     if (tab == scriptsTab()) return dataScriptName(e);
     if (tab == iconsTab()) return dataIconName(e);
+    if (tab == wiresTab()) return dataWireName(e);
     const DatTable* t = datTable(tab);
     return t ? datEntryName(t->schema().name, e) : L"";
 }
@@ -642,6 +656,7 @@ std::wstring fieldNote(const DatField& f, uint32_t v) {
         return dataScriptName(int(v));
     }
     if (f.name == "Rank/Sublabel") return rankName(v);
+    if (f.name == "Wireframe") return dataWireName(int(v));
     if (f.name == "Icon" || f.name == "Highlight") {
         if (v == 0xFFFF) return L"None";
         const auto& icons = DatSchema::entryNames("icons");
@@ -770,6 +785,8 @@ std::vector<ListPickItem> dataAllDropdownItems(const DatField& f) {
         items.push_back({L"None", L"", std::to_string(0xFFFF)});
         for (size_t i = 0; i < names.size(); ++i) items.push_back({widen(names[i]) + L"   #" + std::to_wstring(i), L"", std::to_string(i), "icons", int(i)});
         for (int i = int(names.size()); i < dataIconCount(); ++i) items.push_back({tr(L"New icon") + (L"   #" + std::to_wstring(i)), L"", std::to_string(i), "icons", i});
+    } else if (dat == "wireframes") {
+        for (int i = 0; i < dataWireCount(); ++i) items.push_back({dataWireName(i) + L"   #" + std::to_wstring(i), L"", std::to_string(i), "wireframes", i});
     } else {
         const DatSchema* sc = DatSchema::find(dat);
         const int n = datEntries(dat);
@@ -807,7 +824,7 @@ const std::vector<DataRef>& dataRefs(const std::string& dat, int e) {
             for (const auto& f : t->schema().fields) {
                 if (dat == "buttons" && datReserved(sc.name, i)) continue;
                 // The selection circle is a number from image 561 on, not an image: it points nowhere here.
-                if ((dat == "iscript" || dat == "icons" ? fieldRefDat(f) : f.ref) != dat || !f.covers(i) || f.name == "Sel.Circle Image" || int(t->value(f, i)) != e) continue;
+                if ((dat == "iscript" || dat == "icons" || dat == "wireframes" ? fieldRefDat(f) : f.ref) != dat || !f.covers(i) || f.name == "Sel.Circle Image" || int(t->value(f, i)) != e) continue;
                 if (sc.name == dat && i == e) continue;
                 if (refs.empty() || refs.back().dat != sc.name || refs.back().entry != i) refs.push_back({sc.name, i, {}});
                 refs.back().via.push_back(f.name);
@@ -821,6 +838,7 @@ const std::vector<DataRef>& dataRefs(const std::string& dat, int e) {
     if (const DatTable* units = datTable(datTabOf("units")); dat == "buttons" && dataState().mod && units && !units->extended())
         for (int u = 0; u < units->schema().entries; ++u)  // (a classic units.dat: the units that Samase's default set is of)
             if (modUnitButtonSet(u) == e) add("units", u, "Button Set");
+    if (const DatTable* units = datTable(datTabOf("units")); dat == "wireframes" && e < 228 && units && !units->extended()) add("units", e, "Wireframe");  // (a classic units.dat: its own)
     if (dat == "strings") {  // a string: the unit it names, the fields that show it, the buttons that show it
         if (dataState().mod) {
             for (int u = 0; u < datEntries("units"); ++u)
@@ -1023,6 +1041,7 @@ int dataAddEntry(int u) {
         if (to < 0) setMessage(why), shellLogLine(why);
         return to;
     }
+    if (d.datTab == wiresTab()) return dataWireCopy(u), -1;  // (it opens when it is there)
     DatTable* t = curTable();
     std::string err;
     if (t->schema().name == "sfxdata") {  // (no .dat file: rez\sfx.json)

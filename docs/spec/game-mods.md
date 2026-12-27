@@ -18,7 +18,7 @@ Users: modders (STRATEGY.md, STR-3).
   (`arr\units.dat`, `rez\stat_txt.json`, `scripts\iscript.bin`, ...). What is known of the loader, and from where, is in
   `docs/dev/research-game-mods.md`.
 - SCR-2: StarDraft writes no file that the user did not change, but for the extended set (SCR-32). Its own files in the folder are
-  `.stardraft\aiscripts.json` (SCR-40), `.stardraft\maps.json` (SCR-60), `.stardraft\iscript.txt` (SCR-74), `.stardraft\iscript-<number>.draft.txt` (SCR-97) and `.stardraft\old` (SCR-70, SCR-71, SCR-74),
+  `.stardraft\aiscripts.json` (SCR-40), `.stardraft\maps.json` (SCR-60), `.stardraft\iscript.txt` (SCR-74), `.stardraft\iscript-<number>.draft.txt` (SCR-97) and `.stardraft\old` (SCR-70, SCR-71, SCR-74, SCR-195),
   which do not go into the export.
 - SCR-3: A folder is a mod when it has one of the folders at the top of the game's paths, or `samase` or `firegraft`, in any case of
   letters (`GameMod::isMod`). A folder with a `project.stardraft` or a `.eds` file is a project and not a mod.
@@ -97,6 +97,20 @@ Users: modders (STRATEGY.md, STR-3).
   `unit\cmdicons\cmdicons.dds.grp`. The mod's icon before a change goes to `.stardraft\old`. The lists of icons have the new ones, and the pictures in the Data workspace are the mod's.
 - SCR-106: The Icons tab has every command icon, in a list and in a grid. The open one has Replace, Export, New icon and Reset, and References has the entries and button
   sets that show it. A dot marks a picture of the mod. Duplicate as new entry copies an icon. The changes have no undo step: SCR-71's old copies are the way back. The tab needs StarCraft: Remastered.
+- SCR-190: The Wireframes tab has the wireframes of the mod: the pictures of a selected unit. Selection picks one of the three sets: Single (`unit\wirefram\wirefram.dds.grp`), Group (`grpwire`)
+  and Transport (`tranwire`), each in the sizes HD, HD2 and SD. The open one shows as the status panel colors it: full, medium and low health, and with full shields when it has outlines.
+  The colors are those of `game\twire.pcx`, the mod's or the game's. A dot marks a picture of the mod that looks different from the game's, and References has the units that show it. The tab needs StarCraft: Remastered.
+- SCR-191: A wireframe has four parts, which change color with the damage, and two outlines. Export writes them as one PNG picture, side by side (the strip): the parts, the outside outline and the
+  inside one, and in the set Single in HD and HD2 also the whole drawing and one more cell, which is empty in nearly all of them. The small pictures of Group and Transport have one color for each of the six.
+- SCR-192: Replace takes a PNG picture, also one dropped on the window. One with the size of the strip of the largest size is a strip: the cells that changed go into the three sizes, and the others keep their
+  pixels. One with the size of a smaller size's strip changes that size only. The exported picture with no change changes no file. The whole drawing follows a changed part.
+- SCR-193: Any other picture must have transparent pixels. It is scaled to fit and becomes gray. It is split into four places with as much of the drawing each, or into four shades when the wireframe
+  has shades (most Zerg units). Two outlines go around it in the sizes where the wireframe has them.
+- SCR-194: New wireframe adds one after the last, and Duplicate as new entry copies one. A size whose file ends before that number is left out, and the status bar names the sizes that changed. In the extended
+  format, a unit's field Wireframe has a list with the pictures. The field has one number for the three sets.
+- SCR-195: A change writes all of its files or none. The pictures of the mod before it go to `.stardraft\old` as strips. Reset puts the game's picture back in all sizes, and a file with only the game's pictures
+  goes. The classic `.grp` file of a set changes only when the mod has it. A file that StarDraft cannot read stays as it is, and the status bar says why. The changes have no undo step.
+- SCR-196: The form of a unit in a mod shows its three wireframes. A click opens one in the Wireframes tab.
 - SCR-72: The IScript tab, the menu beside an image's Iscript ID, and Edit over the script's code change the animation scripts of the mod: `scripts\iscript.bin`, else the game's.
   Edit script has one script as text in the format of IceCC: its header and all code that it reaches. OK is possible only while the text has no problem; the line of a problem shows.
 - SCR-73: A change of a script never changes another one. Code that other scripts use too stays theirs, and the changed script gets a copy with labels of its own.
@@ -149,7 +163,7 @@ Users: modders (STRATEGY.md, STR-3).
   its byte order mark. One that is over 1 MB, is not UTF-8, or has mixed line ends or control characters is refused, and when another program changed the file since, that file stays and the text goes to `.stardraft\<file>.draft`.
 - SCR-105: The right-click menu of a file has Edit, Close map (when the map is open), Replace, Extract, Previous version, Reset or Remove, and Show in folder. A map that is
   open with unsaved changes is not replaced or reset.
-- SCR-90: The Campaign page of a mod has the missions of the game's campaigns, in the game's order (`arr\mapdata.dat`), and the two epilogues
+- SCR-90: The Campaign page of a mod has the missions of the game's campaigns, in the game's order (`arr\mapdata.dat`), and the epilogues
   that the game shows. A mission has the name in the last page of its story text, and its map is `<folder>\staredit\scenario.chk`, with
   the folder from `arr\mapdata.tbl`: the mod's when its files are in the game's format. A dot marks a mission with a file of the mod.
 - SCR-91: Edit map opens a mission's map in a tab with the mod. The game's map (the English one) goes into the mod first. The Files page has the same button for
@@ -157,11 +171,11 @@ Users: modders (STRATEGY.md, STR-3).
 - SCR-92: Replace map puts the scenario of a .scx, .scm or .chk file in the mission's place, and the sounds of its archive (`staredit\wav\...`) beside it.
   A sound that cannot be a file there (another folder, or a name that is no UTF-8) is left out, and the message counts it. The mod's sounds of the map before go. A file that is no map changes nothing. Reset map takes the mission's map and sounds out of the mod. A map that is
   open with unsaved changes is not replaced or reset. A save of a mission's map writes the sounds that the open map has beside it.
-- SCR-93: Story text has the pages that the game shows before a mission (`rez\est*.txt`) or at the end (`rez\epilog*.txt`), a field each. HD
-  graphics use `*_hd.txt` where there is one, with the same text on more pages: the fields are its pages, and a change goes into both files. Only the page's text changes.
-  A page that is a video alone has no field. The text goes into the mod when the field loses the focus. A line that starts with `</` is refused, and stays in its field.
-  A mod with its own SD text and none for HD shows that one, and a change makes it the text for HD too. Reset text takes both
-  files out of the mod. Missions 4a to 4f of the Brood War Zerg campaign have one text.
+- SCR-93: Story text has the pages that the game shows before a mission (`rez\est*.txt`) or at the end (`rez\epilog*.txt`, `rez\finz09bx.txt`). HD
+  graphics use `*_hd.txt` where there is one. HD and SD select the file, and each has its own pages. A change of a text in the file for HD goes into the page for SD with the same words too; every other change is in the shown file only.
+  The text goes into the mod when the field loses the focus. A line that starts with `</` is refused, and stays in its field.
+  A mod with its own SD text and none for HD shows that one, and a change makes it the text for HD too. Previous version takes the shown file before its last change. Reset text takes both
+  files out of the mod. Missions 4a to 4f of the Brood War Zerg campaign have one text. A mission with `rez\pre_mission.txt` beside its map shows that text.
 - SCR-94: The mod's file of a mission is the one in `locales\enUS\Assets` when it is there, because the loader takes that one first, else the one at the plain
   path, which the loader uses for every language and for SD. Previous versions are kept as for the Files page (SCR-87).
 - SCR-25: A file with a field that StarDraft does not know takes no new entry, because the field can need a value for each entry.
@@ -186,6 +200,41 @@ Users: modders (STRATEGY.md, STR-3).
   mapdata, orders and buttons. When a mod has some of them only, Start mod and Build program do not run, and the export warns. The
   text names the files that are missing or classic.
 
+### Mission stories
+
+- SCR-200: A story text is a list of pages. A page has commands, one on a line in `</...>`, then its text, and `</PAGE>`. The commands are the ones in the game's program: `BACKGROUND`, `VIDEO` (the page waits), `VIDEOAUTOPROCEED` (the next page comes),
+  `SOUND`, `DISPLAYTIME` (thousandths of a second), `FADESPEED`, `FONTCOLOR`, and the place of the text: `SCREENLEFT`, `SCREENRIGHT`, `SCREENTOP`, `SCREENBOTTOM`, `SCREENCENTER`, `SCREENLOWERLEFT`, `TEXTBOX`. A command that StarDraft does not know shows as it is and stays in the file.
+- SCR-201: A page with no command of a kind has the one of the page before it, but not its sound. Such a value is gray. A page that is added, moved or deleted changes no other page: a page that would change gets a line with the value that it had.
+- SCR-202: A change writes only its own lines. Comments, order, line ends and all other bytes stay. When another program changed the file since the page read it, the change is refused.
+- SCR-203: The selected page shows at 4:3 with its picture or video and its text: the text at its rectangle in `rez\credits.ui.json` and in the color of its `FONTCOLOR` picture. A picture named `.pcx` is a `.dds` file: for HD at the plain path and in `HD2`, for SD in `SD`. Of a wider picture the middle shows, as in the game's own SD pictures; a video shows whole.
+- SCR-204: A click on the picture, or Picture, shows the pictures of the mod and of the game. Video and Sound have a list with a search. Font color has each color of the game's and the mod's story texts once. A video and a sound play in the page.
+- SCR-205: Browse, or a file dropped on the page, puts the user's own file into the mod: a picture (`.png`, `.jpg`, `.dds`) as `glue\screens\<name>.dds` at the three sizes of the game's (1920 high, half of it in `HD2`, 640 x 480 in `SD`), a `.webm` video in `interstitials`, a `.wav` sound in `interstitials\sounds`. The name is always a new one, so no other page changes. A file that StarDraft cannot read is refused.
+- SCR-206: A page that changes from a picture to a video gets no time and the text box; from a video to a picture, 5 seconds and the lower left. These are the values of the game's own pages.
+- SCR-207: A drag moves a page in the row. Add, Duplicate and Delete are beside the row, and a right click has them too. The only page of a text cannot be deleted.
+- SCR-208: Pictures and videos are read on a worker, the selected page first. A change belongs to the mission and the mod that show: when they, the page or the file change while a list is open, nothing is written.
+
+### Screens
+
+- SCR-220: The Screens page of a mod has the game's screens (`rez\*.ui.json`): the ones that mods change most, in groups, and then all others. A search finds
+  them by title and file name. A dot marks a screen with a file or a text of the mod.
+- SCR-221: The page draws the selected screen with the files of the mod, then the game's: background, pictures, the first picture of each animation, texts
+  in the game's font and colors. SD and HD use the art of that quality. HD shows the wide screen, with the parts outside 4:3 dark. What the game's code sets
+  while it runs (names, lists, portraits) is empty. The backgrounds, consoles and text sizes are not in the screen files: `docs/dev/ui-screens.md` says which are guesses.
+- SCR-222: A click selects the smallest control under the mouse, and the next click the one under it. A drag moves it and the eight handles resize it. Edges and middles
+  go to the ones of other controls that are near, with a line. The arrow keys move by 1 and with Shift by 10; keys that follow fast are one step.
+- SCR-223: Cut, Copy, Paste, Duplicate and Delete work on the selected control. A copy has the same text under a key of its own, and a free ID below 0. Add control makes a text, a button or a picture
+  in the middle of the screen. The list has all controls, the top one first, with hidden ones gray and the parts of the selected button under it.
+- SCR-224: The panel has the text with its colors, the hotkey (the first letter of the text, which does not show on the control), text size, position, size, ID and Visible. An ID connects a control with
+  the game's code. The text goes into `rez\RC3.json`, which gets only the texts that the mod changes; a new text has the key `<screen>-<number>` from 100.
+- SCR-225: The picture of a control is one of the mod's or the game's. Replace picture puts a .png or .dds in the place of the file in each size that the game has
+  (no folder, `HD2`, `SD`), for all screens that use it. Reset picture takes these files out of the mod. Both are not undo steps; the Files page has their previous versions.
+- SCR-226: Each change writes the mod's file at once, and only the bytes that it is about change. The place is the one that the loader takes first (SCR-94), else a copy in `SD`.
+  A value that was typed goes into the file before another control, screen, page or tab shows. A text that cannot be written stays in its field.
+- SCR-227: Undo and Redo have up to 200 steps of the shown screen, and end when another screen opens. When another program changed a file, the page reads it again, and
+  a change goes on top of that file.
+- SCR-228: Reset screen takes the screen's file out of the mod and gives its texts the game's values; it is one undo step. Previous version is as on the Files page (SCR-87).
+- SCR-229: HD places an animation by `rez\flc.json`, not by the screen's file. The page shows that place and does not change it.
+
 ### Start and program
 
 - SCR-26: File > Mod > Start mod runs `samase64.exe <folder>`. Build program runs it with `--pack <file> --pack-name <the mod's name>` on a
@@ -206,8 +255,13 @@ Users: modders (STRATEGY.md, STR-3).
   the line and the .dll. The other lines and files stay, also the plugin's settings and scripts.
 - SCR-35: mtl does not start without `samase\mtl.ini`, and aice not without `scripts\iscript.txt`: On makes them when they are not there. The
   iscript.txt has the scripts of the mod's iscript.bin, else the game's.
-- SCR-36: The Mod page shows the settings of mtl that have one value. An edit changes only the line of its value: comments, order and unknown lines stay. An
-  empty value takes the line out. Edit as text has the whole file, for upgrades, auras, tooltips and remaps. Each edit is one undo step.
+- SCR-36: The Mod page has the tabs Maps and Plugins and, with mtl on, Settings, Upgrades, Auras and Tooltips. An edit changes only the lines of its value: comments,
+  order and unknown lines stay. An empty value takes the line out. Edit as text has the whole file. Each edit is one undo step. When another program changed the file while a list or box was open, the edit is not made.
+- SCR-180: The settings show the names and pictures of the mod's data: units, weapons, images, sprites, orders and upgrades come from the lists of the Data workspace. A time shows its seconds at the Fastest
+  speed, and a maximum supply its half. A list of numbers keeps the numbers that stay as they are in the file (`0x6a`). A value that its control cannot show, or that has a problem, shows as text.
+  An entry that the game does not have also shows its number. A tooltip with a `STAT_TXT:` key also shows that game text, and a click opens it in the Strings tab.
+- SCR-181: Upgrades has one row for each upgrade with a `[upgrade.N.level.N]` section, Auras one for each `[aura]`, and Tooltips one for each `[status_screen.*]`. An open row shows each line of its sections. Add setting lists the settings
+  of mtl that the section does not have. The lines that mtl needs in a section have no Delete. Delete of a section takes out its header and values; comments stay.
 - SCR-37: mtl stops the game for a section, key or value that it does not know. The Mod page lists these with their lines (`checkSettings`),
   by the rules of mtl's own reader.
 - SCR-38: Add .dat files to map puts the mod's .dat files that mtl can read from a map (units, weapons, flingy, upgrades, techdata, sprites, orders,
@@ -340,7 +394,7 @@ Users: modders (STRATEGY.md, STR-3).
 - StarDraft does not include Samase: it is closed source and gives no license to share it. The download comes from the repository
   that the loader's topic names for the newest builds. The file in the author's own first post is from 2023.
 - StarDraft contains the plugins because nobody publishes 64-bit builds of them, and their license (Apache-2.0) allows it.
-- Not every setting of mtl has a control: the ones with conditions and lists are text, with the checks of SCR-37.
+- Conditions and values with a calculation are text, with the checks of SCR-37. `[sound_remaps]`, `[info_message_remaps]`, `death` and `config_death` of `[lighting]`, and the lists of `[map]` are only in Edit as text.
 
 ## Non-goals
 
@@ -355,8 +409,8 @@ Users: modders (STRATEGY.md, STR-3).
   `include/stardraft/anim_file.h`, `src/anim_file.cpp`: `.anim` and `.dds.grp` files read and written; `mod_art.h`, `mod_art.cpp`: a mod's. `src/mod_text.cpp`: the texts. `include/stardraft/iscript.h`, `src/iscript.cpp`: the animation scripts as text. `include/stardraft/mod_files.h`, `src/mod_files.cpp`: the files of the game and the mod, and `.lo?` files. `src/mod_plugins.cpp`: the plugins, their settings and iscript.txt. `include/stardraft/mod_data.h`, `src/mod_data.cpp`: the game's data
   with a mod on top (a `FileSource` and a `UnitDataLoader`).
 - Core: `apps/editor/core/documents.inc` (`openGameMod`, `activeGameMod`, `gameModCommand`), `data_model.inc` (`loadModTables`,
-  `dataSaveTable`), `data_art.inc` (the graphics), `data_scripts.inc` (the animation scripts), `data_overlays.inc` (the overlay positions), `data_sounds.inc` (the sounds), `views_mod_campaign.inc` (the Campaign page, with `src/mod_campaign.cpp`), `views_mod_choices.inc` (its choices, with `src/mission_choices.cpp`), `src/firegraft.cpp`, `src/ui_screen.cpp`, `apps/editor/sdl_script_text.inc` (the script text), `views_mod_files.inc` (the Files page), `menu_model.inc`, `views_mod_page.inc` (the Mod page), `mod_maps.inc` (maps with a mod, the light), `views_ai_scripts.inc` (`aiSaveMod`).
-- SDL program: `apps/editor/sdl_project.inc` (the commands), `sdl_light_card.inc` (the Mod lighting card), `sdl_data.inc` (the form in a mod), `sdl_data_art.inc` (the Graphics section), `sdl_data_sounds.inc` (Add sound, Replace file), `sdl_data_scripts.inc` (the script's menu and text), `sdl_data_overlays.inc` (the Overlay positions section), `sdl_mod_files.inc` (the Files page), `sdl_pending.inc` (`setWorkspace`).
+  `dataSaveTable`), `data_art.inc` (the graphics), `data_wires.inc` (the wireframes, with `src/mod_wires.cpp` and `src/mod_disk.h`), `data_scripts.inc` (the animation scripts), `data_overlays.inc` (the overlay positions), `data_sounds.inc` (the sounds), `views_mod_settings.inc` (the settings of mtl on the Mod page), `views_mod_campaign.inc` (the Campaign page, with `src/mod_campaign.cpp`), `views_mod_story.inc` (its story texts, with `src/mission_story.cpp`), `views_mod_choices.inc` (its choices, with `src/mission_choices.cpp`), `src/firegraft.cpp`, `src/ui_screen.cpp`, `apps/editor/sdl_script_text.inc` (the script text), `views_mod_files.inc` (the Files page), `views_mod_screens.inc` (the Screens page), `menu_model.inc`, `views_mod_page.inc` (the Mod page), `mod_maps.inc` (maps with a mod, the light), `views_ai_scripts.inc` (`aiSaveMod`).
+- SDL program: `apps/editor/sdl_project.inc` (the commands), `sdl_light_card.inc` (the Mod lighting card), `sdl_data.inc` (the form in a mod), `sdl_data_art.inc` (the Graphics section), `sdl_data_wires.inc` (the Wireframes tab), `sdl_data_sounds.inc` (Add sound, Replace file), `sdl_data_scripts.inc` (the script's menu and text), `sdl_data_overlays.inc` (the Overlay positions section), `sdl_mod_files.inc` (the Files page), `sdl_pending.inc` (`setWorkspace`).
 
 ## Tests
 
@@ -364,9 +418,12 @@ Users: modders (STRATEGY.md, STR-3).
   program's change; the export's files; a map's data with a mod (names, sizes, a new unit, its art, the light), and a mission's own files. With an install folder it also uses the game's own files.
 - `tools/tests/sfx_list_test.cpp`: the list of sounds read, changed and written; with an install folder the game's list, and with mods' folders their lists and missions.
 - `tools/tests/anim_file_test.cpp`: the graphics files read, written and changed; with an install folder also the game's own, and a mod's art and icons.
+- `tools/tests/mod_wires_test.cpp`: wireframes as strips and back, one changed cell, an ordinary picture, a new one, a copy, a damaged file, the classic files; with an install folder also each wireframe of the game.
 - `tools/tests/iscript_test.cpp`: scripts as text and back, a change of one that leaves the others, what is wrong and in which line; with an install folder each script of the game, and a mod's files.
+- `tools/tests/ui_screen_test.cpp`: screens and texts read, changed and written, damaged files, the places of animations; with an install folder each screen of the game.
+- `tools/tests/mission_story_test.cpp`: story texts read, changed and written back, and a user's picture in a mod; with an install folder and mods' folders each story text there.
 - `tools/tests/mod_files_test.cpp`: files replaced, reset and put back, names that leave the folder, `.lo?` files; with an install folder the pictures and overlay files of the game.
-- Snapshot cases in `tools/sdl_snapshots.py`: `mod-files`, `mod-files-replace`, `mod-files-reset`, `mod-files-wrong`, `mod-overlays`, `mod-overlays-all`, `mod-script`, `mod-script-edit`, `mod-script-copy`, `mod-sound-add`, `mod-graphics`, `mod-graphics-export`, `mod-icon-new`, `mod-data`, `mod-data-edit`, `mod-data-typing`, `mod-data-add`, `mod-page`, `mod-page-edit`, `mod-ai`, `mod-newmap`, `mod-buttons`, `mod-buttons-extend`, `mod-requirements`, `mod-maps`,
+- Snapshot cases in `tools/sdl_snapshots.py`: `mod-story` and `mod-story-*`, `mod-screens` and `mod-screens-*`, `mod-files`, `mod-files-replace`, `mod-files-reset`, `mod-files-wrong`, `mod-overlays`, `mod-overlays-all`, `mod-script`, `mod-script-edit`, `mod-script-copy`, `mod-sound-add`, `mod-graphics`, `mod-graphics-export`, `mod-icon-new`, `mod-wireframes`, `mod-wireframes-drop`, `mod-wireframes-new`, `mod-wireframes-reset`, `mod-wireframes-wrong`, `mod-wireframes-unit`, `mod-data`, `mod-data-edit`, `mod-data-typing`, `mod-data-add`, `mod-page`, `mod-page-edit`, `mod-set-general`, `mod-set-upgrades`, `mod-set-edit`, `mod-set-auras`, `mod-set-tooltips` (`tools/tests/data/settings-mod`), `mod-ai`, `mod-newmap`, `mod-buttons`, `mod-buttons-extend`, `mod-requirements`, `mod-maps`,
   `map-mod`, `map-mod-nolight`, `map-mod-lightcard`, `mod-page-colors` (`tools/tests/data/light-mod`).
 
 - `tools/tests/ai_script_test.cpp`: the long form, lists of units, the conditions of idle_orders and more than 64 KB, with data made up in the test.
@@ -374,12 +431,19 @@ Users: modders (STRATEGY.md, STR-3).
 
 ## Open questions
 
+- Not tried in the game: a story text that StarDraft changed, a picture of the user's in one, and a video on a screen of 4:3. That a page takes the settings of the page before it, that the text starts at the top left of its rectangle, and that `DISPLAYTIME` is in thousandths of a second come from the game's own files. The unit of
+  `FADESPEED` is not known (the game's files have 100 only), and `rez\pre_mission.txt` comes from a released mod.
+
+- Not tried in the game: a screen that the Screens page changed, and which text size and plate the game has for each screen.
+
 - Not tried in the game: a file in the long form that StarDraft wrote. It follows aise's source and the files of released mods.
 
 - Tried in the game (1.23.10.13515, Samase 0.10.28): a mod with a classic units.dat, and one with the whole extended set (SCR-32), play with their new values. An extended
   file that StarDraft makes has minor version 10.
 - Tried in the game: a mod with a changed button set and a changed requirement list, both written by StarDraft, starts and plays with a map. Not
   looked at there: the changed buttons on a selected unit.
+- Not tried in the game: a changed or a new wireframe. Not known: how the game colors a wireframe of four shades by its health (the preview uses one color for the four), what
+  the last cell of the set Single is for, and whether the game reads group and transport wireframes above its own 131 and 106.
 - Tried in the game: aise's print, bank and deaths commands (a bank value kept over three games), mtl's lighting and a map's units.dat, and
   a changed iscript.txt. The other commands and settings follow the plugins' sources and were not tried one by one.
 - Tried in the game: a map made here with a unit 261 whose flingy, sprite and image are new entries and whose art is `anim\main_999.anim`, started

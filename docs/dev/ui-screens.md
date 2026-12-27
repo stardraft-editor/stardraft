@@ -82,14 +82,19 @@ The bit is the one of 1.16.1's dialogs that the same controls have (nearly alway
 - `FLC`: `.webm`. A button has its animations twice, without and with `RC_FLC_HD`. `rez\flc.json` gives `[x, y, width, height]` for
   each HD one, by its name; the size is that of the file / 4, so the unit is the screen's. That `x, y` are from the button's corner,
   and that they replace the control's own `rect`, is a **guess**.
+  Their transparent parts are in a second video stream (the BlockAdditions of the .webm).
 - A menu's background is not in the file (except for the campaign screens): the code takes `glue\pal<xx>\backgnd.dds`. The names
   show `palmm` for the main menu, `palnl` for most menus, `palrt`, `palrz`, `palrp` for the briefing rooms (**guess**). The same
-  folder has `tfont.pcx` (text colors), `dlg.dds.grp` (the art of the controls) and `popopup.dds` (popups of 360 x 200).
+  folder has `tfont.pcx` (text colors) and `dlg.dds.grp` (the art of the controls).
+- The popups of 360 x 200 have their plate as a picture whose frames fit the controls: `palnl\popopup.dds` one button (`gluPOk`), `pdpopup.dds` two
+  (`gluPOkCancel`), `pepopup.dds` two and a text box (`gluPEdit`), and `palmm\retail_ex.dds` the two titles of `gluGameMode`.
 - `dlg.dds.grp` has 148 pictures. By their look: 0 to 2 the button, 6 to 10 the radio button, 11 to 15 the checkbox, 16 to 27 the
   arrows, then frames of boxes and lists. Which state is which, and how a wide button is put together, is open.
 - In a match: `game\consoles\<race>\` has the console, `dlg.dds.grp` and `cmdbtns.dds.grp` (the frames of the command buttons). The
   menus of a match have the 9 pictures of `dlgs\tile.dds.grp` as their window (**guess**).
 - Fonts: SD has `SD\font\font8.fnt` to `font50.fnt`; HD has `.ttf` files in `font\`. Which font a size flag gives is open.
+
+- The HD console of a match is three pictures: the left one starts at x = -106.5, the right one ends at 746.5, the middle one starts near 135, and all end at 480.
 
 ## Texts
 

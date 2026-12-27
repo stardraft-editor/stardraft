@@ -94,12 +94,13 @@ enum TextFlags : unsigned {
     kBottom = 64,         // at the bottom of the box (one line only)
     kPrefix = 128,        // "&" marks an access key: the letter after it is underlined, and the "&" is not drawn
     kPrefixHidden = 256,  // the "&" is not drawn and no letter is underlined (else "&" is text)
+    kAsIs = 512,          // the user's or the game's text: never the program's translation of it (measureBox too)
 };
 
 enum class LineStyle { Solid, Dash, Dot };
 
 // A font by what it is for; the canvas makes it and keeps it.
-enum class Face { Ui, Mono, Glyphs /*the icon glyph font (Segoe MDL2 Assets on Windows)*/ };
+enum class Face { Ui, Mono, Glyphs /*the icon glyph font (Segoe MDL2 Assets on Windows)*/, Game /*the game's own, once the program has it; until then Ui*/ };
 // The smallest text of the program, at 100 % (a FontDesc's px: 15 is the UI's own size). A font that asks for less gets this.
 constexpr int kMinTextPx = 14;
 

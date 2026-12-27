@@ -115,6 +115,9 @@ private:
     std::map<std::string, std::pair<size_t, size_t>> at_;  // a text's place in the file
 };
 
+// rez\flc.json: where HD shows each animation, by its name in small letters, from the corner of its button and in the screen's units.
+bool uiAnimationPlaces(const Bytes& file, std::map<std::string, UiRect>& out, std::string& error);
+
 // The screens that mods change most, the most used first.
 struct UiScreenName {
     const char* file;   // the name for a mod, "rez\\gluMain.ui.json"; the game's is SD\ and that, and in each language's folder

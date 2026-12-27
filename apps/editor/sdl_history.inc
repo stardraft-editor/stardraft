@@ -50,6 +50,13 @@ void sdlUndoSteps(bool redo, size_t steps) {
         if (modPageUndo(redo, steps)) setMessage(historyMessage(redo, steps, name)), gSdlModPage.invalidate();
         return;
     }
+    if (gWorkspace == Workspace::Screens) {  // the Screens page of a mod (core/views_mod_screens.inc)
+        if (!gSdlModScreens.commit()) return;
+        const std::wstring name = steps == 1 ? workspaceNextStep(redo) : std::wstring();
+        if (modScreensUndo(redo, steps)) setMessage(historyMessage(redo, steps, name));
+        gSdlModScreens.invalidate();
+        return;
+    }
     if (gWorkspace == Workspace::Files && mediaUndoFirst(redo)) {  // the music tracks' and dot images' steps (core/media_model.inc)
         for (size_t k = 0; k < steps && mediaUndoFirst(redo); ++k) mediaUndo(redo);
         gFilesPage.invalidate();
@@ -75,6 +82,9 @@ void sdlUndoSteps(bool redo, size_t steps) {
 // Edit > Undo history: the list of the steps, under the top bar's Undo icon. A pick goes to that step.
 void sdlShowUndoHistory() {
     if (gWorkspace == Workspace::Data) sdlDataCommitEdit();  // (a value being typed is a step of its own first)
+    else if (gWorkspace == Workspace::Screens) {
+        if (!gSdlModScreens.commit()) return;
+    }
     else if (gState.ed && gState.ed->isOpen()) {
         if (gState.ed->inStroke()) return setMessage(L"Release the mouse button to undo or redo");
         if (gWorkspace != Workspace::Triggers) typingFlush();
