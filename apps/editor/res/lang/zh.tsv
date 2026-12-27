@@ -6114,7 +6114,7 @@ Which player…	哪个玩家…
 Item number…	项目编号…
 list	列表
 constant	常量
-flag	是/否
+flag	标记
 New local variable	新建局部变量
 Use only letters, digits and _ in a variable's name	变量名只能使用字母、数字和 _
 Save as new map	另存为新地图

@@ -105,7 +105,7 @@ The project goes into the new folder 	Проект будет в новой па
 \\ in the location above:\r\n\r\n	\\ в указанном выше месте:\r\n\r\n
 \r\nOn the first build, StarDraft 2 downloads euddraft from GitHub into its own folder.\r\nStarDraft does not change other copies on this computer. A map that you open\r\nstays a regular map. Only a project can be built.	\r\nПри первой сборке StarDraft 2 загружает euddraft с GitHub в свою папку.\r\nStarDraft 2 не меняет другие копии на этом компьютере. Карта, которую вы открываете,\r\nостаётся обычной картой. Собрать можно только проект.
 Name	Имя
-Location	Расположение
+Location	Место
 Browse…	Обзор…
 Output file	Выходной файл
 <name>_EUD.scx in the project folder	<name>_EUD.scx в папке проекта
@@ -6114,7 +6114,7 @@ Which player…	Какой игрок…
 Item number…	Номер элемента…
 list	список
 constant	константа
-flag	да или нет
+flag	флаг
 New local variable	Новая локальная переменная
 Use only letters, digits and _ in a variable's name	В имени переменной используйте только буквы, цифры и _
 Save as new map	Сохранить как новую карту

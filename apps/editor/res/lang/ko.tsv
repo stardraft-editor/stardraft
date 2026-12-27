@@ -6129,7 +6129,7 @@ Which player…	어느 플레이어…
 Item number…	항목 번호…
 list	목록
 constant	상수
-flag	예/아니요
+flag	플래그
 New local variable	새 지역 변수
 Use only letters, digits and _ in a variable's name	변수 이름에는 문자, 숫자, _만 사용하세요
 Save as new map	새 맵으로 저장
