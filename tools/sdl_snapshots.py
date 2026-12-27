@@ -7348,7 +7348,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "mod-choices-list": check_rows(r'"Easy" 5 .*0 to undo'), "mod-choices-place": check_rows(r'"Easy" 5 .*0 to undo'),
           "mod-available": check_rows(r'availability\.ini: Players 1-2 1 \|\| upgrade5 = 0,1; .*2 to undo, 0 to redo'),
           "mod-campaign-drag": check_list(r'own list of 4.*list line 3 .*selected "DUNES OF SHAKURAS"'),
-          "mod-campaign-remove": check_list(r'own list of 3'), "mod-campaign-again": check_list(r'own list of 4.*list line \d+ race 2; selected "ESCAPE FROM AIUR"'),
+          "mod-campaign-remove": check_list(r'own list of 3'), "mod-campaign-again": check_list(r'own list of 4.*list line \d+ race 1; selected "ESCAPE FROM AIUR"'),
           "mod-campaign-add": check_list(r'1 maps and 1 texts of the mod; own list of 5.*selected "MY FIRST MISSION" .*\(mod\), 1 pages .*map picture 512 x 512'),
           "mod-campaign-instead": check_list(r'1 maps and 1 texts of the mod; own list of 79; list line \d+ race 1; selected "MY FIRST MISSION"'),
           "mod-campaign-own": check_list(r'own list of \d+; list line 2 race 1; selected "BOOT CAMP"'),

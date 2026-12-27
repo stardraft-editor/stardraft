@@ -105,9 +105,13 @@ bool modCampaignList() {
             if (s.folder == folder && s.rev == rev && s.selected >= 0 && s.selected < int(s.missions.size())) {
                 const auto same = [now = s.missions[size_t(s.selected)]](const auto& m) { return m.map == now.map && m.texts == now.texts && m.kind == now.kind && m.cinematic == now.cinematic; };
                 auto it = std::find_if(l.begin(), l.end(), same);
-                if (const auto want = std::exchange(s.wanted, {}); want.line >= 0) {  // (a mission that was added)
-                    const auto added = std::find_if(l.begin(), l.end(), [&](const auto& m) { return m.at.line == want.line && m.at.text == want.text; });
-                    if (added != l.end()) it = added, s.selected = int(added - l.begin()), s.reveal = true;
+                if (s.wanted.line >= 0) {  // (a mission that was added: a text being typed for the one before it goes into its file first)
+                    const auto added = std::find_if(l.begin(), l.end(), [want = s.wanted](const auto& m) { return m.at.line == want.line && m.at.text == want.text; });
+                    const bool typed = added != l.end() && added != it && !sdlModCampaignCommit();
+                    if (s.rev == rev) {  // (else the text was written: the next list shows the new mission)
+                        s.wanted = {};
+                        if (added != l.end() && !typed) it = added, s.selected = int(added - l.begin()), s.reveal = true;
+                    }
                 }
                 if (it == l.end()) sdlModCampaignCommit();
                 else if (!s.reveal && (s.selected >= int(l.size()) || !same(l[size_t(s.selected)]))) s.selected = int(it - l.begin());
@@ -562,7 +566,7 @@ private:
         std::string name;
         const fs::path folder = gModCampaign.folder;
         if (gModCampaign.waits || !commit()) return;
-        Mission instead;
+        std::optional<Mission> instead;
         if (!stardraft::campaignRoom(gModCampaign.missions)) {  // (the game has a fixed number of missions: the new one takes the place of one)
             const std::vector<Mission> missions = gModCampaign.missions;
             std::vector<ListPickItem> items;
@@ -570,15 +574,15 @@ private:
                 const Mission& m = missions[i];
                 if (!stardraft::campaignCanReplace(missions, m)) continue;
                 const std::wstring number = modMissionLabel(m), called = m.name.empty() ? number : m.kind == Mission::Kind::Mission ? number + L"  " + widen(m.name) : widen(m.name);
-                items.push_back({called, tr(widen(stardraft::campaignTitle(m.campaign))), std::to_string(i), {}, -1, m.modMap || m.modTexts || m.modChoices ? tr(L"changed") : L""});
+                items.push_back({called, tr(widen(stardraft::campaignTitle(m.campaign))), std::to_string(i), {}, -1, m.modFiles ? tr(L"changed") : L""});
             }
             std::string to;
-            if (!modSettingPick(*this, at, tr(L"Replace mission"), items, to, to) || to.empty() || gModCampaign.folder != folder) return;
+            if (!modSettingPick(*this, at, tr(L"Replace mission (its map stays in Files)"), items, to, to) || to.empty() || gModCampaign.folder != folder) return;
             instead = missions[size_t(std::atoi(to.c_str()))];
         }
         if (!modChoiceAsk(*this, at, tr(L"Mission name"), name) || name.empty() || gModCampaign.folder != folder) return;
         ListLine added;
-        if (changeLines([&](const Files& f, std::string& e) { return stardraft::campaignAddMission(shellState().data, f, gModCampaign.missions, campaign, name, after, added, e, instead.at.line >= 0 ? &instead : nullptr); })) gModCampaign.wanted = added;
+        if (changeLines([&](const Files& f, std::string& e) { return stardraft::campaignAddMission(shellState().data, f, gModCampaign.missions, campaign, name, after, added, e, instead ? &*instead : nullptr); })) gModCampaign.wanted = added;
     }
     void listMission() {
         const Mission* m = modCampaignSelected();

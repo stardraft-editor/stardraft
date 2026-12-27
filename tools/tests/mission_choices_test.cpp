@@ -38,6 +38,10 @@ int main(int argc, char** argv) {
     check(m.remove(0, err) && m.choices().size() == 3 && m.choices()[0].choice == 1 && m.choices()[0].name == "Hard" && m.choices()[1].choice == 2 && text(m).find("# hard") != std::string::npos, "a removed choice: the numbers go down", text(m));
     check(m.addEffect(0, to, err) && m.choices()[0].effects.size() == 1 && m.removeEffect(0, 0, err) && m.choices()[0].effects.empty(), "a line added and removed");
     check(m.read(MissionChoices::start("Level:", {"A", "B"}, 214, 6), err) && m.choices().size() == 3 && m.choices()[2].effects[0].value == 2, "a new file");
+    const auto starts = [&](const std::string& was, const std::string& now) { return m.read(bytes(was), err) && m.addStart("Level:", {"A"}, 214, 6, err) && text(m) == now; };
+    check(starts("# mine\n[control:-701]\nname = Mine:\n", "# mine\n[control:-701]\nname = Mine:\n\n[control:-700 choice:1]\nname = A\ndeaths 214 6 = 1\n"), "the first choices keep the label that is there, and the line ends", text(m));
+    check(starts("# mine", "# mine\r\n\r\n[control:-701]\r\nname = Level:\r\n\r\n[control:-700 choice:1]\r\nname = A\r\ndeaths 214 6 = 1\r\n"), "after a file with no last line end", text(m));
+    check(m.add(-700, "B", -1, err) && m.move(1, 2, err), "and the new ones move", err);
     // Rows and choices as blocks: several at once, to another choice, and the numbers of the choices that move.
     const std::string blocks = "[control:-701]\nname = L\n\n# one\n[control:-700 choice:1] # easy\nname = A\ndeaths 1 1 = 1 # a\n# between\ndeaths 2 1 = 1\nodd 3\n\n[control:-700 choice:2]\nname = B\n\n[control:-700 choice:3]\nname = C\ndeaths 4 1 = 1";
     check(m.read(bytes(blocks), err) && m.rows(1, {0, 2}) == std::vector<std::string>{"deaths 1 1 = 1 # a", "odd 3"}, "rows as they are in the file");

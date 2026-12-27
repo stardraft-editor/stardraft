@@ -240,8 +240,24 @@ bool readList(const std::vector<std::string>& lines, std::vector<ListLine>& out,
     }
     return true;
 }
-// A change of the list's lines, which must read after it. `at`: a line that must be there as it was read (nullptr: none).
-bool changeLines(const ModFolderFiles& files, const CampaignListLine* at, const std::function<bool(std::vector<std::string>&, std::vector<ListLine>&, std::string&)>& f, std::string& error) {
+// The missions that left the list: their lines, as comments ("# map = 60, 2, terran").
+constexpr const char* kLeft = "# ";
+std::vector<ListLine> leftLines(const std::vector<std::string>& lines) {
+    std::vector<std::string> as(lines.size());
+    for (size_t i = 0; i < lines.size(); ++i) {
+        const std::string l = trimmed(lines[i]);
+        std::vector<ListLine> one;
+        std::string none;
+        if (!l.empty() && l.front() == '[') as[i] = l;
+        else if (l.rfind(kLeft, 0) == 0 && readList({"[terran]", l.substr(2)}, one, none) && one.size() == 1 && !one[0].cinematic) as[i] = l.substr(2);
+    }
+    std::vector<ListLine> out;
+    std::string none;
+    return readList(as, out, none) ? out : std::vector<ListLine>{};
+}
+// A change of the list's lines, which must read after it. `at`: a line that must be there as it was read (nullptr: none). `into`: the file goes
+// there, and nothing is written.
+bool changeLines(const ModFolderFiles& files, const CampaignListLine* at, const std::function<bool(std::vector<std::string>&, std::vector<ListLine>&, std::string&)>& f, std::string& error, Bytes* into = nullptr) {
     Bytes b;
     bool mod = false;
     std::vector<ListLine> list, after;
@@ -254,6 +270,7 @@ bool changeLines(const ModFolderFiles& files, const CampaignListLine* at, const 
         if (i) out.push_back('\n');
         out.insert(out.end(), lines[i].begin(), lines[i].end());
     }
+    if (into) return *into = std::move(out), true;
     return files.write(campaignListFile, out, error);
 }
 bool changeList(const ModFolderFiles& files, CampaignListLine& at, const std::function<bool(std::vector<std::string>&, std::vector<ListLine>&, std::string&)>& f, std::string& error) {
@@ -327,21 +344,26 @@ bool campaignListCreate(const ModFolderFiles& files, std::string& error) {
 }
 bool campaignListRemove(const ModFolderFiles& files, const CampaignListLine& at, std::string& error) {
     return changeLines(files, &at, [&](std::vector<std::string>& lines, std::vector<ListLine>& list, std::string& e) {
-        if (listAt(list, at.line) < 0) return e = "This mission is not in the list", false;
-        return lines.erase(lines.begin() + at.line), true;
+        const int i = listAt(list, at.line);
+        if (i < 0) return e = "This mission is not in the list", false;
+        if (list[size_t(i)].cinematic) lines.erase(lines.begin() + at.line);
+        else lines[size_t(at.line)] = kLeft + lines[size_t(at.line)];
+        return true;
     }, error);
 }
 bool campaignListClear(const ModFolderFiles& files, int campaign, std::string& error) {
     return changeLines(files, nullptr, [&](std::vector<std::string>& lines, std::vector<ListLine>& list, std::string&) {
-        std::set<int> gone;
-        for (const ListLine& l : list)
-            if (l.campaign == campaign) gone.insert(l.line);
-        for (auto it = gone.rbegin(); it != gone.rend(); ++it) lines.erase(lines.begin() + *it);
+        for (auto l = list.rbegin(); l != list.rend(); ++l) {
+            if (l->campaign != campaign) continue;
+            if (l->cinematic) lines.erase(lines.begin() + l->line);
+            else lines[size_t(l->line)] = kLeft + lines[size_t(l->line)];
+        }
         return true;
     }, error);
 }
-bool campaignListInsert(const ModFolderFiles& files, const CampaignListEntry& entry, const CampaignListLine& after, CampaignListLine& added, std::string& error,
-                        const CampaignListLine* gone) {
+namespace {
+// (campaignListInsert; `gone`: this line leaves the list. `into`: the file, which is not written then.)
+bool insertLine(const ModFolderFiles& files, const CampaignListEntry& entry, const CampaignListLine& after, CampaignListLine& added, std::string& error, const CampaignListLine* gone, Bytes* into) {
     if (entry.campaign < 0 || entry.campaign >= kCampaigns || entry.race < 0 || entry.race > 2 || entry.id < 1 || entry.id > 65535) return error = "This mission cannot be in the list", false;
     CampaignListLine now;
     const bool ok = changeLines(files, after.line >= 0 ? &after : nullptr, [&](std::vector<std::string>& lines, std::vector<ListLine>& list, std::string& e) {
@@ -367,12 +389,32 @@ bool campaignListInsert(const ModFolderFiles& files, const CampaignListEntry& en
         if (at + 1 == int(lines.size())) lines[size_t(at)] = trimmed(lines[size_t(at)]).empty() ? lines[size_t(at)] : lines[size_t(at)] + (lines[size_t(at)].ends_with('\r') ? "" : end), lines.push_back("");
         lines.insert(lines.begin() + at + 1, "map = " + std::to_string(entry.menuText) + ", " + std::to_string(entry.id) + ", " + kRaces[entry.race] + end);
         now = {at + 1, trimmed(lines[size_t(at) + 1])};
-        if (!gone) return true;
-        const int out = gone->line + (gone->line > at);
-        return lines.erase(lines.begin() + out), now.line -= out < now.line, true;
-    }, error);
+        // (what is left of the mission that had the number)
+        std::set<int> out;
+        if (gone) out.insert(gone->line + (gone->line > at));
+        for (const ListLine& l : leftLines(lines))
+            if (l.map == entry.id) out.insert(l.line);
+        for (auto l = out.rbegin(); l != out.rend(); ++l) lines.erase(lines.begin() + *l), now.line -= *l < now.line;
+        return true;
+    }, error, into);
     if (ok) added = now;
     return ok;
+}
+bool menuTextFile(const ModFolderFiles& files, int number, const std::string& text, LanguageChange& out, std::string& error) {
+    if (number < 1 || number > int(menuKeys().size())) return error = "The game has no name with this number", false;
+    if (trimmed(text).empty()) return error = "Type a name", false;
+    out.name = campaignPlace(files, kMenuFile);
+    Bytes b;
+    bool mod = false;
+    UiTexts texts;
+    if (files.has(out.name) && (!files.read(out.name, b, mod, error) || !texts.read(b, error))) return false;
+    texts.set(menuKeys()[size_t(number) - 1], text);
+    if (!texts.write(b, error)) return false;
+    return out.bytes = std::move(b), true;
+}
+}  // namespace
+bool campaignListInsert(const ModFolderFiles& files, const CampaignListEntry& entry, const CampaignListLine& after, CampaignListLine& added, std::string& error) {
+    return insertLine(files, entry, after, added, error, nullptr, nullptr);
 }
 
 std::string campaignMenuText(const GameData& game, const ModFolderFiles& files, int number) {
@@ -389,21 +431,18 @@ std::string campaignMenuText(const GameData& game, const ModFolderFiles& files, 
     return t ? *t : std::string();
 }
 bool campaignSetMenuText(const ModFolderFiles& files, int number, const std::string& text, std::string& error) {
-    if (number < 1 || number > int(menuKeys().size())) return error = "The game has no name with this number", false;
-    if (trimmed(text).empty()) return error = "Type a name", false;
-    const std::string place = campaignPlace(files, kMenuFile);
-    Bytes b;
-    bool mod = false;
-    UiTexts texts;
-    if (files.has(place) && (!files.read(place, b, mod, error) || !texts.read(b, error))) return false;
-    texts.set(menuKeys()[size_t(number) - 1], text);
-    return texts.write(b, error) && files.write(place, b, error);
+    LanguageChange to;
+    return menuTextFile(files, number, text, to, error) && files.write(to.name, *to.bytes, error);
 }
 int campaignFreeMenuText(const std::vector<CampaignMission>& missions) {
     static_assert(kCampaignMenuTexts == 87);
     std::set<int> used, game;
     for (const CampaignMission& m : missions)
         if (m.at.line >= 0) used.insert(m.menuText);
+    // (a mission that left the list keeps its name, as long as another one is free)
+    std::set<int> kept = used;
+    for (const CampaignMission& m : missions) kept.insert(m.menuText);
+    if (kept.size() < menuKeys().size()) used = std::move(kept);
     for (int c = 0; c < kCampaigns; ++c)
         for (const GameListLine& l : gameList(c)) game.insert(std::abs(l.name));
     for (const bool spare : {true, false})  // (first the names that the game's own list has not: a mission taken out keeps its name)
@@ -443,7 +482,7 @@ std::vector<CampaignMission> campaignMissions(const GameData& game, const ModFol
     }
     const MapdataPlace place = mapdataPlace(dat);
     const std::vector<std::string> folders = files.strings("arr\\mapdata.tbl");
-    std::string last;
+    const std::vector<std::string> languages = modLanguages(files);
     const auto texts = [&](CampaignMission& m) {
         // (a mission can have a text of its own beside its map: a released mod has one where missions share a text)
         const std::string own = m.map.empty() ? "" : m.map.substr(0, m.map.size() - std::string(kScenario).size()) + "\\rez\\pre_mission.txt";
@@ -453,6 +492,9 @@ std::vector<CampaignMission> campaignMissions(const GameData& game, const ModFol
             for (CampaignStory& s : m.stories) s.before = own, s.old = true;
         for (const CampaignStory& s : m.stories) m.modTexts |= s.mod;
         if (!m.stories.empty()) m.pages = storyPages(m.stories[0].bytes);
+        const std::string folder = m.map.empty() ? m.map : m.map.substr(0, m.map.size() - std::string(kScenario).size());
+        m.modFiles = m.modTexts || (!folder.empty() && folderThere(files, folder)) ||
+                     std::any_of(m.stories.begin(), m.stories.end(), [&](const CampaignStory& s) { return std::any_of(languages.begin(), languages.end(), [&](const std::string& l) { return files.has(languageFile(l, s.name)); }); });
         if (m.pages.empty() || m.kind == CampaignMission::Kind::Epilogue) return;
         m.name = m.pages.back().substr(0, m.pages.back().find('\n'));
         if (m.name.size() > 1 && m.name.front() == '"' && m.name.back() == '"') m.name = m.name.substr(1, m.name.size() - 2);
@@ -524,15 +566,20 @@ std::vector<CampaignMission> campaignMissions(const GameData& game, const ModFol
         if (m.campaign != campaign) campaign = m.campaign, number = 0;
         if (m.kind != CampaignMission::Kind::Cinematic) m.kind = CampaignMission::Kind::Mission, m.number = std::to_string(++number);
     }
+    const std::vector<ListLine> left = leftLines(lines);
     for (const CampaignMission& m : out)
         if (!used.count(&m)) {
             ordered.push_back(m);
-            if (m.campaign < kCampaigns) ordered.back().home = m.campaign, ordered.back().campaign = kCampaigns;
+            CampaignMission& to = ordered.back();
+            if (m.campaign < kCampaigns) to.home = m.campaign, to.campaign = kCampaigns;
+            for (const ListLine& l : left)
+                if (m.id && l.map == m.id) to.home = l.campaign, to.menuText = l.name;
         }
     return ordered;
 }
 
-bool campaignSetFolder(const ModFolderFiles& files, int id, const std::string& folder, std::string& error) {
+namespace {
+bool folderFiles(const ModFolderFiles& files, int id, const std::string& folder, std::vector<LanguageChange>& to, std::string& error) {
     Bytes dat, tbl;
     bool mod = false;
     if (!files.read("arr\\mapdata.dat", dat, mod, error) || !files.read("arr\\mapdata.tbl", tbl, mod, error)) return false;
@@ -552,7 +599,13 @@ bool campaignSetFolder(const ModFolderFiles& files, int id, const std::string& f
     out.insert(out.end(), folder.begin(), folder.end()), out.push_back(0);
     if (parseTbl(out).strings.back() != folder) return error = "arr\\mapdata.tbl is damaged", false;
     for (size_t k = 0; k < place.width; ++k) dat[place.at + size_t(id) * place.width + k] = uint8_t((n + 1) >> (8 * k));
-    return files.write("arr\\mapdata.tbl", out, error) && files.write("arr\\mapdata.dat", dat, error);
+    to.push_back({"arr\\mapdata.tbl", std::move(out)}), to.push_back({"arr\\mapdata.dat", std::move(dat)});
+    return true;
+}
+}  // namespace
+bool campaignSetFolder(const ModFolderFiles& files, int id, const std::string& folder, std::string& error) {
+    std::vector<LanguageChange> to;
+    return folderFiles(files, id, folder, to, error) && putTogether(files, to, true, error);
 }
 
 namespace {
@@ -579,9 +632,12 @@ Bytes firstStory(const GameData& game, int campaign, const std::string& name) {
 
 }  // namespace
 
-bool campaignRoom(const std::vector<CampaignMission>& missions) { return std::any_of(missions.begin(), missions.end(), freeMission); }
+bool campaignRoom(const std::vector<CampaignMission>& missions) {
+    return std::any_of(missions.begin(), missions.end(), [](const auto& m) { return freeMission(m) && !m.modFiles; });
+}
 // (a number that is in the list twice stays in use)
 bool campaignCanReplace(const std::vector<CampaignMission>& missions, const CampaignMission& m) {
+    if (freeMission(m) && !m.map.empty()) return true;
     return m.at.line >= 0 && m.id > 0 && m.kind != CampaignMission::Kind::Cinematic && std::count_if(missions.begin(), missions.end(), [&](const auto& o) { return o.at.line >= 0 && o.kind != CampaignMission::Kind::Cinematic && o.id == m.id; }) == 1;
 }
 bool campaignAddMission(const GameData& game, const ModFolderFiles& files, const std::vector<CampaignMission>& listed, int campaign, const std::string& name,
@@ -591,7 +647,7 @@ bool campaignAddMission(const GameData& game, const ModFolderFiles& files, const
     if (instead) {
         const auto it = std::find_if(missions.begin(), missions.end(), [&](const auto& m) { return m.at.line == instead->at.line && m.id == instead->id; });
         if (it == missions.end() || !campaignCanReplace(listed, *it)) return error = "This mission is not in the list", false;
-        gone = it->at, it->at = {}, it->campaign = kCampaigns;
+        gone = it->at, it->at = {}, it->campaign = kCampaigns, it->menuText = 0;
     }
     if (campaign < 0 || campaign >= kCampaigns) return error = "There is no such campaign", false;
     if (trimmed(name).empty() || name.find_first_of("\r\n\"") != std::string::npos) return error = "Type a name without quotation marks", false;
@@ -603,58 +659,78 @@ bool campaignAddMission(const GameData& game, const ModFolderFiles& files, const
         return m.gameMap && !folderThere(files, folderOf(m.map)) &&
                std::none_of(missions.begin(), missions.end(), [&](const auto& o) { return o.id && o.id != m.id && lowerName(o.map) == lowerName(m.map); });
     };
-    // (in any language: `missions` can be the list of one)
-    const std::vector<std::string> languages = modLanguages(files);
-    const auto ownTexts = [&](const CampaignMission& m) {
-        return m.modTexts || std::any_of(m.stories.begin(), m.stories.end(), [&](const CampaignStory& s) {
-                   return files.has(s.name) || std::any_of(languages.begin(), languages.end(), [&](const std::string& l) { return files.has(languageFile(l, s.name)); });
-               });
-    };
     const CampaignMission* best = nullptr;
     int most = -1;
     for (const CampaignMission& m : missions) {
-        if (!freeMission(m) || (instead && m.id != instead->id)) continue;
-        const int score = (shared(m) ? 0 : 4) + (ownTexts(m) ? 0 : 2) + (folderFree(m) ? 1 : 0);
+        if (!freeMission(m) || (instead ? m.id != instead->id : m.modFiles)) continue;
+        const int score = (shared(m) ? 0 : 2) + (folderFree(m) ? 1 : 0);
         if (score > most) best = &m, most = score;
     }
-    if (!best) return error = "All mission numbers are in the list. Remove a mission first.", false;
+    if (!best) return error = "All mission numbers are in use. Select the mission to replace.", false;
     const int menu = campaignFreeMenuText(missions);
     if (!menu) return error = "All names of the menu are in the list. Remove a mission first.", false;
-    const bool ownText = !shared(*best) && !ownTexts(*best) && !best->stories.empty();
+    const bool ownText = !shared(*best) && !best->modFiles && !best->stories.empty();
     std::string folder = folderOf(best->map);
     const bool moved = !folderFree(*best) || !ownText;  // (a text beside the map needs a folder that no other mission has)
     if (moved) {
         for (int k = 1; k == 1 || folderThere(files, folder); ++k)
             folder = std::string("campaign\\custom\\mission") + (k < 10 ? "0" : "") + std::to_string(k);
     }
-    // The files first, the list last: when one cannot be written, the game shows what it did.
+    // All files together, the list last.
+    std::vector<LanguageChange> to;
     Chk chk;
     const Bytes text = firstStory(game, campaign, name);
     if (!createNewScenario(chk, game, 128, 128, 0, 2 /* Badlands dirt */, error)) return false;
-    if (!files.write(folder + kScenario, chk.serialize(), error)) return false;
-    if (ownText) {
-        for (const CampaignStory& s : best->stories)
-            if (!files.write(campaignPlace(files, s.name), text, error)) return false;
-    } else if (!files.write(folder + "\\rez\\pre_mission.txt", text, error)) {
-        return false;
-    }
-    if (moved && !campaignSetFolder(files, best->id, folder, error)) return false;
-    if (!campaignSetMenuText(files, menu, name, error)) return false;
-    return campaignListInsert(files, {campaign, best->id, menu, kRaceOf[campaign]}, after, added, error, instead ? &gone : nullptr);
+    to.push_back({folder + kScenario, chk.serialize()});
+    if (ownText)
+        for (const CampaignStory& s : best->stories) to.push_back({campaignPlace(files, s.name), text});
+    else to.push_back({folder + "\\rez\\pre_mission.txt", text});
+    if (moved && !folderFiles(files, best->id, folder, to, error)) return false;
+    LanguageChange names;
+    Bytes list;
+    CampaignListLine line;
+    if (!menuTextFile(files, menu, name, names, error) || !insertLine(files, {campaign, best->id, menu, kRaceOf[campaign]}, after, line, error, gone.line >= 0 ? &gone : nullptr, &list)) return false;
+    to.push_back(std::move(names)), to.push_back({campaignListFile, std::move(list)});
+    return putTogether(files, to, true, error) && (added = line, true);
 }
 bool campaignListAgain(const ModFolderFiles& files, const std::vector<CampaignMission>& missions, const CampaignMission& m, int campaign, const CampaignListLine& after,
                        CampaignListLine& added, std::string& error) {
     if (!freeMission(m) || campaign < 0 || campaign >= kCampaigns) return error = "This mission is in the list", false;
+    const auto taken = [&](int number) { return std::any_of(missions.begin(), missions.end(), [&](const auto& o) { return o.at.line >= 0 && o.menuText == number; }); };
+    // Where it was, when its line is there as a comment.
+    if (m.menuText && !taken(m.menuText)) {
+        CampaignListLine line;
+        bool there = false;
+        const bool ok = changeLines(files, nullptr, [&](std::vector<std::string>& lines, std::vector<ListLine>&, std::string&) {
+            for (const ListLine& l : leftLines(lines)) {
+                if (l.map != m.id) continue;
+                std::string& t = lines[size_t(l.line)];
+                const size_t mark = t.find(kLeft);
+                t.erase(mark, 2), line = {l.line, trimmed(t)}, there = true;
+                break;
+            }
+            return there;
+        }, error);
+        if (ok) return added = line, true;
+        if (there) return false;
+        error.clear();
+    }
     // (the name that the game has for it, when no other mission took it)
     int menu = 0;
     for (int c = 0; c < kCampaigns; ++c)
         for (const GameListLine& l : gameList(c))
             if (l.value < kCine && l.map == m.id && l.name != kNoName) menu = std::abs(l.name);
-    if (!menu || std::any_of(missions.begin(), missions.end(), [&](const auto& o) { return o.at.line >= 0 && o.menuText == menu; })) {
+    std::vector<LanguageChange> to;
+    if (!menu || taken(menu)) {
         if (!(menu = campaignFreeMenuText(missions))) return error = "All names of the menu are in the list. Remove a mission first.", false;
-        if (!campaignSetMenuText(files, menu, m.name.empty() ? "Mission " + std::to_string(m.id) : m.name, error)) return false;
+        to.emplace_back();
+        if (!menuTextFile(files, menu, m.name.empty() ? "Mission " + std::to_string(m.id) : m.name, to.back(), error)) return false;
     }
-    return campaignListInsert(files, {campaign, m.id, menu, kRaceOf[campaign]}, after, added, error);
+    Bytes list;
+    CampaignListLine line;
+    if (!insertLine(files, {campaign, m.id, menu, kRaceOf[campaign]}, after, line, error, nullptr, &list)) return false;
+    to.push_back({campaignListFile, std::move(list)});
+    return putTogether(files, to, true, error) && (added = line, true);
 }
 
 bool campaignSoundFits(const std::string& name) {

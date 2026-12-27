@@ -52,6 +52,8 @@ std::optional<Bytes> ownBytes(const ModFolderFiles& files, const std::string& na
     return b;
 }
 // All files, or none: what is written already goes back.
+}  // namespace
+
 bool putTogether(const ModFolderFiles& files, const std::vector<LanguageChange>& changes, bool keepOld, std::string& error) {
     std::vector<LanguageChange> was;
     for (const LanguageChange& c : changes) {
@@ -68,6 +70,9 @@ bool putTogether(const ModFolderFiles& files, const std::vector<LanguageChange>&
     }
     return true;
 }
+
+namespace {
+
 bool plainThere(const ModFolderFiles& files, const std::string& name, std::string& error) {
     return files.has(name) || (error = "First set this file for all languages: " + name, false);
 }

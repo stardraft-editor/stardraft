@@ -81,7 +81,10 @@ public:
     bool move(size_t choice, size_t to, std::string& error);
     ChoiceEffect effect(const std::string& line) const;  // what a line is
 
-    // A file for a mission that has none: the label and `names` as choices, each with a death count of its own that the map can read.
+    // The first choices of a mission, after what the file has: the label (the one that is there stays) and `names` as choices, each with a death
+    // count of its own that the map can read.
+    bool addStart(const std::string& label, const std::vector<std::string>& names, int unit, int player, std::string& error);
+    // The same as a file of its own.
     static Bytes start(const std::string& label, const std::vector<std::string>& names, int unit, int player);
     static std::string lineOf(const ChoiceEffect& e, Format format = Format::Choices);  // (empty: not valid)
 

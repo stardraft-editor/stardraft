@@ -337,6 +337,15 @@ bool MissionChoices::remove(size_t choice, std::string& error) {
     lines_.erase(lines_.begin() + gone.line, lines_.begin() + end);
     return parse(), true;
 }
+bool MissionChoices::addStart(const std::string& label, const std::vector<std::string>& names, int unit, int player, std::string& error) {
+    const bool named = std::any_of(choices_.begin(), choices_.end(), [](const MissionChoice& c) { return c.control == kLabel; });
+    MissionChoices more;
+    if (!more.read(start(label, names, unit, player), error)) return false;
+    if (named) more.lines_.erase(more.lines_.begin(), more.lines_.begin() + more.choices_[1].line);
+    if (!lines_.empty() && !trim(lines_.back()).empty() && lines_.back() != "\r") lines_.push_back("");
+    lines_.insert(lines_.end(), more.lines_.begin(), more.lines_.end());
+    return last_ = true, parse(), true;
+}
 Bytes MissionChoices::start(const std::string& label, const std::vector<std::string>& names, int unit, int player) {
     std::string t = sectionLine(kLabel, 0) + "\r\nname = " + label + "\r\n";
     for (size_t i = 0; i < names.size(); ++i) {
