@@ -32,6 +32,8 @@ std::string loadFonts(const std::string& fontDir);
 // font), for the next loadFonts: the UI face's fonts are drawn so that the kit's UI size (15 px) has it. 0 (the
 // default): the kit's sizes as they are.
 void setUiFontHeight(int emPx);
+// The game's font (a TrueType file's bytes) for Face::Game, after loadFonts and not in a paint. False: no font could be read.
+bool setGameFont(std::vector<unsigned char> file);
 
 // The files built into the program (on Windows its RCDATA resources, so that StarDraft 2.exe is one file): for a UTF-8
 // path that has no file, its bytes (they stay valid while the program runs) and their size, or {nullptr, 0}. The

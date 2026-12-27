@@ -11,6 +11,7 @@ bool modFilePlays(const std::string& name);
 void modFilesRepaint();
 bool modFilesCommit();  // (sdl_mod_files.inc: a text being typed goes into its file)
 void modCampaignWait();  // (views_mod_campaign.inc)
+void modScreensWait();   // (views_mod_screens.inc)
 void modMapEdit(const std::string& to, const std::string& from);
 bool modMissionBusy(const fs::path& file);
 void modFilesMenu(draw::View& from, draw::Point at, const MenuModel& items, std::function<void(int)> pick);  // (sdl_mod_files.inc)
@@ -51,7 +52,7 @@ ModFilesState gModFiles;
 void modFilesWait() {
     for (auto* f : {&gModFiles.lister, &gModFiles.reader, &gModFiles.writer})
         if (f->valid()) f->wait();
-    modCampaignWait();
+    modCampaignWait(), modScreensWait();
 }
 
 std::string modFileLower(std::string s) {

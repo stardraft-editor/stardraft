@@ -50,6 +50,13 @@ void sdlUndoSteps(bool redo, size_t steps) {
         if (modPageUndo(redo, steps)) setMessage(historyMessage(redo, steps, name)), gSdlModPage.invalidate();
         return;
     }
+    if (gWorkspace == Workspace::Screens) {  // the Screens page of a mod (core/views_mod_screens.inc)
+        if (!gSdlModScreens.commit()) return;
+        const std::wstring name = steps == 1 ? workspaceNextStep(redo) : std::wstring();
+        if (modScreensUndo(redo, steps)) setMessage(historyMessage(redo, steps, name));
+        gSdlModScreens.invalidate();
+        return;
+    }
     if (gWorkspace == Workspace::Files && mediaUndoFirst(redo)) {  // the music tracks' and dot images' steps (core/media_model.inc)
         for (size_t k = 0; k < steps && mediaUndoFirst(redo); ++k) mediaUndo(redo);
         gFilesPage.invalidate();

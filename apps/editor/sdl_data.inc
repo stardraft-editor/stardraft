@@ -80,8 +80,9 @@ void sdlScriptTextLeave();    // (sdl_script_text.inc: a script's changed text)
 bool sdlScriptTextChanged();
 bool modFilesCommit();
 bool sdlModCampaignCommit();  // (sdl_mod_files.inc: a story text being typed)
+bool sdlModScreensCommit();   // (and a value of a screen's control)
 bool sdlDataCommitEdit() {
-    if (activeGameMod()) sdlModCampaignCommit(), modFilesCommit();
+    if (activeGameMod()) sdlModCampaignCommit(), modFilesCommit(), sdlModScreensCommit();
     sdlScriptTextLeave();
     sdlStringsCommit();  // (the Strings tab's editor: its text goes in too)
     if (gSdlDataTable.editing()) gSdlDataTable.commitEdit(false);  // (the Table view's text box: before the rows change)

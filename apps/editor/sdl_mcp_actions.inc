@@ -125,7 +125,7 @@ std::string mcpRunCommand(const stardraft::Json& request) {
 }
 
 constexpr const char* kMcpWorkspaces[] = {
-    "map", "data", "triggers", "assets", "project", "briefing", "files", "help", "ai_scripts",
+    "map", "data", "triggers", "assets", "project", "briefing", "files", "help", "ai_scripts", "screens",
     "properties", "players", "classic_triggers", "classic_settings",
 };
 constexpr const char* kMcpModes[] = {"terrain", "units", "doodads", "locations", "sprites", "layers", "notes"};

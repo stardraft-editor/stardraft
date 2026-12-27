@@ -1,0 +1,1589 @@
+// The Screens page of a game mod's tab (portable view, the SDL program shows it: sdl_mod_files.inc): the game's main menu, briefing
+// rooms, menus and panels as the game shows them; a control is selected, moved, resized and changed there, and each change goes
+// into the mod's files at once (rez\<name>.ui.json, and rez\RC3.json for its text). The model is stardraft/ui_screen.h, the
+// format docs/dev/ui-screens.md. A worker reads the files and the pictures.
+
+#include "stardraft/ui_screen.h"
+
+void modFilesChanged(const std::string& name);  // (views_mod_files.inc: the mod's file `name` changed)
+void modScreensFont(Bytes file);                // (sdl_mod_files.inc: the game's font, for draw::Face::Game)
+
+// The game's screens in the art of SD or HD: where a file of the screens is (the mod's first; for SD, HD's when there is no other).
+struct ModScreenArt {
+    const char* prefix;
+    double unit;  // the screen's units in a pixel
+};
+inline const std::vector<ModScreenArt>& modScreenArt(bool hd) {
+    static const std::vector<ModScreenArt> high = {{"HD2\\", 0.5}, {"", 0.25}, {"SD\\", 1}}, low = {{"SD\\", 1}, {"HD2\\", 0.5}, {"", 0.25}};
+    return hd ? high : low;
+}
+
+// A screen's files as they are now. Changes are made from it, and only when the disk still has these.
+struct ModScreenFiles {
+    fs::path folder;
+    std::string name, place, textsPlace;     // "rez\gluMain.ui.json"; where the mod has it, or gets it
+    std::shared_ptr<const Bytes> raw, rc3;   // the mod's files (null: it has none)
+    stardraft::UiScreenFile file;
+    stardraft::UiScreen screen;
+    stardraft::UiTexts texts;                // the mod's own
+    std::shared_ptr<const stardraft::UiTexts> gameTexts;
+    std::map<std::string, stardraft::UiRect> places;  // of HD's animations
+    bool old = false;                        // the mod has a version before
+    std::string error, textsError;
+
+    const std::string* text(const std::string& key) const {
+        const std::string* t = texts.find(key);
+        return t || !gameTexts ? t : gameTexts->find(key);
+    }
+};
+constexpr const char* kModScreenTexts = "rez\\RC3.json";
+// Where the mod has the screen, or gets it: the copy that the game takes first.
+std::string modScreenPlace(const stardraft::ModFolderFiles& files, const std::string& name) {
+    const std::string place = stardraft::campaignPlace(files, name);
+    return !files.has(place) && files.has("SD\\" + name) ? "SD\\" + name : place;
+}
+std::shared_ptr<const Bytes> modScreenOwn(const stardraft::ModFolderFiles& files, const std::string& place, std::string& error) {
+    Bytes b;
+    bool mod = false;
+    if (!files.has(place) || !files.read(place, b, mod, error)) return nullptr;
+    return std::make_shared<const Bytes>(std::move(b));
+}
+// (On a worker too.) `texts`: the game's, when they were read before.
+std::shared_ptr<ModScreenFiles> modScreenRead(const GameData& data, const fs::path& folder, const std::string& name, std::shared_ptr<const stardraft::UiTexts> texts) {
+    auto s = std::make_shared<ModScreenFiles>();
+    const stardraft::ModFolderFiles files(data, folder);
+    s->folder = folder, s->name = name, s->place = modScreenPlace(files, name), s->textsPlace = stardraft::campaignPlace(files, kModScreenTexts);
+    s->raw = modScreenOwn(files, s->place, s->error), s->rc3 = modScreenOwn(files, s->textsPlace, s->textsError);
+    s->old = files.hasOld(s->place);
+    Bytes b;
+    std::string none;
+    if (!texts && stardraft::campaignReadGame(data, kModScreenTexts, b, none)) {
+        auto t = std::make_shared<stardraft::UiTexts>();
+        if (t->read(b, none)) texts = t;
+    }
+    s->gameTexts = texts;
+    if (s->rc3) s->texts.read(*s->rc3, s->textsError);
+    const std::string flc = stardraft::campaignPlace(files, "rez\\flc.json");
+    if (const auto own = modScreenOwn(files, flc, none)) stardraft::uiAnimationPlaces(*own, s->places, none);
+    else if (stardraft::campaignReadGame(data, "rez\\flc.json", b, none)) stardraft::uiAnimationPlaces(b, s->places, none);
+    if (!s->raw && s->error.empty() && !stardraft::campaignReadGame(data, name, b, s->error)) return s;
+    if (s->error.empty()) s->file.read(s->raw ? *s->raw : b, s->screen, s->error);
+    return s;
+}
+
+struct ModScreenPicture {
+    std::shared_ptr<draw::Bitmap> bitmap;  // null: no such picture
+    double w = 0, h = 0;                   // in the screen's units
+    std::string from, id;                  // its file, and whose and how new it is
+    bool asked = false, stale = true;
+};
+// Reads the picture, video or picture of a set ("dlgs\tile.dds.grp#4") `name` in `out`; `was`: its id then. False: it is the same.
+bool modScreenPictureRead(const GameData& data, const fs::path& folder, const std::string& name, bool hd, const std::string& was, ModScreenPicture& out) {
+    const stardraft::ModFolderFiles files(data, folder);
+    const size_t hash = name.find('#');
+    std::string file = name.substr(0, hash);
+    const int frame = hash == std::string::npos ? 0 : std::atoi(name.c_str() + hash + 1);
+    if (modFileLower(file).ends_with(".pcx")) file.replace(file.size() - 4, 4, ".dds");
+    const auto read = [&](const ModScreenArt& art, bool mod, bool& same) {
+        const std::string f = art.prefix + file;
+        out.id = f;
+        if (mod) {
+            const fs::path at = files.file(f);
+            std::error_code ec;
+            if (at.empty() || !fs::is_regular_file(at, ec)) return false;
+            out.id += "|" + std::to_string(static_cast<long long>(fs::last_write_time(at, ec).time_since_epoch().count())) + "|" + std::to_string(fs::file_size(at, ec));
+        } else if (!data.hasFile(f)) {
+            return false;
+        }
+        if ((same = out.id == was)) return true;
+        Bytes b;
+        std::string error;
+        bool own = false;
+        if (mod ? !files.read(f, b, own, error) : !data.readFileOffThread(f, b, error)) return false;
+        stardraft::ArtPicture p;
+        if (modFileLower(f).ends_with(".webm")) {
+            stardraft::PortraitVideo v;
+            if (!stardraft::decodeWebm(b, v, error, 1, true) || v.frames.empty()) return false;
+            p.width = v.width, p.height = v.height, p.rgba = std::move(v.frames[0]);
+        } else {
+            stardraft::GameFilePicture g;
+            if (!stardraft::gameFilePicture(data, f, b, 0, frame, g, error)) return false;
+            p = std::move(g.picture);
+        }
+        if (p.empty()) return false;
+        out.from = f, out.w = p.width * art.unit, out.h = p.height * art.unit;
+        // (4 pixels for a unit are more than any window shows: half of them)
+        const int by = art.unit < 0.5 && p.width > 1 && p.height > 1 ? 2 : 1, w = p.width / by, h = p.height / by;
+        out.bitmap = std::make_shared<draw::Bitmap>(w, h);
+        for (int y = 0; y < h; ++y)
+            for (int x = 0; x < w; ++x) {
+                unsigned c[4] = {};
+                for (int k = 0; k < by * by; ++k) {
+                    const uint8_t* q = p.at(x * by + k % by, y * by + k / by);
+                    for (int n = 0; n < 3; ++n) c[n] += unsigned(q[n]) * q[3];
+                    c[3] += q[3];
+                }
+                const unsigned n = unsigned(by * by), all = n * 255;
+                out.bitmap->pixels()[size_t(y) * size_t(w) + size_t(x)] = (c[0] + all / 2) / all | ((c[1] + all / 2) / all) << 8 | ((c[2] + all / 2) / all) << 16 | ((c[3] + n / 2) / n) << 24;
+            }
+        out.bitmap->changed();
+        return true;
+    };
+    bool same = false;
+    const auto& art = modScreenArt(hd);
+    for (const bool mod : {true, false})
+        for (size_t k = 0; k < 2; ++k)
+            if (hd || k == 0)
+                if (read(art[k], mod, same)) return !same;
+    for (const bool mod : {true, false})  // (the other quality's)
+        for (size_t k = hd ? 2 : 1; k < 3; ++k)
+            if (read(art[k], mod, same)) return !same;
+    out.id = "none";
+    return was != "none";
+}
+
+struct ModScreensState {
+    fs::path folder;
+    std::string selected;                    // a screen's file: "rez\gluMain.ui.json"
+    std::shared_ptr<ModScreenFiles> now;
+    int control = 0;                         // the selected one: UiControl::key (0: none)
+    bool hd = true;
+    struct Step {                            // the mod's files after it
+        std::shared_ptr<const Bytes> raw, rc3;
+        std::wstring name;
+    };
+    std::vector<Step> steps;                 // of the screen that shows
+    size_t at = 0;
+    std::map<std::string, ModScreenPicture> pictures;  // by quality and name
+    std::shared_ptr<const stardraft::UiTexts> gameTexts;
+    uint64_t gameOf = 0;
+    int seenRev = -1, rev = 0;               // the lists of the mod's files (ModFilesState::rev) that were looked at; the changes made here
+    bool busy = false, fontAsked = false;
+    std::future<void> worker;
+    struct Copy {
+        stardraft::UiControl control;
+        std::map<std::string, std::string> texts;
+        std::string from;                    // the screen
+    };
+    std::optional<Copy> copy;
+};
+ModScreensState gModScreens;
+std::atomic<int> gModScreensTurn{0};  // counts the screens that were shown: a worker that reads pictures for one before stops
+void modScreensWait() {
+    ++gModScreensTurn;
+    if (gModScreens.worker.valid()) gModScreens.worker.wait();
+}
+
+const stardraft::UiControl* modScreenControl() {
+    const ModScreensState& s = gModScreens;
+    return s.now && s.control ? stardraft::uiFind(s.now->screen, s.control) : nullptr;
+}
+// The control of `now` that is `c` of a screen read before (its key can be another one): by its ID and content, then by its place in the list.
+int modScreenSame(const stardraft::UiScreen& was, int key, const stardraft::UiScreen& now) {
+    for (size_t i = 0; i < was.controls.size(); ++i) {
+        const stardraft::UiControl& c = was.controls[i];
+        const auto part = std::find_if(c.parts.begin(), c.parts.end(), [&](const auto& p) { return p.key == key; });
+        if (c.key != key && part == c.parts.end()) continue;
+        const stardraft::UiControl* to = nullptr;
+        for (const auto& n : now.controls)
+            if (n.id == c.id && n.content == c.content && n.type == c.type && (!to || n.rect == c.rect)) to = &n;
+        if (!to && i < now.controls.size() && now.controls[i].type == c.type) to = &now.controls[i];
+        if (!to) return 0;
+        if (part == c.parts.end()) return to->key;
+        const size_t k = size_t(part - c.parts.begin());
+        return k < to->parts.size() ? to->parts[k].key : to->key;
+    }
+    return 0;
+}
+// Another reading of the shown screen takes its place. The steps go when its files are not the ones that the steps know.
+void modScreenTake(std::shared_ptr<ModScreenFiles> f) {
+    ModScreensState& s = gModScreens;
+    const auto same = [](const auto& a, const auto& b) { return !a == !b && (!a || *a == *b); };
+    s.gameTexts = f->gameTexts;
+    if (s.now && s.now->name == f->name && s.now->place == f->place && s.now->error == f->error && same(s.now->raw, f->raw) && same(s.now->rc3, f->rc3)) {
+        s.now->old = f->old, s.now->places = std::move(f->places);
+        return;
+    }
+    s.control = s.now && s.now->name == f->name ? modScreenSame(s.now->screen, s.control, f->screen) : 0;
+    s.now = std::move(f), s.steps = {{s.now->raw, s.now->rc3, L""}}, s.at = 0;
+}
+void modScreenReadNow() {
+    ModScreensState& s = gModScreens;
+    ++s.rev;
+    modScreenTake(modScreenRead(shellState().data, s.folder, s.selected, s.gameTexts));
+}
+
+// The page's reads, one after the other: the screen, then its pictures.
+void modScreensPump() {
+    ModScreensState& s = gModScreens;
+    const stardraft::GameMod* mod = activeGameMod();
+    if (!mod || !shellState().data.isOpen()) return;
+    modFilesList();  // (the names of all files, and the mod's; read again when the mod's files change)
+    const GameData* data = &shellState().data;
+    if (s.folder != mod->folder() || s.gameOf != data->generation()) {
+        const bool other = s.gameOf != data->generation();
+        s.folder = mod->folder(), s.gameOf = data->generation(), s.now.reset(), s.steps.clear(), s.at = 0, s.control = 0, s.pictures.clear(), ++s.rev;
+        if (other) s.gameTexts.reset();
+        if (s.selected.empty()) s.selected = "rez\\gluMain.ui.json";
+    }
+    if (s.busy) return;
+    if (!s.now || s.now->name != s.selected || s.seenRev != gModFiles.rev) {
+        if (s.now) for (auto& [k, p] : s.pictures) p.stale = true;
+        s.busy = true, s.seenRev = gModFiles.rev;
+        s.worker = std::async(std::launch::async, [data, folder = s.folder, name = s.selected, rev = s.rev, texts = s.gameTexts, font = !std::exchange(s.fontAsked, true)] {
+            std::shared_ptr<ModScreenFiles> f;
+            Bytes ttf;
+            std::string none;
+            try {
+                if (font) data->readFileOffThread("font\\bl.ttf", ttf, none);
+                f = modScreenRead(*data, folder, name, texts);
+            } catch (const std::exception& e) {
+                f = std::make_shared<ModScreenFiles>();
+                f->folder = folder, f->name = name, f->error = e.what();
+            }
+            shellPost([f, rev, ttf = std::move(ttf)]() mutable {
+                ModScreensState& s = gModScreens;
+                s.busy = false;
+                if (!ttf.empty()) modScreensFont(std::move(ttf));
+                if (s.folder == f->folder && s.selected == f->name && s.rev == rev) modScreenTake(f);
+                else s.seenRev = -1;
+                modFilesRepaint();
+            });
+        });
+        return;
+    }
+    std::vector<std::pair<std::string, std::string>> want;  // (the pictures to read, and what they were)
+    for (auto& [key, p] : s.pictures)
+        if (p.asked && std::exchange(p.stale, false)) want.push_back({key, p.id});
+    if (want.empty()) return;
+    s.busy = true;
+    s.worker = std::async(std::launch::async, [data, folder = s.folder, want = std::move(want), turn = gModScreensTurn.load()] {
+        for (const auto& [key, was] : want) {
+            const bool stop = turn != gModScreensTurn;  // (another screen shows: it is first)
+            auto r = std::make_shared<ModScreenPicture>();
+            bool other = !stop;
+            try {
+                if (!stop) other = modScreenPictureRead(*data, folder, key.substr(1), key[0] == 'H', was, *r);
+            } catch (const std::exception&) {
+                *r = {};
+            }
+            shellPost([folder, key = key, r, other, stop] {
+                ModScreensState& s = gModScreens;
+                const auto it = s.pictures.find(key);
+                if (it == s.pictures.end() || s.folder != folder) return;
+                if (stop) it->second.stale = true;
+                else if (other) it->second.bitmap = r->bitmap, it->second.w = r->w, it->second.h = r->h, it->second.from = r->from, it->second.id = r->id;
+                modFilesRepaint();
+            });
+        }
+        shellPost([] {
+            gModScreens.busy = false;
+            modFilesRepaint();
+        });
+    });
+}
+const ModScreenPicture& modScreenPicture(const std::string& name) {
+    ModScreenPicture& p = gModScreens.pictures[(gModScreens.hd ? "H" : "S") + modFileLower(name)];
+    p.asked = true;
+    return p;
+}
+
+// --- The changes ---------------------------------------------------------------------------------------------------------------
+
+// The mod's files get `raw` and `rc3` (null: the mod has the file no more). False: a box said why.
+bool modScreenWrite(const std::shared_ptr<const Bytes>& raw, const std::shared_ptr<const Bytes>& rc3) {
+    ModScreensState& s = gModScreens;
+    const stardraft::ModFolderFiles files(shellState().data, s.folder);
+    std::string error;
+    const auto put = [&](const std::string& place, const std::shared_ptr<const Bytes>& now, const std::shared_ptr<const Bytes>& to) {
+        if (now == to || (now && to && *now == *to)) return true;
+        const bool ok = to ? files.write(place, *to, error) : files.reset(place, error);
+        modFilesChanged(place);
+        return ok;
+    };
+    ++s.rev;
+    if (put(s.now->textsPlace, s.now->rc3, rc3)) {
+        s.now->rc3 = rc3;
+        if (put(s.now->place, s.now->raw, raw)) return s.now->raw = raw, s.now->old = files.hasOld(s.now->place), true;
+    }
+    shellErrorBox(widen(error), tr(L"Could not change the screen"));
+    return false;
+}
+// The disk has the files that the page read.
+bool modScreenIsNow() {
+    const ModScreenFiles& n = *gModScreens.now;
+    const stardraft::ModFolderFiles files(shellState().data, n.folder);
+    std::string none;
+    const auto same = [&](const std::string& place, const std::shared_ptr<const Bytes>& was) {
+        const auto b = modScreenOwn(files, place, none);
+        return !b == !was && (!b || *b == *was);
+    };
+    return modScreenPlace(files, n.name) == n.place && stardraft::campaignPlace(files, kModScreenTexts) == n.textsPlace && same(n.place, n.raw) && same(n.textsPlace, n.rc3);
+}
+void modScreenStep(const std::wstring& name) {
+    ModScreensState& s = gModScreens;
+    constexpr size_t kSteps = 200;
+    s.steps.resize(s.at + 1);
+    s.steps.push_back({s.now->raw, s.now->rc3, name});
+    if (s.steps.size() > kSteps) s.steps.erase(s.steps.begin());
+    s.at = s.steps.size() - 1;
+    setMessage(name);
+}
+// One change of the shown screen, its texts, or the selected control (`key`: the change can select another one). When another
+// program changed a file, it is read again and the change is made on that.
+using ModScreenChange = std::function<bool(stardraft::UiScreen& screen, stardraft::UiTexts& texts, int& key, std::string& error)>;
+bool modScreenEdit(const std::wstring& name, const ModScreenChange& change) {
+    ModScreensState& s = gModScreens;
+    if (!s.now || !s.now->error.empty()) return false;
+    if (!modScreenIsNow()) modScreenReadNow();
+    std::string error = s.now->error;
+    stardraft::UiScreen screen = s.now->screen;
+    stardraft::UiTexts texts = s.now->texts;
+    int key = s.control;
+    if (!error.empty() || !change(screen, texts, key, error)) return shellErrorBox(widen(error), tr(L"Could not change the screen")), false;
+    const bool layout = !(screen == s.now->screen), text = texts.all() != s.now->texts.all();
+    s.control = key;
+    if (!layout && !text) return true;
+    if (text && !s.now->textsError.empty()) return shellErrorBox(widen(s.now->textsError), tr(L"Could not read RC3.json")), false;
+    auto raw = std::make_shared<Bytes>(), rc3 = std::make_shared<Bytes>();
+    if ((layout && !s.now->file.write(screen, *raw, error)) || (text && !texts.write(*rc3, error))) return shellErrorBox(widen(error), tr(L"Could not change the screen")), false;
+    if (!modScreenWrite(layout ? raw : s.now->raw, text ? rc3 : s.now->rc3)) return modScreenReadNow(), false;
+    s.now->screen = std::move(screen), s.now->texts = std::move(texts);
+    modScreenStep(name);
+    return true;
+}
+bool modScreensCanUndo(bool redo) { return redo ? gModScreens.at + 1 < gModScreens.steps.size() : gModScreens.at > 0; }
+std::wstring modScreensStepName(bool redo) { return modScreensCanUndo(redo) ? gModScreens.steps[gModScreens.at + (redo ? 1 : 0)].name : std::wstring(); }
+bool modScreensUndo(bool redo, size_t count) {
+    ModScreensState& s = gModScreens;
+    size_t at = s.at;
+    while (count-- && (redo ? at + 1 < s.steps.size() : at > 0)) at += redo ? 1 : size_t(-1);
+    if (!s.now || at == s.at) return false;
+    if (!modScreenIsNow()) return modScreenReadNow(), setMessage(tr(L"Another program changed the file.")), false;
+    if (!modScreenWrite(s.steps[at].raw, s.steps[at].rc3)) return modScreenReadNow(), false;
+    s.at = at;
+    const auto steps = s.steps;  // (they are of the same files)
+    auto next = modScreenRead(shellState().data, s.folder, s.selected, s.gameTexts);
+    s.control = modScreenSame(s.now->screen, s.control, next->screen);
+    s.now = std::move(next), s.steps = steps, s.at = at;
+    return true;
+}
+UndoHistory modScreensHistory() {
+    const ModScreensState& s = gModScreens;
+    UndoHistory h;
+    for (size_t i = s.at; i > 0 && h.done.size() < kHistoryShown; --i) h.done.push_back(s.steps[i].name);
+    h.more = s.at > h.done.size();
+    for (size_t i = s.at + 1; i < s.steps.size() && h.redo.size() < kHistoryShown; ++i) h.redo.push_back(s.steps[i].name);
+    return h;
+}
+// The screen of `next` (its files are on the disk) shows, as a step.
+void modScreenShowStep(const std::wstring& name) {
+    ModScreensState& s = gModScreens;
+    const auto steps = s.steps;
+    const size_t at = s.at;
+    auto next = modScreenRead(shellState().data, s.folder, s.selected, s.gameTexts);
+    s.control = modScreenSame(s.now->screen, s.control, next->screen);
+    s.now = std::move(next), s.steps = steps, s.at = at;
+    modScreenStep(name);
+}
+// The game's own layout and texts again.
+void modScreenReset() {
+    ModScreensState& s = gModScreens;
+    if (!s.now) return;
+    if (!modScreenIsNow()) modScreenReadNow();
+    stardraft::UiTexts texts = s.now->texts;
+    for (const auto& c : s.now->screen.controls)
+        if (const std::string* own = stardraft::uiContentIsFile(c.kind()) ? nullptr : texts.find(c.content))
+            if (const std::string* game = s.now->gameTexts ? s.now->gameTexts->find(c.content) : nullptr; game && *own != *game) texts.set(c.content, *game);
+    auto rc3 = s.now->rc3;
+    if (texts.all() != s.now->texts.all()) {
+        auto b = std::make_shared<Bytes>();
+        if (std::string error; texts.write(*b, error)) rc3 = b;
+    }
+    if (!modScreenWrite(nullptr, rc3)) return modScreenReadNow();
+    modScreenShowStep(tr(L"Reset screen"));
+}
+void modScreenPrevious() {
+    ModScreensState& s = gModScreens;
+    if (!s.now) return;
+    std::string error;
+    ++s.rev;
+    const bool ok = stardraft::ModFolderFiles(shellState().data, s.folder).restore(s.now->place, error);
+    modFilesChanged(s.now->place);
+    if (!ok) return modScreenReadNow(), shellErrorBox(widen(error), tr(L"Could not change the screen"));
+    modScreenShowStep(tr(L"Previous version"));
+}
+
+// --- What a screen has that its file does not say -------------------------------------------------------------------------------
+
+struct ModScreenStage {
+    bool menu = false;            // the menus' colors (else a match's)
+    std::string back;             // the picture behind
+    bool popup = false;           // a menu's popup: in the middle, on its plate
+    bool window = false;          // a match's menu: in its window
+    std::string race;             // a match's console ("": none)
+};
+ModScreenStage modScreenStage(const std::string& file, const stardraft::UiRect& r) {
+    std::string n = modFileLower(file);
+    n = n.substr(n.find_last_of('\\') + 1);
+    n = n.substr(0, n.find('.'));
+    ModScreenStage s;
+    const auto pal = [](const char* p) { return "glue\\pal" + std::string(p) + "\\backgnd.dds"; };
+    if (n.starts_with("glu") || n == "titledlg" || n.starts_with("credits") || n.starts_with("carbot") || n.starts_with("krlegal") || n.starts_with("broadcast")) {
+        s.menu = true, s.popup = r.w < 640 && r.h < 480;
+        s.back = n == "glumain" || n == "glugamemode" ? pal("mm") : n == "glurdyt" ? pal("rt") : n == "glurdyz" ? pal("rz") : n == "glurdyp" ? pal("rp") : n == "glucmpgn" || n == "gluexpcmpgn" ? pal("cs") :
+                 n == "gluscore" ? pal("tv") : n == "titledlg" ? "glue\\title\\title.dds" : n.starts_with("glu") ? pal("nl") : "";
+        return s;
+    }
+    const bool panel = n.starts_with("stat") || n.starts_with("minimap") || n.ends_with("textbox");
+    s.window = !panel;
+    s.race = n == "statbtnz" || n == "ztextbox" ? "zerg" : n == "statbtnp" || n == "ptextbox" ? "protoss" : "terran";
+    return s;
+}
+std::wstring modScreenTitle(const std::string& file) {
+    for (const auto& k : stardraft::uiKeyScreens())
+        if (modFileLower(k.file) == modFileLower(file)) return tr(widen(k.title));
+    const std::string n = file.substr(file.find_last_of('\\') + 1);
+    return widen(n.substr(0, n.find('.')));
+}
+draw::Color modScreenTextColor(bool menu, unsigned char code, draw::Color normal) {
+    if (!menu) return gameTextColor(code, normal);
+    switch (code) {  // (glue\pal..\tfont.pcx)
+    case 1: return normal;
+    case 2: case 0x1A: return draw::rgb(164, 180, 248);
+    case 3: return draw::rgb(84, 188, 44);
+    case 4: return draw::rgb(172, 244, 108);
+    case 5: return draw::rgb(88, 88, 88);
+    case 6: return draw::rgb(255, 255, 255);
+    case 7: return draw::rgb(244, 4, 4);
+    default: return kInvisibleText;
+    }
+}
+
+class ModScreensView final : public draw::View {
+    using Rect = stardraft::UiRect;
+    using Kind = stardraft::UiKind;
+
+public:
+    ModScreensView() {
+        search_.setPlaceholder(L"Search screens");
+        search_.onChange = [this] { listAt_ = 0, invalidate(); };
+        listBar_.onScroll = [this](int p) { listAt_ = p, invalidate(); };
+        partsBar_.onScroll = [this](int p) { partsAt_ = p, invalidate(); };
+        add(search_, {0, 0, 0, 0}), add(listBar_, {0, 0, 0, 0}), add(partsBar_, {0, 0, 0, 0});
+        for (GameTextView* t : {&menuText_, &matchText_}) {
+            t->setColors(t == &menuText_ ? draw::rgb(84, 188, 44) : draw::rgb(220, 220, 60), kitpaint::kGameTextGround);
+            t->onChange = [this] { textTyped_ = true; };
+            t->onFocusLost = [this] { commit(); };
+            add(*t, {0, 0, 0, 0}), t->setVisible(false);
+        }
+        for (Field& f : fields_) {
+            f.box.onChange = [&f] { f.typed = true; };
+            f.box.onFocusLost = [this] { commit(); };
+            f.box.onEnter = [this] { commit(), focus(); };
+            f.box.onEscape = [this, &f] { f.typed = false, f.was = L"\1", focus(), invalidate(); };
+            add(f.box, {0, 0, 0, 0}), f.box.setVisible(false);
+        }
+        for (int k = kX; k <= kId; ++k) fields_[k].box.setFilter([](wchar_t ch) { return (ch >= L'0' && ch <= L'9') || ch == L'-'; });
+        fields_[kHot].box.setMaxLength(3);
+        shows_.onChange = [this](bool on) {
+            shows_.setOn(!on);  // (the page shows it when the file has it)
+            if (commit()) edit(on ? tr(L"Show control") : tr(L"Hide control"), [on](auto& s, auto&, int& key, std::string& e) { return stardraft::uiSetVisible(s, key, on, e); });
+        };
+        shows_.setLabel(tr(L"Visible"));
+        add(shows_, {0, 0, 0, 0}), shows_.setVisible(false);
+    }
+    bool focusable() const override { return true; }
+
+    // What was typed or moved goes into the mod. False: it cannot (a box said why); it stays in its field.
+    bool commit() {
+        if (committing_) return true;
+        committing_ = true;
+        bool ok = true;
+        if (const auto m = std::exchange(moving_, std::nullopt)) ok = modScreenEdit(m->resized ? tr(L"Resize control") : tr(L"Move control"), [m](auto& s, auto&, int& key, std::string& e) { return stardraft::uiSetRect(s, key, m->to, e); });
+        if (ok && textTyped_) {
+            const std::string text = hot_ + textBox().bytes();
+            textTyped_ = false;
+            ok = setText(text);
+            if (!ok) textTyped_ = true;
+        }
+        for (int k = 0; ok && k < kFields; ++k) {
+            Field& f = fields_[k];
+            if (!std::exchange(f.typed, false) || f.box.text() == f.was) continue;
+            const std::wstring typed = f.box.text();
+            f.was = L"\1";  // (shown again as the file has it)
+            if (k == kHot) {
+                const std::string now = text();
+                const std::string key = typed == L"Esc" ? "\x1B" : narrow(typed);
+                if (key.size() != 1 || now.empty()) setMessage(tr(L"Enter one letter, or Esc"));
+                else ok = setText(char(std::tolower(static_cast<unsigned char>(key[0]))) + now.substr(1));
+                continue;
+            }
+            int n = 0;
+            try {
+                n = std::stoi(typed);
+            } catch (const std::exception&) {
+                setMessage(tr(L"Enter a whole number"));
+                continue;
+            }
+            if (k == kId) edit(tr(L"Change ID"), [n](auto& s, auto&, int& key, std::string& e) { return stardraft::uiSetId(s, key, n, e); });
+            else edit(k >= kW ? tr(L"Resize control") : tr(L"Move control"), [k, n](auto& s, auto&, int& key, std::string& e) {
+                const auto* c = stardraft::uiFind(s, key);
+                if (!c) return e = "The control is not in the screen.", false;
+                Rect r = c->rect;
+                (k == kX ? r.x : k == kY ? r.y : k == kW ? r.w : r.h) = n;
+                return stardraft::uiSetRect(s, key, r, e);
+            });
+        }
+        committing_ = false;
+        invalidate();
+        return ok;
+    }
+    void forget() {
+        moving_.reset(), textTyped_ = false, drag_ = {};
+        for (Field& f : fields_) f.typed = false;
+        modScreensWait();
+        auto copy = std::move(gModScreens.copy);
+        const int rev = gModScreens.rev + 1;
+        const bool font = gModScreens.fontAsked;
+        gModScreens = {};
+        gModScreens.copy = std::move(copy), gModScreens.rev = rev, gModScreens.fontAsked = font;
+    }
+
+    void paint(draw::Canvas& c) override {
+        hits_.clear();
+        c.fill({0, 0, width(), height()}, kBg);
+        modScreensPump();
+        const int left = std::clamp(width() / 5, scale(200), scale(300)), side = std::clamp(width() / 5, scale(260), scale(340));
+        paintList(c, {0, 0, left, height()});
+        paintStage(c, {left + 1, 0, std::max(left + 1, width() - side - 1), height()});
+        c.fill({left, 0, left + 1, height()}, kBorder);
+        c.fill({width() - side - 1, 0, width() - side, height()}, kBorder);
+        paintSide(c, {width() - side, 0, width(), height()});
+    }
+
+    bool mouse(const draw::MouseEvent& e) override {
+        mouse_ = e.pt;
+        if (drag_.on) return drag(e);
+        if (e.kind == draw::MouseKind::Wheel) {
+            const int by = -int(std::lround(e.wheel * 3));
+            if (list_.contains(e.pt)) listAt_ += by;
+            else if (partsBox_.contains(e.pt)) partsAt_ += by;
+            return invalidate(), true;
+        }
+        if (e.kind == draw::MouseKind::Move || e.kind == draw::MouseKind::Leave) return invalidate(), true;
+        if ((e.kind != draw::MouseKind::Down && e.kind != draw::MouseKind::DoubleClick) || e.button != 0) return false;
+        if (!hasFocus()) focus();  // (what was typed goes in: onFocusLost)
+        if (textTyped_) return invalidate(), true;  // (it was refused, and a box said why)
+        for (const Hit& h : hits_)
+            if (h.r.contains(e.pt)) {
+                auto f = h.click;
+                return f(), invalidate(), true;
+            }
+        if (stage_.contains(e.pt)) press(e);
+        return invalidate(), true;
+    }
+    bool key(const draw::KeyEvent& e) override {
+        if (!e.down) return false;
+        if (drag_.on && e.key == draw::Key::Escape) return moving_.reset(), endDrag(), invalidate(), true;
+        if (e.mods & (draw::kCtrl | draw::kAlt | draw::kSuper)) return false;
+        const int by = e.mods & draw::kShift ? 10 : 1;
+        const int dx = e.key == draw::Key::Left ? -by : e.key == draw::Key::Right ? by : 0, dy = e.key == draw::Key::Up ? -by : e.key == draw::Key::Down ? by : 0;
+        if (e.key == draw::Key::Escape && gModScreens.control) return select(0), invalidate(), true;
+        const stardraft::UiControl* c = modScreenControl();
+        if ((!dx && !dy) || !c || drag_.on) return false;
+        if (inFlc(*c)) return true;
+        Rect r = moving_ && moving_->key == c->key ? moving_->to : c->rect;
+        r.x += dx, r.y += dy;
+        moving_ = Moving{c->key, r, false};
+        // (a held key is one step)
+        if (draw::Host* h = host()) {
+            if (timer_) h->cancelTimer(timer_);
+            timer_ = h->timer(500, [this] { timer_ = 0, commit(); });
+        }
+        return invalidate(), true;
+    }
+    draw::Cursor cursor(draw::Point pt) override {
+        const int g = drag_.on ? drag_.grip : gripAt(pt);
+        if (g >= 0) return g == 0 || g == 7 ? draw::Cursor::SizeNWSE : g == 2 || g == 5 ? draw::Cursor::SizeNESW : g == 1 || g == 6 ? draw::Cursor::SizeNS : draw::Cursor::SizeWE;
+        if (drag_.on && drag_.moved) return draw::Cursor::SizeAll;
+        for (const Hit& h : hits_)
+            if (h.r.contains(pt)) return draw::Cursor::Hand;
+        return draw::Cursor::Arrow;
+    }
+    std::wstring tip(draw::Point pt) override {
+        for (const Hit& h : hits_)
+            if (h.r.contains(pt)) return h.tip;
+        return {};
+    }
+    bool hoverTip() const override { return true; }
+
+    // Edit > Cut, Copy, Paste, Duplicate, Delete.
+    void command(int id) {
+        if (!commit() || !gModScreens.now || !gModScreens.now->error.empty()) return;
+        ModScreensState& s = gModScreens;
+        const stardraft::UiControl* c = modScreenControl();
+        if (id == ID_EDIT_PASTE) return paste();
+        if (!c) return;
+        if (id == ID_EDIT_DUPLICATE) return duplicate();
+        if ((id == ID_EDIT_COPY || id == ID_EDIT_CUT) && !stardraft::uiKindIsPart(c->kind())) {
+            ModScreensState::Copy k{*c, {}, s.now->name};
+            if (const std::string* t = stardraft::uiContentIsFile(c->kind()) ? nullptr : s.now->text(c->content)) k.texts[c->content] = *t;
+            s.copy = std::move(k);
+            if (id == ID_EDIT_COPY) setMessage(tr(L"Copied the control"));
+        }
+        if (id == ID_EDIT_CUT || id == ID_EDIT_DELETE) edit(id == ID_EDIT_CUT ? tr(L"Cut control") : tr(L"Delete control"), [](auto& s, auto&, int& key, std::string& e) {
+            const int was = key;
+            return key = 0, stardraft::uiDelete(s, was, e);
+        });
+    }
+
+    std::string state() const {
+        const ModScreensState& s = gModScreens;
+        size_t there = 0, missing = 0;
+        for (const auto& [k, p] : s.pictures) there += !!p.bitmap, missing += p.id == "none";
+        std::string t = "screens: " + std::to_string(rows_.size()) + " rows, " + std::to_string(changed_) + " of the mod";
+        if (!s.now) return t + "; no screen";
+        t += "; " + s.now->place + (s.now->raw ? " (mod)" : " (game)") + ", " + std::to_string(s.now->screen.controls.size()) + " controls, " + (s.hd ? "HD" : "SD") + ", " + std::to_string(there) + " pictures, " +
+             std::to_string(missing) + " missing";
+        if (!s.now->error.empty()) t += "; error: " + s.now->error;
+        if (const auto* c = modScreenControl()) {
+            const Rect r = moving_ && moving_->key == c->key ? moving_->to : c->rect;
+            t += "; selected " + c->type + " " + std::to_string(c->id) + " \"" + c->content + "\" [" + std::to_string(r.x) + "," + std::to_string(r.y) + "," + std::to_string(r.w) + "," + std::to_string(r.h) + "]" +
+                 (c->has("WS_VISIBLE") ? "" : " hidden");
+            if (const std::string* x = stardraft::uiContentIsFile(c->kind()) ? nullptr : s.now->text(c->content)) t += " text " + narrow(gameTextToRaw(*x, false));
+        }
+        return t + "; step " + std::to_string(s.at) + " of " + std::to_string(s.steps.empty() ? 0 : s.steps.size() - 1) + (s.at ? " \"" + narrow(s.steps[s.at].name) + "\"" : "");
+    }
+
+private:
+    struct Hit {
+        draw::Rect r;
+        std::function<void()> click;
+        std::wstring tip;
+    };
+    enum { kHot, kX, kY, kW, kH, kId, kFields };
+    struct Field {
+        stardraft::kit::TextField box;
+        bool typed = false;         // the user typed in it, and it is not in the mod yet
+        std::wstring was = L"\1";   // what it showed
+    };
+    struct Moving {                 // the selected control's place while the mouse or the arrow keys move it
+        int key;
+        Rect to;
+        bool resized;
+    };
+    struct Item {                   // a control or a part of one, on the 640 x 480 screen
+        const stardraft::UiControl* c;
+        const stardraft::UiControl* in;  // the button that it is a part of
+        Rect at;
+        bool shown;
+    };
+    struct Row {
+        std::string file;           // "": a heading
+        std::wstring title;
+        bool mod = false;
+    };
+    SearchBox search_;
+    stardraft::kit::ScrollBar listBar_, partsBar_;
+    static GameTextSpec textSpec(bool menu) {
+        GameTextSpec s;
+        s.palette = menu ? TextPalette::Scenario : TextPalette::Game, s.align = false;
+        return s;
+    }
+    GameTextView menuText_{textSpec(true)}, matchText_{textSpec(false)};
+    std::array<Field, kFields> fields_;
+    stardraft::kit::CheckBox shows_;
+    std::vector<Hit> hits_;
+    std::vector<Row> rows_;
+    std::wstring rowsOf_ = L"\1";
+    int rowsRev_ = -1;
+    std::shared_ptr<const Bytes> rowsTexts_;
+    size_t changed_ = 0;
+    int listAt_ = 0, partsAt_ = 0, partsFor_ = 0, timer_ = 0;
+    draw::Rect list_{}, partsBox_{}, stage_{};
+    draw::Point mouse_{-1, -1};
+    ModScreenStage look_;
+    double k_ = 1, ox_ = 0, oy_ = 0;  // the screen's units to pixels
+    std::optional<Moving> moving_;
+    struct Drag {
+        bool on = false, moved = false, under = false;  // under: a click without a move selects the control under this one
+        int grip = -1;
+        draw::Point from;
+        Rect was;
+        std::vector<int> lineX, lineY;  // the guide lines
+    } drag_;
+    bool textTyped_ = false, committing_ = false;
+    std::string hot_, shownText_;  // the first letter of the shown text (its key), and what the text box has
+    int shownFor_ = 0;
+
+    static bool edit(const std::wstring& name, const ModScreenChange& f) { return modScreenEdit(name, f); }
+    GameTextView& textBox() { return look_.menu ? menuText_ : matchText_; }
+    static bool hasText(Kind k) {
+        return k == Kind::Button || k == Kind::DefaultButton || k == Kind::Radio || k == Kind::Checkbox || k == Kind::TextLeft || k == Kind::TextCenter || k == Kind::TextRight || k == Kind::ArtButton;
+    }
+    static bool isButton(Kind k) { return k == Kind::Button || k == Kind::DefaultButton || k == Kind::ArtButton; }
+    static std::string text() {
+        const auto* c = modScreenControl();
+        const std::string* t = c ? gModScreens.now->text(c->content) : nullptr;
+        return t ? *t : std::string();
+    }
+    // The selected control's text (it gets a key when it has none).
+    static bool setText(const std::string& text) {
+        if (text == ModScreensView::text()) return true;
+        const auto known = [now = gModScreens.now](const std::string& key) { return now->text(key) != nullptr; };
+        return edit(tr(L"Change text"), [text, known](auto& s, auto& texts, int& key, std::string& e) {
+            const auto* c = stardraft::uiFind(s, key);
+            if (!c) return e = "The control is not in the screen.", false;
+            std::string at = c->content;
+            for (int n = 100; at.empty(); ++n)
+                if (const std::string k = s.name + "-" + std::to_string(n); !known(k) && !texts.find(k)) at = k;
+            texts.set(at, text);
+            return at == c->content || stardraft::uiSetText(s, key, at, e);
+        });
+    }
+    void select(int key) {
+        if (!commit()) return;
+        if (gModScreens.control != key) gModScreens.control = key, shownFor_ = 0, partsFor_ = 0;
+    }
+    void open(const std::string& file) {
+        if (!commit() || gModScreens.selected == file) return;
+        gModScreens.selected = file, ++gModScreensTurn, gModScreens.control = 0, shownFor_ = 0, partsAt_ = 0, gModScreens.steps.clear(), gModScreens.at = 0;
+    }
+    // HD shows this animation where rez\flc.json says, not where the screen's file does.
+    static const Rect* inFlc(const stardraft::UiControl& c) {
+        const ModScreensState& s = gModScreens;
+        if (!s.hd || !s.now || c.kind() != Kind::Animation || !c.has("RC_FLC_HD")) return nullptr;
+        const auto it = s.now->places.find(modFileLower(c.content));
+        return it == s.now->places.end() ? nullptr : &it->second;
+    }
+
+    // The mod has another text for one of the screen's controls.
+    static bool ownTexts(const ModScreenFiles& n) {
+        return std::any_of(n.screen.controls.begin(), n.screen.controls.end(), [&](const auto& c) {
+            const std::string *own = n.texts.find(c.content), *game = own && n.gameTexts ? n.gameTexts->find(c.content) : nullptr;
+            return own && (!game || *own != *game);
+        });
+    }
+    // --- The list of the screens ---
+    void build() {
+        const auto rc3 = gModScreens.now ? gModScreens.now->rc3 : nullptr;
+        if (rowsOf_ == search_.text() && rowsRev_ == gModFiles.rev && rowsTexts_ == rc3 && !rows_.empty()) return;
+        rowsTexts_ = rc3, rowsOf_ = search_.text(), rowsRev_ = gModFiles.rev, rows_.clear(), changed_ = 0;
+        std::wstring want = rowsOf_;
+        for (wchar_t& ch : want) ch = wchar_t(std::towlower(ch));
+        // The screens of the game and the mod, and which the mod has.
+        std::map<std::string, std::pair<std::string, bool>> all;
+        for (size_t i = 0; i < gModFiles.keys.size(); ++i) {
+            const std::string& n = gModFiles.keys[i];
+            if (!n.ends_with(".ui.json")) continue;
+            for (const char* from : {"rez\\", "sd\\rez\\", "locales\\enus\\assets\\rez\\"})
+                if (n.starts_with(from) && n.find('\\', std::strlen(from)) == std::string::npos) {
+                    const std::string own = gModFiles.files[i].name.substr(gModFiles.files[i].name.find_last_of('\\') + 1);
+                    auto& e = all.try_emplace("rez\\" + n.substr(std::strlen(from)), "rez\\" + own, false).first->second;
+                    e.second |= gModFiles.files[i].mod;
+                }
+        }
+        // (a screen whose texts alone are the mod's: a text's key is the name of its screen and a number)
+        if (rc3 && gModScreens.now->gameTexts)
+            for (const auto& [at, t] : gModScreens.now->texts.all())
+                if (const std::string* game = gModScreens.now->gameTexts->find(at); !game || *game != t)
+                    if (const auto it = all.find("rez\\" + modFileLower(at.substr(0, at.find_last_of('-'))) + ".ui.json"); it != all.end()) it->second.second = true;
+        for (const auto& [n, e] : all) changed_ += e.second;
+        const auto row = [&](const std::string& group, bool& headed, const std::string& file, const std::wstring& title) {
+            std::wstring low = title + L" " + widen(file);
+            for (wchar_t& ch : low) ch = wchar_t(std::towlower(ch));
+            if (!want.empty() && low.find(want) == std::wstring::npos) return;
+            if (!std::exchange(headed, true)) rows_.push_back({"", tr(widen(group))});
+            const auto it = all.find(modFileLower(file));
+            rows_.push_back({file, title, it != all.end() && it->second.second});
+        };
+        std::set<std::string> key;
+        for (const char* group : {"Menus", "Campaign", "Match", "Dialogs"}) {
+            bool headed = false;
+            for (const auto& k : stardraft::uiKeyScreens())
+                if (std::string_view(k.group) == group) row(group, headed, k.file, tr(widen(k.title))), key.insert(modFileLower(k.file));
+        }
+        bool headed = false;
+        for (const auto& [n, e] : all)
+            if (!key.count(n)) row("All screens", headed, e.first, modScreenTitle(e.first));
+    }
+    void paintList(draw::Canvas& c, draw::Rect a) {
+        const int pad = scale(12), rowH = scale(26), barW = scale(stardraft::kit::kScrollBarW);
+        search_.setFrame({pad, pad, a.right - pad, pad + scale(28)});
+        build();
+        const int y = pad + scale(36);
+        list_ = {scale(6), y, a.right - barW - scale(2), a.bottom};
+        const int page = std::max(1, list_.height() / rowH);
+        listAt_ = std::clamp(listAt_, 0, std::max(0, int(rows_.size()) - page));
+        listBar_.setFrame({a.right - barW, y, a.right, a.bottom}), listBar_.setRange(int(rows_.size()), page), listBar_.setPos(listAt_);
+        c.pushClip(list_);
+        for (int i = listAt_; i < int(rows_.size()) && i <= listAt_ + page; ++i) {
+            const Row& row = rows_[size_t(i)];
+            const draw::Rect r{list_.left, y + (i - listAt_) * rowH, list_.right, y + (i - listAt_ + 1) * rowH};
+            if (row.file.empty()) {
+                draw::FontDesc fd;
+                fd.bold = true;
+                const draw::Font of = c.setFont(c.font(fd));
+                c.text({r.left + scale(8), r.top, r.right, r.bottom}, row.title, kDim, draw::kMiddle | draw::kEllipsis);
+                c.setFont(of);
+                continue;
+            }
+            kitpaint::drawTableRow(c, r, modFileLower(row.file) == modFileLower(gModScreens.selected), r.contains(mouse_));
+            c.text({r.left + scale(8), r.top, r.right - scale(20), r.bottom}, row.title, kText, draw::kMiddle | draw::kEllipsis);
+            if (row.mod) kitpaint::drawChangedDot(c, r.right - scale(10), (r.top + r.bottom) / 2);
+            hits_.push_back({r, [this, file = row.file] { open(file); }, widen(row.file.substr(4))});
+        }
+        c.popClip();
+        if (rows_.empty()) c.text({pad, y, a.right, y + rowH}, tr(L"No screens"), kDim, draw::kMiddle);
+    }
+
+    // --- The screen ---
+    Rect dialog() const {
+        const Rect& r = gModScreens.now->screen.rect;
+        return look_.popup ? Rect{(640 - r.w) / 2, (480 - r.h) / 2, r.w, r.h} : r;
+    }
+    std::vector<Item> items() const {
+        std::vector<Item> out;
+        const ModScreensState& s = gModScreens;
+        const Rect d = dialog();
+        for (const auto& c : s.now->screen.controls) {
+            const Rect& r = moving_ && moving_->key == c.key ? moving_->to : c.rect;
+            const Item it{&c, nullptr, {d.x + r.x, d.y + r.y, r.w, r.h}, c.has("WS_VISIBLE")};
+            out.push_back(it);
+            for (const auto& p : c.parts) {
+                Rect q = moving_ && moving_->key == p.key ? moving_->to : p.rect;
+                if (const Rect* f = inFlc(p)) q = *f;
+                else if (p.kind() == Kind::Animation && (q.w <= 0 || q.h <= 0))
+                    if (const auto& pic = modScreenPicture(p.content); pic.bitmap) q.w = int(std::lround(pic.w)), q.h = int(std::lround(pic.h));
+                out.push_back({&p, &c, {it.at.x + q.x, it.at.y + q.y, q.w, q.h}, it.shown});
+            }
+        }
+        return out;
+    }
+    draw::Rect px(const Rect& r) const { return px(r.x, r.y, r.w, r.h); }
+    draw::Rect px(double x, double y, double w, double h) const {
+        return {int(std::lround(ox_ + x * k_)), int(std::lround(oy_ + y * k_)), int(std::lround(ox_ + (x + w) * k_)), int(std::lround(oy_ + (y + h) * k_))};
+    }
+    void picture(draw::Canvas& c, const ModScreenPicture& p, draw::Rect to) {
+        if (p.bitmap) c.bitmap(*p.bitmap, {0, 0, p.bitmap->width(), p.bitmap->height()}, to, true);
+    }
+    // The pieces of a set (`first`: its number; nine from the top left, or three from the left) as a frame of the screen's `r`.
+    void window(draw::Canvas& c, const Rect& r) {
+        std::array<const ModScreenPicture*, 9> p;
+        for (int i = 0; i < 9; ++i) p[size_t(i)] = &modScreenPicture("dlgs\\tile.dds.grp#" + std::to_string(i));
+        if (!p[0]->bitmap || !p[8]->bitmap) return c.fill(px(r), draw::rgb(0, 12, 40), 235);
+        const int cw = int(p[0]->w), ch = int(p[0]->h);
+        const draw::Rect b = px(r), in = px(r.x + cw, r.y + ch, r.w - 2 * cw, r.h - 2 * ch);
+        const int xs[] = {b.left, in.left, in.right, b.right}, ys[] = {b.top, in.top, in.bottom, b.bottom};
+        for (size_t i = 0; i < 9; ++i) picture(c, *p[i], {xs[i % 3], ys[i / 3], xs[i % 3 + 1], ys[i / 3 + 1]});
+    }
+    void paintBack(draw::Canvas& c) {
+        const bool hd = gModScreens.hd;
+        if (look_.menu) {
+            if (!look_.back.empty()) {
+                const auto& p = modScreenPicture(look_.back);
+                if (p.bitmap) picture(c, p, px(320 - p.w / 2, 240 - p.h / 2, p.w, p.h));
+            }
+            if (look_.popup) {
+                const auto& p = modScreenPicture("glue\\palnl\\popopup.dds");
+                if (p.bitmap) picture(c, p, px(dialog()));
+                else c.fill(px(dialog()), draw::rgb(16, 18, 24));
+            }
+            return;
+        }
+        const std::string at = "game\\consoles\\" + look_.race + "\\";
+        if (hd) {
+            const auto &l = modScreenPicture(at + "console_left.dds"), &r = modScreenPicture(at + "console_right.dds"), &m = modScreenPicture(at + "console_center.dds");
+            picture(c, l, px(-106.5, 480 - l.h, l.w, l.h));
+            picture(c, r, px(746.5 - r.w, 480 - r.h, r.w, r.h));
+            picture(c, m, px(135, 480 - m.h, m.w, m.h));
+        } else {
+            const auto& p = modScreenPicture(at + "console.dds");
+            picture(c, p, px(320 - p.w / 2, 480 - p.h, p.w, p.h));
+        }
+        if (look_.window) window(c, dialog());
+    }
+    // The game's text in `r`: `h` 0 left, 1 middle, 2 right; `v` 0 top, 1 middle, 2 bottom.
+    void gameText(draw::Canvas& c, draw::Rect r, const std::string& raw, draw::Color normal, int units, int h, int v) {
+        draw::FontDesc fd;
+        fd.face = draw::Face::Game, fd.px = std::max(4, int(std::lround(units * k_))), fd.zoomed = true;
+        const draw::Font of = c.setFont(c.font(fd));
+        struct Piece {
+            std::wstring text;
+            draw::Color color;
+            int w;
+        };
+        struct Line {
+            std::vector<Piece> pieces;
+            int w = 0, h;
+        };
+        std::vector<Line> lines{{{}, 0, h}};
+        draw::Color color = normal;
+        std::string run;
+        std::vector<Piece> word;
+        const auto endRun = [&] {
+            if (!run.empty()) word.push_back({widen(run), color, 0}), run.clear();
+        };
+        const auto endWord = [&] {
+            endRun();
+            int w = 0;
+            for (Piece& p : word) p.w = c.measureBox(p.text, 0, draw::kAsIs).x, w += p.w;
+            if (lines.back().w && lines.back().w + w > r.width() + 1 && !word.empty()) lines.push_back({{}, 0, lines.back().h});
+            for (Piece& p : word) lines.back().pieces.push_back(std::move(p));
+            lines.back().w += w, word.clear();
+        };
+        for (size_t i = 0; i < raw.size(); ++i) {
+            const unsigned char ch = static_cast<unsigned char>(raw[i]);
+            if (ch == '\r') continue;
+            if (ch == '\n') endWord(), lines.push_back({{}, 0, h});
+            else if (ch == 0x12 || ch == 0x13) lines.back().h = ch == 0x12 ? 2 : 1;
+            else if (ch < 0x20) {
+                if (const draw::Color to = modScreenTextColor(look_.menu, ch, normal); to != kInvisibleText && to != 0xFFFFFFFF) endRun(), color = to;
+            } else {
+                run += char(ch);
+                if (ch == ' ') endWord();
+            }
+        }
+        endWord();
+        const int lh = c.metrics().height, all = lh * int(lines.size());
+        int y = v == 0 ? r.top : v == 1 ? r.top + (r.height() - all) / 2 : r.bottom - all;
+        const int soft = std::max(1, int(std::lround(k_ * 0.7)));
+        for (const Line& l : lines) {
+            int x = l.h == 0 ? r.left : l.h == 1 ? r.left + (r.width() - l.w) / 2 : r.right - l.w;
+            for (const Piece& p : l.pieces) {
+                c.text({x + soft, y + soft, x + soft + p.w + lh, y + soft + lh + lh}, p.text, draw::rgb(0, 0, 0), draw::kAsIs);
+                c.text({x, y, x + p.w + lh, y + lh + lh}, p.text, p.color, draw::kAsIs);
+                x += p.w;
+            }
+            y += lh;
+        }
+        c.setFont(of);
+    }
+    static int textUnits(const stardraft::UiControl& c) { return c.has("RC_SMALLTEXT") ? 10 : c.has("RC_BIGTEXT") ? 14 : c.has("RC_BIGGERTEXT") ? 16 : 12; }
+    // The text as the button shows it: without the letter that is its key.
+    static std::string shown(const stardraft::UiControl& c, const std::string& text) {
+        const bool key = c.has("WS_HOTKEY") || c.has("WS_HOTVKEY");
+        return text == "<<PLACEHOLDER>>" ? std::string() : key && !text.empty() ? text.substr(1) : text;
+    }
+    void paintControl(draw::Canvas& c, const Item& it) {
+        const stardraft::UiControl& u = *it.c;
+        const Kind kind = u.kind();
+        const draw::Rect r = px(it.at);
+        const std::string* t = hasText(kind) ? gModScreens.now->text(u.content) : nullptr;
+        const std::string text = t ? shown(u, *t) : std::string();
+        const draw::Color button = look_.menu ? draw::rgb(84, 188, 44) : draw::rgb(220, 220, 60), still = look_.menu ? draw::rgb(164, 180, 248) : draw::rgb(184, 184, 232);
+        const draw::Color line = look_.menu ? draw::rgb(40, 52, 160) : draw::rgb(24, 24, 148), field = draw::rgb(0, 4, 24);
+        const float round = float(4 * k_);
+        const auto mark = [&](const char* set, int n) {  // a check or radio button's box
+            const auto& p = modScreenPicture(set + std::to_string(n));
+            const double h = p.bitmap ? p.h : 16, w = p.bitmap ? p.w : 16;
+            const draw::Rect b = px(it.at.x, it.at.y + (it.at.h - h) / 2, w, h);
+            if (p.bitmap) picture(c, p, b);
+            else c.roundBox(b, field, line, kind == Kind::Radio ? float(b.width()) / 2 : 0);
+            gameText(c, {px(it.at.x + w + 4, 0, 0, 0).left, r.top, r.right, r.bottom}, text, button, textUnits(u), 0, 1);
+        };
+        switch (kind) {
+        case Kind::Picture: {
+            if (u.content.empty()) break;
+            const auto& p = modScreenPicture(u.content);
+            if (!p.bitmap) break;
+            double w = p.w, h = p.h;
+            if (!gModScreens.hd && it.at.w > 0 && it.at.h > 0 && (w > it.at.w * 2 || h > it.at.h * 2)) w = it.at.w, h = it.at.h;  // (a large file of SD)
+            const double x = u.has("RC_ANCHOR_TOPRIGHT") ? it.at.x + it.at.w - w : u.has("RC_ANCHOR_CENTER") ? it.at.x + (it.at.w - w) / 2 : it.at.x;
+            const double y = u.has("RC_ANCHOR_CENTER") ? it.at.y + (it.at.h - h) / 2 : it.at.y;
+            if (!gModScreens.hd) c.pushClip(r);
+            picture(c, p, px(x, y, w, h));
+            if (!gModScreens.hd) c.popClip();
+            break;
+        }
+        case Kind::ArtButton: {
+            const bool hd = gModScreens.hd && std::any_of(u.parts.begin(), u.parts.end(), [](const auto& p) { return p.has("RC_FLC_HD"); });
+            for (const auto& p : u.parts) {
+                if (p.kind() != Kind::Animation || p.has("RC_FLC_HD") != hd || p.has("FLC_MOUSEOVER")) continue;
+                const auto& pic = modScreenPicture(p.content);
+                const Rect* f = inFlc(p);
+                const Rect& q = moving_ && moving_->key == p.key ? moving_->to : p.rect;
+                if (f) picture(c, pic, px(it.at.x + f->x, it.at.y + f->y, f->w, f->h));
+                else picture(c, pic, px(it.at.x + q.x, it.at.y + q.y, pic.w, pic.h));
+            }
+            Rect a = it.at;
+            for (const auto& p : u.parts)
+                if (p.kind() == Kind::TextArea) {
+                    const Rect& q = moving_ && moving_->key == p.key ? moving_->to : p.rect;
+                    a = {it.at.x + q.x, it.at.y + q.y, q.w, q.h};
+                }
+            gameText(c, px(a), text, button, textUnits(u), u.has("FB_HTEXTLEFT") ? 0 : u.has("FB_HTEXTRIGHT") ? 2 : 1, u.has("FB_VTEXTTOP") ? 0 : u.has("FB_VTEXTBOTTOM") ? 2 : 1);
+            break;
+        }
+        case Kind::Button:
+        case Kind::DefaultButton:
+            if (it.at.w > 0 && it.at.h > 0 && !u.has("WS_EX_TRANSPARENT")) c.roundBox(r, text.empty() ? draw::kNone : field, line, round, std::max(1, int(std::lround(k_))));
+            gameText(c, r, text, button, textUnits(u), 1, 1);
+            break;
+        case Kind::Radio: mark("glue\\palnl\\dlg.dds.grp#", 7); break;
+        case Kind::Checkbox: mark("glue\\palnl\\dlg.dds.grp#", 12); break;
+        case Kind::TextLeft: gameText(c, r, text, still, textUnits(u), 0, 0); break;
+        case Kind::TextCenter: gameText(c, r, text, still, textUnits(u), 1, 0); break;
+        case Kind::TextRight: gameText(c, r, text, still, textUnits(u), 2, 0); break;
+        case Kind::List:
+        case Kind::Edit:
+        case Kind::Web: c.roundBox(r, field, line, round, 1); break;
+        case Kind::DropDown:
+            c.roundBox(r, field, line, round, 1);
+            c.icon({r.right - r.height(), r.top, r.right, r.bottom}, int(UiIcon::ChevronDown), button, scale(12));
+            break;
+        case Kind::ScrollBar: {
+            const bool up = it.at.h > it.at.w;
+            const int m = up ? (r.left + r.right) / 2 : (r.top + r.bottom) / 2, w = std::max(1, int(k_ * 2)), knob = int(6 * k_), at = up ? r.top + knob : (r.left + r.right) / 2;
+            if (up) c.fill({m - w / 2, r.top, m - w / 2 + w, r.bottom}, line), c.fill({m - knob / 2, at - knob, m + knob / 2, at + knob}, button);
+            else c.fill({r.left, m - w / 2, r.right, m - w / 2 + w}, line), c.fill({at - knob / 2, m - knob, at + knob / 2, m + knob}, button);
+            break;
+        }
+        default: break;
+        }
+    }
+    draw::Rect grip(const draw::Rect& r, int k) const {
+        static constexpr int xs[] = {0, 1, 2, 0, 2, 0, 1, 2}, ys[] = {0, 0, 0, 1, 1, 2, 2, 2};
+        const int s = scale(4), x = r.left + (r.width() - 1) * xs[k] / 2, y = r.top + (r.height() - 1) * ys[k] / 2;
+        return {x - s, y - s, x + s + 1, y + s + 1};
+    }
+    const Item* selectedItem(const std::vector<Item>& all) const {
+        for (const Item& it : all)
+            if (it.c->key == gModScreens.control) return &it;
+        return nullptr;
+    }
+    bool sized(const stardraft::UiControl& c) const { return c.kind() != Kind::Animation; }
+    int gripAt(draw::Point pt) const {
+        if (!gModScreens.now || !gModScreens.now->error.empty() || !stage_.contains(pt)) return -1;
+        const auto all = items();
+        const Item* it = selectedItem(all);
+        if (!it || !sized(*it->c)) return -1;
+        const draw::Rect r = px(it->at);
+        for (int k : {0, 2, 5, 7, 1, 3, 4, 6}) {
+            if (((k == 1 || k == 6) && r.width() < scale(20)) || ((k == 3 || k == 4) && r.height() < scale(20))) continue;
+            if (grip(r, k).contains(pt)) return k;
+        }
+        return -1;
+    }
+    // The controls at a point, the top one first.
+    // The controls that show nothing here (the code gives them their text or picture) are after the others.
+    static bool blank(const stardraft::UiControl& c) {
+        const Kind k = c.kind();
+        if (k == Kind::Picture) return c.content.empty();
+        const std::string* t = k == Kind::TextLeft || k == Kind::TextCenter || k == Kind::TextRight || (k == Kind::ArtButton && c.parts.empty()) ? gModScreens.now->text(c.content) : nullptr;
+        return t && shown(c, *t).empty();
+    }
+    std::vector<int> under(draw::Point pt, const std::vector<Item>& all) const {
+        std::vector<int> out, blanks;
+        for (size_t i = all.size(); i-- > 0;) {
+            const Item& it = all[i];
+            const bool own = it.c->key == gModScreens.control;
+            if ((it.in || !it.shown) && !own) continue;
+            draw::Rect r = px(it.at);
+            const int least = scale(8);
+            if (r.width() < least) r.right = r.left + least;
+            if (r.height() < least) r.bottom = r.top + least;
+            if (r.contains(pt)) (blank(*it.c) ? blanks : out).push_back(it.c->key);
+        }
+        out.insert(out.end(), blanks.begin(), blanks.end());
+        return out;
+    }
+    void paintStage(draw::Canvas& c, draw::Rect a) {
+        ModScreensState& s = gModScreens;
+        const int pad = scale(12), bar = scale(52);
+        stage_ = {a.left, a.top + bar, a.right, a.bottom};
+        if (stage_.empty()) return;
+        const bool there = s.now && s.now->name == s.selected;
+        // The title, whose file it is, and what can be done with the screen.
+        int right = a.right - pad;
+        const auto button = [&](const std::wstring& text, std::function<void()> click, const std::wstring& tip) {
+            const draw::Rect r{right - c.measure(text) - scale(24), a.top + pad, right, a.top + pad + scale(28)};
+            if (r.left < a.left + scale(160)) return;
+            kitpaint::drawButtonFace(c, r, text, kitpaint::Tone::Normal, r.contains(mouse_) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
+            hits_.push_back({r, std::move(click), tip});
+            right = r.left - scale(8);
+        };
+        for (const bool hd : {true, false}) {
+            const std::wstring text = hd ? L"HD" : L"SD";
+            const draw::Rect r{right - scale(40), a.top + pad, right, a.top + pad + scale(28)};
+            c.text(r, text, kitpaint::drawSegmentFace(c, r, !hd, hd, s.hd == hd, r.contains(mouse_)), draw::kMiddle | draw::kCenter);
+            hits_.push_back({r, [this, hd] {
+                                 if (commit()) gModScreens.hd = hd, ++gModScreensTurn;
+                             }, L""});
+            right = r.left;
+        }
+        right -= scale(8);
+        const bool own = there && (s.now->raw || ownTexts(*s.now));
+        if (own) button(tr(L"Reset screen"), [this] {
+            if (commit()) modScreenReset();
+        }, tr(L"Reset to the game file"));
+        if (there && s.now->old) button(tr(L"Previous version"), [this] {
+            if (commit()) modScreenPrevious();
+        }, tr(L"Go back to the file before the last change"));
+        const draw::Font of = c.setFont(c.font(kitpaint::titleFontDesc()));
+        const std::wstring title = modScreenTitle(s.selected);
+        const int tw = c.measure(title);
+        c.text({a.left + pad, a.top + pad, right, a.top + pad + scale(28)}, title, kText, draw::kMiddle | draw::kEllipsis);
+        c.setFont(of);
+        if (there) c.text({a.left + pad + tw + scale(12), a.top + pad, right, a.top + pad + scale(28)}, own ? tr(L"Mod file") : tr(L"Game file"), own ? kGood : kDim, draw::kMiddle);
+        if (!there) return;
+        if (!s.now->error.empty()) return c.text({a.left + pad, stage_.top, a.right - pad, stage_.top + scale(28)}, tr(L"Could not read the screen. ") + widen(s.now->error), kBad, draw::kMiddle | draw::kEllipsis);
+
+        look_ = modScreenStage(s.now->name, s.now->screen.rect);
+        const double w = s.hd ? 853 : 640;
+        k_ = std::max(0.1, std::min((stage_.width() - 2 * pad) / w, (stage_.height() - pad) / 480.0));
+        ox_ = (stage_.left + stage_.right) / 2.0 - 320 * k_, oy_ = stage_.top + std::max(0.0, (stage_.height() - pad - 480 * k_) / 2);
+        const draw::Rect full = px(320 - w / 2, 0, w, 480), four = px(0, 0, 640, 480);
+        c.fill(full, look_.menu ? draw::rgb(0, 0, 0) : draw::rgb(20, 24, 22));
+        const auto all = items();
+        c.pushClip(full);
+        paintBack(c);
+        for (const Item& it : all)
+            if (it.shown && !it.in) paintControl(c, it);
+        c.popClip();
+        if (s.hd) c.fill({full.left, full.top, four.left, full.bottom}, draw::rgb(0, 0, 0), 120), c.fill({four.right, full.top, full.right, full.bottom}, draw::rgb(0, 0, 0), 120);
+        // What is under the mouse, and the selection.
+        c.pushClip(stage_);
+        const auto box = [&](const draw::Rect& r, draw::Color col, int w2) {
+            c.frame({r.left - 1, r.top - 1, r.right + 1, r.bottom + 1}, draw::rgb(0, 0, 0), w2 + 2);
+            c.frame(r, col, w2);
+        };
+        if (!drag_.on && stage_.contains(mouse_) && gripAt(mouse_) < 0)
+            if (const auto at = under(mouse_, all); !at.empty() && at[0] != s.control)
+                for (const Item& it : all)
+                    if (it.c->key == at[0]) box(px(it.at), kPictureLine, 1);
+        if (const Item* it = selectedItem(all)) {
+            const draw::Rect r = px(it->at);
+            if (it->in) box(px(all[size_t(std::find_if(all.begin(), all.end(), [&](const Item& x) { return x.c == it->in; }) - all.begin())].at), kPictureLine, 1);
+            box(r, kAccent, std::max(1, scale(1)));
+            for (int x : drag_.lineX) c.fill({px(x, 0, 0, 0).left, four.top, px(x, 0, 0, 0).left + 1, four.bottom}, kAccentBright);
+            for (int y : drag_.lineY) c.fill({four.left, px(0, y, 0, 0).top, four.right, px(0, y, 0, 0).top + 1}, kAccentBright);
+            if (sized(*it->c))
+                for (int k = 0; k < 8; ++k)
+                    if (!((k == 1 || k == 6) && r.width() < scale(20)) && !((k == 3 || k == 4) && r.height() < scale(20))) c.fill(grip(r, k), draw::rgb(0, 0, 0)), c.fill(inner(grip(r, k)), kAccentBright);
+        }
+        c.popClip();
+    }
+    static constexpr draw::Color kPictureLine = draw::rgb(208, 214, 224);  // (on the game's dark pictures, in both themes)
+    static draw::Rect inner(draw::Rect r) { return {r.left + 1, r.top + 1, r.right - 1, r.bottom - 1}; }
+
+    void press(const draw::MouseEvent& e) {
+        if (!gModScreens.now || gModScreens.now->name != gModScreens.selected || !gModScreens.now->error.empty()) return;
+        if (!commit()) return;
+        const int g = gripAt(e.pt);
+        const auto all = items();
+        const std::vector<int> at = under(e.pt, all);
+        const bool own = std::find(at.begin(), at.end(), gModScreens.control) != at.end();
+        if (g < 0 && !own) select(at.empty() ? 0 : at[0]);
+        const stardraft::UiControl* c = modScreenControl();
+        if (!c) return;
+        drag_ = {};
+        drag_.on = true, drag_.grip = g, drag_.from = e.pt, drag_.was = c->rect, drag_.under = g < 0 && own;
+        if (draw::Host* h = host()) h->capture(*this, true);
+    }
+    void endDrag() {
+        drag_ = {};
+        if (draw::Host* h = host()) h->capture(*this, false);
+    }
+    void captureLost() override {
+        if (std::exchange(drag_.on, false)) drag_ = {}, commit();
+    }
+    bool drag(const draw::MouseEvent& e) {
+        const stardraft::UiControl* c = modScreenControl();
+        if (!c) return endDrag(), invalidate(), true;
+        const int dx = e.pt.x - drag_.from.x, dy = e.pt.y - drag_.from.y;
+        if (!drag_.moved && std::abs(dx) + std::abs(dy) > scale(4)) drag_.moved = true;
+        if (drag_.moved && !inFlc(*c)) {
+            Rect r = drag_.was;
+            const int ux = int(std::lround(dx / k_)), uy = int(std::lround(dy / k_));
+            if (drag_.grip < 0) {
+                r.x += ux, r.y += uy;
+            } else {
+                static constexpr int xs[] = {-1, 0, 1, -1, 1, -1, 0, 1}, ys[] = {-1, -1, -1, 0, 0, 1, 1, 1};
+                const int gx = xs[drag_.grip], gy = ys[drag_.grip];
+                if (gx < 0) r.w = std::max(1, r.w - ux), r.x = drag_.was.x + drag_.was.w - r.w;
+                if (gx > 0) r.w = std::max(1, r.w + ux);
+                if (gy < 0) r.h = std::max(1, r.h - uy), r.y = drag_.was.y + drag_.was.h - r.h;
+                if (gy > 0) r.h = std::max(1, r.h + uy);
+            }
+            snap(*c, r);
+            moving_ = Moving{c->key, r, drag_.grip >= 0};
+        }
+        if (e.kind == draw::MouseKind::Up) {
+            const bool click = !drag_.moved && drag_.under;
+            endDrag();
+            if (click) {  // (a second click: the control under it)
+                const std::vector<int> at = under(e.pt, items());
+                const auto it = std::find(at.begin(), at.end(), gModScreens.control);
+                if (it != at.end()) select(it + 1 == at.end() ? at[0] : it[1]);
+            }
+            commit();
+        }
+        return invalidate(), true;
+    }
+    // The edges and the middle of `r` go to the ones of the other controls and of the dialog that are near.
+    void snap(const stardraft::UiControl& c, Rect& r) {
+        drag_.lineX.clear(), drag_.lineY.clear();
+        const auto all = items();
+        const Item* me = nullptr;
+        for (const Item& it : all)
+            if (it.c->key == c.key) me = &it;
+        if (!me) return;
+        // (from the control's own coordinates to the screen's)
+        const Rect& now = moving_ && moving_->key == c.key ? moving_->to : c.rect;
+        const int bx = me->at.x - now.x, by = me->at.y - now.y;
+        std::vector<int> xs, ys;
+        const auto edges = [&](const Rect& q) {
+            if (q.w > 0) xs.insert(xs.end(), {q.x, q.x + q.w / 2, q.x + q.w});
+            if (q.h > 0) ys.insert(ys.end(), {q.y, q.y + q.h / 2, q.y + q.h});
+        };
+        edges(dialog());
+        for (const Item& it : all)
+            if (it.shown && it.c->key != c.key && it.in == me->in && it.c->parts.data() != c.parts.data()) edges(it.at);
+        if (me->in)
+            for (const Item& it : all)
+                if (it.c == me->in) edges(it.at);
+        const int reach = std::max(1, int(std::lround(scale(5) / k_)));
+        const auto nearest = [&](const std::vector<int>& lines, std::initializer_list<int> mine, int& by2, int& line) {
+            int best = reach + 1;
+            for (int m : mine)
+                for (int l : lines)
+                    if (std::abs(l - m) < std::abs(best)) best = l - m, line = l;
+            return by2 = best, std::abs(best) <= reach;
+        };
+        static constexpr int gx[] = {-1, 0, 1, -1, 1, -1, 0, 1}, gy[] = {-1, -1, -1, 0, 0, 1, 1, 1};
+        const int g = drag_.grip, sx = g < 0 ? 2 : gx[g], sy = g < 0 ? 2 : gy[g];
+        const int x = r.x + bx, y = r.y + by;
+        int d = 0, line = 0;
+        const bool free = c.kind() == Kind::Animation;  // (its size is the file's: only its corner)
+        if (sx == 2 && (free ? nearest(xs, {x}, d, line) : nearest(xs, {x, x + r.w / 2, x + r.w}, d, line))) r.x += d, drag_.lineX.push_back(line);
+        if (sx == -1 && nearest(xs, {x}, d, line) && r.w - d > 0) r.x += d, r.w -= d, drag_.lineX.push_back(line);
+        if (sx == 1 && nearest(xs, {x + r.w}, d, line) && r.w + d > 0) r.w += d, drag_.lineX.push_back(line);
+        if (sy == 2 && (free ? nearest(ys, {y}, d, line) : nearest(ys, {y, y + r.h / 2, y + r.h}, d, line))) r.y += d, drag_.lineY.push_back(line);
+        if (sy == -1 && nearest(ys, {y}, d, line) && r.h - d > 0) r.y += d, r.h -= d, drag_.lineY.push_back(line);
+        if (sy == 1 && nearest(ys, {y + r.h}, d, line) && r.h + d > 0) r.h += d, drag_.lineY.push_back(line);
+    }
+
+    // --- Copies and new controls ---
+    void duplicate() {
+        edit(tr(L"Duplicate control"), [](auto& s, auto&, int& key, std::string& e) {
+            const int k = stardraft::uiCopy(s, key, e);
+            if (!k) return false;
+            Rect r = stardraft::uiFind(s, k)->rect;
+            r.x += 8, r.y += 8;
+            return key = k, stardraft::uiSetRect(s, k, r, e);
+        });
+    }
+    void paste() {
+        if (!gModScreens.copy) return;
+        const auto copy = *gModScreens.copy;
+        if (copy.from == gModScreens.now->name)
+            if (const auto* c = stardraft::uiFind(gModScreens.now->screen, copy.control.key); c && *c == copy.control) return gModScreens.control = copy.control.key, duplicate();
+        edit(tr(L"Paste control"), [copy](auto& s, auto& texts, int& key, std::string& e) {
+            const auto put = [&](const stardraft::UiControl& from, int in) {
+                const int k = stardraft::uiAdd(s, from.kind(), from.rect, e, in);
+                if (!k) return 0;
+                for (const std::string& f : std::vector<std::string>(stardraft::uiFind(s, k)->flags))
+                    if (!from.has(f) && !stardraft::uiSetFlag(s, k, f, false, e)) return 0;
+                for (const std::string& f : from.flags)
+                    if (!stardraft::uiSetFlag(s, k, f, true, e)) return 0;
+                if (from.kind() == Kind::Animation || stardraft::uiContentIsFile(from.kind())) return stardraft::uiSetFile(s, k, from.content, e) ? k : 0;
+                return stardraft::uiKindIsPart(from.kind()) || stardraft::uiSetText(s, k, from.content, e) ? k : 0;
+            };
+            const int k = put(copy.control, 0);
+            if (!k) return false;
+            for (const auto& p : copy.control.parts)
+                if (!put(p, k)) return false;
+            // (a text that the mod lost since: the copy brings it)
+            for (const auto& [at, t] : copy.texts)
+                if (!gModScreens.now->text(at)) texts.set(at, t);
+            return key = k, true;
+        });
+    }
+    void addControl(draw::Rect at) {
+        ListPickView list(tr(L"Add control"), {{tr(L"Text"), L"", "text"}, {tr(L"Button"), L"", "button"}, {tr(L"Picture"), L"", "picture"}}, "");
+        const draw::Point o = origin();
+        if (!runListPick(list, {o.x + at.left, o.y + at.bottom + scale(2)})) return;
+        const std::string what = list.result();
+        std::string file;
+        if (what == "picture" && (file = pickPicture(at, "", ".dds")).empty()) return;
+        const Rect d = gModScreens.now->screen.rect;
+        const bool menu = look_.menu;
+        const auto known = [now = gModScreens.now](const std::string& key) { return now->text(key) != nullptr; };
+        edit(tr(L"Add control"), [=](auto& s, auto& texts, int& key, std::string& e) {
+            const int w = what == "picture" ? 64 : std::min(160, d.w), h = what == "picture" ? 64 : 24;
+            const Kind kind = what == "text" ? Kind::TextLeft : what == "picture" ? Kind::Picture : menu ? Kind::ArtButton : Kind::Button;
+            const int k = stardraft::uiAdd(s, kind, {(d.w - w) / 2, (d.h - h) / 2, w, h}, e);
+            if (!k) return false;
+            key = k;
+            if (what == "picture") return stardraft::uiSetFile(s, k, file, e);
+            std::string t;
+            for (int n = 100; t.empty(); ++n)
+                if (const std::string to = s.name + "-" + std::to_string(n); !known(to) && !texts.find(to)) t = to;
+            texts.set(t, what == "text" ? "Text" : "Button");
+            return stardraft::uiSetText(s, k, t, e) && stardraft::uiSetFlag(s, k, "RC_BIGTEXT", true, e);
+        });
+    }
+    // A picture (or video: `ext`) of the mod or the game, as the screens name it: without SD\ or HD2\.
+    std::string pickPicture(draw::Rect at, const std::string& now, const std::string& ext) {
+        std::map<std::string, std::pair<std::string, bool>> all;
+        for (size_t i = 0; i < gModFiles.keys.size(); ++i) {
+            std::string n = gModFiles.keys[i];
+            if (!n.ends_with(ext)) continue;
+            const size_t cut = n.starts_with("sd\\") ? 3 : n.starts_with("hd2\\") ? 4 : 0;
+            n = n.substr(cut);
+            const bool mod = gModFiles.files[i].mod;
+            if (!mod && !n.starts_with("glue\\") && !n.starts_with("game\\") && !n.starts_with("dlgs\\")) continue;
+            all.try_emplace(n, gModFiles.files[i].name.substr(cut), false).first->second.second |= mod;
+        }
+        std::vector<ListPickItem> items;
+        for (const bool mod : {true, false})
+            for (const auto& [n, e] : all)
+                if (e.second == mod) {
+                    const size_t slash = e.first.find_last_of('\\');
+                    items.push_back({widen(e.first.substr(slash + 1)), mod ? tr(L"In mod") : widen(e.first.substr(0, slash == std::string::npos ? 0 : slash)), e.first});
+                }
+        ListPickView list(tr(L"Picture"), std::move(items), now);
+        const draw::Point o = origin();
+        return runListPick(list, {o.x + at.left, o.y + at.bottom + scale(2)}) ? list.result() : std::string();
+    }
+    // The user's PNG in place of the picture, in each size that the game has of it.
+    void replacePicture(const std::string& content) {
+        ShellFilePick d;
+        d.title = shellTr(L"Select picture");
+        d.filters = {{L".png, .dds", L"*.png;*.dds"}};
+        const fs::path from = shellPickFile(d);
+        if (from.empty()) return;
+        std::string file = content;
+        if (modFileLower(file).ends_with(".pcx")) file.replace(file.size() - 4, 4, ".dds");
+        modFileRun(tr(L"Replacing"), file, [from, file](const stardraft::ModFolderFiles& files, const GameData& game, std::string& error) { return putPicture(files, game, file, from, error); }, tr(L"Replaced ") + widen(file));
+    }
+    static bool putPicture(const stardraft::ModFolderFiles& files, const GameData& game, const std::string& file, const fs::path& from, std::string& error) {
+        Bytes b;
+        stardraft::GameFilePicture g;
+        const bool png = modFileLower(narrow(from.extension().wstring())) == ".png";
+        if (!modFileReadDisk(from, b, error) || !stardraft::gameFilePicture(game, png ? "a.png" : "a.dds", b, 0, 0, g, error)) return false;
+        struct Size {
+            std::string name;
+            Bytes was;
+            int width;
+        };
+        std::vector<Size> sizes;
+        for (const char* prefix : {"", "HD2\\", "SD\\"}) {
+            Size z{prefix + file, {}, 0};
+            bool mod = false;
+            std::string none;
+            stardraft::GameFilePicture p;
+            if (!files.read(z.name, z.was, mod, none) || !stardraft::gameFilePicture(game, z.name, z.was, 0, 0, p, none)) continue;
+            z.width = p.picture.width, sizes.push_back(std::move(z));
+        }
+        if (sizes.empty()) return error = "The game does not have the picture " + file, false;
+        // (the user's picture is for the file whose width is nearest; the other sizes are made from it)
+        const auto off = [&](const Size& z) { return std::abs(std::log(double(g.picture.width) / z.width)); };
+        const int best = std::min_element(sizes.begin(), sizes.end(), [&](const Size& x, const Size& y) { return off(x) < off(y); })->width;
+        for (const Size& z : sizes) {
+            const double by = double(z.width) / best;
+            Bytes made;
+            if (!stardraft::pictureAsFile(z.name, z.was, scaled(g.picture, std::max(1, int(std::lround(g.picture.width * by))), std::max(1, int(std::lround(g.picture.height * by)))), made))
+                return error = "The picture cannot go into this file", false;
+            if (!files.write(z.name, made, error)) return false;
+        }
+        return true;
+    }
+    static stardraft::ArtPicture scaled(const stardraft::ArtPicture& p, int w, int h) {
+        if (w == p.width && h == p.height) return p;
+        stardraft::ArtPicture o = stardraft::ArtPicture::blank(w, h);
+        for (int y = 0; y < h; ++y)
+            for (int x = 0; x < w; ++x) {  // (the mean of the pixels under it)
+                const int x0 = int(int64_t(x) * p.width / w), x1 = std::max(x0 + 1, int(int64_t(x + 1) * p.width / w)), y0 = int(int64_t(y) * p.height / h), y1 = std::max(y0 + 1, int(int64_t(y + 1) * p.height / h));
+                uint64_t c[4] = {}, n = 0;
+                for (int sy = y0; sy < y1; ++sy)
+                    for (int sx = x0; sx < x1; ++sx, ++n) {
+                        const uint8_t* q = p.at(sx, sy);
+                        for (int k = 0; k < 3; ++k) c[k] += uint64_t(q[k]) * q[3];
+                        c[3] += q[3];
+                    }
+                uint8_t* to = o.at(x, y);
+                for (int k = 0; k < 3; ++k) to[k] = uint8_t(c[3] ? c[k] / c[3] : 0);
+                to[3] = uint8_t(c[3] / n);
+            }
+        return o;
+    }
+
+    // --- The selected control ---
+    std::wstring rowName(const stardraft::UiControl& c) const {
+        if (stardraft::uiContentIsFile(c.kind()) && !c.content.empty()) return widen(c.content.substr(c.content.find_last_of("\\/") + 1));
+        if (const std::string* t = hasText(c.kind()) ? gModScreens.now->text(c.content) : nullptr) {
+            std::string o;
+            for (const char ch : shown(c, *t))
+                if (static_cast<unsigned char>(ch) >= 0x20) o += ch;
+                else if (ch == '\n') o += ' ';
+            if (o.find_first_not_of(' ') != std::string::npos) return widen(o.substr(o.find_first_not_of(' ')));
+        }
+        return tr(widen(stardraft::uiKindTitle(c.kind())));
+    }
+    void paintSide(draw::Canvas& c, draw::Rect a) {
+        const ModScreensState& s = gModScreens;
+        const bool there = s.now && s.now->name == s.selected && s.now->error.empty();
+        const stardraft::UiControl* u = there ? modScreenControl() : nullptr;
+        const Kind kind = u ? u->kind() : Kind::Other;
+        const bool text = u && hasText(kind), hot = text && isButton(kind) && u->has("WS_HOTKEY");
+        const int pad = scale(12), x = a.left + pad, right = a.right - pad, rowH = scale(28), gap = scale(8);
+        int y = a.top + pad;
+        partsBox_ = {};
+        // (the boxes that this control does not have go)
+        GameTextView& box = textBox();
+        for (GameTextView* t : {&menuText_, &matchText_}) t->setVisible(text && t == &box);
+        for (int k = 0; k < kFields; ++k) fields_[size_t(k)].box.setVisible(u && (k != kHot || hot) && (k != kId || !stardraft::uiKindIsPart(kind)) && !(inFlc(*u) && k >= kX && k <= kH) && !(kind == Kind::Animation && (k == kW || k == kH)));
+        shows_.setVisible(u && !stardraft::uiKindIsPart(kind));
+        partsBar_.setVisible(there);
+        if (!there) return;
+        const int label = scale(64);
+        const auto put = [&](int k, draw::Rect r, const std::wstring& now) {
+            Field& f = fields_[size_t(k)];
+            f.box.setFrame(r);
+            if (!f.typed && f.was != now) f.was = now, f.box.setText(now);
+        };
+        if (u) {
+            const draw::Font of = c.setFont(c.font(kitpaint::titleFontDesc()));
+            c.text({x, y, right, y + rowH}, tr(widen(stardraft::uiKindTitle(kind))), kText, draw::kMiddle | draw::kEllipsis);
+            c.setFont(of);
+            y += rowH + gap;
+            const int key = u->key;
+            if (text) {
+                const std::string* t = s.now->text(u->content);
+                const std::string now = t ? *t : std::string();
+                const size_t cut = (u->has("WS_HOTKEY") || u->has("WS_HOTVKEY")) && !now.empty() ? 1 : 0;
+                if (!textTyped_ && (shownFor_ != key || shownText_ != now)) shownFor_ = key, shownText_ = now, hot_ = now.substr(0, cut), box.setBytes(now.substr(cut));
+                const int h = box.heightFor(right - x, scale(64));
+                box.setFrame({x, y, right, y + h});
+                y += h + gap;
+                if (hot) {
+                    kitpaint::drawFieldLabel(c, {x, y, x + label, y + rowH}, tr(L"Hotkey"), false);
+                    put(kHot, {x + label, y, x + label + scale(56), y + rowH}, hot_ == "\x1B" ? L"Esc" : hot_.empty() ? L"" : std::wstring(1, wchar_t(std::towupper(static_cast<unsigned char>(hot_[0])))));
+                    c.text({x + label + scale(64), y, right, y + rowH}, widen(u->content), kFaint, draw::kMiddle | draw::kRight | draw::kEllipsis | draw::kAsIs);
+                    y += rowH + gap;
+                }
+                // The size of the text.
+                static const struct {
+                    const wchar_t* name;
+                    const char* flag;
+                } kSizes[] = {{L"S", "RC_SMALLTEXT"}, {L"M", ""}, {L"L", "RC_BIGTEXT"}, {L"XL", "RC_BIGGERTEXT"}};
+                kitpaint::drawFieldLabel(c, {x, y, x + label, y + rowH}, tr(L"Text size"), false);
+                size_t on = 1;
+                for (size_t k = 0; k < 4; ++k)
+                    if (*kSizes[k].flag && u->has(kSizes[k].flag)) on = k;
+                const int w = std::min(scale(40), (right - x - label) / 4);
+                for (size_t k = 0; k < 4; ++k) {
+                    const draw::Rect r{x + label + int(k) * w, y, x + label + int(k + 1) * w, y + rowH};
+                    c.text(r, kSizes[k].name, kitpaint::drawSegmentFace(c, r, k == 0, k == 3, k == on, r.contains(mouse_)), draw::kMiddle | draw::kCenter);
+                    hits_.push_back({r, [this, flag = std::string(kSizes[k].flag)] {
+                                         if (commit()) edit(tr(L"Change text size"), [flag](auto& s, auto&, int& key, std::string& e) {
+                                             for (const char* f : {"RC_SMALLTEXT", "RC_BIGTEXT", "RC_BIGGERTEXT"})
+                                                 if (!stardraft::uiSetFlag(s, key, f, flag == f, e)) return false;
+                                             return true;
+                                         });
+                                     }, L""});
+                }
+                y += rowH + gap;
+            } else if (kind == Kind::Picture || kind == Kind::Animation) {
+                const std::string ext = kind == Kind::Picture ? ".dds" : ".webm";
+                const draw::Rect r{x, y, right, y + rowH};
+                kitpaint::drawPickFace(c, r, u->content.empty() ? tr(L"No picture") : widen(u->content.substr(u->content.find_last_of('\\') + 1)), false, r.contains(mouse_));
+                hits_.push_back({r, [this, r, ext, now = u->content] {
+                                     if (const std::string f = pickPicture(r, now, ext); !f.empty() && commit())
+                                         edit(tr(L"Change picture"), [f](auto& s, auto&, int& key, std::string& e) { return stardraft::uiSetFile(s, key, f, e); });
+                                 }, widen(u->content)});
+                y += rowH + gap;
+                if (kind == Kind::Picture && !u->content.empty()) {
+                    const std::wstring t = tr(L"Replace picture\x2026");
+                    const draw::Rect b{x, y, x + c.measure(t) + scale(24), y + rowH};
+                    kitpaint::drawButtonFace(c, b, t, kitpaint::Tone::Normal, b.contains(mouse_) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
+                    hits_.push_back({b, [this, now = u->content] { replacePicture(now); }, tr(L"Use your own PNG or DDS file")});
+                    y += rowH + gap;
+                }
+            }
+            const Rect& now = moving_ && moving_->key == key ? moving_->to : u->rect;
+            const int half = (right - x - label - gap) / 2;
+            const auto pair = [&](const std::wstring& name, int k, int one, int two) {
+                kitpaint::drawFieldLabel(c, {x, y, x + label, y + rowH}, name, false);
+                put(k, {x + label, y, x + label + half, y + rowH}, std::to_wstring(one)), put(k + 1, {x + label + half + gap, y, right, y + rowH}, std::to_wstring(two));
+                y += rowH + gap;
+            };
+            if (const Rect* f = inFlc(*u)) {
+                kitpaint::drawFieldLabel(c, {x, y, x + label, y + rowH}, tr(L"Position"), false);
+                c.text({x + label, y, right, y + rowH}, std::to_wstring(f->x) + L", " + std::to_wstring(f->y) + L" (flc.json)", kDim, draw::kMiddle | draw::kEllipsis);
+                y += rowH + gap;
+            } else {
+                pair(tr(L"Position"), kX, now.x, now.y);
+                if (kind != Kind::Animation) pair(tr(L"Size"), kW, now.w, now.h);
+            }
+            if (!stardraft::uiKindIsPart(kind)) {
+                kitpaint::drawFieldLabel(c, {x, y, x + label, y + rowH}, L"ID", false);
+                put(kId, {x + label, y, x + label + half, y + rowH}, std::to_wstring(u->id));
+                shows_.setOn(u->has("WS_VISIBLE"));
+                shows_.setFrame({x + label + half + gap, y, right, y + rowH});
+                y += rowH + gap;
+            }
+            y += scale(4);
+            c.fill({a.left, y, a.right, y + 1}, kBorder);
+            y += scale(8);
+        }
+        // The list of the controls, the top one first.
+        draw::FontDesc bold;
+        bold.bold = true;
+        const draw::Font of = c.setFont(c.font(bold));
+        c.text({x, y, right, y + rowH}, tr(L"Controls"), kText, draw::kMiddle);
+        c.setFont(of);
+        int bx = right + scale(4);
+        const auto icon = [&](UiIcon g, bool can, std::function<void(draw::Rect)> f, const std::wstring& tip, kitpaint::Tone tone = kitpaint::Tone::Normal) {
+            const draw::Rect r{bx - rowH, y, bx, y + rowH};
+            kitpaint::drawIconFace(c, r, g, tone, false, r.contains(mouse_), can);
+            if (can) hits_.push_back({r, [this, f = std::move(f), r] {
+                                          if (commit()) f(r);
+                                      }, tip});
+            bx = r.left;
+        };
+        const auto order = [&](int by) {
+            return [by](draw::Rect) { edit(by > 0 ? tr(L"Bring forward") : tr(L"Send backward"), [by](auto& s, auto&, int& key, std::string& e) { return stardraft::uiOrder(s, key, by, e); }); };
+        };
+        icon(UiIcon::Delete, u != nullptr, [this](draw::Rect) { command(ID_EDIT_DELETE); }, tr(L"Delete control"), kitpaint::Tone::Danger);
+        icon(UiIcon::Duplicate, u != nullptr, [this](draw::Rect) { command(ID_EDIT_DUPLICATE); }, tr(L"Duplicate control"));
+        icon(UiIcon::MoveDown, u != nullptr, order(-1), tr(L"Send backward"));
+        icon(UiIcon::MoveUp, u != nullptr, order(1), tr(L"Bring forward"));
+        icon(UiIcon::Add, true, [this](draw::Rect r) { addControl(r); }, tr(L"Add control"));
+        y += rowH + scale(4);
+        const int lineH = scale(26), barW = scale(stardraft::kit::kScrollBarW);
+        partsBox_ = {a.left + scale(6), y, a.right - barW - scale(2), a.bottom};
+        std::vector<std::pair<const stardraft::UiControl*, const stardraft::UiControl*>> rows;  // (a control, or a part and its button)
+        for (size_t i = s.now->screen.controls.size(); i-- > 0;) {
+            const auto& k = s.now->screen.controls[i];
+            rows.push_back({&k, nullptr});
+            const bool open = k.key == s.control || std::any_of(k.parts.begin(), k.parts.end(), [&](const auto& p) { return p.key == s.control; });
+            for (size_t p = k.parts.size(); open && p-- > 0;) rows.push_back({&k.parts[p], &k});
+        }
+        const int page = std::max(1, partsBox_.height() / lineH);
+        if (partsFor_ != s.control) {  // (another one is selected: its row shows)
+            partsFor_ = s.control;
+            const int at = int(std::find_if(rows.begin(), rows.end(), [&](const auto& r) { return r.first->key == s.control; }) - rows.begin());
+            if (at < int(rows.size()) && (at < partsAt_ || at >= partsAt_ + page)) partsAt_ = at - page / 2;
+        }
+        partsAt_ = std::clamp(partsAt_, 0, std::max(0, int(rows.size()) - page));
+        partsBar_.setFrame({a.right - barW, y, a.right, a.bottom}), partsBar_.setRange(int(rows.size()), page), partsBar_.setPos(partsAt_);
+        c.pushClip(partsBox_);
+        for (int i = partsAt_; i < int(rows.size()) && i <= partsAt_ + page; ++i) {
+            const auto [k, in] = rows[size_t(i)];
+            const draw::Rect r{partsBox_.left, y + (i - partsAt_) * lineH, partsBox_.right, y + (i - partsAt_ + 1) * lineH};
+            kitpaint::drawTableRow(c, r, k->key == s.control, r.contains(mouse_));
+            const std::wstring id = in ? L"" : std::to_wstring(k->id);
+            const int idW = c.measure(id) + scale(8), x0 = r.left + scale(in ? 24 : 8);
+            const bool seen = in ? in->has("WS_VISIBLE") : k->has("WS_VISIBLE");
+            c.text({r.right - idW, r.top, r.right - scale(6), r.bottom}, id, kFaint, draw::kMiddle | draw::kRight);
+            const std::wstring name = rowName(*k);
+            c.text({x0, r.top, r.right - idW - scale(8), r.bottom}, name, seen ? kText : kFaint, draw::kMiddle | draw::kEllipsis | draw::kAsIs);
+            hits_.push_back({r, [this, key = k->key] { select(key); }, tr(widen(stardraft::uiKindTitle(k->kind())))});
+        }
+        c.popClip();
+    }
+};

@@ -49,12 +49,14 @@ struct WebmFrames {
     std::vector<WebmTrack> tracks;
     std::vector<std::pair<uint64_t, std::span<const uint8_t>>> blocks;  // track number, frame data
     std::vector<int64_t> times;   // of each block, in ticks
+    std::vector<std::span<const uint8_t>> alphas;  // of each block: its picture's transparency, a video frame of its own (empty: none)
     uint64_t cluster = 0, tick = 1000000;  // the cluster's time; a tick in nanoseconds
 };
 
 constexpr uint32_t kSegment = 0x18538067, kCluster = 0x1F43B675, kTracks = 0x1654AE6B, kTrackEntry = 0xAE, kTrackNumber = 0xD7,
                    kCodecId = 0x86, kVideo = 0xE0, kPixelWidth = 0xB0, kPixelHeight = 0xBA, kTrackType = 0x83, kSimpleBlock = 0xA3,
-                   kBlockGroup = 0xA0, kBlock = 0xA1, kInfo = 0x1549A966, kTick = 0x2AD7B1, kClusterTime = 0xE7;
+                   kBlockGroup = 0xA0, kBlock = 0xA1, kInfo = 0x1549A966, kTick = 0x2AD7B1, kClusterTime = 0xE7,
+                   kBlockAdditions = 0x75A1, kBlockMore = 0xA6, kBlockAdditional = 0xA5;
 
 void parseLevel(std::span<const uint8_t> d, WebmFrames& out, WebmTrack* track) {
     Ebml e{d};
@@ -68,7 +70,12 @@ void parseLevel(std::span<const uint8_t> d, WebmFrames& out, WebmTrack* track) {
         case kCluster:
         case kInfo:
         case kTracks:
-        case kBlockGroup: parseLevel(body, out, track); break;
+        case kBlockGroup:
+        case kBlockAdditions:
+        case kBlockMore: parseLevel(body, out, track); break;
+        case kBlockAdditional:  // (after its block in the group)
+            if (!out.alphas.empty()) out.alphas.back() = body;
+            break;
         case kTrackEntry:
             out.tracks.push_back({});
             parseLevel(body, out, &out.tracks.back());
@@ -98,7 +105,7 @@ void parseLevel(std::span<const uint8_t> d, WebmFrames& out, WebmTrack* track) {
             Ebml b{body};
             const uint64_t tn = b.vint(false);
             if (b.ok && b.p + 3 <= body.size() && !(body[b.p + 2] & 0x06)) {  // no lacing
-                out.blocks.push_back({tn, body.subspan(b.p + 3)});
+                out.blocks.push_back({tn, body.subspan(b.p + 3)}), out.alphas.emplace_back();
                 out.times.push_back(int64_t(out.cluster) + int16_t(uint16_t(body[b.p] << 8 | body[b.p + 1])));
             }
             break;
@@ -112,7 +119,7 @@ uint8_t clamp8(int v) { return uint8_t(std::clamp(v, 0, 255)); }
 
 }  // namespace
 
-bool decodeWebm(std::span<const uint8_t> file, PortraitVideo& out, std::string& error, size_t most) {
+bool decodeWebm(std::span<const uint8_t> file, PortraitVideo& out, std::string& error, size_t most, bool alpha) {
     WebmFrames w;
     parseLevel(file, w, nullptr);
     const WebmTrack* video = nullptr;
@@ -122,12 +129,16 @@ bool decodeWebm(std::span<const uint8_t> file, PortraitVideo& out, std::string& 
     vpx_codec_ctx_t ctx;
     if (vpx_codec_dec_init(&ctx, video->codec == "V_VP9" ? vpx_codec_vp9_dx() : vpx_codec_vp8_dx(), nullptr, 0) != VPX_CODEC_OK)
         return error = "cannot start the video decoder", false;
+    vpx_codec_ctx_t clear;
+    alpha = alpha && std::any_of(w.alphas.begin(), w.alphas.end(), [](const auto& a) { return !a.empty(); }) &&
+            vpx_codec_dec_init(&clear, video->codec == "V_VP9" ? vpx_codec_vp9_dx() : vpx_codec_vp8_dx(), nullptr, 0) == VPX_CODEC_OK;
     out = {};
     int64_t first = 0, last = 0, count = 0;
     for (size_t i = 0; i < w.blocks.size(); ++i)
         if (w.blocks[i].first == video->number) last = w.times[i], first = count++ ? first : last;
     if (count > 1 && last > first) out.fileFps = double(count - 1) * 1e9 / (double(last - first) * double(w.tick));
-    for (const auto& [track, data] : w.blocks) {
+    for (size_t i = 0; i < w.blocks.size(); ++i) {
+        const auto& [track, data] = w.blocks[i];
         if (track != video->number) continue;
         if (out.frames.size() * size_t(out.width) * size_t(out.height) * 4 >= most) {
             out.whole = false;
@@ -160,8 +171,16 @@ bool decodeWebm(std::span<const uint8_t> file, PortraitVideo& out, std::string& 
                 }
             out.frames.push_back(std::move(rgba));
         }
+        if (!alpha || w.alphas[i].empty() || out.frames.empty() || vpx_codec_decode(&clear, w.alphas[i].data(), unsigned(w.alphas[i].size()), nullptr, 0) != VPX_CODEC_OK) continue;
+        it = nullptr;
+        while (const vpx_image_t* img = vpx_codec_get_frame(&clear, &it)) {  // (its brightness is the alpha)
+            if (int(img->d_w) != out.width || int(img->d_h) != out.height) continue;
+            for (int y = 0; y < out.height; ++y)
+                for (int x = 0; x < out.width; ++x) out.frames.back()[(size_t(y) * size_t(out.width) + size_t(x)) * 4 + 3] = img->planes[0][y * img->stride[0] + x];
+        }
     }
     vpx_codec_destroy(&ctx);
+    if (alpha) vpx_codec_destroy(&clear);
     if (out.frames.empty()) return error = error.empty() ? "no frames" : error, false;
     static std::atomic<uint64_t> next{1};
     out.serial = next++;
