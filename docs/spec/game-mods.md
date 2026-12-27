@@ -132,6 +132,21 @@ Users: modders (STRATEGY.md, STR-3).
   changes them back. Reset takes out a file that the game has too, and Remove one that only the mod has.
 - SCR-88: Extract writes the shown file, the mod's or the game's. A picture can also be saved as a .png, in the frame that shows.
 - SCR-89: When Replace, Reset or Previous version changes a file that the Data workspace has open, the workspace reads it again, and its undo steps are gone.
+- SCR-90: The Campaign page of a mod has the missions of the game's campaigns, in the game's order (`arr\mapdata.dat`), and the two epilogues
+  that the game shows. A mission has the name in the last page of its story text, and its map is `<folder>\staredit\scenario.chk`, with
+  the folder from `arr\mapdata.tbl`: the mod's when its files are in the game's format. A dot marks a mission with a file of the mod.
+- SCR-91: Edit map opens a mission's map in a tab with the mod. The game's map (the English one) goes into the mod first. The Files page has the same button for
+  each map file. The tab has the name of the mission's folder, because each map is a `scenario.chk`.
+- SCR-92: Replace map puts the scenario of a .scx, .scm or .chk file in the mission's place, and the sounds of its archive (`staredit\wav\...`) beside it.
+  A sound that cannot be a file there (another folder, or a name that is no UTF-8) is left out, and the message counts it. The mod's sounds of the map before go. A file that is no map changes nothing. Reset map takes the mission's map and sounds out of the mod. A map that is
+  open with unsaved changes is not replaced or reset. A save of a mission's map writes the sounds that the open map has beside it.
+- SCR-93: Story text has the pages that the game shows before a mission (`rez\est*.txt`) or at the end (`rez\epilog*.txt`), a field each. HD
+  graphics use `*_hd.txt` where there is one, with the same text on more pages: the fields are its pages, and a change goes into both files. Only the page's text changes.
+  A page that is a video alone has no field. The text goes into the mod when the field loses the focus. A line that starts with `</` is refused, and stays in its field.
+  A mod with its own SD text and none for HD shows that one, and a change makes it the text for HD too. Reset text takes both
+  files out of the mod. Missions 4a to 4f of the Brood War Zerg campaign have one text.
+- SCR-94: The mod's file of a mission is the one in `locales\enUS\Assets` when it is there, because the loader takes that one first, else the one at the plain
+  path, which the loader uses for every language and for SD. Previous versions are kept as for the Files page (SCR-87).
 - SCR-25: A file with a field that StarDraft does not know takes no new entry, because the field can need a value for each entry.
 
 - SCR-30: A pasted value that the field has no room for, or that points at an entry which only the source mod has, is not set. The
@@ -187,7 +202,7 @@ Users: modders (STRATEGY.md, STR-3).
   mod as the Format, by its folder's name. File > Reopen as > Map with mod asks for the folder of a mod. Reopen as StarCraft:
   Remastered map or StarCraft 1.16.1 map opens the map with no mod.
 - SCR-46: A map opens with a mod again when the user opened or saved it with that mod on this computer (the setting `ModMaps`: paths, 2000 at
-  most, the newest first). Else a map in a mod's folder, or up to three folders under it, opens with that mod: a folder with `arr` or `samase` in it.
+  most, the newest first). Else a map in a mod's folder, or up to three folders under it (a mission's map, SCR-91: seven), opens with that mod: a folder with `arr` or `samase` in it.
   When the mod does not open (its folder is not there, or a file is damaged), the map opens with the game's units, and the status bar and the
   log say so. A save then keeps the map's mod. Reopen as with no mod is remembered too, also for a map in a mod's folder.
 - SCR-47: The units are those of the mod's units.dat, also the new ones (261 and up), with their sizes, hit points and flags. The
@@ -239,7 +254,7 @@ Users: modders (STRATEGY.md, STR-3).
   program, Export mod and Open mod folder are gray in another tab, and Start mod also but in the tab of a map with a mod. New and Open need the
   game's files. A mod's folder also opens from the command line, from a drop on the window, and from Recent projects, where mods are listed too.
 - SCR-14: A mod opens in a tab of its own, "<folder> (mod)". A mod that is open already shows its tab.
-- SCR-15: A mod's own tab has the Data workspace, the Files page (SCR-84), the Mod page (SCR-33), the AI Scripts workspace (SCR-40) and Help only. It has no map (maps have tabs of their own, SCR-44): the commands of maps and projects are gray and do nothing.
+- SCR-15: A mod's own tab has the Data workspace, the Campaign page (SCR-90), the Files page (SCR-84), the Mod page (SCR-33), the AI Scripts workspace (SCR-40) and Help only. It has no map (maps have tabs of their own, SCR-44): the commands of maps and projects are gray and do nothing.
 - SCR-16: The Data workspace of a mod has the ten .dat tabs, Strings and Buttons. It has no Display and Players
   sections, and no "Not shown on the map" chip.
 - SCR-17: In a mod no field is read-only: the reasons of DAT-36 are of EUD maps. The values that crash the game (DAT-113) are refused as in a project.
@@ -272,7 +287,7 @@ Users: modders (STRATEGY.md, STR-3).
   `include/stardraft/anim_file.h`, `src/anim_file.cpp`: `.anim` and `.dds.grp` files read and written; `mod_art.h`, `mod_art.cpp`: a mod's. `src/mod_text.cpp`: the texts. `include/stardraft/iscript.h`, `src/iscript.cpp`: the animation scripts as text. `include/stardraft/mod_files.h`, `src/mod_files.cpp`: the files of the game and the mod, and `.lo?` files. `src/mod_plugins.cpp`: the plugins, their settings and iscript.txt. `include/stardraft/mod_data.h`, `src/mod_data.cpp`: the game's data
   with a mod on top (a `FileSource` and a `UnitDataLoader`).
 - Core: `apps/editor/core/documents.inc` (`openGameMod`, `activeGameMod`, `gameModCommand`), `data_model.inc` (`loadModTables`,
-  `dataSaveTable`), `data_art.inc` (the graphics), `data_scripts.inc` (the animation scripts), `data_overlays.inc` (the overlay positions), `views_mod_files.inc` (the Files page), `menu_model.inc`, `views_mod_page.inc` (the Mod page), `mod_maps.inc` (maps with a mod, the light), `views_ai_scripts.inc` (`aiSaveMod`).
+  `dataSaveTable`), `data_art.inc` (the graphics), `data_scripts.inc` (the animation scripts), `data_overlays.inc` (the overlay positions), `views_mod_campaign.inc` (the Campaign page, with `src/mod_campaign.cpp`), `views_mod_files.inc` (the Files page), `menu_model.inc`, `views_mod_page.inc` (the Mod page), `mod_maps.inc` (maps with a mod, the light), `views_ai_scripts.inc` (`aiSaveMod`).
 - SDL program: `apps/editor/sdl_project.inc` (the commands), `sdl_light_card.inc` (the Mod lighting card), `sdl_data.inc` (the form in a mod), `sdl_data_art.inc` (the Graphics section), `sdl_data_scripts.inc` (the script's menu and text), `sdl_data_overlays.inc` (the Overlay positions section), `sdl_mod_files.inc` (the Files page), `sdl_pending.inc` (`setWorkspace`).
 
 ## Tests

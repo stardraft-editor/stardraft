@@ -423,7 +423,7 @@ std::string sdlHelpTopicAt(draw::View* from, draw::Point at, const std::wstring&
         if (const std::string topic = project ? trigVariableTopic() : ""; !topic.empty()) return done(topic);
         return done(project ? "eud-triggers" : "classic-triggers");
     case Workspace::ClassicTriggers: return done(sdldyn::gTab == 1 ? "dynamic-triggers" : "classic-triggers");
-    case Workspace::Briefing: return done("briefing");
+    case Workspace::Briefing: return done(activeGameMod() ? "files#mod-campaign" : "briefing");
     case Workspace::Assets:
     case Workspace::Files: return done(activeGameMod() ? "files#mod" : "assets");
     case Workspace::Project: return done(activeGameMod() ? "files#mod-plugins" : "eud-projects#the-project-page");

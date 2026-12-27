@@ -2,13 +2,16 @@
 // sdl_project.inc.
 
 #include "core/views_mod_files.inc"
+#include "core/views_mod_campaign.inc"
 
 ModFilesView gSdlModFiles;
+ModCampaignView gSdlModCampaign;
 bool modFileSoundReads(const Bytes& b) {
     SdlSound d;
     return decodeSdlSound(b, d);
 }
-void modFilesRepaint() { gSdlModFiles.invalidate(); }
+void modFilesRepaint() { gSdlModFiles.invalidate(), gSdlModCampaign.invalidate(); }
+bool sdlModCampaignCommit() { return gSdlModCampaign.commit(); }
 bool modFilePlays(const std::string& name) { return previewPlayingSdl("mod:" + name); }
 void modFilePlay(const std::string& name) {
     const std::string key = "mod:" + name;

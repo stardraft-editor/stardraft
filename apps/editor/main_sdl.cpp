@@ -140,6 +140,7 @@
 #include "stardraft/eud_project.h"
 #include "stardraft/game_mod.h"
 #include "stardraft/iscript.h"  // a mod's animation scripts (core/data_scripts.inc)
+#include "stardraft/mod_campaign.h"  // the missions of a mod (core/views_mod_campaign.inc)
 #include "stardraft/mod_files.h"  // the files of a mod on top of the game's (core/data_overlays.inc, core/views_mod_files.inc)
 #include "stardraft/mod_art.h"  // a mod's graphics (core/data_art.inc)
 #include "stardraft/mod_data.h"  // maps with a mod (core/mod_maps.inc)
@@ -1126,6 +1127,7 @@ int main(int argc, char** argv) {
         registerWorkspaceView(Workspace::Project, gSdlProject);  // the Project workspace (sdl_project.inc)
         registerWorkspaceView(kModPage, gSdlModPage);  // a game mod's Mod page (core/views_mod_page.inc)
         registerWorkspaceView(kModFiles, gSdlModFiles);  // and its Files page (core/views_mod_files.inc)
+        registerWorkspaceView(kModCampaign, gSdlModCampaign);  // and its Campaign page (core/views_mod_campaign.inc)
         registerWorkspaceView(Workspace::Triggers, gSdlTriggers);  // the Triggers workspace (sdl_triggers.inc)
         registerWorkspaceView(Workspace::AiScripts, gSdlAiScripts);  // the AI scripts workspace (sdl_ai_scripts.inc)
         registerWorkspaceView(Workspace::Help, gHelpWsView);  // the Help workspace (sdl_help.inc)

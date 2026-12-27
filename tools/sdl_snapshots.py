@@ -446,6 +446,9 @@ CASES += [
     # it the map's format, and the next Save as lists it first.
     ("map-saveas-format", ["--key", "Ctrl+Shift+S", "--pick", "filter1:{out}/saveas-format-a.scx", "--key", "Ctrl+Shift+S",
                            "--pick", "filter1:{out}/saveas-format-b.scx"], "map"),
+    # Save as with the filter Scenario data: a .chk, also with the suggested .scx name; then its own filter is first, and a map filter gives .scx again.
+    ("map-saveas-chk", ["--key", "Ctrl+Shift+S", "--pick", "filter2:{out}/saveas-chk.scx", "--key", "Ctrl+Shift+S",
+                        "--pick", "filter1:{out}/saveas-chk.chk", "--key", "Ctrl+Shift+S", "--pick", "filter2:{out}/saveas-chk.scx", "--box", "1"], "map"),
     # File > Reopen as > StarCraft: Remastered map (SHL-144): (2)Bottleneck (a StarCraft 1.16.1 map) opens again as a
     # Remastered map.
     ("map-reopen-format", ["--command", "file.reopenRemastered"], "map"),
@@ -1160,6 +1163,20 @@ CASES += [
                          "--wait", "500", "--click", "860,188", "--wait", "1500", "--wait", "2500", "--wait", "500"], "data"),
     ("mod-files-wrong", ["--gamemod", "{newdir}", "--workspace", "files", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,124", "--type", "arr units.dat", "--click", "250,188",
                          "--wait", "1000", "--wait", "500", "--pick", "{dotpng}", "--box", "0", "--click", "681,188", "--wait", "1500", "--wait", "500"], "data"),
+    # The Campaign page of a mod: the missions, and one's map and story text.
+    ("mod-campaign", ["--gamemod", "{newdir}", "--workspace", "briefing", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,280"], "data"),
+    # Your own map for a mission, its story text changed, then both reset; the game's map opened as a copy; the same from the Files page.
+    ("mod-campaign-replace", ["--gamemod", "{newdir}", "--workspace", "briefing", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,175", "--pick", "{maps}/(2)Bottleneck.scm", "--click", "635,193", "--wait", "2500", "--wait", "1500", "--wait", "500",
+                              "--click", "800,265", "--key", "Ctrl+A", "--type", "MY MISSION", "--click", "250,201", "--wait", "2500", "--wait", "1500", "--wait", "500", "--click", "250,175"], "data"),
+    ("mod-campaign-reset", ["--gamemod", "{newdir}", "--workspace", "briefing", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,175", "--pick", "{maps}/(2)Bottleneck.scm", "--click", "635,193", "--wait", "2500", "--wait", "1500", "--wait", "500",
+                            "--click", "800,265", "--key", "Ctrl+A", "--type", "MY MISSION", "--click", "250,201", "--wait", "2500", "--wait", "1500", "--wait", "500", "--click", "250,175",
+                            "--click", "740,193", "--click", "1220,237", "--wait", "2500", "--wait", "1500", "--wait", "500"], "data"),
+    # A line that is a tag is refused: the text stays, and so does the mission.
+    ("mod-campaign-refused", ["--gamemod", "{newdir}", "--workspace", "briefing", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,175", "--box", "0",
+                              "--click", "800,265", "--key", "Ctrl+A", "--type", "</PAGE>", "--click", "250,280"], "data"),
+    ("mod-campaign-edit", ["--gamemod", "{newdir}", "--workspace", "briefing", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,175", "--click", "540,193"], "data"),
+    ("mod-files-chk", ["--gamemod", "{newdir}", "--workspace", "files", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,124", "--type", "enus campaign terran01 scenario.chk", "--click", "250,188",
+                       "--wait", "1000", "--wait", "500", "--click", "680,188"], "data"),
     # A mod's requirements: a step with a unit and a number.
     ("mod-requirements", ["--gamemod", "{newdir}", "--data", "orders:36", "--size", "1300x1200", "--box", "0", "--click", "415,858", "--type", "fewer", "--key", "Enter"], "data"),
     # The maps of a mod: the list of the Mod page, with one that is not there.
@@ -5173,6 +5190,26 @@ def check_saveas_format(output):
     return None
 
 
+def check_saveas_chk(output):
+    """None when Scenario data wrote a .chk, a map filter a .scx, and the last save asked before it replaced the .chk (FMT-96)."""
+    saved = re.findall(r"^key Ctrl\+Shift\+S: .*Saved (saveas-chk\.\w+)\r?$", output, re.M)
+    if saved != ["saveas-chk.chk", "saveas-chk.scx", "saveas-chk.scx"]:
+        return f"saved {saved}"
+    if len(re.findall(r"filters Scenario data \(chk\) \| StarCraft ", output)) != 1:
+        return "an open .chk did not have Scenario data as its first filter"
+    return None if re.search(r'^box: "Save as": Cancel', output, re.M) else "no question before the .chk was replaced"
+
+
+def check_mod_campaign(maps, texts, name, message=""):
+    """The last state line's counts of the mod's maps and texts, and the selected mission (SCR-90 to SCR-93)."""
+    def check(output):
+        last = re.findall(r"state: campaign: 66 missions, (\d+) maps and (\d+) texts of the mod; selected \"([^\"]*)\"", output)
+        if not last or last[-1] != (str(maps), str(texts), name):
+            return f"campaign state {last[-1:]} (not {maps} maps, {texts} texts, {name})"
+        return None if message in output else f"no message {message}"
+    return check
+
+
 def check_reopen_format(output):
     """None when File > Reopen as > StarCraft: Remastered map ran and opened the map again as a Remastered map."""
     if not re.search(r"^command file\.reopenRemastered: ran \(yes\): .* opened again as a StarCraft: Remastered map\r?$", output, re.M):
@@ -7117,7 +7154,12 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-script-session": check_session, "map-script-dialogs": check_dialogs, "project-script-reopen": check_reopen,
           "text-input-cjk": check_text_cjk, "script-nodata": check_soak_nodata,
           "map-quit-tabs": check_quit_tabs, "map-save-typing": check_save_typing, "map-briefing-quit": check_briefing_quit,
-          "map-program-files": check_program_files, "map-saveas-format": check_saveas_format, "map-reopen-format": check_reopen_format,
+          "map-program-files": check_program_files, "map-saveas-format": check_saveas_format, "map-saveas-chk": check_saveas_chk,
+          "mod-campaign": check_mod_campaign(0, 0, "REVOLUTION"), "mod-campaign-replace": check_mod_campaign(1, 1, "MY MISSION", "Replaced the map of WASTELAND"),
+          "mod-campaign-refused": check_mod_campaign(0, 0, "WASTELAND", "Could not change the story text: A line cannot start with </"),
+          "mod-campaign-reset": check_mod_campaign(0, 0, "WASTELAND", "Reset the story text"),
+          "mod-campaign-edit": lambda o: None if re.search(r"^click 540,193: 49 units, .*Opened scenario\.chk", o, re.M) else "the mission's map did not open",
+          "mod-files-chk": lambda o: None if re.search(r"^click 680,188: 296 units, .*Opened scenario\.chk", o, re.M) else "the map file did not open", "map-reopen-format": check_reopen_format,
           "map-reopen-menu": check_reopen_menu, "newpage-format": check_newpage_format, "map-saveas-tab": check_saveas_tab, "map-undo-midstroke": check_undo_midstroke,
           "map-undo-saved": check_undo_saved, "map-undo-selection": check_undo_selection, "map-props-typing-undo": check_props_typing_undo,
           "dialog-screenshot": check_screenshot_dialog,

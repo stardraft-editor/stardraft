@@ -1578,9 +1578,24 @@ void sdlFileDialog(SDL_FileDialogType type, SDL_DialogFileCallback answered, voi
     SDL_DestroyProperties(props);
 }
 
-// Opens the system's open or save dialog (asynchronous: `done` runs later, on the UI thread). `formats`: a save of the
-// open map (File > Save as): the filters are the map formats, the open map's first (SDL cannot select a filter), and
-// `picked` gets the format of the filter that the user selected (int(MapFormat); -1: Scenario data, All files, a
+// The name of a map file from a save dialog, with a map's extension. `filter`: what the user selected in the dialog in place of its
+// first filter (the system changes no name then): Scenario data gives .chk, and a filter of maps no .chk. Else the typed
+// extension counts, and a name with none gets `usual` (".scx"). "Map v1.2" is "Map v1.2.scx": the part after the last dot is not a map's extension.
+enum class SaveFilter { None, Map, Chk };
+fs::path withMapExtension(fs::path p, SaveFilter filter = SaveFilter::None, const char* usual = ".scx") {
+    if (p.empty()) return p;
+    std::wstring ext = p.extension().wstring();
+    for (wchar_t& c : ext) c = wchar_t(std::towlower(c));
+    const bool map = ext == L".scx" || ext == L".scm", chk = ext == L".chk";
+    if (!map && !chk) return p += filter == SaveFilter::Chk ? ".chk" : filter == SaveFilter::Map ? ".scx" : usual;
+    if (map && filter == SaveFilter::Chk) p.replace_extension(".chk");
+    if (chk && filter == SaveFilter::Map) p.replace_extension(".scx");
+    return p;
+}
+
+// Opens the system's open or save dialog (asynchronous: `done` runs later, on the UI thread; a save's path has its extension).
+// `formats`: a save of the open map (File > Save as): the filters are the map formats, the open file's own kind first (SDL cannot select a filter),
+// and `picked` gets the format of the filter that the user selected (int(MapFormat); -1: Scenario data, All files, a
 // Cosmonarchy map, or a system that does not say).
 void showFileDialog(bool save, std::function<void(const fs::path&)> done, std::function<void(const fs::path&, int)> picked = {}) {
     static const SDL_DialogFileFilter kOpen[] = {{"Maps and projects", "scx;scm;chk;stardraft;eds"},
@@ -1588,20 +1603,34 @@ void showFileDialog(bool save, std::function<void(const fs::path&)> done, std::f
                                                  {"StarDraft 2 projects", "stardraft;eds"},
                                                  {"Scenario data", "chk"},
                                                  {"All files", "*"}};
-    static const SDL_DialogFileFilter kSave[] = {{"StarCraft maps", "scx;scm"}, {"Scenario data", "chk"}, {"All files", "*"}};
-    static const SDL_DialogFileFilter kSaveRemastered[] = {
-        {"StarCraft: Remastered maps", "scx;scm"}, {"StarCraft 1.16.1 maps", "scx;scm"}, {"Scenario data", "chk"}, {"All files", "*"}};
-    static const SDL_DialogFileFilter kSaveClassic[] = {
-        {"StarCraft 1.16.1 maps", "scx;scm"}, {"StarCraft: Remastered maps", "scx;scm"}, {"Scenario data", "chk"}, {"All files", "*"}};
+    static const SDL_DialogFileFilter kMaps = {"StarCraft maps", "scx;scm"}, kRemastered = {"StarCraft: Remastered maps", "scx;scm"},
+                                      kClassic = {"StarCraft 1.16.1 maps", "scx;scm"}, kChk = {"Scenario data", "chk"}, kAll = {"All files", "*"};
     const std::wstring untitled = L"Untitled.scx";
     bool cmbwMode();  // (core/cmbw.inc: a Cosmonarchy map is always saved for the 1.16.1 game)
     const bool formats = save && picked && gState.ed && !cmbwMode();
     const bool classicFirst = formats && gState.ed->mapFormat() == MapFormat::Classic;
-    auto* call = new DialogCall{[done = std::move(done), picked = std::move(picked), formats, classicFirst](const fs::path& p, int filter) {
-        if (!picked) return done(p);
+    const fs::path own = formats ? gState.ed->path() : fs::path();
+    const bool chkFirst = !own.empty() && withMapExtension(own, SaveFilter::Chk) == own;  // (the open file is a .chk)
+    auto filters = std::make_shared<std::vector<SDL_DialogFileFilter>>();  // (they stay until the answer)
+    if (chkFirst) filters->push_back(kChk);
+    if (!formats) filters->push_back(kMaps);
+    else filters->insert(filters->end(), {classicFirst ? kClassic : kRemastered, classicFirst ? kRemastered : kClassic});
+    if (!chkFirst) filters->push_back(kChk);
+    filters->push_back(kAll);
+    auto* call = new DialogCall{[done = std::move(done), picked = std::move(picked), formats, save, chkFirst, filters](const fs::path& p, int filter) {
+        fs::path to = p;
         int format = -1;
-        if (formats && (filter == 0 || filter == 1)) format = int((filter == 0) == classicFirst ? MapFormat::Classic : MapFormat::Remastered);
-        picked(p, format);
+        if (save && !p.empty()) {
+            const std::string name = filter >= 0 && filter < int(filters->size()) ? (*filters)[size_t(filter)].name : "";
+            const bool maps = name == kMaps.name || name == kRemastered.name || name == kClassic.name;
+            to = withMapExtension(p, filter <= 0 ? SaveFilter::None : name == kChk.name ? SaveFilter::Chk : maps ? SaveFilter::Map : SaveFilter::None, chkFirst ? ".chk" : ".scx");
+            if (formats && maps) format = int(name == kClassic.name ? MapFormat::Classic : MapFormat::Remastered);
+            // (the system asked about the name that was typed, not about this one)
+            std::error_code ec;
+            if (to != p && fs::exists(to, ec) && !shellAskYesNo(to.filename().wstring() + tr(L" already exists. Replace it?"), L"Save as", L"Replace", L"Cancel")) to.clear();
+        }
+        if (picked) picked(to, format);
+        else done(to);
     }};
     // StarCraft's maps folder, where the game lists the maps (macOS: ~/Library/Application Support/Blizzard/StarCraft/
     // Maps), when it is there; else "" (the system chooses).
@@ -1620,8 +1649,7 @@ void showFileDialog(bool save, std::function<void(const fs::path&)> done, std::f
         const std::string where = !path.empty() ? sdlDialogLocation(path.parent_path(), path.filename().wstring())
                                   : maps.empty() ? narrow(untitled)
                                                  : sdlDialogLocation(maps, untitled);
-        if (formats) sdlFileDialog(SDL_FILEDIALOG_SAVEFILE, dialogDone, call, classicFirst ? kSaveClassic : kSaveRemastered, 4, where, "");
-        else sdlFileDialog(SDL_FILEDIALOG_SAVEFILE, dialogDone, call, kSave, 3, where, "");
+        sdlFileDialog(SDL_FILEDIALOG_SAVEFILE, dialogDone, call, filters->data(), int(filters->size()), where, "");
     } else {
         const fs::path maps = mapsFolder();
         sdlFileDialog(SDL_FILEDIALOG_OPENFILE, dialogDone, call, kOpen, 5, maps.empty() ? std::string() : sdlDialogLocation(maps), "");
@@ -1642,14 +1670,30 @@ bool saveTo(const fs::path& path, const Editor* asked = nullptr) {
 // File > Save (the map's own file, or a new one when it has none) and Save as (always asks). `done` gets whether the map
 // was saved; it runs later when a dialog answers.
 bool sdlSaveUnsavedProject();  // (shell_sdl.inc: Save for an unsaved project, as on Windows)
-// A map's file name as typed in a save dialog, with a map's extension: .scx added unless it ends in .scx, .scm or .chk
-// (any case). "Map v1.2" is "Map v1.2.scx": the part after the last dot is not a map's extension.
-fs::path withMapExtension(fs::path p) {
-    if (p.empty()) return p;
-    std::wstring ext = p.extension().wstring();
-    for (wchar_t& c : ext) c = wchar_t(std::towlower(c));
-    if (ext != L".scx" && ext != L".scm" && ext != L".chk") p += ".scx";
-    return p;
+// A .chk file holds the scenario only: what the open map has beside it is not in the file. Asks; false: do not save. (A mission's
+// sounds go beside its map: campaignSaveSounds.)
+bool confirmChkSave(const fs::path& path) {
+    const Editor* ed = gState.ed.get();
+    if (!ed || withMapExtension(path, SaveFilter::Chk) != path) return true;
+    size_t sounds = 0, others = 0;
+    bool notes = false, layers = false, dynamic = false;
+    for (const stardraft::ArchiveFile& f : ed->archiveFiles()) {
+        std::string n = f.name;
+        for (char& c : n) c = c == '/' ? '\\' : char(std::tolower(static_cast<unsigned char>(c)));
+        if (n.ends_with(".wav") || n.ends_with(".ogg")) sounds += !(stardraft::campaignMapPath(path) && stardraft::campaignSoundFits(f.name));
+        else if (n == stardraft::kNotesFile || n == stardraft::kMapNotesFile) notes = true;
+        else if (n == stardraft::kLayersFile) layers = true;
+        else if (n == stardraft::kDynamicBlocksFile || n == stardraft::kDynamicTriggersSourceFile) dynamic = true;
+        else if (!n.starts_with("stardraft\\") && !n.starts_with("(")) ++others;
+    }
+    std::wstring list;
+    const auto item = [&](const std::wstring& what) { list += L"\r\n\x2022 " + what; };
+    if (sounds) item(std::to_wstring(sounds) + tr(sounds == 1 ? L" sound" : L" sounds"));
+    if (others) item(std::to_wstring(others) + tr(others == 1 ? L" other file" : L" other files"));
+    if (notes) item(tr(L"Notes"));
+    if (dynamic) item(tr(L"Dynamic trigger blocks and text"));
+    if (layers) item(tr(L"Map layers"));
+    return list.empty() || shellAskYesNo(std::wstring(tr(L"These parts of the map are not saved in a .chk file:")) + L"\r\n" + list, L"Save as", L"Save", L"Cancel");
 }
 void saveOpenMap(bool as, std::function<void(bool)> done = {}) {
     if (!gState.ed || !gState.ed->isOpen()) {
@@ -1677,7 +1721,7 @@ void saveOpenMap(bool as, std::function<void(bool)> done = {}) {
     // The filter that the user selected gives the map's format (a format filter: the map is saved for that game from
     // now on; a save that fails keeps the format the map had).
     showFileDialog(true, nullptr, [done, asked](const fs::path& picked, int format) {
-        const fs::path p = withMapExtension(picked);  // (a name without a map's extension is a StarCraft map)
+        const fs::path p = gState.ed.get() == asked && !picked.empty() && !confirmChkSave(picked) ? fs::path() : picked;
         Editor* ed = !p.empty() && gState.ed.get() == asked ? gState.ed.get() : nullptr;
         const MapFormat before = ed ? ed->mapFormat() : MapFormat::Remastered;
         if (ed && format >= 0) ed->setMapFormat(MapFormat(format));
@@ -1754,8 +1798,8 @@ void commandSdl(int id) {
     case ID_FILE_SAVE: saveOpenMap(false); return;
     case ID_FILE_SAVEAS: saveOpenMap(true); return;
     case ID_FILE_EXPORTMAP:
-        showFileDialog(true, [](const fs::path& picked) {
-            if (const fs::path p = withMapExtension(picked); !p.empty()) mapLayersExport(p);
+        showFileDialog(true, [](const fs::path& p) {
+            if (!p.empty()) mapLayersExport(p);
         });
         return;
     case ID_FILE_EXPORTIMAGE:

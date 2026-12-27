@@ -67,6 +67,7 @@ std::wstring docTitle(int i, bool withMode) {
     if (const int page = gDocs[size_t(i)].page) return page == kPageStart ? L"Start" : gNewTitle();
     int n = gDocs[size_t(i)].untitled;
     std::wstring name = !ed->path().empty() ? ed->path().filename().wstring() : n > 1 ? L"Untitled " + std::to_wstring(n) : L"Untitled";
+    if (stardraft::campaignMapPath(ed->path())) name = ed->path().parent_path().parent_path().filename().wstring();  // (each mission's map is a scenario.chk: its folder)
     // A project's map is shown by the project's name.
     const auto& pr = gDocs[size_t(i)].project;
     if (pr) name = widen(pr->name());

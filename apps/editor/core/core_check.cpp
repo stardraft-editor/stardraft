@@ -92,6 +92,7 @@
 #include "stardraft/media.h"  // a picture for a command icon (core/data_art.inc)
 #include "stardraft/iscript.h"  // a mod's animation scripts (core/data_scripts.inc)
 #include "stardraft/mod_art.h"  // a mod's graphics (core/data_art.inc)
+#include "stardraft/mod_campaign.h"
 #include "stardraft/mod_files.h"
 #include "stardraft/mod_data.h"  // maps with a mod (core/mod_maps.inc)
 #include "stardraft/project_build.h"  // the build's steps (core/project_build.inc, core/triggers_model.inc)

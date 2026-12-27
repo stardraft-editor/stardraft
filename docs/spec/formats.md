@@ -127,7 +127,15 @@ only Remastered reads stay as they are: a map saved for the 1.16.1 game can show
 FMT-92: The Save as dialog's filters are the formats (StarCraft: Remastered maps, StarCraft 1.16.1 maps), Scenario data
 and All files. The open map's format is first, because the system's dialog cannot select a filter. A format filter that
 the user selected becomes the map's format; Scenario data, All files, a system that does not tell the filter and a
-Cosmonarchy map keep the format. A save that fails keeps the format that the map had.
+Cosmonarchy map keep the format. A save that fails keeps the format that the map had. For an open .chk file, Scenario
+data is the first filter.
+
+FMT-96: A filter that the user selected in place of the first one also decides the file: Scenario data writes a .chk and a
+map filter a .scx, also when the name in the dialog still has the other extension. With the first filter or All files the typed extension
+counts. When the file with the changed name is there, StarDraft asks before it replaces it.
+
+FMT-97: A .chk file has the scenario only. Save as to a .chk asks first when the open map has sounds, other files, notes,
+layers or the source of dynamic triggers, and lists them. A mission of a mod (SCR-92) keeps its sounds beside the .chk.
 
 FMT-26: A protected map (the rules of `mapProtection`: scenario only in another locale, a jump to before the start,
 a loop, a cut-off header, a fixed-size section that is too large, an MRGN that is not whole locations, a later MTXM

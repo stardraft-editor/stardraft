@@ -131,7 +131,8 @@ std::optional<fs::path> modMapKnown(const fs::path& map) {
 fs::path modAround(const fs::path& map) {
     std::error_code ec;
     fs::path f = fs::absolute(map, ec).parent_path();
-    for (int up = 0; up < 4 && !f.empty() && f != f.root_path(); ++up, f = f.parent_path())
+    const int most = stardraft::campaignMapPath(map) ? 8 : 4;  // (a mission: locales\enUS\Assets\campaign\terran\terran01\staredit)
+    for (int up = 0; up < most && !f.empty() && f != f.root_path(); ++up, f = f.parent_path())
         // (by the mod's own files: a folder with a Music or Game folder in it, as a user's, is no mod)
         if ((fs::is_directory(f / "arr", ec) || fs::is_directory(f / "samase", ec)) && stardraft::GameMod::isMod(f)) return f;
     return {};

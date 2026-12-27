@@ -454,7 +454,7 @@ std::string sdlShotState() {
         if (activeGameMod()) return gSdlModFiles.state();
         return "files: search \"" + narrow(gFilesPage.searchText()) + "\", " + std::to_string(gFilesPage.gameSoundsShown()) + " game sounds; selected \"" +
                gFilesPage.selected() + "\"; " + std::to_string(gSoundAsks) + " plays, last \"" + gSoundAsked + "\"";
-    case Workspace::Briefing: return map ? shotBriefingState() : "";
+    case Workspace::Briefing: return activeGameMod() ? gSdlModCampaign.state() : map ? shotBriefingState() : "";
     case Workspace::AiScripts: return gSdlAiScripts.state();
     case Workspace::Project: return activeGameMod() ? gSdlModPage.state() : map ? shotMapState() : "";
     default: return map ? shotMapState() : "";

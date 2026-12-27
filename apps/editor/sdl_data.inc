@@ -76,7 +76,9 @@ void sdlDataHide(draw::View& v) {
 }
 
 // The number entry's value goes in. False when the box held text that is not a number (the status says so).
+bool sdlModCampaignCommit();  // (sdl_mod_files.inc: a story text being typed)
 bool sdlDataCommitEdit() {
+    if (activeGameMod()) sdlModCampaignCommit();
     sdlStringsCommit();  // (the Strings tab's editor: its text goes in too)
     if (gSdlDataTable.editing()) gSdlDataTable.commitEdit(false);  // (the Table view's text box: before the rows change)
     DataModel& d = gSdlDataState;

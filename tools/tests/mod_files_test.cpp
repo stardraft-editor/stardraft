@@ -7,6 +7,7 @@
 #include <map>
 
 #include "stardraft/game_data.h"
+#include "stardraft/mod_campaign.h"
 #include "stardraft/mod_files.h"
 
 namespace fs = std::filesystem;
@@ -125,15 +126,113 @@ static void ofGame(const GameData& game, const fs::path& dir, bool all) {
     }
 }
 
+// The game's campaigns in a mod (stardraft/mod_campaign.h).
+static void story() {
+    Bytes f = bytes("</COMMENT x>\r\n</SCREENLEFT>\r\nONE\r\n\r\nmore\r\n</PAGE>\r\n\r\n</TEXTBOX>\r\n</PAGE>\r\n</TEXTBOX>\r\n\"TWO\"\r\n</PAGE>\r\n");
+    auto p = storyPages(f);
+    check(p.size() == 3 && p[0] == "ONE\n\nmore" && p[1].empty() && p[2] == "\"TWO\"", "a story text's pages");
+    const Bytes was = f;
+    check(storySetPage(f, 0, p[0]) && storySetPage(f, 1, "") && f == was, "the same text: the same bytes");
+    check(storySetPage(f, 1, "new\nline") && storySetPage(f, 0, "") && storyPages(f) == std::vector<std::string>{"", "new\nline", "\"TWO\""} && !storySetPage(f, 3, "x"), "a page's new text");
+    check(storySetPage(f, 0, "ONE\n\nmore") && storySetPage(f, 1, "") && storyPages(f) == p, "and back");
+    check(campaignMapPath("m/campaign/Terran/Terran01/StarEdit/Scenario.CHK") && !campaignMapPath("m/scenario.chk") && !campaignMapPath("staredit/other.chk"), "a mission's map by its path");
+}
+static void campaigns(const GameData& game, const fs::path& dir) {
+    std::string err;
+    fs::create_directories(dir);
+    const ModFolderFiles m(game, dir);
+    const auto t0 = std::chrono::steady_clock::now();
+    auto l = campaignMissions(game, m);
+    std::printf("     %zu missions, %.2f s\n", l.size(), std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count());
+    size_t maps = 0, named = 0, same = 0, own = 0, texts = 0;
+    for (const auto& c : l) {
+        Bytes b;
+        bool mod = false;
+        if (!c.map.empty()) ++maps, own += campaignRead(game, m, c.map, b, mod, err) && !mod && b.size() > 1000;
+        named += !c.name.empty();
+        ++texts;
+        Bytes f;
+        if (campaignRead(game, m, c.texts, f, mod, err)) {
+            const Bytes was = f;
+            const auto p = storyPages(f);
+            for (size_t k = 0; k < p.size(); ++k) storySetPage(f, k, p[k]);
+            same += f == was && !p.empty();
+        }
+        if (c.map.empty() ? c.pages.empty() : c.name.empty()) std::printf("     %s: no text\n", c.texts.c_str());
+    }
+    check(l.size() == 66 && maps == 64 && own == 64, "every mission has a map in the game", std::to_string(own) + " of " + std::to_string(maps));
+    check(named == 64 && same == texts, "every mission has a name, and its text writes back the same", std::to_string(named) + ", " + std::to_string(same));
+    check(l[1].name == "WASTELAND" && l[1].number == "1" && l[0].name == "BOOT CAMP" && l[0].pages.size() == 5 && l[0].silent == std::vector<int>{3}, "the first missions", l[1].name);
+    // A text: the file for HD and the one for SD, whose pages are longer.
+    check(campaignSetPage(game, m, l[0].texts, 4, "\"MINE\"\n\nHere", err) && campaignSetPage(game, m, l[0].texts, 2, "Second page.", err), "a changed story", err);
+    Bytes sd, hd;
+    bool mod = false;
+    check(m.read("rez\\estt0t.txt", sd, mod, err) && mod && m.read("rez\\estt0t_hd.txt", hd, mod, err) && mod, "both files are in the mod", err);
+    const auto sp = storyPages(sd), hp = storyPages(hd);
+    check(sp.size() == 2 && hp.size() == 5 && sp[1] == "\"MINE\"\n\nHere" && hp[4] == sp[1] && hp[2] == "Second page." && sp[0].ends_with("Second page.") && sp[0].starts_with(hp[0]), "and both have it");
+    check(!campaignSetPage(game, m, l[0].texts, 0, "a\n </PAGE>", err), "a line that is a tag is refused", err);
+    l = campaignMissions(game, m);
+    check(l[0].name == "MINE" && l[0].modTexts && !l[0].modMap && !l[1].modTexts, "the list has the mod's name");
+    check(campaignResetTexts(m, l[0].texts, err) && !m.has("rez\\estt0t.txt") && !m.has("rez\\estt0t_hd.txt"), "the game's text again", err);
+    // Each page written again as it is: the SD file has the same words on the same pages.
+    const auto words = [](const std::string& t) {
+        std::string w;
+        for (char c : t)
+            if (std::isalnum(static_cast<unsigned char>(c))) w += c;
+        return w;
+    };
+    std::string differs;
+    l = campaignMissions(game, m);
+    for (const auto& c : l) {
+        Bytes before, after;
+        campaignRead(game, m, c.texts, before, mod, err);
+        for (size_t k = 0; k < c.pages.size(); ++k)
+            if (!c.pages[k].empty()) campaignSetPage(game, m, c.texts, k, c.pages[k], err);
+        campaignRead(game, m, c.texts, after, mod, err);
+        const auto a = storyPages(before), b = storyPages(after);
+        for (size_t k = 0; k < a.size(); ++k)
+            if (words(a[k]) != words(b[k])) differs += c.texts + " page " + std::to_string(k) + "; ";
+        campaignResetTexts(m, c.texts, err);
+    }
+    std::printf("     SD pages that differ: %s\n", differs.c_str());
+    check(std::count(differs.begin(), differs.end(), ';') <= 1, "the pages for HD and SD belong together");
+    // A mod with a text for SD only: it is the mission's, and a change goes into both files.
+    m.write("rez\\estt05.txt", bytes("</SCREENLEFT>\nOLD\n</PAGE>\n</SCREENLEFT>\n\"MOD\"\n</PAGE>\n"), err);
+    l = campaignMissions(game, m);
+    check(l[5].name == "MOD" && l[5].pages.size() == 2 && campaignSetPage(game, m, l[5].texts, 0, "NEW", err) && m.has("rez\\estt05_hd.txt"), "a mod with a text for SD only", l[5].name);
+    l = campaignMissions(game, m);
+    check(l[5].pages == std::vector<std::string>{"NEW", "\"MOD\""} && campaignSetPage(game, m, l[5].texts, 1, "\"TWO\"", err) && campaignRead(game, m, l[5].texts, sd, mod, err) && storyPages(sd) == std::vector<std::string>{"NEW", "\"TWO\""}, "and its next change");
+    campaignResetTexts(m, l[5].texts, err);
+    // A map with a sound, then one with none.
+    Bytes chk;
+    campaignRead(game, m, l[5].map, chk, mod, err);
+    const fs::path scx = dir / "mine.scx", raw = dir / "mine.chk";
+    check(writeMap(scx, chk, {{"staredit\\wav\\a.wav", bytes("sound")}, {"other.txt", bytes("x")}, {"staredit\\wav\\\xB0\xA1.wav", bytes("k")}, {"sound\\b.wav", bytes("b")}}, err), "a map with a sound", err);
+    std::ofstream(raw, std::ios::binary).write(reinterpret_cast<const char*>(chk.data()), long(chk.size()));
+    int sounds = 0, left = 0;
+    const std::string wav = l[1].map.substr(0, l[1].map.size() - 12) + "wav\\a.wav";
+    Bytes now;
+    check(campaignReplaceMap(m, l[1].map, scx, sounds, left, err) && sounds == 1 && left == 2 && m.has(wav) && campaignRead(game, m, l[1].map, now, mod, err) && mod && now == chk, "a map in a mission's place, with its sound", err);
+    check(campaignReplaceMap(m, l[1].map, raw, sounds, left, err) && sounds == 0 && !m.has(wav) && m.has(l[1].map), "a .chk there: the sound of the one before goes", err);
+    check(!campaignReplaceMap(m, l[1].map, dir / "none.scx", sounds, left, err) && m.has(l[1].map), "no such file: the mod's map stays", err);
+    std::ofstream(dir / "bad.chk") << "nothing";
+    check(!campaignReplaceMap(m, l[1].map, dir / "bad.chk", sounds, left, err) && campaignRead(game, m, l[1].map, now, mod, err) && now == chk, "no map: refused", err);
+    check(campaignResetMap(m, l[1].map, err) && !m.has(l[1].map), "the game's map again", err);
+    // The mod's file for English comes before the plain one, so a change goes there.
+    m.write("locales\\enUS\\Assets\\" + l[1].map, chk, err);
+    check(campaignPlace(m, l[1].map).starts_with("locales") && campaignReplaceMap(m, l[1].map, raw, sounds, left, err) && !m.has(l[1].map), "a mod with files for English");
+}
+
 int main(int argc, char** argv) {
     if (argc < 2) return std::puts("usage: mod_files_test <new folder> [<StarCraft folder> [all]]"), 2;
     folder(argv[1]);
     overlays();
     damaged(argv[1]);
+    story();
     if (argc > 2) {
         GameData game;
         std::string err;
-        if (game.open(argv[2], err)) pictures(game), ofGame(game, argv[1], argc > 3);
+        if (game.open(argv[2], err)) pictures(game), campaigns(game, fs::path(argv[1]) / "camp"), ofGame(game, argv[1], argc > 3);
         else check(false, "the game", err);
     }
     std::printf("%s\n", bad ? "FAILED" : "passed");

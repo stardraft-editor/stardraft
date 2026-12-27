@@ -8,6 +8,8 @@
 void modFilePlay(const std::string& name);       // (sdl_mod_files.inc: play the sound, or stop it)
 bool modFilePlays(const std::string& name);
 void modFilesRepaint();
+void modCampaignWait();  // (views_mod_campaign.inc)
+void modMapEdit(const std::string& to, const std::string& from);
 
 struct ModFilesState {
     struct Shown {  // what the page has of the selected file
@@ -43,6 +45,7 @@ ModFilesState gModFiles;
 void modFilesWait() {
     for (auto* f : {&gModFiles.lister, &gModFiles.reader, &gModFiles.writer})
         if (f->valid()) f->wait();
+    modCampaignWait();
 }
 
 std::string modFileLower(std::string s) {
@@ -173,6 +176,8 @@ void modFileRun(const std::wstring& doing, const std::string& name, std::functio
         });
     });
 }
+// The mod's file `name` changed on another page: the list and the shown file are read again.
+void modFilesChanged(const std::string&) { gModFiles.looked = {}, gModFiles.stamp.clear(), ++gModFiles.rev; }
 bool modFileSoundReads(const Bytes& b);  // (the host: a sound file that plays; on a worker too)
 // What is wrong with a file for the place of `name` (empty: nothing). A PNG for a .dds becomes one.
 std::string modFileFits(const GameData& game, const std::string& name, Bytes& b, const std::string& ext) {
@@ -530,6 +535,8 @@ private:
                 hits_.push_back({r, std::move(click), tip});
                 bx = r.right + scale(8);
             };
+            if (modFileLower(e->name).ends_with(".chk") || modFileLower(e->name).ends_with(".scx") || modFileLower(e->name).ends_with(".scm"))
+                button(tr(L"Edit map"), [name = e->name] { modMapEdit(name, name); }, e->mod ? tr(L"Open the map in a tab") : tr(L"Copy the game map to the mod and open it"));
             button(tr(L"Replace\x2026"), [name = e->name] { modFileReplace(name); }, tr(L"Replace the file in the mod"));
             if (now && now->bytes) button(tr(L"Extract\x2026"), [now] { modFileExtract(now); }, tr(L"Save a copy of the file on the computer"));
             if (e->mod)

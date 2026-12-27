@@ -97,6 +97,7 @@ bool gameModCommand(int id) {
     case ID_WS_DATA:
     case ID_WS_PROJECT:  // (the Mod page: core/views_mod_page.inc)
     case ID_WS_FILES:    // (its Files page: core/views_mod_files.inc)
+    case ID_WS_BRIEFING:  // (its Campaign page: core/views_mod_campaign.inc)
     case ID_WS_AISCRIPTS:
     case ID_DATA_TABLE:
     case ID_DATA_ENTRY:
