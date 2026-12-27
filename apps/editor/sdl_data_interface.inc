@@ -110,9 +110,10 @@ void sdlPaintInterfaceForm(draw::Canvas& c, int& y) {
     const int count = dataInterfaceCount(), entry = std::clamp(dataState().entry, 0, count - 1), cursors = stardraft::interfaceCursors();
     const auto& p = dataInterfaceAt(entry);
     const std::vector<int> frames = dataInterfaceFrames(entry);
+    if (gSdlFrame.tab != dataState().datTab || gSdlFrame.entry != entry) gDataArt.frame = 0;  // (another cursor starts at its first frame)
     const int frame = sdlInterfaceFrame(entry);
     const std::set<int> changed = dataInterfaceChanged(p.file);
-    gDataArt.frame = frame;  // (the keys step from the frame that shows, and the frame of an image can be a later one)
+    if (p.frame < 0) gDataArt.frame = frame;  // (the keys step from the frame that shows)
     sdlFrameCount("interface", int(frames.size()));
     std::function<void()> reset;
     if (dataInterfaceEntryChanged(entry)) reset = [entry] { sdlInterfaceReset(entry, {}); };

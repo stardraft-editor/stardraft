@@ -145,6 +145,27 @@ static void pictures(const GameData& game, const fs::path& folder, const std::st
             while (int(odd.frames.size()) < frames) odd.frames.push_back(was[0].frames[0]);
             c.clear();
             store(files, {{ModInterface::fileName(file, 4), odd.write()}});
+            if (frames) {
+                DdsGrp hd2, sd;
+                check(art.read(file, 2, hd2, err) && art.read(file, 1, sd, err) && int(hd2.frames.size()) == frames && int(sd.frames.size()) == frames, n + "the other sizes have as many", err);
+                bool same = true;
+                for (const DdsGrp* g : {&hd2, &sd})
+                    for (size_t k = 0; k < g->frames.size(); ++k) same &= art.picture(*g, int(k)).width == g->frames[k].width;
+                check(same && (frames <= count || std::abs(sd.frames.back().width * 4 - odd.frames.back().width) < 4), n + "each picture is as large as its frame");
+                check(art.set(file, {}, plain(64, 64, 230, 30, 200), c, err) && c.size() == 3, n + "a picture for all frames", err);
+                bool all = c.size() == 3;
+                for (const auto& [name, b] : c) {
+                    DdsGrp g;
+                    all &= g.read(b, err) && int(g.frames.size()) == frames;
+                    for (size_t k = 0; all && k < g.frames.size(); ++k) {
+                        const ArtPicture a = art.picture(g, int(k));
+                        const int at = file == "cursor\\arrow" ? 0 : 1;
+                        all = !a.empty() && near(a.at(a.width * at / 2, a.height * at / 2), 230, 30, 200);
+                    }
+                }
+                check(all, n + "is in every frame of every size");
+                c.clear();
+            }
             check(art.changed(file, changed, err) && int(changed.size()) == std::abs(count - frames), n + "the ones that differ are changed", err);
             check(art.reset(file, {}, c, err) && c.size() == 3 && c[0].second.empty() && c[1].second.empty() && c[2].second.empty(), n + "a reset of the whole file gives the game's", err);
             c.clear();
@@ -217,7 +238,28 @@ static void moreColors(const GameData& game, const fs::path& folder) {
     std::vector<uint8_t> n;
     int w = 0, h = 0;
     check(readPcxNumbers(diskBytes(files.file(PlayerColors::kMinimap)), n, w, h) && n[5] == 60 && n[11] == 60 && n[4] == 24, "in both rows");
+    int gw = 0, gh = 0;
+    Bytes b;
+    std::vector<uint8_t> own;
+    c.clear();
+    check(game.readFile(PlayerColors::kMinimap, b, err) && readPcxNumbers(b, own, gw, gh) && p.reset({1, 5}, c, err) && store(files, c) && p.load(game, folder, err) && !p.changed(1) && p.minimap(5) == 60, "a reset, with a color that the game does not have", err);
+    check(readPcxNumbers(diskBytes(files.file(PlayerColors::kMinimap)), n, w, h) && n[1] == own[1] && n[7] == own[1] && n[0] == 20 && n[6] == 26, "the game's color is in both rows");
     store(files, {{PlayerColors::kUnits, {}}, {PlayerColors::kMinimap, {}}});
+}
+
+// Several files change in one step or not at all.
+static void allOrNone(const GameData& game, const fs::path& folder) {
+    const ModFolderFiles files(game, folder);
+    std::string err;
+    std::error_code ec;
+    check(files.change({{"cursor\\a.grp", {1}}, {"HD2\\cursor\\a.grp", {2}}, {"SD\\cursor\\none.grp", {}}}, err) && diskBytes(files.file("cursor\\a.grp")) == Bytes{1} && !files.has("SD\\cursor\\none.grp"), "two files in one step", err);
+    fs::create_directories(folder / "SD" / "cursor" / "a.grp", ec);  // (a folder is where the third file goes)
+    err.clear();
+    check(!files.change({{"cursor\\a.grp", {5}}, {"HD2\\cursor\\a.grp", {}}, {"cursor\\b.grp", {6}}, {"SD\\cursor\\a.grp", {7}}}, err) && !err.empty(), "a file that cannot be written is an error", err);
+    check(diskBytes(files.file("cursor\\a.grp")) == Bytes{1} && diskBytes(files.file("HD2\\cursor\\a.grp")) == Bytes{2} && !files.has("cursor\\b.grp"), "and the others are as before, also the removed one");
+    check(!files.hasOld("cursor\\a.grp") && !files.hasOld("HD2\\cursor\\a.grp"), "with no version before them");
+    fs::remove(folder / "SD" / "cursor" / "a.grp", ec);
+    check(files.change({{"cursor\\a.grp", {5}}, {"HD2\\cursor\\a.grp", {}}}, err) && !files.has("HD2\\cursor\\a.grp") && files.hasOld("HD2\\cursor\\a.grp") && files.restore("HD2\\cursor\\a.grp", err) && diskBytes(files.file("HD2\\cursor\\a.grp")) == Bytes{2}, "a file that goes comes back with restore", err);
 }
 
 int main(int argc, char** argv) {
@@ -229,7 +271,7 @@ int main(int argc, char** argv) {
         check(q.at(5, 10)[3] && !q.at(25, 10)[3], "or at the corner");
         GameData game;
         game.open(std::make_unique<MadeUpGame>());
-        pictures(game, folder / "made", "made"), colors(game, folder / "made", "made"), moreColors(game, folder / "made");
+        pictures(game, folder / "made", "made"), colors(game, folder / "made", "made"), moreColors(game, folder / "made"), allOrNone(game, folder / "files");
     }
     if (argc > 2) {
         GameData game;

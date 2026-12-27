@@ -103,7 +103,7 @@ bool dataInterfaceImport(int entry, std::vector<int> frames, const fs::path& png
     const std::string b((std::istreambuf_iterator<char>(in)), {});
     stardraft::ArtPicture p;
     if (!decodePicture(b, p.width, p.height, p.rgba)) return error = "cannot read the picture", false;
-    if (frames.empty()) frames = dataInterfaceFrames(entry);
+    if (frames.empty() && dataInterfaceAt(entry).frame >= 0) frames = {dataInterfaceAt(entry).frame};
     stardraft::ModFileChanges changes;
     if (!stardraft::ModInterface(shellState().data, dataState().mod->folder()).set(dataInterfaceAt(entry).file, frames, p, changes, error) || !dataInterfaceSave(changes, error)) return false;
     setMessage(tr(L"Replaced the picture: ") + dataInterfaceName(entry));

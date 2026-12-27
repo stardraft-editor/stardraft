@@ -39,6 +39,8 @@ public:
     bool write(const std::string& name, const Bytes& bytes, std::string& error, bool keepOld = true) const;
     // The file leaves the mod (it goes to .stardraft\old\files): the game's shows again, if it has one.
     bool reset(const std::string& name, std::string& error, bool keepOld = true) const;
+    // Several files in one step: all of them, or none (no bytes: the file leaves the mod).
+    bool change(const std::vector<std::pair<std::string, Bytes>>& files, std::string& error) const;
     // The file that the mod had before the last change, and back again with the next call.
     bool hasOld(const std::string& name) const;
     bool restore(const std::string& name, std::string& error) const;
