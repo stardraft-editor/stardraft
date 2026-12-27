@@ -365,9 +365,9 @@ Users: modders (STRATEGY.md, STR-3).
 - SCR-176: A mission's folder beside its map can have files of its own: `arr\*.dat` and `samase\mtl_map.ini`. A map's archive can have the same files. They count for that map
   only: the map shows the mission's file, else the mod's, else the game's. Of the `.dat` files, units, weapons, flingy, upgrades, techdata, sprites, orders and portdata
   count, and only when the mod has mtl on with `enable_map_dat_files = true` in `[map]`. A map in the folder of a language (`locales`) has the files at the plain place.
-- SCR-177: A mission's `.dat` file is the whole table. A file in the game's format changes the game's entries only: the new entries of an extended mod stay (a guess, not tried in the game). A damaged
+- SCR-177: A mission's `.dat` file is the whole table. A file in the game's format changes the game's entries only: the new entries of an extended mod stay, as in the plugin's source. A damaged
   file gives the mod's values and a line in the log.
-- SCR-178: The light of a mission is `[lighting]` of its `mtl_map.ini`; a key that is not there has the value of the mod's `mtl.ini` (a guess, not tried in the game). Edit mod lighting on such a map changes the
+- SCR-178: The light of a mission is `[lighting]` of its `mtl_map.ini`; it takes the place of the whole section in the mod's `mtl.ini`, and a key that is not there has the plugin's default (white, no cycle), as in the plugin's source. Edit mod lighting on such a map changes the
   mission's file and not the mod's. A light in a map's archive shows, and Edit mod lighting is not there for it.
 
 ### Sounds

@@ -47,8 +47,9 @@ bool sdlChoose(const std::wstring& prompt, const std::vector<ListPickItem>& item
         int at = -1;
         for (size_t k = 0; k < items.size() && at < 0; ++k)
             if (items[k].value == current) at = int(k);
-        const int next = std::clamp(at < 0 ? 0 : at - by, 0, int(items.size()) - 1);
-        if (!by || next == at) return false;
+        if (!by || at < 0) return false;  // (a value that the list does not have stays)
+        const int next = std::clamp(at - by, 0, int(items.size()) - 1);
+        if (next == at) return false;
         setMessage(prompt + L": " + items[size_t(next)].label);
         return out = items[size_t(next)].value, true;
     }

@@ -140,18 +140,12 @@ public:
         mtl_ = mod.open(folder_, err) && mod_plugins::has(mod, "mtl");
         if (!mtl_) return;
         if (mod_plugins::readText(mod_plugins::settingsFile(mod), ini)) light_ = mod_plugins::lighting(ini);
-        // The map's settings come after the mod's: its values of the light count, and the mod's for those that it does not have.
+        // The map's settings come after the mod's: its section takes the place of the mod's, and a key that it does not have is mtl's own default.
         std::string own;
         if (!own_.ini.empty()) textOf(own_.ini, own);
         else if (const auto it = own_.files.find(kMapIni); it != own_.files.end()) own.assign(it->second.begin(), it->second.end());
-        if (own.empty() || !mod_plugins::lighting(own)) return;
-        std::string both = "[lighting]\n";
-        for (const std::string* from : {&ini, &own}) {
-            if (from == &ini && !light_) continue;
-            for (const char* key : {"start", "end", "cycle", "death"})
-                if (const auto v = mod_plugins::value(*from, "lighting", key)) both = mod_plugins::withValue(both, "lighting", key, v);
-        }
-        if (const auto l = mod_plugins::lighting(both)) light_ = l, lightFile_ = own_.ini, lightInMap_ = own_.ini.empty();
+        if (own.empty()) return;
+        if (const auto l = mod_plugins::lighting(own)) light_ = l, lightFile_ = own_.ini, lightInMap_ = own_.ini.empty();
     }
     const fs::path& lightFile() const { return lightFile_; }
     bool lightInMap() const { return lightInMap_; }
