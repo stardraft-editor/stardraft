@@ -1,5 +1,5 @@
 #pragma once
-// A map as the game wants it for a mission (docs/spec/game-mods.md SCR-286 to SCR-289). The three StarCraft campaigns run the game without Brood
+// A map as the game wants it for a mission (docs/spec/game-mods.md SCR-288, SCR-289, SCR-297, SCR-298). The three StarCraft campaigns run the game without Brood
 // War: a map of VER 205 or 206 does not start there, and one of VER 63 needs the original sections (IVER, UNIS, UPGS, TECS, UPGR, PTEC) beside
 // the ones for Brood War. The game's own maps there have VER 59 and the original sections only.
 

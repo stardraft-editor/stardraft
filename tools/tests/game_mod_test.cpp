@@ -767,7 +767,7 @@ static void moreMissions(const fs::path& scratch, const GameData& game) {
     check(campaignAddFilm(game, m, l, 0, 6, l[0].at, added, err) && added.text == "cinematic = 12, 9, 6", "cinematics: and added again", err + added.text);
 }
 
-// A mission's map for its campaign (SCR-286 to SCR-289).
+// A mission's map for its campaign (SCR-288, SCR-289, SCR-297, SCR-298).
 static void missionMaps(const fs::path& scratch, const GameData& game) {
     std::string err, problem, what;
     const fs::path f = scratch / "mission-maps";

@@ -1241,7 +1241,7 @@ CASES += [
     # What the players can use in a mission: the page of its map (SCR-262).
     ("mod-campaign-mapdata", LISTMOD + ["--click", "250,306", "--click", "585,157", "--click", "820,197"] + LONG, "data"),
     # Cinematics (SCR-283, SCR-284): the menu of a campaign's +, the list of the videos, one added after a mission, another video by the wheel and by
-    # the list, and the one that was there removed. The menu of a campaign's name, and the screen with the names of the campaigns (SCR-285).
+    # the list, and the one that was there removed. The menu of a campaign's name, and the screen with the names of the campaigns (SCR-296).
     ("mod-campaign-add-menu", LISTMOD + ["--popclick", "456,123"], "data"),
     ("mod-campaign-films", LISTMOD + ["--popclick", "456,123:Pick1"], "data"),
     ("mod-campaign-film", LISTMOD + ["--click", "250,306:Menu5", "--type", "fenix", "--key", "Enter"] + LONG, "data"),
