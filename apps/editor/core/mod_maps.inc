@@ -43,7 +43,7 @@ std::string modFilesStamp(const fs::path& folder) {
         std::wstring ext = it->path().extension().wstring();
         for (wchar_t& c : ext) c = wchar_t(std::towlower(c));
         if (ext == L".scx" || ext == L".scm" || ext == L".chk" || ext == L".rep") continue;  // (a map in the mod's folder: its save changes no unit)
-        lines.push_back(narrow(it->path().wstring()) + "|" + std::to_string(it->last_write_time(e).time_since_epoch().count()) + "|" + std::to_string(it->file_size(e)));
+        lines.push_back(narrow(it->path().wstring()) + "|" + std::to_string(static_cast<long long>(it->last_write_time(e).time_since_epoch().count())) + "|" + std::to_string(it->file_size(e)));
     }
     std::sort(lines.begin(), lines.end());
     for (const std::string& l : lines) {

@@ -60,7 +60,7 @@ std::string dataArtStamp(const fs::path& file) {
     std::error_code ec;
     const auto time = fs::last_write_time(file, ec);
     if (ec) return "-";
-    return std::to_string(time.time_since_epoch().count()) + ":" + std::to_string(fs::file_size(file, ec));
+    return std::to_string(static_cast<long long>(time.time_since_epoch().count())) + ":" + std::to_string(fs::file_size(file, ec));
 }
 // Another program can change the files: a look at them each second while they show.
 void dataArtLook() {

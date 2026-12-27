@@ -872,7 +872,8 @@ int main(int argc, char** argv) {
         }
         Bytes isc;
         std::string text;
-        if (data.readFile("scripts\\iscript.bin", isc, err)) {
+        if (!game) {  // (needs the game's files)
+        } else if (data.readFile("scripts\\iscript.bin", isc, err)) {
             check(mp::iscriptText(isc, text, err), "aice: the game's scripts as text", err);
             if (const char* to = std::getenv("ISCRIPT_OUT")) write(to, Bytes(text.begin(), text.end()));
         } else check(false, "aice: the game's iscript.bin", err);

@@ -451,7 +451,7 @@ CASES += [
     ("map-reopen-format", ["--command", "file.reopenRemastered"], "map"),
     # The File menu's Reopen as submenu: StarCraft: Remastered map and StarCraft 1.16.1 map (gray: the map's format), no
     # Cosmonarchy map without the mod.
-    ("map-reopen-menu", ["--check", "menus"], "map"),
+    ("map-reopen-menu", ["--public", "--check", "menus"], "map"),
     # A menu command by its name (--command): View > Show town areas (the item is not gray, the areas show).
     ("map-view-towns", ["--command", "view.towns"], "map"),
     # The Measure card with its shape choice (Measure is in the Select group of the tool strip), and the Options menu.
