@@ -92,7 +92,7 @@ bool stringsMoved(const Parts& before, const Parts& after) {
     return a == b;
 }
 
-Editor::StepName nameOf(const Parts& before, const Parts& after, bool files, bool layers = false, bool pins = false) {
+Editor::StepName nameOf(const Parts& before, const Parts& after, bool files, bool layers = false, bool pins = false, bool notes = false) {
     auto changed = [&](SectionName n) { return !sameData(partOf(before, n), partOf(after, n)); };
     auto anyChanged = [&](std::initializer_list<SectionName> names) {
         return std::any_of(names.begin(), names.end(), [&](SectionName n) { return changed(n); });
@@ -132,6 +132,7 @@ Editor::StepName nameOf(const Parts& before, const Parts& after, bool files, boo
     if (anyChanged({"UPRP", "UPUS"})) return {"Change the unit properties of the triggers", -1};
     if (changed("SWNM")) return {"Change the switch names", -1};
     if (layers) return {"Change the layers", -1};  // (only the layers' files: stardraft/layers.h)
+    if (notes) return {"Change the map notes", -1};  // (only the notes' file: stardraft/map_notes.h)
     if (pins) return {"Change the pinned doodads", -1};  // (only the map's data: Editor::setMapValue)
     if (changed("WAV ") || files) return {"Change the sound files", -1};
     if (changed("SPRP")) return {"Change the map name and description", -1};
@@ -173,6 +174,11 @@ static bool mapDataOnly(const auto& files) {
     return files.size() == 1 && files.front().name == kMapSettingsFile;
 }
 
+// A step whose file is only the map notes'.
+static bool notesFileOnly(const auto& files) {
+    return files.size() == 1 && files.front().name == kMapNotesFile;
+}
+
 // The name of a history's entry, as the undo step's (the parts of the map that a history covers).
 Editor::StepName Editor::historyStepName(const HistoryState& before, const HistoryState& after) {
     const auto parts = [](const HistoryState& s) {
@@ -197,7 +203,7 @@ Editor::StepName Editor::undoStepName(size_t k) const {
         return p;
     };
     const Snapshot& from = undo_[n - 1 - k];
-    return protectName(nameOf(parts(from), k == 0 ? partsOfChk(chk_) : parts(undo_[n - k]), !from.files.empty(), layerFilesOnly(from.files), mapDataOnly(from.files)), from.protect.get(),
+    return protectName(nameOf(parts(from), k == 0 ? partsOfChk(chk_) : parts(undo_[n - k]), !from.files.empty(), layerFilesOnly(from.files), mapDataOnly(from.files), notesFileOnly(from.files)), from.protect.get(),
                        k == 0 ? &protected_ : undo_[n - k].protect.get());
 }
 
@@ -210,7 +216,7 @@ Editor::StepName Editor::redoStepName(size_t k) const {
         return p;
     };
     const Snapshot& to = redo_[m - 1 - k];
-    return protectName(nameOf(k == 0 ? partsOfChk(chk_) : parts(redo_[m - k]), parts(to), !to.files.empty(), layerFilesOnly(to.files), mapDataOnly(to.files)),
+    return protectName(nameOf(k == 0 ? partsOfChk(chk_) : parts(redo_[m - k]), parts(to), !to.files.empty(), layerFilesOnly(to.files), mapDataOnly(to.files), notesFileOnly(to.files)),
                        k == 0 ? &protected_ : redo_[m - k].protect.get(), to.protect.get());
 }
 

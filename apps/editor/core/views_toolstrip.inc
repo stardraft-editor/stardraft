@@ -122,7 +122,7 @@ bool& stripMoreOpen() {
 bool stripHasMirrors() {
     const AppState& app = appState();
     return (app.mode == Mode::Terrain && !stripHasFog() && !isRemixTool(currentTool())) || app.mode == Mode::Units || app.mode == Mode::Doodads ||
-           app.mode == Mode::Sprites;
+           app.mode == Mode::Sprites || (app.mode == Mode::Notes && currentTool() != NText);
 }
 
 // The Terrain tool strip's Isometric | Tile: what the terrain tools work on (ISOM terrains, or tiles as they are; Tile
@@ -293,6 +293,7 @@ bool stripNumberSet(int which, const std::wstring& text) {
 // A tool of the strip: as its button does.
 void pickStripTool(const StripItem& it) {
     AppState& app = appState();
+    notesFinish();  // (what is under way with the Notes tool before)
     if (it.select) enterSelection(), setMessage(std::wstring(kModeNames[int(app.mode)]) + L": select");
     else {
         app.toolByMode[int(app.mode)] = it.tool;
@@ -301,9 +302,11 @@ void pickStripTool(const StripItem& it) {
                 for (const StripItem& s : stripTools(app.mode))
                     for (const StripItem& m : s.members)
                         if (s.group == g && m.tool == it.tool) app.lastInGroup[g] = it.tool;
+        if (app.mode == Mode::Notes && notesStrokeTool(it.tool) && it.tool != NBrush) app.lastInGroup[kNotesGroup] = it.tool;
         app.terrainPasting = false;
         fillToolCombo(app);  // the strip's rows (size, density) follow the tool
-        if (app.palette < 0 && app.mode != Mode::Terrain) setMessage(L"Select what to place in the list");
+        if (app.mode == Mode::Notes) setMessage(it.tip);
+        else if (app.palette < 0 && app.mode != Mode::Terrain) setMessage(L"Select what to place in the list");
         if (app.mode == Mode::Terrain && isShapeTool(it.tool)) setMessage(it.tip);  // (Line, Contour, Polygon: how they work)
         if (app.mode == Mode::Terrain && isRemixTool(it.tool)) remixToolPicked();  // (the selection becomes the reference)
         updateStatus();

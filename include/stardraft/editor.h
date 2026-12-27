@@ -32,6 +32,7 @@
 #include "stardraft/isom.h"
 #include "stardraft/isom_core.h"
 #include "stardraft/layers.h"
+#include "stardraft/map_notes.h"
 #include "stardraft/locations.h"
 #include "stardraft/map_file.h"
 #include "stardraft/map_history.h"
@@ -1221,6 +1222,8 @@ public:
     bool editTerrainSections(const std::function<void(Chk&)>& edit);
     // The same for any sections (units, doodads, sprites, locations, strings): the whole map is read again after it.
     bool editSections(const std::function<void(Chk&)>& edit);
+    // The same for a file of the map's archive (the map notes); no bytes: the file goes.
+    bool editSharedFile(const std::string& name, Bytes data);
     // The map's state: a number that changes with each change, undo and redo (an undo gives back the number the state
     // had). Another part of the program can tell with it whether the map's last step is still the one it made.
     uint64_t stateId() const { return state_; }
@@ -1570,6 +1573,7 @@ private:
     // The protected tiles now for a snapshot (`prev`'s copy when they are the same); and back from one.
     std::shared_ptr<const std::vector<uint8_t>> protectedSnapshot(const Snapshot* prev) const;
     void restoreProtectedSnapshot(const std::shared_ptr<const std::vector<uint8_t>>& mask);
+    void shiftNotes(int dx, int dy);  // the map notes (map_notes.h) move with the terrain, in the step just begun
     std::vector<Snapshot::File> fileStates(const std::vector<std::string>& names) const;
     std::vector<Snapshot::File> fileStates(const std::vector<Snapshot::File>& like) const;  // the same files as now
     void restoreFiles(const std::vector<Snapshot::File>& files);

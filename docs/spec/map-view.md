@@ -17,17 +17,17 @@ translates events and shows windows.
 
 ### Modes and tools
 
-- VIEW-1: There are six modes, in this order in the mode bar: Terrain, Units, Doodads, Sprites, Locations, Map layers.
+- VIEW-1: There are seven modes, in this order in the mode bar: Terrain, Units, Doodads, Sprites, Locations, Notes (OBJ-127), Map layers.
   Map layers shows only for some maps (OBJ-109).
   A click picks the mode on the release, while the mouse is still on the segment. The segment shows an icon and a
   name, or the icon alone when the names do not fit.
-- VIEW-2: Ctrl+T, Ctrl+U, Ctrl+G, Ctrl+R and Ctrl+L pick Terrain, Units, Doodads, Sprites and Locations mode. They work in
-  the Map workspace only.
+- VIEW-2: Ctrl+T, Ctrl+U, Ctrl+G, Ctrl+R and Ctrl+L pick Terrain, Units, Doodads, Sprites and Locations mode, and Shift+D
+  picks Notes mode. They work in the Map workspace only.
 - VIEW-3: Each mode has its own tools. Terrain: Brush, Spray, Fill (Replace is a tool in the code with no strip button;
   Fill with Shift does the same), Select, Line, Contour, Polygon, Jumble, Erase,
   Rectangle, Filled rectangle, Ellipse, Filled ellipse, Diamond, Filled diamond, Bridge, Ramp, Magic wand, Move, Lasso,
   Paint fog, Erase fog. Units: Place or select, Spray, Replace, Fill, Erase. Doodads: Place, Spray, Fill, Erase.
-  Sprites: Place, Spray, Erase. Locations: Select, Erase. Map layers: Move layer.
+  Sprites: Place, Spray, Erase. Locations: Select, Erase. Notes: OBJ-129. Map layers: Move layer.
 - VIEW-4: V, B, A and F pick the tools Select, Brush (place), Spray and Fill. E picks Erase in every mode.
 - VIEW-5: Terrain mode has four kinds, in this order: Isometric, Rectangle, Tile, Custom. Ctrl+Alt+T goes to the next one.
 - VIEW-6: View > Map content shows or hides a kind of object (terrain, doodads, sprites, units, map revealers, creep, protected
@@ -77,7 +77,7 @@ translates events and shows windows.
   of each, one "x, y" for each line. The status bar says what was copied.
 
 - VIEW-79: What the map shows (View > Map content, and Map content on the Display card): Terrain, Doodads, Sprites, Units,
-  Start locations, Unit warnings (OBJ-121), Locations, all on by default. Start locations off: the start locations are not drawn or picked
+  Start locations, Unit warnings (OBJ-121), Locations, Notes (OBJ-127), all on by default. Start locations off: the start locations are not drawn or picked
   (as Map revealers). Locations on: the locations show in every mode (View > Show locations); off: only in Locations
   mode. The View menu's overlays submenu and the card are named Display.
 

@@ -329,6 +329,7 @@ std::string sdlHelpTopicAt(draw::View* from, draw::Point at, const std::wstring&
         case Mode::Sprites: return "map-objects#sprites";
         case Mode::Locations: return "map-objects#locations";
         case Mode::Layers: return "map-objects#map-layers";
+        case Mode::Notes: return "map-objects#notes";
         }
         return "";
     };
@@ -414,6 +415,7 @@ std::string sdlHelpTopicAt(draw::View* from, draw::Point at, const std::wstring&
         case Mode::Terrain: return done("map-objects#terrain-right-click-menu");
         case Mode::Locations: return done("map-objects#location-menu");
         case Mode::Layers: return done("map-objects#map-layers");
+        case Mode::Notes: return done("map-objects#notes");
         default: return done("map-objects#right-click-menu");
         }
     case Workspace::Data: return done(activeGameMod() ? "files#mod" : project ? "eud-projects#data-workspace" : "map-data");

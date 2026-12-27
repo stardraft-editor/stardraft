@@ -252,6 +252,7 @@ bool Editor::takeScenario(const Editor& edited, int shiftX, int shiftY) {
     reload();
     if (era_ != oldEra) setProtectedTiles({});
     else keepProtectedMoved(kept, oldW, oldH, shiftX, shiftY);
+    shiftNotes(shiftX * 32, shiftY * 32);
     seedDraws_ = std::max(seedDraws_ + 1, edited.mapSeed_ == mapSeed_ ? edited.seedDraws_ : 0);  // (the copy's are used: the next edit takes others)
     commit(true);
     return true;
@@ -730,6 +731,23 @@ void Editor::pushUndo(const Chk& chk, const std::vector<std::string>& files) {
     redo_.clear();
 }
 
+void Editor::shiftNotes(int dx, int dy) {
+    if ((!dx && !dy) || undo_.empty()) return;
+    const ArchiveFile* file = archiveFile(kMapNotesFile);
+    MapNotes notes;
+    if (!file || !MapNotes::parse(file->data, notes)) return;
+    Snapshot& step = undo_.back();
+    if (std::none_of(step.files.begin(), step.files.end(), [&](const Snapshot::File& f) { return f.name == file->name; })) {
+        for (Snapshot::File& f : fileStates(std::vector<std::string>{file->name})) {
+            step.ownBytes += f.data.size(), undoBytes_ += f.data.size();
+            step.files.push_back(std::move(f));
+        }
+    }
+    for (MapNote& n : notes.items) moveNote(n, dx, dy);
+    for (ArchiveFile& f : files_)
+        if (&f == file) f.data = notes.serialize();
+}
+
 void Editor::dropLastUndo() {
     if (fillStep_ || undo_.empty()) return;  // (withHandTiles holds the fill's step: it drops it itself)
     undoBytes_ -= std::min(undoBytes_, undo_.back().ownBytes);
@@ -800,6 +818,18 @@ bool Editor::editSections(const std::function<void(Chk&)>& edit) {
     edit(chk_);
     reload();
     selection_ = selectionAfterRestore(before);  // (the same units stay selected: by serial, not by their places in the list)
+    modified_ = true;
+    state_ = nextRevision();
+    revision_ = nextRevision();
+    return true;
+}
+
+bool Editor::editSharedFile(const std::string& name, Bytes data) {
+    if (!open_ || inStroke_) return false;
+    if (data.empty()) {
+        finishFiles();
+        std::erase_if(files_, [&](const ArchiveFile& f) { return f.name == name; });
+    } else setQuietArchiveFile(name, std::move(data));
     modified_ = true;
     state_ = nextRevision();
     revision_ = nextRevision();
@@ -4127,6 +4157,7 @@ bool Editor::resizeMap(uint16_t width, uint16_t height, uint16_t era, int shiftX
     // The protected tiles move with the terrain; a new tileset has other tiles: none stays protected.
     if (keepDoodads) keepProtectedMoved(kept, oldWidth, oldHeight, dx * 2, dy);
     else setProtectedTiles({});
+    shiftNotes(px, py);
     commit(true);
     return true;
 }

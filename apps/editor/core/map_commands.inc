@@ -449,6 +449,7 @@ void registerMapCommands() {
     addCommand(ID_MODE_DOODADS, "mode.doodads", L"&Doodads", "Mode", [] { setMode(Mode::Doodads); });
     addCommand(ID_MODE_SPRITES, "mode.sprites", L"&Sprites", "Mode", [] { setMode(Mode::Sprites); });
     addCommand(ID_MODE_LOCATIONS, "mode.locations", L"&Locations", "Mode", [] { setMode(Mode::Locations); });
+    addCommand(ID_MODE_NOTES, "mode.notes", L"&Notes", "Mode", [] { setMode(Mode::Notes); });
     addCommand(ID_MODE_LAYERS, "mode.layers", L"&Map layers", "Mode", [] { setMode(Mode::Layers); });
     addCommand(ID_LAYER_CMD, "layer.new", L"&New layer", "Mode/Layer", [] { mapLayersNew(); });
     addCommand(ID_LAYER_CMD + 1, "layer.hide", L"&Hide or show", "Mode/Layer", [] { mapLayersCurrentHide(); });
@@ -568,6 +569,7 @@ void registerMapCommands() {
     addCommand(ID_TOOLS_MODLIGHT, "tools.modLight", L"Edit m&od lighting", "Tools/Mod lighting", [] { toggleLightCard(); }, [] { return gLightCardVisible; });
     addCommand(ID_LAYER_UNITWARNINGS, "view.layer.unitWarnings", L"Unit &warnings", "View/Layers", [] { toggleUnitWarnings(); },
                [] { return gLayers.unitWarnings; });
+    addCommand(ID_LAYER_NOTES, "view.layer.notes", L"&Notes", "View/Layers", [] { toggleNotesLayer(); }, [] { return gLayers.notes; });
     addCommand(ID_LAYER_CREEP, "view.layer.creep", L"&Creep", "View/Layers", [] { toggleCreep(); }, [] { return gLayers.creep; });
     addCommand(ID_LAYER_PROTECTED, "view.layer.protected", L"&Protected terrain", "View/Layers", [] { toggleProtectedLayer(); },
                [] { return gLayers.protectedTerrain; });

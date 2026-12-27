@@ -6481,3 +6481,36 @@ Reset to the game positions	Auf die Positionen des Spiels zurücksetzen
 the Files page: game and mod files	die Seite Dateien: die Dateien des Spiels und der Mod
 tick	Tick
 Source	Quelle
+&Notes panel	&Notizenbereich
+&Notes	&Notizen
+Search notes	Notizen suchen
+Select notes: click or drag a box. Drag them to move them. Double-click a text to change it.	Notizen auswählen: klicken oder einen Rahmen ziehen. Ziehen verschiebt sie. Ein Doppelklick auf einen Text ändert ihn.
+Brush: draw a line	Pinsel: eine Linie zeichnen
+Erase: drag over notes. A line loses the part under the eraser.	Löschen: über Notizen ziehen. Eine Linie verliert den Teil unter dem Radierer.
+Line: drag from its start to its end. Hold Shift to lock the angle.	Linie: vom Anfang zum Ende ziehen. Umschalt hält den Winkel fest.
+Contour: draw a closed shape. The release closes it.	Kontur: eine geschlossene Form zeichnen. Das Loslassen schließt sie.
+Polygon: click to add points. Double-click or press Enter to close it.	Polygon: Klicken fügt Punkte hinzu. Doppelklick oder Eingabe schließt es.
+Rectangle: drag from corner to corner. Hold Shift for a square.	Rechteck: von Ecke zu Ecke ziehen. Mit Umschalt ein Quadrat.
+Ellipse: drag from corner to corner. Hold Shift for a circle.	Ellipse: von Ecke zu Ecke ziehen. Mit Umschalt ein Kreis.
+Filled ellipse: drag from corner to corner. Hold Shift for a circle.	Gefüllte Ellipse: von Ecke zu Ecke ziehen. Mit Umschalt ein Kreis.
+Diamond: drag from corner to corner. Hold Shift for equal sides.	Raute: von Ecke zu Ecke ziehen. Mit Umschalt gleiche Seiten.
+Filled diamond: drag from corner to corner. Hold Shift for equal sides.	Gefüllte Raute: von Ecke zu Ecke ziehen. Mit Umschalt gleiche Seiten.
+Text: click the map and type. Click a text to change it, drag it to move it.	Text: auf die Karte klicken und schreiben. Ein Klick auf einen Text ändert ihn, Ziehen verschiebt ihn.
+New text or change text	Neuer Text oder Text ändern
+Move text	Text verschieben
+Remove last point	Letzten Punkt entfernen
+Eraser size	Radierergröße
+Thickness	Dicke
+Take a note's color	Farbe einer Notiz übernehmen
+Text size	Textgröße
+Text on a card	Text auf einer Karte
+Text shadow	Textschatten
+Show notes	Notizen anzeigen
+Dark gray	Dunkelgrau
+Dark red	Dunkelrot
+Dark blue	Dunkelblau
+Dark green	Dunkelgrün
+How much color is inside a closed shape	Wie viel Farbe in einer geschlossenen Form ist
+The height of a text's letters, in map pixels	Die Höhe der Buchstaben, in Kartenpixeln
+The eraser's size, in map pixels (Alt+wheel on the map)	Die Größe des Radierers, in Kartenpixeln (Alt+Mausrad auf der Karte)
+The line's thickness, in map pixels (Alt+wheel on the map)	Die Dicke der Linie, in Kartenpixeln (Alt+Mausrad auf der Karte)

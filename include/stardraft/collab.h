@@ -1,5 +1,5 @@
 #pragma once
-// Collaborative editing (a preview): the terrain, units, doodads, sprites and locations of a map, edited live. One program hosts the map; others join it
+// Collaborative editing (a preview): the terrain, units, doodads, sprites, locations and notes of a map, edited live. One program hosts the map; others join it
 // with an invite link (to edit or to view). All messages go through a relay (tools/collab-relay) that cannot read them:
 // each member and the host agree on keys (X25519) bound to the invite link's secret, which only the link holds, and every
 // message after that is encrypted and authenticated (XChaCha20-Poly1305) with counters, so none can be read, changed,
@@ -87,8 +87,9 @@ size_t patchCells(const Patch& p);
 // --- Units, doodads, sprites, locations (the map's objects) ---------------------------------------------------------------
 // Each is a section of the map: UNIT, DD2 and THG2 are lists of records (an edit: the records removed and the records
 // added, merged by the host); MRGN is a list of slots (an edit: the slots that changed); STR and STRx (the locations'
-// names) are whole (the last edit wins).
-enum ObjSection : uint8_t { oUnits = 0, oDoodads, oSprites, oLocations, oStrings, oStringsX, kObjSections };
+// names) are whole (the last edit wins). The map's notes (stardraft/map_notes.h) are a file of its archive, not a
+// section: a list of records of any length (u32 its bytes, then packNote), each known by its id as a unit by its serial.
+enum ObjSection : uint8_t { oUnits = 0, oDoodads, oSprites, oLocations, oStrings, oStringsX, oNotes, kObjSections };
 struct ObjEdit {
     uint8_t section = 0;
     std::vector<Bytes> removed, added;              // records
@@ -97,7 +98,8 @@ struct ObjEdit {
     Bytes data;
     bool empty() const { return removed.empty() && added.empty() && slots.empty() && !whole; }
 };
-Bytes readObjects(const Chk& chk, uint8_t section);                // all sections of that name, one after the other
+Bytes readObjects(const Chk& chk, uint8_t section);                // all sections of that name, one after the other (notes: none)
+Bytes readNotes(const Editor& ed);                                 // the map's notes as records
 void writeObjects(Chk& chk, uint8_t section, const Bytes& data);   // one section (strings: none when empty)
 ObjEdit diffObjects(uint8_t section, const Bytes& from, const Bytes& to);
 Bytes applyObjects(uint8_t section, const Bytes& data, const ObjEdit& e);  // (units: a record not found is the unit of its serial)
@@ -143,7 +145,7 @@ struct Outbox {
 };
 
 // Where a person works (all see it): the part of the map in their view, their tool and brush, what they selected.
-enum class Tool : uint8_t { None = 0, Terrain, Units, Doodads, Sprites, Locations };
+enum class Tool : uint8_t { None = 0, Terrain, Units, Doodads, Sprites, Locations, Notes };
 constexpr size_t kMaxSelected = 64;  // selected units or locations that the others see (the first ones)
 constexpr uint32_t kNobody = 0xFFFFFFFF;
 constexpr size_t kMaxSay = 255;  // a chat message: bytes of UTF-8 (a message's text has a length of one byte)  // (Presence::follows: nobody; 0 is the host)
@@ -222,7 +224,7 @@ public:
     // The protocol's number: programs with the same number work together (2: tickets, presence, pings, handover; 3: the
     // welcome in compressed parts, keep-alive). mJoin's first two bytes (the type, this number) and mDeny keep their
     // form in each version, so the host can tell a member of another protocol which version to use.
-    static constexpr uint8_t kProtocol = 4;  // (4: the host's protected terrain and drawing areas)
+    static constexpr uint8_t kProtocol = 5;  // (4: the host's protected terrain and drawing areas; 5: the map's notes)
     void setProtocol(uint8_t p) { proto_ = p; }  // (the tests: a program of another version)
     ~Session();
 
@@ -324,6 +326,7 @@ private:
     void flushObjects(bool undone);
     void objectsFromHost(uint8_t section, uint32_t ack, uint32_t writer, Bytes data);
     void applyObjectsToEditor(uint8_t section, const Bytes& data);
+    Bytes shownObjects(uint8_t section);  // the editor's (the notes: read again only when their file changed)
     void hostObjects(uint32_t from, uint32_t seq, ObjEdit e);
     void noteMine(uint8_t section, const ObjEdit& e, const std::vector<std::pair<Bytes, Bytes>>& pairs);
     ObjEdit filterUndo(uint8_t section, const ObjEdit& e, std::vector<std::pair<Bytes, Bytes>>& pairs);
@@ -383,6 +386,7 @@ private:
     Bytes objBase_[kObjSections], objShown_[kObjSections];
     std::vector<ObjPending> objPending_[kObjSections];
     uint32_t objWriter_[kObjSections] = {};
+    Bytes notesFile_, notesRead_;  // the notes' file as last read, and its records
     bool objDirty_[kObjSections] = {};
     double objSent_ = 0;
     std::map<uint32_t, uint32_t> objAck_;  // host: each member's last edit that the host applied

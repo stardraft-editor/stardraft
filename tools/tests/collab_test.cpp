@@ -18,6 +18,7 @@
 #include "stardraft/collab.h"
 #include "stardraft/editor.h"
 #include "stardraft/game_data.h"
+#include "stardraft/map_notes.h"
 #include "websocket.h"
 
 using namespace stardraft;
@@ -149,9 +150,27 @@ static bool sameTerrain(const Editor& a, const Editor& b) {
 static bool sameObjects(const Editor& a, const Editor& b) {
     for (uint8_t s = 0; s < cb::kObjSections; ++s)
         if (cb::readObjects(a.chk(), s) != cb::readObjects(b.chk(), s)) return false;
-    return true;
+    return cb::readNotes(a) == cb::readNotes(b);
 }
 static bool sameMap(const Editor& a, const Editor& b) { return sameTerrain(a, b) && sameObjects(a, b); }
+static MapNotes notesOf(const Editor& e) {
+    MapNotes n;
+    if (const ArchiveFile* f = e.archiveFile(kMapNotesFile)) MapNotes::parse(f->data, n);
+    return n;
+}
+static void setNotes(Editor& e, MapNotes n) {
+    n.giveIds();
+    if (n.items.empty()) e.removeArchiveFile(kMapNotesFile);
+    else e.setArchiveFiles({{kMapNotesFile, n.serialize()}});
+}
+static void addNote(Editor& e, int x, int y, const char* text = nullptr) {
+    MapNotes n = notesOf(e);
+    MapNote m;
+    if (text) m.kind = MapNote::Kind::Text, m.x = x, m.y = y, m.text = text;
+    else m.pts = {{x, y}, {x + 100, y + 40}, {x + 50, y - 200}}, m.color = 0xFF8000;
+    n.items.push_back(m);
+    setNotes(e, n);
+}
 static std::set<uint32_t> serials(const Editor& e) {
     std::set<uint32_t> out;
     for (const Unit& u : e.units()) out.insert(u.serial);
@@ -263,7 +282,8 @@ static int stress(const GameData& data, const std::string& server, int members, 
                 e.select(pick(int(e.units().size())), false);
                 e.deleteSelection();
             } else if (op < 78 && !doodads.empty()) e.placeDoodad(doodads[size_t(pick(int(doodads.size())))], x, y, false);
-            else if (op < 84) e.placeSprite(uint16_t(130 + pick(20)), x, y, uint8_t(pick(8)));
+            else if (op < 81) e.placeSprite(uint16_t(130 + pick(20)), x, y, uint8_t(pick(8)));
+            else if (op < 84) addNote(e, x, y, pick(2) ? "note" : nullptr);
             else if (op < 94) e.undo(1), p.s->afterUndo(), ++undos;
             else e.redo(1), p.s->afterUndo(), ++undos;
             p.s->cursor(x, y, true);
@@ -633,6 +653,7 @@ int main(int argc, char** argv) {
         return 2;
     }
     CHECK(paint(*hostEd, 600, 600, 4), "the host paints before sharing");
+    addNote(*hostEd, 300, 300);
 
     host.s = cb::Session::host(*hostEd, server, "Host", host, host.events(), err);
     CHECK(host.s != nullptr, "the host starts sharing");
@@ -977,6 +998,62 @@ int main(int argc, char** argv) {
     paint(*hostEd, 700, 700, 2, 4);
     paint(*a.ed, 760, 720, 5, 4);
     CHECK(waitFor([&] { return sameTerrain(*a.ed, *hostEd) && sameTerrain(*b.ed, *hostEd); }), "edits at the same time: all the same after");
+
+    // The map's notes (a file of its archive): drawn, moved and deleted by each, at the same time, with each one's undo.
+    {
+        const auto all = [&](size_t n) { return waitFor([&] { return notesOf(*hostEd).items.size() == n && sameMap(*a.ed, *hostEd) && sameMap(*b.ed, *hostEd); }); };
+        CHECK(notesOf(*b.ed).items.size() == 1 && notesOf(*b.ed) == notesOf(*hostEd), "notes: the host's from before the session are there");
+        addNote(*a.ed, 500, 500), addNote(*hostEd, 900, 900, "Main base\n\"natural\"");
+        CHECK(all(3), "notes: Ann draws a line and the host writes a text at the same time: all have both");
+        const uint32_t line = [&] {
+            for (const MapNote& n : notesOf(*a.ed).items)
+                if (!n.pts.empty() && n.pts[0].first == 500) return n.id;
+            return 0u;
+        }();
+        const auto edit = [&](Editor& e, uint32_t id, int dx) {
+            MapNotes n = notesOf(e);
+            for (MapNote& m : n.items)
+                if (m.id == id) moveNote(m, dx, 0);
+            setNotes(e, n);
+        };
+        const auto at = [&](Editor& e) {
+            for (const MapNote& n : notesOf(e).items)
+                if (n.id == line) return n.pts[0].first;
+            return -1;
+        };
+        edit(*a.ed, line, 10), edit(*hostEd, line, 1000);
+        settle();
+        CHECK(all(3) && (at(*hostEd) == 510 || at(*hostEd) == 1500), "notes: both move the same line: one line, at one of the two places");
+        edit(*hostEd, line, 700 - at(*hostEd));
+        CHECK(waitFor([&] { return at(*a.ed) == 700 && at(*b.ed) == 700; }), "notes: the host moves it");
+        a.ed->undo(1), a.s->afterUndo();
+        settle();
+        CHECK(all(3) && at(*hostEd) == 700, "notes: Ann's undo of her move leaves the host's later move");
+        addNote(*a.ed, 100, 1500), settle(), addNote(*hostEd, 1500, 100);
+        CHECK(all(5), "notes: one more by each");
+        a.ed->undo(1), a.s->afterUndo();
+        CHECK(all(4), "notes: Ann's undo takes only hers away");
+        a.ed->redo(1), a.s->afterUndo();
+        CHECK(all(5), "notes: and her redo brings it back");
+        MapNotes less = notesOf(*a.ed);
+        std::erase_if(less.items, [&](const MapNote& n) { return n.id == line; });
+        setNotes(*a.ed, less);
+        CHECK(all(4), "notes: Ann deletes the host's line");
+        addNote(*b.ed, 10, 10);
+        CHECK(waitFor([&] { return b.lastStatus.find("View only") != std::string::npos; }) && all(4), "notes: Bob can only view: his is taken back");
+        Bytes evil = cb::readNotes(*hostEd);
+        CHECK(cb::validObjects(cb::oNotes, evil, 0), "notes: the records are valid");
+        const Bytes from = evil, to = [&] {
+            Editor& e = *hostEd;
+            edit(e, notesOf(e).items[1].id, 5);
+            return cb::readNotes(e);
+        }();
+        Bytes back;
+        CHECK(cb::undeltaObjects(cb::oNotes, from, cb::deltaObjects(cb::oNotes, from, to), back) && back == to, "notes: a change goes as a delta");
+        evil[0] = 0xFF, evil[3] = 0x7F;
+        CHECK(!cb::validObjects(cb::oNotes, evil, 0) && !cb::undeltaObjects(cb::oNotes, from, Bytes{1, 0xFF, 0xFF, 0xFF, 0xFF, 1}, back), "notes: a record longer than the data is refused");
+        CHECK(all(4), "notes: all the same at the end");
+    }
 
     // Each user's own undo: Ann's undo changes only cells that still have her values.
     settle();

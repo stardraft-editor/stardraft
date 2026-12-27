@@ -6481,3 +6481,36 @@ Reset to the game positions	Restablecer a las posiciones del juego
 the Files page: game and mod files	la página Archivos: los archivos del juego y del mod
 tick	tick
 Source	Origen
+&Notes panel	Panel de &notas
+&Notes	&Notas
+Search notes	Buscar notas
+Select notes: click or drag a box. Drag them to move them. Double-click a text to change it.	Seleccionar notas: haz clic o arrastra un recuadro. Arrástralas para moverlas. Haz doble clic en un texto para cambiarlo.
+Brush: draw a line	Pincel: dibuja una línea
+Erase: drag over notes. A line loses the part under the eraser.	Borrar: arrastra sobre las notas. Una línea pierde la parte bajo el borrador.
+Line: drag from its start to its end. Hold Shift to lock the angle.	Línea: arrastra del principio al final. Mantén Mayús para fijar el ángulo.
+Contour: draw a closed shape. The release closes it.	Contorno: dibuja una forma cerrada. Al soltar se cierra.
+Polygon: click to add points. Double-click or press Enter to close it.	Polígono: haz clic para añadir puntos. Doble clic o Intro lo cierra.
+Rectangle: drag from corner to corner. Hold Shift for a square.	Rectángulo: arrastra de esquina a esquina. Con Mayús, un cuadrado.
+Ellipse: drag from corner to corner. Hold Shift for a circle.	Elipse: arrastra de esquina a esquina. Con Mayús, un círculo.
+Filled ellipse: drag from corner to corner. Hold Shift for a circle.	Elipse rellena: arrastra de esquina a esquina. Con Mayús, un círculo.
+Diamond: drag from corner to corner. Hold Shift for equal sides.	Rombo: arrastra de esquina a esquina. Con Mayús, lados iguales.
+Filled diamond: drag from corner to corner. Hold Shift for equal sides.	Rombo relleno: arrastra de esquina a esquina. Con Mayús, lados iguales.
+Text: click the map and type. Click a text to change it, drag it to move it.	Texto: haz clic en el mapa y escribe. Haz clic en un texto para cambiarlo, arrástralo para moverlo.
+New text or change text	Texto nuevo o cambiar texto
+Move text	Mover texto
+Remove last point	Quitar el último punto
+Eraser size	Tamaño del borrador
+Thickness	Grosor
+Take a note's color	Tomar el color de una nota
+Text size	Tamaño del texto
+Text on a card	Texto en una tarjeta
+Text shadow	Sombra del texto
+Show notes	Mostrar notas
+Dark gray	Gris oscuro
+Dark red	Rojo oscuro
+Dark blue	Azul oscuro
+Dark green	Verde oscuro
+How much color is inside a closed shape	Cuánto color hay dentro de una forma cerrada
+The height of a text's letters, in map pixels	La altura de las letras, en píxeles del mapa
+The eraser's size, in map pixels (Alt+wheel on the map)	El tamaño del borrador, en píxeles del mapa (Alt+rueda en el mapa)
+The line's thickness, in map pixels (Alt+wheel on the map)	El grosor de la línea, en píxeles del mapa (Alt+rueda en el mapa)

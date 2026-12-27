@@ -15,7 +15,7 @@ inline std::wstring panelName(int p) {
     return tr(p < kModeCount ? kModeNames[p] : p == kPanelMinimap ? L"Minimap" : L"Inspector");
 }
 inline UiIcon panelIcon(int p) {
-    static const UiIcon icons[kPanelFixed] = {UiIcon::Terrain, UiIcon::Units, UiIcon::Doodads, UiIcon::Locations, UiIcon::DatSprites, UiIcon::Layers, UiIcon::Map, UiIcon::Info};
+    static const UiIcon icons[kPanelFixed] = {UiIcon::Terrain, UiIcon::Units, UiIcon::Doodads, UiIcon::Locations, UiIcon::DatSprites, UiIcon::Layers, UiIcon::Edit, UiIcon::Map, UiIcon::Info};
     return icons[p >= kPanelCopy ? int(panelCopyMode(p)) : p];
 }
 // The panel's tab shows in its group (a mode's panel: its mode too).

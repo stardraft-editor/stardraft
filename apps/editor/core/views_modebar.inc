@@ -25,7 +25,7 @@ struct ModeBarView final : stardraft::draw::View {
     int held = -1;        // the segment (its place in kModeOrder) the mouse is down on
     bool inside = false;  // the mouse is still on that segment
     int over = -1;        // the segment under the mouse
-    static constexpr UiIcon kIcons[kModeCount] = {UiIcon::Terrain, UiIcon::Units, UiIcon::Doodads, UiIcon::Locations, UiIcon::DatSprites, UiIcon::Layers};
+    static constexpr UiIcon kIcons[kModeCount] = {UiIcon::Terrain, UiIcon::Units, UiIcon::Doodads, UiIcon::Locations, UiIcon::DatSprites, UiIcon::Layers, UiIcon::Edit};
     // The segments: one a mode, else one button (collapsed).
     // (Collapsed, the keys' place is the one button.)
     int segments() const {

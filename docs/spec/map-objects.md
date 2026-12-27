@@ -253,6 +253,30 @@ except that layers are flattened into the sections.
 - OBJ-75: A layer's opacity changes only the view; the map does not change. File > Export flattens the layers and
   leaves out the files that "keep in export" turned off.
 
+### Map notes
+
+- OBJ-127: Map notes are lines, shapes and texts that the user draws over the terrain to plan the map. The Notes mode
+  (Shift+D, the pen in the mode bar) makes and changes them; they show over everything on the map in every mode, until
+  View > Map content > Notes (also on the Display card and in the Notes panel) hides them. They never change the
+  terrain, and the game does not read them.
+- OBJ-128: The notes are one file in the map's archive (`stardraft\map-notes.json`, FMT-95). They are saved with the map,
+  and each change is one undo step (a drag of a slider in the panel is one too). Resize and move of the whole map move them
+  with the terrain. An export leaves them out, unless "keep in export" is on for the file.
+- OBJ-129: The tools are Select, Brush, Erase, Line, Contour, Polygon, Rectangle, Ellipse and Diamond (each also filled)
+  and Text, with the keys and the Shift rules of Terrain's tools. The panel has the color, the thickness, how much of the color is
+  inside a closed shape, and a text's size, card and shadow. They are for the next note and for the selected ones,
+  and stay after StarDraft closes. Alt+click takes the color of a note; Alt+wheel sets the thickness, the eraser's size or the text size.
+- OBJ-130: The lines, the shapes and the eraser repeat with the map's symmetry. Each copy is a note of its own. Texts have
+  no copies.
+- OBJ-131: Erase cuts the part of a line that is under it. A closed shape becomes an open line, and loses its fill. A
+  text that it touches goes.
+- OBJ-132: A text is typed at its place on the map: Enter makes a new line; Esc, Ctrl+Enter or a click on the map ends
+  it. An empty text is deleted. It has a shadow, or a card in its color with black or white letters. Zoomed out, a new text gets
+  a size that is readable at that zoom.
+- OBJ-133: Select picks a note by a click or a box; a drag or the arrow keys move the selected notes. Cut, copy, paste,
+  duplicate, delete and Select all work on them; the copied notes can be pasted into another map.
+- OBJ-134: Notes that a newer version of StarDraft made are kept in the file and not shown or changed.
+
 ### Overlays
 
 - OBJ-76: Overlays are views only. No overlay changes the map or adds an undo step.
@@ -420,6 +444,9 @@ except that layers are flattened into the sections.
   `apps/editor/core/views_location_props.inc`.
 - Mouse and keys: `apps/editor/core/map_input.inc`, `map_edit_commands.inc`.
 - Layers: `include/stardraft/layers.h`, `src/layers.cpp`, `apps/editor/core/map_layers.inc`, `views_layers.inc`.
+- Map notes: `include/stardraft/map_notes.h`, `src/map_notes.cpp` (the file, the geometry, the eraser),
+  `apps/editor/core/notes_tool.inc` (the tools and the paint), `views_notes.inc` (the panel), `apps/editor/sdl_notes.inc`
+  (the text field on the map).
 - Overlays: `apps/editor/sdl_overlays_panel.inc`, `core/path_overlay.inc`, `pathing_layer.inc`, `resource_zones.inc`,
   `psi_power.inc`, `stars_layer.inc`, `terrain_flags_layer.inc`, `area_measure.inc`, `protected_layer.inc`.
 - Pathing: `include/stardraft/pathing.h`, `pathing_regions.h`, `src/pathing.cpp`, `pathing_regions.cpp`,
@@ -455,6 +482,9 @@ Other files of this area:
   `map-pathing-problems-card`, `map-view-towns`, `map-protect-terrain`,
   `map-protect-undo`, `map-locmenu-find` (OBJ-100, OBJ-101, OBJ-102), `map-dialog-decorate`, `map-decorate-options`,
   `map-decorate-card`, `map-decorate-cancel` (OBJ-105, OBJ-106).
+
+- Map notes: `tools/tests/map_notes_test.cpp`, `collab_test.cpp` (notes in a shared map); snapshot cases `map-notes-draw`, `map-notes-text`,
+  `map-notes-select`.
 
 ## Open questions
 

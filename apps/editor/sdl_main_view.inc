@@ -293,6 +293,7 @@ bool collabMapClick(int x, int y);                          // (sdl_collab.inc)
 bool collabChatKey(const draw::KeyEvent& e, bool typing);    // (sdl_collab.inc: cursor chat)
 bool collabChatText(const std::string& utf8);
 void sdlSidesClose();  // (below)
+void notesFieldPlace(draw::Canvas& c);  // (sdl_notes.inc)
 struct MapView final : draw::View {
     bool rightDown = false;  // the right button went down on the map: its release opens the map's menu
     // The middle button held: Options > Middle mouse click and hold. Drag map: the map follows the mouse; Pan map (the
@@ -314,6 +315,8 @@ struct MapView final : draw::View {
         if (open() && gMapTex && gMapW == width() && gMapH == height()) {
             c.externalImage(gMapTex, all);
             if (gTimelineVideo) return;  // (a video is being made: the last picture stays, with no names over it)
+            notesPaint(c, all);          // (the map's notes: core/notes_tool.inc)
+            notesFieldPlace(c);
             {
                 const stardraft::HistoryLook::On past(*gState.ed, timelineLook());  // (the timeline: the units of then)
                 mapTextPaint(c, all);      // (the locations' names: core/map_scene.inc)
@@ -386,6 +389,8 @@ struct MapView final : draw::View {
     }
     std::wstring focusedItem() const override { return L"Map"; }
     bool mouse(const draw::MouseEvent& e) override {
+        // (a note's text is being typed: a press on the map ends that, and does nothing more)
+        if ((e.kind == draw::MouseKind::Down || e.kind == draw::MouseKind::DoubleClick) && e.button == 0 && gNotes.editing) return shellNotesCommit(), focus(), true;
         if (e.kind == draw::MouseKind::Down && sdlPieClickAway()) return true;  // (a click away from the pie palette closes it)
         if (e.kind == draw::MouseKind::Down && e.button != 2) sdlSidesClose();  // (a folded side bar that is open over the map)
         if (remixBarMouse(e, {0, 0, width(), height()})) return true;  // (the remix's bar: Stop; a press on it stays off the map)
@@ -708,6 +713,7 @@ struct MainView final : draw::View {
         add(gInspectorSdl, draw::Rect(0, 0, 0, 0));  // (core/views_inspector.inc)
         add(gToolStripView, draw::Rect(0, 0, 0, 0));  // the tool strip (core/views_toolstrip.inc)
         add(gLayersPanel, draw::Rect(0, 0, 0, 0));  // (core/views_layers.inc)
+        add(gNotesPanel, draw::Rect(0, 0, 0, 0));  // (core/views_notes.inc)
         add(modes, draw::Rect(0, 0, 0, 0));
         for (PanelTabsView& t : gPanelTabsSdl) add(t, draw::Rect(0, 0, 0, 0));
         add(gOwnerBox, draw::Rect(0, 0, 0, 0));
@@ -1440,9 +1446,9 @@ struct MainView final : draw::View {
         palettePanelsPlace();
         panelWindowsSync(mapWs);
         // (after the windows: a view that comes back from one is placed here)
-        for (auto [v, p] : {std::pair<draw::View*, int>{&minimap, kPanelMinimap}, {&gInspectorSdl, kPanelInspector}, {&gLayersPanel, int(Mode::Layers)}}) {
+        for (auto [v, p] : {std::pair<draw::View*, int>{&minimap, kPanelMinimap}, {&gInspectorSdl, kPanelInspector}, {&gLayersPanel, int(Mode::Layers)}, {&gNotesPanel, int(Mode::Notes)}}) {
             const GroupLayout* g = groupShowing(p);
-            side(*v, !g ? PaneSlot{} : p == int(Mode::Layers) ? g->list : slotOf(g->body), g != nullptr);
+            side(*v, !g ? PaneSlot{} : p < kModeCount ? g->list : slotOf(g->body), g != nullptr);
         }
         for (int s = 0; s < 2; ++s) {
             sideGround[s].over = in.fold[s] == 2;
@@ -1452,7 +1458,7 @@ struct MainView final : draw::View {
                 if (g.side == s) sideStrip[s].panels.insert(sideStrip[s].panels.end(), g.panels.begin(), g.panels.end());
             apply(sideStrip[s], PaneSlot{L.strips[s], true, true}, mapWs && in.fold[s] != 0);
         }
-        const bool list = at && m != Mode::Layers && !(tiles && m == Mode::Terrain);  // (the active mode's rows and list show)
+        const bool list = at && !modePanelPlain(m) && !(tiles && m == Mode::Terrain);  // (the active mode's rows and list show)
         apply(gToolStripView, A.tool, at != nullptr);
         side(gOwnerBox, A.owner, A.owner.visible);
         side(gSectionDropSdl, A.section, A.section.visible);
@@ -1480,7 +1486,7 @@ struct MainView final : draw::View {
             OtherPanel& o = gOther[size_t(k)];
             const GroupLayout* g = o.shown ? groupShowing(k) : nullptr;
             const GroupLayout& G = g ? *g : away;
-            const bool rows = g && Mode(k) != Mode::Layers && !(tiles && Mode(k) == Mode::Terrain);
+            const bool rows = g && !modePanelPlain(Mode(k)) && !(tiles && Mode(k) == Mode::Terrain);
             OtherSearchRow& r = o.row;
             if (G.owner.visible) r.owner.setValue(panelFresh(dockedPanel(Mode(k))).owner);  // (the panel's player, as now)
             apply(o.strip, G.tool, g != nullptr);
@@ -1844,6 +1850,7 @@ void drawMapOfRoot(SDL_GPUCommandBuffer* cmd) {
     if (gFitPending && w > 0 && h > 0) fitMap(), updateStatus();  // (the map opened before the view had its size: the zoom it fit)
     if (gCenterUnitPending >= 0 && w > 0 && h > 0) unitsListCenter(gCenterUnitPending), gCenterUnitPending = -1;
     simFrame();  // (a live game: its frames for the time that went by)
+    if (notesWaiting() && gState.ed && gState.ed->filesRead()) gRoot->map.invalidate();  // (the map's files are read: its notes show)
     gRoot->map.panStep();  // (Options > Middle mouse click and hold > Pan map: the map moves toward the mouse)
     if (gRoot->pickPie.shown() && gRoot->pickPie.openness() < 1) gRoot->pickPie.invalidate();  // (the rings come up: the next frame)
     // (the mouse rests on another group: it takes over at the hold's end, and frames come until then)

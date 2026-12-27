@@ -6481,3 +6481,36 @@ Reset to the game positions	恢复为游戏的位置
 the Files page: game and mod files	文件页面：游戏和模组的文件
 tick	刻
 Source	来源
+&Notes panel	备注面板
+&Notes	备注
+Search notes	搜索备注
+Select notes: click or drag a box. Drag them to move them. Double-click a text to change it.	选择备注：单击或拖出方框。拖动可移动。双击文本可修改。
+Brush: draw a line	画笔：画线
+Erase: drag over notes. A line loses the part under the eraser.	擦除：在备注上拖动。线条会失去橡皮擦下的部分。
+Line: drag from its start to its end. Hold Shift to lock the angle.	直线：从起点拖到终点。按住 Shift 锁定角度。
+Contour: draw a closed shape. The release closes it.	轮廓：画一个封闭形状。松开即闭合。
+Polygon: click to add points. Double-click or press Enter to close it.	多边形：单击添加点。双击或按 Enter 闭合。
+Rectangle: drag from corner to corner. Hold Shift for a square.	矩形：从一角拖到另一角。按住 Shift 为正方形。
+Ellipse: drag from corner to corner. Hold Shift for a circle.	椭圆：从一角拖到另一角。按住 Shift 为圆形。
+Filled ellipse: drag from corner to corner. Hold Shift for a circle.	填充椭圆：从一角拖到另一角。按住 Shift 为圆形。
+Diamond: drag from corner to corner. Hold Shift for equal sides.	菱形：从一角拖到另一角。按住 Shift 边长相等。
+Filled diamond: drag from corner to corner. Hold Shift for equal sides.	填充菱形：从一角拖到另一角。按住 Shift 边长相等。
+Text: click the map and type. Click a text to change it, drag it to move it.	文本：单击地图并输入。单击文本可修改，拖动可移动。
+New text or change text	新建或修改文本
+Move text	移动文本
+Remove last point	移除最后一点
+Eraser size	橡皮擦大小
+Thickness	粗细
+Take a note's color	取备注的颜色
+Text size	文本大小
+Text on a card	文本带底色
+Text shadow	文本阴影
+Show notes	显示备注
+Dark gray	深灰
+Dark red	深红
+Dark blue	深蓝
+Dark green	深绿
+How much color is inside a closed shape	封闭形状内部的颜色浓度
+The height of a text's letters, in map pixels	文字高度（地图像素）
+The eraser's size, in map pixels (Alt+wheel on the map)	橡皮擦大小（地图像素，在地图上按 Alt+滚轮）
+The line's thickness, in map pixels (Alt+wheel on the map)	线条粗细（地图像素，在地图上按 Alt+滚轮）

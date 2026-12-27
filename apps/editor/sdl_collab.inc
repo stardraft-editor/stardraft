@@ -40,6 +40,7 @@ int gTimer = 0;
 int gSharedKey = 0;  // the tab (Doc::key) of the session's map
 draw::View* gWindowView = nullptr;
 
+bool gPropsHold = false;  // (collabHold)
 double clockNow() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
 
 std::wstring savedName() {
@@ -168,7 +169,7 @@ void pump() {
     }
     for (auto& f : now)
         if (gSession && !gEnded) f();
-    if (gSession && !gEnded) gSession->tick();
+    if (gSession && !gEnded) gSession->setHold(gPropsHold || notesHeld()), gSession->tick();
     gPumping = false;
     if (shared && gSession && gSession->editor() == shared && editorAlive(shared) && shared->revision() != rev) {
         gState.dirty = true;  // (others' edits: the map is drawn again)
@@ -560,9 +561,9 @@ void awarenessReset() {
 
 // The text of an activity: "changed 24 tiles", "changed a unit".
 std::wstring activityText(const Activity& a) {
-    static const wchar_t* const kOne[] = {L"a tile", L"a unit", L"a doodad", L"a sprite", L"a location"};
-    static const wchar_t* const kMany[] = {L" tiles", L" units", L" doodads", L" sprites", L" locations"};
-    const int k = std::min<int>(a.what, 4);
+    static const wchar_t* const kOne[] = {L"a tile", L"a unit", L"a doodad", L"a sprite", L"a location", L"a note"};
+    static const wchar_t* const kMany[] = {L" tiles", L" units", L" doodads", L" sprites", L" locations", L" notes"};
+    const int k = a.what == 1 + cb::oNotes ? 5 : std::min<int>(a.what, 4);
     return a.count == 1 ? shellTr(L"changed ") + shellTr(kOne[k]) : shellTr(L"changed ") + std::to_wstring(a.count) + shellTr(kMany[k]);
 }
 
@@ -640,6 +641,7 @@ void awarenessTick() {
     case Mode::Doodads: pr.tool = cb::Tool::Doodads; break;
     case Mode::Sprites: pr.tool = cb::Tool::Sprites; break;
     case Mode::Locations: pr.tool = cb::Tool::Locations; break;
+    case Mode::Notes: pr.tool = cb::Tool::Notes; break;
     default: break;
     }
     if (pr.tool == cb::Tool::Terrain && !inSelection()) {
@@ -1474,7 +1476,8 @@ bool sdlCollabCommand(int id) {
 
 // Unit properties is open: others' edits wait (the window holds the units by their places in the list).
 void collabHold(bool on) {
-    if (collabui::gSession) collabui::gSession->setHold(on);
+    collabui::gPropsHold = on;
+    if (collabui::gSession) collabui::gSession->setHold(on || notesHeld());
 }
 
 // openAny's first step: a stardraft:// link (the system gives it to the program) joins, after the question.

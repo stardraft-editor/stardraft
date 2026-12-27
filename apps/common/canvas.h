@@ -143,6 +143,19 @@ public:
     virtual void smoothEllipse(PointF topLeft, float w, float h, Color fill) {
         ellipse({int(topLeft.x), int(topLeft.y), int(topLeft.x + w) + 1, int(topLeft.y + h) + 1}, fill, kNone);
     }
+    // A line through the points with round joints and ends (closed: back to the first; one point: a dot).
+    virtual void smoothStroke(const PointF* pts, int n, bool closed, Color c, float width) {
+        const auto dot = [&](PointF p) { smoothEllipse({p.x - width / 2, p.y - width / 2}, width, width, c); };
+        for (int i = 0; i + 1 < n; ++i) smoothLine(pts[i], pts[i + 1], c, width);
+        if (closed && n > 2) smoothLine(pts[n - 1], pts[0], c, width);
+        for (int i = 0; i < n; ++i)
+            if (n == 1 || width > 2) dot(pts[i]);
+    }
+    // `n` four-cornered convex pieces (4 points each) of one shape, with no line between two that touch.
+    virtual void fillQuads(const PointF* pts, int n, Color fill, uint8_t alpha = 255) {
+        for (int i = 0; i < n; ++i) smoothPolygon(pts + i * 4, 4, fill);
+        (void)alpha;
+    }
     // An ellipse in `r` (as a GDI Ellipse: `r` includes the outline).
     virtual void ellipse(Rect r, Color fill, Color line) = 0;
     // An ellipse's outline in `r`, `width` px wide.

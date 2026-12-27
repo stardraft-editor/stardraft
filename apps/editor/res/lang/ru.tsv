@@ -6481,3 +6481,36 @@ Reset to the game positions	Вернуть положения игры
 the Files page: game and mod files	страница «Файлы»: файлы игры и мода
 tick	тик
 Source	Источник
+&Notes panel	Панель &заметок
+&Notes	&Заметки
+Search notes	Поиск заметок
+Select notes: click or drag a box. Drag them to move them. Double-click a text to change it.	Выбор заметок: щелкните или обведите рамкой. Перетащите, чтобы переместить. Двойной щелчок по тексту изменяет его.
+Brush: draw a line	Кисть: рисует линию
+Erase: drag over notes. A line loses the part under the eraser.	Ластик: проведите по заметкам. Линия теряет часть под ластиком.
+Line: drag from its start to its end. Hold Shift to lock the angle.	Линия: ведите от начала до конца. Удерживайте Shift, чтобы закрепить угол.
+Contour: draw a closed shape. The release closes it.	Контур: нарисуйте замкнутую фигуру. Отпускание кнопки замыкает ее.
+Polygon: click to add points. Double-click or press Enter to close it.	Многоугольник: щелкайте, чтобы добавить точки. Двойной щелчок или Enter замыкает его.
+Rectangle: drag from corner to corner. Hold Shift for a square.	Прямоугольник: ведите от угла до угла. С Shift получается квадрат.
+Ellipse: drag from corner to corner. Hold Shift for a circle.	Эллипс: ведите от угла до угла. С Shift получается круг.
+Filled ellipse: drag from corner to corner. Hold Shift for a circle.	Закрашенный эллипс: ведите от угла до угла. С Shift получается круг.
+Diamond: drag from corner to corner. Hold Shift for equal sides.	Ромб: ведите от угла до угла. С Shift стороны равны.
+Filled diamond: drag from corner to corner. Hold Shift for equal sides.	Закрашенный ромб: ведите от угла до угла. С Shift стороны равны.
+Text: click the map and type. Click a text to change it, drag it to move it.	Текст: щелкните по карте и пишите. Щелчок по тексту изменяет его, перетаскивание перемещает.
+New text or change text	Новый текст или правка
+Move text	Переместить текст
+Remove last point	Убрать последнюю точку
+Eraser size	Размер ластика
+Thickness	Толщина
+Take a note's color	Взять цвет заметки
+Text size	Размер текста
+Text on a card	Текст на карточке
+Text shadow	Тень текста
+Show notes	Показать заметки
+Dark gray	Темно-серый
+Dark red	Темно-красный
+Dark blue	Темно-синий
+Dark green	Темно-зеленый
+How much color is inside a closed shape	Сколько цвета внутри замкнутой фигуры
+The height of a text's letters, in map pixels	Высота букв в пикселях карты
+The eraser's size, in map pixels (Alt+wheel on the map)	Размер ластика в пикселях карты (Alt+колесо на карте)
+The line's thickness, in map pixels (Alt+wheel on the map)	Толщина линии в пикселях карты (Alt+колесо на карте)

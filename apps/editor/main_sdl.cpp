@@ -227,6 +227,7 @@ bool gKeysFromOpener = false;
 #include "sdl_inspector.inc"  // the Inspector's pictures, its actions and its place in the frame
 #include "sdl_selection_bar.inc"  // the actions of the selection, at the bottom of the map
 #include "sdl_symmetry_options.inc"
+#include "sdl_notes.inc"  // Notes: the text field on the map
 #include "sdl_overlays_panel.inc"  // (View > Display > Display options)
 #include "sdl_light_card.inc"  // (Tools > Edit mod lighting)
 #include "sdl_decorate_card.inc"  // (Tools > Decorate terrain > Options, the map's menu: Decorate...)

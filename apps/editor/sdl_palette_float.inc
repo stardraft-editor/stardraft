@@ -35,6 +35,10 @@ FloatPaletteParts floatPaletteParts(Mode m) {
         p.list = &gLayersPanel;
         return p;
     }
+    if (m == Mode::Notes) {
+        p.list = &gNotesPanel;
+        return p;
+    }
     if (m == Mode::Locations) {
         p.rows = {{&gFilterSdl, nullptr, &gLocSortBtnSdl}};
         p.list = &gLocList;
@@ -209,12 +213,12 @@ bool floatPaletteSync(Mode m, bool shown, bool alt, draw::Rect slot) {
     const bool others = floatPalettesSync(m, shown, alt, slot);
     busy = false;
     const bool loc = locationListSync(shown, slot);
-    return m == Mode::Locations || m == Mode::Layers ? loc && gFloatPalMode == m : others;
+    return modePanelSingle(m) ? loc && gFloatPalMode == m : others;
 }
 
 // The location list's window (gFloatPalView, with the side bar's location views) while the list floats.
 bool locationListSync(bool shown, draw::Rect slot) {
-    const Mode m = gFloatPal[int(Mode::Layers)].floating && mapLayersShown() ? Mode::Layers : Mode::Locations;  // (the Layer List uses this window too)
+    const Mode m = gFloatPal[int(Mode::Layers)].floating && mapLayersShown() ? Mode::Layers : gFloatPal[int(Mode::Notes)].floating ? Mode::Notes : Mode::Locations;  // (the Layer List and Notes use this window too)
     static bool busy = false;
     if (busy) return gFloatPalOpen;
     const bool want = gFloatPal[int(m)].floating && shown && gHost && gRoot;
@@ -269,7 +273,7 @@ bool floatingPanelSet(Mode m, bool on);  // (sdl_palette_panels.inc: the active 
 void shellFloatPalette(Mode m, bool on) {
     gFloatPalLines = true;
     FloatPalette& p = gFloatPal[int(m)];
-    if (m != Mode::Locations && m != Mode::Layers) {  // (a palette window of the active tab: each map's own, kept with the map's panels)
+    if (!modePanelSingle(m)) {  // (a palette window of the active tab: each map's own, kept with the map's panels)
         if (!floatingPanelSet(m, on)) return;
         if (gRoot) gRoot->relayout();
         shellMenusChanged();
@@ -278,7 +282,9 @@ void shellFloatPalette(Mode m, bool on) {
     }
     if (p.floating == on) return;
     p.floating = on;
-    if (on) gFloatPal[int(m == Mode::Layers ? Mode::Locations : Mode::Layers)].floating = false;  // (one window for the two)
+    if (on)  // (one window for the three)
+        for (const Mode o : {Mode::Locations, Mode::Layers, Mode::Notes})
+            if (o != m) gFloatPal[int(o)].floating = false;
     saveDock();
     if (gRoot) gRoot->relayout();
     shellMenusChanged();
@@ -359,7 +365,7 @@ void sdlFloatPaletteLine() {
                                 inSide ? "in the side bar" : "not in the side bar (WRONG)", narrow(gSearchSdl.text()).c_str(), narrow(gPalSection).c_str(),
                                 gState.palette, floating.c_str()));
     }
-    if (a != Mode::Locations && a != Mode::Layers) return void(std::printf("  palette: floating %s, %s; pick=%d; floating=%s\n", name.c_str(), floatingPanelLine(a).c_str(), gState.palette, floating.c_str()));
+    if (!modePanelSingle(a)) return void(std::printf("  palette: floating %s, %s; pick=%d; floating=%s\n", name.c_str(), floatingPanelLine(a).c_str(), gState.palette, floating.c_str()));
     if (!gFloatPalOpen) return void(std::printf("  palette: floating %s, no window; pick=%d; floating=%s\n", name.c_str(), gState.palette, floating.c_str()));
     int x = gFloatPalShotAt.left, y = gFloatPalShotAt.top;
     if (SDL_Window* w = gHost ? gHost->sdlWindow(gFloatPalView) : nullptr) SDL_GetWindowPosition(w, &x, &y);

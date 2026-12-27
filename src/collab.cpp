@@ -13,6 +13,7 @@
 #include "text_util.h"
 #include "stardraft/doodads.h"
 #include "stardraft/editor.h"
+#include "stardraft/map_notes.h"
 #include "zlib.h"  // (StormLib's own zlib: the welcome is compressed)
 
 #ifdef _WIN32
@@ -183,7 +184,7 @@ bool readPresence(Reader& r, Presence& p) {
     p.viewX = r.u16(), p.viewY = r.u16(), p.viewW = r.u16(), p.viewH = r.u16();
     const uint8_t tool = r.u8();
     p.brushW = r.u8(), p.brushH = r.u8();
-    if (tool > uint8_t(Tool::Locations)) return false;
+    if (tool > uint8_t(Tool::Notes)) return false;
     p.tool = Tool(tool);
     const uint8_t nu = r.u8();
     if (nu > kMaxSelected) return false;
@@ -501,16 +502,70 @@ struct ObjDef {
     size_t record;  // a record's or a slot's size (0: whole)
     bool slots;
     size_t maxBytes;
+    bool own = false;  // each record starts with its own length (record: 0)
+    bool list() const { return own || (record && !slots); }
 };
 const ObjDef kObj[kObjSections] = {
     {SectionName("UNIT"), 36, false, 8192 * 36},  {SectionName("DD2 "), 8, false, 65535 * 8}, {SectionName("THG2"), 10, false, 65535 * 10},
     {SectionName("MRGN"), 20, true, 1024 * 20},  {SectionName("STR "), 0, false, 512 * 1024}, {SectionName("STRx"), 0, false, 512 * 1024},
+    {SectionName("    "), 0, false, 768 * 1024, true},  // (the notes: less than the relay takes in a message)
 };
+
+// Where each record of a list starts, and the end of the last one. False: not whole records.
+bool recordStarts(const ObjDef& d, const Bytes& data, std::vector<size_t>& at) {
+    at.assign(1, 0);
+    if (!d.own) {
+        if (!d.record || data.size() % d.record) return false;
+        for (size_t k = d.record; k <= data.size(); k += d.record) at.push_back(k);
+        return true;
+    }
+    for (size_t k = 0; k < data.size(); at.push_back(k)) {
+        if (data.size() - k < 4) return false;
+        const size_t n = size_t(data[k]) | size_t(data[k + 1]) << 8 | size_t(data[k + 2]) << 16 | size_t(data[k + 3]) << 24;
+        if (n > data.size() - k - 4) return false;
+        k += 4 + n;
+    }
+    return true;
+}
+Bytes recordAt(const Bytes& data, const std::vector<size_t>& at, size_t k) { return Bytes(data.begin() + long(at[k]), data.begin() + long(at[k + 1])); }
+// The next record of a message. False: it ends before the record does.
+bool readRecord(Reader& r, const ObjDef& d, Bytes& out) {
+    size_t n = d.record;
+    if (d.own) {
+        if (!r.need(4)) return false;
+        const uint8_t* p = r.p + r.i;
+        n = 4 + (size_t(p[0]) | size_t(p[1]) << 8 | size_t(p[2]) << 16 | size_t(p[3]) << 24);
+        if (n > d.maxBytes) return r.ok = false;
+    }
+    if (!r.need(n)) return false;
+    out.assign(r.p + r.i, r.p + r.i + n);
+    r.i += n;
+    return true;
+}
+// A unit's serial, a note's id: what an object is known by when it changed.
+size_t idAt(uint8_t section) { return section == oNotes ? 4 : 0; }
+uint32_t objectId(uint8_t section, const Bytes& r) {
+    const size_t k = idAt(section);
+    return r.size() < k + 4 ? 0 : uint32_t(r[k]) | uint32_t(r[k + 1]) << 8 | uint32_t(r[k + 2]) << 16 | uint32_t(r[k + 3]) << 24;
+}
+bool hasIds(uint8_t section) { return section == oUnits || section == oNotes; }
+
+Bytes notesToRecords(const Bytes& file) {
+    Bytes out;
+    MapNotes notes;
+    if (!MapNotes::parse(file, notes)) return out;
+    for (const MapNote& n : notes.items) {
+        const Bytes b = packNote(n);
+        for (int k = 0; k < 4; ++k) out.push_back(uint8_t(b.size() >> (8 * k)));
+        out.insert(out.end(), b.begin(), b.end());
+    }
+    return out;
+}
 
 void writeObjEdit(Writer& w, const ObjEdit& e) {
     w.u8(e.section);
     const ObjDef& d = kObj[e.section];
-    if (d.record && !d.slots) {
+    if (d.list()) {
         w.u32(uint32_t(e.removed.size()));
         for (const Bytes& r : e.removed) w.b.insert(w.b.end(), r.begin(), r.end());
         w.u32(uint32_t(e.added.size()));
@@ -534,13 +589,13 @@ bool readObjEdit(Reader& r, ObjEdit& e) {
         r.i += n;
         return true;
     };
-    if (d.record && !d.slots) {
+    if (d.list()) {
         for (auto* list : {&e.removed, &e.added}) {
             const uint32_t n = r.u32();
-            if (!r.ok || size_t(n) * d.record > d.maxBytes) return false;
+            if (!r.ok || size_t(n) * std::max<size_t>(d.record, 4) > d.maxBytes) return false;
             list->resize(n);
             for (Bytes& rec : *list)
-                if (!bytes(d.record, rec)) return false;
+                if (!readRecord(r, d, rec)) return false;
         }
     } else if (d.slots) {
         const uint32_t n = r.u32();
@@ -560,9 +615,14 @@ bool readObjEdit(Reader& r, ObjEdit& e) {
 }
 }  // namespace
 
+Bytes readNotes(const Editor& ed) {
+    const ArchiveFile* file = ed.archiveFile(kMapNotesFile);
+    return file ? notesToRecords(file->data) : Bytes{};
+}
+
 Bytes readObjects(const Chk& chk, uint8_t section) {
     Bytes out;
-    if (section >= kObjSections) return out;
+    if (section >= oNotes) return out;
     const bool all = section == oUnits || section == oDoodads || section == oSprites;  // (these add up; the others: the last one counts)
     for (const Section& s : chk.sections)
         if (s.name == kObj[section].name) {
@@ -573,18 +633,31 @@ Bytes readObjects(const Chk& chk, uint8_t section) {
 }
 
 void writeObjects(Chk& chk, uint8_t section, const Bytes& data) {
-    if (section >= kObjSections) return;
+    if (section >= oNotes) return;
     const ObjDef& d = kObj[section];
     if (readObjects(chk, section) == data) return;
     while (chk.find(d.name)) chk.remove(d.name);
     if (!data.empty() || d.record) chk.set(d.name, data);  // (no strings: no section)
 }
 
+// The records into the map's notes. False: they stay as they are (a stroke, or notes that a newer version made).
+static bool writeNotes(Editor& ed, const Bytes& data) {
+    MapNotes notes;
+    if (const ArchiveFile* file = ed.archiveFile(kMapNotesFile); file && !MapNotes::parse(file->data, notes)) return false;
+    notes.items.clear();
+    std::vector<size_t> at;
+    if (!recordStarts(kObj[oNotes], data, at)) return false;
+    for (size_t k = 0; k + 1 < at.size(); ++k)
+        if (MapNote n; unpackNote(data.data() + at[k] + 4, at[k + 1] - at[k] - 4, n)) notes.items.push_back(std::move(n));
+    return ed.editSharedFile(kMapNotesFile, notes.items.empty() ? Bytes{} : notes.serialize());
+}
+
 ObjEdit diffObjects(uint8_t section, const Bytes& from, const Bytes& to) {
     ObjEdit e;
     e.section = section;
     const ObjDef& d = kObj[section];
-    if (!d.record || from.size() % d.record || to.size() % d.record) {  // (whole, or a section that is not whole records)
+    std::vector<size_t> fromAt, toAt;
+    if (!recordStarts(d, from, fromAt) || !recordStarts(d, to, toAt)) {  // (whole, or a section that is not whole records)
         if (from != to) e.whole = true, e.data = to;
         return e;
     }
@@ -599,9 +672,9 @@ ObjEdit diffObjects(uint8_t section, const Bytes& from, const Bytes& to) {
         return e;
     }
     std::map<Bytes, int> have;
-    for (size_t at = 0; at < from.size(); at += d.record) ++have[Bytes(from.begin() + long(at), from.begin() + long(at + d.record))];
-    for (size_t at = 0; at < to.size(); at += d.record) {
-        Bytes rec(to.begin() + long(at), to.begin() + long(at + d.record));
+    for (size_t k = 0; k + 1 < fromAt.size(); ++k) ++have[recordAt(from, fromAt, k)];
+    for (size_t k = 0; k + 1 < toAt.size(); ++k) {
+        Bytes rec = recordAt(to, toAt, k);
         auto it = have.find(rec);
         if (it != have.end() && it->second > 0) --it->second;
         else e.added.push_back(std::move(rec));
@@ -623,17 +696,20 @@ Bytes applyObjects(uint8_t section, const Bytes& data, const ObjEdit& e) {
         }
         return out;
     }
-    if (!d.record || out.size() % d.record) return out;
+    std::vector<size_t> at;
+    if (!recordStarts(d, out, at)) return out;
     // (the records by their bytes, and units by their serial: each removed record takes one of them)
-    const size_t n = out.size() / d.record;
+    const size_t n = at.size() - 1;
     std::map<Bytes, std::vector<size_t>> byBytes;
     std::map<uint32_t, std::vector<size_t>> bySerial;
-    auto serialAt = [&](const uint8_t* p) { return uint32_t(p[0]) | uint32_t(p[1]) << 8 | uint32_t(p[2]) << 16 | uint32_t(p[3]) << 24; };
     for (size_t k = n; k-- > 0;) {  // (from the end: back() is the first)
-        const uint8_t* p = out.data() + k * d.record;
-        byBytes[Bytes(p, p + d.record)].push_back(k);
-        if (section == oUnits) bySerial[serialAt(p)].push_back(k);
+        Bytes rec = recordAt(out, at, k);
+        if (hasIds(section)) bySerial[objectId(section, rec)].push_back(k);
+        byBytes[std::move(rec)].push_back(k);
     }
+    std::map<uint32_t, size_t> byId;
+    if (section == oNotes)
+        for (const auto& [id, places] : bySerial) byId[id] = places.back();
     std::vector<uint8_t> gone(n, 0);
     auto take = [&](std::vector<size_t>& v) {
         while (!v.empty() && gone[v.back()]) v.pop_back();
@@ -642,18 +718,27 @@ Bytes applyObjects(uint8_t section, const Bytes& data, const ObjEdit& e) {
         return true;
     };
     for (const Bytes& rec : e.removed) {
-        if (rec.size() != d.record) continue;
+        if (!d.own && rec.size() != d.record) continue;
         auto it = byBytes.find(rec);
         if (it != byBytes.end() && take(it->second)) continue;
-        if (section == oUnits)  // (moved or changed by another user meanwhile: the unit is the one of that serial)
-            if (auto s = bySerial.find(serialAt(rec.data())); s != bySerial.end()) take(s->second);
+        if (hasIds(section))  // (moved or changed by another user meanwhile: the unit is the one of that serial)
+            if (auto s = bySerial.find(objectId(section, rec)); s != bySerial.end()) take(s->second);
     }
+    std::vector<const Bytes*> instead(n, nullptr);  // (a note that changed keeps its place in the order: what is over what)
+    std::set<const Bytes*> placed;
+    if (section == oNotes)
+        for (const Bytes& rec : e.added)
+            if (auto s = byId.find(objectId(section, rec)); s != byId.end()) {
+                if (const Bytes* before = instead[s->second]) placed.insert(before);
+                instead[s->second] = &rec, placed.insert(&rec);
+            }
     Bytes kept;
     kept.reserve(out.size() + e.added.size() * d.record);
     for (size_t k = 0; k < n; ++k)
-        if (!gone[k]) kept.insert(kept.end(), out.begin() + long(k * d.record), out.begin() + long(k * d.record + d.record));
+        if (instead[k]) kept.insert(kept.end(), instead[k]->begin(), instead[k]->end());
+        else if (!gone[k]) kept.insert(kept.end(), out.begin() + long(at[k]), out.begin() + long(at[k + 1]));
     for (const Bytes& rec : e.added)
-        if (rec.size() == d.record) kept.insert(kept.end(), rec.begin(), rec.end());
+        if ((d.own || rec.size() == d.record) && !placed.count(&rec)) kept.insert(kept.end(), rec.begin(), rec.end());
     return kept;
 }
 
@@ -661,6 +746,14 @@ bool validObjects(uint8_t section, const Bytes& data, size_t unitTypes) {
     if (section >= kObjSections) return false;
     const ObjDef& d = kObj[section];
     if (data.size() > d.maxBytes || (d.record && data.size() % d.record)) return false;
+    if (section == oNotes) {
+        std::vector<size_t> at;
+        std::set<uint32_t> ids;
+        MapNote n;
+        if (!recordStarts(d, data, at) || at.size() - 1 > MapNotes::kMaxNotes) return false;
+        for (size_t k = 0; k + 1 < at.size(); ++k)
+            if (!unpackNote(data.data() + at[k] + 4, at[k + 1] - at[k] - 4, n) || !ids.insert(n.id).second) return false;
+    }
     if (section == oUnits && unitTypes)
         for (size_t at = 0; at + 36 <= data.size(); at += 36)
             if (size_t(data[at + 8] | data[at + 9] << 8) >= unitTypes) return false;  // (the unit's type: bytes 8 and 9)
@@ -746,20 +839,25 @@ uint32_t objectsHash(const Bytes& data) {  // (FNV-1a: a check that two copies a
 
 // Ops: u8 0, u32 from, u32 count (records the member has, in order); u8 1, a record. Whole sections: one record, all bytes.
 Bytes deltaObjects(uint8_t section, const Bytes& from, const Bytes& to) {
-    const size_t rec = kObj[section].record;
+    const ObjDef& d = kObj[section];
+    std::vector<size_t> fromAt, toAt;
     Writer w;
-    if (!rec || from.size() % rec || to.size() % rec) {
+    if (!recordStarts(d, from, fromAt) || !recordStarts(d, to, toAt)) {
         w.u8(2), w.u32(uint32_t(to.size()));
         w.b.insert(w.b.end(), to.begin(), to.end());
         return w.b;
     }
     // (the records that are the same at the start and at the end are one run each: only the middle is looked up)
-    const size_t nf = from.size() / rec, nt = to.size() / rec;
+    const size_t nf = fromAt.size() - 1, nt = toAt.size() - 1;
+    auto same = [&](size_t i, size_t k) {
+        const size_t n = fromAt[i + 1] - fromAt[i];
+        return n == toAt[k + 1] - toAt[k] && std::memcmp(from.data() + fromAt[i], to.data() + toAt[k], n) == 0;
+    };
     size_t pre = 0, suf = 0;
-    while (pre < nf && pre < nt && std::memcmp(from.data() + pre * rec, to.data() + pre * rec, rec) == 0) ++pre;
-    while (suf < nf - pre && suf < nt - pre && std::memcmp(from.data() + (nf - 1 - suf) * rec, to.data() + (nt - 1 - suf) * rec, rec) == 0) ++suf;
+    while (pre < nf && pre < nt && same(pre, pre)) ++pre;
+    while (suf < nf - pre && suf < nt - pre && same(nf - 1 - suf, nt - 1 - suf)) ++suf;
     std::map<Bytes, std::deque<uint32_t>> at;
-    for (size_t k = pre; k < nf - suf; ++k) at[Bytes(from.begin() + long(k * rec), from.begin() + long(k * rec + rec))].push_back(uint32_t(k));
+    for (size_t k = pre; k < nf - suf; ++k) at[recordAt(from, fromAt, k)].push_back(uint32_t(k));
     uint32_t runFrom = 0, runCount = 0;
     auto flush = [&] {
         if (runCount) w.u8(0), w.u32(runFrom), w.u32(runCount);
@@ -767,7 +865,7 @@ Bytes deltaObjects(uint8_t section, const Bytes& from, const Bytes& to) {
     };
     if (pre) runFrom = 0, runCount = uint32_t(pre);
     for (size_t k = pre; k < nt - suf; ++k) {
-        Bytes r(to.begin() + long(k * rec), to.begin() + long(k * rec + rec));
+        Bytes r = recordAt(to, toAt, k);
         auto it = at.find(r);
         if (it != at.end() && !it->second.empty()) {
             const uint32_t i = it->second.front();
@@ -791,17 +889,20 @@ Bytes deltaObjects(uint8_t section, const Bytes& from, const Bytes& to) {
 bool undeltaObjects(uint8_t section, const Bytes& from, const Bytes& delta, Bytes& out) {
     const ObjDef& d = kObj[section];
     out.clear();
+    std::vector<size_t> at;
+    const bool records = recordStarts(d, from, at);
     Reader r{delta.data(), delta.size()};
     while (r.ok && r.i < r.n) {
         const uint8_t op = r.u8();
         if (op == 0) {
             const uint32_t a = r.u32(), n = r.u32();
-            if (!r.ok || !d.record || (size_t(a) + n) * d.record > from.size() || out.size() + size_t(n) * d.record > d.maxBytes) return false;
-            out.insert(out.end(), from.begin() + long(size_t(a) * d.record), from.begin() + long((size_t(a) + n) * d.record));
+            if (!r.ok || !records || size_t(a) + n >= at.size() || out.size() + at[size_t(a) + n] - at[a] > d.maxBytes) return false;
+            out.insert(out.end(), from.begin() + long(at[a]), from.begin() + long(at[size_t(a) + n]));
         } else if (op == 1) {
-            if (!d.record || !r.need(d.record) || out.size() + d.record > d.maxBytes) return false;
-            out.insert(out.end(), r.p + r.i, r.p + r.i + d.record);
-            r.i += d.record;
+            Bytes rec;
+            if (!d.list() && !d.slots) return false;
+            if (!readRecord(r, d, rec) || out.size() + rec.size() > d.maxBytes) return false;
+            out.insert(out.end(), rec.begin(), rec.end());
         } else if (op == 2) {
             const uint32_t n = r.u32();
             if (!r.ok || n > d.maxBytes || !r.need(n) || !out.empty()) return false;
@@ -902,8 +1003,9 @@ std::unique_ptr<Session> Session::host(Editor& editor, const std::string& server
     s->host_ = true, s->role_ = Role::Edit, s->ed_ = &editor, s->out_ = &out, s->ev_ = std::move(ev);
     s->hasMemberSecret_ = true;
     for (uint8_t k = 0; k < kObjSections; ++k)  // (the members check the same: a map that they would refuse is not shared)
-        if (!validObjects(k, readObjects(editor.chk(), k), s->limits())) {
-            error = "This map has units, doodads, sprites or locations that collaborative editing cannot share: a type that the game data "
+        if (!validObjects(k, k == oNotes ? readNotes(editor) : readObjects(editor.chk(), k), s->limits())) {
+            error = k == oNotes ? "This map's notes are larger than collaborative editing takes."
+                                : "This map has units, doodads, sprites or locations that collaborative editing cannot share: a type that the game data "
                     "does not have, or a place outside the map.";
             return nullptr;
         }
@@ -911,7 +1013,7 @@ std::unique_ptr<Session> Session::host(Editor& editor, const std::string& server
     s->seenRevision_ = editor.revision();
     s->maxState_ = editor.stateId();
     for (uint8_t k = 0; k < kObjSections; ++k) {
-        s->objBase_[k] = readObjects(editor.chk(), k);
+        s->objBase_[k] = k == oNotes ? readNotes(editor) : readObjects(editor.chk(), k);
         if (!validObjects(k, s->objBase_[k], 0)) {
             error = "This map's units, doodads, sprites, locations or strings are larger than collaborative editing takes.";
             return nullptr;
@@ -1695,6 +1797,13 @@ void Session::report(uint32_t who, uint8_t what, const Patch* p, const Bytes* be
                 if (t > b) std::swap(t, b);
                 return addChangeRect(c, l, t, std::max(rr, l + 1), std::max(b, t + 1));
             }
+            if (s == oNotes) {
+                MapNote n;
+                if (!unpackNote(r.data() + 4, r.size() - 4, n)) return;
+                NoteBox b = noteBox(n);
+                if (n.kind == MapNote::Kind::Text) b.right += n.size * 4, b.bottom += n.size;  // (the letters' box is the program's to know)
+                return addChangeRect(c, b.left, b.top, b.right, b.bottom);
+            }
             const size_t at = s == oUnits ? 4 : 2;  // (UNIT: serial, x, y; DD2, THG2: id, x, y)
             const int x = u16at(r, at), y = u16at(r, at + 2);
             addChangeRect(c, x - 16, y - 16, x + 16, y + 16);
@@ -1787,9 +1896,9 @@ bool Session::flushLocal(bool force) {
 // records with no pair were placed or deleted. Indexed: a move of thousands of objects is quick.
 std::vector<std::pair<Bytes, Bytes>> pairChanges(uint8_t section, const ObjEdit& e) {
     std::vector<std::pair<Bytes, Bytes>> out;
-    if ((section != oUnits && section != oDoodads && section != oSprites) || e.removed.empty() || e.added.empty()) return out;
-    const size_t keyBytes = section == oUnits ? 4 : 2, xAt = section == oUnits ? 4 : 2;  // (unit: serial, then x, y; DD2, THG2: id, x, y)
-    auto key = [&](const Bytes& r) { return r.size() >= keyBytes ? std::string(r.begin(), r.begin() + long(keyBytes)) : std::string(); };
+    if (!kObj[section].list() || e.removed.empty() || e.added.empty()) return out;
+    const size_t keyAt = idAt(section), keyBytes = hasIds(section) ? 4 : 2, xAt = keyAt + keyBytes;  // (unit: serial, then x, y; DD2, THG2: id, x, y; a note: its id only)
+    auto key = [&](const Bytes& r) { return r.size() >= keyAt + keyBytes ? std::string(r.begin() + long(keyAt), r.begin() + long(keyAt + keyBytes)) : std::string(); };
     auto pos = [&](const Bytes& r, int& x, int& y) {
         x = r.size() >= xAt + 4 ? int(r[xAt]) | int(r[xAt + 1]) << 8 : 0;
         y = r.size() >= xAt + 4 ? int(r[xAt + 2]) | int(r[xAt + 3]) << 8 : 0;
@@ -1798,7 +1907,7 @@ std::vector<std::pair<Bytes, Bytes>> pairChanges(uint8_t section, const ObjEdit&
     for (size_t k = 0; k < e.added.size(); ++k) byKey[key(e.added[k])].push_back(k);
     std::vector<bool> used(e.added.size(), false), done(e.removed.size(), false);
     auto take = [&](size_t i, size_t k) { used[k] = done[i] = true, out.push_back({e.removed[i], e.added[k]}); };
-    if (section != oUnits) {
+    if (!hasIds(section)) {
         std::map<std::pair<int, int>, int> votes;  // the offsets (of up to 16 candidates each)
         for (const Bytes& r : e.removed)
             if (auto it = byKey.find(key(r)); it != byKey.end()) {
@@ -1958,7 +2067,7 @@ ObjEdit Session::filterUndo(uint8_t section, const ObjEdit& e, std::vector<std::
 // This program's edits of the objects: sent (host: the new state goes to the members).
 void Session::flushObjects(bool undone) {
     for (uint8_t s = 0; s < kObjSections && !ended_; ++s) {
-        const Bytes cur = readObjects(ed_->chk(), s);
+        const Bytes cur = shownObjects(s);
         Bytes& shown = host_ ? objBase_[s] : objShown_[s];
         if (cur == shown) continue;
         ObjEdit e = diffObjects(s, shown, cur);
@@ -1995,10 +2104,20 @@ void Session::flushObjects(bool undone) {
     }
 }
 
+Bytes Session::shownObjects(uint8_t section) {
+    if (section != oNotes) return readObjects(ed_->chk(), section);
+    const ArchiveFile* file = ed_->archiveFile(kMapNotesFile);
+    const Bytes& data = file ? file->data : Bytes{};
+    if (data != notesFile_) notesFile_ = data, notesRead_ = notesToRecords(data);
+    return notesRead_;
+}
+
 void Session::applyObjectsToEditor(uint8_t section, const Bytes& data) {
     if (!ed_) return;
     const bool unsent = ed_->revision() != seenRevision_;
-    if (!ed_->editSections([&](Chk& c) { writeObjects(c, section, data); })) return;
+    if (section == oNotes) {
+        if (!writeNotes(*ed_, data)) return;
+    } else if (!ed_->editSections([&](Chk& c) { writeObjects(c, section, data); })) return;
     if (!unsent) seenRevision_ = ed_->revision();
     maxState_ = std::max(maxState_, ed_->stateId());
 }
@@ -2045,7 +2164,7 @@ void Session::hostObjects(uint32_t from, uint32_t seq, ObjEdit e) {
     if (!validObjects(s, merged, limits()) || (s == oLocations && merged.size() > slotLimit_)) return;
     if (merged == objBase_[s]) return;
     applyObjectsToEditor(s, merged);
-    if (readObjects(ed_->chk(), s) != merged) return;  // (the editor did not take it: nothing changes, the member gets the state back)
+    if (shownObjects(s) != merged) return;  // (the editor did not take it: nothing changes, the member gets the state back)
     const Bytes old = std::move(objBase_[s]);
     objBase_[s] = merged;
     report(from, uint8_t(1 + s), nullptr, &old, &objBase_[s]);
@@ -2066,7 +2185,7 @@ void Session::objectsFromHost(uint8_t section, uint32_t ack, uint32_t writer, By
     if (ended_) return;
     auto& pending = objPending_[section];
     std::map<uint32_t, Bytes> mineDone;  // (the slots of this user's edits that the host took now)
-    const bool records = kObj[section].record && !kObj[section].slots;
+    const bool records = kObj[section].list();
     Bytes withMine = records ? objBase_[section] : Bytes{};  // (the old state with this user's edits that the host took now)
     for (const ObjPending& p : pending)
         if (p.seq <= ack) {
@@ -2118,7 +2237,7 @@ void Session::objectsFromHost(uint8_t section, uint32_t ack, uint32_t writer, By
         }
     Bytes shown = objBase_[section];
     for (const ObjPending& p : pending) shown = applyObjects(section, shown, p.edit);
-    if (shown != readObjects(ed_->chk(), section)) applyObjectsToEditor(section, shown);
+    if (shown != shownObjects(section)) applyObjectsToEditor(section, shown);
     objShown_[section] = std::move(shown);
 }
 
@@ -2512,9 +2631,10 @@ void Session::setEditor(Editor* ed) {
     ed_->editSections([&](Chk& c) {
         for (uint8_t s = 0; s < kObjSections; ++s) writeObjects(c, s, objBase_[s]);
     });
+    if (!objBase_[oNotes].empty()) writeNotes(*ed_, objBase_[oNotes]);
     slotLimit_ = std::max<size_t>(objBase_[oLocations].size(), 64 * 20);
     for (uint8_t s = 0; s < kObjSections; ++s) {
-        objShown_[s] = readObjects(ed_->chk(), s);
+        objShown_[s] = shownObjects(s);
         slotWriter_[s].assign(kObj[s].slots ? objBase_[s].size() / kObj[s].record : 0, 0);
     }
     seenRevision_ = ed_->revision();
@@ -2549,7 +2669,7 @@ void Session::welcomeAgain(const Terrain& t, Bytes* objs, uint32_t ack) {
     for (uint8_t s = 0; s < kObjSections; ++s) {
         for (const ObjPending& op : objPending_[s])
             if (op.seq > ack) redo[s].push_back(op.edit);
-        ObjEdit unsent = diffObjects(s, objShown_[s], readObjects(ed_->chk(), s));
+        ObjEdit unsent = diffObjects(s, objShown_[s], shownObjects(s));
         if (!unsent.empty()) redo[s].push_back(std::move(unsent));
     }
     base_ = t;
@@ -2562,7 +2682,7 @@ void Session::welcomeAgain(const Terrain& t, Bytes* objs, uint32_t ack) {
         objShown_[s] = objBase_[s];
         objWriter_[s] = 0;
         slotWriter_[s].assign(kObj[s].slots ? objBase_[s].size() / kObj[s].record : 0, 0);
-        if (readObjects(ed_->chk(), s) != objBase_[s]) applyObjectsToEditor(s, objBase_[s]);
+        if (shownObjects(s) != objBase_[s]) applyObjectsToEditor(s, objBase_[s]);
     }
     seenRevision_ = ed_->revision();
     // (this program's edits on top: the next flush sends them)
@@ -2571,7 +2691,9 @@ void Session::welcomeAgain(const Terrain& t, Bytes* objs, uint32_t ack) {
         if (redo[s].empty()) continue;
         Bytes next = objBase_[s];
         for (const ObjEdit& e : redo[s]) next = applyObjects(s, next, e);
-        if (next != objBase_[s] && validObjects(s, next, limits())) ed_->editSections([&](Chk& c) { writeObjects(c, s, next); });
+        if (next == objBase_[s] || !validObjects(s, next, limits())) continue;
+        if (s == oNotes) writeNotes(*ed_, next);
+        else ed_->editSections([&](Chk& c) { writeObjects(c, s, next); });
     }
     maxState_ = std::max(maxState_, ed_->stateId());
     reconnecting_ = false;

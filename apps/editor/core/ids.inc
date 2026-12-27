@@ -57,7 +57,7 @@ enum : int {
     ID_EDIT_ARRANGE,  // + stardraft::Arrange (12 of them): Edit > Arrange, the selected units
     ID_VIEW_HD = 400, ID_VIEW_HD2, ID_VIEW_SD, ID_VIEW_CARBOT, ID_VIEW_LOCATIONS, ID_VIEW_ZOOMIN, ID_VIEW_ZOOMOUT, ID_VIEW_ZOOM100, ID_VIEW_FIT, ID_VIEW_GRID,
     ID_VIEW_WALK, ID_VIEW_PATHS, ID_VIEW_TOWNS, ID_PATHSIZE_SMALL, ID_PATHSIZE_MEDIUM, ID_PATHSIZE_LARGE, ID_VIEW_KEYHINTS, ID_VIEW_SMOOTHZOOM, ID_VIEW_SMOOTHPAN, ID_VIEW_GAMEVIEW, ID_OPT_MAPLAYERS,  // the R24 overlays (path_overlay.inc)
-    ID_MODE_TERRAIN = 500, ID_MODE_UNITS, ID_MODE_DOODADS, ID_MODE_LOCATIONS, ID_MODE_SPRITES,
+    ID_MODE_TERRAIN = 500, ID_MODE_UNITS, ID_MODE_DOODADS, ID_MODE_LOCATIONS, ID_MODE_SPRITES, ID_MODE_NOTES,
     ID_PLAYER_1 = 600,  // + player index, keys 1-9
     ID_QUICKPICK = 660,
     ID_QUICKOPEN = 661,
@@ -201,6 +201,7 @@ enum : int {
     ID_MAP_HISTORY = 1610,  // Edit > Map history (core/views_map_history.inc)
     ID_VIEW_MODLIGHT = 1613,  // View > Graphics > Mod lighting (core/mod_maps.inc)
     ID_TOOLS_MODLIGHT = 1614,  // Tools > Edit mod lighting (sdl_light_card.inc)
+    ID_LAYER_NOTES = 1615,  // View > Map content > Notes (core/notes_tool.inc)
     ID_LAYER_UNITWARNINGS = 1611,  // View > Map content > Unit warnings (core/unit_warnings.inc)
     ID_VIEW_TRIGCOMPACT = 1612,  // View > Workspaces > Compact trigger list (core/views_triggers_pane.inc)
     ID_VIEW_HIDDENLOCS = 1609,  // View > Map content > Hidden locations (core/hidden_locations.inc)
@@ -217,15 +218,19 @@ constexpr GridPreset kGridPresets[] = {{2, L""}, {4, L""}, {8, L"quarter tile"},
                                        {48, L""}, {64, L"2 x 1 tiles", 32}, {64, L"2 tiles"}, {96, L"3 tiles"}, {128, L"4 tiles"},
                                        {256, L"8 tiles"}};
 
-enum class Mode { Terrain, Units, Doodads, Locations, Sprites, Layers };
+enum class Mode { Terrain, Units, Doodads, Locations, Sprites, Layers, Notes };
 // The cue of a mode's search box (docs/dev/PATTERNS.md: "Search <things>").
 inline const wchar_t* paletteSearchCue(Mode m) {
-    static const wchar_t* const cues[] = {L"Search terrains", L"Search units", L"Search doodads", L"Search locations", L"Search sprites", L"Search layers"};
-    return cues[std::clamp(int(m), 0, 5)];
+    static const wchar_t* const cues[] = {L"Search terrains", L"Search units", L"Search doodads", L"Search locations", L"Search sprites", L"Search layers", L"Search notes"};
+    return cues[std::clamp(int(m), 0, 6)];
 }
-constexpr int kModeCount = 6;
+constexpr int kModeCount = 7;
 // The modes in the order the mode bar shows them.
-constexpr Mode kModeOrder[kModeCount] = {Mode::Terrain, Mode::Units, Mode::Doodads, Mode::Sprites, Mode::Locations, Mode::Layers};
+constexpr Mode kModeOrder[kModeCount] = {Mode::Terrain, Mode::Units, Mode::Doodads, Mode::Sprites, Mode::Locations, Mode::Notes, Mode::Layers};
+// Map layers and Notes: their panel is one view of their own, with no search and no rows of a palette.
+constexpr bool modePanelPlain(Mode m) { return m == Mode::Layers || m == Mode::Notes; }
+// The modes with one panel in the program (their window too): the others have palettes, of each map tab's own.
+constexpr bool modePanelSingle(Mode m) { return m == Mode::Locations || modePanelPlain(m); }
 
 // Where the map workspace's panels sit (dock_layout.h). The minimap is always at the top of its side; each layer's toolbar
 // (Terrain / Units / Doodads / Locations: the layer buttons, its options, its palette) docks left or right
@@ -235,13 +240,13 @@ constexpr int kPanelMinimap = kModeCount, kPanelInspector = kModeCount + 1, kPan
 // ... and the palette panels that the user made (Duplicate: sdl_palette_panels.inc), each map tab its own.
 constexpr int kPanelCopy = kPanelFixed, kMaxCopies = 12, kPanelCount = kPanelCopy + kMaxCopies;
 inline const std::vector<std::string>& dockPanelNames() {  // (in the settings; by the panel)
-    static const std::vector<std::string> names = {"terrain", "units", "doodads", "locations", "sprites", "layers", "minimap", "inspector",
+    static const std::vector<std::string> names = {"terrain", "units", "doodads", "locations", "sprites", "layers", "notes", "minimap", "inspector",
                                                    "copy1", "copy2", "copy3", "copy4", "copy5", "copy6", "copy7", "copy8", "copy9", "copy10", "copy11", "copy12"};
     return names;
 }
 inline DockLayout dockDefaults() {
     DockLayout l;
-    DockLayout::read("*minimap;*terrain,doodads,sprites,locations,layers|*units;*inspector", dockPanelNames(), l);
+    DockLayout::read("*minimap;*terrain,doodads,sprites,locations,notes,layers|*units;*inspector", dockPanelNames(), l);
     return l;
 }
 struct Dock {

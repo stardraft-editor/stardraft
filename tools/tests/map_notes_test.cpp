@@ -1,0 +1,132 @@
+// Map notes (stardraft/map_notes.h): the file, the hits, the eraser, the fills, and the Editor's undo, resize and save.
+//
+// usage: map_notes_test <install dir> <scratch dir>
+
+#include <cmath>
+#include <cstdio>
+#include <filesystem>
+#include <string>
+
+#include "stardraft/editor.h"
+#include "stardraft/game_data.h"
+
+using namespace stardraft;
+namespace fs = std::filesystem;
+
+static int failures = 0;
+static void check(bool ok, const char* what) {
+    std::printf("%s  %s\n", ok ? "ok  " : "FAIL", what);
+    if (!ok) ++failures;
+}
+static MapNote line(MapNote::Points pts, int width, bool closed = false, int fill = 0) {
+    MapNote n;
+    n.pts = std::move(pts), n.width = width, n.closed = closed, n.fill = fill, n.color = 0x12AB34;
+    return n;
+}
+static Bytes bytes(const std::string& s) { return Bytes(s.begin(), s.end()); }
+static double area(const std::vector<std::array<NotePoint, 4>>& pieces) {
+    double a = 0;
+    for (const auto& p : pieces) a += ((p[1].x - p[0].x) + (p[2].x - p[3].x)) / 2.0 * (p[3].y - p[0].y);
+    return a;
+}
+
+int main(int argc, char** argv) {
+    if (argc < 3) return std::fprintf(stderr, "usage: map_notes_test <install dir> <scratch dir>\n"), 2;
+
+    MapNotes notes;
+    notes.items.push_back(line({{-5, 2}, {40, 50}}, 7));
+    notes.items.push_back(line({{0, 0}, {64, 0}, {64, 64}}, 3, true, 40));
+    MapNote text;
+    text.kind = MapNote::Kind::Text, text.x = 100, text.y = 200, text.size = 32, text.background = true, text.shadow = false, text.color = 0xFFCC00;
+    text.text = "Main \"base\"\nr\xC3\xA5mp";
+    notes.items.push_back(text);
+    notes.items.push_back(text);
+    notes.items[3].id = 77, notes.items[2].id = 77;
+    notes.giveIds();
+    check(notes.items[2].id == 77 && notes.items[3].id && notes.items[3].id != 77 && notes.items[0].id, "each note has its own id");
+
+    {  // The file.
+        MapNotes back;
+        check(MapNotes::parse(notes.serialize(), back) && back == notes, "the file reads as it was written");
+        check(MapNotes::parse(MapNotes{}.serialize(), back) && back.items.empty(), "no notes");
+        check(!MapNotes::parse(bytes("{\"version\": 9, \"notes\": []}"), back), "a newer version does not read");
+        check(!MapNotes::parse(bytes("{\"version\": 1, \"notes\": ["), back), "a short file does not read");
+        check(MapNotes::parse(bytes("{\"notes\": [3, {\"kind\": \"line\"}, {\"kind\": \"line\", \"width\": 1e300, \"points\": [1, -1e300, 5]}, {\"kind\": \"text\", \"text\": \"\"}]}"), back) &&
+                  back.items.size() == 1 && back.items[0].width == MapNotes::kMaxWidth && back.items[0].pts.size() == 1,
+              "damaged notes are left out, large numbers are kept in range");
+    }
+    {  // In few bytes (a shared map).
+        bool same = true, bad = false;
+        for (const MapNote& n : notes.items) {
+            MapNote back;
+            const Bytes b = packNote(n);
+            same = same && unpackNote(b.data(), b.size(), back) && back == n;
+            for (size_t k = 0; k < 8 && !bad; ++k) bad = unpackNote(b.data(), k, back);
+        }
+        MapNote back;
+        Bytes loose = packNote(notes.items[0]);
+        loose.back() |= 128, loose.push_back(0);
+        check(same && !bad && !unpackNote(loose.data(), loose.size(), back), "a note in bytes and back; other bytes are refused");
+    }
+    {  // Hits.
+        const MapNote a = line({{0, 0}, {100, 0}}, 10), box = line({{0, 0}, {100, 0}, {100, 100}, {0, 100}}, 4, true), filled = line(box.pts, 4, true, 30);
+        check(noteHit(a, 50, 5, 0) && !noteHit(a, 50, 6, 0) && noteHit(a, 50, 6, 2) && !noteHit(a, 107, 0, 0), "a line has its width");
+        check(!noteHit(box, 50, 50, 0) && noteHit(box, 0, 50, 0) && noteHit(filled, 50, 50, 0), "an outline is open inside, a filled shape is not");
+    }
+    {  // The eraser.
+        const MapNote a = line({{0, 0}, {100, 0}}, 2);
+        check(!eraseNote(a, 50, 40, 10), "the eraser does not touch it");
+        const auto two = eraseNote(a, 50, 0, 9);
+        check(two && two->size() == 2 && (*two)[0].pts == MapNote::Points{{0, 0}, {40, 0}} && (*two)[1].pts == MapNote::Points{{60, 0}, {100, 0}}, "a line becomes two");
+        check(eraseNote(a, 50, 0, 200) && eraseNote(a, 50, 0, 200)->empty(), "a large eraser takes all of it");
+        const auto open = eraseNote(line({{0, 0}, {100, 0}, {100, 100}, {0, 100}}, 2, true), 100, 50, 9);
+        check(open && open->size() == 1 && !(*open)[0].closed && (*open)[0].pts.front() == std::pair{100, 60} && (*open)[0].pts.back() == std::pair{100, 40} && (*open)[0].pts.size() == 6,
+              "an outline opens, in one piece");
+        check(eraseNote(line({{0, 0}, {100, 0}, {100, 100}}, 2, true, 50), 80, 30, 2)->empty(), "a filled shape goes whole");
+        check(eraseNote(line({{5, 5}}, 4), 5, 5, 3)->empty(), "a dot");
+    }
+    {  // Simpler lines, and fills.
+        check(simplifyLine({{0, 0}, {10, 0}, {20, 1}, {30, 0}, {30, 30}}, 1.5) == MapNote::Points{{0, 0}, {30, 0}, {30, 30}}, "a line without its needless points");
+        check(std::abs(area(fillPieces({{0, 0}, {100, 0}, {100, 100}, {0, 100}})) - 10000) < 1, "a square's fill");
+        check(std::abs(area(fillPieces({{0, 0}, {100, 0}, {100, 100}, {50, 50}, {0, 100}})) - 7500) < 1, "a concave shape's fill");
+        check(std::abs(area(fillPieces({{0, 0}, {100, 100}, {100, 0}, {0, 100}})) - 5000) < 1, "the fill of a shape that crosses itself");
+    }
+
+    // The Editor: undo, the step's name, a resize, saving.
+    GameData data;
+    std::string error;
+    if (!data.open(argv[1], error)) return std::fprintf(stderr, "%s\n", error.c_str()), 2;
+    Editor ed(data);
+    check(ed.newMap(64, 64, 0, 2, error), "a new map");
+    ed.setArchiveFiles({{kMapNotesFile, notes.serialize()}});
+    check(ed.undoStepName(0).text == std::string("Change the map notes"), "the undo step's name");
+    const auto now = [&] {
+        MapNotes n;
+        if (const ArchiveFile* f = ed.archiveFile(kMapNotesFile)) MapNotes::parse(f->data, n);
+        return n;
+    };
+    ed.undo();
+    check(!ed.archiveFile(kMapNotesFile), "undo takes the notes away");
+    ed.redo();
+    check(now() == notes, "redo brings them back");
+    check(ed.resizeMap(96, 96, 0, 16, 8, 2, error), "a resize");
+    MapNotes moved = notes;
+    for (MapNote& n : moved.items) moveNote(n, 16 * 32, 8 * 32);
+    check(now() == moved, "the notes move with the terrain");
+    ed.undo();
+    check(now() == notes && ed.width() == 64, "one undo for the size and the notes");
+    ed.redo();
+    check(now() == moved, "and one redo");
+    const fs::path file = fs::path(argv[2]) / "map_notes_test.scx";
+    check(ed.save(file, error), "saves");
+    Editor again(data);
+    check(again.open(file, error), "opens");
+    MapNotes saved;
+    const ArchiveFile* f = again.archiveFile(kMapNotesFile);
+    check(f && MapNotes::parse(f->data, saved) && saved == moved, "the map's file has the notes");
+    std::error_code ec;
+    fs::remove(file, ec);
+
+    std::printf(failures ? "%d failed\n" : "all passed\n", failures);
+    return failures ? 1 : 0;
+}
