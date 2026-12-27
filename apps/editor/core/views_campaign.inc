@@ -541,7 +541,7 @@ private:
             std::error_code ec;
             const std::filesystem::path f = gCampaign.mapFile(i);
             const auto time = std::filesystem::last_write_time(f, ec);
-            s += L"|" + f.wstring() + L":" + (ec ? L"-" : std::to_wstring(time.time_since_epoch().count()));
+            s += L"|" + f.wstring() + L":" + (ec ? L"-" : std::to_wstring((long long)time.time_since_epoch().count()));
         }
         return s;
     }
