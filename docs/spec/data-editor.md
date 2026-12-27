@@ -275,7 +275,7 @@ at its start.
 - DAT-81: An Images entry has an image player: the animation as its iscript runs it, one step every 42 ms, with
   transport buttons, a facing dial, a list of the animations and a timeline. It shows draw functions (cloak, shadow,
   warp, EMP, glow) as the game does.
-- DAT-118: With the SD art, the image player, its timeline and the other pictures of an image follow the classic game's
+- DAT-121: With the SD art, the image player, its timeline and the other pictures of an image follow the classic game's
   rules for each draw function, on the tileset's color tables: an enemy's cloak bends what is under it and the player's
   own cloak mixes with it, Remapping 1 to 7 names the color table of function 9, a selection circle is green, function
   15 shows a green box, and a hallucination is blue. With function 9, the player color does not change an image's
