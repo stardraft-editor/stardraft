@@ -346,7 +346,7 @@ bool ModArt::setIcon(int icon, const ArtPicture& picture, std::string& error) co
         DdsGrp g;
         From from;
         if (!readIcons(scale, g, from, error)) return false;
-        if (icon < 0 || icon > int(g.frames.size()) || g.frames.empty()) return error = "the files of the command icons have other numbers of icons", false;
+        if (icon < 0 || icon > int(g.frames.size()) || g.frames.empty()) return error = "the command icon files have different numbers of icons", false;
         const DdsGrp::Frame& like = g.frames[size_t(icon < int(g.frames.size()) ? icon : 0)];
         const int w = like.width, h = like.height;
         g.set(icon, resizedPicture(picture, w, h));

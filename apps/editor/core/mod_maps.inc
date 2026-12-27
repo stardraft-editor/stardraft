@@ -241,7 +241,7 @@ bool tabHasLightSettings() {
 void toggleLightCard();  // (sdl_light_card.inc: Tools > Edit mod lighting)
 void toggleModLight() {
     gLayers.modLight = !gLayers.modLight;
-    setMessage(std::wstring(tr(gLayers.modLight ? L"The mod's lighting shows" : L"The mod's lighting is hidden")));
+    setMessage(std::wstring(tr(gLayers.modLight ? L"Showed the mod lighting" : L"Hid the mod lighting")));
     shellMenusChanged();
     shellState().dirty = true;
 }

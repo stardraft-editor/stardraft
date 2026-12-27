@@ -255,99 +255,99 @@ std::vector<CommandInfo> makeCommands() {
     static const char* const onOff = "0=off|1=on";
     more(0x98, "bank_data", V, "Bank value {label} in {category}: {mode} {amount}, {block}",
          {{P::Choice, "mode", change}, {P::Dword, "amount"}, {P::Text, "category"}, {P::Text, "label"}, {P::Block, "block"}},
-         "Compare or change a value of the bank. A bank keeps its values from game to game when Save the bank writes it to a file.");
+         "Compare or change a bank value. Save the bank keeps the values for the next game.");
     more(0x95, "load_bank", V, "Load the bank {file}", {{P::Text, "file"}},
-         "Read the bank from its file, in place of the values of now. Each player's computer has a file of its own: in a multiplayer game the values can differ, and the game then drops players.");
-    more(0x94, "save_bank", V, "Save the bank as {file}", {{P::Text, "file"}}, "Write the bank to its file, in the folder Documents\\StarCraft\\save of the player's computer.");
+         "Load the bank values from a file. In a multiplayer game, each player has a separate file. Different values drop players from the game.");
+    more(0x94, "save_bank", V, "Save the bank as {file}", {{P::Text, "file"}}, "Save the bank values to a file in Documents\\StarCraft\\save.");
     more(0x74, "deaths", V, "Deaths of {players}, {units}: {mode} {amount}, {block}",
          {{P::Players, "players"}, {P::Choice, "mode", change}, {P::Dword, "amount"}, {P::Units, "units"}, {P::Block, "block"}},
-         "Compare or change deaths. The map's triggers have the same counters, so a script and the triggers can talk with them.");
+         "Compare or change deaths. Map triggers use the same counters.");
     more(0x7E, "kills_command", V, "Kills by {players} of {victims}, {units}: {mode} {amount}, {block}",
          {{P::Players, "players"}, {P::Players, "victims"}, {P::Choice, "mode", change}, {P::Dword, "amount"}, {P::Units, "units"}, {P::Block, "block"}},
-         "Compare or change the kills that aise counts for each pair of players.");
+         "Compare or change the aise kill counters for each pair of players.");
     more(0xA0, "bw_kills", V, "Kills of {players}, {units}: {mode} {amount}, {block}",
-         {{P::Players, "players"}, {P::Choice, "mode", change}, {P::Dword, "amount"}, {P::Units, "units"}, {P::Block, "block"}}, "Compare or change the game's own kill counters.");
+         {{P::Players, "players"}, {P::Choice, "mode", change}, {P::Dword, "amount"}, {P::Units, "units"}, {P::Block, "block"}}, "Compare or change the game kill counters.");
     more(0x86, "resources", V, "{resource} of {players}: {mode} {amount}, {block}",
          {{P::Players, "players"}, {P::Choice, "mode", change}, {P::Choice, "resource", "0=Minerals|1=Gas|2=Minerals and gas"}, {P::Dword, "amount"}, {P::Block, "block"}},
          "Compare or change minerals and gas.");
     more(0x84, "supply", V, "Supply of {players} ({kind}, {race}, {units}): {mode} {amount}, {block}",
          {{P::Players, "players"}, {P::Choice, "mode", change}, {P::Word, "amount"}, {P::Choice, "kind", "0=provided|1=used|2=maximum|3=in units"}, {P::Units, "units"},
           {P::Choice, "race", "0=Zerg|1=Terran|2=Protoss|16=all races|17=the race with the most"}, {P::Block, "block"}},
-         "Compare supply. Only the maximum can change. The units count only for the supply in units.");
+         "Compare supply, or change the maximum supply. The unit list applies only to the supply in units.");
     more(0x85, "time", V, "Game time: {mode} {amount} {unit}, {block}",
          {{P::Choice, "mode", test}, {P::Dword, "amount"}, {P::Choice, "unit", "0=frames|1=game minutes"}, {P::Block, "block"}}, "Compare the time since the game started.");
     more(0x80, "upgrade_jump", V, "{upgrade} of {players}: level {mode} {level}, {block}",
-         {{P::Players, "players"}, {P::Choice, "mode", change}, {P::Upgrade, "upgrade"}, {P::Byte, "level"}, {P::Block, "block"}}, "Compare or change an upgrade's level.");
+         {{P::Players, "players"}, {P::Choice, "mode", change}, {P::Upgrade, "upgrade"}, {P::Byte, "level"}, {P::Block, "block"}}, "Compare or change an upgrade level.");
     more(0x81, "tech_jump", V, "{tech} of {players}: {mode} {level}, {block}",
-         {{P::Players, "players"}, {P::Choice, "mode", change}, {P::Tech, "tech"}, {P::Byte, "level"}, {P::Block, "block"}}, "Compare or change whether a technology is researched (1) or not (0).");
+         {{P::Players, "players"}, {P::Choice, "mode", change}, {P::Tech, "tech"}, {P::Byte, "level"}, {P::Block, "block"}}, "Compare or change the research state of a technology: 1 is researched, 0 is not.");
     more(0x92, "tech_avail", V, "{tech} is available for {players}: {mode} {level}, {block}",
-         {{P::Players, "players"}, {P::Choice, "mode", change}, {P::Tech, "tech"}, {P::Byte, "level"}, {P::Block, "block"}}, "Compare or change whether a technology can be researched (1) or not (0).");
+         {{P::Players, "players"}, {P::Choice, "mode", change}, {P::Tech, "tech"}, {P::Byte, "level"}, {P::Block, "block"}}, "Compare or change the availability of a technology: 1 is available, 0 is not.");
     more(0x8E, "unit_avail", V, "{unit} is available for {players}: {mode} {state}, {block}",
-         {{P::Players, "players"}, {P::Choice, "mode", setOnly}, {P::Choice, "state", onOff}, {P::Unit, "unit"}, {P::Block, "block"}}, "Compare or change whether a unit can be made.");
+         {{P::Players, "players"}, {P::Choice, "mode", setOnly}, {P::Choice, "state", onOff}, {P::Unit, "unit"}, {P::Block, "block"}}, "Compare or change the availability of a unit.");
     more(0x7B, "bring_jump", U, "{players} brings {units} to {place} (and {radius} pixels around): {mode} {amount}, {block}",
          {{P::Players, "players"}, {P::Choice, "mode", test}, {P::Dword, "amount"}, {P::Units, "units"}, {P::Place, "place"}, {P::Word, "radius"}, {P::Block, "block"}},
          "Compare the number of units at a place.");
     more(0x73, "issue_order", U, "Order {order} to {count} {units} at {place} (and {radius} pixels around), target {target} (and {target_radius} pixels around), {target_units}, {options}",
          {{P::Order, "order"}, {P::Word, "count"}, {P::Units, "units"}, {P::Place, "place"}, {P::Word, "radius"}, {P::Place, "target"}, {P::Word, "target_radius"}, {P::Units, "target_units"},
           {P::Choice16, "options", "0=at the point|1=at enemies|2=at its own units|4=at allies|7=at each unit|8=at one unit|9=at one enemy|#"}},
-         "Give an order (a number of orders.dat) to units of the script's player.");
+         "Give an order from orders.dat to units of the script player.");
     more(0x75, "idle_orders", U, "Idle order {order}, every {rate} frames, {count} at a time: {units}, within {radius} pixels of {target_units}, priority {priority}, {options}",
          {{P::Order, "order"}, {P::Word, "rate"}, {P::Word, "count"}, {P::Units, "units"}, {P::Word, "radius"}, {P::Units, "target_units"}, {P::Byte, "priority"},
           {P::Choice16, "options",
            "0=at enemies|1=not at enemies|2=at enemies and its own units|3=at its own units|4=at enemies and allies|5=at allies|16=at enemies, cloaked ones too|32=at enemies in combat|64=at enemies when it dies|"
            "16384=remove this idle order|#"}},
-         "The AI's units use an order (for example a spell) by themselves when a target is near, until the order is removed.");
+         "AI units use this order, such as a spell, when a target is near. Remove the order to stop it.");
     more(0x8F, "load_bunkers", U, "Load {count} {units} into each of {bunkers} {bunker} at {place} (and {radius} pixels around), priority {priority}",
          {{P::Place, "place"}, {P::Word, "radius"}, {P::Units, "units"}, {P::Byte, "count"}, {P::Units, "bunker"}, {P::Byte, "bunkers"}, {P::Priority, "priority"}},
          "Keep units in the bunkers at a place.");
-    more(0x89, "guard", U, "Guard {place} with {count} {unit}, made again {deaths} times, priority {priority}",
-         {{P::Unit, "unit"}, {P::Place, "place"}, {P::Byte, "count"}, {P::Choice, "deaths", "255=any number of|#"}, {P::Priority, "priority"}}, "Keep guards at a place. A guard that dies is made again.");
+    more(0x89, "guard", U, "Guard {place} with {count} {unit}, rebuilt {deaths} times, priority {priority}",
+         {{P::Unit, "unit"}, {P::Place, "place"}, {P::Byte, "count"}, {P::Choice, "deaths", "255=any number of|#"}, {P::Priority, "priority"}}, "Keep guards at a place. The AI replaces dead guards.");
     more(0x9D, "defense", U, "Defense, {kind}: {count} {unit}, {from} units against {against} units",
          {{P::Word, "count"}, {P::Unit, "unit"}, {P::Choice, "kind", "0=build|1=use"}, {P::Choice, "from", "0=ground|1=air"}, {P::Choice, "against", "0=ground|1=air"}},
-         "The defense lists of the game in one command, with units above 255 too.");
+         "Set the game defense lists in one command. Units above 255 are allowed.");
     more(0x83, "attack_rand", U, "Add {low} to {high} {unit} to the attack", {{P::Byte, "low"}, {P::Byte, "high"}, {P::Unit, "unit"}}, "attack_add with a random count.");
-    more(0x9C, "replace_requests", U, "Make {second} in place of {first}", {{P::Unit, "first"}, {P::Unit, "second"}}, "Each later request of the scripts for the first unit makes the second one.");
+    more(0x9C, "replace_requests", U, "Replace {first} with {second}", {{P::Unit, "first"}, {P::Unit, "second"}}, "All later requests for the first unit build the second unit.");
     more(0x8D, "base_layout", W, "Base layout, {mode}: {count} {unit} at {place} (and {radius} pixels around), town {town}, priority {priority}",
          {{P::Unit, "unit"}, {P::Choice, "mode", "0=set|1=remove"}, {P::Place, "place"}, {P::Word, "radius"}, {P::Byte, "count"}, {P::Choice, "town", town}, {P::Priority, "priority"}},
-         "Where the town puts its buildings of that type.");
+         "Set the place for town buildings of this type.");
     more(0xA1, "build_at", W, "The town builds {units} at {place}, {options}", {{P::Units, "units"}, {P::Place, "place"}, {P::Dword, "options"}},
-         "The exact place for a building of this town. Options: 0, or 2147483648 to remove the place.");
+         "Set the exact place for a town building. Options: 0, or 2147483648 to remove the place.");
     more(0x9A, "queue", W, "Queue {count} {unit} in {factory}, {scope}, town {town}, at {place} (and {radius} pixels around), priority {priority}",
          {{P::Byte, "count"}, {P::Unit, "unit"}, {P::Unit, "factory"}, {P::Choice, "town", town}, {P::Choice, "scope", "0=in the town|1=anywhere"}, {P::Place, "place"}, {P::Word, "radius"},
           {P::Priority, "priority"}},
-         "Train units in chosen buildings.");
-    more(0x87, "set_id", W, "This town is town {number}", {{P::Byte, "number"}}, "A number for the script's town, for the other town commands (not 255).");
-    more(0x88, "remove_build", W, "Remove {count} {units} from the requests of town {town}", {{P::Byte, "count"}, {P::Units, "units"}, {P::Choice, "town", town}}, "Take back build requests.");
-    more(0x9E, "max_build", W, "Town {town} has at most {count} {unit}", {{P::Choice, "town", town}, {P::Unit, "unit"}, {P::Word, "count"}}, "The largest count of a building in one town.");
-    more(0x78, "max_workers", W, "This town has at most {count} workers", {{P::Choice, "count", "255=the usual number of|#"}}, "The largest count of workers of the script's town.");
-    more(0x71, "attack_to", S, "Attack: gather at {place}, then go to {target}", {{P::Place, "place"}, {P::Place, "target"}}, "attack_prepare with chosen places.");
+         "Train units in selected buildings.");
+    more(0x87, "set_id", W, "This town is town {number}", {{P::Byte, "number"}}, "Set the town number for the other town commands. 255 is not allowed.");
+    more(0x88, "remove_build", W, "Remove {count} {units} from the requests of town {town}", {{P::Byte, "count"}, {P::Units, "units"}, {P::Choice, "town", town}}, "Remove build requests.");
+    more(0x9E, "max_build", W, "Limit town {town} to {count} {unit}", {{P::Choice, "town", town}, {P::Unit, "unit"}, {P::Word, "count"}}, "Limit a building in one town.");
+    more(0x78, "max_workers", W, "Limit this town to {count} workers", {{P::Choice, "count", "255=the usual number of|#"}}, "Limit the workers of the script town.");
+    more(0x71, "attack_to", S, "Attack: gather at {place}, then go to {target}", {{P::Place, "place"}, {P::Place, "target"}}, "attack_prepare with selected places.");
     more(0x9F, "attack_to_deaths", S, "Attack: gather at x {x_unit} {x_player}, y {y_unit} {y_player}, go to x {tx_unit} {tx_player}, y {ty_unit} {ty_player}",
          {{P::Unit, "x_unit"}, {P::Word, "x_player"}, {P::Unit, "y_unit"}, {P::Word, "y_player"}, {P::Unit, "tx_unit"}, {P::Word, "tx_player"}, {P::Unit, "ty_unit"}, {P::Word, "ty_player"}},
-         "attack_to with the places from death counters: a unit and a player (0 is Player 1) for each number.");
-    more(0x72, "attack_timeout", S, "An attack can last {frames} frames", {{P::Dword, "frames"}}, "After that time, the units of an attack are free again.");
-    more(0x76, "if_attacking", S, "If the AI attacks, go to {block}", {{P::Block, "block"}}, "Go to the block while an attack goes on.");
+         "attack_to with places from death counters. Each number uses a unit and a player (0 is Player 1).");
+    more(0x72, "attack_timeout", S, "End attacks after {frames} frames", {{P::Dword, "frames"}}, "The attack units are free after this time.");
+    more(0x76, "if_attacking", S, "If the AI attacks, go to {block}", {{P::Block, "block"}}, "Go to the block during an attack.");
     more(0x8C, "attacking", S, "The AI {mode}, {block}",
          {{P::Choice, "mode", "1=if it attacks|0=if it does not attack|65=waits until it attacks|64=waits while it attacks|129=call if it attacks|128=call if it does not attack"}, {P::Block, "block"}},
-         "Compare whether an attack goes on.");
-    more(0x79, "under_attack", S, "Defend: {mode}", {{P::Choice, "mode", "0=never|1=as the game|2=always"}}, "Whether the AI acts as if it is under attack.");
+         "Check for an active attack.");
+    more(0x79, "under_attack", S, "Defend: {mode}", {{P::Choice, "mode", "0=never|1=as the game|2=always"}}, "Set when the AI acts as under attack.");
     more(0x7A, "aicontrol", S, "AI setting: {setting}",
          {{P::Choice, "setting",
            "0=wait for resources|1=do not wait for resources|2=build gas|3=do not build gas|4=attack back|5=do not attack back|6=attack disabled units|7=do not attack disabled units|"
            "8=attack spellcasters first|9=do not attack spellcasters first|10=attack units with acid spores first|11=do not attack units with acid spores first|12=attack Carriers first|13=do not attack Carriers first"}},
-         "Change a rule of the AI. The settings from spellcasters on are for all players.");
-    more(0x77, "unstart_campaign", S, "End the campaign AI", {}, "Back from start_campaign.");
+         "Change an AI setting. The target priority settings affect all players.");
+    more(0x77, "unstart_campaign", S, "End the campaign AI", {}, "Undo start_campaign.");
     more(0x7C, "create_script", S, "Start a script at {block} for {player}, at {place} (and {radius} pixels around), town {town}, resource area {area}",
          {{P::Block, "block"}, {P::Choice, "player", "255=this player|0=Player 1|1=Player 2|2=Player 3|3=Player 4|4=Player 5|5=Player 6|6=Player 7|7=Player 8"}, {P::Place, "place"}, {P::Word, "radius"},
           {P::Choice, "town", "255=this town|0=none"}, {P::Choice, "area", "255=this one|#"}},
-         "A new thread, also for another player.");
-    more(0x82, "random_call", S, "With chance {chance}/256, run {block} and come back", {{P::Percent, "chance"}, {P::Block, "block"}}, "call with a chance of N in 256.");
+         "Start a thread for this or another player.");
+    more(0x82, "random_call", S, "With chance {chance}/256, run {block} and return", {{P::Percent, "chance"}, {P::Block, "block"}}, "call with a chance of N in 256.");
     more(0x7F, "wait_rand", S, "Wait {low} to {high} frames", {{P::Dword, "low"}, {P::Dword, "high"}}, "Wait a random time.");
     more(0x91, "reveal_area", S, "Show {place} (and {radius} pixels around) to {players} for {time} frames, {kind}",
-         {{P::Players, "players"}, {P::Place, "place"}, {P::Word, "radius"}, {P::Word, "time"}, {P::Choice, "kind", "0=as explored|1=as seen"}}, "Reveal a place of the map.");
-    more(0x8B, "print", S, "Show the text {text}", {{P::Text, "text"}}, "Show a text on the screen.");
-    more(0xA2, "debug_name", S, "Name this thread {text}", {{P::Text, "text"}}, "The name of the thread in aise's messages.");
-    more(0x9B, "aise_debug", S, "Debug: {text}", {{P::Text, "text"}}, "A debug command of aise.");
-    more(0xA4, "autosave", S, "Save the game as {file}, keep {count}", {{P::Text, "file"}, {P::Byte, "count"}}, "Save a single-player game. The oldest file goes when there are more than that count.");
+         {{P::Players, "players"}, {P::Place, "place"}, {P::Word, "radius"}, {P::Word, "time"}, {P::Choice, "kind", "0=as explored|1=as seen"}}, "Reveal a map area.");
+    more(0x8B, "print", S, "Show text {text}", {{P::Text, "text"}}, "Show text on the screen.");
+    more(0xA2, "debug_name", S, "Name this thread {text}", {{P::Text, "text"}}, "Set the thread name in aise messages.");
+    more(0x9B, "aise_debug", S, "Debug: {text}", {{P::Text, "text"}}, "An aise debug command.");
+    more(0xA4, "autosave", S, "Save the game as {file}, keep {count}", {{P::Text, "file"}, {P::Byte, "count"}}, "Save a single-player game. Above this count, the oldest file is deleted.");
     return c;
 }
 

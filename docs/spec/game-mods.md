@@ -106,7 +106,7 @@ Users: modders (STRATEGY.md, STR-3).
   and Go to. A label is a heading row; a label that an animation starts at has the animation's name. A command without a row of its own shows as text and is edited as text.
 - SCR-77: A click on a cell types a number, or picks an image, sprite, sound, weapon or target. A drag moves a step, a row has Duplicate (one with a list of sounds: Add sound) and Remove, and Add step puts one after the selected
   step, else before the end. The last command of the steps stays the last: it can only become Go to, Wait for next order, End or Return. Each change is one undo step.
-- SCR-78: Steps that other animations run too show the names of those animations. Make own copy gives this animation steps of its own.
+- SCR-78: Steps that other animations run too show the names of those animations. Make separate copy gives this animation steps of its own.
 - SCR-79: The image plays beside the table, and the row that runs has a mark. A click on a row stops the image at that step. The timeline has one block for each wait; a drag of its right edge
   changes a wait with one number.
 - SCR-80: Frames shows one picture for each set of directions, and each frame after the last whole set. A click puts the frame into the selected Show frame step, else it adds
@@ -137,12 +137,12 @@ Users: modders (STRATEGY.md, STR-3).
 - SCR-30: A pasted value that the field has no room for, or that points at an entry which only the source mod has, is not set. The
   message counts it. In a field that can be below 0, a number such as -5 can be typed.
 - SCR-31: Samase takes extended files only as a whole set: units, weapons, flingy, sprites, images, upgrades, techdata, portdata,
-  mapdata, orders and buttons. When a mod has some of them only, Start mod and Make program do not run, and the export warns. The
+  mapdata, orders and buttons. When a mod has some of them only, Start mod and Build program do not run, and the export warns. The
   text names the files that are missing or classic.
 
 ### Start and program
 
-- SCR-26: File > Mod > Start mod runs `samase64.exe <folder>`. Make program runs it with `--pack <file> --pack-name <the mod's name>` on a
+- SCR-26: File > Mod > Start mod runs `samase64.exe <folder>`. Build program runs it with `--pack <file> --pack-name <the mod's name>` on a
   temporary copy that Export makes (SCR-10), so that no dot files go into the program. Both save a value being typed first. The
   loader's output goes to the Log. An error in the first 20 seconds of a start shows in a box.
 - SCR-27: StarDraft does not include Samase. When it is not there, both commands ask to download it; Download Samase gets the newest build
@@ -164,9 +164,9 @@ Users: modders (STRATEGY.md, STR-3).
   empty value takes the line out. Edit as text has the whole file, for upgrades, auras, tooltips and remaps. Each edit is one undo step.
 - SCR-37: mtl stops the game for a section, key or value that it does not know. The Mod page lists these with their lines (`checkSettings`),
   by the rules of mtl's own reader.
-- SCR-38: Put .dat files in a map puts the mod's .dat files that mtl can read from a map (units, weapons, flingy, upgrades, techdata, sprites, orders,
+- SCR-38: Add .dat files to map puts the mod's .dat files that mtl can read from a map (units, weapons, flingy, upgrades, techdata, sprites, orders,
   portdata) in the archive of a map file, and sets `enable_map_dat_files`. The map must not be open in a tab. The rest of the map stays.
-- SCR-39: Start mod and Make program show what stops the game at the start (a missing file of a plugin, SCR-37) and the problems
+- SCR-39: Start mod and Build program show what stops the game at the start (a missing file of a plugin, SCR-37) and the problems
   of the AI scripts (SCR-41), and ask first.
 - SCR-40: The AI Scripts workspace of a mod has the scripts as blocks (ai-scripts.md) in `.stardraft\aiscripts.json`. Each change also writes
   `scripts\aiscript.bin`: the game's scripts, or those of the file that the mod had (kept as `.stardraft\aiscript.bin`), and the mod's own.
@@ -184,7 +184,7 @@ Users: modders (STRATEGY.md, STR-3).
   top (`mod_data`). The map file is an ordinary map, and nothing of the mod goes into it. A map with a mod is a StarCraft map in all
   other ways (it is not a Cosmonarchy BW map, mods.md). A project's map has no mod: Convert map to project refuses a map with a mod.
 - SCR-45: File > Mod has New map and Open map with mod in the tab of a mod and of a map with a mod. New map opens the New map page with the
-  mod as the Format, by its folder's name. File > Reopen as > Map with a mod asks for the folder of a mod. Reopen as StarCraft:
+  mod as the Format, by its folder's name. File > Reopen as > Map with mod asks for the folder of a mod. Reopen as StarCraft:
   Remastered map or StarCraft 1.16.1 map opens the map with no mod.
 - SCR-46: A map opens with a mod again when the user opened or saved it with that mod on this computer (the setting `ModMaps`: paths, 2000 at
   most, the newest first). Else a map in a mod's folder, or up to three folders under it, opens with that mod: a folder with `arr` or `samase` in it.
@@ -235,7 +235,7 @@ Users: modders (STRATEGY.md, STR-3).
 
 ### In the program
 
-- SCR-13: File > Mod has New mod, Open mod, Start mod, Make program, Download Samase, Export mod and Open mod folder. Make
+- SCR-13: File > Mod has New mod, Open mod, Start mod, Build program, Download Samase, Export mod and Open mod folder. Make
   program, Export mod and Open mod folder are gray in another tab, and Start mod also but in the tab of a map with a mod. New and Open need the
   game's files. A mod's folder also opens from the command line, from a drop on the window, and from Recent projects, where mods are listed too.
 - SCR-14: A mod opens in a tab of its own, "<folder> (mod)". A mod that is open already shows its tab.

@@ -17,7 +17,7 @@ uint32_t tblOf(int field) { return uint32_t(std::max(0, datValue("images", dataO
 int frameOf(const DataOverlayShown& s) { return std::clamp(gDataArt.frame, 0, std::max(0, int(s.file.frames.size()) - 1)); }
 void done(bool ok, const std::string& error) {
     if (!error.empty()) {
-        const std::wstring text = tr(L"The positions did not change: ") + widen(error);
+        const std::wstring text = tr(L"Could not change the positions: ") + widen(error);
         return shellLogLine(text), setMessage(text);
     }
     if (ok) dataSaved();
@@ -98,7 +98,7 @@ int sdlPaintOverlays(draw::Canvas& c, int y, int colRight, int labelW) {
     std::wstring what = now.error.empty() ? widen(now.name) : widen(now.error);
     if (now.images > 1) what += L"  \x00B7  " + std::to_wstring(now.images) + tr(L" images");
     c.text(file, what, now.mod ? kGood : kText, draw::kMiddle | draw::kEllipsis);
-    if (now.images > 1) sdlFormArea(file, nullptr, tr(L"A change shows on each image with this file"), false);
+    if (now.images > 1) sdlFormArea(file, nullptr, tr(L"All images with this file share the positions"), false);
     y += l.rowH;
     const int frames = int(now.file.frames.size()), frame = frameOf(now);
     if (frames && now.file.points) {
@@ -116,7 +116,7 @@ int sdlPaintOverlays(draw::Canvas& c, int y, int colRight, int labelW) {
         }
         c.text({x1 + scale(16), y, x1 + scale(16) + numW, y + l.rowH}, std::to_wstring(frame) + L" / " + std::to_wstring(frames - 1), kDim, draw::kMiddle);
         y += l.rowH;
-        sdlx::check(c, {l.x0 + l.labelW, y, colRight, y + l.rowH}, tr(L"Change all frames"), g.all, [] { g.all = !g.all, gSdlDataForm.invalidate(); }, tr(L"The point moves as far in each frame"));
+        sdlx::check(c, {l.x0 + l.labelW, y, colRight, y + l.rowH}, tr(L"Change all frames"), g.all, [] { g.all = !g.all, gSdlDataForm.invalidate(); }, tr(L"Move the point in all frames"));
         y += l.rowH + scale(4);
 
         // The picture: large enough for each point of the file.
@@ -191,7 +191,7 @@ int sdlPaintOverlays(draw::Canvas& c, int y, int colRight, int labelW) {
             sdlx::iconButton(c, {row.right - ib, ty + (l.rowH - ib) / 2, row.right, ty + (l.rowH - ib) / 2 + ib}, off ? UiIcon::ShowOff : UiIcon::Show, [k, off] {
                 sdlDataCommitEdit(), g.point = k;
                 off ? move(k, 0, 0) : move(k, kOverlayOff.first, kOverlayOff.second);
-            }, off ? tr(L"Use this point") : tr(L"Do not use this point"));
+            }, off ? tr(L"Enable this point") : tr(L"Disable this point"));
         }
         y = std::max(box.bottom, ty) + scale(4);
     }
@@ -200,7 +200,7 @@ int sdlPaintOverlays(draw::Canvas& c, int y, int colRight, int labelW) {
             sdlDataCommitEdit();
             std::string error;
             done(dataOverlayReset(name, error), error);
-        }, tr(L"Reset to the game's positions"));
+        }, tr(L"Reset to the game positions"));
         y += l.rowH;
     }
     return y + scale(14);

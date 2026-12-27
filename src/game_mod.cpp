@@ -421,7 +421,7 @@ bool GameMod::removeMap(const fs::path& map, std::string& error) const {
 
 bool GameMod::exportTo(const fs::path& to, ExportReport& report, std::string& error) const {
     report = {};
-    if (isInside(to, folder_)) return error = "select a folder that is not in the mod's own folder", false;
+    if (isInside(to, folder_)) return error = "select a folder outside the mod folder", false;
     if (!emptyOrNew(to, error)) return false;
     // The list first: an error in the walk stops the export before it writes a file.
     std::vector<fs::path> files;
@@ -463,7 +463,7 @@ bool GameMod::canStart(std::string& why) const {
 
 bool GameMod::pack(const fs::path& loader, const fs::path& program, std::string& error, const std::function<void(const std::string&)>& onLine) const {
     if (!canStart(error)) return false;
-    if (isInside(program, folder_)) return error = "select a folder that is not in the mod's own folder", false;
+    if (isInside(program, folder_)) return error = "select a folder outside the mod folder", false;
     std::error_code ec;
     const auto stamp = std::chrono::system_clock::now().time_since_epoch().count();
     const fs::path temp = fs::temp_directory_path(ec) / ("stardraft-mod-" + std::to_string(static_cast<long long>(stamp)));

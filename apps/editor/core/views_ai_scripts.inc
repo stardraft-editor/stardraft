@@ -165,20 +165,20 @@ inline bool aiSaveMod(const stardraft::GameMod& mod, std::string& err) {
     fs::create_directories(blocks.parent_path(), ec);
     if (!fs::exists(blocks, ec) && !gAi.proj.scripts.empty()) {  // (the first script: what the mod had is kept)
         aiReadModBase(mod);  // (as it is now: another program can have written it)
-        if (fs::exists(out, ec) && !fs::exists(base, ec) && (!mp::readText(out, own) || !mp::writeText(base, own, err))) return err = "Could not keep the mod's own aiscript.bin", false;
+        if (fs::exists(out, ec) && !fs::exists(base, ec) && (!mp::readText(out, own) || !mp::writeText(base, own, err))) return err = "Could not keep the mod aiscript.bin", false;
     } else if (fs::exists(out, ec)) {  // (another program wrote it since: a copy of that file stays)
-        if (!mp::readText(out, own)) return err = "Could not read the mod's aiscript.bin", false;
+        if (!mp::readText(out, own)) return err = "Could not read the mod aiscript.bin", false;
         if (own != gAi.builtFile) {
             fs::path copy;
             for (int k = 1; copy.empty() || fs::exists(copy, ec); ++k) copy = blocks.parent_path() / ("aiscript-changed-" + std::to_string(k) + ".bin");
             if (!mp::writeText(copy, own, err)) return false;
-            changed = "Another program changed the mod's aiscript.bin. Its file is now .stardraft/" + copy.filename().string();
+            changed = "Another program changed the mod aiscript.bin. That version is now .stardraft/" + copy.filename().string();
         }
     }
     if (gAi.proj.scripts.empty()) {
         if (!fs::exists(blocks, ec)) return true;
         if (fs::exists(base, ec)) {
-            if (!mp::readText(base, own)) return err = "Could not read the mod's own aiscript.bin", false;
+            if (!mp::readText(base, own)) return err = "Could not read the mod aiscript.bin", false;
             if (!mp::writeText(out, own, err)) return false;
             gAi.builtFile = own;
             fs::remove(blocks, ec);
@@ -191,7 +191,7 @@ inline bool aiSaveMod(const stardraft::GameMod& mod, std::string& err) {
     }
     if (!gAi.proj.save(blocks, err)) return err = "Could not save the scripts: " + err, false;
     stardraft::Bytes code;
-    if (!ai::buildProject(gAi.proj, gAi.game, code, err)) return err = "The scripts have a problem, so the mod's aiscript.bin stays as it was: " + err, false;
+    if (!ai::buildProject(gAi.proj, gAi.game, code, err)) return err = "Could not save the mod aiscript.bin: " + err, false;
     fs::create_directories(out.parent_path(), ec);
     if (const std::string text(code.begin(), code.end()); mp::writeText(out, text, err)) gAi.builtFile = text;
     else return false;
@@ -330,7 +330,7 @@ inline std::wstring aiValueText(const ai::ParamInfo& p, uint32_t v) {
             if (v == id) return words;
         return aiUnitName(v);
     case ai::Param::Place:
-        if (v == ai::kPlaceOfScript) return L"the script's location";
+        if (v == ai::kPlaceOfScript) return L"script location";
         if ((v & 0xFFFF) == 0xFFFF) return v >> 16 == 63 ? L"Anywhere" : L"location " + std::to_wstring((v >> 16) + 1);
         return L"(" + std::to_wstring(v & 0xFFFF) + L", " + std::to_wstring(v >> 16) + L")";
     case ai::Param::Choice:
@@ -644,16 +644,16 @@ private:
             return;
         }
         case ai::Param::Place: {
-            std::vector<ListPickItem> items{{L"the script's location", L"", std::to_string(ai::kPlaceOfScript)}, {L"Anywhere", L"", std::to_string(ai::placeOfLocation(63))}, {L"A point\x2026", L"", "p"}};
+            std::vector<ListPickItem> items{{L"script location", L"", std::to_string(ai::kPlaceOfScript)}, {L"Anywhere", L"", std::to_string(ai::placeOfLocation(63))}, {L"Map point\x2026", L"", "p"}};
             for (uint32_t k = 0; k < 255; ++k)
-                if (k != 63) items.push_back({L"location " + std::to_wstring(k + 1), L"Locations of the map", std::to_string(ai::placeOfLocation(k))});
+                if (k != 63) items.push_back({L"location " + std::to_wstring(k + 1), L"Map locations", std::to_string(ai::placeOfLocation(k))});
             if (!pick(L"Place", std::move(items), std::to_string(now), chip, picked)) return;
             if (picked != "p") return set(uint32_t(std::strtoul(picked.c_str(), nullptr, 10)));
             std::string text;
-            if (!type(L"A point of the map: x, y", (now & 0xFFFF) >= 0xFFFE ? "" : std::to_string(now & 0xFFFF) + ", " + std::to_string(now >> 16), chip, text, L"In pixels: 32 for each tile")) return;
+            if (!type(L"Map point: x, y", (now & 0xFFFF) >= 0xFFFE ? "" : std::to_string(now & 0xFFFF) + ", " + std::to_string(now >> 16), chip, text, L"32 pixels per tile")) return;
             unsigned px = 0, py = 0;
             char rest = 0;
-            if (std::sscanf(text.c_str(), " %u , %u %c", &px, &py, &rest) != 2 || px > 8192 || py > 8192) return setMessage(L"Type two numbers from 0 to 8192, such as 512, 1024");
+            if (std::sscanf(text.c_str(), " %u , %u %c", &px, &py, &rest) != 2 || px > 8192 || py > 8192) return setMessage(L"Enter two numbers from 0 to 8192, such as 512, 1024");
             set(px | py << 16);
             return;
         }
@@ -662,7 +662,7 @@ private:
             bool typed = false;
             std::vector<ListPickItem> items;
             for (const auto& [v, words] : ai::choices(pi, &typed)) items.push_back({widen(words), L"", std::to_string(v)});
-            if (typed) items.push_back({L"Another number\x2026", L"", "n"});
+            if (typed) items.push_back({L"Custom number\x2026", L"", "n"});
             if (!pick(what, std::move(items), std::to_string(now), chip, picked)) return;
             if (picked != "n") return set(uint32_t(std::atoi(picked.c_str())));
             typeNumber(what, now, pi.type == ai::Param::Choice ? 0xFFu : 0xFFFFu, chip, set);
@@ -1249,7 +1249,7 @@ private:
             word(tr(L"ID"));
             chip(widen(d->id), [this](draw::Rect r) {
                 std::string id;
-                if (ai::Doc* dd = doc(); dd && type(L"Script ID", dd->id, r, id, gAi.map ? L"4 letters or digits. run_aiscript in a trigger Comment runs the script by it. A game script's ID is allowed: the game's script stays." : L"4 letters or digits. Run AI script runs the script by it. With a game script's ID, this script replaces that script."))
+                if (ai::Doc* dd = doc(); dd && type(L"Script ID", dd->id, r, id, gAi.map ? L"4 letters or digits. run_aiscript in a trigger Comment runs the script by it. A game script's ID is allowed: the game's script stays." : L"4 letters or digits. A game script ID replaces that game script."))
                     aiEdit(L"Set the ID", [&](ai::Project& p) { p.scripts[size_t(gAi.sel)].id = id; });
                 invalidate();
             }, tr(L"The 4-letter ID that Run AI script uses"), badId);
@@ -1476,7 +1476,7 @@ private:
                 if (pi.type == ai::Param::Block) {
                     const int k = blockK++;
                     if (const ai::CommandInfo* ci = ai::command(n.op); n.kind == ai::Node::Kind::Command && ci && !ai::usesBlock(*ci, n.args)) {  // (aise: "set to", "wait until")
-                        put(tr(L"then go on"), false, nullptr, false, L"");
+                        put(tr(L"then continue"), false, nullptr, false, L"");
                         continue;
                     }
                     const std::string l = k < int(n.labels.size()) ? n.labels[size_t(k)] : std::string();
@@ -1585,7 +1585,7 @@ private:
         ai::Node* n = d && sel_.index >= 0 ? nodeIn(*d, sel_.list, sel_.index) : nullptr;
         const int x = r.left + scale(24);
         if (!n) {
-            c.text({x, r.top + scale(10), r.right - scale(12), r.top + scale(34)}, gAi.mod ? tr(L"Select a block to see what it does") : gAi.map ? tr(L"Select a block to see what it does. Save puts the scripts into the map.") : tr(L"Select a block to see what it does. Build puts the scripts into the map."), kDim,
+            c.text({x, r.top + scale(10), r.right - scale(12), r.top + scale(34)}, gAi.mod ? tr(L"Select a block to see its description") : gAi.map ? tr(L"Select a block to see what it does. Save puts the scripts into the map.") : tr(L"Select a block to see what it does. Build puts the scripts into the map."), kDim,
                    draw::kLeft | draw::kMiddle);
             return;
         }

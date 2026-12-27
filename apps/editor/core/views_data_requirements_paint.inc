@@ -98,7 +98,7 @@ int paintRequirementList(RequirementsPaintHost& h, const RequirementLayout& l, i
         const Way ways[] = {
             {L"Default", L"The game's list"},
             {L"Always", L"Nothing is needed: an empty list"},
-            {L"Disabled", h.reqs().mod() ? L"No list: the entry cannot be used" : L"No list: the entry's offset is 0, as EUD Editor's \"Do not use\". Not checked in the game yet."},
+            {L"Disabled", h.reqs().mod() ? L"No list: disabled entry" : L"No list: the entry's offset is 0, as EUD Editor's \"Do not use\". Not checked in the game yet."},
             {L"Custom", L"Your own steps. Change a step below, or click here to start from the game's list."},
         };
         int x = l.x0 + l.labelW;

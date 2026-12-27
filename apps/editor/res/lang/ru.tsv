@@ -6023,33 +6023,33 @@ Could not open the mod	Не удалось открыть мод
 The mod is already open	Мод уже открыт
 Opened the mod 	Открыт мод: 
 Open tab: mod	Открытая вкладка: мод
-Select an empty folder for the mod	Выберите пустую папку для мода
+Select empty mod folder	Выберите пустую папку для мода
 Could not create the mod	Не удалось создать мод
 Could not export the mod	Не удалось экспортировать мод
 Exported the mod to 	Мод экспортирован в 
 Export mod	Экспортировать мод
-Select the mod's folder	Выберите папку мода
-Select a folder for the exported mod	Выберите папку для экспортированного мода
+Select mod folder	Выберите папку мода
+Select export folder	Выберите папку для экспорта
 Could not save the mod	Не удалось сохранить мод
 &Start mod	&Запустить мод
-&Make program…	&Создать программу…
+&Build program…	&Собрать программу…
 &Download Samase…	&Скачать Samase…
 &Duplicate as new entry	&Дублировать как новую запись
 Added entry 	Добавлена запись 
 Could not add the entry	Не удалось добавить запись
 Extra entry	Дополнительная запись
 Reserved	Зарезервировано
-Samase starts and packs mods. It is a program by Neive and not a part of StarDraft 2.\r\n\r\nDownload samase64.exe (about 3 MB) from 	Samase запускает и упаковывает моды. Это программа Neive, она не является частью StarDraft 2.\r\n\r\nСкачать samase64.exe (около 3 МБ) с 
+Samase starts and packs mods. Samase is a separate program by Neive.\r\n\r\nDownload samase64.exe (about 3 MB) from 	Samase запускает и упаковывает моды. Это программа Neive, она не является частью StarDraft 2.\r\n\r\nСкачать samase64.exe (около 3 МБ) с 
 Download Samase	Скачать Samase
 Downloading Samase…	Скачивание Samase…
 Downloaded Samase	Samase скачан
 Could not download Samase	Не удалось скачать Samase
 Starting the mod…	Запуск мода…
 Could not start the mod	Не удалось запустить мод
-Making the program…	Создание программы…
-Could not make the program	Не удалось создать программу
-Made the program 	Создана программа 
-Make program	Создать программу
+Building the program…	Создание программы…
+Could not build the program	Не удалось создать программу
+Built the program 	Создана программа 
+Build program	Создать программу
 Program (*.exe)	Программа (*.exe)
 Extended	Расширенные
 Wireframe mode	Режим каркаса
@@ -6076,24 +6076,24 @@ Other rank text 1	Другой текст звания 1
 Other rank text 2	Другой текст звания 2
 Hide kills	Скрыть убийства
 Can rally	Может задать точку сбора
-Does not keep an AI town	Не сохраняет город ИИ
+No AI town	Без города ИИ
 AI town unit	Юнит города ИИ
-No AI town region in campaigns	Нет области города ИИ в кампаниях
-AI joins its region	ИИ присоединяет к её области
+No campaign AI region	Без региона ИИ в кампаниях
+Join AI region	Войти в регион ИИ
 Burrow when idle	Закапываться в покое
 Siege mode when idle	Осадный режим в покое
 Defend nearby units	Защищать ближайших юнитов
 Build in any town	Строить в любом городе
-Place as a bunker	Размещать как бункер
-Place as a turret	Размещать как турель
-Place as a second town hall	Размещать как второй центр
+Bunker placement	Размещение как бункер
+Turret placement	Размещение как турель
+Extra town hall placement	Размещение как второй центр
 New town region	Новая область города
 Small placement area	Малая область размещения
 Choke defense	Защита прохода
-1 tile of space	1 клетка отступа
-2 tiles of space	2 клетки отступа
-Spread from the same type	Отдалять от того же типа
-Spread from all types	Отдалять от всех типов
+1 tile spacing	1 клетка отступа
+2 tile spacing	2 клетки отступа
+Same type spread	Отдалять от того же типа
+All types spread	Отдалять от всех типов
 No town center mask	Без маски центра города
 Near unpowered buildings	Рядом со зданиями без энергии
 Bunker chokes	Проходы с бункерами
@@ -6102,77 +6102,77 @@ Unsafe areas	Опасные области
 No extra space	Без отступа
 Near resource buildings	Рядом с ресурсными зданиями
 Near resources	Рядом с ресурсами
-Check the spread	Проверять отдаление
+Spread check	Проверять отдаление
 Prefer unpowered areas	Предпочитать области без энергии
-New entries need all .dat files of the mod in Samase's extended format. You cannot undo this change.	Для новых записей все файлы .dat мода должны быть в расширенном формате Samase. Это изменение нельзя отменить.
+New entries need all mod .dat files in the Samase extended format. You cannot undo this change.	Для новых записей все файлы .dat мода должны быть в расширенном формате Samase. Это изменение нельзя отменить.
 Change the .dat files?	Изменить файлы .dat?
 Change files	Изменить файлы
 Neive, for Samase and Tatti 3, which make the game mods possible	Neive — за Samase и Tatti 3, благодаря которым возможны моды игры
 Neive	Neive
-400 is 200 supply	400 — это 200 припасов
-A point of the map: x, y	Точка карты: x, y
-A point…	Точка…
-Another number…	Другое число…
+400 (200 supply)	400 (200 припасов)
+Map point: x, y	Точка карты: x, y
+Map point…	Точка карты…
+Custom number…	Своё число…
 Could not add the plugin	Не удалось добавить плагин
 Could not remove the plugin	Не удалось убрать плагин
 Could not change the map	Не удалось изменить карту
 Could not save the settings	Не удалось сохранить настройки
-Edit the settings as text	Изменить настройки как текст
-Empty: the default. Form: 	Пусто: по умолчанию. Вид: 
-In pixels: 32 for each tile	В пикселях: 32 на клетку
-Locations of the map	Области карты
+Edit settings as text	Изменить настройки как текст
+Format: 	Формат: 
+32 pixels per tile	32 пикселя на клетку
+Map locations	Локации карты
 Maps (*.scx;*.scm)	Карты (*.scx;*.scm)
-Maps can have their own .dat files	У карт могут быть свои файлы .dat
+Map .dat files	Файлы .dat карт
 Mod	Мод
 More players	Другие игроки
 Open iscript.txt	Открыть iscript.txt
-Put .dat files in a map	Поместить файлы .dat в карту
-Put .dat files in a map…	Поместить файлы .dat в карту…
-Put the .dat files in the map: 	Файлы .dat помещены в карту: 
+Add .dat files to map	Поместить файлы .dat в карту
+Add .dat files to map…	Поместить файлы .dat в карту…
+Added .dat files to the map: 	Файлы .dat помещены в карту: 
 Search orders	Поиск приказов
-Select a block to see what it does	Выберите блок, чтобы узнать, что он делает
+Select a block to see its description	Выберите блок, чтобы увидеть описание
 Settings	Настройки
 Supply	Припасы
 Zerg maximum	Максимум зергов
 Terran maximum	Максимум терранов
 Protoss maximum	Максимум протоссов
-The game can stop at the start	Игра может остановиться при запуске
-Type two numbers from 0 to 8192, such as 512, 1024	Введите два числа от 0 до 8192, например 512, 1024
-Units with a time to live	Юниты с временем жизни
+Mod problems	Проблемы мода
+Enter two numbers from 0 to 8192, such as 512, 1024	Введите два числа от 0 до 8192, например 512, 1024
+Timed units	Временные юниты
 a number	число
 unit: time, unit: time	юнит: время, юнит: время
 unit, unit	юнит, юнит
-the Mod page: its plugins and their settings	страница мода: плагины и их настройки
-Return cargo works for each worker	Возврат груза работает для каждого рабочего
-Zerg buildings can train units	Здания зергов могут обучать юнитов
+the Mod page: maps and plugins	страница «Мод»: карты и плагины
+Return cargo for all workers	Возврат груза работает для каждого рабочего
+Unit training in Zerg buildings	Здания зергов могут обучать юнитов
 Rally point	Точка сбора
-Units with a rally point	Юниты с точкой сбора
-Orders at a rally point	Приказы у точки сбора
-Tooltips show half supply	Подсказки показывают половину припаса
-Tooltips from stat_txt.tbl	Подсказки из stat_txt.tbl
+Rally point units	Юниты с точкой сбора
+Rally point orders	Приказы у точки сбора
+Half supply in tooltips	Подсказки показывают половину припаса
+stat_txt.tbl tooltips	Подсказки из stat_txt.tbl
 Color, enabled	Цвет, доступна
 Color, disabled	Цвет, недоступна
 Color, active	Цвет, активна
 Color, in use	Цвет, используется
 Lighting	Освещение
-Color at the start	Цвет в начале
-Color at the end	Цвет в конце
-Frames of a cycle	Кадров в цикле
+Start color	Цвет в начале
+End color	Цвет в конце
+Cycle frames	Кадров в цикле
 Always Brood War	Всегда Brood War
-Keep the game's shaders	Оставить шейдеры игры
+Keep game shaders	Оставить шейдеры игры
 AI script commands (aise)	Команды скриптов ИИ (aise)
 Settings and map .dat files (mtl)	Настройки и файлы .dat карт (mtl)
-Iscript as text (aice)	Iscript как текст (aice)
+IScript as text (aice)	Iscript как текст (aice)
 No room for %zu game scripts	Нет места для скриптов игры: %zu
 New ma&p	Новая &карта
 Open map with mod…	Открыть карту с модом…
 Open map with mod	Открыть карту с модом
-&Map with a mod…	Карта с &модом…
+&Map with mod…	Карта с &модом…
 Mod &lighting	&Освещение мода
-The mod's lighting shows	Освещение мода показано
-The mod's lighting is hidden	Освещение мода скрыто
+Showed the mod lighting	Освещение мода показано
+Hid the mod lighting	Освещение мода скрыто
  with the mod 	 с модом 
- without its mod (see the log)	 без её мода (см. журнал)
+ without its mod	 без мода
 A map with a mod cannot be shared	Картой с модом нельзя поделиться
 Mod 	Мод 
 Edit m&od lighting	Изменить освещение м&ода
@@ -6181,20 +6181,19 @@ First color	Первый цвет
 Second color	Второй цвет
 Change over time	Менять со временем
 New map	Новая карта
-Remove from the list	Убрать из списка
 Start the game with this map	Запустить игру с этой картой
-Go to the open map	Перейти к открытой карте
+Go to open map	Перейти к открытой карте
 Could not change the list	Не удалось изменить список
 &Go to mod	&Перейти к моду
 Could not change the .dat files	Не удалось изменить файлы .dat
-Buttons and requirements need all .dat files of the mod in Samase's extended format. You cannot undo this change.	Для кнопок и требований все файлы .dat мода должны быть в расширенном формате Samase. Это изменение нельзя отменить.
-The buttons of this mod are in a file that StarDraft 2 cannot read: 	Кнопки этого мода находятся в файле, который StarDraft 2 не может прочитать: 
+Buttons and requirements need all mod .dat files in the Samase extended format. You cannot undo this change.	Для кнопок и требований все файлы .dat мода должны быть в расширенном формате Samase. Это изменение нельзя отменить.
+Could not read the mod buttons: 	Не удалось прочитать кнопки мода: 
 A button set can have 255 buttons	В наборе может быть 255 кнопок
 Layer	Слой
 Frame	Кадр
 Loading…	Загрузка…
-The mod's	Из мода
-The game's	Из игры
+Mod file	Файл мода
+Game file	Файл игры
 Export	Экспорт
 Colors	Цвета
 Bright parts	Яркие части
@@ -6212,27 +6211,27 @@ Changing	Изменение
 Imported pictures: 	Импортировано изображений: 
 Imported frames: 	Импортировано кадров: 
 Exported pictures: 	Экспортировано изображений: 
-Copied from HD	Скопировано из HD
-The game's graphics again	Снова графика игры
-The previous version again	Снова предыдущая версия
-The graphics did not change: 	Графика не изменена: 
+Copied the graphics from HD	Скопировано из HD
+Reset the graphics	Графика сброшена
+Restored the previous version	Предыдущая версия восстановлена
+Could not change the graphics: 	Не удалось изменить графику: 
 PNG pictures…	Изображения PNG…
-A folder with pictures such as diffuse_000.png. The other pictures of the image stay.	Папка с изображениями, например diffuse_000.png. Остальные изображения сохраняются.
+Import a folder of pictures, such as diffuse_000.png	Импорт папки с изображениями, например diffuse_000.png
 GRP file…	Файл GRP…
-Select the folder with the pictures	Выберите папку с изображениями
+Select picture folder	Выберите папку с изображениями
 Select the folder for the pictures	Выберите папку для изображений
 Select GRP file	Выберите файл GRP
-Each frame of each layer as a PNG picture, in a new folder	Каждый кадр каждого слоя как изображение PNG в новой папке
+Export each frame as a PNG picture	Экспорт каждого кадра в PNG
 Copy from HD	Скопировать из HD
-The mod's HD graphics in this size	HD-графика мода в этом размере
-Reset to the game's graphics	Вернуть графику игры
+Resize the HD graphics to this size	Масштабировать HD-графику до этого размера
+Reset to the game graphics	Вернуть графику игры
 Previous version	Предыдущая версия
-The mod's graphics before the last change	Графика мода до последнего изменения
-The icon did not change: 	Значок не изменён: 
+Restore the graphics before the last change	Вернуть графику до последнего изменения
+Could not change the icon: 	Не удалось изменить значок: 
 Export icon	Экспорт значка
-Select the picture of the icon	Выберите изображение значка
+Select icon picture	Выберите изображение значка
 Replace icon…	Заменить значок…
-Each button and entry with this icon changes	Изменятся все кнопки и записи с этим значком
+Change this icon in all buttons and entries	Изменить этот значок во всех кнопках и записях
 New icon…	Новый значок…
 New icon	Новый значок
 Export icon…	Экспорт значка…
@@ -6242,47 +6241,47 @@ Edit IScript	Изменить IScript
 Edit script	Изменить скрипт
 Edit IScript…	Изменить IScript…
 Copy to new IScript	Копировать в новый IScript
-This image gets an IScript of its own	Это изображение получит собственный IScript
+Give this image a separate IScript	Это изображение получит собственный IScript
 Reset IScript	Сбросить IScript
-Reset to the game's IScript	Вернуть IScript игры
+Reset to the game IScript	Вернуть IScript игры
 Script	Скрипт
 Images with this IScript: 	Изображений с этим IScript: 
-The IScript is changed	IScript изменён
-The IScript did not change: 	IScript не изменён: 
-The image has the new IScript 	У изображения новый IScript 
-The game's IScript again	Снова IScript игры
-There is no room for a new IScript	Нет места для нового IScript
-The image cannot have a new IScript	Изображению нельзя назначить новый IScript
-The IScripts of this mod cannot be changed: 	Нельзя изменить IScript этого мода: 
+Changed the IScript	IScript изменён
+Could not change the IScript: 	Не удалось изменить IScript: 
+Added IScript 	Добавлен IScript 
+Restored the game IScript	IScript сброшен
+Could not add an IScript	Не удалось добавить IScript
+Could not change the image IScript	Не удалось изменить IScript изображения
+Could not read the mod IScripts: 	Не удалось прочитать IScript мода: 
 Open IScript	Открыть IScript
 Time and order	Время и порядок
 Attack	Атака
 Add images and sprites	Добавить изображения и спрайты
 Hide image	Скрыть изображение
-Show image again	Снова показать изображение
+Show image	Показать изображение
 End and remove image	Завершить и убрать изображение
-This step can only change as text	Этот шаг можно изменить только как текст
+Edit this step as text	Измените этот шаг в виде текста
 Animations	Анимации
 Labels	Метки
 Steps	Шаги
-At the end	В конце
+Last step	Последний шаг
 Add sound	Добавить звук
-Change what happens at the end	Изменить, что происходит в конце
+Change the last step	Изменить последний шаг
 Edit step	Изменить шаг
 Duplicate step	Дублировать шаг
-Drag to go to a tick. Drag the edge of a block to change its wait.	Перетащите, чтобы перейти к тику. Перетащите край блока, чтобы изменить ожидание.
-Drag to change the wait	Перетащите, чтобы изменить ожидание
-Show this frame in the selected step	Показать этот кадр в выбранном шаге
+Animation timeline	Шкала времени анимации
+Change the wait	Изменить ожидание
+Use this frame in the selected step	Показать этот кадр в выбранном шаге
 Add a step with this frame	Добавить шаг с этим кадром
 Add to IScript	Добавить в IScript
 Animation	Анимация
-There is no IScript with this number	Нет IScript с этим номером
+Could not find the IScript	IScript не найден
 Frames	Кадры
 Play with image	Проигрывать с изображением
 Remove animation from IScript	Удалить анимацию из IScript
-Make own copy	Создать свою копию
+Make separate copy	Создать свою копию
 Shared with: 	Общее с: 
-This animation gets steps of its own	Эта анимация получит собственные шаги
+Give this animation separate steps	Эта анимация получит собственные шаги
 Show frame	Показать кадр
 Show frame + tileset	Показать кадр + тайлсет
 Wait random time	Ждать случайное время
@@ -6290,26 +6289,26 @@ Set X offset	Задать смещение X
 Set Y offset	Задать смещение Y
 Set offset	Задать смещение
 Mirror image	Отразить изображение
-Use frame of main image	Взять кадр главного изображения
+Use main image frame	Взять кадр главного изображения
 Show engine frame	Показать кадр двигателя
 Show engine frame set	Показать набор двигателя
 Show warp-in frame	Показать кадр телепортации
 Go to	Перейти к
 If chance (of 255)	Если шанс (из 255)
-Run and come back	Выполнить и вернуться
+Run and return	Выполнить и вернуться
 Wait for next order	Ждать следующего приказа
-Start of part that orders cannot stop	Начало части, которую приказы не прерывают
-End of part that orders cannot stop	Конец части, которую приказы не прерывают
-Send signal to order	Послать сигнал приказу
-Clear signal of order	Снять сигнал приказа
-If target is in range	Если цель в радиусе
+Block order changes	Запретить смену приказа
+Allow order changes	Разрешить смену приказа
+Send order signal	Послать сигнал приказу
+Clear order signal	Снять сигнал приказа
+If target in range	Если цель в радиусе
 If target direction	Если направление на цель
 If direction	Если направление
-If building is in the air	Если здание в воздухе
-If powerup is carried	Если бонус несут
+If building in air	Если здание в воздухе
+If carrying powerup	Если бонус несут
 Play random sound	Воспроизвести случайный звук
 Play sound from range	Воспроизвести звук из диапазона
-Attack with weapon for target	Атаковать оружием для цели
+Attack with target weapon	Атаковать оружием для цели
 Attack with weapon type	Атаковать типом оружия
 Melee attack with sound	Ближняя атака со звуком
 Fire weapon	Выстрелить из оружия
@@ -6340,31 +6339,32 @@ Turn left	Повернуть влево
 Turn right or left	Повернуть вправо или влево
 Turn right without target	Повернуть вправо без цели
 Set start direction	Задать начальное направление
-Goes on	Продолжается
 Remove sound	Удалить звук
 ticks	тиков
 Search IScript	Поиск в IScript
 Could not change the file	Не удалось изменить файл
-Select the file for 	Выберите файл для 
+Select file for 	Выберите файл для 
 Replacing	Замена
 Extract file	Извлечь файл
 Could not save the file	Не удалось сохранить файл
 Search files	Поиск файлов
 In mod	В моде
 No files	Нет файлов
-The file goes into the mod. The game's file does not change.	Файл попадёт в мод. Файл игры не изменится.
+Replace the file in the mod	Заменить файл в моде
 Removed from the mod: 	Удалено из мода: 
-Reset to the game's file	Вернуть файл игры
+Reset to the game file	Вернуть файл игры
 Remove file from mod	Удалить файл из мода
-The mod's file before the last change	Файл мода до последнего изменения
-The positions did not change: 	Положения не изменились: 
+Restore the file before the last change	Вернуть файл до последнего изменения
+Could not change the positions: 	Не удалось изменить положения: 
 Enter a number from -128 to 127	Введите число от -128 до 127
 Overlay positions	Положения наложений
  images	 изобр.
-A change shows on each image with this file	Изменение видно на каждом изображении с этим файлом
+All images with this file share the positions	Все изображения с этим файлом используют общие положения
 Change all frames	Изменять все кадры
-The point moves as far in each frame	Точка сдвигается одинаково в каждом кадре
-Use this point	Использовать эту точку
-Do not use this point	Не использовать эту точку
-Reset to the game's positions	Вернуть положения игры
-the Files page: the files of the game and the mod	страница «Файлы»: файлы игры и мода
+Move the point in all frames	Перемещать точку во всех кадрах
+Enable this point	Включить эту точку
+Disable this point	Отключить эту точку
+Reset to the game positions	Вернуть положения игры
+the Files page: game and mod files	страница «Файлы»: файлы игры и мода
+tick	тик
+Source	Источник

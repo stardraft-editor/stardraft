@@ -72,7 +72,7 @@ void openProjectDialogSdl() {
 // File > Mod (stardraft/game_mod.h): a mod's folder, new or there already, opens in a tab; Export writes a copy of it in
 // a new folder with the mod's name, in the folder that the user selects.
 void newGameModSdl() {
-    const std::wstring dir = shellPickFolder(shellTr(L"Select an empty folder for the mod"));
+    const std::wstring dir = shellPickFolder(shellTr(L"Select empty mod folder"));
     if (dir.empty()) return;
     stardraft::GameMod mod;
     std::string err;
@@ -111,7 +111,7 @@ bool modPutDatIn(const fs::path& map, std::string& err) {
     const stardraft::GameMod* mod = activeGameMod();
     if (!mod) return false;
     const auto files = mp::mapDatFiles(*mod);
-    if (files.empty()) return err = "The mod has no .dat file that a map can have", false;
+    if (files.empty()) return err = "The mod has no .dat files for a map", false;
     for (const auto& d : gDocs)
         if (d.ed && samePath(d.ed->path(), map)) return err = "The map is open in a tab. Close it first.", false;
     stardraft::Editor ed(gState.data);
@@ -126,13 +126,13 @@ bool modPutDatIn(const fs::path& map, std::string& err) {
     if (!ed.save(map, err)) return false;
     modPageRefresh();
     const auto on = mp::value(gModPage.ini, "map", "enable_map_dat_files");
-    if (!on || (*on != "true" && *on != "1")) modPageEdit(shellTr(L"Maps can have their own .dat files"), mp::withValue(gModPage.ini, "map", "enable_map_dat_files", "true"));
-    setMessage(shellTr(L"Put the .dat files in the map: ") + std::to_wstring(files.size()));
+    if (!on || (*on != "true" && *on != "1")) modPageEdit(shellTr(L"Map .dat files"), mp::withValue(gModPage.ini, "map", "enable_map_dat_files", "true"));
+    setMessage(shellTr(L"Added .dat files to the map: ") + std::to_wstring(files.size()));
     return true;
 }
 void modPutDatInMap() {
     ShellFilePick d;
-    d.title = shellTr(L"Put .dat files in a map");
+    d.title = shellTr(L"Add .dat files to map");
     d.filters = {{shellTr(L"Maps (*.scx;*.scm)"), L"*.scx;*.scm"}};
     const fs::path map = shellPickFile(d);
     std::string err;
@@ -151,7 +151,7 @@ bool modPluginsReady(const std::wstring& button) {
     if (list.empty()) return true;
     std::wstring text;
     for (size_t k = 0; k < list.size() && k < 8; ++k) text += widen(list[k]) + L"\r\n";
-    return shellAskYesNo(text, shellTr(L"The game can stop at the start"), button, shellTr(L"Cancel"));
+    return shellAskYesNo(text, shellTr(L"Mod problems"), button, shellTr(L"Cancel"));
 }
 
 // File > Mod > Start mod, Make program and Download Samase (stardraft/mod_loader.h). The loader runs on a thread, its
@@ -181,7 +181,7 @@ void modLoaderLog(const std::string& line) {
 }
 void modLoaderDownload(std::function<void()> then) {
     if (gSelfTest || gSettingsOff) return setMessage(L"Samase: no download in a test run");
-    if (!shellAskYesNo(shellTr(L"Samase starts and packs mods. It is a program by Neive and not a part of StarDraft 2.\r\n\r\nDownload samase64.exe (about 3 MB) from ") +
+    if (!shellAskYesNo(shellTr(L"Samase starts and packs mods. Samase is a separate program by Neive.\r\n\r\nDownload samase64.exe (about 3 MB) from ") +
                            widen(stardraft::mod_loader::kSource) + L"?",
                        shellTr(L"Download Samase"), shellTr(L"Download"), shellTr(L"Cancel")))
         return;
@@ -236,19 +236,19 @@ void packGameMod(const fs::path& program) {
     const stardraft::GameMod* mod = activeGameMod();
     const fs::path loader = stardraft::mod_loader::find();
     if (!mod || loader.empty()) return;
-    setMessage(shellTr(L"Making the program\x2026"));
-    modLoaderRun([copy = *mod, loader, program](std::string& err) { return copy.pack(loader, program, err, modLoaderLog); }, shellTr(L"Could not make the program"),
-                 [program] { setMessage(shellTr(L"Made the program ") + program.wstring()); });
+    setMessage(shellTr(L"Building the program\x2026"));
+    modLoaderRun([copy = *mod, loader, program](std::string& err) { return copy.pack(loader, program, err, modLoaderLog); }, shellTr(L"Could not build the program"),
+                 [program] { setMessage(shellTr(L"Built the program ") + program.wstring()); });
 }
 void packGameModSdl() {
     const stardraft::GameMod* mod = activeGameMod();
     if (!mod) return;
-    if (std::string why; !mod->canStart(why)) return shellErrorBox(widen(why), shellTr(L"Could not make the program"));
+    if (std::string why; !mod->canStart(why)) return shellErrorBox(widen(why), shellTr(L"Could not build the program"));
     if (stardraft::mod_loader::find().empty()) return modLoaderDownload(packGameModSdl);
-    if (!modPluginsReady(shellTr(L"Make program"))) return;
+    if (!modPluginsReady(shellTr(L"Build program"))) return;
     ShellFilePick d;
     d.filters = {{shellTr(L"Program (*.exe)"), L"*.exe"}};
-    d.title = shellTr(L"Make program");
+    d.title = shellTr(L"Build program");
     d.initialDir = mod->folder().parent_path(), d.fileName = mod->folder().filename().wstring() + L".exe";
     d.defaultExtension = L"exe", d.save = true;
     if (const fs::path to = shellPickFile(d); !to.empty()) packGameMod(to);
@@ -264,7 +264,7 @@ void openMapWithModSdl() {
     if (const fs::path map = mod.empty() ? fs::path() : shellPickFile(d); !map.empty()) openMapWithMod(map, mod);
 }
 void reopenWithModSdl() {
-    const std::wstring dir = shellPickFolder(shellTr(L"Select the mod's folder"));
+    const std::wstring dir = shellPickFolder(shellTr(L"Select mod folder"));
     if (dir.empty()) return;
     stardraft::GameMod mod;
     std::string err;
@@ -278,11 +278,11 @@ bool sdlProjectCommand(int id) {
     case ID_PROJ_OPEN: openProjectDialogSdl(); return true;
     case ID_GAMEMOD_NEW: newGameModSdl(); return true;
     case ID_GAMEMOD_OPEN:
-        if (const std::wstring dir = shellPickFolder(shellTr(L"Select the mod's folder")); !dir.empty()) openGameMod(dir);
+        if (const std::wstring dir = shellPickFolder(shellTr(L"Select mod folder")); !dir.empty()) openGameMod(dir);
         return true;
     case ID_GAMEMOD_EXPORT:
         if (!activeGameMod()) return true;
-        if (const std::wstring dir = shellPickFolder(shellTr(L"Select a folder for the exported mod")); !dir.empty()) exportGameMod(dir);
+        if (const std::wstring dir = shellPickFolder(shellTr(L"Select export folder")); !dir.empty()) exportGameMod(dir);
         return true;
     case ID_GAMEMOD_START: startGameMod(); return true;
     case ID_GAMEMOD_PACK: packGameModSdl(); return true;

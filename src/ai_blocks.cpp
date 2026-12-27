@@ -924,7 +924,7 @@ void assemble(const Project& p, const Bytes& game, Bytes& base, std::vector<Scri
         const size_t code = size_t(game[0]) | size_t(game[1]) << 8 | size_t(game[2]) << 16 | size_t(game[3]) << 24;
         size_t all = code;
         for (const Script& s : mine) all += codeSize(s);
-        if (code > 0x10000) problems.push_back("the mod's aiscript.bin has more than 64 KB of code, which StarDraft cannot add to");
+        if (code > 0x10000) problems.push_back("the mod aiscript.bin has more than 64 KB of code");
         if (all <= 0x10000 || code > 0x10000) {
             base = game, scripts = std::move(mine);
             return;

@@ -74,7 +74,7 @@ const std::vector<Plugin>& known() {
     static const std::vector<Plugin> p = {
         {"aise", "AI script commands (aise)", "github.com/neivv/aise"},
         {"mtl", "Settings and map .dat files (mtl)", "github.com/neivv/mtl"},
-        {"aice", "Iscript as text (aice)", "github.com/neivv/aice"},
+        {"aice", "IScript as text (aice)", "github.com/neivv/aice"},
     };
     return p;
 }
@@ -114,7 +114,7 @@ fs::path iscriptFile(const GameMod& mod) { return scriptFile(mod, "iscript.txt")
 bool add(const GameMod& mod, const std::string& id, const Bytes& dll, const Bytes& licence, const Bytes& iscript, std::string& error) {
     const Plugin* p = find(id);
     if (!p) return error = "unknown plugin " + id, false;
-    if (dll.empty()) return error = "this StarDraft 2 does not have the plugin's file", false;
+    if (dll.empty()) return error = "this build does not have the plugin file", false;
     std::error_code ec;
     const fs::path folder = in(mod.folder(), "samase");
     fs::create_directories(folder, ec);
@@ -162,9 +162,9 @@ bool remove(const GameMod& mod, const std::string& id, std::string& error) {
 const std::vector<Setting>& settings() {
     using T = SettingType;
     static const std::vector<Setting> s = {
-        {"supplies", "zerg_max", T::Number, "Supply", "Zerg maximum", "400 is 200 supply"},
-        {"supplies", "terran_max", T::Number, "Supply", "Terran maximum", "400 is 200 supply"},
-        {"supplies", "protoss_max", T::Number, "Supply", "Protoss maximum", "400 is 200 supply"},
+        {"supplies", "zerg_max", T::Number, "Supply", "Zerg maximum", "400 (200 supply)"},
+        {"supplies", "terran_max", T::Number, "Supply", "Terran maximum", "400 (200 supply)"},
+        {"supplies", "protoss_max", T::Number, "Supply", "Protoss maximum", "400 (200 supply)"},
         {"timers", "stim", T::Number, "Timers", "Stim Packs", "a number"},
         {"timers", "matrix", T::Number, "Timers", "Defensive Matrix", "a number"},
         {"timers", "lockdown", T::Number, "Timers", "Lockdown", "a number"},
@@ -175,23 +175,23 @@ const std::vector<Setting>& settings() {
         {"timers", "stasis", T::Number, "Timers", "Stasis Field", "a number"},
         {"timers", "maelstrom", T::Number, "Timers", "Maelstrom", "a number"},
         {"timers", "hallucination_death", T::Number, "Timers", "Hallucination", "a number"},
-        {"timers", "unit_deaths", T::Text, "Timers", "Units with a time to live", "unit: time, unit: time"},
-        {"orders", "return_cargo_softcode", T::Switch, "Orders", "Return cargo works for each worker", ""},
-        {"orders", "zerg_training", T::Switch, "Orders", "Zerg buildings can train units", ""},
-        {"rally", "can_rally", T::Text, "Rally point", "Units with a rally point", "unit, unit"},
-        {"rally", "default_order", T::Text, "Rally point", "Orders at a rally point", "ground:6, unit:rclick"},
-        {"map", "enable_map_dat_files", T::Switch, "Maps", "Maps can have their own .dat files", ""},
-        {"buttons", "tooltip_half_supply", T::Switch, "Buttons", "Tooltips show half supply", ""},
-        {"buttons", "force_stat_txt_tooltips", T::Switch, "Buttons", "Tooltips from stat_txt.tbl", ""},
+        {"timers", "unit_deaths", T::Text, "Timers", "Timed units", "unit: time, unit: time"},
+        {"orders", "return_cargo_softcode", T::Switch, "Orders", "Return cargo for all workers", ""},
+        {"orders", "zerg_training", T::Switch, "Orders", "Unit training in Zerg buildings", ""},
+        {"rally", "can_rally", T::Text, "Rally point", "Rally point units", "unit, unit"},
+        {"rally", "default_order", T::Text, "Rally point", "Rally point orders", "ground:6, unit:rclick"},
+        {"map", "enable_map_dat_files", T::Switch, "Maps", "Map .dat files", ""},
+        {"buttons", "tooltip_half_supply", T::Switch, "Buttons", "Half supply in tooltips", ""},
+        {"buttons", "force_stat_txt_tooltips", T::Switch, "Buttons", "stat_txt.tbl tooltips", ""},
         {"buttons", "enabled_color", T::Color, "Buttons", "Color, enabled", "(1.0, 1.0, 1.0)"},
         {"buttons", "disabled_color", T::Color, "Buttons", "Color, disabled", "(1.0, 1.0, 1.0)"},
         {"buttons", "active_color", T::Color, "Buttons", "Color, active", "(1.0, 1.0, 1.0)"},
         {"buttons", "use_color", T::Color, "Buttons", "Color, in use", "(1.0, 1.0, 1.0)"},
-        {"lighting", "start", T::Color, "Lighting", "Color at the start", "(1.0, 1.0, 1.0)"},
-        {"lighting", "end", T::Color, "Lighting", "Color at the end", "(1.0, 1.0, 1.0)"},
-        {"lighting", "cycle", T::Number, "Lighting", "Frames of a cycle", "0"},
+        {"lighting", "start", T::Color, "Lighting", "Start color", "(1.0, 1.0, 1.0)"},
+        {"lighting", "end", T::Color, "Lighting", "End color", "(1.0, 1.0, 1.0)"},
+        {"lighting", "cycle", T::Number, "Lighting", "Cycle frames", "0"},
         {"menu", "always_bw", T::Switch, "Program", "Always Brood War", ""},
-        {"render", "dont_override_shaders", T::Switch, "Program", "Keep the game's shaders", ""},
+        {"render", "dont_override_shaders", T::Switch, "Program", "Keep game shaders", ""},
     };
     return s;
 }
@@ -347,7 +347,7 @@ struct Expr {
             if (name != "attack_range") space();
             if (expr(0) != Int) return fail(name + " needs numbers");
             space();
-            if (p >= s.size() || s[p] != (argc > 1 ? ',' : ')')) return fail(name + " has a wrong number of values");
+            if (p >= s.size() || s[p] != (argc > 1 ? ',' : ')')) return fail(name + " needs another number of values");
             ++p;
         }
         return t;
@@ -510,7 +510,7 @@ std::string lineProblem(const std::string& section, const std::string& key, cons
     }
     if (section == "sound_remaps" || section == "info_message_remaps") {
         const bool names = section == "info_message_remaps";  // (a name of stat_txt too)
-        if (!names && !number(key, k32)) return "\"" + key + "\" is not a sound's number";
+        if (!names && !number(key, k32)) return "\"" + key + "\" is not a sound number";
         const size_t sp = v.find_first_of(" \t");
         if (!names && !number(v.substr(0, sp), k32)) return key + ": " + kNumber;
         if (sp == std::string::npos) return {};

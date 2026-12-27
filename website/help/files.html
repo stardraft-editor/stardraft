@@ -50,12 +50,12 @@
 <li>The tab Buttons has the button sets of the mod, and the forms of units, upgrades, tech data and orders have their requirements. Several units can have the same button set: the unit's field Button set says which one. To give a unit its own buttons, right-click its set, select Duplicate as new entry, and select the new set in the unit. The first change of buttons or requirements also needs the extended format.</li>
 <li>The tab Strings has the texts of the game: names, tooltips and messages. Rename in a unit's form changes its name, also for a new unit. To add a text, right-click a string and select Duplicate as new entry, then select the new string as a label or a tooltip. The texts go into rez\stat_txt.json (English).</li>
 <li>The form of an image has its graphics in HD, HD2 and SD. Export writes each frame as a PNG picture. Change the pictures in a paint program and import the folder again, or import a GRP file. Each size has its own graphics: Copy from HD makes the other sizes from your HD graphics. Previous version goes back to the graphics before the last change.</li>
-<li>The tab IScript has the animations of the images. Select an animation: its steps are in a table, and the image plays beside it. Click a value to change it, and drag a step to move it. Click a picture under Frames to use that frame, and drag the edge of a block in the timeline to change a wait. Some animations share their steps: Make own copy separates them. Edit as text opens the script as text.</li>
+<li>The tab IScript has the animations of the images. Select an animation: its steps are in a table, and the image plays beside it. Click a value to change it, and drag a step to move it. Click a picture under Frames to use that frame, and drag the edge of a block in the timeline to change a wait. Some animations share their steps: Make separate copy separates them. Edit as text opens the script as text.</li>
 <li>In the tab Images, Overlay positions has the points where the game puts attack flashes, fires, smoke and dust on the image. Drag a point, or type its numbers. The eye turns a point off. Change all frames moves the point in each frame.</li>
 <li>The page Files has all files of the game and the mod. Search for a file, look at it, and extract it. Replace puts your file into the mod, and Reset goes back to the file of the game.</li>
 <li>In the tab Images, the menu beside Iscript ID opens the animation script of the image. Copy to new IScript gives the image a script of its own, and Reset IScript goes back to the script of the game.</li>
 <li>In the tab Buttons, the menu beside Icon replaces an icon or adds a new one from a PNG picture.</li>
-<li>Start mod starts the game with the mod. Make program packs the mod into one .exe file to share.</li>
+<li>Start mod starts the game with the mod. Build program packs the mod into one .exe file to share.</li>
 <li>Export mod copies the mod into a new folder to share it.</li>
 </ul>
 <p>Samase starts and packs the mod (Windows only). It is a program by Neive (<a href="https://github.com/neivv">https://github.com/neivv</a>) and not a part of StarDraft: Start mod asks to download it the first time. Download Samase gets the newest version, for example after an update of the game. An antivirus program can block it.</p>
@@ -65,7 +65,7 @@
 <li>The Mod page lists the maps of the mod. Click a map to open it with the mod. Point to a map to start the game with it, or to remove it from the list. Each map that you open or save with the mod is in the list, and so are the maps in the mod's folder.</li>
 <li>In the tab of a map, File &gt; Mod &gt; Go to mod shows the mod.</li>
 <li>In the tab of a mod, File &gt; Mod &gt; New map makes a map with it, and Open map with mod opens a map file.</li>
-<li>For a map that is open already, use File &gt; Reopen as &gt; Map with a mod. StarDraft remembers the mod of each map that you open or save this way. A map in the folder of a mod opens with that mod.</li>
+<li>For a map that is open already, use File &gt; Reopen as &gt; Map with mod. StarDraft remembers the mod of each map that you open or save this way. A map in the folder of a mod opens with that mod.</li>
 <li>When you change the mod, the open maps show the change after a few seconds.</li>
 <li>View &gt; Graphics &gt; Mod lighting shows or hides the colored light of the mod (the plugin mtl). Animate units shows how the light changes.</li>
 <li>Tools &gt; Edit mod lighting changes that light with sliders, and the map shows it at once. The mod must have the plugin mtl on.</li>
@@ -78,8 +78,8 @@
 <ul>
 <li>AI script commands (aise): 44 more commands in the AI Scripts workspace, for example to set deaths, give orders to units and guard a place. A bank keeps values from game to game, in the folder Documents\StarCraft\save. In a multiplayer game, the bank of each player can be different, and the game then drops players.</li>
 <li>Settings and map .dat files (mtl): the maximum supply, the times of spells, the color of the light, and more. Select a value to change it; an empty value is the default. Edit as text shows the whole file, for example for upgrades and auras: the page of the plugin (<a href="https://github.com/neivv/mtl">https://github.com/neivv/mtl</a>) lists them.</li>
-<li>Put .dat files in a map copies the .dat files of the mod into a map. The map then has its own data, but only when players start it with a mod that has mtl.</li>
-<li>Iscript as text (aice): the animations of the game are in scripts\iscript.txt, which you can edit in a text editor.</li>
+<li>Add .dat files to map copies the .dat files of the mod into a map. The map then has its own data, but only when players start it with a mod that has mtl.</li>
+<li>IScript as text (aice): the animations of the game are in scripts\iscript.txt, which you can edit in a text editor.</li>
 </ul>
 <p>The AI Scripts workspace also works in a mod with no plugin: its scripts go into the scripts\aiscript.bin of the mod.</p>
 -->

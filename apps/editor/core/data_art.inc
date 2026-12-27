@@ -127,7 +127,7 @@ void dataArtRun(const std::wstring& doing, std::function<bool(const stardraft::M
             gDataArt.doing.clear(), gDataArt.stamp.clear();
             dataArtChanged();
             if (ok) return setMessage(done);
-            const std::wstring text = tr(L"The graphics did not change: ") + widen(error);
+            const std::wstring text = tr(L"Could not change the graphics: ") + widen(error);
             shellLogLine(text), setMessage(text);
         });
     });
@@ -210,19 +210,19 @@ void dataArtFromHd() {
         if (!art.read(4, key.image, hd, from, error) || !stardraft::readAnimArt(hd, 0, 0, 0, a, error)) return error = error.empty() ? "there are no HD graphics" : error, false;
         if (!dataArtBase(art, key.scale, key.image, grp, file, old, error)) return false;  // (its layers)
         if (!stardraft::writeAnimArt(file, 0, stardraft::scaledArt(a, key.scale), error) || !art.write(key.scale, key.image, file, error)) return false;
-        done = tr(L"Copied from HD");
+        done = tr(L"Copied the graphics from HD");
         return true;
     });
 }
 void dataArtReset() {
     dataArtRun(tr(L"Resetting"), [](const stardraft::ModArt& art, const DataArt::Key& key, int, std::wstring& done, std::string& error) {
-        done = tr(L"The game's graphics again");
+        done = tr(L"Reset the graphics");
         return art.reset(key.scale, key.image, error);
     });
 }
 void dataArtPrevious() {
     dataArtRun(tr(L"Changing"), [](const stardraft::ModArt& art, const DataArt::Key& key, int, std::wstring& done, std::string& error) {
-        done = tr(L"The previous version again");
+        done = tr(L"Restored the previous version");
         return art.restore(key.scale, key.image, error);
     });
 }

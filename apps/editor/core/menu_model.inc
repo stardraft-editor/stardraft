@@ -103,7 +103,7 @@ MenuModel buildMenuModel() {
                    menuItem(ID_FILE_OPEN, L"&Open\x2026"),
                    menuPopup(L"&Reopen as", {menuItem(ID_FILE_REOPEN_SCR, L"StarCraft: &Remastered map"), menuItem(ID_FILE_REOPEN_SC, L"StarCraft &1.16.1 map"),
                                              menuItem(ID_CMBW_OPEN, L"&Cosmonarchy map"),
-                                             menuItem(ID_FILE_REOPEN_MOD, L"&Map with a mod\x2026")}),  // (Cosmonarchy map: the mod installed, removed below)
+                                             menuItem(ID_FILE_REOPEN_MOD, L"&Map with mod\x2026")}),  // (Cosmonarchy map: the mod installed, removed below)
                    menuItem(ID_QUICKOPEN, L"&Quick open\x2026"),
                    menuPopup(L"Recent &maps", {}, "maps"),  // (the lists are filled by refreshRecentMenus)
                    menuPopup(L"Recent pro&jects", {}, "projects"),
@@ -117,7 +117,7 @@ MenuModel buildMenuModel() {
                                                       menuItem(ID_GAMEMOD_SHOW, L"&Go to mod"),  // (from a map with a mod: the mod's own tab)
                                                       menuSeparator(),
                                                       menuItem(ID_GAMEMOD_START, L"&Start mod"),  // (through Samase: stardraft/mod_loader.h)
-                                                      menuItem(ID_GAMEMOD_PACK, L"&Make program\x2026"),
+                                                      menuItem(ID_GAMEMOD_PACK, L"&Build program\x2026"),
                                                       menuItem(ID_GAMEMOD_LOADER, L"&Download Samase\x2026"),
                                                       menuSeparator(),
                                                       menuItem(ID_GAMEMOD_EXPORT, L"&Export mod\x2026"),

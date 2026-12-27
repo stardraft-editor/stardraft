@@ -153,7 +153,7 @@ fs::path ModFolderFiles::oldFile(const std::string& name, int& last) const {
 
 bool ModFolderFiles::write(const std::string& name, const Bytes& bytes, std::string& error) const {
     const fs::path to = file(name);
-    if (to.empty()) return error = "not a file name of the game: " + name, false;
+    if (to.empty()) return error = "not a game file name: " + name, false;
     if (has(name)) {
         Bytes was;
         if (!readDisk(to, was, error)) return false;

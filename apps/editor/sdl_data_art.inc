@@ -37,7 +37,7 @@ int sdlPaintGraphics(draw::Canvas& c, int y, int colRight, int labelW) {
     } else if (now->from == From::None) {
         value(tr(L"File"), now->error.empty() ? tr(L"None") : widen(now->error), false);
     } else {
-        value(tr(L"File"), now->from != From::Game ? tr(L"The mod's") : tr(L"The game's"), now->from == From::Mod);
+        value(tr(L"Source"), now->from != From::Game ? tr(L"Mod") : tr(L"Game"), now->from == From::Mod);
         const int frames = int(now->file.images[0].frames.size());
         if (std::find(now->layers.begin(), now->layers.end(), a.layer) == now->layers.end()) a.layer = now->layers.empty() ? "diffuse" : now->layers[0];
         a.frame = std::clamp(a.frame, 0, std::max(0, frames - 1));
@@ -102,9 +102,9 @@ int sdlPaintGraphics(draw::Canvas& c, int y, int colRight, int labelW) {
         const int by = y;
         button(tr(L"Import"), [x, by, h = l.rowH] {
             kit::MenuItem png, grp;
-            png.label = tr(L"PNG pictures\x2026"), png.tip = tr(L"A folder with pictures such as diffuse_000.png. The other pictures of the image stay.");
+            png.label = tr(L"PNG pictures\x2026"), png.tip = tr(L"Import a folder of pictures, such as diffuse_000.png");
             png.run = [] {
-                if (const fs::path f = shellPickFolder(shellTr(L"Select the folder with the pictures")); !f.empty()) dataArtImportPictures(f);
+                if (const fs::path f = shellPickFolder(shellTr(L"Select picture folder")); !f.empty()) dataArtImportPictures(f);
             };
             grp.label = tr(L"GRP file\x2026"), grp.run = [] {
                 ShellFilePick d;
@@ -115,11 +115,11 @@ int sdlPaintGraphics(draw::Canvas& c, int y, int colRight, int labelW) {
         }, L"");
         if (now->from != From::None)
             button(tr(L"Export"), [] {
-                if (const fs::path f = shellPickFolder(shellTr(L"Select the folder for the pictures")); !f.empty()) dataArtExport(f);
-            }, tr(L"Each frame of each layer as a PNG picture, in a new folder"));
-        if (a.scale != 4 && now->hdMod) button(tr(L"Copy from HD"), [] { dataArtFromHd(); }, tr(L"The mod's HD graphics in this size"));
-        if (now->from == From::Mod) button(tr(L"Reset"), [] { dataArtReset(); }, tr(L"Reset to the game's graphics"));
-        if (now->old) button(tr(L"Previous version"), [] { dataArtPrevious(); }, tr(L"The mod's graphics before the last change"));
+                if (const fs::path f = shellPickFolder(shellTr(L"Select export folder")); !f.empty()) dataArtExport(f);
+            }, tr(L"Export each frame as a PNG picture"));
+        if (a.scale != 4 && now->hdMod) button(tr(L"Copy from HD"), [] { dataArtFromHd(); }, tr(L"Resize the HD graphics to this size"));
+        if (now->from == From::Mod) button(tr(L"Reset"), [] { dataArtReset(); }, tr(L"Reset to the game graphics"));
+        if (now->old) button(tr(L"Previous version"), [] { dataArtPrevious(); }, tr(L"Restore the graphics before the last change"));
         y += l.rowH;
     }
     return y + scale(14);
@@ -130,12 +130,12 @@ void sdlDataArtRelease() { dataArtWait(), modFilesWait(), gSdlArtPicture = draw:
 // The menu of a command icon in a mod: `take` gets the number of a new one.
 void sdlIconMenu(draw::Point at, int icon, std::function<void(int)> take) {
     const auto failed = [](const std::string& error) {
-        const std::wstring text = tr(L"The icon did not change: ") + widen(error);
+        const std::wstring text = tr(L"Could not change the icon: ") + widen(error);
         shellLogLine(text), setMessage(text);
     };
     const auto pick = [](bool save, const std::wstring& name) {
         ShellFilePick d;
-        d.title = save ? shellTr(L"Export icon") : shellTr(L"Select the picture of the icon");
+        d.title = save ? shellTr(L"Export icon") : shellTr(L"Select icon picture");
         d.filters = {{L"PNG (*.png)", L"*.png"}}, d.defaultExtension = L"png", d.fileName = name, d.save = save;
         return shellPickFile(d);
     };
@@ -149,7 +149,7 @@ void sdlIconMenu(draw::Point at, int icon, std::function<void(int)> take) {
     };
     std::vector<kit::MenuItem> items(3);
     items[0].label = tr(L"Replace icon\x2026"), items[0].run = [import, icon] { import(icon, nullptr); };
-    items[0].tip = tr(L"Each button and entry with this icon changes");
+    items[0].tip = tr(L"Change this icon in all buttons and entries");
     items[1].label = tr(L"New icon\x2026"), items[1].run = [import, take] { import(-1, take); };
     items[2].label = tr(L"Export icon\x2026"), items[2].run = [failed, pick, icon] {
         const fs::path f = pick(true, L"icon " + std::to_wstring(icon));

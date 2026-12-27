@@ -205,7 +205,7 @@ void modFileReplace(const std::string& name) {
     const size_t dot = name.find_last_of('.');
     const std::wstring ext = widen(dot == std::string::npos ? "" : modFileLower(name.substr(dot)));
     ShellFilePick d;
-    d.title = shellTr(L"Select the file for ") + widen(name.substr(name.find_last_of('\\') + 1));
+    d.title = shellTr(L"Select file for ") + widen(name.substr(name.find_last_of('\\') + 1));
     if (!ext.empty()) d.filters.push_back({ext + (ext == L".dds" ? L", .png" : L""), L"*" + ext + (ext == L".dds" ? L";*.png" : L"")});
     const fs::path from = shellPickFile(d);
     if (from.empty()) return;
@@ -511,7 +511,7 @@ private:
         c.setFont(of);
         y += scale(32);
         const std::wstring path = widen(e->name.substr(0, e->name.find_last_of('\\') == std::string::npos ? 0 : e->name.find_last_of('\\')));
-        std::wstring about = e->mod ? tr(L"The mod's") : tr(L"The game's");
+        std::wstring about = e->mod ? tr(L"Mod file") : tr(L"Game file");
         if (now && now->bytes) about += L"   " + modFileSize(now->bytes->size());
         if (now && !now->picture.picture.empty()) about += L"   " + std::to_wstring(now->picture.picture.width) + L" \x00D7 " + std::to_wstring(now->picture.picture.height);
         const int aw = c.measure(about);
@@ -530,16 +530,16 @@ private:
                 hits_.push_back({r, std::move(click), tip});
                 bx = r.right + scale(8);
             };
-            button(tr(L"Replace\x2026"), [name = e->name] { modFileReplace(name); }, tr(L"The file goes into the mod. The game's file does not change."));
+            button(tr(L"Replace\x2026"), [name = e->name] { modFileReplace(name); }, tr(L"Replace the file in the mod"));
             if (now && now->bytes) button(tr(L"Extract\x2026"), [now] { modFileExtract(now); }, tr(L"Save a copy of the file on the computer"));
             if (e->mod)
                 button(e->game ? tr(L"Reset") : tr(L"Remove"), [name = e->name] {
                     modFileRun(tr(L"Changing"), name, [name](const stardraft::ModFolderFiles& f, const GameData&, std::string& error) { return f.reset(name, error); }, tr(L"Removed from the mod: ") + widen(name));
-                }, e->game ? tr(L"Reset to the game's file") : tr(L"Remove file from mod"));
+                }, e->game ? tr(L"Reset to the game file") : tr(L"Remove file from mod"));
             if (now && now->old)
                 button(tr(L"Previous version"), [name = e->name] {
-                    modFileRun(tr(L"Changing"), name, [name](const stardraft::ModFolderFiles& f, const GameData&, std::string& error) { return f.restore(name, error); }, tr(L"The previous version again"));
-                }, tr(L"The mod's file before the last change"));
+                    modFileRun(tr(L"Changing"), name, [name](const stardraft::ModFolderFiles& f, const GameData&, std::string& error) { return f.restore(name, error); }, tr(L"Restored the previous version"));
+                }, tr(L"Restore the file before the last change"));
         }
         y += scale(44);
         if (!now) return c.text({x, y, right, y + scale(24)}, tr(L"Loading\x2026"), kDim, draw::kMiddle);

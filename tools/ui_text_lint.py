@@ -351,6 +351,9 @@ def sentences(t):
     return [s for s in re.split(r"(?<=[.?])\s+|\n+", t) if s.strip()]
 
 
+BARE_POSSESSIVE = r"^(Reset to )?[Tt]he (game|mod|map|image|file|program|script)'s( own)?( [\w.]+){0,2}( again)?$"
+
+
 def check(r):
     """The violations of one string: a list of check names."""
     t, s = r["text"], r["surface"]
@@ -421,6 +424,8 @@ def check(r):
             and re.search(r"[a-z0-9)\"']\.\s+[A-Z]|^\.\s+[A-Z]", t.strip("\r\n"))
             and re.search(r"[A-Za-z0-9)\"']$", t) and not re.search(r"[.?!:…][)\"']$", t) and "\t" not in t):
         v.append("last-stop")
+    if re.search(BARE_POSSESSIVE, t.strip()):
+        v.append("bare-possessive")  # "Mod file", "Game list", not "The mod's", "The game's list"
     return v
 
 

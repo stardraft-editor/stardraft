@@ -52,7 +52,7 @@ bool readHead(const Bytes& b, FileHead& h, std::string& error) {
         FileField f{int(get(b, at, 2)), int(get(b, at + 2, 2)), get(b, at + 4, 4), get(b, at + 8, 4)};
         if (uint64_t(f.offset) + f.length > b.size() || (f.length && f.offset < kHeader + n * kDirEntry))
             return error = "field " + std::to_string(f.id) + " is not in the file", false;
-        if (h.find(f.id)) return error = "field " + std::to_string(f.id) + " is there two times", false;
+        if (h.find(f.id)) return error = "field " + std::to_string(f.id) + " is in the file twice", false;
         h.fields.push_back(f);
     }
     // Two fields on the same bytes: an edit of one would change the other.
@@ -105,7 +105,7 @@ const ExtField kExtFields[] = {
     {"units", 0x46, "Speed Multiplier", "", "", "", 0, false},
     {"units", 0x47, "Extended Flags", "",
      "Attack speed upgrade|No attack on cloaked units|Other training text|Other rank text 1|Other rank text 2|Hide kills|Can rally|"
-     "Does not keep an AI town|AI town unit|No AI town region in campaigns|AI joins its region",
+     "No AI town|AI town unit|No campaign AI region|Join AI region",
      "", 0, false},
     {"units", 0x48, "Turret Max Angle", "", "", "", 0, false},
     {"units", 0x49, "Bunker Range Bonus", "", "", "", 0, false},
@@ -116,10 +116,10 @@ const ExtField kExtFields[] = {
     {"units", 0x53, "Cloak Technology", "techdata", "", "", 0, false},
     {"units", 0x54, "Cloak Energy Change", "", "", "", 0, true},
     {"units", 0x55, "AI Flags", "",
-     "Burrow when idle|Siege mode when idle|Defend nearby units|Build in any town|Place as a bunker|Place as a turret|Place as a second town hall|"
-     "New town region|Small placement area|Choke defense|1 tile of space|2 tiles of space|Spread from the same type|Spread from all types|"
+     "Burrow when idle|Siege mode when idle|Defend nearby units|Build in any town|Bunker placement|Turret placement|Extra town hall placement|"
+     "New town region|Small placement area|Choke defense|1 tile spacing|2 tile spacing|Same type spread|All types spread|"
      "No town center mask|Near unpowered buildings|Bunker chokes|Creep Colony chokes|Unsafe areas|No extra space|Near resource buildings|"
-     "Near resources|Check the spread|Prefer unpowered areas",
+     "Near resources|Spread check|Prefer unpowered areas",
      "", 1, false},
 };
 
@@ -382,7 +382,7 @@ bool DatTable::canAddEntry(std::string& why) const {
     const std::string& dat = schema_->name;
     if (!own_) {
         if (dat == "sfxdata" || dat == "portdata") return why = dat + ".dat takes no more entries", false;
-        return why = dat + ".dat must be in Samase's extended format to take a new entry", false;
+        return why = dat + ".dat must be in the Samase extended format to take a new entry", false;
     }
     if (dat == "portdata") return why = "portdata.dat takes no more entries", false;
     FileHead h;
@@ -512,7 +512,7 @@ bool DatTable::requirementLists(int k, std::vector<RequirementList>& lists, std:
 }
 
 bool DatTable::setRequirementLists(int k, const std::vector<RequirementList>& lists, std::string& error) {
-    if (!own_) return error = schema_->name + ".dat must be in Samase's extended format", false;
+    if (!own_) return error = schema_->name + ".dat must be in the Samase extended format", false;
     if (int(lists.size()) != schema_->entries) return error = schema_->name + ".dat has another number of entries", false;
     FileHead h;
     if (!readHead(data_, h, error)) return false;
@@ -587,7 +587,7 @@ uint32_t numberOf(uint32_t address, std::span<const ButtonFunctionDef> game) {
 }
 bool readSets(const Bytes& file, std::vector<std::vector<Button>>& out, std::string& why) {
     FileHead h;
-    if (!DatTable::isExtended(file)) return why = "it is not in Samase's extended format", false;
+    if (!DatTable::isExtended(file)) return why = "it is not in the Samase extended format", false;
     if (!readHead(file, h, why)) return false;
     const FileField* f[kButtonFields];
     for (int i = 0; i < kButtonFields; ++i) {

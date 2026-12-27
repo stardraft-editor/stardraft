@@ -347,7 +347,7 @@ bool compile(const std::string& text, bool plugin, Bytes& out, std::vector<Probl
             } else if (const int a = animationOf(w[0]); a < 0 || (plugin && w[0] != animations()[size_t(a)])) {
                 bad(n, "there is no animation \"" + w[0] + "\"");
             } else if (h.at.count(a)) {
-                bad(n, w[0] + " is there two times");
+                bad(n, w[0] + " is in the file twice");
             } else {
                 h.at[a] = {spelled(w[1]) == spelled("[NONE]") ? std::string() : w[1], n};
             }
@@ -404,8 +404,8 @@ bool compile(const std::string& text, bool plugin, Bytes& out, std::vector<Probl
         if (args == "*") {
             std::vector<long> v;
             for (size_t k = 1; k < w.size() && wrong.empty(); ++k) v.push_back(value(w[k], 0, 0xFFFF));
-            if (wrong.empty() && (v.empty() || v[0] != long(v.size()) - 1)) wrong = first + " has a count and then that many sounds";
-            if (wrong.empty() && v[0] > 255) wrong = "there can be 255 sounds";
+            if (wrong.empty() && (v.empty() || v[0] != long(v.size()) - 1)) wrong = first + " needs a count, then that many sounds";
+            if (wrong.empty() && v[0] > 255) wrong = "at most 255 sounds";
             if (wrong.empty()) {
                 code.push_back(uint8_t(v[0]));
                 for (size_t k = 1; k < v.size(); ++k) put16(code, size_t(v[k]));

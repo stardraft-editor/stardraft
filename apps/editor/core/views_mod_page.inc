@@ -160,7 +160,7 @@ inline bool modLightWrite(const std::filesystem::path& folder, const std::functi
     for (const auto& m : gModMapData)
         if (samePath(m->folder, folder)) data = m.get();
     const bool same = data && data->stamp == modFilesStamp(folder);  // (no other change of the mod waits to be read)
-    if (!mp::has(mod, "mtl")) return err = "The mod does not have the plugin mtl", false;
+    if (!mp::has(mod, "mtl")) return err = "The mod needs the mtl plugin", false;
     was.clear();
     mp::readText(mp::settingsFile(mod), was);
     if (!mp::checkSettings(was).empty()) return err = "samase/mtl.ini has a problem. Correct it on the Mod page first.", false;
@@ -220,7 +220,7 @@ public:
             y += scale(18);
             heading(c, x0, y, w, tr(L"Settings"), 0);
             int bx = button(c, x0, y, tr(L"Edit as text"), [this] { editText(); });
-            button(c, bx, y, tr(L"Put .dat files in a map\x2026"), [] { modPutDatInMap(); });
+            button(c, bx, y, tr(L"Add .dat files to map\x2026"), [] { modPutDatInMap(); });
             y += scale(38);
             for (const mp::Problem& p : gModPage.problems) {
                 c.icon({x0, y, x0 + scale(18), y + scale(22)}, int(UiIcon::Error), kTrigRed, scale(16));
@@ -390,9 +390,9 @@ private:
                 if (!gModPage.mod->removeMap(path, err)) shellErrorBox(widen(err), tr(L"Could not change the list"));
                 else if (const auto with = modMapKnown(path); with && samePath(*with, gModPage.mod->folder())) modMapRemember(path, {});  // (it opens without the mod now)
                 modMapsChanged(), invalidate();
-            }, tr(L"Remove from the list"));
+            }, tr(L"Remove from list"));
         if (over && m.there) icon(m.inFolder ? 28 : 56, UiIcon::Play, kitpaint::Tone::Normal, [path = m.path] { modStartWithMap(path); }, tr(L"Start the game with this map"));
-        if (m.there) hits_.push_back({r, [path = m.path, folder = gModPage.mod->folder()] { openMapWithMod(path, folder); }, open ? tr(L"Go to the open map") : tr(L"Open map")});
+        if (m.there) hits_.push_back({r, [path = m.path, folder = gModPage.mod->folder()] { openMapWithMod(path, folder); }, open ? tr(L"Go to open map") : tr(L"Open map")});
     }
     void value(draw::Canvas& c, draw::Rect r, const std::wstring& text, bool dim, bool bad, std::function<void(draw::Rect)> click, const std::wstring& tip) {
         kitpaint::drawChipFace(c, r, r.contains(mouse_), false, bad);
@@ -417,7 +417,7 @@ private:
             v = list.result() == "-" ? "" : list.result();
         } else {
             ValuePopSpec spec;
-            spec.type = "Text", spec.title = tr(widen(s.name)), spec.initial = now ? *now : "", spec.help = tr(L"Empty: the default. Form: ") + tr(widen(s.hint));
+            spec.type = "Text", spec.title = tr(widen(s.name)), spec.initial = now ? *now : "", spec.help = tr(L"Format: ") + tr(widen(s.hint));
             if (!shellEditValue(*this, at, spec, v)) return;
             while (!v.empty() && (v.back() == ' ' || v.back() == '\n')) v.pop_back();
             while (!v.empty() && v.front() == ' ') v.erase(0, 1);
@@ -436,7 +436,7 @@ private:
         if (text == shown) return;
         const bool lf = gModPage.ini.find('\n') != std::string::npos && gModPage.ini.find('\r') == std::string::npos;  // (the file's own line ends)
         for (char ch : text) out += ch == '\n' && !lf ? "\r\n" : std::string(1, ch);
-        modPageEdit(tr(L"Edit the settings as text"), out);
+        modPageEdit(tr(L"Edit settings as text"), out);
         invalidate();
     }
 };

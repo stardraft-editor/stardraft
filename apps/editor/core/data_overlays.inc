@@ -77,7 +77,7 @@ bool dataOverlayMove(const DataOverlayShown& of, int frame, int point, int x, in
     Bytes b;
     bool mod = false;
     if (!stardraft::ModFolderFiles(shellState().data, dataState().mod->folder()).read(of.name, b, mod, error) || !o.read(b, error)) return false;
-    if (!(o == of.file)) return ++dataState().edits, error = "another program changed the file. Its new positions show now", false;
+    if (!(o == of.file)) return ++dataState().edits, error = "another program changed the file. Loaded its positions", false;
     if (frame < 0 || frame >= int(o.frames.size()) || point < 0 || point >= o.points) return false;
     const auto was = o.frames[size_t(frame)][size_t(point)];
     const std::pair<int8_t, int8_t> now{int8_t(std::clamp(x, -128, 127)), int8_t(std::clamp(y, -128, 127))};

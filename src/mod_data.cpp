@@ -126,7 +126,7 @@ public:
                     const auto kind = readDisk(*p, b) ? GameMod::datKind(b, *schema) : GameMod::DatKind::Unknown;
                     if (kind == GameMod::DatKind::Classic) t->setBytes(b);
                     else if (kind == GameMod::DatKind::Unknown || !t->setExtended(b, err))
-                        notes_.push_back(name + ".dat of the mod does not load, so the map has the game's values" + (err.empty() ? "" : ": " + err));
+                        notes_.push_back(name + ".dat of the mod did not load. The map uses the game values" + (err.empty() ? "" : ": " + err));
                 }
                 out = std::move(t);
             }
@@ -364,9 +364,9 @@ const UnitDataLoader kLoader = [] {
 
 bool open(GameData& out, const GameData& base, const fs::path& folder, std::string& error) {
     std::error_code ec;
-    if (!base.isOpen()) return error = "The game's files are not open", false;
-    if (base.isClassic() || base.unitDataLoader()) return error = "A mod's units need the files of StarCraft: Remastered", false;
-    if (!fs::is_directory(folder, ec)) return error = "The mod's folder is not there", false;
+    if (!base.isOpen()) return error = "The game files are not open", false;
+    if (base.isClassic() || base.unitDataLoader()) return error = "Mod units need the StarCraft: Remastered files", false;
+    if (!fs::is_directory(folder, ec)) return error = "Could not find the mod folder", false;
     out.open(std::make_unique<ModFiles>(base, folder), &kLoader);
     return true;
 }

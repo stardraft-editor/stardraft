@@ -342,7 +342,7 @@ void openMap(const std::wstring& path, bool switchToOpen, bool project, std::str
     shellMapOpened(path);
     setMessage(L"Opened " + fs::path(path).filename().wstring() + L" (" + widen(tilesetName(app.ed->era())) + L")" +
                (onlyMod ? tr(L" as a Cosmonarchy map: the StarCraft folder is not set") : L"") +
-               (mod.empty() ? std::wstring() : &app.ed->gameData() == &app.data ? std::wstring(tr(L" without its mod (see the log)")) : tr(L" with the mod ") + mod.filename().wstring()));
+               (mod.empty() ? std::wstring() : &app.ed->gameData() == &app.data ? std::wstring(tr(L" without its mod")) : tr(L" with the mod ") + mod.filename().wstring()));
     if (app.ed->isProtectedMap()) {  // (map_protection.h: view only, as in Chkdraft)
         setMessage(tr(L"The map is protected: it is view only, and it cannot be saved, exported or copied from"));
         shellLogLine(std::wstring(tr(L"The map is protected: it is view only, and it cannot be saved, exported or copied from")) + L" (" +

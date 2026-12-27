@@ -67,7 +67,7 @@ int dataScriptAdd(int from, std::wstring& why) {
     const stardraft::iscript::Text was = text;
     const int to = text.freeId();
     std::vector<stardraft::iscript::Problem> p;
-    if (!text.copyScript(from, to, narrow(dataScriptName(from)) + " (copy)", dataExtras().scripts.plugin(), p)) return why = std::wstring(tr(L"There is no room for a new IScript")) + L": " + dataScriptProblem(p), -1;
+    if (!text.copyScript(from, to, narrow(dataScriptName(from)) + " (copy)", dataExtras().scripts.plugin(), p)) return why = std::wstring(tr(L"Could not add an IScript")) + L": " + dataScriptProblem(p), -1;
     return dataScriptsWrite(was, why) ? to : -1;
 }
 // A new script with the code of the open image's, which the image then has. -1: `why`.
@@ -76,12 +76,12 @@ int dataScriptCopy(std::wstring& why) {
     const DatField* f = datFieldNamed("images", "Iscript ID");
     const int entry = dataState().entry;
     const stardraft::iscript::Text was = dataExtras().scripts.text();
-    if (!t || t->schema().name != "images" || !f) return why = tr(L"The image cannot have a new IScript"), -1;
+    if (!t || t->schema().name != "images" || !f) return why = tr(L"Could not change the image IScript"), -1;
     const int to = dataScriptAdd(datValue("images", "Iscript ID", entry, -1), why);
     if (to < 0) return -1;
     dataRefCountsChanged();
     if (dataApplyValue(*t, *f, entry, uint32_t(to))) return to;
     std::wstring no;
     dataExtras().scripts.text() = was, dataScriptsWrite(was, no), dataRefCountsChanged();
-    return why = tr(L"The image cannot have a new IScript"), -1;
+    return why = tr(L"Could not change the image IScript"), -1;
 }

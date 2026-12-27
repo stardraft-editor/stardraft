@@ -168,7 +168,7 @@ bool StatTxt::loadMod(const GameData& data, const std::optional<Bytes>& file, st
     std::vector<Item> game, own;
     size_t last = 0;
     std::string text(b.begin(), b.end());
-    if (!readItems(text, game, last, error)) return error = "The game's stat_txt.json: " + error, false;
+    if (!readItems(text, game, last, error)) return error = "Game stat_txt.json: " + error, false;
     if (file) {
         text.assign(file->begin(), file->end());
         if (!readItems(text, own, last, error)) return error = "stat_txt.json: " + error, false;

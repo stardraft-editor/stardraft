@@ -177,7 +177,7 @@ void modRequirementsRead() {
 void modScriptsLoad() {
     DataExtrasModel& x = dataExtras();
     x.scriptsWhy.clear();
-    if (!x.scripts.load(*dataState().mod, shellState().data, x.scriptsWhy)) shellLogLine(tr(L"The IScripts of this mod cannot be changed: ") + widen(x.scriptsWhy));
+    if (!x.scripts.load(*dataState().mod, shellState().data, x.scriptsWhy)) shellLogLine(tr(L"Could not read the mod IScripts: ") + widen(x.scriptsWhy));
     x.saved[kExtraScripts] = extrasText(kExtraScripts), x.unsaved[kExtraScripts] = false;
 }
 void modExtrasLoad() {
@@ -190,7 +190,7 @@ void modExtrasLoad() {
     x.saved[kExtraStrings] = extrasText(kExtraStrings);
     x.modWhy.clear();
     if (const fs::path f = d.mod->firegraftFile(); !f.empty())
-        x.modWhy = narrow(tr(L"The buttons of this mod are in a file that StarDraft 2 cannot read: ") + f.wstring());
+        x.modWhy = narrow(tr(L"Could not read the mod buttons: ") + f.wstring());
     else if (!d.mod->loadButtons(x.buttons, x.modWhy)) shellLogLine(widen(x.modWhy));
     x.saved[kExtraButtons] = extrasText(kExtraButtons);
     modScriptsLoad();
@@ -882,7 +882,7 @@ bool modExtrasCommit() {
     if (!reqs && !buttons) return true;
     // (the lists that the classic table shows are fewer or more than its entries: the same list for each)
     const Requirements want = x.reqs;
-    bool ok = modExtend(tr(L"Buttons and requirements need all .dat files of the mod in Samase's extended format. You cannot undo this change."));
+    bool ok = modExtend(tr(L"Buttons and requirements need all mod .dat files in the Samase extended format. You cannot undo this change."));
     for (int k = 0; ok && reqs && k < Requirements::kKinds; ++k)
         if (changedKind(k) && !t->setRequirementLists(k, want.lists(k), err)) shellErrorBox(widen(err), tr(L"Could not save the mod")), ok = false;
     if (ok) return true;
@@ -975,7 +975,7 @@ int dataAddEntry(int u) {
     DatTable* t = curTable();
     std::string err;
     if (t->extended() && !t->canAddEntry(err)) return shellErrorBox(widen(err), tr(L"Could not add the entry")), -1;
-    if (!modExtend(tr(L"New entries need all .dat files of the mod in Samase's extended format. You cannot undo this change."))) return -1;
+    if (!modExtend(tr(L"New entries need all mod .dat files in the Samase extended format. You cannot undo this change."))) return -1;
     if (!t->addEntry(u, err)) return shellErrorBox(widen(err), tr(L"Could not add the entry")), -1;
     if (const int s = entryNameString("units", u); t->schema().name == "units" && s > 0)  // (its name, which the game finds by the unit's number)
         dataExtras().strings.add("FIRST_UNIT_STRING-" + std::to_string(t->schema().entries - 1), s - 1);

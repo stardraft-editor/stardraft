@@ -108,7 +108,7 @@ bool loadAnimImage(const GameData& data, int image, GraphicsQuality quality, Ani
         return readAnimImage(*all, file, image, out, error);
     };
     if (mod && mod->ownArt && mod->ownArt(data, image, int(quality), carbot, file)) return own();
-    if (quality == GraphicsQuality::SD) return error = "the game's SD art is its .grp files", false;
+    if (quality == GraphicsQuality::SD) return error = "SD art is in the .grp files", false;
     for (int hops = 0; hops < 4; ++hops) {
         int ref = animReference(data, image);
         if (ref < 0 || ref == image) break;
