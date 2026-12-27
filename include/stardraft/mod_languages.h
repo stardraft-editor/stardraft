@@ -82,8 +82,13 @@ bool languageListWrite(const GameData& game, const ModFolderFiles& files, Langua
 // The screens of the mod (rez\*.ui.json, each language's too) in which a control of the game is missing (uiMissing): a sentence for each file.
 std::vector<std::string> screenProblems(const ModFolderFiles& files);
 // Which controls of the mod's screen `place` stand for one of the game's (UiScreen::standIns): .stardraft\screens.json. `file`: the screen's
-// file as it is (null: the mod has none). The versions of it in .stardraft\old keep theirs.
+// file as it is (null: the mod has none).
 void screenStandInsRead(const ModFolderFiles& files, const std::string& place, const Bytes& file, const UiScreen& game, UiScreen& screen);
-bool screenStandInsWrite(const ModFolderFiles& files, const std::string& place, const Bytes* file, const UiScreen& screen, std::string& error);
+// After a change of the screen: the version before it, and the one of now. No version has any: no file.
+struct ScreenVersion {
+    const Bytes* file;
+    const UiScreen* screen;
+};
+bool screenStandInsWrite(const ModFolderFiles& files, const std::string& place, const std::vector<ScreenVersion>& versions, std::string& error);
 
 }  // namespace stardraft

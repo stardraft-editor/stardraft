@@ -832,16 +832,20 @@ std::string uiFileMark(const Bytes& file) {  // (FNV-1a)
     for (const uint8_t b : file) h = (h ^ b) * 1099511628211ull;
     return std::to_string(h);
 }
-// {"version": 1, "screens": {"<file>": {"<mark>": [{"id", "own", "type", "content", "rect", "children": [the game's control], "under": [[id, content], ...]}, ...]}}}
-// "type", "content" and "rect" are the mod's control's. The last mark is the file's that was written last.
+// {"version": 1, "screens": {"<file>": {"versions": {"<mark>": <number of its list>, ...}, "lists": [[{"id", "own", "type", "content", "rect",
+// "children": [the game's control], "under": [[id, content], ...]}, ...], ...]}}}
+// "type", "content" and "rect" are the mod's control's. The last version is the one that was written last.
 void uiStandInsRead(const std::string& text, const std::string& place, const std::string& mark, const UiScreen& game, UiScreen& screen) {
     screen.standIns.clear();
     NodeReader r{text};
     Node root;
     if (!r.file(root)) return;
-    const Node *all = root.get("screens"), *marks = all ? all->get(lower(place)) : nullptr, *list = marks ? marks->get(mark) : nullptr;
-    if (!list && marks && !marks->fields.empty()) list = &marks->items[marks->fields.back().value];
-    if (!list || list->type != Node::Type::Array) return;
+    const Node *all = root.get("screens"), *of = all ? all->get(lower(place)) : nullptr, *marks = of ? of->get("versions") : nullptr, *lists = of ? of->get("lists") : nullptr;
+    if (!marks || !lists || marks->fields.empty()) return;
+    const Node* number = marks->get(mark);
+    int at = 0;
+    if (!whole(number ? *number : marks->items[marks->fields.back().value], at) || at < 0 || size_t(at) >= lists->items.size()) return;
+    const Node* list = &lists->items[size_t(at)];
     for (const Node& n : list->items) {
         const Node *id = n.get("id"), *own = n.get("own"), *under = n.get("under");
         UiControl was;
@@ -860,27 +864,54 @@ void uiStandInsRead(const std::string& text, const std::string& place, const std
         screen.standIns[i] = std::move(s);
     }
 }
-std::string uiStandInsWrite(const std::string& text, const std::string& place, const std::string& mark, const std::set<std::string>& old, const UiScreen& screen) {
-    NodeReader r{text};
-    Node root;
-    std::map<std::string, std::string> all;
-    if (const Node* n = r.file(root) ? root.get("screens") : nullptr)
-        for (const NodeField& f : n->fields) all[f.name] = text.substr(n->items[f.value].from, n->items[f.value].to - n->items[f.value].from);
-    all.erase(lower(place));
-    std::string list, versions;
-    if (const Node* n = root.get("screens"); n && (n = n->get(lower(place))))
-        for (const NodeField& f : n->fields)
-            if (const Node& v = n->items[f.value]; f.name != mark && !v.items.empty() && old.contains(f.name)) versions += quote(f.name) + ": " + text.substr(v.from, v.to - v.from) + ",\n    ";
+static std::string standInList(const UiScreen& screen) {
+    std::string list;
     for (const auto& [id, s] : screen.standIns) {
         const UiControl* c = withId(screen, id);
         if (!c) continue;
-        Writer w{text};
+        const std::string none;
+        Writer w{none};
         list += (list.empty() ? "\n    " : ",\n    ") + std::string("{\"id\": ") + std::to_string(id) + (s.own ? ", \"own\": " + std::to_string(*s.own) : "") + ", \"type\": " + quote(c->type) + ", \"content\": " + quote(c->content) + ", \"rect\": [" +
                 std::to_string(c->rect.x) + "," + std::to_string(c->rect.y) + "," + std::to_string(c->rect.w) + "," + std::to_string(c->rect.h) + "], \"children\": [" + (s.game ? w.fresh(*s.game, {"", "", false}) : "") + "], \"under\": [";
         for (size_t k = 0; k < s.under.size(); ++k) list += (k ? "," : "") + std::string("[") + std::to_string(s.under[k].first) + "," + quote(s.under[k].second) + "]";
         list += "]}";
     }
-    if (!list.empty() || !versions.empty()) all[lower(place)] = "{\n    " + versions + quote(mark) + ": [" + list + "]}";
+    return "[" + list + "]";
+}
+std::string uiStandInsWrite(const std::string& text, const std::string& place, const std::vector<UiVersion>& versions) {
+    NodeReader r{text};
+    Node root;
+    const bool good = r.file(root);  // (a damaged text: a new one)
+    const Node* screens = good ? root.get("screens") : nullptr;
+    const auto cut = [&](const Node& n) { return text.substr(n.from, n.to - n.from); };
+    std::map<std::string, std::string> all;
+    std::vector<std::pair<std::string, std::string>> kept;  // marks and their lists, the last one is of now
+    if (screens)
+        for (const NodeField& f : screens->fields) {
+            const Node& of = screens->items[f.value];
+            const Node *marks = of.get("versions"), *lists = of.get("lists");
+            if (!marks || !lists) continue;
+            if (f.name != lower(place)) all[f.name] = cut(of);
+            else
+                for (const NodeField& m : marks->fields)
+                    if (int k = 0; whole(marks->items[m.value], k) && k >= 0 && size_t(k) < lists->items.size()) kept.push_back({m.name, cut(lists->items[size_t(k)])});
+        }
+    for (const UiVersion& v : versions) {
+        std::erase_if(kept, [&](const auto& k) { return k.first == v.mark; });
+        kept.push_back({v.mark, standInList(*v.screen)});
+    }
+    if (kept.size() > kUiVersions) kept.erase(kept.begin(), kept.end() - std::ptrdiff_t(kUiVersions));
+    if (std::any_of(kept.begin(), kept.end(), [](const auto& k) { return k.second != "[]"; })) {
+        std::vector<std::string> lists;  // (equal ones once)
+        std::string marks, o;
+        for (const auto& [mark, list] : kept) {
+            const size_t at = size_t(std::find(lists.begin(), lists.end(), list) - lists.begin());
+            if (at == lists.size()) lists.push_back(list);
+            marks += (marks.empty() ? "" : ", ") + quote(mark) + ": " + std::to_string(at);
+        }
+        for (const std::string& l : lists) o += (o.empty() ? "" : ", ") + l;
+        all[lower(place)] = "{\"versions\": {" + marks + "}, \"lists\": [" + o + "]}";
+    }
     if (all.empty()) return {};
     std::string o = "{\"version\": 1, \"screens\": {";
     bool first = true;

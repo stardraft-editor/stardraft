@@ -7,7 +7,6 @@
 
 #include <map>
 #include <optional>
-#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -100,12 +99,17 @@ int uiPutBack(UiScreen& screen, const UiScreen& game, const UiControl& control, 
 bool uiSetRole(UiScreen& screen, const UiScreen& game, int key, int id, std::string& error);
 bool uiRemove(UiScreen& screen, const UiScreen& game, int key, std::string& error);  // the mod's own control goes, and what it stood for comes back
 // UiScreen::standIns in a text (JSON) with those of a mod's other screens, and of versions before: `place` is the screen's file, `mark` says
-// which version of it (uiFileMark; "": the mod has none). Read takes the version's, else the last ones that were written, and only what fits
-// the controls of `screen` as they are (another program can have changed the file). Write: the new text, "" when nothing is left; of the other
-// versions it keeps `old`.
+// which version of it (uiFileMark; "": the mod has none). Read takes the version's; for a version that is not known (another program changed
+// the file) the last ones that were written. It takes only what fits the controls of `screen` as they are. Write adds the versions in their
+// order, the one of now last, and gives the new text, "" when no version has any. It keeps the last versions only (kUiVersions).
+struct UiVersion {
+    std::string mark;
+    const UiScreen* screen;
+};
+inline constexpr size_t kUiVersions = 4;  // (Previous version and Reset screen reach the one of now and the two before it; "" is one too)
 std::string uiFileMark(const Bytes& file);
 void uiStandInsRead(const std::string& text, const std::string& place, const std::string& mark, const UiScreen& game, UiScreen& screen);
-std::string uiStandInsWrite(const std::string& text, const std::string& place, const std::string& mark, const std::set<std::string>& old, const UiScreen& screen);
+std::string uiStandInsWrite(const std::string& text, const std::string& place, const std::vector<UiVersion>& versions);
 bool uiPartStays(const UiScreen& screen, const UiScreen& game, int key);  // without the part, a button with an ID of the game's would have fewer than the game's
 
 // What the game's own screens never have: words that are not in its list of types and flags, an id twice, a part in the wrong place.
