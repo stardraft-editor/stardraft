@@ -62,28 +62,27 @@ patch docOn 612 1724 120 60  18 16 18 6  0 2
 patch tabStrip 740 1724 384 60  0 14 0 14  0 1
 patch title 1132 1724 80 56  10 10 10 10  0 2
 patch bottomStrip 1220 1724 384 50  0 11 0 11  0 1
-stamp bottomStrip b 1612 1724 352 50
-stamp bezel t 4 1792 380 50
-stamp bezel b 392 1792 380 50
-patch handle 780 1792 16 48  3 6 3 6  0 2
-patch thumb 804 1792 16 48  3 6 3 6  0 2
-patch handleHot 828 1792 16 48  3 6 3 6  0 2
-patch thumbHot 852 1792 16 48  3 6 3 6  0 2
-patch barStatus 876 1792 96 48  4 4 4 4  0 2
-patch check 980 1792 36 36  8 8 8 8  0 2
-patch radio 1024 1792 36 36  8 8 8 8  0 2
-patch checkHot 1068 1792 36 36  8 8 8 8  0 2
-patch radioHot 1112 1792 36 36  8 8 8 8  0 2
-patch checkOn 1156 1792 36 36  8 8 8 8  0 2
-patch radioOn 1200 1792 36 36  8 8 8 8  0 2
-patch mapView 1244 1792 32 32  4 4 4 4  0 2
-patch knob 1284 1792 28 32  6 7 6 7  0 2
-patch knobHot 1320 1792 28 32  6 7 6 7  0 2
-patch scrollTrack 1356 1792 32 32  5 5 5 5  0 2
-patch track 1396 1792 48 16  4 3 4 3  0 2
-patch trackFill 1452 1792 48 16  4 3 4 3  0 2
-patch handleH 1508 1792 48 16  6 3 6 3  0 2
-patch handleHHot 1564 1792 48 16  6 3 6 3  0 2
+stamp bezel t 1612 1724 380 50
+stamp bezel b 4 1792 380 50
+patch handle 392 1792 16 48  3 6 3 6  0 2
+patch thumb 416 1792 16 48  3 6 3 6  0 2
+patch handleHot 440 1792 16 48  3 6 3 6  0 2
+patch thumbHot 464 1792 16 48  3 6 3 6  0 2
+patch barStatus 488 1792 96 48  4 4 4 4  0 2
+patch check 592 1792 36 36  8 8 8 8  0 2
+patch radio 636 1792 36 36  8 8 8 8  0 2
+patch checkHot 680 1792 36 36  8 8 8 8  0 2
+patch radioHot 724 1792 36 36  8 8 8 8  0 2
+patch checkOn 768 1792 36 36  8 8 8 8  0 2
+patch radioOn 812 1792 36 36  8 8 8 8  0 2
+patch mapView 856 1792 32 32  4 4 4 4  0 2
+patch knob 896 1792 28 32  6 7 6 7  0 2
+patch knobHot 932 1792 28 32  6 7 6 7  0 2
+patch scrollTrack 968 1792 32 32  5 5 5 5  0 2
+patch track 1008 1792 48 16  4 3 4 3  0 2
+patch trackFill 1064 1792 48 16  4 3 4 3  0 2
+patch handleH 1120 1792 48 16  6 3 6 3  0 2
+patch handleHHot 1176 1792 48 16  6 3 6 3  0 2
 accent Red 206 146 120
 accent Orange 207 162 102
 accentToken 1 accentLine 175 118 44
