@@ -12,6 +12,7 @@
 #include "stardraft/mission_story.h"
 #include "stardraft/mod_campaign.h"
 #include "stardraft/mod_files.h"
+#include "stardraft/portraits.h"
 
 namespace fs = std::filesystem;
 using namespace stardraft;
@@ -122,6 +123,81 @@ static void files(const fs::path& dir) {
     check(storyAddFile(none, m, "My Video!", ".webm", bytes("x"), value, err) && value == "interstitials\\my_video.webm" && storyAddFile(none, m, "My Video!", ".webm", bytes("x"), value, err) && value == "interstitials\\my_video_2.webm", "a new file never takes the place of another one", value);
 }
 
+// Pages with no command of a kind, before a page that gets one.
+static void noCommands() {
+    std::string err;
+    const std::string four = "One\r\n</PAGE>\r\nTwo\r\n</PAGE>\r\n</VIDEO v.webm>\r\n</PAGE>\r\n";
+    for (const auto& [part, name, value, picture, video] : {std::tuple{StoryPart::Time, "DISPLAYTIME", "900", "DISPLAYTIME=5000", "DISPLAYTIME=0"}, {StoryPart::Fade, "FADESPEED", "7", "FADESPEED=100", "FADESPEED=100"}, {StoryPart::Place, "SCREENTOP", "", "SCREENLEFT", "SCREENLEFT"}}) {
+        MissionStory t(bytes(four));
+        check(t.set(0, part, name, value, err) && show(t.setting(1, part)) == picture, std::string("the page after a first ") + name + " does not get it", str(t.bytes()));
+        MissionStory v(bytes("One\r\n</PAGE>\r\n</VIDEO v.webm>\r\n</PAGE>\r\n"));
+        check(v.set(0, part, name, value, err) && show(v.setting(1, part)) == video, std::string("nor does a video, ") + name, str(v.bytes()));
+        MissionStory m(bytes("One\n</PAGE>\n" + ("</" + std::string(name) + (*value ? " " : "") + value + ">\nTwo\n</PAGE>\n")));
+        check(m.move(1, 0, err) && m.text(1) == "One" && show(m.setting(1, part)) == picture, std::string("nor after a move, ") + name, str(m.bytes()));
+    }
+    MissionStory a(bytes(four));
+    check(a.add(0, err) && a.pages() == 4 && show(a.setting(2, StoryPart::Place)) == "SCREENLEFT" && show(a.setting(2, StoryPart::Time)) == "DISPLAYTIME=5000", "nor after a new page", str(a.bytes()));
+}
+// Texts from before UTF-8, and a page looked for after another program's change.
+static void oldTexts() {
+    std::string err;
+    const std::string korean = "\xC7\xD1\xB1\xDB\xC0\xD4\xB4\xCF\xB4\xD9", utf8 = "\xED\x95\x9C\xEA\xB8\x80\xEC\x9E\x85\xEB\x8B\x88\xEB\x8B\xA4";
+    const std::string file = korean + "\r\n</PAGE>\r\nCaf\xE9\r\n</PAGE>\r\n";
+    MissionStory s(bytes(file));
+    check(s.text(0) == utf8 && s.text(1) == "Caf\xC3\xA9", "Korean and Western European pages", s.text(0) + " " + s.text(1));
+    check(s.setText(0, s.text(0), err) && str(s.bytes()) == file, "the same text: the same bytes");
+    check(s.setText(0, utf8 + "!", err) && s.text(0) == utf8 + "!" && s.text(1) == "Caf\xC3\xA9" && str(s.bytes()).find("Caf\xE9") != std::string::npos, "a change loses no letter", err);
+    const MissionStory was(bytes("A\n</PAGE>\nB\n</PAGE>\nC\n</PAGE>\n")), more(bytes("New\n</PAGE>\nA\n</PAGE>\nB\n</PAGE>\nC\n</PAGE>\n")), other(bytes("A\n</PAGE>\nX\n</PAGE>\nC\n</PAGE>\n")), twice(bytes("B\n</PAGE>\nB\n</PAGE>\n"));
+    check(more.find(was, 1) == 2 && was.find(was, 1) == 1 && other.find(was, 1) == MissionStory::npos && twice.find(was, 1) == MissionStory::npos, "the page after another program's change");
+}
+// Damaged videos.
+static void videos() {
+    std::string err;
+    PortraitVideo v;
+    Bytes deep;
+    for (int i = 0; i < 2000000; ++i) deep.push_back(0xA6), deep.push_back(0xFF);
+    check(!decodeWebm(deep, v, err), "elements in elements without end are refused", err);
+    // Tracks in a track, and then a codec for the outer one.
+    Bytes in;
+    for (int i = 0; i < 100; ++i) in.push_back(0xAE), in.push_back(0x80);
+    for (const int b : {0x86, 0x85, int('V'), int('_'), int('V'), int('P'), int('9')}) in.push_back(uint8_t(b));
+    Bytes track{0xAE, 0x40, uint8_t(in.size())};
+    track.insert(track.end(), in.begin(), in.end());
+    err.clear();
+    check(!decodeWebm(track, v, err) && err == "no frames", "tracks in a track", err);
+}
+// Previous version takes back all that a change wrote.
+static void previous(const fs::path& dir) {
+    GameData none;
+    std::string err;
+    const auto put = [&](const char* name, const std::string& text) {
+        fs::create_directories(dir / "rez");
+        std::ofstream(dir / "rez" / name, std::ios::binary) << text;
+    };
+    const ModFolderFiles m(none, dir);
+    const auto read = [&](const std::string& name) {
+        Bytes b;
+        bool mod = false;
+        return m.has(name) && m.read(name, b, mod, err) ? str(b) : std::string("-");
+    };
+    const std::string hd = "One\n</PAGE>\nTwo\n</PAGE>\n", sd = "One Two\n</PAGE>\n", texts = "rez\\two.txt", hdTexts = "rez\\two_hd.txt";
+    put("two.txt", sd), put("two_hd.txt", hd);
+    check(campaignSetPage(none, m, texts, 1, "Three", err) && read(hdTexts).find("Three") != std::string::npos && read(texts).find("Three") != std::string::npos, "a change in both files", err);
+    const std::string hdNew = read(hdTexts), sdNew = read(texts);
+    auto s = campaignStories(none, m, texts);
+    check(s.size() == 2 && s[0].old && campaignStoryBack(m, s[0], err) && read(hdTexts) == hd && read(texts) == sd, "Previous version of both", err);
+    s = campaignStories(none, m, texts);
+    check(s[1].old && campaignStoryBack(m, s[1], err) && read(hdTexts) == hdNew && read(texts) == sdNew, "and the change again, from the other file", err);
+    check(campaignResetTexts(m, texts, err) && read(texts) == "-" && read(hdTexts) == "-", "both files leave the mod", err);
+
+    // A neighbor page that is not UTF-8.
+    put("old.txt", "Caf\xE9 Two\n</PAGE>\n"), put("old_hd.txt", "Caf\xE9\n</PAGE>\nTwo\n</PAGE>\n");
+    err.clear();
+    check(campaignSetPage(none, m, "rez\\old.txt", 1, "Three", err) && read("rez\\old_hd.txt") == "Caf\xE9\n</PAGE>\nThree\n</PAGE>\n" && read("rez\\old.txt").find("Caf\xC3\xA9") == 0 && read("rez\\old.txt").find("Three") != std::string::npos, "a page beside one that is not UTF-8", err + read("rez\\old.txt"));
+    err.clear();
+    check(!campaignSetPage(none, m, "rez\\old.txt", 1, "a\n</PAGE>", err) && !err.empty(), "a refused text says why", err);
+}
+
 static bool isStory(const std::string& name) {
     std::string n = name;
     for (char& c : n) c = c == '/' ? '\\' : char(std::tolower(static_cast<unsigned char>(c)));
@@ -223,7 +299,11 @@ int main(int argc, char** argv) {
     std::error_code ec;
     if (fs::exists(dir, ec) && !fs::is_empty(dir, ec)) return std::printf("the folder is not empty\n"), 2;
     pages();
-    files(dir);
+    noCommands();
+    oldTexts();
+    videos();
+    files(dir / "files");
+    previous(dir / "previous");
     if (argc > 2) game(dir, argv[2], std::vector<std::string>(argv + 3, argv + argc));
     std::printf("%s\n", bad ? "FAILED" : "all ok");
     return bad ? 1 : 0;

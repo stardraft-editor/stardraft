@@ -11,6 +11,21 @@ struct ModStoryArt {  // a picture or a video of a page: small, and large for th
     int rev = -1;      // modStoryRev when it was read
     bool asked = false, missing = false;
 };
+struct ModStoryVideo {  // a video that plays: a worker reads the pictures that come next, and waits when there are enough
+    static constexpr size_t kAhead = 24;
+    std::mutex lock;
+    std::condition_variable room;
+    std::deque<std::vector<uint8_t>> pictures;
+    size_t first = 0;  // the number of the first one
+    int width = 0, height = 0;
+    double fps = 10;
+    bool end = false, stopped = false, begun = false;
+    std::chrono::steady_clock::time_point started;
+    void stop() {
+        std::lock_guard g(lock);
+        stopped = true, room.notify_all();
+    }
+};
 struct ModStoryState {
     struct Job {
         std::string key, value, had;
@@ -21,11 +36,10 @@ struct ModStoryState {
     std::vector<Job> jobs;
     bool working = false;
     std::wstring adding;  // a file of the user's goes into the mod: what shows (empty: none)
-    std::string video;    // the video that plays (its value; `videoOf`: with its mod and scale), and its pictures once they are read
+    std::string video;    // the video that plays (its value; `videoOf`: with its mod and scale), and its pictures
     std::string videoOf;
     bool decoding = false;  // (one at a time)
-    std::shared_ptr<const stardraft::PortraitVideo> frames;
-    std::chrono::steady_clock::time_point started;
+    std::shared_ptr<ModStoryVideo> play;
     std::future<void> worker, adder, player;
 };
 ModStoryState gModStory;
@@ -33,6 +47,7 @@ int modStoryRev() { return gModFiles.rev + gModCampaign.seen; }  // (a change ma
 draw::View* gModTilePick = nullptr;  // the tiles to pick from, while they are open
 
 void modStoryWait() {
+    if (gModStory.play) gModStory.play->stop();
     for (auto* f : {&gModStory.worker, &gModStory.adder, &gModStory.player})
         if (f->valid()) f->wait();
 }
@@ -126,7 +141,7 @@ void modStoryWork() {
 }
 ModStoryArt& modStoryArt(const std::string& value, bool video, bool sd, bool large) {
     ModStoryState& s = gModStory;
-    if (s.folder != gModCampaign.folder) s.art.clear(), s.jobs.clear(), s.video.clear(), s.frames.reset(), s.folder = gModCampaign.folder;
+    if (s.folder != gModCampaign.folder) s.art.clear(), s.jobs.clear(), s.video.clear(), s.play ? s.play->stop() : void(), s.play.reset(), s.folder = gModCampaign.folder;
     const std::string key = (sd ? "SD " : "HD ") + modFileLower(value);
     ModStoryArt& a = s.art[key];
     const bool more = large && !a.missing && a.large.width() == 0;
@@ -314,6 +329,7 @@ public:
         add(field_, {0, 0, 0, 0});
     }
     bool focusable() const override { return true; }
+    void sync() { follow(); }        // (another mission is selected: before the next paint)
     bool typed() const { return typed_; }  // (a text that was refused, and a box said why)
 
     // The text that was typed goes into the mod.
@@ -327,22 +343,20 @@ public:
             const GameData& data = shellState().data;
             const stardraft::ModFolderFiles files(data, of_);
             std::vector<stardraft::CampaignStory> now = stories_;
-            ok = std::all_of(now.begin(), now.end(), [&](const auto& s) { return stardraft::campaignStoryFresh(files, s, error); });
-            if (ok && now.size() > 1 && !which_) {  // (the page of the text for SD that has the same words changes too)
+            if (!std::all_of(now.begin(), now.end(), [&](const auto& s) { return stardraft::campaignStoryFresh(files, s, error); })) {
+                if (!follows(text)) return committing_ = false;
+                now = stories_, error.clear();
+            }
+            if (now.size() > 1 && !which_) {  // (the page of the text for SD that has the same words changes too)
                 ok = stardraft::campaignSetPage(data, files, texts_, size_t(page_), text, error);
                 if (ok) now = stardraft::campaignStories(data, files, texts_);
-            } else if (ok) {
+            } else {
                 Story s = story_;
                 ok = s.setText(size_t(page_), text, error) && stardraft::campaignSetStory(files, now[size_t(which_)], s.bytes(), error);
             }
             if (ok) take(std::move(now), tr(L"Changed the story text"));
         }
-        if (!ok) {  // (the text stays in its field, to be corrected; the next try is about the file as it is now)
-            typed_ = true;
-            auto now = stardraft::campaignStories(shellState().data, stardraft::ModFolderFiles(shellState().data, of_), texts_);
-            if (now.size() == stories_.size()) stories_ = std::move(now), story_ = Story(stories_[size_t(which_)].bytes);
-            if (size_t(page_) >= story_.pages()) typed_ = false;
-        }
+        if (!ok) typed_ = true;  // (the text stays in its field, to be corrected)
         if (!ok) shellErrorBox(widen(error), tr(L"Could not change the story text"));
         committing_ = false;
         return ok;
@@ -414,7 +428,7 @@ public:
             const std::wstring text = k ? L"SD" : L"HD";
             const draw::Rect r{bx - c.measure(text) - scale(24), 0, bx, h};
             c.text(r, text, kitpaint::drawSegmentFace(c, r, !k, k == 1, which_ == k, r.contains(mouse_)), draw::kMiddle | draw::kCenter);
-            hits_.push_back({r, [this, k](draw::Rect) { if (commit()) which_ = k, page_ = 0; }, k ? tr(L"Text for SD graphics") : tr(L"Text for HD graphics")});
+            hits_.push_back({r, [this, k](draw::Rect) { if (commit()) which_ = k, page_ = 0, reveal_ = true, stop(), show(); }, k ? tr(L"Text for SD graphics") : tr(L"Text for HD graphics")});
             bx = r.left;
         }
         int y = h + scale(8);
@@ -495,7 +509,7 @@ public:
         std::string t = "; story " + std::string(stories_.size() > 1 ? which_ ? "SD, " : "HD, " : "") + "page " + std::to_string(page_ + 1) + " of " + std::to_string(story_.pages()) + ":";
         for (int k = 0; k < stardraft::kStoryParts; ++k)
             if (const auto s = story_.setting(size_t(page_), Part(k)); !s.name.empty()) t += " " + s.name + (s.value.empty() ? "" : "=" + s.value) + (s.own ? "" : "*");
-        if (!gModStory.video.empty()) t += gModStory.frames ? " (plays)" : " (loads)";
+        if (!gModStory.video.empty()) t += gModStory.play && gModStory.play->begun ? " (plays)" : " (loads)";
         return t;
     }
 
@@ -521,7 +535,6 @@ private:
     draw::Point mouse_{-1, -1};
     draw::Bitmap frame_;
     int frameOf_ = -1;
-    uint64_t frameVideo_ = 0;
 
     // The mission that is selected, as it is now. A text being typed stays, with the files as they were when it began.
     void follow() {
@@ -531,12 +544,45 @@ private:
         if (!m) return stories_.clear(), texts_.clear(), void(story_ = Story());
         if (typed_) return;
         texts_ = m->texts, of_ = gModCampaign.folder, stories_ = m->stories;
+        show(other);
+    }
+    // The shown file, page and text by stories_, which_ and page_, at once: a click or a key can come before the next paint.
+    void show(bool always = false) {
         which_ = std::clamp(which_, 0, std::max(0, int(stories_.size()) - 1));
-        if (stories_.empty()) return void(story_ = Story());
-        if (story_.bytes() != stories_[size_t(which_)].bytes) story_ = Story(stories_[size_t(which_)].bytes);
+        const Bytes now = stories_.empty() ? Bytes() : stories_[size_t(which_)].bytes;
+        if (story_.bytes() != now || !story_.pages()) story_ = Story(now);
         page_ = std::clamp(page_, 0, std::max(0, int(story_.pages()) - 1));
-        if (const std::string text = story_.text(size_t(page_)); other || (shown_ != text && narrow(field_.text()) != text)) showText();
+        if (const std::string text = story_.text(size_t(page_)); always || (shown_ != text && narrow(field_.text()) != text)) showText();
         else shown_ = text;
+    }
+    // Another program changed the files while `typed` was typed: the files as they are now, and the page that the text is for. False: the text
+    // does not go into them.
+    bool follows(const std::string& typed) {
+        const std::string texts = texts_, name = stories_[size_t(which_)].name;
+        const fs::path folder = of_;
+        auto now = stardraft::campaignStories(shellState().data, stardraft::ModFolderFiles(shellState().data, of_), texts_);
+        const auto file = std::find_if(now.begin(), now.end(), [&](const auto& s) { return s.name == name; });
+        const Story there = file == now.end() ? Story() : Story(file->bytes);
+        size_t page = there.find(story_, size_t(page_));
+        bool lost = page == Story::npos && there.pages() != story_.pages();
+        if (page == Story::npos && !lost) {
+            typed_ = true;  // (it stays in its field while the box shows)
+            const bool mine = shellAskYesNo(tr(L"Another program changed this page. Replace its text with yours?"), tr(L"Story text"), tr(L"Replace"), tr(L"Keep"));
+            lost = mine && (texts_ != texts || of_ != folder || !typed_);
+            if (mine) page = size_t(page_);
+            typed_ = false;
+        }
+        if (texts_ == texts && of_ == folder) {
+            const bool found = file != now.end();
+            if (found) which_ = int(file - now.begin());
+            if (page != Story::npos) page_ = int(page), reveal_ = true;
+            if (now.empty()) stories_.clear(), show(true), modCampaignChanged(texts_);
+            else take(std::move(now), tr(L"Another program changed the story text"), page == Story::npos || lost);
+        }
+        if (!lost) return page != Story::npos;
+        if (host()) host()->setClipboardText(typed);
+        shellErrorBox(tr(L"Another program changed the pages. Your text is in the clipboard."), tr(L"Could not change the story text"));
+        return false;
     }
     void showText() { shown_ = story_.text(size_t(page_)), field_.setText(widen(shown_)); }
     std::string videoName() const { return isVideo(story_, size_t(page_)) ? story_.setting(size_t(page_), Part::Picture).name : "VIDEO"; }
@@ -545,20 +591,20 @@ private:
         auto now = stardraft::campaignStories(shellState().data, stardraft::ModFolderFiles(shellState().data, of_), texts_);
         which_ = std::clamp(which_, 0, std::max(0, int(now.size()) - 1));
         if (!now.empty()) return take(std::move(now), done);
-        stories_.clear(), modCampaignChanged(texts_), setMessage(done);
+        stories_.clear(), show(true), modCampaignChanged(texts_), setMessage(done);
     }
     void select(int page) {
         if (page == page_ || !commit()) return;
-        page_ = page, reveal_ = true, stop();
+        page_ = page, reveal_ = true, stop(), show();
     }
     // `stories`: the files after a change that was made here.
-    void take(std::vector<stardraft::CampaignStory> stories, const std::wstring& done) {
+    void take(std::vector<stardraft::CampaignStory> stories, const std::wstring& done, bool always = false) {
         for (auto& m : gModCampaign.missions) {
             if (m.texts != texts_) continue;
             m.stories = stories, m.pages = stardraft::storyPages(stories[0].bytes), m.modTexts = false;
             for (const auto& s : stories) m.modTexts |= s.mod;
         }
-        stories_ = std::move(stories), story_ = Story(stories_[size_t(which_)].bytes);
+        stories_ = std::move(stories), show(always);
         modCampaignChanged(texts_), setMessage(done);
     }
     bool change(const std::function<bool(Story&, std::string&)>& f, const std::wstring& done, int page = -1) {
@@ -718,7 +764,7 @@ private:
         c.fill(stage_, draw::rgb(0, 0, 0));
         draw::Bitmap& b = a.large.width() ? a.large : a.thumb;
         const bool plays = !gModStory.video.empty();
-        if (!(plays && gModStory.frames && paintFrame(c)) && b.width()) c.bitmap(b, {0, 0, b.width(), b.height()}, stage_, true);
+        if (!(gModStory.play && paintFrame(c)) && b.width()) c.bitmap(b, {0, 0, b.width(), b.height()}, stage_, true);
         if (a.missing) c.text(stage_, tr(L"No picture"), kDim, draw::kMiddle | draw::kCenter);
         const draw::Rect words = paintText(c, stage_, page, typed_ ? field_.text() : widen(story_.text(page)));
         const bool over = stage_.contains(mouse_);
@@ -736,50 +782,84 @@ private:
         const draw::Rect r{stage_.left + scale(8), stage_.bottom - scale(44), stage_.left + scale(44), stage_.bottom - scale(8)};
         kitpaint::drawIconFace(c, r, plays ? UiIcon::Stop : UiIcon::Play, kitpaint::Tone::Normal, plays, over);
     }
-    void stop() { gModStory.video.clear(), gModStory.frames.reset(), frame_ = draw::Bitmap(), frameOf_ = -1; }
+    void stop() {
+        if (gModStory.play) gModStory.play->stop();
+        gModStory.video.clear(), gModStory.play.reset(), frame_ = draw::Bitmap(), frameOf_ = -1;
+    }
+    // Another page or tab shows: the video stops.
+    void watch(const std::string& key) {
+        if (!host()) return stop();
+        host()->timer(1000, [this, key] {
+            if (gModStory.video.empty() || gModStory.videoOf != key) return;
+            if (!shown()) return stop();
+            watch(key);
+        });
+    }
     void playVideo(const std::string& value) {
         if (!gModStory.video.empty()) return stop();
         gModStory.video = value, gModStory.videoOf = (sd() ? "SD " : "HD ") + narrow(of_.wstring()) + "|" + value;
         if (!gModStory.decoding) decode();  // (else after the one that is being read)
+        watch(gModStory.videoOf);
     }
     void decode() {
-        const std::string value = gModStory.video, key = gModStory.videoOf;
+        const std::string value = gModStory.video;
+        const auto play = gModStory.play = std::make_shared<ModStoryVideo>();
         gModStory.decoding = true;
-        gModStory.player = std::async(std::launch::async, [this, value, key, folder = of_, sd = sd(), data = &shellState().data] {
-            auto v = std::make_shared<stardraft::PortraitVideo>();
+        gModStory.player = std::async(std::launch::async, [this, value, play, folder = of_, sd = sd(), data = &shellState().data] {
+            stardraft::PortraitVideo v;
             std::string error;
+            bool some = false;
             try {
                 const stardraft::ModFolderFiles files(*data, folder);
                 stardraft::StoryFile f;
                 Bytes b;
                 if (!stardraft::storyFile(*data, files, value, sd, f)) error = "The file is not there";
-                else if (modStoryRead(*data, files, f, b, error)) stardraft::decodeWebm(b, *v, error, kModVideoBytes, false, 960);
+                else if (modStoryRead(*data, files, f, b, error)) {
+                    stardraft::decodeWebm(b, v, error, SIZE_MAX, false, 960, [&](std::vector<uint8_t> picture) {
+                        std::unique_lock g(play->lock);
+                        play->room.wait(g, [&] { return play->stopped || play->pictures.size() < ModStoryVideo::kAhead; });
+                        if (play->stopped) return false;
+                        play->width = v.width, play->height = v.height, play->fps = v.fileFps >= 1 && v.fileFps <= 120 ? v.fileFps : v.fps;
+                        play->pictures.push_back(std::move(picture));
+                        if (!std::exchange(some, true)) shellPost([] { modStoryRepaint(); });
+                        return true;
+                    });
+                }
             } catch (const std::exception& e) {
                 error = e.what();
             }
-            shellPost([this, key, v, error] {
+            {
+                std::lock_guard g(play->lock);
+                play->end = true;
+            }
+            shellPost([this, play, some, error] {
                 gModStory.decoding = false;
                 if (gModStory.video.empty()) return;
-                if (gModStory.videoOf != key) return decode();
-                if (v->frames.empty()) gModStory.video.clear(), setMessage(tr(L"Could not play the video. ") + widen(error));
-                else gModStory.frames = v, gModStory.started = std::chrono::steady_clock::now();
+                if (gModStory.play != play) return decode();  // (another one, or the same one again)
+                if (!some) stop(), setMessage(tr(L"Could not play the video. ") + widen(error));
                 modStoryRepaint();
             });
         });
     }
-    // False: the video has ended.
+    // False: there is no picture yet, or the video has ended.
     bool paintFrame(draw::Canvas& c) {
-        const stardraft::PortraitVideo& v = *gModStory.frames;
-        const double fps = v.fileFps >= 1 && v.fileFps <= 120 ? v.fileFps : v.fps;
-        const int at = int(std::chrono::duration<double>(std::chrono::steady_clock::now() - gModStory.started).count() * fps);
-        if (at >= int(v.frames.size())) return stop(), false;
-        if (frameOf_ != at || frameVideo_ != v.serial) {
-            frameOf_ = at, frameVideo_ = v.serial;
+        const auto play = gModStory.play;
+        ModStoryVideo& v = *play;
+        std::unique_lock g(v.lock);
+        if (v.pictures.empty()) return false;
+        const auto now = std::chrono::steady_clock::now();
+        if (!v.begun) v.begun = true, v.started = now;
+        const size_t at = size_t(std::max(0.0, std::chrono::duration<double>(now - v.started).count() * v.fps));
+        while (v.pictures.size() > 1 && v.first < at) v.pictures.pop_front(), ++v.first;
+        v.room.notify_all();
+        if (v.end && v.pictures.size() == 1 && at > v.first) return g.unlock(), stop(), false;
+        if (frameOf_ != int(v.first)) {
+            frameOf_ = int(v.first);
             if (frame_.width() != v.width || frame_.height() != v.height) frame_.resize(v.width, v.height), frame_.opaque = true;
-            std::memcpy(frame_.pixels(), v.frames[size_t(at)].data(), v.frames[size_t(at)].size());
+            std::memcpy(frame_.pixels(), v.pictures.front().data(), v.pictures.front().size());
             frame_.changed();
         }
-        const double k = std::min(double(stage_.width()) / v.width, double(stage_.height()) / v.height);
+        const double fps = v.fps, k = std::min(double(stage_.width()) / v.width, double(stage_.height()) / v.height);
         const int w = int(v.width * k), h = int(v.height * k), x = stage_.left + (stage_.width() - w) / 2, y = stage_.top + (stage_.height() - h) / 2;
         c.bitmap(frame_, {0, 0, v.width, v.height}, {x, y, x + w, y + h}, true);
         if (!videoTick_ && host()) videoTick_ = true, host()->timer(std::max(15, int(1000 / fps)), [this] { videoTick_ = false, invalidate(); });

@@ -1242,6 +1242,7 @@ CASES += [
     ("mod-story-colors", STORY + ["--click", "250,175"] + LONG + ["--popclick", "1455,461"], "data"),
     ("mod-story-video", STORY + ["--click", "250,150"] + LONG + ["--click", "900,400"] + LONG, "data"),
     # Changes: your own picture, the time, the place of the text, a page moved, two deleted and one of them back, one added.
+    ("mod-story-sd", STORY + ["--click", "250,150"] + LONG + ["--click", "1685,200", "--click", "1500,750", "--key", "Ctrl+A", "--type", "Mine", "--click", "1645,200", "--wait", "100"], "data"),
     ("mod-story-own", STORY + ["--click", "250,175", "--pick", "{dotpng}", "--click", "900,400", "--click", "980,460"] + LONG * 3, "data"),
     ("mod-story-values", STORY + ["--click", "250,175", "--click", "1425,371", "--key", "Ctrl+A", "--type", "7.5", "--key", "Enter", "--wait", "500", "--click", "1445,431:Menu=Top"] + LONG, "data"),
     ("mod-story-menu", STORY + ["--click", "250,150"] + LONG + ["--click", "545,250:Menu=Move right"] + LONG, "data"),
@@ -7290,7 +7291,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "mod-story": check_story(r"HD, page 2 of 5: VIDEO=interstitials\\TR1020\.webm DISPLAYTIME=0 TEXTBOX$"),
           "mod-story-small": check_story(r"page 1 of 1: BACKGROUND=glue\\palta\\TerranA\.pcx .*SCREENLOWERLEFT$"),
           "mod-story-pictures": check_story(r"BACKGROUND=glue\\palpa\\Blank\.pcx ", "Changed the page"),
-          "mod-story-video": check_story(r"\(plays\)$"), "mod-story-own": check_story(r"BACKGROUND=glue\\screens\\\w+\.pcx ", "Changed the page"),
+          "mod-story-video": check_story(r"\(plays\)$"), "mod-story-sd": check_story(r"HD, page 1 of 5: VIDEO=interstitials\\TR1010\.webm ", "Changed the story text"), "mod-story-own": check_story(r"BACKGROUND=glue\\screens\\\w+\.pcx ", "Changed the page"),
           "mod-story-values": check_story(r"DISPLAYTIME=7500 FADESPEED=100 SCREENTOP$"),
           "mod-story-menu": check_story(r"HD, page 2 of 5: VIDEO=interstitials\\TR1010\.webm ", "Moved the page"),
           "mod-story-move": check_story(r"HD, page 5 of 5: VIDEO=interstitials\\TR1010\.webm ", "Moved the page"),

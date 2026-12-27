@@ -110,10 +110,10 @@ bool campaignResetTexts(const ModFolderFiles& files, const std::string& texts, s
 std::vector<CampaignStory> campaignStories(const GameData& game, const ModFolderFiles& files, const std::string& texts);
 bool campaignStoryFresh(const ModFolderFiles& files, const CampaignStory& s, std::string& error);
 bool campaignSetStory(const ModFolderFiles& files, CampaignStory& s, const Bytes& bytes, std::string& error);  // `s` is the new file then
-bool campaignStoryBack(const ModFolderFiles& files, const CampaignStory& s, std::string& error);               // the version before the last change
+bool campaignStoryBack(const ModFolderFiles& files, const CampaignStory& s, std::string& error);               // the files before the last change: all that it wrote
 
 // A story text file's pages, and a page's new text: the rest of the file stays byte for byte.
 std::vector<std::string> storyPages(const Bytes& file);
-bool storySetPage(Bytes& file, size_t page, const std::string& text);
+bool storySetPage(Bytes& file, size_t page, const std::string& text, std::string* why = nullptr);  // false: `why`
 
 }  // namespace stardraft
