@@ -142,7 +142,7 @@ struct ModeBarView final : stardraft::draw::View {
     std::wstring tip(Point p) override {
         const int k = segmentAt(p);
         if (k >= 0 && segments() == 1) return std::wstring(L"Mode: ") + kModeNames[int(appState().mode)];
-        return k < 0 ? std::wstring() : std::wstring(kModeNames[int(kModeOrder[k])]);
+        return k < 0 ? std::wstring() : std::wstring(tr(kModeNames[int(kModeOrder[k])]));
     }
     bool hoverTip() const override { return true; }
 
@@ -188,6 +188,6 @@ struct ModeBarView final : stardraft::draw::View {
     std::wstring focusedItem() const override {
         const int k = keys.index(segments());
         if (k >= 0 && segments() == 1) return std::wstring(L"Mode: ") + kModeNames[int(appState().mode)];
-        return k < 0 ? std::wstring() : std::wstring(kModeNames[int(kModeOrder[k])]);
+        return k < 0 ? std::wstring() : std::wstring(tr(kModeNames[int(kModeOrder[k])]));
     }
 };

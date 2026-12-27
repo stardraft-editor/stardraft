@@ -117,7 +117,7 @@ bool NewHostSdl::make() {
             return false;
         }
         if (!v.cosmonarchy && v.format == 1) ed->setMapFormat(MapFormat::Classic);  // (the Format row)
-        const std::wstring what = std::wstring(kTilesetNames[ed->era() & 7]) + L" " + std::to_wstring(ed->width()) + L" x " + std::to_wstring(ed->height());
+        const std::wstring what = std::wstring(tr(kTilesetNames[ed->era() & 7])) + L" " + std::to_wstring(ed->width()) + L" x " + std::to_wstring(ed->height());
         const std::wstring message = tr(L"Generated a map: ") + what + L" (" + tr(L"seed") + L" " + widen(meleeSeedCode(v.seed, v.pins)) + L")";
         return newPageFinish(std::move(ed), message, v.project);
     }
@@ -138,7 +138,7 @@ bool NewHostSdl::make() {
     }
     if (!v.cosmonarchy) ed->setMapFormat(v.format == 1 ? MapFormat::Classic : MapFormat::Remastered);  // (the Format row)
     // What it is: the tileset and the size.
-    const std::wstring what = std::wstring(kTilesetNames[ed->era() & 7]) + L" " + std::to_wstring(ed->width()) + L" x " + std::to_wstring(ed->height());
+    const std::wstring what = std::wstring(tr(kTilesetNames[ed->era() & 7])) + L" " + std::to_wstring(ed->width()) + L" x " + std::to_wstring(ed->height());
     return newPageFinish(std::move(ed), tr(L"Created a map: ") + what, v.project);
 }
 

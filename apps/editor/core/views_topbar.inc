@@ -134,7 +134,7 @@ struct TopBarView final : stardraft::draw::View {
             const Font of = c.setFont(ui);
             int used = scale(8) + b + c.measure(L"Report feedback") + scale(12);
             if (releases::available()) used += scale(8) + scale(50) + c.measure(topBarUpdateLabel());
-            if (activeProject()) used += scale(30) + scale(48) + c.measure(gBuilding ? L"Building" : L"Build") + scale(6) + int(topBarModesRect().bottom - topBarModesRect().top);
+            if (activeProject()) used += scale(30) + scale(48) + c.measure(gBuilding ? tr(L"Building") : tr(L"Build")) + scale(6) + int(topBarModesRect().bottom - topBarModesRect().top);
             if (const auto mods = topBarModButtons(); !mods.empty()) {
                 used += scale(14);
                 for (const TopModButton& m : mods) used += topBarModButtonW(c, m) + scale(6);
@@ -328,7 +328,7 @@ struct TopBarView final : stardraft::draw::View {
                 c.text(r, a.initial, draw::rgb(16, 16, 16), draw::kCenter | kMiddle);
                 const uint32_t id = a.id;
                 surface.add({r, nullptr, [id] { collabFollowToggle(id); },
-                             a.followed ? L"Stop following " + a.name : L"Follow " + a.name + L" (the map shows what they see)", draw::Cursor::Hand});
+                             a.followed ? tr(L"Stop following ") + a.name : tr(L"Follow ") + a.name + tr(L" (the map shows what they see)"), draw::Cursor::Hand});
             }
             if (more) {
                 const draw::Rect r{ax, ay, ax + d, ay + d};

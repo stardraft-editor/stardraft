@@ -44,15 +44,15 @@ void replaceSelectionWith(int v) {
         ed.beginStroke();
         for (uint16_t t : types) n += ed.replaceUnits(t, uint16_t(v), true);
         ed.endStroke();
-        setMessage(L"Replaced " + std::to_wstring(n) + L" units with " + paletteItemName(v));
+        setMessage(tr(L"Replaced ") + std::to_wstring(n) + tr(L" units with ") + paletteItemName(v));
     } else if (app.mode == Mode::Doodads) {
         const int asked = int(app.selDoodads.size());
         n = ed.replaceDoodads(app.selDoodads, uint16_t(v), app.doodadCheck);
         app.selDoodads.clear();
-        setMessage(L"Replaced " + std::to_wstring(n) + L" of " + std::to_wstring(asked) + L" doodads (the others: the new one does not fit there)");
+        setMessage(tr(L"Replaced ") + std::to_wstring(n) + tr(L" of ") + std::to_wstring(asked) + tr(L" doodads (the others: the new one does not fit there)"));
     } else if (app.mode == Mode::Sprites) {
         n = ed.replaceSprites(app.selSprites, spriteValueId(v), spriteValueFlags(v));  // (a unit's sprite: no DrawAsSprite)
-        setMessage(L"Replaced " + std::to_wstring(n) + L" sprites with " + paletteItemName(v));
+        setMessage(tr(L"Replaced ") + std::to_wstring(n) + tr(L" sprites with ") + paletteItemName(v));
     }
     app.dirty = true;
 }
@@ -69,7 +69,7 @@ std::vector<PaletteUnit> quickPickTileGroups() {
         if (first < 0) continue;
         PaletteUnit u;
         u.value = int(e.group) << 4 | first;
-        u.label = L"Group " + std::to_wstring(e.group);
+        u.label = tr(L"Group ") + std::to_wstring(e.group);
         u.section = tilesGroupNote(int(e.group));
         u.hay = L"group " + std::to_wstring(e.group) + L" " + u.section;
         std::transform(u.hay.begin(), u.hay.end(), u.hay.begin(), ::towlower);
@@ -89,7 +89,7 @@ std::vector<PaletteUnit> quickPickItems() {
     for (int i = 0; app.ed && i < app.ed->locationCount(); ++i) {
         if (!app.ed->locationUsed(i)) continue;
         PaletteUnit u;
-        u.value = i, u.label = widen(app.ed->locationName(i)), u.section = L"Location " + std::to_wstring(i + 1);
+        u.value = i, u.label = widen(app.ed->locationName(i)), u.section = tr(L"Location ") + std::to_wstring(i + 1);
         u.hay = u.label;
         std::transform(u.hay.begin(), u.hay.end(), u.hay.begin(), ::towlower);
         out.push_back(std::move(u));
@@ -233,7 +233,7 @@ void quickPickRun(QuickPickKind kind, bool replace, int v) {
         setListSel(int(std::find(app.items.begin(), app.items.end(), v) - app.items.begin()));
         const Rect r = app.ed->locationRect(v);
         mapViewGlideTo(app, app.zoom, (r.left + r.right) / 2.0f, (r.top + r.bottom) / 2.0f);
-        setMessage(L"Location " + widen(app.ed->locationName(v)));
+        setMessage(tr(L"Location ") + widen(app.ed->locationName(v)));
         app.dirty = true;
         return;
     }

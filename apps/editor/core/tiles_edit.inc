@@ -136,9 +136,9 @@ std::wstring tilesGroupNote(int group) {
     if (!e) return L"Null tiles";
     if (e->doodad >= 0) {
         const DoodadType* d = appState().ed->doodadTypes().find(uint16_t(e->doodad));
-        std::wstring s = L"Doodad #" + std::to_wstring(e->doodad);
+        std::wstring s = tr(L"Doodad #") + std::to_wstring(e->doodad);
         if (d && d->groupString) s += L" (" + widen(appState().ed->unitTypes().statText(d->groupString - 1u)) + L")";
-        if (d && d->height > 1) s += L", row " + std::to_wstring(e->doodadRow + 1);
+        if (d && d->height > 1) s += tr(L", row ") + std::to_wstring(e->doodadRow + 1);
         return s;
     }
     return tilesTerrainNames(*e);
@@ -147,7 +147,7 @@ std::wstring tilesGroupNote(int group) {
 bool tilesIsNull(int value) { return appState().ed && appState().ed->tileset().megatileFor(uint16_t(value)) <= 0; }
 
 std::wstring tilesValueLabel(int value) {
-    const std::wstring s = L"Group " + std::to_wstring(value >> 4) + L", tile " + std::to_wstring(value & 15);
+    const std::wstring s = tr(L"Group ") + std::to_wstring(value >> 4) + tr(L", tile ") + std::to_wstring(value & 15);
     const std::wstring note = tilesIsNull(value) ? L"Null tile" : tilesGroupNote(value >> 4);
     return note.empty() ? s : s + L"  \x00B7  " + note;
 }
@@ -201,7 +201,7 @@ void tilesStampChosen() {
     int n = 0;
     for (uint16_t v : gTiles->stamp) n += v != 0xFFFF;
     tilesToBrush();
-    setMessage(L"Brush: the " + std::to_wstring(gTiles->stampW) + L" x " + std::to_wstring(gTiles->stampH) + L" tiles you selected (" + std::to_wstring(n) +
+    setMessage(tr(L"Brush: the ") + std::to_wstring(gTiles->stampW) + L" x " + std::to_wstring(gTiles->stampH) + tr(L" tiles you selected (") + std::to_wstring(n) +
                L" tiles). Click to place them; drag to repeat them. Hold Shift to place them at random.");
     appState().dirty = true;
 }
@@ -230,7 +230,7 @@ void tilesStampFromCopy() {
     }
     if (n == 0) {
         gTiles->stamp.clear();
-        setMessage(L"Copied " + std::to_wstring(w) + L" x " + std::to_wstring(h) + L" tiles");
+        setMessage(tr(L"Copied ") + std::to_wstring(w) + L" x " + std::to_wstring(h) + tr(L" tiles"));
         return;
     }
     gTiles->stampW = w, gTiles->stampH = h, gTiles->stampCopied = true;
@@ -262,7 +262,7 @@ void tilesPick(int value, bool fromMap) {
     gTiles->chosen.clear();
     if (value >= 0) gTiles->chosen.push_back(uint16_t(value));
     if (value >= 0)
-        setMessage((fromMap ? L"Selected " : L"Placing ") + tilesValueLabel(value) + L": click or drag to place it (the brush's size and shape)");
+        setMessage((fromMap ? tr(L"Selected ") : tr(L"Placing ")) + tilesValueLabel(value) + tr(L": click or drag to place it (the brush's size and shape)"));
     tilesPanelRepaint();
     appState().dirty = true;
 }
@@ -490,10 +490,10 @@ int gTilesStrokePlaced = 0;
 void tilesPlacedMessage(int n, const wchar_t* verb) {
     Editor& ed = *appState().ed;
     const int doodads = ed.takeDoodadsRemovedByTerrain(), units = ed.takeUnitsRemovedByTerrain();
-    std::wstring m = std::wstring(verb) + (n == 1 ? L" 1 tile" : L" " + std::to_wstring(n) + L" tiles");
+    std::wstring m = std::wstring(verb) + (n == 1 ? tr(L" 1 tile") : L" " + std::to_wstring(n) + tr(L" tiles"));
     if (!n) m = !(gTiles->solid ? ed.terrainMask() : ed.tileMask()).empty() ? L"Nothing changed: the mask keeps these tiles" : L"The tiles are the same already";
-    if (doodads) m += L". Removed " + std::to_wstring(doodads) + (doodads == 1 ? L" doodad under them" : L" doodads under them");
-    if (units) m += L". Removed " + std::to_wstring(units) + (units == 1 ? L" unit that cannot stand there" : L" units that cannot stand there");
+    if (doodads) m += tr(L". Removed ") + std::to_wstring(doodads) + (doodads == 1 ? tr(L" doodad under them") : tr(L" doodads under them"));
+    if (units) m += tr(L". Removed ") + std::to_wstring(units) + (units == 1 ? tr(L" unit that cannot stand there") : tr(L" units that cannot stand there"));
     if (doodads || units) m += L".";
     setMessage(m);
 }
@@ -1039,7 +1039,7 @@ bool tilesMouseDown(float wx, float wy, unsigned mods) {
     }
     if (!tilesHavePick()) {
         setMessage(gTiles->stamps  ? L"Select custom terrain in the Custom list first"
-                   : gTiles->solid ? (ed.canPaintTerrain() ? L"Select a terrain in the list first, or Ctrl+click the map" : L"Select a terrain in the list first")
+                   : gTiles->solid ? (ed.canPaintTerrain() ? tr(L"Select a terrain in the list first, or Ctrl+click the map") : tr(L"Select a terrain in the list first"))
                                    : L"Select a tile in the Tiles list first, or Ctrl+click a tile on the map");
         appState().drag = Drag::None;
         return true;
@@ -1125,7 +1125,7 @@ void tilesMaskToggle(const std::vector<uint16_t>& tiles) {
         for (uint16_t v : tiles)
             if (std::find(mask.begin(), mask.end(), v) == mask.end()) mask.push_back(v);
     setMessage(mask.empty() ? L"No mask: painting changes all tiles"
-                            : L"Mask: painting in Tile and Custom changes only the tiles with an outline (" + std::to_wstring(mask.size()) +
+                            : tr(L"Mask: painting in Tile and Custom changes only the tiles with an outline (") + std::to_wstring(mask.size()) +
                                   L"). Alt+click takes them out.");
     appState().ed->setTileMask(std::move(mask));
     tilesPanelRepaint();

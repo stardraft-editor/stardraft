@@ -1923,7 +1923,7 @@ void commandSdl(int id) {
     case ID_DOCK_TOOLS_RIGHT:
         dockToSide(int(gState.mode), id == ID_DOCK_TOOLS_RIGHT);
         saveDock(), shellRelayout();
-        setMessage(std::wstring(kModeNames[int(gState.mode)]) + L" toolbar on the " + (id == ID_DOCK_TOOLS_RIGHT ? L"right" : L"left"));
+        setMessage(std::wstring(tr(kModeNames[int(gState.mode)])) + tr(L" toolbar on the ") + (id == ID_DOCK_TOOLS_RIGHT ? tr(L"right") : tr(L"left")));
         return;
     case ID_VIEW_TRIGCODE:  // shows or hides the code pane
         if (gWorkspace == Workspace::ClassicTriggers) sdlClassicToggleCode();  // (sdl_map_pages.inc)

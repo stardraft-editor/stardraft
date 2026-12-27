@@ -92,7 +92,7 @@ bool campaignOutside(size_t i) {
 std::wstring campaignUnitName(int unit) {
     const AppState& app = shellState();
     const std::wstring n = app.ed && app.ed->isOpen() ? unitDisplayName(unit) : std::wstring();
-    return n.empty() ? (unit == 181 ? L"Cantina" : L"Unit " + std::to_wstring(unit)) : n;
+    return n.empty() ? (unit == 181 ? tr(L"Cantina") : tr(L"Unit ") + std::to_wstring(unit)) : n;
 }
 
 // A form: rows of a label and a control (a text field with or without its Browse button, or a dropdown), and a note.
@@ -1137,8 +1137,8 @@ private:
         // (a check that stops the build: its results are in the list; else the cause in a box)
         showResults(report, ok || !report.errors.empty() ? std::string() : err);
         if (!ok) {
-            setMessage(L"Could not build the campaign. " + widen(err));
-            if (report.errors.empty()) shellErrorBox(L"Could not build the campaign. " + widen(err) + L".", L"Build campaign");
+            setMessage(tr(L"Could not build the campaign. ") + widen(err));
+            if (report.errors.empty()) shellErrorBox(tr(L"Could not build the campaign. ") + widen(err) + L".", tr(L"Build campaign"));
             return;
         }
         if (only) return setMessage(campaignText(tr(L"Built {1}"), report.written[0].filename().wstring()));

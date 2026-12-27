@@ -247,7 +247,7 @@ void mapRightClickSdl(draw::View& map, draw::Point at) {
                           symmetryAnchorNear(*gState.ed, wx, wy, gState.zoom) >= 0;
     if (!inSelection() && !onAnchor) {  // (the Windows program's cancelStep: no stroke is going on here)
         enterSelection();
-        setMessage(std::wstring(kModeNames[int(gState.mode)]) + L": select");
+        setMessage(std::wstring(tr(kModeNames[int(gState.mode)])) + tr(L": select"));
         gState.dirty = true;
         return;
     }

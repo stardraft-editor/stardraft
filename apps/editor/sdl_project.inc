@@ -223,7 +223,7 @@ void startGameMod() {
         }, true);
         // (an exit after the game ran is not a start that failed)
         if (code != 0 && std::chrono::steady_clock::now() - from < std::chrono::seconds(20))
-            shellPost([code, last] { shellErrorBox(last.empty() ? L"Samase: exit " + std::to_wstring(code) : widen(last), shellTr(L"Could not start the mod")); });
+            shellPost([code, last] { shellErrorBox(last.empty() ? tr(L"Samase: exit ") + std::to_wstring(code) : widen(last), shellTr(L"Could not start the mod")); });
     }).detach();
 }
 bool modBuilding() { return gModLoaderBusy; }  // (core/views_topbar.inc)

@@ -76,8 +76,8 @@ int paintWireframePreviews(UnitDisplayHost& h, const RequirementLayout& l, int u
         const draw::Rect cr{r.left, r.bottom, r.right, r.bottom + cap};
         c.text(cr, captions[k], kDim, draw::kMiddle | draw::kCenter | draw::kEllipsis);
         std::wstring tip = k == 0 ? L"The wireframe" : k == 1 ? L"The group wireframe" : L"The transport wireframe";
-        tip += frames[k] < 0 ? L": the game has none for this unit" : L" at full health" + std::wstring(shields ? L" and full shields" : L"") +
-                                                                          L", as View shows the art. Frame " + std::to_wstring(frames[k]) + L" of " +
+        tip += frames[k] < 0 ? tr(L": the game has none for this unit") : tr(L" at full health") + std::wstring(shields ? tr(L" and full shields") : L"") +
+                                                                          tr(L", as View shows the art. Frame ") + std::to_wstring(frames[k]) + tr(L" of ") +
                                                                           widen(Wireframes::fileName(kinds[k])) + (set && set->hd() ? L".dds.grp" : L".grp");
         h.tip({r.left, r.top, r.right, cr.bottom}, tip);
     }

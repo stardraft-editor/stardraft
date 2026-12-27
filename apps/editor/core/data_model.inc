@@ -248,7 +248,7 @@ void extrasLoad(const EudProject* pr) {
                         : k == kExtraLooks   ? dataExtras().looks.loadEdits(f, err)
                                              : dataExtras().reqs.loadEdits(f, err);
         dataExtras().loadFailed[k] = !ok;
-        if (!ok) shellErrorBox(widen(err), L"Could not read " + f.filename().wstring()), err.clear();
+        if (!ok) shellErrorBox(widen(err), tr(L"Could not read ") + f.filename().wstring()), err.clear();
         dataExtras().saved[k] = extrasText(k);
     }
 }
@@ -316,7 +316,7 @@ std::vector<std::unique_ptr<DatTable>> loadDatTables(const EudProject& pr, std::
             if (first.empty()) first = err;
             t.reset();
         } else if (!t->loadEdits(pr.datFile(sc.name), err)) {
-            shellErrorBox(widen(err), L"Could not read the project's " + widen(sc.name) + L".dat");
+            shellErrorBox(widen(err), tr(L"Could not read the project's ") + widen(sc.name) + L".dat");
             err.clear();
         }
         out.push_back(std::move(t));
@@ -541,7 +541,7 @@ const ModSetNames& modSetNames() {
     for (size_t k = 0; k < std::size(states); ++k)
         if (const int s = modUnitButtonSet(229 + int(k)); s > 0 && s < sets.count() && n.name[size_t(s)].empty()) n.name[size_t(s)] = states[k];
     for (int s = 0; s < sets.count(); ++s)
-        if (n.name[size_t(s)].empty()) n.name[size_t(s)] = s ? L"Button set " + std::to_wstring(s) : tr(L"No buttons");
+        if (n.name[size_t(s)].empty()) n.name[size_t(s)] = s ? tr(L"Button set ") + std::to_wstring(s) : tr(L"No buttons");
     return n;
 }
 std::wstring modButtonSetName(int s) { return s >= 0 && s < dataExtras().buttons.count() ? modSetNames().name[size_t(s)] : L""; }
@@ -632,7 +632,7 @@ std::wstring rankName(uint32_t v) {
     if (!v) return L"None";
     std::wstring t = shellState().ed && v < 256 ? statString(UnitLooks::kRankString + int(v)) : L"";
     if (const size_t nl = t.find_first_of(L"\r\n"); nl != std::wstring::npos) t.resize(nl);
-    return (t.empty() ? L"(no title)" : t) + (v < uint32_t(UnitLooks::kRanks) ? L"" : L"   (not a title)");
+    return (t.empty() ? tr(L"(no title)") : t) + (v < uint32_t(UnitLooks::kRanks) ? L"" : tr(L"   (not a title)"));
 }
 
 // The name of an animation script: the game's, or a mod's new one's (the comment before it).
@@ -663,7 +663,7 @@ std::wstring fieldNote(const DatField& f, uint32_t v) {
         return v < icons.size() ? L"icon: " + widen(icons[v]) : L"";
     }
     if (f.isSigned && v > f.maxValue() / 2) return L"= \x2212" + std::to_wstring(f.maxValue() - v + 1);
-    if (f.name == "Label" && shellState().ed) return v ? L"\x201C" + statString(int(v)) + L"\x201D" : L"None";
+    if (f.name == "Label" && shellState().ed) return v ? L"\x201C" + statString(int(v)) + L"\x201D" : tr(L"None");
     // A raw value in a unit that is difficult to read: the value in an easier unit (stardraft/dat_units.h; its help page
     // says the same), "= 15 s (fastest)".
     if (fieldShownScale(f) > 1) {  // (the box shows hit points)

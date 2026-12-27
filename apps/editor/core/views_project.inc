@@ -573,7 +573,7 @@ int ProjectPageView::paintTrace(draw::Canvas& c, int y, int x0, int labelW, int 
         else if (t.total == 0)
             c.text(r, L"No samples: no script line ran each trigger cycle while epTrace looked", kDim, draw::kMiddle | draw::kEllipsis);
         else
-            c.text(r, std::to_wstring(t.total) + L" samples on " + std::to_wstring(t.lineCount) + L" lines  \x00B7  " + t.reportTime, kDim,
+            c.text(r, std::to_wstring(t.total) + tr(L" samples on ") + std::to_wstring(t.lineCount) + tr(L" lines  \x00B7  ") + t.reportTime, kDim,
                    draw::kMiddle | draw::kEllipsis);
         if (t.hasReport)
             smallButton(c, colRight - c.measure(L"Open report") - scale(20), y, rowH, L"Open report", [this] { host_.openReport(); },

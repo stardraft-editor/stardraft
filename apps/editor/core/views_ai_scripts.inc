@@ -242,7 +242,7 @@ inline bool aiSaveMod(const stardraft::GameMod& mod, std::string& err) {
 inline void aiSave() {
     std::string err;
     if (gAi.project) {
-        if (!gAi.proj.save(aiFileOf(*gAi.project), err)) setMessage(L"Could not save aiscripts.json: " + widen(err));
+        if (!gAi.proj.save(aiFileOf(*gAi.project), err)) setMessage(tr(L"Could not save aiscripts.json: ") + widen(err));
         return;
     }
     if (gAi.mod) {
@@ -267,7 +267,7 @@ inline void aiSave() {
         st.ed->setArchiveFiles(std::move(files));
         if (!built && st.ed->archiveFile(bin)) {  // (a problem: no scripts that are not the blocks' in the map)
             st.ed->amendLastStep({}, {bin});
-            setMessage(L"The scripts have a problem, so the map has no scripts\\mapscript.bin until it is fixed: " + widen(err));
+            setMessage(tr(L"The scripts have a problem, so the map has no scripts\\mapscript.bin until it is fixed: ") + widen(err));
         }
     }
     gAi.mapSource = aiMapSource(*st.ed);
@@ -277,8 +277,8 @@ inline void aiSave() {
 inline void aiEdit(const std::wstring& name, const std::function<void(ai::Project&)>& f) {
     if (!gAi.project && !gAi.map && !gAi.mod) return;
     if (!gAi.loadError.empty())
-        return setMessage(gAi.map ? L"The map's AI scripts did not read, so StarDraft does not change them: " + widen(gAi.loadError) + L". Delete the file in Assets to start again."
-                                  : L"aiscripts.json did not read, so StarDraft does not change it: " + widen(gAi.loadError));
+        return setMessage(gAi.map ? tr(L"The map's AI scripts did not read, so StarDraft does not change them: ") + widen(gAi.loadError) + tr(L". Delete the file in Assets to start again.")
+                                  : tr(L"aiscripts.json did not read, so StarDraft does not change it: ") + widen(gAi.loadError));
     const bool viewing = aiViewing();  // (a script of the mod's file: this is its first change)
     if (viewing && gAi.mod) {
         const auto was = std::pair(gAi.game, gAi.bw);
@@ -350,7 +350,7 @@ std::string aiProjectKeep() {
 
 inline std::wstring aiUnitName(uint32_t v) {
     const std::wstring n = entryName("units", int(v));
-    return n.empty() ? L"unit #" + std::to_wstring(v) : n;
+    return n.empty() ? tr(L"unit #") + std::to_wstring(v) : n;
 }
 // A time in game frames, as seconds at Fastest speed (game_time.h).
 inline std::wstring aiSecondsText(uint32_t frames) {
@@ -446,20 +446,20 @@ inline std::wstring aiValueText(const ai::ParamInfo& p, uint32_t v, const stardr
     case ai::Param::Military: return aiUnitName(v);
     case ai::Param::Upgrade: {
         const std::wstring n = entryName("upgrades", int(v));
-        return n.empty() ? L"upgrade #" + std::to_wstring(v) : n;
+        return n.empty() ? tr(L"upgrade #") + std::to_wstring(v) : n;
     }
     case ai::Param::Tech: {
         const std::wstring n = entryName("techdata", int(v));
-        return n.empty() ? L"technology #" + std::to_wstring(v) : n;
+        return n.empty() ? tr(L"technology #") + std::to_wstring(v) : n;
     }
     case ai::Param::Order: {
         const std::wstring n = entryName("orders", int(v));
-        return n.empty() ? L"order #" + std::to_wstring(v) : n;
+        return n.empty() ? tr(L"order #") + std::to_wstring(v) : n;
     }
     case ai::Param::Frames: return aiSecondsText(v);
     case ai::Param::Compare: return v ? L"more than" : L"less than";
     case ai::Param::Then: return v == 1 ? L"wait until done" : v == 2 ? L"continue" : L"wait until started";
-    case ai::Param::Player: return L"Player " + std::to_wstring(v + 1);
+    case ai::Param::Player: return tr(L"Player ") + std::to_wstring(v + 1);
     case ai::Param::Players: {
         std::wstring s;
         for (const auto& [n, words] : ai::playerGroups())
@@ -499,7 +499,7 @@ inline std::wstring aiValueText(const ai::ParamInfo& p, uint32_t v, const stardr
     }
     case ai::Param::Place:
         if (v == ai::kPlaceOfScript) return L"script location";
-        if ((v & 0xFFFF) == 0xFFFF) return v >> 16 == 63 ? L"Anywhere" : L"location " + std::to_wstring((v >> 16) + 1);
+        if ((v & 0xFFFF) == 0xFFFF) return v >> 16 == 63 ? tr(L"Anywhere") : tr(L"location ") + std::to_wstring((v >> 16) + 1);
         return L"(" + std::to_wstring(v & 0xFFFF) + L", " + std::to_wstring(v >> 16) + L")";
     case ai::Param::Choice:
     case ai::Param::Choice16:
@@ -761,10 +761,10 @@ private:
     }
     void typeNumber(const std::wstring& what, uint32_t now, uint32_t max, draw::Rect chip, const std::function<void(uint32_t)>& set) {
         std::string text;
-        if (!type(what, std::to_string(now), chip, text, L"A number from 0 to " + std::to_wstring(max))) return;
+        if (!type(what, std::to_string(now), chip, text, tr(L"A number from 0 to ") + std::to_wstring(max))) return;
         char* end = nullptr;
         const unsigned long long v = std::strtoull(text.c_str(), &end, 10);
-        if (text.empty() || *end || v > max) return setMessage(L"Type a number from 0 to " + std::to_wstring(max));
+        if (text.empty() || *end || v > max) return setMessage(tr(L"Type a number from 0 to ") + std::to_wstring(max));
         set(uint32_t(v));
     }
     // A click on value `p` of a block: its picker or its pop-out. `blockParam`: the index among the block parameters.
@@ -780,7 +780,7 @@ private:
         std::string picked;
         const stardraft::Bytes more = size_t(p) < n->more.size() ? n->more[size_t(p)] : stardraft::Bytes{};
         auto setMore = [&](uint32_t v, stardraft::Bytes m) {
-            editNode(list, index, L"Set " + what, [&](ai::Node& x) {
+            editNode(list, index, tr(L"Set ") + what, [&](ai::Node& x) {
                 x.args[size_t(p)] = v;
                 if (m.empty() && x.more.size() <= size_t(p)) return;
                 x.more.resize(std::max(x.more.size(), size_t(p) + 1));
@@ -828,9 +828,9 @@ private:
             std::vector<ListPickItem> items;
             for (const auto& [id, words] : ai::playerGroups()) items.push_back({widen(words), L"Players", std::to_string(1u << id)});
             for (const auto& [id, words] : ai::playerGroups())
-                if (!(now & 1u << id)) items.push_back({L"Add " + widen(words), L"More players", std::to_string(now | 1u << id)});
+                if (!(now & 1u << id)) items.push_back({tr(L"Add ") + widen(words), tr(L"More players"), std::to_string(now | 1u << id)});
             for (const auto& [id, words] : ai::playerGroups())
-                if (now & 1u << id && now != 1u << id) items.push_back({L"Without " + widen(words), L"More players", std::to_string(now & ~(1u << id))});
+                if (now & 1u << id && now != 1u << id) items.push_back({tr(L"Without ") + widen(words), tr(L"More players"), std::to_string(now & ~(1u << id))});
             if (pick(L"Players", std::move(items), std::to_string(now), chip, picked)) set(uint32_t(std::strtoul(picked.c_str(), nullptr, 10)));
             return;
         }
@@ -874,7 +874,7 @@ private:
             return;
         case ai::Param::Player: {
             std::vector<ListPickItem> items;
-            for (int k = 0; k < 12; ++k) items.push_back({L"Player " + std::to_wstring(k + 1), L"", std::to_string(k)});
+            for (int k = 0; k < 12; ++k) items.push_back({tr(L"Player ") + std::to_wstring(k + 1), L"", std::to_string(k)});
             if (pick(L"Player", items, std::to_string(now), chip, picked)) set(uint32_t(std::atoi(picked.c_str())));
             return;
         }
@@ -907,7 +907,7 @@ private:
         for (const auto& [bit, words] : kAiIdleFlags) items.push_back({((v ^ 1) & bit ? tr(L"Remove: ") : tr(L"Add: ")) + tr(words), L"Options", "o" + std::to_string(bit)});
         items.push_back({(self & 0x20 ? tr(L"Remove: ") : tr(L"Add: ")) + tr(L"the unit itself") + L": " + tr(L"in combat"), L"Options", "s"});
         for (size_t i = 0; i < conditions.size(); ++i)
-            items.push_back({tr(L"Remove: ") + (conditions[i].self ? tr(L"the unit itself") + L": " : L"") + aiIdleCondition(conditions[i]), L"Conditions", "r" + std::to_string(i)});
+            items.push_back({tr(L"Remove: ") + (conditions[i].self ? tr(L"the unit itself") + L": " : L"") + aiIdleCondition(conditions[i]), tr(L"Conditions"), "r" + std::to_string(i)});
         for (const char* own : {"t", "u"}) {
             const wchar_t* section = own[0] == 't' ? L"New target condition" : L"New condition for the unit itself";
             const auto add = [&](const std::wstring& words, uint32_t word) { items.push_back({words, section, own + std::to_string(word)}); };
@@ -1042,7 +1042,7 @@ private:
             else if (ch == L'}') in = false;
             else if (!in) out += ch;
         }
-        return L"If " + out;
+        return tr(L"If ") + out;
     }
 
     // --- Adding and changing blocks -----------------------------------------------------------------------------------
@@ -1062,7 +1062,7 @@ private:
             if (k.kind != ai::Node::Kind::Command) items.push_back({widen(k.title), L"Blocks", std::string("k") + k.key});
         for (size_t t = 0; t < gAi.templates.size(); ++t)
             items.push_back({widen(gAi.templates[t].title) + (gAi.templates[t].from.empty() ? L"" : L" (" + widen(gAi.templates[t].from) + L")"),
-                             ai::usesLocation(gAi.templates[t].nodes) ? L"Ready-made at the location" : L"Ready-made", "t" + std::to_string(t)});
+                             ai::usesLocation(gAi.templates[t].nodes) ? tr(L"Ready-made at the location") : tr(L"Ready-made"), "t" + std::to_string(t)});
         // (in an Attack's list: the attack commands first)
         for (const ai::CommandInfo& ci : ai::commands())
             if (hasCommand(ci.op)) items.push_back({commandTitle(ci), widen(ci.group), "c" + std::to_string(ci.op)});
@@ -1073,7 +1073,7 @@ private:
             if (t >= gAi.templates.size()) return;
             int at = 0;
             const bool loc = ai::usesLocation(gAi.templates[t].nodes);
-            editList(list, L"Add " + widen(gAi.templates[t].title), [&](std::vector<ai::Node>& l) {
+            editList(list, tr(L"Add ") + widen(gAi.templates[t].title), [&](std::vector<ai::Node>& l) {
                 at = int(l.size());
                 l.insert(l.end(), gAi.templates[t].nodes.begin(), gAi.templates[t].nodes.end());
                 if (ai::Doc* d = doc(); d && loc) d->flags |= 1;  // (Needs a location: Yes, with it)
@@ -1285,7 +1285,7 @@ private:
         std::vector<ListPickItem> items{{tr(L"Empty"), L"", "e"}};
         for (size_t t = 0; t < gAi.templates.size(); ++t)
             items.push_back({widen(gAi.templates[t].title) + (gAi.templates[t].from.empty() ? L"" : L" (" + widen(gAi.templates[t].from) + L")"),
-                             ai::usesLocation(gAi.templates[t].nodes) ? L"Ready-made at the location" : L"Ready-made", "t" + std::to_string(t)});
+                             ai::usesLocation(gAi.templates[t].nodes) ? tr(L"Ready-made at the location") : tr(L"Ready-made"), "t" + std::to_string(t)});
         std::string picked;
         if (!pick(L"New script", items, "", under, picked) || picked.empty()) return;
         const size_t t = picked[0] == 't' ? size_t(std::atoi(picked.c_str() + 1)) : gAi.templates.size();
@@ -1309,7 +1309,7 @@ private:
         std::vector<ListPickItem> items;
         for (size_t i = 0; i < aiEntries().size(); ++i) {
             const ai::Entry& e = aiEntries()[i];
-            items.push_back({widen(e.name) + L"   (" + widen(e.id) + L")", e.flags & 2 ? L"Not shown in the game's editor" : e.bw ? L"Brood War" : L"StarCraft",
+            items.push_back({widen(e.name) + L"   (" + widen(e.id) + L")", e.flags & 2 ? tr(L"Not shown in the game's editor") : e.bw ? tr(L"Brood War") : tr(L"StarCraft"),
                              std::to_string(i)});
         }
         return items;
@@ -1320,7 +1320,7 @@ private:
         if (!pick(L"Open a script", entryItems(), "", under, picked) || picked.empty()) return;
         const size_t i = size_t(std::atoi(picked.c_str()));
         if (i >= aiEntries().size()) return;
-        if (!aiOpenModScript(aiEntries()[i].id, err)) return setMessage(L"Could not read the script: " + widen(err));
+        if (!aiOpenModScript(aiEntries()[i].id, err)) return setMessage(tr(L"Could not read the script: ") + widen(err));
         sel_ = {}, scroll_ = 0, code_.sel = -1;
         invalidate();
     }
@@ -1331,7 +1331,7 @@ private:
         if (i >= aiEntries().size()) return;
         ai::Script s;
         std::string err;
-        if (!aiDecodeEntry(aiEntries()[i], s, err)) return setMessage(L"Could not read the script: " + widen(err));
+        if (!aiDecodeEntry(aiEntries()[i], s, err)) return setMessage(tr(L"Could not read the script: ") + widen(err));
         gAi.viewed.reset();
         const std::string id = freeId();
         aiEdit(L"Copy a game script", [&](ai::Project& p) {
@@ -1341,7 +1341,7 @@ private:
             gAi.sel = int(p.scripts.size()) - 1;
         });
         sel_ = {};
-        setMessage(L"Copied " + widen(s.name) + L" (" + widen(s.id) + L") as " + widen(id));
+        setMessage(tr(L"Copied ") + widen(s.name) + L" (" + widen(s.id) + tr(L") as ") + widen(id));
         invalidate();
     }
     // A script of an aiscript.bin file (a mod's, another map's): picked from the file's scripts, as blocks. Its ID stays
@@ -1369,7 +1369,7 @@ private:
         std::vector<ai::Entry> entries;
         for (const ai::Entry& e : ai::readEntries(bytes, &bw))
             if (e.offset) entries.push_back(e);
-        if (entries.empty()) return setMessage(L"The file has no AI scripts that StarDraft can read: " + f.filename().wstring());
+        if (entries.empty()) return setMessage(tr(L"The file has no AI scripts that StarDraft can read: ") + f.filename().wstring());
         std::vector<ListPickItem> items;
         for (size_t i = 0; i < entries.size(); ++i) {
             std::wstring name;
@@ -1383,7 +1383,7 @@ private:
         if (i >= entries.size()) return;
         ai::Script s;
         std::string err;
-        if (!ai::decode(entries[i].bw ? bw : bytes, entries[i], s, err)) return setMessage(L"Could not read the script: " + widen(err));
+        if (!ai::decode(entries[i].bw ? bw : bytes, entries[i], s, err)) return setMessage(tr(L"Could not read the script: ") + widen(err));
         gAi.viewed.reset();
         const bool taken = std::any_of(gAi.proj.scripts.begin(), gAi.proj.scripts.end(), [&](const ai::Doc& d) { return d.id == s.id; });
         const std::string id = taken ? freeId() : s.id;
@@ -1394,13 +1394,13 @@ private:
             gAi.sel = int(p.scripts.size()) - 1;
         });
         sel_ = {};
-        setMessage(L"Imported " + widen(s.id) + L" as " + widen(id));
+        setMessage(tr(L"Imported ") + widen(s.id) + tr(L" as ") + widen(id));
         invalidate();
     }
     void deleteScript(int i) {
         if (i < 0 || i >= int(gAi.proj.scripts.size())) return;
         const ai::Doc& gone = gAi.proj.scripts[size_t(i)];
-        setMessage(L"Deleted " + widen(gone.name.empty() ? gone.id : gone.name));  // (before the edit: a problem of its save shows)
+        setMessage(tr(L"Deleted ") + widen(gone.name.empty() ? gone.id : gone.name));  // (before the edit: a problem of its save shows)
         gAi.viewed.reset();
         aiEdit(L"Delete a script", [&](ai::Project& p) { p.scripts.erase(p.scripts.begin() + i); });
         sel_ = {};
@@ -1923,7 +1923,7 @@ private:
             if (ci && ci->location) help += tr(L" Needs Run AI script at location.");
         } else if (n->kind == ai::Node::Kind::If) {
             const ai::CommandInfo* ci = ai::command(n->op);
-            title = L"If (" + (ci ? widen(ci->name) : L"?") + L")";
+            title = tr(L"If (") + (ci ? widen(ci->name) : L"?") + L")";
             help = widen(ai::kindInfo(n->kind).help);
             key = "if", anchor = ci ? ci->name : "block-if";
         } else {

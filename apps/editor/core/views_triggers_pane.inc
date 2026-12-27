@@ -41,11 +41,11 @@ std::map<std::string, const TriggerNode*> trigVariables() {
     return vars;
 }
 
-// A block's sentence as it reads now (a timer block: without the values that mean nothing for its timer).
+// A block's sentence as it reads now, in the language of the program (a timer block: without the values that mean nothing for its timer).
 std::string trigShownSentence(const TriggerDef& d, const TriggerCall& call) {
-    if (d.param("timer") < 0) return d.shownSentence(call.args);
+    if (d.param("timer") < 0) return trigSentence(d.shownSentence(call.args));
     const auto vars = trigVariables();
-    return d.shownSentence(call, &vars);
+    return trigSentence(d.shownSentence(call, &vars));
 }
 // A timer block that has no timer yet, also in the values: the project's first timer.
 void trigFillTimer(TriggerCall& call) {
@@ -76,6 +76,12 @@ TriggerCall trigNewCall(const TriggerDef& d) {
 
 // The parameters' places in the pane (TrigVarHit::field): the add row, and four of each: name, kind, default value, remove.
 constexpr int kTrigOwnSentence = 998, kTrigParamAdd = 999, kTrigParamField = 1000;
+// A type's or a choice's label ("score", "at least") in the program's language. Its line in the language's table has the
+// label in brackets: "(score)". Without them, a variable that the user named "score" would show translated too.
+std::wstring trigLabelText(const std::string& label) {
+    const std::wstring key = L"(" + widen(label) + L")", shown = tr(key);
+    return shown == key ? tr(widen(label)) : shown.substr(1, shown.size() - 2);
+}
 inline std::wstring trigParamTypeName(const std::string& type) {
     if (type.rfind("Property:", 0) == 0) {  // which value of a unit in the game, or of a .dat
         for (const auto& [of, label] : {std::pair{"CUnit", L"field of a unit (CUnit)"}, {"TrgPlayer", L"field of a player"}, {"TrgUnit", L"field of units.dat"},
@@ -86,7 +92,7 @@ inline std::wstring trigParamTypeName(const std::string& type) {
     }
     if (type == "Dat:sfxdata") return tr(L"game sound");
     if (type.rfind("Dat:", 0) == 0)
-        if (const TriggerType* t = triggerType(type)) return tr(widen(t->label).c_str());
+        if (const TriggerType* t = triggerType(type)) return trigLabelText(t->label);
     return tr(type == "Player" ? L"player" : type == "UnitType" ? L"unit type" : type == "Location" ? L"location" : type == "UnitRef" ? L"unit"
               : type == "Switch" ? L"switch" : type == "YesNo" ? L"yes or no" : type == "Text" ? L"text" : L"number");
 }
@@ -518,8 +524,8 @@ std::wstring trigPickedUnitName(const std::string& v) {
     if (const Editor* ed = appState().ed.get())
         for (const auto& u : ed->units())
             if (u.serial == serial && u.type < ed->unitTypes().size())  // "Terran Civilian #12 (Player 1)": #: its id on the map
-                return widen(ed->unitTypes()[u.type].name) + L" #" + std::to_wstring(serial) + L" (Player " + std::to_wstring(u.owner + 1) + L")";
-    return L"unit #" + std::to_wstring(serial) + L" (gone from the map)";
+                return widen(ed->unitTypes()[u.type].name) + L" #" + std::to_wstring(serial) + tr(L" (Player ") + std::to_wstring(u.owner + 1) + L")";
+    return tr(L"unit #") + std::to_wstring(serial) + tr(L" (gone from the map)");
 }
 
 // The player of a unit picked on the map (0: Player 1); -1: no unit, or gone from the map.
@@ -580,7 +586,7 @@ std::wstring trigHeldText(const std::string& holds, const std::string& v) {
 std::wstring trigValueText(const std::string& type, const std::string& v) {
     if (type == "UnitProperties") {
         const std::string text = unitPropsText(v);
-        return text.empty() ? L"(default properties)" : widen(text);
+        return text.empty() ? tr(std::wstring(L"(default properties)")) : widen(text);
     }
     if (type == "AIScript" && v.size() == 4)  // (an AI script of the project: its name)
         for (const auto& [name, id] : aiProjectScripts())
@@ -595,7 +601,7 @@ std::wstring trigValueText(const std::string& type, const std::string& v) {
             const int id = std::atoi(v.c_str());
             if (!trigUnitGroupName(id).empty()) return trigUnitGroupName(id);
             if (ed && id < int(ed->unitTypes().size())) return widen(ed->unitTypes()[uint16_t(id)].name);
-            return L"unit type #" + widen(v);
+            return tr(L"unit type #") + widen(v);
         }
         if (const size_t b = v.find('['); b != std::string::npos && v.back() == ']' && trigIsPerPlayer(v.substr(0, b), "UnitType") &&
                                            trigIsNumberText(v.substr(b + 1, v.size() - b - 2))) {  // one player's value (GitHub #140)
@@ -603,51 +609,51 @@ std::wstring trigValueText(const std::string& type, const std::string& v) {
             std::swprintf(label, 160, tr(L"%ls of Player %d"), widen(v.substr(0, b)).c_str(), std::atoi(v.c_str() + b + 1) + 1);
             return label;
         }
-        return v.empty() ? L"(unit type)" : widen(v) + (trigIsPerPlayer(v, "UnitType") ? tr(L" (the current player's)") : L"");
+        return v.empty() ? tr(L"(unit type)") : widen(v) + (trigIsPerPlayer(v, "UnitType") ? tr(L" (the current player's)") : L"");
     case TriggerPicker::Location:
         if (trigIsNumberText(v)) {
             const int n = std::atoi(v.c_str());
             if (ed && n >= 1 && n <= ed->locationCount()) return widen(ed->locationName(n - 1));
-            return L"location " + widen(v);
+            return tr(L"location ") + widen(v);
         }
-        return v.empty() ? L"(location)" : widen(v) + (trigIsPerPlayer(v, "Location") ? tr(L" (the current player's)") : L"");
+        return v.empty() ? tr(L"(location)") : widen(v) + (trigIsPerPlayer(v, "Location") ? tr(L" (the current player's)") : L"");
     case TriggerPicker::Property:
-        if (const TriggerProperty* pr = triggerProperty(t->of, v)) return widen(pr->label);
-        return v.empty() ? L"(a property)" : widen(v.substr(v.rfind(TriggerDef::kOwnParam, 0) == 0));  // (an own block's parameter)
-    case TriggerPicker::DatEntry: return v.empty() ? L"(" + widen(t->label) + L")" : trigDatEntryText(t->of, v);
+        if (const TriggerProperty* pr = triggerProperty(t->of, v)) return trigLabelText(pr->label);
+        return v.empty() ? tr(L"(a property)") : widen(v.substr(v.rfind(TriggerDef::kOwnParam, 0) == 0));  // (an own block's parameter)
+    case TriggerPicker::DatEntry: return v.empty() ? L"(" + trigLabelText(t->label) + L")" : trigDatEntryText(t->of, v);
     case TriggerPicker::Choice:
         for (const auto& c : t->choices)
-            if (c.code == v) return widen(c.label);
+            if (c.code == v) return trigLabelText(c.label);
         return widen(v);
     case TriggerPicker::Switch: {
-        if (!trigIsNumberText(v)) return v.empty() ? L"(switch)" : widen(v);  // (an own block's parameter)
+        if (!trigIsNumberText(v)) return v.empty() ? tr(L"(switch)") : widen(v);  // (an own block's parameter)
         const int s = std::atoi(v.c_str());
         const std::string n = appState().ed && s >= 1 && s <= 256 ? appState().ed->switchName(s - 1) : std::string();
-        return n.empty() ? L"Switch " + widen(v) : widen(n);
+        return n.empty() ? tr(L"Switch ") + widen(v) : widen(n);
     }
-    case TriggerPicker::Text: return v.empty() ? L"(text)" : L"\"" + gameTextPlain(v) + L"\"";
-    case TriggerPicker::Number: return type == "TimerLength" && v.empty() ? L"its own length" : type == "Count" && v == "0" ? L"all" : v.empty() ? L"0" : widen(v);
-    case TriggerPicker::UnitRef: return v.empty() ? L"(a unit)" : !v.empty() && v[0] == '@' ? trigPickedUnitName(v) : trigUnitVariableText(v);
+    case TriggerPicker::Text: return v.empty() ? tr(L"(text)") : L"\"" + gameTextPlain(v) + L"\"";
+    case TriggerPicker::Number: return type == "TimerLength" && v.empty() ? tr(L"its own length") : type == "Count" && v == "0" ? tr(L"all") : v.empty() ? L"0" : widen(v);
+    case TriggerPicker::UnitRef: return v.empty() ? tr(L"(a unit)") : !v.empty() && v[0] == '@' ? trigPickedUnitName(v) : trigUnitVariableText(v);
     case TriggerPicker::Variable:
         if (type == "UnitTarget" && !v.empty()) return trigUnitVariableText(v);
-        return v.empty() ? (type == "TimerTarget" ? L"(a timer)" : L"(a variable)") : widen(v);
-    case TriggerPicker::Sound: return v.empty() ? L"(a sound)" : widen(fs::path(v).filename().string());
-    case TriggerPicker::MusicTrack: return v.empty() ? L"(a music track)" : L"\"" + widen(v) + L"\"";
-    case TriggerPicker::DotImage: return v.empty() ? L"(a dot image)" : L"\"" + widen(v) + L"\"";
-    case TriggerPicker::Trigger: return v.empty() ? L"(a trigger)" : widen(v);
+        return v.empty() ? (type == "TimerTarget" ? tr(L"(a timer)") : tr(L"(a variable)")) : widen(v);
+    case TriggerPicker::Sound: return v.empty() ? tr(L"(a sound)") : widen(fs::path(v).filename().string());
+    case TriggerPicker::MusicTrack: return v.empty() ? tr(L"(a music track)") : L"\"" + widen(v) + L"\"";
+    case TriggerPicker::DotImage: return v.empty() ? tr(L"(a dot image)") : L"\"" + widen(v) + L"\"";
+    case TriggerPicker::Trigger: return v.empty() ? tr(L"(a trigger)") : widen(v);
     case TriggerPicker::Code: {  // several lines: on one row, with a mark between them
-        if (v.empty()) return L"(code)";
+        if (v.empty()) return tr(L"(code)");
         std::wstring out;
         for (wchar_t ch : widen(v)) out += ch == L'\n' ? std::wstring(L"  \x21B5  ") : ch == L'\r' ? std::wstring() : std::wstring(1, ch);
         return out;
     }
     case TriggerPicker::Button: {
         Button b;
-        if (!buttonFromText(v, b)) return L"(a button)";
+        if (!buttonFromText(v, b)) return tr(L"(a button)");
         return buttonRowTextFrom(b, b.enabledString && gTrigPaneHost ? gTrigPaneHost->gameString(b.enabledString) : L"");
     }
-    case TriggerPicker::Unclear: return v.empty() ? L"(" + widen(t->label) + L")" : widen(v);
-    default: return v.empty() ? L"(" + widen(t->label) + L")" : widen(v);
+    case TriggerPicker::Unclear: return v.empty() ? L"(" + trigLabelText(t->label) + L")" : widen(v);
+    default: return v.empty() ? L"(" + trigLabelText(t->label) + L")" : widen(v);
     }
 }
 
@@ -700,7 +706,7 @@ const TriggerNode* trigIndexList(const TriggerDef& d, const TriggerCall& c) {
 std::wstring trigIndexText(const TriggerDef& d, const TriggerCall& c, const std::string& v) {
     const TriggerNode* list = trigIndexList(d, c);
     if (list && list->variable.kind == TriggerVariable::Kind::PerPlayer) {
-        if (trigIsNumberText(v) && std::atoi(v.c_str()) < 8) return L"Player " + std::to_wstring(std::atoi(v.c_str()) + 1);
+        if (trigIsNumberText(v) && std::atoi(v.c_str()) < 8) return tr(L"Player ") + std::to_wstring(std::atoi(v.c_str()) + 1);
         if (v == "current player") return L"the current player";
     }
     return v.empty() ? L"0" : widen(v);
@@ -722,7 +728,7 @@ std::wstring trigButtonIndexText(const TriggerDef& d, const TriggerCall& c, cons
     const int sp = d.param("set");
     const std::string set = sp >= 0 && sp < int(c.args.size()) ? c.args[size_t(sp)] : "";
     if (!trigIsNumberText(v) || !trigIsNumberText(set) || std::atoi(set.c_str()) >= ButtonSets::kSets || !gTrigPaneHost)
-        return v.empty() ? L"(button)" : L"button " + widen(v);
+        return v.empty() ? tr(L"(button)") : tr(L"button ") + widen(v);
     gTrigPaneHost->loadProjectData();
     const auto& bs = gTrigPaneHost->buttonSet(std::atoi(set.c_str()));
     const size_t i = size_t(std::atoi(v.c_str()));
@@ -741,7 +747,7 @@ std::wstring textFormatSuffix(const std::string& f) {
 }
 // How a value in a text reads: "current player's name" for name(...):s, a text by its name, the others with their format.
 std::wstring textChipLabel(const std::string& text, const std::string& format) {
-    if (format == "s" && text.rfind("name(", 0) == 0 && text.back() == ')') return widen(text.substr(5, text.size() - 6)) + L"'s name";
+    if (format == "s" && text.rfind("name(", 0) == 0 && text.back() == ')') return widen(text.substr(5, text.size() - 6)) + tr(L"'s name");
     if (format == "s" && text.rfind("tbl(", 0) == 0 && text.back() == ')') {  // a game text: its words (the number when it is a value)
         const std::string n = text.substr(4, text.size() - 5);
         if (trigIsNumberText(n)) {
@@ -749,7 +755,7 @@ std::wstring textChipLabel(const std::string& text, const std::string& format) {
             const std::wstring words = entryName("strings", std::atoi(n.c_str()));
             if (!words.empty()) return L"\x201C" + (words.size() > 32 ? words.substr(0, 31) + L"\x2026" : words) + L"\x201D";
         }
-        return L"game text " + widen(n);
+        return tr(L"game text ") + widen(n);
     }
     if (format == "s") return widen(text);
     return widen(text) + textFormatSuffix(format);
@@ -904,7 +910,7 @@ public:
             if (e.mods & draw::kCtrl) {  // Ctrl+wheel: bigger or smaller
                 const int z = std::clamp(gDock.triggerZoom + (delta > 0 ? 10 : -10), 70, 200);
                 if (z != gDock.triggerZoom) gDock.triggerZoom = z, saveDock(), invalidate();
-                setMessage(L"Zoom " + std::to_wstring(z) + L"% (Ctrl+0 resets it)");
+                setMessage(tr(L"Zoom ") + std::to_wstring(z) + tr(L"% (Ctrl+0 resets it)"));
                 return true;
             }
             scrollTo(e.exact ? gTE.scroll - int(e.panY) : gTE.scroll - delta * scale(60) / 120);  // (exact: macOS's trackpad)
@@ -1344,7 +1350,7 @@ private:
             [&](const TriggerDef& dd, const TriggerCall& cc, int top, const std::vector<int>& path, int depth) {
             // A condition or action reads as a sentence: its first letter capitalized (values inside it stay as they are).
             std::string s = trigShownSentence(dd, cc);
-            if (depth == 0 && !s.empty() && s[0] != '{') s[0] = char(std::toupper(static_cast<unsigned char>(s[0])));
+            if (depth == 0) s = trigCapitalized(s);
             const COLORREF plain = depth > 0 ? trigValueColor(depth) : kText;
             std::string word;
             // A value block's own words open its menu (another value, or a number or variable instead), like its brackets.
@@ -1372,7 +1378,7 @@ private:
                             if (error) chipIssues = trigIssuesOf(&cc, p);
                             put(L"\x27E8", bracket, true, hitTop, hitPath, true);
                             if (const TriggerDef* vd = TriggerDef::find(vc.def)) words(*vd, vc, hitTop, hitPath, depth + 1);
-                            else put(L"unknown value " + widen(vc.def), kTrigRed, false, -1, none, false);
+                            else put(tr(L"unknown value ") + widen(vc.def), kTrigRed, false, -1, none, false);
                             put(L"\x27E9", bracket, true, hitTop, hitPath, true);
                         } else if (depth == 0 && dd.params[size_t(p)].type == "TextValues") {
                             // A text with values: its words (click: the text pop-out), each value a chip, each value from
@@ -1556,7 +1562,7 @@ private:
             }
             if (own) c.icon({sx, y + padY + scale(3), sx + scale(16), y + padY + scale(19)}, int(trigOwnIcon(*d)), dim ? kFaint : kDim, scale(16)), sx += own;
             if (d) sentence(c, *d, call, sx, y + padY, w - (sx - x) - scale(100) - notW, me, dim, true, true);
-            else text(c, {textX, y + padY, x + w, y + padY + scale(22)}, (call.def.rfind(TriggerDef::kOwnPrefix, 0) == 0 ? tr(L"Not in Definitions: ") + widen(call.def.substr(std::strlen(TriggerDef::kOwnPrefix))) : L"Unknown block: " + widen(call.def)), kTrigRed, draw::kMiddle);
+            else text(c, {textX, y + padY, x + w, y + padY + scale(22)}, (call.def.rfind(TriggerDef::kOwnPrefix, 0) == 0 ? tr(L"Not in Definitions: ") + widen(call.def.substr(std::strlen(TriggerDef::kOwnPrefix))) : tr(L"Unknown block: ") + widen(call.def)), kTrigRed, draw::kMiddle);
             const size_t lineAt = gTP.lines.size();
             gTP.lines.push_back({me, head, {x, y, x + scale(20), head.bottom}, head, container});
             if (const auto issues = trigIssuesOf(&call); !issues.empty() && !dim) {
@@ -1784,7 +1790,7 @@ private:
         if (v.variable.kind == TriggerVariable::Kind::Constant || v.variable.kind == TriggerVariable::Kind::Array) row(L"Holds", trigParamTypeName(holds.empty() ? "Number" : holds), 4, true);
         if (v.variable.kind == TriggerVariable::Kind::Array) {
             const int size = triggerListSize(v.variable, trigVariables());
-            row(L"Size", (v.variable.sizeConstant.empty() ? L"" : widen(v.variable.sizeConstant) + L" = ") + std::to_wstring(size) + L" items (0 to " +
+            row(tr(L"Size"), (v.variable.sizeConstant.empty() ? L"" : widen(v.variable.sizeConstant) + L" = ") + std::to_wstring(size) + tr(L" items (0 to ") +
                              std::to_wstring(size - 1) + L")",
                 1, true);
             row(L"Default value", held(v.variable.initial), 2, true);
@@ -1801,7 +1807,7 @@ private:
         if (v.variable.kind == TriggerVariable::Kind::Unit && v.variable.unitEachPlayer)
             for (int p = 0; p < 8; ++p) {  // each player's default unit
                 const std::string val = p < int(v.variable.playerValues.size()) ? v.variable.playerValues[size_t(p)] : "";
-                row(L"Player " + std::to_wstring(p + 1), val.empty() ? L"\x2014" : trigPickedUnitName(val), 10 + p, true);
+                row(tr(L"Player ") + std::to_wstring(p + 1), val.empty() ? L"\x2014" : trigPickedUnitName(val), 10 + p, true);
             }
         else if (v.variable.kind == TriggerVariable::Kind::Unit)
             row(L"Default value", v.variable.initial.empty() ? L"\x2014" : trigPickedUnitName(v.variable.initial), 2, true);
@@ -1817,7 +1823,7 @@ private:
             row(L"Holds", trigParamTypeName(holds.empty() ? "Number" : holds), 4, true);
             for (int p = 0; p < 8; ++p) {
                 const std::string val = p < int(v.variable.playerValues.size()) ? v.variable.playerValues[size_t(p)] : "";
-                row(L"Player " + std::to_wstring(p + 1), held(val), 10 + p, true);
+                row(tr(L"Player ") + std::to_wstring(p + 1), held(val), 10 + p, true);
             }
         }
         {  // (a description of several lines: a row for each, all of them its link)
@@ -1861,7 +1867,7 @@ private:
             text(c, ar, apply, over ? kAccentBright : kAccent, draw::kMiddle);
             if (over) c.fill({ar.left, ar.bottom - scale(3), ar.right, ar.bottom - scale(2)}, kAccentBright);
             gTrigFixLinks.push_back({ar, fixes[k]});
-            const std::wstring label = widen(fixes[k].text) + L" (about " + std::to_wstring(fixes[k].after) + L")";
+            const std::wstring label = widen(fixes[k].text) + tr(L" (about ") + std::to_wstring(fixes[k].after) + L")";
             text(c, {ar.right + scale(10), y, x0 + w, y + scale(20)}, label, kDim, draw::kMiddle | draw::kEllipsis);
             gTP.tips.push_back({{ar.left, y, x0 + w, y + scale(20)}, label, kBorderHot});
             y += scale(22);
@@ -1893,7 +1899,7 @@ private:
             static const wchar_t* about[] = {L"Your variables, and blocks of your own: actions, conditions and values that triggers use", L"These triggers run once, when the map starts",
                                              L"These triggers run each trigger cycle while the game runs"};
             const int cat = gTE.sel.empty() ? 0 : std::clamp(gTE.sel[0], 0, 2);
-            gTP.tips.push_back({{x0, titleY, x0 + w / 2, titleY + scale(34)}, category ? about[cat] : L"A folder in " + widen(gTE.set.roots[size_t(cat)].name), kBorderHot});
+            gTP.tips.push_back({{x0, titleY, x0 + w / 2, titleY + scale(34)}, category ? about[cat] : tr(L"A folder in ") + widen(gTE.set.roots[size_t(cat)].name), kBorderHot});
             bool templates = false;
             for (const auto& tp : triggerTemplates()) templates |= tp.category == cat;
             std::vector<std::pair<const wchar_t*, int>> buttons = {{cat == 0 ? L"New action" : L"New trigger", 0}};
@@ -1921,7 +1927,7 @@ private:
             // A heavy trigger says so; so do problems with the trigger as a whole.
             if (const int cost = TriggerSet::cost(*t); cost > TriggerSet::kHeavy) {
                 glyph(c, {x0, y, x0 + scale(16), y + scale(20)}, kitpaint::Ico(UiIcon::Warning), kTrigAmber, 16);
-                text(c, {x0 + scale(22), y, x0 + w, y + scale(20)}, L"About " + std::to_wstring(cost) + L" actions each run", kTrigAmber, draw::kMiddle);
+                text(c, {x0 + scale(22), y, x0 + w, y + scale(20)}, tr(L"About ") + std::to_wstring(cost) + tr(L" actions each run"), kTrigAmber, draw::kMiddle);
                 y += scale(22);
                 y = drawCostFixes(c, *t, x0, w, y);  // what makes it cheaper, with Apply
             }
@@ -1990,7 +1996,7 @@ public:
         host_.blockShown(call->def);  // the help page, when open, shows the selected block
         if (const TriggerProperty* pr = d ? triggerCallProperty(*d, call->args) : nullptr) {
             const TriggerType* vt = triggerType(pr->type);
-            const std::wstring line = widen(pr->label) + L" \x2192 " + (vt ? widen(vt->label) : widen(pr->type)) +
+            const std::wstring line = trigLabelText(pr->label) + L" \x2192 " + (vt ? trigLabelText(vt->label) : widen(pr->type)) +
                                       (pr->notes.empty() ? L"" : L"  \x00B7  " + widen(pr->notes));
             c.text({r.left, r.bottom - scale(22), r.right, r.bottom}, line, triggerTypeClear(pr->type) ? kDim : trigPurple(), draw::kEllipsis);
         }

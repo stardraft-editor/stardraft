@@ -149,8 +149,8 @@ void pasteLocationsAt(AppState& app, float wx, float wy) {
     rebuildList(app);
     app.dirty = true;
     if (made.empty()) return setMessage(L"All location slots are in use");
-    setMessage(L"Pasted " + locationsText(*app.ed, made) +
-               (made.size() < app.locationClip.size() ? L" (all location slots are in use: " + std::to_wstring(app.locationClip.size() - made.size()) + L" not pasted)"
+    setMessage(tr(L"Pasted ") + locationsText(*app.ed, made) +
+               (made.size() < app.locationClip.size() ? tr(L" (all location slots are in use: ") + std::to_wstring(app.locationClip.size() - made.size()) + tr(L" not pasted)")
                                                        : L". To stop, right-click or press Esc."));
 }
 
@@ -162,9 +162,9 @@ void pasteMapCopy(AppState& app) {
     if (app.ed && (app.mode == Mode::Doodads || app.mode == Mode::Sprites)) {  // the copy follows the mouse: click to place it
         const bool dd = app.mode == Mode::Doodads;
         if ((dd ? app.doodadClip : app.spriteClip).empty())
-            return setMessage(dd ? L"Nothing copied: select doodads and press Ctrl+C" : L"Nothing copied: select sprites and press Ctrl+C");
+            return setMessage(dd ? tr(L"Nothing copied: select doodads and press Ctrl+C") : tr(L"Nothing copied: select sprites and press Ctrl+C"));
         if (dd && app.doodadClipEra != app.ed->era())  // (another map's: its tileset's doodads)
-            return setMessage(L"The copied doodads are " + std::wstring(kTilesetNames[app.doodadClipEra & 7]) +
+            return setMessage(tr(L"The copied doodads are ") + std::wstring(tr(kTilesetNames[app.doodadClipEra & 7])) +
                               L" doodads. They paste only into a map of that tileset.");
         app.toolByMode[int(app.mode)] = 0;
         app.palette = -1, shellPaletteChosen().clear();
@@ -188,7 +188,7 @@ void pasteMapCopy(AppState& app) {
         const bool otherTileset = takeTerrainCopy(*app.ed);  // (the copy of another map)
         if (app.terrainRect ? !app.ed->hasTileClipboard() : !app.ed->hasTerrainClipboard()) {
             if (otherTileset)
-                return setMessage(L"The copied terrain is " + std::wstring(kTilesetNames[gTerrainCopy.era & 7]) +
+                return setMessage(tr(L"The copied terrain is ") + std::wstring(tr(kTilesetNames[gTerrainCopy.era & 7])) +
                                   L" terrain. It pastes only into a map of that tileset.");
             if (!(app.terrainRect ? app.ed->hasTerrainClipboard() : app.ed->hasTileClipboard()))
                 return setMessage(L"Nothing copied: select terrain with the Select tool and press Ctrl+C");
@@ -210,7 +210,7 @@ void pasteMapCopy(AppState& app) {
     app.ed->clearSelection();  // (the selection goes: the copy follows the mouse; 1 to 9 give it to a player)
     app.pasting = true;
     app.dirty = true;
-    setMessage(L"Paste " + std::to_wstring(app.ed->clipboard().size()) +
+    setMessage(tr(L"Paste ") + std::to_wstring(app.ed->clipboard().size()) +
                L" units: click to place them, and again to place more. R turns them, M mirrors them. Right-click or Esc stops.");
 }
 
@@ -251,7 +251,7 @@ void copyMapSelection(AppState& app) {
         if (!copySelectedTiles(*app.ed))
             setMessage(L"Select an area with the Select tool first");
         else if (gTiles->solid)  // (Solid: the Brush places the terrain; Ctrl+V pastes the copy)
-            shareTerrainCopy(*app.ed), setMessage(L"Copied " + std::to_wstring(app.ed->tileClipboardWidth()) + L" x " + std::to_wstring(app.ed->tileClipboardHeight()) + L" tiles");
+            shareTerrainCopy(*app.ed), setMessage(tr(L"Copied ") + std::to_wstring(app.ed->tileClipboardWidth()) + L" x " + std::to_wstring(app.ed->tileClipboardHeight()) + tr(L" tiles"));
         else
             shareTerrainCopy(*app.ed), tilesStampFromCopy();  // the copy is the Brush's stamp too (Discord feedback #49)
     } else if (app.mode == Mode::Terrain) {
@@ -264,7 +264,7 @@ void copyMapSelection(AppState& app) {
             shareTerrainCopy(*app.ed);
             setTerrainKind(3);
             setTerrainSelTiles(tiles);  // (the selection stays: those tiles, in Rectangle)
-            setMessage(L"Copied " + std::to_wstring(app.ed->tileClipboardWidth()) + L" x " + std::to_wstring(app.ed->tileClipboardHeight()) +
+            setMessage(tr(L"Copied ") + std::to_wstring(app.ed->tileClipboardWidth()) + L" x " + std::to_wstring(app.ed->tileClipboardHeight()) +
                        L" tiles, in Rectangle: the selection has no whole isometric diamond. Ctrl+V pastes them.");
         } else
             setMessage(L"Select an area with the Select tool first");
@@ -288,16 +288,16 @@ void copyMapSelection(AppState& app) {
         for (auto& it : items) it.x -= cx, it.y -= cy;
         (dd ? app.doodadClip : app.spriteClip) = items;
         if (dd) app.doodadClipEra = app.ed->era();
-        setMessage(L"Copied " + std::to_wstring(items.size()) + (dd ? L" doodads" : L" sprites"));
+        setMessage(tr(L"Copied ") + std::to_wstring(items.size()) + (dd ? tr(L" doodads") : tr(L" sprites")));
     } else if (app.mode == Mode::Locations) {
         const std::vector<int> locs = app.ed->selectedLocations();
         if (locs.empty()) return setMessage(L"Select location first");
         app.locationClip.clear();
         for (int l : locs) app.locationClip.push_back(locationCopyOf(*app.ed, l));
-        setMessage(L"Copied " + locationsText(*app.ed, locs));
+        setMessage(tr(L"Copied ") + locationsText(*app.ed, locs));
     } else {
         if (app.ed->selection().empty()) return setMessage(L"Select units first");  // (the copy of all maps stays)
-        app.ed->copySelection(), shareUnitCopy(*app.ed), setMessage(L"Copied " + std::to_wstring(app.ed->selection().size()) + L" units");
+        app.ed->copySelection(), shareUnitCopy(*app.ed), setMessage(tr(L"Copied ") + std::to_wstring(app.ed->selection().size()) + tr(L" units"));
     }
 }
 
@@ -334,7 +334,7 @@ void cutMapSelection(AppState& app) {
     app.ed->takeUnitsRemovedByTerrain();  // (the next paint's message counts only what it removes)
     mapLayersSync();  // (on a layer: NULL in its place, at once; core/map_layers.inc)
     setMessage(mapLayersOnLayer() ? L"Cut the terrain"
-                                  : L"Cut the terrain: " + std::to_wstring(n) + L" null tiles in its place (one undo step)");
+                                  : tr(L"Cut the terrain: ") + std::to_wstring(n) + tr(L" null tiles in its place (one undo step)"));
     app.dirty = true;
 }
 
@@ -480,8 +480,8 @@ bool commandMapEdit(AppState& app, int id) {
             ownerUnitCopy(*app.ed, uint8_t(player));
             size_t neutral = 0;  // (the copied units that stay neutral)
             for (const Unit& u : app.ed->clipboard()) neutral += app.ed->staysNeutral(u.type);
-            setMessage(L"Paste " + std::to_wstring(copied) + L" units for Player " + std::to_wstring(player + 1) +
-                       (neutral ? L" (resources and critters stay neutral)" : L"") +
+            setMessage(tr(L"Paste ") + std::to_wstring(copied) + tr(L" units for Player ") + std::to_wstring(player + 1) +
+                       (neutral ? tr(L" (resources and critters stay neutral)") : L"") +
                        L": click to place them, and again to place more. Right-click or Esc stops.");
             app.dirty = true;
             return true;
@@ -491,8 +491,8 @@ bool commandMapEdit(AppState& app, int id) {
             const int n = app.ed->setSelectionOwner(uint8_t(player));
             size_t neutral = 0;  // (the selected units that stay neutral)
             for (int i : app.ed->selection()) neutral += i >= 0 && size_t(i) < app.ed->units().size() && app.ed->staysNeutral(app.ed->units()[size_t(i)].type);
-            setMessage(L"Gave " + std::to_wstring(n) + L" of " + std::to_wstring(selected) + L" selected units to Player " +
-                       std::to_wstring(player + 1) + (neutral ? L" (resources and critters stay neutral)" : L""));
+            setMessage(tr(L"Gave ") + std::to_wstring(n) + tr(L" of ") + std::to_wstring(selected) + tr(L" selected units to Player ") +
+                       std::to_wstring(player + 1) + (neutral ? tr(L" (resources and critters stay neutral)") : L""));
             return true;
         }
         setPlayer(app, player);
@@ -504,7 +504,7 @@ bool commandMapEdit(AppState& app, int id) {
         bool& on = kind == 0 ? app.snapUnits : kind == 1 ? app.snapSprites : app.snapLocations;
         on = !on;
         static const wchar_t* kinds[] = {L"Units", L"Sprites", L"Locations"};
-        setMessage(std::wstring(kinds[kind]) + (on ? L": snap to the grid" : L": do not snap"));
+        setMessage(std::wstring(tr(kinds[kind])) + (on ? tr(L": snap to the grid") : tr(L": do not snap")));
         return done();
     }
     if (id >= ID_GRID_SIZE && id < ID_GRID_SIZE + int(std::size(kGridPresets))) {  // View > Grid: a preset
@@ -512,7 +512,7 @@ bool commandMapEdit(AppState& app, int id) {
         gDock.gridW = g.px, gDock.gridH = g.h(), gDock.gridX = gDock.gridY = 0;
         app.showGrid = true, app.dirty = true;
         saveDock();
-        setMessage(L"Grid: " + std::to_wstring(g.px) + (g.py ? L" x " + std::to_wstring(g.py) : std::wstring()) + L" pixels");
+        setMessage(tr(L"Grid: ") + std::to_wstring(g.px) + (g.py ? L" x " + std::to_wstring(g.py) : std::wstring()) + tr(L" pixels"));
         return done();
     }
     if (id == ID_SYMMETRY_OPTIONS) { toggleSymmetryOptions(); return true; }
@@ -531,7 +531,7 @@ bool commandMapEdit(AppState& app, int id) {
         shellToolsChanged();
         app.dirty = true;
         setMessage(!flag ? std::wstring(L"Symmetry: none")
-                         : L"Symmetry: " + std::wstring(kNames[k]) + ((app.ed->mirrors() & flag) ? L" on" : L" off"));
+                         : tr(L"Symmetry: ") + std::wstring(tr(kNames[k])) + ((app.ed->mirrors() & flag) ? tr(L" on") : tr(L" off")));
         return done();
     }
     if (id >= ID_RAIL_KEY && id < ID_RAIL_KEY + 9) {
@@ -586,10 +586,10 @@ bool commandMapEdit(AppState& app, int id) {
         if (!open) break;
         if (app.mode == Mode::Locations) deleteSelectedLocations();
         else if (app.mode == Mode::Sprites) {
-            if (app.ed->deleteSprites(app.selSprites)) setMessage(L"Deleted " + std::to_wstring(app.selSprites.size()) + L" sprites");
+            if (app.ed->deleteSprites(app.selSprites)) setMessage(tr(L"Deleted ") + std::to_wstring(app.selSprites.size()) + tr(L" sprites"));
             app.selSprites.clear();
         } else if (app.mode == Mode::Doodads) {
-            if (app.ed->deleteDoodads(app.selDoodads)) setMessage(L"Deleted " + std::to_wstring(app.selDoodads.size()) + L" doodads");
+            if (app.ed->deleteDoodads(app.selDoodads)) setMessage(tr(L"Deleted ") + std::to_wstring(app.selDoodads.size()) + tr(L" doodads"));
             app.selDoodads.clear();
         } else if (app.mode != Mode::Terrain || !app.hasTerrainSel || !mapLayersDeleteSelection(terrainSelTiles())) app.ed->deleteSelection();
         break;
@@ -598,12 +598,12 @@ bool commandMapEdit(AppState& app, int id) {
         if (app.mode == Mode::Doodads) {
             app.selDoodads.clear();
             for (int i = 0; i < int(app.ed->doodads().size()); ++i) app.selDoodads.push_back(i);
-            setMessage(L"Selected " + std::to_wstring(app.selDoodads.size()) + L" doodads");
+            setMessage(tr(L"Selected ") + std::to_wstring(app.selDoodads.size()) + tr(L" doodads"));
         } else if (app.mode == Mode::Sprites) {
             app.selSprites.clear();
             for (int i = 0; i < int(app.ed->sprites().size()); ++i)
                 if (!spriteIsOverlay(app, i)) app.selSprites.push_back(i);
-            setMessage(L"Selected " + std::to_wstring(app.selSprites.size()) + L" sprites");
+            setMessage(tr(L"Selected ") + std::to_wstring(app.selSprites.size()) + tr(L" sprites"));
         } else if (app.mode == Mode::Units) app.ed->selectAll();
         else if (app.mode == Mode::Terrain) {  // every tile of the map (to unprotect all of it, copy it, ...)
             std::vector<std::pair<int, int>> tiles;
@@ -611,12 +611,12 @@ bool commandMapEdit(AppState& app, int id) {
             for (int y = 0; y < app.ed->height(); ++y)
                 for (int x = 0; x < app.ed->width(); ++x) tiles.push_back({x, y});
             setTerrainSelTiles(tiles);
-            setMessage(L"Selected all the terrain (" + std::to_wstring(app.ed->width()) + L" x " + std::to_wstring(app.ed->height()) + L" tiles)");
+            setMessage(tr(L"Selected all the terrain (") + std::to_wstring(app.ed->width()) + L" x " + std::to_wstring(app.ed->height()) + tr(L" tiles)"));
         } else if (app.mode == Mode::Locations) {
             app.ed->selectLocation(-1);
             for (int i = 0; i < app.ed->locationCount(); ++i)
                 if (i != kAnywhereLocation) app.ed->addLocationSelection(i);
-            setMessage(L"Selected " + std::to_wstring(app.ed->selectedLocations().size()) + L" locations");
+            setMessage(tr(L"Selected ") + std::to_wstring(app.ed->selectedLocations().size()) + tr(L" locations"));
         }
         break;
     case ID_EDIT_CORRECTION: app.correction = !app.correction; break;
@@ -746,7 +746,7 @@ bool commandMapEdit(AppState& app, int id) {
         gDock.gridW = int(asks[0].value), gDock.gridH = int(asks[1].value), gDock.gridX = int(asks[2].value), gDock.gridY = int(asks[3].value);
         app.showGrid = true, app.dirty = true;
         saveDock();
-        setMessage(L"Grid: " + std::to_wstring(gDock.gridW) + L" x " + std::to_wstring(gDock.gridH) + L" pixels, offset " + std::to_wstring(gDock.gridX) +
+        setMessage(tr(L"Grid: ") + std::to_wstring(gDock.gridW) + L" x " + std::to_wstring(gDock.gridH) + tr(L" pixels, offset ") + std::to_wstring(gDock.gridX) +
                    L", " + std::to_wstring(gDock.gridY));
         break;
     }

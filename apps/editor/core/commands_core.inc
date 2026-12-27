@@ -105,7 +105,7 @@ bool commandPortable(AppState& app, int id) {
         const fs::path p = list[i];
         std::error_code ec;
         if (!fs::exists(p, ec)) {
-            setMessage(app, p.wstring() + L" is gone; removed from the list");
+            setMessage(app, p.wstring() + tr(L" is gone; removed from the list"));
             removeRecent(list, p), saveRecent(), refreshRecentMenus();
             return true;
         }

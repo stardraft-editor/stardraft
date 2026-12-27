@@ -379,7 +379,7 @@ void sdlPaintStringsForm(draw::Canvas& c, int& y) {
     const kitpaint::FormLayout l = sdlFormLayout();
     const int id = std::clamp(dataState().entry, 1, x.strings.count());
     const std::string raw = x.strings.text(id - 1);
-    y = sdlx::title(c, l, y, stringLine(raw), (dataState().mod ? L"stat_txt.json string " : L"stat_txt.tbl string ") + std::to_wstring(id), x.strings.changed(id - 1), [id] {
+    y = sdlx::title(c, l, y, stringLine(raw), (dataState().mod ? tr(L"stat_txt.json string ") : tr(L"stat_txt.tbl string ")) + std::to_wstring(id), x.strings.changed(id - 1), [id] {
         dataExtras().strings.reset(id - 1);
         dataExtras().textFor = -1;
         sdlExtrasChanged();
@@ -651,7 +651,7 @@ int sdlPaintCommandCard(draw::Canvas& c, int set, int x, int y, int cell) {
         std::wstring tip;
         if (!here.empty()) {
             tip = statString(bs[size_t(here[0])].enabledString);
-            if (here.size() > 1) tip += L"\n" + std::to_wstring(here.size()) + L" buttons in this place. The game shows the first whose condition holds. Click again for the next one.";
+            if (here.size() > 1) tip += L"\n" + std::to_wstring(here.size()) + tr(L" buttons in this place. The game shows the first whose condition holds. Click again for the next one.");
         } else {
             tip = L"Add button here";
         }
@@ -687,7 +687,7 @@ void sdlPaintButtonsForm(draw::Canvas& c, int& y) {
     const int set = std::clamp(dataState().entry, 0, dataExtras().buttons.count() - 1);
     const std::vector<Button> bs = x.buttons.set(set);
     if (x.button >= int(bs.size())) x.button = bs.empty() ? 0 : int(bs.size()) - 1;
-    y = sdlx::title(c, l, y, buttonSetName(set), L"Button set " + std::to_wstring(set) + L"  \x00B7  " + std::to_wstring(bs.size()) + L" buttons",
+    y = sdlx::title(c, l, y, buttonSetName(set), tr(L"Button set ") + std::to_wstring(set) + L"  \x00B7  " + std::to_wstring(bs.size()) + tr(L" buttons"),
                     x.buttons.changed(set), [set] {
                         dataExtras().buttons.reset(set);
                         sdlExtrasChanged();
@@ -764,7 +764,7 @@ void sdlPaintButtonsForm(draw::Canvas& c, int& y) {
         sdlx::smallButton(c, x0, y, l.rowH, tr(L"Copy button from set\x2026"), [under] { sdlButtonFromSet(under); });
     }
     y += l.rowH + scale(8);
-    y = kitpaint::drawSectionHeader(c, l.x0, l.colRight, y, l.rowH, bs.empty() ? L"Button" : L"Button " + std::to_wstring(x.button), x.buttons.changed(set));
+    y = kitpaint::drawSectionHeader(c, l.x0, l.colRight, y, l.rowH, bs.empty() ? tr(L"Button") : tr(L"Button ") + std::to_wstring(x.button), x.buttons.changed(set));
     if (!bs.empty()) {  // the tooltip as the game shows it, under the card
         const Button& b = bs[size_t(x.button)];
         if (b.enabledString && b.enabledString <= x.strings.count()) {
@@ -889,7 +889,7 @@ void sdlPaintButtonsForm(draw::Canvas& c, int& y) {
                                 gSdlDataExtras.strings.set(sid - 1, tooltipEditCommit(raw, out));
                                 sdlExtrasChanged();
                             },
-                            L"Edit the text (string " + std::to_wstring(s) + L"; every button that uses it changes)", true);
+                            tr(L"Edit the text (string ") + std::to_wstring(s) + tr(L"; every button that uses it changes)"), true);
             } else {
                 c.text(tb, L"None", kitpaint::kPictureDim, draw::kMiddle);
             }
@@ -905,7 +905,7 @@ void sdlPaintButtonsForm(draw::Canvas& c, int& y) {
             y += l.rowH;
             if (hasString) {  // the string: go to it; its raw value
                 const int sid = s;
-                const int lx = sdlx::link(c, l.x0 + l.labelW, y, scale(22), L"String " + std::to_wstring(s), [sid] { sdlDataGoTo("strings", sid); },
+                const int lx = sdlx::link(c, l.x0 + l.labelW, y, scale(22), tr(L"String ") + std::to_wstring(s), [sid] { sdlDataGoTo("strings", sid); },
                                           L"Open in Strings tab");
                 if (x.rawText) {
                     const draw::Font of = c.setFont(c.font({draw::Face::Mono}));

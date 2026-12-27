@@ -162,7 +162,7 @@ void decorateTerrain(int spacing) {
     if (!s.fixedSeed) o.seed = editSeed();
     const int n = ed.decorate(ids, decorateArea(ed), o);
     app.dirty = true;
-    setMessage(n ? L"Placed " + std::to_wstring(n) + L" doodads where they fit the terrain" : std::wstring(tr(L"No doodad fits the terrain there")));
+    setMessage(n ? tr(L"Placed ") + std::to_wstring(n) + tr(L" doodads where they fit the terrain") : std::wstring(tr(L"No doodad fits the terrain there")));
 }
 // Tools > Decorate terrain > Options and the map's menu (Decorate...): the Decorate card over the map (the host:
 // sdl_decorate_card.inc). Its Decorate button keeps the doodads; the card's preview shows them first (OBJ-106).
@@ -199,7 +199,7 @@ void placeMapRevealersCommand() {
     if (!showMapRevealersDialog(owners)) return;
     const int n = app.ed->placeMapRevealers(owners, 8);
     app.dirty = true;
-    setMessage(n ? L"Placed " + std::to_wstring(n) + L" map revealers" : std::wstring(tr(L"Nothing placed: each selected player has a map revealer on every square")));
+    setMessage(n ? tr(L"Placed ") + std::to_wstring(n) + tr(L" map revealers") : std::wstring(tr(L"Nothing placed: each selected player has a map revealer on every square")));
 }
 
 // Tools > Remove all map revealers: every Map Revealer, of every player. One undo step.
@@ -208,7 +208,7 @@ void removeMapRevealersCommand() {
     if (!app.ed || !app.ed->isOpen()) return;
     const int n = app.ed->removeMapRevealers();
     app.dirty = true;
-    setMessage(n ? L"Removed " + std::to_wstring(n) + L" map revealers" : std::wstring(tr(L"There are no map revealers on the map")));
+    setMessage(n ? tr(L"Removed ") + std::to_wstring(n) + tr(L" map revealers") : std::wstring(tr(L"There are no map revealers on the map")));
 }
 extern bool gShowFog;
 enum class TerrainFlagsView;  // View > Display > Terrain flags (core/terrain_flags_layer.inc)
@@ -244,7 +244,7 @@ void toggleLayer(int k) {
     on = !on;
     extern int gLayerShows;  // (core/map_edit.inc: the hidden layer's question asks again)
     if (on) ++gLayerShows;
-    setMessage(std::wstring(names[k]) + (on ? L" show" : L" are hidden (View > Layers)"));
+    setMessage(std::wstring(tr(names[k])) + (on ? tr(L" show") : tr(L" are hidden (View > Layers)")));
     shellMenusChanged();
     shellState().dirty = true;
 }
@@ -303,7 +303,7 @@ bool saveMapFile(const fs::path& path, std::string& err) {
         return setMessage(std::wstring(tr(L"Saved the map. The dynamic triggers have an error: the map keeps the last triggers that built."))), true;
     if (dyn.saved && !dyn.built && !dyn.error.empty())
         return setMessage(std::wstring(tr(L"Saved the map with no dynamic triggers. The blocks have an error: ")) + widen(dyn.error)), true;
-    setMessage(L"Saved " + path.filename().wstring() + (textIn ? std::wstring() : L". " + (tr(L"The trigger text is not in the map: ") + textWhy)));
+    setMessage(tr(L"Saved ") + path.filename().wstring() + (textIn ? std::wstring() : L". " + (tr(L"The trigger text is not in the map: ") + textWhy)));
     return true;
 }
 // The same for the map `asked` (the map whose Save as dialog answers): only while it is the open map. A dialog's answer
@@ -359,7 +359,7 @@ bool confirmStartLocations() {
         int n = 0;
         mapLayersOnBackground([&] { n = app.ed->placeStartLocations(); });  // (on the Background: core/map_layers.inc)
         app.dirty = true;
-        setMessage(n ? L"Placed " + std::to_wstring(n) + L" start locations" : std::wstring(tr(L"No start location fits the map")));
+        setMessage(n ? tr(L"Placed ") + std::to_wstring(n) + tr(L" start locations") : std::wstring(tr(L"No start location fits the map")));
         if (!n) return true;  // nothing fits: asking again would only show the same question
         if (app.ed->startLocationProblems() == problems) return true;  // (none of them stayed: a layer refused them)
         // Some may still be missing (no spot for one player): the question comes again, with the rest.
@@ -515,7 +515,7 @@ void registerMapCommands() {
     for (int k = 0; k < kRangeKindCount; ++k)
         addCommand(ID_VIEW_RANGEKIND + k, kRangeCommands[k], kRangeKinds[k].menu, "View/Unit vision and ranges", [k] {
             gRangeKinds ^= 1 << k;
-            setMessage(std::wstring(L"Range of the selected units: ") + kRangeKinds[k].named + (rangeShown(k) ? L" shows" : L" is hidden"));
+            setMessage(std::wstring(tr(L"Range of the selected units: ")) + tr(kRangeKinds[k].named) + (rangeShown(k) ? tr(L" shows") : tr(L" is hidden")));
             shellMenusChanged();
             shellState().dirty = true;
         }, [k] { return rangeShown(k); });
@@ -704,8 +704,8 @@ void registerMapCommands() {
                 for (int i = int(ed.doodads().size()) - selected; i < int(ed.doodads().size()); ++i) app.selDoodads.push_back(i);
             }
         }
-        setMessage(n ? L"Snapped " + std::to_wstring(n) + (n == 1 ? one : many) + L" to the grid"
-                     : !why.empty() ? L"The doodads stay: " + widen(why)
+        setMessage(n ? tr(L"Snapped ") + std::to_wstring(n) + (n == 1 ? one : many) + tr(L" to the grid")
+                     : !why.empty() ? tr(L"The doodads stay: ") + widen(why)
                                     : std::wstring(L"The selection is on the grid, or does not fit on it"));
         app.dirty = true;
     });
@@ -722,7 +722,7 @@ void registerMapCommands() {
                 if (!canArrange(app)) return;
                 const bool spread = k == int(Arrange::SpreadH) || k == int(Arrange::SpreadV);
                 const int n = app.ed->arrangeSelection(Arrange(k));
-                setMessage(n ? L"Moved " + std::to_wstring(n) + (n == 1 ? L" unit" : L" units")
+                setMessage(n ? tr(L"Moved ") + std::to_wstring(n) + (n == 1 ? tr(L" unit") : tr(L" units"))
                              : spread && app.ed->selection().size() < 3 ? std::wstring(L"Equal spaces: select 3 units or more")
                                                                         : std::wstring(L"The units are in their places, or do not fit there"));
                 app.dirty = true;

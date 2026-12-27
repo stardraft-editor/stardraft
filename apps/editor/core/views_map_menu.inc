@@ -123,12 +123,12 @@ void locationMenuPick(int loc, int pick) {
     } else if (pick == ID_LOCMENU_PROPS) showLocationEdit(loc);
     else if (pick == ID_LOCMENU_RENAME) renameSelectedLocation();
     else if (pick == ID_LOCMENU_DELETE) command(ID_EDIT_DELETE);
-    else if (pick == ID_LOCMENU_ALL && ed.setLocationElevation(loc, 0)) setMessage(widen(ed.locationName(loc)) + L": all elevations are in the location");
+    else if (pick == ID_LOCMENU_ALL && ed.setLocationElevation(loc, 0)) setMessage(widen(ed.locationName(loc)) + tr(L": all elevations are in the location"));
     else if (pick >= ID_LOCMENU_ELEV && pick < ID_LOCMENU_ELEV + 6) {
         const uint16_t bit = uint16_t(1 << (pick - ID_LOCMENU_ELEV));
         ed.setLocationElevation(loc, ed.locationElevation(loc) ^ bit);
         const bool in = !(ed.locationElevation(loc) & bit);
-        setMessage(widen(ed.locationName(loc)) + L": " + kElevationNames[pick - ID_LOCMENU_ELEV] + (in ? L" is in the location" : L" is not in the location"));
+        setMessage(widen(ed.locationName(loc)) + L": " + tr(kElevationNames[pick - ID_LOCMENU_ELEV]) + (in ? tr(L" is in the location") : tr(L" is not in the location")));
     }
     app.dirty = true;
 }
@@ -342,7 +342,7 @@ std::vector<ListPickItem> unitStackItems(const Editor& ed, const std::vector<int
     for (const int i : stack) {
         const Unit& u = ed.units()[size_t(i)];
         ListPickItem it;
-        it.label = unitDisplayName(u.type) + L", Player " + std::to_wstring(u.owner + 1) + L", at " + std::to_wstring(u.x) + L", " + std::to_wstring(u.y);
+        it.label = unitDisplayName(u.type) + tr(L", Player ") + std::to_wstring(u.owner + 1) + tr(L", at ") + std::to_wstring(u.x) + L", " + std::to_wstring(u.y);
         it.value = std::to_string(i);
         it.iconDat = "units", it.icon = u.type;
         items.push_back(std::move(it));
@@ -373,8 +373,8 @@ void showUnitStack(float wx, float wy, int sx, int sy, bool add) {
         ed.select(u, plus);
         if (!plus) gStackChosen = u;  // (a press on it keeps it: a drag moves it)
         const Unit& un = ed.units()[size_t(u)];
-        setMessage((plus ? L"Added unit " : L"Selected unit ") + std::to_wstring(at - stack.begin() + 1) + L" of " + std::to_wstring(stack.size()) +
-                   L" here: " + unitDisplayName(un.type) + L", Player " + std::to_wstring(un.owner + 1));
+        setMessage((plus ? tr(L"Added unit ") : tr(L"Selected unit ")) + std::to_wstring(at - stack.begin() + 1) + tr(L" of ") + std::to_wstring(stack.size()) +
+                   tr(L" here: ") + unitDisplayName(un.type) + tr(L", Player ") + std::to_wstring(un.owner + 1));
         app.dirty = true;
     });
 }
@@ -390,19 +390,19 @@ int selectSameType(bool forPlayer) {
     if (gMapMenuUnit >= 0 && gMapMenuUnit < int(ed.units().size())) {
         const Unit u = ed.units()[size_t(gMapMenuUnit)];
         n = ed.selectUnitsOfType(u.type, forPlayer ? int(u.owner) : -1);
-        what = (n == 1 ? L" unit (" : L" units (") + unitDisplayName(u.type) + (forPlayer ? L", Player " + std::to_wstring(u.owner + 1) : L"") + L")";
+        what = (n == 1 ? tr(L" unit (") : tr(L" units (")) + unitDisplayName(u.type) + (forPlayer ? tr(L", Player ") + std::to_wstring(u.owner + 1) : L"") + L")";
     } else if (gMapMenuDoodad >= 0 && gMapMenuDoodad < int(ed.doodads().size())) {
         const uint16_t id = ed.doodads()[size_t(gMapMenuDoodad)].id;
         app.selDoodads = ed.doodadsOfType(id);
         n = int(app.selDoodads.size());
-        what = (n == 1 ? L" doodad (" : L" doodads (") + paletteItemName(id) + L")";
+        what = (n == 1 ? tr(L" doodad (") : tr(L" doodads (")) + paletteItemName(id) + L")";
     } else if (gMapMenuSprite >= 0 && gMapMenuSprite < int(ed.sprites().size())) {
         const MapSprite s = ed.sprites()[size_t(gMapMenuSprite)];
         app.selSprites = ed.spritesOfType(gMapMenuSprite);
         n = int(app.selSprites.size());
-        what = (n == 1 ? L" sprite (" : L" sprites (") + ((s.flags & SpriteFlag::DrawAsSprite) ? entryName("sprites", s.id) : unitDisplayName(s.id)) + L")";
+        what = (n == 1 ? tr(L" sprite (") : tr(L" sprites (")) + ((s.flags & SpriteFlag::DrawAsSprite) ? entryName("sprites", s.id) : unitDisplayName(s.id)) + L")";
     } else return 0;
-    setMessage(L"Selected " + std::to_wstring(n) + what);
+    setMessage(tr(L"Selected ") + std::to_wstring(n) + what);
     app.dirty = true;
     return n;
 }
@@ -426,7 +426,7 @@ int selectMoreUnits(int pick) {
         ed.clearSelection();
         for (int i = 0; i < int(ed.units().size()); ++i)
             if (ed.units()[size_t(i)].owner == owner && ed.pickable(i)) ed.select(i, true);
-        what = L" of Player " + std::to_wstring(owner + 1);
+        what = tr(L" of Player ") + std::to_wstring(owner + 1);
     } else {
         const std::vector<int> was = ed.selection();
         std::vector<char> in(ed.units().size(), 0);
@@ -437,7 +437,7 @@ int selectMoreUnits(int pick) {
             if (!in[size_t(i)] && ed.pickable(i)) ed.select(i, true);
     }
     const int n = int(ed.selection().size());
-    setMessage(L"Selected " + std::to_wstring(n) + (n == 1 ? L" unit" : L" units") + what);
+    setMessage(tr(L"Selected ") + std::to_wstring(n) + (n == 1 ? tr(L" unit") : tr(L" units")) + what);
     app.dirty = true;
     return n;
 }
@@ -539,7 +539,7 @@ MenuModel mapMenuModel(float wx, float wy) {
         MenuModel give;
         for (int k = 0; k < 12; ++k) {
             if (k == 8) give.push_back(menuSeparator());
-            give.push_back(menuItem(ID_PLAYER_1 + k, L"Player " + std::to_wstring(k + 1), k < 9 ? std::to_wstring(k + 1) : std::wstring(k == 9 ? L"0" : k == 10 ? L"-" : L"=")));
+            give.push_back(menuItem(ID_PLAYER_1 + k, tr(L"Player ") + std::to_wstring(k + 1), k < 9 ? std::to_wstring(k + 1) : std::wstring(k == 9 ? L"0" : k == 10 ? L"-" : L"=")));
         }
         m.push_back(menuPopup(L"Give to p&layer", std::move(give)));
     }
@@ -601,12 +601,12 @@ MenuModel mapMenuModel(float wx, float wy) {
     // On a unit, doodad or sprite: all of its type on the map (units: also only its player's).
     if (gMapMenuUnit >= 0 || gMapMenuDoodad >= 0 || gMapMenuSprite >= 0) itemIn(select, ID_MAPMENU_SAMETYPE, L"Select same t&ype", L"", true);
     if (gMapMenuUnit >= 0)
-        select.push_back(menuItem(ID_MAPMENU_SAMETYPE_PLAYER, L"Select same type for Player " + std::to_wstring(ed.units()[size_t(gMapMenuUnit)].owner + 1)));
+        select.push_back(menuItem(ID_MAPMENU_SAMETYPE_PLAYER, tr(L"Select same type for Player ") + std::to_wstring(ed.units()[size_t(gMapMenuUnit)].owner + 1)));
     if (gMapMenuStack > 1) itemIn(select, ID_MAPMENU_STACK, L"Select unit &here\x2026", L"Alt+click", true);  // (a stack: the list of its units)
     if (app.mode == Mode::Units && !ed.units().empty()) {
         select.push_back(menuSeparator());
         select.push_back(menuItem(ID_MAPMENU_SELVIEW, L"Units in the &view"));
-        if (gMapMenuUnit >= 0) select.push_back(menuItem(ID_MAPMENU_SELPLAYER, L"All units of &Player " + std::to_wstring(ed.units()[size_t(gMapMenuUnit)].owner + 1)));
+        if (gMapMenuUnit >= 0) select.push_back(menuItem(ID_MAPMENU_SELPLAYER, tr(L"All units of &Player ") + std::to_wstring(ed.units()[size_t(gMapMenuUnit)].owner + 1)));
         select.push_back(menuItem(ID_MAPMENU_SELSTACKED, L"Stac&ked units"));
         select.push_back(menuItem(ID_MAPMENU_SELINVERT, L"&Invert selection"));
     }
@@ -700,7 +700,7 @@ void mapMenuPick(int pick) {
         const int l = pick - ID_MAPMENU_LOCROW;
         if (!app.ed || !app.ed->locationUsed(l)) return;
         app.ed->selectLocation(l);
-        setMessage(L"Selected " + widen(app.ed->locationName(l)));
+        setMessage(tr(L"Selected ") + widen(app.ed->locationName(l)));
         app.dirty = true;
         return;
     }
@@ -765,13 +765,13 @@ void mapMenuPick(int pick) {
         if (i < 0) return setMessage(L"Could not create the location: all location slots are in use");
         rebuildList(app);
         app.dirty = true;
-        return setMessage(L"Created " + widen(app.ed->locationName(i)));
+        return setMessage(tr(L"Created ") + widen(app.ed->locationName(i)));
     }
     if (pick == ID_MAPMENU_PATHNODE) return pathingSelectNodeTiles(gMapMenuPathX, gMapMenuPathY);
     if (pick == ID_MAPMENU_PROPS && gMapMenuUnit >= 0) showUnitProperties(gMapMenuUnit);
     else if (pick == ID_MAPMENU_PROPS && gMapMenuSprite >= 0) showSpriteProperties(gMapMenuSprite);
     else if (pick == ID_MAPMENU_STACK) showUnitStack(gMapMenuWX, gMapMenuWY, app.mouseX, app.mouseY, false);
-    else if (pick == ID_MAPMENU_SELECT) enterSelection(), setMessage(std::wstring(kModeNames[int(app.mode)]) + L": select");
+    else if (pick == ID_MAPMENU_SELECT) enterSelection(), setMessage(std::wstring(tr(kModeNames[int(app.mode)])) + tr(L": select"));
     else if (pick == ID_MAPMENU_REPLACE) shellShowQuickPicker(true, false);
     else if (pick == ID_MAPMENU_FILLSEL) tilesFillSelection();
     else if (pick == ID_MAPMENU_DECORATE) decorateOptionsCommand();
@@ -804,7 +804,7 @@ void mapMenuPick(int pick) {
         // The selected doodads (the one under the mouse is selected by the menu): their tiles stay as plain terrain.
         const int n = app.ed->convertDoodadsToTerrain(app.selDoodads);
         app.selDoodads.clear();
-        if (n) setMessage(L"Converted " + std::to_wstring(n) + (n == 1 ? L" doodad" : L" doodads") + L" to terrain");
+        if (n) setMessage(tr(L"Converted ") + std::to_wstring(n) + (n == 1 ? tr(L" doodad") : tr(L" doodads")) + tr(L" to terrain"));
         app.dirty = true;
     }
     else if (pick < 100 && gMapMenuLocation >= 0) locationMenuPick(gMapMenuLocation, pick);

@@ -105,7 +105,7 @@ void decorateCardApply() {
     gDecorateCard.hide();
     gDecorateCardOpen = false;
     gState.dirty = true;
-    setMessage(n ? L"Placed " + std::to_wstring(n) + L" doodads where they fit the terrain" : std::wstring(tr(L"No doodad fits the terrain there")));
+    setMessage(n ? tr(L"Placed ") + std::to_wstring(n) + tr(L" doodads where they fit the terrain") : std::wstring(tr(L"No doodad fits the terrain there")));
     if (gNoBoxes) std::printf("decorate: placed %d\n", n);
 }
 

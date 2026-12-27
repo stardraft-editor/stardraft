@@ -63,16 +63,16 @@ const wchar_t* gNewTitle();
 std::wstring docTitle(int i, bool withMode) {
     const Editor* ed = docEditor(i);
     if (!ed) return L"";
-    if (const auto& mod = gDocs[size_t(i)].mod) return widen(mod->name()) + (withMode ? L" (mod)" : L"");
+    if (const auto& mod = gDocs[size_t(i)].mod) return widen(mod->name()) + (withMode ? tr(L" (mod)") : L"");
     if (const int page = gDocs[size_t(i)].page) return page == kPageStart ? L"Start" : gNewTitle();
     int n = gDocs[size_t(i)].untitled;
-    std::wstring name = !ed->path().empty() ? ed->path().filename().wstring() : n > 1 ? L"Untitled " + std::to_wstring(n) : L"Untitled";
+    std::wstring name = !ed->path().empty() ? ed->path().filename().wstring() : n > 1 ? tr(L"Untitled ") + std::to_wstring(n) : tr(L"Untitled");
     if (stardraft::campaignMapPath(ed->path())) name = ed->path().parent_path().parent_path().filename().wstring();  // (each mission's map is a scenario.chk: its folder)
     // A project's map is shown by the project's name.
     const auto& pr = gDocs[size_t(i)].project;
     if (pr) name = widen(pr->name());
     const std::filesystem::path mod_ = stardraft::mod_data::folderOf(ed->gameData());  // (a map with a mod: the mod's name)
-    if (withMode) name += pr ? std::wstring(L" (project)") : ed->isProtectedMap() ? L" (protected map, view only)" : !mod_.empty() ? L" (" + modFolderName(mod_) + L")" : L" (map)";  // (map_protection.h)
+    if (withMode) name += pr ? std::wstring(tr(L" (project)")) : ed->isProtectedMap() ? tr(L" (protected map, view only)") : !mod_.empty() ? L" (" + modFolderName(mod_) + L")" : tr(L" (map)");  // (map_protection.h)
     return (ed->modified() ? L"* " : L"") + name;
 }
 int tabStripHeight() { return scale(30); }
@@ -157,7 +157,7 @@ void activateDoc(int i) {
     // falls back to Map).
     if (const Workspace w = d.mod ? Workspace::Data : d.page ? Workspace::Map : d.workspace; w != gWorkspace || w != Workspace::Map) setWorkspace(w);
     shellInvalidateWorkspaceBar();
-    setMessage(L"Switched to " + docTitle(i));
+    setMessage(tr(L"Switched to ") + docTitle(i));
 }
 bool closeDocAsked(int i);
 // Closes tab i (asking to save it if modified). Returns false if the user canceled.
@@ -190,7 +190,7 @@ bool closeDocAsked(int i) {
         shellStatusChanged();
         openStartPage();
         updateTitle();  // (the closed map's name goes from the title bar)
-        setMessage(L"Closed " + closed);
+        setMessage(tr(L"Closed ") + closed);
     }
     else activateDoc(std::min(i, int(gDocs.size()) - 1));
     return true;
@@ -385,7 +385,7 @@ struct TabsView final : stardraft::draw::View {
         const int k = keys.index(itemCount());
         if (k < 0) return {};
         if (k >= int(gTabHits.size()) * 2 || k / 2 >= int(gDocs.size())) return L"New";
-        return (k % 2 ? L"Close " : L"") + docTitle(k / 2);
+        return (k % 2 ? tr(L"Close ") : L"") + docTitle(k / 2);
     }
     bool mouse(const stardraft::draw::MouseEvent& e) override {
         using stardraft::draw::MouseKind;
@@ -449,7 +449,7 @@ struct TabsView final : stardraft::draw::View {
             if (e.button == 2) return true;  // (the middle button's press closed the tab)
             if (e.button != 0) return false;
             if (gTabDrag >= 0) {
-                if (gTabDragging) setMessage(L"Moved the tab \"" + docTitle(gTabDrag) + L"\"");
+                if (gTabDragging) setMessage(tr(L"Moved the tab \"") + docTitle(gTabDrag) + L"\"");
                 gTabDrag = -1, gTabDragging = false;
                 if (auto* h = host()) h->capture(*this, false);
             }

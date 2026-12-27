@@ -48,7 +48,7 @@ std::vector<ListPickItem> trigPerPlayerItems(const std::string& holds) {
     std::vector<ListPickItem> items;
     for (const auto& [name, node] : trigVariables())
         if (node->variable.kind == TriggerVariable::Kind::PerPlayer && node->variable.holds == holds)
-            items.push_back({widen(name) + L" (the current player's)", L"Player arrays", name});
+            items.push_back({widen(name) + tr(L" (the current player's)"), tr(L"Player arrays"), name});
         else if ((node->variable.kind == TriggerVariable::Kind::Number || node->variable.kind == TriggerVariable::Kind::Constant) && node->variable.holds == holds)
             items.push_back({widen(name), trigVariableSection(*node), name});
     return items;
@@ -137,7 +137,7 @@ std::vector<ListPickItem> trigTypeValues(const std::string& type) {
     } else if (t->picker == TriggerPicker::Switch) {
         for (int s = 1; s <= 256; ++s) items.push_back({numberedLabel(s, trigValueText(type, std::to_string(s))), L"", std::to_string(s)});
     } else if (t->picker == TriggerPicker::Choice) {
-        for (const auto& ch : t->choices) items.push_back({widen(ch.label), L"", ch.code});
+        for (const auto& ch : t->choices) items.push_back({trigLabelText(ch.label), L"", ch.code});
     } else if (t->picker == TriggerPicker::DatEntry) {
         dataLoadForProject();
         for (int e = 0; e < t->count; ++e)
@@ -286,7 +286,7 @@ void trigEditParam(TrigParamHit h) {
             dataLoadForProject();
             const auto& bs = dataExtras().buttons.set(std::atoi(set.c_str()));
             count = bs.size();
-            const std::wstring group = L"Buttons of " + buttonSetName(std::atoi(set.c_str()));
+            const std::wstring group = tr(L"Buttons of ") + buttonSetName(std::atoi(set.c_str()));
             for (size_t i = 0; i < bs.size(); ++i) items.push_back({buttonRowTextFrom(bs[i], bs[i].enabledString ? statString(bs[i].enabledString) : L""), group, std::to_string(i), "icons", int(bs[i].icon)});
         }
         items.push_back({L"+ A new button", L"Buttons", std::to_string(count)});
@@ -314,17 +314,17 @@ void trigEditParam(TrigParamHit h) {
             for (const auto& pr : triggerProperties(type->of))
                 if (!pr.advanced && pr.group == g) {
                     const TriggerType* vt = triggerType(pr.type);
-                    items.push_back({widen(pr.label) + L"   \x2192 " + (vt ? widen(vt->label) : widen(pr.type)), widen(g), pr.code});
+                    items.push_back({trigLabelText(pr.label) + L"   \x2192 " + (vt ? trigLabelText(vt->label) : widen(pr.type)), widen(g), pr.code});
                 }
         for (const auto& pr : triggerProperties(type->of))
-            if (pr.advanced) advanced.push_back({widen(pr.label) + L"   \x2192 " + widen(pr.code), L"Advanced (eudplib names)", pr.code});
+            if (pr.advanced) advanced.push_back({trigLabelText(pr.label) + L"   \x2192 " + widen(pr.code), L"Advanced (eudplib names)", pr.code});
         items.insert(items.end(), advanced.begin(), advanced.end());
         // An own block's parameters that say which property, first.
         std::vector<ListPickItem> params;
         for (const auto& pn : t->params)
             if (TriggerSet::paramType(pn) == typeName) params.push_back({widen(pn.name), L"Parameters", TriggerDef::kOwnParam + pn.name});
         items.insert(items.begin(), params.begin(), params.end());
-        got = trigPopList(L"Search " + widen(triggerStructureLabel(type->of)) + L"'s properties", items, value, at, picked);
+        got = trigPopList(tr(L"Search ") + widen(triggerStructureLabel(type->of)) + tr(L"'s properties"), items, value, at, picked);
         if (got && picked != value) {
             // The values whose type follows this property start over when their type changes.
             if (TriggerCall* c = trigHitCall(h)) {
@@ -354,7 +354,7 @@ void trigEditParam(TrigParamHit h) {
             items.push_back({numberedLabel(i, name.empty() ? L"(unnamed)" : name), L"All, by number", std::to_string(i), type->of, icons ? i : -1});
         }
         other(items);
-        got = trigPopList(L"Search: " + widen(type->label) + L" (or a variable)", items, value, at, picked);
+        got = trigPopList(tr(L"Search: ") + trigLabelText(type->label) + tr(L" (or a variable)"), items, value, at, picked);
         break;
     }
     case TriggerPicker::Choice: {
@@ -362,14 +362,14 @@ void trigEditParam(TrigParamHit h) {
         for (const auto& ch : type->choices) {
             if (typeName == "TextPlace" && ch.code.rfind("line", 0) == 0) {  // the message lines: a section of their own
                 const int n = std::atoi(ch.code.c_str() + 4) + 1;
-                items.push_back({L"line " + std::to_wstring(n), L"On a specific line", ch.code});
+                items.push_back({tr(L"line ") + std::to_wstring(n), tr(L"On a specific line"), ch.code});
                 continue;
             }
             if (typeName == "TextPlace" && ch.code == "middle") {  // the error line, in the middle of the screen: line 12
-                items.push_back({L"line 12 (center of the screen)", L"On a specific line", ch.code});
+                items.push_back({tr(L"line 12 (center of the screen)"), tr(L"On a specific line"), ch.code});
                 continue;
             }
-            items.push_back({widen(ch.label), L"", ch.code});
+            items.push_back({trigLabelText(ch.label), L"", ch.code});
         }
         if (typeName == "YesNo")
             for (auto& it : trigVariableItems("Flag")) items.push_back(it);
@@ -389,7 +389,7 @@ void trigEditParam(TrigParamHit h) {
             items.push_back({L"Type number or expression\x2026", L"Other", "\x01type"});
             items.push_back({L"A value from the game\x2026", L"Other", "\x01game"});
         }
-        got = trigPopList(widen(type->label), items, value, at, picked);
+        got = trigPopList(trigLabelText(type->label), items, value, at, picked);
         break;
     }
     case TriggerPicker::UnitType:
@@ -586,7 +586,7 @@ void trigEditText(TrigParamHit h, const std::string& value, bool, bool) {
     const TriggerType* type = triggerType(spec.type);
     if (p.type.rfind("ValueOf:", 0) == 0)
         if ((spec.prop = triggerCallProperty(*d, call->args))) spec.min = spec.prop->min, spec.max = spec.prop->max;
-    spec.title = spec.prop ? widen(spec.prop->label) : widen(type ? type->label : p.name);
+    spec.title = spec.prop ? trigLabelText(spec.prop->label) : (type ? trigLabelText(type->label) : widen(p.name));
     if (spec.title.rfind(L"ep", 0) != 0) spec.title[0] = wchar_t(towupper(spec.title[0]));  // (epScript keeps its small e)
     if (spec.prop) {  // a .dat value with a picture: which entry the block changes, and how
         auto [dat, field] = trigPropertyDatField(*spec.prop);
@@ -613,7 +613,7 @@ void trigEditText(TrigParamHit h, const std::string& value, bool, bool) {
     // and lines in the rich box (Preview and Raw), as Display text has them.
     if (p.type == "Text" && (d->id == "act.objectives" || d->id == "act.transmission" || d->id == "act.playername" || d->id.rfind("act.lb.", 0) == 0))
         spec.colorsOnly = true, spec.lobbyColors = d->id == "act.objectives";
-    if (!triggerTypeClear(spec.type)) spec.help = L"No clear type yet (" + widen(spec.type) + L"). Type it as a number.";
+    if (!triggerTypeClear(spec.type)) spec.help = tr(L"No clear type yet (") + widen(spec.type) + tr(L"). Type it as a number.");
     if (p.type == "Index") {
         const TriggerNode* list = trigIndexList(*d, *call);
         if (!list) {
@@ -622,12 +622,12 @@ void trigEditText(TrigParamHit h, const std::string& value, bool, bool) {
         }
         const int size = triggerListSize(list->variable, trigVariables());
         spec.min = 0, spec.max = size - 1;
-        spec.title = L"Which item of " + widen(list->name) + L"  (0 to " + std::to_wstring(size - 1) + L")";
+        spec.title = tr(L"Which item of ") + widen(list->name) + tr(L"  (0 to ") + std::to_wstring(size - 1) + L")";
         spec.help.clear();
         if (list->variable.kind == TriggerVariable::Kind::PerPlayer) {
             // One per player: say which player.
             std::vector<ListPickItem> items;
-            for (int pl = 0; pl < 8; ++pl) items.push_back({L"Player " + std::to_wstring(pl + 1), L"", std::to_string(pl)});
+            for (int pl = 0; pl < 8; ++pl) items.push_back({tr(L"Player ") + std::to_wstring(pl + 1), L"", std::to_string(pl)});
             items.push_back({L"the current player", L"", "current player"});
             items.push_back({L"Other\x2026", L"A variable or number", "\x01other"});
             std::string pick;
@@ -636,7 +636,7 @@ void trigEditText(TrigParamHit h, const std::string& value, bool, bool) {
                 if (TriggerCall* c = trigHitCall(h)) c->args[size_t(hp)] = pick, trigChanged();
                 return;
             }
-            spec.title = L"Which player of " + widen(list->name) + L"  (0 to 7: Player 1 is 0)";
+            spec.title = tr(L"Which player of ") + widen(list->name) + tr(L"  (0 to 7: Player 1 is 0)");
         }
     }
     if (spec.max >= spec.min && spec.title.find(L"(0 to") == std::wstring::npos)
@@ -874,7 +874,7 @@ void trigEditParamField(TrigVarHit h) {
     } else if (vt->picker == TriggerPicker::Property) {
         for (const bool advanced : {false, true})
             for (const auto& pr : triggerProperties(vt->of))
-                if (pr.advanced == advanced) items.push_back({widen(pr.label), advanced ? L"Advanced (eudplib names)" : widen(pr.group), pr.code});
+                if (pr.advanced == advanced) items.push_back({trigLabelText(pr.label), advanced ? L"Advanced (eudplib names)" : widen(pr.group), pr.code});
     } else {
         items = trigTypeValues(type);
         if (items.empty()) return;
@@ -1030,7 +1030,7 @@ void trigEditVariableField(TrigVarHit h) {
         spec.title = L"Length", spec.type = "TimerLength", spec.constantOnly = spec.constantsNamed = true;
         spec.initial = v->variable.initial, spec.timerFrames = frames, spec.timerUnit = &frames;
     } else if (h.field == 1 && v->variable.kind == TriggerVariable::Kind::Text) {
-        spec.title = L"Maximum length (letters)   1 to " + std::to_wstring(TriggerVariable::kTextRoomMax);
+        spec.title = tr(L"Maximum length (letters)   1 to ") + std::to_wstring(TriggerVariable::kTextRoomMax);
         spec.help = L"Each text variable reserves space in the map for this many letters. A longer text overwrites other data in the map.";
         spec.type = "Number", spec.min = 1, spec.max = TriggerVariable::kTextRoomMax, spec.constantOnly = true;
         spec.initial = std::to_string(v->variable.size);
