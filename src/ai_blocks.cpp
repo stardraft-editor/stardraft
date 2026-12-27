@@ -122,7 +122,8 @@ uint32_t defaultArg(const ParamInfo& p) {
     case Param::Units: return 229;         // any unit
     case Param::Place: return kPlaceOfScript;
     case Param::Choice:
-    case Param::Choice16: {
+    case Param::Choice16:
+    case Param::IdleOptions: {
         const auto c = choices(p);
         return c.empty() ? 0 : c.front().first;
     }
@@ -199,10 +200,10 @@ struct Emit {
     std::vector<std::pair<std::string, const std::vector<Node>*>> later;  // In parallel: the thread's blocks, after the rest
     std::string fresh() { return "@" + std::to_string(++next); }
     void mark(const std::string& l) { items.push_back({true, l, {}, {}}); }
-    void cmd(uint8_t op, std::vector<uint32_t> args, std::vector<std::string> to = {}, std::string text = {}) {
+    void cmd(uint8_t op, std::vector<uint32_t> args, std::vector<std::string> to = {}, std::string text = {}, std::vector<Bytes> more = {}) {
         ++commands;
         Item i;
-        i.cmd.op = op, i.cmd.args = std::move(args), i.cmd.text = std::move(text), i.to = std::move(to);
+        i.cmd.op = op, i.cmd.args = std::move(args), i.cmd.text = std::move(text), i.cmd.more = std::move(more), i.to = std::move(to);
         items.push_back(std::move(i));
     }
     // (the end of a thread: stop, when the flow does not end there already)
@@ -223,7 +224,7 @@ struct Emit {
         case K::Command: {
             ++commands;
             Item i;
-            i.cmd.op = n.op, i.cmd.args = n.args, i.cmd.text = n.text, i.to = n.labels;
+            i.cmd.op = n.op, i.cmd.args = n.args, i.cmd.text = n.text, i.cmd.more = n.more, i.to = n.labels;
             items.push_back(std::move(i));
             break;
         }
@@ -235,7 +236,7 @@ struct Emit {
             const std::string yes = fresh(), end = fresh();
             std::vector<uint32_t> a = n.args;
             a.push_back(0);
-            cmd(n.op, a, {yes}, n.text);
+            cmd(n.op, a, {yes}, n.text, n.more);
             list(L(1));
             cmd(0x00, {0}, {end});
             mark(yes);
@@ -683,7 +684,7 @@ Doc fromScript(const Script& s) {
         }
         for (const Command& c : s.blocks[b].commands) {
             Node n;
-            n.kind = K::Command, n.op = c.op, n.args = c.args, n.text = c.text;
+            n.kind = K::Command, n.op = c.op, n.args = c.args, n.text = c.text, n.more = c.more;
             if (const CommandInfo* ci = command(c.op))
                 for (size_t k = 0; k < ci->params.size() && k < c.args.size(); ++k)
                     if (ci->params[k].type == Param::Block) {
@@ -733,6 +734,17 @@ std::string nodeJson(const Node& n, int depth) {
         o += "]";
     }
     if (!n.text.empty()) o += ", \"text\": " + quote(n.text);
+    // (a list of units, the conditions of idle_orders: the value again as text, for each parameter that has one)
+    if (const std::vector<ParamInfo> ps = nodeParams(n); !n.more.empty()) {
+        std::string l;
+        bool any = false;
+        for (size_t i = 0; i < ps.size() && i < n.args.size(); ++i) {
+            const bool has = i < n.more.size() && hasMore(ps[i].type, n.args[i], n.more[i]);
+            any = any || has;
+            l += (i ? ", " : "") + (has ? quote(valueText(ps[i].type, n.args[i], n.more[i])) : std::string("\"\""));
+        }
+        if (any) o += ", \"more\": [" + l + "]";
+    }
     if (!n.enabled) o += ", \"off\": true";
     if (!n.lists.empty()) {
         o += ", \"lists\": [";
@@ -782,6 +794,15 @@ bool nodeFrom(const Json& j, Node& n, std::string& err) {
         size_t blocks = 0;
         for (const ParamInfo& p : command(n.op)->params) blocks += p.type == Param::Block;
         n.labels.resize(blocks);
+    }
+    if (const Json* m = j.get("more")) {
+        const std::vector<ParamInfo> ps = nodeParams(n);
+        for (size_t i = 0; i < m->items.size() && i < ps.size(); ++i) {
+            if (m->items[i].s.empty()) continue;
+            Bytes more;
+            if (!valueFrom(ps[i].type, m->items[i].s, n.args[i], more)) return err = "a value does not read: \"" + m->items[i].s + "\"", false;
+            n.more.resize(i + 1), n.more[i] = std::move(more);
+        }
     }
     return true;
 }
@@ -904,7 +925,12 @@ namespace {
 // keep them all: decoded from the game's file, so that they move to new places).
 size_t limitOf(const Project& p, const Bytes& game) { return game.empty() || p.ownFile ? 0 : game.size() + kGameBufferExtra; }
 
-void assemble(const Project& p, const Bytes& game, Bytes& base, std::vector<Script>& scripts, std::vector<std::string>& problems, std::vector<std::string>* dropped = nullptr) {
+// A mod's file with the aise plugin can be a long one (hasLongJumps).
+bool canBeLong(const Project& p) { return p.ownFile && p.plugin == "aise"; }
+
+// longJumps: the file is written in the long form.
+void assemble(const Project& p, const Bytes& game, Bytes& base, std::vector<Script>& scripts, std::vector<std::string>& problems, bool& longJumps, std::vector<std::string>* dropped = nullptr) {
+    longJumps = false;
     base.clear();
     scripts.clear();
     std::vector<Script> mine;
@@ -919,13 +945,18 @@ void assemble(const Project& p, const Bytes& game, Bytes& base, std::vector<Scri
         mine.push_back(std::move(s));
     }
     // A mod's own file takes the place of the game's: its file as it is, with the scripts after its code. Only when they
-    // do not fit there, the file's scripts are written again with no unused code between them, and the last ones go.
+    // do not fit there, the file's scripts are written again with no unused code between them; when that is not enough
+    // too, the file becomes a long one with aise, else the last ones go. A long file stays a long one.
     if (p.ownFile && game.size() >= 4) {
+        if (hasLongJumps(game)) {
+            if (!canBeLong(p)) return problems.push_back("the mod aiscript.bin has more than 64 KB of code, which needs the aise plugin (Mod page)");
+            longJumps = true, base = game, scripts = std::move(mine);
+            return;
+        }
         const size_t code = size_t(game[0]) | size_t(game[1]) << 8 | size_t(game[2]) << 16 | size_t(game[3]) << 24;
         size_t all = code;
         for (const Script& s : mine) all += codeSize(s);
-        if (code > 0x10000) problems.push_back("the mod aiscript.bin has more than 64 KB of code");
-        if (all <= 0x10000 || code > 0x10000) {
+        if (all <= kReach) {
             base = game, scripts = std::move(mine);
             return;
         }
@@ -933,6 +964,8 @@ void assemble(const Project& p, const Bytes& game, Bytes& base, std::vector<Scri
     const bool automatic = p.ownFile || p.keep == Keep::Auto || p.keep == Keep::All;
     auto mineHas = [&](const std::string& id) { return std::any_of(p.scripts.begin(), p.scripts.end(), [&](const Doc& d) { return d.id == id; }); };
     auto inList = [](const std::vector<std::string>& l, const std::string& id) { return std::find(l.begin(), l.end(), id) != l.end(); };
+    size_t code = 4;
+    bool leftOut = false;
     if (p.keep != Keep::None && !game.empty()) {
         // (the game's file read once: its entries and its scripts as decoded (each edit checks the project again))
         struct Cache {
@@ -973,7 +1006,7 @@ void assemble(const Project& p, const Bytes& game, Bytes& base, std::vector<Scri
             }
         // (automatic: the triggers' scripts always; the others while they fit with the project's. The file: 4 bytes,
         // the code, 16 bytes a script, 4 bytes)
-        size_t code = 4, count = mine.size(), usedCount = 0;
+        size_t count = mine.size(), usedCount = 0;
         for (const Script& s : mine) code += codeSize(s);
         for (const Entry& e : pick) usedCount += inList(p.used, e.id);
         const size_t limit = limitOf(p, game);
@@ -989,8 +1022,9 @@ void assemble(const Project& p, const Bytes& game, Bytes& base, std::vector<Scri
                 }
             }
             const size_t c = s ? codeSize(*s) : 0;
-            if (automatic && i >= usedCount && (code + c > 0x10000 || (limit && code + c + 16 * (count + 1) + 4 > limit))) {
-                if (dropped) dropped->push_back(e.id);
+            if (automatic && i >= usedCount && (code + c > kReach || (limit && code + c + 16 * (count + 1) + 4 > limit))) {
+                leftOut = true;
+                if (dropped && !canBeLong(p)) dropped->push_back(e.id);
                 continue;
             }
             code += c, ++count;
@@ -1011,7 +1045,16 @@ void assemble(const Project& p, const Bytes& game, Bytes& base, std::vector<Scri
             put(0);
         }
     }
+    else for (const Script& s : mine) code += codeSize(s);
+    if (canBeLong(p) && (leftOut || code > kReach)) {
+        longJumps = true, base = game, scripts = std::move(mine);
+        return;
+    }
     for (Script& s : mine) scripts.push_back(std::move(s));
+}
+// (what is wrong with the room, with the way out)
+std::string roomHelp(const Project& p, std::string err) {
+    return p.ownFile && !canBeLong(p) && isRoomProblem(err) ? err + ". With the aise plugin (Mod page) the file can be larger" : err;
 }
 }  // namespace
 
@@ -1019,21 +1062,25 @@ std::vector<std::string> droppedScripts(const Project& p, const Bytes& game) {
     Bytes base;
     std::vector<Script> scripts;
     std::vector<std::string> problems, dropped;
-    assemble(p, game, base, scripts, problems, &dropped);
+    bool longJumps = false;
+    assemble(p, game, base, scripts, problems, longJumps, &dropped);
     return dropped;
 }
 
 size_t projectSpaceLeft(const Project& p, const Bytes& game) {
+    if (canBeLong(p)) return kNoLimit;
     Bytes base;
     std::vector<Script> scripts;
     std::vector<std::string> problems;
+    bool longJumps = false;
     if (p.ownFile) {  // (all scripts of the mod's file stay in it: what is left next to them)
-        assemble(p, game, base, scripts, problems);
+        assemble(p, game, base, scripts, problems, longJumps);
+        if (hasLongJumps(game)) return 0;
         return spaceLeft(base, scripts, 0);
     }
     Project q = p;
     if (q.keep == Keep::Auto || q.keep == Keep::All) q.keep = Keep::Used;  // (automatic: the others fill what is left)
-    assemble(q, game, base, scripts, problems);
+    assemble(q, game, base, scripts, problems, longJumps);
     return spaceLeft(base, scripts, limitOf(p, game));
 }
 
@@ -1041,7 +1088,8 @@ std::vector<std::string> checkProject(const Project& p, const Bytes& game) {
     std::vector<std::string> problems;
     std::vector<Script> scripts;
     Bytes base;
-    assemble(p, game, base, scripts, problems);
+    bool longJumps = false;
+    assemble(p, game, base, scripts, problems, longJumps);
     // (ids: a compile checks one script; two with one id, here)
     std::set<std::string> ids;
     for (const Doc& d : p.scripts)
@@ -1049,7 +1097,7 @@ std::vector<std::string> checkProject(const Project& p, const Bytes& game) {
     if (problems.empty()) {
         Bytes out;
         std::string err;
-        if (!build(base, scripts, out, err, limitOf(p, game))) problems.push_back(err);
+        if (!build(base, scripts, out, err, limitOf(p, game), longJumps)) problems.push_back(roomHelp(p, err));
     }
     return problems;
 }
@@ -1226,9 +1274,10 @@ bool buildProject(const Project& p, const Bytes& game, Bytes& out, std::string& 
     std::vector<std::string> problems;
     std::vector<Script> scripts;
     Bytes base;
-    assemble(p, game, base, scripts, problems);
+    bool longJumps = false;
+    assemble(p, game, base, scripts, problems, longJumps);
     if (!problems.empty()) return err = problems.front(), false;
-    return build(base, scripts, out, err, limitOf(p, game));
+    return build(base, scripts, out, err, limitOf(p, game), longJumps) || (err = roomHelp(p, err), false);
 }
 
 bool buildMapScript(const Project& p, Bytes& out, std::string& err) { return buildProject(p, {}, out, err); }
