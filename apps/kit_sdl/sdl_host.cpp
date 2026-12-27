@@ -1264,7 +1264,7 @@ void SdlHost::dispatch(const SDL_Event& e) {
         quit_ = true;
         return;
     case SDL_EVENT_DROP_FILE:
-        if (drop_ && !modal_ && !sheets_ && e.drop.data && *e.drop.data) drop_(e.drop.data);
+        if (drop_ && !modal_ && !sheets_ && e.drop.data && *e.drop.data) drop_(e.drop.data, e.drop.windowID);
         return;
     case SDL_EVENT_WINDOW_CLOSE_REQUESTED: {
         Win* w = findWin(wid);

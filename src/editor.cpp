@@ -1017,6 +1017,10 @@ int Editor::pinProtected(std::vector<CornerValue>& corners, int margin) const {
     int x0 = INT_MAX, y0 = INT_MAX, x1 = INT_MIN, y1 = INT_MIN;
     for (const auto& c : corners) x0 = std::min(x0, c.x), y0 = std::min(y0, c.y), x1 = std::max(x1, c.x), y1 = std::max(y1, c.y);
     if (!protectedNear(x0, y0, x1, y1, margin)) return -1;
+    if (paintToProtected_) {
+        std::erase_if(corners, [&](const CornerValue& c) { return cornerCovered(c.x, c.y); });
+        return corners.empty() ? 0 : -1;
+    }
     std::erase_if(corners, [&](const CornerValue& c) { return cornerProtected(c.x, c.y); });
     const int kept = int(corners.size());
     std::set<std::pair<int, int>> pinned;
@@ -3265,7 +3269,7 @@ bool Editor::fillTerrainIsom(int px, int py, uint16_t terrain) {
     if (protectedCount_) {  // (a fill that starts on protected terrain: nothing)
         int cx, cy;
         isom_.cornerAtPixel(px, py, cx, cy);
-        if (cornerProtected(cx, cy)) return false;
+        if (cornerKept(cx, cy)) return false;
     }
     terrain = brushTerrain(px, py, terrain);
     std::vector<CornerValue> corners;
@@ -3384,7 +3388,7 @@ bool Editor::fillTerrainMixIsom(int px, int py, const std::vector<uint16_t>& ter
     if (protectedCount_) {  // (a fill that starts on protected terrain: nothing)
         int cx, cy;
         isom_.cornerAtPixel(px, py, cx, cy);
-        if (cornerProtected(cx, cy)) return false;
+        if (cornerKept(cx, cy)) return false;
     }
     // The area (its corners at the point itself: the patches' places; each patch repeats at the symmetric positions),
     // and all of it at every symmetric position (a patch stays in it).
@@ -4133,6 +4137,12 @@ PlacementContext Editor::placementContext(const std::vector<Unit>* units) const 
     return PlacementContext{width_, height_, &terrain_, &tileset_, &types_, units ? units : &units_, allowStacking_, resourceDistance_};
 }
 
+PlacementContext Editor::placeContext(const std::vector<Unit>* units) const {
+    PlacementContext ctx = placementContext(units);
+    ctx.onlyResourceDistance = allowIllegalUnits_;
+    return ctx;
+}
+
 Rect Editor::unitBox(const Unit& u) const {
     if (u.type >= types_.size()) return {u.x - 8, u.y - 8, u.x + 8, u.y + 8};
     const UnitType& t = types_[u.type];
@@ -4143,7 +4153,7 @@ Rect Editor::unitBox(const Unit& u) const {
 }
 
 std::optional<std::pair<uint16_t, uint16_t>> Editor::findValidPosition(const Unit& unit, int radius,
-                                                                        const std::vector<Unit>* units) const {
+                                                                        const std::vector<Unit>* units, bool byOptions) const {
     if (unit.type >= types_.size()) return std::nullopt;
     const UnitType& t = types_[unit.type];
     const bool building = t.is(UnitFlag::Building);
@@ -4153,7 +4163,7 @@ std::optional<std::pair<uint16_t, uint16_t>> Editor::findValidPosition(const Uni
     snapToGrid(t, sx, sy);
     // (only the units near the spots tried can block them: within the radius, a step and the reach of a check of each)
     const NearUnits near = unitsNear(units ? *units : units_, Rect{sx, sy, sx, sy}, radius + step + 32 + 2 * types_.boxReach() + 96 + 2);
-    PlacementContext ctx = placementContext(&near.units);
+    const PlacementContext ctx = byOptions ? placeContext(&near.units) : placementContext(&near.units);
     const int maxX = width_ * 32 - 1, maxY = height_ * 32 - 1;
     // Rings of increasing Chebyshev radius; within a ring, nearest first.
     for (int r = 0; r * step <= radius; ++r) {
@@ -4179,16 +4189,15 @@ std::optional<std::pair<uint16_t, uint16_t>> Editor::findValidPosition(const Uni
 uint32_t Editor::nextFreeSerial(const std::vector<Unit>& units) const { return nextSerial(units); }
 
 Unit Editor::correctedOrSame(Unit u, bool correct, const std::vector<Unit>& against) const {
-    if (!correct || allowIllegalUnits_) return u;
-    if (placementOk(placementContext(&against), u)) return u;
-    if (auto p = findValidPosition(u, 320, &against)) u.x = p->first, u.y = p->second;
+    if (!correct || placeOk(u, &against)) return u;
+    if (auto p = findValidPosition(u, 320, &against, true)) u.x = p->first, u.y = p->second;
     return u;
 }
 
 std::optional<Unit> Editor::fitted(Unit u, bool correct, const std::vector<Unit>& against) const {
-    if (allowIllegalUnits_ || placementOk(placementContext(&against), u)) return u;
+    if (placeOk(u, &against)) return u;
     if (!correct) return std::nullopt;
-    auto p = findValidPosition(u, 320, &against);
+    auto p = findValidPosition(u, 320, &against, true);
     if (!p) return std::nullopt;
     u.x = p->first, u.y = p->second;
     return u;
@@ -4340,7 +4349,7 @@ int Editor::sprayUnitsAt(const std::vector<uint16_t>& types, uint8_t owner, cons
             snapToGrid(t, ux, uy);
             uint8_t who = (t.availability & UnitAvail::NonNeutral) ? owner : uint8_t(11);
             Unit u = makeUnit(t, who, ux, uy);
-            if (!allowIllegalUnits_ && !placementOk(placementContext(&all), u)) continue;  // only valid spots
+            if (!placeOk(u, &all)) continue;  // only valid spots
             u.serial = serials.take();
             all.push_back(u);
             added.push_back(u);
@@ -4549,10 +4558,10 @@ PlaceResult Editor::placeUnit(uint16_t type, uint8_t owner, int x, int y, bool c
     }
     r.unit = makeUnit(t, owner, ux, uy);
     r.unit.serial = nextFreeSerial(units_);
-    if (!allowIllegalUnits_) r.issues = checkPlacement(placementContext(against), r.unit);
+    r.issues = checkPlacement(placeContext(against), r.unit);
     if (!r.issues.empty()) {
         if (!correct) return r;
-        auto p = findValidPosition(r.unit, 320, against);
+        auto p = findValidPosition(r.unit, 320, against, true);
         if (!p) return r;  // nowhere valid nearby: refuse with the original issues
         r.unit.x = p->first, r.unit.y = p->second;
         parent = -1;  // moved off the building's add-on spot: not linked
@@ -4575,9 +4584,9 @@ PlaceResult Editor::placeUnit(uint16_t type, uint8_t owner, int x, int y, bool c
         uint16_t mx = uint16_t(std::clamp(pts[k].first, 0, width_ * 32 - 1)), my = uint16_t(std::clamp(pts[k].second, 0, height_ * 32 - 1));
         snapToGrid(t, mx, my);
         Unit m = makeUnit(t, owner, mx, my);
-        if (!allowIllegalUnits_ && !checkPlacement(placementContext(), m).empty()) {
+        if (!placeOk(m)) {
             if (!correct) continue;
-            auto p = findValidPosition(m);
+            auto p = findValidPosition(m, 320, nullptr, true);
             if (!p) continue;
             m.x = p->first, m.y = p->second;
         }

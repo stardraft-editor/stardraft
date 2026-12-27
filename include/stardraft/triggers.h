@@ -228,6 +228,9 @@ struct TriggerVariable {
     // ("P1", a location's number, a switch from 1); `playerValues`: a player array's 8 (Player 1 first; empty: 0).
     std::string holds;
     std::vector<std::string> playerValues;
+    // A unit variable: one for each player (a hero), else one unit. In a block its name is the current player's unit, and
+    // hero[2] is Player 3's. The default units are then `playerValues`, not `initial`.
+    bool unitEachPlayer = false;
     // Timer: its length is `initial` (a number above 0, also with up to 3 decimals, or a constant's name).
     bool timerFrames = false;     // the length is in frames, else in seconds
     bool timerAgain = true;       // when it ends: it repeats, else it stops
@@ -325,7 +328,7 @@ struct TriggerCostFix {
 // The file (triggers.json) is the source of the triggers; its format is kept stable.
 class TriggerSet {
 public:
-    static constexpr int kFormatVersion = 7;  // 4: values can be value blocks; 5: timers; 6: more types of parameters; 7: typed and local variables
+    static constexpr int kFormatVersion = 8;  // 4: values can be value blocks; 5: timers; 6: more types of parameters; 7: typed and local variables; 8: a unit variable with one unit for each player
     // The version that this set is saved as: 5 only with a timer in it, 6 only with a parameter that is not a number, a player,
     // a unit type, a location or a unit, 7 only with a typed or a local variable, so that an older StarDraft still opens the
     // others.

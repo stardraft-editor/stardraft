@@ -94,7 +94,7 @@ list is shorter than those documents, they give the details; where they do not a
 
 - UX-60: All text follows ASD-STE100 in American English (PRINCIPLES.md, "Text"). `tools/ui_text_lint.py` checks it.
 - UX-61: Sentence case on every surface. Names from the game data keep their capitals (Terran Marine).
-- UX-62: The game's words: map (not scenario), Player 1 to Player 12, trigger cycle, build (not compile), select (not
+- UX-62: The game's words: map (not scenario; a campaign's "scenario outcome" is a term of its own), Player 1 to Player 12, trigger cycle, build (not compile), select (not
   pick). One word, one meaning.
 - UX-63: Compound nouns, not "of the" chains: "Game sounds", not "Sounds of the game".
 - UX-64: Command labels may leave out the article: "Delete row" is correct. Sentences keep their articles.

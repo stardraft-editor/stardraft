@@ -997,7 +997,10 @@ void trigStartUnitPick(TrigBlockRef ref, int param, std::vector<int> inner = {})
     MapPickRequest r;
     r.kind = MapPickKind::Unit;
     std::string now;
-    if (TriggerNode* n = gTE.set.at(t.node); n && t.variable()) now = n->variable.initial;
+    if (TriggerNode* n = gTE.set.at(t.node); n && t.variable()) {
+        const auto& each = n->variable.playerValues;  // (param -10 - p: Player p + 1's unit)
+        now = t.param == -1 ? n->variable.initial : t.param <= -10 && -10 - t.param < int(each.size()) ? each[size_t(-10 - t.param)] : "";
+    }
     else if (n) {
         TriggerCall* c = trigValueOwner(trigBlock(*n, t.ref), t.param, t.inner);
         if (!c) return;
@@ -1009,7 +1012,7 @@ void trigStartUnitPick(TrigBlockRef ref, int param, std::vector<int> inner = {})
     r.what = trigMapPickTitle(tr(L"One unit"), t);
     r.done = [t](const MapPickResult& m) {
         const std::string v = "@" + std::to_string(m.serial);
-        trigSetMapValues(t, {{t.variable() ? -1 : t.inner.empty() ? t.param : t.inner.back(), v}}, tr(L"Selected ") + trigPickedUnitName(v));
+        trigSetMapValues(t, {{t.variable() ? t.param : t.inner.empty() ? t.param : t.inner.back(), v}}, tr(L"Selected ") + trigPickedUnitName(v));
     };
     mapPickStart(std::move(r));
 }

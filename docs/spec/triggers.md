@@ -72,7 +72,9 @@ Users:
 - TRG-21: The player filter shows the triggers that run for one group: players 1-8, all players, or forces 1-4. A new
   trigger made under a filter runs for that group.
 - TRG-22: Trigger search matches every word of the query against all the trigger's sentences (units, locations and switch
-  names too), also those past the start that the list's line shows, and its players, with no case.
+  names too), also those past the start that the list's line shows, and its players, with no case. Ctrl+F goes to the
+  search box; in the Triggers workspace, whose list has none, it opens Find in triggers. The fog of war has Ctrl+F only in
+  the Map workspace.
 - TRG-23: A condition list holds 16 entries and an action list 64 (more with mod command rows). Add refuses when the
   list is full.
 - TRG-24: A change on the page is put into the map with Apply as one undo step (`Editor::setClassicTriggers`). Values
@@ -161,6 +163,15 @@ Users:
   applies), and show on as many.
 - TRG-193: In the block picker a block that the user never selected or added has a dot, and so has each category with such a
   block. The setting SeenBlocks keeps the others, so the new blocks of an update have a dot.
+- TRG-235: Favorites is a category of the block picker, after Everything, with the blocks that the user added. A click on a
+  block's star, the right-click menu (Add to favorites, Remove from favorites) or Ctrl+D adds or removes the block. The star
+  shows on a favorite, and on the row at the mouse and the selected row. The setting FavoriteBlocks keeps them, for all
+  projects. A project's own blocks cannot be favorites. Test: `data-triggers-favorite`.
+- TRG-236: Unit count is a condition of its own that reads the game's tables: all the units of a type (0x582324) or the
+  finished ones (0x584DE4), for one player. Units owned (Command) and Units at a location (Bring) stay as they are.
+- TRG-238: The unit blocks have two categories, for conditions, actions and values: Units by type (units by a type, a player or
+  a location, and the blocks on locations) and Specific unit (one unit or a unit group: each block with a value of the type
+  UnitRef). The other categories keep their order. The names are only in `src/data/trigger_blocks.inc`: replace them there.
 - TRG-194: Ctrl+click and Shift+click in the triggers' list choose several triggers, folders and variables. A drag, Copy, Cut,
   Paste, Duplicate, Delete and Turn on or off act on all of them, each as one undo step. They keep their order and go
   one after the other with no gap (2, 3 and 5 dragged before 1: 2, 3, 5, 1, 4).
@@ -189,6 +200,10 @@ Users:
   a player array have Holds. The default value has the picker of its type; a unit type can also be no unit type (228), and a
   location no location (0). Another type starts from that type's default value. A file with a typed variable that is not a
   player array, or with a local variable, is format version 7.
+- TRG-237: A unit variable holds one unit, or one for each player (`TriggerVariable::unitEachPlayer`, `"per": "player"` in the
+  file; Holds in the form). With one for each player its name in a block is the current player's unit, and `hero[2]` is Player
+  3's (the pickers list them). Each player has a default unit (`playerValues`). When the choice changes, the default unit goes
+  to its owner; back, the first one stays. A file with such a variable is format version 8; other files do not change.
 - TRG-226: A value that is put in a typed variable or list, or compared with a typed number (is exactly), has the variable's type: the
   block shows its name and its picker lists the values of that type, the variables, a number or expression and a value from the
   game. When the block gets a variable of another type, the value starts over. A typed variable of another type is a warning. The
@@ -197,6 +212,10 @@ Users:
   inside them. It gets its value each time the action runs. In a Sequence, a Pause ends it. Its name is not that of a variable
   in Definitions or of a local variable that it can see. Its uses follow a rename. A new one gets a name that no variable has. The pickers list
   it under Local variables. Conditions of the trigger cannot use it.
+- TRG-231: The lists of the trigger values (EUD, classic and dynamic triggers) show the number of a unit type, a .dat entry, a game
+  text, a location (from 1) and a switch (from 1) before its name: `0 • Terran Marine` (`numberedLabel`). Anywhere, the groups of
+  units, players and variables have no number. The value in the block shows its name only.
+- TRG-234: F1 on a variable opens its kind's place on the help page `website/help/trigger-variables.html` (`trigVariableTopic`).
 - TRG-46: Renaming a trigger in Definitions also renames its uses. No two of them have one name.
 - TRG-197: A trigger in Definitions is a block of the map's own: an action, a condition or a value (`TriggerNode::own`). Its
   id is `own:` and its name. The pickers list it with the other blocks of its kind, first, in My blocks: an action wherever
@@ -317,6 +336,14 @@ Users:
   `sd_centerViewAll`, not eudplib's `CenterViewAll`: it sets the current player to this computer's player, runs
   `CenterView` as the last action of its own trigger, then sets the current player back in a later trigger. The game
   can hold a trigger at CenterView, and the actions after it in the same trigger then do not run.
+- TRG-232: Center the camera on a unit, and on the nearest unit, have a movement: at once, smoothly or very smoothly. Gliding is the
+  helper `sd_camGo`: in each frame the camera goes 1/8 (1/20) of the way that is left, at most 48 pixels, in 1/256 pixel. It
+  makes up for frames in which no trigger ran, and starts at the unit after 64 frames with no camera block. Each player has a
+  place (`getcurpl()`; 8 is all players). It comes from the units and the game's time, never from the screen, so it is the
+  same on each computer. A unit that is gone leaves the camera where it is.
+- TRG-233: Center the camera on the nearest unit goes through the owner's units and leaves out units that die. When the units are
+  measured from the camera's own location and it glides, they are measured from the unit that it went to last (`sd_camGoalX`):
+  the location is behind that unit, and another one could be nearer to it.
 - TRG-186: The generated code reads a unit's address only with the helper `sd_unitPtr`, never with `.ptr`. eudplib keeps
   one address for each unit variable, but each place that reads `.ptr` checks for itself if the unit changed. With two
   places, the address can be the address of another unit. An order on a unit that is gone crashes the game.

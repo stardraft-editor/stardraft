@@ -1257,7 +1257,6 @@ Classic project	经典项目
 EUD project	EUD 项目
 Campaign project	战役项目
 Mod project	模组项目
-A project with all the maps of your campaign. Go from one map to the next, and copy data and terrain between the maps.	包含战役所有地图的项目。可以从一张地图切换到下一张，并在地图之间复制数据和地形。
 Make mods with your own graphics and game files. Use your own MPQs and data files, for StarCraft 1.16.1 and Remastered.	用您自己的图形和游戏文件制作模组。使用您自己的 MPQ 和数据文件，适用于 StarCraft 1.16.1 和 Remastered。
 Land scale	陆地规模
 Coastline	海岸线
@@ -1440,7 +1439,6 @@ linked  ·  changed 	已关联  ·  已更改
 Open in your editor	在编辑器中打开
 Show in folder	在文件夹中显示
 Comes from the Data workspace	来自数据工作区
-New IScript	新建 IScript
 New script	新建脚本
 Link file…	链接文件…
 Could not read the sound	无法读取声音
@@ -2360,37 +2358,140 @@ After the terrain, put doodads where they fit the terrain	生成地形后，在�
 &Campaign	战役(&C)
 &New campaign…	新建战役(&N)…
 &Open campaign…	打开战役(&O)…
-&Show the campaign	显示战役(&S)
+&Show campaign	显示战役(&S)
 Add open map	添加已打开的地图
 Add map…	添加地图…
 Move up	上移
 Move down	下移
-Take out	移出
 Copy its data into the open map	将其数据复制到已打开的地图
 Copy its terrain into the open map	将其地形复制到已打开的地图
 No maps yet: add the open map, or a map file	还没有地图：添加已打开的地图或地图文件
 Select or make a folder for the campaign	选择或新建战役文件夹
-Select campaign's folder	选择战役文件夹
-Add decision…	添加决定…
-Add decision	添加决定
-Remove decision	删除决定
-Decisions	决定
-Decision name	决定名称
-Outcomes (separated by commas)	结果（用逗号分隔）
-No decisions: select the map that sets one, then Add a decision	没有决定：选择设定决定的地图，然后点击添加决定
+Add scenario outcome…	添加场景结果…
+Add scenario outcome	添加场景结果
+Remove scenario outcome	移除场景结果
+Scenario outcomes	场景结果
 Change output folder…	更改输出文件夹…
 Select output folder	选择输出文件夹
 Check campaign	检查战役
 Checking the campaign…	正在检查战役…
 Build campaign	构建战役
+{1}: {2}	{1}：{2}
+Not set	未设置
+Could not change {1}. 	无法更改 {1}。
+Built {1} maps	已构建 {1} 张地图
+Built 1 map	已构建 1 张地图
+Copied the settings to 1 map	已将设置复制到 1 张地图
+Found {1} problems	发现 {1} 个问题
+Found 1 problem	发现 1 个问题
+Settings	设置
+Settings to copy	要复制的设置
+Keep all maps of your campaign in one place. Player choices in one map can change later maps.	将战役的所有地图放在一处。玩家在一张地图中的选择可以改变之后的地图。
+Values set by triggers	触发器设置的值
+the values set by triggers	触发器设置的值
+A later map reads the value	之后的地图读取该值
+Triggers in this map read the value	此地图中的触发器读取该值
+No trigger in this map sets the value	此地图中没有触发器设置该值
+Triggers in this map set the value	此地图中的触发器设置该值
+Add the next map, or drag onto a map to link it	添加下一张地图，或拖到一张地图上进行连接
+The campaign needs a location and a name without \\ / : * ? " < > |	战役需要一个位置和一个不含 \\ / : * ? " < > | 的名称
+Remove {1} from the campaign? This also removes its scenario outcomes.	要从战役中移除 {1} 吗？这也会移除它的场景结果。
+Add map file	添加地图文件
+The map is already in the campaign	地图已在战役中
+Renamed the map to {1}	已将地图重命名为 {1}
+Could not change the counter. Triggers in the maps use it. Remove those conditions and actions first.	无法更改计数器。地图中的触发器正在使用它。请先移除这些条件和动作。
+Give each value a name. Only the last rows can be empty.	请为每个值命名。只有最后几行可以为空。
+{1} has unsaved changes. Save the map, then try again.	{1} 有未保存的更改。请保存地图后重试。
+Copied the settings to {1} maps	已将设置复制到 {1} 张地图
+Removed the link from {1}	已移除来自 {1} 的连接
+Linked {1} to the next map	已将 {1} 连接到下一张地图
+Linked {1}. A new trigger gives Victory when the opponents have no buildings.	已连接 {1}。新触发器会在对手没有建筑时给予胜利。
+Moved {1} and updated the links	已移动 {1} 并更新连接
+{1} has branches. Remove them first.	{1} 有分支。请先移除分支。
+{1} has branches. Drop the map on a branch.	{1} 有分支。请将地图放到一条分支上。
+Drop here to remove the map from the campaign. The file is not deleted.	拖放到此处可从战役中移除地图。文件不会被删除。
+Drag a map to move it. Drag its + onto another map to link them.	拖动地图可移动它。将它的 + 拖到另一张地图上可连接它们。
+The campaign has no map "{1}"	战役中没有地图"{1}"
+Unknown next map	未知的下一张地图
+Link to itself	连接到自身
+Did not add {1}. A campaign has only maps (.scx, .scm).	未添加 {1}。战役只包含地图（.scx、.scm）。
+Found no problems	未发现问题
+No scenario outcomes	没有场景结果
+No maps. Drop map files here.	没有地图。请将地图文件拖放到这里。
+Maps that the build writes, one for each combination of values	构建写出的地图，每种值的组合一张
+Maps of the campaign and the links between them	战役的地图及其连接
+Error: 	错误：
+These settings replace the same settings in the selected maps. The maps are saved. Terrain needs maps of the same size.	这些设置会替换所选地图中的相同设置。地图会被保存。地形需要相同大小的地图。
+The Victory triggers in {1} get the new next map. If there are none, a new trigger gives Victory when the opponents have no buildings.	{1} 的胜利触发器会获得新的下一张地图。如果没有，则新触发器会在对手没有建筑时给予胜利。
+{1} already has a next map. "Always" replaces it. A value adds a branch for that value only.	{1} 已有下一张地图。"总是"会替换它。选择一个值只为该值添加分支。
+Triggers in {1} set the value, and later maps read it. Enter 2 to 8 values. The game stores the value as deaths of the counter unit: 1 for A, 2 for B.	{1} 中的触发器设置该值，之后的地图读取它。请输入 2 到 8 个值。游戏将该值存为计数器单位的死亡数：A 为 1，B 为 2。
+Counter player	计数器玩家
+Counter unit	计数器单位
+The campaign gets its own folder in the location. Put your maps in its "source" folder. Build campaign writes the finished maps to the output folder.	战役会在该位置获得自己的文件夹。请将地图放入其中的 "source" 文件夹。构建战役会将完成的地图写入输出文件夹。
+Select campaign folder	选择战役文件夹
+Remove from campaign	从战役中移除
+Copy settings…	复制设置…
+Show output folder	显示输出文件夹
+Build one copy…	构建一个副本…
+Edit scenario outcome…	编辑场景结果…
+Add map file…	添加地图文件…
+Copy settings to {1}	将设置复制到 {1}
+Between {1} and {2}	{1} 与 {2} 之间
+Before {1}	{1} 之前
+After {1}	{1} 之后
+Move map	移动地图
+Units, upgrades, technologies	单位、升级、科技
+Switch names	开关名称
+New map, {1}	新地图，{1}
+Copy of {1}	{1} 的副本
+Map file…	地图文件…
+Copy settings	复制设置
+After a victory in {1}, the game goes to {2}.	在 {1} 中获胜后，游戏前往 {2}。
+Add next map…	添加下一张地图…
+Copy to other maps…	复制到其他地图…
+Move earlier	前移
+Move later	后移
+Remove link	移除连接
+Back to {1}	返回 {1}
+No next map	没有下一张地图
+Sets {1}	设置 {1}
+Checks ({1})	检查 ({1})
+Link	连接
+When	条件
+No map selected	未选择地图
+Select a map to see its commands. Drag the + of a map onto another map to go there.	选择一张地图以查看其命令。将地图的 + 拖到另一张地图上即可前往该地图。
+Sets	设置
+Reads	读取
+Add next map	添加下一张地图
+Link maps	连接地图
+From map	来源地图
+To map	目标地图
+My campaign	我的战役
+Output folder	输出文件夹
+Value {1}	值 {1}
+Edit…	编辑…
+Output folder…	输出文件夹…
+Show output	显示输出
+Build one…	构建一个…
+{1} copies	{1} 个副本
+Edit scenario outcome	编辑场景结果
+Rename map	重命名地图
+Build one copy	构建一个副本
+Built {1}	已构建 {1}
+The scenario outcome {1} is {2}.	场景结果 {1} 是 {2}。
+Set the scenario outcome {1} to {2}.	将场景结果 {1} 设为 {2}。
+Go to {1} after this map.	本地图结束后前往 {1}。
+Go to {1} with {2} after this map.	本地图结束后以 {2} 前往 {1}。
+Next map	下一张地图
+Scenario outcome	场景结果
+Set scenario outcome {1}	设置场景结果 {1}
+Scenario outcome {1}	场景结果 {1}
 Building the campaign…	正在构建战役…
 Could not build the campaign. The open map has changes that are not saved. Save it, then build again.	无法构建战役。已打开的地图有未保存的更改。请保存，然后再次构建。
 Target	目标
 Classic: 1.16.1 and Remastered	经典：1.16.1 和重制版
 Checks	检查
 Not checked yet	尚未检查
-The checks found no problems	检查没有发现问题
-Stops the build: 	停止构建：
 Warning: 	警告：
 Import project	导入项目
 Imported:	已导入:
@@ -4939,8 +5040,6 @@ The music of the preview. The game plays the briefing music of the player's race
 Cantina	Cantina
 Campaign	战役
 Source maps in "	源地图位于 "
-The map is in the campaign already	该地图已在战役中
-Add map to campaign	将地图添加到战役
 New campaign	新建战役
 Open campaign	打开战役
 Pasted, but with no unit properties: the map has 64 sets, and all are in use	已粘贴，但没有单位属性：地图的 64 组已全部使用
@@ -5474,6 +5573,7 @@ Keyboard and mouse	键盘和鼠标
 Text and screen	文本和屏幕
 Units at a location	位置处的单位
 Units owned	拥有的单位
+Unit count	单位数量
 Owns the most	拥有最多
 Owns the most at a location	在位置处拥有最多
 Owns the fewest	拥有最少
@@ -5555,6 +5655,7 @@ Mute unit speech	静音单位语音
 Unmute unit speech	取消静音单位语音
 Center the camera	居中镜头
 Center the camera on a unit	将镜头居中于单位
+Center the camera on the nearest unit	将镜头居中于最近的单位
 Pan the camera	平移镜头
 Shake the camera	晃动镜头
 Play music	播放音乐
@@ -6014,6 +6115,19 @@ Use only letters, digits and _ in a variable's name	变量名只能使用字母�
 Save as new map	另存为新地图
 Restore to this point	恢复到此处
 Restore the map to this point? The later edits stay in the history.	将地图恢复到此处？之后的编辑会保留在历史记录中。
+Paint &to protected terrain	绘制到受保护地形(&T)
+Paint to protected terrain	绘制到受保护地形
+paint right up to protected tiles, also where the edge does not blend.	紧贴受保护的图块绘制，即使边缘无法衔接。
+Isometric terrain goes right up to protected tiles	等角地形会紧贴受保护的图块
+Isometric terrain blends in front of protected tiles	等角地形会在受保护的图块前过渡
+&Add to favorites	添加到收藏(&A)
+&Remove from favorites	从收藏中移除(&R)
+To add a favorite, click the star of a block.	要添加收藏，请点击模块上的星标。
+Units by type	按类型的单位
+Specific unit	特定单位
+one unit	一个单位
+one for each player	每个玩家一个
+New IScript	新建 IScript
 Mo&d (experimental)	模组(&D)（实验性）
 &New mod…	新建模组(&N)…
 &Open mod…	打开模组(&O)…
@@ -6131,7 +6245,6 @@ Add .dat files to map…	将 .dat 文件放入地图…
 Added .dat files to the map: 	已放入地图的 .dat 文件：
 Search orders	搜索指令
 Select a block to see its description	选择一个块以查看说明
-Settings	设置
 Supply	人口
 Zerg maximum	虫族上限
 Terran maximum	人族上限

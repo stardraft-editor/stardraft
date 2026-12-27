@@ -49,14 +49,16 @@ except that layers are flattened into the sections.
   buildings may not overlap stays.
 - OBJ-13: Town halls (resource depots, and start locations) and resources keep 3 tiles (96 pixels) between their
   boxes, both ways. Options > Units > Enforce resource distance turns it off; it is on by default. The
-  rule is between buildings only.
+  rule is between buildings only. It also holds with "Place anywhere" on, for all that places or moves units: a town hall
+  or a resource nearer than that is refused. Shift held places it (OBJ-123).
 - OBJ-14: A start location blocks no unit and no unit blocks it. Two start locations keep out of each other. A mod's
   marker unit type (`blocksNothing`) blocks nothing and nothing blocks it.
 - OBJ-15: With "Place only where valid" (the default value), a click on a place that fails the check places
   nothing. With "Move to nearest valid place", the unit goes to the nearest valid place within 320
   pixels (steps of 8 pixels, buildings 32 pixels, rings of growing distance, nearest first), else it is refused. With
-  "Place anywhere", no check runs and terrain edits leave units alone.
-- OBJ-123: While Shift is held, units and doodads are placed as with Place anywhere, and units can be on other units. The
+  "Place anywhere", no check runs but the resource distance (OBJ-13), and terrain edits leave units alone.
+- OBJ-123: While Shift is held, units and doodads are placed as with Place anywhere, units can be on other units, and the
+  resource distance (OBJ-13) does not hold. The
   overlap check of doodads stays. While Ctrl (Cmd on macOS) is held, units, sprites and locations are placed with the
   opposite of their Snap to grid option, and doodads with the opposite of Auto convert to terrain (OBJ-124). Both keys
   together do both. It holds for a click, a drag, a paste, Spray and Fill, not for a move of what is on the map. The ghost

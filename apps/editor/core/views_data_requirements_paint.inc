@@ -12,6 +12,18 @@ struct ListPickItem {
     std::string iconDat;  // "units", "weapons", ...: drawn with that entry's icon
     int icon = -1;
 };
+// The row of an entry with a number (a unit type, a .dat entry, a location, a switch) in the trigger lists: "0 • Terran
+// Marine" (TRG-231). The name is translated here: the list looks a whole row up, and a row with its number is in no table.
+inline std::wstring numberedLabel(int n, const std::wstring& name) { return std::to_wstring(n) + L" \x2022 " + tr(name); }
+// The Data workspace's rows ("Name   #12") as the trigger lists show them ("12 • Name").
+inline std::vector<ListPickItem> numberedItems(std::vector<ListPickItem> items) {
+    for (ListPickItem& it : items) {
+        const std::wstring number = L"   #" + std::wstring(it.value.begin(), it.value.end());
+        if (it.label.size() >= number.size() && it.label.compare(it.label.size() - number.size(), number.size(), number) == 0)
+            it.label = numberedLabel(std::atoi(it.value.c_str()), it.label.substr(0, it.label.size() - number.size()));
+    }
+    return items;
+}
 
 // The section's columns in pixels (scaled by the program): the label's left edge and width, a row's height, and the
 // column's right edge.

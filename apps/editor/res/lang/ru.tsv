@@ -1255,7 +1255,6 @@ Classic project	Классический проект
 EUD project	Проект EUD
 Campaign project	Проект кампании
 Mod project	Проект мода
-A project with all the maps of your campaign. Go from one map to the next, and copy data and terrain between the maps.	Проект со всеми картами вашей кампании. Переходите от одной карты к следующей и копируйте данные и ландшафт между картами.
 Make mods with your own graphics and game files. Use your own MPQs and data files, for StarCraft 1.16.1 and Remastered.	Создавайте моды с собственной графикой и игровыми файлами. Используйте собственные MPQ и файлы данных для StarCraft 1.16.1 и Remastered.
 Land scale	Масштаб суши
 Coastline	Береговая линия
@@ -1440,7 +1439,6 @@ linked  ·  changed 	связан  ·  изменён
 Open in your editor	Открыть в редакторе
 Show in folder	Показать в папке
 Comes from the Data workspace	Взято из рабочей области «Данные»
-New IScript	Новый IScript
 New script	Новый скрипт
 Link file…	Добавить ссылку на файл…
 Could not read the sound	Не удалось прочитать звук
@@ -2360,37 +2358,140 @@ After the terrain, put doodads where they fit the terrain	После местн�
 &Campaign	&Кампания
 &New campaign…	&Новая кампания…
 &Open campaign…	&Открыть кампанию…
-&Show the campaign	&Показать кампанию
+&Show campaign	&Показать кампанию
 Add open map	Добавить открытую карту
 Add map…	Добавить карту…
 Move up	Вверх
 Move down	Вниз
-Take out	Убрать
 Copy its data into the open map	Скопировать её данные в открытую карту
 Copy its terrain into the open map	Скопировать её местность в открытую карту
 No maps yet: add the open map, or a map file	Карт пока нет: добавьте открытую карту или файл карты
 Select or make a folder for the campaign	Выберите или создайте папку для кампании
-Select campaign's folder	Выберите папку кампании
-Add decision…	Добавить решение…
-Add decision	Добавить решение
-Remove decision	Удалить решение
-Decisions	Решения
-Decision name	Название решения
-Outcomes (separated by commas)	Исходы (через запятую)
-No decisions: select the map that sets one, then Add a decision	Решений нет: выберите карту, которая задаёт решение, затем «Добавить решение»
+Add scenario outcome…	Добавить исход сценария…
+Add scenario outcome	Добавить исход сценария
+Remove scenario outcome	Удалить исход сценария
+Scenario outcomes	Исходы сценария
 Change output folder…	Изменить папку вывода…
 Select output folder	Выберите папку вывода
 Check campaign	Проверить кампанию
 Checking the campaign…	Проверка кампании…
 Build campaign	Собрать кампанию
+{1}: {2}	{1}: {2}
+Not set	Не задано
+Could not change {1}. 	Не удалось изменить {1}. 
+Built {1} maps	Собрано карт: {1}
+Built 1 map	Собрана 1 карта
+Copied the settings to 1 map	Настройки скопированы в 1 карту
+Found {1} problems	Найдено проблем: {1}
+Found 1 problem	Найдена 1 проблема
+Settings	Настройки
+Settings to copy	Копировать
+Keep all maps of your campaign in one place. Player choices in one map can change later maps.	Все карты кампании в одном месте. Выбор игрока на одной карте может изменить следующие карты.
+Values set by triggers	Значения, заданные триггерами
+the values set by triggers	значениями, заданными триггерами
+A later map reads the value	Значение читает одна из следующих карт
+Triggers in this map read the value	Триггеры этой карты читают значение
+No trigger in this map sets the value	Ни один триггер этой карты не задаёт значение
+Triggers in this map set the value	Триггеры этой карты задают значение
+Add the next map, or drag onto a map to link it	Добавить следующую карту или перетащить на карту, чтобы связать
+The campaign needs a location and a name without \\ / : * ? " < > |	Кампании нужны расположение и имя без знаков \\ / : * ? " < > |
+Remove {1} from the campaign? This also removes its scenario outcomes.	Убрать {1} из кампании? Исходы сценария этой карты тоже будут удалены.
+Add map file	Добавить файл карты
+The map is already in the campaign	Карта уже в кампании
+Renamed the map to {1}	Карта переименована в {1}
+Could not change the counter. Triggers in the maps use it. Remove those conditions and actions first.	Не удалось изменить счётчик. Его используют триггеры карт. Сначала удалите эти условия и действия.
+Give each value a name. Only the last rows can be empty.	Дайте каждому значению имя. Пустыми могут быть только последние строки.
+{1} has unsaved changes. Save the map, then try again.	В карте {1} есть несохранённые изменения. Сохраните карту и повторите.
+Copied the settings to {1} maps	Настройки скопированы, карт: {1}
+Removed the link from {1}	Связь от карты {1} удалена
+Linked {1} to the next map	{1}: связь со следующей картой создана
+Linked {1}. A new trigger gives Victory when the opponents have no buildings.	{1}: карта связана. Новый триггер даёт победу, когда у противников нет зданий.
+Moved {1} and updated the links	{1}: карта перемещена, связи обновлены
+{1} has branches. Remove them first.	У карты {1} есть ветви. Сначала удалите их.
+{1} has branches. Drop the map on a branch.	У карты {1} есть ветви. Перетащите карту на ветвь.
+Drop here to remove the map from the campaign. The file is not deleted.	Перетащите сюда, чтобы убрать карту из кампании. Файл не удаляется.
+Drag a map to move it. Drag its + onto another map to link them.	Перетащите карту, чтобы переместить её. Перетащите её + на другую карту, чтобы связать их.
+The campaign has no map "{1}"	В кампании нет карты "{1}"
+Unknown next map	Неизвестная следующая карта
+Link to itself	Связь с собой
+Did not add {1}. A campaign has only maps (.scx, .scm).	{1} не добавлен. В кампании могут быть только карты (.scx, .scm).
+Found no problems	Проблем не найдено
+No scenario outcomes	Нет исходов сценария
+No maps. Drop map files here.	Карт нет. Перетащите сюда файлы карт.
+Maps that the build writes, one for each combination of values	Карты, которые пишет сборка, по одной на каждое сочетание значений
+Maps of the campaign and the links between them	Карты кампании и связи между ними
+Error: 	Ошибка: 
+These settings replace the same settings in the selected maps. The maps are saved. Terrain needs maps of the same size.	Эти настройки заменяют такие же настройки выбранных карт. Карты сохраняются. Для ландшафта нужны карты одного размера.
+The Victory triggers in {1} get the new next map. If there are none, a new trigger gives Victory when the opponents have no buildings.	Триггеры победы карты {1} получают новую следующую карту. Если их нет, новый триггер даёт победу, когда у противников нет зданий.
+{1} already has a next map. "Always" replaces it. A value adds a branch for that value only.	У карты {1} уже есть следующая карта. "Всегда" заменяет её. Значение добавляет ветвь только для этого значения.
+Triggers in {1} set the value, and later maps read it. Enter 2 to 8 values. The game stores the value as deaths of the counter unit: 1 for A, 2 for B.	Триггеры карты {1} задают значение, а следующие карты читают его. Введите от 2 до 8 значений. Игра хранит значение как число смертей юнита счётчика: 1 для A, 2 для B.
+Counter player	Игрок счётчика
+Counter unit	Юнит счётчика
+The campaign gets its own folder in the location. Put your maps in its "source" folder. Build campaign writes the finished maps to the output folder.	Кампания получает собственную папку в этом расположении. Поместите карты в её папку "source". Сборка кампании записывает готовые карты в папку вывода.
+Select campaign folder	Выбор папки кампании
+Remove from campaign	Убрать из кампании
+Copy settings…	Копировать настройки…
+Show output folder	Показать папку вывода
+Build one copy…	Собрать одну копию…
+Edit scenario outcome…	Изменить исход сценария…
+Add map file…	Добавить файл карты…
+Copy settings to {1}	Копировать настройки в {1}
+Between {1} and {2}	Между {1} и {2}
+Before {1}	Перед {1}
+After {1}	После {1}
+Move map	Переместить карту
+Units, upgrades, technologies	Юниты, улучшения, технологии
+Switch names	Имена переключателей
+New map, {1}	Новая карта, {1}
+Copy of {1}	Копия карты {1}
+Map file…	Файл карты…
+Copy settings	Копировать настройки
+After a victory in {1}, the game goes to {2}.	После победы на карте {1} игра переходит к карте {2}.
+Add next map…	Добавить следующую карту…
+Copy to other maps…	Копировать в другие карты…
+Move earlier	Раньше
+Move later	Позже
+Remove link	Удалить связь
+Back to {1}	Назад к {1}
+No next map	Нет следующей карты
+Sets {1}	Задаёт {1}
+Checks ({1})	Проверки ({1})
+Link	Связь
+When	Когда
+No map selected	Карта не выбрана
+Select a map to see its commands. Drag the + of a map onto another map to go there.	Выберите карту, чтобы увидеть её команды. Перетащите + карты на другую карту, чтобы перейти к ней.
+Sets	Задаёт
+Reads	Читает
+Add next map	Добавить следующую карту
+Link maps	Связать карты
+From map	С карты
+To map	На карту
+My campaign	Моя кампания
+Output folder	Папка вывода
+Value {1}	Значение {1}
+Edit…	Изменить…
+Output folder…	Папка вывода…
+Show output	Показать вывод
+Build one…	Собрать одну…
+{1} copies	Копий: {1}
+Edit scenario outcome	Изменить исход сценария
+Rename map	Переименовать карту
+Build one copy	Собрать одну копию
+Built {1}	Собрано: {1}
+The scenario outcome {1} is {2}.	Исход сценария {1}: {2}.
+Set the scenario outcome {1} to {2}.	Задать исход сценария {1}: {2}.
+Go to {1} after this map.	После этой карты перейти к {1}.
+Go to {1} with {2} after this map.	После этой карты перейти к {1}, исход: {2}.
+Next map	Следующая карта
+Scenario outcome	Исход сценария
+Set scenario outcome {1}	Задать исход сценария {1}
+Scenario outcome {1}	Исход сценария {1}
 Building the campaign…	Сборка кампании…
 Could not build the campaign. The open map has changes that are not saved. Save it, then build again.	Не удалось собрать кампанию. В открытой карте есть несохранённые изменения. Сохраните её и соберите снова.
 Target	Цель
 Classic: 1.16.1 and Remastered	Классика: 1.16.1 и Remastered
 Checks	Проверки
 Not checked yet	Ещё не проверено
-The checks found no problems	Проверки не нашли проблем
-Stops the build: 	Останавливает сборку: 
 Warning: 	Предупреждение: 
 Import project	Импортировать проект
 Imported:	Импортировано:
@@ -4939,8 +5040,6 @@ The music of the preview. The game plays the briefing music of the player's race
 Cantina	Cantina
 Campaign	Кампания
 Source maps in "	Исходные карты в "
-The map is in the campaign already	Карта уже есть в кампании
-Add map to campaign	Добавить карту в кампанию
 New campaign	Новая кампания
 Open campaign	Открыть кампанию
 Pasted, but with no unit properties: the map has 64 sets, and all are in use	Вставлено, но без свойств юнитов: в карте 64 набора, и все заняты
@@ -5474,6 +5573,7 @@ Keyboard and mouse	Клавиатура и мышь
 Text and screen	Текст и экран
 Units at a location	Юниты в локации
 Units owned	Принадлежащие юниты
+Unit count	Число юнитов
 Owns the most	Больше всех владеет
 Owns the most at a location	Больше всех владеет в локации
 Owns the fewest	Меньше всех владеет
@@ -5555,6 +5655,7 @@ Mute unit speech	Выключить речь юнитов
 Unmute unit speech	Включить речь юнитов
 Center the camera	Центрировать камеру
 Center the camera on a unit	Центрировать камеру на юните
+Center the camera on the nearest unit	Центрировать камеру на ближайшем юните
 Pan the camera	Переместить камеру
 Shake the camera	Встряхнуть камеру
 Play music	Воспроизвести музыку
@@ -6014,6 +6115,19 @@ Use only letters, digits and _ in a variable's name	В имени перемен
 Save as new map	Сохранить как новую карту
 Restore to this point	Восстановить до этого момента
 Restore the map to this point? The later edits stay in the history.	Восстановить карту до этого момента? Более поздние правки останутся в истории.
+Paint &to protected terrain	Рисовать до за&щищённой местности
+Paint to protected terrain	Рисовать до защищённой местности
+paint right up to protected tiles, also where the edge does not blend.	рисует вплотную к защищённым тайлам, даже где край не сочетается.
+Isometric terrain goes right up to protected tiles	Изометрическая местность доходит вплотную до защищённых тайлов
+Isometric terrain blends in front of protected tiles	Изометрическая местность сглаживается перед защищёнными тайлами
+&Add to favorites	&Добавить в избранное
+&Remove from favorites	&Убрать из избранного
+To add a favorite, click the star of a block.	Чтобы добавить блок в избранное, щёлкните его звезду.
+Units by type	Юниты по типу
+Specific unit	Конкретный юнит
+one unit	один юнит
+one for each player	по одному для каждого игрока
+New IScript	Новый IScript
 Mo&d (experimental)	Мо&д (экспериментально)
 &New mod…	&Новый мод…
 &Open mod…	&Открыть мод…
@@ -6131,7 +6245,6 @@ Add .dat files to map…	Поместить файлы .dat в карту…
 Added .dat files to the map: 	Файлы .dat помещены в карту: 
 Search orders	Поиск приказов
 Select a block to see its description	Выберите блок, чтобы увидеть описание
-Settings	Настройки
 Supply	Припасы
 Zerg maximum	Максимум зергов
 Terran maximum	Максимум терранов

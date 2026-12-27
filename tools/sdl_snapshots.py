@@ -141,6 +141,18 @@ CASES += [
     ("dialog-campaign", ["--dialog", "campaign:{campaign}"], "map"),
     ("dialog-campaign-check", ["--dialog", "campaign:{campaign}|check"], "map"),
     ("dialog-campaign-check-missing", ["--dialog", "campaign:{campaignmissing}|check"], "map"),
+    # The chart with the copies, the form of a card's + (Add next map), and Copy to other maps'.
+    ("dialog-campaign-copies", ["--dialog", "campaign:{campaign}|copies|map2"], "map"),
+    ("dialog-campaign-next", ["--dialog", "campaignnext:{campaign}"], "map"),
+    ("dialog-campaign-copy", ["--dialog", "campaigncopy:{campaign}"], "map"),
+    # New campaign's form, and Edit decision's.
+    ("dialog-campaign-new", ["--dialog", "campaignnew"], ""),
+    ("dialog-campaign-decision", ["--dialog", "campaigndecision:{campaign}"], "map"),
+    # A campaign's map finds its campaign: Add condition and Add action have the decision's rows and Next map, which
+    # show by name; then the list of a next map's outcomes.
+    ("campaign-triggers", ["{campaignmap}", "--workspace", "classictriggers", "--size", "1500x900", "--listpick", "Scenario outcome Weapon", "--listpick", "Set scenario outcome Weapon",
+                           "--listpick", "Next map", "--click", "150,219", "--key", "C", "--key", "A", "--key", "A"], "map"),
+    ("campaign-triggers-add", ["{campaignmap}", "--workspace", "classictriggers", "--size", "1500x900", "--click", "150,219", "--popclick", "480,327"], "map"),
     # The game data, no map.
     # (the Data workspace needs a project: a new unsaved one; with no tab the start page shows)
     ("data-units", ["--untitled", "--workspace", "data", "--data", "units:0"], "data"),
@@ -272,6 +284,8 @@ CASES += [
     # is emptied and the trigger is selected.
     ("map-classictrig-find", ["--workspace", "classictriggers", "--click", "260,182", "--type", "zzz", "--click", "300,650", "--key", "Ctrl+Shift+F",
                               "--type", "always", "--key", "Enter"], "map"),
+    # Ctrl+F goes to the search box (Discord feedback #271): the words typed after it hide the trigger, and the fog stays off.
+    ("map-classictrig-searchkey", ["--workspace", "classictriggers", "--click", "300,650", "--key", "Ctrl+F", "--type", "zzz"], "map"),
     # The trigger's comment (roadmap R62): Add comment in the head, a text, Ctrl+Enter: a Comment action with it.
     ("map-classictrig-comment", ["--workspace", "classictriggers", "--click", "698,188", "--type", "Base defense", "--key", "Ctrl+Enter"], "map"),
     ("map-classictrig-quickadd", ["--workspace", "classictriggers", "--classictrig", "1:1:0", "--key", "Q", "--type", "play wav", "--key", "Enter"], "map"),
@@ -285,6 +299,8 @@ CASES += [
     # The variable form's pop-outs (--trigpop var:<field>: 0 kind, 4 holds, 10 player 1's default value) of the first
     # variables of Definitions (a unit, then a value for each player).
     ("project-varpop-kind", ["--workspace", "triggers", "--trig", "0:0", "--trigpop", "var:0"], "project"),
+    # F1 on a variable: its kind's place on the help page Variables in triggers.
+    ("project-variable-help", ["--workspace", "triggers", "--trig", "0:0", "--key", "F1"], "project"),
     ("project-varpop-holds", ["--workspace", "triggers", "--trig", "0:1", "--trigpop", "var:4"], "project"),
     ("project-varpop-player", ["--workspace", "triggers", "--trig", "0:1", "--trigpop", "var:10"], "project"),
     # The game text pop-out (its colors, Preview and Raw) of the Data form's Rename and of a button's tooltip.
@@ -1218,6 +1234,10 @@ CASES += [
     ("data-triggers-edits", ["--newproject", "{newdir}", "--workspace", "triggers", "--trig", "1", "--click", "433,169",
                              "--click", "460,371", "--type", "Set resources in fields", "--key", "Enter", "--click", "827,376",
                              "--type", "800", "--key", "Enter", "--key", "Del", "--key", "Ctrl+Z", "--key", "Ctrl+Z"], "data"),
+    # Favorites in the block picker (TRG-235): a searched block becomes a favorite with Ctrl+D, a click on Favorites lists
+    # only it (the search goes), Enter adds it.
+    ("data-triggers-favorite", ["--newproject", "{newdir}", "--workspace", "triggers", "--trig", "1", "--click", "433,169",
+                                "--click", "460,371", "--type", "Set resources in fields", "--key", "Ctrl+D", "--click", "60,99", "--key", "Enter"], "data"),
     # Quick add in the Triggers workspace (roadmap R61): a new trigger, then Q in the pane, "game speed" and Enter add
     # Set the game speed to its actions.
     # The help of a check (roadmap R38): Leave the loop outside a loop is an error; F1 opens Trigger checks at "scope".
@@ -4242,6 +4262,14 @@ def check_classic_find(output):
     return None
 
 
+def check_classic_searchkey(output):
+    """None when Ctrl+F gave the search box the keyboard: the words typed after it hid the trigger (selected 0)."""
+    s = states(output)
+    if len(s) < 2 or "selected 1" not in s[0][1] or "selected 0" not in s[-1][1]:
+        return "the words did not go to the search: " + (s[-1][1] if s else "no input lines")
+    return "Ctrl+F showed the fog" if "Fog of war: " in output else None
+
+
 def check_classic_quickadd(output):
     """None when Q opened the quick picker (its field has the typed words) and Enter added one action to the trigger."""
     s = states(output)
@@ -5445,6 +5473,12 @@ CASES += [("typed-form", TIMERS + ["--trig", "0:0", "{typed}"], "map"),
           ("typed-local-type", TIMERS + ["--trig", "2:0", "--trigsel", "2", "--trigpop", "0", "{typed}"], "map"),
           ("typed-text-item", TIMERS + ["--trig", "2:0", "--trigsel", "5", "--trigpop", "0", "{typed}"], "map"),
           ("typed-menu", TIMERS + ["--trig", "0:0", "--rclick", "200,110", "{typed}"], "map")]
+# A unit variable with one unit for each player (TRG-237): its form, its choice, and its names in a block and in the list of units.
+CASES += [("heroes-form", TIMERS + ["--trig", "0:0", "{heroes}"], "map"),
+          ("heroes-holds", TIMERS + ["--trig", "0:1", "--trigpop", "var:4", "{heroes}"], "map"),
+          ("heroes-change", TIMERS + ["--trig", "0:1", "--click", "560,199", "--key", "Down", "--key", "Enter", "{heroes}"], "map"),
+          ("heroes-block", TIMERS + ["--trig", "2:0", "{heroes}"], "map"),
+          ("heroes-value", TIMERS + ["--trig", "2:0", "--trigsel", "0", "--trigpop", "0", "{heroes}"], "map")]
 CASES += [("data-triggers-multi-delete", MULTI + ["--click", "1200,377", "--click", "1200,475:Ctrl", "--key", "Del", "--check", "trigblocks"], "data"),
           ("data-triggers-multi-drag", MULTI + ["--click", "1200,377", "--click", "1200,475:Ctrl", "--drag", "1200,377-1200,540", "--check", "trigblocks"], "data"),
           ("data-triggers-multi-copy", MULTI + ["--click", "1200,377", "--click", "1200,426:Shift", "--key", "Ctrl+C", "--click", "1200,524", "--key", "Ctrl+V",
@@ -5576,6 +5610,8 @@ SCRIPTS["startsearchicon"] = """click 1480,223
 type bottleneck
 key End
 """
+# The same with Options > Paint to protected terrain (Ctrl+J, E): the brush goes up to the protected tiles, which stay.
+SCRIPTS["protectupto"] = SCRIPTS["protectterrain"].replace("key B\ndrag", "key Ctrl+J\nkey E\nkey B\ndrag", 1)
 # Undo and redo of Protect terrain are one step each: Ctrl+Z unprotects the tiles, Ctrl+Y protects them again, and
 # the undo step's name says so.
 SCRIPTS["protectundo"] = """mode terrain
@@ -5802,6 +5838,7 @@ CASES += [(name, TIMELINE + args, "data") for name, args in (
 CASES += [("map-protect-selectall", ["--script", "{script:protectselectall}", "--check", "protect"], "map")]
 CASES += [("map-protect-terrain", ["--script", "{script:protectterrain}", "--check", "protect", "--mode", "terrain", "--key", "V",
                                    "--drag", "540,630-640,700", "--rclick", "590,665"], "map"),
+          ("map-protect-upto", ["--script", "{script:protectupto}", "--check", "protect"], "map"),
           ("map-protect-undo", ["--script", "{script:protectundo}", "--check", "protect"], "map")]
 # Ctrl+Alt+T: in Units mode nothing; in Terrain mode Rectangle, Custom and Isometric in turn.
 # Terrain > Isometric, Select: a drag selects, Shift+drag adds tiles, Ctrl+drag takes tiles out (GitHub #188); Ctrl does
@@ -6959,8 +6996,9 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-dyntrig-adddef": lambda o: None if "dynamic: functions 1," in o and "triggers 1, conditions 1, actions 2" in o and ", 0 runner triggers" in o
           and "dynamic: page builds yes" in o else "no function with Show text and a trigger that runs it, direct",
           "map-dyntrig-import": lambda o: None if "dynamic: tab 1; blocks 1 (read yes), triggers 0" in o and "dynamic: page builds no" in o
-          and 'dynamic: error at 0.0.[].-1: Location "Beacon" not found' in o else "no code block with LangUMS's error on it", "map-classictrig-quickadd": check_classic_quickadd, "map-classictrig-find": check_classic_find,
-          "map-classictrig-comment": lambda o: None if "0 conditions, 1 actions" in (states(o) or [("", "")])[-1][1] else "no Comment action", "data-triggers-check-help": lambda o: None if 'page trigger-checks, place "scope"' in o else "F1 did not open Trigger checks at scope",
+          and 'dynamic: error at 0.0.[].-1: Location "Beacon" not found' in o else "no code block with LangUMS's error on it", "map-classictrig-quickadd": check_classic_quickadd, "map-classictrig-find": check_classic_find, "map-classictrig-searchkey": check_classic_searchkey,
+          "map-classictrig-comment": lambda o: None if "0 conditions, 1 actions" in (states(o) or [("", "")])[-1][1] else "no Comment action", "project-variable-help": lambda o: None if 'page trigger-variables, place "' in o else "F1 on a variable opened another page",
+          "data-triggers-check-help": lambda o: None if 'page trigger-checks, place "scope"' in o else "F1 did not open Trigger checks at scope",
           "data-triggers-quickadd": lambda o: None if "1 actions: act.gamespeed" in o else "no Set the game speed in the actions",
           "map-mapdata-edits": check_mapdata_edits,
           "map-undo-history": check_undo_history, "data-undo-history": check_data_undo_history,
@@ -7144,7 +7182,7 @@ HELP_PAGES = ["index", "getting-started", "map-view", "files", "program-options"
               "symmetry-copies", "terrain-mirror", "remix-brush", "learned-terrain", "map-checks", "area-measurement",
               "values-and-units", "units-dat", "weapons-dat", "upgrades-dat", "techdata-dat", "flingy-dat", "sprites-dat",
               "images-dat", "sfxdata-dat", "portdata-dat", "orders-dat", "requirements-and-button-sets", "iscript-bin", "map-data",
-              "classic-triggers", "dynamic-triggers", "eud-triggers", "trigger-checks", "trigger-behavior", "briefing", "assets",
+              "classic-triggers", "dynamic-triggers", "eud-triggers", "campaigns", "trigger-variables", "trigger-checks", "trigger-behavior", "briefing", "assets",
               "map-settings", "eud-projects", "ai-scripts", "ai-script-blocks", "cunit", "corder", "cbullet", "cflingy", "cthingy", "csprite", "cimage",
               "credits"]  # (website/help/index.html's order)
 # The index's groups: each group's heading, as a row of its own (no topic) before its first page. (A group of one page
@@ -7770,6 +7808,10 @@ CHECKS.update({
     "map-protect-selectall": lambda o: (
         None if re.search(r"Selected all the terrain \(128 x 128 tiles\)", o) and re.search(r"protect: 0 protected tiles, 0 of them changed \(none protected\).*; undo: Unprotect the terrain \(\d+ tiles\)", o)
         else "Ctrl+A did not select all the terrain, or Unprotect terrain did not unprotect it"),
+    "map-protect-upto": lambda o: (
+        None if re.search(r"protect: [1-9]\d* protected tiles, 0 of them changed \(yes\); [1-9]\d* other tiles changed", o) and "Isometric terrain goes right up to protected tiles" in o
+        else "Paint to protected terrain was not turned on, or the protected tiles changed"),
+    "data-triggers-favorite": lambda o: None if "1 actions: act.modifyresource(" in o else "Enter in Favorites did not add the favorite",
     "map-protect-undo": lambda o: (
         None if re.search(r"protect: ([1-9]\d*) protected tiles, 0 of them changed \(yes\).*; undo: Protect the terrain \(\1 tiles\)", o)
         else "Ctrl+Z and Ctrl+Y did not give back the protected tiles as one step"),
@@ -8271,10 +8313,13 @@ CHECKS.update({
 
 
 CHECKS.update({
+    "campaign-triggers": lambda o: (None if "list Search conditions: Scenario outcome Weapon" in o and "list Search actions: Set scenario outcome Weapon" in o and "list Search actions: Next map" in o
+                                    and re.search(r"type 15 [^\n]*unit 181 amount 1", o) and re.search(r"type 45 [^\n]*unit 181", o) and re.search(r"type 41 ", o) else "the campaign's rows did not go in"),
     "dialog-campaign": lambda o: None if "campaign: opened, 2 maps, target classic" in o else "the campaign did not open with the Classic target",
+    "dialog-campaign-copies": lambda o: None if "campaign flow: 0 links, 2 copies" in o else "the flow of the maps is wrong",
     "dialog-campaign-check": lambda o: (None if "campaign check: 0 stop the build, 2 warnings" in o and "warning: Mission 1 has no next map" in o
-                                        and 'warning: No map reads the decision "Weapon"' in o else "the checks did not give the two warnings"),
-    "dialog-campaign-check-missing": lambda o: (None if "campaign check: 1 stop the build, 0 warnings" in o and "stops: Could not open Mission 3. The file is not there" in o
+                                        and 'warning: No map reads the scenario outcome "Weapon"' in o else "the checks did not give the two warnings"),
+    "dialog-campaign-check-missing": lambda o: (None if "campaign check: 1 stop the build, 0 warnings" in o and "stops: Could not open Mission 3. The file does not exist" in o
                                                 else "the check of a missing map did not stop"),
 })
 
@@ -8328,6 +8373,31 @@ def write_typed_project(folder, map_path):
             variable("waveType", "number", "UnitType", "37"), variable("spawn", "number", "Location", "64"),
             variable("waves", "array", "UnitType", "37", size=4), variable("owner", "number", "Player", "P2"),
             variable("gun", "number", "Dat:weapons", "0"), variable("scores", "array", "", "0", size=8)]},
+        {"kind": "category", "id": "map_start", "name": "On map start", "children": []},
+        {"kind": "category", "id": "trigger_cycle", "name": "On every trigger cycle", "children": [trigger]}]}
+    with open(os.path.join(folder, "triggers.json"), "w", encoding="utf-8") as f:
+        json.dump(doc, f, indent=1)
+
+
+def write_hero_project(folder, map_path):
+    # A unit variable with one unit for each player, one with one unit, and a trigger with both.
+    if os.path.exists(folder):
+        return
+    os.makedirs(folder)
+    shutil.copyfile(map_path, os.path.join(folder, "Heroes.scx"))
+    with open(os.path.join(folder, "project.stardraft"), "w", encoding="utf-8") as f:
+        f.write("[project]\nname: Heroes\nmap: Heroes.scx\noutput: Heroes_EUD.scx\n\n[generated/triggers.eps]\n")
+
+    def block(kind, **values):
+        return {"type": kind, "args": values}
+
+    trigger = {"kind": "trigger", "name": "Heroes", "conditions": [block("cond.unitalive", unit="hero")], "actions": [
+        block("act.unitgive", unit="hero[1]", player="P1"), block("act.setunitvar", unit="hero", var="boss"),
+        block("act.createunitvar", unit="0", where="64", player="CurrentPlayer", var="hero")]}
+    doc = {"format": "stardraft-triggers", "version": 8, "categories": [
+        {"kind": "category", "id": "definitions", "name": "Definitions", "children": [
+            {"kind": "variable", "name": "hero", "type": "unit", "per": "player", "initial": "", "values": ["@0", "", "", "", "", "", "", ""]},
+            {"kind": "variable", "name": "boss", "type": "unit", "initial": "@0"}]},
         {"kind": "category", "id": "map_start", "name": "On map start", "children": []},
         {"kind": "category", "id": "trigger_cycle", "name": "On every trigger cycle", "children": [trigger]}]}
     with open(os.path.join(folder, "triggers.json"), "w", encoding="utf-8") as f:
@@ -8443,7 +8513,7 @@ def main():
         if os.path.exists(png):
             os.replace(png, png + ".old")  # (a PNG from an earlier run does not count; never deleted)
         cmd = [a.exe]
-        given = any("{map}" in x or "{project}" in x or x in ("{watchmap}", "{timers}", "{typed}") for x in args)  # (the path is in the options)
+        given = any("{map}" in x or "{project}" in x or x in ("{watchmap}", "{campaignmap}", "{timers}", "{typed}", "{heroes}") for x in args)  # (the path is in the options)
         # {newdir}: a new empty folder in --out for each run (a folder is never deleted)
         newdir = tempfile.mkdtemp(prefix=name + "-", dir=a.out) if any("{newdir}" in x for x in args) else ""
         # {kodir}: the same, its name in Korean with spaces (a path that is not ASCII: the save and the open)
@@ -8485,7 +8555,7 @@ def main():
         if any("{agents}" in x for x in args):
             write_once(agents, lambda: write_agents(agents))
         campaign, campaignmissing = os.path.join(a.out, "campaign-classic"), os.path.join(a.out, "campaign-missing")
-        if any("{campaign}" in x for x in args):
+        if any("{campaign}" in x or "{campaignmap}" in x for x in args):
             write_once(campaign, lambda: write_campaign(campaign, a.map, False))
         if any("{campaignmissing}" in x for x in args):
             write_once(campaignmissing, lambda: write_campaign(campaignmissing, a.map, True))
@@ -8495,6 +8565,9 @@ def main():
         typed = os.path.join(a.out, "typed")
         if any("{typed}" in x for x in args):
             write_once(typed, lambda: write_typed_project(typed, a.map))
+        heroes = os.path.join(a.out, "heroes")
+        if any("{heroes}" in x for x in args):
+            write_once(heroes, lambda: write_hero_project(heroes, a.map))
         htmlpage = os.path.join(a.out, "html-view-page.html")
         if any("{htmlpage}" in x for x in args):
             write_once(htmlpage, lambda: write_html_page(htmlpage))
@@ -8561,7 +8634,8 @@ def main():
         paths = dict(lightmod=lightmod, agents=agents, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
                      kodir=kodir, wav=wav, shotpcx=shotpcx, musicwav=musicwav, dotpng=dotpng, komusicwav=komusicwav, kodotpng=kodotpng, release=release, oldsettings=oldsettings, legacyhive=legacyhive, pfdir=pfdir,
                      releaseold=releaseold, symmetrystartsettings=symmetrystartsettings, nosnapsettings=nosnapsettings, keyssettings=keyssettings, simfieldsettings=simfieldsettings, simgassettings=simgassettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s,
-                     campaign=campaign, campaignmissing=campaignmissing, timers=os.path.join(timers, "project.stardraft"), typed=os.path.join(typed, "project.stardraft"))
+                     campaign=campaign, campaignmap=os.path.join(campaign, "source", "Mission 1" + (os.path.splitext(a.map or "")[1] or ".scx")), campaignmissing=campaignmissing, timers=os.path.join(timers, "project.stardraft"), typed=os.path.join(typed, "project.stardraft"),
+                     heroes=os.path.join(heroes, "project.stardraft"))
 
         def script(m):  # {script:<name>}: SCRIPTS[name] with the paths, as a file in --out
             path = os.path.join(a.out, f"{name}-{m.group(1)}.txt")

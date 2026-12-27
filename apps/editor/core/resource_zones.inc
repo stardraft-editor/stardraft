@@ -97,25 +97,34 @@ struct ResourceZoneCache {
     std::vector<render::RectDraw> parts;
 } gResourceZoneCache;
 
+// While a unit is picked to place or units are pasted (Units mode), the zones they may not reach into: placing a
+// resource, the ones round the town halls and start locations (zones[1]); placing a town hall or a start location, the
+// ones round the resources (zones[0]). Only with Options > Units > Enforce resource distance; also with Allow illegal units.
+void placingZones(const AppState& app, bool zones[2]) {
+    zones[0] = zones[1] = false;
+    if (app.mode != Mode::Units || !app.resourceDistance || !app.ed || !app.ed->isOpen()) return;
+    auto add = [&](uint16_t type) {
+        int w, h;
+        if (const int k = resourceZoneKind(*app.ed, type, w, h); k >= 0) zones[1 - k] = true;
+    };
+    if (app.pasting && app.ed->canPaste())  // (the copy that follows the mouse)
+        for (const Unit& u : app.ed->clipboard()) add(u.type);
+    else if (app.palette >= 0)
+        add(uint16_t(app.palette));
+}
+// What is placed keeps the resource distance: Shift places it anywhere, also with Allow illegal units.
+bool placesNearZone(const AppState& app) {
+    bool zones[2];
+    placingZones(app, zones);
+    return zones[0] || zones[1];
+}
+
 void addResourceZones(render::Scene& s) {
     const AppState& app = appState();
     if (!app.ed || !app.ed->isOpen()) return;
     const Editor& ed = *app.ed;
-    // While a unit is picked to place or units are pasted (Units mode), the zones they may not reach into, in red:
-    // placing a resource, the ones round the town halls and start locations; placing a town hall or a start location,
-    // the ones round the resources (when Options > Keep resources 3 tiles from town halls is on and Allow illegal units
-    // is off)
-    bool placing[2] = {false, false};
-    if (app.mode == Mode::Units && app.resourceDistance && !app.allowIllegalUnits) {
-        auto add = [&](uint16_t type) {
-            int w, h;
-            if (const int k = resourceZoneKind(ed, type, w, h); k >= 0) placing[1 - k] = true;
-        };
-        if (app.pasting && ed.canPaste())  // (the copy that follows the mouse)
-            for (const Unit& u : ed.clipboard()) add(u.type);
-        else if (app.palette >= 0)
-            add(uint16_t(app.palette));
-    }
+    bool placing[2] = {false, false};  // (in red; none while Shift places anywhere)
+    if (placeResourceDistance(app)) placingZones(app, placing);
     const int shown = int(gResourceZones[0]) | int(gResourceZones[1]) << 1 | int(placing[0]) << 2 | int(placing[1]) << 3;
     if (!shown) return;
     ResourceZoneCache& c = gResourceZoneCache;

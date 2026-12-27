@@ -124,7 +124,9 @@ MenuModel buildMenuModel() {
                                                       menuItem(ID_GAMEMOD_FOLDER, L"Open mod &folder")}),
                    menuPopup(L"&Import", {menuItem(ID_PROJ_IMPORT, L"&EUD project (experimental)\x2026"),  // EUD Editor 3 and 2, euddraft (core/views_import_project.inc)
                                           menuItem(ID_FILE_SCMSCX, L"&Map from SCMSCX\x2026")}),  // maps from scmscx.com (sdl_scmscx.inc)
-                   // (File > Campaign, roadmap R25: not offered until the campaign editor is ready; core/views_campaign.inc)
+                   menuPopup(L"&Campaign", {menuItem(ID_CAMPAIGN_NEW, L"&New campaign\x2026"),  // (roadmap R25; core/views_campaign.inc)
+                                            menuItem(ID_CAMPAIGN_OPEN, L"&Open campaign\x2026"),
+                                            menuItem(ID_CAMPAIGN_SHOW, L"&Show campaign")}),
                    menuSeparator(),
                    menuItem(ID_FILE_SAVE, L"&Save"),
                    menuItem(ID_FILE_SAVEAS, L"Save &as\x2026"),
@@ -363,6 +365,7 @@ MenuModel buildMenuModel() {
                       menuItem(ID_OPT_LOCWRAP, L"&Wrap location names"),
                       menuItem(ID_OPT_DRAGOBJECTS, L"D&rag to move objects"),
                       menuSeparator(),
+                      menuItem(ID_TERRAIN_TOPROTECTED, L"Paint &to protected terrain"),
                       menuItem(ID_EDIT_TERRAINUNITS, L"Terrain copy includes u&nits"),
                       menuItem(ID_EDIT_TERRAINDOODADS, L"Terrain copy includes d&oodads"),
                       menuSeparator(),

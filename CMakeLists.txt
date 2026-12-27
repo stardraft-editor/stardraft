@@ -282,6 +282,7 @@ add_library(stardraft
     src/new_map.cpp
     src/campaign.cpp
     src/campaign_build.cpp
+    src/campaign_maps.cpp
     src/project_import.cpp
     src/nrbf.cpp
     src/import_ee2_triggers.cpp

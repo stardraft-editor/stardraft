@@ -1064,7 +1064,7 @@ private:
         for (const std::string& n : names) items.push_back({widen(n), tr(L"Names"), "$" + n});
         switch (type) {
             case DynType::Unit:
-                for (int u = 0; u < 228; ++u) items.push_back({unitDisplayName(u), L"", std::to_string(u)});
+                for (int u = 0; u < 228; ++u) items.push_back({numberedLabel(u, unitDisplayName(u)), L"", std::to_string(u)});
                 items.push_back({tr(L"Any unit"), L"", "229"});
                 items.push_back({tr(L"Men"), L"", "230"});
                 items.push_back({tr(L"Buildings"), L"", "231"});
@@ -1074,14 +1074,10 @@ private:
                 if (param >= 0) items.insert(items.begin(), {tr(L"Select on map\x2026"), L"", "\x01map"});  // (TRG-134)
                 for (int i = 0; gState.ed && i < gState.ed->locationCount(); ++i)
                     if (i == kAnywhereLocation || dynLocationNamed(i))
-                        items.push_back({i == kAnywhereLocation ? tr(L"Anywhere") : widen(gState.ed->locationName(i)), L"", std::to_string(i + 1)});
+                        items.push_back({i == kAnywhereLocation ? std::wstring(tr(L"Anywhere")) : numberedLabel(i + 1, widen(gState.ed->locationName(i))), L"", std::to_string(i + 1)});
                 break;
             case DynType::Switch:
-                for (int s = 0; s < 256; ++s) {
-                    const std::string n = gState.ed ? gState.ed->switchName(s) : std::string();
-                    items.push_back({n.empty() ? std::wstring(tr(L"Switch")) + L" " + std::to_wstring(s + 1) : widen(n) + L" (" + std::to_wstring(s + 1) + L")", L"",
-                                     std::to_string(s + 1)});
-                }
+                for (int s = 0; s < 256; ++s) items.push_back({numberedLabel(s + 1, valueText(type, {std::to_string(s + 1), false})), L"", std::to_string(s + 1)});
                 break;
             case DynType::Sound:
                 for (const std::string& s : dynSoundNames()) items.push_back({widen(s), L"", s});
@@ -1374,8 +1370,6 @@ private:
         commit(tr(L"Set list"));
     }
     // The values that a list of a kind can hold, in the game's order (not Number and Text: these are typed).
-    // A list item of a kind with numbers (unit types, locations, switches): "12 • Name".
-    static std::wstring numbered(int n, const std::wstring& name) { return std::to_wstring(n) + L" \x2022 " + name; }
     std::vector<ListPickItem> listChoices(DynType t) const {
         std::vector<ListPickItem> out;
         switch (t) {
@@ -1383,7 +1377,7 @@ private:
                 for (const DynChoice& c : dynamicPlayers()) out.push_back({tr(widen(c.text)), L"", c.value});
                 break;
             case DynType::Unit:
-                for (int u = 0; u < 228; ++u) out.push_back({numbered(u, unitDisplayName(u)), L"", std::to_string(u)});
+                for (int u = 0; u < 228; ++u) out.push_back({numberedLabel(u, unitDisplayName(u)), L"", std::to_string(u)});
                 out.push_back({tr(L"Any unit"), L"", "229"});
                 out.push_back({tr(L"Men"), L"", "230"});
                 out.push_back({tr(L"Buildings"), L"", "231"});
@@ -1392,10 +1386,10 @@ private:
             case DynType::Location:
                 for (int i = 0; gState.ed && i < gState.ed->locationCount(); ++i)
                     if (i == kAnywhereLocation) out.push_back({tr(L"Anywhere"), L"", std::to_string(i + 1)});
-                    else if (dynLocationNamed(i)) out.push_back({numbered(i + 1, widen(gState.ed->locationName(i))), L"", std::to_string(i + 1)});
+                    else if (dynLocationNamed(i)) out.push_back({numberedLabel(i + 1, widen(gState.ed->locationName(i))), L"", std::to_string(i + 1)});
                 break;
             case DynType::Switch:
-                for (int s = 0; s < 256; ++s) out.push_back({numbered(s + 1, valueText(t, {std::to_string(s + 1), false})), L"", std::to_string(s + 1)});
+                for (int s = 0; s < 256; ++s) out.push_back({numberedLabel(s + 1, valueText(t, {std::to_string(s + 1), false})), L"", std::to_string(s + 1)});
                 break;
             case DynType::Sound:
                 for (const std::string& s : dynSoundNames()) out.push_back({widen(s), L"", s});

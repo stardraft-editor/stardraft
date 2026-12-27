@@ -268,6 +268,7 @@ static void plusTests() {
     t.conditions[9].type = 40, t.conditions[9].player = 7, t.conditions[9].flags = 2;
 
     std::vector<ClassicAction> a;
+    a.reserve(size_t(kClassicActions));  // (`act` gives references into it, which must stay valid)
     const auto act = [&](uint8_t type) -> ClassicAction& { return a.emplace_back(makeClassicAction(type)); };
     act(47).text = strings.add("First \"line\"\r\nsecond");
     ClassicAction& tr = act(7);

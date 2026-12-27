@@ -4,6 +4,7 @@
 // mapMouseDown, mapMouseUp and mapWheel (core/map_input.inc): a new modifier there gets its hint here too.
 
 bool mapBrushActive(const AppState& app);  // (core/map_input.inc)
+bool placesNearZone(const AppState& app);  // (core/resource_zones.inc)
 
 struct KeyHint {
     std::wstring keys;    // the key or the keys with the mouse ("Shift+drag")
@@ -72,7 +73,7 @@ std::vector<KeyHint> mapKeyHints(const AppState& app) {
     }
     case Mode::Units:
         if (app.pasting || (app.palette >= 0 && tool != UErase && tool != UReplace)) {  // (placeUnitsAnywhere, placeUnitsSnap)
-            if (!app.allowIllegalUnits) add(L"Shift", L"Place anywhere", draw::kShift);
+            if (!app.allowIllegalUnits || placesNearZone(app)) add(L"Shift", L"Place anywhere", draw::kShift);
             if (tool == UPlace || app.pasting) add(L"Ctrl", app.snapUnits ? L"Do not snap" : L"Snap to grid", draw::kCtrl);
         }
         if (app.palette < 0 && tool == UPlace && !app.ed->selection().empty()) {

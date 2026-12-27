@@ -66,7 +66,7 @@ Background, a linked duplicate), the layers are flattened into the map as the op
 | `project-data-apply <project> <ops>` | Field and string edits of the Data workspace: all of them, or none. |
 | `project-build <project>` | The Build: the generated files, the map, then euddraft. See [EUD projects](#eud-projects). |
 | `project-triggers <project> [--path p]` / `project-triggers-apply <project> <ops>` | The EUD triggers as JSON, and their edits. See [EUD triggers](#eud-triggers). |
-| `campaign-new <folder> <name>` / `campaign <folder>` / `campaign-apply <folder> <ops>` | A campaign: its maps, their order, its name, its target (`set_target`: `remastered` or `classic`) and its decisions. |
+| `campaign-new <folder> <name>` / `campaign <folder>` / `campaign-apply <folder> <ops>` | A campaign: its maps, their order, its name, its target (`set_target`: `remastered` or `classic`) and its scenario outcomes (`decisions` in the JSON, their values `outcomes`). `campaign` also gives the `flow`: the links between the maps with their values, and the copies. `link_map`, `unlink_map`, `new_map`, `place_map` (puts a map between two others) and `copy_parts` change the maps (`help` has their fields). These, `rename_map` and `remove_decision` change the map files at once, also when a later operation fails. |
 | `campaign-build <folder> [--map <file> --outcomes <A,B>] [--check]` | The build of a campaign for its target, or only its checks (`errors` stop the build, `warnings` do not). |
 | `mcp` | The MCP server: [An interface for agents](agent-interface.md). |
 | `serve` | Requests on stdin, one JSON answer per line. See [serve](#serve). |
@@ -156,9 +156,12 @@ given makes the entry stop using the game's values; `"use_default": true` uses t
 
 ## Render
 
-A picture of the map or of an area: the terrain, doodads, sprites and units (SD graphics).
+A picture of the map or of an area: the terrain, doodads, sprites and units.
 
-- `--area l,t,r,b`: the area in map pixels. Default: the whole map.
+- `--area l,t,r,b`: the area in map pixels (a tile is 32 x 32). Default: the whole map.
+- `--graphics sd|hd`: the SD graphics (default) or StarCraft: Remastered's HD art. HD needs an install that has it: up to zoom 2
+  the picture comes from the HD2 files (2 pixels for each map pixel), closer from the HD files (4). An image without HD art
+  is drawn from its SD graphics.
 - `--center x,y` with `--size w,h` (default 1024,768) and `--zoom z`: a view as in the editor.
 - `--zoom z` (to 8), or `--size w,h` to fit the area. Default: the whole map in at most 1024 px.
 - `--grid px`: grid lines with their coordinates. `--locations`: the locations' boxes and numbers.
@@ -233,7 +236,7 @@ gives one node. The block ids are in the block library (`src/data/trigger_blocks
 `project-triggers-apply <p> <ops>`: `add_folder` and `add_trigger` (`parent`: a category name or number, or a node path;
 `name`), `add_variable` (`kind`: number, flag, per player, array, unit, constant, text, unit group, timer; `holds`: what a
 number, a constant, an array or a per player variable holds: Number, UnitType, Location, Player, Switch or Dat:weapons and the
-other .dat files; `initial`: the default value, as a block writes it), `set_node` (`path` and
+other .dat files; `initial`: the default value, as a block writes it; `per`: player for a unit variable with one unit for each player), `set_node` (`path` and
 the fields to change), `delete_node`, `move_node` (`path`, `parent`, `index`), `add_block` (`path`, `list`: conditions or
 actions, `index`, `block`, `in`), `set_block` and `delete_block` (`path`, `list`, `index`, `in`). `in` gives the way into a
 container: `[[list, index], ...]`.
@@ -324,8 +327,9 @@ commands `core/map_commands.inc`, the pages `sdl_map_pages.inc`, `sdl_briefing.i
 | Pathing check (nooks and crannies) | report, fix one pocket tile | Yes (`get pathing`: the problems, their boxes and the pocket fixes; `fix_pockets`: all the pockets; the editor's list is the editor's) |
 | Ground distances (start locations, bases) | none | Yes (`get distances`: from each start location to the others and to each group of resources, along the walkable ground) |
 | Simulate mining, combat (experimental) | tools | Part: `simulate-mining` (`--gas`, `--gas-workers 1..60`), `simulate-combat` (when built with STARDRAFT_SIMULATION) |
-| Campaign: new, open, show, add a map | File menu | Yes (`campaign-new`, `campaign`, `campaign-apply`: `add_map`, `set_name`, `set_output`, `set_target`, `add_decision`, `remove_decision`); remove a map: No (the library has no remove) |
-| Campaign: target, Check the campaign, Build the campaign | Campaign window | Yes (`campaign-apply` `set_target`; `campaign-build --check`; `campaign-build`) |
+| Campaign: new, open, show, add a map | File menu | Yes (`campaign-new`, `campaign`, `campaign-apply`: `add_map`, `move_map`, `remove_map`, `rename_map`, `set_name`, `set_output`, `set_target`, `add_decision`, `edit_decision`, `remove_decision`) |
+| Campaign: flow chart, Add next map, links, a moved map, Copy settings | Campaign window | Yes (`campaign`: `flow`; `campaign-apply`: `new_map`, `link_map`, `unlink_map`, `place_map`, `copy_parts`) |
+| Campaign: target, Check campaign, Build one, Build campaign | Campaign window | Yes (`campaign-apply` `set_target`; `campaign-build --check`; `campaign-build --map --outcomes`; `campaign-build`) |
 | EUD projects: new, open, import, make from map | File and Project menus | Yes (`project-new`, `project`, `import`); "make a project from a map": `project-new` copies the map |
 | Project scripts: add, link, remove, move, plugins, flags | Project page | Yes (`project-apply`) |
 | Project build | Build (Ctrl+B) | Yes (`project-build`: the same steps as the editor, then euddraft; the answer has the log). The editor's questions (start locations, the playability) are the editor's; the CLI reports the playability as warnings |
@@ -352,7 +356,6 @@ Moved from the editor into the library (the editor calls the library now, with t
 Not done, and why:
 
 - Sprite clipboard: the library has no sprite clipboard; a sprite is placed again with `place_sprite`.
-- Campaign: remove a map (the library has no remove).
 - The editor's Build questions: `project-build` refuses without start locations (`--anyway`) and reports the playability.
 - The editor's GUI build was built, not run: the same steps as before, checked by the CLI build on a test project.
 - Triggers from the CLI: the checker's problems are not listed (`check` needs the map's data); the build reports them.

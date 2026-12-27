@@ -78,6 +78,7 @@
 #include "stardraft/help.h"  // the help pages (core/views_help.inc)
 #include "stardraft/campaign.h"
 #include "stardraft/campaign_build.h"  // the campaign's build (core/views_campaign.inc)
+#include "stardraft/campaign_maps.h"   // its links, moved, new and copied maps
 #include "stardraft/dat_preview.h"  // the .dat preview (core/views_data_form.inc, core/map_scene.inc)
 #include "stardraft/map_gen.h"  // the Generate map page (core/views_new_page.inc)
 #include "stardraft/remix_run.h"  // the Remix brush's fill (core/remix_tool.inc)

@@ -130,6 +130,8 @@ void sdlHelpOnlineStart() {
 // F1: the topic of what has the focus. The Data workspace: the field under the mouse, else the field clicked last
 // (its .dat's page when the field has no place on it); else the index.
 std::string sdlHelpContextTopic() {
+    if (gWorkspace == Workspace::Triggers)
+        if (const std::string topic = trigVariableTopic(); !topic.empty()) return topic;
     if (gWorkspace == Workspace::Triggers)  // the selected block's problem: its part of Trigger checks (roadmap R38)
         if (TriggerNode* t = trigSelected())
             if (const TriggerCall* c = trigBlock(*t, gTP.sel))
@@ -358,6 +360,7 @@ std::string sdlHelpTopicAt(draw::View* from, draw::Point at, const std::wstring&
         // A map page's frame (its title and its tabs: Classic triggers | Dynamic triggers, Units | Upgrades...): the
         // page's section, not the window's tabs of the open maps (files#tabs). The Triggers page: its shown tab's page.
         if (is((MapPagesView*)nullptr)) return gWorkspace == Workspace::ClassicTriggers ? (sdldyn::gTab == 1 ? "dynamic-triggers" : "classic-triggers") : "";
+        if (is((CampaignView*)nullptr) || is((CampaignFormView*)nullptr)) return "campaigns";
         if (is((QuickPickView*)nullptr)) return "map-view#quick-picker";
         if (is((PickPieView*)nullptr) || is((PieView*)nullptr)) return "map-view#pie-palette";
         if (is((UnitPropsView*)nullptr)) return "map-objects#unit-properties";
@@ -415,7 +418,9 @@ std::string sdlHelpTopicAt(draw::View* from, draw::Point at, const std::wstring&
         }
     case Workspace::Data: return done(activeGameMod() ? "files#mod" : project ? "eud-projects#data-workspace" : "map-data");
     case Workspace::ClassicSettings: return done("map-data");
-    case Workspace::Triggers: return done(project ? "eud-triggers" : "classic-triggers");
+    case Workspace::Triggers:
+        if (const std::string topic = project ? trigVariableTopic() : ""; !topic.empty()) return done(topic);
+        return done(project ? "eud-triggers" : "classic-triggers");
     case Workspace::ClassicTriggers: return done(sdldyn::gTab == 1 ? "dynamic-triggers" : "classic-triggers");
     case Workspace::Briefing: return done("briefing");
     case Workspace::Assets:
