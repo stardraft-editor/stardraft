@@ -34,7 +34,7 @@ those themes.
 
 Each theme has a few accent colors (`ACCENTS`, its own first). A color made with `A(...)` and the tokens in `ACCENTED` follow
 the accent; the frames keep their material. `flush` fills a frame's steps down to the map, so that no gap shows. `base` is the strip along the window's
-lower edge and its middle piece: darker than the map's frame, with shapes of its own.
+lower edge and its middle piece: the material of the map's frame in a layout of its own.
 
 ## How a skin works
 

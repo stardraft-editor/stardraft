@@ -192,12 +192,18 @@ def templar():
         return c,hard(0,o)*hard(0,b)
     R.frame=frame
     R.shape=lambda x,y,w,h_,r: rbox(x,y,0,0,w,h_,r)
-    def base(x,y,u,mid):                         # dark blue metal with one thin line of gold laid in; the middle has a flat gold eye with a stone
-        dark=lambda hh: speck(shade(hh,np.broadcast_to(C(33,39,47),(*x.shape,3))*(1+.07*per(sheen,x,y))[...,None],metal=.2,spec=.3,p=20,ao=.5,sc=C(190,220,240)),47,.018,x,y); k=np.abs(u) if mid else np.abs(u-96)
-        if not mid: T=np.interp(k,(0,40,48,96),(15,15,7,7)); d=(y-T)/np.where((k>40)&(k<48),1.414,1.); return mix(mix(dark(-.9*bump(d,0,.8)),C(4,6,9),bump(d,0,1.3)*.8),gold,hard(0,.55-np.abs(d))*.85),1+0*x
-        o=(74-k-np.abs(y-11)*1.6)/1.89; e=9.-np.hypot(k*.30,y-11.5); hh=1.3*sm(0,1.8,o)+1.2*sm(0,1.6,e)-1.6*sm(2.6,3.6,e); c=mix(dark(hh),lacquer(hh,x,y,x),sm(0,.4,e)); c=mix(c,gold,hard(0,.5-np.abs(o-1.6))*.85)
-        c=mix(c,C(6,8,10),bump(e,0,.5)*.9); c=mix(c,C(3,5,9),sm(2.9,3.2,e)); g=np.minimum(3.6-np.abs(y-11.5),(9-k-np.abs(y-11.5)*1.2)/1.5); c=mix(mix(c,A(52,140,216),sm(0,.3,g)*.9),cyanL,sm(0,.3,g)*sm(1.3,1.,g)); return c,sm(0,.5,o)
-    R.base,R.baseW,R.midW,R.ledge=base,192,160,gold*.55
+    def base(x,y,u,mid):                         # the frame's yellow plates, but with the blue in a long channel through them; the middle has a wider plate around one long window
+        def channel(c,q,k=1.):                   # q: how deep a point is in it
+            c=mix(c,C(8,8,4),bump(q,-.3,.5)*.85); c=mix(c,blue*.62,sm(-.1,.2,q)); return mix(c,cyan,bump(q,1.,.42)*.8*k)
+        if mid:
+            k=np.abs(u); o=(70-k+np.abs(y-11)*-.9)/1.35; w=np.minimum(np.minimum(3.6-np.abs(y-11.5),9),(40-k-np.abs(y-11.5)*.9)/1.35); hh=sm(0,2.2,o)*1.7-1.2*sm(-.4,.6,w)-1.3*bump(k,50,.6)
+            c=lacquer(hh,x,y,x); c=mix(c,C(8,8,4),bump(k,50,.45)*.9); c=mix(edge(c,o,1.1),C(250,250,206),bump(o,1.6,.4)*.3); c=channel(c,w); return mix(c,A(52,140,216),sm(1.8,2.3,w)*sm(30,10,k)*.55),sm(0,.5,o)
+        k=np.minimum(u,576-u); d=np.full_like(x,99.)           # (the window's middle is at u=0 or 288: the channel is level there)
+        for ax,ay,bx,by in((-9,11.5,100,11.5),(100,11.5,104,15.,),(104,15.,184,15.),(184,15.,188,11.5),(188,11.5,300,11.5)):
+            t=np.clip(((k-ax)*(bx-ax)+(y-ay)*(by-ay))/((bx-ax)**2+(by-ay)**2),0,1); d=np.minimum(d,np.hypot(k-ax-t*(bx-ax),y-ay-t*(by-ay)))
+        q=2.7-d; hh=1.4*sm(.5,2.6,y)+1.4*sm(0,2.2,TV-y)-1.2*sm(-.4,.6,q); sd=np.minimum(np.minimum(np.abs(k-92),np.abs(k-196)),9.); hh=hh-1.3*bump(sd,0,.6)
+        c=lacquer(hh,x,y,x); return channel(mix(c,C(8,8,4),bump(sd,0,.45)*.9),q),1+0*x
+    R.base,R.baseW,R.midW,R.ledge=base,576,160,goldL*.62
     R.face=dict(line=A(58,102,132),sel=A(88,196,212)); R.led=A(92,196,212); R.steel=A(52,108,136); R.r=3
     def bronze(x,y):                             # behind the document tabs: dark bronze plates, one laid over the next in a stepped seam
         s=np.full_like(x,9.); lo=np.where((x>40)&(x<136),20.,10.); s=y-lo
@@ -267,12 +273,16 @@ def swarm():
         return c,a
     R.frame=frame
     R.shape=lambda x,y,w,h_,r: rbox(x,y,0,0,w,h_,r)
-    shell=lambda t,x,y: mix(mix(np.broadcast_to(C(24,19,18),(*x.shape,3)),C(74,60,53),sm(.1,.7,t)),C(128,108,95),sm(.7,1.1,t))*(1+.06*per(en,x,y))[...,None]
-    def base(x,y,u,mid):                         # dark shell plates, each over the next one; the middle has the broad plate that all of them go under
-        if mid: k=np.abs(u); o=(74-k-9*((y-12)/13)**2-1.5*per(vn,x,y))*.8; hh=.09*per(eb,x,y)+.45*np.exp(-(per(vm,x,y)/.14)**2)*sm(4,10,o)+3.*sm(0,2.6,o)+2.2*dome(y-12,19)-1.*bump(k-30-5*((y-12)/13)**2,0,.8)+.8*bump(y-12,0,1.6)*sm(44,8,k); c=wet(hh,shell(.35+.5*sm(9,0,o)+.25*bump(y-12,0,2.)*sm(44,8,k),x,y),x,y,.30); return edge(c,o,1.2),sm(0,.5,o)
-        at=C(0,22,62,84,128,152,192); v=(u-5*(1-((y-14)/14)**2)-1.6*per(vn,x,y)-1.6*np.sin(y/4.2+per(vm,x,y)*.5))%192; i=np.searchsorted(at,v,'right')-1; w=at[i+1]-at[i]; s=v-at[i]; r_=at[i+1]-v         # r_: from the plate's front edge
-        hh=2.2*sm(0,2.,r_)+1.9*(s/w)+2.*dome(y-12,19)-.5*bump(r_,6.5,.7)+.09*per(eb,x,y)+.45*np.exp(-(per(vm,x,y)/.14)**2)*sm(4,10,r_); c=wet(hh,shell(.12+.55*(s/w)**2+.22*bump(r_,2.6,1.6),x,y),x,y,.28); return mix(c,C(5,4,4),np.maximum(sm(.8,.2,r_),sm(5.,0,s)*.75)),1+0*x
-    R.base,R.baseW,R.midW,R.ledge=base,192,176,C(92,78,70)
+    def base(x,y,u,mid):                         # the frame's flesh, but as a low, closed bed: a ribbed cord on top, smooth muscle under it, thin sinews over both; the middle swells around one long slit
+        S=Skin_(x,y); f=2*np.pi/192
+        if mid:
+            b=lambda t: np.clip(1-(np.abs(t)/84)**2.4,0,1)**.7; S.strand(u,y,lambda t: 13+.6*np.sin(t/19),lambda t: 12.6*b(t)+.05,lambda t: .75*sm(38,48,np.abs(t))*sm(74,64,np.abs(t)),2.4,pitch=4.5)
+            for v,g in((5.5,1),(19.5,-1)): S.strand(u,y,lambda t: v+g*1.6*np.cos(t/24),lambda t: 1.5*np.clip((66-np.abs(t))/24,0,1)**.6,0,9.)
+            d=(np.abs(y-12.6)-2.6*np.sqrt(np.clip(1-(u/31)**2,0,1))); q=np.where(np.abs(u)<31,-d,-9.); S.h=S.h+1.1*bump(d,.9,.8)*sm(33,26,np.abs(u))-2.4*sm(-.4,.8,q); S.hole=sm(-.2,.7,q); S.lit=.5*np.exp(-((y-12.6)/.9)**2)*sm(26,6,np.abs(u)); return S.color(.42),blur(S.m*1.,.2)
+        S.strand(u,y,lambda t: 17.6+1.1*np.sin(f*t+1.),lambda t: 7.6+1.*np.sin(2*f*t+.4),0,1.); S.strand(u,y,lambda t: 6.4+1.2*np.sin(f*t+3.6),lambda t: 4.9+.9*np.sin(2*f*t+2.2),lambda t: sm(-.5,.1,np.sin(f*t+.3)),1.4,pitch=4.8)
+        S.strand(u,y,lambda t: 12.6+5.4*np.sin(f*t+5.),lambda t: 1.3+.4*np.sin(2*f*t),0,5.4); S.strand(u,y,lambda t: 14.+6.*np.sin(f*t+2.2),lambda t: .9+.2*np.sin(3*f*t),0,6.)
+        c=S.color(.42); k=np.clip(blur(S.m*1.,.2)*1.15,0,1); return mix(np.broadcast_to(C(13,9,8),c.shape),c,k),1+0*x
+    R.base,R.baseW,R.midW,R.ledge=base,192,176,C(74,50,42)
     R.face=dict(line=C(142,136,133),sel=A(206,146,120)); R.led=C(230,204,104); R.steel=C(120,110,106); R.r=3
     R.metal=lambda hh,x,y: gunmetal(hh,np.broadcast_to(iron,(*x.shape,3))*(1+.08*per(en,x,y))[...,None],x,y,en); R.rim=EDGE
     vn=noise(BANDW,7.,61,lo=2); vm=noise(BANDW,4.,62,lo=3)
@@ -318,7 +328,7 @@ def docTab(R,on=False,hot=False):    # a document's tab, open below. The active 
     if on: c=mix(c,f,g*(1-a)); a=np.maximum(a,g)
     else: c=mix(c,C(3,3,5),hard(0,2-(TABH-y))); c=mix(c,R.rim*.75,hard(0,1-(TABH-y)))
     return c,a
-def bottom(R,mid=False):             # along the window's lower edge: a low plinth of its own (R.base), straight on top and calmer than the map's frame; mid: its middle piece
+def bottom(R,mid=False):             # along the window's lower edge: a low plinth (R.base) of the material of the map's frame, straight on top, with a layout of its own; mid: its middle piece
     n=R.midW if mid else R.baseW; h=R.inset[1]; p=0 if mid else 96; x,y=grid(n+2*p,h); u=x-n/2 if mid else (x-p)%n; c,a=R.base(x,y,u,mid)      # (drawn wider, so that the light goes on over the repeat)
     c=mix(c,C(3,3,4),sm(h-3,h,y)*.6); c=mix(c,R.ledge,hard(0,1-np.abs(y-1.5)*2)); c=mix(c,C(3,3,4),hard(0,1-y)); k=slice(p*SS,(p+n)*SS); return c[:,k],(a*np.ones_like(x))[:,k]
 def draw(name,race,quiet,tint):      # the atlas, skin.txt's lines, the accent's swatch and its tokens
