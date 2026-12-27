@@ -14,6 +14,8 @@ stardraft::Bytes modPluginFile(const std::string& name);
 void modPutDatInMap();     // (sdl_project.inc: asks for a map and puts the mod's .dat files in it)
 void aiModPluginsChanged();  // (the AI scripts read the mod's plugins again)
 std::vector<std::string> aiModProblems();  // (sdl_ai_scripts.inc)
+const stardraft::SavedValues& modSavedValues();  // (views_mod_values.inc: the mod's saved campaign values)
+void modValuesSettingsAgain(const std::string& before, const std::string& now, const std::string& map);  // (the maps start the values' script when the settings ask for one)
 
 // The text of a settings file of mtl that a page shows, with its steps for Undo: the mod's, or the one of a mission.
 struct ModSettingsDoc {
@@ -109,10 +111,12 @@ inline void modPageForget(const stardraft::GameMod* mod) {
 }
 inline bool modPageWrite(const std::string& ini) {
     std::string err;
+    const std::string before = gModPage.ini;
     if (!mp::writeText(mp::settingsFile(*gModPage.mod), ini, err)) return shellErrorBox(trMessage(err), shellTr(L"Could not save the settings")), false;
     std::error_code ec;
     gModPage.ini = ini, gModPage.problems = mp::checkSettings(ini);
     gModPage.time = std::filesystem::last_write_time(mp::settingsFile(*gModPage.mod), ec);
+    modValuesSettingsAgain(before, ini, "");
     return true;
 }
 inline void ModPageState::look() { modPageRefresh(); }
@@ -174,10 +178,12 @@ struct ModMissionDoc final : ModSettingsDoc {
         std::string now, err = broken;
         const bool same = err.empty() && files.has(name) == there && get(files, now, err) && now == ini;
         if (!same && err.empty()) err = "Another program changed the file. Try again.";
+        const std::string before = ini;
         const bool ok = same && (text.empty() ? !there || files.reset(name, err) : files.write(name, {text.begin(), text.end()}, err));
         if (ok) ini = text, there = !text.empty(), problems = mp::checkSettings(ini);
         modCampaignChanged(name);
         if (!ok) shellErrorBox(widen(err), shellTr(L"Could not save the settings"));
+        else modValuesSettingsAgain(before, text, map);
         return ok;
     }
     const std::string* below() const override { return &gModPage.ini; }

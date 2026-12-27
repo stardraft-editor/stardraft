@@ -237,7 +237,11 @@ private:
         return out;
     }
     static std::vector<const wchar_t*> unitGroups() { return {L"Any unit", L"Men", L"Buildings", L"Factories"}; }  // (229 to 232)
+
+public:
     static std::wstring unitText(int id) { return id >= 229 && id <= 232 ? std::wstring(tr(unitGroups()[size_t(id - 229)])) : entryText("units", id); }
+
+private:
     // The units of an effect: by name, or many as pictures. A click opens the list with checks.
     void units(Flow& f, const EffectPtr& e, const std::string& key, const std::wstring& title) {
         const Line* l = lineIn(e->s.front(), key);
@@ -396,6 +400,7 @@ private:
         }, tr(L"Formula"), [this, clear] { clear(ini()); }), true;
         auto q = std::make_shared<Condition>();
         q->text = l->value, q->title = title, q->set = set, q->section = e->s.front().name, q->key = key, q->root = std::move(*root), q->clear = clear;
+        q->read();
         const Part& r = q->root;
         const bool group = r.kind == PartKind::Group && !r.negated, brackets = group && !alone && r.word == "||";
         if (brackets) say(f, L"(");
@@ -536,7 +541,7 @@ private:
         if (open) out.push_back({tr(L"Upgrade level"), first, "switch"});
         for (const char* id : {"hitpoints_percent", "deaths", "burrowed"}) out.push_back({tr(modset::wordOf(id)->name), first, id});
         out.push_back({tr(L"Order"), first, "state:order"});
-        // (A saved campaign value as a condition goes here: an item of `first`, and its value in addTo.)
+        for (ListPickItem& i : savedItems()) out.push_back(std::move(i));
         const auto states = statesOf(e->s.front());
         for (const modset::State& s : modset::states())
             if (std::string_view(s.id) == "incomplete" || std::string_view(s.id) == "damaged")
@@ -588,15 +593,16 @@ private:
         addCondition(was, e, "condition", v);
     }
     void addCondition(const std::string& was, const EffectPtr& e, const std::string& key, const std::string& item) {
-        const std::string t = modset::newCondition(item);
+        const std::string t = newCondition(item);
         const Line* l = lineIn(e->s.front(), key);
         if (t.empty()) return;
-        std::string now = t;
+        std::string now = stardraft::savedMtlFull(modSavedValues(), t);
         if (l) {
-            Part whole;
-            whole.to = l->value.size();
-            const auto root = mp::conditionParts(l->value);
-            now = mp::withTerm(l->value, root && root->kind == PartKind::Group && !root->negated ? *root : whole, t);
+            Condition q;
+            q.text = l->value, q.read();
+            const auto root = mp::conditionParts(q.text);
+            now = mp::withTerm(q.text, root && root->kind == PartKind::Group && !root->negated ? *root : q.whole(), termIn(q, t));
+            if (!q.own) now = stardraft::savedMtlFull(modSavedValues(), now);
         }
         if (const std::string bad = mp::lineProblemOf(e->s.front().name, key, now); !bad.empty()) return setMessage(trMessage(bad));
         apply(was, tr(L"Condition"), withAll(was, *e, key, now));
@@ -793,7 +799,8 @@ private:
         for (const char* key : {"target_condition", "source_condition"}) {
             if (!good(key)) continue;
             const bool source = key[0] == 's';
-            say(f, tr(any ? source ? L"and while source" : L"and while target" : source ? L"while source" : L"while target"));
+            const bool saved = savedOnly(good(key)->value);  // ("while Easy mode is on")
+            say(f, saved ? tr(any ? L"and while" : L"while") : tr(any ? source ? L"and while source" : L"and while target" : source ? L"while source" : L"while target"));
             any = true;
             conditionOf(f, e, key, tr(source ? L"Source condition" : L"Target condition"), true);
         }
@@ -827,11 +834,13 @@ private:
             if (!cond && std::find(have.begin(), have.end(), key) != have.end()) continue;
             items.push_back({key == "source_condition" ? tr(L"Source condition") : key == "target_condition" ? tr(L"Target condition") : tr(k.name), tr(cond ? L"Condition" : L"Effect"), key});
         }
+        for (ListPickItem& i : savedItems()) items.push_back(std::move(i));
         std::string key;
         if (!modSettingPick(*v_, at, tr(L"Effect"), items, "", key)) return;
+        if (savedOf(key)) return addCondition(was, e, "source_condition", key);
         if (key.ends_with("condition")) {
             std::string item;
-            if (modSettingPick(*v_, at, tr(L"Condition"), modset::conditionItems(), "", item)) addCondition(was, e, key, item);
+            if (modSettingPick(*v_, at, tr(L"Condition"), conditionItems(), "", item)) addCondition(was, e, key, item);
             return;
         }
         const modset::Key* k = modset::keyOf(section, key);

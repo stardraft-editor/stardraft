@@ -72,6 +72,8 @@ LISTMOD = ["{listmod}" if x == "{newdir}" else x for x in STORY] + ["--box", "0"
 # The Settings tab of the first Terran mission, in a mod with settings of every kind: the mission has none, or some of its own.
 MISSET = ["{setmod}" if x == "{newdir}" else x for x in STORY] + ["--box", "0", "--click", "250,175", "--click", "717,157", "--wait", "500"]
 EFFECTS = ["--gamemod", "{effectmod}", "--workspace", "project", "--size", "1300x1250", "--click", "323,196"]
+VALEFF = ["{valuesmod}" if x == "{effectmod}" else x for x in EFFECTS]  # unit effects that ask for saved values (SCR-334)
+VALMIS = ["{valuesmod}" if x == "{newdir}" else x for x in STORY] + ["--box", "0", "--click", "250,175", "--click", "717,157", "--wait", "500"]
 MISOWN = ["{missionmod}" if x == "{setmod}" else x for x in MISSET]
 # The page of a whole campaign, with two saved values: a number, and an on/off value.
 VALUES = STORY + ["--box", "0"] + ["--click", "250,123"] + LONG + ["--click", "660,208", "--type", "Marines rescued", "--key", "Enter", "--click", "660,238", "--type", "Easy mode", "--key", "Enter"]
@@ -1360,6 +1362,18 @@ CASES += [
     ("mod-values-choice-set", VALUES + VALUESON + ["--click", "250,175", "--click", "645,157", "--click", "700,202"] + LONG + ["--click", "600,343:Pick6", "--wait", "500"], "data"),
     ("mod-values-used", VALUES + VALUESON + ["--click", "250,175", "--click", "645,157", "--click", "700,202"] + LONG + ["--click", "600,343:Pick6", "--wait", "500", "--click", "250,123"] + LONG +
      ["--click", "900,233", "--key", "Del", "--wait", "500"], "data"),
+    # Unit effects and auras that ask for a saved value (SCR-334 to SCR-339).
+    ("mod-values-effects", VALEFF, "data"),
+    ("mod-values-aura", VALEFF + ["--click", "393,196"], "data"),
+    # Off with the wheel, "and" in place of "or", another comparison and number; the text that somebody wrote stays, also with one more condition.
+    ("mod-values-effects-edit", VALEFF + ["--wheel", "558,246,0,-1", "--wheel", "518,294,0,1", "--wheel", "675,294,0,-1", "--wheel", "715,294,0,1", "--wheel", "715,294,0,1", "--click", "697,342", "--type", "Easy mode", "--key", "Enter"], "data"),
+    # A value beside other conditions, another value in its place, and "or" between them.
+    ("mod-values-effects-add", VALEFF + ["--click", "583,246", "--type", "Marines rescued", "--key", "Enter", "--wheel", "597,246,0,-1", "--click", "492,246", "--type", "Burrowed", "--key", "Enter"], "data"),
+    ("mod-values-effects-list", VALEFF + ["--popclick", "583,246"], "data"),
+    ("mod-values-aura-add", VALEFF + ["--click", "393,196", "--click", "152,270", "--type", "Marines rescued", "--key", "Enter"], "data"),
+    # The settings of one mission with the game's own map: the mod gets the map, with the start of the script.
+    ("mod-values-effects-mission", VALMIS + ["--click", "615,201", "--wheel", "974,250,0,-1", "--wait", "500"], "data"),
+    ("mod-values-effects-used", VALMIS + ["--click", "250,123"] + LONG + ["--click", "900,233", "--move", "1673,233", "--popclick", "1673,233"], "data"),
     ("mod-campaign-own", STORY + ["--click", "130,1080"] + LONG, "data"),
     # The language of the stories and maps (SCR-243, SCR-247): the list, a Korean page of a mod that has an English story, then All languages.
     ("mod-campaign-language", STORY + ["--click", "250,175", "--popclick", "1604,160"], "data"),
@@ -7639,6 +7653,13 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "mod-values-undo": lambda o: check_values(r'"Marines rescued" number 0 v1 unit \d+; aise off, 1 to undo, 1 to redo')(o) or (None if '"Gold" number 0 v3 ' in o else "the key of Gold"),
           "mod-values-delete": check_values(r'"Marines rescued" number 0 v1 unit \d+; aise off, 3 to undo'),
           "mod-values-used": lambda o: check_values(r'"Marines rescued" number 1 v1 unit \d+; aise on, 5 to undo')(o) or (None if 'box: "Easy mode"' in o else "no question"),
+          "mod-values-effects": check_effects("condition=deaths(8, 121) >= 2;"),
+          "mod-values-effects-edit": check_effects("condition=deaths(8, 145) == 0 && deaths(8, 119) >= 1;", "condition=burrowed && deaths(8, 121) <= 5 && deaths(8, 119) >= 1;",
+                                                   "condition=deaths(8, 121) >= 2 && (deaths(8, 145) >= 1 && deaths(8, 119) >= 1);"),
+          "mod-values-effects-add": check_effects("condition=burrowed || (deaths(8, 121) >= 1 && deaths(8, 119) >= 1);"),
+          "mod-values-aura-add": check_effects("source_condition=deaths(8, 145) == 0 && deaths(8, 119) >= 1 && deaths(8, 121) >= 1 && deaths(8, 119) >= 1;"),
+          "mod-values-effects-mission": lambda o: None if re.findall(r"state: campaign: 67 missions, (\d+) maps", o)[-1:] == ["1"] and "condition=deaths(8, 145) == 0 && deaths(8, 119) >= 1;" in o else "the settings, or no map with the start",
+          "mod-values-effects-used": lambda o: None if "Mod settings (Terran Marine, Aura of Terran Medic)" in o else "the box does not name the effects",
           "mod-values-map": lambda o: None if re.findall(r"state: classic triggers: (.*)", o)[-1:] and re.search(r"the page has 9, .*2 conditions, 3 actions.* type 45 location 0 number 3 .*the map has 10", re.findall(r"state: classic triggers: (.*)", o)[-1]) else "the triggers",
           "mod-values-choice-set": check_rows(r'deaths 214 6 = 1 \| deaths \d+ 11 = 2 \|\|'),
           "mod-choices": lambda o: None if '-700/1 "Easy" 5 -700/2 "Hard" 1' in o else "the choices are not there",
@@ -9632,6 +9653,9 @@ def main():
         effectmod = os.path.join(a.out, name + "-effectmod")  # {effectmod}: a mod with unit effects of every kind
         if any("{effectmod}" in x for x in args):
             shutil.copytree(os.path.join(ROOT, "tools", "tests", "data", "effects-mod"), effectmod, dirs_exist_ok=True)
+        valuesmod = os.path.join(a.out, name + "-valuesmod")  # {valuesmod}: a mod with saved values, and unit effects that ask for them
+        if any("{valuesmod}" in x for x in args):
+            shutil.copytree(os.path.join(ROOT, "tools", "tests", "data", "values-mod"), valuesmod, dirs_exist_ok=True)
         missionmod = os.path.join(a.out, name + "-missionmod")  # {missionmod}: the same, and its first Terran mission has settings of its own
         if any("{missionmod}" in x for x in args):
             shutil.copytree(os.path.join(ROOT, "tools", "tests", "data", "settings-mod"), missionmod, dirs_exist_ok=True)
@@ -9644,7 +9668,7 @@ def main():
             os.makedirs(os.path.join(brokenmod, "campaign", "terran", "terran01", "samase"), exist_ok=True)
             with open(os.path.join(brokenmod, "campaign", "terran", "terran01", "samase", "mtl_map.ini"), "wb") as f:
                 f.write("[timers]\r\nstim = 5\r\n".encode("utf-16"))
-        paths = dict(brokenmod=brokenmod, missionmod=missionmod, lightmod=lightmod, fitmod=fitmod, screenmod=screenmod, langmod=langmod, aicemod=aicemod, setmod=setmod, effectmod=effectmod, bigmod=bigmod, listmod=listmod, agents=agents, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
+        paths = dict(brokenmod=brokenmod, valuesmod=valuesmod, missionmod=missionmod, lightmod=lightmod, fitmod=fitmod, screenmod=screenmod, langmod=langmod, aicemod=aicemod, setmod=setmod, effectmod=effectmod, bigmod=bigmod, listmod=listmod, agents=agents, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
                      kodir=kodir, wav=wav, shotpcx=shotpcx, musicwav=musicwav, dotpng=dotpng, wirepng=wirepng, komusicwav=komusicwav, kodotpng=kodotpng, release=release, oldsettings=oldsettings, legacyhive=legacyhive, pfdir=pfdir,
                      releaseold=releaseold, symmetrystartsettings=symmetrystartsettings, nosnapsettings=nosnapsettings, sdsettings=sdsettings, keyssettings=keyssettings, simfieldsettings=simfieldsettings, simgassettings=simgassettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s,
                      campaign=campaign, campaignmap=os.path.join(campaign, "source", "Mission 1" + (os.path.splitext(a.map or "")[1] or ".scx")), campaignmissing=campaignmissing, timers=os.path.join(timers, "project.stardraft"), typed=os.path.join(typed, "project.stardraft"), defense=os.path.join(defense, "project.stardraft"), ownorder=os.path.join(ownorder, "project.stardraft"),

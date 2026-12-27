@@ -511,13 +511,14 @@ public:
                 if (cond.empty()) {
                     add(f, tr(L"Add condition"), [this, set, to](draw::Rect at) {
                         const std::string was = ini();
-                        if (const std::string t = pickCondition(at); !t.empty()) set(was, to + " if " + t);
+                        if (const std::string t = pickCondition(at); !t.empty()) set(was, to + " if " + stardraft::savedMtlFull(modSavedValues(), t));
                     });
                 } else if (auto root = mp::conditionParts(cond)) {
                     word(f, tr(L"if"));
                     auto q = std::make_shared<Condition>();
                     q->text = cond, q->title = title, q->section = "upgrade.0.level.0", q->key = "condition", q->root = std::move(*root);
                     q->set = [set, to](const std::string& was, const std::string& v) { set(was, to + " if " + v); };
+                    q->read();
                     q->clear = [set, to](const std::string& was) { set(was, to); };
                     condition(f, q);
                 } else {
@@ -928,14 +929,51 @@ private:
         std::function<void(const std::string&)> clear;  // (none: it must be there)
         std::string section, key;
         Part root;
+        std::string file;    // the text as it is in the file. `text` has a saved value without the part that waits for the values (SCR-334);
+        bool own = false;    // true: it has one in a form that somebody wrote, and `text` is the file's
+        std::function<void(const std::string&, const std::string&)> put;  // (the file's text)
         Part whole() const {
             Part all;
             all.to = text.size();
             return all;
         }
-        std::string problem(const std::string& now) const { return mp::lineProblemOf(section, key, now); }
+        std::string problem(const std::string& now) const { return mp::lineProblemOf(section, key, own ? now : stardraft::savedMtlFull(modSavedValues(), now)); }
+        // Its text and what changes it are there.
+        void read() {
+            file = text, put = set;
+            const auto brief = stardraft::savedMtlShort(modSavedValues(), file);
+            own = !brief;
+            if (own) return;
+            text = *brief, set = [put = put](const std::string& was, const std::string& v) { put(was, stardraft::savedMtlFull(modSavedValues(), v)); };
+            if (text != file) root = *mp::conditionParts(text);
+        }
     };
     using ConditionPtr = std::shared_ptr<const Condition>;
+    // A new term for this condition (a saved value has all its parts beside a form that somebody wrote).
+    static std::string termIn(const Condition& q, const std::string& t) {
+        const std::string full = q.own ? stardraft::savedMtlFull(modSavedValues(), t) : t;
+        return full == t ? t : "(" + full + ")";
+    }
+    // All conditions, the saved campaign values first ("saved:v1").
+    static std::vector<ListPickItem> savedItems() {
+        std::vector<ListPickItem> out;
+        for (const auto& s : modSavedValues().values) out.push_back({widen(s.name), tr(L"Saved values"), "saved:" + s.key});
+        return out;
+    }
+    static std::vector<ListPickItem> conditionItems() {
+        std::vector<ListPickItem> out = savedItems();
+        for (ListPickItem& i : modset::conditionItems()) out.push_back(std::move(i));
+        return out;
+    }
+    static const stardraft::SavedValue* savedOf(const std::string& item) {
+        const auto& v = modSavedValues();
+        const int k = item.starts_with("saved:") ? v.byKey(item.substr(6)) : -1;
+        return k < 0 ? nullptr : &v.values[size_t(k)];
+    }
+    static std::string newCondition(const std::string& item) {
+        const auto* s = savedOf(item);
+        return s ? stardraft::savedMtlTerm(*s, ">=", 1) : modset::newCondition(item);
+    }
     void put(const ConditionPtr& q, const std::string& was, const std::string& now) {
         if (const std::string bad = q->problem(now); !bad.empty()) return setMessage(trMessage(bad));
         if (now != q->text) q->set(was, now);
@@ -947,12 +985,12 @@ private:
         else term(f, q, root, nullptr, 0);
         add(f, tr(L"Add condition"), [this, q, group](draw::Rect at) {
             const std::string was = ini();
-            if (const std::string t = pickCondition(at); !t.empty()) put(q, was, mp::withTerm(q->text, group ? q->root : q->whole(), t));
+            if (const std::string t = pickCondition(at); !t.empty()) put(q, was, mp::withTerm(q->text, group ? q->root : q->whole(), termIn(*q, t)));
         });
     }
     std::string pickCondition(draw::Rect at) {
         std::string v;
-        return modSettingPick(*v_, at, tr(L"Condition"), modset::conditionItems(), "", v) ? modset::newCondition(v) : "";
+        return modSettingPick(*v_, at, tr(L"Condition"), conditionItems(), "", v) ? newCondition(v) : "";
     }
     void terms(Flow& f, const ConditionPtr& q, const Part& g) {
         for (size_t k = 0; k < g.parts.size(); ++k) {
@@ -990,6 +1028,7 @@ private:
             break;
         }
         case PartKind::Compare: {
+            if (savedTerm(f, q, a, remove, menu)) break;
             const Part &x = a.parts[0], &y = a.parts[1];
             const modset::Word *left = x.kind == PartKind::Word ? modset::wordOf(x.word) : nullptr, *right = y.kind == PartKind::Word ? modset::wordOf(y.word) : nullptr;
             const modset::Is is = left ? left->is : right ? right->is : modset::Is::Number;
@@ -1016,6 +1055,55 @@ private:
         default: formula(f, q, a, menu, true); break;
         }
     }
+    // "Marines rescued is at least 3", "Easy mode is on" (as in a trigger: saved_values.inc). False: another condition.
+    bool savedTerm(Flow& f, const ConditionPtr& q, const Part& a, std::function<void()> remove, const Menu& menu) {
+        const auto& all = modSavedValues();
+        const int k = q->own ? -1 : stardraft::savedValueOf(all, a);
+        if (k < 0) return false;
+        const stardraft::SavedValue s = all.values[size_t(k)];
+        const Part &x = a.parts[0], &y = a.parts[1];
+        const auto to = [this, q, &a, s](const std::string& was, const std::string& sign, long long n) {
+            const std::string t = stardraft::savedMtlTerm(s, sign, uint32_t(n));
+            put(q, was, mp::withPart(q->text, a, a.negated ? "!(" + t + ")" : t));
+        };
+        Choice c = termChoice(q, a, "saved:" + s.key);
+        c.steps = [onOff = s.onOff] {
+            auto items = savedItems();
+            std::erase_if(items, [&](const ListPickItem& i) { return savedOf(i.value)->onOff != onOff; });
+            return items;
+        };
+        c.set = [this, q, &x, &a, onOff = s.onOff](const std::string& was, const std::string& item) {
+            const auto* other = savedOf(item);
+            if (!other || other->onOff != onOff) return put(q, was, mp::withPart(q->text, a, newCondition(item)));
+            put(q, was, mp::withPart(q->text, x.parts[1], std::to_string(other->unit)));
+        };
+        choice(f, widen(s.name), c, widen(a.of(q->text)), "", -1, std::move(remove), menu);
+        hits_->push_back({word(f, tr(L"is")), nullptr, L"", nullptr, menu});
+        const int on = !s.onOff ? -1 : a.word != "<=" && y.number == 1 ? 1 : a.word != ">=" && y.number == 0 ? 0 : -1;
+        if (on >= 0) {
+            const auto items = [] { return std::vector<ListPickItem>{{tr(L"on"), L"", "1"}, {tr(L"off"), L"", "0"}}; };
+            choice(f, on ? tr(L"on") : tr(L"off"), {widen(s.name), items, std::to_string(on), [to](const std::string& was, const std::string& v) { to(was, v == "1" ? ">=" : "==", v == "1"); }}, L"", "", -1, nullptr, menu);
+            return true;
+        }
+        const auto signs = [] { return std::vector<ListPickItem>{{tr(L"at least"), L"", ">="}, {tr(L"at most"), L"", "<="}, {tr(L"exactly"), L"", "=="}}; };
+        choice(f, a.word == ">=" ? tr(L"at least") : a.word == "<=" ? tr(L"at most") : tr(L"exactly"),
+               {tr(L"Comparison"), signs, a.word, [this, q, &a](const std::string& was, const std::string& v) { put(q, was, mp::withPartWord(q->text, a, v)); }}, L"", "", -1, nullptr, menu);
+        Num n;
+        n.now = y.number, n.max = std::max<long long>(y.number, all.most(s));
+        numberChip(f, n, widen(s.name), [this, q, &y](const std::string& was, std::optional<long long> v) {
+            if (v) put(q, was, mp::withPart(q->text, y, std::to_string(*v)));
+        }, L"", L"", menu);
+        return true;
+    }
+    // Only saved values: a condition that is not about the unit.
+    static bool savedOnly(const std::string& text) {
+        const auto& v = modSavedValues();
+        const auto brief = stardraft::savedMtlShort(v, text);
+        const auto root = brief ? mp::conditionParts(*brief) : std::nullopt;
+        if (!root) return false;
+        const auto only = [&](const Part& p) { return stardraft::savedValueOf(v, p) >= 0; };
+        return root->kind == PartKind::Group ? std::all_of(root->parts.begin(), root->parts.end(), only) : only(*root);
+    }
     void formula(Flow& f, const ConditionPtr& q, const Part& a, const Menu& menu, bool condition) {
         chip(f, widen(a.of(q->text)), [this, q, &a, condition](draw::Rect at) {
             const std::string was = ini();
@@ -1027,7 +1115,7 @@ private:
     // The first chip of a condition: another condition in its place. One of the same kind keeps the values beside it.
     Choice termChoice(const ConditionPtr& q, const Part& a, const std::string& now) {
         const auto items = [now] {
-            auto all = modset::conditionItems();
+            auto all = conditionItems();
             if (std::none_of(all.begin(), all.end(), [&](const ListPickItem& i) { return i.value == now; })) all.insert(all.begin(), {widen(now), L"", now});
             return all;
         };
@@ -1040,7 +1128,7 @@ private:
                 [this, q, &a, like, number](const std::string& was, const std::string& item) {
                     const Part& w = number ? a.parts[0] : a;
                     const std::string id = item.substr(item.starts_with('!') ? 1 : 0);
-                    if (!like(item)) return put(q, was, mp::withPart(q->text, a, modset::newCondition(item)));
+                    if (!like(item)) return put(q, was, mp::withPart(q->text, a, termIn(*q, newCondition(item))));
                     if (!number && id == a.word) return put(q, was, mp::withNegated(q->text, a, item.starts_with('!')));
                     const std::string values = q->text.substr(w.wordFrom + w.word.size(), w.wordTo - w.wordFrom - w.word.size());
                     put(q, was, mp::withPart(q->text, w, (item.starts_with('!') ? "!" : "") + id + values));
@@ -1118,8 +1206,10 @@ private:
             const draw::Rect at{p.x, p.y, p.x, p.y};
             const auto more = [this, q, &a, parent, at](bool all) {
                 return [this, q, &a, parent, at, all] {
-                    const std::string was = ini(), t = pickCondition(at);
+                    const std::string was = ini();
+                    std::string t = pickCondition(at);
                     if (t.empty()) return;
+                    t = termIn(*q, t);
                     if (parent && parent->word == (all ? "&&" : "||")) return put(q, was, mp::withTerm(q->text, *parent, t));
                     put(q, was, !parent && all ? mp::withTerm(q->text, q->whole(), t) : mp::withAlternative(q->text, a, t, all));
                 };
@@ -1128,7 +1218,7 @@ private:
             items.push_back(menuItem(tr(L"Add \x201C" L"or\x201D condition\x2026"), UiIcon::Add, more(false)));
             items.push_back(menuItem(tr(L"Reverse condition"), UiIcon::Replace, [this, q, &a] { put(q, ini(), mp::withNegated(q->text, a, !a.negated)); }, a.kind != PartKind::Text));
             items.push_back(menuLine());
-            for (auto& i : textItems(at, q->section, q->key, q->text, q->title, q->set)) items.push_back(std::move(i));
+            for (auto& i : textItems(at, q->section, q->key, q->file, q->title, q->put)) items.push_back(std::move(i));
             items.push_back(menuLine());
             items.push_back(menuItem(tr(L"Delete"), UiIcon::Delete, remove, remove != nullptr));
             showMenu(p, std::move(items), q->title);
@@ -1390,6 +1480,7 @@ private:
                     auto q = std::make_shared<Condition>();
                     q->text = l.value, q->title = label, q->set = set, q->section = s.name, q->key = l.key, q->root = std::move(*root);
                     q->clear = [this, l, label](const std::string& was) { apply(was, label, mp::withoutLine(was, l.line)); };
+                    q->read();
                     condition(f, q);
                 } else {
                     textChip(f, l, s.name, label);
@@ -1468,7 +1559,7 @@ private:
             if (!modSettingPick(*v_, at, label, paletteItems(), now, one)) return std::nullopt;
             return one;
         case modset::Kind::Condition:
-            one = pickCondition(at);
+            one = stardraft::savedMtlFull(modSavedValues(), pickCondition(at));
             return one.empty() ? std::nullopt : std::optional(one);
         case modset::Kind::Expression: {
             Num n = effectNumber(section, key);

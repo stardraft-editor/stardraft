@@ -54,11 +54,29 @@ bool savedChoiceSets(const fs::path& mod, const std::string& map, const stardraf
     if (map.empty() || !stardraft::mod_plugins::readText(mod / fs::path(widen(map)).parent_path() / "briefing.ini", text) || !c.read(Bytes(text.begin(), text.end()), error)) return false;
     return std::any_of(c.choices().begin(), c.choices().end(), [&](const auto& x) { return std::any_of(x.effects.begin(), x.effects.end(), [&](const auto& e) { return stardraft::savedValueOf(v, e) >= 0; }); });
 }
+// The settings of mtl ask for a value, in a condition of a unit effect for example: those of the mission, or those of the mod, which count in each one.
+bool savedMissionAsks(const fs::path& mod, const std::string& map, const stardraft::SavedValues& v) {
+    const stardraft::ModFolderFiles files(shellState().data, mod);
+    const std::string name = map.empty() ? "" : stardraft::campaignPlace(files, stardraft::mod_plugins::missionSettingsName(map));
+    Bytes b;
+    bool own = false;
+    std::string error;
+    return !name.empty() && files.has(name) && files.read(name, b, own, error) && !stardraft::savedMtlValues(v, std::string(b.begin(), b.end())).empty();
+}
+bool savedModAsks(const fs::path& mod, const stardraft::SavedValues& v) {
+    const stardraft::ModFolderFiles files(shellState().data, mod);
+    Bytes b;
+    bool own = false;
+    std::string error;
+    return files.has("samase\\mtl.ini") && files.read("samase\\mtl.ini", b, own, error) && !stardraft::savedMtlValues(v, std::string(b.begin(), b.end())).empty();
+}
+// Something other than a trigger needs the values in this mission: its map must start their script.
+bool savedAlways(const fs::path& mod, const std::string& map, const stardraft::SavedValues& v) { return savedChoiceSets(mod, map, v) || savedMissionAsks(mod, map, v) || savedModAsks(mod, v); }
 // A map's triggers as they must be for the values: 0 they are, 1 `to` (and its strings), -1 `error`.
-int savedTriggersFresh(const ClassicTriggers& now, StringTable& strings, const stardraft::SavedValues& v, const std::vector<int>& humans, bool choice, ClassicTriggers& to, std::string& error) {
+int savedTriggersFresh(const ClassicTriggers& now, StringTable& strings, const stardraft::SavedValues& v, const std::vector<int>& humans, bool always, ClassicTriggers& to, std::string& error) {
     const ClassicTriggers rows = classicCollapseBatches(now, strings);
     ClassicTriggers out;
-    if (!stardraft::savedExpand(rows, v, humans, choice || stardraft::savedStarts(rows, v), out, error)) return -1;
+    if (!stardraft::savedExpand(rows, v, humans, always || stardraft::savedStarts(rows, v), out, error)) return -1;
     if (out.triggers == rows.triggers) return 0;
     if (!classicCanExpand(out)) return error = "A long trigger needs a switch that no trigger uses.", -1;
     return to = classicExpandBatches(out, strings), 1;
@@ -73,7 +91,7 @@ bool savedMapExpand(const ClassicTriggers& in, const Editor& ed, ClassicTriggers
     if (!v) return out = in, true;
     Chk slots;  // (as the save writes them)
     slots.set("OWNR", ed.gameSlots());
-    return stardraft::savedExpand(in, *v, stardraft::savedHumans(slots), stardraft::savedStarts(ed.classicTriggers(), *v) || savedChoiceSets(tabMod(), savedMissionName(ed.path()), *v), out, error);
+    return stardraft::savedExpand(in, *v, stardraft::savedHumans(slots), stardraft::savedStarts(ed.classicTriggers(), *v) || savedAlways(tabMod(), savedMissionName(ed.path()), *v), out, error);
 }
 // Before a mission is saved: the start of the script is for the players that a person plays now, and rows of a text or of another map get their parts.
 void savedMapFresh(Editor& ed) {
@@ -84,7 +102,7 @@ void savedMapFresh(Editor& ed) {
     StringTable strings = ed.strings();
     ClassicTriggers to;
     std::string error;
-    const int r = savedTriggersFresh(ed.classicTriggers(), strings, *v, stardraft::savedHumans(slots), savedChoiceSets(tabMod(), savedMissionName(ed.path()), *v), to, error);
+    const int r = savedTriggersFresh(ed.classicTriggers(), strings, *v, stardraft::savedHumans(slots), savedAlways(tabMod(), savedMissionName(ed.path()), *v), to, error);
     if (r > 0) ed.setClassicTriggers(to, &strings);
     if (r < 0) shellErrorBox(trMessage(error), tr(L"The saved values do not work in this map"));
 }
@@ -98,6 +116,18 @@ std::wstring savedClashText(const std::vector<ClassicTrigger>& t, const stardraf
 std::wstring savedMapClashes() {
     const auto* v = mapSavedValues();
     return v ? savedClashText(savedMapCollapse(shellState().ed->classicTriggers()).triggers, *v) : std::wstring();
+}
+// Why the values cannot work in the open map, for Check map (empty: they do, or the next save puts in what they need).
+std::wstring savedMapProblem() {
+    const auto* v = mapSavedValues();
+    if (!v) return {};
+    const Editor& ed = *shellState().ed;
+    Chk slots;
+    slots.set("OWNR", ed.gameSlots());
+    StringTable strings = ed.strings();
+    ClassicTriggers to;
+    std::string error;
+    return savedTriggersFresh(ed.classicTriggers(), strings, *v, stardraft::savedHumans(slots), savedAlways(tabMod(), savedMissionName(ed.path()), *v), to, error) < 0 ? trMessage(error) : std::wstring();
 }
 
 // --- The rows -----------------------------------------------------------------------------------------------------------

@@ -1887,6 +1887,8 @@ void commandSdl(int id) {
         // A trigger that uses the count of a saved value for something else (SCR-329).
         if (const std::wstring clash = gState.ed && gState.ed->isOpen() ? savedMapClashes() : std::wstring(); problems.empty() && !clash.empty())
             return shellErrorBox(tr(L"These triggers use the death counts of saved values:") + std::wstring(L"\r\n") + clash, shellTr(L"Check map"));
+        if (const std::wstring why = gState.ed && gState.ed->isOpen() ? savedMapProblem() : std::wstring(); problems.empty() && !why.empty())
+            return shellErrorBox(tr(L"The saved values do not work in this map:") + std::wstring(L"\r\n") + why, shellTr(L"Check map"));
         // Disabled sprites that are units: the game can stop at the start (OBJ-118).
         if (const std::vector<int> stops = gState.ed && gState.ed->isOpen() ? spritesThatStopGame(*gState.ed) : std::vector<int>{}; problems.empty() && !stops.empty() && gRoot) {
             std::map<uint16_t, int> types;
