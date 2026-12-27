@@ -1228,7 +1228,14 @@ CASES += [
     ("mod-campaign-remove", LISTMOD + ["--click", "250,306", "--click", "183,1080", "--wait", "1500", "--wait", "500"], "data"),
     ("mod-campaign-again", LISTMOD + ["--click", "250,306", "--click", "183,1080", "--wait", "1500", "--wait", "500", "--click", "87,1080", "--wait", "1500", "--wait", "500"], "data"),
     ("mod-campaign-add", LISTMOD + ["--click", "456,123", "--type", "MY FIRST MISSION", "--key", "Enter"] + LONG + ["--click", "585,157"] + LONG, "data"),
+    # All numbers are in use after Add mission list: the list of missions to replace, and a new one in place of the third.
+    ("mod-campaign-instead-list", STORY + ["--click", "130,1080"] + LONG + ["--popclick", "456,123"], "data"),
+    ("mod-campaign-instead", STORY + ["--click", "130,1080"] + LONG + ["--click", "456,123:Pick2", "--type", "MY FIRST MISSION", "--key", "Enter"] + LONG, "data"),
     ("mod-campaign-own", STORY + ["--click", "130,1080"] + LONG, "data"),
+    # The language of the stories and maps (SCR-243, SCR-247): the list, a Korean page of a mod that has an English story, then All languages.
+    ("mod-campaign-language", STORY + ["--click", "250,175", "--popclick", "1604,160"], "data"),
+    ("mod-campaign-language-edit", STORY + ["--click", "250,175"] + LONG + ["--click", "1500,700", "--key", "Ctrl+A", "--type", "Mine", "--click", "1604,160:Pick8"] + LONG +
+     ["--click", "1500,700", "--key", "Ctrl+A", "--type", "\ub0b4 \uac83", "--click", "700,1000"] + LONG + ["--click", "1604,160:Pick0"] + LONG, "data"),
     ("mod-campaign-menu", LISTMOD + ["--rclick", "250,306"], "data"),
     ("mod-new", ["--pick", "{newdir}", "--command", "mod.new"], "data"),
     ("mod-scripts", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--click", "605,487", "--type", "7", "--key", "Tab", "--type", "9", "--key", "Enter"], "data"),
@@ -5522,6 +5529,14 @@ def check_campaign_list(output):
     return None if last and last[-1] == want else f"campaign list {last[-1:]}, not {want}"
 
 
+def check_campaign_languages(output):
+    """The name of the mission by the language of the list, when it changes: a Korean text, and the one for all languages back (SCR-243, SCR-247)."""
+    seen = [m for m in re.findall(r'state: campaign: .*? texts of the mod(; language \w+)?; selected "([^"]*)"', output)]
+    got = [m for i, m in enumerate(seen) if not i or m != seen[i - 1]][-4:]
+    want = [("", "WASTELAND"), ("; language koKR", "Mine"), ("; language koKR", "\ub0b4 \uac83"), ("", "Mine")]
+    return None if got == want else f"the missions by language: {got}"
+
+
 def check_script_text(part, steps=""):
     """The IScript tab's text at the last state (SCR-95 to SCR-97)."""
     def check(output):
@@ -7345,8 +7360,9 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "mod-choices-list": check_rows(r'"Easy" 5 .*0 to undo'), "mod-choices-place": check_rows(r'"Easy" 5 .*0 to undo'),
           "mod-available": check_rows(r'availability\.ini: Players 1-2 1 \|\| upgrade5 = 0,1; .*2 to undo, 0 to redo'),
           "mod-campaign-drag": check_list(r'own list of 4.*list line 3 .*selected "DUNES OF SHAKURAS"'),
-          "mod-campaign-remove": check_list(r'own list of 3'), "mod-campaign-again": check_list(r'own list of 4.*list line \d+ race 2; selected "ESCAPE FROM AIUR"'),
+          "mod-campaign-remove": check_list(r'own list of 3'), "mod-campaign-again": check_list(r'own list of 4.*list line \d+ race 1; selected "ESCAPE FROM AIUR"'),
           "mod-campaign-add": check_list(r'1 maps and 1 texts of the mod; own list of 5.*selected "MY FIRST MISSION" .*\(mod\), 1 pages .*map picture 512 x 512'),
+          "mod-campaign-instead": check_list(r'1 maps and 1 texts of the mod; own list of 79; list line \d+ race 1; selected "MY FIRST MISSION"'),
           "mod-campaign-own": check_list(r'own list of \d+; list line 2 race 1; selected "BOOT CAMP"'),
           "mod-campaign-menu": lambda o: None if re.search(r"^menu: Remove from list", o, re.M) else "no menu",
           "mod-campaign-map": check_list(r'selected "WASTELAND" .*map picture \d\d\d x \d\d\d'),
@@ -7540,6 +7556,8 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "mod-story-menu": check_story(r"HD, page 2 of 5: VIDEO=interstitials\\TR1010\.webm ", "Moved the page"),
           "mod-story-move": check_story(r"HD, page 5 of 5: VIDEO=interstitials\\TR1010\.webm ", "Moved the page"),
           "mod-story-pages": check_story(r"HD, page 2 of 4: VIDEO=interstitials\\TR1030\.webm ", "Restored the previous version"),
+          "mod-campaign-language": check_list(r'texts of the mod; selected "WASTELAND"'),
+          "mod-campaign-language-edit": check_campaign_languages,
           "mod-campaign": check_mod_campaign(0, 0, "REVOLUTION"), "mod-campaign-replace": check_mod_campaign(1, 1, "MY MISSION", "Replaced the map of WASTELAND"),
           "mod-campaign-refused": check_mod_campaign(0, 0, "WASTELAND", "Could not change the story text: A line cannot start with </"),
           "mod-campaign-reset": check_mod_campaign(0, 0, "WASTELAND", "Reset the story text"),

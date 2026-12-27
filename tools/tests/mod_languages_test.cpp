@@ -109,8 +109,6 @@ static void wholeFiles(const fs::path& scratch, const GameData& game) {
     const std::string ko = languageFile("koKR", kStory), en = languageFile("enUS", kStory), ru = languageFile("ruRU", kStory);
     check(!languageWrite(m.files, {{kStory, bytes(kKorean)}}, "koKR", err) && m.all().empty() && err.find("all languages") != std::string::npos, "refused with no plain file", err);
     m.put(en, "en");
-    const auto was = m.all();
-    check(!languageWrite(m.files, {{kStory, bytes("x")}}, "koKR", err) && !languageWrite(m.files, {{kStory, bytes("x")}}, "enUS", err) && m.all() == was, "refused with only an English one");
     check(languageWrite(m.files, {{kStory, bytes("en2")}}, kAllLanguages, err) && m.get(en) == "en2" && m.get(kStory) == "(none)", "all languages: the English file, as before", err);
     m.put(kStory, "plain");
     check(languageWrite(m.files, {{kStory, bytes(kKorean)}}, "koKR", err) && languageWrite(m.files, {{kStory, bytes("plain")}}, "ruRU", err) && m.get(ko) == kKorean && m.get(kStory) == "plain" && m.get(en) == "en2", "one language", err);
@@ -146,6 +144,23 @@ static void campaign(const fs::path& scratch, const GameData& game) {
         const auto all = campaignStories(game, p.files, kStory, kAllLanguages).at(0), zh = campaignStories(game, p.files, kStory, "zhCN").at(0);
         check(all.old && !campaignStoryBack(p.files, all, err) && p.all() == before, "the plain one stays while Chinese has its own", err);
         check(zh.old && campaignStoryBack(p.files, zh, err) && p.all().size() == 1 && campaignStoryBack(p.files, campaignStories(game, p.files, kStory, kAllLanguages).at(0), err) && p.all().empty(), "the Chinese one goes, then the plain one", err);
+    }
+    {
+        // A mod with an English story and map only: another language's version makes the plain file of the English one, so the others keep it.
+        const Mod p(scratch / "english only", game);
+        p.put(languageFile("enUS", kStory), page);
+        const auto before = p.all();
+        check(campaignSetPage(game, p.files, kStory, 0, kKorean, err, "koKR") && p.get(kStory) == page && p.get(languageFile("enUS", kStory)) == page && p.all().size() == 3, "the English story is the plain one too", err);
+        const auto ko = campaignStories(game, p.files, kStory, "koKR").at(0);
+        check(ko.own && ko.old && storyPages(ko.bytes).at(0) == kKorean && campaignStoryBack(p.files, ko, err) && p.all() == before, "and back to the English one alone", err);
+        check(languageWrite(p.files, {{kStory, bytes("en")}}, "enUS", err) && p.get(kStory) == page && p.get(languageFile("enUS", kStory)) == "en", "English as a language of its own", err);
+        p.put(languageFile("enUS", kMap), "english map");
+        const Bytes size{'D', 'I', 'M', ' ', 4, 0, 0, 0, 64, 0, 64, 0};
+        std::ofstream(scratch / "b.chk", std::ios::binary).write(reinterpret_cast<const char*>(size.data()), std::streamsize(size.size()));
+        int in = 0, out = 0;
+        check(campaignReplaceMap(p.files, kMap, scratch / "b.chk", in, out, err, "koKR") && p.get(kMap) == "english map" && p.files.has(languageFile("koKR", kMap)), "a map too", err);
+        const auto l = campaignMissions(game, p.files, nullptr, "koKR"), de = campaignMissions(game, p.files, nullptr, "deDE");
+        check(l[1].modMap && l[1].ownMap && de[1].modMap && !de[1].ownMap, "whose map it is");
     }
     const auto missions = campaignMissions(game, m.files, nullptr, "zhCN");
     check(missions.size() > 1 && missions[1].modTexts && missions[1].pages == std::vector<std::string>{kChinese}, "the list of missions");

@@ -19,11 +19,19 @@ struct ModRowsState {
     };
     fs::path folder;
     std::string map, stamp, name, problem;  // the mission's map, the mod's files when it was read, and the file's name in the mod
-    int rev = -1;
+    int rev = -1, changes = 0;  // (changes: one more each time when `list` is another one)
     bool there = false;
     Bytes file;
     stardraft::MissionChoices list;
     std::map<std::string, History> histories;  // of each file that changed, by the mod's folder and the name
+    // The file that a pop-out is about: its value goes nowhere when another file, or other rows, show after it.
+    struct About {
+        fs::path folder;
+        std::string map;
+        int changes = 0;
+        bool operator==(const About&) const = default;
+    };
+    About about() const { return {folder, map, changes}; }
     History& history() { return histories[narrow(folder.wstring()) + "|" + modFileLower(name)]; }
 };
 ModRowsState gModChoices(ModRowsState::Format::Choices), gModAvailable(ModRowsState::Format::Availability);
@@ -33,6 +41,8 @@ void modCampaignChanged(const std::string& name);
 
 void modRowsRead(ModRowsState& s, const fs::path& folder, const std::string& map, const std::string& stamp, int rev) {
     if (s.folder == folder && s.map == map && s.stamp == stamp && s.rev == rev) return;
+    const bool other = s.folder != folder || s.map != map, was = s.there;
+    const Bytes before = std::move(s.file);
     s.folder = folder, s.map = map, s.stamp = stamp, s.rev = rev;
     const stardraft::ModFolderFiles files(shellState().data, folder);
     const auto format = s.list.format();
@@ -42,6 +52,7 @@ void modRowsRead(ModRowsState& s, const fs::path& folder, const std::string& map
     bool mod = false;
     std::string error;
     if (s.there && (!files.read(s.name, s.file, mod, error) || !s.list.read(s.file, error))) s.problem = error.empty() ? "The file cannot be read" : error;
+    if (other || was != s.there || before != s.file) ++s.changes;
     // (another program changed the file: the steps are not about this one)
     auto& h = s.history();
     if (h.steps.empty() || h.steps[h.at].there != s.there || h.steps[h.at].file != s.file) h.steps = {{s.there, s.file, L""}}, h.at = 0;
@@ -70,7 +81,7 @@ bool modRowsChange(ModRowsState& s, const std::wstring& what, const std::functio
     if (ok && s.there && next.bytes() == s.file) return true;
     const bool done = ok && modRowsFresh(s, files, error) && files.write(s.name, next.bytes(), error);
     if (done) {
-        s.list = std::move(next), s.file = s.list.bytes(), s.there = true;
+        s.list = std::move(next), s.file = s.list.bytes(), s.there = true, ++s.changes;
         auto& h = s.history();
         const auto now = std::chrono::steady_clock::now();
         if (!turned.empty() && turned == h.turned && now - h.when < std::chrono::seconds(1) && h.at > 0 && h.at + 1 == h.steps.size()) h.steps.pop_back(), --h.at;
@@ -119,7 +130,7 @@ bool modRowsUndo(bool redo, size_t steps) {
     std::string error;
     const bool ok = modRowsFresh(s, files, error) && (step.there ? files.write(s.name, step.file, error) : files.reset(s.name, error));
     if (ok) {
-        h.at = to, h.turned.clear(), s.there = step.there, s.file = step.file, s.list = stardraft::MissionChoices(s.list.format());
+        h.at = to, h.turned.clear(), s.there = step.there, s.file = step.file, s.list = stardraft::MissionChoices(s.list.format()), ++s.changes;
         if (s.there) s.list.read(s.file, error);
     }
     modCampaignChanged(s.name);
@@ -157,12 +168,7 @@ bool modChoicesStart() {
     const stardraft::ModFolderFiles files(shellState().data, s.folder);
     std::string error;
     if (!modRowsFresh(s, files, error) || !modChoicesControls(files, error)) return shellErrorBox(widen(error), tr(L"Could not add the choices")), false;
-    // (a file without choices can have comments and other sections: they stay before the new ones)
-    Bytes b = s.file;
-    if (!b.empty() && b.back() != '\n') b.push_back('\r'), b.push_back('\n');
-    const Bytes add = stardraft::MissionChoices::start("Difficulty:", {"Easy", "Normal", "Hard"}, 214, 6);
-    b.insert(b.end(), add.begin(), add.end());
-    return modRowsChange(s, tr(L"Add choices"), [b](stardraft::MissionChoices& c, std::string& e) { return c.read(b, e); });
+    return modRowsChange(s, tr(L"Add choices"), [](stardraft::MissionChoices& c, std::string& e) { return c.addStart("Difficulty:", {"Easy", "Normal", "Hard"}, 214, 6, e); });
 }
 
 // --- The rows ------------------------------------------------------------------------------------------------------------------------
@@ -178,12 +184,13 @@ std::wstring modChoicePlayers(const std::vector<int>& p) {
     }
     return (v.size() == 1 ? tr(L"Player ") : tr(L"Players ")) + t;
 }
-// A text in a pop-out under `at`. False: canceled, or the file changed while it was open.
+// A text in a pop-out under `at`. False: canceled, or the file changed, or another one shows, while it was open.
 bool modChoiceAsk(draw::View& v, draw::Rect at, const std::wstring& title, std::string& text) {
     ValuePopSpec spec;
     spec.type = "Text", spec.title = title, spec.initial = text;
-    const Bytes before = gModRows ? gModRows->file : Bytes();
-    if (!shellEditValue(v, at, spec, text) || (gModRows && gModRows->file != before)) return false;
+    const ModRowsState* rows = gModRows;
+    const ModRowsState::About before = rows ? rows->about() : ModRowsState::About{};
+    if (!shellEditValue(v, at, spec, text) || gModRows != rows || (rows && rows->about() != before)) return false;
     while (!text.empty() && (text.back() == ' ' || text.back() == '\n')) text.pop_back();
     while (!text.empty() && text.front() == ' ') text.erase(0, 1);
     return true;
@@ -264,7 +271,8 @@ public:
     void bind(const fs::path& folder, const std::string& map, const std::string& stamp, int rev) {
         const bool other = s_.folder != folder || s_.map != map;
         modRowsRead(s_, folder, map, stamp, rev);
-        if (other) sel_ = {}, marks_.clear(), scroll_ = 0, focus_ = -1, folded_.clear(), drag_.cancel(*this), dropAt_ = {};
+        if (other) sel_ = {}, marks_.clear(), scroll_ = 0, focus_ = -1, folded_.clear();
+        dragKeep();
     }
 
     void paint(draw::Canvas& c) override {
@@ -272,7 +280,7 @@ public:
         hits_.clear(), chips_.clear(), lines_.clear();
         c.fill({0, 0, width(), height()}, kBg);
         const auto& all = s_.list.choices();
-        keepSelection();
+        dragKeep(), keepSelection();
         const int right = width() - scale(stardraft::kit::kScrollBarW) - scale(4);
         int y = -scroll_;
         if (!s_.problem.empty()) {
@@ -296,6 +304,7 @@ public:
 
     bool mouse(const draw::MouseEvent& e) override {
         mouse_ = e.pt;
+        dragKeep();
         switch (e.kind) {
         case draw::MouseKind::Wheel:
             if (e.horizontal) return false;
@@ -446,6 +455,7 @@ private:
     std::vector<Chip> chips_;
     std::vector<Line> lines_;
     Ref sel_, dropAt_, drop_;       // drop_: the place in the file for dropAt_ (card -1: none)
+    int changes_ = -1;  // (of the state, when the drag was looked at last)
     std::set<int> marks_;           // several rows of the selected card (else the selected one)
     int anchor_ = -1, focus_ = -1;  // the row that Shift+click reaches from; the chip that Tab is on
     std::set<int> folded_;
@@ -460,6 +470,11 @@ private:
     bool choices() const { return s_.list.format() == Rows::Format::Choices; }
     bool any() const { return std::any_of(s_.list.choices().begin(), s_.list.choices().end(), [](const auto& c) { return c.choice != 0; }); }
     int rowCount(int card) const { return card >= 0 && card < int(s_.list.choices().size()) ? int(s_.list.choices()[size_t(card)].effects.size()) : 0; }
+    // A drag is of the rows that were pressed: it ends when others are there (Delete or Undo with the button down, or another program's change).
+    void dragKeep() {
+        if (std::exchange(changes_, s_.changes) != s_.changes && drag_.armed()) drag_.cancel(*this), dropAt_ = {}, markPress_ = false;
+    }
+    bool isRow(Ref r) const { return isCard(r.card) && r.row >= 0 && r.row < rowCount(r.card); }
     bool isCard(int card) const { return card >= 0 && card < int(s_.list.choices().size()) && (!choices() || s_.list.choices()[size_t(card)].choice); }
     void keepSelection() {
         if (!isCard(sel_.card)) return sel_ = {}, marks_.clear();
@@ -497,7 +512,7 @@ private:
     }
     // Which players. False: canceled, or none.
     bool askPlayers(draw::Rect at, bool one, std::vector<int>& players) {
-        const Bytes before = s_.file;
+        const auto before = s_.about();
         std::set<std::string> on;
         for (const int p : players) on.insert(std::to_string(p));
         if (one) {
@@ -507,7 +522,7 @@ private:
         } else if (!modSettingPickMore(*this, at, tr(L"Players"), playerItems(), on)) {
             return false;
         }
-        if (on.empty() || s_.file != before) return false;
+        if (on.empty() || s_.about() != before) return false;
         players.clear();
         for (const std::string& p : on) players.push_back(std::atoi(p.c_str()));
         return std::sort(players.begin(), players.end()), true;
@@ -516,24 +531,29 @@ private:
         const Effect e = s_.list.choices()[size_t(card)].effects[size_t(row)];
         std::vector<Part> out;
         const auto put = [this, card, row](const Effect& to) { change(tr(L"Change value"), [&](Rows& c, std::string& err) { return c.setEffect(size_t(card), size_t(row), to, err); }); };
-        const auto turn = [this, card, row](const Effect& to, const std::string& what) {
-            sel_ = {card, row}, marks_.clear();
+        // (from the value that the row has now: several notches can come before the next paint)
+        const auto turn = [this, card, row, kind = e.kind](const std::function<void(Effect&)>& step, const std::string& what) {
+            if (!isRow({card, row})) return;
+            Effect to = s_.list.choices()[size_t(card)].effects[size_t(row)];
+            if (to.kind != kind) return;
+            step(to), sel_ = {card, row}, marks_.clear();
             modRowsChange(s_, tr(L"Change value"), [&](Rows& c, std::string& err) { return c.setEffect(size_t(card), size_t(row), to, err); }, what + std::to_string(card) + "/" + std::to_string(row));
         };
         const auto word = [&](const wchar_t* t) { out.push_back({tr(t), nullptr}); };
         const auto entry = [&](const char* dat, const wchar_t* prompt) {
             out.push_back({argName(dat, e.id), [this, e, put, dat, prompt](draw::Rect r) {
                 std::string to;
-                const Bytes before = s_.file;
-                if (!modSettingPick(*this, r, tr(prompt), numberedItems(entryItems(dat)), std::to_string(e.id), to) || s_.file != before) return;
+                const auto before = s_.about();
+                if (!modSettingPick(*this, r, tr(prompt), numberedItems(entryItems(dat)), std::to_string(e.id), to) || s_.about() != before) return;
                 Effect n = e;
                 n.id = std::atoi(to.c_str()), put(n);
-            }, modSettingPicture(dat, e.id), false, [e, turn, dat](int by) {
-                const auto items = entryItems(dat);
-                const auto now = std::find_if(items.begin(), items.end(), [&](const ListPickItem& i) { return i.value == std::to_string(e.id); });
-                const int at = std::clamp(int(now - items.begin()) - by, 0, int(items.size()) - 1);  // (up: the one before)
-                Effect n = e;
-                if (now != items.end()) n.id = std::atoi(items[size_t(at)].value.c_str()), turn(n, "id");
+            }, modSettingPicture(dat, e.id), false, [turn, dat](int by) {
+                turn([&](Effect& n) {
+                    const auto items = entryItems(dat);
+                    const auto now = std::find_if(items.begin(), items.end(), [&](const ListPickItem& i) { return i.value == std::to_string(n.id); });
+                    const int at = std::clamp(int(now - items.begin()) - by, 0, int(items.size()) - 1);  // (up: the one before)
+                    if (now != items.end()) n.id = std::atoi(items[size_t(at)].value.c_str());
+                }, "id");
             }});
         };
         const auto number = [&](int Effect::*field, const wchar_t* title, int most) {
@@ -541,26 +561,24 @@ private:
                 ValuePopSpec spec;
                 spec.type = "Number", spec.title = tr(title), spec.initial = std::to_string(e.*field), spec.min = 0, spec.max = most, spec.constantOnly = true;
                 std::string t;
-                const Bytes before = s_.file;
-                if (!shellEditValue(*this, r, spec, t) || s_.file != before) return;
+                const auto before = s_.about();
+                if (!shellEditValue(*this, r, spec, t) || s_.about() != before) return;
                 if (t.empty() || t.size() > 6 || t.find_first_not_of("0123456789") != std::string::npos || std::atoi(t.c_str()) > most) return setMessage(tr(L"Type a number from 0 to ") + std::to_wstring(most));
                 Effect n = e;
                 n.*field = std::atoi(t.c_str()), put(n);
             }, {}, false, [e, turn, field, most](int by) {
-                Effect n = e;
-                n.*field = std::clamp(e.*field + by, 0, most), turn(n, "number" + std::to_string(&(n.*field) - &n.id));
+                turn([&](Effect& n) { n.*field = std::clamp(n.*field + by, 0, most); }, "number" + std::to_string(&(e.*field) - &e.id));
             }});
         };
         const auto either = [&](int Effect::*field, const wchar_t* yes, const wchar_t* no) {
             out.push_back({tr(e.*field ? yes : no), [this, e, put, field, yes, no](draw::Rect r) {
                 std::string to;
-                const Bytes before = s_.file;
-                if (!modSettingPick(*this, r, tr(L"Value"), {{tr(yes), L"", "1"}, {tr(no), L"", "0"}}, e.*field ? "1" : "0", to) || s_.file != before) return;
+                const auto before = s_.about();
+                if (!modSettingPick(*this, r, tr(L"Value"), {{tr(yes), L"", "1"}, {tr(no), L"", "0"}}, e.*field ? "1" : "0", to) || s_.about() != before) return;
                 Effect n = e;
                 n.*field = to == "1", put(n);
             }, {}, false, [e, turn, field](int by) {
-                Effect n = e;
-                n.*field = by > 0, turn(n, "either" + std::to_string(&(n.*field) - &n.id));
+                turn([&](Effect& n) { n.*field = by > 0; }, "either" + std::to_string(&(e.*field) - &e.id));
             }});
         };
         const auto players = [&] {
@@ -570,9 +588,8 @@ private:
                 Effect n = e;
                 if (askPlayers(r, e.kind == K::Deaths || e.kind == K::Spawn, n.players)) put(n);
             }});
-            if (e.players.size() == 1) out.back().step = [e, turn](int by) {
-                Effect n = e;
-                n.players[0] = std::clamp(n.players[0] - by, 1, 12), turn(n, "player");
+            if (e.players.size() == 1) out.back().step = [turn](int by) {
+                turn([&](Effect& n) { if (n.players.size() == 1) n.players[0] = std::clamp(n.players[0] - by, 1, 12); }, "player");
             };
         };
         switch (e.kind) {
@@ -624,9 +641,10 @@ private:
     static const char* datOf(const Effect& e) { return e.kind == K::Upgrade ? "upgrades" : e.kind == K::Tech ? "techdata" : e.kind == K::Other ? nullptr : "units"; }
     void pickPlace(Ref ref) {
         const stardraft::CampaignMission* m = modCampaignSelected();
+        if (!isRow(ref)) return;
         const Effect was = s_.list.choices()[size_t(ref.card)].effects[size_t(ref.row)];
-        const Bytes before = s_.file;
-        if (!m) return;
+        const auto before = s_.about();
+        if (!m || m->map != s_.map) return;
         auto v = std::make_unique<ModPlacePick>(*m, was.x, was.y);
         const draw::Point o = origin(), size{ModPlacePick::side(), ModPlacePick::side() + scale(22)};
         const draw::Point at{o.x + mouse_.x, o.y + mouse_.y + scale(12)};
@@ -634,7 +652,7 @@ private:
         gModTilePick = v.get();
         shellRunPopout(*v, at.x, at.y, size.x, size.y, v.get(), nullptr);
         gModTilePick = nullptr;
-        if (!v->picked() || s_.file != before) return;
+        if (!v->picked() || s_.about() != before) return;
         Effect n = was;
         n.x = v->x(), n.y = v->y();
         change(tr(L"Change value"), [&](Rows& c, std::string& err) { return c.setEffect(size_t(ref.card), size_t(ref.row), n, err); });
@@ -779,7 +797,7 @@ private:
     }
     void drop() {
         const Ref to = std::exchange(dropAt_, {});
-        if (to.card < 0) return;
+        if (to.card < 0 || !(sel_.row < 0 ? isCard(sel_.card) : isRow(sel_) && isCard(to.card) && to.row <= rowCount(to.card))) return;
         if (sel_.row < 0) {  // (before that card: the last one before it, when it comes from above)
             const auto& all = s_.list.choices();
             const int control = all[size_t(sel_.card)].control;
@@ -818,6 +836,7 @@ private:
         if (at >= 0 && at <= rowCount(sel_.card)) moveRows(rows, sel_.card, at);
     }
     void editCard(int k, draw::Rect r) {
+        if (!isCard(k)) return;
         const auto was = s_.list.choices()[size_t(k)];
         if (choices()) {
             std::string t = was.name;
@@ -849,14 +868,15 @@ private:
     }
     // The list of what a row can be, with a search; the new one goes after the selected row of this card, else at the end.
     void addRowTo(int card, draw::Rect r) {
+        if (!isCard(card)) return;
         Effect e;
         std::string to;
-        const Bytes before = s_.file;
+        const auto before = s_.about();
         if (choices()) {
             std::vector<ListPickItem> items;
             const auto item = [&](const wchar_t* name, const char* dat, int icon) { items.push_back({tr(name), L"", std::to_string(items.size()), dat, icon}); };
             item(L"Create unit", "units", 0), item(L"Set upgrade level", "upgrades", 7), item(L"Set technology", "techdata", 0), item(L"Set unit availability", "units", 7), item(L"Set deaths", "units", 214);
-            if (!modSettingPick(*this, r, tr(L"Search actions"), items, "", to) || s_.file != before) return;
+            if (!modSettingPick(*this, r, tr(L"Search actions"), items, "", to) || s_.about() != before) return;
             static const K kKinds[] = {K::Spawn, K::Upgrade, K::Tech, K::Unit, K::Deaths};
             e.kind = kKinds[size_t(std::clamp(std::atoi(to.c_str()), 0, 4))], e.players = {1};
             if (e.kind == K::Upgrade || e.kind == K::Tech) e.most = 1;
@@ -866,7 +886,7 @@ private:
             std::vector<ListPickItem> items;
             for (const auto& [dat, section, key] : {std::tuple{"upgrades", L"Upgrades", "u"}, std::tuple{"techdata", L"Technologies", "t"}})
                 for (ListPickItem it : numberedItems(entryItems(dat))) it.section = section, it.value = key + it.value, items.push_back(std::move(it));
-            if (!modSettingPick(*this, r, tr(L"Search upgrades and technologies"), items, "", to) || to.empty() || s_.file != before) return;
+            if (!modSettingPick(*this, r, tr(L"Search upgrades and technologies"), items, "", to) || to.empty() || s_.about() != before) return;
             e.kind = to[0] == 'u' ? K::Upgrade : K::Tech, e.id = std::atoi(to.c_str() + 1), e.most = 1;
         }
         insert(card, {Rows::lineOf(e, s_.list.format())}, tr(L"Add action"));

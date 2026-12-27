@@ -56,6 +56,8 @@ std::optional<Bytes> ownBytes(const ModFolderFiles& files, const std::string& na
     return b;
 }
 // All files, or none: what is written already goes back.
+}  // namespace
+
 bool putTogether(const ModFolderFiles& files, const std::vector<LanguageChange>& changes, bool keepOld, std::string& error) {
     std::vector<LanguageChange> was;
     for (const LanguageChange& c : changes) {
@@ -72,6 +74,9 @@ bool putTogether(const ModFolderFiles& files, const std::vector<LanguageChange>&
     }
     return true;
 }
+
+namespace {
+
 bool plainThere(const ModFolderFiles& files, const std::string& name, std::string& error) {
     return files.has(name) || (error = "First set this file for all languages: " + name, false);
 }
@@ -213,7 +218,15 @@ bool languageChanges(const ModFolderFiles& files, const std::vector<LanguageChan
     for (const LanguageChange& c : changes) {
         const std::string to = languageTarget(files, c.name, language);
         if (!c.bytes && !files.has(to)) continue;
-        if (oneLanguage(language) && !plainThere(files, c.name, error)) return false;
+        // (the mod has the English file only, which all players get: it is the plain one too from now on, so that the others keep it)
+        if (const std::string english = languageFile(kEnglish, c.name); oneLanguage(language) && c.bytes && !files.has(c.name) && files.has(english)) {
+            bool ok = true;
+            auto now = ownBytes(files, english, ok, error);
+            if (!ok) return false;
+            all.push_back({c.name, std::move(now)});
+        } else if (oneLanguage(language) && !plainThere(files, c.name, error)) {
+            return false;
+        }
         all.push_back({to, c.bytes});
         if (oneLanguage(language)) keep(files, to, nullptr);  // (the user's own now)
         if (language != kAllLanguages) continue;

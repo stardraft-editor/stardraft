@@ -28,7 +28,7 @@ struct ModStoryVideo {  // a video that plays: a worker reads the pictures that 
 };
 struct ModStoryState {
     struct Job {
-        std::string key, value, had;
+        std::string key, value, had, language;
         bool video = false, sd = false, large = false;
     };
     fs::path folder;
@@ -89,7 +89,7 @@ void modStoryWork() {
             const stardraft::ModFolderFiles files(*data, folder);
             stardraft::StoryFile f;
             std::string error;
-            if (stardraft::storyFile(*data, files, job.value, job.sd, f)) {
+            if (stardraft::storyFile(*data, files, job.value, job.sd, f, job.language)) {
                 std::error_code ec;
                 from = (f.mod ? "mod:" + std::to_string(static_cast<long long>(fs::last_write_time(files.file(f.name), ec).time_since_epoch().count())) + ":" : "game:") + f.name;
                 Bytes b;
@@ -139,10 +139,11 @@ void modStoryWork() {
         });
     });
 }
+std::string modStoryKey(const std::string& value, bool sd) { return (sd ? "SD " : "HD ") + gModCampaign.language + " " + modFileLower(value); }
 ModStoryArt& modStoryArt(const std::string& value, bool video, bool sd, bool large) {
     ModStoryState& s = gModStory;
     if (s.folder != gModCampaign.folder) s.art.clear(), s.jobs.clear(), s.video.clear(), s.play ? s.play->stop() : void(), s.play.reset(), s.folder = gModCampaign.folder;
-    const std::string key = (sd ? "SD " : "HD ") + modFileLower(value);
+    const std::string key = modStoryKey(value, sd);
     ModStoryArt& a = s.art[key];
     const bool more = large && !a.missing && a.large.width() == 0;
     if (more && a.asked)  // (it waits for its turn as a small one: it goes first now)
@@ -154,7 +155,7 @@ ModStoryArt& modStoryArt(const std::string& value, bool video, bool sd, bool lar
             }
     if (a.asked || value.empty() || (a.rev == modStoryRev() && !more)) return a;
     a.asked = true;
-    s.jobs.insert(large ? s.jobs.begin() : s.jobs.end(), {key, value, more ? std::string() : a.from, video, sd, large || a.large.width() > 0});
+    s.jobs.insert(large ? s.jobs.begin() : s.jobs.end(), {key, value, more ? std::string() : a.from, gModCampaign.language, video, sd, large || a.large.width() > 0});
     return modStoryWork(), a;
 }
 // Another mission shows: the pictures of the one before it, which were not read yet, do not come first.
@@ -164,7 +165,7 @@ void modStoryDropJobs() {
 }
 // The large pictures of the pages that do not show any more (a few MB each).
 void modStoryDropLarge(const std::string& value, bool sd) {
-    const std::string key = (sd ? "SD " : "HD ") + modFileLower(value);
+    const std::string key = modStoryKey(value, sd);
     for (auto& [k, a] : gModStory.art)
         if (k != key && !a.asked) a.large = draw::Bitmap();
 }
@@ -398,8 +399,8 @@ public:
                 now = stories_, error.clear();
             }
             if (now.size() > 1 && !which_) {  // (the page of the text for SD that has the same words changes too)
-                ok = stardraft::campaignSetPage(data, files, texts_, size_t(page_), text, error);
-                if (ok) now = stardraft::campaignStories(data, files, texts_);
+                ok = stardraft::campaignSetPage(data, files, texts_, size_t(page_), text, error, lang_);
+                if (ok) now = stardraft::campaignStories(data, files, texts_, lang_);
             } else {
                 Story s = story_;
                 ok = s.setText(size_t(page_), text, error) && stardraft::campaignSetStory(files, now[size_t(which_)], s.bytes(), error);
@@ -456,7 +457,8 @@ public:
         const int right = width(), h = scale(28);
         // Whose text it is, and what applies to all of it.
         const bool mod = stories_[size_t(which_)].mod;
-        const std::wstring about = !gModStory.adding.empty() ? gModStory.adding : mod ? tr(L"Mod file") : tr(L"Game file");
+        const bool own = std::any_of(stories_.begin(), stories_.end(), [](const auto& s) { return s.own; });
+        const std::wstring about = !gModStory.adding.empty() ? gModStory.adding : !mod ? tr(L"Game file") : lang_.empty() || stories_[size_t(which_)].own ? tr(L"Mod file") : tr(L"All languages");
         c.text({0, 0, right, h}, about, mod && gModStory.adding.empty() ? kGood : kDim, draw::kMiddle);
         int bx = right;
         const auto button = [&](const std::wstring& text, std::function<void()> click, const std::wstring& tip) {
@@ -465,7 +467,7 @@ public:
             hits_.push_back({r, [click = std::move(click)](draw::Rect) { click(); }, tip});
             bx = r.left - scale(8);
         };
-        if (m->modTexts) button(tr(L"Reset text"), [this] { reset(); }, tr(L"Reset to the game text"));
+        if (lang_.empty() ? m->modTexts : own) button(tr(L"Reset text"), [this] { reset(); }, lang_.empty() ? tr(L"Reset to the game text") : tr(L"Use the text for all languages"));
         if (stories_[size_t(which_)].old) button(tr(L"Previous version"), [this] { back(); }, tr(L"Restore the file before the last change"));
         for (int k = 1; stories_.size() > 1 && k >= 0; --k) {
             const std::wstring text = k ? L"SD" : L"HD";
@@ -590,6 +592,7 @@ private:
     std::vector<stardraft::CampaignStory> stories_;  // the mission's: for HD, then for SD
     std::string texts_;
     fs::path of_;
+    std::string lang_;  // (the stories are for its players)
     int which_ = 0, page_ = 0;
     std::string shown_;  // the text in the field, as the file has it
     bool typed_ = false, committing_ = false, dragging_ = false, videoTick_ = false;
@@ -605,11 +608,11 @@ private:
     // The mission that is selected, as it is now. A text being typed stays, with the files as they were when it began.
     void follow() {
         const stardraft::CampaignMission* m = modCampaignSelected();
-        const bool other = !m || texts_ != m->texts || of_ != gModCampaign.folder;
+        const bool other = !m || texts_ != m->texts || of_ != gModCampaign.folder || lang_ != gModCampaign.language;
         if (other) typed_ = false, page_ = which_ = stripAt_ = 0, reveal_ = true, stop(), modStoryDropJobs();
         if (!m) return stories_.clear(), texts_.clear(), void(story_ = Story());
         if (typed_ || pending_) return;
-        texts_ = m->texts, of_ = gModCampaign.folder, stories_ = m->stories;
+        texts_ = m->texts, of_ = gModCampaign.folder, lang_ = gModCampaign.language, stories_ = m->stories;
         show(other);
     }
     // The shown file, page and text by stories_, which_ and page_, at once: a click or a key can come before the next paint.
@@ -627,7 +630,7 @@ private:
     bool follows(const std::string& typed) {
         const std::string texts = texts_, name = stories_[size_t(which_)].name;
         const fs::path folder = of_;
-        auto now = stardraft::campaignStories(shellState().data, stardraft::ModFolderFiles(shellState().data, of_), texts_);
+        auto now = stardraft::campaignStories(shellState().data, stardraft::ModFolderFiles(shellState().data, of_), texts_, lang_);
         const auto file = std::find_if(now.begin(), now.end(), [&](const auto& s) { return s.name == name; });
         const Story there = file == now.end() ? Story() : Story(file->bytes);
         size_t page = there.find(story_, size_t(page_));
@@ -655,7 +658,7 @@ private:
     std::string videoName() const { return isVideo(story_, size_t(page_)) ? story_.setting(size_t(page_), Part::Picture).name : "VIDEO"; }
     // The files as they are after a change that is not of one page.
     void reread(const std::wstring& done) {
-        auto now = stardraft::campaignStories(shellState().data, stardraft::ModFolderFiles(shellState().data, of_), texts_);
+        auto now = stardraft::campaignStories(shellState().data, stardraft::ModFolderFiles(shellState().data, of_), texts_, lang_);
         which_ = std::clamp(which_, 0, std::max(0, int(now.size()) - 1)), stop();
         if (!now.empty()) return take(std::move(now), done);
         stories_.clear(), show(true), modCampaignChanged(texts_), setMessage(done);
@@ -805,7 +808,7 @@ private:
     void reset() {
         if (!commit()) return;
         std::string error;
-        const bool ok = stardraft::campaignResetTexts(stardraft::ModFolderFiles(shellState().data, of_), texts_, error);
+        const bool ok = stardraft::campaignResetTexts(stardraft::ModFolderFiles(shellState().data, of_), texts_, error, lang_);
         reread(ok ? tr(L"Reset the story text") : tr(L"Could not reset the story text"));
         if (!ok) shellErrorBox(widen(error), tr(L"Could not reset the story text"));
     }
@@ -966,7 +969,7 @@ private:
         const std::string value = gModStory.video;
         const auto play = gModStory.play = std::make_shared<ModStoryVideo>();
         gModStory.decoding = true;
-        gModStory.player = std::async(std::launch::async, [this, value, play, folder = of_, sd = sd(), data = &shellState().data] {
+        gModStory.player = std::async(std::launch::async, [this, value, play, folder = of_, language = lang_, sd = sd(), data = &shellState().data] {
             stardraft::PortraitVideo v;
             std::string error;
             bool some = false;
@@ -974,7 +977,7 @@ private:
                 const stardraft::ModFolderFiles files(*data, folder);
                 stardraft::StoryFile f;
                 Bytes b;
-                if (!stardraft::storyFile(*data, files, value, sd, f)) error = "The file is not there";
+                if (!stardraft::storyFile(*data, files, value, sd, f, language)) error = "The file is not there";
                 else if (modStoryRead(*data, files, f, b, error)) {
                     stardraft::decodeWebm(b, v, error, SIZE_MAX, false, 960, [&](std::vector<uint8_t> picture) {
                         std::unique_lock g(play->lock);
@@ -1204,7 +1207,7 @@ private:
         stardraft::StoryFile f;
         Bytes b;
         std::string error = "The file is not there";
-        if (!stardraft::storyFile(data, files, value, sd(), f) || !modStoryRead(data, files, f, b, error)) return setMessage(tr(L"Could not play the sound. ") + widen(error));
+        if (!stardraft::storyFile(data, files, value, sd(), f, lang_) || !modStoryRead(data, files, f, b, error)) return setMessage(tr(L"Could not play the sound. ") + widen(error));
         modSoundPlay("mod:" + value, b);
     }
 };

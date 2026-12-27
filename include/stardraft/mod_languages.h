@@ -44,6 +44,8 @@ struct LanguageChange {
     std::string name;             // the game's name
     std::optional<Bytes> bytes;   // none: the mod's file goes
 };
+// These files as they are named, all or none.
+bool putTogether(const ModFolderFiles& files, const std::vector<LanguageChange>& changes, bool keepOld, std::string& error);
 // All changes, or none and `error`. For all languages, a language's file that is a copy of the plain one changes too, but not one that a change of the
 // plain file made the same (it stays as it is while StarDraft runs, so Undo leaves it too). For one language, the mod must have the plain files: else
 // players of the other languages would get this one.
