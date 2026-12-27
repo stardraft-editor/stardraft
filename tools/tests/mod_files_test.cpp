@@ -52,6 +52,23 @@ static void folder(const fs::path& dir) {
     check(m.write("rez\\new.txt.bak", bytes("1"), err) && m.write("rez\\new.txt.bak", bytes("2"), err) && !m.hasOld("rez\\new.txt") && m.hasOld("rez\\new.txt.bak"), "versions of the name alone");
 }
 
+static void damaged(const fs::path& dir) {
+    GameData none;
+    std::string err;
+    const ModFolderFiles m(none, dir);
+    Bytes b;
+    bool mod = false;
+    check(!m.has("unit\\\xB0\xA1.lof"), "a name that is no UTF-8 does not throw");
+    check(!m.read("unit\\\xC0\xFF.lof", b, mod, err) && !mod, "and is no file of the mod");
+    // One frame of 0 x 0 in a picture of 65535 x 65535.
+    GameFilePicture p;
+    check(!gameFilePicture(none, "a.grp", {1, 0, 255, 255, 255, 255, 0, 0, 0, 0, 0, 0, 0, 0}, 0, 0, p, err) && p.picture.empty(), "a .grp of 65535 x 65535 is refused");
+    check(!gameFileReads("arr\\images.tbl", bytes("not a table of strings"), err), "a damaged .tbl", err);
+    check(gameFileReads("arr\\images.tbl", {1, 0, 4, 0, 'a', 0}, err), "a .tbl of one string", err);
+    check(!gameFileReads("scripts\\iscript.bin", bytes("not scripts"), err), "a damaged iscript.bin", err);
+    check(gameFileReads("game\\other.bin", bytes("x"), err), "another file is not looked at");
+}
+
 static void overlays() {
     OverlayFile o;
     std::string err;
@@ -112,6 +129,7 @@ int main(int argc, char** argv) {
     if (argc < 2) return std::puts("usage: mod_files_test <new folder> [<StarCraft folder> [all]]"), 2;
     folder(argv[1]);
     overlays();
+    damaged(argv[1]);
     if (argc > 2) {
         GameData game;
         std::string err;

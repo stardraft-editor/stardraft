@@ -62,6 +62,8 @@ bool gameFilePicture(const GameData& game, const std::string& name, const Bytes&
 // A text file, a .tbl (a line for each string, with its number) or a .lo? (a line for each frame), as UTF-8 with \n.
 // Another kind: its bytes as numbers, the first 4 KB.
 std::string gameFileText(const std::string& name, const Bytes& bytes);
+// True when the bytes can be the file `name`: a .tbl or the iscript.bin is read in full. (Any other name: true.)
+bool gameFileReads(const std::string& name, const Bytes& bytes, std::string& error);
 // `picture` as a file of the kind of `was`, a .dds or .png file with that name. False: another kind.
 bool pictureAsFile(const std::string& name, const Bytes& was, const ArtPicture& picture, Bytes& out);
 

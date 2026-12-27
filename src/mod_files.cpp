@@ -11,6 +11,7 @@
 #include "byteio.h"
 #include "stardraft/game_data.h"
 #include "stardraft/hd_assets.h"
+#include "stardraft/iscript.h"
 #include "stardraft/media.h"
 #include "stardraft/sprites.h"
 #include "tbl.h"
@@ -39,6 +40,11 @@ std::vector<std::string> partsOf(const std::string& name) {
         else out.back() += c;
     for (const std::string& p : out)
         if (p.empty() || p[0] == '.' || p.find(':') != std::string::npos) return {};
+    try {  // (a name in a damaged or old .tbl can be no UTF-8: it is no file of the folder)
+        for (const std::string& p : out) (void)fs::path(std::u8string(p.begin(), p.end())).native().size();
+    } catch (const std::exception&) {
+        return {};
+    }
     return out;
 }
 
@@ -261,7 +267,14 @@ std::vector<uint8_t> grpColors(const GameData& game, const std::string& lower) {
 
 }  // namespace
 
-bool gameFilePicture(const GameData& game, const std::string& name, const Bytes& b, int image, int frame, GameFilePicture& out, std::string& error) {
+static bool tooLarge(int w, int h) { return int64_t(w) * h > 8192 * 8192; }  // (a damaged file can say 65535 x 65535)
+static bool readPicture(const GameData& game, const std::string& name, const Bytes& b, int image, int frame, GameFilePicture& out, std::string& error);
+bool gameFilePicture(const GameData& game, const std::string& name, const Bytes& bytes, int image, int frame, GameFilePicture& out, std::string& error) {
+    if (!readPicture(game, name, bytes, image, frame, out, error)) return out.picture = {}, false;
+    if (tooLarge(out.picture.width, out.picture.height)) return out.picture = {}, error = "The picture is too large", false;
+    return true;
+}
+static bool readPicture(const GameData& game, const std::string& name, const Bytes& b, int image, int frame, GameFilePicture& out, std::string& error) {
     out = {};
     const std::string n = lowerName(name);
     ArtPicture& p = out.picture;
@@ -307,7 +320,7 @@ bool gameFilePicture(const GameData& game, const std::string& name, const Bytes&
         return true;
     }
     Grp g;
-    if (!g.parse(b) || g.frames.empty() || !g.width || !g.height) return unknown();
+    if (!g.parse(b) || g.frames.empty() || !g.width || !g.height || tooLarge(g.width, g.height)) return unknown();
     out.frames = int(g.frames.size());
     if (frame < 0 || frame >= out.frames) return unknown();
     const std::vector<uint8_t> pal = grpColors(game, n);
@@ -334,6 +347,17 @@ bool pictureAsFile(const std::string& name, const Bytes& was, const ArtPicture& 
     DdsTexture t;
     out = encodeDds(picture, !t.parse(was) || t.format == DdsTexture::BC3, true, false);
     return !out.empty();
+}
+
+bool gameFileReads(const std::string& name, const Bytes& bytes, std::string& error) {
+    const std::string n = lowerName(name);
+    if (ends(n, ".tbl") && (bytes.size() < 2 || parseTbl(bytes).bad)) return error = "The .tbl file is damaged", false;
+    std::string text;
+    if (n != "scripts\\iscript.bin") return true;
+    if (!iscript::decompile(bytes, false, text, error)) return false;
+    iscript::Text t;
+    t.set(text);
+    return !t.ids().empty() || (error = "The file has no scripts", false);
 }
 
 std::string gameFileText(const std::string& name, const Bytes& b) {

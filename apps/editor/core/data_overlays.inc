@@ -72,7 +72,12 @@ bool dataOverlaySet(const std::string& name, const Bytes& want, std::string& err
 bool dataOverlayReset(const std::string& name, std::string& error) { return dataOverlaySet(name, {}, error); }
 // Point `point` of frame `frame` goes to (x, y). `all`: it moves as far in every frame (a point that is off stays off).
 bool dataOverlayMove(const DataOverlayShown& of, int frame, int point, int x, int y, bool all, std::string& error) {
-    stardraft::OverlayFile o = of.file;
+    // The file as it is now: another program can have changed it since the page read it.
+    stardraft::OverlayFile o;
+    Bytes b;
+    bool mod = false;
+    if (!stardraft::ModFolderFiles(shellState().data, dataState().mod->folder()).read(of.name, b, mod, error) || !o.read(b, error)) return false;
+    if (!(o == of.file)) return ++dataState().edits, error = "another program changed the file. Its new positions show now", false;
     if (frame < 0 || frame >= int(o.frames.size()) || point < 0 || point >= o.points) return false;
     const auto was = o.frames[size_t(frame)][size_t(point)];
     const std::pair<int8_t, int8_t> now{int8_t(std::clamp(x, -128, 127)), int8_t(std::clamp(y, -128, 127))};
@@ -81,7 +86,8 @@ bool dataOverlayMove(const DataOverlayShown& of, int frame, int point, int x, in
             if (auto& p = f[size_t(point)]; p != kOverlayOff)
                 p = {int8_t(std::clamp(p.first + now.first - was.first, -128, 127)), int8_t(std::clamp(p.second + now.second - was.second, -128, 127))};
     if (all && (was == kOverlayOff || now == kOverlayOff))
-        for (auto& f : o.frames) f[size_t(point)] = now;
+        for (auto& f : o.frames)
+            if (now == kOverlayOff || f[size_t(point)] == kOverlayOff) f[size_t(point)] = now;  // (on again: only where it was off)
     o.frames[size_t(frame)][size_t(point)] = now;
     return !(o == of.file) && dataOverlaySet(of.name, o.write(), error);
 }

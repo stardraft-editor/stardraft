@@ -145,7 +145,7 @@ void modFileSelect(const std::string& name) {
 // A change of the mod's file `name`, on a worker. Then what shows of it is read again.
 void modFileRun(const std::wstring& doing, const std::string& name, std::function<bool(const stardraft::ModFolderFiles&, const GameData&, std::string& error)> work, const std::wstring& done) {
     ModFilesState& s = gModFiles;
-    if (!s.doing.empty() || s.listing || s.folder.empty()) return;
+    if (!s.doing.empty() || s.folder.empty()) return;  // (a list being made is made again after it)
     s.doing = doing;
     s.writer = std::async(std::launch::async, [folder = s.folder, name, work = std::move(work), done, data = &shellState().data] {
         std::string error;
@@ -173,6 +173,7 @@ void modFileRun(const std::wstring& doing, const std::string& name, std::functio
         });
     });
 }
+bool modFileSoundReads(const Bytes& b);  // (the host: a sound file that plays; on a worker too)
 // What is wrong with a file for the place of `name` (empty: nothing). A PNG for a .dds becomes one.
 std::string modFileFits(const GameData& game, const std::string& name, Bytes& b, const std::string& ext) {
     const std::string n = modFileLower(name), want = n.substr(std::min(n.size(), n.find_last_of('.')));
@@ -186,6 +187,8 @@ std::string modFileFits(const GameData& game, const std::string& name, Bytes& b,
     }
     if (ext != want) return "Select a " + want + " file";
     const auto kind = stardraft::gameFileKind(name);
+    if (!stardraft::gameFileReads(name, b, error)) return error;
+    if (kind == stardraft::GameFileKind::Sound && !modFileSoundReads(b)) return "StarDraft cannot read this sound";
     if (stardraft::OverlayFile o; kind == stardraft::GameFileKind::Overlay && !o.read(b, error)) return error;
     if (kind == stardraft::GameFileKind::Picture && want != ".anim" && !stardraft::gameFilePicture(game, name, b, 0, 0, p, error)) return error;
     if (stardraft::AnimFile a; want == ".anim" && !a.read(b, error)) return error;

@@ -114,7 +114,8 @@ Users: modders (STRATEGY.md, STR-3).
 - SCR-81: The Animation box also adds an animation that the script does not have. Init and Death cannot be removed.
 - SCR-82: Below the Graphics of an image, Overlay positions has the points of the overlay files (`.lo?`) that its images.dat entry names, on a
   frame of the image. A drag or a typed number (-128 to 127) moves a point, and the eye turns one off: the file then has 127, 127, as the
-  game's files have. Change all frames moves the point as far in each frame. Each change writes the file into the mod and is one undo step.
+  game's files have. Change all frames moves the point as far in each frame, and
+  turns it on only where it was off. When another program changed the file, a change is refused once and the new points show. Each change writes the file into the mod and is one undo step.
 - SCR-83: Many images can have the same overlay file. The section says how many, and a change shows on each of them. Reset takes the
   file out of the mod.
 
@@ -125,8 +126,8 @@ Users: modders (STRATEGY.md, STR-3).
   dot, are not in the list.
 - SCR-85: A file shows as a picture (`.png .jpg .dds .pcx .grp .anim .wpe`, with a frame slider), as text (text files, `.tbl` and `.lo?`), or with a
   play button (sounds). Any other file shows its first 4 KB as numbers.
-- SCR-86: Replace puts a file with the same extension into the mod, at the same path, when StarDraft can read it as such a file. A .png for a
-  .dds becomes one. The game's own file never changes.
+- SCR-86: Replace puts a file with the same extension into the mod, at the same path. Pictures, sounds, `.tbl`, `.lo?`, the `.dat` files and
+  `iscript.bin` must be readable, else the mod's file stays; other files are not checked. A .png for a .dds becomes one. The game's own file never changes.
 - SCR-87: Before the mod's file changes or goes, a copy goes to `.stardraft\old\files`. Previous version puts the last one back, and again
   changes them back. Reset takes out a file that the game has too, and Remove one that only the mod has.
 - SCR-88: Extract writes the shown file, the mod's or the game's. A picture can also be saved as a .png, in the frame that shows.
@@ -295,6 +296,7 @@ Users: modders (STRATEGY.md, STR-3).
 - Tried in the game: a map made here with a unit 261 whose flingy, sprite and image are new entries and whose art is `anim\main_999.anim`, started
   with `--map`. The unit stands there with that art. The ground in mtl's light has the colors of SCR-51 (24.7, 30.1, 37.1 in the game; 24.7, 29.8, 36.8 here).
   Not tried: whether the game shows the name `FIRST_UNIT_STRING-261`.
+- Tried in the game: an image moved by a script (the IScript tab), SD pictures imported into `SD\mainSD.anim`, and an overlay file with a moved point. All show as set.
 - Tried in the game: triggers with unit 261. Create unit, Command, Bring, Give units, Kill unit at location and Remove unit at location work. Deaths does not
   count a dead unit 261, and Kill reads a wrong number. Set deaths and then Deaths agree, but they write and read outside the game's table. Not
   tried: Move unit, Order, the Modify actions, and the leader boards (no clear result).

@@ -4,6 +4,10 @@
 #include "core/views_mod_files.inc"
 
 ModFilesView gSdlModFiles;
+bool modFileSoundReads(const Bytes& b) {
+    SdlSound d;
+    return decodeSdlSound(b, d);
+}
 void modFilesRepaint() { gSdlModFiles.invalidate(); }
 bool modFilePlays(const std::string& name) { return previewPlayingSdl("mod:" + name); }
 void modFilePlay(const std::string& name) {
