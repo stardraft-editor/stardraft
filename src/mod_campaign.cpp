@@ -1,6 +1,7 @@
 #include "stardraft/mod_campaign.h"
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <cmath>
 #include <fstream>
@@ -397,11 +398,99 @@ std::vector<std::string> storyPages(const Bytes& file) {
     return out;
 }
 
-bool storySetPage(Bytes& file, size_t page, const std::string& text) {
+bool storySetPage(Bytes& file, size_t page, const std::string& text, std::string* why) {
     MissionStory s(file);
     std::string error;
-    return s.setText(page, text, error) && (file = s.bytes(), true);
+    const bool ok = s.setText(page, text, error) && (file = s.bytes(), true);
+    if (why) *why = error;
+    return ok;
 }
+
+namespace {
+
+// The last change of a story text that was made here: .stardraft\old\story\<text>.txt has a line for each file that it wrote or took out,
+// with what the file was before and after (a number of its bytes; "-": the mod had no such file). So Previous version takes back all of it.
+struct StoryChange {
+    std::string place, before, after;
+};
+struct StoryWrite {
+    std::string place;
+    const Bytes* bytes = nullptr;  // nullptr: the file leaves the mod
+};
+std::string stampOf(const ModFolderFiles& files, const std::string& place) {
+    Bytes b;
+    bool mod = false;
+    std::string error;
+    if (!files.has(place)) return "-";
+    if (!files.read(place, b, mod, error)) return "?";
+    uint64_t h = 14695981039346656037u;
+    for (const uint8_t c : b) h = (h ^ c) * 1099511628211u;
+    return std::to_string(h) + "." + std::to_string(b.size());
+}
+fs::path changeFile(const ModFolderFiles& files, const std::string& name) {
+    std::string n = lowerName(name);
+    if (n.ends_with(".txt")) n.resize(n.size() - 4);
+    if (n.ends_with("_hd")) n.resize(n.size() - 3);
+    for (char& c : n)
+        if (c == '\\' || c == '/') c = '_';
+    n += ".txt";
+    return files.folder() / ".stardraft" / "old" / "story" / fs::path(std::u8string(n.begin(), n.end()));
+}
+void saveChange(const ModFolderFiles& files, const std::string& name, const std::vector<StoryChange>& change) {
+    const fs::path p = changeFile(files, name);
+    std::error_code ec;
+    fs::create_directories(p.parent_path(), ec);
+    std::ofstream out(p, std::ios::binary | std::ios::trunc);
+    for (const StoryChange& c : change) out << c.before << '\t' << c.after << '\t' << c.place << '\n';
+}
+// Empty when a file of it is not as the change left it.
+std::vector<StoryChange> lastChange(const ModFolderFiles& files, const std::string& name) {
+    std::vector<StoryChange> out;
+    std::ifstream in(changeFile(files, name), std::ios::binary);
+    for (std::string l; std::getline(in, l);) {
+        const size_t a = l.find('\t'), b = a == std::string::npos ? a : l.find('\t', a + 1);
+        if (b == std::string::npos || out.size() > 8) return {};
+        out.push_back({l.substr(b + 1), l.substr(0, a), l.substr(a + 1, b - a - 1)});
+    }
+    for (const StoryChange& c : out)
+        if (c.after == "?" || c.before == c.after || stampOf(files, c.place) != c.after || (c.before != "-" && !files.hasOld(c.place))) return {};
+    return out;
+}
+bool changedLast(const std::vector<StoryChange>& change, const std::string& place) {
+    return std::any_of(change.begin(), change.end(), [&](const StoryChange& c) { return lowerName(c.place) == lowerName(place); });
+}
+// The files as they were before `change`: all, or none.
+bool takeBack(const ModFolderFiles& files, const std::vector<StoryChange>& change, std::string& error) {
+    const auto to = [&](const std::string& place, const std::string& stamp, std::string& e) { return stamp == "-" ? files.reset(place, e) : files.restore(place, e); };
+    for (size_t k = 0; k < change.size(); ++k) {
+        if (to(change[k].place, change[k].before, error)) continue;
+        std::string none;
+        while (k-- > 0) to(change[k].place, change[k].after, none);
+        return false;
+    }
+    return true;
+}
+// Writes all files or none.
+bool writeStories(const ModFolderFiles& files, const std::string& name, const std::vector<StoryWrite>& writes, std::string& error) {
+    std::vector<StoryChange> done;
+    for (const StoryWrite& w : writes) {
+        const std::string before = stampOf(files, w.place);
+        if (!(w.bytes ? files.write(w.place, *w.bytes, error) : files.reset(w.place, error))) {
+            std::string none;
+            std::reverse(done.begin(), done.end());
+            return takeBack(files, done, none), false;
+        }
+        if (const std::string after = stampOf(files, w.place); after != before) done.push_back({w.place, before, after});
+    }
+    if (!done.empty()) saveChange(files, name, done);
+    return true;
+}
+bool storyOld(const ModFolderFiles& files, const std::string& name) {
+    const std::string place = campaignPlace(files, name);
+    return files.hasOld(place) || changedLast(lastChange(files, name), place);
+}
+
+}  // namespace
 
 std::vector<CampaignStory> campaignStories(const GameData& game, const ModFolderFiles& files, const std::string& texts) {
     std::vector<CampaignStory> out;
@@ -410,7 +499,7 @@ std::vector<CampaignStory> campaignStories(const GameData& game, const ModFolder
         CampaignStory s;
         std::string error;
         if ((sdOnly && n != texts) || !campaignRead(game, files, n, s.bytes, s.mod, error)) continue;
-        s.name = n, s.old = files.hasOld(campaignPlace(files, n));
+        s.name = n, s.old = storyOld(files, n);
         if (Bytes hd; sdOnly && campaignReadGame(game, hdName(texts), hd, error)) s.alsoHd = hdName(texts);
         out.push_back(std::move(s));
     }
@@ -427,13 +516,20 @@ bool campaignStoryFresh(const ModFolderFiles& files, const CampaignStory& s, std
 bool campaignSetStory(const ModFolderFiles& files, CampaignStory& s, const Bytes& bytes, std::string& error) {
     if (!campaignStoryFresh(files, s, error)) return false;
     // (the game's HD text would show in its place: the file for HD becomes the mod's too)
-    if (!s.alsoHd.empty() && !files.write(campaignPlace(files, s.alsoHd), bytes, error)) return false;
-    if (!files.write(campaignPlace(files, s.name), bytes, error)) return false;
-    s.old = files.hasOld(campaignPlace(files, s.name));
+    std::vector<StoryWrite> writes{{campaignPlace(files, s.name), &bytes}};
+    if (!s.alsoHd.empty()) writes.push_back({campaignPlace(files, s.alsoHd), &bytes});
+    if (!writeStories(files, s.name, writes, error)) return false;
+    s.old = storyOld(files, s.name);
     return s.bytes = bytes, s.mod = true;
 }
 bool campaignStoryBack(const ModFolderFiles& files, const CampaignStory& s, std::string& error) {
-    return campaignStoryFresh(files, s, error) && files.restore(campaignPlace(files, s.name), error);
+    if (!campaignStoryFresh(files, s, error)) return false;
+    const std::string place = campaignPlace(files, s.name);
+    std::vector<StoryChange> change = lastChange(files, s.name);
+    if (!changedLast(change, place)) return files.restore(place, error);  // (a version from before, or from the Files page)
+    if (!takeBack(files, change, error)) return false;
+    for (StoryChange& c : change) std::swap(c.before, c.after);  // (and the next call makes the change again)
+    return saveChange(files, s.name, change), true;
 }
 
 namespace {
@@ -620,16 +716,17 @@ bool campaignSetPage(const GameData& game, const ModFolderFiles& files, const st
     std::string none;
     const bool hasHd = campaignRead(game, files, hdName(texts), hd, mod, none), sdOnly = onlySd(files, texts);
     if (!campaignRead(game, files, texts, sd, mod, error)) return false;
+    const std::string sdPlace = campaignPlace(files, texts), hdPlace = campaignPlace(files, hdName(texts));
     if (sdOnly && hasHd)  // (the game's HD text would show in its place: the file for HD becomes the mod's too)
-        return storySetPage(sd, page, text) ? files.write(campaignPlace(files, hdName(texts)), sd, error) && files.write(campaignPlace(files, texts), sd, error) : (error = "The text has no such page", false);
-    if (!hasHd) return storySetPage(sd, page, text) ? files.write(campaignPlace(files, texts), sd, error) : (error = "The text has no such page", false);
+        return storySetPage(sd, page, text, &error) && writeStories(files, texts, {{sdPlace, &sd}, {hdPlace, &sd}}, error);
+    if (!hasHd) return storySetPage(sd, page, text, &error) && writeStories(files, texts, {{sdPlace, &sd}}, error);
     const std::vector<std::string> hdNow = storyPages(hd), sdNow = storyPages(sd);
     // (by the game's own texts: one that the user made much longer or shorter would move the pages after it)
     std::vector<std::string> hdText = storyPages(hd), sdText = storyPages(sd);
     if (Bytes h, s; campaignReadGame(game, hdName(texts), h, none) && campaignReadGame(game, texts, s, none))
         if (auto a = storyPages(h), b = storyPages(s); a.size() == hdText.size() && b.size() == sdText.size()) hdText = std::move(a), sdText = std::move(b);
     const std::vector<size_t> of = sdPages(hdText, sdText);
-    if (!storySetPage(hd, page, text)) return error = "The text has no such page", false;
+    if (!storySetPage(hd, page, text, &error)) return false;
     // The page of the SD file: the text of all HD pages that it holds.
     const auto join = [&](const std::vector<std::string>& pages) {
         std::string joined;
@@ -648,12 +745,12 @@ bool campaignSetPage(const GameData& game, const ModFolderFiles& files, const st
     };
     // Only when it has their words now: the user can have given it a text of its own, and a new page for HD is in no page for SD.
     const bool both = page < of.size() && of[page] < sdNow.size() && words(join(hdNow)) == words(sdNow[of[page]]) && (!hdNow[page].empty() || sdNow[of[page]].empty());
-    if (!both) return files.write(campaignPlace(files, hdName(texts)), hd, error);
-    return storySetPage(sd, of[page], join(storyPages(hd))) && files.write(campaignPlace(files, hdName(texts)), hd, error) && files.write(campaignPlace(files, texts), sd, error);
+    if (!both) return writeStories(files, texts, {{hdPlace, &hd}}, error);
+    return storySetPage(sd, of[page], join(storyPages(hd)), &error) && writeStories(files, texts, {{sdPlace, &sd}, {hdPlace, &hd}}, error);
 }
 
 bool campaignResetTexts(const ModFolderFiles& files, const std::string& texts, std::string& error) {
-    return files.reset(campaignPlace(files, hdName(texts)), error) && files.reset(campaignPlace(files, texts), error);
+    return writeStories(files, texts, {{campaignPlace(files, hdName(texts)), nullptr}, {campaignPlace(files, texts), nullptr}}, error);
 }
 
 }  // namespace stardraft

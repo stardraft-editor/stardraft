@@ -316,7 +316,7 @@ private:
 
     void select(int m) {
         if (!commit()) return;
-        gModCampaign.selected = m, choiceAt_ = 0;
+        gModCampaign.selected = m, choiceAt_ = 0, story_.sync();
     }
     void paintMission(draw::Canvas& c, draw::Rect a) {
         const ModCampaignState& s = gModCampaign;

@@ -25,6 +25,7 @@ public:
         std::string name;
         bool mod = false, game = false;  // who has the file
     };
+    const std::filesystem::path& folder() const { return folder_; }
     // All files, by name (without the case of letters). The game's list takes a moment: `gameNames` is GameData::listFiles.
     std::vector<Entry> list(const std::vector<std::string>& gameNames) const;
 
