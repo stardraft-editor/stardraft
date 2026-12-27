@@ -1,0 +1,33 @@
+{
+ "commit": "65eb2002",
+ "date": "2026-12-27",
+ "quick": false,
+ "seconds": 625,
+ "values": {
+  "startup_ms": 287.3,
+  "gpu_nomap_mb": 34.1,
+  "first_frame_small_ms": 32.6,
+  "first_frame_large_ms": 28.7,
+  "paint_p95_ms": 7.6,
+  "paint_layers_p95_ms": 7.6,
+  "palette_scroll_p95_ms": 6.7,
+  "zoom_p95_ms": 1.8,
+  "working_set_large_mb": 191.8,
+  "cycles_heap_growth_mb_direct3d12": 0.2,
+  "cycles_gpu_growth_mb_direct3d12": 0.0,
+  "cycles_heap_growth_mb_vulkan": 0.2,
+  "cycles_gpu_growth_mb_vulkan": 8.0,
+  "snapshots_failed": 0,
+  "ui_text_violations": 0,
+  "strings_missing_max": 707,
+  "block_texts_missing_max": 983,
+  "font_symbols": 26,
+  "bare_search_cues": 0,
+  "unused_static_functions": 0,
+  "files_over_3000_lines": 3,
+  "largest_file_lines": 5781,
+  "tests_failed": 0,
+  "help_check_failed": 0,
+  "docs_broken_links": 0
+ }
+}
