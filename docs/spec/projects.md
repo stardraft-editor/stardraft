@@ -215,6 +215,8 @@ itself stays a classic map. Modders use the same Build for their own .dat edits.
 
 ### Campaigns
 
+Not in the public builds yet (shell.md SHL-150).
+
 - PRJ-87: A campaign is a folder with `campaign.json`: `version` (2), `name`, `target`, `source`, `output`, `maps` (the
   maps in the campaign's order) and `decisions` (the scenario outcomes; their values are `outcomes`). A campaign file with a higher version does not load. A file of
   version 1, a file with no target or an unknown target, and fields of the wrong type load (the default values:

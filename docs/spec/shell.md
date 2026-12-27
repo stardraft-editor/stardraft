@@ -289,7 +289,7 @@ SHL-64: The start page shows in the Map workspace while no map is open. File > N
 until a card, Esc, another tab, or an open that replaces it.
 
 SHL-65: The start page has these cards: Classic map, EUD project, Campaign project and Mod project. Campaign project
-asks for a new campaign (projects.md PRJ-90). Mod project is gray with the mark "Coming later". When the Cosmonarchy BW mod is installed, the Cosmonarchy map card is
+asks for a new campaign (projects.md PRJ-90); in a public build (SHL-150) it is gray with the mark "Coming later". Mod project is gray with the mark "Coming later". When the Cosmonarchy BW mod is installed, the Cosmonarchy map card is
 first and takes the place of Mod project.
 
 SHL-66: Without the game's files, the cards that make maps are gray, and their tooltip says to select the StarCraft
@@ -371,12 +371,13 @@ SHL-78: A build is public when CI gives it a version name (`STARDRAFT_PUBLIC_BUI
 the releases and the daily alphas, do not have the features of SHL-150.
 
 SHL-150: The map history with its timeline (VIEW-83 to VIEW-98), Immersive mode (SHL-82) and the themes Dominion, Templar
-and Swarm (SHL-154), and the mods of StarCraft: Remastered with their maps (game-mods.md) are only in builds
+and Swarm (SHL-154), the mods of StarCraft: Remastered with their maps (game-mods.md), and campaigns (projects.md PRJ-87 to PRJ-123) are only in builds
 that are not public (`devFeatures()`, `apps/editor/core/ids.inc`). A public build has no command, menu item, key, tab or
 Timeline button for them, and no setting turns them on. It does not read or change the settings of Immersive mode and of these themes, and it does not have the themes' files: with one of them chosen in another build, it is Dark or Light. It does not read a map's history or add to it, and a save keeps the history file as it is
 (`Editor::mapHistoryOn`).
-A map that another program saved without its history loads again without it there (not as VIEW-87). It has no plugins for a mod, opens a mod's folder as any other folder and a map in it as an ordinary map. `--public` makes any build as a public one, for a test. Their help sections are HTML comments
-in `website/help` until they are public.
+A map that another program saved without its history loads again without it there (not as VIEW-87). It has no plugins for a mod, opens a mod's folder as any other folder and a map in it as an ordinary map, also a map of a campaign. The commands of
+`stardraft-cli` for campaigns are in each build. `--public` makes any build as a public one, for a test. Their help sections are HTML comments
+in `website/help`, and their help pages are in `website/help/not-public`, until they are public.
 
 SHL-79: Immersive mode has its option in the builds that have it (SHL-150), off by default. The entry points of
 collaborative editing show in every build that has the feature (`collabUi()`, `apps/editor/core/fun_mode.inc`; TRD-13).

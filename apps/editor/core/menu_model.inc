@@ -146,6 +146,7 @@ MenuModel buildMenuModel() {
         std::erase_if(file, [](const MenuItem& it) { return !it.items.empty() && it.items.front().id == ID_GAMEMOD_NEW; });
         for (MenuItem& it : file) std::erase_if(it.items, [](const MenuItem& sub) { return sub.id == ID_FILE_REOPEN_MOD; });
     }
+    if (!campaigns()) std::erase_if(file, [](const MenuItem& it) { return !it.items.empty() && it.items.front().id == ID_CAMPAIGN_NEW; });  // (the same)
     if (!cmbwInstalled())
         for (MenuItem& it : file)
             if (!it.items.empty() && it.items.front().id == ID_FILE_REOPEN_SCR)

@@ -36,6 +36,7 @@ struct CampaignHere {
 };
 const CampaignHere& campaignHere() {
     static CampaignHere here;
+    if (!campaigns()) return here;  // (no map is of a campaign: SHL-150)
     static std::wstring key;
     const AppState& app = shellState();
     static std::wstring asked;  // the map whose campaign was looked for last

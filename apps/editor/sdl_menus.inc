@@ -303,6 +303,7 @@ bool pastLocksCommand(int id) {
 // The commands of the features that the public builds do not have (ids.inc devFeatures).
 bool devCommand(int id) {
     if ((id >= ID_GAMEMOD_NEW && id <= ID_GAMEMOD_SHOW) || id == ID_VIEW_MODLIGHT || id == ID_TOOLS_MODLIGHT) return true;  // (gameMods; File > Reopen as > Map with a mod is one of them)
+    if (id >= ID_CAMPAIGN_NEW && id <= ID_CAMPAIGN_SHOW) return true;  // (campaigns)
     return id == ID_MAP_HISTORY || id == ID_VIEW_TIMELINE || (id >= ID_THEME_SKIN && id < ID_THEME_SKIN + 3);
 }
 

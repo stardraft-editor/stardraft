@@ -381,7 +381,7 @@ public:
         const int cx1 = x1 + (cw - cardsW) / 2;  // (the cards in the middle of the page's column)
         for (int slot = 0; slot < n; ++slot) {
             const int k = kinds[size_t(slot)];
-            const bool soon = !(k < 3 || (k == 3 && cmbwCard));  // Mod project: later
+            const bool soon = !(k <= lastCard() || (k == 3 && cmbwCard));  // Mod project: later (and Campaign project in a public build)
             const bool enabled = !soon && (k == 3 || !mapsReady || mapsReady());  // (no game files: no map can be made yet)
             const Rect card{cx1 + slot * (cardW + gap), y, cx1 + slot * (cardW + gap) + cardW, y + cardH};
             const bool over = enabled && hot(card), focused = enabled && recentFocus_ < 0 && card_ == k && hasFocus();
@@ -417,6 +417,7 @@ public:
             } else {
                 surface_.add({card, nullptr, nullptr,
                                  !soon ? std::wstring(L"Select the StarCraft folder first (Browse, on the start page): a new map needs the game's files")
+                                 : k == 2 ? L"Campaign projects come in a later version"
                                           : L"Mod projects come in a later version",
                                  Cursor::No});
             }
@@ -911,10 +912,10 @@ private:
     int card_ = 0;
     // The cards the keys reach: Cosmonarchy map (first, when it shows), then the two projects.
     int firstCard() const { return modReady ? 3 : 0; }
-    int lastCard() const { return 2; }
+    int lastCard() const { return campaigns() ? 2 : 1; }
     int nextCard(int k, bool back) const {
         if (back) return k == 2 ? 1 : k == 1 ? 0 : firstCard();
-        return k == 3 ? 0 : std::min(k + 1, 2);
+        return k == 3 ? 0 : std::min(k + 1, lastCard());
     }
     int scroll_ = 0, height_ = 0, blockH_ = 0;
     int shownHeight_ = -1, shownPage_ = -1, shownPos_ = -1;

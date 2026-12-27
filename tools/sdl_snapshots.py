@@ -1571,6 +1571,9 @@ CASES += [
     # A mod's folder and the menus of mods in a public build: nothing opens it.
     ("mod-public", ["--public", "--gamemod", "{root}/tools/tests/data/light-mod", "--check", "devfeatures"], ""),
     ("map-mod-public", ["--public", "--mapmod", "{root}/tools/tests/data/light-mod", "--check", "devfeatures"], "map"),
+    # Campaigns in a public build: the start page's card is gray, and a campaign's map is an ordinary map.
+    ("start-public", ["--public", "--check", "devfeatures"], "data"),
+    ("campaign-public", ["{campaignmap}", "--public", "--workspace", "classictriggers", "--size", "1500x900", "--check", "devfeatures"], "map"),
     ("dialog-options-public", ["--public", "--dialog", "options:1", "--size", "720x480", "--check", "devfeatures"], ""),
     ("map-dialog-history-off", ["--dialog", "maphistory"], "map"),
     ("map-dialog-history", ["--dialog", "maphistory:12"], "map"),
@@ -6302,7 +6305,7 @@ def check_import_settings(*wants):
 
 def check_dev_features(on):
     """--check devfeatures: the menu items and commands of the features that a public build does not have (SHL-150)."""
-    want = r"on; 13 in the menus, 2 enabled, .* immersive mode off, .* 3 themed looks, theme plain" if on else "off; 0 in the menus, 0 enabled, timeline not shown, history not kept, immersive mode not there, .* 0 themed looks, theme plain"
+    want = r"on; 16 in the menus, 2 enabled, .* immersive mode off, .* 3 themed looks, theme plain" if on else "off; 0 in the menus, 0 enabled, timeline not shown, history not kept, immersive mode not there, .* 0 themed looks, theme plain"
 
     def check(output):
         m = re.search(r"^development features: (.*)$", output, re.M)
@@ -6905,7 +6908,8 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-classictext-plus": lambda o: None if re.search(r"^layout: .* as the map, note 1 trigger, text Trigger \{\|\s*players = \{", o, re.M) else "the text is not in the TrigEdit+ syntax",
           "map-classictext-narrow": lambda o: None if re.search(r"^layout: details off, code right", o, re.M) else "the details do not hide",
           "map-dev-features": check_dev_features(True),
-          "map-public": check_dev_features(False),
+          "map-public": check_dev_features(False), "start-public": check_dev_features(False),
+          "campaign-public": lambda o: check_dev_features(False)(o) or (None if "campaign map no" in o else "the map is of a campaign"),
           "mod-scripts": check_iscript("| wait 7 | playfram 9 | wait 2 | playfram 0xDF", 2),
           "mod-scripts-frame": check_iscript("| setfldirect 0 | playfram 0 | wait 2 | playfram 0xDE"),
           "mod-scripts-wait": check_iscript("| playfram 0xDD | wait 5 | playfram 0xDE"),
@@ -7182,7 +7186,7 @@ HELP_PAGES = ["index", "getting-started", "map-view", "files", "program-options"
               "symmetry-copies", "terrain-mirror", "remix-brush", "learned-terrain", "map-checks", "area-measurement",
               "values-and-units", "units-dat", "weapons-dat", "upgrades-dat", "techdata-dat", "flingy-dat", "sprites-dat",
               "images-dat", "sfxdata-dat", "portdata-dat", "orders-dat", "requirements-and-button-sets", "iscript-bin", "map-data",
-              "classic-triggers", "dynamic-triggers", "eud-triggers", "campaigns", "trigger-variables", "trigger-checks", "trigger-behavior", "briefing", "assets",
+              "classic-triggers", "dynamic-triggers", "eud-triggers", "trigger-variables", "trigger-checks", "trigger-behavior", "briefing", "assets",
               "map-settings", "eud-projects", "ai-scripts", "ai-script-blocks", "cunit", "corder", "cbullet", "cflingy", "cthingy", "csprite", "cimage",
               "credits"]  # (website/help/index.html's order)
 # The index's groups: each group's heading, as a row of its own (no topic) before its first page. (A group of one page
@@ -8439,8 +8443,8 @@ def write_timer_project(folder, map_path):
 NOT_PUBLIC = "not in a public build"
 DEV_CASES = {name for name, _, _ in CASES if name.startswith(("map-timeline", "map-history", "map-dialog-history"))} | {
     "map-file-watch-history", "dialog-options-immersive", "map-dev-features", "start-theme-swarm", "dialog-options-theme-dominion",
-    "dialog-options-theme-accent", "dialog-options-theme-pick"} | {name for name, args, _ in CASES if "--gamemod" in args or "--mapmod" in args}
-DEV_CASES -= {"mod-public", "map-mod-public"}
+    "dialog-options-theme-accent", "dialog-options-theme-pick"} | {name for name, args, _ in CASES if "--gamemod" in args or "--mapmod" in args or any("campaign" in x for x in args)}
+DEV_CASES -= {"mod-public", "map-mod-public", "campaign-public"}
 
 
 def main():

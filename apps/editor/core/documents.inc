@@ -212,7 +212,7 @@ void openAny(const std::filesystem::path& path) {
     startMark("open: start");
     std::error_code ec;
     if (gameMods() && fs::is_directory(path, ec) && stardraft::GameMod::isMod(path)) return openGameMod(path);
-    if (path.filename() == stardraft::Campaign::kFileName || (fs::exists(path / stardraft::Campaign::kFileName, ec) && !fs::exists(path / EudProject::kFileName, ec))) {
+    if (campaigns() && (path.filename() == stardraft::Campaign::kFileName || (fs::exists(path / stardraft::Campaign::kFileName, ec) && !fs::exists(path / EudProject::kFileName, ec)))) {
         campaignOpenAt(path);
         return;
     }
@@ -243,7 +243,7 @@ void openDropped(const std::vector<std::filesystem::path>& files, const std::fun
         std::wstring ext = f.extension().wstring();
         std::transform(ext.begin(), ext.end(), ext.begin(), ::towlower);
         std::error_code ec;
-        if (f.filename() == stardraft::Campaign::kFileName || ext == L".scm" || ext == L".scx" || ext == L".chk" || ext == L".stardraft" || ext == L".eds" || fs::is_directory(f, ec)) open(f);
+        if ((campaigns() && f.filename() == stardraft::Campaign::kFileName) || ext == L".scm" || ext == L".scx" || ext == L".chk" || ext == L".stardraft" || ext == L".eds" || fs::is_directory(f, ec)) open(f);
         else setMessage(L"Did not open " + f.filename().wstring() + L": the file is not a map (.scm, .scx, .chk) or a project");
     }
 }
