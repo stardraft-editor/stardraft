@@ -51,7 +51,7 @@ std::string shotDataState() {
         still += !drags;
     }
     if (!datapics::gHandles.empty()) s += "; " + std::to_string(datapics::gHandles.size()) + " handles, " + std::to_string(still) + " not dragged";
-    return s;
+    return s + sdlOverlaysState();
 }
 
 std::string shotTriggersState() {
@@ -451,6 +451,7 @@ std::string sdlShotState() {
     case Workspace::ClassicTriggers: return map ? shotClassicState() : "";
     case Workspace::ClassicSettings: return map ? shotMapDataState() : "";
     case Workspace::Files:
+        if (activeGameMod()) return gSdlModFiles.state();
         return "files: search \"" + narrow(gFilesPage.searchText()) + "\", " + std::to_string(gFilesPage.gameSoundsShown()) + " game sounds; selected \"" +
                gFilesPage.selected() + "\"; " + std::to_string(gSoundAsks) + " plays, last \"" + gSoundAsked + "\"";
     case Workspace::Briefing: return map ? shotBriefingState() : "";

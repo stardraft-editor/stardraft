@@ -36,6 +36,12 @@ bool sdlScriptTyping();
 bool sdlScriptCommit();
 void sdlScriptCancel();
 void sdlScriptTab(int by);
+bool sdlOverlayTyping();  // (sdl_data_overlays.inc)
+bool sdlOverlayCommit();
+void sdlOverlayCancel();
+void sdlOverlayTab(int by);
+void sdlFormAreaCursor(draw::Rect r, std::function<void()> click, const std::wstring& tip, draw::Cursor cursor);
+int sdlPaintOverlays(draw::Canvas& c, int y, int colRight, int labelW);
 void sdlDataPicksChanged();
 // A tab that the Table view shows: each .dat, and Strings (not Buttons).
 bool sdlDataTableTab(int tab) { return !extraTab(tab) || tab == stringsTab(); }
@@ -75,6 +81,7 @@ bool sdlDataCommitEdit() {
     if (gSdlDataTable.editing()) gSdlDataTable.commitEdit(false);  // (the Table view's text box: before the rows change)
     DataModel& d = gSdlDataState;
     if (sdlScriptTyping()) return sdlScriptCommit();
+    if (sdlOverlayTyping()) return sdlOverlayCommit();
     if (d.editing < 0) return true;
     const DatField* f = curField(d.editing);
     d.editing = -1;
@@ -740,7 +747,7 @@ public:
         kitpaint::drawIconFace(c, r, UiIcon::More, kitpaint::Tone::Normal, false, hot(r));
         area(r, [r, v] { sdlScriptMenu({r.left, r.bottom}, int(v)); }, tr(L"IScript"), draw::Cursor::Hand);
     }
-    int graphics(draw::Canvas& c, int y, int right, int labelW) override { return gSdlDataState.mod ? sdlPaintGraphics(c, y, right, labelW) : y; }  // (sdl_data_art.inc)
+    int graphics(draw::Canvas& c, int y, int right, int labelW) override { return gSdlDataState.mod ? sdlPaintOverlays(c, sdlPaintGraphics(c, y, right, labelW), right, labelW) : y; }  // (sdl_data_art.inc)
     int unitDisplay(draw::Canvas& c, int y) override { return gSdlDataState.mod ? y : sdlPaintUnitDisplay(c, gSdlDataState.entry, y); }  // (sdl_data_extras.inc)
     int requirements(draw::Canvas& c, int, int y, int) override { return sdlPaintRequirements(c, dat(), gSdlDataState.entry, y); }
     int mapPlayers(draw::Canvas& c, int x0, int y, int colW, int labelW, int rowH) override {  // (core/views_data_players.inc)
@@ -1049,12 +1056,13 @@ struct SdlDataView final : draw::View {
             static_cast<draw::View&>(gSdlDataForm).focus();
         };
         gSdlDataEntry.onCancel = [] {  // Escape: the value stays as it was
-            gSdlDataState.editing = -1, sdlScriptCancel();
+            gSdlDataState.editing = -1, sdlScriptCancel(), sdlOverlayCancel();
             sdlDataHide(gSdlDataEntry);
         };
         gSdlDataEntry.onFocusLost = [] { sdlDataCommitEdit(); };
         gSdlDataEntry.onTab = [](bool back) {
             if (sdlScriptTyping()) return sdlScriptTab(back ? -1 : 1);
+            if (sdlOverlayTyping()) return sdlOverlayTab(back ? -1 : 1);
             gSdlDataForm.editNeighbour(gSdlDataState.editing, back ? -1 : 1);
         };
         gSdlDataForm.add(gSdlStringsText, draw::Rect(0, 0, 0, 0));  // the Strings tab's editor (sdl_data_extras.inc)
@@ -1118,7 +1126,7 @@ void sdlDataRepaint() {
 // A tab with this project closed (forgetProject): the number entry goes, and the model drops the project's tables.
 void sdlDataForgetProject(const EudProject* pr) {
     if (!pr || gSdlDataState.project != pr) return;
-    gSdlDataState.editing = -1, sdlScriptCancel();
+    gSdlDataState.editing = -1, sdlScriptCancel(), sdlOverlayCancel();
     gSdlDataEntry.setVisible(false);
     dataForgetProject(pr);
     sdlDataRepaint();

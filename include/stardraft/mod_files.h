@@ -1,0 +1,78 @@
+#pragma once
+// Every file of the game with a mod's on top (the Files page of a mod: docs/spec/game-mods.md): which of them the mod has, one
+// file out of the game or the mod, another one in its place, and what each kind of file shows.
+// A file's name is the game's: "unit\terran\marine.grp", with any case of letters. Each call reads the disk again and
+// keeps nothing, so a worker can do it.
+
+#include <cstdint>
+#include <filesystem>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "stardraft/anim_file.h"
+#include "stardraft/chk.h"
+
+namespace stardraft {
+
+class GameData;
+
+class ModFolderFiles {
+public:
+    ModFolderFiles(const GameData& game, std::filesystem::path folder) : game_(game), folder_(std::move(folder)) {}
+
+    struct Entry {
+        std::string name;
+        bool mod = false, game = false;  // who has the file
+    };
+    // All files, by name (without the case of letters). The game's list takes a moment: `gameNames` is GameData::listFiles.
+    std::vector<Entry> list(const std::vector<std::string>& gameNames) const;
+
+    // The file in the mod's folder, spelled as it is there, else the path that a new one gets. Empty: not a name of a file in the folder.
+    std::filesystem::path file(const std::string& name) const;
+    bool has(const std::string& name) const;
+    bool read(const std::string& name, Bytes& out, bool& mod, std::string& error) const;
+    // The strings of a .tbl file (none: no such file).
+    std::vector<std::string> strings(const std::string& name) const;
+    // Into the mod. The mod's file before it goes to .stardraft\old\files.
+    bool write(const std::string& name, const Bytes& bytes, std::string& error) const;
+    // The file leaves the mod (it goes to .stardraft\old\files): the game's shows again, if it has one.
+    bool reset(const std::string& name, std::string& error) const;
+    // The file that the mod had before the last change, and back again with the next call.
+    bool hasOld(const std::string& name) const;
+    bool restore(const std::string& name, std::string& error) const;
+
+private:
+    std::filesystem::path oldFile(const std::string& name, int& last) const;
+    const GameData& game_;
+    std::filesystem::path folder_;
+};
+
+// What StarDraft can show of a file, by its name.
+enum class GameFileKind { Other, Picture, Text, Strings, Sound, Overlay };
+GameFileKind gameFileKind(const std::string& name);
+
+// A picture file (.png .jpg .dds .pcx .grp .dds.grp .anim .wpe): `image` and `frame` of those that it has. A .grp has no colors of
+// its own: `game` gives them (player 1's, on the Jungle tileset). Off the UI thread it is safe too.
+struct GameFilePicture {
+    ArtPicture picture;
+    int images = 1, frames = 1;
+};
+bool gameFilePicture(const GameData& game, const std::string& name, const Bytes& bytes, int image, int frame, GameFilePicture& out, std::string& error);
+// A text file, a .tbl (a line for each string, with its number) or a .lo? (a line for each frame), as UTF-8 with \n.
+// Another kind: its bytes as numbers, the first 4 KB.
+std::string gameFileText(const std::string& name, const Bytes& bytes);
+// `picture` as a file of the kind of `was`, a .dds or .png file with that name. False: another kind.
+bool pictureAsFile(const std::string& name, const Bytes& was, const ArtPicture& picture, Bytes& out);
+
+// An overlay file (.loa .lob .lod .lof .log .loo .los .lou .lol): where images.dat puts attack flashes, fires, smoke, engine trails and
+// the like on an image. For each frame of the image the same number of points, from the image's middle.
+struct OverlayFile {
+    int points = 0;  // in each frame
+    std::vector<std::vector<std::pair<int8_t, int8_t>>> frames;
+    bool read(const Bytes& b, std::string& error);
+    Bytes write() const;
+    bool operator==(const OverlayFile&) const = default;
+};
+
+}  // namespace stardraft

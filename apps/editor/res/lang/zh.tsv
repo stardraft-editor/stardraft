@@ -6344,3 +6344,27 @@ Goes on	继续
 Remove sound	移除声音
 ticks	刻
 Search IScript	搜索 IScript
+Could not change the file	无法更改文件
+Select the file for 	选择文件用于 
+Replacing	正在替换
+Extract file	提取文件
+Could not save the file	无法保存文件
+Search files	搜索文件
+In mod	模组中
+No files	没有文件
+The file goes into the mod. The game's file does not change.	文件将放入模组。游戏的文件不会改变。
+Removed from the mod: 	已从模组移除：
+Reset to the game's file	恢复为游戏的文件
+Remove file from mod	从模组移除文件
+The mod's file before the last change	上次更改前的模组文件
+The positions did not change: 	位置未更改：
+Enter a number from -128 to 127	请输入 -128 到 127 之间的数字
+Overlay positions	叠加层位置
+ images	 个图像
+A change shows on each image with this file	更改会显示在使用此文件的每个图像上
+Change all frames	更改所有帧
+The point moves as far in each frame	该点在每一帧中移动相同的距离
+Use this point	使用此点
+Do not use this point	不使用此点
+Reset to the game's positions	恢复为游戏的位置
+the Files page: the files of the game and the mod	文件页面：游戏和模组的文件

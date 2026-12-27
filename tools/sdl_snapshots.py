@@ -1113,6 +1113,23 @@ CASES += [
     ("mod-scripts-add", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "1900x1150", "--click", "1500,246", "--click", "420,959:Pick2"], "data"),
     ("mod-scripts-remove", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "1900x1150", "--click", "1500,246", "--move", "990,461", "--click", "1021,461"], "data"),
     ("mod-scripts-anim", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "1900x1150", "--click", "740,239:Pick12"], "data"),
+    # The overlay positions of an image: a point dragged, a number typed, a point that comes on (then one Undo); all frames, then Reset.
+    ("mod-overlays", ["--gamemod", "{newdir}", "--data", "images:275:700", "--box", "0", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--drag", "446,861-480,880",
+                      "--click", "745,846", "--key", "Ctrl+A", "--type", "30", "--key", "Tab", "--key", "Ctrl+A", "--type", "-5", "--key", "Enter", "--click", "881,898", "--key", "Ctrl+Z"], "data"),
+    ("mod-overlays-all", ["--gamemod", "{newdir}", "--data", "images:275:700", "--box", "0", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "624,763",
+                          "--drag", "446,861-480,880", "--drag", "625,737-800,737"], "data"),
+    # The Files page of a mod: a file found and shown; one extracted and put in the place of another; Reset, then Previous version; a file of
+    # another kind (refused); a PNG for a .dds.
+    ("mod-files", ["--gamemod", "{newdir}", "--workspace", "files", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,124", "--type", "terran marine.grp", "--click", "250,188",
+                   "--wait", "1000", "--wait", "500"], "data"),
+    ("mod-files-replace", ["--gamemod", "{newdir}", "--workspace", "files", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,124", "--type", "terran ghost.grp", "--click", "250,188",
+                           "--wait", "1000", "--wait", "500", "--pick", "{newdir}-ghost.grp", "--click", "762,188", "--click", "250,124", "--key", "Ctrl+A", "--type", "terran marine.grp", "--click", "250,188",
+                           "--wait", "1000", "--wait", "500", "--pick", "{newdir}-ghost.grp", "--click", "681,188", "--wait", "1500", "--wait", "2500", "--wait", "500"], "data"),
+    ("mod-files-reset", ["--gamemod", "{newdir}", "--workspace", "files", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,124", "--type", "nconsole_APMbox.dds", "--click", "250,188",
+                         "--wait", "1000", "--wait", "500", "--pick", "{dotpng}", "--click", "681,188", "--wait", "1500", "--wait", "2500", "--wait", "500", "--click", "840,188", "--wait", "1500", "--wait", "2500",
+                         "--wait", "500", "--click", "860,188", "--wait", "1500", "--wait", "2500", "--wait", "500"], "data"),
+    ("mod-files-wrong", ["--gamemod", "{newdir}", "--workspace", "files", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,124", "--type", "arr units.dat", "--click", "250,188",
+                         "--wait", "1000", "--wait", "500", "--pick", "{dotpng}", "--box", "0", "--click", "681,188", "--wait", "1500", "--wait", "500"], "data"),
     # A mod's requirements: a step with a unit and a number.
     ("mod-requirements", ["--gamemod", "{newdir}", "--data", "orders:36", "--size", "1300x1200", "--box", "0", "--click", "415,858", "--type", "fewer", "--key", "Enter"], "data"),
     # The maps of a mod: the list of the Mod page, with one that is not there.

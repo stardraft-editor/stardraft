@@ -5,6 +5,7 @@
 
 #include <array>
 #include <cstdint>
+#include <functional>
 #include <map>
 #include <memory>
 #include <span>
@@ -386,6 +387,8 @@ public:
     void applyEdits(const Bytes& sprites, const Bytes& images);
     // Another file of the scripts (a mod's) in place of the game's from the next applyEdits on; empty: the game's.
     void setScriptFile(const Bytes& file);
+    // Where the overlay files (.lo?) come from: `read` gets one's number in images.tbl. nullptr: the game's. They are read again.
+    void setOverlayFiles(std::function<bool(uint32_t tbl, Bytes& out)> read) { overlayFiles_ = std::move(read), lo_.clear(), specialLo_.clear(); }
     // A project's edited units.dat and flingy.dat (whole files): each unit type's flingy, subunit and Unit Direction, and each flingy's
     // sprite. With applyEdits too, a unit type shows as a unit that the game makes after the map's edits run.
     void applyUnitEdits(const Bytes& units, const Bytes& flingy);
@@ -412,6 +415,8 @@ private:
     std::vector<uint8_t> imageRemap_;      // images.dat remapping (1 ofire, 2 gfire, 3 bfire, 4 bexpl)
     mutable std::map<std::pair<uint16_t, int>, std::vector<uint8_t>> remapTables_;  // (era, remap) -> pcx
     mutable std::map<std::pair<uint16_t, std::string>, std::vector<uint8_t>> tilesetTables_;  // (era, name) -> pcx
+    bool readOverlay(uint32_t tbl, Bytes& out) const;
+    std::function<bool(uint32_t tbl, Bytes& out)> overlayFiles_;           // (setOverlayFiles)
     mutable std::map<int, std::vector<std::pair<int8_t, int8_t>>> specialLo_;  // loaded .lol offsets
     std::vector<ImageScript> scripts_;     // per image
     std::vector<std::string> iscriptFiles_;  // scripts\iscript.bin (a mod: more files)

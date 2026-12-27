@@ -6359,3 +6359,27 @@ Goes on	계속
 Remove sound	소리 제거
 ticks	틱
 Search IScript	IScript 검색
+Could not change the file	파일을 변경할 수 없습니다
+Select the file for 	다음에 쓸 파일 선택: 
+Replacing	교체 중
+Extract file	파일 추출
+Could not save the file	파일을 저장할 수 없습니다
+Search files	파일 검색
+In mod	모드 파일
+No files	파일 없음
+The file goes into the mod. The game's file does not change.	파일이 모드에 들어갑니다. 게임의 파일은 바뀌지 않습니다.
+Removed from the mod: 	모드에서 제거함: 
+Reset to the game's file	게임의 파일로 되돌리기
+Remove file from mod	모드에서 파일 제거
+The mod's file before the last change	마지막 변경 전의 모드 파일
+The positions did not change: 	위치가 바뀌지 않았습니다: 
+Enter a number from -128 to 127	-128에서 127 사이의 숫자를 입력하세요
+Overlay positions	오버레이 위치
+ images	개 이미지
+A change shows on each image with this file	변경 내용은 이 파일을 쓰는 모든 이미지에 나타납니다
+Change all frames	모든 프레임 변경
+The point moves as far in each frame	점이 모든 프레임에서 같은 거리만큼 움직입니다
+Use this point	이 점 사용
+Do not use this point	이 점 사용 안 함
+Reset to the game's positions	게임의 위치로 되돌리기
+the Files page: the files of the game and the mod	파일 페이지: 게임과 모드의 파일

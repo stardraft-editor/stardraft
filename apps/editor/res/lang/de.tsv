@@ -6344,3 +6344,27 @@ Goes on	Geht weiter
 Remove sound	Sound entfernen
 ticks	Ticks
 Search IScript	IScript durchsuchen
+Could not change the file	Datei konnte nicht geändert werden
+Select the file for 	Datei auswählen für 
+Replacing	Ersetzen
+Extract file	Datei extrahieren
+Could not save the file	Datei konnte nicht gespeichert werden
+Search files	Dateien durchsuchen
+In mod	In der Mod
+No files	Keine Dateien
+The file goes into the mod. The game's file does not change.	Die Datei kommt in die Mod. Die Datei des Spiels ändert sich nicht.
+Removed from the mod: 	Aus der Mod entfernt: 
+Reset to the game's file	Auf die Datei des Spiels zurücksetzen
+Remove file from mod	Datei aus der Mod entfernen
+The mod's file before the last change	Die Datei der Mod vor der letzten Änderung
+The positions did not change: 	Die Positionen wurden nicht geändert: 
+Enter a number from -128 to 127	Eine Zahl von -128 bis 127 eingeben
+Overlay positions	Overlay-Positionen
+ images	 Bilder
+A change shows on each image with this file	Eine Änderung zeigt sich bei jedem Bild mit dieser Datei
+Change all frames	Alle Frames ändern
+The point moves as far in each frame	Der Punkt bewegt sich in jedem Frame gleich weit
+Use this point	Diesen Punkt verwenden
+Do not use this point	Diesen Punkt nicht verwenden
+Reset to the game's positions	Auf die Positionen des Spiels zurücksetzen
+the Files page: the files of the game and the mod	die Seite Dateien: die Dateien des Spiels und der Mod

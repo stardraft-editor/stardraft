@@ -112,6 +112,25 @@ Users: modders (STRATEGY.md, STR-3).
 - SCR-80: Frames shows one picture for each set of directions, and each frame after the last whole set. A click puts the frame into the selected Show frame step, else it adds
   a step with this frame and a wait of 2 ticks.
 - SCR-81: The Animation box also adds an animation that the script does not have. Init and Death cannot be removed.
+- SCR-82: Below the Graphics of an image, Overlay positions has the points of the overlay files (`.lo?`) that its images.dat entry names, on a
+  frame of the image. A drag or a typed number (-128 to 127) moves a point, and the eye turns one off: the file then has 127, 127, as the
+  game's files have. Change all frames moves the point as far in each frame. Each change writes the file into the mod and is one undo step.
+- SCR-83: Many images can have the same overlay file. The section says how many, and a change shows on each of them. Reset takes the
+  file out of the mod.
+
+### Files
+
+- SCR-84: The Files page of a mod has every file of the game with the mod's files on top, in folders. A dot marks what the mod has. The search looks for
+  each word anywhere in the path. In mod has the mod's files only. Files that the game knows by number only, and names that start with a
+  dot, are not in the list.
+- SCR-85: A file shows as a picture (`.png .jpg .dds .pcx .grp .anim .wpe`, with a frame slider), as text (text files, `.tbl` and `.lo?`), or with a
+  play button (sounds). Any other file shows its first 4 KB as numbers.
+- SCR-86: Replace puts a file with the same extension into the mod, at the same path, when StarDraft can read it as such a file. A .png for a
+  .dds becomes one. The game's own file never changes.
+- SCR-87: Before the mod's file changes or goes, a copy goes to `.stardraft\old\files`. Previous version puts the last one back, and again
+  changes them back. Reset takes out a file that the game has too, and Remove one that only the mod has.
+- SCR-88: Extract writes the shown file, the mod's or the game's. A picture can also be saved as a .png, in the frame that shows.
+- SCR-89: When Replace, Reset or Previous version changes a file that the Data workspace has open, the workspace reads it again, and its undo steps are gone.
 - SCR-25: A file with a field that StarDraft does not know takes no new entry, because the field can need a value for each entry.
 
 - SCR-30: A pasted value that the field has no room for, or that points at an entry which only the source mod has, is not set. The
@@ -219,7 +238,7 @@ Users: modders (STRATEGY.md, STR-3).
   program, Export mod and Open mod folder are gray in another tab, and Start mod also but in the tab of a map with a mod. New and Open need the
   game's files. A mod's folder also opens from the command line, from a drop on the window, and from Recent projects, where mods are listed too.
 - SCR-14: A mod opens in a tab of its own, "<folder> (mod)". A mod that is open already shows its tab.
-- SCR-15: A mod's own tab has the Data workspace, the Mod page (SCR-33), the AI Scripts workspace (SCR-40) and Help only. It has no map (maps have tabs of their own, SCR-44): the commands of maps and projects are gray and do nothing.
+- SCR-15: A mod's own tab has the Data workspace, the Files page (SCR-84), the Mod page (SCR-33), the AI Scripts workspace (SCR-40) and Help only. It has no map (maps have tabs of their own, SCR-44): the commands of maps and projects are gray and do nothing.
 - SCR-16: The Data workspace of a mod has the ten .dat tabs, Strings and Buttons. It has no Display and Players
   sections, and no "Not shown on the map" chip.
 - SCR-17: In a mod no field is read-only: the reasons of DAT-36 are of EUD maps. The values that crash the game (DAT-113) are refused as in a project.
@@ -249,11 +268,11 @@ Users: modders (STRATEGY.md, STR-3).
 
 - Library: `include/stardraft/game_mod.h`, `src/game_mod.cpp` (`GameMod`), on `DatTable` (data-editor.md). `src/dat_extended.cpp`: the
   extended format (`src/data/samase_defaults.inc`: its default values). `include/stardraft/mod_loader.h`, `src/mod_loader.cpp`: the loader. `include/stardraft/mod_plugins.h`,
-  `include/stardraft/anim_file.h`, `src/anim_file.cpp`: `.anim` and `.dds.grp` files read and written; `mod_art.h`, `mod_art.cpp`: a mod's. `src/mod_text.cpp`: the texts. `include/stardraft/iscript.h`, `src/iscript.cpp`: the animation scripts as text. `src/mod_plugins.cpp`: the plugins, their settings and iscript.txt. `include/stardraft/mod_data.h`, `src/mod_data.cpp`: the game's data
+  `include/stardraft/anim_file.h`, `src/anim_file.cpp`: `.anim` and `.dds.grp` files read and written; `mod_art.h`, `mod_art.cpp`: a mod's. `src/mod_text.cpp`: the texts. `include/stardraft/iscript.h`, `src/iscript.cpp`: the animation scripts as text. `include/stardraft/mod_files.h`, `src/mod_files.cpp`: the files of the game and the mod, and `.lo?` files. `src/mod_plugins.cpp`: the plugins, their settings and iscript.txt. `include/stardraft/mod_data.h`, `src/mod_data.cpp`: the game's data
   with a mod on top (a `FileSource` and a `UnitDataLoader`).
 - Core: `apps/editor/core/documents.inc` (`openGameMod`, `activeGameMod`, `gameModCommand`), `data_model.inc` (`loadModTables`,
-  `dataSaveTable`), `data_art.inc` (the graphics), `data_scripts.inc` (the animation scripts), `menu_model.inc`, `views_mod_page.inc` (the Mod page), `mod_maps.inc` (maps with a mod, the light), `views_ai_scripts.inc` (`aiSaveMod`).
-- SDL program: `apps/editor/sdl_project.inc` (the commands), `sdl_light_card.inc` (the Mod lighting card), `sdl_data.inc` (the form in a mod), `sdl_data_art.inc` (the Graphics section), `sdl_data_scripts.inc` (the script's menu and text), `sdl_pending.inc` (`setWorkspace`).
+  `dataSaveTable`), `data_art.inc` (the graphics), `data_scripts.inc` (the animation scripts), `data_overlays.inc` (the overlay positions), `views_mod_files.inc` (the Files page), `menu_model.inc`, `views_mod_page.inc` (the Mod page), `mod_maps.inc` (maps with a mod, the light), `views_ai_scripts.inc` (`aiSaveMod`).
+- SDL program: `apps/editor/sdl_project.inc` (the commands), `sdl_light_card.inc` (the Mod lighting card), `sdl_data.inc` (the form in a mod), `sdl_data_art.inc` (the Graphics section), `sdl_data_scripts.inc` (the script's menu and text), `sdl_data_overlays.inc` (the Overlay positions section), `sdl_mod_files.inc` (the Files page), `sdl_pending.inc` (`setWorkspace`).
 
 ## Tests
 
@@ -261,7 +280,8 @@ Users: modders (STRATEGY.md, STR-3).
   program's change; the export's files; a map's data with a mod (names, sizes, a new unit, its art, the light). With an install folder it also uses the game's own files.
 - `tools/tests/anim_file_test.cpp`: the graphics files read, written and changed; with an install folder also the game's own, and a mod's art and icons.
 - `tools/tests/iscript_test.cpp`: scripts as text and back, a change of one that leaves the others, what is wrong and in which line; with an install folder each script of the game, and a mod's files.
-- Snapshot cases in `tools/sdl_snapshots.py`: `mod-script`, `mod-script-edit`, `mod-script-copy`, `mod-graphics`, `mod-graphics-export`, `mod-icon-new`, `mod-data`, `mod-data-edit`, `mod-data-typing`, `mod-data-add`, `mod-page`, `mod-page-edit`, `mod-ai`, `mod-newmap`, `mod-buttons`, `mod-buttons-extend`, `mod-requirements`, `mod-maps`,
+- `tools/tests/mod_files_test.cpp`: files replaced, reset and put back, names that leave the folder, `.lo?` files; with an install folder the pictures and overlay files of the game.
+- Snapshot cases in `tools/sdl_snapshots.py`: `mod-files`, `mod-files-replace`, `mod-files-reset`, `mod-files-wrong`, `mod-overlays`, `mod-overlays-all`, `mod-script`, `mod-script-edit`, `mod-script-copy`, `mod-graphics`, `mod-graphics-export`, `mod-icon-new`, `mod-data`, `mod-data-edit`, `mod-data-typing`, `mod-data-add`, `mod-page`, `mod-page-edit`, `mod-ai`, `mod-newmap`, `mod-buttons`, `mod-buttons-extend`, `mod-requirements`, `mod-maps`,
   `map-mod`, `map-mod-nolight`, `map-mod-lightcard`, `mod-page-colors` (`tools/tests/data/light-mod`).
 
 ## Open questions

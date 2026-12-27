@@ -124,7 +124,8 @@ int sdlPaintGraphics(draw::Canvas& c, int y, int colRight, int labelW) {
     }
     return y + scale(14);
 }
-void sdlDataArtRelease() { dataArtWait(), gSdlArtPicture = draw::Bitmap(); }
+void modFilesWait();  // (core/views_mod_files.inc)
+void sdlDataArtRelease() { dataArtWait(), modFilesWait(), gSdlArtPicture = draw::Bitmap(); }
 
 // The menu of a command icon in a mod: `take` gets the number of a new one.
 void sdlIconMenu(draw::Point at, int icon, std::function<void(int)> take) {

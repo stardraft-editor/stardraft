@@ -139,6 +139,7 @@
 #include "stardraft/eud_project.h"
 #include "stardraft/game_mod.h"
 #include "stardraft/iscript.h"  // a mod's animation scripts (core/data_scripts.inc)
+#include "stardraft/mod_files.h"  // the files of a mod on top of the game's (core/data_overlays.inc, core/views_mod_files.inc)
 #include "stardraft/mod_art.h"  // a mod's graphics (core/data_art.inc)
 #include "stardraft/mod_data.h"  // maps with a mod (core/mod_maps.inc)
 #include "stardraft/mod_loader.h"
@@ -234,6 +235,7 @@ bool gKeysFromOpener = false;
 #include "sdl_map_image.inc"  // File > Export map image: the picture drawn in parts with the map's renderer (core/map_image.inc)
 #include "sdl_briefing.inc"  // the Briefing workspace's page (the edit model is core/views_briefing.inc)
 #include "sdl_data.inc"  // the Data workspace (the model is core/data_list.inc and core/views_data*.inc; the tables are the stock .dat files)
+#include "sdl_mod_files.inc"  // the Files page of a mod (core/views_mod_files.inc)
 #include "sdl_classic_table.inc"  // Map data's Table view (the model is core/classic_table.inc)
 #include "sdl_tips.inc"  // the hover tooltips (core/views_tip.inc)
 #include "sdl_build.inc"  // Build's parts of this system (core/project_build.inc)
@@ -1120,6 +1122,7 @@ int main(int argc, char** argv) {
         registerWorkspaceView(Workspace::Data, gSdlData);  // the Data workspace (sdl_data.inc)
         registerWorkspaceView(Workspace::Project, gSdlProject);  // the Project workspace (sdl_project.inc)
         registerWorkspaceView(kModPage, gSdlModPage);  // a game mod's Mod page (core/views_mod_page.inc)
+        registerWorkspaceView(kModFiles, gSdlModFiles);  // and its Files page (core/views_mod_files.inc)
         registerWorkspaceView(Workspace::Triggers, gSdlTriggers);  // the Triggers workspace (sdl_triggers.inc)
         registerWorkspaceView(Workspace::AiScripts, gSdlAiScripts);  // the AI scripts workspace (sdl_ai_scripts.inc)
         registerWorkspaceView(Workspace::Help, gHelpWsView);  // the Help workspace (sdl_help.inc)

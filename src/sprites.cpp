@@ -1144,6 +1144,11 @@ std::vector<SpriteSim::Draw> SpriteSim::draws() const {
     return out;
 }
 
+bool UnitSprites::readOverlay(uint32_t tbl, Bytes& out) const {
+    if (overlayFiles_) return overlayFiles_(tbl, out);
+    std::string err;
+    return tbl && tbl <= imagePaths_.size() && data_->readFile("unit\\" + imagePaths_[tbl - 1], out, err);
+}
 std::pair<int, int> UnitSprites::loOffset(int image, int lo, int frame, int index) const {
     if (image < 0 || lo < 0 || lo > 5 || size_t(image) >= imageOverlays_[lo].size() || !data_) return {0, 0};
     const uint32_t tbl = imageOverlays_[lo][size_t(image)];
@@ -1152,8 +1157,7 @@ std::pair<int, int> UnitSprites::loOffset(int image, int lo, int frame, int inde
     if (fresh) {
         // .lol: u32 frames, u32 points per frame, then per frame a u32 file offset to (s8 x, s8 y) pairs.
         Bytes f;
-        std::string err;
-        if (tbl <= imagePaths_.size() && data_->readFile("unit\\" + imagePaths_[tbl - 1], f, err) && f.size() >= 8) {
+        if (readOverlay(tbl, f) && f.size() >= 8) {
             const uint32_t frames = readU32(f, 0), per = readU32(f, 4);
             for (uint32_t fr = 0; fr < frames && 8 + 4 * size_t(fr) + 4 <= f.size(); ++fr) {
                 const size_t o = readU32(f, 8 + 4 * size_t(fr));
@@ -1177,8 +1181,7 @@ std::pair<int, int> UnitSprites::specialOffset(int image, int frame) const {
         // .lol: u32 frames, u32 offsets per frame, then per frame a u32 file offset to (s8 x, s8 y) pairs.
         const uint32_t tbl = imageSpecial_[size_t(image)];
         Bytes lo;
-        std::string err;
-        if (tbl <= imagePaths_.size() && data_->readFile("unit\\" + imagePaths_[tbl - 1], lo, err) && lo.size() >= 8) {
+        if (readOverlay(tbl, lo) && lo.size() >= 8) {
             const uint32_t frames = readU32(lo, 0), per = readU32(lo, 4);
             for (uint32_t f = 0; per && f < frames && 8 + 4 * size_t(f) + 4 <= lo.size(); ++f) {
                 const size_t o = readU32(lo, 8 + 4 * size_t(f));

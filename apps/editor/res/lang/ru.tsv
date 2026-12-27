@@ -6344,3 +6344,27 @@ Goes on	Продолжается
 Remove sound	Удалить звук
 ticks	тиков
 Search IScript	Поиск в IScript
+Could not change the file	Не удалось изменить файл
+Select the file for 	Выберите файл для 
+Replacing	Замена
+Extract file	Извлечь файл
+Could not save the file	Не удалось сохранить файл
+Search files	Поиск файлов
+In mod	В моде
+No files	Нет файлов
+The file goes into the mod. The game's file does not change.	Файл попадёт в мод. Файл игры не изменится.
+Removed from the mod: 	Удалено из мода: 
+Reset to the game's file	Вернуть файл игры
+Remove file from mod	Удалить файл из мода
+The mod's file before the last change	Файл мода до последнего изменения
+The positions did not change: 	Положения не изменились: 
+Enter a number from -128 to 127	Введите число от -128 до 127
+Overlay positions	Положения наложений
+ images	 изобр.
+A change shows on each image with this file	Изменение видно на каждом изображении с этим файлом
+Change all frames	Изменять все кадры
+The point moves as far in each frame	Точка сдвигается одинаково в каждом кадре
+Use this point	Использовать эту точку
+Do not use this point	Не использовать эту точку
+Reset to the game's positions	Вернуть положения игры
+the Files page: the files of the game and the mod	страница «Файлы»: файлы игры и мода

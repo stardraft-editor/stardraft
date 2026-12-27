@@ -31,9 +31,9 @@ struct DataExtrasModel {
     Requirements reqs;
     ButtonSets buttons;
     UnitLooks looks;
-    std::string saved[5];   // the edits text as last saved: strings, buttons, requirements, unit display, animation scripts
-    bool unsaved[5] = {};     // its last save failed: the next change tries it again
-    bool loadFailed[5] = {};  // the project's file did not load: it is not saved over or removed
+    std::string saved[6];   // the edits text as last saved: strings, buttons, requirements, unit display, animation scripts, overlay positions
+    bool unsaved[6] = {};     // its last save failed: the next change tries it again
+    bool loadFailed[6] = {};  // the project's file did not load: it is not saved over or removed
     int button = 0;         // the selected button of the open set
     int textFor = -1;       // the string the edit box shows
     bool textDirty = false;
@@ -42,8 +42,10 @@ struct DataExtrasModel {
     std::string textWhy;    // the same for its texts (the Strings tab)
     stardraft::iscript::ModScripts scripts;  // a mod's animation scripts (data_scripts.inc)
     std::string scriptsWhy;
+    // The overlay files that changed here, and what the mod has of them (empty: the game's shows; data_overlays.inc).
+    std::map<std::string, Bytes> overlays, overlaysStored;
 };
-enum { kExtraStrings, kExtraButtons, kExtraReqs, kExtraLooks, kExtraScripts, kExtraKinds };  // (the scripts: a mod's only)
+enum { kExtraStrings, kExtraButtons, kExtraReqs, kExtraLooks, kExtraScripts, kExtraOverlays, kExtraKinds };  // (the last two: a mod's only)
 
 // The program's state (the Windows program's gData and gExtras).
 DataModel& dataState();
@@ -91,12 +93,17 @@ fs::path extrasFile(const EudProject& pr, int k) {
 std::string extrasText(int k) {
     if (dataState().mod) {
         if (k == kExtraScripts) return dataExtras().scripts.text().text();
+        if (k == kExtraOverlays) {  // for each file: its name, a 0, the size of its bytes, a 0, the bytes
+            std::string s;
+            for (const auto& [name, b] : dataExtras().overlays) s += name + '\0' + std::to_string(b.size()) + '\0' + std::string(b.begin(), b.end());
+            return s;
+        }
         if (k == kExtraStrings) return dataExtras().strings.mod() ? dataExtras().strings.editsText() : std::string();
         if (k != kExtraButtons || !dataExtras().buttons.mod()) return {};
         const Bytes b = dataExtras().buttons.modFile();
         return std::string(b.begin(), b.end());
     }
-    if (k == kExtraScripts) return {};
+    if (k >= kExtraScripts) return {};
     return k == kExtraStrings ? dataExtras().strings.editsText()
            : k == kExtraButtons ? dataExtras().buttons.editsText()
            : k == kExtraLooks   ? dataExtras().looks.editsText()
@@ -104,6 +111,16 @@ std::string extrasText(int k) {
 }
 bool setExtrasText(int k, const std::string& text, std::string& err) {
     if (k == kExtraScripts) return dataExtras().scripts.loaded() && (dataExtras().scripts.text().set(text), true);
+    if (k == kExtraOverlays) {  // (a file that the text does not have was not changed yet then: it stays)
+        for (size_t at = 0; at < text.size();) {
+            const size_t name = text.find('\0', at), size = name == std::string::npos ? name : text.find('\0', name + 1);
+            if (size == std::string::npos) break;
+            const size_t n = std::min(text.size() - size - 1, size_t(std::strtoul(text.c_str() + name + 1, nullptr, 10)));
+            dataExtras().overlays[text.substr(at, name - at)] = Bytes(text.begin() + std::ptrdiff_t(size + 1), text.begin() + std::ptrdiff_t(size + 1 + n));
+            at = size + 1 + n;
+        }
+        return true;
+    }
     if (dataState().mod && k == kExtraStrings) return !dataExtras().strings.mod() || (dataExtras().strings.setEditsText(text, err), true);
     if (dataState().mod) return k != kExtraButtons || dataExtras().buttons.setModFile(Bytes(text.begin(), text.end()), err);
     return k == kExtraStrings ? dataExtras().strings.setEditsText(text, err)
@@ -123,14 +140,24 @@ bool extrasSaveFile(int k, const fs::path& f, std::string& err) {
 bool extrasStore(int k, std::string& err) {
     DataModel& d = dataState();
     if (d.mod) {
-        if (k == kExtraScripts ? dataExtras().scripts.save(err)
+        bool overlays = true;
+        if (k == kExtraOverlays) {
+            const stardraft::ModFolderFiles files(shellState().data, d.mod->folder());
+            for (const auto& [name, b] : dataExtras().overlays) {
+                Bytes& stored = dataExtras().overlaysStored[name];
+                if (stored == b) continue;
+                if (b.empty() ? files.reset(name, err) : files.write(name, b, err)) stored = b;
+                else overlays = false;
+            }
+        }
+        if (k == kExtraOverlays ? overlays : k == kExtraScripts ? dataExtras().scripts.save(err)
             : k == kExtraStrings ? !dataExtras().strings.mod() || d.mod->saveTexts(dataExtras().strings, err)
                                : k != kExtraButtons || d.mod->saveButtons(dataExtras().buttons, err))
             return true;
         shellErrorBox(widen(err), tr(L"Could not save the mod"));
         return false;
     }
-    return !d.project || k == kExtraScripts || extrasSaveFile(k, extrasFile(*d.project, k), err);
+    return !d.project || k >= kExtraScripts || extrasSaveFile(k, extrasFile(*d.project, k), err);
 }
 
 // A mod's requirement lists as its tables have them now (after they loaded, an Undo or a new entry).
@@ -178,11 +205,12 @@ void extrasLoad(const EudProject* pr) {
     dataExtras().buttons = ButtonSets();
     dataExtras().looks = UnitLooks();
     dataExtras().scripts = {};
+    dataExtras().overlays.clear(), dataExtras().overlaysStored.clear();
     dataExtras().button = 0, dataExtras().textFor = -1;
     for (int k = 0; k < kExtraKinds; ++k) {
         dataExtras().saved[k].clear();
         dataExtras().loadFailed[k] = false;
-        if (!pr || k == kExtraScripts) continue;
+        if (!pr || k >= kExtraScripts) continue;
         const fs::path f = extrasFile(*pr, k);
         const bool ok = k == kExtraStrings ? dataExtras().strings.loadEdits(f, err)
                         : k == kExtraButtons ? dataExtras().buttons.loadEdits(f, err)
@@ -338,6 +366,21 @@ void dataLoadForProject() {
     if (mod) modExtrasLoad(), dataRefCountsChanged();  // (again: the mod's scripts)
     dataState().history.reset(dataState().tables);
     ++dataState().edits;  // other tables: the caches keyed on the edit count (sprites, pictures, references) read them again
+}
+
+// Another file is in the mod (its Files page): the mod's tables, texts and scripts are read again, and the open entry stays.
+int tabEntries(int tab);
+void dataReloadMod() {
+    DataModel& d = dataState();
+    if (!d.mod || d.mod != activeGameMod()) return;
+    const std::vector<int> entries = d.tabEntry;
+    const int tab = d.datTab, entry = d.entry;
+    d.tables.clear();
+    dataLoadForProject();
+    if (d.tabEntry.size() == entries.size() && d.datTab == tab)
+        for (int t = 0; t < int(entries.size()); ++t)
+            if (entries[size_t(t)] < tabEntries(t)) d.tabEntry[size_t(t)] = entries[size_t(t)];
+    if (d.datTab == tab && entry < tabEntries(tab)) d.entry = entry;
 }
 
 // A tab with this project closed: the workspace drops its tables and undo steps, so a project opened later at the same
@@ -600,6 +643,7 @@ std::wstring datFieldReadOnly(const std::string& dat, const DatField& f) {
 
 // The game's graphics as the project's edits make them, for the Data workspace and its pictures (the map keeps its
 // own copy): set again from sprites.dat and images.dat after each change.
+bool dataOverlayBytes(uint32_t tbl, Bytes& b);  // (data_overlays.inc)
 UnitSprites& dataSprites() {
     static std::unique_ptr<UnitSprites> own;
     static int appliedAt = -1;
@@ -613,6 +657,7 @@ UnitSprites& dataSprites() {
         const DatTable* sprites = datTable(datTabOf("sprites"));
         const DatTable* images = datTable(datTabOf("images"));
         own->setScriptFile(dataExtras().scripts.loaded() ? dataExtras().scripts.file() : Bytes());
+        own->setOverlayFiles(dataState().mod ? dataOverlayBytes : nullptr);
         if (sprites && images) own->applyEdits(sprites->classicBytes(), images->classicBytes());
         appliedAt = dataState().edits;
     }

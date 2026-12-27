@@ -419,7 +419,7 @@ std::string sdlHelpTopicAt(draw::View* from, draw::Point at, const std::wstring&
     case Workspace::ClassicTriggers: return done(sdldyn::gTab == 1 ? "dynamic-triggers" : "classic-triggers");
     case Workspace::Briefing: return done("briefing");
     case Workspace::Assets:
-    case Workspace::Files: return done("assets");
+    case Workspace::Files: return done(activeGameMod() ? "files#mod" : "assets");
     case Workspace::Project: return done(activeGameMod() ? "files#mod-plugins" : "eud-projects#the-project-page");
     case Workspace::AiScripts: return done("ai-scripts");
     case Workspace::Properties: return done("map-settings#map-properties");

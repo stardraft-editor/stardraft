@@ -62,7 +62,7 @@ std::vector<RailItem> railItems() {
         {ID_WS_TRIGGERS, UiIcon::Triggers, L"Triggers", L"the Triggers workspace", false, Workspace::Triggers},
         {trigWs ? ID_SCEN_CLASSICTRIG : 0, UiIcon::Log, L"Classic", L"Classic triggers (the map's own triggers)", true},
         {ID_WS_BRIEFING, UiIcon::Briefing, L"Briefing", L"the Briefing workspace", false, Workspace::Briefing},
-        {ID_WS_FILES, UiIcon::Assets, L"Assets", L"the Assets workspace", false, Workspace::Files},
+        {ID_WS_FILES, UiIcon::Assets, activeGameMod() ? L"Files" : L"Assets", activeGameMod() ? L"the Files page: the files of the game and the mod" : L"the Assets workspace", false, Workspace::Files},
         {ID_SCEN_PROPS, UiIcon::Tag, L"Properties", L"Map properties: the title, size and tileset, players and forces", true},
         {ID_WS_PROJECT, UiIcon::Project, activeGameMod() ? L"Mod" : L"Project", activeGameMod() ? L"the Mod page: its plugins and their settings" : L"the Project page", false, Workspace::Project},  // after Properties: the classic map's order, then the project's own
         {ID_WS_AISCRIPTS, UiIcon::Flow, L"AI Scripts", L"the AI Scripts workspace: the map's own AI scripts", false, Workspace::AiScripts},  // (last: the others keep their Ctrl+number)
