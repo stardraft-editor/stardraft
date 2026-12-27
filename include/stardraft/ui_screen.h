@@ -6,6 +6,7 @@
 // writer for them can use the same UiScreen.)
 
 #include <map>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -47,6 +48,13 @@ struct UiControl {
     bool has(const std::string& flag) const;
     bool operator==(const UiControl&) const = default;
 };
+// What the mod's own control with an ID of the game's (uiSetRole) stands for. The file of the screen does not say it: uiStandInsRead.
+struct UiStandIn {
+    std::optional<int> own;                          // the ID that the control had before. nullopt: not known
+    std::optional<UiControl> game;                   // the game's control as the mod had it. nullopt: it was not in the screen
+    std::vector<std::pair<int, std::string>> under;  // the controls under that one, the nearest first: their IDs and contents
+    bool operator==(const UiStandIn&) const = default;
+};
 struct UiScreen {
     std::string name;
     UiRect rect;
@@ -54,6 +62,7 @@ struct UiScreen {
     std::vector<UiProperty> other;
     std::vector<UiControl> controls;  // the last one is on top
     int lastKey = 0;
+    std::map<int, UiStandIn> standIns;  // by the ID of the control
     bool operator==(const UiScreen&) const = default;
 };
 
@@ -80,14 +89,19 @@ bool uiOrder(UiScreen& screen, int key, int by, std::string& error);  // -1: one
 
 // The game's own controls. The game crashes when a screen opens without one of them, so a control of the game is hidden, never deleted, and
 // it leaves the file only when another control has its ID. `game`: the game's own file of the screen (no controls: nothing is known).
-const UiControl* uiGameControl(const UiScreen& game, const UiControl& control);  // the one that `control` is: its ID, type and content. nullptr: the mod's own
+// The one that `control` of `screen` is: its ID, type and content. nullptr: the mod's own (UiScreen::standIns too).
+const UiControl* uiGameControl(const UiScreen& screen, const UiScreen& game, const UiControl& control);
 std::vector<const UiControl*> uiMissing(const UiScreen& screen, const UiScreen& game);  // those with an ID above 0 that no control of `screen` has
 // A copy of the game's control `control` (as it is in `game`, or as the mod had it) at its place among the game's others: its key, or 0.
 int uiPutBack(UiScreen& screen, const UiScreen& game, const UiControl& control, std::string& error);
 // The mod's own control `key` gets the ID `id`. The game's control that has it leaves the screen, and the one of the ID before comes back
-// (`back`: as the mod had it, else the game's).
-bool uiSetRole(UiScreen& screen, const UiScreen& game, int key, int id, const UiControl* back, std::string& error);
-bool uiRemove(UiScreen& screen, const UiScreen& game, int key, const UiControl* back, std::string& error);  // the mod's own control goes, and what it stood for comes back
+// at its place, as the mod had it (UiScreen::standIns, else the game's).
+bool uiSetRole(UiScreen& screen, const UiScreen& game, int key, int id, std::string& error);
+bool uiRemove(UiScreen& screen, const UiScreen& game, int key, std::string& error);  // the mod's own control goes, and what it stood for comes back
+// UiScreen::standIns in a text (JSON) with those of a mod's other screens: `place` is the screen's file. Read takes only what fits the
+// controls of `screen` as they are (another program can have changed the file). Write: the new text, "" when nothing is left.
+void uiStandInsRead(const std::string& text, const std::string& place, const UiScreen& game, UiScreen& screen);
+std::string uiStandInsWrite(const std::string& text, const std::string& place, const UiScreen& screen);
 // `control` has all the parts that the game's button `game` has, by type. What the game does without one is not known.
 bool uiHasParts(const UiControl& control, const UiControl& game);
 bool uiPartStays(const UiScreen& screen, const UiScreen& game, int key);  // without the part, a button with an ID of the game's would have fewer than the game's
