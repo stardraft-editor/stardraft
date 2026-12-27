@@ -3775,7 +3775,7 @@ A remainder	Un resto
 Do not divide by 0.	No divida entre 0.
 Each computer has its own value. Use it only for what that player sees, for example in Run local block. For a value that is the same on each computer, use "{player}'s mouse x on the map".	Cada computadora tiene su propio valor. Úselo solo para lo que ve ese jugador, por ejemplo en Ejecutar bloque local. Para un valor que es igual en cada computadora, use "{player}'s mouse x on the map".
 Each computer has its own value. Use it only for what that player sees, for example in Run local block. For a value that is the same on each computer, use "{player}'s mouse y on the map".	Cada computadora tiene su propio valor. Úselo solo para lo que ve ese jugador, por ejemplo en Ejecutar bloque local. Para un valor que es igual en cada computadora, use "{player}'s mouse y on the map".
-Each computer has its own value. Use it only for what that player sees, for example in Run local block. To send it to every computer, use "Share a local value".	Cada computadora tiene su propio valor. Úselo solo para lo que ve ese jugador, por ejemplo en Ejecutar bloque local. Para enviarlo a todas las computadoras, use "Share a local value".
+Each computer has its own value. Use it only for what that player sees, for example in Run local block. To send it to every computer, use "Share a local value".	Cada computadora tiene su propio valor. Úselo solo para lo que ve ese jugador, por ejemplo en Ejecutar bloque local. Para enviarlo a todas las computadoras, use "Compartir un valor local".
 Game time in seconds	Tiempo de juego en segundos
 Goes through the units of a unit group: "the unit" is each one. A unit that died runs "When it dies" one time and leaves the group.	Recorre las unidades de un grupo de unidades: "the unit" es cada una. Una unidad que murió ejecuta "When it dies" una vez y sale del grupo.
 How long the game has run, in game seconds: the time that the Elapsed time condition reads. At Fastest speed, a game second is shorter than a real second.	Cuánto tiempo lleva en marcha el juego, en segundos de juego: el tiempo que lee la condición Elapsed time. A velocidad Fastest, un segundo de juego es más corto que un segundo real.
@@ -3804,7 +3804,7 @@ The number of players	El número de jugadores
 The number, or the minimum when it is smaller, or the maximum when it is larger.	El número, o el mínimo cuando es menor, o el máximo cuando es mayor.
 What is left when the first number is divided by the second: 7 divided by 3 gives the remainder 1.	Lo que queda cuando se divide el primer número entre el segundo: 7 dividido entre 3 da el resto 1.
 a player types "-help" in the chat: show the help text.	un jugador escribe "-help" en el chat: mostrar el texto de ayuda.
-a player types a chat line that starts with "-give ". With Add resources and The number in the chat line after "-give ", a chat command gives minerals.	un jugador escribe una línea de chat que empieza con "-give ". Con Add resources y The number in the chat line after "-give ", un comando de chat da minerales.
+a player types a chat line that starts with "-give ". With Add resources and The number in the chat line after "-give ", a chat command gives minerals.	un jugador escribe una línea de chat que empieza con "-give ". Con Add resources y El número de la línea de chat after "-give ", un comando de chat da minerales.
 a player types a chat line that ends with "please": give the help only to a player who asks nicely.	un jugador escribe una línea de chat que termina con "please": dar la ayuda solo al jugador que la pide con amabilidad.
 a player types a chat line: the player is there, so start the count of the idle time again.	un jugador escribe una línea de chat: el jugador está presente, así que empezar de nuevo la cuenta del tiempo inactivo.
 a player types a chat line with "gg" in it: show "Good game!".	un jugador escribe una línea de chat con "gg": mostrar "Good game!".
@@ -4038,7 +4038,7 @@ The map is shared: its size cannot change while the session is open	El mapa est�
 The map's tileset. A change applies immediately.	El tileset del mapa. Un cambio se aplica de inmediato.
 The name that the other people in a session see	El nombre que ven las demás personas en una sesión
 The newest maps on scmscx.com	Los mapas más recientes de scmscx.com
-This program hosts a session, so it cannot join one. An invite link opens the StarDraft that runs first. To try a session on one computer, paste the link in the other program: File > Collaborative editing > Join session.	Este programa aloja una sesión, así que no puede unirse a otra. Un enlace de invitación abre el StarDraft que se inició primero. Para probar una sesión en un solo ordenador, pegue el enlace en el otro programa: Archivo > Edición colaborativa > Unirse a una sesión.
+This program hosts a session, so it cannot join one. An invite link opens the StarDraft that runs first. To try a session on one computer, paste the link in the other program: File > Collaborative editing > Join session.	Este programa aloja una sesión, así que no puede unirse a otra. Un enlace de invitación abre el StarDraft que se inició primero. Para probar una sesión en una sola computadora, pegue el enlace en el otro programa: Archivo > Edición colaborativa > Unirse a una sesión.
 This version of StarDraft cannot join collaborative editing sessions	Esta versión de StarDraft no puede unirse a sesiones de edición colaborativa
 Uploaded 	Subido 
 Changed 	Cambiado 
@@ -4749,7 +4749,7 @@ Add build steps before this block: 	Añadir pasos de construcción antes de este
 Run with Run AI script at location	Ejecutar con Ejecutar script de IA en ubicación
 Start town and the commands at the location use the location	Iniciar ciudad y los comandos en la ubicación usan la ubicación
 Check for issues	Buscar problemas
-Show the blocks that can stop the computer	Mostrar los bloques que pueden detener al ordenador
+Show the blocks that can stop the computer	Mostrar los bloques que pueden detener a la computadora
 Map units of	Unidades del mapa de
 The player who runs the script: the map's units of this player count as built	El jugador que ejecuta el script: sus unidades del mapa cuentan como construidas
 No issues found	No se encontraron problemas
