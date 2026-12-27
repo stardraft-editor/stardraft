@@ -42,6 +42,16 @@ void popShotTake(std::unique_ptr<draw::View> content, draw::Point at, draw::Poin
     f->setFrame({x, y, x + w, y + h});
     gPopShot.frame = std::move(f);
 }
+// A message box that a --popclick opens and a --box answers: it shows in the picture.
+void popShotBox(const std::wstring& caption, const msgbox::Box& box) {
+    draw::Canvas* measure = shellMeasureCanvas();
+    if (!gPopShot.wanted || !gRoot || !measure) return;
+    auto v = std::make_unique<msgbox::MessageView>();
+    v->b = box;
+    const draw::Point size = v->layout(*measure);
+    std::printf("box text: %s\n", narrow(box.text).c_str());
+    popShotTake(std::move(v), {(gRoot->width() - size.x) / 2, (gRoot->height() - size.y) / 2}, size, caption);
+}
 // Runs `open` (a value's click) with the pop-outs going into the picture; true when one went, over the root view.
 bool popShotOpen(const std::function<void()>& open) {
     gPopShot.wanted = true;

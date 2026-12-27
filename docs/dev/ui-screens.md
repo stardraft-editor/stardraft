@@ -21,7 +21,8 @@ A control has six values, always all of them: `type`, `content`, `id`, `rect`, `
 `null`). Only `FLCBTN` has children, and they have none.
 
 - `id`: the game's code finds a control by it. Labels that no code uses have -1, more than once in a screen. No other ID is there twice.
-  The parts of an `FLCBTN` have 0.
+  The parts of an `FLCBTN` have 0, and no other control has it (90 parts, in 14 buttons of 6 screens; the other 103 buttons have none). -2 is always a default button and -3 always a button (31 and 27 screens); that the code looks for them is a **guess**. The IDs below them are texts and pictures.
+- The game can crash when a control of its own file with an ID above 0 is not there (tried on the main menu, IDs 9 and 16: game-mods.md, "Open questions"). A hidden one is fine. Not every control is needed: released mods leave out 5, 10 and 11 of `gluCmpgn` and 6 of `gluGameMode`.
 - `rect`: `[x, y, width, height]`, whole numbers. A control's place is from the dialog's corner, a part's is from its button's.
   **`TEXTBOX` and `HOTBOX` have `[left, top, right, bottom]`**, although the schema says a size: 1.16.1's dialog has these four
   numbers, and only so do they fit in the buttons. An `FLC` has 0 for its size.

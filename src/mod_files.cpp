@@ -9,6 +9,7 @@
 #include <map>
 
 #include "byteio.h"
+#include "mod_disk.h"
 #include "stardraft/game_data.h"
 #include "stardraft/hd_assets.h"
 #include "stardraft/iscript.h"
@@ -174,6 +175,32 @@ bool ModFolderFiles::reset(const std::string& name, std::string& error, bool kee
     std::error_code ec;
     fs::remove(own, ec);
     return !ec || (error = "cannot remove " + utf8(own) + " (" + ec.message() + ")", false);
+}
+
+bool ModFolderFiles::change(const std::vector<std::pair<std::string, Bytes>>& files, std::string& error) const {
+    std::vector<std::pair<fs::path, Bytes>> all;
+    std::vector<fs::path> olds;
+    const auto failed = [&] {
+        std::error_code ec;
+        for (const fs::path& f : olds) fs::remove(f, ec);
+        return false;
+    };
+    for (const auto& [name, bytes] : files) {
+        const fs::path to = file(name);
+        if (to.empty()) return error = "not a game file name: " + name, failed();
+        if (has(name)) {
+            Bytes was;
+            if (!readDisk(to, was, error)) return failed();
+            if (was == bytes && !bytes.empty()) continue;
+            int last = 0;
+            fs::path old = oldFile(name, last);
+            old.replace_extension("." + std::to_string(last + 1));
+            if (!writeDisk(old, was, error)) return failed();
+            olds.push_back(old);
+        } else if (bytes.empty()) continue;
+        all.emplace_back(to, bytes);
+    }
+    return moddisk::writeAll(all, error) || failed();
 }
 
 bool ModFolderFiles::hasOld(const std::string& name) const {

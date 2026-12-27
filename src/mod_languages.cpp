@@ -2,12 +2,14 @@
 
 #include <algorithm>
 #include <cctype>
+#include <fstream>
 #include <functional>
 #include <map>
 #include <mutex>
 #include <set>
 #include <string_view>
 
+#include "file_write.h"
 #include "stardraft/game_data.h"
 
 namespace stardraft {
@@ -432,6 +434,40 @@ bool languageListWrite(const GameData& game, const ModFolderFiles& files, Langua
         for (auto& [at, k] : kept) to[at] = std::move(k);
     }
     return languageListRead(game, files, list.name, list.language, list, error);
+}
+
+std::vector<std::string> screenProblems(const ModFolderFiles& files) {
+    std::vector<std::string> out;
+    for (const auto& e : files.list({})) {
+        std::string low = e.name, error;
+        for (char& c : low) c = char(std::tolower(static_cast<unsigned char>(c)));
+        const size_t at = low.find_last_of('\\');
+        if (!low.ends_with(".ui.json") || at == std::string::npos || !("\\" + low.substr(0, at)).ends_with("\\rez")) continue;
+        Bytes mod, game;
+        bool own = false;
+        UiScreen now, was;
+        if (!files.read(e.name, mod, own, error) || !languageReadGame(files.game(), "rez" + e.name.substr(at), kAllLanguages, game, error)) continue;
+        if (!UiScreenFile().read(mod, now, error) || !UiScreenFile().read(game, was, error)) continue;
+        if (const size_t n = uiMissing(now, was).size()) out.push_back(e.name + ": " + std::to_string(n) + (n == 1 ? " control of the game is missing. This can crash the game." : " controls of the game are missing. This can crash the game."));
+    }
+    return out;
+}
+
+namespace {
+fs::path standInsFile(const fs::path& mod) { return mod / ".stardraft" / "screens.json"; }
+std::string standInsText(const fs::path& mod) {
+    std::ifstream in(standInsFile(mod), std::ios::binary);
+    return {std::istreambuf_iterator<char>(in), {}};
+}
+}  // namespace
+void screenStandInsRead(const fs::path& mod, const std::string& place, const UiScreen& game, UiScreen& screen) { uiStandInsRead(standInsText(mod), place, game, screen); }
+bool screenStandInsWrite(const fs::path& mod, const std::string& place, const UiScreen& screen, std::string& error) {
+    const std::string was = standInsText(mod), now = uiStandInsWrite(was, place, screen);
+    if (now == was || (was.empty() && now.empty())) return true;
+    std::error_code ec;
+    if (now.empty()) return fs::remove(standInsFile(mod), ec), !ec || (error = ec.message(), false);
+    fs::create_directories(standInsFile(mod).parent_path(), ec);
+    return writeFile(standInsFile(mod), now, error);
 }
 
 }  // namespace stardraft

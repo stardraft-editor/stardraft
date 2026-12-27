@@ -25,14 +25,16 @@ const char* qualityName(GraphicsQuality q) {
     return "?";
 }
 
+static constexpr uint32_t kMaxDds = 16384;  // (the largest texture of a graphics card)
 bool DdsTexture::parse(std::span<const uint8_t> d) {
     if (d.size() < 128 || std::memcmp(d.data(), "DDS ", 4) != 0) return false;
-    height = int(readU32(d, 12));
-    width = int(readU32(d, 16));
+    const uint32_t h = readU32(d, 12), w = readU32(d, 16);
+    if (!w || !h || w > kMaxDds || h > kMaxDds) return false;  // (a damaged file)
+    height = int(h), width = int(w);
     if (std::memcmp(d.data() + 84, "DXT1", 4) == 0) format = BC1;
     else if (std::memcmp(d.data() + 84, "DXT5", 4) == 0) format = BC3;
     else return false;
-    size_t bytes = size_t((width + 3) / 4) * ((height + 3) / 4) * blockBytes();
+    const size_t bytes = size_t((width + 3) / 4) * size_t((height + 3) / 4) * blockBytes();
     if (d.size() < 128 + bytes) return false;
     data.assign(d.begin() + 128, d.begin() + 128 + bytes);
     return true;

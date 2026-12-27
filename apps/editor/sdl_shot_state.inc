@@ -55,6 +55,7 @@ std::string shotDataState() {
     DataModel& d = dataState();
     const DatTable* t = curTable();
     if (d.mod && d.datTab == scriptsTab()) return sdlScriptsState();
+    if (d.mod && (d.datTab == interfaceTab() || d.datTab == colorsTab())) return sdlInterfaceState();
     if (d.datTab == buttonsTab() && (d.mod || d.project)) return shotButtonsState();
     if (d.datTab == stringsTab() && d.entry >= 1 && d.entry <= dataExtras().strings.count())
         return "strings " + std::to_string(d.entry) + ": " + StatTxt::escape(dataExtras().strings.text(d.entry - 1)) + "; " + std::to_string(d.history.undo.size()) + " undo steps, " + std::to_string(d.history.redo.size()) + " redo steps" +

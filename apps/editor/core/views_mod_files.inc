@@ -182,7 +182,8 @@ void modFileDone(bool ok, const std::string& error, const std::string& name, con
         const std::string n = modFileLower(name);
         const stardraft::GameMod* mod = activeGameMod();
         if (mod && mod->folder() == folder && (n.starts_with("arr\\") || n.starts_with("scripts\\") || n.starts_with("samase\\") || n.ends_with("stat_txt.json") || n.ends_with("sfx.json") || n.ends_with(".fgp") || n.ends_with(".tbl"))) dataReloadMod();
-        else if (mod && mod->folder() == folder && stardraft::gameFileKind(name) == stardraft::GameFileKind::Overlay) dataOverlaysForget();
+        else if (mod && mod->folder() == folder && (dataInterfaceFile(name) || stardraft::gameFileKind(name) == stardraft::GameFileKind::Overlay)) dataOverlaysForget();
+        if (dataInterfaceFile(name)) dataInterfaceChangedFiles();
         if (n.starts_with("scripts\\") || n.ends_with("stat_txt.tbl")) aiForget();
         if (n.find("sound\\") != std::string::npos) ++dataState().edits;  // (sfxKey)
         dataArtChanged();
