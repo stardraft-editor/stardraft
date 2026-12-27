@@ -13,7 +13,7 @@
 
 namespace stardraft {
 
-// Where the pages are on the web: a page is kHelpOnline + name + ".html".
+// Where the pages are on the web: a page is kHelpOnline + name + ".html" (in English; helpWebFolder: in the language).
 extern const char* const kHelpOnline;
 
 // A part of a page: a heading (its id and text, level 1 to 3) and the text under it up to the next heading (plain
@@ -23,17 +23,25 @@ struct HelpSection {
     std::string id, title, text;
     int level = 0;
     int depth = 0;
+    std::string english;  // the heading in English, when the page is in another language (else "")
+    const std::string& englishTitle() const { return english.empty() ? title : english; }
 };
 
 struct HelpPage {
     std::string name, title, html;  // html: the page's body (no <html> or <head>)
     std::vector<HelpSection> sections;
+    const std::string& englishTitle() const { return sections.empty() ? title : sections.front().englishTitle(); }
 };
 
+// The language of the pages on the web ("" English, else its code: ko, es, ru, zh, fr, pt or de): helpWebFolder is
+// kHelpOnline, with the language's folder. The pages that are built into the program are the English ones. A text of a
+// page that has no translation yet is in English.
+void helpSetLanguage(const std::string& code);
+std::string helpWebFolder();
 // The pages: the index ("index") first, then the pages in the order of the index's links. Empty when the build had no
 // Python (the help is then only on the web).
 const std::vector<HelpPage>& helpPages();
-// The pages of the web's pages.json (kHelpOnline + "pages.json", made by tools/help_build.py --site), read into `out`;
+// The pages of the web's pages.json (helpWebFolder() + "pages.json", made by tools/help_build.py --site), read into `out`;
 // false when the text is not such a file (`out` stays). helpLoadPages: they become helpPages() (the program's thread
 // that shows the help: a HelpPage that was read before is gone).
 bool helpPagesFromJson(const std::string& text, std::vector<HelpPage>& out);
