@@ -239,7 +239,7 @@ Users: modders (STRATEGY.md, STR-3).
 
 - SCR-26: File > Mod > Start mod runs `samase64.exe <folder>`. Build program runs it with `--pack <file> --pack-name <the mod's name>` on a
   temporary copy that Export makes (SCR-10), so that no dot files go into the program. Both save a value being typed first. The
-  loader's output goes to the Log. An error in the first 20 seconds of a start shows in a box.
+  loader's output goes to the Log. The place of the program is kept in `.stardraft\program.txt` for the next Build program. An error in the first 20 seconds of a start shows in a box.
 - SCR-27: StarDraft does not include Samase. When it is not there, both commands ask to download it; Download Samase gets the newest build
   again. The question names the file, its size, its author and its source each time. Nothing downloads without a yes.
 - SCR-28: The download is `bin/samase64.exe` of `github.com/BoneHorror/sezam`, over https, from GitHub's own address for it. It takes the place
@@ -372,8 +372,8 @@ Users: modders (STRATEGY.md, STR-3).
 
 ### In the program
 
-- SCR-13: File > Mod has New mod, Open mod, Start mod, Build program, Download Samase, Export mod and Open mod folder. Make
-  program, Export mod and Open mod folder are gray in another tab, and Start mod also but in the tab of a map with a mod. New and Open need the
+- SCR-13: File > Mod has New mod, Open mod, Start mod, Build program, Build program as, Download Samase, Export mod and Open mod folder. Build
+  program, Export mod and Open mod folder are gray in another tab, and Start mod also but in the tab of a map with a mod. Start mod and Build program are in the top bar too (SHL-59). New and Open need the
   game's files. A mod's folder also opens from the command line, from a drop on the window, and from Recent projects, where mods are listed too.
 - SCR-14: A mod opens in a tab of its own, "<folder> (mod)". A mod that is open already shows its tab.
 - SCR-15: A mod's own tab has the Data workspace, the Campaign page (SCR-90), the Files page (SCR-84), the Mod page (SCR-33), the AI Scripts workspace (SCR-40) and Help only. It has no map (maps have tabs of their own, SCR-44): the commands of maps and projects are gray and do nothing.

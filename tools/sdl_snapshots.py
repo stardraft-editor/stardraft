@@ -1118,6 +1118,8 @@ CASES += [
     ("mod-data-add", ["--gamemod", "{newdir}", "--data", "weapons:0", "--box", "0", "--click", "200,188:Menu4", "--click", "620,259", "--type", "77",
                       "--key", "Enter", "--key", "Ctrl+Z", "--key", "Ctrl+Z", "--key", "Ctrl+Y"], "data"),
     # Two mods ({newdir}-1 and {newdir}-2, a tab each): a value typed in the second one (no Enter), then Ctrl+Tab and Enter: it is in the second mod only.
+    # The top bar of a mod in a small window: Start mod and Build program.
+    ("mod-topbar", ["--gamemod", "{newdir}", "--workspace", "project", "--size", "1280x720"], "data"),
     ("mod-page", ["--gamemod", "{newdir}", "--workspace", "project", "--click", "179,196", "--click", "810,271"], "data"),
     ("mod-page-edit", ["--gamemod", "{newdir}", "--workspace", "project", "--click", "179,196", "--click", "810,271", "--click", "248,196", "--click", "345,274", "--type", "300", "--key", "Enter", "--key", "Ctrl+Z", "--key", "Ctrl+Y"], "data"),
     # A map with a mod (tools/tests/data/light-mod: mtl's lighting and a unit's name): the map in its light, the unit palette and the View menu's switch.

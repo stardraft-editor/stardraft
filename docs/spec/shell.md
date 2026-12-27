@@ -272,6 +272,9 @@ Invite does not show where it would cover that button (File > Collaborative edit
 SHL-59: In a project, Build (icon and name) follows the modes after a divider. While a build runs it says "Building" and
 is gray.
 
+In a mod's tab, Start mod (F5) and Build program (Ctrl+B) are at that place, and in the tab of a map with a mod Start mod. While a program is
+built, both are gray. Build program puts the file in the place of the last one; the first time, and with Build program as, a dialog asks.
+
 SHL-60: Debug mode is a toggle beside Build. It turns the Debug build and the Trace build of the project on or off
 together, and saves the project.
 
