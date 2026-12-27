@@ -439,7 +439,8 @@ struct ExprParts {
             const bool minus = n[0] == '-';
             if (minus) n.erase(0, 1);
             const bool hex = n.starts_with("0x");
-            out.kind = K::Number, out.number = std::strtoll(hex ? n.c_str() + 2 : n.c_str(), nullptr, hex ? 16 : 10) * (minus ? -1 : 1);
+            const auto v = uint32_t(std::strtoull(hex ? n.c_str() + 2 : n.c_str(), nullptr, hex ? 16 : 10));  // (32 bits with a sign: 0xFFFFFFF6 is -10)
+            out.kind = K::Number, out.number = int32_t(minus ? 0 - v : v);
         } else {
             while (p < s.size() && (std::isalnum(uint8_t(s[p])) || s[p] == '_')) ++p;
             out.word = std::string(s.substr(from, p - from));
@@ -859,6 +860,23 @@ std::string withAlternative(const std::string& text, const ExprPart& part, const
     const std::string was = part.of(text);
     const bool bare = part.kind == ExprPart::Kind::Group && was[0] != '!' && !(conditionParts("!" + was) && conditionParts("!" + was)->negated);
     return withPart(text, part, "(" + (bare ? "(" + was + ")" : was) + (all ? " && " : " || ") + term + ")");
+}
+
+std::string withTuplePart(const std::string& value, size_t part, const std::string& now) {
+    const size_t open = value.find('('), close = value.rfind(')');
+    if (open == value.npos || close == value.npos || close <= open) return value;
+    size_t from = open + 1, k = 0;
+    for (int depth = 0; from <= close; ++k) {
+        size_t to = from;
+        for (; to < close && (depth || value[to] != ','); ++to) depth += (value[to] == '(') - (value[to] == ')');
+        if (k == part) {
+            while (from < to && (value[from] == ' ' || value[from] == '\t')) ++from;
+            while (to > from && (value[to - 1] == ' ' || value[to - 1] == '\t')) --to;
+            return from == to ? value : value.substr(0, from) + now + value.substr(to);
+        }
+        from = to + 1;
+    }
+    return value;
 }
 
 std::string valueProblem(const Setting& s, const std::string& v) { return lineProblem(s.section, s.key, v); }

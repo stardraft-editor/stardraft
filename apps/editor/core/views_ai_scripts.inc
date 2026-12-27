@@ -28,6 +28,7 @@ struct AiScriptsState {
     std::string builtFile;  // (mod) scripts\aiscript.bin as StarDraft read or wrote it last
     const stardraft::Editor* map = nullptr;  // or the Cosmonarchy map (no project) that keeps them
     uint64_t mapMark = 0;  // (its openMark: another map at the same address is another map)
+    uint64_t mapRevision = 0;  // (the map's after the last change here: the map's last undo step is that change)
     std::string mapSource;  // (the map's file as read or written: another one, as after a map undo, is read again)
     bool loaded = false;
     std::string loadError;  // aiscripts.json did not read: it is not saved over
@@ -242,7 +243,8 @@ inline bool aiSaveMod(const stardraft::GameMod& mod, std::string& err) {
 }
 
 // The scripts as they are now, kept: the project's aiscripts.json, or the Cosmonarchy map's files (one step of the map).
-inline void aiSave() {
+// `join`: the change is part of the last undo step (of a map: the map's own).
+inline void aiSave(bool join = false) {
     std::string err;
     if (gAi.project) {
         if (!gAi.proj.save(aiFileOf(*gAi.project), err)) setMessage(L"Could not save aiscripts.json: " + widen(err));
@@ -267,13 +269,14 @@ inline void aiSave() {
         stardraft::Bytes code;
         const bool built = ai::buildMapScript(gAi.proj, code, err);
         if (built) files.push_back({bin, std::move(code)});
-        st.ed->setArchiveFiles(std::move(files));
+        if (join) st.ed->amendLastStep(std::move(files));
+        else st.ed->setArchiveFiles(std::move(files));
         if (!built && st.ed->archiveFile(bin)) {  // (a problem: no scripts that are not the blocks' in the map)
             st.ed->amendLastStep({}, {bin});
             setMessage(L"The scripts have a problem, so the map has no scripts\\mapscript.bin until it is fixed: " + widen(err));
         }
     }
-    gAi.mapSource = aiMapSource(*st.ed);
+    gAi.mapSource = aiMapSource(*st.ed), gAi.mapRevision = st.ed->revision();
 }
 
 // A change: `f` on the scripts, saved, one undo step named `name`.
@@ -300,7 +303,8 @@ inline void aiEdit(const std::wstring& name, const std::function<void(ai::Projec
     if (text == gAi.steps[gAi.at].first) return;
     if (viewing) gAi.viewed.reset();
     const auto time = std::chrono::steady_clock::now();
-    const bool more = !viewing && !wheel.empty() && wheel == gAi.wheelOf && gAi.wheelAt == gAi.at && gAi.at > 0 && gAi.at + 1 == gAi.steps.size() && time - gAi.wheelTime < std::chrono::seconds(1);
+    const bool more = !viewing && !wheel.empty() && wheel == gAi.wheelOf && gAi.wheelAt == gAi.at && gAi.at > 0 && gAi.at + 1 == gAi.steps.size() && time - gAi.wheelTime < std::chrono::seconds(1) &&
+                      (!gAi.map || gAi.map->revision() == gAi.mapRevision);
     if (more) gAi.steps[gAi.at].first = text;
     else {
         gAi.steps.resize(gAi.at + 1);
@@ -308,7 +312,7 @@ inline void aiEdit(const std::wstring& name, const std::function<void(ai::Projec
         ++gAi.at;
     }
     gAi.wheelOf = wheel, gAi.wheelAt = gAi.at, gAi.wheelTime = time;
-    aiSave();
+    aiSave(more);
     aiCheck();
 }
 inline bool aiCanUndo(bool redo) { return redo ? gAi.at + 1 < gAi.steps.size() : gAi.at > 0; }

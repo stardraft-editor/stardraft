@@ -349,34 +349,22 @@ public:
                 word(f, tr(L"Level"));
                 Num num;
                 num.now = level, num.max = 255;
-                std::set<int> taken;
-                for (const auto* o : of[id])
-                    if (int i2 = 0, l2 = 0; o != s && upgradeOf(o->name, i2, l2)) taken.insert(l2);
-                numberChip(f, num, tr(L"Level"), [this, s = *s, id, title, taken, level](const std::string& was, std::optional<long long> v) {
-                    if (!v) return;
-                    if (taken.count(int(*v))) {
-                        if (!wheel_) return setMessage(tr(L"This upgrade has the level already"));
-                        const int by = *v > level ? 1 : -1;  // (the wheel goes past it)
-                        while (taken.count(int(*v))) *v += by;
-                        if (*v < 0 || *v > 255) return;
-                    }
-                    apply(was, title, mp::withSectionName(was, s, "upgrade." + std::to_string(id) + ".level." + std::to_string(*v)));
+                numberChip(f, num, tr(L"Level"), [this, s = *s, id, title](const std::string& was, std::optional<long long> v) {  // (another section can have the level too)
+                    if (v) apply(was, title, mp::withSectionName(was, s, upgradeName(id, int(*v))));
                 }, L"");
                 sectionButtons(r, *s, title);
-                hits_->push_back({r, nullptr, L"", nullptr, sectionMenu(*s, title, -1, "", upgradeName(id, freeLevel(taken, level)))});
+                hits_->push_back({r, nullptr, L"", nullptr, sectionMenu(*s, title, -1, "")});
                 y = body(x0 + scale(26), r.bottom, w - scale(26), *s, title) + scale(6);
             }
             Flow f{x0 + scale(26), x0 + scale(26), x0 + w, y};
-            std::set<int> have;
+            int most = 0;
             for (const auto* o : of[id])
-                if (int i = 0, l = 0; upgradeOf(o->name, i, l)) have.insert(l);
-            y = addButton(f.left, y, tr(L"Add level"), [this, id, title, have, last = *of[id].back()] {
-                int i = 0, level = 0;
-                upgradeOf(last.name, i, level);
+                if (int i = 0, l = 0; upgradeOf(o->name, i, l)) most = std::max(most, l);
+            y = addButton(f.left, y, tr(L"Add level"), [this, id, title, most, last = *of[id].back()] {
                 std::string units = "0";
                 for (const auto& l : last.lines)
                     if (l.key == "units") units = l.value;
-                apply(gModPage.ini, title, mp::withNewSection(gModPage.ini, upgradeName(id, freeLevel(have, level)), {{"units", units}}, last.line));
+                apply(gModPage.ini, title, mp::withNewSection(gModPage.ini, upgradeName(id, std::min(most + 1, 255)), {{"units", units}}, last.line));
             });
         }
         return addButton(x0, y + scale(8), tr(L"Add upgrade"), [this](draw::Rect at) {
@@ -710,22 +698,15 @@ public:  // (the page's own rows have them too)
     }
 private:
     static std::string upgradeName(int id, int level) { return "upgrade." + std::to_string(id) + ".level." + std::to_string(level); }
-    // The next level after `level` that the upgrade does not have (after 255: the first one).
-    static int freeLevel(const std::set<int>& have, int level) {
-        for (int k = 1; k <= 256; ++k)
-            if (!have.count((level + k) % 256) && (level + k) % 256 != level) return (level + k) % 256;
-        return level;
-    }
-    // `copy`: the name of the section that Duplicate makes (none: the same).
-    Menu sectionMenu(const mp::SettingSection& s, const std::wstring& title, int id, const std::string& dat, const std::string& copy = "") {
-        return [this, s, title, id, dat, copy](draw::Point at) {
+    Menu sectionMenu(const mp::SettingSection& s, const std::wstring& title, int id, const std::string& dat) {
+        return [this, s, title, id, dat](draw::Point at) {
             std::vector<stardraft::kit::MenuItem> items;
             if (id >= 0) items = {openItem(dat, id), menuLine()};
-            items.push_back(menuItem(tr(L"Duplicate"), UiIcon::Duplicate, [this, s, title, copy] {
+            items.push_back(menuItem(tr(L"Duplicate"), UiIcon::Duplicate, [this, s, title] {
                 std::vector<std::pair<std::string, std::string>> values;
                 for (const auto& l : s.lines) values.push_back({l.key, l.value});
                 closeNumbered();
-                apply(gModPage.ini, title, mp::withNewSection(gModPage.ini, copy.empty() ? s.name : copy, values, s.line));
+                apply(gModPage.ini, title, mp::withNewSection(gModPage.ini, s.name, values, s.line));
             }));
             items.push_back(menuItem(tr(L"Delete"), UiIcon::Delete, [this, s, title] { closeNumbered(), apply(gModPage.ini, title, mp::withoutSection(gModPage.ini, s)); }));
             showMenu(at, std::move(items), title);
@@ -964,7 +945,16 @@ private:
         n.now = now, n.min = std::min(n.min, now), n.max = std::max(n.max, now);
         return n;
     }
-    void effect(Flow& f, const std::string& section, const mp::SettingLine& l, const std::wstring& label, std::function<void(const std::string&, const std::string&)> set) {
+    using Set = std::function<void(const std::string&, const std::string&)>;
+    // `set`, with the plugin's rules for the value first.
+    static Set checkedSet(const std::string& section, const std::string& key, Set set) {
+        return [section, key, set = std::move(set)](const std::string& was, const std::string& v) {
+            if (const std::string bad = mp::lineProblemOf(section, key, v); !bad.empty()) setMessage(widen(bad));
+            else set(was, v);
+        };
+    }
+    void effect(Flow& f, const std::string& section, const mp::SettingLine& l, const std::wstring& label, Set set) {
+        set = checkedSet(section, l.key, std::move(set));
         const auto a = mp::numberParts(l.value);
         if (!a || a->kind != PartKind::Number) return textChip(f, l, section, label);
         numberChip(f, effectNow(section, l.key, a->number), label, [set](const std::string& was, std::optional<long long> v) {
@@ -973,16 +963,13 @@ private:
         if (l.key.ends_with("cooldown") && l.key != "unload_cooldown" && a->number > 0) word(f, modset::decimalText(stardraft::secondsOfFrames(double(a->number)), 2) + tr(L" s"));
     }
     // "(16, 252, 24)": each part a number, or a formula.
-    void colorParts(Flow& f, const mp::SettingLine& l, const std::string& section, const std::wstring& label, std::function<void(const std::string&, const std::string&)> set) {
+    void colorParts(Flow& f, const mp::SettingLine& l, const std::string& section, const std::wstring& label, Set set) {
+        set = checkedSet(section, l.key, std::move(set));
         std::vector<std::string> all = modset::parts(l.value.substr(1, l.value.size() - 2));
         if (!all.empty() && all.back().empty()) all.pop_back();
         static const wchar_t* const letters[3] = {L"R", L"G", L"B"};
         for (size_t k = 0; k < all.size(); ++k) {
-            const auto write = [set, all, k](const std::string& was, const std::string& v) {
-                auto p = all;
-                p[k] = v;
-                set(was, "(" + modset::joined(p) + ")");
-            };
+            const auto write = [set, k, text = l.value](const std::string& was, const std::string& v) { set(was, mp::withTuplePart(text, k, v)); };
             if (all.size() == 3) word(f, letters[k]);
             const auto a = mp::numberParts(all[k]);
             if (a && a->kind == PartKind::Number) {
