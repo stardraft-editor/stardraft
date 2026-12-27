@@ -280,7 +280,8 @@ static void timerTests(const fs::path& dir) {
 
     // The numbers
     {
-        const auto vars = project({}, {}).variables();
+        const TriggerSet timers = project({}, {});  // (the variables point into it)
+        const auto vars = timers.variables();
         const auto span = [&](const char* length, bool frames) {
             int64_t ms = 0;
             if (!triggerTimerMs(length, frames, vars, ms)) return std::string("-");

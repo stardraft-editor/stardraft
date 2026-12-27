@@ -541,7 +541,7 @@ CASES += [
     # Units mode: a palette pick (Marine), a click on the map places it, Undo removes it.
     # Ctrl+Z held (VIEW-103): seven units placed; a short hold takes one step, 1000 ms takes four (at the press, then
     # after 500 ms one step every 150 ms or more). Ctrl+Y held gives them back, and stops at the last one.
-    ("map-undo-hold", ["--mode", "units", "--click", "1386,429"] + [v for x in range(500, 1200, 100) for v in ("--click", f"{x},650")]
+    ("map-undo-hold", ["--mode", "units", "--click", "1386,429"] + [v for x in (500, 600, 700, 720, 1000, 1050, 1100) for v in ("--click", f"{x},650")]
      + ["--key", "Ctrl+Z:hold400", "--key", "Ctrl+Z:hold1000", "--key", "Ctrl+Y:hold3000"], "map"),
     ("map-click-place", ["--mode", "units", "--click", "1386,429", "--click", "700,650", "--key", "Ctrl+Z"], "map"),
     # The selected units are let go when another mode starts (GitHub #145): a box selects the mineral fields at the top,
@@ -1429,9 +1429,9 @@ CASES += [
     ("map-tab-focus", ["--public", "--mode", "units", "--click", "800,500"] + ["--key", "Tab"] * 100 + ["--key", "Shift+Tab"] * 100 +
      ["--key", "Tab", "--key", "Tab", "--key", "Esc"], "map"),
     # Enter and Space press the part with the focus, and the focus stays on it: Tab from the map to the modes in the top
-    # bar (26 stops in Units mode), Enter picks Terrain; Shift+Tab twice (past the Overlays eye) to the top bar's Quick search, Space opens the quick
+    # bar (33 stops in Units mode), Enter picks Terrain; Shift+Tab twice (past the Overlays eye) to the top bar's Quick search, Space opens the quick
     # picker, Esc closes it, and Esc on Quick search gives the keyboard to the map (CHECKS: check_tab_press).
-    ("map-tab-press", ["--public", "--mode", "units", "--click", "800,500"] + ["--key", "Tab"] * 32 + ["--key", "Enter"] + ["--key", "Shift+Tab"] * 2 + [
+    ("map-tab-press", ["--public", "--mode", "units", "--click", "800,500"] + ["--key", "Tab"] * 33 + ["--key", "Enter"] + ["--key", "Shift+Tab"] * 2 + [
                        "--key", "Space", "--key", "Esc", "--key", "Esc"], "map"),
     # The save question (msgbox::ask: Save, Do not save, Cancel) after a change and Ctrl+W: Tab and Shift+Tab move the
     # focus between the buttons, round again at the ends; Enter presses Cancel (the tab stays); the second time, Tab to
@@ -1474,7 +1474,7 @@ CASES += [
     # (not to a hidden option of the tab before).
     ("map-options-ctrltab", ["--key", "Ctrl+,", "--key", "Tab", "--key", "Tab", "--key", "Ctrl+Tab", "--key", "Ctrl+Shift+Tab",
                              "--key", "Esc"], "map"),
-    ("map-feedback-cycle", ["--public", "--mode", "units", "--click", "800,500"] + ["--key", "Tab"] * 38 + ["--key", "Enter"] +
+    ("map-feedback-cycle", ["--public", "--mode", "units", "--click", "800,500"] + ["--key", "Tab"] * 39 + ["--key", "Enter"] +
      ["--key", "Tab"] * 14 + ["--key", "Shift+Tab"] * 3 + ["--key", "Esc"], "map"),
     # The Triggers tree takes typed letters (type-ahead) after a text field of the window had the keyboard: New trigger
     # (its name's field), Enter, then "o" goes to On every trigger cycle.
@@ -1783,7 +1783,7 @@ def check_korean_save(output):
 # search box is no Tab stop (the other panel's keys go to the active one: sdl_panels.inc OtherSearchRow), its pie
 # palette button ("view") and View are.
 MAIN_TAB_KINDS = ["menu bar", "tabs", "top bar", "modes", "top bar", "rail", "panel tabs", "minimap", "panel tabs", "tool strip", "view", "button", "palette", "map",
-                  "panel tabs", "tool strip", "dropdown", "text field", "view", "button", "palette", "panel tabs", "log"]
+                  "panel tabs", "tool strip", "dropdown", "text field", "view", "button", "palette", "panel tabs", "button", "log"]
 
 
 def check_main_tab(output):
@@ -2603,7 +2603,7 @@ stats
     "stacklist": STACK_PLACE + "click 700,650:Alt\nkey Down\nkey Enter\nclick 700,650:Alt\nkey Down\nkey Shift+Enter\n",
     "stackcycle": STACK_PLACE + "click 700,650\nclick 700,650\nclick 700,650\nclick 700,650\nclick 700,650\ndrag 700,650-640,680\n",
     "unitlocation": STACK_PLACE + "click 700,650:Menu=Create location\n",
-    "unitwarnings": "click 1386,429\nclick 700,650\nclick 760,949\nkey Esc\nclick 760,949\n",
+    "unitwarnings": "click 1386,429\nclick 700,650\nclick 760,949:Shift\nkey Esc\nclick 760,949\n",
     "selectstacked": STACK_PLACE + "click 1386,429\nclick 900,650\nkey Esc\nclick 900,650:Menu=Stacked units\n",
     "stackmenu": STACK_PLACE + "click 700,650:Menu10.3\nkey Down\nkey Enter\n",
     # The Marine stays picked (no Esc): Alt+click on the stack is the pipette (map-stack-pipette).
@@ -5470,6 +5470,7 @@ CASES += [("typed-form", TIMERS + ["--trig", "0:0", "{typed}"], "map"),
           ("typed-list", TIMERS + ["--trig", "0:2", "{typed}"], "map"),
           ("typed-holds", TIMERS + ["--trig", "0:2", "--trigpop", "var:4", "{typed}"], "map"),
           ("typed-default", TIMERS + ["--trig", "0:1", "--trigpop", "var:2", "{typed}"], "map"),
+          ("own-blocks", TIMERS + ["--trig", "2:0", "{defense}"], "map"),
           ("typed-blocks", TIMERS + ["--trig", "2:0", "{typed}"], "map"),
           ("typed-value", TIMERS + ["--trig", "2:0", "--trigsel", "1", "--trigpop", "2", "{typed}"], "map"),
           ("typed-local-value", TIMERS + ["--trig", "2:0", "--trigsel", "4", "--trigpop", "0", "{typed}"], "map"),
@@ -7071,7 +7072,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-prompt-cycle": check_dialog_cycle(["Location 2", "OK", "Cancel"]),
           "map-options-ctrltab": check_options_ctrltab,
           "map-options-cycle": check_dialog_cycle(["General", "Open last project on start", "Reset all settings…", "Close"]),
-          "map-feedback-cycle": check_dialog_cycle(["StarDraft Discord server", "Add screenshot", "Cancel"], skip=42),
+          "map-feedback-cycle": check_dialog_cycle(["StarDraft Discord server", "Add screenshot", "Cancel"], skip=43),
           "data-tree-typeahead": check_tree_typeahead, "data-file-dialogs": check_file_dialogs,
           "map-script-session": check_session, "map-script-dialogs": check_dialogs, "project-script-reopen": check_reopen,
           "text-input-cjk": check_text_cjk, "script-nodata": check_soak_nodata,
@@ -8383,6 +8384,36 @@ def write_typed_project(folder, map_path):
         json.dump(doc, f, indent=1)
 
 
+def write_own_project(folder, map_path):
+    # An own action and an own condition with parameters, and a trigger that uses them.
+    if os.path.exists(folder):
+        return
+    os.makedirs(folder)
+    shutil.copyfile(map_path, os.path.join(folder, "Defense.scx"))
+    with open(os.path.join(folder, "project.stardraft"), "w", encoding="utf-8") as f:
+        f.write("[project]\nname: Defense\nmap: Defense.scx\noutput: Defense_EUD.scx\n\n[generated/triggers.eps]\n")
+
+    def block(kind, **values):
+        return {"type": kind, "args": values}
+
+    who = {"name": "who", "type": "Player", "default": "P1"}
+    reward = {"kind": "trigger", "name": "Reward", "conditions": [block("cond.always")],
+              "params": [who, {"name": "minerals", "type": "Number", "default": "50"}, {"name": "unit", "type": "UnitType", "default": "0"}],
+              "actions": [block("act.setresources", mod="Add", n="minerals", res="Ore", player="who"),
+                          block("act.createunit", n="1", unit="unit", where="64", player="who")]}
+    rich = {"kind": "trigger", "name": "Is rich", "own": "condition", "actions": [],
+            "params": [who, {"name": "minerals", "type": "Number", "default": "500"}],
+            "conditions": [block("cond.accumulate", player="who", cmp="AtLeast", n="minerals", res="Ore")]}
+    trigger = {"kind": "trigger", "name": "Wave bonus", "conditions": [block("own:Is rich", **{"$who": "P1", "$minerals": "500"})],
+               "actions": [block("own:Reward", **{"$who": "P1", "$minerals": "100", "$unit": "0"}), block("own:Reward", **{"$who": "P2", "$minerals": "250", "$unit": "37"})]}
+    doc = {"format": "stardraft-triggers", "version": 4, "categories": [
+        {"kind": "category", "id": "definitions", "name": "Definitions", "children": [reward, rich]},
+        {"kind": "category", "id": "map_start", "name": "On map start", "children": []},
+        {"kind": "category", "id": "trigger_cycle", "name": "On every trigger cycle", "children": [trigger]}]}
+    with open(os.path.join(folder, "triggers.json"), "w", encoding="utf-8") as f:
+        json.dump(doc, f, indent=1)
+
+
 def write_hero_project(folder, map_path):
     # A unit variable with one unit for each player, one with one unit, and a trigger with both.
     if os.path.exists(folder):
@@ -8517,7 +8548,7 @@ def main():
         if os.path.exists(png):
             os.replace(png, png + ".old")  # (a PNG from an earlier run does not count; never deleted)
         cmd = [a.exe]
-        given = any("{map}" in x or "{project}" in x or x in ("{watchmap}", "{campaignmap}", "{timers}", "{typed}", "{heroes}") for x in args)  # (the path is in the options)
+        given = any("{map}" in x or "{project}" in x or x in ("{watchmap}", "{campaignmap}", "{timers}", "{typed}", "{defense}", "{heroes}") for x in args)  # (the path is in the options)
         # {newdir}: a new empty folder in --out for each run (a folder is never deleted)
         newdir = tempfile.mkdtemp(prefix=name + "-", dir=a.out) if any("{newdir}" in x for x in args) else ""
         # {kodir}: the same, its name in Korean with spaces (a path that is not ASCII: the save and the open)
@@ -8569,6 +8600,9 @@ def main():
         typed = os.path.join(a.out, "typed")
         if any("{typed}" in x for x in args):
             write_once(typed, lambda: write_typed_project(typed, a.map))
+        defense = os.path.join(a.out, "defense")
+        if any("{defense}" in x for x in args):
+            write_once(defense, lambda: write_own_project(defense, a.map))
         heroes = os.path.join(a.out, "heroes")
         if any("{heroes}" in x for x in args):
             write_once(heroes, lambda: write_hero_project(heroes, a.map))
@@ -8638,7 +8672,7 @@ def main():
         paths = dict(lightmod=lightmod, agents=agents, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
                      kodir=kodir, wav=wav, shotpcx=shotpcx, musicwav=musicwav, dotpng=dotpng, komusicwav=komusicwav, kodotpng=kodotpng, release=release, oldsettings=oldsettings, legacyhive=legacyhive, pfdir=pfdir,
                      releaseold=releaseold, symmetrystartsettings=symmetrystartsettings, nosnapsettings=nosnapsettings, keyssettings=keyssettings, simfieldsettings=simfieldsettings, simgassettings=simgassettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s,
-                     campaign=campaign, campaignmap=os.path.join(campaign, "source", "Mission 1" + (os.path.splitext(a.map or "")[1] or ".scx")), campaignmissing=campaignmissing, timers=os.path.join(timers, "project.stardraft"), typed=os.path.join(typed, "project.stardraft"),
+                     campaign=campaign, campaignmap=os.path.join(campaign, "source", "Mission 1" + (os.path.splitext(a.map or "")[1] or ".scx")), campaignmissing=campaignmissing, timers=os.path.join(timers, "project.stardraft"), typed=os.path.join(typed, "project.stardraft"), defense=os.path.join(defense, "project.stardraft"),
                      heroes=os.path.join(heroes, "project.stardraft"))
 
         def script(m):  # {script:<name>}: SCRIPTS[name] with the paths, as a file in --out
