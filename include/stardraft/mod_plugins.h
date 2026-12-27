@@ -8,6 +8,7 @@
 #include <array>
 #include <cstdint>
 #include <optional>
+#include <map>
 #include <string>
 #include <utility>
 #include <vector>
@@ -68,6 +69,8 @@ struct SettingSection {
 std::vector<SettingSection> sections(const std::string& ini);
 // Each change writes only its own lines: the rest, comments too, stays.
 std::string withLineValue(const std::string& ini, int line, const std::string& value);
+std::string withoutLineAndEmpty(const std::string& ini, int line);  // the line, and its section when it has nothing more then
+std::string withLine(const std::string& ini, int line, const std::string& key, const std::string& value);
 std::string withoutLine(const std::string& ini, int line);
 std::string withTuplePart(const std::string& value, size_t part, const std::string& now);  // "(16, 252, 24)": one of its parts; the same text when it has no such part
 std::string withNewLine(const std::string& ini, const SettingSection& in, const std::string& key, const std::string& value);  // after its last value
@@ -129,6 +132,39 @@ struct Lighting {
     std::array<float, 3> at(uint32_t frame) const;
 };
 std::optional<Lighting> lighting(const std::string& ini);  // none: no such section, or settings that mtl does not take
+
+// --- The settings of one mission (samase\mtl_map.ini in the folder of its map) ---
+// mtl reads them at the start of the map, on top of the mod's own. A key takes the place of the mod's, but [lighting] takes the place of
+// the whole section, an upgrade that of all its levels, and auras, timed units and bunkers are added to the mod's.
+std::string missionSettingsName(const std::string& map);  // of "campaign\terran\terran01\staredit\scenario.chk"
+// The mission's value counts: some keys are only read at the start of the game, and some only when the mod has them too.
+bool missionTakes(const std::string& mod, const std::string& section, const std::string& key);
+struct MissionValue {
+    std::optional<std::string> value;  // the one that the game takes (none: its default)
+    bool own = false;                  // the mission sets it; false: it is the mod's
+};
+// `mod`, `mission`: the texts of the two files.
+MissionValue missionValue(const std::string& mod, const std::string& mission, const std::string& section, const std::string& key);
+// nullopt: the mod's value again (a section with nothing left goes).
+std::string withMissionValue(const std::string& mod, const std::string& mission, const std::string& section, const std::string& key, const std::optional<std::string>& value);
+// The mission's text and after it the mod's upgrades, tooltips, sounds and messages that count in the mission, to change them there with the
+// functions above: missionOf takes out again what is still the mod's. A changed one stays: it is the mission's from then on.
+struct MissionText {
+    std::string text;
+    int own = 0;  // the first line that is the mod's
+    std::vector<std::string> blocks;
+    std::string mission;
+    std::map<int, int> place;  // of the lines of these sections and rows: their order in the lists. What takes the place of one of the mod's is where that was.
+};
+MissionText missionText(const std::string& mod, const std::string& mission);
+std::string missionOf(const MissionText& was, const std::string& now);
+// What a mission sets. An upgrade is one change (its key is empty), and so are an aura and a tooltip.
+struct MissionChange {
+    std::string section, key;
+    std::optional<std::string> was, now;  // the mod's value, and the mission's
+    int line = 0;                         // in the mission's text, from 0
+};
+std::vector<MissionChange> missionChanges(const std::string& mod, const std::string& mission);
 
 // --- aice's scripts (scripts\iscript.txt) ---
 std::filesystem::path scriptFile(const GameMod& mod, const std::string& name);  // scripts\<name>, in the mod's case of letters

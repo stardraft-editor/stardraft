@@ -93,20 +93,27 @@ bool modRowsChange(ModRowsState& s, const std::wstring& what, const std::functio
 bool modRowsShow() { return gModRows && gWorkspace == Workspace::Briefing && activeGameMod(); }
 
 // --- Undo: of the mission and the mod that show ---
+bool modMissionSteps() {  // (the mission's settings show: views_mod_page.inc)
+    const stardraft::CampaignMission* m = modCampaignSelected();
+    return gModMission.shows && gWorkspace == Workspace::Briefing && activeGameMod() && samePath(activeGameMod()->folder(), gModMission.folder) && m && m->map == gModMission.map;
+}
 const ModRowsState::History* modRowsHistoryShown() {
     if (!modRowsShow() || !samePath(activeGameMod()->folder(), gModRows->folder)) return nullptr;
     const stardraft::CampaignMission* m = modCampaignSelected();
     return m && m->map == gModRows->map ? &gModRows->history() : nullptr;
 }
 bool modRowsCanUndo(bool redo) {
+    if (modMissionSteps()) return gModMission.canUndo(redo);
     const auto* h = modRowsHistoryShown();
     return h && (redo ? h->at + 1 < h->steps.size() : h->at > 0);
 }
 std::wstring modRowsStepName(bool redo) {
+    if (modMissionSteps()) return gModMission.stepName(redo);
     const auto* h = modRowsHistoryShown();
     return modRowsCanUndo(redo) ? h->steps[redo ? h->at + 1 : h->at].name : std::wstring();
 }
 UndoHistory modRowsHistory() {
+    if (modMissionSteps()) return gModMission.history();
     UndoHistory out;
     if (const auto* h = modRowsHistoryShown()) {
         for (size_t i = h->at; i > 0; --i) out.done.push_back(h->steps[i].name);
@@ -116,6 +123,7 @@ UndoHistory modRowsHistory() {
 }
 bool modRowsUndo(bool redo, size_t steps) {
     if (!modRowsCanUndo(redo) || !steps) return false;
+    if (modMissionSteps()) return gModMission.undo(redo, steps);
     ModRowsState& s = *gModRows;
     auto& h = s.history();
     const size_t to = redo ? std::min(h.at + steps, h.steps.size() - 1) : h.at - std::min(h.at, steps);

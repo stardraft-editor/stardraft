@@ -47,6 +47,7 @@ struct CampaignMission {
     bool modMap = false, modTexts = false;  // the mod has its own
     bool ownMap = false;             // the map is for the language that was asked for alone
     bool modChoices = false;         // it has choices in the briefing room (stardraft/mission_choices.h)
+    bool modSettings = false;        // it has settings of its own for the plugin mtl (mod_plugins::missionSettingsName)
     // In the mod's own list (campaignListFile): its line, from 0 (-1: no list, or not in it).
     CampaignListLine at;
     bool hidden = false;             // the menu does not show it until the player gets there
