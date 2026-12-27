@@ -470,9 +470,9 @@ void mapData(const fs::path& scratch, const GameData& game) {
             return l.readFile(n, b, no) ? std::string(b.begin(), b.end()) : "(none)";
         };
         check(mod_data::open(l, game, many, err) && text("a.txt") == "de" && text("b.txt") == "(none)" && text("c.txt") == "plain" && text("d.txt") == "en", "map data: the order of the languages", err);
-        check(t.load(l, err) && t[0].name == "Plain", "map data: the names for all languages", t.size() ? t[0].name : err);
+        check(t.load(l, err) && t[0].name == "Plain", "map data: the names for all languages", err);
         put("rez/stat_txt.json", "[\n]\n");
-        check(mod_data::open(l, game, many, err) && t.load(l, err) && t[0].name == stockTypes[0].name, "map data: an empty list keeps the names of another language away", t.size() ? t[0].name : err);
+        check(mod_data::open(l, game, many, err) && t.load(l, err) && t[0].name == stockTypes[0].name, "map data: an empty list keeps the names of another language away", err);
     }
 
     // The extended set, with a new unit whose graphics are new entries all the way.
