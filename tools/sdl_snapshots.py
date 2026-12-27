@@ -64,10 +64,13 @@ LONG = ["--wait", "3000", "--wait", "2000"]
 # A mod that changes the marine's hit points and build time and the hydralisk's armor, then its Campaign page.
 LENS = ["--gamemod", "{newdir}", "--data", "units:0", "--box", "0", "--click", "620,259", "--type", "50", "--key", "Enter", "--click", "620,809", "--type", "300", "--key", "Enter",
         "--click", "240,153", "--type", "hydralisk", "--click", "240,188", "--click", "620,337", "--type", "3", "--key", "Enter", "--click", "31,133"] + LONG
-LENSFULL = LENS[:12] + ["--click", "240,188"] + ["--key", "Down"] * 205 + ["--click", "31,133"] + LONG + ["--click", "250,175", "--click", "717,157"] + LONG + ["--click", "900,229", "--wait", "500", "--click", "240,250", "--wait", "500"]
+LENSFULL = LENS[:12] + ["--click", "240,188"] + ["--key", "Down"] * 205 + ["--click", "31,133"] + LONG + ["--click", "250,175", "--click", "788,157"] + LONG + ["--click", "900,229", "--wait", "500", "--click", "240,250", "--wait", "500"]
 # The same page of a mod with a mission list of its own; a question gets its first button.
 LANGMOD = ["{langmod}" if x == "{newdir}" else x for x in STORY] + ["--box", "0"]
 LISTMOD = ["{listmod}" if x == "{newdir}" else x for x in STORY] + ["--box", "0"]
+# The Settings tab of the first Terran mission, in a mod with settings of every kind: the mission has none, or some of its own.
+MISSET = ["{setmod}" if x == "{newdir}" else x for x in STORY] + ["--box", "0", "--click", "250,175", "--click", "717,157", "--wait", "500"]
+MISOWN = ["{missionmod}" if x == "{setmod}" else x for x in MISSET]
 FITMOD = ["{fitmod}" if x == "{newdir}" else x for x in STORY] + ["--box", "0"]
 
 CASES = [("start", [], "")]
@@ -1280,18 +1283,45 @@ CASES += [
     ("mod-campaign-more", STORY + ["--click", "130,1080"] + LONG + ["--click", "456,123:Pick0", "--box", "0", "--type", "MY FIRST MISSION", "--key", "Enter"] + LONG + LONG, "data"),
     # The changes that a mission shows (SCR-263 to SCR-267): a marine and a hydralisk with other values; of Wasteland, of the campaign Terran, the row
     # that opens the field, Back to the mission, and the missions in the References of the marine.
-    ("mod-lens", LENS + ["--click", "250,175", "--click", "717,157"] + LONG, "data"),
+    ("mod-mission-settings", MISSET, "data"),
+    ("mod-mission-settings-own", MISOWN, "data"),
+    # The mod's supply by a step of the wheel, a switch of the mod off, Undo, Redo.
+    ("mod-mission-settings-edit", MISSET + ["--wheel", "762,278,0,1", "--click", "742,821", "--key", "Ctrl+Z", "--key", "Ctrl+Y", "--wait", "500"], "data"),
+    # The Reset of a value, and Undo of it as the first step.
+    ("mod-mission-settings-reset", MISOWN + ["--move", "900,310", "--click", "1250,310", "--wait", "500", "--move", "900,406"], "data"),
+    ("mod-mission-settings-gone", MISSET + ["--wheel", "762,278,0,1", "--move", "900,278", "--click", "1250,278", "--wait", "500"], "data"),
+    # Three steps of the wheel on a sound of the mod: one row changes, and stays where it is.
+    ("mod-mission-settings-sound-edit", MISOWN + ["--click", "818,201", "--wheel", "816,282,0,1", "--wheel", "816,282,0,1", "--wheel", "816,282,0,1", "--wait", "500"], "data"),
+    ("mod-mission-settings-deaths", MISOWN + ["--wheel", "1100,600,0,-20", "--wait", "500"], "data"),
+    ("mod-mission-settings-light", MISSET + ["--wheel", "1100,600,0,-20", "--wheel", "786,897,0,4", "--wait", "500"], "data"),
+    ("mod-mission-settings-upgrades", MISOWN + ["--click", "615,201", "--click", "600,247", "--wait", "500"], "data"),
+    ("mod-mission-settings-upgrade-edit", MISSET + ["--click", "615,201", "--click", "600,247", "--wheel", "790,345,0,1", "--wait", "500"], "data"),
+    ("mod-mission-settings-auras", MISOWN + ["--click", "685,201", "--click", "600,247", "--wait", "500"], "data"),
+    ("mod-mission-settings-aura-mod", MISOWN + ["--click", "685,201", "--click", "600,281", "--wait", "500"], "data"),
+    ("mod-mission-settings-tooltips", MISSET + ["--click", "749,201", "--click", "600,281", "--wait", "500"], "data"),
+    # A tooltip of the mod gets a value of the mission's: it stays open, as the mission's.
+    ("mod-mission-settings-tooltip-edit", MISSET + ["--click", "749,201", "--click", "600,281", "--wheel", "915,411,0,1", "--wait", "500"], "data"),
+    ("mod-mission-settings-tooltip-steps", MISSET + ["--click", "749,201", "--click", "600,247", "--click", "600,247", "--click", "600,281", "--wheel", "919,411,0,1", "--wheel", "919,411,0,1", "--wait", "500"], "data"),
+    ("mod-mission-settings-setting", ["{missionmod}" if x == "{newdir}" else x for x in STORY] + ["--box", "0", "--click", "250,175", "--click", "788,157"] + LONG + ["--click", "700,436"] + LONG, "data"),  # (a row of Changes goes to its setting)
+    ("mod-mission-settings-sounds", MISOWN + ["--click", "818,201", "--wait", "500"], "data"),
+    ("mod-mission-settings-messages", MISSET + ["--click", "893,201", "--wait", "500"], "data"),
+    ("mod-mission-settings-changes", MISOWN + ["--click", "788,157"] + LONG, "data"),
+    ("mod-mission-settings-campaign", MISOWN + ["--click", "250,123"] + LONG, "data"),
+    ("mod-mission-settings-off", STORY + ["--click", "250,175", "--click", "717,157", "--wait", "500"], "data"),
+    ("mod-mission-settings-on", STORY + ["--box", "0", "--click", "250,175", "--click", "717,157", "--click", "560,200"] + LONG, "data"),
+    ("mod-mission-settings-broken", ["{brokenmod}" if x == "{setmod}" else x for x in MISSET], "data"),
+    ("mod-lens", LENS + ["--click", "250,175", "--click", "788,157"] + LONG, "data"),
     ("mod-lens-campaign", LENS + ["--click", "250,123"] + LONG, "data"),
-    ("mod-lens-data", LENS + ["--click", "250,175", "--click", "717,157"] + LONG + ["--click", "900,254"] + LONG, "data"),
-    ("mod-lens-back", LENS + ["--click", "250,175", "--click", "717,157"] + LONG + ["--click", "900,254", "--wait", "500", "--click", "1545,114"] + LONG, "data"),
+    ("mod-lens-data", LENS + ["--click", "250,175", "--click", "788,157"] + LONG + ["--click", "900,254"] + LONG, "data"),
+    ("mod-lens-back", LENS + ["--click", "250,175", "--click", "788,157"] + LONG + ["--click", "900,254", "--wait", "500", "--click", "1545,114"] + LONG, "data"),
     # With 205 entries before it (the history keeps 200): from the row to another entry, Back to the marine, and once more to the mission.
     ("mod-lens-back-full", LENSFULL + ["--click", "1545,114", "--wait", "500"], "data"),
     ("mod-lens-back-full-twice", LENSFULL + ["--click", "1545,114", "--wait", "500", "--click", "1545,114"] + LONG, "data"),
     ("mod-lens-mission", LENS + ["--click", "31,190"] + LONG + ["--click", "1420,381"] + LONG, "data"),
     # The page as the first one that shows (no --data before it): a changed text, the files for other languages, and the text of one language.
-    ("mod-lens-first", LANGMOD + ["--click", "250,175", "--click", "717,157"] + LONG, "data"),
+    ("mod-lens-first", LANGMOD + ["--click", "250,175", "--click", "788,157"] + LONG, "data"),
     ("mod-lens-other-languages", LANGMOD + ["--click", "250,123"] + LONG, "data"),
-    ("mod-lens-language", LANGMOD + ["--click", "250,175", "--click", "1604,160:Pick8"] + LONG + ["--click", "717,157"] + LONG, "data"),
+    ("mod-lens-language", LANGMOD + ["--click", "250,175", "--click", "1604,160:Pick8"] + LONG + ["--click", "788,157"] + LONG, "data"),
     # A mod with a list of 3 missions: a civilian that none of them uses, and the list's file; the file in Files, and Back.
     ("mod-lens-unused", ["--gamemod", "{listmod}", "--data", "units:15", "--box", "0", "--click", "620,259", "--type", "77", "--key", "Enter", "--click", "31,133"] + LONG + ["--click", "250,123"] + LONG, "data"),
     ("mod-lens-file", ["--gamemod", "{listmod}", "--data", "units:15", "--box", "0", "--click", "620,259", "--type", "77", "--key", "Enter", "--click", "31,133"] + LONG + ["--click", "250,123"] + LONG +
@@ -5645,6 +5675,14 @@ def check_rows(want):
     return check
 
 
+def check_mission(want):
+    """The settings of the mission that the Campaign page shows at the end have `want` (a regular expression)."""
+    def check(output):
+        last = re.findall(r"state: campaign: .*?(; settings: ?.*)", output)
+        return None if last and re.search(want, last[-1].strip()) else f"settings {last[-1:]}, not {want}"
+    return check
+
+
 def check_list(want):
     """The Campaign page's last state has `want` (a regular expression)."""
     def check(output):
@@ -7496,6 +7534,26 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "mod-scripts-text": check_script_text("script text 78: saved, error line 0", "; 1 undo steps"),
           "mod-scripts-error": check_script_text("script text 78: changed, error line"),
           "mod-scripts-opcode": check_script_text("saved", "| imgulnextid 0 0 |"),
+          "mod-mission-settings": check_mission(r"problems=0 steps=0 page=2 open=$"),
+          "mod-mission-settings-own": check_mission(r"steps=0 page=2 .*terran_max=40.*stim=1200.*lighting.start.*unit_deaths=1: 1429.*upgrade.0.level.1.*aura=34.*sound_remaps.279"),
+          "mod-mission-settings-edit": check_mission(r"steps=2 page=2 open= \{supplies.zerg_max=602\} \{orders.zerg_training=false\}$"),
+          "mod-mission-settings-reset": check_mission(r"steps=1 page=2 open= \{timers.stim=1200\}"),
+          "mod-mission-settings-gone": check_mission(r"steps=2 page=2 open=$"),
+          "mod-mission-settings-sound-edit": check_mission(r"steps=1 .*sound_remaps.279=[^}]*\} \{sound_remaps.302=300\}$"),
+          "mod-mission-settings-light": check_mission(r"steps=1 page=2 open= \{lighting.start=\(1.05, 1.0, 1.0\)\}$"),
+          "mod-mission-settings-upgrades": check_mission(r"page=3 open=u0, "),
+          "mod-mission-settings-upgrade-edit": check_mission(r"steps=1 page=3 open=u0, \{upgrade.0.level.1=\}$"),
+          "mod-mission-settings-auras": check_mission(r"page=4 open=a0, "),
+          "mod-mission-settings-aura-mod": lambda o: None if re.findall(r"state: mod plugins=.*", o)[-1:] and "page=4 open=a0," in re.findall(r"state: mod plugins=.*", o)[-1] else "not the aura on the Mod page",
+          "mod-mission-settings-tooltips": check_mission(r"steps=0 page=5 open=i54,$"),
+          "mod-mission-settings-tooltip-edit": check_mission(r"steps=1 page=5 open=t0, \{status_screen.special=STAT_TXT:FIRST_UNIT_STRING-9\}$"),
+          "mod-mission-settings-tooltip-steps": check_mission(r"page=5 open=t0, \{status_screen.special=STAT_TXT:FIRST_UNIT_STRING-9\}$"),
+          "mod-mission-settings-setting": check_mission(r"page=2 open= \{supplies"),
+          "mod-mission-settings-off": check_mission(r"plugin off problems=0"),
+          "mod-mission-settings-on": check_mission(r"settings: problems=0 steps=0 page=2"),
+          "mod-mission-settings-broken": check_mission(r"settings: broken"),
+          "mod-mission-settings-changes": check_list(r"\{Supply\|Terran maximum\|\|20\} \{Timers\|Stim Packs\|21 s\|50.4 s\}.*\{Upgrades\|Terran Infantry Armor\|\|Changed\}"),
+          "mod-mission-settings-campaign": check_list(r"\{1  WASTELAND\|Settings\|\|\}"),
           "mod-choices": lambda o: None if '-700/1 "Easy" 5 -700/2 "Hard" 1' in o else "the choices are not there",
           "mod-choices-add": lambda o: None if '-701/0 "Difficulty:" 0 -700/1 "Easy" 1 -700/2 "Normal" 1 -700/3 "Hard" 1' in o else "no new choices",
           "mod-choices-edit": check_rows(r'"Easy" 5 -700/2 "Hard" 1 -700/3 "Easy 2" 5 .*tech_availability 0 \[1\] = 0,1 .*2 to undo, 0 to redo'),
@@ -9451,7 +9509,19 @@ def main():
         setmod = os.path.join(a.out, name + "-setmod")  # {setmod}: a mod with settings of every kind
         if any("{setmod}" in x for x in args):
             shutil.copytree(os.path.join(ROOT, "tools", "tests", "data", "settings-mod"), setmod, dirs_exist_ok=True)
-        paths = dict(lightmod=lightmod, fitmod=fitmod, screenmod=screenmod, langmod=langmod, setmod=setmod, listmod=listmod, agents=agents, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
+        missionmod = os.path.join(a.out, name + "-missionmod")  # {missionmod}: the same, and its first Terran mission has settings of its own
+        if any("{missionmod}" in x for x in args):
+            shutil.copytree(os.path.join(ROOT, "tools", "tests", "data", "settings-mod"), missionmod, dirs_exist_ok=True)
+            with open(os.path.join(missionmod, "samase", "mtl.ini"), "a", newline="") as f:
+                f.write("\n[sound_remaps]\n300 = 301\n302 = 303\n304 = 305\n")
+            shutil.copytree(os.path.join(ROOT, "tools", "tests", "data", "mission-settings"), os.path.join(missionmod, "campaign", "terran", "terran01", "samase"), dirs_exist_ok=True)
+        brokenmod = os.path.join(a.out, name + "-brokenmod")  # {brokenmod}: the same, with a mission's file that is no text
+        if any("{brokenmod}" in x for x in args):
+            shutil.copytree(os.path.join(ROOT, "tools", "tests", "data", "settings-mod"), brokenmod, dirs_exist_ok=True)
+            os.makedirs(os.path.join(brokenmod, "campaign", "terran", "terran01", "samase"), exist_ok=True)
+            with open(os.path.join(brokenmod, "campaign", "terran", "terran01", "samase", "mtl_map.ini"), "wb") as f:
+                f.write("[timers]\r\nstim = 5\r\n".encode("utf-16"))
+        paths = dict(brokenmod=brokenmod, missionmod=missionmod, lightmod=lightmod, fitmod=fitmod, screenmod=screenmod, langmod=langmod, setmod=setmod, listmod=listmod, agents=agents, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
                      kodir=kodir, wav=wav, shotpcx=shotpcx, musicwav=musicwav, dotpng=dotpng, wirepng=wirepng, komusicwav=komusicwav, kodotpng=kodotpng, release=release, oldsettings=oldsettings, legacyhive=legacyhive, pfdir=pfdir,
                      releaseold=releaseold, symmetrystartsettings=symmetrystartsettings, nosnapsettings=nosnapsettings, sdsettings=sdsettings, keyssettings=keyssettings, simfieldsettings=simfieldsettings, simgassettings=simgassettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s,
                      campaign=campaign, campaignmap=os.path.join(campaign, "source", "Mission 1" + (os.path.splitext(a.map or "")[1] or ".scx")), campaignmissing=campaignmissing, timers=os.path.join(timers, "project.stardraft"), typed=os.path.join(typed, "project.stardraft"), defense=os.path.join(defense, "project.stardraft"), ownorder=os.path.join(ownorder, "project.stardraft"),

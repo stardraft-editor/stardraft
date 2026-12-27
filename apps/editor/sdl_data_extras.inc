@@ -85,6 +85,7 @@ draw::Image modSettingPicture(const std::string& dat, int v) {
     if (v < 0 || v >= datEntries(dat)) return {};
     return sdlDataImage(dat == "units" ? DataPicture{DataPicture::Unit, v} : dataRefPicture(dat, uint32_t(v)));
 }
+void modSettingPlay(int sound) { sdlSfxToggle(sound); }
 void modSettingDrawImage(draw::Canvas& c, int image, draw::Rect r) {
     datapics::drawGameImage(c, image, dataSprites().script(image).initFrame, false, 0, (r.left + r.right) / 2, (r.top + r.bottom) / 2, 0.4f);
 }
