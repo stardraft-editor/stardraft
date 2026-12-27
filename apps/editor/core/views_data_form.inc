@@ -144,6 +144,7 @@ struct DataFormPart {
 // core/data_model.inc
 std::wstring dataBadValueText(const DatField& f, uint32_t v);
 std::wstring dataBadValuesText(int n);
+std::pair<std::string, int> dataFieldTarget(const DatField& f, uint32_t v);  // (core/data_nav.inc)
 
 class DataFormViewHost {
 public:
@@ -185,14 +186,17 @@ public:
     // The mouse on the program's parts (they come first): a press (true: taken; the view then captures the mouse), a
     // move while pressed (true: taken), the release (lost: the mouse capture went before the button went up: a drag's
     // value is saved, a click does not run), the hover (true: the form repaints; `fields`: the fields the part
-    // under the mouse shows), the cursor, the name feedback gives, and the wheel (true: taken).
+    // under the mouse shows), the cursor, the name feedback gives, a part that the wheel steps (its place; empty: none) and
+    // its steps (above 0: up), and the right button (true: taken).
     virtual bool widgetPress(draw::Point pt) = 0;
     virtual bool widgetDrag(draw::Point pt) = 0;
     virtual void widgetRelease(bool lost) = 0;
     virtual bool widgetHover(draw::Point pt, std::set<std::string>& fields) = 0;
     virtual bool widgetCursor(draw::Point pt, draw::Cursor& c) = 0;
     virtual std::wstring widgetName(draw::Point pt) = 0;
-    virtual bool widgetWheel(draw::Point pt, float notches) = 0;
+    virtual draw::Rect widgetWheelTarget(draw::Point) { return {}; }
+    virtual void widgetStep(draw::Point, int /*steps*/, int /*mods*/) {}
+    virtual bool widgetMenu(draw::Point) { return false; }
     // What the fields do.
     virtual void commitEdit() = 0;                                  // the number entry's value goes in
     virtual void beginEdit(int field, draw::Rect box) = 0;          // the number entry on a value box
@@ -248,6 +252,7 @@ public:
     std::wstring feedbackName(draw::Point pt) override;
     bool vscroll(int code, int pos, int track, int page) override;
     draw::Rect wheelTarget(draw::Point p) override {  // (a dropdown or a number: draw::WheelGesture)
+        if (const draw::Rect r = host_.widgetWheelTarget(p); !r.empty()) return r;
         for (const auto& h : hits_)
             if ((h.bit == -1 || h.bit == -4) && h.r.contains(p)) {
                 const DatField* f = field(h.field);
@@ -429,15 +434,15 @@ inline void DataFormView::paint(draw::Canvas& c) {
                     kitpaint::drawPickFace(c, vb, note.empty() ? L"#" + std::to_wstring(v) : note, mod, !ro && host_.hot(vb),
                                            refDat.empty() ? draw::Image{} : host_.refIcon(refDat, v), int(v), !ro);
                     if (!ro) hits_.push_back({vb, f.index, -4});
-                    if (refDat == "iscript") host_.fieldMenu(c, f, v, {vb.right + scale(4), y + scale(2), vb.right + scale(4 + stardraft::kit::kIconBox), y + rowH - scale(2)});
-                    const DatSchema* target = f.ref.empty() ? nullptr : DatSchema::find(f.ref);
-                    if (refDat == "wireframes" || ((target || f.ref == "buttons") && v < uint32_t(datEntries(f.ref)) && !datReserved(f.ref, int(v)))) {  // follow it
-                        const draw::Rect gt = kitpaint::square(
-                            {vb.right + scale(4), y + scale(2), vb.right + scale(4 + stardraft::kit::kIconBox), y + rowH - scale(2)});
+                    int after = vb.right + scale(4);  // (the buttons after the box)
+                    if (dataFieldTarget(f, v).second >= 0) {  // follow it
+                        const draw::Rect gt = kitpaint::square({after, y + scale(2), after + scale(stardraft::kit::kIconBox), y + rowH - scale(2)});
+                        after = gt.right + scale(2);
                         kitpaint::drawIconFace(c, gt, UiIcon::OpenExternal, kitpaint::Tone::Primary, false, host_.hot(gt));  // open: jump to the entry
                         hits_.push_back({gt, f.index, -2});
                         if (refDat == "sfxdata") host_.soundButton(c, {gt.right + scale(4), gt.top, gt.right + scale(30), gt.bottom}, int(v));
                     }
+                    if (refDat == "iscript") host_.fieldMenu(c, f, v, {after, y + scale(2), after + scale(stardraft::kit::kIconBox), y + rowH - scale(2)});
                     y += rowH;
                     continue;
                 }
@@ -548,6 +553,7 @@ inline void DataFormView::press(draw::Point pt, bool right) {
         if (draw::Host* h = host()) h->capture(*this, true);
         return;
     }
+    if (right && host_.widgetMenu(pt)) return;
     for (const DataFormHit& hit : hits_) {
         if (!hit.r.contains(pt)) continue;
         const DataFormHit h = hit;  // (an action can paint the form again)
@@ -572,7 +578,9 @@ inline void DataFormView::press(draw::Point pt, bool right) {
             const int64_t step = (host() && (host()->modifiers() & draw::kShift) ? 10 : 1) * (h.bit == -6 ? 1 : -1) * int64_t(fieldShownScale(*f));
             setValue(*f, uint32_t(std::clamp<int64_t>(int64_t(table->value(*f, host_.entry())) + step, 0, int64_t(f->maxValue()))));
         } else if (h.bit >= 0) setValue(*f, v ^ (1u << h.bit));
-        else if (h.bit == -2) host_.goTo(fieldRefDat(*f), int(v));
+        else if (h.bit == -2) {
+            if (const auto [dat, entry] = dataFieldTarget(*f, v); entry >= 0) host_.goTo(dat, entry);
+        }
         break;
     }
 }
@@ -618,9 +626,9 @@ inline void DataFormView::hover(draw::Point pt) {
 }
 
 inline void DataFormView::wheel(const draw::MouseEvent& e) {
-    if (host_.widgetWheel(e.pt, e.wheel)) return;
-    host_.commitEdit();
     const int delta = int(std::lround(e.wheel * 120));  // (the system's wheel units)
+    if (!host_.widgetWheelTarget(e.pt).empty() && draw::wheelStep(e)) return host_.widgetStep(e.pt, delta / 120 ? delta / 120 : delta > 0 ? 1 : -1, e.mods);
+    host_.commitEdit();
     // Over a dropdown: the wheel steps through its values (up: the one above in the list). Over a number: one up or down
     // (Shift: 10). Only when the wheel's gesture allows it (draw::wheelMayStep): a dropdown or a number that a scroll of
     // the form brings under the mouse does not change.
