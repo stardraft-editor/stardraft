@@ -1274,6 +1274,10 @@ CASES += [
     # The New map page over a mod's tab (as File > Mod > New map opens it): with the mod as its format, then Create.
     ("mod-newmap", ["--gamemod", "{newdir}", "--size", "1300x800", "--newpage", "classic", "--click", "1144,722"], "data"),
     ("mod-ai", ["--gamemod", "{newdir}", "--workspace", "aiscripts", "--aiscripts", "demo:2", "--click", "900,262"], "data"),
+    # An idle order of the plugin aise: its conditions and a map point as chips; a condition away, the wheel on a number, a block's menu.
+    ("mod-ai-idle", ["--gamemod", "{newdir}", "--workspace", "aiscripts", "--aiscripts", "idle:0"], "data"),
+    ("mod-ai-menu", ["--gamemod", "{newdir}", "--workspace", "aiscripts", "--aiscripts", "demo:2", "--rclick", "900,262"], "data"),
+    ("mod-ai-list", ["--gamemod", "{newdir}", "--workspace", "aiscripts", "--aiscripts", "demo:1", "--popclick", "440,263"], "data"),
     ("mod-data-typing", ["--gamemod", "{newdir}-2", "--data", "units:0", "--click", "620,259", "--type", "50",
                          "--key", "Ctrl+Tab", "--key", "Enter", "--key", "Ctrl+Shift+R", "--key", "Ctrl+Tab", "--key", "Enter"], "data"),
     # Quick clicks (--click x,y:Repeat8: eight clicks, as SDL counts them: the second and each next one is a double

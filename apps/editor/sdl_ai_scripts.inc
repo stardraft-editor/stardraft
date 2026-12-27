@@ -18,6 +18,18 @@ const bool gAiPickShotSet = [] {
     return true;
 }();
 
+// (a test's Pick<n>: item n of the list)
+const bool gAiPickTestSet = [] {
+    gAiPickTest = [](const std::vector<ListPickItem>& items, std::string& out) {
+        if (gMenuShotPick < 0) return false;
+        const int n = std::exchange(gMenuShotPick, -2);
+        out = n < int(items.size()) ? items[size_t(n)].value : "";
+        if (!out.empty()) std::printf("list: picked %s\n", narrow(items[size_t(n)].label).c_str());
+        return true;
+    };
+    return true;
+}();
+
 // The workspace shows: the active project's scripts are read again when the project changed.
 void sdlAiScriptsShown() {
     aiRefresh();
@@ -167,6 +179,19 @@ void sdlAiScriptsDemo(const std::string& arg) {
             ai::Node later = ai::makeNode(K::Label);
             later.text = "later";
             d.body.push_back(later);
+            p.scripts.push_back(std::move(d));
+        });
+    if (arg.rfind("idle", 0) == 0)  // idle[:block]: an idle order with conditions, and a wait at a map point
+        aiEdit(L"Demo", [&](ai::Project& p) {
+            ai::Doc d;
+            d.id = "S004", d.name = "Idle order";
+            ai::Node n = ai::makeCommand(0x75);
+            n.args = {13, 50, 4, 9, 640, 229, 10, 16}, n.more.resize(8);
+            n.more[7] = ai::idleBytes({{false, 0x0303, {50, 0, 0, 0}}, {false, 0x0800, {80, 0, 64, 1}}, {false, 0x0900, {0, 3, 0, 128, 0, 14}}, {true, 0x0331, {0, 75, 0, 0}}}, 0x20);
+            d.body.push_back(std::move(n));
+            for (const ai::CommandInfo& ci : ai::commands())
+                for (size_t k = 0; k < ci.params.size() && d.body.size() < 2; ++k)
+                    if (ci.params[k].type == ai::Param::Place) d.body.push_back(ai::makeCommand(ci.op)), d.body.back().args[k] = 512 | 1024 << 16;
             p.scripts.push_back(std::move(d));
         });
     if (arg == "issues") gSdlAiScripts.openIssues();  // (the project's scripts, with Check for issues open)

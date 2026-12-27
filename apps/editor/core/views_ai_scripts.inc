@@ -33,6 +33,9 @@ struct AiScriptsState {
     std::string loadError;  // aiscripts.json did not read: it is not saved over
     std::vector<std::pair<std::string, std::wstring>> steps;  // the file's text after each step, and the step's name
     size_t at = 0;
+    std::string wheelOf;  // what the wheel changed last, in which step, and when (aiEdit)
+    size_t wheelAt = 0;
+    std::chrono::steady_clock::time_point wheelTime;
     int sel = 0;  // the script shown
     std::vector<std::string> problems;
     std::shared_ptr<ai::AdviseData> advise;  // (the game's unit names and gas costs, read once for each game data)
@@ -274,7 +277,8 @@ inline void aiSave() {
 }
 
 // A change: `f` on the scripts, saved, one undo step named `name`.
-inline void aiEdit(const std::wstring& name, const std::function<void(ai::Project&)>& f) {
+// `wheel`: what a step of the wheel changes (a block's value); the steps that follow at once on the same are one undo step.
+inline void aiEdit(const std::wstring& name, const std::function<void(ai::Project&)>& f, const std::string& wheel = {}) {
     if (!gAi.project && !gAi.map && !gAi.mod) return;
     if (!gAi.loadError.empty())
         return setMessage(gAi.map ? L"The map's AI scripts did not read, so StarDraft does not change them: " + widen(gAi.loadError) + L". Delete the file in Assets to start again."
@@ -295,9 +299,15 @@ inline void aiEdit(const std::wstring& name, const std::function<void(ai::Projec
     if (viewing && text == before) return gAi.proj.scripts.pop_back();
     if (text == gAi.steps[gAi.at].first) return;
     if (viewing) gAi.viewed.reset();
-    gAi.steps.resize(gAi.at + 1);
-    gAi.steps.push_back({text, name});
-    ++gAi.at;
+    const auto time = std::chrono::steady_clock::now();
+    const bool more = !viewing && !wheel.empty() && wheel == gAi.wheelOf && gAi.wheelAt == gAi.at && gAi.at > 0 && gAi.at + 1 == gAi.steps.size() && time - gAi.wheelTime < std::chrono::seconds(1);
+    if (more) gAi.steps[gAi.at].first = text;
+    else {
+        gAi.steps.resize(gAi.at + 1);
+        gAi.steps.push_back({text, name});
+        ++gAi.at;
+    }
+    gAi.wheelOf = wheel, gAi.wheelAt = gAi.at, gAi.wheelTime = time;
     aiSave();
     aiCheck();
 }
@@ -499,7 +509,11 @@ inline std::wstring aiValueText(const ai::ParamInfo& p, uint32_t v, const stardr
     }
     case ai::Param::Place:
         if (v == ai::kPlaceOfScript) return L"script location";
-        if ((v & 0xFFFF) == 0xFFFF) return v >> 16 == 63 ? L"Anywhere" : L"location " + std::to_wstring((v >> 16) + 1);
+        if ((v & 0xFFFF) == 0xFFFF) {
+            const AppState& app = shellState();
+            if (v >> 16 == 63) return L"Anywhere";
+            return app.ed && app.ed->locationUsed(int(v >> 16)) ? widen(app.ed->locationName(int(v >> 16))) : L"location " + std::to_wstring((v >> 16) + 1);
+        }
         return L"(" + std::to_wstring(v & 0xFFFF) + L", " + std::to_wstring(v >> 16) + L")";
     case ai::Param::Choice:
     case ai::Param::Choice16:
@@ -512,6 +526,8 @@ inline std::wstring aiValueText(const ai::ParamInfo& p, uint32_t v, const stardr
 
 // Opens the help at a topic ("ai-script-blocks#build": sdl_help.inc's sdlShowHelp); nullptr: no help in this program.
 inline void (*gAiShowHelp)(const std::string& topic) = nullptr;
+// A test's hook: an item of the list in place of running it ("" and true: none).
+inline bool (*gAiPickTest)(const std::vector<ListPickItem>&, std::string&) = nullptr;
 // A snapshot's hook (the SDL program's sdl_popshot.inc): the list goes into the picture in place of running it. True
 // when it went.
 inline bool (*gAiPickShot)(std::unique_ptr<ListPickView>, draw::Point) = nullptr;
@@ -545,6 +561,13 @@ public:
         if (gAi.sel >= aiShownCount()) gAi.sel = std::max(0, aiShownCount() - 1);
         paintSide(c);
         paintScript(c);
+        if (next_.index >= 0) shellPost([this, n = std::exchange(next_, {})] {
+            for (const Hit& h : hits_)
+                if (h.param == n.param && h.index == n.index && h.list == n.list) {
+                    const auto f = h.click;
+                    return f();
+                }
+        });
     }
 
     bool mouse(const draw::MouseEvent& e) override {
@@ -555,8 +578,26 @@ public:
                 codeScroll_ = std::max(0, std::min(codeScroll_ - int(e.wheel * float(scale(60))), std::max(0, codeH_ - height())));
                 return invalidate(), true;
             }
+            if (const Hit* h = hitAt(e.pt); h && h->step && draw::wheelStep(e)) {  // (a value: draw::WheelGesture; a part of a notch waits)
+                wheelAcc_ += e.wheel;
+                const int n = int(wheelAcc_);
+                wheelAcc_ -= float(n);
+                const auto step = h->step;
+                if (n) step(n);
+                return invalidate(), true;
+            }
+            wheelAcc_ = 0;
             scroll_ = std::max(0, std::min(scroll_ - int(e.wheel * float(scale(60))), std::max(0, contentH_ - viewH_)));
             invalidate();
+            return true;
+        }
+        if (e.kind == draw::MouseKind::Down && e.button == 1) {
+            if (!hasFocus()) focus();
+            for (auto it = hits_.rbegin(); it != hits_.rend(); ++it)
+                if (it->menu && it->r.contains(e.pt)) {
+                    const auto f = it->menu;
+                    return f(e.pt), true;
+                }
             return true;
         }
         if (e.kind == draw::MouseKind::Leave) return invalidate(), true;
@@ -596,6 +637,11 @@ public:
         return false;
     }
     void captureLost() override { drag_ = {}; }
+    draw::Rect wheelTarget(draw::Point pt) override {
+        const Hit* h = hitAt(pt);
+        return h && h->step ? h->r : draw::Rect{};
+    }
+    int wheelScrolls(draw::Point) override { return contentH_ > viewH_; }
 
     bool key(const draw::KeyEvent& e) override {
         if (!e.down) return false;
@@ -645,6 +691,9 @@ private:
         bool drag = false;  // a block's row: drags it (click: selects it)
         ListPath list;
         int index = -1;
+        std::function<void(int)> step = nullptr;         // the wheel: that many notches up
+        std::function<void(draw::Point)> menu = nullptr;  // the right button
+        int param = -1;                                  // the block's value that it changes
     };
     struct Drag {
         bool on = false, moved = false, dropOk = false;
@@ -680,6 +729,13 @@ private:
     } code_;
     int issuesPlayer_ = -1;    // (its player, 0 to 7; -1: the first computer player)
     std::vector<ai::Node> clip_;
+    float wheelAcc_ = 0;
+    int advance_ = 0;             // the last list: Tab (1) or Shift+Tab (-1) ended it
+    bool showSel_ = false;        // the next paint scrolls to the selected block
+    struct Next {  // the value that opens after the next paint
+        ListPath list;
+        int index = -1, param = -1;
+    } next_;
 
     static int sideW() { return scale(230); }
     const Hit* hitAt(draw::Point p) const {
@@ -706,12 +762,12 @@ private:
         return l && i >= 0 && i < int(l->size()) ? &(*l)[size_t(i)] : nullptr;
     }
     // An edit of the shown script's block (list, index): one undo step.
-    void editNode(const ListPath& list, int index, const std::wstring& name, const std::function<void(ai::Node&)>& f) {
+    void editNode(const ListPath& list, int index, const std::wstring& name, const std::function<void(ai::Node&)>& f, const std::string& wheel = {}) {
         const int s = gAi.sel;
         aiEdit(name, [&](ai::Project& p) {
             if (s < 0 || s >= int(p.scripts.size())) return;
             if (ai::Node* n = nodeIn(p.scripts[size_t(s)], list, index)) f(*n);
-        });
+        }, wheel);
         invalidate();
     }
     void editList(const ListPath& list, const std::wstring& name, const std::function<void(std::vector<ai::Node>&)>& f) {
@@ -725,32 +781,138 @@ private:
 
     // --- Pickers ----------------------------------------------------------------------------------------------------
     bool pick(const std::wstring& title, std::vector<ListPickItem> items, const std::string& current, draw::Rect under, std::string& out) {
-        const draw::Point o = origin();
-        if (gAiPickShot && gAiPickShot(std::make_unique<ListPickView>(title, items, current), {o.x + under.left, o.y + under.bottom + scale(2)})) return false;
-        ListPickView v(title, std::move(items), current);
-        if (!runListPick(v, {o.x + under.left, o.y + under.bottom + scale(2)})) return false;
-        out = v.result();
+        advance_ = 0;
+        if (gAiPickTest && gAiPickTest(items, out)) return !out.empty();
+        auto v = std::make_unique<ListPickView>(title, std::move(items), current);
+        if (!run(v, under)) return false;
+        out = v->result();
         return true;
+    }
+    // A list with check boxes: `checked` as OK left it.
+    bool pickMore(const std::wstring& title, std::vector<ListPickItem> items, std::set<std::string>& checked, draw::Rect under) {
+        advance_ = 0;
+        if (std::string one; gAiPickTest && gAiPickTest(items, one)) {
+            if (one.empty()) return false;
+            if (!checked.erase(one)) checked.insert(one);
+            return true;
+        }
+        auto v = std::make_unique<ListPickView>(title, std::move(items), "");
+        v->setMulti(checked, tr(L"OK"));
+        if (!run(v, under)) return false;
+        checked = v->checked();
+        return true;
+    }
+    bool run(std::unique_ptr<ListPickView>& v, draw::Rect under) {
+        v->iconOf = [](const ListPickItem& it) { return it.iconDat.empty() || it.icon < 0 ? draw::Image{} : modSettingPicture(it.iconDat, it.icon); };
+        const draw::Point o = origin(), at{o.x + under.left, o.y + under.bottom + scale(2)};
+        if (gAiPickShot) {
+            if (gAiPickShot(std::move(v), at)) return false;
+        }
+        const bool ok = runListPick(*v, at);
+        advance_ = v->advance();
+        return ok;
     }
     bool type(const std::wstring& title, const std::string& initial, draw::Rect field, std::string& out, const std::wstring& help = L"") {
         ValuePopSpec spec;
         spec.type = "Text", spec.title = title, spec.initial = initial, spec.help = help;
         return shellEditValue(*this, field, spec, out);
     }
+    // A number typed in a box, which says at once what is wrong. The same text: no change (a time between two shown ones stays).
+    std::optional<long long> typeNumber(const std::wstring& title, const modset::Shown& shown, long long now, long long min, long long max, draw::Rect chip) {
+        ValuePopSpec spec;
+        spec.type = "Text", spec.title = title + (*shown.unit ? L" (" + std::wstring(tr(shown.unit)) + L")" : L""), spec.initial = narrow(shown.text(now));
+        const auto read = [shown](const std::string& t) { return shown.read(modset::trimmed(t)); };
+        spec.problem = [=](const std::string& t) {
+            const auto v = read(t);
+            return !v ? std::wstring(tr(L"Type a number")) : *v < min || *v > max ? tr(L"Use value from ") + shown.text(min) + tr(L" to ") + shown.text(max) : std::wstring();
+        };
+        std::string text;
+        if (!shellEditValue(*this, chip, spec, text) || modset::trimmed(text) == spec.initial) return std::nullopt;
+        return read(text);
+    }
+    static std::vector<ListPickItem> datItems(const std::string& dat) {
+        dataLoadForProject();
+        return ::entryItems(dat);  // (a mod's new entries too)
+    }
     static std::vector<ListPickItem> unitItems() {
+        if (gAi.mod) return datItems("units");
         std::vector<ListPickItem> items;
         for (const auto& u : paletteUnits(appState())) items.push_back({u.label, u.section, std::to_string(u.value), "units", u.value});
         return items;
     }
-    static std::vector<ListPickItem> datItems(const std::string& dat, int count) {
-        dataLoadForProject();
-        const bool icons = datHasIcons(dat);
-        std::vector<ListPickItem> items;
-        for (int i = 0; i < count; ++i) {
-            const std::wstring n = entryName(dat, i);
-            items.push_back({(n.empty() ? L"(unnamed)" : n) + L"   #" + std::to_wstring(i), L"", std::to_string(i), dat, icons ? i : -1});
+    // The table of a value that is an entry of the Data workspace ("": none).
+    static std::string datOf(ai::Param t) {
+        switch (t) {
+        case ai::Param::Unit:
+        case ai::Param::Building:
+        case ai::Param::Military: return "units";
+        case ai::Param::Upgrade: return "upgrades";
+        case ai::Param::Tech: return "techdata";
+        case ai::Param::Order: return "orders";
+        default: return "";
         }
-        return items;
+    }
+    // The values that a value can be, for its list and the wheel (none: a number, or more than one at once).
+    static std::vector<ListPickItem> valueItems(const ai::ParamInfo& pi, uint32_t now, bool* typed = nullptr) {
+        std::vector<ListPickItem> items;
+        const std::string dat = datOf(pi.type);
+        if (dat == "units") return unitItems();
+        if (!dat.empty()) return datItems(dat);
+        switch (pi.type) {
+        case ai::Param::Then: return {{L"wait until started", L"", "0"}, {L"wait until done", L"", "1"}, {L"continue", L"", "2"}};
+        case ai::Param::Compare: return {{L"less than", L"", "0"}, {L"more than", L"", "1"}};
+        case ai::Param::Player:
+            for (int k = 0; k < 12; ++k) items.push_back({L"Player " + std::to_wstring(k + 1), L"", std::to_string(k)});
+            return items;
+        case ai::Param::Choice:
+        case ai::Param::Choice16:
+            for (const auto& [v, words] : ai::choices(pi, typed)) items.push_back({widen(words), L"", std::to_string(v)});
+            return items;
+        case ai::Param::Place: {
+            items = {{L"script location", L"", std::to_string(ai::kPlaceOfScript)}, {L"Anywhere", L"", std::to_string(ai::placeOfLocation(63))}};
+            const AppState& app = shellState();
+            for (uint32_t k = 0; k < 255; ++k) {
+                if (k == 63) continue;
+                const bool here = app.ed && app.ed->locationUsed(int(k));
+                if (app.ed && !here && now != ai::placeOfLocation(k)) continue;  // (an open map: its own locations)
+                items.push_back({here ? widen(app.ed->locationName(int(k))) + L"   #" + std::to_wstring(k + 1) : L"location " + std::to_wstring(k + 1), L"Map locations", std::to_string(ai::placeOfLocation(k))});
+            }
+            return items;
+        }
+        default: return items;
+        }
+    }
+    static uint32_t valueMax(const ai::ParamInfo& pi) {
+        return pi.type == ai::Param::Dword ? 0xFFFFFFFFu : pi.type == ai::Param::Word || pi.type == ai::Param::Frames || pi.type == ai::Param::Choice16 ? 0xFFFFu : 0xFFu;
+    }
+    static bool isNumber(ai::Param t) {
+        return datOf(t).empty() && t != ai::Param::Then && t != ai::Param::Compare && t != ai::Param::Player && t != ai::Param::Players && t != ai::Param::Units && t != ai::Param::IdleOptions && t != ai::Param::Place &&
+               t != ai::Param::Text && t != ai::Param::Block && t != ai::Param::Choice && t != ai::Param::Choice16;
+    }
+    static std::string wheelKey(const ListPath& list, int index, int p) {
+        std::string s = std::to_string(gAi.sel) + ":" + std::to_string(index) + ":" + std::to_string(p);
+        for (const int k : list) s += "," + std::to_string(k);
+        return s;
+    }
+    // The wheel on value `p` of a block: the number more or less, the item before or after in its list.
+    void stepValue(const ListPath& list, int index, int p, int by) {
+        ai::Doc* d = doc();
+        const ai::Node* n = d ? nodeIn(*d, list, index) : nullptr;
+        if (!n || p >= int(n->args.size())) return;
+        const ai::ParamInfo pi = ai::nodeParams(*n)[size_t(p)];
+        const uint32_t now = n->args[size_t(p)];
+        long long v = now;
+        if (isNumber(pi.type)) {
+            v = std::clamp<long long>(v + by * (pi.type == ai::Param::Frames ? 24 : 1), 0, std::max(now, valueMax(pi)));
+        } else {
+            const std::vector<ListPickItem> all = valueItems(pi, now);
+            int at = -1;
+            for (size_t k = 0; k < all.size(); ++k)
+                if (all[k].value == std::to_string(now)) at = int(k);
+            if (at < 0) return;
+            v = std::strtoll(all[size_t(std::clamp(at - by, 0, int(all.size()) - 1))].value.c_str(), nullptr, 10);
+        }
+        if (uint32_t(v) != now) editNode(list, index, L"Set " + widen(pi.name), [&](ai::Node& x) { x.args[size_t(p)] = uint32_t(v); }, wheelKey(list, index, p));
     }
     // The labels of the shown script, for a jump.
     static void labelsOf(const std::vector<ai::Node>& l, std::vector<std::string>& out) {
@@ -759,16 +921,28 @@ private:
             for (const auto& sub : n.lists) labelsOf(sub, out);
         }
     }
-    void typeNumber(const std::wstring& what, uint32_t now, uint32_t max, draw::Rect chip, const std::function<void(uint32_t)>& set) {
-        std::string text;
-        if (!type(what, std::to_string(now), chip, text, L"A number from 0 to " + std::to_wstring(max))) return;
-        char* end = nullptr;
-        const unsigned long long v = std::strtoull(text.c_str(), &end, 10);
-        if (text.empty() || *end || v > max) return setMessage(L"Type a number from 0 to " + std::to_wstring(max));
-        set(uint32_t(v));
+    // Sets value `p` of a block, with the bytes that follow it (Node::more).
+    void setValue(const ListPath& list, int index, int p, const std::wstring& what, uint32_t v, stardraft::Bytes m = {}, const std::string& wheel = {}) {
+        editNode(list, index, L"Set " + what, [&](ai::Node& x) {
+            x.args[size_t(p)] = v;
+            if (m.empty() && x.more.size() <= size_t(p)) return;
+            x.more.resize(std::max(x.more.size(), size_t(p) + 1));
+            x.more[size_t(p)] = std::move(m);
+        }, wheel);
     }
-    // A click on value `p` of a block: its picker or its pop-out. `blockParam`: the index among the block parameters.
+    // A click on value `p` of a block: its list or its box. Tab in a list: the next value's opens.
     void editValue(const ListPath& list, int index, int p, draw::Rect chip) {
+        advance_ = 0;
+        changeValue(list, index, p, chip);
+        ai::Doc* d = doc();
+        const ai::Node* n = d ? nodeIn(*d, list, index) : nullptr;
+        if (!advance_ || !n) return;
+        const std::vector<ai::ParamInfo> params = ai::nodeParams(*n);
+        int to = p + advance_;
+        while (to >= 0 && to < int(params.size()) && (params[size_t(to)].type == ai::Param::Block || params[size_t(to)].type == ai::Param::Text)) to += advance_;
+        if (to >= 0 && to < int(params.size())) next_ = {list, index, to}, invalidate();
+    }
+    void changeValue(const ListPath& list, int index, int p, draw::Rect chip) {
         ai::Doc* d = doc();
         ai::Node* n = d ? nodeIn(*d, list, index) : nullptr;
         if (!n) return;
@@ -777,201 +951,320 @@ private:
         const ai::ParamInfo pi = params[size_t(p)];
         const uint32_t now = n->args[size_t(p)];
         const std::wstring what = widen(pi.name);
-        std::string picked;
         const stardraft::Bytes more = size_t(p) < n->more.size() ? n->more[size_t(p)] : stardraft::Bytes{};
-        auto setMore = [&](uint32_t v, stardraft::Bytes m) {
-            editNode(list, index, L"Set " + what, [&](ai::Node& x) {
-                x.args[size_t(p)] = v;
-                if (m.empty() && x.more.size() <= size_t(p)) return;
-                x.more.resize(std::max(x.more.size(), size_t(p) + 1));
-                x.more[size_t(p)] = std::move(m);
-            });
+        const auto set = [&](uint32_t v) { setValue(list, index, p, what, v); };
+        const auto number = [&] {
+            const bool time = pi.type == ai::Param::Frames;
+            if (const auto v = typeNumber(what, time ? modset::secondsNumber(2) : modset::plainNumber(), now, 0, std::max(now, valueMax(pi)), chip)) set(uint32_t(*v));
         };
-        auto set = [&](uint32_t v) { setMore(v, {}); };
+        std::string picked;
         switch (pi.type) {
-        case ai::Param::Unit:
-        case ai::Param::Building:
-        case ai::Param::Military:
-            if (pick(L"Search unit types", unitItems(), std::to_string(now), chip, picked)) set(uint32_t(std::atoi(picked.c_str())));
-            return;
-        case ai::Param::Upgrade:
-            if (pick(L"Search upgrades", datItems("upgrades", 61), std::to_string(now), chip, picked)) set(uint32_t(std::atoi(picked.c_str())));
-            return;
-        case ai::Param::Tech:
-            if (pick(L"Search technologies", datItems("techdata", 44), std::to_string(now), chip, picked)) set(uint32_t(std::atoi(picked.c_str())));
-            return;
-        case ai::Param::Order:
-            if (pick(L"Search orders", datItems("orders", 189), std::to_string(now), chip, picked)) set(uint32_t(std::atoi(picked.c_str())));
-            return;
         case ai::Param::Units: {
-            std::vector<ListPickItem> all;
-            for (const auto& [id, words] : kAiUnitGroups) all.push_back({words, L"Groups", std::to_string(id)});
-            for (ListPickItem& u : unitItems()) all.push_back(std::move(u));
-            // (a pick is the one unit; or more units, one after the other)
-            std::vector<uint32_t> units = ai::unitList(now, more);
-            std::vector<ListPickItem> items{{L"Add a unit type\x2026", L"Unit list", "a"}};
-            for (size_t k = 0; units.size() > 1 && k < units.size(); ++k) items.push_back({tr(L"Remove: ") + aiValueText(pi, units[k]), L"Unit list", "w" + std::to_string(k)});
-            items.insert(items.end(), all.begin(), all.end());
-            if (!pick(L"Search unit types", std::move(items), std::to_string(now), chip, picked) || picked.empty()) return;
-            if (picked[0] == 'w') units.erase(units.begin() + std::atoi(picked.c_str() + 1));
-            else if (picked[0] == 'a') {
-                if (units.size() >= 255) return setMessage(L"A unit list has at most 255 unit types");
-                if (!pick(L"Search unit types", std::move(all), "", chip, picked) || picked.empty()) return;
-                units.push_back(uint32_t(std::atoi(picked.c_str())));
-            } else units = {uint32_t(std::atoi(picked.c_str()))};
+            std::vector<ListPickItem> items;
+            for (const auto& [id, words] : kAiUnitGroups) items.push_back({words, L"Groups", std::to_string(id)});
+            for (ListPickItem& u : unitItems())
+                if (const int id = std::atoi(u.value.c_str()); id < 229 || id > 232) items.push_back(std::move(u));  // (these IDs are the groups)
+            const std::vector<uint32_t> units = ai::unitList(now, more);
+            std::set<std::string> on;
+            for (const uint32_t u : units) on.insert(std::to_string(u));
+            if (!pickMore(L"Search unit types", items, on, chip) || on.empty()) return;
+            std::vector<uint32_t> out;  // (the ones that stay keep their places, the new ones come after)
+            for (const uint32_t u : units)
+                if (on.count(std::to_string(u))) out.push_back(u);
+            for (const uint32_t u : units) on.erase(std::to_string(u));
+            for (const ListPickItem& i : items)
+                if (on.count(i.value)) out.push_back(uint32_t(std::atoi(i.value.c_str())));
+            if (out == units || out.empty()) return;
+            if (out.size() > 255) return setMessage(L"A unit list has at most 255 unit types");
             stardraft::Bytes m;
-            const uint32_t v = ai::unitListValue(units, m);
-            setMore(v, std::move(m));
-            return;
+            const uint32_t v = ai::unitListValue(out, m);
+            return setValue(list, index, p, what, v, std::move(m));
         }
         case ai::Param::Players: {
             std::vector<ListPickItem> items;
-            for (const auto& [id, words] : ai::playerGroups()) items.push_back({widen(words), L"Players", std::to_string(1u << id)});
-            for (const auto& [id, words] : ai::playerGroups())
-                if (!(now & 1u << id)) items.push_back({L"Add " + widen(words), L"More players", std::to_string(now | 1u << id)});
-            for (const auto& [id, words] : ai::playerGroups())
-                if (now & 1u << id && now != 1u << id) items.push_back({L"Without " + widen(words), L"More players", std::to_string(now & ~(1u << id))});
-            if (pick(L"Players", std::move(items), std::to_string(now), chip, picked)) set(uint32_t(std::strtoul(picked.c_str(), nullptr, 10)));
-            return;
+            std::set<std::string> on;
+            uint32_t v = now;
+            for (const auto& [id, words] : ai::playerGroups()) {
+                items.push_back({widen(words), L"", std::to_string(id)});
+                if (now & 1u << id) on.insert(std::to_string(id));
+                v &= ~(1u << id);
+            }
+            if (!pickMore(L"Players", std::move(items), on, chip) || on.empty()) return;
+            for (const std::string& id : on) v |= 1u << std::atoi(id.c_str());
+            return set(v);
         }
         case ai::Param::Place: {
-            std::vector<ListPickItem> items{{L"script location", L"", std::to_string(ai::kPlaceOfScript)}, {L"Anywhere", L"", std::to_string(ai::placeOfLocation(63))}, {L"Map point\x2026", L"", "p"}};
-            for (uint32_t k = 0; k < 255; ++k)
-                if (k != 63) items.push_back({L"location " + std::to_wstring(k + 1), L"Map locations", std::to_string(ai::placeOfLocation(k))});
-            if (!pick(L"Place", std::move(items), std::to_string(now), chip, picked)) return;
+            std::vector<ListPickItem> items = valueItems(pi, now);
+            const bool point = isPoint(now);
+            items.insert(items.begin() + 2, {L"Map point", L"", "p"});
+            if (!pick(L"Place", std::move(items), point ? "p" : std::to_string(now), chip, picked)) return;
             if (picked != "p") return set(uint32_t(std::strtoul(picked.c_str(), nullptr, 10)));
-            std::string text;
-            if (!type(L"Map point: x, y", (now & 0xFFFF) >= 0xFFFE ? "" : std::to_string(now & 0xFFFF) + ", " + std::to_string(now >> 16), chip, text, L"32 pixels per tile")) return;
-            unsigned px = 0, py = 0;
-            char rest = 0;
-            if (std::sscanf(text.c_str(), " %u , %u %c", &px, &py, &rest) != 2 || px > 8192 || py > 8192) return setMessage(L"Enter two numbers from 0 to 8192, such as 512, 1024");
-            set(px | py << 16);
+            if (!point) set(0);  // (its numbers show beside it)
             return;
+        }
+        case ai::Param::IdleOptions: {
+            std::vector<ListPickItem> items;
+            std::set<std::string> on;
+            for (const auto& [bit, words] : kAiIdleFlags) {
+                items.push_back({tr(words), L"", std::to_string(bit)});
+                if ((now ^ 1) & bit) on.insert(items.back().value);
+            }
+            std::vector<ai::IdleCondition> conditions;
+            uint32_t self = 0;
+            const bool readable = ai::idleConditions(more, conditions, self);
+            if (readable) items.push_back({tr(L"the unit itself") + std::wstring(L": ") + tr(L"in combat"), L"", "s"});
+            if (self & 0x20) on.insert("s");
+            if (!pickMore(L"Options", std::move(items), on, chip)) return;
+            uint32_t v = now;
+            for (const auto& [bit, words] : kAiIdleFlags) v = on.count(std::to_string(bit)) ? (v | bit) : (v & ~bit);
+            const uint32_t enemies = (v & 1) ^ 1;  // (its bit 1 is the other way round)
+            v = (v & ~1u) | enemies;
+            const uint32_t s = on.count("s") ? self | 0x20 : self & ~0x20u;
+            return setValue(list, index, p, what, v, readable && s != self ? ai::idleBytes(conditions, s) : more);
         }
         case ai::Param::Choice:
         case ai::Param::Choice16: {
             bool typed = false;
-            std::vector<ListPickItem> items;
-            for (const auto& [v, words] : ai::choices(pi, &typed)) items.push_back({widen(words), L"", std::to_string(v)});
+            std::vector<ListPickItem> items = valueItems(pi, now, &typed);
             if (typed) items.push_back({L"Custom number\x2026", L"", "n"});
             if (!pick(what, std::move(items), std::to_string(now), chip, picked)) return;
-            if (picked != "n") return set(uint32_t(std::atoi(picked.c_str())));
-            typeNumber(what, now, pi.type == ai::Param::Choice ? 0xFFu : 0xFFFFu, chip, set);
-            return;
+            return picked == "n" ? number() : set(uint32_t(std::atoi(picked.c_str())));
         }
-        case ai::Param::IdleOptions: {
-            uint32_t v = now;
-            stardraft::Bytes m = more;
-            if (editIdle(chip, v, m)) setMore(v, std::move(m));
-            return;
-        }
-        case ai::Param::Then:
-            if (pick(L"Then", {{L"wait until started", L"", "0"}, {L"wait until done", L"", "1"}, {L"continue", L"", "2"}}, std::to_string(now), chip, picked))
-                set(uint32_t(std::atoi(picked.c_str())));
-            return;
-        case ai::Param::Compare:
-            if (pick(L"Compare", {{L"less than", L"", "0"}, {L"more than", L"", "1"}}, std::to_string(now), chip, picked)) set(uint32_t(std::atoi(picked.c_str())));
-            return;
-        case ai::Param::Player: {
-            std::vector<ListPickItem> items;
-            for (int k = 0; k < 12; ++k) items.push_back({L"Player " + std::to_wstring(k + 1), L"", std::to_string(k)});
-            if (pick(L"Player", items, std::to_string(now), chip, picked)) set(uint32_t(std::atoi(picked.c_str())));
-            return;
-        }
-        case ai::Param::Frames: {
-            wchar_t b[32];
-            std::swprintf(b, 32, L"%g", std::round(stardraft::secondsOfFrames(now) * 10) / 10);
-            std::string text;
-            if (!type(L"Seconds", narrow(b), chip, text, L"Seconds at Fastest speed (one game frame is 42 ms). The script keeps the time in frames.")) return;
-            char* end = nullptr;
-            const double s = std::strtod(text.c_str(), &end);
-            if (text.empty() || *end || s < 0 || s > 2752) return setMessage(L"Type a number of seconds from 0 to 2752");
-            set(stardraft::framesOfSeconds(s));
-            return;
-        }
-        default: {
-            const uint32_t max = pi.type == ai::Param::Dword ? 0xFFFFFFFFu : pi.type == ai::Param::Word ? 0xFFFFu : 0xFFu;
-            typeNumber(what, now, max, chip, set);
-            return;
-        }
+        default:
+            if (isNumber(pi.type)) return number();
+            const std::string dat = datOf(pi.type);
+            if (pick(dat == "units" ? L"Search unit types" : dat == "upgrades" ? L"Search upgrades" : dat == "techdata" ? L"Search technologies" : dat == "orders" ? L"Search orders" : what, valueItems(pi, now), std::to_string(now), chip, picked))
+                set(uint32_t(std::strtoul(picked.c_str(), nullptr, 10)));
         }
     }
-    // The options and the conditions of idle_orders: one change from a list (an option on or off, a condition added or taken
-    // out). False: none.
-    bool editIdle(draw::Rect chip, uint32_t& v, stardraft::Bytes& more) {
-        const auto tr = [](const wchar_t* s) { return std::wstring(::tr(s)); };
+    static bool isPoint(uint32_t place) { return place != ai::kPlaceOfScript && (place & 0xFFFF) != 0xFFFF; }
+
+    // --- The conditions of idle_orders: chips after its options -------------------------------------------------------------
+    static std::vector<ListPickItem> idleItems(bool own) {
+        std::vector<ListPickItem> items;
+        const auto add = [&](const std::wstring& words, uint32_t word, const wchar_t* section) { items.push_back({words, tr(section), std::to_string(word)}); };
+        for (uint32_t k = 0; k < 6; ++k)
+            for (uint32_t compare = 0; compare < (k < 4 ? 4u : 2u); ++compare)  // (2 and 3: a percent, not of the units inside)
+                add(tr(kAiIdleNumbers[k]) + std::wstring(L" ") + tr(compare & 1 ? L"above" : L"below") + (compare & 2 ? L" %" : L""), 0x0300 | k << 4 | compare, L"Numbers");
+        for (const AiIdleWord& e : kAiIdleEffects) add(tr(e.has), e.word, L"Effects"), add(tr(e.not_), (e.word & ~0x0100u) | 0x0200u, L"Effects");
+        for (const auto& [bit, words] : kAiIdleTargets) add(tr(words), 0x0700 | bit, L"Targets");
+        for (const auto& [bit, words] : kAiIdleGround)
+            add(tr(L"on ground that is") + (L" " + std::wstring(tr(words))), 0x10A00 | bit << 20, L"Ground"), add(tr(L"not on ground that is") + (L" " + std::wstring(tr(words))), 0x10A01 | bit << 20, L"Ground");
+        add(tr(L"order") + std::wstring(L"\x2026"), 0x0500, L"Other");
+        add(tr(L"units around it"), 0x0900, L"Other");
+        if (!own) add(tr(L"Random rate"), 0x0800, L"Other");
+        return items;
+    }
+    // A new condition from a list, with the first values of its kind (its chips change them).
+    bool pickIdle(bool own, const std::string& now, draw::Rect chip, ai::IdleCondition& c) {
+        std::string picked;
+        if (!pick(L"Condition", idleItems(own), now, chip, picked) || picked.empty() || picked == now) return false;
+        const uint32_t n = uint32_t(std::strtoul(picked.c_str(), nullptr, 10));
+        c = {}, c.self = own, c.word = uint16_t(n);
+        const auto put = [&](uint32_t x, int bytes) {
+            for (int k = 0; k < bytes; ++k) c.data.push_back(uint8_t(x >> (8 * k)));
+        };
+        switch (c.kind()) {
+        case 3: put(n & 2 ? 50 : (n >> 4 & 0xF) < 4 ? 256 : 1, 4); break;
+        case 5:
+            if (!pick(L"Search orders", datItems("orders"), "", chip, picked) || picked.empty()) return false;
+            c.word = uint16_t(0x0500 | (std::atoi(picked.c_str()) & 0xFF));
+            break;
+        case 8: put(80, 2), put(320, 2); break;
+        case 9: put(0, 1), put(3, 2), put(128, 2), put(14, 1); break;
+        case 10: put(n >> 20, 1); break;
+        }
+        return true;
+    }
+    static void addIdle(std::vector<ai::IdleCondition>& conditions, ai::IdleCondition c) {
+        // (aise keeps the last one of these kinds: a new one takes the place of the old one)
+        const int kind = c.kind();
+        if (kind == 5 || kind == 8 || kind == 9)
+            std::erase_if(conditions, [&](const ai::IdleCondition& o) { return o.kind() == kind && (o.self == c.self || kind == 8); });
+        const auto same = std::find_if(conditions.begin(), conditions.end(), [&](const ai::IdleCondition& o) { return o.kind() == kind && o.self == c.self && (kind != 10 || (o.word & 0xFF) == (c.word & 0xFF)); });
+        if (same != conditions.end() && kind != 3 && kind != 10) same->word |= c.word;  // (effects and targets: bits of one word)
+        else if (same != conditions.end() && kind == 10 && !same->data.empty()) same->data[0] |= c.data[0];
+        else conditions.push_back(std::move(c));
+    }
+    // Changes the conditions of value `p`.
+    void editIdle(const ListPath& list, int index, int p, const std::function<void(std::vector<ai::IdleCondition>&)>& f, const std::string& wheel = {}) {
+        ai::Doc* d = doc();
+        const ai::Node* n = d ? nodeIn(*d, list, index) : nullptr;
+        if (!n || p >= int(n->args.size())) return;
         std::vector<ai::IdleCondition> conditions;
         uint32_t self = 0;
-        if (!ai::idleConditions(more, conditions, self)) return setMessage(L"StarDraft cannot read these conditions"), false;
-        std::vector<ListPickItem> items;
-        for (const auto& [bit, words] : kAiIdleFlags) items.push_back({((v ^ 1) & bit ? tr(L"Remove: ") : tr(L"Add: ")) + tr(words), L"Options", "o" + std::to_string(bit)});
-        items.push_back({(self & 0x20 ? tr(L"Remove: ") : tr(L"Add: ")) + tr(L"the unit itself") + L": " + tr(L"in combat"), L"Options", "s"});
-        for (size_t i = 0; i < conditions.size(); ++i)
-            items.push_back({tr(L"Remove: ") + (conditions[i].self ? tr(L"the unit itself") + L": " : L"") + aiIdleCondition(conditions[i]), L"Conditions", "r" + std::to_string(i)});
-        for (const char* own : {"t", "u"}) {
-            const wchar_t* section = own[0] == 't' ? L"New target condition" : L"New condition for the unit itself";
-            const auto add = [&](const std::wstring& words, uint32_t word) { items.push_back({words, section, own + std::to_string(word)}); };
-            for (uint32_t k = 0; k < 6; ++k)
-                for (uint32_t compare = 0; compare < (k < 4 ? 4u : 2u); ++compare)  // (2 and 3: a percent, not of the units inside)
-                    add(tr(kAiIdleNumbers[k]) + L" " + tr(compare & 1 ? L"above" : L"below") + (compare & 2 ? L" %\x2026" : L"\x2026"), 0x0300 | k << 4 | compare);
-            for (const AiIdleWord& e : kAiIdleEffects) add(tr(e.has), e.word), add(tr(e.not_), (e.word & ~0x0100u) | 0x0200u);
-            for (const auto& [bit, words] : kAiIdleTargets) add(tr(words), 0x0700 | bit);
-            add(tr(L"order") + L"\x2026", 0x0500);
-            add(tr(L"units around it") + L"\x2026", 0x0900);
-            for (const auto& [bit, words] : kAiIdleGround) add(tr(L"on ground that is") + (L" " + tr(words)), 0x10A00 | bit << 20), add(tr(L"not on ground that is") + (L" " + tr(words)), 0x10A01 | bit << 20);
-        }
-        items.push_back({tr(L"Random rate") + L"\x2026", L"New target condition", "t2048"});
-        std::string picked, text;
-        if (!pick(L"options", std::move(items), "", chip, picked) || picked.empty()) return false;
-        const uint32_t n = uint32_t(std::strtoul(picked.c_str() + 1, nullptr, 10));
-        if (picked[0] == 'o') return v ^= n, true;
-        if (picked[0] == 's') self ^= 0x20;
-        else if (picked[0] == 'r') conditions.erase(conditions.begin() + int(n));
-        else {
-            ai::IdleCondition c;
-            c.self = picked[0] == 'u', c.word = uint16_t(n);
-            const auto put = [&](uint32_t x, int bytes) {
-                for (int k = 0; k < bytes; ++k) c.data.push_back(uint8_t(x >> (8 * k)));
-            };
-            unsigned a = 0, b = 0;
-            char rest = 0;
-            switch (c.kind()) {
-            case 3:
-                if (!type(n & 2 ? L"Percent" : L"Number", n & 2 ? "50" : "1", chip, text)) return false;
-                if (std::sscanf(text.c_str(), " %u %c", &a, &rest) != 1 || a > 0xFFFF) return setMessage(L"Type a number from 0 to 65535"), false;
-                put(!(n & 2) && (n >> 4 & 0xF) < 4 ? a * 256 : a, 4);
-                break;
-            case 5:
-                if (!pick(L"Search orders", datItems("orders", 189), "", chip, picked) || picked.empty()) return false;
-                c.word = uint16_t(0x0500 | (std::atoi(picked.c_str()) & 0xFF));
-                break;
-            case 8:
-                if (!type(L"Random rate: from, to", "80, 320", chip, text, L"Game frames")) return false;
-                if (std::sscanf(text.c_str(), " %u , %u %c", &a, &b, &rest) != 2 || a > 0xFFFF || b > 0xFFFF) return setMessage(L"Enter two numbers from 0 to 65535, such as 80, 320"), false;
-                put(a, 2), put(b, 2);
-                break;
-            case 9: {
-                std::vector<ListPickItem> who;
-                for (const auto& [id, words] : ai::playerGroups()) who.push_back({widen(words), L"Players", std::to_string(id)});
-                if (!pick(L"Players", std::move(who), "14", chip, picked) || picked.empty()) return false;
-                if (!type(L"At least: units, pixels", "3, 128", chip, text)) return false;
-                if (std::sscanf(text.c_str(), " %u , %u %c", &a, &b, &rest) != 2 || a > 0xFFFF || b > 0x7FFF) return setMessage(L"Enter two numbers, such as 3, 128"), false;
-                put(0, 1), put(a, 2), put(b, 2), put(uint32_t(std::atoi(picked.c_str())), 1);
-                break;
+        if (!ai::idleConditions(size_t(p) < n->more.size() ? n->more[size_t(p)] : stardraft::Bytes{}, conditions, self)) return setMessage(L"StarDraft cannot read these conditions");
+        f(conditions);
+        setValue(list, index, p, tr(L"Condition"), n->args[size_t(p)], ai::idleBytes(conditions, self), wheel.empty() ? "" : wheelKey(list, index, p) + wheel);
+    }
+    // Draws a value of a block's sentence (sentence()): its text, and what a click, the wheel, the right button and the × do.
+    struct ChipDo {
+        std::function<void(draw::Rect)> click;
+        std::function<void(int)> step = nullptr;
+        std::function<void(draw::Point)> menu = nullptr;
+        std::function<void()> remove = nullptr;
+        int param = -1;
+    };
+    using PutChip = std::function<void(const std::wstring&, const std::wstring&, ChipDo)>;
+    using PutWord = std::function<void(const std::wstring&)>;
+    // A number of `size` bytes in a condition's data.
+    void idleNumber(const PutChip& chip, const ListPath& list, int index, int p, size_t at, const ai::IdleCondition& c, size_t from, int size, const modset::Shown& shown, long long max, const std::wstring& title) {
+        long long now = 0;
+        for (int k = 0; k < size && from + size_t(k) < c.data.size(); ++k) now |= (long long)(c.data[from + size_t(k)]) << (8 * k);
+        if (size == 4) now = int32_t(uint32_t(now));
+        const auto set = [this, list, index, p, at, from, size](long long v, const std::string& wheel) {
+            editIdle(list, index, p, [&](std::vector<ai::IdleCondition>& all) {
+                if (at >= all.size() || all[at].data.size() < from + size_t(size)) return;
+                for (int k = 0; k < size; ++k) all[at].data[from + size_t(k)] = uint8_t(uint32_t(v) >> (8 * k));
+            }, wheel);
+        };
+        const long long low = std::min(0LL, now), high = std::max(max, now);
+        const std::string key = "." + std::to_string(at) + "." + std::to_string(from);
+        chip(shown.text(now) + (*shown.unit ? (std::wstring(shown.unit) == L"%" ? L"" : L" ") + std::wstring(tr(shown.unit)) : L""), title,
+             {[this, set, title, shown, now, low, high](draw::Rect r) {
+                  if (const auto v = typeNumber(title, shown, now, low, high, r)) set(*v, "");
+              },
+              [set, now, shown, low, high, key](int by) {
+                  if (const long long v = std::clamp(now + by * shown.by, low, high); v != now) set(v, key);
+              }});
+    }
+    void idleChips(const PutWord& word, const PutChip& chip, const ListPath& list, int index, int p, const std::vector<ai::IdleCondition>& conditions, uint32_t self) {
+        const auto n16 = [](const ai::IdleCondition& c, size_t at) { return at + 2 <= c.data.size() ? uint32_t(c.data[at] | c.data[at + 1] << 8) : 0u; };
+        for (const bool own : {false, true}) {
+            word(own ? tr(L"the unit itself") : tr(L"target"));
+            if (own && self & 0x20) word(tr(L"in combat"));
+            if (own && self & ~0x20u) word(tr(L"options") + (L" " + std::to_wstring(self & ~0x20u)));
+            for (size_t at = 0; at < conditions.size(); ++at) {
+                const ai::IdleCondition& c = conditions[at];
+                if (c.self != own) continue;
+                const uint32_t low = c.word & 0xFF;
+                const int kind = c.kind();
+                // (its item in the list: the bits of the ground are beside the word)
+                const std::string now = std::to_string(kind == 10 && !c.data.empty() ? 0x10000u | c.word | uint32_t(c.data[0]) << 20 : kind == 5 ? 0x0500u : kind == 9 ? 0x0900u : uint32_t(c.word));
+                ChipDo act;
+                act.click = [this, list, index, p, at, own, now, kind](draw::Rect r) {
+                    ai::IdleCondition fresh;
+                    if (!pickIdle(own, kind == 5 ? "" : now, r, fresh)) return;
+                    editIdle(list, index, p, [&](std::vector<ai::IdleCondition>& all) {
+                        if (at < all.size()) all.erase(all.begin() + std::ptrdiff_t(at));
+                        addIdle(all, fresh);
+                    });
+                };
+                act.remove = [this, list, index, p, at] {
+                    editIdle(list, index, p, [&](std::vector<ai::IdleCondition>& all) {
+                        if (at < all.size()) all.erase(all.begin() + std::ptrdiff_t(at));
+                    });
+                };
+                if (kind == 5) act.menu = [this, low](draw::Point pt) { entryMenu(pt, "orders", int(low)); };
+                const auto number = [&](size_t from, int size, const modset::Shown& shown, long long max, const wchar_t* title) { idleNumber(chip, list, index, p, at, c, from, size, shown, max, tr(title)); };
+                if (kind == 3 && c.data.size() >= 4) {
+                    const uint32_t what = std::min<uint32_t>(low >> 4, 5);
+                    chip(tr(kAiIdleNumbers[what]) + std::wstring(L" ") + tr(low & 1 ? L"above" : L"below"), tr(L"Condition"), std::move(act));
+                    if (low & 2) number(0, 4, modset::percentNumber(), 100, L"Percent");
+                    else number(0, 4, what < 4 ? modset::pointsNumber() : modset::plainNumber(), 0x7FFFFFFF, L"Number");
+                } else if (kind == 8 && c.data.size() >= 4) {
+                    chip(tr(L"every"), tr(L"Condition"), std::move(act));
+                    const size_t first = n16(c, 0) <= n16(c, 2) ? 0 : 2;  // (the smaller one first, wherever it is)
+                    number(first, 2, modset::secondsNumber(2), 0xFFFF, L"Shortest time");
+                    word(L"\x2013");
+                    number(2 - first, 2, modset::secondsNumber(2), 0xFFFF, L"Longest time");
+                } else if (kind == 9 && c.data.size() >= 6) {
+                    const int mode = c.data[0];
+                    chip(tr(mode == 1 ? L"at most" : mode == 10 ? L"exactly" : L"at least"), tr(L"Condition"), std::move(act));
+                    number(1, 2, modset::plainNumber(), 0xFFFF, L"Units");
+                    word(tr(L"units of"));
+                    std::wstring who;
+                    std::set<std::string> on;
+                    for (size_t k = 5; k < c.data.size(); ++k)
+                        for (const auto& [n, words] : ai::playerGroups())
+                            if (n == (c.data[k] & 0x7F)) who += (who.empty() ? L"" : L", ") + std::wstring(tr(widen(words).c_str())), on.insert(std::to_string(n));
+                    chip(who.empty() ? L"?" : who, tr(L"Players"), {[this, list, index, p, at, on](draw::Rect r) {
+                        std::vector<ListPickItem> items;
+                        for (const auto& [id, words] : ai::playerGroups()) items.push_back({widen(words), L"", std::to_string(id)});
+                        std::set<std::string> now = on;
+                        if (!pickMore(L"Players", items, now, r) || now.empty() || now == on) return;
+                        editIdle(list, index, p, [&](std::vector<ai::IdleCondition>& all) {
+                            if (at >= all.size() || all[at].data.size() < 6) return;
+                            all[at].data.resize(5);
+                            for (const ListPickItem& i : items)
+                                if (now.count(i.value)) all[at].data.push_back(uint8_t(std::atoi(i.value.c_str()) | 0x80));  // (0x80: one more follows)
+                            all[at].data.back() &= 0x7F;
+                        });
+                    }});
+                    word(tr(L"within"));
+                    modset::Shown px;
+                    px.unit = L"px", px.by = 32;
+                    number(3, 2, px, 0x7FFF, L"Distance");
+                } else {
+                    chip(aiIdleCondition(c), tr(L"Condition"), std::move(act));
+                }
             }
-            case 10: put(n >> 20, 1); break;
-            }
-            // (aise keeps the last one of these kinds: a new one takes the place of the old one)
-            const int kind = c.kind();
-            if (kind == 5 || kind == 8 || kind == 9)
-                std::erase_if(conditions, [&](const ai::IdleCondition& o) { return o.kind() == kind && (o.self == c.self || kind == 8); });
-            const auto same = std::find_if(conditions.begin(), conditions.end(), [&](const ai::IdleCondition& o) { return o.kind() == kind && o.self == c.self && (kind != 10 || (o.word & 0xFF) == (c.word & 0xFF)); });
-            if (same != conditions.end() && kind != 3 && kind != 10) same->word |= c.word;  // (effects and targets: bits of one word)
-            else if (same != conditions.end() && kind == 10 && !same->data.empty()) same->data[0] |= c.data[0];
-            else conditions.push_back(std::move(c));
+            chip(L"+", tr(L"Add condition"), {[this, list, index, p, own](draw::Rect r) {
+                ai::IdleCondition fresh;
+                if (pickIdle(own, "", r, fresh)) editIdle(list, index, p, [&](std::vector<ai::IdleCondition>& all) { addIdle(all, fresh); });
+            }});
         }
-        more = ai::idleBytes(conditions, self);
-        return true;
+    }
+
+    // --- The menus of the right button ----------------------------------------------------------------------------------------
+    static stardraft::kit::MenuItem menuItem(const std::wstring& label, UiIcon icon, std::function<void()> run, bool enabled = true, const wchar_t* keys = L"") {
+        stardraft::kit::MenuItem m;
+        m.label = label, m.icon = int(icon), m.enabled = enabled, m.run = std::move(run), m.shortcut = keys;
+        return m;
+    }
+    static stardraft::kit::MenuItem menuLine() {
+        stardraft::kit::MenuItem m;
+        m.separator = true;
+        return m;
+    }
+    void entryMenu(draw::Point at, const std::string& dat, int id) {
+        const auto open = [dat, id] {
+            dataLoadForProject();
+            dataGoTo(dat, id);
+        };
+        shellPopupMenuAt(*this, at, {menuItem(tr(L"Open in Data"), UiIcon::OpenExternal, open)}, entryName(dat, id), {});
+    }
+    void blockMenu(const ListPath& list, int index, draw::Point at) {
+        ai::Doc* d = doc();
+        const ai::Node* n = d ? nodeIn(*d, list, index) : nullptr;
+        if (!n) return;
+        sel_ = {list, index}, invalidate();
+        const int count = int(listIn(*d, list)->size());
+        shellPopupMenuAt(*this, at,
+                         {menuItem(tr(L"Cut"), UiIcon::Cut, [this] { copySelected(true); }, true, L"Ctrl+X"), menuItem(tr(L"Copy"), UiIcon::Copy, [this] { copySelected(false); }, true, L"Ctrl+C"),
+                          menuItem(tr(L"Paste"), UiIcon::Paste, [this] { paste(); }, !clip_.empty(), L"Ctrl+V"), menuItem(tr(L"Duplicate"), UiIcon::Duplicate, [this] { duplicateSelected(); }, true, L"Ctrl+D"), menuLine(),
+                          menuItem(n->enabled ? tr(L"Turn off") : tr(L"Turn on"), UiIcon::Power, [this, list, index] { toggle(list, index); }), menuItem(tr(L"Move up"), UiIcon::MoveUp, [this] { nudge(-1); }, index > 0, L"Alt+Up"),
+                          menuItem(tr(L"Move down"), UiIcon::MoveDown, [this] { nudge(1); }, index + 1 < count, L"Alt+Down"), menuLine(), menuItem(tr(L"Delete"), UiIcon::Delete, [this] { removeSelected(); }, true, L"Del")},
+                         ai::nodeParams(*n).empty() ? widen(ai::kindInfo(n->kind).title) : tr(L"Block"), {});
+    }
+    void scriptMenu(int i, draw::Point at) {
+        if (i < 0 || i >= int(gAi.proj.scripts.size())) return;
+        shellPopupMenuAt(*this, at,
+                         {menuItem(tr(L"Duplicate"), UiIcon::Duplicate, [this, i] {
+                              const std::string id = freeId();
+                              aiEdit(tr(L"Duplicate script"), [&](ai::Project& p) {
+                                  ai::Doc d = p.scripts[size_t(i)];
+                                  d.id = id;
+                                  p.scripts.insert(p.scripts.begin() + i + 1, std::move(d));
+                                  gAi.sel = i + 1;
+                              });
+                              sel_ = {}, scroll_ = 0;
+                              invalidate();
+                          }),
+                          menuItem(tr(L"Delete"), UiIcon::Delete, [this, i] { deleteScript(i); })},
+                         widen(gAi.proj.scripts[size_t(i)].name), {});
+    }
+    // Selects the Label block `name`, and the view scrolls to it.
+    bool findLabel(const std::vector<ai::Node>& l, const ListPath& path, const std::string& name) {
+        for (size_t i = 0; i < l.size(); ++i) {
+            if (l[i].kind == ai::Node::Kind::Label && l[i].text == name) return sel_ = {path, int(i)}, showSel_ = true, invalidate(), true;
+            for (size_t k = 0; k < l[i].lists.size(); ++k) {
+                ListPath sub = path;
+                sub.push_back(int(i)), sub.push_back(int(k));
+                if (findLabel(l[i].lists[k], sub, name)) return true;
+            }
+        }
+        return false;
     }
     // A jump's label (its k-th block parameter).
     void editLabel(const ListPath& list, int index, int k, draw::Rect chip) {
@@ -1223,7 +1516,7 @@ private:
         ai::Doc* d = doc();
         std::vector<ai::Node>* l = d ? listIn(*d, sel_.list) : nullptr;
         if (!l || l->empty()) return;
-        sel_.index = std::clamp(sel_.index + delta, 0, int(l->size()) - 1);
+        sel_.index = std::clamp(sel_.index + delta, 0, int(l->size()) - 1), showSel_ = true;
         invalidate();
     }
     void editFirstValue() {
@@ -1427,6 +1720,7 @@ private:
             c.text({r.left + scale(8), r.top + scale(20), r.right - scale(30), r.bottom - scale(2)}, widen(d.id) + (bad ? tr(L"   has problems") : L""),
                    bad ? kTrigRed : kDim, draw::kLeft | draw::kMiddle);
             hit(r, [this, i] { gAi.sel = i, sel_ = {}, scroll_ = 0, invalidate(); }, widen(d.name) + L" (" + widen(d.id) + L")");
+            hits_.back().menu = [this, i](draw::Point at) { scriptMenu(i, at); };
             if (over || on) {
                 const draw::Rect del{r.right - scale(28), r.top + scale(8), r.right - scale(4), r.top + scale(32)};
                 kitpaint::drawIconFace(c, del, UiIcon::Delete, kitpaint::Tone::Danger, false, hot(del));
@@ -1716,7 +2010,7 @@ private:
         const std::vector<ai::ParamInfo> params = ai::nodeParams(n);
         const std::wstring s = widen(ai::nodeSentence(n));
         int blockK = 0;
-        auto put = [&](const std::wstring& word, bool chip, std::function<void(draw::Rect)> click, bool bad, const std::wstring& tip) {
+        auto put = [&](const std::wstring& word, bool chip, std::function<void(draw::Rect)> click, bool bad, const std::wstring& tip, ChipDo more = {}) {
             const int pad = chip ? scale(5) : 0, full = c.measure(word) + 2 * pad, tw = chip ? std::min(full, width) : full;
             if (!chip && !word.empty() && std::wstring(L",.)/").find(word[0]) != std::wstring::npos && x > x0) x -= scale(4);  // (", priority": no gap after the chip)
             if (x > x0 && x + tw > x0 + width) x = x0, y += lineH;
@@ -1725,7 +2019,13 @@ private:
                 const draw::Rect cr{r.left, r.top + scale(2), r.right, r.bottom - scale(2)};
                 kitpaint::drawChipFace(c, cr, hot(cr), dim, bad && !dim);
                 c.text({r.left + pad, r.top, r.right - pad, r.bottom}, word, dim ? kFaint : bad ? kTrigRed : kTrigBlue, draw::kLeft | draw::kMiddle | (full > tw ? draw::kEllipsis : 0));
-                hits_.push_back({cr, [click, cr] { click(cr); }, tip, false, list, index});
+                hits_.push_back({cr, [click, cr] { click(cr); }, tip, false, list, index, std::move(more.step), std::move(more.menu), more.param});
+                if (more.remove && hot(cr)) {
+                    const draw::Rect xr{cr.right - scale(14), cr.top, cr.right, cr.top + scale(14)};
+                    c.fill(xr, kCtl);
+                    kitpaint::drawGlyph(c, xr, UiIcon::Close, hot(xr) ? kTrigRed : kText, 10);
+                    hits_.push_back({xr, more.remove, tr(L"Remove"), false, list, index});
+                }
             } else if (click) {
                 const bool over = hot(r);
                 c.text(r, word, dim ? kFaint : over ? kTrigBlue : kAccent, draw::kLeft | draw::kMiddle);
@@ -1735,6 +2035,11 @@ private:
                 c.text(r, word, dim ? kFaint : kText, draw::kLeft | draw::kMiddle);
             }
             x += tw + (chip ? scale(4) : 0);
+        };
+        const PutWord putWord = [&](const std::wstring& w) { put(w + L" ", false, nullptr, false, L""); };
+        const PutChip putChip = [&](const std::wstring& w, const std::wstring& tip, ChipDo act) {
+            const auto click = act.click;
+            put(w, true, click, false, tip, std::move(act));
         };
         // (the words; "{name}": a value)
         size_t i = 0;
@@ -1800,7 +2105,11 @@ private:
                     if (ai::Doc* d = doc()) labelsOf(d->body, labels);
                     const bool bad = l.empty() || std::find(labels.begin(), labels.end(), l) == labels.end();
                     put(l.empty() ? tr(L"(a label)") : widen(l), true, [this, list, index, k](draw::Rect r) { editLabel(list, index, k, r); }, bad,
-                        bad ? tr(L"The script has no label with this name") : tr(L"The label it goes to"));
+                        bad ? tr(L"The script has no label with this name") : tr(L"The label it goes to"), {nullptr, nullptr, bad ? std::function<void(draw::Point)>() : [this, l](draw::Point at) {
+                            shellPopupMenuAt(*this, at, {menuItem(tr(L"Go to label"), UiIcon::OpenExternal, [this, l] {
+                                if (ai::Doc* d = doc()) findLabel(d->body, {}, l);
+                            })}, widen(l), {});
+                        }});
                 } else if (pi.type == ai::Param::Text) {
                     // (a command with more than one text: a line of Node::text for each)
                     size_t at = 0, count = 0;
@@ -1827,8 +2136,40 @@ private:
                         tip += L":";
                         for (uint32_t u : ai::unitList(v, more)) tip += L"\n" + aiValueText(pi, u);
                     }
-                    if (pi.type == ai::Param::IdleOptions) tip = aiValueText(pi, v, more);
-                    put(aiValueText(pi, v, more), true, [this, list, index, p](draw::Rect r) { editValue(list, index, p, r); }, false, tip);
+                    ChipDo act;
+                    act.param = p;
+                    act.click = [this, list, index, p](draw::Rect r) { editValue(list, index, p, r); };
+                    const bool point = pi.type == ai::Param::Place && isPoint(v);
+                    if (pi.type != ai::Param::Units && pi.type != ai::Param::Players && pi.type != ai::Param::IdleOptions && !point) act.step = [this, list, index, p](int by) { stepValue(list, index, p, by); };
+                    std::string dat = datOf(pi.type);
+                    if (pi.type == ai::Param::Units && more.empty() && (v < 229 || v > 232)) dat = "units";
+                    if (!dat.empty()) act.menu = [this, dat, v](draw::Point at) { entryMenu(at, dat, int(v)); };
+                    if (pi.type == ai::Param::IdleOptions) {
+                        std::vector<ai::IdleCondition> conditions;
+                        uint32_t self = 0;
+                        const bool readable = ai::idleConditions(more, conditions, self);
+                        putChip(aiIdleOptions(v), tr(L"Options"), std::move(act));
+                        if (readable) idleChips(putWord, putChip, list, index, p, conditions, self);
+                    } else if (point) {
+                        putChip(tr(L"Map point"), tip, std::move(act));
+                        for (int k = 0; k < 2; ++k) {
+                            const long long now = k ? v >> 16 : v & 0xFFFF;
+                            modset::Shown px;
+                            px.by = 32;
+                            const auto set = [this, list, index, p, v, k, what = widen(pi.name)](long long n, const std::string& wheel) {
+                                setValue(list, index, p, what, k ? (v & 0xFFFF) | uint32_t(n) << 16 : (v & 0xFFFF0000u) | uint32_t(n), {}, wheel);
+                            };
+                            putChip(std::to_wstring(now), k ? L"y (px)" : L"x (px)",
+                                    {[this, set, px, now, k](draw::Rect r) {
+                                         if (const auto n = typeNumber(k ? L"y (px)" : L"x (px)", px, now, 0, std::max(8192LL, now), r)) set(*n, "");
+                                     },
+                                     [this, set, now, list, index, p, k](int by) {
+                                         if (const long long n = std::clamp(now + by * 32, 0LL, std::max(8192LL, now)); n != now) set(n, wheelKey(list, index, p) + (k ? "y" : "x"));
+                                     }});
+                        }
+                    } else {
+                        putChip(aiValueText(pi, v, more), tip, std::move(act));
+                    }
                 }
                 continue;
             }
@@ -1858,7 +2199,11 @@ private:
             c.roundBox(head, moving ? kCtlDown : on ? kSel : container ? kCtlHot : kCtl, on ? kTrigBlue : kBorder, float(scale(4)));
             if (!dim) c.fill({head.left + scale(2), head.top + scale(5), head.left + scale(4), head.bottom - scale(5)}, container ? kGood : kTrigBlue);
             // (the row: a click selects it, a drag moves it; its values are hits of their own, over it)
-            hits_.push_back({head, [this, path, i] { sel_ = {path, i}, invalidate(); }, L"", true, path, i});
+            hits_.push_back({head, [this, path, i] { sel_ = {path, i}, invalidate(); }, L"", true, path, i, nullptr, [this, path, i](draw::Point at) { blockMenu(path, i, at); }});
+            if (on && showSel_) {
+                showSel_ = false;
+                if (head.top < 0 || head.bottom > viewH_) scroll_ = std::max(0, scroll_ + head.top - viewH_ / 3), invalidate();
+            }
             if (on || rowHot) kitpaint::drawGrip(c, head.left + scale(7), head.top + scale(9 + 12 - 6), on);
             sentence(c, n, path, i, textX, y + padY, w - scale(120), dim);
             if ((on || rowHot) && !drag_.moved) {
