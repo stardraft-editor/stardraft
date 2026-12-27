@@ -23,6 +23,7 @@ std::string dataTabKey(int tab) {
     if (dataState().mod && tab == buttonsTab()) return "modbuttons";  // (a mod's sets have other numbers than a project's, which are its units')
     if (tab == scriptsTab()) return "iscript";
     if (tab == iconsTab()) return "icons";
+    if (tab == wiresTab()) return "wireframes";
     return tab >= 0 && tab < int(all.size()) ? all[size_t(tab)].name : tab == int(all.size()) ? "strings" : "buttons";
 }
 std::vector<int>& dataPins(int tab) {
@@ -381,8 +382,8 @@ void dataFieldMenuPick(const DatField& f, int pick) {
 // What picture an entry has; each program makes it from the game's art (the Windows program's unitPaletteBitmap, the
 // SDL program's paletteBitmap).
 struct DataPicture {
-    enum Kind { None, Unit, IconFrame } kind = None;
-    int value = 0;  // the unit, or the command icon's frame
+    enum Kind { None, Unit, IconFrame, Wireframe } kind = None;
+    int value = 0;  // the unit, or the command icon's frame, or the wireframe's (of the set that the Wireframes tab shows)
 };
 // An entry's picture: units their command icon (or sprite); weapons, upgrades and tech their Icon field; orders their
 // Highlight icon. The rest have none.
@@ -404,6 +405,7 @@ DataPicture dataEntryPicture(int tab, int e) {
 DataPicture dataRefPicture(const std::string& dat, uint32_t v) {
     if (dat == "units") return v < 228 ? DataPicture{DataPicture::Unit, int(v)} : DataPicture{};
     if (dat == "icons") return v < 0xFFFF ? DataPicture{DataPicture::IconFrame, int(v)} : DataPicture{};
+    if (dat == "wireframes") return {DataPicture::Wireframe, int(v)};
     if (dat == "weapons" || dat == "upgrades" || dat == "techdata" || dat == "orders") return dataEntryPicture(datTabOf(dat), int(v));
     return {};
 }
@@ -428,6 +430,7 @@ const std::vector<int>& dataScriptImagesOf(int id);  // (core/data_scripts.inc)
 DataPicture dataTabEntryPicture(int tab, int e) {
     if (tab == stringsTab()) return {};
     if (tab == iconsTab()) return {DataPicture::IconFrame, e};
+    if (tab == wiresTab()) return {DataPicture::Wireframe, e};
     if (tab == scriptsTab()) return dataScriptImagesOf(e).empty() ? DataPicture{} : dataEntryPicture(datTabOf("images"), dataScriptImagesOf(e)[0]);
     if (tab == buttonsTab()) return buttonSetUnit(e) >= 0 ? dataEntryPicture(datTabOf("units"), buttonSetUnit(e)) : DataPicture{};
     return dataEntryPicture(tab, e);

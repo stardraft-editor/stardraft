@@ -67,10 +67,11 @@ int datEntries(const std::string& dat);  // (core/data_model.inc: the entries, o
 bool datReserved(const std::string& dat, int e);
 std::wstring datEntryName(const std::string& dat, int e);
 
-// The .dat a field's value is an entry of ("icons" for command icons); "" when it is not a reference.
+// The .dat a field's value is an entry of ("icons" for command icons, "wireframes"); "" when it is not a reference.
 std::string fieldRefDat(const DatField& f) {
     if (!f.ref.empty()) return f.ref;
     if (f.name == "Icon" || f.name == "Highlight") return "icons";
+    if (f.name == "Wireframe") return "wireframes";  // (a mod's extended units.dat: core/data_wires.inc)
     if (f.name == "Iscript ID") return "iscript";  // named (EUD Editor's list), not a .dat
     if (f.name == "Rank/Sublabel") return "ranks";  // stat_txt.tbl's titles, not a .dat
     return "";

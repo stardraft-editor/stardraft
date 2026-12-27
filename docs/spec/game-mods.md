@@ -18,7 +18,7 @@ Users: modders (STRATEGY.md, STR-3).
   (`arr\units.dat`, `rez\stat_txt.json`, `scripts\iscript.bin`, ...). What is known of the loader, and from where, is in
   `docs/dev/research-game-mods.md`.
 - SCR-2: StarDraft writes no file that the user did not change, but for the extended set (SCR-32). Its own files in the folder are
-  `.stardraft\aiscripts.json` (SCR-40), `.stardraft\maps.json` (SCR-60), `.stardraft\iscript.txt` (SCR-74), `.stardraft\iscript-<number>.draft.txt` (SCR-97) and `.stardraft\old` (SCR-70, SCR-71, SCR-74),
+  `.stardraft\aiscripts.json` (SCR-40), `.stardraft\maps.json` (SCR-60), `.stardraft\iscript.txt` (SCR-74), `.stardraft\iscript-<number>.draft.txt` (SCR-97) and `.stardraft\old` (SCR-70, SCR-71, SCR-74, SCR-195),
   which do not go into the export.
 - SCR-3: A folder is a mod when it has one of the folders at the top of the game's paths, or `samase` or `firegraft`, in any case of
   letters (`GameMod::isMod`). A folder with a `project.stardraft` or a `.eds` file is a project and not a mod.
@@ -97,6 +97,20 @@ Users: modders (STRATEGY.md, STR-3).
   `unit\cmdicons\cmdicons.dds.grp`. The mod's icon before a change goes to `.stardraft\old`. The lists of icons have the new ones, and the pictures in the Data workspace are the mod's.
 - SCR-106: The Icons tab has every command icon, in a list and in a grid. The open one has Replace, Export, New icon and Reset, and References has the entries and button
   sets that show it. A dot marks a picture of the mod. Duplicate as new entry copies an icon. The changes have no undo step: SCR-71's old copies are the way back. The tab needs StarCraft: Remastered.
+- SCR-190: The Wireframes tab has the wireframes of the mod: the pictures of a selected unit. Selection picks one of the three sets: Single (`unit\wirefram\wirefram.dds.grp`), Group (`grpwire`)
+  and Transport (`tranwire`), each in the sizes HD, HD2 and SD. The open one shows as the status panel colors it: full, medium and low health, and with full shields when it has outlines.
+  The colors are those of `game\twire.pcx`, the mod's or the game's. A dot marks a picture of the mod that looks different from the game's, and References has the units that show it. The tab needs StarCraft: Remastered.
+- SCR-191: A wireframe has four parts, which change color with the damage, and two outlines. Export writes them as one PNG picture, side by side (the strip): the parts, the outside outline and the
+  inside one, and in the set Single in HD and HD2 also the whole drawing and one more cell, which is empty in nearly all of them. The small pictures of Group and Transport have one color for each of the six.
+- SCR-192: Replace takes a PNG picture, also one dropped on the window. One with the size of the strip of the largest size is a strip: the cells that changed go into the three sizes, and the others keep their
+  pixels. One with the size of a smaller size's strip changes that size only. The exported picture with no change changes no file. The whole drawing follows a changed part.
+- SCR-193: Any other picture must have transparent pixels. It is scaled to fit and becomes gray. It is split into four places with as much of the drawing each, or into four shades when the wireframe
+  has shades (most Zerg units). Two outlines go around it in the sizes where the wireframe has them.
+- SCR-194: New wireframe adds one after the last, and Duplicate as new entry copies one. A size whose file ends before that number is left out, and the status bar names the sizes that changed. In the extended
+  format, a unit's field Wireframe has a list with the pictures. The field has one number for the three sets.
+- SCR-195: A change writes all of its files or none. The pictures of the mod before it go to `.stardraft\old` as strips. Reset puts the game's picture back in all sizes, and a file with only the game's pictures
+  goes. The classic `.grp` file of a set changes only when the mod has it. A file that StarDraft cannot read stays as it is, and the status bar says why. The changes have no undo step.
+- SCR-196: The form of a unit in a mod shows its three wireframes. A click opens one in the Wireframes tab.
 - SCR-72: The IScript tab, the menu beside an image's Iscript ID, and Edit over the script's code change the animation scripts of the mod: `scripts\iscript.bin`, else the game's.
   Edit script has one script as text in the format of IceCC: its header and all code that it reaches. OK is possible only while the text has no problem; the line of a problem shows.
 - SCR-73: A change of a script never changes another one. Code that other scripts use too stays theirs, and the changed script gets a copy with labels of its own.
@@ -309,17 +323,18 @@ Users: modders (STRATEGY.md, STR-3).
   `include/stardraft/anim_file.h`, `src/anim_file.cpp`: `.anim` and `.dds.grp` files read and written; `mod_art.h`, `mod_art.cpp`: a mod's. `src/mod_text.cpp`: the texts. `include/stardraft/iscript.h`, `src/iscript.cpp`: the animation scripts as text. `include/stardraft/mod_files.h`, `src/mod_files.cpp`: the files of the game and the mod, and `.lo?` files. `src/mod_plugins.cpp`: the plugins, their settings and iscript.txt. `include/stardraft/mod_data.h`, `src/mod_data.cpp`: the game's data
   with a mod on top (a `FileSource` and a `UnitDataLoader`).
 - Core: `apps/editor/core/documents.inc` (`openGameMod`, `activeGameMod`, `gameModCommand`), `data_model.inc` (`loadModTables`,
-  `dataSaveTable`), `data_art.inc` (the graphics), `data_scripts.inc` (the animation scripts), `data_overlays.inc` (the overlay positions), `views_mod_campaign.inc` (the Campaign page, with `src/mod_campaign.cpp`), `views_mod_files.inc` (the Files page), `menu_model.inc`, `views_mod_page.inc` (the Mod page), `mod_maps.inc` (maps with a mod, the light), `views_ai_scripts.inc` (`aiSaveMod`).
-- SDL program: `apps/editor/sdl_project.inc` (the commands), `sdl_light_card.inc` (the Mod lighting card), `sdl_data.inc` (the form in a mod), `sdl_data_art.inc` (the Graphics section), `sdl_data_scripts.inc` (the script's menu and text), `sdl_data_overlays.inc` (the Overlay positions section), `sdl_mod_files.inc` (the Files page), `sdl_pending.inc` (`setWorkspace`).
+  `dataSaveTable`), `data_art.inc` (the graphics), `data_wires.inc` (the wireframes, with `src/mod_wires.cpp`), `data_scripts.inc` (the animation scripts), `data_overlays.inc` (the overlay positions), `views_mod_campaign.inc` (the Campaign page, with `src/mod_campaign.cpp`), `views_mod_files.inc` (the Files page), `menu_model.inc`, `views_mod_page.inc` (the Mod page), `mod_maps.inc` (maps with a mod, the light), `views_ai_scripts.inc` (`aiSaveMod`).
+- SDL program: `apps/editor/sdl_project.inc` (the commands), `sdl_light_card.inc` (the Mod lighting card), `sdl_data.inc` (the form in a mod), `sdl_data_art.inc` (the Graphics section), `sdl_data_wires.inc` (the Wireframes tab), `sdl_data_scripts.inc` (the script's menu and text), `sdl_data_overlays.inc` (the Overlay positions section), `sdl_mod_files.inc` (the Files page), `sdl_pending.inc` (`setWorkspace`).
 
 ## Tests
 
 - `tools/tests/game_mod_test.cpp`: each value of each `.dat` changed, saved and read back; the files that stay; the extended format; the plugins; another
   program's change; the export's files; a map's data with a mod (names, sizes, a new unit, its art, the light). With an install folder it also uses the game's own files.
 - `tools/tests/anim_file_test.cpp`: the graphics files read, written and changed; with an install folder also the game's own, and a mod's art and icons.
+- `tools/tests/mod_wires_test.cpp`: wireframes as strips and back, one changed cell, an ordinary picture, a new one, a copy, a damaged file, the classic files; with an install folder also each wireframe of the game.
 - `tools/tests/iscript_test.cpp`: scripts as text and back, a change of one that leaves the others, what is wrong and in which line; with an install folder each script of the game, and a mod's files.
 - `tools/tests/mod_files_test.cpp`: files replaced, reset and put back, names that leave the folder, `.lo?` files; with an install folder the pictures and overlay files of the game.
-- Snapshot cases in `tools/sdl_snapshots.py`: `mod-files`, `mod-files-replace`, `mod-files-reset`, `mod-files-wrong`, `mod-overlays`, `mod-overlays-all`, `mod-script`, `mod-script-edit`, `mod-script-copy`, `mod-graphics`, `mod-graphics-export`, `mod-icon-new`, `mod-data`, `mod-data-edit`, `mod-data-typing`, `mod-data-add`, `mod-page`, `mod-page-edit`, `mod-ai`, `mod-newmap`, `mod-buttons`, `mod-buttons-extend`, `mod-requirements`, `mod-maps`,
+- Snapshot cases in `tools/sdl_snapshots.py`: `mod-files`, `mod-files-replace`, `mod-files-reset`, `mod-files-wrong`, `mod-overlays`, `mod-overlays-all`, `mod-script`, `mod-script-edit`, `mod-script-copy`, `mod-graphics`, `mod-graphics-export`, `mod-icon-new`, `mod-wireframes`, `mod-wireframes-drop`, `mod-wireframes-new`, `mod-wireframes-reset`, `mod-wireframes-wrong`, `mod-wireframes-unit`, `mod-data`, `mod-data-edit`, `mod-data-typing`, `mod-data-add`, `mod-page`, `mod-page-edit`, `mod-ai`, `mod-newmap`, `mod-buttons`, `mod-buttons-extend`, `mod-requirements`, `mod-maps`,
   `map-mod`, `map-mod-nolight`, `map-mod-lightcard`, `mod-page-colors` (`tools/tests/data/light-mod`).
 
 ## Open questions
@@ -328,6 +343,8 @@ Users: modders (STRATEGY.md, STR-3).
   file that StarDraft makes has minor version 10.
 - Tried in the game: a mod with a changed button set and a changed requirement list, both written by StarDraft, starts and plays with a map. Not
   looked at there: the changed buttons on a selected unit.
+- Not tried in the game: a changed or a new wireframe. Not known: how the game colors a wireframe of four shades by its health (the preview uses one color for the four), what
+  the last cell of the set Single is for, and whether the game reads group and transport wireframes above its own 131 and 106.
 - Tried in the game: aise's print, bank and deaths commands (a bank value kept over three games), mtl's lighting and a map's units.dat, and
   a changed iscript.txt. The other commands and settings follow the plugins' sources and were not tried one by one.
 - Tried in the game: a map made here with a unit 261 whose flingy, sprite and image are new entries and whose art is `anim\main_999.anim`, started

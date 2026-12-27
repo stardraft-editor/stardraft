@@ -117,6 +117,7 @@ void sdlFormDrag(draw::Rect r, std::function<void(draw::Point)> drag, std::funct
                  std::function<void()> release);
 kitpaint::FormLayout sdlFormLayout();
 #include "sdl_data_art.inc"  // a mod's graphics
+#include "sdl_data_wires.inc"  // a mod's wireframes
 #include "sdl_data_overlays.inc"  // a mod's overlay positions
 
 kitpaint::FormLayout sdlFormLayout() { return kitpaint::formLayout(gSdlDataForm.width()); }
@@ -651,6 +652,7 @@ bool sdlPaintExtraTab(draw::Canvas& c, int& y) {
     else if (dataState().datTab == buttonsTab()) sdlPaintButtonsForm(c, y);
     else if (dataState().datTab == scriptsTab()) sdlPaintScriptsForm(c, y);
     else if (dataState().datTab == iconsTab()) sdlPaintIconsForm(c, y);
+    else if (dataState().datTab == wiresTab()) sdlPaintWiresForm(c, y);
     return true;
 }
 
