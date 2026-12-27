@@ -275,7 +275,7 @@ int main(int argc, char** argv) {
         ed.addSymmetryAnchor(2048, 992);
         ed.removeSymmetryAnchor(1);
         check(ed.symmetricPoints(900, 500).size() == 2, "anchors: removed");
-        for (int i = 0; i < 20; ++i) ed.addSymmetryAnchor(64 * i, 32 * i);
+        for (int i = 0; i < 40; ++i) ed.addSymmetryAnchor(64 * i, 32 * i);
         check(int(ed.symmetryAnchors().size()) == Editor::kMaxSymmetryAnchors, "anchors: at most the limit");
         ed.setTurns(8);
         check(ed.symmetricPoints(900, 500).size() <= kMaxSymmetricPlaces, "anchors: at most the places' limit");
