@@ -5,6 +5,20 @@ std::wstring widen(const std::string& s) { return stardraft::text::widen(s); }
 
 std::string narrow(const std::wstring& w) { return stardraft::text::narrow(w); }
 
+// A name without the game's color codes: the canvas does not draw them ("A<04>rcher" shows as Archer). A line end is a space.
+std::wstring withoutCodes(std::wstring t) {
+    for (wchar_t& c : t)
+        if (c == L'\t' || c == L'\n' || c == L'\r') c = L' ';
+    std::erase_if(t, [](wchar_t c) { return c < 0x20; });
+    return t;
+}
+// The text that a search looks at: as it shows, in lower case.
+std::wstring searchText(std::wstring t) {
+    t = withoutCodes(std::move(t));
+    std::transform(t.begin(), t.end(), t.begin(), ::towlower);
+    return t;
+}
+
 // A .dat field or section name as the UI shows it, in sentence case: "Target Acquisition Range" -> "Target acquisition
 // range", "Cost & availability" -> "Cost and availability". The schema names stay as they are (code and tests use
 // them). Abbreviations (AI, GRP, ID), names with capitals inside (StarEdit) and game names keep their capitals.

@@ -25,6 +25,7 @@ std::vector<KeyHint> mapKeyHints(const AppState& app) {
     case Mode::Notes:  // (core/notes_tool.inc)
         if (tool == NSelect) {
             add(L"Shift+click", L"Add to selection", draw::kShift), add(L"Double-click", L"Edit text");
+            if (notesSizable() >= 0) add(L"Drag a corner", L"Change size");
             if (!gNotes.selected.empty()) add(L"Arrows", L"Move"), add(L"Shift+arrows", L"Move 8 pixels", draw::kShift);
             break;
         }

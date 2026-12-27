@@ -807,6 +807,10 @@ bool shellEditGameText(stardraft::draw::View& v, stardraft::draw::Rect field, co
     text = out;
     return true;
 }
+bool shellImageSize(const std::vector<uint8_t>& file, int& width, int& height) {
+    int n = 0;
+    return stbi_info_from_memory(file.data(), int(file.size()), &width, &height, &n) != 0;
+}
 bool shellDecodeImage(const std::vector<uint8_t>& file, int& width, int& height, std::vector<uint8_t>& rgba) {
     int n = 0;
     unsigned char* px = stbi_load_from_memory(file.data(), int(file.size()), &width, &height, &n, 4);

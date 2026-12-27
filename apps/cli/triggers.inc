@@ -230,6 +230,10 @@ void readOwn(TriggerSet& set, TriggerNode& n, const Json& op) {
             from.push_back(was == n.params.end() ? -1 : int(was - n.params.begin()));
         }
         set.setParams(n, std::move(params), from);
+    } else if (op.get("sentence")) {  // (the parameters follow the sentence's order)
+        std::vector<int> from;
+        for (int i = 0; i < int(n.params.size()); ++i) from.push_back(i);
+        set.setParams(n, n.params, from);
     }
 }
 

@@ -379,7 +379,8 @@ public:
     static void nameArgs(std::vector<TriggerCall>& calls);
     static void nameArgs(TriggerNode& node);
     // Gives a trigger in Definitions other parameters: `from[i]` is the old place of the new parameter i (-1: a new one). Its
-    // uses keep the values of the ones that stay. A parameter with another name is renamed in the trigger's blocks.
+    // uses keep the values of the ones that stay. A parameter with another name is renamed in the trigger's blocks. A block with
+    // a sentence of its own has them in the sentence's order, whatever the order here (sentenceOrder).
     void setParams(TriggerNode& trigger, std::vector<TriggerNode> params, const std::vector<int>& from);
     // The types a parameter can have, as the value it takes: "Number", "Player", "UnitType", "Location", "UnitRef", "Switch",
     // "YesNo", "Text", an entry of a .dat ("Dat:weapons") or which property of a structure ("Property:CUnit").
@@ -400,6 +401,10 @@ public:
     // An own block's sentence, with each parameter as {name}: its own (a parameter that it leaves out comes after it), or
     // with `usual` the one made from the names.
     static std::string ownSentence(const TriggerNode& trigger, bool usual = false);
+    // The parameters' places in the order of the block's own sentence, those that it leaves out last. No sentence: as they are.
+    static std::vector<int> sentenceOrder(const std::string& sentence, const std::vector<TriggerNode>& params);
+    // How many times the trigger's conditions and actions use its parameter (also in a block that is turned off).
+    static int paramUses(const TriggerNode& trigger, const TriggerNode& param);
     static TriggerNode newParam(const std::string& name, const std::string& type);
     // The variables a trigger's blocks can use: the set's, and its own parameters.
     std::map<std::string, const TriggerNode*> variablesIn(const TriggerNode* trigger) const;

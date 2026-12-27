@@ -145,7 +145,8 @@ FMT-27: After a save, the map is not modified and the saved state is the current
 saved path.
 
 FMT-28: StarDraft keeps its own data in the archive in files under `stardraft\`: `layers.bin`, `layers-base.bin`,
-`layers-map.txt`, `notes.txt`, `map.json`, `export.txt`, `history.bin` (FMT-94) and `map-notes.json` (FMT-95). The scenario sections always hold the flattened map, so
+`layers-map.txt`, `notes.txt`, `map.json`, `export.txt`, `history.bin` (FMT-94) `map-notes.json` and
+`note-picture-<id>` (FMT-95). The scenario sections always hold the flattened map, so
 other editors and the game see the map without the layers.
 
 FMT-93: `stardraft\map.json` is the map's data: what StarDraft keeps about the map that the game does not read, so
@@ -167,10 +168,14 @@ like the ones before it. A chunk or field that is not known is skipped. A file o
 build), or a damaged one, is not read: the map opens with no history, and a save keeps the file as it is. A state with more than 1024
 parts, a part of more than 64 MB or 256 MB in all counts as damaged, and so do more than 4 GB of chunks. File > Export and Build (PRJ-113) leave the file out.
 
-FMT-95: `stardraft\map-notes.json` is the map's notes (OBJ-127), a JSON object with the version (1) and the list of notes, from the
+FMT-95: `stardraft\map-notes.json` is the map's notes (OBJ-127), a JSON object with the version (1 or 2) and the list of notes, from the
 bottom up. A stroke has its points (map pixels), color (RRGGBB), thickness, whether it is closed, and its fill in
 percent; a text has its place, text (UTF-8), size, card and shadow. Each note has an id, which stays the same while the note changes. A map
-with no notes has no file. A damaged note is left out; a file of a newer version is kept as it is.
+with no notes has no file. A damaged note is left out; a file of a newer version is kept as it is. The version is 2 only when a
+note is an image or has a name, a lock or a changed order, so 0.9.8 opens all the other files. An image has its place, its size, its
+transparency in percent and the id of its picture. The picture is the file `stardraft\note-picture-<id>`: a PNG or a JPEG of at most
+2048 px a side and 240 KB, with a hash of its bytes (8 hex digits) as the id, so two notes can use one file. A save removes
+a picture that no note uses. The pictures follow the notes file when a map is exported.
 
 FMT-29: File > Export writes the flattened map without the layers' files. A file that the user set not to export stays
 out, and the layers' files and the list itself never go.

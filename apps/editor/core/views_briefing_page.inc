@@ -821,7 +821,7 @@ private:
         if (!s.ed) return items;
         const UnitTypes& types = s.ed->unitTypes();
         for (uint16_t u = 0; u < types.size(); ++u)
-            if (!types[u].name.empty()) items.push_back({entryName("units", u) + L"   #" + std::to_wstring(u), L"", std::to_string(u), "units", u});
+            if (!types[u].name.empty()) items.push_back({entryName("units", u) + L"   #" + std::to_wstring(u), L"", std::to_string(u), "units", u, L"", unitSearchNames(u)});
         return items;
     }
     // Show portrait's choices: a mod's named portraits (each as a unit that has it), else the unit types.

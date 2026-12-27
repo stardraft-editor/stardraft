@@ -6050,7 +6050,11 @@ field of images.dat	campo de images.dat
 field of upgrades.dat	campo de upgrades.dat
 field of techdata.dat	campo de techdata.dat
 field of orders.dat	campo de orders.dat
-The value that a new use of the block starts with. Each use has its own value.	O valor com que um novo uso do bloco começa. Cada uso tem o seu próprio valor.
+Uses	Usos
+A new use of the block starts with this value and can change it	Um novo uso do bloco começa com este valor e pode alterá-lo
+Values in this block that use the parameter	Valores deste bloco que usam o parâmetro
+No value in this block uses the parameter	Nenhum valor deste bloco usa o parâmetro
+The sentence sets the order	A frase define a ordem
 How a use of the block reads in a trigger. Click to write it, with each parameter where you want it.	Como um uso do bloco é lido em um gatilho. Clique para escrever, com cada parâmetro onde quiser.
 Sentence   {name}: the place of a parameter; empty: the usual sentence	Frase   {name}: o lugar de um parâmetro; vazio: a frase padrão
 An upgrade's stat	Um atributo de melhoria
@@ -6553,3 +6557,40 @@ Duplicated %d note	%d nota duplicada
 Duplicated %d notes	%d notas duplicadas
 Changed %d note	%d nota alterada
 Changed %d notes	%d notas alteradas
+Add image…	Adicionar imagem…
+Add an image to the notes	Adiciona uma imagem às notas
+Added the image	Imagem adicionada
+Bring to front	Trazer para a frente
+Send to back	Enviar para trás
+Brought to the front	Trazido para a frente
+Sent to the back	Enviado para trás
+Changed the image size	Tamanho da imagem alterado
+Changed the note order	Ordem das notas alterada
+Could not add the image. 	Não foi possível adicionar a imagem. 
+Delete the selected notes (Del)	Exclui as notas selecionadas (Del)
+Drag a corner	Arrastar um canto
+Drag to change the order	Arraste para mudar a ordem
+No notes. Draw on the map or add an image.	Nenhuma nota. Desenhe no mapa ou adicione uma imagem.
+Fit to map	Ajustar ao mapa
+Hid %d note	%d nota ocultada
+Hid %d notes	%d notas ocultadas
+Showed %d note	%d nota mostrada
+Showed %d notes	%d notas mostradas
+Locked %d note	%d nota bloqueada
+Locked %d notes	%d notas bloqueadas
+Unlocked %d note	%d nota desbloqueada
+Unlocked %d notes	%d notas desbloqueadas
+Hide the note	Oculta a nota
+Show the note	Mostra a nota
+Lock the note	Bloqueia a nota
+Unlock the note	Desbloqueia a nota
+The note is locked	A nota está bloqueada
+The notes are locked	As notas estão bloqueadas
+Image in the notes	Imagem nas notas
+Rename note	Renomear nota
+Renamed the note	Nota renomeada
+StarDraft 2 cannot read the file.	O StarDraft 2 não consegue ler o arquivo.
+The file is too large.	O arquivo é grande demais.
+The image is too large.	A imagem é grande demais.
+Use a PNG, JPEG, BMP or GIF file.	Use um arquivo PNG, JPEG, BMP ou GIF.
+The transparency of the selected image	A transparência da imagem selecionada

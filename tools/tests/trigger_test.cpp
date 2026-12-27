@@ -1407,9 +1407,49 @@ int main(int argc, char** argv) {
             to[1].name = "count";
             ss.setParams(k, to, {1, 0});
             check(k.sentence == "Kill {count} {kind} {now}" && TriggerDef::find("own:Slay")->sentence == "Kill {$count} {$kind} now", "a renamed parameter changes in the sentence");
-            ss.setParams(k, {k.params[0]}, {0});
+            check(k.params[0].name == "count" && k.params[1].name == "kind", "the parameters are in the sentence's order");
+            ss.setParams(k, {k.params[1]}, {1});
             check(k.sentence == "Kill {kind} {now}", "a parameter that goes leaves the sentence");
             check(ss.text().find("\"sentence\": \"Kill {kind} {now}\"") != std::string::npos && ss.formatVersion() == 4, "the sentence is in the file, and an older StarDraft still opens it");
+            {  // the order (TRG-240): dragged with no sentence, the sentence's with one; the uses keep their values; the uses' count (TRG-219)
+                TriggerSet os;
+                TriggerNode n = TriggerSet::newTrigger("Pay");
+                n.params = {TriggerSet::newParam("who", "Player"), TriggerSet::newParam("amount", "Number"), TriggerSet::newParam("msg", "Text"), TriggerSet::newParam("spare", "Number")};
+                n.actions = {block("act.setresources", {"Add", "amount * 2 + amount", "Ore", "who"}), block("act.display", {"{msg}, {msg}", "all"}), block("act.setresources", {"Add", "0", "Ore", "who"})};
+                n.actions[2].argBlocks[1] = {block("val.random", {"1", "amount"})};
+                os.roots[0].children = {n};
+                os.publishBlocks();
+                TriggerNode user = TriggerSet::newTrigger("user");
+                user.actions = {use("own:Pay", {"P3", "7", "Hi", "9"})};
+                user.actions[0].argBlocks[1] = {block("val.random", {"1", "6"})};
+                os.roots[1].children = {user};
+                TriggerNode& p = os.roots[0].children[0];
+                const TriggerCall& u = os.roots[1].children[0].actions[0];
+                const auto names = [](const TriggerNode& t) {
+                    std::string s;
+                    for (const auto& x : t.params) s += x.name + " ";
+                    return s;
+                };
+                check(TriggerSet::paramUses(p, p.params[0]) == 2 && TriggerSet::paramUses(p, p.params[1]) == 3 && TriggerSet::paramUses(p, p.params[2]) == 2 && TriggerSet::paramUses(p, p.params[3]) == 0,
+                      "how many times a block uses each parameter");
+                os.setParams(p, {p.params[3], p.params[0], p.params[1], p.params[2]}, {3, 0, 1, 2});
+                check(names(p) == "spare who amount msg " && u.args[0] == "9" && u.args[1] == "P3" && u.args[3] == "Hi" && u.argBlocks[0].empty() && u.argBlocks[2].size() == 1,
+                      "a parameter moved: the uses keep their values, a value block too");
+                p.sentence = "Tell {who} {msg}, {amount}";
+                os.setParams(p, p.params, {0, 1, 2, 3});
+                check(names(p) == "who msg amount spare " && u.args[0] == "P3" && u.args[1] == "Hi" && u.argBlocks[2].size() == 1 && u.args[3] == "9", "a sentence sets the parameters' order");
+                os.setParams(p, {p.params[2], p.params[0], p.params[1], p.params[3]}, {2, 0, 1, 3});
+                check(names(p) == "who msg amount spare " && u.args[0] == "P3" && u.args[3] == "9", "no other order while a block has a sentence");
+                std::string old = os.text();  // (a file from before: the parameters in another order than the sentence)
+                const size_t at = old.find("Tell {who} {msg}, {amount}");
+                old.replace(at, 26, "Tell {msg} {who}, {amount}");
+                std::ofstream(dir / "order.json", std::ios::binary) << old;
+                TriggerSet back;
+                std::string error;
+                check(back.load(dir / "order.json", error) && names(back.roots[0].children[0]) == "msg who amount spare " &&
+                          back.roots[1].children[0].actions[0].args[0] == "Hi" && back.roots[1].children[0].actions[0].args[1] == "P3",
+                      "a file with another order opens in the sentence's order, its uses with their values");
+            }
             rs.publishBlocks();
         }
         {  // more types of parameters: a switch, yes or no and a weapon are values; a text and a property make a function each

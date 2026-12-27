@@ -174,9 +174,9 @@ static bool mapDataOnly(const auto& files) {
     return files.size() == 1 && files.front().name == kMapSettingsFile;
 }
 
-// A step whose file is only the map notes'.
+// A step whose files are only the map notes' (and their pictures).
 static bool notesFileOnly(const auto& files) {
-    return files.size() == 1 && files.front().name == kMapNotesFile;
+    return !files.empty() && std::all_of(files.begin(), files.end(), [](const auto& f) { return f.name == kMapNotesFile || isNotePictureFile(f.name); });
 }
 
 // The name of a history's entry, as the undo step's (the parts of the map that a history covers).

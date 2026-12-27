@@ -2,6 +2,7 @@
 // files, the dynamic triggers, and the locations. The other parts of the Editor are in editor.cpp.
 
 #include "stardraft/editor.h"
+#include "stardraft/map_notes.h"
 #include "stardraft/media.h"
 #include "stardraft/isom_core.h"
 #include "stardraft/mods/terrain_rules.h"
@@ -803,6 +804,7 @@ Editor::LayerFold Editor::foldEditsIntoLayers(const Editor& before, std::vector<
 
 bool Editor::keepInExport(const std::string& name) const {
     if (!canKeepInExport(name)) return false;
+    if (isNotePictureFile(name)) return keepInExport(kMapNotesFile);  // (the notes' images: with the notes)
     const std::map<std::string, bool> list = readExportList(archiveFile(kExportListFile));
     const auto it = list.find(name);
     return it != list.end() ? it->second : keptByDefault(name);

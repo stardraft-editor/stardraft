@@ -10,11 +10,10 @@ std::wstring formatUnitName(const std::wstring& game, const std::wstring& c) {
     if (c.empty() || c == game || gDock.unitNames == 0) return game;
     return gDock.unitNames == 1 ? game + L" (" + c + L")" : gDock.unitNames == 2 ? c + L" (" + game + L")" : c;
 }
-// A unit's name with its custom name (the map's unit settings), as Program options > Unit names says (feedback #68).
-// The custom names are read once for each version of the map.
-std::wstring withCustomName(const std::wstring& game, int u) {
+// A unit's custom name (the map's unit settings), else "". The names are read once for each version of the map.
+std::wstring unitCustomName(int u) {
     AppState& app = shellState();
-    if (!app.ed || u < 0 || u >= kSettingUnits || gDock.unitNames == 0) return game;
+    if (!app.ed || u < 0 || u >= kSettingUnits) return L"";
     static const Editor* forEd = nullptr;
     static uint64_t forRev = ~0ull;
     static std::vector<std::wstring> custom;
@@ -25,8 +24,10 @@ std::wstring withCustomName(const std::wstring& game, int u) {
         for (int i = 0; i < kSettingUnits; ++i)
             if (!s.units[size_t(i)].useDefault && s.units[size_t(i)].nameString) custom[size_t(i)] = widen(app.ed->unitSettingName(i));
     }
-    return formatUnitName(game, custom[size_t(u)]);
+    return custom[size_t(u)];
 }
+// A unit's name with its custom name, as Program options > Unit names says (feedback #68).
+std::wstring withCustomName(const std::wstring& game, int u) { return gDock.unitNames == 0 ? game : formatUnitName(game, unitCustomName(u)); }
 // A unit's name: the game's, or the project's own, with its subtitle and its custom name (the Data workspace's names too).
 std::wstring unitDisplayName(int u) {
     AppState& app = shellState();
@@ -35,6 +36,17 @@ std::wstring unitDisplayName(int u) {
     // The project's name when its string is changed (Data > Strings, or Rename at the top of the unit's form).
     const std::wstring own = projectUnitName(u);
     return withCustomName((own.empty() ? widen(t.name) : own) + (t.subtitle.empty() ? L"" : L" (" + widen(t.subtitle) + L")"), u);
+}
+// All names of a unit, for a search (TRG-239): the game's, the project's own and the map's custom name, also those that
+// Program options > Unit names does not show.
+std::wstring unitSearchNames(int u) {
+    AppState& app = shellState();
+    if (!app.ed || u < 0 || u >= int(app.ed->unitTypes().size())) return L"";
+    const UnitType& t = app.ed->unitTypes()[uint16_t(u)];
+    std::wstring all = widen(t.name);
+    for (const std::wstring& n : {widen(t.subtitle), projectUnitName(u), unitCustomName(u)})
+        if (!n.empty()) all += L" " + n;
+    return all;
 }
 
 // The name of value `v` of a palette of `mode` (a floating or second palette can be of another mode than the map's).

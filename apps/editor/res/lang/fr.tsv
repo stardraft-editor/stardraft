@@ -6050,7 +6050,11 @@ field of images.dat	champ de images.dat
 field of upgrades.dat	champ de upgrades.dat
 field of techdata.dat	champ de techdata.dat
 field of orders.dat	champ de orders.dat
-The value that a new use of the block starts with. Each use has its own value.	La valeur de départ d'une nouvelle utilisation du bloc. Chaque utilisation a sa propre valeur.
+Uses	Utilisations
+A new use of the block starts with this value and can change it	Une nouvelle utilisation du bloc commence avec cette valeur et peut la changer
+Values in this block that use the parameter	Valeurs de ce bloc qui utilisent le paramètre
+No value in this block uses the parameter	Aucune valeur de ce bloc n'utilise le paramètre
+The sentence sets the order	La phrase détermine l'ordre
 How a use of the block reads in a trigger. Click to write it, with each parameter where you want it.	Comment une utilisation du bloc se lit dans un déclencheur. Cliquez pour l'écrire, avec chaque paramètre où vous voulez.
 Sentence   {name}: the place of a parameter; empty: the usual sentence	Phrase   {name} : la place d'un paramètre ; vide : la phrase habituelle
 An upgrade's stat	Une stat d'amélioration
@@ -6553,3 +6557,40 @@ Duplicated %d note	%d note dupliquée
 Duplicated %d notes	%d notes dupliquées
 Changed %d note	%d note modifiée
 Changed %d notes	%d notes modifiées
+Add image…	Ajouter une image…
+Add an image to the notes	Ajoute une image aux notes
+Added the image	Image ajoutée
+Bring to front	Mettre au premier plan
+Send to back	Mettre à l'arrière-plan
+Brought to the front	Mis au premier plan
+Sent to the back	Mis à l'arrière-plan
+Changed the image size	Taille de l'image modifiée
+Changed the note order	Ordre des notes modifié
+Could not add the image. 	Impossible d'ajouter l'image. 
+Delete the selected notes (Del)	Supprime les notes sélectionnées (Suppr)
+Drag a corner	Glisser un coin
+Drag to change the order	Glissez pour changer l'ordre
+No notes. Draw on the map or add an image.	Aucune note. Dessinez sur la carte ou ajoutez une image.
+Fit to map	Ajuster à la carte
+Hid %d note	%d note masquée
+Hid %d notes	%d notes masquées
+Showed %d note	%d note affichée
+Showed %d notes	%d notes affichées
+Locked %d note	%d note verrouillée
+Locked %d notes	%d notes verrouillées
+Unlocked %d note	%d note déverrouillée
+Unlocked %d notes	%d notes déverrouillées
+Hide the note	Masque la note
+Show the note	Affiche la note
+Lock the note	Verrouille la note
+Unlock the note	Déverrouille la note
+The note is locked	La note est verrouillée
+The notes are locked	Les notes sont verrouillées
+Image in the notes	Image dans les notes
+Rename note	Renommer la note
+Renamed the note	Note renommée
+StarDraft 2 cannot read the file.	StarDraft 2 ne peut pas lire le fichier.
+The file is too large.	Le fichier est trop volumineux.
+The image is too large.	L'image est trop grande.
+Use a PNG, JPEG, BMP or GIF file.	Utilisez un fichier PNG, JPEG, BMP ou GIF.
+The transparency of the selected image	La transparence de l'image sélectionnée

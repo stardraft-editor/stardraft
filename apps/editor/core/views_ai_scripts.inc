@@ -835,7 +835,7 @@ private:
     static std::vector<ListPickItem> unitItems() {
         if (gAi.mod) return datItems("units");
         std::vector<ListPickItem> items;
-        for (const auto& u : paletteUnits(appState())) items.push_back({u.label, u.section, std::to_string(u.value), "units", u.value});
+        for (const auto& u : paletteUnits(appState())) items.push_back({u.label, u.section, std::to_string(u.value), "units", u.value, L"", unitSearchNames(u.value)});
         return items;
     }
     // The table of a value that is an entry of the Data workspace ("": none).

@@ -340,6 +340,11 @@ public:
     int imageCount() const { return int(imageGrp_.size()); }
     // images.dat draw function (9 = remapped glow, 10 = shadow, 0 = normal).
     int drawFunction(int image) const { return image >= 0 && size_t(image) < imageDrawFn_.size() ? imageDrawFn_[size_t(image)] : 0; }
+    // images.dat remapping: the color table of draw function 9 (0 none, 1 ofire, 2 gfire, 3 bfire, 4 bexpl, 5 trans50).
+    int remapping(int image) const { return image >= 0 && size_t(image) < imageRemap_.size() ? imageRemap_[size_t(image)] : 0; }
+    // game\tselect.pcx, the selection circle's palette indices: 8 each for the player's own units (green), others (yellow)
+    // and enemies (red). Empty if the game has none.
+    const std::vector<uint8_t>& selectionColors() const { return selectionColors_; }
     // Glows (draw function 9): a pixel's color as it shows over black, from the tileset's remap table
     // (ofire/gfire/bfire/bexpl.pcx, images.dat remapping); the game blends it additively. False for
     // other images.
@@ -450,6 +455,7 @@ private:
     std::vector<int> imageScriptId_;       // per image: its iscript ID (images.dat)
     std::vector<std::string> imagePaths_;  // images.tbl
     std::vector<uint8_t> playerColors_;    // tunit.pcx: 8 palette indices per color row
+    std::vector<uint8_t> selectionColors_;  // tselect.pcx: 3 times 8 palette indices
     std::vector<uint8_t> minimapColors_;   // tminimap.pcx: a palette index per color row, a row of them per tileset
     int minimapWidth_ = 0;
     std::array<uint8_t, 12> colorRow_{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11};  // per player: its tunit.pcx row

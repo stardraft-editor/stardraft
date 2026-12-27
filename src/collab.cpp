@@ -550,15 +550,42 @@ uint32_t objectId(uint8_t section, const Bytes& r) {
 }
 bool hasIds(uint8_t section) { return section == oUnits || section == oNotes; }
 
-Bytes notesToRecords(const Bytes& file) {
+// The notes as records: first the pictures that they use, by their ids, then the notes, by their levels (sortNoteRecords
+// makes the same order).
+Bytes notesToRecords(const Editor& ed, const Bytes& file) {
     Bytes out;
     MapNotes notes;
     if (!MapNotes::parse(file, notes)) return out;
-    for (const MapNote& n : notes.items) {
-        const Bytes b = packNote(n);
+    const auto put = [&](const Bytes& b) {
         for (int k = 0; k < 4; ++k) out.push_back(uint8_t(b.size() >> (8 * k)));
         out.insert(out.end(), b.begin(), b.end());
+    };
+    for (uint32_t id : notePictures(notes.items)) {
+        const ArchiveFile* f = ed.archiveFile(notePictureFile(id));
+        int w = 0, h = 0;
+        if (f && notePictureSize(f->data, w, h) && notePictureId(f->data) == id) put(packNotePicture(f->data));  // (a damaged one: left out)
     }
+    for (const MapNote& n : notes.items) put(packNote(n));
+    return out;
+}
+bool pictureRecord(const Bytes& r) { return r.size() > 8 && r[8] == 32; }  // (packNotePicture's mark, after the length and the id)
+Bytes sortNoteRecords(const std::vector<const Bytes*>& records) {
+    std::map<uint32_t, const Bytes*> pictures;
+    std::vector<std::pair<int, const Bytes*>> notes;
+    std::set<uint32_t> used;
+    for (const Bytes* r : records) {
+        MapNote n;
+        if (pictureRecord(*r)) pictures[objectId(oNotes, *r)] = r;
+        else if (r->size() > 4 && unpackNote(r->data() + 4, r->size() - 4, n)) {
+            notes.push_back({n.level, r});
+            if (n.kind == MapNote::Kind::Image) used.insert(n.picture);
+        } else notes.push_back({0, r});  // (validObjects refuses it)
+    }
+    std::stable_sort(notes.begin(), notes.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+    Bytes out;
+    for (const auto& [id, r] : pictures)
+        if (used.count(id)) out.insert(out.end(), r->begin(), r->end());
+    for (const auto& [level, r] : notes) out.insert(out.end(), r->begin(), r->end());
     return out;
 }
 
@@ -617,7 +644,7 @@ bool readObjEdit(Reader& r, ObjEdit& e) {
 
 Bytes readNotes(const Editor& ed) {
     const ArchiveFile* file = ed.archiveFile(kMapNotesFile);
-    return file ? notesToRecords(file->data) : Bytes{};
+    return file ? notesToRecords(ed, file->data) : Bytes{};
 }
 
 Bytes readObjects(const Chk& chk, uint8_t section) {
@@ -647,9 +674,28 @@ static bool writeNotes(Editor& ed, const Bytes& data) {
     notes.items.clear();
     std::vector<size_t> at;
     if (!recordStarts(kObj[oNotes], data, at)) return false;
-    for (size_t k = 0; k + 1 < at.size(); ++k)
-        if (MapNote n; unpackNote(data.data() + at[k] + 4, at[k + 1] - at[k] - 4, n)) notes.items.push_back(std::move(n));
-    return ed.editSharedFile(kMapNotesFile, notes.items.empty() ? Bytes{} : notes.serialize());
+    for (size_t k = 0; k + 1 < at.size(); ++k) {
+        const uint8_t* p = data.data() + at[k] + 4;
+        const size_t size = at[k + 1] - at[k] - 4;
+        uint32_t id = 0;
+        Bytes picture;
+        if (MapNote n; unpackNote(p, size, n)) notes.items.push_back(std::move(n));
+        else if (unpackNotePicture(p, size, id, picture)) {
+            const std::string name = notePictureFile(id);
+            if (const ArchiveFile* f = ed.archiveFile(name); !f || f->data != picture)
+                if (!ed.editSharedFile(name, std::move(picture))) return false;
+        }
+    }
+    notes.sort();
+    if (!ed.editSharedFile(kMapNotesFile, notes.items.empty() ? Bytes{} : notes.serialize())) return false;
+    // (the pictures that no note uses now)
+    std::set<std::string> used;
+    std::vector<std::string> gone;
+    for (uint32_t id : notePictures(notes.items)) used.insert(notePictureFile(id));
+    for (const ArchiveFile& f : ed.archiveFiles())
+        if (isNotePictureFile(f.name) && !used.count(f.name)) gone.push_back(f.name);
+    for (const std::string& name : gone) ed.editSharedFile(name, {});
+    return true;
 }
 
 ObjEdit diffObjects(uint8_t section, const Bytes& from, const Bytes& to) {
@@ -719,6 +765,7 @@ Bytes applyObjects(uint8_t section, const Bytes& data, const ObjEdit& e) {
     };
     for (const Bytes& rec : e.removed) {
         if (!d.own && rec.size() != d.record) continue;
+        if (section == oNotes && pictureRecord(rec)) continue;  // (it goes when no note uses it: sortNoteRecords)
         auto it = byBytes.find(rec);
         if (it != byBytes.end() && take(it->second)) continue;
         if (hasIds(section))  // (moved or changed by another user meanwhile: the unit is the one of that serial)
@@ -732,13 +779,22 @@ Bytes applyObjects(uint8_t section, const Bytes& data, const ObjEdit& e) {
                 if (const Bytes* before = instead[s->second]) placed.insert(before);
                 instead[s->second] = &rec, placed.insert(&rec);
             }
+    if (section == oNotes) {
+        std::vector<Bytes> stay(n);
+        std::vector<const Bytes*> all;
+        for (size_t k = 0; k < n; ++k)
+            if (instead[k]) all.push_back(instead[k]);
+            else if (!gone[k]) stay[k] = recordAt(out, at, k), all.push_back(&stay[k]);
+        for (const Bytes& rec : e.added)
+            if (!placed.count(&rec)) all.push_back(&rec);
+        return sortNoteRecords(all);
+    }
     Bytes kept;
     kept.reserve(out.size() + e.added.size() * d.record);
     for (size_t k = 0; k < n; ++k)
-        if (instead[k]) kept.insert(kept.end(), instead[k]->begin(), instead[k]->end());
-        else if (!gone[k]) kept.insert(kept.end(), out.begin() + long(at[k]), out.begin() + long(at[k + 1]));
+        if (!gone[k]) kept.insert(kept.end(), out.begin() + long(at[k]), out.begin() + long(at[k + 1]));
     for (const Bytes& rec : e.added)
-        if ((d.own || rec.size() == d.record) && !placed.count(&rec)) kept.insert(kept.end(), rec.begin(), rec.end());
+        if (rec.size() == d.record) kept.insert(kept.end(), rec.begin(), rec.end());
     return kept;
 }
 
@@ -751,8 +807,15 @@ bool validObjects(uint8_t section, const Bytes& data, size_t unitTypes) {
         std::set<uint32_t> ids;
         MapNote n;
         if (!recordStarts(d, data, at) || at.size() - 1 > MapNotes::kMaxNotes) return false;
-        for (size_t k = 0; k + 1 < at.size(); ++k)
-            if (!unpackNote(data.data() + at[k] + 4, at[k + 1] - at[k] - 4, n) || !ids.insert(n.id).second) return false;
+        Bytes picture;
+        for (size_t k = 0; k + 1 < at.size(); ++k) {
+            const uint8_t* p = data.data() + at[k] + 4;
+            const size_t size = at[k + 1] - at[k] - 4;
+            uint32_t id = 0;
+            if (unpackNote(p, size, n)) id = n.id;
+            else if (!unpackNotePicture(p, size, id, picture)) return false;
+            if (!ids.insert(id).second) return false;
+        }
     }
     if (section == oUnits && unitTypes)
         for (size_t at = 0; at + 36 <= data.size(); at += 36)
@@ -1808,8 +1871,9 @@ void Session::report(uint32_t who, uint8_t what, const Patch* p, const Bytes* be
             const int x = u16at(r, at), y = u16at(r, at + 2);
             addChangeRect(c, x - 16, y - 16, x + 16, y + 16);
         };
-        for (const Bytes& r : e.added) place(r), ++c.count;
-        for (const Bytes& r : e.removed) place(r), ++c.count;
+        for (const auto* list : {&e.added, &e.removed})
+            for (const Bytes& r : *list)
+                if (s != oNotes || !pictureRecord(r)) place(r), ++c.count;  // (an image counts, not its picture too)
         for (const auto& [i, r] : e.slots) {
             ++c.count;
             const bool empty = std::all_of(r.begin(), r.end(), [](uint8_t b) { return b == 0; });
@@ -2108,7 +2172,7 @@ Bytes Session::shownObjects(uint8_t section) {
     if (section != oNotes) return readObjects(ed_->chk(), section);
     const ArchiveFile* file = ed_->archiveFile(kMapNotesFile);
     const Bytes& data = file ? file->data : Bytes{};
-    if (data != notesFile_) notesFile_ = data, notesRead_ = notesToRecords(data);
+    if (data != notesFile_) notesFile_ = data, notesRead_ = notesToRecords(*ed_, data);
     return notesRead_;
 }
 
