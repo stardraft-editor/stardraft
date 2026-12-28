@@ -11193,3 +11193,124 @@ Saved the triggers	已保存触发器
 Did not save the triggers	未保存触发器
 Close anyway	仍然关闭
 Try again	重试
+Could not change the unit: 	无法更改单位：
+Could not make the GRP file: 	无法创建 GRP 文件：
+Exported sprite sheet: 	已导出精灵表：
+&New unit…	新建单位（&N）…
+New &unit…	新建单位（&U）…
+New unit…	新建单位…
+New unit	新建单位
+The command card has no free place: 	指令卡没有空位：
+The button set is full	按钮组已满
+The new unit has the weapon of the original	新单位使用原单位的武器
+The turret of the new unit has the weapon of the original	新单位的炮塔使用原单位的武器
+StarCraft: Remastered map with &mod…	带模组的 StarCraft: Remastered 地图（&M）…
+Re&name mission	重命名任务（&N）
+Select maps	选择地图
+All layers	所有图层
+By row	按行
+By column	按列
+Same icons	相同图标
+New icons	新图标
+The size that the sheet is drawn in	精灵表的绘制尺寸
+This unit	此单位
+All units with this image	使用此图像的所有单位
+Remove background color	移除背景色
+All sizes	所有尺寸
+Resize the pictures for HD, HD2 and SD	调整图片大小以用于 HD、HD2 和 SD
+Keep other layers	保留其他图层
+Make shadow	生成阴影
+Columns, rows	列、行
+Cell size	单元格大小
+Margin	边距
+Frame order	帧顺序
+Import as	导入为
+Drawn for	绘制用于
+Use for	用于
+No frames	无帧
+repeats to 	重复至 
+Import sprite sheet	导入精灵表
+Export sprite sheet	导出精灵表
+Extract sprite sheet	提取精灵表
+Extract sprite sheet…	提取精灵表…
+Select sprite sheet	选择精灵表
+Sprite sheet…	精灵表…
+Import sheet…	导入精灵表…
+Export sheet…	导出精灵表…
+Import…	导入…
+Import graphics	导入图形
+Import a sprite sheet, a GRP file or an ANIM file	导入精灵表、GRP 文件或 ANIM 文件
+The map is open. Close it first.	地图已打开。请先关闭它。
+Save all frames as one .png picture	将所有帧保存为一张 .png 图片
+Add maps…	添加地图…
+Add maps	添加地图
+Open all maps	打开所有地图
+Open map…	打开地图…
+Open maps…	打开地图…
+Open maps with this mod	使用此模组打开地图
+Make a map with this mod	使用此模组创建地图
+Rename mod	重命名模组
+Mod name	模组名称
+Could not rename the mod	无法重命名模组
+Export mod…	导出模组…
+Copy the mod's files to a folder	将模组文件复制到文件夹
+All maps	所有地图
+Abilities	技能
+Sounds and texts	声音和文本
+Based on	基于
+Select graphics	选择图形
+Made at	生产建筑
+no free place	没有空位
+The file was not found: 	找不到文件：
+Could not create the unit	无法创建单位
+Mod folder	模组文件夹
+My mod	我的模组
+Type name for mod	请输入模组名称
+The name cannot start or end with a period, or end with a space	名称不能以句点开头或结尾，也不能以空格结尾
+Type folder for mod	请输入模组文件夹
+Select the mod to copy	请选择要复制的模组
+There is no mod in 	此处没有模组：
+Original game	原版游戏
+The game's own units, maps and other data	游戏自带的单位、地图和其他数据
+Copy a mod	复制模组
+All files of a mod that you have	您已有模组的所有文件
+Select folder for mod	选择模组文件夹
+The mod goes into a new folder with its name, in this folder	模组会放入此文件夹中以其名称命名的新文件夹
+Mod to copy	要复制的模组
+New mod	新建模组
+Make your own campaign, units, graphics and menus for StarCraft: Remastered.	为 StarCraft: Remastered 制作您自己的战役、单位、图形和菜单。
+Show maps	显示地图
+Hide maps	隐藏地图
+Close all maps	关闭所有地图
+More maps with 	更多使用此模组的地图：
+The sprite sheet changes no icon	精灵表未更改任何图标
+Imported icons: 	已导入图标：
+ANIM file…	ANIM 文件…
+Select ANIM file	选择 ANIM 文件
+Export GRP file	导出 GRP 文件
+Graphics export	图形导出
+Export all icons as one PNG picture	将所有图标导出为一张 PNG 图片
+Could not start the map	无法启动地图
+This file has a later change: <1>	此文件有后续更改：<1>
+The sprite sheet must have the size of the extracted one: <1>	精灵表的尺寸必须与提取的精灵表相同：<1>
+<1>: the sheet has another size	<1>：精灵表的尺寸不同
+a frame is damaged	有一帧已损坏
+a name cannot have < > : " / \\ | ? *	名称不能包含 < > : " / \\ | ? *
+a name cannot start or end with a space or a dot	名称不能以空格或句点开头或结尾
+the name is not valid	名称无效
+the name is too long	名称过长
+arr\\images.tbl is full	arr\\images.tbl 已满
+arr\\mapdata.tbl is damaged	arr\\mapdata.tbl 已损坏
+cannot read the command icons	无法读取命令图标
+cannot write the file	无法写入文件
+cannot write the files	无法写入这些文件
+the colors of the game are damaged	游戏的颜色数据已损坏
+the command icon files have different numbers of icons	各命令图标文件的图标数量不同
+the file has no place for the image	文件中没有该图像的位置
+the image has no GRP File	该图像没有 GRP File
+the mod is not open	模组未打开
+the pictures are too large for a .grp file (256 x 256)	图片对 .grp 文件来说过大（256 x 256）
+the sprite sheet is too large	精灵表过大
+the unit or the images changed during the import	导入期间单位或图像发生了更改
+there are too many entries	条目过多
+this is not a .grp file	这不是 .grp 文件

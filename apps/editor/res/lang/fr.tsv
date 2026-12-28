@@ -11193,3 +11193,124 @@ Saved the triggers	Déclencheurs enregistrés
 Did not save the triggers	Déclencheurs non enregistrés
 Close anyway	Fermer quand même
 Try again	Réessayer
+Could not change the unit: 	Impossible de modifier l'unité : 
+Could not make the GRP file: 	Impossible de créer le fichier GRP : 
+Exported sprite sheet: 	Feuille de sprites exportée : 
+&New unit…	&Nouvelle unité…
+New &unit…	Nouvelle &unité…
+New unit…	Nouvelle unité…
+New unit	Nouvelle unité
+The command card has no free place: 	Le panneau de commandes n'a pas de place libre : 
+The button set is full	Le jeu de boutons est plein
+The new unit has the weapon of the original	La nouvelle unité a l'arme de l'originale
+The turret of the new unit has the weapon of the original	La tourelle de la nouvelle unité a l'arme de l'originale
+StarCraft: Remastered map with &mod…	Carte StarCraft: Remastered avec un &mod…
+Re&name mission	Re&nommer la mission
+Select maps	Sélectionner des cartes
+All layers	Tous les calques
+By row	Par ligne
+By column	Par colonne
+Same icons	Mêmes icônes
+New icons	Nouvelles icônes
+The size that the sheet is drawn in	La taille dans laquelle la feuille est dessinée
+This unit	Cette unité
+All units with this image	Toutes les unités avec cette image
+Remove background color	Retirer la couleur de fond
+All sizes	Toutes les tailles
+Resize the pictures for HD, HD2 and SD	Redimensionner les images pour HD, HD2 et SD
+Keep other layers	Garder les autres calques
+Make shadow	Créer l'ombre
+Columns, rows	Colonnes, lignes
+Cell size	Taille de cellule
+Margin	Marge
+Frame order	Ordre des trames
+Import as	Importer comme
+Drawn for	Dessinée pour
+Use for	Utiliser pour
+No frames	Aucune trame
+repeats to 	se répète jusqu'à 
+Import sprite sheet	Importer une feuille de sprites
+Export sprite sheet	Exporter une feuille de sprites
+Extract sprite sheet	Extraire une feuille de sprites
+Extract sprite sheet…	Extraire une feuille de sprites…
+Select sprite sheet	Sélectionner une feuille de sprites
+Sprite sheet…	Feuille de sprites…
+Import sheet…	Importer une feuille…
+Export sheet…	Exporter une feuille…
+Import…	Importer…
+Import graphics	Importer des graphismes
+Import a sprite sheet, a GRP file or an ANIM file	Importer une feuille de sprites, un fichier GRP ou un fichier ANIM
+The map is open. Close it first.	La carte est ouverte. Fermez-la d'abord.
+Save all frames as one .png picture	Enregistrer toutes les trames dans une seule image .png
+Add maps…	Ajouter des cartes…
+Add maps	Ajouter des cartes
+Open all maps	Ouvrir toutes les cartes
+Open map…	Ouvrir une carte…
+Open maps…	Ouvrir des cartes…
+Open maps with this mod	Ouvrir des cartes avec ce mod
+Make a map with this mod	Créer une carte avec ce mod
+Rename mod	Renommer le mod
+Mod name	Nom du mod
+Could not rename the mod	Impossible de renommer le mod
+Export mod…	Exporter le mod…
+Copy the mod's files to a folder	Copier les fichiers du mod dans un dossier
+All maps	Toutes les cartes
+Abilities	Capacités
+Sounds and texts	Sons et textes
+Based on	Basée sur
+Select graphics	Sélectionner des graphismes
+Made at	Produite à
+no free place	aucune place libre
+The file was not found: 	Fichier introuvable : 
+Could not create the unit	Impossible de créer l'unité
+Mod folder	Dossier du mod
+My mod	Mon mod
+Type name for mod	Saisissez un nom pour le mod
+The name cannot start or end with a period, or end with a space	Le nom ne peut ni commencer ni finir par un point, ni finir par une espace
+Type folder for mod	Saisissez un dossier pour le mod
+Select the mod to copy	Sélectionnez le mod à copier
+There is no mod in 	Aucun mod dans 
+Original game	Jeu d'origine
+The game's own units, maps and other data	Les unités, cartes et autres données du jeu
+Copy a mod	Copier un mod
+All files of a mod that you have	Tous les fichiers d'un mod que vous avez
+Select folder for mod	Sélectionner un dossier pour le mod
+The mod goes into a new folder with its name, in this folder	Le mod va dans un nouveau dossier à son nom, dans ce dossier
+Mod to copy	Mod à copier
+New mod	Nouveau mod
+Make your own campaign, units, graphics and menus for StarCraft: Remastered.	Créez vos propres campagne, unités, graphismes et menus pour StarCraft: Remastered.
+Show maps	Afficher les cartes
+Hide maps	Masquer les cartes
+Close all maps	Fermer toutes les cartes
+More maps with 	Autres cartes avec 
+The sprite sheet changes no icon	La feuille de sprites ne modifie aucune icône
+Imported icons: 	Icônes importées : 
+ANIM file…	Fichier ANIM…
+Select ANIM file	Sélectionner un fichier ANIM
+Export GRP file	Exporter un fichier GRP
+Graphics export	Export des graphismes
+Export all icons as one PNG picture	Exporter toutes les icônes dans une seule image PNG
+Could not start the map	Impossible de lancer la carte
+This file has a later change: <1>	Ce fichier a une modification ultérieure : <1>
+The sprite sheet must have the size of the extracted one: <1>	La feuille de sprites doit avoir la taille de celle extraite : <1>
+<1>: the sheet has another size	<1> : la feuille a une autre taille
+a frame is damaged	une trame est endommagée
+a name cannot have < > : " / \\ | ? *	un nom ne peut pas contenir < > : " / \\ | ? *
+a name cannot start or end with a space or a dot	un nom ne peut ni commencer ni finir par une espace ou un point
+the name is not valid	le nom n'est pas valide
+the name is too long	le nom est trop long
+arr\\images.tbl is full	arr\\images.tbl est plein
+arr\\mapdata.tbl is damaged	arr\\mapdata.tbl est endommagé
+cannot read the command icons	impossible de lire les icônes de commande
+cannot write the file	impossible d'écrire le fichier
+cannot write the files	impossible d'écrire les fichiers
+the colors of the game are damaged	les couleurs du jeu sont endommagées
+the command icon files have different numbers of icons	les fichiers d'icônes de commande ont des nombres d'icônes différents
+the file has no place for the image	le fichier n'a pas de place pour l'image
+the image has no GRP File	l'image n'a pas de GRP File
+the mod is not open	le mod n'est pas ouvert
+the pictures are too large for a .grp file (256 x 256)	les images sont trop grandes pour un fichier .grp (256 x 256)
+the sprite sheet is too large	la feuille de sprites est trop grande
+the unit or the images changed during the import	l'unité ou les images ont changé pendant l'import
+there are too many entries	il y a trop d'entrées
+this is not a .grp file	ce n'est pas un fichier .grp

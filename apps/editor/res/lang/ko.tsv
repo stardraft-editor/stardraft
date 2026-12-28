@@ -11193,3 +11193,124 @@ Saved the triggers	트리거를 저장했습니다
 Did not save the triggers	트리거를 저장하지 않았습니다
 Close anyway	그래도 닫기
 Try again	다시 시도
+Could not change the unit: 	유닛을 변경할 수 없습니다: 
+Could not make the GRP file: 	GRP 파일을 만들 수 없습니다: 
+Exported sprite sheet: 	스프라이트 시트를 내보냈습니다: 
+&New unit…	새 유닛(&N)…
+New &unit…	새 유닛(&U)…
+New unit…	새 유닛…
+New unit	새 유닛
+The command card has no free place: 	명령 카드에 빈 자리가 없습니다: 
+The button set is full	버튼 세트가 가득 찼습니다
+The new unit has the weapon of the original	새 유닛은 원본의 무기를 사용합니다
+The turret of the new unit has the weapon of the original	새 유닛의 포탑은 원본의 무기를 사용합니다
+StarCraft: Remastered map with &mod…	모드를 사용하는 StarCraft: Remastered 맵(&M)…
+Re&name mission	임무 이름 바꾸기(&N)
+Select maps	맵 선택
+All layers	모든 레이어
+By row	행 순서
+By column	열 순서
+Same icons	같은 아이콘
+New icons	새 아이콘
+The size that the sheet is drawn in	시트가 그려진 크기
+This unit	이 유닛
+All units with this image	이 이미지를 쓰는 모든 유닛
+Remove background color	배경색 제거
+All sizes	모든 크기
+Resize the pictures for HD, HD2 and SD	HD, HD2, SD에 맞게 그림 크기 조정
+Keep other layers	다른 레이어 유지
+Make shadow	그림자 만들기
+Columns, rows	열, 행
+Cell size	셀 크기
+Margin	여백
+Frame order	프레임 순서
+Import as	가져오기 형식
+Drawn for	그려진 크기
+Use for	적용 대상
+No frames	프레임 없음
+repeats to 	반복, 마지막 프레임: 
+Import sprite sheet	스프라이트 시트 가져오기
+Export sprite sheet	스프라이트 시트 내보내기
+Extract sprite sheet	스프라이트 시트 추출
+Extract sprite sheet…	스프라이트 시트 추출…
+Select sprite sheet	스프라이트 시트 선택
+Sprite sheet…	스프라이트 시트…
+Import sheet…	시트 가져오기…
+Export sheet…	시트 내보내기…
+Import…	가져오기…
+Import graphics	그래픽 가져오기
+Import a sprite sheet, a GRP file or an ANIM file	스프라이트 시트, GRP 파일 또는 ANIM 파일 가져오기
+The map is open. Close it first.	맵이 열려 있습니다. 먼저 닫으세요.
+Save all frames as one .png picture	모든 프레임을 하나의 .png 그림으로 저장
+Add maps…	맵 추가…
+Add maps	맵 추가
+Open all maps	모든 맵 열기
+Open map…	맵 열기…
+Open maps…	맵 열기…
+Open maps with this mod	이 모드로 맵 열기
+Make a map with this mod	이 모드로 맵 만들기
+Rename mod	모드 이름 바꾸기
+Mod name	모드 이름
+Could not rename the mod	모드 이름을 바꿀 수 없습니다
+Export mod…	모드 내보내기…
+Copy the mod's files to a folder	모드의 파일을 폴더에 복사
+All maps	모든 맵
+Abilities	능력
+Sounds and texts	소리와 텍스트
+Based on	기반 유닛
+Select graphics	그래픽 선택
+Made at	생산 건물
+no free place	빈 자리 없음
+The file was not found: 	파일을 찾을 수 없습니다: 
+Could not create the unit	유닛을 만들 수 없습니다
+Mod folder	모드 폴더
+My mod	내 모드
+Type name for mod	모드 이름을 입력하세요
+The name cannot start or end with a period, or end with a space	이름은 마침표로 시작하거나 끝날 수 없고, 공백으로 끝날 수 없습니다
+Type folder for mod	모드 폴더를 입력하세요
+Select the mod to copy	복사할 모드를 선택하세요
+There is no mod in 	다음 위치에 모드가 없습니다: 
+Original game	원본 게임
+The game's own units, maps and other data	게임 원래의 유닛, 맵, 기타 데이터
+Copy a mod	모드 복사
+All files of a mod that you have	가지고 있는 모드의 모든 파일
+Select folder for mod	모드 폴더 선택
+The mod goes into a new folder with its name, in this folder	모드는 이 폴더 안에 모드 이름으로 된 새 폴더에 들어갑니다
+Mod to copy	복사할 모드
+New mod	새 모드
+Make your own campaign, units, graphics and menus for StarCraft: Remastered.	StarCraft: Remastered용 캠페인, 유닛, 그래픽, 메뉴를 직접 만듭니다.
+Show maps	맵 표시
+Hide maps	맵 숨기기
+Close all maps	모든 맵 닫기
+More maps with 	맵 더 보기, 모드: 
+The sprite sheet changes no icon	스프라이트 시트가 바꾸는 아이콘이 없습니다
+Imported icons: 	가져온 아이콘: 
+ANIM file…	ANIM 파일…
+Select ANIM file	ANIM 파일 선택
+Export GRP file	GRP 파일 내보내기
+Graphics export	그래픽 내보내기
+Export all icons as one PNG picture	모든 아이콘을 하나의 PNG 그림으로 내보내기
+Could not start the map	맵을 시작할 수 없습니다
+This file has a later change: <1>	이 파일에는 이후 변경이 있습니다: <1>
+The sprite sheet must have the size of the extracted one: <1>	스프라이트 시트의 크기는 추출한 시트와 같아야 합니다: <1>
+<1>: the sheet has another size	<1>: 시트의 크기가 다릅니다
+a frame is damaged	프레임이 손상되었습니다
+a name cannot have < > : " / \\ | ? *	이름에는 < > : " / \\ | ? *를 쓸 수 없습니다
+a name cannot start or end with a space or a dot	이름은 공백이나 마침표로 시작하거나 끝날 수 없습니다
+the name is not valid	이름이 올바르지 않습니다
+the name is too long	이름이 너무 깁니다
+arr\\images.tbl is full	arr\\images.tbl이 가득 찼습니다
+arr\\mapdata.tbl is damaged	arr\\mapdata.tbl이 손상되었습니다
+cannot read the command icons	명령 아이콘을 읽을 수 없습니다
+cannot write the file	파일을 쓸 수 없습니다
+cannot write the files	파일을 쓸 수 없습니다
+the colors of the game are damaged	게임의 색 데이터가 손상되었습니다
+the command icon files have different numbers of icons	명령 아이콘 파일마다 아이콘 수가 다릅니다
+the file has no place for the image	파일에 이미지를 넣을 자리가 없습니다
+the image has no GRP File	이미지에 GRP File이 없습니다
+the mod is not open	모드가 열려 있지 않습니다
+the pictures are too large for a .grp file (256 x 256)	그림이 .grp 파일에 넣기에 너무 큽니다 (256 x 256)
+the sprite sheet is too large	스프라이트 시트가 너무 큽니다
+the unit or the images changed during the import	가져오는 동안 유닛이나 이미지가 변경되었습니다
+there are too many entries	항목이 너무 많습니다
+this is not a .grp file	.grp 파일이 아닙니다

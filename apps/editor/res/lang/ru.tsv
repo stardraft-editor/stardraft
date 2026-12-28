@@ -11193,3 +11193,124 @@ Saved the triggers	Триггеры сохранены
 Did not save the triggers	Триггеры не сохранены
 Close anyway	Всё равно закрыть
 Try again	Повторить
+Could not change the unit: 	Не удалось изменить юнита: 
+Could not make the GRP file: 	Не удалось создать файл GRP: 
+Exported sprite sheet: 	Лист спрайтов экспортирован: 
+&New unit…	&Новый юнит…
+New &unit…	Новый &юнит…
+New unit…	Новый юнит…
+New unit	Новый юнит
+The command card has no free place: 	На панели команд нет свободного места: 
+The button set is full	Набор кнопок заполнен
+The new unit has the weapon of the original	У нового юнита оружие оригинала
+The turret of the new unit has the weapon of the original	У башни нового юнита оружие оригинала
+StarCraft: Remastered map with &mod…	Карта StarCraft: Remastered с &модом…
+Re&name mission	&Переименовать миссию
+Select maps	Выбрать карты
+All layers	Все слои
+By row	По строкам
+By column	По столбцам
+Same icons	Те же значки
+New icons	Новые значки
+The size that the sheet is drawn in	Размер, в котором нарисован лист
+This unit	Этот юнит
+All units with this image	Все юниты с этим изображением
+Remove background color	Убрать цвет фона
+All sizes	Все размеры
+Resize the pictures for HD, HD2 and SD	Подогнать размер изображений для HD, HD2 и SD
+Keep other layers	Сохранить другие слои
+Make shadow	Создать тень
+Columns, rows	Столбцы, строки
+Cell size	Размер ячейки
+Margin	Поля
+Frame order	Порядок кадров
+Import as	Импортировать как
+Drawn for	Нарисован для
+Use for	Использовать для
+No frames	Нет кадров
+repeats to 	повторяется до 
+Import sprite sheet	Импорт листа спрайтов
+Export sprite sheet	Экспорт листа спрайтов
+Extract sprite sheet	Извлечь лист спрайтов
+Extract sprite sheet…	Извлечь лист спрайтов…
+Select sprite sheet	Выбрать лист спрайтов
+Sprite sheet…	Лист спрайтов…
+Import sheet…	Импорт листа…
+Export sheet…	Экспорт листа…
+Import…	Импорт…
+Import graphics	Импорт графики
+Import a sprite sheet, a GRP file or an ANIM file	Импортировать лист спрайтов, файл GRP или файл ANIM
+The map is open. Close it first.	Карта открыта. Сначала закройте её.
+Save all frames as one .png picture	Сохранить все кадры одним изображением .png
+Add maps…	Добавить карты…
+Add maps	Добавить карты
+Open all maps	Открыть все карты
+Open map…	Открыть карту…
+Open maps…	Открыть карты…
+Open maps with this mod	Открыть карты с этим модом
+Make a map with this mod	Создать карту с этим модом
+Rename mod	Переименовать мод
+Mod name	Название мода
+Could not rename the mod	Не удалось переименовать мод
+Export mod…	Экспорт мода…
+Copy the mod's files to a folder	Скопировать файлы мода в папку
+All maps	Все карты
+Abilities	Способности
+Sounds and texts	Звуки и тексты
+Based on	На основе
+Select graphics	Выбрать графику
+Made at	Создаётся в
+no free place	нет свободного места
+The file was not found: 	Файл не найден: 
+Could not create the unit	Не удалось создать юнита
+Mod folder	Папка мода
+My mod	Мой мод
+Type name for mod	Введите название мода
+The name cannot start or end with a period, or end with a space	Название не может начинаться или заканчиваться точкой либо заканчиваться пробелом
+Type folder for mod	Введите папку мода
+Select the mod to copy	Выберите мод для копирования
+There is no mod in 	Мода нет в 
+Original game	Исходная игра
+The game's own units, maps and other data	Юниты, карты и другие данные самой игры
+Copy a mod	Копировать мод
+All files of a mod that you have	Все файлы мода, который у вас есть
+Select folder for mod	Выбрать папку для мода
+The mod goes into a new folder with its name, in this folder	Мод попадёт в новую папку со своим названием внутри этой папки
+Mod to copy	Копируемый мод
+New mod	Новый мод
+Make your own campaign, units, graphics and menus for StarCraft: Remastered.	Создайте свою кампанию, юнитов, графику и меню для StarCraft: Remastered.
+Show maps	Показать карты
+Hide maps	Скрыть карты
+Close all maps	Закрыть все карты
+More maps with 	Другие карты с модом 
+The sprite sheet changes no icon	Лист спрайтов не меняет ни одного значка
+Imported icons: 	Импортировано значков: 
+ANIM file…	Файл ANIM…
+Select ANIM file	Выбрать файл ANIM
+Export GRP file	Экспорт файла GRP
+Graphics export	Экспорт графики
+Export all icons as one PNG picture	Экспортировать все значки одним изображением PNG
+Could not start the map	Не удалось запустить карту
+This file has a later change: <1>	В этом файле есть более позднее изменение: <1>
+The sprite sheet must have the size of the extracted one: <1>	Размер листа спрайтов должен совпадать с извлечённым: <1>
+<1>: the sheet has another size	<1>: у листа другой размер
+a frame is damaged	один из кадров повреждён
+a name cannot have < > : " / \\ | ? *	в названии не может быть < > : " / \\ | ? *
+a name cannot start or end with a space or a dot	название не может начинаться или заканчиваться пробелом или точкой
+the name is not valid	недопустимое название
+the name is too long	название слишком длинное
+arr\\images.tbl is full	arr\\images.tbl заполнен
+arr\\mapdata.tbl is damaged	arr\\mapdata.tbl повреждён
+cannot read the command icons	не удаётся прочитать значки команд
+cannot write the file	не удаётся записать файл
+cannot write the files	не удаётся записать файлы
+the colors of the game are damaged	данные цветов игры повреждены
+the command icon files have different numbers of icons	в файлах значков команд разное число значков
+the file has no place for the image	в файле нет места для изображения
+the image has no GRP File	у изображения нет GRP File
+the mod is not open	мод не открыт
+the pictures are too large for a .grp file (256 x 256)	изображения слишком велики для файла .grp (256 x 256)
+the sprite sheet is too large	лист спрайтов слишком велик
+the unit or the images changed during the import	юнит или изображения изменились во время импорта
+there are too many entries	слишком много записей
+this is not a .grp file	это не файл .grp
