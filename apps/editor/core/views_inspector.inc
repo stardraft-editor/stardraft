@@ -92,6 +92,9 @@ public:
 
     // The selection or the map changed: what shows is made again. (A call with nothing new does nothing.)
     void sync() {
+        Editor* ed = editor();
+        std::optional<stardraft::HistoryLook::On> past;  // (an earlier point on the timeline: that map, as the map view shows)
+        if (ed && !ed->looking()) past.emplace(*ed, timelineLook());
         const Key k = keyNow();
         if (k == key_) return;
         const bool other = !k.sameThings(key_);
@@ -134,11 +137,12 @@ private:
     struct Key {
         const Editor* ed = nullptr;
         uint64_t revision = 0;
+        uint64_t past = 0;  // the earlier state on the timeline that shows (0: the map as it is now)
         Mode mode = Mode::Units;
         std::vector<int> things;
         Rect box{};
         bool held = false, mod = false;
-        bool operator==(const Key& o) const { return sameThings(o) && revision == o.revision; }
+        bool operator==(const Key& o) const { return sameThings(o) && revision == o.revision && past == o.past; }
         bool sameThings(const Key& o) const {
             return ed == o.ed && mode == o.mode && things == o.things && box.left == o.box.left && box.top == o.box.top && box.right == o.box.right &&
                    box.bottom == o.box.bottom && held == o.held && mod == o.mod;
@@ -168,6 +172,7 @@ private:
         const Editor* ed = editor();
         if (!ed) return k;
         k.ed = ed, k.revision = ed->revision(), k.mode = app.mode, k.held = mapHeld(), k.mod = modTab();
+        if (ed->looking()) return k.past = ed->stateId(), k;  // (the selection is of the map of now: the Inspector shows the earlier map)
         switch (app.mode) {
         case Mode::Units: k.things = ed->selection(); break;
         case Mode::Locations: k.things = ed->selectedLocations(); break;
@@ -342,7 +347,7 @@ private:
         const Rect e = ed.locationEdges(location_);
         const int w = std::abs(e.right - e.left), h = std::abs(e.bottom - e.top);
         wchar_t buf[128];
-        std::swprintf(buf, 128, tr(L"#%d  \x00b7  %.4g x %.4g tiles"), location_ + 1, w / 32.0, h / 32.0);
+        std::swprintf(buf, 128, tr(L"ID %d  \x00b7  %.4g x %.4g tiles"), location_ + 1, w / 32.0, h / 32.0);
         subline_ = buf;
         if (const int t = locationTypeOf(e)) subline_ += L"  \x00b7  " + std::wstring(tr(kLocationTypes[t]));
         row(L"Name", name_), rows_.back().text = headline_;
