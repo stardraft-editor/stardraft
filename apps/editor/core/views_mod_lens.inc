@@ -4,6 +4,8 @@
 
 #include "stardraft/mod_changes.h"
 
+std::wstring modScreenTitle(const std::string& file);  // (views_mod_screens.inc)
+
 struct ModLens {  // (as a worker made it: it does not change)
     struct Of {   // a map
         std::string key;  // its files, with their times
@@ -166,9 +168,10 @@ public:
     // The rows of a mission, or (`mission` below 0) of a campaign.
     void bind(int mission, int campaign) {
         sdlDataLoad();  // (the names and the values of the mod)
+        filesListed_ = modFilesList();  // (which layout a screen uses)
         const ModLens* lens = modLens();
         const std::string what = narrow(gModCampaign.folder.wstring()) + "|" + std::to_string(mission) + "|" + std::to_string(campaign);
-        const std::string now = what + "|" + std::to_string(gModLens.seen) + "|" + std::to_string(gModCampaign.seen) + "|" + std::to_string(dataState().edits);
+        const std::string now = what + "|" + std::to_string(gModLens.seen) + "|" + std::to_string(gModCampaign.seen) + "|" + std::to_string(dataState().edits) + "|" + std::to_string(filesListed_ ? gModFiles.rev : -1);
         loading_ = !lens, error_ = gModLens.error;
         if (now == built_) return;
         if (what != what_) scroll_ = 0;
@@ -265,7 +268,7 @@ private:
     stardraft::kit::ScrollBar bar_;
     std::vector<Row> rows_;
     std::string what_, built_, error_;
-    bool loading_ = true;
+    bool loading_ = true, filesListed_ = false;
     int scroll_ = 0;
     draw::Point mouse_{-1, -1};
 
@@ -319,7 +322,9 @@ private:
                 if (r.name.empty()) r.name = L"#" + std::to_wstring(ch.at.second);
             }
             std::string field = ch.field;
-            if (ch.kind == K::Value) {
+            if (dat == "wireframes") {  // (a unit has three)
+                r.field = tr(dataWireKindName(dataWireKindOf(field))), r.now = ch.kind == K::New ? tr(L"New") : tr(L"Changed");
+            } else if (ch.kind == K::Value) {
                 const DatTable* t = datTable(tab);
                 const DatField* f = t ? t->field(ch.field) : nullptr;
                 if (!f) continue;
@@ -341,6 +346,26 @@ private:
             if (!r.go) r.go = [at = ch.at, field] { modMissionToData(at.first, at.second, field); };
             rows_.push_back(std::move(r));
         }
+    }
+    // The settings of the mod (samase\mtl.ini). `uses`: only the effects and auras of the entries that a mission uses.
+    bool modSettings(const std::set<stardraft::DataEntry>* uses) {
+        modPageRefresh();
+        bool first = true;
+        for (const mp::MissionChange& ch : mp::missionChanges("", gModPage.ini)) {
+            const bool effect = ch.key.empty() && ch.section.starts_with("upgrade"), aura = ch.section == "aura";
+            const auto used = [&](const char* dat, const std::string& ids) {
+                const auto all = modset::parts(ids);
+                return std::any_of(all.begin(), all.end(), [&](const std::string& id) { return uses->count({dat, modset::numberOf(id)}) > 0; });
+            };
+            if (uses && !(effect ? used("upgrades", modset::parts(ch.section, '.')[1]) : aura && used("units", ch.now.value_or("")))) continue;
+            if (std::exchange(first, false)) group(tr(L"Mod settings"), UiIcon::Settings, false);
+            Row r;
+            std::tie(r.name, r.field) = modset::changeName(ch.section, ch.key);
+            r.now = effect ? modset::changeText("", "unit_deaths", mp::value(gModPage.ini, ch.section, "units").value_or("")) : modset::changeText(ch.section, ch.key, ch.now.value_or(""));  // (an effect: its units)
+            r.go = [line = ch.line] { modMissionToSettings(line); };
+            rows_.push_back(std::move(r));
+        }
+        return !first;
     }
     // What the mission's own settings of mtl set, with the mod's values.
     void settings(const stardraft::CampaignMission& m) {
@@ -385,7 +410,7 @@ private:
                 rows_.push_back(std::move(r));
             }
             if (m.modSettings) settings(m);
-            if (const ModLens::Of* of = lens.of(m.map)) entries(all, of->changes);
+            if (const ModLens::Of* of = lens.of(m.map)) modSettings(&of->uses), entries(all, of->changes);
             return;
         }
         // A campaign: its missions with files of their own, the data that they use, and at the end what no mission uses.
@@ -407,15 +432,27 @@ private:
             r.go = [this, i] { if (onMission) onMission(i); };
             rows_.push_back(std::move(r));
         }
+        for (int i = 0; i < int(all.size()); ++i)  // (the pointer, the resource icons and the player colors: in each mission)
+            if (all[size_t(i)].at.first == "interface" || all[size_t(i)].at.first == "colors") used.insert(i), usedAny.insert(i);
+        const bool settingsShown = modSettings(nullptr);
         entries(all, {used.begin(), used.end()});
         std::vector<int> rest, files;
+        std::map<std::string, std::string> screens;  // a layout, and a file of it
         for (int i = 0; i < int(all.size()); ++i) {
             const Change& ch = all[size_t(i)];
             if (lens.owned.count(i)) continue;
-            if (ch.kind == K::File) files.push_back(i);
+            if (settingsShown && modFileLower(ch.file) == "samase\\mtl.ini") continue;
+            if (ch.kind == K::File && filesListed_ && modFileEditor(ch.file) == ModFileEdit::Screen) screens.try_emplace(plain(ch.file), ch.file);
+            else if (ch.kind == K::File) files.push_back(i);
             else if (!usedAny.count(i)) rest.push_back(i);
         }
         if (!rest.empty()) group(tr(L"Not used in the missions"), std::nullopt, false), entries(all, rest);
+        if (!screens.empty()) group(tr(L"Screens"), UiIcon::ControlKit, false);
+        for (const auto& [name, file] : screens) {
+            Row r;
+            r.name = modScreenTitle("rez\\" + name.substr(name.find_last_of('\\') + 1)), r.field = widen(file), r.go = [file = file] { modMissionToScreen(file); };
+            rows_.push_back(std::move(r));
+        }
         if (!files.empty()) group(tr(L"Other files"), UiIcon::Folder, false);
         for (const int i : files) {
             Row r;

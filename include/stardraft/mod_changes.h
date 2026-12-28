@@ -21,7 +21,8 @@ namespace stardraft {
 class GameData;
 struct CampaignMission;
 
-// An entry of the mod's data: a .dat ("units"), "strings" (from 1), "buttons", "iscript", "icons", "wireframes".
+// An entry of the mod's data: a .dat ("units"), "strings" (from 1), "buttons", "iscript", "icons", "wireframes" (`field` "Group" or
+// "Transport": of these small ones), "interface" (interfacePictures), "colors" (of the players).
 using DataEntry = std::pair<std::string, int>;
 
 struct ModChange {

@@ -15,6 +15,8 @@
 #include "stardraft/mod_campaign.h"
 #include "stardraft/mod_changes.h"
 #include "stardraft/mod_files.h"
+#include "stardraft/mod_interface.h"
+#include "stardraft/mod_wires.h"
 
 namespace fs = std::filesystem;
 using namespace stardraft;
@@ -206,6 +208,25 @@ int main(int argc, char** argv) {
         const ModChanges more = load("unit");
         check(more.changes().size() == 1 && more.changes()[0].kind == K::New && more.changes()[0].at == DataEntry{"units", 261}, "the new unit is the one change", list(more.changes()));
         check(more.uses(mapUnits(game, Chk::parse(section("UNIT", unit(261, 0))))).count({"units", 261}) && !more.uses(mapUnits(game, Chk::parse(section("UNIT", unit(229, 0))))).count({"units", 229}), "a new unit on a map, and no group of units");
+        {  // Fields that only the extended format has: their values in the game are the defaults of the format.
+            const ModFolderFiles in(game, scratch / "extended");
+            GameMod m2;
+            DatTable t;
+            check(m2.open(scratch / "extended", error) && t.load(game, *DatSchema::find("units"), error) && m2.loadTable(t, error), "units.dat again", error);
+            const auto put2 = [&](const char* field, int e, uint32_t v) {
+                const DatField* f = t.field(field);
+                check(f != nullptr, std::string("a value of ") + field);
+                if (f) t.set(*f, e, v);
+            };
+            put2("Button Set", 5, 0), put2("Linked Button Unit", 0, 34), put2("Command Icon", 34, 3);
+            check(m2.saveTable(t, error), "a save", error);
+            const ModChanges c = load("extended");
+            const auto is = [&](size_t i, int e, const char* field, uint32_t was, uint32_t now) {
+                return i < c.changes().size() && c.changes()[i].kind == K::Value && c.changes()[i].at == DataEntry{"units", e} && c.changes()[i].field == field && c.changes()[i].was == was && c.changes()[i].now == now;
+            };
+            const uint32_t linked = DatTable::extendedDefault("units", 0x45)[0], icon = DatTable::extendedDefault("units", 0x43)[34], set = DatTable::extendedDefault("units", 0x44)[5];
+            check(c.changes().size() == 3 && is(0, 0, "Linked Button Unit", linked, 34) && is(1, 5, "Button Set", set, 0) && is(2, 34, "Command Icon", icon, 3), "changes of fields of the extended format", list(c.changes()));
+        }
         trigger[320 + 24] = uint8_t(261 & 0xFF), trigger[320 + 25] = 261 >> 8, trigger[320 + 28] = 0, trigger[320 + 16] = 0;
         check(more.uses(mapUnits(game, Chk::parse(section("TRIG", trigger)))).count({"units", 261}), "a new unit of a trigger");
         // Two more portraits: each half has them at its end.
@@ -260,6 +281,40 @@ int main(int argc, char** argv) {
         check(lens.changes().empty() && lens.notes().empty(), "an empty mod changes nothing of the game", list(lens.changes()) + (lens.notes().empty() ? "" : lens.notes()[0]));
         Bytes b;
         bool from = false;
+        {  // The pictures and the colors of the tabs Icons, Wireframes, Interface and Colors.
+            const fs::path at = scratch / "pictures";
+            fs::create_directories(at / "arr");
+            const ModFolderFiles to(real, at);
+            const auto same = [&](const std::string& name) { check(real.readFile(name, b, error) && to.write(name, b, error), name, error); };
+            for (const char* s : {"", "HD2\\", "SD\\"})
+                for (const char* n : {"unit\\cmdicons\\cmdicons.dds.grp", "cursor\\arrow.dds.grp", "game\\icons.dds.grp"}) same(std::string(s) + n);
+            same("SD\\unit\\wirefram\\grpwire.dds.grp"), same(PlayerColors::kUnits), same(PlayerColors::kMinimap);
+            ModChanges c;
+            c.load(real, at);
+            check(c.changes().empty() && c.notes().empty(), "the game's own pictures are no change", list(c.changes()) + (c.notes().empty() ? "" : c.notes()[0]));
+            ArtPicture red;
+            red.width = red.height = 64, red.rgba.assign(64 * 64 * 4, 255);
+            for (size_t i = 0; i < red.rgba.size(); i += 4) red.rgba[i + 1] = red.rgba[i + 2] = 0, red.rgba[i + 3] = i < 1024 ? 0 : 255;  // (its first lines: no pixels)
+            ModFileChanges set;
+            const ModInterface art(real, at);
+            const int gas = interfaceCursors() + 1;
+            std::vector<int> scales;
+            PlayerColors colors;
+            bool ok = art.set(interfacePictures()[0].file, {}, red, set, error) && art.set("game\\icons", {interfacePictures()[size_t(gas)].frame}, red, set, error);
+            for (const auto& [name, bytes2] : set) ok = ok && to.write(name, bytes2, error);
+            ok = ok && ModArt(real, at).setIcon(5, red, error) && ModWires(real, at).set(WireKind::Group, 7, red, 7, scales, error);
+            set.clear();
+            ok = ok && colors.load(real, at, error) && colors.setMinimap(1, PlayerColors::choices()[3], set, error);
+            for (const auto& [name, bytes2] : set) ok = ok && to.write(name, bytes2, error);
+            check(ok, "a picture of each kind", error);
+            c.load(real, at);
+            std::string got;
+            for (const ModChange& x : c.changes()) got += x.at.first + " " + std::to_string(x.at.second) + " " + x.field + (x.kind == K::Other ? "; " : "? ") + x.file;
+            check(got == "icons 5 ; wireframes 7 Group; interface 0 ; interface " + std::to_string(gas) + " ; colors 1 ; ", "each is an entry, and no file is left", got);
+            check(to.write("cursor\\arrow.dds.grp", bytes("x"), error), "a damaged file", error);
+            c.load(real, at);
+            check(!c.notes().empty() && fileRows(c).find("cursor\\arrow.dds.grp") != std::string::npos, "it is under the other files", fileRows(c));
+        }
         for (const auto& mission : campaignMissions(real, in)) {
             if (mission.map.empty() || !campaignRead(real, in, mission.map, b, from, error)) continue;
             const auto u = lens.uses(mapUnits(real, Chk::parse(b)));

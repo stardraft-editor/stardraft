@@ -295,6 +295,8 @@ draw::Bitmap& modMapPicture(const stardraft::CampaignMission& m) {
 
 void modMissionToData(const std::string& dat, int entry, const std::string& field);  // (sdl_mod_files.inc)
 void modMissionToFile(const std::string& name);
+void modMissionToSettings(int line);
+void modMissionToScreen(const std::string& file);
 void dataRefsRepaint();
 #include "views_mod_values.inc"
 #include "views_mod_rows.inc"

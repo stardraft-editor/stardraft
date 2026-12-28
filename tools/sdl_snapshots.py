@@ -64,14 +64,18 @@ LONG = ["--wait", "3000", "--wait", "2000"]
 # A mod that changes the marine's hit points and build time and the hydralisk's armor, then its Campaign page.
 LENS = ["--gamemod", "{newdir}", "--data", "units:0", "--box", "0", "--click", "620,259", "--type", "50", "--key", "Enter", "--click", "620,809", "--type", "300", "--key", "Enter",
         "--click", "240,153", "--type", "hydralisk", "--click", "240,188", "--click", "620,337", "--type", "3", "--key", "Enter", "--click", "31,133"] + LONG
+LENSPICS = ["--gamemod", "{effectmod}", "--data", "interface:0", "--box", "0", "--wait", "500", "--drop", "{wirepng}", "--wait", "500", "--click", "31,133"] + LONG + ["--click", "250,123"] + LONG
+LENSSCREEN = ["{screenmod}" if x == "{newdir}" else x for x in STORY] + ["--box", "0", "--click", "250,123"] + LONG
+LENSEXT = ["--gamemod", "{newdir}", "--data", "weapons:0", "--box", "0", "--size", "1500x2600", "--click", "200,188:Menu4", "--click", "95,116", "--wheel", "1000,2000,0,-40",
+           "--wheel", "640,1005,0,-1", "--click", "640,1031", "--type", "Ghost", "--key", "Enter", "--click", "31,133"] + LONG + ["--click", "250,123"] + LONG
 LENSFULL = LENS[:12] + ["--click", "240,188"] + ["--key", "Down"] * 205 + ["--click", "31,133"] + LONG + ["--click", "250,175", "--click", "788,157"] + LONG + ["--click", "900,229", "--wait", "500", "--click", "240,250", "--wait", "500"]
 # The same page of a mod with a mission list of its own; a question gets its first button.
 AICE = ["--gamemod", "{aicemod}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150"]
+SOUNDKO = ["--gamemod", "{newdir}", "--data", "sfxdata:5", "--box", "0", "--size", "1500x900", "--click", "776,158:Pick8", "--click", "602,305", "--type", "9", "--key", "Enter"]
 LANGMOD = ["{langmod}" if x == "{newdir}" else x for x in STORY] + ["--box", "0"]
 LISTMOD = ["{listmod}" if x == "{newdir}" else x for x in STORY] + ["--box", "0"]
 # The Settings tab of the first Terran mission, in a mod with settings of every kind: the mission has none, or some of its own.
 MISSET = ["{setmod}" if x == "{newdir}" else x for x in STORY] + ["--box", "0", "--click", "250,175", "--click", "717,157", "--wait", "500"]
-SOUNDKO = ["--gamemod", "{newdir}", "--data", "sfxdata:5", "--box", "0", "--size", "1500x900", "--click", "776,158:Pick8", "--click", "602,305", "--type", "9", "--key", "Enter"]
 EFFECTS = ["--gamemod", "{effectmod}", "--workspace", "project", "--size", "1300x1250", "--click", "323,196"]
 MISOWN = ["{missionmod}" if x == "{setmod}" else x for x in MISSET]
 # The page of a whole campaign, with two saved values: a number, and an on/off value.
@@ -1220,13 +1224,13 @@ CASES += [
     # A mod's sounds: Add sound, its priority, Undo of both, and Redo of the first.
     ("mod-sound-add", ["--gamemod", "{newdir}", "--data", "sfxdata:5", "--size", "1500x900", "--pick", "{wav}", "--click", "1000,403", "--click", "602,305", "--type", "9", "--key", "Enter",
                        "--key", "Ctrl+Z", "--key", "Ctrl+Z", "--key", "Ctrl+Y"], "data"),
+    # The sounds of one language: Korean gets its own priority, and All languages has the game's again.
+    ("mod-sound-language", SOUNDKO, "data"),
+    ("mod-sound-language-back", SOUNDKO + ["--click", "776,158:Pick0"], "data"),
     # A mod's graphics: the section in an image's form, in HD2; Export; and a new command icon for a button.
     ("mod-graphics", ["--gamemod", "{newdir}", "--data", "images:239", "--box", "0", "--size", "1400x1150", "--click", "623,701", "--wait", "1500", "--wait", "500"], "data"),
     ("mod-graphics-export", ["--gamemod", "{newdir}", "--data", "images:541", "--box", "0", "--size", "1400x1150", "--wait", "1500", "--wait", "500", "--pick", "{newdir}", "--click", "477,1073", "--wait", "1500", "--wait", "500"], "data"),
     ("mod-icons", ["--gamemod", "{newdir}", "--data", "icons:0", "--box", "0", "--size", "1900x1150", "--wait", "500", "--pick", "{dotpng}", "--click", "550,205", "--wait", "800"], "data"),
-    # The sounds of one language: Korean gets its own priority, and All languages has the game's again.
-    ("mod-sound-language", SOUNDKO, "data"),
-    ("mod-sound-language-back", SOUNDKO + ["--click", "776,158:Pick0"], "data"),
     # A mod's wireframes: the tab, a unit's in its form, one from a picture dropped on the window, a new one, Reset, and a picture that cannot be one.
     # The grid's menu (Replace takes the picture), and the frame of the graphics: typed, then the keys and the wheel.
     ("mod-icons-menu", ["--gamemod", "{newdir}", "--data", "icons:0", "--box", "0", "--size", "1900x1150", "--wait", "500", "--pick", "{dotpng}", "--click", "456,400:Menu0", "--wait", "800"], "data"),
@@ -1343,13 +1347,20 @@ CASES += [
     # The page as the first one that shows (no --data before it): a changed text, the files for other languages, and the text of one language.
     ("mod-lens-first", LANGMOD + ["--click", "250,175", "--click", "788,157"] + LONG, "data"),
     ("mod-lens-other-languages", LANGMOD + ["--click", "250,123"] + LONG, "data"),
+    # A cursor and the settings of a mod in Changes, and a value of the extended format; a click on it.
+    ("mod-lens-pictures", LENSPICS, "data"),
+    ("mod-lens-settings", LENSPICS + ["--click", "900,416"] + LONG, "data"),
+    ("mod-lens-screens", LENSSCREEN, "data"),
+    ("mod-lens-screens-open", LENSSCREEN + ["--click", "900,282"] + LONG, "data"),
+    ("mod-lens-extended", LENSEXT, "data"),
+    ("mod-lens-extended-open", LENSEXT + ["--click", "900,307"] + LONG, "data"),
     ("mod-lens-language", LANGMOD + ["--click", "250,175", "--click", "1604,160:Pick8"] + LONG + ["--click", "788,157"] + LONG, "data"),
     # A mod with a list of 3 missions: a civilian that none of them uses, and the list's file; the file in Files, and Back.
     ("mod-lens-unused", ["--gamemod", "{listmod}", "--data", "units:15", "--box", "0", "--click", "620,259", "--type", "77", "--key", "Enter", "--click", "31,133"] + LONG + ["--click", "250,123"] + LONG, "data"),
     ("mod-lens-file", ["--gamemod", "{listmod}", "--data", "units:15", "--box", "0", "--click", "620,259", "--type", "77", "--key", "Enter", "--click", "31,133"] + LONG + ["--click", "250,123"] + LONG +
-     ["--click", "900,314"] + LONG, "data"),
+     ["--click", "900,400"] + LONG, "data"),
     ("mod-lens-file-back", ["--gamemod", "{listmod}", "--data", "units:15", "--box", "0", "--click", "620,259", "--type", "77", "--key", "Enter", "--click", "31,133"] + LONG + ["--click", "250,123"] + LONG +
-     ["--click", "900,314"] + LONG + ["--click", "89,159"] + LONG, "data"),
+     ["--click", "900,400"] + LONG + ["--click", "89,159"] + LONG, "data"),
     # The saved values of a campaign (SCR-320): none, two that are added with a number at start and another kind, Undo, and the names of the missions that use one.
     ("mod-values", STORY + ["--click", "250,123"] + LONG, "data"),
     ("mod-values-add", VALUES + ["--wait", "500"], "data"),
@@ -1386,6 +1397,8 @@ CASES += [
     ("mod-scripts-remove", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--move", "700,544", "--click", "1016,544"], "data"),
     # The commands of the plugin aice as steps (SCR-310 to SCR-319; {aicemod}: a copy of tools/tests/data/aice-mod).
     ("mod-scripts-plugin", AICE + ["--click", "740,239:Pick2"], "data"),
+    # More scripts than one iscript.bin has room for, and one with a problem.
+    ("mod-scripts-large", ["{bigaicemod}" if x == "{aicemod}" else x for x in AICE] + ["--click", "740,239:Pick3"], "data"),
     ("mod-scripts-plugin-walk", AICE + ["--click", "740,239:Pick3"], "data"),
     # A number typed, then the next one with Tab; the wheel over a comparison and a number; an entry, a position and an owner from their lists.
     ("mod-scripts-plugin-values", AICE + ["--click", "740,239:Pick2", "--click", "772,957", "--type", "3", "--key", "Tab", "--wait", "200", "--type", "-16", "--key", "Enter", "--wheel", "518,432,0,1", "--wheel", "598,908,0,1",
@@ -1401,8 +1414,6 @@ CASES += [
     # Add takes the formula along, and another unit changes both places; the wheel back gives the formula as it was.
     ("mod-scripts-plugin-sum", AICE + ["--click", "740,239:Pick3", "--wheel", "750,776,0,-1", "--click", "670,776", "--type", "Ghost", "--key", "Enter"], "data"),
     ("mod-scripts-plugin-sum-back", AICE + ["--click", "740,239:Pick3", "--wheel", "750,776,0,-1", "--wheel", "750,776,0,1"], "data"),
-    # More scripts than one iscript.bin has room for, and one with a problem.
-    ("mod-scripts-large", ["{bigaicemod}" if x == "{aicemod}" else x for x in AICE] + ["--click", "740,239:Pick3"], "data"),
     # Formulas from a number in points, and one with >>; the first condition goes; a unit variable of the target.
     ("mod-scripts-plugin-points", AICE + ["--click", "740,239:Pick2", "--click", "598,454", "--type", "40 + 5", "--key", "Enter", "--click", "575,383", "--type", "kills>>1", "--key", "Enter"], "data"),
     ("mod-scripts-plugin-first", AICE + ["--click", "740,239:Pick2", "--move", "700,432", "--click", "920,432"], "data"),
@@ -7665,18 +7676,26 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "mod-campaign-add": check_list(r'1 maps and 1 texts of the mod; own list of 5.*selected "MY FIRST MISSION" .*\(mod\), 1 pages .*map picture 512 x 512'),
           "mod-campaign-more": check_list(r'1 maps and 1 texts of the mod; own list of 80; list line \d+ race 1; selected "MY FIRST MISSION" .*, number 65'),
           "mod-lens": check_list(r'selected "WASTELAND".*changes: \[Units\] \{Terran Marine\|Hit points\|40\|50\} \{\|Build time\|360\|300\} 2 rows'),
-          "mod-lens-campaign": check_list(r'texts of the mod; campaign 0; changes: \[Units\] \{Terran Marine.*\{Zerg Hydralisk\|Armor\|0\|3\} 3 rows'),
+          "mod-lens-campaign": check_list(r'texts of the mod; campaign 0;.*; changes: \[Units\] \{Terran Marine.*\{Zerg Hydralisk\|Armor\|0\|3\} 3 rows'),
           "mod-lens-first": check_list(r'selected "WASTELAND".*changes: \[[^\]]+\] \{[^}]*Test Marine'),
-          "mod-lens-other-languages": check_list(r'campaign 0; changes: .*Test Marine.*\[Other files\].*locales\\koKR\\Assets\\rez\\stat_txt\.json'),
+          "mod-lens-other-languages": check_list(r'campaign 0;.*; changes: .*Test Marine.*\[Other files\].*locales\\koKR\\Assets\\rez\\stat_txt\.json'),
           "mod-lens-language": check_list(r'selected "WASTELAND".*changes: \[[^\]]+\] \{[^}]*\uc2dc\ud5d8'),
           "mod-lens-data": lambda out: None if re.findall(r"state: (\w+): ", out)[-1:] == ["data"] else "Data does not show",
           "mod-lens-back": check_list(r'selected "WASTELAND".*changes: \[Units\] \{Terran Marine.* 2 rows'),
           "mod-lens-back-full": lambda out: None if re.findall(r"state: (\w+): ", out)[-1:] == ["data"] else "Data does not show",
           "mod-lens-back-full-twice": check_list(r'selected "WASTELAND".*changes: \[Units\] \{Terran Marine'),
           "mod-lens-mission": check_list(r'selected "\w'),
+          "mod-lens-pictures": check_list(r'changes: \[Mod settings\] \{Unit effects.*\{Auras\|\|\|Terran Medic\} \[Interface\] \{Arrow\|\|\|Changed\} \[Other files\] \{samase'),
+          "mod-lens-settings": lambda out: None if "page=4 open= <aura" in (re.findall(r"state: (.*)", out) or [""])[-1] else "The aura does not show",
+          "mod-lens-screens": check_list(r'changes: \[Screens\] \{Main menu\|'),
+          "mod-lens-screens-open": lambda out: None if "gluMain.ui.json (mod)" in (re.findall(r"state: (screens: .*)", out) or [""])[-1] else "The screen does not show",
+          "mod-lens-extended": check_list(r'changes: \[Units\] \{Terran Marine\|Button set\|[^|]+\|[^|]+\} \{\|Linked button unit\|None\|Terran Ghost\}'),
+          "mod-lens-extended-open": check_last_state("data: units 0: Button Set=2 (stock 1) Linked Button Unit=1 (stock 65535)"),
+          "mod-sound-language": check_last_state("sfxdata 5: Priority=9 (stock 2); 1 undo steps"), "mod-sound-language-back": check_last_state("sfxdata 5: no changed values; 0 undo steps"),
+          "mod-scripts-large": check_last_state("script 78: image 239, Walking, 16 steps", "| playfram 17 * 2 |"),
           "mod-lens-file": lambda out: None if re.search(r'mtl_campaign\.ini" \(mod', (re.findall(r"state: (files: .*)", out) or [""])[-1]) else "The file does not show",
-          "mod-lens-file-back": check_list(r'campaign 0; changes: '),
-          "mod-lens-unused": check_list(r'campaign \d; changes: .*\[Not used in the missions\].*\[Other files\] \{samase'),
+          "mod-lens-file-back": check_list(r'campaign \d;.*; changes: '),
+          "mod-lens-unused": check_list(r'campaign \d;.*; changes: .*\[Not used in the missions\].*\[Other files\] \{samase'),
           "mod-campaign-own": check_list(r'own list of \d+; list line 2 race 1; selected "BOOT CAMP"'),
           "mod-campaign-menu": lambda o: None if re.search(r"^menu: Remove from list", o, re.M) else "no menu",
           "mod-campaign-map": check_list(r'selected "WASTELAND" .*map picture \d\d\d x \d\d\d'),
@@ -9621,6 +9640,15 @@ def main():
         aicemod = os.path.join(a.out, name + "-aicemod")  # {aicemod}: a mod with the plugin aice and one script with its commands
         if any("{aicemod}" in x for x in args):
             shutil.copytree(os.path.join(ROOT, "tools", "tests", "data", "aice-mod"), aicemod, dirs_exist_ok=True)
+        bigaicemod = os.path.join(a.out, name + "-bigaicemod")  # {bigaicemod}: the same with 90 KB of scripts before it, and one with a problem behind it
+        if any("{bigaicemod}" in x for x in args):
+            shutil.copytree(os.path.join(ROOT, "tools", "tests", "data", "aice-mod"), bigaicemod, dirs_exist_ok=True)
+            script = os.path.join(bigaicemod, "scripts", "iscript.txt")
+            head = ".headerstart\nIsId {0}\nType 1\nInit Large{0}\nDeath [NONE]\n.headerend\n\nLarge{0}:\n"
+            with open(script, encoding="utf-8", newline="") as f:
+                text = f.read()
+            with open(script, "w", encoding="utf-8", newline="") as f:
+                f.write("".join(head.format(n) + "\twait 1\n" * 15000 + "\tend\n\n" for n in (2000, 2001, 2002)) + text + "\n" + head.format(2003) + "\tno_command\n\tend\n")
         if any("{langmod}" in x for x in args):
             shutil.copytree(os.path.join(ROOT, "tools", "tests", "data", "lang-mod"), langmod, dirs_exist_ok=True)
         screenmod = os.path.join(a.out, name + "-screenmod")  # {screenmod}: a mod whose main menu has two controls
@@ -9644,15 +9672,6 @@ def main():
             with open(os.path.join(missionmod, "samase", "mtl.ini"), "a", newline="") as f:
                 f.write("\n[sound_remaps]\n300 = 301\n302 = 303\n304 = 305\n")
             shutil.copytree(os.path.join(ROOT, "tools", "tests", "data", "mission-settings"), os.path.join(missionmod, "campaign", "terran", "terran01", "samase"), dirs_exist_ok=True)
-        bigaicemod = os.path.join(a.out, name + "-bigaicemod")  # {bigaicemod}: the same with 90 KB of scripts before it, and one with a problem behind it
-        if any("{bigaicemod}" in x for x in args):
-            shutil.copytree(os.path.join(ROOT, "tools", "tests", "data", "aice-mod"), bigaicemod, dirs_exist_ok=True)
-            script = os.path.join(bigaicemod, "scripts", "iscript.txt")
-            head = ".headerstart\nIsId {0}\nType 1\nInit Large{0}\nDeath [NONE]\n.headerend\n\nLarge{0}:\n"
-            with open(script, encoding="utf-8", newline="") as f:
-                text = f.read()
-            with open(script, "w", encoding="utf-8", newline="") as f:
-                f.write("".join(head.format(n) + "\twait 1\n" * 15000 + "\tend\n\n" for n in (2000, 2001, 2002)) + text + "\n" + head.format(2003) + "\tno_command\n\tend\n")
         brokenmod = os.path.join(a.out, name + "-brokenmod")  # {brokenmod}: the same, with a mission's file that is no text
         if any("{brokenmod}" in x for x in args):
             shutil.copytree(os.path.join(ROOT, "tools", "tests", "data", "settings-mod"), brokenmod, dirs_exist_ok=True)
