@@ -305,7 +305,11 @@ void checkScripts(const GameMod& mod, const GameData& game, const ModFolderFiles
         t.set(all);
         if (t.text() != all) problem("iscript", "iscript.txt", "the text changes when it is read");
         const std::vector<int> ids = t.ids();
-        gReaders["iscript"].note = std::to_string(ids.size()) + " scripts, " + std::to_string(made.size()) + " bytes compiled" + (made.size() > 65535 ? " (aice takes 65535)" : "");
+        const auto start = std::chrono::steady_clock::now();
+        const iscript::Preview& shown = s.pictures();
+        const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count();
+        gReaders["iscript"].note = std::to_string(ids.size()) + " scripts, " + std::to_string(shown.files.size()) + " files for pictures in " + std::to_string(ms) + " ms";
+        for (const int id : shown.gameScripts) problem("iscript", "IsId " + std::to_string(id), "the pictures show the game's script");
         const std::set<int> once(ids.begin(), ids.end());
         if (once.size() != ids.size()) problem("iscript", "iscript.txt", std::to_string(ids.size() - once.size()) + " IDs are there more than once");
         const iscript::Variables vars = t.variables();
@@ -321,7 +325,7 @@ void checkScripts(const GameMod& mod, const GameData& game, const ModFolderFiles
                 Bytes single;
                 std::vector<iscript::Problem> bad;
                 const iscript::Variables others = t.variables(id);
-                if (ok && !iscript::compile(one, true, single, bad, nullptr, &others))
+                if (ok && !iscript::compile(one, true, single, bad, &others))
                     problem("iscript steps", "IsId " + std::to_string(id), "does not compile alone: " + (bad.empty() ? std::string("no reason") : "line " + std::to_string(bad[0].line) + ": " + bad[0].text));
             });
         gReaders["iscript steps"].note = std::to_string(raw) + " steps only as text, " + std::to_string(noCopy) + " scripts with blocks";

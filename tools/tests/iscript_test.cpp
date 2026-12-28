@@ -1,11 +1,13 @@
 // The animation scripts as text (stardraft/iscript.h): the text and back, one script at a time, and a mod's files.
 // iscript_test <new folder> [<StarCraft folder>]
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
 #include <map>
+#include <set>
 
 #include "stardraft/game_data.h"
 #include "stardraft/game_mod.h"
@@ -476,9 +478,9 @@ static void ofGame(const fs::path& scratch, const GameData& game) {
     check(m.save(err) && !fs::exists(folder / "scripts"), "no change: no file", err);
     check(m.text().setScript(78, s, false, p) && m.save(err) && fs::exists(folder / "scripts" / "iscript.bin") && fs::exists(folder / ".stardraft" / "iscript.txt"), "a change", err + all(p));
     iscript::ModScripts again;
-    check(again.load(mod, game, err) && again.text().text() == m.text().text() && does(again.file(), 78) == does(c, 78), "it is read again", err);
+    check(again.load(mod, game, err) && again.text().text() == m.text().text() && does(again.pictures().files.at(0), 78) == does(c, 78), "it is read again", err);
     m.text() = m.gameText();
-    check(m.save(err) && !m.file().empty() && does(m.file(), 78) == does(b, 78), "the game's again", err);
+    check(m.save(err) && m.pictures().files.size() == 1 && does(m.pictures().files[0], 78) == does(b, 78), "the game's again", err);
     check(again.text().copyScript(78, 500, "", false, p) && !again.save(err), "another program changed it", err);
     check(again.load(mod, game, err) && again.text().copyScript(78, 500, "", false, p) && again.save(err), "read again, then it saves", err);
     // Another program's file: it is read, and stays in .stardraft\old after a change.
@@ -489,10 +491,92 @@ static void ofGame(const fs::path& scratch, const GameData& game) {
     check(!again.load(mod, game, err) && !err.empty(), "a damaged one", err);
 }
 
+// The scripts for pictures (iscript::preview): more than 64 KB, and scripts with a problem.
+static std::string shown(const iscript::Preview& p, int id) {
+    for (const Bytes& f : p.files)
+        if (const std::string s = does(f, unsigned(id)); s != "none") return s;
+    return "none";
+}
+static void pictures() {
+    std::puts("the scripts for pictures:");
+    Bytes game, one;
+    std::vector<iscript::Problem> p;
+    std::string s, text;
+    const auto header = [](int id, const std::string& a, const std::string& b) { return ".headerstart\nIsId " + std::to_string(id) + "\nType 1\nInit " + a + "\nDeath " + b + "\n.headerend\n"; };
+    for (int id = 0; id < 12; ++id) s += header(id, "G" + std::to_string(id), "[NONE]") + "G" + std::to_string(id) + ":\n\tplayfram " + std::to_string(200 + id) + "\n\tend\n";
+    check(iscript::compile(s, false, game, p), "a game's file", all(p));
+    // Ten scripts of 24 KB with a shared part of 2 KB at the end, which the code before it goes on to.
+    const auto scripts = [&](int n, const std::string& bad) {
+        std::string t;
+        for (int id = 0; id < n; ++id) {
+            const std::string k = std::to_string(id);
+            t += header(id, "A" + k, "Shared") + "A" + k + ":\n\tplayfram " + k + "\n\tif deaths == 1 goto A" + k + "\n";
+            for (int i = 0; i < 12000; ++i) t += i == 5000 && id == 3 ? bad + "\twait 2\n" : "\twait 2\n";
+            t += "\tgoto Shared\n";
+        }
+        t += "Before:\n\twait 9\nShared:\n";
+        for (int i = 0; i < 1000; ++i) t += "\twait 3\n";
+        return t + "\tgoto Before\n";
+    };
+    text = scripts(10, "");
+    auto v = iscript::preview(text, true, game);
+    check(v->files.size() == 5 && v->gameScripts.empty() && v->fileOf.size() == 10, "240 KB of scripts are five files", std::to_string(v->files.size()));
+    int same = 0;
+    for (int id = 0; id < 10; ++id) {
+        iscript::Text t;
+        t.set(text);
+        iscript::compile(t.script(id), true, one, p);  // (false: no line gives the variable a value)
+        same += !one.empty() && does(one, unsigned(id)) == shown(*v, id) && shown(*v, id).find("0 playfram") != std::string::npos;
+    }
+    check(same == 10, "each does the same as alone", std::to_string(same));
+    check(iscript::preview(text, true, game) == v, "the same text is made once");
+    // The place of a line, in the file of its script.
+    const int line = 8;  // (playfram 0)
+    const size_t at = v->placeOf(0, line), shared = v->placeOf(9, int(std::count(text.begin(), text.begin() + std::ptrdiff_t(text.find("Shared:\n")), '\n')) + 2);
+    check(at && v->files[size_t(v->fileOf.at(0))][at] == 0x00 && shared && v->files[size_t(v->fileOf.at(9))][shared] == 0x05 && v->files[size_t(v->fileOf.at(9))][shared + 1] == 3 && !v->placeOf(0, 1) && !v->placeOf(77, line), "the places of lines");
+    // A problem in one script: only this one is the game's.
+    const auto only = [&](const std::string& what, const std::string& t, std::set<int> ids) {
+        const auto b = iscript::preview(t, true, game);
+        bool ok = b->gameScripts == ids;
+        for (const int id : ids) ok = ok && shown(*b, id) == does(game, unsigned(id));
+        for (const auto& [id, f] : b->fileOf) ok = ok && !ids.contains(id) && shown(*b, id) != does(game, unsigned(id));
+        ok = ok && shown(*b, 11) == "none";  // (the text has no such script)
+        std::string more;
+        for (const int id : b->gameScripts) more += " " + std::to_string(id);
+        check(ok, what, more);
+    };
+    only("an unknown command", scripts(5, "\tnew_command 1\n"), {3});
+    only("a value that is too large", scripts(5, "\twait 999\n"), {3});
+    only("a label that is not there", scripts(5, "\tgoto Nowhere\n"), {3});
+    only("a label two times", scripts(5, "Twice:\nTwice:\n\tgoto Twice\n"), {3});
+    only("a { with no end", scripts(5, "\tgoto Inner\n\t{\nInner:\n"), {3});
+    only("values with no end", scripts(5, "\tcreate_unit 1 0 0 0 with {\n"), {3});
+    only("a problem in a value of aice's", scripts(5, "\tif + == goto A3\n"), {});
+    only("the shared part", scripts(5, "") + "\tbad\n", {});
+    only("an animation with no code", scripts(5, "") + header(5, "Nowhere", "Shared"), {5});
+    only("a number two times", scripts(5, "") + header(4, "A1", "Shared"), {4});
+    text = scripts(3, "");
+    text.replace(text.find("\twait 9"), 7, "\tbad 9");
+    only("shared code with a problem", text, {0, 1, 2});
+    v = iscript::preview("", true, game);
+    check(v->files.empty() && v->gameScripts.empty(), "no scripts");
+    // Every small damage: no crash, and each script is the text's or the game's.
+    const std::string small = kSmall;
+    for (size_t i = 0; i < small.size(); ++i)
+        for (const char c : {'\n', '{', '}', '9', ':', ' '}) {
+            std::string t = small;
+            t[i] = c;
+            v = iscript::preview(t, true, game);
+            for (const Bytes& f : v->files)
+                for (const int id : {5, 9}) does(f, unsigned(id));
+        }
+}
+
 int main(int argc, char** argv) {
     if (argc < 2) return std::puts("usage: iscript_test <new folder> [<StarCraft folder>]"), 2;
     fs::create_directories(argv[1]);
     small();
+    pictures();
     pluginLines();
     pluginSteps();
     steps({});

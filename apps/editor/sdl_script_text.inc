@@ -187,7 +187,7 @@ private:
         std::vector<stardraft::iscript::Problem> p;
         Bytes out;
         const stardraft::iscript::Variables others = changed_ ? dataScriptVariables(id_) : stardraft::iscript::Variables();
-        if (changed_) stardraft::iscript::compile(narrow(text_.field().text()), dataExtras().scripts.plugin(), out, p, nullptr, &others);
+        if (changed_) stardraft::iscript::compile(narrow(text_.field().text()), dataExtras().scripts.plugin(), out, p, &others);
         text_.errorLine = p.empty() ? 0 : p[0].line;
         text_.setNote(!p.empty() ? dataScriptProblem(p) : changed_ ? tr(L"No errors") : std::wstring(), !p.empty());
         text_.invalidate();

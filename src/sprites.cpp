@@ -5,6 +5,7 @@
 #include <array>
 #include <cmath>
 #include <cstdio>
+#include <iterator>
 #include <set>
 
 #include "byteio.h"
@@ -255,10 +256,11 @@ std::vector<uint16_t> UnitSprites::changedUnitGraphics(const UnitSprites& game, 
     return out;
 }
 
-void UnitSprites::setScriptFile(const Bytes& file) {
-    if (iscripts_.size() != 1 || (file.empty() && gameScripts_.empty())) return;
+void UnitSprites::setScriptFiles(const std::vector<Bytes>& files) {
+    if (gameScripts_.empty() && (iscripts_.size() != 1 || files.empty())) return;
     if (gameScripts_.empty()) gameScripts_ = iscripts_[0];
-    iscripts_[0] = file.empty() ? gameScripts_ : file;
+    iscripts_.resize(std::max(iscripts_.size(), files.size()));
+    for (size_t k = 0; k < iscripts_.size(); ++k) iscripts_[k] = k < files.size() ? files[k] : k || !files.empty() ? Bytes() : gameScripts_;
 }
 
 void UnitSprites::loadScripts(const GameData& data, const std::vector<int>& scriptIds) {
@@ -673,7 +675,8 @@ bool UnitSprites::loadTables(const GameData& data, Tables t, std::string& error)
     imagePaths_ = std::move(paths.strings);
     iscriptFiles_ = std::move(t.iscriptFiles);
     scriptIdFile_ = t.scriptIdFile;
-    iscripts_.clear();
+    iscripts_.assign(std::make_move_iterator(t.iscripts.begin()), std::make_move_iterator(t.iscripts.end()));
+    gameScripts_.clear();
     loadScripts(data, t.imageScriptId);
 
     // Player colors: tunit.pcx holds 8 palette indices per color row, side by side (a mod's: 256 rows); tminimap.pcx a

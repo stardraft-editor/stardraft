@@ -236,6 +236,15 @@ public:
             }
         }
     }
+    // With the plugin aice the game reads the scripts from a text (nullptr: the mod has none).
+    std::shared_ptr<const iscript::Preview> scripts() const {
+        GameMod mod;
+        std::string err, text;
+        Bytes game;
+        if (!mod.open(folder_, err) || !mod_plugins::has(mod, "aice") || !mod_plugins::readText(mod_plugins::iscriptFile(mod), text)) return nullptr;
+        base_.readFileOffThread("scripts\\iscript.bin", game, err);
+        return iscript::preview(text, true, game);
+    }
     std::vector<std::string> notes() const {
         std::lock_guard<std::mutex> lock(lock_);
         return notes_;
@@ -259,15 +268,8 @@ private:
             noNewEntries(dat, *t, out);
             return true;
         }
-        if (n == "scripts\\iscript.bin") {  // (with the plugin aice the game reads the text instead; what only aice has is left out)
-            GameMod mod;
-            std::string err, text;
-            std::vector<iscript::Problem> problems;
-            if (mod.open(folder_, err) && mod_plugins::has(mod, "aice") && mod_plugins::readText(mod_plugins::iscriptFile(mod), text)) {
-                iscript::compile(text, true, out, problems);  // (also with a problem in a value of aice's)
-                if (!out.empty()) return true;
-            }
-        }
+        if (n == "scripts\\iscript.bin")  // (the scripts of aice's text, when one file has room for them: else `scripts` has them)
+            if (const auto s = scripts(); s && s->files.size() == 1 && s->gameScripts.empty()) return out = s->files[0], true;
         if (const fs::path* p = shown(n)) {
             if (readDisk(*p, out)) return true;
             return error = "cannot read " + name + " of the mod", false;
@@ -429,6 +431,7 @@ bool loadSprites(const GameData& data, UnitSprites& out, std::string& error) {
     t.imageScriptId = column<int>(*images, "Iscript ID", -1);
     const char* const lo[6] = {"Attack Overlay", "Damage Overlay", "Special Overlay", "Landing Dust Overlay", "Lift-Off Overlay", "Shield Overlay"};
     for (int k = 0; k < 6; ++k) t.imageOverlays[k] = column<uint32_t>(*images, lo[k]);
+    if (const auto s = files->scripts()) t.iscripts = s->files;
     return out.loadTables(data, std::move(t), error);
 }
 

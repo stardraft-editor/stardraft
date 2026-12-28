@@ -786,7 +786,7 @@ UnitSprites& dataSprites() {
     if (appliedAt != dataState().edits) {
         const DatTable* sprites = datTable(datTabOf("sprites"));
         const DatTable* images = datTable(datTabOf("images"));
-        own->setScriptFile(dataExtras().scripts.loaded() ? dataExtras().scripts.file() : Bytes());
+        own->setScriptFiles(dataExtras().scripts.loaded() ? dataExtras().scripts.pictures().files : std::vector<Bytes>());
         own->setOverlayFiles(dataState().mod ? dataOverlayBytes : nullptr);
         if (sprites && images) own->applyEdits(sprites->classicBytes(), images->classicBytes());
         appliedAt = dataState().edits;

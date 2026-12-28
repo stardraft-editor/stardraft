@@ -1397,6 +1397,8 @@ CASES += [
     # Add takes the formula along, and another unit changes both places; the wheel back gives the formula as it was.
     ("mod-scripts-plugin-sum", AICE + ["--click", "740,239:Pick3", "--wheel", "750,776,0,-1", "--click", "670,776", "--type", "Ghost", "--key", "Enter"], "data"),
     ("mod-scripts-plugin-sum-back", AICE + ["--click", "740,239:Pick3", "--wheel", "750,776,0,-1", "--wheel", "750,776,0,1"], "data"),
+    # More scripts than one iscript.bin has room for, and one with a problem.
+    ("mod-scripts-large", ["{bigaicemod}" if x == "{aicemod}" else x for x in AICE] + ["--click", "740,239:Pick3"], "data"),
     # Formulas from a number in points, and one with >>; the first condition goes; a unit variable of the target.
     ("mod-scripts-plugin-points", AICE + ["--click", "740,239:Pick2", "--click", "598,454", "--type", "40 + 5", "--key", "Enter", "--click", "575,383", "--type", "kills>>1", "--key", "Enter"], "data"),
     ("mod-scripts-plugin-first", AICE + ["--click", "740,239:Pick2", "--move", "700,432", "--click", "920,432"], "data"),
@@ -9638,13 +9640,22 @@ def main():
             with open(os.path.join(missionmod, "samase", "mtl.ini"), "a", newline="") as f:
                 f.write("\n[sound_remaps]\n300 = 301\n302 = 303\n304 = 305\n")
             shutil.copytree(os.path.join(ROOT, "tools", "tests", "data", "mission-settings"), os.path.join(missionmod, "campaign", "terran", "terran01", "samase"), dirs_exist_ok=True)
+        bigaicemod = os.path.join(a.out, name + "-bigaicemod")  # {bigaicemod}: the same with 90 KB of scripts before it, and one with a problem behind it
+        if any("{bigaicemod}" in x for x in args):
+            shutil.copytree(os.path.join(ROOT, "tools", "tests", "data", "aice-mod"), bigaicemod, dirs_exist_ok=True)
+            script = os.path.join(bigaicemod, "scripts", "iscript.txt")
+            head = ".headerstart\nIsId {0}\nType 1\nInit Large{0}\nDeath [NONE]\n.headerend\n\nLarge{0}:\n"
+            with open(script, encoding="utf-8", newline="") as f:
+                text = f.read()
+            with open(script, "w", encoding="utf-8", newline="") as f:
+                f.write("".join(head.format(n) + "\twait 1\n" * 15000 + "\tend\n\n" for n in (2000, 2001, 2002)) + text + "\n" + head.format(2003) + "\tno_command\n\tend\n")
         brokenmod = os.path.join(a.out, name + "-brokenmod")  # {brokenmod}: the same, with a mission's file that is no text
         if any("{brokenmod}" in x for x in args):
             shutil.copytree(os.path.join(ROOT, "tools", "tests", "data", "settings-mod"), brokenmod, dirs_exist_ok=True)
             os.makedirs(os.path.join(brokenmod, "campaign", "terran", "terran01", "samase"), exist_ok=True)
             with open(os.path.join(brokenmod, "campaign", "terran", "terran01", "samase", "mtl_map.ini"), "wb") as f:
                 f.write("[timers]\r\nstim = 5\r\n".encode("utf-16"))
-        paths = dict(brokenmod=brokenmod, missionmod=missionmod, lightmod=lightmod, fitmod=fitmod, screenmod=screenmod, langmod=langmod, aicemod=aicemod, setmod=setmod, effectmod=effectmod, bigmod=bigmod, listmod=listmod, agents=agents, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
+        paths = dict(brokenmod=brokenmod, missionmod=missionmod, lightmod=lightmod, fitmod=fitmod, screenmod=screenmod, langmod=langmod, aicemod=aicemod, bigaicemod=bigaicemod, setmod=setmod, effectmod=effectmod, bigmod=bigmod, listmod=listmod, agents=agents, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
                      kodir=kodir, wav=wav, shotpcx=shotpcx, musicwav=musicwav, dotpng=dotpng, wirepng=wirepng, komusicwav=komusicwav, kodotpng=kodotpng, release=release, oldsettings=oldsettings, legacyhive=legacyhive, pfdir=pfdir,
                      releaseold=releaseold, symmetrystartsettings=symmetrystartsettings, nosnapsettings=nosnapsettings, sdsettings=sdsettings, keyssettings=keyssettings, simfieldsettings=simfieldsettings, simgassettings=simgassettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s,
                      campaign=campaign, campaignmap=os.path.join(campaign, "source", "Mission 1" + (os.path.splitext(a.map or "")[1] or ".scx")), campaignmissing=campaignmissing, timers=os.path.join(timers, "project.stardraft"), typed=os.path.join(typed, "project.stardraft"), defense=os.path.join(defense, "project.stardraft"), ownorder=os.path.join(ownorder, "project.stardraft"),
