@@ -1135,7 +1135,7 @@ CASES += [
                             "--move", "1070,570", "--wait", "2000"], "data"),
     # Start from Remix (TER-110 to TER-113): Add map... with Crescent Moon; its patterns in a new order.
     ("genpage-remix", ["--size", "1600x1000", "--newpage", "classic", "--click", "130,329", "--wait", "500",
-                       "--click", "949,366", "--pick", "{maps}/BroodWar/(4)Crescent Moon.scx",
+                       "--click", "949,398", "--pick", "{maps}/BroodWar/(4)Crescent Moon.scx",
                        "--wait", "8000"], "data"),
     # Noise with Scenario (TER-105): Symmetry Mirror left and right (the second picture of the row).
     # Two waits: a --wait runs the finished previews' work only at its end.
@@ -1143,23 +1143,23 @@ CASES += [
                         "--click", "1190,672", "--wait", "2000", "--wait", "3000"], "data"),
     # Start from Image (TER-106): Select image... with a screenshot of the program.
     ("genpage-image", ["--size", "1600x1000", "--newpage", "classic", "--click", "130,295",
-                       "--wait", "500", "--click", "918,366", "--pick", "{root}/docs/user/images/0.5.0.3/korean_map.png", "--wait", "5000"], "data"),
+                       "--wait", "500", "--click", "918,398", "--pick", "{root}/docs/user/images/0.5.0.3/korean_map.png", "--wait", "5000"], "data"),
     # The same image, Make as Tiles (TER-107): each tile the tileset's tile nearest in color; then Match Light and saturation.
     ("genpage-image-tiles", ["--size", "1600x1000", "--newpage", "classic", "--click", "130,295",
-                             "--wait", "500", "--click", "918,366", "--pick", "{root}/docs/user/images/0.5.0.3/korean_map.png", "--wait", "2000",
-                             "--click", "1368,612", "--wait", "4000"], "data"),
+                             "--wait", "500", "--click", "918,398", "--pick", "{root}/docs/user/images/0.5.0.3/korean_map.png", "--wait", "2000",
+                             "--click", "1368,644", "--wait", "4000"], "data"),
     ("genpage-image-light", ["--size", "1600x1000", "--newpage", "classic", "--click", "130,295",
-                             "--wait", "500", "--click", "918,366", "--pick", "{root}/docs/user/images/0.5.0.3/korean_map.png", "--wait", "2000",
-                             "--click", "1368,612", "--wait", "1500", "--click", "1368,644", "--wait", "4000"], "data"),
+                             "--wait", "500", "--click", "918,398", "--pick", "{root}/docs/user/images/0.5.0.3/korean_map.png", "--wait", "2000",
+                             "--click", "1368,644", "--wait", "1500", "--click", "1368,676", "--wait", "4000"], "data"),
     # The same image as tiles, then Hue 120 typed (TER-107): other tiles than with Hue 0.
     ("genpage-image-hue", ["--size", "1600x1000", "--newpage", "classic", "--click", "130,295",
-                           "--wait", "500", "--click", "918,366", "--pick", "{root}/docs/user/images/0.5.0.3/korean_map.png", "--wait", "2000",
-                           "--click", "1368,612", "--wait", "3000", "--wait", "300", "--click", "1095,676", "--key", "Ctrl+A", "--type", "120", "--key", "Enter",
+                           "--wait", "500", "--click", "918,398", "--pick", "{root}/docs/user/images/0.5.0.3/korean_map.png", "--wait", "2000",
+                           "--click", "1368,644", "--wait", "3000", "--wait", "300", "--click", "1095,708", "--key", "Ctrl+A", "--type", "120", "--key", "Enter",
                            "--wait", "3000", "--wait", "300"], "data"),
     # The same image, Read as Colors (TER-106), then Colors as Satellite (the third way).
     ("genpage-image-colors", ["--size", "1600x1000", "--newpage", "classic", "--click", "130,295",
-                              "--wait", "500", "--click", "918,366", "--pick", "{root}/docs/user/images/0.5.0.3/korean_map.png", "--wait", "2000",
-                              "--click", "1368,644", "--wait", "1500", "--click", "1270,676", "--wait", "4000"], "data"),
+                              "--wait", "500", "--click", "918,398", "--pick", "{root}/docs/user/images/0.5.0.3/korean_map.png", "--wait", "2000",
+                              "--click", "1368,676", "--wait", "1500", "--click", "1270,708", "--wait", "4000"], "data"),
     # Random settings gives other settings and a new seed, and a preview of them.
     ("genpage-random", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "810,802", "--wait", "5000"], "data"),
     # A Cosmonarchy BW map's page with Noise: the generator's preview with the mod's data.
@@ -6834,7 +6834,9 @@ CASES += [("map-fill-mix", ["--mode", "terrain", "--click", "pal=Rusty Pit", "--
 # View > Display: a pathing or terrain flags view turns off when its item is chosen again (Ctrl+K, P twice; W twice);
 # Turn off all overlays (Ctrl+K, O) hides the pathing, the town areas and the ranges that are on.
 CASES += [("map-overlay-toggles", ["--key", "Ctrl+K", "--key", "P", "--key", "Ctrl+K", "--key", "P", "--key", "Ctrl+K", "--key", "W", "--key", "Ctrl+K", "--key", "W", "--key", "Ctrl+K", "--key", "A",
-                                   "--key", "Ctrl+K", "--key", "T", "--key", "Ctrl+K", "--key", "R", "--key", "Ctrl+K", "--key", "O", "--check", "menus"], "map")]
+                                   "--key", "Ctrl+K", "--key", "T", "--key", "Ctrl+K", "--key", "R", "--key", "Ctrl+K", "--key", "O", "--check", "menus"], "map"),
+          # The Display options card: each row has the name of its command.
+          ("map-overlay-names", ["--size", "1600x1000", "--command", "view.overlays.window", "--check", "overlaynames"], "map")]
 # The map's loading view (--loading: as the open of the map left it): the file, the bar and each step with its time.
 # Find command (Ctrl+P): "connected areas" and Enter turn on View > Display > Pathing > Connected areas; the
 # list of "walk" with Walkable ground on (its check box on, the picture).
@@ -8121,6 +8123,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "mod-ai": lambda o: None if "aiscripts=1 sel=0 problems=0 " in o else "the mod does not have its script", "mod-data-typing": check_mod_typing, "mod-data-add": check_mod_add, "mod-sound-add": lambda o: None if "Priority=9" in o and o.count("Added sound 1144") else "the sound was not added",
           "genpage-random": check_genpage_random, "genpage-remix": check_genpage_remix, "genpage-shapes": check_genpage_shapes, "genpage-image": check_genpage_image, "genpage-image-tiles": check_genpage_image_tiles, "genpage-image-light": check_genpage_image_light, "genpage-image-colors": check_genpage_image_colors, "genpage-image-hue": check_genpage_image_hue,
           "newpage-noise": check_newpage_noise, "newpage-melee-create": check_newpage_made, "newpage-copy": check_newpage_made, "newpage-zoom": check_newpage_zoom, "newpage-zoom-middle": check_newpage_zoom_middle, "newpage-noise-doodads": check_newpage_doodads,
+          "map-overlay-names": lambda o: None if all("overlay: " + n in o for n in ("Grid", "Terrain", "Sight height", "Pathing regions", "Fog of war")) else "a row of the Display options card has no name",
           "newpage-number-wheel": check_newpage_number_wheel, "newpage-bases": check_newpage_bases, "newpage-base-drag": check_newpage_base_drag, "newpage-tall": check_newpage_tall, "newpage-base-size": check_newpage_base_size, "newpage-blank-bases": lambda o: check_newpage_bases(o, True), "newpage-field-handle": check_newpage_field_handle, "newpage-field-zero": check_newpage_field_zero, "cmbw-newpage-noise": check_newpage_cmbw_noise,
           "data-triggers-multi-delete": lambda o: None if "blocks: act.victory act.dotdraw\n" in o.replace("\r", "") else "the two actions chosen were not deleted",
           "typed-local-duplicate": lambda o: None if "act.newvar(Number,count,0) act.newvar(Number,total,0)" in states(o)[-1][1] and "act.setvar(Add,1,count)" in states(o)[-1][1]

@@ -86,7 +86,7 @@ std::vector<kit::MenuItem> fogViewMenu() {
 
 namespace {
 struct OverlayRow {
-    std::wstring label;  // in the program's language
+    std::function<std::wstring()> label;  // in the program's language (asked at each paint: the card is made before the commands)
     std::function<void()> run;
     std::function<bool()> on;
     std::vector<int> colors;  // the overlay colors (OverlayColorId) that it shows: its dots
@@ -113,9 +113,11 @@ std::function<bool()> overlayChecked(const char* id) {
 }
 // A row has the name of its command in the menus, so that the card and the menus cannot differ (Show grid and Show
 // locations are Grid and Locations here: the eye says show).
-std::wstring overlayLabel(const char* id) {
-    const stardraft::Command* c = gCommands.find(id);
-    return c ? shortcutsLabel(widen(c->label)) : std::wstring();
+std::function<std::wstring()> overlayLabel(const char* id) {
+    return [id] {
+        const stardraft::Command* c = gCommands.find(id);
+        return c ? shortcutsLabel(widen(c->label)) : std::wstring();
+    };
 }
 // The ranges row (any kind of View > Display > Unit vision and ranges): off keeps the kinds that were on, and on gives
 // them back (else all), so that a preview leaves the user's own choice as it was.
@@ -126,36 +128,42 @@ std::vector<OverlayGroup> overlayGroups() {
     };
     return {
         // (the grid first, in a group with no heading: its size from the drop-down while it shows)
-        {L"", {OverlayRow{tr(L"Grid"), overlayCommand("view.grid"), overlayChecked("view.grid"), {}, {}, [] { return gridSizeText(); },
+        {L"", {OverlayRow{[] { return std::wstring(tr(L"Grid")); }, overlayCommand("view.grid"), overlayChecked("view.grid"), {}, {}, [] { return gridSizeText(); },
                           [] { return gridSizeMenu(); }}}},
         // (what the map shows: the layers of View > Map content, on by default; VIEW-79)
         {L"Map content",
          {cmd("view.layer.terrain"), cmd("view.layer.doodads"), cmd("view.layer.sprites"),
           cmd("view.layer.units"), OverlayRow{overlayLabel("view.layer.starts"), overlayCommand("view.layer.starts"), overlayChecked("view.layer.starts"), {}, {}, {}, {}, 1},
           OverlayRow{overlayLabel("view.layer.unitWarnings"), overlayCommand("view.layer.unitWarnings"), overlayChecked("view.layer.unitWarnings"), {}, {}, {}, {}, 1},
-          OverlayRow{tr(L"Locations"), overlayCommand("view.locations"), overlayChecked("view.locations")}, cmd("view.layer.notes")}},
+          OverlayRow{[] { return std::wstring(tr(L"Locations")); }, overlayCommand("view.locations"), overlayChecked("view.locations")}, cmd("view.layer.notes")}},
         {L"Ground",
          {cmd("view.flags.walkable", {kOcUnwalkable}), cmd("view.flags.height", {kOcLow, kOcMiddle, kOcHigh}),
           cmd("view.flags.sightHeight", {kOcLow, kOcMiddle, kOcHigh, kOcBlocksView}),
           cmd("view.flags.blocksview", {kOcBlocksView}), cmd("view.flags.cover", {kOcCover})}},
-        {L"Building", {cmd("view.flags.buildable", {kOcBuildable, kOcUnbuildable}), cmd("view.flags.creep", {kOcCreep})}},
+        {L"Buildings", {cmd("view.flags.buildable", {kOcBuildable, kOcUnbuildable}), cmd("view.flags.creep", {kOcCreep})}},
         {L"Movement",
          {cmd("view.pathing.regions", {}, {0x46D25A, 0xF0505A}),  // (pathing_layer.inc: its lines)
           cmd("view.pathing.areas", {}, {0xD08060, 0x60B890, 0x9070D0}),  // (its tints: some of the hues)
           OverlayRow{overlayLabel("view.pathing.problems"), overlayCommand("view.pathing.problems"), overlayChecked("view.pathing.problems"), {}, {0xF0505A, 0xE0A020},
                      [] { return pathingProblemsUnitText(); }, [] { return pathingProblemsMenu(); }},  // (pathing_layer.inc: red High, orange Low)
-          OverlayRow{shortcutsLabel(L"&Unit vision and ranges"), [] { gRangeKinds = gRangeKinds ? (gOverlayRangesKept = gRangeKinds, 0) : (gOverlayRangesKept ? gOverlayRangesKept : kRangeAll);
+          OverlayRow{[] { return std::wstring(shortcutsLabel(L"&Unit vision and ranges")); }, [] { gRangeKinds = gRangeKinds ? (gOverlayRangesKept = gRangeKinds, 0) : (gOverlayRangesKept ? gOverlayRangesKept : kRangeAll);
                                                       shellMenusChanged(), gState.dirty = true; },
                      [] { return gRangeKinds != 0; }, {}, {0xF0D040, 0xF09030, 0xF04040, 0x4080F0, 0x40C060, 0xB060E0}},  // (modes.inc kRangeKinds)
           cmd("view.hitboxes", {kOcHitbox}), cmd("view.psiPower", {}, {0x60D0FF, 0xF04040})}},
         {L"Map",
-         {OverlayRow{tr(L"Town areas"), [] { pathOverlayToggle(ID_VIEW_TOWNS); shellMenusChanged(); }, [] { return gPath.towns; }, {}, {0xFFD040}},
+         {OverlayRow{[] { return std::wstring(tr(L"Town areas")); }, [] { pathOverlayToggle(ID_VIEW_TOWNS); shellMenusChanged(); }, [] { return gPath.towns; }, {}, {0xFFD040}},
           OverlayRow{overlayLabel("view.fog"), overlayCommand("view.fog"), overlayChecked("view.fog"), {}, {0x101010}, [] { return fogViewText(); },
                      [] { return fogViewMenu(); }},  // (core/fog_layer.inc: the player, All players by default)
           cmd("view.resourceDepot", {}, {0xE04030}),
           cmd("view.resourceNode", {}, {0xE0A020})}},
         {L"Tiles", {cmd("view.flags.doodads", {kOcDoodads}), cmd("view.flags.isom", {kOcIsom})}},
     };
+}
+
+// --check overlaynames: the card's rows, each with a name.
+void sdlOverlayNamesCheck() {
+    for (const OverlayGroup& g : overlayGroups())
+        for (const OverlayRow& r : g.rows) std::printf("overlay: %s\n", r.label().empty() ? "no name (WRONG)" : narrow(r.label()).c_str());
 }
 
 class OverlaysPanel final : public draw::View {
@@ -270,7 +278,7 @@ public:
                 if (over) c.roundBox(rr, kRowHot, kRowHot, float(scale(stardraft::kit::kRadius)));
                 // (a preview: the eye shows the overlay as off; a click keeps it on)
                 const bool on = r.on() && !(over && previewing_);
-                const std::wstring& label = r.label;
+                const std::wstring label = r.label();
                 const int lx = pad() + r.indent * scale(16);
                 c.text({lx, y, W - scale(72), y + rowH()}, label, on || over ? kText : kDim, draw::kMiddle | draw::kEllipsis);
                 int dx = lx + c.measure(label) + scale(8);
@@ -347,7 +355,7 @@ bool OverlaysPanel::mouse(const draw::MouseEvent& e) {
         } else if (at >= 0 && size_t(at) < details_.size() && details_[size_t(at)].contains(e.pt) && rows_[size_t(at)]->detailMenu) {
             previewing_ = false;  // (the drop-down of an overlay that is on: its menu; the overlay stays on)
             const draw::Rect d = details_[size_t(at)];
-            sdlPopupMenu(*this, {d.left, d.bottom}, rows_[size_t(at)]->detailMenu(), tr(rows_[size_t(at)]->label));
+            sdlPopupMenu(*this, {d.left, d.bottom}, rows_[size_t(at)]->detailMenu(), rows_[size_t(at)]->label());
         } else if (at >= 0) {
             if (previewing_) previewing_ = false;  // (the preview's overlay stays on)
             else rows_[size_t(at)]->run();         // (an overlay that was on: off)
