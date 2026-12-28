@@ -87,7 +87,7 @@ int main() {
     check(units.size() == 4 && !units.count(119), "each count has a unit of its own, and none that is in use");
     {
         std::set<int> units;
-        savedUnitsUsed(std::string("condition = deaths( 9 , 30 ) >= 1 && deaths(1, 31) >= 1\ndeath = (8, 119)\nconfig_death = 121\ndeath = 7\n"), units);
+        savedUnitsUsed(std::string("condition = deaths( 6 , 30 ) >= 1 && deaths(1, 31) >= 1\ndeath = (7, 119)\nconfig_death = 121\ndeath = 7\n"), units);
         check(units == std::set<int>{30, 119, 121}, "the counts that a text of mtl uses");
     }
     check(!v.add("Research", true, 0, used, {}, err) && !v.add("", true, 0, used, {}, err) && !v.rename(0, "Research", err), "names that are taken or empty");
@@ -124,10 +124,15 @@ int main() {
     t.addAction(makeClassicAction(9)), t.addAction(makeClassicAction(2));
     map.triggers.push_back(t);
     ClassicTriggers file;
-    check(savedExpand(map, v, {0}, false, file, err) && file.triggers.size() == 4, "the map gets one trigger more", err);
+    check(savedExpand(map, v, {1, 7}, false, file, err) && file.triggers.size() == 4, "the map gets one trigger more", err);
     check(file.triggers[0].actionCount() == 3 && file.triggers[0].conditionCount() == 2 && file.triggers[1].actionCount() == 4 && file.triggers[2].conditionCount() == 1 && file.triggers[2].actions[1].type == 4,
           "a wait for the values, a mark for each change, and time to save before the end");
-    check(file.triggers[3].players[0] == 1 && file.triggers[3].actions[1].number == uint32_t('S' | 'V' << 8 | '0' << 16 | '1' << 24), "the start is the last trigger, for the person");
+    check(file.triggers[3].players[1] == 1 && file.triggers[3].players[7] == 1 && !file.triggers[3].players[0] && file.triggers[3].actions[1].number == uint32_t('S' | 'V' << 8 | '0' << 16 | '1' << 24), "the start is the last trigger, for the computer players");
+    {
+        Chk slots;
+        slots.set("OWNR", {6, 5, 0, 3, 7, 0, 0, 5, 5, 0, 0, 7});
+        check(savedComputers(slots) == std::vector<int>{1, 7}, "the computer players start the script");
+    }
     const Bytes bytes = encodeClassicTriggers(file);
     Chk chk;
     chk.set("TRIG", bytes);
@@ -135,11 +140,11 @@ int main() {
     const ClassicTriggers back = savedCollapse(read, v);
     check(back.triggers == map.triggers && savedStarts(read, v) && !savedStarts(back, v), "the editor gets its triggers back");
     ClassicTriggers twice;
-    check(savedExpand(read, v, {0}, false, twice, err) && encodeClassicTriggers(twice) == bytes, "a map that has the parts gets them once");
+    check(savedExpand(read, v, {1, 7}, false, twice, err) && encodeClassicTriggers(twice) == bytes, "a map that has the parts gets them once");
     {
         ClassicTriggers copied = read;  // (into a map with no start: the text of triggers of another map)
         copied.triggers.pop_back();
-        check(savedExpand(copied, v, {0}, false, twice, err) && encodeClassicTriggers(twice) == bytes, "triggers that bring their parts get them once");
+        check(savedExpand(copied, v, {1, 7}, false, twice, err) && encodeClassicTriggers(twice) == bytes, "triggers that bring their parts get them once");
         ClassicTriggers off = read;  // (a Wait and a Victory that are off are the user's, or a template's)
         ClassicTrigger x = trigger();
         ClassicAction wait = makeClassicAction(4), win = makeClassicAction(1);
@@ -171,18 +176,23 @@ int main() {
         check(savedExpand(plain, v, {0}, false, file, err) && file.triggers[0].actionCount() == 1 && savedCollapse(file, v).triggers == plain.triggers, "an action that is off");
         full = trigger();
         ClassicAction other = savedAction(v.values[1], 7, 1);
-        other.player = 9;
+        other.player = 6;
         full.addAction(other);
         const auto clash = savedClashes({map.triggers[0], full}, v);
         check(clash.size() == 1 && clash[0].trigger == 1 && clash[0].value == 1, "a count that a trigger uses for something else");
+        full.actions[0].player = 13;
+        check(savedClashes({full}, v).empty(), "the current player's count in a trigger of player 1 is no clash");
+        full.players[6] = 1;
+        check(savedClashes({full}, v).size() == 1, "the current player's count in a trigger of player 7 is one");
+        full.actions[0].player = 6;
         std::set<int> u;
-        savedUnitsUsed(plain.triggers, u), savedUnitsUsed(std::vector<ClassicTrigger>{full}, u), savedUnitsUsed(std::string("cond = deaths( 9 , 77) >= 1 || deaths(3, 78) > 0"), u);
+        savedUnitsUsed(plain.triggers, u), savedUnitsUsed(std::vector<ClassicTrigger>{full}, u), savedUnitsUsed(std::string("cond = deaths( 6 , 77) >= 1 || deaths(3, 78) > 0"), u);
         check(u.count(v.values[0].unit) && u.count(v.values[1].unit) && u.count(77) && !u.count(78), "the counts that are in use");
         map.triggers.resize(3);
     }
-    check(savedMtlCondition(v, v.values[0], ">=", 3) == "deaths(8, " + std::to_string(v.values[0].unit) + ") >= 3 && deaths(8, " + std::to_string(v.unit) + ") >= 1", "a condition for a unit effect");
+    check(savedMtlCondition(v, v.values[0], ">=", 3) == "deaths(5, " + std::to_string(v.values[0].unit) + ") >= 3 && deaths(5, " + std::to_string(v.unit) + ") >= 1", "a condition for a unit effect");
     {   // The same condition in the editor: only the value, and the part that waits for the values beside each one again.
-        const std::string a = savedMtlTerm(v.values[0], ">=", 3), b = savedMtlTerm(v.values[1], "==", 0), l = "deaths(8, " + std::to_string(v.unit) + ") >= 1";
+        const std::string a = savedMtlTerm(v.values[0], ">=", 3), b = savedMtlTerm(v.values[1], "==", 0), l = "deaths(5, " + std::to_string(v.unit) + ") >= 1";
         const auto both = [&](const std::string& brief, const std::string& full, const std::string& what) {
             check(savedMtlFull(v, brief) == full, what + ": full", savedMtlFull(v, brief));
             check(savedMtlShort(v, full) == brief, what + ": short", savedMtlShort(v, full).value_or("(none)"));
@@ -200,12 +210,12 @@ int main() {
         for (const std::string& t : {a, l + " && " + a, a + " || burrowed", a + "&&" + l}) check(!savedMtlShort(v, t), "a form that somebody wrote stays", t);
         const auto part = mod_plugins::conditionParts(b);
         check(part && savedValueOf(v, *part) == 1, "the value of a condition");
-        const auto more = mod_plugins::conditionParts("deaths(8, " + std::to_string(v.values[0].unit) + ") > 3");
+        const auto more = mod_plugins::conditionParts("deaths(5, " + std::to_string(v.values[0].unit) + ") > 3");
         check(more && savedValueOf(v, *more) < 0, "a comparison that the editor does not write");
-        check(savedMtlValues(v, "; " + a + "\n[upgrade.60.level.0]\nunits = 0\ncondition = deaths( 8 ," + std::to_string(v.values[1].unit) + " ) > 0\n") == std::set<int>{1}, "the values that the settings use, not those of a comment");
-        check(savedMtlValues(v, std::string("[upgrade.60.level.0]\nunits = 0\ncondition = deaths(0x8, 0x") + "0123456789abcdef"[v.values[1].unit / 16] + "0123456789abcdef"[v.values[1].unit % 16] + ") >= 1\n") == std::set<int>{1}, "the values that the settings use with hexadecimal numbers");
+        check(savedMtlValues(v, "; " + a + "\n[upgrade.60.level.0]\nunits = 0\ncondition = deaths( 5 ," + std::to_string(v.values[1].unit) + " ) > 0\n") == std::set<int>{1}, "the values that the settings use, not those of a comment");
+        check(savedMtlValues(v, std::string("[upgrade.60.level.0]\nunits = 0\ncondition = deaths(0x5, 0x") + "0123456789abcdef"[v.values[1].unit / 16] + "0123456789abcdef"[v.values[1].unit % 16] + ") >= 1\n") == std::set<int>{1}, "the values that the settings use with hexadecimal numbers");
         std::set<int> hex;
-        savedUnitsUsed(std::string("condition = deaths(8, 0x79) >= 1 && deaths(0x9, 30) >= 1 && deaths(1, 0x20) >= 1\n"), hex);
+        savedUnitsUsed(std::string("condition = deaths(5, 0x79) >= 1 && deaths(0x6, 30) >= 1 && deaths(1, 0x20) >= 1\n"), hex);
         check(hex == std::set<int>{30, 121}, "death counts of the settings with hexadecimal numbers");
         check(savedMtlValues(v, std::string("[aura]\nsource_condition = burrowed\n")).empty(), "settings with no value");
     }
@@ -239,7 +249,7 @@ int main() {
     }
     {   // aice's animation scripts.
         const std::string u = std::to_string(v.values[0].unit), w = std::to_string(v.unit);
-        const auto counts = iscriptCounts("MarineInit:\n  playfram 0\n  set game.deaths(8, " + u + ") = 5\n  set spritelocal x = game.deaths(9, 0x4d) / 4 # game.deaths(8, 78)\nLoop:\r\n  set game.deaths(player, " + w + ") = 1\n  if game.deaths(3, 79) > 0 goto Loop\n  set game.deaths((x + 1), " + w + ") = game.deaths(10, 80)\n");
+        const auto counts = iscriptCounts("MarineInit:\n  playfram 0\n  set game.deaths(5, " + u + ") = 5\n  set spritelocal x = game.deaths(6, 0x4d) / 4 # game.deaths(5, 78)\nLoop:\r\n  set game.deaths(player, " + w + ") = 1\n  if game.deaths(3, 79) > 0 goto Loop\n  set game.deaths((x + 1), " + w + ") = game.deaths(7, 80)\n");
         std::set<int> units;
         savedUnitsUsed(counts, units);
         check(units == std::set<int>{v.values[0].unit, v.unit, 77, 80}, "the counts that animation scripts use");
@@ -248,7 +258,7 @@ int main() {
     }
     MissionChoices choices;
     check(choices.read(MissionChoices::start("Level:", {"A", "B"}, 214, 6), err) && choices.addEffect(1, savedChoice(v.values[2], 0), err) && savedValueOf(v, choices.choices()[1].effects.back()) == 2 &&
-              MissionChoices::lineOf(choices.choices()[1].effects.back()) == "deaths " + std::to_string(v.values[2].unit) + " 11 = 1",
+              MissionChoices::lineOf(choices.choices()[1].effects.back()) == "deaths " + std::to_string(v.values[2].unit) + " 8 = 1",
           "a choice that sets a value", err);
 
     // The script.
@@ -289,31 +299,31 @@ int main() {
     one.triggers = {map.triggers[0]};
     savedExpand(one, v, {0}, false, first, err);
     Game g = play(first, 100);
-    check(g.deaths[{8, unit(0)}] == 5 && g.deaths[{8, unit(1)}] == 1 && g.deaths[{8, unit(2)}] == 0, "the first start: the values at start, then the trigger adds");
+    check(g.deaths[{5, unit(0)}] == 5 && g.deaths[{5, unit(1)}] == 1 && g.deaths[{5, unit(2)}] == 0, "the first start: the values at start, then the trigger adds");
     check(g.saves == 1 && disk[v.bank].size() == 1 && disk[v.bank][key] == 6, "only the changed value is in the bank");
     g = play(first, 100);
-    check(g.deaths[{8, unit(0)}] == 7 && disk[v.bank][key] == 8, "the next start goes on from there");
-    savedExpand(map, v, {0}, false, second, err);
+    check(g.deaths[{5, unit(0)}] == 7 && disk[v.bank][key] == 8, "the next start goes on from there");
+    savedExpand(map, v, {1, 7}, false, second, err);
     g = play(second, 200);
-    check(g.deaths[{8, unit(0)}] == 9 && g.deaths[{8, unit(2)}] == 7 && disk[v.bank].size() == 2, "a condition reads the value that the first trigger changed");
+    check(g.deaths[{5, unit(0)}] == 9 && g.deaths[{5, unit(2)}] == 7 && disk[v.bank].size() == 2, "a condition reads the value that the first trigger changed");
     disk[v.bank][key] = 1;
     ClassicTriggers none;
     savedExpand(none, v, {0}, true, none, err);
     g = play(none, 100);
-    check(g.deaths[{8, unit(0)}] == 0 && g.deaths[{8, v.unit}] == 1 && g.saves == 0, "a saved 0 is not the value at start");
-    g = play(none, 100, {{{10, unit(0)}, 1000000}, {{10, unit(1)}, 1}});
-    check(g.deaths[{8, unit(0)}] == 999999 && g.deaths[{8, unit(1)}] == 0 && disk[v.bank][key] == 1000000 && disk[v.bank][v.values[1].key] == 1, "a mission choice sets values, 0 too");
+    check(g.deaths[{5, unit(0)}] == 0 && g.deaths[{5, v.unit}] == 1 && g.saves == 0, "a saved 0 is not the value at start");
+    g = play(none, 100, {{{7, unit(0)}, 1000000}, {{7, unit(1)}, 1}});
+    check(g.deaths[{5, unit(0)}] == 999999 && g.deaths[{5, unit(1)}] == 0 && disk[v.bank][key] == 1000000 && disk[v.bank][v.values[1].key] == 1, "a mission choice sets values, 0 too");
     ClassicTriggers over;
     ClassicTrigger more = trigger();
     more.addAction(savedAction(v.values[0], 8, 5000000)), more.addAction(savedAction(v.values[1], 8, 4)), more.addAction(savedAction(v.values[2], 9, 100));
     over.triggers = {more};
     savedExpand(over, v, {0}, false, over, err);
     g = play(over, 100);
-    check(g.deaths[{8, unit(0)}] == 999999 && g.deaths[{8, unit(1)}] == 1 && g.deaths[{8, unit(2)}] == 0, "values stay in their range");
+    check(g.deaths[{5, unit(0)}] == 999999 && g.deaths[{5, unit(1)}] == 1 && g.deaths[{5, unit(2)}] == 0, "values stay in their range");
     for (const uint32_t n : {1u, 2u, 3u, 1023u, 65535u, 524288u, 999998u}) {
         disk[v.bank][key] = n + 1;
         g = play(none, 40);
-        if (g.deaths[{8, unit(0)}] != n) check(false, "a number comes back", std::to_string(n));
+        if (g.deaths[{5, unit(0)}] != n) check(false, "a number comes back", std::to_string(n));
     }
     std::printf("%s\n", bad ? "FAILED" : "all right");
     return bad ? 1 : 0;

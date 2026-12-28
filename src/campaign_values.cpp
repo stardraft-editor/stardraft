@@ -51,8 +51,8 @@ bool isStart(const ClassicTrigger& t, const SavedValues& v) {
     return sameCount(t.conditions[0], SavedValues::kStarted, v.unit, kExactly, 0) && sameCount(t.actions[0], SavedValues::kStarted, v.unit, kSetTo, 1) &&
            t.actions[1].type == kRunScript && t.actions[1].number == fourCC(v.script);
 }
-// The counts of players 9 to 11 are in the player or group.
-bool touches(uint32_t player) { return (player >= SavedValues::kValue && player <= SavedValues::kChosen) || player == kAllPlayers; }
+// The counts of players 6 to 8 can be in the player or group (13 to 21: the current player, foes, allies, neutral players, all players and the forces; 26).
+bool touches(uint32_t player) { return (player >= SavedValues::kValue && player <= SavedValues::kChosen) || (player >= 13 && player <= 21) || player == 26; }
 
 }  // namespace
 
@@ -110,14 +110,14 @@ bool nameFits(const SavedValues& v, const std::string& name, size_t own, std::st
         if (k != own && v.values[k].name == name) return error = "Another saved value has this name", false;
     return true;
 }
-// Units that a mission is least likely to count: the ones that the game does not use, and the doors, traps and start location's neighbors.
-// Then all others from the end.
+// Units that no mission has, or that never die: the ones that the game does not use, then the beacons. Then all others from the end,
+// but not the start location: the choices of a mission count with it (views_mod_rows.inc).
 int freeUnit(const std::set<int>& used) {
-    static const int first[] = {119, 121, 145, 153, 158, 161, 91, 92, 119, 126, 128, 129, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 179, 180, 181, 182, 183, 184, 185, 186, 187};
+    static const int first[] = {119, 121, 145, 153, 158, 161, 91, 92, 179, 180, 181, 182, 183, 184, 185, 186, 187, 194, 195, 196, 197, 198, 199};
     for (const int u : first)
         if (!used.count(u)) return u;
     for (int u = 227; u >= 0; --u)
-        if (!used.count(u)) return u;
+        if (u != 214 && !used.count(u)) return u;
     return -1;
 }
 }  // namespace
@@ -250,7 +250,8 @@ void savedUnitsUsed(const std::vector<ClassicTrigger>& t, std::set<int>& units) 
     }
 }
 void savedUnitsUsed(const std::vector<aiscript::Script>& scripts, std::set<int>& units) {
-    constexpr uint32_t players = 1u << SavedValues::kValue | 1u << SavedValues::kChanged | 1u << SavedValues::kChosen | 1u << kAllPlayers;
+    uint32_t players = 0;
+    for (uint32_t p = 0; p < 32; ++p) players |= uint32_t(touches(p)) << p;
     for (const auto& s : scripts)
         for (const auto& b : s.blocks)
             for (const auto& c : b.commands) {
@@ -262,7 +263,7 @@ void savedUnitsUsed(const std::vector<aiscript::Script>& scripts, std::set<int>&
 void savedUnitsUsed(const MissionChoices& c, std::set<int>& units) {
     for (const MissionChoice& x : c.choices())
         for (const ChoiceEffect& e : x.effects)
-            if (e.kind == ChoiceEffect::Kind::Deaths && std::any_of(e.players.begin(), e.players.end(), [](int p) { return p >= 9 && p <= 11; })) units.insert(e.id);
+            if (e.kind == ChoiceEffect::Kind::Deaths && std::any_of(e.players.begin(), e.players.end(), [](int p) { return touches(uint32_t(p - 1)); })) units.insert(e.id);
 }
 // The number of the settings at `p` ("119", or "0x77"), and `p` behind it.
 static bool numberAt(const std::string& t, size_t& p, int& n) {
@@ -275,7 +276,7 @@ static bool numberAt(const std::string& t, size_t& p, int& n) {
     return true;
 }
 void savedUnitsUsed(const std::string& t, std::set<int>& units) {
-    // ("deaths(8, 119)" of a condition, and the light's "death = (8, 119)" and "config_death = 119", which is of each player)
+    // ("deaths(5, 119)" of a condition, and the light's "death = (5, 119)" and "config_death = 119", which is of each player)
     for (size_t at = t.find("death"); at != std::string::npos; at = t.find("death", at + 1)) {
         size_t p = at + 5;
         const auto blank = [&] {
@@ -297,7 +298,7 @@ void savedUnitsUsed(const std::string& t, std::set<int>& units) {
             if (at >= 7 && t.compare(at - 7, 7, "config_") == 0 && number(unit)) units.insert(unit);
             continue;
         }
-        if (number(player) && p < t.size() && t[p] == ',' && ++p && number(unit) && player >= 8 && player <= 10) units.insert(unit);
+        if (number(player) && p < t.size() && t[p] == ',' && ++p && number(unit) && touches(uint32_t(player))) units.insert(unit);
     }
 }
 
@@ -444,7 +445,7 @@ std::string savedMtlCondition(const SavedValues& v, const SavedValue& s, const s
 std::set<int> savedMtlValues(const SavedValues& v, const std::vector<mod_plugins::SettingLine>& lines) {
     std::set<int> out;
     for (const auto& l : lines) {
-        std::string t;  // (with no spaces: "deaths(8,120)")
+        std::string t;  // (with no spaces: "deaths(5,120)")
         for (const char c : l.value)
             if (!std::isspace(uint8_t(c))) t += c;
         for (size_t at = t.find("deaths("); at != t.npos; at = t.find("deaths(", at + 1)) {
@@ -490,7 +491,7 @@ ClassicTriggers savedCollapse(const ClassicTriggers& in, const SavedValues& v) {
     return v.made() && savedStarts(in, v) ? withoutParts(in, v) : in;
 }
 
-bool savedExpand(const ClassicTriggers& in, const SavedValues& v, const std::vector<int>& humans, bool always, ClassicTriggers& out, std::string& error) {
+bool savedExpand(const ClassicTriggers& in, const SavedValues& v, const std::vector<int>& computers, bool always, ClassicTriggers& out, std::string& error) {
     out = v.made() ? withoutParts(in, v) : in;  // (the triggers of another map or of a text can have the parts already)
     if (!v.made() || v.values.empty()) return true;
     bool sets = false, reads = false;
@@ -534,18 +535,18 @@ bool savedExpand(const ClassicTriggers& in, const SavedValues& v, const std::vec
     ClassicAction run = makeClassicAction(kRunScript);
     run.number = fourCC(v.script);
     start.addAction(run);
-    for (const int p : humans)
+    for (const int p : computers)
         if (p >= 0 && p < 8) start.players[size_t(p)] = 1;
-    if (humans.empty()) start.players[kAllPlayers] = 1;
+    if (computers.empty()) start.players[kAllPlayers] = 1;
     out.triggers.push_back(std::move(start));
     return true;
 }
 
-std::vector<int> savedHumans(const Chk& chk) {
+std::vector<int> savedComputers(const Chk& chk) {
     std::vector<int> out;
     const Bytes b = chk.effective("OWNR");
     for (int p = 0; p < 8 && size_t(p) < b.size(); ++p)
-        if (b[size_t(p)] == 6) out.push_back(p);
+        if (b[size_t(p)] == 5) out.push_back(p);
     return out;
 }
 
@@ -560,6 +561,10 @@ std::vector<SavedClash> savedClashes(const std::vector<ClassicTrigger>& t, const
     if (!v.made()) return out;
     const auto look = [&](int trigger, uint32_t player, int unit, bool value) {
         if (!touches(player) || value) return;
+        if (player == 13) {  // (the current player: only when one of players 6 to 8, or a group, has the trigger)
+            const auto& p = t[size_t(trigger)].players;
+            if (std::none_of(p.begin() + SavedValues::kValue, p.end(), [](auto on) { return on != 0; })) return;
+        }
         const int k = v.byUnit(unit);
         if ((k >= 0 || unit == v.unit) && (out.empty() || out.back().trigger != trigger || out.back().value != k)) out.push_back({trigger, k});
     };

@@ -81,13 +81,18 @@ bool savedModAsks(const fs::path& mod, const stardraft::SavedValues& v) {
 // Something other than a trigger needs the values in this mission: its map must start their script.
 bool savedAlways(const fs::path& mod, const std::string& map, const stardraft::SavedValues& v) { return savedChoiceSets(mod, map, v) || savedMissionAsks(mod, map, v) || savedModAsks(mod, v); }
 // A map's triggers as they must be for the values: 0 they are, 1 `to` (and its strings), -1 `error`.
-int savedTriggersFresh(const ClassicTriggers& now, StringTable& strings, const stardraft::SavedValues& v, const std::vector<int>& humans, bool always, ClassicTriggers& to, std::string& error) {
+int savedTriggersFresh(const ClassicTriggers& now, StringTable& strings, const stardraft::SavedValues& v, const std::vector<int>& computers, bool always, ClassicTriggers& to, std::string& error) {
     const ClassicTriggers rows = classicCollapseBatches(now, strings);
     ClassicTriggers out;
-    if (!stardraft::savedExpand(rows, v, humans, always || stardraft::savedStarts(rows, v), out, error)) return -1;
+    if (!stardraft::savedExpand(rows, v, computers, always || stardraft::savedStarts(rows, v), out, error)) return -1;
     if (out.triggers == rows.triggers) return 0;
     if (!classicCanExpand(out)) return error = "A long trigger needs a switch that no trigger uses.", -1;
     return to = classicExpandBatches(out, strings), 1;
+}
+
+// Why a map with these triggers cannot start the script (empty: it can, or it has none).
+std::string savedNoComputer(const ClassicTriggers& map, const stardraft::SavedValues& v, const std::vector<int>& computers) {
+    return computers.empty() && !v.values.empty() && stardraft::savedStarts(map, v) ? "Saved values need a computer player with a unit on the map" : "";
 }
 
 ClassicTriggers savedMapCollapse(const ClassicTriggers& in) {
@@ -99,9 +104,9 @@ bool savedMapExpand(const ClassicTriggers& in, const Editor& ed, ClassicTriggers
     if (!v) return out = in, true;
     Chk slots;  // (as the save writes them)
     slots.set("OWNR", ed.gameSlots());
-    return stardraft::savedExpand(in, *v, stardraft::savedHumans(slots), stardraft::savedStarts(ed.classicTriggers(), *v) || savedAlways(tabMod(), savedMissionName(ed.path()), *v), out, error);
+    return stardraft::savedExpand(in, *v, stardraft::savedComputers(slots), stardraft::savedStarts(ed.classicTriggers(), *v) || savedAlways(tabMod(), savedMissionName(ed.path()), *v), out, error);
 }
-// Before a mission is saved: the start of the script is for the players that a person plays now, and rows of a text or of another map get their parts.
+// Before a mission is saved: the start of the script is for the computer players of now, and rows of a text or of another map get their parts.
 void savedMapFresh(Editor& ed) {
     const auto* v = mapSavedValues();
     if (!v) return;
@@ -110,7 +115,7 @@ void savedMapFresh(Editor& ed) {
     StringTable strings = ed.strings();
     ClassicTriggers to;
     std::string error;
-    const int r = savedTriggersFresh(ed.classicTriggers(), strings, *v, stardraft::savedHumans(slots), savedAlways(tabMod(), savedMissionName(ed.path()), *v), to, error);
+    const int r = savedTriggersFresh(ed.classicTriggers(), strings, *v, stardraft::savedComputers(slots), savedAlways(tabMod(), savedMissionName(ed.path()), *v), to, error);
     if (r > 0) ed.setClassicTriggers(to, &strings);
     if (r < 0) shellErrorBox(trMessage(error), tr(L"The saved values do not work in this map"));
 }
@@ -152,7 +157,10 @@ std::wstring savedMapProblem() {
     StringTable strings = ed.strings();
     ClassicTriggers to;
     std::string error;
-    return savedTriggersFresh(ed.classicTriggers(), strings, *v, stardraft::savedHumans(slots), savedAlways(tabMod(), savedMissionName(ed.path()), *v), to, error) < 0 ? trMessage(error) : std::wstring();
+    const auto computers = stardraft::savedComputers(slots);
+    const int r = savedTriggersFresh(ed.classicTriggers(), strings, *v, computers, savedAlways(tabMod(), savedMissionName(ed.path()), *v), to, error);
+    if (r >= 0) error = savedNoComputer(r ? to : ed.classicTriggers(), *v, computers);
+    return error.empty() ? std::wstring() : trMessage(error);
 }
 
 // --- The rows -----------------------------------------------------------------------------------------------------------

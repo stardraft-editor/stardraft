@@ -149,7 +149,7 @@ std::vector<stardraft::CampaignMission> modValuesMissions(const stardraft::ModFo
         return {};
     }
 }
-// The death counts of players 9 to 11 that a mission uses: its triggers, its choices and its settings.
+// The death counts of players 6 to 8 that a mission uses: its triggers, its choices and its settings.
 void modMissionCounts(const stardraft::ModFolderFiles& files, const stardraft::CampaignMission& m, std::set<int>& units, bool settings = true) {
     if (m.map.empty()) return;
     const auto read = [&](const std::string& name, Bytes& b) {
@@ -240,7 +240,7 @@ bool modValuesMapStart(const std::string& map, std::string& error) {
         const bool always = savedAlways(mod->folder(), map, v);
         const auto start = [&](const Chk& chk, const Chk& slots) {
             strings = StringTable::read(chk);
-            return savedTriggersFresh(stardraft::readClassicTriggers(chk), strings, v, stardraft::savedHumans(slots), always, to, error);
+            return savedTriggersFresh(stardraft::readClassicTriggers(chk), strings, v, stardraft::savedComputers(slots), always, to, error);
         };
         if (const int open = findOpenMap(files.file(p)); open >= 0 && gDocs[size_t(open)].ed) {
             Editor& ed = *gDocs[size_t(open)].ed;
@@ -288,7 +288,10 @@ std::vector<std::string> modValuesProblems() {
         StringTable strings = StringTable::read(chk);
         ClassicTriggers to;
         const auto now = stardraft::readClassicTriggers(chk);
-        if (const int r = savedTriggersFresh(now, strings, v, stardraft::savedHumans(chk), asks || all, to, error)) out.push_back(m.map + (r < 0 ? ": " + error : ": the saved values do not work until you open the map and save it"));
+        const auto computers = stardraft::savedComputers(chk);
+        const int r = savedTriggersFresh(now, strings, v, computers, asks || all, to, error);
+        if (r >= 0) error = savedNoComputer(r ? to : now, v, computers);
+        if (r || !error.empty()) out.push_back(m.map + ": " + (error.empty() ? "the saved values do not work until you open the map and save it" : error));
         const auto t = stardraft::savedCollapse(now, v);
         for (const auto& c : stardraft::savedClashes(t.triggers, v))
             out.push_back(m.map + ": trigger " + std::to_string(c.trigger + 1) + " uses the death count of " + (c.value < 0 ? "the saved values" : "the saved value " + v.values[size_t(c.value)].name));
