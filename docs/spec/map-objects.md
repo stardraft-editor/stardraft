@@ -124,6 +124,8 @@ except that layers are flattened into the sections.
   The copy is one for all open maps, and a paste in another map skips unit types that map does not have.
 - OBJ-37: After Paste, the copy follows the mouse. A click pastes it, another click pastes again, a drag pastes again
   each time the mouse is a whole copy away. A right click or Esc stops. One press with its drag is one undo step.
+  With Snap units to grid on, the first copied unit with no snap of its own (OBJ-6) goes on the grid lines, and the other
+  units keep their places around it, as in a drag.
 - OBJ-38: A pasted unit goes as it is if it fits (or with "Place anywhere"), else to the nearest valid place with
   correction, else it is not pasted. The unit limit stops a paste. Symmetry pastes the copy at each symmetric place.
 - OBJ-39: While a copy is on the cursor, R and Shift+R turn it a quarter turn, M and Shift+M mirror it, and the player
@@ -494,7 +496,7 @@ Other files of this area:
   `area_measurement_test.cpp`.
 - Snapshot cases (`tools/sdl_snapshots.py`): `map-click-place`, `map-drag-select`, `map-drag-unit`, `map-stack-list`,
   `map-stack-cycle`, `map-inspector-units`, `map-inspector-location`, `map-inspector-doodads`, `map-inspector-edit`, `map-stack-menu`, `map-stack-pipette`, `map-dialog-unitprops`, `map-units-list`,
-  `map-units-list-drag`, `map-units-nogo`, `map-paste-ghost`, `map-paste-ghost-red`, `map-paste-owner`,
+  `map-units-list-drag`, `map-units-nogo`, `map-paste-ghost`, `map-paste-ghost-red`, `map-paste-snap`, `map-paste-owner`,
   `map-building-snap`, `map-building-nosnap`, `map-revealers-place`, `map-revealers-hidden`, `map-doodad-place`,
   `map-doodad-ghost`, `map-sprite-place`, `map-location-make`, `map-location-inverted`, `map-location-multi`,
   `map-locations-paste`, `map-dialog-locprops`, `map-layers-shot`, `map-layers-hidden`,

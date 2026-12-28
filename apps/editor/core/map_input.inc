@@ -6,6 +6,7 @@
 bool objectSprayOn();
 int mapSpriteAt(Editor& ed, int x, int y);
 void snapUnitPoint(float& x, float& y);
+void snapPastePoint(float& x, float& y);
 int applyUnitLimit(Editor& ed);
 bool atUnitLimit(const Editor& ed);
 std::wstring unitLimitText(const Editor& ed);
@@ -357,7 +358,7 @@ void mapMouseDown(AppState& app, int sx, int sy, unsigned mods) {
         // units are not selected, so the next paste does not move them. A drag pastes the copy again along the way,
         // each time the mouse is a whole copy away from the last one (one undo step).
         float pwx = wx, pwy = wy;
-        snapUnitPoint(pwx, pwy);  // Options > Units > Snap units to the grid: the middle of the copy on the grid lines
+        snapPastePoint(pwx, pwy);  // Options > Units > Snap units to grid: the copy's units on the grid lines
         ed.beginStroke();
         applyUnitLimit(ed);
         const int copied = int(ed.pasteUnits(int(pwx), int(pwy)).size());  // (the symmetric copies too)
@@ -866,7 +867,7 @@ void mapMouseMove(AppState& app, int sx, int sy, unsigned mods) {
             x0 = std::min(x0, float(b.left - 4096)), y0 = std::min(y0, float(b.top - 4096)), x1 = std::max(x1, float(b.right - 4096)), y1 = std::max(y1, float(b.bottom - 4096));
         }
         float pwx = wx, pwy = wy;
-        snapUnitPoint(pwx, pwy);
+        snapPastePoint(pwx, pwy);
         if (std::abs(pwx - app.lastPlaceX) >= std::max(32.0f, x1 - x0) || std::abs(pwy - app.lastPlaceY) >= std::max(32.0f, y1 - y0)) {
             applyUnitLimit(*app.ed);
             const PlaceKeys keys(app, *app.ed);

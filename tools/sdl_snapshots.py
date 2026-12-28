@@ -1028,6 +1028,11 @@ CASES += [
     # green; over space: red); a click on ground places it; Undo.
     ("map-paste-ghost", ["--mode", "units", "--drag", "780,110-880,150", "--key", "Ctrl+C", "--key", "Ctrl+V", "--move", "700,650"], "map"),
     ("map-paste-ghost-red", ["--mode", "units", "--drag", "780,110-880,150", "--key", "Ctrl+C", "--key", "Ctrl+V", "--move", "450,450"], "map"),
+    # Two marines, placed off the grid lines, then copied.
+    ("map-paste-snap", ["--mode", "units", "--click", "1386,429", "--click", "790,560:Shift", "--click", "811,571:Shift", "--key", "Esc",
+                        "--drag", "775,545-825,585", "--key", "Ctrl+C", "--key", "Ctrl+V", "--move", "782,540", "--key", "Ctrl+J",
+                        "--key", "1", "--move", "783,541", "--click", "783,541", "--key", "Esc",
+                        "--drag", "755,522-805,554"], "map"),
     ("map-paste-placed", ["--mode", "units", "--drag", "780,110-880,150", "--key", "Ctrl+C", "--key", "Ctrl+V", "--move", "700,650",
                           "--click", "700,650", "--key", "Ctrl+Z"], "map"),
     # Paste: Ctrl+V lets the selection go; 3 gives the copy to Player 3 before it is placed.
@@ -4093,6 +4098,26 @@ def check_paste_ghost(output):
     ])
 
 
+def check_paste_snap(output):
+    """Snap units to grid: the first unit of the copy is on the grid lines, the others keep their places around it."""
+    def places(s):
+        return [tuple(map(int, p.split(","))) for p in s["pasteat"].split(";")]
+
+    def around(s):
+        p = places(s)
+        return [(x - p[0][0], y - p[0][1]) for x, y in p]
+
+    placed = re.search(r"^drag 755,522-805,554:.* 2 selected \(the first at (\d+),(\d+)\)", output, re.M)
+    if not placed or any(int(v) % 32 for v in placed.groups()):
+        return "the first pasted unit is not on the grid lines: " + (", ".join(placed.groups()) if placed else "none")
+    return expect(output, 14, [
+        ("the copy has only one unit", lambda s: len(places(s[7])) > 1),
+        ("the first unit is on the lines without the option: this case shows nothing", lambda s: any(v % 32 for v in places(s[7])[0])),
+        ("the first unit is not on the grid lines", lambda s: not any(v % 32 for v in places(s[10])[0])),
+        ("the units moved relative to each other", lambda s: around(s[7]) == around(s[10])),
+    ])
+
+
 def check_paste_ghost_red(output):
     """The Windows paste_ghost_on_water_red step: over space (no ground) the copy is red."""
     return expect(output, 4, [
@@ -6363,6 +6388,9 @@ CASES += [("typed-form", TIMERS + ["--trig", "0:0", "{typed}"], "map"),
           ("typed-menu", TIMERS + ["--trig", "0:0", "--rclick", "200,110", "{typed}"], "map"),
           # The new name of a local variable's duplicate: the actions below stay with the first one. Without a duplicate they follow.
           ("typed-local-duplicate", TIMERS + ["--trig", "2:0", "--trigsel", "0", "--key", "Ctrl+D", "--click", "534,426", "--key", "Ctrl+A", "--type", "total", "--key", "Enter", "{typededit}"], "map"),
+          # The code pane shows the selected trigger's function, also with a comment over it, and the right one of two with one name.
+          ("typed-code-comment", TIMERS + ["--trig", "2:1", "--trigcode", "{typed}"], "map"),
+          ("typed-code-samename", TIMERS + ["--trig", "2:2:0", "--trigcode", "{typed}"], "map"),
           ("typed-local-rename", TIMERS + ["--trig", "2:0", "--trigsel", "0", "--click", "534,377", "--key", "Ctrl+A", "--type", "total", "--key", "Enter", "{typededit}"], "map")]
 # A unit variable with one unit for each player (TRG-237): its form, its choice, and its names in a block and in the list of units.
 CASES += [("heroes-form", TIMERS + ["--trig", "0:0", "{heroes}"], "map"),
@@ -6388,9 +6416,6 @@ CASES += [("data-triggers-multi-delete", MULTI + ["--click", "1200,377", "--clic
 # map's tab after a project's in Data shows its map.
 CASES += [
     # (game data: without it the New page does not open; a new map needs the game's files)
-          # The code pane shows the selected trigger's function, also with a comment over it, and the right one of two with one name.
-          ("typed-code-comment", TIMERS + ["--trig", "2:1", "--trigcode", "{typed}"], "map"),
-          ("typed-code-samename", TIMERS + ["--trig", "2:2:0", "--trigcode", "{typed}"], "map"),
     ("newpage-noback", ["--newpage", "eud", "--click", "382,218", "--key", "Esc"], "data"),
     ("project-newproject", ["--key", "Ctrl+N", "--click", "663,308", "--click", "1290,264", "--key", "Ctrl+A", "--type", "{newdir}",
                             "--click", "1444,922"], "project"),
@@ -8088,7 +8113,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-terrain-select-added": check_iso_select_outline(16), "map-terrain-select-lasso": check_iso_select_outline(12),
           "map-tiles-select-diamond": check_select_shape("diamond"),
           "map-terrain-rect-quick": check_rect_quick, "map-terrain-rect-quick-scroll": check_rect_quick_scroll,
-          "map-terrain-paste-ghost": check_terrain_paste_ghost, "map-paste-ghost": check_paste_ghost,
+          "map-terrain-paste-ghost": check_terrain_paste_ghost, "map-paste-ghost": check_paste_ghost, "map-paste-snap": check_paste_snap,
           "map-paste-ghost-red": check_paste_ghost_red, "map-paste-placed": check_paste_placed, "map-paste-owner": check_paste_owner,
           "map-player-keys": check_player_keys, "map-terrain-keys": check_terrain_keys, "map-tabs": check_tabs, "map-quick-click": check_quick_click, "map-quick-typing": check_quick_typing, "map-terrain-brush-sizes": check_brush_sizes, "map-terrain-off-map": check_terrain_off_map, "map-terrain-paste-other-map": check_terrain_other_map, "map-units-paste-other-map": check_units_other_map,
           "newpage-create": check_newpage_create, "data-form-edits": check_data_edits, "mod-data-edit": check_mod_edit, "mod-page-edit": check_mod_page,
@@ -8120,6 +8145,8 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "data-triggers-multi-delete": lambda o: None if "blocks: act.victory act.dotdraw\n" in o.replace("\r", "") else "the two actions chosen were not deleted",
           "typed-local-duplicate": lambda o: None if "act.newvar(Number,count,0) act.newvar(Number,total,0)" in states(o)[-1][1] and "act.setvar(Add,1,count)" in states(o)[-1][1]
           and "act.createunit(count," in states(o)[-1][1] else f"the duplicate's new name changed the actions of the first one: {states(o)[-1][1]}",
+          "typed-code-comment": lambda o: None if re.search(r"^trigger code: // [^|]* / Noted \| // The first line \| // and the second \| function [^|]*\|.*\| }$", o, re.M) else "the code pane does not show the function of the trigger with a comment",
+          "typed-code-samename": lambda o: None if re.search(r"^trigger code: // [^|]* / Again / Noted \| function ", o, re.M) else "the code pane does not show the function of the second trigger with that name",
           "typed-local-rename": lambda o: None if "act.setvar(Add,1,total)" in states(o)[-1][1] and "act.createunit(total," in states(o)[-1][1]
           else f"the actions do not follow the new name: {states(o)[-1][1]}",
           "data-triggers-multi-drag": lambda o: None if "blocks: act.victory act.dotdraw act.gamespeed* act.defeat*" in o else "the two actions chosen are not at the end",
@@ -8145,8 +8172,6 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           and 'dynamic: error at 0.0.[].-1: Location "Beacon" not found' in o else "no code block with LangUMS's error on it", "map-classictrig-quickadd": check_classic_quickadd, "map-classictrig-find": check_classic_find, "map-classictrig-searchkey": check_classic_searchkey,
           "map-classictrig-comment": lambda o: None if "0 conditions, 1 actions" in (states(o) or [("", "")])[-1][1] else "no Comment action", "project-variable-help": lambda o: None if 'page trigger-variables, place "' in o else "F1 on a variable opened another page",
           "data-triggers-check-help": lambda o: None if 'page trigger-checks, place "scope"' in o else "F1 did not open Trigger checks at scope",
-          "typed-code-comment": lambda o: None if re.search(r"^trigger code: // [^|]* / Noted \| // The first line \| // and the second \| function [^|]*\|.*\| }$", o, re.M) else "the code pane does not show the function of the trigger with a comment",
-          "typed-code-samename": lambda o: None if re.search(r"^trigger code: // [^|]* / Again / Noted \| function ", o, re.M) else "the code pane does not show the function of the second trigger with that name",
           "data-triggers-quickadd": lambda o: None if "1 actions: act.gamespeed" in o else "no Set the game speed in the actions",
           "map-mapdata-edits": check_mapdata_edits,
           "map-undo-history": check_undo_history, "data-undo-history": check_data_undo_history,
@@ -9672,13 +9697,15 @@ def write_typed_project(folder, map_path, here="spawn"):
         block("act.setvar", var="count", mod="Add", value="1"),
         block("act.showtext", text="Score: {scores[2]}", where="line1", to="all"),
         block("act.createunit", n="count", unit="waveType", where="here", player="owner")]}
+    noted = {"kind": "trigger", "name": "Noted", "conditions": [], "actions": [block("act.setvar", var="waveType", mod="SetTo", value="1")]}
     doc = {"format": "stardraft-triggers", "version": 7, "categories": [
         {"kind": "category", "id": "definitions", "name": "Definitions", "children": [
             variable("waveType", "number", "UnitType", "37"), variable("spawn", "number", "Location", "64"),
             variable("waves", "array", "UnitType", "37", size=4), variable("owner", "number", "Player", "P2"),
             variable("gun", "number", "Dat:weapons", "0"), variable("scores", "array", "", "0", size=8)]},
         {"kind": "category", "id": "map_start", "name": "On map start", "children": []},
-        {"kind": "category", "id": "trigger_cycle", "name": "On every trigger cycle", "children": [trigger]}]}
+        {"kind": "category", "id": "trigger_cycle", "name": "On every trigger cycle", "children": [
+            trigger, {**noted, "comment": "The first line\nand the second"}, {"kind": "folder", "name": "Again", "children": [noted]}]}]}
     with open(os.path.join(folder, "triggers.json"), "w", encoding="utf-8") as f:
         json.dump(doc, f, indent=1)
 
@@ -9697,7 +9724,6 @@ def write_own_project(folder, map_path):
 
     who = {"name": "who", "type": "Player", "default": "P1"}
     reward = {"kind": "trigger", "name": "Reward", "conditions": [block("cond.always")],
-    noted = {"kind": "trigger", "name": "Noted", "conditions": [], "actions": [block("act.setvar", var="waveType", mod="SetTo", value="1")]}
               "params": [who, {"name": "minerals", "type": "Number", "default": "50"}, {"name": "unit", "type": "UnitType", "default": "0"}],
               "actions": [block("act.setresources", mod="Add", n="minerals", res="Ore", player="who"),
                           block("act.createunit", n="1", unit="unit", where="64", player="who")]}
@@ -9709,8 +9735,7 @@ def write_own_project(folder, map_path):
     doc = {"format": "stardraft-triggers", "version": 4, "categories": [
         {"kind": "category", "id": "definitions", "name": "Definitions", "children": [reward, rich]},
         {"kind": "category", "id": "map_start", "name": "On map start", "children": []},
-        {"kind": "category", "id": "trigger_cycle", "name": "On every trigger cycle", "children": [
-            trigger, {**noted, "comment": "The first line\nand the second"}, {"kind": "folder", "name": "Again", "children": [noted]}]}]}
+        {"kind": "category", "id": "trigger_cycle", "name": "On every trigger cycle", "children": [trigger]}]}
     with open(os.path.join(folder, "triggers.json"), "w", encoding="utf-8") as f:
         json.dump(doc, f, indent=1)
 

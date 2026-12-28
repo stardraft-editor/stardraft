@@ -635,7 +635,7 @@ std::vector<PasteGhostUnit> unitPasteGhost(float wx, float wy) {
     std::vector<PasteGhostUnit> out;
     std::vector<Unit> placed = ed.units();
     float pwx = wx, pwy = wy;
-    snapUnitPoint(pwx, pwy);
+    snapPastePoint(pwx, pwy);
     const PlaceKeys keys(app, ed);
     for (const Unit& u : ed.pasteUnits(int(pwx), int(pwy))) {  // (the symmetric copies too)
         out.push_back({u, !ed.placeOk(u, &placed)});

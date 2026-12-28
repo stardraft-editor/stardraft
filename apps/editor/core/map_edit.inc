@@ -153,6 +153,22 @@ void snapUnitPoint(float& x, float& y, bool on) {
     y = inside(y, gDock.gridH, gDock.gridY, appState().ed->height() * 32);
 }
 void snapUnitPoint(float& x, float& y) { snapUnitPoint(x, y, placeUnitsSnap(appState())); }
+// The point (x, y) where a copy of units is pasted. Snap units to grid: moved so that the first unit with no snap of its
+// own is on the grid lines and the others keep their places around it, as a drag does it (dragMoveDelta). The copy's
+// middle is an average: on a line itself, it put every unit of a group some pixels off the lines.
+void snapPastePoint(float& x, float& y) {
+    const AppState& app = appState();
+    if (!placeUnitsSnap(app) || !app.ed) return;
+    for (const Unit& u : app.ed->clipboard()) {  // (x and y: signed, from the copy's middle)
+        if (app.snapBuildings && u.type < app.ed->unitTypes().size() && app.ed->unitTypes()[u.type].is(UnitFlag::Building)) continue;
+        const float ox = float(int16_t(u.x)), oy = float(int16_t(u.y));
+        x += ox, y += oy;
+        snapUnitPoint(x, y);
+        x -= ox, y -= oy;
+        return;
+    }
+    snapUnitPoint(x, y);
+}
 
 // Options > Sprites > Snap to the grid: where a sprite goes for a point on the map, and how far a drag of the selected
 // sprites goes (the first one ends on the lines, the others keep their places around it). Ctrl held while a sprite is

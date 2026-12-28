@@ -230,7 +230,8 @@ std::string shotMapState() {
         int red = 0;
         const auto ghost = unitPasteGhost(wx, wy);
         for (const PasteGhostUnit& g : ghost) red += g.red;
-        s += "units:" + std::to_string(ghost.size()) + ":" + std::to_string(red) + "red";
+        s += "units:" + std::to_string(ghost.size()) + ":" + std::to_string(red) + "red pasteat=";
+        for (size_t i = 0; i < ghost.size(); ++i) s += (i ? ";" : "") + std::to_string(ghost[i].unit.x) + "," + std::to_string(ghost[i].unit.y);
     } else if (app.terrainPasting) s += "terrain";
     else if (app.pastingItems) s += "items";
     else s += "none";
