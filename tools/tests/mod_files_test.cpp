@@ -45,12 +45,42 @@ static void folder(const fs::path& dir) {
     check(m.write("unit\\terran\\marine.grp", bytes("two"), err) && filesIn(dir / "Unit") == 1, "a new file in the place of the old, spelled as it was", err);
     check(m.write("unit\\terran\\marine.grp", bytes("two"), err) && filesIn(dir / ".stardraft") == 1, "the same bytes: no version more");
     check(m.restore("unit\\terran\\marine.grp", err) && m.read("unit\\terran\\marine.grp", b, mod, err) && b == bytes("one"), "the version before", err);
-    check(m.restore("unit\\terran\\marine.grp", err) && m.read("unit\\terran\\marine.grp", b, mod, err) && b == bytes("two") && filesIn(dir / ".stardraft") == 1, "and back", err);
-    check(m.reset("unit\\terran\\marine.grp", err) && !m.has("unit\\terran\\marine.grp") && filesIn(dir / ".stardraft") == 2, "reset: out of the mod, and kept", err);
+    check(m.restore("unit\\terran\\marine.grp", err) && m.read("unit\\terran\\marine.grp", b, mod, err) && b == bytes("two") && filesIn(dir / ".stardraft") == 2, "and back", err);
+    check(m.reset("unit\\terran\\marine.grp", err) && !m.has("unit\\terran\\marine.grp") && filesIn(dir / ".stardraft") == 3, "reset: out of the mod, and kept", err);
     check(m.restore("unit\\terran\\marine.grp", err) && m.read("unit\\terran\\marine.grp", b, mod, err) && b == bytes("two"), "back after reset", err);
     check(m.write("rez\\new.txt", bytes("a"), err) && fs::exists(dir / "rez" / "new.txt"), "a new folder", err);
     for (const char* n : {"..\\out.txt", "a\\..\\..\\out.txt", ".stardraft\\maps.json", "C:\\out.txt", "", "a\\\\b"}) check(!m.write(n, bytes("a"), err), std::string("refused: ") + n);
     // Two names of which one starts as the other: each has its own versions.
+    // Many changes: the first version and the last ones stay, and one of each day before.
+    {
+        const std::string n = "arr\\many.txt";
+        const fs::path olds = dir / ".stardraft" / "old" / "files" / "arr";
+        const auto all = [&] {
+            std::string s;
+            for (int k = 1; k < 200; ++k)
+                if (std::ifstream in(olds / ("many.txt." + std::to_string(k)), std::ios::binary); in) s += " " + std::to_string(k) + ":" + std::string(std::istreambuf_iterator<char>(in), {});
+            return s;
+        };
+        bool ok = m.write(n, bytes("0"), err);
+        for (int k = 1; k <= 30; ++k) ok = ok && m.write(n, bytes(std::to_string(k)), err);
+        check(ok && all() == " 1:0 26:25 27:26 28:27 29:28 30:29" , "thirty changes", err + all());
+        for (int k = 31; k <= 60; ++k) {  // (one a day)
+            ok = ok && m.write(n, bytes(std::to_string(k)), err);
+            std::error_code ec;
+            fs::last_write_time(olds / ("many.txt." + std::to_string(k)), fs::file_time_type::clock::now() - std::chrono::hours(24 * (100 - k)), ec);
+        }
+        check(ok && all() == " 1:0 47:46 48:47 49:48 50:49 51:50 52:51 53:52 54:53 55:54 56:55 57:56 58:57 59:58 60:59", "a change on each day", err + all());
+        check(m.restore(n, err) && m.read(n, b, mod, err) && b == bytes("59") && m.restore(n, err) && m.read(n, b, mod, err) && b == bytes("60"), "Previous version is the last one", err);
+        // Previous version of the first change: that version still never goes.
+        const std::string one = "arr\\one.txt";
+        ok = m.write(one, bytes("theirs"), err) && m.write(one, bytes("a"), err) && m.restore(one, err) && m.read(one, b, mod, err) && b == bytes("theirs");
+        ok = ok && m.restore(one, err) && m.read(one, b, mod, err) && b == bytes("a") && m.restore(one, err);
+        for (int k = 0; k < 20; ++k) ok = ok && m.write(one, bytes(std::to_string(k)), err);
+        std::ifstream in(olds / "one.txt.1", std::ios::binary);
+        check(ok && std::string(std::istreambuf_iterator<char>(in), {}) == "theirs", "the version before the first change stays", err);
+        ok = m.change({{one, bytes("x")}, {n, {}}}, err);
+        check(ok && !m.has(n) && m.restore(n, err) && m.read(n, b, mod, err) && b == bytes("60") && m.reset(n, err) && m.reset(one, err), "several files", err);
+    }
     check(m.write("rez\\new.txt.bak", bytes("1"), err) && m.write("rez\\new.txt.bak", bytes("2"), err) && !m.hasOld("rez\\new.txt") && m.hasOld("rez\\new.txt.bak"), "versions of the name alone");
 }
 

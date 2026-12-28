@@ -2,11 +2,13 @@
 
 #include <algorithm>
 #include <cctype>
+#include <chrono>
 #include <cstdio>
 #include <cstring>
 #include <fstream>
 #include <iterator>
 #include <map>
+#include <set>
 
 #include "byteio.h"
 #include "mod_disk.h"
@@ -133,8 +135,8 @@ std::vector<std::string> ModFolderFiles::strings(const std::string& name) const 
     return read(name, b, mod, error) ? parseTbl(b).strings : std::vector<std::string>();
 }
 
-// .stardraft\old\files\<name>.N: `last` gets the highest N (0: none); the path is that one's.
-fs::path ModFolderFiles::oldFile(const std::string& name, int& last) const {
+// .stardraft\old\files\<name>.N: `last` gets the highest N (0: none); the path is that one's. `all`: each N, the lowest first.
+fs::path ModFolderFiles::oldFile(const std::string& name, int& last, std::vector<int>* all) const {
     fs::path folder = folder_ / ".stardraft" / "old" / "files";
     const std::vector<std::string> parts = partsOf(lowerName(name));
     last = 0;
@@ -145,10 +147,30 @@ fs::path ModFolderFiles::oldFile(const std::string& name, int& last) const {
     for (fs::directory_iterator it(folder, ec), end; !ec && it != end; it.increment(ec)) {
         const std::string n = lowerName(utf8(it->path().filename()));
         if (n.rfind(start, 0) == 0 && n.size() > start.size() && n.size() < start.size() + 9 && std::all_of(n.begin() + long(start.size()), n.end(), [](unsigned char c) { return std::isdigit(c); }))
-            last = std::max(last, std::atoi(n.c_str() + start.size()));
+            if (const int k = std::atoi(n.c_str() + start.size()); k > 0) {
+                last = std::max(last, k);
+                if (all) all->push_back(k);
+            }
     }
+    if (all) std::sort(all->begin(), all->end());
     const std::string own = start + std::to_string(last);
     return folder / fs::path(std::u8string(own.begin(), own.end()));
+}
+
+// The versions that stay (SCR-351): the first, which is the mod's from before StarDraft changed it, the last ones, and before these the last one of a day.
+void ModFolderFiles::thinOld(const std::string& name) const {
+    constexpr size_t kLast = 4, kDays = 10;
+    int last = 0;
+    std::vector<int> all;
+    fs::path old = oldFile(name, last, &all);
+    std::set<long long> days;
+    for (size_t k = all.size() > kLast ? all.size() - kLast : 0; k-- > 1;) {
+        old.replace_extension("." + std::to_string(all[k]));
+        std::error_code ec;
+        const auto when = fs::last_write_time(old, ec);
+        const long long day = ec ? 0 : std::chrono::duration_cast<std::chrono::hours>(when.time_since_epoch()).count() / 24;
+        if (days.size() >= kDays || !days.insert(day).second) fs::remove(old, ec);
+    }
 }
 
 bool ModFolderFiles::write(const std::string& name, const Bytes& bytes, std::string& error, bool keepOld) const {
@@ -161,6 +183,9 @@ bool ModFolderFiles::write(const std::string& name, const Bytes& bytes, std::str
         int last = 0;
         fs::path old = keepOld ? oldFile(name, last) : fs::path();
         if (keepOld && !writeDisk(old.replace_extension("." + std::to_string(last + 1)), was, error)) return false;
+        if (!writeDisk(to, bytes, error)) return false;
+        if (keepOld) thinOld(name);
+        return true;
     }
     return writeDisk(to, bytes, error);
 }
@@ -174,7 +199,9 @@ bool ModFolderFiles::reset(const std::string& name, std::string& error, bool kee
     if (keepOld && (!readDisk(own, was, error) || !writeDisk(old.replace_extension("." + std::to_string(last + 1)), was, error))) return false;
     std::error_code ec;
     fs::remove(own, ec);
-    return !ec || (error = "cannot remove " + utf8(own) + " (" + ec.message() + ")", false);
+    if (ec) return error = "cannot remove " + utf8(own) + " (" + ec.message() + ")", false;
+    if (keepOld) thinOld(name);
+    return true;
 }
 
 bool ModFolderFiles::change(const std::vector<std::pair<std::string, Bytes>>& files, std::string& error) const {
@@ -200,7 +227,9 @@ bool ModFolderFiles::change(const std::vector<std::pair<std::string, Bytes>>& fi
         } else if (bytes.empty()) continue;
         all.emplace_back(to, bytes);
     }
-    return moddisk::writeAll(all, error) || failed();
+    if (!moddisk::writeAll(all, error)) return failed();
+    for (const auto& [name, bytes] : files) thinOld(name);
+    return true;
 }
 
 bool ModFolderFiles::hasOld(const std::string& name) const {
@@ -211,7 +240,9 @@ bool ModFolderFiles::hasOld(const std::string& name) const {
 
 bool ModFolderFiles::restore(const std::string& name, std::string& error) const {
     int last = 0;
-    const fs::path old = oldFile(name, last), own = file(name);
+    std::vector<int> all;
+    fs::path old = oldFile(name, last, &all);
+    const fs::path own = file(name);
     if (!last) return error = "there is no version before this one", false;
     Bytes was, now;
     if (!readDisk(old, was, error)) return false;
@@ -224,6 +255,8 @@ bool ModFolderFiles::restore(const std::string& name, std::string& error) const 
     if (had && !writeDisk(next, now, error)) return false;
     if (!writeDisk(own, was, error)) return fs::remove(next, ec), false;
     if (!had) return fs::remove(old, ec), true;
+    // (the first version stays where it is, so that it is never one of those that go: the file of now comes after it)
+    if (all.size() == 1) old.replace_extension("." + std::to_string(last + 1));
     fs::rename(next, old, ec);
     return !ec || (error = "cannot write " + utf8(old), false);
 }
