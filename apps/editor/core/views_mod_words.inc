@@ -187,6 +187,7 @@ struct Shown {
             return std::strtoll(hex ? d.c_str() + 2 : d.c_str(), nullptr, hex ? 16 : 10) * (s.starts_with('-') ? -1 : 1);
         }
         const auto v = decimal(t);
+        if (never && v && *v < 0) return -1;
         return v && std::abs(*v * each) < 1e15 ? std::optional<long long>(never ? std::max(0LL, std::llround(*v * each) - plus) : std::llround(*v * each) - plus) : std::nullopt;  // (never: only its word)
     }
 };

@@ -5,6 +5,7 @@
 #include <cctype>
 #include <cstdio>
 #include <random>
+#include <utility>
 
 #include "json.h"
 
@@ -263,6 +264,16 @@ void savedUnitsUsed(const MissionChoices& c, std::set<int>& units) {
         for (const ChoiceEffect& e : x.effects)
             if (e.kind == ChoiceEffect::Kind::Deaths && std::any_of(e.players.begin(), e.players.end(), [](int p) { return p >= 9 && p <= 11; })) units.insert(e.id);
 }
+// The number of the settings at `p` ("119", or "0x77"), and `p` behind it.
+static bool numberAt(const std::string& t, size_t& p, int& n) {
+    const bool hex = t.compare(p, 2, "0x") == 0;
+    size_t k = hex ? p + 2 : p;
+    const size_t from = k;
+    while (k < t.size() && k - from < 6 && (hex ? std::isxdigit(uint8_t(t[k])) : std::isdigit(uint8_t(t[k])))) ++k;
+    if (k == from) return false;
+    n = int(std::strtol(t.substr(from, k - from).c_str(), nullptr, hex ? 16 : 10)), p = k;
+    return true;
+}
 void savedUnitsUsed(const std::string& t, std::set<int>& units) {
     // ("deaths(8, 119)" of a condition, and the light's "death = (8, 119)" and "config_death = 119", which is of each player)
     for (size_t at = t.find("death"); at != std::string::npos; at = t.find("death", at + 1)) {
@@ -277,10 +288,9 @@ void savedUnitsUsed(const std::string& t, std::set<int>& units) {
         if (open) ++p;
         const auto number = [&](int& n) {
             while (p < t.size() && (t[p] == ' ' || t[p] == '\t')) ++p;
-            const size_t from = p;
-            for (n = 0; p < t.size() && std::isdigit(uint8_t(t[p])) && p - from < 6; ++p) n = n * 10 + (t[p] - '0');
+            if (!numberAt(t, p, n)) return false;
             while (p < t.size() && (t[p] == ' ' || t[p] == '\t')) ++p;
-            return p > from;
+            return true;
         };
         int player = 0, unit = 0;
         if (!open) {
@@ -289,6 +299,54 @@ void savedUnitsUsed(const std::string& t, std::set<int>& units) {
         }
         if (number(player) && p < t.size() && t[p] == ',' && ++p && number(unit) && player >= 8 && player <= 10) units.insert(unit);
     }
+}
+
+std::vector<IscriptCount> iscriptCounts(const std::string& text) {
+    std::vector<IscriptCount> out;
+    std::string script;
+    int number = 0;
+    const auto trimmed = [](std::string s) {
+        while (!s.empty() && std::isspace(uint8_t(s.back()))) s.pop_back();
+        size_t k = 0;
+        while (k < s.size() && std::isspace(uint8_t(s[k]))) ++k;
+        return s.substr(k);
+    };
+    const auto value = [](const std::string& s) {  // (-1: no number)
+        const bool hex = s.starts_with("0x");
+        const std::string d = hex ? s.substr(2) : s;
+        return d.empty() || d.size() > 6 || d.find_first_not_of(hex ? "0123456789abcdefABCDEF" : "0123456789") != d.npos ? -1 : int(std::strtol(d.c_str(), nullptr, hex ? 16 : 10));
+    };
+    for (size_t from = 0; from < text.size();) {
+        const size_t end = std::min(text.find('\n', from), text.size());
+        std::string l = text.substr(from, end - from);
+        from = end + 1, ++number;
+        l = trimmed(l.substr(0, l.find('#')));
+        if (l.size() > 1 && l.back() == ':' && std::all_of(l.begin(), l.end() - 1, [](unsigned char c) { return std::isalnum(c) || c == '_'; })) script = l.substr(0, l.size() - 1);
+        const bool set = l.starts_with("set ") || l.starts_with("set\t"), flag = l.starts_with("set_flag") || l.starts_with("clear_flag");
+        bool first = true;
+        for (size_t at = l.find("deaths"); at != l.npos; at = l.find("deaths", at + 1)) {
+            size_t p = at + 6;
+            while (p < l.size() && std::isspace(uint8_t(l[p]))) ++p;
+            if (p >= l.size() || l[p] != '(' || (at && (std::isalnum(uint8_t(l[at - 1])) || l[at - 1] == '_'))) continue;
+            size_t comma = 0, close = p + 1;
+            for (int depth = 1; close < l.size(); ++close) {
+                if (l[close] == '(') ++depth;
+                if (l[close] == ',' && depth == 1) comma = close;
+                if (l[close] == ')' && !--depth) break;
+            }
+            if (!comma) continue;
+            const std::string who = trimmed(l.substr(p + 1, comma - p - 1));
+            const int unit = value(trimmed(l.substr(comma + 1, close - comma - 1)));
+            const bool sets = std::exchange(first, false) && (flag || (set && l.find('=') > at));
+            if (unit >= 0) out.push_back({script, number, value(who), unit, sets});
+        }
+    }
+    return out;
+}
+static bool ofValues(const IscriptCount& c) { return c.player < 0 || touches(uint32_t(c.player)); }
+void savedUnitsUsed(const std::vector<IscriptCount>& counts, std::set<int>& units) {
+    for (const IscriptCount& c : counts)
+        if (ofValues(c)) units.insert(c.unit);
 }
 
 // --- The rows ---------------------------------------------------------------------------------------------------------
@@ -312,9 +370,96 @@ ChoiceEffect savedChoice(const SavedValue& v, uint32_t number) {
     e.kind = ChoiceEffect::Kind::Deaths, e.id = v.unit, e.players = {int(SavedValues::kChosen) + 1}, e.value = int(std::min(number, v.onOff ? 1u : SavedValues::kMost - 1)) + 1;
     return e;
 }
-std::string savedMtlCondition(const SavedValues& v, const SavedValue& s, const std::string& comparison, uint32_t number) {
-    return "deaths(" + std::to_string(SavedValues::kValue) + ", " + std::to_string(s.unit) + ") " + comparison + " " + std::to_string(number) + " && deaths(" +
-           std::to_string(SavedValues::kLoaded) + ", " + std::to_string(v.unit) + ") >= 1";
+
+// --- mtl's settings ---------------------------------------------------------------------------------------------------
+
+using mod_plugins::ExprPart;
+static bool countOf(const ExprPart& p, uint32_t player, int& unit) {
+    if (p.kind != ExprPart::Kind::Word || p.word != "deaths" || p.parts.size() != 2 || p.parts[0].kind != ExprPart::Kind::Number || p.parts[1].kind != ExprPart::Kind::Number) return false;
+    return unit = int(p.parts[1].number), p.parts[0].number == player;
+}
+static std::string loadedTerm(const SavedValues& v) { return "deaths(" + std::to_string(SavedValues::kLoaded) + ", " + std::to_string(v.unit) + ") >= 1"; }
+static bool isLoaded(const SavedValues& v, const ExprPart& p) {
+    int unit = 0;
+    return p.kind == ExprPart::Kind::Compare && !p.negated && p.word == ">=" && countOf(p.parts[0], SavedValues::kLoaded, unit) && unit == v.unit && p.parts[1].kind == ExprPart::Kind::Number && p.parts[1].number == 1;
+}
+// What gets the second part: a comparison with a value, and a "not ( )" with one in it as a whole (inside, it would be true before the values are loaded).
+static bool waits(const SavedValues& v, const ExprPart& p) {
+    if (p.kind != ExprPart::Kind::Group) return savedValueOf(v, p) >= 0;
+    const auto has = [&](const auto& self, const ExprPart& g) -> bool {
+        return std::any_of(g.parts.begin(), g.parts.end(), [&](const ExprPart& x) { return x.kind == ExprPart::Kind::Group ? self(self, x) : savedValueOf(v, x) >= 0; });
+    };
+    return p.negated && has(has, p);
+}
+struct TextEdit {
+    size_t from = 0, to = 0;
+    std::string text;
+};
+static std::string withEdits(std::string text, const std::vector<TextEdit>& edits) {  // (in the order of the text)
+    for (size_t k = edits.size(); k-- > 0;) text.replace(edits[k].from, edits[k].to - edits[k].from, edits[k].text);
+    return text;
+}
+
+int savedValueOf(const SavedValues& v, const ExprPart& p) {
+    int unit = 0;
+    if (p.kind != ExprPart::Kind::Compare || (p.word != ">=" && p.word != "<=" && p.word != "==") || !countOf(p.parts[0], SavedValues::kValue, unit)) return -1;
+    return p.parts[1].kind == ExprPart::Kind::Number && p.parts[1].number >= 0 ? v.byUnit(unit) : -1;
+}
+std::string savedMtlTerm(const SavedValue& s, const std::string& comparison, uint32_t number) {
+    return "deaths(" + std::to_string(SavedValues::kValue) + ", " + std::to_string(s.unit) + ") " + comparison + " " + std::to_string(number);
+}
+std::string savedMtlFull(const SavedValues& v, const std::string& text) {
+    const auto root = mod_plugins::conditionParts(text);
+    if (!root) return text;
+    std::vector<TextEdit> edits;
+    const std::string loaded = " && " + loadedTerm(v);
+    const auto walk = [&](const auto& self, const ExprPart& p, bool either) -> void {  // (`either`: beside an "or" it needs brackets)
+        if (waits(v, p)) {
+            if (either) edits.push_back({p.from, p.from, "("});
+            edits.push_back({p.to, p.to, loaded + (either ? ")" : "")});
+        } else if (p.kind == ExprPart::Kind::Group) {
+            for (const ExprPart& x : p.parts) self(self, x, p.word == "||");
+        }
+    };
+    walk(walk, *root, false);
+    return withEdits(text, edits);
+}
+std::optional<std::string> savedMtlShort(const SavedValues& v, const std::string& text) {
+    const auto root = mod_plugins::conditionParts(text);
+    if (!root) return text;
+    std::vector<TextEdit> edits;
+    const auto walk = [&](const auto& self, const ExprPart& p, bool either) -> void {
+        if (p.kind != ExprPart::Kind::Group || waits(v, p)) return;
+        const auto pair = [&](size_t k) { return p.word == "&&" && k + 1 < p.parts.size() && waits(v, p.parts[k]) && isLoaded(v, p.parts[k + 1]); };
+        if (either && p.parts.size() == 2 && pair(0)) return edits.push_back({p.from, p.to, p.parts[0].of(text)});
+        for (size_t k = 0; k < p.parts.size(); ++k)
+            if (pair(k)) edits.push_back({p.parts[k].to, p.parts[k + 1].to, ""}), ++k;
+            else self(self, p.parts[k], p.word == "||");
+    };
+    walk(walk, *root, false);
+    std::string out = withEdits(text, edits);
+    return savedMtlFull(v, out) == text ? std::optional(std::move(out)) : std::nullopt;
+}
+std::string savedMtlCondition(const SavedValues& v, const SavedValue& s, const std::string& comparison, uint32_t number) { return savedMtlFull(v, savedMtlTerm(s, comparison, number)); }
+std::set<int> savedMtlValues(const SavedValues& v, const std::vector<mod_plugins::SettingLine>& lines) {
+    std::set<int> out;
+    for (const auto& l : lines) {
+        std::string t;  // (with no spaces: "deaths(8,120)")
+        for (const char c : l.value)
+            if (!std::isspace(uint8_t(c))) t += c;
+        for (size_t at = t.find("deaths("); at != t.npos; at = t.find("deaths(", at + 1)) {
+            size_t p = at + 7;
+            int player = 0, unit = 0;
+            if (numberAt(t, p, player) && player == SavedValues::kValue && p < t.size() && t[p] == ',' && numberAt(t, ++p, unit) && p < t.size() && t[p] == ')')
+                if (const int k = v.byUnit(unit); k >= 0) out.insert(k);
+        }
+    }
+    return out;
+}
+std::set<int> savedMtlValues(const SavedValues& v, const std::string& settings) {
+    std::set<int> out;
+    for (const auto& s : mod_plugins::sections(settings)) out.merge(savedMtlValues(v, s.lines));
+    return out;
 }
 
 // --- A map's triggers -------------------------------------------------------------------------------------------------
@@ -323,8 +468,7 @@ bool savedStarts(const ClassicTriggers& map, const SavedValues& v) {
     return std::any_of(map.triggers.begin(), map.triggers.end(), [&](const ClassicTrigger& t) { return isStart(t, v); });
 }
 
-// (`waits`: also the time to save. In a map that does not start the script such a Wait is the user's own.)
-static ClassicTriggers withoutParts(const ClassicTriggers& in, const SavedValues& v, bool waits) {
+static ClassicTriggers withoutParts(const ClassicTriggers& in, const SavedValues& v) {
     ClassicTriggers out;
     out.tail = in.tail;
     for (ClassicTrigger t : in.triggers) {
@@ -335,7 +479,7 @@ static ClassicTriggers withoutParts(const ClassicTriggers& in, const SavedValues
             const ClassicAction& a = t.actions[size_t(k)];
             const int value = k ? savedValueOf(v, t.actions[size_t(k) - 1]) : -1;
             const bool mark = value >= 0 && sameCount(a, SavedValues::kChanged, v.values[size_t(value)].unit, kSetTo, 1);
-            const bool time = waits && a.type == kWait && isOn(a) && a.time == SavedValues::kSaveTime && k + 1 < t.actionCount() && ends(t.actions[size_t(k) + 1].type) && isOn(t.actions[size_t(k) + 1]);
+            const bool time = a.type == kWait && a.number == SavedValues::kSaveMark && a.time == SavedValues::kSaveTime;
             if (mark || time) t.removeAction(k);
         }
         out.triggers.push_back(std::move(t));
@@ -343,11 +487,11 @@ static ClassicTriggers withoutParts(const ClassicTriggers& in, const SavedValues
     return out;
 }
 ClassicTriggers savedCollapse(const ClassicTriggers& in, const SavedValues& v) {
-    return v.made() && savedStarts(in, v) ? withoutParts(in, v, true) : in;
+    return v.made() && savedStarts(in, v) ? withoutParts(in, v) : in;
 }
 
 bool savedExpand(const ClassicTriggers& in, const SavedValues& v, const std::vector<int>& humans, bool always, ClassicTriggers& out, std::string& error) {
-    out = v.made() ? withoutParts(in, v, savedStarts(in, v)) : in;  // (the triggers of another map or of a text can have the parts already)
+    out = v.made() ? withoutParts(in, v) : in;  // (the triggers of another map or of a text can have the parts already)
     if (!v.made() || v.values.empty()) return true;
     bool sets = false, reads = false;
     for (const ClassicTrigger& t : out.triggers) {
@@ -364,7 +508,7 @@ bool savedExpand(const ClassicTriggers& in, const SavedValues& v, const std::vec
             const ClassicAction& a = t.actions[size_t(k)];
             if (sets && isOn(a) && ends(a.type) && !(!rows.empty() && rows.back().type == kWait && isOn(rows.back()) && rows.back().time >= SavedValues::kSaveTime)) {
                 ClassicAction wait = makeClassicAction(kWait);
-                wait.time = SavedValues::kSaveTime, wait.depth = a.depth;
+                wait.time = SavedValues::kSaveTime, wait.number = SavedValues::kSaveMark, wait.depth = a.depth;
                 rows.push_back(wait);
             }
             rows.push_back(a);
@@ -376,8 +520,8 @@ bool savedExpand(const ClassicTriggers& in, const SavedValues& v, const std::vec
             mark.depth = a.depth;
             rows.push_back(mark);
         }
-        const bool blocks = std::any_of(rows.begin(), rows.end(), [](const ClassicAction& a) { return a.type == kClassicBlockType || a.type == kClassicCrigType; });
-        if (rows.size() > size_t(kClassicActions) && !blocks) return error = "Trigger " + std::to_string(n + 1) + " needs more than 64 actions with its saved values", false;
+        const bool more = std::any_of(rows.begin(), rows.end(), [](const ClassicAction& a) { return a.type == kClassicCrigType; });  // (a trigger with a block has 64 rows too: ClassicTrigger::actions)
+        if (rows.size() > size_t(kClassicActions) && !more) return error = "Trigger " + std::to_string(n + 1) + " needs more than 64 actions with its saved values", false;
         if (rows.size() != size_t(t.actionCount())) rows.resize(std::max(rows.size(), size_t(kClassicActions))), t.actions = std::move(rows);
         if (uses && !t.addCondition(deaths(SavedValues::kLoaded, v.unit, kAtLeast, 1)))
             return error = "Trigger " + std::to_string(n + 1) + " can have only 15 conditions with a saved value", false;
@@ -405,6 +549,12 @@ std::vector<int> savedHumans(const Chk& chk) {
     return out;
 }
 
+std::vector<IscriptCount> savedClashes(const std::vector<IscriptCount>& counts, const SavedValues& v) {
+    std::vector<IscriptCount> out;
+    for (const IscriptCount& c : counts)
+        if (v.made() && c.sets && c.player >= 0 && ofValues(c) && (v.byUnit(c.unit) >= 0 || c.unit == v.unit)) out.push_back(c);
+    return out;
+}
 std::vector<SavedClash> savedClashes(const std::vector<ClassicTrigger>& t, const SavedValues& v) {
     std::vector<SavedClash> out;
     if (!v.made()) return out;

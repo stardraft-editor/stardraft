@@ -5,10 +5,11 @@ private:
     using Sec = mp::SettingSection;
     using Line = mp::SettingLine;
     // A value's words in a sentence: "attack every [0.5] s". `raw`: the ones after a formula, which is in the file's units. `more`: an
-    // aura's, whose value is added ("get [-0.2] s attack cooldown").
+    // aura's, whose value is added ("get [-0.2] s attack cooldown"). `what`: after `raw` in an aura, when `raw` does not name the value.
     struct Say {
         const char* key;
         const wchar_t *before, *after, *raw, *more;
+        const wchar_t* what = nullptr;
     };
     static const Say* sayOf(const std::string& key) {
         static const std::vector<Say> all = {
@@ -16,14 +17,14 @@ private:
             {"shield_regen", L"regenerate", L"shields per second", L"/ 256 shields per frame", nullptr},
             {"energy_regen", L"regenerate", L"energy per second", L"/ 256 energy per frame", nullptr},
             {"resource_regen", L"regenerate", L"resources per second", L"/ 256 resources per frame", nullptr},
-            {"cooldown", L"attack every", L"s", L"frames", L"s attack cooldown"},
-            {"ground_cooldown", L"attack ground every", L"s", L"frames", L"s ground attack cooldown"},
-            {"air_cooldown", L"attack air every", L"s", L"frames", L"s air attack cooldown"},
-            {"unload_cooldown", L"unload a unit every", L"s", L"frames", L"s unload cooldown"},
-            {"larva_timer", L"make a Larva every", L"s", L"x 9 frames", L"s Larva timer"},
-            {"creep_spread_timer", L"spread creep every", L"s", L"x 9 frames", L"s creep timer"},
-            {"mineral_harvest_time", L"harvest minerals in", L"s", L"frames", L"s mineral harvest time"},
-            {"gas_harvest_time", L"harvest gas in", L"s", L"frames", L"s gas harvest time"},
+            {"cooldown", L"attack every", L"s", L"frames", L"s attack cooldown", L"attack cooldown"},
+            {"ground_cooldown", L"attack ground every", L"s", L"frames", L"s ground attack cooldown", L"ground attack cooldown"},
+            {"air_cooldown", L"attack air every", L"s", L"frames", L"s air attack cooldown", L"air attack cooldown"},
+            {"unload_cooldown", L"unload a unit every", L"s", L"frames", L"s unload cooldown", L"unload cooldown"},
+            {"larva_timer", L"make a Larva every", L"s", L"x 9 frames", L"s Larva timer", L"Larva timer"},
+            {"creep_spread_timer", L"spread creep every", L"s", L"x 9 frames", L"s creep timer", L"creep timer"},
+            {"mineral_harvest_time", L"harvest minerals in", L"s", L"frames", L"s mineral harvest time", L"mineral harvest time"},
+            {"gas_harvest_time", L"harvest gas in", L"s", L"frames", L"s gas harvest time", L"gas harvest time"},
             {"mineral_harvest_carry", L"carry", L"minerals", L"minerals", L"minerals carried"},
             {"mineral_harvest_reduce", L"take", L"minerals from the field", L"minerals from the field", L"minerals taken from the field"},
             {"gas_harvest_carry", L"carry", L"gas", L"gas", L"gas carried"},
@@ -103,7 +104,7 @@ private:
             for (const Sec* s : fromEnd(e)) now = mp::withSectionName(now, *s, nameOfSec(*s));
             return upgrade == e.upgrade || e.from ? now : withoutCopy(now, e.upgrade);
         }
-        now = withoutEffect(now, e);  // (beside the mod's levels of it, which the mission gets with this change)
+        now = mp::withUpgradeOf(*d_.below(), withoutEffect(now, e), upgrade);  // (beside the mod's levels of it, which the mission gets with this change)
         for (size_t k = e.s.size(); k-- > 0;) now = withSectionOf(now, upgrade, nameOfSec(e.s[k]), valuesIn(e.s[k]));
         return e.from ? now : withoutCopy(now, e.upgrade);
     }
@@ -158,18 +159,11 @@ private:
                 if (c && c->arg && std::string_view(c->arg) == "upgrades") out.insert(btn.conditionArg);
                 if (a && a->arg && std::string_view(a->arg) == "upgrades") out.insert(btn.actionArg);
             }
-        const std::function<void(const Part&)> read = [&](const Part& p) {
-            if (p.word == "upgrade" && p.parts.size() == 2 && p.parts[1].kind == PartKind::Number) out.insert(int(p.parts[1].number));
-            for (const Part& q : p.parts) read(q);
-        };
-        for (const Sec& s : sections()) {
-            if (int u = 0, l = 0; upgradeOf(s.name, u, l)) out.insert(u);
-            for (const Line& l : s.lines)
-                if (l.key.find("condition") != l.key.npos)
-                    if (const auto p = mp::conditionParts(l.value)) read(*p);
+        for (const std::vector<Sec>* all : std::initializer_list<const std::vector<Sec>*>{&sections(), &mods_}) {
+            for (const Sec& s : *all)
+                if (int u = 0, l = 0; upgradeOf(s.name, u, l)) out.insert(u);
+            out.merge(mp::upgradesIn(*all));
         }
-        for (const Sec& s : mods_)
-            if (int u = 0, l = 0; upgradeOf(s.name, u, l)) out.insert(u);
         return out;
     }
     std::vector<int> freeUpgrades() {
@@ -237,7 +231,11 @@ private:
         return out;
     }
     static std::vector<const wchar_t*> unitGroups() { return {L"Any unit", L"Men", L"Buildings", L"Factories"}; }  // (229 to 232)
+
+public:
     static std::wstring unitText(int id) { return id >= 229 && id <= 232 ? std::wstring(tr(unitGroups()[size_t(id - 229)])) : entryText("units", id); }
+
+private:
     // The units of an effect: by name, or many as pictures. A click opens the list with checks.
     void units(Flow& f, const EffectPtr& e, const std::string& key, const std::wstring& title) {
         const Line* l = lineIn(e->s.front(), key);
@@ -307,7 +305,12 @@ private:
             start(L"change into");
             const int u = modset::numberOf(l.value);
             if (u < 0) return formula(l.value, set);
-            return choice(f, entryText("units", u), {label, [] { return ::entryItems("units"); }, std::to_string(u), set}, tip, "units", u, cell ? nullptr : remove, menu);
+            const std::wstring wrong = s.name == "aura" ? std::wstring() : changeProblem(s);
+            const auto items = [s] { return s.name == "aura" ? ::entryItems("units") : changeItems(unitsOf(s)); };
+            bad_ = !wrong.empty();
+            choice(f, entryText("units", u), {label, items, std::to_string(u), set}, bad_ ? wrong : tip, "units", u, cell ? nullptr : remove, menu);
+            bad_ = false;
+            return;
         }
         case modset::Kind::Flag: {
             const bool energy = l.key == "show_energy";
@@ -360,7 +363,8 @@ private:
         if (words) start(more ? L"get" : !never ? words->before : l.key == "larva_timer" ? L"make a Larva" : L"spread creep");
         if (!a || a->kind != PartKind::Number) {
             formula(l.value, set);
-            if (words) say(f, tr(words->raw));
+            if (words) say(f, tr(more && !words->what ? words->more : words->raw));
+            if (more && words->what) say(f, tr(words->what));
             return;
         }
         Num n = effectNow(s.name, l.key, a->number);
@@ -396,6 +400,7 @@ private:
         }, tr(L"Formula"), [this, clear] { clear(ini()); }), true;
         auto q = std::make_shared<Condition>();
         q->text = l->value, q->title = title, q->set = set, q->section = e->s.front().name, q->key = key, q->root = std::move(*root), q->clear = clear;
+        q->read();
         const Part& r = q->root;
         const bool group = r.kind == PartKind::Group && !r.negated, brackets = group && !alone && r.word == "||";
         if (brackets) say(f, L"(");
@@ -514,9 +519,60 @@ private:
         }
         choice(f, entryText("upgrades", e->upgrade), {tr(L"Upgrade"), [this] { return upgradeItems(); }, std::to_string(e->upgrade), set}, widen(e->s.front().name), "upgrades", e->upgrade, std::move(remove));
     }
+    // --- Change into: mtl stops the game when the two units have another size (unit.rs) ---
+    static std::set<int> unitsOf(const Sec& s) {
+        std::set<int> out;
+        const Line* l = lineIn(s, "units");
+        for (const std::string& t : modset::parts(l ? l->value : ""))
+            if (const int id = modset::numberOf(t); id >= 0) out.insert(id);
+        return out;
+    }
+    static std::vector<ListPickItem> changeItems(const std::set<int>& units) {
+        std::vector<ListPickItem> out = ::entryItems("units");
+        std::erase_if(out, [&](const ListPickItem& i) {
+            const int into = modset::numberOf(i.value);
+            return into < 0 || !std::all_of(units.begin(), units.end(), [&](int u) { return changeFits(u, into); });
+        });
+        return out;
+    }
+    // A new value of an effect of these units.
+    std::optional<std::string> askValue(draw::Rect at, const modset::Key& k, const std::string& section, const std::set<int>& units) {
+        if (std::string_view(k.key) != "set_unit_id") return askKind(at, k.kind, tr(k.name), "", section, k.key);
+        const auto items = changeItems(units);
+        if (items.empty()) return setMessage(tr(L"These units have different sizes, so they cannot change into the same unit")), std::nullopt;
+        std::string one;
+        return modSettingPick(*v_, at, tr(k.name), items, "", one) ? std::optional(one) : std::nullopt;
+    }
+
+public:
+    // `unit`: also a group (229 to 232).
+    static bool changeFits(int unit, int into) {
+        const DatTable* t = datTable(datTabOf("units"));
+        if (!t || into < 0 || into >= t->schema().entries) return true;
+        const auto of = [&](const char* name, int id) {
+            const DatField* f = t->field(name);
+            return f && id >= 0 && id < t->schema().entries && f->covers(id) ? t->value(*f, id) : 0;
+        };
+        const auto same = [&](int u) {
+            for (const char* side : {"Unit Size Left", "Unit Size Up", "Unit Size Right", "Unit Size Down"})
+                if (of(side, u) != of(side, into)) return false;
+            return true;
+        };
+        if (unit < 229 || unit > 232) return same(unit);
+        const uint32_t flag = unit == 230 ? 8 : unit == 231 ? 16 : unit == 232 ? 32 : 0;
+        for (int u = 0; u < 228; ++u)
+            if ((of("Staredit Group Flags", u) & flag) == flag && !same(u)) return false;
+        return true;
+    }
+    static std::wstring changeProblem(const Sec& s) {
+        const auto wrong = mp::wrongUnitChanges(s, changeFits);
+        return wrong.empty() ? std::wstring() : unitText(wrong[0].first) + tr(L" cannot change into ") + unitText(wrong[0].second) + tr(L": they have different sizes, and the game stops");
+    }
+
+private:
     void levelChip(Flow& f, const EffectPtr& e, size_t k, int min, int max, std::function<void()> remove = nullptr) {
         Num n;
-        n.now = e->levels[k].from, n.min = std::min<long long>(changesUnit(*e) ? std::max(1, min) : min, n.now), n.max = max;
+        n.now = e->levels[k].from, n.min = std::min<long long>(lineIn(e->s[k], "set_unit_id") ? std::max(1, min) : min, n.now), n.max = max;
         numberChip(f, n, tr(L"Level"), [this, e, k](const std::string& was, std::optional<long long> v) {
             if (v) apply(was, tr(L"Level"), mp::withSectionName(was, e->s[k], upgradeName(e->upgrade, int(*v))));
         }, widen(e->s[k].name), L"", nullptr, std::move(remove));
@@ -536,7 +592,7 @@ private:
         if (open) out.push_back({tr(L"Upgrade level"), first, "switch"});
         for (const char* id : {"hitpoints_percent", "deaths", "burrowed"}) out.push_back({tr(modset::wordOf(id)->name), first, id});
         out.push_back({tr(L"Order"), first, "state:order"});
-        // (A saved campaign value as a condition goes here: an item of `first`, and its value in addTo.)
+        for (ListPickItem& i : savedItems()) out.push_back(std::move(i));
         const auto states = statesOf(e->s.front());
         for (const modset::State& s : modset::states())
             if (std::string_view(s.id) == "incomplete" || std::string_view(s.id) == "damaged")
@@ -560,10 +616,12 @@ private:
         if (v.starts_with("set:")) {
             const std::string key = v.substr(4);
             const modset::Key* k = modset::keyOf(section, key);
-            const auto now = k ? askKind(at, k->kind, tr(k->name), "", section, key) : std::nullopt;
+            const auto now = k ? askValue(at, *k, section, unitsOf(e->s.front())) : std::nullopt;
             if (!now) return;
-            std::string text = withAll(was, *e, key, *now);
-            if (key == "set_unit_id" && e->levels.front().always) {  // (mtl changes a unit only when its player gets the level)
+            // (mtl changes a unit only when its player gets the level: a table has it from level 1 on, and an effect at level 0 needs a level)
+            const bool change = key == "set_unit_id";
+            std::string text = withAll(was, *e, key, [&](const Sec& s) { int u = 0, level = 0; return change && e->table() && upgradeOf(s.name, u, level) && !level ? std::optional<std::string>() : now; });
+            if (change && !e->table() && !e->levels.front().from) {
                 const std::string id = askSwitch(at, *e);
                 if (id.empty()) return;
                 Effect with = *e;
@@ -588,15 +646,16 @@ private:
         addCondition(was, e, "condition", v);
     }
     void addCondition(const std::string& was, const EffectPtr& e, const std::string& key, const std::string& item) {
-        const std::string t = modset::newCondition(item);
+        const std::string t = newCondition(item);
         const Line* l = lineIn(e->s.front(), key);
         if (t.empty()) return;
-        std::string now = t;
+        std::string now = stardraft::savedMtlFull(modSavedValues(), t);
         if (l) {
-            Part whole;
-            whole.to = l->value.size();
-            const auto root = mp::conditionParts(l->value);
-            now = mp::withTerm(l->value, root && root->kind == PartKind::Group && !root->negated ? *root : whole, t);
+            Condition q;
+            q.text = l->value, q.read();
+            const auto root = mp::conditionParts(q.text);
+            now = mp::withTerm(q.text, root && root->kind == PartKind::Group && !root->negated ? *root : q.whole(), termIn(q, t));
+            if (!q.own) now = stardraft::savedMtlFull(modSavedValues(), now);
         }
         if (const std::string bad = mp::lineProblemOf(e->s.front().name, key, now); !bad.empty()) return setMessage(trMessage(bad));
         apply(was, tr(L"Condition"), withAll(was, *e, key, now));
@@ -676,6 +735,7 @@ private:
             if (k) say(f, k + 1 == all.size() ? std::wstring(tr(L"and")) : std::wstring(L","));
             seen(all[k]->line, f.y);
             value(f, s, *all[k], &before, false);
+            if (e->aura && modset::notInAura(all[k]->key)) say(f, tr(L"(does nothing in an aura)"));
         }
     }
     int effectBody(const EffectPtr& e, int x, int y, int right) {
@@ -733,9 +793,10 @@ private:
                         if (l.key == keys[k]) any = true, seen(l.line, y), value(cell, s, l, nullptr, true);
                     if (!any) {
                         const modset::Key* key = modset::keyOf(s.name, keys[k]);
-                        pick(cell, L"\x2014", [this, s, key](draw::Rect at) {
+                        if (!e->levels[row].from && keys[k] == "set_unit_id") say(cell, L"\x2014");  // (nothing changes a unit at level 0)
+                        else pick(cell, L"\x2014", [this, s, key](draw::Rect at) {
                             const std::string was = ini();
-                            if (const auto v = key ? askKind(at, key->kind, tr(key->name), "", s.name, key->key) : std::nullopt) apply(was, tr(key->name), mp::withNewLine(was, s, key->key, *v));
+                            if (const auto v = key ? askValue(at, *key, s.name, unitsOf(s)) : std::nullopt) apply(was, tr(key->name), mp::withNewLine(was, s, key->key, *v));
                         }, tr(L"Not set"));
                     }
                     bottom = std::max(bottom, cell.y);
@@ -793,7 +854,8 @@ private:
         for (const char* key : {"target_condition", "source_condition"}) {
             if (!good(key)) continue;
             const bool source = key[0] == 's';
-            say(f, tr(any ? source ? L"and while source" : L"and while target" : source ? L"while source" : L"while target"));
+            const bool saved = savedOnly(good(key)->value);  // ("while Easy mode is on")
+            say(f, saved ? tr(any ? L"and while" : L"while") : tr(any ? source ? L"and while source" : L"and while target" : source ? L"while source" : L"while target"));
             any = true;
             conditionOf(f, e, key, tr(source ? L"Source condition" : L"Target condition"), true);
         }
@@ -824,14 +886,17 @@ private:
         for (const modset::Key& k : modset::keysOf(section)) {
             const std::string key = k.key;
             const bool cond = key.ends_with("condition");  // (one more goes beside the one that is there)
+            if (modset::notInAura(key)) continue;
             if (!cond && std::find(have.begin(), have.end(), key) != have.end()) continue;
             items.push_back({key == "source_condition" ? tr(L"Source condition") : key == "target_condition" ? tr(L"Target condition") : tr(k.name), tr(cond ? L"Condition" : L"Effect"), key});
         }
+        for (ListPickItem& i : savedItems()) items.push_back(std::move(i));
         std::string key;
         if (!modSettingPick(*v_, at, tr(L"Effect"), items, "", key)) return;
+        if (savedOf(key)) return addCondition(was, e, "source_condition", key);
         if (key.ends_with("condition")) {
             std::string item;
-            if (modSettingPick(*v_, at, tr(L"Condition"), modset::conditionItems(), "", item)) addCondition(was, e, key, item);
+            if (modSettingPick(*v_, at, tr(L"Condition"), conditionItems(), "", item)) addCondition(was, e, key, item);
             return;
         }
         const modset::Key* k = modset::keyOf(section, key);
@@ -912,7 +977,9 @@ public:
             std::string key;
             if (!modSettingPick(*v_, at, tr(L"Effect"), items, "", key)) return;
             const modset::Key* k = modset::keyOf("upgrade", key);
-            const auto v = k ? askKind(at, k->kind, tr(k->name), "", "upgrade.0.level.0", key) : std::nullopt;
+            std::set<int> units;
+            for (const std::string& p : picked) units.insert(modset::numberOf(p));
+            const auto v = k ? askValue(at, *k, "upgrade.0.level.0", units) : std::nullopt;
             if (!v) return;
             int upgrade = alwaysUpgrade(-1), level = 0;
             if (key == "set_unit_id") {  // (mtl changes a unit only when its player gets the level)
@@ -921,7 +988,7 @@ public:
                 upgrade = std::stoi(id), level = 1;
             }
             const std::vector<std::pair<std::string, std::string>> values = {{"units", numbersOf(picked)}, {key, *v}};
-            apply(was, tr(L"Add effect"), d_.below() && inMod(upgrade) ? withSectionOf(was, upgrade, upgradeName(upgrade, level), values) : mp::withNewSection(was, upgradeName(upgrade, level), values, d_.below() ? lastOwn(was) : -1));
+            apply(was, tr(L"Add effect"), d_.below() && inMod(upgrade) ? withSectionOf(mp::withUpgradeOf(*d_.below(), was, upgrade), upgrade, upgradeName(upgrade, level), values) : mp::withNewSection(was, upgradeName(upgrade, level), values, d_.below() ? lastOwn(was) : -1));
         });
     }
     int auras(int x0, int y, int w) {
@@ -953,7 +1020,8 @@ public:
             std::set<std::string> units;
             if (!modSettingPickMore(*v_, at, tr(L"From units"), unitItems(true), units) || units.empty()) return;
             std::vector<ListPickItem> items;
-            for (const modset::Key& k : modset::effects()) items.push_back({tr(k.name), L"", k.key});
+            for (const modset::Key& k : modset::effects())
+                if (!modset::notInAura(k.key)) items.push_back({tr(k.name), L"", k.key});
             std::string key;
             if (!modSettingPick(*v_, at, tr(L"Effect"), items, "", key)) return;
             const modset::Key* k = modset::keyOf("aura", key);

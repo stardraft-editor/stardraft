@@ -150,7 +150,7 @@ std::vector<stardraft::CampaignMission> modValuesMissions(const stardraft::ModFo
     }
 }
 // The death counts of players 9 to 11 that a mission uses: its triggers, its choices and its settings.
-void modMissionCounts(const stardraft::ModFolderFiles& files, const stardraft::CampaignMission& m, std::set<int>& units) {
+void modMissionCounts(const stardraft::ModFolderFiles& files, const stardraft::CampaignMission& m, std::set<int>& units, bool settings = true) {
     if (m.map.empty()) return;
     const auto read = [&](const std::string& name, Bytes& b) {
         bool mod = false;
@@ -165,7 +165,24 @@ void modMissionCounts(const stardraft::ModFolderFiles& files, const stardraft::C
         if (const int open = findOpenMap(files.file(map)); open >= 0 && gDocs[size_t(open)].ed) stardraft::savedUnitsUsed(gDocs[size_t(open)].ed->classicTriggers().triggers, units);  // (with what is not saved yet)
         else if ((map == m.map || files.has(map)) && read(map, b)) stardraft::savedUnitsUsed(stardraft::readClassicTriggers(Chk::parse(b)).triggers, units);
     if (stardraft::MissionChoices c; m.modChoices && read(m.map.substr(0, m.map.find_last_of('\\') + 1) + "briefing.ini", b) && c.read(b, error)) stardraft::savedUnitsUsed(c, units);
-    if (m.modSettings && read(stardraft::mod_plugins::missionSettingsName(m.map), b)) stardraft::savedUnitsUsed(std::string(b.begin(), b.end()), units);
+    if (settings && m.modSettings && read(stardraft::mod_plugins::missionSettingsName(m.map), b)) stardraft::savedUnitsUsed(std::string(b.begin(), b.end()), units);
+}
+// The unit effects, auras and other settings in a text of mtl that ask for a value: "Marine, Aura of Medic".
+std::wstring modValuesEffects(const stardraft::SavedValues& v, int value, const std::string& settings) {
+    std::vector<std::wstring> out;
+    for (const auto& s : mp::sections(settings)) {
+        if (!stardraft::savedMtlValues(v, s.lines).count(value)) continue;
+        int upgrade = 0, level = 0;
+        const bool aura = s.name == "aura", effect = mp::effectName(s.name, upgrade, level);
+        std::wstring name = tr(s.name.starts_with("status_screen") ? L"Tooltips" : s.name.find("sound") != s.name.npos ? L"Sounds" : aura || effect ? L"Unit effects" : L"Messages");
+        for (const auto& l : s.lines)
+            if ((aura && l.key == "source_unit") || (effect && l.key == "units"))
+                if (const auto units = modset::parts(l.value); !units.empty()) name = (aura ? std::wstring(tr(L"Aura of ")) : std::wstring()) + ModSettingsPart::unitText(modset::numberOf(units[0]));
+        if (std::find(out.begin(), out.end(), name) == out.end()) out.push_back(name);
+    }
+    std::wstring text;
+    for (const auto& t : out) text += (text.empty() ? L"" : L", ") + t;
+    return text;
 }
 // What a new value cannot take.
 void modCountsUsed(std::set<int>& units, std::set<std::string>& scripts) {
@@ -179,13 +196,33 @@ void modCountsUsed(std::set<int>& units, std::set<std::string>& scripts) {
         std::string error;
         if (files.has(name) && files.read(name, b, own, error)) stardraft::savedUnitsUsed(std::string(b.begin(), b.end()), units);
     }
+    Bytes b;
+    bool own = false;
+    std::string error;
+    if (files.has("scripts\\iscript.txt") && files.read("scripts\\iscript.txt", b, own, error)) stardraft::savedUnitsUsed(stardraft::iscriptCounts(std::string(b.begin(), b.end())), units);
     aiValuesUsed(*mod, units, scripts);
 }
-// The mission's map again after a change of its choices, or when the map is another one.
+// The mission's map again after a change of its choices or its settings, or when the map is another one. (For the mod's settings a mission with
+// the game's own map gets no copy of it.)
 void modValuesMapAgain(const std::string& map) {
     const auto* mod = activeGameMod();
     std::string error;
-    if (mod && savedChoiceSets(mod->folder(), map, modSavedValues()) && !modValuesMapStart(map, error)) shellErrorBox(trMessage(error), tr(L"Could not change the map"));
+    if (!mod) return;
+    const stardraft::SavedValues& v = modSavedValues();
+    const stardraft::ModFolderFiles files(shellState().data, mod->folder());
+    const bool own = savedChoiceSets(mod->folder(), map, v) || savedMissionAsks(mod->folder(), map, v);
+    if ((own || (files.has(stardraft::campaignPlace(files, map)) && savedModAsks(mod->folder(), v))) && !modValuesMapStart(map, error)) shellErrorBox(trMessage(error), tr(L"Could not change the map"));
+}
+// The mod's settings, or those of the mission `map`, are other ones: the maps start the script when they ask for a value now.
+void modValuesSettingsAgain(const std::string& before, const std::string& now, const std::string& map) {
+    const stardraft::SavedValues& v = modSavedValues();
+    if (before == now || v.values.empty() || stardraft::savedMtlValues(v, now).empty() || !stardraft::savedMtlValues(v, before).empty()) return;
+    if (!map.empty()) return modValuesMapAgain(map);
+    const auto* mod = activeGameMod();
+    if (!mod) return;
+    const stardraft::ModFolderFiles files(shellState().data, mod->folder());
+    for (const auto& m : modValuesMissions(files))
+        if (std::string error; m.modMap && !m.map.empty() && !modValuesMapStart(m.map, error)) return shellErrorBox(widen(m.map) + L"\r\n" + trMessage(error), tr(L"Could not change the map"));
 }
 // The mission's map starts the script of the values: when a choice of the mission sets one, or a unit effect of it asks for one, its triggers may have
 // none. The map gets the start in all languages that the mod has it for. An open map gets it as a step of its own, with no save.
@@ -200,10 +237,10 @@ bool modValuesMapStart(const std::string& map, std::string& error) {
     for (const std::string& p : places) {
         ClassicTriggers to;
         StringTable strings;
-        const bool choice = savedChoiceSets(mod->folder(), map, v);
+        const bool always = savedAlways(mod->folder(), map, v);
         const auto start = [&](const Chk& chk, const Chk& slots) {
             strings = StringTable::read(chk);
-            return savedTriggersFresh(stardraft::readClassicTriggers(chk), strings, v, stardraft::savedHumans(slots), choice, to, error);
+            return savedTriggersFresh(stardraft::readClassicTriggers(chk), strings, v, stardraft::savedHumans(slots), always, to, error);
         };
         if (const int open = findOpenMap(files.file(p)); open >= 0 && gDocs[size_t(open)].ed) {
             Editor& ed = *gDocs[size_t(open)].ed;
@@ -239,17 +276,19 @@ std::vector<std::string> modValuesProblems() {
     if (!mod || v.values.empty()) return out;
     if (!stardraft::mod_plugins::has(*mod, "aise")) out.push_back("Saved values need the aise plugin");
     const stardraft::ModFolderFiles files(shellState().data, mod->folder());
+    for (const std::wstring& t : savedIscriptClashes(mod->folder(), v)) out.push_back(narrow(t) + " (the script sets the death count of a saved value)");
+    const bool all = savedModAsks(mod->folder(), v);  // (the mod's settings ask for a value in each mission)
     for (const auto& m : modValuesMissions(files)) {
         Bytes b;
         bool own = false;
         std::string error;
-        const bool choice = savedChoiceSets(mod->folder(), m.map, v);
-        if ((!m.modMap && !choice) || m.map.empty() || !stardraft::campaignRead(shellState().data, files, m.map, b, own, error)) continue;
+        const bool asks = savedChoiceSets(mod->folder(), m.map, v) || savedMissionAsks(mod->folder(), m.map, v);
+        if ((!m.modMap && !asks) || m.map.empty() || !stardraft::campaignRead(shellState().data, files, m.map, b, own, error)) continue;
         const Chk chk = Chk::parse(b);
         StringTable strings = StringTable::read(chk);
         ClassicTriggers to;
         const auto now = stardraft::readClassicTriggers(chk);
-        if (const int r = savedTriggersFresh(now, strings, v, stardraft::savedHumans(chk), choice, to, error)) out.push_back(m.map + (r < 0 ? ": " + error : ": the saved values do not work until you open the map and save it"));
+        if (const int r = savedTriggersFresh(now, strings, v, stardraft::savedHumans(chk), asks || all, to, error)) out.push_back(m.map + (r < 0 ? ": " + error : ": the saved values do not work until you open the map and save it"));
         const auto t = stardraft::savedCollapse(now, v);
         for (const auto& c : stardraft::savedClashes(t.triggers, v))
             out.push_back(m.map + ": trigger " + std::to_string(c.trigger + 1) + " uses the death count of " + (c.value < 0 ? "the saved values" : "the saved value " + v.values[size_t(c.value)].name));
@@ -490,12 +529,20 @@ private:
         const std::string file = gModValues.file;
         std::wstring where;
         const stardraft::ModFolderFiles files(shellState().data, gModValues.folder);
+        const auto effects = [&](const std::string& name) {
+            Bytes b;
+            bool own = false;
+            std::string error;
+            return files.has(name) && files.read(name, b, own, error) ? modValuesEffects(all, k, std::string(b.begin(), b.end())) : std::wstring();
+        };
         for (const auto& m : modValuesMissions(files)) {
             std::set<int> units;
-            modMissionCounts(files, m, units);
-            if (units.count(s.unit)) where += L"\r\n" + (m.name.empty() ? modMissionLabel(m) : widen(m.name));
+            modMissionCounts(files, m, units, false);
+            const std::wstring asks = m.modSettings ? effects(stardraft::campaignPlace(files, stardraft::mod_plugins::missionSettingsName(m.map))) : std::wstring();
+            if (units.count(s.unit) || !asks.empty()) where += L"\r\n" + (m.name.empty() ? modMissionLabel(m) : widen(m.name)) + (asks.empty() ? L"" : L" (" + asks + L")");
         }
-        if (!where.empty() && (!shellAskYesNo(tr(L"These missions use this saved value:") + where, widen(s.name), tr(L"Delete"), tr(L"Cancel")) || !same(file))) return;
+        if (const std::wstring asks = effects("samase\\mtl.ini"); !asks.empty()) where += L"\r\n" + std::wstring(tr(L"Mod settings")) + L" (" + asks + L")";
+        if (!where.empty() && (!shellAskYesNo(tr(L"This saved value is in use:") + where, widen(s.name), tr(L"Delete"), tr(L"Cancel")) || !same(file))) return;
         modValuesChange(tr(L"Delete saved value"), [&](stardraft::SavedValues& v, std::string&) { return v.values.erase(v.values.begin() + k), true; });
     }
     void menu(draw::Point pt) {

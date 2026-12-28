@@ -45,7 +45,7 @@ from concurrent.futures import ThreadPoolExecutor
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # The Screens page of a new mod, with the main menu and its pictures there.
-NO_LOADER = {"mod-screens-start", "mod-screens-start-anyway"}
+NO_LOADER = {"mod-effects-change-start", "mod-screens-start", "mod-screens-start-anyway"}
 SCREENS_PAGE = ["--gamemod", "{newdir}", "--workspace", "screens", "--size", "1900x1050"] + ["--wait", "1000"] * 4
 
 # (name, arguments, needs): needs is "" (nothing), "data" (--install), "map" (--map and --install) or "project".
@@ -77,6 +77,9 @@ LISTMOD = ["{listmod}" if x == "{newdir}" else x for x in STORY] + ["--box", "0"
 # The Settings tab of the first Terran mission, in a mod with settings of every kind: the mission has none, or some of its own.
 MISSET = ["{setmod}" if x == "{newdir}" else x for x in STORY] + ["--box", "0", "--click", "250,175", "--click", "717,157", "--wait", "500"]
 EFFECTS = ["--gamemod", "{effectmod}", "--workspace", "project", "--size", "1300x1250", "--click", "323,196"]
+CHANGE = ["{changemod}" if x == "{effectmod}" else x for x in EFFECTS]
+VALEFF = ["{valuesmod}" if x == "{effectmod}" else x for x in EFFECTS]  # unit effects that ask for saved values (SCR-334)
+VALMIS = ["{valuesmod}" if x == "{newdir}" else x for x in STORY] + ["--box", "0", "--click", "250,175", "--click", "717,157", "--wait", "500"]
 MISOWN = ["{missionmod}" if x == "{setmod}" else x for x in MISSET]
 # The page of a whole campaign, with two saved values: a number, and an on/off value.
 VALUES = STORY + ["--box", "0"] + ["--click", "250,123"] + LONG + ["--click", "660,208", "--type", "Marines rescued", "--key", "Enter", "--click", "660,238", "--type", "Easy mode", "--key", "Enter"]
@@ -1192,6 +1195,14 @@ CASES += [
     # A condition: the menu of its first chip, "or" in place of "and", and an order more in the list of a state.
     # On a mission's page: an effect of the mod goes to another upgrade of the mod, whose levels the mission then has too.
     ("mod-effects-mission", MISSET + ["--click", "615,201", "--click", "600,346", "--type", "Infantry Weapons", "--key", "Enter", "--wait", "500"], "data"),
+    # A number below 0 for a Larva is "never". Change into: only units of the same size, and an upgrade level (SCR-344, SCR-349). An aura with values that do nothing.
+    ("mod-effects-never", EFFECTS + ["--click", "520,294", "--type", "-5", "--key", "Enter"], "data"),
+    ("mod-effects-change", CHANGE + ["--click", "443,246", "--type", "Change into", "--key", "Enter", "--type", "Raynor", "--key", "Enter",
+                                     "--click", "467,396", "--type", "Change into", "--key", "Enter", "--type", "Schezar", "--key", "Enter", "--type", "Upgrade50", "--key", "Enter"], "data"),
+    ("mod-effects-change-list", CHANGE + ["--popclick", "428,444"], "data"),
+    ("mod-effects-change-start", CHANGE + ["--box", "1", "--popclick", "522,78"], "data"),
+    ("mod-effects-change-aura", CHANGE + ["--click", "393,196"], "data"),
+    ("mod-effects-mission-wrong", ["{wrongmod}" if x == "{setmod}" else x for x in MISSET] + ["--click", "615,201", "--click", "975,284", "--type", "Upgrade level", "--key", "Enter", "--type", "Infantry Armor", "--key", "Enter"], "data"),
     ("mod-effects-condition", EFFECTS + ["--click", "632,544:Pick1", "--rclick", "484,544"], "data"),
     ("mod-set-auras", ["--gamemod", "{setmod}", "--workspace", "project", "--size", "1300x900", "--click", "393,196", "--click", "200,240"], "data"),
     # "Open iscript.txt": the Files page shows it, also the first time.
@@ -1375,6 +1386,18 @@ CASES += [
     ("mod-values-choice-set", VALUES + VALUESON + ["--click", "250,175", "--click", "645,157", "--click", "700,202"] + LONG + ["--click", "600,343:Pick6", "--wait", "500"], "data"),
     ("mod-values-used", VALUES + VALUESON + ["--click", "250,175", "--click", "645,157", "--click", "700,202"] + LONG + ["--click", "600,343:Pick6", "--wait", "500", "--click", "250,123"] + LONG +
      ["--click", "900,233", "--key", "Del", "--wait", "500"], "data"),
+    # Unit effects and auras that ask for a saved value (SCR-334 to SCR-339).
+    ("mod-values-effects", VALEFF, "data"),
+    ("mod-values-aura", VALEFF + ["--click", "393,196"], "data"),
+    # Off with the wheel, "and" in place of "or", another comparison and number; the text that somebody wrote stays, also with one more condition.
+    ("mod-values-effects-edit", VALEFF + ["--wheel", "558,246,0,-1", "--wheel", "518,294,0,1", "--wheel", "675,294,0,-1", "--wheel", "715,294,0,1", "--wheel", "715,294,0,1", "--click", "697,342", "--type", "Easy mode", "--key", "Enter"], "data"),
+    # A value beside other conditions, another value in its place, and "or" between them.
+    ("mod-values-effects-add", VALEFF + ["--click", "583,246", "--type", "Marines rescued", "--key", "Enter", "--wheel", "597,246,0,-1", "--click", "492,246", "--type", "Burrowed", "--key", "Enter"], "data"),
+    ("mod-values-effects-list", VALEFF + ["--popclick", "583,246"], "data"),
+    ("mod-values-aura-add", VALEFF + ["--click", "393,196", "--click", "152,270", "--type", "Marines rescued", "--key", "Enter"], "data"),
+    # The settings of one mission with the game's own map: the mod gets the map, with the start of the script.
+    ("mod-values-effects-mission", VALMIS + ["--click", "615,201", "--wheel", "974,250,0,-1", "--wait", "500"], "data"),
+    ("mod-values-effects-used", VALMIS + ["--click", "250,123"] + LONG + ["--click", "900,233", "--move", "1673,233", "--popclick", "1673,233"], "data"),
     ("mod-campaign-own", STORY + ["--click", "130,1080"] + LONG, "data"),
     # The language of the stories and maps (SCR-243, SCR-247): the list, a Korean page of a mod that has an English story, then All languages.
     ("mod-campaign-language", STORY + ["--click", "250,175", "--popclick", "1604,160"], "data"),
@@ -7656,6 +7679,13 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "mod-values-undo": lambda o: check_values(r'"Marines rescued" number 0 v1 unit \d+; aise off, 1 to undo, 1 to redo')(o) or (None if '"Gold" number 0 v3 ' in o else "the key of Gold"),
           "mod-values-delete": check_values(r'"Marines rescued" number 0 v1 unit \d+; aise off, 3 to undo'),
           "mod-values-used": lambda o: check_values(r'"Marines rescued" number 1 v1 unit \d+; aise on, 5 to undo')(o) or (None if 'box: "Easy mode"' in o else "no question"),
+          "mod-values-effects": check_effects("condition=deaths(8, 121) >= 2;"),
+          "mod-values-effects-edit": check_effects("condition=deaths(8, 145) == 0 && deaths(8, 119) >= 1;", "condition=burrowed && deaths(8, 121) <= 5 && deaths(8, 119) >= 1;",
+                                                   "condition=deaths(8, 121) >= 2 && (deaths(8, 145) >= 1 && deaths(8, 119) >= 1);"),
+          "mod-values-effects-add": check_effects("condition=burrowed || (deaths(8, 121) >= 1 && deaths(8, 119) >= 1);"),
+          "mod-values-aura-add": check_effects("source_condition=deaths(8, 145) == 0 && deaths(8, 119) >= 1 && deaths(8, 121) >= 1 && deaths(8, 119) >= 1;"),
+          "mod-values-effects-mission": lambda o: None if re.findall(r"state: campaign: 67 missions, (\d+) maps", o)[-1:] == ["1"] and "condition=deaths(8, 145) == 0 && deaths(8, 119) >= 1;" in o else "the settings, or no map with the start",
+          "mod-values-effects-used": lambda o: None if "Mod settings (Terran Marine, Aura of Terran Medic)" in o else "the box does not name the effects",
           "mod-values-map": lambda o: None if re.findall(r"state: classic triggers: (.*)", o)[-1:] and re.search(r"the page has 9, .*2 conditions, 3 actions.* type 45 location 0 number 3 .*the map has 10", re.findall(r"state: classic triggers: (.*)", o)[-1]) else "the triggers",
           "mod-values-choice-set": check_rows(r'deaths 214 6 = 1 \| deaths \d+ 11 = 2 \|\|'),
           "mod-choices": lambda o: None if '-700/1 "Easy" 5 -700/2 "Hard" 1' in o else "the choices are not there",
@@ -7805,6 +7835,10 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "mod-effects-switch": check_effects("<upgrade.18.level.1 units=0, 32; hp_regen=6;>"),
           "mod-effects-add": check_effects("steps=1 ", "<upgrade.57.level.0 units=0; hp_regen=32;>"),
           "mod-effects-copy": lambda o: None if "menu: Duplicate" in o else "no Duplicate in the menu",  # (it runs after the last state; the picture has the copy)
+          "mod-effects-never": check_effects("larva_timer=-1;"),
+          "mod-effects-change": check_effects("<upgrade.55.level.0 units=0; hp_regen=4;> <upgrade.55.level.1 units=0; hp_regen=8; set_unit_id=20;>", "<upgrade.50.level.1 units=3; hp_regen=4; set_unit_id=17;>"),
+          "mod-effects-change-start": lambda o: None if "mtl.ini line 13: " in o and "cannot change into" in o else "Start mod does not name the change",
+          "mod-effects-mission-wrong": check_mission(r"<upgrade\.0\.level\.1 units=0, 32; .*<upgrade\.0\.level\.2 .*<upgrade\.0\.level\.1 units=5; hp_regen=8;>"),
           "mod-effects-delete": check_effects("steps=1 ", "creep_spread_timer=-1;> <upgrade.57.level.0"),
           "mod-effects-condition": check_effects("condition=hitpoints_percent < 50 || deaths(11, 57) >= 1;"),
           "mod-effects-mission-aura": check_mission(r"steps=0 page=4"),
@@ -9666,19 +9700,37 @@ def main():
         effectmod = os.path.join(a.out, name + "-effectmod")  # {effectmod}: a mod with unit effects of every kind
         if any("{effectmod}" in x for x in args):
             shutil.copytree(os.path.join(ROOT, "tools", "tests", "data", "effects-mod"), effectmod, dirs_exist_ok=True)
+        valuesmod = os.path.join(a.out, name + "-valuesmod")  # {valuesmod}: a mod with saved values, and unit effects that ask for them
+        if any("{valuesmod}" in x for x in args):
+            shutil.copytree(os.path.join(ROOT, "tools", "tests", "data", "values-mod"), valuesmod, dirs_exist_ok=True)
         missionmod = os.path.join(a.out, name + "-missionmod")  # {missionmod}: the same, and its first Terran mission has settings of its own
         if any("{missionmod}" in x for x in args):
             shutil.copytree(os.path.join(ROOT, "tools", "tests", "data", "settings-mod"), missionmod, dirs_exist_ok=True)
             with open(os.path.join(missionmod, "samase", "mtl.ini"), "a", newline="") as f:
                 f.write("\n[sound_remaps]\n300 = 301\n302 = 303\n304 = 305\n")
             shutil.copytree(os.path.join(ROOT, "tools", "tests", "data", "mission-settings"), os.path.join(missionmod, "campaign", "terran", "terran01", "samase"), dirs_exist_ok=True)
+        wrongmod = os.path.join(a.out, name + "-wrongmod")  # {wrongmod}: the same, with a mission's settings that mtl does not take
+        if any("{wrongmod}" in x for x in args):
+            shutil.copytree(os.path.join(ROOT, "tools", "tests", "data", "settings-mod"), wrongmod, dirs_exist_ok=True)
+            os.makedirs(os.path.join(wrongmod, "campaign", "terran", "terran01", "samase"), exist_ok=True)
+            with open(os.path.join(wrongmod, "campaign", "terran", "terran01", "samase", "mtl_map.ini"), "w", newline="") as f:
+                f.write("[timers]\nnonsense = 1\n\n[upgrade.60.level.0]\nunits = 5\nhp_regen = 8\n")
+        changemod = os.path.join(a.out, name + "-changemod")  # {changemod}: effects at level 0 and for each level, and an aura with values that do nothing
+        if any("{changemod}" in x for x in args):
+            os.makedirs(os.path.join(changemod, "samase"), exist_ok=True)
+            with open(os.path.join(changemod, "samase", "plugins"), "w", newline="") as f:
+                f.write("samase/mtl.dll\n")
+            with open(os.path.join(changemod, "samase", "mtl.ini"), "w", newline="") as f:
+                f.write("[upgrade.55.level.0]\nunits = 0\nhp_regen = 4\n\n[upgrade.55.level.1]\nunits = 0\nhp_regen = 8\n\n[upgrade.54.level.0]\nunits = 3\nhp_regen = 4\n\n"
+                        "[upgrade.53.level.1]\nunits = 5\nset_unit_id = 6\n\n[aura]\nsource_unit = 34\nradius = bw_circle 128\naffected_players = 13\nshow_energy = 1\ncooldown = 5 + upgrade(player, 52)\n\n"
+                        "[sound_remaps]\n300 = 301 if upgrade(player, 51) >= 1\n")
         brokenmod = os.path.join(a.out, name + "-brokenmod")  # {brokenmod}: the same, with a mission's file that is no text
         if any("{brokenmod}" in x for x in args):
             shutil.copytree(os.path.join(ROOT, "tools", "tests", "data", "settings-mod"), brokenmod, dirs_exist_ok=True)
             os.makedirs(os.path.join(brokenmod, "campaign", "terran", "terran01", "samase"), exist_ok=True)
             with open(os.path.join(brokenmod, "campaign", "terran", "terran01", "samase", "mtl_map.ini"), "wb") as f:
                 f.write("[timers]\r\nstim = 5\r\n".encode("utf-16"))
-        paths = dict(brokenmod=brokenmod, missionmod=missionmod, lightmod=lightmod, fitmod=fitmod, screenmod=screenmod, langmod=langmod, aicemod=aicemod, bigaicemod=bigaicemod, setmod=setmod, effectmod=effectmod, bigmod=bigmod, listmod=listmod, agents=agents, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
+        paths = dict(brokenmod=brokenmod, changemod=changemod, wrongmod=wrongmod, valuesmod=valuesmod, missionmod=missionmod, lightmod=lightmod, fitmod=fitmod, screenmod=screenmod, langmod=langmod, aicemod=aicemod, bigaicemod=bigaicemod, setmod=setmod, effectmod=effectmod, bigmod=bigmod, listmod=listmod, agents=agents, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
                      kodir=kodir, wav=wav, shotpcx=shotpcx, musicwav=musicwav, dotpng=dotpng, wirepng=wirepng, komusicwav=komusicwav, kodotpng=kodotpng, release=release, oldsettings=oldsettings, legacyhive=legacyhive, pfdir=pfdir,
                      releaseold=releaseold, symmetrystartsettings=symmetrystartsettings, nosnapsettings=nosnapsettings, sdsettings=sdsettings, keyssettings=keyssettings, simfieldsettings=simfieldsettings, simgassettings=simgassettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s,
                      campaign=campaign, campaignmap=os.path.join(campaign, "source", "Mission 1" + (os.path.splitext(a.map or "")[1] or ".scx")), campaignmissing=campaignmissing, timers=os.path.join(timers, "project.stardraft"), typed=os.path.join(typed, "project.stardraft"), defense=os.path.join(defense, "project.stardraft"), ownorder=os.path.join(ownorder, "project.stardraft"),

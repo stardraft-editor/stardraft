@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "bank": "sd0123456789abcdef.bank",
+  "script": "SV00",
+  "unit": 119,
+  "next": 3,
+  "values": [
+    {"key": "v1", "name": "Marines rescued", "kind": "number", "start": 0, "unit": 121},
+    {"key": "v2", "name": "Easy mode", "kind": "switch", "start": 0, "unit": 145}
+  ]
+}

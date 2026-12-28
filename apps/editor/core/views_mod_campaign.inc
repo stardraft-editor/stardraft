@@ -650,7 +650,11 @@ private:
             sdlDataLoad();
             if (!dataState().mod || dataState().mod != activeGameMod() || !modExtend(tr(L"More missions need all mod .dat files in the Samase extended format. You cannot undo this change."))) return;
         }
-        if (changeLines([&](const Files& f, std::string& e) { return stardraft::campaignAddMission(shellState().data, f, gModCampaign.missions, campaign, name, after, added, e); })) gModCampaign.wanted = added;
+        if (changeLines([&](const Files& f, std::string& e) { return stardraft::campaignAddMission(shellState().data, f, gModCampaign.missions, campaign, name, after, added, e); })) {
+            gModCampaign.wanted = added;
+            modPageRefresh();
+            modValuesSettingsAgain("", gModPage.ini, "");  // (its map starts the values' script when the mod's settings ask for one)
+        }
     }
     // The videos of the game, by their names.
     static std::wstring filmName(size_t k) {

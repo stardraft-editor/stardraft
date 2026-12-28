@@ -1390,6 +1390,33 @@ int main(int argc, char** argv) {
             const std::string one = "[upgrade.7.level.1]\r\nunits = 1\r\nstate = order(10), burrowed\r\nhp_regen = 1 ; own words\r\n[upgrade.7.level.2]\r\nunits = 1\r\nstate=order( 0xa ),burrowed\r\nhp_regen = 2\r\n";
             const auto two = mp::effectCards(mp::sections(one + one));
             check(two.size() == 2 && two[0].at == std::vector<size_t>{0, 1} && two[1].at == std::vector<size_t>{2, 3}, "unit effects: a copy of one with levels is a card of its own");
+            {   // A copy whose levels are not those of the first one any more: after Add level, a deleted level or another level.
+                const auto cardsOf = [](const std::vector<int>& levels, bool more) {
+                    std::string t, out;
+                    for (const int l : levels) t += "[upgrade.7.level." + std::to_string(l) + "]\nunits = 1\nhp_regen = 2\n" + (more && l == 3 ? "cooldown = 4\n" : "");
+                    for (const mp::EffectCard& c : mp::effectCards(mp::sections(t))) {
+                        for (const size_t k : c.at) out += std::to_string(k);
+                        out += " ";
+                    }
+                    return out;
+                };
+                check(cardsOf({1, 2, 3, 1, 2}, false) == "012 34 " && cardsOf({1, 3, 1, 2}, false) == "01 23 " && cardsOf({1, 2, 3, 1, 2, 3, 4}, true) == "012 3456 ", "unit effects: copies with other levels stay two cards", cardsOf({1, 2, 3, 1, 2, 3, 4}, true));
+                check(cardsOf({1, 1, 1}, false) == "0 1 2 " && cardsOf({3, 1, 2}, false) == "120 ", "unit effects: the same level each time, and levels in another order", cardsOf({3, 1, 2}, false));
+                check(cardsOf({1, 1, 2, 2}, false) == "0 1 2 3 " && cardsOf({1, 1, 2}, false) == "0 12 ", "unit effects: two effects that take turns stay apart", cardsOf({1, 1, 2, 2}, false));
+            }
+            {
+                const auto read = mp::sections("[upgrade.7.level.1]\nunits = 1\nhp_regen = 5 + upgrade(player, 0x10) * 2\n[status_screen.1]\nunits = 1\ntext = Level {expr(upgrade ( (player + 1) , 17))}\n[sound_remaps]\n1 = 2 if upgrade(3, 18) >= 1 && my_upgrade(1, 19)\n[aura]\nsource_condition = upgrade(player, 20) == 0\n");
+                check(mp::upgradesIn(read) == std::set<int>{16, 17, 18, 20}, "unit effects: the upgrades that formulas, tooltips, sounds and conditions read");
+                const auto change = mp::sections("[upgrade.7.level.1]\nunits = 1, 2, 229\nset_unit_id = 3\n[upgrade.7.level.1]\nunits = 1\nset_unit_id = 3 + 1\n[upgrade.7.level.1]\nunits = 1\nhp_regen = 1\n");
+                const auto fits = [](int unit, int) { return unit == 1; };
+                check(mp::wrongUnitChanges(change[0], fits) == std::vector<std::pair<int, int>>{{2, 3}, {229, 3}} && mp::wrongUnitChanges(change[1], fits).empty() && mp::wrongUnitChanges(change[2], fits).empty(), "unit effects: units that cannot change into a unit of another size");
+                const auto never = mp::sections("[upgrade.7.level.0]\nunits = 2\nset_unit_id = 3\n[upgrade.7.level.1]\nunits = 229\ncondition = unit_id == 1\nset_unit_id = 3\n");
+                check(mp::wrongUnitChanges(never[0], fits).empty() && mp::wrongUnitChanges(never[1], fits).empty(), "unit effects: changes that mtl never does, or only for units of a condition");
+                const std::string mod = "[upgrade.7.level.1]\nunits = 1\nhp_regen = 1\n[upgrade.8.level.1]\nunits = 2\nhp_regen = 2\n[upgrade.7.level.2]\nunits = 1\nhp_regen = 3\n", broken = "[timers]\nnonsense = 1\n";
+                const auto with = mp::sections(mp::withUpgradeOf(mod, broken, 7));
+                check(with.size() == 3 && with[1].name == "upgrade.7.level.1" && with[2].name == "upgrade.7.level.2" && with[2].lines.size() == 2, "unit effects: a mission gets all levels of the mod's upgrade");
+                check(mp::withUpgradeOf(mod, "[upgrade.7.level.5]\nunits = 1\n", 7) == "[upgrade.7.level.5]\nunits = 1\n" && mp::withUpgradeOf(mod, broken, 9) == broken, "unit effects: levels that a mission has, and an upgrade that the mod does not have");
+            }
             check(mp::effectLevels(mp::sections(one), 0).to == 1, "unit effects: a level ends the one below it with the same states");
             const auto own = mp::sections(one);
             const std::string renamed = mp::withSectionName(one, own[1], "upgrade.7.level.3"), valued = mp::withLineValue(one, own[1].lines[2].line, "9");

@@ -181,6 +181,71 @@ int main() {
         map.triggers.resize(3);
     }
     check(savedMtlCondition(v, v.values[0], ">=", 3) == "deaths(8, " + std::to_string(v.values[0].unit) + ") >= 3 && deaths(8, " + std::to_string(v.unit) + ") >= 1", "a condition for a unit effect");
+    {   // The same condition in the editor: only the value, and the part that waits for the values beside each one again.
+        const std::string a = savedMtlTerm(v.values[0], ">=", 3), b = savedMtlTerm(v.values[1], "==", 0), l = "deaths(8, " + std::to_string(v.unit) + ") >= 1";
+        const auto both = [&](const std::string& brief, const std::string& full, const std::string& what) {
+            check(savedMtlFull(v, brief) == full, what + ": full", savedMtlFull(v, brief));
+            check(savedMtlShort(v, full) == brief, what + ": short", savedMtlShort(v, full).value_or("(none)"));
+            check(mod_plugins::conditionParts(full).has_value(), what + ": mtl reads it", full);
+        };
+        both(a, a + " && " + l, "one value");
+        both("hitpoints < 40 && " + a + " && burrowed", "hitpoints < 40 && " + a + " && " + l + " && burrowed", "a value beside others");
+        both("burrowed || " + a, "burrowed || (" + a + " && " + l + ")", "a value in an or");
+        both(a + " || " + b, "(" + a + " && " + l + ") || (" + b + " && " + l + ")", "two values in an or");
+        both(a + " && " + b, a + " && " + l + " && " + b + " && " + l, "two values");
+        both("cloaked && (burrowed || " + b + ")", "cloaked && (burrowed || (" + b + " && " + l + "))", "a value in a group");
+        both("!(" + a + ")", "!(" + a + ") && " + l, "not a value");
+        both("cloaked || !(burrowed && " + b + ")", "cloaked || (!(burrowed && " + b + ") && " + l + ")", "a value in a group that must not be true");
+        both("hitpoints < 40 && deaths(3, 7) >= 1", "hitpoints < 40 && deaths(3, 7) >= 1", "no value");
+        for (const std::string& t : {a, l + " && " + a, a + " || burrowed", a + "&&" + l}) check(!savedMtlShort(v, t), "a form that somebody wrote stays", t);
+        const auto part = mod_plugins::conditionParts(b);
+        check(part && savedValueOf(v, *part) == 1, "the value of a condition");
+        const auto more = mod_plugins::conditionParts("deaths(8, " + std::to_string(v.values[0].unit) + ") > 3");
+        check(more && savedValueOf(v, *more) < 0, "a comparison that the editor does not write");
+        check(savedMtlValues(v, "; " + a + "\n[upgrade.60.level.0]\nunits = 0\ncondition = deaths( 8 ," + std::to_string(v.values[1].unit) + " ) > 0\n") == std::set<int>{1}, "the values that the settings use, not those of a comment");
+        check(savedMtlValues(v, std::string("[upgrade.60.level.0]\nunits = 0\ncondition = deaths(0x8, 0x") + "0123456789abcdef"[v.values[1].unit / 16] + "0123456789abcdef"[v.values[1].unit % 16] + ") >= 1\n") == std::set<int>{1}, "the values that the settings use with hexadecimal numbers");
+        std::set<int> hex;
+        savedUnitsUsed(std::string("condition = deaths(8, 0x79) >= 1 && deaths(0x9, 30) >= 1 && deaths(1, 0x20) >= 1\n"), hex);
+        check(hex == std::set<int>{30, 121}, "death counts of the settings with hexadecimal numbers");
+        check(savedMtlValues(v, std::string("[aura]\nsource_condition = burrowed\n")).empty(), "settings with no value");
+    }
+    {   // A Wait of the user before the end of the mission is not the editor's.
+        ClassicAction own = makeClassicAction(4);
+        own.time = SavedValues::kSaveTime;
+        ClassicTrigger reads = trigger(), sets = trigger(), win = trigger();
+        reads.conditions[0] = savedCondition(v.values[0], 0, 1);
+        reads.addAction(own), reads.addAction(makeClassicAction(1));
+        sets.addAction(savedAction(v.values[0], 8, 1));
+        win.addAction(makeClassicAction(1));
+        ClassicTriggers in, out;
+        in.triggers = {reads};
+        check(savedExpand(in, v, {0}, false, out, err) && out.triggers[0].actionCount() == 2 && savedCollapse(out, v).triggers == in.triggers, "a Wait of the user stays in a map that only reads values");
+        in.triggers = {reads, sets, win};
+        check(savedExpand(in, v, {0}, false, out, err) && out.triggers[0].actionCount() == 2 && out.triggers[2].actionCount() == 2 && savedCollapse(out, v).triggers == in.triggers, "a Wait of the user stays in a map that sets values, and is the time to save too");
+        ClassicTriggers rows = savedCollapse(out, v);
+        rows.triggers.erase(rows.triggers.begin() + 1);
+        check(savedExpand(rows, v, {0}, false, out, err) && out.triggers[0].actionCount() == 2 && out.triggers[1].actionCount() == 1, "the last row that sets a value goes: only the editor's own Wait goes too");
+        ClassicTrigger full = trigger();
+        ClassicAction block;
+        block.type = kClassicBlockType;
+        full.addAction(block);
+        for (int k = 0; k < 40; ++k) {
+            ClassicAction a = savedAction(v.values[0], 8, 1);
+            a.depth = 1;
+            full.addAction(a);
+        }
+        in.triggers = {full};
+        check(!savedExpand(in, v, {0}, false, out, err) && err.find("64") != std::string::npos, "too many actions in a block", err);
+    }
+    {   // aice's animation scripts.
+        const std::string u = std::to_string(v.values[0].unit), w = std::to_string(v.unit);
+        const auto counts = iscriptCounts("MarineInit:\n  playfram 0\n  set game.deaths(8, " + u + ") = 5\n  set spritelocal x = game.deaths(9, 0x4d) / 4 # game.deaths(8, 78)\nLoop:\r\n  set game.deaths(player, " + w + ") = 1\n  if game.deaths(3, 79) > 0 goto Loop\n  set game.deaths((x + 1), " + w + ") = game.deaths(10, 80)\n");
+        std::set<int> units;
+        savedUnitsUsed(counts, units);
+        check(units == std::set<int>{v.values[0].unit, v.unit, 77, 80}, "the counts that animation scripts use");
+        const auto clash = savedClashes(counts, v);
+        check(clash.size() == 1 && clash[0].script == "MarineInit" && clash[0].line == 3 && clash[0].unit == v.values[0].unit, "an animation script that sets the count of a value, not one with a calculated player", std::to_string(clash.size()));
+    }
     MissionChoices choices;
     check(choices.read(MissionChoices::start("Level:", {"A", "B"}, 214, 6), err) && choices.addEffect(1, savedChoice(v.values[2], 0), err) && savedValueOf(v, choices.choices()[1].effects.back()) == 2 &&
               MissionChoices::lineOf(choices.choices()[1].effects.back()) == "deaths " + std::to_string(v.values[2].unit) + " 11 = 1",
