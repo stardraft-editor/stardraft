@@ -55,6 +55,7 @@ void modRowsRead(ModRowsState& s, const fs::path& folder, const std::string& map
 }
 void modRowsForget(const fs::path& folder) {
     modValuesForget(folder);
+    gModCampaignSteps.erase(narrow(folder.wstring()));
     std::erase_if(gModChoices.histories, [&](const auto& h) { return h.first.starts_with(narrow(folder.wstring()) + "|"); });
     if (samePath(gModChoices.folder, folder)) gModChoices.folder.clear(), gModChoices.rev = -1;
     gModRows = nullptr;
@@ -105,17 +106,26 @@ const ModRowsState::History* modRowsHistoryShown() {
     const stardraft::CampaignMission* m = modCampaignSelected();
     return m && m->map == gModRows->map ? &gModRows->history() : nullptr;
 }
+// Another part of the page than the choices and the settings shows: the steps are those of the campaigns (SCR-360).
+bool modCampaignStepsShown() { return !modMissionSteps() && !(gModRows && modCampaignSelected()) && activeGameMod() && samePath(activeGameMod()->folder(), gModCampaign.folder); }
 bool modRowsCanUndo(bool redo) {
+    if (modCampaignStepsShown()) return modCampaignCanUndo(redo);
     if (modMissionSteps()) return gModMission.canUndo(redo);
     const auto* h = modRowsHistoryShown();
     return h && (redo ? h->at + 1 < h->steps.size() : h->at > 0);
 }
 std::wstring modRowsStepName(bool redo) {
+    if (modCampaignStepsShown()) {
+        const UndoHistory h = modCampaignHistory();
+        const auto& l = redo ? h.redo : h.done;
+        return l.empty() ? std::wstring() : l[0];
+    }
     if (modMissionSteps()) return gModMission.stepName(redo);
     const auto* h = modRowsHistoryShown();
     return modRowsCanUndo(redo) ? h->steps[redo ? h->at + 1 : h->at].name : std::wstring();
 }
 UndoHistory modRowsHistory() {
+    if (modCampaignStepsShown()) return modCampaignHistory();
     if (modMissionSteps()) return gModMission.history();
     UndoHistory out;
     if (const auto* h = modRowsHistoryShown()) {
@@ -126,6 +136,7 @@ UndoHistory modRowsHistory() {
 }
 bool modRowsUndo(bool redo, size_t steps) {
     if (!modRowsCanUndo(redo) || !steps) return false;
+    if (modCampaignStepsShown()) return modCampaignUndo(redo, steps);
     if (modMissionSteps()) return gModMission.undo(redo, steps);
     ModRowsState& s = *gModRows;
     auto& h = s.history();

@@ -166,11 +166,16 @@ bool dropSounds(const ModFolderFiles& files, const std::string& folder, const st
     return true;
 }
 
-// The mod has this folder, at the plain place or in the folder of a language.
+// The mod has files in this folder, at the plain place or in the folder of a language. (Undo and Reset leave empty folders.)
 bool folderThere(const ModFolderFiles& files, const std::string& folder) {
-    std::error_code ec;
+    const auto full = [&](const std::string& name) {
+        std::error_code ec, one;
+        for (fs::recursive_directory_iterator it(files.file(name), ec), end; !ec && it != end; it.increment(ec))
+            if (it->is_regular_file(one)) return true;
+        return false;
+    };
     const auto all = modLanguages(files);
-    return fs::exists(files.file(folder), ec) || std::any_of(all.begin(), all.end(), [&](const std::string& l) { return fs::exists(files.file(languageFile(l, folder)), ec); });
+    return full(folder) || std::any_of(all.begin(), all.end(), [&](const std::string& l) { return full(languageFile(l, folder)); });
 }
 
 // For all languages: a language has a map of its own, which can use the sounds beside the plain one.

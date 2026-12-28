@@ -1365,7 +1365,7 @@ CASES += [
     # A cursor and the settings of a mod in Changes, and a value of the extended format; a click on it.
     ("mod-lens-pictures", LENSPICS, "data"),
     ("mod-lens-mission-effects", LENSPICS + ["--click", "250,211", "--click", "788,157"] + LONG, "data"),
-    ("mod-lens-settings", LENSPICS + ["--click", "900,372"] + LONG, "data"),
+    ("mod-lens-settings", LENSPICS + ["--click", "900,424"] + LONG, "data"),
     ("mod-lens-screens", LENSSCREEN, "data"),
     ("mod-lens-screens-open", LENSSCREEN + ["--click", "900,238"] + LONG, "data"),
     ("mod-lens-extended", LENSEXT, "data"),
@@ -1391,6 +1391,10 @@ CASES += [
     ("mod-values-choice-set", VALUESGO + ["--click", "250,211", "--click", "645,157", "--click", "700,202"] + LONG + ["--click", "600,343:Pick6", "--wait", "500"], "data"),
     ("mod-values-used", VALUESGO + ["--click", "250,211", "--click", "645,157", "--click", "700,202"] + LONG + ["--click", "600,343:Pick6", "--wait", "500", "--click", "31,133"] + LONG +
      ["--click", "483,271", "--key", "Del", "--wait", "500"], "data"),
+    # The missions of a saved value in the References sidebar, and the settings that ask for it (SCR-365).
+    ("mod-values-refs", VALUESGO + ["--click", "250,211", "--click", "645,157", "--click", "700,202"] + LONG + ["--click", "600,343:Pick6", "--wait", "500", "--click", "31,133"] + LONG + ["--click", "560,271"] + LONG, "data"),
+    ("mod-values-refs-open", VALUESGO + ["--click", "250,211", "--click", "645,157", "--click", "700,202"] + LONG + ["--click", "600,343:Pick6", "--wait", "500", "--click", "531,157", "--click", "31,133"] + LONG + ["--click", "560,271"] + LONG + ["--click", "1700,297"] + LONG, "data"),
+    ("mod-values-refs-effects", VALMIS + ["--click", "31,133", "--click", "463,196"] + LONG + ["--click", "560,271"] + LONG, "data"),
     # Unit effects and auras that ask for a saved value (SCR-334 to SCR-339).
     ("mod-values-effects", VALEFF, "data"),
     ("mod-values-aura", VALEFF + ["--click", "387,196"], "data"),
@@ -1576,6 +1580,13 @@ CASES += [
     # Your own maps for a campaign: two for its first missions; more maps than missions (SCR-360).
     ("mod-campaign-maps", STORY + ["--click", "250,159", "--box", "0", "--pick", "{maps}/(2)Challenger.scm|{maps}/(2)Bottleneck.scm", "--click", "558,168"] + LONG + LONG, "data"),
     ("mod-campaign-maps-more", LISTMOD + ["--click", "250,159", "--box", "0", "--pick", "|".join(["{maps}/(2)Bottleneck.scm"] * 6), "--click", "558,168"] + LONG + LONG, "data"),
+    # Undo and Redo of Replace maps; with a list and missions that it made (SCR-360).
+    ("mod-campaign-maps-undo", STORY + ["--click", "250,159", "--box", "0", "--pick", "{maps}/(2)Challenger.scm|{maps}/(2)Bottleneck.scm", "--click", "558,168"] + LONG + LONG + ["--key", "Ctrl+Z"] + LONG + LONG, "data"),
+    ("mod-campaign-maps-redo", STORY + ["--click", "250,159", "--box", "0", "--pick", "{maps}/(2)Challenger.scm|{maps}/(2)Bottleneck.scm", "--click", "558,168"] + LONG + LONG + ["--key", "Ctrl+Z"] + LONG + LONG + ["--key", "Ctrl+Y"] + LONG + LONG, "data"),
+    # The new map is open in a tab: Undo asks to close it first, and nothing changes. A mod whose settings ask for saved values: Undo and Redo twice.
+    ("mod-campaign-maps-undo-open", STORY + ["--click", "250,159", "--box", "0", "--pick", "{maps}/(2)Challenger.scm|{maps}/(2)Bottleneck.scm", "--click", "558,168"] + LONG + LONG + ["--click", "250,211", "--click", "531,157", "--click", "721,200"] + LONG + ["--click", "130,43"] + LONG + ["--key", "Ctrl+Z"] + LONG, "data"),
+    ("mod-campaign-maps-values", ["{valuesmod}" if x == "{newdir}" else x for x in STORY] + ["--click", "250,159", "--box", "0", "--pick", "{maps}/(2)Challenger.scm|{maps}/(2)Bottleneck.scm", "--click", "558,168"] + LONG + LONG + (["--key", "Ctrl+Z"] + LONG + LONG + ["--key", "Ctrl+Y"] + LONG + LONG) * 2, "data"),
+    ("mod-campaign-maps-more-undo", LISTMOD + ["--click", "250,159", "--box", "0", "--pick", "|".join(["{maps}/(2)Bottleneck.scm"] * 6), "--click", "558,168"] + LONG + LONG + ["--key", "Ctrl+Z"] + LONG + LONG, "data"),
     # The search of the missions, and a campaign's missions hidden by its chevron, then shown with the keyboard (SCR-357).
     ("mod-campaign-search", STORY + ["--click", "250,124", "--type", "escape", "--click", "250,186"], "data"),
     ("mod-campaign-fold", STORY + ["--click", "79,159", "--click", "250,185"], "data"),
@@ -7713,6 +7724,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "mod-values-aura-add": check_effects("source_condition=deaths(5, 145) == 0 && deaths(5, 119) >= 1 && deaths(5, 121) >= 1 && deaths(5, 119) >= 1;"),
           "mod-values-effects-mission": lambda o: None if re.findall(r"state: campaign: 67 missions, (\d+) maps", o)[-1:] == ["1"] and "condition=deaths(5, 145) == 0 && deaths(5, 119) >= 1;" in o else "the settings, or no map with the start",
           "mod-values-effects-used": lambda o: None if "Mod settings (Terran Marine, Aura of Terran Medic)" in o else "the box does not name the effects",
+          "mod-values-refs-open": check_rows(r'deaths 214 6 = 1'), "mod-values-refs": check_values(r'used by: .*Terran'), "mod-values-refs-effects": check_values(r'used by: Mod settings / Terran Marine \| Mod settings / Terran Medic: '),
           "mod-values-map": lambda o: None if re.findall(r"state: classic triggers: (.*)", o)[-1:] and re.search(r"the page has 9, .*2 conditions, 3 actions.* type 45 location 0 number 3 .*the map has 10", re.findall(r"state: classic triggers: (.*)", o)[-1]) else "the triggers",
           "mod-values-choice-set": check_rows(r'deaths 214 6 = 1 \| deaths \d+ 8 = 2 \|\|'),
           "mod-choices": lambda o: None if '-700/1 "Easy" 5 -700/2 "Hard" 1' in o else "the choices are not there",
@@ -7742,7 +7754,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "mod-lens-back-full": lambda out: None if re.findall(r"state: (\w+): ", out)[-1:] == ["data"] else "Data does not show",
           "mod-lens-back-full-twice": check_list(r'selected "WASTELAND".*changes: \[Units\] \{Terran Marine'),
           "mod-lens-mission": check_list(r'selected "\w'),
-          "mod-lens-pictures": check_list(r'changes: \[Mod settings\] \{Unit effects.*\{Auras\|[^|]*\|\|Terran Medic\} \[Interface\] \{Arrow\|\|\|Changed\} 7 rows'),
+          "mod-lens-pictures": check_list(r'changes: \[Mod settings\] \{Unit effects.*\{Auras\|[^|]*\|\|Terran Medic\} \[Interface\] \{Arrow\|\|\|Changed\} 9 rows'),
           "mod-lens-mission-effects": check_list(r'selected "WASTELAND".*changes: .*\[Mod settings\] \{Unit effects.*\|Any unit\}'),
           "mod-lens-settings": lambda out: None if "page=4 open= <aura" in (re.findall(r"state: (.*)", out) or [""])[-1] else "The aura does not show",
           "mod-lens-screens": check_list(r'changes: \[Screens\] \{Main menu\|'),
@@ -7765,6 +7777,11 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "mod-campaign-move-new": check_list(r'own list of \d+; list line \d+ race 1; selected "WASTELAND"'),
           "mod-campaign-drag-new": check_list(r'own list of \d+; list line \d+ race 1; selected "WASTELAND"'),
           "mod-campaign-maps": check_list(r'2 maps and 2 texts of the mod(?!; own).*\{1  \(2\)Bottleneck.*\{2  \(2\)Challenger'),
+          "mod-campaign-maps-undo": check_list(r'0 maps and 0 texts of the mod(?!; own).*changes: *0 rows'),
+          "mod-campaign-maps-redo": check_list(r'2 maps and 2 texts of the mod(?!; own).*\{1  \(2\)Bottleneck.*\{2  \(2\)Challenger'),
+          "mod-campaign-maps-undo-open": lambda o: check_list(r'2 maps and 2 texts')(o) or (None if "The map is open. Close it first." in o else "no box"),
+          "mod-campaign-maps-values": check_list(r'2 maps and 2 texts of the mod(?!; own).*\{1  \(2\)Bottleneck'),
+          "mod-campaign-maps-more-undo": check_list(r'0 maps and 0 texts'),
           "mod-campaign-maps-more": check_list(r'own list of \d+'),
           "mod-campaign-own": check_list(r'own list of \d+; list line \d+ hidden race 1; selected "WASTELAND"'),
           "mod-campaign-menu": lambda o: None if re.search(r"^menu: Remove from list", o, re.M) else "no menu",

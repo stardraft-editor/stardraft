@@ -421,6 +421,26 @@ static void campaigns(const GameData& game, const fs::path& dir) {
     check(campaignReplaceMap(m, l[1].map, scx, sounds, left, err) && sounds == 1 && left == 2 && m.has(wav) && campaignRead(game, m, l[1].map, now, mod, err) && mod && now == chk, "a map in a mission's place, with its sound", err);
     check(campaignReplaceMap(m, l[1].map, raw, sounds, left, err) && sounds == 0 && !m.has(wav) && m.has(l[1].map), "a .chk there: the sound of the one before goes", err);
     check(!campaignReplaceMap(m, l[1].map, dir / "none.scx", sounds, left, err) && m.has(l[1].map), "no such file: the mod's map stays", err);
+    {  // Undo of more than one file (SCR-360): all as they were, and again; another change of one of them: refused, and nothing changes.
+        ModFileRecord r(m.folder());
+        Bytes was, is;
+        m.read(l[1].map, was, mod, err);
+        m.write("rez\\mine.txt", bytes("before"), err);
+        {
+            const ModFileRecord::Scope scope(r);
+            campaignReplaceMap(m, l[1].map, scx, sounds, left, err), campaignReplaceMap(m, l[2].map, scx, sounds, left, err), m.write("rez\\mine.txt", bytes("one"), err), m.write("rez\\mine.txt", bytes("two"), err);
+            m.write("rez\\gone.txt", bytes("x"), err), m.reset("rez\\gone.txt", err);
+        }
+        m.write("rez\\other.txt", bytes("x"), err);
+        const auto step = r.changes();
+        const auto text = [&] { return m.read("rez\\mine.txt", is, mod, err) ? std::string(is.begin(), is.end()) : ""; };
+        check(step.size() == 4 && text() == "two" && m.has(wav) && m.has(l[2].map), "the files of a step: two maps, a sound or two and a text", std::to_string(step.size()));
+        check(m.undo(step, false, err) && text() == "before" && !m.has(wav) && !m.has(l[2].map) && m.read(l[1].map, is, mod, err) && is == was && m.has("rez\\other.txt"), "Undo of all of them", err);
+        check(m.undo(step, true, err) && text() == "two" && m.has(wav) && m.has(l[2].map), "Redo", err);
+        m.write("rez\\mine.txt", bytes("three"), err);
+        check(!m.undo(step, false, err) && text() == "three" && m.has(wav) && m.has(l[2].map), "a later change of a file: refused", err);
+        m.reset("rez\\mine.txt", err), m.reset("rez\\other.txt", err), campaignResetMap(m, l[2].map, err), err.clear();
+    }
     std::ofstream(dir / "bad.chk") << "nothing";
     check(!campaignReplaceMap(m, l[1].map, dir / "bad.chk", sounds, left, err) && campaignRead(game, m, l[1].map, now, mod, err) && now == chk, "no map: refused", err);
     check(campaignResetMap(m, l[1].map, err) && !m.has(l[1].map), "the game's map again", err);

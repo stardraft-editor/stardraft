@@ -11,12 +11,36 @@ inline bool modPluginFileName(const std::string& file) {
     return (f.starts_with("samase\\") && (f.ends_with(".dll") || f == "samase\\plugins" || f == "samase\\plugins-licence.txt")) || (f == "scripts\\iscript.txt" && activeGameMod() && mp::has(*activeGameMod(), "aice"));
 }
 
+// What the mod's settings set, with each unit effect (missionChanges has one for all of an upgrade, because a mission replaces them together):
+// more than one effect can have the same upgrade and level. `now` of an effect has its units. Levels that do the same for the same units are one, but not with `each`.
+std::vector<mp::MissionChange> modSettingChanges(const std::string& ini, bool each = false) {
+    std::vector<mp::MissionChange> out;
+    const auto all = mp::sections(ini);
+    for (mp::MissionChange& ch : mp::missionChanges("", ini)) {
+        int upgrade = 0, level = 0, of = 0;
+        if (!ch.key.empty() || !mp::effectName(ch.section, upgrade, level)) {
+            out.push_back(std::move(ch));
+            continue;
+        }
+        std::set<std::pair<std::string, std::wstring>> seen;
+        for (const mp::SettingSection& s : all) {
+            if (!mp::effectName(s.name, of, level) || of != upgrade) continue;
+            std::string units;
+            for (const mp::SettingLine& l : s.lines)
+                if (l.key == "units") units = l.value;
+            if (each || seen.insert({units, modset::effectText(ini, s.line)}).second) out.push_back({s.name, "", std::nullopt, units, s.line});
+        }
+    }
+    return out;
+}
+
 struct ModLens {  // (as a worker made it: it does not change)
     struct Of {   // a map
         std::string key;  // its files, with their times
         stardraft::MapUnits units;
         std::set<stardraft::DataEntry> uses;
         std::vector<int> changes;  // of `mod`, that it uses
+        std::set<int> counts[3];   // the units whose counts can be a saved value: of its triggers, its choices and its settings
     };
     std::string stamp;  // the mod's files, of its maps only which ones there are
     std::shared_ptr<const stardraft::ModChanges> mod;
@@ -72,11 +96,19 @@ std::shared_ptr<const ModLens> modLensRead(const GameData& game, const fs::path&
         const fs::path p = files.file(name);
         return name + "|" + std::to_string(static_cast<long long>(fs::last_write_time(p, a).time_since_epoch().count())) + "|" + std::to_string(fs::file_size(p, b)) + "\n";
     };
+    const std::vector<std::string> languages = modLanguages(files);
     bool same = was && was->mod == now->mod && was->maps.size() == maps.size() && was->own == now->own;
     for (const auto& [map, own] : maps) {
         const std::string dir = map.substr(0, map.find_last_of('\\') + 1);
         const std::string beside = campaignPlace(files, dir + "briefing.ini");
-        const std::string key = (own.empty() ? "game\n" : stampOf(own)) + (files.has(beside) ? stampOf(beside) : "\n");
+        const std::string set = campaignPlace(files, mp::missionSettingsName(map));
+        std::vector<std::string> copies;  // (the maps of the other languages, which can use other saved values)
+        std::string others;
+        if (files.has(map) && map != own) copies.push_back(map);
+        for (const std::string& l : languages)
+            if (const std::string f = languageFile(l, map); f != own && files.has(f)) copies.push_back(f);
+        for (const std::string& f : copies) others += stampOf(f);
+        const std::string key = (own.empty() ? "game\n" : stampOf(own)) + (files.has(beside) ? stampOf(beside) : "\n") + (files.has(set) ? stampOf(set) : "\n") + others;
         const auto before = was ? was->maps.find(modFileLower(map)) : std::map<std::string, std::shared_ptr<const ModLens::Of>>::const_iterator{};
         const bool known = was && before != was->maps.end() && before->second->key == key;
         if (known && was->mod == now->mod) {
@@ -86,14 +118,22 @@ std::shared_ptr<const ModLens> modLensRead(const GameData& game, const fs::path&
         same = false;
         auto of = std::make_shared<ModLens::Of>();
         of->key = key;
-        if (known) of->units = before->second->units;
+        if (known) of->units = before->second->units, std::copy(std::begin(before->second->counts), std::end(before->second->counts), of->counts);
         else {
             Bytes b;
             bool mod = false;
             std::string error;
             MissionChoices rows;
             const bool there = files.has(beside) && files.read(beside, b, mod, error) && rows.read(b, error);
-            if (campaignRead(game, files, map, b, mod, error, language)) of->units = mapUnits(game, Chk::parse(b), there ? &rows : nullptr);
+            if (campaignRead(game, files, map, b, mod, error, language)) {
+                const Chk chk = Chk::parse(b);
+                of->units = mapUnits(game, chk, there ? &rows : nullptr);
+                if (!own.empty()) savedUnitsUsed(readClassicTriggers(chk).triggers, of->counts[0]);
+            }
+            for (const std::string& f : copies)
+                if (files.read(f, b, mod, error)) savedUnitsUsed(readClassicTriggers(Chk::parse(b)).triggers, of->counts[0]);
+            if (there) savedUnitsUsed(rows, of->counts[1]);
+            if (files.has(set) && files.read(set, b, mod, error)) savedUnitsUsed(std::string(b.begin(), b.end()), of->counts[2]);
         }
         of->uses = now->mod->uses(of->units);
         for (size_t i = 0; i < all.size(); ++i)
@@ -357,10 +397,10 @@ private:
     bool modSettings(const std::set<stardraft::DataEntry>* uses) {
         modPageRefresh();
         bool first = true;
-        for (const mp::MissionChange& ch : mp::missionChanges("", gModPage.ini)) {
+        for (const mp::MissionChange& ch : modSettingChanges(gModPage.ini)) {
             const bool effect = ch.key.empty() && ch.section.starts_with("upgrade"), aura = ch.section == "aura";
             // (the units of an effect or an aura: 229 to 232 are groups, as Any unit)
-            const std::string units = effect ? mp::value(gModPage.ini, ch.section, "units").value_or("") : aura ? ch.now.value_or("") : std::string();
+            const std::string units = effect || aura ? ch.now.value_or("") : std::string();
             const auto used = [&] {
                 const auto all = modset::parts(units);
                 return std::any_of(all.begin(), all.end(), [&](const std::string& id) {
@@ -481,15 +521,51 @@ private:
 std::vector<DataRefRow> modSettingRefs(int unit) {
     modPageRefresh();
     std::vector<DataRefRow> out;
-    for (const mp::MissionChange& ch : mp::missionChanges("", gModPage.ini)) {
+    for (const mp::MissionChange& ch : modSettingChanges(gModPage.ini)) {
         const bool effect = ch.key.empty() && ch.section.starts_with("upgrade"), aura = ch.section == "aura";
         if (!effect && !aura) continue;
-        const auto units = modset::parts(effect ? mp::value(gModPage.ini, ch.section, "units").value_or("") : ch.now.value_or(""));
+        const auto units = modset::parts(ch.now.value_or(""));
         if (std::none_of(units.begin(), units.end(), [&](const std::string& id) { return modset::numberOf(id) == unit || modset::numberOf(id) == 229; })) continue;  // (229: Any unit)
         DataRefRow row;
         const auto [name, field] = modset::changeName(ch.section, ch.key);
         row.dat = "setting:", row.entry = ch.line, row.group = tr(L"Mod settings"), row.groupIcon = UiIcon::Settings, row.name = row.feedback = modset::effectText(gModPage.ini, ch.line);
         if (row.name.empty()) row.name = row.feedback = effect ? field : name;
+        out.push_back(std::move(row));
+    }
+    return out;
+}
+// Where a saved value is in use: the missions, by campaign, and what the mod's settings have with it (SCR-365).
+std::vector<DataRefRow> modValueRefs(const stardraft::SavedValues& v, int value) {
+    std::vector<DataRefRow> out;
+    const ModLens* l = modLens();
+    if (!l || value < 0 || value >= int(v.values.size())) return out;
+    const auto& missions = gModCampaign.missions;
+    for (int i = 0; i < int(missions.size()); ++i) {
+        const auto& m = missions[size_t(i)];
+        const ModLens::Of* of = m.map.empty() || m.kind == stardraft::CampaignMission::Kind::Cinematic ? nullptr : l->of(m.map);
+        if (!of || std::none_of(std::begin(of->counts), std::end(of->counts), [&](const auto& c) { return c.count(v.values[size_t(value)].unit) > 0; })) continue;
+        DataRefRow row;
+        const std::string campaign = modMissionCampaign(i);
+        row.dat = "mission:" + campaign, row.entry = i, row.group = tr(widen(campaign)), row.groupIcon = UiIcon::Briefing, row.name = row.feedback = modMissionName(i);
+        out.push_back(std::move(row));
+    }
+    modPageRefresh();
+    const auto all = mp::sections(gModPage.ini);
+    for (const mp::MissionChange& ch : modSettingChanges(gModPage.ini, true)) {
+        const bool effect = ch.key.empty() && ch.section.starts_with("upgrade"), aura = ch.section == "aura", whole = effect || aura || ch.section.starts_with("status_screen");
+        std::vector<mp::SettingLine> lines;
+        for (const mp::SettingSection& s : all)
+            if (s.line <= ch.line) {
+                lines = s.lines;
+                if (!whole) std::erase_if(lines, [&](const mp::SettingLine& one) { return one.line != ch.line; });
+            }
+        if (!stardraft::savedMtlValues(v, lines).count(value)) continue;
+        DataRefRow row;
+        const auto [name, field] = modset::changeName(ch.section, ch.key);
+        const std::wstring does = effect || aura ? modset::effectText(gModPage.ini, ch.line) : field;
+        const std::wstring who = effect ? modset::changeText("", "unit_deaths", ch.now.value_or("")) : aura ? modset::changeText(ch.section, ch.key, ch.now.value_or("")) : name;
+        row.dat = "setting:", row.entry = ch.line, row.group = tr(L"Mod settings"), row.groupIcon = UiIcon::Settings;
+        row.name = row.feedback = who + (who.empty() || does.empty() ? L"" : L": ") + does;
         out.push_back(std::move(row));
     }
     return out;

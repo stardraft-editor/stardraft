@@ -9,6 +9,7 @@
 #include <iterator>
 #include <map>
 #include <set>
+#include <utility>
 
 #include "byteio.h"
 #include "mod_disk.h"
@@ -173,9 +174,47 @@ void ModFolderFiles::thinOld(const std::string& name) const {
     }
 }
 
+namespace {
+thread_local ModFileRecord* gRecord = nullptr;
+}
+ModFileRecord::Scope::Scope(ModFileRecord& r) : before_(std::exchange(gRecord, &r)) {}
+ModFileRecord::Scope::~Scope() { gRecord = before_; }
+bool ModFileRecord::touch(const fs::path& folder, const std::string& name, const fs::path& file, std::string& error) {
+    if (!gRecord || gRecord->folder_ != folder || gRecord->files_.count(lowerName(name))) return true;
+    ModFileChange c{name, {}, {}};
+    std::error_code ec;
+    if (fs::is_regular_file(file, ec) && !readDisk(file, c.was, error)) return false;
+    gRecord->files_.emplace(lowerName(name), std::move(c));
+    return true;
+}
+std::vector<ModFileChange> ModFileRecord::changes() const {
+    const GameData none;
+    const ModFolderFiles files(none, folder_);
+    std::vector<ModFileChange> out;
+    for (const auto& [key, c] : files_) {
+        ModFileChange to = c;
+        std::string error;
+        if (files.has(c.name)) readDisk(files.file(c.name), to.now, error);
+        if (to.was != to.now) out.push_back(std::move(to));
+    }
+    return out;
+}
+
+bool ModFolderFiles::undo(const std::vector<ModFileChange>& step, bool redo, std::string& error) const {
+    std::vector<std::pair<std::string, Bytes>> to;
+    for (const ModFileChange& c : step) {
+        Bytes is;
+        if (has(c.name) && !readDisk(file(c.name), is, error)) return false;
+        if (is != (redo ? c.was : c.now)) return error = "This file has a later change: " + c.name, false;
+        to.push_back({c.name, redo ? c.now : c.was});
+    }
+    return change(to, error);
+}
+
 bool ModFolderFiles::write(const std::string& name, const Bytes& bytes, std::string& error, bool keepOld) const {
     const fs::path to = file(name);
     if (to.empty()) return error = "not a game file name: " + name, false;
+    if (!ModFileRecord::touch(folder_, name, to, error)) return false;
     if (has(name)) {
         Bytes was;
         if (!readDisk(to, was, error)) return false;
@@ -193,6 +232,7 @@ bool ModFolderFiles::write(const std::string& name, const Bytes& bytes, std::str
 bool ModFolderFiles::reset(const std::string& name, std::string& error, bool keepOld) const {
     if (!has(name)) return true;
     const fs::path own = file(name);
+    if (!ModFileRecord::touch(folder_, name, own, error)) return false;
     Bytes was;
     int last = 0;
     fs::path old = oldFile(name, last);
@@ -215,6 +255,7 @@ bool ModFolderFiles::change(const std::vector<std::pair<std::string, Bytes>>& fi
     for (const auto& [name, bytes] : files) {
         const fs::path to = file(name);
         if (to.empty()) return error = "not a game file name: " + name, failed();
+        if (!ModFileRecord::touch(folder_, name, to, error)) return failed();
         if (has(name)) {
             Bytes was;
             if (!readDisk(to, was, error)) return failed();
@@ -244,6 +285,7 @@ bool ModFolderFiles::restore(const std::string& name, std::string& error) const 
     fs::path old = oldFile(name, last, &all);
     const fs::path own = file(name);
     if (!last) return error = "there is no version before this one", false;
+    if (!ModFileRecord::touch(folder_, name, own, error)) return false;
     Bytes was, now;
     if (!readDisk(old, was, error)) return false;
     const bool had = has(name);

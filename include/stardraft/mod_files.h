@@ -6,6 +6,7 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <map>
 #include <string>
 #include <utility>
 #include <vector>
@@ -16,6 +17,34 @@
 namespace stardraft {
 
 class GameData;
+
+// A file of the mod before and after a change that Undo takes back (no bytes: the mod does not have the file).
+struct ModFileChange {
+    std::string name;
+    Bytes was, now;
+};
+// What write, reset, change and restore of a mod's folder do on this thread while a Scope lives: the files, as they were before the first change.
+class ModFileRecord {
+public:
+    explicit ModFileRecord(std::filesystem::path folder) : folder_(std::move(folder)) {}
+    class Scope {
+    public:
+        explicit Scope(ModFileRecord& r);
+        ~Scope();
+        Scope(const Scope&) = delete;
+        Scope& operator=(const Scope&) = delete;
+
+    private:
+        ModFileRecord* before_;
+    };
+    std::vector<ModFileChange> changes() const;  // of the files that are not as they were
+    // (mod_files.cpp: before a change. False: the file cannot be read, so the change must not happen.)
+    static bool touch(const std::filesystem::path& folder, const std::string& name, const std::filesystem::path& file, std::string& error);
+
+private:
+    std::filesystem::path folder_;
+    std::map<std::string, ModFileChange> files_;  // by the name in lower case
+};
 
 class ModFolderFiles {
 public:
@@ -41,6 +70,8 @@ public:
     bool reset(const std::string& name, std::string& error, bool keepOld = true) const;
     // Several files in one step: all of them, or none (no bytes: the file leaves the mod).
     bool change(const std::vector<std::pair<std::string, Bytes>>& files, std::string& error) const;
+    // The files of `step` as they were before it, or (`redo`) after it: all of them, or none. A file that is another one by now: refused.
+    bool undo(const std::vector<ModFileChange>& step, bool redo, std::string& error) const;
     // The file that the mod had before the last change, and back again with the next call.
     bool hasOld(const std::string& name) const;
     bool restore(const std::string& name, std::string& error) const;

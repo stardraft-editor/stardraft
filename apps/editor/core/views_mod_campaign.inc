@@ -208,6 +208,13 @@ bool modMissionBusy(const fs::path& file) {
     shellErrorBox(tr(L"The map is open with unsaved changes. Save or close it first."), tr(L"Could not change the map"));
     return true;
 }
+// The file goes: an open tab would keep its map, and a save there would bring it back.
+bool modMissionOpen(const fs::path& file) {
+    if (modMissionBusy(file)) return true;
+    if (findOpenMap(file) < 0) return false;
+    shellErrorBox(tr(L"The map is open. Close it first."), tr(L"Could not change the map"));
+    return true;
+}
 void modValuesMapAgain(const std::string& map);  // (views_mod_values.inc: a choice sets a saved value)
 void modMissionReplace(const stardraft::CampaignMission& m) {
     const stardraft::GameMod* mod = activeGameMod();
@@ -243,7 +250,7 @@ void modMissionReset(const stardraft::CampaignMission& m) {
     const stardraft::GameMod* mod = activeGameMod();
     if (!mod) return;
     const stardraft::ModFolderFiles files(shellState().data, mod->folder());
-    if (modMissionBusy(files.file(stardraft::campaignPlace(files, m.map, gModCampaign.language)))) return;
+    if (modMissionOpen(files.file(stardraft::campaignPlace(files, m.map, gModCampaign.language)))) return;
     std::string error;
     const bool ok = stardraft::campaignResetMap(files, m.map, error, gModCampaign.language);
     modCampaignChanged(m.map), modMapsChanged();
@@ -255,6 +262,80 @@ void modMissionReset(const stardraft::CampaignMission& m) {
 stardraft::CampaignMission* modCampaignSelected() {
     ModCampaignState& s = gModCampaign;
     return s.selected >= 0 && s.selected < int(s.missions.size()) ? &s.missions[size_t(s.selected)] : nullptr;
+}
+
+// Undo of Replace maps for a campaign (SCR-360): all files of the mod that it changed, by the mod's folder.
+struct ModCampaignSteps {
+    struct Step {
+        std::wstring name;
+        std::vector<stardraft::ModFileChange> files;
+        std::vector<std::string> maps;  // of the missions, by the game's names
+    };
+    std::vector<Step> steps;
+    size_t at = 0;  // so many are done
+};
+std::map<std::string, ModCampaignSteps> gModCampaignSteps;
+constexpr size_t kModCampaignSteps = 10;  // (each has whole maps)
+void modCampaignStep(const fs::path& folder, const std::wstring& name, const stardraft::ModFileRecord& record, const std::vector<std::string>& maps = {}) {
+    std::vector<stardraft::ModFileChange> files = record.changes();
+    if (files.empty()) return;
+    ModCampaignSteps& s = gModCampaignSteps[narrow(folder.wstring())];
+    s.steps.resize(s.at), s.steps.push_back({name, std::move(files), maps});
+    if (s.steps.size() > kModCampaignSteps) s.steps.erase(s.steps.begin());
+    s.at = s.steps.size();
+}
+bool modCampaignCanUndo(bool redo) {
+    const auto it = gModCampaignSteps.find(narrow(gModCampaign.folder.wstring()));
+    return it != gModCampaignSteps.end() && (redo ? it->second.at < it->second.steps.size() : it->second.at > 0);
+}
+UndoHistory modCampaignHistory() {
+    UndoHistory out;
+    const auto it = gModCampaignSteps.find(narrow(gModCampaign.folder.wstring()));
+    if (it == gModCampaignSteps.end()) return out;
+    const ModCampaignSteps& s = it->second;
+    for (size_t i = s.at; i > 0; --i) out.done.push_back(s.steps[i - 1].name);
+    for (size_t i = s.at; i < s.steps.size(); ++i) out.redo.push_back(s.steps[i].name);
+    return out;
+}
+// False also when it stopped before the last of the steps: a box said why.
+bool modCampaignUndo(bool redo, size_t count) {
+    if (gModCampaign.waits || !sdlModCampaignCommit()) return false;
+    const stardraft::ModFolderFiles files(shellState().data, gModCampaign.folder);
+    for (; count && modCampaignCanUndo(redo); --count) {
+        ModCampaignSteps& s = gModCampaignSteps[narrow(gModCampaign.folder.wstring())];
+        const size_t at = redo ? s.at : s.at - 1;
+        const auto& step = s.steps[at];
+        for (const auto& f : step.files)
+            if (const fs::path p = files.file(f.name); stardraft::campaignMapPath(p) && ((redo ? f.now : f.was).empty() ? modMissionOpen(p) : modMissionBusy(p))) return false;
+        std::string error;
+        if (!files.undo(step.files, redo, error)) return shellErrorBox(trMessage(error), tr(L"Could not undo the change")), false;
+        redo ? ++s.at : --s.at;
+        for (const auto& f : step.files) {
+            if (modFileLower(f.name) == modFileLower(stardraft::campaignListFile)) gModCampaign.waits = true;
+            modCampaignChanged(f.name);
+        }
+        modMapsChanged();
+        // The maps start the script of the saved values when something asks for one by now. The files that this changes are a part of the step, and
+        // of the next one that has them.
+        for (const std::string& map : step.maps) modValuesMapAgain(map);
+        for (size_t i = 0; i < step.files.size(); ++i) {
+            auto& f = s.steps[at].files[i];
+            Bytes is;
+            bool mod = false;
+            if (files.has(f.name) && !files.read(f.name, is, mod, error)) continue;
+            Bytes& side = redo ? f.now : f.was;
+            if (side == is) continue;
+            side = is;
+            for (size_t k = redo ? at + 1 : at - 1; k < s.steps.size(); redo ? ++k : --k) {
+                auto& l = s.steps[k].files;
+                const auto it = std::find_if(l.begin(), l.end(), [&](const auto& o) { return modFileLower(o.name) == modFileLower(f.name); });
+                if (it == l.end()) continue;
+                (redo ? it->was : it->now) = is;
+                break;
+            }
+        }
+    }
+    return true;
 }
 
 void modPlayMap(const fs::path& folder, const std::string& map, const std::string& language);  // (sdl_project.inc)
@@ -312,6 +393,7 @@ void dataRefsRepaint();
 #include "views_mod_lens.inc"
 
 void modFilesShowFile(const std::string& name);  // (sdl_mod_files.inc)
+void modCampaignPart(int part);                  // (the tab of the selected mission: 0 Intro, 1 Map, 2 Choices, 3 Settings)
 
 class ModCampaignView final : public draw::View {
     using Mission = stardraft::CampaignMission;
@@ -341,6 +423,7 @@ public:
         if (gModCampaign.selected == mission) gModCampaign.reveal = true, invalidate();
         if (gModCampaign.selected == mission && story >= 0) tab_ = Intro, story_.pick(story);
     }
+    void part(int p) { changes_.onPart(p); }  // (0: Intro, 1: Map, 2: Choices, 3: Settings)
     bool commit() { return story_.commit(); }  // (the text that was typed goes into the mod)
     bool addFile(const fs::path& from) { return host() && shown() && story_.visible() && story_.addFile(from); }  // a file of the user's for the page of the story text
     void command(int id) {                     // Edit > Copy and the others: of the rows that show
@@ -598,10 +681,14 @@ private:
     // The game's list has the mission, or the mod's own when it has one.
     static bool inList(const Mission& m) { return gModCampaign.own ? m.at.line >= 0 : m.id > 0 && m.campaign < 6 && m.kind != Mission::Kind::Tutorial; }
     // A change of the list: a mod without its own gets a copy of the game's first, and the change follows when that one was read.
-    void withList(std::function<void()> change) {
+    void withList(std::function<void()> change, stardraft::ModFileRecord* record = nullptr) {
         if (gModCampaign.own) return change();
         if (gModCampaign.waits || !gModCampaign.problem.empty()) return;
-        if (!changeLines([](const Files& f, std::string& e) { return stardraft::campaignListCreate(f, e); })) return;
+        if (!changeLines([record](const Files& f, std::string& e) {
+                std::optional<stardraft::ModFileRecord::Scope> scope;
+                if (record) scope.emplace(*record);
+                return stardraft::campaignListCreate(f, e);
+            })) return;
         thenOf_ = gModCampaign.folder, then_ = std::move(change);
     }
     // The place of the mission in the list that shows now (-1: none).
@@ -769,13 +856,15 @@ private:
         const Files files(shellState().data, folder);
         for (const Mission& m : to)
             if (modMissionBusy(files.file(stardraft::campaignPlace(files, m.map, gModCampaign.language)))) return;
-        const auto put = [this, campaign](const std::vector<fs::path>& from, const std::vector<std::string>& places) {
+        const auto record = std::make_shared<stardraft::ModFileRecord>(folder);  // (for Undo)
+        const auto put = [this, campaign, record](const std::vector<fs::path>& from, const std::vector<std::string>& places) {
             const Files f(shellState().data, gModCampaign.folder);
             for (const std::string& p : places)
-                if (modMissionBusy(f.file(stardraft::campaignPlace(f, p, gModCampaign.language)))) return;
+                if (modMissionBusy(f.file(stardraft::campaignPlace(f, p, gModCampaign.language)))) return modCampaignStep(gModCampaign.folder, tr(L"Replace maps"), *record);
             std::string error;
             int left = 0;
             size_t k = 0;
+            std::optional<stardraft::ModFileRecord::Scope> scope(std::in_place, *record);
             for (; k < places.size() && error.empty(); ++k) {
                 int sounds = 0, not1 = 0;
                 if (!stardraft::campaignReplaceMap(f, places[k], from[k], sounds, not1, error, gModCampaign.language, campaign)) error = narrow(from[k].filename().wstring()) + ": " + (error.empty() ? "Could not read the file" : error);
@@ -792,6 +881,7 @@ private:
             }
             modFilesChanged("rez\\gluHist.json");
             for (size_t i = 0; i < k; ++i) modValuesMapAgain(places[i]);
+            scope.reset(), modCampaignStep(gModCampaign.folder, tr(L"Replace maps"), *record, places);
             if (!error.empty()) return shellErrorBox(trMessage(error), tr(L"Could not replace the map"));
             if (gModCampaign.selected >= 0 && !places.empty())  // (a mission shows: the first one with a new map)
                 for (size_t i = 0; i < gModCampaign.missions.size(); ++i)
@@ -804,9 +894,10 @@ private:
         std::vector<std::string> places;
         for (const Mission& m : to) places.push_back(m.map);
         if (to.size() == maps.size()) return put(maps, places);
-        withList([this, campaign, maps, places, put]() mutable {
-            if (!hasRoom(campaign, mapTitle(maps.back()), int(maps.size() - places.size()))) return;
+        withList([this, campaign, maps, places, put, record]() mutable {
+            if (!hasRoom(campaign, mapTitle(maps.back()), int(maps.size() - places.size()))) return modCampaignStep(gModCampaign.folder, tr(L"Replace maps"), *record);  // (a list that it made)
             const bool ok = changeLines([&](const Files& f, std::string& e) {
+                const stardraft::ModFileRecord::Scope scope(*record);
                 for (size_t k = places.size(); k < maps.size(); ++k) {
                     std::string problem;
                     const auto now = stardraft::campaignMissions(shellState().data, f, &problem, gModCampaign.language);
@@ -820,7 +911,8 @@ private:
                 return true;
             });
             if (ok) put(maps, places);
-        });
+            else modCampaignStep(gModCampaign.folder, tr(L"Replace maps"), *record);
+        }, record.get());
     }
     // The mission's name from the file of its map: "03 - Arrival.scm" is Arrival.
     static std::string mapTitle(const fs::path& map) {

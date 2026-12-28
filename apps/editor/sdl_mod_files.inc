@@ -42,6 +42,7 @@ void modCampaignCommand(int id) {
     gSdlModCampaign.command(id), gSdlModCampaign.invalidate(); }
 void modFilesShowFile(const std::string& name) { sdlModFilesShow(name); }
 void modCampaignShow(int mission, int story) { gSdlModCampaign.open(mission, story); }
+void modCampaignPart(int part) { gSdlModCampaign.part(part); }
 void modScreenShow(const std::string& screen) { gSdlModScreens.show(screen); }
 bool sdlModCampaignCommit() { return gSdlModCampaign.commit(); }
 void dataRefsRepaint() { gSdlDataRefs.invalidate(); }
