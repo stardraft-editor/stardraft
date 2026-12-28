@@ -24,6 +24,10 @@ finish-args:
 modules:
   - name: stardraft
     buildsystem: simple
+    # Line numbers only (the SDK's flags have -g): with all debug information the compiler needs more memory for
+    # main_sdl.cpp than a GitHub runner has (16 GB), and the system stops it.
+    build-options:
+      cxxflags: -g1
     build-commands:
       - cmake -S . -B _flatpak_build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/app
         -DFETCHCONTENT_FULLY_DISCONNECTED=ON -DSTARDRAFT_REQUIRE_DBUS=ON -DSTARDRAFT_NEXT=OFF
