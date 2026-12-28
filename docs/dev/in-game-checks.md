@@ -19,7 +19,7 @@ Steps: `docs/dev/research-dynamic-triggers.md`, section 6.2. These replace the i
 | G5 | A 2-player LAN game with `random()` and a runner loop: no desync for 10 minutes | open |
 | G6 | The owner player leaves: the program stops | open |
 | D1-D4 | ScmDraft 2, StarEdit, Chkdraft and EUD Editor 3 keep the `stardraft\dynamic-triggers.*` files when they save | open |
-| Flag 0x08 | Does the game clear a trigger's "disabled" flag on load (then Turn off trigger does nothing; forum report "Turn Off Trigger Doesn't Work")? `research-batch-triggers.md` 11.8, G4 there | open |
+| Flag 0x08 | Does the game clear a trigger's "disabled" flag on load (then Turn off trigger does nothing; forum report "Turn Off Trigger Doesn't Work")? A second user report says yes (2026-12-28), so the file now also has a Never condition (TRG-19). Check in the game: a trigger that is off does not run, also in a built EUD map. `research-batch-triggers.md` 11.8, G4 there | open |
 
 ## Pathing problems overlay
 

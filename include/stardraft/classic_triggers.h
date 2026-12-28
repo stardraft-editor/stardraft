@@ -123,7 +123,7 @@ struct ClassicTrigger {
     // The working copy's rows (blocks with their children): the game's 64 slots. A mod's command rows (one per line of its
     // Comments) can make more; written back as Comments they must fit in 64 again (cmbw::crigFits).
     std::vector<ClassicAction> actions = std::vector<ClassicAction>(size_t(kClassicActions));
-    uint32_t flags = 0;  // bit 2 (4): preserve trigger; bit 3 (8): disabled (Turn off); the rest the game sets while it runs
+    uint32_t flags = 0;  // bit 2 (4): preserve trigger; bit 3 (8): disabled (Turn off; the file also has a Never condition then, TRG-19); the rest the game sets while it runs
     static constexpr uint32_t kDisabled = 8;
     bool disabled() const { return (flags & kDisabled) != 0; }
     void setDisabled(bool off) { flags = off ? (flags | kDisabled) : (flags & ~kDisabled); }

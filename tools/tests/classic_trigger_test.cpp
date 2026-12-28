@@ -423,6 +423,33 @@ int main(int argc, char** argv) {
         check(reread.triggers.size() == 2 && reread.triggers[0].disabled() && !reread.triggers[1].disabled() && (reread.triggers[0].flags & 8) == 8,
               "a turned-off trigger (flags bit 8) is read as off, and written back as off");
         check(encodeClassicTriggers(reread) == encodeClassicTriggers(both), "a turned-off trigger writes the same bytes");
+        // The game clears the flag, so the file has a Never condition that is on. The program does not show it.
+        const auto neverOn = [](const Bytes& b, size_t slot) { return b[slot * 20 + 15] == 23 && !(b[slot * 20 + 17] & 2); };
+        const Bytes offBytes = encodeClassicTriggers(both);
+        check(neverOn(offBytes, 1) && offBytes[2400 + 35] == 0, "a turned-off trigger has a Never condition in the file, the other trigger has none");
+        check(reread.triggers[0] == off && reread.triggers[0].conditionCount() == 1, "the Never condition is not in the program's trigger");
+        ClassicTriggers on = reread;
+        on.triggers[0].setDisabled(false);
+        ClassicTriggers never = both;
+        never.triggers[0].setDisabled(false);
+        check(encodeClassicTriggers(on) == encodeClassicTriggers(never) && !neverOn(encodeClassicTriggers(on), 1), "Turn on takes the Never condition out of the file");
+        // All 16 conditions in use, the last one a masked memory condition that is off: it comes back as it was.
+        ClassicTrigger full = off;
+        for (int i = 1; i < kClassicConditions; ++i) full.conditions[size_t(i)] = makeClassicCondition(15);
+        full.conditions[15].player = 12345, full.conditions[15].location = 0xFF00, full.conditions[15].amount = 7;
+        full.conditions[15].internal = 0x4353, full.conditions[15].flags |= 2;
+        ClassicTriggers fullSet;
+        fullSet.triggers = {full};
+        const Bytes fullBytes = encodeClassicTriggers(fullSet);
+        Chk fullChk;
+        fullChk.sections.push_back({"TRIG", fullBytes});
+        check(neverOn(fullBytes, 15) && readClassicTriggers(fullChk).triggers[0] == full, "a turned-off trigger with 16 conditions has the Never condition and loses nothing");
+        // Another editor turned it on by the flag only: the Never still stops it, so it shows as off.
+        Bytes cleared = offBytes;
+        cleared[2368] = 0;
+        Chk clearedChk;
+        clearedChk.sections.push_back({"TRIG", cleared});
+        check(readClassicTriggers(clearedChk).triggers[0].disabled(), "a trigger with our Never condition and no flag is off");
     }
 
 

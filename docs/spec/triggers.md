@@ -65,7 +65,10 @@ Users:
   page shows each command line as its own row, and writes the rows back into Comments.
 - TRG-18: Duplicate makes a copy right after the last copied trigger. A copy has not run: the flags that the game sets
   while it runs are cleared, and "preserve trigger" and "disabled" stay. The copy's texts count as shared.
-- TRG-19: Turn off sets flag 8 of the trigger. With several triggers checked, all go off when the first one is on,
+- TRG-19: Turn off sets flag 8 of the trigger, and the map file has a Never condition in it while it is off: the game clears
+  the flag when it loads the map, so the flag alone does not stop the trigger. StarDraft does not show this condition, and
+  Turn on takes it out. Other editors show it. A trigger that is off with the flag only (from another editor or an older
+  StarDraft) gets the condition when a change to the triggers is saved. With several triggers checked, all go off when the first one is on,
   else all go on.
 - TRG-20: Ctrl-click checks a trigger, Shift-click checks the rows from the anchor. An action (turn off, duplicate,
   delete, copy) works on the checked triggers, else on the selected one, in the map's order.

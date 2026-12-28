@@ -23,6 +23,31 @@ void put32(uint8_t* p, uint32_t v) {
 }
 void put16(uint8_t* p, uint16_t v) { p[0] = uint8_t(v), p[1] = uint8_t(v >> 8); }
 
+// A trigger that is off has a Never condition in the file (TRG-19). The flag 8 alone does not stop it: the game clears
+// that flag when it loads the map. The Never is in the first free slot of the conditions. With no free slot it takes the
+// last condition's place, whose own values stay in the fields that Never does not use. Its `internal` field says that it
+// is ours, and keeps what it covers: 0x50 (plus 1: turned off, 2: a masked memory condition), and the type (0: none).
+// The program works with triggers that do not have it: decode takes it out, encode puts it in.
+constexpr uint8_t kNeverType = 23;
+constexpr uint16_t kOffMark = 0x5000, kOffWasDisabled = 0x100, kOffWasMasked = 0x200, kOffMarkBits = 0xFC00;
+
+void addOffCondition(ClassicTrigger& t) {
+    const int slot = std::min(t.conditionCount(), kClassicConditions - 1);
+    ClassicCondition& c = t.conditions[size_t(slot)];
+    c.internal = uint16_t(kOffMark | (c.flags & 2 ? kOffWasDisabled : 0) | (c.internal == kMaskFlag ? kOffWasMasked : 0) | c.type);
+    c.type = kNeverType, c.flags = uint8_t(c.flags & ~2u);
+}
+void takeOffCondition(ClassicTrigger& t) {
+    const int n = t.conditionCount();
+    if (!n) return;
+    ClassicCondition& c = t.conditions[size_t(n - 1)];
+    if (c.type != kNeverType || (c.internal & kOffMarkBits) != kOffMark) return;
+    const uint16_t was = c.internal;
+    c.type = uint8_t(was & 0xFF), c.internal = was & kOffWasMasked ? kMaskFlag : uint16_t(0);
+    if (was & kOffWasDisabled) c.flags |= 2;
+    t.setDisabled(true);  // (also when another editor cleared the flag: the Never still stops it)
+}
+
 ClassicTrigger decode(const uint8_t* t) {
     ClassicTrigger out;
     for (size_t i = 0; i < size_t(kClassicConditions); ++i) {
@@ -41,10 +66,13 @@ ClassicTrigger decode(const uint8_t* t) {
     out.flags = get32(t + kFlagsAt);
     std::copy(t + kFlagsAt + 4, t + kFlagsAt + 4 + kClassicGroups, out.players.begin());
     out.currentAction = t[kFlagsAt + 4 + kClassicGroups];
+    takeOffCondition(out);
     return out;
 }
 
-void encode(const ClassicTrigger& in, uint8_t* t) {
+void encode(const ClassicTrigger& trigger, uint8_t* t) {
+    ClassicTrigger in = trigger;
+    if (in.disabled()) addOffCondition(in);
     for (size_t i = 0; i < size_t(kClassicConditions); ++i) {
         uint8_t* p = t + i * kCondSize;
         const ClassicCondition& c = in.conditions[i];
