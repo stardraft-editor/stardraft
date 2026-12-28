@@ -86,7 +86,7 @@ std::vector<kit::MenuItem> fogViewMenu() {
 
 namespace {
 struct OverlayRow {
-    const wchar_t* label;
+    std::wstring label;  // in the program's language
     std::function<void()> run;
     std::function<bool()> on;
     std::vector<int> colors;  // the overlay colors (OverlayColorId) that it shows: its dots
@@ -111,44 +111,50 @@ std::function<bool()> overlayChecked(const char* id) {
         return c && c->isChecked();
     };
 }
+// A row has the name of its command in the menus, so that the card and the menus cannot differ (Show grid and Show
+// locations are Grid and Locations here: the eye says show).
+std::wstring overlayLabel(const char* id) {
+    const stardraft::Command* c = gCommands.find(id);
+    return c ? shortcutsLabel(widen(c->label)) : std::wstring();
+}
 // The ranges row (any kind of View > Display > Unit vision and ranges): off keeps the kinds that were on, and on gives
 // them back (else all), so that a preview leaves the user's own choice as it was.
 int gOverlayRangesKept = 0;
 std::vector<OverlayGroup> overlayGroups() {
-    auto cmd = [](const wchar_t* label, const char* id, std::vector<int> colors = {}, std::vector<uint32_t> fixed = {}) {
-        return OverlayRow{label, overlayCommand(id), overlayChecked(id), std::move(colors), std::move(fixed)};
+    auto cmd = [](const char* id, std::vector<int> colors = {}, std::vector<uint32_t> fixed = {}) {
+        return OverlayRow{overlayLabel(id), overlayCommand(id), overlayChecked(id), std::move(colors), std::move(fixed)};
     };
     return {
         // (the grid first, in a group with no heading: its size from the drop-down while it shows)
-        {L"", {OverlayRow{L"Grid", overlayCommand("view.grid"), overlayChecked("view.grid"), {}, {}, [] { return gridSizeText(); },
+        {L"", {OverlayRow{tr(L"Grid"), overlayCommand("view.grid"), overlayChecked("view.grid"), {}, {}, [] { return gridSizeText(); },
                           [] { return gridSizeMenu(); }}}},
         // (what the map shows: the layers of View > Map content, on by default; VIEW-79)
         {L"Map content",
-         {cmd(L"Terrain", "view.layer.terrain"), cmd(L"Doodads", "view.layer.doodads"), cmd(L"Sprites", "view.layer.sprites"),
-          cmd(L"Units", "view.layer.units"), OverlayRow{L"Start locations", overlayCommand("view.layer.starts"), overlayChecked("view.layer.starts"), {}, {}, {}, {}, 1},
-          OverlayRow{L"Unit warnings", overlayCommand("view.layer.unitWarnings"), overlayChecked("view.layer.unitWarnings"), {}, {}, {}, {}, 1},
-          cmd(L"Locations", "view.locations"), cmd(L"Notes", "view.layer.notes")}},
+         {cmd("view.layer.terrain"), cmd("view.layer.doodads"), cmd("view.layer.sprites"),
+          cmd("view.layer.units"), OverlayRow{overlayLabel("view.layer.starts"), overlayCommand("view.layer.starts"), overlayChecked("view.layer.starts"), {}, {}, {}, {}, 1},
+          OverlayRow{overlayLabel("view.layer.unitWarnings"), overlayCommand("view.layer.unitWarnings"), overlayChecked("view.layer.unitWarnings"), {}, {}, {}, {}, 1},
+          OverlayRow{tr(L"Locations"), overlayCommand("view.locations"), overlayChecked("view.locations")}, cmd("view.layer.notes")}},
         {L"Ground",
-         {cmd(L"Walkable", "view.flags.walkable", {kOcUnwalkable}), cmd(L"Height", "view.flags.height", {kOcLow, kOcMiddle, kOcHigh}),
-          cmd(L"Sight height", "view.flags.sightHeight", {kOcLow, kOcMiddle, kOcHigh, kOcBlocksView}),
-          cmd(L"Blocks vision", "view.flags.blocksview", {kOcBlocksView}), cmd(L"Provides cover", "view.flags.cover", {kOcCover})}},
-        {L"Building", {cmd(L"Buildable", "view.flags.buildable", {kOcBuildable, kOcUnbuildable}), cmd(L"Creep", "view.flags.creep", {kOcCreep})}},
+         {cmd("view.flags.walkable", {kOcUnwalkable}), cmd("view.flags.height", {kOcLow, kOcMiddle, kOcHigh}),
+          cmd("view.flags.sightHeight", {kOcLow, kOcMiddle, kOcHigh, kOcBlocksView}),
+          cmd("view.flags.blocksview", {kOcBlocksView}), cmd("view.flags.cover", {kOcCover})}},
+        {L"Building", {cmd("view.flags.buildable", {kOcBuildable, kOcUnbuildable}), cmd("view.flags.creep", {kOcCreep})}},
         {L"Movement",
-         {cmd(L"Pathing regions", "view.pathing.regions", {}, {0x46D25A, 0xF0505A}),  // (pathing_layer.inc: its lines)
-          cmd(L"Connected areas", "view.pathing.areas", {}, {0xD08060, 0x60B890, 0x9070D0}),  // (its tints: some of the hues)
-          OverlayRow{L"Pathing problems", overlayCommand("view.pathing.problems"), overlayChecked("view.pathing.problems"), {}, {0xF0505A, 0xE0A020},
+         {cmd("view.pathing.regions", {}, {0x46D25A, 0xF0505A}),  // (pathing_layer.inc: its lines)
+          cmd("view.pathing.areas", {}, {0xD08060, 0x60B890, 0x9070D0}),  // (its tints: some of the hues)
+          OverlayRow{overlayLabel("view.pathing.problems"), overlayCommand("view.pathing.problems"), overlayChecked("view.pathing.problems"), {}, {0xF0505A, 0xE0A020},
                      [] { return pathingProblemsUnitText(); }, [] { return pathingProblemsMenu(); }},  // (pathing_layer.inc: red High, orange Low)
-          OverlayRow{L"Selected unit vision and ranges", [] { gRangeKinds = gRangeKinds ? (gOverlayRangesKept = gRangeKinds, 0) : (gOverlayRangesKept ? gOverlayRangesKept : kRangeAll);
+          OverlayRow{shortcutsLabel(L"&Unit vision and ranges"), [] { gRangeKinds = gRangeKinds ? (gOverlayRangesKept = gRangeKinds, 0) : (gOverlayRangesKept ? gOverlayRangesKept : kRangeAll);
                                                       shellMenusChanged(), gState.dirty = true; },
                      [] { return gRangeKinds != 0; }, {}, {0xF0D040, 0xF09030, 0xF04040, 0x4080F0, 0x40C060, 0xB060E0}},  // (modes.inc kRangeKinds)
-          cmd(L"Unit collision boxes", "view.hitboxes", {kOcHitbox}), cmd(L"Psi power", "view.psiPower", {}, {0x60D0FF, 0xF04040})}},
+          cmd("view.hitboxes", {kOcHitbox}), cmd("view.psiPower", {}, {0x60D0FF, 0xF04040})}},
         {L"Map",
-         {OverlayRow{L"Town areas", [] { pathOverlayToggle(ID_VIEW_TOWNS); shellMenusChanged(); }, [] { return gPath.towns; }, {}, {0xFFD040}},
-          OverlayRow{L"Fog of war", overlayCommand("view.fog"), overlayChecked("view.fog"), {}, {0x101010}, [] { return fogViewText(); },
+         {OverlayRow{tr(L"Town areas"), [] { pathOverlayToggle(ID_VIEW_TOWNS); shellMenusChanged(); }, [] { return gPath.towns; }, {}, {0xFFD040}},
+          OverlayRow{overlayLabel("view.fog"), overlayCommand("view.fog"), overlayChecked("view.fog"), {}, {0x101010}, [] { return fogViewText(); },
                      [] { return fogViewMenu(); }},  // (core/fog_layer.inc: the player, All players by default)
-          cmd(L"Invalid area for town halls", "view.resourceDepot", {}, {0xE04030}),
-          cmd(L"Invalid area for resources", "view.resourceNode", {}, {0xE0A020})}},
-        {L"Tiles", {cmd(L"Doodad tiles", "view.flags.doodads", {kOcDoodads}), cmd(L"Not isometric terrain", "view.flags.isom", {kOcIsom})}},
+          cmd("view.resourceDepot", {}, {0xE04030}),
+          cmd("view.resourceNode", {}, {0xE0A020})}},
+        {L"Tiles", {cmd("view.flags.doodads", {kOcDoodads}), cmd("view.flags.isom", {kOcIsom})}},
     };
 }
 
@@ -264,7 +270,7 @@ public:
                 if (over) c.roundBox(rr, kRowHot, kRowHot, float(scale(stardraft::kit::kRadius)));
                 // (a preview: the eye shows the overlay as off; a click keeps it on)
                 const bool on = r.on() && !(over && previewing_);
-                const std::wstring label = tr(r.label);
+                const std::wstring& label = r.label;
                 const int lx = pad() + r.indent * scale(16);
                 c.text({lx, y, W - scale(72), y + rowH()}, label, on || over ? kText : kDim, draw::kMiddle | draw::kEllipsis);
                 int dx = lx + c.measure(label) + scale(8);

@@ -88,7 +88,7 @@ translates events and shows windows.
   it in only that far.
 - VIEW-82: Program options > Overlays has Transparency (0 to 100 % in steps of 5, 60 % by default), for the terrain
   overlays, their tint in the palettes and the unit collision boxes. 0 % is solid and 100 % is invisible. At 60 % each
-  overlay has its own opacity (most are 56 to 62 % see-through; Walkable, Blocks vision and the collision boxes are more
+  overlay has its own opacity (most are 56 to 62 % see-through; Walkable ground, Sight-blocking ground and the collision boxes are more
   solid). Between these points the opacity changes evenly. A value of 0.9.7 (0 to 90 % more see-through than the own
   opacity) gives the same look on this scale, to the nearest step.
 

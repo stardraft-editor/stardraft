@@ -2218,7 +2218,7 @@ Walkable ground of %d minitiles that no start location can reach, at tile %d, %d
 Walkable pocket of %d minitiles that no unit can use, at tile %d, %d	어떤 유닛도 쓸 수 없는 미니타일 %d개의 고립된 땅, 타일 %d, %d
 high ground	높은 지대
 low ground	낮은 지대
-middle ground	중간 지대
+medium ground	중간 지대
 &Documentation\tF1	설명서(&D)\tF1
 Search help	도움말 검색
 No pages have these words	이 단어가 있는 페이지가 없습니다
@@ -2309,7 +2309,7 @@ Ground &height	지형 높이(&H)
 &Buildable ground	건설 가능한 지형(&B)
 Terrain flags are hidden (View > Display)	지형 속성이 숨겨졌습니다 (보기 > 표시)
 Terrain flags: walkable (green), not walkable (red)	지형 속성: 걸을 수 있음(초록), 걸을 수 없음(빨강)
-Terrain flags: low ground (blue), middle ground (yellow), high ground (red)	지형 속성: 낮은 지형(파랑), 중간 지형(노랑), 높은 지형(빨강)
+Terrain flags: low ground (blue), medium ground (yellow), high ground (red)	지형 속성: 낮은 지형(파랑), 중간 지형(노랑), 높은 지형(빨강)
 Terrain flags: the ground that blocks the line of sight (purple)	지형 속성: 시야를 가리는 지형(보라)
 Terrain flags: buildable (green), not buildable (red)	지형 속성: 건설 가능(초록), 건설 불가(빨강)
 Grap&hics	그래픽(&H)
@@ -2564,7 +2564,7 @@ Game: Standard. Maps open and are made as StarCraft: Brood War maps (the open ta
 &Unit vision and ranges	시야와 사거리(&U)
 &Quick picker…\tQ	빠른 선택(&Q)…\tQ
 &Off	끄기(&O)
-&Regions	지역(&R)
+Pathing &regions	경로 영역(&R)
 Connected &areas	연결된 구역(&A)
 Town a&reas	기지 구역(&R)
 &Terrain flags	지형 속성(&T)
@@ -2600,7 +2600,7 @@ Find &command…	명령 찾기(&C)…
 Find command or option	명령 또는 옵션 찾기
 Not available now: 	지금은 사용할 수 없음: 
 Turn &off all overlays	모든 오버레이 끄기(&O)
-Hid all overlays	모든 오버레이를 숨겼습니다
+Turned off all overlays	모든 오버레이를 껐습니다
 Terrain &pie palette	지형 원형 팔레트(&P)
 The pie palette has no terrains for this tileset	원형 팔레트에 이 타일셋의 지형이 없습니다
 Select the StarCraft folder first (Browse, on the start page): a new map needs the game's files	먼저 StarCraft 폴더를 선택하세요(시작 페이지의 찾아보기): 새 맵에는 게임 파일이 필요합니다
@@ -2614,12 +2614,12 @@ Reset all settings and restart? Your maps, projects and recent lists stay.	모�
 The program settings have their default values. Close StarDraft 2 and start it again to use them.	프로그램 설정이 기본값이 되었습니다. StarDraft 2를 닫고 다시 시작하면 적용됩니다.
 Only:	다음만:
 Player 12 (neutral)	플레이어 12 (중립)
-Invalid resource &depot	잘못된 자원 본진 위치(&D)
-Invalid resource &node	잘못된 자원 위치(&N)
-Invalid resource depot: the box of a town hall or a start location must not reach into the red areas	잘못된 자원 본진 위치: 본진 건물이나 시작 위치의 상자는 빨간 영역에 들어갈 수 없습니다
-Invalid resource node: the box of a resource must not reach into the orange areas	잘못된 자원 위치: 자원의 상자는 주황 영역에 들어갈 수 없습니다
-Invalid resource depot is hidden	잘못된 자원 본진 위치가 숨겨졌습니다
-Invalid resource node is hidden	잘못된 자원 위치가 숨겨졌습니다
+Where town &halls cannot go	본진 건물 불가 지역(&H)
+Where &resources cannot go	자원 불가 지역(&R)
+Where town halls cannot go: the box of a town hall or a start location must not reach into the red areas	본진 건물 불가 지역: 본진 건물이나 시작 위치의 상자는 빨간 영역에 들어갈 수 없습니다
+Where resources cannot go: the box of a resource must not reach into the orange areas	자원 불가 지역: 자원의 상자는 주황 영역에 들어갈 수 없습니다
+The areas where town halls cannot go are hidden	본진 건물 불가 지역을 숨겼습니다
+The areas where resources cannot go are hidden	자원 불가 지역을 숨겼습니다
 Exclude specific units	특정 유닛 제외
 Add unit…	유닛 추가…
 No unit excluded	제외된 유닛 없음
@@ -2775,7 +2775,7 @@ Could not make the ramp: %ls	경사로를 만들 수 없습니다: %ls
 Ramp. Release the button to place it.	경사로. 버튼을 놓으면 배치됩니다.
 Terrain flags: the ground that units cannot walk on is dark	지형 속성: 유닛이 걸을 수 없는 지면은 어둡게 표시됩니다
 Terrain flags: the tiles that the isometric terrain does not give (orange)	지형 속성: 아이소메트릭 지형이 만들지 않는 타일(주황)
-&Isometric terrain	아이소메트릭 지형(&I)
+Not &isometric terrain	아이소메트릭 지형 아님(&I)
 Copy as text	텍스트로 복사
 Import from clipboard	클립보드에서 가져오기
 Units: %d	유닛: %d
@@ -3966,9 +3966,6 @@ Start &page\tCtrl+N	시작 페이지(&P)\tCtrl+N
 &Reopen as	다시 열기 형식(&R)
 Map &only\tF11	맵만 보기(&O)\tF11
 Reopen as Cosmonarchy map	Cosmonarchy 맵으로 다시 열기
-Invalid area for town halls	본진 건물 불가 지역
-Invalid area for resources	자원 불가 지역
-Selected unit vision and ranges	선택한 유닛의 시야와 사거리
 List	목록
 Join Discord	Discord 참여
 Open StarDraft website	StarDraft 웹사이트 열기
@@ -4559,11 +4556,9 @@ Hallucination	환상
  is not set: it can crash the game or break the unit	은(는) 설정되지 않았습니다: 게임이 강제 종료되거나 유닛이 망가질 수 있습니다
 can crash the game or break the unit	게임이 강제 종료되거나 유닛이 망가질 수 있습니다
  are not set: they can crash the game or break the unit	개는 설정되지 않았습니다: 게임이 강제 종료되거나 유닛이 망가질 수 있습니다
-Si&ght height (per tile)	시야 높이(타일 단위)(&G)
-Sight height	시야 높이
-Terrain flags: sight height of each tile: low (blue), middle (yellow), high (red), blocks sight (magenta)	지형 속성: 타일별 시야 높이: 낮은 지형(파랑), 중간 지형(노랑), 높은 지형(빨강), 시야 차단(자홍)
+Si&ght height	시야 높이(&G)
+Terrain flags: sight height of each tile: low (blue), medium (yellow), high (red), blocks sight (magenta)	지형 속성: 타일별 시야 높이: 낮은 지형(파랑), 중간 지형(노랑), 높은 지형(빨강), 시야 차단(자홍)
 Placement	배치
-Blocks view	시야 차단
 Provides cover	엄폐 제공
 Overlay	오버레이
 Overlay is a unit	오버레이가 유닛
@@ -4607,20 +4602,20 @@ Decorat&e selection…	선택 영역 장식(&E)…
 Decorat&e map…	맵 장식(&E)…
 Decorate &map…	맵 장식(&M)…
 &Low ground	낮은 지형(&L)
-&Middle ground	중간 지형(&M)
+&Medium ground	중간 지대(&M)
 &High ground	높은 지형(&H)
 &Same terrain as here	여기와 같은 지형(&S)
 &Unwalkable	이동 불가(&U)
 &Buildable	건설 가능(&B)
 U&nbuildable	건설 불가(&N)
-Blocks &vision	시야 차단(&V)
+Blocks &sight	시야 차단(&S)
 Provides &cover	엄폐 제공(&C)
 No tiles on the map (%ls)	맵에 타일이 없습니다 (%ls)
 Selected %d tiles (%ls)	타일 %d개를 선택했습니다 (%ls)
 unwalkable	이동 불가
 buildable	건설 가능
 unbuildable	건설 불가
-blocks vision	시야 차단
+blocks sight	시야 차단
 provides cover	엄폐 제공
 same terrain	같은 지형
 All results…	모든 결과…
@@ -4841,8 +4836,7 @@ The custom terrain is not imported	사용자 지형을 가져오지 않았습니
 Custom terrain	사용자 지형
 Unwalkable	통행 불가
 Middle	중간
-Middle ground	중간 지대
-Blocks vision	시야 차단
+Blocks sight	시야 차단
 Cover	엄폐
 Unbuildable	건설 불가
 Not buildable	건설할 수 없음
@@ -5383,7 +5377,6 @@ Ramp and bridge mapper	경사로 및 다리 매퍼
 Control kit	조작 키트
 Map content	맵 내용
 Movement	이동
-Pathing regions	경로 영역
 Connected areas	연결된 영역
 Psi power	사이 파워
 Town areas	타운 영역

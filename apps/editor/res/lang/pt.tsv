@@ -2218,7 +2218,7 @@ Walkable ground of %d minitiles that no start location can reach, at tile %d, %d
 Walkable pocket of %d minitiles that no unit can use, at tile %d, %d	Bolsão andável de %d miniblocos que nenhuma unidade pode usar, no bloco %d, %d
 high ground	terreno alto
 low ground	terreno baixo
-middle ground	terreno médio
+medium ground	terreno médio
 &Documentation\tF1	&Documentação\tF1
 Search help	Pesquisar na ajuda
 No pages have these words	Nenhuma página tem estas palavras
@@ -2309,7 +2309,7 @@ Ground &height	&Altura do chão
 &Buildable ground	Chão &construível
 Terrain flags are hidden (View > Display)	As propriedades do terreno estão ocultas (Exibir > Exibição)
 Terrain flags: walkable (green), not walkable (red)	Propriedades do terreno: andável (verde), não andável (vermelho)
-Terrain flags: low ground (blue), middle ground (yellow), high ground (red)	Propriedades do terreno: chão baixo (azul), chão médio (amarelo), chão alto (vermelho)
+Terrain flags: low ground (blue), medium ground (yellow), high ground (red)	Propriedades do terreno: chão baixo (azul), chão médio (amarelo), chão alto (vermelho)
 Terrain flags: the ground that blocks the line of sight (purple)	Propriedades do terreno: o chão que bloqueia a linha de visão (roxo)
 Terrain flags: buildable (green), not buildable (red)	Propriedades do terreno: construível (verde), não construível (vermelho)
 Grap&hics	G&ráficos
@@ -2564,7 +2564,7 @@ Game: Standard. Maps open and are made as StarCraft: Brood War maps (the open ta
 &Unit vision and ranges	&Visão e alcance das unidades
 &Quick picker…\tQ	Seletor &rápido…\tQ
 &Off	&Desativado
-&Regions	&Regiões
+Pathing &regions	&Regiões de caminho
 Connected &areas	Áreas &conectadas
 Town a&reas	Áreas de &cidade
 &Terrain flags	&Propriedades do terreno
@@ -2600,7 +2600,7 @@ Find &command…	Localizar um &comando…
 Find command or option	Localizar um comando ou uma opção
 Not available now: 	Indisponível agora: 
 Turn &off all overlays	&Desativar todas as sobreposições
-Hid all overlays	Todas as sobreposições foram ocultadas
+Turned off all overlays	Todas as sobreposições foram desativadas
 Terrain &pie palette	&Paleta circular de terreno
 The pie palette has no terrains for this tileset	A paleta circular não tem terrenos para este conjunto de blocos
 Select the StarCraft folder first (Browse, on the start page): a new map needs the game's files	Selecione primeiro a pasta do StarCraft (Procurar, na página inicial): um mapa novo precisa dos arquivos do jogo
@@ -2745,7 +2745,7 @@ Could not make the ramp: %ls	Não foi possível criar a rampa: %ls
 Ramp. Release the button to place it.	Rampa. Solte o botão para colocá-la.
 Terrain flags: the ground that units cannot walk on is dark	Propriedades do terreno: o solo em que as unidades não podem andar fica escuro
 Terrain flags: the tiles that the isometric terrain does not give (orange)	Propriedades do terreno: os blocos que o terreno isométrico não fornece (laranja)
-&Isometric terrain	Terreno &isométrico
+Not &isometric terrain	Não é terreno &isométrico
 Copy as text	Copiar como texto
 Import from clipboard	Importar da área de transferência
 Units: %d	Unidades: %d
@@ -3543,8 +3543,8 @@ ISOM terrains: maps opened from now on use the built-in mod terrains	Terrenos IS
 ISOM terrains: maps opened from now on use the terrain rules file	Terrenos ISOM: os mapas abertos a partir de agora usam o arquivo de regras de terreno
 Import CSV…	Importar CSV…
 Import the values of a CSV file into this .dat file. The "id" column gives the entries. The first row gives the columns.	Importa os valores de um arquivo CSV para este arquivo .dat. A coluna "id" dá as entradas. A primeira linha dá as colunas.
-Invalid resource depot: the box of a town hall or a start location must not reach into the red areas	Depósito de recursos inválido: a caixa de um centro de comando ou de um local de início não pode entrar nas áreas vermelhas
-Invalid resource node: the box of a resource must not reach into the orange areas	Nó de recursos inválido: a caixa de um recurso não pode entrar nas áreas laranja
+Where town halls cannot go: the box of a town hall or a start location must not reach into the red areas	Área inválida para centros de comando: a caixa de um centro de comando ou de um local de início não pode entrar nas áreas vermelhas
+Where resources cannot go: the box of a resource must not reach into the orange areas	Área inválida para recursos: a caixa de um recurso não pode entrar nas áreas laranja
 Inverted location	Local invertido
 Loaded the Hyperion plugin: maps open and save as .hxm too, and Tools > Hyperion tests them	Plugin do Hyperion carregado: os mapas também abrem e salvam como .hxm, e Ferramentas > Hyperion os testa
 Lock angle	Travar ângulo
@@ -3938,9 +3938,6 @@ Start &page\tCtrl+N	&Página inicial\tCtrl+N
 &Reopen as	&Reabrir como
 Map &only\tF11	&Só o mapa\tF11
 Reopen as Cosmonarchy map	Reabrir como mapa do Cosmonarchy
-Invalid area for town halls	Área inválida para centros de comando
-Invalid area for resources	Área inválida para recursos
-Selected unit vision and ranges	Visão e alcance das unidades selecionadas
 List	Lista
 Join Discord	Entrar no Discord
 Open StarDraft website	Abrir o site do StarDraft
@@ -4531,11 +4528,9 @@ Hallucination	Alucinação
  is not set: it can crash the game or break the unit	 não foi aplicado: pode travar o jogo ou quebrar a unidade
 can crash the game or break the unit	pode travar o jogo ou quebrar a unidade
  are not set: they can crash the game or break the unit	 não foram aplicados: podem travar o jogo ou quebrar a unidade
-Si&ght height (per tile)	Altura de &visão (por bloco)
-Sight height	Altura de visão
-Terrain flags: sight height of each tile: low (blue), middle (yellow), high (red), blocks sight (magenta)	Propriedades do terreno: altura de visão de cada bloco: baixo (azul), médio (amarelo), alto (vermelho), bloqueia a visão (magenta)
+Si&ght height	Altura de &visão
+Terrain flags: sight height of each tile: low (blue), medium (yellow), high (red), blocks sight (magenta)	Propriedades do terreno: altura de visão de cada bloco: baixo (azul), médio (amarelo), alto (vermelho), bloqueia a visão (magenta)
 Placement	Posicionamento
-Blocks view	Bloqueia a visão
 Provides cover	Dá cobertura
 Overlay	Sobreposição
 Overlay is a unit	A sobreposição é uma unidade
@@ -4579,20 +4574,20 @@ Decorat&e selection…	D&ecorar seleção…
 Decorat&e map…	D&ecorar mapa…
 Decorate &map…	Decorar &mapa…
 &Low ground	Terreno &baixo
-&Middle ground	Terreno &médio
+&Medium ground	Terreno &médio
 &High ground	Terreno &alto
 &Same terrain as here	&Mesmo terreno que aqui
 &Unwalkable	&Intransitável
 &Buildable	&Edificável
 U&nbuildable	&Não edificável
-Blocks &vision	Bloqueia a &visão
+Blocks &sight	Bloqueia a &visão
 Provides &cover	Oferece &cobertura
 No tiles on the map (%ls)	Nenhum bloco no mapa (%ls)
 Selected %d tiles (%ls)	%d blocos selecionados (%ls)
 unwalkable	intransitável
 buildable	edificável
 unbuildable	não edificável
-blocks vision	bloqueia a visão
+blocks sight	bloqueia a visão
 provides cover	oferece cobertura
 same terrain	mesmo terreno
 All results…	Todos os resultados…
@@ -4746,8 +4741,8 @@ S&tart locations	Locais &iniciais
 Start locations show	Mostrar locais iniciais
 Start locations are hidden (View > Display shows them again)	Os locais iniciais estão ocultos (Exibir > Mostrar os exibe de novo)
 C&over ground	&Chão com cobertura
-Invalid resource &depot	&Depósito de recurso inválido
-Invalid resource &node	&Nó de recurso inválido
+Where town &halls cannot go	Área inválida para &centros de comando
+Where &resources cannot go	Área inválida para &recursos
 Unit &collision boxes	Caixas de &colisão de unidades
 The selection is on the grid, or does not fit on it	A seleção está na grade ou não cabe nela
 New &Cosmonarchy map	Novo mapa &Cosmonarchy
@@ -4810,8 +4805,8 @@ Remix: the last remix is not finished. Esc stops it.	Remix: o último remix não
 Could not remix: the map has no isometric terrain data. To remix its tiles, click Tile above the tools.	Não foi possível fazer remix: o mapa não tem dados de terreno isométrico. Para fazer remix dos blocos, clique em Bloco acima das ferramentas.
 Could not remix: the selected terrain is protected	Não foi possível fazer remix: o terreno selecionado está protegido
 Remixing…	Fazendo remix…
-Invalid resource depot is hidden	Depósito de recurso inválido está oculto
-Invalid resource node is hidden	Nó de recurso inválido está oculto
+The areas where town halls cannot go are hidden	As áreas inválidas para centros de comando estão ocultas
+The areas where resources cannot go are hidden	As áreas inválidas para recursos estão ocultas
 Select tiles with the Select tool first	Selecione antes blocos com a ferramenta Selecionar
 Save as custom terrain	Salvar como terreno personalizado
 The custom terrain is not saved	O terreno personalizado não foi salvo
@@ -4824,8 +4819,7 @@ The custom terrain is not imported	O terreno personalizado não foi importado
 Custom terrain	Terreno personalizado
 Unwalkable	Intransitável
 Middle	Meio
-Middle ground	Chão do meio
-Blocks vision	Bloqueia a visão
+Blocks sight	Bloqueia a visão
 Cover	Cobertura
 Unbuildable	Não construível
 Not buildable	Não se pode construir
@@ -5368,7 +5362,6 @@ Ramp and bridge mapper	Mapeador de rampas e pontes
 Control kit	Kit de controles
 Map content	Conteúdo do mapa
 Movement	Movimento
-Pathing regions	Regiões de caminho
 Connected areas	Áreas conectadas
 Psi power	Poder psi
 Town areas	Áreas de cidade

@@ -2218,7 +2218,7 @@ Walkable ground of %d minitiles that no start location can reach, at tile %d, %d
 Walkable pocket of %d minitiles that no unit can use, at tile %d, %d	任何单位都无法使用的 %d 个小图块的可行走地块，位于图块 %d, %d
 high ground	高地
 low ground	低地
-middle ground	中地
+medium ground	中地
 &Documentation\tF1	文档(&D)\tF1
 Search help	搜索帮助
 No pages have these words	没有包含这些词的页面
@@ -2309,7 +2309,7 @@ Ground &height	地面高度(&H)
 &Buildable ground	可建造地面(&B)
 Terrain flags are hidden (View > Display)	地形属性已隐藏（视图 > 显示）
 Terrain flags: walkable (green), not walkable (red)	地形属性：可行走（绿色）、不可行走（红色）
-Terrain flags: low ground (blue), middle ground (yellow), high ground (red)	地形属性：低地（蓝色）、中地（黄色）、高地（红色）
+Terrain flags: low ground (blue), medium ground (yellow), high ground (red)	地形属性：低地（蓝色）、中地（黄色）、高地（红色）
 Terrain flags: the ground that blocks the line of sight (purple)	地形属性：阻挡视线的地面（紫色）
 Terrain flags: buildable (green), not buildable (red)	地形属性：可建造（绿色）、不可建造（红色）
 Grap&hics	图形(&H)
@@ -2564,7 +2564,7 @@ Game: Standard. Maps open and are made as StarCraft: Brood War maps (the open ta
 &Unit vision and ranges	单位视野和射程(&U)
 &Quick picker…\tQ	快速选择(&Q)…\tQ
 &Off	关闭(&O)
-&Regions	区域(&R)
+Pathing &regions	寻路区域(&R)
 Connected &areas	连通区域(&A)
 Town a&reas	基地区域(&R)
 &Terrain flags	地形属性(&T)
@@ -2600,7 +2600,7 @@ Find &command…	查找命令(&C)…
 Find command or option	查找命令或选项
 Not available now: 	现在不可用：
 Turn &off all overlays	关闭所有叠加层(&O)
-Hid all overlays	已隐藏所有叠加层
+Turned off all overlays	已关闭所有叠加层
 Terrain &pie palette	地形饼状调色板(&P)
 The pie palette has no terrains for this tileset	饼状调色板中没有此图块集的地形
 Select the StarCraft folder first (Browse, on the start page): a new map needs the game's files	请先选择 StarCraft 文件夹（开始页面上的“浏览”）：新地图需要游戏文件
@@ -2745,7 +2745,7 @@ Could not make the ramp: %ls	无法生成坡道：%ls
 Ramp. Release the button to place it.	坡道。松开按钮即可放置。
 Terrain flags: the ground that units cannot walk on is dark	地形属性：单位无法行走的地面显示为暗色
 Terrain flags: the tiles that the isometric terrain does not give (orange)	地形属性：等距地形不会生成的图块（橙色）
-&Isometric terrain	等距地形(&I)
+Not &isometric terrain	非等距地形(&I)
 Copy as text	复制为文本
 Import from clipboard	从剪贴板导入
 Units: %d	单位: %d
@@ -3543,8 +3543,8 @@ ISOM terrains: maps opened from now on use the built-in mod terrains	ISOM 地形
 ISOM terrains: maps opened from now on use the terrain rules file	ISOM 地形：此后打开的地图使用地形规则文件
 Import CSV…	导入 CSV…
 Import the values of a CSV file into this .dat file. The "id" column gives the entries. The first row gives the columns.	将 CSV 文件中的值导入此 .dat 文件。“id”列给出条目。第一行给出各列。
-Invalid resource depot: the box of a town hall or a start location must not reach into the red areas	无效的资源仓库：主基地或出生点的方框不能进入红色区域
-Invalid resource node: the box of a resource must not reach into the orange areas	无效的资源点：资源的方框不能进入橙色区域
+Where town halls cannot go: the box of a town hall or a start location must not reach into the red areas	主基地无效区域：主基地或出生点的方框不能进入红色区域
+Where resources cannot go: the box of a resource must not reach into the orange areas	资源无效区域：资源的方框不能进入橙色区域
 Inverted location	反向位置
 Loaded the Hyperion plugin: maps open and save as .hxm too, and Tools > Hyperion tests them	已加载 Hyperion 插件：地图也可打开和保存为 .hxm，工具 > Hyperion 可测试地图
 Lock angle	锁定角度
@@ -3938,9 +3938,6 @@ Start &page\tCtrl+N	起始页(&P)\tCtrl+N
 &Reopen as	重新打开为(&R)
 Map &only\tF11	仅地图(&O)\tF11
 Reopen as Cosmonarchy map	重新打开为 Cosmonarchy 地图
-Invalid area for town halls	主基地无效区域
-Invalid area for resources	资源无效区域
-Selected unit vision and ranges	所选单位的视野和射程
 List	列表
 Join Discord	加入 Discord
 Open StarDraft website	打开 StarDraft 网站
@@ -4531,11 +4528,9 @@ Hallucination	幻象
  is not set: it can crash the game or break the unit	 未设置：该值可能使游戏崩溃或使单位失效
 can crash the game or break the unit	可能使游戏崩溃或使单位失效
  are not set: they can crash the game or break the unit	 个值未设置：它们可能使游戏崩溃或使单位失效
-Si&ght height (per tile)	视野高度（按图块）(&G)
-Sight height	视野高度
-Terrain flags: sight height of each tile: low (blue), middle (yellow), high (red), blocks sight (magenta)	地形属性：每个图块的视野高度：低地（蓝色）、中地（黄色）、高地（红色）、阻挡视野（品红色）
+Si&ght height	视野高度(&G)
+Terrain flags: sight height of each tile: low (blue), medium (yellow), high (red), blocks sight (magenta)	地形属性：每个图块的视野高度：低地（蓝色）、中地（黄色）、高地（红色）、阻挡视野（品红色）
 Placement	放置
-Blocks view	阻挡视野
 Provides cover	提供掩护
 Overlay	覆盖层
 Overlay is a unit	覆盖层是单位
@@ -4579,20 +4574,20 @@ Decorat&e selection…	装饰选区(&E)…
 Decorat&e map…	装饰地图(&E)…
 Decorate &map…	装饰地图(&M)…
 &Low ground	低地(&L)
-&Middle ground	中地(&M)
+&Medium ground	中地面(&M)
 &High ground	高地(&H)
 &Same terrain as here	与此处相同的地形(&S)
 &Unwalkable	不可通行(&U)
 &Buildable	可建造(&B)
 U&nbuildable	不可建造(&N)
-Blocks &vision	阻挡视野(&V)
+Blocks &sight	阻挡视野(&S)
 Provides &cover	提供掩护(&C)
 No tiles on the map (%ls)	地图上没有地块（%ls）
 Selected %d tiles (%ls)	已选择 %d 个地块（%ls）
 unwalkable	不可通行
 buildable	可建造
 unbuildable	不可建造
-blocks vision	阻挡视野
+blocks sight	阻挡视野
 provides cover	提供掩护
 same terrain	相同地形
 All results…	全部结果…
@@ -4746,8 +4741,8 @@ S&tart locations	起始位置(&T)
 Start locations show	显示起始位置
 Start locations are hidden (View > Display shows them again)	起始位置已隐藏（视图 > 显示 可再次显示）
 C&over ground	掩护地形(&O)
-Invalid resource &depot	无效资源站(&D)
-Invalid resource &node	无效资源点(&N)
+Where town &halls cannot go	主基地无效区域(&H)
+Where &resources cannot go	资源无效区域(&R)
 Unit &collision boxes	单位碰撞框(&C)
 The selection is on the grid, or does not fit on it	选区位于网格上，或与网格不匹配
 New &Cosmonarchy map	新建 Cosmonarchy 地图(&C)
@@ -4810,8 +4805,8 @@ Remix: the last remix is not finished. Esc stops it.	重组：上一次重组尚
 Could not remix: the map has no isometric terrain data. To remix its tiles, click Tile above the tools.	无法重组：地图没有等距地形数据。要重组其图块，请点击工具上方的“图块”。
 Could not remix: the selected terrain is protected	无法重组：所选地形受保护
 Remixing…	正在重组…
-Invalid resource depot is hidden	无效资源站已隐藏
-Invalid resource node is hidden	无效资源点已隐藏
+The areas where town halls cannot go are hidden	已隐藏主基地无效区域
+The areas where resources cannot go are hidden	已隐藏资源无效区域
 Select tiles with the Select tool first	请先用“选择”工具选择图块
 Save as custom terrain	另存为自定义地形
 The custom terrain is not saved	自定义地形未保存
@@ -4824,8 +4819,7 @@ The custom terrain is not imported	未导入自定义地形
 Custom terrain	自定义地形
 Unwalkable	不可通行
 Middle	中层
-Middle ground	中层地面
-Blocks vision	阻挡视野
+Blocks sight	阻挡视野
 Cover	掩护
 Unbuildable	不可建造
 Not buildable	无法建造
@@ -5368,7 +5362,6 @@ Ramp and bridge mapper	坡道和桥梁映射器
 Control kit	控件套件
 Map content	地图内容
 Movement	移动
-Pathing regions	寻路区域
 Connected areas	连通区域
 Psi power	灵能供能
 Town areas	城镇区域

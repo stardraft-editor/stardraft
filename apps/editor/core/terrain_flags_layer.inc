@@ -1,7 +1,7 @@
 // View > Display > Terrain flags (roadmap R34; portable, core.inc): what the tileset says about each place of the
 // terrain, in one of four views:
 //   - Walkable: the minitiles (8 px) that ground units cannot walk on, dark (VF4 flag 0x1); the walkable ground as it is.
-//   - Height: low (blue), middle (yellow) and high ground (red), VF4 flags 0x2 and 0x4. Units on lower ground do not
+//   - Height: low (blue), medium (yellow) and high ground (red), VF4 flags 0x2 and 0x4. Units on lower ground do not
 //     see up, and their attacks up can miss.
 //   - Blocks view: the minitiles that block the line of sight (VF4 flag 0x8).
 //   - Sight height: the tiles (32 px) as the game's vision sees them (sightHeightKind): low, middle or high ground,
@@ -37,8 +37,8 @@ struct OverlayColorDef {
     uint32_t rgb;         // the default value, 0xRRGGBB
 };
 inline const OverlayColorDef kOverlayColors[kOcCount] = {
-    {L"Unwalkable", L"Not walkable", 0x000000}, {L"Low", L"Low ground", 0x4080FF},         {L"Middle", L"Middle ground", 0xE8C830},
-    {L"High", L"High ground", 0xF05028},       {L"BlocksView", L"Blocks vision", 0xE040F0}, {L"Cover", L"Provides cover", 0x30D8F0},
+    {L"Unwalkable", L"Not walkable", 0x000000}, {L"Low", L"Low ground", 0x4080FF},         {L"Middle", L"Medium ground", 0xE8C830},
+    {L"High", L"High ground", 0xF05028},       {L"BlocksView", L"Blocks sight", 0xE040F0}, {L"Cover", L"Provides cover", 0x30D8F0},
     {L"Buildable", L"Buildable", 0x30D050},    {L"Unbuildable", L"Not buildable", 0xE03030}, {L"Creep", L"Creep", 0xA040D0},
     {L"Doodads", L"Doodad tiles", 0xF0D030},   {L"Isom", L"Not isometric terrain", 0xF09010}, {L"Hitbox", L"Unit collision boxes", 0xF0F0F0},
 };
@@ -318,7 +318,7 @@ void terrainFlagsSet(TerrainFlagsView v) {
     switch (gTerrainFlags.view) {
     case TerrainFlagsView::Off: setMessage(tr(L"Terrain flags are hidden (View > Display)")); break;
     case TerrainFlagsView::Walkable: setMessage(tr(L"Terrain flags: the ground that units cannot walk on is dark")); break;
-    case TerrainFlagsView::Height: setMessage(tr(L"Terrain flags: low ground (blue), middle ground (yellow), high ground (red)")); break;
+    case TerrainFlagsView::Height: setMessage(tr(L"Terrain flags: low ground (blue), medium ground (yellow), high ground (red)")); break;
     case TerrainFlagsView::BlocksView: setMessage(tr(L"Terrain flags: the ground that blocks the line of sight (purple)")); break;
     case TerrainFlagsView::Buildable: setMessage(tr(L"Terrain flags: buildable (green), not buildable (red)")); break;
     case TerrainFlagsView::Isom: setMessage(tr(L"Terrain flags: the tiles that the isometric terrain does not give (orange)")); break;
@@ -326,7 +326,7 @@ void terrainFlagsSet(TerrainFlagsView v) {
     case TerrainFlagsView::Cover: setMessage(tr(L"Terrain flags: the ground that provides cover (cyan): units on it are harder to hit")); break;
     case TerrainFlagsView::Doodads: setMessage(tr(L"Terrain flags: the tiles of doodads (yellow)")); break;
     case TerrainFlagsView::SightHeight:
-        setMessage(tr(L"Terrain flags: sight height of each tile: low (blue), middle (yellow), high (red), blocks sight (magenta)"));
+        setMessage(tr(L"Terrain flags: sight height of each tile: low (blue), medium (yellow), high (red), blocks sight (magenta)"));
         break;
     }
 }

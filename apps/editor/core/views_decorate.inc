@@ -55,7 +55,7 @@ public:
 
     DecoratePanel() {
         using stardraft::kit::LabelTone;
-        const wchar_t* names[kFields] = {L"Walking", L"Buildable", L"Blocks view", L"Provides cover", L"Overlay", L"Overlay is a unit",
+        const wchar_t* names[kFields] = {L"Walking", L"Buildable", L"Blocks sight", L"Provides cover", L"Overlay", L"Overlay is a unit",
                                          L"Where", L"Clear round starts", L"Clear round resources"};
         for (int k = 0; k < kFields; ++k) {
             labels_[k].setText(tr(names[k]));
