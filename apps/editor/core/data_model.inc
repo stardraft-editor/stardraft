@@ -545,10 +545,11 @@ UiIcon datIcon(const std::string& dat) {
 UiIcon tabIcon(int tab) {
     if (tab == stringsTab()) return UiIcon::DatStrings;
     if (tab == buttonsTab()) return UiIcon::DatButtons;
-    if (tab == iconsTab()) return UiIcon::Grid;
-    if (tab == wiresTab()) return UiIcon::Fit;
+    if (tab == iconsTab()) return UiIcon::DatIcons;
+    if (tab == wiresTab()) return UiIcon::DatWireframes;
     if (tab == interfaceTab()) return UiIcon::Select;
-    if (tab == colorsTab()) return UiIcon::Fill;
+    if (tab == colorsTab()) return UiIcon::DatColors;
+    if (tab == scriptsTab()) return UiIcon::Timeline;
     return tab >= 0 && tab < datTabCount() ? datIcon(DatSchema::all()[size_t(tab)].name) : UiIcon::Data;
 }
 bool dataScriptsOn();  // (core/data_scripts.inc, and these)

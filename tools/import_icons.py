@@ -11,7 +11,7 @@ out = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else root / 'tools' / 'icon
 res = root / 'apps' / 'editor' / 'res'
 res.mkdir(parents=True, exist_ok=True)
 
-files = [out / 'app' / 'stardraft.ico', out / 'app' / 'stardraft-document.ico', out / 'ui' / 'ui_icons.h']
+files = [out / 'app' / 'stardraft.ico', out / 'app' / 'stardraft-document.ico', out / 'app' / 'stardraft-map.ico', out / 'ui' / 'ui_icons.h']
 files += [out / 'ui' / f'atlas-{size}.png' for size in (16, 20, 24, 32)]
 # The large atlases (the large icons at a high scale: build.mjs's sizes must have them) are copied when they are there.
 files += [f for f in (out / 'ui' / f'atlas-{size}.png' for size in (40, 48, 64)) if f.exists()]

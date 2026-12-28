@@ -114,7 +114,7 @@ bool mapsOpenWithStarDraft() {
 bool registerMapFiles(const std::wstring& exe, bool makeDefault, bool keepOther) {
     bool changed = putClassesValue(L"StarDraft.Map", L"StarDraft 2 map");
     if (makeDefault || !keepOther || !keepRegisteredProgram(classesValue(L"StarDraft.Map\\shell\\open\\command"), exe)) {
-        changed |= putClassesValue(L"StarDraft.Map\\DefaultIcon", L"\"" + exe + L"\",1");
+        changed |= putClassesValue(L"StarDraft.Map\\DefaultIcon", L"\"" + exe + L"\",2");  // the third icon: a map
         changed |= putClassesValue(L"StarDraft.Map\\shell\\open\\command", L"\"" + exe + L"\" \"%1\"");
     }
     bool ours = true;

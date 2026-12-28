@@ -475,7 +475,7 @@ struct TabsView final : stardraft::draw::View {
                 items_.push_back({fr, closed ? tr(L"Show maps") : tr(L"Hide maps"), [mod = part.group] { tabGroupToggle(mod); }, true});
                 textLeft = fr.right;
             }
-            if (head) c.icon({textLeft, top, textLeft + scale(16), h}, int(UiIcon::Assets), tabGroupColor(part.group), scale(16)), textLeft += iconW;
+            if (head) c.icon({textLeft, top, textLeft + scale(16), h}, int(UiIcon::Mod), tabGroupColor(part.group), scale(16)), textLeft += iconW;
             if (name) {
                 c.text({textLeft, top, r.right - scale(6), h}, t, under ? kText : kDim, ellipsis);
                 c.fill(line, tabGroupColor(part.group));

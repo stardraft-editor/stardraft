@@ -258,6 +258,9 @@ public:
     // The page's tabs. A mission has only the settings.
     enum Tab { Maps, Plugins, General, Effects, Auras, Tooltips, Sounds, Messages, Overview, Values };
     bool showsMaps() const { return !d_.below() && page_ == Maps; }
+    static UiIcon iconOf(int tab) {  // (the tabs of the mod's own page)
+        return tab == Maps ? UiIcon::Map : tab == Plugins ? UiIcon::Plugin : tab == General ? UiIcon::Settings : tab == Effects ? UiIcon::Effect : tab == Values ? UiIcon::SavedValue : UiIcon::Mod;
+    }
     static bool isSettings(int tab) { return tab >= General && tab <= Messages; }
     // The mod's own page has one tab for the parts that a unit has, and one for the rules of the game: their parts are under it (SCR-380).
     Tab tabs(int x, int right, int& y) {
@@ -277,9 +280,9 @@ public:
         if (!d_.below()) kitpaint::drawPageTabsLine(*c_, x, right, y + scale(28));
         for (const int k : all) {
             const std::wstring name = k == General && d_.below() ? tr(L"General") : tr(names[k]);
-            const draw::Rect r{x, y, x + c_->measure(name) + scale(28), y + scale(28)};
+            const draw::Rect r{x, y, x + kitpaint::pageTabWidth(*c_, name, !d_.below()), y + scale(28)};
             if (d_.below()) segment(r, name, k, all);  // (under the mission's own tabs)
-            else kitpaint::drawPageTab(*c_, r, name, open == k, over(r)), hit(r, [this, k] { page_ = k, turned = true, v_->invalidate(); });
+            else kitpaint::drawPageTab(*c_, r, name, open == k, over(r), iconOf(k)), hit(r, [this, k] { page_ = k, turned = true, v_->invalidate(); });
             x = r.right;
         }
         y += scale(44);

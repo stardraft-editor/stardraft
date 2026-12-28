@@ -1,2 +1,5 @@
 // StarDraft-dev-launcher.exe: the same globe in blue.
 1 ICON "dev-launcher.ico"
+// (the files that open with it: a project and a map, as latest.rc)
+2 ICON "../editor/res/stardraft-document.ico"
+3 ICON "../editor/res/stardraft-map.ico"

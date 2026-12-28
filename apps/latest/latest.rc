@@ -1,3 +1,4 @@
-// The launcher has the editor's icons: it registers itself for .stardraft files (DefaultIcon "<exe>",1).
+// The launcher has the editor's icons: it registers itself for .stardraft files (DefaultIcon "<exe>",1), and the editor registers it for maps ("<exe>",2).
 1 ICON "../editor/res/stardraft.ico"
 2 ICON "../editor/res/stardraft-document.ico"
+3 ICON "../editor/res/stardraft-map.ico"

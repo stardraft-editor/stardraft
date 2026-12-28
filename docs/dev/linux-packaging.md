@@ -22,7 +22,8 @@ hyphen of `stardraft-editor` becomes an underscore.)
 | `share/applications/<id>.desktop` | The menu entry, "Open with StarDraft 2" for the file types |
 | `share/mime/packages/<id>.xml` | The file types: `application/x-starcraft-scm`, `-scx`, `application/x-stardraft-project`, `application/x-euddraft-project` |
 | `share/icons/hicolor/<n>x<n>/apps/<id>.png` | The icon, 16 to 512 px (`tools/make_linux_icons.py` makes them from `apps/editor/res/stardraft.ico`) |
-| `share/icons/hicolor/<n>x<n>/mimetypes/<id>-map.png` | The map files' icon (from `stardraft-document.ico`) |
+| `share/icons/hicolor/<n>x<n>/mimetypes/<id>-map.png` | The map files' icon (from `stardraft-map.ico`) |
+| `share/icons/hicolor/<n>x<n>/mimetypes/<id>-project.png` | The project files' icon (from `stardraft-document.ico`) |
 | `share/metainfo/<id>.metainfo.xml` | What GNOME Software, Discover and Flathub show |
 | `share/thumbnailers/<id>.thumbnailer` | The map thumbnailer for the file managers |
 

@@ -1,11 +1,11 @@
-"""The Linux icons (packaging/linux/icons/hicolor) from the Windows icons (apps/editor/res/stardraft.ico and
-stardraft-document.ico).
+"""The Linux icons (packaging/linux/icons/hicolor) from the Windows icons (apps/editor/res/stardraft.ico,
+stardraft-map.ico and stardraft-document.ico).
 
 usage: python -I tools/make_linux_icons.py [--check]
 
 The program's icon goes to hicolor/<size>x<size>/apps/io.github.stardraft_editor.StarDraft.png and the map files' icon
-to hicolor/<size>x<size>/mimetypes/io.github.stardraft_editor.StarDraft-map.png, at 16, 24, 32, 48, 64, 128, 256 and
-512 px. A size that the .ico has is its own picture; another size is made from the next larger picture (512 px from the
+to hicolor/<size>x<size>/mimetypes/io.github.stardraft_editor.StarDraft-map.png (the projects': -project.png), at 16, 24, 32,
+48, 64, 128, 256 and 512 px. A size that the .ico has is its own picture; another size is made from the next larger picture (512 px from the
 256 px one), with Pillow. --check exits with 1 when a file is not the one the .ico makes (needs Pillow too).
 """
 
@@ -22,7 +22,8 @@ RES = ROOT / "apps" / "editor" / "res"
 OUT = ROOT / "packaging" / "linux" / "icons" / "hicolor"
 APP_ID = "io.github.stardraft_editor.StarDraft"
 SIZES = [16, 24, 32, 48, 64, 128, 256, 512]
-ICONS = [(RES / "stardraft.ico", "apps", APP_ID), (RES / "stardraft-document.ico", "mimetypes", APP_ID + "-map")]
+ICONS = [(RES / "stardraft.ico", "apps", APP_ID), (RES / "stardraft-map.ico", "mimetypes", APP_ID + "-map"),
+         (RES / "stardraft-document.ico", "mimetypes", APP_ID + "-project")]
 
 
 def ico_pngs(data: bytes) -> dict:

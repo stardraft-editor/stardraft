@@ -377,7 +377,7 @@ public:
         auto cardText = [](int k) { return k == kCosmonarchyCardNo ? kCosmonarchyCard : k == kModCard && cardReady(k) ? kModCardText : kKindCards[k]; };
         for (const int k : kinds) textH = std::max(textH, c.measureBox(cardText(k), cardW - 2 * inPad, kWrap).y);
         const int cardH = inTop + iconS + scale(12) + scale(26) + scale(6) + textH + inTop;
-        const UiIcon icons[] = {UiIcon::Map, UiIcon::Project, UiIcon::Folder, UiIcon::Assets, UiIcon::Map};
+        const UiIcon icons[] = {UiIcon::Map, UiIcon::Project, UiIcon::Campaign, UiIcon::Mod, UiIcon::Map};
         cardsEnabled_ = 0;
         const int cx1 = x1 + (cw - cardsW) / 2;  // (the cards in the middle of the page's column)
         for (int slot = 0; slot < n; ++slot) {

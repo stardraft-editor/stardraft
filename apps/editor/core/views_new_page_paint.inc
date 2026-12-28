@@ -668,7 +668,7 @@ void NewPageView::paint(draw::Canvas& c) {
         else if (copyMap) sub = fromMapText().empty() ? std::wstring(tr(L"Copy of a map")) : std::wstring(tr(L"Copy of")) + L" " + fs::path(fromMapText()).filename().wstring();
         else if (flat()) sub += std::wstring(tr(L"Blank")) + L": " + widen(table ? table->terrainName(terrainId()) : "");
         else sub += tr(settings.kind == 5 ? L"From an image" : settings.kind == 3 ? L"Remix" : settings.blank ? L"Blank" : L"Noise");
-        top = kitpaint::drawTitle(c, x0, pad, right, {}, true, gameMod ? UiIcon::Assets : project ? UiIcon::Project : UiIcon::Map, cosmonarchy ? kCosmonarchyName : kKindNames[gameMod ? kModCard : project ? 1 : 0],
+        top = kitpaint::drawTitle(c, x0, pad, right, {}, true, gameMod ? UiIcon::Mod : project ? UiIcon::Project : UiIcon::Map, cosmonarchy ? kCosmonarchyName : kKindNames[gameMod ? kModCard : project ? 1 : 0],
                                   sub, false)
                   .next +
               scale(8);

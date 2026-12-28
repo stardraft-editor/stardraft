@@ -290,10 +290,16 @@ inline draw::Color drawSegmentFace(draw::Canvas& c, draw::Rect r, bool first, bo
 // One page tab painted in a view (docs/dev/PATTERNS.md, "Pages and forms"): the name, and a line under the chosen one.
 // drawPageTabsLine first: the line under all of them.
 inline void drawPageTabsLine(draw::Canvas& c, int x0, int x1, int bottom) { c.fill({x0, bottom - 1, x1, bottom}, kBorder); }
-inline void drawPageTab(draw::Canvas& c, draw::Rect r, const std::wstring& name, bool on, bool over) {
+inline int pageTabWidth(draw::Canvas& c, const std::wstring& name, bool icon = false) { return c.measure(name) + scale(28) + (icon ? scale(22) : 0); }
+inline void drawPageTab(draw::Canvas& c, draw::Rect r, const std::wstring& name, bool on, bool over, std::optional<UiIcon> icon = {}) {
     if (over && !on) c.fill({r.left, r.top, r.right, r.bottom - 1}, kRowHot);
     if (on) c.fill({r.left, r.bottom - scale(2), r.right, r.bottom}, kAccent);
-    c.text(r, name, on ? kAccent : over ? kText : kDim, draw::kCenter | draw::kMiddle | draw::kEllipsis);
+    const draw::Color ink = on ? kAccent : over ? kText : kDim;
+    if (icon) {
+        c.icon({r.left + scale(14), r.top, r.left + scale(30), r.bottom}, int(*icon), ink, scale(16));
+        r.left += scale(22);
+    }
+    c.text(r, name, ink, draw::kCenter | draw::kMiddle | draw::kEllipsis);
 }
 
 // --- Rows -------------------------------------------------------------------------------------------------------

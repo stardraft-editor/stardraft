@@ -17,12 +17,14 @@
   <mime-type type="application/x-stardraft-project">
     <comment>StarDraft project</comment>
 @PROJECT_COMMENTS@
+    <icon name="io.github.stardraft_editor.StarDraft-project"/>
     <sub-class-of type="text/plain"/>
     <glob pattern="*.stardraft"/>
   </mime-type>
   <mime-type type="application/x-euddraft-project">
     <comment>EUD project</comment>
 @EUD_COMMENTS@
+    <icon name="io.github.stardraft_editor.StarDraft-project"/>
     <sub-class-of type="text/plain"/>
     <glob pattern="*.eds"/>
   </mime-type>

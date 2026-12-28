@@ -78,13 +78,13 @@ LANGMOD = ["{langmod}" if x == "{newdir}" else x for x in STORY] + ["--box", "0"
 LISTMOD = ["{listmod}" if x == "{newdir}" else x for x in STORY] + ["--box", "0"]
 # The Settings tab of the first Terran mission, in a mod with settings of every kind: the mission has none, or some of its own.
 MISSET = ["{setmod}" if x == "{newdir}" else x for x in STORY] + ["--box", "0", "--click", "250,211", "--click", "717,157", "--wait", "500"]
-EFFECTS = ["--gamemod", "{effectmod}", "--workspace", "project", "--size", "1300x1250", "--click", "208,196"]
+EFFECTS = ["--gamemod", "{effectmod}", "--workspace", "project", "--size", "1300x1250", "--click", "243,196"]
 CHANGE = ["{changemod}" if x == "{effectmod}" else x for x in EFFECTS]
 VALEFF = ["{valuesmod}" if x == "{effectmod}" else x for x in EFFECTS]  # unit effects that ask for saved values (SCR-334)
 VALMIS = ["{valuesmod}" if x == "{newdir}" else x for x in STORY] + ["--box", "0", "--click", "250,211", "--click", "717,157", "--wait", "500"]
 MISOWN = ["{missionmod}" if x == "{setmod}" else x for x in MISSET]
 # The tab Saved values of the Mod page, with two of them: a number, and an on/off value. Then the Campaign page.
-VALUESTAB = ["project" if x == "briefing" else x for x in STORY] + ["--box", "0", "--click", "405,196"] + LONG
+VALUESTAB = ["project" if x == "briefing" else x for x in STORY] + ["--box", "0", "--click", "483,196"] + LONG
 VALUES = VALUESTAB + ["--click", "243,246", "--type", "Marines rescued", "--key", "Enter", "--click", "243,276", "--type", "Easy mode", "--key", "Enter"]
 VALUESON = ["--click", "199,271:Pick1", "--click", "303,271", "--wheel", "323,241,0,1"] + LONG
 VALUESGO = VALUES + VALUESON + ["--click", "31,191"] + LONG
@@ -1188,8 +1188,8 @@ CASES += [
     # Two mods ({newdir}-1 and {newdir}-2, a tab each): a value typed in the second one (no Enter), then Ctrl+Tab and Enter: it is in the second mod only.
     # The top bar of a mod in a small window: Start mod and Build program.
     ("mod-topbar", ["--gamemod", "{newdir}", "--workspace", "project", "--size", "1280x720"], "data"),
-    ("mod-page", ["--gamemod", "{newdir}", "--workspace", "project", "--click", "544,196", "--click", "95,271"], "data"),
-    ("mod-page-edit", ["--gamemod", "{newdir}", "--workspace", "project", "--click", "544,196", "--click", "95,271", "--click", "305,196", "--click", "345,316", "--type", "300", "--key", "Enter", "--key", "Ctrl+Z", "--key", "Ctrl+Y"], "data"),
+    ("mod-page", ["--gamemod", "{newdir}", "--workspace", "project", "--click", "667,196", "--click", "95,271"], "data"),
+    ("mod-page-edit", ["--gamemod", "{newdir}", "--workspace", "project", "--click", "667,196", "--click", "95,271", "--click", "361,196", "--click", "345,316", "--type", "300", "--key", "Enter", "--key", "Ctrl+Z", "--key", "Ctrl+Y"], "data"),
     # A map with a mod (tools/tests/data/light-mod: mtl's lighting and a unit's name): the map in its light, the unit palette and the View menu's switch.
     ("map-mod", ["--mapmod", "{root}/tools/tests/data/light-mod", "--mode", "units"], "map"),
     ("map-mod-nolight", ["--mapmod", "{root}/tools/tests/data/light-mod", "--mode", "units", "--command", "view.modLight"], "map"),
@@ -1197,7 +1197,7 @@ CASES += [
     ("map-mod-lightcard", ["--mapmod", "{lightmod}", "--mode", "units", "--size", "1300x800", "--script", "{script:lightcard}"], "map"),
     # The colors of the Mod page: a slider of Color at the start.
     # The settings of mtl by tab: the values, the upgrades, the auras, the tooltips.
-    ("mod-set-general", ["--gamemod", "{setmod}", "--workspace", "project", "--size", "1300x1250", "--click", "305,196"], "data"),
+    ("mod-set-general", ["--gamemod", "{setmod}", "--workspace", "project", "--size", "1300x1250", "--click", "361,196"], "data"),
     # Unit effects as sentences ({effectmod}): always, by level (a table), with conditions, one with a formula; the auras.
     ("mod-effects", EFFECTS, "data"),
     ("mod-effects-auras", EFFECTS + ["--click", "170,241"], "data"),
@@ -1223,12 +1223,12 @@ CASES += [
     ("mod-effects-change-aura", CHANGE + ["--click", "170,241"], "data"),
     ("mod-effects-mission-wrong", ["{wrongmod}" if x == "{setmod}" else x for x in MISSET] + ["--click", "615,201", "--click", "975,284", "--type", "Upgrade level", "--key", "Enter", "--type", "Infantry Armor", "--key", "Enter"], "data"),
     ("mod-effects-condition", EFFECTS + ["--click", "632,586:Pick1", "--rclick", "484,586"], "data"),
-    ("mod-set-auras", ["--gamemod", "{setmod}", "--workspace", "project", "--size", "1300x900", "--click", "208,196", "--click", "170,241", "--click", "200,282"], "data"),
+    ("mod-set-auras", ["--gamemod", "{setmod}", "--workspace", "project", "--size", "1300x900", "--click", "243,196", "--click", "170,241", "--click", "200,282"], "data"),
     # "Open iscript.txt": the Files page shows it, also the first time.
-    ("mod-page-iscript", ["--gamemod", "{newdir}", "--workspace", "project", "--size", "1300x900", "--click", "544,196", "--click", "95,301", "--wait", "500", "--click", "140,340", "--wait", "1500"], "data"),
-    ("mod-set-tooltips", ["--gamemod", "{setmod}", "--workspace", "project", "--size", "1300x900", "--click", "208,196", "--click", "244,241", "--click", "200,282"], "data"),
-    ("mod-set-tooltip-text", ["--gamemod", "{setmod}", "--workspace", "project", "--size", "1300x900", "--click", "208,196", "--click", "244,241", "--click", "200,282", "--popclick", "450,383"], "data"),
-    ("mod-page-colors", ["--gamemod", "{lightmod}", "--workspace", "project", "--size", "1300x1000", "--click", "305,196", "--wheel", "400,600,0,-20",
+    ("mod-page-iscript", ["--gamemod", "{newdir}", "--workspace", "project", "--size", "1300x900", "--click", "667,196", "--click", "95,301", "--wait", "500", "--click", "140,340", "--wait", "1500"], "data"),
+    ("mod-set-tooltips", ["--gamemod", "{setmod}", "--workspace", "project", "--size", "1300x900", "--click", "243,196", "--click", "244,241", "--click", "200,282"], "data"),
+    ("mod-set-tooltip-text", ["--gamemod", "{setmod}", "--workspace", "project", "--size", "1300x900", "--click", "243,196", "--click", "244,241", "--click", "200,282", "--popclick", "450,383"], "data"),
+    ("mod-page-colors", ["--gamemod", "{lightmod}", "--workspace", "project", "--size", "1300x1000", "--click", "361,196", "--wheel", "400,600,0,-20",
                          "--drag", "350,761-600,761"], "data"),
     # A mod's button sets: a new button in the first change of a classic mod (Change files), and in an extended one.
     # The fields that count something by a number: a unit's choices, names and units of measure (a new unit, thus the extended
@@ -1424,7 +1424,7 @@ CASES += [
     # The missions of a saved value in the References sidebar, and the settings that ask for it (SCR-365).
     ("mod-values-refs", VALUESGO + ["--click", "250,211", "--click", "645,157", "--click", "700,202"] + LONG + ["--click", "600,343:Pick6", "--wait", "500", "--click", "31,133"] + LONG + ["--click", "560,271"] + LONG, "data"),
     ("mod-values-refs-open", VALUESGO + ["--click", "250,211", "--click", "645,157", "--click", "700,202"] + LONG + ["--click", "600,343:Pick6", "--wait", "500", "--click", "531,157", "--click", "31,133"] + LONG + ["--click", "560,271"] + LONG + ["--click", "1700,297"] + LONG, "data"),
-    ("mod-values-refs-effects", VALMIS + ["--click", "31,133", "--click", "405,196"] + LONG + ["--click", "560,271"] + LONG, "data"),
+    ("mod-values-refs-effects", VALMIS + ["--click", "31,133", "--click", "483,196"] + LONG + ["--click", "560,271"] + LONG, "data"),
     # Unit effects and auras that ask for a saved value (SCR-334 to SCR-339).
     ("mod-values-effects", VALEFF, "data"),
     ("mod-values-aura", VALEFF + ["--click", "170,241"], "data"),
@@ -1436,7 +1436,7 @@ CASES += [
     ("mod-values-aura-add", VALEFF + ["--click", "170,241", "--click", "152,312", "--type", "Marines rescued", "--key", "Enter"], "data"),
     # The settings of one mission with the game's own map: the mod gets the map, with the start of the script.
     ("mod-values-effects-mission", VALMIS + ["--click", "615,201", "--wheel", "974,250,0,-1", "--wait", "500"], "data"),
-    ("mod-values-effects-used", VALMIS + ["--click", "31,133", "--click", "405,196"] + LONG + ["--click", "483,271", "--move", "816,271", "--popclick", "816,271"], "data"),
+    ("mod-values-effects-used", VALMIS + ["--click", "31,133", "--click", "483,196"] + LONG + ["--click", "483,271", "--move", "816,271", "--popclick", "816,271"], "data"),
     ("mod-campaign-own", STORY + ["--click", "250,211", "--click", "151,1080"] + LONG + LONG, "data"),
     # The language of the stories and maps (SCR-243, SCR-247): the list, a Korean page of a mod that has an English story, then All languages.
     ("mod-campaign-language", INTRO + ["--click", "250,211", "--popclick", "1604,160"], "data"),
@@ -1672,7 +1672,7 @@ CASES += [
     ("mod-buttons-set", ["--gamemod", "{newdir}", "--data", "buttons:4", "--box", "0", "--click", "548,599", "--type", "Terran Vulture", "--key", "Enter", "--type", "Mine", "--key", "Enter"], "data"),
     ("data-strings-hotkey", ["--newproject", "{newdir}", "--workspace", "data", "--data", "strings:664", "--size", "1300x900", "--wheel", "700,317,0,-1"], "data"),
     # The maps of a mod: the list of the Mod page, with one that is not there.
-    ("mod-maps", ["--gamemod", "{lightmod}", "--workspace", "project", "--click", "482,196", "--move", "140,330"], "data"),
+    ("mod-maps", ["--gamemod", "{lightmod}", "--workspace", "project", "--click", "582,196", "--move", "140,330"], "data"),
     # File > Open in a mod (the top bar's button): both maps open with it, in its group. A value of the mod, then each map's Data page has it.
     ("mod-group", ["--gamemod", "{newdir}", "--data", "units:0", "--pick", "{maps}/(2)Bottleneck.scm", "--pick", "{maps}/(2)Challenger.scm", "--click", "58,78", "--click", "30,190",
                    "--click", "58,78", "--click", "30,190", "--click", "60,43", "--click", "620,259", "--key", "Ctrl+A", "--type", "55", "--key", "Enter", "--key", "Ctrl+Tab", "--key", "Ctrl+Tab"], "data"),

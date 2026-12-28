@@ -163,7 +163,7 @@ std::vector<DataRefRow> dataRefRows(bool& shown, const std::function<draw::Image
         DataRefRow row;
         row.dat = r.dat, row.entry = r.entry;
         if (r.dat.starts_with("mission:")) {  // (by campaign: the numbers of the missions start again in each)
-            row.group = tr(widen(r.dat.substr(8))), row.groupIcon = UiIcon::Briefing, row.name = row.feedback = modMissionName(r.entry);
+            row.group = tr(widen(r.dat.substr(8))), row.groupIcon = UiIcon::Campaign, row.name = row.feedback = modMissionName(r.entry);
             out.push_back(std::move(row));
             continue;
         }

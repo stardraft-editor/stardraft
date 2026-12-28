@@ -1,5 +1,6 @@
 // The program's icons on Windows (StarDraft 2.exe): SDL gives
 // the first icon to its windows (the title bar, the taskbar, Alt+Tab), and Explorer shows it for the program file.
-// Icon 1 (index 0): the program. Icon 2 (index 1): the documents (DefaultIcon "<exe>",1: maps and project.stardraft).
+// Icon 1 (index 0): the program. The documents by DefaultIcon "<exe>",n: icon 2 (index 1) project.stardraft, icon 3 (index 2) maps.
 1 ICON "stardraft.ico"
 2 ICON "stardraft-document.ico"
+3 ICON "stardraft-map.ico"

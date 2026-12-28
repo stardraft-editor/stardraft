@@ -55,8 +55,8 @@ struct RailItem {
 std::vector<RailItem> railItems() {
     const bool trigWs = commandInMode(ID_WS_TRIGGERS);
     const RailItem items[] = {
-        {activeGameMod() ? ID_WS_PROJECT : 0, UiIcon::Settings, L"Mod", L"the Mod page: overview, unit effects, settings and maps", false, Workspace::Project},  // (a mod starts with its overview)
-        {activeGameMod() ? ID_WS_BRIEFING : 0, UiIcon::Briefing, L"Campaign", L"the Campaign page: missions, maps and intros", false, Workspace::Briefing},
+        {activeGameMod() ? ID_WS_PROJECT : 0, UiIcon::Mod, L"Mod", L"the Mod page: overview, unit effects, settings and maps", false, Workspace::Project},  // (a mod starts with its overview)
+        {activeGameMod() ? ID_WS_BRIEFING : 0, UiIcon::Campaign, L"Campaign", L"the Campaign page: missions, maps and intros", false, Workspace::Briefing},
         {ID_WS_MAP, UiIcon::Map, L"Map", L"the Map workspace", false, Workspace::Map},
         {ID_SCEN_CLASSIC, UiIcon::Data, L"Data", L"Data: the map's units, upgrades and technologies", true},
         {ID_WS_DATA, UiIcon::Data, L"Data", L"the Data workspace", false, Workspace::Data},
@@ -65,7 +65,7 @@ std::vector<RailItem> railItems() {
         {trigWs ? ID_SCEN_CLASSICTRIG : 0, UiIcon::Log, L"Classic", L"Classic triggers (the map's own triggers)", true},
         {activeGameMod() ? 0 : ID_WS_BRIEFING, UiIcon::Briefing, L"Briefing", L"the Briefing workspace", false, Workspace::Briefing},
         {ID_WS_FILES, activeGameMod() ? UiIcon::Folder : UiIcon::Assets, activeGameMod() ? L"Files" : L"Assets", activeGameMod() ? L"the Files page: game and mod files" : L"the Assets workspace", false, Workspace::Files},
-        {ID_WS_SCREENS, UiIcon::ControlKit, L"Screens", L"the Screens page: game menus, briefing rooms and panels", false, Workspace::Screens},
+        {ID_WS_SCREENS, UiIcon::Screens, L"Screens", L"the Screens page: game menus, briefing rooms and panels", false, Workspace::Screens},
         {ID_SCEN_PROPS, UiIcon::Tag, L"Properties", L"Map properties: the title, size and tileset, players and forces", true},
         {activeGameMod() ? 0 : ID_WS_PROJECT, UiIcon::Project, L"Project", L"the Project page", false, Workspace::Project},  // after Properties: the classic map's order, then the project's own
         {ID_WS_AISCRIPTS, UiIcon::Flow, L"AI Scripts", L"the AI Scripts workspace: the map's own AI scripts", false, Workspace::AiScripts},  // (last: the others keep their Ctrl+number)

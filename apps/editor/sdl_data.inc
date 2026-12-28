@@ -547,7 +547,7 @@ public:
     int tabCount() override { return dataTabCount(); }
     std::wstring tabTitle(int tab) override { return ::tabTitle(tab); }
     int tabChangedCount(int tab) override { return ::tabChangedCount(tab); }
-    int tabIcon(int tab) override { return int(tab == scriptsTab() ? UiIcon::Timeline : ::tabIcon(tab)); }
+    int tabIcon(int tab) override { return int(::tabIcon(tab)); }
     int currentTab() override { return gSdlDataState.datTab; }
     bool canBack() override { return dataReturns() || !gDataBack.empty(); }
     bool canForward() override { return !gDataForward.empty(); }

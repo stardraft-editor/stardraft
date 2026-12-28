@@ -319,6 +319,9 @@ value, and no change reaches the disk.
 
 FMT-67: A file association is kept in the registry, not in the settings file.
 
+FMT-98: Maps and projects have an icon each in Explorer and on Linux: a map's page has a piece of terrain, a project's
+has the globe. The program file and the launchers have both, in the same order (`stardraft_sdl.rc`, `latest.rc`).
+
 ### Project files
 
 FMT-68: An EUD project is a folder with `project.stardraft`, the map and the scripts. Build writes `<name>.eds` from

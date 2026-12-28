@@ -743,7 +743,7 @@ private:
     draw::Rect maps_;  // the link Replace maps
     void replaceMaps() {  // (which campaign: a menu)
         std::vector<stardraft::kit::MenuItem> items;
-        for (int k = 0; k < 6; ++k) items.push_back(ModSettingsPart::menuItem(tr(widen(stardraft::campaignTitle(k))), UiIcon::Briefing, [k] { modReplaceMaps(k); }));
+        for (int k = 0; k < 6; ++k) items.push_back(ModSettingsPart::menuItem(tr(widen(stardraft::campaignTitle(k))), UiIcon::Campaign, [k] { modReplaceMaps(k); }));
         shellPopupMenuAt(*this, {maps_.left, maps_.bottom}, std::move(items), tr(L"Replace maps"), {});
     }
     // What a modder comes to do (SCR-358), each with the places where it starts: a click on a card goes to its first one. A dot: the mod changes something there.
@@ -760,9 +760,9 @@ private:
         const auto data = [](const char* dat) { return Link{::tabTitle(datTabOf(dat)), [dat] { modDataTab(dat); }}; };
         const auto part = [this](const wchar_t* name, int tab) { return Link{tr(name), [this, tab] { page(tab); }}; };
         const auto to = [](const wchar_t* name, Workspace ws) { return Link{tr(name), [ws] { setWorkspace(ws); }}; };
-        const Area all[] = {{UiIcon::Briefing, L"Campaign", {to(L"Missions", Workspace::Briefing), {tr(L"Replace maps\x2026"), [this] { replaceMaps(); }}, part(L"Saved values", ModSettingsPart::Values)}},
+        const Area all[] = {{UiIcon::Campaign, L"Campaign", {to(L"Missions", Workspace::Briefing), {tr(L"Replace maps\x2026"), [this] { replaceMaps(); }}, part(L"Saved values", ModSettingsPart::Values)}},
                             {UiIcon::DatUnits, L"Units", {data("units"), {tr(L"New unit\x2026"), [] { command(ID_GAMEMOD_NEWUNIT); }}, data("weapons"), data("upgrades")}},
-                            {UiIcon::DatTech, L"Abilities", {part(L"Unit effects", ModSettingsPart::Effects), part(L"Auras", ModSettingsPart::Auras), data("techdata"), data("buttons")}},
+                            {UiIcon::Effect, L"Abilities", {part(L"Unit effects", ModSettingsPart::Effects), part(L"Auras", ModSettingsPart::Auras), data("techdata"), data("buttons")}},
                             {UiIcon::DatImages, L"Look", {to(L"Screens", Workspace::Screens), data("images"), data("icons"), data("colors")}},
                             {UiIcon::DatSfx, L"Sounds and texts", {data("sfxdata"), data("portdata"), data("strings"), to(L"Files", Workspace::Files)}},
                             {UiIcon::Flow, L"Computer players", {to(L"AI Scripts", Workspace::AiScripts)}}};

@@ -409,7 +409,7 @@ private:
                 });
             };
             if (uses && !used()) continue;
-            if (std::exchange(first, false)) group(tr(L"Mod settings"), UiIcon::Settings, false);
+            if (std::exchange(first, false)) group(tr(L"Mod settings"), UiIcon::Mod, false);
             Row r;
             std::tie(r.name, r.field) = modset::changeName(ch.section, ch.key);
             if (effect || aura)
@@ -451,7 +451,7 @@ private:
             const auto own = lens.own.find(ModLens::ownKey(m));
             for (const int i : own == lens.own.end() ? std::vector<int>{} : own->second) {
                 const Change& ch = all[size_t(i)];
-                if (std::exchange(first, false)) group(tr(L"Mission files"), UiIcon::Briefing, false);
+                if (std::exchange(first, false)) group(tr(L"Mission files"), UiIcon::Campaign, false);
                 const std::string name = modFileLower(ch.file);
                 const bool story = std::any_of(m.stories.begin(), m.stories.end(), [&](const auto& s) { return name.ends_with(modFileLower(s.name)); });
                 const int part = name.ends_with("\\staredit\\scenario.chk") ? 1 : name.ends_with("\\briefing.ini") ? 2 : name.ends_with("\\samase\\mtl_map.ini") ? 3 : story ? 0 : -1;
@@ -477,7 +477,7 @@ private:
             if (campaign != kAll && m.campaign != campaign) continue;
             if (of) used.insert(of->changes.begin(), of->changes.end());
             if (!m.modFiles) continue;
-            if (std::exchange(first, false)) group(tr(L"Missions"), UiIcon::Briefing, false);
+            if (std::exchange(first, false)) group(tr(L"Missions"), UiIcon::Campaign, false);
             Row r;
             r.name = modMissionName(i);
             for (const auto& [on, part] : {std::pair{m.modTexts, L"Intro"}, {m.modMap, L"Map"}, {m.modChoices, L"Choices"}, {m.modSettings, L"Settings"}})
@@ -500,7 +500,7 @@ private:
             else if (!usedAny.count(i)) rest.push_back(i);
         }
         if (!rest.empty()) group(tr(L"Not used in the missions"), std::nullopt, false), entries(all, rest);
-        if (!screens.empty()) group(tr(L"Screens"), UiIcon::ControlKit, false);
+        if (!screens.empty()) group(tr(L"Screens"), UiIcon::Screens, false);
         for (const auto& [name, file] : screens) {
             Row r;
             r.name = modScreenTitle("rez\\" + name.substr(name.find_last_of('\\') + 1)), r.field = widen(file), r.go = [file = file] { modMissionToScreen(file); };
@@ -528,7 +528,7 @@ std::vector<DataRefRow> modSettingRefs(int unit) {
         if (std::none_of(units.begin(), units.end(), [&](const std::string& id) { return modset::numberOf(id) == unit || modset::numberOf(id) == 229; })) continue;  // (229: Any unit)
         DataRefRow row;
         const auto [name, field] = modset::changeName(ch.section, ch.key);
-        row.dat = "setting:", row.entry = ch.line, row.group = tr(L"Mod settings"), row.groupIcon = UiIcon::Settings, row.name = row.feedback = modset::effectText(gModPage.ini, ch.line);
+        row.dat = "setting:", row.entry = ch.line, row.group = tr(L"Mod settings"), row.groupIcon = UiIcon::Mod, row.name = row.feedback = modset::effectText(gModPage.ini, ch.line);
         if (row.name.empty()) row.name = row.feedback = effect ? field : name;
         out.push_back(std::move(row));
     }
@@ -546,7 +546,7 @@ std::vector<DataRefRow> modValueRefs(const stardraft::SavedValues& v, int value)
         if (!of || std::none_of(std::begin(of->counts), std::end(of->counts), [&](const auto& c) { return c.count(v.values[size_t(value)].unit) > 0; })) continue;
         DataRefRow row;
         const std::string campaign = modMissionCampaign(i);
-        row.dat = "mission:" + campaign, row.entry = i, row.group = tr(widen(campaign)), row.groupIcon = UiIcon::Briefing, row.name = row.feedback = modMissionName(i);
+        row.dat = "mission:" + campaign, row.entry = i, row.group = tr(widen(campaign)), row.groupIcon = UiIcon::Campaign, row.name = row.feedback = modMissionName(i);
         out.push_back(std::move(row));
     }
     modPageRefresh();
@@ -564,7 +564,7 @@ std::vector<DataRefRow> modValueRefs(const stardraft::SavedValues& v, int value)
         const auto [name, field] = modset::changeName(ch.section, ch.key);
         const std::wstring does = effect || aura ? modset::effectText(gModPage.ini, ch.line) : field;
         const std::wstring who = effect ? modset::changeText("", "unit_deaths", ch.now.value_or("")) : aura ? modset::changeText(ch.section, ch.key, ch.now.value_or("")) : name;
-        row.dat = "setting:", row.entry = ch.line, row.group = tr(L"Mod settings"), row.groupIcon = UiIcon::Settings;
+        row.dat = "setting:", row.entry = ch.line, row.group = tr(L"Mod settings"), row.groupIcon = UiIcon::Mod;
         row.name = row.feedback = who + (who.empty() || does.empty() ? L"" : L": ") + does;
         out.push_back(std::move(row));
     }

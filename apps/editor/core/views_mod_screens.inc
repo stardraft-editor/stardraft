@@ -1668,7 +1668,7 @@ private:
             hits_.push_back({r, std::move(f), tip}), jx = r.right;
         };
         if (const auto* e = s.now->raw ? modFileEntry(s.now->place) : modScreenFileEntry(s.selected)) jump(UiIcon::OpenExternal, [this, at = e->name] { toFiles(at); }, tr(L"Open in Files"));
-        if (modScreenOfCampaign(s.selected)) jump(UiIcon::Briefing, [this] { toCampaign(); }, tr(L"Open in Campaign"));
+        if (modScreenOfCampaign(s.selected)) jump(UiIcon::Campaign, [this] { toCampaign(); }, tr(L"Open in Campaign"));
         if (!s.now->error.empty()) return c.text({a.left + pad, stage_.top, a.right - pad, stage_.top + scale(28)}, tr(L"Could not read the screen. ") + trMessage(s.now->error), kBad, draw::kMiddle | draw::kEllipsis);
 
         look_ = modScreenStage(s.now->name, s.now->screen.rect);

@@ -299,7 +299,7 @@ void sdlPaintIconsForm(draw::Canvas& c, int& y) {
     const bool added = icon >= int(DatSchema::entryNames("icons").size());
     std::function<void()> reset;
     if (sdlIconResets(icon)) reset = [icon] { sdlIconReset(icon); };
-    y = sdlx::title(c, l, y, dataIconName(icon), tr(L"Icon ") + std::to_wstring(icon), reset != nullptr, reset ? reset : [] {}, UiIcon::Grid, draw::Image{});
+    y = sdlx::title(c, l, y, dataIconName(icon), tr(L"Icon ") + std::to_wstring(icon), reset != nullptr, reset ? reset : [] {}, UiIcon::DatIcons, draw::Image{});
     const auto picture = [&](draw::Rect r, int which) {
         draw::Bitmap* b = paletteBitmap(Mode::Units, which, gState.playerOwner, true);
         if (!b || b->width() <= 0 || b->height() <= 0) return;

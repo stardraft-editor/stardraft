@@ -711,8 +711,21 @@ private:
     bool flat() const { return gModFiles.modOnly || !gModFiles.filter.empty(); }
     static UiIcon iconOf(const std::string& name) {
         using K = stardraft::GameFileKind;
-        const K k = stardraft::gameFileKind(name);
-        return k == K::Picture ? UiIcon::DatImages : k == K::Sound ? UiIcon::Sound : k == K::Strings ? UiIcon::DatStrings : UiIcon::New;
+        std::string ext = name.substr(std::min(name.size(), name.find_last_of("./\\")));
+        std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char ch) { return char(std::tolower(ch)); });
+        const auto is = [&](std::initializer_list<const char*> list) { return std::any_of(list.begin(), list.end(), [&](const char* e) { return ext == e; }); };
+        if (is({".scm", ".scx", ".chk"})) return UiIcon::FileMap;
+        if (is({".dat"})) return UiIcon::FileData;
+        if (is({".ui"})) return UiIcon::FileScreen;
+        if (is({".js", ".hlsl", ".hlsl9", ".glsl", ".py", ".css", ".lua"})) return UiIcon::FileCode;
+        switch (stardraft::gameFileKind(name)) {
+        case K::Picture: return UiIcon::FilePicture;
+        case K::Sound: return UiIcon::FileSound;
+        case K::Video: return UiIcon::FileVideo;
+        case K::Text:
+        case K::Strings: return UiIcon::FileText;
+        default: return UiIcon::New;
+        }
     }
     static double videoFps(const stardraft::PortraitVideo& v) { return v.fileFps >= 1 && v.fileFps <= 120 ? v.fileFps : v.fps; }
     static void inData(const std::string& tab, int entry) {

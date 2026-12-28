@@ -110,6 +110,7 @@ On the map, outside the area selection tools:
 - **A symbol is an icon, never a font.** Each symbol (an arrow, a chevron, a check, a button's picture) comes from
   the UiIcon atlas (tools/icongen). Do not draw a symbol with a font: no Segoe glyphs (Face::Glyphs,
   IconGlyph::ofGlyph), no symbol characters of the UI font. If the atlas has no icon for the job, add one.
+  tools/icongen is not in git: first check that your copy has every icon of ui_icons.h (its README says how).
 - **A button** is a kit widget (kit::Button, kit::IconButton). A painted area that acts as a button (a StripHit, a hit
   rectangle) is only for a surface that the kit cannot make yet. Then it has the kit's hover, focus and tooltip.
 - **An action** is a button, **an entity** is a link (PRINCIPLES.md, "Buttons for actions, links for entities").
