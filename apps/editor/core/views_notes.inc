@@ -250,11 +250,8 @@ public:
         size_.setTip(L"The letter height, in map pixels");
         background_.onChange = [](bool on) { notesSetStyle(NotesPart::Background, on); };
         shadow_.onChange = [](bool on) { notesSetStyle(NotesPart::Shadow, on); };
-        show_.onChange = [](bool on) {
-            if (gLayers.notes != on) toggleNotesLayer();
-        };
         for (draw::View* v : {static_cast<draw::View*>(&width_), static_cast<draw::View*>(&fill_), static_cast<draw::View*>(&size_), static_cast<draw::View*>(&background_),
-                              static_cast<draw::View*>(&shadow_), static_cast<draw::View*>(&show_),
+                              static_cast<draw::View*>(&shadow_),
                               static_cast<draw::View*>(&transparency_), static_cast<draw::View*>(&list_)})
             add(*v, {0, 0, 0, 0});
         sync();
@@ -270,7 +267,6 @@ public:
         if (size_.value() != s.textSize) size_.setValue(s.textSize);
         if (background_.on() != s.background) background_.setOn(s.background);
         if (shadow_.on() != s.shadow) shadow_.setOn(s.shadow);
-        if (show_.on() != gLayers.notes) show_.setOn(gLayers.notes);
         if (transparency_.value() != s.transparency) transparency_.setValue(s.transparency);
         shown_ = s, erasing_ = erasing;
         const bool image = std::any_of(gNotes.selected.begin(), gNotes.selected.end(), [](int i) { return gNotes.notes.items[size_t(i)].kind == MapNote::Kind::Image; });
@@ -298,20 +294,23 @@ public:
         row(fill_, L"Fill", fill_.value(), L"%");
         row(size_, L"Text size", size_.value(), L"");
         row(transparency_, L"Transparency", transparency_.value(), L"%", transparency_.enabled());
-        const int y = show_.frame().top - scale(5);
+        const int y = listHeadY_ - scale(5);
         c.fill({0, y, width(), y + 1}, kBorder);
         const auto hot = [this](draw::Rect r) { return hasPointer_ && r.contains(pointer_); };
+        c.text({0, listHeadY_, showRect().left - scale(4), listHeadY_ + scale(24)}, tr(L"Notes"), kText, draw::kMiddle | draw::kEllipsis);
+        kitpaint::drawIconFace(c, showRect(), gLayers.notes ? UiIcon::Show : UiIcon::ShowOff, kitpaint::Tone::Quiet, false, hot(showRect()));  // (the eye, as a row's)
         kitpaint::drawIconFace(c, addRect(), UiIcon::Add, kitpaint::Tone::Quiet, false, hot(addRect()), gLayers.notes && gNotes.ed != nullptr);
         kitpaint::drawIconFace(c, deleteRect(), UiIcon::Delete, kitpaint::Tone::Quiet, false, hot(deleteRect()), !gNotes.selected.empty());
     }
     bool mouse(const draw::MouseEvent& e) override {
         const int at = e.kind == draw::MouseKind::Leave ? -1 : swatchAt(e.pt);
-        const auto hot = [&] { return !hasPointer_ ? 0 : addRect().contains(pointer_) ? 1 : deleteRect().contains(pointer_) ? 2 : 0; };
+        const auto hot = [&] { return !hasPointer_ ? 0 : addRect().contains(pointer_) ? 1 : deleteRect().contains(pointer_) ? 2 : showRect().contains(pointer_) ? 3 : 0; };
         const int was = hot();
         pointer_ = e.pt, hasPointer_ = e.kind != draw::MouseKind::Leave;
         if (hot() != was) invalidate();
         if (at != over_ && (e.kind == draw::MouseKind::Move || e.kind == draw::MouseKind::Leave)) over_ = at, invalidate();
         if ((e.kind == draw::MouseKind::Down || e.kind == draw::MouseKind::DoubleClick) && e.button == 0) {
+            if (showRect().contains(e.pt)) return toggleNotesLayer(), invalidate(), true;
             if (at >= 0) notesSetStyle(NotesPart::Color, kNotesColors[at].rgb);
             if (appState().mode != Mode::Notes) setMode(Mode::Notes);
             if (addRect().contains(e.pt) && gLayers.notes) notesDo(NotesDo::AddImage);
@@ -322,11 +321,12 @@ public:
     }
     std::wstring tip(draw::Point p) override {
         if (addRect().contains(p)) return tr(L"Add an image to the notes");
+        if (showRect().contains(p)) return tr(gLayers.notes ? L"Hide notes" : L"Show notes");
         if (deleteRect().contains(p)) return tr(L"Delete the selected notes (Del)");
         const int k = swatchAt(p);
         return k < 0 ? std::wstring() : tr(kNotesColors[k].name);
     }
-    draw::Cursor cursor(draw::Point p) override { return swatchAt(p) >= 0 || addRect().contains(p) || deleteRect().contains(p) ? draw::Cursor::Hand : draw::Cursor::Arrow; }
+    draw::Cursor cursor(draw::Point p) override { return swatchAt(p) >= 0 || addRect().contains(p) || deleteRect().contains(p) || showRect().contains(p) ? draw::Cursor::Hand : draw::Cursor::Arrow; }
 
 private:
     static constexpr int kPerRow = 8;
@@ -348,14 +348,17 @@ private:
         y += scale(4);
         for (draw::View* v : {static_cast<draw::View*>(&background_), static_cast<draw::View*>(&shadow_)}) v->setFrame({0, y, w, y + scale(24)}), y += rowH;
         y += scale(8);
-        show_.setFrame({0, y, std::max(0, w - scale(56)), y + scale(24)});
+        listHeadY_ = y;
         y += scale(28);
         list_.setFrame({0, y, w, std::max(y, height())});
     }
-    draw::Rect addRect() const { return {width() - scale(52), show_.frame().top, width() - scale(28), show_.frame().top + scale(24)}; }
-    draw::Rect deleteRect() const { return {width() - scale(26), show_.frame().top, width() - scale(2), show_.frame().top + scale(24)}; }
+    // The list's head: its name, the eye that shows or hides all the notes, Add and Delete.
+    draw::Rect showRect() const { return {width() - scale(78), listHeadY_, width() - scale(54), listHeadY_ + scale(24)}; }
+    draw::Rect addRect() const { return {width() - scale(52), listHeadY_, width() - scale(28), listHeadY_ + scale(24)}; }
+    draw::Rect deleteRect() const { return {width() - scale(26), listHeadY_, width() - scale(2), listHeadY_ + scale(24)}; }
+    int listHeadY_ = 0;
     kit::Slider width_, fill_, size_, transparency_;
-    kit::CheckBox background_{L"Text background"}, shadow_{L"Text shadow"}, show_{L"Show notes"};
+    kit::CheckBox background_{L"Text background"}, shadow_{L"Text shadow"};
     NotesListView list_;
     NotesStyle shown_;
     bool erasing_ = false, hasPointer_ = false;
