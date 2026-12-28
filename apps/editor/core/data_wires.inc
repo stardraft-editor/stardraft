@@ -43,6 +43,9 @@ const std::wstring& dataWireKindName(stardraft::WireKind kind) {
     static const std::wstring names[3] = {L"Single", L"Group", L"Transport"};
     return names[int(kind)];
 }
+stardraft::WireKind dataWireKindOf(const std::string& name) {  // (ModChange::field)
+    return name == "Group" ? stardraft::WireKind::Group : name == "Transport" ? stardraft::WireKind::Transport : stardraft::WireKind::Single;
+}
 void dataWiresWait() {
     if (gDataWires.setReader.valid()) gDataWires.setReader.wait();
     if (gDataWires.shownReader.valid()) gDataWires.shownReader.wait();

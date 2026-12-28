@@ -49,9 +49,21 @@ void modMissionToData(const std::string& dat, int entry, const std::string& fiel
     if (!sdlModCampaignCommit()) return;
     setWorkspace(Workspace::Data), sdlDataLoad();
     gDataReturn = {};
+    if (dat == "wireframes") dataWiresShowKind(dataWireKindOf(field));
     dataGoTo(dat, entry);
-    if (!field.empty()) gSdlDataForm.reveal(field);
+    if (dat == "wireframes") gDataWires.openNew = dataWireSet(gDataWires.kind) ? -1 : entry;  // (when they are read: it can be a new one)
+    if (!field.empty() && dat != "wireframes") gSdlDataForm.reveal(field);
     gDataReturn = {gDataVisit, [folder = gModCampaign.folder] { modMissionBack(folder); }};
+}
+void modSettingsGo(int line);
+void modMissionToSettings(int line) {
+    if (sdlModCampaignCommit()) modSettingsGo(line);
+}
+void modMissionToScreen(const std::string& file) {
+    std::string language = stardraft::kAllLanguages;
+    const std::string screen = "rez\\" + file.substr(file.find_last_of('\\') + 1);
+    modFileOfPage(file, screen, false, language);
+    if (sdlModCampaignCommit() && modLanguageSet(language)) setWorkspace(Workspace::Screens), modScreenShow(screen);
 }
 void modMissionToFile(const std::string& name) {
     if (!sdlModCampaignCommit()) return;

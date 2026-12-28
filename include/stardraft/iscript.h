@@ -12,10 +12,12 @@
 #include <filesystem>
 #include <functional>
 #include <map>
+#include <memory>
 #include <optional>
 #include <set>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "stardraft/chk.h"
@@ -53,9 +55,21 @@ using Variables = std::map<std::string, Variable, std::less<>>;
 void readVariables(const std::string& text, Variables& out, std::vector<Problem>* problems = nullptr);
 
 // The file that the text makes. `plugin`: the commands that only aice has are left out (a preview; else each is a problem).
-// `lineAt`: where each line's command is in the file (0: it has none). `others`: the variables of the scripts that are not in the text.
+// `others`: the variables of the scripts that are not in the text.
 // False: `problems`. When these are only in values of aice's commands, the file is there all the same.
-bool compile(const std::string& text, bool plugin, Bytes& out, std::vector<Problem>& problems, std::vector<size_t>* lineAt = nullptr, const Variables* others = nullptr);
+bool compile(const std::string& text, bool plugin, Bytes& out, std::vector<Problem>& problems, const Variables* others = nullptr);
+
+// The scripts for pictures, as files in the form of iscript.bin. One file has room for 64 KB, so a larger text makes more of them, each with
+// all the code of its scripts. The commands of aice are left out. A script that has a problem is the game's, and the others stay the text's.
+struct Preview {
+    std::vector<Bytes> files;    // a script is in the first one that has its ID (none: the text has no script)
+    std::set<int> gameScripts;   // the scripts with a problem
+    std::map<int, int> fileOf;   // the file of each of the others
+    std::vector<std::vector<std::pair<int, size_t>>> lines;  // for each file, the lines (from 1) of its commands and where they are in it
+    size_t placeOf(int id, int line) const;  // 0: none
+};
+// `game`: the game's iscript.bin. The last texts are kept, so that the pages and maps of a mod make them once. Any thread can ask.
+std::shared_ptr<const Preview> preview(const std::string& text, bool plugin, const Bytes& game);
 
 // What a value of a command is.
 enum class Value { Number, Frames, Ticks, Pixels, Turn, Percent, Image, Sprite, Sound, Weapon, Label };
@@ -229,9 +243,8 @@ public:
     Text& text() { return text_; }
     const Text& text() const { return text_; }
     const Text& gameText() const { return game_; }  // the game's own scripts
-    // The compiled file (for pictures: without aice's commands). Empty: the text does not compile.
-    const Bytes& file() const;
-    size_t placeOf(int id, int line) const;  // where the command of a line of script `id` (from 0) is in file() (0: it has none)
+    const Preview& pictures() const;
+    size_t placeOf(int id, int line) const;  // where the command of a line of script `id` (from 0) is in its file of pictures() (0: it has none)
     // Writes the files when the text is another one than they have. What the mod had goes to .stardraft\old first. False when
     // another program changed the file since the load, or the text does not compile: nothing is written.
     bool save(std::string& error);
@@ -244,10 +257,9 @@ private:
     std::string saved_;
     Bytes disk_;            // the file of the mod that the game reads, as read or written last (empty: none)
     bool made_ = false;     // it is made from the text (else it goes to .stardraft\old before the first change)
-    mutable bool compiledYet_ = false;
-    mutable Bytes compiled_;
-    mutable std::string compiledOf_;
-    mutable std::vector<size_t> lineAt_;
+    Bytes gameFile_;
+    mutable std::shared_ptr<const Preview> pictures_;
+    mutable std::string picturesOf_;
     mutable std::map<int, std::vector<int>> linesOf_;  // scriptLines of the scripts that were asked for
 };
 

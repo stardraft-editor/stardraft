@@ -420,7 +420,22 @@ void dataModPluginsChanged() {
     ++d.edits;
 }
 int tabEntries(int tab);
-// Another language is selected for the mod in front: its texts, and no step back to the ones before. False: they cannot be read.
+// The sounds of the language that is selected now. (A list that cannot be read: its tab says why.)
+void dataSoundsLanguage() {
+    DataModel& d = dataState();
+    const int tab = datTabOf("sfxdata");
+    if (tab < 0 || size_t(tab) >= d.tables.size()) return;
+    auto t = std::make_unique<DatTable>();
+    std::string err;
+    if (!t->load(shellState().data, *DatSchema::find("sfxdata"), err) || !dataSoundsLoad(*d.mod, *t, err)) shellLogLine(trMessage(err)), t.reset();
+    d.notLoaded[size_t(tab)] = t ? "" : err;
+    d.tables[size_t(tab)] = std::move(t);
+    d.history.tableSaved(tab, d.tables[size_t(tab)] ? d.tables[size_t(tab)]->bytes() : Bytes{});
+    for (auto* steps : {&d.history.undo, &d.history.redo}) std::erase_if(*steps, [&](const DataEditStep& s) { return s.tab == tab && !s.extra; });
+    if (d.datTab == tab) d.entry = std::clamp(d.entry, 0, std::max(0, tabEntries(tab) - 1));
+    dataRefCountsChanged();
+}
+// Another language is selected for the mod in front: its texts and sounds, and no step back to the ones before. False: they cannot be read.
 bool dataModLanguageChanged(std::string& why) {
     DataModel& d = dataState();
     DataExtrasModel& x = dataExtras();
@@ -437,6 +452,7 @@ bool dataModLanguageChanged(std::string& why) {
         steps->erase(steps->begin(), end);
     }
     if (const int last = tabEntries(d.datTab) - 1; extraTab(d.datTab) && d.entry > last) d.entry = std::max(0, last);
+    dataSoundsLanguage();
     ++d.edits;
     return ok;
 }
@@ -786,7 +802,7 @@ UnitSprites& dataSprites() {
     if (appliedAt != dataState().edits) {
         const DatTable* sprites = datTable(datTabOf("sprites"));
         const DatTable* images = datTable(datTabOf("images"));
-        own->setScriptFile(dataExtras().scripts.loaded() ? dataExtras().scripts.file() : Bytes());
+        own->setScriptFiles(dataExtras().scripts.loaded() ? dataExtras().scripts.pictures().files : std::vector<Bytes>());
         own->setOverlayFiles(dataState().mod ? dataOverlayBytes : nullptr);
         if (sprites && images) own->applyEdits(sprites->classicBytes(), images->classicBytes());
         appliedAt = dataState().edits;

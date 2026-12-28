@@ -12,10 +12,13 @@
 #include "stardraft/game_data.h"
 #include "stardraft/game_mod.h"
 #include "stardraft/iscript.h"
+#include "stardraft/anim_file.h"
 #include "stardraft/mod_campaign.h"
 #include "stardraft/mod_files.h"
+#include "stardraft/mod_interface.h"
 #include "stardraft/mod_languages.h"
 #include "stardraft/mod_plugins.h"
+#include "stardraft/mod_wires.h"
 #include "stardraft/sfx_list.h"
 #include "stardraft/units.h"
 
@@ -183,6 +186,23 @@ void ModChanges::load(const GameData& game, const fs::path& folder, const std::s
         }
         if (sc.name != "sfxdata") known.insert("arr\\" + sc.name + ".dat");
         const auto [first, count] = t.reserved();
+        // The game has no file with the fields that only the extended format has: these have its values there.
+        std::map<std::string, std::vector<uint32_t>> defaults;
+        const DatField* const flags = t.field("Special Ability Flags");
+        for (const DatField& f : t.schema().fields)
+            if (t.extended() && f.index >= 1000) defaults[f.name] = DatTable::extendedDefault(sc.name, f.index - 1000);
+        const auto isExtra = [&](const DatField& f, int e) {
+            const auto d = defaults.find(f.name);
+            if (d == defaults.end()) return false;
+            if (size_t(e) >= d->second.size()) return true;
+            uint32_t was = d->second[size_t(e)];
+            const uint32_t now = t.value(f, e);
+            if (now == was) return true;
+            // (a new extended file has this flag for each unit that burrows but the Drone: DatTable::makeExtended)
+            if (f.name == "AI Flags" && flags && flags->covers(e) && t.value(*flags, e) & 0x100000 && e != 41 && now == (was | 1)) return true;
+            changes_.push_back({Kind::Value, {sc.name, e}, f.name, {}, was, now, {}, {}});
+            return true;
+        };
         const int half = sc.name == "portdata" ? 2 : 1;  // (portdata.dat: the idle portraits, then the talking ones)
         for (int e = 0; e < t.schema().entries && sc.name != "sfxdata"; ++e) {
             if (e >= first && e < first + count) continue;
@@ -191,7 +211,7 @@ void ModChanges::load(const GameData& game, const fs::path& folder, const std::s
                 continue;
             }
             for (const DatField& f : t.schema().fields)
-                if (f.covers(e) && t.changed(f, e)) changes_.push_back({Kind::Value, {sc.name, e}, f.name, {}, t.stock(f, e), t.value(f, e), {}, {}});
+                if (f.covers(e) && !isExtra(f, e) && t.changed(f, e)) changes_.push_back({Kind::Value, {sc.name, e}, f.name, {}, t.stock(f, e), t.value(f, e), {}, {}});
         }
         all->dat.emplace(sc.name, std::move(t));
     }
@@ -262,6 +282,69 @@ void ModChanges::load(const GameData& game, const fs::path& folder, const std::s
         note();
     }
 
+    // The pictures and the colors of the tabs Icons, Wireframes, Interface and Colors.
+    const std::string sizes[] = {"", "hd2\\", "sd\\"};
+    const auto entry = [&](bool fresh, const char* dat, int e, const char* field = "") { changes_.push_back({fresh ? Kind::New : Kind::Other, {dat, e}, field, {}, 0, 0, {}, {}}); };
+    const auto any = [&](const std::string& name) { return std::any_of(std::begin(sizes), std::end(sizes), [&](const std::string& s) { return files.has(s + name); }); };
+    const auto knownSizes = [&](const std::string& name) {
+        for (const std::string& s : sizes) known.insert(s + name);
+    };
+    if (const std::string icons = "unit\\cmdicons\\cmdicons.dds.grp"; any(icons)) {
+        std::set<int> frames;
+        int count = 0;
+        bool ok = true;
+        for (const std::string& s : sizes) {
+            Bytes f;
+            bool mod = false;
+            DdsGrp now, was;
+            if (!ok || !files.has(s + icons)) continue;
+            ok = files.read(s + icons, f, mod, error) && now.read(f, error);
+            if (std::string none; !game.readFileOffThread(s + icons, f, none) || !was.read(f, none)) was = {};
+            count = std::max(count, int(was.frames.size()));
+            for (size_t k = 0; ok && k < now.frames.size(); ++k)
+                if (k >= was.frames.size() || now.frames[k].dds != was.frames[k].dds) frames.insert(int(k));
+        }
+        if (ok) knownSizes(icons);
+        for (const int k : ok ? frames : std::set<int>{}) entry(k >= count, "icons", k);
+        note();
+    }
+    for (const WireKind kind : {WireKind::Single, WireKind::Group, WireKind::Transport}) {
+        const std::string name = lowerName(std::string("unit\\wirefram\\") + ModWires::name(kind));
+        if (!any(name + ".dds.grp")) continue;
+        int count = 0, there = 0;
+        std::set<int> frames;
+        if (ModWires(game, folder).survey(kind, count, frames, error)) {
+            knownSizes(name + ".dds.grp"), known.insert(name + ".grp");
+            Bytes f;
+            DdsGrp was;
+            if (std::string none; game.readFileOffThread("SD\\" + name + ".dds.grp", f, none) && was.read(f, none)) there = int(was.frames.size());
+            for (const int k : frames) entry(k >= there, "wireframes", k, kind == WireKind::Single ? "" : kind == WireKind::Group ? "Group" : "Transport");
+        }
+        note();
+    }
+    {
+        std::map<std::string, std::set<int>> read;
+        const auto& all = interfacePictures();
+        for (size_t i = 0; i < all.size(); ++i) {
+            const std::string name = lowerName(std::string(all[i].file) + ".dds.grp");
+            if (!any(name)) continue;
+            const auto [it, fresh] = read.try_emplace(name);
+            if (fresh && !ModInterface(game, folder).changed(all[i].file, it->second, error)) it->second.clear();
+            else if (fresh) knownSizes(name);
+            if (fresh) note();
+            if (all[i].frame < 0 ? !it->second.empty() : it->second.count(all[i].frame) > 0) entry(false, "interface", int(i));
+        }
+    }
+    if (files.has(PlayerColors::kUnits) || files.has(PlayerColors::kMinimap)) {
+        PlayerColors colors;
+        if (colors.load(game, folder, error)) {
+            known.insert(PlayerColors::kUnits), known.insert(PlayerColors::kMinimap);
+            for (int k = 0; k < colors.count(); ++k)
+                if (k >= colors.gameCount() || colors.changed(k)) entry(k >= colors.gameCount(), "colors", k);
+        }
+        note();
+    }
+
     // The sounds by their files, for the files of the mod too.
     std::map<std::string, std::vector<int>> soundOf;
     Bytes b;
@@ -289,7 +372,7 @@ void ModChanges::load(const GameData& game, const fs::path& folder, const std::s
                 if (const uint32_t n = t->value(*f, e); n && n <= portraitNames.size() && !portraitNames[n - 1].empty()) portraits.push_back({"portrait\\" + lowerName(portraitNames[n - 1]), e});
 
     const auto rank = [](const DataEntry& e) {
-        static const char* const kOrder[] = {"units", "weapons", "upgrades", "techdata", "buttons", "orders", "flingy", "sprites", "images", "iscript", "sfxdata", "portdata", "strings"};
+        static const char* const kOrder[] = {"units", "weapons", "upgrades", "techdata", "buttons", "orders", "flingy", "sprites", "images", "iscript", "sfxdata", "portdata", "strings", "icons", "wireframes", "interface", "colors"};
         for (size_t i = 0; i < std::size(kOrder); ++i)
             if (e.first == kOrder[i]) return int(i);
         return 99;

@@ -48,7 +48,8 @@ public:
     const GameData& game() const { return game_; }
 
 private:
-    std::filesystem::path oldFile(const std::string& name, int& last) const;
+    std::filesystem::path oldFile(const std::string& name, int& last, std::vector<int>* all = nullptr) const;
+    void thinOld(const std::string& name) const;
     const GameData& game_;
     std::filesystem::path folder_;
 };

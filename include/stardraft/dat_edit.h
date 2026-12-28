@@ -115,6 +115,8 @@ public:
     // sfxdata.dat with more entries, in memory only (a mod's list of sounds is another file: stardraft/sfx_list.h). `rows`: for each entry
     // the values of the fields, in their order; `names`: what the values of the first field stand for. setBytes and addEntry keep the names.
     bool setRows(const std::vector<std::vector<uint32_t>>& rows, const std::vector<std::string>& names, std::string& error);
+    // What the reset of these rows gives (none: the game's values), before setRows.
+    void setRowStock(std::vector<std::vector<uint32_t>> rows) { rowStock_ = std::move(rows); }
     // The entries that the game keeps for "none" (weapon 130): [first, first + count). Extended tables only, else count 0.
     std::pair<int, int> reserved() const;
     // The classic table as an extended one, with every field that Samase's whole set has (its defaults: Tatti 3's, in
@@ -165,6 +167,7 @@ private:
     std::shared_ptr<const DatSchema> own_;      // an extended table's schema (schema_ is it)
     const DatSchema* classic_ = nullptr;        // the game's file, of an extended table
     Bytes classicStock_;
+    std::vector<std::vector<uint32_t>> rowStock_;  // setRowStock
     std::map<int, std::vector<uint32_t>> opened_;  // an extended table's values when it opened, by the field's index
     std::map<std::string, int> refCounts_;
     bool editsFailed_ = false;  // the project's file did not load

@@ -303,6 +303,7 @@ bool DatTable::setFormat(const Bytes& file, std::string& error) {
             int ce = e;
             if (ports) ce = e < int(h.entries) ? (e < kIdle ? e : -1) : e - int(h.entries) < kIdle ? e - int(h.entries) + kIdle : -1;
             if (c && ce >= 0 && c->covers(ce)) v = read(game, *c, ce);
+            if (size_t(e) < rowStock_.size() && i < rowStock_[size_t(e)].size()) v = rowStock_[size_t(e)][i];
             put(stock, f.fileOffset + size_t(e) * f.stride(), f.size, std::min(v, f.maxValue()));
         }
     }

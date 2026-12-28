@@ -5,6 +5,7 @@
 
 #include <array>
 #include <cstdint>
+#include <deque>
 #include <functional>
 #include <map>
 #include <memory>
@@ -255,6 +256,7 @@ public:
         std::vector<uint32_t> imageOverlays[6];          // attack, damage, special, landing dust, lift-off, shield
         // The iscript files, in order (a script ID in two files: the first one's).
         std::vector<std::string> iscriptFiles{"scripts\\iscript.bin"};
+        std::vector<Bytes> iscripts;  // their contents, when they are no files of the data
         // An images.dat iscript ID's high 16 bits pick its file (its index in iscriptFiles), the low ones the script
         // in it, as Cosmonarchy's images.datex does (0 general, 1 terran, ...). A script its file does not have (506
         // of the mod's 5000 images, most general's 78, which only the terran and askosi files have): the first file's
@@ -404,8 +406,8 @@ public:
     // Function and Remapping. The GRP and
     // overlay files stay the game's (StarCraft: Remastered does not take changes to them).
     void applyEdits(const Bytes& sprites, const Bytes& images);
-    // Another file of the scripts (a mod's) in place of the game's from the next applyEdits on; empty: the game's.
-    void setScriptFile(const Bytes& file);
+    // Other files of the scripts (a mod's: iscript::Preview) in place of the game's from the next applyEdits on; none: the game's.
+    void setScriptFiles(const std::vector<Bytes>& files);
     // Where the overlay files (.lo?) come from: `read` gets one's number in images.tbl. nullptr: the game's. They are read again.
     void setOverlayFiles(std::function<bool(uint32_t tbl, Bytes& out)> read) { overlayFiles_ = std::move(read), lo_.clear(), specialLo_.clear(); }
     // A project's edited units.dat and flingy.dat (whole files): each unit type's flingy, subunit and Unit Direction, and each flingy's
@@ -439,8 +441,8 @@ private:
     mutable std::map<int, std::vector<std::pair<int8_t, int8_t>>> specialLo_;  // loaded .lol offsets
     std::vector<ImageScript> scripts_;     // per image
     std::vector<std::string> iscriptFiles_;  // scripts\iscript.bin (a mod: more files)
-    std::vector<Bytes> iscripts_;          // their contents
-    Bytes gameScripts_;                    // the game's while another file is in its place (setScriptFile)
+    std::deque<Bytes> iscripts_;           // their contents (a running animation points at one: none goes away)
+    Bytes gameScripts_;                    // the game's while other files are in its place (setScriptFiles)
     size_t headerAnimOffset(const Bytes& code, size_t header, int anim) const;
     struct ScriptAt {
         uint8_t file = 0;     // index in iscripts_

@@ -1,15 +1,13 @@
-// The sounds of a mod (docs/spec/game-mods.md SCR-170 to SCR-174; stardraft/sfx_list.h): its rez\sfx.json, else the game's, as the table of the
+// The sounds of a mod (docs/spec/game-mods.md SCR-170 to SCR-174; stardraft/sfx_list.h): its rez\sfx.json in the language that shows, else the game's, as the table of the
 // tab SFX data. The table's Sound File is a number into `files`, so Undo and the Table view work as in the other tabs.
 
 struct ModSounds {
     fs::path folder;            // the mod (empty: no list is open)
-    stardraft::SfxList list;    // as the mod opened
-    std::string opened;         // its text
-    std::string stored;         // the file's text now
-    bool had = false, has = false;  // the mod had the file when it opened, and has it now
+    stardraft::ModSfxLists lists;  // those of the language that shows
     std::vector<std::string> files;  // what Sound File can be: 0 None, the game's (sfxdata.tbl), then the others
     std::map<std::string, int> fileAt;  // by the name in lower case
     std::map<int, std::string> ids;     // of the new sounds, by number
+    bool unsaved = false;       // a change is in the table only (a box said why)
 };
 ModSounds gModSounds;
 
@@ -47,20 +45,21 @@ bool dataSoundsLoad(const stardraft::GameMod& mod, DatTable& t, std::string& err
     ModSounds& m = gModSounds;
     const GameData& game = shellState().data;
     const stardraft::ModFolderFiles files(game, mod.folder());
-    const std::string place = stardraft::campaignPlace(files, kSfxList);
-    Bytes b;
+    const std::string language = modLanguageOf(mod.folder());
     std::string why;
-    if (!files.read(place, b, m.had, why)) return err = narrow(tr(L"Could not read the sound list: ")) + why, false;
-    if (!m.list.read(b, why) || int(m.list.sounds().size()) < t.schema().entries) {
+    if (!m.lists.load(game, mod.folder(), language, why) || int(m.lists.sounds().size()) < t.schema().entries) {
         if (why.empty()) why = "it has fewer sounds than the game";
         return err = narrow(tr(L"Could not read the sound list: ")) + why, false;
     }
-    m.opened.assign(b.begin(), b.end()), m.has = m.had;
-    if (m.had) m.stored = m.opened;
     m.files = {"None"};
     for (const std::string& s : files.strings("arr\\sfxdata.tbl")) m.fileAt.try_emplace(soundKey(s), int(m.files.size())), m.files.push_back(s);
-    std::vector<std::vector<uint32_t>> rows;
-    for (size_t i = 0; i < m.list.sounds().size(); ++i) rows.push_back(soundRow(m.list.sounds()[i], soundFileOf(t, m.list.sounds()[i], int(i))));
+    const auto rowsOf = [&](const std::vector<stardraft::SfxEntry>& sounds) {
+        std::vector<std::vector<uint32_t>> rows;
+        for (size_t i = 0; i < sounds.size(); ++i) rows.push_back(soundRow(sounds[i], soundFileOf(t, sounds[i], int(i))));
+        return rows;
+    };
+    const auto rows = rowsOf(m.lists.sounds());
+    if (language != stardraft::kAllLanguages) t.setRowStock(rowsOf(m.lists.forAll()));  // (Reset gives the values for all languages)
     if (!t.setRows(rows, m.files, err)) return false;
     m.folder = mod.folder();
     return true;
@@ -86,8 +85,8 @@ void dataSoundsTidy(DatTable& t) {
 bool dataSoundsSave(const DatTable& t, std::string& err) {
     ModSounds& m = gModSounds;
     if (m.folder.empty() || !dataState().mod || !samePath(dataState().mod->folder(), m.folder)) return err = "rez\\sfx.json did not load: not saved, so nothing in it is lost", false;
-    const int old = int(m.list.sounds().size());
-    std::vector<stardraft::SfxEntry> want = m.list.sounds();
+    const int old = int(m.lists.sounds().size());
+    std::vector<stardraft::SfxEntry> want = m.lists.sounds();
     want.resize(size_t(t.schema().entries));
     std::erase_if(m.ids, [&](const auto& p) { return p.first >= t.schema().entries; });
     for (int e = 0; e < t.schema().entries; ++e) {
@@ -107,32 +106,12 @@ bool dataSoundsSave(const DatTable& t, std::string& err) {
         if (id.empty()) {
             std::set<std::string> taken;
             for (const auto& [n, other] : m.ids) taken.insert(other);
-            id = m.list.newId(s.file, taken);
+            id = m.lists.newId(s.file, taken);
         }
         s.id = id;
     }
-    Bytes b;
-    if (!m.list.write(want, b, err)) return false;
-    const std::string text(b.begin(), b.end());
-    const bool keep = m.had || text != m.opened;
-    if (keep ? m.has && text == m.stored : !m.has) return true;
-    const stardraft::ModFolderFiles files(shellState().data, m.folder);
-    const std::string place = stardraft::campaignPlace(files, kSfxList);
-    const fs::path file = files.file(place);
-    std::string now;
-    const bool there = stardraft::mod_plugins::readText(file, now);
-    if (there != m.has || (there && now != m.stored)) return err = "rez\\sfx.json was changed by another program: not saved. Close the mod and open it again.", false;
-    std::error_code ec;
-    if (!keep) {
-        fs::remove(file, ec);
-        if (ec) return err = "cannot remove rez\\sfx.json (" + ec.message() + ")", false;
-        m.has = false, m.stored.clear();
-        return true;
-    }
-    fs::create_directories(file.parent_path(), ec);
-    if (!stardraft::mod_plugins::writeText(file, text, err)) return false;
-    m.has = true, m.stored = text;
-    return true;
+    m.unsaved = !m.lists.save(shellState().data, want, err);
+    return !m.unsaved;
 }
 
 // The file of a sound from the disk in the mod, under sound\ ("" and `err`: it cannot be). One that is there already stays where it is.

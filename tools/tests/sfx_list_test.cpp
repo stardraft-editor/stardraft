@@ -1,13 +1,16 @@
 // The game's list of sounds and a mod's (stardraft/sfx_list.h), and the data of a mission (stardraft/mod_data.h).
-// sfx_list_test [<StarCraft folder> [<a mod's folder> ...]]   (with a mod: its list, and each of its missions; nothing is written)
+// sfx_list_test <new folder> [<StarCraft folder> [<a mod's folder> ...]]   (with a mod: its list, and each of its missions; nothing is written there)
 #include <algorithm>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <map>
 
 #include "stardraft/dat_edit.h"
 #include "stardraft/game_data.h"
 #include "stardraft/mod_data.h"
+#include "stardraft/mod_files.h"
+#include "stardraft/mod_languages.h"
 #include "stardraft/sfx_list.h"
 
 namespace fs = std::filesystem;
@@ -61,6 +64,87 @@ static void madeUp() {
         check(!l.read(bytes(broken), err) && !err.empty() && l.sounds().empty() && !l.write({}, out, err), "damaged: refused");
 }
 
+// The lists of a mod by language.
+class ListGame : public FileSource {
+public:
+    std::map<std::string, Bytes> files;
+    bool readFile(const std::string& name, Bytes& out, std::string& error) const override {
+        const auto it = files.find(name);
+        return it == files.end() ? (error = "not there: " + name, false) : (out = it->second, true);
+    }
+    bool hasFile(const std::string& name, uint64_t*) const override { return files.count(name) > 0; }
+    std::vector<std::string> listFiles() const override { return {}; }
+};
+static void languages(const fs::path& scratch) {
+    std::printf("--- the lists of the languages\n");
+    const auto listOf = [](const std::vector<std::string>& names) {
+        std::string s = "{\"sfx\": {\"original\": [";
+        for (size_t i = 0; i < names.size(); ++i) s += std::string(i ? "," : "") + "\n{\"filePath\": \"" + names[i] + "\", \"priority\": 1, \"minVolume\": 0, \"ID\": \"S" + std::to_string(i) + "\"}";
+        return s + "\n]}}\n";
+    };
+    const std::string plain = "rez\\sfx.json", ko = "locales\\koKR\\Assets\\rez\\sfx.json", en = "locales\\enUS\\Assets\\rez\\sfx.json", de = "locales\\deDE\\Assets\\rez\\sfx.json";
+    auto own = std::make_unique<ListGame>();
+    own->files[en] = bytes(listOf({"a", "b", "c"})), own->files[ko] = bytes(listOf({"a", "ko", "c"}));
+    GameData game;
+    game.open(std::move(own));
+    int n = 0;
+    std::string err;
+    const auto mod = [&](const std::map<std::string, std::string>& files) {
+        const fs::path at = scratch / ("lists" + std::to_string(++n));
+        fs::create_directories(at / "arr");
+        for (const auto& [name, t] : files) ModFolderFiles(game, at).write(name, bytes(t), err);
+        return at;
+    };
+    const auto at = [&](const fs::path& folder, const std::string& name) {
+        Bytes b;
+        bool from = false;
+        std::string e;
+        const ModFolderFiles files(game, folder);
+        return files.has(name) && files.read(name, b, from, e) ? text(b) : std::string("-");
+    };
+    const auto names = [&](const fs::path& folder, const std::string& name) {
+        SfxList l;
+        std::string s, e;
+        if (at(folder, name) == "-") return std::string("-");
+        if (!l.read(bytes(at(folder, name)), e)) return e;
+        for (const SfxEntry& x : l.sounds()) s += (s.empty() ? "" : " ") + x.file + (x.priority == 1 ? "" : ":" + std::to_string(x.priority));
+        return s;
+    };
+    const auto first = [](const ModSfxLists& l, size_t k) { return k < l.sounds().size() ? l.sounds()[k].file : std::string("?"); };
+    // Which list shows: the language's own, the one for all, the English one, then the game's in the language.
+    ModSfxLists l;
+    const fs::path none = mod({}), all = mod({{plain, listOf({"p", "b", "c"})}, {ko, listOf({"a", "k", "c"})}}), english = mod({{en, listOf({"e", "b", "c"})}});
+    check(l.load(game, none, "koKR", err) && first(l, 1) == "ko" && l.load(game, none, "", err) && first(l, 1) == "b" && l.load(game, none, "deDE", err) && first(l, 1) == "b", "no list in the mod: the game's of the language", err);
+    check(l.load(game, all, "koKR", err) && first(l, 1) == "k" && l.forAll()[0].file == "p" && l.load(game, all, "deDE", err) && first(l, 0) == "p" && l.load(game, english, "deDE", err) && first(l, 0) == "e", "the mod's of the language, else the one for all", err);
+    // A change for one language.
+    const auto with = [&](size_t k, const std::string& file, int priority = 1) {
+        auto w = l.sounds();
+        if (k == w.size()) w.push_back(w.back()), w.back().id = l.newId(file, {});
+        w[k].file = file, w[k].priority = priority;
+        return w;
+    };
+    check(l.load(game, none, "koKR", err) && l.save(game, l.sounds(), err) && !fs::exists(none / "rez") && !fs::exists(none / "locales"), "no change: no file", err);
+    check(l.save(game, with(1, "new"), err) && names(none, ko) == "a new c" && names(none, plain) == "a b c", "one language, no list yet: its own, and the game's for all", err + names(none, ko) + "|" + names(none, plain));
+    check(l.save(game, with(3, "more"), err) && names(none, ko) == "a ko c more" && names(none, plain) == "a b c more", "a new sound has the same number in all", err);
+    check(l.save(game, l.sounds(), err) && names(none, ko) == "-" && names(none, plain) == "-", "with no change left, both files go", err);
+    check(l.load(game, english, "deDE", err) && l.save(game, with(2, "x"), err) && names(english, de) == "e b x" && at(english, plain) == at(english, en), "the English list becomes the one for all too", err);
+    const fs::path korean1 = mod({{ko, listOf({"a", "k", "c", "own"})}});
+    check(l.load(game, korean1, "koKR", err) && l.save(game, with(4, "more"), err) && names(korean1, plain) == "a k c own more" && names(korean1, ko) == "a k c own more", "the only list of the mod becomes the one for all too", err + names(korean1, plain));
+    check(l.save(game, l.sounds(), err) && names(korean1, plain) == "-" && names(korean1, ko) == "a k c own" && ModFolderFiles(game, korean1).hasOld(ko), "and back; the versions before are kept", err);
+    // A change for all languages.
+    const std::string korean = at(all, ko);
+    check(l.load(game, all, "", err) && l.save(game, with(2, "z", 5), err) && names(all, plain) == "p b z:5" && names(all, ko) == "a k z:5", "all languages: also where a language has the same", err + names(all, ko));
+    check(l.save(game, with(1, "y", 5), err) && names(all, plain) == "p y:5 c" && names(all, ko) == "a k:5 c", "a language's own file stays", err + names(all, ko));
+    check(l.save(game, with(3, "n"), err) && names(all, plain) == "p b c n" && names(all, ko) == "a k c n", "a new sound goes into all", err);
+    check(l.save(game, l.sounds(), err) && at(all, ko) == korean, "back: byte for byte", err);
+    // Another program's change, and a damaged list.
+    check(l.load(game, all, "", err) && ModFolderFiles(game, all).write(ko, bytes(listOf({"a", "k", "other"})), err, false) && !l.save(game, with(3, "n"), err) && names(all, plain) == "p b c", "a list that another program changed: nothing is written");
+    const fs::path broken = mod({{plain, listOf({"p", "b", "c"})}, {ko, "{"}});
+    check(!l.load(game, broken, "koKR", err) && !err.empty(), "a list that cannot be read");
+    err.clear();
+    check(l.load(game, broken, "", err) && l.save(game, with(3, "n"), err) && at(broken, ko) == "{" && names(broken, plain) == "p b c n", "it does not stop the others, and stays", err);
+}
+
 static void table(const GameData& game) {
     std::string err;
     Bytes b;
@@ -68,6 +152,9 @@ static void table(const GameData& game) {
     check(game.readFile("rez\\sfx.json", b, err) && l.read(b, err), "the game's list", err);
     Bytes out;
     check(l.write(l.sounds(), out, err) && out == b, "the game's list: byte for byte", err);
+    for (const GameLanguage& g : gameLanguages(game.listFiles()))
+        if (Bytes of; game.readFile(languageFile(g.code, "rez\\sfx.json"), of, err)) std::printf("     %s: %s\n", g.code.c_str(), of == b ? "the same list" : "a list of its own");
+    err.clear();
     DatTable t;
     check(t.load(game, *DatSchema::find("sfxdata"), err) && int(l.sounds().size()) == t.schema().entries, "as many sounds as sfxdata.dat has", err);
     if (bad) return;
@@ -149,13 +236,17 @@ static void ofMod(const GameData& game, const fs::path& folder) {
 int main(int argc, char** argv) {
     std::setvbuf(stdout, nullptr, _IONBF, 0);
     madeUp();
-    if (argc > 1) {
+    if (argc < 2) return std::puts("usage: sfx_list_test <new folder> [<StarCraft folder> [<a mod's folder> ...]]"), 2;
+    if (fs::exists(argv[1]) && !fs::is_empty(argv[1])) return std::puts("the folder is not empty"), 2;
+    fs::create_directories(argv[1]);
+    languages(argv[1]);
+    if (argc > 2) {
         GameData game;
         std::string err;
-        check(game.open(argv[1], err), "the game's files open", err);
+        check(game.open(argv[2], err), "the game's files open", err);
         if (!err.empty()) return 1;
         table(game);
-        for (int i = 2; i < argc; ++i) ofMod(game, argv[i]);
+        for (int i = 3; i < argc; ++i) ofMod(game, argv[i]);
     }
     std::printf("%s\n", bad ? "FAILED" : "passed");
     return bad != 0;

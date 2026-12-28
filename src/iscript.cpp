@@ -7,6 +7,8 @@
 #include <fstream>
 #include <functional>
 #include <iterator>
+#include <list>
+#include <mutex>
 #include <optional>
 
 #include "byteio.h"
@@ -288,50 +290,74 @@ bool decompile(const Bytes& d, bool plugin, std::string& out, std::string& error
     return true;
 }
 
-bool compile(const std::string& text, bool plugin, Bytes& out, std::vector<Problem>& problems, std::vector<size_t>* lineAt, const Variables* others) {
-    if (lineAt) lineAt->clear();
-    out.clear();
+namespace {
+// A text as code of any size: the jumps keep their whole targets, which the file has only 16 bits for.
+struct Command {
+    size_t at = 0;
+    int line = 0, jump = 0;  // jump: where in the command its target is (0: none)
+    size_t to = 0;
+    bool bad = false;        // a problem of the text (what has the place of a line that is no command is bad too)
+};
+struct Header {
+    int line, id = -1, type = -1;
+    std::map<int, std::pair<std::string, int>> at;  // the animation: its label and line
+    std::vector<size_t> starts;  // of its animations (0: none)
+    bool bad = false;
+};
+struct Assembly {
+    Bytes code;
+    std::vector<Command> commands;  // by place
+    std::vector<Header> headers;
+    bool made = false;       // no problem but in the values of aice's commands
+    bool unclosed = false;   // a { of aice's has no }
+};
+size_t sizeOf(const Assembly& a, size_t k) { return (k + 1 < a.commands.size() ? a.commands[k + 1].at : a.code.size()) - a.commands[k].at; }
+size_t headerSize(const Header& h) { return 8 + 2 * size_t(typeCount(h.type)); }
+// `close`: a header closes the blocks that are open (in a text with one that has no end, the scripts after it keep their labels).
+Assembly assemble(const std::string& text, bool plugin, std::vector<Problem>& problems, const Variables* others, bool close = false) {
+    Assembly out;
     std::vector<Problem> values;  // of aice's commands: the game's own code is there all the same
     Variables variables;
     if (plugin) {
         if (others) variables = *others;
         readVariables(text, variables, &values);
     }
-    struct Header {
-        int line, id = -1, type = -1;
-        std::map<int, std::pair<std::string, int>> at;  // the animation: its label and line
-    };
-    std::vector<Header> headers;
+    std::vector<Header>& headers = out.headers;
     // The labels of a block of aice ({ ... }) are its own; a jump finds them from its block outwards.
     struct Scope {
         int parent, line;
         std::map<std::string, size_t> labels;
+        std::set<std::string> twice;  // two places have the label
     };
-    std::vector<Scope> scopes{{-1, 0, {}}};
+    std::vector<Scope> scopes{{-1, 0, {}, {}}};
     int scope = 0;
     struct Jump {
-        size_t at;  // (0: no code, the label only has to be there)
+        size_t command;  // (none, SIZE_MAX: the label only has to be there)
         std::string label;
         int line, scope;
     };
     std::vector<Jump> jumps;
     problems.clear();
     const auto bad = [&](int line, const std::string& what) { problems.push_back({line, what}); };
-    const auto place = [&](const std::string& label, int from) -> std::optional<size_t> {
+    const auto place = [&](const std::string& label, int from, bool& unsure) -> std::optional<size_t> {
         for (int s = from; s >= 0; s = scopes[size_t(s)].parent)
-            if (const auto it = scopes[size_t(s)].labels.find(label); it != scopes[size_t(s)].labels.end()) return it->second;
+            if (const auto it = scopes[size_t(s)].labels.find(label); it != scopes[size_t(s)].labels.end()) return unsure |= scopes[size_t(s)].twice.contains(label), it->second;
         return {};
     };
     const auto spelled = [&](const std::string& w) { return plugin ? w : lower(w); };  // (aice takes the names as they are written only)
-    Bytes code(28, 0);  // (offset 0 is no code; the game's file starts with zeros too)
+    Bytes& code = out.code;
+    code.assign(28, 0);  // (offset 0 is no code; the game's file starts with zeros too)
+    // What comes to this place comes to the problem of the line.
+    const auto stop = [&](int line) { out.commands.push_back({code.size(), line, 0, 0, true}), code.push_back(0x16); };
     const auto put16 = [&](Bytes& b, size_t v) { b.push_back(uint8_t(v)), b.push_back(uint8_t(v >> 8)); };
-    std::map<int, int> ids;
+    std::map<int, std::pair<int, size_t>> ids;  // the line, and the header
     int n = 0, lastLine = 0, with = 0;  // with: the line of the "with {" that is open
     bool in = false, open = false;
     for (const std::string& line : linesOf(text)) {
         ++n;
         std::vector<std::string> w = wordsOf(line);
         if (w.empty()) continue;
+        if (with && w[0] == ".headerstart") bad(with, "this { has no }"), stop(with), with = 0;
         if (with) {
             if (w.size() == 1 && w[0] == "}") with = 0;
             else if (std::string p = pluginWithLine(line, variables).problem; !p.empty()) values.push_back({n, std::move(p)});
@@ -340,8 +366,10 @@ bool compile(const std::string& text, bool plugin, Bytes& out, std::vector<Probl
         const std::string first = spelled(w[0]);
         if (first == ".headerstart") {
             if (in) bad(n, "the header before this one has no .headerend");
-            else if (plugin && open) bad(n, "the code before this header goes on: add end, return or a goto");
-            in = true, open = false, headers.push_back({n});
+            else if (plugin && open) bad(n, "the code before this header goes on: add end, return or a goto"), stop(n);
+            if (in) headers.back().bad = true;
+            if (close) scope = 0;
+            in = true, open = false, headers.push_back({n, -1, -1, {}, {}, false});
             continue;
         }
         if (first == ".headerend") {
@@ -351,6 +379,7 @@ bool compile(const std::string& text, bool plugin, Bytes& out, std::vector<Probl
         }
         if (in) {
             Header& h = headers.back();
+            const size_t before = problems.size();
             const bool id = first == spelled("IsId"), type = first == spelled("Type");
             if (w.size() != 2) {
                 bad(n, "a line of a header is a name and a value");
@@ -364,7 +393,7 @@ bool compile(const std::string& text, bool plugin, Bytes& out, std::vector<Probl
                 else if (type && !typeCount(int(*v))) bad(n, "there is no type " + w[1]), h.type = 28;
                 else (type ? h.type : h.id) = int(*v);
                 if (id && v)
-                    if (const auto [it, fresh] = ids.emplace(int(*v), n); !fresh) bad(n, "script " + w[1] + " is also at line " + std::to_string(it->second));
+                    if (const auto [it, fresh] = ids.emplace(int(*v), std::pair(n, headers.size() - 1)); !fresh) bad(n, "script " + w[1] + " is also at line " + std::to_string(it->second.first)), headers[it->second.second].bad = true;
             } else if (const int a = animationOf(w[0]); a < 0 || (plugin && w[0] != animations()[size_t(a)])) {
                 bad(n, "there is no animation \"" + w[0] + "\"");
             } else if (h.at.count(a)) {
@@ -372,6 +401,7 @@ bool compile(const std::string& text, bool plugin, Bytes& out, std::vector<Probl
             } else {
                 h.at[a] = {spelled(w[1]) == spelled("[NONE]") ? std::string() : w[1], n};
             }
+            h.bad |= problems.size() > before;
             continue;
         }
         if (plugin && w[0] == "}" && w.size() == 1) {
@@ -379,15 +409,15 @@ bool compile(const std::string& text, bool plugin, Bytes& out, std::vector<Probl
             else scope = scopes[size_t(scope)].parent;
             continue;
         }
-        const auto block = [&] { scopes.push_back({scope, n, {}}), scope = int(scopes.size()) - 1; };
+        const auto block = [&] { scopes.push_back({scope, n, {}, {}}), scope = int(scopes.size()) - 1; };
         if (plugin && w[0] == "{" && w.size() == 1) {
             block();
             continue;
         }
         if (std::string name; labelLine(w, name)) {
-            if (!std::all_of(name.begin(), name.end(), nameChar)) bad(n, "a label has letters, digits and _ only");
-            else if (!scopes[size_t(scope)].labels.emplace(name, code.size()).second) bad(n, "there are two labels \"" + name + "\"");
-            if (w.size() > 1 && !plugin) bad(n, "{ needs the plugin aice");
+            if (!std::all_of(name.begin(), name.end(), nameChar)) bad(n, "a label has letters, digits and _ only"), stop(n);
+            else if (!scopes[size_t(scope)].labels.emplace(name, code.size()).second) bad(n, "there are two labels \"" + name + "\""), scopes[size_t(scope)].twice.insert(name);
+            if (w.size() > 1 && !plugin) bad(n, "{ needs the plugin aice"), stop(n);
             else if (w.size() > 1) block();
             continue;
         }
@@ -395,15 +425,15 @@ bool compile(const std::string& text, bool plugin, Bytes& out, std::vector<Probl
         if (op < 0 || (plugin && notInPlugin(first))) {
             open = false;  // (it is not known what comes after it)
             if (!isPluginOp(first)) {
-                bad(n, "there is no command \"" + w[0] + "\"");
+                bad(n, "there is no command \"" + w[0] + "\""), stop(n);
             } else if (!plugin) {
-                bad(n, "\"" + w[0] + "\" needs the plugin aice");
+                bad(n, "\"" + w[0] + "\" needs the plugin aice"), stop(n);
             } else {
                 open = true, lastLine = n;
                 if (withBlock(w)) with = n;
                 if (first == "if") {
-                    if (const int l = labelWord(w, false); l < 0) bad(n, "if ends with goto or call, and a label");
-                    else jumps.push_back({0, w[size_t(l)], n, scope});
+                    if (const int l = labelWord(w, false); l < 0) bad(n, "if ends with goto or call, and a label"), stop(n);
+                    else jumps.push_back({SIZE_MAX, w[size_t(l)], n, scope});
                 }
                 if (std::string p = pluginLine(line, variables).problem; !p.empty() && (first != "if" || labelWord(w, false) >= 0)) values.push_back({n, std::move(p)});
             }
@@ -417,7 +447,7 @@ bool compile(const std::string& text, bool plugin, Bytes& out, std::vector<Probl
         const std::string args = kOps[op].args;
         const size_t given = w.size() - 1;
         const size_t start = code.size();
-        if (lineAt) lineAt->resize(size_t(n)), lineAt->back() = start;
+        Command command{start, n, 0, 0, false};
         code.push_back(uint8_t(op));
         std::string wrong;
         const auto value = [&](const std::string& s, long lo, long hi) {
@@ -443,19 +473,21 @@ bool compile(const std::string& text, bool plugin, Bytes& out, std::vector<Probl
                 if (args[k] == 'H') put16(code, size_t(value(s, 0, 0xFFFF)));
                 else if (args[k] == 'B') code.push_back(uint8_t(value(s, 0, 255)));
                 else if (args[k] == 'b') code.push_back(uint8_t(value(s, -128, 255)));
-                else jumps.push_back({code.size(), s, n, scope}), put16(code, 0);
+                else command.jump = int(code.size() - start), jumps.push_back({out.commands.size(), s, n, scope}), put16(code, 0);
             }
         }
         if (!wrong.empty()) {
             code.resize(start);
-            while (!jumps.empty() && jumps.back().at >= start) jumps.pop_back();
-            bad(n, wrong);
+            if (command.jump) jumps.pop_back();
+            bad(n, wrong), stop(n);
+            continue;
         }
+        out.commands.push_back(command);
     }
-    if (in) bad(n, "the last header has no .headerend");
+    if (in) bad(n, "the last header has no .headerend"), headers.back().bad = true;
     if (with) bad(with, "this { has no }");
-    for (int s = scope; s > 0; s = scopes[size_t(s)].parent) bad(scopes[size_t(s)].line, "this { has no }");
-    if (open) bad(lastLine, "the code goes on after its last command: add end, return or a goto");
+    for (int s = scope; s > 0; s = scopes[size_t(s)].parent) bad(scopes[size_t(s)].line, "this { has no }"), out.unclosed = true;
+    if (open) bad(lastLine, "the code goes on after its last command: add end, return or a goto"), stop(lastLine);
     // (a label with nothing after it: its place is the end of the code)
     bool atEnd = false;
     for (const Scope& s : scopes)
@@ -464,46 +496,185 @@ bool compile(const std::string& text, bool plugin, Bytes& out, std::vector<Probl
                 atEnd = true;
                 if (!plugin) bad(n, "there is no command after the label \"" + name + "\"");
             }
-    if (atEnd) code.push_back(0x16);
+    if (atEnd) out.commands.push_back({code.size(), n, 0, 0, false}), code.push_back(0x16);
     for (const Jump& j : jumps) {
-        const auto to = place(j.label, j.scope);
+        bool unsure = false;
+        const auto to = place(j.label, j.scope, unsure);
         if (!to) bad(j.line, "there is no label \"" + j.label + "\"");
-        else if (j.at) code[j.at] = uint8_t(*to), code[j.at + 1] = uint8_t(*to >> 8);
+        if (j.command < out.commands.size()) out.commands[j.command].to = to.value_or(0), out.commands[j.command].bad |= !to || unsure;
     }
-    std::vector<std::pair<int, size_t>> table;
     for (Header& h : headers) {
+        const size_t before = problems.size();
         if (h.id < 0) bad(h.line, "the header has no IsId");
         if (h.type < 0 && !plugin) bad(h.line, "the header has no Type");
         if (h.type < 0 || (plugin && !h.at.empty() && h.at.rbegin()->first >= typeCount(h.type))) h.type = 28;
         if (h.at.empty()) bad(h.line, "the header has no animation");
         const int count = typeCount(h.type);
-        table.push_back({h.id, code.size()});
-        for (const char c : {'S', 'C', 'P', 'E'}) code.push_back(uint8_t(c));
-        code.push_back(uint8_t(h.type)), code.insert(code.end(), 3, uint8_t(0));
         for (int k = 0; k < count; ++k) {
             const auto a = h.at.find(k);
             const bool none = a == h.at.end() || a->second.first.empty();
-            const auto to = none ? std::nullopt : place(a->second.first, 0);
+            const auto to = none ? std::nullopt : place(a->second.first, 0, h.bad);
             if (!none && !to) bad(a->second.second, "there is no label \"" + a->second.first + "\"");
-            put16(code, to.value_or(0));
+            h.starts.push_back(to.value_or(0));
         }
         for (const auto& [k, a] : h.at)
             if (k >= count && !a.first.empty()) bad(a.second, "type " + std::to_string(h.type) + " has no " + animations()[size_t(k)] + ": it needs a higher Type");
+        h.bad |= problems.size() > before;
     }
     if (headers.empty()) bad(0, "there is no script");
-    const size_t at = code.size();
-    const bool large = at + table.size() * 4 + 4 > 0xFFFF;
-    if (large && !plugin) bad(0, "the scripts are too large: " + std::to_string(at + table.size() * 4 + 4) + " bytes of 65,535");
-    const bool made = problems.empty();
+    size_t size = code.size() + 4;
+    for (const Header& h : headers) size += headerSize(h) + 4;
+    if (size > 0xFFFF && !plugin) bad(0, "the scripts are too large: " + std::to_string(size) + " bytes of 65,535");
+    out.made = problems.empty();
     problems.insert(problems.end(), values.begin(), values.end());
     std::stable_sort(problems.begin(), problems.end(), [](const Problem& a, const Problem& b) { return a.line < b.line; });
-    if (!made) return false;
-    if (large) return problems.empty();  // (aice has most of its code elsewhere: only the preview has no room)
-    for (const auto& [id, off] : table) put16(code, size_t(id)), put16(code, off);
-    put16(code, 0xFFFF), put16(code, 0);
-    code[0] = uint8_t(at), code[1] = uint8_t(at >> 8);
-    out = std::move(code);
+    return out;
+}
+
+// The commands at `which` (in their order) and the headers as a file. `at`: where each of all commands is in it. False: they are too large.
+bool fileOf(const Assembly& a, const std::vector<int>& which, const std::vector<const Header*>& headers, Bytes& out, std::vector<size_t>& at) {
+    const auto place = [&](size_t to) {  // (the command there)
+        const auto c = std::lower_bound(a.commands.begin(), a.commands.end(), to, [](const Command& x, size_t v) { return x.at < v; });
+        return to && c != a.commands.end() ? at[size_t(c - a.commands.begin())] : 0;
+    };
+    const auto put = [&](size_t v) { out.push_back(uint8_t(v)), out.push_back(uint8_t(v >> 8)); };
+    at.assign(a.commands.size(), 0);
+    out.assign(28, 0);
+    size_t next = 28;
+    for (const int k : which) at[size_t(k)] = next, next += sizeOf(a, size_t(k));
+    for (const int k : which) {
+        const Command& c = a.commands[size_t(k)];
+        const size_t start = out.size();
+        out.insert(out.end(), a.code.begin() + std::ptrdiff_t(c.at), a.code.begin() + std::ptrdiff_t(c.at + sizeOf(a, size_t(k))));
+        if (const size_t to = place(c.to); c.jump) out[start + size_t(c.jump)] = uint8_t(to), out[start + size_t(c.jump) + 1] = uint8_t(to >> 8);
+    }
+    std::vector<size_t> table;
+    for (const Header* h : headers) {
+        table.push_back(out.size());
+        for (const char c : {'S', 'C', 'P', 'E'}) out.push_back(uint8_t(c));
+        out.push_back(uint8_t(h->type)), out.insert(out.end(), 3, uint8_t(0));
+        for (const size_t to : h->starts) put(place(to));
+    }
+    const size_t list = out.size();
+    for (size_t k = 0; k < headers.size(); ++k) put(size_t(headers[k]->id)), put(table[k]);
+    put(0xFFFF), put(0);
+    if (out.size() > 0xFFFF) return out.clear(), false;
+    out[0] = uint8_t(list), out[1] = uint8_t(list >> 8);
+    return true;
+}
+}  // namespace
+
+bool compile(const std::string& text, bool plugin, Bytes& out, std::vector<Problem>& problems, const Variables* others) {
+    out.clear();
+    const Assembly a = assemble(text, plugin, problems, others);
+    if (!a.made) return false;
+    std::vector<int> all(a.commands.size());
+    for (size_t k = 0; k < all.size(); ++k) all[k] = int(k);
+    std::vector<const Header*> headers;
+    for (const Header& h : a.headers) headers.push_back(&h);
+    std::vector<size_t> at;
+    fileOf(a, all, headers, out, at);  // (too large: aice has most of its code elsewhere)
     return problems.empty();
+}
+
+// --- For pictures -----------------------------------------------------------------------------------------------------------
+
+namespace {
+Preview makePreview(const std::string& text, bool plugin, const Bytes& game) {
+    Preview out;
+    std::vector<Problem> problems;
+    Assembly a = assemble(text, plugin, problems, nullptr);
+    if (a.unclosed) a = assemble(text, plugin, problems, nullptr, true);
+    std::vector<int> seen(a.commands.size(), -1), page(a.commands.size(), -1), which;
+    std::vector<const Header*> headers;
+    size_t size = 32;
+    const auto finish = [&] {
+        if (headers.empty()) return;
+        std::sort(which.begin(), which.end());
+        std::vector<size_t> at;
+        Bytes b;
+        fileOf(a, which, headers, b, at);
+        auto& lines = out.lines.emplace_back();
+        for (const int k : which) lines.push_back({a.commands[size_t(k)].line, at[size_t(k)]});
+        for (const Header* h : headers) out.fileOf[h->id] = int(out.files.size());
+        out.files.push_back(std::move(b));
+        which.clear(), headers.clear(), size = 32;
+    };
+    const auto commandAt = [&](size_t to) {
+        const auto c = std::lower_bound(a.commands.begin(), a.commands.end(), to, [](const Command& x, size_t v) { return x.at < v; });
+        return c != a.commands.end() && c->at == to ? int(c - a.commands.begin()) : -1;
+    };
+    for (size_t n = 0; n < a.headers.size(); ++n) {
+        const Header& h = a.headers[n];
+        if (h.id < 0) continue;
+        // All the code that the script comes to, and whether a problem is in it.
+        std::vector<int> open, mine;
+        bool bad = h.bad;
+        for (const size_t to : h.starts)
+            if (to) open.push_back(commandAt(to));
+        while (!open.empty() && !bad) {
+            const int k = open.back();
+            open.pop_back();
+            if (k < 0 || k >= int(a.commands.size())) bad = true;
+            else if (seen[size_t(k)] != int(n)) {
+                const Command& c = a.commands[size_t(k)];
+                seen[size_t(k)] = int(n), mine.push_back(k), bad = c.bad;
+                if (c.jump) open.push_back(commandAt(c.to));
+                if (!lastOp(kOps[a.code[c.at]].name)) open.push_back(k + 1);
+            }
+        }
+        size_t own = headerSize(h) + 4, more = own;
+        for (const int k : mine) own += sizeOf(a, size_t(k)), more += page[size_t(k)] == int(out.files.size()) ? 0 : sizeOf(a, size_t(k));
+        if (bad || own + 32 > 0xFFFF) {
+            out.gameScripts.insert(h.id);
+            continue;
+        }
+        if (size + more > 0xFFFF) finish(), more = own;
+        for (const int k : mine)
+            if (std::exchange(page[size_t(k)], int(out.files.size())) != int(out.files.size())) which.push_back(k);
+        headers.push_back(&h), size += more;
+    }
+    finish();
+    // The game's file, with the scripts that have a problem only.
+    if (!out.gameScripts.empty() && game.size() >= 2) {
+        Bytes b = game;
+        size_t to = size_t(b[0] | b[1] << 8);
+        for (size_t p = to; p + 4 <= game.size(); p += 4) {
+            const int id = game[p] | game[p + 1] << 8;
+            const bool last = id == 0xFFFF;
+            if (!last && !out.gameScripts.contains(id)) continue;
+            std::copy_n(game.begin() + std::ptrdiff_t(p), 4, b.begin() + std::ptrdiff_t(to)), to += 4;
+            if (last) break;
+        }
+        out.files.push_back(std::move(b));
+    }
+    return out;
+}
+}  // namespace
+
+std::shared_ptr<const Preview> preview(const std::string& text, bool plugin, const Bytes& game) {
+    // The Data workspace and the maps of a mod ask for the same text: the last ones are kept.
+    struct Kept {
+        std::string text;
+        bool plugin;
+        Bytes game;
+        std::shared_ptr<const Preview> made;
+    };
+    static std::mutex lock;
+    static std::list<Kept> kept;
+    const std::lock_guard hold(lock);
+    for (auto it = kept.begin(); it != kept.end(); ++it)
+        if (it->plugin == plugin && it->text == text && it->game == game) return kept.splice(kept.begin(), kept, it), it->made;
+    kept.push_front({text, plugin, game, std::make_shared<const Preview>(makePreview(text, plugin, game))});
+    if (kept.size() > 3) kept.pop_back();
+    return kept.front().made;
+}
+size_t Preview::placeOf(int id, int line) const {
+    const auto f = fileOf.find(id);
+    if (f == fileOf.end()) return 0;
+    const auto& all = lines[size_t(f->second)];
+    const auto it = std::lower_bound(all.begin(), all.end(), line, [](const auto& a, int v) { return a.first < v; });
+    return it != all.end() && it->first == line ? it->second : 0;
 }
 
 // --- One script of the text -------------------------------------------------------------------------------------------------
@@ -736,7 +907,7 @@ bool Text::setScript(int id, const std::string& text, bool plugin, std::vector<P
     if (ids.size() != 1) return problems.push_back({0, ids.empty() ? "there is no header (.headerstart ... .headerend)" : "there is more than one header"}), false;
     Bytes file;
     const Variables theirs = plugin ? variables(id) : Variables();
-    if (!compile(text, plugin, file, problems, nullptr, &theirs)) return false;
+    if (!compile(text, plugin, file, problems, &theirs)) return false;
     int h = 0;
     while (!n.items_[size_t(h)].header) ++h;
     n.items_[0].lead = 0;  // (all that was typed over it)
@@ -1029,6 +1200,7 @@ bool ModScripts::load(const GameMod& mod, const GameData& game, std::string& err
     Bytes theirs;
     std::string b;
     if (!game.readFile("scripts\\iscript.bin", theirs, error) || !decompile(theirs, plugin_, b, error)) return false;
+    gameFile_ = std::move(theirs);
     game_.set(std::move(b));
     std::error_code ec;
     if (plugin_) {
@@ -1057,22 +1229,16 @@ bool ModScripts::load(const GameMod& mod, const GameData& game, std::string& err
     return loaded_ = true;
 }
 
-const Bytes& ModScripts::file() const {
-    if (compiledOf_ != text_.text() || !compiledYet_) {
-        compiledOf_ = text_.text(), compiledYet_ = true;
-        std::vector<Problem> problems;
-        compile(text_.text(), plugin_, compiled_, problems, &lineAt_);
-        if (compiled_.empty()) lineAt_.clear();
-        linesOf_.clear();
-    }
-    return compiled_;
+const Preview& ModScripts::pictures() const {
+    if (!pictures_ || picturesOf_ != text_.text()) picturesOf_ = text_.text(), pictures_ = preview(picturesOf_, plugin_, gameFile_), linesOf_.clear();
+    return *pictures_;
 }
 size_t ModScripts::placeOf(int id, int line) const {
-    file();
+    const Preview& p = pictures();
     const auto [it, fresh] = linesOf_.try_emplace(id);
     if (fresh) it->second = text_.scriptLines(id);
     const int l = line >= 0 && line < int(it->second.size()) ? it->second[size_t(line)] : -1;
-    return l >= 0 && l < int(lineAt_.size()) ? lineAt_[size_t(l)] : 0;
+    return l < 0 ? 0 : p.placeOf(id, l + 1);
 }
 
 bool ModScripts::save(std::string& error) {

@@ -49,6 +49,9 @@ bool modLanguageSet(const std::string& language) {
     if (dataState().mod == mod && dataExtras().unsaved[kExtraStrings] &&
         !shellAskYesNo(tr(L"The changed text is not in the mod. Discard it?"), tr(L"Change language"), tr(L"Discard text"), tr(L"Cancel")))
         return false;
+    if (dataState().mod == mod && modSoundsOn() && gModSounds.unsaved &&
+        !shellAskYesNo(tr(L"The changed sound list is not in the mod. Discard the changes?"), tr(L"Change language"), tr(L"Discard changes"), tr(L"Cancel")))
+        return false;
     gModLanguage.chosen[mod->folder()] = language;
     std::string why;
     const bool noTexts = dataState().mod == mod && !dataExtras().textWhy.empty();  // (the Strings tab says why; the Screens page has its own texts)

@@ -43,7 +43,7 @@ std::wstring dataScriptCheck(const std::string& text, int id) {
     std::vector<stardraft::iscript::Problem> p;
     Bytes out;
     const stardraft::iscript::Variables others = dataScriptVariables(id);
-    stardraft::iscript::compile(text, dataExtras().scripts.plugin(), out, p, nullptr, &others);
+    stardraft::iscript::compile(text, dataExtras().scripts.plugin(), out, p, &others);
     return dataScriptProblem(p);
 }
 // Writes the changed scripts (dataSaveChange makes the undo step). False: `why`, and they are as `was`: no image gets a script
