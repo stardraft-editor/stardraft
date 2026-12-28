@@ -51,28 +51,38 @@ struct ModHome {
         for (const auto& r : modValueRefs(modSavedValues(), gModValues.selected)) t += (t.empty() ? "; used by: " : " | ") + narrow(r.group + L" / " + r.name);
         return t;
     }
-    // The cards of the Overview that the mod changes, a bit each, in the page's order.
-    static unsigned areas() {
+    // What the mod changes, as the keys of the Overview's boxes and buttons: a .dat file's name, or the page's. What has no button
+    // there (orders, sprites, wireframes, the game settings) counts for its box.
+    static std::set<std::string> areas() {
         const ModLens* lens = modLens();
         const stardraft::GameMod* mod = activeGameMod();
-        if (!lens || !mod) return 0;
-        enum { Campaign, Units, Abilities, Look, Sounds, Computer };
-        bool on[6] = {gModCampaign.own};
-        for (const auto& m : gModCampaign.missions) on[Campaign] |= m.modFiles;
+        if (!lens || !mod) return {};
+        // (each paint asks: made again only when something of it is another one)
+        static std::string made;
+        static std::set<std::string> on;
+        const std::string now = narrow(mod->folder().wstring()) + "|" + std::to_string(gModLens.seen) + "|" + std::to_string(gModCampaign.seen) + "|" + std::to_string(modFilesList()) + "|" +
+                                std::to_string(modSavedValues().values.size()) + "|" + gModPage.ini;
+        if (std::exchange(made, now) == now) return on;
+        on.clear();
+        if (gModCampaign.own || std::any_of(gModCampaign.missions.begin(), gModCampaign.missions.end(), [](const auto& m) { return m.modFiles; })) on.insert("missions");
+        if (!modSavedValues().values.empty()) on.insert("values");
+        static const std::set<std::string> shown{"units", "weapons", "upgrades", "techdata", "buttons", "images", "icons", "colors", "sfxdata", "portdata", "strings"};
         const auto& all = lens->mod->changes();
         for (int i = 0; i < int(all.size()); ++i) {
             const auto& ch = all[size_t(i)];
             const std::string& dat = ch.at.first;
-            const auto of = [&dat](std::initializer_list<const char*> names) { return std::any_of(names.begin(), names.end(), [&](const char* n) { return dat == n; }); };
             const std::string file = modFileLower(ch.file);
-            if (ch.kind != stardraft::ModChange::Kind::File) on[of({"units", "weapons", "upgrades"}) ? Units : of({"techdata", "orders", "buttons"}) ? Abilities : of({"sfxdata", "portdata", "strings"}) ? Sounds : Look] = true;
+            if (ch.kind != stardraft::ModChange::Kind::File) on.insert(shown.count(dat) ? dat : dat == "orders" ? "abilities" : "look");
             else if (lens->owned.count(i) || modPluginFileName(ch.file) || file == "samase\\mtl.ini" || file == "scripts\\aiscript.bin") continue;
-            else on[file.ends_with(".ogg") || file.ends_with(".wav") || file.ends_with(".mp3") || file.ends_with(".json") ? Sounds : Look] = true;
+            else if (file.ends_with(".scm") || file.ends_with(".scx")) continue;  // (the row of maps has them)
+            else if (file == "rez\\gluhist.json" || file == "samase\\mtl_campaign.ini" || file == "arr\\mapdata.dat") on.insert("missions");
+            else on.insert(file.ends_with(".ui.json") || modFileEditor(ch.file) == ModFileEdit::Screen ? "screens" : "files");
         }
-        on[Abilities] |= !mp::sections(gModPage.ini).empty();
-        on[Computer] = stardraft::ModFolderFiles(shellState().data, mod->folder()).has("scripts\\aiscript.bin");
-        unsigned bits = 0;
-        for (int k = 0; k < 6; ++k) bits |= unsigned(on[k]) << k;
-        return bits;
+        for (const auto& s : mp::sections(gModPage.ini)) {
+            const auto of = [&](std::initializer_list<const char*> names) { return std::any_of(names.begin(), names.end(), [&](const char* n) { return s.name.starts_with(n); }); };
+            on.insert(of({"upgrade"}) ? "effects" : of({"aura"}) ? "auras" : of({"sound_remaps", "info_message_remaps"}) ? "sounds" : of({"lighting", "render", "menu", "status_screen"}) ? "look" : "abilities");
+        }
+        if (stardraft::ModFolderFiles(shellState().data, mod->folder()).has("scripts\\aiscript.bin")) on.insert("aiscripts");
+        return on;
     }
 };

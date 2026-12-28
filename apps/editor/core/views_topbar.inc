@@ -221,14 +221,16 @@ struct TopBarView final : stardraft::draw::View {
             const RECT mr = topBarModesRect();
             const int divX = (topBarModesShown() ? afterModes : topBarIconsWidth()) + scale(10);
             c.fill({divX, y + scale(6), divX + 1, y + b - scale(6)}, kBorder);
-            int bx = divX + scale(10);
+            int bx = divX + scale(10), names = 0;
+            for (const TopModButton& m : mods) names += topBarModButtonW(c, m) + scale(6);
+            const bool narrow = !topBarModesShown() && bx + names > w - scale(16) - (b + c.measure(L"Report feedback") + scale(12));  // (the icons only)
             for (const TopModButton& m : mods) {
-                const RECT bb{bx, mr.top, bx + topBarModButtonW(c, m), mr.bottom};
+                const RECT bb{bx, mr.top, bx + (narrow ? scale(40) : topBarModButtonW(c, m)), mr.bottom};
                 const bool on = commandEnabled(m.cmd), first = m.cmd == ID_GAMEMOD_START, hot = on && surface.hot(bb);
                 kitpaint::drawButtonFace(c, bb, L"", first ? kitui::Tone::Primary : kitui::Tone::Normal, !on ? kitui::State::Disabled : hot ? kitui::State::Hot : kitui::State::Normal, ui);
                 const draw::Color col = !on ? kFaint : first ? kAccent : kText;
                 c.icon({bb.left + scale(12), bb.top, bb.left + scale(12) + scale(16), bb.bottom}, int(m.icon), col, scale(16));
-                c.text({bb.left + scale(12) + scale(16) + scale(8), bb.top, bb.right, bb.bottom}, m.text, col, kMiddle);
+                if (!narrow) c.text({bb.left + scale(12) + scale(16) + scale(8), bb.top, bb.right, bb.bottom}, m.text, col, kMiddle);
                 surface.add({bb, nullptr, on ? std::function<void()>([cmd = m.cmd] { command(cmd); }) : std::function<void()>(), tipKey(m.tip, m.cmd == ID_GAMEMOD_BUILD ? ID_PROJ_COMPILE : m.cmd), on ? draw::Cursor::Hand : draw::Cursor::Arrow});
                 bx = int(bb.right) + scale(6);
             }
@@ -277,14 +279,14 @@ struct TopBarView final : stardraft::draw::View {
         bool live = false;
         const size_t collabAt = surface.hits.size();
         const std::wstring state = kCollab ? collabStatusText(live) : std::wstring();
-        // (Not where it would cover the modes at their narrowest: File > Collaborative editing has it too.)
+        // (Not where it would cover Build, a mod's buttons or the modes at their narrowest: File > Collaborative editing has it too.)
         const bool inviteFits = [&] {
             const std::wstring label = state.empty() ? std::wstring(tr(L"Invite")) : live ? state : std::wstring(tr(L"Session"));
             const Font of = c.setFont(ui);
             const int iw = scale(10) + scale(16) + scale(8) + c.measure(label) + scale(12);
             c.setFont(of);
             const int ir = (updateRc.right > updateRc.left ? updateRc.left : fb.left) - scale(8);
-            return !topBarModesShown() || ir - iw >= topBarIconsWidth() + scale(10) + scale(64) + buildW + scale(16) || !state.empty();
+            return !state.empty() || ir - iw >= (topBarModesShown() ? topBarIconsWidth() + scale(10) + scale(64) + buildW + scale(16) : usedRight);
         }();
         if ((collabUi() || !state.empty()) && (!kCollab || collabShownHere()) && inviteFits) {
             std::vector<CollabAvatar> collabAvatars();

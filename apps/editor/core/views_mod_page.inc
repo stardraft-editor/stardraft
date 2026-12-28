@@ -359,7 +359,7 @@ public:
     void page(int tab) { goPage_ = tab, invalidate(); }  // (at the next paint: another mod's tab starts on its Overview)
     // The mod's own page: the views of the tabs Overview and Saved values, which come after this file (views_mod_home.inc).
     std::function<void(int tab, draw::Rect room)> body;
-    std::function<unsigned()> changed;  // the areas of the Overview that the mod changes, a bit each
+    std::function<std::set<std::string>()> changed;  // what the mod changes, as the keys of the Overview's boxes and buttons (areas)
     void hold(draw::View& v) { add(v, {0, 0, 0, 0}), v.setVisible(false); }
     bool focusable() const override { return true; }
 
@@ -818,62 +818,63 @@ private:
         section(L"Changes");
         return y;
     }
-    draw::Rect maps_;  // the link Replace maps
+    draw::Rect maps_;  // the button Replace maps
     void replaceMaps() {  // (which campaign: a menu)
         std::vector<stardraft::kit::MenuItem> items;
         for (int k = 0; k < 6; ++k) items.push_back(ModSettingsPart::menuItem(tr(widen(stardraft::campaignTitle(k))), UiIcon::Campaign, [k] { modReplaceMaps(k); }));
         shellPopupMenuAt(*this, {maps_.left, maps_.bottom}, std::move(items), tr(L"Replace maps"), {});
     }
-    // What a modder comes to do (SCR-358), each with the places where it starts: a click on a card goes to its first one. A dot: the mod changes something there.
+    // What a modder comes to do (SCR-358): a box for each kind of work, with a button for each place where it is done and, in the
+    // accent's color, for what starts at once. A dot: the mod changes something there (at a box's title: with no button of its own).
     int areas(draw::Canvas& c, int x0, int y, int w) {
-        struct Link {
+        struct Place {
+            UiIcon icon;
             std::wstring name;
+            std::string key;  // of `changed`
             std::function<void()> go;
+            bool starts = false;
         };
         struct Area {
             UiIcon icon;
             const wchar_t* name;
-            std::vector<Link> links;
+            const char* key;
+            std::vector<Place> places;
         };
-        const auto data = [](const char* dat) { return Link{::tabTitle(datTabOf(dat)), [dat] { modDataTab(dat); }}; };
-        const auto part = [this](const wchar_t* name, int tab) { return Link{tr(name), [this, tab] { page(tab); }}; };
-        const auto to = [](const wchar_t* name, Workspace ws) { return Link{tr(name), [ws] { setWorkspace(ws); }}; };
-        const Area all[] = {{UiIcon::Campaign, L"Campaign", {to(L"Missions", Workspace::Briefing), {tr(L"Replace maps\x2026"), [this] { replaceMaps(); }}, part(L"Saved values", ModSettingsPart::Values)}},
-                            {UiIcon::DatUnits, L"Units", {data("units"), {tr(L"New unit\x2026"), [] { command(ID_GAMEMOD_NEWUNIT); }}, data("weapons"), data("upgrades")}},
-                            {UiIcon::Effect, L"Abilities", {part(L"Unit effects", ModSettingsPart::Effects), part(L"Auras", ModSettingsPart::Auras), data("techdata"), data("buttons")}},
-                            {UiIcon::DatImages, L"Look", {to(L"Screens", Workspace::Screens), data("images"), data("icons"), data("colors")}},
-                            {UiIcon::DatSfx, L"Sounds and texts", {data("sfxdata"), data("portdata"), data("strings"), to(L"Files", Workspace::Files)}},
-                            {UiIcon::Flow, L"Computer players", {to(L"AI Scripts", Workspace::AiScripts)}}};
-        const unsigned dots = changed ? changed() : 0;
-        const int across = w >= scale(900) ? 3 : w >= scale(600) ? 2 : 1, gap = scale(12), each = (w - gap * (across - 1)) / across, n = int(std::size(all));
-        const int left = scale(52), room = each - left - scale(12), space = scale(16), rowH = scale(22);
-        const auto lines = [&](const Area& a, const std::function<void(const Link&, draw::Rect)>& each) {  // (the links that do not fit go on in the next line)
-            int x = 0, line = 0;
-            for (const Link& l : a.links) {
-                const int lw = std::min(room, c.measure(l.name));
-                if (x && x + lw > room) x = 0, ++line;
-                if (each) each(l, {x, line * rowH, x + lw, (line + 1) * rowH});
-                x += lw + space;
-            }
-            return line + 1;
-        };
-        int most = 1;
-        for (const Area& a : all) most = std::max(most, lines(a, nullptr));
-        const int h = scale(40) + most * rowH;
+        const auto data = [](const char* dat) { return Place{::tabIcon(datTabOf(dat)), ::tabTitle(datTabOf(dat)), dat, [dat] { modDataTab(dat); }}; };
+        const auto part = [this](UiIcon icon, const wchar_t* name, const char* key, int tab) { return Place{icon, tr(name), key, [this, tab] { page(tab); }}; };
+        const auto to = [](UiIcon icon, const wchar_t* name, const char* key, Workspace ws) { return Place{icon, tr(name), key, [ws] { setWorkspace(ws); }}; };
+        const Area all[] = {{UiIcon::Campaign, L"Campaign", "campaign", {to(UiIcon::Map, L"Missions", "missions", Workspace::Briefing), part(UiIcon::SavedValue, L"Saved values", "values", ModSettingsPart::Values),
+                                                                        {UiIcon::Replace, tr(L"Replace maps\x2026"), "", [this] { replaceMaps(); }, true}}},
+                            {UiIcon::DatUnits, L"Units", "unit", {data("units"), data("weapons"), data("upgrades"), {UiIcon::Add, tr(L"New unit\x2026"), "", [] { command(ID_GAMEMOD_NEWUNIT); }, true}}},
+                            {UiIcon::Effect, L"Abilities", "abilities", {part(UiIcon::Effect, L"Unit effects", "effects", ModSettingsPart::Effects), part(UiIcon::ShapeCircle, L"Auras", "auras", ModSettingsPart::Auras), data("techdata"), data("buttons")}},
+                            {UiIcon::DatImages, L"Look", "look", {to(UiIcon::Screens, L"Screens", "screens", Workspace::Screens), data("images"), data("icons"), data("colors")}},
+                            {UiIcon::DatSfx, L"Sounds and texts", "sounds", {data("sfxdata"), data("portdata"), data("strings"), to(UiIcon::Folder, L"Files", "files", Workspace::Files)}},
+                            {UiIcon::Flow, L"Computer players", "computer", {to(UiIcon::Flow, L"AI Scripts", "aiscripts", Workspace::AiScripts)}}};
+        const std::set<std::string> dots = changed ? changed() : std::set<std::string>();
+        const int across = w >= scale(900) ? 3 : w >= scale(560) ? 2 : 1, gap = scale(12), each = (w - gap * (across - 1)) / across, n = int(std::size(all));
+        const int pad = scale(12), head = scale(40), rowH = scale(30), between = scale(6), half = (each - 2 * pad - between) / 2, h = head + 2 * rowH + between + pad;
         for (int k = 0; k < n; ++k) {
             const Area& a = all[k];
-            const draw::Rect r{x0 + k % across * (each + gap), y + k / across * (h + gap), x0 + k % across * (each + gap) + each, y + k / across * (h + gap) + h};
-            kitpaint::drawBox(c, r, r.contains(mouse_) ? kCtlHot : kPanel, r.contains(mouse_) ? kAccent : kBorder);
-            c.icon({r.left + scale(14), r.top, r.left + scale(38), r.bottom}, int(a.icon), kText, scale(24));
-            c.text({r.left + left, r.top + scale(8), r.right - scale(24), r.top + scale(30)}, tr(a.name), kText, draw::kMiddle | draw::kEllipsis);
-            lines(a, [&](const Link& l, draw::Rect at) {
-                at = {r.left + left + at.left, r.top + scale(30) + at.top, r.left + left + at.right, r.top + scale(30) + at.bottom};
-                c.text(at, l.name, at.contains(mouse_) ? kText : kAccent, draw::kMiddle | draw::kEllipsis);
-                if (&l == &all[0].links[1]) maps_ = at;
-                hits_.push_back({at, l.go, L""});
-            });
-            if (dots >> k & 1) kitpaint::drawChangedDot(c, r.right - scale(14), r.top + scale(18), kGood);
-            hits_.push_back({r, a.links.front().go, L""});
+            const int left = x0 + k % across * (each + gap), top = y + k / across * (h + gap);
+            kitpaint::drawBox(c, {left, top, left + each, top + h}, kPanel, kBorder);
+            c.icon({left + pad, top, left + pad + scale(20), top + head}, int(a.icon), kDim, scale(20));
+            const std::wstring name = tr(a.name);
+            const int nx = left + pad + scale(30), end = std::min(left + each - scale(24), nx + c.measure(name));
+            c.text({nx, top, end, top + head}, name, kText, draw::kMiddle | draw::kEllipsis);
+            if (dots.count(a.key)) kitpaint::drawChangedDot(c, end + scale(12), top + head / 2, kGood);
+            for (int i = 0; i < int(a.places.size()); ++i) {
+                const Place& p = a.places[size_t(i)];
+                const int px = left + pad + i % 2 * (half + between), py = top + head + i / 2 * (rowH + between);
+                const draw::Rect r{px, py, px + half, py + rowH};
+                const bool over = r.contains(mouse_), dot = dots.count(p.key) > 0;
+                kitpaint::drawBox(c, r, over ? kCtlHot : kCtl, over ? kBorderHot : draw::kNone);
+                const draw::Color ink = p.starts ? kAccent : kText;
+                c.icon({r.left + scale(10), r.top, r.left + scale(26), r.bottom}, int(p.icon), p.starts ? kAccent : over ? kText : kDim, scale(16));
+                c.text({r.left + scale(34), r.top, r.right - scale(dot ? 22 : 6), r.bottom}, p.name, ink, draw::kMiddle | draw::kEllipsis);
+                if (dot) kitpaint::drawChangedDot(c, r.right - scale(12), (r.top + r.bottom) / 2, kGood);
+                if (p.icon == UiIcon::Replace) maps_ = r;
+                hits_.push_back({r, p.go, c.measure(p.name) > r.width() - scale(dot ? 56 : 40) ? p.name : L""});  // (a name that is cut off)
+            }
         }
         return y + (n + across - 1) / across * (h + gap) + scale(4);
     }
