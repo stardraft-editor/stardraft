@@ -60,16 +60,17 @@ bool sameStrings(const StringTable& a, const StringTable& b) {
 
 bool Editor::setClassicTriggers(const ClassicTriggers& triggers, const StringTable* strings, const UnitPropSlots* props) {
     const bool newStrings = strings && !sameStrings(*strings, strings_);
-    const Bytes now = chk_.effective("TRIG"), to = encodeClassicTriggers(triggers);
+    Bytes to = encodeClassicTriggers(triggers);
+    const bool newTriggers = chk_.effective("TRIG") != to;
     const bool newProps = props && *props != UnitPropSlots::read(chk_);
-    if (now == to && !newStrings && !newProps) return false;
+    if (!newTriggers && !newStrings && !newProps) return false;
     beginEdit();
     if (newProps) props->write(chk_);
     if (newStrings) {
         strings_ = *strings;
         strings_.write(chk_);
     }
-    writeClassicTriggers(chk_, triggers);
+    if (newTriggers) chk_.set("TRIG", std::move(to));
     commit(false);
     return true;
 }

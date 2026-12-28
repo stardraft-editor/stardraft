@@ -95,13 +95,13 @@ std::string savedNoComputer(const ClassicTriggers& map, const stardraft::SavedVa
     return computers.empty() && !v.values.empty() && stardraft::savedStarts(map, v) ? "Saved values need a computer player with a unit on the map" : "";
 }
 
-ClassicTriggers savedMapCollapse(const ClassicTriggers& in) {
-    const auto* v = mapSavedValues();
-    return v ? stardraft::savedCollapse(in, *v) : in;
+ClassicTriggers savedMapCollapse(ClassicTriggers in) {
+    if (const auto* v = mapSavedValues()) return stardraft::savedCollapse(in, *v);
+    return in;
 }
-bool savedMapExpand(const ClassicTriggers& in, const Editor& ed, ClassicTriggers& out, std::string& error) {
+bool savedMapExpand(ClassicTriggers in, const Editor& ed, ClassicTriggers& out, std::string& error) {
     const auto* v = mapSavedValues();
-    if (!v) return out = in, true;
+    if (!v) return out = std::move(in), true;
     Chk slots;  // (as the save writes them)
     slots.set("OWNR", ed.gameSlots());
     return stardraft::savedExpand(in, *v, stardraft::savedComputers(slots), stardraft::savedStarts(ed.classicTriggers(), *v) || savedAlways(tabMod(), savedMissionName(ed.path()), *v), out, error);

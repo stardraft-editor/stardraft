@@ -68,8 +68,8 @@ struct SavedPart {
 std::vector<SavedPart> savedRowParts(const ClassicCondition& c);
 std::vector<SavedPart> savedRowParts(const ClassicAction& a);
 // The map's triggers without the parts that StarDraft keeps for the saved values, and with them.
-ClassicTriggers savedMapCollapse(const ClassicTriggers& in);
-bool savedMapExpand(const ClassicTriggers& in, const Editor& ed, ClassicTriggers& out, std::string& error);
+ClassicTriggers savedMapCollapse(ClassicTriggers in);
+bool savedMapExpand(ClassicTriggers in, const Editor& ed, ClassicTriggers& out, std::string& error);
 template <class E>
 std::vector<CtSegment> ctSentenceParts(const E& e, int kind, const ClassicTrigger* t, int index, const CtSentenceEnv& env) {
     std::vector<CtSegment> out;
@@ -449,6 +449,16 @@ inline void ctFreeProps(CtModel& m) {
         if (m.props.used[n - 1] && !now.count(n) && (before.count(n) || !m.propsBefore.used[n - 1])) m.props.free(n);
 }
 
+// `before` becomes `now`: only the triggers between the first and the last one that differ are copied (a map can have
+// thousands, and most edits change one).
+inline void ctKeepTriggers(std::vector<ClassicTrigger>& before, const std::vector<ClassicTrigger>& now) {
+    const auto from = std::mismatch(before.begin(), before.end(), now.begin(), now.end());
+    auto was = before.end();
+    auto is = now.end();
+    while (was != from.first && is != from.second && *(was - 1) == *(is - 1)) --was, --is;
+    before.insert(before.erase(from.first, was), from.second, is);
+}
+
 // The map's triggers as the page reads them (a batch is its template in the list).
 inline void ctModelLoad(CtModel& m, Editor& ed) {
     m.strings = ed.strings();
@@ -697,10 +707,10 @@ inline int ctModelApply(CtModel& m, Editor& ed, std::wstring& message) {
     // (rows pasted into a standard map are Comments there); a Cosmonarchy map's page then reads them as the map opened
     // again would.
     ClassicTriggers reread;
-    const ClassicTriggers commands = stardraft::cmbw::crigExpand(m.trig, m.strings, &m.ownStrings, modTab() ? &reread : nullptr);
+    ClassicTriggers commands = stardraft::cmbw::crigExpand(m.trig, m.strings, &m.ownStrings, modTab() ? &reread : nullptr);
     // (a mission's saved values: what the game needs beside their rows)
     ClassicTriggers valued;
-    if (std::string why; !savedMapExpand(commands, ed, valued, why)) {
+    if (std::string why; !savedMapExpand(std::move(commands), ed, valued, why)) {
         message = tr(L"Could not set the classic triggers. ") + trMessage(why);
         return kCtApplyRefused;
     }
@@ -708,7 +718,7 @@ inline int ctModelApply(CtModel& m, Editor& ed, std::wstring& message) {
         message = tr(L"Could not set the classic triggers. ") + trMessage("A long trigger needs a switch that no trigger uses.");
         return kCtApplyRefused;
     }
-    const ClassicTriggers expanded = classicExpandBatches(valued, m.strings);
+    const ClassicTriggers expanded = classicExpandBatches(std::move(valued), m.strings);
     if (modTab()) m.trig = std::move(reread);
     if (!ed.setClassicTriggers(expanded, &m.strings, &m.props)) {
         message = L"Classic triggers: no change";

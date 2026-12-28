@@ -307,10 +307,10 @@ std::string classicBatchVariableText(const ClassicBatch& b);
 // A block row's text: For each unit in Terran Marine, Zergling.
 std::string classicBatchText(const ClassicBatch& b, const ClassicNames& names);
 // The working copy of a map's TRIG: the blocks of a trigger become rows again. A trigger without blocks stays as it is.
-ClassicTriggers classicCollapseBatches(const ClassicTriggers& t, const StringTable& strings);
+ClassicTriggers classicCollapseBatches(ClassicTriggers t, const StringTable& strings);
 // The TRIG to write for a working copy: each block becomes its frame, and a trigger that does not fit in 64 slots is
 // split into parts (see classic_triggers.cpp). Sets the marker string while a block exists, blanks it when none does.
-ClassicTriggers classicExpandBatches(const ClassicTriggers& t, StringTable& strings);
+ClassicTriggers classicExpandBatches(ClassicTriggers t, StringTable& strings);
 // False when a trigger with blocks needs a split and every switch is used by the map's triggers (the trigger is not
 // written then; the editor says so).
 bool classicCanExpand(const ClassicTriggers& t);

@@ -516,6 +516,7 @@ ClassicTriggers readClassicTriggers(const Chk& chk) {
     ClassicTriggers out;
     const Bytes b = chk.effective("TRIG");
     size_t at = 0;
+    out.triggers.reserve(b.size() / kClassicTriggerSize);
     for (; at + kClassicTriggerSize <= b.size(); at += kClassicTriggerSize) out.triggers.push_back(decode(&b[at]));
     out.tail.assign(b.begin() + std::ptrdiff_t(at), b.end());
     return out;
@@ -1260,15 +1261,12 @@ std::string classicBatchText(const ClassicBatch& b, const ClassicNames& names) {
     return "For each " + b.name + " in " + (values.empty() ? std::string("no values") : values);
 }
 
-ClassicTriggers classicCollapseBatches(const ClassicTriggers& in, const StringTable& strings) {
+ClassicTriggers classicCollapseBatches(ClassicTriggers in, const StringTable& strings) {
+    const uint32_t text = markerText(strings);
+    if (!text) return in;  // no batch in the map: the triggers stay as they are
     ClassicTriggers out;
     out.tail = in.tail;
-    const uint32_t text = markerText(strings);
     const auto& v = in.triggers;
-    if (!text) {
-        out.triggers = v;  // no batch in the map: the triggers stay as they are
-        return out;
-    }
     for (size_t i = 0; i < v.size();) {
         // A group: the trigger ends with "Set switch n: Set", the next ones are later parts of it.
         const int n = v[i].actionCount() >= 1 ? int(v[i].actions[size_t(v[i].actionCount() - 1)].number) : -1;
@@ -1351,15 +1349,19 @@ bool classicCanExpand(const ClassicTriggers& in) {
     return true;
 }
 
-ClassicTriggers classicExpandBatches(const ClassicTriggers& in, StringTable& strings) {
-    ClassicTriggers out;
-    out.tail = in.tail;
+ClassicTriggers classicExpandBatches(ClassicTriggers in, StringTable& strings) {
     bool any = false;
     for (const ClassicTrigger& t : in.triggers)
         if (hasBlocks(t)) any = true;
     uint32_t text = 0;
     if (any) text = classicStringId(strings, kMarkerText);
     else if ((text = markerText(strings)) != 0) strings.set(text, "");  // no batch uses the marker's string any more
+    if (!any) {  // (every trigger is written as it is)
+        for (ClassicTrigger& t : in.triggers) t.splitSwitch = -1;
+        return in;
+    }
+    ClassicTriggers out;
+    out.tail = in.tail;
     const std::vector<int> link = splitSwitches(in, text);
     for (size_t k = 0; k < in.triggers.size(); ++k) {
         const ClassicTrigger& t = in.triggers[k];
