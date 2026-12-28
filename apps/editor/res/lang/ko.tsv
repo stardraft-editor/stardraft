@@ -1277,7 +1277,7 @@ Remove reference from map	맵에서 참조 제거
 The map has it	맵에 있음
 Add to the map's sounds, by reference: the game plays its own file, the map does not hold it	맵의 소리에 참조로 추가: 게임이 자체 파일을 재생하며, 맵은 파일을 포함하지 않습니다
 The map has no sounds of its own. Import sounds adds WAV or OGG files.	맵에 자체 소리가 없습니다. 소리 가져오기로 WAV 또는 OGG 파일을 추가합니다.
-Import sounds…	소리 가져오기…
+Add sounds…	소리 추가…
 WAV or OGG files. They go into the map (staredit\\wav\\).	WAV 또는 OGG 파일. 맵(staredit\\wav\\)에 저장됩니다.
 Rename	이름 바꾸기
 Rename the file in the map. The briefings that play it also use the new name.	맵에 있는 파일 이름을 바꿉니다. 이 파일을 재생하는 브리핑도 새 이름을 씁니다.
@@ -1724,7 +1724,7 @@ Standard maps	일반 맵
 EUD projects	EUD 프로젝트
 Default value: 3400	기본값: 3400
 Default value: 1700	기본값: 1700
-StarCraft without mods takes at most 3400 units in a map.	모드가 없는 스타크래프트는 맵에 유닛을 최대 3400개까지 받습니다.
+StarCraft without mods takes at most 3400 units in a map	모드가 없는 스타크래프트는 맵에 유닛을 최대 3400개까지 받습니다
 The most units in a map   1 to 65535	맵의 최대 유닛 수   1 ~ 65535
 Player 4	플레이어 4
 Player 5	플레이어 5
@@ -2398,7 +2398,7 @@ Place &map revealers…	맵 리비일러 배치(&M)…
 &Remove all map revealers	맵 리비일러 모두 제거(&R)
 Place map revealers	맵 리비일러 배치
 Place revealers	리비일러 배치
-One map revealer on each square of 8 x 8 tiles.	8 x 8 타일 칸마다 맵 리비일러 하나씩
+One map revealer on each square of 8 x 8 tiles	8 x 8 타일 칸마다 맵 리비일러 하나씩
 Map revealers show	맵 리비일러를 표시합니다
 Map revealers are hidden (View > Layers shows them again)	맵 리비일러를 숨겼습니다 (보기 > 레이어에서 다시 표시)
 Nothing placed: each selected player has a map revealer on every square	배치하지 않음: 고른 플레이어마다 모든 칸에 맵 리비일러가 이미 있습니다
@@ -5761,7 +5761,7 @@ Changed the unit	유닛을 변경했습니다
 Changed the selected units	선택한 유닛을 변경했습니다
 Changed the location	로케이션을 변경했습니다
 Linked the selected units	선택한 유닛을 연결했습니다
-#%d  ·  %.4g x %.4g tiles	#%d  ·  %.4g x %.4g 타일
+ID %d  ·  %.4g x %.4g tiles	ID %d  ·  %.4g x %.4g 타일
 Elevations	고도
 Go to its start location, or its first unit	시작 위치 또는 첫 유닛으로 이동
 Mineral fields: %d	광물 지대: %d
@@ -8233,7 +8233,7 @@ Starts training the unit type in the selected building, as if the player clicked
 Pings the minimap at the place for the player's allies, as if the player did it. The command goes from that player's computer to every computer, as if the player gave it, so the game stays the same everywhere.	플레이어가 한 것처럼 그 자리에서 플레이어의 동맹에게 미니맵 핑을 보냅니다. 명령은 플레이어가 내린 것처럼 그 컴퓨터에서 모든 컴퓨터로 가므로 게임이 어디서나 같습니다.
 Pauses the game, as if the player pressed the pause key (players can pause only a few times). The command goes from that player's computer to every computer, as if the player gave it, so the game stays the same everywhere.	플레이어가 일시 정지 키를 누른 것처럼 게임을 일시 정지합니다(플레이어는 몇 번만 일시 정지할 수 있습니다). 명령은 플레이어가 내린 것처럼 그 컴퓨터에서 모든 컴퓨터로 가므로 게임이 어디서나 같습니다.
 Resumes a paused game, as if the player did it. The command goes from that player's computer to every computer, as if the player gave it, so the game stays the same everywhere.	플레이어가 한 것처럼 일시 정지된 게임을 재개합니다. 명령은 플레이어가 내린 것처럼 그 컴퓨터에서 모든 컴퓨터로 가므로 게임이 어디서나 같습니다.
-No StarCraft install found: choose the StarCraft folder, or start with --install <folder>, or STARDRAFT_INSTALL	StarCraft 설치를 찾지 못했습니다. StarCraft 폴더를 선택하거나 --install <folder> 또는 STARDRAFT_INSTALL로 시작하세요.
+No StarCraft install found: select the StarCraft folder, or start with --install <folder>, or STARDRAFT_INSTALL	StarCraft 설치를 찾지 못했습니다. StarCraft 폴더를 선택하거나 --install <folder> 또는 STARDRAFT_INSTALL로 시작하세요.
 (older lines dropped)	(이전 줄은 삭제됨)
 Player 1 has at least 10 Terran Marine at Base: the player brought an army to the base. Give a reward.	플레이어 1이 Base에 Terran Marine을 10 이상 보유: 플레이어가 기지에 군대를 데려왔습니다. 보상을 주세요.
 Player 8 owns exactly 0 Zerg Hatchery: the enemy has no hatcheries left. End the game in victory for Player 1.	플레이어 8이 Zerg Hatchery를 정확히 0 소유: 적에게 남은 해처리가 없습니다. 플레이어 1의 승리로 게임을 끝냅니다.
@@ -9991,7 +9991,7 @@ This image has no graphics	이 이미지에는 그래픽이 없습니다
 The .tbl file is damaged	.tbl 파일이 손상되었습니다
 The file has no scripts	파일에 스크립트가 없습니다
 the overlay file is damaged	오버레이 파일이 손상되었습니다
-Choose an image	이미지를 선택하세요
+Select an image	이미지를 선택하세요
 Could not read the image (PNG, BMP, GIF or JPEG)	이미지를 읽지 못했습니다 (PNG, BMP, GIF 또는 JPEG)
 The history has no such entry	기록에 그런 항목이 없습니다
 The history is damaged at entry <1>	기록이 항목 <1>에서 손상되었습니다
@@ -11141,3 +11141,7 @@ the sprite sheet is too large	스프라이트 시트가 너무 큽니다
 the unit or the images changed during the import	가져오는 동안 유닛이나 이미지가 변경되었습니다
 there are too many entries	항목이 너무 많습니다
 this is not a .grp file	.grp 파일이 아닙니다
+Hide notes	메모 숨기기
+Width (tiles)	너비(타일)
+Height (tiles)	높이(타일)
+Rush distance (tiles)	러시 거리(타일)

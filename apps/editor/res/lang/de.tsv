@@ -1277,7 +1277,7 @@ Remove reference from map	Verweis aus der Karte entfernen
 The map has it	Die Karte hat ihn
 Add to the map's sounds, by reference: the game plays its own file, the map does not hold it	Zu den Sounds der Karte per Verweis hinzufügen: das Spiel spielt seine eigene Datei ab, die Karte enthält sie nicht
 The map has no sounds of its own. Import sounds adds WAV or OGG files.	Die Karte hat keine eigenen Sounds. Sounds importieren fügt WAV- oder OGG-Dateien hinzu.
-Import sounds…	Sounds importieren…
+Add sounds…	Sounds hinzufügen…
 WAV or OGG files. They go into the map (staredit\\wav\\).	WAV- oder OGG-Dateien. Sie kommen in die Karte (staredit\\wav\\).
 Rename	Umbenennen
 Rename the file in the map. The briefings that play it also use the new name.	Benennt die Datei in der Karte um. Die Einsatzbesprechungen, die sie abspielen, verwenden ebenfalls den neuen Namen.
@@ -1723,7 +1723,7 @@ Standard maps	Standardkarten
 EUD projects	EUD-Projekte
 Default value: 3400	Standardwert: 3400
 Default value: 1700	Standardwert: 1700
-StarCraft without mods takes at most 3400 units in a map.	StarCraft ohne Mods erlaubt höchstens 3400 Einheiten in einer Karte.
+StarCraft without mods takes at most 3400 units in a map	StarCraft ohne Mods erlaubt höchstens 3400 Einheiten in einer Karte
 The most units in a map   1 to 65535	Höchstzahl der Einheiten in einer Karte   1 bis 65535
 Player 4	Spieler 4
 Player 5	Spieler 5
@@ -2398,7 +2398,7 @@ Place &map revealers…	Kartenaufdecker &platzieren…
 &Remove all map revealers	Alle Kartenaufdecker &entfernen
 Place map revealers	Kartenaufdecker platzieren
 Place revealers	Aufdecker platzieren
-One map revealer on each square of 8 x 8 tiles.	Ein Kartenaufdecker auf jedem Quadrat aus 8 x 8 Feldern.
+One map revealer on each square of 8 x 8 tiles	Ein Kartenaufdecker auf jedem Quadrat aus 8 x 8 Feldern
 Map revealers show	Kartenaufdecker werden angezeigt
 Map revealers are hidden (View > Layers shows them again)	Kartenaufdecker sind ausgeblendet (Ansicht > Ebenen zeigt sie wieder an)
 Nothing placed: each selected player has a map revealer on every square	Nichts platziert: Jeder ausgewählte Spieler hat auf jedem Quadrat einen Kartenaufdecker
@@ -5746,7 +5746,7 @@ Changed the unit	Einheit geändert
 Changed the selected units	Ausgewählte Einheiten geändert
 Changed the location	Ort geändert
 Linked the selected units	Ausgewählte Einheiten verknüpft
-#%d  ·  %.4g x %.4g tiles	#%d  ·  %.4g x %.4g Kacheln
+ID %d  ·  %.4g x %.4g tiles	ID %d  ·  %.4g x %.4g Kacheln
 Elevations	Höhenstufen
 Go to its start location, or its first unit	Zum Startpunkt oder zur ersten Einheit gehen
 Mineral fields: %d	Mineralfelder: %d
@@ -8233,7 +8233,7 @@ Starts training the unit type in the selected building, as if the player clicked
 Pings the minimap at the place for the player's allies, as if the player did it. The command goes from that player's computer to every computer, as if the player gave it, so the game stays the same everywhere.	Pingt die Stelle auf der Minikarte für die Verbündeten des Spielers an, als täte es der Spieler. Das Kommando geht vom Computer dieses Spielers an alle, als hätte es der Spieler gegeben, daher bleibt das Spiel überall gleich.
 Pauses the game, as if the player pressed the pause key (players can pause only a few times). The command goes from that player's computer to every computer, as if the player gave it, so the game stays the same everywhere.	Hält das Spiel an, als hätte der Spieler die Pausetaste gedrückt (Spieler können nur wenige Male pausieren). Das Kommando geht vom Computer dieses Spielers an alle, als hätte es der Spieler gegeben, daher bleibt das Spiel überall gleich.
 Resumes a paused game, as if the player did it. The command goes from that player's computer to every computer, as if the player gave it, so the game stays the same everywhere.	Setzt ein angehaltenes Spiel fort, als täte es der Spieler. Das Kommando geht vom Computer dieses Spielers an alle, als hätte es der Spieler gegeben, daher bleibt das Spiel überall gleich.
-No StarCraft install found: choose the StarCraft folder, or start with --install <folder>, or STARDRAFT_INSTALL	Keine StarCraft-Installation gefunden: Wählen Sie den StarCraft-Ordner oder starten Sie mit --install <folder> oder STARDRAFT_INSTALL
+No StarCraft install found: select the StarCraft folder, or start with --install <folder>, or STARDRAFT_INSTALL	Keine StarCraft-Installation gefunden: Wählen Sie den StarCraft-Ordner oder starten Sie mit --install <folder> oder STARDRAFT_INSTALL
 (older lines dropped)	(ältere Zeilen entfernt)
 Player 1 has at least 10 Terran Marine at Base: the player brought an army to the base. Give a reward.	Spieler 1 hat mindestens 10 Terran Marine bei Base: Der Spieler hat eine Armee zur Basis gebracht. Geben Sie eine Belohnung.
 Player 8 owns exactly 0 Zerg Hatchery: the enemy has no hatcheries left. End the game in victory for Player 1.	Spieler 8 besitzt genau 0 Zerg Hatchery: Der Gegner hat keine Brutstätten mehr. Beenden Sie das Spiel mit Sieg für Spieler 1.
@@ -9991,7 +9991,7 @@ This image has no graphics	Dieses Bild hat keine Grafik
 The .tbl file is damaged	Die .tbl-Datei ist beschädigt
 The file has no scripts	Die Datei hat keine Skripte
 the overlay file is damaged	die Overlay-Datei ist beschädigt
-Choose an image	Wählen Sie ein Bild
+Select an image	Wählen Sie ein Bild
 Could not read the image (PNG, BMP, GIF or JPEG)	Das Bild konnte nicht gelesen werden (PNG, BMP, GIF oder JPEG)
 The history has no such entry	Der Verlauf hat keinen solchen Eintrag
 The history is damaged at entry <1>	Der Verlauf ist bei Eintrag <1> beschädigt
@@ -11141,3 +11141,7 @@ the sprite sheet is too large	das Sprite-Sheet ist zu groß
 the unit or the images changed during the import	die Einheit oder die Bilder haben sich während des Imports geändert
 there are too many entries	es gibt zu viele Einträge
 this is not a .grp file	das ist keine .grp-Datei
+Hide notes	Notizen ausblenden
+Width (tiles)	Breite (Felder)
+Height (tiles)	Höhe (Felder)
+Rush distance (tiles)	Rush-Distanz (Felder)

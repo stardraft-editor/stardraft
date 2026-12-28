@@ -1205,7 +1205,7 @@ Remove reference from map	Удалить ссылку из карты
 The map has it	Есть в карте
 Add to the map's sounds, by reference: the game plays its own file, the map does not hold it	Добавить в звуки карты по ссылке: игра воспроизводит свой файл, карта его не содержит
 The map has no sounds of its own. Import sounds adds WAV or OGG files.	В карте нет собственных звуков. «Импортировать звуки» добавляет файлы WAV или OGG.
-Import sounds…	Импортировать звуки…
+Add sounds…	Добавить звуки…
 WAV or OGG files. They go into the map (staredit\\wav\\).	Файлы WAV или OGG. Они сохраняются в карте (staredit\\wav\\).
 Rename	Переименовать
 Game sounds	Звуки игры
@@ -1616,7 +1616,7 @@ Standard maps	Стандартные карты
 EUD projects	Проекты EUD
 Default value: 3400	Значение по умолчанию: 3400
 Default value: 1700	Значение по умолчанию: 1700
-StarCraft without mods takes at most 3400 units in a map.	StarCraft без модов допускает не более 3400 юнитов на карте.
+StarCraft without mods takes at most 3400 units in a map	StarCraft без модов допускает не более 3400 юнитов на карте
 The most units in a map   1 to 65535	Наибольшее число юнитов на карте   от 1 до 65535
 Player 4	Игрок 4
 Player 5	Игрок 5
@@ -2398,7 +2398,7 @@ Place &map revealers…	Разместить открыватели карты (
 &Remove all map revealers	&Удалить все открыватели карты
 Place map revealers	Разместить открыватели карты
 Place revealers	Разместить открыватели
-One map revealer on each square of 8 x 8 tiles.	Один открыватель карты на каждый квадрат 8 x 8 клеток.
+One map revealer on each square of 8 x 8 tiles	Один открыватель карты на каждый квадрат 8 x 8 клеток
 Map revealers show	Открыватели карты показываются
 Map revealers are hidden (View > Layers shows them again)	Открыватели карты скрыты (Вид > Слои показывает их снова)
 Nothing placed: each selected player has a map revealer on every square	Ничего не размещено: у каждого выбранного игрока уже есть открыватель в каждом квадрате
@@ -5746,7 +5746,7 @@ Changed the unit	Юнит изменён
 Changed the selected units	Выделенные юниты изменены
 Changed the location	Локация изменена
 Linked the selected units	Выделенные юниты связаны
-#%d  ·  %.4g x %.4g tiles	#%d  ·  %.4g x %.4g тайлов
+ID %d  ·  %.4g x %.4g tiles	ID %d  ·  %.4g x %.4g тайлов
 Elevations	Высоты
 Go to its start location, or its first unit	Перейти к стартовой точке или первому юниту
 Mineral fields: %d	Минеральные поля: %d
@@ -8233,7 +8233,7 @@ Starts training the unit type in the selected building, as if the player clicked
 Pings the minimap at the place for the player's allies, as if the player did it. The command goes from that player's computer to every computer, as if the player gave it, so the game stays the same everywhere.	Отмечает место на миникарте для союзников игрока, как если бы это сделал игрок. Команда идёт с компьютера игрока на все, как если бы её дал игрок, поэтому игра везде одинакова.
 Pauses the game, as if the player pressed the pause key (players can pause only a few times). The command goes from that player's computer to every computer, as if the player gave it, so the game stays the same everywhere.	Приостанавливает игру, как если бы игрок нажал клавишу паузы (игроки могут делать паузу лишь несколько раз). Команда идёт с компьютера игрока на все, как если бы её дал игрок, поэтому игра везде одинакова.
 Resumes a paused game, as if the player did it. The command goes from that player's computer to every computer, as if the player gave it, so the game stays the same everywhere.	Возобновляет приостановленную игру, как если бы это сделал игрок. Команда идёт с компьютера игрока на все, как если бы её дал игрок, поэтому игра везде одинакова.
-No StarCraft install found: choose the StarCraft folder, or start with --install <folder>, or STARDRAFT_INSTALL	StarCraft не найден: выберите папку StarCraft или запустите с --install <folder> либо STARDRAFT_INSTALL
+No StarCraft install found: select the StarCraft folder, or start with --install <folder>, or STARDRAFT_INSTALL	StarCraft не найден: выберите папку StarCraft или запустите с --install <folder> либо STARDRAFT_INSTALL
 (older lines dropped)	(старые строки удалены)
 Player 1 has at least 10 Terran Marine at Base: the player brought an army to the base. Give a reward.	У игрока 1 не менее 10 Terran Marine в Base: игрок привёл армию на базу. Дайте награду.
 Player 8 owns exactly 0 Zerg Hatchery: the enemy has no hatcheries left. End the game in victory for Player 1.	Игрок 8 владеет ровно 0 Zerg Hatchery: у врага не осталось инкубаторов. Завершите игру победой игрока 1.
@@ -9991,7 +9991,7 @@ This image has no graphics	У этого изображения нет граф�
 The .tbl file is damaged	Файл .tbl повреждён
 The file has no scripts	В файле нет скриптов
 the overlay file is damaged	файл накладки повреждён
-Choose an image	Выберите изображение
+Select an image	Выберите изображение
 Could not read the image (PNG, BMP, GIF or JPEG)	Не удалось прочитать изображение (PNG, BMP, GIF или JPEG)
 The history has no such entry	В истории нет такой записи
 The history is damaged at entry <1>	История повреждена на записи <1>
@@ -11141,3 +11141,7 @@ the sprite sheet is too large	лист спрайтов слишком вели�
 the unit or the images changed during the import	юнит или изображения изменились во время импорта
 there are too many entries	слишком много записей
 this is not a .grp file	это не файл .grp
+Hide notes	Скрыть заметки
+Width (tiles)	Ширина (тайлы)
+Height (tiles)	Высота (тайлы)
+Rush distance (tiles)	Расстояние раша (тайлы)

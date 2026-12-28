@@ -648,7 +648,7 @@ void newMap(uint16_t width, uint16_t height, uint16_t era, uint16_t terrain) {
     loadingTimed(tr(L"Showing the map\x2026"), 1.0f, [&] { return addDocument(std::move(ed), false), 0; });
     loadingEnd();
     const IsomTerrainTable* table = IsomTerrainTable::forEra(era);
-    setMessage(tr(L"Created a new ") + std::wstring(tr(kTilesetNames[era & 7])) + tr(L" map (") + std::to_wstring(width) + tr(L"x") + std::to_wstring(height) + L", " +
+    setMessage(tr(L"Created a new ") + std::wstring(tr(kTilesetNames[era & 7])) + tr(L" map (") + std::to_wstring(width) + L" x " + std::to_wstring(height) + L", " +
                widen(table ? table->terrainName(terrain) : "") + L")");
 }
 

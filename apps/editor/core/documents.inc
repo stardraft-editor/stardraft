@@ -7,6 +7,7 @@ extern bool gSelfTest;  // (recent.inc)
 // The editor's state (what the program holds apart from its windows): the host's (shell_sdl.inc: gState).
 AppState& shellState();
 void setMessage(const std::wstring& m);
+extern const wchar_t* kTilesetNames[8];  // (palette_items.inc)
 void startMark(const char* what);
 void updateTitle();
 void activateDoc(int i);
@@ -382,6 +383,7 @@ const GameData& gameDataForMap(bool cmbw);  // (cmbw.inc)
 bool openAsCmbw(const fs::path& path);   // (cmbw.inc: a Cosmonarchy map; may ask)
 void addDocument(std::unique_ptr<Editor> ed, bool replaceBlank);
 void setMessage(const std::wstring& m);
+extern const wchar_t* kTilesetNames[8];  // (palette_items.inc)
 // `project`: the map of a project, which always has the game's data (a Cosmonarchy map is never a project).
 bool shellMapsReady();  // (the host: the game's files are there, sdl_start.inc)
 void openMap(const std::wstring& path, bool switchToOpen, bool project, std::string* error) {
@@ -443,7 +445,7 @@ void openMap(const std::wstring& path, bool switchToOpen, bool project, std::str
     loadingEnd();
     addRecent(gRecentMaps, path);
     shellMapOpened(path);
-    setMessage(tr(L"Opened ") + fs::path(path).filename().wstring() + L" (" + widen(tilesetName(app.ed->era())) + L")" +
+    setMessage(tr(L"Opened ") + fs::path(path).filename().wstring() + L" (" + std::wstring(tr(kTilesetNames[app.ed->era() & 7])) + L")" +
                (onlyMod ? tr(L" as a Cosmonarchy map: the StarCraft folder is not set") : L"") +
                (mod.empty() ? std::wstring() : &app.ed->gameData() == &app.data ? std::wstring(tr(L" without its mod")) : tr(L" with the mod ") + mod.filename().wstring()));
     if (app.ed->isProtectedMap()) {  // (map_protection.h: view only, as in Chkdraft)

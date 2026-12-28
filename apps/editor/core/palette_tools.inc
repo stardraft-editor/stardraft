@@ -106,6 +106,8 @@ std::wstring unitsListOwner(int owner);  // (units_list.inc)
 std::wstring unitRangesText(const Unit& u);  // (map_scene.inc)
 // The status bar's selection: one unit or doodad, what it is (its name, owner, place, and a unit's hit points, shields
 // and energy where they are not full, a resource's amount, its ranges); more: how many.
+std::wstring locationListLabel(const Editor& ed, int i);
+std::wstring entryName(const std::string& dat, int id);  // (names.inc)
 size_t terrainSelCount();  // (map_edit.inc)
 std::wstring unitWarningText(const Editor& ed, int i);  // (unit_warnings.inc)
 std::wstring selectionStatus(const AppState& app) {
@@ -121,6 +123,23 @@ std::wstring selectionStatus(const AppState& app) {
         std::wstring out = std::to_wstring(w) + L" x " + std::to_wstring(h) + tr(L" tiles selected");
         if (!app.terrainSelMask.empty()) out += L"  \x00b7  " + std::to_wstring(terrainSelCount()) + tr(L" in the selection");
         return out;
+    }
+    if (app.mode == Mode::Locations) {  // (its name as the Locations list has it, its place in the map and its size)
+        const std::vector<int> locs = ed.selectedLocations();
+        if (locs.empty()) return tr(L"Nothing selected");
+        if (locs.size() > 1) return std::to_wstring(locs.size()) + tr(L" locations selected");
+        const Rect e = ed.locationEdges(locs.front());
+        std::swprintf(buf, 256, L"  \x00b7  %d, %d  \x00b7  %.4g x %.4g", int(std::min(e.left, e.right)), int(std::min(e.top, e.bottom)),
+                      std::abs(e.right - e.left) / 32.0, std::abs(e.bottom - e.top) / 32.0);
+        return locationListLabel(ed, locs.front()) + buf + tr(L" tiles");
+    }
+    if (app.mode == Mode::Sprites && !app.selSprites.empty()) {
+        if (app.selSprites.size() > 1) return std::to_wstring(app.selSprites.size()) + tr(L" sprites selected");
+        const int i = app.selSprites.front();
+        if (i < 0 || i >= int(ed.sprites().size())) return L"";
+        const MapSprite& s = ed.sprites()[size_t(i)];
+        const std::wstring name = s.flags & SpriteFlag::DrawAsSprite ? entryName("sprites", s.id) : unitDisplayName(s.id);
+        return name + L" #" + std::to_wstring(s.id) + L"  \x00b7  " + unitsListOwner(s.owner) + L"  \x00b7  " + std::to_wstring(s.x) + L", " + std::to_wstring(s.y);
     }
     const bool doodads = app.mode == Mode::Doodads || (ed.selection().empty() && !app.selDoodads.empty());
     if (doodads && !app.selDoodads.empty()) {
@@ -343,7 +362,7 @@ std::wstring itemLabel(const AppState& app, int v) {
         const DoodadType* d = ed.doodadTypes().find(uint16_t(v));
         if (!d) return L"";
         return widen(ed.unitTypes().statText(d->groupString - 1u)) + L"  #" + std::to_wstring(d->id) + L"  (" +
-               std::to_wstring(d->width) + L"x" + std::to_wstring(d->height) + L")";
+               std::to_wstring(d->width) + L" x " + std::to_wstring(d->height) + L")";
     }
     case Mode::Locations:
         return locationListLabel(ed, v);

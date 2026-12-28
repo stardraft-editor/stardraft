@@ -1207,7 +1207,7 @@ Remove reference from map	从地图中删除引用
 The map has it	地图中已有
 Add to the map's sounds, by reference: the game plays its own file, the map does not hold it	按引用添加到地图的声音：游戏播放自己的文件，地图不包含该文件
 The map has no sounds of its own. Import sounds adds WAV or OGG files.	地图没有自己的声音。“导入声音”会添加 WAV 或 OGG 文件。
-Import sounds…	导入声音…
+Add sounds…	添加声音…
 WAV or OGG files. They go into the map (staredit\\wav\\).	WAV 或 OGG 文件。它们保存在地图中（staredit\\wav\\）。
 Rename	重命名
 Game sounds	游戏声音
@@ -1616,7 +1616,7 @@ Standard maps	标准地图
 EUD projects	EUD 项目
 Default value: 3400	默认值：3400
 Default value: 1700	默认值：1700
-StarCraft without mods takes at most 3400 units in a map.	不使用模组的 StarCraft 在地图中最多支持 3400 个单位。
+StarCraft without mods takes at most 3400 units in a map	不使用模组的 StarCraft 在地图中最多支持 3400 个单位
 The most units in a map   1 to 65535	地图中的最大单位数   1 到 65535
 Player 4	玩家 4
 Player 5	玩家 5
@@ -2398,7 +2398,7 @@ Place &map revealers…	放置地图揭示器(&M)…
 &Remove all map revealers	删除所有地图揭示器(&R)
 Place map revealers	放置地图揭示器
 Place revealers	放置揭示器
-One map revealer on each square of 8 x 8 tiles.	每个 8 x 8 格的方格放置一个地图揭示器。
+One map revealer on each square of 8 x 8 tiles	每个 8 x 8 格的方格放置一个地图揭示器
 Map revealers show	显示地图揭示器
 Map revealers are hidden (View > Layers shows them again)	地图揭示器已隐藏（视图 > 图层可再次显示）
 Nothing placed: each selected player has a map revealer on every square	未放置：所选玩家的每个方格都已有地图揭示器
@@ -5746,7 +5746,7 @@ Changed the unit	已更改单位
 Changed the selected units	已更改所选单位
 Changed the location	已更改位置
 Linked the selected units	已链接所选单位
-#%d  ·  %.4g x %.4g tiles	#%d  ·  %.4g x %.4g 图块
+ID %d  ·  %.4g x %.4g tiles	ID %d  ·  %.4g x %.4g 图块
 Elevations	高度
 Go to its start location, or its first unit	前往其起始位置或第一个单位
 Mineral fields: %d	晶体矿: %d
@@ -8233,7 +8233,7 @@ Starts training the unit type in the selected building, as if the player clicked
 Pings the minimap at the place for the player's allies, as if the player did it. The command goes from that player's computer to every computer, as if the player gave it, so the game stays the same everywhere.	在小地图该处向玩家的盟友发出信号，如同玩家亲自操作。命令从该玩家的电脑发送到每台电脑，如同玩家亲自下达，因此各处游戏保持一致。
 Pauses the game, as if the player pressed the pause key (players can pause only a few times). The command goes from that player's computer to every computer, as if the player gave it, so the game stays the same everywhere.	暂停游戏，如同玩家按下暂停键（玩家只能暂停几次）。命令从该玩家的电脑发送到每台电脑，如同玩家亲自下达，因此各处游戏保持一致。
 Resumes a paused game, as if the player did it. The command goes from that player's computer to every computer, as if the player gave it, so the game stays the same everywhere.	恢复已暂停的游戏，如同玩家亲自操作。命令从该玩家的电脑发送到每台电脑，如同玩家亲自下达，因此各处游戏保持一致。
-No StarCraft install found: choose the StarCraft folder, or start with --install <folder>, or STARDRAFT_INSTALL	未找到 StarCraft 安装：请选择 StarCraft 文件夹，或使用 --install <folder> 或 STARDRAFT_INSTALL 启动
+No StarCraft install found: select the StarCraft folder, or start with --install <folder>, or STARDRAFT_INSTALL	未找到 StarCraft 安装：请选择 StarCraft 文件夹，或使用 --install <folder> 或 STARDRAFT_INSTALL 启动
 (older lines dropped)	（较早的行已删除）
 Player 1 has at least 10 Terran Marine at Base: the player brought an army to the base. Give a reward.	玩家 1 在 Base 至少有 10 个 Terran Marine：玩家把军队带到了基地。给予奖励。
 Player 8 owns exactly 0 Zerg Hatchery: the enemy has no hatcheries left. End the game in victory for Player 1.	玩家 8 恰好拥有 0 个 Zerg Hatchery：敌人已没有孵化场。以玩家 1 胜利结束游戏。
@@ -9991,7 +9991,7 @@ This image has no graphics	此图像没有图形
 The .tbl file is damaged	.tbl 文件已损坏
 The file has no scripts	文件没有脚本
 the overlay file is damaged	叠加图文件已损坏
-Choose an image	请选择图片
+Select an image	请选择图片
 Could not read the image (PNG, BMP, GIF or JPEG)	未能读取图片（PNG、BMP、GIF 或 JPEG）
 The history has no such entry	历史记录中没有此条目
 The history is damaged at entry <1>	历史记录在条目 <1> 处损坏
@@ -11141,3 +11141,7 @@ the sprite sheet is too large	精灵表过大
 the unit or the images changed during the import	导入期间单位或图像发生了更改
 there are too many entries	条目过多
 this is not a .grp file	这不是 .grp 文件
+Hide notes	隐藏备注
+Width (tiles)	宽度（图块）
+Height (tiles)	高度（图块）
+Rush distance (tiles)	Rush 距离（图块）

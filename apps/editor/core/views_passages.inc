@@ -77,7 +77,7 @@ public:
         eraPick_.onChange = [this](int e) { openEra(e); };
         list_.label = [this](int i) { return rowLabel(i); };
         list_.onSelect = [this] { selected(); };
-        list_.setEmptyHint(L"No mappings");
+        list_.setEmptyHint(L"None");
         name_.onChange = [this] {
             if (std::string* n = nameOf()) *n = narrow(name_.text()), edited(true), list_.invalidate();
         };

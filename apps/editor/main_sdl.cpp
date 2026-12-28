@@ -385,7 +385,7 @@ void ensureGameData() {
         gStartView.dataError.clear(), gStartView.installMissing = false;
         cmbwKeepSd();  // (1.16.1's MPQs: SD art only)
     } else {
-        gDataError = "No StarCraft install found: choose the StarCraft folder, or start with --install <folder>, or STARDRAFT_INSTALL";
+        gDataError = "No StarCraft install found: select the StarCraft folder, or start with --install <folder>, or STARDRAFT_INSTALL";
         gStartView.installMissing = true;
         gStartView.dataError = trMessage(err);
     }
@@ -1082,7 +1082,7 @@ int main(int argc, char** argv) {
         startLap("game data (the rest)");
         if (dataOpened) gDataOk = true;
         else {
-            gDataError = "No StarCraft install found: choose the StarCraft folder, or start with --install <folder>, or STARDRAFT_INSTALL";
+            gDataError = "No StarCraft install found: select the StarCraft folder, or start with --install <folder>, or STARDRAFT_INSTALL";
             if (!dataErr.empty()) gDataError += ". Game data: " + dataErr;
             // The start page's banner asks for the folder (Browse); under the notice, the game data's own reason when
             // a folder was there but its data did not open (a damaged install).

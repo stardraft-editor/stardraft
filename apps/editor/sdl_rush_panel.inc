@@ -127,7 +127,7 @@ public:
         const int col=(summary_.width()-scale(24))/3;
         const sim::RushRoute* route=routes.empty()?nullptr:&routes.front();
         wchar_t seconds[48];std::swprintf(seconds,48,L"%.2f s",route?route->frames*.042:0);
-        const std::wstring values[]={seconds,route?simNum(route->distance)+L" px":L"\x2014",
+        const std::wstring values[]={seconds,route?simNum(route->distance)+tr(L" pixels"):L"\x2014",
             route&&route->reached?tr(L"Reached"):route&&route->finished?tr(L"No route"):gSim.playing?tr(L"Measuring\x2026"):route&&route->frames>0?tr(L"Paused"):tr(L"Ready")};
         const wchar_t* labels[]={L"Travel time",L"Distance",L"Status"};
         for(int k=0;k<3;++k) {
