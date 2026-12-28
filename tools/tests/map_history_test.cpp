@@ -5,6 +5,7 @@
 //
 // usage: map_history_test <install dir> <scratch dir> [edits [round]]   (round: 0 to 3, the random edits of that one alone)
 
+#include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -19,7 +20,9 @@
 #include "stardraft/game_data.h"
 #include "stardraft/history_walk.h"
 #include "stardraft/isom_lay.h"
+#include "stardraft/map_file.h"
 #include "stardraft/map_history.h"
+#include "stardraft/map_notes.h"
 
 using namespace stardraft;
 namespace fs = std::filesystem;
@@ -860,6 +863,19 @@ int main(int argc, char** argv) {
         check(readMapFile(pr.inputMap(), b, err, kHistoryFile), "the project's map keeps it");
         own.setKeepHistory(false);
         check(own.save(pr.inputMap(), err) && pr.writeBuildMap({}, err) && !fs::exists(pr.buildMap()), "off again: the project's map");
+        // The notes and the layers are not for the players either, with no history too.
+        std::vector<ArchiveFile> files;
+        const auto ownFiles = [&](const fs::path& map) {
+            files.clear();
+            readMapFiles(map, files, err);
+            return std::count_if(files.begin(), files.end(), [](const ArchiveFile& f) { return f.name.rfind("stardraft\\", 0) == 0; });
+        };
+        own.setNotes("a plan");
+        own.setArchiveFiles({{kMapNotesFile, Bytes{'{', '}'}}, {"staredit\\wav\\a.wav", Bytes{1, 2, 3}}});
+        check(own.save(pr.inputMap(), err) && !readMapFile(pr.inputMap(), b, err, kHistoryFile) && ownFiles(pr.inputMap()) >= 2, "a map with notes and no history");
+        check(pr.writeBuildMap({}, err) && fs::exists(pr.buildMap()) && ownFiles(pr.buildMap()) == 0, "euddraft's map has none of StarDraft's files");
+        check(readMapFile(pr.buildMap(), b, err, "staredit\\wav\\a.wav") && b == Bytes({1, 2, 3}), "and it keeps the map's sound");
+        check(ownFiles(pr.inputMap()) >= 2, "the project's map keeps its notes");
     }
 
     std::printf(failures ? "%d FAILED\n" : "all ok\n", failures);

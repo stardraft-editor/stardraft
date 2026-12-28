@@ -154,8 +154,8 @@ public:
     // makes no units.
     bool writeRemakeCode(const RemakePlan& plan, std::string& error);
     // The map that euddraft gets: the project's map without the UNIT entries `leaveOut` (UNIT indexes) and StarDraft's own
-    // files, written to buildMap(); the .eds's input is then that map. Empty `leaveOut` and a map with no history: the
-    // .eds's input is the project's map, and an old build map goes.
+    // files, written to buildMap(); the .eds's input is then that map. Empty `leaveOut` and a map with none of
+    // StarDraft's files: the .eds's input is the project's map, and an old build map goes.
     bool writeBuildMap(const std::vector<size_t>& leaveOut, std::string& error);
     std::filesystem::path buildMap() const { return folder() / "generated" / inputMap().filename(); }
     std::filesystem::path traceMap() const { return std::filesystem::path(outputMap()) += ".epmap"; }

@@ -17,6 +17,7 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - StarDraft asks before it saves over a map or triggers that another program changed.
 - Trigger edits are saved after a short pause, not on each change. This gives OneDrive fewer chances to make a second version.
 - When StarDraft cannot save your triggers, it shows a message and tries again. Before, only the status bar or the Log said so.
+- The built map no longer has the map notes and map layers of your source map in it. Before, other people could take them out of the map file. Build your maps again to remove them.
 
 ### AI scripts
 

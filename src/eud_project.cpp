@@ -2,8 +2,10 @@
 #include "stardraft/triggers.h"
 
 #include "stardraft/dat_edit.h"
+#include "stardraft/layers.h"
 #include "stardraft/map_file.h"
 #include "stardraft/map_history.h"
+#include "stardraft/map_notes.h"
 #include "stardraft/units.h"
 #include "file_write.h"
 
@@ -673,30 +675,29 @@ bool EudProject::writeBuildMap(const std::vector<size_t>& leaveOut, std::string&
     std::error_code ec;
     useBuildMap_ = false;
     const fs::path out = buildMap(), in = inputMap();
-    // The map's history has each earlier state of the map in it: not for the players.
-    const auto withHistory = [&] {
-        Bytes log;
-        std::string none;
-        return readMapFile(in, log, none, kHistoryFile);
-    };
-    // A project's map in generated/ would be the build map itself: never removed or written over.
-    if (out.lexically_normal() == in.lexically_normal() || fs::equivalent(out, in, ec)) {
-        if (leaveOut.empty() && !withHistory()) return true;
-        return error = "the project's map " + in.string() + " is in the generated folder. Move it out of that folder, then build again", false;
-    }
-    if (leaveOut.empty() && !withHistory()) {
-        fs::remove(out, ec);
-        return true;
-    }
     std::string ext = in.extension().string();
     std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return char(std::tolower(c)); });
     const bool archive = ext != ".chk";
+    // StarDraft's own files (the history, the layers, the notes, the map's settings) are not for the players.
     std::vector<ArchiveFile> files;
+    size_t own = 0;
+    if (archive) {
+        // (by their names too: another program can leave the archive with no list of its files)
+        if (!readMapFiles(in, files, error, {kHistoryFile, kMapNotesFile, kNotesFile, kLayersFile, kLayersBaseFile})) return error = in.string() + ": " + error, false;
+        own = std::erase_if(files, [](const ArchiveFile& f) { return f.name.rfind("stardraft\\", 0) == 0; });
+    }
+    const bool asItIs = leaveOut.empty() && !own;  // (euddraft reads the project's map)
+    // A project's map in generated/ would be the build map itself: never removed or written over.
+    if (out.lexically_normal() == in.lexically_normal() || fs::equivalent(out, in, ec)) {
+        if (asItIs) return true;
+        return error = "the project's map " + in.string() + " is in the generated folder. Move it out of that folder, then build again", false;
+    }
+    if (asItIs) {
+        fs::remove(out, ec);
+        return true;
+    }
     Bytes raw;
     if (archive) {
-        if (!readMapFiles(in, files, error)) return error = in.string() + ": " + error, false;
-        // (the layers, the notes, the map's settings: not for the players)
-        std::erase_if(files, [](const ArchiveFile& f) { return f.name.rfind("stardraft\\", 0) == 0; });
         const std::string chkName = kChkArchivePath;
         for (const ArchiveFile& f : files)
             if (f.name.size() == chkName.size() && std::equal(f.name.begin(), f.name.end(), chkName.begin(), [](char a, char b) {
