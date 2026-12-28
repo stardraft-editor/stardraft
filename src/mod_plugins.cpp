@@ -662,7 +662,8 @@ std::vector<EffectCard> effectCards(const std::vector<SettingSection>& all) {
         std::set<int> levels;
         return std::all_of(v.begin(), v.end(), [&](const One& o) { return levels.insert(o.level).second; });
     };
-    // A copy of an effect with levels: 1, 2, 3 and then 1, 2, 3 again. Each round is an effect. (No rounds with the same levels: one for each section.)
+    // A copy of an effect with levels: 1, 2, 3 and then 1, 2, 3 again. Each round is an effect. With other levels in a round (1, 2, 3 and 1, 2) a new one
+    // starts where the level does not go up. No rounds with more than one level: one for each section.
     const auto rounds = [&](const std::vector<One>& v) {
         std::vector<std::vector<One>> out;
         std::set<int> levels, all;
@@ -672,7 +673,17 @@ std::vector<EffectCard> effectCards(const std::vector<SettingSection>& all) {
         }
         if (std::all_of(out.begin(), out.end(), [&](const std::vector<One>& r) { return r.size() == all.size(); })) return out;
         out.clear();
-        for (const One& o : v) out.push_back({o});
+        for (const One& o : v) {
+            if (out.empty() || o.level <= out.back().back().level) out.emplace_back();
+            out.back().push_back(o);
+        }
+        // (1, 1, 2, 2: two effects that take turns. Nothing says which level is of which one.)
+        bool turns = out.size() > 2;
+        for (size_t k = 1; k < out.size(); ++k) turns = turns && out[k].front().level == out[k - 1].back().level;
+        if (turns) {
+            out.clear();
+            for (const One& o : v) out.push_back({o});
+        }
         return out;
     };
     std::vector<EffectCard> out;
@@ -687,8 +698,9 @@ std::vector<EffectCard> effectCards(const std::vector<SettingSection>& all) {
         // (one effect: a value for each level, or one that has one more value from some level on)
         const std::set<std::string>& first = list.front().keys;
         const bool shared = std::any_of(first.begin(), first.end(), [&](const std::string& key) { return std::all_of(list.begin(), list.end(), [&](const One& o) { return o.keys.count(key) > 0; }); });
-        if (const auto parts = rounds(list); shared && (distinct(list) || parts.front().size() > 1)) {
-            for (const auto& r : parts) card(r);
+        if (const auto parts = rounds(list); shared && (distinct(list) || std::all_of(parts.begin(), parts.end(), [](const auto& r) { return r.size() > 1; }))) {
+            if (distinct(list)) card(list);
+            else for (const auto& r : parts) card(r);
             continue;
         }
         std::map<std::set<std::string>, std::vector<One>> same;
@@ -697,10 +709,59 @@ std::vector<EffectCard> effectCards(const std::vector<SettingSection>& all) {
             if (keys.empty())
                 for (const One& o : v) card({o});
             else
-                for (const auto& r : rounds(v)) card(r);
+                if (distinct(v)) card(v);
+                else for (const auto& r : rounds(v)) card(r);
         }
     }
     std::sort(out.begin(), out.end(), [](const EffectCard& a, const EffectCard& b) { return *std::min_element(a.at.begin(), a.at.end()) < *std::min_element(b.at.begin(), b.at.end()); });
+    return out;
+}
+std::set<int> upgradesIn(const std::vector<SettingSection>& all) {
+    std::set<int> out;
+    for (const SettingSection& s : all)
+        for (const SettingLine& l : s.lines) {
+            const std::string& t = l.value;
+            for (size_t at = t.find("upgrade"); at != t.npos; at = t.find("upgrade", at + 1)) {
+                size_t p = at + 7;
+                while (p < t.size() && (t[p] == ' ' || t[p] == '\t')) ++p;
+                if (p >= t.size() || t[p] != '(' || (at && (std::isalnum(uint8_t(t[at - 1])) || t[at - 1] == '_'))) continue;
+                size_t comma = 0, end = p + 1;  // (the player can be a calculation with brackets of its own)
+                for (int depth = 1; end < t.size(); ++end) {
+                    if (t[end] == '(') ++depth;
+                    if (t[end] == ',' && depth == 1) comma = end;
+                    if (t[end] == ')' && !--depth) break;
+                }
+                const std::string id = comma ? trim(std::string_view(t).substr(comma + 1, end - comma - 1)) : "";
+                if (number(id, k16)) out.insert(int(std::strtol(id.c_str(), nullptr, id.starts_with("0x") ? 16 : 10)));
+            }
+        }
+    return out;
+}
+std::vector<std::pair<int, int>> wrongUnitChanges(const SettingSection& s, const std::function<bool(int, int)>& fits) {
+    std::vector<std::pair<int, int>> out;
+    const std::string into = trim(effectValue(s, "set_unit_id"));
+    if (!number(into, k16)) return out;  // (none, or a formula)
+    if (int upgrade = 0, level = 0; effectName(s.name, upgrade, level) && level == 0) return out;  // (mtl changes a unit only when a level comes)
+    const bool picks = effectValue(s, "condition").find("unit_id") != std::string::npos;  // (the condition says which units of a group)
+    const int to = int(std::strtol(into.c_str(), nullptr, into.starts_with("0x") ? 16 : 10));
+    for (const long u : effectUnits(s))
+        if (!(picks && u >= kAnyUnit) && !fits(int(u), to)) out.push_back({int(u), to});
+    return out;
+}
+std::string withUpgradeOf(const std::string& mod, const std::string& mission, int upgrade) {
+    const auto is = [upgrade](const SettingSection& s) {
+        int u = 0, level = 0;
+        return effectName(s.name, u, level) && u == upgrade;
+    };
+    const auto ours = sections(mission);
+    std::string out = mission;
+    if (std::any_of(ours.begin(), ours.end(), is)) return out;
+    for (const SettingSection& s : sections(mod)) {
+        if (!is(s)) continue;
+        std::vector<std::pair<std::string, std::string>> values;
+        for (const SettingLine& l : s.lines) values.push_back({l.key, l.value});
+        out = withNewSection(out, s.name, values);
+    }
     return out;
 }
 EffectLevels effectLevels(const std::vector<SettingSection>& all, size_t at) {

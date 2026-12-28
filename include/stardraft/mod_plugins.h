@@ -7,7 +7,9 @@
 
 #include <array>
 #include <cstdint>
+#include <functional>
 #include <optional>
+#include <set>
 #include <map>
 #include <string>
 #include <utility>
@@ -96,6 +98,12 @@ struct EffectLevels {
     int to = -1;  // the last one (-1: no end)
 };
 EffectLevels effectLevels(const std::vector<SettingSection>& all, size_t at);
+std::set<int> upgradesIn(const std::vector<SettingSection>& all);  // the ones that values, conditions and tooltips read: "upgrade(player, 7)"
+// The units of an effect that "set_unit_id" cannot change: mtl stops the game when the new unit has another size. `fits`: a unit, or a group
+// of units (229 to 232), and the new one.
+std::vector<std::pair<int, int>> wrongUnitChanges(const SettingSection& s, const std::function<bool(int unit, int into)>& fits);
+// A mission's settings take the place of all levels of an upgrade: `mission` with the mod's levels, when it has none of its own.
+std::string withUpgradeOf(const std::string& mod, const std::string& mission, int upgrade);
 
 // A condition or a number of mtl (`hitpoints < 40 && !burrowed`) as its parts, each with its place in the text: an editor changes
 // a part by the text of that part, and the rest stays byte for byte.

@@ -154,7 +154,8 @@ bool modPluginsReady(const std::wstring& button) {
     if (mod)
         for (std::string& p : stardraft::screenProblems(stardraft::ModFolderFiles(gState.data, mod->folder()))) list.push_back(std::move(p));
     if (own)
-        for (std::string& p : aiModProblems()) list.push_back(std::move(p));
+        for (auto* more : {aiModProblems, modEffectProblems})
+            for (std::string& p : more()) list.push_back(std::move(p));
     if (list.empty()) return true;
     std::wstring text;
     for (size_t k = 0; k < list.size() && k < 8; ++k) text += widen(list[k]) + L"\r\n";

@@ -70,6 +70,8 @@ inline const std::vector<Key>& effects() {
                                        {"show_energy", L"Show energy", Kind::Flag}, {"show_shields", L"Show shields", Kind::Flag}};
     return k;
 }
+// mtl reads these in an aura and does nothing with them.
+inline bool notInAura(const std::string& key) { return key == "set_unit_id" || key == "show_energy" || key == "show_shields"; }
 inline const std::vector<Key>& keysOf(const std::string& section) {
     static const auto with = [](std::vector<Key> k, std::vector<Key> more) {
         k.insert(k.end(), effects().begin(), effects().end());
@@ -728,6 +730,7 @@ private:
     static Flow flow(int x0, int y, int w) { return {controlLeft(x0), controlLeft(x0), x0 + w - scale(30), y}; }
     // In a sentence (views_mod_effects.inc) the chips have the sizes of a block's, and the words between them its color.
     bool sentence_ = false;
+    bool bad_ = false;  // a chip of choice() with a value that stops the game
     int gapW() const { return c_->measure(L" "); }
     int chipW(int text, bool icon) const { return sentence_ ? blockrows::chipWidth(text, icon, 1 << 20) : std::max(scale(30), text + scale(16) + (icon ? scale(26) : 0)); }
     draw::Rect place(Flow& f, int w) {
@@ -779,9 +782,9 @@ private:
         const draw::Image img = dat.empty() || id < 0 ? draw::Image{} : modSettingPicture(dat, id);
         const int pic = !img ? 0 : sentence_ ? blockrows::chipIconW() : scale(26);
         const draw::Rect r = place(f, chipW(c_->measure(text), bool(img)));
-        kitpaint::drawChipFace(*c_, r, over(r));
+        kitpaint::drawChipFace(*c_, r, over(r), false, bad_);
         if (img) c_->fitted(img, {r.left + scale(3), r.top + scale(1), r.left + scale(1) + pic, r.bottom - scale(1)});
-        c_->text({r.left + scale(4) + pic, r.top, r.right - scale(4), r.bottom}, text, dim || inherit_ ? kDim : kTrigBlue, draw::kCenter | draw::kMiddle | draw::kEllipsis);
+        c_->text({r.left + scale(4) + pic, r.top, r.right - scale(4), r.bottom}, text, bad_ ? kTrigRed : dim || inherit_ ? kDim : kTrigBlue, draw::kCenter | draw::kMiddle | draw::kEllipsis);
         if (remove) closeButton(r, std::move(remove), tr(L"Remove"));
         hit(r, [this, c, r] {
             const std::string was = ini();

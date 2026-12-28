@@ -311,6 +311,29 @@ inline bool modLightWrite(const std::filesystem::path& folder, const std::functi
 
 #include "views_mod_settings.inc"
 
+// The unit effects that stop the game (SCR-349), for Start mod and Build program: in the mod's settings and those of each mission.
+std::vector<stardraft::CampaignMission> modValuesMissions(const stardraft::ModFolderFiles& files);  // (views_mod_values.inc)
+std::vector<std::string> modEffectProblems() {
+    std::vector<std::string> out;
+    const stardraft::GameMod* mod = activeGameMod();
+    if (!mod || !mp::has(*mod, "mtl")) return out;
+    dataLoadForProject();  // (the sizes of the units)
+    const stardraft::ModFolderFiles files(shellState().data, mod->folder());
+    std::vector<std::string> names{"samase\\mtl.ini"};
+    for (const auto& m : modValuesMissions(files))
+        if (m.modSettings && !m.map.empty()) names.push_back(stardraft::campaignPlace(files, mp::missionSettingsName(m.map)));
+    for (const std::string& name : names) {
+        stardraft::Bytes b;
+        bool own = false;
+        std::string error;
+        if (!files.has(name) || !files.read(name, b, own, error)) continue;
+        for (const auto& s : mp::sections(std::string(b.begin(), b.end())))
+            if (int u = 0, l = 0; mp::effectName(s.name, u, l))
+                if (const std::wstring why = ModSettingsPart::changeProblem(s); !why.empty()) out.push_back(name + " line " + std::to_string(s.line + 1) + ": " + narrow(why));
+    }
+    return out;
+}
+
 // The Mod page, or (with a mission's settings) the same settings on the Campaign page.
 class ModPageView final : public draw::View {
 public:
