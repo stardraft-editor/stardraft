@@ -41,6 +41,7 @@ public:
     static constexpr uint32_t kValue = 8, kChanged = 9, kChosen = 10;   // the players, from 0
     static constexpr uint32_t kLoaded = 8, kStarted = 9;                // the script's own counts
     static constexpr uint32_t kSaveTime = 84;                           // milliseconds before the mission ends: two game frames
+    static constexpr uint32_t kSaveMark = 0x5653;                       // in the number of that Wait, which the game does not read: a Wait of the user has none
     static constexpr const char* kFile = "values.json";                 // in the mod's .stardraft folder
 
     std::string bank;    // the file in Documents\StarCraft\save, a name of the mod's own (empty: nothing was made yet)
@@ -70,6 +71,16 @@ void savedUnitsUsed(const std::vector<ClassicTrigger>& t, std::set<int>& units);
 void savedUnitsUsed(const std::vector<aiscript::Script>& scripts, std::set<int>& units);
 void savedUnitsUsed(const MissionChoices& c, std::set<int>& units);
 void savedUnitsUsed(const std::string& settings, std::set<int>& units);
+// The death counts in the text of aice's animation scripts (scripts\\iscript.txt): "game.deaths(8, 121)".
+struct IscriptCount {
+    std::string script;  // the label above it
+    int line = 0;        // from 1
+    int player = -1;     // from 0 (-1: only the game knows it)
+    int unit = 0;
+    bool sets = false;
+};
+std::vector<IscriptCount> iscriptCounts(const std::string& iscript);
+void savedUnitsUsed(const std::vector<IscriptCount>& counts, std::set<int>& units);
 
 // The value that a row reads or sets (-1: another row).
 int savedValueOf(const SavedValues& v, const ClassicCondition& c);
@@ -105,5 +116,6 @@ struct SavedClash {
     int trigger = 0, value = -1;
 };
 std::vector<SavedClash> savedClashes(const std::vector<ClassicTrigger>& collapsed, const SavedValues& v);
+std::vector<IscriptCount> savedClashes(const std::vector<IscriptCount>& counts, const SavedValues& v);  // the ones that set a count of a value
 
 }  // namespace stardraft

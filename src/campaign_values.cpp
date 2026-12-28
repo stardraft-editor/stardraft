@@ -5,6 +5,7 @@
 #include <cctype>
 #include <cstdio>
 #include <random>
+#include <utility>
 
 #include "json.h"
 
@@ -300,6 +301,54 @@ void savedUnitsUsed(const std::string& t, std::set<int>& units) {
     }
 }
 
+std::vector<IscriptCount> iscriptCounts(const std::string& text) {
+    std::vector<IscriptCount> out;
+    std::string script;
+    int number = 0;
+    const auto trimmed = [](std::string s) {
+        while (!s.empty() && std::isspace(uint8_t(s.back()))) s.pop_back();
+        size_t k = 0;
+        while (k < s.size() && std::isspace(uint8_t(s[k]))) ++k;
+        return s.substr(k);
+    };
+    const auto value = [](const std::string& s) {  // (-1: no number)
+        const bool hex = s.starts_with("0x");
+        const std::string d = hex ? s.substr(2) : s;
+        return d.empty() || d.size() > 6 || d.find_first_not_of(hex ? "0123456789abcdefABCDEF" : "0123456789") != d.npos ? -1 : int(std::strtol(d.c_str(), nullptr, hex ? 16 : 10));
+    };
+    for (size_t from = 0; from < text.size();) {
+        const size_t end = std::min(text.find('\n', from), text.size());
+        std::string l = text.substr(from, end - from);
+        from = end + 1, ++number;
+        l = trimmed(l.substr(0, l.find('#')));
+        if (l.size() > 1 && l.back() == ':' && std::all_of(l.begin(), l.end() - 1, [](unsigned char c) { return std::isalnum(c) || c == '_'; })) script = l.substr(0, l.size() - 1);
+        const bool set = l.starts_with("set ") || l.starts_with("set\t"), flag = l.starts_with("set_flag") || l.starts_with("clear_flag");
+        bool first = true;
+        for (size_t at = l.find("deaths"); at != l.npos; at = l.find("deaths", at + 1)) {
+            size_t p = at + 6;
+            while (p < l.size() && std::isspace(uint8_t(l[p]))) ++p;
+            if (p >= l.size() || l[p] != '(' || (at && (std::isalnum(uint8_t(l[at - 1])) || l[at - 1] == '_'))) continue;
+            size_t comma = 0, close = p + 1;
+            for (int depth = 1; close < l.size(); ++close) {
+                if (l[close] == '(') ++depth;
+                if (l[close] == ',' && depth == 1) comma = close;
+                if (l[close] == ')' && !--depth) break;
+            }
+            if (!comma) continue;
+            const std::string who = trimmed(l.substr(p + 1, comma - p - 1));
+            const int unit = value(trimmed(l.substr(comma + 1, close - comma - 1)));
+            const bool sets = std::exchange(first, false) && (flag || (set && l.find('=') > at));
+            if (unit >= 0) out.push_back({script, number, value(who), unit, sets});
+        }
+    }
+    return out;
+}
+static bool ofValues(const IscriptCount& c) { return c.player < 0 || touches(uint32_t(c.player)); }
+void savedUnitsUsed(const std::vector<IscriptCount>& counts, std::set<int>& units) {
+    for (const IscriptCount& c : counts)
+        if (ofValues(c)) units.insert(c.unit);
+}
+
 // --- The rows ---------------------------------------------------------------------------------------------------------
 
 int savedValueOf(const SavedValues& v, const ClassicCondition& c) {
@@ -419,8 +468,7 @@ bool savedStarts(const ClassicTriggers& map, const SavedValues& v) {
     return std::any_of(map.triggers.begin(), map.triggers.end(), [&](const ClassicTrigger& t) { return isStart(t, v); });
 }
 
-// (`waits`: also the time to save. In a map that does not start the script such a Wait is the user's own.)
-static ClassicTriggers withoutParts(const ClassicTriggers& in, const SavedValues& v, bool waits) {
+static ClassicTriggers withoutParts(const ClassicTriggers& in, const SavedValues& v) {
     ClassicTriggers out;
     out.tail = in.tail;
     for (ClassicTrigger t : in.triggers) {
@@ -431,7 +479,7 @@ static ClassicTriggers withoutParts(const ClassicTriggers& in, const SavedValues
             const ClassicAction& a = t.actions[size_t(k)];
             const int value = k ? savedValueOf(v, t.actions[size_t(k) - 1]) : -1;
             const bool mark = value >= 0 && sameCount(a, SavedValues::kChanged, v.values[size_t(value)].unit, kSetTo, 1);
-            const bool time = waits && a.type == kWait && isOn(a) && a.time == SavedValues::kSaveTime && k + 1 < t.actionCount() && ends(t.actions[size_t(k) + 1].type) && isOn(t.actions[size_t(k) + 1]);
+            const bool time = a.type == kWait && a.number == SavedValues::kSaveMark && a.time == SavedValues::kSaveTime;
             if (mark || time) t.removeAction(k);
         }
         out.triggers.push_back(std::move(t));
@@ -439,11 +487,11 @@ static ClassicTriggers withoutParts(const ClassicTriggers& in, const SavedValues
     return out;
 }
 ClassicTriggers savedCollapse(const ClassicTriggers& in, const SavedValues& v) {
-    return v.made() && savedStarts(in, v) ? withoutParts(in, v, true) : in;
+    return v.made() && savedStarts(in, v) ? withoutParts(in, v) : in;
 }
 
 bool savedExpand(const ClassicTriggers& in, const SavedValues& v, const std::vector<int>& humans, bool always, ClassicTriggers& out, std::string& error) {
-    out = v.made() ? withoutParts(in, v, savedStarts(in, v)) : in;  // (the triggers of another map or of a text can have the parts already)
+    out = v.made() ? withoutParts(in, v) : in;  // (the triggers of another map or of a text can have the parts already)
     if (!v.made() || v.values.empty()) return true;
     bool sets = false, reads = false;
     for (const ClassicTrigger& t : out.triggers) {
@@ -460,7 +508,7 @@ bool savedExpand(const ClassicTriggers& in, const SavedValues& v, const std::vec
             const ClassicAction& a = t.actions[size_t(k)];
             if (sets && isOn(a) && ends(a.type) && !(!rows.empty() && rows.back().type == kWait && isOn(rows.back()) && rows.back().time >= SavedValues::kSaveTime)) {
                 ClassicAction wait = makeClassicAction(kWait);
-                wait.time = SavedValues::kSaveTime, wait.depth = a.depth;
+                wait.time = SavedValues::kSaveTime, wait.number = SavedValues::kSaveMark, wait.depth = a.depth;
                 rows.push_back(wait);
             }
             rows.push_back(a);
@@ -472,8 +520,8 @@ bool savedExpand(const ClassicTriggers& in, const SavedValues& v, const std::vec
             mark.depth = a.depth;
             rows.push_back(mark);
         }
-        const bool blocks = std::any_of(rows.begin(), rows.end(), [](const ClassicAction& a) { return a.type == kClassicBlockType || a.type == kClassicCrigType; });
-        if (rows.size() > size_t(kClassicActions) && !blocks) return error = "Trigger " + std::to_string(n + 1) + " needs more than 64 actions with its saved values", false;
+        const bool more = std::any_of(rows.begin(), rows.end(), [](const ClassicAction& a) { return a.type == kClassicCrigType; });  // (a trigger with a block has 64 rows too: ClassicTrigger::actions)
+        if (rows.size() > size_t(kClassicActions) && !more) return error = "Trigger " + std::to_string(n + 1) + " needs more than 64 actions with its saved values", false;
         if (rows.size() != size_t(t.actionCount())) rows.resize(std::max(rows.size(), size_t(kClassicActions))), t.actions = std::move(rows);
         if (uses && !t.addCondition(deaths(SavedValues::kLoaded, v.unit, kAtLeast, 1)))
             return error = "Trigger " + std::to_string(n + 1) + " can have only 15 conditions with a saved value", false;
@@ -501,6 +549,12 @@ std::vector<int> savedHumans(const Chk& chk) {
     return out;
 }
 
+std::vector<IscriptCount> savedClashes(const std::vector<IscriptCount>& counts, const SavedValues& v) {
+    std::vector<IscriptCount> out;
+    for (const IscriptCount& c : counts)
+        if (v.made() && c.sets && c.player >= 0 && ofValues(c) && (v.byUnit(c.unit) >= 0 || c.unit == v.unit)) out.push_back(c);
+    return out;
+}
 std::vector<SavedClash> savedClashes(const std::vector<ClassicTrigger>& t, const SavedValues& v) {
     std::vector<SavedClash> out;
     if (!v.made()) return out;

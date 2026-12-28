@@ -196,6 +196,10 @@ void modCountsUsed(std::set<int>& units, std::set<std::string>& scripts) {
         std::string error;
         if (files.has(name) && files.read(name, b, own, error)) stardraft::savedUnitsUsed(std::string(b.begin(), b.end()), units);
     }
+    Bytes b;
+    bool own = false;
+    std::string error;
+    if (files.has("scripts\\iscript.txt") && files.read("scripts\\iscript.txt", b, own, error)) stardraft::savedUnitsUsed(stardraft::iscriptCounts(std::string(b.begin(), b.end())), units);
     aiValuesUsed(*mod, units, scripts);
 }
 // The mission's map again after a change of its choices or its settings, or when the map is another one. (For the mod's settings a mission with
@@ -272,6 +276,7 @@ std::vector<std::string> modValuesProblems() {
     if (!mod || v.values.empty()) return out;
     if (!stardraft::mod_plugins::has(*mod, "aise")) out.push_back("Saved values need the aise plugin");
     const stardraft::ModFolderFiles files(shellState().data, mod->folder());
+    for (const std::wstring& t : savedIscriptClashes(mod->folder(), v)) out.push_back(narrow(t) + " (the script sets the death count of a saved value)");
     const bool all = savedModAsks(mod->folder(), v);  // (the mod's settings ask for a value in each mission)
     for (const auto& m : modValuesMissions(files)) {
         Bytes b;

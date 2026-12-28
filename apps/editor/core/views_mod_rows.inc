@@ -144,6 +144,7 @@ bool modRowsUndo(bool redo, size_t steps) {
     }
     modCampaignChanged(s.name);
     if (!ok) shellErrorBox(trMessage(error), tr(L"Could not undo the change"));
+    if (ok) modValuesMapAgain(s.map);  // (a choice that sets a saved value is back)
     return ok;
 }
 

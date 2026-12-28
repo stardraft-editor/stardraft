@@ -45,23 +45,31 @@ std::string savedMissionName(const fs::path& path) {
         if (s == "campaign") name = part;
         else if (!name.empty()) name /= part;
     }
-    return narrow(name.wstring());
+    std::string out = narrow(name.wstring());
+    std::replace(out.begin(), out.end(), '/', '\\');  // (as the lists of the missions have it)
+    return out;
+}
+// A text file of the mod beside the map of a mission: in the folder of a language too, as the pages read it.
+bool savedMissionFile(const fs::path& mod, const std::string& name, std::string& text) {
+    const stardraft::ModFolderFiles files(shellState().data, mod);
+    const std::string place = stardraft::campaignPlace(files, name);
+    Bytes b;
+    bool own = false;
+    std::string error;
+    if (!files.has(place) || !files.read(place, b, own, error)) return false;
+    return text.assign(b.begin(), b.end()), true;
 }
 // A choice of the mission sets a saved value: the map must start their script.
 bool savedChoiceSets(const fs::path& mod, const std::string& map, const stardraft::SavedValues& v) {
     std::string text, error;
     stardraft::MissionChoices c;
-    if (map.empty() || !stardraft::mod_plugins::readText(mod / fs::path(widen(map)).parent_path() / "briefing.ini", text) || !c.read(Bytes(text.begin(), text.end()), error)) return false;
+    if (map.empty() || !savedMissionFile(mod, map.substr(0, map.find_last_of('\\') + 1) + "briefing.ini", text) || !c.read(Bytes(text.begin(), text.end()), error)) return false;
     return std::any_of(c.choices().begin(), c.choices().end(), [&](const auto& x) { return std::any_of(x.effects.begin(), x.effects.end(), [&](const auto& e) { return stardraft::savedValueOf(v, e) >= 0; }); });
 }
 // The settings of mtl ask for a value, in a condition of a unit effect for example: those of the mission, or those of the mod, which count in each one.
 bool savedMissionAsks(const fs::path& mod, const std::string& map, const stardraft::SavedValues& v) {
-    const stardraft::ModFolderFiles files(shellState().data, mod);
-    const std::string name = map.empty() ? "" : stardraft::campaignPlace(files, stardraft::mod_plugins::missionSettingsName(map));
-    Bytes b;
-    bool own = false;
-    std::string error;
-    return !name.empty() && files.has(name) && files.read(name, b, own, error) && !stardraft::savedMtlValues(v, std::string(b.begin(), b.end())).empty();
+    std::string text;
+    return !map.empty() && savedMissionFile(mod, stardraft::mod_plugins::missionSettingsName(map), text) && !stardraft::savedMtlValues(v, text).empty();
 }
 bool savedModAsks(const fs::path& mod, const stardraft::SavedValues& v) {
     const stardraft::ModFolderFiles files(shellState().data, mod);
@@ -113,9 +121,26 @@ std::wstring savedClashText(const std::vector<ClassicTrigger>& t, const stardraf
         s += std::wstring(L"\r\n") + tr(L"Trigger ") + std::to_wstring(c.trigger + 1) + L": " + (c.value < 0 ? tr(L"Saved values") : widen(v.values[size_t(c.value)].name));
     return s;
 }
+// The animation scripts of the mod that set a count of the values: "scripts\\iscript.txt line 12, MarineInit: Easy mode".
+std::vector<std::wstring> savedIscriptClashes(const fs::path& mod, const stardraft::SavedValues& v) {
+    const stardraft::ModFolderFiles files(shellState().data, mod);
+    std::vector<std::wstring> out;
+    Bytes b;
+    bool own = false;
+    std::string error;
+    if (!files.has("scripts\\iscript.txt") || !files.read("scripts\\iscript.txt", b, own, error)) return out;
+    for (const auto& c : stardraft::savedClashes(stardraft::iscriptCounts(std::string(b.begin(), b.end())), v)) {
+        const int k = v.byUnit(c.unit);
+        out.push_back(L"scripts\\iscript.txt" + std::wstring(tr(L" line ")) + std::to_wstring(c.line) + (c.script.empty() ? L"" : L", " + widen(c.script)) + L": " + (k < 0 ? tr(L"Saved values") : widen(v.values[size_t(k)].name)));
+    }
+    return out;
+}
 std::wstring savedMapClashes() {
     const auto* v = mapSavedValues();
-    return v ? savedClashText(savedMapCollapse(shellState().ed->classicTriggers()).triggers, *v) : std::wstring();
+    if (!v) return {};
+    std::wstring s = savedClashText(savedMapCollapse(shellState().ed->classicTriggers()).triggers, *v);
+    for (const std::wstring& t : savedIscriptClashes(tabMod(), *v)) s += L"\r\n" + t;
+    return s;
 }
 // Why the values cannot work in the open map, for Check map (empty: they do, or the next save puts in what they need).
 std::wstring savedMapProblem() {
