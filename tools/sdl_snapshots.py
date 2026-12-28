@@ -644,6 +644,12 @@ CASES += [
                                    "--click", "loceye=selected", "--check", "hiddenlocs"], "map"),
     # OBJ-138: a location's ID, in its row and in Location properties (Enter); the filter finds it.
     ("map-location-ids", ["--mode", "locations", "--drag", "500,300-700,500", "--drag", "800,300-1000,500", "--key", "Enter", "--key", "Esc"], "map"),
+    # OBJ-139: a row's drag gives the location another ID, and Undo takes it back.
+    ("map-location-drag-id", ["--mode", "locations", "--drag", "500,300-700,500", "--drag", "800,300-1000,500", "--drag", "90,528-90,488", "--key", "Ctrl+1", "--key", "Ctrl+Z"], "map"),
+    # In an EUD project the triggers follow, also after Undo and Redo (Ctrl+3: the Triggers workspace), and the map is saved.
+    ("project-location-drag-id", ["--workspace", "triggers", "--trig", "2:0", "--key", "Ctrl+1", "--mode", "locations", "--drag", "500,300-700,500", "--drag", "800,300-1000,500",
+                                  "--drag", "90,528-90,488", "--key", "Ctrl+3", "--key", "Ctrl+1", "--key", "Ctrl+Z", "--key", "Ctrl+3", "--key", "Ctrl+1", "--key", "Ctrl+Y",
+                                  "--key", "Ctrl+3", "{typedlocs}"], "map"),
     # OBJ-112: the same unit's menu, Create location.
     ("map-unit-create-location", ["--mode", "units", "--script", "{script:unitlocation}", "--check", "ui"], "map"),
     ("map-stack-menu", ["--mode", "units", "--script", "{script:stackmenu}"], "map"),
@@ -8058,6 +8064,10 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-notes-image-refused": lambda o: None if "Could not add the image. Use a PNG, JPEG, BMP or GIF file." in o else "it does not say why",
           "map-notes-image": check_notes(None, "Added the line", None, "Moved 1 note", "Undo: Change the map notes"), "map-doodad-place": check_doodad_place,
           "map-doodad-ghost": check_doodad_ghost, "map-doodad-ghost-copies": check_doodad_ghost_copies, "map-undo-hold": check_undo_hold, "map-sprite-place": check_sprite_place,
+          "map-location-drag-id": lambda o: None if 'Moved "Location 2" to ID 1' in o and [(m[1], m[2]) for m in re.finditer(r' location=(\d+):\S+ name="([^"]*)"', o)][-2:] == [
+              ("0", "Location 2"), ("1", "Location 2")] else "the drag did not give Location 2 the ID 1, or Undo did not take it back",
+          "project-location-drag-id": lambda o: None if [m[1] for m in re.finditer(r"^key Ctrl\+3.*\n  state: triggers:.* act\.newvar\(Location,here,(\d+)\)", o, re.M)] == [
+              "2", "1", "2"] else "the project's trigger did not follow the location's ID",
           "map-location-ids": lambda o: None if re.search(r'location=(\d+):.* listrow="(\d+) \u2022 Location \d+"', o) and all(
               int(m[1]) + 1 == int(m[2]) for m in re.finditer(r'location=(\d+):.* listrow="(\d+) \u2022 Location \d+"', o)) and re.search(
               r"location=\d+:.* locid=\d+\b", o) and all(int(m[1]) + 1 == int(m[2]) for m in re.finditer(r"location=(\d+):.* locid=(\d+)\b", o)) else "the row or Location properties does not have the location's ID",
@@ -9634,7 +9644,7 @@ def write_campaign(folder, map_path, missing):
         json.dump(doc, f, indent=2)
 
 
-def write_typed_project(folder, map_path):
+def write_typed_project(folder, map_path, here="spawn"):
     # Typed variables, and a trigger with local variables.
     if os.path.exists(folder):
         return
@@ -9652,7 +9662,7 @@ def write_typed_project(folder, map_path):
     trigger = {"kind": "trigger", "name": "Typed", "conditions": [block("cond.compare", a="waveType", cmp="==", b="37")], "actions": [
         block("act.newvar", type="Number", name="count", value="0"),
         block("act.setvar", var="waveType", mod="SetTo", value="0"),
-        block("act.newvar", type="Location", name="here", value="spawn"),
+        block("act.newvar", type="Location", name="here", value=here),
         block("act.newvar", type="UnitRef", name="target", value=""),
         block("act.setvar", var="count", mod="Add", value="1"),
         block("act.showtext", text="Score: {scores[2]}", where="line1", to="all"),
@@ -9836,7 +9846,7 @@ def main():
         if os.path.exists(png):
             os.replace(png, png + ".old")  # (a PNG from an earlier run does not count; never deleted)
         cmd = [a.exe]
-        given = any("{map}" in x or "{project}" in x or x in ("{watchmap}", "{campaignmap}", "{timers}", "{typed}", "{typededit}", "{defense}", "{ownorder}", "{heroes}") for x in args)  # (the path is in the options)
+        given = any("{map}" in x or "{project}" in x or x in ("{watchmap}", "{campaignmap}", "{timers}", "{typed}", "{typededit}", "{typedlocs}", "{defense}", "{ownorder}", "{heroes}") for x in args)  # (the path is in the options)
         # {newdir}: a new empty folder in --out for each run (a folder is never deleted)
         newdir = tempfile.mkdtemp(prefix=name + "-", dir=a.out) if any("{newdir}" in x for x in args) else ""
         # {kodir}: the same, its name in Korean with spaces (a path that is not ASCII: the save and the open)
@@ -9903,6 +9913,9 @@ def main():
         if any("{typededit}" in x for x in args):
             shutil.rmtree(typededit, ignore_errors=True)
             write_typed_project(typededit, a.map)
+        if any("{typedlocs}" in x for x in args):  # (a trigger that uses location 1)
+            shutil.rmtree(typededit, ignore_errors=True)
+            write_typed_project(typededit, a.map, "1")
         defense = os.path.join(a.out, "defense")
         if any("{defense}" in x for x in args):
             write_once(defense, lambda: write_own_project(defense, a.map))
@@ -10054,7 +10067,7 @@ def main():
         paths = dict(brokenmod=brokenmod, changemod=changemod, wrongmod=wrongmod, valuesmod=valuesmod, missionmod=missionmod, lightmod=lightmod, fitmod=fitmod, screenmod=screenmod, langmod=langmod, aicemod=aicemod, bigaicemod=bigaicemod, setmod=setmod, effectmod=effectmod, bigmod=bigmod, listmod=listmod, agents=agents, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
                      kodir=kodir, wav=wav, shotpcx=shotpcx, musicwav=musicwav, sheetpng=sheetpng, dotpng=dotpng, wirepng=wirepng, photojpg=photojpg, photopng=photopng, komusicwav=komusicwav, kodotpng=kodotpng, release=release, oldsettings=oldsettings, legacyhive=legacyhive, pfdir=pfdir,
                      releaseold=releaseold, htmllong=htmllong, symmetrystartsettings=symmetrystartsettings, nosnapsettings=nosnapsettings, sdsettings=sdsettings, keyssettings=keyssettings, simfieldsettings=simfieldsettings, simgassettings=simgassettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s,
-                     campaign=campaign, campaignmap=os.path.join(campaign, "source", "Mission 1" + (os.path.splitext(a.map or "")[1] or ".scx")), campaignmissing=campaignmissing, timers=os.path.join(timers, "project.stardraft"), typed=os.path.join(typed, "project.stardraft"), typededit=os.path.join(typededit, "project.stardraft"), defense=os.path.join(defense, "project.stardraft"), ownorder=os.path.join(ownorder, "project.stardraft"),
+                     campaign=campaign, campaignmap=os.path.join(campaign, "source", "Mission 1" + (os.path.splitext(a.map or "")[1] or ".scx")), campaignmissing=campaignmissing, timers=os.path.join(timers, "project.stardraft"), typed=os.path.join(typed, "project.stardraft"), typededit=os.path.join(typededit, "project.stardraft"), typedlocs=os.path.join(typededit, "project.stardraft"), defense=os.path.join(defense, "project.stardraft"), ownorder=os.path.join(ownorder, "project.stardraft"),
                      heroes=os.path.join(heroes, "project.stardraft"))
 
         def script(m):  # {script:<name>}: SCRIPTS[name] with the paths, as a file in --out

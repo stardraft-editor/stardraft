@@ -4813,6 +4813,16 @@ Name snapshot…	Назвать снимок…
 Rename snapshot…	Переименовать снимок…
 Remove snapshot name	Удалить название снимка
 Restore this snapshot to edit it	Восстановите этот снимок, чтобы изменить его
+Drag to change the ID	Перетащите, чтобы изменить ID
+Moved "<1>" to ID <2>	Локация "<1>" перемещена на ID <2>
+Check the location numbers in <1>	Проверьте номера локаций в <1>
+To change IDs, sort the list by number and clear the search	Чтобы изменить ID, отсортируйте список по номеру и очистите поиск
+The map is protected: its location IDs cannot change	Карта защищена: ID её локаций изменить нельзя
+The map is shared: its location IDs cannot change	Карта открыта для совместной работы: ID её локаций изменить нельзя
+The triggers cannot be saved now, so the location IDs did not change	Сейчас триггеры нельзя сохранить, поэтому ID локаций не изменены
+Another program changed triggers.json: open the project again first	Другая программа изменила triggers.json: сначала откройте проект снова
+Could not change the location ID: 	Не удалось изменить ID локации: 
+The map's For each blocks need a free switch	Блокам For each карты нужен свободный переключатель
 Map history…	Журнал карты…
 Timeline	Шкала времени
 Map history on: the map file keeps the edits from now on	История карты включена: файл карты хранит правки с этого момента

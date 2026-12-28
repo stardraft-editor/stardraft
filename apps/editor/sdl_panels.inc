@@ -35,8 +35,34 @@ using PalettePanel = PaletteGridView;
 // The Locations list: a click on a row picks it and gives the keyboard to the map (the keys' own list moves keep it).
 std::vector<kit::MenuItem> sdlTrigMenuKit(const MenuModel& items, const std::function<void(int)>& pick);  // (sdl_triggers.inc)
 void sdlTrigPopup(draw::View& from, draw::Point at, const std::vector<kit::MenuItem>& items, const std::wstring& pane);
+void sdlMoveLocation(int from, int to);  // (sdl_history.inc)
 struct LocationListPanel final : kit::ListView {
+    // A drag of a row changes the location's ID: only while the list has all the locations in the order of their IDs.
+    static bool byNumber() {
+        const PaletteSort sort = gSortByMode[int(Mode::Locations)];
+        return sort != PaletteSort::Name && sort != PaletteSort::NameDown && shellFilterText().empty();
+    }
     bool mouse(const draw::MouseEvent& e) override {
+        if (drag_.armed() && e.kind == draw::MouseKind::Move) {
+            pointer_ = e.pt;
+            if (drag_.move(*this, e.pt)) {
+                if (e.pt.y < 0) scrollBy(-rowHeight());
+                else if (e.pt.y > height()) scrollBy(rowHeight());
+                to_ = std::clamp((e.pt.y + scrollTop() + rowHeight() / 2) / rowHeight(), 0, count());
+                invalidate();
+            }
+            return true;
+        }
+        if (drag_.armed() && e.kind == draw::MouseKind::Up) {
+            const int row = drag_.release(*this, e.pt), at = to_ > row ? to_ - 1 : to_;
+            const bool go = row >= 0 && to_ >= 0 && at != row && row < int(gLocItems.size()) && at < int(gLocItems.size());
+            to_ = -1;
+            invalidate();
+            if (go && byNumber()) sdlMoveLocation(gLocItems[size_t(row)], gLocItems[size_t(at)]);
+            else if (go) setMessage(tr(L"To change IDs, sort the list by number and clear the search"));
+            return true;
+        }
+        if (drag_.armed() && e.kind == draw::MouseKind::DoubleClick) drag_.cancel(*this), to_ = -1;
         const bool down = e.kind == draw::MouseKind::Down && e.button == 0;
         const int row = down ? rowAt(e.pt) : -1;
         const int eye = eyeAt(pointer_);
@@ -50,29 +76,44 @@ struct LocationListPanel final : kit::ListView {
         }
         const bool handled = kit::ListView::mouse(e);
         if (row >= 0) shellFocusView();
+        if (row >= 0 && !(e.mods & (draw::kCtrl | draw::kShift | draw::kSuper))) drag_.press(*this, row, e.pt), to_ = -1;
         return handled;
     }
-    std::wstring tip(draw::Point p) override { return eyeAt(p) >= 0 ? L"Show or hide" : L""; }
+    void captureLost() override {
+        kit::ListView::captureLost();
+        if (drag_.armed()) drag_.cancel(*this), to_ = -1, invalidate();
+    }
+    void paint(draw::Canvas& c) override {
+        kit::ListView::paint(c);
+        if (drag_.dragging() && to_ >= 0)
+            kitpaint::drawDropLine(c, 0, width(), std::clamp(to_ * rowHeight() - scrollTop(), scale(1), std::max(scale(1), height() - scale(1))));
+    }
+    std::wstring tip(draw::Point p) override { return eyeAt(p) >= 0 ? L"Show or hide" : gripAt(p) ? L"Drag to change the ID" : L""; }
     using kit::ListView::cursor;  // (the keyboard's row)
-    draw::Cursor cursor(draw::Point p) override { return eyeAt(p) >= 0 ? draw::Cursor::Hand : draw::Cursor::Arrow; }
+    draw::Cursor cursor(draw::Point p) override { return drag_.dragging() || gripAt(p) ? draw::Cursor::SizeNS : eyeAt(p) >= 0 ? draw::Cursor::Hand : draw::Cursor::Arrow; }
+    bool gripAt(draw::Point p) const { return p.x >= 0 && p.x < scale(kGripW) && rowAt(p) >= 0 && byNumber(); }
     // The row whose eye is at `p`, -1: none.
     int eyeAt(draw::Point p) const {
         const int row = rowAt(p);
         return row >= 0 && row < int(gLocItems.size()) && gLocItems[size_t(row)] != kAnywhereLocation && locationEyeRect(rowRect(row)).contains(p) ? row : -1;
     }
-    // A row: the name (dim while it is hidden), and the eye at its right.
+    static constexpr int kGripW = 20;
+    // A row: the grip while the mouse is on it, the name (dim while it is hidden), and the eye at its right.
     void row(draw::Canvas& c, int i, const draw::Rect& r, const kit::RowState& s) const {
         kitpaint::drawListRow(c, r, s.selected, s.hot);
         const int loc = i < int(gLocItems.size()) ? gLocItems[size_t(i)] : -1;
         const bool hidden = gState.ed && loc >= 0 && gState.ed->locationUsed(loc) && locationIsHidden(*gState.ed, loc);
         const int right = drawLocationEye(c, r, loc, s.hot, eyeAt(pointer_) == i);
-        c.text({r.left + scale(8), r.top, right, r.bottom}, label(i), hidden ? kDim : kitpaint::rowText(s.selected),
+        if ((drag_.dragging() ? drag_.item == i : s.hot) && byNumber()) kitpaint::drawGrip(c, r.left + scale(6), (r.top + r.bottom) / 2 - scale(6), drag_.dragging());
+        c.text({r.left + scale(kGripW), r.top, right, r.bottom}, label(i), hidden ? kDim : kitpaint::rowText(s.selected),
                draw::kMiddle | draw::kEllipsis);
         if (s.focused) c.frame(r, kAccent);
     }
 
 private:
     draw::Point pointer_{-1, -1};
+    kitui::ItemDrag drag_;  // (a row's drag: its location)
+    int to_ = -1;           // the row it goes before (the count: after the last one)
 };
 
 

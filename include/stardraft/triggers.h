@@ -502,6 +502,12 @@ struct TriggerUse {
     const TriggerCall* call = nullptr;
 };
 std::vector<TriggerUse> triggerUsesOf(const TriggerSet& set, const TriggerObjectRef& o);
+// Locations got other numbers (`to`: the old one, from 1, and the new one; OBJ-139): each value that has an old number gets
+// the new one: the blocks' values, the variables' and, in epScript code, the numbers that are the location value of a known function
+// (a name in quotes stays right). Returns the values changed.
+int moveTriggerLocations(TriggerSet& set, const std::map<int, int>& to);
+// epScript code that names one of these locations by its number (a script of the user's: StarDraft does not change it).
+bool epScriptHasLocationNumber(const std::string& code, const std::map<int, int>& to);
 
 // A point of the map in pixels as text (Copy position, a pasted point): "x, y". parseMapPoint also reads "x y" and
 // "(x y)" (Cosmonarchy BW). The numbers are 0 to 65535. False: the text is not a point.

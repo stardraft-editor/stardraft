@@ -3035,6 +3035,19 @@ H1: 00
         const auto locUses = triggerUsesOf(set, loc), unitUses = triggerUsesOf(set, unit);
         check(locUses.size() == 2 && unitUses.size() == 2, "the uses of location 3 and unit 7: " + std::to_string(locUses.size()) + ", " + std::to_string(unitUses.size()));
         check(!locUses.empty() && locUses[0].path == std::vector<int>{0, 0} && !locUses[0].call, "the variable is found in Definitions first");
+        {  // Locations 3 and 4 trade numbers (OBJ-139): the values that are locations follow, other numbers stay.
+            TriggerSet moved = set;
+            TriggerCall code = TriggerCall::make(*TriggerDef::find("act.raw"));
+            code.args[0] = "setloc(3, 4, 3);\nconst x = 3;\nMoveUnit(1, 0, P1, 0x04, \"Place 3\"); // setloc(3)";
+            moved.roots[1].children.back().actions.push_back(code);
+            const int n = moveTriggerLocations(moved, {{3, 4}, {4, 3}});
+            const auto& a = moved.roots[1].children.back().actions;
+            check(n == 5, "locations 3 and 4 trade numbers: 5 values follow (" + std::to_string(n) + ")");
+            check(a[1].args == order.args && a[2].args == std::vector<std::string>{"3", "3", "3"}, "a location's value follows; the same number in x and y stays");
+            check(a.back().args[0] == "setloc(4, 4, 3);\nconst x = 3;\nMoveUnit(1, 0, P1, 3, \"Place 3\"); // setloc(3)", "in code only a location's number follows: " + a.back().args[0]);
+            check(moved.roots[0].children[moved.roots[0].children.size() - 2].variable.playerValues[1] == "4", "a per-player location's value follows");
+            check(moveTriggerLocations(moved, {{3, 4}, {4, 3}}) == 5 && moved.roots[1].children.back().actions[0].args == setloc.args, "and back again");
+        }
         // epScript code: the location's name in quotes, or its number where a function takes a location.
         {
             TriggerObjectRef base = loc;  // (location number 3)

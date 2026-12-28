@@ -4,8 +4,33 @@
 
 // The program after the map went to another state (Undo, Redo, a restore from its history); `change` does it. The layers, the
 // selection and the palette follow.
+void saveOpenMap(bool as, std::function<void(bool)> done);  // (sdl_menus.inc)
+// Locations of the open map got other numbers (OBJ-139; `to`: from 1): the hidden ones stay hidden, and an EUD project's triggers follow,
+// with each of their undo steps. The triggers save by themselves and the map does not, so both are saved now: a map that is closed
+// without a save would leave the triggers with other locations.
+void locationNumbersMoved(const std::map<int, int>& to) {
+    if (to.empty() || !gState.ed) return;
+    moveHiddenLocations(*gState.ed, to);
+    const EudProject* pr = activeProject();
+    if (!pr) return;
+    trigLoadSet();
+    if (gTE.set.newerFormat() || gTE.set.loadFailed) return;
+    int changed = 0;
+    for (auto& step : gTrigHist.steps) moveTriggerLocations(step.first, to);
+    changed = moveTriggerLocations(gTE.set, to);
+    gTrigHist.last = gTE.set.text();
+    trigRecheck();
+    trigRefreshTree(gTE.set.at(gTE.sel) ? gTE.sel : std::vector<int>{1});
+    trigPaneRepaint();
+    trigCodeRefresh();
+    if (!changed) return;
+    trigWriteLater();
+    if (!isUnsavedProject(pr)) saveOpenMap(false, {});
+    trigWrite();
+}
 void sdlMapStateChange(const std::function<void()>& change) {
     Editor& ed = *gState.ed;
+    const std::vector<uint8_t> order = ed.locationOrder();
     const std::vector<Doodad> doodads = ed.doodads();
     const std::vector<MapSprite> sprites = ed.sprites();
     const auto pins = ed.mapValue("DoodadPins");  // (a step of the pinned doodads: the palette shows them again)
@@ -17,6 +42,45 @@ void sdlMapStateChange(const std::function<void()>& change) {
     if (ed.mapValue("DoodadPins") != pins) shellPaletteRebuilt(), shellPaletteChanged();
     gState.dirty = true;
     updateTitle();
+    if (ed.locationOrder() != order) locationNumbersMoved(Editor::locationMoves(order, ed.locationOrder()));
+}
+
+// A drag in the Locations list: the location in slot `from` takes the place of the one in slot `to` (OBJ-139).
+void sdlMoveLocation(int from, int to) {
+    bool collabMapShared();  // (sdl_collab.inc)
+    Editor* ed = gState.ed.get();
+    if (!ed || !ed->isOpen() || ed->inStroke()) return;
+    if (timelinePast()) return setMessage(tr(L"Restore this snapshot to edit it"));
+    if (ed->isProtectedMap()) return setMessage(tr(L"The map is protected: its location IDs cannot change"));
+    if (collabMapShared()) return setMessage(tr(L"The map is shared: its location IDs cannot change"));
+    const EudProject* pr = activeProject();
+    if (pr) {
+        trigLoadSet();
+        trigWrite();  // (the edits that wait; it asks when another program changed the file)
+        if (gTE.set.newerFormat() || gTE.set.loadFailed || trigWaiting(pr)) return setMessage(tr(L"The triggers cannot be saved now, so the location IDs did not change"));
+        std::string now;
+        std::error_code ec;
+        const fs::path file = triggersFile(*pr);
+        if (fs::exists(file, ec) && (!readWholeFile(file, now) || now != gTrigFile.text))
+            return setMessage(tr(L"Another program changed triggers.json: open the project again first"));
+    }
+    mapLayersSync();
+    typingFlush();
+    const std::string name = ed->locationName(from);
+    const std::vector<uint8_t> order = ed->locationOrder();
+    std::string error;
+    bool ok = false;
+    sdlMapStateChange([&] { ok = ed->moveLocation(from, to, &error); });
+    if (!ok) return error.empty() ? void() : setMessage(tr(L"Could not change the location ID: ") + trMessage(error));
+    std::string scripts;  // (the user's own files: StarDraft does not change them)
+    if (pr) {
+        const auto moves = Editor::locationMoves(order, ed->locationOrder());
+        for (const std::string& s : pr->scripts())
+            if (std::string code; !EudProject::isGenerated(s) && readWholeFile(pr->scriptFile(s), code) && epScriptHasLocationNumber(code, moves))
+                scripts += (scripts.empty() ? "" : ", ") + s;
+    }
+    setMessage(trMessage("Moved \"" + name + "\" to ID " + std::to_string(to + 1)) +
+               (scripts.empty() ? std::wstring() : L". " + trMessage("Check the location numbers in " + scripts)));
 }
 
 // `steps` steps back (redo: forward) in the workspace that shows, as that many Ctrl+Z (Ctrl+Y) do: the Data workspace's

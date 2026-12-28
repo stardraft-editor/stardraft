@@ -5528,7 +5528,13 @@ const std::map<std::string, std::vector<int>>& locationArguments() {
 // Does epScript code name the location with `number` (1-based) and `name`? By its name in quotes, or by its number as
 // the location value of a function that is known to take one. A name in a comment, in a longer text or as a value that
 // is not a location (Show a message) is no use; in a function that is not known, the name in quotes is one. One pass over the code.
-bool epScriptUsesLocation(const std::string& code, int number, const std::string& name) {
+// `numbers`: every number that is a location value of a known function goes in it (its place, its length and its value), and the
+// result is false.
+struct EpScriptNumber {
+    size_t at = 0, size = 0;
+    long value = 0;
+};
+bool epScriptUsesLocation(const std::string& code, int number, const std::string& name, std::vector<EpScriptNumber>* numbers = nullptr) {
     struct Open {
         const std::vector<int>* places = nullptr;  // of the function that this bracket belongs to (nullptr: not known)
         int arg = 0;                               // the value that the code is in
@@ -5580,7 +5586,8 @@ bool epScriptUsesLocation(const std::string& code, int number, const std::string
                 const bool hex = last.size() > 2 && (last[1] == 'x' || last[1] == 'X');
                 char* end = nullptr;
                 const long v = std::strtol(last.c_str(), &end, hex ? 16 : 10);
-                if (end && !*end && v == number) return true;
+                if (end && !*end && numbers) numbers->push_back({start, i - start, v});
+                else if (end && !*end && v == number) return true;
             }
             before = 'a';
             continue;
@@ -5694,6 +5701,70 @@ std::vector<TriggerUse> triggerUsesOf(const TriggerSet& set, const TriggerObject
         walk(set.roots[r]);
     }
     return out;
+}
+
+bool epScriptHasLocationNumber(const std::string& code, const std::map<int, int>& to) {
+    std::vector<EpScriptNumber> numbers;
+    epScriptUsesLocation(code, -1, {}, &numbers);
+    return std::any_of(numbers.begin(), numbers.end(), [&](const EpScriptNumber& n) { return to.count(int(n.value)) != 0; });
+}
+
+int moveTriggerLocations(TriggerSet& set, const std::map<int, int>& to) {
+    int changed = 0;
+    const auto value = [&](std::string& v) {
+        if (v.empty() || v.size() > 3 || v.find_first_not_of("0123456789") != std::string::npos) return;  // (a variable's name, an expression)
+        const auto it = to.find(std::atoi(v.c_str()));
+        if (it != to.end() && it->first != it->second) v = std::to_string(it->second), ++changed;
+    };
+    const auto code = [&](std::string& text) {
+        std::vector<EpScriptNumber> numbers;
+        epScriptUsesLocation(text, -1, {}, &numbers);
+        for (auto n = numbers.rbegin(); n != numbers.rend(); ++n)
+            if (const auto it = to.find(int(n->value)); it != to.end() && it->first != it->second) text.replace(n->at, n->size, std::to_string(it->second)), ++changed;
+    };
+    auto vars = set.variables();  // (the values' types only: a type never comes from a location's number)
+    std::list<TriggerNode> locals;
+    std::function<void(std::vector<TriggerCall>&)> calls = [&](std::vector<TriggerCall>& list) {
+        std::vector<std::string> mine;  // (the list's local variables)
+        std::function<void(TriggerCall&)> one = [&](TriggerCall& c) {
+            const TriggerDef* d = TriggerDef::find(c.def);
+            if (!d) return;
+            if (const auto* values = c.textValues()) {  // (a text's values from the game)
+                for (const TriggerCall& v : *values) one(const_cast<TriggerCall&>(v));
+            }
+            for (size_t i = 0; i < d->params.size(); ++i) {
+                if (i < c.argBlocks.size() && !c.argBlocks[i].empty()) {
+                    for (TriggerCall& v : c.argBlocks[i]) one(v);
+                    continue;
+                }
+                if (i >= c.args.size()) continue;
+                const std::string type = triggerCallType(*d, c, int(i), vars);
+                const TriggerType* t = triggerType(type);
+                if (type == "Code") code(c.args[i]);
+                else if (t && t->picker == TriggerPicker::Location) value(c.args[i]);
+            }
+        };
+        for (size_t i = 0; i < list.size(); ++i) {
+            TriggerCall& c = list[i];
+            one(c);
+            for (auto& l : c.lists) calls(l);
+            if (c.def == "act.newvar")
+                for (TriggerNode& n : TriggerSet::localsBefore({c}, 1))
+                    if (!vars.count(n.name)) mine.push_back(n.name), locals.push_back(std::move(n)), vars[mine.back()] = &locals.back();
+        }
+        for (const std::string& name : mine) vars.erase(name);
+    };
+    std::function<void(TriggerNode&)> walk = [&](TriggerNode& n) {
+        if (n.kind == TriggerNode::Kind::Trigger) return calls(n.conditions), calls(n.actions);
+        if (n.kind == TriggerNode::Kind::Variable && n.variable.holds == "Location") {
+            if (n.variable.kind == TriggerVariable::Kind::PerPlayer)
+                for (std::string& v : n.variable.playerValues) value(v);
+            else value(n.variable.initial);
+        }
+        for (TriggerNode& c : n.children) walk(c);
+    };
+    for (TriggerNode& r : set.roots) walk(r);
+    return changed;
 }
 
 bool parseMapPoint(const std::string& text, int& x, int& y) {

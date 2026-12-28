@@ -159,7 +159,7 @@ bool Editor::open(const std::filesystem::path& path, std::string& error) {
     path_ = path;
     dyn_ = {}, staleCount_ = 0;
     if (archive && protection.empty()) dynamicOpen(path);  // (the generated triggers go out of the map in memory)
-    undo_.clear();
+    undo_.clear(), locationOrder_.clear();
     redo_.clear();
     clearHistory();
     protected_.clear();  // (the map's data has them: read below)
@@ -225,7 +225,7 @@ bool Editor::openChk(const Chk& chk, std::string& error) {
     asArchive_ = true;
     path_.clear();
     dyn_ = {}, staleCount_ = 0;
-    undo_.clear();
+    undo_.clear(), locationOrder_.clear();
     redo_.clear();
     clearHistory();
     protected_.clear();
@@ -304,7 +304,7 @@ bool Editor::newMap(uint16_t width, uint16_t height, uint16_t era, uint16_t terr
     asArchive_ = true;
     path_.clear();
     dyn_ = {}, staleCount_ = 0;
-    undo_.clear();
+    undo_.clear(), locationOrder_.clear();
     redo_.clear();
     clearHistory();
     protected_.clear();
@@ -391,7 +391,7 @@ bool Editor::newMapFromTiles(uint16_t width, uint16_t height, uint16_t era, cons
 void Editor::finishGenerated(const std::vector<Unit>& units) {
     writeUnits(chk_, units);
     reload();
-    undo_.clear(), redo_.clear();
+    undo_.clear(), redo_.clear(), locationOrder_.clear();
     modified_ = true;
     state_ = nextRevision();
 }
@@ -725,7 +725,7 @@ void Editor::restoreFiles(const std::vector<Snapshot::File>& files) {
 void Editor::pushUndo(const Chk& chk, const std::vector<std::string>& files) {
     recordHistory(chk);  // (the step before this one is whole now)
     undo_.push_back(snapshot(chk, undo_));
-    undo_.back().state = state_;
+    undo_.back().state = state_, undo_.back().locationOrder = locationOrder_;
     undo_.back().protect = protectedSnapshot(undo_.size() > 1 ? &undo_[undo_.size() - 2] : nullptr);
     undo_.back().files = fileStates(files);
     for (const auto& f : undo_.back().files) undo_.back().ownBytes += f.data.size();
@@ -1129,12 +1129,24 @@ std::vector<int> Editor::selectionAfterRestore(const std::vector<Unit>& before) 
     return out;
 }
 
+// The selected locations after a step that gave locations other numbers: the same ones.
+static void followLocations(const std::map<int, int>& moves, int& selected, std::vector<int>& all) {
+    const auto now = [&](int i) {
+        const auto it = moves.find(i + 1);
+        return it == moves.end() ? i : it->second - 1;
+    };
+    selected = now(selected);
+    for (int& i : all) i = now(i);
+}
+
 void Editor::undo(size_t steps) {
     if (undo_.empty() || inStroke_ || !steps) return;  // (a stroke that the mouse still holds: its end comes first)
     const std::vector<Unit> before = units_;
+    const std::vector<uint8_t> order = locationOrder_;
     recordHistory(chk_);
     for (size_t i = 0; i < steps && !undo_.empty(); ++i) undoOne();
     historyMoved();
+    followLocations(locationMoves(order, locationOrder_), selectedLocation_, selectedLocations_);
     reload();
     loadMark_ = nextRevision();
     selection_ = selectionAfterRestore(before);
@@ -1152,13 +1164,13 @@ void Editor::undoWithoutRedo() {
 void Editor::undoOne() {
     lastRedo_.clear();
     redo_.push_back(snapshot(chk_, redo_));
-    redo_.back().state = state_;
+    redo_.back().state = state_, redo_.back().locationOrder = locationOrder_;
     redo_.back().protect = protectedSnapshot(redo_.size() > 1 ? &redo_[redo_.size() - 2] : nullptr);
     redo_.back().files = fileStates(undo_.back().files);
     for (const auto& f : redo_.back().files) redo_.back().ownBytes += f.data.size();
     restoreFiles(undo_.back().files);
     chk_ = restore(undo_.back());
-    state_ = undo_.back().state;
+    state_ = undo_.back().state, locationOrder_ = undo_.back().locationOrder;
     restoreProtectedSnapshot(undo_.back().protect);
     undoBytes_ -= std::min(undoBytes_, undo_.back().ownBytes);
     undo_.pop_back();
@@ -1167,9 +1179,11 @@ void Editor::undoOne() {
 void Editor::redo(size_t steps) {
     if (redo_.empty() || inStroke_ || !steps) return;
     const std::vector<Unit> before = units_;
+    const std::vector<uint8_t> order = locationOrder_;
     recordHistory(chk_);
     for (size_t i = 0; i < steps && !redo_.empty(); ++i) redoOne();
     historyMoved();
+    followLocations(locationMoves(order, locationOrder_), selectedLocation_, selectedLocations_);
     reload();
     loadMark_ = nextRevision();
     selection_ = selectionAfterRestore(before);
@@ -1179,14 +1193,14 @@ void Editor::redo(size_t steps) {
 void Editor::redoOne() {
     lastRedo_.clear();
     undo_.push_back(snapshot(chk_, undo_));
-    undo_.back().state = state_;
+    undo_.back().state = state_, undo_.back().locationOrder = locationOrder_;
     undo_.back().protect = protectedSnapshot(undo_.size() > 1 ? &undo_[undo_.size() - 2] : nullptr);
     undo_.back().files = fileStates(redo_.back().files);
     for (const auto& f : undo_.back().files) undo_.back().ownBytes += f.data.size();
     undoBytes_ += undo_.back().ownBytes;
     restoreFiles(redo_.back().files);
     chk_ = restore(redo_.back());
-    state_ = redo_.back().state;
+    state_ = redo_.back().state, locationOrder_ = redo_.back().locationOrder;
     restoreProtectedSnapshot(redo_.back().protect);
     redo_.pop_back();
 }

@@ -3079,6 +3079,50 @@ int main(int argc, char** argv) {
         ed.undo(), ed.undo();
         CHECK(!ed.locationUsed(inv), "two undo steps remove it");
     }
+    {  // A location goes to another place in the list (OBJ-139): the ones between move up, and the triggers follow.
+        Editor m(data);
+        std::string e;
+        CHECK(m.newMap(64, 64, 0, 1, e), "a new map for the locations' order");
+        std::vector<int> at;
+        for (int k = 0; k < 4; ++k) at.push_back(m.createLocation({32 * k, 0, 32 * k + 32, 32}, false, 3, "Place " + std::to_string(k + 1)));
+        m.deleteLocation(at[1]);  // (a free slot between them: it stays free)
+        ClassicTriggers t = m.classicTriggers();
+        ClassicTrigger c;
+        c.actions[0].type = 44, c.actions[0].unit = 0, c.actions[0].modifier = 1, c.actions[0].location = uint32_t(at[3] + 1);  // Create units
+        c.actions[1].type = 44, c.actions[1].location = 64;                                                                   // (Anywhere)
+        t.triggers.push_back(c);
+        m.setClassicTriggers(t);
+        DynProgram p;
+        DynBlock b;
+        DynCall spawn;
+        spawn.id = "act.spawn";
+        for (const char* v : {"0", "Player1", "1", ""}) spawn.args.push_back({v});
+        spawn.args[3].v = std::to_string(at[0] + 1);
+        b.actions.push_back(spawn);
+        p.blocks.push_back(b);
+        m.setDynamicProgram(p);
+        m.selectLocation(at[3]);
+        const auto dynamicAt = [&] {
+            DynProgram r;
+            return m.dynamicProgram(r, e) ? r.blocks[0].actions[0].args[3].v : e;
+        };
+        const auto classicAt = [&](int k) { return int(m.classicTriggers().triggers.back().actions[size_t(k)].location); };
+        const size_t steps = m.undoSteps();
+        CHECK(m.moveLocation(at[3], at[0], &e) && m.undoSteps() == steps + 1, "the last location goes to the first place, one undo step");
+        CHECK(m.locationName(at[0]) == "Place 4" && m.locationName(at[2]) == "Place 1" && m.locationName(at[3]) == "Place 3" && !m.locationUsed(at[1]),
+              "the ones between go one used slot down; a free slot stays free");
+        CHECK(m.locationRect(at[0]).left == 96 && m.selectedLocation() == at[0], "its edges and the selection go with it");
+        CHECK(classicAt(0) == at[0] + 1 && classicAt(1) == 64, "the classic trigger follows, Anywhere stays");
+        CHECK(dynamicAt() == std::to_string(at[2] + 1), "the dynamic trigger follows");
+        const std::vector<uint8_t> order = m.locationOrder();
+        const auto moves = Editor::locationMoves({}, order);
+        CHECK(moves.size() == 3 && moves.at(at[3] + 1) == at[0] + 1 && moves.at(at[0] + 1) == at[2] + 1, "the order says which number is now which");
+        m.undo();
+        CHECK(m.locationName(at[0]) == "Place 1" && classicAt(0) == at[3] + 1 && dynamicAt() == std::to_string(at[0] + 1) && m.locationOrder().empty() && m.selectedLocation() == at[3], "undo gives all of it back, with the same location selected");
+        m.redo();
+        CHECK(m.locationName(at[0]) == "Place 4" && classicAt(0) == at[0] + 1 && dynamicAt() == std::to_string(at[2] + 1) && m.locationOrder() == order, "and redo again");
+        CHECK(!m.moveLocation(at[0], at[1], &e) && !m.moveLocation(kAnywhereLocation, at[0], &e) && !m.moveLocation(at[0], at[0], &e), "no move to a free slot, of Anywhere, or to its own place");
+    }
 
     // The location edit (name, edges and elevations together): one undo step; wrong edges change nothing; the edges
     // are clamped to the map; the Anywhere location keeps its edges.

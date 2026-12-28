@@ -27,6 +27,7 @@
 // Return.
 
 #include <cstdint>
+#include <map>
 #include <string>
 #include <utility>
 #include <vector>
@@ -200,6 +201,9 @@ struct DynProgram {
 // triggers) is read as triggers with a repeat around their actions. False: not a blocks file (or a newer version):
 // `error` says why, and the caller must not save over it.
 std::string dynamicProgramJson(const DynProgram& p);
+// Locations got other numbers (`to`: the old one, from 1, and the new one; OBJ-139): the values that have an old number get the
+// new one (LangUMS text has the locations' names). Returns the values changed.
+int moveDynamicLocations(DynProgram& p, const std::map<int, int>& to);
 bool parseDynamicProgram(const std::string& json, DynProgram& out, std::string& error);
 
 // Where a block is: the top block, then the part (0 the block, 1 a condition, 2 an action, 3 a list of a repeat, 4 a

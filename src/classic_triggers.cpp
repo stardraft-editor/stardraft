@@ -1433,6 +1433,43 @@ bool classicActionUsesLocation(const ClassicAction& a, int loc, const std::funct
     return (loc >= 0 || a.type == kClassicCrigType) && classicActionUses(a, ClassicKind::Location, uint32_t(loc + 1), crigUses);
 }
 
+int moveClassicLocations(std::vector<ClassicTrigger>& triggers, const std::map<int, int>& to) {
+    int changed = 0;
+    const auto moved = [&](uint32_t v) {
+        const auto it = v <= 255 ? to.find(int(v)) : to.end();
+        return it == to.end() ? v : uint32_t(it->second);
+    };
+    const auto fields = [&](auto& c, const ClassicDef* d, const auto& skip) {
+        if (!d) return;
+        for (const ClassicParam& p : d->params)
+            if (p.kind == ClassicKind::Location && !skip(p.field))
+                if (const uint32_t was = classicValue(c, p.field), now = moved(was); now != was) setClassicValue(c, p.field, now), ++changed;
+    };
+    for (ClassicTrigger& t : triggers) {
+        for (int j = 0; j < t.conditionCount(); ++j)
+            if (ClassicCondition& c = t.conditions[size_t(j)]; c.type != kClassicCrigType) fields(c, classicConditionDef(c.type), [](ClassicField) { return false; });
+        for (int j = 0; j < t.actionCount(); ++j) {
+            ClassicAction& a = t.actions[size_t(j)];
+            if (a.type == kClassicCrigType) continue;  // (a mod's command has the location's name)
+            if (a.type == kClassicBlockType) {  // (a For each block: its values)
+                if (a.batch && classicBatchValueKind(a.batch->kind) == ClassicKind::Location) {
+                    ClassicBatch b = *a.batch;
+                    for (uint32_t& v : b.values)
+                        if (const uint32_t now = moved(v); now != v) v = now, ++changed;
+                    a.batch = std::make_shared<const ClassicBatch>(std::move(b));
+                }
+                continue;
+            }
+            fields(a, classicActionDef(a.type), [&](ClassicField f) {
+                for (int k = 0; k < kClassicVarFields; ++k)
+                    if (classicVarField(k) == f && a.var[size_t(k)]) return true;
+                return false;
+            });
+        }
+    }
+    return changed;
+}
+
 std::vector<ClassicUse> classicUsesOfLocation(const std::vector<ClassicTrigger>& triggers, int loc,
                                               const std::function<bool(const std::string&)>& crigUses) {
     return loc < 0 ? std::vector<ClassicUse>{} : classicUsesOf(triggers, ClassicKind::Location, uint32_t(loc + 1), crigUses);

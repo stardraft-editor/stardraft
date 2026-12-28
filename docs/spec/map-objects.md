@@ -211,6 +211,15 @@ except that layers are flattened into the sections.
   and elevations are one undo step.
 - OBJ-138: A location's ID is its slot from 1, as triggers and scripts give it. The lists of the locations show it before the
   name (`5 • Bridge`), and their filter finds it. Location properties and the Properties panel show it too.
+- OBJ-139: A drag of a row in the Locations list (the grip at its left) changes the location's ID: it takes the slot of the row
+  where it goes, and the ones between them each go one used slot the other way. The slots in use stay the same, and Anywhere
+  stays 64. Everything that has the number follows in the same undo step: classic triggers, dynamic triggers, and hidden locations. In an
+  EUD project triggers.json follows too, with each step of its undo history, and numbers in epScript blocks where a known
+  function takes a location. The triggers save by themselves, so the map is saved with them, also after Undo. The user's
+  own scripts do not change: the status bar names the ones that use one of the numbers. A number that a trigger computes (a loop from
+  one ID to another) cannot be found. The drag needs the list in the order of the numbers, with no search. A
+  shared map, a protected map and triggers that cannot be saved refuse it. The map's history keeps the order, so a restore
+  gives the triggers the numbers of then (`Editor::moveLocation`, `Editor::locationOrder`).
 - OBJ-66: The six elevations are checks. A checked elevation is in the location. In the file, a set bit excludes the
   elevation; bits 6 to 15 stay as they are.
 - OBJ-67: A click picks the smallest location that holds the point (never Anywhere). Ctrl or Shift on a location toggles

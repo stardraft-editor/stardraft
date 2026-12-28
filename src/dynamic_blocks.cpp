@@ -690,6 +690,39 @@ bool blocksOf(const Json& j, std::vector<DynBlock>& out, std::string& error, int
 
 }  // namespace
 
+int moveDynamicLocations(DynProgram& p, const std::map<int, int>& to) {
+    int changed = 0;
+    const auto value = [&](std::string& v) {
+        if (v.empty() || v.size() > 3 || v.find_first_not_of("0123456789") != std::string::npos) return;
+        if (const auto it = to.find(std::atoi(v.c_str())); it != to.end() && it->first != it->second) v = std::to_string(it->second), ++changed;
+    };
+    const auto lists = [&](std::vector<DynList>& all) {
+        for (DynList& l : all)
+            if (l.type == DynType::Location)
+                for (std::string& v : l.items) value(v);
+    };
+    std::function<void(DynCall&)> call = [&](DynCall& c) {
+        if (c.id == kDynCallId) {  // (a function of the map: its parameters say what the values are)
+            for (const DynBlock& b : p.blocks)
+                if (b.kind == DynBlock::Kind::Function && b.name == c.name)
+                    for (size_t i = 0; i < c.args.size() && i < b.params.size(); ++i)
+                        if (b.params[i].type == DynType::Location && !b.params[i].variable && !c.args[i].var) value(c.args[i].v);
+        } else if (const DynDef* d = dynamicDef(c.id)) {
+            for (size_t i = 0; i < c.args.size() && i < d->params.size(); ++i)
+                if (d->params[i].type == DynType::Location && !c.args[i].var) value(c.args[i].v);
+        }
+        lists(c.lists);
+        for (DynCall& a : c.actions) call(a);
+        for (DynCall& a : c.alt) call(a);
+    };
+    for (DynBlock& b : p.blocks) {
+        lists(b.each.lists);
+        for (DynCall& c : b.conditions) call(c);
+        for (DynCall& c : b.actions) call(c);
+    }
+    return changed;
+}
+
 std::string dynamicProgramJson(const DynProgram& p) {
     std::string o = "{\n  \"version\": " + std::to_string(kFileVersion) + ",\n  \"blocks\": [";
     for (size_t i = 0; i < p.blocks.size(); ++i) {

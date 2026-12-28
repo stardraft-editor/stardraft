@@ -4813,6 +4813,16 @@ Name snapshot…	Nombrar instantánea…
 Rename snapshot…	Cambiar nombre de la instantánea…
 Remove snapshot name	Quitar nombre de la instantánea
 Restore this snapshot to edit it	Restaure esta instantánea para editarla
+Drag to change the ID	Arrastre para cambiar el ID
+Moved "<1>" to ID <2>	Se movió "<1>" al ID <2>
+Check the location numbers in <1>	Compruebe los números de ubicación en <1>
+To change IDs, sort the list by number and clear the search	Para cambiar los ID, ordene la lista por número y borre la búsqueda
+The map is protected: its location IDs cannot change	El mapa está protegido: los ID de sus ubicaciones no pueden cambiar
+The map is shared: its location IDs cannot change	El mapa está compartido: los ID de sus ubicaciones no pueden cambiar
+The triggers cannot be saved now, so the location IDs did not change	Los disparadores no se pueden guardar ahora, así que los ID de las ubicaciones no cambiaron
+Another program changed triggers.json: open the project again first	Otro programa cambió triggers.json: primero abra de nuevo el proyecto
+Could not change the location ID: 	No se pudo cambiar el ID de la ubicación: 
+The map's For each blocks need a free switch	Los bloques For each del mapa necesitan un interruptor libre
 Map history…	Historial del mapa…
 Timeline	Línea de tiempo
 Map history on: the map file keeps the edits from now on	Historial del mapa activado: el archivo del mapa guarda las ediciones desde ahora

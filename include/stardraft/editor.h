@@ -870,6 +870,14 @@ public:
     };
     bool editLocation(int i, const LocationEdit& edit, std::string* error = nullptr);
     void deleteLocation(int i);
+    // The used location in slot `from` goes to the slot of the used location `to` (OBJ-139). The ones between them each go one used
+    // slot the other way, so the same slots are in use (never Anywhere's). The map's classic and dynamic triggers follow, in
+    // the same undo step. False: nothing changed (`error` says why when the triggers cannot follow).
+    bool moveLocation(int from, int to, std::string* error = nullptr);
+    // Which location is in each slot since the map opened: the slot it had then (empty: no location moved). An undo gives the
+    // order of its step. locationMoves: the numbers (from 1) that changed from one order to another.
+    const std::vector<uint8_t>& locationOrder() const { return locationOrder_; }
+    static std::map<int, int> locationMoves(const std::vector<uint8_t>& from, const std::vector<uint8_t>& to);
     // The selected location (-1: none): its edges resize, its properties open. selectLocation: it alone.
     int selectedLocation() const { return selectedLocation_; }
     void selectLocation(int i) { selectedLocation_ = i, selectedLocations_.assign(i >= 0 ? 1 : 0, i); }
@@ -1550,6 +1558,9 @@ private:
     std::vector<int> selection_;
     int selectedLocation_ = -1;
     std::vector<int> selectedLocations_;  // (selectedLocations)
+    std::vector<uint8_t> locationOrder_;  // (locationOrder)
+    // The triggers of `chk` with the locations' new numbers; `program`: the dynamic triggers' blocks (when they change).
+    bool moveLocationsInTriggers(Chk& chk, const std::map<int, int>& to, std::optional<Bytes>& program, std::string& error) const;
     std::vector<Unit> clipboard_;
     // Undo history: snapshots that share every section unchanged since the previous snapshot, so a
     // step costs only what it changed. Kept up to kUndoSteps steps or kUndoBytes of section data.
@@ -1570,6 +1581,7 @@ private:
         std::shared_ptr<const std::vector<uint8_t>> protect;  // the protected tiles (protected_; null: none)
         size_t ownBytes = 0;  // section and file data this snapshot added (not shared with the one before)
         uint64_t state = 0;   // the map's state (state_) that the snapshot holds
+        std::vector<uint8_t> locationOrder;  // (locationOrder_)
     };
     static Snapshot snapshot(const Chk& chk, const std::deque<Snapshot>& stack);
     static Chk restore(const Snapshot& s);
@@ -1683,6 +1695,7 @@ private:
     std::vector<MapSprite> sprites_;
     StringTable strings_;
     std::vector<int> selection_, selectedLocations_;
+    std::vector<uint8_t> locationOrder_;
     int selectedLocation_ = -1;
     std::vector<uint8_t> protected_;
     size_t protectedCount_ = 0;

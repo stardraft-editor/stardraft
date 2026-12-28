@@ -4813,6 +4813,16 @@ Name snapshot…	Schnappschuss benennen…
 Rename snapshot…	Schnappschuss umbenennen…
 Remove snapshot name	Namen des Schnappschusses entfernen
 Restore this snapshot to edit it	Stellen Sie diesen Schnappschuss wieder her, um ihn zu bearbeiten
+Drag to change the ID	Ziehen Sie, um die ID zu ändern
+Moved "<1>" to ID <2>	"<1>" auf ID <2> verschoben
+Check the location numbers in <1>	Prüfen Sie die Ortsnummern in <1>
+To change IDs, sort the list by number and clear the search	Um IDs zu ändern, sortieren Sie die Liste nach Nummer und leeren Sie die Suche
+The map is protected: its location IDs cannot change	Die Karte ist geschützt: Die IDs ihrer Orte können nicht geändert werden
+The map is shared: its location IDs cannot change	Die Karte ist geteilt: Die IDs ihrer Orte können nicht geändert werden
+The triggers cannot be saved now, so the location IDs did not change	Die Auslöser können jetzt nicht gespeichert werden, daher sind die Orts-IDs unverändert
+Another program changed triggers.json: open the project again first	Ein anderes Programm hat triggers.json geändert: Öffnen Sie zuerst das Projekt erneut
+Could not change the location ID: 	Die Orts-ID konnte nicht geändert werden: 
+The map's For each blocks need a free switch	Die For-each-Blöcke der Karte brauchen einen freien Schalter
 Map history…	Kartenverlauf…
 Timeline	Zeitleiste
 Map history on: the map file keeps the edits from now on	Kartenverlauf an: Die Kartendatei behält ab jetzt die Änderungen

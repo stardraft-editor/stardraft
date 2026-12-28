@@ -95,6 +95,19 @@ int drawLocationEye(draw::Canvas& c, const draw::Rect& row, int loc, bool hot, b
     kitpaint::drawIconFace(c, eye, hidden ? UiIcon::ShowOff : UiIcon::Show, kitpaint::Tone::Quiet, false, over);
     return eye.left - scale(4);
 }
+// Locations got other numbers (`to`: from 1): the hidden ones and the shown ones stay the same locations.
+void moveHiddenLocations(Editor& ed, const std::map<int, int>& to) {
+    hiddenLocations(ed);
+    for (std::set<int>* set : {&gHiddenLocs.hidden, &gHiddenLocs.shown}) {
+        std::set<int> now;
+        for (const int i : *set) {
+            const auto it = to.find(i + 1);
+            now.insert(it == to.end() ? i : it->second - 1);
+        }
+        *set = std::move(now);
+    }
+    keepHiddenLocations(ed);
+}
 // A click on the eye: the location, or all the selected ones when it is one of them.
 void locationEyeClick(int loc) {
     Editor* ed = appState().ed.get();

@@ -22,6 +22,7 @@ constexpr std::array<SectionName, 10> kCovered{SectionName("DIM "), SectionName(
 constexpr const char* kCoversPart = "map:covers";        // the names of the sections that the state covers
 constexpr const char* kProtectedPart = "map:protected";  // a byte for each tile (Editor::protectedTiles; none: no part)
 constexpr const char* kNamesPart = "map:names";          // the locations' names: u16 the location, u16 the length, the text
+constexpr const char* kOrderPart = "map:locations";      // Editor::locationOrder (none: no location moved)
 constexpr const char* kLayerFiles[] = {kLayersFile, kLayersBaseFile};
 
 bool coveredBy(const Bytes& covers, SectionName n) {
@@ -96,6 +97,7 @@ HistoryState Editor::historyState(const Chk& chk) const {
             names.insert(names.end(), text.begin(), text.begin() + long(n));
         }
     if (!names.empty()) s.parts.push_back({kNamesPart, std::move(names)});
+    if (!locationOrder_.empty()) s.parts.push_back({kOrderPart, locationOrder_});
     for (const char* name : kLayerFiles)
         if (const ArchiveFile* f = archiveFile(name)) s.parts.push_back({std::string("file:") + name, f->data});
     return s;
@@ -209,6 +211,7 @@ void Editor::openHistory(const Bytes& data) {
     mapSeed_ = history_->mapSeed, seedDraws_ = editDraws_ = historyDraws_ = history_->seedDraws;
     if (!mapSeed_) mapSeed_ = history_->tip().hash64() | 1;
     finishFiles();  // (the layers are a part of it)
+    if (const Bytes* order = history_->tip().find(kOrderPart); order && locationOrder_.empty()) locationOrder_ = *order;
     HistoryEntry e;
     e.kind = HistoryEntry::Kind::Outside, e.name = "Changed in another program";
     addHistory(std::move(e), chk_);
@@ -306,6 +309,7 @@ void Editor::swapLook(HistoryLook& l) {
     swap(terrain_, l.terrain_), swap(units_, l.units_), swap(locations_, l.locations_), swap(doodads_, l.doodads_);
     swap(sprites_, l.sprites_), swap(strings_, l.strings_);
     swap(selection_, l.selection_), swap(selectedLocations_, l.selectedLocations_), swap(selectedLocation_, l.selectedLocation_);
+    swap(locationOrder_, l.locationOrder_);
     swap(protected_, l.protected_), swap(protectedCount_, l.protectedCount_), swap(protectedRevision_, l.protectedRevision_);
     swap(revision_, l.revision_), swap(terrainRevision_, l.terrainRevision_), swap(loadMark_, l.loadMark_), swap(state_, l.state_);
     swap(colorRowsRevision_, l.colorRowsRevision_), swap(isomOk_, l.isomOk_);
@@ -350,6 +354,8 @@ bool HistoryLook::set(const Editor& ed, const HistoryState& s, bool edit, std::s
             locations_[i].nameString = uint16_t(strings_.size() + 1);
             strings_.set(locations_[i].nameString, text);
         }
+    const Bytes* order = s.find(kOrderPart);
+    locationOrder_ = order ? *order : std::vector<uint8_t>{};
     const Bytes* mask = s.find(kProtectedPart);
     std::vector<uint8_t> cells = mask && mask->size() == size_t(w) * h ? *mask : std::vector<uint8_t>{};
     if (fresh || cells != protected_) {
@@ -376,7 +382,18 @@ bool Editor::restoreHistory(size_t n, std::string& error) {
     Chk made;
     if (!history_->stateAt(n, s, error)) return false;
     if (!historyChk(s, made)) return error = "The history is damaged at entry " + std::to_string(n), false;
-    pushUndo(chk_, {kLayersFile, kLayersBaseFile});
+    // The locations that moved since then: the triggers are not in the history, so they get the numbers of then.
+    const Bytes* order = s.find(kOrderPart);
+    const std::vector<uint8_t> then = order ? *order : std::vector<uint8_t>{};
+    std::optional<Bytes> program;
+    if (const auto moves = locationMoves(locationOrder_, then); !moves.empty() && !moveLocationsInTriggers(made, moves, program, error)) return false;
+    std::vector<std::string> files{kLayersFile, kLayersBaseFile};
+    if (program) files.push_back(kDynamicBlocksFile);
+    pushUndo(chk_, files);
+    locationOrder_ = then;
+    if (program)
+        for (ArchiveFile& f : files_)
+            if (f.name == kDynamicBlocksFile) f.data = std::move(*program);
     const std::vector<Unit> before = units_;
     chk_ = std::move(made);
     for (const char* name : kLayerFiles) {

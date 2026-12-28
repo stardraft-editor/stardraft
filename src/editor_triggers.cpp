@@ -1491,6 +1491,83 @@ void Editor::deleteLocation(int i) {
     commit(false);
 }
 
+std::map<int, int> Editor::locationMoves(const std::vector<uint8_t>& from, const std::vector<uint8_t>& to) {
+    std::map<int, int> out;
+    const size_t n = std::max(from.size(), to.size());
+    std::vector<int> now(n, -1);  // (the location that had slot k at the open: its slot in `to`)
+    for (size_t i = 0; i < n; ++i)
+        if (const size_t was = i < to.size() ? to[i] : i; was < n) now[was] = int(i);
+    for (size_t i = 0; i < n; ++i)
+        if (const size_t was = i < from.size() ? from[i] : i; was < n && now[was] >= 0 && now[was] != int(i)) out[int(i) + 1] = now[was] + 1;
+    return out;
+}
+
+bool Editor::moveLocationsInTriggers(Chk& chk, const std::map<int, int>& to, std::optional<Bytes>& program, std::string& error) const {
+    DynProgram p;
+    if (!dynamicProgram(p, error)) return false;  // (blocks that do not read: they would keep the old numbers)
+    if (moveDynamicLocations(p, to)) {
+        const std::string json = dynamicProgramJson(p);
+        program = Bytes(json.begin(), json.end());
+    }
+    ClassicTriggers t = readClassicTriggers(chk);
+    StringTable strings = StringTable::read(chk);
+    ClassicTriggers rows = classicCollapseBatches(t, strings);
+    const bool blocks = std::any_of(rows.triggers.begin(), rows.triggers.end(), [](const ClassicTrigger& r) {
+        return std::any_of(r.actions.begin(), r.actions.end(), [](const ClassicAction& a) { return a.type == kClassicBlockType; });
+    });
+    if (!blocks) {
+        if (moveClassicLocations(t.triggers, to)) writeClassicTriggers(chk, t);
+        return true;
+    }
+    // (For each blocks: the marks of a block hold its values too, so the map's triggers are made from the rows again)
+    if (!classicCanExpand(rows)) return error = "The map's For each blocks need a free switch", false;
+    if (moveClassicLocations(rows.triggers, to)) {
+        writeClassicTriggers(chk, classicExpandBatches(rows, strings));
+        strings.write(chk);
+    }
+    return true;
+}
+
+bool Editor::moveLocation(int from, int to, std::string* error) {
+    if (!open_ || inStroke_ || from == to || !locationUsed(from) || !locationUsed(to)) return false;
+    std::vector<int> used;
+    for (int i = 0; i < int(locations_.size()); ++i)
+        if (locationUsed(i)) used.push_back(i);  // (not Anywhere)
+    std::vector<uint8_t> order = locationOrder_;
+    for (size_t i = order.size(); i < locations_.size(); ++i) order.push_back(uint8_t(i));
+    const std::vector<uint8_t> was = order;
+    size_t at = size_t(std::find(used.begin(), used.end(), from) - used.begin());
+    const size_t end = size_t(std::find(used.begin(), used.end(), to) - used.begin());
+    for (; at != end; at = at < end ? at + 1 : at - 1) std::swap(order[size_t(used[at])], order[size_t(used[at < end ? at + 1 : at - 1])]);
+    const std::map<int, int> moves = locationMoves(was, order);
+    Chk made = chk_;
+    std::optional<Bytes> program;
+    std::string why;
+    if (!moveLocationsInTriggers(made, moves, program, why)) {
+        if (error) *error = why;
+        return false;
+    }
+    std::vector<Location> locations = locations_;
+    for (const auto& [a, b] : moves) locations[size_t(b - 1)] = locations_[size_t(a - 1)];
+    writeLocations(made, locations);
+    const auto moved = [&](int i) {
+        const auto it = moves.find(i + 1);
+        return it == moves.end() ? i : it->second - 1;
+    };
+    pushUndo(chk_, program ? std::vector<std::string>{kDynamicBlocksFile} : std::vector<std::string>{});
+    chk_ = std::move(made);
+    if (program) {
+        const auto it = std::find_if(files_.begin(), files_.end(), [](const ArchiveFile& f) { return f.name == kDynamicBlocksFile; });
+        if (it != files_.end()) it->data = std::move(*program);
+    }
+    locationOrder_ = std::move(order);
+    if (selectedLocation_ >= 0) selectedLocation_ = moved(selectedLocation_);
+    for (int& i : selectedLocations_) i = moved(i);
+    reload();
+    commit(false);
+    return true;
+}
+
 std::vector<int> Editor::selectedLocations() const {
     std::vector<int> out;
     if (!locationUsed(selectedLocation_)) return out;

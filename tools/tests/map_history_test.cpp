@@ -618,6 +618,31 @@ int main(int argc, char** argv) {
         check(ed.modified() && ed.save(file, err) && !readMapFile(file, b, err, kHistoryFile), "off: the next save has no history");
     }
 
+    // A location that moved to another number: the triggers are not in the history, so they get the numbers of the entry.
+    {
+        Editor ed(data);
+        ed.newMap(64, 64, 0, 1, err);
+        const int a = ed.createLocation({0, 0, 64, 64}, false, 3, "A"), b = ed.createLocation({64, 0, 128, 64}, false, 3, "B");
+        ClassicTriggers t = ed.classicTriggers();
+        ClassicTrigger c;
+        c.actions[0].type = 44, c.actions[0].location = uint32_t(b + 1);  // (Create units at B)
+        t.triggers.push_back(c);
+        ed.setClassicTriggers(t);
+        ed.setKeepHistory(true);
+        const auto used = [](const Editor& e) { return e.locationName(int(e.classicTriggers().triggers.back().actions[0].location) - 1); };
+        const bool went = ed.moveLocation(b, a, &err);
+        check(went && used(ed) == "B" && ed.locationName(a) == "B" && ed.history()->size() == 1, "a location's move is an entry: " + ed.history()->entry(1).name);
+        check(ed.restoreHistory(0, err) && ed.locationName(a) == "A" && used(ed) == "B", "back: the trigger still uses B " + err);
+        check(ed.restoreHistory(1, err) && ed.locationName(a) == "B" && used(ed) == "B", "forward: the trigger still uses B " + err);
+        ed.undo();
+        check(ed.locationName(a) == "A" && used(ed) == "B", "undo of a restore: the trigger still uses B");
+        ed.redo();
+        const fs::path file = dir / "moved.scx";
+        check(ed.save(file, err), "saved " + err);
+        Editor o(data);
+        check(o.open(file, err) && o.locationName(a) == "B" && o.restoreHistory(0, err) && o.locationName(a) == "A" && used(o) == "B", "also after the map opened again " + err);
+    }
+
     // The layers are in it.
     {
         Editor ed(data);

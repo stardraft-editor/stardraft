@@ -15,6 +15,7 @@
 #include <array>
 #include <cstdint>
 #include <functional>
+#include <map>
 #include <memory>
 #include <optional>
 #include <set>
@@ -327,6 +328,9 @@ std::vector<ClassicUse> classicUsesOf(const std::vector<ClassicTrigger>& trigger
                                       const std::function<bool(const std::string&)>& crigUses = {});
 bool classicConditionUsesLocation(const ClassicCondition& c, int loc, const std::function<bool(const std::string&)>& crigUses = {});
 bool classicActionUsesLocation(const ClassicAction& a, int loc, const std::function<bool(const std::string&)>& crigUses = {});
+// Locations got other numbers (`to`: the old one, from 1, and the new one; OBJ-139): the values that have an old number get the
+// new one. Returns the values changed.
+int moveClassicLocations(std::vector<ClassicTrigger>& triggers, const std::map<int, int>& to);
 std::vector<ClassicUse> classicUsesOfLocation(const std::vector<ClassicTrigger>& triggers, int loc,
                                               const std::function<bool(const std::string&)>& crigUses = {});
 
