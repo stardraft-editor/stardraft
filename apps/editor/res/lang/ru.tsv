@@ -11118,3 +11118,28 @@ if_uninit is for spritelocal variables	if_uninit — для переменных
 put ( ) around one of <1> and <2>	поставьте ( ) вокруг одного из <1> и <2>
 there is no such value	такого значения нет
 use letters, digits and _	используйте буквы, цифры и _
+Add difficulty choices	Добавить варианты сложности
+Briefing room	Комната брифинга
+Computer players	Компьютерные игроки
+Could not rename the mission	Не удалось переименовать миссию
+Game settings	Настройки игры
+Menus, briefing rooms, game panels	Меню, комнаты брифинга, панели игры
+Mission list	Список миссий
+Mission names in the menu	Названия миссий в меню
+Missions, maps, briefings, choices	Миссии, карты, брифинги, варианты
+New mission	Новая миссия
+Open mod folder	Открыть папку мода
+Pictures, sounds, videos, music	Изображения, звуки, видео, музыка
+Play map	Играть на карте
+Renamed the mission	Миссия переименована
+Replace maps	Заменить карты
+Replace maps…	Заменить карты…
+Replace these maps?	Заменить эти карты?
+Replaced maps: 	Заменено карт: 
+Select maps for 	Выбрать карты для 
+Start the game with this map, without its intro and choices	Запустить игру с этой картой, без вступления и вариантов
+The game has no names for so many missions	В игре нет названий для такого числа миссий
+The game menu with this campaign	Меню игры с этой кампанией
+Units, weapons, upgrades, graphics, texts	Юниты, оружие, улучшения, графика, тексты
+Upgrade levels, auras, game settings	Уровни улучшений, ауры, настройки игры
+Use your own maps for the missions of this campaign	Использовать свои карты для миссий этой кампании

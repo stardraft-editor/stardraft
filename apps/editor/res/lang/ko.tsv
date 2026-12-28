@@ -11118,3 +11118,28 @@ if_uninit is for spritelocal variables	if_uninit은 spritelocal 변수에 씁니
 put ( ) around one of <1> and <2>	<1>, <2> 중 하나를 ( )로 묶으세요
 there is no such value	그런 값이 없습니다
 use letters, digits and _	영문자, 숫자, _를 사용하세요
+Add difficulty choices	난이도 선택지 추가
+Briefing room	브리핑 룸
+Computer players	컴퓨터 플레이어
+Could not rename the mission	임무 이름을 바꿀 수 없습니다
+Game settings	게임 설정
+Menus, briefing rooms, game panels	메뉴, 브리핑 룸, 게임 패널
+Mission list	임무 목록
+Mission names in the menu	메뉴의 임무 이름
+Missions, maps, briefings, choices	임무, 맵, 브리핑, 선택지
+New mission	새 임무
+Open mod folder	모드 폴더 열기
+Pictures, sounds, videos, music	그림, 소리, 동영상, 음악
+Play map	맵 플레이
+Renamed the mission	임무 이름을 바꿨습니다
+Replace maps	맵 바꾸기
+Replace maps…	맵 바꾸기…
+Replace these maps?	이 맵을 바꿀까요?
+Replaced maps: 	바꾼 맵: 
+Select maps for 	맵을 선택할 대상: 
+Start the game with this map, without its intro and choices	인트로와 선택지 없이 이 맵으로 게임 시작
+The game has no names for so many missions	게임에는 이렇게 많은 임무의 이름이 없습니다
+The game menu with this campaign	이 캠페인이 있는 게임 메뉴
+Units, weapons, upgrades, graphics, texts	유닛, 무기, 업그레이드, 그래픽, 텍스트
+Upgrade levels, auras, game settings	업그레이드 레벨, 오라, 게임 설정
+Use your own maps for the missions of this campaign	이 캠페인의 임무에 내 맵 사용

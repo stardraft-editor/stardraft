@@ -11118,3 +11118,28 @@ if_uninit is for spritelocal variables	if_uninit ist für spritelocal-Variablen
 put ( ) around one of <1> and <2>	setzen Sie ( ) um eines von <1> und <2>
 there is no such value	diesen Wert gibt es nicht
 use letters, digits and _	verwenden Sie Buchstaben, Ziffern und _
+Add difficulty choices	Auswahl für Schwierigkeitsgrade hinzufügen
+Briefing room	Besprechungsraum
+Computer players	Computerspieler
+Could not rename the mission	Die Mission konnte nicht umbenannt werden
+Game settings	Spieleinstellungen
+Menus, briefing rooms, game panels	Menüs, Besprechungsräume, Spielbereiche
+Mission list	Missionsliste
+Mission names in the menu	Missionsnamen im Menü
+Missions, maps, briefings, choices	Missionen, Karten, Einsatzbesprechungen, Auswahl
+New mission	Neue Mission
+Open mod folder	Mod-Ordner öffnen
+Pictures, sounds, videos, music	Bilder, Sounds, Videos, Musik
+Play map	Karte spielen
+Renamed the mission	Mission umbenannt
+Replace maps	Karten ersetzen
+Replace maps…	Karten ersetzen…
+Replace these maps?	Diese Karten ersetzen?
+Replaced maps: 	Ersetzte Karten: 
+Select maps for 	Karten auswählen für 
+Start the game with this map, without its intro and choices	Das Spiel mit dieser Karte starten, ohne Intro und Auswahl
+The game has no names for so many missions	Das Spiel hat keine Namen für so viele Missionen
+The game menu with this campaign	Das Spielmenü mit dieser Kampagne
+Units, weapons, upgrades, graphics, texts	Einheiten, Waffen, Verbesserungen, Grafiken, Texte
+Upgrade levels, auras, game settings	Verbesserungsstufen, Auren, Spieleinstellungen
+Use your own maps for the missions of this campaign	Eigene Karten für die Missionen dieser Kampagne verwenden

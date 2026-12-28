@@ -11118,3 +11118,28 @@ if_uninit is for spritelocal variables	if_uninit 用于 spritelocal 变量
 put ( ) around one of <1> and <2>	请用 ( ) 括住 <1> 和 <2> 中的一个
 there is no such value	没有此值
 use letters, digits and _	请使用字母、数字和 _
+Add difficulty choices	添加难度选项
+Briefing room	简报室
+Computer players	电脑玩家
+Could not rename the mission	无法重命名任务
+Game settings	游戏设置
+Menus, briefing rooms, game panels	菜单、简报室、游戏面板
+Mission list	任务列表
+Mission names in the menu	菜单中的任务名称
+Missions, maps, briefings, choices	任务、地图、简报、选项
+New mission	新任务
+Open mod folder	打开模组文件夹
+Pictures, sounds, videos, music	图片、声音、视频、音乐
+Play map	游玩地图
+Renamed the mission	已重命名任务
+Replace maps	替换地图
+Replace maps…	替换地图…
+Replace these maps?	替换这些地图？
+Replaced maps: 	已替换地图：
+Select maps for 	选择地图，用于：
+Start the game with this map, without its intro and choices	使用此地图启动游戏，跳过开场和选项
+The game has no names for so many missions	游戏没有足够的名称用于这么多任务
+The game menu with this campaign	包含此战役的游戏菜单
+Units, weapons, upgrades, graphics, texts	单位、武器、升级、图形、文本
+Upgrade levels, auras, game settings	升级等级、光环、游戏设置
+Use your own maps for the missions of this campaign	将您自己的地图用于此战役的任务
