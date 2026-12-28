@@ -458,15 +458,15 @@ int HtmlView::layout(int w) {
 }
 
 // A scroll view tries the width without its bar, then with it, at each event and paint: a width that was laid out
-// before takes its height at once (the page is laid out at the paint, at the width it keeps).
+// before takes its height at once (the page is laid out at the paint, at the width it keeps). Also the width laid out
+// last: the view can come back to it with the height of the other one, which cuts off the end of the page.
 void HtmlView::resized() {
-    if (width() == laidOutWidth_) return;
     if (const auto it = heights_.find(width()); impl_->doc && it != heights_.end()) {
         height_ = it->second;
         if (height() != height_) setSize(width(), height_);
         return;
     }
-    layout(width());
+    if (width() != laidOutWidth_) layout(width());
 }
 
 void HtmlView::paint(draw::Canvas& c) {

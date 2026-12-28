@@ -2145,6 +2145,8 @@ CASES += [
     # table, code, an image and links, laid out in a scroll view (the laid-out height, the image, each link's box).
     ("html-view", ["--dialog", "html:{htmlpage}", "--size", "640x520"], ""),
     ("html-view-light", ["--dialog", "html:{htmlpage}", "--size", "640x520", "--theme", "light"], ""),
+    # A long page ({htmllong}) that has more lines at the width with the scroll bar than without it: it scrolls to its end.
+    ("html-view-long", ["--dialog", "html:{htmllong}", "--size", "640x520"], ""),
     # The release notes window (core/views_changelog.inc) for the newest release ({release}: RELEASE_JSON, with its
     # notes as GitHub's body_html; no network): the notes, Install or Download where this build can, Open on GitHub.
     # -offline: no answer and no kept copy (GitHub cannot be reached): a line and Open on GitHub. The top bar's Update
@@ -6187,6 +6189,14 @@ def check_html_view(output):
     return None
 
 
+def check_html_long(output):
+    """None when the last line of the long page (a link) is in the page's height, so that the scroll view gets to it."""
+    page, links = html_lines(output, "html")
+    if not page or not links:
+        return "no line of the laid-out page, or no link"
+    return None if links[-1][1][3] <= page[1] else f"the last line ends at {links[-1][1][3]} px, but the page is {page[1]} px high"
+
+
 def check_changelog(output):
     """None when the release notes window shows RELEASE_JSON's release with its notes (two links, one to the release
     before), Open on GitHub and Close (Install or Download first where this build can)."""
@@ -8257,7 +8267,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-dialog-resize": check_resize_dialog, "map-dialog-resize-drag": check_resize_drag, "map-dialog-resize-keys": check_resize_keys,
           "map-resize-apply": check_resize_apply, "map-resize-undo": check_resize_undo,
           "data-map-undo": check_data_map_undo, "data-map-undo-history": check_data_map_history, "data-value-insert": check_value_insert, "update-release-older": check_release_older,
-          "update-release-token": check_release_token, "html-view": check_html_view, "html-view-light": check_html_view,
+          "update-release-token": check_release_token, "html-view": check_html_view, "html-view-light": check_html_view, "html-view-long": check_html_long,
           "changelog": check_changelog, "changelog-light": check_changelog, "changelog-offline": check_changelog_offline,
           "update-topbar": check_update_topbar, "changelog-links": check_changelog_links,
           "newpage-noback": expect_ui(2, [
@@ -9869,6 +9879,10 @@ def main():
         heroes = os.path.join(a.out, "heroes")
         if any("{heroes}" in x for x in args):
             write_once(heroes, lambda: write_hero_project(heroes, a.map))
+        htmllong = os.path.join(a.out, "html-view-long.html")
+        if any("{htmllong}" in x for x in args):  # (items of every length: some wrap at one of the two widths only)
+            items = "".join(f"<li>{'word ' * 8}{'i' * n}{' word' * 6}</li>\n" for n in range(1, 90))
+            write_once(htmllong, write_text(htmllong, f'<html><body><ul>{items}<li><a href="https://example.com/last">The last line</a></li></ul></body></html>'))
         htmlpage = os.path.join(a.out, "html-view-page.html")
         if any("{htmlpage}" in x for x in args):
             write_once(htmlpage, lambda: write_html_page(htmlpage))
@@ -10005,7 +10019,7 @@ def main():
                 f.write("[timers]\r\nstim = 5\r\n".encode("utf-16"))
         paths = dict(brokenmod=brokenmod, changemod=changemod, wrongmod=wrongmod, valuesmod=valuesmod, missionmod=missionmod, lightmod=lightmod, fitmod=fitmod, screenmod=screenmod, langmod=langmod, aicemod=aicemod, bigaicemod=bigaicemod, setmod=setmod, effectmod=effectmod, bigmod=bigmod, listmod=listmod, agents=agents, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
                      kodir=kodir, wav=wav, shotpcx=shotpcx, musicwav=musicwav, sheetpng=sheetpng, dotpng=dotpng, wirepng=wirepng, photojpg=photojpg, photopng=photopng, komusicwav=komusicwav, kodotpng=kodotpng, release=release, oldsettings=oldsettings, legacyhive=legacyhive, pfdir=pfdir,
-                     releaseold=releaseold, symmetrystartsettings=symmetrystartsettings, nosnapsettings=nosnapsettings, sdsettings=sdsettings, keyssettings=keyssettings, simfieldsettings=simfieldsettings, simgassettings=simgassettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s,
+                     releaseold=releaseold, htmllong=htmllong, symmetrystartsettings=symmetrystartsettings, nosnapsettings=nosnapsettings, sdsettings=sdsettings, keyssettings=keyssettings, simfieldsettings=simfieldsettings, simgassettings=simgassettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s,
                      campaign=campaign, campaignmap=os.path.join(campaign, "source", "Mission 1" + (os.path.splitext(a.map or "")[1] or ".scx")), campaignmissing=campaignmissing, timers=os.path.join(timers, "project.stardraft"), typed=os.path.join(typed, "project.stardraft"), defense=os.path.join(defense, "project.stardraft"), ownorder=os.path.join(ownorder, "project.stardraft"),
                      heroes=os.path.join(heroes, "project.stardraft"))
 
