@@ -267,6 +267,8 @@ public:
         bar_.setPos(scroll_);
         invalidate();
     }
+    std::shared_ptr<bool> alive_ = std::make_shared<bool>(true);  // (a timer that comes after the view)
+    bool looks_ = false;  // lookLater's timer runs
     static int barW() { return scale(stardraft::kit::kScrollBarW); }
     // The row at a point of the view (-1: none).
     int rowAt(draw::Point p) const {
@@ -277,10 +279,22 @@ public:
         return -1;
     }
 
+    // While the list shows, it looks for other files in the folder: each paint starts the next look (its timer paints again).
+    static constexpr int kLookMs = 1500;
+    void lookLater() {
+        if (looks_ || !host()) return;
+        looks_ = true;
+        host()->timer(kLookMs, [this, alive = std::weak_ptr<bool>(alive_)] {
+            if (alive.expired()) return;
+            looks_ = false;
+            if (shown()) stampsLook();
+        });
+    }
     void paint(draw::Canvas& c) override {
         const TilesScope scope = here();
         if (viewShown_ != viewGrid() * 3 + viewSize()) viewShown_ = viewGrid() * 3 + viewSize(), stale_ = true;
         const auto& list = stampsList();
+        lookLater();
         if (listShown_ != &list || builtFor_ != gStamps.era || listSize_ != list.size() || stale_) {
             listShown_ = &list, builtFor_ = gStamps.era, listSize_ = list.size(), stale_ = false;
             layout();

@@ -257,6 +257,8 @@ Users (STRATEGY.md, "Users"):
   the right click's menu) shows or hides the names in every Custom list, in the settings; a hidden name is the picture's
   tooltip. A grid of the normal size has no names. The quick picker (Q) lists the
   custom terrain by name.
+- TER-130: While the Custom list shows, it looks at its folder every 1.5 s: files and folders that another program added,
+  changed or took away show in it (`terrainStampsMark`, `stampsLook`).
 
 ### Mirrored terrain version
 

@@ -262,4 +262,24 @@ std::vector<TerrainStamp> terrainStamps(const fs::path& folder, uint16_t era) {
     return out;
 }
 
+std::string terrainStampsMark(const fs::path& folder, uint16_t era) {
+    std::vector<std::string> parts;
+    std::error_code ec;
+    const fs::path dir = folder / tilesetName(era);
+    if (folder.empty() || !fs::is_directory(dir, ec)) return {};
+    for (fs::recursive_directory_iterator it(dir, fs::directory_options::skip_permission_denied, ec), end; !ec && it != end; it.increment(ec)) {
+        std::error_code e;
+        std::string part = text::ofPath(it->path());
+        if (it->is_directory(e)) part += "/";
+        else if (const fs::path ext = it->path().extension(); ext == ".scterrain" || ext == ".sdstamp")
+            part += "|" + std::to_string(it->file_size(e)) + "|" + std::to_string(static_cast<long long>(it->last_write_time(e).time_since_epoch().count()));
+        else continue;
+        parts.push_back(std::move(part));
+    }
+    std::sort(parts.begin(), parts.end());
+    std::string mark;
+    for (const std::string& part : parts) mark += part + "\n";
+    return mark;
+}
+
 }  // namespace stardraft

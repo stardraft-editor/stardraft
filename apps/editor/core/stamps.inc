@@ -10,13 +10,14 @@
 // in the list; GitHub #252): <folder>/<tileset>/<folders>/<name>.scterrain. A name is the same custom terrain in any
 // folder: each name is there once for a tileset.
 
-// The custom terrain of the open map's tileset, read from the folder when the tileset or the folder changes, or after
-// a change (stampsChanged).
+// The custom terrain of the open map's tileset, read from the folder when the tileset or the folder changes, after
+// a change (stampsChanged), or when its files are other ones (stampsLook).
 struct StampsCache {
     std::vector<TerrainStamp> list;  // by name
     std::vector<std::string> folders;  // its folders (also the empty ones), by name: TerrainStamp::folder's
     int era = -1;
     fs::path folder;
+    std::string mark;  // terrainStampsMark when they were read
     bool stale = true;
     bool mod = false;  // with a mod's brushes (a Cosmonarchy map)
 };
@@ -83,6 +84,7 @@ const std::vector<TerrainStamp>& stampsList() {
     const fs::path folder = shellStampsFolder();
     const bool mod = modTab();
     if (gStamps.stale || gStamps.era != era || gStamps.folder != folder || gStamps.mod != mod) {
+        gStamps.mark = terrainStampsMark(folder, uint16_t(era));  // (first: a file that changes while they are read is found later)
         gStamps.list = terrainStamps(folder, uint16_t(era));
         gStamps.folders = terrainStampFolders(folder, uint16_t(era));
         if (mod) {  // a Cosmonarchy map: the mod's brushes after the user's own, in a folder of their own (core/cmbw.inc)
@@ -106,6 +108,12 @@ void stampsChanged() {
     gStamps.stale = true;
     stampsPanelsRepaint();
     appState().dirty = true;
+}
+
+// Files that another program put in the folder, changed or took away (a Custom list that shows looks at times: TER-130).
+void stampsLook() {
+    if (gStamps.stale || gStamps.era < 0 || gStamps.folder.empty()) return;
+    if (terrainStampsMark(gStamps.folder, uint16_t(gStamps.era)) != gStamps.mark) stampsChanged();
 }
 
 // The custom terrain becomes the Brush's stamp: its tiles as they are, null tiles too (space: a blend with Space

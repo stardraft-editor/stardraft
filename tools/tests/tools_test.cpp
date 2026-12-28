@@ -70,6 +70,27 @@ int main(int argc, char** argv) {
         check(parseTerrainStamp(terrainStampText(t), back, err) && back.name == "}{", "custom terrain text: a name of only braces reads back");
     }
 
+    {  // The Custom list finds files that another program put in the folder (TER-130).
+        const fs::path folder = fs::temp_directory_path() / ("stardraft-stamps-mark-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+        TerrainStamp t;
+        t.name = "One", t.era = 1, t.width = 1, t.height = 1, t.tiles = {5}, t.mask = {1};
+        const std::string none = terrainStampsMark(folder, 1);
+        const bool wrote = writeTerrainStamp(folder, t, err);
+        const std::string one = terrainStampsMark(folder, 1);
+        check(wrote && none.empty() && one != none && terrainStampsMark(folder, 1) == one, "custom terrain folder: a new file changes its mark, a look does not");
+        const fs::path file = t.file;
+        t.width = 2, t.tiles = {5, 6}, t.mask = {1, 1};
+        const bool again = writeTerrainStamp(folder, t, err);
+        const std::string changed = terrainStampsMark(folder, 1);
+        check(again && changed != one, "custom terrain folder: a changed file changes its mark");
+        std::error_code ec;
+        fs::create_directories(terrainStampFolderPath(folder, 1, "Bridges"), ec);
+        const std::string sub = terrainStampsMark(folder, 1);
+        check(!ec && sub != changed, "custom terrain folder: a new folder changes its mark");
+        check(fs::remove(file, ec) && terrainStampsMark(folder, 1) != sub, "custom terrain folder: a file that is gone changes its mark");
+        fs::remove_all(folder, ec);
+    }
+
     // copyTerrain with a selection of any form: only the corners whose tiles are all in it.
     {
         Editor ed(data);

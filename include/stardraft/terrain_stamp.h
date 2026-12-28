@@ -71,6 +71,9 @@ bool writeTerrainStamp(const std::filesystem::path& folder, TerrainStamp& s, std
 // Every stamp of tileset `era` in `folder` and its folders (each with its TerrainStamp::folder; files that cannot be read
 // are left out).
 std::vector<TerrainStamp> terrainStamps(const std::filesystem::path& folder, uint16_t era);
+// What tells whether the files or the folders that terrainStamps and terrainStampFolders read are other ones now: their
+// paths, sizes and times. Reads no file.
+std::string terrainStampsMark(const std::filesystem::path& folder, uint16_t era);
 // Two names that are the same stamp (the same file name: case does not count).
 bool terrainStampSameName(const std::string& a, const std::string& b);
 
