@@ -295,6 +295,8 @@ bool listFilterKeeps(const std::wstring& label, std::wstring filter) {
     return low.find(filter) != std::wstring::npos || squash(low).find(squash(filter)) != std::wstring::npos;
 }
 void sortLocationItems(const AppState& app, std::vector<int>& all);  // (palette_view.inc: Locations' Sort)
+// A location in a list: its ID (from 1, as triggers and scripts give it) before its name (OBJ-138).
+std::wstring locationListLabel(const Editor& ed, int i) { return std::to_wstring(i + 1) + L" \x2022 " + widen(ed.locationName(i)); }
 void locationListRows(const AppState& app, std::vector<int>& items, std::vector<std::wstring>& rows) {
     items.clear(), rows.clear();
     if (!app.ed || !app.ed->isOpen()) return;
@@ -304,7 +306,7 @@ void locationListRows(const AppState& app, std::vector<int>& items, std::vector<
         if (app.ed->locationUsed(i)) all.push_back(i);
     sortLocationItems(app, all);
     for (int i : all)
-        if (std::wstring label = widen(app.ed->locationName(i)); listFilterKeeps(label, filter)) items.push_back(i), rows.push_back(label);
+        if (std::wstring label = locationListLabel(*app.ed, i); listFilterKeeps(label, filter)) items.push_back(i), rows.push_back(label);
 }
 
 // Compact tag from units.dat's StarEdit group flags: race (T/Z/P, N neutral, I independent) and
@@ -344,7 +346,7 @@ std::wstring itemLabel(const AppState& app, int v) {
                std::to_wstring(d->width) + L"x" + std::to_wstring(d->height) + L")";
     }
     case Mode::Locations:
-        return widen(ed.locationName(v));
+        return locationListLabel(ed, v);
     case Mode::Sprites: break;
     case Mode::Layers: break;
     case Mode::Notes: break;

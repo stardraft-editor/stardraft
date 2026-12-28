@@ -209,6 +209,8 @@ except that layers are flattened into the sections.
   location inverted on that axis (the Type list sets it too). An edge below 0 is refused. Without typed edges (an edit
   by a rectangle), right must be more than left and bottom more than top, and edges are clamped to the map. Name, edges
   and elevations are one undo step.
+- OBJ-138: A location's ID is its slot from 1, as triggers and scripts give it. The lists of the locations show it before the
+  name (`5 • Bridge`), and their filter finds it. Location properties and the Properties panel show it too.
 - OBJ-66: The six elevations are checks. A checked elevation is in the location. In the file, a set bit excludes the
   elevation; bits 6 to 15 stay as they are.
 - OBJ-67: A click picks the smallest location that holds the point (never Anywhere). Ctrl or Shift on a location toggles

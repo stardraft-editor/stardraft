@@ -482,7 +482,7 @@ void rebuildOtherRows(Mode m) {
             for (int i = 0; i < gState.ed->locationCount(); ++i)
                 if (gState.ed->locationUsed(i)) all.push_back(i);
             sortLocationItems(gState, all);
-            for (int i : all) rows.push_back({i, widen(gState.ed->locationName(i))});
+            for (int i : all) rows.push_back({i, locationListLabel(*gState.ed, i)});
         }
         list.setRows(std::move(rows), m, 0);
         return;

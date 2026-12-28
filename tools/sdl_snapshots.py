@@ -642,6 +642,8 @@ CASES += [
                                 "--click", "loceye=1", "--check", "hiddenlocs"], "map"),
     ("map-location-eye-selected", ["--mode", "locations", "--drag", "500,300-700,500", "--drag", "800,300-1000,500", "--click", "550,480:Shift",
                                    "--click", "loceye=selected", "--check", "hiddenlocs"], "map"),
+    # OBJ-138: a location's ID, in its row and in Location properties (Enter); the filter finds it.
+    ("map-location-ids", ["--mode", "locations", "--drag", "500,300-700,500", "--drag", "800,300-1000,500", "--key", "Enter", "--key", "Esc"], "map"),
     # OBJ-112: the same unit's menu, Create location.
     ("map-unit-create-location", ["--mode", "units", "--script", "{script:unitlocation}", "--check", "ui"], "map"),
     ("map-stack-menu", ["--mode", "units", "--script", "{script:stackmenu}"], "map"),
@@ -8054,6 +8056,9 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-notes-image-refused": lambda o: None if "Could not add the image. Use a PNG, JPEG, BMP or GIF file." in o else "it does not say why",
           "map-notes-image": check_notes(None, "Added the line", None, "Moved 1 note", "Undo: Change the map notes"), "map-doodad-place": check_doodad_place,
           "map-doodad-ghost": check_doodad_ghost, "map-doodad-ghost-copies": check_doodad_ghost_copies, "map-undo-hold": check_undo_hold, "map-sprite-place": check_sprite_place,
+          "map-location-ids": lambda o: None if re.search(r'location=(\d+):.* listrow="(\d+) \u2022 Location \d+"', o) and all(
+              int(m[1]) + 1 == int(m[2]) for m in re.finditer(r'location=(\d+):.* listrow="(\d+) \u2022 Location \d+"', o)) and re.search(
+              r"location=1:.* locid=2\b", o) else "the row or Location properties does not have the location's ID",
           "map-location-make": check_location_make, "map-terrain-brush": check_terrain_brush,
           "map-terrain-rect-paint": check_rect_paint, "map-terrain-paste": check_terrain_paste,
           "map-terrain-rect-scroll": check_rect_scroll, "map-terrain-brush-over-tiles": check_brush_over_tiles,

@@ -32,6 +32,8 @@ list is shorter than those documents, they give the details; where they do not a
   or the level inside a page tab. Two levels never look the same.
 - UX-93: Everything that reads as "when this, do that" is a list of blocks with the look and the actions of a trigger
   (PATTERNS.md, "Lists of blocks").
+- UX-94: Where triggers, scripts or data can name a thing by its ID, the ID shows with the name: before it in a list
+  (`5 • Bridge`), and in its properties.
 
 ## Where a feature goes
 

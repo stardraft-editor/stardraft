@@ -210,7 +210,9 @@ std::string shotMapState() {
         return t.empty() ? std::string("-") : t;
     };
     s += " locsel=" + ints(ed.selectedLocations()) + " listsel=" + ints(shellListSelection());
-    if (gLocPropsShown) s += " locprops=" + quoted(narrow(gLocPropsShown->typeText())) + " locedges=" + narrow(gLocPropsShown->edgesText());
+    if (const auto& rows = shellListSelection(); !rows.empty() && app.mode == Mode::Locations && rows[0] >= 0 && rows[0] < int(gListRows.size()))
+        s += " listrow=" + quoted(narrow(gListRows[size_t(rows[0])]));  // (the first selected row's text)
+    if (gLocPropsShown) s += " locprops=" + quoted(narrow(gLocPropsShown->typeText())) + " locedges=" + narrow(gLocPropsShown->edgesText()) + " locid=" + narrow(gLocPropsShown->idText());
     float wx = 0, wy = 0;
     toWorld(app.mouseX, app.mouseY, wx, wy);
     // The units under the mouse (a stack: the status bar's count), and the places in it of the selected units (1: the top).

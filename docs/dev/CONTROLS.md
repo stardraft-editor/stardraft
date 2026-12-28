@@ -326,7 +326,7 @@ type" selects in the whole map, in place of the selection, and the status bar sa
 (`Editor::selectUnitsOfType`, `doodadsOfType`, `spritesOfType`).
 
 *Location properties* (a double-click on a location in Locations mode, Enter with one selected, a double-click on its
-row in the list, or Properties… in its menu) is a native dialog as Unit properties is: Name; Left, Top, Right and
+row in the list, or Properties… in its menu) is a native dialog as Unit properties is: Name; ID (dim, from 1); Left, Top, Right and
 Bottom in pixels (monospace, right-aligned, two columns); Size (dim: pixels and tiles); the heading "Elevations in the
 location" with a hairline, then the six elevations as check boxes (checked: in the location); OK (Primary) and
 Cancel at the bottom right. While right is not more than left, or bottom not more than top, a red line at the left

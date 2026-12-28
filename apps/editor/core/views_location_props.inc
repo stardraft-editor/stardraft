@@ -68,7 +68,7 @@ inline void locPropsApply(Editor& ed, int loc, const Editor::LocationEdit& e) {
     else if (!err.empty()) setMessage(tr(L"Could not change the location: ") + trMessage(err));
 }
 
-// The layout is the old window's, in pixels at 100 %, from the window's client area (the content view starts 16 px in
+// The layout is the old window's with a row for the ID, in pixels at 100 %, from the window's client area (the content view starts 16 px in
 // from the left and at the top edge, so its y is the window's). Rows of kFieldH (24 px) at kFormRowH (32 px); a label
 // column of 64 px, an edge box 104 px, the second edge column 192 px to the right of the first.
 namespace locPropsLayout {
@@ -76,23 +76,25 @@ constexpr int kPad = 16;                                   // ui::kDialogPad
 constexpr int kRowH = 24, kPitch = 32;                     // ui::kFieldH, ui::kFormRowH
 constexpr int kLabelW = 64, kBoxW = 104, kColW = kLabelW + kBoxW + 24;
 constexpr int kContentW = kColW + kLabelW + kBoxW;         // 360: the window is 392 px wide inside
-constexpr int kEdgesY = kPad + kPitch;                     // 48
-constexpr int kSizeY = kEdgesY + 2 * kPitch;               // 112
-constexpr int kTypeY = kSizeY + kPitch;                    // 144: the type line (Normal, or which inversion)
-constexpr int kHeadingY = kTypeY + kPitch + 8;             // 184: the elevations' heading, a line under it at 208
-constexpr int kElevY = kHeadingY + 24 + 8;                 // 216: the elevations' check boxes, 3 to a row
+constexpr int kIdY = kPad + kPitch;                        // 48
+constexpr int kEdgesY = kIdY + kPitch;                     // 80
+constexpr int kSizeY = kEdgesY + 2 * kPitch;               // 144
+constexpr int kTypeY = kSizeY + kPitch;                    // 176: the type line (Normal, or which inversion)
+constexpr int kHeadingY = kTypeY + kPitch + 8;             // 216: the elevations' heading, a line under it at 240
+constexpr int kElevY = kHeadingY + 24 + 8;                 // 248: the elevations' check boxes, 3 to a row
 constexpr int kElevStepX = kContentW / 3, kElevW = kElevStepX - 8;
-constexpr int kButtonsY = kElevY + 2 * kPitch + 16;        // 296: Apply and Cancel (ui::kButtonH, 28 px)
+constexpr int kButtonsY = kElevY + 2 * kPitch + 16;        // 328: Apply and Cancel (ui::kButtonH, 28 px)
 constexpr int kButtonH = 28;
-constexpr int kWindowH = kButtonsY + kButtonH + kPad;      // 340
+constexpr int kWindowH = kButtonsY + kButtonH + kPad;      // 372
 constexpr int kErrorW = kContentW - 2 * 88 - 8 - 8;        // the error line: up to Apply (two buttons of ui::kButtonMinW)
 }  // namespace locPropsLayout
 
 class LocationPropsView final : public draw::View {
 public:
+    // `number`: the location's ID as triggers and scripts give it (from 1).
     // `edges`: the location's edges as it has them (Editor::locationEdges). The Anywhere location keeps its edges (its
     // Type list is off).
-    LocationPropsView(const std::wstring& name, const Rect& edges, uint16_t excluded, bool anywhere, bool focusName)
+    LocationPropsView(const std::wstring& name, int number, const Rect& edges, uint16_t excluded, bool anywhere, bool focusName)
         : start_(edges), focusName_(focusName) {
         using stardraft::kit::LabelTone;
         auto label = [&](stardraft::kit::Label& l, const wchar_t* t) {
@@ -103,6 +105,10 @@ public:
         name_.setText(name);
         name_.setMaxLength(200);
         add(name_, {0, 0, 0, 0});
+        label(labels_[7], L"ID");
+        id_.setText(std::to_wstring(number));
+        id_.setTone(LabelTone::Dim);
+        add(id_, {0, 0, 0, 0});
         const int vals[4] = {edges.left, edges.top, edges.right, edges.bottom};
         for (int k = 0; k < 4; ++k) {
             label(labels_[1 + k], kEdgeNames[k]);
@@ -166,6 +172,7 @@ public:
     stardraft::kit::CheckBox& elevationBox(int k) { return elev_[k]; }
     stardraft::kit::Dropdown& typeList() { return type_; }
     std::wstring edgesText() const { return edge_[0].text() + L"," + edge_[1].text() + L"," + edge_[2].text() + L"," + edge_[3].text(); }
+    std::wstring idText() const { return id_.text(); }
     std::wstring typeText() const {
         const int t = type_.value();
         return t >= 0 && t < int(type_.items().size()) ? type_.items()[size_t(t)].label : L"";
@@ -184,6 +191,7 @@ public:
         };
         if (in(type_)) return typeText();
         if (in(labels_[0]) || in(name_)) return labels_[0].text();
+        if (in(labels_[7]) || in(id_)) return labels_[7].text();
         for (int k = 0; k < 4; ++k)
             if (in(labels_[1 + k]) || in(edge_[k])) return labels_[1 + k].text();
         if (in(labels_[5]) || in(size_)) return labels_[5].text();
@@ -210,6 +218,8 @@ public:
         auto put = [](draw::View& v, int x, int y, int w, int h) { v.setFrame({scale(x), scale(y), scale(x + w), scale(y + h)}); };
         put(labels_[0], 0, kPad, kLabelW - 8, kRowH);
         put(name_, kLabelW, kPad, kContentW - kLabelW, kRowH);
+        put(labels_[7], 0, kIdY, kLabelW - 8, kRowH);
+        put(id_, kLabelW, kIdY, kContentW - kLabelW, kRowH);
         for (int k = 0; k < 4; ++k) {
             const int x = (k % 2) * kColW, y = kEdgesY + (k / 2) * kPitch;
             put(labels_[1 + k], x, y, kLabelW - 8, kRowH);
@@ -256,7 +266,7 @@ private:
     }
 
     stardraft::kit::Dialog* dlg_ = nullptr;
-    stardraft::kit::Label labels_[7], size_, error_;
+    stardraft::kit::Label labels_[8], size_, id_, error_;
     stardraft::kit::TextField name_, edge_[4];
     stardraft::kit::Dropdown type_;
     stardraft::kit::CheckBox elev_[6];
@@ -288,7 +298,7 @@ inline draw::Point locPropsDialogSetup(stardraft::kit::Dialog& dlg, LocationProp
 inline LocationPropsView* gLocPropsShown = nullptr;  // the dialog while it is open (a snapshot's state line says its type line)
 inline int runLocationPropsDialog(draw::View& from, Editor& ed, int loc, bool focusName, LocationPropsView*& shown) {
     using namespace locPropsLayout;
-    LocationPropsView view(widen(ed.locationName(loc)), ed.locationEdges(loc), ed.locationElevation(loc), loc == kAnywhereLocation, focusName);
+    LocationPropsView view(widen(ed.locationName(loc)), loc + 1, ed.locationEdges(loc), ed.locationElevation(loc), loc == kAnywhereLocation, focusName);
     stardraft::kit::Dialog dlg;
     const draw::Point size = locPropsDialogSetup(dlg, view);
     shown = gLocPropsShown = &view;

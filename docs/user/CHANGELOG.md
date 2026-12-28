@@ -8,6 +8,7 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 
 - Notes: add images, and set how much of the map shows through them.
 - Notes list: each line, shape, text and image has its own row. Select, reorder, hide, lock or rename it there.
+- Locations: the list and Location properties show the ID of each location, as triggers and scripts use it. The search in the list finds the ID too.
 
 ### EUD projects
 
