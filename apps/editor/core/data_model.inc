@@ -116,6 +116,24 @@ int interfaceTab() { return datTabCount() + 5; }  // (a mod's only: the cursors 
 int colorsTab() { return datTabCount() + 6; }   // (a mod's only: the player colors)
 int dataTabCount() { return datTabCount() + (dataState().mod ? 7 : 2); }
 bool extraTab(int tab) { return tab >= datTabCount(); }
+// The tabs from left to right, in groups. A mod's are by purpose (SCR-381): the rules, the look, the sounds and texts, the game's own parts.
+std::vector<std::vector<int>> dataTabGroups() {
+    std::vector<std::vector<int>> out(1);
+    if (!dataState().mod) {
+        for (int i = 0; i < dataTabCount(); ++i) out[0].push_back(i);
+        return out;
+    }
+    static const std::vector<std::vector<const char*>> names = {{"units", "weapons", "upgrades", "techdata", "orders", "buttons"},
+                                                                {"images", "sprites", "flingy", "iscript", "icons", "wireframes", "portdata"},
+                                                                {"sfxdata", "strings"},
+                                                                {"interface", "colors"}};
+    out.clear();
+    for (const auto& group : names) {
+        out.emplace_back();
+        for (const char* n : group) out.back().push_back(datTabOf(n));
+    }
+    return out;
+}
 
 fs::path extrasFile(const EudProject& pr, int k) {
     static const char* names[] = {"strings.json", "buttons.json", "requirements.json", "unit_display.json"};
@@ -314,6 +332,8 @@ bool datReserved(const std::string& dat, int e) {
     const auto [first, count] = t ? t->reserved() : std::pair<int, int>{0, 0};
     return e >= first && e < first + count;
 }
+// A number that points at an entry (a weapon that is there, a subunit), and not at none.
+bool datThere(const std::string& dat, int e) { return e >= 0 && e < datEntries(dat) && !datReserved(dat, e); }
 // The name of an entry that the game does not have (an extended file's): the text of its Label, else "Extra entry".
 std::wstring sfxPath(int sfx);  // (data_pictures.inc)
 std::wstring datEntryName(const std::string& dat, int e) {

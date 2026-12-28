@@ -175,6 +175,7 @@ bool sdlRuns(int id) {
     case ID_PROJ_SETTINGS:
     case ID_GAMEMOD_NEW:  // (sdl_project.inc)
     case ID_GAMEMOD_NEWMAP:
+    case ID_GAMEMOD_NEWUNIT:
     case ID_GAMEMOD_OPENMAP:
     case ID_GAMEMOD_SHOW:
     case ID_FILE_REOPEN_MOD:
@@ -327,7 +328,7 @@ bool sdlEnabled(int id) {
     if (timelinePast() && pastLocksCommand(id)) return false;
     if (id >= ID_SIM_PLAY && id <= ID_SIM_CLOSE && !simCommandEnabled(id)) return false;  // (the bar's: while it shows)
     if (mapCommand(id) && !docOpen() && !(activeGameMod() && gameModCommand(id))) return false;
-    if ((id == ID_GAMEMOD_EXPORT || id == ID_GAMEMOD_FOLDER) && !activeGameMod()) return false;
+    if ((id == ID_GAMEMOD_EXPORT || id == ID_GAMEMOD_FOLDER || id == ID_GAMEMOD_NEWUNIT) && !activeGameMod()) return false;
     if ((id == ID_GAMEMOD_PACK || id == ID_GAMEMOD_BUILD) && !activeGameMod()) return false;
     if (id == ID_TOOLS_MODLIGHT && !tabHasLightSettings()) return false;
     if (id == ID_GAMEMOD_SHOW && tabMod().empty()) return false;
@@ -1432,7 +1433,7 @@ void sdlCommandShot(const std::string& name) {
                                                          {"options.unitsnap", ID_SNAP_UNITS},  // (Options > Units > Snap units to the grid)
                                                          {"options.stack", ID_OPT_STACK},  // (Options > Units > Can be on top of others)
                                                          {"options.tinticons", ID_OPT_TINTICONS},
-                                                         {"mod.new", ID_GAMEMOD_NEW}, {"mod.start", ID_GAMEMOD_START}, {"mod.makeProgram", ID_GAMEMOD_PACK}, {"mod.build", ID_GAMEMOD_BUILD}, {"mod.downloadSamase", ID_GAMEMOD_LOADER}, {"mod.newMap", ID_GAMEMOD_NEWMAP}, {"mod.show", ID_GAMEMOD_SHOW},  // (File > Mod)
+                                                         {"mod.new", ID_GAMEMOD_NEW}, {"mod.newUnit", ID_GAMEMOD_NEWUNIT}, {"mod.start", ID_GAMEMOD_START}, {"mod.makeProgram", ID_GAMEMOD_PACK}, {"mod.build", ID_GAMEMOD_BUILD}, {"mod.downloadSamase", ID_GAMEMOD_LOADER}, {"mod.newMap", ID_GAMEMOD_NEWMAP}, {"mod.show", ID_GAMEMOD_SHOW},  // (File > Mod)
                                                          {"options.diagnostics", ID_OPT_DIAGNOSTICS},  // (Program options > Appearance > Unit icons)
                                                          {"view.pie", ID_PIE_PALETTE}};  // (View > Terrain pie palette)
     int id = -1;

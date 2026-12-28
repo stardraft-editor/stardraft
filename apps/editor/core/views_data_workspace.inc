@@ -49,7 +49,8 @@ public:
 
 private:
     DataWorkspaceHost& host_;
-    int hot_ = -1;                                // the tab under the mouse
+    int hot_ = -1;                                // the box under the mouse
+    std::vector<int> tabs_;                       // the tab of each box (dataTabGroups)
     std::vector<draw::Rect> boxes_;               // the tabs as the last paint drew them (the clicks use them)
     draw::Rect nav_[2];                           // the back and forward arrows, as the last paint drew them
     draw::Rect kinds_[2];                         // Entry and Table, as the last paint drew them (empty: not shown)
@@ -62,9 +63,14 @@ void DataTabsView::paint(draw::Canvas& c) {
     // The .dat tabs: icon and name; the open one underlined in the accent color. The layout (core/views_data.inc):
     // what fits before the back and forward arrows; this paint measures the text.
     const draw::Font outer = c.setFont(c.font({draw::Face::Ui, 0}));
-    const int n = host_.tabCount();
     std::vector<int> texts;
-    for (int i = 0; i < n; ++i) texts.push_back(c.measure(host_.tabTitle(i)));
+    std::set<int> starts;  // the first box of each group but the first
+    tabs_.clear();
+    for (const auto& group : dataTabGroups()) {
+        if (!tabs_.empty()) starts.insert(int(tabs_.size()));
+        for (const int t : group) tabs_.push_back(t), texts.push_back(c.measure(host_.tabTitle(t)));
+    }
+    const int n = int(tabs_.size());
     // Entry | Table before the arrows: two icons (the form's lines, the table's grid), the chosen one lit.
     const int kind = host_.viewKind();
     const int kindW = kind >= 0 ? scale(28) : 0;
@@ -73,15 +79,17 @@ void DataTabsView::paint(draw::Canvas& c) {
     const int cur = host_.currentTab();
     boxes_.clear();
     for (int i = 0; i < n; ++i) {
-        const std::wstring name = host_.tabTitle(i);
-        const int icon = layout.showIcons ? host_.tabIcon(i) : -1;
+        const int t = tabs_[size_t(i)];
+        const std::wstring name = host_.tabTitle(t);
+        const int icon = layout.showIcons ? host_.tabIcon(t) : -1;
         const int iw = !layout.showIcons ? 0 : icon >= 0 ? scale(16) + scale(6) : scale(11);  // the tab's icon and the gap after it
         const auto [boxL, boxR] = layout.boxes[size_t(i)];
         const draw::Rect r{boxL, 0, boxR, top};
-        const bool on = i == cur, hot = i == hot_;
+        const bool on = t == cur, hot = i == hot_;
+        if (starts.count(i)) c.fill({r.left - scale(1), scale(9), r.left - scale(1) + std::max(1, scale(1)), top - scale(9)}, kBorder);
         if (hot && !on) c.fill(r, kRowHot);  // (the chosen tab: its line only, as each page's tabs)
         if (on) c.fill({r.left, r.bottom - scale(2), r.right, r.bottom}, kAccent);
-        if (host_.tabChangedCount(i) > 0) {  // edited: a green dot
+        if (host_.tabChangedCount(t) > 0) {  // edited: a green dot
             const int rr = scale(3), cx = r.right - scale(6), cy = r.top + scale(9);
             c.ellipse({cx - rr, cy - rr, cx + rr, cy + rr}, kGood, draw::kNone);
         }
@@ -138,7 +146,7 @@ bool DataTabsView::mouse(const draw::MouseEvent& e) {
             }
         for (size_t i = 0; i < boxes_.size(); ++i)
             if (boxes_[i].contains(e.pt)) {
-                host_.tabClicked(int(i));
+                host_.tabClicked(tabs_[i]);
                 return true;
             }
         return true;

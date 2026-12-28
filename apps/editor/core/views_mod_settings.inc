@@ -258,24 +258,44 @@ public:
     // The page's tabs. A mission has only the settings.
     enum Tab { Maps, Plugins, General, Effects, Auras, Tooltips, Sounds, Messages, Overview, Values };
     static bool isSettings(int tab) { return tab >= General && tab <= Messages; }
+    // The mod's own page has one tab for the parts that a unit has, and one for the rules of the game: their parts are under it (SCR-380).
     Tab tabs(int x, int right, int& y) {
         static const wchar_t* const names[] = {L"Maps", L"Plugins", L"Game settings", L"Unit effects", L"Auras", L"Tooltips", L"Sounds", L"Messages", L"Overview", L"Saved values"};
+        static const std::vector<std::vector<int>> groups = {{Overview}, {Effects, Auras, Tooltips}, {General, Sounds, Messages}, {Values}, {Maps}, {Plugins}};
+        const std::vector<int>* parts = nullptr;
         std::vector<int> all;
-        if (!d_.below()) all = {Overview, General, Effects, Auras, Values, Tooltips, Sounds, Messages, Maps, Plugins};
+        for (const auto& g : groups) {
+            if (d_.below()) break;
+            all.push_back(g.front());
+            if (std::find(g.begin(), g.end(), page_) != g.end()) parts = &g;
+        }
         for (int k = General; d_.below() && k <= Messages; ++k)
             if (k != Tooltips || !d_.below() || mp::missionTakes(*d_.below(), "status_screen", "") || d_.ini.find("[status_screen") != std::string::npos) all.push_back(k);
-        if (std::find(all.begin(), all.end(), page_) == all.end()) page_ = d_.below() ? General : Overview;
+        if (!parts && std::find(all.begin(), all.end(), page_) == all.end()) page_ = d_.below() ? General : Overview, parts = &groups.front();
+        const int left = x, open = d_.below() ? page_ : parts->front();
         if (!d_.below()) kitpaint::drawPageTabsLine(*c_, x, right, y + scale(28));
         for (const int k : all) {
             const std::wstring name = k == General && d_.below() ? tr(L"General") : tr(names[k]);
             const draw::Rect r{x, y, x + c_->measure(name) + scale(28), y + scale(28)};
-            if (d_.below()) c_->text(r, name, kitpaint::drawSegmentFace(*c_, r, k == all.front(), k == all.back(), page_ == k, over(r)), draw::kCenter | draw::kMiddle);  // (under the mission's own tabs)
-            else kitpaint::drawPageTab(*c_, r, name, page_ == k, over(r));
-            hit(r, [this, k] { page_ = k, turned = true, v_->invalidate(); });
+            if (d_.below()) segment(r, name, k, all);  // (under the mission's own tabs)
+            else kitpaint::drawPageTab(*c_, r, name, open == k, over(r)), hit(r, [this, k] { page_ = k, turned = true, v_->invalidate(); });
             x = r.right;
         }
         y += scale(44);
+        if (d_.below() || parts->size() < 2) return Tab(page_);
+        x = left;
+        for (const int k : *parts) {
+            const std::wstring name = tr(k == General ? L"General" : k == Effects ? L"Effects" : names[k]);
+            const draw::Rect r{x, y, x + c_->measure(name) + scale(28), y + scale(28)};
+            segment(r, name, k, *parts);
+            x = r.right;
+        }
+        y += scale(42);
         return Tab(page_);
+    }
+    void segment(draw::Rect r, const std::wstring& name, int k, const std::vector<int>& all) {
+        c_->text(r, name, kitpaint::drawSegmentFace(*c_, r, k == all.front(), k == all.back(), page_ == k, over(r)), draw::kCenter | draw::kMiddle);
+        hit(r, [this, k] { page_ = k, turned = true, v_->invalidate(); });
     }
     bool turned = false;  // another tab: the page starts at its top
     // A setting's name with its picture.

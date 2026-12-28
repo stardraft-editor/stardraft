@@ -50,21 +50,28 @@ struct ModHome {
         for (const auto& r : modValueRefs(modSavedValues(), gModValues.selected)) t += (t.empty() ? "; used by: " : " | ") + narrow(r.group + L" / " + r.name);
         return t;
     }
-    // The parts of the Overview that the mod changes, a bit each, in the page's order.
+    // The cards of the Overview that the mod changes, a bit each, in the page's order.
     static unsigned areas() {
         const ModLens* lens = modLens();
         const stardraft::GameMod* mod = activeGameMod();
         if (!lens || !mod) return 0;
-        bool campaign = gModCampaign.own, data = false, screens = false, files = false;
-        for (const auto& m : gModCampaign.missions) campaign |= m.modFiles;
+        enum { Campaign, Units, Abilities, Look, Sounds, Computer };
+        bool on[6] = {gModCampaign.own};
+        for (const auto& m : gModCampaign.missions) on[Campaign] |= m.modFiles;
         const auto& all = lens->mod->changes();
         for (int i = 0; i < int(all.size()); ++i) {
             const auto& ch = all[size_t(i)];
-            if (ch.kind != stardraft::ModChange::Kind::File) data = true;
-            else if (lens->owned.count(i) || modPluginFileName(ch.file) || modFileLower(ch.file) == "samase\\mtl.ini") continue;
-            else (modFilesList() && modFileEditor(ch.file) == ModFileEdit::Screen ? screens : files) = true;
+            const std::string& dat = ch.at.first;
+            const auto of = [&dat](std::initializer_list<const char*> names) { return std::any_of(names.begin(), names.end(), [&](const char* n) { return dat == n; }); };
+            const std::string file = modFileLower(ch.file);
+            if (ch.kind != stardraft::ModChange::Kind::File) on[of({"units", "weapons", "upgrades"}) ? Units : of({"techdata", "orders", "buttons"}) ? Abilities : of({"sfxdata", "portdata", "strings"}) ? Sounds : Look] = true;
+            else if (lens->owned.count(i) || modPluginFileName(ch.file) || file == "samase\\mtl.ini" || file == "scripts\\aiscript.bin") continue;
+            else on[file.ends_with(".ogg") || file.ends_with(".wav") || file.ends_with(".mp3") || file.ends_with(".json") ? Sounds : Look] = true;
         }
-        const bool ai = stardraft::ModFolderFiles(shellState().data, mod->folder()).has("scripts\\aiscript.bin");
-        return unsigned(campaign) | unsigned(data) << 1 | unsigned(!mp::sections(gModPage.ini).empty()) << 2 | unsigned(screens) << 3 | unsigned(files) << 4 | unsigned(ai) << 5;
+        on[Abilities] |= !mp::sections(gModPage.ini).empty();
+        on[Computer] = stardraft::ModFolderFiles(shellState().data, mod->folder()).has("scripts\\aiscript.bin");
+        unsigned bits = 0;
+        for (int k = 0; k < 6; ++k) bits |= unsigned(on[k]) << k;
+        return bits;
     }
 };

@@ -130,6 +130,11 @@ int main(int argc, char** argv) {
     check(buttons.set(7).size() == 9 && buttons.set(7)[0].pos == 1 && ButtonSets::action(buttons.set(7)[0].action), "SCV: nine buttons, functions known");
     std::vector<Button> scv = buttons.set(7);
     scv.pop_back();
+    {  // A new button at the end goes to its place, and after the ones that are there.
+        std::vector<Button> bs = {{1, 0}, {2, 0}, {9, 0}, {9, 1}, {2, 1}};
+        check(ButtonSets::sortPlaces(bs, 4) == 2 && bs[1].icon == 0 && bs[2].pos == 2 && bs[2].icon == 1 && bs[3].icon == 0 && bs[4].icon == 1 && ButtonSets::sortPlaces(bs, 4) == 4,
+              "buttons in the order of their places");
+    }
     buttons.set(7, scv);
     buttons.setUnitSet(0, 7);  // the Marine shows the SCV's (changed) card
     UnitLooks looks;

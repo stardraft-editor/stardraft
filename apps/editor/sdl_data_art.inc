@@ -73,11 +73,14 @@ bool sdlArtDrop(const fs::path& f) {
     return false;
 }
 
-void sdlArtPickForUnit() {
+fs::path sdlArtFile() {
     ShellFilePick d;
     d.title = shellTr(L"Select graphics"), d.filters = sdlPictureFilters();
     d.filters[0].first += L", GRP, ANIM", d.filters[0].second += L";*.grp;*.anim";
-    if (const fs::path f = shellPickFile(d); !f.empty()) sdlArtImportSheet(f);
+    return shellPickFile(d);
+}
+void sdlArtPickForUnit() {
+    if (const fs::path f = sdlArtFile(); !f.empty()) sdlArtImportSheet(f);
 }
 int sdlPaintGraphics(draw::Canvas& c, int y, int colRight, int labelW) {
     if (!dataArtOn() || dataArtImage() < 0) return y;

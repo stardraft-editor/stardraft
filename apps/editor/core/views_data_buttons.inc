@@ -112,6 +112,11 @@ bool buttonMoveTo(std::vector<Button>& bs, int i, uint16_t pos) {
     return true;
 }
 
+// In a mod only the buttons in one place have an order of their own (ButtonSets::arrange).
+bool buttonCanSwap(const ButtonSets& sets, const std::vector<Button>& bs, int i, int by) {
+    return i >= 0 && i + by >= 0 && i < int(bs.size()) && i + by < int(bs.size()) && (!sets.mod() || bs[size_t(i)].pos == bs[size_t(i + by)].pos);
+}
+
 // Swaps button `i` with the one `by` places away (earlier or later in the list); returns the new index of the button.
 int buttonSwapWith(std::vector<Button>& bs, int i, int by) {
     std::swap(bs[size_t(i)], bs[size_t(i + by)]);

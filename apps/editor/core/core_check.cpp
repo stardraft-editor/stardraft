@@ -22,6 +22,7 @@
 #include <memory>
 #include <optional>
 #include <random>
+#include <regex>
 #include <set>
 #include <span>  // (core/views_map_props.inc: mapSizes)
 #include <sstream>

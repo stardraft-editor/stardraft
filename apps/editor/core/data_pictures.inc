@@ -384,8 +384,8 @@ int unitOfImage(int image) {
     if (cachedEdits != dataState().edits) cache.clear(), cachedEdits = dataState().edits;
     auto [it, fresh] = cache.try_emplace(image, -1);
     if (fresh)
-        for (int u = 0; u < 228; ++u)
-            if (imageOfUnit(u) == image) {
+        for (int u = 0; u < datEntries("units"); ++u)
+            if (datThere("units", u) && imageOfUnit(u) == image) {
                 it->second = u;
                 break;
             }
@@ -401,7 +401,8 @@ int attackerOfImage(int image) {
     if (cachedEdits != dataState().edits) cache.clear(), cachedEdits = dataState().edits;
     auto [it, fresh] = cache.try_emplace(image, -1);
     if (fresh)
-        for (int u = 0; u < 228 && it->second < 0; ++u) {
+        for (int u = 0; u < datEntries("units") && it->second < 0; ++u) {
+            if (!datThere("units", u)) continue;
             const int main = imageOfUnit(u);
             for (const auto& d : SpriteSim(dataSprites(), main, dataSprites().animOffset(main, 16) ? 16 : 0, 12, 1, shellState().ed->tileset().era).draws())
                 if (d.image == image) it->second = u;
@@ -588,7 +589,7 @@ int spriteSimPicture(const std::vector<SpriteSim::Draw>& draws, int owner, bool 
 int attackCooldown(int image, int anim) {
     const int unit = attackerOfImage(image), air = anim == 3 || anim == 6;
     const int weapon = unit < 0 ? -1 : datValue("units", air ? "Air Weapon" : "Ground Weapon", unit, -1);
-    return std::clamp(weapon >= 0 && weapon < 130 ? datValue("weapons", "Weapon Cooldown", weapon, 15) : 15, 5, 250);
+    return std::clamp(datThere("weapons", weapon) ? datValue("weapons", "Weapon Cooldown", weapon, 15) : 15, 5, 250);
 }
 // After a tick: what the unit's order would do when the script gives control back. `pending` counts down to it
 // (-1: nothing pending), `kind` is what gave control back.

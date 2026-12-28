@@ -127,6 +127,7 @@ void newGameModAt(const fs::path& dir, bool copied) {
     for (const auto& p : stardraft::mod_plugins::known())
         if (!modSetPlugin(p.id, true)) return;
 }
+void newModUnit();  // (core/views_mod_unit.inc)
 void newGameModSdl() {
     GameModNewForm form;
     const auto fail = [](const std::string& err) { shellErrorBox(trMessage(err), shellTr(L"Could not create the mod")); };
@@ -428,6 +429,7 @@ bool sdlProjectCommand(int id) {
         openNewPageSdl(0);
         if (gNewOpen) gNewView.setFormat(3);
         return true;
+    case ID_GAMEMOD_NEWUNIT: newModUnit(); return true;
     case ID_GAMEMOD_OPENMAP: openMapWithModSdl(); return true;
     case ID_GAMEMOD_SHOW:
         if (const fs::path mod = tabMod(); !mod.empty()) openGameMod(mod);

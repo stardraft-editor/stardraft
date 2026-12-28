@@ -531,8 +531,9 @@ void sdlPaintStringsForm(draw::Canvas& c, int& y) {
 // The set takes `bs`, and `sel` is the selected button.
 void sdlSetButtons(int set, std::vector<Button> bs, int sel) {
     if (dataState().mod && bs.size() > size_t(ButtonSets::kMostButtons)) return setMessage(tr(L"A button set can have 255 buttons"));
+    dataExtras().button = dataExtras().buttons.arrange(bs, sel);
+    if (bs == dataExtras().buttons.set(set)) return gSdlDataForm.invalidate();
     dataExtras().buttons.set(set, std::move(bs));
-    dataExtras().button = sel;
     sdlExtrasChanged();
 }
 
@@ -607,9 +608,9 @@ std::wstring sdlButtonSource() {
 }
 int sdlButtonSet() { return std::clamp(dataState().entry, 0, dataExtras().buttons.count() - 1); }
 bool sdlButtonCan(ButtonDo what, int i) {
-    const int n = int(dataExtras().buttons.set(sdlButtonSet()).size());
+    const auto& bs = dataExtras().buttons.set(sdlButtonSet());
     if (what == ButtonDo::Paste) return gSdlButtonClip.has && gSdlButtonClip.of == sdlButtonSource();
-    return i >= 0 && i < n && (what != ButtonDo::Up || i > 0) && (what != ButtonDo::Down || i + 1 < n);
+    return i >= 0 && i < int(bs.size()) && (what != ButtonDo::Up || buttonCanSwap(dataExtras().buttons, bs, i, -1)) && (what != ButtonDo::Down || buttonCanSwap(dataExtras().buttons, bs, i, 1));
 }
 // A copy after button `i` (-1: at the end), in its own place on the card when that is free, else in a free one.
 void sdlButtonInsert(Button b, int i) {
@@ -746,7 +747,13 @@ int sdlPaintCommandCard(draw::Canvas& c, int set, int x, int y, int cell) {
                         dataExtras().button = buttonNextInPlace(here, dataExtras().button);
                         gSdlDataForm.invalidate();
                     },
-                    tip, here.empty() ? draw::Cursor::Hand : draw::Cursor::SizeAll);
+                    tip, here.empty() ? draw::Cursor::Hand : draw::Cursor::SizeAll,
+                    [set] {  // (in its order when it is let go: a drag that comes back changes nothing)
+                        auto bs2 = dataExtras().buttons.set(set);
+                        dataExtras().button = dataExtras().buttons.arrange(bs2, dataExtras().button);
+                        dataExtras().buttons.set(set, std::move(bs2));
+                        sdlExtrasChanged();
+                    });
         if (!here.empty()) sdlFormMenu([at = sel ? xs.button : here[0]](draw::Point pt) { dataExtras().button = at, sdlButtonMenu(pt); });
     }
     return card.bottom - y;
@@ -813,9 +820,9 @@ void sdlPaintButtonsForm(draw::Canvas& c, int& y) {
             const int ay = (r.top + r.bottom - h) / 2;
             sdlx::iconButton(c, {ax, ay, ax + w, ay + h}, UiIcon::Duplicate, [bi] { sdlButtonDo(ButtonDo::Duplicate, bi); }, tr(L"Duplicate button"));
             ax += w;
-            sdlx::iconButton(c, {ax, ay, ax + w, ay + h}, UiIcon::MoveUp, move(-1), L"Move up: checked before the one above", kitpaint::Tone::Normal, i > 0);
+            sdlx::iconButton(c, {ax, ay, ax + w, ay + h}, UiIcon::MoveUp, move(-1), L"Move up: checked before the one above", kitpaint::Tone::Normal, buttonCanSwap(dataExtras().buttons, bs, bi, -1));
             ax += w;
-            sdlx::iconButton(c, {ax, ay, ax + w, ay + h}, UiIcon::MoveDown, move(1), L"Move down", kitpaint::Tone::Normal, i + 1 < bs.size());
+            sdlx::iconButton(c, {ax, ay, ax + w, ay + h}, UiIcon::MoveDown, move(1), L"Move down", kitpaint::Tone::Normal, buttonCanSwap(dataExtras().buttons, bs, bi, 1));
             ax += w;
             sdlx::iconButton(c, {ax, ay, ax + w, ay + h}, UiIcon::Close,
                              [bi] { sdlButtonDo(ButtonDo::Remove, bi); }, L"Remove button", kitpaint::Tone::Danger);
@@ -857,6 +864,10 @@ void sdlPaintButtonsForm(draw::Canvas& c, int& y) {
         const Button b = bs[size_t(bi)];
         const auto& stock = x.buttons.stock(set);
         const Button* sb = size_t(bi) < stock.size() ? &stock[size_t(bi)] : nullptr;
+        if (stock.size() != bs.size()) {  // (buttons came or went: the game's button that does the same)
+            const auto same = std::find_if(stock.begin(), stock.end(), [&](const Button& s) { return s.action == b.action && s.actionArg == b.actionArg; });
+            sb = same == stock.end() ? nullptr : &*same;
+        }
         auto edit = [set, bi](std::function<void(Button&)> f) {
             auto bs2 = dataExtras().buttons.set(set);
             if (size_t(bi) >= bs2.size()) return;

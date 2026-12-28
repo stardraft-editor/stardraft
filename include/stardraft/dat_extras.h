@@ -210,6 +210,11 @@ public:
     // The file, always written the same way: the same sets give the same bytes. A set has 255 buttons at most.
     Bytes modFile() const;
     static constexpr int kMostButtons = 255;
+    // Puts the buttons in the order of their places; the ones in one place keep their order. The game fills the card in list order and does not
+    // show a button that comes after one of a later place (tried in StarCraft: Remastered). Returns the new index of button `sel`.
+    static int sortPlaces(std::vector<Button>& buttons, int sel = 0);
+    // The same for a changed set of a mod. A project's sets keep their order: its triggers replace a button by its number in the list.
+    int arrange(std::vector<Button>& buttons, int sel = 0) const { return mod_ ? sortPlaces(buttons, sel) : sel; }
     int addSet(int from);  // a copy as the last set: its number
     bool mod() const { return mod_; }
     const std::vector<Button>& set(int s) const { return sets_[size_t(s)]; }

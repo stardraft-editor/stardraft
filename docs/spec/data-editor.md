@@ -239,10 +239,13 @@ at its start.
 - DAT-70: There are 250 button sets. Sets 0 to 227 are the units' sets and take the unit's name. The others take the name
   of the button that opens them ("Terran SCV: Build Structure").
 - DAT-71: A set shows a command card of 3 x 3 places (1 to 9, left to right, top to bottom) and a list of its buttons
-  in the order that the game checks them. In one place, the first button whose condition holds shows.
+  in the order that the game checks them. In one place, the first button whose condition holds shows. The game does not
+  show a button that is in the list after one of a later place (tried in Remastered), so in a mod each change of a set
+  puts its buttons in the order of their places (`ButtonSets::arrange`). A set that nobody changes stays as it is. The sets of a project keep their
+  order, because Replace a button (DAT-75) names a button by its number in the list.
 - DAT-72: A click on a place selects its button (again: the next button in that place). A drag moves the selected
-  button to another place. A click on an empty place adds a button there. A drag in the list reorders. Duplicate, Move up,
-  Move down and Remove are row actions. The right button on a row or a place also has Cut, Copy and Paste. The keys are
+  button to another place. A click on an empty place adds a button there. A drag in the list, Move up and Move down
+  change the order, in a mod only of the buttons in one place. Duplicate and Remove are also row actions. The right button on a row or a place also has Cut, Copy and Paste. The keys are
   Ctrl+D, Ctrl+X, Ctrl+C, Ctrl+V, Alt+Up, Alt+Down and Del.
 - DAT-73: A new button takes the first free place (the ninth when all are taken), and the game's default condition and
   action. A duplicate and a pasted button keep their place when it is free, else they take the first free one. Copy button

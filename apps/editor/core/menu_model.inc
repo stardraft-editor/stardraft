@@ -112,6 +112,7 @@ MenuModel buildMenuModel() {
                    menuPopup(L"Mo&d (experimental)", {menuItem(ID_GAMEMOD_NEW, L"&New mod\x2026"),  // a StarCraft: Remastered mod's folder (sdl_project.inc)
                                                       menuItem(ID_GAMEMOD_OPEN, L"&Open mod\x2026"),
                                                       menuSeparator(),
+                                                      menuItem(ID_GAMEMOD_NEWUNIT, L"New &unit\x2026"),
                                                       menuItem(ID_GAMEMOD_NEWMAP, L"New ma&p"),  // (with the tab's mod: core/mod_maps.inc)
                                                       menuItem(ID_GAMEMOD_OPENMAP, L"Open map with mod\x2026"),
                                                       menuItem(ID_GAMEMOD_SHOW, L"&Go to mod"),  // (from a map with a mod: the mod's own tab)

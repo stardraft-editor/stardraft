@@ -92,7 +92,7 @@ inline void drawUnitPicture(draw::Canvas& c, int unit, int dir32, int cx, int cy
     const int frame = facingFrame(image, sp.script(image).initFrame, dir32, flip);
     drawGameImage(c, image, frame, flip, owner, cx, cy, zoom, alpha);
     const int subUnit = datValue("units", "Subunit 1", unit, 228);
-    if (subUnit < 228) {
+    if (datThere("units", subUnit)) {
         const int sub = imageOfUnit(subUnit);
         if (sub >= 0) {
             auto [ox, oy] = sp.specialOffset(image, frame);
@@ -314,8 +314,8 @@ inline int unitRanges(draw::Canvas& c, DataPicturesHost& host, int u, int x, int
     const int sight = datValue("units", "Sight Range", u) * 32, acq = datValue("units", "Target Acquisition Range", u) * 32;
     const int gw = datValue("units", "Ground Weapon", u, 130), aw = datValue("units", "Air Weapon", u, 130);
     const int sub = datValue("units", "Subunit 1", u, 228);  // a turret: its weapons
-    const int gwr = gw < 130 ? datValue("weapons", "Maximum Range", gw) : sub < 228 ? datValue("weapons", "Maximum Range", datValue("units", "Ground Weapon", sub, 130), 0) : 0;
-    const int awr = aw < 130 ? datValue("weapons", "Maximum Range", aw) : sub < 228 ? datValue("weapons", "Maximum Range", datValue("units", "Air Weapon", sub, 130), 0) : 0;
+    const int gwr = datThere("weapons", gw) ? datValue("weapons", "Maximum Range", gw) : datThere("units", sub) ? datValue("weapons", "Maximum Range", datValue("units", "Ground Weapon", sub, 130), 0) : 0;
+    const int awr = datThere("weapons", aw) ? datValue("weapons", "Maximum Range", aw) : datThere("units", sub) ? datValue("weapons", "Maximum Range", datValue("units", "Air Weapon", sub, 130), 0) : 0;
     const int ext = std::max({sight, acq + std::max(R, D), gwr + std::max(R, D), awr + std::max(R, D), 32});
     const float zoom = (std::min(cw, ch) / 2 - scale(10)) / float(ext);
     const int cx = (cr.left + cr.right) / 2, cy = (cr.top + cr.bottom) / 2;

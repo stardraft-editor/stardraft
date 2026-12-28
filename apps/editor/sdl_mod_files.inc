@@ -6,6 +6,7 @@
 #include "core/views_mod_campaign.inc"
 #include "core/views_mod_screens.inc"
 #include "core/views_mod_home.inc"
+#include "core/views_mod_unit.inc"
 
 ModFilesView gSdlModFiles;
 // The Files page with the file `name` (the open button of an image's file: sdl_data.inc).
@@ -41,6 +42,12 @@ void modCampaignCommand(int id) {
     if (gWorkspace == Workspace::Project) return gSdlModHome.values.command(id), gSdlModPage.invalidate();
     gSdlModCampaign.command(id), gSdlModCampaign.invalidate(); }
 void modFilesShowFile(const std::string& name) { sdlModFilesShow(name); }
+void modReplaceMaps(int campaign) { setWorkspace(Workspace::Briefing), gSdlModCampaign.replaceCampaign(campaign); }
+void modDataTab(const char* dat) {
+    sdlDataLoad();
+    setWorkspace(Workspace::Data);
+    if (const int tab = datTabOf(dat); tab >= 0) gSdlDataWorkspaceHost.tabClicked(tab);
+}
 void modCampaignShow(int mission, int story) { gSdlModCampaign.open(mission, story); }
 void modCampaignPart(int part) { gSdlModCampaign.part(part); }
 void modScreenShow(const std::string& screen) { gSdlModScreens.show(screen); }

@@ -423,6 +423,7 @@ public:
         if (gModCampaign.selected == mission) gModCampaign.reveal = true, invalidate();
         if (gModCampaign.selected == mission && story >= 0) tab_ = Intro, story_.pick(story);
     }
+    void replaceCampaign(int campaign) { modCampaignList(), select(-1 - campaign), invalidate(), replaceMaps(campaign); }  // (from the Overview)
     void part(int p) { changes_.onPart(p); }  // (0: Intro, 1: Map, 2: Choices, 3: Settings)
     bool commit() { return story_.commit(); }  // (the text that was typed goes into the mod)
     bool addFile(const fs::path& from) { return host() && shown() && story_.visible() && story_.addFile(from); }  // a file of the user's for the page of the story text

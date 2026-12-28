@@ -172,6 +172,7 @@ void applyExtrasOp(DataEdits& d, const Json& op, bool& handled) {
                 b.disabledString = uint16_t(optInt(j, "disabled_string", 0));
                 list.push_back(b);
             }
+            d.buttons.arrange(list);
             d.buttons.set(set, list);
         }
         d.buttonsChanged = true;

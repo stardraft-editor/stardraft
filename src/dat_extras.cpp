@@ -513,6 +513,18 @@ ButtonSets::ButtonSets() {
     for (int u = 0; u < kUnits; ++u) unitSets_[size_t(u)] = u;
 }
 
+int ButtonSets::sortPlaces(std::vector<Button>& buttons, int sel) {
+    std::vector<std::pair<Button, int>> all;
+    for (size_t i = 0; i < buttons.size(); ++i) all.push_back({buttons[i], int(i)});
+    std::stable_sort(all.begin(), all.end(), [](const auto& a, const auto& b) { return a.first.pos < b.first.pos; });
+    int now = sel;
+    for (size_t i = 0; i < all.size(); ++i) {
+        buttons[i] = all[i].first;
+        if (all[i].second == sel) now = int(i);
+    }
+    return now;
+}
+
 int ButtonSets::addSet(int from) {
     const std::vector<Button> copy = set(from);
     stock_.resize(sets_.size());  // (a set that was here before, and went with Undo)

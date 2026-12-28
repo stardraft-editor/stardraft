@@ -321,6 +321,7 @@ MenuModel dataEntryMenuModel(int u) {
     separator();
     item(3, all.size() > 1 ? tr(L"&Reset ") + std::to_wstring(all.size()) + tr(L" entries to game values") : std::wstring(tr(L"&Reset to game values")), L"", changed);
     if (dataState().mod && all.size() == 1) item(8, tr(L"&Duplicate as new entry"), L"", dataCanAddEntry());
+    if (dataState().mod && all.size() == 1 && t->schema().name == "units") item(9, tr(L"&New unit\x2026"), L"", dataCanAddEntry());
     separator();
     {  // (the list's selected entries, when u is one of them)
         const std::vector<int> es = dataMenuEntries(u);
@@ -341,6 +342,7 @@ void dataEntryMenuPick(int u, int pick) {
     else if (pick == 3) dataResetEntry(u);
     else if (pick == 4) dataTogglePins(u);
     else if (pick == 5) dataPasteAll(u);
+    else if (pick == 9) dataOpenAdded(u), command(ID_GAMEMOD_NEWUNIT);  // (based on this one)
     else if (pick == 8) {
         if (const int e = dataAddEntry(u); e >= 0) dataOpenAdded(e), setMessage(tr(L"Added entry ") + std::to_wstring(e));
     }

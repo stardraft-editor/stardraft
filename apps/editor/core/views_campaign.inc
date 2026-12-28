@@ -99,14 +99,15 @@ std::wstring campaignUnitName(int unit) {
 class CampaignFormView final : public draw::View {
 public:
     static constexpr int kLabelW = 120, kBoxW = 400, kBrowseW = 88, kGap = 8;  // (px at 100 %)
-    stardraft::kit::TextField& text(const std::wstring& label, const std::wstring& value, const std::wstring& placeholder = {}, const std::wstring& browse = {}) {
+    stardraft::kit::TextField& text(const std::wstring& label, const std::wstring& value, const std::wstring& placeholder = {}, const std::wstring& browse = {},
+                                      std::function<std::wstring()> file = {}) {  // (file: what Browse asks for in place of a folder)
         Row& row = addRow(label);
         row.field = std::make_unique<stardraft::kit::TextField>();
         row.field->setText(value), row.field->setPlaceholder(placeholder);
         add(*row.field, {0, 0, 0, 0});
         if (!browse.empty()) {
-            row.browse = std::make_unique<stardraft::kit::Button>(tr(L"Browse\x2026"), stardraft::kit::Tone::Normal, [f = row.field.get(), browse] {
-                const std::wstring dir = shellPickFolder(browse);
+            row.browse = std::make_unique<stardraft::kit::Button>(tr(L"Browse\x2026"), stardraft::kit::Tone::Normal, [f = row.field.get(), browse, file = std::move(file)] {
+                const std::wstring dir = file ? file() : shellPickFolder(browse);
                 if (!dir.empty()) f->setText(dir);
             });
             add(*row.browse, {0, 0, 0, 0});

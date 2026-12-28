@@ -1550,6 +1550,10 @@ int main(int argc, char** argv) {
             else if (dialogArg == "campaignnew") {  // File > Campaign > New campaign's form
                 static CampaignNewForm form;
                 shown = &form.view, width = form.view.size().x, height = form.view.size().y;
+            } else if (dialogArg == "modunit") {  // File > Mod > New unit's form, with the open mod
+                sdlDataLoad();
+                static ModUnitForm form(0);
+                shown = &form.view, width = form.view.size().x, height = form.view.size().y;
             } else if (dialogArg == "modnew") {  // File > Mod > New mod's form
                 static GameModNewForm form;
                 shown = &form.view, width = form.view.size().x, height = form.view.size().y;
