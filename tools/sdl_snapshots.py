@@ -941,6 +941,12 @@ CASES += [
                                   "--wheel", "800,500,0,1:Alt", "--wheel", "800,500,0,1:Alt", "--click", "330,487"] + ["--click", "800,500"] * 60, "data"),
     # Mode > Terrain tools' keys: from Units mode, Ctrl+Alt+3 is Terrain mode with Tile, then Ctrl+Alt+2 Rectangle, Ctrl+Alt+4
     # Custom and Ctrl+Alt+1 Isometric; the picture: Find command (Ctrl+P) with the items, their keys and the one on.
+    # The terrain tools go with the map (TER-131): a map saved with Tile and a brush of its own opens with them, after the
+    # tab before changed to Isometric (no settings: only the map's data has them). With settings: a new map starts with the
+    # ones used last, and a map that this computer showed later with other tools opens with those.
+    ("map-terrain-tools-file", ["--pick", "{out}/tools-a.scx", "--pick", "{out}/tools-b.scx", "--script", "{script:toolsfile}"], "map"),
+    ("map-terrain-tools-new", ["--settings", "{setting:SmoothPan=0}", "--script", "{script:toolsnew}"], "map"),
+    ("map-terrain-tools-computer", ["--settings", "{setting:SmoothPan=1}", "--pick", "{out}/tools-c.scx", "--script", "{script:toolscomputer}"], "map"),
     ("map-terrain-kind-keys", ["--mode", "units", "--key", "Ctrl+Alt+3", "--key", "Ctrl+Alt+2", "--key", "Ctrl+Alt+4", "--key", "Ctrl+Alt+1",
                                "--key", "Ctrl+Alt+2", "--key", "Ctrl+P", "--type", "terrain tools"], "map"),
     # Solid with the left-right mirror: the same stroke without it, Undo, then with it puts twice the tiles.
@@ -2969,6 +2975,36 @@ type Hello there
 command file.exit
 key Esc
 """,
+    "toolsfile": """mode terrain
+key Ctrl+Alt+3
+wheel 900,500,0,3:Alt
+key Ctrl+Shift+S
+key Ctrl+Shift+S
+key Ctrl+Alt+1
+open {out}/tools-a.scx
+wait 100
+""",
+    "toolsnew": """mode terrain
+key Ctrl+Alt+3
+wheel 900,500,0,3:Alt
+panel save
+command file.newClassic
+wait 100
+click 1444,922
+wait 100
+mode terrain
+""",
+    "toolscomputer": """mode terrain
+key Ctrl+Alt+3
+wheel 900,500,0,3:Alt
+key Ctrl+Shift+S
+panel save
+key Ctrl+Alt+1
+panel save
+key Ctrl+W
+open {out}/tools-c.scx
+wait 100
+""",
     "saveastab": """key Ctrl+Shift+Tab
 mode units
 key Ctrl+A
@@ -3800,6 +3836,19 @@ def check_terrain_kind_keys(output):
     got = [(s.get("mode"), s.get("kind")) for i, _, s in steps if i.startswith("key Ctrl+Alt+")]
     want = [("Terrain", "rect"), ("Terrain", "solid"), ("Terrain", "custom"), ("Terrain", "iso"), ("Terrain", "solid")]
     return None if got == want else f"the keys gave {got}, not {want}"
+
+
+def check_terrain_tools(kind):
+    """The wheel gave Tile a brush of its own size; after the last input the terrain tools are of `kind` (Tile: of that size)."""
+    def check(output):
+        steps = solid_steps(output)
+        def tools(s):  # its kind, and the side bar's Terrain panel: Isometric or not, its brush size
+            return s.get("kind"), *s.get("sideT", "").split(":")[:2]
+        before, now = next((tools(s) for i, _, s in steps if i.startswith("wheel ")), ()), tools(steps[-1][2])
+        if before[:2] != ("rect", "rect") or before[2] == "2":
+            return f"the tools were not Tile with a size of its own first: {before}"
+        return None if now == (before if kind == "rect" else ("iso", "iso", "2")) else f"the map has the terrain tools {now}, not {kind}"
+    return check
 
 
 def check_rect_variants_repeat(output):
@@ -8536,7 +8585,8 @@ CHECKS.update({
     "triggers-paste-menu": lambda o: None if "menu: Paste" in o and "Pasted Timers 2" in o else "the empty space's Paste did not paste the trigger",
     "map-custom-terrain": check_custom_terrain, "map-custom-other-tileset": check_custom_other_tileset,
     "map-solid-brush": check_solid_brush, "map-solid-size3": check_solid_size3, "map-solid-mirror": check_solid_mirror,
-    "cmbw-solid-brush": check_cmbw_solid, "map-rect-variants": check_rect_variants(16), "map-terrain-kind-keys": check_terrain_kind_keys, "map-rect-variants-repeat": check_rect_variants_repeat, "cmbw-rect-variants": check_rect_variants(18),
+    "cmbw-solid-brush": check_cmbw_solid, "map-rect-variants": check_rect_variants(16), "map-terrain-kind-keys": check_terrain_kind_keys, "map-terrain-tools-file": check_terrain_tools("rect"),
+    "map-terrain-tools-new": check_terrain_tools("rect"), "map-terrain-tools-computer": check_terrain_tools("iso"), "map-rect-variants-repeat": check_rect_variants_repeat, "cmbw-rect-variants": check_rect_variants(18),
     "help-index": check_help_page("index", "", "StarDraft 2 help"),
     # A right-click menu: "Help on <section>" just before "Report feedback on ...", in its group.
     "dialog-options-rclick": check_help_on("General"),

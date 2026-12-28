@@ -74,6 +74,10 @@ Users (STRATEGY.md, "Users"):
 - TER-17: Terrain mode has four kinds of terrain tools: Isometric, Rectangle, Tile and Custom. Mode > Terrain tools
   selects them: Ctrl+Alt+1 to Ctrl+Alt+4. Ctrl+Alt+T goes through them in turn. The tool strip shows them in that
   order. In code the Rectangle kind is "Solid" (`TilesView::solid`).
+- TER-131: A map keeps its terrain tools: the kind (TER-17), and the brush shape, width and height of Isometric and of the
+  other three kinds. Each save writes them into the map's data (`TerrainTools`, FMT-93). A map that opens shows them. This
+  computer's own settings for the map (its palette panels) win when they are newer: the map's data is the same as when they were
+  written. A new map, and a map with none, starts with the tools that the user used last, in any map (the setting `TerrainTools`).
 - TER-18: Tool keys in Terrain mode: V Select, B Brush, A Spray, F Fill, I Line, O Contour, P Polygon, X Jumble
   (Isometric only), E Erase, N Rectangle, C Ellipse, Z Diamond (Shift: filled), K Lasso, W Magic wand, M Move, H Bridge,
   J Ramp, Shift+F Paint fog.

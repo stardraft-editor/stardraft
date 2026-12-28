@@ -343,6 +343,62 @@ bool panelStateRead(PanelState& s, const std::vector<std::string>& part, size_t 
     }
     return true;
 }
+// The terrain tools in the map's data ("TerrainTools", FMT-93, TER-131), so that they go with the map: the kind, then
+// Isometric's brush and the other kinds' brush (width, height, 0: the same as the width, and shape). The same text is in
+// the settings as the ones used last: a new map starts with them.
+constexpr const char* kTerrainKindNames[] = {"isometric", "tile", "custom", "rectangle"};  // (terrainKind's order)
+constexpr const char* kBrushShapeNames[] = {"diamond", "square", "circle"};                // (Brush::Shape's order)
+std::vector<std::string> terrainToolsText(PanelState& s) {
+    panelFresh(s);
+    const auto brush = [](const char* name, float w, float h, Brush::Shape shape) {
+        char b[80];
+        std::snprintf(b, sizeof b, "%s %g %g %s", name, w, h, kBrushShapeNames[int(shape)]);
+        return std::string(b);
+    };
+    const int kind = !s.terrainRect ? 0 : !s.tiles ? 1 : s.tiles->stamps ? 2 : s.tiles->solid ? 3 : 1;
+    const std::string used = brush(s.terrainRect ? "tiles" : "diamonds", s.brushSize, s.brushHeight, s.brushShape);
+    const std::string other = brush(s.terrainRect ? "diamonds" : "tiles", s.otherBrushSize, s.otherBrushHeight, s.otherBrushShape);
+    return {kTerrainKindNames[kind], s.terrainRect ? other : used, s.terrainRect ? used : other};
+}
+// Back from the text: false (and no change) when it is not the terrain tools (a newer version's, a damaged one).
+bool terrainToolsRead(PanelState& s, const std::vector<std::string>& text) {
+    if (text.size() < 3) return false;
+    const auto kindAt = std::find(std::begin(kTerrainKindNames), std::end(kTerrainKindNames), text[0]);
+    if (kindAt == std::end(kTerrainKindNames)) return false;
+    struct Read {
+        float w = 0, h = 0;
+        Brush::Shape shape = Brush::Diamond;
+    } diamonds, tiles;
+    const auto read = [](const std::string& line, const std::string& name, float least, Read& out) {
+        std::istringstream in(line);
+        std::string word, shape;
+        if (!(in >> word >> out.w >> out.h >> shape) || word != name || !std::isfinite(out.w) || !std::isfinite(out.h)) return false;
+        const auto at = std::find(std::begin(kBrushShapeNames), std::end(kBrushShapeNames), shape);
+        if (at == std::end(kBrushShapeNames)) return false;
+        out.w = std::clamp(out.w, least, float(kBrushTypedMax)), out.h = std::clamp(out.h, 0.0f, float(kBrushTypedMax));
+        out.shape = Brush::Shape(at - std::begin(kBrushShapeNames));
+        return true;
+    };
+    if (!read(text[1], "diamonds", 0.5f, diamonds) || !read(text[2], "tiles", 1.0f, tiles)) return false;
+    const int kind = int(kindAt - std::begin(kTerrainKindNames));
+    s.terrainRect = kind != 0;
+    const Read &used = kind ? tiles : diamonds, &other = kind ? diamonds : tiles;
+    s.brushSize = used.w, s.brushHeight = used.h, s.brushShape = used.shape;
+    s.otherBrushSize = other.w, s.otherBrushHeight = other.h, s.otherBrushShape = other.shape;
+    if (s.terrainRect && s.tool == TJumble) s.tool = TBrush;  // (Isometric's only)
+    if (s.tiles) s.tiles->stamps = kind == 2, s.tiles->solid = kind == 3;
+    return true;
+}
+// The tab's Terrain panel used last (its floating palette, a panel, or the side bar's).
+PanelState& terrainPanelOf(int doc) {
+    DockedPanels& d = dockedPanelsOf(doc);
+    PanelState* p = d.lastOfMode[size_t(Mode::Terrain)];
+    return p ? *p : d.modes[size_t(Mode::Terrain)];
+}
+// Before a save: the open map's terrain tools into its data (no undo step).
+void terrainToolsKeep(Editor& ed) {
+    if (activeDocKey()) ed.setMapValue("TerrainTools", terrainToolsText(terrainPanelOf(activeDocKey())), false);
+}
 // The tab's panels came from its file after the tab showed: the active one's state is the app state's again.
 void panelsReloaded() {
     PanelState* p = gActivePanel;

@@ -152,8 +152,11 @@ other editors and the game see the map without the layers.
 FMT-93: `stardraft\map.json` is the map's data: what StarDraft keeps about the map that the game does not read, so
 that it goes with the map file (another folder, another computer, a repository). It is a JSON object with
 `ProtectedTerrain` (the protected tiles, as `<width>,<height>:<first>+<count>,...`, written by each save),
-`DoodadPins` (the pinned doodads, a list of ids) and `Mod` (`cmbw` or `none`, written by a save with Cosmonarchy BW
-installed). The program's own settings (how a map shows, its palette panels) are never in it: they stay on the computer.
+`DoodadPins` (the pinned doodads, a list of ids), `Mod` (`cmbw` or `none`, written by a save with Cosmonarchy BW
+installed) and `TerrainTools` (TER-131, written by each save in the editor: a list of the kind, `isometric`, `tile`, `custom` or
+`rectangle`, then `diamonds <width> <height> <shape>` and `tiles <width> <height> <shape>`; height 0 is the same as the width, a
+shape is `diamond`, `square` or `circle`). The program's other settings (how a map shows, its palette panels) are never in
+it: they stay on the computer.
 A `.chk` map has no archive and no map data.
 
 FMT-94: `stardraft\history.bin` is the map's history (VIEW-96): `SDHI`, a u16 version (2), then one zstd frame (with its

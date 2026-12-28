@@ -628,10 +628,32 @@ std::vector<std::string> sidePanelsText(int doc) {
     return out;
 }
 
+// The map of a tab (nullptr: none).
+const Editor* editorOfDoc(int doc) {
+    for (size_t i = 0; i < gDocs.size(); ++i)
+        if (gDocs[i].key == doc) return int(i) == gActive ? gState.ed.get() : gDocs[i].ed.get();
+    return nullptr;
+}
+// The terrain tools in a map's data (TER-131; none: empty).
+std::vector<std::string> mapTerrainTools(int doc) {
+    const Editor* ed = editorOfDoc(doc);
+    if (!ed || !ed->isOpen()) return {};
+    const auto v = ed->mapValue("TerrainTools");
+    const auto* list = v ? std::get_if<std::vector<std::string>>(&*v) : nullptr;
+    return list ? *list : std::vector<std::string>();
+}
+// What the tab's file on this computer has: its panels, and the terrain tools that the map's data had then.
+std::vector<std::string> panelsKeptText(int doc) {
+    std::vector<std::string> out = palettePanelsText(doc);
+    for (const std::string& t : sidePanelsText(doc)) out.push_back("side\t" + t);
+    for (const std::string& t : mapTerrainTools(doc)) out.push_back("map\t" + t);
+    return out;
+}
+std::map<int, std::vector<std::string>> gTerrainToolsSeen;  // each tab's terrain tools at the last look
+constexpr const char* kLastTerrainTools = "TerrainTools";   // (the settings: the ones used last)
+
 // The tab's panels from its map's file, the first time the tab shows (none kept: none).
-void palettePanelsLoad(int doc) {
-    if (!doc || gPanelsLoaded.count(doc)) return;
-    gPanelsLoaded.insert(doc);
+void palettePanelsRead(int doc) {
     const fs::path f = palettePanelsFile(doc);
     std::error_code ec;
     std::optional<std::vector<std::string>> list, side;
@@ -663,8 +685,6 @@ void palettePanelsLoad(int doc) {
         if (doc == activeDocKey()) panelsReloaded();
     }
     if (!list) {
-        gPanelsKept[doc] = palettePanelsText(doc);
-        for (std::string& t : sidePanelsText(doc)) gPanelsKept[doc].push_back("side\t" + t);
         return;  // (no window kept: nothing floats until the user pops a palette out)
     }
     const float k = palettePanelPointPx();
@@ -704,8 +724,34 @@ void palettePanelsLoad(int doc) {
         panelStateRead(p->view->state(), part, 12, Mode(mode));  // (its own state, when kept)
         gPanels.push_back(std::move(p));
     }
-    gPanelsKept[doc] = palettePanelsText(doc);
-    for (std::string& t : sidePanelsText(doc)) gPanelsKept[doc].push_back("side\t" + t);
+}
+// The terrain tools of a map that opens (TER-131): its data's, when this computer has none of its own for the map or the
+// map was saved with other ones since. A map with none, and a new map: the ones used last.
+void terrainToolsLoad(int doc) {
+    const fs::path f = palettePanelsFile(doc);
+    std::error_code ec;
+    bool own = false;
+    std::vector<std::string> seen;
+    if (!f.empty() && fs::exists(f, ec)) {
+        const stardraft::Settings set(f);
+        own = set.has("SidePanels");
+        if (const auto l = set.list("MapTerrainTools")) seen = *l;
+    }
+    std::vector<std::string> tools = mapTerrainTools(doc);
+    if (!tools.empty() ? own && tools == seen : own) return;
+    if (tools.empty() && gMapPrefsOn && !gSelfTest)
+        if (const auto l = prefs::store().list(kLastTerrainTools)) tools = *l;
+    bool read = terrainToolsRead(dockedPanelsOf(doc).modes[size_t(Mode::Terrain)], tools);
+    if (PanelWindow* p = floatingPanelOf(doc, Mode::Terrain)) read |= terrainToolsRead(p->view->state(), tools);
+    if (read && doc == activeDocKey()) panelsReloaded();
+}
+void palettePanelsLoad(int doc) {
+    if (!doc || gPanelsLoaded.count(doc)) return;
+    gPanelsLoaded.insert(doc);
+    palettePanelsRead(doc);
+    terrainToolsLoad(doc);
+    gPanelsKept[doc] = panelsKeptText(doc);
+    gTerrainToolsSeen[doc] = terrainToolsText(terrainPanelOf(doc));
 }
 
 // The active tab's panels into its map's file when they changed (at most twice a second).
@@ -713,15 +759,16 @@ void palettePanelsSave() {
     const int doc = activeDocKey();
     if (!doc || !gPanelsLoaded.count(doc) || SDL_GetTicks() < gPanelsSaveAt) return;
     gPanelsSaveAt = SDL_GetTicks() + 500;
-    const std::vector<std::string> panels = palettePanelsText(doc), side = sidePanelsText(doc);
-    std::vector<std::string> now = panels;
-    for (const std::string& t : side) now.push_back("side\t" + t);
+    // (the terrain tools that the user changed: a new map starts with them)
+    const std::vector<std::string> tools = terrainToolsText(terrainPanelOf(doc));
+    if (std::exchange(gTerrainToolsSeen[doc], tools) != tools && gMapPrefsOn && !gSelfTest) prefs::store().set(kLastTerrainTools, tools);
+    const std::vector<std::string> now = panelsKeptText(doc);
     const auto kept = gPanelsKept.find(doc);
     if (kept != gPanelsKept.end() && kept->second == now) return;
     const fs::path f = palettePanelsFile(doc);
     if (f.empty()) return;
     stardraft::Settings s(f);
-    if (s.set("Panels", panels) && s.set("SidePanels", side)) gPanelsKept[doc] = now;
+    if (s.set("Panels", palettePanelsText(doc)) && s.set("SidePanels", sidePanelsText(doc)) && s.set("MapTerrainTools", mapTerrainTools(doc))) gPanelsKept[doc] = now;
 }
 
 // The script's panel verb (sdl_soak.inc), for snapshots: what it does, then a line with each panel (its type, order,

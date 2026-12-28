@@ -275,6 +275,8 @@ bool saveMapFile(const fs::path& path, std::string& err) {
     inspectorFlush();
     // The game the map is for, in its data (it opens as that game on another computer too). Without the mod: as it was.
     if (cmbwInstalled()) app.ed->setMapValue("Mod", std::string(cmbwMode() ? "cmbw" : "none"), false);
+    void terrainToolsKeep(Editor& ed);  // (core/panel_state.inc: its terrain tools, TER-131)
+    terrainToolsKeep(*app.ed);
     // The mod runs on the 1.16.1 engine (it does not open Remastered maps): VER 206 -> 205, the strings in STR. It and a
     // classic map that is not a project's: the save stops when the strings do not fit STR (here only: the user can
     // make them shorter or select StarCraft: Remastered; projects, exports and builds keep STRx).
