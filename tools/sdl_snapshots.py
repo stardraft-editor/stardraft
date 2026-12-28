@@ -8060,7 +8060,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-doodad-ghost": check_doodad_ghost, "map-doodad-ghost-copies": check_doodad_ghost_copies, "map-undo-hold": check_undo_hold, "map-sprite-place": check_sprite_place,
           "map-location-ids": lambda o: None if re.search(r'location=(\d+):.* listrow="(\d+) \u2022 Location \d+"', o) and all(
               int(m[1]) + 1 == int(m[2]) for m in re.finditer(r'location=(\d+):.* listrow="(\d+) \u2022 Location \d+"', o)) and re.search(
-              r"location=1:.* locid=2\b", o) else "the row or Location properties does not have the location's ID",
+              r"location=\d+:.* locid=\d+\b", o) and all(int(m[1]) + 1 == int(m[2]) for m in re.finditer(r"location=(\d+):.* locid=(\d+)\b", o)) else "the row or Location properties does not have the location's ID",
           "map-location-make": check_location_make, "map-terrain-brush": check_terrain_brush,
           "map-terrain-rect-paint": check_rect_paint, "map-terrain-paste": check_terrain_paste,
           "map-terrain-rect-scroll": check_rect_scroll, "map-terrain-brush-over-tiles": check_brush_over_tiles,
