@@ -245,17 +245,18 @@ public:
 
     // The page's tabs: Maps, Plugins and, with mtl on, its settings. A mission has only the settings.
     enum Tab { Maps, Plugins, General, Effects, Auras, Tooltips, Sounds, Messages };
-    Tab tabs(int x, int& y, bool settings) {
+    Tab tabs(int x, int right, int& y, bool settings) {
         static const wchar_t* const names[] = {L"Maps", L"Plugins", L"Settings", L"Unit effects", L"Auras", L"Tooltips", L"Sounds", L"Messages"};
         std::vector<int> all;
         for (int k = d_.below() ? General : Maps; k <= (settings ? Messages : Plugins); ++k)
             if (k != Tooltips || !d_.below() || mp::missionTakes(*d_.below(), "status_screen", "") || d_.ini.find("[status_screen") != std::string::npos) all.push_back(k);
         if (std::find(all.begin(), all.end(), page_) == all.end()) page_ = d_.below() ? General : Plugins;
+        if (!d_.below()) kitpaint::drawPageTabsLine(*c_, x, right, y + scale(28));
         for (const int k : all) {
             const std::wstring name = k == General && d_.below() ? tr(L"General") : tr(names[k]);
             const draw::Rect r{x, y, x + c_->measure(name) + scale(28), y + scale(28)};
-            const draw::Color col = kitpaint::drawSegmentFace(*c_, r, k == all.front(), k == all.back(), page_ == k, over(r));
-            c_->text(r, name, col, draw::kCenter | draw::kMiddle);
+            if (d_.below()) c_->text(r, name, kitpaint::drawSegmentFace(*c_, r, k == all.front(), k == all.back(), page_ == k, over(r)), draw::kCenter | draw::kMiddle);  // (under the mission's own tabs)
+            else kitpaint::drawPageTab(*c_, r, name, page_ == k, over(r));
             hit(r, [this, k] { page_ = k, turned = true, v_->invalidate(); });
             x = r.right;
         }
@@ -266,10 +267,9 @@ public:
     // A setting's name with its picture.
     void name(draw::Rect r, const std::string& key, const std::wstring& text, bool own = false) {  // (own: the mission sets it)
         if (own) kitpaint::drawChangedDot(*c_, controlLeft(r.left) - scale(14), r.top + scale(15), kGood);
-        c_->fill({r.left, r.bottom - 1, r.right, r.bottom}, kBorder);
         if (const auto [dat, id] = modset::pictureOf(key); dat)
             if (const draw::Image img = modSettingPicture(dat, id)) c_->fitted(img, {r.left, r.top + scale(3), r.left + scale(26), r.top + scale(27)});
-        c_->text({r.left + scale(34), r.top, controlLeft(r.left) - scale(8), r.top + scale(30)}, text, kText, draw::kLeft | draw::kMiddle | draw::kEllipsis);
+        kitpaint::drawFieldLabel(*c_, {r.left + scale(34), r.top, controlLeft(r.left) - scale(8), r.top + scale(30)}, text, own);
     }
 
     // The row of a setting with one place in the file (not a color). Returns its bottom.
@@ -304,6 +304,7 @@ public:
             Num n;
             const std::string section = s.section;
             n.shown = section == "supplies" ? modset::supplyNumber() : modset::secondsNumber();  // (the timers and the cycle of the light: frames)
+            n.quiet = true;  // (the unit is in the name)
             n.max = section == "supplies" ? 0x7FFFFFFE : 0x7FFFFFFF, n.clear = true, n.set = now.has_value(), n.dim = from;
             // (what the game has: the supply, and light that does not change; the times of its timers are not known here)
             const bool known = section != "timers";
@@ -317,11 +318,12 @@ public:
             }, tip, !now, bad);
         }
         inherit_ = false;
+        const std::wstring unit = s.type == mp::SettingType::Number && std::string_view(s.section) != "supplies" ? L" (" + std::wstring(tr(L"seconds")) + L")" : std::wstring();
         const int bottom = f.y + scale(32);
         const std::function<void(const std::string&)> clear = has.own ? [set](const std::string& was) { set(was, std::nullopt); } : std::function<void(const std::string&)>();
         if (mission && clear) resetButton({x0, y, x0 + w, bottom}, [this, clear] { clear(ini()); });
         rowMenu({x0, y, x0 + w, bottom}, s.section, s.key, now, label, clear, [set](const std::string& was, const std::string& v) { set(was, v); }, tr(mission ? L"Reset" : L"Use default"));
-        name({x0, y, x0 + w, bottom}, key, label, mission && has.own);
+        name({x0, y, x0 + w, bottom}, key, label + unit, mission && has.own);
         return bottom;
     }
     // The settings with a unit in their name or with a place for each unit: the orders of a unit's rally point, and the bunkers.
@@ -363,9 +365,8 @@ public:
                 const draw::Rect whole{x0, top, x0 + w, f.y + scale(32)}, r{x0, top, x0 + w, top + scale(32)};
                 if (mission && !from) resetButton(whole, [this, l = row.l, u] { apply(ini(), entryText("units", u), mp::withMissionValue("", ini(), "rally", l.key, std::nullopt)); });
                 if (!mission) removeButton(whole, [this, l = row.l, u] { apply(ini(), entryText("units", u), mp::withoutLine(ini(), l.line)); });
-                c_->fill({r.left, whole.bottom - 1, r.right, whole.bottom}, kBorder);
                 if (const draw::Image img = modSettingPicture("units", u)) c_->fitted(img, {r.left, r.top + scale(3), r.left + scale(26), r.bottom - scale(3)});
-                c_->text({r.left + scale(34), r.top, f.left - scale(8), r.bottom}, entryText("units", u), kText, draw::kLeft | draw::kMiddle | draw::kEllipsis);
+                c_->text({r.left + scale(34), r.top, f.left - scale(8), r.bottom}, entryText("units", u), mission && !from ? kGood : kDim, draw::kLeft | draw::kMiddle | draw::kEllipsis);
                 if (mission && !from) kitpaint::drawChangedDot(*c_, controlLeft(x0) - scale(14), top + scale(15), kGood);
                 y = whole.bottom;
             }
@@ -443,7 +444,7 @@ public:
             const char* dat = "units";
             for (const auto& l : s.lines) {
                 if (const int t = l.key == "text" ? modset::textOf(l.value) : 0) text = statString(t);
-                else if (l.key == "text") text = modset::textOf(l.value) ? statString(modset::textOf(l.value)) : widen(l.value);
+                else if (l.key == "text") text = modset::textOf(l.value) ? statString(modset::textOf(l.value)) : oneLine(l.value);
                 if (l.key != "units" && l.key != "weapons") continue;
                 dat = l.key == "weapons" ? "weapons" : "units";
                 for (const std::string& t : modset::parts(l.value))
@@ -749,10 +750,17 @@ private:
         return r;
     }
     void chip(Flow& f, const std::wstring& text, std::function<void(draw::Rect)> click, const std::wstring& tip, bool dim = false, bool bad = false) {
-        const draw::Rect r = place(f, chipW(c_->measure(text), false));
-        kitpaint::drawChipFace(*c_, r, over(r), false, bad);
-        c_->text({r.left + scale(4), r.top, r.right - scale(4), r.bottom}, text, bad ? kTrigRed : dim || inherit_ ? kDim : kTrigBlue, draw::kCenter | draw::kMiddle | draw::kEllipsis);
+        const draw::Rect r = place(f, sentence_ ? chipW(c_->measure(text), false) : std::max(scale(120), c_->measure(text) + scale(16)));
+        if (!sentence_) fieldFace(r, text, dim, bad);
+        else kitpaint::drawChipFace(*c_, r, over(r), false, bad);
+        if (sentence_) c_->text({r.left + scale(4), r.top, r.right - scale(4), r.bottom}, text, bad ? kTrigRed : dim || inherit_ ? kDim : kTrigBlue, draw::kCenter | draw::kMiddle | draw::kEllipsis);
         hit(r, [click = std::move(click), r] { click(r); }, tip);
+    }
+    // A field of the form (not of a sentence): its box, and its text in the text color, dim when it is not the file's own.
+    void fieldFace(draw::Rect r, const std::wstring& text, bool dim, bool bad, bool number = false) {
+        kitpaint::drawFieldBox(*c_, r, over(r) ? kitpaint::Field::Hot : kitpaint::Field::Normal);
+        if (bad) kitpaint::drawBox(*c_, r, draw::kNone, kBad);
+        c_->text({r.left + scale(8), r.top, r.right - scale(number ? 20 : 8), r.bottom}, text, bad ? kTrigRed : dim || inherit_ ? kDim : kText, (number ? draw::kRight : draw::kLeft) | draw::kMiddle | draw::kEllipsis);
     }
     draw::Rect word(Flow& f, const std::wstring& text) {
         if (text.empty()) return {};
@@ -783,10 +791,11 @@ private:
     void choice(Flow& f, const std::wstring& text, const Choice& c, const std::wstring& tip, const std::string& dat = "", int id = -1, std::function<void()> remove = nullptr, Menu menu = nullptr, bool dim = false) {
         const draw::Image img = dat.empty() || id < 0 ? draw::Image{} : modSettingPicture(dat, id);
         const int pic = !img ? 0 : sentence_ ? blockrows::chipIconW() : scale(26);
-        const draw::Rect r = place(f, chipW(c_->measure(text), bool(img)));
-        kitpaint::drawChipFace(*c_, r, over(r), false, bad_);
+        const draw::Rect r = place(f, sentence_ ? chipW(c_->measure(text), bool(img)) : std::max(scale(90), c_->measure(text) + pic + scale(32)));
+        if (!sentence_) kitpaint::drawChoiceFace(*c_, r, text, bad_ ? kTrigRed : dim || inherit_ ? kDim : kText, over(r), bad_, pic);
+        else kitpaint::drawChipFace(*c_, r, over(r), false, bad_);
         if (img) c_->fitted(img, {r.left + scale(3), r.top + scale(1), r.left + scale(1) + pic, r.bottom - scale(1)});
-        c_->text({r.left + scale(4) + pic, r.top, r.right - scale(4), r.bottom}, text, bad_ ? kTrigRed : dim || inherit_ ? kDim : kTrigBlue, draw::kCenter | draw::kMiddle | draw::kEllipsis);
+        if (sentence_) c_->text({r.left + scale(4) + pic, r.top, r.right - scale(4), r.bottom}, text, bad_ ? kTrigRed : dim || inherit_ ? kDim : kTrigBlue, draw::kCenter | draw::kMiddle | draw::kEllipsis);
         if (remove) closeButton(r, std::move(remove), tr(L"Remove"));
         hit(r, [this, c, r] {
             const std::string was = ini();
@@ -808,10 +817,11 @@ private:
     void numberChip(Flow& f, const Num& n, const std::wstring& title, std::function<void(const std::string&, std::optional<long long>)> put, const std::wstring& tip, const std::wstring& instead = L"", Menu menu = nullptr, std::function<void()> remove = nullptr) {
         const std::wstring unit = *n.shown.unit && instead.empty() ? tr(n.shown.unit) : std::wstring(), text = !instead.empty() ? instead : n.shown.text(n.now) + (unit == L"%" ? unit : L"");
         const int side = sentence_ ? blockrows::chipPad() : scale(18), arrows = side;  // (in a sentence, as in a trigger: no arrows)
-        const draw::Rect r = place(f, std::max(scale(sentence_ ? 24 : 48), c_->measure(text) + side + arrows));
-        kitpaint::drawChipFace(*c_, r, over(r));
+        const draw::Rect r = place(f, std::max(scale(sentence_ ? 24 : 90), c_->measure(text) + side + arrows));
+        if (!sentence_) fieldFace(r, text, !n.set || n.dim, false, true);
+        else kitpaint::drawChipFace(*c_, r, over(r));
         if (remove) closeButton(r, std::move(remove), tr(L"Remove"));
-        c_->text({r.left + side, r.top, r.right - arrows, r.bottom}, text, n.set && !n.dim && !inherit_ ? kTrigBlue : kDim, draw::kCenter | draw::kMiddle);
+        if (sentence_) c_->text({r.left + side, r.top, r.right - arrows, r.bottom}, text, n.set && !n.dim && !inherit_ ? kTrigBlue : kDim, draw::kCenter | draw::kMiddle);
         std::function<void(int)> step;
         if (instead.empty())
             step = [this, n, put](int d) {
@@ -1266,8 +1276,14 @@ private:
         }
         return out;
     }
+    // A text of more than one line (the file has \n) as it shows in a row.
+    static std::wstring oneLine(const std::string& t) {
+        std::wstring out = widen(t);
+        for (size_t at; (at = out.find(L"\\n")) != std::wstring::npos;) out.replace(at, 2, L"  ");
+        return out;
+    }
     void textChip(Flow& f, const mp::SettingLine& l, const std::string& section, const std::wstring& title, bool lines = false) {
-        chip(f, widen(l.value), [this, l, section, title, lines](draw::Rect at) {
+        chip(f, lines ? oneLine(l.value) : widen(l.value), [this, l, section, title, lines](draw::Rect at) {
             const std::string was = ini();
             if (const auto v = askText(at, title, l.value, [&](const std::string& t) { return mp::lineProblemOf(section, l.key, t); }, lines, insertsOf(section, l.key)); v && v->empty() && needed(section, l.key)) setMessage(tr(L"A value is needed"));
             else if (v && *v != l.value) apply(was, title, v->empty() ? without(was, l.line) : mp::withLineValue(was, l.line, *v));
@@ -1318,8 +1334,8 @@ private:
         hit(r, std::move(click), tip);
     }
     int addButton(int x, int y, const std::wstring& text, std::function<void(draw::Rect)> click) {
-        const draw::Rect r{x, y, x + c_->measure(text) + scale(24), y + scale(28)};
-        kitpaint::drawButtonFace(*c_, r, text, kitpaint::Tone::Normal, over(r) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
+        const draw::Rect r{x, y, x + scale(320), y + scale(28)};
+        kitpaint::drawAddRowFace(*c_, r, text, over(r));
         hit(r, [click = std::move(click), r] { click(r); });
         return r.bottom + scale(10);
     }

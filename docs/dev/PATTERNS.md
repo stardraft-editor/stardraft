@@ -24,11 +24,24 @@ A list of things to pick (units, doodads, sprites, terrains, tiles, custom terra
   command id for each order.
 - **The state of a list** (its view, its order, its closed headings) belongs to its panel. A second panel of the same
   list keeps its own state.
-- **Headings:** a chevron, the name and a line to the right edge. A click closes or opens the heading.
+- **Search:** each list that can have more items than the page shows has a search box at its top. The box finds a name,
+  a number and a group's name, closed headings show their items while a text is in it, and the x or an empty box shows
+  the full list. A short list of the user's own things gets its box when it grows (the AI scripts: more than 8).
+- **Headings:** a chevron, the name and a line to the right edge (painted in a view: kitpaint::drawListHeading). A click
+  closes or opens the heading. When the heading is an entry of its own (a campaign of a mod), a click selects it and a
+  click on the chevron closes or opens it; Left and Right do the same with the keyboard.
 - **A row's look** is kitpaint::drawListRow and rowText, in each list and tree (the Triggers trees too): the selected fill, a
   bar at its left and the accent's text.
 - **Selection:** a click selects one item, Shift+click selects a range, Ctrl+click adds or removes one item.
-- **An empty list** shows "None", or one or two dim lines that tell how to add the first item.
+- **An empty list** shows "None", also when the search finds nothing. No count beside it ("0 files"). While the list is
+  read it shows "Loading…".
+- **Add under a list:** one add row, "Add effect" (kitpaint::drawAddRowFace: a quiet outline with a plus, at most 320
+  wide). It adds one item, or opens the list of the kinds that it can add. Not a push button. Two or more ways that
+  differ (New map, Add map…) are buttons in one line.
+- **What can be done with an item** is in three places with the same names: the row's icon buttons under the mouse, the
+  right-click menu, and the keys (Del, Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+D, Alt+Up and Alt+Down). The menu has all of them.
+- **A mark at the right end of a row** is a dot: green for a changed item, gray for a change that comes from another
+  item, yellow or red for a problem. The page of the item says in words what it is.
 
 ## Where a setting goes
 
@@ -146,12 +159,46 @@ is a **floating card** (apps/editor/sdl_floating_card.inc), not a system window:
   the page: the theme's colors.
 - **Page tabs** (Map properties, Map data, the Data workspace, Program options, Assets): the name (and its icon), and
   the chosen tab has a line under it. No fill; a hovered tab has the hover fill. The panels' icon tabs (the Map
-  panel's Terrain, Doodads, ...) are another control: a box of icons, the chosen one filled.
+  panel's Terrain, Doodads, ...) are another control: a box of icons, the chosen one filled. Painted in a view:
+  kitpaint::drawPageTabsLine and drawPageTab. The tabs of the Mod page and of a mission are page tabs.
+- **Tabs inside a tab** (a mission's Settings): the outer level has page tabs and the inner one is a segmented choice, so
+  that the two levels look different. Never two rows of the same control, and never a third level.
 - **A section heading** in a page or a form: the name in the text color, and a line under it to the section's right
   edge. All the lines of a page end at one edge (the widest field of the column).
 - **A number field in a form** uses the UI font, right-aligned. A table's number cells use the digits' font
   (Face::Mono), so that their columns line up.
 - **Units go in parentheses** after the label: "X (pixels)", "Hit points (%)".
+- **A field or a chip:** a value with a label beside it is a field of a form: a number field, a dropdown with its chevron
+  or a check box, in the text color. A value in a sentence (a trigger, a unit effect, a mission's choice, an animation
+  step, an AI script) is a chip in the accent's color, without a chevron. Do not put chips into a form or fields into a
+  sentence. (kitpaint::drawFieldBox, drawChoiceFace; drawChipFace.)
+- **A value that comes from somewhere else** (a mission's setting from the mod, a page's from the page before) is dim. A
+  value of its own has a green label and dot, and Reset in the row and in its menu takes it back.
+- **Two values** that both fit are a segmented choice, not a dropdown and not a button that turns.
+- **The mouse wheel** steps a value only while it is armed, with the ring that shows it (SHL-142). Each new control that
+  has steps follows that rule.
+
+## Lists of blocks
+
+Triggers, unit effects, a mission's choices, animation steps and AI scripts are the same thing to a user: cards with
+sentences. They use one look and one set of actions (views_block_rows.inc).
+
+- **A card** has the name or the event in its heading, then a block for each sentence. The add row is under the blocks.
+- **A click on a chip** opens the control of its type; Tab applies the value and goes to the next one.
+- **The order** changes with a drag (the grip) or Alt+Up and Alt+Down. Cut, copy, paste and duplicate work on blocks.
+- **The text of the file** is one step behind: Edit as text, or the text beside the blocks. A text with an error stays
+  in its box, says why, and changes nothing.
+
+## Pages of files (the mod pages)
+
+- **Whose file it is** shows once, at the top: "Game file" (dim), "Mod file" (green). A change of a game file makes the
+  mod's copy without a question.
+- **The way back** has the same two names on every page: "Reset …" (the game's file again) and "Previous version" (the
+  mod's file before the last change).
+- **Names, not file terms.** A row shows what the user sees in the game. The path, the key or the raw value is in the
+  tooltip.
+- **Back and Forward** go through the entries that links opened, with the same two arrows at the same place.
+- **A link to an entry on another page** opens it there with the list scrolled to it, and clears a search that hides it.
 
 ## Messages and questions
 

@@ -71,7 +71,7 @@ UndoHistory aiScriptsHistory() {
     return h;
 }
 
-// --aiscripts demo[bad][:<block>] (bad: a jump to no label): the active project gets a script of each kind of block (saved in its aiscripts.json), and
+// --aiscripts demo[bad][many][:<block>] (bad: a jump to no label; many: 30 more scripts): the active project gets a script of each kind of block (saved in its aiscripts.json), and
 // the workspace shows it with that block (of the script's top list) selected; for a snapshot.
 void sdlAiScriptsDemo(const std::string& arg) {
     aiRefresh();
@@ -115,6 +115,11 @@ void sdlAiScriptsDemo(const std::string& arg) {
             d.body.push_back(w2);
             go.labels = {arg.find("bad") != std::string::npos ? "nowhere" : "defend"};
             d.body.push_back(go);
+            for (int k = 0; arg.find("many") != std::string::npos && k < 30; ++k) {  // (demomany: a list that is longer than the page)
+                ai::Doc one = d;
+                one.id = "M" + std::to_string(100 + k), one.name = (k % 3 ? "Zerg rush " : "Protoss defense ") + std::to_string(k + 1);
+                p.scripts.push_back(std::move(one));
+            }
             p.scripts.push_back(std::move(d));
         });
     }

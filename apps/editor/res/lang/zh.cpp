@@ -7079,6 +7079,8 @@ constexpr UiText kRows[] = {
     {L"Another program changed the file", L"\u5176\u4ED6\u7A0B\u5E8F\u66F4\u6539\u4E86\u6B64\u6587\u4EF6"},
     {L"Reset screen", L"\u91CD\u7F6E\u754C\u9762"},
     {L"Search screens", L"\u641C\u7D22\u754C\u9762"},
+    {L"Search missions", L"\u641C\u7D22\u4EFB\u52A1"},
+    {L"Search scripts", L"\u641C\u7D22\u811A\u672C"},
     {L"Show control", L"\u663E\u793A\u63A7\u4EF6"},
     {L"Hide control", L"\u9690\u85CF\u63A7\u4EF6"},
     {L"Visible", L"\u53EF\u89C1"},

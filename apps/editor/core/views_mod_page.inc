@@ -357,7 +357,7 @@ public:
         const int x0 = mission ? 0 : scale(24), w = std::min(width() - 2 * x0, scale(760));
         int y = (mission ? 0 : scale(16)) - scroll_;
         if (!mission) {
-            heading(c, x0, y, w, widen(mod->name()), 20);
+            heading(c, x0, y, w, widen(mod->name()));
             c.text({x0, y, x0 + w, y + scale(22)}, mod->folder().wstring(), kDim, draw::kLeft | draw::kMiddle | draw::kEllipsis);
             y += scale(36);
         } else if (!gModPage.on.count("mtl")) {
@@ -365,7 +365,7 @@ public:
         } else if (!d_.broken.empty()) {
             return c.text({x0, y, width(), y + scale(28)}, tr(L"Could not read the settings. ") + widen(d_.broken), kTrigRed, draw::kLeft | draw::kMiddle | draw::kEllipsis);
         }
-        const ModSettingsPart::Tab tab = part_.tabs(x0, y, gModPage.on.count("mtl") > 0);
+        const ModSettingsPart::Tab tab = part_.tabs(x0, x0 + w, y, gModPage.on.count("mtl") > 0);
         if (std::exchange(part_.turned, false)) scroll_ = 0;
         if (tab == ModSettingsPart::Maps) {
             for (const stardraft::GameMod::Map& m : gModPage.maps) {
@@ -424,8 +424,8 @@ public:
                 if (std::string_view(group) != s.group) {
                     y = part_.perUnit(x0, y, w, group);
                     y += scale(8);
-                    c.text({x0, y, x0 + w, y + scale(24)}, tr(widen(s.group)), kDim, draw::kLeft | draw::kMiddle);
-                    y += scale(24);
+                    kitpaint::drawSectionHeader(c, x0, x0 + w, y, scale(24), tr(widen(s.group)));
+                    y += scale(28);
                     group = s.group;
                 }
                 if (s.type != mp::SettingType::Color) {
@@ -698,10 +698,8 @@ private:
         if (rgb != s.rgb) write(size_t(s.setting), std::string(part_.ini()), tintInto(tintNow(mp::settings()[size_t(s.setting)], part_.valueOf(mp::settings()[size_t(s.setting)]).value), rgb), true);
     }
 
-    void heading(draw::Canvas& c, int x, int& y, int w, const std::wstring& text, int px) {
-        draw::FontDesc fd;
-        fd.bold = true, fd.px = px ? scale(px) : 0;
-        const draw::Font of = c.setFont(c.font(fd));
+    void heading(draw::Canvas& c, int x, int& y, int w, const std::wstring& text) {
+        const draw::Font of = c.setFont(c.font(kitpaint::titleFontDesc()));
         c.text({x, y, x + w, y + scale(30)}, text, kText, draw::kLeft | draw::kMiddle | draw::kEllipsis);
         c.setFont(of);
         y += scale(32);
@@ -745,8 +743,9 @@ private:
         };
     }
     void value(draw::Canvas& c, draw::Rect r, const std::wstring& text, bool dim, bool bad, std::function<void(draw::Rect)> click, const std::wstring& tip) {
-        kitpaint::drawChipFace(c, r, r.contains(mouse_), false, bad);
-        c.text(r, text, bad ? kTrigRed : dim ? kDim : kTrigBlue, draw::kCenter | draw::kMiddle | draw::kEllipsis);
+        kitpaint::drawFieldBox(c, r, r.contains(mouse_) ? kitpaint::Field::Hot : kitpaint::Field::Normal);
+        if (bad) kitpaint::drawBox(c, r, draw::kNone, kBad);
+        c.text(r, text, bad ? kTrigRed : dim ? kDim : kText, draw::kCenter | draw::kMiddle | draw::kEllipsis);
         hits_.push_back({r, [click = std::move(click), r] { click(r); }, tip});
     }
     int button(draw::Canvas& c, int x, int y, const std::wstring& text, std::function<void()> click, const std::wstring& tip = L"") {

@@ -214,6 +214,19 @@ the active program; it does not build by itself. Under the list: "+ new script" 
 never writes to a linked file: Open in your editor (the system's "edit" verb for the file, else "open", else Notepad)
 and Remove link (the file stays) are its row actions.
 
+## The pages of a mod
+
+The parts that these pages share, and where each comes from (PATTERNS.md, "Lists", "Pages and forms", "Lists of blocks").
+
+| Page | List | Tabs | Content |
+|---|---|---|---|
+| Campaign (`views_mod_campaign.inc`) | Search box, a heading for each campaign (`drawListHeading`), missions (`drawListRow`), the list's icon buttons at the bottom | Page tabs: Intro, Map, Choices, Settings, Changes | Intro: a form beside the page's picture (`drawChoiceFace`). Choices: blocks. Settings: the Mod page's form, its own tabs as a segmented choice |
+| Data (`views_data_workspace.inc`) | Search box, filter, entries | Page tabs with icons | The Data form, Table, blocks in IScript |
+| Files (`views_mod_files.inc`) | Search box, All or In mod, Back and Forward, the tree | None | The file's picture or text, and its buttons |
+| Screens (`views_mod_screens.inc`) | Search box, a heading for each group, screens | None | The screen, the control's form and the list of controls |
+| Mod (`views_mod_page.inc`, `views_mod_settings.inc`) | None | Page tabs: Maps, Plugins, Settings, Unit effects, Auras, Tooltips, Sounds, Messages | Settings: section headings and fields. Unit effects, Auras: blocks |
+| AI Scripts (`views_ai_scripts.inc`) | Scripts, with a search box over more than 8, then the add rows | None | Blocks, with the script's text beside them |
+
 ## New page and start page
 
 Two painted pages (`apps/editor/new_page.inc`), each in a tab of its own. The page covers the area under the tabs (the

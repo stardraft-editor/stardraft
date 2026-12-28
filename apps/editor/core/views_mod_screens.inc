@@ -648,7 +648,7 @@ public:
     }
     bool focusable() const override { return true; }
 
-    void show(const std::string& file) { search_.setText(L""), open(file), wantShown_ = true, invalidate(); }  // (from another page)
+    void show(const std::string& file) { search_.setText(L""), closed_.clear(), rows_.clear(), open(file), wantShown_ = true, invalidate(); }  // (from another page)
 
     // What was typed or moved goes into the mod. False: it cannot (a box said why); it stays in its field.
     bool commit() {
@@ -910,6 +910,7 @@ private:
     stardraft::kit::CheckBox shows_;
     std::vector<Hit> hits_;
     std::vector<Row> rows_;
+    std::set<std::wstring> closed_;  // the headings whose screens do not show
     std::wstring rowsOf_ = L"\1";
     int rowsRev_ = -1;
     std::shared_ptr<const Bytes> rowsTexts_;
@@ -1294,6 +1295,7 @@ private:
             for (wchar_t& ch : low) ch = wchar_t(std::towlower(ch));
             if (!want.empty() && low.find(want) == std::wstring::npos) return;
             if (!std::exchange(headed, true)) rows_.push_back({"", tr(widen(group))});
+            if (want.empty() && closed_.count(tr(widen(group)))) return;
             const auto it = all.find(modFileLower(file));
             rows_.push_back({file, title, it != all.end() && it->second.second});
         };
@@ -1326,21 +1328,23 @@ private:
             const Row& row = rows_[size_t(i)];
             const draw::Rect r{list_.left, y + (i - listAt_) * rowH, list_.right, y + (i - listAt_ + 1) * rowH};
             if (row.file.empty()) {
-                draw::FontDesc fd;
-                fd.bold = true;
-                const draw::Font of = c.setFont(c.font(fd));
-                c.text({r.left + scale(8), r.top, r.right, r.bottom}, row.title, kDim, draw::kMiddle | draw::kEllipsis);
-                c.setFont(of);
+                kitpaint::drawListHeading(c, r, row.title, !search_.text().empty() || !closed_.count(row.title), false, r.contains(mouse_));
+                hits_.push_back({r, [this, title = row.title] {
+                                     if (!search_.text().empty()) return;
+                                     if (!closed_.erase(title)) closed_.insert(title);
+                                     rows_.clear();
+                                 }, L""});
                 continue;
             }
-            kitpaint::drawTableRow(c, r, modFileLower(row.file) == modFileLower(gModScreens.selected), r.contains(mouse_));
-            c.text({r.left + scale(8), r.top, r.right - scale(20), r.bottom}, row.title, kText, draw::kMiddle | draw::kEllipsis);
+            const bool on = modFileLower(row.file) == modFileLower(gModScreens.selected);
+            kitpaint::drawListRow(c, r, on, r.contains(mouse_));
+            c.text({r.left + scale(22), r.top, r.right - scale(20), r.bottom}, row.title, kitpaint::rowText(on), draw::kMiddle | draw::kEllipsis);
             if (row.mod) kitpaint::drawChangedDot(c, r.right - scale(10), (r.top + r.bottom) / 2);
             hits_.push_back({r, [this, file = row.file] { open(file); }, widen(row.file.substr(4))});
             screenRows_.push_back({r, row.file});
         }
         c.popClip();
-        if (rows_.empty()) c.text({pad, y, a.right, y + rowH}, tr(L"No screens"), kDim, draw::kMiddle);
+        if (rows_.empty()) c.text({pad, y, a.right, y + rowH}, tr(L"None"), kDim, draw::kMiddle);
     }
 
     // --- The screen ---
@@ -2156,11 +2160,7 @@ private:
             y += scale(8);
         }
         // The list of the controls, the top one first.
-        draw::FontDesc bold;
-        bold.bold = true;
-        const draw::Font of = c.setFont(c.font(bold));
         c.text({x, y, right, y + rowH}, tr(L"Controls"), kText, draw::kMiddle);
-        c.setFont(of);
         int bx = right + scale(4);
         const auto icon = [&](UiIcon g, bool can, std::function<void(draw::Rect)> f, const std::wstring& tip, kitpaint::Tone tone = kitpaint::Tone::Normal) {
             const draw::Rect r{bx - rowH, y, bx, y + rowH};
@@ -2194,14 +2194,14 @@ private:
         for (int i = partsAt_; i < int(rows.size()) && i <= partsAt_ + page; ++i) {
             const auto [k, in, r] = rows[size_t(i)];
             const bool held = row_.moved && k->key == row_.key;
-            kitpaint::drawTableRow(c, r, k->key == s.control, r.contains(mouse_) && !row_.moved);
+            kitpaint::drawListRow(c, r, k->key == s.control, r.contains(mouse_) && !row_.moved);
             if (held || (!row_.moved && r.contains(mouse_))) kitpaint::drawGrip(c, r.left + scale(in ? 21 : 5), (r.top + r.bottom) / 2 - scale(6), held);
             const std::wstring id = in ? L"" : std::to_wstring(k->id);
             const int idW = c.measure(id) + scale(8), x0 = r.left + scale(in ? 36 : 20);
             const bool seen = in ? in->has("WS_VISIBLE") : k->has("WS_VISIBLE");
             c.text({r.right - idW, r.top, r.right - scale(6), r.bottom}, id, kFaint, draw::kMiddle | draw::kRight);
             const std::wstring name = rowName(*k);
-            c.text({x0, r.top, r.right - idW - scale(8), r.bottom}, name, seen ? kText : kFaint, draw::kMiddle | draw::kEllipsis | draw::kAsIs);
+            c.text({x0, r.top, r.right - idW - scale(8), r.bottom}, name, seen ? kitpaint::rowText(k->key == s.control) : kFaint, draw::kMiddle | draw::kEllipsis | draw::kAsIs);
             hits_.push_back({r, [this, key = k->key] {
                                  const int was = gModScreens.control;
                                  select(key);

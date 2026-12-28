@@ -217,6 +217,14 @@ inline TitleLayout drawTitle(draw::Canvas& c, int x, int y, int right, draw::Ima
 inline void drawBox(draw::Canvas& c, draw::Rect r, draw::Color fill, draw::Color line, int radius = stardraft::kit::kRadius) {
     c.roundBox(r, fill, line, float(scale(radius)));
 }
+// A dropdown's face whose text has a color of its own (dim: a value from somewhere else; red: a wrong one). `pic`: the
+// width that the caller's picture takes before the text.
+inline void drawChoiceFace(draw::Canvas& c, draw::Rect r, const std::wstring& text, draw::Color color, bool over, bool bad = false, int pic = 0) {
+    drawFieldBox(c, r, over ? Field::Hot : Field::Normal);
+    if (bad) drawBox(c, r, draw::kNone, kBad);
+    c.text({r.left + scale(8) + pic, r.top, r.right - scale(22), r.bottom}, text, color, draw::kMiddle | draw::kEllipsis);
+    drawGlyph(c, {r.right - scale(20), r.top, r.right - scale(6), r.bottom}, UiIcon::Dropdown, over ? kText : kDim, 9);
+}
 // The face of a button: its box by tone and state, and the text (in `font` when it is set).
 inline void drawButtonFace(draw::Canvas& c, draw::Rect r, const std::wstring& text, Tone tone, ButtonState s, draw::Font font = {}) {
     draw::Color fill = kCtl, line = kBorder;
@@ -279,6 +287,15 @@ inline draw::Color drawSegmentFace(draw::Canvas& c, draw::Rect r, bool first, bo
     return on ? kAccentBright : kText;
 }
 
+// One page tab painted in a view (docs/dev/PATTERNS.md, "Pages and forms"): the name, and a line under the chosen one.
+// drawPageTabsLine first: the line under all of them.
+inline void drawPageTabsLine(draw::Canvas& c, int x0, int x1, int bottom) { c.fill({x0, bottom - 1, x1, bottom}, kBorder); }
+inline void drawPageTab(draw::Canvas& c, draw::Rect r, const std::wstring& name, bool on, bool over) {
+    if (over && !on) c.fill({r.left, r.top, r.right, r.bottom - 1}, kRowHot);
+    if (on) c.fill({r.left, r.bottom - scale(2), r.right, r.bottom}, kAccent);
+    c.text(r, name, on ? kAccent : over ? kText : kDim, draw::kCenter | draw::kMiddle | draw::kEllipsis);
+}
+
 // --- Rows -------------------------------------------------------------------------------------------------------
 // A list row's background: selected (fill and a bar on the left), under the mouse, or none.
 inline void drawListRow(draw::Canvas& c, draw::Rect r, bool selected, bool over) {
@@ -290,6 +307,17 @@ inline void drawListRow(draw::Canvas& c, draw::Rect r, bool selected, bool over)
     }
 }
 inline draw::Color rowText(bool selected) { return selected ? kAccent : kText; }
+// A heading in a list: a chevron, the name and a line to the right edge. Returns the chevron's box (its click opens or
+// closes the heading). `room`: what the caller paints at the right end.
+inline draw::Rect drawListHeading(draw::Canvas& c, draw::Rect r, const std::wstring& name, bool open, bool selected, bool over, int room = 0) {
+    drawListRow(c, r, selected, over);
+    const draw::Rect chevron{r.left + scale(2), r.top, r.left + scale(20), r.bottom};
+    drawGlyph(c, chevron, open ? UiIcon::ChevronDown : UiIcon::ChevronRight, over ? kText : kDim, 12);
+    const int x = chevron.right + scale(2), end = std::min(r.right - room, x + c.measure(name));
+    c.text({x, r.top, r.right - room, r.bottom}, name, selected ? kAccent : kDim, draw::kMiddle | draw::kEllipsis);
+    if (end + scale(8) < r.right - room) c.fill({end + scale(8), (r.top + r.bottom) / 2, r.right - room - scale(4), (r.top + r.bottom) / 2 + 1}, kBorder);
+    return chevron;
+}
 
 // Where row action `k` of `n` goes in a row (the bare icon buttons at a row's right edge).
 inline draw::Rect rowActionRect(draw::Rect row, int k, int n) {

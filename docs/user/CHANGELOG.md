@@ -9,6 +9,10 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - Notes: add images, and set how much of the map shows through them.
 - Notes list: each line, shape, text and image has its own row. Select, reorder, hide, lock or rename it there.
 
+### AI scripts
+
+- The list of scripts scrolls, and a long list has a search box.
+
 ### Collaborative editing
 
 - Follow a person to see their brush, the unit, doodad or sprite they are about to place, and their view settings. Your own view settings come back when you stop following.

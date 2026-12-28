@@ -149,10 +149,14 @@ View > Control kit) first, then into CONTROLS.md.
 only "None" (dim, no full stop).
 
 **Modern means the same patterns everywhere.** To make a part of the UI better ("modern"), use the patterns that the
-user approved before (PATTERNS.md, "Panels over the map" and "Buttons and icons"): the program's own cards and icons,
+user approved before (PATTERNS.md, "Panels over the map", "Buttons and icons", "Lists", "Pages and forms"): the program's own cards and icons,
 not the system's windows and controls; groups by question; names in the user's words; a preview under the mouse;
 details only while they are in use; fewer controls. Do not restyle one place in a new way: a new look is a new
 pattern, and it goes into PATTERNS.md first.
+
+**The same job looks the same on each page.** The pages of a mod (Campaign, Data, Files, Screens, Mod, AI Scripts) are
+used beside the map's pages, so they use the same tabs, lists, fields, blocks and searches. Before a new page is made,
+name the page that has its parts already, and take them from there.
 
 **Buttons for actions, links for entities.**
 

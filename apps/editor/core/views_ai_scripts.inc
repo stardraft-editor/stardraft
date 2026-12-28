@@ -596,6 +596,11 @@ inline bool (*gAiPickShot)(std::unique_ptr<ListPickView>& v, draw::Point) = null
 
 class AiScriptsView final : public draw::View {
 public:
+    AiScriptsView() {
+        search_.setPlaceholder(L"Search scripts");
+        search_.onChange = [this] { sideAt_ = 0, invalidate(); };
+        add(search_, {0, 0, 0, 0}), search_.setVisible(false);
+    }
     bool focusable() const override { return true; }
 
     // Edit's commands (core/commands_core.inc: editInWorkspace).
@@ -633,7 +638,7 @@ public:
     bool mouse(const draw::MouseEvent& e) override {
         mouse_ = e.pt;
         if (e.kind == draw::MouseKind::Wheel) {
-            if (e.pt.x < sideW()) return true;
+            if (e.pt.x < sideW()) return sideAt_ -= int(e.wheel * float(scale(60))), invalidate(), true;
             if (codeW_ && e.pt.x >= width() - codeW_) {
                 codeScroll_ = std::max(0, std::min(codeScroll_ - int(e.wheel * float(scale(60))), std::max(0, codeH_ - height())));
                 return invalidate(), true;
@@ -733,6 +738,7 @@ public:
         aiRefresh();
         std::string s = "aiscripts=" + std::to_string(gAi.proj.scripts.size()) + " sel=" + std::to_string(gAi.sel) + " problems=" + std::to_string(gAi.problems.size()) +
                         " space=" + std::to_string(gAi.space) + " steps=" + std::to_string(gAi.at);
+        if (search_.visible()) s += " found=" + std::to_string(found_) + " side=" + std::to_string(sideAt_);
         if (const ai::Doc* d = doc()) s += " id=" + d->id + " blocks=" + std::to_string(d->body.size());
         return s;
     }
@@ -771,6 +777,9 @@ private:
     };
 
     std::vector<Hit> hits_;
+    SearchBox search_;  // (over a list of more than kFewScripts)
+    static constexpr size_t kFewScripts = 8;
+    int sideAt_ = 0, sideShown_ = -1, found_ = 0;  // the list's scroll, the script that it scrolled to, and how many the search finds
     std::vector<Slot> slots_;
     draw::Point mouse_{-1, -1};
     Sel sel_;
@@ -1771,7 +1780,31 @@ private:
         int y = scale(12);
         c.text({scale(12), y, w, y + scale(24)}, tr(L"Scripts"), kDim, draw::kLeft | draw::kMiddle);
         y += scale(30);
+        const bool searches = gAi.proj.scripts.size() > kFewScripts;
+        search_.setVisible(searches);
+        if (searches) search_.setFrame({scale(6), y, w - scale(6), y + scale(28)}), y += scale(34);
+        std::wstring want = searches ? search_.text() : std::wstring();
+        for (wchar_t& ch : want) ch = wchar_t(std::towlower(ch));
+        std::vector<int> shown;
         for (int i = 0; i < int(gAi.proj.scripts.size()); ++i) {
+            std::wstring low = widen(gAi.proj.scripts[size_t(i)].name) + L" " + widen(gAi.proj.scripts[size_t(i)].id);
+            for (wchar_t& ch : low) ch = wchar_t(std::towlower(ch));
+            if (low.find(want) != std::wstring::npos) shown.push_back(i);
+        }
+        found_ = int(shown.size());
+        // The scripts scroll; the rows that add one stay under them, over the foot.
+        const int rowH = scale(44), content = rowH * (int(shown.size()) + (gAi.viewed ? 1 : 0)) + (aiShownCount() && !shown.empty() ? 0 : scale(30)), room = std::max(rowH, height() - scale(78) - scale(6) - scale(36) * (gAi.mod ? 4 : 3) - y);
+        const draw::Rect list{0, y, w - 1, y + std::min(content, room)};
+        if (std::exchange(sideShown_, gAi.sel) != gAi.sel) {
+            const int at = aiViewing() ? int(shown.size()) : int(std::find(shown.begin(), shown.end(), gAi.sel) - shown.begin());
+            if (at * rowH < sideAt_) sideAt_ = at * rowH;
+            if ((at + 1) * rowH > sideAt_ + list.height()) sideAt_ = (at + 1) * rowH - list.height();
+        }
+        sideAt_ = std::clamp(sideAt_, 0, std::max(0, content - list.height()));
+        c.pushClip(list);
+        const size_t firstHit = hits_.size();
+        y -= sideAt_;
+        for (const int i : shown) {
             const ai::Doc& d = gAi.proj.scripts[size_t(i)];
             const draw::Rect r{scale(6), y, w - scale(6), y + scale(40)};
             const bool on = i == gAi.sel, over = hot(r);
@@ -1800,11 +1833,14 @@ private:
             hit(r, [this, i] { gAi.sel = i, sel_ = {}, scroll_ = 0, invalidate(); }, tr(L"A change replaces this script in the mod"));
             y += scale(44);
         }
-        if (!aiShownCount()) {
-            c.text({scale(14), y, w, y + scale(24)}, tr(L"None"), kDim, draw::kLeft | draw::kMiddle);
-            y += scale(30);
+        if (!aiShownCount() || (shown.empty() && !gAi.viewed)) c.text({scale(14), y, w, y + scale(24)}, tr(L"None"), kDim, draw::kLeft | draw::kMiddle);
+        c.popClip();
+        for (size_t k = firstHit; k < hits_.size(); ++k) hits_[k].r.top = std::max(hits_[k].r.top, list.top), hits_[k].r.bottom = std::max(hits_[k].r.top, std::min(hits_[k].r.bottom, list.bottom));  // (what scrolled out takes no clicks)
+        if (content > list.height()) {  // where the list is: a thin bar at its right edge
+            const int h = std::max(scale(20), list.height() * list.height() / content), at = list.top + (list.height() - h) * sideAt_ / std::max(1, content - list.height());
+            kitpaint::drawBox(c, {w - scale(5), at, w - scale(2), at + h}, kBorderStrong, draw::kNone, 2);
         }
-        y += scale(6);
+        y = list.bottom + scale(6);
         const draw::Rect add{scale(6), y, w - scale(6), y + scale(30)};
         kitpaint::drawAddRowFace(c, add, tr(L"New script\x2026"), hot(add));
         hit(add, [this, add] { newScript(add); }, tr(L"Add an empty script or a ready-made one"));
@@ -1889,9 +1925,7 @@ private:
         int y = scale(16) - scroll_;
         // The name (large; a click renames it), then the ID and the settings as chips.
         {
-            draw::FontDesc fd;
-            fd.px = scale(20), fd.bold = true;
-            const draw::Font of = c.setFont(c.font(fd));
+            const draw::Font of = c.setFont(c.font(kitpaint::titleFontDesc()));
             const std::wstring name = widen(d->name.empty() ? std::string("(no name)") : d->name);
             const draw::Rect t{x0, y, x0 + std::min(w, c.measure(name) + scale(4)), y + scale(32)};
             c.text(t, name, hot(t) ? kTrigBlue : kText, draw::kLeft | draw::kMiddle | draw::kEllipsis);

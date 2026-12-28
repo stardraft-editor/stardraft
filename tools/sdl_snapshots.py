@@ -64,25 +64,25 @@ LONG = ["--wait", "3000", "--wait", "2000"]
 # A mod that changes the marine's hit points and build time and the hydralisk's armor, then its Campaign page.
 LENS = ["--gamemod", "{newdir}", "--data", "units:0", "--box", "0", "--click", "620,259", "--type", "50", "--key", "Enter", "--click", "620,809", "--type", "300", "--key", "Enter",
         "--click", "240,153", "--type", "hydralisk", "--click", "240,188", "--click", "620,337", "--type", "3", "--key", "Enter", "--click", "31,133"] + LONG
-LENSPICS = ["--gamemod", "{effectmod}", "--data", "interface:0", "--box", "0", "--wait", "500", "--drop", "{wirepng}", "--wait", "500", "--click", "31,133"] + LONG + ["--click", "250,123"] + LONG
-LENSSCREEN = ["{screenmod}" if x == "{newdir}" else x for x in STORY] + ["--box", "0", "--click", "250,123"] + LONG
+LENSPICS = ["--gamemod", "{effectmod}", "--data", "interface:0", "--box", "0", "--wait", "500", "--drop", "{wirepng}", "--wait", "500", "--click", "31,133"] + LONG + ["--click", "250,159"] + LONG
+LENSSCREEN = ["{screenmod}" if x == "{newdir}" else x for x in STORY] + ["--box", "0", "--click", "250,159"] + LONG
 LENSEXT = ["--gamemod", "{newdir}", "--data", "weapons:0", "--box", "0", "--size", "1500x2600", "--click", "200,188:Menu4", "--click", "95,116", "--wheel", "1000,2000,0,-40",
-           "--wheel", "640,1005,0,-1", "--click", "640,1031", "--type", "Ghost", "--key", "Enter", "--click", "31,133"] + LONG + ["--click", "250,123"] + LONG
-LENSFULL = LENS[:12] + ["--click", "240,188"] + ["--key", "Down"] * 205 + ["--click", "31,133"] + LONG + ["--click", "250,175", "--click", "788,157"] + LONG + ["--click", "900,229", "--wait", "500", "--click", "240,250", "--wait", "500"]
+           "--wheel", "640,1005,0,-1", "--click", "640,1031", "--type", "Ghost", "--key", "Enter", "--click", "31,133"] + LONG + ["--click", "250,159"] + LONG
+LENSFULL = LENS[:12] + ["--click", "240,188"] + ["--key", "Down"] * 205 + ["--click", "31,133"] + LONG + ["--click", "250,211", "--click", "788,157"] + LONG + ["--click", "900,229", "--wait", "500", "--click", "240,250", "--wait", "500"]
 # The same page of a mod with a mission list of its own; a question gets its first button.
 AICE = ["--gamemod", "{aicemod}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150"]
 SOUNDKO = ["--gamemod", "{newdir}", "--data", "sfxdata:5", "--box", "0", "--size", "1500x900", "--click", "776,158:Pick8", "--click", "602,305", "--type", "9", "--key", "Enter"]
 LANGMOD = ["{langmod}" if x == "{newdir}" else x for x in STORY] + ["--box", "0"]
 LISTMOD = ["{listmod}" if x == "{newdir}" else x for x in STORY] + ["--box", "0"]
 # The Settings tab of the first Terran mission, in a mod with settings of every kind: the mission has none, or some of its own.
-MISSET = ["{setmod}" if x == "{newdir}" else x for x in STORY] + ["--box", "0", "--click", "250,175", "--click", "717,157", "--wait", "500"]
+MISSET = ["{setmod}" if x == "{newdir}" else x for x in STORY] + ["--box", "0", "--click", "250,211", "--click", "717,157", "--wait", "500"]
 EFFECTS = ["--gamemod", "{effectmod}", "--workspace", "project", "--size", "1300x1250", "--click", "323,196"]
 CHANGE = ["{changemod}" if x == "{effectmod}" else x for x in EFFECTS]
 VALEFF = ["{valuesmod}" if x == "{effectmod}" else x for x in EFFECTS]  # unit effects that ask for saved values (SCR-334)
-VALMIS = ["{valuesmod}" if x == "{newdir}" else x for x in STORY] + ["--box", "0", "--click", "250,175", "--click", "717,157", "--wait", "500"]
+VALMIS = ["{valuesmod}" if x == "{newdir}" else x for x in STORY] + ["--box", "0", "--click", "250,211", "--click", "717,157", "--wait", "500"]
 MISOWN = ["{missionmod}" if x == "{setmod}" else x for x in MISSET]
 # The page of a whole campaign, with two saved values: a number, and an on/off value.
-VALUES = STORY + ["--box", "0"] + ["--click", "250,123"] + LONG + ["--click", "660,208", "--type", "Marines rescued", "--key", "Enter", "--click", "660,238", "--type", "Easy mode", "--key", "Enter"]
+VALUES = STORY + ["--box", "0"] + ["--click", "250,159"] + LONG + ["--click", "660,208", "--type", "Marines rescued", "--key", "Enter", "--click", "660,238", "--type", "Easy mode", "--key", "Enter"]
 VALUESON = ["--click", "616,233:Pick1", "--click", "720,233", "--wheel", "740,203,0,1", "--click", "1643,168"] + LONG
 FITMOD = ["{fitmod}" if x == "{newdir}" else x for x in STORY] + ["--box", "0"]
 
@@ -1280,39 +1280,39 @@ CASES += [
     ("mod-scripts-opcode", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--click", "470,406", "--type", "imgulnext", "--key", "Enter"], "data"),
     # The choices of a mission, as cards with blocks (SCR-258 to SCR-261): shown, made for a mission that has none, a value turned by the wheel and a
     # choice copied, blocks dragged and pasted in another choice with an undo, the list of actions, and the place of a unit on the map.
-    ("mod-choices", LISTMOD + ["--click", "250,306", "--click", "645,157"] + ["--wait", "500"], "data"),
-    ("mod-choices-add", STORY + ["--click", "250,175", "--click", "645,157", "--click", "700,202", "--wait", "1500", "--wait", "500"], "data"),
-    ("mod-choices-edit", LISTMOD + ["--click", "250,306", "--click", "645,157"] + ["--wheel", "795,446,0,-1", "--wheel", "915,446,0,-1", "--key", "Ctrl+Z", "--click", "1000,256", "--key", "Ctrl+D", "--wait", "500"], "data"),
-    ("mod-choices-drag", LISTMOD + ["--click", "250,306", "--click", "645,157"] + ["--drag", "1000,348-1000,640", "--wait", "500"], "data"),
-    ("mod-choices-card", LISTMOD + ["--click", "250,306", "--click", "645,157"] + ["--drag", "900,587-900,240", "--wait", "500"], "data"),
-    ("mod-choices-paste", LISTMOD + ["--click", "250,306", "--click", "645,157"] + ["--click", "1000,300", "--click", "1000,397:Shift", "--key", "Ctrl+C", "--click", "1000,587", "--key", "Ctrl+V", "--key", "Ctrl+Z", "--key", "Ctrl+Y",
+    ("mod-choices", LISTMOD + ["--click", "250,342", "--click", "645,157"] + ["--wait", "500"], "data"),
+    ("mod-choices-add", STORY + ["--click", "250,211", "--click", "645,157", "--click", "700,202", "--wait", "1500", "--wait", "500"], "data"),
+    ("mod-choices-edit", LISTMOD + ["--click", "250,342", "--click", "645,157"] + ["--wheel", "795,446,0,-1", "--wheel", "915,446,0,-1", "--key", "Ctrl+Z", "--click", "1000,256", "--key", "Ctrl+D", "--wait", "500"], "data"),
+    ("mod-choices-drag", LISTMOD + ["--click", "250,342", "--click", "645,157"] + ["--drag", "1000,348-1000,640", "--wait", "500"], "data"),
+    ("mod-choices-card", LISTMOD + ["--click", "250,342", "--click", "645,157"] + ["--drag", "900,587-900,240", "--wait", "500"], "data"),
+    ("mod-choices-paste", LISTMOD + ["--click", "250,342", "--click", "645,157"] + ["--click", "1000,300", "--click", "1000,397:Shift", "--key", "Ctrl+C", "--click", "1000,587", "--key", "Ctrl+V", "--key", "Ctrl+Z", "--key", "Ctrl+Y",
                                 "--click", "1000,300", "--key", "Del", "--wait", "500"], "data"),
-    ("mod-choices-list", LISTMOD + ["--click", "250,306", "--click", "645,157"] + ["--popclick", "600,540"], "data"),
-    ("mod-choices-place", LISTMOD + ["--click", "250,306", "--click", "645,157"] + ["--click", "585,157", "--wait", "1500", "--wait", "500", "--click", "645,157", "--move", "1000,348", "--popclick", "1297,348"], "data"),
+    ("mod-choices-list", LISTMOD + ["--click", "250,342", "--click", "645,157"] + ["--popclick", "600,540"], "data"),
+    ("mod-choices-place", LISTMOD + ["--click", "250,342", "--click", "645,157"] + ["--click", "585,157", "--wait", "1500", "--wait", "500", "--click", "645,157", "--move", "1000,348", "--popclick", "1297,348"], "data"),
     # What the players can use in a mission: the page of its map (SCR-262).
-    ("mod-campaign-mapdata", LISTMOD + ["--click", "250,306", "--click", "585,157", "--click", "820,197"] + LONG, "data"),
+    ("mod-campaign-mapdata", LISTMOD + ["--click", "250,342", "--click", "585,157", "--click", "820,197"] + LONG, "data"),
     # Cinematics (SCR-283, SCR-284): the menu of a campaign's +, the list of the videos, one added after a mission, another video by the wheel and by
     # the list, and the one that was there removed. The menu of a campaign's name, and the screen with the names of the campaigns (SCR-296).
-    ("mod-campaign-add-menu", LISTMOD + ["--popclick", "456,123"], "data"),
-    ("mod-campaign-films", LISTMOD + ["--popclick", "456,123:Pick1"], "data"),
-    ("mod-campaign-film", LISTMOD + ["--click", "250,306:Menu5", "--type", "fenix", "--key", "Enter"] + LONG, "data"),
-    ("mod-campaign-film-wheel", LISTMOD + ["--click", "250,306:Menu5", "--type", "fenix", "--key", "Enter"] + LONG + ["--wheel", "700,164,0,-1", "--wait", "1500", "--wait", "500", "--wheel", "700,164,0,-1"] + LONG, "data"),
-    ("mod-campaign-film-pick", LISTMOD + ["--click", "250,280", "--click", "700,164:Pick0"] + LONG, "data"),
-    ("mod-campaign-film-remove", LISTMOD + ["--click", "250,280", "--click", "183,1080"] + LONG, "data"),
-    ("mod-campaign-name-menu", LISTMOD + ["--rclick", "250,123"], "data"),
-    ("mod-campaign-name-screen", LISTMOD + ["--click", "250,123:Menu=Edit menu screen"] + LONG, "data"),
+    ("mod-campaign-add-menu", LISTMOD + ["--popclick", "456,159"], "data"),
+    ("mod-campaign-films", LISTMOD + ["--popclick", "456,159:Pick1"], "data"),
+    ("mod-campaign-film", LISTMOD + ["--click", "250,342:Menu5", "--type", "fenix", "--key", "Enter"] + LONG, "data"),
+    ("mod-campaign-film-wheel", LISTMOD + ["--click", "250,342:Menu5", "--type", "fenix", "--key", "Enter"] + LONG + ["--wheel", "700,164,0,-1", "--wait", "1500", "--wait", "500", "--wheel", "700,164,0,-1"] + LONG, "data"),
+    ("mod-campaign-film-pick", LISTMOD + ["--click", "250,316", "--click", "700,164:Pick0"] + LONG, "data"),
+    ("mod-campaign-film-remove", LISTMOD + ["--click", "250,316", "--click", "183,1080"] + LONG, "data"),
+    ("mod-campaign-name-menu", LISTMOD + ["--rclick", "250,159"], "data"),
+    ("mod-campaign-name-screen", LISTMOD + ["--click", "250,159:Menu=Edit menu screen"] + LONG, "data"),
     # Brood War maps in a StarCraft campaign (SCR-288, SCR-289): one that can be converted, then converted, and one with Brood War content.
-    ("mod-campaign-fit", FITMOD + ["--click", "250,150", "--click", "585,157"] + LONG, "data"),
-    ("mod-campaign-convert", FITMOD + ["--click", "250,150", "--click", "585,157"] + LONG + ["--click", "793,240"] + LONG, "data"),
-    ("mod-campaign-content", FITMOD + ["--click", "250,175", "--click", "585,157"] + LONG, "data"),
+    ("mod-campaign-fit", FITMOD + ["--click", "250,186", "--click", "585,157"] + LONG, "data"),
+    ("mod-campaign-convert", FITMOD + ["--click", "250,186", "--click", "585,157"] + LONG + ["--click", "793,240"] + LONG, "data"),
+    ("mod-campaign-content", FITMOD + ["--click", "250,211", "--click", "585,157"] + LONG, "data"),
     # The mod's own mission list: a mission moved down, dragged, removed and put back, added; a list for a mod that has none (SCR-98, SCR-253 to SCR-256).
-    ("mod-campaign-list", LISTMOD + ["--click", "250,306", "--click", "119,1080", "--wait", "1500", "--wait", "500", "--click", "1672,127", "--wait", "1500", "--wait", "500"], "data"),
-    ("mod-campaign-drag", LISTMOD + ["--drag", "250,332-250,274", "--wait", "1500", "--wait", "500"], "data"),
-    ("mod-campaign-remove", LISTMOD + ["--click", "250,306", "--click", "183,1080", "--wait", "1500", "--wait", "500"], "data"),
-    ("mod-campaign-again", LISTMOD + ["--click", "250,306", "--click", "183,1080", "--wait", "1500", "--wait", "500", "--click", "87,1080", "--wait", "1500", "--wait", "500"], "data"),
-    ("mod-campaign-add", LISTMOD + ["--click", "456,123:Pick0", "--type", "MY FIRST MISSION", "--key", "Enter"] + LONG + ["--click", "585,157"] + LONG, "data"),
+    ("mod-campaign-list", LISTMOD + ["--click", "250,342", "--click", "119,1080", "--wait", "1500", "--wait", "500", "--click", "1672,127", "--wait", "1500", "--wait", "500"], "data"),
+    ("mod-campaign-drag", LISTMOD + ["--drag", "250,368-250,310", "--wait", "1500", "--wait", "500"], "data"),
+    ("mod-campaign-remove", LISTMOD + ["--click", "250,342", "--click", "183,1080", "--wait", "1500", "--wait", "500"], "data"),
+    ("mod-campaign-again", LISTMOD + ["--click", "250,342", "--click", "183,1080", "--wait", "1500", "--wait", "500", "--click", "87,1080", "--wait", "1500", "--wait", "500"], "data"),
+    ("mod-campaign-add", LISTMOD + ["--click", "456,159:Pick0", "--type", "MY FIRST MISSION", "--key", "Enter"] + LONG + ["--click", "585,157"] + LONG, "data"),
     # A mod with the game's own list: the mission after the 64th, which makes the mod's data extended first (SCR-254).
-    ("mod-campaign-more", STORY + ["--click", "130,1080"] + LONG + ["--click", "456,123:Pick0", "--box", "0", "--type", "MY FIRST MISSION", "--key", "Enter"] + LONG + LONG, "data"),
+    ("mod-campaign-more", STORY + ["--click", "130,1080"] + LONG + ["--click", "456,159:Pick0", "--box", "0", "--type", "MY FIRST MISSION", "--key", "Enter"] + LONG + LONG, "data"),
     # The changes that a mission shows (SCR-263 to SCR-267): a marine and a hydralisk with other values; of Wasteland, of the campaign Terran, the row
     # that opens the field, Back to the mission, and the missions in the References of the marine.
     ("mod-mission-settings", MISSET, "data"),
@@ -1339,53 +1339,53 @@ CASES += [
     # A tooltip of the mod gets a value of the mission's: it stays open, as the mission's.
     ("mod-mission-settings-tooltip-edit", MISSET + ["--click", "749,201", "--click", "600,281", "--wheel", "915,411,0,1", "--wait", "500"], "data"),
     ("mod-mission-settings-tooltip-steps", MISSET + ["--click", "749,201", "--click", "600,247", "--click", "600,247", "--click", "600,281", "--wheel", "919,411,0,1", "--wheel", "919,411,0,1", "--wait", "500"], "data"),
-    ("mod-mission-settings-setting", ["{missionmod}" if x == "{newdir}" else x for x in STORY] + ["--box", "0", "--click", "250,175", "--click", "788,157"] + LONG + ["--click", "700,436"] + LONG, "data"),  # (a row of Changes goes to its setting)
+    ("mod-mission-settings-setting", ["{missionmod}" if x == "{newdir}" else x for x in STORY] + ["--box", "0", "--click", "250,211", "--click", "788,157"] + LONG + ["--click", "700,436"] + LONG, "data"),  # (a row of Changes goes to its setting)
     ("mod-mission-settings-sounds", MISOWN + ["--click", "818,201", "--wait", "500"], "data"),
     ("mod-mission-settings-messages", MISSET + ["--click", "893,201", "--wait", "500"], "data"),
     ("mod-mission-settings-changes", MISOWN + ["--click", "788,157"] + LONG, "data"),
-    ("mod-mission-settings-campaign", MISOWN + ["--click", "250,123"] + LONG, "data"),
-    ("mod-mission-settings-off", STORY + ["--click", "250,175", "--click", "717,157", "--wait", "500"], "data"),
-    ("mod-mission-settings-on", STORY + ["--box", "0", "--click", "250,175", "--click", "717,157", "--click", "560,200"] + LONG, "data"),
+    ("mod-mission-settings-campaign", MISOWN + ["--click", "250,159"] + LONG, "data"),
+    ("mod-mission-settings-off", STORY + ["--click", "250,211", "--click", "717,157", "--wait", "500"], "data"),
+    ("mod-mission-settings-on", STORY + ["--box", "0", "--click", "250,211", "--click", "717,157", "--click", "560,200"] + LONG, "data"),
     ("mod-mission-settings-broken", ["{brokenmod}" if x == "{setmod}" else x for x in MISSET], "data"),
-    ("mod-lens", LENS + ["--click", "250,175", "--click", "788,157"] + LONG, "data"),
-    ("mod-lens-campaign", LENS + ["--click", "250,123"] + LONG, "data"),
-    ("mod-lens-data", LENS + ["--click", "250,175", "--click", "788,157"] + LONG + ["--click", "900,254"] + LONG, "data"),
-    ("mod-lens-back", LENS + ["--click", "250,175", "--click", "788,157"] + LONG + ["--click", "900,254", "--wait", "500", "--click", "1545,114"] + LONG, "data"),
+    ("mod-lens", LENS + ["--click", "250,211", "--click", "788,157"] + LONG, "data"),
+    ("mod-lens-campaign", LENS + ["--click", "250,159"] + LONG, "data"),
+    ("mod-lens-data", LENS + ["--click", "250,211", "--click", "788,157"] + LONG + ["--click", "900,254"] + LONG, "data"),
+    ("mod-lens-back", LENS + ["--click", "250,211", "--click", "788,157"] + LONG + ["--click", "900,254", "--wait", "500", "--click", "1545,114"] + LONG, "data"),
     # With 205 entries before it (the history keeps 200): from the row to another entry, Back to the marine, and once more to the mission.
     ("mod-lens-back-full", LENSFULL + ["--click", "1545,114", "--wait", "500"], "data"),
     ("mod-lens-back-full-twice", LENSFULL + ["--click", "1545,114", "--wait", "500", "--click", "1545,114"] + LONG, "data"),
     ("mod-lens-mission", LENS + ["--click", "31,190"] + LONG + ["--click", "1420,381"] + LONG, "data"),
     # The page as the first one that shows (no --data before it): a changed text, the files for other languages, and the text of one language.
-    ("mod-lens-first", LANGMOD + ["--click", "250,175", "--click", "788,157"] + LONG, "data"),
-    ("mod-lens-other-languages", LANGMOD + ["--click", "250,123"] + LONG, "data"),
+    ("mod-lens-first", LANGMOD + ["--click", "250,211", "--click", "788,157"] + LONG, "data"),
+    ("mod-lens-other-languages", LANGMOD + ["--click", "250,159"] + LONG, "data"),
     # A cursor and the settings of a mod in Changes, and a value of the extended format; a click on it.
     ("mod-lens-pictures", LENSPICS, "data"),
-    ("mod-lens-mission-effects", LENSPICS + ["--click", "250,175", "--click", "788,157"] + LONG, "data"),
+    ("mod-lens-mission-effects", LENSPICS + ["--click", "250,211", "--click", "788,157"] + LONG, "data"),
     ("mod-lens-settings", LENSPICS + ["--click", "900,416"] + LONG, "data"),
     ("mod-lens-screens", LENSSCREEN, "data"),
     ("mod-lens-screens-open", LENSSCREEN + ["--click", "900,282"] + LONG, "data"),
     ("mod-lens-extended", LENSEXT, "data"),
     ("mod-lens-extended-open", LENSEXT + ["--click", "900,307"] + LONG, "data"),
-    ("mod-lens-language", LANGMOD + ["--click", "250,175", "--click", "1604,160:Pick8"] + LONG + ["--click", "788,157"] + LONG, "data"),
+    ("mod-lens-language", LANGMOD + ["--click", "250,211", "--click", "1604,160:Pick8"] + LONG + ["--click", "788,157"] + LONG, "data"),
     # A mod with a list of 3 missions: a civilian that none of them uses, and the list's file; the file in Files, and Back.
-    ("mod-lens-unused", ["--gamemod", "{listmod}", "--data", "units:15", "--box", "0", "--click", "620,259", "--type", "77", "--key", "Enter", "--click", "31,133"] + LONG + ["--click", "250,123"] + LONG, "data"),
-    ("mod-lens-file", ["--gamemod", "{listmod}", "--data", "units:15", "--box", "0", "--click", "620,259", "--type", "77", "--key", "Enter", "--click", "31,133"] + LONG + ["--click", "250,123"] + LONG +
+    ("mod-lens-unused", ["--gamemod", "{listmod}", "--data", "units:15", "--box", "0", "--click", "620,259", "--type", "77", "--key", "Enter", "--click", "31,133"] + LONG + ["--click", "250,159"] + LONG, "data"),
+    ("mod-lens-file", ["--gamemod", "{listmod}", "--data", "units:15", "--box", "0", "--click", "620,259", "--type", "77", "--key", "Enter", "--click", "31,133"] + LONG + ["--click", "250,159"] + LONG +
      ["--click", "900,400"] + LONG, "data"),
-    ("mod-lens-file-back", ["--gamemod", "{listmod}", "--data", "units:15", "--box", "0", "--click", "620,259", "--type", "77", "--key", "Enter", "--click", "31,133"] + LONG + ["--click", "250,123"] + LONG +
+    ("mod-lens-file-back", ["--gamemod", "{listmod}", "--data", "units:15", "--box", "0", "--click", "620,259", "--type", "77", "--key", "Enter", "--click", "31,133"] + LONG + ["--click", "250,159"] + LONG +
      ["--click", "900,400"] + LONG + ["--click", "89,159"] + LONG, "data"),
     # The saved values of a campaign (SCR-320): none, two that are added with a number at start and another kind, Undo, and the names of the missions that use one.
-    ("mod-values", STORY + ["--click", "250,123"] + LONG, "data"),
+    ("mod-values", STORY + ["--click", "250,159"] + LONG, "data"),
     ("mod-values-add", VALUES + ["--wait", "500"], "data"),
     ("mod-values-edit", VALUES + VALUESON + ["--key", "Ctrl+Z", "--key", "Ctrl+Y"], "data"),
     # A key that a value had is never the key of another one (SCR-322).
     ("mod-values-undo", VALUES + ["--key", "Ctrl+Z", "--click", "660,238", "--type", "Gold", "--key", "Enter", "--key", "Ctrl+Z", "--key", "Ctrl+Z", "--key", "Ctrl+Y", "--wait", "500"], "data"),
     ("mod-values-delete", VALUES + ["--key", "Del", "--wait", "500"], "data"),
     # A mission's map of the mod: the rows that set and ask for a value are in the add lists, and their sentences have chips.
-    ("mod-values-map", VALUES + VALUESON + ["--click", "250,175", "--click", "585,157", "--click", "611,200"] + LONG + ["--click", "31,250", "--listpick", "Marines rescued", "--click", "550,327", "--listpick", "Add to Marines rescued", "--click", "550,461",
+    ("mod-values-map", VALUES + VALUESON + ["--click", "250,211", "--click", "585,157", "--click", "611,200"] + LONG + ["--click", "31,250", "--listpick", "Marines rescued", "--click", "550,327", "--listpick", "Add to Marines rescued", "--click", "550,461",
                                                  "--listpick", "Set Easy mode", "--click", "550,487", "--listpick", "exactly", "--click", "632,321", "--wheel", "540,455,0,2"] + LONG, "data"),
-    ("mod-values-choice", VALUES + VALUESON + ["--click", "250,175", "--click", "645,157", "--click", "700,202"] + LONG + ["--popclick", "600,343"], "data"),
-    ("mod-values-choice-set", VALUES + VALUESON + ["--click", "250,175", "--click", "645,157", "--click", "700,202"] + LONG + ["--click", "600,343:Pick6", "--wait", "500"], "data"),
-    ("mod-values-used", VALUES + VALUESON + ["--click", "250,175", "--click", "645,157", "--click", "700,202"] + LONG + ["--click", "600,343:Pick6", "--wait", "500", "--click", "250,123"] + LONG +
+    ("mod-values-choice", VALUES + VALUESON + ["--click", "250,211", "--click", "645,157", "--click", "700,202"] + LONG + ["--popclick", "600,343"], "data"),
+    ("mod-values-choice-set", VALUES + VALUESON + ["--click", "250,211", "--click", "645,157", "--click", "700,202"] + LONG + ["--click", "600,343:Pick6", "--wait", "500"], "data"),
+    ("mod-values-used", VALUES + VALUESON + ["--click", "250,211", "--click", "645,157", "--click", "700,202"] + LONG + ["--click", "600,343:Pick6", "--wait", "500", "--click", "250,159"] + LONG +
      ["--click", "900,233", "--key", "Del", "--wait", "500"], "data"),
     # Unit effects and auras that ask for a saved value (SCR-334 to SCR-339).
     ("mod-values-effects", VALEFF, "data"),
@@ -1398,13 +1398,13 @@ CASES += [
     ("mod-values-aura-add", VALEFF + ["--click", "393,196", "--click", "152,270", "--type", "Marines rescued", "--key", "Enter"], "data"),
     # The settings of one mission with the game's own map: the mod gets the map, with the start of the script.
     ("mod-values-effects-mission", VALMIS + ["--click", "615,201", "--wheel", "974,250,0,-1", "--wait", "500"], "data"),
-    ("mod-values-effects-used", VALMIS + ["--click", "250,123"] + LONG + ["--click", "900,233", "--move", "1673,233", "--popclick", "1673,233"], "data"),
+    ("mod-values-effects-used", VALMIS + ["--click", "250,159"] + LONG + ["--click", "900,233", "--move", "1673,233", "--popclick", "1673,233"], "data"),
     ("mod-campaign-own", STORY + ["--click", "130,1080"] + LONG, "data"),
     # The language of the stories and maps (SCR-243, SCR-247): the list, a Korean page of a mod that has an English story, then All languages.
-    ("mod-campaign-language", STORY + ["--click", "250,175", "--popclick", "1604,160"], "data"),
-    ("mod-campaign-language-edit", STORY + ["--click", "250,175"] + LONG + ["--click", "1500,700", "--key", "Ctrl+A", "--type", "Mine", "--click", "1604,160:Pick8"] + LONG +
+    ("mod-campaign-language", STORY + ["--click", "250,211", "--popclick", "1604,160"], "data"),
+    ("mod-campaign-language-edit", STORY + ["--click", "250,211"] + LONG + ["--click", "1500,700", "--key", "Ctrl+A", "--type", "Mine", "--click", "1604,160:Pick8"] + LONG +
      ["--click", "1500,700", "--key", "Ctrl+A", "--type", "\ub0b4 \uac83", "--click", "700,1000"] + LONG + ["--click", "1604,160:Pick0"] + LONG, "data"),
-    ("mod-campaign-menu", LISTMOD + ["--rclick", "250,306"], "data"),
+    ("mod-campaign-menu", LISTMOD + ["--rclick", "250,342"], "data"),
     ("mod-new", ["--pick", "{newdir}", "--command", "mod.new"], "data"),
     ("mod-scripts", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--click", "478,593", "--type", "7", "--key", "Enter", "--click", "540,691", "--type", "9", "--key", "Enter"], "data"),
     ("mod-scripts-wheel", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--wheel", "555,495,0,-1", "--wheel", "478,642,0,1", "--wheel", "478,642,0,1:Shift", "--move", "640,642"], "data"),
@@ -1556,36 +1556,40 @@ CASES += [
                          "--wait", "1000", "--wait", "500", "--pick", "{dotpng}", "--box", "0", "--click", "735,188", "--wait", "1500", "--wait", "500"], "data"),
     # The Campaign page of a mod: the missions, and one's map and story text.
     # (a mod opens on its Campaign page: SCR-250)
-    ("mod-campaign", [x for x in STORY if x not in ("--workspace", "briefing")] + ["--click", "250,280"], "data"),
-    ("mod-campaign-map", STORY + ["--click", "250,175", "--click", "585,157"] + LONG, "data"),
-    ("mod-campaign-briefing", STORY + ["--click", "250,175", "--click", "585,157", "--click", "695,197"] + LONG, "data"),
+    ("mod-campaign", [x for x in STORY if x not in ("--workspace", "briefing")] + ["--click", "250,316"], "data"),
+    # The search of the missions, and a campaign's missions hidden by its chevron, then shown with the keyboard (SCR-357).
+    ("mod-campaign-search", STORY + ["--click", "250,124", "--type", "escape", "--click", "250,186"], "data"),
+    ("mod-campaign-fold", STORY + ["--click", "79,159", "--click", "250,185"], "data"),
+    ("mod-campaign-unfold", STORY + ["--click", "79,159", "--click", "250,159", "--key", "Right", "--key", "Down"], "data"),
+    ("mod-campaign-map", STORY + ["--click", "250,211", "--click", "585,157"] + LONG, "data"),
+    ("mod-campaign-briefing", STORY + ["--click", "250,211", "--click", "585,157", "--click", "695,197"] + LONG, "data"),
     # Your own map for a mission, its story text changed, then both reset; the game's map opened as a copy; the same from the Files page.
-    ("mod-campaign-replace", ["--gamemod", "{newdir}", "--workspace", "briefing", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,175", "--click", "585,157", "--pick", "{maps}/(2)Bottleneck.scm", "--click", "909,197", "--wait", "2500", "--wait", "1500", "--wait", "500",
-                              "--click", "531,157", "--click", "1500,700", "--key", "Ctrl+A", "--type", "MY MISSION", "--click", "250,201", "--wait", "2500", "--wait", "1500", "--wait", "500", "--click", "250,175"], "data"),
-    ("mod-campaign-reset", ["--gamemod", "{newdir}", "--workspace", "briefing", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,175", "--click", "585,157", "--pick", "{maps}/(2)Bottleneck.scm", "--click", "909,197", "--wait", "2500", "--wait", "1500", "--wait", "500",
-                            "--click", "531,157", "--click", "1500,700", "--key", "Ctrl+A", "--type", "MY MISSION", "--click", "250,201", "--wait", "2500", "--wait", "1500", "--wait", "500", "--click", "250,175",
+    ("mod-campaign-replace", ["--gamemod", "{newdir}", "--workspace", "briefing", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,211", "--click", "585,157", "--pick", "{maps}/(2)Bottleneck.scm", "--click", "909,197", "--wait", "2500", "--wait", "1500", "--wait", "500",
+                              "--click", "531,157", "--click", "1500,700", "--key", "Ctrl+A", "--type", "MY MISSION", "--click", "250,237", "--wait", "2500", "--wait", "1500", "--wait", "500", "--click", "250,211"], "data"),
+    ("mod-campaign-reset", ["--gamemod", "{newdir}", "--workspace", "briefing", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,211", "--click", "585,157", "--pick", "{maps}/(2)Bottleneck.scm", "--click", "909,197", "--wait", "2500", "--wait", "1500", "--wait", "500",
+                            "--click", "531,157", "--click", "1500,700", "--key", "Ctrl+A", "--type", "MY MISSION", "--click", "250,237", "--wait", "2500", "--wait", "1500", "--wait", "500", "--click", "250,211",
                             "--click", "1660,200", "--wait", "2500", "--wait", "1500", "--wait", "500", "--click", "585,157", "--click", "1012,197", "--wait", "2500", "--wait", "1500", "--wait", "500"], "data"),
     # A line that is a tag is refused: the text stays, and so does the mission.
-    ("mod-campaign-refused", ["--gamemod", "{newdir}", "--workspace", "briefing", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,175", "--box", "0",
-                              "--click", "1500,700", "--key", "Ctrl+A", "--type", "</PAGE>", "--click", "250,280"], "data"),
-    ("mod-campaign-edit", ["--gamemod", "{newdir}", "--workspace", "briefing", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,175", "--click", "585,157", "--click", "605,197"], "data"),
+    ("mod-campaign-refused", ["--gamemod", "{newdir}", "--workspace", "briefing", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,211", "--box", "0",
+                              "--click", "1500,700", "--key", "Ctrl+A", "--type", "</PAGE>", "--click", "250,316"], "data"),
+    ("mod-campaign-edit", ["--gamemod", "{newdir}", "--workspace", "briefing", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,211", "--click", "585,157", "--click", "605,197"], "data"),
     # The story text of a mission (SCR-200 to SCR-208): the pages, a small window, the pictures and colors to select from, a video that plays.
-    ("mod-story", STORY + ["--click", "250,150"] + LONG + ["--click", "640,250"] + LONG, "data"),
-    ("mod-story-small", ["1280x720" if x == "1900x1150" else x for x in STORY] + ["--click", "250,175"] + LONG, "data"),
-    ("mod-story-pictures", STORY + ["--click", "250,175", "--click", "900,400"] + LONG * 3 + ["--click", "1130,460"] + LONG + ["--popclick", "900,400"], "data"),
-    ("mod-story-colors", STORY + ["--click", "250,175"] + LONG + ["--popclick", "1455,461"], "data"),
-    ("mod-story-video", STORY + ["--click", "250,150"] + LONG + ["--click", "900,400"] + LONG, "data"),
-    ("mod-story-video-page", STORY + ["--click", "250,150"] + LONG + ["--click", "900,400"] + LONG + ["--key", "Ctrl+D"] + LONG, "data"),
+    ("mod-story", STORY + ["--click", "250,186"] + LONG + ["--click", "640,250"] + LONG, "data"),
+    ("mod-story-small", ["1280x720" if x == "1900x1150" else x for x in STORY] + ["--click", "250,211"] + LONG, "data"),
+    ("mod-story-pictures", STORY + ["--click", "250,211", "--click", "900,400"] + LONG * 3 + ["--click", "1130,460"] + LONG + ["--popclick", "900,400"], "data"),
+    ("mod-story-colors", STORY + ["--click", "250,211"] + LONG + ["--popclick", "1455,461"], "data"),
+    ("mod-story-video", STORY + ["--click", "250,186"] + LONG + ["--click", "900,400"] + LONG, "data"),
+    ("mod-story-video-page", STORY + ["--click", "250,186"] + LONG + ["--click", "900,400"] + LONG + ["--key", "Ctrl+D"] + LONG, "data"),
     # Changes: your own picture, the time, the place of the text, a page moved, two deleted and one of them back, one added.
-    ("mod-story-sd", STORY + ["--click", "250,150"] + LONG + ["--click", "1685,200", "--click", "1500,750", "--key", "Ctrl+A", "--type", "Mine", "--click", "1645,200", "--wait", "100"], "data"),
-    ("mod-story-own", STORY + ["--click", "250,175", "--pick", "{dotpng}", "--click", "900,400", "--click", "980,460"] + LONG * 3, "data"),
-    ("mod-story-values", STORY + ["--click", "250,175", "--click", "1450,371", "--type", "7.5", "--key", "Enter", "--wait", "500", "--click", "1490,431"] + LONG, "data"),
-    ("mod-story-place", STORY + ["--click", "250,175"] + LONG + ["--move", "1520,431", "--wait", "100"], "data"),
-    ("mod-story-wheel", STORY + ["--click", "250,175", "--wait", "500", "--wheel", "1430,401,0,-3"] + LONG + ["--click", "1575,200"], "data"),
-    ("mod-story-keys", STORY + ["--click", "250,150"] + LONG + ["--click", "640,250", "--key", "Ctrl+X", "--wait", "300", "--key", "Del", "--wait", "300", "--key", "Ctrl+V", "--wait", "300", "--key", "Ctrl+D"] + LONG, "data"),
-    ("mod-story-menu", STORY + ["--click", "250,150"] + LONG + ["--click", "545,250:Menu=Move right"] + LONG, "data"),
-    ("mod-story-move", STORY + ["--click", "250,150"] + LONG + ["--drag", "545,250-900,250"] + LONG, "data"),
-    ("mod-story-pages", STORY + ["--click", "250,150"] + LONG + ["--click", "640,250", "--click", "1027,252", "--wait", "500", "--click", "939,252", "--wait", "1500", "--click", "1575,200"] + LONG, "data"),
+    ("mod-story-sd", STORY + ["--click", "250,186"] + LONG + ["--click", "1685,200", "--click", "1500,750", "--key", "Ctrl+A", "--type", "Mine", "--click", "1645,200", "--wait", "100"], "data"),
+    ("mod-story-own", STORY + ["--click", "250,211", "--pick", "{dotpng}", "--click", "900,400", "--click", "980,460"] + LONG * 3, "data"),
+    ("mod-story-values", STORY + ["--click", "250,211", "--click", "1450,371", "--type", "7.5", "--key", "Enter", "--wait", "500", "--click", "1490,431"] + LONG, "data"),
+    ("mod-story-place", STORY + ["--click", "250,211"] + LONG + ["--move", "1520,431", "--wait", "100"], "data"),
+    ("mod-story-wheel", STORY + ["--click", "250,211", "--wait", "500", "--wheel", "1430,401,0,-3"] + LONG + ["--click", "1575,200"], "data"),
+    ("mod-story-keys", STORY + ["--click", "250,186"] + LONG + ["--click", "640,250", "--key", "Ctrl+X", "--wait", "300", "--key", "Del", "--wait", "300", "--key", "Ctrl+V", "--wait", "300", "--key", "Ctrl+D"] + LONG, "data"),
+    ("mod-story-menu", STORY + ["--click", "250,186"] + LONG + ["--click", "545,250:Menu=Move right"] + LONG, "data"),
+    ("mod-story-move", STORY + ["--click", "250,186"] + LONG + ["--drag", "545,250-900,250"] + LONG, "data"),
+    ("mod-story-pages", STORY + ["--click", "250,186"] + LONG + ["--click", "640,250", "--click", "1027,252", "--wait", "500", "--click", "939,252", "--wait", "1500", "--click", "1575,200"] + LONG, "data"),
     ("mod-files-chk", ["--gamemod", "{newdir}", "--workspace", "files", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,124", "--type", "enus campaign terran01 scenario.chk", "--click", "250,188",
                        "--wait", "1000", "--wait", "500", "--click", "680,188"], "data"),
     # A mod's requirements: a step with a unit and a number.
@@ -1614,6 +1618,9 @@ CASES += [
     ("mod-ai-idle", ["--gamemod", "{newdir}", "--workspace", "aiscripts", "--aiscripts", "idle:0"], "data"),
     # A script of the mod's file as large as the largest one of a released mod ({bigmod}): it opens, and scrolls to its end and back, fast (--kpi).
     ("mod-ai-big", ["--gamemod", "{bigmod}", "--workspace", "aiscripts", "--aiscripts", "open:SDbg", "--kpi"] + ["--wheel", "900,400,0,-3"] * 10 + ["--wheel", "900,400,0,-9000", "--wheel", "900,400,0,3", "--wheel", "900,400,0,9000"], "data"),
+    # More scripts than the page has room for: the last one shows, the wheel goes to the top, and the search finds a script by its name or ID.
+    ("mod-ai-many", ["--gamemod", "{newdir}", "--workspace", "aiscripts", "--aiscripts", "demomany:0", "--wait", "200", "--wait", "200"], "data"),
+    ("mod-ai-many-search", ["--gamemod", "{newdir}", "--workspace", "aiscripts", "--aiscripts", "demomany:0", "--wheel", "180,300,0,60", "--click", "180,154", "--type", "protoss", "--click", "180,230"], "data"),
     ("mod-ai-menu", ["--gamemod", "{newdir}", "--workspace", "aiscripts", "--aiscripts", "demo:2", "--rclick", "900,262"], "data"),
     ("mod-ai-list", ["--gamemod", "{newdir}", "--workspace", "aiscripts", "--aiscripts", "demo:1", "--popclick", "440,263"], "data"),
     # The same list with no --popclick: it opens as in the program (and closes at once).
@@ -7728,6 +7735,9 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "mod-lens-file": lambda out: None if re.search(r'mtl_campaign\.ini" \(mod', (re.findall(r"state: (files: .*)", out) or [""])[-1]) else "The file does not show",
           "mod-lens-file-back": check_list(r'campaign \d;.*; changes: '),
           "mod-lens-unused": check_list(r'campaign \d;.*; changes: .*\[Not used in the missions\].*\[Other files\] \{samase'),
+          "mod-campaign-search": check_list(r'selected "[^"]*ESCAPE[^"]*".*; missions found by "escape"'),
+          "mod-campaign-fold": check_list(r'campaign 1.*; closed: 0,'),
+          "mod-campaign-unfold": check_list(r'selected "[^"]+" (?!.*closed)'),
           "mod-campaign-own": check_list(r'own list of \d+; list line 2 race 1; selected "BOOT CAMP"'),
           "mod-campaign-menu": lambda o: None if re.search(r"^menu: Remove from list", o, re.M) else "no menu",
           "mod-campaign-map": check_list(r'selected "WASTELAND" .*map picture \d\d\d x \d\d\d'),
@@ -7850,6 +7860,8 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-mod": check_map_mod("0.50,0.75,1.50"), "map-mod-nolight": check_map_mod("0.50,0.75,1.50"),
           "mod-newmap": lambda o: None if "tabs=2/2" in o else "the new map has no tab",
           "mod-ai-big": check_ai_big,
+          "mod-ai-many": lambda o: None if re.search(r"aiscripts=31 sel=30 .* found=31 side=[1-9]", o) else "the last of the 31 scripts does not show",
+          "mod-ai-many-search": lambda o: None if re.search(r"aiscripts=31 sel=3 .* found=10 side=0", o) else "not the second of the 10 found scripts",
           "mod-ai": lambda o: None if "aiscripts=1 sel=0 problems=0 " in o else "the mod does not have its script", "mod-data-typing": check_mod_typing, "mod-data-add": check_mod_add, "mod-sound-add": lambda o: None if "Priority=9" in o and o.count("Added sound 1144") else "the sound was not added",
           "genpage-random": check_genpage_random, "genpage-remix": check_genpage_remix, "genpage-shapes": check_genpage_shapes, "genpage-image": check_genpage_image, "genpage-image-tiles": check_genpage_image_tiles, "genpage-image-light": check_genpage_image_light, "genpage-image-colors": check_genpage_image_colors, "genpage-image-hue": check_genpage_image_hue,
           "newpage-noise": check_newpage_noise, "newpage-melee-create": check_newpage_made, "newpage-copy": check_newpage_made, "newpage-zoom": check_newpage_zoom, "newpage-zoom-middle": check_newpage_zoom_middle, "newpage-noise-doodads": check_newpage_doodads,

@@ -480,9 +480,8 @@ public:
         int y = h + scale(8);
         if (!story_.pages()) {
             hideSide();
-            bx = c.measure(tr(L"Add page")) + scale(24);
-            const draw::Rect r{0, y, bx, y + h};
-            kitpaint::drawButtonFace(c, r, tr(L"Add page"), kitpaint::Tone::Normal, r.contains(mouse_) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
+            const draw::Rect r{0, y, std::min(right, scale(320)), y + h};
+            kitpaint::drawAddRowFace(c, r, tr(L"Add page"), r.contains(mouse_));
             hits_.push_back({r, [this](draw::Rect) { change([](Story& s, std::string& e) { return s.add(0, e); }, tr(L"Added a page")); }, L""});
             return;
         }
@@ -1038,12 +1037,10 @@ private:
         const int rowH = std::clamp((a.height() - scale(96)) / (video ? 6 : 5), scale(24), scale(30)), labelW = scale(104), cols = a.width() >= scale(500) ? 2 : 1, colW = (a.width() - (cols - 1) * scale(16)) / cols;
         int y = a.top, col = 0;
         const auto chip = [&](draw::Rect r, const std::wstring& text, bool own, std::function<void(draw::Rect)> click, const std::wstring& tip, std::function<void(int)> step, int color = -1) {
-            r.right = std::min(r.right, r.left + (color >= 0 ? scale(48) : c.measure(text) + scale(20)));
+            r.right = std::min(r.right, r.left + (color >= 0 ? scale(64) : std::max(scale(132), c.measure(text) + scale(32))));
             if (r.right <= r.left) return r;
-            kitpaint::drawChipFace(c, r, r.contains(mouse_), !own);
-            draw::Rect t = r;
-            if (color >= 0) kitpaint::drawBox(c, {r.left + scale(6), r.top + scale(5), r.right - scale(6), r.bottom - scale(5)}, modStoryRgb(uint32_t(color)), kBorder);
-            c.text(t, text, own ? kTrigBlue : kDim, draw::kCenter | draw::kMiddle | draw::kEllipsis);
+            kitpaint::drawChoiceFace(c, r, text, own ? kText : kDim, r.contains(mouse_));
+            if (color >= 0) kitpaint::drawBox(c, {r.left + scale(6), r.top + scale(5), r.right - scale(24), r.bottom - scale(5)}, modStoryRgb(uint32_t(color)), kBorder);
             hits_.push_back({r, std::move(click), own ? tip : tr(L"Same as the page before"), std::move(step)});
             return r;
         };
@@ -1071,8 +1068,16 @@ private:
         y += scale(34);
         if (video) {
             const bool goes = picture.name == "VIDEOAUTOPROCEED";
-            chip(row(tr(L"Video end")), goes ? tr(L"Next page") : tr(L"Wait"), picture.own, [this, goes, value = picture.value](draw::Rect) { set(Part::Picture, goes ? "VIDEO" : "VIDEOAUTOPROCEED", value); }, tr(L"What the game does after the video"),
-                 [this](int by) { set(Part::Picture, by > 0 ? "VIDEOAUTOPROCEED" : "VIDEO", story_.setting(size_t(page_), Part::Picture).value); });
+            const draw::Rect ends = row(tr(L"Video end"));
+            int left = ends.left;
+            for (int k = 0; k < 2; ++k) {
+                const std::wstring text = k ? tr(L"Next page") : tr(L"Wait");
+                const draw::Rect one{left, ends.top, std::min(ends.right, left + c.measure(text) + scale(20)), ends.bottom};
+                c.text(one, text, kitpaint::drawSegmentFace(c, one, !k, k == 1, picture.own && goes == (k == 1), one.contains(mouse_)), draw::kMiddle | draw::kCenter);
+                hits_.push_back({one, [this, k, value = picture.value](draw::Rect) { set(Part::Picture, k ? "VIDEOAUTOPROCEED" : "VIDEO", value); }, picture.own ? tr(L"What the game does after the video") : tr(L"Same as the page before"),
+                                 [this](int by) { set(Part::Picture, by > 0 ? "VIDEOAUTOPROCEED" : "VIDEO", story_.setting(size_t(page_), Part::Picture).value); }});
+                left = one.right;
+            }
         }
         const auto sound = story_.setting(page, Part::Sound);
         draw::Rect r = row(tr(L"Sound"));

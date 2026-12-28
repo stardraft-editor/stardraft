@@ -18,6 +18,21 @@ list is shorter than those documents, they give the details; where they do not a
 - UX-6: Values in a trigger sentence and other dense surfaces change in a pop-out with OK and Cancel. A click outside
   the pop-out cancels; it never saves. No one-click toggles in a trigger sentence.
 
+- UX-7: A value with a label is a field of a form; a value in a sentence is a chip. The two do not mix
+  (PATTERNS.md, "Pages and forms").
+- UX-8: A value that comes from somewhere else is dim; one of its own is marked in green and has Reset.
+
+## Lists and tabs
+
+- UX-90: A list that can be longer than its page has a search box at its top, groups that close, and one look for the
+  selected row (PATTERNS.md, "Lists").
+- UX-91: Adding is one add row under the list. An item's actions are in the row, in its right-click menu and on keys,
+  with the same names.
+- UX-92: The parts of a page are page tabs with a line under the chosen one. A segmented choice is for a value, a view,
+  or the level inside a page tab. Two levels never look the same.
+- UX-93: Everything that reads as "when this, do that" is a list of blocks with the look and the actions of a trigger
+  (PATTERNS.md, "Lists of blocks").
+
 ## Where a feature goes
 
 - UX-10: A feature goes where its task is: in the workspace, panel or menu of the object that it changes. No new
@@ -53,7 +68,7 @@ list is shorter than those documents, they give the details; where they do not a
 
 - UX-30: One control kit draws every control (`apps/kit/`, `apps/editor/core/kit_paint.inc`, `kit_surface.inc`). A
   new kind of control goes into the kit and the gallery (View > Control kit) first, then into CONTROLS.md.
-- UX-31: "Modern" means the approved patterns (PATTERNS.md, "Panels over the map", "Buttons and icons"): the
+- UX-31: "Modern" means the approved patterns (PATTERNS.md, "Panels over the map", "Buttons and icons", "Lists", "Pages and forms"): the
   program's own cards and icons over the map, not system windows; rows grouped by question; a preview under the
   mouse; details only while they are in use. A new look for one place is a new pattern and goes into PATTERNS.md
   first.

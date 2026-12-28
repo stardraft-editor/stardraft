@@ -444,7 +444,7 @@ private:
     }
     void row(draw::Canvas& c, int k, draw::Rect r, const stardraft::SavedValue& s) {
         const bool over = r.contains(mouse_) && mouse_.y >= headH();
-        kitpaint::drawTableRow(c, r, k == sel_, over);
+        kitpaint::drawListRow(c, r, k == sel_, over);
         int x = r.left + scale(6);
         const auto chip = [&](const std::wstring& text, int part, bool bold, std::function<void(draw::Rect)> edit, std::function<void(int)> step) {
             const draw::Font was = bold ? c.setFont(c.font([] { draw::FontDesc d; d.bold = true; return d; }())) : draw::Font{};

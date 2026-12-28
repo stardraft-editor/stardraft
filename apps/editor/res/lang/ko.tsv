@@ -7096,6 +7096,8 @@ Could not read RC3.json	RC3.json을 읽을 수 없음
 Another program changed the file	다른 프로그램이 파일을 변경했습니다
 Reset screen	화면 초기화
 Search screens	화면 검색
+Search missions	임무 검색
+Search scripts	스크립트 검색
 Show control	컨트롤 표시
 Hide control	컨트롤 숨기기
 Visible	표시

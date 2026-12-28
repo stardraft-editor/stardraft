@@ -7079,6 +7079,8 @@ constexpr UiText kRows[] = {
     {L"Another program changed the file", L"Outro programa alterou o arquivo"},
     {L"Reset screen", L"Redefinir tela"},
     {L"Search screens", L"Buscar telas"},
+    {L"Search missions", L"Buscar miss\u00F5es"},
+    {L"Search scripts", L"Buscar scripts"},
     {L"Show control", L"Mostrar controle"},
     {L"Hide control", L"Ocultar controle"},
     {L"Visible", L"Vis\u00EDvel"},

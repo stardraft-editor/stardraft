@@ -451,11 +451,10 @@ public:
         for (const bool back : {true, false}) {
             const draw::Rect r{pad + (back ? 0 : scale(26)), y, pad + (back ? scale(26) : scale(52)), y + rowH};
             const bool can = !(back ? s.back : s.forward).empty() || (back && returns());
-            if (can && r.contains(mouse_)) kitpaint::drawTableRow(c, r, false, true);
-            c.icon(r, int(back ? UiIcon::Back : UiIcon::Forward), can ? kText : kFaint, scale(16));
+            kitpaint::drawIconFace(c, r, back ? UiIcon::Back : UiIcon::Forward, kitpaint::Tone::Normal, false, r.contains(mouse_), can);
             hits_.push_back({r, [this, back] { travel(back); }, back ? tr(L"Back (Alt+Left)") : tr(L"Forward (Alt+Right)")});
         }
-        if (flat()) {
+        if (flat() && !rows_.empty()) {
             c.text({pad + scale(60), y, left, y + rowH}, std::to_wstring(rows_.size()) + tr(rows_.size() == 1 ? L" file" : L" files"), kDim, draw::kMiddle);
         }
         y += rowH + scale(2);
@@ -469,16 +468,16 @@ public:
             const draw::Rect r{list_.left, y + (i - listAt_) * rowH, list_.right, y + (i - listAt_ + 1) * rowH};
             const bool on = row.entry >= 0 ? s.files[size_t(row.entry)].name == s.selected : i == cur_ && hasFocus();
             const int in = scale(16) * row.depth;
-            kitpaint::drawTableRow(c, r, on, r.contains(mouse_));
+            kitpaint::drawListRow(c, r, on, r.contains(mouse_));
             if (row.entry < 0) c.icon({r.left + in, r.top, r.left + in + scale(16), r.bottom}, int(s.opened.count(row.to) ? UiIcon::ChevronDown : UiIcon::ChevronRight), kDim, scale(12));
             c.icon({r.left + in + scale(18), r.top, r.left + in + scale(34), r.bottom}, int(row.entry < 0 ? UiIcon::Folder : iconOf(row.name)), kDim, scale(16));
             const draw::Rect t{r.left + in + scale(40), r.top, r.right - scale(20), r.bottom};
-            c.text(t, widen(row.name), kText, draw::kMiddle | draw::kEllipsis);
+            c.text(t, widen(row.name), kitpaint::rowText(on), draw::kMiddle | draw::kEllipsis);
             if (row.mod) kitpaint::drawChangedDot(c, r.right - scale(10), (r.top + r.bottom) / 2);
             hits_.push_back({r, [this, i] { choose(i); }, c.measure(widen(row.name)) > t.width() ? widen(row.name) : L"", i});
         }
         c.popClip();
-        if (rows_.empty()) c.text({pad, y, left, y + rowH}, !there ? tr(L"Loading\x2026") : tr(L"No files"), kDim, draw::kMiddle);
+        if (rows_.empty()) c.text({pad, y, left, y + rowH}, !there ? tr(L"Loading\x2026") : tr(L"None"), kDim, draw::kMiddle);
         c.fill({left, 0, left + 1, height()}, kBorder);
         sliders_ = 0;
         paintFile(c, {left + 1, 0, width(), height()});

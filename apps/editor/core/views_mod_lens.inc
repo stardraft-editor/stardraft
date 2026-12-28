@@ -203,7 +203,7 @@ public:
                     c.fill({0, top + rowH - 1, right, top + rowH}, kBorder);
                 } else {
                     const draw::Rect box{0, y, right, y + rowH};
-                    kitpaint::drawTableRow(c, box, false, box.contains(mouse_));
+                    kitpaint::drawListRow(c, box, false, box.contains(mouse_));
                     int x = name;
                     if (!r.name.empty()) {
                         if (const draw::Image img = r.dat.empty() ? draw::Image{} : modSettingPicture(r.dat, r.entry)) c.fitted(img, {x, y + scale(2), x + scale(22), y + rowH - scale(2)});

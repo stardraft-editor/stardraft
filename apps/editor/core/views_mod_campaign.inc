@@ -314,6 +314,9 @@ public:
     ModCampaignView() {
         bar_.onScroll = [this](int p) { at_ = p, invalidate(); };
         add(bar_, {0, 0, 0, 0});
+        search_.setPlaceholder(L"Search missions");
+        search_.onChange = [this] { at_ = 0, invalidate(); };
+        add(search_, {0, 0, 0, 0});
         add(story_, {0, 0, 0, 0}), story_.setVisible(false);
         add(choices_, {0, 0, 0, 0}), choices_.setVisible(false);
         add(settings_, {0, 0, 0, 0}), settings_.setVisible(false);
@@ -349,39 +352,44 @@ public:
         if (std::exchange(seen_, s.seen) != s.seen && drag_.armed()) drag_.cancel(*this), dropAt_ = -1;  // (another list: the dragged row is another mission)
         const int pad = scale(12), rowH = scale(26), barW = scale(stardraft::kit::kScrollBarW), left = std::clamp(width() / 3, scale(260), scale(420));
         const int foot = there && !s.missions.empty() ? scale(44) : 0, bottom = height() - foot;
+        search_.setFrame({pad, pad, left - pad, pad + scale(28)}), search_.setVisible(there && !s.missions.empty());
+        const std::wstring want = lower(search_.text());
+        if (s.reveal) {  // (a mission from elsewhere: nothing hides it)
+            if (const Mission* m = modCampaignSelected()) {
+                closed_.erase(m->campaign);
+                if (!want.empty() && !matches(*m, want)) return search_.setText(L""), paint(c);
+            }
+        }
         // The rows: a campaign's name, then its missions. The mod's own list shows a campaign without missions too.
         rows_.clear();
         for (int k = 0; k < 7; ++k) {
             const size_t was = rows_.size();
-            if (s.own && k < 6 && s.problem.empty()) rows_.push_back(-1 - k);
+            if (s.own && k < 6 && s.problem.empty() && want.empty()) rows_.push_back(-1 - k);
             for (int i = 0; i < int(s.missions.size()); ++i) {
-                if (s.missions[size_t(i)].campaign != k) continue;
+                if (s.missions[size_t(i)].campaign != k || (!want.empty() && !matches(s.missions[size_t(i)], want))) continue;
                 if (rows_.size() == was) rows_.push_back(-1 - k);
-                rows_.push_back(i);
+                if (!want.empty() || !closed_.count(k)) rows_.push_back(i);
             }
         }
-        const int page = std::max(1, (bottom - pad) / rowH);
+        const int top = pad + scale(36), page = std::max(1, (bottom - top) / rowH);
         if (std::exchange(s.reveal, false)) {
             const int r = int(std::find(rows_.begin(), rows_.end(), s.selected) - rows_.begin());
             if (r < at_) at_ = r <= 1 ? 0 : r;
             if (r >= at_ + page) at_ = r - page + 1;
         }
         at_ = std::clamp(at_, 0, std::max(0, int(rows_.size()) - page));
-        bar_.setFrame({left - barW, 0, left, bottom}), bar_.setRange(int(rows_.size()), page), bar_.setPos(at_);
-        list_ = {scale(6), pad, left - barW - scale(2), bottom};
+        bar_.setFrame({left - barW, top, left, bottom}), bar_.setRange(int(rows_.size()), page), bar_.setPos(at_);
+        list_ = {scale(6), top, left - barW - scale(2), bottom};
         c.pushClip(list_);
         for (int i = at_; i < int(rows_.size()) && i <= at_ + page; ++i) {
-            const draw::Rect r{list_.left, pad + (i - at_) * rowH, list_.right, pad + (i - at_ + 1) * rowH};
+            const draw::Rect r{list_.left, top + (i - at_) * rowH, list_.right, top + (i - at_ + 1) * rowH};
             const int m = rows_[size_t(i)];
             if (m < 0) {
-                kitpaint::drawTableRow(c, r, m == s.selected, r.contains(mouse_));
+                const bool adds = s.own && -1 - m < 6 && s.problem.empty();
+                const draw::Rect chevron = kitpaint::drawListHeading(c, r, tr(widen(stardraft::campaignTitle(-1 - m))), !want.empty() || !closed_.count(-1 - m), m == s.selected, r.contains(mouse_), adds ? rowH : 0);
                 hits_.push_back({r, [this, m](draw::Rect) { select(m); }, L""});
-                draw::FontDesc fd;
-                fd.bold = true;
-                const draw::Font of = c.setFont(c.font(fd));
-                c.text({r.left + scale(8), r.top, r.right, r.bottom}, tr(widen(stardraft::campaignTitle(-1 - m))), kDim, draw::kMiddle | draw::kEllipsis);
-                c.setFont(of);
-                if (s.own && -1 - m < 6 && s.problem.empty()) {
+                hits_.push_back({chevron, [this, m](draw::Rect) { fold(-1 - m, !closed_.count(-1 - m)); }, L""});
+                if (adds) {
                     icon(c, kitpaint::square({r.right - rowH, r.top, r.right, r.bottom}), UiIcon::Add, true, [this, k = -1 - m](draw::Rect at) {
                         modFilesMenu(*this, {at.left, at.bottom}, {menuItem(1, tr(L"Add mission\x2026")), menuItem(2, tr(L"Add cinematic\x2026"))},
                                      [this, k, at](int pick) { pick == 1 ? addMission(k, {}, at) : addFilm(k, {}, at), invalidate(); });
@@ -390,7 +398,7 @@ public:
                 continue;
             }
             const auto& mission = s.missions[size_t(m)];
-            kitpaint::drawTableRow(c, r, m == s.selected, r.contains(mouse_));
+            kitpaint::drawListRow(c, r, m == s.selected, r.contains(mouse_));
             const std::wstring label = modMissionLabel(mission);
             const int nameX = r.left + scale(44);
             const bool numbered = mission.kind == Mission::Kind::Mission;
@@ -401,19 +409,19 @@ public:
                 c.text({nameX, r.top, nameR, r.bottom}, home, kFaint, draw::kMiddle | draw::kRight);
                 nameR -= c.measure(home) + scale(8);
             }
-            c.text({nameX, r.top, nameR, r.bottom}, mission.name.empty() ? label : widen(mission.name), mission.hidden || mission.campaign > 5 ? kDim : kText, draw::kMiddle | draw::kEllipsis);
+            c.text({nameX, r.top, nameR, r.bottom}, mission.name.empty() ? label : widen(mission.name), m != s.selected && (mission.hidden || mission.campaign > 5) ? kDim : kitpaint::rowText(m == s.selected), draw::kMiddle | draw::kEllipsis);
             const bool own = mission.modMap || mission.modTexts || mission.modChoices || mission.modSettings;  // (its own files; a dim dot: only data that it uses with others)
             if (own || modLensChanged(mission)) kitpaint::drawChangedDot(c, r.right - scale(10), (r.top + r.bottom) / 2, own ? kGood : kFaint);
             if (const auto [why, starts] = mapProblem(mission); !why.empty()) kitpaint::drawChangedDot(c, r.right - scale(10), (r.top + r.bottom) / 2, starts ? kWarn : kBad);
             hits_.push_back({r, [this, m](draw::Rect) {
                 select(m);
-                if (gModCampaign.selected == m && gModCampaign.missions[size_t(m)].at.line >= 0) drag_.press(*this, m, mouse_);
+                if (gModCampaign.selected == m && gModCampaign.missions[size_t(m)].at.line >= 0 && search_.text().empty()) drag_.press(*this, m, mouse_);
             }, L""});
             if (drag_.dragging() && m == dropAt_) kitpaint::drawDropLine(c, r.left, r.right, r.top);
             else if (drag_.dragging() && m + 1 == dropAt_ && !listedBeside(m, 1)) kitpaint::drawDropLine(c, r.left, r.right, r.bottom - 1);
         }
         c.popClip();
-        if (rows_.empty()) c.text({pad, pad, left, pad + rowH}, !there ? tr(L"Loading\x2026") : tr(L"No missions"), kDim, draw::kMiddle);
+        if (rows_.empty()) c.text({pad, top, left, top + rowH}, !there ? tr(L"Loading\x2026") : tr(L"None"), kDim, draw::kMiddle);
         if (foot) paintFoot(c, {scale(6), bottom, left, height()});
         c.fill({left, 0, left + 1, height()}, kBorder);
         paintMission(c, {left + 1, 0, width(), height()});
@@ -462,6 +470,7 @@ public:
         if (e.key == draw::Key::Up || e.key == draw::Key::Down)
             if (e.mods & draw::kAlt) return moveMission(e.key == draw::Key::Up ? -1 : 1), true;
         const int page = std::max(1, list_.height() / scale(26)), by = e.key == draw::Key::Up ? -1 : e.key == draw::Key::Down ? 1 : e.key == draw::Key::PageUp ? -page : e.key == draw::Key::PageDown ? page : 0;
+        if ((e.key == draw::Key::Left || e.key == draw::Key::Right) && gModCampaign.selected < 0) return fold(-1 - gModCampaign.selected, e.key == draw::Key::Left), true;
         if (!by) return false;
         const std::vector<int>& order = rows_;
         if (order.empty()) return true;
@@ -509,6 +518,9 @@ public:
         if (s.selected < 0) t += "; campaign " + std::to_string(-1 - s.selected);
         if (values_.visible()) t += values_.state();
         if (changes_.visible()) t += changes_.state();
+        if (!search_.text().empty()) t += "; missions found by \"" + narrow(search_.text()) + "\"";
+        if (!closed_.empty()) t += "; closed: ";
+        for (const int k : closed_) t += std::to_string(k) + ",";
         return t;
     }
 
@@ -521,6 +533,8 @@ private:
         std::function<void(int)> step = nullptr;  // the wheel: so many values on
     };
     stardraft::kit::ScrollBar bar_;
+    SearchBox search_;
+    std::set<int> closed_;  // the campaigns whose missions do not show
     Tab tab_ = Intro, shows_ = None;  // the one that the user selected (it stays for the next mission), and the one that shows
     ModStoryView story_;
     ModRowsView choices_{gModChoices};
@@ -537,6 +551,16 @@ private:
     int dropAt_ = -1;       // before this mission
     float turn_ = 0;        // the part of a notch of the wheel that is left
 
+    static std::wstring lower(std::wstring t) {
+        for (wchar_t& ch : t) ch = wchar_t(std::towlower(ch));
+        return t;
+    }
+    static bool matches(const Mission& m, const std::wstring& want) { return lower(modMissionLabel(m) + L" " + widen(m.name) + L" " + tr(widen(stardraft::campaignTitle(m.campaign)))).find(want) != std::wstring::npos; }
+    void fold(int campaign, bool close) {
+        if (close) closed_.insert(campaign);
+        else closed_.erase(campaign);
+        invalidate();
+    }
     void select(int m) {
         if (commit()) gModCampaign.selected = m, story_.sync();
     }
@@ -824,15 +848,16 @@ private:
         c.text({x, y, titleR, y + scale(32)}, m->name.empty() ? modMissionLabel(*m) : widen(m->name), kText, draw::kMiddle | draw::kEllipsis);
         c.setFont(of);
         y += scale(36);
+        if (tabs.size() > 1) kitpaint::drawPageTabsLine(c, x, right, y + scale(28));
         for (size_t k = 0, tx = size_t(x); tabs.size() > 1 && k < tabs.size(); ++k) {
             const std::wstring name = tr(tabs[k].second);
             const draw::Rect r{int(tx), y, int(tx) + c.measure(name) + scale(28), y + scale(28)};
-            c.text(r, name, kitpaint::drawSegmentFace(c, r, k == 0, k + 1 == tabs.size(), shows_ == tabs[k].first, r.contains(mouse_)), draw::kCenter | draw::kMiddle);
+            kitpaint::drawPageTab(c, r, name, shows_ == tabs[k].first, r.contains(mouse_));
             hits_.push_back({r, [this, t = tabs[k].first](draw::Rect) { if (commit()) tab_ = t; }, L""});
             tx = size_t(r.right);
         }
         if (shows_ == Intro || shows_ == Map) {  // (the choices and the settings are the same for all languages)
-            const draw::Rect r{right - scale(200), y, right, y + scale(28)};
+            const draw::Rect r{right - scale(200), y - scale(tabs.size() > 1 ? 2 : 0), right, y + scale(tabs.size() > 1 ? 24 : 28)};
             modLanguageFace(c, r, r.contains(mouse_));
             hits_.push_back({r, [this](draw::Rect at) { if (commit()) modLanguageAsk(*this, at); }, tr(L"Language")});
             if (tabs.size() == 1) y += scale(40);

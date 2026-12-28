@@ -165,6 +165,8 @@ the workspace is only for a project.
 - AIS-68: The mouse wheel over a chip changes its value (SHL-142); steps within one second of each other are one undo step. Tab in
   a list opens the list or the box of the next value. The right button on a unit, upgrade, technology or order has Open in Data, and on
   a label Go to label.
+- AIS-69: The list of scripts scrolls when it is longer than its room, and the rows that add a script stay under it. With more than 8 scripts it has a
+  search box, which finds a script by its name or its ID.
 - AIS-51: The block's Add row picks a block kind, a ready-made group of blocks or a command from a list. The ready-made groups
   (`templates`): for each race, attack waves in parallel every 90 seconds of units that its opening makes (Marines; Zerglings and Hydralisks; Zealots), and for each race the opening (one Build order: from the first Build order on, the way the script goes when no condition jumps, to the first Attack, expansion or block of another kind; AIS-58), an attack
   wave, the defense and the army limits of the game's melee AI (TMCx, ZMCx, PMCx, as blocks, from the game's files);
