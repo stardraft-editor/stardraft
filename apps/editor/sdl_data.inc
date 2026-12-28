@@ -504,9 +504,11 @@ bool sdlDataUndo(bool redo, const std::wstring& done) {
         return false;
     }
     for (auto* places : {&gDataBack, &gDataForward}) std::erase_if(*places, [](const DataPlace& p) { return p.entry >= tabEntries(p.tab); });
-    for (DataEditStep more; gSdlDataState.history.nextIn(redo, s.group);)  // (the other steps of the same change)
+    for (DataEditStep more; gSdlDataState.history.nextIn(redo, s.group);) {  // (the other steps of the same change)
         if (std::string e2; !dataApplyUndo(redo, more, e2)) break;
         else if (err.empty()) err = e2;
+        if (more.tab == gSdlDataState.datTab && s.tab != more.tab) s.tab = more.tab, s.entry = more.entry;  // (a change of more tables: the open tab stays)
+    }
     if (s.tab >= 0 && s.tab < dataTabCount()) {
         const bool sameTab = s.tab == gSdlDataState.datTab;
         const std::set<int> picked = gSdlDataState.picked;  // (an undo in the same tab keeps the list's selection: the Table's rows)
@@ -759,6 +761,10 @@ public:
         setMessage(shellTr(L"Renamed: ") + statString(sid));
     }
     void openString(int sid) override { sdlDataGoTo("strings", sid); }
+    std::function<void()> importGraphics() override {
+        if (!gSdlDataState.mod || !dataArtOn() || !dataArtOfUnit() || datReserved("units", gSdlDataState.entry) || dataArtImage() < 0) return {};
+        return sdlArtPickForUnit;
+    }
     std::wstring fieldNote(const DatField& f, uint32_t v) override { return ::fieldNote(f, v); }
     std::wstring readOnlyWhy(const DatField& f) override { return datFieldReadOnly(dat(), f); }
     draw::Image refIcon(const std::string& d, uint32_t v) override { return sdlDataImage(dataRefPicture(d, v)); }
@@ -782,7 +788,7 @@ public:
         area(r, [r, v] { sdlScriptMenu({r.left, r.bottom}, int(v)); }, tr(L"IScript"), draw::Cursor::Hand);
     }
     int graphics(draw::Canvas& c, int y, int right, int labelW) override { return gSdlDataState.mod ? sdlPaintOverlays(c, sdlPaintGraphics(c, y, right, labelW), right, labelW) : y; }  // (sdl_data_art.inc)
-    int unitDisplay(draw::Canvas& c, int y) override { return gSdlDataState.mod ? sdlPaintUnitWires(c, gSdlDataState.entry, y) : sdlPaintUnitDisplay(c, gSdlDataState.entry, y); }  // (sdl_data_extras.inc)
+    int unitDisplay(draw::Canvas& c, int y) override { return gSdlDataState.mod ? sdlPaintUnitWires(c, gSdlDataState.entry, datReserved("units", gSdlDataState.entry) ? y : sdlPaintGraphics(c, y, sdlFormLayout().colRight, sdlFormLayout().labelW)) : sdlPaintUnitDisplay(c, gSdlDataState.entry, y); }  // (sdl_data_extras.inc)
     int requirements(draw::Canvas& c, int, int y, int) override { return sdlPaintRequirements(c, dat(), gSdlDataState.entry, y); }
     int mapPlayers(draw::Canvas& c, int x0, int y, int colW, int labelW, int rowH) override {  // (core/views_data_players.inc)
         if (gSdlDataState.mod) return y;

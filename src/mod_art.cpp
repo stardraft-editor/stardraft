@@ -280,7 +280,7 @@ bool ModArt::restoreOne(int scale, int image, std::string& error) const {
     return !ec || (error = "cannot write " + utf8(old), false);
 }
 
-void ModArt::grpBox(int grp, int& width, int& height) const {
+void ModArt::grpBox(int grp, int& width, int& height, int* frames) const {
     width = height = 0;
     std::string error;
     Bytes b;
@@ -299,6 +299,7 @@ void ModArt::grpBox(int grp, int& width, int& height) const {
     if (cut == std::string::npos ? !get({"unit", n}, "unit\\" + n)
                                  : !get({"unit", n.substr(0, cut), n.substr(cut + 1)}, "unit\\" + n)) return;
     if (b.size() >= 6) width = readU16(b, 2), height = readU16(b, 4);
+    if (b.size() >= 6 && frames) *frames = readU16(b, 0);
 }
 
 // --- The command icons -------------------------------------------------------------------------------------------------------

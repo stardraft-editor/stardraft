@@ -52,6 +52,12 @@ public:
             size_.onChange = [this](int i) { v_.scale = 4 >> i, changed(); };
             add(size_, {0, 0, 0, 0});
         }
+        if (of_.shared) {
+            use_.setItems({{tr(L"This unit"), -1, -1}, {tr(L"All units with this image"), -1, -1}});
+            use_.setValue(!v_.own);
+            use_.onChange = [this](int i) { v_.own = i == 0, changed(); };
+            add(use_, {0, 0, 0, 0});
+        }
         const auto check = [this](stardraft::kit::CheckBox& b, const wchar_t* text, bool* value, const wchar_t* tip) {
             b.setLabel(tr(text)), b.setPlainLabel(true), b.setOn(*value);
             if (tip) b.setTip(tr(tip));
@@ -60,11 +66,11 @@ public:
         };
         if (solid_) check(clear_, L"Remove background color", &v_.clear, nullptr);
         if (!of_.icons) {
-            check(all_, L"All sizes", &v_.allSizes, L"Resize the pictures for HD, HD2 and SD");
+            if (of_.sizes) check(all_, L"All sizes", &v_.allSizes, L"Resize the pictures for HD, HD2 and SD");
             check(keep_, L"Keep other layers", &v_.keep, nullptr);
-            check(grp_, L"Make GRP file", &v_.grp, L"The game gets the size and the number of frames of an image from its GRP file");
+            if (of_.shadow) check(shadow_, L"Make shadow", &v_.shadow, nullptr);
         }
-        for (stardraft::kit::Dropdown* d : {&layer_, &order_, &size_, &put_}) d->enterOpens = false;  // (Enter: Import)
+        for (stardraft::kit::Dropdown* d : {&layer_, &order_, &size_, &put_, &use_}) d->enterOpens = false;  // (Enter: Import)
         changed();
     }
 
@@ -75,7 +81,7 @@ public:
     std::string state() const {
         return std::to_string(v_.grid.columns) + "x" + std::to_string(v_.grid.rows) + " cells " + std::to_string(v_.grid.cellW) + "x" + std::to_string(v_.grid.cellH) + ", frames " + std::to_string(frames_) + ", frame " +
                std::to_string(frame_) + (of_.icons ? v_.newIcons ? ", new icons" : ", same icons" : ", layer " + (v_.layer.empty() ? std::string("all") : v_.layer) + ", scale " + std::to_string(v_.scale)) + (v_.allSizes ? ", all sizes" : "") +
-               (v_.keep ? ", keep" : "") + (v_.grp ? ", grp" : "") + (solid_ && v_.clear ? ", clear" : "");
+               (v_.keep ? ", keep" : "") + (v_.own ? ", own" : "") + (v_.shadow ? ", shadow" : "") + (solid_ && v_.clear ? ", clear" : "");
     }
     void setDialog(stardraft::kit::Dialog* d) {
         dlg_ = d;
@@ -112,7 +118,8 @@ public:
         row(L"Frame order", order_);
         if (of_.icons) row(L"Import as", put_);
         else row(L"Drawn for", size_);
-        for (stardraft::kit::CheckBox* b : {solid_ ? &clear_ : nullptr, of_.icons ? nullptr : &all_, of_.icons ? nullptr : &keep_, of_.icons ? nullptr : &grp_})
+        if (of_.shared) row(L"Use for", use_);
+        for (stardraft::kit::CheckBox* b : {solid_ ? &clear_ : nullptr, of_.icons || !of_.sizes ? nullptr : &all_, of_.icons ? nullptr : &keep_, of_.shadow ? &shadow_ : nullptr})
             if (b) at(*b, kColX, kFrame), y += kPitch - 4;
         const int top = scale(y + 6), side = std::min(scale(kFrame), scale(kPicture) - top - scale(26));
         frameBox_ = {scale(kColX), top, scale(kColX) + scale(kFrame), top + side};
@@ -278,12 +285,12 @@ private:
         c.fill({cx, frameBox_.top, cx + 1, frameBox_.bottom}, kAccent, 110), c.fill({frameBox_.left, cy, frameBox_.right, cy + 1}, kAccent, 110);
         c.popClip();
         c.frame(frameBox_, kBorder);
-        // Which one it is, and the size of the cells. A sheet with fewer frames than the image has is a warning: its script can show one that is not there.
+        // Which one it is. A sheet with fewer frames than the image has: they come again (repeatFrames).
         const draw::Rect line{frameBox_.left, frameBox_.bottom + scale(2), frameBox_.right, frameBox_.bottom + scale(24)};
         const bool few = !of_.icons && of_.frames > frames_ && colorsIn() && !v_.keep;
         std::wstring text = !frames_ ? std::wstring(tr(L"No frames")) : tr(L"Frame ") + std::to_wstring(frame_) + L" / " + std::to_wstring(frames_ - 1);
-        if (few && frames_) text += L"  (" + (tr(L"image: ") + std::to_wstring(of_.frames - 1)) + L")";
-        c.text(line, text, few || !frames_ ? kWarn : kDim, draw::kMiddle | draw::kEllipsis);
+        if (few && frames_) text += std::wstring(L"  (") + tr(L"repeats to ") + std::to_wstring(of_.frames - 1) + L")";
+        c.text(line, text, !frames_ ? kWarn : kDim, draw::kMiddle | draw::kEllipsis);
     }
 
     SheetTarget of_;
@@ -300,9 +307,9 @@ private:
     draw::Point frameSize_{}, ghostSize_{};
     std::array<int, 3> made_{};
     stardraft::kit::Dialog* dlg_ = nullptr;
-    stardraft::kit::Dropdown layer_, order_, size_, put_;
+    stardraft::kit::Dropdown layer_, order_, size_, put_, use_;
     stardraft::kit::TextField columns_, rows_, cellW_, cellH_, left_, top_, gapX_, gapY_;
-    stardraft::kit::CheckBox clear_, all_, keep_, grp_;
+    stardraft::kit::CheckBox clear_, all_, keep_, shadow_;
 };
 
 inline SheetImportView* gSheetShown = nullptr;  // (a snapshot's state line)

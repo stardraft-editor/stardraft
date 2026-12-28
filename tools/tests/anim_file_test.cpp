@@ -361,7 +361,49 @@ static void together(const ModArt& art, int image, const std::string& what) {
     check(same, what + ": HD and HD2 have the same places", err);
 }
 
+// Missing frames, and the shadow of an image made as the game's shadow is made from the game's image.
+static void unitParts(const GameData& game) {
+    AnimArt a;
+    for (int i = 0; i < 34; ++i) setArtPicture(a, "diffuse", i, disc(40, 40, 20, 20, 5, uint8_t(i + 1)));
+    repeatFrames(a, 80, true);
+    const auto same = [&](int f, int g) { return a.whole("diffuse", f) == a.whole("diffuse", g); };
+    check(a.frames == 80 && same(34, 0) && same(50, 16) && same(51, 17) && same(79, 11) && !same(34, 17), "frames again, in sets of directions");
+    AnimArt one;
+    setArtPicture(one, "diffuse", 0, disc(40, 40, 20, 20, 5, 9));
+    repeatFrames(one, 30, true);
+    check(one.frames == 30 && one.whole("diffuse", 29) == one.whole("diffuse", 0), "one picture in all frames");
+    AnimArt large;
+    large.scale = 4;
+    setArtPicture(large, "diffuse", 0, disc(1024, 1024, 512, 512, 500, 9));
+    check(shadowArt(large, {}).height <= 1024, "the shadow of a picture of the largest size fits in a .grp file too");
+    std::string err;
+    const ModArt mod(game, {});
+    int w = 0, h = 0, frames = 0;
+    mod.grpBox(245, w, h, &frames);
+    check(w == 64 && h == 64 && frames == 229, "the Marine's .grp: its size and number of frames", std::to_string(w) + " " + std::to_string(h) + " " + std::to_string(frames));
+    for (const auto& [unit, shadow, low, high] : {std::tuple{239, 240, 0.25, 0.5}, std::tuple{218, 219, 0.9, 1.1}}) {
+        AnimFile f;
+        AnimArt u, s;
+        ModArt::From from;
+        check(mod.read(4, unit, f, from, err) && readAnimArt(f, 0, 0, 0, u, err) && mod.read(4, shadow, f, from, err) && readAnimArt(f, 0, 0, 0, s, err), "an image and its shadow", err);
+        const ShadowShape shape = shadowShape(u, s);
+        const AnimArt made = shadowArt(u, shape);
+        double both = 0, any = 0;
+        for (int k = 0; k < 17; k += 4) {
+            const ArtPicture x = made.whole("diffuse", k), y = s.whole("diffuse", k);
+            const int w = std::min(x.width, y.width), h = std::min(x.height, y.height);
+            for (int j = 0; j < h; ++j)
+                for (int i = 0; i < w; ++i) {
+                    const bool p = x.at(i + (x.width - w) / 2, j + (x.height - h) / 2)[3] > 127, q = y.at(i + (y.width - w) / 2, j + (y.height - h) / 2)[3] > 127;
+                    both += p && q, any += p || q;
+                }
+        }
+        check(shape.height > low && shape.height < high && both > any * 0.7, "a shadow like the game's: image " + std::to_string(unit), std::to_string(shape.height) + " " + std::to_string(shape.drop) + " " + std::to_string(both / any));
+    }
+}
+
 static void ofMod(const fs::path& scratch, const GameData& game) {
+    unitParts(game);
     {
         const ModArt none(game, scratch / "none");
         for (const int image : {0, 239, 541}) together(none, image, "the game's image " + std::to_string(image));

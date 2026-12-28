@@ -11,11 +11,11 @@ void sdlArtFailed(const std::string& error) {
     const std::wstring text = tr(L"Could not change the graphics: ") + trMessage(error);
     shellLogLine(text), setMessage(text);
 }
-bool sdlSheetDialog(const fs::path& file, const SheetTarget& of, int image, SheetImport& s) {
+bool sdlSheetDialog(const fs::path& file, const SheetTarget& of, SheetImport& s) {
     stardraft::ArtPicture sheet;
     std::string error;
     if (!dataPictureFile(file, sheet, error)) return sdlArtFailed(error), false;
-    s = dataSheetGuess(file, sheet, of, image);
+    s = dataSheetGuess(file, sheet, of);
     if (!gRoot || !runSheetImport(*gRoot, std::move(sheet), of, s)) return false;
     return true;
 }
@@ -30,17 +30,29 @@ void sdlArtImportSheet(const fs::path& file) {
         if (stardraft::ArtPicture p; readAnimPicture(now->file, 0, now->boxW, now->boxH, "diffuse", 0, p)) of.cellW = p.width, of.cellH = p.height;
         of.art = [now](int frame, stardraft::ArtPicture& out) { return readAnimPicture(now->file, 0, now->boxW, now->boxH, "diffuse", frame, out); };
     }
-    if (SheetImport s; sdlSheetDialog(file, of, dataState().entry, s)) dataArtImportSheet(s);
+    const int unit = dataArtOfUnit() ? dataState().entry : -1, image = dataArtImage();
+    if (int w = 0, h = 0; !of.frames) stardraft::ModArt(shellState().data, dataState().mod->folder()).grpBox(datValue("images", "GRP File", image, 0), w, h, &of.frames);
+    of.sizes = unit < 0 && image < 999;
+    if (unit >= 0) of.shared = dataUnitArtShared(unit), of.shadow = dataShadowOf(image) >= 0 && (of.shared || !dataShadowShared(image, dataShadowOf(image)));
+    SheetImport s;
+    if (const std::wstring ext = dataLower(file.extension().wstring()); ext == L".grp" || ext == L".anim") {  // (a unit's: the frames are known)
+        std::string err;
+        s.file = file, s.own = of.shared, s.shadow = of.shadow, s.palette = dataGrpPalette(err);
+    } else if (!sdlSheetDialog(file, of, s)) {
+        return;
+    }
+    if (gDataArt.doing.empty() && dataArtImage() == image) s.unit = unit, dataArtImportSheet(std::move(s));
 }
 void sdlArtImport(const fs::path& file) {
     const std::wstring ext = dataLower(file.extension().wstring());
-    if (ext == L".grp") dataArtImportGrp(file);
+    if (dataArtOfUnit()) sdlArtImportSheet(file);
+    else if (ext == L".grp") dataArtImportGrp(file);
     else if (ext == L".anim") dataArtImportAnim(file);
     else sdlArtImportSheet(file);
 }
 void sdlIconsImportSheet(const fs::path& file) {
     SheetImport s;
-    if (!sdlSheetDialog(file, dataIconsTarget(), -1, s)) return;
+    if (!sdlSheetDialog(file, dataIconsTarget(), s)) return;
     std::string error;
     int first = 0;
     const int n = dataIconsImportSheet(s, first, error);
@@ -56,32 +68,47 @@ bool sdlArtDrop(const fs::path& f) {
     if (gWorkspace != Workspace::Data || !dataArtOn()) return false;
     const std::wstring ext = dataLower(f.extension().wstring());
     const bool picture = ext == L".png" || ext == L".dds" || ext == L".pcx" || ext == L".bmp" || ext == L".jpg" || ext == L".jpeg";
-    if (dataState().datTab == datTabOf("images") && (picture || ext == L".grp" || ext == L".anim")) return sdlArtImport(f), true;
+    if ((dataState().datTab == datTabOf("images") || (dataArtOfUnit() && dataArtImage() >= 0)) && (picture || ext == L".grp" || ext == L".anim")) return sdlArtImport(f), true;
     if (dataState().datTab == iconsTab() && picture) return sdlIconImportFile(dataState().entry, f, nullptr), true;
     return false;
 }
 
+void sdlArtPickForUnit() {
+    ShellFilePick d;
+    d.title = shellTr(L"Select graphics"), d.filters = sdlPictureFilters();
+    d.filters[0].first += L", GRP, ANIM", d.filters[0].second += L";*.grp;*.anim";
+    if (const fs::path f = shellPickFile(d); !f.empty()) sdlArtImportSheet(f);
+}
 int sdlPaintGraphics(draw::Canvas& c, int y, int colRight, int labelW) {
-    if (!dataArtOn()) return y;
+    if (!dataArtOn() || dataArtImage() < 0) return y;
     using From = stardraft::ModArt::From;
     DataArt& a = gDataArt;
     kitpaint::FormLayout l = sdlFormLayout();
     l.labelW = labelW, l.colRight = colRight;  // (the columns of the .dat fields above it)
-    const int image = gSdlDataState.entry;
+    const int image = dataArtImage();
+    const bool unit = dataArtOfUnit();  // (the pictures of its image, in HD)
     y = kitpaint::drawSectionHeader(c, l.x0, colRight, y, l.rowH, tr(L"Graphics"));
+    if (unit) a.scale = 4, a.layer = "diffuse";
     if (image >= 999 && a.scale == 1) a.scale = 2;  // (SD\mainSD.anim has the game's images only)
     const std::shared_ptr<DataArt::Loaded> now = dataArtShown();
     const bool busy = !a.doing.empty();
 
     // The size.
-    sdlx::fieldLabel(c, l, y, tr(L"Size"), now && now->from == From::Mod);
-    const int sizes = image >= 999 ? 2 : 3, segW = scale(52);
+    if (!unit) sdlx::fieldLabel(c, l, y, tr(L"Size"), now && now->from == From::Mod);
+    const int sizes = unit ? 0 : image >= 999 ? 2 : 3, segW = scale(52);
     for (int k = 0; k < sizes; ++k) {
         const int scaleOf = 4 >> k;
         const draw::Rect r{l.x0 + l.labelW + k * segW, y + scale(2), l.x0 + l.labelW + (k + 1) * segW, y + l.rowH - scale(2)};
         const draw::Color ink = kitpaint::drawSegmentFace(c, r, k == 0, k + 1 == sizes, a.scale == scaleOf, sdlFormHot(r));
         c.text(r, dataArtSizeName(scaleOf), ink, draw::kMiddle | draw::kCenter);
         sdlFormArea(r, [scaleOf] { gDataArt.scale = scaleOf, gSdlDataForm.invalidate(); }, L"", true);
+    }
+    if (unit) {
+        const std::wstring name = std::to_wstring(image) + L"  " + datEntryName("images", image);
+        sdlx::fieldLabel(c, l, y, tr(L"Image"), now && now->from == From::Mod);
+        const draw::Rect r{l.x0 + l.labelW, y, std::min(colRight, l.x0 + l.labelW + c.measure(name)), y + l.rowH};
+        c.text(r, name, kAccent, draw::kMiddle | draw::kEllipsis);
+        sdlFormArea(r, [image] { sdlDataGoTo("images", image); }, L"", true);
     }
     y += l.rowH;
 
@@ -96,18 +123,18 @@ int sdlPaintGraphics(draw::Canvas& c, int y, int colRight, int labelW) {
     } else if (now->from == From::None) {
         value(tr(L"File"), now->error.empty() ? tr(L"None") : trMessage(now->error), false);
     } else {
-        value(tr(L"Source"), now->from != From::Game ? tr(L"Mod") : tr(L"Game"), now->from == From::Mod);
+        if (!unit) value(tr(L"Source"), now->from != From::Game ? tr(L"Mod") : tr(L"Game"), now->from == From::Mod);
         const int frames = int(now->file.images[0].frames.size());
         if (std::find(now->layers.begin(), now->layers.end(), a.layer) == now->layers.end()) a.layer = now->layers.empty() ? "diffuse" : now->layers[0];
         a.frame = std::clamp(a.frame, 0, std::max(0, frames - 1));
-        sdlx::fieldLabel(c, l, y, tr(L"Layer"), false);
-        sdlx::pickBox(c, {l.x0 + l.labelW, y + scale(2), std::min(colRight, l.x0 + l.labelW + scale(200)), y + l.rowH - scale(2)}, dataArtLayerName(a.layer), false, [now](draw::Rect box) {
+        if (!unit) sdlx::fieldLabel(c, l, y, tr(L"Layer"), false);
+        if (!unit) sdlx::pickBox(c, {l.x0 + l.labelW, y + scale(2), std::min(colRight, l.x0 + l.labelW + scale(200)), y + l.rowH - scale(2)}, dataArtLayerName(a.layer), false, [now](draw::Rect box) {
             std::vector<ListPickItem> items;
             for (const std::string& n : now->layers) items.push_back({dataArtLayerName(n), L"", n});
             std::string picked;
             if (sdlChoose(tr(L"Layer"), items, gDataArt.layer, picked, box)) gDataArt.layer = picked, gSdlDataForm.invalidate();
         });
-        y += l.rowH;
+        if (!unit) y += l.rowH;
         sdlx::frameSlider(c, l, y, colRight, "art frame", a.frame, frames);
         y += l.rowH + scale(4);
         // The picture, on the checks of a see-through one.
@@ -147,7 +174,11 @@ int sdlPaintGraphics(draw::Canvas& c, int y, int colRight, int labelW) {
             x = sdlx::smallButton(c, x, y, l.rowH, text, std::move(click), tip) + scale(8);
         };
         const int by = y;
-        button(tr(L"Import"), [x, by, h = l.rowH] {
+        const auto exportSheet = [] {
+            if (const fs::path f = shellPickFolder(shellTr(L"Select export folder")); !f.empty()) dataArtExportSheet(f);
+        };
+        if (unit) button(tr(L"Import\x2026"), sdlArtPickForUnit, tr(L"Import a sprite sheet, a GRP file or an ANIM file"));
+        else button(tr(L"Import"), [x, by, h = l.rowH] {
             kit::MenuItem sheet, png, grp, anim;
             sheet.label = tr(L"Sprite sheet\x2026"), sheet.run = [] {
                 ShellFilePick d;
@@ -170,24 +201,23 @@ int sdlPaintGraphics(draw::Canvas& c, int y, int colRight, int labelW) {
             };
             sdlPopupMenu(gSdlDataForm, {x, by + h}, {sheet, png, grp, anim}, L"Graphics");
         }, L"");
-        if (now->from != From::None)
-            button(tr(L"Export"), [x, y, h = l.rowH] {
+        if (unit && now->from != From::None) button(tr(L"Export sheet\x2026"), exportSheet, L"");
+        else if (now->from != From::None)
+            button(tr(L"Export"), [x, y, h = l.rowH, exportSheet] {
                 std::vector<kit::MenuItem> items(3);
-                items[0].label = tr(L"Sprite sheet\x2026"), items[0].run = [] {
-                    if (const fs::path f = shellPickFolder(shellTr(L"Select export folder")); !f.empty()) dataArtExportSheet(f);
-                };
+                items[0].label = tr(L"Sprite sheet\x2026"), items[0].run = exportSheet;
                 items[1].label = tr(L"PNG pictures\x2026"), items[1].tip = tr(L"Export each frame as a PNG picture"), items[1].run = [] {
                     if (const fs::path f = shellPickFolder(shellTr(L"Select export folder")); !f.empty()) dataArtExport(f);
                 };
                 items[2].label = tr(L"GRP file\x2026"), items[2].run = [] {
                     ShellFilePick d;
-                    d.title = shellTr(L"Export GRP file"), d.filters = {{L"GRP (*.grp)", L"*.grp"}}, d.defaultExtension = L"grp", d.fileName = L"image " + std::to_wstring(dataState().entry), d.save = true;
+                    d.title = shellTr(L"Export GRP file"), d.filters = {{L"GRP (*.grp)", L"*.grp"}}, d.defaultExtension = L"grp", d.fileName = L"image " + std::to_wstring(dataArtImage()), d.save = true;
                     if (const fs::path f = shellPickFile(d); !f.empty()) dataArtExportGrp(f);
                 };
                 sdlPopupMenu(gSdlDataForm, {x, y + h}, std::move(items), L"Graphics export");
             }, L"");
         if (a.scale != 4 && now->hdMod) button(tr(L"Copy from HD"), [] { dataArtFromHd(); }, tr(L"Resize the HD graphics to this size"));
-        if (now->from == From::Mod) button(tr(L"Reset"), [] { dataArtReset(); }, tr(L"Reset to the game graphics"));
+        if (now->from == From::Mod && !(unit && image >= 999)) button(tr(L"Reset"), [] { dataArtReset(); }, tr(L"Reset to the game graphics"));
         if (now->old) button(tr(L"Previous version"), [] { dataArtPrevious(); }, tr(L"Restore the graphics before the last change"));
         y += l.rowH;
     }

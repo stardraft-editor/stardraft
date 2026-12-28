@@ -68,7 +68,7 @@ LENS = ["--gamemod", "{newdir}", "--data", "units:0", "--box", "0", "--click", "
 LENSPICS = ["--gamemod", "{effectmod}", "--data", "interface:0", "--box", "0", "--wait", "500", "--drop", "{wirepng}", "--wait", "500", "--click", "31,191"] + LONG + ["--click", "250,159"] + LONG
 LENSSCREEN = ["{screenmod}" if x == "{newdir}" else x for x in STORY] + ["--box", "0", "--click", "250,159"] + LONG
 LENSEXT = ["--gamemod", "{newdir}", "--data", "weapons:0", "--box", "0", "--size", "1500x2600", "--click", "200,188:Menu4", "--click", "95,116", "--wheel", "1000,2000,0,-40",
-           "--wheel", "640,1005,0,-1", "--click", "640,1031", "--type", "Ghost", "--key", "Enter", "--click", "31,191"] + LONG + ["--click", "250,159"] + LONG
+           "--wheel", "640,904,0,-1", "--click", "640,930", "--type", "Ghost", "--key", "Enter", "--click", "31,191"] + LONG + ["--click", "250,159"] + LONG
 LENSFULL = LENS[:12] + ["--click", "240,188"] + ["--key", "Down"] * 205 + ["--click", "31,191"] + LONG + ["--click", "250,211", "--click", "788,157"] + LONG + ["--click", "900,229", "--wait", "500", "--click", "240,250", "--wait", "500"]
 # The same page of a mod with a mission list of its own; a question gets its first button.
 AICE = ["--gamemod", "{aicemod}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150"]
@@ -1219,7 +1219,7 @@ CASES += [
     # The fields that count something by a number: a unit's choices, names and units of measure (a new unit, thus the extended
     # file), a weapon's strings, an image's files, a sprite's circle and a portrait's file (DAT-29, DAT-33, DAT-34).
     ("mod-fields-unit", ["--gamemod", "{newdir}", "--data", "units:0", "--box", "0", "--size", "1500x2600", "--click", "200,188:Menu4", "--wheel", "1000,2000,0,-40",
-                         "--click", "600,1541", "--type", "-13", "--key", "Enter", "--wait", "1000", "--wheel", "600,1541,0,-1", "--wheel", "640,1437,0,-1"], "data"),
+                         "--click", "600,1149", "--type", "-13", "--key", "Enter", "--wait", "1000", "--wheel", "600,1149,0,-1", "--wheel", "640,1045,0,-1"], "data"),
     ("mod-fields-weapon", ["--gamemod", "{newdir}", "--data", "weapons:0"], "data"),
     ("mod-fields-image", ["--gamemod", "{newdir}", "--data", "images:239", "--size", "1500x1400", "--click", "803,245", "--wait", "1500", "--wait", "500"], "data"),
     ("mod-fields-sprite", ["--gamemod", "{newdir}", "--data", "sprites:150"], "data"),
@@ -1249,6 +1249,9 @@ CASES += [
     ("mod-sheet", ["--gamemod", "{newdir}", "--data", "images:239", "--box", "0", "--size", "1400x1150", "--pick", "{sheetpng}", "--script", "{script:modsheet}"], "data"),
     ("mod-sheet-undo", ["--gamemod", "{newdir}", "--data", "images:239", "--box", "0", "--size", "1400x1150", "--pick", "{sheetpng}", "--script", "{script:modsheetundo}"], "data"),
     ("mod-sheet-drop", ["--gamemod", "{newdir}", "--data", "images:239", "--box", "0", "--size", "1400x1150", "--script", "{script:modsheetdrop}"], "data"),
+    # A sprite sheet on a unit: the unit gets its own image, shadow, sprite and flingy, as one undo step.
+    ("mod-unit-art", ["--gamemod", "{newdir}", "--data", "units:0", "--box", "0", "--size", "1400x1150", "--script", "{script:modunitart}"], "data"),
+    ("mod-unit-art-undo", ["--gamemod", "{newdir}", "--data", "units:0", "--box", "0", "--size", "1400x1150", "--script", "{script:modunitartundo}"], "data"),
     ("mod-sheet-icons", ["--gamemod", "{newdir}", "--data", "icons:0", "--box", "0", "--size", "1900x1150", "--wait", "800", "--pick", "{sheetpng}", "--click", "435,404", "--wait", "100", "--key", "Enter", "--wait", "800"], "data"),
     ("mod-sheet-file", ["--gamemod", "{newdir}", "--workspace", "files", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,124", "--type", "terran marine.grp", "--click", "250,188", "--wait", "800", "--pick", "{newdir}/marine sheet.png", "--click", "870,188", "--wait", "500"], "data"),
     ("mod-icons", ["--gamemod", "{newdir}", "--data", "icons:0", "--box", "0", "--size", "1900x1150", "--wait", "500", "--pick", "{dotpng}", "--click", "550,205", "--wait", "800"], "data"),
@@ -6378,11 +6381,23 @@ SCRIPTS["modsheet"] = """wait 1500
 wait 500
 click 413,1073:Pick0
 wait 100
-click 623,316
 key Enter
 wait 2500
 wait 2500
 wait 1000
+"""
+SCRIPTS["modunitart"] = """wait 1500
+wait 500
+drop {sheetpng}
+wait 2500
+key Enter
+wait 2500
+wait 2500
+wait 2500
+wait 1000
+"""
+SCRIPTS["modunitartundo"] = SCRIPTS["modunitart"] + """command edit.undo
+wait 500
 """
 SCRIPTS["modsheetdrop"] = """wait 1500
 wait 500
@@ -7833,9 +7848,11 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "mod-scripts-menu": check_iscript("| setfldirect 0 | playfram 0xDD | playfram 0xDD | wait 2 |"),
           "mod-scripts-keys": check_iscript("| wait 2 | setfldirect 0 | playfram 0xDD | playfram 0xDE |", 5),
           "mod-scripts-open": check_last_state("data: sprites 236"),
-          "mod-sheet": check_has("sheet: 5x3 cells 64x90, frames 13, frame 0, layer diffuse, scale 4, all sizes, clear", "all sizes, grp, clear", "Imported frames: 13", "GRP File=930 (stock 245)"),
+          "mod-sheet": check_has("sheet: 5x3 cells 64x90, frames 13, frame 0, layer diffuse, scale 4, all sizes, clear", "Imported frames: 13", "GRP File=930 (stock 245)"),
           "mod-sheet-undo": check_last_state("images 239: no changed values; 0 undo steps, 2 redo steps"),
           "mod-sheet-drop": check_has("sheet: 5x3 cells 64x90, frames 13, frame 0", "sheet: 6x3", "frame 1, layer"),
+          "mod-unit-art": check_has("own, shadow", "Imported frames: 13", "Graphics=209 (stock 78)"),
+          "mod-unit-art-undo": check_last_state("units 0: no changed values; 0 undo steps"),
           "mod-sheet-icons": check_has("sheet: 5x3 cells 64x90, frames 13, frame 0, new icons", "Imported icons: 13"),
           "mod-sheet-file": check_has("Saved marine sheet.png"),
           "mod-graphics-frame": check_last_state("frame 3 of 6"),
@@ -9680,7 +9697,7 @@ def main():
             write_once(musicwav, lambda: write_music_wav(musicwav))
         if any("{wirepng}" in x for x in args):
             write_once(wirepng, lambda: write_wire_png(wirepng))
-        if any("{sheetpng}" in x or "modsheetdrop" in x for x in args):
+        if any("{sheetpng}" in x or "modsheetdrop" in x or "modunitart" in x for x in args):
             write_once(sheetpng, lambda: write_sheet_png(sheetpng))
         if any("{dotpng}" in x for x in args):
             write_once(dotpng, lambda: write_dot_png(dotpng))

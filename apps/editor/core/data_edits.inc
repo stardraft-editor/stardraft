@@ -26,8 +26,13 @@ public:
     }
     bool canUndo(bool isRedo) const { return !(isRedo ? redo : undo).empty(); }
     // The steps recorded between these two are one change (one group).
-    void beginGroup() { open_ = nextGroup_++; }
-    void endGroup() { open_ = 0; }
+    // (a group in a group is the same one)
+    void beginGroup() {
+        if (!depth_++) open_ = nextGroup_++;
+    }
+    void endGroup() {
+        if (depth_ > 0 && !--depth_) open_ = 0;
+    }
     // The next step to undo (redo: to redo) is of `group` (it goes with the step just taken).
     bool nextIn(bool isRedo, int group) const {
         const auto& from = isRedo ? redo : undo;
@@ -40,13 +45,6 @@ public:
         push({tab, entry, saved[size_t(tab)], now, 0});
         saved[size_t(tab)] = now;
         return true;
-    }
-    // The last step and the one before it are one change.
-    void joinLast() {
-        if (undo.size() < 2) return;
-        DataEditStep &a = undo[undo.size() - 2], &b = undo.back();
-        if (!a.group) a.group = nextGroup_++;
-        b.group = a.group;
     }
     // An extra's change (strings, buttons, requirements: extra 1 to 3): its text before and after.
     void recordExtra(int tab, int entry, int extra, Bytes before, Bytes after) { push({tab, entry, std::move(before), std::move(after), extra}); }
@@ -66,11 +64,14 @@ public:
     }
 
 private:
-    int nextGroup_ = 1, open_ = 0;
+    int nextGroup_ = 1, open_ = 0, depth_ = 0;
     void push(DataEditStep s) {
         s.group = open_ ? open_ : nextGroup_++;
         undo.push_back(std::move(s));
-        if (undo.size() > kMost) undo.erase(undo.begin());
+        if (undo.size() > kMost) {  // (all steps of the oldest change: a part of one leaves numbers of entries that are gone)
+            const int oldest = undo.front().group;
+            undo.erase(undo.begin(), std::find_if(undo.begin() + 1, undo.end(), [&](const DataEditStep& e) { return e.group != oldest; }));
+        }
         redo.clear();
     }
 };

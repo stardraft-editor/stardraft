@@ -1170,6 +1170,8 @@ int dataAddEntry(int u) {
     if (!t->addEntry(u, err)) return shellErrorBox(trMessage(err), tr(L"Could not add the entry")), -1;
     if (const int s = entryNameString("units", u); t->schema().name == "units" && s > 0)  // (its name, which the game finds by the unit's number)
         dataExtras().strings.add("FIRST_UNIT_STRING-" + std::to_string(t->schema().entries - 1), s - 1);
+    // (graphics that an undone import left for this number: they go to the old versions)
+    if (std::string none; t->schema().name == "images") stardraft::ModArt(shellState().data, d.mod->folder()).reset(4, t->schema().entries - 1, none);
     dataRefCountsChanged();
     modRequirementsRead();
     dataSaveChange();

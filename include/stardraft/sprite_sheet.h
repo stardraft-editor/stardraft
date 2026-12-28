@@ -46,6 +46,18 @@ std::string sheetLayer(const std::string& name);
 // A sheet with no see-through pixel: the color of its first pixel becomes see-through. False: it has some.
 bool clearBackground(ArtPicture& sheet);
 
+// Frames after the last one, up to `frames`: the pictures again, so that an animation script finds each frame that it shows.
+// `turns`: whole sets of 17 directions again (fewer than 17 pictures: the nearest direction of them).
+void repeatFrames(AnimArt& art, int frames, bool turns);
+// How the shadow of an image is made from it: the outline, `height` times as high, and its lower edge `drop` pixels under the image's.
+struct ShadowShape {
+    double height = 0.36;
+    double drop = 1.5;  // in pixels of the 1.16.1 game
+    uint8_t color[4] = {37, 37, 56, 250};
+};
+ShadowShape shadowShape(const AnimArt& art, const AnimArt& shadow);
+AnimArt shadowArt(const AnimArt& art, const ShadowShape& shape);
+
 // The colors for a .grp file: 256 x RGBA with the light player's colors in 8 to 15, and the numbers that a picture can use.
 struct GrpColors {
     std::vector<uint8_t> palette;

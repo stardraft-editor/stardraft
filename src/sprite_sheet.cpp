@@ -190,6 +190,91 @@ bool clearBackground(ArtPicture& p) {
     return true;
 }
 
+// --- What a sheet does not have -------------------------------------------------------------------------------------------------
+
+void repeatFrames(AnimArt& art, int frames, bool turns) {
+    const int have = art.frames;
+    if (have <= 0 || frames <= have) return;
+    const auto from = [&](int f) {
+        if (!turns) return f % have;
+        return have < 17 ? f % 17 * have / 17 : f % 17 + 17 * (f / 17 % (have / 17));
+    };
+    for (auto& [layer, list] : art.layers) {
+        list.resize(size_t(have));
+        for (int f = have; f < frames; ++f) list.push_back(AnimArt::Frame(list[size_t(from(f))]));
+    }
+    art.frames = frames;
+}
+
+namespace {
+// The rows that a picture has something in, and how far these are spread.
+struct Rows {
+    int last = -1;
+    double spread = 0;
+};
+Rows rowsOf(const ArtPicture& p) {
+    Rows r;
+    double n = 0, sum = 0, squares = 0;
+    for (int y = 0; y < p.height; ++y)
+        for (int x = 0; x < p.width; ++x)
+            if (p.at(x, y)[3] > 127) r.last = y, ++n, sum += y, squares += double(y) * y;
+    if (n > 0) r.spread = std::sqrt(std::max(0.0, squares / n - sum / n * (sum / n)));
+    return r;
+}
+}  // namespace
+
+ShadowShape shadowShape(const AnimArt& art, const AnimArt& shadow) {
+    ShadowShape s;
+    std::vector<double> heights, drops;
+    double color[4] = {}, seen = 0;
+    for (int f = 0; f < std::min({art.frames, shadow.frames, 17}); ++f) {
+        const ArtPicture a = art.whole("diffuse", f), b = shadow.whole("diffuse", f);
+        const Rows ra = rowsOf(a), rb = rowsOf(b);
+        if (ra.last < 0 || rb.last < 0 || ra.spread < 1) continue;
+        heights.push_back(rb.spread / ra.spread);
+        drops.push_back((rb.last - b.height / 2.0) / shadow.scale - (ra.last - a.height / 2.0) / art.scale);
+        for (size_t i = 0; i + 3 < b.rgba.size(); i += 4)
+            if (b.rgba[i + 3] > 127) {
+                for (int k = 0; k < 4; ++k) color[k] += b.rgba[i + size_t(k)];
+                ++seen;
+            }
+    }
+    if (heights.empty()) return s;
+    const auto middle = [](std::vector<double>& v) { return std::nth_element(v.begin(), v.begin() + long(v.size() / 2), v.end()), v[v.size() / 2]; };
+    s.height = std::clamp(middle(heights) * art.scale / shadow.scale, 0.1, 1.2), s.drop = std::clamp(middle(drops), -64.0, 64.0);
+    for (int k = 0; k < 4; ++k) s.color[k] = uint8_t(std::lround(color[k] / seen));
+    return s;
+}
+
+AnimArt shadowArt(const AnimArt& art, const ShadowShape& shape) {
+    AnimArt out;
+    out.scale = art.scale, out.declared = art.declared;
+    out.width = art.width, out.height = art.height, out.boxWidth = art.boxWidth, out.boxHeight = art.boxHeight;
+    // (room for it, with the same middle, up to the size that a .grp file can have)
+    const int drop = int(std::lround(shape.drop * art.scale)), edge = std::clamp((256 * art.scale - art.height) / 2, 0, std::abs(drop) + 1);
+    for (int f = 0; f < art.frames; ++f) {
+        const ArtPicture a = art.whole("diffuse", f);
+        ArtPicture b = ArtPicture::blank(std::max(1, art.width), std::max(1, art.height) + 2 * edge);
+        const int foot = rowsOf(a).last;
+        if (foot >= 0)
+            for (int y = 0; y < b.height; ++y) {
+                const double from = foot + (y - edge - foot - drop) / shape.height;
+                const int y0 = int(std::floor(from));
+                const double part = from - y0;
+                if (y0 < -1 || y0 >= a.height) continue;
+                for (int x = 0; x < b.width; ++x) {
+                    const double v = (y0 >= 0 ? a.at(x, y0)[3] : 0) * (1 - part) + (y0 + 1 < a.height ? a.at(x, y0 + 1)[3] : 0) * part;
+                    if (v < 1) continue;
+                    uint8_t* q = b.at(x, y);
+                    std::copy_n(shape.color, 3, q), q[3] = uint8_t(std::lround(v * shape.color[3] / 255));
+                }
+            }
+        setArtPicture(out, "diffuse", f, b);
+    }
+    out.frames = art.frames;
+    return out;
+}
+
 // --- .grp --------------------------------------------------------------------------------------------------------------------
 
 uint8_t GrpColors::nearest(const uint8_t* rgb, bool player) const {

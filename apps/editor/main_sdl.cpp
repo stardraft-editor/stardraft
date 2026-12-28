@@ -63,6 +63,7 @@
 #include <random>
 #include <set>
 #include <span>  // (core/views_map_props.inc: mapSizes)
+#include <regex>
 #include <sstream>
 #include <string>
 #include <thread>

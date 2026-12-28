@@ -36,7 +36,7 @@ public:
     bool restore(int scale, int image, std::string& error) const;
 
     // The box of an image from its .grp (`grp`: images.dat's GRP File): an SD image has no box of its own. 0, 0: not known.
-    void grpBox(int grp, int& width, int& height) const;
+    void grpBox(int grp, int& width, int& height, int* frames = nullptr) const;
 
     // The command icons.
     std::filesystem::path iconFile(int scale) const;
