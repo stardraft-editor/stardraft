@@ -675,10 +675,13 @@ struct SdlPickState {
     std::atomic<bool> done{false};
     std::string picked;  // UTF-8; empty: none was picked
     std::vector<std::string> all;  // (a dialog that can select more than one)
+    bool failed = false;           // the system gave an error, not an answer
 };
 void sdlPickAnswered(void* data, const char* const* list, int) {
     auto* st = static_cast<SdlPickState*>(data);
     st->picked = list && list[0] ? list[0] : "";
+    st->failed = !list;
+    if (!list) std::fprintf(stderr, "file dialog: %s\n", SDL_GetError());
     for (; list && *list; ++list) st->all.push_back(*list);
     st->done = true;
     kit_sdl::SdlHost::wake();  // (the waiting loop sees the answer at once)
@@ -691,6 +694,7 @@ std::filesystem::path sdlPickWait(const std::function<void(SdlPickState*)>& show
     const std::filesystem::path p = st->picked.empty() ? std::filesystem::path() : std::filesystem::path(widen(st->picked));
     for (const std::string& one : st->all)
         if (all) all->push_back(std::filesystem::path(widen(one)));
+    if (st->failed) shellLogError(shellTr(L"The file dialog did not work. Try again."));
     delete st;
     return p;
 }

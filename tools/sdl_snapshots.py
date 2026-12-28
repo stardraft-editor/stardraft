@@ -18,7 +18,7 @@ one that needs a project, only with --project. The others run everywhere (CI has
 To add a case: add a line to CASES. Pass only options that main_sdl.cpp reads (its argument loop in main()). In a
 case's options, {map}, {project}, {install} (the --install folder), {maps} (the game's maps folder in it), {root} (the repository), {out} (the --out folder),
 {newdir} (a new empty folder in --out), {kodir} (a new empty folder in --out with Korean letters and spaces in its
-name), {wav} (a short sound that the script writes in --out), {musicwav} and {dotpng} (a music track and a dot image for the Assets cases), {wirepng} (a picture for a wireframe), {e2s} (an EUD Editor 2 project of --map: IMPORT_E2S), {timers} (a project of --map with timers and no EUD Turbo: write_timer_project), {release} (GitHub's answer for the newest release, with a
+name), {wav} (a short sound that the script writes in --out), {musicwav} and {dotpng} (a music track and a dot image for the Assets cases), {wirepng} (a picture for a wireframe), {photojpg} and {photopng} (a JPEG, and an opaque PNG like a photo), {e2s} (an EUD Editor 2 project of --map: IMPORT_E2S), {timers} (a project of --map with timers and no EUD Turbo: write_timer_project), {release} (GitHub's answer for the newest release, with a
 download for each system: RELEASE_JSON), {htmlpage} (the HTML view's test page HTML_PAGE, with its image), {oldsettings} (the settings file of an older release), {keyssettings} (saved keys, two of them fixed keys), {nosnapsettings} (a settings file with
 Options > Units > Snap buildings to tiles off), {setting:<name>=<number>} (a settings file with that one setting)
 and {legacyhive} (Windows: a registry file with the settings of the releases before the settings file) are paths, and
@@ -28,6 +28,7 @@ case's function in CHECKS finds a problem in its output.
 """
 
 import argparse
+import base64
 import hashlib
 import json
 import os
@@ -614,7 +615,13 @@ CASES += [
     # OBJ-135: a picture dropped in Notes mode goes on the map (the drop comes before the other inputs), a line is drawn over it;
     # Select: a drag moves the image, Undo puts it back.
     ("map-notes-image", ["--mode", "notes", "--drop", "{wirepng}", "--key", "B", "--drag", "480,250-700,400", "--key", "V",
-                         "--drag", "800,450-840,480", "--key", "Ctrl+Z"], "map"),
+                         "--drag", "800,450-840,480", "--key", "Ctrl+Z", "--check", "noteimages"], "map"),
+    # A JPEG, a PNG that the map keeps as a JPEG (it is smaller), and one from the file dialog (the panel's + button): each shows.
+    ("map-notes-image-jpeg", ["--mode", "notes", "--drop", "{photojpg}", "--check", "noteimages"], "map"),
+    ("map-notes-image-photo", ["--mode", "notes", "--drop", "{photopng}", "--check", "noteimages"], "map"),
+    ("map-notes-image-dialog", ["--mode", "notes", "--pick", "{photojpg}", "--click", "293,750", "--check", "noteimages"], "map"),
+    # A file that is not a picture: the Log opens and says why.
+    ("map-notes-image-refused", ["--mode", "notes", "--pick", "{root}/README.md", "--click", "293,750"], "map"),
     # A stack of units (Options > Units > Allow stacking): three Marines placed at one point of open ground
     # (700,650); the status bar counts the three under the mouse. Alt+click there: the list of the three, Down and
     # Enter select the second; Alt+click again, Down and Shift+Enter add the third. A click again at the same point
@@ -7927,6 +7934,10 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-notes-draw": check_notes(None, None, "Added the line", None, None, None, None, "Added the shape", "Undo: Change the map notes", "Redo: Change the map notes"),
           "map-notes-text": check_notes(None, None, None, None, None, "Added the text"),
           "map-notes-select": check_notes(None, "Added the line", None, "Moved 1 note", "Copied 1 note", "Pasted 1 note", "Deleted 1 note"),
+          "map-notes-image-jpeg": lambda o: None if 'note image: "Photo" shows' in o else "the image does not show",
+          "map-notes-image-photo": lambda o: None if 'note image: "Photo" shows' in o else "the image does not show",
+          "map-notes-image-dialog": lambda o: None if 'note image: "Photo" shows' in o else "the image does not show",
+          "map-notes-image-refused": lambda o: None if "Could not add the image. Use a PNG, JPEG, BMP or GIF file." in o else "it does not say why",
           "map-notes-image": check_notes(None, "Added the line", None, "Moved 1 note", "Undo: Change the map notes"), "map-doodad-place": check_doodad_place,
           "map-doodad-ghost": check_doodad_ghost, "map-doodad-ghost-copies": check_doodad_ghost_copies, "map-undo-hold": check_undo_hold, "map-sprite-place": check_sprite_place,
           "map-location-make": check_location_make, "map-terrain-brush": check_terrain_brush,
@@ -8779,6 +8790,35 @@ def write_sheet_png(path):
     with open(path, "wb") as f:
         f.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(rows)) +
                 chunk(b"IEND", b""))
+
+
+# A JPEG picture, 16 x 16 pixels ({photojpg}).
+PHOTO_JPG = (
+    "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA0JCgsKCA0LCgsODg0PEyAVExISEyccHhcgLikxMC4pLSwzOko+MzZGNywtQFdBRkxOUlNSMj5aYV"
+    "pQYEpRUk//2wBDAQ4ODhMREyYVFSZPNS01T09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0//wAARCAAQ"
+    "ABADASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAABAX/xAAXEAADAQAAAAAAAAAAAAAAAAAAAwRh/8QAFAEBAAAAAAAAAAAAAAAAAAAAAv"
+    "/EABcRAAMBAAAAAAAAAAAAAAAAAAAEBTH/2gAMAwEAAhEDEQA/AJypMGqkwoKkwaqTBUGdDObw/9k=")
+
+
+def write_photo_png(path):
+    """A picture like a photo ({photopng}): 200 x 200 pixels with no transparent part, and grain, so that a JPEG of it is smaller."""
+    side, seed, rows = 200, 1, b""
+    for y in range(side):
+        rows += b"\0"
+        for x in range(side):
+            seed = (seed * 1103515245 + 12345) & 0x7FFFFFFF
+            grain = (seed >> 16) % 24
+            rows += bytes([40 + x // 2 + grain, 60 + y // 2 + grain, 180 - x // 2 + grain])
+
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)
+    with open(path, "wb") as f:
+        f.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", side, side, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
+
+
+def write_photo_jpg(path):
+    with open(path, "wb") as f:
+        f.write(base64.b64decode(PHOTO_JPG))
 
 
 def write_wire_png(path):
@@ -9683,6 +9723,7 @@ def main():
         if any("{wav}" in x for x in args) and not os.path.exists(wav):
             write_wav(wav)
         wirepng = os.path.join(a.out, "Ship.png")
+        photojpg, photopng = os.path.join(a.out, "Photo.jpg"), os.path.join(a.out, "Photo.png")
         musicwav, dotpng = os.path.join(a.out, "Theme.wav"), os.path.join(a.out, "Logo.png")
         sheetpng = os.path.join(a.out, "Sheet.png")
         komusicwav, kodotpng = os.path.join(a.out, "\ud14c\ub9c8.wav"), os.path.join(a.out, "\ub85c\uace0.png")
@@ -9697,6 +9738,10 @@ def main():
             write_once(musicwav, lambda: write_music_wav(musicwav))
         if any("{wirepng}" in x for x in args):
             write_once(wirepng, lambda: write_wire_png(wirepng))
+        if any("{photojpg}" in x for x in args):
+            write_once(photojpg, lambda: write_photo_jpg(photojpg))
+        if any("{photopng}" in x for x in args):
+            write_once(photopng, lambda: write_photo_png(photopng))
         if any("{sheetpng}" in x or "modsheetdrop" in x or "modunitart" in x for x in args):
             write_once(sheetpng, lambda: write_sheet_png(sheetpng))
         if any("{dotpng}" in x for x in args):
@@ -9872,7 +9917,7 @@ def main():
             with open(os.path.join(brokenmod, "campaign", "terran", "terran01", "samase", "mtl_map.ini"), "wb") as f:
                 f.write("[timers]\r\nstim = 5\r\n".encode("utf-16"))
         paths = dict(brokenmod=brokenmod, changemod=changemod, wrongmod=wrongmod, valuesmod=valuesmod, missionmod=missionmod, lightmod=lightmod, fitmod=fitmod, screenmod=screenmod, langmod=langmod, aicemod=aicemod, bigaicemod=bigaicemod, setmod=setmod, effectmod=effectmod, bigmod=bigmod, listmod=listmod, agents=agents, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
-                     kodir=kodir, wav=wav, shotpcx=shotpcx, musicwav=musicwav, sheetpng=sheetpng, dotpng=dotpng, wirepng=wirepng, komusicwav=komusicwav, kodotpng=kodotpng, release=release, oldsettings=oldsettings, legacyhive=legacyhive, pfdir=pfdir,
+                     kodir=kodir, wav=wav, shotpcx=shotpcx, musicwav=musicwav, sheetpng=sheetpng, dotpng=dotpng, wirepng=wirepng, photojpg=photojpg, photopng=photopng, komusicwav=komusicwav, kodotpng=kodotpng, release=release, oldsettings=oldsettings, legacyhive=legacyhive, pfdir=pfdir,
                      releaseold=releaseold, symmetrystartsettings=symmetrystartsettings, nosnapsettings=nosnapsettings, sdsettings=sdsettings, keyssettings=keyssettings, simfieldsettings=simfieldsettings, simgassettings=simgassettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s,
                      campaign=campaign, campaignmap=os.path.join(campaign, "source", "Mission 1" + (os.path.splitext(a.map or "")[1] or ".scx")), campaignmissing=campaignmissing, timers=os.path.join(timers, "project.stardraft"), typed=os.path.join(typed, "project.stardraft"), defense=os.path.join(defense, "project.stardraft"), ownorder=os.path.join(ownorder, "project.stardraft"),
                      heroes=os.path.join(heroes, "project.stardraft"))

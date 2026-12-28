@@ -279,7 +279,8 @@ except that layers are flattened into the sections.
 - OBJ-135: An image comes from the + button in the Notes panel, Add image in the map's menu, or a picture file dropped on the
   window in Notes mode. It goes under all the notes, centered, in the largest size that fits the map, with the last transparency that
   the user set (50% at first; 0% is solid, 100% is invisible). A corner of a selected image changes its size with its
-  proportions (Shift: without them); Fit to map gives it the map's size.
+  proportions (Shift: without them); Fit to map gives it the map's size. It can be a PNG, JPEG, BMP or GIF file; a file that
+  cannot be added opens the Log with the reason.
 - OBJ-136: The Notes list in the panel has a row for each note, the top one first: a click selects (Ctrl and Shift as in
   the other lists), a drag changes the order, F2 renames. Bring to front and Send to back are in the note's menu.
 - OBJ-137: The eye in the list hides a note for this user only (map data, FMT-93): no undo step, and the file's notes do not change.
@@ -492,7 +493,7 @@ Other files of this area:
   `map-protect-undo`, `map-locmenu-find` (OBJ-100, OBJ-101, OBJ-102), `map-dialog-decorate`, `map-decorate-options`,
   `map-decorate-card`, `map-decorate-cancel` (OBJ-105, OBJ-106).
 
-- Map notes: `tools/tests/map_notes_test.cpp`, `collab_test.cpp` (notes in a shared map); snapshot cases `map-notes-draw`, `map-notes-image`, `map-notes-text`,
+- Map notes: `tools/tests/map_notes_test.cpp`, `collab_test.cpp` (notes in a shared map); snapshot cases `map-notes-draw`, `map-notes-image` (and `-jpeg`, `-photo`, `-dialog`, `-refused`), `map-notes-text`,
   `map-notes-select`.
 
 ## Open questions

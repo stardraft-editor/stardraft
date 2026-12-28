@@ -11138,6 +11138,8 @@ constexpr UiText kRows[] = {
     {L"Units, weapons, upgrades, graphics, texts", L"Unit\u00E9s, armes, am\u00E9liorations, graphismes, textes"},
     {L"Upgrade levels, auras, game settings", L"Niveaux d'am\u00E9lioration, auras, param\u00E8tres du jeu"},
     {L"Use your own maps for the missions of this campaign", L"Utiliser vos propres cartes pour les missions de cette campagne"},
+    {L"The map is not open now.", L"La carte n'est plus ouverte."},
+    {L"The file dialog did not work. Try again.", L"La bo\u00EEte de dialogue de fichier n'a pas fonctionn\u00E9. R\u00E9essayez."},
 };
 }  // namespace
 std::span<const UiText> langTableFr() { return kRows; }

@@ -454,7 +454,11 @@ bool inSelection();
 void notesAddImage(const fs::path& path) {
     if (path.empty() || !notesReady()) return;
     if (gNotes.notes.items.size() >= MapNotes::kMaxNotes) return notesFull();
-    const auto refuse = [&](const wchar_t* why) { setMessage(std::wstring(tr(L"Could not add the image. ")) + tr(why)); };
+    const auto refuse = [&](const wchar_t* why) {  // (an error: it opens the Log)
+        const std::wstring m = std::wstring(tr(L"Could not add the image. ")) + tr(why);
+        appState().message = m;
+        shellLogError(m);
+    };
     std::error_code ec;
     constexpr uintmax_t kMostBytes = 64 << 20;
     if (const uintmax_t size = fs::file_size(path, ec); ec || size > kMostBytes) return refuse(ec ? L"StarDraft 2 cannot read the file." : L"The file is too large.");
@@ -834,7 +838,9 @@ void notesDo(NotesDo what) {
         d.filters = {{L"Images (*.png;*.bmp;*.gif;*.jpg;*.jpeg)", L"*.png;*.bmp;*.gif;*.jpg;*.jpeg"}, {L"All files", L"*.*"}};
         const Editor* ed = gNotes.ed;
         const fs::path file = shellPickFile(d);
+        if (file.empty()) break;  // (cancelled; a dialog that failed said so)
         if (notesSync() && gNotes.ed == ed) notesAddImage(file);
+        else shellLogError(std::wstring(tr(L"Could not add the image. ")) + tr(L"The map is not open now."));
         break;
     }
     case NotesDo::Rename:

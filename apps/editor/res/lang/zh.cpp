@@ -11138,6 +11138,8 @@ constexpr UiText kRows[] = {
     {L"Units, weapons, upgrades, graphics, texts", L"\u5355\u4F4D\u3001\u6B66\u5668\u3001\u5347\u7EA7\u3001\u56FE\u5F62\u3001\u6587\u672C"},
     {L"Upgrade levels, auras, game settings", L"\u5347\u7EA7\u7B49\u7EA7\u3001\u5149\u73AF\u3001\u6E38\u620F\u8BBE\u7F6E"},
     {L"Use your own maps for the missions of this campaign", L"\u5C06\u60A8\u81EA\u5DF1\u7684\u5730\u56FE\u7528\u4E8E\u6B64\u6218\u5F79\u7684\u4EFB\u52A1"},
+    {L"The map is not open now.", L"\u5730\u56FE\u5DF2\u4E0D\u518D\u6253\u5F00\u3002"},
+    {L"The file dialog did not work. Try again.", L"\u6587\u4EF6\u5BF9\u8BDD\u6846\u51FA\u9519\u3002\u8BF7\u91CD\u8BD5\u3002"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

@@ -11138,6 +11138,8 @@ constexpr UiText kRows[] = {
     {L"Units, weapons, upgrades, graphics, texts", L"\uC720\uB2DB, \uBB34\uAE30, \uC5C5\uADF8\uB808\uC774\uB4DC, \uADF8\uB798\uD53D, \uD14D\uC2A4\uD2B8"},
     {L"Upgrade levels, auras, game settings", L"\uC5C5\uADF8\uB808\uC774\uB4DC \uB808\uBCA8, \uC624\uB77C, \uAC8C\uC784 \uC124\uC815"},
     {L"Use your own maps for the missions of this campaign", L"\uC774 \uCEA0\uD398\uC778\uC758 \uC784\uBB34\uC5D0 \uB0B4 \uB9F5 \uC0AC\uC6A9"},
+    {L"The map is not open now.", L"\uB9F5\uC774 \uB354 \uC774\uC0C1 \uC5F4\uB824 \uC788\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4."},
+    {L"The file dialog did not work. Try again.", L"\uD30C\uC77C \uB300\uD654 \uC0C1\uC790\uAC00 \uC791\uB3D9\uD558\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4. \uB2E4\uC2DC \uC2DC\uB3C4\uD558\uC138\uC694."},
 };
 }  // namespace
 std::span<const UiText> langTableKo() { return kRows; }
