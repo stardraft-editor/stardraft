@@ -26,7 +26,7 @@ constexpr bool kCollab = false;
 constexpr bool kCollab = true;
 #endif
 // The features that the public builds (a release, a daily alpha: STARDRAFT_PUBLIC_BUILD, CMakeLists.txt) do not have yet
-// (docs/spec/shell.md SHL-150): the map history with its timeline, Immersive mode, the themes Dominion, Templar and Swarm, and the mods of StarCraft: Remastered. Nothing turns them on there. --public (a test): any build is as a public one.
+// (docs/spec/shell.md SHL-150): Immersive mode, the themes Dominion, Templar and Swarm, and the mods of StarCraft: Remastered. Nothing turns them on there. --public (a test): any build is as a public one.
 #if defined(STARDRAFT_PUBLIC_BUILD) && STARDRAFT_PUBLIC_BUILD
 constexpr bool kDevFeatures = false;
 #else

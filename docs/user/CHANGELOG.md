@@ -6,16 +6,27 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 
 ### Map
 
-- Notes: add images, and set how much of the map shows through them.
+- Map history: a map can keep its edits in its own file. Select Keep history in Map properties to start it. Edit > History > Map history shows the list.
+- Timeline: View > Panels > Timeline shows the map history as a bar under the map. Drag along it to see the map as it was, or play the edits one after the other. You can save an old version as a new map. On Windows, Export video saves the playback as an MP4 file.
+- Notes: add images (PNG, JPEG, BMP or GIF), and set how much of the map shows through them. StarDraft 0.9.8 does not show the notes of a map with images, or with notes that you lock, name or reorder.
 - Notes list: each line, shape, text and image has its own row. Select, reorder, hide, lock or rename it there.
 - Locations: the list and Location properties show the ID of each location, as triggers and scripts use it. The search in the list finds the ID too.
 - Locations: drag a location in the list to change its ID. Your triggers follow. In an EUD project this saves the map and the triggers together.
 - Paste with Snap units to grid on puts the units on the grid lines. Before, a copy of two or more units went some pixels off the grid.
+- A paste of terrain or tiles has its middle at the mouse. Brushes of an even size are centered too.
+- A map keeps its terrain tool, brush shape and brush size. A new map starts with the ones you used last.
+- Overlays: transparency goes from 0% (solid) to 100% (invisible). Your earlier setting stays the same.
+- Custom terrain: files that you add to the folder show in the list without a restart. Names can also have ( ) [ ] { } . , ' ! + = # @ ~
+- The unit lists and the trigger search find a unit by each of its names, also a custom name with colors in it.
 - Map files have their own icon in Explorer, different from the icon of a project.
 
 ### EUD projects
 
 - Triggers: the code pane shows the selected trigger's code also when the trigger has a comment. Before, it went to the top of the code.
+- Your own blocks: drag the parameters into another order, and see how often each one is used.
+- A duplicate of New local variable no longer changes the name in the actions of the first one.
+- Data workspace: the mouse wheel steps every list and number. Rows have Duplicate, Cut, Copy, Paste, Move and Remove.
+- Image player: an attack fires its weapon's bullets at a target and shows their hits. SD graphics have the colors of the game.
 - Project page: Browse selects another source map for the project.
 - A button that you add to a command card, on the Buttons tab or with Replace a button, always shows in the game. Before, it stayed hidden when a button before it in the list had a later place. Build the project again to get this.
 - When OneDrive leaves two versions of a file in the project folder, StarDraft shows both with their dates when you open the project. Select the one to use. The other one stays as a backup.
@@ -27,18 +38,26 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 ### AI scripts
 
 - The list of scripts scrolls, and a long list has a search box.
+- The mouse wheel steps numbers and lists.
+
+### Classic triggers
+
+- Add condition and Add action no longer crash on a map made with Cosmonarchy.
+
+### The program
+
+- Long release notes and help pages scroll to their end.
 
 ### Collaborative editing
 
 - Follow a person to see their brush, the unit, doodad or sprite they are about to place, and their view settings. Your own view settings come back when you stop following.
 - On Linux, StarDraft no longer sometimes tries to reconnect to a session that the host ended.
-- Everyone in a session needs this version or a newer one.
+- Everyone in a session needs this version or a newer one. StarDraft 0.9.8 cannot join.
 
 ### Languages
 
 - All help pages are now in Korean, Spanish, Russian, Chinese, French, Portuguese and German.
 - AI script blocks, trigger property names and most error messages are in these languages too.
-- The SCR modding suite is in these languages too: its pages, effect sentences, animation script steps and error messages.
 
 ### Command line
 
@@ -1552,9 +1571,3 @@ StarDraft 2 also opens and saves regular maps (.scm, .scx) without a project.
   the last log lines; no maps). Can be turned off in Program options.
 - Help > Check for updates gets the newest build. StarDraft 2 also looks for one on start (Options > Program options
   to turn it off).
-
-
-## Unreleased symmetry tools
-
-- Mode > Show symmetry options keeps copy geometry, terrain grids and placement choices in one movable window.
-- Each map remembers copy terrain and placement choices for each source terrain.

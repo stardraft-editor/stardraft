@@ -1,4 +1,4 @@
-// Undo, Redo and Edit > Undo history (Ctrl+Shift+H) in the SDL program: the steps of the workspace that shows (the
+// Undo, Redo and Edit > History > Undo history (Ctrl+Shift+H) in the SDL program: the steps of the workspace that shows (the
 // model and the steps' names are core/undo_history.inc). The history is the program's list picker (a pop-out under the
 // top bar's Undo icon); a pick undoes or redoes all the steps to it at once.
 

@@ -152,7 +152,7 @@ translates events and shows windows.
 - VIEW-42: Text typed on a map page is a step of its own, closed when Undo runs; Undo takes it back.
 - VIEW-43: After an undo or redo, the map is modified unless it is the state of its last save or open. The status bar names
   the step ("Undo: Add 3 units"), or says how many steps.
-- VIEW-44: Edit > Undo history (Ctrl+Shift+H) lists the steps under the Undo icon, newest first, with the current place
+- VIEW-44: Edit > History > Undo history (Ctrl+Shift+H) lists the steps under the Undo icon, newest first, with the current place
   checked. A pick undoes or redoes every step to it at once, with one reload. It shows at most 300 steps on each side.
 - VIEW-45: A step's name comes from the sections that changed: "Move a string", "Change the map size", "Change the
   tileset", "Change the terrain (%d tiles)", "Add 3 units", "Delete 1 doodad", "Move 2 sprites", "Change 1 location",
@@ -162,8 +162,6 @@ translates events and shows windows.
 - VIEW-47: A step that changes archive files (layers, sound files, notes) holds those files too, so undo restores them.
 
 ### Map history and seeds
-
-Public builds do not have the history and its timeline yet (SHL-150).
 
 - VIEW-96: A map can keep a history: a log of its edits in the map's own file (FMT-94). It is off by default and set for
   each map (`Editor::setKeepHistory`) in Map properties > History: Keep history, with the number of entries and what they take in the

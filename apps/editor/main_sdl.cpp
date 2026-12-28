@@ -934,7 +934,6 @@ int main(int argc, char** argv) {
     // A test run (a snapshot, --silent) asks nothing, sends nothing and leaves the user's file types; with no settings file
     // of its own (--settings) it has the default settings: set before anything reads them (core/prefs.inc).
     if (devArg && !devFeatures()) return std::printf("development features: not in this build\n"), 0;  // (tools/sdl_snapshots.py skips the case)
-    Editor::mapHistoryOn = devFeatures();
     if (!immersiveMode()) gState.funMode = false;  // (--immersive)
     const bool testRun = gSilent;
     gSettingsOff = gSilent && !settingsArg;

@@ -157,7 +157,7 @@ MenuModel buildMenuModel() {
             }
     MenuModel edit{menuItem(ID_EDIT_UNDO, L"&Undo"),
                    menuItem(ID_EDIT_REDO, L"&Redo"),
-                   menuItem(ID_EDIT_HISTORY, L"Undo &history\x2026"),
+                   menuPopup(L"&History", {menuItem(ID_EDIT_HISTORY, L"Undo &history\x2026"), menuItem(ID_MAP_HISTORY, L"&Map history\x2026")}),  // (the undo steps, and the versions that the map keeps)
                    menuSeparator(),
                    menuItem(ID_EDIT_CUT, L"Cu&t"),
                    menuItem(ID_EDIT_COPY, L"&Copy"),
@@ -166,8 +166,6 @@ MenuModel buildMenuModel() {
                    menuItem(ID_EDIT_DELETE, L"De&lete"),
                    menuItem(ID_EDIT_SELECTALL, L"Select &all"),
                    menuSeparator()};
-    if (devFeatures())  // (History: the undo steps, and the versions that the map keeps)
-        edit[2] = menuPopup(L"&History", {menuItem(ID_EDIT_HISTORY, L"Undo &history\x2026"), menuItem(ID_MAP_HISTORY, L"&Map history\x2026")});
     {
         MenuModel arrange;
         menuCommand(arrange, "edit.snapToGrid");
@@ -288,7 +286,7 @@ MenuModel buildMenuModel() {
         MenuModel panels;
         for (const char* id : {"view.minimap", "view.inspector", "view.selectionBar", "view.unitsList"}) menuCommand(panels, id);
         panels.push_back(menuItem(ID_VIEW_LOG, L"&Log"));
-        if (devFeatures()) menuCommand(panels, "view.timeline");
+        menuCommand(panels, "view.timeline");
         panels.push_back(menuSeparator());
         MenuModel floating;
         menuCommands(floating, "View/Floating palettes");

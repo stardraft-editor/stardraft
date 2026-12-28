@@ -42,20 +42,20 @@ void timelineSpeedMenu(draw::View& from, draw::Point at) {
 }
 void sdlExportTimelineVideo();  // (sdl_timeline_video.inc)
 void timelineMoreMenu(draw::View& from, draw::Point at) {
-    std::vector<kit::MenuItem> items(2);
+    std::vector<kit::MenuItem> items(1);
     items[0].label = tr(L"Follow edits"), items[0].checked = gDock.timelineFollow;
     items[0].run = [] { gDock.timelineFollow = !gDock.timelineFollow, saveDock(), timelineFollowStart(); };
-    items[1].label = tr(L"Natural isometric edges"), items[1].checked = gDock.timelineEdges, items[1].enabled = timelineImmersive();  // (only it lays a stroke in steps)
-    items[1].run = [] { gDock.timelineEdges = !gDock.timelineEdges, saveDock(); };
     if (immersiveMode()) {
-        kit::MenuItem own;
+        kit::MenuItem own, edges;
         own.label = tr(L"Immersive mode"), own.checked = timelineImmersive();
         own.run = [] {
             const bool on = !timelineImmersive();
             timelinePause();
             gDock.timelineImmersive = on ? 1 : 2, saveDock(), timelineRepaint();
         };
-        items.insert(items.begin() + 1, std::move(own));
+        edges.label = tr(L"Natural isometric edges"), edges.checked = gDock.timelineEdges, edges.enabled = timelineImmersive();  // (only it lays a stroke in steps)
+        edges.run = [] { gDock.timelineEdges = !gDock.timelineEdges, saveDock(); };
+        items.push_back(std::move(own)), items.push_back(std::move(edges));
     }
     if (stardraft::VideoWriter::available()) {
         kit::MenuItem line, video;

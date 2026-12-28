@@ -7257,8 +7257,8 @@ def check_import_settings(*wants):
 
 
 def check_dev_features(on):
-    """--check devfeatures: the menu items and commands of the features that a public build does not have (SHL-150)."""
-    want = r"on; 13 in the menus, 2 enabled, .* immersive mode off, .* 3 themed looks, theme plain" if on else "off; 0 in the menus, 0 enabled, timeline not shown, history not kept, immersive mode not there, .* 0 themed looks, theme plain"
+    """--check devfeatures: the menu items and commands of the features that a public build does not have (SHL-150). (Enabled: Map history and Timeline with a map open.)"""
+    want = r"on; 11 in the menus, 2 enabled, .* immersive mode off, .* 3 themed looks, theme plain" if on else "off; 0 in the menus, [02] enabled, timeline not shown, history not kept, immersive mode not there, .* 0 themed looks, theme plain"
 
     def check(output):
         m = re.search(r"^development features: (.*)$", output, re.M)

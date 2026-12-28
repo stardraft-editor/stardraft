@@ -66,7 +66,7 @@
 #ifndef STARDRAFT_VERSION_NAME
 #define STARDRAFT_VERSION_NAME "dev"
 #endif
-// The map history and maps with a mod: not in the public builds yet (apps/editor/core/ids.inc devFeatures).
+// Maps with a mod: not in the public builds yet (apps/editor/core/ids.inc devFeatures).
 #if defined(STARDRAFT_PUBLIC_BUILD) && STARDRAFT_PUBLIC_BUILD
 constexpr bool kDevFeatures = false;
 #else
@@ -2394,7 +2394,6 @@ static int serve(Session& s) {
 }
 
 static int run(std::vector<std::string> argv) {
-    Editor::mapHistoryOn = kDevFeatures;
     Session s;
     try {
         parseCommandLine(argv, s.args);

@@ -182,7 +182,7 @@ private:
     template <class Heading>
     void paintHistory(draw::Canvas& c, const PropsRows& l, const Heading& heading) {
         Editor* ed = appState().ed.get();
-        const bool on = l.historyY > 0 && ed && ed->isOpen();
+        const bool on = ed && ed->isOpen();
         const MapHistory* h = on ? ed->history() : nullptr;
         keep_.setVisible(on), list_.setVisible(h), timeline_.setVisible(h), clear_.setVisible(h && h->size());
         if (!on) return;
@@ -232,11 +232,11 @@ private:
         l.tilesetY = l.terrainY + l.pitch;
         l.sizeY = l.tilesetY + l.pitch;
         l.formatY = l.sizeY + l.pitch;  // (the game that the map is saved for: text only)
-        l.historyY = devFeatures() ? l.formatY + l.pitch + scale(8) : 0;  // (not in the public builds yet: SHL-150)
+        l.historyY = l.formatY + l.pitch + scale(8);
         l.historyTextH = scale(40);  // (two lines each)
         l.historyNoteY = l.historyY + 2 * l.pitch - scale(6), l.historyTextY = l.historyNoteY + l.historyTextH + scale(8);
         l.historyButtonsY = l.historyTextY + 2 * (l.historyTextH + scale(8));
-        l.height = std::max(l.historyY ? l.historyButtonsY + l.rowH : l.formatY + l.rowH, beside ? mapEnd : 0) + l.pad;
+        l.height = std::max(l.historyButtonsY + l.rowH, beside ? mapEnd : 0) + l.pad;
         return l;
     }
     // A value changed by the page: the program takes it (the copy), then the page again.

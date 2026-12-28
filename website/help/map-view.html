@@ -63,25 +63,27 @@
 <h2 id="undo-and-redo">Undo and redo</h2>
 <p>Ctrl+Z undoes and Ctrl+Y (or Ctrl+Shift+Z) redoes the last change in the workspace that shows. The map, Data, Triggers and AI scripts each have their own undo steps. A stroke of the mouse is one step. A new change removes the steps that you can redo. The status bar names the step, for example "Undo: Add 3 units". Hold the keys to undo or redo one step after the other; release them to stop.</p>
 <h3 id="undo-history">Undo history</h3>
-<p>Edit &gt; Undo history (Ctrl+Shift+H) lists the map's steps, newest first. The current place has a check mark. Pick a step to undo or redo all the steps to it at once.</p>
-<!-- Not in the public builds yet (docs/spec/shell.md SHL-150):
+<p>Edit &gt; History &gt; Undo history (Ctrl+Shift+H) lists the map's steps, newest first. The current place has a check mark. Pick a step to undo or redo all the steps to it at once.</p>
 <h3 id="map-history">Map history</h3>
-<p>Edit &gt; Map history lists the edits of the terrain, units, doodads, sprites and locations since you turned the history on. To turn it on, select Keep history in Map properties, under History. The page also shows the number of entries, their size in the map file, and what the history includes. It does not include triggers, briefing, players and forces, map texts, sounds, unit settings or data edits. Map history opens this list, and Show timeline opens the bar on the map. Clear history deletes the entries and starts again. The history makes the map file larger, so use File &gt; Export for the map that you publish: the exported map has no history. The history is in the map file: it is there when you open the map again. Select an entry to see the map after that edit.</p>
+<p>A map can keep a history of its edits in its own file. To start it, select Keep history in Map properties, under History. The history has the edits of the terrain, units, doodads, sprites, locations, fog of war and map layers. It does not have triggers, briefings, players and forces, texts, sounds, unit settings or data edits.</p>
+<p>The history makes the map file larger. File &gt; Export saves a map with no history, for the map that you publish. Clear history deletes the entries and starts again.</p>
+<p>Edit &gt; History &gt; Map history lists the edits, newest first. Select an entry to see the map after that edit.</p>
 <ul>
-<li>Restore gives the map that state again. The later entries stay, and Undo takes the restore back. It asks first: Save as new map keeps this map as it is and opens the state as a new map.</li>
-<li>Export snapshot saves that state as a new map.</li>
+<li>Restore to this point gives the map that state again. The later entries stay, and Undo takes the restore back.</li>
+<li>Save as new map saves that state as another map and opens it. This map does not change.</li>
 <li>A right click on an entry, or F2, gives it a name.</li>
 </ul>
 <h3 id="timeline">Timeline</h3>
-<p>Click Timeline at the bottom right of the window (or View &gt; Panels &gt; Timeline) to show the map history as a bar under the map. If the map keeps no history, the bar has a Keep history button. Drag along the bar to see the map as it was. Play shows the edits one after the other, and Go to start goes back to the first one. </p>
-<p>Close hides the bar, and the map keeps its history. To delete the history, turn off Keep history in Map properties. The menu at the right of the bar has the playback options:</p>
+<p>View &gt; Panels &gt; Timeline, or Timeline at the bottom right of the window, shows the map history as a bar under the map. If the map keeps no history, the bar has a Keep history button. Drag along the bar to see the map as it was. Play shows the edits one after the other. Go to start goes back to the first one.</p>
+<p>An earlier state is only to look at: the tools do not change it. Restore to this point gives the map that state again. Esc shows the map as it is now.</p>
+<p>The menu at the right of the bar has the playback options:</p>
 <ul>
 <li>Follow edits moves and zooms the view to each change. If you move the view, it stays there until the next Play.</li>
+<li>Export video (Windows) saves the playback as an MP4 file, at the playback speed that you selected.</li>
+</ul>
+<!-- Not in the public builds yet (docs/spec/shell.md SHL-150), two rows of the list above; and the video has sound with Immersive mode on:
 <li>Immersive mode shows the terrain tile by tile, with the sounds and effects of the edits. It is on when Immersive mode is on in Program options, and you can change it for the playback only.</li>
 <li>Natural isometric edges gives an isometric stroke its cliffs and shores while it plays. It works with Immersive mode on.</li>
-<li>Export video (Windows) saves the playback as an MP4 file. It uses the playback speed and the options that you selected. With Immersive mode on, the video has sound.</li>
-</ul>
-<p>An earlier state is only to look at: the tools do not change it. Restore gives the map that state again. Esc shows the map as it is now. A right click on the bar gives a snapshot a name, restores it or exports it.</p>
 -->
 <h2 id="zoom-and-camera">Zoom and camera</h2>
 <h3 id="zoom">Zoom</h3>
