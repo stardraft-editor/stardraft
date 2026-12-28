@@ -9,7 +9,9 @@
 
 #include <algorithm>
 #include <cctype>
+#include <chrono>
 #include <cstdio>
+#include <ctime>
 #include <fstream>
 #include <iterator>
 #include <map>
@@ -238,6 +240,68 @@ void EudProject::setMapLine(const std::string& key, const fs::path& file) {
             return;
         }
     lines.push_back(key + ": " + value);
+}
+
+std::vector<EudProject::SyncCopy> EudProject::syncCopies(const std::vector<std::string>& computers) const {
+    const auto lower = [](std::string s) {
+        std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c) { return char(std::tolower(c)); });
+        return s;
+    };
+    const auto utf8 = [](const fs::path& p) {
+        const std::u8string s = p.u8string();
+        return std::string(s.begin(), s.end());
+    };
+    // What follows the file's name in a copy's name: "-<computer>", or "-<computer>-<number>".
+    const auto ofComputer = [&](const std::string& rest) {
+        for (const std::string& c : computers) {
+            const std::string mark = "-" + lower(c);
+            if (c.empty() || rest.rfind(mark, 0) != 0) continue;
+            const std::string more = rest.substr(mark.size());
+            if (more.empty() || (more.size() > 1 && more[0] == '-' && more.find_first_not_of("0123456789", 1) == std::string::npos)) return true;
+        }
+        return false;
+    };
+    std::vector<fs::path> own = {file_, inputMap()};
+    for (const char* name : {"triggers.json", "media.json", "aiscripts.json"}) own.push_back(folder() / name);
+    for (const char* name : {"strings.json", "requirements.json", "buttons.json", "unit_display.json"}) own.push_back(folder() / "dat" / name);
+    for (const DatSchema& s : DatSchema::all()) own.push_back(datFile(s.name));
+    for (const std::string& s : scripts())
+        if (!isGenerated(s) && !isLinked(s)) own.push_back(scriptFile(s));
+    std::map<fs::path, std::vector<fs::path>> folders;  // (each folder is read once)
+    for (const fs::path& f : own) folders[f.parent_path()].push_back(f);
+    std::vector<SyncCopy> out;
+    for (const auto& [dir, files] : folders) {
+        std::error_code ec;
+        for (fs::directory_iterator it(dir, ec), end; !ec && it != end; it.increment(ec)) {
+            const fs::path& p = it->path();
+            const std::string stem = lower(utf8(p.stem())), ext = lower(utf8(p.extension()));
+            const auto of = std::find_if(files.begin(), files.end(), [&](const fs::path& f) {
+                const std::string base = lower(utf8(f.stem()));
+                return ext == lower(utf8(f.extension())) && stem.rfind(base, 0) == 0 && ofComputer(stem.substr(base.size()));
+            });
+            // (a file of the project can have such a name itself: a map that the user chose)
+            if (of != files.end() && std::none_of(files.begin(), files.end(), [&](const fs::path& f) { return f.filename() == p.filename(); })) out.push_back({*of, p});
+        }
+    }
+    std::sort(out.begin(), out.end(), [](const SyncCopy& a, const SyncCopy& b) { return a.copy < b.copy; });
+    return out;
+}
+
+fs::path EudProject::backupPath(const fs::path& version, const fs::path& file) {
+    std::error_code ec;
+    const auto written = fs::last_write_time(version, ec);
+    // (the file's clock as the system clock, by the offset between the two now)
+    auto sys = std::chrono::system_clock::now();
+    if (!ec) sys += std::chrono::duration_cast<std::chrono::system_clock::duration>(written - fs::file_time_type::clock::now());
+    const std::time_t t = std::chrono::system_clock::to_time_t(sys);
+    char when[32] = "";
+    if (const std::tm* tm = std::localtime(&t)) std::strftime(when, sizeof when, " %Y-%m-%d %H%M", tm);
+    for (int n = 1;; ++n) {
+        fs::path name = file.stem();
+        name += std::string(" (backup") + when + (n > 1 ? " " + std::to_string(n) : "") + ")";
+        name += file.extension();
+        if (fs::path p = file.parent_path() / name; !fs::exists(p, ec)) return p;
+    }
 }
 
 std::vector<std::string> EudProject::scripts() const {

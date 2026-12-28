@@ -155,6 +155,90 @@ std::map<int, std::string> gCommandIds;
 
 // --- Opening documents ----------------------------------------------------------------------------
 
+// "2026-12-27 19:54, 179 KB", or that the file is not there.
+std::wstring fileVersionText(const fs::path& file) {
+    std::error_code ec;
+    const uintmax_t size = fs::file_size(file, ec);
+    if (ec) return tr(L"not there");
+    return shellFileTimeText(file) + L", " + std::to_wstring((size + 1023) / 1024) + L" KB";
+}
+// The file's bytes. False when it does not open or a read fails (a sync program holds it), and nothing is thrown.
+bool readWholeFile(const fs::path& file, std::string& bytes) {
+    bytes.clear();
+    std::ifstream in(file, std::ios::binary);
+    if (!in) return false;
+    char part[65536];
+    while (in.read(part, sizeof part) || in.gcount() > 0) bytes.append(part, size_t(in.gcount()));
+    return !in.bad();
+}
+std::string wholeFile(const fs::path& file) {
+    std::string bytes;
+    return readWholeFile(file, bytes) ? bytes : std::string();
+}
+// The copies that a sync program (OneDrive) left in the project folder when two versions of a file conflicted: for each
+// one, the user selects the version to use. The other one stays in the folder with a backup name (nothing is deleted), so
+// the question comes once. Decide later changes nothing. True when a copy took a file's place.
+bool projectSelectSyncCopies(const EudProject& pr) {
+    bool changed = false;
+    for (const EudProject::SyncCopy& c : pr.syncCopies(stardraft::computerNames())) {
+        std::error_code ec;
+        const bool there = fs::exists(c.file, ec);
+        if (there && wholeFile(c.file) == wholeFile(c.copy)) continue;  // (the same work)
+        std::error_code e1, e2;
+        const auto fileTime = fs::last_write_time(c.file, e1), copyTime = fs::last_write_time(c.copy, e2);
+        const bool copyNewer = !e2 && (e1 || copyTime > fileTime), fileNewer = !e1 && !e2 && fileTime > copyTime;
+        const std::wstring newer = tr(L" (newer)");
+        const int r = shellAskChoice(tr(L"The project folder has two versions of ") + c.file.filename().wstring() + L".\r\n\r\n" +
+                                         tr(L"Current file: ") + fileVersionText(c.file) + (fileNewer ? newer : L"") + L"\r\n" +
+                                         tr(L"Sync copy: ") + fileVersionText(c.copy) + (copyNewer ? newer : L"") + L"\r\n\r\n" +
+                                         tr(L"Which version do you want to use? The other one stays in the folder as a backup."),
+                                     tr(L"Sync copies"), {tr(L"Use sync copy"), tr(L"Keep current file"), tr(L"Decide later")}, copyNewer ? 0 : 1);
+        if (r != 0 && r != 1) {
+            shellLogLine(tr(L"Sync copy in the project folder: ") + fs::path(c.copy).make_preferred().wstring());
+            continue;
+        }
+        const fs::path& old = r == 0 ? c.file : c.copy;
+        const fs::path backup = EudProject::backupPath(old, c.file);
+        ec.clear();
+        if (r == 1 || there) fs::rename(old, backup, ec);
+        if (!ec && r == 0) {
+            fs::rename(c.copy, c.file, ec);
+            std::error_code back;
+            if (ec && there) fs::rename(backup, c.file, back);  // (the file stays in use)
+            changed |= !ec;
+        }
+        if (ec) shellErrorBox(tr(L"Could not rename ") + fs::path(old).make_preferred().wstring() + L": " + widen(ec.message()), tr(L"Sync copies"));
+        else if (r == 1 || there) shellLogLine(tr(L"Backup of the other version: ") + fs::path(backup).make_preferred().wstring());
+    }
+    return changed;
+}
+
+// The same for a project that opened before the window was there (a file's double click, the last session's tabs): the
+// question comes with the window, and the tab opens again when a copy took a file's place.
+bool gSyncCopiesAsked = false;  // (that second open: the question was answered)
+void setWorkspace(Workspace w);
+bool closeDoc(int i);
+void moveDoc(int from, int to);
+void openProject(const fs::path& edsOrFolder);
+void projectSelectSyncCopiesLater(const fs::path& folder) {
+    shellAfter(0, [folder] {
+        const int at = findOpenProject(folder);
+        if (at < 0) return;
+        const std::shared_ptr<EudProject> pr = gDocs[size_t(at)].project;
+        if (!projectSelectSyncCopies(*pr)) return;
+        const int was = gActive;
+        const Workspace ws = gWorkspace;
+        if (!closeDoc(at)) return;
+        gSyncCopiesAsked = true;
+        openProject(folder);
+        gSyncCopiesAsked = false;
+        if (!activeProject()) return;  // (openProject said why)
+        moveDoc(gActive, at);
+        if (was != at) activateDoc(was);
+        setWorkspace(ws);
+    });
+}
+
 // A project in a folder or a .eds (open already: its tab).
 void openProject(const std::filesystem::path& edsOrFolder) {
     AppState& app = shellState();
@@ -170,6 +254,8 @@ void openProject(const std::filesystem::path& edsOrFolder) {
         setMessage(tr(L"The project ") + widen(pr->name()) + tr(L" is open already"));
         return;
     }
+    const bool askNow = !gSyncCopiesAsked && shellCanAsk();
+    if (askNow && projectSelectSyncCopies(*pr) && !pr->open(pr->folder(), err)) return shellErrorBox(trMessage(err), L"Could not open the project");
     const size_t before = gDocs.size();
     openMap(pr->inputMap().wstring(), false, true);  // a tab of its own, also when the map is open by itself
     if (gDocs.size() < before || gActive < 0 || !app.ed || app.ed->path() != pr->inputMap()) return;  // the map did not open
@@ -178,6 +264,7 @@ void openProject(const std::filesystem::path& edsOrFolder) {
     removeRecent(gRecentMaps, pr->inputMap());  // listed as the project, not as a map
     addRecent(gRecentProjects, pr->folder());
     rememberProjectsFolder(pr->folder());
+    if (!gSyncCopiesAsked && !askNow) projectSelectSyncCopiesLater(pr->folder());
     setMessage(tr(L"Opened the project ") + widen(pr->name()) + L" (" + std::to_wstring(pr->scripts().size()) + tr(L" scripts; Build: Ctrl+B)"));
 }
 
@@ -387,6 +474,8 @@ bool isUnsavedProject(const EudProject* pr) {
 bool unsavedProjectTouched(const EudProject& pr, const Editor* ed = nullptr) {
     if (!ed) ed = appState().ed.get();
     if (ed && (ed->modified() || ed->canUndo())) return true;
+    bool trigWaiting(const EudProject* pr);  // (core/triggers_model.inc: triggers that are not in the file yet)
+    if (trigWaiting(&pr)) return true;
     std::error_code ec;
     if (fs::exists(pr.folder() / "triggers.json", ec)) return true;
     if (fs::exists(pr.folder() / "dat", ec) && !fs::is_empty(pr.folder() / "dat", ec)) return true;

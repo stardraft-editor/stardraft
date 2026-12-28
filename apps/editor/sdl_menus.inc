@@ -1724,7 +1724,8 @@ void saveOpenMap(bool as, std::function<void(bool)> done = {}) {
     }
     const fs::path path = gState.ed->path();
     if (!as && !path.empty() && !saveNeedsOtherPlace(path)) {
-        const bool ok = saveTo(path);
+        const bool ok = confirmMapFileChanged() && saveTo(path);
+        trigSavedOrTold();  // (the map was saved, the triggers perhaps not)
         if (done) done(ok);
         return;
     }

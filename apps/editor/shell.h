@@ -161,6 +161,13 @@ stardraft::draw::Canvas* shellMeasureCanvas();
 // The question about changes that are not applied (text, title): Apply them, Do not apply them, or Cancel (stay). Returns 0
 // (Apply), 1 (Do not apply) or 2 (Cancel).
 int shellAskUnapplied(const std::wstring& text, const std::wstring& title);
+// A question with its own answers, as a warning (text, title and names as they show): the answer's index. The last one is
+// also Escape's and the close box's. `focus`: the answer that Enter gives.
+int shellAskChoice(const std::wstring& text, const std::wstring& title, const std::vector<std::wstring>& names, int focus = 0);
+// Whether a question can show: false at the start, before the main window is there (a question then gets its last answer).
+bool shellCanAsk();
+// Runs `fn` once after `ms`, when no dialog waits for an answer then (else later). False without a window: it does not run.
+bool shellAfter(int ms, std::function<void()> fn);
 // The File menu's recent list: its items are the labels (the first one is the newest), or `none` when there are none.
 // projects: the Recent projects menu, else the Recent maps menu.
 void shellRecentMenu(bool projects, const std::vector<std::wstring>& labels, const std::wstring& none);

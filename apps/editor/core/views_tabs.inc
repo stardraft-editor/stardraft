@@ -23,8 +23,13 @@ int shellAskSaveChanges(bool project);
 bool shellSaveChanges(bool project);
 
 // Closing the tab (or the window) with work in it: the question, and what it does. False: the close is cancelled.
+void trigWrite(bool ask);  // (core/triggers_model.inc: the triggers' edits go into their file now)
+bool trigWaiting(const EudProject* pr);
+bool trigCloseAsk();
 bool confirmDiscard() {
     AppState& app = appState();
+    trigWrite(true);
+    if (!gSelfTest && trigWaiting(activeProject()) && !trigCloseAsk()) return false;  // (triggers.json cannot be written)
     if (activeGameMod()) typingFlush();  // (a value being typed: its file has it before the tab goes)
     if (gSelfTest || activePage()) return true;  // a page tab holds no work
     if (!mapPagesConfirm()) return false;        // map pages with changes that are not applied: apply them, or not
@@ -175,6 +180,7 @@ bool closeDocAsked(int i) {
     activateDoc(i);
     const std::wstring closed = docTitle(i);
     if (activeGameMod()) typingFlush();
+    trigWrite(true);
     mapPageClose();
     mapLayersDragStop();  // (before its editor goes)
     app.ed.reset();
@@ -212,6 +218,7 @@ bool docHasWork(int i) {
 // canceled (the tab that asked stays active, with its page). No tab closes, so a cancel loses nothing.
 bool confirmAllDocs() {
     typingFlush();
+    if (!gSelfTest && !trigCloseAsk()) return false;  // (triggers.json cannot be written: a project in any tab)
     auto stay = [] {
         setWorkspace(gWorkspace);  // (the save question closed the map page: the tab that asked shows it again)
         return false;

@@ -518,7 +518,6 @@ Triggers are in the Triggers workspace of a project.	触发器位于项目的触
 Not available yet: graphics, sounds, portraits and fonts that you import into the map.	暂不可用：导入到地图中的图形、声音、头像和字体。
 Project: 	项目: 
 No project is open. File > Project > Convert map to project makes one. File > Project > Open project opens one.	没有打开的项目。文件 > 项目 > 将此地图设为项目 会创建项目。文件 > 项目 > 打开项目 会打开一个项目。
-Did not save the triggers: a newer version of StarDraft saved them	未保存触发器：它们由更新版本的 StarDraft 保存
   (off)	  (关闭)
 Added a variable. Press F2 to rename it.	已添加变量。按 F2 重命名。
 Added from a template: 	从模板添加: 
@@ -11152,3 +11151,35 @@ The map is shared. End the session first.	地图正在共享。请先结束会�
 Build writes its map to this file. Select another map.	构建会将地图写入此文件。请选择其他地图。
 The map is in original StarCraft format. A project needs a Brood War map.	该地图为原版 StarCraft 格式。项目需要 Brood War 地图。
 The source map is now 	源地图现在是 
+Sync copy in the project folder: 	项目文件夹中的同步副本：
+Sync copies	同步副本
+not there	不存在
+ (newer)	（较新）
+The project folder has two versions of 	项目文件夹中有两个版本的文件：
+Current file: 	当前文件：
+Sync copy: 	同步副本：
+Which version do you want to use? The other one stays in the folder as a backup.	要使用哪个版本？另一个版本会作为备份保留在文件夹中。
+Use sync copy	使用同步副本
+Keep current file	保留当前文件
+Decide later	稍后决定
+Could not rename 	无法重命名 
+Backup of the other version: 	另一版本的备份：
+Another program changed triggers.json (	其他程序更改了 triggers.json（
+File changed on the disk	磁盘上的文件已更改
+Load changed file	加载已更改的文件
+Keep my version	保留我的版本
+Save your version? The changed file stays in the folder as a backup.	要保存您的版本吗？已更改的文件会作为备份保留在文件夹中。
+Triggers are not saved	触发器未保存
+A newer version of StarDraft saved triggers.json. Your trigger changes are not saved. Update StarDraft and open the project again.	triggers.json 由更新版本的 StarDraft 保存。您对触发器的更改未保存。请更新 StarDraft 并重新打开项目。
+StarDraft could not read triggers.json. Your trigger changes are not saved. Close the project and open it again.	StarDraft 无法读取 triggers.json。您对触发器的更改未保存。请关闭项目并重新打开。
+StarDraft cannot write triggers.json, so your latest trigger changes are not saved.	StarDraft 无法写入 triggers.json，因此您最近的触发器更改未保存。
+Check if another program, such as OneDrive, uses the file.	请检查是否有其他程序（例如 OneDrive）正在使用该文件。
+StarDraft tries again every 5 seconds.	StarDraft 每 5 秒重试一次。
+These changes are lost if you close now.	如果现在关闭，这些更改将丢失。
+The project folder has a backup with these changes: 	项目文件夹中有包含这些更改的备份：
+The trigger changes that were not saved are in 	未保存的触发器更改位于 
+StarDraft could not write triggers.json. Your latest trigger changes are in 	StarDraft 无法写入 triggers.json。您最近的触发器更改位于 
+Saved the triggers	已保存触发器
+Did not save the triggers	未保存触发器
+Close anyway	仍然关闭
+Try again	重试

@@ -721,6 +721,7 @@ bool createProject(const fs::path& parent, const std::string& name, bool fromOpe
             moved = 0;
     }
     if (!app.ed->save(pr.inputMap(), err)) return false;
+    fileWatchNote();
     gDocs[size_t(gActive)].project = std::make_shared<EudProject>(pr);
     updateTitle();
     addRecent(gRecentProjects, pr.folder());
@@ -784,6 +785,7 @@ bool saveUnsavedProjectTo(const fs::path& chosen) {
     // The tab goes on as the saved project (the same project object: the workspaces keep it).
     const fs::path oldParent = from.parent_path();
     if (!pr->open(dest / EudProject::kFileName, err) || !app.ed->save(pr->inputMap(), err)) return shellErrorBox(trMessage(err), L"Save project"), false;
+    fileWatchNote();
     fs::remove_all(oldParent, ec);
     addRecent(gRecentProjects, pr->folder());
     rememberProjectsFolder(pr->folder());

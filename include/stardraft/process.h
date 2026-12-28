@@ -17,4 +17,8 @@ namespace stardraft {
 int runProcess(const std::vector<std::string>& args, const std::filesystem::path& workDir, const std::function<void(const std::string&)>& onLine,
                bool showWindows = false);
 
+// This computer's names, as a sync program can write them into a file name (Windows: the full name and the short one of at
+// most 15 characters). UTF-8; empty when the system gives none.
+std::vector<std::string> computerNames();
+
 }  // namespace stardraft

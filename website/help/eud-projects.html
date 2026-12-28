@@ -13,6 +13,10 @@
 <p>The Project item of the side bar opens the Project page (also File &gt; Project &gt; Project settings).</p>
 <h3 id="source-map">Source map</h3>
 <p>The map that you edit and that Build uses. Browse selects another .scx or .scm map. The program does not copy or change the map that the project used before.</p>
+<h3 id="sync-copies">Sync copies</h3>
+<p>When two versions of a file conflict, OneDrive keeps both and adds the computer's name to one of them, for example triggers-PC.json. When you open a project with such a copy, the program shows both versions with their dates. Use sync copy or Keep current file selects the version to use, and the other one stays in the folder as a backup. Decide later changes nothing. The program finds only copies with the name of this computer.</p>
+<p>The program also asks before it saves over a map or triggers.json that another program changed while the project was open. The version that you do not use stays in the folder as a backup.</p>
+<p>When StarDraft cannot write triggers.json, for example because OneDrive uses the file, it tries again every 5 seconds. A message tells you when your trigger changes are not saved. If you close the project then, your changes go into a backup file in the project folder.</p>
 <h3 id="output-file">Output file</h3>
 <p>The map file that Build writes. The program adds .scx when the name has no extension.</p>
 <h3 id="scripts">Scripts</h3>

@@ -237,13 +237,32 @@ int main(int argc, char** argv) {
     check(units.saveEdits(pr.datFile("units"), err) && pr.writeGenerated({&units, &port, &sfx}, err), "edits saved and code generated in the project");
     check(fs::exists(pr.folder() / "generated" / "portdata.eps") && !fs::exists(pr.folder() / "generated" / "sfxdata.eps"),
           "portdata.eps written; no sfxdata.eps (only edits that stop a map)");
-    // Another source map (PRJ-124).
+    // Copies that OneDrive leaves after a conflict (PRJ-125), and another source map (PRJ-124).
     {
-        const fs::path dir = projParent / "SourceTest";
-        EudProject source, again;
-        check(EudProject::create(projParent, "SourceTest", argv[2], source, err), "project for the source map" + (err.empty() ? "" : ": " + err));
-        source.setInputMap(dir / "Other.scx");
-        check(source.save(err) && again.open(dir, err) && again.inputMap() == dir / "Other.scx" && again.outputMap() == source.outputMap(), "another source map is saved, the output stays");
+        const fs::path dir = projParent / "SyncTest";
+        EudProject sync, again;
+        check(EudProject::create(projParent, "SyncTest", argv[2], sync, err), "project for the sync copies" + (err.empty() ? "" : ": " + err));
+        check(sync.syncCopies({"My-PC"}).empty(), "a new project has no sync copies");
+        fs::create_directories(dir / "dat", ec);
+        for (const char* f : {"triggers.json", "triggers-My-PC.json", "Triggers-MY-PC-2.json", "triggers-old.json", "triggers-My-PC-old.json", "triggers-Other.json", "notes-My-PC.txt",
+                              "SyncTest-My-PC.scx", "SyncTest-My-PC.scm", "project-My-PC.stardraft", "dat/units-My-PC.dat", "scripts/main-My-PC.eps"})
+            std::ofstream(dir / f, std::ios::binary) << "x";
+        std::string found;
+        for (const auto& c : sync.syncCopies({"", "My-PC"})) found += c.copy.lexically_relative(dir).generic_string() + "|";
+        check(found == "SyncTest-My-PC.scx|Triggers-MY-PC-2.json|dat/units-My-PC.dat|project-My-PC.stardraft|scripts/main-My-PC.eps|triggers-My-PC.json|", "the sync copies of this computer: " + found);
+        for (const auto& c : sync.syncCopies({"My-PC"}))
+            if (c.copy.filename() == "Triggers-MY-PC-2.json") check(c.file == dir / "triggers.json", "a copy names its file");
+        const fs::path b1 = EudProject::backupPath(dir / "triggers-My-PC.json", dir / "triggers.json");
+        std::ofstream(b1, std::ios::binary) << "x";
+        const fs::path b2 = EudProject::backupPath(dir / "triggers-My-PC.json", dir / "triggers.json");
+        check(b1.filename().string().rfind("triggers (backup 20", 0) == 0 && b1.extension() == ".json" && b2 != b1 && !fs::exists(b2), "backup names are free: " + b2.filename().string());
+        check(sync.syncCopies({"My-PC"}).size() == 6, "a backup is no sync copy");
+        check(sync.syncCopies({}).empty(), "no computer name: no sync copies");
+        sync.setInputMap(dir / "SyncTest-My-PC.scx");
+        check(sync.save(err) && again.open(dir, err) && again.inputMap() == dir / "SyncTest-My-PC.scx" && again.outputMap() == sync.outputMap(), "another source map is saved, the output stays");
+        found.clear();
+        for (const auto& c : again.syncCopies({"My-PC"})) found += c.copy.filename().string() + "|";
+        check(found.find(".scx") == std::string::npos && found.find("triggers-My-PC.json") != std::string::npos, "the source map itself is no copy: " + found);
         const fs::path outside = projParent / "outside.scx";
         again.setInputMap(outside);
         check(again.inputMap() == outside && again.sectionLines("main").size() == 2, "a map outside the folder keeps its full path");

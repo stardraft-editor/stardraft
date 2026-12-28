@@ -41,6 +41,25 @@ itself stays a classic map. Modders use the same Build for their own .dat edits.
   (PRJ-12), and no map file is copied or changed. The new file is checked first (it opens, Brood War format, not
   protected, not the output file), then the open map gets its save question, then the project opens again in its tab's
   place. It is refused for an unsaved project and for a shared map.
+- PRJ-125: When two versions of a file conflict, OneDrive keeps one as `<file>-<computer>`. When a project opens, the
+  program looks for such copies, with this computer's name, of the project file, the map, the scripts in the folder and
+  the files of PRJ-13 (`EudProject::syncCopies`). For each one that differs from its file, a question shows both versions
+  with their dates and sizes: Use sync copy, Keep current file or Decide later. The version that is not used gets a
+  backup name, `<file> (backup <date> <time>)`, and no file is deleted. Decide later changes nothing, and the question
+  comes again at the next open. Copies that hold another computer's name are not found.
+- PRJ-126: An edit in the Triggers workspace goes into `triggers.json` 1.5 seconds after the last edit, and at most 10
+  seconds after the first one that waits. A save of the map, a build, another tab, a close and the end of the program
+  write it at once. A crash can lose the edits that wait.
+- PRJ-128: A write of `triggers.json` that fails (another program holds the file) is tried again every 5 seconds until it
+  works, and the edits stay in the program. The third failure in a row shows a message that the triggers are not saved,
+  and a Save shows it each time. A close or the end of the program then puts the edits in a backup file and asks: Try
+  again, Close anyway or Cancel. When a newer version of the program saved the file, or it could not be read, edits are
+  never written, and the first edit shows a message.
+- PRJ-127: Before the program writes `triggers.json`, or saves the map over its own file (Save, and Build's save), it
+  checks if another program changed the file since it was read or written here: `triggers.json` by its content, the map
+  by its time and size. Then a question comes first. For `triggers.json`: Load changed file or Keep my version. For the
+  map: Save or Cancel. The other version stays beside the file with a backup name. The other files of a project (`dat/`,
+  `project.stardraft`) have no such check.
 - PRJ-13: Where each part of the project is stored: the .dat edits in `dat/<name>.dat` (a complete .dat; none when
   nothing is edited), the other tables' edits in `dat/strings.json`, `requirements.json`, `buttons.json` and
   `unit_display.json`, the triggers in `triggers.json`, the music tracks and dot images in `media.json`, the AI

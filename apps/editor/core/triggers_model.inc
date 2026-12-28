@@ -81,6 +81,169 @@ std::wstring collabTriggersNotice();  // (the reason, in one line)
 void trigLockedRevert();              // (below: the set as it was saved last)
 bool gTrigRevertPosted = false;
 
+// --- The triggers' file -------------------------------------------------------------------------------------------------
+// An edit goes into triggers.json after a pause (kTrigPauseMs with no other edit, at most kTrigWaitMs after the first one):
+// a sync program (OneDrive) gets one new file for a row of edits. trigWrite writes it now: before a save of the map, a
+// build, another tab, a close and the end of the program (typingFlush, confirmDiscard, closeDocAsked).
+// A write that fails is tried again each kTrigRetryMs until it works. At the third failure a message says that the triggers
+// are not saved, once until a write works; a Save and a close say it at once (trigSavedOrTold, trigCloseAsk).
+constexpr int kTrigPauseMs = 1500, kTrigWaitMs = 10000, kTrigRetryMs = 5000, kTrigFailsTold = 3;
+struct TrigFile {
+    std::string text;      // the file as it was read or written last ("": there was none)
+    bool waiting = false;  // an edit is not in the file yet
+    bool timer = false, writing = false;
+    int failed = 0;        // writes that failed in a row
+    bool told = false;     // the user knows that the triggers are not saved
+    std::string asked;     // the other version that the user answered for, and the answer (a write that failed after it)
+    bool load = false;
+    std::chrono::steady_clock::time_point first{}, last{};  // the edits that wait
+} gTrigFile;
+
+bool trigWaiting(const EudProject* pr) { return gTrigFile.waiting && pr && gTE.project == pr; }
+
+// The file was read into the set, or the set comes from it.
+void trigFileRead() {
+    gTrigFile.waiting = gTrigFile.told = false;
+    gTrigFile.failed = 0;
+    gTrigFile.asked.clear();
+    gTrigFile.text = gTE.project ? wholeFile(triggersFile(*gTE.project)) : std::string();
+}
+
+// The message that the triggers are not saved, with the reason: after the edit's own steps, once.
+void trigTellNotSaved(const std::wstring& why) {
+    if (std::exchange(gTrigFile.told, true)) return;
+    shellLogError(why);
+    shellAfter(0, [why] { shellWarningBox(why, tr(L"Triggers are not saved")); });
+}
+// A set that StarDraft does not save over its file (a newer version's, or a file that did not load): an edit says so.
+bool trigCannotSave() {
+    if (gTE.set.newerFormat())
+        trigTellNotSaved(tr(L"A newer version of StarDraft saved triggers.json. Your trigger changes are not saved. Update StarDraft and open the project again."));
+    else if (gTE.set.loadFailed)
+        trigTellNotSaved(tr(L"StarDraft could not read triggers.json. Your trigger changes are not saved. Close the project and open it again."));
+    else return false;
+    return true;
+}
+std::wstring trigWriteFailedText() {
+    return tr(L"StarDraft cannot write triggers.json, so your latest trigger changes are not saved.") + std::wstring(L"\r\n\r\n") +
+           tr(L"Check if another program, such as OneDrive, uses the file.");
+}
+void trigWriteTick();
+void trigWriteFailed(const std::wstring& error) {
+    TrigFile& f = gTrigFile;
+    if (++f.failed == 1) shellLogError(error);
+    if (f.failed == kTrigFailsTold) trigTellNotSaved(trigWriteFailedText() + L" " + tr(L"StarDraft tries again every 5 seconds."));
+    if (!f.timer) f.timer = shellAfter(kTrigRetryMs, trigWriteTick);
+}
+
+void buildTriggersReloaded();
+// Writes the edits that wait. When another program changed the file since it was read or written here, the user selects the
+// version to use, and the other one stays beside it as a backup (`ask` false: this program's version is used).
+void trigWrite(bool ask = true) {
+    TrigFile& f = gTrigFile;
+    if (!f.waiting || f.writing) return;
+    if (!gTE.project) return void(f.waiting = false);
+    f.writing = true;
+    const fs::path file = triggersFile(*gTE.project);
+    const std::string mine = gTE.set.text();
+    std::string err;
+    std::error_code ec;
+    bool load = false;
+    std::string now;
+    if (fs::exists(file, ec) && !readWholeFile(file, now)) {  // (another program holds it: what it wrote is not known yet)
+        f.writing = false;
+        return trigWriteFailed(tr(L"Could not read ") + file.wstring());
+    }
+    if (!now.empty() && now != f.text && now != mine) {
+        load = now == f.asked ? f.load : ask && shellAskChoice(tr(L"Another program changed triggers.json (") + fileVersionText(file) + L").\r\n\r\n" +
+                                         tr(L"Which version do you want to use? The other one stays in the folder as a backup."),
+                                     tr(L"File changed on the disk"), {tr(L"Load changed file"), tr(L"Keep my version")}, 1) == 0;
+        f.asked = now, f.load = load;
+        const fs::path backup = EudProject::backupPath(file, file);
+        std::ofstream out(backup, std::ios::binary);
+        out << (load ? mine : now);
+        out.close();
+        if (!out) {  // (nothing is written over without a backup)
+            f.writing = false;
+            fs::remove(backup, ec);
+            return trigWriteFailed(tr(L"Could not write ") + backup.wstring());
+        }
+        f.text = now;  // (it has its backup: a write that fails below does not ask again)
+        shellLogLine(tr(L"Backup of the other version: ") + fs::path(backup).make_preferred().wstring());
+    }
+    if (load) {
+        if (!gTE.set.load(file, err)) shellLogError(trMessage(err));
+        gTE.sel.clear();
+        trigHistoryReset();
+        trigFileRead();
+        buildTriggersReloaded();
+        trigPaneRepaint();
+        trigCodeRefresh();
+    } else if (gTE.set.save(file, err)) {
+        if (f.failed) setMessage(L"Saved the triggers"), shellLogLine(tr(L"Saved the triggers"));
+        f.text = mine, f.waiting = f.told = false, f.failed = 0;
+        f.asked.clear();
+    } else {
+        f.writing = false;
+        return trigWriteFailed(trMessage(err));  // (the edits wait)
+    }
+    f.writing = false;
+}
+
+// The edits that cannot be written go into a backup file, before the set goes. Its path ("": there is none).
+fs::path trigRescue() {
+    const fs::path file = triggersFile(*gTE.project), backup = EudProject::backupPath(file, file);
+    std::string err;
+    if (!gTE.set.save(backup, err)) return shellLogError(trMessage(err)), fs::path();
+    shellLogLine(tr(L"The trigger changes that were not saved are in ") + fs::path(backup).make_preferred().wstring());
+    return backup;
+}
+// A close with edits that cannot be written: Try again, Close anyway (they are in a backup file) or Cancel (false).
+bool trigCloseAsk() {
+    trigWrite();
+    while (gTrigFile.waiting && gTE.project) {
+        const fs::path backup = trigRescue();
+        const int r = shellAskChoice(trigWriteFailedText() + L"\r\n\r\n" +
+                                         (backup.empty() ? tr(L"These changes are lost if you close now.")
+                                                         : tr(L"The project folder has a backup with these changes: ") + backup.filename().wstring()),
+                                     tr(L"Triggers are not saved"), {tr(L"Try again"), tr(L"Close anyway"), tr(L"Cancel")}, 0);
+        if (r == 1) return gTrigFile.waiting = false, true;
+        std::error_code ec;
+        if (!backup.empty()) fs::remove(backup, ec);  // (the edits are still in the program)
+        if (r != 0) return false;
+        trigWrite();
+    }
+    return true;
+}
+// A Save: true when no edit waits, else the message comes (each time).
+bool trigSavedOrTold() {
+    if (!gTrigFile.waiting) return true;
+    gTrigFile.told = false;
+    trigTellNotSaved(trigWriteFailedText() + L" " + tr(L"StarDraft tries again every 5 seconds."));
+    return false;
+}
+
+void trigWriteTick() {
+    TrigFile& f = gTrigFile;
+    f.timer = false;
+    if (!f.waiting) return;
+    if (f.failed) return trigWrite();
+    const auto now = std::chrono::steady_clock::now();
+    const auto ms = [&](std::chrono::steady_clock::time_point t) { return int(std::chrono::duration_cast<std::chrono::milliseconds>(now - t).count()); };
+    const int left = std::min(kTrigPauseMs - ms(f.last), kTrigWaitMs - ms(f.first));
+    if (left <= 0) return trigWrite();
+    f.timer = shellAfter(left, trigWriteTick);
+}
+void trigWriteLater() {
+    TrigFile& f = gTrigFile;
+    f.last = std::chrono::steady_clock::now();
+    if (!f.waiting) f.first = f.last;
+    f.waiting = true;
+    if (f.timer) return;
+    f.timer = shellAfter(kTrigPauseMs, trigWriteTick);
+    if (!f.timer) trigWrite();  // (no window: now)
+}
+
 void trigSave() {
     // A shared map's triggers are read-only (SVC-50): an edit that got through is not saved and goes back. (After the
     // caller's own steps: they can hold the nodes of the set.)
@@ -92,9 +255,8 @@ void trigSave() {
     trigRecheck();
     trigHistoryRecord();
     if (!gTE.project) return;
-    if (gTE.set.newerFormat()) return setMessage(L"Did not save the triggers: a newer version of StarDraft saved them");
-    std::string err;
-    if (!gTE.set.save(triggersFile(*gTE.project), err)) shellLogError(trMessage(err));
+    if (trigCannotSave()) return setMessage(L"Did not save the triggers");
+    trigWriteLater();
 }
 
 // Issues of a node (its own and its blocks').
@@ -117,7 +279,9 @@ void trigRefreshTree(std::vector<int> select) {
 // A tab with this project closed: the Triggers workspace drops what it holds of it, so a project opened later at the
 // same address loads its own triggers.json.
 void trigForgetProject(const EudProject* pr) {
-    if (pr && gTE.project == pr) gTE.project = nullptr, gTE.set = TriggerSet(), gTE.sel.clear(), trigHistoryReset(), gTrigTree.forgetClosed();
+    if (trigWaiting(pr)) trigWrite(false);  // (the close wrote them already: a file that could not be written then)
+    if (trigWaiting(pr)) trigRescue();
+    if (pr && gTE.project == pr) gTrigFile.waiting = false, gTE.project = nullptr, gTE.set = TriggerSet(), gTE.sel.clear(), trigHistoryReset(), gTrigTree.forgetClosed();
 }
 
 // The active project's triggers.json, read when the project is not the one loaded (a file that did not load is read
@@ -125,16 +289,24 @@ void trigForgetProject(const EudProject* pr) {
 bool trigLoadSet() {
     const EudProject* pr = activeProject();
     if (pr == gTE.project && pr && !gTE.set.loadFailed) return false;
+    trigWrite(false);  // (the last project's: another tab wrote them already)
+    if (trigWaiting(gTE.project)) {
+        const fs::path backup = trigRescue();
+        if (!backup.empty()) shellAfter(0, [name = backup.wstring()] { shellWarningBox(tr(L"StarDraft could not write triggers.json. Your latest trigger changes are in ") + name, tr(L"Triggers are not saved")); });
+    }
+    const bool told = gTrigFile.told && gTE.project == pr;  // (a file that did not load is read again: one message)
     gTE.project = pr;
     gTE.set = TriggerSet();
     gTE.sel.clear();
+    trigFileRead();
+    gTrigFile.told = told;
     std::string err;
     if (pr && !gTE.set.load(triggersFile(*pr), err)) shellLogError(trMessage(err));
     if (pr && gTE.set.newerFormat())
         shellLogError(L"A newer version of StarDraft saved these triggers. The parts that this version can read show here. Saves do not change them, so nothing is lost.");
     else if (pr && (gTE.set.upgradeNames(trigMapInfo()) > 0 || gTE.set.fileVersion < gTE.set.formatVersion()) && std::filesystem::exists(triggersFile(*pr))) {
         if (!gTE.set.save(triggersFile(*pr), err)) shellLogError(trMessage(err));
-        else shellLogLine(tr(L"triggers.json is now in the current format (version ") + std::to_wstring(gTE.set.formatVersion()) + L")");
+        else trigFileRead(), shellLogLine(tr(L"triggers.json is now in the current format (version ") + std::to_wstring(gTE.set.formatVersion()) + L")");
     }
     trigHistoryReset();
     return true;
@@ -482,14 +654,69 @@ bool trigUndo(bool redo, size_t steps = 1) {
     std::vector<int> sel;
     if (!trigHistoryStep(redo, sel)) return false;
     for (size_t done = 1; done < steps && trigHistoryStep(redo, sel);) ++done;
-    std::string err;
-    if (!gTE.set.newerFormat() && !gTE.set.save(triggersFile(*gTE.project), err)) shellLogError(trMessage(err));
+    if (!trigCannotSave()) trigWriteLater();
     trigRecheck();
     trigRefreshTree(gTE.set.at(sel) ? sel : std::vector<int>{1});
     trigPaneRepaint();
     trigCodeRefresh();
     setMessage(redo ? L"Redo" : L"Undo");
     return true;
+}
+
+// --check trigfile:FILE (a project): an edit waits and is written later (PRJ-126); then FILE's bytes go over triggers.json,
+// as another program writes it, and an edit asks which version to use (PRJ-127; --box gives the answer).
+void trigFileTest(const std::string& with) {
+    trigLoadSet();
+    if (!gTE.project || gTE.set.roots.size() < 2) return (void)std::printf("trigfile: no project (WRONG)\n");
+    const fs::path file = triggersFile(*gTE.project);
+    const auto edit = [](const char* name) {
+        TriggerNode n;
+        n.kind = TriggerNode::Kind::Trigger, n.name = name;
+        gTE.set.roots[1].children.push_back(n);
+        trigSave();
+    };
+    const auto has = [](const std::string& text, const char* name) { return text.find(name) != std::string::npos; };
+    edit("First edit"), edit("Second edit");
+    const bool waits = trigWaiting(gTE.project) && !has(wholeFile(file), "First edit");
+    trigWrite();
+    const bool written = !trigWaiting(gTE.project) && has(wholeFile(file), "First edit") && has(wholeFile(file), "Second edit");
+    std::printf("trigfile: the edits %s, then %s\n", waits ? "wait" : "do not wait (WRONG)", written ? "are in the file" : "are not in the file (WRONG)");
+    fs::path from = fs::u8path(with);
+    if (from.extension() == ".stardraft") from.replace_filename("triggers.json");  // (a project: its triggers)
+    const std::string other = wholeFile(from);
+    std::ofstream(file, std::ios::binary) << other;
+    edit("Third edit");
+    trigWrite();
+    const std::string now = wholeFile(file);
+    int mine = 0, theirs = 0;
+    std::error_code ec;
+    for (const auto& e : fs::directory_iterator(file.parent_path(), ec))
+        if (e.path().filename().string().rfind("triggers (backup ", 0) == 0) {
+            const std::string text = wholeFile(e.path());
+            mine += has(text, "Third edit"), theirs += text == other;
+        }
+    std::printf("trigfile: the file has %s, the set has %s, backups: %d of the edits, %d of the other version%s\n", now == other ? "the other version" : "the edits",
+                has(gTE.set.text(), "Third edit") ? "the edits" : "the other version", mine, theirs,
+                (now == other) == (mine == 1 && theirs == 0) && (now == other) != has(gTE.set.text(), "Third edit") ? "" : " (WRONG)");
+    // A file that cannot be written (a folder has its place): the edit waits, the third failure says so, and a write that
+    // works again saves it.
+    fs::path held = file;
+    held += ".held";
+    fs::rename(file, held, ec);
+    fs::create_directories(file / "x", ec);
+    edit("Fourth edit");
+    trigWrite();
+    const bool quiet = trigWaiting(gTE.project) && !gTrigFile.told;
+    trigWrite(), trigWrite();
+    const bool told = trigWaiting(gTE.project) && gTrigFile.told;
+    const fs::path kept = trigRescue();
+    const bool rescued = !kept.empty() && has(wholeFile(kept), "Fourth edit");
+    fs::remove_all(file, ec);
+    fs::rename(held, file, ec);
+    trigWrite();
+    std::printf("trigfile: a write that fails %s, %s, %s, then %s\n", quiet ? "waits" : "does not wait (WRONG)", told ? "says so" : "says nothing (WRONG)",
+                rescued ? "goes into a backup" : "has no backup (WRONG)",
+                !trigWaiting(gTE.project) && !gTrigFile.told && has(wholeFile(file), "Fourth edit") ? "is in the file" : "is not in the file (WRONG)");
 }
 
 // A shared map's triggers: the set goes back to the one saved last (trigSave refused the edit), with its tree.

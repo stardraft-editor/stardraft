@@ -539,7 +539,6 @@ Triggers are in the Triggers workspace of a project.	Los disparadores están en 
 Not available yet: graphics, sounds, portraits and fonts that you import into the map.	Aún no disponible: gráficos, sonidos, retratos y fuentes que se importan al mapa.
 Project: 	Proyecto: 
 No project is open. File > Project > Convert map to project makes one. File > Project > Open project opens one.	No hay ningún proyecto abierto. Archivo > Proyecto > Convertir este mapa en proyecto crea uno. Archivo > Proyecto > Abrir proyecto abre uno.
-Did not save the triggers: a newer version of StarDraft saved them	No se guardaron los disparadores: una versión más nueva de StarDraft los guardó
   (off)	  (desactivado)
 Added a variable. Press F2 to rename it.	Se añadió una variable. Pulse F2 para renombrarla.
 Added from a template: 	Añadido desde una plantilla: 
@@ -11152,3 +11151,35 @@ The map is shared. End the session first.	El mapa está compartido. Termina prim
 Build writes its map to this file. Select another map.	Compilar escribe su mapa en este archivo. Selecciona otro mapa.
 The map is in original StarCraft format. A project needs a Brood War map.	El mapa está en el formato original de StarCraft. Un proyecto necesita un mapa de Brood War.
 The source map is now 	El mapa de origen es ahora 
+Sync copy in the project folder: 	Copia de sincronización en la carpeta del proyecto: 
+Sync copies	Copias de sincronización
+not there	no está
+ (newer)	 (más reciente)
+The project folder has two versions of 	La carpeta del proyecto tiene dos versiones de 
+Current file: 	Archivo actual: 
+Sync copy: 	Copia de sincronización: 
+Which version do you want to use? The other one stays in the folder as a backup.	¿Qué versión quieres usar? La otra se queda en la carpeta como copia de seguridad.
+Use sync copy	Usar la copia
+Keep current file	Mantener archivo actual
+Decide later	Decidir más tarde
+Could not rename 	No se pudo cambiar el nombre de 
+Backup of the other version: 	Copia de seguridad de la otra versión: 
+Another program changed triggers.json (	Otro programa cambió triggers.json (
+File changed on the disk	Archivo cambiado en el disco
+Load changed file	Cargar archivo cambiado
+Keep my version	Mantener mi versión
+Save your version? The changed file stays in the folder as a backup.	¿Guardar tu versión? El archivo cambiado se queda en la carpeta como copia de seguridad.
+Triggers are not saved	Los disparadores no se guardaron
+A newer version of StarDraft saved triggers.json. Your trigger changes are not saved. Update StarDraft and open the project again.	Una versión más nueva de StarDraft guardó triggers.json. Los cambios en tus disparadores no se guardan. Actualiza StarDraft y vuelve a abrir el proyecto.
+StarDraft could not read triggers.json. Your trigger changes are not saved. Close the project and open it again.	StarDraft no pudo leer triggers.json. Los cambios en tus disparadores no se guardan. Cierra el proyecto y vuelve a abrirlo.
+StarDraft cannot write triggers.json, so your latest trigger changes are not saved.	StarDraft no puede escribir triggers.json, así que tus últimos cambios en los disparadores no se guardaron.
+Check if another program, such as OneDrive, uses the file.	Comprueba si otro programa, como OneDrive, usa el archivo.
+StarDraft tries again every 5 seconds.	StarDraft lo intenta de nuevo cada 5 segundos.
+These changes are lost if you close now.	Estos cambios se pierden si cierras ahora.
+The project folder has a backup with these changes: 	La carpeta del proyecto tiene una copia de seguridad con estos cambios: 
+The trigger changes that were not saved are in 	Los cambios de disparadores que no se guardaron están en 
+StarDraft could not write triggers.json. Your latest trigger changes are in 	StarDraft no pudo escribir triggers.json. Tus últimos cambios en los disparadores están en 
+Saved the triggers	Se guardaron los disparadores
+Did not save the triggers	No se guardaron los disparadores
+Close anyway	Cerrar de todos modos
+Try again	Intentar de nuevo

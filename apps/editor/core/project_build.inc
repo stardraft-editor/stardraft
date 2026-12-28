@@ -212,14 +212,19 @@ void compileProject() {
         buildStatus(tr(L"Did not build the map: ") + widen(missing.front()) + tr(L" is not found (see the Project page)"));
         return;
     }
+    // (prepareBuild saves the project's map then)
+    const bool saves = app.ed->modified() || app.ed->path() != pr->inputMap() || !app.ed->slotsSaved();
+    if (saves && !confirmMapFileChanged()) return setMessage(tr(L"Did not build the map"));
     bool reread = false;
     const stardraft::BuildOpen open = buildOpenFor(*pr, reread);
     stardraft::BuildReport report;
     std::string err;
     const bool built = stardraft::prepareBuild(*pr, *app.ed, app.data, open, report, err);
+    if (saves && !app.ed->modified()) fileWatchNote();
     if (report.codeGenerated) trigKeepCodeMap(*pr, report.triggerSet, report.triggerLines);  // (a euddraft error selects its block)
     if (report.triggersFromFile && gTE.project == pr) {  // it did not load before and does now (repaired): the Triggers workspace takes it
         gTE.set = report.triggerSet, gTE.sel.clear();
+        trigFileRead();
         trigHistoryReset();
         buildTriggersReloaded();
     }

@@ -1293,7 +1293,7 @@ int main(int argc, char** argv) {
             std::string out;
             if(areaMeasureControlsCheck(c,out)){std::printf("%s",out.c_str());continue;}
             if (editedGraphicsCheck(c, out) || outlinesCheck(c, out)) { std::printf("%s", out.c_str()); continue; }  // (core/map_scene.inc)
-            const bool afterSnapshot = c == "window" || c == "menus" || c == "dock" || c == "names" || c == "caret" || c == "dataform" || c == "datatable" || c == "resize" || c == "screenshot" || c == "windowpicture" || c == "recolor" || c == "devfeatures" || c == "maphistory" || c == "timeline" || c == "timelineway" || c == "players" || c == "est" || c == "classicrows" || c == "unitsearch" || c == "classictext" || c == "protect" || c == "dynamic" || c == "clipboard" || c == "ui" || c == "mapsettings" || c == "trignames" || c == "hiddenlocs" || c == "noteimages" || c.rfind("filewatch:", 0) == 0 || c.rfind("agentsetup:", 0) == 0 || c == "trigblocks" || c == "triggerslocked" || c == "keymap" || c == "shortcuts" || c.rfind("drawfuncs:", 0) == 0;
+            const bool afterSnapshot = c == "window" || c == "menus" || c == "dock" || c == "names" || c == "caret" || c == "dataform" || c == "datatable" || c == "resize" || c == "screenshot" || c == "windowpicture" || c == "recolor" || c == "devfeatures" || c == "maphistory" || c == "timeline" || c == "timelineway" || c == "players" || c == "est" || c == "classicrows" || c == "unitsearch" || c == "classictext" || c == "protect" || c == "dynamic" || c == "clipboard" || c == "ui" || c == "mapsettings" || c == "trignames" || c == "hiddenlocs" || c == "noteimages" || c.rfind("filewatch:", 0) == 0 || c.rfind("trigfile:", 0) == 0 || c.rfind("agentsetup:", 0) == 0 || c == "trigblocks" || c == "triggerslocked" || c == "keymap" || c == "shortcuts" || c.rfind("drawfuncs:", 0) == 0;
             if(symmetryCopiesCheck(c,out)||symmetryOptionsCheck(c,out)||symmetrySourceProfilesCheck(c,out)){std::printf("%s",out.c_str());continue;}
             if (!(scmscxStartCheck(c, out) || sdlDistCheck(c, out) || sdlXdgCheck(c, out) || sdlFloatPaletteCheck(c, out) || sdlUpdateCheck(c, out) || sdlDataCheck(c, out) || sdlHelpCheck(c, out) || creepCheck(c, out) || afterSnapshot)) out = "check: no check \"" + c + "\" (WRONG)\n";
             {std::string mirrored;if(mirroredCopyCheck(c,mirrored))out=std::move(mirrored);}
@@ -1808,6 +1808,7 @@ int main(int argc, char** argv) {
             if (hasCheck("ui")) std::printf("ui after: %s\n", sdlShotUi().c_str());  // (after the right clicks: what they opened)  // (after the inputs and right clicks: Copy position, Copy edges)
             for (const std::string& c : checkArgs)
                 if (c.rfind("filewatch:", 0) == 0) fileWatchTest(c.substr(10));
+                else if (c.rfind("trigfile:", 0) == 0) trigFileTest(c.substr(9));
                 else if (c.rfind("agentsetup:", 0) == 0)  // (Set up, with the agents' programs of that folder only)
                     for (const int agent : {0, 1})
                         std::printf("agent add %s: %d\n", narrow(kAgentPrograms[agent].name).c_str(),

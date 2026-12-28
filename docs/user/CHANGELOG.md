@@ -12,6 +12,10 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 ### EUD projects
 
 - Project page: Browse selects another source map for the project.
+- When OneDrive leaves two versions of a file in the project folder, StarDraft shows both with their dates when you open the project. Select the one to use. The other one stays as a backup.
+- StarDraft asks before it saves over a map or triggers that another program changed.
+- Trigger edits are saved after a short pause, not on each change. This gives OneDrive fewer chances to make a second version.
+- When StarDraft cannot save your triggers, it shows a message and tries again. Before, only the status bar or the Log said so.
 
 ### AI scripts
 

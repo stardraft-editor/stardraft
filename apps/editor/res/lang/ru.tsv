@@ -518,7 +518,6 @@ Triggers are in the Triggers workspace of a project.	Триггеры наход
 Not available yet: graphics, sounds, portraits and fonts that you import into the map.	Пока недоступно: графика, звуки, портреты и шрифты, которые вы импортируете в карту.
 Project: 	Проект: 
 No project is open. File > Project > Convert map to project makes one. File > Project > Open project opens one.	Проект не открыт. Файл > Проект > Сделать эту карту проектом создаёт проект. Файл > Проект > Открыть проект открывает проект.
-Did not save the triggers: a newer version of StarDraft saved them	Триггеры не сохранены: их сохранила более новая версия StarDraft
   (off)	  (выкл.)
 Added a variable. Press F2 to rename it.	Добавлена переменная. Нажмите F2, чтобы переименовать её.
 Added from a template: 	Добавлено из шаблона: 
@@ -11152,3 +11151,35 @@ The map is shared. End the session first.	Карта открыта для со�
 Build writes its map to this file. Select another map.	Сборка записывает карту в этот файл. Выберите другую карту.
 The map is in original StarCraft format. A project needs a Brood War map.	Карта в исходном формате StarCraft. Проекту нужна карта Brood War.
 The source map is now 	Исходная карта теперь 
+Sync copy in the project folder: 	Копия синхронизации в папке проекта: 
+Sync copies	Копии синхронизации
+not there	нет файла
+ (newer)	 (новее)
+The project folder has two versions of 	В папке проекта две версии файла 
+Current file: 	Текущий файл: 
+Sync copy: 	Копия синхронизации: 
+Which version do you want to use? The other one stays in the folder as a backup.	Какую версию использовать? Другая останется в папке как резервная копия.
+Use sync copy	Использовать копию
+Keep current file	Оставить текущий файл
+Decide later	Решить позже
+Could not rename 	Не удалось переименовать 
+Backup of the other version: 	Резервная копия другой версии: 
+Another program changed triggers.json (	Другая программа изменила triggers.json (
+File changed on the disk	Файл изменён на диске
+Load changed file	Загрузить изменённый файл
+Keep my version	Оставить мою версию
+Save your version? The changed file stays in the folder as a backup.	Сохранить вашу версию? Изменённый файл останется в папке как резервная копия.
+Triggers are not saved	Триггеры не сохранены
+A newer version of StarDraft saved triggers.json. Your trigger changes are not saved. Update StarDraft and open the project again.	Файл triggers.json сохранён более новой версией StarDraft. Ваши изменения триггеров не сохраняются. Обновите StarDraft и снова откройте проект.
+StarDraft could not read triggers.json. Your trigger changes are not saved. Close the project and open it again.	StarDraft не удалось прочитать triggers.json. Ваши изменения триггеров не сохраняются. Закройте проект и откройте его снова.
+StarDraft cannot write triggers.json, so your latest trigger changes are not saved.	StarDraft не может записать triggers.json, поэтому последние изменения триггеров не сохранены.
+Check if another program, such as OneDrive, uses the file.	Проверьте, не использует ли файл другая программа, например OneDrive.
+StarDraft tries again every 5 seconds.	StarDraft повторяет попытку каждые 5 секунд.
+These changes are lost if you close now.	Эти изменения будут потеряны, если закрыть сейчас.
+The project folder has a backup with these changes: 	В папке проекта есть резервная копия с этими изменениями: 
+The trigger changes that were not saved are in 	Несохранённые изменения триггеров находятся в 
+StarDraft could not write triggers.json. Your latest trigger changes are in 	StarDraft не удалось записать triggers.json. Последние изменения триггеров находятся в 
+Saved the triggers	Триггеры сохранены
+Did not save the triggers	Триггеры не сохранены
+Close anyway	Всё равно закрыть
+Try again	Повторить

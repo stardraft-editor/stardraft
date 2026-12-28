@@ -539,7 +539,6 @@ Triggers are in the Triggers workspace of a project.	Die Auslöser befinden sich
 Not available yet: graphics, sounds, portraits and fonts that you import into the map.	Noch nicht verfügbar: Grafiken, Sounds, Porträts und Schriftarten, die in die Karte importiert werden.
 Project: 	Projekt: 
 No project is open. File > Project > Convert map to project makes one. File > Project > Open project opens one.	Kein Projekt geöffnet. Datei > Projekt > Diese Karte zum Projekt machen erstellt eines. Datei > Projekt > Projekt öffnen öffnet eines.
-Did not save the triggers: a newer version of StarDraft saved them	Auslöser nicht gespeichert: Eine neuere Version von StarDraft hat sie gespeichert
   (off)	  (aus)
 Added a variable. Press F2 to rename it.	Variable hinzugefügt. F2 zum Umbenennen drücken.
 Added from a template: 	Aus Vorlage hinzugefügt: 
@@ -11152,3 +11151,35 @@ The map is shared. End the session first.	Die Karte ist geteilt. Beenden Sie zue
 Build writes its map to this file. Select another map.	In diese Datei wird die erstellte Karte geschrieben. Wählen Sie eine andere Karte.
 The map is in original StarCraft format. A project needs a Brood War map.	Die Karte hat das ursprüngliche StarCraft-Format. Ein Projekt benötigt eine Brood War-Karte.
 The source map is now 	Die Quellkarte ist jetzt 
+Sync copy in the project folder: 	Synchronisierungskopie im Projektordner: 
+Sync copies	Synchronisierungskopien
+not there	nicht vorhanden
+ (newer)	 (neuer)
+The project folder has two versions of 	Der Projektordner enthält zwei Versionen von 
+Current file: 	Aktuelle Datei: 
+Sync copy: 	Synchronisierungskopie: 
+Which version do you want to use? The other one stays in the folder as a backup.	Welche Version möchten Sie verwenden? Die andere bleibt als Sicherung im Ordner.
+Use sync copy	Kopie verwenden
+Keep current file	Aktuelle Datei behalten
+Decide later	Später entscheiden
+Could not rename 	Umbenennen nicht möglich: 
+Backup of the other version: 	Sicherung der anderen Version: 
+Another program changed triggers.json (	Ein anderes Programm hat triggers.json geändert (
+File changed on the disk	Datei auf dem Datenträger geändert
+Load changed file	Geänderte Datei laden
+Keep my version	Meine Version behalten
+Save your version? The changed file stays in the folder as a backup.	Ihre Version speichern? Die geänderte Datei bleibt als Sicherung im Ordner.
+Triggers are not saved	Auslöser nicht gespeichert
+A newer version of StarDraft saved triggers.json. Your trigger changes are not saved. Update StarDraft and open the project again.	Eine neuere Version von StarDraft hat triggers.json gespeichert. Ihre Änderungen an den Auslösern werden nicht gespeichert. Aktualisieren Sie StarDraft und öffnen Sie das Projekt erneut.
+StarDraft could not read triggers.json. Your trigger changes are not saved. Close the project and open it again.	StarDraft konnte triggers.json nicht lesen. Ihre Änderungen an den Auslösern werden nicht gespeichert. Schließen Sie das Projekt und öffnen Sie es erneut.
+StarDraft cannot write triggers.json, so your latest trigger changes are not saved.	StarDraft kann triggers.json nicht schreiben, daher sind Ihre letzten Änderungen an den Auslösern nicht gespeichert.
+Check if another program, such as OneDrive, uses the file.	Prüfen Sie, ob ein anderes Programm wie OneDrive die Datei verwendet.
+StarDraft tries again every 5 seconds.	StarDraft versucht es alle 5 Sekunden erneut.
+These changes are lost if you close now.	Diese Änderungen gehen verloren, wenn Sie jetzt schließen.
+The project folder has a backup with these changes: 	Der Projektordner enthält eine Sicherung mit diesen Änderungen: 
+The trigger changes that were not saved are in 	Die nicht gespeicherten Änderungen an den Auslösern sind in 
+StarDraft could not write triggers.json. Your latest trigger changes are in 	StarDraft konnte triggers.json nicht schreiben. Ihre letzten Änderungen an den Auslösern sind in 
+Saved the triggers	Auslöser gespeichert
+Did not save the triggers	Auslöser nicht gespeichert
+Close anyway	Trotzdem schließen
+Try again	Erneut versuchen

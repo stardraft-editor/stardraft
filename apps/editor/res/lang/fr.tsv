@@ -539,7 +539,6 @@ Triggers are in the Triggers workspace of a project.	Les déclencheurs se trouve
 Not available yet: graphics, sounds, portraits and fonts that you import into the map.	Pas encore disponible: les graphismes, sons, portraits et polices que vous importez dans la carte.
 Project: 	Projet: 
 No project is open. File > Project > Convert map to project makes one. File > Project > Open project opens one.	Aucun projet ouvert. Fichier > Projet > Convertir cette carte en projet en crée un. Fichier > Projet > Ouvrir un projet en ouvre un.
-Did not save the triggers: a newer version of StarDraft saved them	Déclencheurs non enregistrés: une version plus récente de StarDraft les a enregistrés
   (off)	  (désactivé)
 Added a variable. Press F2 to rename it.	Variable ajoutée. Appuyez sur F2 pour la renommer.
 Added from a template: 	Ajouté depuis un modèle: 
@@ -11152,3 +11151,35 @@ The map is shared. End the session first.	La carte est partagée. Terminez d'abo
 Build writes its map to this file. Select another map.	Compiler écrit sa carte dans ce fichier. Sélectionnez une autre carte.
 The map is in original StarCraft format. A project needs a Brood War map.	La carte est au format StarCraft d'origine. Un projet nécessite une carte Brood War.
 The source map is now 	La carte source est maintenant 
+Sync copy in the project folder: 	Copie de synchronisation dans le dossier du projet : 
+Sync copies	Copies de synchronisation
+not there	absent
+ (newer)	 (plus récent)
+The project folder has two versions of 	Le dossier du projet contient deux versions de 
+Current file: 	Fichier actuel : 
+Sync copy: 	Copie de synchronisation : 
+Which version do you want to use? The other one stays in the folder as a backup.	Quelle version voulez-vous utiliser ? L'autre reste dans le dossier comme sauvegarde.
+Use sync copy	Utiliser la copie
+Keep current file	Garder le fichier actuel
+Decide later	Décider plus tard
+Could not rename 	Impossible de renommer 
+Backup of the other version: 	Sauvegarde de l'autre version : 
+Another program changed triggers.json (	Un autre programme a modifié triggers.json (
+File changed on the disk	Fichier modifié sur le disque
+Load changed file	Charger le fichier modifié
+Keep my version	Garder ma version
+Save your version? The changed file stays in the folder as a backup.	Enregistrer votre version ? Le fichier modifié reste dans le dossier comme sauvegarde.
+Triggers are not saved	Déclencheurs non enregistrés
+A newer version of StarDraft saved triggers.json. Your trigger changes are not saved. Update StarDraft and open the project again.	Une version plus récente de StarDraft a enregistré triggers.json. Vos modifications des déclencheurs ne sont pas enregistrées. Mettez StarDraft à jour et rouvrez le projet.
+StarDraft could not read triggers.json. Your trigger changes are not saved. Close the project and open it again.	StarDraft n'a pas pu lire triggers.json. Vos modifications des déclencheurs ne sont pas enregistrées. Fermez le projet et rouvrez-le.
+StarDraft cannot write triggers.json, so your latest trigger changes are not saved.	StarDraft ne peut pas écrire triggers.json, vos dernières modifications des déclencheurs ne sont donc pas enregistrées.
+Check if another program, such as OneDrive, uses the file.	Vérifiez si un autre programme, comme OneDrive, utilise le fichier.
+StarDraft tries again every 5 seconds.	StarDraft réessaie toutes les 5 secondes.
+These changes are lost if you close now.	Ces modifications sont perdues si vous fermez maintenant.
+The project folder has a backup with these changes: 	Le dossier du projet contient une sauvegarde de ces modifications: 
+The trigger changes that were not saved are in 	Les modifications des déclencheurs non enregistrées sont dans 
+StarDraft could not write triggers.json. Your latest trigger changes are in 	StarDraft n'a pas pu écrire triggers.json. Vos dernières modifications des déclencheurs sont dans 
+Saved the triggers	Déclencheurs enregistrés
+Did not save the triggers	Déclencheurs non enregistrés
+Close anyway	Fermer quand même
+Try again	Réessayer

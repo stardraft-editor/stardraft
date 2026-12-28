@@ -1,5 +1,6 @@
 #include "stardraft/process.h"
 
+#include <algorithm>
 #include <cerrno>
 
 #ifdef _WIN32
@@ -136,6 +137,31 @@ int runProcess(const std::vector<std::string>& args, const fs::path& workDir, co
         if (errno != EINTR) return -1;
     return WIFEXITED(status) ? WEXITSTATUS(status) : WIFSIGNALED(status) ? 128 + WTERMSIG(status) : -1;
 #endif
+}
+
+std::vector<std::string> computerNames() {
+    std::vector<std::string> out;
+    const auto add = [&out](const std::string& name) {
+        if (!name.empty() && std::find(out.begin(), out.end(), name) == out.end()) out.push_back(name);
+    };
+#ifdef _WIN32
+    for (const COMPUTER_NAME_FORMAT format : {ComputerNamePhysicalDnsHostname, ComputerNamePhysicalNetBIOS}) {
+        wchar_t name[256];
+        DWORD size = 256;
+        if (!GetComputerNameExW(format, name, &size) || !size) continue;
+        std::string s(size_t(size) * 3, '\0');
+        s.resize(size_t(std::max(0, WideCharToMultiByte(CP_UTF8, 0, name, int(size), s.data(), int(s.size()), nullptr, nullptr))));
+        add(s);
+    }
+#else
+    char name[256] = {};
+    if (gethostname(name, sizeof name - 1) == 0) {
+        const std::string full = name;
+        add(full);
+        add(full.substr(0, full.find('.')));  // ("PC.local" on macOS)
+    }
+#endif
+    return out;
 }
 
 }  // namespace stardraft

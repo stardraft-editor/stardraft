@@ -400,6 +400,19 @@ int shellAskUnapplied(const std::wstring& text, const std::wstring& title) {
                               msgbox::Icon::Question);
     return r == 0 ? 0 : r == 1 ? 1 : 2;
 }
+int shellAskChoice(const std::wstring& text, const std::wstring& title, const std::vector<std::wstring>& names, int focus) {
+    if (!gRoot || names.empty()) return int(names.size()) - 1;
+    return msgbox::runMessageBox(*gRoot, title, msgbox::makeBox(text, names, msgbox::Icon::Warning, focus), nullptr);
+}
+bool shellCanAsk() { return gSilent || (gRoot && gHost && gHost->mainWindow()); }
+bool shellAfter(int ms, std::function<void()> fn) {
+    if (!gHost) return false;
+    gHost->timer(ms, [fn = std::move(fn)] {
+        if (gHost && gHost->modalOpen()) shellAfter(500, fn);
+        else fn();
+    });
+    return true;
+}
 void shellRecentMenu(bool, const std::vector<std::wstring>&, const std::wstring&) { gMenusDirty = true; }  // (the lists are the menus' own: sdl_menus.inc)
 void shellShowQuickPicker(bool replace, bool open) { showQuickPickerSdl(replace, open); }  // (sdl_map_dialogs.inc)
 void shellShowQuickPickerCustom() { showQuickPickerCustomSdl(); }

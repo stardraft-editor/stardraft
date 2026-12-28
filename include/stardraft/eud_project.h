@@ -61,6 +61,17 @@ public:
     void setOutputMap(const std::filesystem::path& file);
     // The map to edit and build (inputMap), kept the same way. The file is not copied. Call save() to keep it.
     void setInputMap(const std::filesystem::path& file);
+    // The copies that a sync program (OneDrive) made of the project's own files when two versions conflicted: the file's
+    // name, "-" and the computer's name ("triggers-PC.json"), also with a number after it ("triggers-PC-2.json").
+    // `computers`: this computer's names (computerNames, process.h). The files: the project file, the map, what
+    // StarDraft saves beside them and in dat/, and the scripts in the folder. StarDraft reads none of the copies.
+    struct SyncCopy {
+        std::filesystem::path file, copy;  // the project's file (it can be missing), and the copy
+    };
+    std::vector<SyncCopy> syncCopies(const std::vector<std::string>& computers) const;
+    // A free name beside `file` for an older or other version of it: "triggers (backup 2026-12-24 1623).json", with the
+    // time of `version` (the file with that version; it can be `file`).
+    static std::filesystem::path backupPath(const std::filesystem::path& version, const std::filesystem::path& file);
     std::filesystem::path defaultOutputMap() const { return folder() / (name() + "_EUD.scx"); }
     // Script plugins (.eps / .py sections), relative to the folder as written.
     std::vector<std::string> scripts() const;

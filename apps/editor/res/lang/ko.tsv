@@ -539,7 +539,6 @@ Triggers are in the Triggers workspace of a project.	트리거는 프로젝트�
 Not available yet: graphics, sounds, portraits and fonts that you import into the map.	아직 사용할 수 없음: 맵으로 가져오는 그래픽, 사운드, 초상화, 글꼴.
 Project: 	프로젝트: 
 No project is open. File > Project > Convert map to project makes one. File > Project > Open project opens one.	열린 프로젝트가 없습니다. 파일 > 프로젝트 > 이 맵을 프로젝트로 만들기로 프로젝트를 만듭니다. 파일 > 프로젝트 > 프로젝트 열기로 프로젝트를 엽니다.
-Did not save the triggers: a newer version of StarDraft saved them	트리거를 저장하지 않았습니다: 더 새로운 버전의 StarDraft가 저장한 트리거입니다
   (off)	  (꺼짐)
 Added a variable. Press F2 to rename it.	변수를 추가했습니다. F2를 눌러 이름을 바꿉니다.
 Added from a template: 	템플릿에서 추가함: 
@@ -11152,3 +11151,35 @@ The map is shared. End the session first.	맵이 공유 중입니다. 먼저 세
 Build writes its map to this file. Select another map.	빌드가 이 파일에 맵을 씁니다. 다른 맵을 선택하세요.
 The map is in original StarCraft format. A project needs a Brood War map.	맵이 오리지널 StarCraft 형식입니다. 프로젝트에는 Brood War 맵이 필요합니다.
 The source map is now 	현재 원본 맵: 
+Sync copy in the project folder: 	프로젝트 폴더의 동기화 사본: 
+Sync copies	동기화 사본
+not there	없음
+ (newer)	 (더 최신)
+The project folder has two versions of 	프로젝트 폴더에 두 가지 버전이 있는 파일: 
+Current file: 	현재 파일: 
+Sync copy: 	동기화 사본: 
+Which version do you want to use? The other one stays in the folder as a backup.	어떤 버전을 사용할까요? 다른 버전은 백업으로 폴더에 남습니다.
+Use sync copy	동기화 사본 사용
+Keep current file	현재 파일 유지
+Decide later	나중에 결정
+Could not rename 	이름을 바꿀 수 없습니다: 
+Backup of the other version: 	다른 버전의 백업: 
+Another program changed triggers.json (	다른 프로그램이 triggers.json을 변경했습니다(
+File changed on the disk	디스크에서 파일이 변경됨
+Load changed file	변경된 파일 불러오기
+Keep my version	내 버전 유지
+Save your version? The changed file stays in the folder as a backup.	내 버전을 저장할까요? 변경된 파일은 백업으로 폴더에 남습니다.
+Triggers are not saved	트리거가 저장되지 않음
+A newer version of StarDraft saved triggers.json. Your trigger changes are not saved. Update StarDraft and open the project again.	더 새로운 버전의 StarDraft가 triggers.json을 저장했습니다. 변경한 트리거는 저장되지 않습니다. StarDraft를 업데이트하고 프로젝트를 다시 여세요.
+StarDraft could not read triggers.json. Your trigger changes are not saved. Close the project and open it again.	StarDraft가 triggers.json을 읽을 수 없습니다. 변경한 트리거는 저장되지 않습니다. 프로젝트를 닫고 다시 여세요.
+StarDraft cannot write triggers.json, so your latest trigger changes are not saved.	StarDraft가 triggers.json에 쓸 수 없어 최근 트리거 변경이 저장되지 않았습니다.
+Check if another program, such as OneDrive, uses the file.	OneDrive 같은 다른 프로그램이 이 파일을 사용하는지 확인하세요.
+StarDraft tries again every 5 seconds.	StarDraft가 5초마다 다시 시도합니다.
+These changes are lost if you close now.	지금 닫으면 이 변경 사항이 사라집니다.
+The project folder has a backup with these changes: 	프로젝트 폴더에 이 변경 사항의 백업이 있습니다: 
+The trigger changes that were not saved are in 	저장되지 않은 트리거 변경 사항의 위치: 
+StarDraft could not write triggers.json. Your latest trigger changes are in 	StarDraft가 triggers.json에 쓸 수 없었습니다. 최근 트리거 변경 사항의 위치: 
+Saved the triggers	트리거를 저장했습니다
+Did not save the triggers	트리거를 저장하지 않았습니다
+Close anyway	그래도 닫기
+Try again	다시 시도

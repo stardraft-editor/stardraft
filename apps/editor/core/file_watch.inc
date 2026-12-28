@@ -34,6 +34,28 @@ void fileWatchNote() {
     if (!ed || ed->path().empty() || !fileStampOf(ed->path(), d.fileTime, d.fileSize)) d.fileTime = {}, d.fileSize = 0;
 }
 
+// Before a save over the open map's own file: another program changed the file since it was opened or saved here (a
+// project's map is not watched below; OneDrive can bring another version of it). Save anyway keeps the changed file beside
+// the map as a backup. False: the map is not to be saved.
+bool confirmMapFileChanged() {
+    if (gActive < 0 || gActive >= int(gDocs.size())) return true;
+    const Doc& d = gDocs[size_t(gActive)];
+    const Editor* ed = appState().ed.get();
+    fs::file_time_type time;
+    uintmax_t size = 0;
+    if (!ed || ed->path().empty() || !d.fileSize || !fileStampOf(ed->path(), time, size) || (time == d.fileTime && size == d.fileSize)) return true;
+    const std::wstring name = ed->path().filename().wstring();
+    if (shellAskChoice(tr(L"Another program changed ") + name + L" (" + fileVersionText(ed->path()) + L").\r\n\r\n" +
+                           tr(L"Save your version? The changed file stays in the folder as a backup."),
+                       tr(L"Map changed on the disk"), {tr(L"Save"), tr(L"Cancel")}, 1) != 0)
+        return false;
+    const fs::path backup = EudProject::backupPath(ed->path(), ed->path());
+    std::error_code ec;
+    if (!fs::copy_file(ed->path(), backup, ec)) return shellErrorBox(tr(L"Could not write ") + backup.wstring(), tr(L"Could not save the map")), false;
+    shellLogLine(tr(L"Backup of the other version: ") + fs::path(backup).make_preferred().wstring());
+    return true;
+}
+
 bool collabMapShared();
 void mapLayersSync();
 extern int gCmbwOpenAs;
