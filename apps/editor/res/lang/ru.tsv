@@ -11145,3 +11145,10 @@ Upgrade levels, auras, game settings	Уровни улучшений, ауры, 
 Use your own maps for the missions of this campaign	Использовать свои карты для миссий этой кампании
 The map is not open now.	Карта больше не открыта.
 The file dialog did not work. Try again.	Окно выбора файла не сработало. Попробуйте ещё раз.
+The map that you edit and that Build uses	Карта, которую вы редактируете и которую использует сборка
+Could not change the source map	Не удалось изменить исходную карту
+Save the project first.	Сначала сохраните проект.
+The map is shared. End the session first.	Карта открыта для совместной работы. Сначала завершите сеанс.
+Build writes its map to this file. Select another map.	Сборка записывает карту в этот файл. Выберите другую карту.
+The map is in original StarCraft format. A project needs a Brood War map.	Карта в исходном формате StarCraft. Проекту нужна карта Brood War.
+The source map is now 	Исходная карта теперь 

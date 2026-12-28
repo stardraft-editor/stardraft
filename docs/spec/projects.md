@@ -37,6 +37,10 @@ itself stays a classic map. Modders use the same Build for their own .dat edits.
   written to the `.eds`.
 - PRJ-12: `output` is kept relative to the project folder when the file is inside it, else as a full path. The Project
   page sets it, adds `.scx` when there is no extension, and the folder is made at build time.
+- PRJ-124: Browse at Source map on the Project page gives the project another `.scx` or `.scm`. `map` is kept as `output` is
+  (PRJ-12), and no map file is copied or changed. The new file is checked first (it opens, Brood War format, not
+  protected, not the output file), then the open map gets its save question, then the project opens again in its tab's
+  place. It is refused for an unsaved project and for a shared map.
 - PRJ-13: Where each part of the project is stored: the .dat edits in `dat/<name>.dat` (a complete .dat; none when
   nothing is edited), the other tables' edits in `dat/strings.json`, `requirements.json`, `buttons.json` and
   `unit_display.json`, the triggers in `triggers.json`, the music tracks and dot images in `media.json`, the AI

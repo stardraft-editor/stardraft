@@ -59,6 +59,8 @@ public:
     // Where Build writes the map: kept relative when inside the project folder, else as a full path.
     // The folder is made at build time. Call save() to keep it.
     void setOutputMap(const std::filesystem::path& file);
+    // The map to edit and build (inputMap), kept the same way. The file is not copied. Call save() to keep it.
+    void setInputMap(const std::filesystem::path& file);
     std::filesystem::path defaultOutputMap() const { return folder() / (name() + "_EUD.scx"); }
     // Script plugins (.eps / .py sections), relative to the folder as written.
     std::vector<std::string> scripts() const;
@@ -182,6 +184,7 @@ public:
 
 private:
     bool useBuildMap_ = false;  // the .eds's input is buildMap() (writeBuildMap)
+    void setMapLine(const std::string& key, const std::filesystem::path& file);  // [main] input or output
     std::string mainValue(const std::string& key) const;
     bool read(const std::filesystem::path& file, bool eds, std::string& error);
     std::string text(bool eds) const;

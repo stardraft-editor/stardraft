@@ -11140,6 +11140,13 @@ constexpr UiText kRows[] = {
     {L"Use your own maps for the missions of this campaign", L"\u5C06\u60A8\u81EA\u5DF1\u7684\u5730\u56FE\u7528\u4E8E\u6B64\u6218\u5F79\u7684\u4EFB\u52A1"},
     {L"The map is not open now.", L"\u5730\u56FE\u5DF2\u4E0D\u518D\u6253\u5F00\u3002"},
     {L"The file dialog did not work. Try again.", L"\u6587\u4EF6\u5BF9\u8BDD\u6846\u51FA\u9519\u3002\u8BF7\u91CD\u8BD5\u3002"},
+    {L"The map that you edit and that Build uses", L"\u60A8\u7F16\u8F91\u5E76\u7531\u6784\u5EFA\u4F7F\u7528\u7684\u5730\u56FE"},
+    {L"Could not change the source map", L"\u65E0\u6CD5\u66F4\u6539\u6E90\u5730\u56FE"},
+    {L"Save the project first.", L"\u8BF7\u5148\u4FDD\u5B58\u9879\u76EE\u3002"},
+    {L"The map is shared. End the session first.", L"\u5730\u56FE\u6B63\u5728\u5171\u4EAB\u3002\u8BF7\u5148\u7ED3\u675F\u4F1A\u8BDD\u3002"},
+    {L"Build writes its map to this file. Select another map.", L"\u6784\u5EFA\u4F1A\u5C06\u5730\u56FE\u5199\u5165\u6B64\u6587\u4EF6\u3002\u8BF7\u9009\u62E9\u5176\u4ED6\u5730\u56FE\u3002"},
+    {L"The map is in original StarCraft format. A project needs a Brood War map.", L"\u8BE5\u5730\u56FE\u4E3A\u539F\u7248 StarCraft \u683C\u5F0F\u3002\u9879\u76EE\u9700\u8981 Brood War \u5730\u56FE\u3002"},
+    {L"The source map is now ", L"\u6E90\u5730\u56FE\u73B0\u5728\u662F "},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

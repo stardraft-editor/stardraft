@@ -118,6 +118,7 @@ public:
     virtual void togglePreview() = 0;
     virtual void openFolder() = 0;
     virtual void editOutput(draw::Rect field) = 0;  // the output file's name, typed in a box under the field
+    virtual void browseSource() = 0;                // another map for the project
     virtual void browseOutput() = 0;
     virtual void defaultOutput() = 0;
     virtual void changeInstall() = 0;
@@ -354,7 +355,7 @@ void ProjectPageView::paint(draw::Canvas& c) {
             y += rowH + scale(4);
         };
         row(L"Folder", f.folder, false, {{L"Open folder", L"", [this] { host_.openFolder(); }}}, L"", nullptr);
-        row(L"Source map", f.source, false, {}, L"", nullptr);
+        row(L"Source map", f.source, false, {{L"Browse\x2026", L"", [this] { host_.browseSource(); }}}, L"The map that you edit and that Build uses", nullptr);
         row(L"Output file", f.output, true,
             {{L"Browse\x2026", L"", [this] { host_.browseOutput(); }}, {L"Default", L"In the project folder", [this] { host_.defaultOutput(); }}},
             L"Where Build writes the map", [this](draw::Rect field) { host_.editOutput(field); });

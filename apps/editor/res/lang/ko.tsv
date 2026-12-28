@@ -11145,3 +11145,10 @@ Upgrade levels, auras, game settings	업그레이드 레벨, 오라, 게임 설�
 Use your own maps for the missions of this campaign	이 캠페인의 임무에 내 맵 사용
 The map is not open now.	맵이 더 이상 열려 있지 않습니다.
 The file dialog did not work. Try again.	파일 대화 상자가 작동하지 않았습니다. 다시 시도하세요.
+The map that you edit and that Build uses	편집하고 빌드에 사용하는 맵
+Could not change the source map	원본 맵을 바꿀 수 없습니다
+Save the project first.	먼저 프로젝트를 저장하세요.
+The map is shared. End the session first.	맵이 공유 중입니다. 먼저 세션을 종료하세요.
+Build writes its map to this file. Select another map.	빌드가 이 파일에 맵을 씁니다. 다른 맵을 선택하세요.
+The map is in original StarCraft format. A project needs a Brood War map.	맵이 오리지널 StarCraft 형식입니다. 프로젝트에는 Brood War 맵이 필요합니다.
+The source map is now 	현재 원본 맵: 

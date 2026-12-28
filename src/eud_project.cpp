@@ -221,7 +221,11 @@ fs::path EudProject::outputMap() const {
     return p.is_absolute() ? p : folder() / p;
 }
 
-void EudProject::setOutputMap(const fs::path& file) {
+void EudProject::setOutputMap(const fs::path& file) { setMapLine("output", file); }
+
+void EudProject::setInputMap(const fs::path& file) { setMapLine("input", file); }
+
+void EudProject::setMapLine(const std::string& key, const fs::path& file) {
     std::error_code ec;
     fs::path rel = fs::relative(file, folder(), ec);
     const bool inside = !ec && !rel.empty() && rel.native().rfind(fs::path("..").native(), 0) != 0;
@@ -229,11 +233,11 @@ void EudProject::setOutputMap(const fs::path& file) {
     auto& lines = sections_.front().lines;
     std::string k, v;
     for (auto& l : lines)
-        if (splitLine(l, k, v) && k == "output") {
-            l = "output: " + value;
+        if (splitLine(l, k, v) && k == key) {
+            l = key + ": " + value;
             return;
         }
-    lines.push_back("output: " + value);
+    lines.push_back(key + ": " + value);
 }
 
 std::vector<std::string> EudProject::scripts() const {

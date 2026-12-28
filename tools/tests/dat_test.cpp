@@ -237,6 +237,17 @@ int main(int argc, char** argv) {
     check(units.saveEdits(pr.datFile("units"), err) && pr.writeGenerated({&units, &port, &sfx}, err), "edits saved and code generated in the project");
     check(fs::exists(pr.folder() / "generated" / "portdata.eps") && !fs::exists(pr.folder() / "generated" / "sfxdata.eps"),
           "portdata.eps written; no sfxdata.eps (only edits that stop a map)");
+    // Another source map (PRJ-124).
+    {
+        const fs::path dir = projParent / "SourceTest";
+        EudProject source, again;
+        check(EudProject::create(projParent, "SourceTest", argv[2], source, err), "project for the source map" + (err.empty() ? "" : ": " + err));
+        source.setInputMap(dir / "Other.scx");
+        check(source.save(err) && again.open(dir, err) && again.inputMap() == dir / "Other.scx" && again.outputMap() == source.outputMap(), "another source map is saved, the output stays");
+        const fs::path outside = projParent / "outside.scx";
+        again.setInputMap(outside);
+        check(again.inputMap() == outside && again.sectionLines("main").size() == 2, "a map outside the folder keeps its full path");
+    }
     {
         std::string e1, e2;
         const std::string sCode = strings.editsScript(e1), rCode = reqs.editsScript(e2), bCode = buttons.editsScript();

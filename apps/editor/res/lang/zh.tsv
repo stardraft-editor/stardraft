@@ -11145,3 +11145,10 @@ Upgrade levels, auras, game settings	升级等级、光环、游戏设置
 Use your own maps for the missions of this campaign	将您自己的地图用于此战役的任务
 The map is not open now.	地图已不再打开。
 The file dialog did not work. Try again.	文件对话框出错。请重试。
+The map that you edit and that Build uses	您编辑并由构建使用的地图
+Could not change the source map	无法更改源地图
+Save the project first.	请先保存项目。
+The map is shared. End the session first.	地图正在共享。请先结束会话。
+Build writes its map to this file. Select another map.	构建会将地图写入此文件。请选择其他地图。
+The map is in original StarCraft format. A project needs a Brood War map.	该地图为原版 StarCraft 格式。项目需要 Brood War 地图。
+The source map is now 	源地图现在是 

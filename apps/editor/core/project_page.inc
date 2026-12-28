@@ -191,6 +191,42 @@ bool projectSetOutput(const std::wstring& text) {
     return true;
 }
 
+// The source map: another map file for the project (it stays where it is). The file is checked first, and the open map
+// gets its save question; then the project opens again with the new map, in the same place among the tabs. False: the
+// project keeps its map.
+bool confirmDiscard();
+bool closeDocAsked(int i);
+void moveDoc(int from, int to);
+bool projectSetSource(const fs::path& file) {
+    EudProject* pr = activeProject();
+    AppState& app = shellState();
+    if (!pr || !app.ed) return false;
+    const auto no = [](const std::wstring& why) { return shellErrorBox(why, tr(L"Could not change the source map")), false; };
+    if (samePath(file, pr->inputMap())) return true;
+    if (isUnsavedProject(pr)) return no(tr(L"Save the project first."));
+    if (collabMapShared()) return no(tr(L"The map is shared. End the session first."));
+    if (samePath(file, pr->outputMap())) return no(tr(L"Build writes its map to this file. Select another map."));
+    std::string err;
+    {
+        Editor map(app.data);
+        if (!map.open(file, err)) return no(trMessage(err));
+        if (map.isProtectedMap()) return no(tr(L"The map is protected: StarDraft does not save it"));
+        if (!map.chk().find("UNIx")) return no(tr(L"The map is in original StarCraft format. A project needs a Brood War map."));
+    }
+    if (!confirmDiscard()) return setWorkspace(gWorkspace), false;  // (canceled: the page that its question closed opens again)
+    const fs::path was = pr->inputMap(), folder = pr->folder();
+    pr->setInputMap(file);
+    if (!pr->save(err)) return pr->setInputMap(was), no(trMessage(err));
+    const int at = gActive;
+    closeDocAsked(at);
+    openProject(folder);
+    if (!activeProject()) return false;  // (openProject said why)
+    moveDoc(gActive, at);
+    setWorkspace(Workspace::Project);
+    setMessage(tr(L"The source map is now ") + file.filename().wstring());
+    return true;
+}
+
 // Background music: the file copied into the project's music folder, its length measured; bgmplayer plays it
 // again when it ends.
 void projectChooseMusic() {
@@ -348,6 +384,16 @@ public:
         if (!p) return;
         std::string text = narrow(fs::path(p->outputMap()).make_preferred().wstring());
         if (shellEditValueBelow(gProjView, f, L"Output file", text)) projectSetOutput(widen(text));
+    }
+    void browseSource() override {
+        EudProject* pr = activeProject();
+        if (!pr) return;
+        ShellFilePick d;
+        d.filters = {{L"StarCraft maps (*.scx;*.scm)", L"*.scx;*.scm"}};
+        d.title = L"Source map";
+        d.initialDir = fs::path(pr->inputMap()).parent_path();
+        // (after this click: the tab with this page closes and opens again)
+        if (const fs::path file = shellPickFile(d); !file.empty()) shellPost([file] { projectSetSource(file); });
     }
     void browseOutput() override {
         if (EudProject* pr = activeProject()) {

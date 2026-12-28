@@ -11145,3 +11145,10 @@ Upgrade levels, auras, game settings	Niveles de mejora, auras, ajustes del juego
 Use your own maps for the missions of this campaign	Usar sus propios mapas para las misiones de esta campaña
 The map is not open now.	El mapa ya no está abierto.
 The file dialog did not work. Try again.	El cuadro de diálogo de archivos no funcionó. Inténtalo de nuevo.
+The map that you edit and that Build uses	El mapa que editas y que usa Compilar
+Could not change the source map	No se pudo cambiar el mapa de origen
+Save the project first.	Guarda primero el proyecto.
+The map is shared. End the session first.	El mapa está compartido. Termina primero la sesión.
+Build writes its map to this file. Select another map.	Compilar escribe su mapa en este archivo. Selecciona otro mapa.
+The map is in original StarCraft format. A project needs a Brood War map.	El mapa está en el formato original de StarCraft. Un proyecto necesita un mapa de Brood War.
+The source map is now 	El mapa de origen es ahora 

@@ -11145,3 +11145,10 @@ Upgrade levels, auras, game settings	Verbesserungsstufen, Auren, Spieleinstellun
 Use your own maps for the missions of this campaign	Eigene Karten für die Missionen dieser Kampagne verwenden
 The map is not open now.	Die Karte ist nicht mehr geöffnet.
 The file dialog did not work. Try again.	Der Dateidialog hat nicht funktioniert. Versuchen Sie es erneut.
+The map that you edit and that Build uses	Die Karte, die Sie bearbeiten und die beim Erstellen verwendet wird
+Could not change the source map	Die Quellkarte konnte nicht geändert werden
+Save the project first.	Speichern Sie zuerst das Projekt.
+The map is shared. End the session first.	Die Karte ist geteilt. Beenden Sie zuerst die Sitzung.
+Build writes its map to this file. Select another map.	In diese Datei wird die erstellte Karte geschrieben. Wählen Sie eine andere Karte.
+The map is in original StarCraft format. A project needs a Brood War map.	Die Karte hat das ursprüngliche StarCraft-Format. Ein Projekt benötigt eine Brood War-Karte.
+The source map is now 	Die Quellkarte ist jetzt 

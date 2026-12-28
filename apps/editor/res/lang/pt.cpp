@@ -11140,6 +11140,13 @@ constexpr UiText kRows[] = {
     {L"Use your own maps for the missions of this campaign", L"Usar seus pr\u00F3prios mapas para as miss\u00F5es desta campanha"},
     {L"The map is not open now.", L"O mapa n\u00E3o est\u00E1 mais aberto."},
     {L"The file dialog did not work. Try again.", L"A caixa de di\u00E1logo de arquivos n\u00E3o funcionou. Tente novamente."},
+    {L"The map that you edit and that Build uses", L"O mapa que voc\u00EA edita e que Compilar usa"},
+    {L"Could not change the source map", L"N\u00E3o foi poss\u00EDvel alterar o mapa de origem"},
+    {L"Save the project first.", L"Salve o projeto primeiro."},
+    {L"The map is shared. End the session first.", L"O mapa est\u00E1 compartilhado. Encerre a sess\u00E3o primeiro."},
+    {L"Build writes its map to this file. Select another map.", L"Compilar grava o mapa neste arquivo. Selecione outro mapa."},
+    {L"The map is in original StarCraft format. A project needs a Brood War map.", L"O mapa est\u00E1 no formato original do StarCraft. Um projeto precisa de um mapa de Brood War."},
+    {L"The source map is now ", L"O mapa de origem agora \u00E9 "},
 };
 }  // namespace
 std::span<const UiText> langTablePt() { return kRows; }
