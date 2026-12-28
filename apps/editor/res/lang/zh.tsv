@@ -1254,7 +1254,6 @@ Make maps with your own units, weapons and game rules. Change the game's data, a
 Custom MPQs and data files, for 1.16.1 and Remastered.	自定义 MPQ 和数据文件，适用于 1.16.1 和 Remastered。
 Classic project	经典项目
 EUD project	EUD 项目
-Campaign project	战役项目
 Mod project	模组项目
 Make mods with your own graphics and game files. Use your own MPQs and data files, for StarCraft 1.16.1 and Remastered.	用您自己的图形和游戏文件制作模组。使用您自己的 MPQ 和数据文件，适用于 StarCraft 1.16.1 和 Remastered。
 Land scale	陆地规模
@@ -1309,7 +1308,6 @@ Create map	创建地图
 Removed 	已从列表中移除 
 Alpha software: back up your maps and projects before you edit them.\nFeedback helps: right-click anything and select "Report feedback on …".	alpha 版软件：编辑前请备份您的地图和项目。\n您的反馈很有帮助：在任意内容上右键单击，然后选择 "对…提交反馈"。
 Coming later	稍后推出
-Campaign projects come in a later version	战役项目将在之后的版本中推出
 Mod projects come in a later version	模组项目将在之后的版本中推出
 Remove from list	从列表中移除
 Open…	打开…
@@ -2354,11 +2352,6 @@ A &few doodads	少量装饰物(&F)
 No doodad fits the terrain there	那里没有适合地形的装饰物
 Decorate with doodads	用装饰物装饰
 After the terrain, put doodads where they fit the terrain	生成地形后，在适合的位置放置装饰物
-&Campaign	战役(&C)
-&New campaign…	新建战役(&N)…
-&Open campaign…	打开战役(&O)…
-&Show campaign	显示战役(&S)
-Add open map	添加已打开的地图
 Add map…	添加地图…
 Move up	上移
 Move down	下移
@@ -2366,132 +2359,16 @@ Copy its data into the open map	将其数据复制到已打开的地图
 Copy its terrain into the open map	将其地形复制到已打开的地图
 No maps yet: add the open map, or a map file	还没有地图：添加已打开的地图或地图文件
 Select or make a folder for the campaign	选择或新建战役文件夹
-Add scenario outcome…	添加场景结果…
-Add scenario outcome	添加场景结果
-Remove scenario outcome	移除场景结果
-Scenario outcomes	场景结果
-Change output folder…	更改输出文件夹…
-Select output folder	选择输出文件夹
-Check campaign	检查战役
-Checking the campaign…	正在检查战役…
-Build campaign	构建战役
-{1}: {2}	{1}：{2}
 Not set	未设置
-Could not change {1}. 	无法更改 {1}。
-Built {1} maps	已构建 {1} 张地图
-Built 1 map	已构建 1 张地图
-Copied the settings to 1 map	已将设置复制到 1 张地图
-Found {1} problems	发现 {1} 个问题
-Found 1 problem	发现 1 个问题
 Settings	设置
-Settings to copy	要复制的设置
-Keep all maps of your campaign in one place. Player choices in one map can change later maps.	将战役的所有地图放在一处。玩家在一张地图中的选择可以改变之后的地图。
-Values set by triggers	触发器设置的值
-the values set by triggers	触发器设置的值
-A later map reads the value	之后的地图读取该值
-Triggers in this map read the value	此地图中的触发器读取该值
-No trigger in this map sets the value	此地图中没有触发器设置该值
-Triggers in this map set the value	此地图中的触发器设置该值
-Add the next map, or drag onto a map to link it	添加下一张地图，或拖到一张地图上进行连接
-The campaign needs a location and a name without \\ / : * ? " < > |	战役需要一个位置和一个不含 \\ / : * ? " < > | 的名称
-Remove {1} from the campaign? This also removes its scenario outcomes.	要从战役中移除 {1} 吗？这也会移除它的场景结果。
-Add map file	添加地图文件
-The map is already in the campaign	地图已在战役中
-Renamed the map to {1}	已将地图重命名为 {1}
-Could not change the counter. Triggers in the maps use it. Remove those conditions and actions first.	无法更改计数器。地图中的触发器正在使用它。请先移除这些条件和动作。
-Give each value a name. Only the last rows can be empty.	请为每个值命名。只有最后几行可以为空。
-{1} has unsaved changes. Save the map, then try again.	{1} 有未保存的更改。请保存地图后重试。
-Copied the settings to {1} maps	已将设置复制到 {1} 张地图
-Removed the link from {1}	已移除来自 {1} 的连接
-Linked {1} to the next map	已将 {1} 连接到下一张地图
-Linked {1}. A new trigger gives Victory when the opponents have no buildings.	已连接 {1}。新触发器会在对手没有建筑时给予胜利。
-Moved {1} and updated the links	已移动 {1} 并更新连接
-{1} has branches. Remove them first.	{1} 有分支。请先移除分支。
-{1} has branches. Drop the map on a branch.	{1} 有分支。请将地图放到一条分支上。
-Drop here to remove the map from the campaign. The file is not deleted.	拖放到此处可从战役中移除地图。文件不会被删除。
-Drag a map to move it. Drag its + onto another map to link them.	拖动地图可移动它。将它的 + 拖到另一张地图上可连接它们。
-The campaign has no map "{1}"	战役中没有地图"{1}"
-Unknown next map	未知的下一张地图
-Link to itself	连接到自身
-Did not add {1}. A campaign has only maps (.scx, .scm).	未添加 {1}。战役只包含地图（.scx、.scm）。
-Found no problems	未发现问题
-No scenario outcomes	没有场景结果
-No maps. Drop map files here.	没有地图。请将地图文件拖放到这里。
-Maps that the build writes, one for each combination of values	构建写出的地图，每种值的组合一张
-Maps of the campaign and the links between them	战役的地图及其连接
-Error: 	错误：
-These settings replace the same settings in the selected maps. The maps are saved. Terrain needs maps of the same size.	这些设置会替换所选地图中的相同设置。地图会被保存。地形需要相同大小的地图。
-The Victory triggers in {1} get the new next map. If there are none, a new trigger gives Victory when the opponents have no buildings.	{1} 的胜利触发器会获得新的下一张地图。如果没有，则新触发器会在对手没有建筑时给予胜利。
-{1} already has a next map. "Always" replaces it. A value adds a branch for that value only.	{1} 已有下一张地图。"总是"会替换它。选择一个值只为该值添加分支。
-Triggers in {1} set the value, and later maps read it. Enter 2 to 8 values. The game stores the value as deaths of the counter unit: 1 for A, 2 for B.	{1} 中的触发器设置该值，之后的地图读取它。请输入 2 到 8 个值。游戏将该值存为计数器单位的死亡数：A 为 1，B 为 2。
-Counter player	计数器玩家
-Counter unit	计数器单位
-The campaign gets its own folder in the location. Put your maps in its "source" folder. Build campaign writes the finished maps to the output folder.	战役会在该位置获得自己的文件夹。请将地图放入其中的 "source" 文件夹。构建战役会将完成的地图写入输出文件夹。
-Select campaign folder	选择战役文件夹
-Remove from campaign	从战役中移除
-Copy settings…	复制设置…
-Show output folder	显示输出文件夹
-Build one copy…	构建一个副本…
-Edit scenario outcome…	编辑场景结果…
-Add map file…	添加地图文件…
-Copy settings to {1}	将设置复制到 {1}
-Between {1} and {2}	{1} 与 {2} 之间
-Before {1}	{1} 之前
-After {1}	{1} 之后
-Move map	移动地图
-Units, upgrades, technologies	单位、升级、科技
-Switch names	开关名称
-New map, {1}	新地图，{1}
-Copy of {1}	{1} 的副本
-Map file…	地图文件…
-Copy settings	复制设置
-After a victory in {1}, the game goes to {2}.	在 {1} 中获胜后，游戏前往 {2}。
-Add next map…	添加下一张地图…
 Copy to other maps…	复制到其他地图…
-Move earlier	前移
-Move later	后移
-Remove link	移除连接
-Back to {1}	返回 {1}
-No next map	没有下一张地图
-Sets {1}	设置 {1}
-Checks ({1})	检查 ({1})
-Link	连接
-When	条件
-No map selected	未选择地图
 Select a map to see its commands. Drag the + of a map onto another map to go there.	选择一张地图以查看其命令。将地图的 + 拖到另一张地图上即可前往该地图。
-Sets	设置
-Reads	读取
-Add next map	添加下一张地图
-Link maps	连接地图
-From map	来源地图
-To map	目标地图
-My campaign	我的战役
-Output folder	输出文件夹
-Value {1}	值 {1}
 Edit…	编辑…
 Output folder…	输出文件夹…
 Show output	显示输出
 Build one…	构建一个…
-{1} copies	{1} 个副本
-Edit scenario outcome	编辑场景结果
-Rename map	重命名地图
-Build one copy	构建一个副本
-Built {1}	已构建 {1}
-The scenario outcome {1} is {2}.	场景结果 {1} 是 {2}。
-Set the scenario outcome {1} to {2}.	将场景结果 {1} 设为 {2}。
-Go to {1} after this map.	本地图结束后前往 {1}。
-Go to {1} with {2} after this map.	本地图结束后以 {2} 前往 {1}。
-Next map	下一张地图
-Scenario outcome	场景结果
-Set scenario outcome {1}	设置场景结果 {1}
-Scenario outcome {1}	场景结果 {1}
-Building the campaign…	正在构建战役…
 Could not build the campaign. The open map has changes that are not saved. Save it, then build again.	无法构建战役。已打开的地图有未保存的更改。请保存，然后再次构建。
 Target	目标
-Classic: 1.16.1 and Remastered	经典：1.16.1 和重制版
-Checks	检查
-Not checked yet	尚未检查
-Warning: 	警告：
 Import project	导入项目
 Imported:	已导入:
 Not imported (do these again in StarDraft):	未导入(请在 StarDraft 中重新完成):
@@ -5048,8 +4925,6 @@ The music of the preview. The game plays the briefing music of the player's race
 Cantina	Cantina
 Campaign	战役
 Source maps in "	源地图位于 "
-New campaign	新建战役
-Open campaign	打开战役
 Pasted, but with no unit properties: the map has 64 sets, and all are in use	已粘贴，但没有单位属性：地图的 64 组已全部使用
 Line of the comment	注释的行
 Not changed: the map has 64 sets of unit properties, and all are in use	未更改：地图的 64 组单位属性已全部使用
@@ -6892,7 +6767,6 @@ then continue	然后继续
 If (	如果（
 The map stores a unit with this portrait: 	地图存储了使用此肖像的单位：
 Music: 	音乐：
-Could not build the campaign. 	无法构建战役。
  (game)	（游戏）
 a location	位置
 players (* all)	玩家（* 全部）
@@ -10175,9 +10049,6 @@ the size must be 16 to 1024 tiles	尺寸必须为 16 到 1024 个图块
 unknown tileset	未知的图块集
 the fill terrain is not one of the tileset's	填充地形不属于该图块集
 the terrain does not fit the new tileset	地形不适合新的图块集
-the map has no unit, upgrade or technology settings	地图没有单位、升级或科技设置
-the game's unit values did not load	未能加载游戏的单位数值
-the maps have different sizes	地图尺寸不同
 There are no maps of this tileset in the Maps folder of the StarCraft folder	StarCraft 文件夹的 Maps 文件夹中没有此图块集的地图
 None of the chosen maps has this tileset	所选地图都不使用此图块集
 Add a map to remix	请添加要重混的地图
@@ -10209,43 +10080,6 @@ Could not rename <1>. <t2>	未能重命名 <1>。<2>
 Could not read <1>: the file is not found	未能读取 <1>：未找到文件
 Could not read <1>	未能读取 <1>
 Could not use <1>: <t2>	未能使用 <1>：<2>
-The file does not exist	文件不存在
-The output folder holds <1>. Select another output folder	输出文件夹中有 <1>。请选择其他输出文件夹
-Two maps have the name "<1>". Give each map its own name	有两个地图名为“<1>”。请为每个地图取不同的名称
-Two files of the build are named "<1>". Give each map its own name	构建中有两个文件名为“<1>”。请为每个地图取不同的名称
-The map of the scenario outcome "<1>" is not in the campaign	场景结果“<1>”的地图不在战役中
-<1> needs <2> copies. A map has at most <3>. Read fewer scenario outcomes in this map or the maps after it	<1> 需要 <2> 个副本。一个地图最多有 <3> 个。请在此地图或其后的地图中读取更少的场景结果
-The campaign has no maps	战役没有地图
-The counter of the scenario outcome "<1>" is not a unit type and player of the game (unit <2>, Player <3>). Select a unit of 0 to <4> and a player of 1 to 12	场景结果“<1>”的计数器不是游戏的单位类型和玩家（单位 <2>，玩家 <3>）。请选择 0 到 <4> 的单位和 1 到 12 的玩家
-The scenario outcome "<1>" has <2> value. A scenario outcome has 2 to <3>	场景结果“<1>”有 <2> 个值。场景结果应有 2 到 <3> 个
-The scenario outcome "<1>" has <2> values. A scenario outcome has 2 to <3>	场景结果“<1>”有 <2> 个值。场景结果应有 2 到 <3> 个
-The scenario outcomes "<1>" and "<2>" use the same counter. Give each its own counter	场景结果“<1>”和“<2>”使用同一个计数器。请为每个指定不同的计数器
-1 problem stops the build	1 个问题阻止了构建
-<1> problems stop the build	<1> 个问题阻止了构建
-The map is not in the campaign	地图不在战役中
-Select a value of "<1>"	请选择“<1>”的值
-"<1>" has a character that a file name cannot have	“<1>”包含文件名不能使用的字符
-The campaign already has a map "<1>"	战役中已有地图“<1>”
-The folder already has a file "<1>"	文件夹中已有文件“<1>”
-The campaign does not have this scenario outcome	战役没有此场景结果
-A scenario outcome needs a name	场景结果需要名称
-The campaign already has a scenario outcome "<1>"	战役中已有场景结果“<1>”
-A scenario outcome has 2 to <1> values	场景结果有 2 到 <1> 个值
-<1> is not a campaign	<1> 不是战役
-All default counter units are in use	所有默认的计数器单位都已使用
-The counter is a unit of 0 to 227 and a player of 1 to 12	计数器是 0 到 227 的单位和 1 到 12 的玩家
-The scenario outcome "<1>" already uses this counter	场景结果“<1>”已使用此计数器
-The settings of a protected map cannot be copied	无法复制受保护地图的设置
-A new map cannot use the settings of a protected map	新地图不能使用受保护地图的设置
-The map has too many strings	地图的字符串太多
-The scenario outcome "<1>" does not have this value	场景结果“<1>”没有此值
-The scenario outcome "<1>" is set after this map	场景结果“<1>”在此地图之后才设置
-The next map name "<1>" has <2> bytes. The game reads at most <3>	下一地图名“<1>”有 <2> 字节。游戏最多读取 <3> 字节
-The next map name "<1>" is too long. The game reads at most <2> bytes	下一地图名“<1>”太长。游戏最多读取 <2> 字节
-A trigger that ends the map is full. A trigger has at most 16 conditions and 64 actions	结束地图的触发器已满。触发器最多有 16 个条件和 64 个动作
-No trigger that ends the map has this value of "<1>"	结束地图的触发器都没有“<1>”的此值
-The map cannot move there	地图不能移动到那里
-The map has more than one next map	地图有多个下一地图
 there is no campaign "<1>"	没有战役“<1>”
 There is no such campaign	没有这个战役
 The mod has no mission list	模组没有任务列表

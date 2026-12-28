@@ -155,12 +155,11 @@
 #include "views_revealers_dialog.inc"  // Tools > Place map revealers: the players' dialog (Discord feedback #125)
 #include "views_decorate.inc"   // the Decorate card's content: the doodad filter, the doodads, the placement (roadmap R37)
 #include "views_text_prompt.inc"
+#include "views_rows_form.inc"  // a form of text fields and dropdowns in a dialog (shellRunRowsForm)
 #include "views_number_prompt.inc"  // the number form: numbers with their ranges and units, OK and Cancel (shellAskNumbers)
 #include "views_map_menu.inc"
 #include "views_quick_pick.inc"
 #include "saved_values.inc"  // the saved values of a mod's campaign in the triggers of a mission
-#include "views_campaign_chart.inc"  // the Campaign window's flow chart and table
-#include "views_campaign.inc"  // File > Campaign: the campaign's maps (roadmap R25)
 #include "views_trigger_quick.inc"  // Q in the trigger editors: Quick add (roadmap R61)
 #include "views_briefing.inc"
 #include "views_briefing_page.inc"  // the Briefing workspace's page (BriefingPageView; the SDL host is sdl_briefing.inc)

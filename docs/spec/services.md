@@ -368,7 +368,7 @@ SVC-74: `stardraft-cli skill` prints `apps/cli/SKILL.md`, the skill that tells a
 the operations.
 
 SVC-75: The CLI has project commands (`project-new`, `project`, `project-apply`, `project-data`, `project-triggers`,
-`project-build`) and `campaign-*` commands. `project-build` runs the same steps as the editor's Build.
+`project-build`). `project-build` runs the same steps as the editor's Build.
 
 SVC-76: A release's zip has `stardraft-cli.exe` beside `StarDraft 2.exe`, and an update of the editor updates it too.
 
@@ -402,8 +402,7 @@ desktop input: it never clicks, types, moves the mouse or takes the focus. It en
 
 SVC-117: Each file or folder an agent names is inside the server's workspace (`--workspace`), after `..` and links
 resolve: in the arguments and in the operations that name files (`copy_players`, `link_script`, `set_output`,
-`add_map`, and from the project's or campaign's folder `add_script`, `set_section`, a campaign's `source`, `output` and
-`set_output`). The map that a working folder names is inside it too. A project
+`add_map`, and from the project's folder `add_script` and `set_section`). The map that a working folder names is inside it too. A project
 operation's text is one line and begins no section, and the map and output in a project's lines are inside the workspace. A link on the way is refused, and on Windows a device name. A network path, a device path or a file stream is refused. A download is HTTPS only, with no user name in
 the address, connects directly (not through a proxy) to public addresses only (the address connected to is checked, also
 after a redirect), at most 64 MiB, and never replaces a different file. `project_build` (it runs the project's plugins) is offered only with `--allow-build`.

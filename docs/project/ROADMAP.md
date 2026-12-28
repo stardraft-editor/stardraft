@@ -290,24 +290,9 @@ Make StarDraft 2 a more powerful creation suite.
 - [x] **R25 Campaign projects.** *Tag:* UMS.
   Keep all the maps of a campaign in one project, in their order.
 
-  Each map of a campaign is a separate file. The settings drift between the maps, and mappers cannot see the
-  campaign in one place.
-
-  Done (2026-10-18), a first version: File > Campaign makes a campaign (a folder with campaign.json) or opens one. The
-  Campaign window lists the maps in their order; it adds the open map or a map file, moves a map up or down, takes it
-  out, opens it, and copies a map's unit, upgrade and technology settings or its terrain into the open map. The start
-  page's Campaign card makes a new campaign.
-
-  Done (2026-12-26), scenario outcomes: the triggers of a map set one during play, and the build makes a copy of the
-  next maps for each value (docs/dev/campaign-outcomes.md). File > Campaign and the start page's card show. The Campaign
-  window renames maps, edits scenario outcomes and builds one copy; the Classic triggers page has the outcome rows by name with
-  their lists.
-
-  Done (2026-12-26), the flow chart: the Campaign window shows the maps as cards with pictures and the ways between them,
-  with the values that take them, or each copy that the build writes. The + of a card adds the next map and the way to
-  it; Copy settings gives settings, players, names, locations or terrain to several maps at once; a table shows
-  where each scenario outcome is set and read (PRJ-118 to PRJ-122). A card dragged onto a
-  line or beside a card moves the map with its links (PRJ-123).
+  Removed (2026-12-28): the Campaign window, with scenario outcomes and a copy of the map for each value. It was never in
+  a public build. A mod of StarCraft: Remastered does more: its Campaign page has the missions, intros and choices, and its
+  saved values go from one mission to the next (docs/spec/game-mods.md SCR-90, SCR-320).
 - [x] **R35 Pathfinder region overlay.** *Tag:* Terrain.
   Show the regions that units use to find their paths, to see why units take a path or get stuck.
 

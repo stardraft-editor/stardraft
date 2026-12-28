@@ -125,9 +125,6 @@ MenuModel buildMenuModel() {
                                                       menuItem(ID_GAMEMOD_FOLDER, L"Open mod &folder")}),
                    menuPopup(L"&Import", {menuItem(ID_PROJ_IMPORT, L"&EUD project (experimental)\x2026"),  // EUD Editor 3 and 2, euddraft (core/views_import_project.inc)
                                           menuItem(ID_FILE_SCMSCX, L"&Map from SCMSCX\x2026")}),  // maps from scmscx.com (sdl_scmscx.inc)
-                   menuPopup(L"&Campaign", {menuItem(ID_CAMPAIGN_NEW, L"&New campaign\x2026"),  // (roadmap R25; core/views_campaign.inc)
-                                            menuItem(ID_CAMPAIGN_OPEN, L"&Open campaign\x2026"),
-                                            menuItem(ID_CAMPAIGN_SHOW, L"&Show campaign")}),
                    menuSeparator(),
                    menuItem(ID_FILE_SAVE, L"&Save"),
                    menuItem(ID_FILE_SAVEAS, L"Save &as\x2026"),
@@ -147,7 +144,6 @@ MenuModel buildMenuModel() {
         std::erase_if(file, [](const MenuItem& it) { return !it.items.empty() && it.items.front().id == ID_GAMEMOD_NEW; });
         for (MenuItem& it : file) std::erase_if(it.items, [](const MenuItem& sub) { return sub.id == ID_FILE_REOPEN_MOD; });
     }
-    if (!campaigns()) std::erase_if(file, [](const MenuItem& it) { return !it.items.empty() && it.items.front().id == ID_CAMPAIGN_NEW; });  // (the same)
     if (!cmbwInstalled())
         for (MenuItem& it : file)
             if (!it.items.empty() && it.items.front().id == ID_FILE_REOPEN_SCR)

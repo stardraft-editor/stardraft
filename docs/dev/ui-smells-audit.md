@@ -32,8 +32,8 @@ Kept after the review: the read-only tooltip "The address of this value in the g
 
 ## Proposed (not changed)
 
-- **The start page's "Coming later" cards** (`start`, medium; SHL-65). Campaign project and Mod project are gray
-  cards with a "Coming later" chip: a badge for a perpetual state and the roadmap on the first screen. Proposal: show
+- **The start page's "Coming later" cards** (`start`, medium; SHL-65). Mod project is a gray
+  card with a "Coming later" chip: a badge for a perpetual state and the roadmap on the first screen. Proposal: show
   only the cards that work (Classic map, EUD project; Cosmonarchy map when the mod is set up), centered in the same
   column, and keep the roadmap on the website. Not changed: SHL-65 asks for these cards, so it is a product decision.
 - **Dynamic triggers** (`map-dyntrig`, `map-dyntrig-repeat`; another session changes these files, so only listed):

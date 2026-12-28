@@ -245,7 +245,7 @@ struct ClassicNames {
     const std::vector<ClassicAiScript>* ai = nullptr;
     // The program's language: a sentence (with its {values}) or a value's words in it. Not set: English.
     std::function<std::string(const std::string&)> words;
-    // A campaign's map (campaign.h): the sentence of a row that is an outcome row ("" for the others: the game's sentence).
+    // A mission of a mod: the sentence of a saved value's row ("" for the others: the game's sentence).
     std::function<std::string(const ClassicCondition&)> conditionSentence;
     std::function<std::string(const ClassicAction&)> actionSentence;
 };

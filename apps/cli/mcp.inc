@@ -418,7 +418,7 @@ int runMcp(Session& s) {
         }
     }
     const bool allowBuild = s.args.has("allow-build"), closeEditor = s.args.has("close-editor");
-    fs::current_path(workspace, ec);  // (a project's or a campaign's own relative paths)
+    fs::current_path(workspace, ec);  // (a project's own relative paths)
     if (ec) return stop("the workspace cannot be used: " + ec.message());
 #ifdef _WIN32
     _setmode(_fileno(stdin), _O_BINARY), _setmode(_fileno(stdout), _O_BINARY);

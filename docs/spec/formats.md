@@ -102,8 +102,7 @@ units and no start location is Inactive there), and IOWN keeps the type that the
 already right, the scenario is written as it is.
 
 FMT-25: For a game on the 1.16.1 engine (Cosmonarchy mode), a save writes VER 205 for 206, leaves the other versions
-as they are and writes the strings in STR (see MOD-17); the format of the map is not used. The campaign build for the Classic target
-writes the versions of the 1.16.1 format (FMT-89) and keeps its own check of the strings (PRJ-107).
+as they are and writes the strings in STR (see MOD-17); the format of the map is not used.
 
 FMT-88: An open map has a format: StarCraft: Remastered or StarCraft 1.16.1 (`MapFormat`). When the map opens, it comes
 from VER: 206 and 64 are Remastered; 205, 63, 59 and 57 are 1.16.1; any other version is Remastered. A new map is

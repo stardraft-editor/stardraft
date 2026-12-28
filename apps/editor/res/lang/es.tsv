@@ -1331,7 +1331,6 @@ Make maps with your own units, weapons and game rules. Change the game's data, a
 Custom MPQs and data files, for 1.16.1 and Remastered.	MPQ y archivos de datos personalizados, para 1.16.1 y Remastered.
 Classic project	Proyecto clásico
 EUD project	Proyecto EUD
-Campaign project	Proyecto de campaña
 Mod project	Proyecto de mod
 Make mods with your own graphics and game files. Use your own MPQs and data files, for StarCraft 1.16.1 and Remastered.	Cree mods con sus propios gráficos y archivos de juego. Use sus propios MPQ y archivos de datos, para StarCraft 1.16.1 y Remastered.
 Land scale	Escala de tierra
@@ -1390,7 +1389,6 @@ Removed 	Se quitó
  from the list	 de la lista
 Alpha software: back up your maps and projects before you edit them.\nFeedback helps: right-click anything and select "Report feedback on …".	Software alfa: haga copias de seguridad de sus mapas y proyectos antes de editarlos.\nSus comentarios ayudan: haga clic con el botón derecho en cualquier elemento y seleccione "Enviar comentarios sobre …".
 Coming later	Próximamente
-Campaign projects come in a later version	Los proyectos de campaña llegarán en una versión posterior
 Mod projects come in a later version	Los proyectos de mod llegarán en una versión posterior
 Remove from list	Quitar de la lista
 Open…	Abrir…
@@ -2354,11 +2352,6 @@ A &few doodads	&Pocos decorados
 No doodad fits the terrain there	Ningún decorado encaja en el terreno allí
 Decorate with doodads	Decorar con decorados
 After the terrain, put doodads where they fit the terrain	Después del terreno, poner decorados donde encajan
-&Campaign	&Campaña
-&New campaign…	&Nueva campaña…
-&Open campaign…	&Abrir campaña…
-&Show campaign	&Mostrar la campaña
-Add open map	Añadir el mapa abierto
 Add map…	Añadir un mapa…
 Move up	Subir
 Move down	Bajar
@@ -2366,132 +2359,16 @@ Copy its data into the open map	Copiar sus datos al mapa abierto
 Copy its terrain into the open map	Copiar su terreno al mapa abierto
 No maps yet: add the open map, or a map file	Aún no hay mapas: añade el mapa abierto o un archivo de mapa
 Select or make a folder for the campaign	Selecciona o crea una carpeta para la campaña
-Add scenario outcome…	Añadir resultado de escenario…
-Add scenario outcome	Añadir resultado de escenario
-Remove scenario outcome	Quitar resultado de escenario
-Scenario outcomes	Resultados de escenario
-Change output folder…	Cambiar la carpeta de salida…
-Select output folder	Selecciona la carpeta de salida
-Check campaign	Comprobar la campaña
-Checking the campaign…	Comprobando la campaña…
-Build campaign	Compilar la campaña
-{1}: {2}	{1}: {2}
 Not set	Sin fijar
-Could not change {1}. 	No se pudo cambiar {1}. 
-Built {1} maps	Se compilaron {1} mapas
-Built 1 map	Se compiló 1 mapa
-Copied the settings to 1 map	Se copiaron los ajustes a 1 mapa
-Found {1} problems	Se encontraron {1} problemas
-Found 1 problem	Se encontró 1 problema
 Settings	Ajustes
-Settings to copy	Para copiar
-Keep all maps of your campaign in one place. Player choices in one map can change later maps.	Todos los mapas de su campaña en un solo lugar. Las decisiones del jugador en un mapa pueden cambiar los mapas posteriores.
-Values set by triggers	Valores fijados por disparadores
-the values set by triggers	los valores fijados por los disparadores
-A later map reads the value	Un mapa posterior lee el valor
-Triggers in this map read the value	Los disparadores de este mapa leen el valor
-No trigger in this map sets the value	Ningún disparador de este mapa fija el valor
-Triggers in this map set the value	Los disparadores de este mapa fijan el valor
-Add the next map, or drag onto a map to link it	Añadir el mapa siguiente, o arrastrar a un mapa para enlazarlo
-The campaign needs a location and a name without \\ / : * ? " < > |	La campaña necesita una ubicación y un nombre sin \\ / : * ? " < > |
-Remove {1} from the campaign? This also removes its scenario outcomes.	¿Quitar {1} de la campaña? También se quitan sus resultados del escenario.
-Add map file	Añadir archivo de mapa
-The map is already in the campaign	El mapa ya está en la campaña
-Renamed the map to {1}	Se cambió el nombre del mapa a {1}
-Could not change the counter. Triggers in the maps use it. Remove those conditions and actions first.	No se pudo cambiar el contador. Los disparadores de los mapas lo usan. Quite primero esas condiciones y acciones.
-Give each value a name. Only the last rows can be empty.	Dé un nombre a cada valor. Solo las últimas filas pueden estar vacías.
-{1} has unsaved changes. Save the map, then try again.	{1} tiene cambios sin guardar. Guarde el mapa e inténtelo de nuevo.
-Copied the settings to {1} maps	Se copiaron los ajustes a {1} mapas
-Removed the link from {1}	Se quitó el enlace desde {1}
-Linked {1} to the next map	Se enlazó {1} con el mapa siguiente
-Linked {1}. A new trigger gives Victory when the opponents have no buildings.	Se enlazó {1}. Un disparador nuevo da la victoria cuando los rivales no tienen edificios.
-Moved {1} and updated the links	Se movió {1} y se actualizaron los enlaces
-{1} has branches. Remove them first.	{1} tiene ramas. Quítelas primero.
-{1} has branches. Drop the map on a branch.	{1} tiene ramas. Suelte el mapa en una rama.
-Drop here to remove the map from the campaign. The file is not deleted.	Suelte aquí para quitar el mapa de la campaña. El archivo no se elimina.
-Drag a map to move it. Drag its + onto another map to link them.	Arrastre un mapa para moverlo. Arrastre su + a otro mapa para enlazarlos.
-The campaign has no map "{1}"	La campaña no tiene ningún mapa "{1}"
-Unknown next map	Mapa siguiente desconocido
-Link to itself	Enlace a sí mismo
-Did not add {1}. A campaign has only maps (.scx, .scm).	No se añadió {1}. Una campaña solo tiene mapas (.scx, .scm).
-Found no problems	No se encontraron problemas
-No scenario outcomes	No hay resultados del escenario
-No maps. Drop map files here.	No hay mapas. Suelte aquí archivos de mapa.
-Maps that the build writes, one for each combination of values	Mapas que escribe la compilación, uno por cada combinación de valores
-Maps of the campaign and the links between them	Mapas de la campaña y sus enlaces
-Error: 	Error: 
-These settings replace the same settings in the selected maps. The maps are saved. Terrain needs maps of the same size.	Estos ajustes reemplazan los mismos ajustes en los mapas seleccionados. Los mapas se guardan. El terreno necesita mapas del mismo tamaño.
-The Victory triggers in {1} get the new next map. If there are none, a new trigger gives Victory when the opponents have no buildings.	Los disparadores de victoria de {1} reciben el nuevo mapa siguiente. Si no hay ninguno, un disparador nuevo da la victoria cuando los rivales no tienen edificios.
-{1} already has a next map. "Always" replaces it. A value adds a branch for that value only.	{1} ya tiene un mapa siguiente. "Siempre" lo reemplaza. Un valor añade una rama solo para ese valor.
-Triggers in {1} set the value, and later maps read it. Enter 2 to 8 values. The game stores the value as deaths of the counter unit: 1 for A, 2 for B.	Los disparadores de {1} fijan el valor y los mapas posteriores lo leen. Introduzca de 2 a 8 valores. El juego guarda el valor como muertes de la unidad del contador: 1 para A, 2 para B.
-Counter player	Jugador del contador
-Counter unit	Unidad del contador
-The campaign gets its own folder in the location. Put your maps in its "source" folder. Build campaign writes the finished maps to the output folder.	La campaña obtiene su propia carpeta en la ubicación. Ponga sus mapas en su carpeta "source". "Compilar campaña" escribe los mapas terminados en la carpeta de salida.
-Select campaign folder	Seleccionar carpeta de la campaña
-Remove from campaign	Quitar de la campaña
-Copy settings…	Copiar ajustes…
-Show output folder	Mostrar la carpeta de salida
-Build one copy…	Compilar una copia…
-Edit scenario outcome…	Editar resultado del escenario…
-Add map file…	Añadir archivo de mapa…
-Copy settings to {1}	Copiar ajustes a {1}
-Between {1} and {2}	Entre {1} y {2}
-Before {1}	Antes de {1}
-After {1}	Después de {1}
-Move map	Mover mapa
-Units, upgrades, technologies	Unidades, mejoras, tecnologías
-Switch names	Nombres de interruptores
-New map, {1}	Mapa nuevo, {1}
-Copy of {1}	Copia de {1}
-Map file…	Archivo de mapa…
-Copy settings	Copiar ajustes
-After a victory in {1}, the game goes to {2}.	Después de una victoria en {1}, el juego va a {2}.
-Add next map…	Añadir mapa siguiente…
 Copy to other maps…	Copiar a otros mapas…
-Move earlier	Mover antes
-Move later	Mover después
-Remove link	Quitar enlace
-Back to {1}	Vuelve a {1}
-No next map	Sin mapa siguiente
-Sets {1}	Fija {1}
-Checks ({1})	Comprobaciones ({1})
-Link	Enlace
-When	Cuándo
-No map selected	Ningún mapa seleccionado
 Select a map to see its commands. Drag the + of a map onto another map to go there.	Seleccione un mapa para ver sus comandos. Arrastre el + de un mapa a otro mapa para ir allí.
-Sets	Fija
-Reads	Lee
-Add next map	Añadir mapa siguiente
-Link maps	Enlazar mapas
-From map	Del mapa
-To map	Al mapa
-My campaign	Mi campaña
-Output folder	Carpeta de salida
-Value {1}	Valor {1}
 Edit…	Editar…
 Output folder…	Carpeta de salida…
 Show output	Mostrar salida
 Build one…	Compilar uno…
-{1} copies	{1} copias
-Edit scenario outcome	Editar resultado de escenario
-Rename map	Cambiar nombre del mapa
-Build one copy	Compilar una copia
-Built {1}	{1} compilado
-The scenario outcome {1} is {2}.	El resultado de escenario {1} es {2}.
-Set the scenario outcome {1} to {2}.	Fijar el resultado de escenario {1} en {2}.
-Go to {1} after this map.	Ir a {1} después de este mapa.
-Go to {1} with {2} after this map.	Ir a {1} con {2} después de este mapa.
-Next map	Mapa siguiente
-Scenario outcome	Resultado de escenario
-Set scenario outcome {1}	Fijar resultado de escenario {1}
-Scenario outcome {1}	Resultado de escenario {1}
-Building the campaign…	Compilando la campaña…
 Could not build the campaign. The open map has changes that are not saved. Save it, then build again.	No se pudo compilar la campaña. El mapa abierto tiene cambios sin guardar. Guárdalo y vuelve a compilar.
 Target	Destino
-Classic: 1.16.1 and Remastered	Clásico: 1.16.1 y Remastered
-Checks	Comprobaciones
-Not checked yet	Aún no comprobada
-Warning: 	Advertencia: 
 Import project	Importar un proyecto
 Imported:	Importado:
 Not imported (do these again in StarDraft):	No importado (hágalo de nuevo en StarDraft):
@@ -5048,8 +4925,6 @@ The music of the preview. The game plays the briefing music of the player's race
 Cantina	Cantina
 Campaign	Campaña
 Source maps in "	Mapas de origen en "
-New campaign	Nueva campaña
-Open campaign	Abrir campaña
 Pasted, but with no unit properties: the map has 64 sets, and all are in use	Pegado, pero sin propiedades de unidad: el mapa tiene 64 conjuntos y todos están en uso
 Line of the comment	Línea del comentario
 Not changed: the map has 64 sets of unit properties, and all are in use	Sin cambios: el mapa tiene 64 conjuntos de propiedades de unidad y todos están en uso
@@ -6892,7 +6767,6 @@ then continue	luego continuar
 If (	Si (
 The map stores a unit with this portrait: 	El mapa guarda una unidad con este retrato: 
 Music: 	Música: 
-Could not build the campaign. 	No se pudo compilar la campaña. 
  (game)	 (juego)
 a location	una ubicación
 players (* all)	jugadores (* todos)
@@ -10175,9 +10049,6 @@ the size must be 16 to 1024 tiles	el tamaño debe ser de 16 a 1024 tiles
 unknown tileset	tileset desconocido
 the fill terrain is not one of the tileset's	el terreno de relleno no es del tileset
 the terrain does not fit the new tileset	el terreno no encaja con el nuevo tileset
-the map has no unit, upgrade or technology settings	el mapa no tiene ajustes de unidades, mejoras ni tecnologías
-the game's unit values did not load	los valores de unidades del juego no se han cargado
-the maps have different sizes	los mapas tienen tamaños distintos
 There are no maps of this tileset in the Maps folder of the StarCraft folder	No hay mapas de este tileset en la carpeta Maps de StarCraft
 None of the chosen maps has this tileset	Ninguno de los mapas elegidos tiene este tileset
 Add a map to remix	Añada un mapa para remezclar
@@ -10209,43 +10080,6 @@ Could not rename <1>. <t2>	No se ha podido cambiar el nombre de <1>. <2>
 Could not read <1>: the file is not found	No se ha podido leer <1>: el archivo no se encuentra
 Could not read <1>	No se ha podido leer <1>
 Could not use <1>: <t2>	No se ha podido usar <1>: <2>
-The file does not exist	El archivo no existe
-The output folder holds <1>. Select another output folder	La carpeta de salida contiene <1>. Seleccione otra carpeta de salida
-Two maps have the name "<1>". Give each map its own name	Dos mapas tienen el nombre "<1>". Póngale a cada mapa su propio nombre
-Two files of the build are named "<1>". Give each map its own name	Dos archivos de la compilación se llaman "<1>". Póngale a cada mapa su propio nombre
-The map of the scenario outcome "<1>" is not in the campaign	El mapa del resultado "<1>" no está en la campaña
-<1> needs <2> copies. A map has at most <3>. Read fewer scenario outcomes in this map or the maps after it	<1> necesita <2> copias. Un mapa tiene como máximo <3>. Lea menos resultados en este mapa o en los siguientes
-The campaign has no maps	La campaña no tiene mapas
-The counter of the scenario outcome "<1>" is not a unit type and player of the game (unit <2>, Player <3>). Select a unit of 0 to <4> and a player of 1 to 12	El contador del resultado "<1>" no es un tipo de unidad y un jugador del juego (unidad <2>, jugador <3>). Seleccione una unidad de 0 a <4> y un jugador de 1 a 12
-The scenario outcome "<1>" has <2> value. A scenario outcome has 2 to <3>	El resultado "<1>" tiene <2> valor. Un resultado tiene de 2 a <3>
-The scenario outcome "<1>" has <2> values. A scenario outcome has 2 to <3>	El resultado "<1>" tiene <2> valores. Un resultado tiene de 2 a <3>
-The scenario outcomes "<1>" and "<2>" use the same counter. Give each its own counter	Los resultados "<1>" y "<2>" usan el mismo contador. Asigne un contador propio a cada uno
-1 problem stops the build	1 problema detiene la compilación
-<1> problems stop the build	<1> problemas detienen la compilación
-The map is not in the campaign	El mapa no está en la campaña
-Select a value of "<1>"	Seleccione un valor de "<1>"
-"<1>" has a character that a file name cannot have	"<1>" tiene un carácter que un nombre de archivo no puede tener
-The campaign already has a map "<1>"	La campaña ya tiene un mapa "<1>"
-The folder already has a file "<1>"	La carpeta ya tiene un archivo "<1>"
-The campaign does not have this scenario outcome	La campaña no tiene este resultado
-A scenario outcome needs a name	Un resultado necesita un nombre
-The campaign already has a scenario outcome "<1>"	La campaña ya tiene un resultado "<1>"
-A scenario outcome has 2 to <1> values	Un resultado tiene de 2 a <1> valores
-<1> is not a campaign	<1> no es una campaña
-All default counter units are in use	Todas las unidades de contador predeterminadas están en uso
-The counter is a unit of 0 to 227 and a player of 1 to 12	El contador es una unidad de 0 a 227 y un jugador de 1 a 12
-The scenario outcome "<1>" already uses this counter	El resultado "<1>" ya usa este contador
-The settings of a protected map cannot be copied	Los ajustes de un mapa protegido no se pueden copiar
-A new map cannot use the settings of a protected map	Un mapa nuevo no puede usar los ajustes de un mapa protegido
-The map has too many strings	El mapa tiene demasiados textos
-The scenario outcome "<1>" does not have this value	El resultado "<1>" no tiene este valor
-The scenario outcome "<1>" is set after this map	El resultado "<1>" se define después de este mapa
-The next map name "<1>" has <2> bytes. The game reads at most <3>	El nombre del mapa siguiente "<1>" tiene <2> bytes. El juego lee como máximo <3>
-The next map name "<1>" is too long. The game reads at most <2> bytes	El nombre del mapa siguiente "<1>" es demasiado largo. El juego lee como máximo <2> bytes
-A trigger that ends the map is full. A trigger has at most 16 conditions and 64 actions	Un disparador que termina el mapa está lleno. Un disparador tiene como máximo 16 condiciones y 64 acciones
-No trigger that ends the map has this value of "<1>"	Ningún disparador que termina el mapa tiene este valor de "<1>"
-The map cannot move there	El mapa no se puede mover ahí
-The map has more than one next map	El mapa tiene más de un mapa siguiente
 there is no campaign "<1>"	no hay ninguna campaña "<1>"
 There is no such campaign	No existe esa campaña
 The mod has no mission list	El mod no tiene lista de misiones

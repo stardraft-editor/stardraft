@@ -282,9 +282,6 @@ add_library(stardraft
     src/editor_settings.cpp
     src/editor_triggers.cpp
     src/new_map.cpp
-    src/campaign.cpp
-    src/campaign_build.cpp
-    src/campaign_maps.cpp
     src/project_import.cpp
     src/nrbf.cpp
     src/import_ee2_triggers.cpp
@@ -436,8 +433,6 @@ target_include_directories(dock_layout_test PRIVATE apps/editor/core)
 add_executable(map_history_test tools/tests/map_history_test.cpp)  # the map's history: random edits, back and forward, saved and opened
 target_link_libraries(map_history_test PRIVATE stardraft zstd_static_lib)
 
-add_executable(campaign_test tools/tests/campaign_test.cpp)  # campaign outcomes: the copies of the maps, their first trigger, the next map rows
-target_link_libraries(campaign_test PRIVATE stardraft)
 
 add_executable(tools_test tools/tests/tools_test.cpp)
 target_link_libraries(tools_test PRIVATE stardraft)

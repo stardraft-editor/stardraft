@@ -1,7 +1,7 @@
 // The form of a new unit in a mod: the Overview, a unit's menu and File > Mod open it (docs/spec/game-mods.md SCR-382 and SCR-383). The unit: data_unit_new.inc.
 
 struct ModUnitForm {
-    CampaignFormView view;
+    RowsFormView view;
     stardraft::kit::Dropdown *base, *maker;
     stardraft::kit::TextField *name, *graphics;
     std::vector<int> units, sets;  // of the items of the lists (sets: -1 is None)
@@ -50,7 +50,7 @@ void newModUnit() {
     if (!d.mod || !datTable(datTabOf("units"))) return;
     const int open = d.datTab == datTabOf("units") ? d.entry : 0;
     ModUnitForm form(datReserved("units", open) ? 0 : open);
-    while (shellRunCampaignForm(form.view, tr(L"New unit"), tr(L"Create"), nullptr)) {
+    while (shellRunRowsForm(form.view, tr(L"New unit"), tr(L"Create"), nullptr)) {
         const fs::path art = form.graphics->text();
         std::error_code ec;
         std::wstring why;

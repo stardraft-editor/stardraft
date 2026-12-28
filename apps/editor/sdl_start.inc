@@ -40,7 +40,6 @@ bool shellGameDataOk() { return gDataOk; }
 void initStartPage() {
     gStartView.mapsReady = [] { return gDataOk; };
     gStartView.onCard = [](int kind) {
-        if (kind == 2) return command(ID_CAMPAIGN_NEW);  // the Campaign card: a new campaign (core/views_campaign.inc)
         if (kind == kModCard) return command(ID_GAMEMOD_NEW);  // the Mod card: a new mod's folder (sdl_project.inc)
         openNewPageSdl(kind);
     };

@@ -696,11 +696,6 @@ public:
     // pick from `ids`).
     int sprayDoodadsAt(const std::vector<uint16_t>& ids, const std::vector<std::pair<int, int>>& points, uint32_t seed, bool checkTerrain = true,
                        const std::vector<uint16_t>* idOfPoint = nullptr);
-    // A campaign's maps (roadmap R25): the data of map `from` into this one (the unit, upgrade and technology settings,
-    // with the players' upgrades and technologies; the custom unit names stay this map's), or its terrain (the size, the
-    // tileset, the tiles and the doodads; the maps must have the same size). One undo step each; false with `error`.
-    bool copyMapData(const Chk& from, std::string& error);
-    bool copyTerrain(const Chk& from, std::string& error);
     // Decorate the terrain (roadmap R37): doodads (a random pick from `ids`) over `area` (px), one in each square of
     // `spacingTiles` tiles where one fits its tiles and its terrain (doodadScatterFits) and overlaps no doodad. One undo
     // step; returns how many.

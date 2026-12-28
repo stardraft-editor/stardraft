@@ -236,10 +236,10 @@ these tabs. The tab holds a small blank map until it becomes a document.
 - **New page** (File > New, Ctrl+N; New project, Ctrl+Shift+N; the tab strip's +). Two screens in one page, not a
   wizard. File > New and the + show the cards first; New project and the start page's buttons go to the settings of
   their kind.
-  - *The cards*: the title "New project" and the four kinds side by side as large cards, in the middle of the page
+  - *The cards*: the title "New project" and the three kinds side by side as large cards, in the middle of the page
     (across, and up and down above the footer). All are projects, one for each audience (docs/spec/STRATEGY.md,
     "Users"): **Classic project** (a map without EUDs), **EUD project** (data, block triggers, euddraft) and
-    **Campaign project** (all the maps of a campaign; File > Campaign > New campaign's form) and **Mod project** (File >
+    **Mod project** (File >
     Mod > New mod: a kind of the New page). A kind that a public build does not have is gray there (kReadOnly and kFaint, with a
     "Coming later" mark at the top right; it cannot be selected). Cards are
     `ui::box` (kCtl, kBorder; under the mouse kCtlHot and kBorderHot; the keyboard's card has a kAccent line). Each card

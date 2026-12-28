@@ -1,5 +1,5 @@
 // The saved values of a mod's campaign (stardraft/campaign_values.h; docs/spec/game-mods.md SCR-320) in the triggers of one of its missions: the
-// rows "Set <value> to 5" and "<value> is at least 5" of the Classic triggers page, as the outcome rows of views_campaign.inc. The Campaign page has
+// rows "Set <value> to 5" and "<value> is at least 5" of the Classic triggers page. The Campaign page has
 // the list of the values (views_mod_values.inc).
 
 #include "stardraft/campaign_values.h"
@@ -165,11 +165,10 @@ std::wstring savedMapProblem() {
 
 // --- The rows -----------------------------------------------------------------------------------------------------------
 // The chips: the value, what is done or compared, the number, and on or off.
-constexpr int kSavedChip = kCampaignChip + 10;
 
 // A translated sentence with its chips: {1} is kSavedChip, and so on.
-std::vector<CampaignPart> savedSentence(const std::wstring& text, const std::vector<std::wstring>& chips) {
-    std::vector<CampaignPart> out;
+std::vector<SavedPart> savedSentence(const std::wstring& text, const std::vector<std::wstring>& chips) {
+    std::vector<SavedPart> out;
     size_t from = 0;
     for (size_t at; (at = text.find(L'{', from)) != std::wstring::npos && at + 2 < text.size(); from = at + 3) {
         const size_t k = size_t(text[at + 1] - L'1');
@@ -184,7 +183,7 @@ std::wstring savedCompareText(uint8_t comparison) { return comparison == 0 ? tr(
 int savedOn(const ClassicCondition& c) { return c.comparison != 1 && c.amount == 1 ? 1 : c.comparison != 0 && c.amount == 0 ? 0 : -1; }
 int savedOn(const ClassicAction& a) { return a.modifier == 7 && a.number <= 1 ? int(a.number) : -1; }
 
-std::vector<CampaignPart> savedRowParts(const ClassicCondition& c) {
+std::vector<SavedPart> savedRowParts(const ClassicCondition& c) {
     const auto* v = mapSavedValues();
     const int k = v ? stardraft::savedValueOf(*v, c) : -1;
     if (k < 0) return {};
@@ -192,7 +191,7 @@ std::vector<CampaignPart> savedRowParts(const ClassicCondition& c) {
     if (const int on = savedOn(c); s.onOff && on >= 0) return savedSentence(tr(L"{1} is {4}."), {widen(s.name), L"", L"", on ? tr(L"on") : tr(L"off")});
     return savedSentence(tr(L"{1} is {2} {3}."), {widen(s.name), savedCompareText(c.comparison), std::to_wstring(c.amount)});
 }
-std::vector<CampaignPart> savedRowParts(const ClassicAction& a) {
+std::vector<SavedPart> savedRowParts(const ClassicAction& a) {
     const auto* v = mapSavedValues();
     const int k = v ? stardraft::savedValueOf(*v, a) : -1;
     if (k < 0) return {};

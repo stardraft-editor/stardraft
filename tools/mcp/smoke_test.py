@@ -135,7 +135,6 @@ async def run(executable: Path, install: Path | None, released_cli: bool):
                     ("map_save", {"map": m, "to": "x.scx:stream"}),
                     ("map_render", {"map": m, "out": "../escape.png"}),
                     ("map_apply", {"map": m, "ops": [{"op": "copy_players", "from": outside}]}),
-                    ("campaign_new", {"folder": "..", "name": "Escape"}),
                     ("project_import_scan", {"file": outside}),
                     ("map_download", {"url": "https://127.0.0.1/map.scx", "map": "local.scx"}),
                     ("map_download", {"url": "http://example.com/map.scx", "map": "plain.scx"}),
@@ -220,19 +219,7 @@ async def run(executable: Path, install: Path | None, released_cli: bool):
                            {"op": "set_section", "section": "main", "lines": ["output: ../../../x.scx"]}):
                     await call("project_apply", expect_error=True, project=project, ops=[op])
                 await data("project_apply", project=project, ops=[{"op": "add_script", "path": "inside.eps"}])
-                await data("campaign_new", folder="camp2", name="Rel", source="src", output="out")
-                assert (workspace / "camp2" / "src").is_dir() and not (workspace / "src").exists()
-                await data("campaign_apply", campaign="camp2", ops=[{"op": "set_output", "folder": "build"}])
-                assert (await data("campaign_get", campaign="camp2"))["output"].replace("\\", "/").endswith("camp2/build")
-                await call("campaign_apply", expect_error=True, campaign="camp2", ops=[{"op": "set_output", "folder": "../../x"}])
-                refused = await call("campaign_apply", expect_error=True, campaign="camp2",
-                                     ops=[{"op": "add_decision", "name": "D", "map": "//127.0.0.1/share/x.scx", "outcomes": ["A", "B"]}])
-                assert "Network" in refused.structuredContent["error"]
                 await call("project_new", expect_error=True, folder="projects", name="..", map=m)
-                await data("campaign_new", folder="campaign", name="Smoke")
-                campaign = await data("campaign_apply", campaign="campaign", ops=[{"op": "add_map", "file": m}])
-                assert len(campaign["maps"]) == 1
-                await data("campaign_build", campaign="campaign", check=True)
                 (workspace / "link").rmdir() if os.name == "nt" else (workspace / "link").unlink()
     print(f"StarDraft MCP smoke test passed ({len(tools)} tools discovered)")
 

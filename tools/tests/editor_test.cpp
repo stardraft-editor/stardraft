@@ -18,7 +18,6 @@
 #include <utility>
 
 #include <fstream>
-#include "stardraft/campaign.h"
 #include "stardraft/dat_edit.h"
 #include "stardraft/dat_extras.h"
 #include "stardraft/terrain_gen.h"
@@ -753,52 +752,6 @@ static void iscriptPlayerTest(Editor& ed) {
         for (int t = 0; t < 80 && sim.warpState() == 2; ++t) sim.tick();
         CHECK(sim.warpState() == 3, "warp-in: the flash ends (63) and gives the order its signal");
     }
-}
-
-// A campaign (roadmap R25): its file keeps the maps in order; a map's data and terrain go into another map.
-static void campaignTest(const GameData& data, const char* map, const fs::path& scratch) {
-    std::string err;
-    const fs::path dir = scratch / "editor_test_campaign";
-    std::error_code ec;
-    fs::remove(dir / Campaign::kFileName, ec);
-    Campaign c;
-    CHECK(c.create(dir, "Test campaign", err), "campaign: a new campaign");
-    CHECK(c.add(dir / "Mission 1.scx") && c.add(scratch / "elsewhere.scx") && !c.add(dir / "Mission 1.scx"), "campaign: maps go in once each");
-    CHECK(c.save(err), "campaign: saved");
-    Campaign back;
-    CHECK(back.load(dir, err) && back.name == "Test campaign" && back.maps.size() == 2 && back.maps[0] == fs::path("Mission 1.scx") &&
-              back.mapFile(1) == scratch / "elsewhere.scx",
-          "campaign: read again, the maps in their order (a map in the folder by its name, another by its whole path)");
-
-    Editor a(data), b(data);
-    if (!a.open(map, err) || !b.newMap(a.width(), a.height(), 0, 1, err) || !a.settingDefaults() || !b.settingDefaults()) {
-        CHECK(false, "campaign: two maps of the same size");
-        return;
-    }
-    UnitSettings s = a.unitSettings();
-    s.units[0].useDefault = false, s.units[0].hitPoints = 99 * 256;
-    a.setUnitSettings(s);
-    UnitSettings named = b.unitSettings();  // (b names the Firebat; a leaves it at the game's values)
-    named.units[32].useDefault = false, named.units[32].nameString = 1;
-    b.setUnitSettings(named);
-    CHECK(b.copyMapData(a.chk(), err) && !b.unitSettings().units[0].useDefault && b.unitSettings().units[0].hitPoints == 99 * 256,
-          "campaign: Copy data: the unit settings of one map in the other");
-    CHECK(!b.unitSettings().units[32].useDefault && b.unitSettings().units[32].nameString == 1 &&
-              b.unitSettings().units[32].hitPoints == b.settingDefaults()->units.units[32].hitPoints,
-          "campaign: Copy data: a custom name stays, with the game's values for a unit the other map leaves at them");
-    b.undo(1);
-    CHECK(b.unitSettings().units[0].useDefault, "campaign: Copy data is one undo step");
-    auto overlays = [](const Editor& e) {
-        int n = 0;
-        for (const MapSprite& s : e.sprites())
-            for (const Doodad& d : e.doodads()) n += (s.flags & SpriteFlag::DrawAsSprite) && d.x == s.x && d.y == s.y;
-        return n;
-    };
-    CHECK(b.copyTerrain(a.chk(), err) && b.terrain().tiles == a.terrain().tiles && b.doodads().size() == a.doodads().size() &&
-              overlays(b) == overlays(a),
-          "campaign: Copy terrain: the tiles, the doodads and their sprites");
-    Editor small(data);
-    CHECK(small.newMap(64, 64, 0, 1, err) && !small.copyTerrain(a.chk(), err), "campaign: Copy terrain needs maps of one size");
 }
 
 static void classicSettings(const GameData& data, const char* map, const fs::path& scratch) {
@@ -4185,7 +4138,6 @@ int main(int argc, char** argv) {
     brushOverPlacedTiles(data, argv[2]);
     rampsStay(data, argv[1]);
     classicSettings(data, argv[2], fs::path(argv[3]));
-    campaignTest(data, argv[2], fs::path(argv[3]));
     mapRevealerTest(data);
     unitOrderTest(data);
     linkTest(data);

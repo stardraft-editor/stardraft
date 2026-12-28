@@ -1252,7 +1252,6 @@ Make maps with your own units, weapons and game rules. Change the game's data, a
 Custom MPQs and data files, for 1.16.1 and Remastered.	Собственные MPQ и файлы данных для 1.16.1 и Remastered.
 Classic project	Классический проект
 EUD project	Проект EUD
-Campaign project	Проект кампании
 Mod project	Проект мода
 Make mods with your own graphics and game files. Use your own MPQs and data files, for StarCraft 1.16.1 and Remastered.	Создавайте моды с собственной графикой и игровыми файлами. Используйте собственные MPQ и файлы данных для StarCraft 1.16.1 и Remastered.
 Land scale	Масштаб суши
@@ -1309,7 +1308,6 @@ Removed 	Удалено
  from the list	 из списка
 Alpha software: back up your maps and projects before you edit them.\nFeedback helps: right-click anything and select "Report feedback on …".	Альфа-версия: перед редактированием сделайте резервные копии карт и проектов.\nВаши отзывы помогают: щёлкните правой кнопкой мыши по любому элементу и выберите "Отправить отзыв о …".
 Coming later	Будет позже
-Campaign projects come in a later version	Проекты кампаний появятся в следующей версии
 Mod projects come in a later version	Проекты модов появятся в следующей версии
 Remove from list	Удалить из списка
 Open…	Открыть…
@@ -2354,11 +2352,6 @@ A &few doodads	&Мало декораций
 No doodad fits the terrain there	Ни одна декорация не подходит к местности там
 Decorate with doodads	Украсить декорациями
 After the terrain, put doodads where they fit the terrain	После местности поставить декорации там, где они подходят
-&Campaign	&Кампания
-&New campaign…	&Новая кампания…
-&Open campaign…	&Открыть кампанию…
-&Show campaign	&Показать кампанию
-Add open map	Добавить открытую карту
 Add map…	Добавить карту…
 Move up	Вверх
 Move down	Вниз
@@ -2366,132 +2359,16 @@ Copy its data into the open map	Скопировать её данные в от
 Copy its terrain into the open map	Скопировать её местность в открытую карту
 No maps yet: add the open map, or a map file	Карт пока нет: добавьте открытую карту или файл карты
 Select or make a folder for the campaign	Выберите или создайте папку для кампании
-Add scenario outcome…	Добавить исход сценария…
-Add scenario outcome	Добавить исход сценария
-Remove scenario outcome	Удалить исход сценария
-Scenario outcomes	Исходы сценария
-Change output folder…	Изменить папку вывода…
-Select output folder	Выберите папку вывода
-Check campaign	Проверить кампанию
-Checking the campaign…	Проверка кампании…
-Build campaign	Собрать кампанию
-{1}: {2}	{1}: {2}
 Not set	Не задано
-Could not change {1}. 	Не удалось изменить {1}. 
-Built {1} maps	Собрано карт: {1}
-Built 1 map	Собрана 1 карта
-Copied the settings to 1 map	Настройки скопированы в 1 карту
-Found {1} problems	Найдено проблем: {1}
-Found 1 problem	Найдена 1 проблема
 Settings	Настройки
-Settings to copy	Копировать
-Keep all maps of your campaign in one place. Player choices in one map can change later maps.	Все карты кампании в одном месте. Выбор игрока на одной карте может изменить следующие карты.
-Values set by triggers	Значения, заданные триггерами
-the values set by triggers	значениями, заданными триггерами
-A later map reads the value	Значение читает одна из следующих карт
-Triggers in this map read the value	Триггеры этой карты читают значение
-No trigger in this map sets the value	Ни один триггер этой карты не задаёт значение
-Triggers in this map set the value	Триггеры этой карты задают значение
-Add the next map, or drag onto a map to link it	Добавить следующую карту или перетащить на карту, чтобы связать
-The campaign needs a location and a name without \\ / : * ? " < > |	Кампании нужны расположение и имя без знаков \\ / : * ? " < > |
-Remove {1} from the campaign? This also removes its scenario outcomes.	Убрать {1} из кампании? Исходы сценария этой карты тоже будут удалены.
-Add map file	Добавить файл карты
-The map is already in the campaign	Карта уже в кампании
-Renamed the map to {1}	Карта переименована в {1}
-Could not change the counter. Triggers in the maps use it. Remove those conditions and actions first.	Не удалось изменить счётчик. Его используют триггеры карт. Сначала удалите эти условия и действия.
-Give each value a name. Only the last rows can be empty.	Дайте каждому значению имя. Пустыми могут быть только последние строки.
-{1} has unsaved changes. Save the map, then try again.	В карте {1} есть несохранённые изменения. Сохраните карту и повторите.
-Copied the settings to {1} maps	Настройки скопированы, карт: {1}
-Removed the link from {1}	Связь от карты {1} удалена
-Linked {1} to the next map	{1}: связь со следующей картой создана
-Linked {1}. A new trigger gives Victory when the opponents have no buildings.	{1}: карта связана. Новый триггер даёт победу, когда у противников нет зданий.
-Moved {1} and updated the links	{1}: карта перемещена, связи обновлены
-{1} has branches. Remove them first.	У карты {1} есть ветви. Сначала удалите их.
-{1} has branches. Drop the map on a branch.	У карты {1} есть ветви. Перетащите карту на ветвь.
-Drop here to remove the map from the campaign. The file is not deleted.	Перетащите сюда, чтобы убрать карту из кампании. Файл не удаляется.
-Drag a map to move it. Drag its + onto another map to link them.	Перетащите карту, чтобы переместить её. Перетащите её + на другую карту, чтобы связать их.
-The campaign has no map "{1}"	В кампании нет карты "{1}"
-Unknown next map	Неизвестная следующая карта
-Link to itself	Связь с собой
-Did not add {1}. A campaign has only maps (.scx, .scm).	{1} не добавлен. В кампании могут быть только карты (.scx, .scm).
-Found no problems	Проблем не найдено
-No scenario outcomes	Нет исходов сценария
-No maps. Drop map files here.	Карт нет. Перетащите сюда файлы карт.
-Maps that the build writes, one for each combination of values	Карты, которые пишет сборка, по одной на каждое сочетание значений
-Maps of the campaign and the links between them	Карты кампании и связи между ними
-Error: 	Ошибка: 
-These settings replace the same settings in the selected maps. The maps are saved. Terrain needs maps of the same size.	Эти настройки заменяют такие же настройки выбранных карт. Карты сохраняются. Для ландшафта нужны карты одного размера.
-The Victory triggers in {1} get the new next map. If there are none, a new trigger gives Victory when the opponents have no buildings.	Триггеры победы карты {1} получают новую следующую карту. Если их нет, новый триггер даёт победу, когда у противников нет зданий.
-{1} already has a next map. "Always" replaces it. A value adds a branch for that value only.	У карты {1} уже есть следующая карта. "Всегда" заменяет её. Значение добавляет ветвь только для этого значения.
-Triggers in {1} set the value, and later maps read it. Enter 2 to 8 values. The game stores the value as deaths of the counter unit: 1 for A, 2 for B.	Триггеры карты {1} задают значение, а следующие карты читают его. Введите от 2 до 8 значений. Игра хранит значение как число смертей юнита счётчика: 1 для A, 2 для B.
-Counter player	Игрок счётчика
-Counter unit	Юнит счётчика
-The campaign gets its own folder in the location. Put your maps in its "source" folder. Build campaign writes the finished maps to the output folder.	Кампания получает собственную папку в этом расположении. Поместите карты в её папку "source". Сборка кампании записывает готовые карты в папку вывода.
-Select campaign folder	Выбор папки кампании
-Remove from campaign	Убрать из кампании
-Copy settings…	Копировать настройки…
-Show output folder	Показать папку вывода
-Build one copy…	Собрать одну копию…
-Edit scenario outcome…	Изменить исход сценария…
-Add map file…	Добавить файл карты…
-Copy settings to {1}	Копировать настройки в {1}
-Between {1} and {2}	Между {1} и {2}
-Before {1}	Перед {1}
-After {1}	После {1}
-Move map	Переместить карту
-Units, upgrades, technologies	Юниты, улучшения, технологии
-Switch names	Имена переключателей
-New map, {1}	Новая карта, {1}
-Copy of {1}	Копия карты {1}
-Map file…	Файл карты…
-Copy settings	Копировать настройки
-After a victory in {1}, the game goes to {2}.	После победы на карте {1} игра переходит к карте {2}.
-Add next map…	Добавить следующую карту…
 Copy to other maps…	Копировать в другие карты…
-Move earlier	Раньше
-Move later	Позже
-Remove link	Удалить связь
-Back to {1}	Назад к {1}
-No next map	Нет следующей карты
-Sets {1}	Задаёт {1}
-Checks ({1})	Проверки ({1})
-Link	Связь
-When	Когда
-No map selected	Карта не выбрана
 Select a map to see its commands. Drag the + of a map onto another map to go there.	Выберите карту, чтобы увидеть её команды. Перетащите + карты на другую карту, чтобы перейти к ней.
-Sets	Задаёт
-Reads	Читает
-Add next map	Добавить следующую карту
-Link maps	Связать карты
-From map	С карты
-To map	На карту
-My campaign	Моя кампания
-Output folder	Папка вывода
-Value {1}	Значение {1}
 Edit…	Изменить…
 Output folder…	Папка вывода…
 Show output	Показать вывод
 Build one…	Собрать одну…
-{1} copies	Копий: {1}
-Edit scenario outcome	Изменить исход сценария
-Rename map	Переименовать карту
-Build one copy	Собрать одну копию
-Built {1}	Собрано: {1}
-The scenario outcome {1} is {2}.	Исход сценария {1}: {2}.
-Set the scenario outcome {1} to {2}.	Задать исход сценария {1}: {2}.
-Go to {1} after this map.	После этой карты перейти к {1}.
-Go to {1} with {2} after this map.	После этой карты перейти к {1}, исход: {2}.
-Next map	Следующая карта
-Scenario outcome	Исход сценария
-Set scenario outcome {1}	Задать исход сценария {1}
-Scenario outcome {1}	Исход сценария {1}
-Building the campaign…	Сборка кампании…
 Could not build the campaign. The open map has changes that are not saved. Save it, then build again.	Не удалось собрать кампанию. В открытой карте есть несохранённые изменения. Сохраните её и соберите снова.
 Target	Цель
-Classic: 1.16.1 and Remastered	Классика: 1.16.1 и Remastered
-Checks	Проверки
-Not checked yet	Ещё не проверено
-Warning: 	Предупреждение: 
 Import project	Импортировать проект
 Imported:	Импортировано:
 Not imported (do these again in StarDraft):	Не импортировано (сделайте это снова в StarDraft):
@@ -5048,8 +4925,6 @@ The music of the preview. The game plays the briefing music of the player's race
 Cantina	Cantina
 Campaign	Кампания
 Source maps in "	Исходные карты в "
-New campaign	Новая кампания
-Open campaign	Открыть кампанию
 Pasted, but with no unit properties: the map has 64 sets, and all are in use	Вставлено, но без свойств юнитов: в карте 64 набора, и все заняты
 Line of the comment	Строка комментария
 Not changed: the map has 64 sets of unit properties, and all are in use	Не изменено: в карте 64 набора свойств юнитов, и все заняты
@@ -6892,7 +6767,6 @@ then continue	затем продолжить
 If (	Если (
 The map stores a unit with this portrait: 	Карта хранит юнита с этим портретом: 
 Music: 	Музыка: 
-Could not build the campaign. 	Не удалось собрать кампанию. 
  (game)	 (игра)
 a location	локация
 players (* all)	игроки (* все)
@@ -10175,9 +10049,6 @@ the size must be 16 to 1024 tiles	размер должен быть от 16 д�
 unknown tileset	неизвестный тайлсет
 the fill terrain is not one of the tileset's	ландшафт для заливки не из этого тайлсета
 the terrain does not fit the new tileset	ландшафт не подходит новому тайлсету
-the map has no unit, upgrade or technology settings	на карте нет настроек юнитов, улучшений и технологий
-the game's unit values did not load	значения юнитов игры не загрузились
-the maps have different sizes	у карт разные размеры
 There are no maps of this tileset in the Maps folder of the StarCraft folder	В папке Maps игры StarCraft нет карт с этим тайлсетом
 None of the chosen maps has this tileset	Ни у одной из выбранных карт нет этого тайлсета
 Add a map to remix	Добавьте карту для ремикса
@@ -10209,43 +10080,6 @@ Could not rename <1>. <t2>	Не удалось переименовать <1>. <
 Could not read <1>: the file is not found	Не удалось прочитать <1>: файл не найден
 Could not read <1>	Не удалось прочитать <1>
 Could not use <1>: <t2>	Не удалось использовать <1>: <2>
-The file does not exist	Файл не существует
-The output folder holds <1>. Select another output folder	В папке вывода находится <1>. Выберите другую папку вывода
-Two maps have the name "<1>". Give each map its own name	У двух карт имя «<1>». Дайте каждой карте своё имя
-Two files of the build are named "<1>". Give each map its own name	Два файла сборки называются «<1>». Дайте каждой карте своё имя
-The map of the scenario outcome "<1>" is not in the campaign	Карты исхода «<1>» нет в кампании
-<1> needs <2> copies. A map has at most <3>. Read fewer scenario outcomes in this map or the maps after it	Для <1> нужно копий: <2>. У карты их не больше <3>. Читайте меньше исходов на этой карте или на следующих
-The campaign has no maps	В кампании нет карт
-The counter of the scenario outcome "<1>" is not a unit type and player of the game (unit <2>, Player <3>). Select a unit of 0 to <4> and a player of 1 to 12	Счётчик исхода «<1>» — не тип юнита и игрок игры (юнит <2>, игрок <3>). Выберите юнит от 0 до <4> и игрока от 1 до 12
-The scenario outcome "<1>" has <2> value. A scenario outcome has 2 to <3>	У исхода «<1>» значений: <2>. У исхода их от 2 до <3>
-The scenario outcome "<1>" has <2> values. A scenario outcome has 2 to <3>	У исхода «<1>» значений: <2>. У исхода их от 2 до <3>
-The scenario outcomes "<1>" and "<2>" use the same counter. Give each its own counter	Исходы «<1>» и «<2>» используют один счётчик. Дайте каждому свой счётчик
-1 problem stops the build	1 проблема останавливает сборку
-<1> problems stop the build	Сборку останавливают проблемы: <1>
-The map is not in the campaign	Карты нет в кампании
-Select a value of "<1>"	Выберите значение «<1>»
-"<1>" has a character that a file name cannot have	В «<1>» есть знак, недопустимый в имени файла
-The campaign already has a map "<1>"	В кампании уже есть карта «<1>»
-The folder already has a file "<1>"	В папке уже есть файл «<1>»
-The campaign does not have this scenario outcome	В кампании нет этого исхода
-A scenario outcome needs a name	Исходу нужно имя
-The campaign already has a scenario outcome "<1>"	В кампании уже есть исход «<1>»
-A scenario outcome has 2 to <1> values	У исхода от 2 до <1> значений
-<1> is not a campaign	<1> не кампания
-All default counter units are in use	Все юниты-счётчики по умолчанию заняты
-The counter is a unit of 0 to 227 and a player of 1 to 12	Счётчик — это юнит от 0 до 227 и игрок от 1 до 12
-The scenario outcome "<1>" already uses this counter	Исход «<1>» уже использует этот счётчик
-The settings of a protected map cannot be copied	Настройки защищённой карты нельзя скопировать
-A new map cannot use the settings of a protected map	Новая карта не может использовать настройки защищённой карты
-The map has too many strings	На карте слишком много строк
-The scenario outcome "<1>" does not have this value	У исхода «<1>» нет этого значения
-The scenario outcome "<1>" is set after this map	Исход «<1>» задаётся после этой карты
-The next map name "<1>" has <2> bytes. The game reads at most <3>	Имя следующей карты «<1>» занимает <2> байт. Игра читает не больше <3>
-The next map name "<1>" is too long. The game reads at most <2> bytes	Имя следующей карты «<1>» слишком длинное. Игра читает не больше <2> байт
-A trigger that ends the map is full. A trigger has at most 16 conditions and 64 actions	Триггер, который завершает карту, заполнен. У триггера не больше 16 условий и 64 действий
-No trigger that ends the map has this value of "<1>"	Ни у одного триггера, который завершает карту, нет этого значения «<1>»
-The map cannot move there	Карту нельзя переместить туда
-The map has more than one next map	У карты больше одной следующей карты
 there is no campaign "<1>"	нет кампании «<1>»
 There is no such campaign	Такой кампании нет
 The mod has no mission list	В моде нет списка заданий

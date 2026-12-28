@@ -192,9 +192,6 @@ bool sdlRuns(int id) {
     case ID_QUICKPICK:
     case ID_PIE_PALETTE:
     case ID_COMMANDS: return true;
-    case ID_CAMPAIGN_NEW:
-    case ID_CAMPAIGN_OPEN:
-    case ID_CAMPAIGN_SHOW:
     case ID_PROJ_IMPORT: return true;
     case ID_FILE_SCMSCX: return true;  // (sdl_scmscx.inc)
     case ID_TRIG_FIND: return gWorkspace == Workspace::Triggers || (gWorkspace == Workspace::ClassicTriggers && !sdlDynamicShown());
@@ -305,7 +302,6 @@ bool pastLocksCommand(int id) {
 // The commands of the features that the public builds do not have (ids.inc devFeatures).
 bool devCommand(int id) {
     if ((id >= ID_GAMEMOD_NEW && id <= ID_GAMEMOD_BUILD) || id == ID_VIEW_MODLIGHT || id == ID_TOOLS_MODLIGHT) return true;  // (gameMods; File > Reopen as > Map with a mod is one of them)
-    if (id >= ID_CAMPAIGN_NEW && id <= ID_CAMPAIGN_SHOW) return true;  // (campaigns)
     return id == ID_MAP_HISTORY || id == ID_VIEW_TIMELINE || (id >= ID_THEME_SKIN && id < ID_THEME_SKIN + 3);
 }
 
@@ -654,10 +650,8 @@ void rebuildMenus() {
 }
 
 // The frame hook's part: the menus are made again when they changed and none is open (an open menu keeps its items).
-void sdlCampaignFollow();  // (sdl_options.inc)
 void sdlKeyRecordingFollow();  // (sdl_options.inc)
 void menusIfDirty() {
-    sdlCampaignFollow();
     sdlKeyRecordingFollow();
     // Undo, Redo and Paste follow the edits (an edit does not say that the menus changed): the menus are made again
     // when one of them goes gray or comes back.

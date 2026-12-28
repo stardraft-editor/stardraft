@@ -224,7 +224,7 @@ private:
                 } else {
                     entry.bitmap.resize(0, 0), entry.details = L"Preview unavailable";
                 }
-                gStartView.invalidate(), gCampaignView.repaint();
+                gStartView.invalidate();
                 if (onPicture) onPicture();
             });
             { std::lock_guard<std::mutex> lock(mutex_); working_ = false; }

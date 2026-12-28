@@ -26,7 +26,7 @@ constexpr bool kCollab = false;
 constexpr bool kCollab = true;
 #endif
 // The features that the public builds (a release, a daily alpha: STARDRAFT_PUBLIC_BUILD, CMakeLists.txt) do not have yet
-// (docs/spec/shell.md SHL-150): the map history with its timeline, Immersive mode, the themes Dominion, Templar and Swarm, the mods of StarCraft: Remastered, and campaigns. Nothing turns them on there. --public (a test): any build is as a public one.
+// (docs/spec/shell.md SHL-150): the map history with its timeline, Immersive mode, the themes Dominion, Templar and Swarm, and the mods of StarCraft: Remastered. Nothing turns them on there. --public (a test): any build is as a public one.
 #if defined(STARDRAFT_PUBLIC_BUILD) && STARDRAFT_PUBLIC_BUILD
 constexpr bool kDevFeatures = false;
 #else
@@ -36,7 +36,6 @@ inline bool gAsPublic = false;  // (--public)
 inline bool devFeatures() { return kDevFeatures && !gAsPublic; }
 inline bool immersiveMode() { return kImmersiveMode && devFeatures(); }  // (Immersive mode: not in the public builds yet either)
 inline bool gameMods() { return devFeatures(); }  // (File > Mod and maps with a mod: game-mods.md; not in the public builds yet either)
-inline bool campaigns() { return devFeatures(); }  // (File > Campaign and the maps of a campaign: projects.md PRJ-87; not in the public builds yet either)
 inline bool gMapOnly = false;  // View > Map only (F11): the map in the whole window; Esc (or F11) shows the rest again
 bool collabUi();  // (core/fun_mode.inc)
 
@@ -62,7 +61,6 @@ enum : int {
     ID_PLAYER_1 = 600,  // + player index, keys 1-9
     ID_QUICKPICK = 660,
     ID_QUICKOPEN = 661,
-    ID_CAMPAIGN_NEW = 663, ID_CAMPAIGN_OPEN, ID_CAMPAIGN_SHOW,  // File > Campaign (roadmap R25: core/views_campaign.inc)
     ID_GAME_MODE = 670,  // + 0 no plugin, 1 Cosmonarchy BW: Program options > Plugins (core/cmbw.inc gameMode)
     ID_CT_ADD_TRIGGER = 666, ID_CT_ADD_CONDITION, ID_CT_ADD_ACTION,  // T, C, A on the Classic triggers page: as its Add links
     ID_CT_TEXT = 669,  // Edit > Triggers > Edit triggers as text: the Classic triggers page's text window (core/views_classic_text.inc)

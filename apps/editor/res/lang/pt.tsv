@@ -1331,7 +1331,6 @@ Make maps with your own units, weapons and game rules. Change the game's data, a
 Custom MPQs and data files, for 1.16.1 and Remastered.	MPQs e arquivos de dados personalizados, para 1.16.1 e Remastered.
 Classic project	Projeto clássico
 EUD project	Projeto EUD
-Campaign project	Projeto de campanha
 Mod project	Projeto de mod
 Make mods with your own graphics and game files. Use your own MPQs and data files, for StarCraft 1.16.1 and Remastered.	Crie mods com seus próprios gráficos e arquivos de jogo. Use seus próprios MPQs e arquivos de dados, para StarCraft 1.16.1 e Remastered.
 Land scale	Escala de terra
@@ -1390,7 +1389,6 @@ Removed 	Removido
  from the list	 da lista
 Alpha software: back up your maps and projects before you edit them.\nFeedback helps: right-click anything and select "Report feedback on …".	Software alfa: faça backup dos seus mapas e projetos antes de editá-los.\nSeu feedback ajuda: clique com o botão direito em qualquer item e selecione "Enviar feedback sobre …".
 Coming later	Em breve
-Campaign projects come in a later version	Os projetos de campanha chegam em uma versão futura
 Mod projects come in a later version	Os projetos de mod chegam em uma versão futura
 Remove from list	Remover da lista
 Open…	Abrir…
@@ -2354,11 +2352,6 @@ A &few doodads	&Poucos adornos
 No doodad fits the terrain there	Nenhum adorno se encaixa no terreno ali
 Decorate with doodads	Decorar com adornos
 After the terrain, put doodads where they fit the terrain	Depois do terreno, colocar adornos onde se encaixam no terreno
-&Campaign	&Campanha
-&New campaign…	&Nova campanha…
-&Open campaign…	&Abrir campanha…
-&Show campaign	&Mostrar a campanha
-Add open map	Adicionar o mapa aberto
 Add map…	Adicionar um mapa…
 Move up	Mover para cima
 Move down	Mover para baixo
@@ -2366,132 +2359,16 @@ Copy its data into the open map	Copiar seus dados para o mapa aberto
 Copy its terrain into the open map	Copiar seu terreno para o mapa aberto
 No maps yet: add the open map, or a map file	Ainda não há mapas: adicione o mapa aberto ou um arquivo de mapa
 Select or make a folder for the campaign	Selecione ou crie uma pasta para a campanha
-Add scenario outcome…	Adicionar resultado de cenário…
-Add scenario outcome	Adicionar resultado de cenário
-Remove scenario outcome	Remover resultado de cenário
-Scenario outcomes	Resultados de cenário
-Change output folder…	Alterar a pasta de saída…
-Select output folder	Selecione a pasta de saída
-Check campaign	Verificar a campanha
-Checking the campaign…	Verificando a campanha…
-Build campaign	Compilar a campanha
-{1}: {2}	{1}: {2}
 Not set	Não definido
-Could not change {1}. 	Não foi possível alterar {1}. 
-Built {1} maps	{1} mapas compilados
-Built 1 map	1 mapa compilado
-Copied the settings to 1 map	Configurações copiadas para 1 mapa
-Found {1} problems	{1} problemas encontrados
-Found 1 problem	1 problema encontrado
 Settings	Configurações
-Settings to copy	Para copiar
-Keep all maps of your campaign in one place. Player choices in one map can change later maps.	Todos os mapas da sua campanha em um só lugar. As escolhas do jogador em um mapa podem mudar os mapas seguintes.
-Values set by triggers	Valores definidos por gatilhos
-the values set by triggers	os valores definidos pelos gatilhos
-A later map reads the value	Um mapa seguinte lê o valor
-Triggers in this map read the value	Gatilhos deste mapa leem o valor
-No trigger in this map sets the value	Nenhum gatilho deste mapa define o valor
-Triggers in this map set the value	Gatilhos deste mapa definem o valor
-Add the next map, or drag onto a map to link it	Adicionar o próximo mapa ou arrastar para um mapa para ligá-lo
-The campaign needs a location and a name without \\ / : * ? " < > |	A campanha precisa de um local e de um nome sem \\ / : * ? " < > |
-Remove {1} from the campaign? This also removes its scenario outcomes.	Remover {1} da campanha? Isso também remove os resultados do cenário dele.
-Add map file	Adicionar arquivo de mapa
-The map is already in the campaign	O mapa já está na campanha
-Renamed the map to {1}	Mapa renomeado para {1}
-Could not change the counter. Triggers in the maps use it. Remove those conditions and actions first.	Não foi possível alterar o contador. Gatilhos dos mapas o usam. Remova primeiro essas condições e ações.
-Give each value a name. Only the last rows can be empty.	Dê um nome a cada valor. Só as últimas linhas podem ficar vazias.
-{1} has unsaved changes. Save the map, then try again.	{1} tem alterações não salvas. Salve o mapa e tente novamente.
-Copied the settings to {1} maps	Configurações copiadas para {1} mapas
-Removed the link from {1}	Ligação de {1} removida
-Linked {1} to the next map	{1} ligado ao próximo mapa
-Linked {1}. A new trigger gives Victory when the opponents have no buildings.	{1} ligado. Um novo gatilho dá a vitória quando os oponentes não têm construções.
-Moved {1} and updated the links	{1} movido e ligações atualizadas
-{1} has branches. Remove them first.	{1} tem ramos. Remova-os primeiro.
-{1} has branches. Drop the map on a branch.	{1} tem ramos. Solte o mapa em um ramo.
-Drop here to remove the map from the campaign. The file is not deleted.	Solte aqui para remover o mapa da campanha. O arquivo não é excluído.
-Drag a map to move it. Drag its + onto another map to link them.	Arraste um mapa para movê-lo. Arraste o + dele para outro mapa para ligá-los.
-The campaign has no map "{1}"	A campanha não tem o mapa "{1}"
-Unknown next map	Próximo mapa desconhecido
-Link to itself	Ligação para si mesmo
-Did not add {1}. A campaign has only maps (.scx, .scm).	{1} não foi adicionado. Uma campanha só tem mapas (.scx, .scm).
-Found no problems	Nenhum problema encontrado
-No scenario outcomes	Nenhum resultado do cenário
-No maps. Drop map files here.	Nenhum mapa. Solte arquivos de mapa aqui.
-Maps that the build writes, one for each combination of values	Mapas que a compilação grava, um para cada combinação de valores
-Maps of the campaign and the links between them	Mapas da campanha e as suas ligações
-Error: 	Erro: 
-These settings replace the same settings in the selected maps. The maps are saved. Terrain needs maps of the same size.	Estas configurações substituem as mesmas nos mapas selecionados. Os mapas são salvos. O terreno precisa de mapas do mesmo tamanho.
-The Victory triggers in {1} get the new next map. If there are none, a new trigger gives Victory when the opponents have no buildings.	Os gatilhos de vitória de {1} recebem o novo próximo mapa. Se não houver nenhum, um novo gatilho dá a vitória quando os oponentes não têm construções.
-{1} already has a next map. "Always" replaces it. A value adds a branch for that value only.	{1} já tem um próximo mapa. "Sempre" o substitui. Um valor adiciona um ramo só para esse valor.
-Triggers in {1} set the value, and later maps read it. Enter 2 to 8 values. The game stores the value as deaths of the counter unit: 1 for A, 2 for B.	Os gatilhos de {1} definem o valor e os mapas seguintes o leem. Digite de 2 a 8 valores. O jogo guarda o valor como mortes da unidade do contador: 1 para A, 2 para B.
-Counter player	Jogador do contador
-Counter unit	Unidade do contador
-The campaign gets its own folder in the location. Put your maps in its "source" folder. Build campaign writes the finished maps to the output folder.	A campanha recebe a sua própria pasta no local. Coloque os seus mapas na pasta "source" dela. "Compilar campanha" grava os mapas prontos na pasta de saída.
-Select campaign folder	Selecionar pasta da campanha
-Remove from campaign	Remover da campanha
-Copy settings…	Copiar configurações…
-Show output folder	Mostrar a pasta de saída
-Build one copy…	Compilar uma cópia…
-Edit scenario outcome…	Editar resultado do cenário…
-Add map file…	Adicionar arquivo de mapa…
-Copy settings to {1}	Copiar configurações para {1}
-Between {1} and {2}	Entre {1} e {2}
-Before {1}	Antes de {1}
-After {1}	Depois de {1}
-Move map	Mover mapa
-Units, upgrades, technologies	Unidades, melhorias, tecnologias
-Switch names	Nomes dos interruptores
-New map, {1}	Novo mapa, {1}
-Copy of {1}	Cópia de {1}
-Map file…	Arquivo de mapa…
-Copy settings	Copiar configurações
-After a victory in {1}, the game goes to {2}.	Depois de uma vitória em {1}, o jogo vai para {2}.
-Add next map…	Adicionar próximo mapa…
 Copy to other maps…	Copiar para outros mapas…
-Move earlier	Mover para antes
-Move later	Mover para depois
-Remove link	Remover ligação
-Back to {1}	Volta a {1}
-No next map	Sem próximo mapa
-Sets {1}	Define {1}
-Checks ({1})	Verificações ({1})
-Link	Ligação
-When	Quando
-No map selected	Nenhum mapa selecionado
 Select a map to see its commands. Drag the + of a map onto another map to go there.	Selecione um mapa para ver os comandos. Arraste o + de um mapa para outro mapa para ir até lá.
-Sets	Define
-Reads	Lê
-Add next map	Adicionar próximo mapa
-Link maps	Ligar mapas
-From map	Do mapa
-To map	Ao mapa
-My campaign	Minha campanha
-Output folder	Pasta de saída
-Value {1}	Valor {1}
 Edit…	Editar…
 Output folder…	Pasta de saída…
 Show output	Mostrar saída
 Build one…	Compilar um…
-{1} copies	{1} cópias
-Edit scenario outcome	Editar resultado de cenário
-Rename map	Renomear mapa
-Build one copy	Compilar uma cópia
-Built {1}	{1} compilado
-The scenario outcome {1} is {2}.	O resultado de cenário {1} é {2}.
-Set the scenario outcome {1} to {2}.	Definir o resultado de cenário {1} como {2}.
-Go to {1} after this map.	Ir para {1} depois deste mapa.
-Go to {1} with {2} after this map.	Ir para {1} com {2} depois deste mapa.
-Next map	Próximo mapa
-Scenario outcome	Resultado de cenário
-Set scenario outcome {1}	Definir resultado de cenário {1}
-Scenario outcome {1}	Resultado de cenário {1}
-Building the campaign…	Compilando a campanha…
 Could not build the campaign. The open map has changes that are not saved. Save it, then build again.	Não foi possível compilar a campanha. O mapa aberto tem alterações não salvas. Salve-o e compile novamente.
 Target	Alvo
-Classic: 1.16.1 and Remastered	Clássico: 1.16.1 e Remastered
-Checks	Verificações
-Not checked yet	Ainda não verificada
-Warning: 	Aviso: 
 Import project	Importar um projeto
 Imported:	Importado:
 Not imported (do these again in StarDraft):	Não importado (faça isto de novo no StarDraft):
@@ -5048,8 +4925,6 @@ The music of the preview. The game plays the briefing music of the player's race
 Cantina	Cantina
 Campaign	Campanha
 Source maps in "	Mapas de origem em "
-New campaign	Nova campanha
-Open campaign	Abrir campanha
 Pasted, but with no unit properties: the map has 64 sets, and all are in use	Colado, mas sem propriedades de unidade: o mapa tem 64 conjuntos e todos estão em uso
 Line of the comment	Linha do comentário
 Not changed: the map has 64 sets of unit properties, and all are in use	Não alterado: o mapa tem 64 conjuntos de propriedades de unidade e todos estão em uso
@@ -6892,7 +6767,6 @@ then continue	depois continuar
 If (	Se (
 The map stores a unit with this portrait: 	O mapa guarda uma unidade com este retrato: 
 Music: 	Música: 
-Could not build the campaign. 	Não foi possível compilar a campanha. 
  (game)	 (jogo)
 a location	um local
 players (* all)	jogadores (* todos)
@@ -10175,9 +10049,6 @@ the size must be 16 to 1024 tiles	o tamanho deve ser de 16 a 1024 blocos
 unknown tileset	conjunto de blocos desconhecido
 the fill terrain is not one of the tileset's	o terreno de preenchimento não é do conjunto de blocos
 the terrain does not fit the new tileset	o terreno não serve para o novo conjunto de blocos
-the map has no unit, upgrade or technology settings	o mapa não tem configurações de unidades, melhorias nem tecnologias
-the game's unit values did not load	os valores de unidades do jogo não foram carregados
-the maps have different sizes	os mapas têm tamanhos diferentes
 There are no maps of this tileset in the Maps folder of the StarCraft folder	Não há mapas deste conjunto de blocos na pasta Maps do StarCraft
 None of the chosen maps has this tileset	Nenhum dos mapas escolhidos tem este conjunto de blocos
 Add a map to remix	Adicione um mapa para remixar
@@ -10209,43 +10080,6 @@ Could not rename <1>. <t2>	Não foi possível renomear <1>. <2>
 Could not read <1>: the file is not found	Não foi possível ler <1>: arquivo não encontrado
 Could not read <1>	Não foi possível ler <1>
 Could not use <1>: <t2>	Não foi possível usar <1>: <2>
-The file does not exist	O arquivo não existe
-The output folder holds <1>. Select another output folder	A pasta de saída contém <1>. Selecione outra pasta de saída
-Two maps have the name "<1>". Give each map its own name	Dois mapas têm o nome "<1>". Dê a cada mapa seu próprio nome
-Two files of the build are named "<1>". Give each map its own name	Dois arquivos da compilação se chamam "<1>". Dê a cada mapa seu próprio nome
-The map of the scenario outcome "<1>" is not in the campaign	O mapa do resultado "<1>" não está na campanha
-<1> needs <2> copies. A map has at most <3>. Read fewer scenario outcomes in this map or the maps after it	<1> precisa de <2> cópias. Um mapa tem no máximo <3>. Leia menos resultados neste mapa ou nos seguintes
-The campaign has no maps	A campanha não tem mapas
-The counter of the scenario outcome "<1>" is not a unit type and player of the game (unit <2>, Player <3>). Select a unit of 0 to <4> and a player of 1 to 12	O contador do resultado "<1>" não é um tipo de unidade e um jogador do jogo (unidade <2>, jogador <3>). Selecione uma unidade de 0 a <4> e um jogador de 1 a 12
-The scenario outcome "<1>" has <2> value. A scenario outcome has 2 to <3>	O resultado "<1>" tem <2> valor. Um resultado tem de 2 a <3>
-The scenario outcome "<1>" has <2> values. A scenario outcome has 2 to <3>	O resultado "<1>" tem <2> valores. Um resultado tem de 2 a <3>
-The scenario outcomes "<1>" and "<2>" use the same counter. Give each its own counter	Os resultados "<1>" e "<2>" usam o mesmo contador. Dê a cada um seu próprio contador
-1 problem stops the build	1 problema para a compilação
-<1> problems stop the build	<1> problemas param a compilação
-The map is not in the campaign	O mapa não está na campanha
-Select a value of "<1>"	Selecione um valor de "<1>"
-"<1>" has a character that a file name cannot have	"<1>" tem um caractere que um nome de arquivo não pode ter
-The campaign already has a map "<1>"	A campanha já tem um mapa "<1>"
-The folder already has a file "<1>"	A pasta já tem um arquivo "<1>"
-The campaign does not have this scenario outcome	A campanha não tem este resultado
-A scenario outcome needs a name	Um resultado precisa de um nome
-The campaign already has a scenario outcome "<1>"	A campanha já tem um resultado "<1>"
-A scenario outcome has 2 to <1> values	Um resultado tem de 2 a <1> valores
-<1> is not a campaign	<1> não é uma campanha
-All default counter units are in use	Todas as unidades de contador padrão estão em uso
-The counter is a unit of 0 to 227 and a player of 1 to 12	O contador é uma unidade de 0 a 227 e um jogador de 1 a 12
-The scenario outcome "<1>" already uses this counter	O resultado "<1>" já usa este contador
-The settings of a protected map cannot be copied	As configurações de um mapa protegido não podem ser copiadas
-A new map cannot use the settings of a protected map	Um mapa novo não pode usar as configurações de um mapa protegido
-The map has too many strings	O mapa tem textos demais
-The scenario outcome "<1>" does not have this value	O resultado "<1>" não tem este valor
-The scenario outcome "<1>" is set after this map	O resultado "<1>" é definido depois deste mapa
-The next map name "<1>" has <2> bytes. The game reads at most <3>	O nome do próximo mapa "<1>" tem <2> bytes. O jogo lê no máximo <3>
-The next map name "<1>" is too long. The game reads at most <2> bytes	O nome do próximo mapa "<1>" é longo demais. O jogo lê no máximo <2> bytes
-A trigger that ends the map is full. A trigger has at most 16 conditions and 64 actions	Um gatilho que termina o mapa está cheio. Um gatilho tem no máximo 16 condições e 64 ações
-No trigger that ends the map has this value of "<1>"	Nenhum gatilho que termina o mapa tem este valor de "<1>"
-The map cannot move there	O mapa não pode ir para lá
-The map has more than one next map	O mapa tem mais de um próximo mapa
 there is no campaign "<1>"	não há campanha "<1>"
 There is no such campaign	Essa campanha não existe
 The mod has no mission list	O mod não tem lista de missões

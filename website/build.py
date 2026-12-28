@@ -54,8 +54,7 @@ PERSONAS = [
      "Paint terrain with brushes, spray, fill, replace and symmetry, or generate a full map. See the town area of "
      "each base, in HD, SD or Carbot graphics, and simulate melee mining and fights (experimental)."),
     ("ums", "UMS & campaign makers", "flag",
-     "A modern classic trigger editor, unit, upgrade and technology settings, and mission briefings with preview. "
-     "Campaign projects are coming soon."),
+     "A modern classic trigger editor, unit, upgrade and technology settings, and mission briefings with preview."),
     ("eud", "EUD map makers", "triggers",
      "Edit unit, weapon, image and sprite data, and write triggers as blocks in plain sentences, or in your own "
      "epScript files. Checks find EUD errors and desyncs before you build, and the simulation (experimental) lets "

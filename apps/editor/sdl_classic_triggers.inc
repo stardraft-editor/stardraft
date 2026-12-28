@@ -40,18 +40,15 @@ ClassicNames sdlTrigNames(const SdlClassicTrigModel& m) {
         const std::string text = stardraft::unitPropsText(m.props.value(v));
         return text.empty() ? narrow(tr(L"default values")) : text;
     };
-    // A map of the open campaign: its outcome rows by their names (docs/dev/campaign-outcomes.md). The file keeps the
-    // game's rows: Deaths on a decision's counter, and Set next scenario with a map's name and outcome letters.
-    if (campaignHere().map >= 0 || mapSavedValues()) {
-        const auto joined = [](const std::vector<CampaignPart>& parts) {
+    // A mission of a mod: the rows of its saved values by their names (core/saved_values.inc).
+    if (mapSavedValues()) {
+        const auto joined = [](const std::vector<SavedPart>& parts) {
             std::wstring s;
-            for (const CampaignPart& p : parts) s += p.text;
+            for (const SavedPart& p : parts) s += p.text;
             return narrow(s);
         };
-        n.conditionSentence = [joined](const ClassicCondition& c) { return joined(campaignHere().map >= 0 && savedRowParts(c).empty() ? campaignRowParts(c) : savedRowParts(c)); };
-        n.actionSentence = [&m, joined](const ClassicAction& a) {
-            if (auto saved = savedRowParts(a); !saved.empty()) return joined(saved);
-            return joined(campaignRowParts(a, a.text ? m.strings.get(a.text) : std::string())); };
+        n.conditionSentence = [joined](const ClassicCondition& c) { return joined(savedRowParts(c)); };
+        n.actionSentence = [joined](const ClassicAction& a) { return joined(savedRowParts(a)); };
     }
     return n;
 }

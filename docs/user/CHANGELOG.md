@@ -40,6 +40,10 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - AI script blocks, trigger property names and most error messages are in these languages too.
 - The SCR modding suite is in these languages too: its pages, effect sentences, animation script steps and error messages.
 
+### Command line
+
+- `stardraft-cli` and its MCP server do not have the campaign commands any more.
+
 ## 0.9.8
 
 **Your own trigger blocks, timers, and a map workspace that you arrange your way.**

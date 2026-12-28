@@ -58,19 +58,16 @@ inline std::wstring ctCrigValueText(const std::string& kind, const std::string& 
 
 // The sentence of a condition or action (`t` and `index` give an action's trigger and row: its blocks' variables; null
 // for a condition). Each value is a chip; a sentence that starts with a value starts with a capital.
-// An outcome row of the open campaign's map (core/views_campaign.inc): its words and its chips (`chip`: kCampaignChip and
-// the next numbers; -1: a word). Empty: not an outcome row.
-constexpr int kCampaignChip = 1000;
-struct CampaignPart {
+// A saved value's row in a mission of a mod (core/saved_values.inc): its words and its chips (`chip`: kSavedChip and the
+// next numbers; -1: a word). Empty: another row.
+constexpr int kSavedChip = 1000;
+struct SavedPart {
     std::wstring text;
     int chip = -1;
 };
-std::vector<CampaignPart> campaignRowParts(const ClassicCondition& c, const std::string& text = {});
-std::vector<CampaignPart> campaignRowParts(const ClassicAction& a, const std::string& text);
-// A saved value's row in a mission of a mod (core/saved_values.inc), with chips from kCampaignChip + 10 on; the map's triggers without the parts
-// that StarDraft keeps for them, and with them.
-std::vector<CampaignPart> savedRowParts(const ClassicCondition& c);
-std::vector<CampaignPart> savedRowParts(const ClassicAction& a);
+std::vector<SavedPart> savedRowParts(const ClassicCondition& c);
+std::vector<SavedPart> savedRowParts(const ClassicAction& a);
+// The map's triggers without the parts that StarDraft keeps for the saved values, and with them.
 ClassicTriggers savedMapCollapse(const ClassicTriggers& in);
 bool savedMapExpand(const ClassicTriggers& in, const Editor& ed, ClassicTriggers& out, std::string& error);
 template <class E>
@@ -112,13 +109,8 @@ std::vector<CtSegment> ctSentenceParts(const E& e, int kind, const ClassicTrigge
     std::vector<const ClassicBatch*> scope;
     if constexpr (std::is_same_v<E, ClassicAction>)
         if (kind == 1 && t) scope = ctScopeOf(*t, index);
-    {  // a campaign's outcome row (ClassicNames::conditionSentence, actionSentence are set in a campaign's map)
-        std::vector<CampaignPart> parts;
-        if constexpr (std::is_same_v<E, ClassicAction>) {
-            if (env.names.actionSentence) parts = campaignRowParts(e, env.names.string && e.text ? env.names.string(e.text) : std::string());
-        } else if (env.names.conditionSentence) parts = campaignRowParts(e);
-        if (parts.empty()) parts = savedRowParts(e);
-        for (CampaignPart& p : parts) out.push_back({p.chip < 0 ? CtPart::Word : CtPart::Chip, std::move(p.text), p.chip});
+    {  // a saved value's row (ClassicNames::conditionSentence, actionSentence are set in a mission's map)
+        for (SavedPart& p : savedRowParts(e)) out.push_back({p.chip < 0 ? CtPart::Word : CtPart::Chip, std::move(p.text), p.chip});
         if (!out.empty()) return out;
     }
     if (!def) {
@@ -1226,10 +1218,10 @@ private:
                     const int pi = s.param;
                     hit(r, [this, kind, index, pi, r] { host_.chipClick(kind, index, pi, r); }, host_.chipTip(p), draw::Cursor::Hand);
                     chips_.push_back({r, kind, index, pi});
-                } else if (r.right > r.left && (e.type == kClassicCrigType ? s.param >= 0 : s.param >= kCampaignChip)) {  // a Cosmonarchy command's value, a campaign's
+                } else if (r.right > r.left && (e.type == kClassicCrigType ? s.param >= 0 : s.param >= kSavedChip)) {  // a Cosmonarchy command's value, a campaign's
                     const int pi = s.param;
                     hit(r, [this, kind, index, pi, r] { host_.chipClick(kind, index, pi, r); }, L"", draw::Cursor::Hand);
-                    if (e.type != kClassicCrigType && pi >= kCampaignChip + 10) chips_.push_back({r, kind, index, pi});  // (a saved value's: the wheel)
+                    if (e.type != kClassicCrigType && pi >= kSavedChip) chips_.push_back({r, kind, index, pi});  // (a saved value's: the wheel)
                 }
             }
         }

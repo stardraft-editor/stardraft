@@ -173,24 +173,6 @@ CASES += [
     # Convert map to project, for a map with its own unit values: move them to the Data workspace? (PRJ-85)
     ("dialog-message-projectvalues", ["--dialog", "message:projectvalues"], ""),
     ("dialog-error", ["--dialog", "error"], ""),
-    # The Campaign window ({campaign}: a campaign of two copies of --map with the Classic target and a decision): the
-    # target and the maps, not checked yet; then after Check campaign (no next map in Mission 1, no map reads the
-    # decision: two warnings); then a campaign with a map file that is not there (the check stops: one row).
-    ("dialog-campaign", ["--dialog", "campaign:{campaign}"], "map"),
-    ("dialog-campaign-check", ["--dialog", "campaign:{campaign}|check"], "map"),
-    ("dialog-campaign-check-missing", ["--dialog", "campaign:{campaignmissing}|check"], "map"),
-    # The chart with the copies, the form of a card's + (Add next map), and Copy to other maps'.
-    ("dialog-campaign-copies", ["--dialog", "campaign:{campaign}|copies|map2"], "map"),
-    ("dialog-campaign-next", ["--dialog", "campaignnext:{campaign}"], "map"),
-    ("dialog-campaign-copy", ["--dialog", "campaigncopy:{campaign}"], "map"),
-    # New campaign's form, and Edit decision's.
-    ("dialog-campaign-new", ["--dialog", "campaignnew"], ""),
-    ("dialog-campaign-decision", ["--dialog", "campaigndecision:{campaign}"], "map"),
-    # A campaign's map finds its campaign: Add condition and Add action have the decision's rows and Next map, which
-    # show by name; then the list of a next map's outcomes.
-    ("campaign-triggers", ["{campaignmap}", "--workspace", "classictriggers", "--size", "1500x900", "--listpick", "Scenario outcome Weapon", "--listpick", "Set scenario outcome Weapon",
-                           "--listpick", "Next map", "--click", "150,219", "--key", "C", "--key", "A", "--key", "A"], "map"),
-    ("campaign-triggers-add", ["{campaignmap}", "--workspace", "classictriggers", "--size", "1500x900", "--click", "150,219", "--popclick", "480,327"], "map"),
     # The game data, no map.
     # (the Data workspace needs a project: a new unsaved one; with no tab the start page shows)
     ("data-units", ["--untitled", "--workspace", "data", "--data", "units:0"], "data"),
@@ -2134,9 +2116,8 @@ CASES += [
     # A mod's folder and the menus of mods in a public build: nothing opens it.
     ("mod-public", ["--public", "--gamemod", "{root}/tools/tests/data/light-mod", "--check", "devfeatures"], ""),
     ("map-mod-public", ["--public", "--mapmod", "{root}/tools/tests/data/light-mod", "--check", "devfeatures"], "map"),
-    # Campaigns in a public build: the start page's card is gray, and a campaign's map is an ordinary map.
+    # The start page of a public build: the card of mods is gray.
     ("start-public", ["--public", "--check", "devfeatures"], "data"),
-    ("campaign-public", ["{campaignmap}", "--public", "--workspace", "classictriggers", "--size", "1500x900", "--check", "devfeatures"], "map"),
     ("dialog-options-public", ["--public", "--dialog", "options:1", "--size", "720x480", "--check", "devfeatures"], ""),
     ("map-dialog-history-off", ["--dialog", "maphistory"], "map"),
     ("map-dialog-history", ["--dialog", "maphistory:12"], "map"),
@@ -7277,7 +7258,7 @@ def check_import_settings(*wants):
 
 def check_dev_features(on):
     """--check devfeatures: the menu items and commands of the features that a public build does not have (SHL-150)."""
-    want = r"on; 16 in the menus, 2 enabled, .* immersive mode off, .* 3 themed looks, theme plain" if on else "off; 0 in the menus, 0 enabled, timeline not shown, history not kept, immersive mode not there, .* 0 themed looks, theme plain"
+    want = r"on; 13 in the menus, 2 enabled, .* immersive mode off, .* 3 themed looks, theme plain" if on else "off; 0 in the menus, 0 enabled, timeline not shown, history not kept, immersive mode not there, .* 0 themed looks, theme plain"
 
     def check(output):
         m = re.search(r"^development features: (.*)$", output, re.M)
@@ -7884,7 +7865,6 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-classictext-narrow": lambda o: None if re.search(r"^layout: details off, code right", o, re.M) else "the details do not hide",
           "map-dev-features": check_dev_features(True),
           "map-public": check_dev_features(False), "start-public": check_dev_features(False),
-          "campaign-public": lambda o: check_dev_features(False)(o) or (None if "campaign map no" in o else "the map is of a campaign"),
           "mod-requirements": check_last_state("requirements 4: FF40(0,6) FF40(0,6)", "4 undo steps"),
           "mod-requirements-menu": check_last_state("requirements 4: FF0C(0,0) FF0C(0,0)", "1 undo steps"),
           "data-requirements-drag": check_last_state("requirements 4: FF0C(0,0) FF11(0,0)", "4 undo steps"),
@@ -9641,39 +9621,6 @@ CHECKS.update({
 })
 
 
-CHECKS.update({
-    "campaign-triggers": lambda o: (None if "list Search conditions: Scenario outcome Weapon" in o and "list Search actions: Set scenario outcome Weapon" in o and "list Search actions: Next map" in o
-                                    and re.search(r"type 15 [^\n]*unit 181 amount 1", o) and re.search(r"type 45 [^\n]*unit 181", o) and re.search(r"type 41 ", o) else "the campaign's rows did not go in"),
-    "dialog-campaign": lambda o: None if "campaign: opened, 2 maps, target classic" in o else "the campaign did not open with the Classic target",
-    "dialog-campaign-copies": lambda o: None if "campaign flow: 0 links, 2 copies" in o else "the flow of the maps is wrong",
-    "dialog-campaign-check": lambda o: (None if "campaign check: 0 stop the build, 2 warnings" in o and "warning: Mission 1 has no next map" in o
-                                        and 'warning: No map reads the scenario outcome "Weapon"' in o else "the checks did not give the two warnings"),
-    "dialog-campaign-check-missing": lambda o: (None if "campaign check: 1 stop the build, 0 warnings" in o and "stops: Could not open Mission 3. The file does not exist" in o
-                                                else "the check of a missing map did not stop"),
-})
-
-
-def write_campaign(folder, map_path, missing):
-    """A campaign folder (campaign.json, version 2) with the Classic target: Mission 1 and Mission 2 are copies of the
-    map in "source", and Mission 1 sets the decision "Weapon". `missing`: a third map whose file is not there. Never
-    written over: a run that finds the folder uses it as it is."""
-    if os.path.exists(os.path.join(folder, "campaign.json")):
-        return
-    ext = os.path.splitext(map_path)[1] or ".scx"
-    os.makedirs(os.path.join(folder, "source"), exist_ok=True)
-    os.makedirs(os.path.join(folder, "output"), exist_ok=True)
-    maps = [f"source/Mission {n}{ext}" for n in (1, 2)]
-    for m in maps:
-        shutil.copyfile(map_path, os.path.join(folder, m))
-    if missing:
-        maps.append(f"source/Mission 3{ext}")
-    doc = {"version": 2, "name": "Rebellion", "target": "classic", "source": "source", "output": "output", "maps": maps,
-           "decisions": [{"name": "Weapon", "map": maps[0], "outcomes": ["Battlecruiser", "Nuke"],
-                          "counter": {"unit": 181, "player": 8}}]}
-    with open(os.path.join(folder, "campaign.json"), "w", encoding="utf-8") as f:
-        json.dump(doc, f, indent=2)
-
-
 def write_typed_project(folder, map_path, here="spawn"):
     # Typed variables, and a trigger with local variables.
     if os.path.exists(folder):
@@ -9800,8 +9747,8 @@ def write_timer_project(folder, map_path):
 NOT_PUBLIC = "not in a public build"
 DEV_CASES = {name for name, _, _ in CASES if name.startswith(("map-timeline", "map-history", "map-dialog-history"))} | {
     "map-file-watch-history", "dialog-options-immersive", "map-dev-features", "start-theme-swarm", "dialog-options-theme-dominion",
-    "dialog-options-theme-accent", "dialog-options-theme-pick"} | {name for name, args, _ in CASES if "--gamemod" in args or "--mapmod" in args or any("campaign" in x for x in args)}
-DEV_CASES -= {"mod-public", "map-mod-public", "campaign-public"}
+    "dialog-options-theme-accent", "dialog-options-theme-pick"} | {name for name, args, _ in CASES if "--gamemod" in args or "--mapmod" in args}
+DEV_CASES -= {"mod-public", "map-mod-public"}
 
 
 def main():
@@ -9878,7 +9825,7 @@ def main():
         if os.path.exists(png):
             os.replace(png, png + ".old")  # (a PNG from an earlier run does not count; never deleted)
         cmd = [a.exe]
-        given = any("{map}" in x or "{project}" in x or x in ("{watchmap}", "{campaignmap}", "{timers}", "{typed}", "{typededit}", "{typedlocs}", "{defense}", "{ownorder}", "{heroes}") for x in args)  # (the path is in the options)
+        given = any("{map}" in x or "{project}" in x or x in ("{watchmap}", "{timers}", "{typed}", "{typededit}", "{typedlocs}", "{defense}", "{ownorder}", "{heroes}") for x in args)  # (the path is in the options)
         # {newdir}: a new empty folder in --out for each run (a folder is never deleted)
         newdir = tempfile.mkdtemp(prefix=name + "-", dir=a.out) if any("{newdir}" in x for x in args) else ""
         # {kodir}: the same, its name in Korean with spaces (a path that is not ASCII: the save and the open)
@@ -9930,11 +9877,6 @@ def main():
         agents = os.path.join(a.out, "agent programs")  # {agents}: stand-ins for the programs of Claude Code and Codex
         if any("{agents}" in x for x in args):
             write_once(agents, lambda: write_agents(agents))
-        campaign, campaignmissing = os.path.join(a.out, "campaign-classic"), os.path.join(a.out, "campaign-missing")
-        if any("{campaign}" in x or "{campaignmap}" in x for x in args):
-            write_once(campaign, lambda: write_campaign(campaign, a.map, False))
-        if any("{campaignmissing}" in x for x in args):
-            write_once(campaignmissing, lambda: write_campaign(campaignmissing, a.map, True))
         timers = os.path.join(a.out, "timers")
         if any("{timers}" in x for x in args):
             write_once(timers, lambda: write_timer_project(timers, a.map))
@@ -10099,7 +10041,7 @@ def main():
         paths = dict(brokenmod=brokenmod, changemod=changemod, wrongmod=wrongmod, valuesmod=valuesmod, missionmod=missionmod, lightmod=lightmod, fitmod=fitmod, screenmod=screenmod, langmod=langmod, aicemod=aicemod, bigaicemod=bigaicemod, setmod=setmod, effectmod=effectmod, bigmod=bigmod, listmod=listmod, agents=agents, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
                      kodir=kodir, wav=wav, shotpcx=shotpcx, musicwav=musicwav, sheetpng=sheetpng, dotpng=dotpng, wirepng=wirepng, photojpg=photojpg, photopng=photopng, komusicwav=komusicwav, kodotpng=kodotpng, release=release, oldsettings=oldsettings, legacyhive=legacyhive, pfdir=pfdir,
                      releaseold=releaseold, htmllong=htmllong, symmetrystartsettings=symmetrystartsettings, nosnapsettings=nosnapsettings, sdsettings=sdsettings, keyssettings=keyssettings, simfieldsettings=simfieldsettings, simgassettings=simgassettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s,
-                     campaign=campaign, campaignmap=os.path.join(campaign, "source", "Mission 1" + (os.path.splitext(a.map or "")[1] or ".scx")), campaignmissing=campaignmissing, timers=os.path.join(timers, "project.stardraft"), typed=os.path.join(typed, "project.stardraft"), typededit=os.path.join(typededit, "project.stardraft"), typedlocs=os.path.join(typededit, "project.stardraft"), defense=os.path.join(defense, "project.stardraft"), ownorder=os.path.join(ownorder, "project.stardraft"),
+                     timers=os.path.join(timers, "project.stardraft"), typed=os.path.join(typed, "project.stardraft"), typededit=os.path.join(typededit, "project.stardraft"), typedlocs=os.path.join(typededit, "project.stardraft"), defense=os.path.join(defense, "project.stardraft"), ownorder=os.path.join(ownorder, "project.stardraft"),
                      heroes=os.path.join(heroes, "project.stardraft"))
 
         def script(m):  # {script:<name>}: SCRIPTS[name] with the paths, as a file in --out

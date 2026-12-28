@@ -4,14 +4,13 @@
 // (Browse). A view: it paints on a Canvas, and its Open button and remove buttons are kit
 // widgets. The host (new_page.inc on Windows) says what a card and a row do, and gives the date of a file.
 
-const wchar_t* kKindNames[] = {L"Classic map", L"EUD project", L"Campaign project", L"Mod project"};
+const wchar_t* kKindNames[] = {L"Classic map", L"EUD project", L"Mod project"};
 
 // The cards: two sentences on what each kind lets you make.
 const wchar_t* const kKindCards[] = {
     L"Make standard StarCraft maps.",
     L"Make maps with your own units, weapons and game rules. Change the game's data, and make new triggers with blocks "
     L"or with your own code.",
-    L"Keep all maps of your campaign in one place. Player choices in one map can change later maps.",
     L"Make mods with your own graphics and game files. Use your own MPQs and data files, for StarCraft 1.16.1 and "
     L"Remastered.",
 };
@@ -20,7 +19,7 @@ const wchar_t* const kKindCards[] = {
 const wchar_t* const kModCardText = L"Make your own campaign, units, graphics and menus for StarCraft: Remastered.";
 
 // The first card when the Cosmonarchy BW mod is installed (core/cmbw.inc). Its number comes after the kinds'.
-constexpr int kModCard = 3, kCosmonarchyCardNo = 4;
+constexpr int kModCard = 2, kCosmonarchyCardNo = 3;
 const wchar_t* const kCosmonarchyName = L"Cosmonarchy map";
 const wchar_t* const kCosmonarchyCard = L"Make maps with the units of the Cosmonarchy BW mod.";
 
@@ -235,7 +234,7 @@ public:
     const StartSuggest& mapSuggest() const { return suggest_; }
     void pickMapForTest(int i) { pickMap(i); }
 
-    // What the page does. onCard: 0 a classic project, 1 an EUD project, 2 a campaign, 3 a mod. onOpenRecent / onRemoveRecent: project (else a
+    // What the page does. onCard: 0 a classic project, 1 an EUD project, 2 a mod. onOpenRecent / onRemoveRecent: project (else a
     // map) and its index in the recent list. dateOf: the date a file was last saved ("" when it is not there).
     std::function<void(int)> onCard;
     std::function<void(bool, size_t)> onOpenRecent, onRemoveRecent;
@@ -345,7 +344,7 @@ public:
         const int avail = w - 2 * pad;
         const std::vector<int> kinds = cards();
         const int n = int(kinds.size());
-        const int cardW = std::clamp((avail - (n - 1) * gap) / n, scale(n > 4 ? 140 : 180), scale(320));
+        const int cardW = std::clamp((avail - (n - 1) * gap) / n, scale(180), scale(320));
         int cw = n * cardW + (n - 1) * gap;
         const int cardsW = n * cardW + (n - 1) * gap;
         int x1 = std::max(pad, (w - cw) / 2);
@@ -371,13 +370,13 @@ public:
 
         // The cards: the kinds side by side. Click a card (or Enter on it) to go to its settings.
         // (inPad, inTop: from the card's edge; in a frame, as much room inside the frame at the top as at the sides)
-        const int inPad = scale(themed_ && n > 4 ? 20 : roomy ? 36 : themed_ ? 30 : 16), inTop = scale(roomy ? 40 : themed_ ? 34 : 16), iconS = scale(32);
+        const int inPad = scale(roomy ? 36 : themed_ ? 30 : 16), inTop = scale(roomy ? 40 : themed_ ? 34 : 16), iconS = scale(32);
         int textH = 0;  // all cards have the height of the longest text
         auto cardName = [](int k) { return k == kCosmonarchyCardNo ? kCosmonarchyName : kKindNames[k]; };
         auto cardText = [](int k) { return k == kCosmonarchyCardNo ? kCosmonarchyCard : k == kModCard && cardReady(k) ? kModCardText : kKindCards[k]; };
         for (const int k : kinds) textH = std::max(textH, c.measureBox(cardText(k), cardW - 2 * inPad, kWrap).y);
         const int cardH = inTop + iconS + scale(12) + scale(26) + scale(6) + textH + inTop;
-        const UiIcon icons[] = {UiIcon::Map, UiIcon::Project, UiIcon::Campaign, UiIcon::Mod, UiIcon::Map};
+        const UiIcon icons[] = {UiIcon::Map, UiIcon::Project, UiIcon::Mod, UiIcon::Map};
         cardsEnabled_ = 0;
         const int cx1 = x1 + (cw - cardsW) / 2;  // (the cards in the middle of the page's column)
         for (int slot = 0; slot < n; ++slot) {
@@ -415,9 +414,8 @@ public:
                               }, L"", Cursor::Hand, nullptr, std::wstring(L"the ") + cardName(k) + L" card"});
             } else {
                 surface_.add({card, nullptr, nullptr,
-                                 !soon ? std::wstring(L"Select the StarCraft folder first (Browse, on the start page): a new map needs the game's files")
-                                 : k == 2 ? L"Campaign projects come in a later version"
-                                          : L"Mod projects come in a later version",
+                              soon ? L"Mod projects come in a later version"
+                                   : L"Select the StarCraft folder first (Browse, on the start page): a new map needs the game's files",
                                  Cursor::No});
             }
         }
@@ -909,13 +907,13 @@ private:
     int card_ = 0;
     // The cards shown, in their order.
     std::vector<int> cards() const {
-        std::vector<int> v{0, 1, 2};
+        std::vector<int> v{0, 1};
         if (modReady) v.insert(v.begin(), kCosmonarchyCardNo);
         if (!modReady || gameMods()) v.push_back(kModCard);
         return v;
     }
-    // Campaign project and Mod project come later in a public build.
-    static bool cardReady(int k) { return k == 2 ? campaigns() : k != kModCard || gameMods(); }
+    // Mod project comes later in a public build.
+    static bool cardReady(int k) { return k != kModCard || gameMods(); }
     void openCard(int k) {
         if (k == kCosmonarchyCardNo) {
             if (onCosmonarchy) onCosmonarchy();

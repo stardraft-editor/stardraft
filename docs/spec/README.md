@@ -27,7 +27,7 @@ Area specs (technical and behavior):
 | [triggers.md](triggers.md) | Classic triggers, EUD blocks, generated epScript, checks, briefing, imports |
 | [data-editor.md](data-editor.md) | The .dat editor, requirements, buttons, game text, pictures, portraits, wireframes |
 | [assets.md](assets.md) | Sounds, music, strings, images and the Assets workspace |
-| [projects.md](projects.md) | EUD projects, Build (euddraft), debug and trace, campaigns, project import |
+| [projects.md](projects.md) | EUD projects, Build (euddraft), debug and trace, project import |
 | [ai-scripts.md](ai-scripts.md) | AI scripts (aiscript.bin) and their block editor |
 | [mods.md](mods.md) | Mod support (Cosmonarchy BW), mod detection, game data from mods |
 | [game-mods.md](game-mods.md) | StarCraft: Remastered mods: the mod folder, its .dat files, export |

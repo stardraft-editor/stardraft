@@ -133,10 +133,7 @@
 #include "stardraft/dat_units.h"  // the converted values on the Data form (core/data_model.inc)
 #include "stardraft/new_map.h"  // (core/map_layers.inc: the scratch map of the layers' terrain outside of the map)
 #include "stardraft/help.h"  // the help pages (core/views_help.inc)
-#include "stardraft/campaign.h"
 #include "stardraft/campaign_values.h"  // core/saved_values.inc
-#include "stardraft/campaign_build.h"
-#include "stardraft/campaign_maps.h"
 #include "stardraft/project_import.h"
 #include "stardraft/editor.h"
 #include "stardraft/area_measurement.h"
@@ -752,7 +749,6 @@ int main(int argc, char** argv) {
         return sdlUpdateTest(fs::path(widen(argv[2])), std::vector<std::string>(argv + 3, argv + argc));
     std::string passagesArg;  // --passages: a passages file the tools use, for a snapshot (Program options' Ramp and bridge mappings)
     std::string driverArg;  // --driver
-    std::string campaignArg;
     std::string mapArg, snapshot, installArg, modeArg, workspaceArg, newPageArg, dialogArg, dataArg, ctArg, themeArg, langArg, trigArg, trigSelArg, briefArg, dropArg, aiArg;
     int accentArg = -1;
     gSelfPath = argc > 0 ? argv[0] : "";  // (Restart now starts it again, sdl_options.inc)
@@ -824,7 +820,6 @@ int main(int argc, char** argv) {
         }
         else if (a == "--textpop") textPopArg = next();  // rename, tooltip or unitname: that game text pop-out shows (sdl_data.inc), for a snapshot
         else if (a == "--trigcode") trigCodeArg = true;  // the Triggers workspace's code pane on (not saved), for a snapshot
-        else if (a == "--campaign") campaignArg = next();  // a campaign's folder: it is open (its maps' outcome rows show by name), for a snapshot
         else if (a == "--classictext") ctTextArg = true;  // the Classic triggers page's code pane (Edit triggers as text) in the snapshot, at the selected trigger
         else if (a == "--classictext-plus") ctTextArg = true, gDock.triggerSyntax = 1;  // ... in the TrigEdit+ syntax
         else if (a == "--classictext-plain") ctTextArg = true, gDock.triggerColors = gDock.triggerLines = false;  // ... without colors and line numbers
@@ -1161,7 +1156,7 @@ int main(int argc, char** argv) {
         // drop (core/documents.inc), after the save question for the open map (SDL has one tab).
         host.setDropHook([](const std::string& path, SDL_WindowID window) {
             shellPost([path, window, mod = openModHere()] {
-                if (!sdlUiWaits() && !sdlCampaignDrop(path, window) && !sdlModStoryDrop(path)) dropFile(path, mod);
+                if (!sdlUiWaits() && !sdlModStoryDrop(path)) dropFile(path, mod);
             });
         });
         macDockSetup(sdlDockItems, sdlDockOpen);  // macOS: the Dock icon's menu of recent maps and projects (sdl_dock.inc)
@@ -1191,11 +1186,6 @@ int main(int argc, char** argv) {
         if (!snapshot.empty() && !inputArgs.empty()) host.snapshotInput(root, width, height, {});
         if (!snapshot.empty()) sdlFloatPaletteSetup();  // (a snapshot with input: the floating palette's window shows over the root)
         if (cmbwArg && mapArg.empty()) newCmbwMap();  // (with a map: it opens as a Cosmonarchy map, if it is one)
-        if (!campaignArg.empty()) {
-            std::string cerr;
-            gCampaignOpen = gCampaign.load(fs::path(widen(campaignArg)), cerr);
-            std::printf("campaign: %s%s\n", gCampaignOpen ? "opened" : "not opened", cerr.empty() ? "" : (" (" + cerr + ")").c_str());
-        }
         if (!mapModArg.empty()) {
             stardraft::GameMod mod;
             std::string err;
@@ -1209,8 +1199,6 @@ int main(int argc, char** argv) {
             std::printf("map mod: %s; unit 0 \"%s\"; light %.2f,%.2f,%.2f\n", tabMod().empty() ? gameMods() ? "none (WRONG)" : "none" : narrow(modFolderName(tabMod())).c_str(),
                         gState.ed && gState.ed->unitTypes().size() ? gState.ed->unitTypes()[0].name.c_str() : "", light[0], light[1], light[2]);
         }
-        if (gCampaignOpen && !campaignArg.empty())
-            std::printf("campaign: the open map is %s\n", campaignHere().map >= 0 ? ("map " + std::to_string(campaignHere().map + 1)).c_str() : "not in it");
         bool openLast = false;  // Program options > Open the last project on start (as the Win32 program)
         if (restartPid) restartReopen();  // what the old program had open (the setting Reopen: core/documents.inc)
         else if (mapArg.empty() && dropArg.empty() && !gSilent && gMcpSession.empty() && sdlSessionReopen()) {
@@ -1550,58 +1538,10 @@ int main(int argc, char** argv) {
             else if (draw::View* notes = sdlChangelogShot(dialogArg, width, height)) shown = notes;  // html:<file>, changelog, changelog:offline (sdl_updates.inc)
             else if (draw::View* help = sdlHelpShot(dialogArg, width, height)) shown = help;  // help[:<topic>], help:search:<words> (sdl_help.inc)
             else if (draw::View* report = sdlSimReportShot(dialogArg, width, height)) shown = report;  // simreport:mining|combat (sdl_simulation.inc)
-            else if (dialogArg == "campaignnew") {  // File > Campaign > New campaign's form
-                static CampaignNewForm form;
-                shown = &form.view, width = form.view.size().x, height = form.view.size().y;
-            } else if (dialogArg == "modunit") {  // File > Mod > New unit's form, with the open mod
+            else if (dialogArg == "modunit") {  // File > Mod > New unit's form, with the open mod
                 sdlDataLoad();
                 static ModUnitForm form(0);
                 shown = &form.view, width = form.view.size().x, height = form.view.size().y;
-            } else if (dialogArg.rfind("campaigndecision:", 0) == 0) {  // campaigndecision:<folder>: Edit decision's form of the campaign's first decision
-                std::string cerr;
-                if (gCampaign.load(fs::path(widen(dialogArg.substr(17))), cerr) && !gCampaign.decisions.empty()) {
-                    static CampaignDecisionForm form(gCampaign.decisions[0], gCampaign.decisions[0].map.stem().wstring());
-                    shown = &form.view, width = form.view.size().x, height = form.view.size().y;
-                }
-            }
-            else if (dialogArg.rfind("campaign:", 0) == 0) {  // campaign:<folder>[|check][|copies][|map<n>][|link<n>]: the Campaign window of that campaign (core/views_campaign.inc), after Check campaign, with the copies, or with a map or link selected
-                std::string cerr, folder = dialogArg.substr(9);
-                const std::string options = folder.find('|') == std::string::npos ? std::string() : folder.substr(folder.find('|'));
-                folder.resize(folder.size() - options.size());
-                const bool runChecks = options.find("|check") != std::string::npos;
-                const auto number = [&](const char* key) {
-                    const size_t at = options.find(key);
-                    return at == std::string::npos ? 0 : std::atoi(options.c_str() + at + std::strlen(key));
-                };
-                gCampaignOpen = gCampaign.load(fs::path(widen(folder)), cerr);
-                std::printf("campaign: %s, %zu maps, target %s%s\n", gCampaignOpen ? "opened" : "not opened", gCampaign.maps.size(),
-                            stardraft::campaignTargetKey(gCampaign.target), cerr.empty() ? "" : (" (" + cerr + ")").c_str());
-                gCampaignView.refresh();
-                if (runChecks) {
-                    gCampaignView.checkAll();
-                    const auto results = gCampaignView.results();
-                    const auto stops = std::count_if(results.begin(), results.end(), [](const auto& r) { return r.first; });
-                    std::printf("campaign check: %d stop the build, %d warnings\n", int(stops), int(results.size()) - int(stops));
-                    for (const auto& [stop, text] : results) std::printf("  %s: %s\n", stop ? "stops" : "warning", narrow(text).c_str());
-                }
-                const draw::Point sz = CampaignView::size();
-                width = sz.x, height = sz.y;
-                gCampaignView.setFrame({0, 0, width, height});
-                if (options.find("|copies") != std::string::npos) gCampaignView.showCopies(true);
-                if (const int n = number("|map")) gCampaignView.selectMap(n - 1);
-                if (const int n = number("|link")) gCampaignView.selectLink(n - 1);
-                std::printf("campaign flow: %zu links, %zu copies\n", gCampaignView.flow().links.size(), gCampaignView.flow().copies.size());
-                shown = &gCampaignView;
-            } else if (dialogArg.rfind("campaignnext:", 0) == 0 || dialogArg.rfind("campaigncopy:", 0) == 0) {  // campaignnext:<folder>, campaigncopy:<folder>: the forms of the first map
-                std::string cerr;
-                if (gCampaign.load(fs::path(widen(dialogArg.substr(13))), cerr) && !gCampaign.maps.empty()) {
-                    static std::unique_ptr<CampaignNextForm> next;
-                    static std::unique_ptr<CampaignCopyForm> copy;
-                    if (dialogArg[8] == 'n') next = std::make_unique<CampaignNextForm>(0, L"64 \xD7 64", true);
-                    else copy = std::make_unique<CampaignCopyForm>(0);
-                    CampaignFormView& form = next ? next->view : copy->view;
-                    shown = &form, width = form.size().x, height = form.size().y;
-                }
             }
             msgbox::MessageView messageShot;
             TipView tipShot;
@@ -1675,7 +1615,7 @@ int main(int argc, char** argv) {
             host.snapshot(*shown, tex, width, height, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM);
             // The first paint queues the visible recent-map pictures. Snapshot runs wait for those
             // jobs only, without writing the user's cache or changing their recent history.
-            if ((mapArg.empty() && shown == &root) || shown == &gCampaignView) {
+            if (mapArg.empty() && shown == &root) {
                 recentPreviewsWait();
                 host.snapshot(*shown, tex, width, height, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM);
             }

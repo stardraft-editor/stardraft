@@ -143,12 +143,12 @@ Json confined(const fs::path& workspace, const std::string& tool, Json a) {
     const auto whole = [&](Json* v) {
         if (v) *v = jstr(ustr(confine(workspace, workspace, pathText(*v))));
     };
-    for (const char* key : {"map", "out", "to", "file", "folder", "project", "campaign", "build"}) whole(jfind(a, key));
+    for (const char* key : {"map", "out", "to", "file", "folder", "project", "build"}) whole(jfind(a, key));
     for (const char* key : {"map", "file", "to"})
         if (const Json* v = a.get(key)) confineWork(workspace, upath(v->s));
-    // The project's or the campaign's folder: some paths are from there.
+    // The project's folder: some paths are from there.
     fs::path base = workspace;
-    for (const std::string key : {"folder", "campaign", "project"}) {
+    for (const std::string key : {"folder", "project"}) {
         const Json* v = a.get(key);
         if (!v || (key == "folder" && !a.get("name"))) continue;
         const fs::path p = upath(v->s);
@@ -167,11 +167,8 @@ Json confined(const fs::path& workspace, const std::string& tool, Json a) {
             if (tool == "project_apply") projectLines(op, [&](const std::string& path) { return confineFrom(workspace, base, jstr(path)); });
             if (name == "copy_players") whole(jfind(op, "from"));                          // map: another map
             if (name == "link_script" || name == "set_output") whole(jfind(op, "path"));   // project: a script, the output map
-            if (name == "add_map") whole(jfind(op, "file"));                               // campaign: a map
             if (name == "add_script") fromBase(jfind(op, "path"));                         // project: a new script
             if (tool == "project_apply") fromBase(jfind(op, "section"));                   // project: a script (a new name makes one) or a plugin
-            if (name == "add_decision") fromBase(jfind(op, "map"));                        // campaign: one of its maps
-            if (name == "set_output") fromBase(jfind(op, "folder"));                       // campaign: the output folder
         }
     return a;
 }

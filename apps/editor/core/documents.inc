@@ -303,7 +303,6 @@ void openGameMod(const fs::path& folder) {
 // File > Open and the command line: a project (project.stardraft, a .eds, a folder), or a map. A project's map opens
 // as that project.
 bool collabOpenLink(const std::filesystem::path& path);  // (the program's: a stardraft:// invite link, sdl_collab.inc)
-void campaignOpenAt(const std::filesystem::path& path);  // (core/views_campaign.inc)
 // `here`: File > Open or a drop while a mod's tab, or a map's with a mod, is active: a map with no mod of its own opens in it.
 void openMapWithMod(const fs::path& path, const fs::path& folder);  // (mod_maps.inc)
 bool mapHasMod(const fs::path& map);
@@ -313,10 +312,6 @@ void openAny(const std::filesystem::path& path, const std::filesystem::path& her
     startMark("open: start");
     std::error_code ec;
     if (gameMods() && fs::is_directory(path, ec) && stardraft::GameMod::isMod(path)) return openGameMod(path);
-    if (campaigns() && (path.filename() == stardraft::Campaign::kFileName || (fs::exists(path / stardraft::Campaign::kFileName, ec) && !fs::exists(path / EudProject::kFileName, ec)))) {
-        campaignOpenAt(path);
-        return;
-    }
     if (path.extension() == ".stardraft" || path.extension() == ".eds" || fs::is_directory(path, ec)) {
         openProject(path);
         return;
@@ -346,7 +341,7 @@ void openDropped(const std::vector<std::filesystem::path>& files, const std::fun
         std::wstring ext = f.extension().wstring();
         std::transform(ext.begin(), ext.end(), ext.begin(), ::towlower);
         std::error_code ec;
-        if ((campaigns() && f.filename() == stardraft::Campaign::kFileName) || ext == L".scm" || ext == L".scx" || ext == L".chk" || ext == L".stardraft" || ext == L".eds" || fs::is_directory(f, ec)) open(f);
+        if (ext == L".scm" || ext == L".scx" || ext == L".chk" || ext == L".stardraft" || ext == L".eds" || fs::is_directory(f, ec)) open(f);
         else setMessage(tr(L"Did not open ") + f.filename().wstring() + tr(L": the file is not a map (.scm, .scx, .chk) or a project"));
     }
 }

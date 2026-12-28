@@ -5,28 +5,6 @@ collected from the research documents; each row says where its steps are. None o
 A run starts StarCraft and drives it with AutoHotkey, so it moves the mouse: the owner is told first (project rule).
 Write each result here (date, game version, result) and in the research document, then fix the spec rule if needed.
 
-## Campaign projects
-
-Steps: `docs/dev/research-campaign-projects.md`, "Risks and in-game tests". The first four decide where the build
-puts the maps.
-
-| Check | What it answers | Status |
-| --- | --- | --- |
-| T1 | 1.16.1: Set next scenario finds a map in the same folder | open |
-| T2 | Remastered: the same, in `Documents\StarCraft\Maps\...` | open |
-| T3 | Remastered: the install's `Maps\Campaign` folder (and a subfolder of it) | open |
-| T4 | Does the game also look in the root `Maps` folder | open |
-| T5 | A subfolder in the Set next scenario text | open |
-| T6 | A long file name (the 31-byte limit, PRJ-108) | open |
-| T7 | Spaces, an apostrophe, letter case | open |
-| T8 | The Defeat path | open |
-| T9 | Classic target maps (VER 205) in both games | open |
-| T10 | The outcome counter's value in the next map | open |
-| T11 | Remastered: Multiplayer > Local PC with one player | open |
-| T12 | An EUD map (expected: the next map does not load) | open |
-| T13, T14 | Cosmonarchy BW campaign and its variables | later (no Cosmonarchy target in 1.0) |
-| T15 | A cheat victory | open |
-
 ## Dynamic triggers
 
 Steps: `docs/dev/research-dynamic-triggers.md`, section 6.2. These replace the in-game list of
