@@ -131,6 +131,8 @@ static void languages(const fs::path& scratch) {
     const fs::path korean1 = mod({{ko, listOf({"a", "k", "c", "own"})}});
     check(l.load(game, korean1, "koKR", err) && l.save(game, with(4, "more"), err) && names(korean1, plain) == "a k c own more" && names(korean1, ko) == "a k c own more", "the only list of the mod becomes the one for all too", err + names(korean1, plain));
     check(l.save(game, l.sounds(), err) && names(korean1, plain) == "-" && names(korean1, ko) == "a k c own" && ModFolderFiles(game, korean1).hasOld(ko), "and back; the versions before are kept", err);
+    const fs::path korean2 = mod({{ko, listOf({"a", "k", "c", "own"})}});
+    check(l.load(game, korean2, "", err) && first(l, 1) == "k" && l.save(game, with(2, "z", 5), err) && names(korean2, plain) == "a k z:5 own" && names(korean2, ko) == "a k z:5 own", "all languages, with the only list of the mod: it starts from that one", err + names(korean2, plain));
     // A change for all languages.
     const std::string korean = at(all, ko);
     check(l.load(game, all, "", err) && l.save(game, with(2, "z", 5), err) && names(all, plain) == "p b z:5" && names(all, ko) == "a k z:5", "all languages: also where a language has the same", err + names(all, ko));

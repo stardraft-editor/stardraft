@@ -270,8 +270,14 @@ bool ModSfxLists::load(const GameData& game, const std::filesystem::path& folder
     const ModFolderFiles files(game, folder);
     // What the players of the language get, and what the ones of all languages get.
     const auto read = [&](const std::string& of, SfxList& list, Bytes& b) {
-        const LanguagePlace at = languagePlace(files, kPlain, of);
+        LanguagePlace at = languagePlace(files, kPlain, of);
         bool mod = false;
+        if (at.name.empty() && !one_) {  // (the only list that the mod has: the players of every language get it)
+            std::vector<std::string> own;
+            for (const std::string& l : modLanguages(files))
+                if (files.has(languageFile(l, kPlain))) own.push_back(languageFile(l, kPlain));
+            if (own.size() == 1) at.name = own[0];
+        }
         return (at.name.empty() ? languageReadGame(game, kPlain, of == kAllLanguages ? language : of, b, error) : files.read(at.name, b, mod, error)) && list.read(b, error);
     };
     if (!read(language, shown_, shownFile_)) return false;

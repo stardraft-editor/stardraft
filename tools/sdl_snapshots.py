@@ -1360,6 +1360,7 @@ CASES += [
     ("mod-lens-other-languages", LANGMOD + ["--click", "250,123"] + LONG, "data"),
     # A cursor and the settings of a mod in Changes, and a value of the extended format; a click on it.
     ("mod-lens-pictures", LENSPICS, "data"),
+    ("mod-lens-mission-effects", LENSPICS + ["--click", "250,175", "--click", "788,157"] + LONG, "data"),
     ("mod-lens-settings", LENSPICS + ["--click", "900,416"] + LONG, "data"),
     ("mod-lens-screens", LENSSCREEN, "data"),
     ("mod-lens-screens-open", LENSSCREEN + ["--click", "900,282"] + LONG, "data"),
@@ -7716,6 +7717,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "mod-lens-back-full-twice": check_list(r'selected "WASTELAND".*changes: \[Units\] \{Terran Marine'),
           "mod-lens-mission": check_list(r'selected "\w'),
           "mod-lens-pictures": check_list(r'changes: \[Mod settings\] \{Unit effects.*\{Auras\|\|\|Terran Medic\} \[Interface\] \{Arrow\|\|\|Changed\} \[Other files\] \{samase'),
+          "mod-lens-mission-effects": check_list(r'selected "WASTELAND".*changes: .*\[Mod settings\] \{Unit effects.*\|Any unit\}'),
           "mod-lens-settings": lambda out: None if "page=4 open= <aura" in (re.findall(r"state: (.*)", out) or [""])[-1] else "The aura does not show",
           "mod-lens-screens": check_list(r'changes: \[Screens\] \{Main menu\|'),
           "mod-lens-screens-open": lambda out: None if "gluMain.ui.json (mod)" in (re.findall(r"state: (screens: .*)", out) or [""])[-1] else "The screen does not show",

@@ -353,15 +353,20 @@ private:
         bool first = true;
         for (const mp::MissionChange& ch : mp::missionChanges("", gModPage.ini)) {
             const bool effect = ch.key.empty() && ch.section.starts_with("upgrade"), aura = ch.section == "aura";
-            const auto used = [&](const char* dat, const std::string& ids) {
-                const auto all = modset::parts(ids);
-                return std::any_of(all.begin(), all.end(), [&](const std::string& id) { return uses->count({dat, modset::numberOf(id)}) > 0; });
+            // (the units of an effect or an aura: 229 to 232 are groups, as Any unit)
+            const std::string units = effect ? mp::value(gModPage.ini, ch.section, "units").value_or("") : aura ? ch.now.value_or("") : std::string();
+            const auto used = [&] {
+                const auto all = modset::parts(units);
+                return std::any_of(all.begin(), all.end(), [&](const std::string& id) {
+                    const int unit = modset::numberOf(id);
+                    return (unit >= 229 && unit <= 232) || uses->count({"units", unit}) > 0;
+                });
             };
-            if (uses && !(effect ? used("upgrades", modset::parts(ch.section, '.')[1]) : aura && used("units", ch.now.value_or("")))) continue;
+            if (uses && !used()) continue;
             if (std::exchange(first, false)) group(tr(L"Mod settings"), UiIcon::Settings, false);
             Row r;
             std::tie(r.name, r.field) = modset::changeName(ch.section, ch.key);
-            r.now = effect ? modset::changeText("", "unit_deaths", mp::value(gModPage.ini, ch.section, "units").value_or("")) : modset::changeText(ch.section, ch.key, ch.now.value_or(""));  // (an effect: its units)
+            r.now = effect ? modset::changeText("", "unit_deaths", units) : modset::changeText(ch.section, ch.key, ch.now.value_or(""));
             r.go = [line = ch.line] { modMissionToSettings(line); };
             rows_.push_back(std::move(r));
         }
