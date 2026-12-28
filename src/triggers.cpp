@@ -2023,10 +2023,12 @@ int TriggerSet::paramUses(const TriggerNode& trigger, const TriggerNode& param) 
     return n;
 }
 
-int TriggerSet::renameLocal(std::vector<TriggerCall>& list, size_t index, const std::string& toRef) {
+int TriggerSet::renameLocal(std::vector<TriggerCall>& list, size_t index, const std::string& toRef, bool taken) {
     const TriggerDef* d = TriggerDef::find("act.newvar");
     if (index >= list.size() || !d || list[index].def != d->id || list[index].args.size() != d->params.size()) return 0;
     const std::string to = toRef, from = std::exchange(list[index].args[size_t(d->param("name"))], to);
+    const std::vector<TriggerNode> before = localsBefore(list, index, true);
+    if (taken || std::any_of(before.begin(), before.end(), [&](const TriggerNode& l) { return l.name == from; })) return 0;
     int n = 0;
     // (to the next one with the name: a Sequence's next step can make its own)
     const auto first = list.begin() + std::ptrdiff_t(index) + 1;

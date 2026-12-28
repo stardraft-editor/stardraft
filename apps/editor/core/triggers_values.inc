@@ -251,7 +251,7 @@ void trigEditParam(TrigParamHit h) {
             if (std::any_of(later.begin(), later.end(), [&](const TriggerNode& l) { return l.name == picked; }))
                 return setMessage(tr(L"Another parameter or variable has this name: ") + widen(picked));
         }
-        if (list && h.ref.index >= 0) TriggerSet::renameLocal(*list, size_t(h.ref.index), picked), trigChanged();
+        if (list && h.ref.index >= 0) TriggerSet::renameLocal(*list, size_t(h.ref.index), picked, scoped.count(value) > 0), trigChanged();
         return;
     }
     if (typeName == "UnitProperties") {  // a list of the properties: a click on a state turns it on or off, on a value asks for it

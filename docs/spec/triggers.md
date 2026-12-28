@@ -216,7 +216,8 @@ Users:
   pickers of a type list its own variables, then the number variables, and no variable of another type.
 - TRG-227: New local variable (`act.newvar`) makes a variable that the actions after it in the same list can use, and the blocks
   inside them. It gets its value each time the action runs. In a Sequence, a Pause ends it. Its name is not that of a variable
-  in Definitions or of a local variable that it can see. Its uses follow a rename. A new one gets a name that no variable has. The pickers list
+  in Definitions or of a local variable that it can see. Its uses follow a rename; when another variable that it can see has
+  the old name (it is a duplicate of that one), the uses stay with the other one. A new one gets a name that no variable has. The pickers list
   it under Local variables. Conditions of the trigger cannot use it.
 - TRG-231: The lists of the trigger values (EUD, classic and dynamic triggers) show the number of a unit type, a .dat entry, a game
   text, a location (from 1) and a switch (from 1) before its name: `0 • Terran Marine` (`numberedLabel`). Anywhere, the groups of

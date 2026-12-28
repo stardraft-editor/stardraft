@@ -204,6 +204,12 @@ static void typedTests(const TriggerMapInfo& map, const fs::path& dir) {
     check(mixed.find("v_camp") != mixed.rfind("v_camp"), "a constant for a location comes before the map's location with its name");
     std::vector<TriggerCall> twice = {count, use, make("act.pause"), count, use};
     check(TriggerSet::renameLocal(twice, 0, "n") == 1 && twice[4].args == use.args && twice[1].args != use.args, "a rename stops at the next local variable with the name");
+    // A duplicate gets a name of its own: the uses stay the first one's (also of one around the list); after a Pause they are its own.
+    std::vector<TriggerCall> copy = {count, count, use}, step = {count, make("act.pause"), count, use}, inner = {count, use};
+    check(TriggerSet::renameLocal(copy, 1, "n") == 0 && copy[2].args == use.args && copy[0].args == count.args && copy[1].args != count.args,
+          "a rename of a duplicated local variable keeps the uses of the first one");
+    check(TriggerSet::renameLocal(step, 2, "n") == 1 && step[3].args != use.args, "a rename in a Sequence's next step changes the uses in that step");
+    check(TriggerSet::renameLocal(inner, 0, "n", true) == 0 && inner[1].args == use.args, "a rename keeps the uses of a variable from outside the list");
     TriggerObjectRef o;
     o.kind = TriggerObjectRef::Kind::UnitType, o.unitType = 37;
     check(triggerUsesOf(s, o).size() == 3, "a typed variable's default value and a value compared with it are uses of the unit type (" + std::to_string(triggerUsesOf(s, o).size()) + ")");

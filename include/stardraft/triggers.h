@@ -396,7 +396,9 @@ public:
     static std::vector<TriggerNode> localsIn(const TriggerNode& n);
     static std::vector<TriggerNode> localsBefore(const std::vector<TriggerCall>& list, size_t index, bool steps = false);
     // The local variable of the block at `index` gets a new name, also in the blocks that can use it. Returns uses changed.
-    static int renameLocal(std::vector<TriggerCall>& list, size_t index, const std::string& to);
+    // None when another variable that the block can use has the old name (a duplicate of it): the uses are that one's. An
+    // earlier one in the list is found here; `taken`: one from outside it (a list around it, a parameter, Definitions).
+    static int renameLocal(std::vector<TriggerCall>& list, size_t index, const std::string& to, bool taken = false);
     static std::string paramType(const TriggerNode& param);
     // A text or a property: known when the map is built. The code has a function for each one that the block is used with.
     static bool paramFixed(const std::string& type);
