@@ -396,7 +396,7 @@ except that layers are flattened into the sections.
   properties page. It stays in view when the rows scroll. It does not show where there is no such window (doodads,
   tiles, several locations), nor over a live game or an earlier state.
 - OBJ-91: A map that uses the protection tricks of Chkdraft's rules opens as view only. It cannot be saved, exported or
-  copied from, in the program and in stardraft-cli. The log and status bar give the first rule it breaks.
+  copied from, in the program and in stardraft-cli. The log and status bar give the first rule it breaks. Test: `map-protected-open`.
 - OBJ-92: Protected terrain (View > Map content > Protected terrain) is a set of tiles that no terrain edit changes. It is
   in the map's data in the map file (FMT-93), not in the sections the game reads. It has undo steps.
 - OBJ-104: The doodads pinned to the top of the Doodads palette are in the map's data (FMT-93). A pin, an unpin and a move

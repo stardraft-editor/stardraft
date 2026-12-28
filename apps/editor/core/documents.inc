@@ -453,7 +453,7 @@ void openMap(const std::wstring& path, bool switchToOpen, bool project, std::str
         shellLogLine(std::wstring(tr(L"The map is protected: it is view only, and it cannot be saved, exported or copied from")) + L" (" +
                      widen(app.ed->mapProtection()) + L")");
     }
-    if (app.ed->isomRebuilt())  // a map made by a tool that writes only the tiles (or protected)
+    if (app.ed->isomRebuilt() && !app.ed->isProtectedMap())  // a map made by a tool that writes only the tiles (view only: no tools, no save)
         shellLogLine(L"The map had no isometric terrain data (ISOM). Made the ISOM data from the tiles, so the isometric tools work. Saving the map keeps it.");
 }
 

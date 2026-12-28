@@ -6330,6 +6330,8 @@ CASES += [("data-triggers-tree-multi", MULTI[:10] + ["--click", "200,158", "--ke
           # Two changes: the history that the map kept at the first load is no reason to ask at the second.
           ("map-file-watch-history", ["--script", "{script:watchhistory}", "--check", "filewatch:{maps}/(4)Blood Bath.scm", "--check", "filewatch:{map}",
            "--check", "maphistory", "{watchmap}"], "map"),
+          # A protected map with no isometric data: the status bar says that it is view only, not that a save keeps something.
+          ("map-protected-open", ["--move", "700,500", "{protectedmap}"], "map"),
           ("map-file-watch", ["--check", "filewatch:{maps}/(4)Blood Bath.scm", "{watchmap}"], "map")]
 # PRJ-126 to PRJ-128: triggers.json that waits, that another program changed (Load changed file, Keep my version), and that
 # cannot be written for a while.
@@ -8128,6 +8130,8 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "data-triggers-multi-delete": lambda o: None if "blocks: act.victory act.dotdraw\n" in o.replace("\r", "") else "the two actions chosen were not deleted",
           "typed-local-duplicate": lambda o: None if "act.newvar(Number,count,0) act.newvar(Number,total,0)" in states(o)[-1][1] and "act.setvar(Add,1,count)" in states(o)[-1][1]
           and "act.createunit(count," in states(o)[-1][1] else f"the duplicate's new name changed the actions of the first one: {states(o)[-1][1]}",
+          "map-protected-open": lambda o: "the last line in the status bar is about a save or the isometric tools" if "Made the ISOM data" in o
+          else None if "The map is protected: it is view only" in o else "the map did not open as protected",
           "typed-code-comment": lambda o: None if re.search(r"^trigger code: // [^|]* / Noted \| // The first line \| // and the second \| function [^|]*\|.*\| }$", o, re.M) else "the code pane does not show the function of the trigger with a comment",
           "typed-code-samename": lambda o: None if re.search(r"^trigger code: // [^|]* / Again / Noted \| function ", o, re.M) else "the code pane does not show the function of the second trigger with that name",
           "typed-local-rename": lambda o: None if "act.setvar(Add,1,total)" in states(o)[-1][1] and "act.createunit(total," in states(o)[-1][1]
@@ -9624,6 +9628,16 @@ CHECKS.update({
 })
 
 
+def write_protected_map(path):
+    # A 64 x 64 jungle map of tiles only, with part of a section header at its end: a protection trick.
+    def section(name, data):
+        return name + struct.pack("<I", len(data)) + data
+
+    with open(path, "wb") as f:
+        f.write(section(b"TYPE", b"RAWB") + section(b"VER ", struct.pack("<H", 205)) + section(b"DIM ", struct.pack("<HH", 64, 64)) +
+                section(b"ERA ", struct.pack("<H", 4)) + section(b"MTXM", struct.pack("<H", 32) * 64 * 64) + b"END")
+
+
 def write_typed_project(folder, map_path, here="spawn"):
     # Typed variables, and a trigger with local variables.
     if os.path.exists(folder):
@@ -9828,7 +9842,7 @@ def main():
         if os.path.exists(png):
             os.replace(png, png + ".old")  # (a PNG from an earlier run does not count; never deleted)
         cmd = [a.exe]
-        given = any("{map}" in x or "{project}" in x or x in ("{watchmap}", "{timers}", "{typed}", "{typededit}", "{typedlocs}", "{defense}", "{ownorder}", "{heroes}") for x in args)  # (the path is in the options)
+        given = any("{map}" in x or "{project}" in x or x in ("{watchmap}", "{protectedmap}", "{timers}", "{typed}", "{typededit}", "{typedlocs}", "{defense}", "{ownorder}", "{heroes}") for x in args)  # (the path is in the options)
         # {newdir}: a new empty folder in --out for each run (a folder is never deleted)
         newdir = tempfile.mkdtemp(prefix=name + "-", dir=a.out) if any("{newdir}" in x for x in args) else ""
         # {kodir}: the same, its name in Korean with spaces (a path that is not ASCII: the save and the open)
@@ -9967,6 +9981,9 @@ def main():
                 with open(mapperfile, "wb") as f:
                     f.write(bytes(int(x) for x in re.findall(r"(\d+),", body)))
             write_once(mapperfile, write_mapper)
+        protectedmap = os.path.join(a.out, "protected.chk")
+        if any("{protectedmap}" in x for x in args):
+            write_once(protectedmap, lambda: write_protected_map(protectedmap))
         watchmap = os.path.join(a.out, f"{name}-watch-map.scm")  # (the case writes over it)
         if a.install and any("{watchmap}" in x for x in args) and os.path.exists(os.path.join(maps, "(2)Challenger.scm")):
             shutil.copyfile(os.path.join(maps, "(2)Challenger.scm"), watchmap)
@@ -10041,7 +10058,7 @@ def main():
             os.makedirs(os.path.join(brokenmod, "campaign", "terran", "terran01", "samase"), exist_ok=True)
             with open(os.path.join(brokenmod, "campaign", "terran", "terran01", "samase", "mtl_map.ini"), "wb") as f:
                 f.write("[timers]\r\nstim = 5\r\n".encode("utf-16"))
-        paths = dict(brokenmod=brokenmod, changemod=changemod, wrongmod=wrongmod, valuesmod=valuesmod, missionmod=missionmod, lightmod=lightmod, fitmod=fitmod, screenmod=screenmod, langmod=langmod, aicemod=aicemod, bigaicemod=bigaicemod, setmod=setmod, effectmod=effectmod, bigmod=bigmod, listmod=listmod, agents=agents, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
+        paths = dict(brokenmod=brokenmod, changemod=changemod, wrongmod=wrongmod, valuesmod=valuesmod, missionmod=missionmod, lightmod=lightmod, fitmod=fitmod, screenmod=screenmod, langmod=langmod, aicemod=aicemod, bigaicemod=bigaicemod, setmod=setmod, effectmod=effectmod, bigmod=bigmod, listmod=listmod, agents=agents, protectedmap=protectedmap, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
                      kodir=kodir, wav=wav, shotpcx=shotpcx, musicwav=musicwav, sheetpng=sheetpng, dotpng=dotpng, wirepng=wirepng, photojpg=photojpg, photopng=photopng, komusicwav=komusicwav, kodotpng=kodotpng, release=release, oldsettings=oldsettings, legacyhive=legacyhive, pfdir=pfdir,
                      releaseold=releaseold, htmllong=htmllong, symmetrystartsettings=symmetrystartsettings, nosnapsettings=nosnapsettings, sdsettings=sdsettings, keyssettings=keyssettings, simfieldsettings=simfieldsettings, simgassettings=simgassettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s,
                      timers=os.path.join(timers, "project.stardraft"), typed=os.path.join(typed, "project.stardraft"), typededit=os.path.join(typededit, "project.stardraft"), typedlocs=os.path.join(typededit, "project.stardraft"), defense=os.path.join(defense, "project.stardraft"), ownorder=os.path.join(ownorder, "project.stardraft"),

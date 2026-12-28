@@ -20,6 +20,7 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - The unit lists and the trigger search find a unit by each of its names, also a custom name with colors in it.
 - Map files have their own icon in Explorer, different from the icon of a project.
 - Classic triggers: edits are faster in a map with thousands of triggers.
+- When you open a protected map, the status bar says that the map is view only. Before, a line about saving could cover it.
 
 ### Look and words
 
