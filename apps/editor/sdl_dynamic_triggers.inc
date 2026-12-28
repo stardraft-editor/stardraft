@@ -326,8 +326,8 @@ public:
             const draw::Rect r{x, y, x + w, y + scale(28)};
             addHit(hits_, r, [run, r](draw::Point) { run({r.left, r.bottom}); }, tip);
             if (hot(r)) c.roundBox(r, kCtlHot, draw::kNone, float(scale(stardraft::kit::kRadius)));
-            c.icon({r.left + scale(8), r.top, r.left + scale(24), r.bottom}, int(icon), kAccent, scale(16));
-            c.text({r.left + scale(32), r.top, r.right, r.bottom}, text, kAccent, draw::kMiddle);
+            c.icon({r.left + scale(8), r.top, r.left + scale(24), r.bottom}, int(icon), kDim, scale(16));
+            c.text({r.left + scale(32), r.top, r.right, r.bottom}, text, kText, draw::kMiddle);
             x = r.right + scale(4);
         };
         if (canEdit()) {  // (a shared map's: read-only, the frame says why)
@@ -2649,9 +2649,7 @@ void DynTree::paintRow(draw::Canvas& c, const RowLook& row) {
     c.icon({row.iconLeft, top, row.iconLeft + sz, top + sz}, row.node.icon, ic, sz);
     const int level = k >= 0 ? v_.issueAt({k, 0, {}, -1}, true) : 0;
     const int right = row.box.right - (level ? scale(28) : scale(6));
-    const draw::Font old = c.setFont(c.font({draw::Face::Ui, 0, category}));
     c.text({row.textLeft, row.box.top, right, row.box.bottom}, row.node.label, kitpaint::rowText(row.selected), draw::kMiddle | draw::kLeft | draw::kEllipsis);
-    c.setFont(old);
     if (level)
         c.icon({right + scale(4), top, right + scale(4) + sz, top + sz}, int(level == 2 ? UiIcon::Error : UiIcon::Warning), level == 2 ? kBad : kWarn, sz);
 }

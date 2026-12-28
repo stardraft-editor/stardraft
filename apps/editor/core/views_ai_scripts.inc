@@ -2395,12 +2395,8 @@ private:
             if (*bd->watch) help += std::wstring(L"\n") + tr(L"Watch out: ") + aiText(bd->watch);
         }
         for (char& ch : anchor) ch = ch == '_' ? '-' : ch;
-        draw::FontDesc fd;
-        fd.bold = true;
-        const draw::Font of = c.setFont(c.font(fd));
         const int tw = c.measure(title);
         c.text({x, r.top + scale(10), r.right - scale(12), r.top + scale(32)}, title, kText, draw::kLeft | draw::kMiddle);
-        c.setFont(of);
         if (gAiShowHelp) {  // (the block's section of the help page)
             const draw::Rect hr{x + tw + scale(12), r.top + scale(10), x + tw + scale(12) + c.measure(tr(L"Help")) + scale(8), r.top + scale(32)};
             c.text(hr, tr(L"Help"), hot(hr) ? kText : kTrigBlue, draw::kLeft | draw::kMiddle);

@@ -830,16 +830,15 @@ bool trigDropTarget(int y) {
 }
 
 // --- The block docs (the info strip and the block picker) -----------------------------------------------------------
-// A block's title (bold), what it does and its pitfalls (amber), in `r`.
+// A block's title, what it does and its pitfalls (amber), in `r`.
 void drawBlockDocs(draw::Canvas& c, const TriggerDef* d, draw::Rect r) {
     if (!d) return;
-    const draw::Font of = c.setFont(c.font({draw::Face::Ui, 0, true}));
+    const draw::Font of = c.setFont(c.font({draw::Face::Ui}));
     c.text(r, widen(d->title), kText, 0);
-    c.setFont(c.font({draw::Face::Ui}));
     r.top += scale(22);
     const std::wstring text = widen(d->docs);
     const draw::Point sz = c.measureBox(text, r.width(), draw::kWrap);
-    c.text({r.left, r.top, r.right, r.top + sz.y}, text, kText, draw::kWrap);
+    c.text({r.left, r.top, r.right, r.top + sz.y}, text, kDim, draw::kWrap);
     r.top += sz.y + scale(6);
     if (!d->pitfalls.empty()) {  // (the Warning icon at the left of the first line, from the atlas)
         c.icon({r.left, r.top + scale(2), r.left + scale(16), r.top + scale(18)}, int(UiIcon::Warning), kWarn, scale(16));

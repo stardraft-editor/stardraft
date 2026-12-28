@@ -358,15 +358,11 @@ public:
         }
         // Preview | Raw
         {
-            const draw::Rect whole{tools_.seg[0].left, tools_.seg[0].top, tools_.seg[1].right, tools_.seg[1].bottom};
-            c.roundBox(whole, kCtl, kBorder, float(scale(stardraft::kit::kRadius)));
             const wchar_t* names[2] = {L"Preview", L"Raw"};
             const wchar_t* tips[2] = {L"The text as the game shows it", L"The text with its codes as <XX> (\"<<\" is a \"<\")"};
             for (int k = 0; k < 2; ++k) {
                 const bool on = (k == 1) == rawMode_;
-                if (on) c.roundBox(tools_.seg[k], kSel, kAccentLine, float(scale(stardraft::kit::kRadius)));
-                else if (hot(tools_.seg[k])) c.roundBox(tools_.seg[k], kCtlHot, draw::kNone, float(scale(stardraft::kit::kRadius)));
-                c.text(tools_.seg[k], names[k], on ? kAccent : kText, draw::kMiddle | draw::kCenter);
+                c.text(tools_.seg[k], names[k], kitpaint::drawSegmentFace(c, tools_.seg[k], k == 0, k == 1, on, hot(tools_.seg[k])), draw::kMiddle | draw::kCenter);
                 tips_.push_back({tools_.seg[k], tips[k]});
             }
         }

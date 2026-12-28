@@ -716,9 +716,9 @@ class SdlPageFrameHost final : public MapPagesHost {
 public:
     std::wstring title() override { return gSdlPage.kind >= 0 ? kSdlTitles[gSdlPage.kind] : L""; }
     // Classic triggers | Dynamic triggers in the title's place (a classic map's; an EUD project's map has the title).
-    std::vector<std::wstring> titleTabs() override {
+    std::vector<Tab> titleTabs() override {
         if (gSdlPage.kind != kSdlClassicTrig || projectMode() || !gSdlPage.dynamic) return {};
-        return {tr(L"Classic triggers"), tr(L"Dynamic triggers")};
+        return {{tr(L"Classic triggers"), UiIcon::Triggers}, {tr(L"Dynamic triggers"), UiIcon::Loop}};
     }
     int titleTab() override { return sdldyn::gTab; }
     int titleCode() override { return gSdlPage.kind == kSdlClassicTrig && gSdlPage.classicTrig && !sdlDynamicShown() ? int(gDock.ctCode) : -1; }

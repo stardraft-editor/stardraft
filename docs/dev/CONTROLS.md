@@ -154,14 +154,13 @@ changes that are not applied, and they are there when you come back; the rail's 
 StarDraft, asks to apply them (Yes, No, Cancel). A copy with no changes reads the map again when the map changes (undo,
 another edit). On a page, Tab moves between the fields; the shortcuts that are not the page's own keys still work.
 
-Classic triggers has a second page, Dynamic triggers (a classic map only): the two names are in the title's place
-(the title font; the page that shows in `kText` with a 2 px accent line, the other `kDim`), so the Classic triggers
-page does not move. Dynamic triggers (`sdl_dynamic_triggers.inc`) has the Triggers workspace's layout: at the top
-Add a trigger, Add LangUMS code, Import a .l file and Add a definition... (accent links with icons; the last opens a
+Classic triggers has a second page, Dynamic triggers (a classic map only): the two names are tabs in the title's
+place, with the look of the other pages' tabs (`MapPagesHost::titleTabs`), so the Classic triggers page does not move. Dynamic triggers (`sdl_dynamic_triggers.inc`) has the Triggers workspace's layout: at the top
+Add a trigger, Add LangUMS code, Import a .l file and Add a definition... (quiet buttons: a `kDim` icon and `kText` text; the last opens a
 kit menu: Function, Global variable, Constant, Unit properties, and On map start when there is none); a notice card
 (`kWarn` line) when the generated triggers stay as classic triggers, with its buttons; one status line (what a save
 makes, or why it does not build, `kBad`; then the warnings of no block in `kWarn`). Under it the blocks as a kit tree at
-the left in three bold categories with the Triggers tree's look (Definitions, On map start, Triggers; the rows: icon
+the left in three categories with the Triggers tree's look (Definitions, On map start, Triggers; the rows: icon
 (a function Flow, a variable or constant Tag, unit properties Units, a trigger Triggers, a code block Code), name, an
 error or warning icon; drag to move in its category, F2, Delete, the right-click menu Rename, Duplicate, Delete). A
 category with no block shows its title and its New buttons (the first primary), as the Triggers workspace's
@@ -279,7 +278,7 @@ that makes a new EUD project from an EUD Editor 3 (.e3s), EUD Editor 2 (.e2s) or
 
 - *The rail* at the left: a `kit::Card` with a `kit::Stepper` of the four steps (Project, Map, Parts, Summary); a click
   on a done step goes back to it.
-- *The step*: its title (bold, 20 px) and a dim line under it, then `kit::Card`s. Project: the
+- *The step*: its title (20 px) and a dim line under it, then `kit::Card`s. Project: the
   file's card (its name, its editor and version in kGood or why it does not read in kBad, its folder in kFaint;
   Select… or Change…) and the New project card (name, location). Map: the map's card (a Found or Not found badge, and why Next is off;
   the output map as two radio buttons) and, only when a part of the file needs it, the old editor's build folder.
