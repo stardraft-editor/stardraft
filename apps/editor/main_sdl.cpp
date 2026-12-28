@@ -1278,7 +1278,7 @@ int main(int argc, char** argv) {
         if (!dataArg.empty()) sdlDataSelect(dataArg);
         if (!ctArg.empty()) sdlClassicTrigSelect(ctArg);
         if (!trigArg.empty() || !trigSelArg.empty()) sdlTrigSelect(trigArg, trigSelArg);
-        if (trigCodeArg) trigCodeRefresh(true);
+        if (trigCodeArg) trigCodeRefresh(true), std::printf("trigger code: %s\n", gSdlTrigCode.markedText().c_str());
         if (!briefArg.empty()) sdlBriefingSelect(briefArg);
         if (newPageArg == "classic" || newPageArg == "eud" || newPageArg == "cosmonarchy" || newPageArg == "mod") openNewPageSdl(newPageArg == "mod" ? 3 : newPageArg == "eud" ? 1 : newPageArg == "cosmonarchy" ? 2 : 0);
         if (newPageArg == "generate") openNewPageGenerateSdl();

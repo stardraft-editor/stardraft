@@ -190,37 +190,51 @@ private:
 // --- The code pane -----------------------------------------------------------------------------------------------
 
 // The epScript the triggers build to (as Build writes it, with the project's debug setting).
-std::string trigGeneratedCode(std::vector<TriggerIssue>& issues) {
-    return gTE.set.generate(trigMapInfo(), issues, {.debug = gTE.project && gTE.project->debugBuild(), .turbo = !gTE.project || gTE.project->turbo()});
+std::string trigGeneratedCode(std::vector<TriggerIssue>& issues, std::vector<TriggerCodeLine>* lines = nullptr) {
+    return gTE.set.generate(trigMapInfo(), issues, {.debug = gTE.project && gTE.project->debugBuild(), .turbo = !gTE.project || gTE.project->turbo()}, lines);
 }
 
 // The code the pane shows: the generated code, with a first line that counts the problems when there are errors.
-std::string trigCodeShown() {
+// `lines`: the trigger of each line.
+std::string trigCodeShown(std::vector<TriggerCodeLine>* lines = nullptr) {
     std::vector<TriggerIssue> issues;
-    std::string code = trigGeneratedCode(issues);
+    std::string code = trigGeneratedCode(issues, lines);
     int errors = 0;
     for (const auto& i : issues) errors += i.level == TriggerIssue::Level::Error;
     if (errors) code = "// " + std::to_string(errors) + " problem(s) to fix before this builds (marked red on the blocks)\n\n" + code;
+    if (errors && lines) lines->insert(lines->begin(), 2, TriggerCodeLine{});
     return code;
 }
 
-// The lines of trigger `t` in `code` (first to last, from 0): its function (from the line above it, its path
-// "// Category / Folder / Name", to its closing brace) and the lines that call it. `top`: the line to scroll to.
+// The lines of trigger `t` in `code` (first to last, from 0): its function (from its path "// Category / Folder / Name",
+// over the trigger's comment and the function, to its closing brace) and the lines that call it. `lines`: the trigger of
+// each line, which tells triggers with one name apart. `top`: the line to scroll to.
 struct TrigCodeMarks {
     int top = 0;
     std::vector<std::pair<int, int>> marks;
 };
-TrigCodeMarks trigCodeMarksFor(const std::string& code, const TriggerNode* t) {
+TrigCodeMarks trigCodeMarksFor(const std::string& code, const std::vector<TriggerCodeLine>& lines, const TriggerNode* t) {
     TrigCodeMarks out;
     if (!t) return out;
-    const size_t found = code.find(" / " + t->name + "\nfunction ");
+    const std::string pathEnd = " / " + t->name + "\n";
+    size_t found = std::string::npos;
+    for (size_t p = code.find(pathEnd); p != std::string::npos; p = code.find(pathEnd, p + 1)) {
+        const size_t start = code.rfind('\n', p) + 1;
+        size_t next = p + pathEnd.size();
+        while (code.compare(next, 3, "// ") == 0 && code.find('\n', next) != std::string::npos) next = code.find('\n', next) + 1;  // (the trigger's comment)
+        if (code.compare(start, 3, "// ") != 0 || code.compare(next, 9, "function ") != 0) continue;
+        const size_t l = size_t(std::count(code.begin(), code.begin() + std::ptrdiff_t(start), '\n'));
+        const bool own = l < lines.size() && lines[l].node == t;
+        if (own || found == std::string::npos) found = p;
+        if (own) break;
+    }
     const size_t at = found == std::string::npos ? 0 : code.rfind('\n', found) + 1;
     const int line = found == std::string::npos ? 0 : int(std::count(code.begin(), code.begin() + std::ptrdiff_t(at), '\n'));
     out.top = line;
     if (found == std::string::npos) return out;
     // To the function's closing brace (at the line's start), and the lines that call it.
-    const size_t fn = code.find("function ", found), open = code.find('(', fn);
-    const std::string name = fn == std::string::npos || open == std::string::npos ? "" : code.substr(fn + 9, open - fn - 9);
+    const size_t fn = code.find("\nfunction ", found) + 1, open = code.find('(', fn);
+    const std::string name = open == std::string::npos ? "" : code.substr(fn + 9, open - fn - 9);
     const size_t end = code.find("\n}\n", found);
     const int last = end == std::string::npos ? line : int(std::count(code.begin(), code.begin() + std::ptrdiff_t(end), '\n')) + 1;
     out.marks.push_back({line, last});
@@ -251,14 +265,15 @@ public:
     // Shows the set's code now (left alone, with its scroll, when it did not change and !force), scrolled to the
     // selected trigger's function.
     void refresh(bool force) {
-        const std::string code = trigCodeShown();
+        std::vector<TriggerCodeLine> lines;
+        const std::string code = trigCodeShown(&lines);
         if (code != shown_ || force || !colors_) {
             shown_ = code, colors_ = true;
             field_.setText(widen(code));
             field_.model().setCaret(0);
             field_.setSpans(epScriptSpans(field_.text(), gLightTheme));
         }
-        const TrigCodeMarks m = trigCodeMarksFor(shown_, trigSelected());
+        const TrigCodeMarks m = trigCodeMarksFor(shown_, lines, trigSelected());
         field_.scrollToLine(size_t(m.top));
         if (m.marks != marks_) marks_ = m.marks;
         invalidate();
@@ -278,6 +293,16 @@ public:
             field_.scrollToLine(size_t(std::max(0, top)));
         }
         invalidate();
+    }
+
+    // The first marked lines (the selected trigger's), "-" for none: a snapshot's check.
+    std::string markedText() const {
+        if (marks_.empty()) return "-";
+        std::istringstream in(shown_);
+        std::string out, line;
+        for (int l = 0; l <= marks_[0].second && std::getline(in, line); ++l)
+            if (l >= marks_[0].first) out += (out.empty() ? "" : " | ") + line;
+        return out;
     }
 
     void resized() override {

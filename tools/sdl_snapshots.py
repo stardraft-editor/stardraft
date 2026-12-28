@@ -6388,6 +6388,9 @@ CASES += [("data-triggers-multi-delete", MULTI + ["--click", "1200,377", "--clic
 # map's tab after a project's in Data shows its map.
 CASES += [
     # (game data: without it the New page does not open; a new map needs the game's files)
+          # The code pane shows the selected trigger's function, also with a comment over it, and the right one of two with one name.
+          ("typed-code-comment", TIMERS + ["--trig", "2:1", "--trigcode", "{typed}"], "map"),
+          ("typed-code-samename", TIMERS + ["--trig", "2:2:0", "--trigcode", "{typed}"], "map"),
     ("newpage-noback", ["--newpage", "eud", "--click", "382,218", "--key", "Esc"], "data"),
     ("project-newproject", ["--key", "Ctrl+N", "--click", "663,308", "--click", "1290,264", "--key", "Ctrl+A", "--type", "{newdir}",
                             "--click", "1444,922"], "project"),
@@ -8142,6 +8145,8 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           and 'dynamic: error at 0.0.[].-1: Location "Beacon" not found' in o else "no code block with LangUMS's error on it", "map-classictrig-quickadd": check_classic_quickadd, "map-classictrig-find": check_classic_find, "map-classictrig-searchkey": check_classic_searchkey,
           "map-classictrig-comment": lambda o: None if "0 conditions, 1 actions" in (states(o) or [("", "")])[-1][1] else "no Comment action", "project-variable-help": lambda o: None if 'page trigger-variables, place "' in o else "F1 on a variable opened another page",
           "data-triggers-check-help": lambda o: None if 'page trigger-checks, place "scope"' in o else "F1 did not open Trigger checks at scope",
+          "typed-code-comment": lambda o: None if re.search(r"^trigger code: // [^|]* / Noted \| // The first line \| // and the second \| function [^|]*\|.*\| }$", o, re.M) else "the code pane does not show the function of the trigger with a comment",
+          "typed-code-samename": lambda o: None if re.search(r"^trigger code: // [^|]* / Again / Noted \| function ", o, re.M) else "the code pane does not show the function of the second trigger with that name",
           "data-triggers-quickadd": lambda o: None if "1 actions: act.gamespeed" in o else "no Set the game speed in the actions",
           "map-mapdata-edits": check_mapdata_edits,
           "map-undo-history": check_undo_history, "data-undo-history": check_data_undo_history,
@@ -9692,6 +9697,7 @@ def write_own_project(folder, map_path):
 
     who = {"name": "who", "type": "Player", "default": "P1"}
     reward = {"kind": "trigger", "name": "Reward", "conditions": [block("cond.always")],
+    noted = {"kind": "trigger", "name": "Noted", "conditions": [], "actions": [block("act.setvar", var="waveType", mod="SetTo", value="1")]}
               "params": [who, {"name": "minerals", "type": "Number", "default": "50"}, {"name": "unit", "type": "UnitType", "default": "0"}],
               "actions": [block("act.setresources", mod="Add", n="minerals", res="Ore", player="who"),
                           block("act.createunit", n="1", unit="unit", where="64", player="who")]}
@@ -9703,7 +9709,8 @@ def write_own_project(folder, map_path):
     doc = {"format": "stardraft-triggers", "version": 4, "categories": [
         {"kind": "category", "id": "definitions", "name": "Definitions", "children": [reward, rich]},
         {"kind": "category", "id": "map_start", "name": "On map start", "children": []},
-        {"kind": "category", "id": "trigger_cycle", "name": "On every trigger cycle", "children": [trigger]}]}
+        {"kind": "category", "id": "trigger_cycle", "name": "On every trigger cycle", "children": [
+            trigger, {**noted, "comment": "The first line\nand the second"}, {"kind": "folder", "name": "Again", "children": [noted]}]}]}
     with open(os.path.join(folder, "triggers.json"), "w", encoding="utf-8") as f:
         json.dump(doc, f, indent=1)
 

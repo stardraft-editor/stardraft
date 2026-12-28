@@ -15,6 +15,7 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 ### EUD projects
 
 - Project page: Browse selects another source map for the project.
+- Triggers: the code pane shows the selected trigger's code also when the trigger has a comment. Before, it went to the top of the code.
 - A button that you add to a command card, on the Buttons tab or with Replace a button, always shows in the game. Before, it stayed hidden when a button before it in the list had a later place. Build the project again to get this.
 - When OneDrive leaves two versions of a file in the project folder, StarDraft shows both with their dates when you open the project. Select the one to use. The other one stays as a backup.
 - StarDraft asks before it saves over a map or triggers that another program changed.

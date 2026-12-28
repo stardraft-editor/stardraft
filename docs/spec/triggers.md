@@ -97,7 +97,8 @@ Users:
   code is right of the details. With the code at the right of a window too narrow for both (420 px for the code), the details
   column hides; a click on a value in the list still changes it. Classic triggers' code is all triggers as text, to edit
   (TRG-176). A drag of a panel's edge changes its size; the places and the sizes are kept in the
-  settings. View > Workspaces > Trigger code pane (Ctrl+K, X) works on the three pages. Tests: `map-classictrig-code`,
+  settings. View > Workspaces > Trigger code pane (Ctrl+K, X) works on the three pages. In the Triggers workspace the pane goes to the
+  selected trigger's function, with its path and its comment over it, and marks it. Tests: `typed-code-comment`, `typed-code-samename`, `map-classictrig-code`,
   `map-classictrig-layout`.
 - TRG-189: The details of a classic action have its text in place, in a game text box of several lines (Enter makes a line; the
   Preview in the game's colors and Raw, the color swatches, the alignment), not in a one-line field. What is typed goes into the
