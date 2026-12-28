@@ -344,11 +344,20 @@ inline void DataFormView::paint(draw::Canvas& c) {
         int changedHere = 0;
         for (const auto& f : t.schema().fields) changedHere += f.covers(u) && t.changed(f, u);
         const std::wstring name = datEntryName(dat, u);
-        y = kitpaint::drawTitle(c, x0, y, rc.right - x0, host_.entryIcon(), true, host_.tabIcon(), name.empty() ? L"(unnamed)" : name,
+        const int sid = host_.nameString(), renameW = sid != 0 ? scale(36) : 0;  // (below 0: a mod's unit that has no name yet)
+        const kitpaint::TitleLayout title =
+            kitpaint::drawTitle(c, x0, y, rc.right - x0 - renameW, host_.entryIcon(), true, host_.tabIcon(), name.empty() ? L"(unnamed)" : name,
                                 widen(dat) + tr(L".dat entry ") + std::to_wstring(u) +
                                     (changedHere ? L"  \x00B7  " + std::to_wstring(changedHere) + tr(L" changed") : L""),
-                                false)
-                .next;
+                                false);
+        if (sid != 0) {  // Rename: the pencil after the name, as in Map data (its stat_txt.tbl string, with colors)
+            const int bs = scale(26);
+            const draw::Rect pencil{title.textRight + scale(8), y, title.textRight + scale(8) + bs, y + bs};
+            kitpaint::drawIconFace(c, pencil, UiIcon::Edit, kitpaint::Tone::Normal, false, host_.hot(pencil));
+            host_.area(pencil, [this, sid, pencil] { host_.rename(sid, pencil); },
+                       L"Change the name that the game shows. Each entry that uses this string gets the new name.", draw::Cursor::Hand);
+        }
+        y = title.next;
         c.setFont(uiFont);
         // A link: its face, and its click area with the tip (the program's). Returns its right edge.
         auto link = [&](int lx, int ly, int lh, const std::wstring& text, std::function<void()> click, const std::wstring& tip) {
@@ -357,12 +366,10 @@ inline void DataFormView::paint(draw::Canvas& c) {
             host_.area(r, std::move(click), tip, draw::Cursor::Hand);
             return r.right;
         };
-        // The name in the game: Rename (its stat_txt.tbl string, with colors), and a link to that string in Strings.
-        if (const int sid = host_.nameString(); sid != 0) {  // (below 0: a mod's unit that has no name yet)
-            const int lx = x0 + scale(52), ly = y - scale(12);
-            const draw::Rect renameLink{lx, ly, lx + c.measure(L"Rename"), ly + scale(22)};
-            int right = link(lx, ly, scale(22), L"Rename", [this, sid, renameLink] { host_.rename(sid, renameLink); },
-                                   L"Change the name that the game shows. Each entry that uses this string gets the new name.");
+        // A link to the name's string in Strings, and Import graphics.
+        if (sid != 0) {
+            const int ly = y - scale(12);
+            int right = x0 + scale(52) - scale(16);
             if (sid > 0) right = link(right + scale(16), ly, scale(22), tr(L"String ") + std::to_wstring(sid), [this, sid] { host_.openString(sid); },
                  L"Open in Strings tab");
             if (auto import = host_.importGraphics()) link(right + scale(16), ly, scale(22), tr(L"Import graphics"), std::move(import), L"Import a sprite sheet, a GRP file or an ANIM file");

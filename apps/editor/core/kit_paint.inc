@@ -185,6 +185,7 @@ struct TitleLayout {
     draw::Rect line;        // the line's box (its text starts at line.left)
     std::wstring lineText;  // the line's text (the caller measures it to put a Reset link after it)
     bool hasLine = false;
+    int textRight = 0;      // where the name ends (a button after it goes there)
 };
 inline TitleLayout drawTitle(draw::Canvas& c, int x, int y, int right, draw::Image icon, bool hasKind, UiIcon kind, const std::wstring& text,
                              const std::wstring& sub, bool changed) {
@@ -198,8 +199,9 @@ inline TitleLayout drawTitle(draw::Canvas& c, int x, int y, int right, draw::Ima
     }
     const draw::Font of = c.setFont(c.font(titleFontDesc()));
     c.text({tx, y, right, y + scale(26)}, text.empty() ? L"(empty)" : text, kText, draw::kMiddle | draw::kEllipsis);
-    c.setFont(of);
     TitleLayout t;
+    t.textRight = std::min(right, tx + c.measure(text.empty() ? L"(empty)" : text));
+    c.setFont(of);
     if (sub.empty() && !changed) {
         t.next = y + scale(40);
         return t;
@@ -474,7 +476,7 @@ inline void drawSidePanel(draw::Canvas& c, draw::Rect side) {
 inline int drawSideHeader(draw::Canvas& c, int x, int y, int w, const std::wstring& title, size_t count) {
     const draw::Rect h{x, y, x + w, y + scale(22)};
     c.text(h, title, kText, draw::kMiddle);
-    c.text(h, std::to_wstring(count), kDim, draw::kMiddle | draw::kRight);
+    if (count) c.text(h, std::to_wstring(count), kDim, draw::kMiddle | draw::kRight);
     y += scale(30);
     if (!count) {
         c.text({x, y, x + w, y + scale(20)}, L"None", kDim, draw::kMiddle | draw::kEllipsis);
