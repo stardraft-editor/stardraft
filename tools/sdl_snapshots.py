@@ -5852,7 +5852,7 @@ def check_saveas_chk(output):
     saved = re.findall(r"^key Ctrl\+Shift\+S: .*Saved (saveas-chk\.\w+)\r?$", output, re.M)
     if saved != ["saveas-chk.chk", "saveas-chk.scx", "saveas-chk.scx"]:
         return f"saved {saved}"
-    if len(re.findall(r"filters Scenario data \(chk\) \| StarCraft ", output)) != 1:
+    if len(re.findall(r"filters Scenario data \(chk\) \| StarCraft[: ]", output)) != 1:
         return "an open .chk did not have Scenario data as its first filter"
     return None if re.search(r'^box: "Save as": Cancel', output, re.M) else "no question before the .chk was replaced"
 
@@ -6562,7 +6562,7 @@ key Tab
 click 1200,223
 key Shift+Tab
 """
-SCRIPTS["startsearchicon"] = """click 1480,223
+SCRIPTS["startsearchicon"] = """click 1312,227
 type bottleneck
 key End
 """

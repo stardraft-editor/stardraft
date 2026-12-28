@@ -80,6 +80,7 @@ bool Settings::remove(const std::string& name) {
 
 bool Settings::save() {
     error_.clear();
+    if (file_.empty()) return true;  // (no settings file, as in the snapshot tests: the values are for this run only)
     std::error_code ec;
     if (file_.has_parent_path()) fs::create_directories(file_.parent_path(), ec);
     if (unreadable_) {  // the file that could not be read: a copy stays beside it (settings.json.unreadable, .unreadable2...)
