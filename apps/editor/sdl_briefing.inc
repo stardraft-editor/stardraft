@@ -4,7 +4,7 @@
 // pop-outs, the sound picker, the time's value pop-out, the question before Delete and the units' icons
 // (sdl_pictures.inc). Edit's commands (briefCommand) go to the page. Included by main_sdl.cpp after sdl_map_pages.inc.
 
-void importSoundsSdl();  // (below: Import sounds... of the sound picker; the dialog answers later)
+void importSoundsSdl();  // (below: Add sounds... of the sound picker; the dialog answers later)
 
 class SdlBriefingHost final : public BriefingPageHost {
 public:
@@ -50,7 +50,7 @@ public:
     bool pickSound(const draw::View& from, draw::Point at, const std::string& current, std::string& out) override {
         std::vector<ListPickItem> items{{L"None", L"", ""}};
         for (const auto& w : mapSounds()) items.push_back({widen(w), gState.ed && gState.ed->archiveFile(w) ? L"Map" : L"Game", w});
-        items.push_back({L"Import sounds\x2026", L"", "\x01"});
+        items.push_back({L"Add sounds\x2026", L"", "\x01"});
         items.push_back({L"Select game sound\x2026", L"", "\x02"});
         std::string picked;
         if (!pickOne(L"Sound", items, current, from, at, picked)) return false;
@@ -93,7 +93,7 @@ private:
 SdlBriefingHost gSdlBriefingHost;
 BriefingPageView gSdlBriefing(gSdlBriefingHost);
 
-// Import sounds... in the sound picker: the Files page's import (sdl_files.inc), into the map shown.
+// Add sounds... in the sound picker: the Files page's import (sdl_files.inc), into the map shown.
 void importSoundsSdl() { gFilesHost.importSounds(); }
 
 // The Briefing workspace is left: the preview stops (setWorkspace calls it).

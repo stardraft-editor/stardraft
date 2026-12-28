@@ -859,9 +859,9 @@ void OptionsView::paint(draw::Canvas& c) {
             const int rowH = scale(stardraft::kit::kRowH);  // a dense row, as the Data form's volume row
             const int right = std::min<int>(colRight, fx + scale(260));
             c.text({x0, y, fx - scale(stardraft::kit::kButtonGap), y + rowH}, L"Volume", kDim, draw::kMiddle);
-            c.text({fx - scale(56) - scale(stardraft::kit::kButtonGap), y, fx - scale(stardraft::kit::kButtonGap), y + rowH}, std::to_wstring(v.volume) + L"%", kText, draw::kMiddle | draw::kRight);
-            const int x1 = std::max(fx + scale(8) + scale(60), right - scale(8));
-            const draw::Rect area{fx + scale(8) - scale(8), y, x1 + scale(8), y + rowH};
+            const int x1 = std::max(fx + scale(60), right - scale(56));
+            const draw::Rect area{fx, y, x1, y + rowH};
+            c.text({x1 + scale(stardraft::kit::kButtonGap), y, x1 + scale(56), y + rowH}, std::to_wstring(v.volume) + L"%", kText, draw::kMiddle);  // (as Transparency)
             place(slider_, area, true);
             parts_["volume"] = area;
             y += rowH;
@@ -899,8 +899,9 @@ void OptionsView::paint(draw::Canvas& c) {
             accentChosen_ = v.accent;
             if (!accentRects_.empty())  // (a stop over the swatches and the ring's room around them)
                 place(accentStop_, {accentRects_.front().left - scale(4), top - scale(4), accentRects_.back().right + scale(4), top + s + scale(4)}, true);
-            if (v.accent >= 0 && v.accent < int(v.accents.size()))
-                note(fx + int(v.accents.size()) * (s + scale(8)) + scale(4), y + (rowH - scale(20)) / 2, v.accents[size_t(v.accent)].name);
+            if (const int nx = fx + int(v.accents.size()) * (s + scale(8)) + scale(4); v.accent >= 0 && v.accent < int(v.accents.size()) &&
+                nx + c.measure(v.accents[size_t(v.accent)].name) <= colRight)  // (no room for the whole name: its tooltip has it)
+                note(nx, y + (rowH - scale(20)) / 2, v.accents[size_t(v.accent)].name);
             y += rowH;
         }
         label(L"Unit icons");
@@ -1036,7 +1037,7 @@ void OptionsView::paint(draw::Canvas& c) {
             parts_[k == 0 ? "unitlimit.classic" : "unitlimit.eud"] = box;
             y += rowH;
         }
-        note(x0, y, L"StarCraft without mods takes at most 3400 units in a map.");
+        note(x0, y, L"StarCraft without mods takes at most 3400 units in a map");
         y += scale(20) + pad;
         header(L"Saving maps");
         checkRow(y, askStart_, "askstartlocations");

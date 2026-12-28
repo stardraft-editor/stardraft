@@ -313,7 +313,7 @@ void ProjectPageView::paint(draw::Canvas& c) {
     const int w = width(), h = height();
     c.fill({0, 0, w, h}, kBg);
     const int pageW = w - projectPreviewWidth(w);
-    const int x0 = scale(18), labelW = scale(170), rowH = scale(32), headH = scale(stardraft::kit::kRowH);
+    const int x0 = scale(stardraft::kit::kDialogPad), labelW = scale(170), rowH = scale(32), headH = scale(stardraft::kit::kRowH);
     const int colRight = std::min(pageW - x0, x0 + scale(1000));
     // The preview's toggle: </> at the top right of the page, as the Triggers workspace has it.
     const draw::Rect tog = kitpaint::square({pageW - scale(48), scale(10), pageW - scale(16), scale(42)});
@@ -359,7 +359,7 @@ void ProjectPageView::paint(draw::Canvas& c) {
         row(L"Output file", f.output, true,
             {{L"Browse\x2026", L"", [this] { host_.browseOutput(); }}, {L"Default", L"In the project folder", [this] { host_.defaultOutput(); }}},
             L"Where Build writes the map", [this](draw::Rect field) { host_.editOutput(field); });
-        row(L"StarCraft folder", f.install, false, {{L"Change\x2026", L"", [this] { host_.changeInstall(); }}},
+        row(L"StarCraft folder", f.install, false, {{L"Browse\x2026", L"", [this] { host_.changeInstall(); }}},
             L"The folder that the game data comes from", nullptr);
         row(L"euddraft", f.euddraft, false, {}, L"", nullptr);
         y += scale(12);

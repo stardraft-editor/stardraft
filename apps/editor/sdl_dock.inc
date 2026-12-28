@@ -1,6 +1,6 @@
 // The Dock and Finder on macOS (mac_dock.h: the Dock icon's menu of recent maps and projects, Build's bar and badge on
 // the Dock icon, --check dock), and the files dropped on the window in the Assets workspace (every system): sounds
-// import into the map, as Import sounds... does. Included by main_sdl.cpp after sdl_updates.inc.
+// import into the map, as Add sounds... does. Included by main_sdl.cpp after sdl_updates.inc.
 
 // --- Drops in the Assets workspace ---------------------------------------------------------------------------------------
 
