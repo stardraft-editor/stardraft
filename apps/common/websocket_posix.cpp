@@ -434,10 +434,14 @@ private:
             if (stop) return goodbye(wbuf);  // (after the lock: goodbye() takes it again)
             if (!wbuf.empty()) cv_.notify_all();
             bool writeWantsRead = false;
+            std::string ended;  // why the connection ended (what came before the end still goes to the handlers)
             while (!wbuf.empty()) {
                 bool wr, ww;
                 const ssize_t r = ioWrite(wbuf.data(), wbuf.size(), wr, ww);
-                if (r < 0) return stopping() ? "" : "could not send to the server";
+                if (r < 0) {
+                    ended = "could not send to the server";
+                    break;
+                }
                 if (r == 0) {
                     writeWantsRead = wr && !ww;
                     break;
@@ -451,12 +455,16 @@ private:
                 }
             }
             if (wbuf.empty()) cv_.notify_all();  // (close() waits for the queue)
-            // What came: each whole message to the handlers.
+            // What came: each whole message to the handlers, also when the connection's end came with them (the server's
+            // close frame and the end often come together: that is a normal end, not a lost connection).
             readWantsWrite = false;
             for (;;) {
                 bool wr, ww;
                 const ssize_t r = ioRead(buf.data(), buf.size(), wr, ww);
-                if (r < 0) return stopping() ? "" : "the connection was lost";
+                if (r < 0) {
+                    if (ended.empty()) ended = "the connection was lost";
+                    break;
+                }
                 if (r == 0) {
                     readWantsWrite = ww;
                     break;
@@ -469,7 +477,7 @@ private:
                 const auto res = reader_.next(op, data, bad);
                 if (res == wsproto::Reader::kNone) break;
                 if (res == wsproto::Reader::kError) return bad;
-                if (stopping()) return goodbye(wbuf);
+                if (stopping()) return ended.empty() ? goodbye(wbuf) : "";
                 if (op == wsproto::kText) {
                     if (h_.text) h_.text(std::move(data));
                 } else if (op == wsproto::kBinary) {
@@ -491,6 +499,7 @@ private:
                     return code == 1000 || code == 0 ? "" : "the server closed the connection (" + std::to_string(code) + ")";
                 }
             }
+            if (!ended.empty()) return stopping() ? "" : ended;
             if (!pongs.empty() && wbuf.empty()) continue;  // (the answer goes now)
             const bool more = [&] {
                 std::lock_guard<std::mutex> lock(m_);

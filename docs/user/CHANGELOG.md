@@ -16,6 +16,7 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 ### Collaborative editing
 
 - Follow a person to see their brush, the unit, doodad or sprite they are about to place, and their view settings. Your own view settings come back when you stop following.
+- On Linux, StarDraft no longer sometimes tries to reconnect to a session that the host ended.
 - Everyone in a session needs this version or a newer one.
 
 ### Languages

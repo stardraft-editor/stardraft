@@ -20,6 +20,13 @@
 #include <thread>
 #include <vector>
 
+#if !defined(_WIN32) && !defined(__APPLE__)
+#include <arpa/inet.h>
+#include <netinet/in.h>
+#include <sys/socket.h>
+#include <unistd.h>
+#endif
+
 #include "websocket.h"
 #include "websocket_proto.h"
 
@@ -128,6 +135,51 @@ struct Conn {
     }
 };
 
+#if !defined(_WIN32) && !defined(__APPLE__)
+// A server on this computer that answers one connection with the handshake, `frames` and the end, all at once: what the
+// client (websocket_posix.cpp) reads together must still come to the handlers, in order.
+static void endsAtOnce(const std::string& frames, Conn& c) {
+    const int ls = ::socket(AF_INET, SOCK_STREAM, 0);
+    sockaddr_in a{};
+    a.sin_family = AF_INET, a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    socklen_t len = sizeof a;
+    if (ls < 0 || ::bind(ls, reinterpret_cast<sockaddr*>(&a), sizeof a) != 0 || ::listen(ls, 1) != 0 ||
+        ::getsockname(ls, reinterpret_cast<sockaddr*>(&a), &len) != 0) {
+        CHECK(false, "end: a server on this computer");
+        if (ls >= 0) ::close(ls);
+        return;
+    }
+    c.connect("ws://127.0.0.1:" + std::to_string(ntohs(a.sin_port)) + "/relay");
+    const int s = ::accept(ls, nullptr, nullptr);
+    std::string req;
+    char buf[1024];
+    while (req.find("\r\n\r\n") == std::string::npos) {
+        const ssize_t r = ::recv(s, buf, sizeof buf, 0);
+        if (r <= 0) break;
+        req.append(buf, size_t(r));
+    }
+    const std::string name = "Sec-WebSocket-Key: ";
+    const size_t at = req.find(name);
+    const std::string key = at == std::string::npos ? "" : req.substr(at + name.size(), req.find("\r\n", at) - at - name.size());
+    const std::string all = "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: " + wsproto::acceptKey(key) + "\r\n\r\n" + frames;
+    (void)!::send(s, all.data(), all.size(), 0);
+    ::shutdown(s, SHUT_WR);
+    c.wait([&] { return c.closed; });
+    ::close(s), ::close(ls);
+}
+
+static void ends() {
+    const std::string normal("\x03\xe8", 2), away("\x03\xf4", 2);  // (1000, 1012)
+    Conn a, b, c;
+    endsAtOnce(serverFrame(1, "last") + serverFrame(8, normal), a);
+    CHECK(a.closed && a.why.empty() && a.text() == "last", "end: a message, the close frame and the end together: a normal end");
+    endsAtOnce(serverFrame(8, away), b);
+    CHECK(b.closed && b.why == "the server closed the connection (1012)", "end: the server's code is kept");
+    endsAtOnce(serverFrame(1, "last"), c);
+    CHECK(c.closed && c.why == "the connection was lost" && c.text() == "last", "end: with no close frame the connection was lost, after its last message");
+}
+#endif
+
 static std::string field(const std::string& json, const std::string& key) {  // (a string or number value, enough for the relay's answers)
     const size_t at = json.find("\"" + key + "\":");
     if (at == std::string::npos) return {};
@@ -183,6 +235,7 @@ static void live(std::string server) {
 
     host.ws->sendText("{\"t\":\"close\"}");
     CHECK(member.wait([&] { return member.closed; }) && member.why.empty(), "live: the room ends: the member's connection closes normally");
+    if (!member.why.empty()) std::printf("     %s\n", member.why.c_str());
     member.ws->close();
     host.ws->close();
     CHECK(true, "live: close() returns");
@@ -203,6 +256,9 @@ int main(int argc, char** argv) {
         return gFails ? 1 : 0;
     }
     protocol();
+#if !defined(_WIN32) && !defined(__APPLE__)
+    ends();
+#endif
     if (argc >= 2) {
         if (!webSocketsAvailable()) std::printf("FAIL this system has no WebSocket client\n"), ++gFails;
         else live(argv[1]);
