@@ -6398,17 +6398,17 @@ CASES += [("data-triggers-multi-delete", MULTI + ["--click", "1200,377", "--clic
 CASES += [
     # (game data: without it the New page does not open; a new map needs the game's files)
     ("newpage-noback", ["--newpage", "eud", "--click", "382,218", "--key", "Esc"], "data"),
-    ("project-newproject", ["--key", "Ctrl+N", "--click", "663,308", "--click", "1290,264", "--key", "Ctrl+A", "--type", "{newdir}",
+    ("project-newproject", ["--key", "Ctrl+N", "--click", "831,308", "--click", "1290,264", "--key", "Ctrl+A", "--type", "{newdir}",
                             "--click", "1444,922"], "project"),
     # The map's commands do nothing while the start page shows over the map (Del after Select all deletes no unit).
     ("map-start-over-map", ["--mode", "units", "--key", "Ctrl+A", "--key", "Ctrl+N", "--key", "Del", "--key", "Esc"], "map"),
     ("project-newpage-esc", ["--key", "Ctrl+N", "--key", "Esc", "--click", "150,44", "--key", "Esc", "--key", "Ctrl+Shift+N", "--key", "Esc"], "project"),
-    ("project-open-new", ["--key", "Ctrl+O", "--pick", "{project}", "--key", "Ctrl+N", "--click", "663,308", "--click", "1290,264", "--key", "Ctrl+A", "--type", "{newdir}", "--click", "1444,922"], "project"),
+    ("project-open-new", ["--key", "Ctrl+O", "--pick", "{project}", "--key", "Ctrl+N", "--click", "831,308", "--click", "1290,264", "--key", "Ctrl+A", "--type", "{newdir}", "--click", "1444,922"], "project"),
     ("project-triggers-neweud", ["--workspace", "triggers", "--key", "Ctrl+Shift+N", "--click", "1290,264", "--key", "Ctrl+A", "--type", "{newdir}", "--click", "1444,922"], "project"),
-    ("project-close-new", ["--workspace", "data", "--key", "Ctrl+W", "--click", "663,308", "--click", "30,190", "--key", "Ctrl+2",
+    ("project-close-new", ["--workspace", "data", "--key", "Ctrl+W", "--click", "831,308", "--click", "30,190", "--key", "Ctrl+2",
                            "--click", "1290,264", "--key", "Ctrl+A", "--type", "{newdir}", "--click", "1444,922"], "project"),
     ("project-newpage-locked", ["--key", "Ctrl+Shift+N", "--click", "30,190", "--key", "Ctrl+2", "--key", "Ctrl+3", "--key", "Esc",
-                                "--key", "Ctrl+N", "--click", "327,308", "--click", "30,190", "--key", "Esc"], "project"),
+                                "--key", "Ctrl+N", "--click", "495,308", "--click", "30,190", "--key", "Esc"], "project"),
     ("project-close-data", ["--workspace", "data", "--key", "Ctrl+W"], "project"),
     ("project-close-triggers", ["--workspace", "triggers", "--key", "Ctrl+W"], "project"),
     ("project-close-briefing", ["--workspace", "briefing", "--key", "Ctrl+W"], "project"),
@@ -7748,7 +7748,7 @@ def check_inspector_edit(output):
     if len(s) != 2 or not all("edit@" in ln for ln in s) or "name Location" not in s[0] or "players" not in s[1]:
         return f"no Edit properties for the location, then for the map: {s}"
     parts = output.split("inspector: ")
-    if 'focus: text field at 80,48 ' not in parts[1]:
+    if 'focus: text field at 80,80 ' not in parts[1]:
         return "Edit properties did not open Location properties"
     if "ws=props" not in parts[2]:
         return "Edit properties did not open the Map properties page"
