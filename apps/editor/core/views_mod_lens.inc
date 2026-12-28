@@ -62,6 +62,7 @@ struct ModLensState {
     int seen = 0;  // counts what `now` was
     std::shared_ptr<const ModLens> now;
     std::string error;  // why there is none
+    std::string files;  // the game's data and the files of the mod, as they were before the last read
     std::future<void> worker;
 };
 ModLensState gModLens;
@@ -151,19 +152,24 @@ const ModLens* modLens() {
     const std::array<int, 4> at{dataState().edits, gModFiles.rev, c.rev, c.seen};
     const auto t = std::chrono::steady_clock::now();
     if (s.working || (at == s.at && t - s.looked < std::chrono::seconds(2))) return s.now.get();
+    // (a look for other programs' changes: when the files are the ones of the last read, nothing is read again)
+    const std::string seenFiles = at == s.at && s.now ? s.files : std::string();
+    const std::string game = std::to_string(shellState().data.generation());
     s.at = at, s.looked = t, s.working = true;
-    s.worker = std::async(std::launch::async, [folder = s.folder, language = s.language, missions = c.missions, was = s.now, data = &shellState().data] {
+    s.worker = std::async(std::launch::async, [folder = s.folder, language = s.language, missions = c.missions, was = s.now, seenFiles, game, data = &shellState().data] {
         std::shared_ptr<const ModLens> now;
-        std::string error;
+        std::string error, files;
         try {
-            now = modLensRead(*data, folder, language, missions, was);
+            files = game + "\n" + modFilesStamp(folder, true);  // (before the read: a change while it reads is read at the next look)
+            now = files == seenFiles ? was : modLensRead(*data, folder, language, missions, was);
         } catch (const std::exception& e) {
             error = *e.what() ? e.what() : "unknown error";
         }
-        shellPost([folder, language, was, now, error] {
+        shellPost([folder, language, was, now, error, files = std::move(files)] {
             ModLensState& s = gModLens;
             s.working = false;
             if (s.folder != folder || s.language != language) return modFilesRepaint();
+            s.files = error.empty() ? files : std::string();
             if (now != was || error != s.error) s.now = now, s.error = error, ++s.seen, modFilesRepaint(), dataRefsRepaint();
         });
     });

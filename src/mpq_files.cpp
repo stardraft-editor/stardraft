@@ -137,14 +137,16 @@ public:
         std::string none;
         if (Bytes tbl; readFile("arr\\sfxdata.tbl", tbl, none)) sounds = parseTbl(tbl).strings;
         std::lock_guard lock(mutex_);
-        for (HANDLE a : archives_) {
-            SFILE_FIND_DATA fd;
-            HANDLE find = SFileFindFirstFile(a, "*", &fd, nullptr);
-            if (!find) continue;
-            do names.insert(fd.cFileName);
-            while (SFileFindNextFile(find, &fd));
-            SFileFindClose(find);
-        }
+        if (inArchives_.empty())  // (they do not change; StormLib reads a part of each file that has no name)
+            for (HANDLE a : archives_) {
+                SFILE_FIND_DATA fd;
+                HANDLE find = SFileFindFirstFile(a, "*", &fd, nullptr);
+                if (!find) continue;
+                do inArchives_.insert(fd.cFileName);
+                while (SFileFindNextFile(find, &fd));
+                SFileFindClose(find);
+            }
+        names.insert(inArchives_.begin(), inArchives_.end());
         // The game's MPQs list only some of their files: the sounds are also those that arr\sfxdata.tbl names.
         std::set<std::string> known;
         for (const std::string& n : names) known.insert(lower(n));
@@ -169,6 +171,7 @@ private:
     std::map<std::string, Bytes> extra_;
     std::vector<HANDLE> archives_;  // the first one first
     mutable std::mutex mutex_;
+    mutable std::set<std::string> inArchives_;  // the names of the archives' files (listFiles)
 };
 
 }  // namespace

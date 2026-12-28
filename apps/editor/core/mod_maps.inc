@@ -38,8 +38,8 @@ std::wstring modFolderName(const fs::path& folder) {
     return it != gModNames.end() ? it->second : gModNames[folder] = widen(stardraft::GameMod::nameOf(folder));
 }
 
-// The mod's files as they are now: names, times and sizes (not its maps).
-std::string modFilesStamp(const fs::path& folder) {
+// The mod's files as they are now: names, times and sizes (its maps only with `maps`).
+std::string modFilesStamp(const fs::path& folder, bool maps = false) {
     std::error_code ec;
     uint64_t h = 1469598103934665603ull, n = 0;
     std::vector<std::string> lines;
@@ -52,7 +52,7 @@ std::string modFilesStamp(const fs::path& folder) {
         if (!it->is_regular_file(e)) continue;
         std::wstring ext = it->path().extension().wstring();
         for (wchar_t& c : ext) c = wchar_t(std::towlower(c));
-        if (ext == L".scx" || ext == L".scm" || ext == L".chk" || ext == L".rep") continue;  // (a map in the mod's folder: its save changes no unit)
+        if (!maps && (ext == L".scx" || ext == L".scm" || ext == L".chk" || ext == L".rep")) continue;  // (a map in the mod's folder: its save changes no unit)
         lines.push_back(narrow(it->path().wstring()) + "|" + std::to_string(static_cast<long long>(it->last_write_time(e).time_since_epoch().count())) + "|" + std::to_string(it->file_size(e)));
     }
     std::sort(lines.begin(), lines.end());

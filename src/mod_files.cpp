@@ -109,8 +109,9 @@ fs::path ModFolderFiles::file(const std::string& name) const {
     for (const std::string& part : parts) {
         std::error_code ec;
         fs::path found = at / fs::path(std::u8string(part.begin(), part.end()));
+        const std::string want = lowerName(part);
         for (fs::directory_iterator it(at, ec), end; !ec && it != end; it.increment(ec))
-            if (lowerName(utf8(it->path().filename())) == lowerName(part)) {
+            if (const fs::path here = it->path().filename(); here.native().size() <= want.size() && lowerName(utf8(here)) == want) {  // (the size first: a folder can have thousands of files)
                 found = it->path();
                 break;
             }

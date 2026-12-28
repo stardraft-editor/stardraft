@@ -33,6 +33,7 @@ struct GameData::Impl {
     // (one read at a time: CascLib's and StormLib's handles are not for threads at once; the isom terrain editor makes its
     // maps on threads of their own, and a window's worker reads while the program does)
     std::recursive_mutex reading;
+    std::vector<std::string> names;  // the storage's file names (listFiles: read once)
     // (readFileOffThread's handle and its lock; the install folder it opens)
     HANDLE workerStorage = nullptr;
     bool workerTried = false;
@@ -68,7 +69,7 @@ bool GameData::open(const std::filesystem::path& installDir, std::string& error)
     generation_ = ++gGenerations;
     impl_->closeWorker(&installDir);
     std::lock_guard<std::recursive_mutex> lock(impl_->reading);  // (a worker may read through the program's handle)
-    impl_->source.reset(), impl_->loader = nullptr;
+    impl_->source.reset(), impl_->loader = nullptr, impl_->names.clear();
     if (impl_->storage) {
         CascCloseStorage(impl_->storage);
         impl_->storage = nullptr;
@@ -93,7 +94,7 @@ void GameData::open(std::unique_ptr<FileSource> source, const UnitDataLoader* lo
     impl_->closeWorker(&none);
     std::lock_guard<std::recursive_mutex> lock(impl_->reading);
     if (impl_->storage) CascCloseStorage(impl_->storage), impl_->storage = nullptr;
-    impl_->source = std::move(source), impl_->loader = loader;
+    impl_->source = std::move(source), impl_->loader = loader, impl_->names.clear();
 }
 
 bool GameData::isOpen() const { return impl_->storage != nullptr || impl_->source; }
@@ -166,7 +167,8 @@ bool GameData::readFileOffThread(const std::string& name, Bytes& out, std::strin
 std::vector<std::string> GameData::listFiles() const {
     std::lock_guard<std::recursive_mutex> lock(impl_->reading);
     if (impl_->source) return impl_->source->listFiles();
-    std::vector<std::string> names;
+    std::vector<std::string>& names = impl_->names;
+    if (!names.empty()) return names;
     CASC_FIND_DATA fd;
     HANDLE find = CascFindFirstFile(impl_->storage, "*", &fd, nullptr);
     if (!find) return names;
