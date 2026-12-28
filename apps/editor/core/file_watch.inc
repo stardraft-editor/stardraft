@@ -64,7 +64,8 @@ void reloadActiveMap() {
     AppState& app = shellState();
     const fs::path path = app.ed->path();
     const Editor* was = app.ed.get();
-    const int old = gActive;
+    const int oldKey = activeDocKey();
+    const int place = gActive;
     const float x = app.camX, y = app.camY, zoom = app.zoom;
     const Workspace workspace = gWorkspace;
     const Mode mode = app.mode;
@@ -77,10 +78,10 @@ void reloadActiveMap() {
     gCmbwOpenAs = -1, gModOpenAs.reset();
     if (app.ed.get() == was) return setMessage(path.filename().wstring() + tr(L" changed on the disk, but it could not be read"));
     app.ed->takeHistory(history);  // (VIEW-87: the other program can have left it out)
-    const int now = gActive;
+    const int now = gActive, old = docOfKey(oldKey);  // (the new tab went to its group: the places can be others)
     closeDocAsked(old);
     activateDoc(now > old ? now - 1 : now);
-    moveDoc(gActive, old);  // (its place among the tabs)
+    moveDoc(gActive, place);  // (its place among the tabs)
     if (app.mode != mode) setMode(mode);
     app.camX = x, app.camY = y, app.zoom = zoom, app.dirty = true;
     if (workspace != gWorkspace) setWorkspace(workspace);

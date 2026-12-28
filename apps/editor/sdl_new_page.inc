@@ -15,7 +15,8 @@ bool gStartOpen = false;
 class NewHostSdl final : public NewPageHost {
 public:
     fs::path defaultFolder() override { return defaultProjectsFolder(); }
-    std::wstring pickFolder() override { return shellPickFolder(L"Select folder for project"); }
+    std::wstring pickFolder(const std::wstring& title) override { return shellPickFolder(title.c_str()); }
+    std::vector<fs::path> pickMaps() override { return pickModMaps(); }
     std::wstring pickOutputFile(const std::wstring& name) override { return shellPickOutputFile(name); }
     std::wstring pickMapFile() override {
         ShellFilePick d;
@@ -77,7 +78,10 @@ bool newPageFinish(std::unique_ptr<Editor> ed, const std::wstring& message, bool
 // Create: the map of the page's choices in a tab of its own; the page closes. Blank with no features: one terrain on a
 // map of the page's size (a Cosmonarchy BW map: with the mod's data). Copy a map: the size, tileset, terrain and doodads
 // of the map. Else the generator's map of the page's settings, seed and pins (the preview's map, with doodads).
+bool newGameModMake(const fs::path& dir, const fs::path& from, const std::vector<fs::path>& maps);  // (sdl_project.inc)
 bool NewHostSdl::make() {
+    if (gNewView.gameMod)
+        return newGameModMake(fs::path(gNewView.locationText()) / gNewView.nameText(), gNewView.copyMod ? fs::path(gNewView.fromModText()) : fs::path(), gNewView.modMaps);
     std::string err;
     NewPageView& v = gNewView;
     if (v.seeded()) {
@@ -152,8 +156,9 @@ bool cmbwInstalled();  // (core/cmbw.inc)
 // then the choices as the self-tests read them (the settings, the seed code; files by their names only).
 std::wstring newPageReportText() {
     const NewPageView& v = gNewView;
-    static const char* const kinds[] = {"classic map", "EUD project", "Cosmonarchy BW map"};
+    static const char* const kinds[] = {"classic map", "EUD project", "Cosmonarchy BW map", "mod"};
     static const char* const formats[] = {"Remastered", "1.16.1", "Cosmonarchy BW", "a mod"};
+    if (v.gameMod) return widen("New map page (" + v.stateText() + ")");
     const int from = v.source();
     std::string t = std::string("New map page (") + kinds[std::clamp(v.kind, 0, 2)] + ", format " + formats[std::clamp(v.format, 0, 3)] + ", start from " +
                     (from == 6 ? "Blank" : from == 0 ? "Noise" : from == 5 ? "Image" : from == 3 ? "Remix" : "Copy a map");
@@ -248,5 +253,5 @@ void shellPageTabClose() {
 
 // The tab's name: the kind (the document tabs name a page with it).
 const wchar_t* gNewTitle() {
-    return gNewView.cosmonarchy ? L"New Cosmonarchy map" : gNewView.project ? L"New EUD project" : L"New classic map";
+    return gNewView.gameMod ? tr(L"New mod") : gNewView.cosmonarchy ? L"New Cosmonarchy map" : gNewView.project ? L"New EUD project" : L"New classic map";
 }

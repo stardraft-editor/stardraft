@@ -89,6 +89,8 @@ struct ModPageState final : ModSettingsDoc {
 inline ModPageState gModPage;
 void modMapsChanged() { gModPage.mapsRead = false; }
 void modStartWithMap(const std::filesystem::path& map);  // (sdl_project.inc)
+std::wstring shellMapDetails(const std::filesystem::path& path);          // (sdl_recent_previews.inc, with shellMapPicture)
+void shellMapPictureCome(std::function<void()> then);  // a picture is ready: `then`
 void modFilesShow(const std::string& name);  // (sdl_mod_files.inc: a file of the mod in the Files workspace)
 
 // Reads what the page shows; the settings again when the file changed.
@@ -352,7 +354,9 @@ public:
     explicit ModPageView(ModSettingsDoc& d = gModPage) : d_(d), part_(d) {}
     // Goes to the setting of a line of the file (from 0).
     void show(int line) { goTo_ = line, invalidate(); }  // (at the next paint: the file can be another one until then)
-    void page(int tab) { part_.page(tab), scroll_ = 0, invalidate(); }
+    bool showsMaps() const { return part_.showsMaps(); }
+    int goPage_ = -1;
+    void page(int tab) { goPage_ = tab, invalidate(); }  // (at the next paint: another mod's tab starts on its Overview)
     // The mod's own page: the views of the tabs Overview and Saved values, which come after this file (views_mod_home.inc).
     std::function<void(int tab, draw::Rect room)> body;
     std::function<unsigned()> changed;  // the areas of the Overview that the mod changes, a bit each
@@ -368,6 +372,7 @@ public:
         const stardraft::GameMod* mod = gModPage.mod;
         if (!mod) return;
         if (std::exchange(shown_, mod->folder()) != mod->folder()) part_.forget(), scroll_ = 0;  // (another mod's tab)
+        if (const int tab = std::exchange(goPage_, -1); tab >= 0) part_.page(tab), scroll_ = 0;
         const bool mission = d_.below() != nullptr;
         if (mission && std::exchange(shownMap_, gModMission.map) != gModMission.map) part_.close(), scroll_ = 0;
         if (const int line = std::exchange(goTo_, -1); line >= 0 && part_.show(line)) showLine_ = true;
@@ -392,16 +397,23 @@ public:
         if (ModSettingsPart::isSettings(tab) && !gModPage.on.count("mtl") && !mp::sections(d_.ini).empty())
             button(c, x0, y, tr(L"Turn on mtl"), [] { modSetPlugin("mtl", true), modCampaignChanged(gModMission.name); }, tr(L"The game reads these settings only with this plugin")), y += scale(38);
         if (tab == ModSettingsPart::Maps) {
-            for (const stardraft::GameMod::Map& m : gModPage.maps) {
-                const draw::Rect r{x0, y, x0 + w, y + scale(30)};
-                mapRow(c, r, m);
-                y = r.bottom;
-            }
-            y += scale(gModPage.maps.empty() ? 0 : 8);
+            const auto folder = gModPage.mod->folder();
+            std::vector<std::filesystem::path> closed;
+            for (const stardraft::GameMod::Map& m : gModPage.maps)
+                if (m.there && findOpenMap(m.path) < 0) closed.push_back(m.path);
             int bx = button(c, x0, y, tr(L"New map"), [] { command(ID_GAMEMOD_NEWMAP); });
-            bx = button(c, bx, y, tr(L"Add map\x2026"), [] { command(ID_GAMEMOD_OPENMAP); });
+            bx = button(c, bx, y, tr(L"Add maps\x2026"), [this, folder] { addModMaps(pickModMaps(), folder), invalidate(); });
+            if (closed.size() > 1) bx = button(c, bx, y, tr(L"Open all maps"), [closed, folder] { openMapsWithMod(closed, folder); });
             if (gModPage.on.count("mtl")) button(c, bx, y, tr(L"Add .dat files to map\x2026"), [] { modPutDatInMap(); });
             y += scale(38);
+            shellMapPictureCome([this] { invalidate(); });
+            const int cw = scale(kitpaint::kMapCardW), ch = scale(kitpaint::kMapCardH), gap = scale(kitpaint::kMapCardGap), across = std::max(1, (w + gap) / (cw + gap));
+            const int n = int(gModPage.maps.size());
+            for (int k = 0; k < n; ++k) {
+                const int left = x0 + k % across * (cw + gap), at = y + k / across * (ch + gap);
+                mapCard(c, {left, at, left + cw, at + ch}, gModPage.maps[size_t(k)]);
+            }
+            y += (n + across - 1) / across * (ch + gap);
         }
         if (tab == ModSettingsPart::Plugins) {
             for (const mp::Plugin& p : mp::known()) {
@@ -787,23 +799,14 @@ private:
         }
         return y + (n + across - 1) / across * (h + gap) + scale(4);
     }
-    // A map of the mod: a click opens it with the mod. Under the mouse: start the game with it, and off the list.
-    void mapRow(draw::Canvas& c, draw::Rect r, const stardraft::GameMod::Map& m) {
+    // A map of the mod: a click opens it with the mod. Under the mouse: start the game with it, and off the list. An open one has
+    // the accent's border.
+    void mapCard(draw::Canvas& c, draw::Rect r, const stardraft::GameMod::Map& m) {
         const bool over = r.contains(mouse_), open = findOpenMap(m.path) >= 0;
-        kitpaint::drawListRow(c, r, false, over);
-        c.fill({r.left, r.bottom - 1, r.right, r.bottom}, kBorder);
-        c.icon({r.left + scale(4), r.top, r.left + scale(24), r.bottom}, int(UiIcon::Map), open ? kAccent : kDim, scale(16));
         const std::wstring name = m.path.filename().wstring();
-        const draw::Rect icons{r.right - scale(60), r.top, r.right, r.bottom};
-        const int nameRight = std::min(r.left + scale(32) + c.measure(name), icons.left);
-        c.text({r.left + scale(32), r.top, nameRight, r.bottom}, name, m.there ? kText : kFaint, draw::kLeft | draw::kMiddle | draw::kEllipsis);
-        const std::wstring where = !m.there ? tr(L"Not found") : m.inFolder ? m.path.parent_path().lexically_relative(gModPage.mod->folder()).wstring() : m.path.parent_path().wstring();
-        if (nameRight + scale(60) < icons.left && where != L".")
-            c.text({nameRight + scale(16), r.top, icons.left - scale(8), r.bottom}, where, m.there ? kDim : kTrigRed, draw::kRight | draw::kMiddle | draw::kEllipsis);
-        const auto icon = [&](int at, UiIcon g, kitpaint::Tone tone, std::function<void()> click, const std::wstring& tip) {
-            const draw::Rect b = kitpaint::square({r.right - scale(at), r.top + scale(2), r.right - scale(at - 26), r.bottom - scale(2)});
-            kitpaint::drawIconFace(c, b, g, tone, false, b.contains(mouse_));
-            hits_.push_back({b, std::move(click), tip});
+        const draw::Rect pic = kitpaint::drawMapCard(c, r, m.there ? shellMapPicture(m.path) : nullptr, m.path.stem().wstring(), m.there ? shellMapDetails(m.path) : tr(L"Not found"), over, open, false, !m.there);
+        const auto icon = [&](int k, UiIcon g, bool danger, std::function<void()> click, const std::wstring& tip) {
+            hits_.push_back({kitpaint::drawCardButton(c, pic, k, g, mouse_, danger), std::move(click), tip});
             hits_.back().hover = true;
         };
         const auto off = [this, path = m.path] {
@@ -812,11 +815,10 @@ private:
             else if (const auto with = modMapKnown(path); with && samePath(*with, gModPage.mod->folder())) modMapRemember(path, {});  // (it opens without the mod now)
             modMapsChanged(), invalidate();
         };
-        if (over && !m.inFolder) icon(28, UiIcon::Close, kitpaint::Tone::Danger, off, tr(L"Remove from list"));
-        if (over && m.there) icon(m.inFolder ? 28 : 56, UiIcon::Play, kitpaint::Tone::Normal, [path = m.path] { modStartWithMap(path); }, tr(L"Start the game with this map"));
+        if (over && !m.inFolder) icon(0, UiIcon::Close, true, off, tr(L"Remove from list"));
+        if (over && m.there) icon(m.inFolder ? 0 : 1, UiIcon::Play, false, [path = m.path] { modStartWithMap(path); }, tr(L"Start the game with this map"));
         const auto go = [path = m.path, folder = gModPage.mod->folder()] { openMapWithMod(path, folder); };
-        if (m.there) hits_.push_back({r, go, open ? tr(L"Go to open map") : tr(L"Open map")});
-        else hits_.push_back({r, nullptr, L""});
+        hits_.push_back({r, m.there ? std::function<void()>(go) : nullptr, m.path.wstring()});
         hits_.back().menu = [this, go, name, path = m.path, there = m.there, inFolder = m.inFolder, off](draw::Point at) {
             using P = ModSettingsPart;
             std::vector<stardraft::kit::MenuItem> items{P::menuItem(tr(L"Open map"), UiIcon::Open, go, there), P::menuItem(tr(L"Start the game with this map"), UiIcon::Play, [path] { modStartWithMap(path); }, there),

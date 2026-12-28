@@ -53,8 +53,7 @@ int NewPageView::checkRow(draw::Canvas& c, int x, int y, int labelW, int right, 
 // image, the sea's and the high ground's layers are dim with a lock: the features or the image put them. Then Add layer.
 int NewPageView::mapCards(draw::Canvas& c, int x, int y, int right) {
     const std::vector<std::filesystem::path> maps = settings.learnFrom;
-    const int cardW = scale(168), pad = scale(6), imgH = scale(118), lineH = scale(20), gap = scale(10);
-    const int cardH = pad + imgH + scale(4) + 2 * lineH + pad;
+    const int cardW = scale(kitpaint::kMapCardW), cardH = scale(kitpaint::kMapCardH), gap = scale(kitpaint::kMapCardGap);
     const draw::Rect strip{x, y, right, y + cardH};
     mapsStrip_ = strip;
     const int contentW = int(maps.size()) * (cardW + gap) - gap;
@@ -69,29 +68,13 @@ int NewPageView::mapCards(draw::Canvas& c, int x, int y, int right) {
         const bool over = hot(seen), first = i == 0;
         const bool otherTileset = !first && sampleMapEra(maps[i]) != sampleMapEra(maps[0]);  // (a reference map of another tileset)
         const bool unused = !first && (otherTileset || settings.remixIsom);  // (Isometric uses no reference maps)
-        kitpaint::drawBox(c, r, over ? kCtlHot : kCtl, first ? kAccent : over ? kBorderHot : kBorder);
-        const draw::Rect pic{r.left + pad, r.top + pad, r.right - pad, r.top + pad + imgH};
-        c.fill(pic, kBg);
-        if (draw::Bitmap* image = host_.mapPicture(maps[i]); image && image->width() > 0 && image->height() > 0) {
-            const double fit = std::min(double(pic.width()) / image->width(), double(pic.height()) / image->height());
-            const int iw = std::max(1, int(image->width() * fit)), ih = std::max(1, int(image->height() * fit));
-            const int ix = pic.left + (pic.width() - iw) / 2, iy = pic.top + (pic.height() - ih) / 2;
-            c.bitmap(*image, {0, 0, image->width(), image->height()}, {ix, iy, ix + iw, iy + ih}, true);
-        } else {
-            const int side = scale(28), mx = (pic.left + pic.right) / 2, my = (pic.top + pic.bottom) / 2;
-            c.icon({mx - side / 2, my - side / 2, mx + side / 2, my + side / 2}, int(UiIcon::Map), kFaint, side);
-        }
-        const int ty = pic.bottom + scale(4);
-        c.text({r.left + pad + scale(2), ty, r.right - pad, ty + lineH}, maps[i].stem().wstring(), unused ? kDim : kText, draw::kMiddle | draw::kEllipsis);
-        c.text({r.left + pad + scale(2), ty + lineH, r.right - pad, ty + 2 * lineH}, otherTileset ? tr(L"Not used: other tileset") : unused ? tr(L"Not used with Isometric") : host_.mapDetails(maps[i]),
-               kDim, draw::kMiddle | draw::kEllipsis);
+        const draw::Rect pic = kitpaint::drawMapCard(c, r, host_.mapPicture(maps[i]), maps[i].stem().wstring(),
+                                                     otherTileset ? tr(L"Not used: other tileset") : unused ? tr(L"Not used with Isometric") : host_.mapDetails(maps[i]), over, first, unused);
         hitAdd(seen, nullptr, maps[i].wstring(), draw::Cursor::Arrow);
         if (over) {  // (remove: on hover, at the picture's top right)
             const int is = scale(stardraft::kit::kIconBox);
-            const draw::Rect rm{pic.right - is - scale(2), pic.top + scale(2), pic.right - scale(2), pic.top + is + scale(2)};
-            if (rm.left >= strip.left && rm.right <= strip.right) {
-                c.roundBox(rm, hot(rm) ? kCtlHot : kCtl, kBorder, float(scale(4)));
-                c.icon(rm, int(UiIcon::Close), hot(rm) ? kBad : kDim, scale(16));
+            if (pic.right - is - scale(2) >= strip.left && pic.right <= strip.right) {
+                const draw::Rect rm = kitpaint::drawCardButton(c, pic, 0, UiIcon::Close, host()->mouse(*this), true);
                 hitAdd(rm, [this, f = maps[i]] {
                     auto& v = settings.learnFrom;
                     const bool front = !v.empty() && v.front() == f;

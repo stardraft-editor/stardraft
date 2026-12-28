@@ -219,6 +219,17 @@ tab remembers its workspace and comes back to it.
 SHL-43: A tab title is the file name, "Untitled" or "Untitled N", or the project's name. A project has "(project)" after
 it, a classic map "(map)", a protected map "(protected map, view only)". An unsaved tab shows a dot in place of its x.
 
+SHL-156: A mod's tab and the tabs of the maps that are open with it stand together as a group, with a line of the group's
+color under them: the mod first, then its maps. A map in a group shows its file name only. When the mod's tab is closed,
+its name alone starts the group, and a click on it opens the mod. The chevron before the mod's name hides and shows the
+maps; the active map always shows. The + of the group, and a right-click on the group, open its menu: New map, Open maps,
+the mod's maps that are not open, Hide maps and Close all maps. A new tab goes into its group (`tabsGroup`). A drag moves a
+map in its group, and moves the mod with all its maps; another tab passes a group as a whole.
+
+SHL-157: File > Open and a drop of a map file follow the active tab: in the tab of a mod, or of a map with a mod, the map
+opens with that mod. A map that has a mod already, a Cosmonarchy map and a map of a project open as they always do, and a map that is open already keeps the mod it has (SHL-48). While the start page or the
+New page shows, a map opens with no mod. All the files of one drop open with the mod of the tab they were dropped on.
+
 SHL-44: A tab is from 90 to 260 px wide. Tabs that are wider than the strip scroll sideways with the wheel. A newly
 active tab and a tab that the keyboard reached scroll into view.
 
@@ -346,7 +357,8 @@ preview, made again after each change (TER-122). At the right, in a column that 
 project's Name, Location and Output file; Tileset; the size; Players for Melee; Format), then the source's main
 settings, then the features' settings, then Advanced (closed) with all other settings and the seed code. A bar at the
 bottom, which does not scroll, has Create and Cancel. A Cosmonarchy map's page has the same sources and Features
-(TER-122).
+(TER-122). A mod's page has Start from (Original game, Copy a mod), the mod's maps as cards, and Name and Location
+(game-mods.md SCR-363).
 
 SHL-143: The shared settings of the New page have a Format row: a list of StarCraft: Remastered and StarCraft 1.16.1, and
 for a map (not an EUD project) Cosmonarchy BW when the mod is installed; only Cosmonarchy BW on a Cosmonarchy map's

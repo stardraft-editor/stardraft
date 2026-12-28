@@ -475,7 +475,7 @@ only triggers know what happens in a mission. StarDraft makes the script, the de
 - SCR-35: mtl does not start without `samase\mtl.ini`, and aice not without `scripts\iscript.txt`: On makes them when they are not there. The
   iscript.txt has the scripts of the mod's iscript.bin, else the game's.
 - SCR-362: A new mod has all three plugins on, and the whole extended set (SCR-32). In another mod, the first change that needs mtl or aise turns that plugin on.
-- SCR-363: New mod asks for a name, a location and, for a copy, the folder of another mod. The mod gets a folder with its name in the location. A copy has the files of the other mod (SCR-10), its saved values and its list of maps in other folders. Its plugins and .dat files stay as they are in the other mod.
+- SCR-363: New mod is a kind of the New page (SHL-74): Start from (Original game, or Copy a mod with the folder of that mod), the maps that go on the mod's list, and a name and a location. Map files can be dropped on the page. The mod gets a folder with its name in the location. With maps, the Mod page opens on its Maps tab. A copy has the files of the other mod (SCR-10), its saved values and its list of maps in other folders. Its plugins and .dat files stay as they are in the other mod.
 - SCR-380: Parts that belong together are one tab of the Mod page, with its parts under it: Unit effects has Effects, Auras and Tooltips, and Game settings has General, Sounds and Messages. The Settings tab of a mission has all parts in one row, under the mission's own tabs.
 - SCR-381: The tabs of Data are in groups with a line between them (`dataTabGroups`): what a unit is and does (Units, Weapons, Upgrades, Tech data, Orders, Buttons), how it looks (Images, Sprites, Flingy, IScript, Icons, Wireframes, Portraits), sounds and texts (SFX data, Strings), and the game's own pictures (Interface, Colors). A project has its own order.
 - SCR-36: The Mod page has the tabs Overview (SCR-358), Unit effects (SCR-340), Game settings, Saved values (SCR-320), Maps and Plugins. With mtl off and settings in the file, a button turns it on. An edit changes only the lines of its value: comments,
@@ -552,7 +552,7 @@ only triggers know what happens in a mission. StarDraft makes the script, the de
 - SCR-44: A map can be open with a mod. Its tab then has the mod's units, sprites and terrain: the game's files with the files of the mod on
   top (`mod_data`). The map file is an ordinary map, and nothing of the mod goes into it. A map with a mod is a StarCraft map in all
   other ways (it is not a Cosmonarchy BW map, mods.md). A project's map has no mod: Convert map to project refuses a map with a mod.
-- SCR-45: File > Mod has New map and Open map with mod in the tab of a mod and of a map with a mod. New map opens the New map page with the
+- SCR-45: File > Mod has New map in the tab of a mod and of a map with a mod. File > Open opens a map with the mod there (SHL-157). New map opens the New map page with the
   mod as the Format, by its folder's name. File > Reopen as > StarCraft: Remastered map with mod asks for the folder of a mod. Reopen as StarCraft:
   Remastered map or StarCraft 1.16.1 map opens the map with no mod.
 - SCR-46: A map opens with a mod again when the user opened or saved it with that mod on this computer (the setting `ModMaps`: paths, 2000 at
@@ -569,14 +569,14 @@ only triggers know what happens in a mission. StarDraft makes the script, the de
 - SCR-49: The palettes, the ranges, the simulation and the unit lists of the map's pages use the mod's values. The unit settings of a map (UNIx) hold the first 228
   units only. The simulation has no units above 227 and
   no other new entries: a new weapon is none, and a new flingy, sprite or image is the game's own of that entry.
-- SCR-60: The Mod page starts with the maps of the mod: the map files in its folder, and the ones in the list `.stardraft\maps.json`. A map goes on
+- SCR-60: The Maps tab of the Mod page has the maps of the mod as cards with a picture: the map files in its folder, and the ones in the list `.stardraft\maps.json`. A map goes on
   the list when it opens or is saved with the mod. The paths in the list are from the mod's folder when the map is on the same drive, so that the list works on
-  another computer with the same folders. A click opens the map with the mod, or goes to its tab. Under the mouse a row has Play, which goes to the map's tab and starts the game with
+  another computer with the same folders. A click opens the map with the mod, or goes to its tab. An open map has a border in the accent's color. Add maps, and map files dropped on the tab, put maps on the list and do not open them. Open all maps opens the ones that are not open. Under the mouse a card has Play, which goes to the map's tab and starts the game with
   the map (SCR-52), and a cross for a map that is not in the mod's folder. The cross takes it off the list; the file stays, and it then opens with no mod. A map that is not there
   shows Not found. A list that cannot be read is not written.
 - SCR-61: File > Mod > Go to mod, in the tab of a map with a mod, shows the mod's tab, and opens it when it is not open.
 - SCR-50: When a `.dat` file, a name, a graphics file or a setting of the mod changes, the open maps with that mod show the change at the next switch to their tab,
-  or in a few seconds while they show. The undo steps and the terrain masks of the maps stay.
+  or in a few seconds while they show, also on the map's Data page, whose values are the mod's until the map changes them. The undo steps and the terrain masks of the maps stay.
   A picked unit that the mod no longer has is not picked any more. A save of a map in the mod's folder is no change of the mod.
 - SCR-51: View > Graphics > Mod lighting shows the light that mtl puts on the map (`[lighting]`: start, end and cycle), when the mod has mtl
   on. It colors the terrain, units and sprites, and not the glows, the locations and the grid. With Animate units on it goes through
@@ -685,7 +685,7 @@ only triggers know what happens in a mission. StarDraft makes the script, the de
 - `tools/tests/campaign_values_test.cpp`: the list as text and back, triggers with their hidden parts and without, conditions of mtl with the part of SCR-333 and without, clashes, and the script. The test runs the script and the triggers as the plugin and the game do, over
   more missions: the first start, a choice, a lost mission, an old saved game, a new name, the largest values.
 - Snapshot cases in `tools/sdl_snapshots.py`: `mod-values` and `mod-values-*` (`tools/tests/data/values-mod`), `mod-story` and `mod-story-*`, `mod-language` and `mod-language-*`, `mod-screens-language` and `mod-screens-language-*` (`tools/tests/data/lang-mod`), `mod-screens` and `mod-screens-*`, `mod-files`, `mod-files-replace`, `mod-files-reset`, `mod-files-wrong`, `mod-overlays`, `mod-overlays-all`, `mod-graphics-frame`, `mod-icons-menu`, `mod-fields-*`, `mod-scripts-*` (`mod-scripts-large`: more than 64 KB), `mod-lens` and `mod-lens-*`, `mod-script`, `mod-script-edit`, `mod-script-copy`, `mod-sound-add`, `mod-sound-language`, `mod-sound-language-back`, `mod-graphics`, `mod-graphics-export`, `mod-sheet`, `mod-sheet-*`, `mod-icon-new`, `mod-wireframes`, `mod-wireframes-drop`, `mod-wireframes-new`, `mod-wireframes-reset`, `mod-wireframes-wrong`, `mod-wireframes-unit`, `mod-interface`, `mod-interface-drop`, `mod-interface-all`, `mod-interface-undo`, `mod-interface-reset`, `mod-interface-icon`, `mod-colors`, `mod-colors-pick`, `mod-colors-set`, `mod-colors-undo`, `mod-colors-reset`, `mod-data`, `mod-data-edit`, `mod-data-typing`, `mod-data-add`, `mod-page`, `mod-page-edit`, `mod-set-general`, `mod-effects` and `mod-effects-*` (`tools/tests/data/effects-mod`), `mod-set-auras`, `mod-set-tooltips` (`tools/tests/data/settings-mod`), `mod-ai`, `mod-newmap`, `mod-buttons`, `mod-buttons-extend`, `mod-buttons-wheel`, `mod-buttons-keys`, `mod-buttons-menu`, `mod-buttons-set`, `mod-requirements`, `mod-requirements-menu`, `mod-maps`,
-  `mod-mission-settings` and `mod-mission-settings-*` (`tools/tests/data/settings-mod`, `tools/tests/data/mission-settings`), `map-mod`, `map-mod-nolight`, `map-mod-lightcard`, `mod-page-colors` (`tools/tests/data/light-mod`).
+  `mod-mission-settings` and `mod-mission-settings-*` (`tools/tests/data/settings-mod`, `tools/tests/data/mission-settings`), `mod-group`, `mod-group-fold`, `newpage-mod`, `map-mod`, `map-mod-nolight`, `map-mod-lightcard`, `mod-page-colors` (`tools/tests/data/light-mod`).
 
 - `tools/tests/ai_script_test.cpp`: the long form, lists of units, the conditions of idle_orders and more than 64 KB, with data made up in the test.
   `--mod <folder>` (more than one can be given) does the same with a mod's own files: each script reads, builds, and reads the same again.

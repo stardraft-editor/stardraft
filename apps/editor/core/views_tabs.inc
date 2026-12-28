@@ -260,6 +260,112 @@ void swipeTabs(int dir) {
     activateDoc(((gActive + (dir < 0 ? 1 : -1)) % n + n) % n);
 }
 
+// The tab groups (SHL-156): a mod's tab and the tabs of the maps that are open with it stand together, under a line of the
+// group's color. The group starts with the mod: its tab, or its name alone while that tab is closed. Then the maps, and a +
+// with a menu for more of the mod's maps. The mod's chevron hides the maps, but not the active one.
+// (docGroup, tabsGroup, docOfKey: documents.inc declares them.)
+std::vector<fs::path> gTabGroupColors;                     // (each mod's color is its place here, for the run)
+std::vector<fs::path> gTabGroupsClosed;                    // the groups whose maps are hidden
+stardraft::draw::Color tabGroupColor(const fs::path& mod) {
+    static const stardraft::draw::Color kColors[] = {stardraft::draw::rgb(38, 166, 154), stardraft::draw::rgb(156, 112, 220), stardraft::draw::rgb(226, 142, 52),
+                                                     stardraft::draw::rgb(216, 92, 142), stardraft::draw::rgb(108, 168, 66)};
+    size_t k = 0;
+    while (k < gTabGroupColors.size() && !samePath(gTabGroupColors[k], mod)) ++k;
+    if (k == gTabGroupColors.size()) gTabGroupColors.push_back(mod);
+    return kColors[k % std::size(kColors)];
+}
+// The mod whose group tab i is in (empty: none).
+fs::path docGroup(int i) {
+    if (i < 0 || i >= int(gDocs.size()) || !gameMods()) return {};
+    const Doc& d = gDocs[size_t(i)];
+    if (d.mod) return d.mod->folder();
+    const Editor* ed = d.page ? nullptr : docEditor(i);
+    return ed ? stardraft::mod_data::folderOf(ed->gameData()) : fs::path();
+}
+// The first and the last tab of tab i's group (a tab in no group: itself).
+std::pair<int, int> docGroupSpan(int i) {
+    const fs::path mod = docGroup(i);
+    int a = i, b = i;
+    if (mod.empty()) return {a, b};
+    while (a > 0 && samePath(docGroup(a - 1), mod)) --a;
+    while (b + 1 < int(gDocs.size()) && samePath(docGroup(b + 1), mod)) ++b;
+    return {a, b};
+}
+int docOfKey(int key) {
+    for (int i = 0; i < int(gDocs.size()); ++i)
+        if (gDocs[size_t(i)].key == key) return i;
+    return -1;
+}
+// The active tab, just made, goes to its group: the mod before its maps, a map after the last one.
+void tabsGroup() {
+    const fs::path mod = docGroup(gActive);
+    if (mod.empty()) return;
+    int first = -1, last = -1;
+    for (int i = 0; i < int(gDocs.size()); ++i)
+        if (i != gActive && samePath(docGroup(i), mod)) first = first < 0 ? i : first, last = i;
+    if (first < 0) return;
+    const int to = gDocs[size_t(gActive)].mod ? first : last + 1;
+    moveDoc(gActive, to > gActive ? to - 1 : to);
+}
+bool tabGroupClosed(const fs::path& mod) {
+    return std::any_of(gTabGroupsClosed.begin(), gTabGroupsClosed.end(), [&](const fs::path& f) { return samePath(f, mod); });
+}
+void tabGroupToggle(const fs::path& mod) {
+    if (tabGroupClosed(mod)) std::erase_if(gTabGroupsClosed, [&](const fs::path& f) { return samePath(f, mod); });
+    else gTabGroupsClosed.push_back(mod);
+    shellInvalidateTabs();
+}
+void openGameMod(const fs::path& folder);
+void openMapWithMod(const fs::path& path, const fs::path& folder);
+void openMapsWithMod(const std::vector<fs::path>& maps, const fs::path& folder);  // (mod_maps.inc)
+std::vector<fs::path> pickModMaps();
+void command(int id);
+bool shellPopupMenuAt(stardraft::draw::View& from, stardraft::draw::Point at, std::vector<stardraft::kit::MenuItem> items, const std::wstring& on, stardraft::kit::MenuOptions opts);  // (the host)
+// The menu of a group: more maps of the mod, and the group itself.
+void tabGroupMenu(stardraft::draw::View& at, stardraft::draw::Point pt, const fs::path& mod) {
+    using Item = stardraft::kit::MenuItem;
+    std::vector<Item> items;
+    const auto add = [&](const std::wstring& label, UiIcon icon, std::function<void()> run) {
+        Item m;
+        m.label = label, m.icon = int(icon), m.run = std::move(run);
+        items.push_back(std::move(m));
+    };
+    const auto line = [&] {
+        Item m;
+        m.separator = true;
+        items.push_back(std::move(m));
+    };
+    std::vector<int> open;  // (the keys of the group's maps)
+    for (int i = 0; i < int(gDocs.size()); ++i)
+        if (!gDocs[size_t(i)].mod && samePath(docGroup(i), mod)) open.push_back(gDocs[size_t(i)].key);
+    add(tr(L"New map"), UiIcon::New, [mod] {
+        for (int i = 0; i < int(gDocs.size()); ++i)
+            if (samePath(docGroup(i), mod)) return activateDoc(i), command(ID_GAMEMOD_NEWMAP);
+    });
+    add(tr(L"Open maps\x2026"), UiIcon::Open, [mod] { openMapsWithMod(pickModMaps(), mod); });
+    stardraft::GameMod files;
+    std::string err;
+    std::vector<fs::path> more;
+    if (files.open(mod, err))
+        for (const auto& m : files.maps())
+            if (m.there && findOpenMap(m.path) < 0) more.push_back(m.path);
+    if (!more.empty()) {
+        line();
+        for (size_t k = 0; k < more.size() && k < 12; ++k) add(more[k].filename().wstring(), UiIcon::Map, [mod, map = more[k]] { openMapWithMod(map, mod); });
+        if (more.size() > 1) add(tr(L"Open all maps"), UiIcon::Open, [mod, more] { openMapsWithMod(more, mod); });
+    }
+    if (!open.empty()) {
+        line();
+        const bool closed = tabGroupClosed(mod);
+        add(closed ? tr(L"Show maps") : tr(L"Hide maps"), closed ? UiIcon::ChevronDown : UiIcon::ChevronRight, [mod] { tabGroupToggle(mod); });
+        add(tr(L"Close all maps"), UiIcon::Close, [open] {
+            for (const int key : open)
+                if (!closeDoc(docOfKey(key))) return;  // (canceled)
+        });
+    }
+    shellPopupMenuAt(at, pt, std::move(items), modFolderName(mod), {});
+}
+
 // Collaborative editing (sdl_collab.inc): 0 the tab's map is in no session, 1 in a session with no one else yet, 2 live
 // with others. A live tab has a dot before its title (green: live; gray: waiting).
 int collabTabState(int doc);
@@ -280,54 +386,102 @@ struct TabsView final : stardraft::draw::View {
         const wchar_t* page = shellPageTab();
         gPageTabHit = {};
         if ((page != nullptr) != hadPage_) gTabHot = gTabHotClose = -1, hadPage_ = page != nullptr;  // (the tabs moved)
-        // The tabs' titles and widths first: wider than the strip, the tabs scroll sideways (the wheel: scrollBy), and
-        // a newly active tab comes into view.
-        const int tabs = int(gDocs.size()) + (page ? 1 : 0);
-        std::vector<std::wstring> tabTitles(static_cast<size_t>(tabs));
-        std::vector<int> tabWidths(static_cast<size_t>(tabs));
-        int total = lead + scale(30);  // (the +)
-        for (int i = 0; i < tabs; ++i) {
-            tabTitles[size_t(i)] = i == int(gDocs.size()) ? std::wstring(page) : docTitle(i);
-            const std::wstring& t = tabTitles[size_t(i)];
-            const int mark = i < int(gDocs.size()) && collabTabState(i) ? scale(12) : 0;  // (the session's dot)
-            tabWidths[size_t(i)] = std::clamp(c.measure(t.rfind(L"* ", 0) == 0 ? t.substr(2) : t) + (themed ? pad + mid + end : pad * 3) + closeW + mark, scale(90), scale(260));
-            total += tabWidths[size_t(i)] + gap;
+        // The strip's parts and their widths first: wider than the strip, they scroll sideways (the wheel: scrollBy), and
+        // a newly active tab comes into view. A group has its mod's name (when the mod has no tab) and its + as parts too.
+        struct Part {
+            enum { Tab, Name, More } kind;
+            int doc;  // (Name and More: a tab of the group)
+            fs::path group;
+            std::wstring title;
+            int left = 0, w = 0;
+            bool fold = false;  // it has the group's chevron
+        };
+        std::vector<Part> parts;
+        const int docs = int(gDocs.size()), foldW = scale(18), iconW = scale(20);
+        fs::path in;  // the group so far
+        bool folded = false;
+        for (int i = 0; i < docs; ++i) {
+            const fs::path group = docGroup(i);
+            const bool starts = !group.empty() && !(i > 0 && samePath(in, group)), head = gDocs[size_t(i)].mod != nullptr;
+            const bool ends = !group.empty() && !(i + 1 < docs && samePath(docGroup(i + 1), group));
+            in = group;
+            if (starts) folded = tabGroupClosed(group);
+            if (starts && !head) parts.push_back({Part::Name, i, group, modFolderName(group), 0, 0, true});
+            if (group.empty() || head || !folded || (i == gActive && !page)) parts.push_back({Part::Tab, i, group, docTitle(i, group.empty()), 0, 0, head && !ends});
+            if (ends) parts.push_back({Part::More, i, group, L""});
         }
+        if (page) parts.push_back({Part::Tab, docs, {}, page});
+        int total = lead;
+        for (Part& p : parts) {
+            const bool head = p.kind == Part::Name || (p.kind == Part::Tab && p.doc < docs && gDocs[size_t(p.doc)].mod);
+            const int mark = p.kind == Part::Tab && p.doc < docs && collabTabState(p.doc) ? scale(12) : 0;  // (the session's dot)
+            p.w = p.kind == Part::More ? scale(26)
+                                       : std::clamp(c.measure(p.title.rfind(L"* ", 0) == 0 ? p.title.substr(2) : p.title) + (themed ? pad + mid + end : pad * 3) + (p.kind == Part::Tab ? closeW : 0) + mark, scale(p.kind == Part::Tab ? 90 : 40), scale(260)) +
+                                             (head ? iconW : 0) + (p.fold ? foldW : 0);
+            p.left = total, total += p.w + gap;
+        }
+        total += scale(30);  // (the +)
         // The span from `left` for `w` px comes into view.
         auto bringIntoView = [&](int left, int w) {
             if (left - lead < scroll_) scroll_ = left - lead;
             else if (left + w > scroll_ + width()) scroll_ = left + w - width();
         };
-        auto leftOf = [&](int tab) {
-            int left = lead;
-            for (int i = 0; i < tab; ++i) left += tabWidths[size_t(i)] + gap;
-            return left;
-        };
-        const int shown = page ? int(gDocs.size()) : gActive;
+        const int shown = page ? docs : gActive;
+        const auto at = std::find_if(parts.begin(), parts.end(), [&](const Part& p) { return p.kind == Part::Tab && p.doc == shown; });
         // (the active tab changed, also another document at the same place after a close: it comes into view)
-        if (shown >= 0 && shown < tabs && (shown != shownActive_ || tabTitles[size_t(shown)] != shownTitle_)) {
-            shownActive_ = shown, shownTitle_ = tabTitles[size_t(shown)];
-            bringIntoView(leftOf(shown), tabWidths[size_t(shown)]);
+        if (at != parts.end() && (shown != shownActive_ || at->title != shownTitle_)) {
+            shownActive_ = shown, shownTitle_ = at->title;
+            bringIntoView(at->left, at->w);
         }
-        // (the keyboard's tab or + changed: it comes into view)
-        if (keys.shows(*this, int(gDocs.size()) * 2 + 1) && keys.at != shownKey_) {
+        // (the keyboard's part changed: it comes into view)
+        if (keys.shows(*this, itemCount()) && keys.at != shownKey_) {
             shownKey_ = keys.at;
-            const int k = std::min(keys.at / 2, int(gDocs.size()));
-            bringIntoView(leftOf(k), k < int(gDocs.size()) ? tabWidths[size_t(k)] : scale(30));
+            const auto r = itemRect(keys.at);
+            bringIntoView(r.left + scrolled_, r.width());
         }
         scroll_ = std::clamp(scroll_, 0, std::max(0, total - width()));
-        int x = lead - scroll_;
-        for (int i = 0; i < tabs; ++i) {
-            const bool pageTab = i == int(gDocs.size());  // (the page's tab is the last, and the active one)
-            std::wstring t = tabTitles[size_t(i)];
+        scrolled_ = scroll_;
+        gTabHits.assign(size_t(docs), {});
+        items_.clear(), groups_.clear();
+        for (const Part& part : parts) {
+            const int x = part.left - scroll_, w = part.w;
+            const RECT r{x, 0, x + w, h};
+            const bool more = part.kind == Part::More, name = part.kind == Part::Name;
+            const stardraft::draw::Rect here(r);
+            const bool under = here.contains(mouse_) && gTabDrag < 0;
+            if (!part.group.empty()) groups_.push_back({here, part.group});
+            const stardraft::draw::Rect line{x, h - scale(2), x + w + (more ? 0 : gap), h};
+            if (more) {
+                c.fill(r, under ? kHot : kBg);
+                c.icon({x, top, x + w, h}, int(UiIcon::Add), under ? kText : kDim, scale(14));
+                c.fill(line, tabGroupColor(part.group));
+                items_.push_back({here, tr(L"More maps with ") + modFolderName(part.group), [this, here, mod = part.group] { tabGroupMenu(*this, {here.left, here.bottom}, mod); }});
+                continue;
+            }
+            const int i = part.doc;
+            const bool pageTab = i == docs;  // (the page's tab is the last, and the active one)
+            const bool head = name || (!pageTab && gDocs[size_t(i)].mod);
+            std::wstring t = part.title;
             const bool unsaved = t.rfind(L"* ", 0) == 0;  // unsaved: a dot where the close button is (the x under the mouse)
             if (unsaved) t.erase(0, 2);
-            const int w = tabWidths[size_t(i)];
-            const RECT r{x, 0, x + w, h};
-            const bool active = page ? pageTab : i == gActive;
-            if (!c.skin(active ? "docOn" : i == gTabHot ? "docHot" : "doc", r)) c.fill(r, active ? kCtl : (i == gTabHot ? kHot : kBg));
+            const bool active = !name && (page ? pageTab : i == gActive), hot = name ? under : i == gTabHot;
+            if (!c.skin(active ? "docOn" : hot ? "docHot" : "doc", r)) c.fill(r, active ? kCtl : (hot ? kHot : kBg));
             if (active && !themed) c.fill({r.left, 0, r.right, scale(2)}, kAccent);  // (a themed tab's frame shows it)
             int textLeft = r.left + pad;
+            if (part.fold) {  // (the chevron: the group's maps show or not)
+                const stardraft::draw::Rect fr{r.left + scale(4), top, r.left + scale(4) + foldW, h};
+                const bool closed = tabGroupClosed(part.group);
+                kitpaint::drawGlyph(c, fr, closed ? UiIcon::ChevronRight : UiIcon::ChevronDown, fr.contains(mouse_) ? kText : kDim, 12);
+                items_.push_back({fr, closed ? tr(L"Show maps") : tr(L"Hide maps"), [mod = part.group] { tabGroupToggle(mod); }, true});
+                textLeft = fr.right;
+            }
+            if (head) c.icon({textLeft, top, textLeft + scale(16), h}, int(UiIcon::Assets), tabGroupColor(part.group), scale(16)), textLeft += iconW;
+            if (name) {
+                c.text({textLeft, top, r.right - scale(6), h}, t, under ? kText : kDim, ellipsis);
+                c.fill(line, tabGroupColor(part.group));
+                items_.push_back({here, t, [mod = part.group] { openGameMod(mod); }});
+                continue;
+            }
             if (const int live = pageTab ? 0 : collabTabState(i)) {  // (a session: a dot, green while others are in it)
                 const int d = scale(7), cy = (top + h) / 2;
                 c.ellipse({textLeft, cy - d / 2, textLeft + d + 1, cy - d / 2 + d + 1}, live == 2 ? kGood : kDim, stardraft::draw::kNone);
@@ -345,24 +499,33 @@ struct TabsView final : stardraft::draw::View {
             } else {
                 c.icon(cr, int(UiIcon::Close), i == gTabHotClose ? kText : kDim, scale(16));
             }
-            if (pageTab) gPageTabHit = {r, closable ? cr : RECT{}};
-            else gTabHits.push_back({r, cr});
-            x += w + gap;
+            if (!part.group.empty()) c.fill(line, tabGroupColor(part.group));
+            if (pageTab) {
+                gPageTabHit = {r, closable ? cr : RECT{}};
+            } else {
+                gTabHits[size_t(i)] = {r, cr};
+                items_.push_back({here, docTitle(i), [i] { activateDoc(i); }});
+                items_.push_back({stardraft::draw::Rect(cr), tr(L"Close ") + docTitle(i), [i] { closeDoc(i); }});
+            }
         }
+        const int x = total - scale(30) - scroll_;
         gNewTabHit = {x, 0, x + scale(30), h};
         c.icon({x, top, x + scale(30), h}, int(UiIcon::Add), kDim, scale(16));
+        items_.push_back({stardraft::draw::Rect(gNewTabHit), L"New", [] { shellPostCommand(ID_FILE_NEW); }});
         if (keys.shows(*this, itemCount())) paintFocusOutline(c, itemRect(keys.at));
     }
 
-    // The keyboard: Tab goes through each tab and its x, then the +; Left and Right too. Enter and Space activate the
-    // tab, close it (its x) or open the New page (the +).
+    // The keyboard: Tab goes through each tab and its x (a group: its chevron, name and + too), then the +; Left and Right
+    // too. Enter and Space activate the tab, close it (its x) or open the New page (the +).
     ItemFocus keys;
-    int itemCount() const { return int(gTabHits.size()) * 2 + 1; }
-    stardraft::draw::Rect itemRect(int k) const {
-        if (k >= int(gTabHits.size()) * 2) return stardraft::draw::Rect(gNewTabHit);
-        const TabHit& t = gTabHits[size_t(k / 2)];
-        return stardraft::draw::Rect(k % 2 ? t.close : t.tab);
-    }
+    struct Item {
+        stardraft::draw::Rect r;
+        std::wstring name;
+        std::function<void()> run;
+        bool click = false;  // (a press of the mouse runs it before the tab that it is on)
+    };
+    int itemCount() const { return int(items_.size()); }
+    stardraft::draw::Rect itemRect(int k) const { return k >= 0 && k < itemCount() ? items_[size_t(k)].r : stardraft::draw::Rect{}; }
     bool focusable() const override { return true; }
     bool focusOnClick() const override { return false; }  // (a press gives the keyboard to the map: pressAt)
     void focusChanged(bool) override { invalidate(); }
@@ -372,12 +535,11 @@ struct TabsView final : stardraft::draw::View {
         const int k = keys.index(itemCount());
         if (k < 0) return false;
         if (pressKey(e)) {
-            const int i = k / 2;
             keys.keys = true;
-            if (k >= int(gTabHits.size()) * 2) pressFromKeys([] { shellPostCommand(ID_FILE_NEW); });
-            else if (k % 2) pressFromKeys([i] { closeDoc(i); });
-            else pressFromKeys([i] { activateDoc(i); });
-            keys.at = std::min(keys.at, int(gDocs.size()) * 2);  // (a closed tab: its strip is shorter after the repaint)
+            const auto run = items_[size_t(k)].run;  // (a copy: the strip can paint in it)
+            const int tabs = int(gDocs.size());
+            pressFromKeys(run);
+            keys.at = std::max(0, std::min(keys.at, itemCount() - 1 - 2 * std::max(0, tabs - int(gDocs.size()))));  // (a closed tab: its strip is shorter after the repaint)
             invalidate();
             return true;
         }
@@ -391,8 +553,7 @@ struct TabsView final : stardraft::draw::View {
     std::wstring focusedItem() const override {
         const int k = keys.index(itemCount());
         if (k < 0) return {};
-        if (k >= int(gTabHits.size()) * 2 || k / 2 >= int(gDocs.size())) return L"New";
-        return (k % 2 ? tr(L"Close ") : L"") + docTitle(k / 2);
+        return items_[size_t(k)].name;
     }
     bool mouse(const stardraft::draw::MouseEvent& e) override {
         using stardraft::draw::MouseKind;
@@ -401,29 +562,21 @@ struct TabsView final : stardraft::draw::View {
         case MouseKind::Move: {
             if (gTabDrag >= 0) {  // a tab is dragged: past the middle of another tab, it takes that place
                 if (!gTabDragging && std::abs(pt.x - gTabDragX) > scale(4)) gTabDragging = true;  // (4 px: as every drag)
-                if (gTabDragging)
-                    for (int i = 0; i < int(gTabHits.size()); ++i) {
-                        const RECT& r = gTabHits[size_t(i)].tab;
-                        const int mid = (r.left + r.right) / 2;
-                        if (i != gTabDrag && pt.x >= r.left && pt.x < r.right && (i < gTabDrag ? pt.x < mid : pt.x >= mid)) {
-                            moveDoc(gTabDrag, i);
-                            gTabDrag = i;
-                            shellUpdateTabs(*this);  // the new places of the tabs for the next move
-                            break;
-                        }
-                    }
+                if (gTabDragging) dragTo(pt.x);
                 return true;
             }
+            mouse_ = e.pt;
             int h = -1, hc = -1;
             for (int i = 0; i < int(gTabHits.size()); ++i) {
                 if (PtInRect(&gTabHits[size_t(i)].close, pt)) hc = i;
                 if (PtInRect(&gTabHits[size_t(i)].tab, pt)) h = i;
             }
             if (PtInRect(&gPageTabHit.close, pt)) hc = int(gDocs.size());
-            if (h != gTabHot || hc != gTabHotClose) gTabHot = h, gTabHotClose = hc, invalidate();
+            if (h != gTabHot || hc != gTabHotClose || !groups_.empty()) gTabHot = h, gTabHotClose = hc, invalidate();
             return true;
         }
         case MouseKind::Leave:
+            mouse_ = {-1, -1};
             gTabHot = gTabHotClose = -1;
             invalidate();
             return true;
@@ -440,8 +593,17 @@ struct TabsView final : stardraft::draw::View {
                 }
                 return true;
             }
+            if (e.button == 1)  // the right button on a group: its menu
+                for (const auto& [r, mod] : groups_)
+                    if (r.contains(e.pt)) return tabGroupMenu(*this, e.pt, fs::path(mod)), true;
             if (e.button != 0) return false;
             keys.pressed();
+            for (const Item& it : items_)
+                if (it.r.contains(e.pt) && (it.click || (!PtInRect(&gNewTabHit, pt) && !anyTabAt(pt)))) {
+                    const auto run = it.run;  // (a copy: the strip can paint in it)
+                    run(), invalidate();
+                    return true;
+                }
             if (PtInRect(&gNewTabHit, pt)) {
                 shellPostCommand(ID_FILE_NEW);  // the New page: a map or a project
                 return true;
@@ -456,7 +618,7 @@ struct TabsView final : stardraft::draw::View {
             if (e.button == 2) return true;  // (the middle button's press closed the tab)
             if (e.button != 0) return false;
             if (gTabDrag >= 0) {
-                if (gTabDragging) setMessage(tr(L"Moved the tab \"") + docTitle(gTabDrag) + L"\"");
+                if (gTabDragging && gTabDrag < int(gDocs.size())) setMessage(tr(L"Moved the tab \"") + docTitle(gTabDrag) + L"\"");
                 gTabDrag = -1, gTabDragging = false;
                 if (auto* h = host()) h->capture(*this, false);
             }
@@ -468,6 +630,47 @@ struct TabsView final : stardraft::draw::View {
     stardraft::draw::Cursor cursor(stardraft::draw::Point) override { return stardraft::draw::Cursor::Arrow; }
 
 private:
+    std::vector<Item> items_;                                       // the last paint's parts that a key or a click uses
+    std::vector<std::pair<stardraft::draw::Rect, fs::path>> groups_;  // the parts of the groups, each with its mod
+    stardraft::draw::Point mouse_{-1, -1};
+    int scrolled_ = 0;  // the scroll of the last paint
+    static bool anyTabAt(POINT pt) {
+        if (PtInRect(&gPageTabHit.tab, pt)) return true;
+        return std::any_of(gTabHits.begin(), gTabHits.end(), [&](const TabHit& t) { return PtInRect(&t.tab, pt); });
+    }
+    // The dragged tab takes the place of a tab when the mouse is past its middle. A map with a mod moves in its group (the
+    // mod stays first); a mod moves with its group, and any other tab goes past a group as a whole.
+    void dragTo(int x) {
+        if (gTabDrag >= int(gDocs.size())) return;  // (its tab closed during the drag)
+        const fs::path group = docGroup(gTabDrag);
+        const int key = gDocs[size_t(gTabDrag)].key;
+        const bool block = gDocs[size_t(gTabDrag)].mod != nullptr;
+        fs::path over;  // (the group whose name or + is at x: all its tabs can be hidden)
+        for (const auto& [r, mod] : groups_)
+            if (x >= r.left && x < r.right) over = mod;
+        for (int i = 0; i < int(gTabHits.size()) && i < int(gDocs.size()); ++i) {
+            const RECT& hit = gTabHits[size_t(i)].tab;
+            const bool named = !over.empty() && samePath(docGroup(i), over) && !samePath(over, group);
+            if (i == gTabDrag || (!named && (x < hit.left || x >= hit.right))) continue;
+            const bool same = !group.empty() && samePath(docGroup(i), group);
+            if (same ? block || gDocs[size_t(i)].mod != nullptr : !group.empty() && !block) return;
+            const auto [a, b] = docGroupSpan(gTabDrag);  // (what moves: the tab, or the mod with its maps)
+            const auto [c, d] = same ? std::pair{i, i} : docGroupSpan(i);
+            const int from = same ? gTabDrag : a, to = same ? gTabDrag : b;
+            int left = hit.left, right = hit.right;  // (a group: all that shows of it)
+            for (int k = c; k <= d; ++k)
+                if (const RECT& r = gTabHits[size_t(k)].tab; r.right > r.left) left = std::min<int>(left, r.left), right = std::max<int>(right, r.right);
+            if (!same)
+                for (const auto& [r, mod] : groups_)
+                    if (samePath(mod, docGroup(i))) left = left < right ? std::min<int>(left, r.left) : r.left, right = std::max<int>(right, r.right);
+            const int mid = (left + right) / 2;
+            if (c > to ? x < mid : x >= mid) return;
+            for (int n = to - from + 1; n > 0; --n) c > to ? moveDoc(from, d) : moveDoc(to, c);
+            gTabDrag = docOfKey(key);
+            shellUpdateTabs(*this);  // the new places of the tabs for the next move
+            return;
+        }
+    }
     bool hadPage_ = false;  // the last paint had the page's tab
     int scroll_ = 0;        // the tabs' sideways scroll, px (when they are wider than the strip)
     int shownActive_ = -1;  // the active tab the scroll last brought into view, and its title

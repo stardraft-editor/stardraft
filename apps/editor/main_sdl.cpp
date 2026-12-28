@@ -398,12 +398,15 @@ void ensureGameData() {
 // A file dropped on the window, or (macOS) opened from Finder: the Windows program's drop (core/documents.inc), after the
 // save question for the open map (SDL has one tab).
 // In the Assets workspace a sound imports into the map (sdl_dock.inc); in a mod's Wireframes or Interface tab a picture replaces the open one; in Notes mode a picture goes on the map.
-void dropFile(const std::string& utf8) {
+// `mod`: the mod that a map opens in, as the drop started (each file of a drop comes by itself, and the first one's tab is active then).
+void dropFile(const std::string& utf8, const fs::path& mod) {
     // A stardraft:// invite link that macOS gives (SDL's URL handler sends it as a drop): it is not a file.
     if (utf8.rfind("stardraft:", 0) == 0) return openAny(fs::path(widen(utf8)));
+    if (sdlModMapsDrop(fs::path(widen(utf8)))) return;
     if (sdlAssetsDrop(fs::path(widen(utf8))) || sdlWiresDrop(fs::path(widen(utf8))) || sdlInterfaceDrop(fs::path(widen(utf8))) || sdlArtDrop(fs::path(widen(utf8))) || sdlNotesDrop(fs::path(widen(utf8)))) return;
-    openDropped({fs::path(widen(utf8))}, [](const fs::path& f) { openAny(f); });
+    openDropped({fs::path(widen(utf8))}, [&](const fs::path& f) { openAny(f, mod); });
 }
+void dropFile(const std::string& utf8) { dropFile(utf8, openModHere()); }
 
 // The main window without --size: w x h in the system's points (on a Retina display of macOS 2 pixels each, as the
 // Windows program's 1600 x 1000 at 100 %), at most 90 % of the display's free area, in its middle.
@@ -1157,8 +1160,8 @@ int main(int argc, char** argv) {
         // Files dropped on the window, and on macOS the maps that Finder opens with StarDraft: as the Windows program's
         // drop (core/documents.inc), after the save question for the open map (SDL has one tab).
         host.setDropHook([](const std::string& path, SDL_WindowID window) {
-            shellPost([path, window] {
-                if (!sdlUiWaits() && !sdlCampaignDrop(path, window) && !sdlModStoryDrop(path)) dropFile(path);
+            shellPost([path, window, mod = openModHere()] {
+                if (!sdlUiWaits() && !sdlCampaignDrop(path, window) && !sdlModStoryDrop(path)) dropFile(path, mod);
             });
         });
         macDockSetup(sdlDockItems, sdlDockOpen);  // macOS: the Dock icon's menu of recent maps and projects (sdl_dock.inc)
@@ -1277,7 +1280,7 @@ int main(int argc, char** argv) {
         if (!trigArg.empty() || !trigSelArg.empty()) sdlTrigSelect(trigArg, trigSelArg);
         if (trigCodeArg) trigCodeRefresh(true);
         if (!briefArg.empty()) sdlBriefingSelect(briefArg);
-        if (newPageArg == "classic" || newPageArg == "eud" || newPageArg == "cosmonarchy") openNewPageSdl(newPageArg == "eud" ? 1 : newPageArg == "cosmonarchy" ? 2 : 0);
+        if (newPageArg == "classic" || newPageArg == "eud" || newPageArg == "cosmonarchy" || newPageArg == "mod") openNewPageSdl(newPageArg == "mod" ? 3 : newPageArg == "eud" ? 1 : newPageArg == "cosmonarchy" ? 2 : 0);
         if (newPageArg == "generate") openNewPageGenerateSdl();
         if (buildArg) snapshot.empty() ? command(ID_PROJ_COMPILE) : sdlBuildShot();  // (a snapshot: until the build ends, sdl_build.inc)
         if (logArg) gLogPane.setExpanded(true);
@@ -1553,9 +1556,6 @@ int main(int argc, char** argv) {
             } else if (dialogArg == "modunit") {  // File > Mod > New unit's form, with the open mod
                 sdlDataLoad();
                 static ModUnitForm form(0);
-                shown = &form.view, width = form.view.size().x, height = form.view.size().y;
-            } else if (dialogArg == "modnew") {  // File > Mod > New mod's form
-                static GameModNewForm form;
                 shown = &form.view, width = form.view.size().x, height = form.view.size().y;
             } else if (dialogArg.rfind("campaigndecision:", 0) == 0) {  // campaigndecision:<folder>: Edit decision's form of the campaign's first decision
                 std::string cerr;

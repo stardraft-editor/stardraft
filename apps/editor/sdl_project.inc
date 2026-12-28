@@ -74,16 +74,6 @@ void openProjectDialogSdl() {
 void sdlDataLoad();  // (sdl_data.inc)
 bool modSetPlugin(const std::string& id, bool on);  // (core/views_mod_page.inc)
 std::string modFileLower(std::string s);  // (core/views_mod_files.inc)
-struct GameModNewForm {
-    CampaignFormView view;
-    stardraft::kit::TextField *name, *location, *from;
-    GameModNewForm() {
-        name = &view.text(tr(L"Name"), tr(L"My mod"));
-        location = &view.text(tr(L"Location"), defaultProjectsFolder().make_preferred().wstring(), {}, tr(L"Select location"));
-        from = &view.text(tr(L"Start from"), L"", tr(L"Original game"), tr(L"Select mod folder"));
-        view.note(tr(L"The mod gets its own folder in the location. To start from a copy of another mod, select its folder."), 2);
-    }
-};
 // The files of another mod for a new one, and what StarDraft keeps with them: the saved values, and the maps that are in other folders.
 bool gameModCopyTo(const stardraft::GameMod& from, const fs::path& to, std::string& err) {
     stardraft::GameMod::ExportReport r;
@@ -128,28 +118,6 @@ void newGameModAt(const fs::path& dir, bool copied) {
         if (!modSetPlugin(p.id, true)) return;
 }
 void newModUnit();  // (core/views_mod_unit.inc)
-void newGameModSdl() {
-    GameModNewForm form;
-    const auto fail = [](const std::string& err) { shellErrorBox(trMessage(err), shellTr(L"Could not create the mod")); };
-    const auto make = [&](const fs::path& dir, const std::wstring& from) {
-        stardraft::GameMod mod, other;
-        std::string err;
-        std::error_code ec;
-        if (fs::exists(dir, ec) && !fs::is_empty(dir, ec)) return fail("The location already has a folder with this name"), false;
-        if (from.empty() ? !stardraft::GameMod::create(dir, mod, err) : !other.open(from, err) || !gameModCopy(other, dir, err)) return fail(err), false;
-        return newGameModAt(dir, !from.empty()), true;
-    };
-    if (!gShotPicks.empty()) {  // (a snapshot has no form: its folder)
-        if (const std::wstring dir = shellPickFolder(shellTr(L"Select location")); !dir.empty()) make(dir, {});
-        return;
-    }
-    while (shellRunCampaignForm(form.view, tr(L"New mod"), tr(L"Create"), nullptr)) {
-        const std::wstring name = form.name->text(), location = form.location->text();
-        if (name.empty() || name.front() == L'.' || name.back() == L'.' || name.back() == L' ' || name.find_first_of(L"\\/:*?\"<>|") != std::wstring::npos || location.empty())
-            fail("The mod needs a location, and a name without \\ / : * ? \" < > | that does not start or end with a period");
-        else if (make(fs::path(location) / name, form.from->text())) return;
-    }
-}
 void exportGameMod(const fs::path& parent) {
     dataCommitEdit();
     const stardraft::GameMod* mod = activeGameMod();
@@ -167,6 +135,31 @@ void exportGameMod(const fs::path& parent) {
 // The Mod page (core/views_mod_page.inc).
 #include "core/views_mod_page.inc"
 ModPageView gSdlModPage;
+// The New page's Create (kind 3): the mod in the folder `dir`, a copy of the mod `from` (empty: the original game), with
+// `maps` on its list. Its tab opens, on the Maps tab when there are some.
+bool newGameModMake(const fs::path& dir, const fs::path& from, const std::vector<fs::path>& maps) {
+    stardraft::GameMod mod, other;
+    std::string err;
+    if (from.empty() ? !stardraft::GameMod::create(dir, mod, err) : !other.open(from, err) || !gameModCopy(other, dir, err))
+        return shellErrorBox(trMessage(err), shellTr(L"Could not create the mod")), false;
+    gNewOpen = gStartOpen = false;
+    shellRelayout(), shellMenusChanged();
+    newGameModAt(dir, !from.empty());
+    if (maps.empty()) return true;
+    addModMaps(maps, dir);
+    if (activeGameMod() && samePath(activeGameMod()->folder(), dir)) setWorkspace(Workspace::Project), gSdlModPage.page(ModSettingsPart::Maps);
+    return true;
+}
+// Map files dropped on the New page of a mod, or on the Maps tab of a mod's page: they go on the list.
+bool sdlModMapsDrop(const fs::path& f) {
+    std::wstring ext = f.extension().wstring();
+    std::transform(ext.begin(), ext.end(), ext.begin(), ::towlower);
+    if (ext != L".scm" && ext != L".scx") return false;
+    if (gNewOpen && gNewView.gameMod) return gNewView.addModMaps({f}), true;
+    if (newPageCovers() || !modPageShows() || !gSdlModPage.showsMaps()) return false;
+    addModMaps({f}, activeGameMod()->folder());
+    return gSdlModPage.invalidate(), true;
+}
 void modSettingsGo(int line) { setWorkspace(Workspace::Project), modPageRefresh(), gSdlModPage.show(line); }  // (from the settings of a mission)
 stardraft::kit_sdl::EmbeddedFile sdlEmbeddedFiles();  // (shell_sdl_win.inc)
 stardraft::Bytes modPluginFile(const std::string& name) {
@@ -390,15 +383,7 @@ void packGameModSdl(bool ask) {
     if (const fs::path to = shellPickFile(d); !to.empty()) packGameMod(to);
 }
 
-// File > Mod > Open map with mod, and File > Reopen as > Map with a mod (core/mod_maps.inc).
-void openMapWithModSdl() {
-    dataCommitEdit();
-    const fs::path mod = anyTabMod();
-    ShellFilePick d;
-    d.title = shellTr(L"Open map with mod");
-    d.filters = {{shellTr(L"Maps (*.scx;*.scm)"), L"*.scx;*.scm"}};
-    if (const fs::path map = mod.empty() ? fs::path() : shellPickFile(d); !map.empty()) openMapWithMod(map, mod);
-}
+// File > Reopen as > Map with a mod (core/mod_maps.inc).
 void reopenWithModSdl() {
     const std::wstring dir = shellPickFolder(shellTr(L"Select mod folder"));
     if (dir.empty()) return;
@@ -412,7 +397,7 @@ void reopenWithModSdl() {
 bool sdlProjectCommand(int id) {
     switch (id) {
     case ID_PROJ_OPEN: openProjectDialogSdl(); return true;
-    case ID_GAMEMOD_NEW: newGameModSdl(); return true;
+    case ID_GAMEMOD_NEW: dataCommitEdit(), openNewPageSdl(3); return true;
     case ID_GAMEMOD_OPEN:
         if (const std::wstring dir = shellPickFolder(shellTr(L"Select mod folder")); !dir.empty()) openGameMod(dir);
         return true;
@@ -430,7 +415,6 @@ bool sdlProjectCommand(int id) {
         if (gNewOpen) gNewView.setFormat(3);
         return true;
     case ID_GAMEMOD_NEWUNIT: newModUnit(); return true;
-    case ID_GAMEMOD_OPENMAP: openMapWithModSdl(); return true;
     case ID_GAMEMOD_SHOW:
         if (const fs::path mod = tabMod(); !mod.empty()) openGameMod(mod);
         return true;

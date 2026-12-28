@@ -257,6 +257,7 @@ public:
 
     // The page's tabs. A mission has only the settings.
     enum Tab { Maps, Plugins, General, Effects, Auras, Tooltips, Sounds, Messages, Overview, Values };
+    bool showsMaps() const { return !d_.below() && page_ == Maps; }
     static bool isSettings(int tab) { return tab >= General && tab <= Messages; }
     // The mod's own page has one tab for the parts that a unit has, and one for the rules of the game: their parts are under it (SCR-380).
     Tab tabs(int x, int right, int& y) {

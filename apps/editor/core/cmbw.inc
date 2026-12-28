@@ -200,7 +200,7 @@ void reopenActiveAs(int kind) {
     if (!reopenAsEnabled(kind) || !confirmDiscard()) return;
     AppState& app = shellState();
     const fs::path path = app.ed->path();  // (a save under the question may have given it a new name)
-    const int old = gActive;
+    const int oldKey = activeDocKey();
     const Editor* was = app.ed.get();
     const bool toCmbw = kind == 2;
     gCmbwOpenAs = toCmbw ? 1 : 0;
@@ -211,7 +211,7 @@ void reopenActiveAs(int kind) {
     if (cmbwInstalled()) cmbwRememberMap(path, opened);
     modMapRemember(path, {});
     if (!toCmbw) app.ed->setMapFormat(kind == 1 ? MapFormat::Classic : MapFormat::Remastered);
-    const int now = gActive;
+    const int now = gActive, old = docOfKey(oldKey);  // (the new tab went to its group: the places can be others)
     closeDocAsked(old);
     activateDoc(now > old ? now - 1 : now);
     setMessage(path.filename().wstring() + (opened   ? tr(L" opened again as a Cosmonarchy BW map")

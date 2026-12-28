@@ -78,7 +78,7 @@ std::vector<CampaignPart> campaignSentence(const std::wstring& text, const std::
 
 void shellShowCampaignWindow();  // (the host: the window, once)
 std::wstring shellPickFolder(const std::wstring& title);
-void openAny(const std::filesystem::path& path);
+void openAny(const std::filesystem::path& path, const std::filesystem::path& here);
 void shellOpenFolder(const std::filesystem::path& folder);
 // A form of the campaign's in a dialog over `from` (null: the main window). True: its OK button.
 bool shellRunCampaignForm(class CampaignFormView& form, const std::wstring& title, const std::wstring& ok, draw::View* from);

@@ -72,6 +72,7 @@ struct SdlClassicTrigCopy final : SdlCopy {
 struct MapPageCopies {
     const Editor* owner = nullptr;  // the map the copies are of
     std::unique_ptr<SdlCopy> kinds[kSdlPageCount];
+    bool dataStale = false;  // the map's mod has other values than the Data page read
     MapPageCopies() {
         kinds[kSdlProps] = std::make_unique<SdlPropsCopy>();
         kinds[kSdlPlayers] = std::make_unique<SdlPlayersCopy>();
@@ -1105,6 +1106,14 @@ void sdlMapPageReload() {
         h->timer(30, [x, y] { gSdlMapPages.scroll.scrollTo(x, y); });
 }
 
+// The mod's values changed: the Data page's copy is old, once what is typed on it is in the map.
+void sdlTakeDataStale(MapPageCopies& all) {
+    SdlCopy& c = *all.kinds[kSdlClassic];
+    if (!all.dataStale || (c.has() && c.differs())) return;
+    all.dataStale = false;
+    if (c.has()) c.revision = ~uint64_t(0);
+}
+
 // The copy is old (the map changed from outside, an undo) and has no changes: the page reads the map again.
 void sdlReloadIfStale() {
     MapPageCopies* all = sdlOpenCopies();
@@ -1118,6 +1127,7 @@ void sdlReloadIfStale() {
     if (gSdlPage.est && gSdlPage.est->height() != gSdlPage.est->preferredHeight())  // (more pages while the page keeps another change: no reload)
         gSdlPage.est->setSize(gSdlPage.est->width(), gSdlPage.est->preferredHeight()), sdlPageRelayoutParts();
     if (sdlStringsShown()) return;  // (the Strings tab reads the map itself; the other tabs read it again when they show)
+    sdlTakeDataStale(*all);
     SdlCopy& c = *all->kinds[gSdlPage.kind];
     if (gSdlPage.kind == kSdlProps && gSdlPage.props && gState.ed->filesRead()) {  // (the notes follow the map also while the page keeps a change of the size)
         auto& pc = sdlPropsCopy(*all);
@@ -1345,6 +1355,7 @@ bool sdlMapPageOpen(int kind) {
     sdlCloseOpenPage();
     MapPageCopies* all = sdlCopies(true);
     if (!all) return false;
+    sdlTakeDataStale(*all);
     SdlCopy& c = *all->kinds[kind];
     if (c.has() && !c.changed && c.revision != gState.ed->revision()) sdlDropKind(*all, kind);  // the map changed: read it again
     if (!c.has() && !sdlLoadKind(kind, *all)) {
@@ -1367,6 +1378,11 @@ bool sdlMapPageOpen(int kind) {
 bool sdlPageKindChanged(int kind) {
     MapPageCopies* all = sdlCopies(false);
     return all && all->kinds[kind]->changed;
+}
+
+// The mod of tab i's map has other values now: the map's Data page reads them again when it shows.
+void docMapPagesStale(int i) {
+    if (const auto& sp = gDocs[size_t(i)].mapPages) sp->dataStale = true;
 }
 
 // Tab i's map pages have changes that are not applied (a size or tileset not applied yet): the quit asks about them.

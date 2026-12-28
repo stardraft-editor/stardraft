@@ -16,6 +16,11 @@ int NewPageView::leftColumn(draw::Canvas& c, int x, int y, int right) {
         y = r.bottom;
     };
     y = kitpaint::drawSectionHeader(c, x, right, y, scale(stardraft::kit::kRowH), L"Start from");
+    if (gameMod) {
+        static const genpage::Step kFrom[] = {{L"Original game", 0, L"The game's own units, maps and other data"}, {L"Copy a mod", 1, L"All files of a mod that you have"}};
+        for (const genpage::Step& st : kFrom) row(st, st.value ? UiIcon::Copy : UiIcon::New, copyMod == (st.value == 1), "Start from", [this, v = st.value == 1] { copyMod = v, invalidate(); });
+        return y;
+    }
     const int from = source();
     for (size_t k = 0; k < std::size(genpage::kBases); ++k) {
         const genpage::Step& st = genpage::kBases[k];
@@ -25,6 +30,53 @@ int NewPageView::leftColumn(draw::Canvas& c, int x, int y, int right) {
     return y;
 }
 
+// A mod: its maps as cards, then the card that adds some. Returns the height.
+int NewPageView::modMapCards(draw::Canvas& c, int x, int y, int right) {
+    const int w = scale(kitpaint::kMapCardW), h = scale(kitpaint::kMapCardH), gap = scale(kitpaint::kMapCardGap), top = y;
+    y = kitpaint::drawSectionHeader(c, x, right, y, scale(stardraft::kit::kRowH), L"Maps") + scale(6);
+    const int across = std::max(1, (right - x + gap) / (w + gap));
+    const auto add = [&](draw::Rect r, std::function<void()> click, const std::wstring& tip, const std::wstring& name, draw::Cursor cursor) {
+        r.top = std::max(r.top, bodyTop_), r.bottom = std::min(r.bottom, bodyBottom_);  // (a part that is scrolled away takes no clicks)
+        if (r.bottom <= r.top) return;
+        hitAdd(r, std::move(click), tip, cursor);
+        hits_.back().name = name;
+    };
+    for (int i = 0; i <= int(modMaps.size()); ++i) {
+        const int left = x + i % across * (w + gap), at = y + i / across * (h + gap);
+        const draw::Rect r{left, at, left + w, at + h};
+        const bool over = hot(r) && host()->mouse(*this).y >= bodyTop_ && host()->mouse(*this).y < bodyBottom_;
+        if (i == int(modMaps.size())) {
+            kitpaint::drawBox(c, r, over ? kCtlHot : draw::kNone, over ? kBorderHot : kBorder);
+            c.icon({r.left, r.top + scale(48), r.right, r.top + scale(80)}, int(UiIcon::Add), over ? kText : kDim, scale(24));
+            c.text({r.left, r.top + scale(86), r.right, r.top + scale(110)}, tr(L"Add maps\x2026"), over ? kText : kDim, draw::kCenter | draw::kMiddle);
+            add(r, [this] { browseModMaps(); }, L"", L"Add maps", draw::Cursor::Hand);
+            continue;
+        }
+        const fs::path& m = modMaps[size_t(i)];
+        const draw::Rect pic = kitpaint::drawMapCard(c, r, host_.mapPicture(m), m.stem().wstring(), host_.mapDetails(m), over, false);
+        add(r, nullptr, m.wstring(), m.stem().wstring(), draw::Cursor::Arrow);
+        if (over) add(kitpaint::drawCardButton(c, pic, 0, UiIcon::Close, host()->mouse(*this), true), [this, m] { std::erase(modMaps, m), invalidate(); }, tr(L"Remove this map"), L"Remove", draw::Cursor::Hand);
+    }
+    return y + (int(modMaps.size()) / across + 1) * (h + gap) - top;
+}
+// A mod's settings: its name and folder, and the mod that it is a copy of.
+void NewPageView::modColumn(draw::Canvas& c, int cx, int cr, int top) {
+    const size_t firstHit = hits_.size();
+    placed_.clear(), placedDrops_.clear();
+    mapsStrip_ = {}, mapsMax_ = 0;  // (the row of a map's page)
+    for (draw::View* v : std::initializer_list<draw::View*>{&output_, &fromMap_, &tileset_, &terrain_, &format_, &seed_}) placeChild(*v, {}, false);
+    const auto browse = [this](stardraft::kit::TextField& f, const wchar_t* title) {
+        return [this, &f, title] {
+            if (const std::wstring dir = host_.pickFolder(tr(title)); !dir.empty()) setFieldText(f, dir), invalidate();
+        };
+    };
+    int cy = sectionRow(c, cx, cr, top - scroll, L"Mod");
+    cy = fieldRow(c, cx, cy, cr, name_, L"Name", nullptr, L"");
+    cy = fieldRow(c, cx, cy, cr, location_, L"Location", browse(location_, L"Select folder for mod"), L"The mod goes into a new folder with its name, in this folder");
+    if (copyMod) cy = fieldRow(c, cx, cy, cr, fromMod_, L"Mod to copy", browse(fromMod_, L"Select mod folder"), L"");
+    else placeChild(fromMod_, {}, false);
+    endColumn(cy, top, firstHit);
+}
 // Blank with no features: the map's tiles (one terrain), at the zoom's size.
 void NewPageView::paintFlat(draw::Canvas& c, draw::Rect pv) {
     widgets_.clear(), shownWidgets.clear();
@@ -162,6 +214,42 @@ void NewPageView::underPreview(draw::Canvas& c, int x0, int right, int ly) {
 }
 
 // The right column (it scrolls): the shared settings, the source's main settings, the features' settings, and Advanced.
+// The end of the settings: what no row placed hides, and the column's height.
+void NewPageView::endColumn(int cy, int top, size_t firstHit) {
+    for (auto& [i, dd] : layerDrops_) {  // (the layers' dropdowns not shown now: hidden)
+        const bool show = placedDrops_.count(i) > 0;
+        if (dd->visible() != show) dd->setVisible(show);
+    }
+    for (auto& [id, box] : boxes_) {  // (the boxes of rows not shown now: hidden)
+        const bool show = placed_.count(id) > 0;
+        if (!show && box->hasFocus())
+            if (draw::Host* h = box->host()) h->focus(*this);
+        if (box->visible() != show) box->setVisible(show);
+    }
+    height_ = cy + scroll - top + scale(8);
+    // (the rows' parts over and under the column's place take no clicks)
+    for (size_t i = hits_.size(); i-- > firstHit;) {
+        draw::Rect& r = hits_[i].r;
+        r.top = std::max(r.top, bodyTop_), r.bottom = std::min(r.bottom, bodyBottom_);
+        if (r.bottom <= r.top) hits_.erase(hits_.begin() + long(i));
+    }
+}
+int NewPageView::fieldRow(draw::Canvas& c, int cx, int cy, int cr, stardraft::kit::TextField& e, const wchar_t* name, std::function<void()> browse, const wchar_t* tip) {
+    const int rowH = scale(stardraft::kit::kFormRowH), bh = scale(stardraft::kit::kButtonH), fieldH = scale(stardraft::kit::kFieldH);
+    const int labelW = std::min(scale(160), (cr - cx) * 2 / 5);
+    c.text({cx, cy, cx + labelW - scale(8), cy + rowH}, name, kDim, draw::kMiddle | draw::kEllipsis);
+    Hit h;
+    h.r = {cx, cy, cx + labelW, cy + rowH}, h.name = name, h.tip = tip;
+    hits_.push_back(h);
+    const std::wstring bt = tr(L"Browse\x2026");
+    const int bw = browse ? kitpaint::buttonWidth(c, bt) : 0, fy = cy + (rowH - fieldH) / 2;
+    placeChild(e, {cx + labelW, fy, browse ? cr - bw - scale(6) : cr, fy + fieldH}, true);
+    if (browse) {
+        button(c, {cr - bw, cy + (rowH - bh) / 2, cr, cy + (rowH - bh) / 2 + bh}, bt, false, std::move(browse));
+        hits_.back().name = std::wstring(name) + tr(L": Browse");
+    }
+    return cy + rowH;
+}
 void NewPageView::rightColumn(draw::Canvas& c, int cx, int cr, int top) {
     const int rowH = scale(stardraft::kit::kFormRowH), bh = scale(stardraft::kit::kButtonH), fieldH = scale(stardraft::kit::kFieldH);
     const int labelW = std::min(scale(160), (cr - cx) * 2 / 5);
@@ -169,6 +257,7 @@ void NewPageView::rightColumn(draw::Canvas& c, int cx, int cr, int top) {
     int cy = top - scroll;
     MeleeSettings& s = settings;
     placed_.clear(), placedDrops_.clear();
+    placeChild(fromMod_, {}, false);
     auto setter = [this](int MeleeSettings::*m) { return [this, m](int v) { settings.*m = v, changed(); }; };
     auto label = [&](const wchar_t* name, const wchar_t* tip = L"") {
         c.text({cx, cy, cx + labelW - scale(8), cy + rowH}, name, kDim, draw::kMiddle | draw::kEllipsis);
@@ -179,15 +268,7 @@ void NewPageView::rightColumn(draw::Canvas& c, int cx, int cr, int top) {
     auto fieldBox = [&](int right) { return draw::Rect{cx + labelW, cy + (rowH - fieldH) / 2, right, cy + (rowH - fieldH) / 2 + fieldH}; };
     // A text field's row, with Browse at its right when `browse` is set.
     auto fieldRow = [&](stardraft::kit::TextField& e, const wchar_t* name, std::function<void()> browse, const wchar_t* tip = L"") {
-        label(name, tip);
-        const std::wstring bt = tr(L"Browse\x2026");
-        const int bw = browse ? kitpaint::buttonWidth(c, bt) : 0;
-        placeChild(e, fieldBox(browse ? cr - bw - scale(6) : cr), true);
-        if (browse) {
-            button(c, {cr - bw, cy + (rowH - bh) / 2, cr, cy + (rowH - bh) / 2 + bh}, bt, false, std::move(browse));
-            hits_.back().name = std::wstring(name) + tr(L": Browse");
-        }
-        cy += rowH;
+        cy = this->fieldRow(c, cx, cy, cr, e, name, std::move(browse), tip);
     };
     auto dropRow = [&](NewPageDropdown& d, const wchar_t* name, const wchar_t* tip, draw::Rect* at = nullptr) {
         label(name, tip);
@@ -240,7 +321,7 @@ void NewPageView::rightColumn(draw::Canvas& c, int cx, int cr, int top) {
     if (project) {
         fieldRow(name_, L"Name", nullptr);
         fieldRow(location_, L"Location", [this] {
-            const std::wstring dir = host_.pickFolder();
+            const std::wstring dir = host_.pickFolder(L"Select folder for project");
             if (!dir.empty()) setLocationText(dir);
         }, L"The project goes into a new folder with its name, in this folder");
         const std::wstring cue = nameText() + L"_EUD.scx";
@@ -564,23 +645,7 @@ void NewPageView::rightColumn(draw::Canvas& c, int cx, int cr, int top) {
     } else {
         placeChild(seed_, {}, false);
     }
-    for (auto& [i, dd] : layerDrops_) {  // (the layers' dropdowns not shown now: hidden)
-        const bool show = placedDrops_.count(i) > 0;
-        if (dd->visible() != show) dd->setVisible(show);
-    }
-    for (auto& [id, box] : boxes_) {  // (the boxes of rows not shown now: hidden)
-        const bool show = placed_.count(id) > 0;
-        if (!show && box->hasFocus())
-            if (draw::Host* h = box->host()) h->focus(*this);
-        if (box->visible() != show) box->setVisible(show);
-    }
-    height_ = cy + scroll - top + scale(8);
-    // (the rows' parts over and under the column's place take no clicks)
-    for (size_t i = hits_.size(); i-- > firstHit;) {
-        draw::Rect& r = hits_[i].r;
-        r.top = std::max(r.top, bodyTop_), r.bottom = std::min(r.bottom, bodyBottom_);
-        if (r.bottom <= r.top) hits_.erase(hits_.begin() + long(i));
-    }
+    endColumn(cy, top, firstHit);
 }
 
 void NewPageView::paint(draw::Canvas& c) {
@@ -599,10 +664,11 @@ void NewPageView::paint(draw::Canvas& c) {
         const IsomTerrainTable* table = IsomTerrainTable::forEra(settings.era);
         const std::wstring size = flat() ? std::to_wstring(w) + L" x " + std::to_wstring(h) : std::to_wstring(settings.size) + L" x " + std::to_wstring(settings.sizeH > 0 ? settings.sizeH : settings.size);
         std::wstring sub = std::wstring(tr(kTilesetNames[settings.era & 7])) + L"  \x00B7  " + size + L"  \x00B7  ";
-        if (copyMap) sub = fromMapText().empty() ? std::wstring(tr(L"Copy of a map")) : std::wstring(tr(L"Copy of")) + L" " + fs::path(fromMapText()).filename().wstring();
+        if (gameMod) sub = projectFolder().make_preferred().wstring();
+        else if (copyMap) sub = fromMapText().empty() ? std::wstring(tr(L"Copy of a map")) : std::wstring(tr(L"Copy of")) + L" " + fs::path(fromMapText()).filename().wstring();
         else if (flat()) sub += std::wstring(tr(L"Blank")) + L": " + widen(table ? table->terrainName(terrainId()) : "");
         else sub += tr(settings.kind == 5 ? L"From an image" : settings.kind == 3 ? L"Remix" : settings.blank ? L"Blank" : L"Noise");
-        top = kitpaint::drawTitle(c, x0, pad, right, {}, true, project ? UiIcon::Project : UiIcon::Map, cosmonarchy ? kCosmonarchyName : kKindNames[project ? 1 : 0],
+        top = kitpaint::drawTitle(c, x0, pad, right, {}, true, gameMod ? UiIcon::Assets : project ? UiIcon::Project : UiIcon::Map, cosmonarchy ? kCosmonarchyName : kKindNames[gameMod ? kModCard : project ? 1 : 0],
                                   sub, false)
                   .next +
               scale(8);
@@ -617,15 +683,21 @@ void NewPageView::paint(draw::Canvas& c) {
     const int ctrlW = std::clamp(right - midX - side - gap, ctrlMin, ctrlMax);
     leftColumn(c, x0, top, x0 + leftW);
     const draw::Rect pv{midX, top, midX + side, top + side};
-    previewRect = pv;
-    if (copyMap) paintCopy(c, pv);
+    previewRect = gameMod ? draw::Rect{} : pv;
+    int cardsH = 0;
+    if (gameMod) {
+        widgets_.clear(), shownWidgets.clear();
+        c.pushClip({pv.left, bodyTop_, pv.right, bodyBottom_});
+        cardsH = modMapCards(c, pv.left, top - scroll, pv.right);
+        c.popClip();
+    } else if (copyMap) paintCopy(c, pv);
     else if (flat()) paintFlat(c, pv);
     else paintPreview(c, pv), paintProgress(c, pv);
-    zoomButtons(c, pv);
-    underPreview(c, pv.left, pv.right, pv.bottom + scale(8));
+    if (!gameMod) zoomButtons(c, pv), underPreview(c, pv.left, pv.right, pv.bottom + scale(8));
     const int cx = pv.right + gap, cr = std::min(right, cx + ctrlW);
     c.pushClip({cx - scale(8), bodyTop_, W, bodyBottom_});
-    rightColumn(c, cx, cr, top);
+    if (gameMod) modColumn(c, cx, cr, top), height_ = std::max(height_, cardsH);
+    else rightColumn(c, cx, cr, top);
     c.popClip();
     // The bar: what is wrong with the choices (at the left), Cancel and Create (at the right).
     c.fill({0, footTop, W, footTop + 1}, kBorder);
@@ -636,7 +708,7 @@ void NewPageView::paint(draw::Canvas& c) {
     createRect = {cancelRect.left - bgap - crw, by, cancelRect.left - bgap, by + bh};
     button(c, cancelRect, L"Cancel", false, [this] { cancelPage(); });
     button(c, createRect, L"Create", true, [this] { create(); },
-           !createEnabled ? warning : project ? std::wstring(L"Create project") : seeded() ? std::wstring(L"Make this map in a tab of its own, with its doodads") : std::wstring(L"Create map"),
+           !createEnabled ? warning : gameMod ? std::wstring() : project ? std::wstring(L"Create project") : seeded() ? std::wstring(L"Make this map in a tab of its own, with its doodads") : std::wstring(L"Create map"),
            createEnabled);
     footer = {createRect.left, by, cancelRect.right, by + bh};
     if (!createEnabled) {

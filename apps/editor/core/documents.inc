@@ -43,6 +43,7 @@ std::vector<Doc> gDocs;
 int gUntitledCount = 0;
 int gActive = -1;
 constexpr int kPageNew = 1, kPageStart = 2, kPageMod = 3;  // Doc::page
+int docOfKey(int key);  // the place of the tab with this key now, -1: it is closed (views_tabs.inc)
 int activeDocKey() { return gActive >= 0 && gActive < int(gDocs.size()) ? gDocs[size_t(gActive)].key : 0; }
 int activePage() { return gActive >= 0 && gActive < int(gDocs.size()) ? gDocs[size_t(gActive)].page : 0; }
 // A real document (a map or a project) is open in the active tab. A page tab (the start page, the New page) holds only
@@ -112,7 +113,6 @@ bool gameModCommand(int id) {
     case ID_QUICKPICK:
     case ID_FILE_NEWCLASSIC:  // (a new tab, or a window of its own)
     case ID_GAMEMOD_NEWMAP:
-    case ID_GAMEMOD_OPENMAP:
     case ID_CMBW_NEW:
     case ID_CMBW_TERRAINMAPPER:
     case ID_CMBW_PASSAGES:
@@ -302,7 +302,10 @@ void openGameMod(const fs::path& folder) {
 // as that project.
 bool collabOpenLink(const std::filesystem::path& path);  // (the program's: a stardraft:// invite link, sdl_collab.inc)
 void campaignOpenAt(const std::filesystem::path& path);  // (core/views_campaign.inc)
-void openAny(const std::filesystem::path& path) {
+// `here`: File > Open or a drop while a mod's tab, or a map's with a mod, is active: a map with no mod of its own opens in it.
+void openMapWithMod(const fs::path& path, const fs::path& folder);  // (mod_maps.inc)
+bool mapHasMod(const fs::path& map);
+void openAny(const std::filesystem::path& path, const std::filesystem::path& here = {}) {
     if (collabOpenLink(path)) return;
     AppState& app = shellState();
     startMark("open: start");
@@ -327,6 +330,8 @@ void openAny(const std::filesystem::path& path) {
             return;
         }
     }
+    int findOpenMap(const fs::path& path);
+    if (!here.empty() && findOpenMap(path) < 0 && !mapHasMod(path)) return openMapWithMod(path, here);  // (an open map: its tab, as it is)
     openMap(path.wstring(), true);
     if (app.ed && fs::equivalent(app.ed->path(), path, ec)) shellMapFileOpened(path);  // a map file by itself: ask once if maps open with StarDraft 2
 }
@@ -593,6 +598,8 @@ void addDocument(std::unique_ptr<Editor> ed, bool replaceBlank) {
     takeTerrainCopy(*app.ed), takeUnitCopy(*app.ed);  // the terrain and units copied last, in another map too
     gDocs[size_t(gActive)].page = std::exchange(gNewDocPage, 0);
     gDocs[size_t(gActive)].mod = std::exchange(gNewDocMod, nullptr);
+    void tabsGroup();  // (views_tabs.inc)
+    tabsGroup();       // a mod and its maps stand together
     if (app.ed->path().empty() && (!reuse || page) && !gDocs[size_t(gActive)].page) gDocs[size_t(gActive)].untitled = ++gUntitledCount;
     app.hasTerrainSel = app.pasting = app.terrainPasting = app.pastingItems = false;
     app.terrainSelMask.clear();

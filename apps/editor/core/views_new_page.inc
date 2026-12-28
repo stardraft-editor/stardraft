@@ -30,8 +30,10 @@ public:
     virtual ~NewPageHost() = default;
     // The folder that new projects go into (the default of the Location field).
     virtual std::filesystem::path defaultFolder() = 0;
-    // A folder chosen by the user (""): the folder for the project.
-    virtual std::wstring pickFolder() = 0;
+    // A folder chosen by the user ("": none).
+    virtual std::wstring pickFolder(const std::wstring& title) = 0;
+    // Map files chosen by the user (a mod's maps).
+    virtual std::vector<std::filesystem::path> pickMaps() = 0;
     // An output file's name chosen by the user, starting from `name` ("": none).
     virtual std::wstring pickOutputFile(const std::wstring& name) = 0;
     // A map file chosen by the user ("": none): Copy a map's map, Remix's Add map.
@@ -239,12 +241,13 @@ class NewPageView final : public draw::View {
 public:
     explicit NewPageView(NewPageHost& host) : host_(host) {
         add(seed_, {0, 0, 0, 0}), seed_.setVisible(false), seed_.setTabStop(true);
-        for (stardraft::kit::TextField* f : {&name_, &location_, &output_, &fromMap_}) {
+        for (stardraft::kit::TextField* f : {&name_, &location_, &output_, &fromMap_, &fromMod_}) {
             add(*f, {0, 0, 0, 0}), f->setVisible(false), f->setTabStop(true);
             f->onChange = [this] { invalidate(); };
         }
         output_.setPlaceholder(L"MyMap_EUD.scx");
         fromMap_.setPlaceholder(L"Map (.scm or .scx)");
+        fromMod_.setPlaceholder(tr(L"Mod folder"));
         add(tileset_, {0, 0, 0, 0}), tileset_.setVisible(false);
         add(terrain_, {0, 0, 0, 0}), terrain_.setVisible(false);
         add(format_, {0, 0, 0, 0}), format_.setVisible(false);
@@ -283,9 +286,12 @@ public:
 
     // The start page covers the page (its window is over this one): nothing is painted or made under it.
     bool covered = false;
-    // The page's kind (the start page's card): 0 a classic map, 1 an EUD project, 2 a Cosmonarchy BW map (setKind).
+    // The page's kind (the start page's card): 0 a classic map, 1 an EUD project, 2 a Cosmonarchy BW map, 3 a mod (setKind).
     int kind = 0;
     bool project = false;      // an EUD project: Create makes the project's folder round the map
+    bool gameMod = false;      // a mod of StarCraft: Remastered: Create makes its folder, with the maps in modMaps on its list
+    bool copyMod = false;      // (a mod: it starts as a copy of the mod in fromModText)
+    std::vector<fs::path> modMaps;
     bool cosmonarchy = false;  // a Cosmonarchy BW map: made with the mod's data (the generators use the game's terrains of its tilesets)
     // The Format row: 0 StarCraft: Remastered, 1 StarCraft 1.16.1, 2 Cosmonarchy BW (the same as cosmonarchy).
     // 3 a mod of StarCraft: Remastered: `mod`, the folder of the tab that the page opened from (core/mod_maps.inc).
@@ -337,9 +343,9 @@ public:
     void sizeFromFlat() {
         settings.size = std::clamp((w + 8) / 16 * 16, 64, 256), settings.sizeH = std::clamp((h + 8) / 16 * 16, 64, 256);
     }
-    bool flat() const { return !copyMap && settings.kind == 4 && settings.blank && !settings.addBases; }
+    bool flat() const { return !gameMod && !copyMap && settings.kind == 4 && settings.blank && !settings.addBases; }
     // The source has a seed: New seed, Back, Forward and Random settings apply.
-    bool seeded() const { return !copyMap && !flat(); }
+    bool seeded() const { return !gameMod && !copyMap && !flat(); }
 
     // Fresh choices for a page of `k` (0 a classic map, 1 an EUD project, 2 a Cosmonarchy BW map): the tileset `era`,
     // Blank with no features, 128 x 128, seed 12345.
@@ -365,15 +371,17 @@ public:
     }
     // The page opens again: the choices of the last time stay; a project's name and folder are new.
     void resetProjectFields() {
-        setNameText(newFreeName(L"MyMap", host_.defaultFolder()));
+        setNameText(newFreeName(gameMod ? tr(L"My mod") : L"MyMap", host_.defaultFolder()));
         setLocationText(host_.defaultFolder().make_preferred().wstring());
         setOutputText(L"");
+        copyMod = false, modMaps.clear(), setFieldText(fromMod_, L"");
         scroll = 0;
     }
     // The page's kind and its default format: StarCraft: Remastered; Cosmonarchy BW for a Cosmonarchy map, and for a
     // classic map while a Cosmonarchy map's tab is active; StarCraft 1.16.1 for a classic map when the game data is 1.16.1's.
     void setKind(int k) {
         kind = k, project = k == 1;
+        if (gameMod != (k == 3)) gameMod = k == 3, stopPreview(), resetProjectFields();
         setFormat(k == 0 && !modOffered.empty() ? 3 : k == 2 || (k == 0 && cmbwMode() && cmbwInstalled()) ? 2 : k == 0 && shellState().data.isClassic() ? 1 : 0);
     }
     // The formats that the Format row offers: Cosmonarchy BW too for a map, with the mod installed; only Cosmonarchy BW on
@@ -433,6 +441,7 @@ public:
     std::wstring locationText() const { return location_.text(); }
     std::wstring outputText() const { return output_.text(); }
     std::wstring fromMapText() const { return fromMap_.text(); }
+    std::wstring fromModText() const { return fromMod_.text(); }
     // A field's text as the program sets it: the caret goes to the start.
     static void setFieldText(stardraft::kit::TextField& f, const std::wstring& t) {
         f.setText(t);
@@ -446,15 +455,22 @@ public:
     // The page's problem: "" when Create can make the map or project (else what is wrong, shown beside Create).
     std::wstring problem() {
         std::error_code ec;
-        if (project) {
+        if (project || gameMod) {
             const std::wstring name = nameText();
-            if (name.empty()) return L"Type name for project";
+            if (name.empty()) return gameMod ? tr(L"Type name for mod") : L"Type name for project";
             if (name.find_first_of(L"\\/:*?\"<>|") != std::wstring::npos) return L"The name cannot hold \\ / : * ? \" < > |";
-            if (locationText().empty()) return L"Type folder for project";
+            if (gameMod && (name.front() == L'.' || name.back() == L'.' || name.back() == L' ')) return tr(L"The name cannot start or end with a period, or end with a space");
+            if (locationText().empty()) return gameMod ? tr(L"Type folder for mod") : L"Type folder for project";
             const fs::path dir = projectFolder();
             if (fs::exists(dir, ec) && !fs::is_empty(dir, ec))
                 return tr(L"There is already a folder ") + fs::path(dir).make_preferred().wstring() + tr(L". Type another name, for example ") +
                        newFreeName(name, fs::path(locationText())) + L".";
+        }
+        if (gameMod) {
+            if (!copyMod) return L"";
+            if (fromModText().empty()) return tr(L"Select the mod to copy");
+            if (modAsked_ != fromModText()) modAsked_ = fromModText(), modThere_ = stardraft::GameMod::isMod(fs::path(modAsked_));  // (it reads the folder)
+            return modThere_ ? L"" : tr(L"There is no mod in ") + modAsked_;
         }
         if (copyMap) {
             const std::wstring map = fromMapText();
@@ -560,6 +576,7 @@ public:
     // The choices as text (the self-tests compare them).
     std::string choicesText() const {
         const MeleeSettings& s = settings;
+        if (gameMod) return std::string("mod from ") + (copyMod ? "a mod" : "the game") + ", " + std::to_string(modMaps.size()) + " maps";
         if (copyMap) return "copy of " + (fromMapText().empty() ? std::string("none") : narrow(fs::path(fromMapText()).filename().wstring()));
         if (flat())
             return "blank " + std::to_string(w) + "x" + std::to_string(h) + " era " + std::to_string(s.era) + " terrain " +
@@ -999,6 +1016,19 @@ private:
     draw::Bitmap imageBmp_;    // the image, 256 pixels at most on its long side
     std::filesystem::path imageBmpFor_;
     int imageW_ = 0, imageH_ = 0;
+    // A mod's Add maps, and map files that are dropped on its page.
+    void browseModMaps() { addModMaps(host_.pickMaps()); }
+public:
+    void addModMaps(const std::vector<fs::path>& maps) {
+        for (const fs::path& f : maps) {
+            if (sampleMapEra(f) < 0) host_.message(tr(L"Could not read the map: ") + f.filename().wstring());
+            else if (std::none_of(modMaps.begin(), modMaps.end(), [&](const fs::path& m) { return samePath(m, f); })) modMaps.push_back(f);
+        }
+        invalidate();
+    }
+private:
+    std::wstring modAsked_;  // the folder that modThere_ is about
+    bool modThere_ = false;
     // Copy a map's Browse: the map's file.
     void browseCopyMap() {
         const std::wstring file = host_.pickMapFile();
@@ -1291,6 +1321,10 @@ private:
         if (f.visible() != show) f.setVisible(show);
     }
     int leftColumn(draw::Canvas& c, int x, int y, int right);
+    int modMapCards(draw::Canvas& c, int x, int y, int right);
+    void modColumn(draw::Canvas& c, int cx, int cr, int top);
+    int fieldRow(draw::Canvas& c, int cx, int cy, int cr, stardraft::kit::TextField& e, const wchar_t* name, std::function<void()> browse, const wchar_t* tip);
+    void endColumn(int cy, int top, size_t firstHit);
     void rightColumn(draw::Canvas& c, int cx, int cr, int top);
     void underPreview(draw::Canvas& c, int x0, int right, int y);
     void paintFlat(draw::Canvas& c, draw::Rect pv);
@@ -1303,7 +1337,7 @@ private:
     std::vector<int> formatItems_;      // (the format dropdown's items: formatsOffered)
 
     NewPageHost& host_;
-    stardraft::kit::TextField name_, location_, output_, fromMap_;
+    stardraft::kit::TextField name_, location_, output_, fromMap_, fromMod_;
     NewPageDropdown terrain_, format_;
     stardraft::kit::TextField seed_;
     NewPageDropdown tileset_;

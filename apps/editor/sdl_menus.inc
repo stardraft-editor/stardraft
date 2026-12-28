@@ -176,7 +176,6 @@ bool sdlRuns(int id) {
     case ID_GAMEMOD_NEW:  // (sdl_project.inc)
     case ID_GAMEMOD_NEWMAP:
     case ID_GAMEMOD_NEWUNIT:
-    case ID_GAMEMOD_OPENMAP:
     case ID_GAMEMOD_SHOW:
     case ID_FILE_REOPEN_MOD:
     case ID_GAMEMOD_OPEN:
@@ -332,7 +331,7 @@ bool sdlEnabled(int id) {
     if ((id == ID_GAMEMOD_PACK || id == ID_GAMEMOD_BUILD) && !activeGameMod()) return false;
     if (id == ID_TOOLS_MODLIGHT && !tabHasLightSettings()) return false;
     if (id == ID_GAMEMOD_SHOW && tabMod().empty()) return false;
-    if ((id == ID_GAMEMOD_START || id == ID_GAMEMOD_NEWMAP || id == ID_GAMEMOD_OPENMAP) && anyTabMod().empty()) return false;  // (a map with a mod too)
+    if ((id == ID_GAMEMOD_START || id == ID_GAMEMOD_NEWMAP) && anyTabMod().empty()) return false;  // (a map with a mod too)
     if (id == ID_FILE_REOPEN_MOD && (!gDataOk || gState.data.isClassic() || !mapCanReopen())) return false;
     if (((id >= ID_GAMEMOD_START && id <= ID_GAMEMOD_LOADER) || id == ID_GAMEMOD_BUILD) && !modLoaderReady()) return false;
     if ((id == ID_GAMEMOD_NEW || id == ID_GAMEMOD_OPEN) && !gDataOk) return false;
@@ -1805,8 +1804,8 @@ void commandSdl(int id) {
     if (sdlCollabLocks(id)) return setMessage(L"Collaborative editing (experimental): invited users edit the map only");
     switch (id) {
     case ID_FILE_OPEN:  // (a map opens in a tab of its own: the open tabs keep their work, no save question)
-        showFileDialog(false, [](const fs::path& p) {
-            if (!p.empty()) openAny(p);
+        showFileDialog(false, [mod = openModHere()](const fs::path& p) {  // (in a mod: the map opens in it)
+            if (!p.empty()) openAny(p, mod);
         });
         return;
     case ID_FILE_SAVE: saveOpenMap(false); return;

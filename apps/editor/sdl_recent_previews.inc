@@ -245,6 +245,8 @@ private:
 };
 RecentPreviews& recentPreviews() { static RecentPreviews store; return store; }
 draw::Bitmap* shellMapPicture(const std::filesystem::path& path) { return recentPreviews().picture(path); }
+std::wstring shellMapDetails(const std::filesystem::path& path) { return recentPreviews().details(path); }
+void shellMapPictureCome(std::function<void()> then) { recentPreviews().onPicture = std::move(then); }
 // Snapshot tests ask for a frame first (which queues visible cards), wait for its thumbnail pictures, then paint again.
 void recentPreviewsWait() { recentPreviews().wait(); runPosted(); }
 

@@ -307,6 +307,37 @@ inline void drawListRow(draw::Canvas& c, draw::Rect r, bool selected, bool over)
     }
 }
 inline draw::Color rowText(bool selected) { return selected ? kAccent : kText; }
+// A map's card: its picture (nullptr: a map icon until it is made), its name and a line under it. Returns the picture's box.
+constexpr int kMapCardW = 168, kMapCardH = 174, kMapCardGap = 10;  // (at 100 %)
+inline draw::Rect drawMapCard(draw::Canvas& c, draw::Rect r, draw::Bitmap* image, const std::wstring& name, const std::wstring& sub, bool over, bool marked, bool dim = false,
+                              bool bad = false) {
+    const int pad = scale(6), lineH = scale(20);
+    drawBox(c, r, over ? kCtlHot : kCtl, marked ? kAccent : over ? kBorderHot : kBorder);
+    const draw::Rect pic{r.left + pad, r.top + pad, r.right - pad, r.top + pad + scale(118)};
+    c.fill(pic, kBg);
+    if (image && image->width() > 0 && image->height() > 0) {
+        const double fit = std::min(double(pic.width()) / image->width(), double(pic.height()) / image->height());
+        const int iw = std::max(1, int(image->width() * fit)), ih = std::max(1, int(image->height() * fit));
+        const int ix = pic.left + (pic.width() - iw) / 2, iy = pic.top + (pic.height() - ih) / 2;
+        c.bitmap(*image, {0, 0, image->width(), image->height()}, {ix, iy, ix + iw, iy + ih}, true);
+    } else {
+        const int side = scale(28), mx = (pic.left + pic.right) / 2, my = (pic.top + pic.bottom) / 2;
+        c.icon({mx - side / 2, my - side / 2, mx + side / 2, my + side / 2}, int(UiIcon::Map), kFaint, side);
+    }
+    const int ty = pic.bottom + scale(4);
+    c.text({r.left + pad + scale(2), ty, r.right - pad, ty + lineH}, name, dim ? kDim : kText, draw::kMiddle | draw::kEllipsis);
+    c.text({r.left + pad + scale(2), ty + lineH, r.right - pad, ty + 2 * lineH}, sub, bad ? kBad : kDim, draw::kMiddle | draw::kEllipsis);
+    return pic;
+}
+// An icon button at a card picture's top right, the k-th from the right. Returns its box.
+inline draw::Rect drawCardButton(draw::Canvas& c, draw::Rect pic, int k, UiIcon icon, draw::Point mouse, bool danger) {
+    const int is = scale(stardraft::kit::kIconBox), right = pic.right - scale(2) - k * (is + scale(2));
+    const draw::Rect r{right - is, pic.top + scale(2), right, pic.top + is + scale(2)};
+    const bool over = r.contains(mouse);
+    c.roundBox(r, over ? kCtlHot : kCtl, kBorder, float(scale(4)));
+    c.icon(r, int(icon), over ? (danger ? kBad : kText) : kDim, scale(16));
+    return r;
+}
 // A heading in a list: a chevron, the name and a line to the right edge. Returns the chevron's box (its click opens or
 // closes the heading). `room`: what the caller paints at the right end.
 inline draw::Rect drawListHeading(draw::Canvas& c, draw::Rect r, const std::wstring& name, bool open, bool selected, bool over, int room = 0) {

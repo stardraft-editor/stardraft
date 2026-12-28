@@ -199,6 +199,13 @@ bool Editor::reloadUnitData(std::string& error) {
     UnitTypes types;
     if (!types.load(data_, error) || !unitSprites_.load(data_, error)) return false;
     types_ = std::move(types);
+    if (settingDefaults_) {  // (in place: the pages keep a pointer to it)
+        SettingDefaults d;
+        if (!d.load(data_, error)) return false;
+        *settingDefaults_ = std::move(d);
+    } else {
+        settingDefaultsTried_ = false;
+    }
     return unitDataLoaded_ = true;
 }
 

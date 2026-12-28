@@ -25,6 +25,9 @@ fs::path anyTabMod() {
     if (const auto* mod = activeGameMod()) return mod->folder();
     return tabMod();
 }
+// The mod that a map file opens in now (File > Open, a drop): the active tab's; none while the start page or the New page shows over it.
+bool newPageCovers();  // (sdl_new_page.inc)
+fs::path openModHere() { return newPageCovers() ? fs::path() : anyTabMod(); }
 // The map's game data can have more units than the game's 228 and the groups (Cosmonarchy BW, or a mod of Remastered).
 bool mapHasNewUnits() { return modTab() || !tabMod().empty(); }
 std::wstring modFolderName(const fs::path& folder) { return folder.has_filename() ? folder.filename().wstring() : folder.parent_path().filename().wstring(); }
@@ -78,8 +81,8 @@ const GameData* modGameData(const fs::path& folder, std::string& err, const fs::
 
 // The mod's files changed (the Data workspace of its tab, or another program): its open maps have the new units and graphics.
 void shellGameDataChanging();  // (the host: nothing reads the game data or keeps pictures of it any more)
-bool newPageCovers();
 void paletteDropUnknown();  // (panel_state.inc)
+void docMapPagesStale(int i);  // (sdl_map_pages.inc)
 void modMapReload(ModMapData& m, const std::string& stamp) {
     AppState& app = shellState();
     m.stamp = m.seen = stamp;
@@ -96,8 +99,11 @@ void modMapReload(ModMapData& m, const std::string& stamp) {
         if (!ed->reloadUnitData(err)) shellLogLine(tr(L"Mod ") + modFolderName(m.folder) + L": " + trMessage(err));
         if (ed->isOpen()) ed->reloadTileset(true);
     };
-    reload(app.ed.get());
-    for (Doc& d : gDocs) reload(d.ed.get());
+    for (int i = 0; i < int(gDocs.size()); ++i) {
+        Editor* ed = i == gActive ? app.ed.get() : gDocs[size_t(i)].ed.get();
+        reload(ed);
+        if (ed && &ed->gameData() == m.data.get()) docMapPagesStale(i);
+    }
     paletteDropUnknown();
     shellForgetAnims();
     if (!tabMod().empty()) shellRendererSources();
@@ -174,6 +180,11 @@ fs::path modOfMap(const fs::path& path) {
     const fs::path around = modAround(path);
     return around.empty() && known ? *known : around;  // (its folder is not there now: modDataForMap says so, and the map keeps it)
 }
+// The map is of a mod already (File > Open leaves it there).
+bool mapHasMod(const fs::path& map) {
+    const auto known = modMapKnown(map);
+    return cmbwMapKnown(map, false) == 1 || (known && !known->empty()) || !modAround(map).empty();
+}
 extern bool gLightCardVisible;
 void toggleLightCard();  // (sdl_light_card.inc: Tools > Edit mod lighting)
 // A map was saved at `path` (it was `before`). With no mod it is a new choice only at another place: a map whose mod did not
@@ -207,24 +218,46 @@ void openMapWithMod(const fs::path& path, const fs::path& folder) {
         if (samePath(tabMod(), folder)) return setMessage(path.filename().wstring() + tr(L" is open already"));
         return reopenActiveWithMod(folder);
     }
+    const Editor* was = shellState().ed.get();
     gModOpenAs = folder;
     openMap(path.wstring(), false, false, nullptr);
     gModOpenAs.reset();
-    if (samePath(tabMod(), folder)) modMapRemember(path, folder);
+    if (shellState().ed.get() != was && samePath(tabMod(), folder)) modMapRemember(path, folder);  // (it did not open: not on the list)
+}
+// Maps on the mod's list; they do not open.
+void addModMaps(const std::vector<fs::path>& maps, const fs::path& folder) {
+    stardraft::GameMod mod;
+    std::string err;
+    bool ok = mod.open(folder, err);
+    for (size_t i = 0; ok && i < maps.size(); ++i)
+        if ((ok = mod.addMap(maps[i], err))) modMapRemember(maps[i], folder);
+    if (!ok) shellErrorBox(trMessage(err), tr(L"Could not change the list"));
+    modMapsChanged();
+}
+// Several maps, each in a tab: the first of them is the active one at the end.
+std::vector<fs::path> pickModMaps() {
+    ShellFilePick d;
+    d.title = tr(L"Select maps");
+    d.filters = {{tr(L"Maps (*.scx;*.scm)"), L"*.scx;*.scm"}};
+    return shellPickFiles(d);
+}
+void openMapsWithMod(const std::vector<fs::path>& maps, const fs::path& folder) {
+    for (const fs::path& m : maps) openMapWithMod(m, folder);
+    if (const int first = maps.size() > 1 ? findOpenMap(maps.front()) : -1; first >= 0) activateDoc(first);
 }
 // File > Reopen as > Map with a mod: as reopenActiveAs.
 void reopenActiveWithMod(const fs::path& folder) {
     if (!mapCanReopen() || !confirmDiscard()) return;
     AppState& app = shellState();
     const fs::path path = app.ed->path();
-    const int old = gActive;
+    const int oldKey = activeDocKey();
     const Editor* was = app.ed.get();
     gModOpenAs = folder;
     openMap(path.wstring(), false, false, nullptr);
     gModOpenAs.reset();
     if (app.ed.get() == was) return;
     if (samePath(tabMod(), folder)) modMapRemember(path, folder);
-    const int now = gActive;
+    const int now = gActive, old = docOfKey(oldKey);  // (the new tab went to its group: the places can be others)
     closeDocAsked(old);
     activateDoc(now > old ? now - 1 : now);
 }

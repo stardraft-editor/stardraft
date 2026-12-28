@@ -145,6 +145,7 @@ CASES += [
 CASES += [
     ("newpage-classic", ["--newpage", "classic"], "data"),
     ("newpage-eud", ["--newpage", "eud"], "data"),
+    ("newpage-mod", ["--newpage", "mod", "--click", "130,261"], "data"),  # (Copy a mod with no folder: the problem beside Create)
     ("dialog-options", ["--dialog", "options", "--size", "720x480"], ""),
     ("dialog-feedback", ["--dialog", "feedback", "--size", "592x370"], ""),
     # Report feedback with a screenshot attached (its picture, Take again and Remove left of Send), and the screenshot
@@ -184,7 +185,6 @@ CASES += [
     ("dialog-campaign-copy", ["--dialog", "campaigncopy:{campaign}"], "map"),
     # New campaign's form, and Edit decision's.
     ("dialog-campaign-new", ["--dialog", "campaignnew"], ""),
-    ("dialog-mod-new", ["--dialog", "modnew"], ""),
     ("dialog-campaign-decision", ["--dialog", "campaigndecision:{campaign}"], "map"),
     # A campaign's map finds its campaign: Add condition and Add action have the decision's rows and Next map, which
     # show by name; then the list of a next map's outcomes.
@@ -1441,7 +1441,8 @@ CASES += [
     ("mod-campaign-language-edit", INTRO + ["--click", "250,211"] + LONG + ["--click", "1500,700", "--key", "Ctrl+A", "--type", "Mine", "--click", "1604,160:Pick8"] + LONG +
      ["--click", "1500,700", "--key", "Ctrl+A", "--type", "\ub0b4 \uac83", "--click", "700,1000"] + LONG + ["--click", "1604,160:Pick0"] + LONG, "data"),
     ("mod-campaign-menu", LISTMOD + ["--rclick", "250,342"], "data"),
-    ("mod-new", ["--pick", "{newdir}", "--command", "mod.new"], "data"),
+    # New mod on the New page: a map, the location, then Create: the Mod page with that map.
+    ("mod-new", ["--pick", "{maps}/(2)Bottleneck.scm", "--pick", "{newdir}", "--newpage", "mod", "--click", "368,300", "--click", "1493,264", "--click", "1444,922", "--wait", "500"], "data"),
     ("mod-scripts", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--click", "478,593", "--type", "7", "--key", "Enter", "--click", "540,691", "--type", "9", "--key", "Enter"], "data"),
     ("mod-scripts-wheel", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--wheel", "555,495,0,-1", "--wheel", "478,642,0,1", "--wheel", "478,642,0,1:Shift", "--move", "640,642"], "data"),
     ("mod-scripts-menu", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--click", "700,544:Menu0", "--click", "700,593:Menu-1"], "data"),
@@ -1669,7 +1670,12 @@ CASES += [
     ("mod-buttons-set", ["--gamemod", "{newdir}", "--data", "buttons:4", "--box", "0", "--click", "548,599", "--type", "Terran Vulture", "--key", "Enter", "--type", "Mine", "--key", "Enter"], "data"),
     ("data-strings-hotkey", ["--newproject", "{newdir}", "--workspace", "data", "--data", "strings:664", "--size", "1300x900", "--wheel", "700,317,0,-1"], "data"),
     # The maps of a mod: the list of the Mod page, with one that is not there.
-    ("mod-maps", ["--gamemod", "{lightmod}", "--workspace", "project", "--move", "400,230"], "data"),
+    ("mod-maps", ["--gamemod", "{lightmod}", "--workspace", "project", "--click", "482,196", "--move", "140,330"], "data"),
+    # File > Open in a mod (the top bar's button): both maps open with it, in its group. A value of the mod, then each map's Data page has it.
+    ("mod-group", ["--gamemod", "{newdir}", "--data", "units:0", "--pick", "{maps}/(2)Bottleneck.scm", "--pick", "{maps}/(2)Challenger.scm", "--click", "58,78", "--click", "30,190",
+                   "--click", "58,78", "--click", "30,190", "--click", "60,43", "--click", "620,259", "--key", "Ctrl+A", "--type", "55", "--key", "Enter", "--key", "Ctrl+Tab", "--key", "Ctrl+Tab"], "data"),
+    # The group's chevron hides the maps but the active one; the menu of the group.
+    ("mod-group-fold", ["--gamemod", "{newdir}", "--pick", "{maps}/(2)Bottleneck.scm", "--pick", "{maps}/(2)Challenger.scm", "--click", "58,78", "--click", "58,78", "--click", "12,43", "--rclick", "60,43"], "data"),
     # The New map page over a mod's tab (as File > Mod > New map opens it): with the mod as its format, then Create.
     ("mod-newmap", ["--gamemod", "{newdir}", "--size", "1300x800", "--newpage", "classic", "--click", "1144,722"], "data"),
     ("mod-ai", ["--gamemod", "{newdir}", "--workspace", "aiscripts", "--aiscripts", "demo:2", "--click", "900,262"], "data"),
@@ -5976,9 +5982,18 @@ def check_has(*parts):
 
 def check_mod_new(output):
     """File > Mod > New mod: the mod has the extended set at once, with no question (SCR-4)."""
-    m = re.search(r"^command mod\.new: ran", output, re.M)
-    folder = re.search(r"--pick (\S+)", output)
-    return None if m and "box:" not in output else "no new mod"
+    m = "box:" not in output
+    if not m or "Opened the mod My mod" not in output:
+        return "no new mod"
+    return None if "state: mod plugins=aice,aise,mtl, problems=0 steps=0 page=0" in output else "the Maps tab does not show"
+
+
+def check_mod_group(output):
+    """Maps that File > Open opens in a mod's tab have the mod (SHL-157), and their Data page follows a change of the mod (SCR-50)."""
+    if not re.search(r"^Opened \(2\)Challenger\.scm .* with the mod ", output, re.M) and "tabs=3/3" not in output:
+        return "the maps did not open in the mod"
+    got = re.findall(r"state: map data: Units 0; .*?default values (\d+) ", output)
+    return None if got[-2:] == ["55", "55"] else f"the hit points in the maps: {got}"
 
 
 def check_reopen_format(output):
@@ -7221,7 +7236,7 @@ def check_import_settings(*wants):
 
 def check_dev_features(on):
     """--check devfeatures: the menu items and commands of the features that a public build does not have (SHL-150)."""
-    want = r"on; 17 in the menus, 2 enabled, .* immersive mode off, .* 3 themed looks, theme plain" if on else "off; 0 in the menus, 0 enabled, timeline not shown, history not kept, immersive mode not there, .* 0 themed looks, theme plain"
+    want = r"on; 16 in the menus, 2 enabled, .* immersive mode off, .* 3 themed looks, theme plain" if on else "off; 0 in the menus, 0 enabled, timeline not shown, history not kept, immersive mode not there, .* 0 themed looks, theme plain"
 
     def check(output):
         m = re.search(r"^development features: (.*)$", output, re.M)
@@ -8070,6 +8085,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "mod-effects-mission": check_mission(r"<upgrade.0.level.1 .*<upgrade.7.level.1 units=0x20, 5; state=burrowed;> <upgrade.7.level.2 units=0; ground_cooldown=10;"),
           "mod-page-iscript": lambda o: None if r'selected "scripts\iscript.txt" (mod' in o else "Files does not show the file",
           "map-mod": check_map_mod("0.50,0.75,1.50"), "map-mod-nolight": check_map_mod("0.50,0.75,1.50"),
+          "mod-group": check_mod_group,
           "mod-newmap": lambda o: None if "tabs=2/2" in o else "the new map has no tab",
           "mod-ai-big": check_ai_big,
           "mod-ai-many": lambda o: None if re.search(r"aiscripts=31 sel=30 .* found=31 side=[1-9]", o) else "the last of the 31 scripts does not show",

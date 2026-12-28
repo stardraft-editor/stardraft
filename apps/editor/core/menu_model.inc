@@ -114,7 +114,6 @@ MenuModel buildMenuModel() {
                                                       menuSeparator(),
                                                       menuItem(ID_GAMEMOD_NEWUNIT, L"New &unit\x2026"),
                                                       menuItem(ID_GAMEMOD_NEWMAP, L"New ma&p"),  // (with the tab's mod: core/mod_maps.inc)
-                                                      menuItem(ID_GAMEMOD_OPENMAP, L"Open map with mod\x2026"),
                                                       menuItem(ID_GAMEMOD_SHOW, L"&Go to mod"),  // (from a map with a mod: the mod's own tab)
                                                       menuSeparator(),
                                                       menuItem(ID_GAMEMOD_START, L"&Start mod"),  // (through Samase: stardraft/mod_loader.h)
