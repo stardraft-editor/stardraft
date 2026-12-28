@@ -459,24 +459,47 @@ bool readAnimPicture(const AnimFile& file, int image, int boxWidth, int boxHeigh
     return true;
 }
 
-bool writeAnimArt(AnimFile& file, int image, const AnimArt& art, std::string& error) {
-    if (art.scale != file.scale || image < 0 || art.frames <= 0 || art.frames > 0xFFFF) return error = "there are no pictures", false;
-    if (!art.layers.contains("diffuse")) return error = "there are no diffuse pictures", false;
-    const int u = unitOf(file.scale);
-    if (int64_t(std::max({art.width, art.height, art.boxWidth, art.boxHeight})) * u > 32767) return error = "the pictures are too large", false;
+bool writeAnimArt(AnimFile& file, int image, const AnimArt& art, std::string& error) { return writeAnimArts({{&file, &art}}, image, error); }
+
+bool writeAnimArts(const std::vector<AnimPart>& parts, int image, std::string& error) {
+    if (parts.empty() || image < 0) return error = "there are no pictures", false;
     struct Src {
         const std::vector<AnimArt::Frame>* a = nullptr;
         const std::vector<AnimArt::Frame>* b = nullptr;  // (ao_depth: the depth)
         bool any = false;
     };
-    std::vector<Src> src(file.layerNames.size());
-    const auto listOf = [&](const std::string& n) { return art.layers.contains(n) ? &art.layers.at(n) : nullptr; };
-    for (size_t l = 0; l < src.size(); ++l) {
-        const std::string& n = file.layerNames[l];
-        src[l].a = listOf(n == "ao_depth" ? "ao" : n), src[l].b = n == "ao_depth" ? listOf("depth") : nullptr;
-        for (const auto* list : {src[l].a, src[l].b})
-            if (list)
-                for (const AnimArt::Frame& f : *list) src[l].any |= !f.picture.empty();
+    // The places below are in the units of the files' frames, from the corner of the first file's box.
+    struct Part {
+        AnimFile& file;
+        const AnimArt& art;
+        int u, cx, cy, dx, dy;  // a pixel of the canvas: (x - cx) * u + dx
+        std::vector<Src> src;
+        const std::vector<AnimArt::Frame>* list(const std::string& n) const { return art.layers.contains(n) ? &art.layers.at(n) : nullptr; }
+        int placeX(int x) const { return (x - cx) * u + dx; }
+        int placeY(int y) const { return (y - cy) * u + dy; }
+    };
+    std::vector<Part> all;
+    const AnimArt& first = *parts[0].art;
+    const int u0 = unitOf(first.scale), count = first.frames, boxW = first.boxWidth * u0, boxH = first.boxHeight * u0;
+    int unit = 1;
+    for (const AnimPart& p : parts) {
+        const AnimArt& art = *p.art;
+        if (art.scale != p.file->scale || art.frames <= 0 || art.frames > 0xFFFF || art.frames != count) return error = "there are no pictures", false;
+        if (!art.layers.contains("diffuse")) return error = "there are no diffuse pictures", false;
+        const int u = unitOf(art.scale);
+        if (int64_t(std::max({art.width, art.height, art.boxWidth, art.boxHeight})) * u > 32767) return error = "the pictures are too large", false;
+        // (boxes of another size have the same middle; an even distance, so that the pixels of both sizes meet)
+        const auto between = [&](int box, int own) { return &art == &first ? 0 : 2 * int(std::lround((box - own * u) / 4.0)); };
+        Part q{*p.file, art, u, (art.width - art.boxWidth) / 2, (art.height - art.boxHeight) / 2, between(boxW, art.boxWidth), between(boxH, art.boxHeight), std::vector<Src>(p.file->layerNames.size())};
+        for (size_t l = 0; l < q.src.size(); ++l) {
+            const std::string& n = q.file.layerNames[l];
+            q.src[l].a = q.list(n == "ao_depth" ? "ao" : n), q.src[l].b = n == "ao_depth" ? q.list("depth") : nullptr;
+            for (const auto* list : {q.src[l].a, q.src[l].b})
+                if (list)
+                    for (const AnimArt::Frame& f : *list) q.src[l].any |= !f.picture.empty();
+        }
+        unit = std::max(unit, u);
+        all.push_back(std::move(q));
     }
     const auto pixel = [](const std::vector<AnimArt::Frame>* list, size_t f, int x, int y) -> const uint8_t* {
         if (!list || f >= list->size()) return nullptr;
@@ -484,58 +507,65 @@ bool writeAnimArt(AnimFile& file, int image, const AnimArt& art, std::string& er
         x -= a.x, y -= a.y;
         return x >= 0 && y >= 0 && x < a.picture.width && y < a.picture.height ? a.picture.at(x, y) : nullptr;
     };
-    // Each frame's place on the canvas: its diffuse and bright pictures, and where the player color and the glow are not black. (The same place as before: the texture's blocks then stay the same.)
-    std::vector<AnimFile::Frame> frames(static_cast<size_t>(art.frames));
+    // Each frame's place: its diffuse and bright pictures, and where the player color and the glow are not black. (The same place as before: the texture's blocks then stay the same.)
+    std::vector<AnimFile::Frame> frames(static_cast<size_t>(count));
     struct Cell {
         int w = 0, h = 0, x = 0, y = 0;
-        std::vector<Bytes> layers;  // RGBA as the file has it
+        std::vector<Bytes> layers;  // RGBA as the file has it: the layers of the first file, then the next one's
     };
     std::vector<Cell> cells;
     std::vector<int> cellOf(frames.size(), -1);
     std::unordered_multimap<uint64_t, int> known;
-    const int cx = (art.width - art.boxWidth) / 2, cy = (art.height - art.boxHeight) / 2;
     for (size_t f = 0; f < frames.size(); ++f) {
         Box box;
-        for (const char* name : {"diffuse", "bright"})
-            if (const auto* list = listOf(name); list && f < list->size()) {
-                const AnimArt::Frame& a = (*list)[f];
-                if (!a.picture.empty()) box.add(a.x, a.y), box.add(a.x + a.picture.width - 1, a.y + a.picture.height - 1);
-            }
-        for (const char* name : {"teamcolor", "emissive"})
-            if (const auto* list = listOf(name); list && f < list->size()) {
-                const AnimArt::Frame& a = (*list)[f];
-                for (int y = 0; y < a.picture.height; ++y)
-                    for (int x = 0; x < a.picture.width; ++x)
-                        if (const uint8_t* q = a.picture.at(x, y); q[3] && (q[0] || q[1] || q[2])) box.add(a.x + x, a.y + y);
-            }
+        for (const Part& p : all) {
+            const auto add = [&](int x0, int y0, int x1, int y1) { box.add(p.placeX(x0), p.placeY(y0)), box.add(p.placeX(x1) - 1, p.placeY(y1) - 1); };
+            for (const char* name : {"diffuse", "bright"})
+                if (const auto* list = p.list(name); list && f < list->size()) {
+                    const AnimArt::Frame& a = (*list)[f];
+                    if (!a.picture.empty()) add(a.x, a.y, a.x + a.picture.width, a.y + a.picture.height);
+                }
+            for (const char* name : {"teamcolor", "emissive"})
+                if (const auto* list = p.list(name); list && f < list->size()) {
+                    const AnimArt::Frame& a = (*list)[f];
+                    for (int y = 0; y < a.picture.height; ++y)
+                        for (int x = 0; x < a.picture.width; ++x)
+                            if (const uint8_t* q = a.picture.at(x, y); q[3] && (q[0] || q[1] || q[2])) add(a.x + x, a.y + y, a.x + x + 1, a.y + y + 1);
+                }
+        }
         if (box.empty()) continue;
+        if (unit > 1) box.x0 &= ~1, box.y0 &= ~1, box.x1 = (box.x1 + 1) & ~1, box.y1 = (box.y1 + 1) & ~1;
         Cell c;
         c.w = box.x1 - box.x0, c.h = box.y1 - box.y0;
         uint64_t hash = 1469598103934665603ull;
-        for (size_t l = 0; l < src.size(); ++l) {
-            Bytes b;
-            if (src[l].any) {
-                b.resize(size_t(c.w) * size_t(c.h) * 4);
-                uint8_t* t = b.data();
-                for (int y = box.y0; y < box.y1; ++y)
-                    for (int x = box.x0; x < box.x1; ++x, t += 4) {
-                        const uint8_t* q = pixel(src[l].a, f, x, y);
-                        if (file.layerNames[l] == "ao_depth") {
-                            const uint8_t* d = pixel(src[l].b, f, x, y);
-                            t[1] = q && q[3] ? q[1] : 255, t[3] = d && d[3] ? d[1] : 0;
-                        } else if (file.layerNames[l] == "normal") {
-                            const float nx = q && q[3] ? float(q[0]) / 127.5f - 1 : 0, ny = q && q[3] ? float(q[1]) / 127.5f - 1 : 0, nz = q && q[3] ? float(q[2]) / 127.5f - 1 : 1;
-                            const float len = std::max(1e-3f, std::sqrt(nx * nx + ny * ny + nz * nz));
-                            t[0] = uint8_t(std::lround((nx / len + 1) * 127.5f)), t[3] = uint8_t(std::lround((ny / len + 1) * 127.5f));
-                        } else if (q) {
-                            std::memcpy(t, q, 4);
+        for (const Part& p : all) {
+            const int w = c.w / p.u, h = c.h / p.u, x0 = (box.x0 - p.dx) / p.u + p.cx, y0 = (box.y0 - p.dy) / p.u + p.cy;
+            for (size_t l = 0; l < p.src.size(); ++l) {
+                Bytes b;
+                const std::string& name = p.file.layerNames[l];
+                if (p.src[l].any) {
+                    b.resize(size_t(w) * size_t(h) * 4);
+                    uint8_t* t = b.data();
+                    for (int y = y0; y < y0 + h; ++y)
+                        for (int x = x0; x < x0 + w; ++x, t += 4) {
+                            const uint8_t* q = pixel(p.src[l].a, f, x, y);
+                            if (name == "ao_depth") {
+                                const uint8_t* d = pixel(p.src[l].b, f, x, y);
+                                t[1] = q && q[3] ? q[1] : 255, t[3] = d && d[3] ? d[1] : 0;
+                            } else if (name == "normal") {
+                                const float nx = q && q[3] ? float(q[0]) / 127.5f - 1 : 0, ny = q && q[3] ? float(q[1]) / 127.5f - 1 : 0, nz = q && q[3] ? float(q[2]) / 127.5f - 1 : 1;
+                                const float len = std::max(1e-3f, std::sqrt(nx * nx + ny * ny + nz * nz));
+                                t[0] = uint8_t(std::lround((nx / len + 1) * 127.5f)), t[3] = uint8_t(std::lround((ny / len + 1) * 127.5f));
+                            } else if (q) {
+                                std::memcpy(t, q, 4);
+                            }
                         }
-                    }
+                }
+                for (const uint8_t v : b) hash = (hash ^ v) * 1099511628211ull;
+                c.layers.push_back(std::move(b));
             }
-            for (const uint8_t v : b) hash = (hash ^ v) * 1099511628211ull;
-            c.layers.push_back(std::move(b));
         }
-        frames[f].xOff = int16_t((box.x0 - cx) * u), frames[f].yOff = int16_t((box.y0 - cy) * u);
+        frames[f].xOff = int16_t(box.x0), frames[f].yOff = int16_t(box.y0);
         for (auto [it, end] = known.equal_range(hash); it != end; ++it)
             if (const Cell& k = cells[size_t(it->second)]; k.w == c.w && k.h == c.h && k.layers == c.layers) cellOf[f] = it->second;
         if (cellOf[f] < 0) cellOf[f] = int(cells.size()), known.emplace(hash, cellOf[f]), cells.push_back(std::move(c));
@@ -550,56 +580,60 @@ bool writeAnimArt(AnimFile& file, int image, const AnimArt& art, std::string& er
         int x = 0, y = 0, row = 0, used = 0;
         for (const int i : order) {
             Cell& c = cells[size_t(i)];
-            const int w = up(c.w + 2, 4), h = up(c.h + 2, 4);  // (a gap: the game smooths the edges)
+            const int w = up(c.w + 2 * unit, 4 * unit), h = up(c.h + 2 * unit, 4 * unit);  // (a gap: the game smooths the edges)
             if (x && x + w > width) x = 0, y += row, row = 0;
             c.x = x, c.y = y, x += w, row = std::max(row, h), used = std::max(used, x);
         }
-        tw = std::max(4, used), th = std::max(4, y + row);
+        tw = std::max(4 * unit, used), th = std::max(4 * unit, y + row);
         return int64_t(tw) * th + int64_t(std::max(tw, th)) * 8;  // (of two the same, the one nearer to a square)
     };
     int bestWidth = 0;
     int64_t least = INT64_MAX;
     for (int w = 64; w <= kMaxTexture; w += w < 1024 ? 32 : 128) {
         const int64_t size = place(w);
-        if (tw <= kMaxTexture / u && th <= kMaxTexture / u && size < least) least = size, bestWidth = w;
+        if (tw <= kMaxTexture && th <= kMaxTexture && size < least) least = size, bestWidth = w;
     }
     if (!bestWidth) return error = "the pictures do not fit into one texture (" + std::to_string(kMaxTexture) + " x " + std::to_string(kMaxTexture) + ")", false;
     place(bestWidth);
-    AnimFile::Image im;
-    if (image < int(file.images.size()) && file.images[size_t(image)].ref < 0)
-        for (size_t f = 0; f < frames.size() && f < file.images[size_t(image)].frames.size(); ++f) frames[f].unknown = file.images[size_t(image)].frames[f].unknown;
-    im.boxWidth = art.declared ? uint16_t(art.boxWidth * u) : 0, im.boxHeight = art.declared ? uint16_t(art.boxHeight * u) : 0;
-    im.layers.resize(src.size());
-    for (size_t l = 0; l < src.size(); ++l) {
-        if (!src[l].any) continue;
-        const std::string& name = file.layerNames[l];
-        ArtPicture t = ArtPicture::blank(tw, th);
-        bool part = false;  // a pixel that is partly there
-        for (const Cell& c : cells)
-            for (int y = 0; y < c.h; ++y) std::memcpy(t.at(c.x, c.y + y), &c.layers[l][size_t(y) * size_t(c.w) * 4], size_t(c.w) * 4);
-        for (size_t i = 3; i < t.rgba.size() && !part; i += 4) part = t.rgba[i] != 0 && t.rgba[i] != 255;
-        AnimFile::Layer& o = im.layers[l];
-        o.width = uint16_t(tw), o.height = uint16_t(th);
-        if (file.scale == 1 && name == "teamcolor") {
-            o.file.assign({'B', 'M', 'P', ' '});
-            for (size_t i = 0; i < t.rgba.size(); i += 4) o.file.push_back(t.rgba[i + 3] >= 128 && t.rgba[i] >= 128 ? 255 : 0);
-        } else if (name == "teamcolor" || name == "specular") {
-            o.file = encodeDds(t, false, false, true);
-        } else {
-            o.file = encodeDds(t, file.scale != 1 || part, true, name == "normal" || name == "ao_depth");
-        }
-    }
     for (size_t f = 0; f < frames.size(); ++f) {
         if (cellOf[f] < 0) continue;
         const Cell& c = cells[size_t(cellOf[f])];
-        frames[f].x = uint16_t(c.x * u), frames[f].y = uint16_t(c.y * u), frames[f].width = uint16_t(c.w * u), frames[f].height = uint16_t(c.h * u);
+        frames[f].x = uint16_t(c.x), frames[f].y = uint16_t(c.y), frames[f].width = uint16_t(c.w), frames[f].height = uint16_t(c.h);
     }
-    im.frames = std::move(frames);
-    if (image >= int(file.images.size())) {
-        if (file.type == 2 || image >= 0xFFFF) return error = "the file has no place for the image", false;
-        for (AnimFile::Image none; int(file.images.size()) <= image;) none.ref = 0, file.images.push_back(none);  // (the ones between show image 0)
+    if (const AnimFile& file = all[0].file; image < int(file.images.size()) && file.images[size_t(image)].ref < 0)
+        for (size_t f = 0; f < frames.size() && f < file.images[size_t(image)].frames.size(); ++f) frames[f].unknown = file.images[size_t(image)].frames[f].unknown;
+    size_t from = 0;  // (the part's first layer in a cell)
+    for (const Part& p : all) {
+        AnimFile::Image im;
+        im.boxWidth = p.art.declared ? uint16_t(boxW) : 0, im.boxHeight = p.art.declared ? uint16_t(boxH) : 0;
+        im.layers.resize(p.src.size());
+        for (size_t l = 0; l < p.src.size(); ++l) {
+            if (!p.src[l].any) continue;
+            const std::string& name = p.file.layerNames[l];
+            ArtPicture t = ArtPicture::blank(tw / p.u, th / p.u);
+            bool part = false;  // a pixel that is partly there
+            for (const Cell& c : cells)
+                for (int y = 0; y < c.h / p.u; ++y) std::memcpy(t.at(c.x / p.u, c.y / p.u + y), &c.layers[from + l][size_t(y) * size_t(c.w / p.u) * 4], size_t(c.w / p.u) * 4);
+            for (size_t i = 3; i < t.rgba.size() && !part; i += 4) part = t.rgba[i] != 0 && t.rgba[i] != 255;
+            AnimFile::Layer& o = im.layers[l];
+            o.width = uint16_t(t.width), o.height = uint16_t(t.height);
+            if (p.file.scale == 1 && name == "teamcolor") {
+                o.file.assign({'B', 'M', 'P', ' '});
+                for (size_t i = 0; i < t.rgba.size(); i += 4) o.file.push_back(t.rgba[i + 3] >= 128 && t.rgba[i] >= 128 ? 255 : 0);
+            } else if (name == "teamcolor" || name == "specular") {
+                o.file = encodeDds(t, false, false, true);
+            } else {
+                o.file = encodeDds(t, p.file.scale != 1 || part, true, name == "normal" || name == "ao_depth");
+            }
+        }
+        from += p.src.size();
+        im.frames = frames;
+        if (image >= int(p.file.images.size())) {
+            if (p.file.type == 2 || image >= 0xFFFF) return error = "the file has no place for the image", false;
+            for (AnimFile::Image none; int(p.file.images.size()) <= image;) none.ref = 0, p.file.images.push_back(none);  // (the ones between show image 0)
+        }
+        p.file.images[size_t(image)] = std::move(im);
     }
-    file.images[size_t(image)] = std::move(im);
     return true;
 }
 
@@ -679,6 +713,30 @@ bool exportArt(const AnimArt& art, const fs::path& folder, int& files, std::stri
     return true;
 }
 
+void setArtPicture(AnimArt& art, const std::string& layer, int frame, const ArtPicture& pic) {
+    if (frame < 0 || pic.empty()) return;
+    if (!art.width) art.width = art.boxWidth = pic.width, art.height = art.boxHeight = pic.height;
+    if (pic.width > art.width || pic.height > art.height) {
+        art.grow(pic.width, pic.height);
+        if (art.declared) art.boxWidth = art.width, art.boxHeight = art.height;
+    }
+    // Only the part that has something (the pictures of a large image take a lot of room).
+    Box box;
+    for (int y = 0; y < pic.height; ++y)
+        for (int x = 0; x < pic.width; ++x)
+            if (pic.at(x, y)[3]) box.add(x, y);
+    AnimArt::Frame f;
+    if (!box.empty()) {
+        f.x = (art.width - pic.width) / 2 + box.x0, f.y = (art.height - pic.height) / 2 + box.y0;
+        f.picture = ArtPicture::blank(box.x1 - box.x0, box.y1 - box.y0);
+        for (int y = 0; y < f.picture.height; ++y) std::memcpy(f.picture.at(0, y), pic.at(box.x0, box.y0 + y), size_t(f.picture.width) * 4);
+    }
+    art.frames = std::max(art.frames, frame + 1);
+    auto& list = art.layers[layer];
+    if (int(list.size()) <= frame) list.resize(size_t(frame) + 1);
+    list[size_t(frame)] = std::move(f);
+}
+
 static std::string utf8Name(const fs::path& p) {
     const auto u = p.u8string();
     return {u.begin(), u.end()};
@@ -719,34 +777,12 @@ bool importArt(const fs::path& folder, AnimArt& art, int& files, std::string& er
         const std::string bytes((std::istreambuf_iterator<char>(in)), {});
         ArtPicture pic;
         if (!decodePicture(bytes, pic.width, pic.height, pic.rgba)) return error = "cannot read " + utf8Name(p.path.filename()), false;
-        if (!art.width) art.width = art.boxWidth = pic.width, art.height = art.boxHeight = pic.height;
-        if (pic.width > art.width || pic.height > art.height) {
-            art.grow(pic.width, pic.height);
-            if (art.declared) art.boxWidth = art.width, art.boxHeight = art.height;
-        }
-        // Only the part that has something (the pictures of a large image take a lot of room).
-        Box box;
-        for (int y = 0; y < pic.height; ++y)
-            for (int x = 0; x < pic.width; ++x)
-                if (pic.at(x, y)[3]) box.add(x, y);
-        AnimArt::Frame f;
-        if (!box.empty()) {
-            f.x = (art.width - pic.width) / 2 + box.x0, f.y = (art.height - pic.height) / 2 + box.y0;
-            f.picture = ArtPicture::blank(box.x1 - box.x0, box.y1 - box.y0);
-            for (int y = 0; y < f.picture.height; ++y) std::memcpy(f.picture.at(0, y), pic.at(box.x0, box.y0 + y), size_t(f.picture.width) * 4);
-        }
-        art.frames = std::max(art.frames, p.frame + 1);
-        const auto put = [&](const std::string& layer, AnimArt::Frame frame) {
-            auto& list = art.layers[layer];
-            if (int(list.size()) <= p.frame) list.resize(size_t(p.frame) + 1);
-            list[size_t(p.frame)] = std::move(frame);
-        };
         if (p.layer == "ao_depth") {
-            AnimArt::Frame ao = f;
-            toPicture("ao", ao.picture), toPicture("depth", f.picture);
-            put("ao", std::move(ao)), put("depth", std::move(f));
+            ArtPicture ao = pic;
+            toPicture("ao", ao), toPicture("depth", pic);
+            setArtPicture(art, "ao", p.frame, ao), setArtPicture(art, "depth", p.frame, pic);
         } else {
-            put(p.layer, std::move(f));
+            setArtPicture(art, p.layer, p.frame, pic);
         }
         ++files;
     }

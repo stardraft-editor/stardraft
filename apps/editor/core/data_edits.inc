@@ -41,6 +41,13 @@ public:
         saved[size_t(tab)] = now;
         return true;
     }
+    // The last step and the one before it are one change.
+    void joinLast() {
+        if (undo.size() < 2) return;
+        DataEditStep &a = undo[undo.size() - 2], &b = undo.back();
+        if (!a.group) a.group = nextGroup_++;
+        b.group = a.group;
+    }
     // An extra's change (strings, buttons, requirements: extra 1 to 3): its text before and after.
     void recordExtra(int tab, int entry, int extra, Bytes before, Bytes after) { push({tab, entry, std::move(before), std::move(after), extra}); }
     // The step to undo (redo: to redo), taken from its list. False: there is none.

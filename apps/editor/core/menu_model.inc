@@ -103,7 +103,7 @@ MenuModel buildMenuModel() {
                    menuItem(ID_FILE_OPEN, L"&Open\x2026"),
                    menuPopup(L"&Reopen as", {menuItem(ID_FILE_REOPEN_SCR, L"StarCraft: &Remastered map"), menuItem(ID_FILE_REOPEN_SC, L"StarCraft &1.16.1 map"),
                                              menuItem(ID_CMBW_OPEN, L"&Cosmonarchy map"),
-                                             menuItem(ID_FILE_REOPEN_MOD, L"&Map with mod\x2026")}),  // (Cosmonarchy map: the mod installed, removed below)
+                                             menuItem(ID_FILE_REOPEN_MOD, L"StarCraft: Remastered map with &mod\x2026")}),  // (Cosmonarchy map: the mod installed, removed below)
                    menuItem(ID_QUICKOPEN, L"&Quick open\x2026"),
                    menuPopup(L"Recent &maps", {}, "maps"),  // (the lists are filled by refreshRecentMenus)
                    menuPopup(L"Recent pro&jects", {}, "projects"),

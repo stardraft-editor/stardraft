@@ -1,4 +1,5 @@
 #include "stardraft/mod_files.h"
+#include "stardraft/mod_interface.h"
 
 #include <algorithm>
 #include <cctype>
@@ -369,7 +370,7 @@ std::vector<uint8_t> grpColors(const GameData& game, const std::string& lower) {
 
 }  // namespace
 
-static bool tooLarge(int w, int h) { return int64_t(w) * h > 8192 * 8192; }  // (a damaged file can say 65535 x 65535)
+static bool tooLarge(int w, int h) { return int64_t(w) * h > kMostPicturePixels; }  // (a damaged file can say 65535 x 65535)
 static bool readPicture(const GameData& game, const std::string& name, const Bytes& b, int image, int frame, GameFilePicture& out, std::string& error);
 bool gameFilePicture(const GameData& game, const std::string& name, const Bytes& bytes, int image, int frame, GameFilePicture& out, std::string& error) {
     if (!readPicture(game, name, bytes, image, frame, out, error)) return out.picture = {}, false;
@@ -383,7 +384,7 @@ static bool readPicture(const GameData& game, const std::string& name, const Byt
     const auto unknown = [&] { return error = "StarDraft cannot show this file", false; };
     if (ends(n, ".png") || ends(n, ".jpg")) {
         const std::string s(b.begin(), b.end());
-        return decodePicture(s, p.width, p.height, p.rgba) || unknown();
+        return decodePicture(s, p.width, p.height, p.rgba, 32768) || unknown();  // (a sprite sheet can be wide)
     }
     if (ends(n, ".dds")) {
         return ddsPicture(b, p) || unknown();
@@ -435,6 +436,122 @@ static bool readPicture(const GameData& game, const std::string& name, const Byt
                 std::copy_n(pal.begin() + 3 * c, 3, p.rgba.begin() + long(at)), p.rgba[at + 3] = 255;
             }
     return true;
+}
+
+// The frames of a .grp or .dds.grp file, each a picture of the file's size or of its own.
+static bool fileFrames(const GameData& game, const std::string& n, const Bytes& b, std::vector<ArtPicture>& out, std::string& error) {
+    if (ends(n, ".dds.grp")) {
+        DdsGrp g;
+        if (!g.read(b, error)) return false;
+        for (const DdsGrp::Frame& f : g.frames) {
+            ArtPicture p;
+            if (!ddsPicture(f.dds, p) || tooLarge(p.width, p.height)) return error = "StarDraft cannot show this file", false;
+            out.push_back(std::move(p));
+        }
+        return true;
+    }
+    Grp g;
+    if (!g.parse(b) || g.frames.empty() || !g.width || !g.height || int64_t(g.width) * g.height * int64_t(g.frames.size()) > 8192 * 8192) return error = "StarDraft cannot show this file", false;
+    const std::vector<uint8_t> pal = grpColors(game, n);
+    for (const Grp::Frame& f : g.frames) {
+        ArtPicture p = ArtPicture::blank(g.width, g.height);
+        for (int y = 0; y < f.height && y + f.y < g.height; ++y)
+            for (int x = 0; x < f.width && x + f.x < g.width; ++x)
+                if (const uint8_t c = f.pixels[size_t(y) * f.width + size_t(x)]) std::copy_n(pal.begin() + 3 * c, 3, p.at(x + f.x, y + f.y)), p.at(x + f.x, y + f.y)[3] = 255;
+        out.push_back(std::move(p));
+    }
+    return true;
+}
+static int fileSheetColumns(const std::vector<ArtPicture>& frames, bool grp) {
+    int w = 1, h = 1;
+    for (const ArtPicture& p : frames) w = std::max(w, p.width), h = std::max(h, p.height);
+    return sheetColumns(int(frames.size()), w, h, grp && frames.size() % 17 == 0);
+}
+
+bool gameFileSheet(const GameData& game, const std::string& name, const Bytes& bytes, int image, ArtPicture& sheet, SheetGrid& grid, std::string& error) {
+    const std::string n = lowerName(name);
+    if (ends(n, ".anim")) {
+        AnimFile a;
+        AnimArt art;
+        return a.read(bytes, error) && readAnimArt(a, image, 0, 0, art, error) && artSheet(art, "diffuse", art.frames % 17 == 0, sheet, grid, error);
+    }
+    std::vector<ArtPicture> frames;
+    if (!ends(n, ".grp")) return error = "StarDraft cannot show this file", false;
+    return fileFrames(game, n, bytes, frames, error) && makeSheet(frames, fileSheetColumns(frames, !ends(n, ".dds.grp")), sheet, grid, error);
+}
+
+bool unitGrpColors(const GameData& game, GrpColors& out, std::string& error) {
+    out = {};
+    Bytes wpe, tunit;
+    std::vector<uint8_t> index, own;
+    int w = 0, h = 0;
+    if (!game.readFileOffThread("tileset\\jungle.wpe", wpe, error) || !game.readFileOffThread("game\\tunit.pcx", tunit, error)) return false;
+    if (wpe.size() < 1024 || !pcxPicture(tunit, index, own, w, h) || index.size() < 7 * 8) return error = "the colors of the game are damaged", false;
+    out.palette.assign(wpe.begin(), wpe.begin() + 1024);
+    for (size_t i = 0; i < 8; ++i) std::copy_n(wpe.begin() + 4 * index[6 * 8 + i], 3, out.palette.begin() + long(4 * (8 + i)));  // (the white player)
+    for (size_t i = 0; i < 256; ++i) out.palette[4 * i + 3] = i ? 255 : 0;
+    for (const uint8_t k : PlayerColors::choices())
+        if (k && (k < 8 || k > 15)) out.usable.push_back(k);
+    return true;
+}
+
+bool sheetAsFile(const GameData& game, const std::string& name, const Bytes& was, const ArtPicture& sheet, Bytes& out, std::string& error) {
+    const std::string n = lowerName(name);
+    const bool dds = ends(n, ".dds.grp");
+    std::vector<ArtPicture> frames;
+    if (!ends(n, ".grp")) return error = "The picture cannot go into this file", false;
+    if (!fileFrames(game, n, was, frames, error)) return false;
+    ArtPicture old;
+    SheetGrid grid;
+    if (!makeSheet(frames, fileSheetColumns(frames, !dds), old, grid, error)) return false;
+    if (sheet.width != old.width || sheet.height != old.height)
+        return error = "The sprite sheet must have the size of the extracted one: " + std::to_string(old.width) + " x " + std::to_string(old.height), false;
+    const auto cell = [&](int i, int w, int h) {
+        ArtPicture p = ArtPicture::blank(w, h);
+        for (int y = 0; y < h; ++y) std::copy_n(sheet.at(grid.x(grid.column(i)), grid.y(grid.row(i)) + y), size_t(w) * 4, p.at(0, y));
+        return p;
+    };
+    // (a paint program can change the color of a pixel that nobody sees)
+    const auto same = [](const ArtPicture& a, const ArtPicture& b) {
+        for (size_t i = 0; i < a.rgba.size(); i += 4)
+            if (a.rgba[i + 3] != b.rgba[i + 3] || (a.rgba[i + 3] && !std::equal(&a.rgba[i], &a.rgba[i] + 3, &b.rgba[i]))) return false;
+        return true;
+    };
+    if (dds) {
+        DdsGrp g;
+        if (!g.read(was, error)) return false;
+        for (int i = 0; i < int(frames.size()); ++i)
+            if (const ArtPicture p = cell(i, frames[size_t(i)].width, frames[size_t(i)].height); !same(p, frames[size_t(i)])) g.set(i, p);
+        return out = g.write(), true;
+    }
+    Grp g;
+    GrpColors colors;
+    g.parse(was);
+    if (!unitGrpColors(game, colors, error)) return false;
+    const std::vector<uint8_t> pal = grpColors(game, n);
+    for (size_t i = 0; i < 256; ++i) std::copy_n(pal.begin() + long(3 * i), 3, colors.palette.begin() + long(4 * i));
+    const bool icons = n.find("cmdicons") != std::string::npos;
+    if (icons) {
+        colors.usable.clear();
+        for (uint8_t k = 1; k < 16; ++k) colors.usable.push_back(k);
+    }
+    for (int i = 0; i < int(frames.size()); ++i) {
+        const ArtPicture p = cell(i, g.width, g.height);
+        if (same(p, frames[size_t(i)])) continue;
+        AnimArt art;
+        art.scale = 1;
+        setArtPicture(art, "diffuse", 0, p);
+        // The colors of player 1 are those of each player.
+        ArtPicture team = ArtPicture::blank(p.width, p.height);
+        for (size_t k = 0; k < p.rgba.size() && !icons; k += 4)
+            for (size_t c = 8; c < 16 && !team.rgba[k + 3]; ++c)
+                if (p.rgba[k + 3] && std::equal(&p.rgba[k], &p.rgba[k] + 3, &colors.palette[4 * c])) std::fill_n(&team.rgba[k], 4, uint8_t(255));
+        setArtPicture(art, "teamcolor", 0, team);
+        Grp one;
+        if (!artGrp(art, colors, one, error)) return false;
+        g.frames[size_t(i)] = std::move(one.frames[0]);
+    }
+    return writeGrp(g, out, error);
 }
 
 bool pictureAsFile(const std::string& name, const Bytes& was, const ArtPicture& picture, Bytes& out) {

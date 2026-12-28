@@ -2,6 +2,65 @@
 
 draw::Bitmap gSdlArtPicture;  // the frame that shows
 
+// A sprite sheet for the open image: the dialog, then the import.
+const std::vector<std::pair<std::wstring, std::wstring>>& sdlPictureFilters() {
+    static const std::vector<std::pair<std::wstring, std::wstring>> f = {{L"PNG, DDS, PCX, BMP, JPG", L"*.png;*.dds;*.pcx;*.bmp;*.jpg;*.jpeg"}};
+    return f;
+}
+void sdlArtFailed(const std::string& error) {
+    const std::wstring text = tr(L"Could not change the graphics: ") + trMessage(error);
+    shellLogLine(text), setMessage(text);
+}
+bool sdlSheetDialog(const fs::path& file, const SheetTarget& of, int image, SheetImport& s) {
+    stardraft::ArtPicture sheet;
+    std::string error;
+    if (!dataPictureFile(file, sheet, error)) return sdlArtFailed(error), false;
+    s = dataSheetGuess(file, sheet, of, image);
+    if (!gRoot || !runSheetImport(*gRoot, std::move(sheet), of, s)) return false;
+    return true;
+}
+void sdlArtImportSheet(const fs::path& file) {
+    const std::shared_ptr<DataArt::Loaded> now = dataArtShown();
+    if (!gDataArt.doing.empty()) return;
+    if (!now) return void(gDataArt.loaded = [file] { sdlArtImportSheet(file); });
+    SheetTarget of;
+    of.scale = gDataArt.scale;
+    if (stardraft::AnimArt a; now->from != stardraft::ModArt::From::None) {
+        of.frames = int(now->file.images[0].frames.size());
+        if (stardraft::ArtPicture p; readAnimPicture(now->file, 0, now->boxW, now->boxH, "diffuse", 0, p)) of.cellW = p.width, of.cellH = p.height;
+        of.art = [now](int frame, stardraft::ArtPicture& out) { return readAnimPicture(now->file, 0, now->boxW, now->boxH, "diffuse", frame, out); };
+    }
+    if (SheetImport s; sdlSheetDialog(file, of, dataState().entry, s)) dataArtImportSheet(s);
+}
+void sdlArtImport(const fs::path& file) {
+    const std::wstring ext = dataLower(file.extension().wstring());
+    if (ext == L".grp") dataArtImportGrp(file);
+    else if (ext == L".anim") dataArtImportAnim(file);
+    else sdlArtImportSheet(file);
+}
+void sdlIconsImportSheet(const fs::path& file) {
+    SheetImport s;
+    if (!sdlSheetDialog(file, dataIconsTarget(), -1, s)) return;
+    std::string error;
+    int first = 0;
+    const int n = dataIconsImportSheet(s, first, error);
+    if (n < 0) return sdlArtFailed(error);
+    if (!n) return setMessage(tr(L"The sprite sheet changes no icon"));
+    sdlDataRebuildList();
+    if (s.newIcons) dataOpenAdded(first);
+    setMessage(tr(L"Imported icons: ") + std::to_wstring(n));
+}
+// A picture, a .grp or an .anim file dropped on the window: for the open image, or the open icon.
+bool sdlIconImportFile(int icon, const fs::path& f, std::function<void(int)> then);
+bool sdlArtDrop(const fs::path& f) {
+    if (gWorkspace != Workspace::Data || !dataArtOn()) return false;
+    const std::wstring ext = dataLower(f.extension().wstring());
+    const bool picture = ext == L".png" || ext == L".dds" || ext == L".pcx" || ext == L".bmp" || ext == L".jpg" || ext == L".jpeg";
+    if (dataState().datTab == datTabOf("images") && (picture || ext == L".grp" || ext == L".anim")) return sdlArtImport(f), true;
+    if (dataState().datTab == iconsTab() && picture) return sdlIconImportFile(dataState().entry, f, nullptr), true;
+    return false;
+}
+
 int sdlPaintGraphics(draw::Canvas& c, int y, int colRight, int labelW) {
     if (!dataArtOn()) return y;
     using From = stardraft::ModArt::From;
@@ -89,7 +148,17 @@ int sdlPaintGraphics(draw::Canvas& c, int y, int colRight, int labelW) {
         };
         const int by = y;
         button(tr(L"Import"), [x, by, h = l.rowH] {
-            kit::MenuItem png, grp;
+            kit::MenuItem sheet, png, grp, anim;
+            sheet.label = tr(L"Sprite sheet\x2026"), sheet.run = [] {
+                ShellFilePick d;
+                d.title = shellTr(L"Select sprite sheet"), d.filters = sdlPictureFilters();
+                if (const fs::path f = shellPickFile(d); !f.empty()) sdlArtImportSheet(f);
+            };
+            anim.label = tr(L"ANIM file\x2026"), anim.run = [] {
+                ShellFilePick d;
+                d.title = shellTr(L"Select ANIM file"), d.filters = {{L"ANIM (*.anim)", L"*.anim"}};
+                if (const fs::path f = shellPickFile(d); !f.empty()) dataArtImportAnim(f);
+            };
             png.label = tr(L"PNG pictures\x2026"), png.tip = tr(L"Import a folder of pictures, such as diffuse_000.png");
             png.run = [] {
                 if (const fs::path f = shellPickFolder(shellTr(L"Select picture folder")); !f.empty()) dataArtImportPictures(f);
@@ -99,12 +168,24 @@ int sdlPaintGraphics(draw::Canvas& c, int y, int colRight, int labelW) {
                 d.title = shellTr(L"Select GRP file"), d.filters = {{L"GRP (*.grp)", L"*.grp"}};
                 if (const fs::path f = shellPickFile(d); !f.empty()) dataArtImportGrp(f);
             };
-            sdlPopupMenu(gSdlDataForm, {x, by + h}, {png, grp}, L"Graphics");
+            sdlPopupMenu(gSdlDataForm, {x, by + h}, {sheet, png, grp, anim}, L"Graphics");
         }, L"");
         if (now->from != From::None)
-            button(tr(L"Export"), [] {
-                if (const fs::path f = shellPickFolder(shellTr(L"Select export folder")); !f.empty()) dataArtExport(f);
-            }, tr(L"Export each frame as a PNG picture"));
+            button(tr(L"Export"), [x, y, h = l.rowH] {
+                std::vector<kit::MenuItem> items(3);
+                items[0].label = tr(L"Sprite sheet\x2026"), items[0].run = [] {
+                    if (const fs::path f = shellPickFolder(shellTr(L"Select export folder")); !f.empty()) dataArtExportSheet(f);
+                };
+                items[1].label = tr(L"PNG pictures\x2026"), items[1].tip = tr(L"Export each frame as a PNG picture"), items[1].run = [] {
+                    if (const fs::path f = shellPickFolder(shellTr(L"Select export folder")); !f.empty()) dataArtExport(f);
+                };
+                items[2].label = tr(L"GRP file\x2026"), items[2].run = [] {
+                    ShellFilePick d;
+                    d.title = shellTr(L"Export GRP file"), d.filters = {{L"GRP (*.grp)", L"*.grp"}}, d.defaultExtension = L"grp", d.fileName = L"image " + std::to_wstring(dataState().entry), d.save = true;
+                    if (const fs::path f = shellPickFile(d); !f.empty()) dataArtExportGrp(f);
+                };
+                sdlPopupMenu(gSdlDataForm, {x, y + h}, std::move(items), L"Graphics export");
+            }, L"");
         if (a.scale != 4 && now->hdMod) button(tr(L"Copy from HD"), [] { dataArtFromHd(); }, tr(L"Resize the HD graphics to this size"));
         if (now->from == From::Mod) button(tr(L"Reset"), [] { dataArtReset(); }, tr(L"Reset to the game graphics"));
         if (now->old) button(tr(L"Previous version"), [] { dataArtPrevious(); }, tr(L"Restore the graphics before the last change"));
@@ -122,14 +203,16 @@ void sdlIconFailed(const std::string& error) {
 }
 void sdlIconImport(int icon, std::function<void(int)> then) {
     ShellFilePick d;
-    d.title = shellTr(L"Select icon picture"), d.filters = {{L"PNG (*.png)", L"*.png"}}, d.defaultExtension = L"png";
-    const fs::path f = shellPickFile(d);
-    if (f.empty()) return;
+    d.title = shellTr(L"Select icon picture"), d.filters = sdlPictureFilters(), d.defaultExtension = L"png";
+    if (const fs::path f = shellPickFile(d); !f.empty()) sdlIconImportFile(icon, f, std::move(then));
+}
+bool sdlIconImportFile(int icon, const fs::path& f, std::function<void(int)> then) {
     std::string error;
     const int n = dataIconImport(icon, f, error);
-    if (n < 0) return sdlIconFailed(error);
+    if (n < 0) return sdlIconFailed(error), false;
     if (dataState().datTab == iconsTab()) sdlDataRebuildList();
     if (then) then(n);
+    return true;
 }
 void sdlIconExport(int icon) {
     ShellFilePick d;
@@ -202,6 +285,19 @@ void sdlPaintIconsForm(draw::Canvas& c, int& y) {
     button(tr(L"New icon\x2026"), [] { sdlIconImport(-1, [](int n) { dataOpenAdded(n); }); }, L"");
     y = big.bottom + scale(20);
     y = kitpaint::drawSectionHeader(c, l.x0, l.colRight, y, l.rowH, tr(L"All icons"), false) + scale(6);
+    x = l.x0;
+    button(tr(L"Import sheet\x2026"), [] {
+        ShellFilePick d;
+        d.title = shellTr(L"Select sprite sheet"), d.filters = sdlPictureFilters();
+        if (const fs::path f = shellPickFile(d); !f.empty()) sdlIconsImportSheet(f);
+    }, L"");
+    button(tr(L"Export sheet\x2026"), [] {
+        ShellFilePick d;
+        d.title = shellTr(L"Export sprite sheet"), d.filters = {{L"PNG (*.png)", L"*.png"}}, d.defaultExtension = L"png", d.fileName = L"command icons", d.save = true;
+        std::string error;
+        if (const fs::path f = shellPickFile(d); !f.empty() && !dataIconsExportSheet(f, error)) sdlArtFailed(error);
+    }, tr(L"Export all icons as one PNG picture"));
+    y += l.rowH + scale(10);
     const int cell = scale(44), step = cell + scale(4), across = std::max(1, (l.colRight - l.x0) / step);
     for (int k = 0; k < count; ++k) {
         const int cx = l.x0 + k % across * step, cy = y + k / across * step;

@@ -42,7 +42,7 @@
 #define STBI_ONLY_BMP
 #define STBI_ONLY_GIF
 #define STBI_ONLY_JPEG
-#define STBI_MAX_DIMENSIONS 4096
+#define STBI_MAX_DIMENSIONS 32768  // (decodePicture has its own limit)
 #include <stb_image.h>
 #define DR_WAV_IMPLEMENTATION
 #define DR_WAV_NO_STDIO
@@ -190,10 +190,13 @@ int dotColorIndex(int r, int g, int b) {
     return best;
 }
 
-bool decodePicture(const std::string& bytes, int& width, int& height, std::vector<uint8_t>& rgba) {
+bool decodePicture(const std::string& bytes, int& width, int& height, std::vector<uint8_t>& rgba, int side) {
     int n = 0;
     width = height = 0;
-    stbi_uc* px = stbi_load_from_memory(reinterpret_cast<const stbi_uc*>(bytes.data()), int(std::min<size_t>(bytes.size(), 1u << 30)), &width, &height, &n, 4);
+    const stbi_uc* data = reinterpret_cast<const stbi_uc*>(bytes.data());
+    const int size = int(std::min<size_t>(bytes.size(), 1u << 30));
+    if (!stbi_info_from_memory(data, size, &width, &height, &n) || width > side || height > side || int64_t(width) * height > kMostPicturePixels) return width = height = 0, false;
+    stbi_uc* px = stbi_load_from_memory(data, size, &width, &height, &n, 4);
     if (!px) return false;
     rgba.assign(px, px + size_t(width) * size_t(height) * 4);
     stbi_image_free(px);

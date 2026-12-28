@@ -24,13 +24,12 @@ AnimFile single(const AnimFile& all, const AnimFile::Image& im) {
     one.scale = all.scale, one.type = 2, one.unknown = all.unknown, one.layerNames = all.layerNames, one.images = {im};
     return one;
 }
+bool sameFrame(const AnimFile::Frame& x, const AnimFile::Frame& y) { return x.x == y.x && x.y == y.y && x.xOff == y.xOff && x.yOff == y.yOff && x.width == y.width && x.height == y.height; }
 bool sameImage(const AnimFile::Image& a, const AnimFile::Image& b) {
     if (a.ref != b.ref || a.boxWidth != b.boxWidth || a.boxHeight != b.boxHeight || a.frames.size() != b.frames.size() || a.layers.size() != b.layers.size()) return false;
     for (size_t l = 0; l < a.layers.size(); ++l)
         if (a.layers[l].width != b.layers[l].width || a.layers[l].height != b.layers[l].height || a.layers[l].file != b.layers[l].file) return false;
-    return std::equal(a.frames.begin(), a.frames.end(), b.frames.begin(), [](const AnimFile::Frame& x, const AnimFile::Frame& y) {
-        return x.x == y.x && x.y == y.y && x.xOff == y.xOff && x.yOff == y.yOff && x.width == y.width && x.height == y.height && x.unknown == y.unknown;
-    });
+    return std::equal(a.frames.begin(), a.frames.end(), b.frames.begin(), [](const AnimFile::Frame& x, const AnimFile::Frame& y) { return sameFrame(x, y) && x.unknown == y.unknown; });
 }
 }  // namespace
 
@@ -117,18 +116,23 @@ bool ModArt::put(int scale, int image, const AnimFile& one, std::string& error) 
     return writeDisk(own, all.write(), error);
 }
 
-// .stardraft\old\main_NNN.hd.N.anim: `last` gets the highest N (0: none); the path is that one's.
-fs::path ModArt::oldFile(int scale, int image, int& last) const {
+static std::string oldStart(int scale, int image) {
     char start[48];
     std::snprintf(start, sizeof start, "main_%03d.%s.", image, scale == 4 ? "hd" : scale == 2 ? "hd2" : "sd");
+    return start;
+}
+static std::string oldName(int scale, int image, int n) { return oldStart(scale, image) + std::to_string(n) + ".anim"; }
+// .stardraft\old\main_NNN.hd.N.anim: `last` gets the highest N (0: none); the path is that one's.
+fs::path ModArt::oldFile(int scale, int image, int& last) const {
     last = 0;
+    const std::string start = oldStart(scale, image);
     std::error_code ec;
     const fs::path folder = folder_ / ".stardraft" / "old";
     for (fs::directory_iterator it(folder, ec), end; !ec && it != end; it.increment(ec)) {
         const std::string n = utf8(it->path().filename());
-        if (n.rfind(start, 0) == 0) last = std::max(last, std::atoi(n.c_str() + std::char_traits<char>::length(start)));
+        if (n.rfind(start, 0) == 0) last = std::max(last, std::atoi(n.c_str() + start.size()));
     }
-    return folder / (start + std::to_string(last) + ".anim");
+    return folder / oldName(scale, image, last);
 }
 
 bool ModArt::keepOld(int scale, int image, std::string& error) const {
@@ -138,15 +142,100 @@ bool ModArt::keepOld(int scale, int image, std::string& error) const {
     if (from != From::Mod) return true;
     int last = 0;
     oldFile(scale, image, last);
-    const std::string kind = scale == 4 ? "hd" : scale == 2 ? "hd2" : "sd";
-    char n[64];
-    std::snprintf(n, sizeof n, "main_%03d.%s.%d.anim", image, kind.c_str(), last + 1);
-    return writeDisk(folder_ / ".stardraft" / "old" / n, one.write(), error);
+    return writeDisk(folder_ / ".stardraft" / "old" / oldName(scale, image, last + 1), one.write(), error);
 }
 
 bool ModArt::write(int scale, int image, const AnimFile& one, std::string& error) const { return keepOld(scale, image, error) && put(scale, image, one, error); }
 
+// The file that the art of an image goes into: the one that is there (its layers stay), else a new one.
+static bool artFile(const ModArt& mod, int scale, int image, AnimFile& out, ModArt::From& from, std::string& error) {
+    if (mod.read(scale, image, out, from, error)) return true;
+    if (!error.empty()) return false;
+    out = AnimFile::blank(scale), out.images.resize(1);
+    return true;
+}
+bool ModArt::writeArt(int image, const std::map<int, AnimArt>& arts, std::string& error) const {
+    std::map<int, AnimArt> all = arts;
+    std::map<int, AnimFile> files;
+    From from = From::None;
+    if (arts.contains(4) != arts.contains(2)) {
+        const int scale = arts.contains(4) ? 4 : 2, other = 6 - scale;
+        const AnimArt& art = arts.at(scale);
+        AnimArt its;
+        if (!artFile(*this, other, image, files[other], from, error)) return false;
+        if (from == From::Mod && !readAnimArt(files[other], 0, 0, 0, its, error)) return false;
+        all[other] = from == From::Mod && its.frames == art.frames ? std::move(its) : scaledArt(art, other);
+        all[other].declared = true;
+    }
+    for (const auto& [scale, art] : all)
+        if (!files.contains(scale) && !artFile(*this, scale, image, files[scale], from, error)) return false;
+    if (all.contains(4) && !writeAnimArts({{&files[4], &all[4]}, {&files[2], &all[2]}}, 0, error)) return false;
+    if (all.contains(1) && !writeAnimArt(files[1], 0, all[1], error)) return false;
+    std::vector<int> scales;
+    for (const auto& [scale, art] : files) scales.push_back(scale);
+    return allOrNone(scales, image, [&] { return std::all_of(files.begin(), files.end(), [&](const auto& f) { return write(f.first, image, f.second, error); }); });
+}
+
+// `work` changes the art of the image in these sizes. When it fails, the files and the versions before them are as they were.
+bool ModArt::allOrNone(const std::vector<int>& scales, int image, const std::function<bool()>& work) const {
+    struct Was {
+        fs::path path;
+        bool there = false;
+        Bytes b;
+    };
+    std::vector<Was> was;
+    std::error_code ec;
+    std::string none;
+    for (const int scale : scales) {
+        int last = 0;
+        const fs::path old = oldFile(scale, image, last);
+        for (const fs::path& p : {file(scale, image), old, old.parent_path() / oldName(scale, image, last + 1)}) {
+            Was w{p, fs::exists(p, ec), {}};
+            if (!w.there || readDisk(p, w.b, none)) was.push_back(std::move(w));
+        }
+    }
+    if (work()) return true;
+    for (const Was& w : was) {
+        Bytes now;
+        const bool there = fs::exists(w.path, ec);
+        if (!w.there) fs::remove(w.path, ec);
+        else if (!there || !readDisk(w.path, now, none) || now != w.b) writeDisk(w.path, w.b, none);
+    }
+    return false;
+}
+
 bool ModArt::reset(int scale, int image, std::string& error) const {
+    const std::vector<int> scales = scale == 1 ? std::vector<int>{1} : std::vector<int>{4, 2};
+    return allOrNone(scales, image, [&] { return std::all_of(scales.begin(), scales.end(), [&](int s) { return resetOne(s, image, error); }); });
+}
+bool ModArt::restore(int scale, int image, std::string& error) const {
+    if (scale == 1) return restoreOne(1, image, error);
+    const int other = 6 - scale;
+    return allOrNone({scale, other}, image, [&] {
+        if (!restoreOne(scale, image, error)) return false;
+        std::map<int, AnimFile> files;
+        std::map<int, AnimArt> art;
+        From from = From::None;
+        std::string none;
+        const auto together = [&] {
+            const auto same = [&](const AnimFile::Frame& a, const AnimFile::Frame& b) { return sameFrame(a, b); };
+            if (!read(scale, image, files[scale], from, none) || !read(other, image, files[other], from, none) || from != From::Mod) return false;
+            const auto &a = files[scale].images[0].frames, &b = files[other].images[0].frames;
+            return std::equal(a.begin(), a.end(), b.begin(), b.end(), same);
+        };
+        // The other one's version before too. Its frames must be the same ones: else both files are made again.
+        if (together()) return true;
+        const bool old = hasOld(other, image);
+        if (old && restoreOne(other, image, none) && together()) return true;
+        if (!read(scale, image, files[scale], from, error) || !readAnimArt(files[scale], 0, 0, 0, art[scale], error) || !artFile(*this, other, image, files[other], from, error)) return false;
+        const bool own = old && from == From::Mod && readAnimArt(files[other], 0, 0, 0, art[other], none) && art[other].frames == art[scale].frames;
+        if (!own) art[other] = scaledArt(art[scale], other);  // (with no version of its own: from this one)
+        art[other].declared = true;
+        return writeAnimArts({{&files[4], &art[4]}, {&files[2], &art[2]}}, 0, error) && put(scale, image, files[scale], error) && (own ? put(other, image, files[other], error) : write(other, image, files[other], error));
+    });
+}
+
+bool ModArt::resetOne(int scale, int image, std::string& error) const {
     const fs::path own = file(scale, image);
     std::error_code ec;
     if (!fs::exists(own, ec)) return true;
@@ -171,7 +260,7 @@ bool ModArt::hasOld(int scale, int image) const {
     return last > 0;
 }
 
-bool ModArt::restore(int scale, int image, std::string& error) const {
+bool ModArt::restoreOne(int scale, int image, std::string& error) const {
     int last = 0;
     const fs::path old = oldFile(scale, image, last);
     Bytes b;
@@ -232,26 +321,29 @@ bool ModArt::readIcons(int scale, DdsGrp& out, From& from, std::string& error) c
     return game_.readFileOffThread(std::string(scale == 4 ? "" : scale == 2 ? "HD2\\" : "SD\\") + "unit\\cmdicons\\cmdicons.dds.grp", b, error) && out.read(b, error);
 }
 
-bool ModArt::keepOldIcon(int icon, std::string& error) const {
+bool ModArt::keepOldIcons(const std::vector<int>& icons, std::string& error) const {
     if (!hasIcons()) return true;
     DdsGrp mod, game;
     From from;
     Bytes b;
     if (!readIcons(4, mod, from, error) || !game_.readFileOffThread("unit\\cmdicons\\cmdicons.dds.grp", b, error) || !game.read(b, error)) return false;
-    if (icon < 0 || icon >= int(mod.frames.size()) || (icon < int(game.frames.size()) && mod.frames[size_t(icon)].dds == game.frames[size_t(icon)].dds)) return true;
-    const ArtPicture p = mod.picture(icon);
-    if (p.empty()) return true;
     const fs::path folder = folder_ / ".stardraft" / "old";
     std::error_code ec;
     fs::create_directories(folder, ec);
-    fs::path to;
-    for (int n = 1; n == 1 || fs::exists(to, ec); ++n) to = folder / ("icon_" + std::to_string(icon) + "." + std::to_string(n) + ".png");
-    return writePngFile(to, p.width, p.height, p.rgba) || (error = "cannot write " + utf8(to), false);
+    for (const int icon : icons) {
+        if (icon < 0 || icon >= int(mod.frames.size()) || (icon < int(game.frames.size()) && mod.frames[size_t(icon)].dds == game.frames[size_t(icon)].dds)) continue;
+        const ArtPicture p = mod.picture(icon);
+        if (p.empty()) continue;
+        fs::path to;
+        for (int n = 1; n == 1 || fs::exists(to, ec); ++n) to = folder / ("icon_" + std::to_string(icon) + "." + std::to_string(n) + ".png");
+        if (!writePngFile(to, p.width, p.height, p.rgba)) return error = "cannot write " + utf8(to), false;
+    }
+    return true;
 }
 
 bool ModArt::resetIcon(int icon, std::string& error) const {
     if (!hasIcons()) return true;
-    if (!keepOldIcon(icon, error)) return false;
+    if (!keepOldIcons({icon}, error)) return false;
     std::vector<std::pair<fs::path, Bytes>> files;
     for (const int scale : {4, 2, 1}) {
         DdsGrp mod, game;
@@ -269,18 +361,24 @@ bool ModArt::resetIcon(int icon, std::string& error) const {
     return writeAll(files, error);
 }
 
-bool ModArt::setIcon(int icon, const ArtPicture& picture, std::string& error) const {
-    if (picture.empty()) return error = "the picture is empty", false;
-    if (!keepOldIcon(icon, error)) return false;
+bool ModArt::setIcons(const std::map<int, ArtPicture>& pictures, std::string& error) const {
+    if (pictures.empty()) return error = "there are no pictures", false;
+    for (const auto& [icon, picture] : pictures)
+        if (picture.empty()) return error = "the picture is empty", false;
+    std::vector<int> icons;
+    for (const auto& [icon, picture] : pictures) icons.push_back(icon);
+    if (!keepOldIcons(icons, error)) return false;
     std::vector<std::pair<fs::path, Bytes>> files;
     for (const int scale : {4, 2, 1}) {
         DdsGrp g;
         From from;
         if (!readIcons(scale, g, from, error)) return false;
-        if (icon < 0 || icon > int(g.frames.size()) || g.frames.empty()) return error = "the command icon files have different numbers of icons", false;
-        const DdsGrp::Frame& like = g.frames[size_t(icon < int(g.frames.size()) ? icon : 0)];
-        const int w = like.width, h = like.height;
-        g.set(icon, resizedPicture(picture, w, h));
+        for (const auto& [icon, picture] : pictures) {
+            if (icon < 0 || icon > int(g.frames.size()) || g.frames.empty()) return error = "the command icon files have different numbers of icons", false;
+            const DdsGrp::Frame& like = g.frames[size_t(icon < int(g.frames.size()) ? icon : 0)];
+            const int w = like.width, h = like.height;
+            g.set(icon, resizedPicture(picture, w, h));
+        }
         files.emplace_back(iconFile(scale), g.write());
     }
     return writeAll(files, error);

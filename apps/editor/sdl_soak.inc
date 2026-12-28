@@ -31,6 +31,7 @@
 //   panel <what>       the palette panels (sdl_palette_panels.inc): "new" (one like the mode's palette), "dup" (the last
 //                      panel's duplicate box), "sort category|name|number", "type terrain|units|doodads|sprites",
 //                      "search <text>", "close" (the last panel's close box), "list"; then a line with the panels
+//   drop <file>              the file is dropped on the window
 //   floatmove x,y[:up|:esc]  the floating palette's window is moved by its strip, the mouse at x,y of the main
 //                      window, the button held (up: it goes up there; esc: Esc stops the move); a line with its
 //                      drop target (sdl_palette_panels.inc: sdlFloatMoveShot)
@@ -44,6 +45,9 @@ const char* const kWorkspaceNames[] = {"map",    "data",     "triggers",        
                                        "briefing", "files", "help", "aiscripts", "screens", "props", "players", "classictriggers", "classic"};
 constexpr int kWorkspaceNameCount = int(sizeof kWorkspaceNames / sizeof kWorkspaceNames[0]);
 
+namespace {
+void dropFile(const std::string& utf8);  // (main_sdl.cpp)
+}
 bool sdlWorkspaceByName(const std::string& name) {
     for (int w = 0; w < kWorkspaceNameCount; ++w)
         if (name == kWorkspaceNames[w]) return setWorkspace(Workspace(w)), true;
@@ -100,7 +104,7 @@ bool sdlReadScript(const std::string& spec, std::vector<std::pair<char, std::str
         {"wheel", 'h'},   {"pinch", 'p'},   {"wait", 'w'},      {"command", 'C'},   {"mode", 'M'},      {"rect", 'Q'},
         {"workspace", 'W'}, {"open", 'O'},  {"roundtrip", 'R'}, {"undocheck", 'U'}, {"stats", 'S'}, {"minimap", 'P'},
         {"history", 'H'}, {"palette", 'F'}, {"pathing", 'G'}, {"panel", 'J'}, {"simstep", 'X'}, {"frame", 'Y'}, {"rclick", 'r'},
-        {"floatmove", 'V'}, {"hold", 'K'}, {"simstate", 'Z'}, {"inspector", '1'}, {"selbar", '2'}, {"dock", '3'}};
+        {"floatmove", 'V'}, {"hold", 'K'}, {"simstate", 'Z'}, {"inspector", '1'}, {"selbar", '2'}, {"dock", '3'}, {"drop", '4'}};
     std::vector<std::pair<char, std::string>> lines;
     int lineNo = 0;
     for (std::string line; std::getline(in, line);) {
@@ -418,6 +422,7 @@ bool sdlScriptStep(char kind, const std::string& value) {
     case 'G': std::printf("%s\n", pathingStateLine().c_str()); return true;  // the pathing layer and check (core/pathing_layer.inc)
     case 'Z': simWorkbenchTrace(); return true;
     case '3': sdlDockLine(); return true;
+    case '4': dropFile(value); return true;
     case '2': sdlSelectionBarSync(), std::printf("selection bar: %s\n", sdlSelectionBarLine().c_str()); return true;
     case '1': gInspectorSdl.sync(), std::printf("inspector: %s\n", narrow(gInspectorSdl.stateLine()).c_str()); return true;
     case 'S': sdlSoakStats(); return true;

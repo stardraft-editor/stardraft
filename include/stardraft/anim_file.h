@@ -82,10 +82,20 @@ bool readAnimArt(const AnimFile& file, int image, int boxWidth, int boxHeight, A
 bool readAnimPicture(const AnimFile& file, int image, int boxWidth, int boxHeight, const std::string& layer, int frame, ArtPicture& out);
 // Makes image `image` of `file` from the pictures (`file.scale` is `art.scale`). Frames with the same pictures have one place.
 bool writeAnimArt(AnimFile& file, int image, const AnimArt& art, std::string& error);
+// The same for the art of one image in several sizes: their files get one list of frames, and textures with the same places.
+// The game needs that of HD and HD2: it can use the frames of one file with the texture of the other.
+struct AnimPart {
+    AnimFile* file;
+    const AnimArt* art;
+};
+bool writeAnimArts(const std::vector<AnimPart>& parts, int image, std::string& error);
 // The art for a file of another scale (HD to HD2 or SD).
 AnimArt scaledArt(const AnimArt& art, int scale);
 // A classic .grp file as art of this scale. Its player colors (8 to 15) are the team color layer too. `palette`: 256 x RGBA.
 AnimArt grpArt(const Grp& grp, std::span<const uint8_t> palette, int scale);
+
+// A picture becomes frame `frame` of a layer (one after the last makes the image longer). A picture of another size keeps its middle.
+void setArtPicture(AnimArt& art, const std::string& layer, int frame, const ArtPicture& picture);
 
 // Art as PNG files in a folder: "<layer>_<frame>.png" (the files that Animosity makes have a text before it).
 bool exportArt(const AnimArt& art, const std::filesystem::path& folder, int& files, std::string& error);

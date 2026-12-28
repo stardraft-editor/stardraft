@@ -1245,6 +1245,12 @@ CASES += [
     # A mod's graphics: the section in an image's form, in HD2; Export; and a new command icon for a button.
     ("mod-graphics", ["--gamemod", "{newdir}", "--data", "images:239", "--box", "0", "--size", "1400x1150", "--click", "623,701", "--wait", "1500", "--wait", "500"], "data"),
     ("mod-graphics-export", ["--gamemod", "{newdir}", "--data", "images:541", "--box", "0", "--size", "1400x1150", "--wait", "1500", "--wait", "500", "--pick", "{newdir}", "--click", "477,1073", "--wait", "1500", "--wait", "500"], "data"),
+    # A sprite sheet: its grid is found, it becomes an image with its own .grp file, and Undo takes that back. Dropped on the window: the wheel changes a number. As new icons. And the frames of a .grp file.
+    ("mod-sheet", ["--gamemod", "{newdir}", "--data", "images:239", "--box", "0", "--size", "1400x1150", "--pick", "{sheetpng}", "--script", "{script:modsheet}"], "data"),
+    ("mod-sheet-undo", ["--gamemod", "{newdir}", "--data", "images:239", "--box", "0", "--size", "1400x1150", "--pick", "{sheetpng}", "--script", "{script:modsheetundo}"], "data"),
+    ("mod-sheet-drop", ["--gamemod", "{newdir}", "--data", "images:239", "--box", "0", "--size", "1400x1150", "--script", "{script:modsheetdrop}"], "data"),
+    ("mod-sheet-icons", ["--gamemod", "{newdir}", "--data", "icons:0", "--box", "0", "--size", "1900x1150", "--wait", "800", "--pick", "{sheetpng}", "--click", "435,404", "--wait", "100", "--key", "Enter", "--wait", "800"], "data"),
+    ("mod-sheet-file", ["--gamemod", "{newdir}", "--workspace", "files", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,124", "--type", "terran marine.grp", "--click", "250,188", "--wait", "800", "--pick", "{newdir}/marine sheet.png", "--click", "870,188", "--wait", "500"], "data"),
     ("mod-icons", ["--gamemod", "{newdir}", "--data", "icons:0", "--box", "0", "--size", "1900x1150", "--wait", "500", "--pick", "{dotpng}", "--click", "550,205", "--wait", "800"], "data"),
     # A mod's wireframes: the tab, a unit's in its form, one from a picture dropped on the window, a new one, Reset, and a picture that cannot be one.
     # The grid's menu (Replace takes the picture), and the frame of the graphics: typed, then the keys and the wheel.
@@ -5892,6 +5898,14 @@ def check_last_state(*parts):
     return check
 
 
+def check_has(*parts):
+    """The run printed each of `parts`."""
+    def check(output):
+        missing = [p for p in parts if p not in output]
+        return f"not in the output: {missing}" if missing else None
+    return check
+
+
 def check_mod_new(output):
     """File > Mod > New mod: the mod has the extended set at once, with no question (SCR-4)."""
     m = re.search(r"^command mod\.new: ran", output, re.M)
@@ -6360,6 +6374,30 @@ click 590,665
 click 720,730
 """
 # The Start page's search box at 1600x1000: a click in it, and on its icon.
+SCRIPTS["modsheet"] = """wait 1500
+wait 500
+click 413,1073:Pick0
+wait 100
+click 623,316
+key Enter
+wait 2500
+wait 2500
+wait 1000
+"""
+SCRIPTS["modsheetdrop"] = """wait 1500
+wait 500
+drop {sheetpng}
+wait 2500
+wait 2500
+click 40,130
+key Right
+wheel 760,60,0,1
+key Esc
+wait 300
+"""
+SCRIPTS["modsheetundo"] = SCRIPTS["modsheet"] + """command edit.undo
+wait 500
+"""
 SCRIPTS["startsearchclick"] = """click 1200,223
 type bottle
 key Space
@@ -7795,6 +7833,11 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "mod-scripts-menu": check_iscript("| setfldirect 0 | playfram 0xDD | playfram 0xDD | wait 2 |"),
           "mod-scripts-keys": check_iscript("| wait 2 | setfldirect 0 | playfram 0xDD | playfram 0xDE |", 5),
           "mod-scripts-open": check_last_state("data: sprites 236"),
+          "mod-sheet": check_has("sheet: 5x3 cells 64x90, frames 13, frame 0, layer diffuse, scale 4, all sizes, clear", "all sizes, grp, clear", "Imported frames: 13", "GRP File=930 (stock 245)"),
+          "mod-sheet-undo": check_last_state("images 239: no changed values; 0 undo steps, 2 redo steps"),
+          "mod-sheet-drop": check_has("sheet: 5x3 cells 64x90, frames 13, frame 0", "sheet: 6x3", "frame 1, layer"),
+          "mod-sheet-icons": check_has("sheet: 5x3 cells 64x90, frames 13, frame 0, new icons", "Imported icons: 13"),
+          "mod-sheet-file": check_has("Saved marine sheet.png"),
           "mod-graphics-frame": check_last_state("frame 3 of 6"),
           "mod-interface-drop": check_last_state('interface 0 "Arrow": frame 0, changed 0; 3 files; 1 changed; 1 undo steps, 0 redo steps'),
           "mod-interface-all": check_last_state('frame 0, changed 0 1 2 3 4 5 6 7 8 9 10 11 12 13; 3 files; 1 changed; 1 undo steps, 0 redo steps'),
@@ -8702,6 +8745,25 @@ def write_dot_png(path):
                 chunk(b"IEND", b""))
 
 
+def write_sheet_png(path):
+    """A sprite sheet ({sheetpng}): 13 pictures of 64 x 84 pixels in 5 columns on one color, with an edge of 10 pixels and gaps of 6."""
+    w, h = 354, 274
+    rows = b""
+    for y in range(h):
+        rows += b"\0"
+        for x in range(w):
+            i, u, v = max(0, y - 10) // 90 * 5 + max(0, x - 10) // 70, (x - 10) % 70, (y - 10) % 90
+            on = i < 13 and x >= 10 and y >= 10
+            pole, ball = on and 30 <= u < 35 and 4 <= v < 30, on and ((u - 31.5) / 23.5) ** 2 + ((v - 42) / 28) ** 2 < 1
+            rows += bytes((250, 220, 90) if pole else (40 + 15 * i, 120, 200) if ball else (255, 0, 255))
+
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)
+    with open(path, "wb") as f:
+        f.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(rows)) +
+                chunk(b"IEND", b""))
+
+
 def write_wire_png(path):
     """A picture for a wireframe ({wirepng}): 200 x 140 pixels, a gray ship with bright lines on nothing."""
     w, h = 200, 140
@@ -9605,6 +9667,7 @@ def main():
             write_wav(wav)
         wirepng = os.path.join(a.out, "Ship.png")
         musicwav, dotpng = os.path.join(a.out, "Theme.wav"), os.path.join(a.out, "Logo.png")
+        sheetpng = os.path.join(a.out, "Sheet.png")
         komusicwav, kodotpng = os.path.join(a.out, "\ud14c\ub9c8.wav"), os.path.join(a.out, "\ub85c\uace0.png")
         shotpcx = os.path.join(a.out, "shot.pcx")
         if any("{shotpcx}" in x for x in args):
@@ -9617,6 +9680,8 @@ def main():
             write_once(musicwav, lambda: write_music_wav(musicwav))
         if any("{wirepng}" in x for x in args):
             write_once(wirepng, lambda: write_wire_png(wirepng))
+        if any("{sheetpng}" in x or "modsheetdrop" in x for x in args):
+            write_once(sheetpng, lambda: write_sheet_png(sheetpng))
         if any("{dotpng}" in x for x in args):
             write_once(dotpng, lambda: write_dot_png(dotpng))
         release = os.path.join(a.out, "release-latest.json")
@@ -9790,7 +9855,7 @@ def main():
             with open(os.path.join(brokenmod, "campaign", "terran", "terran01", "samase", "mtl_map.ini"), "wb") as f:
                 f.write("[timers]\r\nstim = 5\r\n".encode("utf-16"))
         paths = dict(brokenmod=brokenmod, changemod=changemod, wrongmod=wrongmod, valuesmod=valuesmod, missionmod=missionmod, lightmod=lightmod, fitmod=fitmod, screenmod=screenmod, langmod=langmod, aicemod=aicemod, bigaicemod=bigaicemod, setmod=setmod, effectmod=effectmod, bigmod=bigmod, listmod=listmod, agents=agents, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
-                     kodir=kodir, wav=wav, shotpcx=shotpcx, musicwav=musicwav, dotpng=dotpng, wirepng=wirepng, komusicwav=komusicwav, kodotpng=kodotpng, release=release, oldsettings=oldsettings, legacyhive=legacyhive, pfdir=pfdir,
+                     kodir=kodir, wav=wav, shotpcx=shotpcx, musicwav=musicwav, sheetpng=sheetpng, dotpng=dotpng, wirepng=wirepng, komusicwav=komusicwav, kodotpng=kodotpng, release=release, oldsettings=oldsettings, legacyhive=legacyhive, pfdir=pfdir,
                      releaseold=releaseold, symmetrystartsettings=symmetrystartsettings, nosnapsettings=nosnapsettings, sdsettings=sdsettings, keyssettings=keyssettings, simfieldsettings=simfieldsettings, simgassettings=simgassettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s,
                      campaign=campaign, campaignmap=os.path.join(campaign, "source", "Mission 1" + (os.path.splitext(a.map or "")[1] or ".scx")), campaignmissing=campaignmissing, timers=os.path.join(timers, "project.stardraft"), typed=os.path.join(typed, "project.stardraft"), defense=os.path.join(defense, "project.stardraft"), ownorder=os.path.join(ownorder, "project.stardraft"),
                      heroes=os.path.join(heroes, "project.stardraft"))

@@ -229,6 +229,12 @@ std::string modFileFits(const GameData& game, const std::string& name, Bytes& b,
         game.readFileOffThread(name, was, error);
         return stardraft::pictureAsFile(name, was, p.picture, made) ? b = std::move(made), std::string() : "The picture cannot go into this file";
     }
+    if (ext == ".png" && want == ".grp") {  // (its frames as a sprite sheet: Extract sprite sheet)
+        Bytes was, made;
+        bool mod = false;
+        if (!stardraft::gameFilePicture(game, "a.png", b, 0, 0, p, error) || !stardraft::ModFolderFiles(game, gModFiles.folder).read(name, was, mod, error)) return error;
+        return stardraft::sheetAsFile(game, name, was, p.picture, made, error) ? b = std::move(made), std::string() : error;
+    }
     if (ext != want) return "Select a " + want + " file";
     const auto kind = stardraft::gameFileKind(name);
     if (!stardraft::gameFileReads(name, b, error)) return error;
@@ -252,7 +258,8 @@ void modFileReplace(const std::string& name) {
     const std::wstring ext = widen(dot == std::string::npos ? "" : modFileLower(name.substr(dot)));
     ShellFilePick d;
     d.title = shellTr(L"Select file for ") + widen(name.substr(name.find_last_of('\\') + 1));
-    if (!ext.empty()) d.filters.push_back({ext + (ext == L".dds" ? L", .png" : L""), L"*" + ext + (ext == L".dds" ? L";*.png" : L"")});
+    const bool png = ext == L".dds" || ext == L".grp";
+    if (!ext.empty()) d.filters.push_back({ext + (png ? L", .png" : L""), L"*" + ext + (png ? L";*.png" : L"")});
     const fs::path from = shellPickFile(d);
     if (from.empty()) return;
     modFileRun(tr(L"Replacing"), name, [from, name](const stardraft::ModFolderFiles& f, const GameData& game, std::string& error) {
@@ -290,6 +297,26 @@ void modFileExtract(const std::string& name) {
     }
     if (ok) setMessage(tr(L"Saved ") + to.filename().wstring());
     else shellErrorBox(to.wstring(), tr(L"Could not save the file"));
+}
+
+// All frames of the shown file as one .png picture: Replace takes it back into a .grp file.
+bool modFileHasSheet(const std::string& name) { return gModFiles.now && gModFiles.now->name == name && gModFiles.now->bytes && gModFiles.now->picture.frames > 1; }
+void modFileExtractSheet(const std::string& name) {
+    if (!modFileHasSheet(name)) return;
+    std::string file = name.substr(name.find_last_of('\\') + 1);
+    file.resize(std::min(file.size(), file.find('.')));
+    ShellFilePick d;
+    d.title = shellTr(L"Extract sprite sheet"), d.save = true, d.fileName = widen(file), d.defaultExtension = L"png", d.filters = {{L".png", L"*.png"}};
+    const std::shared_ptr<ModFilesState::Shown> now = gModFiles.now;
+    const int image = gModFiles.image;
+    const fs::path to = shellPickFile(d);
+    if (to.empty()) return;
+    modFileRun(tr(L"Exporting"), "", [now, name, image, to](const stardraft::ModFolderFiles&, const GameData& game, std::string& error) {
+        stardraft::ArtPicture sheet;
+        stardraft::SheetGrid grid;
+        if (!stardraft::gameFileSheet(game, name, *now->bytes, image, sheet, grid, error)) return false;
+        return stardraft::writePngFile(to, sheet.width, sheet.height, sheet.rgba) || (error = "cannot write " + narrow(to.wstring()), false);
+    }, tr(L"Saved ") + to.filename().wstring());
 }
 
 // The file that is `name` for an English player (the mod's first): what the pages show and change that have no language to select.
@@ -772,6 +799,7 @@ private:
         if (map && e.mod && findOpenMap(files.file(e.name)) >= 0) item(2, L"Close map");
         if (!m.empty()) line();
         item(3, L"Replace\x2026", free), item(4, L"Extract\x2026");
+        if (modFileHasSheet(e.name)) item(10, L"Extract sprite sheet\x2026");
         if (files.hasOld(e.name)) item(5, L"Previous version", free);
         if (e.mod) item(6, e.game ? L"Reset" : L"Remove", free);
         line(), item(9, L"Copy path");
@@ -785,6 +813,7 @@ private:
                 if (at >= 0 && closeDoc(at)) activateDoc(at < here ? here - 1 : here), setWorkspace(Workspace::Files);
             } else if (pick == 3) modFileReplace(e.name);
             else if (pick == 4) modFileExtract(e.name);
+            else if (pick == 10) modFileExtractSheet(e.name);
             else if (pick == 5) restore(e.name);
             else if (pick == 6) reset(e.name);
             else if (pick == 7) shellRevealFile(file);
@@ -929,6 +958,7 @@ private:
                 button(tr(L"Edit map"), [name = e->name] { modMapEdit(name, name); }, e->mod ? tr(L"Open the map in a tab") : tr(L"Copy the game map to the mod and open it"));
             if (!typing) button(tr(L"Replace\x2026"), [name = e->name] { modFileReplace(name); }, tr(L"Replace the file in the mod"));
             if (!typing && now && now->bytes) button(tr(L"Extract\x2026"), [name = e->name] { modFileExtract(name); }, tr(L"Save a copy of the file on the computer"));
+            if (!typing && modFileHasSheet(e->name)) button(tr(L"Extract sprite sheet\x2026"), [name = e->name] { modFileExtractSheet(name); }, tr(L"Save all frames as one .png picture"));
             if (!typing && e->mod)
                 button(e->game ? tr(L"Reset") : tr(L"Remove"), [name = e->name] { reset(name); }, e->game ? tr(L"Reset to the game file") : tr(L"Remove file from mod"));
             if (!typing && now && now->old)

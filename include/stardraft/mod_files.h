@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "stardraft/anim_file.h"
+#include "stardraft/sprite_sheet.h"
 #include "stardraft/chk.h"
 
 namespace stardraft {
@@ -96,6 +97,12 @@ struct GameFilePicture {
     int images = 1, frames = 1;
 };
 bool gameFilePicture(const GameData& game, const std::string& name, const Bytes& bytes, int image, int frame, GameFilePicture& out, std::string& error);
+// All frames of a .grp, .dds.grp or .anim file as a sprite sheet (sprite_sheet.h). False: another kind of file, or one frame only.
+bool gameFileSheet(const GameData& game, const std::string& name, const Bytes& bytes, int image, ArtPicture& sheet, SheetGrid& grid, std::string& error);
+// A .grp or .dds.grp file `was` with the pictures of such a sheet, which has its size. A frame that did not change keeps its pixels.
+bool sheetAsFile(const GameData& game, const std::string& name, const Bytes& was, const ArtPicture& sheet, Bytes& out, std::string& error);
+// The colors for a new .grp file of a unit: those that are the same in all tilesets, and the white player's.
+bool unitGrpColors(const GameData& game, GrpColors& out, std::string& error);
 // A text file, a .tbl (a line for each string, with its number) or a .lo? (a line for each frame), as UTF-8 with \n.
 // Another kind: its bytes as numbers, the first 4 KB.
 std::string gameFileText(const std::string& name, const Bytes& bytes);

@@ -73,7 +73,9 @@ int dotColorIndex(int r, int g, int b);
 // EUD Editor 3 refuses a picture of 1000 pixels or more (width x height).
 constexpr int kDotMaxPixels = 1000;
 // A PNG, BMP, GIF or JPEG picture as RGBA. False when it cannot be read.
-bool decodePicture(const std::string& bytes, int& width, int& height, std::vector<uint8_t>& rgba);
+// `side`: the most pixels of a side (a damaged file can say any size).
+inline constexpr int64_t kMostPicturePixels = 128 * 1024 * 1024;  // of a picture, also of a sprite sheet that StarDraft makes
+bool decodePicture(const std::string& bytes, int& width, int& height, std::vector<uint8_t>& rgba, int side = 4096);
 // The dot colors of a picture: one color index for each pixel, row by row. False with `why` (in English) when the
 // picture cannot be read or has kDotMaxPixels or more.
 bool dotPixels(const std::string& bytes, int& width, int& height, std::vector<uint8_t>& colors, std::string& why);

@@ -400,7 +400,7 @@ void ensureGameData() {
 void dropFile(const std::string& utf8) {
     // A stardraft:// invite link that macOS gives (SDL's URL handler sends it as a drop): it is not a file.
     if (utf8.rfind("stardraft:", 0) == 0) return openAny(fs::path(widen(utf8)));
-    if (sdlAssetsDrop(fs::path(widen(utf8))) || sdlWiresDrop(fs::path(widen(utf8))) || sdlInterfaceDrop(fs::path(widen(utf8))) || sdlNotesDrop(fs::path(widen(utf8)))) return;
+    if (sdlAssetsDrop(fs::path(widen(utf8))) || sdlWiresDrop(fs::path(widen(utf8))) || sdlInterfaceDrop(fs::path(widen(utf8))) || sdlArtDrop(fs::path(widen(utf8))) || sdlNotesDrop(fs::path(widen(utf8)))) return;
     openDropped({fs::path(widen(utf8))}, [](const fs::path& f) { openAny(f); });
 }
 

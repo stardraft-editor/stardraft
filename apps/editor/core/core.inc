@@ -93,6 +93,7 @@
 #include "view_look.inc"  // the view settings that a followed person's map has, and the user's own in that time
 #include "map_image.inc"  // File > Export map image: the options, the dialog
 #include "views_data_pictures.inc"  // the Data pictures on the Canvas: the image player, the timeline, the portrait (the SDL form's)
+#include "views_art_sheet.inc"  // Import a sprite sheet: its cells and the frame in them
 #include "views_data_diagrams.inc"  // the Data diagrams on the Canvas: footprint, ranges, damage, speed, sprite, sound player, script code
 #include "game_text_model.inc"
 #include "views_data_button_pop.inc"

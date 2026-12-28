@@ -767,17 +767,10 @@ bool folderFiles(const ModFolderFiles& files, int id, bool grow, const std::stri
     if (id < 1 || (size_t(id) >= place.entries && !later)) return error = "arr\\mapdata.dat has another format", false;
     const TblStrings all = parseTbl(tbl);
     if (all.bad) return error = tblDamaged("arr\\mapdata.tbl", all.bad), false;
-    // The new string at the end. (The others keep their bytes; their places move on by the two of the new entry.)
-    const size_t n = all.strings.size(), head = 2 + 2 * n, end = tbl.size() + 2 + folder.size() + 1;
-    if (tbl.size() < head || end > 65535) return error = "arr\\mapdata.tbl is full", false;
-    Bytes out;
-    appendU16(out, uint16_t(n + 1));
-    for (size_t i = 0; i < n; ++i) appendU16(out, uint16_t(readU16(tbl, 2 + 2 * i) + 2));
-    if (tbl.back()) return error = "arr\\mapdata.tbl is damaged", false;
-    appendU16(out, uint16_t(tbl.size() + 2));
-    out.insert(out.end(), tbl.begin() + long(head), tbl.end());
-    out.insert(out.end(), folder.begin(), folder.end()), out.push_back(0);
-    if (place.width == 2 && n + 1 > 65535) return error = "arr\\mapdata.tbl is full", false;
+    const size_t n = all.strings.size();
+    if (tbl.empty() || tbl.back()) return error = "arr\\mapdata.tbl is damaged", false;
+    Bytes out = tbl;
+    if (tbl.size() + 2 + folder.size() + 1 > 65535 || !addTblString(out, folder)) return error = "arr\\mapdata.tbl is full", false;
     if (parseTbl(out).strings.back() != folder) return error = "arr\\mapdata.tbl is damaged", false;
     if (later) return true;
     for (size_t k = 0; k < place.width; ++k) dat[place.at + size_t(id) * place.width + k] = uint8_t((n + 1) >> (8 * k));
