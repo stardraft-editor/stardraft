@@ -378,7 +378,7 @@ void packGameModSdl(bool ask) {
     ShellFilePick d;
     d.filters = {{shellTr(L"Program (*.exe)"), L"*.exe"}};
     d.title = shellTr(L"Build program");
-    d.initialDir = last.empty() ? mod->folder().parent_path() : last.parent_path(), d.fileName = last.empty() ? mod->folder().filename().wstring() + L".exe" : last.filename().wstring();
+    d.initialDir = last.empty() ? mod->folder().parent_path() : last.parent_path(), d.fileName = last.empty() ? widen(mod->name()) + L".exe" : last.filename().wstring();
     d.defaultExtension = L"exe", d.save = true;
     if (const fs::path to = shellPickFile(d); !to.empty()) packGameMod(to);
 }

@@ -80,7 +80,39 @@ bool isInside(const fs::path& inner, const fs::path& outer) {
 
 }  // namespace
 
-std::string GameMod::name() const { return folder_.has_filename() ? utf8(folder_.filename()) : "Mod"; }
+namespace {
+fs::path nameFile(const fs::path& folder) { return folder / ".stardraft" / "mod.json"; }
+}  // namespace
+std::string GameMod::nameProblem(const std::string& name) {
+    if (!validUtf8(name)) return "the name is not valid";
+    if (name.size() > 100) return "the name is too long";
+    if (std::any_of(name.begin(), name.end(), [](unsigned char ch) { return ch < 32 || std::string_view("<>:\"/\\|?*").find(char(ch)) != std::string_view::npos; }))
+        return "a name cannot have < > : \" / \\ | ? *";
+    return !name.empty() && (name.front() == ' ' || name.back() == ' ' || name.front() == '.' || name.back() == '.') ? "a name cannot start or end with a space or a dot" : "";
+}
+std::string GameMod::nameOf(const fs::path& folder) {
+    std::optional<Bytes> b;
+    std::string ignored;
+    if (readWhole(nameFile(folder), b, ignored) && b) {
+        const std::string text(b->begin(), b->end());
+        JsonParser p{text};
+        const Json j = p.value();
+        if (const Json* n = p.ok ? j.get("name") : nullptr; n && !n->s.empty() && nameProblem(n->s).empty()) return n->s;
+    }
+    return folder.has_filename() ? utf8(folder.filename()) : folder.has_parent_path() && folder.parent_path().has_filename() ? utf8(folder.parent_path().filename()) : "Mod";
+}
+bool GameMod::setName(const std::string& name, std::string& error) {
+    if (error = nameProblem(name); !error.empty()) return false;
+    std::error_code ec;
+    if (name.empty() || name == utf8(folder_.filename())) {  // (the folder's name: no file)
+        if (fs::remove(nameFile(folder_), ec); ec) return error = "cannot write " + utf8(nameFile(folder_)) + " (" + ec.message() + ")", false;
+    } else {
+        fs::create_directories(nameFile(folder_).parent_path(), ec);
+        if (!writeFile(nameFile(folder_), "{\"version\": 1, \"name\": " + quote(name) + "}\n", error)) return false;
+    }
+    name_ = nameOf(folder_);
+    return true;
+}
 
 bool GameMod::isMod(const fs::path& folder) {
     // The folders at the top of the game's own paths, and the loader's.
@@ -115,6 +147,7 @@ bool GameMod::open(const fs::path& folder, std::string& error) {
     fs::path f = fs::absolute(folder, ec).lexically_normal();
     if (!f.has_filename()) f = f.parent_path();  // (a separator at the end)
     folder_ = std::move(f);
+    name_ = nameOf(folder_);
     seen_.clear(), texts_.reset();
     return true;
 }

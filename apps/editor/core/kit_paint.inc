@@ -313,13 +313,8 @@ inline void drawListRow(draw::Canvas& c, draw::Rect r, bool selected, bool over)
     }
 }
 inline draw::Color rowText(bool selected) { return selected ? kAccent : kText; }
-// A map's card: its picture (nullptr: a map icon until it is made), its name and a line under it. Returns the picture's box.
-constexpr int kMapCardW = 168, kMapCardH = 174, kMapCardGap = 10;  // (at 100 %)
-inline draw::Rect drawMapCard(draw::Canvas& c, draw::Rect r, draw::Bitmap* image, const std::wstring& name, const std::wstring& sub, bool over, bool marked, bool dim = false,
-                              bool bad = false) {
-    const int pad = scale(6), lineH = scale(20);
-    drawBox(c, r, over ? kCtlHot : kCtl, marked ? kAccent : over ? kBorderHot : kBorder);
-    const draw::Rect pic{r.left + pad, r.top + pad, r.right - pad, r.top + pad + scale(118)};
+// A map's picture in a box (nullptr: a map icon until it is made).
+inline void drawMapPicture(draw::Canvas& c, draw::Rect pic, draw::Bitmap* image, int iconSide) {
     c.fill(pic, kBg);
     if (image && image->width() > 0 && image->height() > 0) {
         const double fit = std::min(double(pic.width()) / image->width(), double(pic.height()) / image->height());
@@ -327,9 +322,29 @@ inline draw::Rect drawMapCard(draw::Canvas& c, draw::Rect r, draw::Bitmap* image
         const int ix = pic.left + (pic.width() - iw) / 2, iy = pic.top + (pic.height() - ih) / 2;
         c.bitmap(*image, {0, 0, image->width(), image->height()}, {ix, iy, ix + iw, iy + ih}, true);
     } else {
-        const int side = scale(28), mx = (pic.left + pic.right) / 2, my = (pic.top + pic.bottom) / 2;
+        const int side = scale(iconSide), mx = (pic.left + pic.right) / 2, my = (pic.top + pic.bottom) / 2;
         c.icon({mx - side / 2, my - side / 2, mx + side / 2, my + side / 2}, int(UiIcon::Map), kFaint, side);
     }
+}
+// The same as a low tile, for one row of maps: the picture at the left. Returns where drawCardButton puts its buttons.
+constexpr int kMapTileH = 54;
+inline draw::Rect drawMapTile(draw::Canvas& c, draw::Rect r, draw::Bitmap* image, const std::wstring& name, const std::wstring& sub, bool over, bool marked, int buttons, bool bad = false) {
+    const int pad = scale(5), side = r.height() - 2 * pad, mid = (r.top + r.bottom) / 2, box = scale(stardraft::kit::kIconBox) + scale(2);
+    drawBox(c, r, over ? kCtlHot : kCtl, marked ? kAccent : over ? kBorderHot : kBorder);
+    drawMapPicture(c, {r.left + pad, r.top + pad, r.left + pad + side, r.bottom - pad}, image, 20);
+    const int tx = r.left + pad + side + scale(10), right = r.right - scale(8) - (over ? buttons * box : 0);
+    c.text({tx, mid - scale(20), right, mid}, name, bad ? kDim : kText, draw::kMiddle | draw::kEllipsis);
+    c.text({tx, mid, right, mid + scale(20)}, sub, bad ? kBad : kDim, draw::kMiddle | draw::kEllipsis);
+    return {r.left, mid - box / 2 - scale(1), r.right - scale(4), r.bottom};
+}
+// A map's card: its picture, its name and a line under it. Returns the picture's box.
+constexpr int kMapCardW = 168, kMapCardH = 174, kMapCardGap = 10;  // (at 100 %)
+inline draw::Rect drawMapCard(draw::Canvas& c, draw::Rect r, draw::Bitmap* image, const std::wstring& name, const std::wstring& sub, bool over, bool marked, bool dim = false,
+                              bool bad = false) {
+    const int pad = scale(6), lineH = scale(20);
+    drawBox(c, r, over ? kCtlHot : kCtl, marked ? kAccent : over ? kBorderHot : kBorder);
+    const draw::Rect pic{r.left + pad, r.top + pad, r.right - pad, r.top + pad + scale(118)};
+    drawMapPicture(c, pic, image, 28);
     const int ty = pic.bottom + scale(4);
     c.text({r.left + pad + scale(2), ty, r.right - pad, ty + lineH}, name, dim ? kDim : kText, draw::kMiddle | draw::kEllipsis);
     c.text({r.left + pad + scale(2), ty + lineH, r.right - pad, ty + 2 * lineH}, sub, bad ? kBad : kDim, draw::kMiddle | draw::kEllipsis);

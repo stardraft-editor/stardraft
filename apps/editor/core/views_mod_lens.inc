@@ -231,7 +231,7 @@ public:
         if (rows_.empty()) return bar_.setVisible(false), c.text({0, 0, right, scale(28)}, loading_ ? tr(L"Loading\x2026") : tr(L"No changes"), kDim, draw::kMiddle);
         int content = 0;
         for (const Row& r : rows_) content += heightOf(r);
-        const int most = std::max(0, content - height());
+        const int most = most_ = std::max(0, content - height());
         scroll_ = std::clamp(scroll_, 0, most);
         bar_.setVisible(most > 0), bar_.setFrame({width() - scale(stardraft::kit::kScrollBarW), 0, width(), height()}), bar_.setRange(content, height()), bar_.setPos(scroll_);
         // The columns: the entry, the field, and its value in the game and in the mod.
@@ -268,8 +268,7 @@ public:
         mouse_ = e.pt;
         if (e.kind == draw::MouseKind::Wheel) {
             if (e.horizontal) return false;
-            scroll_ -= e.exact ? int(e.panY) : int(std::lround(e.wheel * scale(78)));
-            return invalidate(), true;
+            return scrollBy(-(e.exact ? int(e.panY) : int(std::lround(e.wheel * scale(78)))));
         }
         if (e.kind == draw::MouseKind::Down && e.button == 0) {
             focus();
@@ -284,7 +283,11 @@ public:
         if (!e.down) return false;
         const int row = scale(26), page = std::max(row, height() - row);
         const int by = e.key == draw::Key::Up ? -row : e.key == draw::Key::Down ? row : e.key == draw::Key::PageUp ? -page : e.key == draw::Key::PageDown ? page : 0;
-        return by && (scroll_ += by, invalidate(), true);
+        return by && scrollBy(by);
+    }
+    std::function<void()> onTab;  // Tab moved the focus here (the Overview scrolls to the list)
+    void tabbedTo(bool) override {
+        if (onTab) onTab();
     }
     draw::Cursor cursor(draw::Point pt) override {
         const Row* r = rowAt(pt);
@@ -315,9 +318,14 @@ private:
     std::vector<Row> rows_;
     std::string what_, built_, error_;
     bool loading_ = true, filesListed_ = false;
-    int scroll_ = 0;
+    int scroll_ = 0, most_ = 0;
     draw::Point mouse_{-1, -1};
 
+    // False at the end that way, or when all rows show: the page around the list scrolls then.
+    bool scrollBy(int by) {
+        const int most = rows_.empty() ? 0 : most_, to = std::clamp(scroll_ + by, 0, most);
+        return to != scroll_ && (scroll_ = to, invalidate(), true);
+    }
     int heightOf(const Row& r) const { return !r.group ? scale(26) : &r == rows_.data() ? scale(30) : scale(44); }
     const Row* rowAt(draw::Point pt) const {
         int y = -scroll_;

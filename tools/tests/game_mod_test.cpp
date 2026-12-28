@@ -1076,6 +1076,13 @@ int main(int argc, char** argv) {
         write(f / ".gitignore", text);
         GameMod mod;
         check(GameMod::isMod(f) && mod.open(f / "", err) && mod.name() == "Other Mod", "a mod from other tools opens, also with a separator at the end");
+        GameMod named;
+        check(mod.setName("My \"best\" mod", err) == false && mod.name() == "Other Mod" && !fs::exists(f / ".stardraft"), "a name that a file cannot have is refused");
+        check(mod.setName("Iron Dawn", err) && named.open(f, err) && named.name() == "Iron Dawn" && GameMod::nameOf(f) == "Iron Dawn", "a mod has a name of its own", err);
+        write(f / ".stardraft" / "mod.json", Bytes{'{', 'x'});
+        check(named.open(f, err) && named.name() == "Other Mod", "a damaged name file: the folder's name", err);
+        check(mod.setName("", err) && mod.name() == "Other Mod" && !fs::exists(f / ".stardraft" / "mod.json"), "no name: the folder's again", err);
+        fs::remove(f / ".stardraft");
         DatTable u = table(units, pattern(units.fileSize, 77));
         check(mod.loadTable(u, err) && u.bytes() == stock, "ARR/Units.DAT is its units.dat");
         u.set(hp, 5, 1234);

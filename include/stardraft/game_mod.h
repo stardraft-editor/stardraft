@@ -9,7 +9,7 @@
 //     firegraft/*.fgp    buttons and requirements
 //     samase/plugins     the list of the plugins, with their files beside it
 //
-//     .stardraft/        StarDraft's own: the AI scripts as blocks, the list of the maps (not in an exported mod)
+//     .stardraft/        StarDraft's own: the AI scripts as blocks, the list of the maps, its name (not in an exported mod)
 //
 // The folder is the mod: StarDraft changes only the files that the user edits.
 
@@ -42,7 +42,12 @@ public:
     bool open(const std::filesystem::path& folder, std::string& error);
 
     const std::filesystem::path& folder() const { return folder_; }
-    std::string name() const;
+    // The mod's name (.stardraft/mod.json), else the folder's. Build program gives it to the program. An empty one: the folder's again.
+    const std::string& name() const { return name_; }
+    static std::string nameOf(const std::filesystem::path& folder);
+    bool setName(const std::string& name, std::string& error);
+    // What is wrong with a name (empty: nothing): it is a file's name too, the program's.
+    static std::string nameProblem(const std::string& name);
     // arr/<name>.dat: the mod's file as it is written there (in any case of letters), else the path a new one gets.
     std::filesystem::path datFile(const std::string& dat) const;
 
@@ -125,6 +130,7 @@ private:
         bool loaded = false;
     };
     std::filesystem::path folder_;
+    std::string name_;
     std::map<std::string, Seen> seen_;
     std::shared_ptr<LanguageList> texts_;  // the game text as last read or written (none: it did not load)
     bool textsOwn_ = false;                // the mod had the file before StarDraft wrote it

@@ -275,12 +275,14 @@ extern int gNewDocPage;
 bool samePath(const fs::path& a, const fs::path& b);
 void addDocument(std::unique_ptr<Editor> ed, bool replaceBlank);
 void setWorkspace(Workspace w);
+void modNamesChanged();  // (mod_maps.inc)
 void openGameMod(const fs::path& folder) {
     AppState& app = shellState();
     auto mod = std::make_shared<stardraft::GameMod>();
     std::string err;
     if (!shellGameDataOk()) return shellErrorBox(tr(L"No StarCraft game files found. Select the StarCraft folder on the start page (Browse)."), tr(L"Could not open the mod"));
     if (!mod->open(folder, err)) return shellErrorBox(trMessage(err), tr(L"Could not open the mod"));
+    modNamesChanged();
     int open = -1;
     for (int i = 0; i < int(gDocs.size()); ++i)
         if (gDocs[size_t(i)].mod && samePath(gDocs[size_t(i)].mod->folder(), mod->folder())) open = i;

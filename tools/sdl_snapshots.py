@@ -1272,7 +1272,7 @@ CASES += [
     ("mod-unit-new", ["--gamemod", "{newdir}", "--size", "1600x1000", "--box", "0", "--script", "{script:modunitnew}", "--click", "1416,203", "--wait", "500"], "data"),
     ("mod-unit-new-undo", ["--gamemod", "{newdir}", "--size", "1600x1000", "--box", "0", "--script", "{script:modunitnew}", "--key", "Ctrl+Z", "--wait", "500"], "data"),
     ("mod-unit-new-art", ["--gamemod", "{newdir}", "--size", "1600x1000", "--box", "0", "--script", "{script:modunitartnew}"], "data"),
-    ("mod-overview-maps", ["--gamemod", "{newdir}", "--size", "1600x1000", "--wait", "1500", "--click", "242,268"], "data"),
+    ("mod-overview-maps", ["--gamemod", "{newdir}", "--size", "1600x1000", "--wait", "1500", "--click", "242,351"], "data"),
     ("mod-sheet-icons", ["--gamemod", "{newdir}", "--data", "icons:0", "--box", "0", "--size", "1900x1150", "--wait", "800", "--pick", "{sheetpng}", "--click", "435,404", "--wait", "100", "--key", "Enter", "--wait", "800"], "data"),
     ("mod-sheet-file", ["--gamemod", "{newdir}", "--workspace", "files", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,124", "--type", "terran marine.grp", "--click", "250,188", "--wait", "800", "--pick", "{newdir}/marine sheet.png", "--click", "870,188", "--wait", "500"], "data"),
     ("mod-icons", ["--gamemod", "{newdir}", "--data", "icons:0", "--box", "0", "--size", "1900x1150", "--wait", "500", "--pick", "{dotpng}", "--click", "550,205", "--wait", "800"], "data"),
@@ -1597,7 +1597,7 @@ CASES += [
     # (a mod opens on the Overview of its Mod page: SCR-250)
     ("mod-overview", [x for x in STORY if x not in ("--workspace", "briefing")] + LONG, "data"),
     ("mod-overview-changes", ["{langmod}" if x == "{newdir}" else x for x in STORY if x not in ("--workspace", "briefing")] + ["--box", "0"] + LONG + LONG, "data"),
-    ("mod-campaign", [x for x in STORY if x not in ("--workspace", "briefing")] + ["--click", "200,250"] + LONG + ["--click", "250,316"], "data"),
+    ("mod-campaign", [x for x in STORY if x not in ("--workspace", "briefing")] + ["--click", "200,333"] + LONG + ["--click", "250,316"], "data"),
     # Another name for a mission, by its title and by F2; a mission moved and one dragged in a mod with no list of its own (SCR-359, SCR-253).
     ("mod-campaign-rename", STORY + ["--click", "250,211", "--click", "545,127", "--key", "Ctrl+A", "--type", "New home", "--key", "Enter"] + LONG, "data"),
     ("mod-campaign-rename-key", LISTMOD + ["--click", "250,342", "--key", "F2", "--key", "Ctrl+A", "--type", "New home", "--key", "Enter"] + LONG, "data"),
@@ -1672,6 +1672,8 @@ CASES += [
     ("mod-buttons-set", ["--gamemod", "{newdir}", "--data", "buttons:4", "--box", "0", "--click", "548,599", "--type", "Terran Vulture", "--key", "Enter", "--type", "Mine", "--key", "Enter"], "data"),
     ("data-strings-hotkey", ["--newproject", "{newdir}", "--workspace", "data", "--data", "strings:664", "--size", "1300x900", "--wheel", "700,317,0,-1"], "data"),
     # The maps of a mod: the list of the Mod page, with one that is not there.
+    ("mod-name", ["--gamemod", "{newdir}", "--workspace", "project", "--click", "120,130", "--key", "Ctrl+A", "--type", "Iron Dawn", "--key", "Enter", "--wait", "300"], "data"),
+    ("mod-overview-low", ["--gamemod", "{lightmod}", "--workspace", "project", "--size", "900x620", "--wait", "1500", "--wheel", "300,400,0,-20", "--wait", "300"], "data"),
     ("mod-maps", ["--gamemod", "{lightmod}", "--workspace", "project", "--click", "582,196", "--move", "140,330"], "data"),
     # File > Open in a mod (the top bar's button): both maps open with it, in its group. A value of the mod, then each map's Data page has it.
     ("mod-group", ["--gamemod", "{newdir}", "--data", "units:0", "--pick", "{maps}/(2)Bottleneck.scm", "--pick", "{maps}/(2)Challenger.scm", "--click", "58,78", "--click", "30,190",
@@ -6494,14 +6496,14 @@ wait 2500
 wait 1000
 """
 SCRIPTS["modunitnew"] = """wait 1500
-click 616,268
+click 616,351
 wait 500
 type Rocket Trooper
 key Enter
 wait 2500
 """
 SCRIPTS["modunitartnew"] = """wait 1500
-click 616,268
+click 616,351
 wait 500
 type Rocket Trooper
 key Tab

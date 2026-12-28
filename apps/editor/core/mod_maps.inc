@@ -30,7 +30,13 @@ bool newPageCovers();  // (sdl_new_page.inc)
 fs::path openModHere() { return newPageCovers() ? fs::path() : anyTabMod(); }
 // The map's game data can have more units than the game's 228 and the groups (Cosmonarchy BW, or a mod of Remastered).
 bool mapHasNewUnits() { return modTab() || !tabMod().empty(); }
-std::wstring modFolderName(const fs::path& folder) { return folder.has_filename() ? folder.filename().wstring() : folder.parent_path().filename().wstring(); }
+// The name of the mod in a folder, as it was at the first look (the tabs and the title ask at each paint); modNamesChanged reads all again.
+std::map<fs::path, std::wstring> gModNames;
+void modNamesChanged() { gModNames.clear(); }
+std::wstring modFolderName(const fs::path& folder) {
+    const auto it = gModNames.find(folder);
+    return it != gModNames.end() ? it->second : gModNames[folder] = widen(stardraft::GameMod::nameOf(folder));
+}
 
 // The mod's files as they are now: names, times and sizes (not its maps).
 std::string modFilesStamp(const fs::path& folder) {

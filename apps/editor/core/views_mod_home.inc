@@ -31,6 +31,7 @@ struct ModHome {
 
     explicit ModHome(ModPageView& page) {
         page.hold(changes), page.hold(values), page.hold(refs);
+        changes.onTab = [&page] { page.toEnd(); };
         changes.onMission = [](int m) { setWorkspace(Workspace::Briefing), modCampaignShow(m, -1); };
         page.body = [this, &page](int tab, draw::Rect room) {
             const bool all = tab == ModSettingsPart::Overview;

@@ -379,7 +379,7 @@ public:
         const int x0 = mission ? 0 : scale(24), w = std::min(width() - 2 * x0, scale(760));
         int y = (mission ? 0 : scale(16)) - scroll_;
         if (!mission) {
-            heading(c, x0, y, w, widen(mod->name()));
+            title(c, x0, y, width() - x0);
             const std::wstring path = mod->folder().wstring();
             const draw::Rect at{x0, y, std::min(x0 + w, x0 + c.measure(path)), y + scale(22)};
             c.text(at, path, at.contains(mouse_) ? kText : kDim, draw::kLeft | draw::kMiddle | draw::kEllipsis);
@@ -390,9 +390,12 @@ public:
         }
         const ModSettingsPart::Tab tab = part_.tabs(x0, mission ? x0 + w : width() - x0, y);
         if (std::exchange(part_.turned, false)) scroll_ = 0;
-        if (tab == ModSettingsPart::Overview) y = areas(c, x0, y, std::min(width() - 2 * x0, scale(1200)));
-        if (body) body(tab, {x0, y, std::min(width() - scale(4), x0 + scale(1200)), std::max(y, height())});
-        if (tab == ModSettingsPart::Overview || tab == ModSettingsPart::Values) return void(contentH_ = scroll_ = 0);
+        const int wide = std::min(width() - 2 * x0, scale(1200));
+        if (tab == ModSettingsPart::Overview) y = overview(c, x0, y, wide);
+        const int least = y + scale(220), bottom = std::max(tab == ModSettingsPart::Overview ? least : y, height());  // (a low window: the page scrolls to the list)
+        if (body) body(tab, {x0, y, std::min(width() - scale(4), x0 + scale(1200)), bottom});
+        if (tab == ModSettingsPart::Values) return void(contentH_ = scroll_ = 0);
+        if (tab == ModSettingsPart::Overview) return void(finish(c, std::max(least, height() - scroll_)));
         // (settings that are there, of a plugin that somebody turned off: a change turns it on)
         if (ModSettingsPart::isSettings(tab) && !gModPage.on.count("mtl") && !mp::sections(d_.ini).empty())
             button(c, x0, y, tr(L"Turn on mtl"), [] { modSetPlugin("mtl", true), modCampaignChanged(gModMission.name); }, tr(L"The game reads these settings only with this plugin")), y += scale(38);
@@ -504,9 +507,14 @@ public:
             button(c, x0, y, tr(L"Edit as text"), [this] { editText(); });
             y += scale(28);
         }
-        contentH_ = y + scroll_ + scale(24);
+        finish(c, y + scale(24));
+    }
+    void toEnd() { scroll_ = std::max(0, contentH_ - height()), invalidate(); }
+    // The end of a paint: the page's height is known.
+    void finish(draw::Canvas& c, int end) {
+        contentH_ = end + scroll_;
         if (std::exchange(showLine_, false) && part_.lineY >= 0) scroll_ += part_.lineY - height() / 3, invalidate();  // (the problem's setting)
-        scroll_ = std::clamp(scroll_, 0, std::max(0, contentH_ - height()));
+        if (const int to = std::clamp(scroll_, 0, std::max(0, contentH_ - height())); to != scroll_) scroll_ = to, invalidate();
         if (focusAt_ >= 0 && hasFocus()) {
             std::vector<size_t> stops = focusStops();
             if (stops.empty()) return;
@@ -734,11 +742,81 @@ private:
         if (rgb != s.rgb) write(size_t(s.setting), std::string(part_.ini()), tintInto(tintNow(mp::settings()[size_t(s.setting)], part_.valueOf(mp::settings()[size_t(s.setting)]).value), rgb), true);
     }
 
-    void heading(draw::Canvas& c, int x, int& y, int w, const std::wstring& text) {
+    // The mod's name: a click on it or its pencil changes it.
+    void title(draw::Canvas& c, int x, int& y, int right) {
+        const std::wstring text = widen(gModPage.mod->name());
         const draw::Font of = c.setFont(c.font(kitpaint::titleFontDesc()));
-        c.text({x, y, x + w, y + scale(30)}, text, kText, draw::kLeft | draw::kMiddle | draw::kEllipsis);
+        const draw::Rect r{x, y, std::min(right - scale(32), x + c.measure(text)), y + scale(30)};
+        c.text(r, text, kText, draw::kLeft | draw::kMiddle | draw::kEllipsis);
         c.setFont(of);
+        const draw::Rect all{r.left, r.top, r.right + scale(32), r.bottom};
+        c.icon({r.right + scale(8), r.top, r.right + scale(24), r.bottom}, int(UiIcon::Rename), all.contains(mouse_) ? kText : kDim, scale(16));
+        hits_.push_back({all, [this, r] { rename(r); }, tr(L"Rename mod")});
         y += scale(32);
+    }
+    void rename(draw::Rect at) {
+        stardraft::GameMod* mod = activeGameMod();
+        if (!mod) return;
+        std::string v, err;
+        ValuePopSpec spec;
+        spec.type = "Text", spec.title = tr(L"Mod name"), spec.initial = mod->name();
+        spec.problem = [](const std::string& t) {
+            const std::string why = stardraft::GameMod::nameProblem(modset::trimmed(t));
+            return why.empty() ? std::wstring() : trMessage(why);
+        };
+        if (!shellEditValue(*this, at, spec, v) || mod != activeGameMod()) return;
+        if (!mod->setName(modset::trimmed(v), err)) return shellErrorBox(trMessage(err), tr(L"Could not rename the mod"));
+        modNamesChanged();
+        updateTitle();
+        if (gRoot) gRoot->invalidate();
+    }
+    // The start of a mod (SCR-358): what to do with it now, its maps, what to edit, and what it changes.
+    int overview(draw::Canvas& c, int x0, int y, int w) {
+        const auto folder = gModPage.mod->folder();
+        int x = x0;
+        const auto action = [&](UiIcon icon, const std::wstring& text, std::function<void()> click, const std::wstring& tip, bool on = true, bool primary = false) {
+            const int bw = c.measure(text) + scale(48);
+            if (x > x0 && x + bw > x0 + w) x = x0, y += scale(40);
+            const draw::Rect r{x, y, x + bw, y + scale(32)};
+            kitpaint::drawButtonFace(c, r, L"", primary ? kitpaint::Tone::Primary : kitpaint::Tone::Normal, !on ? kitpaint::ButtonState::Disabled : r.contains(mouse_) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
+            const draw::Color ink = !on ? kFaint : primary ? kAccent : kText;
+            c.icon({r.left + scale(12), r.top, r.left + scale(28), r.bottom}, int(icon), ink, scale(16));
+            c.text({r.left + scale(36), r.top, r.right, r.bottom}, text, ink, draw::kMiddle);
+            if (on) hits_.push_back({r, std::move(click), tip});
+            x = r.right + scale(8);
+        };
+        const auto run = [](int id) { return [id] { command(id); }; };
+        for (const TopModButton& m : topBarModButtons()) action(m.icon, tr(m.text), run(m.cmd), tr(m.tip), commandEnabled(m.cmd), m.cmd == ID_GAMEMOD_START);
+        x += scale(12);
+        action(UiIcon::Open, tr(L"Open map\x2026"), [folder] { openMapsWithMod(pickModMaps(), folder); }, tr(L"Open maps with this mod"));
+        action(UiIcon::New, tr(L"New map"), run(ID_GAMEMOD_NEWMAP), tr(L"Make a map with this mod"));
+        x += scale(12);
+        action(UiIcon::Folder, tr(L"Open mod folder"), run(ID_GAMEMOD_FOLDER), L"");
+        action(UiIcon::OpenExternal, tr(L"Export mod\x2026"), run(ID_GAMEMOD_EXPORT), tr(L"Copy the mod's files to a folder"));
+        y += scale(48);
+        const auto section = [&](const wchar_t* name) {
+            const int top = y;
+            y = kitpaint::drawSectionHeader(c, x0, x0 + w, y, scale(26), tr(name)) + scale(4);
+            return top;
+        };
+        if (!gModPage.maps.empty()) {  // one row: the open ones first
+            const int top = section(L"Maps");
+            const std::wstring all = tr(L"All maps");
+            const draw::Rect link{x0 + w - c.measure(all), top, x0 + w, top + scale(24)};
+            c.text(link, all, link.contains(mouse_) ? kText : kAccent, draw::kMiddle);
+            hits_.push_back({link, [this] { page(ModSettingsPart::Maps); }, L""});
+            shellMapPictureCome([this] { invalidate(); });
+            std::vector<const stardraft::GameMod::Map*> maps;
+            for (const auto& m : gModPage.maps) maps.push_back(&m);
+            std::stable_partition(maps.begin(), maps.end(), [](const auto* m) { return findOpenMap(m->path) >= 0; });
+            const int gap = scale(12), across = std::clamp((w + gap) / (scale(230) + gap), 1, 4), each = (w - gap * (across - 1)) / across;
+            for (int k = 0; k < std::min(across, int(maps.size())); ++k) mapCard(c, {x0 + k * (each + gap), y, x0 + k * (each + gap) + each, y + scale(kitpaint::kMapTileH)}, *maps[size_t(k)], true);
+            y += scale(kitpaint::kMapTileH) + scale(16);
+        }
+        section(L"Edit");
+        y = areas(c, x0, y, w);
+        section(L"Changes");
+        return y;
     }
     draw::Rect maps_;  // the link Replace maps
     void replaceMaps() {  // (which campaign: a menu)
@@ -801,10 +879,13 @@ private:
     }
     // A map of the mod: a click opens it with the mod. Under the mouse: start the game with it, and off the list. An open one has
     // the accent's border.
-    void mapCard(draw::Canvas& c, draw::Rect r, const stardraft::GameMod::Map& m) {
+    void mapCard(draw::Canvas& c, draw::Rect r, const stardraft::GameMod::Map& m, bool tile = false) {
         const bool over = r.contains(mouse_), open = findOpenMap(m.path) >= 0;
         const std::wstring name = m.path.filename().wstring();
-        const draw::Rect pic = kitpaint::drawMapCard(c, r, m.there ? shellMapPicture(m.path) : nullptr, m.path.stem().wstring(), m.there ? shellMapDetails(m.path) : tr(L"Not found"), over, open, false, !m.there);
+        draw::Bitmap* const image = m.there ? shellMapPicture(m.path) : nullptr;
+        const std::wstring sub = m.there ? shellMapDetails(m.path) : tr(L"Not found");
+        const draw::Rect pic = tile ? kitpaint::drawMapTile(c, r, image, m.path.stem().wstring(), sub, over, open, int(!m.inFolder) + int(m.there), !m.there)
+                                    : kitpaint::drawMapCard(c, r, image, m.path.stem().wstring(), sub, over, open, false, !m.there);
         const auto icon = [&](int k, UiIcon g, bool danger, std::function<void()> click, const std::wstring& tip) {
             hits_.push_back({kitpaint::drawCardButton(c, pic, k, g, mouse_, danger), std::move(click), tip});
             hits_.back().hover = true;
