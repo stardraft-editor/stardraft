@@ -17,7 +17,7 @@ const wchar_t* const kKindCards[] = {
 };
 
 // Mod project's text in a build that has it (game-mods.md: mods of Remastered).
-const wchar_t* const kModCardText = L"Make mods for StarCraft: Remastered with your own graphics and game files.";
+const wchar_t* const kModCardText = L"Make your own campaign, units, graphics and menus for StarCraft: Remastered.";
 
 // The first card when the Cosmonarchy BW mod is installed (core/cmbw.inc). Its number comes after the kinds'.
 constexpr int kModCard = 3, kCosmonarchyCardNo = 4;

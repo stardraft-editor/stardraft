@@ -106,19 +106,16 @@ const ModRowsState::History* modRowsHistoryShown() {
     return m && m->map == gModRows->map ? &gModRows->history() : nullptr;
 }
 bool modRowsCanUndo(bool redo) {
-    if (modValuesShow()) return modValuesCanUndo(redo);
     if (modMissionSteps()) return gModMission.canUndo(redo);
     const auto* h = modRowsHistoryShown();
     return h && (redo ? h->at + 1 < h->steps.size() : h->at > 0);
 }
 std::wstring modRowsStepName(bool redo) {
-    if (modValuesShow()) return modValuesStepName(redo);
     if (modMissionSteps()) return gModMission.stepName(redo);
     const auto* h = modRowsHistoryShown();
     return modRowsCanUndo(redo) ? h->steps[redo ? h->at + 1 : h->at].name : std::wstring();
 }
 UndoHistory modRowsHistory() {
-    if (modValuesShow()) return modValuesHistory();
     if (modMissionSteps()) return gModMission.history();
     UndoHistory out;
     if (const auto* h = modRowsHistoryShown()) {
@@ -128,7 +125,6 @@ UndoHistory modRowsHistory() {
     return out;
 }
 bool modRowsUndo(bool redo, size_t steps) {
-    if (modValuesShow()) return modValuesUndo(redo, steps);
     if (!modRowsCanUndo(redo) || !steps) return false;
     if (modMissionSteps()) return gModMission.undo(redo, steps);
     ModRowsState& s = *gModRows;
@@ -178,7 +174,7 @@ bool modChoicesStart() {
     const stardraft::ModFolderFiles files(shellState().data, s.folder);
     std::string error;
     if (!modRowsFresh(s, files, error) || !modChoicesControls(files, error)) return shellErrorBox(trMessage(error), tr(L"Could not add the choices")), false;
-    return modRowsChange(s, tr(L"Add choices"), [](stardraft::MissionChoices& c, std::string& e) { return c.addStart("Difficulty:", {"Easy", "Normal", "Hard"}, 214, 6, e); });
+    return modRowsChange(s, tr(L"Add difficulty choices"), [](stardraft::MissionChoices& c, std::string& e) { return c.addStart("Difficulty:", {"Easy", "Normal", "Hard"}, 214, 6, e); });
 }
 
 // --- The rows ------------------------------------------------------------------------------------------------------------------------
@@ -302,7 +298,7 @@ public:
         for (size_t k = 0; k < all.size(); ++k)
             if (all[k].choice) card(c, int(k), right, y);
         if (drag_.dragging() && drop_.row < 0 && dropAt_.card == int(all.size())) blockrows::drawDropMark(c, 0, right, y);
-        const std::wstring more = any() ? tr(L"Add choice") : tr(L"Add choices");
+        const std::wstring more = any() ? tr(L"Add choice") : tr(L"Add difficulty choices");
         addRow(c, {0, y, right, y + blockrows::addH()}, more, [this](draw::Rect r) { addCard(r); });
         y += blockrows::addH() + scale(8);
         content_ = y + scroll_;

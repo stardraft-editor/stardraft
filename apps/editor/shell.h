@@ -222,6 +222,7 @@ struct ShellFilePick {
     bool save = false;                 // a save dialog: the name may be of a new file (its folder must be there)
 };
 std::filesystem::path shellPickFile(const ShellFilePick& pick);
+std::vector<std::filesystem::path> shellPickFiles(const ShellFilePick& pick);  // (an open dialog that can select more than one)
 // A line of text typed in a small dialog with OK and Cancel (`text` holds what the field shows first). False: Cancel.
 bool shellPromptText(const std::wstring& title, std::wstring& text, stardraft::draw::View* owner = nullptr);  // (owner: a view of the window it opens over, which has the focus again after it; null: the main window)
 // The number form (core/views_number_prompt.inc): each number a row with its name, field, unit and range. OK: the values

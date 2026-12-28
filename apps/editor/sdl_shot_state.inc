@@ -536,7 +536,7 @@ std::string sdlShotState() {
     case Workspace::Briefing: return activeGameMod() ? gSdlModCampaign.state() : map ? shotBriefingState() : "";
     case Workspace::AiScripts: return gSdlAiScripts.state();
     case Workspace::Screens: return gSdlModScreens.state();
-    case Workspace::Project: return activeGameMod() ? gSdlModPage.state() : map ? shotMapState() : "";
+    case Workspace::Project: return activeGameMod() ? gSdlModPage.state() + gSdlModHome.state() : map ? shotMapState() : "";
     default: return map ? shotMapState() : "";
     }
 }

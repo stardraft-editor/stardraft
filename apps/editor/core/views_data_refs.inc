@@ -149,6 +149,7 @@ bool DataRefsPage::vscroll(int code, int pos, int track, int page) {
 // entry is open (no table, and not the Strings or Buttons tab of a project). `icon` gives an entry's picture (the
 // program's: tab, entry).
 std::wstring modMissionName(int mission);  // (views_mod_lens.inc)
+std::vector<DataRefRow> modSettingRefs(int unit);  // (the effects and auras of the mod for the unit: views_mod_lens.inc)
 std::vector<DataRefRow> dataRefRows(bool& shown, const std::function<draw::Image(int, int)>& icon) {
     const DataModel& d = dataState();
     const DatTable* t = curTable();
@@ -156,7 +157,8 @@ std::vector<DataRefRow> dataRefRows(bool& shown, const std::function<draw::Image
     std::vector<DataRefRow> out;
     if (!shown) return out;
     const auto& list = dataRefs(t ? t->schema().name : dataTabName(d.datTab), d.entry);
-    out.reserve(list.size());
+    if (t && t->schema().name == "units" && activeGameMod()) out = modSettingRefs(d.entry);
+    out.reserve(out.size() + list.size());
     for (const auto& r : list) {
         DataRefRow row;
         row.dat = r.dat, row.entry = r.entry;

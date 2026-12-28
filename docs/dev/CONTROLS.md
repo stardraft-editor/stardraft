@@ -220,7 +220,7 @@ The parts that these pages share, and where each comes from (PATTERNS.md, "Lists
 
 | Page | List | Tabs | Content |
 |---|---|---|---|
-| Campaign (`views_mod_campaign.inc`) | Search box, a heading for each campaign (`drawListHeading`), missions (`drawListRow`), the list's icon buttons at the bottom | Page tabs: Intro, Map, Choices, Settings, Changes | Intro: a form beside the page's picture (`drawChoiceFace`). Choices: blocks. Settings: the Mod page's form, its own tabs as a segmented choice |
+| Campaign (`views_mod_campaign.inc`) | Search box, a heading for each campaign (`drawListHeading`), missions (`drawListRow`), the list's icon buttons at the bottom | The mission's name with a pencil, Play map; page tabs: Map, Intro, Choices, Settings, Changes | Intro: a form beside the page's picture (`drawChoiceFace`). Choices: blocks. Settings: the Mod page's form, its own tabs as a segmented choice |
 | Data (`views_data_workspace.inc`) | Search box, filter, entries | Page tabs with icons | The Data form, Table, blocks in IScript |
 | Files (`views_mod_files.inc`) | Search box, All or In mod, Back and Forward, the tree | None | The file's picture or text, and its buttons |
 | Screens (`views_mod_screens.inc`) | Search box, a heading for each group, screens | None | The screen, the control's form and the list of controls |

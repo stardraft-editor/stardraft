@@ -72,16 +72,82 @@ void openProjectDialogSdl() {
 // File > Mod (stardraft/game_mod.h): a mod's folder, new or there already, opens in a tab; Export writes a copy of it in
 // a new folder with the mod's name, in the folder that the user selects.
 void sdlDataLoad();  // (sdl_data.inc)
-void newGameModSdl() {
-    const std::wstring dir = shellPickFolder(shellTr(L"Select empty mod folder"));
-    if (dir.empty()) return;
-    stardraft::GameMod mod;
-    std::string err;
-    if (!stardraft::GameMod::create(dir, mod, err)) return shellErrorBox(trMessage(err), shellTr(L"Could not create the mod"));
+bool modSetPlugin(const std::string& id, bool on);  // (core/views_mod_page.inc)
+std::string modFileLower(std::string s);  // (core/views_mod_files.inc)
+struct GameModNewForm {
+    CampaignFormView view;
+    stardraft::kit::TextField *name, *location, *from;
+    GameModNewForm() {
+        name = &view.text(tr(L"Name"), tr(L"My mod"));
+        location = &view.text(tr(L"Location"), defaultProjectsFolder().make_preferred().wstring(), {}, tr(L"Select location"));
+        from = &view.text(tr(L"Start from"), L"", tr(L"Original game"), tr(L"Select mod folder"));
+        view.note(tr(L"The mod gets its own folder in the location. To start from a copy of another mod, select its folder."), 2);
+    }
+};
+// The files of another mod for a new one, and what StarDraft keeps with them: the saved values, and the maps that are in other folders.
+bool gameModCopyTo(const stardraft::GameMod& from, const fs::path& to, std::string& err) {
+    stardraft::GameMod::ExportReport r;
+    if (!from.exportTo(to, r, err)) return false;
+    std::error_code ec;
+    const fs::path own = from.folder() / ".stardraft";
+    for (fs::directory_iterator it(own, ec), end; !ec && it != end; it.increment(ec)) {
+        std::error_code e;
+        const std::wstring name = it->path().filename().wstring();
+        if (!it->is_regular_file(e) || name == L"maps.json" || name == L"program.txt") continue;
+        fs::create_directories(to / ".stardraft", e);
+        fs::copy_file(it->path(), to / ".stardraft" / name, e);
+        if (e) return err = "Could not copy " + narrow(name), false;
+    }
+    stardraft::GameMod made;
+    if (!made.open(to, err)) return false;
+    for (const auto& m : from.maps())
+        if (!m.inFolder && m.there && !made.addMap(m.path, err)) return false;
+    return true;
+}
+// The copy gets its name when it has all files, so an error leaves no half of a mod.
+bool gameModCopy(const stardraft::GameMod& from, const fs::path& to, std::string& err) {
+    std::error_code ec;
+    fs::create_directories(to.parent_path(), ec);
+    fs::path part;
+    for (int k = 1; part.empty() || fs::exists(part, ec); ++k) part = to.parent_path() / (to.filename().wstring() + L".part" + std::to_wstring(k));
+    bool ok = gameModCopyTo(from, part, err);
+    if (ok) {
+        fs::remove(to, ec);  // (an empty folder)
+        fs::rename(part, to, ec);
+        if (ec) ok = false, err = "Could not make the folder of the mod";
+    }
+    if (!ok) fs::remove_all(part, ec);  // (made here)
+    return ok;
+}
+void newGameModAt(const fs::path& dir, bool copied) {
     openGameMod(dir);
-    if (!activeGameMod() || !samePath(activeGameMod()->folder(), mod.folder())) return;
+    if (copied || !activeGameMod() || !samePath(activeGameMod()->folder(), dir)) return;
     sdlDataLoad();  // (the tab's tables)
     if (dataState().mod) modExtend({});  // (more entries than the game's, from the start)
+    for (const auto& p : stardraft::mod_plugins::known())
+        if (!modSetPlugin(p.id, true)) return;
+}
+void newGameModSdl() {
+    GameModNewForm form;
+    const auto fail = [](const std::string& err) { shellErrorBox(trMessage(err), shellTr(L"Could not create the mod")); };
+    const auto make = [&](const fs::path& dir, const std::wstring& from) {
+        stardraft::GameMod mod, other;
+        std::string err;
+        std::error_code ec;
+        if (fs::exists(dir, ec) && !fs::is_empty(dir, ec)) return fail("The location already has a folder with this name"), false;
+        if (from.empty() ? !stardraft::GameMod::create(dir, mod, err) : !other.open(from, err) || !gameModCopy(other, dir, err)) return fail(err), false;
+        return newGameModAt(dir, !from.empty()), true;
+    };
+    if (!gShotPicks.empty()) {  // (a snapshot has no form: its folder)
+        if (const std::wstring dir = shellPickFolder(shellTr(L"Select location")); !dir.empty()) make(dir, {});
+        return;
+    }
+    while (shellRunCampaignForm(form.view, tr(L"New mod"), tr(L"Create"), nullptr)) {
+        const std::wstring name = form.name->text(), location = form.location->text();
+        if (name.empty() || name.front() == L'.' || name.back() == L'.' || name.back() == L' ' || name.find_first_of(L"\\/:*?\"<>|") != std::wstring::npos || location.empty())
+            fail("The mod needs a location, and a name without \\ / : * ? \" < > | that does not start or end with a period");
+        else if (make(fs::path(location) / name, form.from->text())) return;
+    }
 }
 void exportGameMod(const fs::path& parent) {
     dataCommitEdit();
@@ -199,6 +265,44 @@ void modLoaderDownload(std::function<void()> then) {
         if (then) then();
     });
 }
+// The loader starts no .chk: a mission's map goes into a map file of its own, in a new one when the game still has the last one open.
+bool modPackMission(const fs::path& folder, const std::string& map, const std::string& language, fs::path& out, std::string& err) {
+    std::error_code ec;
+    const fs::path dir = fs::temp_directory_path(ec) / "StarDraft-play";
+    for (int k = 1; k < 10; ++k)
+        if (stardraft::campaignPackMap(gState.data, stardraft::ModFolderFiles(gState.data, folder), map, dir / std::to_string(k), out, err, language)) return true;
+    return false;
+}
+// The mission that a map of the mod belongs to, and the language whose map it is (empty: all).
+bool modMissionOfFile(const fs::path& folder, const fs::path& file, std::string& map, std::string& language) {
+    if (!stardraft::campaignMapPath(file)) return false;
+    std::error_code ec;
+    map = narrow(fs::relative(file, folder, ec).wstring());
+    std::replace(map.begin(), map.end(), '/', '\\');
+    if (ec || map.starts_with("..")) return false;
+    language.clear();
+    if (modFileLower(map).starts_with("locales\\") && map.size() > 20) {  // (locales\koKR\Assets\...)
+        const size_t assets = map.find('\\', 8), rest = assets == map.npos ? map.npos : map.find('\\', assets + 1);
+        if (rest == map.npos) return false;
+        language = map.substr(8, assets - 8), map = map.substr(rest + 1);
+    }
+    return true;
+}
+void modStart(const stardraft::GameMod& mod, const fs::path& map, const std::function<void()>& again);
+void modStartWithMap(const fs::path& map);
+void modPlayMap(const fs::path& folder, const std::string& map, const std::string& language) {
+    dataCommitEdit();
+    const stardraft::GameMod* mod = activeGameMod();
+    if (!mod || !samePath(mod->folder(), folder)) return;
+    const stardraft::ModFolderFiles files(gState.data, folder);
+    const fs::path file = files.file(stardraft::campaignPlace(files, map, language));
+    if (const int open = findOpenMap(file); open >= 0 && docEditor(open) && docEditor(open)->modified())  // (its tab has changes: Start mod there saves them first)
+        return modStartWithMap(file);
+    fs::path play;
+    std::string err;
+    if (!modPackMission(folder, map, language, play, err)) return shellErrorBox(trMessage(err), shellTr(L"Could not start the map"));
+    modStart(*mod, play, [folder, map, language] { modPlayMap(folder, map, language); });
+}
 void startGameMod() {
     dataCommitEdit();
     // (a map's tab: the game starts with the map, as it is on the disk)
@@ -210,12 +314,16 @@ void startGameMod() {
         if (gState.ed->path().empty() || gState.ed->modified()) command(ID_FILE_SAVE);
         if (gState.ed->path().empty() || gState.ed->modified()) return;
         map = gState.ed->path();
+        std::string name, language;
+        if (modMissionOfFile(with, map, name, language) && !modPackMission(with, name, language, map, err)) return shellErrorBox(trMessage(err), shellTr(L"Could not start the map"));
     }
-    const stardraft::GameMod* mod = ofMap ? &*ofMap : activeGameMod();
-    if (!mod) return;
+    if (const stardraft::GameMod* mod = ofMap ? &*ofMap : activeGameMod()) modStart(*mod, map, startGameMod);
+}
+void modStart(const stardraft::GameMod& started, const fs::path& map, const std::function<void()>& again) {
+    const stardraft::GameMod* mod = &started;
     if (std::string why; !mod->canStart(why)) return shellErrorBox(trMessage(why), shellTr(L"Could not start the mod"));
     const fs::path loader = stardraft::mod_loader::find();
-    if (loader.empty()) return modLoaderDownload(startGameMod);
+    if (loader.empty()) return modLoaderDownload(again);
     if (!modPluginsReady(shellTr(L"Start"))) return;
     setMessage(shellTr(L"Starting the mod\x2026"));
     std::thread([args = stardraft::mod_loader::startArgs(loader, mod->folder(), map), dir = loader.parent_path()] {

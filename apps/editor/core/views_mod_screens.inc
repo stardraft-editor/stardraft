@@ -1619,10 +1619,10 @@ private:
             hits_.push_back({r, std::move(click), tip});
             right = r.left - scale(8);
         };
-        for (const bool hd : {true, false}) {
+        for (const bool hd : {false, true}) {
             const std::wstring text = hd ? L"HD" : L"SD";
             const draw::Rect r{right - scale(40), a.top + pad, right, a.top + pad + scale(28)};
-            c.text(r, text, kitpaint::drawSegmentFace(c, r, !hd, hd, s.hd == hd, r.contains(mouse_)), draw::kMiddle | draw::kCenter);
+            c.text(r, text, kitpaint::drawSegmentFace(c, r, hd, !hd, s.hd == hd, r.contains(mouse_)), draw::kMiddle | draw::kCenter);
             hits_.push_back({r, [this, hd] {
                                  if (commit()) gModScreens.hd = hd, ++gModScreensTurn;
                              }, L""});

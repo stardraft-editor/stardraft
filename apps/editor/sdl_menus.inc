@@ -1561,8 +1561,15 @@ void sdlFileDialog(SDL_FileDialogType type, SDL_DialogFileCallback answered, voi
             filter = std::atoi(answer.c_str() + 6), answer = answer.substr(answer.find(':') + 1);
         auto give = [wrap, answer, filter] {
             const char* const none[] = {nullptr};
-            const char* const picked[] = {answer.c_str(), nullptr};
-            fileDialogAnswered(wrap, answer == "cancel" ? none : picked, filter);  // (SDL: an empty list is a cancel)
+            std::vector<std::string> each;  // (several files: a|b)
+            for (size_t from = 0; from <= answer.size();) {
+                const size_t end = std::min(answer.find('|', from), answer.size());
+                each.push_back(answer.substr(from, end - from)), from = end + 1;
+            }
+            std::vector<const char*> picked;
+            for (const std::string& one : each) picked.push_back(one.c_str());
+            picked.push_back(nullptr);
+            fileDialogAnswered(wrap, answer == "cancel" ? none : picked.data(), filter);  // (SDL: an empty list is a cancel)
         };
         if (later) gShotDeferred = give, gShotDeferredAt = gShotInputCount;
         else give();

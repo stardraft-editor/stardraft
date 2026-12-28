@@ -141,6 +141,17 @@ inline std::pair<std::wstring, std::wstring> changeName(const std::string& secti
     if (section == "rally" && key.starts_with("unit.")) return {tr(L"Rally point"), entryText("units", numberOf(key.substr(5)))};
     return {widen(section), widen(key)};
 }
+// What the effect or aura of a line does: "Life regeneration, Attack cooldown".
+inline std::wstring effectText(const std::string& ini, int line) {
+    std::wstring out;
+    const auto all = mp::sections(ini);
+    const mp::SettingSection* in = nullptr;
+    for (const auto& s : all)
+        if (s.line <= line) in = &s;
+    for (size_t k = 0; in && k < in->lines.size(); ++k)
+        if (const auto it = std::find_if(effects().begin(), effects().end(), [&](const Key& e) { return in->lines[k].key == e.key; }); it != effects().end()) out += std::wstring(out.empty() ? L"" : L", ") + tr(it->name);
+    return out;
+}
 inline std::wstring changeText(const std::string& section, const std::string& key, const std::string& v) {
     const auto names = [](const std::string& list, const char* dat) {
         std::wstring out;
@@ -189,7 +200,8 @@ public:
     void begin(draw::View& v, draw::Canvas& c, draw::Point mouse, std::vector<Hit>& hits) { v_ = &v, c_ = &c, mouse_ = mouse, hits_ = &hits; }
     explicit ModSettingsPart(ModSettingsDoc& d) : d_(d) {}
     static int controlLeft(int x0) { return x0 + scale(230); }
-    void forget() { open_.clear(), page_ = 0; }
+    void forget() { open_.clear(), page_ = Overview; }
+    void page(int tab) { page_ = tab; }
     void close() { open_.clear(); }
     // --- The file, and what a mission has from the mod ---
     // The text that the lines and the changes are of: the file, and for a mission after it the upgrades and the like that it has from the mod.
@@ -243,14 +255,16 @@ public:
         return out;
     }
 
-    // The page's tabs: Maps, Plugins and, with mtl on, its settings. A mission has only the settings.
-    enum Tab { Maps, Plugins, General, Effects, Auras, Tooltips, Sounds, Messages };
-    Tab tabs(int x, int right, int& y, bool settings) {
-        static const wchar_t* const names[] = {L"Maps", L"Plugins", L"Settings", L"Unit effects", L"Auras", L"Tooltips", L"Sounds", L"Messages"};
+    // The page's tabs. A mission has only the settings.
+    enum Tab { Maps, Plugins, General, Effects, Auras, Tooltips, Sounds, Messages, Overview, Values };
+    static bool isSettings(int tab) { return tab >= General && tab <= Messages; }
+    Tab tabs(int x, int right, int& y) {
+        static const wchar_t* const names[] = {L"Maps", L"Plugins", L"Game settings", L"Unit effects", L"Auras", L"Tooltips", L"Sounds", L"Messages", L"Overview", L"Saved values"};
         std::vector<int> all;
-        for (int k = d_.below() ? General : Maps; k <= (settings ? Messages : Plugins); ++k)
+        if (!d_.below()) all = {Overview, General, Effects, Auras, Values, Tooltips, Sounds, Messages, Maps, Plugins};
+        for (int k = General; d_.below() && k <= Messages; ++k)
             if (k != Tooltips || !d_.below() || mp::missionTakes(*d_.below(), "status_screen", "") || d_.ini.find("[status_screen") != std::string::npos) all.push_back(k);
-        if (std::find(all.begin(), all.end(), page_) == all.end()) page_ = d_.below() ? General : Plugins;
+        if (std::find(all.begin(), all.end(), page_) == all.end()) page_ = d_.below() ? General : Overview;
         if (!d_.below()) kitpaint::drawPageTabsLine(*c_, x, right, y + scale(28));
         for (const int k : all) {
             const std::wstring name = k == General && d_.below() ? tr(L"General") : tr(names[k]);
@@ -576,7 +590,7 @@ private:
     draw::Canvas* c_ = nullptr;
     draw::Point mouse_{-1, -1};
     std::vector<Hit>* hits_ = nullptr;
-    int page_ = 0;
+    int page_ = Overview;
     std::set<std::string> open_;
     int goLine_ = -1;    // the line that show() looks for
     bool wheel_ = false;  // a step of the wheel or of the arrows: steps one after the other are one undo step

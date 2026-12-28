@@ -5,6 +5,7 @@
 #include "core/views_mod_language.inc"
 #include "core/views_mod_campaign.inc"
 #include "core/views_mod_screens.inc"
+#include "core/views_mod_home.inc"
 
 ModFilesView gSdlModFiles;
 // The Files page with the file `name` (the open button of an image's file: sdl_data.inc).
@@ -16,6 +17,7 @@ void sdlModFilesShow(const std::string& name) {
     else shellPost([name] { gSdlModFiles.show(name); });  // (after the list, which was posted first)
 }
 ModCampaignView gSdlModCampaign;
+ModHome gSdlModHome(gSdlModPage);
 ModScreensView gSdlModScreens;
 void modScreensFont(Bytes file) { stardraft::kit_sdl::setGameFont({file.begin(), file.end()}); }
 void modScreensCommand(int id) { gSdlModScreens.command(id), gSdlModScreens.invalidate(); }
@@ -25,7 +27,7 @@ bool modFileSoundReads(const Bytes& b) {
     return decodeSdlSound(b, d);
 }
 void modFilesMenu(draw::View& from, draw::Point at, const MenuModel& items, std::function<void(int)> pick) { sdlPopupMenu(from, at, sdlModelItems(items, std::move(pick)), tr(L"File")); }
-void modFilesRepaint() { gSdlModFiles.invalidate(), gSdlModCampaign.invalidate(), gSdlModScreens.invalidate(); }
+void modFilesRepaint() { gSdlModPage.invalidate(), gSdlModFiles.invalidate(), gSdlModCampaign.invalidate(), gSdlModScreens.invalidate(); }
 bool modLanguageCommit() { return sdlDataCommitEdit() && gSdlModScreens.commit() && gSdlModCampaign.commit(); }
 bool modFilesCommit() { return gSdlModFiles.commit(); }
 void modFilesShow(const std::string& name) { sdlModFilesShow(name); }  // (the Mod page)
@@ -35,25 +37,28 @@ void modFilesForget(const stardraft::GameMod* mod) {
     if (mod) modRowsForget(mod->folder()), gModMission.forget(mod->folder());
     if (mod) modLanguageForget(mod->folder());
 }
-void modCampaignCommand(int id) { gSdlModCampaign.command(id), gSdlModCampaign.invalidate(); }
+void modCampaignCommand(int id) {
+    if (gWorkspace == Workspace::Project) return gSdlModHome.values.command(id), gSdlModPage.invalidate();
+    gSdlModCampaign.command(id), gSdlModCampaign.invalidate(); }
 void modFilesShowFile(const std::string& name) { sdlModFilesShow(name); }
 void modCampaignShow(int mission, int story) { gSdlModCampaign.open(mission, story); }
 void modScreenShow(const std::string& screen) { gSdlModScreens.show(screen); }
 bool sdlModCampaignCommit() { return gSdlModCampaign.commit(); }
 void dataRefsRepaint() { gSdlDataRefs.invalidate(); }
-// An entry of Data, or a file, from the Campaign page. Back there shows the mission again.
-void modMissionBack(const fs::path& folder) {
-    if (const stardraft::GameMod* mod = activeGameMod(); mod && samePath(mod->folder(), folder)) setWorkspace(Workspace::Briefing);
+// An entry of Data, or a file, from the Campaign page or the Mod page. Back there shows that page again.
+void modMissionBack(const fs::path& folder, Workspace page) {
+    if (const stardraft::GameMod* mod = activeGameMod(); mod && samePath(mod->folder(), folder)) setWorkspace(page);
 }
 void modMissionToData(const std::string& dat, int entry, const std::string& field) {
     if (!sdlModCampaignCommit()) return;
+    const Workspace page = gWorkspace;
     setWorkspace(Workspace::Data), sdlDataLoad();
     gDataReturn = {};
     if (dat == "wireframes") dataWiresShowKind(dataWireKindOf(field));
     dataGoTo(dat, entry);
     if (dat == "wireframes") gDataWires.openNew = dataWireSet(gDataWires.kind) ? -1 : entry;  // (when they are read: it can be a new one)
     if (!field.empty() && dat != "wireframes") gSdlDataForm.reveal(field);
-    gDataReturn = {gDataVisit, [folder = gModCampaign.folder] { modMissionBack(folder); }};
+    gDataReturn = {gDataVisit, [folder = gModCampaign.folder, page] { modMissionBack(folder, page); }};
 }
 void modSettingsGo(int line);
 void modMissionToSettings(int line) {
@@ -67,9 +72,10 @@ void modMissionToScreen(const std::string& file) {
 }
 void modMissionToFile(const std::string& name) {
     if (!sdlModCampaignCommit()) return;
+    const Workspace page = gWorkspace;
     sdlModFilesShow(name);
     // (after the page selected the file)
-    shellPost([folder = gModCampaign.folder] { gSdlModFiles.returnTo([folder] { modMissionBack(folder); }); });
+    shellPost([folder = gModCampaign.folder, page] { gSdlModFiles.returnTo([folder, page] { modMissionBack(folder, page); }); });
 }
 void modSoundPlay(const std::string& key, const Bytes& b) {
     ++gSoundAsks, gSoundAsked = key;

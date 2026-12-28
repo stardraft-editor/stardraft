@@ -292,8 +292,8 @@ SHL-64: The start page shows in the Map workspace while no map is open. File > N
 until a card, Esc, another tab, or an open that replaces it.
 
 SHL-65: The start page has these cards: Classic map, EUD project, Campaign project and Mod project. Campaign project
-asks for a new campaign (projects.md PRJ-90); in a public build (SHL-150) it is gray with the mark "Coming later". Mod project asks for the folder of a new mod
-(File > Mod > New mod, game-mods.md); in a public build it is gray with the same mark. When the Cosmonarchy BW mod is
+asks for a new campaign (projects.md PRJ-90); in a public build (SHL-150) it is gray with the mark "Coming later". Mod project asks for the name and location of a new mod
+(File > Mod > New mod, game-mods.md SCR-363); in a public build it is gray with the same mark. When the Cosmonarchy BW mod is
 installed, the Cosmonarchy map card is first; in a public build it takes the place of Mod project.
 
 SHL-66: Without the game's files, the cards that make maps are gray, and their tooltip says to select the StarCraft

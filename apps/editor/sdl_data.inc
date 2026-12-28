@@ -631,6 +631,7 @@ public:
     }
     void goTo(const std::string& dat, int entry) override {
         if (dat.starts_with("mission:")) return sdlDataCommitEdit(), setWorkspace(Workspace::Briefing), modCampaignShow(entry, -1);
+        if (dat == "setting:") return sdlDataCommitEdit(), modSettingsGo(entry);
         sdlDataGoTo(dat, entry);
     }
     bool travel(int button) override { return sdlDataTravel(button == 1), true; }

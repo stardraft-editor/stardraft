@@ -1549,6 +1549,9 @@ int main(int argc, char** argv) {
             else if (dialogArg == "campaignnew") {  // File > Campaign > New campaign's form
                 static CampaignNewForm form;
                 shown = &form.view, width = form.view.size().x, height = form.view.size().y;
+            } else if (dialogArg == "modnew") {  // File > Mod > New mod's form
+                static GameModNewForm form;
+                shown = &form.view, width = form.view.size().x, height = form.view.size().y;
             } else if (dialogArg.rfind("campaigndecision:", 0) == 0) {  // campaigndecision:<folder>: Edit decision's form of the campaign's first decision
                 std::string cerr;
                 if (gCampaign.load(fs::path(widen(dialogArg.substr(17))), cerr) && !gCampaign.decisions.empty()) {

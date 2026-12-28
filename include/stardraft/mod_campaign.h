@@ -53,7 +53,7 @@ struct CampaignMission {
     bool hidden = false;             // the menu does not show it until the player gets there
     int race = -1;                   // the briefing room's: 0 Zerg, 1 Terran, 2 Protoss (-1: a cinematic, or no list)
     int id = 0;                      // its number in the game, an entry of arr\mapdata.dat (0: none)
-    int menuText = 0;                // in the mod's own list, or when it left it: the number of its name in the game's menu (campaignMenuText; 0: none)
+    int menuText = 0;                // in the list of the mod or the game, or when it left it: the number of its name in the game's menu (campaignMenuText; 0: none)
     bool modFiles = false;           // the mod has something of it: a file in the folder of its map, or a story text, in any language
     bool gameMap = false;            // the game has a map at this place
     int cinematic = 0;               // a cinematic's number
@@ -89,6 +89,7 @@ bool campaignListInsert(const ModFolderFiles& files, const CampaignListEntry& e,
 constexpr int kCampaignMenuTexts = 87;
 std::string campaignMenuText(const GameData& game, const ModFolderFiles& files, int number);
 bool campaignSetMenuText(const ModFolderFiles& files, int number, const std::string& text, std::string& error);
+int campaignFreeMenuTexts(const std::vector<CampaignMission>& missions);  // how many the list has not
 int campaignFreeMenuText(const std::vector<CampaignMission>& missions);  // a number that the list has not (0: none)
 
 // The videos that a cinematic of the list can play: the ones of the game's own lists, whose numbers and names are known from them.
@@ -106,7 +107,7 @@ bool campaignSetFilm(const GameData& game, const ModFolderFiles& files, const st
 // A new mission in a mod with a list of its own. It takes the number of one that is not in the list and that the mod has nothing of (`missions` is
 // the list as it was read), else a new number: one more entry in arr\mapdata.dat, which must be in the extended format then. It gets an empty map, a
 // story text with `name` and a name in the menu. Nothing of the mod is overwritten. All files or none: a change that fails leaves the mod as it was.
-bool campaignRoom(const std::vector<CampaignMission>& missions);  // false: a new mission needs a new number
+bool campaignRoom(const std::vector<CampaignMission>& missions, int count = 1);  // false: `count` new missions need a new number
 // A mission that is not in the list goes back into it, with its own map and texts. In a StarCraft campaign its map is converted (campaignConvertMap).
 bool campaignListAgain(const ModFolderFiles& files, const std::vector<CampaignMission>& missions, const CampaignMission& m, int campaign, const CampaignListLine& after,
                        CampaignListLine& added, std::string& error);
@@ -126,6 +127,11 @@ bool campaignReadGame(const GameData& game, const std::string& name, Bytes& out,
 // `left`: the sounds that cannot be a file beside the map (campaignSoundFits). `campaign`: whose mission it is; a StarCraft campaign (0 to 2) gets the
 // map converted, when it has nothing of Brood War.
 bool campaignReplaceMap(const ModFolderFiles& files, const std::string& map, const std::filesystem::path& from, int& sounds, int& left, std::string& error, const std::string& language = kEnglishFirst, int campaign = -1);
+// Another name for a mission: the first line of its text's last page, in the file for HD and in the one for SD, and its name in the game's menu.
+bool campaignRename(const GameData& game, const ModFolderFiles& files, const CampaignMission& m, const std::string& name, std::string& error, const std::string& language = kEnglishFirst);
+// The mission's map with its sounds as one map file in `folder`, which the loader can start (it takes no .chk). `out`: the file.
+bool campaignPackMap(const GameData& game, const ModFolderFiles& files, const std::string& map, const std::filesystem::path& folder, std::filesystem::path& out, std::string& error,
+                     const std::string& language = kEnglishFirst);
 // The mission's map as a StarCraft campaign can start it (missionMapConvert), in the mod.
 bool campaignConvertMap(const ModFolderFiles& files, const std::string& map, std::string& error, const std::string& language = kEnglishFirst);
 constexpr bool campaignIsBroodWar(int campaign) { return campaign > 2; }  // (campaignTitle)

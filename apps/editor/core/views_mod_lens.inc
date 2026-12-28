@@ -5,6 +5,11 @@
 #include "stardraft/mod_changes.h"
 
 std::wstring modScreenTitle(const std::string& file);  // (views_mod_screens.inc)
+// A file that a plugin needs to start: it is there from the start, and is no change of the user's.
+inline bool modPluginFileName(const std::string& file) {
+    const std::string f = modFileLower(file);
+    return (f.starts_with("samase\\") && (f.ends_with(".dll") || f == "samase\\plugins" || f == "samase\\plugins-licence.txt")) || (f == "scripts\\iscript.txt" && activeGameMod() && mp::has(*activeGameMod(), "aice"));
+}
 
 struct ModLens {  // (as a worker made it: it does not change)
     struct Of {   // a map
@@ -165,7 +170,8 @@ public:
         add(bar_, {0, 0, 0, 0});
     }
     bool focusable() const override { return true; }
-    // The rows of a mission, or (`mission` below 0) of a campaign.
+    // The rows of a mission, or (`mission` below 0) of a campaign, or of the whole mod (`campaign` kAll).
+    static constexpr int kAll = -1;
     void bind(int mission, int campaign) {
         sdlDataLoad();  // (the names and the values of the mod)
         filesListed_ = modFilesList();  // (which layout a screen uses)
@@ -366,6 +372,8 @@ private:
             if (std::exchange(first, false)) group(tr(L"Mod settings"), UiIcon::Settings, false);
             Row r;
             std::tie(r.name, r.field) = modset::changeName(ch.section, ch.key);
+            if (effect || aura)
+                if (const std::wstring does = modset::effectText(gModPage.ini, ch.line); !does.empty()) r.field = does;
             r.now = effect ? modset::changeText("", "unit_deaths", units) : modset::changeText(ch.section, ch.key, ch.now.value_or(""));
             r.go = [line = ch.line] { modMissionToSettings(line); };
             rows_.push_back(std::move(r));
@@ -426,7 +434,7 @@ private:
             if (m.kind == stardraft::CampaignMission::Kind::Cinematic) continue;
             const ModLens::Of* of = m.map.empty() ? nullptr : lens.of(m.map);
             if (of && m.campaign < 6) usedAny.insert(of->changes.begin(), of->changes.end());
-            if (m.campaign != campaign) continue;
+            if (campaign != kAll && m.campaign != campaign) continue;
             if (of) used.insert(of->changes.begin(), of->changes.end());
             if (!m.modFiles) continue;
             if (std::exchange(first, false)) group(tr(L"Missions"), UiIcon::Briefing, false);
@@ -439,14 +447,14 @@ private:
         }
         for (int i = 0; i < int(all.size()); ++i)  // (the pointer, the resource icons and the player colors: in each mission)
             if (all[size_t(i)].at.first == "interface" || all[size_t(i)].at.first == "colors") used.insert(i), usedAny.insert(i);
-        const bool settingsShown = modSettings(nullptr);
+        modSettings(nullptr);
         entries(all, {used.begin(), used.end()});
         std::vector<int> rest, files;
         std::map<std::string, std::string> screens;  // a layout, and a file of it
         for (int i = 0; i < int(all.size()); ++i) {
             const Change& ch = all[size_t(i)];
-            if (lens.owned.count(i)) continue;
-            if (settingsShown && modFileLower(ch.file) == "samase\\mtl.ini") continue;
+            if (lens.owned.count(i) || (ch.kind == K::File && modPluginFileName(ch.file))) continue;
+            if (modFileLower(ch.file) == "samase\\mtl.ini") continue;
             if (ch.kind == K::File && filesListed_ && modFileEditor(ch.file) == ModFileEdit::Screen) screens.try_emplace(plain(ch.file), ch.file);
             else if (ch.kind == K::File) files.push_back(i);
             else if (!usedAny.count(i)) rest.push_back(i);
@@ -461,8 +469,28 @@ private:
         if (!files.empty()) group(tr(L"Other files"), UiIcon::Folder, false);
         for (const int i : files) {
             Row r;
-            r.name = widen(all[size_t(i)].file), r.go = [file = all[size_t(i)].file] { modMissionToFile(file); };
+            const std::string low = modFileLower(all[size_t(i)].file);
+            const wchar_t* const what = low == "rez\\gluhist.json" ? L"Mission names in the menu" : low == "samase\\mtl_campaign.ini" ? L"Mission list" : nullptr;
+            r.name = what ? tr(what) : widen(all[size_t(i)].file), r.field = what ? widen(all[size_t(i)].file) : L"", r.go = [file = all[size_t(i)].file] { modMissionToFile(file); };
             rows_.push_back(std::move(r));
         }
     }
 };
+
+// The effects and auras of the mod's settings that a unit has: a click goes to them on the Mod page (SCR-364).
+std::vector<DataRefRow> modSettingRefs(int unit) {
+    modPageRefresh();
+    std::vector<DataRefRow> out;
+    for (const mp::MissionChange& ch : mp::missionChanges("", gModPage.ini)) {
+        const bool effect = ch.key.empty() && ch.section.starts_with("upgrade"), aura = ch.section == "aura";
+        if (!effect && !aura) continue;
+        const auto units = modset::parts(effect ? mp::value(gModPage.ini, ch.section, "units").value_or("") : ch.now.value_or(""));
+        if (std::none_of(units.begin(), units.end(), [&](const std::string& id) { return modset::numberOf(id) == unit || modset::numberOf(id) == 229; })) continue;  // (229: Any unit)
+        DataRefRow row;
+        const auto [name, field] = modset::changeName(ch.section, ch.key);
+        row.dat = "setting:", row.entry = ch.line, row.group = tr(L"Mod settings"), row.groupIcon = UiIcon::Settings, row.name = row.feedback = modset::effectText(gModPage.ini, ch.line);
+        if (row.name.empty()) row.name = row.feedback = effect ? field : name;
+        out.push_back(std::move(row));
+    }
+    return out;
+}

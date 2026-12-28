@@ -674,19 +674,23 @@ namespace {
 struct SdlPickState {
     std::atomic<bool> done{false};
     std::string picked;  // UTF-8; empty: none was picked
+    std::vector<std::string> all;  // (a dialog that can select more than one)
 };
 void sdlPickAnswered(void* data, const char* const* list, int) {
     auto* st = static_cast<SdlPickState*>(data);
     st->picked = list && list[0] ? list[0] : "";
+    for (; list && *list; ++list) st->all.push_back(*list);
     st->done = true;
     kit_sdl::SdlHost::wake();  // (the waiting loop sees the answer at once)
 }
 // Waits for the dialog that `show` opens with the state; the picked path, or empty.
-std::filesystem::path sdlPickWait(const std::function<void(SdlPickState*)>& show) {
+std::filesystem::path sdlPickWait(const std::function<void(SdlPickState*)>& show, std::vector<std::filesystem::path>* all = nullptr) {
     auto* st = new SdlPickState;
     show(st);
     if (!gHost || !gHost->waitUntil([st] { return st->done.load(); })) return {};  // (quit: the state stays for the late answer)
     const std::filesystem::path p = st->picked.empty() ? std::filesystem::path() : std::filesystem::path(widen(st->picked));
+    for (const std::string& one : st->all)
+        if (all) all->push_back(std::filesystem::path(widen(one)));
     delete st;
     return p;
 }
@@ -708,6 +712,16 @@ std::string sdlPatterns(const std::wstring& patterns) {
     return out;
 }
 }  // namespace
+std::vector<std::filesystem::path> shellPickFiles(const ShellFilePick& pick) {
+    std::vector<std::string> names, patterns;
+    for (const auto& [name, pat] : pick.filters) names.push_back(narrow(name)), patterns.push_back(sdlPatterns(pat));
+    std::vector<SDL_DialogFileFilter> filters;
+    for (size_t i = 0; i < names.size(); ++i) filters.push_back({names[i].c_str(), patterns[i].c_str()});
+    const std::string where = sdlDialogLocation(pick.initialDir), title = narrow(shellTr(pick.title.c_str()));
+    std::vector<std::filesystem::path> out;
+    sdlPickWait([&](SdlPickState* st) { sdlFileDialog(SDL_FILEDIALOG_OPENFILE, sdlPickAnswered, st, filters.data(), int(filters.size()), where, title, true); }, &out);
+    return out;
+}
 std::filesystem::path shellPickFile(const ShellFilePick& pick) {
     std::vector<std::string> names, patterns;
     for (const auto& [name, pat] : pick.filters) names.push_back(narrow(name)), patterns.push_back(sdlPatterns(pat));

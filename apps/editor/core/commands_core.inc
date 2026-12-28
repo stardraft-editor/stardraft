@@ -41,10 +41,12 @@ bool editInWorkspace(int id) {
     case Workspace::ClassicTriggers: return id == ID_QUICKPICK;  // (Q: Quick add, core/views_trigger_quick.inc)
     case Workspace::Help: return id == ID_QUICKPICK;  // (Q: the help's sections, sdl_help.inc)
     case Workspace::Triggers: return id == ID_EDIT_COPY || id == ID_EDIT_CUT || id == ID_EDIT_PASTE || id == ID_EDIT_DUPLICATE || id == ID_QUICKPICK;
+    case Workspace::Project: return modValuesTakes(id);  // (the saved values on the Mod page)
     case Workspace::AiScripts:
     case Workspace::Screens: return id == ID_EDIT_COPY || id == ID_EDIT_CUT || id == ID_EDIT_PASTE || id == ID_EDIT_DUPLICATE || id == ID_EDIT_DELETE;
     case Workspace::Briefing:
-        if (activeGameMod() && !modRowsShow()) return modValuesTakes(id) || modStoryTakes(id);  // (a mod's Campaign page: a page of a story, or a mission's rows)
+        if (activeGameMod() && id == ID_EDIT_RENAME) return true;  // (the mission's name)
+        if (activeGameMod() && !modRowsShow()) return modStoryTakes(id);  // (a mod's Campaign page: a page of a story, or a mission's rows)
         return id == ID_EDIT_COPY || id == ID_EDIT_CUT || id == ID_EDIT_PASTE || id == ID_EDIT_DUPLICATE || id == ID_EDIT_DELETE ||
                id == ID_EDIT_SELECTALL;
     default: return false;
@@ -82,7 +84,7 @@ bool commandPortable(AppState& app, int id) {
     if (gWorkspace == Workspace::AiScripts && (id == ID_EDIT_COPY || id == ID_EDIT_CUT || id == ID_EDIT_PASTE || id == ID_EDIT_DUPLICATE || id == ID_EDIT_DELETE))
         return aiScriptsCommand(id), true;
     if (gWorkspace == Workspace::Screens && workspaceEditCommand(id)) return modScreensCommand(id), true;  // (editInWorkspace: copy, cut, paste, duplicate, delete)
-    if (gWorkspace == Workspace::Briefing && activeGameMod() && workspaceEditCommand(id)) return modCampaignCommand(id), true;
+    if ((gWorkspace == Workspace::Briefing || gWorkspace == Workspace::Project) && activeGameMod() && workspaceEditCommand(id)) return modCampaignCommand(id), true;
     if (gWorkspace == Workspace::Briefing && (id == ID_EDIT_COPY || id == ID_EDIT_CUT || id == ID_EDIT_PASTE || id == ID_EDIT_DUPLICATE || id == ID_EDIT_DELETE ||
                                               id == ID_EDIT_SELECTALL))
         return briefCommand(id), true;  // (nothing for the map, also when the page has nothing to do)

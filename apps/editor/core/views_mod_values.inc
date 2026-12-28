@@ -1,4 +1,4 @@
-// The saved values of a mod's campaign on the Campaign page (docs/spec/game-mods.md SCR-320; the model: stardraft/campaign_values.h): the list
+// The saved values of a mod's campaigns on the Mod page (docs/spec/game-mods.md SCR-320; the model: stardraft/campaign_values.h): the list
 // that the page of a whole campaign shows, and what each change does: the values' file, the mod's AI script, and the start of that script in a
 // mission's map when a choice of the mission sets a value. The rows in the triggers are core/saved_values.inc.
 
@@ -67,6 +67,7 @@ bool modValuesWrite(const std::string& text, std::string& error) {
     std::string now;
     stardraft::mod_plugins::readText(file, now);
     if (now != s.file) return s.bind(s.folder, true), error = "Another program changed the file. Try again when the page shows it.", false;
+    if (!text.empty() && !modNeedsPlugin("aise")) return error = "Saved values need the aise plugin", false;
     if (!put(text, error)) return false;
     if (!aiValuesSave(*mod, error)) {
         std::string e;
@@ -95,7 +96,7 @@ bool modValuesChange(const std::wstring& what, const std::function<bool(stardraf
 }
 
 // --- Undo (views_mod_rows.inc asks) ---
-bool modValuesShow() { return gModValues.shows && gWorkspace == Workspace::Briefing && activeGameMod() && samePath(activeGameMod()->folder(), gModValues.folder); }
+bool modValuesShow() { return gModValues.shows && gWorkspace == Workspace::Project && activeGameMod() && samePath(activeGameMod()->folder(), gModValues.folder); }
 bool modValuesTakes(int id) { return id == ID_EDIT_DELETE && modValuesShow() && gModValues.selected >= 0; }
 bool modValuesCanUndo(bool redo) {
     const auto& h = gModValues.history();
@@ -309,7 +310,7 @@ public:
     }
     bool focusable() const override { return true; }
     static int rowH() { return scale(30); }
-    static int headH() { return scale(34); }
+    static int headH() { return 0; }
     int wanted() const { return headH() + rowH() * int(modSavedValues().values.size()) + scale(6) + scale(28) + scale(12); }
 
     void paint(draw::Canvas& c) override {
@@ -318,8 +319,6 @@ public:
         const stardraft::SavedValues& v = modSavedValues();
         const int n = int(v.values.size()), right = width() - scale(stardraft::kit::kScrollBarW) - scale(4);
         sel_ = std::min(sel_, n - 1);
-        c.text({0, 0, right, scale(30)}, tr(L"Saved values"), kText, draw::kMiddle | draw::kEllipsis);
-        c.fill({0, scale(30) - 1, right, scale(30)}, kBorder);
         if (!gModValues.problem.empty()) return bar_.setVisible(false), c.text({0, headH(), right, headH() + rowH()}, tr(L"Could not read values.json. ") + trMessage(gModValues.problem), kBad, draw::kMiddle | draw::kEllipsis);
         if (n && !gModCampaign.aise) {
             const std::wstring text = tr(L"Turn on aise");

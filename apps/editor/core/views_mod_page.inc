@@ -15,6 +15,12 @@ void modPutDatInMap();     // (sdl_project.inc: asks for a map and puts the mod'
 void aiModPluginsChanged();  // (the AI scripts read the mod's plugins again)
 std::vector<std::string> aiModProblems();  // (sdl_ai_scripts.inc)
 const stardraft::SavedValues& modSavedValues();  // (views_mod_values.inc: the mod's saved campaign values)
+bool modValuesShow();  // (the page has the saved values: Undo is of them)
+bool modValuesCanUndo(bool redo);
+bool modValuesUndo(bool redo, size_t steps);
+std::wstring modValuesStepName(bool redo);
+UndoHistory modValuesHistory();
+bool modSetPlugin(const std::string& id, bool on);
 void modValuesSettingsAgain(const std::string& before, const std::string& now, const std::string& map);  // (the maps start the values' script when the settings ask for one)
 
 // The text of a settings file of mtl that a page shows, with its steps for Undo: the mod's, or the one of a mission.
@@ -109,9 +115,12 @@ inline void modPageRefresh(bool again = false) {
 inline void modPageForget(const stardraft::GameMod* mod) {
     if (mod && gModPage.mod == mod) gModPage = {};
 }
+// The plugin is on, and else it is turned on: a change asks for it. False: a box said why it cannot be.
+bool modNeedsPlugin(const char* id);
 inline bool modPageWrite(const std::string& ini) {
     std::string err;
     const std::string before = gModPage.ini;
+    if (!modNeedsPlugin("mtl")) return false;
     if (!mp::writeText(mp::settingsFile(*gModPage.mod), ini, err)) return shellErrorBox(trMessage(err), shellTr(L"Could not save the settings")), false;
     std::error_code ec;
     gModPage.ini = ini, gModPage.problems = mp::checkSettings(ini);
@@ -123,10 +132,10 @@ inline void ModPageState::look() { modPageRefresh(); }
 inline bool ModPageState::write(const std::string& text) { return mod && modPageWrite(text); }
 inline void modPageEdit(const std::wstring& name, const std::string& ini) { gModPage.edit(name, ini); }
 bool modPageShows() { return gWorkspace == Workspace::Project && activeGameMod(); }
-bool modPageCanUndo(bool redo) { return gModPage.canUndo(redo); }
-std::wstring modPageStepName(bool redo) { return gModPage.stepName(redo); }
-bool modPageUndo(bool redo, size_t count) { return gModPage.undo(redo, count); }
-UndoHistory modPageHistory() { return gModPage.history(); }
+bool modPageCanUndo(bool redo) { return modValuesShow() ? modValuesCanUndo(redo) : gModPage.canUndo(redo); }
+std::wstring modPageStepName(bool redo) { return modValuesShow() ? modValuesStepName(redo) : gModPage.stepName(redo); }
+bool modPageUndo(bool redo, size_t count) { return modValuesShow() ? modValuesUndo(redo, count) : gModPage.undo(redo, count); }
+UndoHistory modPageHistory() { return modValuesShow() ? modValuesHistory() : gModPage.history(); }
 
 // The settings of one mission (samase\mtl_map.ini in the folder of its map), which the Campaign page shows on top of the mod's. Each file has its own steps.
 void modCampaignChanged(const std::string& name);  // (views_mod_campaign.inc)
@@ -179,6 +188,7 @@ struct ModMissionDoc final : ModSettingsDoc {
         const bool same = err.empty() && files.has(name) == there && get(files, now, err) && now == ini;
         if (!same && err.empty()) err = "Another program changed the file. Try again.";
         const std::string before = ini;
+        if (same && !text.empty() && !modNeedsPlugin("mtl")) return false;
         const bool ok = same && (text.empty() ? !there || files.reset(name, err) : files.write(name, {text.begin(), text.end()}, err));
         if (ok) ini = text, there = !text.empty(), problems = mp::checkSettings(ini);
         modCampaignChanged(name);
@@ -340,6 +350,11 @@ public:
     explicit ModPageView(ModSettingsDoc& d = gModPage) : d_(d), part_(d) {}
     // Goes to the setting of a line of the file (from 0).
     void show(int line) { goTo_ = line, invalidate(); }  // (at the next paint: the file can be another one until then)
+    void page(int tab) { part_.page(tab), scroll_ = 0, invalidate(); }
+    // The mod's own page: the views of the tabs Overview and Saved values, which come after this file (views_mod_home.inc).
+    std::function<void(int tab, draw::Rect room)> body;
+    std::function<unsigned()> changed;  // the areas of the Overview that the mod changes, a bit each
+    void hold(draw::View& v) { add(v, {0, 0, 0, 0}), v.setVisible(false); }
     bool focusable() const override { return true; }
 
     void paint(draw::Canvas& c) override {
@@ -358,15 +373,22 @@ public:
         int y = (mission ? 0 : scale(16)) - scroll_;
         if (!mission) {
             heading(c, x0, y, w, widen(mod->name()));
-            c.text({x0, y, x0 + w, y + scale(22)}, mod->folder().wstring(), kDim, draw::kLeft | draw::kMiddle | draw::kEllipsis);
+            const std::wstring path = mod->folder().wstring();
+            const draw::Rect at{x0, y, std::min(x0 + w, x0 + c.measure(path)), y + scale(22)};
+            c.text(at, path, at.contains(mouse_) ? kText : kDim, draw::kLeft | draw::kMiddle | draw::kEllipsis);
+            hits_.push_back({at, [] { command(ID_GAMEMOD_FOLDER); }, tr(L"Open mod folder")});
             y += scale(36);
-        } else if (!gModPage.on.count("mtl")) {
-            return void(button(c, x0, y, tr(L"Turn on mtl"), [] { modSetPlugin("mtl", true), modCampaignChanged(gModMission.name); }, tr(L"The game reads these settings only with this plugin")));
         } else if (!d_.broken.empty()) {
             return c.text({x0, y, width(), y + scale(28)}, tr(L"Could not read the settings. ") + widen(d_.broken), kTrigRed, draw::kLeft | draw::kMiddle | draw::kEllipsis);
         }
-        const ModSettingsPart::Tab tab = part_.tabs(x0, x0 + w, y, gModPage.on.count("mtl") > 0);
+        const ModSettingsPart::Tab tab = part_.tabs(x0, mission ? x0 + w : width() - x0, y);
         if (std::exchange(part_.turned, false)) scroll_ = 0;
+        if (tab == ModSettingsPart::Overview) y = areas(c, x0, y, std::min(width() - 2 * x0, scale(1200)));
+        if (body) body(tab, {x0, y, std::min(width() - scale(4), x0 + scale(1200)), std::max(y, height())});
+        if (tab == ModSettingsPart::Overview || tab == ModSettingsPart::Values) return void(contentH_ = scroll_ = 0);
+        // (settings that are there, of a plugin that somebody turned off: a change turns it on)
+        if (ModSettingsPart::isSettings(tab) && !gModPage.on.count("mtl") && !mp::sections(d_.ini).empty())
+            button(c, x0, y, tr(L"Turn on mtl"), [] { modSetPlugin("mtl", true), modCampaignChanged(gModMission.name); }, tr(L"The game reads these settings only with this plugin")), y += scale(38);
         if (tab == ModSettingsPart::Maps) {
             for (const stardraft::GameMod::Map& m : gModPage.maps) {
                 const draw::Rect r{x0, y, x0 + w, y + scale(30)};
@@ -399,7 +421,7 @@ public:
                 y += scale(30);
             }
         }
-        if (tab >= ModSettingsPart::General) {
+        if (ModSettingsPart::isSettings(tab)) {
             for (const mp::Problem& p : d_.problems) {
                 const draw::Rect line{x0, y, x0 + w, y + scale(24)};
                 if (line.contains(mouse_)) c.fill(line, kRowHot);
@@ -703,6 +725,34 @@ private:
         c.text({x, y, x + w, y + scale(30)}, text, kText, draw::kLeft | draw::kMiddle | draw::kEllipsis);
         c.setFont(of);
         y += scale(32);
+    }
+    // The parts of a mod, each with what it has: a click goes there. A dot: the mod changes something of it.
+    int areas(draw::Canvas& c, int x0, int y, int w) {
+        struct Area {
+            UiIcon icon;
+            const wchar_t *name, *about;
+            std::function<void()> go;
+        };
+        const auto to = [](Workspace ws) { return [ws] { setWorkspace(ws); }; };
+        const Area all[] = {{UiIcon::Briefing, L"Campaign", L"Missions, maps, briefings, choices", to(Workspace::Briefing)},
+                            {UiIcon::Data, L"Data", L"Units, weapons, upgrades, graphics, texts", to(Workspace::Data)},
+                            {UiIcon::DatUpgrades, L"Unit effects", L"Upgrade levels, auras, game settings", [this] { page(ModSettingsPart::Effects); }},
+                            {UiIcon::ControlKit, L"Screens", L"Menus, briefing rooms, game panels", to(Workspace::Screens)},
+                            {UiIcon::Folder, L"Files", L"Pictures, sounds, videos, music", to(Workspace::Files)},
+                            {UiIcon::Flow, L"AI Scripts", L"Computer players", to(Workspace::AiScripts)}};
+        const unsigned dots = changed ? changed() : 0;
+        const int across = w >= scale(720) ? 3 : w >= scale(480) ? 2 : 1, gap = scale(12), h = scale(60), each = (w - gap * (across - 1)) / across, n = int(std::size(all));
+        for (int k = 0; k < n; ++k) {
+            const Area& a = all[k];
+            const draw::Rect r{x0 + k % across * (each + gap), y + k / across * (h + gap), x0 + k % across * (each + gap) + each, y + k / across * (h + gap) + h};
+            kitpaint::drawBox(c, r, r.contains(mouse_) ? kCtlHot : kPanel, r.contains(mouse_) ? kAccent : kBorder);
+            c.icon({r.left + scale(14), r.top, r.left + scale(38), r.bottom}, int(a.icon), kText, scale(24));
+            c.text({r.left + scale(52), r.top + scale(10), r.right - scale(24), r.top + scale(30)}, tr(a.name), kText, draw::kMiddle | draw::kEllipsis);
+            c.text({r.left + scale(52), r.top + scale(30), r.right - scale(12), r.top + scale(50)}, tr(a.about), kDim, draw::kMiddle | draw::kEllipsis);
+            if (dots >> k & 1) kitpaint::drawChangedDot(c, r.right - scale(14), r.top + scale(20), kGood);
+            hits_.push_back({r, a.go, L""});
+        }
+        return y + (n + across - 1) / across * (h + gap) + scale(4);
     }
     // A map of the mod: a click opens it with the mod. Under the mouse: start the game with it, and off the list.
     void mapRow(draw::Canvas& c, draw::Rect r, const stardraft::GameMod::Map& m) {

@@ -93,6 +93,7 @@ bool mapCommand(int id);  // (commands_core.inc)
 extern std::map<int, std::string> gCommandIds;
 bool modLoaderReady();  // (the program's: this system has the loader, and no download or packing runs)
 bool modRowsShow();  // (core/views_mod_rows.inc)
+bool modValuesTakes(int id);  // (core/views_mod_values.inc)
 bool gameModCommand(int id) {
     switch (id) {
     case ID_WS_DATA:
@@ -121,8 +122,10 @@ bool gameModCommand(int id) {
     case ID_VIEW_CARBOT: return true;
     case ID_EDIT_CUT:
     case ID_EDIT_DUPLICATE:
-    case ID_EDIT_DELETE: return gWorkspace == Workspace::AiScripts || gWorkspace == Workspace::Screens || gWorkspace == Workspace::Briefing;
+    case ID_EDIT_DELETE:
+        return gWorkspace == Workspace::AiScripts || gWorkspace == Workspace::Screens || gWorkspace == Workspace::Briefing || (gWorkspace == Workspace::Project && modValuesTakes(id));
     case ID_EDIT_SELECTALL: return gWorkspace == Workspace::AiScripts || gWorkspace == Workspace::Screens || modRowsShow();
+    case ID_EDIT_RENAME: return gWorkspace == Workspace::Briefing;  // (the mission's name)
     default: return !gCommandIds.count(id) /* the Map workspace's table */ && !mapCommand(id) && !projectOnlyCommand(id) && !classicOnlyCommand(id);
     }
 }
@@ -178,7 +181,7 @@ void openProject(const std::filesystem::path& edsOrFolder) {
     setMessage(tr(L"Opened the project ") + widen(pr->name()) + L" (" + std::to_wstring(pr->scripts().size()) + tr(L" scripts; Build: Ctrl+B)"));
 }
 
-// A mod's folder in a tab of its own, on its Data workspace (open already: its tab).
+// A mod's folder in a tab of its own, on its Mod page (open already: its tab).
 bool shellGameDataOk();  // (sdl_start.inc: the game's own files are there)
 extern std::shared_ptr<stardraft::GameMod> gNewDocMod;
 extern int gNewDocPage;
@@ -203,7 +206,7 @@ void openGameMod(const fs::path& folder) {
     if (!ed->newMap(64, 64, 0, 1, err)) return shellErrorBox(trMessage(err), tr(L"Could not open the mod"));
     gNewDocPage = kPageMod, gNewDocMod = mod;
     addDocument(std::move(ed), true);
-    setWorkspace(Workspace::Briefing);  // (its Campaign page)
+    setWorkspace(Workspace::Project);  // (its overview)
     updateTitle();
     setMessage(tr(L"Opened the mod ") + widen(mod->name()));
 }

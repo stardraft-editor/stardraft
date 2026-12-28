@@ -7,6 +7,7 @@
 #include <map>
 
 #include "stardraft/game_data.h"
+#include "stardraft/map_file.h"
 #include "stardraft/mod_campaign.h"
 #include "stardraft/terrain.h"
 #include "stardraft/mod_files.h"
@@ -242,6 +243,30 @@ static void campaigns(const GameData& game, const fs::path& dir) {
     }
     std::printf("     SD pages that differ: %s\n", differs.c_str());
     check(std::count(differs.begin(), differs.end(), ';') <= 1, "the pages for HD and SD belong together");
+    {   // A new name goes into the intro's files and the menu (SCR-359); the map as a file for the loader (SCR-361).
+        const auto at = [&](const std::vector<CampaignMission>& v) { return *std::find_if(v.begin(), v.end(), [](const auto& c) { return c.number == "1" && c.campaign == 0; }); };
+        const CampaignMission was = at(campaignMissions(game, m));
+        check(campaignRename(game, m, was, "New home", err), "a mission's new name", err);
+        const CampaignMission now = at(campaignMissions(game, m));
+        const auto files = campaignStories(game, m, was.texts);
+        bool both = !files.empty();
+        for (const auto& f : files) both = both && storyPages(f.bytes).back().find("New home") != std::string::npos;
+        check(now.name == "New home" && both && now.pages.size() == was.pages.size() && now.pages.back().size() - now.name.size() == was.pages.back().size() - was.name.size(), "in the files for HD and SD, and no other text changes", now.name);
+        check(campaignMenuText(game, m, was.menuText).find("New home") != std::string::npos, "and in the menu", campaignMenuText(game, m, was.menuText));
+        campaignResetTexts(m, was.texts, err);
+        fs::remove(dir / "rez" / "gluHist.json");
+        {
+            const auto v = campaignMissions(game, m);
+            const auto e = std::find_if(v.begin(), v.end(), [](const auto& c) { return c.kind == CampaignMission::Kind::Epilogue; });
+            std::string why;
+            check(e != v.end() && !campaignRename(game, m, *e, "The end", why) && !m.has(e->texts), "an epilogue has no name to change", why);
+            check(campaignSetPage(game, m, was.texts, 0, was.pages[0] + "\nx", err) && campaignRename(game, m, was, "Neu", err, "deDE") && !m.has("rez\\gluHist.json"), "a name for one language is not in the menu of all", err);
+            campaignResetTexts(m, was.texts, err, "deDE"), campaignResetTexts(m, was.texts, err);
+        }
+        fs::path packed;
+        Bytes a, b;
+        check(campaignPackMap(game, m, was.map, dir.parent_path() / "packed", packed, err) && campaignRead(game, m, was.map, a, mod, err) && readMapChk(packed, b, err) && a == b, "a mission's map as a map file", err);
+    }
     // The mod's own mission list: its order, its changes, and what the plugin does not read.
     const std::string ini = "# mine\r\n[expzerg]\r\n  cinematic = 12, 32, 6\r\nmap = 57, 32, terran\r\n# between\r\nhidden = 58, 0x21, zerg\r\n[zerg]\r\n";
     const auto listed = [&] {
