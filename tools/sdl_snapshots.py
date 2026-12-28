@@ -71,6 +71,7 @@ LANGMOD = ["{langmod}" if x == "{newdir}" else x for x in STORY] + ["--box", "0"
 LISTMOD = ["{listmod}" if x == "{newdir}" else x for x in STORY] + ["--box", "0"]
 # The Settings tab of the first Terran mission, in a mod with settings of every kind: the mission has none, or some of its own.
 MISSET = ["{setmod}" if x == "{newdir}" else x for x in STORY] + ["--box", "0", "--click", "250,175", "--click", "717,157", "--wait", "500"]
+SOUNDKO = ["--gamemod", "{newdir}", "--data", "sfxdata:5", "--box", "0", "--size", "1500x900", "--click", "776,158:Pick8", "--click", "602,305", "--type", "9", "--key", "Enter"]
 EFFECTS = ["--gamemod", "{effectmod}", "--workspace", "project", "--size", "1300x1250", "--click", "323,196"]
 MISOWN = ["{missionmod}" if x == "{setmod}" else x for x in MISSET]
 # The page of a whole campaign, with two saved values: a number, and an on/off value.
@@ -1217,12 +1218,15 @@ CASES += [
                            "--click", "776,213:Pick0", "--click", "776,213:Pick11", "--click", "776,213:Pick0"], "data"),
     ("mod-rename", ["--gamemod", "{newdir}", "--data", "units:1", "--box", "0", "--size", "1300x900", "--click", "200,213:Menu4", "--click", "460,200", "--key", "Ctrl+A", "--type", "Big Ghost", "--key", "Tab", "--key", "Space"], "data"),
     # A mod's sounds: Add sound, its priority, Undo of both, and Redo of the first.
-    ("mod-sound-add", ["--gamemod", "{newdir}", "--data", "sfxdata:5", "--size", "1500x900", "--pick", "{wav}", "--click", "1000,370", "--click", "602,272", "--type", "9", "--key", "Enter",
+    ("mod-sound-add", ["--gamemod", "{newdir}", "--data", "sfxdata:5", "--size", "1500x900", "--pick", "{wav}", "--click", "1000,403", "--click", "602,305", "--type", "9", "--key", "Enter",
                        "--key", "Ctrl+Z", "--key", "Ctrl+Z", "--key", "Ctrl+Y"], "data"),
     # A mod's graphics: the section in an image's form, in HD2; Export; and a new command icon for a button.
     ("mod-graphics", ["--gamemod", "{newdir}", "--data", "images:239", "--box", "0", "--size", "1400x1150", "--click", "623,701", "--wait", "1500", "--wait", "500"], "data"),
     ("mod-graphics-export", ["--gamemod", "{newdir}", "--data", "images:541", "--box", "0", "--size", "1400x1150", "--wait", "1500", "--wait", "500", "--pick", "{newdir}", "--click", "477,1073", "--wait", "1500", "--wait", "500"], "data"),
     ("mod-icons", ["--gamemod", "{newdir}", "--data", "icons:0", "--box", "0", "--size", "1900x1150", "--wait", "500", "--pick", "{dotpng}", "--click", "550,205", "--wait", "800"], "data"),
+    # The sounds of one language: Korean gets its own priority, and All languages has the game's again.
+    ("mod-sound-language", SOUNDKO, "data"),
+    ("mod-sound-language-back", SOUNDKO + ["--click", "776,158:Pick0"], "data"),
     # A mod's wireframes: the tab, a unit's in its form, one from a picture dropped on the window, a new one, Reset, and a picture that cannot be one.
     # The grid's menu (Replace takes the picture), and the frame of the graphics: typed, then the keys and the wheel.
     ("mod-icons-menu", ["--gamemod", "{newdir}", "--data", "icons:0", "--box", "0", "--size", "1900x1150", "--wait", "500", "--pick", "{dotpng}", "--click", "456,400:Menu0", "--wait", "800"], "data"),

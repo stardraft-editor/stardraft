@@ -7,6 +7,9 @@
 #include <string_view>
 #include <utility>
 
+#include "stardraft/game_data.h"
+#include "stardraft/mod_languages.h"
+
 namespace stardraft {
 
 namespace {
@@ -253,6 +256,105 @@ std::string SfxList::newId(const std::string& file, const std::set<std::string>&
     std::string out = id;
     for (int n = 2; taken(out); ++n) out = id + "_" + std::to_string(n);
     return out;
+}
+
+// --- The lists of a mod ---------------------------------------------------------------------------------------------------------
+
+namespace {
+constexpr const char* kPlain = "rez\\sfx.json";
+}
+
+bool ModSfxLists::load(const GameData& game, const std::filesystem::path& folder, const std::string& language, std::string& error) {
+    *this = {};
+    folder_ = folder, one_ = language != kAllLanguages && language != kEnglishFirst;
+    const ModFolderFiles files(game, folder);
+    // What the players of the language get, and what the ones of all languages get.
+    const auto read = [&](const std::string& of, SfxList& list, Bytes& b) {
+        const LanguagePlace at = languagePlace(files, kPlain, of);
+        bool mod = false;
+        return (at.name.empty() ? languageReadGame(game, kPlain, of == kAllLanguages ? language : of, b, error) : files.read(at.name, b, mod, error)) && list.read(b, error);
+    };
+    if (!read(language, shown_, shownFile_)) return false;
+    if (Bytes b; one_ && !read(kAllLanguages, all_, b)) return false;
+    std::set<std::string> places;
+    const auto add = [&](const std::string& place) {
+        if (!places.insert(place).second) return true;
+        File& f = files_.emplace_back();
+        f.place = place;
+        bool mod = false;
+        if (!files.has(place)) return true;
+        Bytes b;
+        if (!files.read(place, b, mod, error)) return false;
+        std::string why;
+        if (!f.list.read(b, why)) f.list = {};  // (another language's list that is damaged stays as it is)
+        return f.opened = f.now = std::move(b), true;
+    };
+    if (!add(languageTarget(files, kPlain, language)) || !add(kPlain) || !add(languageFile("enUS", kPlain))) return false;
+    for (const std::string& l : modLanguages(files))
+        if (!add(languageFile(l, kPlain))) return false;
+    if (one_ && !files.has(kPlain)) {
+        // (the English list, else the only one that the mod has: the players of other languages get that one now)
+        std::string from = languageFile("enUS", kPlain);
+        std::vector<std::string> own;
+        for (const File& f : files_)
+            if (f.opened && std::find(own.begin(), own.end(), f.place) == own.end()) own.push_back(f.place);
+        if (!files.has(from) && own.size() == 1) from = own[0];
+        bool mod = false;
+        if (!(files.has(from) ? files.read(from, plainFile_, mod, error) : languageReadGame(game, kPlain, kAllLanguages, plainFile_, error))) return false;
+    }
+    return true;
+}
+
+std::string ModSfxLists::newId(const std::string& file, std::set<std::string> more) const {
+    for (const File& f : files_) more.insert(f.list.ids().begin(), f.list.ids().end());
+    return shown_.newId(file, more);
+}
+
+bool ModSfxLists::save(const GameData& game, const std::vector<SfxEntry>& want, std::string& error) {
+    if (files_.empty()) return error = "the list of sounds did not open", false;
+    const std::vector<SfxEntry>& was = shown_.sounds();
+    std::vector<std::optional<Bytes>> next;
+    for (const File& f : files_) next.push_back(f.opened);
+    Bytes b;
+    if (!shown_.write(want, b, error)) return false;
+    const bool change = b != shownFile_;
+    if (change) next[0] = b;
+    // The other lists of the mod. (A list with another number of sounds gets no new ones: their numbers would be others there.)
+    const auto follow = [&](const SfxList& list, std::optional<Bytes>& to) {
+        std::vector<SfxEntry> now = list.sounds();
+        const size_t same = std::min(now.size(), was.size());
+        for (size_t i = 0; i < same && !one_; ++i) {
+            const auto one = [&](auto SfxEntry::* v) {
+                if (now[i].*v == was[i].*v) now[i].*v = want[i].*v;
+            };
+            one(&SfxEntry::file), one(&SfxEntry::priority), one(&SfxEntry::lengthAdjust), one(&SfxEntry::minVolume);
+            one(&SfxEntry::preload), one(&SfxEntry::unitSpeech), one(&SfxEntry::oneAtATime), one(&SfxEntry::neverPreempt);
+        }
+        if (now.size() == was.size()) now.insert(now.end(), want.begin() + std::ptrdiff_t(was.size()), want.end());
+        return list.write(now, to.emplace(), error);
+    };
+    for (size_t k = 1; k < files_.size() && change; ++k) {
+        if (!files_[k].list.sounds().empty()) {
+            if (!follow(files_[k].list, next[k])) return false;
+        } else if (one_ && files_[k].place == kPlain && !files_[k].opened) {  // (else the players of other languages get this language's list)
+            SfxList plain;
+            if (!plain.read(plainFile_, error) || !follow(plain, next[k])) return false;
+        }
+    }
+    const ModFolderFiles files(game, folder_);
+    std::vector<LanguageChange> changes;
+    for (size_t k = 0; k < files_.size(); ++k) {
+        if (next[k] == files_[k].now) continue;
+        bool mod = false;
+        Bytes there;
+        const bool has = files.has(files_[k].place);
+        if (has && !files.read(files_[k].place, there, mod, error)) return false;
+        if (has != files_[k].now.has_value() || (has && there != *files_[k].now)) return error = "rez\\sfx.json was changed by another program: not saved. Close the mod and open it again.", false;
+        changes.push_back({files_[k].place, next[k]});
+    }
+    if (!putTogether(files, changes, true, error)) return false;
+    for (size_t k = 0; k < files_.size(); ++k) files_[k].now = next[k];
+    return true;
 }
 
 }  // namespace stardraft

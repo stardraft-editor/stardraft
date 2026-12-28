@@ -423,7 +423,7 @@ void sdlStringsCommit() {
 
 void modLanguageFace(draw::Canvas& c, draw::Rect r, bool over);  // (core/views_mod_language.inc)
 void modLanguageAsk(const draw::View& from, draw::Rect r);
-// The language of a mod's texts: always on the Strings tab, on the others while one is selected (their names are in it).
+// The language of a mod's texts: always on the tabs Strings and SFX data, on the others while one is selected (their names are in it).
 void sdlPaintLanguageRow(draw::Canvas& c, int& y) {
     if (!dataState().mod || !dataExtras().strings.mod()) return;
     const kitpaint::FormLayout l = sdlFormLayout();
@@ -999,7 +999,7 @@ bool sdlPaintExtraTab(draw::Canvas& c, int& y) {
     if (!strings) {
         sdlStringsCommit();
         sdlDataHide(gSdlStringsText);
-        if (dataState().mod && !modLanguageOf(dataState().mod->folder()).empty()) sdlPaintLanguageRow(c, y);
+        if (dataState().mod && (dataState().datTab == datTabOf("sfxdata") || !modLanguageOf(dataState().mod->folder()).empty())) sdlPaintLanguageRow(c, y);
     }
     if (!extraTab(dataState().datTab) || (!dataState().project && !tabEntries(dataState().datTab))) return false;
     if (strings) sdlPaintStringsForm(c, y);
