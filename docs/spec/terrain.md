@@ -839,8 +839,9 @@ Users (STRATEGY.md, "Users"):
 
 ### Terrain overlays
 
-- TER-83: View > Display > Terrain flags has these views: Walkable, Height, Blocks view, Buildable, Creep, Provides cover,
-  Doodad tiles, Isometric terrain. They come from the tileset (VF4 and CV5 flags) and the map's tiles. The colors are in
+- TER-83: View > Display > Terrain flags has these views: Walkable ground, Ground height, Sight height, Sight-blocking ground,
+  Buildable ground, Creep ground, Cover ground, Doodad tiles, Not isometric terrain. The Display options card takes each
+  name from its menu command, so the two are always the same. They come from the tileset (VF4 and CV5 flags) and the map's tiles. The colors are in
   Program options > Overlays. The shapes are made again when the terrain, tileset or view changes.
 
 ### Mod terrains

@@ -346,7 +346,7 @@ bool generateImage(Editor& ed, const MeleeSettings& s, uint32_t seed, MeleeResul
     std::vector<uint8_t> rgba;
     if (s.image.empty() || !readImage(s.image, iw, ih, rgba)) {  // (the preview: a blank map and the page's warning; Create: an error)
         result.problem = s.image.empty() ? "no image" : "unreadable image";
-        if (!preview) return error = s.image.empty() ? "Choose an image" : "Could not read the image (PNG, BMP, GIF or JPEG)", false;
+        if (!preview) return error = s.image.empty() ? "Select an image" : "Could not read the image (PNG, BMP, GIF or JPEG)", false;
         return ed.newMap(uint16_t(size), uint16_t(sizeH), s.era, 1, error);
     }
     if (s.imageTiles) {  // (raw tiles: no ISOM, no doodads)

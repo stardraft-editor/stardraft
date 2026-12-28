@@ -641,6 +641,7 @@ void initPanels() {
         o.list.context = [po](int row, draw::Point pt) { paletteMenuSdl(po->list, po->list, pt, row); };
     }
     gPalList.context = [](int row, draw::Point pt) { paletteMenuSdl(gPalList, gPalList, pt, row); };
+    gLocList.setEmptyHint(tr(L"None"));
     gLocList.label = [](int i) { return i >= 0 && i < int(gListRows.size()) ? gListRows[size_t(i)] : std::wstring(); };
     gLocList.paintRow = [](draw::Canvas& c, int i, draw::Rect r, kit::RowState s) { gLocList.row(c, i, r, s); };
     gLocList.setMode(kit::SelectMode::Multiple);

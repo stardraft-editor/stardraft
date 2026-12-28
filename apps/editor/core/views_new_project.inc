@@ -1,4 +1,4 @@
-// File > New EUD project (portable, core.inc): the project's name, its location, the output file and what it starts
+// File > Project > Convert map to project (portable, core.inc): the project's name, its location, the output file and what it starts
 // from, with the folder sketch under them (what the project's folder holds). Kit text fields, a kit dropdown and kit
 // buttons in a kit Dialog; Create and Cancel are the dialog's buttons. The Browse buttons pick through the seam
 // (shellPickFolder, shellPickOutputFile). The host (main.cpp on Windows) gives the defaults and makes the project.
@@ -163,7 +163,7 @@ inline bool runNewProjectDialog(draw::View& from, const NewProjectStart& start, 
     dlg.setButtons(std::move(buttons));
     dlg.setInsets({kPad, kPad, kPad, kPad, kPad, 8});  // the rows from the edges, the sketch 16 px above the buttons
     shown = &view;
-    const int r = dlg.run(from, tr(L"New EUD project"), draw::Point{scale(kDialogW), scale(kDialogH)});
+    const int r = dlg.run(from, tr(L"Convert map to project"), draw::Point{scale(kDialogW), scale(kDialogH)});
     shown = nullptr;
     if (r != kNewProjectCreate) return false;
     out = view.choice();

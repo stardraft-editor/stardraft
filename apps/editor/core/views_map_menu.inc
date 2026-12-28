@@ -237,8 +237,8 @@ int selectTerrainKind(int kind, int sameX = -1, int sameY = -1) {
             }
             if (in) tiles.push_back({x, y});
         }
-    static const wchar_t* const names[kSelectTerrainKinds + 1] = {L"low ground", L"middle ground", L"high ground", L"unwalkable", L"buildable",
-                                                                   L"unbuildable", L"blocks vision", L"provides cover", L"same terrain"};
+    static const wchar_t* const names[kSelectTerrainKinds + 1] = {L"low ground", L"medium ground", L"high ground", L"unwalkable", L"buildable",
+                                                                   L"unbuildable", L"blocks sight", L"provides cover", L"same terrain"};
     return selectTerrainTiles(tiles, tr(names[kind]));
 }
 

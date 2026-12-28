@@ -701,10 +701,8 @@ public:
         using namespace valuePopLayout;
         c.fill({0, 0, width(), height()}, kBg);
         if (spec_.insertValues) insert_.setEnabled(!text_->isRaw());  // Insert value makes a chip: Preview only
-        // The title (bold) and the help under it
-        const draw::Font of = c.setFont(c.font({draw::Face::Ui, 0, true}));
+        // The title and the help under it
         c.text(titleRect_, spec_.title, kText, draw::kMiddle | draw::kEllipsis);
-        c.setFont(of);
         if (!spec_.help.empty())
             c.text({titleRect_.left, titleRect_.bottom, titleRect_.right, titleRect_.bottom + scale(kHelpH)}, spec_.help, kDim, draw::kWrap | draw::kEllipsis);
         // The box's line (the kit field draws its own; the game text editor too)

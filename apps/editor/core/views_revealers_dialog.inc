@@ -21,7 +21,7 @@ class RevealersView final : public draw::View {
 public:
     RevealersView() {
         using stardraft::kit::LabelTone;
-        text_.setText(tr(L"One map revealer on each square of 8 x 8 tiles."));
+        text_.setText(tr(L"One map revealer on each square of 8 x 8 tiles"));
         text_.setTone(LabelTone::Dim);
         add(text_, {0, 0, 0, 0});
         for (int p = 0; p < 8; ++p) {

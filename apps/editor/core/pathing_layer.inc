@@ -636,7 +636,7 @@ std::wstring pathingHover(float wx, float wy) {
     if (ri < 0) return {};
     const PathingRegion& g = r->regions[size_t(ri)];
     if (!r->walkable(mx, my)) return tr(L"Pathing: units cannot walk here");
-    static const wchar_t* const levels[3] = {L"low ground", L"middle ground", L"high ground"};
+    static const wchar_t* const levels[3] = {L"low ground", L"medium ground", L"high ground"};
     int inArea = 0;
     for (const PathingRegion& o : r->regions) inArea += o.group == g.group;
     wchar_t buf[300];

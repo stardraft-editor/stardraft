@@ -259,7 +259,7 @@ CASES += [
     ("drop-other", ["--drop", "{root}/README.md"], ""),
     ("drop-map", ["--drop", "{map}"], "map"),
     ("drop-project", ["--drop", "{project}"], "project"),
-    # In the Assets workspace a dropped sound imports into the map (as Import sounds...); another file says so.
+    # In the Assets workspace a dropped sound imports into the map (as Add sounds...); another file says so.
     ("drop-sound-assets", ["--workspace", "files", "--drop", "{wav}"], "map"),
     ("drop-image-assets", ["--workspace", "files", "--drop", "{root}/apps/editor/res/atlas-16.png"], ""),
     # macOS: what the Dock and Finder parts set up (the Dock menu, Build's bar and badge), as text;
@@ -1112,54 +1112,54 @@ CASES += [
     # Create's map has doodads (Noise with Scenario; the preview shows them too).
     ("newpage-noise-doodads", ["--newpage", "classic", "--click", "130,261", "--wait", "2500", "--click", "1444,922", "--wait", "500"], "data"),
     # The wheel over a number's box steps it (Players 4 to 3, in the Bases section).
-    ("newpage-number-wheel", ["--newpage", "generate", "--wait", "3000", "--move", "1095,776", "--wheel", "1095,776,0,-1", "--wait", "2000"], "data"),
+    ("newpage-number-wheel", ["--newpage", "generate", "--wait", "3000", "--move", "1095,808", "--wheel", "1095,808,0,-1", "--wait", "2000"], "data"),
     # TER-123: Noise with no doodads, then Bases > Add bases: a symmetry is selected, the map has start locations and
     # bases on ground made for them (other tiles than with no bases), and the check passes (each start reaches the others).
-    ("newpage-bases", ["--newpage", "classic", "--click", "130,261", "--wait", "500", "--click", "1095,672", "--key", "Ctrl+A", "--type", "0", "--key", "Enter",
-                       "--wait", "2500", "--wait", "300", "--click", "946,712", "--click", "1078,744", "--wait", "3500", "--wait", "300"], "data"),
+    ("newpage-bases", ["--newpage", "classic", "--click", "130,261", "--wait", "500", "--click", "1095,704", "--key", "Ctrl+A", "--type", "0", "--key", "Enter",
+                       "--wait", "2500", "--wait", "300", "--click", "946,744", "--click", "1078,776", "--wait", "3500", "--wait", "300"], "data"),
     # TER-123: a drag of a base on the preview pins it (the seed code has n2); the map is made again and the check passes.
     ("newpage-base-drag", ["--newpage", "generate", "--wait", "4000", "--drag", "493,547-555,505", "--wait", "4000", "--wait", "300"], "data"),
     # TER-123: a drag of a base's size handle makes its ground larger (the pin n2 has a radius of 10 or more).
     ("newpage-base-size", ["--newpage", "generate", "--wait", "4000", "--drag", "535,547-562,547", "--wait", "4000", "--wait", "300"], "data"),
     # TER-122, TER-123: Noise with bases, Height 192, 2 players and no expansions: a map of 128 x 192 with 2 bases.
-    ("newpage-tall", ["--newpage", "generate", "--wait", "2000", "--click", "1320,264", "--key", "Ctrl+A", "--type", "192", "--key", "Enter", "--wait", "500",
-                      "--click", "1095,776", "--key", "Ctrl+A", "--type", "2", "--key", "Enter", "--wait", "500", "--click", "1095,808", "--key", "Ctrl+A",
+    ("newpage-tall", ["--newpage", "generate", "--wait", "2000", "--click", "1095,296", "--key", "Ctrl+A", "--type", "192", "--key", "Enter", "--wait", "500",
+                      "--click", "1095,808", "--key", "Ctrl+A", "--type", "2", "--key", "Enter", "--wait", "500", "--click", "1095,840", "--key", "Ctrl+A",
                       "--type", "0", "--key", "Enter", "--wait", "4500", "--wait", "300"], "data"),
     # TER-123: Blank with Bases > Add bases is a flat map with start locations and bases.
     ("newpage-blank-bases", ["--newpage", "classic", "--click", "1014,400", "--click", "1146,432", "--wait", "3500", "--wait", "300"], "data"),
     # The terrain fields' bar: a drag of the first part's handle makes the field larger.
-    ("newpage-field-handle", ["--newpage", "classic", "--click", "130,261", "--wait", "2000", "--drag", "1005,360-1080,360", "--wait", "2000"], "data"),
+    ("newpage-field-handle", ["--newpage", "classic", "--click", "130,261", "--wait", "2000", "--drag", "1005,392-1080,392", "--wait", "2000"], "data"),
     # A field's Amount dragged to 0 and up again in one drag: at 0 the field has no handle in the bar, so the page has one
     # control less while the button is down, and the drag still belongs to the same slider (GitHub #388: a crash).
-    ("newpage-field-zero", ["--size", "1600x950", "--newpage", "classic", "--click", "130,261", "--wait", "2000", "--drag", "1031,538-1010,538:Hold", "--wait", "500",
-                            "--move", "1070,538", "--wait", "2000"], "data"),
+    ("newpage-field-zero", ["--size", "1600x950", "--newpage", "classic", "--click", "130,261", "--wait", "2000", "--drag", "1031,570-1010,570:Hold", "--wait", "500",
+                            "--move", "1070,570", "--wait", "2000"], "data"),
     # Start from Remix (TER-110 to TER-113): Add map... with Crescent Moon; its patterns in a new order.
     ("genpage-remix", ["--size", "1600x1000", "--newpage", "classic", "--click", "130,329", "--wait", "500",
-                       "--click", "949,366", "--pick", "{maps}/BroodWar/(4)Crescent Moon.scx",
+                       "--click", "949,398", "--pick", "{maps}/BroodWar/(4)Crescent Moon.scx",
                        "--wait", "8000"], "data"),
     # Noise with Scenario (TER-105): Symmetry Mirror left and right (the second picture of the row).
     # Two waits: a --wait runs the finished previews' work only at its end.
     ("genpage-shapes", ["--size", "1600x1000", "--newpage", "classic", "--click", "130,261", "--wait", "2000",
-                        "--click", "1190,640", "--wait", "2000", "--wait", "3000"], "data"),
+                        "--click", "1190,672", "--wait", "2000", "--wait", "3000"], "data"),
     # Start from Image (TER-106): Select image... with a screenshot of the program.
     ("genpage-image", ["--size", "1600x1000", "--newpage", "classic", "--click", "130,295",
-                       "--wait", "500", "--click", "918,366", "--pick", "{root}/docs/user/images/0.5.0.3/korean_map.png", "--wait", "5000"], "data"),
+                       "--wait", "500", "--click", "918,398", "--pick", "{root}/docs/user/images/0.5.0.3/korean_map.png", "--wait", "5000"], "data"),
     # The same image, Make as Tiles (TER-107): each tile the tileset's tile nearest in color; then Match Light and saturation.
     ("genpage-image-tiles", ["--size", "1600x1000", "--newpage", "classic", "--click", "130,295",
-                             "--wait", "500", "--click", "918,366", "--pick", "{root}/docs/user/images/0.5.0.3/korean_map.png", "--wait", "2000",
-                             "--click", "1368,612", "--wait", "4000"], "data"),
+                             "--wait", "500", "--click", "918,398", "--pick", "{root}/docs/user/images/0.5.0.3/korean_map.png", "--wait", "2000",
+                             "--click", "1368,644", "--wait", "4000"], "data"),
     ("genpage-image-light", ["--size", "1600x1000", "--newpage", "classic", "--click", "130,295",
-                             "--wait", "500", "--click", "918,366", "--pick", "{root}/docs/user/images/0.5.0.3/korean_map.png", "--wait", "2000",
-                             "--click", "1368,612", "--wait", "1500", "--click", "1368,644", "--wait", "4000"], "data"),
+                             "--wait", "500", "--click", "918,398", "--pick", "{root}/docs/user/images/0.5.0.3/korean_map.png", "--wait", "2000",
+                             "--click", "1368,644", "--wait", "1500", "--click", "1368,676", "--wait", "4000"], "data"),
     # The same image as tiles, then Hue 120 typed (TER-107): other tiles than with Hue 0.
     ("genpage-image-hue", ["--size", "1600x1000", "--newpage", "classic", "--click", "130,295",
-                           "--wait", "500", "--click", "918,366", "--pick", "{root}/docs/user/images/0.5.0.3/korean_map.png", "--wait", "2000",
-                           "--click", "1368,612", "--wait", "3000", "--wait", "300", "--click", "1095,676", "--key", "Ctrl+A", "--type", "120", "--key", "Enter",
+                           "--wait", "500", "--click", "918,398", "--pick", "{root}/docs/user/images/0.5.0.3/korean_map.png", "--wait", "2000",
+                           "--click", "1368,644", "--wait", "3000", "--wait", "300", "--click", "1095,708", "--key", "Ctrl+A", "--type", "120", "--key", "Enter",
                            "--wait", "3000", "--wait", "300"], "data"),
     # The same image, Read as Colors (TER-106), then Colors as Satellite (the third way).
     ("genpage-image-colors", ["--size", "1600x1000", "--newpage", "classic", "--click", "130,295",
-                              "--wait", "500", "--click", "918,366", "--pick", "{root}/docs/user/images/0.5.0.3/korean_map.png", "--wait", "2000",
-                              "--click", "1368,644", "--wait", "1500", "--click", "1270,676", "--wait", "4000"], "data"),
+                              "--wait", "500", "--click", "918,398", "--pick", "{root}/docs/user/images/0.5.0.3/korean_map.png", "--wait", "2000",
+                              "--click", "1368,676", "--wait", "1500", "--click", "1270,708", "--wait", "4000"], "data"),
     # Random settings gives other settings and a new seed, and a preview of them.
     ("genpage-random", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "810,802", "--wait", "5000"], "data"),
     # A Cosmonarchy BW map's page with Noise: the generator's preview with the mod's data.
@@ -6834,7 +6834,9 @@ CASES += [("map-fill-mix", ["--mode", "terrain", "--click", "pal=Rusty Pit", "--
 # View > Display: a pathing or terrain flags view turns off when its item is chosen again (Ctrl+K, P twice; W twice);
 # Turn off all overlays (Ctrl+K, O) hides the pathing, the town areas and the ranges that are on.
 CASES += [("map-overlay-toggles", ["--key", "Ctrl+K", "--key", "P", "--key", "Ctrl+K", "--key", "P", "--key", "Ctrl+K", "--key", "W", "--key", "Ctrl+K", "--key", "W", "--key", "Ctrl+K", "--key", "A",
-                                   "--key", "Ctrl+K", "--key", "T", "--key", "Ctrl+K", "--key", "R", "--key", "Ctrl+K", "--key", "O", "--check", "menus"], "map")]
+                                   "--key", "Ctrl+K", "--key", "T", "--key", "Ctrl+K", "--key", "R", "--key", "Ctrl+K", "--key", "O", "--check", "menus"], "map"),
+          # The Display options card: each row has the name of its command.
+          ("map-overlay-names", ["--size", "1600x1000", "--command", "view.overlays.window", "--check", "overlaynames"], "map")]
 # The map's loading view (--loading: as the open of the map left it): the file, the bar and each step with its time.
 # Find command (Ctrl+P): "connected areas" and Enter turn on View > Display > Pathing > Connected areas; the
 # list of "walk" with Walkable ground on (its check box on, the picture).
@@ -7037,7 +7039,7 @@ def check_overlay_toggles(output):
     if not status[1].startswith("Pathing is hidden") or not status[3].startswith("Terrain flags are hidden"):
         return f"the second P and W did not hide their overlay: {status[1][:40]!r}, {status[3][:40]!r}"
     on = [l for l in output.splitlines() if l.startswith("menubar: View > Display") and l.endswith("(checked)")]
-    if not status[4].startswith("Hid all overlays") or on:
+    if not status[4].startswith("Turned off all overlays") or on:
         return f"Turn off all overlays: {status[4][:40]!r}, still on: {on}"
     return None
 
@@ -8121,6 +8123,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "mod-ai": lambda o: None if "aiscripts=1 sel=0 problems=0 " in o else "the mod does not have its script", "mod-data-typing": check_mod_typing, "mod-data-add": check_mod_add, "mod-sound-add": lambda o: None if "Priority=9" in o and o.count("Added sound 1144") else "the sound was not added",
           "genpage-random": check_genpage_random, "genpage-remix": check_genpage_remix, "genpage-shapes": check_genpage_shapes, "genpage-image": check_genpage_image, "genpage-image-tiles": check_genpage_image_tiles, "genpage-image-light": check_genpage_image_light, "genpage-image-colors": check_genpage_image_colors, "genpage-image-hue": check_genpage_image_hue,
           "newpage-noise": check_newpage_noise, "newpage-melee-create": check_newpage_made, "newpage-copy": check_newpage_made, "newpage-zoom": check_newpage_zoom, "newpage-zoom-middle": check_newpage_zoom_middle, "newpage-noise-doodads": check_newpage_doodads,
+          "map-overlay-names": lambda o: None if all("overlay: " + n in o for n in ("Grid", "Terrain", "Sight height", "Pathing regions", "Fog of war")) else "a row of the Display options card has no name",
           "newpage-number-wheel": check_newpage_number_wheel, "newpage-bases": check_newpage_bases, "newpage-base-drag": check_newpage_base_drag, "newpage-tall": check_newpage_tall, "newpage-base-size": check_newpage_base_size, "newpage-blank-bases": lambda o: check_newpage_bases(o, True), "newpage-field-handle": check_newpage_field_handle, "newpage-field-zero": check_newpage_field_zero, "cmbw-newpage-noise": check_newpage_cmbw_noise,
           "data-triggers-multi-delete": lambda o: None if "blocks: act.victory act.dotdraw\n" in o.replace("\r", "") else "the two actions chosen were not deleted",
           "typed-local-duplicate": lambda o: None if "act.newvar(Number,count,0) act.newvar(Number,total,0)" in states(o)[-1][1] and "act.setvar(Add,1,count)" in states(o)[-1][1]

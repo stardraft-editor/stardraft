@@ -233,11 +233,8 @@ protected:
         const COLORREF ic = iconColors[int(inf.kind) & 3];
         const int sz = scale(16), top = row.box.top + (row.box.height() - sz) / 2;
         if (n.icon >= 0) c.icon({row.iconLeft, top, row.iconLeft + sz, top + sz}, n.icon, ic, sz);
-        const bool bold = inf.kind == TriggerNode::Kind::Category;
-        const draw::Font old = c.setFont(c.font({draw::Face::Ui, 0, bold}));
         const draw::Rect tr{row.textLeft, row.box.top, row.box.right, row.box.bottom};
         c.text(tr, n.label, kitpaint::rowText(row.selected || marked), draw::kMiddle | draw::kLeft);
-        c.setFont(old);
         if (inf.count > 0)  // the category's number of triggers, dim at the right
             c.text({row.box.left, row.box.top, row.box.right - scale(10), row.box.bottom}, std::to_wstring(inf.count), kDim,
                    draw::kMiddle | draw::kRight);

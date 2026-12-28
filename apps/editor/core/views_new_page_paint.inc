@@ -15,7 +15,7 @@ int NewPageView::leftColumn(draw::Canvas& c, int x, int y, int right) {
         shownChoices.push_back({std::string(group) + " " + narrow(st.label), r});
         y = r.bottom;
     };
-    y = kitpaint::drawSectionHeader(c, x, right, y, scale(stardraft::kit::kRowH), L"Start from");
+    y = sectionRow(c, x, right, y, L"Start from");  // (in line with the first heading of the column beside it)
     if (gameMod) {
         static const genpage::Step kFrom[] = {{L"Original game", 0, L"The game's own units, maps and other data"}, {L"Copy a mod", 1, L"All files of a mod that you have"}};
         for (const genpage::Step& st : kFrom) row(st, st.value ? UiIcon::Copy : UiIcon::New, copyMod == (st.value == 1), "Start from", [this, v = st.value == 1] { copyMod = v, invalidate(); });
@@ -283,15 +283,14 @@ void NewPageView::rightColumn(draw::Canvas& c, int cx, int cr, int top) {
     };
     // A segment of a Symmetry row with the map editor's pictures (stripLook::mirrorIcon: a square and its axes; turns:
     // stripLook::turnDots, a dot for each part), and its name after the picture (empty: the picture alone).
-    auto symFace = [&](draw::Rect r, int mask, int dots, const std::wstring& text, bool on) {
-        kitpaint::drawButtonFace(c, r, L"", on ? kitpaint::Tone::Primary : kitpaint::Tone::Normal, hot(r) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
-        if (on) c.roundBox(r, draw::kNone, kAccent, float(scale(stardraft::kit::kRadius)), std::max(1, scale(2)));
+    auto symFace = [&](draw::Rect r, int mask, int dots, const std::wstring& text, bool on, bool first, bool last) {
+        const draw::Color ink = kitpaint::drawSegmentFace(c, r, first, last, on, hot(r));
         const int iw = scale(20), tw = text.empty() ? 0 : c.measure(text) + scale(6), x0 = (r.left + r.right - iw - tw) / 2;
         const draw::Rect ir{x0, r.top, x0 + iw, r.bottom};
         const COLORREF col = on ? kAccentBright : hot(r) ? kText : kDim;
         if (dots > 0) stripLook::turnDots(c, ir, dots, col);
         else stripLook::mirrorIcon(c, ir, mask, col, kPanel);
-        if (tw) c.text({ir.right + scale(6), r.top, r.right, r.bottom}, text, on ? kAccentBright : kText, draw::kMiddle);
+        if (tw) c.text({ir.right + scale(6), r.top, r.right, r.bottom}, text, ink, draw::kMiddle);
     };
     auto symmetryRows = [&](int value, auto set) {  // (Symmetry: none, the mirrors, a turn of 180°: one row of pictures)
         static const struct {
@@ -306,8 +305,8 @@ void NewPageView::rightColumn(draw::Canvas& c, int cx, int cr, int top) {
         label(L"Symmetry");
         const int x1 = cx + labelW, w2 = cr - x1, n = 5, by = cy + (rowH - bh) / 2;
         for (int k = 0; k < n; ++k) {
-            const draw::Rect r{x1 + w2 * k / n - (k ? 1 : 0), by, x1 + w2 * (k + 1) / n, by + bh};
-            symFace(r, kSyms[k].mask, kSyms[k].dots, L"", kSyms[k].value == value);
+            const draw::Rect r{x1 + w2 * k / n, by, x1 + w2 * (k + 1) / n, by + bh};
+            symFace(r, kSyms[k].mask, kSyms[k].dots, L"", kSyms[k].value == value, k == 0, k + 1 == n);
             const int v = kSyms[k].value;
             hitAdd(r, [set, v] { set(v); }, kSyms[k].tip);
             hits_.back().name = std::wstring(L"Symmetry: ") + kSyms[k].name;
@@ -341,9 +340,9 @@ void NewPageView::rightColumn(draw::Canvas& c, int cx, int cr, int top) {
     }
     if (flat()) {  // (Blank: any size, and the terrain)
         const std::span<const uint16_t> sizes = mapSizes();
-        cy = numberRow(c, cx, cy, labelW, cr, "w", L"Width", w, 16, maxMapSide(), 1, nullptr, [this](int v) { w = uint16_t(v), changed(); }, L"tiles",
+        cy = numberRow(c, cx, cy, labelW, cr, "w", L"Width (tiles)", w, 16, maxMapSide(), 1, nullptr, [this](int v) { w = uint16_t(v), changed(); }, L"",
                        L"The map's width: 16 to 256 tiles", sizes);
-        cy = numberRow(c, cx, cy, labelW, cr, "h", L"Height", h, 16, maxMapSide(), 1, nullptr, [this](int v) { h = uint16_t(v), changed(); }, L"tiles",
+        cy = numberRow(c, cx, cy, labelW, cr, "h", L"Height (tiles)", h, 16, maxMapSide(), 1, nullptr, [this](int v) { h = uint16_t(v), changed(); }, L"",
                        L"The map's height: 16 to 256 tiles", sizes);
         const uint16_t id = terrainId();
         const auto at = std::find(terrainIds_.begin(), terrainIds_.end(), id);
@@ -351,11 +350,10 @@ void NewPageView::rightColumn(draw::Canvas& c, int cx, int cr, int top) {
         dropRow(terrain_, L"Terrain", L"The terrain on the whole map", &terrainRect);
     } else {
         placeChild(terrain_, {}, false), terrainRect = {};
-        if (!copyMap) {  // (the width and the height in one row: the sources with a seed make maps of any two sides)
-            const int hl = c.measure(tr(L"Height")) + scale(12), mid = (cx + labelW + cr - hl) / 2;  // (the two sliders as wide as each other)
-            numberRow(c, cx, cy, labelW, mid - scale(8), "size", L"Map size", s.size, 64, 256, 16, nullptr, setter(&MeleeSettings::size), L"",
-                      L"The map's width in tiles: 128 as most ladder maps");
-            cy = numberRow(c, mid + scale(8), cy, hl, cr, "sizeh", L"Height", s.sizeH > 0 ? s.sizeH : s.size, 64, 256, 16, nullptr,
+        if (!copyMap) {  // (the same two rows as Blank: the sources with a seed make maps of any two sides)
+            cy = numberRow(c, cx, cy, labelW, cr, "size", L"Width (tiles)", s.size, 64, 256, 16, nullptr, setter(&MeleeSettings::size), L"",
+                           L"The map's width in tiles: 128 as most ladder maps");
+            cy = numberRow(c, cx, cy, labelW, cr, "sizeh", L"Height (tiles)", s.sizeH > 0 ? s.sizeH : s.size, 64, 256, 16, nullptr,
                            [this](int v) { settings.sizeH = v, changed(); }, L"", L"The map's height in tiles");
         }
     }
@@ -466,7 +464,7 @@ void NewPageView::rightColumn(draw::Canvas& c, int cx, int cr, int top) {
             label(L"Symmetry");
             const int x1 = cx + labelW, w2 = cr - x1, n = int(syms.size()), by = cy + (rowH - bh) / 2;
             for (int k = 0; k < n; ++k) {  // (joined segments)
-                const draw::Rect r{x1 + w2 * k / n - (k ? 1 : 0), by, x1 + w2 * (k + 1) / n, by + bh};
+                const draw::Rect r{x1 + w2 * k / n, by, x1 + w2 * (k + 1) / n, by + bh};
                 const bool on = syms[size_t(k)] == s.symmetry;
                 const std::wstring text = syms[size_t(k)] == MeleeSymmetry::Rotate180         ? L"Turn 180\x00B0"
                                           : syms[size_t(k)] == MeleeSymmetry::MirrorBoth      ? L"Mirror both"
@@ -479,7 +477,7 @@ void NewPageView::rightColumn(draw::Canvas& c, int cx, int cr, int top) {
                         : sym == MeleeSymmetry::MirrorLeftRight ? int(Mirror::LeftRight)
                         : sym == MeleeSymmetry::MirrorTopBottom ? int(Mirror::TopBottom)
                                                                 : 0,
-                        sym == MeleeSymmetry::Rotate180 ? 2 : sym == MeleeSymmetry::Turn ? s.players : 0, tr(text.c_str()), on);
+                        sym == MeleeSymmetry::Rotate180 ? 2 : sym == MeleeSymmetry::Turn ? s.players : 0, tr(text.c_str()), on, k == 0, k + 1 == n);
                 hitAdd(r, [this, sym] { settings.symmetry = sym, changed(); },
                        sym == MeleeSymmetry::Turn              ? L"The players' parts are turned round the middle (the terrain is not exactly the same)"
                        : sym == MeleeSymmetry::MirrorLeftRight ? L"Mirror left and right: each player's part is the same, exactly"
@@ -491,7 +489,7 @@ void NewPageView::rightColumn(draw::Canvas& c, int cx, int cr, int top) {
         }
         cy = numberRow(c, cx, cy, labelW, cr, "bases", L"Bases per player", s.basesPerPlayer, 2, 8, 1, nullptr, setter(&MeleeSettings::basesPerPlayer), L"",
                        L"Includes the main and the natural. Most ladder maps: 4 or 5.");
-        cy = numberRow(c, cx, cy, labelW, cr, "rush", L"Rush distance", s.rush, 0, 100, 1,
+        cy = numberRow(c, cx, cy, labelW, cr, "rush", L"Rush distance (tiles)", s.rush, 0, 100, 1,
                        [this](int v) { return meleeRushTarget(settings.players, v) * settings.size / 128; }, setter(&MeleeSettings::rush), L"tiles",
                        L"Start to start by ground, close positions");
         cy = sectionRow(c, cx, cr, cy, L"Terrain");
@@ -536,9 +534,9 @@ void NewPageView::rightColumn(draw::Canvas& c, int cx, int cr, int top) {
                 // (basesPerPlayer is the main and the expansions)
                 cy = numberRow(c, cx, cy, labelW, cr, "bases", L"Expansions", s.basesPerPlayer - 1, 0, 7, 1, nullptr,
                                [this](int v) { settings.basesPerPlayer = v + 1, changed(); }, L"", L"Bases with no start location, for each player. The first is near the start location.");
-                cy = numberRow(c, cx, cy, labelW, cr, "rush", L"Rush distance", s.rush, 0, 100, 1,
+                cy = numberRow(c, cx, cy, labelW, cr, "rush", L"Rush distance (tiles)", s.rush, 0, 100, 1,
                                [this](int v) { return meleeRushTarget(std::clamp(settings.players, 2, 4), v) * settings.size / 128; }, setter(&MeleeSettings::rush),
-                               L"tiles", L"Start to start by ground, close positions");
+                               L"", L"Start to start by ground, close positions");
                 cy = numberRow(c, cx, cy, labelW, cr, "mainf", L"Main minerals", s.mainFields, 5, 10, 1, nullptr, setter(&MeleeSettings::mainFields), L"", L"");
                 cy = numberRow(c, cx, cy, labelW, cr, "expf", L"Expansion minerals", s.otherFields, 5, 10, 1, nullptr,
                                [this](int v) { settings.naturalFields = settings.otherFields = v, changed(); }, L"", L"");

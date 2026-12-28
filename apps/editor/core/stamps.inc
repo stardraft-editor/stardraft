@@ -436,7 +436,7 @@ bool stampsPasteText() {
     if (text.empty() || text.find('{') == std::string::npos || !parseTerrainStamp(text, s, err)) return false;
     if (gMapCopied && text == gClipboardAtCopy) return false;  // (the map's Ctrl+C came after the text)
     if ((app.ed->era() & 7) != s.era) {
-        setMessage(tr(L"The custom terrain on the clipboard is for another tileset: ") + widen(tilesetName(s.era)));
+        setMessage(tr(L"The custom terrain on the clipboard is for another tileset: ") + std::wstring(tr(kTilesetNames[s.era & 7])));
         return true;
     }
     if (terrainKind() != 1) setTerrainKind(1);  // (Tile: the tiles as they are)

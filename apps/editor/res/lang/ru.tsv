@@ -1205,7 +1205,7 @@ Remove reference from map	Удалить ссылку из карты
 The map has it	Есть в карте
 Add to the map's sounds, by reference: the game plays its own file, the map does not hold it	Добавить в звуки карты по ссылке: игра воспроизводит свой файл, карта его не содержит
 The map has no sounds of its own. Import sounds adds WAV or OGG files.	В карте нет собственных звуков. «Импортировать звуки» добавляет файлы WAV или OGG.
-Import sounds…	Импортировать звуки…
+Add sounds…	Добавить звуки…
 WAV or OGG files. They go into the map (staredit\\wav\\).	Файлы WAV или OGG. Они сохраняются в карте (staredit\\wav\\).
 Rename	Переименовать
 Game sounds	Звуки игры
@@ -1616,7 +1616,7 @@ Standard maps	Стандартные карты
 EUD projects	Проекты EUD
 Default value: 3400	Значение по умолчанию: 3400
 Default value: 1700	Значение по умолчанию: 1700
-StarCraft without mods takes at most 3400 units in a map.	StarCraft без модов допускает не более 3400 юнитов на карте.
+StarCraft without mods takes at most 3400 units in a map	StarCraft без модов допускает не более 3400 юнитов на карте
 The most units in a map   1 to 65535	Наибольшее число юнитов на карте   от 1 до 65535
 Player 4	Игрок 4
 Player 5	Игрок 5
@@ -2218,7 +2218,7 @@ Walkable ground of %d minitiles that no start location can reach, at tile %d, %d
 Walkable pocket of %d minitiles that no unit can use, at tile %d, %d	Проходимый карман из %d мини-тайлов, которым не может воспользоваться ни один юнит, тайл %d, %d
 high ground	высокая земля
 low ground	низкая земля
-middle ground	средняя земля
+medium ground	средняя земля
 &Documentation\tF1	&Документация\tF1
 Search help	Поиск в справке
 No pages have these words	Нет страниц с этими словами
@@ -2309,7 +2309,7 @@ Ground &height	&Высота земли
 &Buildable ground	&Земля для строительства
 Terrain flags are hidden (View > Display)	Свойства местности скрыты (Вид > Отображение)
 Terrain flags: walkable (green), not walkable (red)	Свойства местности: проходимо (зелёный), непроходимо (красный)
-Terrain flags: low ground (blue), middle ground (yellow), high ground (red)	Свойства местности: низина (синий), средний уровень (жёлтый), возвышенность (красный)
+Terrain flags: low ground (blue), medium ground (yellow), high ground (red)	Свойства местности: низина (синий), средний уровень (жёлтый), возвышенность (красный)
 Terrain flags: the ground that blocks the line of sight (purple)	Свойства местности: земля, закрывающая обзор (фиолетовый)
 Terrain flags: buildable (green), not buildable (red)	Свойства местности: можно строить (зелёный), нельзя строить (красный)
 Grap&hics	&Графика
@@ -2398,7 +2398,7 @@ Place &map revealers…	Разместить открыватели карты (
 &Remove all map revealers	&Удалить все открыватели карты
 Place map revealers	Разместить открыватели карты
 Place revealers	Разместить открыватели
-One map revealer on each square of 8 x 8 tiles.	Один открыватель карты на каждый квадрат 8 x 8 клеток.
+One map revealer on each square of 8 x 8 tiles	Один открыватель карты на каждый квадрат 8 x 8 клеток
 Map revealers show	Открыватели карты показываются
 Map revealers are hidden (View > Layers shows them again)	Открыватели карты скрыты (Вид > Слои показывает их снова)
 Nothing placed: each selected player has a map revealer on every square	Ничего не размещено: у каждого выбранного игрока уже есть открыватель в каждом квадрате
@@ -2564,7 +2564,7 @@ Game: Standard. Maps open and are made as StarCraft: Brood War maps (the open ta
 &Unit vision and ranges	Обзор и дальность юнитов (&U)
 &Quick picker…\tQ	Быстрый выбор (&Q)…\tQ
 &Off	&Выкл.
-&Regions	&Регионы
+Pathing &regions	&Области пути
 Connected &areas	Связанные &области
 Town a&reas	Зоны &баз
 &Terrain flags	&Свойства местности
@@ -2600,7 +2600,7 @@ Find &command…	Найти &команду…
 Find command or option	Найти команду или параметр
 Not available now: 	Сейчас недоступно: 
 Turn &off all overlays	&Выключить все наложения
-Hid all overlays	Все наложения скрыты
+Turned off all overlays	Все наложения отключены
 Terrain &pie palette	&Круговая палитра местности
 The pie palette has no terrains for this tileset	В круговой палитре нет местности для этого набора тайлов
 Select the StarCraft folder first (Browse, on the start page): a new map needs the game's files	Сначала выберите папку StarCraft (Обзор, на начальной странице): для новой карты нужны файлы игры
@@ -2745,7 +2745,7 @@ Could not make the ramp: %ls	Не удалось сделать пандус: %l
 Ramp. Release the button to place it.	Пандус. Отпустите кнопку, чтобы поставить его.
 Terrain flags: the ground that units cannot walk on is dark	Свойства местности: земля, по которой юниты не могут ходить, затемнена
 Terrain flags: the tiles that the isometric terrain does not give (orange)	Свойства местности: тайлы, которые не даёт изометрическая местность (оранжевые)
-&Isometric terrain	&Изометрическая местность
+Not &isometric terrain	Не &изометрическая местность
 Copy as text	Копировать как текст
 Import from clipboard	Импортировать из буфера обмена
 Units: %d	Юниты: %d
@@ -3543,8 +3543,8 @@ ISOM terrains: maps opened from now on use the built-in mod terrains	Местн�
 ISOM terrains: maps opened from now on use the terrain rules file	Местность ISOM: открытые с этого момента карты используют файл правил местности
 Import CSV…	Импорт CSV…
 Import the values of a CSV file into this .dat file. The "id" column gives the entries. The first row gives the columns.	Импортировать значения файла CSV в этот файл .dat. Столбец "id" задаёт записи. Первая строка задаёт столбцы.
-Invalid resource depot: the box of a town hall or a start location must not reach into the red areas	Недопустимый пункт сдачи ресурсов: область главного здания или стартовой локации не должна заходить в красные зоны
-Invalid resource node: the box of a resource must not reach into the orange areas	Недопустимый источник ресурсов: область ресурса не должна заходить в оранжевые зоны
+Where town halls cannot go: the box of a town hall or a start location must not reach into the red areas	Недопустимая зона для главных зданий: область главного здания или стартовой локации не должна заходить в красные зоны
+Where resources cannot go: the box of a resource must not reach into the orange areas	Недопустимая зона для ресурсов: область ресурса не должна заходить в оранжевые зоны
 Inverted location	Инвертированная локация
 Loaded the Hyperion plugin: maps open and save as .hxm too, and Tools > Hyperion tests them	Плагин Hyperion загружен: карты открываются и сохраняются также как .hxm, а Сервис > Hyperion проверяет их
 Lock angle	Зафиксировать угол
@@ -3938,9 +3938,6 @@ Start &page\tCtrl+N	&Начальная страница\tCtrl+N
 &Reopen as	&Открыть заново как
 Map &only\tF11	&Только карта\tF11
 Reopen as Cosmonarchy map	Открыть заново как карту Cosmonarchy
-Invalid area for town halls	Недопустимая зона для главных зданий
-Invalid area for resources	Недопустимая зона для ресурсов
-Selected unit vision and ranges	Обзор и дальность выбранных юнитов
 List	Список
 Join Discord	Присоединиться к Discord
 Open StarDraft website	Открыть сайт StarDraft
@@ -4531,11 +4528,9 @@ Hallucination	Галлюцинация
  is not set: it can crash the game or break the unit	 не задано: значение может вызвать сбой игры или сломать юнита
 can crash the game or break the unit	может вызвать сбой игры или сломать юнита
  are not set: they can crash the game or break the unit	 не заданы: значения могут вызвать сбой игры или сломать юнита
-Si&ght height (per tile)	Высота &обзора (по тайлам)
-Sight height	Высота обзора
-Terrain flags: sight height of each tile: low (blue), middle (yellow), high (red), blocks sight (magenta)	Свойства местности: высота обзора каждого тайла: низина (синий), средний уровень (жёлтый), возвышенность (красный), закрывает обзор (пурпурный)
+Si&ght height	Высота &обзора
+Terrain flags: sight height of each tile: low (blue), medium (yellow), high (red), blocks sight (magenta)	Свойства местности: высота обзора каждого тайла: низина (синий), средний уровень (жёлтый), возвышенность (красный), закрывает обзор (пурпурный)
 Placement	Размещение
-Blocks view	Закрывает обзор
 Provides cover	Даёт укрытие
 Overlay	Наложение
 Overlay is a unit	Наложение — юнит
@@ -4579,20 +4574,20 @@ Decorat&e selection…	&Украсить выделение…
 Decorat&e map…	&Украсить карту…
 Decorate &map…	Украсить &карту…
 &Low ground	&Низина
-&Middle ground	&Средний уровень
+&Medium ground	&Средняя земля
 &High ground	&Возвышенность
 &Same terrain as here	&Такая же местность, как здесь
 &Unwalkable	&Непроходимая
 &Buildable	&Можно строить
 U&nbuildable	&Нельзя строить
-Blocks &vision	Закрывает &обзор
+Blocks &sight	Закрывает &обзор
 Provides &cover	Даёт &укрытие
 No tiles on the map (%ls)	На карте нет клеток (%ls)
 Selected %d tiles (%ls)	Выбрано клеток: %d (%ls)
 unwalkable	непроходимая
 buildable	можно строить
 unbuildable	нельзя строить
-blocks vision	закрывает обзор
+blocks sight	закрывает обзор
 provides cover	даёт укрытие
 same terrain	та же местность
 All results…	Все результаты…
@@ -4746,8 +4741,8 @@ S&tart locations	&Стартовые позиции
 Start locations show	Стартовые позиции показаны
 Start locations are hidden (View > Display shows them again)	Стартовые позиции скрыты (Вид > Отображение покажет их снова)
 C&over ground	Местность с &укрытием
-Invalid resource &depot	Недопустимый &ресурсный центр
-Invalid resource &node	Недопустимый &источник ресурсов
+Where town &halls cannot go	Недопустимая зона для &главных зданий
+Where &resources cannot go	Недопустимая зона для &ресурсов
 Unit &collision boxes	Рамки &столкновения юнитов
 The selection is on the grid, or does not fit on it	Выделение на сетке или не помещается в неё
 New &Cosmonarchy map	Новая карта &Cosmonarchy
@@ -4810,8 +4805,8 @@ Remix: the last remix is not finished. Esc stops it.	Ремикс: предыд�
 Could not remix: the map has no isometric terrain data. To remix its tiles, click Tile above the tools.	Не удалось сделать ремикс: в карте нет данных изометрической местности. Чтобы сделать ремикс её тайлов, выберите «Тайл» над инструментами.
 Could not remix: the selected terrain is protected	Не удалось сделать ремикс: выбранная местность защищена
 Remixing…	Ремикс…
-Invalid resource depot is hidden	Недопустимый ресурсный центр скрыт
-Invalid resource node is hidden	Недопустимый ресурсный источник скрыт
+The areas where town halls cannot go are hidden	Недопустимые зоны для главных зданий скрыты
+The areas where resources cannot go are hidden	Недопустимые зоны для ресурсов скрыты
 Select tiles with the Select tool first	Сначала выберите тайлы инструментом «Выбор»
 Save as custom terrain	Сохранить как пользовательскую местность
 The custom terrain is not saved	Пользовательская местность не сохранена
@@ -4824,8 +4819,7 @@ The custom terrain is not imported	Пользовательская местно
 Custom terrain	Пользовательская местность
 Unwalkable	Непроходимо
 Middle	Средний
-Middle ground	Средняя земля
-Blocks vision	Закрывает обзор
+Blocks sight	Закрывает обзор
 Cover	Укрытие
 Unbuildable	Нельзя строить
 Not buildable	Строить нельзя
@@ -5368,7 +5362,6 @@ Ramp and bridge mapper	Маппер пандусов и мостов
 Control kit	Набор элементов управления
 Map content	Содержимое карты
 Movement	Движение
-Pathing regions	Области пути
 Connected areas	Связанные области
 Psi power	Пси-энергия
 Town areas	Зоны поселений
@@ -5753,7 +5746,7 @@ Changed the unit	Юнит изменён
 Changed the selected units	Выделенные юниты изменены
 Changed the location	Локация изменена
 Linked the selected units	Выделенные юниты связаны
-#%d  ·  %.4g x %.4g tiles	#%d  ·  %.4g x %.4g тайлов
+ID %d  ·  %.4g x %.4g tiles	ID %d  ·  %.4g x %.4g тайлов
 Elevations	Высоты
 Go to its start location, or its first unit	Перейти к стартовой точке или первому юниту
 Mineral fields: %d	Минеральные поля: %d
@@ -8240,7 +8233,7 @@ Starts training the unit type in the selected building, as if the player clicked
 Pings the minimap at the place for the player's allies, as if the player did it. The command goes from that player's computer to every computer, as if the player gave it, so the game stays the same everywhere.	Отмечает место на миникарте для союзников игрока, как если бы это сделал игрок. Команда идёт с компьютера игрока на все, как если бы её дал игрок, поэтому игра везде одинакова.
 Pauses the game, as if the player pressed the pause key (players can pause only a few times). The command goes from that player's computer to every computer, as if the player gave it, so the game stays the same everywhere.	Приостанавливает игру, как если бы игрок нажал клавишу паузы (игроки могут делать паузу лишь несколько раз). Команда идёт с компьютера игрока на все, как если бы её дал игрок, поэтому игра везде одинакова.
 Resumes a paused game, as if the player did it. The command goes from that player's computer to every computer, as if the player gave it, so the game stays the same everywhere.	Возобновляет приостановленную игру, как если бы это сделал игрок. Команда идёт с компьютера игрока на все, как если бы её дал игрок, поэтому игра везде одинакова.
-No StarCraft install found: choose the StarCraft folder, or start with --install <folder>, or STARDRAFT_INSTALL	StarCraft не найден: выберите папку StarCraft или запустите с --install <folder> либо STARDRAFT_INSTALL
+No StarCraft install found: select the StarCraft folder, or start with --install <folder>, or STARDRAFT_INSTALL	StarCraft не найден: выберите папку StarCraft или запустите с --install <folder> либо STARDRAFT_INSTALL
 (older lines dropped)	(старые строки удалены)
 Player 1 has at least 10 Terran Marine at Base: the player brought an army to the base. Give a reward.	У игрока 1 не менее 10 Terran Marine в Base: игрок привёл армию на базу. Дайте награду.
 Player 8 owns exactly 0 Zerg Hatchery: the enemy has no hatcheries left. End the game in victory for Player 1.	Игрок 8 владеет ровно 0 Zerg Hatchery: у врага не осталось инкубаторов. Завершите игру победой игрока 1.
@@ -9998,7 +9991,7 @@ This image has no graphics	У этого изображения нет граф�
 The .tbl file is damaged	Файл .tbl повреждён
 The file has no scripts	В файле нет скриптов
 the overlay file is damaged	файл накладки повреждён
-Choose an image	Выберите изображение
+Select an image	Выберите изображение
 Could not read the image (PNG, BMP, GIF or JPEG)	Не удалось прочитать изображение (PNG, BMP, GIF или JPEG)
 The history has no such entry	В истории нет такой записи
 The history is damaged at entry <1>	История повреждена на записи <1>
@@ -11148,3 +11141,7 @@ the sprite sheet is too large	лист спрайтов слишком вели�
 the unit or the images changed during the import	юнит или изображения изменились во время импорта
 there are too many entries	слишком много записей
 this is not a .grp file	это не файл .grp
+Hide notes	Скрыть заметки
+Width (tiles)	Ширина (тайлы)
+Height (tiles)	Высота (тайлы)
+Rush distance (tiles)	Расстояние раша (тайлы)

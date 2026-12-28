@@ -1277,7 +1277,7 @@ Remove reference from map	Remover a referência do mapa
 The map has it	O mapa o tem
 Add to the map's sounds, by reference: the game plays its own file, the map does not hold it	Adicionar aos sons do mapa, por referência: o jogo reproduz seu próprio arquivo, o mapa não o contém
 The map has no sounds of its own. Import sounds adds WAV or OGG files.	O mapa não tem sons próprios. Importar sons adiciona arquivos WAV ou OGG.
-Import sounds…	Importar sons…
+Add sounds…	Adicionar sons…
 WAV or OGG files. They go into the map (staredit\\wav\\).	Arquivos WAV ou OGG. Eles vão para o mapa (staredit\\wav\\).
 Rename	Renomear
 Rename the file in the map. The briefings that play it also use the new name.	Renomeia o arquivo no mapa. Os briefings que o reproduzem também usam o novo nome.
@@ -1723,7 +1723,7 @@ Standard maps	Mapas padrão
 EUD projects	Projetos EUD
 Default value: 3400	Valor padrão: 3400
 Default value: 1700	Valor padrão: 1700
-StarCraft without mods takes at most 3400 units in a map.	O StarCraft sem mods aceita no máximo 3400 unidades em um mapa.
+StarCraft without mods takes at most 3400 units in a map	O StarCraft sem mods aceita no máximo 3400 unidades em um mapa
 The most units in a map   1 to 65535	O máximo de unidades em um mapa   1 a 65535
 Player 4	Jogador 4
 Player 5	Jogador 5
@@ -2218,7 +2218,7 @@ Walkable ground of %d minitiles that no start location can reach, at tile %d, %d
 Walkable pocket of %d minitiles that no unit can use, at tile %d, %d	Bolsão andável de %d miniblocos que nenhuma unidade pode usar, no bloco %d, %d
 high ground	terreno alto
 low ground	terreno baixo
-middle ground	terreno médio
+medium ground	terreno médio
 &Documentation\tF1	&Documentação\tF1
 Search help	Pesquisar na ajuda
 No pages have these words	Nenhuma página tem estas palavras
@@ -2309,7 +2309,7 @@ Ground &height	&Altura do chão
 &Buildable ground	Chão &construível
 Terrain flags are hidden (View > Display)	As propriedades do terreno estão ocultas (Exibir > Exibição)
 Terrain flags: walkable (green), not walkable (red)	Propriedades do terreno: andável (verde), não andável (vermelho)
-Terrain flags: low ground (blue), middle ground (yellow), high ground (red)	Propriedades do terreno: chão baixo (azul), chão médio (amarelo), chão alto (vermelho)
+Terrain flags: low ground (blue), medium ground (yellow), high ground (red)	Propriedades do terreno: chão baixo (azul), chão médio (amarelo), chão alto (vermelho)
 Terrain flags: the ground that blocks the line of sight (purple)	Propriedades do terreno: o chão que bloqueia a linha de visão (roxo)
 Terrain flags: buildable (green), not buildable (red)	Propriedades do terreno: construível (verde), não construível (vermelho)
 Grap&hics	G&ráficos
@@ -2398,7 +2398,7 @@ Place &map revealers…	Colocar &reveladores do mapa…
 &Remove all map revealers	&Remover todos os reveladores do mapa
 Place map revealers	Colocar reveladores do mapa
 Place revealers	Colocar reveladores
-One map revealer on each square of 8 x 8 tiles.	Um revelador do mapa em cada quadrado de 8 x 8 blocos.
+One map revealer on each square of 8 x 8 tiles	Um revelador do mapa em cada quadrado de 8 x 8 blocos
 Map revealers show	Os reveladores do mapa aparecem
 Map revealers are hidden (View > Layers shows them again)	Os reveladores do mapa estão ocultos (Exibir > Camadas os mostra de novo)
 Nothing placed: each selected player has a map revealer on every square	Nada colocado: cada jogador selecionado já tem um revelador do mapa em cada quadrado
@@ -2564,7 +2564,7 @@ Game: Standard. Maps open and are made as StarCraft: Brood War maps (the open ta
 &Unit vision and ranges	&Visão e alcance das unidades
 &Quick picker…\tQ	Seletor &rápido…\tQ
 &Off	&Desativado
-&Regions	&Regiões
+Pathing &regions	&Regiões de caminho
 Connected &areas	Áreas &conectadas
 Town a&reas	Áreas de &cidade
 &Terrain flags	&Propriedades do terreno
@@ -2600,7 +2600,7 @@ Find &command…	Localizar um &comando…
 Find command or option	Localizar um comando ou uma opção
 Not available now: 	Indisponível agora: 
 Turn &off all overlays	&Desativar todas as sobreposições
-Hid all overlays	Todas as sobreposições foram ocultadas
+Turned off all overlays	Todas as sobreposições foram desativadas
 Terrain &pie palette	&Paleta circular de terreno
 The pie palette has no terrains for this tileset	A paleta circular não tem terrenos para este conjunto de blocos
 Select the StarCraft folder first (Browse, on the start page): a new map needs the game's files	Selecione primeiro a pasta do StarCraft (Procurar, na página inicial): um mapa novo precisa dos arquivos do jogo
@@ -2745,7 +2745,7 @@ Could not make the ramp: %ls	Não foi possível criar a rampa: %ls
 Ramp. Release the button to place it.	Rampa. Solte o botão para colocá-la.
 Terrain flags: the ground that units cannot walk on is dark	Propriedades do terreno: o solo em que as unidades não podem andar fica escuro
 Terrain flags: the tiles that the isometric terrain does not give (orange)	Propriedades do terreno: os blocos que o terreno isométrico não fornece (laranja)
-&Isometric terrain	Terreno &isométrico
+Not &isometric terrain	Não é terreno &isométrico
 Copy as text	Copiar como texto
 Import from clipboard	Importar da área de transferência
 Units: %d	Unidades: %d
@@ -3543,8 +3543,8 @@ ISOM terrains: maps opened from now on use the built-in mod terrains	Terrenos IS
 ISOM terrains: maps opened from now on use the terrain rules file	Terrenos ISOM: os mapas abertos a partir de agora usam o arquivo de regras de terreno
 Import CSV…	Importar CSV…
 Import the values of a CSV file into this .dat file. The "id" column gives the entries. The first row gives the columns.	Importa os valores de um arquivo CSV para este arquivo .dat. A coluna "id" dá as entradas. A primeira linha dá as colunas.
-Invalid resource depot: the box of a town hall or a start location must not reach into the red areas	Depósito de recursos inválido: a caixa de um centro de comando ou de um local de início não pode entrar nas áreas vermelhas
-Invalid resource node: the box of a resource must not reach into the orange areas	Nó de recursos inválido: a caixa de um recurso não pode entrar nas áreas laranja
+Where town halls cannot go: the box of a town hall or a start location must not reach into the red areas	Área inválida para centros de comando: a caixa de um centro de comando ou de um local de início não pode entrar nas áreas vermelhas
+Where resources cannot go: the box of a resource must not reach into the orange areas	Área inválida para recursos: a caixa de um recurso não pode entrar nas áreas laranja
 Inverted location	Local invertido
 Loaded the Hyperion plugin: maps open and save as .hxm too, and Tools > Hyperion tests them	Plugin do Hyperion carregado: os mapas também abrem e salvam como .hxm, e Ferramentas > Hyperion os testa
 Lock angle	Travar ângulo
@@ -3938,9 +3938,6 @@ Start &page\tCtrl+N	&Página inicial\tCtrl+N
 &Reopen as	&Reabrir como
 Map &only\tF11	&Só o mapa\tF11
 Reopen as Cosmonarchy map	Reabrir como mapa do Cosmonarchy
-Invalid area for town halls	Área inválida para centros de comando
-Invalid area for resources	Área inválida para recursos
-Selected unit vision and ranges	Visão e alcance das unidades selecionadas
 List	Lista
 Join Discord	Entrar no Discord
 Open StarDraft website	Abrir o site do StarDraft
@@ -4531,11 +4528,9 @@ Hallucination	Alucinação
  is not set: it can crash the game or break the unit	 não foi aplicado: pode travar o jogo ou quebrar a unidade
 can crash the game or break the unit	pode travar o jogo ou quebrar a unidade
  are not set: they can crash the game or break the unit	 não foram aplicados: podem travar o jogo ou quebrar a unidade
-Si&ght height (per tile)	Altura de &visão (por bloco)
-Sight height	Altura de visão
-Terrain flags: sight height of each tile: low (blue), middle (yellow), high (red), blocks sight (magenta)	Propriedades do terreno: altura de visão de cada bloco: baixo (azul), médio (amarelo), alto (vermelho), bloqueia a visão (magenta)
+Si&ght height	Altura de &visão
+Terrain flags: sight height of each tile: low (blue), medium (yellow), high (red), blocks sight (magenta)	Propriedades do terreno: altura de visão de cada bloco: baixo (azul), médio (amarelo), alto (vermelho), bloqueia a visão (magenta)
 Placement	Posicionamento
-Blocks view	Bloqueia a visão
 Provides cover	Dá cobertura
 Overlay	Sobreposição
 Overlay is a unit	A sobreposição é uma unidade
@@ -4579,20 +4574,20 @@ Decorat&e selection…	D&ecorar seleção…
 Decorat&e map…	D&ecorar mapa…
 Decorate &map…	Decorar &mapa…
 &Low ground	Terreno &baixo
-&Middle ground	Terreno &médio
+&Medium ground	Terreno &médio
 &High ground	Terreno &alto
 &Same terrain as here	&Mesmo terreno que aqui
 &Unwalkable	&Intransitável
 &Buildable	&Edificável
 U&nbuildable	&Não edificável
-Blocks &vision	Bloqueia a &visão
+Blocks &sight	Bloqueia a &visão
 Provides &cover	Oferece &cobertura
 No tiles on the map (%ls)	Nenhum bloco no mapa (%ls)
 Selected %d tiles (%ls)	%d blocos selecionados (%ls)
 unwalkable	intransitável
 buildable	edificável
 unbuildable	não edificável
-blocks vision	bloqueia a visão
+blocks sight	bloqueia a visão
 provides cover	oferece cobertura
 same terrain	mesmo terreno
 All results…	Todos os resultados…
@@ -4746,8 +4741,8 @@ S&tart locations	Locais &iniciais
 Start locations show	Mostrar locais iniciais
 Start locations are hidden (View > Display shows them again)	Os locais iniciais estão ocultos (Exibir > Mostrar os exibe de novo)
 C&over ground	&Chão com cobertura
-Invalid resource &depot	&Depósito de recurso inválido
-Invalid resource &node	&Nó de recurso inválido
+Where town &halls cannot go	Área inválida para &centros de comando
+Where &resources cannot go	Área inválida para &recursos
 Unit &collision boxes	Caixas de &colisão de unidades
 The selection is on the grid, or does not fit on it	A seleção está na grade ou não cabe nela
 New &Cosmonarchy map	Novo mapa &Cosmonarchy
@@ -4810,8 +4805,8 @@ Remix: the last remix is not finished. Esc stops it.	Remix: o último remix não
 Could not remix: the map has no isometric terrain data. To remix its tiles, click Tile above the tools.	Não foi possível fazer remix: o mapa não tem dados de terreno isométrico. Para fazer remix dos blocos, clique em Bloco acima das ferramentas.
 Could not remix: the selected terrain is protected	Não foi possível fazer remix: o terreno selecionado está protegido
 Remixing…	Fazendo remix…
-Invalid resource depot is hidden	Depósito de recurso inválido está oculto
-Invalid resource node is hidden	Nó de recurso inválido está oculto
+The areas where town halls cannot go are hidden	As áreas inválidas para centros de comando estão ocultas
+The areas where resources cannot go are hidden	As áreas inválidas para recursos estão ocultas
 Select tiles with the Select tool first	Selecione antes blocos com a ferramenta Selecionar
 Save as custom terrain	Salvar como terreno personalizado
 The custom terrain is not saved	O terreno personalizado não foi salvo
@@ -4824,8 +4819,7 @@ The custom terrain is not imported	O terreno personalizado não foi importado
 Custom terrain	Terreno personalizado
 Unwalkable	Intransitável
 Middle	Meio
-Middle ground	Chão do meio
-Blocks vision	Bloqueia a visão
+Blocks sight	Bloqueia a visão
 Cover	Cobertura
 Unbuildable	Não construível
 Not buildable	Não se pode construir
@@ -5368,7 +5362,6 @@ Ramp and bridge mapper	Mapeador de rampas e pontes
 Control kit	Kit de controles
 Map content	Conteúdo do mapa
 Movement	Movimento
-Pathing regions	Regiões de caminho
 Connected areas	Áreas conectadas
 Psi power	Poder psi
 Town areas	Áreas de cidade
@@ -5753,7 +5746,7 @@ Changed the unit	A unidade foi alterada
 Changed the selected units	As unidades selecionadas foram alteradas
 Changed the location	O local foi alterado
 Linked the selected units	As unidades selecionadas foram vinculadas
-#%d  ·  %.4g x %.4g tiles	#%d  ·  %.4g x %.4g blocos
+ID %d  ·  %.4g x %.4g tiles	ID %d  ·  %.4g x %.4g blocos
 Elevations	Alturas
 Go to its start location, or its first unit	Ir para o ponto inicial ou a primeira unidade
 Mineral fields: %d	Campos de minério: %d
@@ -8240,7 +8233,7 @@ Starts training the unit type in the selected building, as if the player clicked
 Pings the minimap at the place for the player's allies, as if the player did it. The command goes from that player's computer to every computer, as if the player gave it, so the game stays the same everywhere.	Sinaliza o lugar no minimapa para os aliados do jogador, como se o jogador o fizesse. O comando vai do computador desse jogador para todos, como se o jogador o desse, então a partida fica igual em todos.
 Pauses the game, as if the player pressed the pause key (players can pause only a few times). The command goes from that player's computer to every computer, as if the player gave it, so the game stays the same everywhere.	Pausa a partida, como se o jogador pressionasse a tecla de pausa (os jogadores só podem pausar poucas vezes). O comando vai do computador desse jogador para todos, como se o jogador o desse, então a partida fica igual em todos.
 Resumes a paused game, as if the player did it. The command goes from that player's computer to every computer, as if the player gave it, so the game stays the same everywhere.	Retoma uma partida pausada, como se o jogador o fizesse. O comando vai do computador desse jogador para todos, como se o jogador o desse, então a partida fica igual em todos.
-No StarCraft install found: choose the StarCraft folder, or start with --install <folder>, or STARDRAFT_INSTALL	StarCraft não encontrado: escolha a pasta do StarCraft, ou inicie com --install <folder> ou STARDRAFT_INSTALL
+No StarCraft install found: select the StarCraft folder, or start with --install <folder>, or STARDRAFT_INSTALL	StarCraft não encontrado: escolha a pasta do StarCraft, ou inicie com --install <folder> ou STARDRAFT_INSTALL
 (older lines dropped)	(linhas antigas removidas)
 Player 1 has at least 10 Terran Marine at Base: the player brought an army to the base. Give a reward.	O Jogador 1 tem no mínimo 10 Terran Marine em Base: o jogador levou um exército à base. Dê uma recompensa.
 Player 8 owns exactly 0 Zerg Hatchery: the enemy has no hatcheries left. End the game in victory for Player 1.	O Jogador 8 possui exatamente 0 Zerg Hatchery: o inimigo não tem mais incubadoras. Termine a partida com vitória do Jogador 1.
@@ -9998,7 +9991,7 @@ This image has no graphics	Esta imagem não tem gráficos
 The .tbl file is damaged	O arquivo .tbl está danificado
 The file has no scripts	O arquivo não tem scripts
 the overlay file is damaged	o arquivo de sobreposição está danificado
-Choose an image	Escolha uma imagem
+Select an image	Escolha uma imagem
 Could not read the image (PNG, BMP, GIF or JPEG)	Não foi possível ler a imagem (PNG, BMP, GIF ou JPEG)
 The history has no such entry	O histórico não tem essa entrada
 The history is damaged at entry <1>	O histórico está danificado na entrada <1>
@@ -11148,3 +11141,7 @@ the sprite sheet is too large	a folha de sprites é grande demais
 the unit or the images changed during the import	a unidade ou as imagens mudaram durante a importação
 there are too many entries	há entradas demais
 this is not a .grp file	este não é um arquivo .grp
+Hide notes	Ocultar notas
+Width (tiles)	Largura (blocos)
+Height (tiles)	Altura (blocos)
+Rush distance (tiles)	Distância de rush (blocos)

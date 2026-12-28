@@ -352,16 +352,8 @@ bool sdlEnabled(int id) {
 // The top tool bar's icons are enabled as the menu items are (core/views_topbar.inc).
 bool commandEnabled(int id) { return sdlEnabled(id); }
 
-// The menu item's text in the program's language (the tables have it with its access keys, as the Windows menus add
-// it), without the access keys ('&').
-std::wstring accessFree(std::wstring s) {
-    s = tr(s);
-    std::wstring out;  // (&& is an & of the text)
-    for (size_t i = 0; i < s.size(); ++i)
-        if (s[i] != L'&') out += s[i];
-        else if (i + 1 < s.size() && s[i + 1] == L'&') out += L'&', ++i;
-    return out;
-}
+// The menu item's text in the program's language, without its access keys (core/views_shortcuts.inc).
+std::wstring accessFree(std::wstring s) { return shortcutsLabel(s); }
 
 // What "Report feedback on ..." names at `at` of `from` (the Windows feedbackThing): the name of the deepest view
 // there that has one (its feedbackName, else its tip), else `pane`, else the workspace.

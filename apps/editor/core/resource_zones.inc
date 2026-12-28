@@ -1,9 +1,9 @@
-// View > Display > Invalid resource depot and Invalid resource node (GitHub feedback #181; SCMDraft's names): the ground
+// View > Display > Where town halls cannot go and Where resources cannot go (GitHub feedback #181; SCMDraft's names): the ground
 // where the placement rule of the resource distance (units.cpp: town halls and start locations keep 3 tiles between
 // their box and the boxes of resources, both ways) refuses a unit.
-//   - Invalid resource depot: around each resource (minerals, a geyser), its box grown by 3 tiles. The box of a town
+//   - Where town halls cannot go: around each resource (minerals, a geyser), its box grown by 3 tiles. The box of a town
 //     hall or a start location may not reach into it.
-//   - Invalid resource node: around each town hall and start location, its box grown by 3 tiles. The box of a resource
+//   - Where resources cannot go: around each town hall and start location, its box grown by 3 tiles. The box of a resource
 //     may not reach into it.
 
 bool gResourceZones[2] = {false, false};  // (0: invalid resource depot, 1: invalid resource node)
@@ -157,8 +157,8 @@ void resourceZonesToggle(int k) {
     gResourceZones[k] = !gResourceZones[k];
     shellMenusChanged();
     appState().dirty = true;
-    static const wchar_t* const kOn[2] = {L"Invalid resource depot: the box of a town hall or a start location must not reach into the red areas",
-                                          L"Invalid resource node: the box of a resource must not reach into the orange areas"};
-    static const wchar_t* const kOff[2] = {L"Invalid resource depot is hidden", L"Invalid resource node is hidden"};
+    static const wchar_t* const kOn[2] = {L"Where town halls cannot go: the box of a town hall or a start location must not reach into the red areas",
+                                          L"Where resources cannot go: the box of a resource must not reach into the orange areas"};
+    static const wchar_t* const kOff[2] = {L"The areas where town halls cannot go are hidden", L"The areas where resources cannot go are hidden"};
     setMessage(std::wstring(tr(gResourceZones[k] ? kOn[k] : kOff[k])));
 }

@@ -41,7 +41,7 @@ class FilesPage final : public draw::View {
 public:
     explicit FilesPage(FilesHost& host)
         : host_(host),
-          importBtn_(L"Import sounds\x2026", stardraft::kit::Tone::Normal, [this] { importSounds(); }),
+          importBtn_(L"Add sounds\x2026", stardraft::kit::Tone::Normal, [this] { importSounds(); }),
           renameBtn_(L"Rename", stardraft::kit::Tone::Quiet, [this] {
               const std::string from = selected_;
               renameSound(from);
@@ -372,7 +372,7 @@ void FilesPage::paint(draw::Canvas& c) {
     const int w = width(), h = height();
     c.fill({0, 0, w, h}, kBg);
     const int refsW = scale(260), rowH = scale(26);
-    const int x0 = scale(18);
+    const int x0 = scale(stardraft::kit::kDialogPad);
     const int colRight = w - refsW - scale(18), colW = colRight - x0;
     const auto cols = columns();
     const int cEnd = kitpaint::tableCell({x0, 0, colRight, 1}, cols, 5).left;
@@ -496,9 +496,9 @@ void FilesPage::paint(draw::Canvas& c) {
     // The map's sounds: its files, and the game sounds it names.
     y = kitpaint::drawSectionHeader(c, x0, colRight, y, rowH, L"Map sounds");
     const auto mine = mapSounds();
-    // Import sounds and Rename: over the list, at the search's right, so that they show with any number of sounds.
+    // Add sounds and Rename: over the list, at the search's right, so that they show with any number of sounds.
     const bool canRename = !selected_.empty() && mapEditor() && mapEditor()->archiveFile(selected_);
-    const int importW = c.measure(L"Import sounds\x2026") + scale(20), renameW = c.measure(L"Rename") + scale(20);
+    const int importW = c.measure(L"Add sounds\x2026") + scale(20), renameW = c.measure(L"Rename") + scale(20);
     const int buttonsW = importW + (canRename ? scale(8) + renameW : 0);
     int bx = x0;
     if (!mine.empty()) {  // (the search: when the map has sounds)

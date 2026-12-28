@@ -67,7 +67,7 @@ public:
                            {tr(L"Summary"), tr(L"Check, then import")}});
         stepper_.onSelect = [this](int i) { go(i); };  // (a done step: back to it)
         add(stepper_, {0, 0, 0, 0});
-        title_.setFont({draw::Face::Ui, scale(20), true});
+        title_.setFont({draw::Face::Ui, scale(20)});
         add(title_, {0, 0, 0, 0});
         subtitle_.setWrap(true), subtitle_.setTone(LabelTone::Dim);
         add(subtitle_, {0, 0, 0, 0});
@@ -77,7 +77,7 @@ public:
         add(experimental_, {0, 0, 0, 0});
 
         // 1 Project
-        fileName_.setFont({draw::Face::Ui, 0, true});
+        fileName_.setFont({draw::Face::Ui});
         fileWhat_.setWrap(false);
         filePath_.setTone(LabelTone::Faint);
         for (auto* l : {&fileName_, &fileWhat_, &filePath_}) add(*l, {0, 0, 0, 0});
@@ -88,7 +88,7 @@ public:
             if (const fs::path f = shellPickFile(d); !f.empty()) setFile(f);
         };
         add(fileBrowse_, {0, 0, 0, 0});
-        newHead_.setText(tr(L"New project")), newHead_.setFont({draw::Face::Ui, 0, true});
+        newHead_.setText(tr(L"New project")), newHead_.setFont({draw::Face::Ui});
         add(newHead_, {0, 0, 0, 0});
         for (auto* l : {&nameL_, &locL_, &outL_}) l->setTone(LabelTone::Dim), add(*l, {0, 0, 0, 0});
         nameL_.setText(tr(L"Name")), locL_.setText(tr(L"Location"));
@@ -102,7 +102,7 @@ public:
             if (const std::wstring d = shellPickFolder(tr(L"Select folder for project")); !d.empty()) location_.setText(d), refresh();
         };
         add(locBrowse_, {0, 0, 0, 0});
-        noteHead_.setText(tr(L"This import is experimental")), noteHead_.setFont({draw::Face::Ui, 0, true});
+        noteHead_.setText(tr(L"This import is experimental")), noteHead_.setFont({draw::Face::Ui});
         noteHead_.setIcon(int(UiIcon::Warning)), noteHead_.setTone(LabelTone::Warn);
         noteText_.setText(tr(L"The import does not change the old project. It only reads it. Before you use the new project, examine it: the "
                              L"parts that the summary lists, a build, and a test of the map in the game. If a part is not imported "
@@ -114,7 +114,7 @@ public:
         add(feedback_, {0, 0, 0, 0});
 
         // 2 Map
-        mapHead_.setFont({draw::Face::Ui, 0, true}), buildHead_.setFont({draw::Face::Ui, 0, true});
+        mapHead_.setFont({draw::Face::Ui}), buildHead_.setFont({draw::Face::Ui});
         mapHead_.setText(tr(L"Map"));
         add(mapHead_, {0, 0, 0, 0}), add(buildHead_, {0, 0, 0, 0});
         mapName_.setIcon(int(UiIcon::Map));
@@ -154,7 +154,7 @@ public:
 
         // 4 Summary
         for (int i = 0; i < 3; ++i) {
-            tileNum_[i].setFont({draw::Face::Ui, scale(26), true});
+            tileNum_[i].setFont({draw::Face::Ui, scale(26)});
             tileCap_[i].setTone(LabelTone::Dim);
             add(tileNum_[i], {0, 0, 0, 0}), add(tileCap_[i], {0, 0, 0, 0});
         }
@@ -445,7 +445,7 @@ private:
             Item h;
             h.list = list, h.heading = true;
             h.label = std::make_unique<stardraft::kit::Label>(tr(heads[list]));
-            h.label->setFont({draw::Face::Ui, 0, true});
+            h.label->setFont({draw::Face::Ui});
             summaryPanel_.add(*h.label, {0, 0, 0, 0});
             items_.push_back(std::move(h));
             for (const std::wstring& text : lists[list]) {

@@ -11,12 +11,11 @@ int NewPageView::stepsRow(draw::Canvas& c, int x, int y, int labelW, int right, 
     hits_.push_back(name);
     const int x0 = x + labelW, w = right - x0;
     for (size_t k = 0; k < N; ++k) {  // (joined segments: each touches the next)
-        const int sx = x0 + int(w * k / N) - (k ? 1 : 0), ex = x0 + int(w * (k + 1) / N);
+        const int sx = x0 + int(w * k / N), ex = x0 + int(w * (k + 1) / N);
         const draw::Rect r{sx, by, ex, by + bh};
         const bool on = steps[k].value == value;
-        kitpaint::drawButtonFace(c, r, steps[k].label, on ? kitpaint::Tone::Primary : kitpaint::Tone::Normal,
-                                 hot(r) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
-        if (on) c.roundBox(r, draw::kNone, kAccent, float(scale(stardraft::kit::kRadius)), std::max(1, scale(2)));
+        const draw::Color ink = kitpaint::drawSegmentFace(c, r, k == 0, k + 1 == N, on, hot(r));
+        c.text(r, tr(steps[k].label), ink, draw::kMiddle | draw::kCenter | draw::kEllipsis);
         const int v = steps[k].value;
         hitAdd(r, [set, v] { set(v); }, steps[k].tip);
         hits_.back().name = std::wstring(label) + L": " + steps[k].label;
@@ -359,7 +358,7 @@ int NewPageView::numberRow(draw::Canvas& c, int x, int y, int labelW, int right,
     if (!box) {
         box = std::make_unique<stardraft::kit::TextField>();
         add(*box, {0, 0, 0, 0});
-        box->setVisible(false), box->setTabStop(true), box->setMaxLength(6);
+        box->setVisible(false), box->setTabStop(true), box->setMaxLength(6), box->setAlignRight(true);
         const std::string key = id;
         box->onEnter = box->onFocusLost = [this, key] { commitBox(key); };
     }

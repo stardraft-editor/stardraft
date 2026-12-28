@@ -5,9 +5,14 @@
 // shows a line under the list with "Use here" and "Cancel"; a fixed key, a key of the window or of the system, and right
 // Alt (AltGr) are refused with the reason. A changed command has a dot and Reset. Each change applies and is saved at once.
 
-// The text of a menu label in the program's language, without its access keys ('&').
+// The text of a menu label in the program's language, without its access keys: '&', or "(&W)" at its end where the
+// language has no such letter.
 inline std::wstring shortcutsLabel(const std::wstring& label) {
-    const std::wstring s = tr(label);
+    std::wstring s = tr(label);
+    if (const size_t at = s.rfind(L"(&"); at != std::wstring::npos && at + 4 <= s.size() && s[at + 3] == L')') {
+        s.erase(at, 4);
+        while (!s.empty() && s.back() == L' ') s.pop_back();
+    }
     std::wstring out;
     for (size_t i = 0; i < s.size(); ++i)
         if (s[i] != L'&') out += s[i];

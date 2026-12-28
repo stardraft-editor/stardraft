@@ -580,7 +580,7 @@ void registerMapCommands() {
                [] { return gLayers.protectedTerrain; });
     // View > Display > Pathing: the regions or the connected areas (one of them; the one that shows, clicked again: off).
     addCommand(ID_LAYER + 4, "view.layer.pathing", L"&Pathing", "View/Pathing (toggle)", [] { pathingLayerToggle(); }, [] { return pathingLayerOn(); });
-    addCommand(ID_LAYER + 5, "view.pathing.regions", L"&Regions", "View/Pathing", [] {
+    addCommand(ID_LAYER + 5, "view.pathing.regions", L"Pathing &regions", "View/Pathing", [] {
         if (pathingLayerOn() && !pathingLayerAreas()) pathingLayerToggle();
         else pathingLayerMode(false);
     }, [] { return pathingLayerOn() && !pathingLayerAreas(); });
@@ -591,7 +591,7 @@ void registerMapCommands() {
             int view;
         } flags[] = {{"view.flags.walkable", L"&Walkable ground", 1}, {"view.flags.height", L"Ground &height", 2},
                      {"view.flags.blocksview", L"&Sight-blocking ground", 3}, {"view.flags.buildable", L"&Buildable ground", 4},
-                     {"view.flags.isom", L"&Isometric terrain", 5}};
+                     {"view.flags.isom", L"Not &isometric terrain", 5}};
         // View > Display > Terrain flags: one of the five views (the one that shows, clicked again: off).
         for (int k = 0; k < 5; ++k) {
             const auto v = TerrainFlagsView(flags[k].view);
@@ -604,7 +604,7 @@ void registerMapCommands() {
                    [] { return terrainFlagsView() == TerrainFlagsView(7); });
         addCommand(ID_TERRAIN_FLAGS_DOODADS, "view.flags.doodads", L"&Doodad tiles", "View/Terrain flags", [] { terrainFlagsSet(TerrainFlagsView(8)); },
                    [] { return terrainFlagsView() == TerrainFlagsView(8); });
-        addCommand(ID_TERRAIN_FLAGS_SIGHT, "view.flags.sightHeight", L"Si&ght height (per tile)", "View/Terrain flags",
+        addCommand(ID_TERRAIN_FLAGS_SIGHT, "view.flags.sightHeight", L"Si&ght height", "View/Terrain flags",
                    [] { terrainFlagsSet(TerrainFlagsView(9)); }, [] { return terrainFlagsView() == TerrainFlagsView(9); });
     }
     // View > Display > Display options: all the overlays in a window that stays open (sdl_overlays_panel.inc).
@@ -621,8 +621,8 @@ void registerMapCommands() {
                [] { return pathingProblemsOn(); });
     // View > Display > Turn off all overlays: the town areas, the fog of war, the pathing (and its problems), the terrain flags
     // and the ranges.
-    addCommand(ID_RESOURCE_ZONES, "view.resourceDepot", L"Invalid resource &depot", "View/Resource distance", [] { resourceZonesToggle(0); }, [] { return gResourceZones[0]; });
-    addCommand(ID_RESOURCE_ZONES + 1, "view.resourceNode", L"Invalid resource &node", "View/Resource distance", [] { resourceZonesToggle(1); }, [] { return gResourceZones[1]; });
+    addCommand(ID_RESOURCE_ZONES, "view.resourceDepot", L"Where town &halls cannot go", "View/Resource distance", [] { resourceZonesToggle(0); }, [] { return gResourceZones[0]; });
+    addCommand(ID_RESOURCE_ZONES + 1, "view.resourceNode", L"Where &resources cannot go", "View/Resource distance", [] { resourceZonesToggle(1); }, [] { return gResourceZones[1]; });
     addCommand(ID_VIEW_PSI_POWER, "view.psiPower", L"P&si power", "View/Psi power", [] { psiPowerToggle(); }, [] { return gPsiPower; });
     addCommand(ID_VIEW_HITBOXES, "view.hitboxes", L"Unit &collision boxes", "View/Psi power", [] { unitHitboxesToggle(); }, [] { return gUnitHitboxes; });
     addCommand(ID_OVERLAYS_OFF, "view.overlays.off", L"Turn &off all overlays", "View/Overlays off", [] {
@@ -636,7 +636,7 @@ void registerMapCommands() {
         if (pathingProblemsOn()) pathingProblemsToggle();
         if (terrainFlagsView() != TerrainFlagsView(0)) terrainFlagsSet(terrainFlagsView());  // (the view again: off)
         gRangeKinds = 0;
-        setMessage(L"Hid all overlays");
+        setMessage(L"Turned off all overlays");
         shellMenusChanged();
         shellState().dirty = true;
     });
@@ -645,10 +645,10 @@ void registerMapCommands() {
         static const struct {
             const char* id;
             const wchar_t* label;
-        } kinds[] = {{"select.terrain.low", L"&Low ground"},          {"select.terrain.middle", L"&Middle ground"},
+        } kinds[] = {{"select.terrain.low", L"&Low ground"},          {"select.terrain.middle", L"&Medium ground"},
                      {"select.terrain.high", L"&High ground"},        {"select.terrain.unwalkable", L"&Unwalkable"},
                      {"select.terrain.buildable", L"&Buildable"},     {"select.terrain.unbuildable", L"U&nbuildable"},
-                     {"select.terrain.blocksVision", L"Blocks &vision"}, {"select.terrain.cover", L"Provides &cover"}};
+                     {"select.terrain.blocksVision", L"Blocks &sight"}, {"select.terrain.cover", L"Provides &cover"}};
         for (int k = 0; k < 8; ++k)
             addCommand(ID_SELECT_TERRAIN + k, kinds[k].id, kinds[k].label, "Edit/Select terrain", [k] { selectTerrainKind(k, -1, -1); });
     }
