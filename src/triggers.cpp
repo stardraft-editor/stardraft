@@ -2172,6 +2172,7 @@ struct Gen {
     const TriggerNode* trigger = nullptr;
     std::string globals;  // timers, declared at the top
     std::set<std::string> helpers;  // helper functions the code uses (sd_upgradeAddr, ...)
+    std::set<std::string> buttonSets;  // the sets of Replace a button ("": a variable's)
     int endLoops = 0;               // blocks for other players ("who"): their loop variables' numbers
     int nearestCameras = 0;         // Center the camera on the nearest unit: their variables' numbers
     std::string asPlayerFns;        // conditions checked as another player: a function each (sd_asN), before the trigger that has them
@@ -3705,12 +3706,14 @@ struct Gen {
         // tooltips). The first change copies the set into the map (the game's own is not written), then writes there.
         if (id == "act.btnreplace") {
             helpers.insert("buttons");
+            const std::string set = raw(c, *d, "set");
+            buttonSets.insert(!set.empty() && set.find_first_not_of("0123456789") == std::string::npos ? std::to_string(std::atoi(set.c_str())) : std::string());
             return "sd_setButton(" + arg(c, *d, "set") + ", " + arg(c, *d, "index") + ", " + arg(c, *d, "button") + ");" + tag + "\n";
         }
         if (id == "act.unitbuttons") {  // the unit's entry gets the set's count and buttons
             const std::string u = arg(c, *d, "unit"), s = arg(c, *d, "set");
-            return "dwwrite(0x5187E8 + 12 * (" + u + "), dwread(0x5187E8 + 12 * (" + s + ")));" + tag + "\ndwwrite(0x5187EC + 12 * (" + u + "), dwread(0x5187EC + 12 * (" +
-                   s + ")));\n";
+            helpers.insert("unitbuttons");
+            return "sd_unitButtons(" + u + ", " + s + ");" + tag + "\n";
         }
         // EUD Editor 3's BtnRefresh: a unit made for an instant has the game build the card again. The unit is a
         // Kakaru of Player 12 (neutral; EUD Editor 3 makes an Interceptor of Player 8), at Anywhere; its remove timer
@@ -4575,24 +4578,107 @@ std::string TriggerSet::helperLibrary() {
                "    const a = EUDArray.cast(g);\n    const n = a[0];\n    if (n >= room) return;\n    const p = sd_unitPtr(u);\n"
                "    for (var i = 0; i < n; i++) {\n        if (a[1 + 2 * i] == p) return;  // in it already\n    }\n"
                "    a[1 + 2 * n] = p;\n    a[2 + 2 * n] = u.uniquenessIdentifier;\n    a[0] = n + 1;\n}\n";
-    out += "// A button's address in its set (0x5187E8 + 12 x set: count, address). The first change copies the set into\n"
-               "// the map (room for 32 buttons), so the game's own buttons are not written.\n"
-               "const sd_buttonCopied = EUDArray(250);\n"
-               "function sd_button(set, index) {\n"
-               "    if (sd_buttonCopied[set] == 0) {\n"
-               "        const copy = Db(20 * 32);\n"
-               "        memcpy(copy, dwread(0x5187EC + 12 * set), 20 * dwread(0x5187E8 + 12 * set));\n"
-               "        dwwrite(0x5187EC + 12 * set, copy);\n"
-               "        sd_buttonCopied[set] = 1;\n"
-               "    }\n"
-               "    return dwread(0x5187EC + 12 * set) + 20 * index;\n"
+    out += "// Replace a button. The game's buttons are not written: the first change of a set (0x5187E8 + 12 x set: count, address)\n"
+               "// copies it. A set has two copies of 32 buttons: the first as the Buttons tab lists them, which the triggers' numbers\n"
+               "// are for, and the second for the game, in the order of the places. The game does not show a button that comes after\n"
+               "// one of a later place.\n"
+               "const sd_buttonState = EUDArray(2);  // the memory that no set has yet (its EPD number), and for how many sets it is\n"
+               "const sd_buttonList = EUDArray(250);  // for each set: its buttons as the Buttons tab lists them (0: not copied yet)\n"
+               "const sd_buttonBlock = EUDArray(250);  // for each set: its memory: the two copies of 160 numbers, then how many buttons (0: none yet)\n"
+               "const sd_buttonFrom = EUDArray(250);  // for each set: the memory of the set that it shows (Set a unit's buttons)\n"
+               "const sd_buttonOrders = EUDArray(250);  // where the game's list has each button, when Build put them in another order\n"
+               "const sd_buttonNext = EUDArray(10);\n"
+               "function sd_buttonMemory(at, sets) {\n"
+               "    sd_buttonState[0] = EPD(at);\n"
+               "    sd_buttonState[1] = sets;\n"
                "}\n"
-               "// A whole button: its 20 bytes; a number past the set's last button adds it (the set grows).\n"
+               "function sd_buttonOrder(set, order) {\n"
+               "    sd_buttonOrders[set] = order;\n"
+               "}\n"
+               "function sd_buttonCopy(set) {\n"
+               "    if (sd_buttonList[set] != 0) return sd_buttonList[set];\n"
+               "    var to = sd_buttonBlock[set];\n"
+               "    if (to == 0) {\n"
+               "        if (sd_buttonState[1] == 0) return 0;\n"
+               "        to = sd_buttonState[0];\n"
+               "        sd_buttonState[0] = to + 321;\n"
+               "        sd_buttonState[1] = sd_buttonState[1] - 1;\n"
+               "        sd_buttonBlock[set] = to;\n"
+               "    }\n"
+               "    const other = sd_buttonFrom[set];\n"
+               "    if (other != 0) {\n"
+               "        if (other != to) repmovsd_epd(to, other, 321);\n"
+               "    } else {\n"
+               "        const game = EPD(dwread(0x5187EC + 12 * set));\n"
+               "        var n = dwread(0x5187E8 + 12 * set);\n"
+               "        if (n > 32) n = 32;\n"
+               "        const order = sd_buttonOrders[set];\n"
+               "        for (var i = 0; i < n; i++) {\n"
+               "            var k = i;\n"
+               "            if (order != 0) k = dwread_epd(order + i);\n"
+               "            repmovsd_epd(to + 5 * i, game + 5 * k, 5);\n"
+               "        }\n"
+               "        dwwrite_epd(to + 320, n);\n"
+               "    }\n"
+               "    sd_buttonList[set] = to;\n"
+               "    return to;\n"
+               "}\n"
+               "// The unit shows the buttons of the set. A later Replace a button for the unit starts from them, with that set's numbers.\n"
+               "function sd_unitButtons(unit, set) {\n"
+               "    if (unit >= 250 || set >= 250 || unit == set) return;\n"
+               "    dwwrite(0x5187E8 + 12 * unit, dwread(0x5187E8 + 12 * set));\n"
+               "    dwwrite(0x5187EC + 12 * unit, dwread(0x5187EC + 12 * set));\n"
+               "    if (sd_buttonList[set] != 0) sd_buttonFrom[unit] = sd_buttonList[set];\n"
+               "    else sd_buttonFrom[unit] = sd_buttonFrom[set];\n"
+               "    sd_buttonOrders[unit] = sd_buttonOrders[set];\n"
+               "    sd_buttonList[unit] = 0;\n"
+               "}\n"
+               "// A whole button: its 20 bytes; a number past the set's last button adds it (the set grows, to 32 buttons).\n"
                "function sd_setButton(set, index, place, icon, condition, action, conditionValue, actionValue, tooltip, tooltipNotUsable) {\n"
-               "    const b = sd_button(set, index);\n"
-               "    if (index >= dwread(0x5187E8 + 12 * set)) dwwrite(0x5187E8 + 12 * set, index + 1);\n"
-               "    wwrite(b, place);\n    wwrite(b + 2, icon);\n    dwwrite(b + 4, condition);\n    dwwrite(b + 8, action);\n"
-               "    wwrite(b + 12, conditionValue);\n    wwrite(b + 14, actionValue);\n    wwrite(b + 16, tooltip);\n    wwrite(b + 18, tooltipNotUsable);\n"
+               "    if (set >= 250 || index >= 32) return;\n"
+               "    const had = sd_buttonList[set];\n"
+               "    const own = sd_buttonCopy(set);\n"
+               "    if (own == 0) return;\n"
+               "    const b = own + 5 * index;\n"
+               "    const look = place + icon * 65536;\n"
+               "    const values = conditionValue + actionValue * 65536;\n"
+               "    const tips = tooltip + tooltipNotUsable * 65536;\n"
+               "    var n = dwread_epd(own + 320);\n"
+               "    if (had != 0 && index < n) {  // the same button as before: nothing to do (a trigger that runs in every frame)\n"
+               "        if (dwread_epd(b) == look && dwread_epd(b + 1) == condition && dwread_epd(b + 2) == action && dwread_epd(b + 3) == values && dwread_epd(b + 4) == tips) return;\n"
+               "    }\n"
+               "    while (n <= index) {  // a new button: the ones between have no place, so they do not show\n"
+               "        dwwrite_epd(own + 5 * n, 0);\n"
+               "        n += 1;\n"
+               "    }\n"
+               "    dwwrite_epd(own + 320, n);\n"
+               "    dwwrite_epd(b, look);\n"
+               "    dwwrite_epd(b + 1, condition);\n"
+               "    dwwrite_epd(b + 2, action);\n"
+               "    dwwrite_epd(b + 3, values);\n"
+               "    dwwrite_epd(b + 4, tips);\n"
+               "    // The game's list: how many buttons each place has, then each button after the ones of the places before it.\n"
+               "    for (var p = 0; p < 10; p++) sd_buttonNext[p] = 0;\n"
+               "    for (var i = 0; i < n; i++) {\n"
+               "        const at = dwread_epd(own + 5 * i) & 0xFFFF;\n"
+               "        if (at >= 1 && at <= 9) sd_buttonNext[at] = sd_buttonNext[at] + 1;\n"
+               "    }\n"
+               "    var shown = 0;\n"
+               "    for (var q = 1; q < 10; q++) {\n"
+               "        const here = sd_buttonNext[q];\n"
+               "        sd_buttonNext[q] = shown;\n"
+               "        shown += here;\n"
+               "    }\n"
+               "    const show = own + 160;\n"
+               "    for (var j = 0; j < n; j++) {\n"
+               "        const at = dwread_epd(own + 5 * j) & 0xFFFF;\n"
+               "        if (at >= 1 && at <= 9) {\n"
+               "            repmovsd_epd(show + 5 * sd_buttonNext[at], own + 5 * j, 5);\n"
+               "            sd_buttonNext[at] = sd_buttonNext[at] + 1;\n"
+               "        }\n"
+               "    }\n"
+               "    dwwrite(0x5187EC + 12 * set, 0x58A364 + 4 * show);\n"
+               "    dwwrite(0x5187E8 + 12 * set, shown);\n"
                "}\n";
     out += "function sd_min(a, b) {\n    if (a < b) return a;\n    return b;\n}\n";
     out += "function sd_locAddr(loc) {  // a location's address: its left, top, right and bottom, 4 bytes each\n    return 0x58DC60 + 20 * (loc - 1);\n}\n";
@@ -5233,6 +5319,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
         const auto it = std::find_if(map.units.begin(), map.units.end(), [&](const auto& u) { return u.serial == serial; });
         if (it != map.units.end()) picked += pickedLookup(*it);
     }
+    if (g.helpers.count("buttons") && !options.buttonOrder.empty()) g.helpers.insert("buttonorder");
     std::string out = "// Generated by StarDraft from triggers.json. Do not edit: it is rewritten on every build.\n\n";
     {  // the imports first: euddraft takes them only before the other statements
         // The helpers come from generated/sdlib.eps (TriggerSet::helperLibrary): only the ones the triggers use.
@@ -5253,7 +5340,9 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
             {"polarloc", "sd_polarLoc"},
             {"select", "sd_select"},
             {"groups", "sd_groupAdd"},
-            {"buttons", "sd_button sd_setButton"},
+            {"buttons", "sd_setButton sd_buttonMemory"},
+            {"buttonorder", "sd_buttonOrder"},
+            {"unitbuttons", "sd_unitButtons"},
             {"min", "sd_min"},
             {"diff", "sd_diff"},
             {"clamp", "sd_clamp"},
@@ -5354,6 +5443,16 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
     }
     out += functions;
     out += "function onPluginStart() {\n";
+    if (g.helpers.count("buttons")) {  // (a set that a variable names can be any: room for 32 of those)
+        out += "    sd_buttonMemory(Db(" + std::to_string(1284 * (g.buttonSets.size() + (g.buttonSets.count("") ? 31 : 0))) + "), " +
+               std::to_string(g.buttonSets.size() + (g.buttonSets.count("") ? 31 : 0)) + ");  // Replace a button: 1284 bytes for each set\n";
+        for (const auto& [set, order] : options.buttonOrder) {
+            if (!g.helpers.count("buttonorder")) break;
+            out += "    sd_buttonOrder(" + std::to_string(set) + ", EUDArray(list(";
+            for (size_t i = 0; i < order.size(); ++i) out += (i ? ", " : "") + std::to_string(order[i]);
+            out += ")));\n";
+        }
+    }
     // eudplib's random numbers are the same in each game until randomize().
     {
         const std::string all = functions + calls[1] + calls[2];

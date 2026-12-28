@@ -135,6 +135,27 @@ int main(int argc, char** argv) {
         check(ButtonSets::sortPlaces(bs, 4) == 2 && bs[1].icon == 0 && bs[2].pos == 2 && bs[2].icon == 1 && bs[3].icon == 0 && bs[4].icon == 1 && ButtonSets::sortPlaces(bs, 4) == 4,
               "buttons in the order of their places");
     }
+    {  // A project's set keeps its order, and the game's list has the order of the places.
+        ButtonSets b;
+        std::vector<Button> bs = b.set(7);
+        bs.push_back(bs[0]);
+        b.set(7, bs);
+        const auto order = b.gameOrder();
+        const std::string code = b.editsScript();
+        const auto line = [](const Button& x) {
+            char s[64];
+            std::snprintf(s, sizeof s, "0x%08X, 0x%08X, 0x%08X", unsigned(x.pos | x.icon << 16), unsigned(x.condition), unsigned(x.action));
+            return std::string(s);
+        };
+        check(b.set(7).back() == bs[0] && order.size() == 1 && order.count(7) && order.at(7).size() == bs.size() && order.at(7)[0] == 0 && order.at(7).back() == 1 && order.at(7)[1] == 2 &&
+                  code.find(line(bs[0])) < code.find(line(bs[1])) && code.rfind(line(bs[0])) < code.find(line(bs[1])),
+              "buttons: the order of the game's list");
+        b.setUnitSet(0, 7);
+        check(b.gameOrder().count(0) && b.gameOrder().at(0) == order.at(7), "buttons: a unit that uses the set has the set's order");
+        b.setUnitSet(0, 0);
+        b.reset(7);
+        check(b.gameOrder().empty(), "buttons: no order for the game's own sets");
+    }
     buttons.set(7, scv);
     buttons.setUnitSet(0, 7);  // the Marine shows the SCV's (changed) card
     UnitLooks looks;
@@ -287,6 +308,17 @@ int main(int argc, char** argv) {
         check(pr.writeGeneratedScript("strings.eps", sCode, err) && pr.writeGeneratedScript("requirements.eps", rCode, err) &&
                   pr.writeGeneratedScript("buttons.eps", bCode, err) && pr.writeGeneratedScript("unit_display.eps", lCode, err),
               "strings, requirements, buttons and unit display code written");
+        {  // the triggers' code is written before the data edits' (prepareBuild), and still runs after them
+            const auto at = [&](const char* name) {
+                std::ifstream f(pr.file(), std::ios::binary);
+                const std::string eds((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+                return eds.find(std::string("generated/") + name);
+            };
+            check(pr.writeGeneratedScript("buttons.eps", "", err) && pr.writeGeneratedScript("triggers.eps", "function onPluginStart() {}\n", err) &&
+                      pr.writeGeneratedScript("buttons.eps", bCode, err) && at("buttons.eps") < at("triggers.eps") && at("triggers.eps") != std::string::npos,
+                  "the project file: the button edits before the triggers");
+            check(pr.writeGeneratedScript("triggers.eps", "", err), "the triggers' code removed");
+        }
         check(looks.saveEdits(pr.folder() / "dat" / "unit_display.json", err), "unit display saved");
         UnitLooks l2;
         check(l2.loadEdits(pr.folder() / "dat" / "unit_display.json", err) && l2.unit(0) == looks.unit(0) && l2.changedCount() == 1, "and read back");

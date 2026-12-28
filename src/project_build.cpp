@@ -50,7 +50,7 @@ std::vector<std::unique_ptr<DatTable>> loadProjectTables(const GameData& data, c
 }
 
 // The triggers as the build has them: the editor's (when given and loaded), else the file's (`report.triggersFromFile`).
-bool writeTriggerCode(EudProject& pr, const Editor& ed, const ProjectMedia& media, const TriggerSet* inMemory, BuildReport& report, std::string& err) {
+bool writeTriggerCode(EudProject& pr, const Editor& ed, const ProjectMedia& media, const TriggerSet* inMemory, const ButtonSets* openButtons, BuildReport& report, std::string& err) {
     // The set lives in the report: the code's lines point into its nodes, so it is generated from here and never copied
     // afterwards (the editor's code map reads those pointers, with this set).
     TriggerSet& set = report.triggerSet;
@@ -83,9 +83,11 @@ bool writeTriggerCode(EudProject& pr, const Editor& ed, const ProjectMedia& medi
     if (!any) return pr.writeGeneratedScript("triggers.eps", "", err) && setInputs("");
     std::vector<TriggerIssue> issues;
     std::vector<TriggerCodeLine> lines;
+    ButtonSets buttons;
+    if (!openButtons && !buttons.loadEdits(extrasFileOf(pr, "buttons.json"), err)) return false;
     TriggerMapInfo info = projectTriggerMapInfo(ed, pr, media);
     applyProjectUnitFlags(info, ed.gameData(), pr.datFile("units"));
-    const std::string code = set.generate(info, issues, TriggerBuildOptions{pr.debugBuild(), pr.turbo()}, &lines);
+    const std::string code = set.generate(info, issues, TriggerBuildOptions{pr.debugBuild(), pr.turbo(), (openButtons ? *openButtons : buttons).gameOrder()}, &lines);
     report.codeGenerated = true;
     report.triggerLines = lines;  // (the caller keeps the code map: a euddraft error in a line selects its block)
     int errors = 0;
@@ -444,7 +446,7 @@ bool prepareBuild(EudProject& pr, Editor& ed, const GameData& data, const BuildO
     if (ed.isProtectedMap()) return error = "The project's map is protected: StarDraft does not build it", report.failedStep = "map", false;
     ProjectMedia media;
     if (!media.load(mediaFileOf(pr), error) || !writeMediaCode(pr, media, report.media, error)) return report.failedStep = "media", false;
-    if (!writeTriggerCode(pr, ed, media, open.triggers, report, error)) return report.failedStep = "triggers", false;
+    if (!writeTriggerCode(pr, ed, media, open.triggers, open.strings && open.reqs && open.buttons && open.looks ? open.buttons : nullptr, report, error)) return report.failedStep = "triggers", false;
     if (!writeDatEdits(pr, data, open, report, error)) return report.failedStep = "dat", false;
     if (!writeAiScripts(pr, ed, data, error)) return report.failedStep = "aiscripts", false;
     if (!writeRemakeCode(pr, ed, data, open, report, error)) return report.failedStep = "remake", false;

@@ -214,6 +214,8 @@ public:
     // show a button that comes after one of a later place (tried in StarCraft: Remastered). Returns the new index of button `sel`.
     static int sortPlaces(std::vector<Button>& buttons, int sel = 0);
     // The same for a changed set of a mod. A project's sets keep their order: its triggers replace a button by its number in the list.
+    // The game's list of each set that is not in that order: the place in it of each of the set's buttons (editsScript writes this list).
+    std::map<int, std::vector<int>> gameOrder() const;
     int arrange(std::vector<Button>& buttons, int sel = 0) const { return mod_ ? sortPlaces(buttons, sel) : sel; }
     int addSet(int from);  // a copy as the last set: its number
     bool mod() const { return mod_; }

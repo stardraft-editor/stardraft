@@ -304,6 +304,8 @@ struct TriggerBuildOptions {
     // The project has EUD Turbo: the triggers run in every frame. Without it the checks warn about a timer that needs it.
     // It changes the problems only, never the code.
     bool turbo = true;
+    // The button sets whose buttons Build puts in another order (ButtonSets::gameOrder), for Replace a button.
+    std::map<int, std::vector<int>> buttonOrder;
 };
 
 // The trigger (or variable) and block that made a line of the generated code. call is nullptr for a line that

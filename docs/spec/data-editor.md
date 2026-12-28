@@ -242,7 +242,7 @@ at its start.
   in the order that the game checks them. In one place, the first button whose condition holds shows. The game does not
   show a button that is in the list after one of a later place (tried in Remastered), so in a mod each change of a set
   puts its buttons in the order of their places (`ButtonSets::arrange`). A set that nobody changes stays as it is. The sets of a project keep their
-  order, because Replace a button (DAT-75) names a button by its number in the list.
+  order, because Replace a button (DAT-75) names a button by its number in the list, and Build writes them in the order of the places (DAT-97).
 - DAT-72: A click on a place selects its button (again: the next button in that place). A drag moves the selected
   button to another place. A click on an empty place adds a button there. A drag in the list, Move up and Move down
   change the order, in a mod only of the buttons in one place. Duplicate and Remove are also row actions. The right button on a row or a place also has Cut, Copy and Paste. The keys are
@@ -254,7 +254,8 @@ at its start.
   one shown when the button can be used and the one when it cannot. Its label is the tooltip's first line, or the action's
   name. The tooltip shows the cost line of the button's type (minerals, gas, supply, energy).
 - DAT-75: A trigger's Replace a button uses the same button pop-out and the same text form
-  ("place,icon,condition,action,conditionValue,actionValue,tooltip,tooltipNotUsable").
+  ("place,icon,condition,action,conditionValue,actionValue,tooltip,tooltipNotUsable"). The number of a button is its number in the list of the Buttons tab. The first change of a set copies it,
+  with room for 32 buttons, and each change writes the game's list again in the order of the places. Each set has a copy of its own. A unit that got another set's buttons from a trigger keeps them: a later change for it starts from them, with that set's numbers. A project whose triggers name the set with a variable has room for 32 of those.
 
 ### Units: Display and Players
 
@@ -338,6 +339,7 @@ at its start.
   (`beforeTriggerExec`). Writing only the changed words, with the offsets one time, made a map that stopped the game
   when a unit was selected (feedback #239).
 - DAT-97: The button sets are written as a new array for each changed set, with the set's count and address moved to it.
+  The buttons are in the order of their places (`ButtonSets::gameOrder`), because the game does not show one that comes after one of a later place (tried in Remastered).
   A unit that uses another set gets that set's count and pointer, read first so that one moved set does not move another.
 - DAT-98: The units' status panel functions are written at `0x5193A0 + 12 x unit`. The wireframes go through eudplib
   (SetWirefram, SetGrpWire, SetTranWire).

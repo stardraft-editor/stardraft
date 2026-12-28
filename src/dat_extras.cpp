@@ -525,6 +525,26 @@ int ButtonSets::sortPlaces(std::vector<Button>& buttons, int sel) {
     return now;
 }
 
+std::map<int, std::vector<int>> ButtonSets::gameOrder() const {
+    std::map<int, std::vector<int>> out;
+    for (int s = 0; s < count(); ++s) {
+        const std::vector<Button>& bs = sets_[size_t(s)];
+        if (!changed(s) || std::is_sorted(bs.begin(), bs.end(), [](const Button& a, const Button& b) { return a.pos < b.pos; })) continue;
+        for (size_t i = 0; i < bs.size(); ++i) {
+            std::vector<Button> all = bs;
+            out[s].push_back(sortPlaces(all, int(i)));
+        }
+    }
+    // A unit that uses another set: its entry in the game has that set's list.
+    const std::map<int, std::vector<int>> own = out;
+    for (int u = 0; u < kUnits; ++u) {
+        if (unitSets_[size_t(u)] == u) continue;
+        out.erase(u);
+        if (const auto it = own.find(unitSets_[size_t(u)]); it != own.end()) out[u] = it->second;
+    }
+    return out;
+}
+
 int ButtonSets::addSet(int from) {
     const std::vector<Button> copy = set(from);
     stock_.resize(sets_.size());  // (a set that was here before, and went with Undo)
@@ -605,7 +625,8 @@ std::string ButtonSets::editsScript() const {
     char line[128];
     for (int s = 0; s < kSets; ++s) {
         if (!changed(s)) continue;
-        const auto& bs = sets_[size_t(s)];
+        std::vector<Button> bs = sets_[size_t(s)];
+        sortPlaces(bs);  // (gameOrder)
         if (!bs.empty()) {
             o << "const buttonSet" << s << " = EUDArray(list(";
             for (size_t i = 0; i < bs.size(); ++i) {
