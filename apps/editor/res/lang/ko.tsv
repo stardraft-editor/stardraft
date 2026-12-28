@@ -2570,7 +2570,6 @@ Cosmonarchy BW	Cosmonarchy BW
 Mods	모드
 Cosmonarchy folder	Cosmonarchy 폴더
 Select Cosmonarchy BW folder	Cosmonarchy BW 폴더를 선택하십시오
-That folder has no Cosmonarchy BW data (mpq\arr\units.datex).	이 폴더에는 Cosmonarchy BW 데이터(mpq\arr\units.datex)가 없습니다.
 Set Cosmonarchy folder	Cosmonarchy 폴더를 설정했습니다
 The Prerelease or Release folder	Prerelease 또는 Release 폴더입니다
 The Prerelease or Release folder. A new folder is used after a restart.	Prerelease 또는 Release 폴더입니다. 새 폴더는 다시 시작한 후 사용됩니다.
@@ -10464,3 +10463,658 @@ The value is not valid JSON.	값이 올바른 JSON이 아닙니다.
 This kind of control is unknown.	알 수 없는 종류의 컨트롤입니다.
 The game does not have the control.	게임에 이 컨트롤이 없습니다.
 No screen is open.	열린 화면이 없습니다.
+Not burrowed	버로우 아님
+Not cloaked	은폐 아님
+Not cloaked by itself	스스로 은폐하지 않음
+Not cloaked by Arbiter	아비터로 은폐되지 않음
+Complete	완성
+Not disabled	무력화되지 않음
+Not a hallucination	환상 아님
+Parasited	패러사이트 걸림
+Not parasited	패러사이트 걸리지 않음
+Blind	실명
+Not blind	실명 아님
+Under Psionic Storm	Psionic Storm을 맞는 중
+Not under Psionic Storm	Psionic Storm을 맞지 않음
+Under Disruption Web	Disruption Web 안에 있음
+Not under Disruption Web	Disruption Web 안에 없음
+In transport	수송 중
+Not in transport	수송 중 아님
+In Bunker	벙커 안에 있음
+Not in Bunker	벙커 안에 없음
+Carries minerals	미네랄 운반 중
+Carries no minerals	미네랄 운반 안 함
+Carries gas	가스 운반 중
+Carries no gas	가스 운반 안 함
+Carries powerup	파워업 운반 중
+Carries no powerup	파워업 운반 안 함
+A building	건물
+Not a building	건물 아님
+Landed building	착륙한 건물
+Not a landed building	착륙한 건물 아님
+Lifted off	이륙함
+Not lifted off	이륙하지 않음
+Trains a unit	유닛 생산 중
+Trains no unit	유닛 생산 안 함
+Hit points %	체력 %
+Shields %	실드 %
+Maximum energy	최대 에너지
+Defensive Matrix points	Defensive Matrix 체력
+Order signals	명령 신호
+Current speed	현재 속도
+Sight range	시야
+Sight range, not blind	시야, 실명 무시
+Attack range	공격 사거리
+Tooltip weapon	툴팁 무기
+Fighters	탑재기
+Spider Mines	스파이더 마인
+Carried resources	운반 중인 자원
+Acid Spores	Acid Spores
+Spell cooldown	주문 쿨다운
+Stim Packs timer	Stim Packs 타이머
+Ensnare timer	Ensnare 타이머
+Lockdown timer	Lockdown 타이머
+Stasis Field timer	Stasis Field 타이머
+Maelstrom timer	Maelstrom 타이머
+Irradiate timer	Irradiate 타이머
+Defensive Matrix timer	Defensive Matrix 타이머
+Has technology	기술 있음
+Does not have technology	기술 없음
+Complete units	완성된 유닛
+On creep	크립 위
+Not on creep	크립 위 아님
+On protected ground	엄폐 지형 위
+Not on protected ground	엄폐 지형 위 아님
+On unbuildable ground	건설 불가 지형 위
+Not on unbuildable ground	건설 불가 지형 위 아님
+is	=
+is not	≠
+above	초과
+below	미만
+Weapon name	무기 이름
+Damage type	피해 유형
+Weapon cooldown	무기 쿨다운
+Bonus for each upgrade	업그레이드당 보너스
+Bonus from upgrades	업그레이드 보너스
+Weapon upgrade name	무기 업그레이드 이름
+Armor type	방어 유형
+Armor from upgrades	업그레이드 방어력
+Armor upgrade name	방어력 업그레이드 이름
+Shield armor from upgrades	업그레이드 실드 방어력
+per second	/초
+and	그리고
+or	또는
+of	대상:
+at	위치:
+with	함께:
+exists	있음
+does not exist	없음
+researched	연구됨
+regenerate	재생:
+life per second	체력/초
+/ 256 life per frame	/ 256 체력/프레임
+shields per second	실드/초
+/ 256 shields per frame	/ 256 실드/프레임
+energy per second	에너지/초
+/ 256 energy per frame	/ 256 에너지/프레임
+resources per second	자원/초
+/ 256 resources per frame	/ 256 자원/프레임
+attack every	공격 간격:
+s attack cooldown	초 공격 쿨다운
+attack cooldown	공격 쿨다운
+attack ground every	지상 공격 간격:
+s ground attack cooldown	초 지상 공격 쿨다운
+ground attack cooldown	지상 공격 쿨다운
+attack air every	공중 공격 간격:
+s air attack cooldown	초 공중 공격 쿨다운
+air attack cooldown	공중 공격 쿨다운
+unload a unit every	유닛 내리기 간격:
+s unload cooldown	초 내리기 쿨다운
+unload cooldown	내리기 쿨다운
+make a Larva every	라바 생성 간격:
+x 9 frames	x 9 프레임
+s Larva timer	초 라바 타이머
+spread creep every	크립 확장 간격:
+s creep timer	초 크립 타이머
+creep timer	크립 타이머
+harvest minerals in	미네랄 채취 시간:
+s mineral harvest time	초 미네랄 채취 시간
+mineral harvest time	미네랄 채취 시간
+harvest gas in	가스 채취 시간:
+s gas harvest time	초 가스 채취 시간
+gas harvest time	가스 채취 시간
+carry	운반:
+minerals carried	운반 미네랄
+take	가져감:
+minerals from the field	매장지의 미네랄
+minerals taken from the field	매장지에서 가져간 미네랄
+gas carried	운반 가스
+gas from the geyser	간헐천의 가스
+gas taken from the geyser	간헐천에서 가져간 가스
+gas from a depleted geyser	고갈된 간헐천의 가스
+gas carried from a depleted geyser	고갈된 간헐천에서 운반한 가스
+Used in the mod	모드에서 사용
+Select units	유닛 선택
+change into	변신:
+show energy when not 0:	0이 아니면 에너지 표시:
+show shields when not 0:	0이 아니면 실드 표시:
+show energy	에너지 표시
+show shields	실드 표시
+hide energy	에너지 숨김
+hide shields	실드 숨김
+have the palette	팔레트:
+have the color	색:
+Palette color	팔레트 색
+get	받음:
+make a Larva	라바 생성:
+spread creep	크립 확장:
+Formula	수식
+order is	명령:
+animation is	애니메이션:
+is at level	레벨:
+or higher	이상
+to 	~ 
+Upgrade of the mod	모드의 업그레이드
+These units have different sizes, so they cannot change into the same unit	크기가 달라 같은 유닛으로 변할 수 없는 유닛입니다
+ cannot change into 	 → 변할 수 없음: 
+: they have different sizes, and the game stops	. 크기가 달라서 게임이 멈춥니다
+Effect	효과
+Mod settings	모드 설정
+mod settings	모드 설정
+Reset to mod value	모드 값으로 재설정
+Select effect	효과 선택
+(does nothing in an aura)	(오라에서는 효과 없음)
+by level of	레벨 기준:
+Add effect or condition	효과 또는 조건 추가
+make units of	대상 유닛의 소유자:
+in a	범위:
+circle	원
+square	정사각형
+and while	그리고 다음 동안:
+and while source	그리고 제공 유닛이 다음인 동안:
+and while target	그리고 대상 유닛이 다음인 동안:
+while source	제공 유닛이 다음인 동안:
+while target	대상 유닛이 다음인 동안:
+Source condition	제공 유닛 조건
+Target condition	대상 유닛 조건
+above them	유닛 위
+below them	유닛 아래
+Unit effects	유닛 효과
+Add effect	효과 추가
+Could not convert the map	맵을 변환할 수 없습니다
+Converted the map of 	맵을 변환한 임무: 
+Add mission…	임무 추가…
+Add cinematic…	시네마틱 추가…
+Add mission or cinematic	임무 또는 시네마틱 추가
+Add mission list	임무 목록 추가
+Add, remove and reorder missions	임무 추가, 제거 및 순서 변경
+Move up (Alt+Up)	위로 이동 (Alt+Up)
+Move down (Alt+Down)	아래로 이동 (Alt+Down)
+Remove from the list	목록에서 제거
+Add to the list	목록에 추가
+Add to list	목록에 추가
+Turn on mtl	mtl 켜기
+Turn on aise	aise 켜기
+Turn on aice	aice 켜기
+The game reads the mission list only with this plugin	게임은 이 플러그인이 있어야 임무 목록을 읽습니다
+The game reads these settings only with this plugin	게임은 이 플러그인이 있어야 이 설정을 읽습니다
+The game saves the values only with this plugin	게임은 이 플러그인이 있어야 값을 저장합니다
+The game reads this step only with the plugin aice. Turn on aice?	게임은 aice 플러그인이 있어야 이 단계를 읽습니다. aice를 켤까요?
+Mission name	임무 이름
+More missions need all mod .dat files in the Samase extended format. You cannot undo this change.	임무를 더 추가하려면 모드의 모든 .dat 파일이 Samase의 확장 형식이어야 합니다. 이 변경은 실행 취소할 수 없습니다.
+Remove all missions of this campaign from the list? Their maps and texts stay in the mod.	이 캠페인의 모든 임무를 목록에서 제거할까요? 맵과 텍스트는 모드에 남습니다.
+Remove all missions…	모든 임무 제거…
+Name in the game menu	게임 메뉴의 이름
+Could not change the menu name	메뉴 이름을 변경할 수 없습니다
+Changed the menu name	메뉴 이름을 변경했습니다
+Menu name…	메뉴 이름…
+Edit menu screen	메뉴 화면 편집
+Edit briefing	브리핑 편집
+Show file	파일 표시
+Intro	인트로
+Changes	변경 사항
+StarCraft campaigns cannot start this map.	StarCraft 캠페인에서 이 맵을 시작할 수 없습니다.
+StarCraft campaigns cannot start a map with a Brood War tileset.	StarCraft 캠페인에서 Brood War 타일셋 맵을 시작할 수 없습니다.
+StarCraft campaigns cannot start this EUD map.	StarCraft 캠페인에서 이 EUD 맵을 시작할 수 없습니다.
+The game leaves out Brood War content: 	게임이 제외하는 Brood War 콘텐츠: 
+The game needs an opponent to count a victory.	게임에서 승리로 인정하려면 상대가 필요합니다.
+All languages	모든 언어
+Open the map in the Briefing workspace	브리핑 작업 공간에서 맵 열기
+Copy the game map to the mod and open its briefing	게임 맵을 모드에 복사하고 브리핑 열기
+Edit map data	맵 데이터 편집
+The units, upgrades and technologies that players can use	플레이어가 사용할 수 있는 유닛, 업그레이드, 기술
+Use the map for all languages	모든 언어에 이 맵 사용
+Use the screen for all languages	모든 언어에 이 화면 사용
+Use the text for all languages	모든 언어에 이 텍스트 사용
+Convert map	맵 변환
+Make the map work in this campaign	맵이 이 캠페인에서 작동하게 만들기
+Copy path	경로 복사
+Loading	불러오는 중
+Open the file in 	파일을 열 프로그램: 
+The changed text is not in the mod. Discard it?	변경한 텍스트가 모드에 없습니다. 버릴까요?
+Change language	언어 변경
+Discard text	텍스트 버리기
+The changed sound list is not in the mod. Discard the changes?	변경한 소리 목록이 모드에 없습니다. 변경 사항을 버릴까요?
+Discard changes	변경 사항 버리기
+Could not read the texts of the language	이 언어의 텍스트를 읽을 수 없습니다
+Could not read the mod. 	모드를 읽을 수 없습니다. 
+No changes	변경 사항 없음
+Mission settings	임무 설정
+Mission files	임무 파일
+Missions	임무
+Not used in the missions	임무에서 사용 안 함
+Could not read the settings. 	설정을 읽을 수 없습니다. 
+Go to setting	설정으로 이동
+Could not undo the change	변경을 실행 취소할 수 없습니다
+Add choice	선택지 추가
+Cut rows	행 잘라내기
+Delete rows	행 삭제
+Change value	값 변경
+Set deaths of	데스 카운트 설정:
+to level	레벨:
+Select on the map	맵에서 선택
+Select on the map…	맵에서 선택…
+Open data entry	데이터 항목 열기
+in the briefing room	(브리핑 룸)
+Move choice	선택지 이동
+Move rows	행 이동
+Rename choice	선택지 이름 바꾸기
+Set upgrade level	업그레이드 레벨 설정
+Set technology	기술 설정
+Set unit availability	유닛 사용 가능 여부 설정
+Copied the rows	행을 복사했습니다
+The clipboard has no rows for this page	클립보드에 이 페이지에 넣을 행이 없습니다
+Add choices first	먼저 선택지를 추가하세요
+Paste choice	선택지 붙여넣기
+Paste rows	행 붙여넣기
+Duplicate rows	행 복제
+Duplicate choice	선택지 복제
+Delete choice	선택지 삭제
+Another control has this ID	다른 컨트롤이 이 ID를 사용합니다
+Cannot delete a part of a game button	게임 버튼의 일부는 삭제할 수 없습니다
+Restore controls	컨트롤 복원
+Open in Files	파일에서 열기
+Open in Campaign	캠페인에서 열기
+Add control…	컨트롤 추가…
+Game controls are missing. This can crash the game. Click to restore them as hidden controls.	게임 컨트롤이 없습니다. 게임이 비정상 종료될 수 있습니다. 클릭하면 숨겨진 컨트롤로 복원합니다.
+Also the hotkey of 	단축키가 같은 항목: 
+Acts as	다음으로 작동
+The game control that this one replaces	이 컨트롤이 대신하는 게임 컨트롤
+Messages	메시지
+ direction	방향
+ directions	방향
+Directions that the sprite has	스프라이트의 방향 수
+Replace sound	소리 바꾸기
+Replace message	메시지 바꾸기
+Replace with	바꿀 항목
+Open mod settings	모드 설정 열기
+Add “and” condition…	‘그리고’ 조건 추가…
+Add “or” condition…	‘또는’ 조건 추가…
+Reverse condition	조건 반전
+Time until the unit dies	유닛이 죽을 때까지의 시간
+Game text	게임 텍스트
+Own text	직접 쓴 텍스트
+Copied the page	페이지를 복사했습니다
+Pasted the page	페이지를 붙여넣었습니다
+No text	텍스트 없음
+Another program changed this page. Replace its text with yours?	다른 프로그램이 이 페이지를 변경했습니다. 내 텍스트로 바꿀까요?
+Another program changed the story text	다른 프로그램이 이야기 텍스트를 변경했습니다
+Another program changed the pages. Your text is in the clipboard.	다른 프로그램이 페이지를 변경했습니다. 내 텍스트는 클립보드에 있습니다.
+Time on the screen, in seconds	화면에 표시되는 시간(초)
+Could not change the saved values	저장 값을 변경할 수 없습니다
+Aura of 	오라: 
+Changed the open map. Save it for the game.	열린 맵을 변경했습니다. 게임에 적용하려면 저장하세요.
+Could not read values.json. 	values.json을 읽을 수 없습니다. 
+Add saved value	저장 값 추가
+on/off	켜짐/꺼짐
+starts at	시작 값:
+Change value at start	시작 값 변경
+Rename saved value	저장 값 이름 바꾸기
+Change kind	종류 변경
+Value at start	시작 값
+This saved value is in use:	사용 중인 저장 값입니다:
+Delete saved value	저장 값 삭제
+The saved values do not work in this map	이 맵에서는 저장 값이 작동하지 않습니다
+The saved values do not work in this map:	이 맵에서는 저장 값이 작동하지 않습니다:
+These use the death counts of saved values:	저장 값의 데스 카운트를 사용하는 항목:
+Saved values	저장 값
+Search saved values	저장 값 검색
+ line 	 줄 
+{1} is {4}.	{1}: {4}.
+{1} is {2} {3}.	{1}: {2} {3}.
+Set {1} to {4}.	{1} 설정: {4}.
+{2} {1} to {3}.	{1} {2}: {3}.
+{2} {3} to {1}.	{1} {2}: {3}.
+{2} {3} from {1}.	{1} {2}: {3}.
+Set {1}	{1} 설정
+Add to {1}	{1}에 더하기
+Change	변경
+Replaced the picture: 	그림을 바꿨습니다: 
+Reset the picture: 	그림을 재설정했습니다: 
+Exported the picture: 	그림을 내보냈습니다: 
+Color 	색 
+Changed the minimap color: 	미니맵 색을 변경했습니다: 
+Changed the unit color: 	유닛 색을 변경했습니다: 
+Reset the color: 	색을 재설정했습니다: 
+Interface	인터페이스
+Default name	기본 이름
+The highest is 19	최댓값은 19입니다
+Air	공중
+stored as %u (1/256 energy)	저장된 값 %u (에너지 1/256 단위)
+ onto 	 → 
+&Reset	재설정(&R)
+Cursors and icons need StarCraft: Remastered.	커서와 아이콘에는 StarCraft: Remastered가 필요합니다.
+Colors need StarCraft: Remastered.	색에는 StarCraft: Remastered가 필요합니다.
+Could not read the colors: 	색을 읽을 수 없습니다: 
+.dat table	.dat 표
+ (Ctrl+E shows them in a table)	 (Ctrl+E: 표로 보기)
+Copy number	번호 복사
+Could not change the mod: 	모드를 변경할 수 없습니다: 
+Export picture	그림 내보내기
+Replace all frames…	모든 프레임 바꾸기…
+Cursor	커서
+Cursors	커서
+Resource icon	자원 아이콘
+Resource icons	자원 아이콘
+Use a transparent PNG picture	투명한 PNG 그림을 사용하세요
+Frame 	프레임 
+Unit color…	유닛 색…
+Minimap color…	미니맵 색…
+All colors	모든 색
+supply	보급품
+Conditions and values	조건과 값
+Show frame {0}	프레임 표시: {0}
+Show frame {0} + tileset	프레임 표시: {0} + 타일셋
+Wait {0} ticks	{0} 틱 대기
+Wait {0} tick	{0} 틱 대기
+Wait {0} to {1} ticks	{0} ~ {1} 틱 대기
+Set X offset to {0}	X 오프셋 설정: {0}
+Set Y offset to {0}	Y 오프셋 설정: {0}
+Set offset to {0} , {1}	오프셋 설정: {0} , {1}
+Turn mirroring {0}	좌우 반전: {0}
+Show engine frame {0}	엔진 프레임 표시: {0}
+Show engine frame set {0}	엔진 프레임 세트 표시: {0}
+Show warp-in frame {0}	소환 프레임 표시: {0}
+Go to {0}	이동: {0}
+With a chance of {0} of 255 {=} , go to {1}	255 중 {0} 확률로 {=} 이동: {1}
+Run {0} and return	{0} 실행 후 돌아오기
+Send order signal {0}	명령에 신호 보내기: {0}
+Clear order signal {0}	명령의 신호 지우기: {0}
+If target is within {0} pixels , go to {1}	대상이 {0} 픽셀 안이면 이동: {1}
+If target direction is {0} ± {1} {=} , go to {2}	대상 방향이 {0} ± {1} {=} 이면 이동: {2}
+If direction is {0} ± {1} {=} , go to {2}	방향이 {0} ± {1} {=} 이면 이동: {2}
+If building is in the air , go to {0}	건물이 떠 있으면 이동: {0}
+If unit carries a powerup , go to {0}	유닛이 파워업을 들고 있으면 이동: {0}
+Play sound {0}	소리 재생: {0}
+Play random sound {*}	무작위 소리 재생: {*}
+Play random sound from {0} to {1}	무작위 소리 재생: {0} ~ {1}
+Attack with {0}	{0} 공격
+Melee attack with sound {*}	소리와 함께 근접 공격: {*}
+Fire {0}	{0} 발사
+Attack from {0} pixels ahead	{0} 픽셀 앞에서 공격
+Fire any weapon	아무 무기 발사
+Fire (weapon)	(무기) 발사
+Fire any weapon at unit	유닛에게 아무 무기 발사
+Fire (weapon) at (unit)	(유닛)에게 (무기) 발사
+Add image {0} on top at {1} , {2}	이미지를 위에 추가: {0} 위치 {1} , {2}
+Add image {0} below at {1} , {2}	이미지를 아래에 추가: {0} 위치 {1} , {2}
+Add image {0} on top at special offset	이미지를 위에 추가: {0} , 특수 오프셋
+Add image {0} below at special offset	이미지를 아래에 추가: {0} , 특수 오프셋
+Add image {0} on top at {1} , offset {2}	이미지를 위에 추가: {0} 위치 {1} , 오프셋 {2}
+Add image {0} below at {1} , offset {2}	이미지를 아래에 추가: {0} 위치 {1} , 오프셋 {2}
+Add next image below at {0} , {1}	다음 이미지를 아래에 추가: 위치 {0} , {1}
+Add sprite {0} on top at {1} , {2}	스프라이트를 위에 추가: {0} 위치 {1} , {2}
+Add sprite {0} below at {1} , {2}	스프라이트를 아래에 추가: {0} 위치 {1} , {2}
+Add sprite {0} on top layer at {1} , {2}	스프라이트를 맨 위 레이어에 추가: {0} 위치 {1} , {2}
+Add sprite {0} on lowest layer at {1} , {2}	스프라이트를 맨 아래 레이어에 추가: {0} 위치 {1} , {2}
+Add sprite {0} on open ground at {1} , {2}	스프라이트를 빈 지면에 추가: {0} 위치 {1} , {2}
+Add sprite {0} below in same direction at {1} , {2}	스프라이트를 같은 방향으로 아래에 추가: {0} 위치 {1} , {2}
+Add sprite {0} on top at {1}	스프라이트를 위에 추가: {0} 위치 {1}
+Create sprite	스프라이트 생성
+Create sprite (sprite) at (position), for (player)	(플레이어)의 스프라이트 (스프라이트) 생성, 위치 (위치)
+Add image on top of unit	유닛 위에 이미지 추가
+Add image (image) on top of (unit) at (X), (Y)	(유닛) 위에 이미지 (이미지) 추가, 위치 (X), (Y)
+Add image below unit	유닛 아래에 이미지 추가
+Add image (image) below (unit) at (X), (Y)	(유닛) 아래에 이미지 (이미지) 추가, 위치 (X), (Y)
+Create flingy {0}	플링기 생성: {0}
+Add gas smoke {0}	가스 연기 추가: {0}
+Move {0} pixels	{0} 픽셀 이동
+Set speed to {0} {=}	속도 설정: {0} {=}
+Set direction to {0}	방향 설정: {0}
+Set start direction to {0}	시작 방향 설정: {0}
+Turn right by {0} {=}	오른쪽으로 회전: {0} {=}
+Turn left by {0} {=}	왼쪽으로 회전: {0} {=}
+Turn right or left by {0} {=}	오른쪽 또는 왼쪽으로 회전: {0} {=}
+If (condition), go to (label)	(조건)이면 (라벨)로 이동
+If, run and return	조건이면 실행 후 돌아오기
+If (condition), run (label) and return	(조건)이면 (라벨) 실행 후 돌아오기
+Change (variable or value): (change) (number)	(변수 또는 값) 변경: (변경) (숫자)
+Set flags	플래그 설정
+Set flags (number) of (flags)	(플래그)의 플래그 (숫자) 설정
+Clear flags	플래그 지우기
+Clear flags (number) of (flags)	(플래그)의 플래그 (숫자) 지우기
+Create (unit) at (position), for (player)	(플레이어)의 (유닛) 생성, 위치 (위치)
+Give order	명령 내리기
+Give order (order) at (position)	(위치)에 명령 (명령) 내리기
+Change unit type	유닛 종류 변경
+Change type of (unit) to (unit type)	(유닛)의 종류를 (유닛 종류)로 변경
+Give unit to player	플레이어에게 유닛 주기
+Give (unit) to (player)	(플레이어)에게 (유닛) 주기
+Hide unit	유닛 숨기기
+Hide (unit)	(유닛) 숨기기
+Show unit	유닛 표시
+Show (unit)	(유닛) 표시
+Print message	메시지 출력
+Print (text)	(텍스트) 출력
+Print	출력:
+Print game string	게임 문자열 출력
+Print game string (name)	게임 문자열 (이름) 출력
+Name of string	문자열 이름
+Attack overlay	공격 오버레이
+Damage overlay	피해 오버레이
+Special overlay	특수 오버레이
+Landing dust overlay	착륙 먼지 오버레이
+Lift-Off overlay	이륙 오버레이
+Copied the step	단계를 복사했습니다
+Continue at	다음에서 계속:
+Change target	대상 변경
+Go to this step	이 단계로 이동
+Type a number from 	숫자를 입력하세요. 범위: 
+Type a number	숫자를 입력하세요
+X position	X 위치
+Y position	Y 위치
+Turn speed	회전 속도
+Movement direction	이동 방향
+Target direction	대상 방향
+X of move target	이동 목표의 X
+Y of move target	이동 목표의 Y
+Movement flags	이동 플래그
+Maximum hit points	최대 체력
+Maximum shields	최대 실드
+Mineral cost	미네랄 비용
+Gas cost	가스 비용
+Supply cost	보급품 비용
+Rank	계급
+Loaded units	탑승 유닛
+Fighters inside	내부 탑재기
+Fighters outside	외부 탑재기
+Parasite flags	Parasite 플래그
+Cloak count	은폐 횟수
+Last attacking player	마지막으로 공격한 플레이어
+Order state	명령 상태
+X of order target	명령 대상의 X
+Y of order target	명령 대상의 Y
+Secondary order	보조 명령
+X of rally point	집결지의 X
+Y of rally point	집결지의 Y
+Unit flags	유닛 플래그
+Pathing flags	길찾기 플래그
+Upgrade in progress	진행 중인 업그레이드
+Technology in progress	진행 중인 기술
+Order timer	명령 타이머
+Plague timer	Plague 타이머
+Spell effects timer	주문 효과 타이머
+Remaining build time	남은 생산 시간
+Remaining research time	남은 연구 시간
+Main frame	주 프레임
+Displayed frame	표시된 프레임
+Draw function	그리기 함수
+Draw function value	그리기 함수 값
+Image flags	이미지 플래그
+Bullet	발사체
+Weapon of bullet	발사체의 무기
+Death timer of bullet	발사체의 사망 타이머
+State of bullet	발사체의 상태
+Remaining bounces	남은 튕김 횟수
+X of bullet target	발사체 대상의 X
+Y of bullet target	발사체 대상의 Y
+Bullet flags	발사체 플래그
+Minerals of player	플레이어의 미네랄
+Gas of player	플레이어의 가스
+Kills of player	플레이어의 처치 수
+Maximum upgrade level	최대 업그레이드 레벨
+Technology availability	기술 사용 가능 여부
+Alliance	동맹
+Player type	플레이어 유형
+Player race	플레이어 종족
+Custom score	사용자 지정 점수
+Own unit	자기 유닛
+Parent	부모 유닛
+Add-on	애드온
+Turret	포탑
+Unit in training	생산 중인 유닛
+Rally target	집결 대상
+Powerup	파워업
+Nuclear Missile	Nuclear Missile
+Nydus Canal exit	Nydus Canal 출구
+Irradiated by	Irradiate를 건 유닛
+Bullet target	발사체 대상
+Bullet source	발사체를 쏜 유닛
+Previous bounce target	이전 튕김 대상
+Variables of other scripts	다른 스크립트의 변수
+Unit exists	유닛이 있음
+Unit does not exist	유닛이 없음
+Number for each sprite	스프라이트별 숫자
+Number for the game	게임 전체 숫자
+Unit for each sprite	스프라이트별 유닛
+Unit for the game	게임 전체 유닛
+Another variable has this name	다른 변수가 이 이름을 사용합니다
+its owner	소유자
+No unit	유닛 없음
+or no unit	또는 유닛 없음
+and unit exists	그리고 유닛이 있음
+Remove condition	조건 제거
+set at start to	시작할 때 다음으로 설정:
+formula	수식
+offset	오프셋
+unit's position	유닛의 위치
+target's position	대상의 위치
+order target	명령 대상
+bullet target's position	발사체 대상의 위치
+position on map	맵의 위치
+Add variable of the new object	새 개체의 변수 추가
+Remove variable	변수 제거
+Select a number variable for each sprite	스프라이트별 숫자 변수를 선택하세요
+Use letters, digits and _	영문자, 숫자, _를 사용하세요
+The text cannot contain #	텍스트에 #을 넣을 수 없습니다
+run	실행:
+go to	이동:
+and return	후 돌아오기
+Fire	발사:
+elevation	높이
+Give	주기:
+Change type of	종류 변경:
+Add image	이미지 추가:
+on top of	다음 위에:
+Remixing	리믹스 중
+ resources	 자원
+ positions	개 위치
+ selected	개 선택됨
+ players	명
+ KB	 KB
+attempts	회 시도
+attempt 	시도 
+default values	기본값
+edit	편집
+view	보기
+now	지금
+host	호스트
+the trigger layout	트리거 배치
+Could not set the classic triggers. 	클래식 트리거를 설정할 수 없습니다. 
+Samase: exit 	Samase: 종료 코드 
+ did not start: it needs administrator rights	 시작 안 됨: 관리자 권한이 필요합니다
+ (Shift+M)	 (Shift+M)
+ (Esc)	 (Esc)
+Block	블록
+Duplicate script	스크립트 복제
+Open in Data	데이터에서 열기
+Map point	맵 지점
+Targets	대상
+every	간격:
+within	범위:
+walkable	이동 가능
+creep	크립
+ramp	경사로
+ frame	 프레임
+ frames	 프레임
+ byte	바이트
+ bytes	바이트
+ row	개 행
+ rows	개 행
+ cells	개 셀
+ column	개 열
+ checked	개 선택됨
+ changed	개 변경됨
+ clip	개 클립
+ clips	개 클립
+base	기본
+armor 	방어력 
+ cell is not a value of its column.	개 셀의 값이 열에 맞지 않습니다.
+ cells are not values of their columns.	개 셀의 값이 열에 맞지 않습니다.
+ cell cannot change (read-only, or not used by the entry).	개 셀은 변경할 수 없습니다(읽기 전용이거나 항목에서 사용 안 함).
+ cells cannot change (read-only, or not used by the entry).	개 셀은 변경할 수 없습니다(읽기 전용이거나 항목에서 사용 안 함).
+ row has an id that is not an entry.	개 행의 id가 항목이 아닙니다.
+ rows have an id that is not an entry.	개 행의 id가 항목이 아닙니다.
+ toolbar	 도구 모음
+Flags	플래그
+That folder has no Cosmonarchy BW data (mpq\\arr\\units.datex).	이 폴더에는 Cosmonarchy BW 데이터가 없습니다 (mpq\\arr\\units.datex).
+A long trigger needs a switch that no trigger uses.	긴 트리거에는 어떤 트리거도 쓰지 않는 스위치가 필요합니다.
+A saved value needs a name	저장 값에는 이름이 필요합니다
+Another saved value has this name	다른 저장 값이 이 이름을 사용합니다
+Another program changed the file. Try again.	다른 프로그램이 파일을 변경했습니다. 다시 시도하세요.
+Another program changed the mod aiscript.bin. That version is now <1>	다른 프로그램이 모드의 aiscript.bin을 변경했습니다. 그 버전은 이제 <1>에 있습니다
+Could not save the mod aiscript.bin: <t1>	모드의 aiscript.bin을 저장할 수 없습니다: <1>
+No AI script ID is free	사용 가능한 AI 스크립트 ID가 없습니다
+No death count is free for the value	이 값에 쓸 수 있는 데스 카운트가 없습니다
+Saved values need a computer player with a unit on the map	저장 값에는 맵에 유닛이 있는 컴퓨터 플레이어가 필요합니다
+Saved values need the aise plugin	저장 값에는 aise 플러그인이 필요합니다
+The saved values use the AI script ID <1>	저장 값이 AI 스크립트 ID <1>을(를) 사용합니다
+<1>: the saved values do not work until you open the map and save it	<1>: 맵을 열어 저장해야 저장 값이 작동합니다
+<1>: trigger <2> uses the death count of the saved values	<1>: 트리거 <2>이(가) 저장 값의 데스 카운트를 사용합니다
+<1>: trigger <2> uses the death count of the saved value <3>	<1>: 트리거 <2>이(가) 저장 값 <3>의 데스 카운트를 사용합니다
+The file cannot be read	파일을 읽을 수 없습니다
+The file is not text	파일이 텍스트가 아닙니다
+The mod is closed	모드가 닫혀 있습니다
+the game has a value with this name	게임에 이 이름의 값이 있습니다
+the list of sounds did not open	소리 목록이 열리지 않았습니다
+rez\\sfx.json was changed by another program: not saved. Close the mod and open it again.	다른 프로그램이 rez\\sfx.json을 변경하여 저장하지 않았습니다. 모드를 닫고 다시 여세요.
+values.json is from a newer version of StarDraft	values.json은 더 새로운 버전의 StarDraft에서 만든 파일입니다
+values.json is not valid	values.json이 올바르지 않습니다
+a unit is missing	유닛이 없습니다
+a value is missing	값이 없습니다
+a value is missing in { }	{ } 안에 값이 없습니다
+a value has no # and is one line	값에는 #이 없어야 하고 한 줄이어야 합니다
+a { has no }	{에 대응하는 }가 없습니다
+this } has no {	이 }에 대응하는 {가 없습니다
+a variable of the new one is needed	새 개체의 변수가 필요합니다
+default is for a value of another unit	default는 다른 유닛의 값에 씁니다
+default is only for numbers and conditions here	여기서 default는 숫자와 조건에만 씁니다
+default needs the same kind of value on each side	default의 양쪽 값은 종류가 같아야 합니다
+flags are a hexadecimal number, as 0x4	플래그는 0x4 같은 16진수입니다
+game.location needs .left, .top, .right or .bottom	game.location에는 .left, .top, .right, .bottom 중 하나가 필요합니다
+has needs a unit in ( )	has에는 ( ) 안에 유닛이 필요합니다
+unit_ext needs a unit and a name in ( )	unit_ext에는 ( ) 안에 유닛과 이름이 필요합니다
+if_uninit is for spritelocal variables	if_uninit은 spritelocal 변수에 씁니다
+put ( ) around one of <1> and <2>	<1>, <2> 중 하나를 ( )로 묶으세요
+there is no such value	그런 값이 없습니다
+use letters, digits and _	영문자, 숫자, _를 사용하세요

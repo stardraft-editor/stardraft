@@ -507,7 +507,7 @@ inline void DataTableView::paint(draw::Canvas& c) {
     // The bar: the .dat and how many rows, and which ones; Import CSV and Export CSV at the right.
     {
         const int bh = barH(), x0 = scale(12);
-        const std::wstring rows = std::to_wstring(rows_.size()) + (rows_.size() == 1 ? L" row" : L" rows");
+        const std::wstring rows = std::to_wstring(rows_.size()) + tr(rows_.size() == 1 ? L" row" : L" rows");
         const std::wstring what = !tp ? L"" : host_.rowsPicked()                    ? L"the entries selected in the list"
                                  : dataIsMapTable(tp->schema().name) ? L"all entries of the tab"
                                                                      : L"all entries of the list (select 2 or more entries in the list to show only those)";
@@ -1477,11 +1477,11 @@ inline void DataTableView::paintFoot(draw::Canvas& c, const DatTable& t) {
     };
     std::wstring right;
     if (cells.size() > 1) {
-        right = std::to_wstring(cells.size()) + L" cells  \x00B7  " + std::to_wstring(rowsSel.size()) + (rowsSel.size() == 1 ? L" row" : L" rows") +
-                L"  \x00B7  " + std::to_wstring(colsSel.size()) + (colsSel.size() == 1 ? L" column" : L" columns");
+        right = std::to_wstring(cells.size()) + tr(L" cells") + L"  \x00B7  " + std::to_wstring(rowsSel.size()) + tr(rowsSel.size() == 1 ? L" row" : L" rows") +
+                L"  \x00B7  " + std::to_wstring(colsSel.size()) + tr(colsSel.size() == 1 ? L" column" : L" columns");
         if (nums > 1)
             right += tr(L"     Sum ") + num(sum) + tr(L"  \x00B7  Average ") + num(sum / nums) + tr(L"  \x00B7  Lowest ") + num(lo) + tr(L"  \x00B7  Highest ") + num(hi);
-        if (boxes) right += L"     " + std::to_wstring(on) + L" of " + std::to_wstring(boxes) + L" checked";
+        if (boxes) right += L"     " + std::to_wstring(on) + L" / " + std::to_wstring(boxes) + tr(L" checked");
     }
     const draw::Font of = c.setFont(c.font({draw::Face::Ui}));
     const int rw = right.empty() ? 0 : std::min(w / 2, c.measure(right) + scale(12));

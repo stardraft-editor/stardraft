@@ -2570,7 +2570,6 @@ Cosmonarchy BW	Cosmonarchy BW
 Mods	Моды
 Cosmonarchy folder	Папка Cosmonarchy
 Select Cosmonarchy BW folder	Выберите папку Cosmonarchy BW
-That folder has no Cosmonarchy BW data (mpq\arr\units.datex).	В этой папке нет данных Cosmonarchy BW (mpq\arr\units.datex).
 Set Cosmonarchy folder	Папка Cosmonarchy задана
 The Prerelease or Release folder	Папка Prerelease или Release
 The Prerelease or Release folder. A new folder is used after a restart.	Папка Prerelease или Release. Новая папка используется после перезапуска.
@@ -10464,3 +10463,658 @@ The value is not valid JSON.	Значение — неверный JSON.
 This kind of control is unknown.	Неизвестный вид элемента.
 The game does not have the control.	В игре нет этого элемента.
 No screen is open.	Ни один экран не открыт.
+Not burrowed	Не закопан
+Not cloaked	Не замаскирован
+Not cloaked by itself	Не маскируется сам
+Not cloaked by Arbiter	Не замаскирован Arbiter
+Complete	Завершён
+Not disabled	Не отключён
+Not a hallucination	Не галлюцинация
+Parasited	С Parasite
+Not parasited	Без Parasite
+Blind	Ослеплён
+Not blind	Не ослеплён
+Under Psionic Storm	Под Psionic Storm
+Not under Psionic Storm	Не под Psionic Storm
+Under Disruption Web	Под Disruption Web
+Not under Disruption Web	Не под Disruption Web
+In transport	В транспорте
+Not in transport	Не в транспорте
+In Bunker	В Bunker
+Not in Bunker	Не в Bunker
+Carries minerals	Несёт минералы
+Carries no minerals	Не несёт минералы
+Carries gas	Несёт газ
+Carries no gas	Не несёт газ
+Carries powerup	Несёт бонус
+Carries no powerup	Не несёт бонус
+A building	Здание
+Not a building	Не здание
+Landed building	Здание на земле
+Not a landed building	Не здание на земле
+Lifted off	Взлетело
+Not lifted off	Не взлетело
+Trains a unit	Обучает юнита
+Trains no unit	Не обучает юнита
+Hit points %	Очки здоровья %
+Shields %	Щиты %
+Maximum energy	Максимум энергии
+Defensive Matrix points	Очки Defensive Matrix
+Order signals	Сигналы приказа
+Current speed	Текущая скорость
+Sight range	Радиус обзора
+Sight range, not blind	Радиус обзора без ослепления
+Attack range	Дальность атаки
+Tooltip weapon	Оружие подсказки
+Fighters	Истребители
+Spider Mines	Мины Spider Mine
+Carried resources	Переносимые ресурсы
+Acid Spores	Acid Spores
+Spell cooldown	Перезарядка заклинания
+Stim Packs timer	Таймер Stim Packs
+Ensnare timer	Таймер Ensnare
+Lockdown timer	Таймер Lockdown
+Stasis Field timer	Таймер Stasis Field
+Maelstrom timer	Таймер Maelstrom
+Irradiate timer	Таймер Irradiate
+Defensive Matrix timer	Таймер Defensive Matrix
+Has technology	Есть технология
+Does not have technology	Нет технологии
+Complete units	Завершённые юниты
+On creep	На слизи
+Not on creep	Не на слизи
+On protected ground	На защищённой местности
+Not on protected ground	Не на защищённой местности
+On unbuildable ground	На непригодной для строительства земле
+Not on unbuildable ground	Не на непригодной для строительства земле
+is	равно
+is not	не равно
+above	выше
+below	ниже
+Weapon name	Название оружия
+Damage type	Тип урона
+Weapon cooldown	Перезарядка оружия
+Bonus for each upgrade	Бонус за каждое улучшение
+Bonus from upgrades	Бонус от улучшений
+Weapon upgrade name	Название улучшения оружия
+Armor type	Тип брони
+Armor from upgrades	Броня от улучшений
+Armor upgrade name	Название улучшения брони
+Shield armor from upgrades	Броня щитов от улучшений
+per second	в секунду
+and	и
+or	или
+of	из
+at	в точке
+with	с
+exists	существует
+does not exist	не существует
+researched	исследовано
+regenerate	восстанавливают
+life per second	здоровья в секунду
+/ 256 life per frame	/ 256 здоровья за кадр
+shields per second	щитов в секунду
+/ 256 shields per frame	/ 256 щитов за кадр
+energy per second	энергии в секунду
+/ 256 energy per frame	/ 256 энергии за кадр
+resources per second	ресурсов в секунду
+/ 256 resources per frame	/ 256 ресурсов за кадр
+attack every	атакуют каждые
+s attack cooldown	с перезарядки атаки
+attack cooldown	перезарядка атаки
+attack ground every	атакуют землю каждые
+s ground attack cooldown	с перезарядки наземной атаки
+ground attack cooldown	перезарядка наземной атаки
+attack air every	атакуют воздух каждые
+s air attack cooldown	с перезарядки воздушной атаки
+air attack cooldown	перезарядка воздушной атаки
+unload a unit every	высаживают юнита каждые
+s unload cooldown	с перезарядки высадки
+unload cooldown	перезарядка высадки
+make a Larva every	создают личинку каждые
+x 9 frames	x 9 кадров
+s Larva timer	с таймера личинок
+spread creep every	распространяют слизь каждые
+s creep timer	с таймера слизи
+creep timer	таймер слизи
+harvest minerals in	добывают минералы за
+s mineral harvest time	с времени добычи минералов
+mineral harvest time	время добычи минералов
+harvest gas in	добывают газ за
+s gas harvest time	с времени добычи газа
+gas harvest time	время добычи газа
+carry	несут
+minerals carried	переносимых минералов
+take	берут
+minerals from the field	минералов из месторождения
+minerals taken from the field	минералов, взятых из месторождения
+gas carried	переносимого газа
+gas from the geyser	газа из гейзера
+gas taken from the geyser	газа, взятого из гейзера
+gas from a depleted geyser	газа из истощённого гейзера
+gas carried from a depleted geyser	газа, переносимого из истощённого гейзера
+Used in the mod	Используются в моде
+Select units	Выбрать юнитов
+change into	превращаются в
+show energy when not 0:	показывают энергию, если не 0:
+show shields when not 0:	показывают щиты, если не 0:
+show energy	показывают энергию
+show shields	показывают щиты
+hide energy	скрывают энергию
+hide shields	скрывают щиты
+have the palette	имеют палитру
+have the color	имеют цвет
+Palette color	Цвет палитры
+get	получают
+make a Larva	создают личинку
+spread creep	распространяют слизь
+Formula	Формула
+order is	приказ:
+animation is	анимация:
+is at level	на уровне
+or higher	или выше
+to 	до 
+Upgrade of the mod	Улучшение мода
+These units have different sizes, so they cannot change into the same unit	У этих юнитов разные размеры, поэтому они не могут превратиться в одного юнита
+ cannot change into 	 не может превратиться в 
+: they have different sizes, and the game stops	: у них разные размеры, и игра остановится
+Effect	Эффект
+Mod settings	Настройки мода
+mod settings	настройки мода
+Reset to mod value	Сбросить до значения мода
+Select effect	Выбрать эффект
+(does nothing in an aura)	(в ауре не действует)
+by level of	по уровню
+Add effect or condition	Добавить эффект или условие
+make units of	действуют на юнитов
+in a	в области
+circle	круг
+square	квадрат
+and while	и пока
+and while source	и пока источник
+and while target	и пока цель
+while source	пока источник
+while target	пока цель
+Source condition	Условие источника
+Target condition	Условие цели
+above them	над ними
+below them	под ними
+Unit effects	Эффекты юнитов
+Add effect	Добавить эффект
+Could not convert the map	Не удалось преобразовать карту
+Converted the map of 	Преобразована карта миссии 
+Add mission…	Добавить миссию…
+Add cinematic…	Добавить ролик…
+Add mission or cinematic	Добавить миссию или ролик
+Add mission list	Добавить список миссий
+Add, remove and reorder missions	Добавлять, убирать и переставлять миссии
+Move up (Alt+Up)	Переместить вверх (Alt+Up)
+Move down (Alt+Down)	Переместить вниз (Alt+Down)
+Remove from the list	Убрать из списка
+Add to the list	Добавить в список
+Add to list	Добавить в список
+Turn on mtl	Включить mtl
+Turn on aise	Включить aise
+Turn on aice	Включить aice
+The game reads the mission list only with this plugin	Игра читает список миссий только с этим плагином
+The game reads these settings only with this plugin	Игра читает эти настройки только с этим плагином
+The game saves the values only with this plugin	Игра сохраняет значения только с этим плагином
+The game reads this step only with the plugin aice. Turn on aice?	Игра читает этот шаг только с плагином aice. Включить aice?
+Mission name	Название миссии
+More missions need all mod .dat files in the Samase extended format. You cannot undo this change.	Для новых миссий все файлы .dat мода должны быть в расширенном формате Samase. Это изменение нельзя отменить.
+Remove all missions of this campaign from the list? Their maps and texts stay in the mod.	Убрать все миссии этой кампании из списка? Их карты и тексты останутся в моде.
+Remove all missions…	Убрать все миссии…
+Name in the game menu	Название в меню игры
+Could not change the menu name	Не удалось изменить название в меню
+Changed the menu name	Название в меню изменено
+Menu name…	Название в меню…
+Edit menu screen	Изменить экран меню
+Edit briefing	Изменить брифинг
+Show file	Показать файл
+Intro	Вступление
+Changes	Изменения
+StarCraft campaigns cannot start this map.	Кампании StarCraft не могут запустить эту карту.
+StarCraft campaigns cannot start a map with a Brood War tileset.	Кампании StarCraft не могут запустить карту с тайлсетом Brood War.
+StarCraft campaigns cannot start this EUD map.	Кампании StarCraft не могут запустить эту карту EUD.
+The game leaves out Brood War content: 	Игра пропускает содержимое Brood War: 
+The game needs an opponent to count a victory.	Чтобы засчитать победу, игре нужен противник.
+All languages	Все языки
+Open the map in the Briefing workspace	Открыть карту в рабочем пространстве «Брифинг»
+Copy the game map to the mod and open its briefing	Скопировать карту игры в мод и открыть её брифинг
+Edit map data	Изменить данные карты
+The units, upgrades and technologies that players can use	Юниты, улучшения и технологии, доступные игрокам
+Use the map for all languages	Использовать карту для всех языков
+Use the screen for all languages	Использовать экран для всех языков
+Use the text for all languages	Использовать текст для всех языков
+Convert map	Преобразовать карту
+Make the map work in this campaign	Сделать карту пригодной для этой кампании
+Copy path	Копировать путь
+Loading	Загрузка
+Open the file in 	Открыть файл в 
+The changed text is not in the mod. Discard it?	Изменённый текст не внесён в мод. Отбросить его?
+Change language	Сменить язык
+Discard text	Отбросить текст
+The changed sound list is not in the mod. Discard the changes?	Изменённый список звуков не внесён в мод. Отбросить изменения?
+Discard changes	Отбросить изменения
+Could not read the texts of the language	Не удалось прочитать тексты этого языка
+Could not read the mod. 	Не удалось прочитать мод. 
+No changes	Изменений нет
+Mission settings	Настройки миссии
+Mission files	Файлы миссии
+Missions	Миссии
+Not used in the missions	Не используется в миссиях
+Could not read the settings. 	Не удалось прочитать настройки. 
+Go to setting	Перейти к настройке
+Could not undo the change	Не удалось отменить изменение
+Add choice	Добавить вариант
+Cut rows	Вырезать строки
+Delete rows	Удалить строки
+Change value	Изменить значение
+Set deaths of	Задать смерти
+to level	на уровень
+Select on the map	Выбрать на карте
+Select on the map…	Выбрать на карте…
+Open data entry	Открыть запись данных
+in the briefing room	в комнате брифинга
+Move choice	Переместить вариант
+Move rows	Переместить строки
+Rename choice	Переименовать вариант
+Set upgrade level	Задать уровень улучшения
+Set technology	Задать технологию
+Set unit availability	Задать доступность юнита
+Copied the rows	Строки скопированы
+The clipboard has no rows for this page	В буфере обмена нет строк для этой страницы
+Add choices first	Сначала добавьте варианты
+Paste choice	Вставить вариант
+Paste rows	Вставить строки
+Duplicate rows	Дублировать строки
+Duplicate choice	Дублировать вариант
+Delete choice	Удалить вариант
+Another control has this ID	Этот ID есть у другого элемента
+Cannot delete a part of a game button	Нельзя удалить часть кнопки игры
+Restore controls	Восстановить элементы
+Open in Files	Открыть в разделе «Файлы»
+Open in Campaign	Открыть в разделе «Кампания»
+Add control…	Добавить элемент…
+Game controls are missing. This can crash the game. Click to restore them as hidden controls.	Не хватает элементов игры. Из-за этого игра может вылететь. Щёлкните, чтобы восстановить их как скрытые.
+Also the hotkey of 	Та же горячая клавиша у 
+Acts as	Действует как
+The game control that this one replaces	Элемент игры, который он заменяет
+Messages	Сообщения
+ direction	 направление
+ directions	 направл.
+Directions that the sprite has	Сколько направлений у спрайта
+Replace sound	Заменить звук
+Replace message	Заменить сообщение
+Replace with	Заменить на
+Open mod settings	Открыть настройки мода
+Add “and” condition…	Добавить условие «и»…
+Add “or” condition…	Добавить условие «или»…
+Reverse condition	Обратить условие
+Time until the unit dies	Время до гибели юнита
+Game text	Текст игры
+Own text	Свой текст
+Copied the page	Страница скопирована
+Pasted the page	Страница вставлена
+No text	Нет текста
+Another program changed this page. Replace its text with yours?	Другая программа изменила эту страницу. Заменить её текст вашим?
+Another program changed the story text	Другая программа изменила текст истории
+Another program changed the pages. Your text is in the clipboard.	Другая программа изменила страницы. Ваш текст в буфере обмена.
+Time on the screen, in seconds	Время на экране, в секундах
+Could not change the saved values	Не удалось изменить сохраняемые значения
+Aura of 	Аура юнита 
+Changed the open map. Save it for the game.	Открытая карта изменена. Сохраните её для игры.
+Could not read values.json. 	Не удалось прочитать values.json. 
+Add saved value	Добавить сохраняемое значение
+on/off	вкл./выкл.
+starts at	в начале
+Change value at start	Изменить начальное значение
+Rename saved value	Переименовать сохраняемое значение
+Change kind	Изменить вид
+Value at start	Начальное значение
+This saved value is in use:	Это сохраняемое значение используется:
+Delete saved value	Удалить сохраняемое значение
+The saved values do not work in this map	Сохраняемые значения не работают в этой карте
+The saved values do not work in this map:	Сохраняемые значения не работают в этой карте:
+These use the death counts of saved values:	Они используют счётчики смертей сохраняемых значений:
+Saved values	Сохраняемые значения
+Search saved values	Поиск сохраняемых значений
+ line 	 строка 
+{1} is {4}.	{1}: {4}
+{1} is {2} {3}.	{1}: {2} {3}.
+Set {1} to {4}.	Задать {1}: {4}
+{2} {1} to {3}.	{2} {1}: {3}.
+{2} {3} to {1}.	{2} {3} к {1}.
+{2} {3} from {1}.	{2} {3} из {1}.
+Set {1}	Задать {1}
+Add to {1}	Прибавить к {1}
+Change	Изменить
+Replaced the picture: 	Изображение заменено: 
+Reset the picture: 	Изображение сброшено: 
+Exported the picture: 	Изображение экспортировано: 
+Color 	Цвет 
+Changed the minimap color: 	Цвет на миникарте изменён: 
+Changed the unit color: 	Цвет юнита изменён: 
+Reset the color: 	Цвет сброшен: 
+Interface	Интерфейс
+Default name	Название по умолчанию
+The highest is 19	Максимум: 19
+Air	Воздух
+stored as %u (1/256 energy)	хранится как %u (1/256 энергии)
+ onto 	 на 
+&Reset	&Сбросить
+Cursors and icons need StarCraft: Remastered.	Для курсоров и значков нужен StarCraft: Remastered.
+Colors need StarCraft: Remastered.	Для цветов нужен StarCraft: Remastered.
+Could not read the colors: 	Не удалось прочитать цвета: 
+.dat table	Таблица .dat
+ (Ctrl+E shows them in a table)	 (Ctrl+E показывает их в таблице)
+Copy number	Копировать номер
+Could not change the mod: 	Не удалось изменить мод: 
+Export picture	Экспортировать изображение
+Replace all frames…	Заменить все кадры…
+Cursor	Курсор
+Cursors	Курсоры
+Resource icon	Значок ресурса
+Resource icons	Значки ресурсов
+Use a transparent PNG picture	Используйте прозрачное изображение PNG
+Frame 	Кадр 
+Unit color…	Цвет юнита…
+Minimap color…	Цвет на миникарте…
+All colors	Все цвета
+supply	снабжение
+Conditions and values	Условия и значения
+Show frame {0}	Показать кадр {0}
+Show frame {0} + tileset	Показать кадр {0} + тайлсет
+Wait {0} ticks	Ждать {0} тиков
+Wait {0} tick	Ждать {0} тик
+Wait {0} to {1} ticks	Ждать от {0} до {1} тиков
+Set X offset to {0}	Задать смещение X: {0}
+Set Y offset to {0}	Задать смещение Y: {0}
+Set offset to {0} , {1}	Задать смещение: {0} , {1}
+Turn mirroring {0}	Отражение: {0}
+Show engine frame {0}	Показать кадр двигателя {0}
+Show engine frame set {0}	Показать набор двигателя {0}
+Show warp-in frame {0}	Показать кадр телепортации {0}
+Go to {0}	Перейти к {0}
+With a chance of {0} of 255 {=} , go to {1}	С шансом {0} из 255 {=} перейти к {1}
+Run {0} and return	Выполнить {0} и вернуться
+Send order signal {0}	Послать сигнал приказу {0}
+Clear order signal {0}	Снять сигнал приказа {0}
+If target is within {0} pixels , go to {1}	Если цель в пределах {0} пикселей , перейти к {1}
+If target direction is {0} ± {1} {=} , go to {2}	Если направление на цель {0} ± {1} {=} , перейти к {2}
+If direction is {0} ± {1} {=} , go to {2}	Если направление {0} ± {1} {=} , перейти к {2}
+If building is in the air , go to {0}	Если здание в воздухе , перейти к {0}
+If unit carries a powerup , go to {0}	Если юнит несёт бонус , перейти к {0}
+Play sound {0}	Воспроизвести звук {0}
+Play random sound {*}	Воспроизвести случайный звук {*}
+Play random sound from {0} to {1}	Воспроизвести случайный звук от {0} до {1}
+Attack with {0}	Атаковать: {0}
+Melee attack with sound {*}	Ближняя атака со звуком {*}
+Fire {0}	Выстрелить: {0}
+Attack from {0} pixels ahead	Атаковать с {0} пикселей впереди
+Fire any weapon	Выстрелить из любого оружия
+Fire (weapon)	Выстрелить: (оружие)
+Fire any weapon at unit	Выстрелить из любого оружия по юниту
+Fire (weapon) at (unit)	Выстрелить: (оружие) по (юнит)
+Add image {0} on top at {1} , {2}	Добавить изображение {0} сверху в точке {1} , {2}
+Add image {0} below at {1} , {2}	Добавить изображение {0} снизу в точке {1} , {2}
+Add image {0} on top at special offset	Добавить изображение {0} сверху с особым смещением
+Add image {0} below at special offset	Добавить изображение {0} снизу с особым смещением
+Add image {0} on top at {1} , offset {2}	Добавить изображение {0} сверху в точке {1} , смещение {2}
+Add image {0} below at {1} , offset {2}	Добавить изображение {0} снизу в точке {1} , смещение {2}
+Add next image below at {0} , {1}	Добавить следующее изображение снизу в точке {0} , {1}
+Add sprite {0} on top at {1} , {2}	Добавить спрайт {0} сверху в точке {1} , {2}
+Add sprite {0} below at {1} , {2}	Добавить спрайт {0} снизу в точке {1} , {2}
+Add sprite {0} on top layer at {1} , {2}	Добавить спрайт {0} на верхний слой в точке {1} , {2}
+Add sprite {0} on lowest layer at {1} , {2}	Добавить спрайт {0} на нижний слой в точке {1} , {2}
+Add sprite {0} on open ground at {1} , {2}	Добавить спрайт {0} на свободную землю в точке {1} , {2}
+Add sprite {0} below in same direction at {1} , {2}	Добавить спрайт {0} снизу в том же направлении в точке {1} , {2}
+Add sprite {0} on top at {1}	Добавить спрайт {0} сверху в точке {1}
+Create sprite	Создать спрайт
+Create sprite (sprite) at (position), for (player)	Создать спрайт (спрайт) в точке (положение), для (игрок)
+Add image on top of unit	Добавить изображение над юнитом
+Add image (image) on top of (unit) at (X), (Y)	Добавить изображение (изображение) над (юнит) в точке (X), (Y)
+Add image below unit	Добавить изображение под юнитом
+Add image (image) below (unit) at (X), (Y)	Добавить изображение (изображение) под (юнит) в точке (X), (Y)
+Create flingy {0}	Создать flingy {0}
+Add gas smoke {0}	Добавить газовый дым {0}
+Move {0} pixels	Сдвинуть на {0} пикселей
+Set speed to {0} {=}	Задать скорость: {0} {=}
+Set direction to {0}	Задать направление: {0}
+Set start direction to {0}	Задать начальное направление: {0}
+Turn right by {0} {=}	Повернуть вправо на {0} {=}
+Turn left by {0} {=}	Повернуть влево на {0} {=}
+Turn right or left by {0} {=}	Повернуть вправо или влево на {0} {=}
+If (condition), go to (label)	Если (условие), перейти к (метка)
+If, run and return	Если, выполнить и вернуться
+If (condition), run (label) and return	Если (условие), выполнить (метка) и вернуться
+Change (variable or value): (change) (number)	Изменить (переменная или значение): (изменение) (число)
+Set flags	Установить флаги
+Set flags (number) of (flags)	Установить флаги (число) в (флаги)
+Clear flags	Снять флаги
+Clear flags (number) of (flags)	Снять флаги (число) в (флаги)
+Create (unit) at (position), for (player)	Создать (юнит) в точке (положение), для (игрок)
+Give order	Отдать приказ
+Give order (order) at (position)	Отдать приказ (приказ) в точке (положение)
+Change unit type	Изменить тип юнита
+Change type of (unit) to (unit type)	Изменить тип (юнит) на (тип юнита)
+Give unit to player	Передать юнита игроку
+Give (unit) to (player)	Передать (юнит) игроку (игрок)
+Hide unit	Скрыть юнита
+Hide (unit)	Скрыть (юнит)
+Show unit	Показать юнита
+Show (unit)	Показать (юнит)
+Print message	Вывести сообщение
+Print (text)	Вывести (текст)
+Print	Вывести
+Print game string	Вывести строку игры
+Print game string (name)	Вывести строку игры (название)
+Name of string	Название строки
+Attack overlay	Оверлей атаки
+Damage overlay	Оверлей урона
+Special overlay	Особый оверлей
+Landing dust overlay	Оверлей пыли при посадке
+Lift-Off overlay	Оверлей взлёта
+Copied the step	Шаг скопирован
+Continue at	Продолжить с
+Change target	Изменить цель перехода
+Go to this step	Перейти к этому шагу
+Type a number from 	Введите число от 
+Type a number	Введите число
+X position	Положение X
+Y position	Положение Y
+Turn speed	Скорость поворота
+Movement direction	Направление движения
+Target direction	Направление на цель
+X of move target	X цели движения
+Y of move target	Y цели движения
+Movement flags	Флаги движения
+Maximum hit points	Максимум очков здоровья
+Maximum shields	Максимум щитов
+Mineral cost	Цена в минералах
+Gas cost	Цена в газе
+Supply cost	Цена в снабжении
+Rank	Звание
+Loaded units	Загруженные юниты
+Fighters inside	Истребители внутри
+Fighters outside	Истребители снаружи
+Parasite flags	Флаги Parasite
+Cloak count	Счётчик маскировки
+Last attacking player	Последний атаковавший игрок
+Order state	Состояние приказа
+X of order target	X цели приказа
+Y of order target	Y цели приказа
+Secondary order	Вторичный приказ
+X of rally point	X точки сбора
+Y of rally point	Y точки сбора
+Unit flags	Флаги юнита
+Pathing flags	Флаги поиска пути
+Upgrade in progress	Текущее улучшение
+Technology in progress	Текущая технология
+Order timer	Таймер приказа
+Plague timer	Таймер Plague
+Spell effects timer	Таймер эффектов заклинаний
+Remaining build time	Оставшееся время постройки
+Remaining research time	Оставшееся время исследования
+Main frame	Основной кадр
+Displayed frame	Показанный кадр
+Draw function	Функция отрисовки
+Draw function value	Значение функции отрисовки
+Image flags	Флаги изображения
+Bullet	Снаряд
+Weapon of bullet	Оружие снаряда
+Death timer of bullet	Таймер смерти снаряда
+State of bullet	Состояние снаряда
+Remaining bounces	Оставшиеся отскоки
+X of bullet target	X цели снаряда
+Y of bullet target	Y цели снаряда
+Bullet flags	Флаги снаряда
+Minerals of player	Минералы игрока
+Gas of player	Газ игрока
+Kills of player	Убийства игрока
+Maximum upgrade level	Наивысший уровень улучшения
+Technology availability	Доступность технологии
+Alliance	Союз
+Player type	Тип игрока
+Player race	Раса игрока
+Custom score	Особые очки
+Own unit	Свой юнит
+Parent	Родительский юнит
+Add-on	Пристройка
+Turret	Башня
+Unit in training	Обучаемый юнит
+Rally target	Цель сбора
+Powerup	Бонус
+Nuclear Missile	Nuclear Missile
+Nydus Canal exit	Выход Nydus Canal
+Irradiated by	Кто применил Irradiate
+Bullet target	Цель снаряда
+Bullet source	Источник снаряда
+Previous bounce target	Цель прошлого отскока
+Variables of other scripts	Переменные других скриптов
+Unit exists	Юнит существует
+Unit does not exist	Юнита нет
+Number for each sprite	Число для каждого спрайта
+Number for the game	Число для всей игры
+Unit for each sprite	Юнит для каждого спрайта
+Unit for the game	Юнит для всей игры
+Another variable has this name	Это имя есть у другой переменной
+its owner	его владелец
+No unit	Нет юнита
+or no unit	или нет юнита
+and unit exists	и юнит существует
+Remove condition	Убрать условие
+set at start to	задать в начале
+formula	формула
+offset	смещение
+unit's position	положение юнита
+target's position	положение цели
+order target	цель приказа
+bullet target's position	положение цели снаряда
+position on map	положение на карте
+Add variable of the new object	Добавить переменную нового объекта
+Remove variable	Убрать переменную
+Select a number variable for each sprite	Выберите числовую переменную для каждого спрайта
+Use letters, digits and _	Используйте буквы, цифры и _
+The text cannot contain #	Текст не может содержать #
+run	выполнить
+go to	перейти к
+and return	и вернуться
+Fire	Выстрелить:
+elevation	высота
+Give	Передать
+Change type of	Изменить тип
+Add image	Добавить изображение
+on top of	над
+Remixing	Перемешивание
+ resources	 ресурсов
+ positions	 полож.
+ selected	 выбрано
+ players	 игроков
+ KB	 КБ
+attempts	попыток
+attempt 	попытка 
+default values	значения по умолчанию
+edit	изменение
+view	просмотр
+now	сейчас
+host	хост
+the trigger layout	вид триггеров
+Could not set the classic triggers. 	Не удалось задать классические триггеры. 
+Samase: exit 	Samase: код выхода 
+ did not start: it needs administrator rights	 не запущена: нужны права администратора
+ (Shift+M)	 (Shift+M)
+ (Esc)	 (Esc)
+Block	Блок
+Duplicate script	Дублировать скрипт
+Open in Data	Открыть в разделе «Данные»
+Map point	Точка на карте
+Targets	Цели
+every	каждые
+within	в пределах
+walkable	проходимо
+creep	слизь
+ramp	пандус
+ frame	 кадр
+ frames	 кадров
+ byte	 байт
+ bytes	 байт
+ row	 строка
+ rows	 строк
+ cells	 ячеек
+ column	 столбец
+ checked	 отмечено
+ changed	 изменено
+ clip	 клип
+ clips	 клипов
+base	базовый
+armor 	броня 
+ cell is not a value of its column.	 ячейка не подходит своему столбцу.
+ cells are not values of their columns.	 ячеек не подходят своим столбцам.
+ cell cannot change (read-only, or not used by the entry).	 ячейку нельзя изменить (только чтение или не используется записью).
+ cells cannot change (read-only, or not used by the entry).	 ячеек нельзя изменить (только чтение или не используются записью).
+ row has an id that is not an entry.	 строка содержит id, которого нет среди записей.
+ rows have an id that is not an entry.	 строк содержат id, которых нет среди записей.
+ toolbar	: панель инструментов
+Flags	Флаги
+That folder has no Cosmonarchy BW data (mpq\\arr\\units.datex).	В этой папке нет данных Cosmonarchy BW (mpq\\arr\\units.datex).
+A long trigger needs a switch that no trigger uses.	Длинному триггеру нужен переключатель, который не использует ни один триггер.
+A saved value needs a name	Сохраняемому значению нужно имя
+Another saved value has this name	Это имя есть у другого сохраняемого значения
+Another program changed the file. Try again.	Другая программа изменила файл. Попробуйте ещё раз.
+Another program changed the mod aiscript.bin. That version is now <1>	Другая программа изменила aiscript.bin мода. Та версия теперь здесь: <1>
+Could not save the mod aiscript.bin: <t1>	Не удалось сохранить aiscript.bin мода: <1>
+No AI script ID is free	Нет свободного ID для скрипта ИИ
+No death count is free for the value	Нет свободного счётчика смертей для этого значения
+Saved values need a computer player with a unit on the map	Сохраняемым значениям нужен компьютерный игрок с юнитом на карте
+Saved values need the aise plugin	Сохраняемым значениям нужен плагин aise
+The saved values use the AI script ID <1>	Сохраняемые значения используют ID скрипта ИИ <1>
+<1>: the saved values do not work until you open the map and save it	<1>: сохраняемые значения не заработают, пока вы не откроете карту и не сохраните её
+<1>: trigger <2> uses the death count of the saved values	<1>: триггер <2> использует счётчик смертей сохраняемых значений
+<1>: trigger <2> uses the death count of the saved value <3>	<1>: триггер <2> использует счётчик смертей сохраняемого значения <3>
+The file cannot be read	Не удаётся прочитать файл
+The file is not text	Файл не текстовый
+The mod is closed	Мод закрыт
+the game has a value with this name	в игре есть значение с таким именем
+the list of sounds did not open	список звуков не открылся
+rez\\sfx.json was changed by another program: not saved. Close the mod and open it again.	Другая программа изменила rez\\sfx.json: не сохранено. Закройте мод и откройте его снова.
+values.json is from a newer version of StarDraft	values.json создан более новой версией StarDraft
+values.json is not valid	values.json недействителен
+a unit is missing	не хватает юнита
+a value is missing	не хватает значения
+a value is missing in { }	в { } не хватает значения
+a value has no # and is one line	значение не содержит # и занимает одну строку
+a { has no }	у { нет }
+this } has no {	у этой } нет {
+a variable of the new one is needed	нужна переменная нового объекта
+default is for a value of another unit	default нужен для значения другого юнита
+default is only for numbers and conditions here	здесь default только для чисел и условий
+default needs the same kind of value on each side	default нужны значения одного вида с обеих сторон
+flags are a hexadecimal number, as 0x4	флаги — шестнадцатеричное число, например 0x4
+game.location needs .left, .top, .right or .bottom	game.location нужен .left, .top, .right или .bottom
+has needs a unit in ( )	has нужен юнит в ( )
+unit_ext needs a unit and a name in ( )	unit_ext нужны юнит и имя в ( )
+if_uninit is for spritelocal variables	if_uninit — для переменных spritelocal
+put ( ) around one of <1> and <2>	поставьте ( ) вокруг одного из <1> и <2>
+there is no such value	такого значения нет
+use letters, digits and _	используйте буквы, цифры и _

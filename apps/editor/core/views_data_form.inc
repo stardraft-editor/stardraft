@@ -345,7 +345,7 @@ inline void DataFormView::paint(draw::Canvas& c) {
         const std::wstring name = datEntryName(dat, u);
         y = kitpaint::drawTitle(c, x0, y, rc.right - x0, host_.entryIcon(), true, host_.tabIcon(), name.empty() ? L"(unnamed)" : name,
                                 widen(dat) + tr(L".dat entry ") + std::to_wstring(u) +
-                                    (changedHere ? L"  \x00B7  " + std::to_wstring(changedHere) + L" changed" : L""),
+                                    (changedHere ? L"  \x00B7  " + std::to_wstring(changedHere) + tr(L" changed") : L""),
                                 false)
                 .next;
         c.setFont(uiFont);

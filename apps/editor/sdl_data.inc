@@ -552,7 +552,7 @@ public:
     void tabClicked(int tab) override {
         sdlDataShowTab(tab);
         const int n = ::tabChangedCount(tab);
-        setMessage((extraTab(tab) ? ::tabTitle(tab) : widen(DatSchema::all()[size_t(tab)].name) + L".dat") + (n ? L": " + std::to_wstring(n) + L" changed" : L""));
+        setMessage((extraTab(tab) ? ::tabTitle(tab) : widen(DatSchema::all()[size_t(tab)].name) + L".dat") + (n ? L": " + std::to_wstring(n) + shellTr(L" changed") : L""));
     }
     void travel(bool back) override { sdlDataTravel(back); }
     int listWidth() override { return scale(gDock.dataListW); }

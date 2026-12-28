@@ -499,7 +499,7 @@ void labelChange(const std::function<bool(Steps&, std::string&)>& f, int step) {
 bool askLine(const std::wstring& title, std::string& text, draw::Rect box, std::function<std::string(const std::string&)> problem) {
     ValuePopSpec spec;
     spec.type = "Text", spec.title = title, spec.initial = text;
-    spec.problem = [&](const std::string& t) { return t.empty() || t == text ? std::wstring() : widen(problem(t)); };
+    spec.problem = [&](const std::string& t) { return t.empty() || t == text ? std::wstring() : trMessage(problem(t)); };
     std::string typed;
     if (!shellEditValue(gSdlDataForm, box, spec, typed) || typed.empty() || typed == text) return false;
     return text = typed, true;
@@ -541,7 +541,7 @@ void removeLabel(int i) {
 #include "sdl_script_plugin.inc"  // aice's commands as steps
 namespace scriptsview {
 // Why aice would not read a step that is a row of text.
-std::wstring rawProblem(const Step& s) { return dataExtras().scripts.plugin() ? widen(stardraft::iscript::pluginLine(g.steps.lineText(s.line), g.vars).problem) : L""; }
+std::wstring rawProblem(const Step& s) { return dataExtras().scripts.plugin() ? trMessage(stardraft::iscript::pluginLine(g.steps.lineText(s.line), g.vars).problem) : L""; }
 bool pluginOp(const std::string& op) {  // (one of kWords that only aice has)
     std::vector<Value> kinds;
     return !stardraft::iscript::valuesOf(op, 1, kinds);

@@ -2570,7 +2570,6 @@ Cosmonarchy BW	Cosmonarchy BW
 Mods	模组
 Cosmonarchy folder	Cosmonarchy 文件夹
 Select Cosmonarchy BW folder	选择 Cosmonarchy BW 文件夹
-That folder has no Cosmonarchy BW data (mpq\arr\units.datex).	该文件夹没有 Cosmonarchy BW 数据（mpq\arr\units.datex）。
 Set Cosmonarchy folder	已设置 Cosmonarchy 文件夹
 The Prerelease or Release folder	Prerelease 或 Release 文件夹
 The Prerelease or Release folder. A new folder is used after a restart.	Prerelease 或 Release 文件夹。新文件夹在重新启动后使用。
@@ -10464,3 +10463,658 @@ The value is not valid JSON.	该值不是有效的 JSON。
 This kind of control is unknown.	未知的控件类型。
 The game does not have the control.	游戏没有此控件。
 No screen is open.	没有打开的界面。
+Not burrowed	未钻地
+Not cloaked	未隐形
+Not cloaked by itself	非自身隐形
+Not cloaked by Arbiter	未被 Arbiter 隐形
+Complete	已完成
+Not disabled	未禁用
+Not a hallucination	不是幻象
+Parasited	已被寄生
+Not parasited	未被寄生
+Blind	致盲
+Not blind	未致盲
+Under Psionic Storm	处于 Psionic Storm 中
+Not under Psionic Storm	不在 Psionic Storm 中
+Under Disruption Web	处于 Disruption Web 中
+Not under Disruption Web	不在 Disruption Web 中
+In transport	在运输单位中
+Not in transport	不在运输单位中
+In Bunker	在 Bunker 中
+Not in Bunker	不在 Bunker 中
+Carries minerals	携带矿物
+Carries no minerals	未携带矿物
+Carries gas	携带瓦斯
+Carries no gas	未携带瓦斯
+Carries powerup	携带道具
+Carries no powerup	未携带道具
+A building	是建筑
+Not a building	不是建筑
+Landed building	已降落的建筑
+Not a landed building	不是已降落的建筑
+Lifted off	已升空
+Not lifted off	未升空
+Trains a unit	正在训练单位
+Trains no unit	未训练单位
+Hit points %	生命值 %
+Shields %	护盾 %
+Maximum energy	最大能量
+Defensive Matrix points	Defensive Matrix 值
+Order signals	命令信号
+Current speed	当前速度
+Sight range	视野范围
+Sight range, not blind	视野范围，忽略致盲
+Attack range	攻击范围
+Tooltip weapon	工具提示武器
+Fighters	舰载机
+Spider Mines	蜘蛛雷
+Carried resources	携带的资源
+Acid Spores	Acid Spores
+Spell cooldown	法术冷却
+Stim Packs timer	Stim Packs 计时器
+Ensnare timer	Ensnare 计时器
+Lockdown timer	Lockdown 计时器
+Stasis Field timer	Stasis Field 计时器
+Maelstrom timer	Maelstrom 计时器
+Irradiate timer	Irradiate 计时器
+Defensive Matrix timer	Defensive Matrix 计时器
+Has technology	拥有科技
+Does not have technology	没有科技
+Complete units	已完成单位
+On creep	在菌毯上
+Not on creep	不在菌毯上
+On protected ground	在掩护地形上
+Not on protected ground	不在掩护地形上
+On unbuildable ground	在不可建造地形上
+Not on unbuildable ground	不在不可建造地形上
+is	等于
+is not	不等于
+above	高于
+below	低于
+Weapon name	武器名称
+Damage type	伤害类型
+Weapon cooldown	武器冷却
+Bonus for each upgrade	每级升级加成
+Bonus from upgrades	升级加成
+Weapon upgrade name	武器升级名称
+Armor type	护甲类型
+Armor from upgrades	升级护甲
+Armor upgrade name	护甲升级名称
+Shield armor from upgrades	升级护盾护甲
+per second	每秒
+and	且
+or	或
+of	属于
+at	位置
+with	带有
+exists	存在
+does not exist	不存在
+researched	已研究
+regenerate	恢复
+life per second	生命值/秒
+/ 256 life per frame	/ 256 生命值/帧
+shields per second	护盾/秒
+/ 256 shields per frame	/ 256 护盾/帧
+energy per second	能量/秒
+/ 256 energy per frame	/ 256 能量/帧
+resources per second	资源/秒
+/ 256 resources per frame	/ 256 资源/帧
+attack every	攻击间隔
+s attack cooldown	秒攻击冷却
+attack cooldown	攻击冷却
+attack ground every	对地攻击间隔
+s ground attack cooldown	秒对地攻击冷却
+ground attack cooldown	对地攻击冷却
+attack air every	对空攻击间隔
+s air attack cooldown	秒对空攻击冷却
+air attack cooldown	对空攻击冷却
+unload a unit every	卸载单位间隔
+s unload cooldown	秒卸载冷却
+unload cooldown	卸载冷却
+make a Larva every	产生幼虫间隔
+x 9 frames	x 9 帧
+s Larva timer	秒幼虫计时器
+spread creep every	扩展菌毯间隔
+s creep timer	秒菌毯计时器
+creep timer	菌毯计时器
+harvest minerals in	采集矿物用时
+s mineral harvest time	秒矿物采集时间
+mineral harvest time	矿物采集时间
+harvest gas in	采集瓦斯用时
+s gas harvest time	秒瓦斯采集时间
+gas harvest time	瓦斯采集时间
+carry	携带
+minerals carried	携带的矿物
+take	取走
+minerals from the field	矿区的矿物
+minerals taken from the field	从矿区取走的矿物
+gas carried	携带的瓦斯
+gas from the geyser	气泉的瓦斯
+gas taken from the geyser	从气泉取走的瓦斯
+gas from a depleted geyser	枯竭气泉的瓦斯
+gas carried from a depleted geyser	从枯竭气泉携带的瓦斯
+Used in the mod	模组中使用
+Select units	选择单位
+change into	变为
+show energy when not 0:	不为 0 时显示能量：
+show shields when not 0:	不为 0 时显示护盾：
+show energy	显示能量
+show shields	显示护盾
+hide energy	隐藏能量
+hide shields	隐藏护盾
+have the palette	使用调色板
+have the color	使用颜色
+Palette color	调色板颜色
+get	获得
+make a Larva	产生幼虫
+spread creep	扩展菌毯
+Formula	公式
+order is	命令为
+animation is	动画为
+is at level	等级为
+or higher	或更高
+to 	至 
+Upgrade of the mod	模组的升级
+These units have different sizes, so they cannot change into the same unit	这些单位大小不同，因此不能变为同一单位
+ cannot change into 	 不能变为 
+: they have different sizes, and the game stops	：大小不同，游戏会停止
+Effect	效果
+Mod settings	模组设置
+mod settings	模组设置
+Reset to mod value	重置为模组的值
+Select effect	选择效果
+(does nothing in an aura)	（在光环中无效）
+by level of	按等级：
+Add effect or condition	添加效果或条件
+make units of	使以下玩家的单位
+in a	范围
+circle	圆形
+square	方形
+and while	且当
+and while source	且当来源
+and while target	且当目标
+while source	当来源
+while target	当目标
+Source condition	来源条件
+Target condition	目标条件
+above them	在单位上方
+below them	在单位下方
+Unit effects	单位效果
+Add effect	添加效果
+Could not convert the map	无法转换地图
+Converted the map of 	已转换地图：
+Add mission…	添加任务…
+Add cinematic…	添加过场动画…
+Add mission or cinematic	添加任务或过场动画
+Add mission list	添加任务列表
+Add, remove and reorder missions	添加、移除和重新排序任务
+Move up (Alt+Up)	上移（Alt+Up）
+Move down (Alt+Down)	下移（Alt+Down）
+Remove from the list	从列表中移除
+Add to the list	添加到列表
+Add to list	添加到列表
+Turn on mtl	启用 mtl
+Turn on aise	启用 aise
+Turn on aice	启用 aice
+The game reads the mission list only with this plugin	只有启用此插件，游戏才会读取任务列表
+The game reads these settings only with this plugin	只有启用此插件，游戏才会读取这些设置
+The game saves the values only with this plugin	只有启用此插件，游戏才会保存这些值
+The game reads this step only with the plugin aice. Turn on aice?	只有启用 aice 插件，游戏才会读取此步骤。启用 aice？
+Mission name	任务名称
+More missions need all mod .dat files in the Samase extended format. You cannot undo this change.	更多任务要求模组的所有 .dat 文件都使用 Samase 的扩展格式。此更改无法撤销。
+Remove all missions of this campaign from the list? Their maps and texts stay in the mod.	从列表中移除此战役的所有任务？其地图和文本会保留在模组中。
+Remove all missions…	移除所有任务…
+Name in the game menu	游戏菜单中的名称
+Could not change the menu name	无法更改菜单名称
+Changed the menu name	已更改菜单名称
+Menu name…	菜单名称…
+Edit menu screen	编辑菜单界面
+Edit briefing	编辑简报
+Show file	显示文件
+Intro	开场
+Changes	更改
+StarCraft campaigns cannot start this map.	StarCraft 战役无法启动此地图。
+StarCraft campaigns cannot start a map with a Brood War tileset.	StarCraft 战役无法启动使用 Brood War 图块集的地图。
+StarCraft campaigns cannot start this EUD map.	StarCraft 战役无法启动此 EUD 地图。
+The game leaves out Brood War content: 	游戏会略去 Brood War 内容：
+The game needs an opponent to count a victory.	游戏需要有对手才能判定胜利。
+All languages	所有语言
+Open the map in the Briefing workspace	在简报工作区中打开地图
+Copy the game map to the mod and open its briefing	将游戏地图复制到模组并打开其简报
+Edit map data	编辑地图数据
+The units, upgrades and technologies that players can use	玩家可以使用的单位、升级和科技
+Use the map for all languages	将此地图用于所有语言
+Use the screen for all languages	将此界面用于所有语言
+Use the text for all languages	将此文本用于所有语言
+Convert map	转换地图
+Make the map work in this campaign	让地图可用于此战役
+Copy path	复制路径
+Loading	正在加载
+Open the file in 	打开文件的程序：
+The changed text is not in the mod. Discard it?	更改的文本尚未写入模组。要放弃吗？
+Change language	更改语言
+Discard text	放弃文本
+The changed sound list is not in the mod. Discard the changes?	更改的声音列表尚未写入模组。要放弃更改吗？
+Discard changes	放弃更改
+Could not read the texts of the language	无法读取该语言的文本
+Could not read the mod. 	无法读取模组。
+No changes	无更改
+Mission settings	任务设置
+Mission files	任务文件
+Missions	任务
+Not used in the missions	未在任务中使用
+Could not read the settings. 	无法读取设置。
+Go to setting	转到设置
+Could not undo the change	无法撤销更改
+Add choice	添加选项
+Cut rows	剪切行
+Delete rows	删除行
+Change value	更改值
+Set deaths of	设置死亡数：
+to level	至等级
+Select on the map	在地图上选择
+Select on the map…	在地图上选择…
+Open data entry	打开数据条目
+in the briefing room	（在简报室）
+Move choice	移动选项
+Move rows	移动行
+Rename choice	重命名选项
+Set upgrade level	设置升级等级
+Set technology	设置科技
+Set unit availability	设置单位可用性
+Copied the rows	已复制行
+The clipboard has no rows for this page	剪贴板中没有适用于此页面的行
+Add choices first	请先添加选项
+Paste choice	粘贴选项
+Paste rows	粘贴行
+Duplicate rows	复制行
+Duplicate choice	复制选项
+Delete choice	删除选项
+Another control has this ID	另一个控件已使用此 ID
+Cannot delete a part of a game button	无法删除游戏按钮的一部分
+Restore controls	恢复控件
+Open in Files	在“文件”中打开
+Open in Campaign	在“战役”中打开
+Add control…	添加控件…
+Game controls are missing. This can crash the game. Click to restore them as hidden controls.	缺少游戏控件。这可能导致游戏崩溃。点击可将其恢复为隐藏控件。
+Also the hotkey of 	也是以下项的热键：
+Acts as	充当
+The game control that this one replaces	此控件所替换的游戏控件
+Messages	消息
+ direction	 个方向
+ directions	 个方向
+Directions that the sprite has	精灵具有的方向数
+Replace sound	替换声音
+Replace message	替换消息
+Replace with	替换为
+Open mod settings	打开模组设置
+Add “and” condition…	添加“且”条件…
+Add “or” condition…	添加“或”条件…
+Reverse condition	反转条件
+Time until the unit dies	单位死亡前的时间
+Game text	游戏文本
+Own text	自定义文本
+Copied the page	已复制页面
+Pasted the page	已粘贴页面
+No text	无文本
+Another program changed this page. Replace its text with yours?	其他程序更改了此页面。要用您的文本替换吗？
+Another program changed the story text	其他程序更改了剧情文本
+Another program changed the pages. Your text is in the clipboard.	其他程序更改了页面。您的文本已在剪贴板中。
+Time on the screen, in seconds	屏幕显示时间（秒）
+Could not change the saved values	无法更改保存的值
+Aura of 	光环：
+Changed the open map. Save it for the game.	已更改打开的地图。请保存以便在游戏中使用。
+Could not read values.json. 	无法读取 values.json。
+Add saved value	添加保存的值
+on/off	开/关
+starts at	初始值：
+Change value at start	更改初始值
+Rename saved value	重命名保存的值
+Change kind	更改类型
+Value at start	初始值
+This saved value is in use:	此保存的值正在使用中：
+Delete saved value	删除保存的值
+The saved values do not work in this map	保存的值在此地图中不起作用
+The saved values do not work in this map:	保存的值在此地图中不起作用：
+These use the death counts of saved values:	以下项使用了保存的值的死亡数：
+Saved values	保存的值
+Search saved values	搜索保存的值
+ line 	 行 
+{1} is {4}.	{1} 为 {4}。
+{1} is {2} {3}.	{1} {2} {3}。
+Set {1} to {4}.	将 {1} 设为 {4}。
+{2} {1} to {3}.	{2} {1} 为 {3}。
+{2} {3} to {1}.	{2} {3} 到 {1}。
+{2} {3} from {1}.	{2} {3}，从 {1}。
+Set {1}	设置 {1}
+Add to {1}	加到 {1}
+Change	更改
+Replaced the picture: 	已替换图片：
+Reset the picture: 	已重置图片：
+Exported the picture: 	已导出图片：
+Color 	颜色 
+Changed the minimap color: 	已更改小地图颜色：
+Changed the unit color: 	已更改单位颜色：
+Reset the color: 	已重置颜色：
+Interface	界面
+Default name	默认名称
+The highest is 19	最大值为 19
+Air	空中
+stored as %u (1/256 energy)	存储为 %u（1/256 能量）
+ onto 	 到 
+&Reset	重置（&R）
+Cursors and icons need StarCraft: Remastered.	光标和图标需要 StarCraft: Remastered。
+Colors need StarCraft: Remastered.	颜色需要 StarCraft: Remastered。
+Could not read the colors: 	无法读取颜色：
+.dat table	.dat 表格
+ (Ctrl+E shows them in a table)	（Ctrl+E 以表格显示）
+Copy number	复制编号
+Could not change the mod: 	无法更改模组：
+Export picture	导出图片
+Replace all frames…	替换所有帧…
+Cursor	光标
+Cursors	光标
+Resource icon	资源图标
+Resource icons	资源图标
+Use a transparent PNG picture	请使用透明的 PNG 图片
+Frame 	帧 
+Unit color…	单位颜色…
+Minimap color…	小地图颜色…
+All colors	所有颜色
+supply	补给
+Conditions and values	条件和值
+Show frame {0}	显示帧 {0}
+Show frame {0} + tileset	显示帧 {0} + 图块集
+Wait {0} ticks	等待 {0} 刻
+Wait {0} tick	等待 {0} 刻
+Wait {0} to {1} ticks	等待 {0} 至 {1} 刻
+Set X offset to {0}	将 X 偏移设为 {0}
+Set Y offset to {0}	将 Y 偏移设为 {0}
+Set offset to {0} , {1}	将偏移设为 {0} , {1}
+Turn mirroring {0}	镜像：{0}
+Show engine frame {0}	显示引擎帧 {0}
+Show engine frame set {0}	显示引擎帧组 {0}
+Show warp-in frame {0}	显示折跃帧 {0}
+Go to {0}	转到 {0}
+With a chance of {0} of 255 {=} , go to {1}	以 {0} / 255 的几率 {=} ，转到 {1}
+Run {0} and return	运行 {0} 后返回
+Send order signal {0}	向命令发送信号 {0}
+Clear order signal {0}	清除命令的信号 {0}
+If target is within {0} pixels , go to {1}	如果目标在 {0} 像素内 ，转到 {1}
+If target direction is {0} ± {1} {=} , go to {2}	如果目标方向为 {0} ± {1} {=} ，转到 {2}
+If direction is {0} ± {1} {=} , go to {2}	如果方向为 {0} ± {1} {=} ，转到 {2}
+If building is in the air , go to {0}	如果建筑在空中 ，转到 {0}
+If unit carries a powerup , go to {0}	如果单位携带道具 ，转到 {0}
+Play sound {0}	播放声音 {0}
+Play random sound {*}	播放随机声音 {*}
+Play random sound from {0} to {1}	播放 {0} 到 {1} 的随机声音
+Attack with {0}	使用 {0} 攻击
+Melee attack with sound {*}	带声音的近战攻击 {*}
+Fire {0}	发射 {0}
+Attack from {0} pixels ahead	从前方 {0} 像素处攻击
+Fire any weapon	发射任意武器
+Fire (weapon)	发射（武器）
+Fire any weapon at unit	向单位发射任意武器
+Fire (weapon) at (unit)	向（单位）发射（武器）
+Add image {0} on top at {1} , {2}	在上方 {1} , {2} 处添加图像 {0}
+Add image {0} below at {1} , {2}	在下方 {1} , {2} 处添加图像 {0}
+Add image {0} on top at special offset	在上方特殊偏移处添加图像 {0}
+Add image {0} below at special offset	在下方特殊偏移处添加图像 {0}
+Add image {0} on top at {1} , offset {2}	在上方 {1} 处添加图像 {0} ，偏移 {2}
+Add image {0} below at {1} , offset {2}	在下方 {1} 处添加图像 {0} ，偏移 {2}
+Add next image below at {0} , {1}	在下方 {0} , {1} 处添加下一个图像
+Add sprite {0} on top at {1} , {2}	在上方 {1} , {2} 处添加精灵 {0}
+Add sprite {0} below at {1} , {2}	在下方 {1} , {2} 处添加精灵 {0}
+Add sprite {0} on top layer at {1} , {2}	在最高层 {1} , {2} 处添加精灵 {0}
+Add sprite {0} on lowest layer at {1} , {2}	在最低层 {1} , {2} 处添加精灵 {0}
+Add sprite {0} on open ground at {1} , {2}	在空地 {1} , {2} 处添加精灵 {0}
+Add sprite {0} below in same direction at {1} , {2}	在下方 {1} , {2} 处以相同朝向添加精灵 {0}
+Add sprite {0} on top at {1}	在上方 {1} 处添加精灵 {0}
+Create sprite	创建精灵
+Create sprite (sprite) at (position), for (player)	在（位置）为（玩家）创建精灵（精灵）
+Add image on top of unit	在单位上方添加图像
+Add image (image) on top of (unit) at (X), (Y)	在（单位）上方（X），（Y）处添加图像（图像）
+Add image below unit	在单位下方添加图像
+Add image (image) below (unit) at (X), (Y)	在（单位）下方（X），（Y）处添加图像（图像）
+Create flingy {0}	创建 flingy {0}
+Add gas smoke {0}	添加气体烟雾 {0}
+Move {0} pixels	移动 {0} 像素
+Set speed to {0} {=}	将速度设为 {0} {=}
+Set direction to {0}	将方向设为 {0}
+Set start direction to {0}	将初始方向设为 {0}
+Turn right by {0} {=}	向右转 {0} {=}
+Turn left by {0} {=}	向左转 {0} {=}
+Turn right or left by {0} {=}	向右或向左转 {0} {=}
+If (condition), go to (label)	如果（条件），转到（标签）
+If, run and return	如果，运行后返回
+If (condition), run (label) and return	如果（条件），运行（标签）后返回
+Change (variable or value): (change) (number)	更改（变量或值）：（更改）（数字）
+Set flags	设置标记
+Set flags (number) of (flags)	设置（标记）的标记（数字）
+Clear flags	清除标记
+Clear flags (number) of (flags)	清除（标记）的标记（数字）
+Create (unit) at (position), for (player)	在（位置）为（玩家）创建（单位）
+Give order	下达命令
+Give order (order) at (position)	在（位置）下达命令（命令）
+Change unit type	更改单位类型
+Change type of (unit) to (unit type)	将（单位）的类型更改为（单位类型）
+Give unit to player	将单位给予玩家
+Give (unit) to (player)	将（单位）给予（玩家）
+Hide unit	隐藏单位
+Hide (unit)	隐藏（单位）
+Show unit	显示单位
+Show (unit)	显示（单位）
+Print message	输出消息
+Print (text)	输出（文本）
+Print	输出
+Print game string	输出游戏字符串
+Print game string (name)	输出游戏字符串（名称）
+Name of string	字符串名称
+Attack overlay	攻击叠加层
+Damage overlay	伤害叠加层
+Special overlay	特殊叠加层
+Landing dust overlay	降落尘土叠加层
+Lift-Off overlay	升空叠加层
+Copied the step	已复制步骤
+Continue at	继续于
+Change target	更改目标
+Go to this step	转到此步骤
+Type a number from 	请输入数字，范围：
+Type a number	请输入数字
+X position	X 位置
+Y position	Y 位置
+Turn speed	转向速度
+Movement direction	移动方向
+Target direction	目标方向
+X of move target	移动目标的 X
+Y of move target	移动目标的 Y
+Movement flags	移动标记
+Maximum hit points	最大生命值
+Maximum shields	最大护盾
+Mineral cost	矿物费用
+Gas cost	瓦斯费用
+Supply cost	补给费用
+Rank	军衔
+Loaded units	已装载单位
+Fighters inside	舰内舰载机
+Fighters outside	舰外舰载机
+Parasite flags	Parasite 标记
+Cloak count	隐形计数
+Last attacking player	最后攻击的玩家
+Order state	命令状态
+X of order target	命令目标的 X
+Y of order target	命令目标的 Y
+Secondary order	次要命令
+X of rally point	集结点的 X
+Y of rally point	集结点的 Y
+Unit flags	单位标记
+Pathing flags	寻路标记
+Upgrade in progress	进行中的升级
+Technology in progress	进行中的科技
+Order timer	命令计时器
+Plague timer	Plague 计时器
+Spell effects timer	法术效果计时器
+Remaining build time	剩余建造时间
+Remaining research time	剩余研究时间
+Main frame	主帧
+Displayed frame	显示的帧
+Draw function	绘制函数
+Draw function value	绘制函数的值
+Image flags	图像标记
+Bullet	子弹
+Weapon of bullet	子弹的武器
+Death timer of bullet	子弹的死亡计时器
+State of bullet	子弹的状态
+Remaining bounces	剩余弹射次数
+X of bullet target	子弹目标的 X
+Y of bullet target	子弹目标的 Y
+Bullet flags	子弹标记
+Minerals of player	玩家的矿物
+Gas of player	玩家的瓦斯
+Kills of player	玩家的击杀数
+Maximum upgrade level	最高升级等级
+Technology availability	科技可用性
+Alliance	联盟
+Player type	玩家类型
+Player race	玩家种族
+Custom score	自定义分数
+Own unit	自身单位
+Parent	母体
+Add-on	附属建筑
+Turret	炮塔
+Unit in training	训练中的单位
+Rally target	集结目标
+Powerup	道具
+Nuclear Missile	Nuclear Missile
+Nydus Canal exit	Nydus Canal 出口
+Irradiated by	Irradiate 施放者
+Bullet target	子弹目标
+Bullet source	子弹来源
+Previous bounce target	上一个弹射目标
+Variables of other scripts	其他脚本的变量
+Unit exists	单位存在
+Unit does not exist	单位不存在
+Number for each sprite	每个精灵一个数字
+Number for the game	整局游戏一个数字
+Unit for each sprite	每个精灵一个单位
+Unit for the game	整局游戏一个单位
+Another variable has this name	另一个变量已使用此名称
+its owner	其所有者
+No unit	无单位
+or no unit	或无单位
+and unit exists	且单位存在
+Remove condition	移除条件
+set at start to	开始时设为
+formula	公式
+offset	偏移
+unit's position	单位的位置
+target's position	目标的位置
+order target	命令目标
+bullet target's position	子弹目标的位置
+position on map	地图上的位置
+Add variable of the new object	添加新对象的变量
+Remove variable	移除变量
+Select a number variable for each sprite	请选择“每个精灵一个数字”的变量
+Use letters, digits and _	请使用字母、数字和 _
+The text cannot contain #	文本不能包含 #
+run	运行
+go to	转到
+and return	后返回
+Fire	发射
+elevation	高度
+Give	给予
+Change type of	更改类型：
+Add image	添加图像
+on top of	在上方：
+Remixing	正在重混
+ resources	 资源
+ positions	 个位置
+ selected	 个已选
+ players	 名玩家
+ KB	 KB
+attempts	次尝试
+attempt 	尝试 
+default values	默认值
+edit	编辑
+view	查看
+now	刚刚
+host	主机
+the trigger layout	触发器布局
+Could not set the classic triggers. 	无法设置经典触发器。
+Samase: exit 	Samase：退出代码 
+ did not start: it needs administrator rights	 未启动：需要管理员权限
+ (Shift+M)	（Shift+M）
+ (Esc)	（Esc）
+Block	块
+Duplicate script	复制脚本
+Open in Data	在“数据”中打开
+Map point	地图点
+Targets	目标
+every	每
+within	在范围内
+walkable	可通行
+creep	菌毯
+ramp	坡道
+ frame	 帧
+ frames	 帧
+ byte	 字节
+ bytes	 字节
+ row	 行
+ rows	 行
+ cells	 个单元格
+ column	 列
+ checked	 已勾选
+ changed	 项已更改
+ clip	 个片段
+ clips	 个片段
+base	基础
+armor 	护甲 
+ cell is not a value of its column.	 个单元格的值不适用于其列。
+ cells are not values of their columns.	 个单元格的值不适用于其列。
+ cell cannot change (read-only, or not used by the entry).	 个单元格无法更改（只读，或条目未使用）。
+ cells cannot change (read-only, or not used by the entry).	 个单元格无法更改（只读，或条目未使用）。
+ row has an id that is not an entry.	 行的 id 不是条目。
+ rows have an id that is not an entry.	 行的 id 不是条目。
+ toolbar	工具栏
+Flags	标记
+That folder has no Cosmonarchy BW data (mpq\\arr\\units.datex).	该文件夹没有 Cosmonarchy BW 数据（mpq\\arr\\units.datex）。
+A long trigger needs a switch that no trigger uses.	长触发器需要一个没有触发器使用的开关。
+A saved value needs a name	保存的值需要名称
+Another saved value has this name	另一个保存的值已使用此名称
+Another program changed the file. Try again.	其他程序更改了此文件。请重试。
+Another program changed the mod aiscript.bin. That version is now <1>	其他程序更改了模组的 aiscript.bin。该版本现位于 <1>
+Could not save the mod aiscript.bin: <t1>	无法保存模组的 aiscript.bin：<1>
+No AI script ID is free	没有可用的 AI 脚本 ID
+No death count is free for the value	没有可供此值使用的死亡数
+Saved values need a computer player with a unit on the map	保存的值需要一个在地图上拥有单位的电脑玩家
+Saved values need the aise plugin	保存的值需要 aise 插件
+The saved values use the AI script ID <1>	保存的值使用了 AI 脚本 ID <1>
+<1>: the saved values do not work until you open the map and save it	<1>：打开并保存地图后，保存的值才会起作用
+<1>: trigger <2> uses the death count of the saved values	<1>：触发器 <2> 使用了保存的值的死亡数
+<1>: trigger <2> uses the death count of the saved value <3>	<1>：触发器 <2> 使用了保存的值 <3> 的死亡数
+The file cannot be read	无法读取文件
+The file is not text	该文件不是文本
+The mod is closed	模组已关闭
+the game has a value with this name	游戏中已有同名的值
+the list of sounds did not open	声音列表未能打开
+rez\\sfx.json was changed by another program: not saved. Close the mod and open it again.	其他程序更改了 rez\\sfx.json：未保存。请关闭模组后重新打开。
+values.json is from a newer version of StarDraft	values.json 来自更新版本的 StarDraft
+values.json is not valid	values.json 无效
+a unit is missing	缺少单位
+a value is missing	缺少值
+a value is missing in { }	{ } 中缺少值
+a value has no # and is one line	值不能包含 #，且只能为一行
+a { has no }	{ 缺少对应的 }
+this } has no {	此 } 缺少对应的 {
+a variable of the new one is needed	需要新对象的变量
+default is for a value of another unit	default 用于其他单位的值
+default is only for numbers and conditions here	此处 default 仅用于数字和条件
+default needs the same kind of value on each side	default 两侧的值必须是同一类型
+flags are a hexadecimal number, as 0x4	标记是十六进制数字，例如 0x4
+game.location needs .left, .top, .right or .bottom	game.location 需要 .left、.top、.right 或 .bottom
+has needs a unit in ( )	has 需要在 ( ) 中填写单位
+unit_ext needs a unit and a name in ( )	unit_ext 需要在 ( ) 中填写单位和名称
+if_uninit is for spritelocal variables	if_uninit 用于 spritelocal 变量
+put ( ) around one of <1> and <2>	请用 ( ) 括住 <1> 和 <2> 中的一个
+there is no such value	没有此值
+use letters, digits and _	请使用字母、数字和 _

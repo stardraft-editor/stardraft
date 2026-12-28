@@ -22,6 +22,7 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 
 - All help pages are now in Korean, Spanish, Russian, Chinese, French, Portuguese and German.
 - AI script blocks, trigger property names and most error messages are in these languages too.
+- The SCR modding suite is in these languages too: its pages, effect sentences, animation script steps and error messages.
 
 ## 0.9.8
 

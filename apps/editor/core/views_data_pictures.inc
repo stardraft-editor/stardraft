@@ -385,7 +385,7 @@ int paintPortrait(draw::Canvas& c, int e, int x, int y, int w, draw::Rect* shown
         f -= int(v.frames.size());
     }
     if (shown) *shown = r0;
-    c.text({r0.right + scale(12), y, x + w, y + scale(20)}, widen(path) + L"  \x00B7  " + std::to_wstring(list.size()) + (list.size() == 1 ? L" clip" : L" clips"),
+    c.text({r0.right + scale(12), y, x + w, y + scale(20)}, widen(path) + L"  \x00B7  " + std::to_wstring(list.size()) + tr(list.size() == 1 ? L" clip" : L" clips"),
            kDim, draw::kMiddle | draw::kEllipsis);
     return h;
 }

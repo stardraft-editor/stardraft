@@ -699,7 +699,7 @@ private:
         };
         spec.problem = [fileText, problem](const std::string& t) {
             const std::string out = fileText(t);
-            return out.empty() ? std::wstring() : widen(problem(out));
+            return out.empty() ? std::wstring() : trMessage(problem(out));
         };
         std::string v;
         if (!shellEditValue(*v_, at, spec, v)) return std::nullopt;

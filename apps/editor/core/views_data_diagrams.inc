@@ -373,7 +373,7 @@ inline int damage(draw::Canvas& c, DataPicturesHost& host, int wpn, int x, int y
     const bool hd = hotAny(host, {"Damage Amount", "Damage Bonus", "Damage Factor", "Weapon Type"});
     for (int lv = 0; lv <= levels; ++lv) {
         const int ry = y + headH + lv * rowH;
-        c.text({x + scale(10), ry, x + labelW, ry + rowH}, lv ? L"+" + std::to_wstring(lv) : std::wstring(L"base"), kitpaint::kPictureDim, draw::kMiddle);
+        c.text({x + scale(10), ry, x + labelW, ry + rowH}, lv ? L"+" + std::to_wstring(lv) : std::wstring(tr(L"base")), kitpaint::kPictureDim, draw::kMiddle);
         for (int s = 0; s < 3; ++s) {
             const double d = hitDamage(wpn, lv, s + 1, gDamageArmor) * hits;
             const draw::Rect cell{x + labelW + s * cellW + scale(4), ry + scale(3), x + labelW + (s + 1) * cellW - scale(4), ry + rowH - scale(3)};
@@ -388,7 +388,7 @@ inline int damage(draw::Canvas& c, DataPicturesHost& host, int wpn, int x, int y
     }
     // The target's armor: - and +.
     const int ay = cr.bottom - scale(36), bs = scale(26);
-    c.text({x + scale(10), ay, x + labelW + scale(40), ay + bs}, L"armor " + std::to_wstring(gDamageArmor), kitpaint::kPictureDim, draw::kMiddle);
+    c.text({x + scale(10), ay, x + labelW + scale(40), ay + bs}, tr(L"armor ") + std::to_wstring(gDamageArmor), kitpaint::kPictureDim, draw::kMiddle);
     int bx = x + labelW + scale(48);
     DataPicturesHost* hp = &host;
     glyphButton(c, host, {bx, ay, bx + bs, ay + bs}, UiIcon::Remove, false, [hp] { gDamageArmor = std::max(0, gDamageArmor - 1), hp->pictureRepaint(); }, L"Less armor", true);

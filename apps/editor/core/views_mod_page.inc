@@ -182,7 +182,7 @@ struct ModMissionDoc final : ModSettingsDoc {
         const bool ok = same && (text.empty() ? !there || files.reset(name, err) : files.write(name, {text.begin(), text.end()}, err));
         if (ok) ini = text, there = !text.empty(), problems = mp::checkSettings(ini);
         modCampaignChanged(name);
-        if (!ok) shellErrorBox(widen(err), shellTr(L"Could not save the settings"));
+        if (!ok) shellErrorBox(trMessage(err), shellTr(L"Could not save the settings"));
         else modValuesSettingsAgain(before, text, map);
         return ok;
     }

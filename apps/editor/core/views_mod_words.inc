@@ -32,7 +32,7 @@ inline const std::vector<Word>& words() {
         {"carrying_minerals", L"Carries minerals", L"Unit", L"Carries no minerals"},
         {"carrying_gas", L"Carries gas", L"Unit", L"Carries no gas"},
         {"carrying_powerup", L"Carries powerup", L"Unit", L"Carries no powerup"},
-        {"building", L"Building", L"Unit", L"Not a building"},
+        {"building", L"A building", L"Unit", L"Not a building"},
         {"landed_building", L"Landed building", L"Unit", L"Not a landed building"},
         {"lifted_off", L"Lifted off", L"Unit", L"Not lifted off"},
         {"building_unit", L"Trains a unit", L"Unit", L"Trains no unit"},

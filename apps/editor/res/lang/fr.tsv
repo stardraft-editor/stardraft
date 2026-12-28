@@ -2570,7 +2570,6 @@ Cosmonarchy BW	Cosmonarchy BW
 Mods	Mods
 Cosmonarchy folder	Dossier Cosmonarchy
 Select Cosmonarchy BW folder	Sélectionnez le dossier Cosmonarchy BW
-That folder has no Cosmonarchy BW data (mpq\arr\units.datex).	Ce dossier ne contient pas de données Cosmonarchy BW (mpq\arr\units.datex).
 Set Cosmonarchy folder	Dossier Cosmonarchy défini
 The Prerelease or Release folder	Le dossier Prerelease ou Release
 The Prerelease or Release folder. A new folder is used after a restart.	Le dossier Prerelease ou Release. Un nouveau dossier est utilisé après un redémarrage.
@@ -10464,3 +10463,658 @@ The value is not valid JSON.	La valeur n'est pas du JSON valide.
 This kind of control is unknown.	Ce type de contrôle est inconnu.
 The game does not have the control.	Le jeu n'a pas ce contrôle.
 No screen is open.	Aucun écran n'est ouvert.
+Not burrowed	Non enfouie
+Not cloaked	Non camouflée
+Not cloaked by itself	Non camouflée par elle-même
+Not cloaked by Arbiter	Non camouflée par un Arbiter
+Complete	Achevée
+Not disabled	Non désactivée
+Not a hallucination	Pas une hallucination
+Parasited	Parasitée
+Not parasited	Non parasitée
+Blind	Aveugle
+Not blind	Non aveugle
+Under Psionic Storm	Sous Psionic Storm
+Not under Psionic Storm	Pas sous Psionic Storm
+Under Disruption Web	Sous Disruption Web
+Not under Disruption Web	Pas sous Disruption Web
+In transport	Dans un transport
+Not in transport	Pas dans un transport
+In Bunker	Dans un Bunker
+Not in Bunker	Pas dans un Bunker
+Carries minerals	Porte des minéraux
+Carries no minerals	Ne porte pas de minéraux
+Carries gas	Porte du gaz
+Carries no gas	Ne porte pas de gaz
+Carries powerup	Porte un powerup
+Carries no powerup	Ne porte pas de powerup
+A building	Un bâtiment
+Not a building	Pas un bâtiment
+Landed building	Bâtiment posé
+Not a landed building	Pas un bâtiment posé
+Lifted off	Décollé
+Not lifted off	Non décollé
+Trains a unit	Entraîne une unité
+Trains no unit	N'entraîne pas d'unité
+Hit points %	Points de vie %
+Shields %	Boucliers %
+Maximum energy	Énergie maximale
+Defensive Matrix points	Points de Defensive Matrix
+Order signals	Signaux d'ordre
+Current speed	Vitesse actuelle
+Sight range	Portée de vision
+Sight range, not blind	Portée de vision, sans aveuglement
+Attack range	Portée d'attaque
+Tooltip weapon	Arme de l'infobulle
+Fighters	Chasseurs
+Spider Mines	Spider Mines
+Carried resources	Ressources portées
+Acid Spores	Acid Spores
+Spell cooldown	Délai de sort
+Stim Packs timer	Minuteur de Stim Packs
+Ensnare timer	Minuteur d'Ensnare
+Lockdown timer	Minuteur de Lockdown
+Stasis Field timer	Minuteur de Stasis Field
+Maelstrom timer	Minuteur de Maelstrom
+Irradiate timer	Minuteur d'Irradiate
+Defensive Matrix timer	Minuteur de Defensive Matrix
+Has technology	Possède la technologie
+Does not have technology	Ne possède pas la technologie
+Complete units	Unités achevées
+On creep	Sur du creep
+Not on creep	Pas sur du creep
+On protected ground	Sur un sol protégé
+Not on protected ground	Pas sur un sol protégé
+On unbuildable ground	Sur un sol non constructible
+Not on unbuildable ground	Pas sur un sol non constructible
+is	est
+is not	n'est pas
+above	au-dessus de
+below	en dessous de
+Weapon name	Nom de l'arme
+Damage type	Type de dégâts
+Weapon cooldown	Délai de l'arme
+Bonus for each upgrade	Bonus par amélioration
+Bonus from upgrades	Bonus des améliorations
+Weapon upgrade name	Nom de l'amélioration d'arme
+Armor type	Type de blindage
+Armor from upgrades	Blindage des améliorations
+Armor upgrade name	Nom de l'amélioration de blindage
+Shield armor from upgrades	Blindage de bouclier des améliorations
+per second	par seconde
+and	et
+or	ou
+of	de
+at	à
+with	avec
+exists	existe
+does not exist	n'existe pas
+researched	recherchée
+regenerate	régénèrent
+life per second	points de vie par seconde
+/ 256 life per frame	/ 256 point de vie par image
+shields per second	boucliers par seconde
+/ 256 shields per frame	/ 256 bouclier par image
+energy per second	énergie par seconde
+/ 256 energy per frame	/ 256 énergie par image
+resources per second	ressources par seconde
+/ 256 resources per frame	/ 256 ressource par image
+attack every	attaquent toutes les
+s attack cooldown	s de délai d'attaque
+attack cooldown	délai d'attaque
+attack ground every	attaquent le sol toutes les
+s ground attack cooldown	s de délai d'attaque au sol
+ground attack cooldown	délai d'attaque au sol
+attack air every	attaquent l'air toutes les
+s air attack cooldown	s de délai d'attaque aérienne
+air attack cooldown	délai d'attaque aérienne
+unload a unit every	débarquent une unité toutes les
+s unload cooldown	s de délai de débarquement
+unload cooldown	délai de débarquement
+make a Larva every	créent une larve toutes les
+x 9 frames	x 9 images
+s Larva timer	s de minuteur de larve
+spread creep every	étendent le creep toutes les
+s creep timer	s de minuteur de creep
+creep timer	minuteur de creep
+harvest minerals in	récoltent les minéraux en
+s mineral harvest time	s de temps de récolte des minéraux
+mineral harvest time	temps de récolte des minéraux
+harvest gas in	récoltent le gaz en
+s gas harvest time	s de temps de récolte du gaz
+gas harvest time	temps de récolte du gaz
+carry	portent
+minerals carried	minéraux portés
+take	prennent
+minerals from the field	minéraux du gisement
+minerals taken from the field	minéraux pris au gisement
+gas carried	gaz porté
+gas from the geyser	gaz du geyser
+gas taken from the geyser	gaz pris au geyser
+gas from a depleted geyser	gaz d'un geyser épuisé
+gas carried from a depleted geyser	gaz porté d'un geyser épuisé
+Used in the mod	Utilisées dans le mod
+Select units	Sélectionner des unités
+change into	se transforment en
+show energy when not 0:	affichent l'énergie si différent de 0 :
+show shields when not 0:	affichent les boucliers si différent de 0 :
+show energy	affichent l'énergie
+show shields	affichent les boucliers
+hide energy	masquent l'énergie
+hide shields	masquent les boucliers
+have the palette	ont la palette
+have the color	ont la couleur
+Palette color	Couleur de la palette
+get	reçoivent
+make a Larva	créent une larve
+spread creep	étendent le creep
+Formula	Formule
+order is	l'ordre est
+animation is	l'animation est
+is at level	est au niveau
+or higher	ou plus
+to 	à 
+Upgrade of the mod	Amélioration du mod
+These units have different sizes, so they cannot change into the same unit	Ces unités ont des tailles différentes : elles ne peuvent pas se transformer en la même unité
+ cannot change into 	 ne peut pas se transformer en 
+: they have different sizes, and the game stops	 : leurs tailles sont différentes et le jeu s'arrête
+Effect	Effet
+Mod settings	Paramètres du mod
+mod settings	paramètres du mod
+Reset to mod value	Rétablir la valeur du mod
+Select effect	Sélectionner un effet
+(does nothing in an aura)	(sans effet dans une aura)
+by level of	selon le niveau de
+Add effect or condition	Ajouter un effet ou une condition
+make units of	font que les unités de
+in a	dans un
+circle	cercle
+square	carré
+and while	et tant que
+and while source	et tant que la source
+and while target	et tant que la cible
+while source	tant que la source
+while target	tant que la cible
+Source condition	Condition de la source
+Target condition	Condition de la cible
+above them	au-dessus d'elles
+below them	en dessous d'elles
+Unit effects	Effets d'unité
+Add effect	Ajouter un effet
+Could not convert the map	Impossible de convertir la carte
+Converted the map of 	Carte convertie : 
+Add mission…	Ajouter une mission…
+Add cinematic…	Ajouter une cinématique…
+Add mission or cinematic	Ajouter une mission ou une cinématique
+Add mission list	Ajouter une liste de missions
+Add, remove and reorder missions	Ajouter, retirer et réordonner les missions
+Move up (Alt+Up)	Monter (Alt+Up)
+Move down (Alt+Down)	Descendre (Alt+Down)
+Remove from the list	Retirer de la liste
+Add to the list	Ajouter à la liste
+Add to list	Ajouter à la liste
+Turn on mtl	Activer mtl
+Turn on aise	Activer aise
+Turn on aice	Activer aice
+The game reads the mission list only with this plugin	Le jeu ne lit la liste de missions qu'avec ce plugin
+The game reads these settings only with this plugin	Le jeu ne lit ces paramètres qu'avec ce plugin
+The game saves the values only with this plugin	Le jeu n'enregistre les valeurs qu'avec ce plugin
+The game reads this step only with the plugin aice. Turn on aice?	Le jeu ne lit cette étape qu'avec le plugin aice. Activer aice ?
+Mission name	Nom de la mission
+More missions need all mod .dat files in the Samase extended format. You cannot undo this change.	Pour plus de missions, tous les fichiers .dat du mod doivent être au format étendu de Samase. Cette modification est irréversible.
+Remove all missions of this campaign from the list? Their maps and texts stay in the mod.	Retirer de la liste toutes les missions de cette campagne ? Leurs cartes et leurs textes restent dans le mod.
+Remove all missions…	Retirer toutes les missions…
+Name in the game menu	Nom dans le menu du jeu
+Could not change the menu name	Impossible de modifier le nom du menu
+Changed the menu name	Nom du menu modifié
+Menu name…	Nom du menu…
+Edit menu screen	Modifier l'écran du menu
+Edit briefing	Modifier le briefing
+Show file	Afficher le fichier
+Intro	Introduction
+Changes	Modifications
+StarCraft campaigns cannot start this map.	Les campagnes StarCraft ne peuvent pas lancer cette carte.
+StarCraft campaigns cannot start a map with a Brood War tileset.	Les campagnes StarCraft ne peuvent pas lancer une carte avec un jeu de tuiles Brood War.
+StarCraft campaigns cannot start this EUD map.	Les campagnes StarCraft ne peuvent pas lancer cette carte EUD.
+The game leaves out Brood War content: 	Le jeu omet le contenu de Brood War : 
+The game needs an opponent to count a victory.	Le jeu a besoin d'un adversaire pour compter une victoire.
+All languages	Toutes les langues
+Open the map in the Briefing workspace	Ouvrir la carte dans l'espace de travail Briefing
+Copy the game map to the mod and open its briefing	Copier la carte du jeu dans le mod et ouvrir son briefing
+Edit map data	Modifier les données de la carte
+The units, upgrades and technologies that players can use	Les unités, améliorations et technologies que les joueurs peuvent utiliser
+Use the map for all languages	Utiliser la carte pour toutes les langues
+Use the screen for all languages	Utiliser l'écran pour toutes les langues
+Use the text for all languages	Utiliser le texte pour toutes les langues
+Convert map	Convertir la carte
+Make the map work in this campaign	Rendre la carte utilisable dans cette campagne
+Copy path	Copier le chemin
+Loading	Chargement
+Open the file in 	Ouvrir le fichier dans 
+The changed text is not in the mod. Discard it?	Le texte modifié n'est pas dans le mod. L'abandonner ?
+Change language	Changer de langue
+Discard text	Abandonner le texte
+The changed sound list is not in the mod. Discard the changes?	La liste de sons modifiée n'est pas dans le mod. Abandonner les modifications ?
+Discard changes	Abandonner les modifications
+Could not read the texts of the language	Impossible de lire les textes de la langue
+Could not read the mod. 	Impossible de lire le mod. 
+No changes	Aucune modification
+Mission settings	Paramètres de la mission
+Mission files	Fichiers de la mission
+Missions	Missions
+Not used in the missions	Non utilisé dans les missions
+Could not read the settings. 	Impossible de lire les paramètres. 
+Go to setting	Aller au paramètre
+Could not undo the change	Impossible d'annuler la modification
+Add choice	Ajouter un choix
+Cut rows	Couper les lignes
+Delete rows	Supprimer les lignes
+Change value	Modifier la valeur
+Set deaths of	Régler les morts de
+to level	au niveau
+Select on the map	Sélectionner sur la carte
+Select on the map…	Sélectionner sur la carte…
+Open data entry	Ouvrir l'entrée de données
+in the briefing room	dans la salle de briefing
+Move choice	Déplacer le choix
+Move rows	Déplacer les lignes
+Rename choice	Renommer le choix
+Set upgrade level	Régler le niveau d'amélioration
+Set technology	Régler la technologie
+Set unit availability	Régler la disponibilité d'une unité
+Copied the rows	Lignes copiées
+The clipboard has no rows for this page	Le presse-papiers n'a pas de lignes pour cette page
+Add choices first	Ajoutez d'abord des choix
+Paste choice	Coller le choix
+Paste rows	Coller les lignes
+Duplicate rows	Dupliquer les lignes
+Duplicate choice	Dupliquer le choix
+Delete choice	Supprimer le choix
+Another control has this ID	Un autre contrôle a cet ID
+Cannot delete a part of a game button	Impossible de supprimer une partie d'un bouton du jeu
+Restore controls	Restaurer les contrôles
+Open in Files	Ouvrir dans Fichiers
+Open in Campaign	Ouvrir dans Campagne
+Add control…	Ajouter un contrôle…
+Game controls are missing. This can crash the game. Click to restore them as hidden controls.	Il manque des contrôles du jeu. Cela peut faire planter le jeu. Cliquez pour les restaurer en contrôles masqués.
+Also the hotkey of 	Aussi le raccourci de 
+Acts as	Agit comme
+The game control that this one replaces	Le contrôle du jeu que celui-ci remplace
+Messages	Messages
+ direction	 direction
+ directions	 directions
+Directions that the sprite has	Directions que possède le sprite
+Replace sound	Remplacer le son
+Replace message	Remplacer le message
+Replace with	Remplacer par
+Open mod settings	Ouvrir les paramètres du mod
+Add “and” condition…	Ajouter une condition « et »…
+Add “or” condition…	Ajouter une condition « ou »…
+Reverse condition	Inverser la condition
+Time until the unit dies	Temps avant la mort de l'unité
+Game text	Texte du jeu
+Own text	Texte personnalisé
+Copied the page	Page copiée
+Pasted the page	Page collée
+No text	Aucun texte
+Another program changed this page. Replace its text with yours?	Un autre programme a modifié cette page. Remplacer son texte par le vôtre ?
+Another program changed the story text	Un autre programme a modifié le texte de l'histoire
+Another program changed the pages. Your text is in the clipboard.	Un autre programme a modifié les pages. Votre texte est dans le presse-papiers.
+Time on the screen, in seconds	Durée à l'écran, en secondes
+Could not change the saved values	Impossible de modifier les valeurs enregistrées
+Aura of 	Aura de 
+Changed the open map. Save it for the game.	La carte ouverte a été modifiée. Enregistrez-la pour le jeu.
+Could not read values.json. 	Impossible de lire values.json. 
+Add saved value	Ajouter une valeur enregistrée
+on/off	activé/désactivé
+starts at	commence à
+Change value at start	Modifier la valeur de départ
+Rename saved value	Renommer la valeur enregistrée
+Change kind	Modifier le type
+Value at start	Valeur de départ
+This saved value is in use:	Cette valeur enregistrée est utilisée :
+Delete saved value	Supprimer la valeur enregistrée
+The saved values do not work in this map	Les valeurs enregistrées ne fonctionnent pas dans cette carte
+The saved values do not work in this map:	Les valeurs enregistrées ne fonctionnent pas dans cette carte :
+These use the death counts of saved values:	Ceux-ci utilisent les compteurs de morts des valeurs enregistrées :
+Saved values	Valeurs enregistrées
+Search saved values	Rechercher des valeurs enregistrées
+ line 	 ligne 
+{1} is {4}.	{1} est {4}.
+{1} is {2} {3}.	{1} vaut {2} {3}.
+Set {1} to {4}.	Régler {1} sur {4}.
+{2} {1} to {3}.	{2} {1} sur {3}.
+{2} {3} to {1}.	{2} {3} à {1}.
+{2} {3} from {1}.	{2} {3} de {1}.
+Set {1}	Régler {1}
+Add to {1}	Ajouter à {1}
+Change	Modifier
+Replaced the picture: 	Image remplacée : 
+Reset the picture: 	Image rétablie : 
+Exported the picture: 	Image exportée : 
+Color 	Couleur 
+Changed the minimap color: 	Couleur de la minicarte modifiée : 
+Changed the unit color: 	Couleur d'unité modifiée : 
+Reset the color: 	Couleur rétablie : 
+Interface	Interface
+Default name	Nom par défaut
+The highest is 19	Le maximum est 19
+Air	Air
+stored as %u (1/256 energy)	stocké comme %u (1/256 d'énergie)
+ onto 	 sur 
+&Reset	&Rétablir
+Cursors and icons need StarCraft: Remastered.	Les curseurs et les icônes nécessitent StarCraft: Remastered.
+Colors need StarCraft: Remastered.	Les couleurs nécessitent StarCraft: Remastered.
+Could not read the colors: 	Impossible de lire les couleurs : 
+.dat table	Table .dat
+ (Ctrl+E shows them in a table)	 (Ctrl+E les affiche dans un tableau)
+Copy number	Copier le numéro
+Could not change the mod: 	Impossible de modifier le mod : 
+Export picture	Exporter l'image
+Replace all frames…	Remplacer toutes les trames…
+Cursor	Curseur
+Cursors	Curseurs
+Resource icon	Icône de ressource
+Resource icons	Icônes de ressources
+Use a transparent PNG picture	Utilisez une image PNG transparente
+Frame 	Trame 
+Unit color…	Couleur d'unité…
+Minimap color…	Couleur de la minicarte…
+All colors	Toutes les couleurs
+supply	ravitaillement
+Conditions and values	Conditions et valeurs
+Show frame {0}	Afficher la trame {0}
+Show frame {0} + tileset	Afficher la trame {0} + jeu de tuiles
+Wait {0} ticks	Attendre {0} ticks
+Wait {0} tick	Attendre {0} tick
+Wait {0} to {1} ticks	Attendre de {0} à {1} ticks
+Set X offset to {0}	Régler le décalage X sur {0}
+Set Y offset to {0}	Régler le décalage Y sur {0}
+Set offset to {0} , {1}	Régler le décalage sur {0} , {1}
+Turn mirroring {0}	Symétrie : {0}
+Show engine frame {0}	Afficher la trame de moteur {0}
+Show engine frame set {0}	Afficher le jeu de moteur {0}
+Show warp-in frame {0}	Afficher la trame de téléportation {0}
+Go to {0}	Aller à {0}
+With a chance of {0} of 255 {=} , go to {1}	Avec {0} chances sur 255 {=} , aller à {1}
+Run {0} and return	Exécuter {0} et revenir
+Send order signal {0}	Envoyer le signal {0} à l'ordre
+Clear order signal {0}	Effacer le signal {0} de l'ordre
+If target is within {0} pixels , go to {1}	Si la cible est à {0} pixels ou moins , aller à {1}
+If target direction is {0} ± {1} {=} , go to {2}	Si la direction de la cible est {0} ± {1} {=} , aller à {2}
+If direction is {0} ± {1} {=} , go to {2}	Si la direction est {0} ± {1} {=} , aller à {2}
+If building is in the air , go to {0}	Si le bâtiment est en l'air , aller à {0}
+If unit carries a powerup , go to {0}	Si l'unité porte un powerup , aller à {0}
+Play sound {0}	Jouer le son {0}
+Play random sound {*}	Jouer un son aléatoire {*}
+Play random sound from {0} to {1}	Jouer un son aléatoire de {0} à {1}
+Attack with {0}	Attaquer avec {0}
+Melee attack with sound {*}	Attaque de mêlée avec son {*}
+Fire {0}	Tirer {0}
+Attack from {0} pixels ahead	Attaquer depuis {0} pixels en avant
+Fire any weapon	Tirer avec n'importe quelle arme
+Fire (weapon)	Tirer (arme)
+Fire any weapon at unit	Tirer avec n'importe quelle arme sur une unité
+Fire (weapon) at (unit)	Tirer (arme) sur (unité)
+Add image {0} on top at {1} , {2}	Ajouter l'image {0} au-dessus à {1} , {2}
+Add image {0} below at {1} , {2}	Ajouter l'image {0} en dessous à {1} , {2}
+Add image {0} on top at special offset	Ajouter l'image {0} au-dessus au décalage spécial
+Add image {0} below at special offset	Ajouter l'image {0} en dessous au décalage spécial
+Add image {0} on top at {1} , offset {2}	Ajouter l'image {0} au-dessus à {1} , décalage {2}
+Add image {0} below at {1} , offset {2}	Ajouter l'image {0} en dessous à {1} , décalage {2}
+Add next image below at {0} , {1}	Ajouter l'image suivante en dessous à {0} , {1}
+Add sprite {0} on top at {1} , {2}	Ajouter le sprite {0} au-dessus à {1} , {2}
+Add sprite {0} below at {1} , {2}	Ajouter le sprite {0} en dessous à {1} , {2}
+Add sprite {0} on top layer at {1} , {2}	Ajouter le sprite {0} au calque supérieur à {1} , {2}
+Add sprite {0} on lowest layer at {1} , {2}	Ajouter le sprite {0} au calque inférieur à {1} , {2}
+Add sprite {0} on open ground at {1} , {2}	Ajouter le sprite {0} sur sol libre à {1} , {2}
+Add sprite {0} below in same direction at {1} , {2}	Ajouter le sprite {0} en dessous dans la même direction à {1} , {2}
+Add sprite {0} on top at {1}	Ajouter le sprite {0} au-dessus à {1}
+Create sprite	Créer un sprite
+Create sprite (sprite) at (position), for (player)	Créer le sprite (sprite) à (position), pour (joueur)
+Add image on top of unit	Ajouter une image au-dessus d'une unité
+Add image (image) on top of (unit) at (X), (Y)	Ajouter l'image (image) au-dessus de (unité) à (X), (Y)
+Add image below unit	Ajouter une image en dessous d'une unité
+Add image (image) below (unit) at (X), (Y)	Ajouter l'image (image) en dessous de (unité) à (X), (Y)
+Create flingy {0}	Créer le flingy {0}
+Add gas smoke {0}	Ajouter la fumée de gaz {0}
+Move {0} pixels	Déplacer de {0} pixels
+Set speed to {0} {=}	Régler la vitesse sur {0} {=}
+Set direction to {0}	Régler la direction sur {0}
+Set start direction to {0}	Régler la direction de départ sur {0}
+Turn right by {0} {=}	Tourner à droite de {0} {=}
+Turn left by {0} {=}	Tourner à gauche de {0} {=}
+Turn right or left by {0} {=}	Tourner à droite ou à gauche de {0} {=}
+If (condition), go to (label)	Si (condition), aller à (étiquette)
+If, run and return	Si, exécuter et revenir
+If (condition), run (label) and return	Si (condition), exécuter (étiquette) et revenir
+Change (variable or value): (change) (number)	Modifier (variable ou valeur) : (modification) (nombre)
+Set flags	Activer les indicateurs
+Set flags (number) of (flags)	Activer les indicateurs (nombre) de (indicateurs)
+Clear flags	Effacer les indicateurs
+Clear flags (number) of (flags)	Effacer les indicateurs (nombre) de (indicateurs)
+Create (unit) at (position), for (player)	Créer (unité) à (position), pour (joueur)
+Give order	Donner un ordre
+Give order (order) at (position)	Donner l'ordre (ordre) à (position)
+Change unit type	Changer le type d'unité
+Change type of (unit) to (unit type)	Changer le type de (unité) en (type d'unité)
+Give unit to player	Donner une unité à un joueur
+Give (unit) to (player)	Donner (unité) à (joueur)
+Hide unit	Masquer une unité
+Hide (unit)	Masquer (unité)
+Show unit	Afficher une unité
+Show (unit)	Afficher (unité)
+Print message	Écrire un message
+Print (text)	Écrire (texte)
+Print	Écrire
+Print game string	Écrire une chaîne du jeu
+Print game string (name)	Écrire la chaîne du jeu (nom)
+Name of string	Nom de la chaîne
+Attack overlay	Overlay d'attaque
+Damage overlay	Overlay de dégâts
+Special overlay	Overlay spécial
+Landing dust overlay	Overlay de poussière d'atterrissage
+Lift-Off overlay	Overlay de décollage
+Copied the step	Étape copiée
+Continue at	Continuer à
+Change target	Modifier la destination
+Go to this step	Aller à cette étape
+Type a number from 	Saisissez un nombre de 
+Type a number	Saisissez un nombre
+X position	Position X
+Y position	Position Y
+Turn speed	Vitesse de rotation
+Movement direction	Direction de déplacement
+Target direction	Direction de la cible
+X of move target	X de la destination
+Y of move target	Y de la destination
+Movement flags	Indicateurs de déplacement
+Maximum hit points	Points de vie maximaux
+Maximum shields	Boucliers maximaux
+Mineral cost	Coût en minéraux
+Gas cost	Coût en gaz
+Supply cost	Coût en ravitaillement
+Rank	Rang
+Loaded units	Unités embarquées
+Fighters inside	Chasseurs à l'intérieur
+Fighters outside	Chasseurs à l'extérieur
+Parasite flags	Indicateurs de Parasite
+Cloak count	Compteur de camouflage
+Last attacking player	Dernier joueur attaquant
+Order state	État de l'ordre
+X of order target	X de la cible de l'ordre
+Y of order target	Y de la cible de l'ordre
+Secondary order	Ordre secondaire
+X of rally point	X du point de ralliement
+Y of rally point	Y du point de ralliement
+Unit flags	Indicateurs d'unité
+Pathing flags	Indicateurs de trajet
+Upgrade in progress	Amélioration en cours
+Technology in progress	Technologie en cours
+Order timer	Minuteur d'ordre
+Plague timer	Minuteur de Plague
+Spell effects timer	Minuteur d'effets de sorts
+Remaining build time	Temps de construction restant
+Remaining research time	Temps de recherche restant
+Main frame	Trame principale
+Displayed frame	Trame affichée
+Draw function	Fonction de dessin
+Draw function value	Valeur de la fonction de dessin
+Image flags	Indicateurs d'image
+Bullet	Projectile
+Weapon of bullet	Arme du projectile
+Death timer of bullet	Minuteur de mort du projectile
+State of bullet	État du projectile
+Remaining bounces	Rebonds restants
+X of bullet target	X de la cible du projectile
+Y of bullet target	Y de la cible du projectile
+Bullet flags	Indicateurs du projectile
+Minerals of player	Minéraux du joueur
+Gas of player	Gaz du joueur
+Kills of player	Éliminations du joueur
+Maximum upgrade level	Niveau maximal d'amélioration
+Technology availability	Disponibilité de la technologie
+Alliance	Alliance
+Player type	Type de joueur
+Player race	Race du joueur
+Custom score	Score personnalisé
+Own unit	Unité propre
+Parent	Unité mère
+Add-on	Annexe
+Turret	Tourelle
+Unit in training	Unité en entraînement
+Rally target	Cible de ralliement
+Powerup	Powerup
+Nuclear Missile	Nuclear Missile
+Nydus Canal exit	Sortie du Nydus Canal
+Irradiated by	Irradié par
+Bullet target	Cible du projectile
+Bullet source	Source du projectile
+Previous bounce target	Cible du rebond précédent
+Variables of other scripts	Variables d'autres scripts
+Unit exists	L'unité existe
+Unit does not exist	L'unité n'existe pas
+Number for each sprite	Nombre par sprite
+Number for the game	Nombre pour la partie
+Unit for each sprite	Unité par sprite
+Unit for the game	Unité pour la partie
+Another variable has this name	Une autre variable porte ce nom
+its owner	son propriétaire
+No unit	Aucune unité
+or no unit	ou aucune unité
+and unit exists	et l'unité existe
+Remove condition	Retirer la condition
+set at start to	régler au départ sur
+formula	formule
+offset	décalage
+unit's position	position de l'unité
+target's position	position de la cible
+order target	cible de l'ordre
+bullet target's position	position de la cible du projectile
+position on map	position sur la carte
+Add variable of the new object	Ajouter une variable du nouvel objet
+Remove variable	Retirer la variable
+Select a number variable for each sprite	Sélectionnez une variable de type nombre par sprite
+Use letters, digits and _	Utilisez des lettres, des chiffres et _
+The text cannot contain #	Le texte ne peut pas contenir #
+run	exécuter
+go to	aller à
+and return	et revenir
+Fire	Tirer
+elevation	élévation
+Give	Donner
+Change type of	Changer le type de
+Add image	Ajouter l'image
+on top of	au-dessus de
+Remixing	Remixage
+ resources	 ressources
+ positions	 positions
+ selected	 sélectionnés
+ players	 joueurs
+ KB	 Ko
+attempts	tentatives
+attempt 	tentative 
+default values	valeurs par défaut
+edit	modification
+view	consultation
+now	maintenant
+host	hôte
+the trigger layout	la disposition des déclencheurs
+Could not set the classic triggers. 	Impossible de définir les déclencheurs classiques. 
+Samase: exit 	Samase : code de sortie 
+ did not start: it needs administrator rights	 n'a pas démarré : il faut les droits d'administrateur
+ (Shift+M)	 (Shift+M)
+ (Esc)	 (Esc)
+Block	Bloc
+Duplicate script	Dupliquer le script
+Open in Data	Ouvrir dans Données
+Map point	Point de la carte
+Targets	Cibles
+every	toutes les
+within	à moins de
+walkable	praticable
+creep	creep
+ramp	rampe
+ frame	 image
+ frames	 images
+ byte	 octet
+ bytes	 octets
+ row	 ligne
+ rows	 lignes
+ cells	 cellules
+ column	 colonne
+ checked	 cochées
+ changed	 modifiés
+ clip	 clip
+ clips	 clips
+base	base
+armor 	blindage 
+ cell is not a value of its column.	 cellule n'est pas une valeur de sa colonne.
+ cells are not values of their columns.	 cellules ne sont pas des valeurs de leurs colonnes.
+ cell cannot change (read-only, or not used by the entry).	 cellule ne peut pas changer (lecture seule ou non utilisée par l'entrée).
+ cells cannot change (read-only, or not used by the entry).	 cellules ne peuvent pas changer (lecture seule ou non utilisées par l'entrée).
+ row has an id that is not an entry.	 ligne a un id qui n'est pas une entrée.
+ rows have an id that is not an entry.	 lignes ont un id qui n'est pas une entrée.
+ toolbar	 : barre d'outils
+Flags	Indicateurs
+That folder has no Cosmonarchy BW data (mpq\\arr\\units.datex).	Ce dossier ne contient pas de données Cosmonarchy BW (mpq\\arr\\units.datex).
+A long trigger needs a switch that no trigger uses.	Un long déclencheur a besoin d'un interrupteur qu'aucun déclencheur n'utilise.
+A saved value needs a name	Une valeur enregistrée a besoin d'un nom
+Another saved value has this name	Une autre valeur enregistrée porte ce nom
+Another program changed the file. Try again.	Un autre programme a modifié le fichier. Réessayez.
+Another program changed the mod aiscript.bin. That version is now <1>	Un autre programme a modifié l'aiscript.bin du mod. Cette version est maintenant <1>
+Could not save the mod aiscript.bin: <t1>	Impossible d'enregistrer l'aiscript.bin du mod : <1>
+No AI script ID is free	Aucun ID de script d'IA n'est libre
+No death count is free for the value	Aucun compteur de morts n'est libre pour la valeur
+Saved values need a computer player with a unit on the map	Les valeurs enregistrées ont besoin d'un joueur ordinateur avec une unité sur la carte
+Saved values need the aise plugin	Les valeurs enregistrées nécessitent le plugin aise
+The saved values use the AI script ID <1>	Les valeurs enregistrées utilisent l'ID de script d'IA <1>
+<1>: the saved values do not work until you open the map and save it	<1> : les valeurs enregistrées ne fonctionnent pas tant que vous n'ouvrez pas la carte pour l'enregistrer
+<1>: trigger <2> uses the death count of the saved values	<1> : le déclencheur <2> utilise le compteur de morts des valeurs enregistrées
+<1>: trigger <2> uses the death count of the saved value <3>	<1> : le déclencheur <2> utilise le compteur de morts de la valeur enregistrée <3>
+The file cannot be read	Le fichier ne peut pas être lu
+The file is not text	Le fichier n'est pas du texte
+The mod is closed	Le mod est fermé
+the game has a value with this name	le jeu a une valeur portant ce nom
+the list of sounds did not open	la liste de sons ne s'est pas ouverte
+rez\\sfx.json was changed by another program: not saved. Close the mod and open it again.	Un autre programme a modifié rez\\sfx.json : non enregistré. Fermez le mod et rouvrez-le.
+values.json is from a newer version of StarDraft	values.json provient d'une version plus récente de StarDraft
+values.json is not valid	values.json n'est pas valide
+a unit is missing	il manque une unité
+a value is missing	il manque une valeur
+a value is missing in { }	il manque une valeur dans { }
+a value has no # and is one line	une valeur ne contient pas # et tient sur une ligne
+a { has no }	un { n'a pas de }
+this } has no {	ce } n'a pas de {
+a variable of the new one is needed	il faut une variable du nouvel objet
+default is for a value of another unit	default sert à une valeur d'une autre unité
+default is only for numbers and conditions here	ici, default ne sert qu'aux nombres et aux conditions
+default needs the same kind of value on each side	default exige le même type de valeur de chaque côté
+flags are a hexadecimal number, as 0x4	les indicateurs sont un nombre hexadécimal, comme 0x4
+game.location needs .left, .top, .right or .bottom	game.location exige .left, .top, .right ou .bottom
+has needs a unit in ( )	has exige une unité dans ( )
+unit_ext needs a unit and a name in ( )	unit_ext exige une unité et un nom dans ( )
+if_uninit is for spritelocal variables	if_uninit sert aux variables spritelocal
+put ( ) around one of <1> and <2>	mettez ( ) autour de l'un de <1> et <2>
+there is no such value	cette valeur n'existe pas
+use letters, digits and _	utilisez des lettres, des chiffres et _

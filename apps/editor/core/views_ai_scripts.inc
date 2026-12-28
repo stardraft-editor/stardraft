@@ -416,7 +416,7 @@ inline std::wstring aiUnitName(uint32_t v) {
 }
 // A time in game frames, as seconds at Fastest speed (game_time.h).
 inline std::wstring aiSecondsText(uint32_t frames) {
-    if (stardraft::secondsOfFrames(frames) < 1) return std::to_wstring(frames) + (frames == 1 ? L" frame" : L" frames");  // (the game's "wait 1": one frame)
+    if (stardraft::secondsOfFrames(frames) < 1) return std::to_wstring(frames) + tr(frames == 1 ? L" frame" : L" frames");  // (the game's "wait 1": one frame)
     wchar_t b[32];
     std::swprintf(b, 32, L"%g s", std::round(stardraft::secondsOfFrames(frames) * 10) / 10);
     return b;
@@ -2043,7 +2043,7 @@ private:
         c.pushClip(r);
         int y = r.top + scale(12) - codeScroll_;
         {
-            const std::wstring head = widen(d.id) + L"  " + std::to_wstring(ai::codeSize(s)) + (ai::codeSize(s) == 1 ? L" byte" : L" bytes");
+            const std::wstring head = widen(d.id) + L"  " + std::to_wstring(ai::codeSize(s)) + tr(ai::codeSize(s) == 1 ? L" byte" : L" bytes");
             c.text({xo, y, r.right - scale(12), y + lineH}, head, kDim, draw::kLeft | draw::kMiddle);
             y += lineH + scale(6);
         }
