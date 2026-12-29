@@ -27,6 +27,13 @@ void paintSnapshotMark(draw::Canvas& c, float x, float y, float r, draw::Color c
     const draw::Canvas::PointF corners[] = {{x, y - r}, {x + r, y}, {x, y + r}, {x - r, y}};
     c.smoothPolygon(corners, 4, color);
 }
+// What a map with no history shows (the Map history window, the timeline): why it cannot keep one, else what Keep history does.
+std::wstring historyNoneText(const Editor& ed) {
+    if (ed.isProtectedMap()) return tr(L"The map is protected: it cannot keep a history");
+    if (!ed.canKeepHistory()) return tr(L"Save the map as .scx or .scm to keep a history");
+    if (!ed.historyProblem().empty()) return trMessage(ed.historyProblem());
+    return tr(L"StarDraft can save each edit in the map file, so that you can see and restore earlier versions");
+}
 // Keep history on or off for the map. False: the user keeps the history that would go.
 bool setMapHistoryKept(Editor& ed, bool on) {
     const MapHistory* h = ed.history();
@@ -53,7 +60,11 @@ public:
         list_.onContext = [this](int i, draw::Point pt) {
             if (i >= 0 && onMenu) onMenu(list_, pt, int(count_) - i);
         };
+        keep_.onClick = [this] {
+            if (setMapHistoryKept(ed_, true)) setMessage(tr(L"Map history on: the map file keeps the edits from now on")), fill(), resized(), list_.focus();
+        };
         add(list_, {0, 0, 0, 0});
+        add(keep_, {0, 0, 0, 0});
         fill();
     }
     ~MapHistoryView() override { endWay(); }
@@ -91,9 +102,9 @@ private:
     void fill() {
         const MapHistory* h = ed_.history();
         count_ = h ? h->size() : 0;
-        list_.setEmptyHint(ed_.historyProblem().empty() ? tr(L"This map keeps no history. Map properties has Keep history.") : tr(widen(ed_.historyProblem())));
         list_.setCount(h ? int(count_) + 1 : 0);
         shownN_ = -1;
+        list_.setVisible(h != nullptr), keep_.setVisible(!h && canRestore_ && ed_.canKeepHistory());
         if (h) list_.selectOnly(0);
         show();
     }
@@ -175,12 +186,18 @@ private:
         if (s.focused) c.frame(row, th.accent);
     }
     void paint(draw::Canvas& c) override {
-        if (!focused_ && host()) focused_ = true, list_.focus();
+        if (!focused_ && host()) focused_ = true, keep_.visible() ? keep_.focus() : list_.focus();
         c.fill({0, 0, width(), height()}, kBg);
         c.frame({0, scale(kTop) , scale(kListW), scale(kH)}, kBorder);
         const draw::Rect box{width() - scale(kPictureW), scale(kTop), width(), scale(kH)};
         c.fill(box, kPanel);
         c.frame(box, kBorder);
+        if (!ed_.keepsHistory()) {  // (what it is, and the button that begins it)
+            if (const int w = keep_.preferredWidth(c); w != keepW_) keepW_ = w, resized();
+            const int pad = scale(24), mid = scale(kTop + kH / 2);
+            c.text({pad, mid - scale(64), scale(kListW) - pad, mid - scale(40)}, tr(L"This map keeps no history"), kText, draw::kCenter | draw::kMiddle | draw::kEllipsis);
+            c.text({pad, mid - scale(36), scale(kListW) - pad, mid + scale(8)}, historyNoneText(ed_), kDim, draw::kCenter | draw::kWrap);
+        }
         if (picture_.width() <= 0 || picture_.height() <= 0) return;
         const double k = std::min(double(box.width() - 2) / picture_.width(), double(box.height() - 2) / picture_.height());
         const int w = std::max(1, int(picture_.width() * k)), hh = std::max(1, int(picture_.height() * k));
@@ -189,6 +206,8 @@ private:
     }
     void resized() override {
         list_.setFrame({1, scale(kTop) + 1, scale(kListW) - 1, scale(kH) - 1});
+        const int x = (scale(kListW) - keepW_) / 2, y = scale(kTop + kH / 2 + 16);
+        keep_.setFrame({x, y, x + keepW_, y + scale(28)});
     }
 
     Editor& ed_;
@@ -203,6 +222,8 @@ private:
     draw::Bitmap picture_;
     std::map<uint16_t, std::vector<uint32_t>> colors_;  // the tiles' colors of each tileset that a state has
     stardraft::kit::ListView list_;
+    stardraft::kit::Button keep_{tr(L"Keep history"), stardraft::kit::Tone::Primary, {}};
+    int keepW_ = 0;
 };
 
 // The dialog around the view: its buttons and its size.

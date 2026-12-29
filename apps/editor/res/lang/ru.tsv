@@ -5852,7 +5852,6 @@ Copied. Paste it in a terminal.	Скопировано. Вставьте в те
 Copied. Paste it in the program's MCP settings.	Скопировано. Вставьте в настройки MCP программы.
 Copy &as	Копировать &как
 This map keeps no history	Эта карта не ведёт журнал
-This map keeps no history. Map properties has Keep history.	Эта карта не ведёт журнал. «Вести журнал» есть в свойствах карты.
 Clear history…	Очистить журнал…
 Keep the edits of this map in its file	Хранить правки этой карты в её файле
 History	Журнал
@@ -11145,7 +11144,10 @@ Width (tiles)	Ширина (тайлы)
 Height (tiles)	Высота (тайлы)
 Rush distance (tiles)	Расстояние раша (тайлы)
 Map data: the map's units, upgrades and technologies	Данные карты: юниты, улучшения и технологии карты
-the Data workspace: units, weapons and flingy	рабочая область «Данные»: юниты, оружие и flingy
 Could not read the Cosmonarchy data. 	Не удалось прочитать данные Cosmonarchy. 
 Show triggers of the selected players. A new trigger is for them.	Показать триггеры выбранных игроков. Новый триггер будет для них.
 These triggers never run, because they have no player	Эти триггеры никогда не выполняются, потому что у них нет игрока
+StarDraft can save each edit in the map file, so that you can see and restore earlier versions	StarDraft может сохранять каждую правку в файле карты, чтобы вы могли смотреть и восстанавливать прежние версии
+Data: the mod's units, weapons and flingy, with the changes for this map	Данные: юниты, оружие и flingy мода с изменениями для этой карты
+Hide fog of war	Скрыть туман войны
+Your next edits show here	Здесь появятся ваши следующие правки

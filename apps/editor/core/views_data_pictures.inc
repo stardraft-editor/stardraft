@@ -130,7 +130,7 @@ int paintImagePlayer(draw::Canvas& c, DataPicturesHost& host, int image, int x, 
     else if (editsSeen != dataState().edits) imagePlayerStart(image, gImagePlayer.anim), editsSeen = dataState().edits;
     // A narrow player (two columns in a small window): the stage, the bar under it, then the list under the bar.
     const bool narrow = w < scale(360);
-    const int listW = narrow ? w : std::min(scale(220), w / 3), barH = scale(40);
+    const int listW = narrow ? w : std::min(scale(220), w * 2 / 5), barH = scale(40);
     const int stage = narrow ? std::min(w, scale(400)) : std::min(w - listW - scale(12), scale(400));
     // The stage.
     const draw::Rect st{x, y, x + stage, y + stage};
@@ -243,7 +243,10 @@ int paintImagePlayer(draw::Canvas& c, DataPicturesHost& host, int image, int x, 
     bx += bs + scale(14);
     wchar_t b[96];
     std::swprintf(b, 96, L"frame %d  \x00B7  tick %d%ls", gImagePlayer.run.mainFrame(), gImagePlayer.ticks, gImagePlayer.run.running() ? L"" : L"  \x00B7  end");
-    c.text({bx, by, barRight - bs - scale(8), by + bs}, b, kDim, draw::kMiddle | draw::kEllipsis);
+    // (little room: the frame alone, or nothing; the timeline has the frames too)
+    const int room = barRight - bs - scale(8) - bx;
+    if (c.measure(b) > room) std::swprintf(b, 96, L"frame %d", gImagePlayer.run.mainFrame());
+    if (c.measure(b) <= room) c.text({bx, by, bx + room, by + bs}, b, kDim, draw::kMiddle);
     if (sp.turns(image)) {  // the facing: a small dial at the right of the bar
         const int ds = bs, dx = barRight - ds, dcx = dx + ds / 2, dcy = by + ds / 2;
         box(c, {dx, by, dx + ds, by + ds});
@@ -269,7 +272,7 @@ int paintImagePlayer(draw::Canvas& c, DataPicturesHost& host, int image, int x, 
         kitpaint::drawListRow(c, r, on, !on && over(host, r));
         if (on) kitpaint::drawGlyph(c, {r.left + scale(6), r.top, r.left + scale(24), r.bottom}, kitpaint::Ico(gImagePlayer.playing ? UiIcon::Play : UiIcon::Pause), kAccent);
         c.text({r.left + scale(26), r.top, r.right - scale(6), r.bottom}, kAnimNames[a], on ? kAccent : kText, draw::kMiddle | draw::kEllipsis);
-        host.pictureArea(r, [image, a, &host] { imagePlayerStart(image, a), gImagePlayer.playing = true, host.pictureRepaint(); }, nullptr, L"", draw::Cursor::Hand);
+        host.pictureArea(r, [image, a, &host] { imagePlayerStart(image, a), gImagePlayer.playing = true, host.pictureRepaint(); }, nullptr, kAnimNames[a], draw::Cursor::Hand);
         ly += rowH;
     }
     return std::max(int(by + bs - y), ly - y);

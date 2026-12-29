@@ -5,6 +5,7 @@
 
 bool mapBrushActive(const AppState& app);  // (core/map_input.inc)
 bool placesNearZone(const AppState& app);  // (core/resource_zones.inc)
+extern bool gShowFog;                      // (core/fog_layer.inc)
 
 struct KeyHint {
     std::wstring keys;    // the key or the keys with the mouse ("Shift+drag")
@@ -21,6 +22,7 @@ std::vector<KeyHint> mapKeyHints(const AppState& app) {
     auto add = [&](const std::wstring& keys, const wchar_t* what, unsigned mod = 0) {
         if (out.size() < 5 && !keys.empty()) out.push_back({keys, what, mod});
     };
+    if (gShowFog && !(app.mode == Mode::Terrain && isFogTool(tool))) add(keymapMenuText(ID_FOG), L"Hide fog of war");  // (its key is easy to press by accident: Discord feedback #271)
     switch (app.mode) {
     case Mode::Notes:  // (core/notes_tool.inc)
         if (tool == NSelect) {

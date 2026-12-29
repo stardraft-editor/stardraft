@@ -195,7 +195,7 @@ translates events and shows windows.
   mode) and the creep that the view draws are not edits and take none.
 - VIEW-89: Edit > Map history shows the entries, the newest first, with their numbers and times, and a picture of the map
   after the chosen one (the terrain, units and start locations, as the minimap has them). Restore to this point (Enter) is gray on the newest entry and in a shared session. Save as new map
-  closes the window. Participants of a shared map have no Map history.
+  closes the window. For a map that keeps none, the window says what a history is and has Keep history. Participants of a shared map have no Map history.
 - VIEW-90: An entry, and the start, can have a name of the user's: a snapshot. The name goes into the map's file with its
   entry. Naming is no undo step, but the map counts as modified. An undo takes the name out with its entry, and Redo
   brings it back. A right click on the entry (in the window, on the timeline) names it, F2 does in the window; an empty
@@ -203,7 +203,7 @@ translates events and shows windows.
 - VIEW-91: View > Panels > Timeline shows the map's history as a strip under the map: Go to start, Play, the speed, a track with a mark for each
   named snapshot, and the newest edit of the state that shows with its number and time. A map that keeps its history has
   the strip until the user hides it (one setting for all maps); the history goes on without it. Timeline at the right end of the Log's bar
-  does the same as View > Panels > Timeline. Both only show and hide the strip: for a map that keeps none, it has Keep history, which
+  does the same as View > Panels > Timeline. Both only show and hide the strip: for a map that keeps none, it says what a history is and has Keep history, which
   begins one. A protected map, a
   `.chk` file and a map with a history of a newer version say why it cannot. The strip's menu has Map history. While an earlier state shows, the strip has Save as new map and Restore to this point (on a narrow strip only
   the second one; the menu has both). In Map only it shows from the first earlier state on. It is gray over a live game, a trigger

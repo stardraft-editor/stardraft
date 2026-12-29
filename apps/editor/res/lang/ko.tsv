@@ -5867,7 +5867,6 @@ Copied. Paste it in a terminal.	복사했습니다. 터미널에 붙여 넣으�
 Copied. Paste it in the program's MCP settings.	복사했습니다. 프로그램의 MCP 설정에 붙여 넣으세요.
 Copy &as	다른 형식으로 복사(&A)
 This map keeps no history	이 맵은 기록을 유지하지 않습니다
-This map keeps no history. Map properties has Keep history.	이 맵은 기록을 유지하지 않습니다. 맵 속성에 기록 유지가 있습니다.
 Clear history…	기록 지우기…
 Keep the edits of this map in its file	이 맵의 편집 내용을 파일에 유지
 History	기록
@@ -11145,7 +11144,10 @@ Width (tiles)	너비(타일)
 Height (tiles)	높이(타일)
 Rush distance (tiles)	러시 거리(타일)
 Map data: the map's units, upgrades and technologies	맵 데이터: 맵의 유닛, 업그레이드, 기술
-the Data workspace: units, weapons and flingy	데이터 작업 공간: 유닛, 무기, flingy
 Could not read the Cosmonarchy data. 	Cosmonarchy 데이터를 읽을 수 없습니다. 
 Show triggers of the selected players. A new trigger is for them.	선택한 플레이어의 트리거를 표시합니다. 새 트리거는 이 플레이어들에게 적용됩니다.
 These triggers never run, because they have no player	이 트리거는 플레이어가 없으므로 실행되지 않습니다
+StarDraft can save each edit in the map file, so that you can see and restore earlier versions	StarDraft는 각 편집을 맵 파일에 저장할 수 있으며, 이전 버전을 보고 복원할 수 있습니다
+Data: the mod's units, weapons and flingy, with the changes for this map	데이터: 모드의 유닛, 무기, flingy와 이 맵의 변경 사항
+Hide fog of war	전장의 안개 숨기기
+Your next edits show here	다음 편집이 여기에 표시됩니다

@@ -5848,7 +5848,6 @@ constexpr UiText kRows[] = {
     {L"Copied. Paste it in the program's MCP settings.", L"Copi\u00E9. Collez-le dans les r\u00E9glages MCP du programme."},
     {L"Copy &as", L"Copier co&mme"},
     {L"This map keeps no history", L"Cette carte ne garde pas d'historique"},
-    {L"This map keeps no history. Map properties has Keep history.", L"Cette carte ne garde pas d'historique. Garder l'historique se trouve dans les propri\u00E9t\u00E9s de la carte."},
     {L"Clear history\u2026", L"Effacer l'historique\u2026"},
     {L"Keep the edits of this map in its file", L"Garder les modifications de cette carte dans son fichier"},
     {L"History", L"Historique"},
@@ -11141,10 +11140,13 @@ constexpr UiText kRows[] = {
     {L"Height (tiles)", L"Hauteur (tuiles)"},
     {L"Rush distance (tiles)", L"Distance de rush (tuiles)"},
     {L"Map data: the map's units, upgrades and technologies", L"Donn\u00E9es de la carte: les unit\u00E9s, am\u00E9liorations et technologies de la carte"},
-    {L"the Data workspace: units, weapons and flingy", L"l'espace de travail Donn\u00E9es: unit\u00E9s, armes et flingy"},
     {L"Could not read the Cosmonarchy data. ", L"Impossible de lire les donn\u00E9es de Cosmonarchy. "},
     {L"Show triggers of the selected players. A new trigger is for them.", L"Affiche les d\u00E9clencheurs des joueurs s\u00E9lectionn\u00E9s. Un nouveau d\u00E9clencheur est pour eux."},
     {L"These triggers never run, because they have no player", L"Ces d\u00E9clencheurs ne s'ex\u00E9cutent jamais, car ils n'ont pas de joueur"},
+    {L"StarDraft can save each edit in the map file, so that you can see and restore earlier versions", L"StarDraft peut enregistrer chaque modification dans le fichier de la carte, pour que vous puissiez voir et restaurer les versions pr\u00E9c\u00E9dentes"},
+    {L"Data: the mod's units, weapons and flingy, with the changes for this map", L"Donn\u00E9es : les unit\u00E9s, les armes et flingy du mod, avec les modifications pour cette carte"},
+    {L"Hide fog of war", L"Masquer le brouillard de guerre"},
+    {L"Your next edits show here", L"Vos prochaines modifications apparaissent ici"},
 };
 }  // namespace
 std::span<const UiText> langTableFr() { return kRows; }

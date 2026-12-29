@@ -636,9 +636,9 @@ CASES += [
     # A JPEG, a PNG that the map keeps as a JPEG (it is smaller), and one from the file dialog (the panel's + button): each shows.
     ("map-notes-image-jpeg", ["--mode", "notes", "--drop", "{photojpg}", "--check", "noteimages"], "map"),
     ("map-notes-image-photo", ["--mode", "notes", "--drop", "{photopng}", "--check", "noteimages"], "map"),
-    ("map-notes-image-dialog", ["--mode", "notes", "--pick", "{photojpg}", "--click", "293,750", "--check", "noteimages"], "map"),
+    ("map-notes-image-dialog", ["--mode", "notes", "--pick", "{photojpg}", "--click", "293,498", "--check", "noteimages"], "map"),
     # A file that is not a picture: the Log opens and says why.
-    ("map-notes-image-refused", ["--mode", "notes", "--pick", "{root}/README.md", "--click", "293,750"], "map"),
+    ("map-notes-image-refused", ["--mode", "notes", "--pick", "{root}/README.md", "--click", "293,498"], "map"),
     # A stack of units (Options > Units > Allow stacking): three Marines placed at one point of open ground
     # (700,650); the status bar counts the three under the mouse. Alt+click there: the list of the three, Down and
     # Enter select the second; Alt+click again, Down and Shift+Enter add the third. A click again at the same point
@@ -2173,6 +2173,8 @@ CASES += [
     ("start-public", ["--public", "--check", "devfeatures"], "data"),
     ("dialog-options-public", ["--public", "--dialog", "options:1", "--size", "720x480", "--check", "devfeatures"], ""),
     ("map-dialog-history-off", ["--dialog", "maphistory"], "map"),
+    # (a map with no history: the window's Keep history begins one)
+    ("map-history-keep", ["--script", "{script:maphistorykeep}", "--check", "maphistory"], "map"),
     ("map-dialog-history", ["--dialog", "maphistory:12"], "map"),
     ("map-dialog-history-older", ["--dialog", "maphistory:3"], "map"),
     ("map-history", ["--script", "{script:maphistory}", "--check", "maphistory"], "map"),
@@ -3130,6 +3132,10 @@ wait 400
     "public": """mode units
 key Ctrl+A
 key Del
+""",
+    "maphistorykeep": """command edit.mapHistory
+key Enter
+key Esc
 """,
     "maphistory": """command view.timeline
 click 124,928
@@ -8149,6 +8155,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-players-races": check_players_classic, "cmbw-crig-words": check_crig_words, "cmbw-crig-operation": check_crig_operation, "cmbw-crig-quickadd": check_crig_quickadd, "cmbw-crig-comment-condition": check_crig_comment_condition,
           "map-terrain-lostdrag": check_terrain_lostdrag, "map-key-undo": check_undo, "map-save-edited": check_edited, "map-click-place": check_place,
           "map-drag-select": check_box_select, "map-mode-unselect": check_mode_unselect, "map-drag-unit": check_drag_unit,
+          "map-history-keep": lambda o: None if re.search(r"^map history: on", o, re.M) else "the map keeps no history",
           "map-notes-draw": check_notes(None, None, "Added the line", None, None, None, None, "Added the shape", "Undo: Change the map notes", "Redo: Change the map notes"),
           "map-notes-text": check_notes(None, None, None, None, None, "Added the text"),
           "map-notes-select": check_notes(None, "Added the line", None, "Moved 1 note", "Copied 1 note", "Pasted 1 note", "Deleted 1 note"),
@@ -9847,8 +9854,8 @@ def write_timer_project(folder, map_path):
 
 # The cases of the features that public builds do not have (docs/spec/shell.md SHL-150).
 NOT_PUBLIC = "not in a public build"
-DEV_CASES = {name for name, _, _ in CASES if name.startswith(("map-timeline", "map-history", "map-dialog-history"))} | {
-    "map-file-watch-history", "dialog-options-immersive", "map-dev-features", "start-theme-swarm", "dialog-options-theme-dominion",
+DEV_CASES = {name for name, _, _ in CASES if name.startswith("map-timeline-immersive")} | {
+    "map-timeline-plain-edges", "map-timeline-video", "dialog-options-immersive", "map-dev-features", "start-theme-swarm", "dialog-options-theme-dominion",
     "dialog-options-theme-accent", "dialog-options-theme-pick"} | {name for name, args, _ in CASES if "--gamemod" in args or "--mapmod" in args}
 DEV_CASES -= {"mod-public", "map-mod-public"}
 

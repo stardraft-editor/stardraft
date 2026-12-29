@@ -5848,7 +5848,6 @@ constexpr UiText kRows[] = {
     {L"Copied. Paste it in the program's MCP settings.", L"Copiado. Cole-o nas configura\u00E7\u00F5es de MCP do programa."},
     {L"Copy &as", L"Copi&ar como"},
     {L"This map keeps no history", L"Este mapa n\u00E3o mant\u00E9m hist\u00F3rico"},
-    {L"This map keeps no history. Map properties has Keep history.", L"Este mapa n\u00E3o mant\u00E9m hist\u00F3rico. Manter hist\u00F3rico est\u00E1 nas propriedades do mapa."},
     {L"Clear history\u2026", L"Limpar hist\u00F3rico\u2026"},
     {L"Keep the edits of this map in its file", L"Manter as edi\u00E7\u00F5es deste mapa no arquivo dele"},
     {L"History", L"Hist\u00F3rico"},
@@ -11141,10 +11140,13 @@ constexpr UiText kRows[] = {
     {L"Height (tiles)", L"Altura (blocos)"},
     {L"Rush distance (tiles)", L"Dist\u00E2ncia de rush (blocos)"},
     {L"Map data: the map's units, upgrades and technologies", L"Dados do mapa: as unidades, melhorias e tecnologias do mapa"},
-    {L"the Data workspace: units, weapons and flingy", L"a \u00E1rea de trabalho Dados: unidades, armas e flingy"},
     {L"Could not read the Cosmonarchy data. ", L"N\u00E3o foi poss\u00EDvel ler os dados do Cosmonarchy. "},
     {L"Show triggers of the selected players. A new trigger is for them.", L"Mostra os gatilhos dos jogadores selecionados. Um gatilho novo \u00E9 para eles."},
     {L"These triggers never run, because they have no player", L"Estes gatilhos nunca s\u00E3o executados, porque n\u00E3o t\u00EAm jogador"},
+    {L"StarDraft can save each edit in the map file, so that you can see and restore earlier versions", L"O StarDraft pode salvar cada edi\u00E7\u00E3o no arquivo do mapa, para que voc\u00EA possa ver e restaurar vers\u00F5es anteriores"},
+    {L"Data: the mod's units, weapons and flingy, with the changes for this map", L"Dados: as unidades, as armas e flingy do mod, com as altera\u00E7\u00F5es para este mapa"},
+    {L"Hide fog of war", L"Ocultar a n\u00E9voa de guerra"},
+    {L"Your next edits show here", L"Suas pr\u00F3ximas edi\u00E7\u00F5es aparecem aqui"},
 };
 }  // namespace
 std::span<const UiText> langTablePt() { return kRows; }

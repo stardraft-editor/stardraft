@@ -6,9 +6,11 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 
 ### Map
 
-- Map history: a map can keep its edits in its own file. Select Keep history in Map properties to start it. Edit > History > Map history shows the list.
+- Map history: a map can keep its edits in its own file. Select Keep history in Map properties to start it. Edit > History > Map history shows the list, and has a button to start it.
 - Timeline: View > Panels > Timeline shows the map history as a bar under the map. Drag along it to see the map as it was, or play the edits one after the other. You can save an old version as a new map. On Windows, Export video saves the playback as an MP4 file.
 - Notes: add images (PNG, JPEG, BMP or GIF), and set how much of the map shows through them. StarDraft 0.9.8 does not show the notes of a map with images, or with notes that you lock, name or reorder.
+- Notes: the panel shows only the settings that the tool or the selected notes use.
+- Fog of war: while it shows, the status bar has the key that hides it.
 - Notes list: each line, shape, text and image has its own row. Select, reorder, hide, lock or rename it there.
 - Locations: the list and Location properties show the ID of each location, as triggers and scripts use it. The search in the list finds the ID too.
 - Locations: drag a location in the list to change its ID. Your triggers follow. In an EUD project this saves the map and the triggers together.
@@ -30,6 +32,7 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - Classic triggers and Dynamic triggers are tabs with the same look as the tabs of the other pages.
 - Map data, Triggers, Assets and Map properties have their tabs in the same place, at the top of the page. This leaves more room for the content.
 - The names in the side bar are no longer cut off, in all languages.
+- Scroll bars are wider and easier to see.
 - New map: Width and Height have a row each with every source, not only with Blank.
 - Notes: an eye at the top of the list shows or hides all the notes.
 - Data: the pencil beside a unit's name renames it, in maps and in EUD projects.
@@ -40,6 +43,7 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - Your own blocks: drag the parameters into another order, and see how often each one is used.
 - A duplicate of New local variable no longer changes the name in the actions of the first one.
 - Data workspace: the mouse wheel steps every list and number. Rows have Duplicate, Cut, Copy, Paste, Move and Remove.
+- Image player: the names of the animations are no longer cut off.
 - Image player: an attack fires its weapon's bullets at a target and shows their hits. SD graphics have the colors of the game.
 - Project page: Browse selects another source map for the project.
 - A button that you add to a command card, on the Buttons tab or with Replace a button, always shows in the game. Before, it stayed hidden when a button before it in the list had a later place. Build the project again to get this.

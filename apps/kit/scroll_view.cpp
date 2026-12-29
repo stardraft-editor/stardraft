@@ -45,8 +45,8 @@ Span thumbSpan(int len, int view, int total, int off) {
 // The viewport: no painting of its own; it clips what is inside it. Events it does not use go to the view.
 class ScrollView::Port : public draw::View {};
 
-// A bar. Drawn as ui_kit.inc's scrollFace: a thumb in thumb (thumbHot under the mouse or while dragged), at rest only
-// half as thick, on the strip's panel when lit.
+// A bar. Drawn as ui_kit.inc's scrollFace: a thumb in thumb (thumbHot under the mouse or while dragged), at rest
+// three quarters as thick (as ScrollBar), on the strip's panel when lit.
 class ScrollView::Bar : public draw::View {
 public:
     Bar(ScrollView& owner, bool vertical) : owner_(owner), vertical_(vertical) {}
@@ -58,13 +58,13 @@ public:
         const Span s = span();
         // (a skin's bar always shows whole, as ScrollBar's: a slot and its handle)
         const bool skinned = c.skin("scrollTrack", track);
-        const int inset = px(skinned ? 2 : 3), thick = px(skinned ? 8 : 6);
+        const int inset = px(2), thick = px(8);
         Rect thumb = vertical_ ? Rect{track.right - inset - thick, s.a, track.right - inset, s.b}
                                : Rect{s.a, track.bottom - inset - thick, s.b, track.bottom - inset};
         if (skinned && c.skin(vertical_ ? (lit ? "handleHot" : "handle") : lit ? "handleHHot" : "handleH", thumb)) return;
         if (lit) c.fill(track, th.panel);
-        else if (vertical_) thumb.left = thumb.right - std::max(2, thick / 2);
-        else thumb.top = thumb.bottom - std::max(2, thick / 2);
+        else if (vertical_) thumb.left = thumb.right - std::max(2, thick * 3 / 4);
+        else thumb.top = thumb.bottom - std::max(2, thick * 3 / 4);
         c.roundBox(thumb, lit ? th.thumbHot : th.thumb, draw::kNone, px(3));
     }
 

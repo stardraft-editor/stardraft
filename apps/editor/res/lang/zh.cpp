@@ -5848,7 +5848,6 @@ constexpr UiText kRows[] = {
     {L"Copied. Paste it in the program's MCP settings.", L"\u5DF2\u590D\u5236\u3002\u8BF7\u7C98\u8D34\u5230\u8BE5\u7A0B\u5E8F\u7684 MCP \u8BBE\u7F6E\u4E2D\u3002"},
     {L"Copy &as", L"\u590D\u5236\u4E3A(&A)"},
     {L"This map keeps no history", L"\u6B64\u5730\u56FE\u4E0D\u4FDD\u7559\u5386\u53F2"},
-    {L"This map keeps no history. Map properties has Keep history.", L"\u6B64\u5730\u56FE\u4E0D\u4FDD\u7559\u5386\u53F2\u3002\u201C\u4FDD\u7559\u5386\u53F2\u201D\u5728\u5730\u56FE\u5C5E\u6027\u4E2D\u3002"},
     {L"Clear history\u2026", L"\u6E05\u9664\u5386\u53F2\u2026"},
     {L"Keep the edits of this map in its file", L"\u5C06\u6B64\u5730\u56FE\u7684\u7F16\u8F91\u4FDD\u7559\u5728\u5176\u6587\u4EF6\u4E2D"},
     {L"History", L"\u5386\u53F2"},
@@ -11141,10 +11140,13 @@ constexpr UiText kRows[] = {
     {L"Height (tiles)", L"\u9AD8\u5EA6\uFF08\u56FE\u5757\uFF09"},
     {L"Rush distance (tiles)", L"Rush \u8DDD\u79BB\uFF08\u56FE\u5757\uFF09"},
     {L"Map data: the map's units, upgrades and technologies", L"\u5730\u56FE\u6570\u636E: \u5730\u56FE\u7684\u5355\u4F4D, \u5347\u7EA7\u548C\u79D1\u6280"},
-    {L"the Data workspace: units, weapons and flingy", L"\u6570\u636E\u5DE5\u4F5C\u533A: \u5355\u4F4D, \u6B66\u5668\u548C flingy"},
     {L"Could not read the Cosmonarchy data. ", L"\u65E0\u6CD5\u8BFB\u53D6 Cosmonarchy \u6570\u636E\u3002"},
     {L"Show triggers of the selected players. A new trigger is for them.", L"\u663E\u793A\u6240\u9009\u73A9\u5BB6\u7684\u89E6\u53D1\u5668\u3002\u65B0\u89E6\u53D1\u5668\u5C5E\u4E8E\u8FD9\u4E9B\u73A9\u5BB6\u3002"},
     {L"These triggers never run, because they have no player", L"\u8FD9\u4E9B\u89E6\u53D1\u5668\u6CA1\u6709\u73A9\u5BB6\uFF0C\u56E0\u6B64\u4ECE\u4E0D\u8FD0\u884C"},
+    {L"StarDraft can save each edit in the map file, so that you can see and restore earlier versions", L"StarDraft \u53EF\u4EE5\u628A\u6BCF\u6B21\u7F16\u8F91\u4FDD\u5B58\u5728\u5730\u56FE\u6587\u4EF6\u4E2D\uFF0C\u8FD9\u6837\u60A8\u53EF\u4EE5\u67E5\u770B\u548C\u6062\u590D\u4EE5\u524D\u7684\u7248\u672C"},
+    {L"Data: the mod's units, weapons and flingy, with the changes for this map", L"\u6570\u636E\uFF1A\u6A21\u7EC4\u7684\u5355\u4F4D\u3001\u6B66\u5668\u548C flingy\uFF0C\u4EE5\u53CA\u6B64\u5730\u56FE\u7684\u66F4\u6539"},
+    {L"Hide fog of war", L"\u9690\u85CF\u6218\u4E89\u8FF7\u96FE"},
+    {L"Your next edits show here", L"\u60A8\u63A5\u4E0B\u6765\u7684\u7F16\u8F91\u4F1A\u663E\u793A\u5728\u8FD9\u91CC"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

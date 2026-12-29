@@ -5848,7 +5848,6 @@ constexpr UiText kRows[] = {
     {L"Copied. Paste it in the program's MCP settings.", L"Copiado. P\u00E9galo en la configuraci\u00F3n MCP del programa."},
     {L"Copy &as", L"Copiar &como"},
     {L"This map keeps no history", L"Este mapa no guarda historial"},
-    {L"This map keeps no history. Map properties has Keep history.", L"Este mapa no guarda historial. Guardar historial est\u00E1 en Propiedades del mapa."},
     {L"Clear history\u2026", L"Borrar historial\u2026"},
     {L"Keep the edits of this map in its file", L"Guardar los cambios de este mapa en su archivo"},
     {L"History", L"Historial"},
@@ -11141,10 +11140,13 @@ constexpr UiText kRows[] = {
     {L"Height (tiles)", L"Alto (tiles)"},
     {L"Rush distance (tiles)", L"Distancia de rush (tiles)"},
     {L"Map data: the map's units, upgrades and technologies", L"Datos del mapa: las unidades, mejoras y tecnolog\u00EDas del mapa"},
-    {L"the Data workspace: units, weapons and flingy", L"el espacio de trabajo Datos: unidades, armas y flingy"},
     {L"Could not read the Cosmonarchy data. ", L"No se pudieron leer los datos de Cosmonarchy. "},
     {L"Show triggers of the selected players. A new trigger is for them.", L"Muestra los disparadores de los jugadores seleccionados. Un disparador nuevo es para ellos."},
     {L"These triggers never run, because they have no player", L"Estos disparadores nunca se ejecutan, porque no tienen jugador"},
+    {L"StarDraft can save each edit in the map file, so that you can see and restore earlier versions", L"StarDraft puede guardar cada edici\u00F3n en el archivo del mapa, para que puedas ver y restaurar versiones anteriores"},
+    {L"Data: the mod's units, weapons and flingy, with the changes for this map", L"Datos: las unidades, las armas y flingy del mod, con los cambios para este mapa"},
+    {L"Hide fog of war", L"Ocultar la niebla de guerra"},
+    {L"Your next edits show here", L"Tus pr\u00F3ximas ediciones aparecen aqu\u00ED"},
 };
 }  // namespace
 std::span<const UiText> langTableEs() { return kRows; }

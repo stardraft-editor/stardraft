@@ -1,6 +1,6 @@
 // The Notes panel (the Notes mode's place in the side bar, or a window of its own), the list of the notes at its end: the color, the thickness (with the Erase
 // tool: the eraser's size), how much a shape is filled, a text's size, card and shadow, a selected image's transparency, and
-// whether the notes show. A change is
+// whether the notes show. It has only the settings that the selected notes have, or with none the tool's (NotesUses). A change is
 // for the next note and for the selected ones; with a selection, the panel shows the first selected note's look.
 
 struct NotesSwatch {
@@ -33,6 +33,30 @@ NotesStyle notesShownStyle() {
         for (int i : gNotes.selected)
             if (i < int(gNotes.notes.items.size())) take(gNotes.notes.items[size_t(i)]);
     return s;
+}
+
+// The settings that the selected notes have; with none selected, the ones that the tool uses (Select: none).
+struct NotesUses {
+    bool color = false, width = false, fill = false, text = false, image = false;
+    bool operator==(const NotesUses&) const = default;
+};
+NotesUses notesUses() {
+    NotesUses u;
+    const auto take = [&u](const MapNote& n) {
+        if (n.kind == MapNote::Kind::Image) return void(u.image = true);
+        u.color = true;
+        if (n.kind == MapNote::Kind::Text) u.text = true;
+        else u.width = true, u.fill = u.fill || n.closed;
+    };
+    if (gNotes.editing) return take(gNotes.draft), u;
+    const int tool = appState().toolByMode[int(Mode::Notes)];
+    if (tool == NErase) return u.width = true, u;
+    for (int i : gNotes.selected)
+        if (i < int(gNotes.notes.items.size())) take(gNotes.notes.items[size_t(i)]);
+    if (!gNotes.selected.empty()) return u;
+    if (tool == NText) u.color = u.text = true;
+    else if (notesStrokeTool(tool)) u.color = u.width = true, u.fill = notesFillTool(tool);
+    return u;
 }
 
 // The list of the notes, the top one first, as the Layer List (views_layers.inc). Each row: the eye (show or hide), what it is in
@@ -258,7 +282,7 @@ public:
     }
     void sync() {
         const NotesStyle s = notesShownStyle();
-        const bool erasing = appState().mode == Mode::Notes && currentTool(appState()) == NErase;
+        const bool erasing = appState().toolByMode[int(Mode::Notes)] == NErase;
         const int most = erasing ? kNotesMaxEraser : kNotesMaxWidth, w = erasing ? s.eraser : s.width;
         if (width_.maxValue() != most) width_.setRange(1, most);
         width_.setTip(erasing ? tr(L"The brush width, in map pixels (Alt+wheel)") : tr(L"The line thickness, in map pixels (Alt+wheel)"));
@@ -269,33 +293,36 @@ public:
         if (shadow_.on() != s.shadow) shadow_.setOn(s.shadow);
         if (transparency_.value() != s.transparency) transparency_.setValue(s.transparency);
         shown_ = s, erasing_ = erasing;
-        const bool image = std::any_of(gNotes.selected.begin(), gNotes.selected.end(), [](int i) { return gNotes.notes.items[size_t(i)].kind == MapNote::Kind::Image; });
-        if (transparency_.enabled() != image) transparency_.setEnabled(image);
+        if (const NotesUses u = notesUses(); !(u == uses_)) {
+            uses_ = u;
+            width_.setVisible(u.width), fill_.setVisible(u.fill), size_.setVisible(u.text), background_.setVisible(u.text), shadow_.setVisible(u.text), transparency_.setVisible(u.image);
+            place();
+        }
         list_.sync();
         invalidate();
     }
     void resized() override { place(); }
     void paint(draw::Canvas& c) override {
         const MutedAccent muted(appState().mode != Mode::Notes);  // (no focus: gray)
-        if ((appState().mode == Mode::Notes && currentTool(appState()) == NErase) != erasing_) sync();
+        if (!(notesUses() == uses_)) sync();  // (another tool)
         c.fill({0, 0, width(), height()}, kPanel);
-        for (int k = 0; k < 16; ++k) {
+        for (int k = 0; uses_.color && k < 16; ++k) {
             const draw::Rect r = swatch(k);
             const bool on = kNotesColors[k].rgb == shown_.color, over = k == over_;
             if (on || over) c.roundBox({r.left - scale(2), r.top - scale(2), r.right + scale(2), r.bottom + scale(2)}, draw::kNone, on ? kAccent : kBorderHot, float(scale(5)));
             c.roundBox(r, notesColor(uint32_t(kNotesColors[k].rgb)), kBorderStrong, float(scale(4)));
         }
-        const auto row = [&](const draw::View& v, const wchar_t* label, int value, const wchar_t* unit, bool on = true) {
+        const auto row = [&](const draw::View& v, const wchar_t* label, int value, const wchar_t* unit) {
+            if (!v.visible()) return;
             const draw::Rect f = v.frame();
-            c.text({0, f.top, f.left - scale(4), f.bottom}, tr(label), on ? kText : kFaint, draw::kMiddle | draw::kEllipsis);
-            c.text({f.right + scale(4), f.top, width(), f.bottom}, std::to_wstring(value) + unit, on ? kDim : kFaint, draw::kMiddle | draw::kRight);
+            c.text({0, f.top, f.left - scale(4), f.bottom}, tr(label), kText, draw::kMiddle | draw::kEllipsis);
+            c.text({f.right + scale(4), f.top, width(), f.bottom}, std::to_wstring(value) + unit, kDim, draw::kMiddle | draw::kRight);
         };
         row(width_, erasing_ ? L"Brush size" : L"Thickness", width_.value(), L"");
         row(fill_, L"Fill", fill_.value(), L"%");
         row(size_, L"Text size", size_.value(), L"");
-        row(transparency_, L"Transparency", transparency_.value(), L"%", transparency_.enabled());
-        const int y = listHeadY_ - scale(5);
-        c.fill({0, y, width(), y + 1}, kBorder);
+        row(transparency_, L"Transparency", transparency_.value(), L"%");
+        if (const int y = listHeadY_ - scale(5); y > 0) c.fill({0, y, width(), y + 1}, kBorder);
         const auto hot = [this](draw::Rect r) { return hasPointer_ && r.contains(pointer_); };
         c.text({0, listHeadY_, showRect().left - scale(4), listHeadY_ + scale(24)}, tr(L"Notes"), kText, draw::kMiddle | draw::kEllipsis);
         kitpaint::drawIconFace(c, showRect(), gLayers.notes ? UiIcon::Show : UiIcon::ShowOff, kitpaint::Tone::Quiet, false, hot(showRect()));  // (the eye, as a row's)
@@ -336,18 +363,19 @@ private:
         return {x, y, x + s, y + s};
     }
     int swatchAt(draw::Point p) const {
-        for (int k = 0; k < 16; ++k)
+        for (int k = 0; uses_.color && k < 16; ++k)
             if (swatch(k).contains(p)) return k;
         return -1;
     }
     void place() {
         const int w = width(), rowH = scale(28), left = scale(92), right = scale(44);
-        int y = swatch(15).bottom + scale(10);
+        int y = uses_.color ? swatch(15).bottom + scale(10) : 0;
         for (draw::View* v : {static_cast<draw::View*>(&width_), static_cast<draw::View*>(&fill_), static_cast<draw::View*>(&size_), static_cast<draw::View*>(&transparency_)})
-            v->setFrame({left, y + scale(3), std::max(left + scale(20), w - right), y + rowH - scale(3)}), y += rowH;
-        y += scale(4);
-        for (draw::View* v : {static_cast<draw::View*>(&background_), static_cast<draw::View*>(&shadow_)}) v->setFrame({0, y, w, y + scale(24)}), y += rowH;
-        y += scale(8);
+            if (v->visible()) v->setFrame({left, y + scale(3), std::max(left + scale(20), w - right), y + rowH - scale(3)}), y += rowH;
+        if (y) y += scale(4);
+        for (draw::View* v : {static_cast<draw::View*>(&background_), static_cast<draw::View*>(&shadow_)})
+            if (v->visible()) v->setFrame({0, y, w, y + scale(24)}), y += rowH;
+        if (y) y += scale(8);
         listHeadY_ = y;
         y += scale(28);
         list_.setFrame({0, y, w, std::max(y, height())});
@@ -361,6 +389,7 @@ private:
     kit::CheckBox background_{L"Text background"}, shadow_{L"Text shadow"};
     NotesListView list_;
     NotesStyle shown_;
+    NotesUses uses_{true, true, true, true, true};  // (every setting shows until the first sync)
     bool erasing_ = false, hasPointer_ = false;
     draw::Point pointer_{};
     int over_ = -1;

@@ -606,7 +606,7 @@ private:
             const int s = scale(12), sy = y + (lh - s) / 2;
             c.roundBox({pad, sy, pad + s, sy + s}, draw::rgb(int(rgb >> 16 & 255), int(rgb >> 8 & 255), int(rgb & 255)), draw::kNone, float(scale(2)));
             const std::wstring what = (p.start < 0 ? std::wstring(tr(L"No start location")) : std::wstring()) + (p.start < 0 && p.units ? L"  \x00b7  " : L"") +
-                                      (p.units ? std::to_wstring(p.units) + tr(L" units") : std::wstring());
+                                      (p.units ? std::to_wstring(p.units) + tr(p.units == 1 ? L" unit" : L" units") : std::wstring());
             const int tw = std::min(c.measure(what), (right - pad) * 2 / 3);
             c.text({pad + s + scale(8), y, right - tw - scale(6), y + lh}, tr(L"Player ") + std::to_wstring(p.player + 1), kText, draw::kLeft | draw::kMiddle | draw::kEllipsis);
             c.text({right - tw, y, right, y + lh}, what, kDim, draw::kRight | draw::kMiddle | draw::kEllipsis);

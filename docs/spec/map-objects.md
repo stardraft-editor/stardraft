@@ -277,7 +277,8 @@ except that layers are flattened into the sections.
   with the terrain. An export leaves them out, unless "keep in export" is on for the file.
 - OBJ-129: The tools are Select, Brush, Erase, Line, Contour, Polygon, Rectangle, Ellipse and Diamond (each also filled)
   and Text, with the keys and the Shift rules of Terrain's tools. The panel has the color, the thickness, how much of the color is
-  inside a closed shape, and a text's size, background and shadow. They are for the next note and for the selected ones,
+  inside a closed shape, and a text's size, background and shadow. It shows only those that the selected notes have, or with none
+  selected the ones that the tool uses (Select: none). They are for the next note and for the selected ones,
   and stay after StarDraft closes. Alt+click uses the color of a note; Alt+wheel sets the thickness, the Erase brush size or the text size.
 - OBJ-130: The lines, the shapes and the Erase brush repeat with the map's symmetry. Each copy is a note of its own. Texts and
   images have no copies.

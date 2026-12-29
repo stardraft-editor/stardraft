@@ -72,7 +72,7 @@ std::vector<RailItem> railItems() {
         {ID_WS_SCREENS, UiIcon::Screens, L"Screens", L"the Screens page: game menus, briefing rooms and panels", false, Workspace::Screens},
         {ID_SCEN_PROPS, UiIcon::Tag, L"Properties", L"Map properties: the title, size and tileset, players and forces", true},
         {activeGameMod() ? 0 : ID_WS_PROJECT, UiIcon::Project, L"Project", L"the Project page", false, Workspace::Project},  // after Properties: the classic map's order, then the project's own
-        {modTab() ? ID_WS_DATA : 0, UiIcon::DatUnits, L"Data", L"the Data workspace: units, weapons and flingy", false, Workspace::Data},  // (after the others, which keep their Ctrl+number)
+        {modTab() ? ID_WS_DATA : 0, UiIcon::DatUnits, L"Data", L"Data: the mod's units, weapons and flingy, with the changes for this map", false, Workspace::Data},  // (after the others, which keep their Ctrl+number)
         {ID_WS_AISCRIPTS, UiIcon::Flow, L"AI Scripts", L"the AI Scripts workspace: the map's own AI scripts", false, Workspace::AiScripts},  // (last: the others keep their Ctrl+number)
     };
     std::vector<RailItem> out;

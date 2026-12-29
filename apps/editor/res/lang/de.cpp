@@ -5848,7 +5848,6 @@ constexpr UiText kRows[] = {
     {L"Copied. Paste it in the program's MCP settings.", L"Kopiert. In die MCP-Einstellungen des Programms einf\u00FCgen."},
     {L"Copy &as", L"Kopieren &als"},
     {L"This map keeps no history", L"Diese Karte beh\u00E4lt keinen Verlauf"},
-    {L"This map keeps no history. Map properties has Keep history.", L"Diese Karte beh\u00E4lt keinen Verlauf. \u201EVerlauf behalten\u201C ist in den Karteneigenschaften."},
     {L"Clear history\u2026", L"Verlauf l\u00F6schen\u2026"},
     {L"Keep the edits of this map in its file", L"Die Bearbeitungen dieser Karte in ihrer Datei behalten"},
     {L"History", L"Verlauf"},
@@ -11141,10 +11140,13 @@ constexpr UiText kRows[] = {
     {L"Height (tiles)", L"H\u00F6he (Felder)"},
     {L"Rush distance (tiles)", L"Rush-Distanz (Felder)"},
     {L"Map data: the map's units, upgrades and technologies", L"Kartendaten: Einheiten, Verbesserungen und Technologien der Karte"},
-    {L"the Data workspace: units, weapons and flingy", L"der Arbeitsbereich Daten: Einheiten, Waffen und Flingy"},
     {L"Could not read the Cosmonarchy data. ", L"Die Cosmonarchy-Daten konnten nicht gelesen werden. "},
     {L"Show triggers of the selected players. A new trigger is for them.", L"Zeigt die Ausl\u00F6ser der ausgew\u00E4hlten Spieler. Ein neuer Ausl\u00F6ser ist f\u00FCr sie."},
     {L"These triggers never run, because they have no player", L"Diese Ausl\u00F6ser laufen nie, weil sie keinen Spieler haben"},
+    {L"StarDraft can save each edit in the map file, so that you can see and restore earlier versions", L"StarDraft kann jede \u00C4nderung in der Kartendatei speichern, damit du fr\u00FChere Versionen ansehen und wiederherstellen kannst"},
+    {L"Data: the mod's units, weapons and flingy, with the changes for this map", L"Daten: die Einheiten, Waffen und Flingy der Mod, mit den \u00C4nderungen f\u00FCr diese Karte"},
+    {L"Hide fog of war", L"Kriegsnebel ausblenden"},
+    {L"Your next edits show here", L"Deine n\u00E4chsten \u00C4nderungen erscheinen hier"},
 };
 }  // namespace
 std::span<const UiText> langTableDe() { return kRows; }

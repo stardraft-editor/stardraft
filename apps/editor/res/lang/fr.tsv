@@ -5852,7 +5852,6 @@ Copied. Paste it in a terminal.	Copié. Collez-le dans un terminal.
 Copied. Paste it in the program's MCP settings.	Copié. Collez-le dans les réglages MCP du programme.
 Copy &as	Copier co&mme
 This map keeps no history	Cette carte ne garde pas d'historique
-This map keeps no history. Map properties has Keep history.	Cette carte ne garde pas d'historique. Garder l'historique se trouve dans les propriétés de la carte.
 Clear history…	Effacer l'historique…
 Keep the edits of this map in its file	Garder les modifications de cette carte dans son fichier
 History	Historique
@@ -11145,7 +11144,10 @@ Width (tiles)	Largeur (tuiles)
 Height (tiles)	Hauteur (tuiles)
 Rush distance (tiles)	Distance de rush (tuiles)
 Map data: the map's units, upgrades and technologies	Données de la carte: les unités, améliorations et technologies de la carte
-the Data workspace: units, weapons and flingy	l'espace de travail Données: unités, armes et flingy
 Could not read the Cosmonarchy data. 	Impossible de lire les données de Cosmonarchy. 
 Show triggers of the selected players. A new trigger is for them.	Affiche les déclencheurs des joueurs sélectionnés. Un nouveau déclencheur est pour eux.
 These triggers never run, because they have no player	Ces déclencheurs ne s'exécutent jamais, car ils n'ont pas de joueur
+StarDraft can save each edit in the map file, so that you can see and restore earlier versions	StarDraft peut enregistrer chaque modification dans le fichier de la carte, pour que vous puissiez voir et restaurer les versions précédentes
+Data: the mod's units, weapons and flingy, with the changes for this map	Données : les unités, les armes et flingy du mod, avec les modifications pour cette carte
+Hide fog of war	Masquer le brouillard de guerre
+Your next edits show here	Vos prochaines modifications apparaissent ici

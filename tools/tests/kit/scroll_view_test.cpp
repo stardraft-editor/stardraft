@@ -300,13 +300,13 @@ KIT_TEST(scroll_bar_paints_with_hover) {
     Block content;
     content.setSize(180, 500);
     sv.setContent(&content);
-    // At rest: the thumb is half as thick (3 px) at the right edge of the strip (188..200), no track.
-    CHECK(host.paint().drew("roundBox 194,2,197,26"));
+    // At rest: the thumb is three quarters as thick (6 px) at the right edge of the strip (188..200), no track.
+    CHECK(host.paint().drew("roundBox 192,2,198,26"));
     CHECK(!host.paint().drew("fill 188,0,200,100"));
     host.move(195, 10);  // the mouse on the strip: the track shows, and the thumb is wider
     const auto c = host.paint();
     CHECK(c.drew("fill 188,0,200,100"));  // lit: the track
-    CHECK(c.drew("roundBox 191,2,197,26"));  // and the full thumb
+    CHECK(c.drew("roundBox 190,2,198,26"));  // and the full thumb
 }
 
 KIT_TEST(scroll_horizontal_bar_drag) {

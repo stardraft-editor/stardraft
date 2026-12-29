@@ -40,7 +40,7 @@ KIT_TEST(scroll_bar_rest_is_thin_and_lit_is_wide) {
     root.add(bar, {0, 0, 12, 200});
     bar.setRange(1000, 200);
     auto rest = host.paint();
-    CHECK(rest.drew("roundBox 6,0,10,40 "));  // the far half of the thumb only
+    CHECK(rest.drew("roundBox 4,0,10,40 "));  // three quarters of the thumb, at the far side
     CHECK(!rest.drew("fill 0,0,12,200"));     // no track at rest
     host.move(5, 50);
     CHECK(bar.lit());
@@ -49,7 +49,7 @@ KIT_TEST(scroll_bar_rest_is_thin_and_lit_is_wide) {
     CHECK(lit.drew("fill 0,0,12,200"));      // and its track
     host.move(300, 300);  // the mouse leaves: thin again
     CHECK(!bar.lit());
-    CHECK(host.paint().drew("roundBox 6,0,10,40 "));
+    CHECK(host.paint().drew("roundBox 4,0,10,40 "));
 }
 
 KIT_TEST(scroll_bar_click_track_pages) {

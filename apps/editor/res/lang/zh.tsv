@@ -5852,7 +5852,6 @@ Copied. Paste it in a terminal.	已复制。请粘贴到终端中。
 Copied. Paste it in the program's MCP settings.	已复制。请粘贴到该程序的 MCP 设置中。
 Copy &as	复制为(&A)
 This map keeps no history	此地图不保留历史
-This map keeps no history. Map properties has Keep history.	此地图不保留历史。“保留历史”在地图属性中。
 Clear history…	清除历史…
 Keep the edits of this map in its file	将此地图的编辑保留在其文件中
 History	历史
@@ -11145,7 +11144,10 @@ Width (tiles)	宽度（图块）
 Height (tiles)	高度（图块）
 Rush distance (tiles)	Rush 距离（图块）
 Map data: the map's units, upgrades and technologies	地图数据: 地图的单位, 升级和科技
-the Data workspace: units, weapons and flingy	数据工作区: 单位, 武器和 flingy
 Could not read the Cosmonarchy data. 	无法读取 Cosmonarchy 数据。
 Show triggers of the selected players. A new trigger is for them.	显示所选玩家的触发器。新触发器属于这些玩家。
 These triggers never run, because they have no player	这些触发器没有玩家，因此从不运行
+StarDraft can save each edit in the map file, so that you can see and restore earlier versions	StarDraft 可以把每次编辑保存在地图文件中，这样您可以查看和恢复以前的版本
+Data: the mod's units, weapons and flingy, with the changes for this map	数据：模组的单位、武器和 flingy，以及此地图的更改
+Hide fog of war	隐藏战争迷雾
+Your next edits show here	您接下来的编辑会显示在这里

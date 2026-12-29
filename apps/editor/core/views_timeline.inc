@@ -477,8 +477,7 @@ public:
         const MapHistory* h = timelineHistory();
         if (!h) {  // (the map keeps none: Keep history begins one)
             const AppState& app = shellState();
-            const std::string problem = app.ed ? app.ed->historyProblem() : std::string();
-            c.text({keep_.frame().right + scale(12), 0, close_.frame().left - scale(8), height()}, problem.empty() ? tr(L"This map keeps no history") : trMessage(problem), th.dim, draw::kMiddle | draw::kEllipsis);
+            c.text({keep_.frame().right + scale(12), 0, close_.frame().left - scale(8), height()}, app.ed ? historyNoneText(*app.ed) : std::wstring(), th.dim, draw::kMiddle | draw::kEllipsis);
             return;
         }
         const TimelineState& t = gTimeline;
@@ -524,9 +523,10 @@ public:
         c.smoothEllipse({float(knob) - kr, float(y) - kr}, 2 * kr, 2 * kr, !able ? th.faint : over >= 0 || t.held ? th.accentBright : th.accent);
         // What shows: the last edit that is on the map, its number and its time.
         const int right = (new_.visible() ? new_.frame().left : restore_.visible() ? restore_.frame().left : more_.frame().left) - scale(8), line = c.metrics().height;
-        c.text({labelX_, y + scale(1), right, y + scale(1) + line + 1}, std::to_wstring(at) + L" / " + std::to_wstring(size) + timeOf(*h, at), th.dim, draw::kLeft | draw::kEllipsis);
+        if (size) c.text({labelX_, y + scale(1), right, y + scale(1) + line + 1}, std::to_wstring(at) + L" / " + std::to_wstring(size) + timeOf(*h, at), th.dim, draw::kLeft | draw::kEllipsis);
         c.setFont(of);
         if (right <= labelX_) return;
+        if (!size) return c.text({labelX_, 0, right, height()}, tr(L"Your next edits show here"), th.dim, draw::kMiddle | draw::kEllipsis);
         int x = labelX_;
         if (!h->label(size_t(at)).empty()) paintSnapshotMark(c, float(x + scale(5)), float(y) - float(c.metrics().height) / 2, float(scale(5)), th.accent), x += scale(16);
         c.text({x, y - c.metrics().height - scale(1), right, y}, titleOf(*h, at), able ? th.text : th.faint, draw::kLeft | draw::kEllipsis);

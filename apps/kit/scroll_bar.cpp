@@ -37,15 +37,15 @@ draw::Rect ScrollBar::thumb() const {
 void ScrollBar::paint(draw::Canvas& c) {
     if (!scrollable()) return;
     const Theme& th = theme();
-    // A lit bar shows its track (the panel color), then the thumb at full width; at rest, the thumb's far half only.
+    // A lit bar shows its track (the panel color), then the thumb at full width; at rest, three quarters of the thumb (half was hard to see and hit: Discord feedback #424).
     draw::Rect t = thumb();
     const bool skinned = c.skin("scrollTrack", {0, 0, width(), height()});  // (a skin's bar always shows whole: a slot and its handle)
     if (skinned) {
         if (c.skin(axis_ == Axis::Vertical ? (lit() ? "handleHot" : "handle") : lit() ? "handleHHot" : "handleH", t)) return;
     }
     if (lit()) c.fill({0, 0, width(), height()}, th.panel);
-    else if (axis_ == Axis::Vertical) t.left = t.right - std::max(2, t.width() / 2);
-    else t.top = t.bottom - std::max(2, t.height() / 2);
+    else if (axis_ == Axis::Vertical) t.left = t.right - std::max(2, t.width() * 3 / 4);
+    else t.top = t.bottom - std::max(2, t.height() * 3 / 4);
     c.roundBox(t, lit() ? th.thumbHot : th.thumb, draw::kNone, px(3));
 }
 

@@ -615,7 +615,7 @@ public:
         }
         // The title (the page's title font), and the rename button after its text.
         const draw::Font of = c.setFont(c.font(kitpaint::titleFontDesc()));
-        c.text({l.x0, l.pad, l.right, l.pad + l.titleH}, title(), kText, draw::kEllipsis);
+        c.text({l.x0, l.pad, l.right, l.pad + l.titleH}, title(), kText, draw::kMiddle | draw::kEllipsis);
         if (renameShown()) {
             const int bs = scale(26), tw = c.measure(title());
             const int left = std::min(l.x0 + tw + scale(10), l.right - bs), top = l.pad + (l.titleH - bs) / 2;
