@@ -731,7 +731,7 @@ CASES += [
     # The Data workspace of a mod map (MOD-121): hit points, Undo and Redo, a weapon, Reset; then the trigger with the changes.
     ("cmbw-data-edit", ["--cmbw", "--size", "1600x1000", "--workspace", "data", "--data", "units:300", "--click", "670,245", "--key", "Ctrl+A", "--type", "100", "--key", "Enter",
                         "--key", "Ctrl+Z", "--wait", "200", "--key", "Ctrl+Y", "--wait", "200", "--click", "776,375:Pick0", "--click", "30,250", "--wait", "300",
-                        "--click", "200,250", "--check", "classicrows", "{cmbwmap}"], "cmbw"),
+                        "--click", "200,573", "--check", "classicrows", "{cmbwmap}"], "cmbw"),
     # A weapon's Label has the texts of the mod's stat.txt, also those past the end of its stat_txt.tbl.
     ("cmbw-data-labels", ["--cmbw", "--size", "1600x1000", "--workspace", "data", "--data", "weapons:0", "--click", "776,793:Pick2001", "--click", "776,793:Pick2000", "{cmbwmap}"], "cmbw"),
     ("cmbw-reopen-starcraft", ["--cmbwstart", "--command", "file.reopenRemastered", "--size", "1400x900", "{cmbwmap}"], "cmbw"),
