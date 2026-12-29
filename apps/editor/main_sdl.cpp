@@ -59,6 +59,7 @@
 #include <map>
 #include <memory>
 #include <mutex>
+#include <numeric>  // (core/views_classic_page.inc: std::iota; MSVC does not include it with the others)
 #include <optional>
 #include <random>
 #include <set>
