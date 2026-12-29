@@ -513,7 +513,7 @@ public:
         v.light = gLightTheme, v.accent = gAccentIndex;
         for (int i = 0; i < theme::kAccentCount; ++i) v.accents.push_back({theme::kAccents[i].name, theme::swatch(i)});
         if constexpr (kSystemLook) {  // (macOS and Linux: Automatic, the last swatch, is the default)
-            v.accents.push_back({L"Automatic (the color of the system)", sdlSystemAccentSwatch()});
+            v.accents.push_back({L"Automatic (system color)", sdlSystemAccentSwatch()});
             v.defaultAccent = theme::kAccentCount;
             if (gAccentAuto) v.accent = theme::kAccentCount;
             v.systemTheme = true, v.themeAuto = gThemeAuto;
@@ -525,7 +525,7 @@ public:
         }
         prefs::flag(L"MiddleDrag", flag), v.middleDrag = flag;
         v.volume = gDock.volume;
-        v.languages = languageChoicesOffered(L"Automatic (the language of the system)"), v.language = languageChoice();
+        v.languages = languageChoicesOffered(L"Automatic (system language)"), v.language = languageChoice();
         v.restartDue = sdlLanguageChosen(gLanguage) != gUiLang;  // another language than the one in use
         v.unitNames = gDock.unitNames;
         prefs::text(L"CollabName", v.collabName), prefs::text(L"CollabServer", v.collabServer);

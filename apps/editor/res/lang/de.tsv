@@ -1999,7 +1999,7 @@ Triggers do not run each second, so they can miss Exactly. Use At least or At mo
 Shift+drag paints 	Umschalt+Ziehen malt 
 ; drag paints 	; Ziehen malt 
 Shift+drag: no terrain	Umschalt+Ziehen: kein Gelände
-Automatic (the language of the system)	Automatisch (Sprache des Systems)
+Automatic (system language)	Automatisch (Systemsprache)
 StarDraft 2 is not associated with Blizzard Entertainment.	StarDraft 2 steht in keiner Verbindung zu Blizzard Entertainment.
 It needs an installation of StarCraft to work.	Es benötigt eine StarCraft-Installation, um zu funktionieren.
 Cut	Ausschneiden
@@ -2026,7 +2026,7 @@ Minimize	Minimieren
 Zoom	Zoomen
 Next tab	Nächste Registerkarte
 Bring all to front	Alle in den Vordergrund
-Automatic (the color of the system)	Automatisch (Farbe des Systems)
+Automatic (system color)	Automatisch (Systemfarbe)
 General	Allgemein
 Folders	Ordner
 Did not import 	Nicht importiert 

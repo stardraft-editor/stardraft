@@ -1999,7 +1999,7 @@ Triggers do not run each second, so they can miss Exactly. Use At least or At mo
 Shift+drag paints 	Shift+перетаскивание рисует 
 ; drag paints 	; перетаскивание рисует 
 Shift+drag: no terrain	Shift+перетаскивание: нет местности
-Automatic (the language of the system)	Автоматически (язык системы)
+Automatic (system language)	Автоматически (язык системы)
 StarDraft 2 is not associated with Blizzard Entertainment.	StarDraft 2 не связан с Blizzard Entertainment.
 It needs an installation of StarCraft to work.	Для работы нужна установленная StarCraft.
 Cut	Вырезать
@@ -2026,7 +2026,7 @@ Minimize	Свернуть
 Zoom	Изменить масштаб
 Next tab	Следующая вкладка
 Bring all to front	Все окна на передний план
-Automatic (the color of the system)	Автоматически (цвет системы)
+Automatic (system color)	Автоматически (цвет системы)
 General	Общие
 Folders	Папки
 Did not import 	Не импортировано: 

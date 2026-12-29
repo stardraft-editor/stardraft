@@ -1999,7 +1999,7 @@ Triggers do not run each second, so they can miss Exactly. Use At least or At mo
 Shift+drag paints 	Shift+드래그: 
 ; drag paints 	; 드래그: 
 Shift+drag: no terrain	Shift+드래그: 지형 없음
-Automatic (the language of the system)	자동(시스템 언어)
+Automatic (system language)	자동 (시스템 언어)
 StarDraft 2 is not associated with Blizzard Entertainment.	StarDraft 2는 Blizzard Entertainment와 관련이 없습니다.
 It needs an installation of StarCraft to work.	사용하려면 스타크래프트가 설치되어 있어야 합니다.
 Cut	잘라내기
@@ -2026,7 +2026,7 @@ Minimize	최소화
 Zoom	확대/축소
 Next tab	다음 탭
 Bring all to front	모두 앞으로 가져오기
-Automatic (the color of the system)	자동(시스템 색)
+Automatic (system color)	자동 (시스템 색)
 General	일반
 Folders	폴더
 Did not import 	다음 파일을 가져오지 않았습니다: 
