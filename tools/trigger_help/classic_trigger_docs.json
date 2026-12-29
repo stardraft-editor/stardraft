@@ -3,7 +3,7 @@
     "1": {
       "does": "True when the countdown timer compares with the set time as the comparison says. The timer counts down in game seconds. Use it to end a timed part of the map.",
       "args": {
-        "cmp": "How the value compares: at least, at most or exactly. Use at least or at most for most checks; see the notes of the condition.",
+        "cmp": "How the value compares: at least, at most or exactly. Use at least or at most for most checks. See the notes of the condition.",
         "n": "The time in game seconds. Use a whole number from 0 up."
       },
       "uses": [
@@ -17,7 +17,7 @@
       "does": "True when the player owns the set number of units of the unit type, as the comparison says. Command counts unfinished buildings too.",
       "args": {
         "player": "The player that the condition counts for. Player 1 to Player 12, or Current player. The editor also offers player groups and forces.",
-        "cmp": "How the value compares: at least, at most or exactly. Use at least or at most for most checks; see the notes of the condition.",
+        "cmp": "How the value compares: at least, at most or exactly. Use at least or at most for most checks. See the notes of the condition.",
         "n": "The number of units to compare with, from 0 up.",
         "unit": "The unit type to count. Use a unit type, or one of the groups Any unit, Men, Buildings or Factories."
       },
@@ -31,7 +31,7 @@
       "does": "True when the set number of units of the unit type is in the location. A unit counts when any part of it is in the location. The location's elevation settings (low, middle, high ground and air) decide which units it holds.",
       "args": {
         "player": "The player that the condition counts for. Player 1 to Player 12, or Current player. The editor also offers player groups and forces.",
-        "cmp": "How the value compares: at least, at most or exactly. Use at least or at most for most checks; see the notes of the condition.",
+        "cmp": "How the value compares: at least, at most or exactly. Use at least or at most for most checks. See the notes of the condition.",
         "n": "The number of units to compare with, from 0 up.",
         "unit": "The unit type to count. Use a unit type, or one of the groups Any unit, Men, Buildings or Factories.",
         "location": "The location to check. Location 64 is Anywhere: it checks the whole map."
@@ -46,7 +46,7 @@
       "does": "True when the player has the set amount of minerals, gas or both now, as the comparison says.",
       "args": {
         "player": "The player that the condition counts for. Player 1 to Player 12, or Current player. The editor also offers player groups and forces.",
-        "cmp": "How the value compares: at least, at most or exactly. Use at least or at most for most checks; see the notes of the condition.",
+        "cmp": "How the value compares: at least, at most or exactly. Use at least or at most for most checks. See the notes of the condition.",
         "n": "The amount to compare with, from 0 up.",
         "resource": "Minerals, gas, or minerals and gas."
       },
@@ -61,7 +61,7 @@
       "does": "True when the player has killed the set number of units of the unit type, as the comparison says. It counts the kills of the player, not the deaths of the player's units.",
       "args": {
         "player": "The player that the condition counts for. Player 1 to Player 12, or Current player. The editor also offers player groups and forces.",
-        "cmp": "How the value compares: at least, at most or exactly. Use at least or at most for most checks; see the notes of the condition.",
+        "cmp": "How the value compares: at least, at most or exactly. Use at least or at most for most checks. See the notes of the condition.",
         "n": "The number of kills to compare with, from 0 up.",
         "unit": "The unit type to count. Use a unit type, or one of the groups Any unit, Men, Buildings or Factories."
       },
@@ -143,7 +143,7 @@
     "12": {
       "does": "True when the elapsed game time compares with the set time, as the comparison says. The time counts from the start of the game, in game seconds.",
       "args": {
-        "cmp": "How the value compares: at least, at most or exactly. Use at least or at most for most checks; see the notes of the condition.",
+        "cmp": "How the value compares: at least, at most or exactly. Use at least or at most for most checks. See the notes of the condition.",
         "n": "The time in game seconds. Use a whole number from 0 up."
       },
       "uses": [
@@ -166,7 +166,7 @@
       "does": "True when the player has the set number of opponents still in the game, as the comparison says.",
       "args": {
         "player": "The player that the condition counts for. Player 1 to Player 12, or Current player. The editor also offers player groups and forces.",
-        "cmp": "How the value compares: at least, at most or exactly. Use at least or at most for most checks; see the notes of the condition.",
+        "cmp": "How the value compares: at least, at most or exactly. Use at least or at most for most checks. See the notes of the condition.",
         "n": "The number of opponents to compare with, from 0 up."
       },
       "uses": [
@@ -179,7 +179,7 @@
       "does": "True when the player has lost the set number of units of the unit type, as the comparison says. It counts the units of the player that died.",
       "args": {
         "player": "The player that the condition counts for. Player 1 to Player 12, or Current player. The editor also offers player groups and forces.",
-        "cmp": "How the value compares: at least, at most or exactly. Use at least or at most for most checks; see the notes of the condition.",
+        "cmp": "How the value compares: at least, at most or exactly. Use at least or at most for most checks. See the notes of the condition.",
         "n": "The number of deaths to compare with, from 0 up.",
         "unit": "The unit type to count. Use a unit type, or one of the groups Any unit, Men, Buildings or Factories."
       },
@@ -208,7 +208,7 @@
         "location": "The location to check. Location 64 is Anywhere: it checks the whole map."
       },
       "uses": [
-        "Find the player with the weakest defence at a town.",
+        "Find the player with the weakest defense at a town.",
         "Help the player who holds the fewest units at a shrine."
       ],
       "example": "The current player commands the least Zerg Hydralisk at Shrine: this player holds the least at the shrine. Set 'Switch 3'."
@@ -250,7 +250,7 @@
       "does": "True when the player has the set score of the score type, as the comparison says.",
       "args": {
         "player": "The player that the condition counts for. Player 1 to Player 12, or Current player. The editor also offers player groups and forces.",
-        "cmp": "How the value compares: at least, at most or exactly. Use at least or at most for most checks; see the notes of the condition.",
+        "cmp": "How the value compares: at least, at most or exactly. Use at least or at most for most checks. See the notes of the condition.",
         "n": "The score to compare with, from 0 up.",
         "score": "The score type: total, units, buildings, units and buildings, kills, razings, kills and razings, or custom."
       },
@@ -359,7 +359,7 @@
     "8": {
       "does": "Plays a sound file for the current player only. Other players do not hear it.",
       "args": {
-        "sound": "The sound file to play. Pick the file in the editor."
+        "sound": "The sound file to play. Select the file in the editor."
       },
       "uses": [
         "Play a sound effect when a part of the map starts.",
@@ -465,70 +465,70 @@
       "example": "Player 1 brings at least 1 Terran Marine to Exit: the marine reached the exit. Run the AI script 'Attack' at 'Exit'."
     },
     "17": {
-      "does": "Shows a leader board that ranks the players by the units of the type that they control. The label is the name on the board.",
+      "does": "Shows a leaderboard that ranks the players by the units of the type that they control. The label is the name on the board.",
       "args": {
         "unit": "The unit type to count for control.",
-        "text": "The label on the leader board."
+        "text": "The label on the leaderboard."
       },
       "uses": [
         "Show which player holds the most of one unit type.",
         "Show a score race in a multiplayer map."
       ],
-      "example": "Always: the map starts. Show the leader board for the most control of Terran Marine. Label: 'Marine control'.",
-      "notes": "Leader board actions show one leader board at a time."
+      "example": "Always: the map starts. Show the leaderboard for the most control of Terran Marine. Label: 'Marine control'.",
+      "notes": "Leaderboard actions show one leaderboard at a time."
     },
     "18": {
-      "does": "Shows a leader board that ranks the players by the units of the type that they control at a location. The label is the name on the board.",
+      "does": "Shows a leaderboard that ranks the players by the units of the type that they control at a location. The label is the name on the board.",
       "args": {
         "unit": "The unit type to count for control.",
         "location": "The location where the units count.",
-        "text": "The label on the leader board."
+        "text": "The label on the leaderboard."
       },
       "uses": [
         "Show which player holds the most units at a town.",
         "Show a race for a shrine."
       ],
-      "example": "Always: the map starts. Show the leader board for the most control of Zerg Hydralisk at Shrine. Label: 'Shrine'.",
-      "notes": "Leader board actions show one leader board at a time."
+      "example": "Always: the map starts. Show the leaderboard for the most control of Zerg Hydralisk at Shrine. Label: 'Shrine'.",
+      "notes": "Leaderboard actions show one leaderboard at a time."
     },
     "19": {
-      "does": "Shows a leader board that ranks the players by the minerals, gas or both that they have now. The label is the name on the board.",
+      "does": "Shows a leaderboard that ranks the players by the minerals, gas or both that they have now. The label is the name on the board.",
       "args": {
         "resource": "Minerals, gas, or minerals and gas.",
-        "text": "The label on the leader board."
+        "text": "The label on the leaderboard."
       },
       "uses": [
         "Show which player gathered the most minerals.",
         "Show a gas race."
       ],
-      "example": "Always: the map starts. Show the leader board for the most minerals. Label: 'Minerals'.",
-      "notes": "Leader board actions show one leader board at a time."
+      "example": "Always: the map starts. Show the leaderboard for the most minerals. Label: 'Minerals'.",
+      "notes": "Leaderboard actions show one leaderboard at a time."
     },
     "20": {
-      "does": "Shows a leader board that ranks the players by the kills of the unit type. The label is the name on the board.",
+      "does": "Shows a leaderboard that ranks the players by the kills of the unit type. The label is the name on the board.",
       "args": {
         "unit": "The unit type to count for kills.",
-        "text": "The label on the leader board."
+        "text": "The label on the leaderboard."
       },
       "uses": [
         "Show which player killed the most units of one type.",
         "Show a kill race in a multiplayer map."
       ],
-      "example": "Always: the map starts. Show the leader board for the most kills of Protoss Zealot. Label: 'Zealot kills'.",
-      "notes": "Leader board actions show one leader board at a time."
+      "example": "Always: the map starts. Show the leaderboard for the most kills of Protoss Zealot. Label: 'Zealot kills'.",
+      "notes": "Leaderboard actions show one leaderboard at a time."
     },
     "21": {
-      "does": "Shows a leader board that ranks the players by one score type. The label is the name on the board.",
+      "does": "Shows a leaderboard that ranks the players by one score type. The label is the name on the board.",
       "args": {
         "score": "The score type: total, units, buildings, units and buildings, kills, razings, kills and razings, or custom.",
-        "text": "The label on the leader board."
+        "text": "The label on the leaderboard."
       },
       "uses": [
         "Show which player has the most points.",
         "Show a points race in a multiplayer map."
       ],
-      "example": "Always: the map starts. Show the leader board for the most points (total). Label: 'Points'.",
-      "notes": "Leader board actions show one leader board at a time."
+      "example": "Always: the map starts. Show the leaderboard for the most points (total). Label: 'Points'.",
+      "notes": "Leaderboard actions show one leaderboard at a time."
     },
     "22": {
       "does": "Kills all units of the unit type that the player owns.",
@@ -639,7 +639,7 @@
       "args": {},
       "uses": [
         "Keep quiet during a cutscene.",
-        "Remove unit chatter before a long message."
+        "Mute the units before a long message."
       ],
       "example": "Always: the cutscene starts. Mute the unit speech for the current player."
     },
@@ -653,86 +653,86 @@
       "example": "Always: the cutscene ends. Unmute the unit speech for the current player."
     },
     "32": {
-      "does": "Turns on, turns off or toggles whether the leader board calculations count the computer players.",
+      "does": "Turns on, turns off or toggles if the leaderboard calculations count the computer players.",
       "args": {
         "state": "Turn on, turn off or toggle."
       },
       "uses": [
         "Count only human players in a race.",
-        "Include the computers in a leader board race."
+        "Include the computers in a leaderboard race."
       ],
-      "example": "Always: the map starts. Turn off the computer players in the leader board."
+      "example": "Always: the map starts. Turn off the computer players in the leaderboard."
     },
     "33": {
-      "does": "Shows a leader board that ranks the player who is nearest to the goal of units that the player controls. The label is the name on the board.",
+      "does": "Shows a leaderboard that ranks the player who is nearest to the goal of units that the player controls. The label is the name on the board.",
       "args": {
         "n": "The goal: the number of units that the player controls.",
         "unit": "The unit type to count for control.",
-        "text": "The label on the leader board."
+        "text": "The label on the leaderboard."
       },
       "uses": [
         "Show which player is nearest to holding 10 workers.",
         "Show a goal race in a multiplayer map."
       ],
-      "example": "Always: the map starts. Show the leader board for the player nearest to control of 10 Terran SCV. Label: 'Workers'.",
-      "notes": "Leader board actions show one leader board at a time."
+      "example": "Always: the map starts. Show the leaderboard for the player nearest to control of 10 Terran SCV. Label: 'Workers'.",
+      "notes": "Leaderboard actions show one leaderboard at a time."
     },
     "34": {
-      "does": "Shows a leader board that ranks the player who is nearest to the goal of units controlled at a location. The label is the name on the board.",
+      "does": "Shows a leaderboard that ranks the player who is nearest to the goal of units controlled at a location. The label is the name on the board.",
       "args": {
         "n": "The goal: the number of units that the player controls.",
         "unit": "The unit type to count for control.",
         "location": "The location where the units count.",
-        "text": "The label on the leader board."
+        "text": "The label on the leaderboard."
       },
       "uses": [
         "Show which player is nearest to holding 5 units at a town.",
         "Show a goal race for a shrine."
       ],
-      "example": "Always: the map starts. Show the leader board for the player nearest to control of 5 Zerg Hydralisk at Shrine. Label: 'Shrine'.",
-      "notes": "Leader board actions show one leader board at a time."
+      "example": "Always: the map starts. Show the leaderboard for the player nearest to control of 5 Zerg Hydralisk at Shrine. Label: 'Shrine'.",
+      "notes": "Leaderboard actions show one leaderboard at a time."
     },
     "35": {
-      "does": "Shows a leader board that ranks the players by how near they are to a goal amount of minerals, gas or both that they have now. The label is the name on the board.",
+      "does": "Shows a leaderboard that ranks the players by how near they are to a goal amount of minerals, gas or both that they have now. The label is the name on the board.",
       "args": {
         "n": "The goal: the amount of the resource.",
         "resource": "Minerals, gas, or minerals and gas.",
-        "text": "The label on the leader board."
+        "text": "The label on the leaderboard."
       },
       "uses": [
         "Show which player is nearest to a set amount of minerals.",
         "Show a gas goal in a multiplayer map."
       ],
-      "example": "Always: the map starts. Show the leader board for the player nearest to 1000 minerals. Label: 'Minerals goal'.",
-      "notes": "Leader board actions show one leader board at a time."
+      "example": "Always: the map starts. Show the leaderboard for the player nearest to 1000 minerals. Label: 'Minerals goal'.",
+      "notes": "Leaderboard actions show one leaderboard at a time."
     },
     "36": {
-      "does": "Shows a leader board that ranks the player who is nearest to the goal of kills of the unit type. The label is the name on the board.",
+      "does": "Shows a leaderboard that ranks the player who is nearest to the goal of kills of the unit type. The label is the name on the board.",
       "args": {
         "n": "The goal: the number of kills.",
         "unit": "The unit type to count for kills.",
-        "text": "The label on the leader board."
+        "text": "The label on the leaderboard."
       },
       "uses": [
         "Show which player is nearest to a set number of kills.",
         "Show a kill goal in a multiplayer map."
       ],
-      "example": "Always: the map starts. Show the leader board for the player nearest to 20 kills of Protoss Zealot. Label: 'Zealot kills'.",
-      "notes": "Leader board actions show one leader board at a time."
+      "example": "Always: the map starts. Show the leaderboard for the player nearest to 20 kills of Protoss Zealot. Label: 'Zealot kills'.",
+      "notes": "Leaderboard actions show one leaderboard at a time."
     },
     "37": {
-      "does": "Shows a leader board that ranks the player who is nearest to the goal of one score type. The label is the name on the board.",
+      "does": "Shows a leaderboard that ranks the player who is nearest to the goal of one score type. The label is the name on the board.",
       "args": {
         "n": "The goal: the number of points.",
         "score": "The score type: total, units, buildings, units and buildings, kills, razings, kills and razings, or custom.",
-        "text": "The label on the leader board."
+        "text": "The label on the leaderboard."
       },
       "uses": [
         "Show which player is nearest to a set score.",
         "Show a points goal in a multiplayer map."
       ],
-      "example": "Always: the map starts. Show the leader board for the player nearest to 500 points (total). Label: 'Points goal'.",
-      "notes": "Leader board actions show one leader board at a time."
+      "example": "Always: the map starts. Show the leaderboard for the player nearest to 500 points (total). Label: 'Points goal'.",
+      "notes": "Leaderboard actions show one leaderboard at a time."
     },
     "38": {
       "does": "Centers a location on a unit of the type and the player that stands inside the location.",
@@ -765,7 +765,7 @@
       "notes": "Use Order to send the units with a move, patrol or attack order."
     },
     "40": {
-      "does": "Shows the greed leader board. It ranks the players by how near they are to a goal amount of minerals and gas that they have now.",
+      "does": "Shows the greed leaderboard. It ranks the players by how near they are to a goal amount of minerals and gas that they have now.",
       "args": {
         "n": "The goal: the amount of minerals and gas together."
       },
@@ -773,7 +773,7 @@
         "Show a race to gather a set amount of resources.",
         "Show a resource race in a multiplayer map."
       ],
-      "example": "Always: the map starts. Show the greed leader board: the player nearest to 5000 minerals and gas."
+      "example": "Always: the map starts. Show the greed leaderboard: the player nearest to 5000 minerals and gas."
     },
     "41": {
       "does": "Sets the next scenario of a campaign. It loads after this game is won.",
@@ -949,7 +949,7 @@
     "53": {
       "does": "Adds at most a number of interceptors or scarabs to the hangar of a number of units of the unit type inside the location.",
       "args": {
-        "n": "The most number of interceptors or scarabs to add.",
+        "n": "The largest number of interceptors or scarabs to add.",
         "count": "The number of units to change, or All for every such unit inside the location.",
         "unit": "The unit type to change: a unit with a hangar, such as a carrier or a reaver.",
         "player": "The player who owns the units.",

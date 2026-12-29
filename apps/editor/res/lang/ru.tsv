@@ -1561,7 +1561,7 @@ There is no variable with the name 	Нет переменной с именем
  is a constant. You cannot change it	 — это константа. Её нельзя изменить
  acts for the current player. Put it in For each player	 действует для текущего игрока. Поместите это в «Для каждого игрока»
 : the other triggers of the player stop until it is complete	: другие триггеры игрока останавливаются, пока действие не завершится
-. Show text and Talking portrait do not stop them	. «Показать текст» и «Говорящий портрет» их не останавливают
+. Display text and Talking portrait do not stop them	. «Показать текст» и «Говорящий портрет» их не останавливают
 Reads or writes game memory at an address. Remastered permits only some addresses	Читает или записывает память игры по адресу. Remastered допускает только некоторые адреса
  is not the same on each computer. Use it in Run local block, or only for what a player sees or hears: if it changes the game, the game desyncs	 различается на каждом компьютере. Используйте это в «Выполнить локальный блок» или только для того, что видит или слышит игрок: если это меняет игру, игра рассинхронизируется
 Use Player 1 to Player 8, or the current player	Используйте игроков с 1 по 8 или текущего игрока
@@ -3639,15 +3639,15 @@ the Terrain choices	выбор местности
 • Drag an edge or corner: size\r\n• Drag inside: move\r\n• Arrow keys: move 2 tiles	• Перетащите край или угол: размер\r\n• Перетащите внутри: переместить\r\n• Клавиши со стрелками: сдвиг на 2 тайла
 • No change	• Без изменений
 A minus B with A smaller than B gives a number above 4 billion. This value does not.	A минус B при A меньше B даёт число больше 4 миллиардов. Это значение так не делает.
-A number kept in a range	Число в заданных пределах
-A remainder	Остаток
+Number in a range	Число в заданных пределах
+Remainder	Остаток
 Do not divide by 0.	Не делите на 0.
 Each computer has its own value. Use it only for what that player sees, for example in Run local block. For a value that is the same on each computer, use "{player}'s mouse x on the map".	У каждого компьютера своё значение. Используйте его только для того, что видит этот игрок, например в «Выполнить локальный блок». Для значения, одинакового на всех компьютерах, используйте «мышь {player} по x на карте».
 Each computer has its own value. Use it only for what that player sees, for example in Run local block. For a value that is the same on each computer, use "{player}'s mouse y on the map".	У каждого компьютера своё значение. Используйте его только для того, что видит этот игрок, например в «Выполнить локальный блок». Для значения, одинакового на всех компьютерах, используйте «мышь {player} по y на карте».
 Each computer has its own value. Use it only for what that player sees, for example in Run local block. To send it to every computer, use "Share a local value".	У каждого компьютера своё значение. Используйте его только для того, что видит этот игрок, например в «Выполнить локальный блок». Чтобы отправить его на все компьютеры, используйте «Поделиться локальным значением».
 Game time in seconds	Игровое время в секундах
 Goes through the units of a unit group: "the unit" is each one. A unit that died runs "When it dies" once and leaves the group.	Перебирает юниты группы юнитов: «юнит» — каждый из них. Юнит, который погиб, один раз выполняет «Когда он погибает» и покидает группу.
-How long the game has run, in game seconds: the time that the Elapsed time condition reads. At Fastest speed, a game second is shorter than a real second.	Сколько времени идёт игра, в игровых секундах: время, которое считывает условие «Прошедшее время». На скорости Fastest игровая секунда короче реальной.
+How long the game has run, in game seconds, as the Game time condition reads it. At Fastest speed, a game second is shorter than a real second.	Сколько времени идёт игра, в игровых секундах: время, которое считывает условие «Прошедшее время». На скорости Fastest игровая секунда короче реальной.
 How many of Player 1 to Player 8 are in the game: people and computers that have not left.	Сколько игроков с Игрока 1 по Игрока 8 в игре: люди и компьютеры, которые не вышли.
 If the difference between score and target is at most 5: the score is near the target.	Если разница между счётом и целью не больше 5: счёт близок к цели.
 If the number of players in the game is at most 1: the last player wins.	Если число игроков в игре не больше 1: побеждает последний игрок.
@@ -3660,20 +3660,20 @@ It moves the location from where it is now. To put the location at a distance fr
 Moves a location by a distance in a direction, in pixels. One tile is 32 pixels. The direction is 0 to 255, as the game counts directions: 0 is up, 64 is right, 128 is down and 192 is left. The location keeps its size.	Сдвигает локацию на расстояние в заданном направлении, в пикселях. Один тайл — это 32 пикселя. Направление от 0 до 255, как игра считает направления: 0 — вверх, 64 — вправо, 128 — вниз, 192 — влево. Размер локации сохраняется.
 Player 1's name is "Mapmaker": give the map maker access to test commands.	Имя Игрока 1 — "Mapmaker": дать автору карты доступ к тестовым командам.
 Runs its actions for each unit made since this loop last ran: trained, built, morphed, or made by a trigger. Inside the loop, the unit is "the unit".	Выполняет свои действия для каждого юнита, созданного с прошлого запуска этого цикла: обученного, построенного, преобразованного или созданного триггером. Внутри цикла юнит — это «юнит».
-Runs its actions for each unit on the map that matches. Inside the loop, the unit is "the unit". For one player, it goes through only that player's units (faster).	Выполняет свои действия для каждого подходящего юнита на карте. Внутри цикла юнит — это «юнит». Для одного игрока перебирает только юниты этого игрока (быстрее).
+Runs its actions for each unit on the map that matches. Inside the loop, the unit is "the unit". It is faster for one player, because it goes through only that player's units.	Выполняет свои действия для каждого подходящего юнита на карте. Внутри цикла юнит — это «юнит». Для одного игрока перебирает только юниты этого игрока (быстрее).
 Runs its blocks once for each item of the list, or 8 times for a player array. The counter is the number of the item, for example 0, 1, 2 and so on. Use the counter as the index, for example "change item counter of the list".	Выполняет свои блоки по одному разу для каждого элемента списка или 8 раз для массива игроков. Счётчик — это номер элемента, например 0, 1, 2 и так далее. Используйте счётчик как индекс, например «изменить элемент счётчика списка».
 Set gold to the number in the chat line after "-give ": the value of a chat command.	Установить gold равным числу в строке чата после "-give ": значение команды чата.
 Set hp to hp + 20, but at least 0 and at most 100: heal the hero, but not above 100.	Установить hp равным hp + 20, но не меньше 0 и не больше 100: вылечить героя, но не выше 100.
 Set start to game seconds since the game started: keep the time when the wave starts. Subtract it later to get the wave's time.	Установить start равным игровым секундам с начала игры: сохранить время начала волны. Позже вычтите его, чтобы получить время волны.
 Shift a location in a direction	Сдвинуть локацию в направлении
-The difference of two	Разница двух
+Difference	Разница
 The game keeps hit points, shields and energy in 1/256ths. Thus "exactly 40" can miss a unit at 40.5. Use at least or at most.	Игра хранит здоровье, щиты и энергию в 1/256. Поэтому «ровно 40» может не сработать для юнита с 40,5. Используйте «не меньше» или «не больше».
 The larger number minus the smaller number. It is never below 0.	Большее число минус меньшее. Никогда не меньше 0.
-The number of players	Число игроков
+Player count	Число игроков
 The number, or the minimum when it is smaller, or the maximum when it is larger.	Число, или минимум, если оно меньше, или максимум, если оно больше.
 What is left when the first number is divided by the second: 7 divided by 3 gives the remainder 1.	Что остаётся, когда первое число делится на второе: 7 разделить на 3 даёт остаток 1.
 a player types "-help" in the chat: show the help text.	игрок вводит "-help" в чат: показать текст справки.
-a player types a chat line that starts with "-give ". With Add resources and The number in the chat line after "-give ", a chat command gives minerals.	игрок вводит строку чата, которая начинается с "-give ". С «Добавить ресурсы» и «Число в строке чата после "-give "» команда чата выдаёт минералы.
+a player types a chat line that starts with "-give ". With Change resources and Chat line number after "-give ", a chat command gives minerals.	игрок вводит строку чата, которая начинается с "-give ". С «Добавить ресурсы» и «Число в строке чата после "-give "» команда чата выдаёт минералы.
 a player types a chat line that ends with "please": give the help only to a player who asks nicely.	игрок вводит строку чата, которая заканчивается на "please": помочь только игроку, который вежливо просит.
 a player types a chat line: the player is there, so start the count of the idle time again.	игрок вводит строку чата: игрок на месте, поэтому начать отсчёт времени бездействия заново.
 a player types a chat line with "gg" in it: show "Good game!".	игрок вводит строку чата с "gg": показать "Good game!".
@@ -3733,15 +3733,15 @@ Reset to one stop that does not change the colors	Сбросить до одно
 Order one unit to build	Приказать юниту построить
 order {unit} to build {building} at {where}	приказать {unit} построить {building} в {where}
 morph {unit} into {type}	трансформировать {unit} в {type}
-Make a unit train a unit type	Заставить юнит обучить тип юнита
+Train a unit type	Обучить тип юнита
 make {unit} train {type}	заставить {unit} обучить {type}
 Put a unit in a control group	Поместить юнит в группу
 put {unit} in {player}'s control group {group}, place {slot}	поместить {unit} в группу {group} игрока {player}, место {slot}
 Turn a location around another	Повернуть локацию вокруг другой
 turn {where} around {center} by {a}	повернуть {where} вокруг {center} на {a}
-Fire a weapon from a place to a place	Выстрелить оружием из места в место
+Fire a weapon between locations	Выстрелить из оружия между локациями
 fire a {attacker} of {player} from {src} at a {target} at {dst}	выстрелить {attacker} игрока {player} из {src} по {target} в {dst}
-Units a player has at a location	Юниты игрока в локации
+Unit count at a location	Число юнитов в локации
 how many {unit} {player} has at {where}	сколько {unit} у {player} в {where}
 Distance between two locations	Расстояние между двумя локациями
 the distance from {a} to {b}	расстояние от {a} до {b}
@@ -3749,10 +3749,10 @@ Distance between two points	Расстояние между двумя точк�
 the distance from x {x1}, y {y1} to x {x2}, y {y2}	расстояние от x {x1}, y {y1} до x {x2}, y {y2}
 Direction between two locations	Направление между двумя локациями
 the direction from {a} to {b}	направление от {a} к {b}
-A unit casts an order on a point	Юнит применяет приказ к точке
-{unit} casts {order} on a point less than {range} pixels away; put {unitloc} on it and {pointloc} on the point	{unit} применяет {order} к точке ближе {range} пикселей; поместить {unitloc} на юнит и {pointloc} на точку
-A unit casts an order on a unit	Юнит применяет приказ к юниту
-{unit} casts {order} on a unit less than {range} pixels away; put {unitloc} on it and {pointloc} on the target	{unit} применяет {order} к юниту ближе {range} пикселей; поместить {unitloc} на юнит и {pointloc} на цель
+Order cast on a point	Приказ, применённый к точке
+{unit} casts {order} on a point less than {range} pixels away, put {unitloc} on it and {pointloc} on the point	{unit} применяет {order} к точке ближе {range} пикселей, поместить {unitloc} на юнит и {pointloc} на точку
+Order cast on a unit	Приказ, применённый к юниту
+{unit} casts {order} on a unit less than {range} pixels away, put {unitloc} on it and {pointloc} on the target	{unit} применяет {order} к юниту ближе {range} пикселей, поместить {unitloc} на юнит и {pointloc} на цель
 Key:	Клавиша:
 Player 1 to Player 8	Игрок 1 – Игрок 8
 Brush: paint with the brush size and shape. Drag to paint more.	Кисть: рисует с размером и формой кисти. Перетащите, чтобы рисовать дальше.
@@ -5457,28 +5457,22 @@ Text and screen	Текст и экран
 Units at a location	Юниты в локации
 Units owned	Принадлежащие юниты
 Unit count	Число юнитов
-Owns the most	Больше всех владеет
-Owns the most at a location	Больше всех владеет в локации
-Owns the fewest	Меньше всех владеет
-Owns the fewest at a location	Меньше всех владеет в локации
-A unit is (state)	Юнит в состоянии (состояние)
-A unit's type is	Тип юнита —
-A unit's order is on a unit	Приказ юнита направлен на юнит
-A unit was killed by a player	Юнит убит игроком
-A unit's owner is	Владелец юнита —
-Has the most kills	Больше всех убийств
-Has the fewest kills	Меньше всех убийств
+Most units owned	Больше всех юнитов
+Most units at a location	Больше всех юнитов в локации
+Fewest units owned	Меньше всех юнитов
+Fewest units at a location	Меньше всех юнитов в локации
+Unit order target	Цель приказа юнита
+Unit killed by a player	Юнит, убитый игроком
+Unit owner	Владелец юнита
+Fewest kills	Меньше всех убийств
 Deaths	Смерти
-Has the most resources	Больше всех ресурсов
-Has the fewest resources	Меньше всех ресурсов
-Has the highest score	Самый высокий счёт
-Has the lowest score	Самый низкий счёт
+Fewest resources	Меньше всех ресурсов
 Game time	Игровое время
 Countdown timer	Таймер обратного отсчёта
 Compare numbers	Сравнить числа
-Flag is on	Флаг включён
+Flag on	Флаг включён
 Opponents left	Осталось противников
-Player is in the game	Игрок в игре
+Player in the game	Игрок в игре
 Any of these	Любое из этих
 Not	Не
 Memory value	Значение в памяти
@@ -5520,7 +5514,7 @@ Change resources	Изменить ресурсы
 Change score	Изменить счёт
 Change deaths	Изменить смерти
 Set alliance	Задать союз
-A player can make a unit type	Игрок может создать тип юнита
+Allow a unit type	Разрешить тип юнита
 Share vision	Общий обзор
 Screen brightness	Яркость экрана
 Damage against a unit size	Урон по размеру юнита
@@ -5533,7 +5527,7 @@ Show text	Показать текст
 Show text with values	Показать текст со значениями
 Set mission objectives	Задать цели миссии
 Play a sound	Воспроизвести звук
-Transmission (holds up triggers)	Передача (задерживает триггеры)
+Transmission (pauses triggers)	Передача (приостанавливает триггеры)
 Mute unit speech	Выключить речь юнитов
 Unmute unit speech	Включить речь юнитов
 Center the camera	Центрировать камеру
@@ -5559,14 +5553,14 @@ Leaderboard: computer players	Таблица лидеров: компьютер�
 Pause the timer	Приостановить таймер
 Resume the timer	Продолжить таймер
 After a delay	Через задержку
-Every so often	Через равные промежутки
+At intervals	Через интервалы
 Sequence (cutscene)	Последовательность (сцена)
 Pause (in a sequence)	Пауза (в последовательности)
-Wait (holds up triggers)	Ожидание (задерживает триггеры)
+Wait (pauses triggers)	Ждать (приостанавливает триггеры)
 Change a variable	Изменить переменную
 Turn a flag on or off	Включить или выключить флаг
 Random number	Случайное число
-Set a unit variable to a unit's order target	Задать переменной юнита цель приказа юнита
+Get a unit's order target	Получить цель приказа юнита
 Set a unit variable	Задать переменную юнита
 Move a location to a unit	Переместить локацию к юниту
 Run an AI script	Запустить AI-скрипт
@@ -5599,41 +5593,38 @@ Change an image's settings	Изменить настройки изображе�
 Check an image's settings	Проверить настройки изображения
 Change an order's settings	Изменить настройки приказа
 Check an order's settings	Проверить настройки приказа
-Change an item of a list	Изменить элемент списка
-Check an item of a list	Проверить элемент списка
-A unit's property	Свойство юнита
-A unit type's stat	Характеристика типа юнита
-A weapon's stat	Характеристика оружия
-The number in the chat line	Число в строке чата
-The tile at a location	Тайл в локации
-The tile at a point	Тайл в точке
-A player's resources	Ресурсы игрока
+Change a list item	Изменить элемент списка
+Check a list item	Проверить элемент списка
+Unit property	Свойство юнита
+Unit type stat	Характеристика типа юнита
+Weapon stat	Характеристика оружия
+Chat line number	Число в строке чата
+Tile at a location	Тайл в локации
+Tile at a point	Тайл в точке
+Player resources	Ресурсы игрока
 Deaths of a unit type	Смерти типа юнита
-The current player	Текущий игрок
-An item of a list	Элемент списка
-A random number	Случайное значение
+List item	Элемент списка
 Game time in frames	Игровое время в кадрах
 Set kills	Задать убийства
-Leaderboard: owning units, with a goal	Таблица лидеров: владение юнитами до цели
-Leaderboard: units in a place, with a goal	Таблица лидеров: юниты в месте до цели
-Leaderboard: resources, with a goal	Таблица лидеров: ресурсы до цели
+Leaderboard: units owned toward a goal	Таблица лидеров: владение юнитами до цели
+Leaderboard: units at a location toward a goal	Таблица лидеров: юниты в месте до цели
+Leaderboard: resources toward a goal	Таблица лидеров: ресурсы до цели
 Show text on a line	Показать текст в строке
 Set the next map	Задать следующую карту
 Change a unit type's wireframe	Изменить каркас типа юнита
 Set a player's name	Задать имя игрока
-Color a unit as a player's	Окрасить юнит в цвет игрока
+Change a unit's color	Изменить цвет юнита
 Move a location to a point	Переместить локацию в точку
 Move a location to the mouse	Переместить локацию к мыши
 Shift a location	Сдвинуть локацию
 Set a player's upgrade level	Задать уровень улучшения игрока
-Set a technology researched	Задать технологию как изученную
+Set a technology	Задать технологию
 Change a player's property	Изменить свойство игрока
-A player's upgrade level	Уровень улучшения игрока
-A technology is researched	Технология изучена
+Player upgrade level	Уровень улучшения игрока
+Technology researched	Технология изучена
 Check a player's property	Проверить свойство игрока
-A player is allied with a player	Игрок в союзе с игроком
-A player shares vision with a player	Игрок делится обзором с игроком
-A unit is selected	Юнит выбран
+Allied players	Союзные игроки
+Unit selected	Юнит выбран
 Key pressed	Клавиша нажата
 Key released	Клавиша отпущена
 Key held	Клавиша удерживается
@@ -5642,14 +5633,14 @@ Mouse button released	Кнопка мыши отпущена
 Mouse button held	Кнопка мыши удерживается
 Mouse in location	Мышь в локации
 Mouse near a unit	Мышь рядом с юнитом
-A unit is in a location	Юнит в локации
-A player's property	Свойство игрока
-Units a player has	Юниты игрока
-Finished units a player has	Готовые юниты игрока
-A player's count	Количество игрока
+Unit in a location	Юнит в локации
+Player property	Свойство игрока
+All units owned	Все юниты игрока
+Finished units owned	Готовые юниты игрока
+Player statistic	Статистика игрока
 Start location X	Координата X стартовой позиции
 Start location Y	Координата Y стартовой позиции
-Units a player has selected	Юниты, выбранные игроком
+Selected unit count	Число выбранных юнитов
 Kills of a unit type	Убийства типа юнита
 Mouse X	Мышь X
 Mouse Y	Мышь Y
@@ -5659,55 +5650,53 @@ Screen X on this computer	Экран X на этом компьютере
 Screen Y on this computer	Экран Y на этом компьютере
 Mouse X on this computer	Мышь X на этом компьютере
 Mouse Y on this computer	Мышь Y на этом компьютере
-A location's center x	Центр локации по X
-A location's center y	Центр локации по Y
-The tile under a unit	Тайл под юнитом
+Location center X	Центр локации по X
+Location center Y	Центр локации по Y
+Tile under a unit	Тайл под юнитом
 Distance between two units	Расстояние между двумя юнитами
 Kill all of a unit type	Убить все юниты типа
 Remove all of a unit type	Удалить все юниты типа
 Show values on a line	Показать значения в строке
 Show a message in the middle	Показать сообщение посередине
-Show text with values in the middle of the screen	Показать текст со значениями в центре экрана
+Show values in the middle	Показать значения в центре
 Clear a unit's build queue	Очистить очередь производства юнита
 Run a trigger	Запустить триггер
 Stop this trigger	Остановить этот триггер
 Leave the loop	Выйти из цикла
 Set deaths (bits)	Задать смерти (биты)
 Set memory (bits)	Задать память (биты)
-A random chance	Случайный шанс
-Two units are near	Два юнита рядом
+Random chance	Случайный шанс
+Units near each other	Юниты рядом друг с другом
 Deaths (bits)	Смерти (биты)
 Memory (bits)	Память (биты)
-The larger of two	Большее из двух
-The smaller of two	Меньшее из двух
-A square root	Квадратный корень
+Larger number	Большее число
+Smaller number	Меньшее число
+Square root	Квадратный корень
 Direction between two units	Направление между двумя юнитами
-A number in memory	Число в памяти
 Bits: AND	Биты: И
 Bits: OR	Биты: ИЛИ
 Bits: XOR	Биты: исключающее ИЛИ
 Bits: shift left	Биты: сдвиг влево
 Bits: shift right	Биты: сдвиг вправо
-A unit is dead	Юнит мёртв
-A unit is alive	Юнит жив
+Unit dead	Юнит мёртв
+Unit alive	Юнит жив
 Create a unit and set a unit variable	Создать юнит и задать переменную юнита
 Replace a button	Заменить кнопку
-Give a unit type another button set	Дать типу юнита другой набор кнопок
+Change a unit type's button set	Изменить набор кнопок типа юнита
 Refresh the buttons	Обновить кнопки
-The game is multiplayer	Игра многопользовательская
-The game's language	Язык игры
-A player's name	Имя игрока
-Which player is the current player	Какой игрок текущий
+Multiplayer game	Многопользовательская игра
+Game language	Язык игры
+Player name	Имя игрока
 Chat line starts with	Строка чата начинается с
 Chat line ends with	Строка чата заканчивается на
 Chat line contains	Строка чата содержит
 Chat command	Команда чата
 Any chat line	Любая строка чата
-A unit trains a unit type	Юнит обучает тип юнита
-A unit's build queue is empty	Очередь производства юнита пуста
+Unit type in the queue	Тип юнита в очереди
+Empty build queue	Пустая очередь производства
 This computer's player	Игрок этого компьютера
-A point at a direction: x	Точка по направлению: x
-A point at a direction: y	Точка по направлению: y
+X offset in a direction	Смещение X в направлении
+Y offset in a direction	Смещение Y в направлении
 Units in a group	Юниты в группе
 Rename a unit type	Переименовать тип юнита
 Change a game text	Изменить текст игры
@@ -5810,9 +5799,8 @@ Renamed the block and 	Блок переименован, обновлено с�
 My blocks	Мои блоки
 Your variables, and blocks of your own: actions, conditions and values that triggers use	Ваши переменные и собственные блоки: действия, условия и значения для триггеров
 Randomize the random numbers	Перемешать случайные числа
-Name a unit type with a text variable	Назвать тип юнита текстовой переменной
-A player's kind is	Тип игрока
-A player's kind	Вид игрока
+Rename a unit type with a variable	Переименовать тип юнита по переменной
+Player kind	Тип игрока
 Change a player's kind	Изменить тип игрока
 None of these	Ни одно из этих
 Return a value	Вернуть значение
@@ -5902,7 +5890,7 @@ minutes and seconds	минуты и секунды
 : seconds passed	: прошло секунд
 Start, stop or pause a timer	Запустить, остановить или приостановить таймер
 Change a timer's time left	Изменить оставшееся время таймера
-A timer's value	Значение таймера
+Timer value	Значение таймера
 Select a timer	Выберите таймер
 The length must be a number above 0 or a constant	Длительность должна быть числом больше 0 или константой
 The length is at least one frame (0.042 seconds)	Длительность не меньше одного кадра (0,042 секунды)
@@ -5939,12 +5927,12 @@ No value in this block uses the parameter	Ни одно значение в эт
 The sentence sets the order	Порядок задаёт фраза
 How a use of the block reads in a trigger. Click to write it, with each parameter where you want it.	Как использование блока читается в триггере. Нажмите, чтобы написать фразу и поставить каждый параметр, где нужно.
 Sentence   {name}: the place of a parameter; empty: the usual sentence	Фраза   {name}: место параметра; пусто: обычная фраза
-An upgrade's stat	Характеристика улучшения
-A technology's stat	Характеристика технологии
-A flingy's movement value	Значение движения (flingy)
-A sprite's setting	Настройка спрайта
-An image's setting	Настройка изображения
-An order's setting	Настройка приказа
+Upgrade stat	Характеристика улучшения
+Technology stat	Характеристика технологии
+Flingy movement value	Значение движения (flingy)
+Sprite setting	Настройка спрайта
+Image setting	Настройка изображения
+Order setting	Настройка приказа
 upgrade	улучшение
 technology	технология
 weapon	оружие
@@ -7836,66 +7824,66 @@ This condition does not count Scanner Sweep and Map Revealer. A unit that dies i
 Counts all the units of one type that a player owns, anywhere on the map.	Считает всех юнитов одного типа, которыми владеет игрок, на всей карте.
 Reads the game's own table of unit counts, for one player and one unit type. It is fast, and it can count only the finished units.	Читает собственную таблицу игры с числом юнитов для одного игрока и одного типа. Это быстро, и можно считать только завершённых юнитов.
 It counts one unit type of one player. For Men, Buildings or a group of players, use Units owned.	Считает один тип юнитов одного игрока. Для войск, зданий или группы игроков используйте «Юниты во владении».
-This condition is true for the player who owns the most units of the type. It compares only the players that the trigger runs for. The player is the current player by default (inside For each player, each player in turn); you can select another.	Условие верно для игрока, который владеет наибольшим числом юнитов этого типа. Сравниваются только игроки, для которых работает триггер. По умолчанию это текущий игрок (внутри «Для каждого игрока» — каждый игрок по очереди); можно выбрать другого.
-This condition is the same as Owns the most, but it counts only the units inside the location. The player is the current player by default (inside For each player, each player in turn); you can select another.	То же, что «Больше всех владеет», но считаются только юниты в локации. По умолчанию это текущий игрок (внутри «Для каждого игрока» — каждый игрок по очереди); можно выбрать другого.
-This condition is true for the player who owns the fewest units of the type. The player is the current player by default (inside For each player, each player in turn); you can select another.	Условие верно для игрока, который владеет наименьшим числом юнитов этого типа. По умолчанию это текущий игрок (внутри «Для каждого игрока» — каждый игрок по очереди); можно выбрать другого.
-This condition is the same as Owns the fewest, but it counts only the units inside the location. The player is the current player by default (inside For each player, each player in turn); you can select another.	То же, что «Меньше всех владеет», но считаются только юниты в локации. По умолчанию это текущий игрок (внутри «Для каждого игрока» — каждый игрок по очереди); можно выбрать другого.
-Checks the state of one unit. The unit comes from For each unit, from a unit selected on the map, or from a unit variable. The states are burrowed, cloaked, in a transport, flying, a hallucination, finished, and dying.	Проверяет состояние одного юнита. Юнит берётся из «Для каждого юнита», с карты или из переменной юнита. Состояния: закопан, невидим, в транспорте, летит, галлюцинация, завершён, умирает.
+True for the player who owns the most units of the type. It compares only the players that the trigger runs for. The default is the current player.	Условие верно для игрока, который владеет наибольшим числом юнитов этого типа. Сравниваются только игроки, для которых работает триггер. По умолчанию — текущий игрок.
+True for the player who owns the most units of the type inside the location. The default is the current player.	Верно для игрока, у которого больше всего юнитов этого типа внутри локации. По умолчанию — текущий игрок.
+True for the player who owns the fewest units of the type. The default is the current player.	Условие верно для игрока, который владеет наименьшим числом юнитов этого типа. По умолчанию — текущий игрок.
+True for the player who owns the fewest units of the type inside the location. The default is the current player.	Верно для игрока, у которого меньше всего юнитов этого типа внутри локации. По умолчанию — текущий игрок.
+Checks the state of one unit. The unit comes from For each unit, a unit selected on the map, or a unit variable. The states are burrowed, cloaked, in a transport, flying, a hallucination, finished, and dying.	Проверяет состояние одного юнита. Юнит берётся из «Для каждого юнита», с карты или из переменной юнита. Состояния: закопан, невидим, в транспорте, летит, галлюцинация, завершён, умирает.
 Checks one unit's type.	Проверяет тип одного юнита.
 Checks if one unit has an order, and if the order is on another unit. Examples are attack, follow, repair and spells on a unit.	Проверяет, есть ли у юнита приказ и направлен ли он на другого юнита. Примеры: атака, следование, ремонт и заклинания на юнита.
 The unit and the target can be the unit of For each unit, a unit variable or a unit on the map. The game changes some orders while a unit does them. If the condition is not true, check the order in the Data workspace.	Юнит и цель могут быть юнитом из «Для каждого юнита», переменной юнита или юнитом на карте. Игра меняет некоторые приказы, пока юнит их выполняет. Если условие не верно, проверьте приказ в рабочей области «Данные».
 True when one unit has the order on a point that is less than the range away. Then the condition moves the first location to the unit and the second location to the point. It also stops the unit, so the order does not occur. Use it to make new spells from the orders of the game.	Верно, когда у юнита есть приказ на точку, которая ближе заданной дальности. Тогда условие переносит первую локацию к юниту, а вторую — к точке. Оно также останавливает юнита, поэтому приказ не выполняется. Используйте это, чтобы делать новые заклинания из приказов игры.
 This condition changes the game when it is true. Use it once for each unit, for example inside For each unit. When the point is farther away, the condition is false, and the unit continues the order. The unit does not use energy, because the order does not occur.	Это условие меняет игру, когда оно верно. Используйте его один раз для каждого юнита, например внутри «Для каждого юнита». Если точка дальше, условие неверно и юнит продолжает приказ. Юнит не тратит энергию, потому что приказ не выполняется.
-True when one unit has the order on another unit, and the target is less than the range from the unit. Then the condition moves the first location to the unit and the second location to the target, and stops the unit. It is the same as A unit casts an order on a point, but for orders on a unit.	Верно, когда у юнита есть приказ на другого юнита и цель ближе заданной дальности. Тогда условие переносит первую локацию к юниту, а вторую — к цели, и останавливает юнита. То же, что «Юнит применяет приказ к точке», но для приказов на юнита.
-This condition changes the game when it is true. See A unit casts an order on a point. To keep the target, first set a unit variable to the unit's order target.	Это условие меняет игру, когда оно верно. См. «Юнит применяет приказ к точке». Чтобы сохранить цель, сначала запишите цель приказа юнита в переменную юнита.
+True when one unit has the order on another unit, and the target is less than the range from the unit. Then the condition moves the first location to the unit and the second location to the target, and stops the unit. It is the same as Order cast on a point, but for orders on a unit.	Верно, когда у юнита есть приказ на другого юнита и цель ближе заданной дальности. Тогда условие переносит первую локацию к юниту, а вторую — к цели, и останавливает юнита. То же, что «Приказ, применённый к точке», но для приказов на юнита.
+This condition changes the game when it is true. See Order cast on a point. To keep the target, first set a unit variable to the unit's order target.	Это условие меняет игру, когда оно верно. См. «Приказ, применённый к точке». Чтобы сохранить цель, сначала запишите цель приказа юнита в переменную юнита.
 Checks if a unit is dying or dead, and if the player attacked it last. Use it for bounties, kill messages and respawns.	Проверяет, умирает ли юнит или уже погиб и атаковал ли его последним этот игрок. Используйте для наград, сообщений об убийствах и возрождений.
 It is true on each trigger cycle while the unit dies, and it can stay true after that. Check it on every trigger cycle. To give a bounty once, use a flag or clear the unit variable. For a unit variable or a unit selected on the map, the built map also checks that the slot holds the same unit.	Верно в каждом цикле триггеров, пока юнит умирает, и может остаться верным после этого. Проверяйте в каждом цикле триггеров. Чтобы дать награду один раз, используйте флаг или очистите переменную юнита. Для переменной юнита или юнита, выбранного на карте, собранная карта также проверяет, что в слоте тот же юнит.
 Checks one unit's owner.	Проверяет владельца одного юнита.
 Counts the units of the type that the player has killed. If a player kills its own units, these kills do not count.	Считает юнитов этого типа, которых убил игрок. Если игрок убивает собственных юнитов, эти убийства не считаются.
-This condition is true for the player with the most kills of the type. The player is the current player by default (inside For each player, each player in turn); you can select another.	Условие верно для игрока с наибольшим числом убийств этого типа. По умолчанию это текущий игрок (внутри «Для каждого игрока» — каждый игрок по очереди); можно выбрать другого.
-This condition is true for the player with the fewest kills of the type. The player is the current player by default (inside For each player, each player in turn); you can select another.	Условие верно для игрока с наименьшим числом убийств этого типа. По умолчанию это текущий игрок (внутри «Для каждого игрока» — каждый игрок по очереди); можно выбрать другого.
-Counts the units of the type that the player has lost. Set deaths also changes this counter.	Считает юнитов этого типа, которых потерял игрок. «Задать смерти» тоже меняет этот счётчик.
+True for the player with the most kills of the type. The default is the current player.	Условие верно для игрока с наибольшим числом убийств этого типа. По умолчанию — текущий игрок.
+True for the player with the fewest kills of the type. The default is the current player.	Условие верно для игрока с наименьшим числом убийств этого типа. По умолчанию — текущий игрок.
+Counts the units of the type that the player has lost. Change deaths also changes this counter.	Считает юнитов этого типа, которых потерял игрок. «Изменить смерти» тоже меняет этот счётчик.
 Units that Remove unit takes away do not count. Suicide units that explode do not count.	Юниты, которых убирает «Убрать юнита», не считаются. Юниты-смертники, которые взрываются, не считаются.
-Checks the minerals of the player, the gas, or the two together.	Проверяет минералы игрока, газ или то и другое вместе.
-This condition is true for the player with the most resources. The player is the current player by default (inside For each player, each player in turn); you can select another.	Условие верно для игрока, у которого больше всего ресурсов. По умолчанию это текущий игрок (внутри «Для каждого игрока» — каждый игрок по очереди); можно выбрать другого.
-This condition is true for the player with the fewest resources. The player is the current player by default (inside For each player, each player in turn); you can select another.	Условие верно для игрока, у которого меньше всего ресурсов. По умолчанию это текущий игрок (внутри «Для каждого игрока» — каждый игрок по очереди); можно выбрать другого.
-Checks one of the scores of the player. Custom is a free score for use with Set score.	Проверяет один из счетов игрока. «Свой» — свободный счёт для использования с «Задать счёт».
-This condition is true for the player with the highest score of the kind. The player is the current player by default (inside For each player, each player in turn); you can select another.	Условие верно для игрока с самым высоким счётом этого вида. По умолчанию это текущий игрок (внутри «Для каждого игрока» — каждый игрок по очереди); можно выбрать другого.
-This condition is true for the player with the lowest score of the kind. The player is the current player by default (inside For each player, each player in turn); you can select another.	Условие верно для игрока с самым низким счётом этого вида. По умолчанию это текущий игрок (внутри «Для каждого игрока» — каждый игрок по очереди); можно выбрать другого.
+Checks the player's minerals, gas, or both together.	Проверяет минералы игрока, газ или то и другое вместе.
+True for the player with the most resources. The default is the current player.	Условие верно для игрока, у которого больше всего ресурсов. По умолчанию — текущий игрок.
+True for the player with the fewest resources. The default is the current player.	Условие верно для игрока, у которого меньше всего ресурсов. По умолчанию — текущий игрок.
+Checks one of the scores of the player. Custom is a free score for use with Change score.	Проверяет один из счетов игрока. Пользовательский счёт — свободный счёт для блока «Изменить счёт».
+True for the player with the highest score of the kind. The default is the current player.	Условие верно для игрока с самым высоким счётом этого вида. По умолчанию — текущий игрок.
+True for the player with the lowest score of the kind. The default is the current player.	Условие верно для игрока с самым низким счётом этого вида. По умолчанию — текущий игрок.
 Ends is true for one trigger cycle, when the time is over. The other states are true for as long as the timer has that state.	«Заканчивается» верно один цикл триггеров, когда время вышло. Другие состояния верны, пока таймер в этом состоянии.
 Counts the game seconds since the start of the game, at the game speed that the players selected.	Считает игровые секунды с начала игры на скорости, которую выбрали игроки.
 Triggers do not run each second, so Exactly can miss the time. Use At least.	Триггеры работают не каждую секунду, поэтому «Ровно» может пропустить время. Используйте «Не менее».
-Checks the countdown timer at the top of the screen. It is the one timer of the game. For your own timers, use Timer.	Проверяет обратный отсчёт вверху экрана. Это единственный таймер игры. Для своих таймеров используйте «Таймер».
+Checks the countdown timer at the top of the screen. The game has only one. For your own timers, use Timer.	Проверяет обратный отсчёт вверху экрана. В игре он только один. Для своих таймеров используйте «Таймер».
 Exactly can miss the time. Use At most or At least.	«Ровно» может пропустить время. Используйте «Не более» или «Не менее».
 Checks one of the 256 switches. A switch is on (set) or off (cleared).	Проверяет один из 256 переключателей. Переключатель включён (установлен) или выключен (сброшен).
 Compares two numbers, for example variables, array values or sums. Numbers are whole numbers and are never negative.	Сравнивает два числа, например переменные, значения массива или суммы. Числа целые и никогда не отрицательные.
-This condition is true when a flag variable is on.	Условие верно, когда переменная-флаг включена.
+True when a flag variable is on.	Условие верно, когда переменная-флаг включена.
 Counts the opponents that are still in the game.	Считает противников, которые ещё в игре.
-This condition is true when a human or computer player plays the slot and has not left the game.	Условие верно, когда за слот играет человек или компьютер и он не вышел из игры.
+True when a human or computer player plays the slot and has not left the game.	Условие верно, когда за слот играет человек или компьютер и он не вышел из игры.
 Checks what plays the slot in the game: a human, a computer, a rescuable or a neutral player, or a player who left.	Проверяет, кто занимает слот в игре: человек, компьютер, спасаемый или нейтральный игрок либо вышедший игрок.
-This condition is always true. The actions run each time the game checks the trigger.	Условие всегда верно. Действия выполняются каждый раз, когда игра проверяет триггер.
-This condition is never true. Use it to switch off a trigger without deleting it.	Условие никогда не верно. Используйте его, чтобы выключить триггер, не удаляя его.
-This condition is true when one or more of the conditions inside it are true. The other conditions of a trigger must all be true.	Условие верно, когда верно хотя бы одно из условий внутри него. Остальные условия триггера должны быть верны все.
-This condition is true when none of the conditions inside it are true. With one condition, it is Not.	Условие верно, когда ни одно из условий внутри него не верно. С одним условием это «Не».
-It is not true when only some of them are true. For Not both, put a None of these round each condition, and the two in Any of these.	Оно не верно, когда верны только некоторые из них. Чтобы получить «не оба», поместите каждое условие в «Ни одно из этих», а оба — в «Любое из этих».
+Always true. The actions run each time the game checks the trigger.	Условие всегда верно. Действия выполняются каждый раз, когда игра проверяет триггер.
+Never true. Use it to turn off a trigger without deleting it.	Условие никогда не верно. Используйте его, чтобы выключить триггер, не удаляя его.
+True when one or more of the conditions inside it are true. The other conditions of a trigger must all be true.	Условие верно, когда верно хотя бы одно из условий внутри него. Остальные условия триггера должны быть верны все.
+True when none of the conditions inside it are true. With one condition, it is Not.	Условие верно, когда ни одно из условий внутри него не верно. С одним условием это «Не».
+It is not true when only some of them are true. For "not both", put None of these around each condition, then put the two in Any of these.	Оно не верно, когда верны только некоторые из них. Чтобы получить «не оба», поместите каждое условие в «Ни одно из этих», а оба — в «Любое из этих».
 Compares a 4-byte value in StarCraft's memory.	Сравнивает 4-байтовое значение в памяти StarCraft.
-If Remastered does not permit an address, the game ends. Use the typed blocks where possible.	Если Remastered не разрешает адрес, игра завершается. По возможности используйте готовые блоки.
+If Remastered does not permit an address, the game ends. If a block has a name for the value, use that block.	Если Remastered не разрешает адрес, игра завершается. По возможности используйте готовые блоки.
 A condition in epScript. Use it when no block does what you need.	Условие на epScript. Используйте его, когда ни один блок не подходит.
 Runs Then when all its conditions are true. If / else also has blocks for when they are not.	Выполняет «Тогда», когда все его условия верны. В «Если / иначе» есть и блоки для случая, когда это не так.
 Runs Then when all its conditions are true. If not, it runs Else.	Выполняет «Тогда», когда все его условия верны. Если нет, выполняет «Иначе».
 Runs its actions once for each player in the group that is still in the game. During each run, that player is the current player.	Выполняет действия один раз для каждого игрока группы, который ещё в игре. Во время каждого прохода этот игрок — текущий.
 Runs its actions a number of times. Inside the loop, the counter value is the number of the round. The first round is 0.	Выполняет действия заданное число раз. Внутри цикла значение счётчика — номер прохода. Первый проход — 0.
-It checks up to 1,700 units each time it runs. Keep the actions inside short. Check the cheapest things first.	При каждом запуске проверяет до 1700 юнитов. Делайте действия внутри короткими. Сначала проверяйте самое дешёвое.
-Put it where it runs every trigger cycle (On every trigger cycle). If it runs less often, it sees only the units made since then, up to a limit.	Ставьте туда, где он работает в каждом цикле триггеров. Если он работает реже, он видит только юнитов, созданных с тех пор, до предела.
+It checks up to 1,700 units each time it runs. Keep the actions inside short. Put the fastest conditions first.	При каждом запуске проверяет до 1700 юнитов. Делайте действия внутри короткими. Ставьте самые быстрые условия первыми.
+Put it in a trigger that runs on every trigger cycle. If it runs less often, it sees only the units made since then, up to a limit.	Поместите его в триггер, который работает в каждом цикле триггеров. Если он работает реже, он видит только юнитов, созданных с тех пор, до предела.
 Runs its actions once for each whole number from the first to the last (both included). Inside the loop, the counter value is the number.	Выполняет действия один раз для каждого целого числа от первого до последнего (включительно). Внутри цикла значение счётчика — это число.
 Repeats its actions while its conditions are true, up to the given number of times. This limit prevents a game freeze.	Повторяет действия, пока условия верны, не больше заданного числа раз. Этот предел не даёт игре зависнуть.
 It runs for all items each time. A long list in a trigger that runs each cycle uses much time.	Каждый раз выполняется для всех элементов. Длинный список в триггере, который работает каждый цикл, занимает много времени.
 Runs its actions for each unit that a player has selected (12 at most). Inside the loop, the unit is "the unit".	Выполняет действия для каждого юнита, выбранного игроком (не более 12). Внутри цикла это «этот юнит».
 Runs its actions once for each player in the game who is of the kind, plays the race and is in the force. The kinds are human, computer, neutral, rescuable and open. The game sets these after the lobby. During each run, that player is the current player.	Выполняет действия один раз для каждого игрока в игре, который относится к этому виду, играет этой расой и состоит в этой команде. Виды: человек, компьютер, нейтральный, спасаемый и открытый. Игра задаёт их после лобби. Во время каждого прохода этот игрок — текущий.
 Creates units around the center of the location, where there is space for them.	Создаёт юнитов вокруг центра локации, где для них есть место.
-A Mineral Field or a Vespene Geyser belongs to Player 12, for each player that you select. A building is made only where it can be placed. On other terrain or on another building, the game shows "Unit unplaceable" and makes no unit. The game does not create some unit types with a trigger. Examples: Larva, Egg, Interceptor, Scarab, the turrets, spells such as Dark Swarm, Start Location, and the doors and traps of Installation maps.	Mineral Field или Vespene Geyser принадлежит игроку 12, какого бы игрока вы ни выбрали. Здание создаётся только там, где его можно поставить. На другой местности или на другом здании игра показывает «Unit unplaceable» и не создаёт юнита. Некоторые типы юнитов игра не создаёт триггером. Примеры: Larva, Egg, Interceptor, Scarab, турели, заклинания вроде Dark Swarm, Start Location, а также двери и ловушки карт Installation.
+A Mineral Field or a Vespene Geyser always belongs to Player 12. A building is created only where it can be placed. Elsewhere, the game shows "Unit unplaceable" and creates no unit. Triggers cannot create some unit types. Examples are Larva, Egg, Interceptor, Scarab, the turrets, spells such as Dark Swarm, Start Location, and the doors and traps of Installation maps.	Mineral Field и Vespene Geyser всегда принадлежат игроку 12. Здание создаётся только там, где его можно поставить. На другой местности или на другом здании игра показывает «Unit unplaceable» и не создаёт юнита. Некоторые типы юнитов игра не создаёт триггером. Примеры: Larva, Egg, Interceptor, Scarab, турели, заклинания вроде Dark Swarm, Start Location, а также двери и ловушки карт Installation.
 Creates the first unit type at the first location and the second unit type at the second location, for the player. The first unit attacks the second unit, and the game removes both units after 2 game frames. Use it to show a weapon that flies from one place to another place.	Создаёт для игрока первый тип юнита в первой локации и второй тип во второй локации. Первый юнит атакует второго, и через 2 кадра игра убирает обоих. Используйте это, чтобы показать оружие, которое летит из одного места в другое.
-Use units that fire immediately, for example units that you change in the Data workspace. A unit that must turn or move first can go before it fires. When the map has 1700 units, the block does nothing.	Используйте юнитов, которые стреляют сразу, например изменённых в рабочей области «Данные». Юнит, которому сначала нужно повернуться или сдвинуться, может исчезнуть до выстрела. Если на карте 1700 юнитов, блок ничего не делает.
+Use units that fire immediately, for example units that you change in the Data workspace. The game can remove a unit that must turn or move first before it fires. When the map has 1700 units, the block does nothing.	Используйте юнитов, которые стреляют сразу, например изменённых в рабочей области «Данные». Юнит, которому сначала нужно повернуться или сдвинуться, может исчезнуть до выстрела. Если на карте 1700 юнитов, блок ничего не делает.
 Creates units with set values for hit points, shields, energy and states.	Создаёт юнитов с заданными значениями здоровья, щитов, энергии и состояний.
 Kills units with their death animation.	Убивает юнитов с анимацией смерти.
 It also kills units of the type that are in transports at the location. These units do not count toward the number.	Он также убивает юнитов этого типа в транспортах в локации. Они не входят в число.
@@ -7911,14 +7899,14 @@ Changes the number of interceptors or scarabs. It does not change spider mines.	
 Makes units invincible or not invincible. Invincible units take no damage.	Делает юнитов неуязвимыми или уязвимыми. Неуязвимые юниты не получают урона.
 Opens and closes doors, and switches traps on and off.	Открывает и закрывает двери, включает и выключает ловушки.
 Kills one unit.	Убивает одного юнита.
-Increases or decreases the hit points, shields or energy of one unit. An increase stops at the unit's maximum (for energy: 200, or 250 for a hero or with the unit's energy upgrade). A decrease stops at 0. A unit with no hit points dies.	Увеличивает или уменьшает здоровье, щиты или энергию одного юнита. Увеличение останавливается на максимуме юнита (для энергии: 200, или 250 у героя либо с улучшением энергии). Уменьшение останавливается на 0. Юнит без очков здоровья погибает.
+Increases or decreases the hit points, shields or energy of one unit. An increase stops at the unit's maximum. For energy, the maximum is 200, or 250 for a hero or with the energy upgrade. A decrease stops at 0. A unit with no hit points dies.	Увеличивает или уменьшает здоровье, щиты или энергию одного юнита. Увеличение останавливается на максимуме юнита. Для энергии максимум — 200, или 250 у героя или с улучшением энергии. Уменьшение останавливается на 0. Юнит без очков здоровья погибает.
 Gives one unit an order that needs no place and no target, for example stop, hold position, burrow or siege mode.	Отдаёт одному юниту приказ, которому не нужны место и цель, например стоп, держать позицию, закопаться или осадный режим.
-The block writes the order into the unit, as StarCraft does for a command. Give only an order that the unit can do: a marine cannot burrow, and a spell needs its research and energy. Otherwise the unit can stop or do nothing.	Блок записывает приказ в юнита, как это делает StarCraft при команде. Отдавайте только приказ, который юнит может выполнить: морпех не может закопаться, а заклинанию нужны исследование и энергия. Иначе юнит может остановиться или ничего не сделать.
+Give only an order that the unit can do. See Order one unit.	Отдавайте только приказ, который юнит может выполнить. См. «Отдать приказ одному юниту».
 Gives one unit an order to a place: the middle of a location. Examples are move, attack move, patrol, and spells on an area.	Отдаёт одному юниту приказ на место: центр локации. Примеры: движение, движение с атакой, патруль и заклинания по области.
 Gives one unit an order to a point of the map, in pixels (32 pixels are one tile). Examples are move, attack move, patrol, and spells on an area.	Отдаёт одному юниту приказ на точку карты в пикселях (32 пикселя — один тайл). Примеры: движение, движение с атакой, патруль и заклинания по области.
 Gives one unit an order on another unit. Examples are attack, follow, repair, load into a transport, and spells on a unit.	Отдаёт одному юниту приказ на другого юнита. Примеры: атака, следование, ремонт, посадка в транспорт и заклинания на юнита.
 Orders a Terran SCV, a Zerg Drone or a Protoss Probe to build a building at the middle of a location. The block uses the build order of the worker's race.	Приказывает Terran SCV, Zerg Drone или Protoss Probe построить здание в центре локации. Блок использует приказ строительства расы рабочего.
-The block writes the order into the unit, as StarCraft does for a command (see Order one unit to a location). For other units than the three workers, the block does nothing.	Блок записывает приказ в юнита, как это делает StarCraft при команде (см. «Отдать приказ одному юниту в локацию»). Для юнитов, кроме трёх рабочих, блок ничего не делает.
+For units other than the three workers, the block does nothing.	Для юнитов, кроме трёх рабочих, блок ничего не делает.
 Makes a Zerg Larva morph into a unit type. A Zerg Egg or a Zerg Cocoon that does not morph yet also starts to morph. An example is an egg that a trigger created.	Превращает Zerg Larva в заданный тип юнита. Zerg Egg или Zerg Cocoon, который ещё не превращается, тоже начинает превращение. Пример: яйцо, созданное триггером.
 The player does not pay minerals or gas. For other units, the block does nothing.	Игрок не платит минералы и газ. Для других юнитов блок ничего не делает.
 Puts a unit type in the build queue of a building or a unit, and starts to train it. The player does not pay minerals or gas.	Ставит тип юнита в очередь производства здания или юнита и начинает обучение. Игрок не платит минералы и газ.
@@ -7933,31 +7921,31 @@ Sets hit points as whole points, not as a percentage.	Задаёт очки зд
 Gives, takes or sets minerals and gas.	Даёт, забирает или задаёт минералы и газ.
 If you subtract, the value does not go below 0.	При вычитании значение не опускается ниже 0.
 Changes a score. Custom is a free score for your use.	Меняет счёт. «Свой» — свободный счёт для ваших целей.
-Changes a death count. Classic maps used death counts as counters. Variables do that job and do not change real deaths.	Меняет счётчик смертей. В классических картах счётчики смертей служили обычными счётчиками. Переменные делают это и не меняют настоящие смерти.
+Changes a death count. Classic maps used death counts as counters. Use variables instead, because they do not change real deaths.	Меняет счётчик смертей. В классических картах счётчики смертей служили обычными счётчиками. Переменные делают это и не меняют настоящие смерти.
 Makes a player the current player. The actions after it that act for the current player then act for this player: Display text, Talking portrait, the text variables and the camera. This lasts until the trigger ends or the current player changes again.	Делает игрока текущим. Следующие действия, которые относятся к текущему игроку, относятся тогда к этому: «Вывести текст», «Говорящий портрет», текстовые переменные и камера. Это длится до конца триггера или до новой смены текущего игрока.
 Inside For each player, it changes the player that the loop is on: the rest of that run acts for the new player. Each player's own screen shows what an action does for that player only.	Внутри «Для каждого игрока» меняет игрока, на котором находится цикл: остаток этого прохода относится к новому игроку. Экран каждого игрока показывает то, что действие делает только для него.
-Makes players allies or enemies. The player is the current player by default (inside For each player, each player in turn); you can select another.	Делает игроков союзниками или врагами. По умолчанию это текущий игрок (внутри «Для каждого игрока» — каждый игрок по очереди); можно выбрать другого.
+Makes players allies or enemies. The default is the current player.	Делает игроков союзниками или врагами. По умолчанию — текущий игрок.
 Lets a player train or build a unit type, or stops it. The button of a unit type that the player cannot make is gray.	Разрешает или запрещает игроку обучать или строить тип юнита. Кнопка недоступного типа серая.
 Units in training are not stopped. A computer player's AI does not make a unit type that it cannot make.	Уже обучаемые юниты не останавливаются. ИИ компьютерного игрока не создаёт тип юнита, который ему недоступен.
-Gives the vision of one player to another player, or takes it away. It works for any two players; the AI script Turn ON Shared Vision works only for the current player.	Даёт обзор одного игрока другому или забирает его. Работает для любых двух игроков; AI-скрипт Turn ON Shared Vision работает только для текущего игрока.
+Gives the vision of one player to another player, or takes it away. It works for any two players, but the AI script Turn ON Shared Vision works only for the current player.	Даёт обзор одного игрока другому или забирает его. Работает для любых двух игроков; AI-скрипт Turn ON Shared Vision работает только для текущего игрока.
 Makes the game screen darker or brighter. 31 is the usual brightness and 0 is black.	Делает экран игры темнее или светлее. 31 — обычная яркость, 0 — чёрный.
 To fade, change the value a step on each trigger cycle. The game sets the brightness itself when the game is paused or a transmission talks.	Для плавного перехода меняйте значение на шаг в каждом цикле триггеров. Игра сама задаёт яркость на паузе и во время передачи.
 Changes the part of a weapon's damage that units of a size take, for all weapons of a damage type. 100 is the full damage.	Меняет долю урона, которую получают юниты одного размера, для всего оружия с этим типом урона. 100 — полный урон.
 It changes the rule for all players and all units.	Меняет правило для всех игроков и всех юнитов.
-Shows text as a message, or on one of the 12 message lines. Line 12 is the center of the screen, where the game shows its error messages. For one player or all of them. The text can hold values: type {gold} or {wave + 1}, or use Insert value for a variable or a value from the game. Each shows as it is when the text shows. (It replaces Display text, Print and Print at: search for them finds it.)	Показывает текст как сообщение или на одной из 12 строк сообщений. Строка 12 — центр экрана, где игра показывает сообщения об ошибках. Для одного игрока или для всех. В тексте могут быть значения: введите {gold} или {wave + 1} либо вставьте переменную или значение из игры. Каждое показывается таким, какое оно в момент показа текста. (Заменяет «Вывести текст», Print и Print at: поиск по ним находит этот блок.)
+Shows text as a message, or on one of the 12 message lines. Line 12 is the center of the screen, where the game shows its error messages. The text can hold values. Type {gold} or {wave + 1}, or use Insert value. A value does not change after the text shows.	Показывает текст как сообщение или на одной из 12 строк сообщений. Строка 12 — центр экрана, где игра показывает сообщения об ошибках. В тексте могут быть значения. Введите {gold} или {wave + 1} либо используйте «Вставить значение». После показа текста значение не меняется.
 To show a brace, type it two times: {{ or }}.	Чтобы показать фигурную скобку, введите её дважды: {{ или }}.
 Writes a text into a text variable. The text can hold values, as in Display text: {gold}, {wave + 1}, a player's name, colors, or another text variable. Each player has their own copy of a text variable: the block changes the current player's copy. Show it with Display text: insert the variable as a value.	Записывает текст в текстовую переменную. В тексте могут быть значения, как в «Вывести текст»: {gold}, {wave + 1}, имя игрока, цвета или другая текстовая переменная. У каждого игрока своя копия текстовой переменной: блок меняет копию текущего игрока. Показывайте её через «Вывести текст»: вставьте переменную как значение.
-A text variable holds at most its maximum length: 218 letters, or what the variable sets. A longer text writes past its end and spoils other texts of the map.	Текстовая переменная вмещает не больше своей максимальной длины: 218 букв или сколько задано в переменной. Более длинный текст пишется за её концом и портит другие тексты карты.
+A text that is longer than the variable spoils other texts of the map. See Set a text variable.	Текст длиннее переменной портит другие тексты карты. См. «Задать текстовую переменную».
 Adds a text at the end of a text variable, with values as in Display text. Each player has their own copy: the block changes the current player's copy. Set a text variable or Clear a text variable starts it again.	Добавляет текст в конец текстовой переменной, со значениями, как в «Вывести текст». У каждого игрока своя копия: блок меняет копию текущего игрока. «Задать текстовую переменную» или «Очистить текстовую переменную» начинает её заново.
 Makes a text variable empty, for the current player. Then Add to a text variable writes from its start.	Очищает текстовую переменную для текущего игрока. Затем «Добавить к текстовой переменной» пишет с её начала.
-Empties the 11 message lines (line 12, the center of the screen, keeps its text).	Очищает 11 строк сообщений (строка 12, центр экрана, сохраняет текст).
+Empties the 11 message lines. Line 12, in the center of the screen, keeps its text.	Очищает 11 строк сообщений. Строка 12 в центре экрана сохраняет текст.
 Shows a message in the chat area.	Показывает сообщение в области чата.
 Shows a message. Each {} in the message is replaced by a value, in sequence.	Показывает сообщение. Каждый {} в сообщении по порядку заменяется значением.
 Sets the text in the Objectives menu.	Задаёт текст в меню «Цели».
 Plays a sound file stored in the map.	Воспроизводит звуковой файл, сохранённый в карте.
 Animates the portrait for the current player.	Анимирует портрет для текущего игрока.
 Shows the classic portrait message: the unit flashes on the minimap, its portrait talks for the time, the sound plays and the text shows.	Показывает классическое сообщение с портретом: юнит мигает на миникарте, его портрет говорит заданное время, звучит звук и появляется текст.
-It pauses the other triggers of the player until the time ends. Set the time to the sound's length. Show text, Talking portrait and Play a sound do the same and do not pause triggers.	Приостанавливает другие триггеры игрока, пока не выйдет время. Задайте время по длине звука. «Показать текст», «Говорящий портрет» и «Воспроизвести звук» делают то же и не приостанавливают триггеры.
+It pauses the other triggers of the player until the time ends. Set the time to the sound's length. Display text, Talking portrait and Play a sound do the same and do not pause triggers.	Приостанавливает другие триггеры игрока, пока не выйдет время. Задайте время по длине звука. «Показать текст», «Говорящий портрет» и «Воспроизвести звук» делают то же и не приостанавливают триггеры.
 Stops the voices of units, for transmissions and cutscenes.	Выключает голоса юнитов для передач и сцен.
 Starts the voices of units again.	Снова включает голоса юнитов.
 Moves the player's view.	Перемещает обзор игрока.
@@ -7971,13 +7959,13 @@ Moves the player's view quickly around the center of the location, then centers 
 The trigger must reach this block on each trigger cycle until the shake ends. Put it in a trigger that runs on every trigger cycle, not in a Sequence. The location moves for all players, so do not use it in Run local block.	Триггер должен доходить до этого блока в каждом цикле триггеров, пока тряска не закончится. Поместите его в триггер, который работает в каждом цикле, а не в последовательность. Локация переносится для всех игроков, поэтому не используйте его в «Запустить локальный блок».
 Plays a sound of the map as background music, on each player's own computer. It starts immediately and plays again each time its length (in seconds) has passed, until Stop the music or another Play music. The time is the real time, so the music keeps its pace at any game speed.	Воспроизводит звук карты как фоновую музыку на компьютере каждого игрока. Начинается сразу и повторяется каждый раз, когда проходит его длительность (в секундах), до «Остановить музыку» или другого «Воспроизвести музыку». Время реальное, поэтому музыка сохраняет темп при любой скорости игры.
 The sound must be in the map (Assets). Type its length in seconds, or it plays over itself or leaves a gap.	Звук должен быть в карте («Ассеты»). Введите его длительность в секундах, иначе он наложится сам на себя или оставит паузу.
-Stops Play music from playing the music again. The part that plays now plays to its end (the game cannot stop a sound).	Не даёт «Воспроизвести музыку» повторить музыку. Звучащая сейчас часть доиграет до конца (игра не может остановить звук).
+Stops Play music from playing the music again. The part that plays now plays to its end, because the game cannot stop a sound.	Не даёт «Воспроизвести музыку» повторить музыку. Звучащая сейчас часть доиграет до конца (игра не может остановить звук).
 Shows or hides the moving stars of Space Platform where the ground is a null tile (black), on a map of any tileset.	Показывает или скрывает движущиеся звёзды Space Platform там, где земля — пустой тайл (чёрный), на карте с любым тайлсетом.
 It changes the tileset number that the game has in memory, for all players. Off gives the number of Badlands.	Меняет номер тайлсета в памяти игры для всех игроков. «Выключено» ставит номер Badlands.
 On: the player cannot scroll the screen with the mouse at the screen's edge or with the arrow keys. Off: the scroll speeds of the player's options come back. StarCraft: Remastered only.	Включено: игрок не может прокручивать экран мышью у края или стрелками. Выключено: возвращаются скорости прокрутки из настроек игрока. Только StarCraft: Remastered.
 A click on the minimap, a screen hotkey and Center the camera still move the screen. Turn it off before the game ends.	Щелчок по миникарте, горячая клавиша экрана и «Центрировать камеру» всё равно двигают экран. Выключите до конца игры.
 Makes the game run faster or slower. 200 is two times as fast, 50 is half as fast, and 100 is the speed that the players selected. It changes all game speeds, so it works with the speed of the lobby.	Делает игру быстрее или медленнее. 200 — вдвое быстрее, 50 — вдвое медленнее, 100 — скорость, которую выбрали игроки. Меняет все скорости игры, поэтому работает со скоростью из лобби.
-Use it for all players (not in Run local block): computers that run at different speeds make the game slow. High speeds can make slow computers lag.	Используйте для всех игроков (не в «Запустить локальный блок»): компьютеры с разной скоростью замедляют игру. На высоких скоростях медленные компьютеры могут тормозить.
+Use it for all players, not in Run local block. Computers that run at different speeds make the game slow. High speeds can make slow computers lag.	Используйте для всех игроков, а не в «Запустить локальный блок». Компьютеры с разной скоростью замедляют игру. На высоких скоростях медленные компьютеры могут тормозить.
 Flashes a spot on the minimap.	Мигает точкой на миникарте.
 Ranks players by units owned.	Ранжирует игроков по числу юнитов.
 Ranks players by units in a location.	Ранжирует игроков по юнитам в локации.
@@ -7990,47 +7978,47 @@ Shows a score on the leaderboard and counts down to a goal.	Показывает
 Shows or hides computer players on the leaderboard.	Показывает или скрывает компьютерных игроков в таблице лидеров.
 Start on a timer that runs starts it again from its full length. Resume continues a paused timer with the time that was left.	«Запустить» для идущего таймера начинает его заново с полной длительности. «Возобновить» продолжает приостановленный таймер с оставшимся временем.
 The time left does not go below 0. At 0 the timer ends. A stopped timer has no time left.	Оставшееся время не опускается ниже 0. На 0 таймер заканчивается. У остановленного таймера нет оставшегося времени.
-Sets or changes the countdown timer at the top of the screen. It is the one timer of the game. For your own timers, use Start, stop or pause a timer.	Задаёт или меняет обратный отсчёт вверху экрана. Это единственный таймер игры. Для своих таймеров используйте «Запустить, остановить или приостановить таймер».
+Sets or changes the countdown timer at the top of the screen. The game has only one. For your own timers, use Start, stop or pause a timer.	Задаёт или меняет обратный отсчёт вверху экрана. В игре он только один. Для своих таймеров используйте «Запустить, остановить или приостановить таймер».
 Stops the countdown timer.	Останавливает обратный отсчёт.
 Starts the countdown timer again.	Снова запускает обратный отсчёт.
-Runs its actions once, after the given time from when the trigger first reaches this block. It does not pause other triggers, as Wait does.	Выполняет действия один раз, через заданное время после того, как триггер впервые дошёл до этого блока. В отличие от «Ждать», не приостанавливает другие триггеры.
+Runs its actions once, after the given time from when the trigger first reaches this block. Unlike Wait, it does not pause other triggers.	Выполняет действия один раз, через заданное время после того, как триггер впервые дошёл до этого блока. В отличие от «Ждать», не приостанавливает другие триггеры.
 Runs its actions once for each interval, while the trigger continues to reach this block.	Выполняет действия один раз за каждый интервал, пока триггер продолжает доходить до этого блока.
-Runs its actions once, in order, from when the trigger first reaches this block. A Pause between actions delays the actions after it. The other triggers do not stop, as they do for Wait and Transmission.	Выполняет действия один раз по порядку, с момента, когда триггер впервые доходит до этого блока. Пауза между действиями задерживает следующие. Другие триггеры не останавливаются, в отличие от «Ждать» и «Передача».
+Runs its actions once, in order, from when the trigger first reaches this block. A Pause between actions delays the actions after it. Unlike Wait and Transmission, it does not stop other triggers.	Выполняет действия один раз по порядку, с момента, когда триггер впервые доходит до этого блока. Пауза между действиями задерживает следующие. Другие триггеры не останавливаются, в отличие от «Ждать» и «Передача».
 Only in a Sequence: the actions after it run after this time. Other triggers do not stop.	Только в последовательности: следующие действия выполняются через это время. Другие триггеры не останавливаются.
-This is the classic wait.	Это классическое ожидание.
+Waits for the given time, then runs the next action.	Ждёт заданное время, затем выполняет следующее действие.
 It pauses the other triggers of the player while it waits. After a delay does the same and does not pause triggers.	Пока ждёт, приостанавливает другие триггеры игрока. «Через задержку» делает то же и не приостанавливает триггеры.
 Sets a switch to on, off, the opposite state, or a random state.	Включает или выключает переключатель, меняет его состояние на противоположное или случайное.
 Sets a variable, or adds to it or subtracts from it. It also works on an array value or the value of the current player. A variable for a unit type, a location or another type takes a value of that type.	Задаёт переменную, прибавляет к ней или вычитает. Работает и со значением массива или значением текущего игрока. Переменная для типа юнита, локации или другого типа принимает значение этого типа.
 Makes a variable that only the actions after it can use, in the same list and in the blocks inside them. It starts with its value each time the action runs.	Создаёт переменную, которую могут использовать только следующие действия в том же списке и в блоках внутри них. При каждом выполнении действия начинается со своего значения.
 To keep a value from one trigger cycle to the next, use a variable in Definitions.	Чтобы сохранить значение от одного цикла триггеров до следующего, используйте переменную из «Определений».
 Sets a flag variable to on, off, or the opposite state.	Включает или выключает переменную-флаг либо меняет её состояние на противоположное.
-Picks a whole number in the range. The number is the same on the machine of each player.	Выбирает целое число из диапазона. Число одинаково на компьютерах всех игроков.
+Selects a whole number in the range. The number is the same on all computers.	Выбирает целое число из диапазона. Число одинаково на компьютерах всех игроков.
 Puts the unit that a unit's order is on in a unit variable: the unit that it attacks, follows, repairs or casts a spell on.	Записывает в переменную юнита ту цель, на которую направлен приказ юнита: кого он атакует, за кем следует, кого ремонтирует или на кого применяет заклинание.
 When the order is on no unit (for example a move to a point), the variable gets no unit.	Если приказ направлен не на юнита (например, движение к точке), переменная не получает юнита.
 Puts a unit in a unit variable for later triggers. The unit comes from For each unit, from a unit selected on the map, or from another variable.	Записывает юнита в переменную юнита для последующих триггеров. Юнит берётся из «Для каждого юнита», с карты или из другой переменной.
 Moves a location onto a unit that it finds inside an area.	Переносит локацию на юнита, найденного в области.
-Starts a built-in AI for a computer player. The player is the current player by default (inside For each player, each player in turn); you can select another.	Запускает встроенный ИИ для компьютерного игрока. По умолчанию это текущий игрок (внутри «Для каждого игрока» — каждый игрок по очереди); можно выбрать другого.
+Starts a built-in AI for a computer player. The default is the current player.	Запускает встроенный ИИ для компьютерного игрока. По умолчанию — текущий игрок.
 Some scripts need a location, for example Terran Custom Level and Set Player to Enemy. Use Run an AI script at a location for them. A town script with no location builds at the top-left corner of the map.	Некоторым скриптам нужна локация, например Terran Custom Level и Set Player to Enemy. Для них используйте «Запустить AI-скрипт в локации». Скрипт базы без локации строит в левом верхнем углу карты.
-Starts a built-in AI that uses a location. Put the location of a town script (Terran Custom Level) over the computer's base. The player is the current player by default (inside For each player, each player in turn); you can select another.	Запускает встроенный ИИ, который использует локацию. Поместите локацию скрипта базы (Terran Custom Level) над базой компьютера. По умолчанию это текущий игрок (внутри «Для каждого игрока» — каждый игрок по очереди); можно выбрать другого.
+Starts a built-in AI that uses a location. Put the location of a town script (Terran Custom Level) over the computer's base. The default is the current player.	Запускает встроенный ИИ, который использует локацию. Поместите локацию скрипта базы (Terran Custom Level) над базой компьютера. По умолчанию — текущий игрок.
 Runs its actions the first time the game gets to it, and never again. Put it in an If to do something once when the conditions are true. For a whole trigger, check Run once under the trigger's name.	Выполняет действия, когда игра доходит до него впервые, и больше никогда. Поместите его в «Если», чтобы сделать что-то один раз, когда условия верны. Для целого триггера отметьте «Выполнить один раз» под именем триггера.
 It runs once for the whole game, not once for each player. In For each player, only the first player gets it.	Выполняется один раз за всю игру, а не для каждого игрока. В «Для каждого игрока» достаётся только первому игроку.
 Runs its actions only on the current player's own computer. Use it for what only that player sees or hears, such as text, sounds, the camera or the screen. In For each player, it runs for each player on their own computer.	Выполняет действия только на компьютере текущего игрока. Используйте для того, что видит или слышит только этот игрок: текст, звуки, камера или экран. В «Для каждого игрока» выполняется для каждого игрока на его компьютере.
 Never change the game in it (units, resources, locations, switches, deaths, random numbers, Wait): the other computers do not do it, and the game desyncs. Variables changed in it differ from computer to computer: use them only for what the player sees.	Никогда не меняйте в нём игру (юниты, ресурсы, локации, переключатели, смерти, случайные числа, «Ждать»): другие компьютеры этого не делают, и игра рассинхронизируется. Изменённые в нём переменные различаются на разных компьютерах: используйте их только для того, что видит игрок.
 A placeholder that does nothing. When you add an action, the action replaces the placeholder.	Заполнитель, который ничего не делает. Когда вы добавляете действие, оно заменяет заполнитель.
-A note for the persons who read the trigger. It does nothing in the game.	Заметка для тех, кто читает триггер. В игре ничего не делает.
-Ends the game in victory for a player. The default is the current player: inside For each player, each player in turn. You can also select Player 1 to Player 8, all players, or a force.	Завершает игру победой игрока. По умолчанию это текущий игрок: внутри «Для каждого игрока» — каждый игрок по очереди. Можно также выбрать игроков от 1 до 8, всех игроков или команду.
-Ends the game in defeat for a player. The default is the current player: inside For each player, each player in turn. You can also select Player 1 to Player 8, all players, or a force.	Завершает игру поражением игрока. По умолчанию это текущий игрок: внутри «Для каждого игрока» — каждый игрок по очереди. Можно также выбрать игроков от 1 до 8, всех игроков или команду.
+A note for people who read the trigger. It does nothing in the game.	Заметка для тех, кто читает триггер. В игре ничего не делает.
+Ends the game in victory for a player. The default is the current player. You can also select Player 1 to Player 8, all players, or a force.	Завершает игру победой игрока. По умолчанию — текущий игрок. Можно также выбрать игроков от 1 до 8, всех игроков или команду.
+Ends the game in defeat for a player. The default is the current player. You can also select Player 1 to Player 8, all players, or a force.	Завершает игру поражением игрока. По умолчанию — текущий игрок. Можно также выбрать игроков от 1 до 8, всех игроков или команду.
 Ends the game in a draw for all players.	Завершает игру ничьей для всех игроков.
 Pauses the game (single player only).	Приостанавливает игру (только в одиночной игре).
 Continues a paused game.	Продолжает приостановленную игру.
 Writes a 4-byte value into StarCraft's memory.	Записывает 4-байтовое значение в память StarCraft.
-If Remastered does not permit an address, the game ends. A wrong value can crash the game. Use the typed blocks where possible.	Если Remastered не разрешает адрес, игра завершается. Неверное значение может привести к сбою игры. По возможности используйте готовые блоки.
+If Remastered does not permit an address, the game ends. A wrong value can crash the game. If a block has a name for the value, use that block.	Если Remastered не разрешает адрес, игра завершается. Неверное значение может привести к сбою игры. По возможности используйте готовые блоки.
 Code in epScript. Use it when no block does what you need.	Код на epScript. Используйте его, когда ни один блок не подходит.
 Changes one property of one unit in the game. Examples are hit points, shields, energy, owner, timers such as stim or lockdown, and states such as burrowed or invincible. The Advanced section of the list has the raw properties. Values are the values that players see. For example, 40 hit points is 40.	Меняет одно свойство одного юнита в игре. Примеры: здоровье, щиты, энергия, владелец, таймеры вроде стимулятора или блокировки и состояния вроде закопан или неуязвим. В разделе «Дополнительно» списка — исходные свойства. Значения такие, какими их видят игроки. Например, 40 очков здоровья — это 40.
 Some properties apply only to some units. For example, resources left applies to mineral fields and geysers, and hangar applies to carriers and reavers. If you set the owner, type or position of a unit directly, StarCraft does not do its usual bookkeeping. Use Give units and Move units.	Некоторые свойства относятся только к некоторым юнитам. Например, оставшиеся ресурсы — к месторождениям и гейзерам, ангар — к авианосцам и риверам. Если задать владельца, тип или позицию юнита напрямую, StarCraft не выполнит обычный учёт. Используйте «Передать юниты» и «Переместить юниты».
 Compares one property of one unit in the game. Examples are hit points, shields, energy, owner, timers such as stim or lockdown, and states such as burrowed or invincible. The Advanced section of the list has the raw properties. Values are the values that players see. For example, 40 hit points is 40.	Сравнивает одно свойство одного юнита в игре. Примеры: здоровье, щиты, энергия, владелец, таймеры вроде стимулятора или блокировки и состояния вроде закопан или неуязвим. В разделе «Дополнительно» списка — исходные свойства. Значения такие, какими их видят игроки. Например, 40 очков здоровья — это 40.
 Changes the values of a unit type from units.dat while the game runs. These are the same values that the Data workspace edits. Examples are hit points, armor, weapons, costs, sight, and flags such as Hero or Detector.	Меняет значения типа юнита из units.dat во время игры. Это те же значения, что правит рабочая область «Данные». Примеры: здоровье, броня, оружие, цена, обзор и флаги вроде «Герой» или «Детектор».
-The change applies to all units of that kind for all players. It stays for the rest of the game, or until a trigger changes it back. StarCraft reads some values only when the map loads, for example graphics files. Changes to these values do not show on the screen.	Изменение действует на всех юнитов этого вида у всех игроков. Оно сохраняется до конца игры или пока триггер не вернёт прежнее. Некоторые значения StarCraft читает только при загрузке карты, например графические файлы. Их изменения не видны на экране.
+The change applies to all players for the rest of the game. See Change a unit type's stats.	Изменение действует для всех игроков до конца игры. См. «Изменить характеристики типа юнита».
 Compares one value of a unit type from units.dat while the game runs. These are the same values that the Data workspace edits. Examples are hit points, armor, weapons, costs, sight, and flags such as Hero or Detector.	Сравнивает одно значение типа юнита из units.dat во время игры. Это те же значения, что правит рабочая область «Данные». Примеры: здоровье, броня, оружие, цена, обзор и флаги вроде «Герой» или «Детектор».
 It reads the current value in the game. This value includes changes from triggers.	Читает текущее значение в игре. Оно включает изменения от триггеров.
 Changes the values of a weapon from weapons.dat while the game runs. Examples are damage, cooldown, range, splash, and the targets that the weapon can attack.	Меняет значения оружия из weapons.dat во время игры. Примеры: урон, перезарядка, дальность, урон по области и цели, которые оружие может атаковать.
@@ -8048,7 +8036,6 @@ Compares one value of an image from images.dat. Examples are values for turning,
 Changes the values of an order from orders.dat. Examples are if players can queue or interrupt the order, and the weapon or technology that it uses.	Меняет значения приказа из orders.dat. Примеры: могут ли игроки ставить приказ в очередь или прерывать его и какое оружие или технологию он использует.
 Compares one value of an order from orders.dat. Examples are if players can queue or interrupt the order, and the weapon or technology that it uses.	Сравнивает одно значение приказа из orders.dat. Примеры: могут ли игроки ставить приказ в очередь или прерывать его и какое оружие или технологию он использует.
 Changes one item of a list, or the value of one player in a player array. To select the item, use a number, a variable or constant, the loop counter, or the current player.	Меняет один элемент списка или значение одного игрока в массиве игроков. Чтобы выбрать элемент, используйте число, переменную или константу, счётчик цикла или текущего игрока.
-Items are counted from 0. For example, a list of 10 has items 0 to 9. The game does not check an index that it calculates while it runs. An index one past the end changes memory that it must not change.	Элементы считаются с 0. Например, в списке из 10 — элементы от 0 до 9. Игра не проверяет индекс, вычисленный во время работы. Индекс за концом списка меняет память, которую менять нельзя.
 Compares one item of a list, or the value of one player in a player array, with a number.	Сравнивает с числом один элемент списка или значение одного игрока в массиве игроков.
 One property of one unit, as players see it. Examples are hit points, energy, owner (0 to 11), kill count, and timers.	Одно свойство одного юнита, каким его видят игроки. Примеры: здоровье, энергия, владелец (от 0 до 11), число убийств и таймеры.
 A yes/no property gives 1 or 0.	Свойство «да/нет» даёт 1 или 0.
@@ -8060,7 +8047,7 @@ A movement value from flingy.dat, as the game has it now. Units and projectiles 
 A value of a sprite from sprites.dat, as the game has it now.	Значение спрайта из sprites.dat, какое оно сейчас в игре.
 A value of an image from images.dat, as the game has it now.	Значение изображения из images.dat, какое оно сейчас в игре.
 A value of an order from orders.dat, as the game has it now.	Значение приказа из orders.dat, какое оно сейчас в игре.
-A whole number that the player last typed in the chat after the text. A line can have more than one: after "-give 2 500", the first number is 2 and the second is 500. 0 when the line has no such number, or before the player types the text. The build sets up euddraft's chatEvent and MSQC plugins for it, so all players have the same number.	Целое число, которое игрок последним ввёл в чат после текста. В строке их может быть несколько: после «-give 2 500» первое число — 2, второе — 500. 0, если такого числа в строке нет или игрок ещё не вводил текст. Сборка настраивает для этого плагины chatEvent и MSQC программы euddraft, поэтому у всех игроков число одинаковое.
+A whole number that the player last typed in the chat after the text. A line can have more than one: after "-give 2 500", the first number is 2 and the second is 500. The value is 0 when the line has no such number, or before the player types the text. The build sets up euddraft's chatEvent and MSQC plugins for it, so all players have the same number.	Целое число, которое игрок последним ввёл в чат после текста. В строке их может быть несколько: после «-give 2 500» первое число — 2, второе — 500. 0, если такого числа в строке нет или игрок ещё не вводил текст. Сборка настраивает для этого плагины chatEvent и MSQC программы euddraft, поэтому у всех игроков число одинаковое.
 The number is 0 to 1,048,575: a larger one becomes 1,048,575. It stays until the player types a line with the text again, so use it with Chat line starts with and the same text. Works only in multiplayer games: in single player, the game does not show chat lines. What a player types reaches the triggers a few frames later.	Число от 0 до 1 048 575: большее становится 1 048 575. Оно сохраняется, пока игрок снова не введёт строку с этим текстом, поэтому используйте его вместе с «Строка чата начинается с» и тем же текстом. Работает только в многопользовательских играх: в одиночной игре строки чата не показываются. То, что игрок вводит, доходит до триггеров через несколько кадров.
 The terrain tile at the center of the location, as the map file has it. It is the tile's number (group x 16 + its place in the group), or its tile group. The Tiles list shows the tile group of each row.	Тайл местности в центре локации, как в файле карты. Это номер тайла (группа x 16 + его место в группе) или его группа тайлов. Список «Тайлы» показывает группу каждой строки.
 A location outside the map gives the tile at the nearest edge.	Локация за пределами карты даёт тайл у ближайшего края.
@@ -8085,7 +8072,7 @@ Sets the unit wireframe that a unit type shows. The wireframe is the picture in 
 Sets the name that shows for a player in chat and on the leaderboard.	Задаёт имя игрока, которое видно в чате и таблице лидеров.
 Shows one unit in the color of a different player. The owner of the unit does not change.	Показывает юнита в цвете другого игрока. Владелец юнита не меняется.
 Puts a location at a point on the map, in pixels. One tile is 32 pixels.	Ставит локацию в точку карты, в пикселях. Один тайл — 32 пикселя.
-Centers the location on the player's mouse; the location keeps its size. It uses the MSQC plugin, as Mouse X does.	Центрирует локацию на мыши игрока; размер локации не меняется. Использует плагин MSQC, как «Мышь X».
+Centers the location on the player's mouse, and keeps its size. It uses the MSQC plugin, as Mouse X does.	Центрирует локацию на мыши игрока; размер локации не меняется. Использует плагин MSQC, как «Мышь X».
 The place reaches the triggers one trigger cycle after the mouse moves. Before the player moves the mouse, the place is 0, 0.	Место доходит до триггеров через один цикл триггеров после движения мыши. Пока игрок не двигал мышь, это 0, 0.
 Moves a location by a number of pixels. A negative value moves it left or up.	Сдвигает локацию на число пикселей. Отрицательное значение сдвигает влево или вверх.
 Moves a location on a circle around the center of another location. The turn is 0 to 255, as the game counts directions: 64 is a quarter turn clockwise. The location keeps its size and its distance from the center.	Двигает локацию по кругу вокруг центра другой локации. Поворот — от 0 до 255, как игра считает направления: 64 — четверть оборота по часовой стрелке. Локация сохраняет размер и расстояние до центра.
@@ -8094,23 +8081,23 @@ Sets the level of an upgrade for a player, as if the player researched it. Examp
 Do not set a level above the maximum level of the upgrade. The game is not made for higher levels.	Не задавайте уровень выше максимального для улучшения. Игра не рассчитана на более высокие уровни.
 Gives a technology to a player or takes it away, as if the player researched it. Examples are stim packs and lockdown.	Даёт игроку технологию или забирает её, как если бы он её исследовал. Примеры: стимуляторы и блокировка.
 Changes one value of a player. Examples are minerals, gas, supply (as players see it), the supply limit, scores, and colors.	Меняет одно значение игрока. Примеры: минералы, газ, припасы (как их видят игроки), предел припасов, счёт и цвета.
-Changes what the game takes the slot for, for example a computer in place of a neutral player.	Меняет то, кем игра считает слот, например компьютером вместо нейтрального игрока.
+Changes the kind of player in the slot, for example from neutral to computer.	Меняет тип игрока в слоте, например с нейтрального на компьютер.
 The slot of a person who plays must stay human. Test the map in a multiplayer game.	Слот человека, который играет, должен оставаться человеческим. Проверьте карту в многопользовательской игре.
 Compares a player's level of an upgrade.	Сравнивает уровень улучшения игрока.
 Checks if a player has researched a technology.	Проверяет, исследовал ли игрок технологию.
 Compares one value of a player. Examples are minerals, gas, supply, and scores.	Сравнивает одно значение игрока. Примеры: минералы, газ, припасы и счёт.
-Checks if a player can train or build a unit type. The map's unit settings give the first value, and A player can make a unit type (the action) changes it.	Проверяет, может ли игрок обучать или строить тип юнита. Начальное значение дают настройки юнитов карты, а «Игрок может создать тип юнита» (действие) меняет его.
+Checks if a player can train or build a unit type. The map's unit settings give the first value, and the action Allow a unit type changes it.	Проверяет, может ли игрок обучать или строить тип юнита. Начальное значение задают настройки юнитов карты, а действие «Разрешить тип юнита» его меняет.
 Checks the stance of one player toward another: allied (also with allied victory) or not. The stance can be different in the other direction.	Проверяет отношение одного игрока к другому: союзник (в том числе с союзной победой) или нет. В обратную сторону отношение может быть другим.
 Checks if a player gives its vision to another player: the other player then sees what the units of the first player see.	Проверяет, делится ли игрок обзором с другим: тогда другой видит то, что видят юниты первого.
-Checks if a player has a unit selected. The unit comes from For each unit, from a unit selected on the map, or from a unit variable.	Проверяет, выбрал ли игрок юнита. Юнит берётся из «Для каждого юнита», с карты или из переменной юнита.
+Checks if a player has a unit selected. The unit comes from For each unit, a unit selected on the map, or a unit variable.	Проверяет, выбрал ли игрок юнита. Юнит берётся из «Для каждого юнита», с карты или из переменной юнита.
 True in the trigger cycle after the player presses the key. The key does not count while the player types in the chat. The build adds euddraft's MSQC plugin to the map. The plugin sends the key to every player, so all players see the same.	Верно в цикле триггеров после того, как игрок нажал клавишу. Клавиша не считается, пока игрок пишет в чат. Сборка добавляет в карту плагин MSQC программы euddraft. Плагин отправляет клавишу каждому игроку, поэтому у всех всё одинаково.
-Each key or button that triggers read is sent over the network for every human player: use the ones the map needs. What a player does reaches the triggers one trigger cycle later.	Каждая клавиша или кнопка, которую читают триггеры, отправляется по сети для каждого игрока-человека: используйте только нужные карте. То, что делает игрок, доходит до триггеров через один цикл триггеров.
+What a player does reaches the triggers one trigger cycle later. See Key pressed.	Действия игрока доходят до триггеров на один цикл триггеров позже. См. «Клавиша нажата».
 True in the trigger cycle after the player releases the key. The key does not count while the player types in the chat. It uses the MSQC plugin, as Key pressed does.	Верно в цикле триггеров после того, как игрок отпустил клавишу. Клавиша не считается, пока игрок пишет в чат. Использует плагин MSQC, как «Клавиша нажата».
 True in each trigger cycle while the player holds the key down. The key does not count while the player types in the chat. It uses the MSQC plugin, as Key pressed does.	Верно в каждом цикле триггеров, пока игрок удерживает клавишу. Клавиша не считается, пока игрок пишет в чат. Использует плагин MSQC, как «Клавиша нажата».
 True in the trigger cycle after the player presses the mouse button. It uses the MSQC plugin, as Key pressed does.	Верно в цикле триггеров после того, как игрок нажал кнопку мыши. Использует плагин MSQC, как «Клавиша нажата».
 True in the trigger cycle after the player releases the mouse button. It uses the MSQC plugin, as Key pressed does.	Верно в цикле триггеров после того, как игрок отпустил кнопку мыши. Использует плагин MSQC, как «Клавиша нажата».
 True in each trigger cycle while the player holds the mouse button down. It uses the MSQC plugin, as Key pressed does.	Верно в каждом цикле триггеров, пока игрок удерживает кнопку мыши. Использует плагин MSQC, как «Клавиша нажата».
-True while the player's mouse is on the location's area of the map (the location as it is now: moved locations count where they are). It uses the MSQC plugin, as Mouse X does.	Верно, пока мышь игрока над областью локации на карте (локация — как сейчас: перемещённые считаются там, где они находятся). Использует плагин MSQC, как «Мышь X».
+True while the player's mouse is inside the location. A moved location counts where it is now. It uses the MSQC plugin, as Mouse X does.	Верно, пока мышь игрока внутри локации. Перемещённая локация считается там, где она сейчас. Использует плагин MSQC, как «Мышь X».
 True while the player's mouse is at most that many pixels from the unit's center. It uses the MSQC plugin, as Mouse X does.	Верно, пока мышь игрока не дальше этого числа пикселей от центра юнита. Использует плагин MSQC, как «Мышь X».
 The place reaches the triggers one trigger cycle after the mouse moves. Before the player moves the mouse, the place is 0, 0. The distance is to the unit's center, not to its edge.	Место доходит до триггеров через один цикл триггеров после движения мыши. Пока игрок не двигал мышь, это 0, 0. Расстояние — до центра юнита, а не до края.
 Checks if the position of one unit is inside a location.	Проверяет, находится ли юнит внутри локации.
@@ -8168,7 +8155,7 @@ Changes only the bits of a death counter that are in the mask. Thus, several val
 Give the value at the position of the masked bits. For example, 0x100 is 1 in the second byte.	Задавайте значение на месте битов маски. Например, 0x100 — это 1 во втором байте.
 Changes only the bits in the mask, in the 4 bytes at an address.	Меняет только биты маски в 4 байтах по адресу.
 Remastered permits only some addresses. A wrong address crashes the game.	Remastered разрешает только некоторые адреса. Неверный адрес приводит к сбою игры.
-This condition is true this many times in 100, at random. The result is the same for all players.	Условие случайным образом верно столько раз из 100. Результат одинаков для всех игроков.
+True at random, this many times in 100. The result is the same for all players.	Условие случайным образом верно столько раз из 100. Результат одинаков для всех игроков.
 Checks if two units are this distance apart or less. One tile is 32 pixels.	Проверяет, что два юнита на этом расстоянии или ближе. Один тайл — 32 пикселя.
 Compares only the bits of a death counter that are in the mask.	Сравнивает только те биты счётчика смертей, которые есть в маске.
 Compares only the bits in the mask, in the 4 bytes at an address.	Сравнивает только биты маски в 4 байтах по адресу.
@@ -8184,44 +8171,44 @@ The bitwise XOR of two numbers.	Побитовое XOR двух чисел.
 Multiplies by 2 this many times.	Умножает на 2 столько раз.
 Divides by 2 this many times, rounding down.	Делит на 2 столько раз, округляя вниз.
 Checks if the unit is dying or dead. A dying unit has the order Die (order 0).	Проверяет, умирает ли юнит или уже погиб. У умирающего юнита приказ Die (приказ 0).
-For a unit variable or a unit selected on the map, the built map also checks that the slot still holds the same unit. When a unit dies, the game can give its slot to a new unit.	Для переменной юнита или юнита, выбранного на карте, собранная карта также проверяет, что в слоте всё ещё тот же юнит. Когда юнит погибает, игра может отдать его слот новому.
+For a unit variable, see Unit dead.	О переменной юнита см. «Юнит мёртв».
 Checks if the unit is alive. The order of a live unit is not Die (order 0).	Проверяет, жив ли юнит. Приказ живого юнита — не Die (приказ 0).
 Creates one unit and puts it in a unit variable. Later blocks can then act on that unit.	Создаёт юнита и записывает его в переменную юнита. Следующие блоки могут действовать на этого юнита.
-If there is no space to create the unit, the variable holds an empty slot. Before you use the unit, make sure that it is alive. A Mineral Field or a Vespene Geyser belongs to Player 12, for each player that you select. A building is made only where it can be placed. On other terrain or on another building, the game shows "Unit unplaceable" and makes no unit. The game does not create some unit types with a trigger. Examples: Larva, Egg, Interceptor, Scarab, the turrets, spells such as Dark Swarm, Start Location, and the doors and traps of Installation maps.	Если для юнита нет места, в переменной окажется пустой слот. Перед использованием убедитесь, что юнит жив. Mineral Field или Vespene Geyser принадлежит игроку 12, какого бы игрока вы ни выбрали. Здание создаётся только там, где его можно поставить. На другой местности или на другом здании игра показывает «Unit unplaceable» и не создаёт юнита. Некоторые типы юнитов игра не создаёт триггером. Примеры: Larva, Egg, Interceptor, Scarab, турели, заклинания вроде Dark Swarm, Start Location, а также двери и ловушки карт Installation.
+If the game cannot create the unit, the variable holds an empty slot. Before you use the unit, make sure that it is alive. Some units and places do not work. See Create units.	Если игра не может создать юнита, в переменной будет пустой слот. Прежде чем использовать юнита, проверьте, что он жив. Некоторые юниты и места не подходят. См. «Создать юниты».
 Replaces a whole button of a set, as on the Buttons tab: its place, icon, when it shows, what it does and its tooltips. A number past the set's last button adds it. Every unit that uses the set has it from now on. To show it on a card that is open now, use Refresh the buttons.	Заменяет всю кнопку набора, как на вкладке «Кнопки»: место, значок, когда видна, что делает и подсказки. Номер после последней кнопки набора добавляет новую. С этого момента она есть у каждого юнита с этим набором. Чтобы показать её на открытой сейчас карточке, используйте «Обновить кнопки».
-The first change to a set copies it into the map (room for 32 buttons).	Первое изменение набора копирует его в карту (место для 32 кнопок).
+The first change to a set copies it into the map. The copy has room for 32 buttons.	Первое изменение набора копирует его в карту. В копии есть место для 32 кнопок.
 The unit type shows the buttons of another set from now on (its own set is the unit's number).	С этого момента тип юнита показывает кнопки другого набора (его собственный набор — номер юнита).
-Has the game build the command card again, so a change to the buttons shows immediately. It makes a Kakaru (Player 12, at Anywhere) for an instant, as EUD Editor 3 does with an Interceptor.	Заставляет игру заново построить карточку команд, поэтому изменение кнопок видно сразу. На миг создаёт Kakaru (игрок 12, в Anywhere), как EUD Editor 3 делает с Interceptor.
+Makes the game draw the command card again, so a button change shows immediately. It creates a Kakaru for Player 12 at Anywhere for a moment, as EUD Editor 3 does with an Interceptor.	Заставляет игру заново построить карточку команд, поэтому изменение кнопок видно сразу. На миг создаёт Kakaru (игрок 12, в Anywhere), как EUD Editor 3 делает с Interceptor.
 True in a multiplayer game. False when one person plays the map in single player.	Верно в многопользовательской игре. Неверно, когда один человек играет карту в одиночном режиме.
 True when StarCraft runs in that language on this computer.	Верно, когда StarCraft на этом компьютере работает на этом языке.
 Each computer can have another language. Use it only for what that player sees (text, sound), for example in Run local block.	На каждом компьютере язык может быть другим. Используйте только для того, что видит этот игрок (текст, звук), например в «Запустить локальный блок».
 True when the player has that name (as in the lobby).	Верно, когда у игрока это имя (как в лобби).
 Compares the current player with a player, by player number. Use it inside For each player to do different things for different players. Player 1 is less than Player 2.	Сравнивает текущего игрока с игроком по номеру. Используйте внутри «Для каждого игрока», чтобы делать разное для разных игроков. Игрок 1 меньше игрока 2.
-True in the trigger cycle after the player types a chat line that starts with the text. An example is a command with a value after it. A to Z and a to z are the same. The player's computer finds the line and sends it to every player, so all players see the same. The build sets up euddraft's chatEvent and MSQC plugins for it.	Верно в цикле триггеров после того, как игрок ввёл строку чата, которая начинается с текста. Пример: команда, за которой идёт значение. A–Z и a–z одинаковы. Компьютер игрока находит строку и отправляет её каждому игроку, поэтому у всех всё одинаково. Сборка настраивает плагины chatEvent и MSQC программы euddraft.
-Works only in multiplayer games: in single player, the game does not show chat lines. What a player types reaches the triggers a few frames later.	Работает только в многопользовательских играх: в одиночной игре строки чата не показываются. То, что игрок вводит, доходит до триггеров через несколько кадров.
-True in the trigger cycle after the player types a chat line that ends with the text. A to Z and a to z are the same. The player's computer finds the line and sends it to every player, so all players see the same. The build sets up euddraft's chatEvent and MSQC plugins for it.	Верно в цикле триггеров после того, как игрок ввёл строку чата, которая заканчивается текстом. A–Z и a–z одинаковы. Компьютер игрока находит строку и отправляет её каждому игроку, поэтому у всех всё одинаково. Сборка настраивает плагины chatEvent и MSQC программы euddraft.
-True in the trigger cycle after the player types a chat line that has the text anywhere in it. A to Z and a to z are the same. The player's computer finds the line and sends it to every player, so all players see the same. The build sets up euddraft's chatEvent and MSQC plugins for it.	Верно в цикле триггеров после того, как игрок ввёл строку чата, где в любом месте есть текст. A–Z и a–z одинаковы. Компьютер игрока находит строку и отправляет её каждому игроку, поэтому у всех всё одинаково. Сборка настраивает плагины chatEvent и MSQC программы euddraft.
-Short texts are found inside longer words too. Works only in multiplayer games: in single player, the game does not show chat lines. What a player types reaches the triggers a few frames later.	Короткие тексты находятся и внутри более длинных слов. Работает только в многопользовательских играх: в одиночной игре строки чата не показываются. То, что игрок вводит, доходит до триггеров через несколько кадров.
+True in the trigger cycle after the player types a chat line that starts with the text. An example is a command with a value after it. It works as Chat command does.	Верно в цикле триггеров после того, как игрок ввёл строку чата, которая начинается с этого текста. Пример — команда со значением после неё. Работает так же, как «Команда чата».
+Works only in multiplayer games. See Chat command.	Работает только в многопользовательских играх. См. «Команда чата».
+True in the trigger cycle after the player types a chat line that ends with the text. It works as Chat command does.	Верно в цикле триггеров после того, как игрок ввёл строку чата, которая заканчивается этим текстом. Работает так же, как «Команда чата».
+True in the trigger cycle after the player types a chat line that has the text anywhere in it. It works as Chat command does.	Верно в цикле триггеров после того, как игрок ввёл строку чата, где есть этот текст. Работает так же, как «Команда чата».
+Short texts are found inside longer words too. Works only in multiplayer games. See Chat command.	Короткий текст находится и внутри более длинных слов. Работает только в многопользовательских играх. См. «Команда чата».
 True in the trigger cycle after the player types a chat line with exactly this text. A to Z and a to z are the same. The player's computer finds the line and sends it to every player, so all players see the same. The build sets up euddraft's chatEvent and MSQC plugins for it.	Верно в цикле триггеров после того, как игрок ввёл строку чата ровно с этим текстом. A–Z и a–z одинаковы. Компьютер игрока находит строку и отправляет её каждому игроку, поэтому у всех всё одинаково. Сборка настраивает плагины chatEvent и MSQC программы euddraft.
-True in the trigger cycle after the player types a chat line with any text. The player's computer finds the line and sends it to every player, so all players see the same. The build sets up euddraft's chatEvent and MSQC plugins for it.	Верно в цикле триггеров после того, как игрок ввёл строку чата с любым текстом. Компьютер игрока находит строку и отправляет её каждому игроку, поэтому у всех всё одинаково. Сборка настраивает плагины chatEvent и MSQC программы euddraft.
+True in the trigger cycle after the player types a chat line with any text. It works as Chat command does.	Верно в цикле триггеров после того, как игрок ввёл любую строку чата. Работает так же, как «Команда чата».
 True when the unit trains or builds the unit type, or has it waiting in its queue.	Верно, когда юнит обучает или строит этот тип либо тот ждёт в его очереди.
 True when the unit trains or builds nothing and has no unit waiting in its queue. Research and upgrades are not in this queue.	Верно, когда юнит ничего не обучает и не строит и в его очереди никого нет. Исследований и улучшений в этой очереди нет.
 The player who plays on this computer. Player 1 is 0.	Игрок, который играет на этом компьютере. Игрок 1 — это 0.
 It is another player on each computer. Use it only for what that player sees, for example in Run local block.	На каждом компьютере это другой игрок. Используйте только для того, что видит этот игрок, например в «Запустить локальный блок».
 What plays the slot in the game, as a number: 0 nobody, 1 computer, 2 human, 3 rescuable, 7 neutral. 10 is a human who left, 11 a computer that left.	Кто занимает слот в игре, числом: 0 никто, 1 компьютер, 2 человек, 3 спасаемый, 7 нейтральный. 10 — человек, который вышел, 11 — компьютер, который вышел.
-How far to the right a point is that is the distance away in the direction. The direction is 0 to 255, as the game counts directions: 0 is up and 64 is right. Add it to an x.	Насколько правее лежит точка на этом расстоянии в этом направлении. Направление от 0 до 255, как считает игра: 0 — вверх, 64 — вправо. Прибавьте к x.
-How far down a point is that is the distance away in the direction. The direction is 0 to 255: 0 is up and 128 is down. Add it to a y.	Насколько ниже лежит точка на этом расстоянии в этом направлении. Направление от 0 до 255: 0 — вверх, 128 — вниз. Прибавьте к y.
+The horizontal distance to a point at the given distance and direction. The direction is 0 to 255, as the game counts directions: 0 is up and 64 is right. Add it to an x.	Расстояние по горизонтали до точки на заданном расстоянии и в заданном направлении. Направление от 0 до 255, как считает игра: 0 — вверх, 64 — вправо. Прибавьте к x.
+The vertical distance to a point at the given distance and direction. The direction is 0 to 255: 0 is up and 128 is down. Add it to a y.	Расстояние по вертикали до точки на заданном расстоянии и в заданном направлении. Направление от 0 до 255: 0 — вверх, 128 — вниз. Прибавьте к y.
 How many units are in the unit group now. A unit that died leaves it the next time For each unit in the group goes through it.	Сколько юнитов сейчас в группе. Погибший юнит покидает её, когда цикл по юнитам группы в следующий раз дойдёт до него.
 Gives a unit type another name while the game runs. The name shows where the game shows it, for example under the unit's wireframe. With a language, only computers that run StarCraft in it get the name.	Даёт типу юнита другое имя во время игры. Имя видно там, где его показывает игра, например под вайрфреймом юнита. Если указан язык, имя получают только компьютеры со StarCraft на этом языке.
 The new name must not be longer than the game's name for the unit type. A unit type with a name of its own in the map keeps that name.	Новое имя не должно быть длиннее имени типа юнита в игре. Тип юнита с собственным именем в карте сохраняет его.
-Gives a unit type the text of a text variable as its name, for example a player's name. The name follows the variable: when a block changes the text, the name changes. It works also for a unit type with a name of its own in the map.	Даёт типу юнита имя из текстовой переменной, например имя игрока. Имя следует за переменной: когда блок меняет текст, меняется и имя. Работает и для типа юнита с собственным именем в карте.
+Gives a unit type the text of a text variable as its name, for example a player's name. The name follows the variable: when a block changes the text, the name changes. It also works for a unit type with a name of its own in the map.	Даёт типу юнита имя из текстовой переменной, например имя игрока. Имя следует за переменной: когда блок меняет текст, меняется и имя. Работает и для типа юнита с собственным именем в карте.
 Each player has their own copy of a text variable, so the name can be different on each computer.	У каждого игрока своя копия текстовой переменной, поэтому имя может различаться на разных компьютерах.
 Writes a text of the game (stat_txt.tbl: unit names, tooltips, messages) again while the game runs. With a language, only computers that run StarCraft in it get the change.	Переписывает текст игры (stat_txt.tbl: имена юнитов, подсказки, сообщения) во время игры. Если указан язык, меняется только на компьютерах со StarCraft на этом языке.
 The new text must not be longer than the old one. Values in it are read when the block runs, not when the text shows.	Новый текст не должен быть длиннее старого. Значения в нём читаются при выполнении блока, а не при показе текста.
 Removes one unit from the game without a death: no death animation, no sound, and no death counted.	Убирает юнита из игры без смерти: без анимации, без звука и без учёта смерти.
 Makes a location larger on each side by a number of pixels (smaller with a negative number).	Увеличивает локацию с каждой стороны на число пикселей (с отрицательным числом — уменьшает).
 Starts the random numbers again from a number: the same seed gives the same random numbers.	Начинает случайные числа заново с заданного числа: один и тот же сид даёт одни и те же случайные числа.
-Starts the random numbers again from a number that is different in each game. A map with random blocks does this by itself when the game starts. Use the block after Set the random seed.	Начинает случайные числа заново с числа, которое в каждой игре своё. Карта со случайными блоками делает это сама в начале игры. Используйте блок после «Задать случайный сид».
+Starts the random numbers again from a number that is different in each game. A map with random blocks does this automatically when the game starts. Use the block after Set the random seed.	Начинает случайные числа заново с числа, которое в каждой игре своё. Карта со случайными блоками делает это сама в начале игры. Используйте блок после «Задать случайный сид».
 Each computer sends its own value to every computer, for example the screen position or a value from Run local block. Each computer puts the value in the player array, at the place of that player. The build sets up euddraft's MSQC plugin for it.	Каждый компьютер отправляет своё значение всем компьютерам, например позицию экрана или значение из «Запустить локальный блок». Каждый компьютер кладёт его в массив игроков на место этого игрока. Сборка настраивает плагин MSQC программы euddraft.
 The values arrive a few frames later, and only when the block ran on that computer. A value has at most 16 bits (0 to 65535).	Значения приходят через несколько кадров и только если блок выполнился на том компьютере. Значение — не больше 16 бит (от 0 до 65535).
 Adds a unit to a unit group, to go through later with For each unit in the group. A full group, or a unit that is in it already, stays as it is.	Добавляет юнита в группу юнитов, чтобы потом перебирать её в цикле. Полная группа или группа, где он уже есть, не меняется.
@@ -8243,8 +8230,8 @@ the current player owns the fewest Men at Middle: this player has the smallest a
 the unit is a hallucination: inside For each unit, find the hallucinations. Remove them before the boss fight.	юнит — галлюцинация: внутри «Для каждого юнита» находит галлюцинации. Уберите их перед боем с боссом.
 the unit is a Terran Medic: inside For each unit, find only the medics. Set their energy to the maximum.	юнит — Terran Medic: внутри «Для каждого юнита» находит только медиков. Задайте им максимум энергии.
 the unit has the order Attack Unit on the boss: inside For each unit, find the units that attack the boss.	у юнита приказ Attack Unit на босса: внутри «Для каждого юнита» находит юнитов, которые атакуют босса.
-the unit casts Psionic Storm on a point less than 320 pixels away; put Caster on it and Impact on the point: make a spell.	юнит применяет Psionic Storm к точке ближе 320 пикселей; Caster ставится на него, Impact — на точку: создайте заклинание.
-the unit casts Yamato Gun on a unit less than 320 pixels away; put Caster on it and Impact on the target: hit the target.	юнит применяет Yamato Gun к юниту ближе 320 пикселей; Caster ставится на него, Impact — на цель: поразите цель.
+the unit casts Psionic Storm on a point less than 320 pixels away, put Caster on it and Impact on the point: make a spell.	юнит применяет Psionic Storm к точке ближе 320 пикселей, Caster ставится на него, Impact — на точку: создайте заклинание.
+the unit casts Yamato Gun on a unit less than 320 pixels away, put Caster on it and Impact on the target: hit the target.	юнит применяет Yamato Gun к юниту ближе 320 пикселей, Caster ставится на него, Impact — на цель: поразите цель.
 the hero was killed by Player 2: give Player 2 a bounty of 500 minerals.	героя убил игрок 2: дайте игроку 2 награду в 500 минералов.
 the unit belongs to Player 8: inside For each unit, find only the enemy units. Make them invincible during the cutscene.	юнит принадлежит игроку 8: внутри «Для каждого юнита» находит только вражеских юнитов. Сделайте их неуязвимыми на время заставки.
 Player 1 has killed at least 50 Any unit: the player reached the kill goal. Give the player the next weapon upgrade.	Игрок 1 убил не менее 50 Any unit: игрок достиг цели по убийствам. Дайте ему следующее улучшение оружия.
@@ -8257,7 +8244,7 @@ Player 1's kills score is at least 1000: the player reached the score goal. End 
 the current player has the highest total score: at the end of the game, this player is the winner. End the game in victory.	у текущего игрока самый высокий общий счёт: в конце игры этот игрок — победитель. Завершите игру победой.
 the current player has the lowest kills score: this player is last. Give this player a bonus unit.	у текущего игрока самый низкий счёт убийств: этот игрок последний. Дайте ему бонусного юнита.
 timer waveTimer ends: 30 seconds are over. Create the next wave of enemies.	таймер waveTimer заканчивается: прошло 30 секунд. Создайте следующую волну врагов.
-the game has run at least 300 seconds: five minutes have gone. Start the first wave of enemies.	игра идёт не менее 300 секунд: прошло пять минут. Начните первую волну врагов.
+the game has run at least 300 seconds: five minutes are over. Start the first wave of enemies.	игра идёт не менее 300 секунд: прошло пять минут. Начните первую волну врагов.
 the countdown timer is at most 0 seconds: the time is over. End the game in defeat for the players who did not finish.	таймер обратного отсчёта не более 0 секунд: время вышло. Завершите игру поражением для игроков, которые не успели.
 Gate open is on: another trigger opened the gate. Move the units of Player 1 through the gate.	Gate open включён: другой триггер открыл ворота. Переместите юнитов игрока 1 через ворота.
 gold is at least 100: the player has enough gold. Subtract 100 from gold and create a hero.	gold не менее 100: у игрока достаточно золота. Вычтите 100 из gold и создайте героя.
@@ -8271,14 +8258,14 @@ any of these is true, with two conditions: Player 1 owns exactly 0 Terran Comman
 none of these is true, with Player 1 has at least 1 Men at Base: no unit of Player 1 is at the base. Create enemies at the base.	ничто из этого не верно, внутри: у игрока 1 не менее 1 Men в Base. На базе нет юнитов игрока 1. Создайте врагов на базе.
 memory at 0x58A364 is exactly 0: compare a game value that no block reads. Use this only when you know the address.	память по адресу 0x58A364 равна 0: сравните значение игры, которое не читает ни один блок. Используйте, только если знаете адрес.
 if gold is at least 100, Create units: buy a unit when the player has the gold.	если gold не менее 100, создать юнитов: купите юнита, когда у игрока есть золото.
-if gold is at least 100, Create units, else Show text: buy a unit, or tell the player that the gold is not sufficient.	если gold не менее 100, создать юнитов, иначе вывести текст: купите юнита или сообщите игроку, что золота не хватает.
+if gold is at least 100, Create units, else Display text: buy a unit, or tell the player that there is not enough gold.	если gold не менее 100, создать юнитов, иначе вывести текст: купите юнита или сообщите игроку, что золота не хватает.
 for each player in all players, as the current player, with Add 50 minerals inside: give each player in the game the same income.	для каждого игрока из всех, как текущего игрока, внутри прибавить 50 минералов: дайте всем игрокам одинаковый доход.
 repeat 3 times, with Create units inside: create three groups of enemies, one after the other.	повторить 3 раза, внутри создать юнитов: создайте три группы врагов одну за другой.
 for each Terran Marine owned by Player 1, with Set this unit's hit points inside: give each marine of the player 40 hit points.	для каждого Terran Marine игрока 1, внутри задать очки здоровья этого юнита: дайте каждому морпеху игрока 40 очков здоровья.
 for each new Terran Marine owned by Player 1, with Change a unit's property inside: give each new marine more hit points.	для каждого нового Terran Marine игрока 1, внутри изменить свойство юнита: дайте каждому новому морпеху больше очков здоровья.
-for each number from 0 to 7, with Change an item of a list inside: set the score of each player to 0.	для каждого числа от 0 до 7, внутри изменить элемент списка: задайте счёт каждого игрока равным 0.
+for each number from 0 to 7, with Change a list item inside: set the score of each player to 0.	для каждого числа от 0 до 7, внутри изменить элемент списка: задайте счёт каждого игрока равным 0.
 While (at most 100 times) the boss's hit points are more than 0: do the boss's attacks. The limit stops a game freeze.	Пока (не более 100 раз) очков здоровья босса больше 0: выполняйте атаки босса. Предел не даёт игре зависнуть.
-for each item of lives, with Change an item of a list inside: set each item to 3 at the start of the game.	для каждого элемента lives, внутри изменить элемент списка: в начале игры задайте каждому элементу 3.
+for each item of lives, with Change a list item inside: set each item to 3 at the start of the game.	для каждого элемента lives, внутри изменить элемент списка: в начале игры задайте каждому элементу 3.
 for each unit in guards, Order units in Do, and Add 1 to lost in When it dies: count the dead guards.	для каждого юнита в guards: в «Выполнить» — приказать юнитам, в «Когда он погибает» — прибавить 1 к lost. Считает погибших стражей.
 for each unit selected by Player 1, with Kill this unit inside: a chat command that kills the selected units.	для каждого юнита, выбранного игроком 1, внутри убить этого юнита: команда чата, которая убивает выбранных юнитов.
 for each human player of any race in any force, as the current player, with Create units inside: give each human a hero.	для каждого игрока-человека любой расы в любой команде, как текущего игрока, внутри создать юнитов: дайте каждому человеку героя.
@@ -8348,7 +8335,7 @@ pause the countdown timer: stop the time during a cutscene.	приостанов
 resume the countdown timer: the time continues after the cutscene.	возобновить таймер обратного отсчёта: после заставки время идёт дальше.
 after 5 seconds, with Create units inside: the enemies come 5 seconds after the player enters the room.	через 5 секунд, внутри создать юнитов: враги приходят через 5 секунд после того, как игрок вошёл в комнату.
 every 10 seconds, with Add 10 minerals inside: give the players income at a regular interval.	каждые 10 секунд, внутри прибавить 10 минералов: давайте игрокам доход через равные промежутки.
-a sequence, with Show text, Pause 2 seconds and Show text inside: a short cutscene. Other triggers continue to run.	последовательность, внутри вывести текст, пауза 2 секунды и вывести текст: короткая заставка. Другие триггеры продолжают работать.
+a sequence, with Display text, Pause 2 seconds and Display text inside: a short cutscene. Other triggers continue to run.	последовательность, внутри вывести текст, пауза 2 секунды и вывести текст: короткая заставка. Другие триггеры продолжают работать.
 pause 2 seconds: inside a Sequence, wait between two lines of a cutscene.	пауза 2 секунды: внутри последовательности ждёт между двумя репликами заставки.
 wait 1000 milliseconds: the classic wait in a classic map. Use After a delay when other triggers must continue.	ждать 1000 миллисекунд: обычное ожидание классической карты. Если другие триггеры должны продолжать работу, используйте блок с задержкой.
 turn on Gate open: tell other triggers that the gate is open.	включить Gate open: сообщите другим триггерам, что ворота открыты.
@@ -8361,7 +8348,7 @@ set hero to the unit: inside For each unit, use the player's Terran Ghost in lat
 center Follow on a Terran Ghost owned by Player 1 in Anywhere: the location follows the player's ghost.	центрировать Follow на Terran Ghost игрока 1 в Anywhere: локация следует за призраком игрока.
 run AI script Turn ON Shared Vision for Player 1 for the current player: Player 1 sees what the computer player sees.	запустить скрипт ИИ Turn ON Shared Vision for Player 1 для текущего игрока: игрок 1 видит то, что видит компьютер.
 run AI script Set Generic Command Target at Base for the current player: the computer attacks the base.	запустить скрипт ИИ Set Generic Command Target в Base для текущего игрока: компьютер атакует базу.
-once, with Show text inside: show the welcome message at the start of the game.	один раз, внутри вывести текст: покажите приветствие один раз в начале игры.
+once, with Display text inside: show the welcome message at the start of the game.	один раз, внутри вывести текст: покажите приветствие один раз в начале игры.
 run local block, with Play a sound inside: play a sound that only the current player hears.	запустить локальный блок, внутри воспроизвести звук: проиграйте звук, который слышит только текущий игрок.
 do nothing: a placeholder in a new trigger. Replace it with an action.	ничего не делать: заглушка в новом триггере. Замените её действием.
 end the game in victory for the current player: the player killed the boss.	завершить игру победой текущего игрока: игрок убил босса.
@@ -9022,12 +9009,12 @@ Disruption Web here	Disruption Web здесь
 Shortest time	Наименьшее время
 Longest time	Наибольшее время
 If {condition}	Если {condition}
-When the condition is true, the blocks in Then run. Else the blocks in Else run. Then the script goes on after the If.	Когда условие истинно, выполняются блоки в «Затем». Иначе выполняются блоки в «Иначе». Затем скрипт продолжается после «Если».
+When the condition is true, the blocks in Then run. Else the blocks in Else run. Then the script continues after the If.	Когда условие истинно, выполняются блоки в «Затем». Иначе выполняются блоки в «Иначе». Затем скрипт продолжается после «Если».
 No: the condition is checked once, when the script gets to the If.	Нет: условие проверяется один раз, когда скрипт доходит до «Если».
 An If does not wait until the condition is true. To wait, put the If in a Repeat with a Wait.	«Если» не ждёт, пока условие станет истинным. Чтобы ждать, поместите «Если» в «Повтор» с «Паузой».
 Runs the blocks in Do in a loop.	Выполняет блоки в «Делать» снова и снова.
 Only by the blocks in it. The blocks after the Repeat never run.	Только из-за блоков внутри. Блоки после «Повтора» никогда не выполняются.
-Put a Wait in it (in each list of an If or By enemy race in it). Without a Wait, the AI never lets the game go on.	Поместите в него «Паузу» (в каждый список «Если» или «По расе врага» внутри). Без «Паузы» ИИ не даёт игре идти дальше.
+Put a Wait in it (in each list of an If or By enemy race in it). Without a Wait, the AI never lets the game continue.	Поместите в него «Паузу» (в каждый список «Если» или «По расе врага» внутри). Без «Паузы» ИИ не даёт игре идти дальше.
 Repeat every	Повторять каждые
 Repeat every {time}	Повторять каждые {time}
 Runs the blocks in Do, waits for the time, and runs them again.	Выполняет блоки в «Делать», ждёт заданное время и выполняет их снова.
@@ -9035,42 +9022,42 @@ Yes: for the time after each run. The blocks after it never run.	Да: зада�
 To run other blocks at the same time, put this block in an In parallel block.	Чтобы другие блоки выполнялись одновременно, поместите этот блок в блок «Параллельно».
 In parallel	Параллельно
 Runs the blocks in Do as a new thread of the script. The blocks after this one run at the same time.	Выполняет блоки в «Делать» как новый поток скрипта. Блоки после этого выполняются одновременно с ним.
-No: the script goes on with the next block immediately.	Нет: скрипт сразу переходит к следующему блоку.
+No: the script continues with the next block immediately.	Нет: скрипт сразу переходит к следующему блоку.
 The new thread ends after its last block. The game has room for about 100 threads.	Новый поток завершается после последнего блока. В игре есть место примерно для 100 потоков.
 By enemy race	По расе врага
-Runs the blocks of the enemy's race: Terran, Zerg or Protoss. Then the script goes on after this block.	Выполняет блоки для расы врага: Терраны, зерги или протоссы. Затем скрипт продолжается после этого блока.
-No: the script goes on immediately.	Нет: скрипт сразу идёт дальше.
+Runs the blocks of the enemy's race: Terran, Zerg or Protoss. Then the script continues after this block.	Выполняет блоки для расы врага: Терраны, зерги или протоссы. Затем скрипт продолжается после этого блока.
+No: the script continues immediately.	Нет: скрипт сразу идёт дальше.
 Attack with	Атаковать силами
 Clears the attack group, adds the units in Units, and starts to train and gather them. It runs Before the attack (for example a Wait), then the AI attacks.	Очищает группу атаки, добавляет юнитов из «Юниты» и начинает обучать и собирать их. Выполняется «Перед атакой» (например, «Пауза»), затем ИИ атакует.
 Yes: until the group is ready and attacks. A Wait in Before the attack waits too.	Да: пока группа не будет готова и не атакует. «Пауза» в «Перед атакой» тоже ждёт.
-An attack has at most 64 units. When the AI can never train the units, the script stops here for ever. Do not start it in the first 16 frames of the game.	В атаке не больше 64 юнитов. Если ИИ никогда не сможет обучить юнитов, скрипт останется здесь навсегда. Не запускайте её в первые 16 кадров игры.
+An attack has at most 64 units. When the AI can never train the units, the script stops here forever. Do not start it in the first 16 frames of the game.	В атаке не больше 64 юнитов. Если ИИ никогда не сможет обучить юнитов, скрипт останется здесь навсегда. Не запускайте её в первые 16 кадров игры.
 Start town	Запуск базы
 The usual start of a town script: it waits 1 frame, starts the town, stops the default build, sets the default defense force to 0 and waits 1 frame.	Обычное начало скрипта базы: ждёт 1 кадр, запускает базу, останавливает производство по умолчанию, задаёт силу обороны по умолчанию 0 и ждёт 1 кадр.
-Yes: 2 frames in all.	Да: всего 2 кадра.
+Yes: 2 frames in total.	Да: всего 2 кадра.
 Run the script with Run AI script at location, with a location over the computer's base (Needs a location: Yes). The town's center is the location's center.	Запускайте скрипт через «Запустить скрипт ИИ в локации» с местом над базой компьютера (Нужно место: Да). Центр базы — это центр места.
 Label {name}	Метка {name}
-Gives a name to this place in the script. The jump commands (Go to, Run and come back, ...) go to it.	Даёт имя этому месту скрипта. Команды перехода («Перейти к», «Выполнить и вернуться», ...) ведут к ней.
+Gives a name to this place in the script. Jump commands go to it, for example Go to and Run and come back.	Даёт имя этому месту скрипта. Команды перехода («Перейти к», «Выполнить и вернуться», ...) ведут к ней.
 No: it does nothing when the script gets to it.	Нет: она ничего не делает, когда скрипт до неё доходит.
 Build step	Шаг постройки
 Build {count} {unit} in this town, priority {priority}, then {then}	Построить {count} {unit} на этой базе, приоритет {priority}, затем {then}
 Adds a request to the town: build the unit until the town has that count. Then, by its last value, the script waits until they have started, waits until they are done, or continues.	Добавляет запрос базе: строить юнита, пока у базы не будет этого числа. Затем, по последнему значению, скрипт ждёт начала, ждёт завершения или продолжается.
 By its Then value: until that count has started, until that count is finished, or no (continue). The build request itself does not hold the script.	По значению [then]: пока это число не начато, пока не завершено, или нет («Продолжить»). Сам запрос на постройку не задерживает скрипт.
-Each Build step adds its own request. Requests do not replace each other and do not add up: steps of 1 and 2 Gateways give 2 Gateways. The request stays, so the town builds a lost unit again. A wait counts all of the town's units of that type, not one request. When the town can never build them, a wait stops the script here for ever.	Каждый «Шаг постройки» добавляет свой запрос. Запросы не заменяют друг друга и не складываются: шаги на 1 и 2 Gateway дают 2 Gateway. Запрос остаётся, поэтому база снова строит потерянного юнита. Ожидание считает всех юнитов этого типа у базы, а не один запрос. Если база никогда не сможет их построить, ожидание остановит скрипт здесь навсегда.
+Each Build step adds its own request. Requests do not replace each other and do not add up: steps of 1 and 2 Gateways give 2 Gateways. The request stays, so the town builds a lost unit again. A wait counts all of the town's units of that type, not one request. When the town can never build them, a wait stops the script here forever.	Каждый «Шаг постройки» добавляет свой запрос. Запросы не заменяют друг друга и не складываются: шаги на 1 и 2 Gateway дают 2 Gateway. Запрос остаётся, поэтому база снова строит потерянного юнита. Ожидание считает всех юнитов этого типа у базы, а не один запрос. Если база никогда не сможет их построить, ожидание остановит скрипт здесь навсегда.
 Build order	Порядок постройки
 Runs its Build steps and other blocks in order.	Выполняет свои «Шаги постройки» и другие блоки по порядку.
 Only by the blocks in it: a Build step that waits holds the next step until its units have started or are done.	Только из-за блоков внутри: «Шаг постройки» с ожиданием держит следующий шаг, пока его юниты не начаты или не готовы.
 A Build step with Continue does not hold the next step: the town gets all of those requests together.	«Шаг постройки» с «Продолжить» не держит следующий: база получает все эти запросы сразу.
 Flow	Ход скрипта
 Go to {block}	Перейти к {block}
-The script goes on at the block. The lines after this one do not run.	Скрипт продолжается с этого блока. Строки после этой не выполняются.
-No: the script goes on at the block immediately.	Нет: скрипт сразу продолжается с этого блока.
+The script jumps to the block. The lines after this one do not run.	Скрипт продолжается с этого блока. Строки после этой не выполняются.
+No: the script jumps to the block immediately.	Нет: скрипт сразу продолжается с этого блока.
 A Go to back to an earlier place makes a loop. Put a Wait in each loop: a loop that never waits stops the game.	«Перейти к» на более раннее место создаёт цикл. Ставьте «Паузу» в каждый цикл: цикл без ожидания останавливает игру.
 If it has no {unit}, go to {block}	Если нет {unit}, перейти к {block}
-When the player has no unit of that type in any town, the script goes on at the block. Else it goes on with the next line.	Если у игрока ни на одной базе нет юнита этого типа, скрипт продолжается с блока. Иначе он идёт к следующей строке.
+When the player has no unit of that type in any town, the script jumps to the block. If not, it continues with the next line.	Если у игрока ни на одной базе нет юнита этого типа, скрипт продолжается с блока. Иначе он идёт к следующей строке.
 Wait {time}	Ждать {time}
-The script stops on this line for the time, then goes on with the next line.	Скрипт стоит на этой строке заданное время, затем идёт к следующей.
+The script stops on this line for the time, then continues with the next line.	Скрипт стоит на этой строке заданное время, затем идёт к следующей.
 Yes: until the time is over.	Да: пока не пройдёт время.
-Each loop needs a Wait with a time of 1 or more. Without one, the AI never lets the game go on.	Каждому циклу нужна «Пауза» со временем 1 или больше. Без неё ИИ не даёт игре идти дальше.
+Each loop needs a Wait with a time of 1 or more. Without one, the AI never lets the game continue.	Каждому циклу нужна «Пауза» со временем 1 или больше. Без неё ИИ не даёт игре идти дальше.
 Start the town	Запустить базу
 Starts the town: the AI gets workers, mines and builds what the town's requests ask for.	Запускает базу: ИИ получает рабочих, добывает ресурсы и строит то, что просят запросы базы.
 Run the script with Run AI script at location, with a location over the computer's base. The town's center is the location's center. The build, upgrade and research requests after it go to this town.	Запускайте скрипт через «Запустить скрипт ИИ в локации» с местом над базой компьютера. Центр базы — это центр места. Запросы на постройку, улучшения и исследования после этого идут этой базе.
@@ -9082,7 +9069,7 @@ Nothing happens when no place is found. Nothing happens when the player has 5000
 Build and research	Постройка и исследования
 Build {count} {building}, priority {priority}	Построить {count} {building}, приоритет {priority}
 Adds a request to the town: build the building until the town has that count. The request stays: when one is lost later, the town builds it again.	Добавляет запрос базе: строить здание, пока у базы не будет этого числа. Запрос остаётся: если позже здание потеряно, база строит его снова.
-No: the script goes on immediately. Add Wait for [count] [building] after it to wait.	Нет: скрипт сразу идёт дальше. Чтобы ждать, добавьте после неё «Ждать [count] [building]».
+No: the script continues immediately. Add Wait for [count] [building] after it to wait.	Нет: скрипт сразу идёт дальше. Чтобы ждать, добавьте после неё «Ждать [count] [building]».
 Each Build adds its own request. Requests do not replace each other and do not add up: Build 1 Gateway and Build 2 Gateway give 2 Gateways. No command removes a request. The town has room for 100 requests: when it is full, a new request does nothing. Use it after Start the town.	Каждое «Построить» добавляет свой запрос. Запросы не заменяют друг друга и не складываются: «Построить 1 Gateway» и «Построить 2 Gateway» дают 2 Gateway. Ни одна команда не удаляет запрос. У базы место для 100 запросов: когда оно занято, новый запрос ничего не делает. Используйте после «Запустить базу».
 Upgrade {upgrade} to level {level}, priority {priority}	Улучшить {upgrade} до уровня {level}, приоритет {priority}
 Adds a request to the town: research the upgrade up to the level. The request is met at that level.	Добавляет запрос базе: исследовать улучшение до этого уровня. Запрос выполнен на этом уровне.
@@ -9093,11 +9080,11 @@ Each Research adds its own request. The town has room for 100 requests. The town
 Wait for {count} {building}	Ждать {count} {building}
 The script stops until the town has that count of the building, finished. All of the town's units of that type count, not only the ones of one request.	Скрипт стоит, пока у базы не будет столько готовых зданий. Считаются все юниты этого типа у базы, а не только из одного запроса.
 Yes: until the town has that count finished. While it has too few, it checks again every 30 frames.	Да: пока у базы не будет столько готовых. Пока их мало, проверка повторяется каждые 30 кадров.
-It does not ask for a build: put Build before it. When the town can never build them (no requirements, no money), the script stops here for ever.	Она не просит строить: поставьте перед ней «Построить». Если база никогда не сможет их построить (нет требований, нет денег), скрипт останется здесь навсегда.
+It does not ask for a build: put Build before it. When the town can never build them (no requirements, no money), the script stops here forever.	Она не просит строить: поставьте перед ней «Построить». Если база никогда не сможет их построить (нет требований, нет денег), скрипт останется здесь навсегда.
 Wait for {count} {unit} started	Ждать начала {count} {unit}
 The script stops until the town has that count of the unit, started. Finished ones, ones under construction and queued ones count.	Скрипт стоит, пока база не начнёт столько юнитов. Считаются готовые, строящиеся и стоящие в очереди.
 Yes: until that count has started. While it has too few, it checks again every 30 frames.	Да: пока это число не начато. Пока их мало, проверка повторяется каждые 30 кадров.
-It does not ask for a build: put Build before it. When the town can never start them, the script stops here for ever.	Она не просит строить: поставьте перед ней «Построить». Если база никогда не сможет их начать, скрипт останется здесь навсегда.
+It does not ask for a build: put Build before it. When the town can never start them, the script stops here forever.	Она не просит строить: поставьте перед ней «Построить». Если база никогда не сможет их начать, скрипт останется здесь навсегда.
 Clear the attack group	Очистить группу атаки
 Clears the attack group, so that a new attack can start.	Очищает группу атаки, чтобы можно было начать новую атаку.
 Add {count} {unit} to the attack	Добавить {count} {unit} в атаку
@@ -9107,13 +9094,13 @@ Prepare the attack	Подготовить атаку
 Starts the attack: the AI trains and gathers the attack group, then attacks.	Начинает атаку: ИИ обучает и собирает группу атаки, затем атакует.
 Do not use it in the first 16 frames of the game. Add units to the attack before it.	Не используйте в первые 16 кадров игры. Добавьте юнитов в атаку до неё.
 The AI trains and gathers the attack group, then attacks.	ИИ обучает и собирает группу атаки, затем атакует.
-Yes: until the attack is under way (the group has a target and stops gathering). It checks again every 30 frames.	Да: пока атака не началась (у группы есть цель, и она перестала собираться). Проверка повторяется каждые 30 кадров.
-While the attack is held, it waits too. When the AI can never train the units, the script stops here for ever.	Пока атака придержана, она тоже ждёт. Если ИИ никогда не сможет обучить юнитов, скрипт останется здесь навсегда.
+Yes: until the attack is active (the group has a target and stops gathering). It checks again every 30 frames.	Да: пока атака не началась (у группы есть цель, и она перестала собираться). Проверка повторяется каждые 30 кадров.
+While the attack is held, it waits too. When the AI can never train the units, the script stops here forever.	Пока атака придержана, она тоже ждёт. Если ИИ никогда не сможет обучить юнитов, скрипт останется здесь навсегда.
 Defense	Оборона
 Wait for a defense unit	Ждать защитника
 The script stops until the AI trains a unit from the defense build lists.	Скрипт стоит, пока ИИ не обучит юнита из списков производства обороны.
 Yes: until the AI trains a defense unit.	Да: пока ИИ не обучит защитника.
-With empty defense build lists, the script can stop here for ever.	Если списки производства обороны пусты, скрипт может остаться здесь навсегда.
+With empty defense build lists, the script can stop here forever.	Если списки производства обороны пусты, скрипт может остаться здесь навсегда.
 Defend the regions around the base	Защищать регионы вокруг базы
 Marks the regions around the defended regions for defense. With a default defense force above 0, the AI also trains defense units for them.	Отмечает для обороны регионы вокруг защищаемых. Если сила обороны по умолчанию больше 0, ИИ также обучает для них защитников.
 Build Bunkers	Построить Bunker
@@ -9160,7 +9147,7 @@ Default defense force {number}	Сила обороны по умолчанию {
 Sets the default defense force for the regions that the AI defends.	Задаёт силу обороны по умолчанию для регионов, которые защищает ИИ.
 Stop the default build	Остановить производство по умолчанию
 Stops the default build: the AI trains only what the script asks for.	Останавливает производство по умолчанию: ИИ обучает только то, что просит скрипт.
-Ends this thread of the script. Other threads go on.	Завершает этот поток скрипта. Другие потоки продолжаются.
+Ends this thread of the script. Other threads continue.	Завершает этот поток скрипта. Другие потоки продолжаются.
 No: the thread ends here.	Нет: поток здесь завершается.
 The lines after it do not run, unless a jump goes to them.	Строки после неё не выполняются, если к ним не ведёт переход.
 Become rescuable	Стать спасаемым
@@ -9169,7 +9156,7 @@ Move the Dark Templar to the location	Переместить Dark Templar в л�
 Moves all Dark Templar of the AI to the location.	Перемещает всех Dark Templar ИИ в это место.
 Works only in a script that a trigger runs with Run AI script at location. The game can crash when a Dark Templar is in training.	Работает только в скрипте, который триггер запускает через «Запустить скрипт ИИ в локации». Игра может упасть, если Dark Templar ещё обучается.
 Show {text}, then go to {block}	Показать {text}, затем перейти к {block}
-Shows the text, then the script goes on at the block.	Показывает текст, затем скрипт продолжается с блока.
+Shows the text, then the script jumps to the block.	Показывает текст, затем скрипт продолжается с блока.
 The lines after it do not run.	Строки после неё не выполняются.
 Stop the game with an error	Остановить игру с ошибкой
 Stops the game with the error "Illegal AI script executed".	Останавливает игру с ошибкой "Illegal AI script executed".
@@ -9193,9 +9180,9 @@ Sets the largest force that the AI sends to defend each region.	Задаёт н�
 Clear the combat data	Очистить данные о боях
 Clears the AI's data about past fights.	Очищает данные ИИ о прошлых боях.
 With chance {chance}/256, go to {block}	С шансом {chance}/256 перейти к {block}
-The script goes on at the block by chance. Else it goes on with the next line.	Скрипт продолжается с блока по воле случая. Иначе он идёт к следующей строке.
+The script jumps to the block by chance. If not, it continues with the next line.	Скрипт продолжается с блока по воле случая. Иначе он идёт к следующей строке.
 After {minutes} minutes, go to {block}	После {minutes} минут перейти к {block}
-When the game time is at least N minutes, the script goes on at the block. Else it goes on with the next line.	Когда идёт не меньше N минут игры, скрипт продолжается с блока. Иначе он идёт к следующей строке.
+When the game time is at least N minutes, the script jumps to the block. If not, it continues with the next line.	Когда идёт не меньше N минут игры, скрипт продолжается с блока. Иначе он идёт к следующей строке.
 No: the time is checked once, when the script gets to this line.	Нет: время проверяется один раз, когда скрипт доходит до этой строки.
 It does not wait for the time. To wait for it, put it in a loop with a Wait.	Она не ждёт этого времени. Чтобы ждать, поместите её в цикл с «Паузой».
 Supply buildings at the cap only	Здания припасов только при достижении лимита
@@ -9218,36 +9205,36 @@ Start the campaign AI	Запустить ИИ кампании
 Starts the campaign AI for this player.	Запускает ИИ кампании для этого игрока.
 After it, Expansion attacks [number] does not work.	После неё «Атаки на экспанды [number]» не работает.
 Enemy Terran: {terran}, Zerg: {zerg}, Protoss: {protoss}	Враг терран: {terran}, зерг: {zerg}, протосс: {protoss}
-The script goes on at one of the 3 blocks, by the race of the enemy.	Скрипт продолжается с одного из 3 блоков, по расе врага.
+The script continues at one of the 3 blocks, by the race of the enemy.	Скрипт продолжается с одного из 3 блоков, по расе врага.
 If the town has fewer than {number} × 32 regions, go to {block}	Если у базы меньше {number} × 32 регионов, перейти к {block}
-When the town has fewer ground regions than the number × 32, the script goes on at the block. Else it goes on with the next line.	Если у базы наземных регионов меньше, чем число × 32, скрипт продолжается с блока. Иначе он идёт к следующей строке.
+When the town has fewer ground regions than the number × 32, the script jumps to the block. If not, it continues with the next line.	Если у базы наземных регионов меньше, чем число × 32, скрипт продолжается с блока. Иначе он идёт к следующей строке.
 Use it in a town script.	Используйте в скрипте базы.
 Take {count} workers from the main base	Взять {count} рабочих с главной базы
 Moves workers from the main base to this town. The main base trains new workers in their place.	Переводит рабочих с главной базы на эту. Главная база обучает новых рабочих взамен.
 Use it in the script of an expansion town.	Используйте в скрипте экспанда.
 If the enemy is reachable by ground, go to {block}	Если до врага можно дойти по земле, перейти к {block}
-When the AI can get to the enemy by ground, the script goes on at the block. Else it goes on with the next line.	Если ИИ может дойти до врага по земле, скрипт продолжается с блока. Иначе он идёт к следующей строке.
+When the AI can get to the enemy by ground, the script jumps to the block. If not, it continues with the next line.	Если ИИ может дойти до врага по земле, скрипт продолжается с блока. Иначе он идёт к следующей строке.
 Guard with {unit} at place {place}	Охранять с {unit} место {place}
 The town keeps one unit as a guard at a place of the town.	База держит одного юнита на охране в месте базы.
 Train and wait for {count} {unit}	Обучить и ждать {count} {unit}
 The AI trains the unit until it has that count, and the script stops until that count is finished.	ИИ обучает юнита до этого числа, а скрипт стоит, пока оно не будет готово.
 Yes: until the player has that count finished. While it has too few, it checks again every 30 frames.	Да: пока у игрока не будет столько готовых. Пока их мало, проверка повторяется каждые 30 кадров.
-When the AI can never train them (no building, no requirements, at the limit of At most), the script stops here for ever.	Если ИИ никогда не сможет их обучить (нет здания, нет требований, достигнут предел «Не больше»), скрипт останется здесь навсегда.
+When the AI can never train them (no building, no requirements, at the limit of At most), the script stops here forever.	Если ИИ никогда не сможет их обучить (нет здания, нет требований, достигнут предел «Не больше»), скрипт останется здесь навсегда.
 Guard the resources with {unit}	Охранять ресурсы с {unit}
 The AI sends units of that type to guard its resource places, one to each place.	ИИ посылает юнитов этого типа охранять места с ресурсами, по одному на место.
 Run {block} and come back	Выполнить {block} и вернуться
-The script runs the block until Return, then goes on with the line after this one.	Скрипт выполняет блок до «Вернуться», затем продолжается со строки после этой.
+The script runs the block until Return, then continues with the line after this one.	Скрипт выполняет блок до «Вернуться», затем продолжается со строки после этой.
 The game has only one return place, for all threads and all players. Each Run and come back replaces it: a nested call, or a call in another thread or by another player. Do not call from more than one thread.	В игре только одно место возврата на все потоки и всех игроков. Каждое «Выполнить и вернуться» его заменяет: вложенный вызов, вызов в другом потоке или у другого игрока. Не вызывайте из нескольких потоков.
 The script goes back to the return place of the last Run and come back, and clears it.	Скрипт идёт к месту возврата последнего «Выполнить и вернуться» и очищает его.
 Use it only in a block that Run and come back runs. A call in another thread or by another player can change the return place.	Используйте только в блоке, который запускает «Выполнить и вернуться». Вызов в другом потоке или у другого игрока может изменить место возврата.
 Attack; if stronger, go to {block}	Атаковать; если сильнее, перейти к {block}
-Starts an attack, if none is started. When the attack group is stronger than the enemy near the target, the script goes on at the block.	Начинает атаку, если она ещё не начата. Если группа атаки сильнее врага возле цели, скрипт продолжается с блока.
+Starts an attack, if none is started. When the attack group is stronger than the enemy near the target, the script jumps to the block.	Начинает атаку, если она ещё не начата. Если группа атаки сильнее врага возле цели, скрипт продолжается с блока.
 The attack starts also when the group is weaker. To use it only as a check, clear the attack group after it.	Атака начинается и тогда, когда группа слабее. Чтобы только проверить, очистите после неё группу атаки.
 Tower placement {number}	Расположение башен {number}
 Sets where the AI puts its towers.	Задаёт, где ИИ ставит башни.
 When minerals get low, expand with {block}	Когда минералов мало, экспанд с {block}
 When the minerals in the AI's bases get low, the AI expands with the block.	Когда минералов на базах ИИ становится мало, ИИ делает экспанд с этим блоком.
-No: the script goes on immediately. The AI checks the minerals later.	Нет: скрипт сразу идёт дальше. ИИ проверяет минералы позже.
+No: the script continues immediately. The AI checks the minerals later.	Нет: скрипт сразу идёт дальше. ИИ проверяет минералы позже.
 The game can crash when a free resource area of the map has no resources.	Игра может упасть, если в свободной области ресурсов карты нет ресурсов.
 Need {count} {building}	Нужно {count} {building}
 Adds a request to this town: build the building until the AI has that count in all of its towns. The request stays: when one is lost later, the town builds it again.	Добавляет запрос этой базе: строить здание, пока у ИИ не будет этого числа на всех базах. Запрос остаётся: если позже здание потеряно, база строит его снова.
@@ -9256,13 +9243,13 @@ Train {unit} up to {count}	Обучать {unit} до {count}
 Asks the AI to train the unit until the player has that count. It is the same request as Train, but it never waits.	Просит ИИ обучать юнита, пока у игрока не будет этого числа. Это тот же запрос, что и «Обучить», но без ожидания.
 Wait for the upgrades to start	Ждать начала улучшений
 For a campaign AI: the script stops until all upgrade and research requests are met.	Для ИИ кампании: скрипт стоит, пока не выполнены все запросы улучшений и исследований.
-In a campaign AI: yes, until all upgrade and research requests are met. Else no: the script goes on immediately.	В ИИ кампании: да, пока не выполнены все запросы улучшений и исследований. Иначе нет: скрипт сразу идёт дальше.
+In a campaign AI: yes, until all upgrade and research requests are met. Else no: the script continues immediately.	В ИИ кампании: да, пока не выполнены все запросы улучшений и исследований. Иначе нет: скрипт сразу идёт дальше.
 Use it after Start the campaign AI. In other scripts it does nothing.	Используйте после «Запустить ИИ кампании». В других скриптах она ничего не делает.
 Also run {block}	Также выполнить {block}
-Starts a new thread of the script at the block. This thread goes on too.	Запускает новый поток скрипта с этого блока. Этот поток тоже продолжается.
+Starts a new thread of the script at the block. This thread continues too.	Запускает новый поток скрипта с этого блока. Этот поток тоже продолжается.
 The game has room for about 100 threads. End the new thread with Stop or a loop that waits.	В игре есть место примерно для 100 потоков. Заканчивайте новый поток блоком «Стоп» или циклом с ожиданием.
 If rush {kind} is seen, go to {block}	Если замечен раш {kind}, перейти к {block}
-When the AI sees that combination of enemy units and buildings, the script goes on at the block.	Когда ИИ видит это сочетание юнитов и зданий врага, скрипт продолжается с блока.
+When the AI sees that combination of enemy units and buildings, the script jumps to the block.	Когда ИИ видит это сочетание юнитов и зданий врага, скрипт продолжается с блока.
 Scout with {unit}	Разведка с {unit}
 Nothing: the game does not use this command.	Ничего: игра не использует эту команду.
 It does not make the AI scout.	Она не заставляет ИИ вести разведку.
@@ -9272,14 +9259,14 @@ A wait for more than this count never ends. It also sets the number of transport
 Train {count} {unit}	Обучить {count} {unit}
 Asks the AI to train the unit until the player has that count. The script stops until they exist, finished or not.	Просит ИИ обучать юнита, пока у игрока не будет этого числа. Скрипт стоит, пока они не появятся, готовые или нет.
 Yes: until the player has that count, finished or not. While it has too few, it checks again every 30 frames.	Да: пока у игрока не будет этого числа, готовых или нет. Пока их мало, проверка повторяется каждые 30 кадров.
-The building that trains them, and what it needs, must be there or built before it. Else the script stops here for ever.	Здание для их обучения и всё нужное для него должно уже быть или строиться раньше. Иначе скрипт останется здесь навсегда.
+The building that trains them, and what it needs, must be there or built before it. Else the script stops here forever.	Здание для их обучения и всё нужное для него должно уже быть или строиться раньше. Иначе скрипт останется здесь навсегда.
 Attack an expansion	Атаковать экспанд
 Starts an attack on an enemy expansion, with the units that the AI has now.	Начинает атаку на экспанд врага теми юнитами, которые есть у ИИ сейчас.
 The AI does not wait to gather the group: train the units before it. Set the number of these attacks with Expansion attacks [number].	ИИ не ждёт сбора группы: обучите юнитов заранее. Задайте число таких атак через «Атаки на экспанды [number]».
 Wait for {count} {unit}	Ждать {count} {unit}
 The script stops until the AI has that count of the unit.	Скрипт стоит, пока у ИИ не будет столько юнитов.
 Yes: until the AI has that count.	Да: пока у ИИ не будет этого числа.
-It does not ask for training. When no other line trains the unit, the script stops here for ever.	Она не просит обучать. Если ни одна другая строка не обучает юнита, скрипт останется здесь навсегда.
+It does not ask for training. When no other line trains the unit, the script stops here forever.	Она не просит обучать. Если ни одна другая строка не обучает юнита, скрипт останется здесь навсегда.
 Expansion attacks {number}	Атаки на экспанды {number}
 Sets how many attacks Attack an expansion can make.	Задаёт, сколько атак может сделать «Атаковать экспанд».
 It does not work after Start the campaign AI.	Не работает после «Запустить ИИ кампании».
@@ -9295,7 +9282,7 @@ Add all {unit} but {keep} (at least {min}) to the attack	Добавить в а�
 Adds all of the AI's units of that type to the attack group, but keeps some at home.	Добавляет в группу атаки всех юнитов ИИ этого типа, но часть оставляет дома.
 An attack has at most 64 units.	В атаке не больше 64 юнитов.
 If it has {minerals} minerals and {gas} gas, go to {block}	Если есть {minerals} минералов и {gas} газа, перейти к {block}
-When the AI has at least that many minerals and that much gas, the script goes on at the block. Else it goes on with the next line.	Когда у ИИ не меньше этих минералов и газа, скрипт продолжается с блока. Иначе он идёт к следующей строке.
+When the AI has at least that many minerals and that much gas, the script jumps to the block. If not, it continues with the next line.	Когда у ИИ не меньше этих минералов и газа, скрипт продолжается с блока. Иначе он идёт к следующей строке.
 Units at the location board transports	Юниты в локации садятся в транспорты
 The AI's units at the location go into the nearest transport.	Юниты ИИ в этом месте садятся в ближайший транспорт.
 Transports at the location unload	Транспорты в локации высаживают юнитов
@@ -9314,11 +9301,11 @@ Changes the state of the AI's regions: a region at a dead end gets a new defense
 Guard all regions with units	Охранять все регионы с юнитами
 The AI guards all regions that have its units.	ИИ охраняет все регионы, где есть его юниты.
 If the enemy has {unit}, go to {block}	Если у врага есть {unit}, перейти к {block}
-When an enemy has a unit of that type, the script goes on at the block. Else it goes on with the next line.	Когда у врага есть юнит этого типа, скрипт продолжается с блока. Иначе он идёт к следующей строке.
+When an enemy has a unit of that type, the script jumps to the block. If not, it continues with the next line.	Когда у врага есть юнит этого типа, скрипт продолжается с блока. Иначе он идёт к следующей строке.
 If the enemy has {minerals} minerals and {gas} gas, go to {block}	Если у врага есть {minerals} минералов и {gas} газа, перейти к {block}
-When the enemy has at least that many minerals and that much gas, the script goes on at the block. Else it goes on with the next line.	Когда у врага не меньше этих минералов и газа, скрипт продолжается с блока. Иначе он идёт к следующей строке.
+When the enemy has at least that many minerals and that much gas, the script jumps to the block. If not, it continues with the next line.	Когда у врага не меньше этих минералов и газа, скрипт продолжается с блока. Иначе он идёт к следующей строке.
 If the difficulty is {compare} {number}, go to {block}	Если сложность {compare} {number}, перейти к {block}
-Compares the AI difficulty with the number. When the comparison is true, the script goes on at the block.	Сравнивает сложность ИИ с числом. Когда сравнение истинно, скрипт продолжается с блока.
+Compares the AI difficulty with the number. When the comparison is true, the script jumps to the block.	Сравнивает сложность ИИ с числом. Когда сравнение истинно, скрипт продолжается с блока.
 The difficulty is 1 for almost all AI players. It is 0 only when the AI never started a town.	Сложность равна 1 почти у всех игроков ИИ. Она равна 0, только если ИИ ни разу не запускал базу.
 On easy, add {count} {unit} to the attack	На лёгкой сложности добавить {count} {unit} в атаку
 Like Add [count] [unit] to the attack, but only when the AI difficulty is 0.	Как «Добавить [count] [unit] в атаку», но только при сложности ИИ 0.
@@ -9348,7 +9335,7 @@ Works only in a script that a trigger runs with Run AI script at location. The A
 Random seed {number}	Случайный сид {number}
 Sets the random seed of the game.	Задаёт случайный сид игры.
 If it has {unit}, go to {block}	Если есть {unit}, перейти к {block}
-When the AI has a unit of that type, the script goes on at the block. Units under construction count. Else it goes on with the next line.	Когда у ИИ есть юнит этого типа, скрипт продолжается с блока. Строящиеся юниты считаются. Иначе он идёт к следующей строке.
+When the AI has a unit of that type, the script jumps to the block. Units under construction count. If not, it continues with the next line.	Когда у ИИ есть юнит этого типа, скрипт продолжается с блока. Строящиеся юниты считаются. Иначе он идёт к следующей строке.
 Make a nuke	Сделать ядерную бомбу
 Puts a nuke in a free Nuclear Silo of the AI.	Помещает ядерную бомбу в свободный Nuclear Silo ИИ.
 For campaign scripts. The AI needs an empty Nuclear Silo.	Предназначена для скриптов кампании. ИИ нужен пустой Nuclear Silo.
@@ -9363,7 +9350,7 @@ Expand at resource area {area} with {block}	Экспанд в области р�
 The AI expands at that resource area, with the block as the script of the new town.	ИИ делает экспанд в этой области ресурсов, а блок становится скриптом новой базы.
 When another player has the resource area, nothing happens.	Если область ресурсов занял другой игрок, ничего не происходит.
 If exactly {count} expansions, go to {block}	Если ровно {count} экспандов, перейти к {block}
-When the AI has exactly that number of expansions, the script goes on at the block. Else it goes on with the next line.	Когда у ИИ ровно столько экспандов, скрипт продолжается с блока. Иначе он идёт к следующей строке.
+When the AI has exactly that number of expansions, the script jumps to the block. If not, it continues with the next line.	Когда у ИИ ровно столько экспандов, скрипт продолжается с блока. Иначе он идёт к следующей строке.
 It does not jump when the AI has fewer or more expansions.	Перехода нет, если экспандов меньше или больше.
 If the AI has no {unit}	Если у ИИ нет {unit}
 If a chance of {chance}/256	Если выпал шанс {chance}/256
@@ -9819,7 +9806,7 @@ The default value of <1> is a unit on the map. That unit is not on the map now	�
 <1> is a <t2>. Use a <t3> here	<1> — «<2>». Здесь нужно «<3>»
 <1> is a constant. You cannot change it	<1> — константа. Её нельзя изменить
 <t1>: the other triggers of the player stop until it is complete	<1>: другие триггеры игрока остановятся, пока это не завершится
-<t1>: the other triggers of the player stop until it is complete. Show text and Talking portrait do not stop them	<1>: другие триггеры игрока остановятся, пока это не завершится. Показ текста и говорящий портрет их не останавливают
+<t1>: the other triggers of the player stop until it is complete. Display text and Talking portrait do not stop them	<1>: другие триггеры игрока остановятся, пока это не завершится. Показ текста и говорящий портрет их не останавливают
 <t1> is not the same on each computer. Use it in Run local block, or only for what a player sees or hears: if it changes the game, the game desyncs	<1> различается на разных компьютерах. Используйте в локальном блоке или только для того, что игрок видит или слышит: если это меняет игру, возникнет рассинхронизация
 <t1> accepts the current player or Player 1 to Player 12	<1> принимает текущего игрока или игроков 1–12
 <t1> has no conditions	<1>: нет условий
@@ -11196,3 +11183,4 @@ Turned on snap to grid for sprites	Привязка спрайтов к сетк
 Turned off snap to grid for sprites	Привязка спрайтов к сетке выключена
 Turned on snap to grid for locations	Привязка областей к сетке включена
 Turned off snap to grid for locations	Привязка областей к сетке выключена
+Some units and places do not work. See Create units.	Некоторые юниты и места не подходят. См. «Создать юниты».

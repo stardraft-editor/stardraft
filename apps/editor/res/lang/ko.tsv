@@ -1667,7 +1667,7 @@ There is no variable with the name 	이름이 같은 변수가 없습니다:
  is a constant. You cannot change it	 은(는) 상수입니다. 변경할 수 없습니다
  acts for the current player. Put it in For each player	 은(는) 현재 플레이어를 위해 동작합니다. 각 플레이어 안에 넣으십시오
 : the other triggers of the player stop until it is complete	: 완료될 때까지 해당 플레이어의 다른 트리거가 멈춥니다
-. Show text and Talking portrait do not stop them	. 텍스트 표시와 대화 초상화는 멈추지 않습니다
+. Display text and Talking portrait do not stop them	. 텍스트 표시와 대화 초상화는 멈추지 않습니다
 Reads or writes game memory at an address. Remastered permits only some addresses	주소의 게임 메모리를 읽거나 씁니다. Remastered는 일부 주소만 허용합니다
  is not the same on each computer. Use it in Run local block, or only for what a player sees or hears: if it changes the game, the game desyncs	 은(는) 컴퓨터마다 다릅니다. 로컬 블록 실행 안에서 사용하거나 플레이어가 보거나 듣는 것에만 사용하십시오. 게임을 바꾸면 게임의 동기화가 어긋납니다
 Use Player 1 to Player 8, or the current player	플레이어 1에서 플레이어 8까지, 또는 현재 플레이어를 사용하십시오
@@ -3667,15 +3667,15 @@ the Terrain choices	지형 선택
 • Drag an edge or corner: size\r\n• Drag inside: move\r\n• Arrow keys: move 2 tiles	• 가장자리나 모서리 드래그: 크기\r\n• 안쪽 드래그: 이동\r\n• 화살표 키: 2타일 이동
 • No change	• 변경 없음
 A minus B with A smaller than B gives a number above 4 billion. This value does not.	A 빼기 B에서 A가 B보다 작으면 40억이 넘는 수가 됩니다. 이 값은 그렇지 않습니다.
-A number kept in a range	범위 안에 유지되는 수
-A remainder	나머지
+Number in a range	범위 안의 수
+Remainder	나머지
 Do not divide by 0.	0으로 나누지 마세요.
 Each computer has its own value. Use it only for what that player sees, for example in Run local block. For a value that is the same on each computer, use "{player}'s mouse x on the map".	컴퓨터마다 값이 다릅니다. 해당 플레이어에게 보이는 것에만 사용하세요 (예: 로컬 블록 실행). 모든 컴퓨터에서 같은 값이 필요하면 "{player}'s mouse x on the map"을 사용하세요.
 Each computer has its own value. Use it only for what that player sees, for example in Run local block. For a value that is the same on each computer, use "{player}'s mouse y on the map".	컴퓨터마다 값이 다릅니다. 해당 플레이어에게 보이는 것에만 사용하세요 (예: 로컬 블록 실행). 모든 컴퓨터에서 같은 값이 필요하면 "{player}'s mouse y on the map"을 사용하세요.
 Each computer has its own value. Use it only for what that player sees, for example in Run local block. To send it to every computer, use "Share a local value".	컴퓨터마다 값이 다릅니다. 해당 플레이어에게 보이는 것에만 사용하세요 (예: 로컬 블록 실행). 모든 컴퓨터로 보내려면 "로컬 값 공유"를 사용하세요.
 Game time in seconds	게임 시간(초)
 Goes through the units of a unit group: "the unit" is each one. A unit that died runs "When it dies" once and leaves the group.	유닛 그룹의 유닛을 하나씩 처리합니다: "the unit"이 각 유닛입니다. 죽은 유닛은 "When it dies"를 한 번 실행하고 그룹에서 빠집니다.
-How long the game has run, in game seconds: the time that the Elapsed time condition reads. At Fastest speed, a game second is shorter than a real second.	게임이 진행된 시간(게임 초 단위)입니다. Elapsed time 조건이 읽는 시간입니다. 최고속에서는 게임 1초가 실제 1초보다 짧습니다.
+How long the game has run, in game seconds, as the Game time condition reads it. At Fastest speed, a game second is shorter than a real second.	게임이 진행된 시간(게임 초 단위)입니다. Elapsed time 조건이 읽는 시간입니다. 최고속에서는 게임 1초가 실제 1초보다 짧습니다.
 How many of Player 1 to Player 8 are in the game: people and computers that have not left.	플레이어 1~플레이어 8 중 게임에 남아 있는 수: 떠나지 않은 사람과 컴퓨터.
 If the difference between score and target is at most 5: the score is near the target.	점수와 목표의 차이가 5 이하이면: 점수가 목표에 가깝습니다.
 If the number of players in the game is at most 1: the last player wins.	게임의 플레이어 수가 1 이하이면: 마지막 플레이어가 승리합니다.
@@ -3688,20 +3688,20 @@ It moves the location from where it is now. To put the location at a distance fr
 Moves a location by a distance in a direction, in pixels. One tile is 32 pixels. The direction is 0 to 255, as the game counts directions: 0 is up, 64 is right, 128 is down and 192 is left. The location keeps its size.	로케이션을 방향과 거리(픽셀)만큼 이동합니다. 1타일은 32픽셀입니다. 방향은 게임의 방향 단위로 0~255입니다: 0은 위, 64는 오른쪽, 128은 아래, 192는 왼쪽입니다. 로케이션의 크기는 유지됩니다.
 Player 1's name is "Mapmaker": give the map maker access to test commands.	플레이어 1의 이름이 "Mapmaker"이면: 맵 제작자가 테스트 명령을 사용할 수 있게 합니다.
 Runs its actions for each unit made since this loop last ran: trained, built, morphed, or made by a trigger. Inside the loop, the unit is "the unit".	이 루프가 마지막으로 실행된 이후 만들어진 각 유닛에 대해 액션을 실행합니다: 훈련, 건설, 변태 또는 트리거로 만들어진 유닛. 루프 안에서 유닛은 "the unit"입니다.
-Runs its actions for each unit on the map that matches. Inside the loop, the unit is "the unit". For one player, it goes through only that player's units (faster).	조건에 맞는 맵의 각 유닛에 대해 액션을 실행합니다. 루프 안에서 유닛은 "the unit"입니다. 한 플레이어를 지정하면 그 플레이어의 유닛만 처리합니다 (더 빠름).
+Runs its actions for each unit on the map that matches. Inside the loop, the unit is "the unit". It is faster for one player, because it goes through only that player's units.	조건에 맞는 맵의 각 유닛에 대해 액션을 실행합니다. 루프 안에서 유닛은 "the unit"입니다. 한 플레이어를 지정하면 그 플레이어의 유닛만 처리합니다 (더 빠름).
 Runs its blocks once for each item of the list, or 8 times for a player array. The counter is the number of the item, for example 0, 1, 2 and so on. Use the counter as the index, for example "change item counter of the list".	목록의 항목마다 블록을 한 번씩 실행하고, 플레이어 배열이면 8번 실행합니다. 카운터는 항목의 번호입니다 (0, 1, 2 등). 카운터를 인덱스로 사용하세요 (예: "change item counter of the list").
 Set gold to the number in the chat line after "-give ": the value of a chat command.	gold를 채팅 줄에서 "-give " 뒤의 수로 설정: 채팅 명령의 값.
 Set hp to hp + 20, but at least 0 and at most 100: heal the hero, but not above 100.	hp를 hp + 20으로 설정하되 최소 0, 최대 100: 영웅을 치료하되 100을 넘지 않게 합니다.
 Set start to game seconds since the game started: keep the time when the wave starts. Subtract it later to get the wave's time.	start를 게임 시작 후 게임 초로 설정: 웨이브가 시작되는 시간을 저장합니다. 나중에 빼면 웨이브의 시간을 얻습니다.
 Shift a location in a direction	로케이션을 한 방향으로 이동
-The difference of two	두 수의 차이
+Difference	차이
 The game keeps hit points, shields and energy in 1/256ths. Thus "exactly 40" can miss a unit at 40.5. Use at least or at most.	게임은 체력, 실드, 에너지를 1/256 단위로 저장합니다. 따라서 "정확히 40"은 40.5인 유닛을 놓칠 수 있습니다. 이상 또는 이하를 사용하세요.
 The larger number minus the smaller number. It is never below 0.	큰 수에서 작은 수를 뺀 값. 0 미만이 되지 않습니다.
-The number of players	플레이어 수
+Player count	플레이어 수
 The number, or the minimum when it is smaller, or the maximum when it is larger.	그 수, 또는 더 작으면 최솟값, 더 크면 최댓값.
 What is left when the first number is divided by the second: 7 divided by 3 gives the remainder 1.	첫 번째 수를 두 번째 수로 나눈 나머지: 7을 3으로 나누면 나머지는 1입니다.
 a player types "-help" in the chat: show the help text.	플레이어가 채팅에 "-help"를 입력: 도움말 텍스트를 표시합니다.
-a player types a chat line that starts with "-give ". With Add resources and The number in the chat line after "-give ", a chat command gives minerals.	플레이어가 "-give "로 시작하는 채팅 줄을 입력. Add resources와 채팅 줄의 숫자 after "-give "와 함께 채팅 명령으로 미네랄을 줍니다.
+a player types a chat line that starts with "-give ". With Change resources and Chat line number after "-give ", a chat command gives minerals.	플레이어가 "-give "로 시작하는 채팅 줄을 입력. Add resources와 채팅 줄의 숫자 after "-give "와 함께 채팅 명령으로 미네랄을 줍니다.
 a player types a chat line that ends with "please": give the help only to a player who asks nicely.	플레이어가 "please"로 끝나는 채팅 줄을 입력: 정중하게 부탁하는 플레이어에게만 도움을 줍니다.
 a player types a chat line: the player is there, so start the count of the idle time again.	플레이어가 채팅 줄을 입력: 플레이어가 자리에 있으므로 대기 시간을 처음부터 다시 셉니다.
 a player types a chat line with "gg" in it: show "Good game!".	플레이어가 "gg"가 들어 있는 채팅 줄을 입력: "Good game!"을 표시합니다.
@@ -3761,15 +3761,15 @@ Reset to one stop that does not change the colors	색을 바꾸지 않는 지점
 Order one unit to build	유닛 하나에 건설 명령
 order {unit} to build {building} at {where}	{unit}에게 {where}에 {building} 건설 명령
 morph {unit} into {type}	{unit}을(를) {type}(으)로 변이
-Make a unit train a unit type	유닛이 유닛 종류를 생산하게 하기
+Train a unit type	유닛 종류 생산
 make {unit} train {type}	{unit}이(가) {type}을(를) 생산하게 하기
 Put a unit in a control group	유닛을 부대 지정에 넣기
 put {unit} in {player}'s control group {group}, place {slot}	{unit}을(를) {player}의 부대 {group}, 자리 {slot}에 넣기
 Turn a location around another	로케이션을 다른 로케이션 주위로 회전
 turn {where} around {center} by {a}	{where}을(를) {center} 주위로 {a}만큼 회전
-Fire a weapon from a place to a place	한 곳에서 다른 곳으로 무기 발사
+Fire a weapon between locations	로케이션 사이에 무기 발사
 fire a {attacker} of {player} from {src} at a {target} at {dst}	{player}의 {attacker}이(가) {src}에서 {dst}의 {target}에게 발사
-Units a player has at a location	플레이어가 로케이션에 가진 유닛
+Unit count at a location	로케이션의 유닛 수
 how many {unit} {player} has at {where}	{player}이(가) {where}에 가진 {unit}의 수
 Distance between two locations	두 로케이션 사이의 거리
 the distance from {a} to {b}	{a}에서 {b}까지의 거리
@@ -3777,10 +3777,10 @@ Distance between two points	두 점 사이의 거리
 the distance from x {x1}, y {y1} to x {x2}, y {y2}	x {x1}, y {y1}에서 x {x2}, y {y2}까지의 거리
 Direction between two locations	두 로케이션 사이의 방향
 the direction from {a} to {b}	{a}에서 {b}로의 방향
-A unit casts an order on a point	유닛이 지점에 명령을 사용
-{unit} casts {order} on a point less than {range} pixels away; put {unitloc} on it and {pointloc} on the point	{unit}이(가) {range}픽셀 미만 거리의 지점에 {order} 사용; {unitloc}을(를) 유닛에, {pointloc}을(를) 지점에 놓기
-A unit casts an order on a unit	유닛이 유닛에 명령을 사용
-{unit} casts {order} on a unit less than {range} pixels away; put {unitloc} on it and {pointloc} on the target	{unit}이(가) {range}픽셀 미만 거리의 유닛에 {order} 사용; {unitloc}을(를) 유닛에, {pointloc}을(를) 대상에 놓기
+Order cast on a point	지점에 사용한 명령
+{unit} casts {order} on a point less than {range} pixels away, put {unitloc} on it and {pointloc} on the point	{unit}이(가) {range}픽셀 미만 거리의 지점에 {order} 사용, {unitloc}을(를) 유닛에, {pointloc}을(를) 지점에 놓기
+Order cast on a unit	유닛에 사용한 명령
+{unit} casts {order} on a unit less than {range} pixels away, put {unitloc} on it and {pointloc} on the target	{unit}이(가) {range}픽셀 미만 거리의 유닛에 {order} 사용, {unitloc}을(를) 유닛에, {pointloc}을(를) 대상에 놓기
 Key:	단축키:
 Player 1 to Player 8	플레이어 1 ~ 플레이어 8
 Brush: paint with the brush size and shape. Drag to paint more.	브러시: 브러시 크기와 모양으로 칠합니다. 드래그하면 더 칠합니다.
@@ -5472,28 +5472,22 @@ Text and screen	텍스트와 화면
 Units at a location	로케이션의 유닛
 Units owned	소유한 유닛
 Unit count	유닛 수
-Owns the most	가장 많이 소유
-Owns the most at a location	로케이션에서 가장 많이 소유
-Owns the fewest	가장 적게 소유
-Owns the fewest at a location	로케이션에서 가장 적게 소유
-A unit is (state)	유닛이 (상태)입니다
-A unit's type is	유닛의 종류가
-A unit's order is on a unit	유닛의 명령이 다른 유닛에 대한 것
-A unit was killed by a player	유닛이 플레이어에게 죽음
-A unit's owner is	유닛의 소유자가
-Has the most kills	처치 수가 가장 많음
-Has the fewest kills	처치 수가 가장 적음
+Most units owned	최다 유닛 소유
+Most units at a location	로케이션의 최다 유닛
+Fewest units owned	최소 유닛 소유
+Fewest units at a location	로케이션의 최소 유닛
+Unit order target	유닛 명령의 대상
+Unit killed by a player	플레이어가 죽인 유닛
+Unit owner	유닛 소유자
+Fewest kills	최소 처치
 Deaths	사망
-Has the most resources	자원이 가장 많음
-Has the fewest resources	자원이 가장 적음
-Has the highest score	점수가 가장 높음
-Has the lowest score	점수가 가장 낮음
+Fewest resources	최소 자원
 Game time	게임 시간
 Countdown timer	카운트다운 타이머
 Compare numbers	숫자 비교
-Flag is on	플래그가 켜져 있음
+Flag on	켜진 플래그
 Opponents left	남은 상대
-Player is in the game	플레이어가 게임에 있음
+Player in the game	게임에 있는 플레이어
 Any of these	이 중 하나라도
 Not	아님
 Memory value	메모리 값
@@ -5535,7 +5529,7 @@ Change resources	자원 변경
 Change score	점수 변경
 Change deaths	사망 수 변경
 Set alliance	동맹 설정
-A player can make a unit type	플레이어가 유닛 종류를 만들 수 있음
+Allow a unit type	유닛 종류 허용
 Share vision	시야 공유
 Screen brightness	화면 밝기
 Damage against a unit size	유닛 크기별 피해
@@ -5548,7 +5542,7 @@ Show text	텍스트 보기
 Show text with values	값과 함께 텍스트 보기
 Set mission objectives	임무 목표 설정
 Play a sound	사운드 재생
-Transmission (holds up triggers)	교신 (트리거를 멈춤)
+Transmission (pauses triggers)	전송(트리거 일시 정지)
 Mute unit speech	유닛 음성 음소거
 Unmute unit speech	유닛 음성 음소거 해제
 Center the camera	카메라 중앙 맞추기
@@ -5574,14 +5568,14 @@ Leaderboard: computer players	순위표: 컴퓨터 플레이어
 Pause the timer	타이머 일시정지
 Resume the timer	타이머 재개
 After a delay	지연 후
-Every so often	일정 간격마다
+At intervals	일정 간격으로
 Sequence (cutscene)	시퀀스 (컷신)
 Pause (in a sequence)	일시정지 (시퀀스 안에서)
-Wait (holds up triggers)	대기 (트리거를 멈춤)
+Wait (pauses triggers)	대기(트리거 일시 정지)
 Change a variable	변수 변경
 Turn a flag on or off	플래그 켜기/끄기
 Random number	무작위 숫자
-Set a unit variable to a unit's order target	유닛 변수를 유닛 명령 대상으로 설정
+Get a unit's order target	유닛의 명령 대상 가져오기
 Set a unit variable	유닛 변수 설정
 Move a location to a unit	로케이션을 유닛으로 이동
 Run an AI script	AI 스크립트 실행
@@ -5614,41 +5608,38 @@ Change an image's settings	이미지 설정 변경
 Check an image's settings	이미지 설정 확인
 Change an order's settings	명령 설정 변경
 Check an order's settings	명령 설정 확인
-Change an item of a list	목록 항목 변경
-Check an item of a list	목록 항목 확인
-A unit's property	유닛 속성
-A unit type's stat	유닛 종류 능력치
-A weapon's stat	무기 능력치
-The number in the chat line	채팅 줄의 숫자
-The tile at a location	로케이션의 타일
-The tile at a point	점의 타일
-A player's resources	플레이어의 자원
+Change a list item	목록 항목 변경
+Check a list item	목록 항목 확인
+Unit property	유닛 속성
+Unit type stat	유닛 종류 능력치
+Weapon stat	무기 능력치
+Chat line number	채팅 줄의 숫자
+Tile at a location	로케이션의 타일
+Tile at a point	점의 타일
+Player resources	플레이어의 자원
 Deaths of a unit type	유닛 종류의 사망 수
-The current player	현재 플레이어
-An item of a list	목록의 항목
-A random number	무작위 숫자
+List item	목록의 항목
 Game time in frames	프레임 단위 게임 시간
 Set kills	처치 수 설정
-Leaderboard: owning units, with a goal	순위표: 소유 유닛 (목표 포함)
-Leaderboard: units in a place, with a goal	순위표: 장소의 유닛 (목표 포함)
-Leaderboard: resources, with a goal	순위표: 자원 (목표 포함)
+Leaderboard: units owned toward a goal	순위표: 소유 유닛 (목표 포함)
+Leaderboard: units at a location toward a goal	순위표: 장소의 유닛 (목표 포함)
+Leaderboard: resources toward a goal	순위표: 자원 (목표 포함)
 Show text on a line	한 줄에 텍스트 보기
 Set the next map	다음 맵 설정
 Change a unit type's wireframe	유닛 종류의 와이어프레임 변경
 Set a player's name	플레이어 이름 설정
-Color a unit as a player's	유닛을 플레이어 색으로 칠함
+Change a unit's color	유닛 색상 변경
 Move a location to a point	로케이션을 점으로 이동
 Move a location to the mouse	로케이션을 마우스로 이동
 Shift a location	로케이션 밀기
 Set a player's upgrade level	플레이어의 업그레이드 단계 설정
-Set a technology researched	기술 연구 완료 설정
+Set a technology	기술 설정
 Change a player's property	플레이어 속성 변경
-A player's upgrade level	플레이어의 업그레이드 단계
-A technology is researched	기술이 연구됨
+Player upgrade level	플레이어의 업그레이드 단계
+Technology researched	연구된 기술
 Check a player's property	플레이어 속성 확인
-A player is allied with a player	플레이어가 다른 플레이어와 동맹
-A player shares vision with a player	플레이어가 다른 플레이어와 시야를 공유
-A unit is selected	유닛이 선택됨
+Allied players	동맹 플레이어
+Unit selected	선택된 유닛
 Key pressed	키 누름
 Key released	키 뗌
 Key held	키 누르고 있음
@@ -5657,14 +5648,14 @@ Mouse button released	마우스 버튼 뗌
 Mouse button held	마우스 버튼 누르고 있음
 Mouse in location	마우스가 로케이션 안에 있음
 Mouse near a unit	마우스가 유닛 근처에 있음
-A unit is in a location	유닛이 로케이션 안에 있음
-A player's property	플레이어 속성
-Units a player has	플레이어가 가진 유닛
-Finished units a player has	플레이어가 가진 완성 유닛
-A player's count	플레이어의 수
+Unit in a location	로케이션 안의 유닛
+Player property	플레이어 속성
+All units owned	모든 소유 유닛
+Finished units owned	완성된 소유 유닛
+Player statistic	플레이어 통계
 Start location X	시작 위치 X
 Start location Y	시작 위치 Y
-Units a player has selected	플레이어가 선택한 유닛
+Selected unit count	선택한 유닛 수
 Kills of a unit type	유닛 종류의 처치 수
 Mouse X	마우스 X
 Mouse Y	마우스 Y
@@ -5674,55 +5665,53 @@ Screen X on this computer	이 컴퓨터의 화면 X
 Screen Y on this computer	이 컴퓨터의 화면 Y
 Mouse X on this computer	이 컴퓨터의 마우스 X
 Mouse Y on this computer	이 컴퓨터의 마우스 Y
-A location's center x	로케이션 중심 x
-A location's center y	로케이션 중심 y
-The tile under a unit	유닛 아래의 타일
+Location center X	로케이션 중심 x
+Location center Y	로케이션 중심 y
+Tile under a unit	유닛 아래의 타일
 Distance between two units	두 유닛 사이 거리
 Kill all of a unit type	유닛 종류 모두 처치
 Remove all of a unit type	유닛 종류 모두 제거
 Show values on a line	한 줄에 값 보기
 Show a message in the middle	가운데에 메시지 보기
-Show text with values in the middle of the screen	값과 함께 화면 가운데에 텍스트 보기
+Show values in the middle	가운데에 값 표시
 Clear a unit's build queue	유닛의 생산 대기열 비우기
 Run a trigger	트리거 실행
 Stop this trigger	이 트리거 중지
 Leave the loop	반복 빠져나오기
 Set deaths (bits)	사망 (비트) 설정
 Set memory (bits)	메모리 (비트) 설정
-A random chance	무작위 확률
-Two units are near	두 유닛이 가까움
+Random chance	무작위 확률
+Units near each other	서로 가까운 유닛
 Deaths (bits)	사망 (비트)
 Memory (bits)	메모리 (비트)
-The larger of two	둘 중 큰 값
-The smaller of two	둘 중 작은 값
-A square root	제곱근
+Larger number	더 큰 수
+Smaller number	더 작은 수
+Square root	제곱근
 Direction between two units	두 유닛 사이의 방향
-A number in memory	메모리의 숫자
 Bits: AND	비트: AND
 Bits: OR	비트: OR
 Bits: XOR	비트: XOR
 Bits: shift left	비트: 왼쪽 이동
 Bits: shift right	비트: 오른쪽 이동
-A unit is dead	유닛이 죽음
-A unit is alive	유닛이 살아 있음
+Unit dead	죽은 유닛
+Unit alive	살아 있는 유닛
 Create a unit and set a unit variable	유닛을 만들고 유닛 변수 설정
 Replace a button	버튼 교체
-Give a unit type another button set	유닛 종류에 다른 버튼 세트 지정
+Change a unit type's button set	유닛 종류의 버튼 세트 변경
 Refresh the buttons	버튼 새로 고침
-The game is multiplayer	게임이 멀티플레이어임
-The game's language	게임 언어
-A player's name	플레이어 이름
-Which player is the current player	현재 플레이어가 누구인지
+Multiplayer game	멀티플레이어 게임
+Game language	게임 언어
+Player name	플레이어 이름
 Chat line starts with	채팅 줄이 다음으로 시작함
 Chat line ends with	채팅 줄이 다음으로 끝남
 Chat line contains	채팅 줄에 다음이 포함됨
 Chat command	채팅 명령
 Any chat line	모든 채팅 줄
-A unit trains a unit type	유닛이 유닛 종류를 생산함
-A unit's build queue is empty	유닛의 생산 대기열이 비어 있음
+Unit type in the queue	대기열의 유닛 종류
+Empty build queue	빈 생산 대기열
 This computer's player	이 컴퓨터의 플레이어
-A point at a direction: x	방향의 점: x
-A point at a direction: y	방향의 점: y
+X offset in a direction	방향의 X 오프셋
+Y offset in a direction	방향의 Y 오프셋
 Units in a group	그룹의 유닛
 Rename a unit type	유닛 종류 이름 바꾸기
 Change a game text	게임 텍스트 변경
@@ -5825,9 +5814,8 @@ Renamed the block and 	블록 이름을 바꿨고
 My blocks	내 블록
 Your variables, and blocks of your own: actions, conditions and values that triggers use	내 변수와 내가 만든 블록: 트리거가 사용하는 액션, 조건, 값
 Randomize the random numbers	난수 새로 섞기
-Name a unit type with a text variable	텍스트 변수로 유닛 종류 이름 정하기
-A player's kind is	플레이어 종류 확인
-A player's kind	플레이어 종류
+Rename a unit type with a variable	변수로 유닛 종류 이름 변경
+Player kind	플레이어 종류
 Change a player's kind	플레이어 종류 바꾸기
 None of these	이 중 아무것도 아님
 Return a value	값 반환
@@ -5917,7 +5905,7 @@ minutes and seconds	분과 초
 : seconds passed	: 지난 초
 Start, stop or pause a timer	타이머 시작, 정지 또는 일시 정지
 Change a timer's time left	타이머의 남은 시간 변경
-A timer's value	타이머 값
+Timer value	타이머 값
 Select a timer	타이머를 선택하세요
 The length must be a number above 0 or a constant	길이는 0보다 큰 숫자 또는 상수여야 합니다
 The length is at least one frame (0.042 seconds)	길이는 최소 1프레임(0.042초)입니다
@@ -5954,12 +5942,12 @@ No value in this block uses the parameter	이 블록에는 매개변수를 사�
 The sentence sets the order	문장이 순서를 정합니다
 How a use of the block reads in a trigger. Click to write it, with each parameter where you want it.	트리거에서 블록이 어떤 문장으로 보이는지입니다. 클릭해서 문장을 쓰고 매개변수를 원하는 곳에 넣으세요.
 Sentence   {name}: the place of a parameter; empty: the usual sentence	문장   {name}: 매개변수의 자리, 비워 두면 기본 문장
-An upgrade's stat	업그레이드 능력치
-A technology's stat	기술 능력치
-A flingy's movement value	플링기 이동 값
-A sprite's setting	스프라이트 설정
-An image's setting	이미지 설정
-An order's setting	명령 설정
+Upgrade stat	업그레이드 능력치
+Technology stat	기술 능력치
+Flingy movement value	플링기 이동 값
+Sprite setting	스프라이트 설정
+Image setting	이미지 설정
+Order setting	명령 설정
 upgrade	업그레이드
 technology	기술
 weapon	무기
@@ -7836,66 +7824,66 @@ This condition does not count Scanner Sweep and Map Revealer. A unit that dies i
 Counts all the units of one type that a player owns, anywhere on the map.	플레이어가 맵 어디에서든 소유한 한 종류의 유닛을 모두 셉니다.
 Reads the game's own table of unit counts, for one player and one unit type. It is fast, and it can count only the finished units.	게임의 유닛 수 표를 한 플레이어와 한 유닛 종류에 대해 읽습니다. 빠르며, 완성된 유닛만 셀 수도 있습니다.
 It counts one unit type of one player. For Men, Buildings or a group of players, use Units owned.	한 플레이어의 한 유닛 종류를 셉니다. 일반 유닛, 건물 또는 플레이어 그룹에는 소유 유닛을 사용하세요.
-This condition is true for the player who owns the most units of the type. It compares only the players that the trigger runs for. The player is the current player by default (inside For each player, each player in turn); you can select another.	이 종류의 유닛을 가장 많이 소유한 플레이어에게 참입니다. 트리거가 실행되는 플레이어끼리만 비교합니다. 플레이어는 기본적으로 현재 플레이어입니다(플레이어마다 반복 안에서는 각 플레이어가 차례로). 다른 플레이어를 선택할 수 있습니다.
-This condition is the same as Owns the most, but it counts only the units inside the location. The player is the current player by default (inside For each player, each player in turn); you can select another.	가장 많이 소유와 같지만, 로케이션 안의 유닛만 셉니다. 플레이어는 기본적으로 현재 플레이어입니다(플레이어마다 반복 안에서는 각 플레이어가 차례로). 다른 플레이어를 선택할 수 있습니다.
-This condition is true for the player who owns the fewest units of the type. The player is the current player by default (inside For each player, each player in turn); you can select another.	이 종류의 유닛을 가장 적게 소유한 플레이어에게 참입니다. 플레이어는 기본적으로 현재 플레이어입니다(플레이어마다 반복 안에서는 각 플레이어가 차례로). 다른 플레이어를 선택할 수 있습니다.
-This condition is the same as Owns the fewest, but it counts only the units inside the location. The player is the current player by default (inside For each player, each player in turn); you can select another.	가장 적게 소유와 같지만, 로케이션 안의 유닛만 셉니다. 플레이어는 기본적으로 현재 플레이어입니다(플레이어마다 반복 안에서는 각 플레이어가 차례로). 다른 플레이어를 선택할 수 있습니다.
-Checks the state of one unit. The unit comes from For each unit, from a unit selected on the map, or from a unit variable. The states are burrowed, cloaked, in a transport, flying, a hallucination, finished, and dying.	유닛 하나의 상태를 확인합니다. 유닛은 각 유닛마다, 맵에서 선택한 유닛 또는 유닛 변수에서 옵니다. 상태는 버로우, 은폐, 수송선 안, 비행, 환상, 완성, 죽는 중입니다.
+True for the player who owns the most units of the type. It compares only the players that the trigger runs for. The default is the current player.	이 종류의 유닛을 가장 많이 소유한 플레이어에게 참입니다. 트리거가 실행되는 플레이어끼리만 비교합니다. 기본값은 현재 플레이어입니다.
+True for the player who owns the most units of the type inside the location. The default is the current player.	로케이션 안에서 이 종류의 유닛을 가장 많이 소유한 플레이어에게 참입니다. 기본값은 현재 플레이어입니다.
+True for the player who owns the fewest units of the type. The default is the current player.	이 종류의 유닛을 가장 적게 소유한 플레이어에게 참입니다. 기본값은 현재 플레이어입니다.
+True for the player who owns the fewest units of the type inside the location. The default is the current player.	로케이션 안에서 이 종류의 유닛을 가장 적게 소유한 플레이어에게 참입니다. 기본값은 현재 플레이어입니다.
+Checks the state of one unit. The unit comes from For each unit, a unit selected on the map, or a unit variable. The states are burrowed, cloaked, in a transport, flying, a hallucination, finished, and dying.	유닛 하나의 상태를 확인합니다. 유닛은 각 유닛마다, 맵에서 선택한 유닛 또는 유닛 변수에서 옵니다. 상태는 버로우, 은폐, 수송선 안, 비행, 환상, 완성, 죽는 중입니다.
 Checks one unit's type.	유닛 하나의 종류를 확인합니다.
 Checks if one unit has an order, and if the order is on another unit. Examples are attack, follow, repair and spells on a unit.	유닛 하나에 특정 명령이 있고 그 명령이 다른 유닛에 대한 것인지 확인합니다. 예: 공격, 따라가기, 수리, 유닛에 쓰는 기술.
 The unit and the target can be the unit of For each unit, a unit variable or a unit on the map. The game changes some orders while a unit does them. If the condition is not true, check the order in the Data workspace.	유닛과 대상은 각 유닛마다의 유닛, 유닛 변수 또는 맵의 유닛일 수 있습니다. 게임은 유닛이 명령을 수행하는 동안 일부 명령을 바꿉니다. 조건이 참이 되지 않으면 데이터 작업 공간에서 명령을 확인하세요.
 True when one unit has the order on a point that is less than the range away. Then the condition moves the first location to the unit and the second location to the point. It also stops the unit, so the order does not occur. Use it to make new spells from the orders of the game.	유닛 하나가 사거리보다 가까운 지점에 명령을 받은 상태이면 참입니다. 그러면 조건이 첫 번째 로케이션을 유닛으로, 두 번째 로케이션을 지점으로 옮깁니다. 또한 유닛을 멈추므로 명령은 일어나지 않습니다. 게임의 명령으로 새 기술을 만들 때 사용하세요.
 This condition changes the game when it is true. Use it once for each unit, for example inside For each unit. When the point is farther away, the condition is false, and the unit continues the order. The unit does not use energy, because the order does not occur.	이 조건은 참일 때 게임을 바꿉니다. 유닛마다 한 번만 사용하세요. 예를 들어 각 유닛마다 안에서 씁니다. 지점이 더 멀면 조건은 거짓이고 유닛은 명령을 계속합니다. 명령이 일어나지 않으므로 유닛은 에너지를 쓰지 않습니다.
-True when one unit has the order on another unit, and the target is less than the range from the unit. Then the condition moves the first location to the unit and the second location to the target, and stops the unit. It is the same as A unit casts an order on a point, but for orders on a unit.	유닛 하나가 다른 유닛에 대한 명령을 받았고 대상이 유닛에서 사거리보다 가까우면 참입니다. 그러면 조건이 첫 번째 로케이션을 유닛으로, 두 번째 로케이션을 대상으로 옮기고 유닛을 멈춥니다. 유닛이 지점에 명령을 사용과 같지만, 유닛에 대한 명령용입니다.
-This condition changes the game when it is true. See A unit casts an order on a point. To keep the target, first set a unit variable to the unit's order target.	이 조건은 참일 때 게임을 바꿉니다. 유닛이 지점에 명령을 사용을 참고하세요. 대상을 기억하려면 먼저 유닛 변수를 유닛의 명령 대상으로 설정하세요.
+True when one unit has the order on another unit, and the target is less than the range from the unit. Then the condition moves the first location to the unit and the second location to the target, and stops the unit. It is the same as Order cast on a point, but for orders on a unit.	유닛 하나가 다른 유닛에 대한 명령을 받았고 대상이 유닛에서 사거리보다 가까우면 참입니다. 그러면 조건이 첫 번째 로케이션을 유닛으로, 두 번째 로케이션을 대상으로 옮기고 유닛을 멈춥니다. 지점에 사용한 명령과 같지만, 유닛에 대한 명령용입니다.
+This condition changes the game when it is true. See Order cast on a point. To keep the target, first set a unit variable to the unit's order target.	이 조건은 참일 때 게임을 바꿉니다. 지점에 사용한 명령을 참고하세요. 대상을 기억하려면 먼저 유닛 변수를 유닛의 명령 대상으로 설정하세요.
 Checks if a unit is dying or dead, and if the player attacked it last. Use it for bounties, kill messages and respawns.	유닛이 죽는 중이거나 죽었는지, 그리고 그 플레이어가 마지막으로 공격했는지 확인합니다. 현상금, 킬 메시지, 부활에 사용하세요.
 It is true on each trigger cycle while the unit dies, and it can stay true after that. Check it on every trigger cycle. To give a bounty once, use a flag or clear the unit variable. For a unit variable or a unit selected on the map, the built map also checks that the slot holds the same unit.	유닛이 죽는 동안 매 트리거 주기마다 참이고, 그 뒤에도 참으로 남을 수 있습니다. 매 트리거 주기마다 확인하세요. 현상금을 한 번만 주려면 플래그를 쓰거나 유닛 변수를 비우세요. 유닛 변수나 맵에서 선택한 유닛의 경우, 빌드된 맵은 슬롯에 같은 유닛이 있는지도 확인합니다.
 Checks one unit's owner.	유닛 하나의 소유자를 확인합니다.
 Counts the units of the type that the player has killed. If a player kills its own units, these kills do not count.	플레이어가 죽인 이 종류의 유닛을 셉니다. 플레이어가 자기 유닛을 죽이면 그 킬은 세지 않습니다.
-This condition is true for the player with the most kills of the type. The player is the current player by default (inside For each player, each player in turn); you can select another.	이 종류를 가장 많이 죽인 플레이어에게 참입니다. 플레이어는 기본적으로 현재 플레이어입니다(플레이어마다 반복 안에서는 각 플레이어가 차례로). 다른 플레이어를 선택할 수 있습니다.
-This condition is true for the player with the fewest kills of the type. The player is the current player by default (inside For each player, each player in turn); you can select another.	이 종류를 가장 적게 죽인 플레이어에게 참입니다. 플레이어는 기본적으로 현재 플레이어입니다(플레이어마다 반복 안에서는 각 플레이어가 차례로). 다른 플레이어를 선택할 수 있습니다.
-Counts the units of the type that the player has lost. Set deaths also changes this counter.	플레이어가 잃은 이 종류의 유닛을 셉니다. 데스 카운트 설정도 이 값을 바꿉니다.
+True for the player with the most kills of the type. The default is the current player.	이 종류를 가장 많이 죽인 플레이어에게 참입니다. 기본값은 현재 플레이어입니다.
+True for the player with the fewest kills of the type. The default is the current player.	이 종류를 가장 적게 죽인 플레이어에게 참입니다. 기본값은 현재 플레이어입니다.
+Counts the units of the type that the player has lost. Change deaths also changes this counter.	플레이어가 잃은 이 종류의 유닛을 셉니다. 사망 수 변경도 이 카운터를 바꿉니다.
 Units that Remove unit takes away do not count. Suicide units that explode do not count.	유닛 제거로 없앤 유닛은 세지 않습니다. 폭발하는 자폭 유닛도 세지 않습니다.
-Checks the minerals of the player, the gas, or the two together.	플레이어의 미네랄, 가스 또는 둘의 합을 확인합니다.
-This condition is true for the player with the most resources. The player is the current player by default (inside For each player, each player in turn); you can select another.	자원이 가장 많은 플레이어에게 참입니다. 플레이어는 기본적으로 현재 플레이어입니다(플레이어마다 반복 안에서는 각 플레이어가 차례로). 다른 플레이어를 선택할 수 있습니다.
-This condition is true for the player with the fewest resources. The player is the current player by default (inside For each player, each player in turn); you can select another.	자원이 가장 적은 플레이어에게 참입니다. 플레이어는 기본적으로 현재 플레이어입니다(플레이어마다 반복 안에서는 각 플레이어가 차례로). 다른 플레이어를 선택할 수 있습니다.
-Checks one of the scores of the player. Custom is a free score for use with Set score.	플레이어의 점수 하나를 확인합니다. 사용자 지정은 점수 설정과 함께 자유롭게 쓰는 점수입니다.
-This condition is true for the player with the highest score of the kind. The player is the current player by default (inside For each player, each player in turn); you can select another.	이 종류의 점수가 가장 높은 플레이어에게 참입니다. 플레이어는 기본적으로 현재 플레이어입니다(플레이어마다 반복 안에서는 각 플레이어가 차례로). 다른 플레이어를 선택할 수 있습니다.
-This condition is true for the player with the lowest score of the kind. The player is the current player by default (inside For each player, each player in turn); you can select another.	이 종류의 점수가 가장 낮은 플레이어에게 참입니다. 플레이어는 기본적으로 현재 플레이어입니다(플레이어마다 반복 안에서는 각 플레이어가 차례로). 다른 플레이어를 선택할 수 있습니다.
+Checks the player's minerals, gas, or both together.	플레이어의 미네랄, 가스 또는 둘의 합을 확인합니다.
+True for the player with the most resources. The default is the current player.	자원이 가장 많은 플레이어에게 참입니다. 기본값은 현재 플레이어입니다.
+True for the player with the fewest resources. The default is the current player.	자원이 가장 적은 플레이어에게 참입니다. 기본값은 현재 플레이어입니다.
+Checks one of the scores of the player. Custom is a free score for use with Change score.	플레이어의 점수 하나를 확인합니다. 사용자 지정 점수는 점수 변경과 함께 쓰는 자유 점수입니다.
+True for the player with the highest score of the kind. The default is the current player.	이 종류의 점수가 가장 높은 플레이어에게 참입니다. 기본값은 현재 플레이어입니다.
+True for the player with the lowest score of the kind. The default is the current player.	이 종류의 점수가 가장 낮은 플레이어에게 참입니다. 기본값은 현재 플레이어입니다.
 Ends is true for one trigger cycle, when the time is over. The other states are true for as long as the timer has that state.	끝남은 시간이 다 되었을 때 한 트리거 주기 동안만 참입니다. 다른 상태는 타이머가 그 상태인 동안 참입니다.
 Counts the game seconds since the start of the game, at the game speed that the players selected.	게임 시작 이후의 게임 초를 플레이어가 고른 게임 속도로 셉니다.
 Triggers do not run each second, so Exactly can miss the time. Use At least.	트리거는 매초 실행되지 않으므로 정확히는 시간을 놓칠 수 있습니다. 최소를 사용하세요.
-Checks the countdown timer at the top of the screen. It is the one timer of the game. For your own timers, use Timer.	화면 위쪽의 카운트다운 타이머를 확인합니다. 게임에 하나뿐인 타이머입니다. 직접 만든 타이머에는 타이머를 사용하세요.
+Checks the countdown timer at the top of the screen. The game has only one. For your own timers, use Timer.	화면 위쪽의 카운트다운 타이머를 확인합니다. 게임에는 하나만 있습니다. 직접 만든 타이머에는 타이머를 사용하세요.
 Exactly can miss the time. Use At most or At least.	정확히는 시간을 놓칠 수 있습니다. 최대 또는 최소를 사용하세요.
 Checks one of the 256 switches. A switch is on (set) or off (cleared).	스위치 256개 중 하나를 확인합니다. 스위치는 켜짐(설정) 또는 꺼짐(해제)입니다.
 Compares two numbers, for example variables, array values or sums. Numbers are whole numbers and are never negative.	두 수를 비교합니다. 예: 변수, 배열 값, 합계. 수는 정수이며 음수가 되지 않습니다.
-This condition is true when a flag variable is on.	플래그 변수가 켜져 있으면 참입니다.
+True when a flag variable is on.	플래그 변수가 켜져 있으면 참입니다.
 Counts the opponents that are still in the game.	아직 게임에 있는 상대를 셉니다.
-This condition is true when a human or computer player plays the slot and has not left the game.	사람 또는 컴퓨터 플레이어가 그 슬롯에서 플레이하고 게임을 떠나지 않았으면 참입니다.
+True when a human or computer player plays the slot and has not left the game.	사람 또는 컴퓨터 플레이어가 그 슬롯에서 플레이하고 게임을 떠나지 않았으면 참입니다.
 Checks what plays the slot in the game: a human, a computer, a rescuable or a neutral player, or a player who left.	게임에서 그 슬롯을 무엇이 플레이하는지 확인합니다: 사람, 컴퓨터, 구조 가능, 중립 플레이어 또는 떠난 플레이어.
-This condition is always true. The actions run each time the game checks the trigger.	항상 참입니다. 게임이 트리거를 확인할 때마다 액션이 실행됩니다.
-This condition is never true. Use it to switch off a trigger without deleting it.	절대 참이 되지 않습니다. 트리거를 삭제하지 않고 끌 때 사용하세요.
-This condition is true when one or more of the conditions inside it are true. The other conditions of a trigger must all be true.	안에 있는 조건 중 하나 이상이 참이면 참입니다. 트리거의 다른 조건은 모두 참이어야 합니다.
-This condition is true when none of the conditions inside it are true. With one condition, it is Not.	안에 있는 조건이 하나도 참이 아니면 참입니다. 조건이 하나면 아님과 같습니다.
-It is not true when only some of them are true. For Not both, put a None of these round each condition, and the two in Any of these.	일부만 참이면 참이 아닙니다. 둘 다는 아님을 만들려면 각 조건을 이 중 아무것도 아님으로 감싸고 둘을 이 중 하나라도에 넣으세요.
+Always true. The actions run each time the game checks the trigger.	항상 참입니다. 게임이 트리거를 확인할 때마다 액션이 실행됩니다.
+Never true. Use it to turn off a trigger without deleting it.	절대 참이 되지 않습니다. 트리거를 삭제하지 않고 끌 때 사용하세요.
+True when one or more of the conditions inside it are true. The other conditions of a trigger must all be true.	안에 있는 조건 중 하나 이상이 참이면 참입니다. 트리거의 다른 조건은 모두 참이어야 합니다.
+True when none of the conditions inside it are true. With one condition, it is Not.	안에 있는 조건이 하나도 참이 아니면 참입니다. 조건이 하나면 아님과 같습니다.
+It is not true when only some of them are true. For "not both", put None of these around each condition, then put the two in Any of these.	일부만 참이면 참이 아닙니다. 둘 다는 아님을 만들려면 각 조건을 이 중 아무것도 아님으로 감싸고 둘을 이 중 하나라도에 넣으세요.
 Compares a 4-byte value in StarCraft's memory.	스타크래프트 메모리의 4바이트 값을 비교합니다.
-If Remastered does not permit an address, the game ends. Use the typed blocks where possible.	리마스터가 허용하지 않는 주소면 게임이 종료됩니다. 가능하면 전용 블록을 사용하세요.
+If Remastered does not permit an address, the game ends. If a block has a name for the value, use that block.	리마스터가 허용하지 않는 주소면 게임이 종료됩니다. 가능하면 전용 블록을 사용하세요.
 A condition in epScript. Use it when no block does what you need.	epScript 조건입니다. 필요한 블록이 없을 때 사용하세요.
 Runs Then when all its conditions are true. If / else also has blocks for when they are not.	조건이 모두 참이면 그러면을 실행합니다. 만약 / 아니면에는 그렇지 않을 때의 블록도 있습니다.
 Runs Then when all its conditions are true. If not, it runs Else.	조건이 모두 참이면 그러면을 실행합니다. 그렇지 않으면 아니면을 실행합니다.
 Runs its actions once for each player in the group that is still in the game. During each run, that player is the current player.	그룹에서 아직 게임에 있는 각 플레이어마다 액션을 한 번씩 실행합니다. 각 실행 동안 그 플레이어가 현재 플레이어입니다.
 Runs its actions a number of times. Inside the loop, the counter value is the number of the round. The first round is 0.	액션을 정한 횟수만큼 실행합니다. 반복 안에서 카운터 값은 회차 번호입니다. 첫 회차는 0입니다.
-It checks up to 1,700 units each time it runs. Keep the actions inside short. Check the cheapest things first.	실행할 때마다 최대 1,700개의 유닛을 확인합니다. 안의 액션은 짧게 유지하고, 가장 가벼운 것부터 확인하세요.
-Put it where it runs every trigger cycle (On every trigger cycle). If it runs less often, it sees only the units made since then, up to a limit.	매 트리거 주기마다 실행되는 곳에 넣으세요(매 트리거 주기마다). 덜 자주 실행되면 그 뒤에 만들어진 유닛만 한도까지 봅니다.
+It checks up to 1,700 units each time it runs. Keep the actions inside short. Put the fastest conditions first.	실행할 때마다 최대 1,700개의 유닛을 확인합니다. 안의 액션은 짧게 유지하고, 가장 빠른 조건을 먼저 두세요.
+Put it in a trigger that runs on every trigger cycle. If it runs less often, it sees only the units made since then, up to a limit.	트리거 주기마다 실행되는 트리거에 넣으세요. 덜 자주 실행되면 그 뒤에 만들어진 유닛만 한도까지 봅니다.
 Runs its actions once for each whole number from the first to the last (both included). Inside the loop, the counter value is the number.	첫 수부터 마지막 수까지(둘 다 포함) 정수마다 액션을 한 번씩 실행합니다. 반복 안에서 카운터 값은 그 수입니다.
 Repeats its actions while its conditions are true, up to the given number of times. This limit prevents a game freeze.	조건이 참인 동안 정한 횟수까지 액션을 반복합니다. 이 한도가 게임이 멈추는 것을 막습니다.
 It runs for all items each time. A long list in a trigger that runs each cycle uses much time.	매번 모든 항목에 대해 실행됩니다. 매 주기마다 실행되는 트리거에서 긴 목록은 시간을 많이 씁니다.
 Runs its actions for each unit that a player has selected (12 at most). Inside the loop, the unit is "the unit".	플레이어가 선택한 유닛(최대 12개)마다 액션을 실행합니다. 반복 안에서 그 유닛은 "그 유닛"입니다.
 Runs its actions once for each player in the game who is of the kind, plays the race and is in the force. The kinds are human, computer, neutral, rescuable and open. The game sets these after the lobby. During each run, that player is the current player.	해당 종류이고 해당 종족을 플레이하며 해당 포스에 있는 게임 내 각 플레이어마다 액션을 한 번씩 실행합니다. 종류는 사람, 컴퓨터, 중립, 구조 가능, 열림입니다. 게임은 로비 이후에 이를 정합니다. 각 실행 동안 그 플레이어가 현재 플레이어입니다.
 Creates units around the center of the location, where there is space for them.	로케이션의 중심 주위에서 공간이 있는 곳에 유닛을 생성합니다.
-A Mineral Field or a Vespene Geyser belongs to Player 12, for each player that you select. A building is made only where it can be placed. On other terrain or on another building, the game shows "Unit unplaceable" and makes no unit. The game does not create some unit types with a trigger. Examples: Larva, Egg, Interceptor, Scarab, the turrets, spells such as Dark Swarm, Start Location, and the doors and traps of Installation maps.	Mineral Field나 Vespene Geyser는 어떤 플레이어를 선택해도 플레이어 12의 것이 됩니다. 건물은 놓을 수 있는 곳에만 만들어집니다. 다른 지형이나 다른 건물 위에서는 게임이 "Unit unplaceable"을 표시하고 유닛을 만들지 않습니다. 일부 유닛 종류는 트리거로 생성되지 않습니다. 예: Larva, Egg, Interceptor, Scarab, 포탑, Dark Swarm 같은 기술, Start Location, 그리고 Installation 맵의 문과 함정.
+A Mineral Field or a Vespene Geyser always belongs to Player 12. A building is created only where it can be placed. Elsewhere, the game shows "Unit unplaceable" and creates no unit. Triggers cannot create some unit types. Examples are Larva, Egg, Interceptor, Scarab, the turrets, spells such as Dark Swarm, Start Location, and the doors and traps of Installation maps.	Mineral Field와 Vespene Geyser는 항상 플레이어 12의 것입니다. 건물은 놓을 수 있는 곳에만 만들어집니다. 다른 지형이나 다른 건물 위에서는 게임이 "Unit unplaceable"을 표시하고 유닛을 만들지 않습니다. 일부 유닛 종류는 트리거로 생성되지 않습니다. 예: Larva, Egg, Interceptor, Scarab, 포탑, Dark Swarm 같은 기술, Start Location, 그리고 Installation 맵의 문과 함정.
 Creates the first unit type at the first location and the second unit type at the second location, for the player. The first unit attacks the second unit, and the game removes both units after 2 game frames. Use it to show a weapon that flies from one place to another place.	플레이어의 첫 번째 유닛 종류를 첫 번째 로케이션에, 두 번째 유닛 종류를 두 번째 로케이션에 생성합니다. 첫 번째 유닛이 두 번째 유닛을 공격하고, 게임 프레임 2개 뒤에 두 유닛이 제거됩니다. 무기가 한 곳에서 다른 곳으로 날아가는 모습을 보여 줄 때 사용하세요.
-Use units that fire immediately, for example units that you change in the Data workspace. A unit that must turn or move first can go before it fires. When the map has 1700 units, the block does nothing.	바로 발사하는 유닛을 사용하세요. 예를 들어 데이터 작업 공간에서 바꾼 유닛입니다. 먼저 회전하거나 이동해야 하는 유닛은 발사하기 전에 사라질 수 있습니다. 맵에 유닛이 1700개 있으면 블록은 아무것도 하지 않습니다.
+Use units that fire immediately, for example units that you change in the Data workspace. The game can remove a unit that must turn or move first before it fires. When the map has 1700 units, the block does nothing.	바로 발사하는 유닛을 사용하세요. 예를 들어 데이터 작업 공간에서 바꾼 유닛입니다. 먼저 회전하거나 이동해야 하는 유닛은 발사하기 전에 사라질 수 있습니다. 맵에 유닛이 1700개 있으면 블록은 아무것도 하지 않습니다.
 Creates units with set values for hit points, shields, energy and states.	체력, 실드, 에너지, 상태 값을 정해 유닛을 생성합니다.
 Kills units with their death animation.	유닛을 죽는 애니메이션과 함께 죽입니다.
 It also kills units of the type that are in transports at the location. These units do not count toward the number.	로케이션에 있는 수송선 안의 같은 종류 유닛도 죽입니다. 이 유닛은 수에 포함되지 않습니다.
@@ -7911,14 +7899,14 @@ Changes the number of interceptors or scarabs. It does not change spider mines.	
 Makes units invincible or not invincible. Invincible units take no damage.	유닛을 무적으로 만들거나 무적을 풉니다. 무적 유닛은 피해를 받지 않습니다.
 Opens and closes doors, and switches traps on and off.	문을 열고 닫으며, 함정을 켜고 끕니다.
 Kills one unit.	유닛 하나를 죽입니다.
-Increases or decreases the hit points, shields or energy of one unit. An increase stops at the unit's maximum (for energy: 200, or 250 for a hero or with the unit's energy upgrade). A decrease stops at 0. A unit with no hit points dies.	유닛 하나의 체력, 실드 또는 에너지를 늘리거나 줄입니다. 늘릴 때는 유닛의 최대치에서 멈춥니다(에너지: 200, 영웅이거나 에너지 업그레이드가 있으면 250). 줄일 때는 0에서 멈춥니다. 체력이 없는 유닛은 죽습니다.
+Increases or decreases the hit points, shields or energy of one unit. An increase stops at the unit's maximum. For energy, the maximum is 200, or 250 for a hero or with the energy upgrade. A decrease stops at 0. A unit with no hit points dies.	유닛 하나의 체력, 실드 또는 에너지를 늘리거나 줄입니다. 증가는 유닛의 최댓값에서 멈춥니다. 에너지의 최댓값은 200이며, 영웅이거나 에너지 업그레이드가 있으면 250입니다. 줄일 때는 0에서 멈춥니다. 체력이 없는 유닛은 죽습니다.
 Gives one unit an order that needs no place and no target, for example stop, hold position, burrow or siege mode.	장소도 대상도 필요 없는 명령을 유닛 하나에 내립니다. 예: 정지, 위치 사수, 버로우, 시즈 모드.
-The block writes the order into the unit, as StarCraft does for a command. Give only an order that the unit can do: a marine cannot burrow, and a spell needs its research and energy. Otherwise the unit can stop or do nothing.	스타크래프트가 명령을 처리하듯 블록이 명령을 유닛에 씁니다. 유닛이 할 수 있는 명령만 내리세요. Marine은 버로우할 수 없고, 기술에는 연구와 에너지가 필요합니다. 그렇지 않으면 유닛이 멈추거나 아무것도 하지 않을 수 있습니다.
+Give only an order that the unit can do. See Order one unit.	유닛이 할 수 있는 명령만 내리세요. 유닛 하나에 명령 참고.
 Gives one unit an order to a place: the middle of a location. Examples are move, attack move, patrol, and spells on an area.	유닛 하나에 장소(로케이션의 가운데)에 대한 명령을 내립니다. 예: 이동, 공격 이동, 정찰, 지역에 쓰는 기술.
 Gives one unit an order to a point of the map, in pixels (32 pixels are one tile). Examples are move, attack move, patrol, and spells on an area.	유닛 하나에 맵의 한 지점(픽셀, 32픽셀이 타일 하나)에 대한 명령을 내립니다. 예: 이동, 공격 이동, 정찰, 지역에 쓰는 기술.
 Gives one unit an order on another unit. Examples are attack, follow, repair, load into a transport, and spells on a unit.	유닛 하나에 다른 유닛에 대한 명령을 내립니다. 예: 공격, 따라가기, 수리, 수송선 탑승, 유닛에 쓰는 기술.
 Orders a Terran SCV, a Zerg Drone or a Protoss Probe to build a building at the middle of a location. The block uses the build order of the worker's race.	Terran SCV, Zerg Drone 또는 Protoss Probe에게 로케이션 가운데에 건물을 짓도록 명령합니다. 블록은 일꾼 종족의 건설 명령을 사용합니다.
-The block writes the order into the unit, as StarCraft does for a command (see Order one unit to a location). For other units than the three workers, the block does nothing.	스타크래프트가 명령을 처리하듯 블록이 명령을 유닛에 씁니다(유닛 하나를 로케이션으로 이동 명령 참고). 세 일꾼이 아닌 유닛에는 아무것도 하지 않습니다.
+For units other than the three workers, the block does nothing.	세 일꾼이 아닌 유닛에는 아무것도 하지 않습니다.
 Makes a Zerg Larva morph into a unit type. A Zerg Egg or a Zerg Cocoon that does not morph yet also starts to morph. An example is an egg that a trigger created.	Zerg Larva를 유닛 종류로 변태시킵니다. 아직 변태하지 않는 Zerg Egg나 Zerg Cocoon도 변태를 시작합니다. 예: 트리거로 생성한 알.
 The player does not pay minerals or gas. For other units, the block does nothing.	플레이어는 미네랄이나 가스를 내지 않습니다. 다른 유닛에는 아무것도 하지 않습니다.
 Puts a unit type in the build queue of a building or a unit, and starts to train it. The player does not pay minerals or gas.	유닛 종류를 건물이나 유닛의 생산 대기열에 넣고 생산을 시작합니다. 플레이어는 미네랄이나 가스를 내지 않습니다.
@@ -7933,31 +7921,31 @@ Sets hit points as whole points, not as a percentage.	체력을 백분율이 아
 Gives, takes or sets minerals and gas.	미네랄과 가스를 주거나 빼거나 설정합니다.
 If you subtract, the value does not go below 0.	빼도 값은 0 아래로 내려가지 않습니다.
 Changes a score. Custom is a free score for your use.	점수를 바꿉니다. 사용자 지정은 자유롭게 쓰는 점수입니다.
-Changes a death count. Classic maps used death counts as counters. Variables do that job and do not change real deaths.	데스 카운트를 바꿉니다. 옛 맵은 데스 카운트를 카운터로 썼습니다. 변수는 그 일을 하면서 실제 죽음을 바꾸지 않습니다.
+Changes a death count. Classic maps used death counts as counters. Use variables instead, because they do not change real deaths.	데스 카운트를 바꿉니다. 옛 맵은 데스 카운트를 카운터로 썼습니다. 변수는 그 일을 하면서 실제 죽음을 바꾸지 않습니다.
 Makes a player the current player. The actions after it that act for the current player then act for this player: Display text, Talking portrait, the text variables and the camera. This lasts until the trigger ends or the current player changes again.	어떤 플레이어를 현재 플레이어로 만듭니다. 그 뒤에 현재 플레이어에게 작용하는 액션은 이 플레이어에게 작용합니다: 텍스트 표시, 말하는 초상화, 텍스트 변수, 카메라. 트리거가 끝나거나 현재 플레이어가 다시 바뀔 때까지 유지됩니다.
 Inside For each player, it changes the player that the loop is on: the rest of that run acts for the new player. Each player's own screen shows what an action does for that player only.	플레이어마다 반복 안에서는 반복이 처리 중인 플레이어를 바꿉니다. 그 실행의 나머지는 새 플레이어에게 작용합니다. 한 플레이어에게만 하는 액션은 그 플레이어의 화면에만 보입니다.
-Makes players allies or enemies. The player is the current player by default (inside For each player, each player in turn); you can select another.	플레이어를 동맹이나 적으로 만듭니다. 플레이어는 기본적으로 현재 플레이어입니다(플레이어마다 반복 안에서는 각 플레이어가 차례로). 다른 플레이어를 선택할 수 있습니다.
+Makes players allies or enemies. The default is the current player.	플레이어를 동맹이나 적으로 만듭니다. 기본값은 현재 플레이어입니다.
 Lets a player train or build a unit type, or stops it. The button of a unit type that the player cannot make is gray.	플레이어가 유닛 종류를 생산하거나 건설할 수 있게 하거나 막습니다. 만들 수 없는 유닛 종류의 버튼은 회색입니다.
 Units in training are not stopped. A computer player's AI does not make a unit type that it cannot make.	이미 생산 중인 유닛은 멈추지 않습니다. 컴퓨터 플레이어의 AI는 만들 수 없는 유닛 종류를 만들지 않습니다.
-Gives the vision of one player to another player, or takes it away. It works for any two players; the AI script Turn ON Shared Vision works only for the current player.	한 플레이어의 시야를 다른 플레이어에게 주거나 거둡니다. 어떤 두 플레이어에도 됩니다. AI 스크립트 Turn ON Shared Vision은 현재 플레이어에게만 됩니다.
+Gives the vision of one player to another player, or takes it away. It works for any two players, but the AI script Turn ON Shared Vision works only for the current player.	한 플레이어의 시야를 다른 플레이어에게 주거나 거둡니다. 어떤 두 플레이어에도 됩니다. AI 스크립트 Turn ON Shared Vision은 현재 플레이어에게만 됩니다.
 Makes the game screen darker or brighter. 31 is the usual brightness and 0 is black.	게임 화면을 어둡게 또는 밝게 합니다. 31은 보통 밝기, 0은 검은색입니다.
 To fade, change the value a step on each trigger cycle. The game sets the brightness itself when the game is paused or a transmission talks.	서서히 바꾸려면 매 트리거 주기마다 값을 한 단계씩 바꾸세요. 게임이 일시 정지되거나 전송이 나올 때는 게임이 밝기를 직접 정합니다.
 Changes the part of a weapon's damage that units of a size take, for all weapons of a damage type. 100 is the full damage.	한 피해 종류의 모든 무기에 대해, 특정 크기의 유닛이 받는 피해 비율을 바꿉니다. 100이 전체 피해입니다.
 It changes the rule for all players and all units.	모든 플레이어와 모든 유닛에 대한 규칙을 바꿉니다.
-Shows text as a message, or on one of the 12 message lines. Line 12 is the center of the screen, where the game shows its error messages. For one player or all of them. The text can hold values: type {gold} or {wave + 1}, or use Insert value for a variable or a value from the game. Each shows as it is when the text shows. (It replaces Display text, Print and Print at: search for them finds it.)	텍스트를 메시지로, 또는 메시지 줄 12개 중 하나에 표시합니다. 12번째 줄은 게임이 오류 메시지를 표시하는 화면 가운데입니다. 한 플레이어 또는 모두에게 표시합니다. 텍스트에 값을 넣을 수 있습니다: {gold}나 {wave + 1}을 입력하거나, 값 삽입으로 변수나 게임의 값을 넣으세요. 각 값은 텍스트가 표시될 때의 값으로 나타납니다. (텍스트 표시, Print, Print at을 대신합니다. 그 이름으로 검색해도 찾을 수 있습니다.)
+Shows text as a message, or on one of the 12 message lines. Line 12 is the center of the screen, where the game shows its error messages. The text can hold values. Type {gold} or {wave + 1}, or use Insert value. A value does not change after the text shows.	텍스트를 메시지로, 또는 메시지 줄 12개 중 하나에 표시합니다. 12번째 줄은 게임이 오류 메시지를 표시하는 화면 가운데입니다. 텍스트에 값을 넣을 수 있습니다. {gold}나 {wave + 1}을 입력하거나 값 삽입을 사용하세요. 텍스트가 표시된 뒤에는 값이 바뀌지 않습니다.
 To show a brace, type it two times: {{ or }}.	중괄호를 표시하려면 두 번 입력하세요: {{ 또는 }}.
 Writes a text into a text variable. The text can hold values, as in Display text: {gold}, {wave + 1}, a player's name, colors, or another text variable. Each player has their own copy of a text variable: the block changes the current player's copy. Show it with Display text: insert the variable as a value.	텍스트 변수에 텍스트를 씁니다. 텍스트 표시처럼 값을 넣을 수 있습니다: {gold}, {wave + 1}, 플레이어의 이름, 색, 다른 텍스트 변수. 각 플레이어는 텍스트 변수의 자기 사본을 가집니다. 블록은 현재 플레이어의 사본을 바꿉니다. 텍스트 표시에 변수를 값으로 삽입해 표시하세요.
-A text variable holds at most its maximum length: 218 letters, or what the variable sets. A longer text writes past its end and spoils other texts of the map.	텍스트 변수는 최대 길이까지만 담습니다: 218글자 또는 변수가 정한 길이. 더 긴 텍스트는 끝을 넘어 써서 맵의 다른 텍스트를 망칩니다.
+A text that is longer than the variable spoils other texts of the map. See Set a text variable.	변수보다 긴 텍스트는 맵의 다른 텍스트를 망칩니다. 텍스트 변수 설정 참고.
 Adds a text at the end of a text variable, with values as in Display text. Each player has their own copy: the block changes the current player's copy. Set a text variable or Clear a text variable starts it again.	텍스트 변수 끝에 텍스트를 추가합니다. 값은 텍스트 표시와 같습니다. 각 플레이어는 자기 사본을 가집니다. 블록은 현재 플레이어의 사본을 바꿉니다. 텍스트 변수 설정이나 텍스트 변수 지우기로 다시 시작합니다.
 Makes a text variable empty, for the current player. Then Add to a text variable writes from its start.	현재 플레이어의 텍스트 변수를 비웁니다. 그러면 텍스트 변수에 추가가 처음부터 씁니다.
-Empties the 11 message lines (line 12, the center of the screen, keeps its text).	메시지 줄 11개를 비웁니다(12번째 줄, 화면 가운데는 텍스트를 유지합니다).
+Empties the 11 message lines. Line 12, in the center of the screen, keeps its text.	메시지 줄 11개를 비웁니다. 화면 가운데의 12번째 줄은 텍스트를 유지합니다.
 Shows a message in the chat area.	채팅 영역에 메시지를 표시합니다.
 Shows a message. Each {} in the message is replaced by a value, in sequence.	메시지를 표시합니다. 메시지의 각 {}는 순서대로 값으로 바뀝니다.
 Sets the text in the Objectives menu.	목표 메뉴의 텍스트를 설정합니다.
 Plays a sound file stored in the map.	맵에 저장된 사운드 파일을 재생합니다.
 Animates the portrait for the current player.	현재 플레이어에게 초상화를 움직여 보여 줍니다.
 Shows the classic portrait message: the unit flashes on the minimap, its portrait talks for the time, the sound plays and the text shows.	옛 초상화 메시지를 표시합니다. 유닛이 미니맵에서 깜빡이고, 초상화가 그 시간 동안 말하고, 사운드가 재생되고, 텍스트가 표시됩니다.
-It pauses the other triggers of the player until the time ends. Set the time to the sound's length. Show text, Talking portrait and Play a sound do the same and do not pause triggers.	시간이 끝날 때까지 그 플레이어의 다른 트리거를 멈춥니다. 시간은 사운드 길이로 설정하세요. 텍스트 보기, 말하는 초상화, 사운드 재생은 같은 일을 하면서 트리거를 멈추지 않습니다.
+It pauses the other triggers of the player until the time ends. Set the time to the sound's length. Display text, Talking portrait and Play a sound do the same and do not pause triggers.	시간이 끝날 때까지 그 플레이어의 다른 트리거를 멈춥니다. 시간은 사운드 길이로 설정하세요. 텍스트 보기, 말하는 초상화, 사운드 재생은 같은 일을 하면서 트리거를 멈추지 않습니다.
 Stops the voices of units, for transmissions and cutscenes.	전송과 컷신을 위해 유닛의 음성을 멈춥니다.
 Starts the voices of units again.	유닛의 음성을 다시 켭니다.
 Moves the player's view.	플레이어의 화면을 옮깁니다.
@@ -7971,13 +7959,13 @@ Moves the player's view quickly around the center of the location, then centers 
 The trigger must reach this block on each trigger cycle until the shake ends. Put it in a trigger that runs on every trigger cycle, not in a Sequence. The location moves for all players, so do not use it in Run local block.	흔들림이 끝날 때까지 트리거가 매 트리거 주기마다 이 블록에 도달해야 합니다. 시퀀스가 아니라 매 트리거 주기마다 실행되는 트리거에 넣으세요. 로케이션은 모든 플레이어에게 옮겨지므로 로컬 블록 실행 안에서 쓰지 마세요.
 Plays a sound of the map as background music, on each player's own computer. It starts immediately and plays again each time its length (in seconds) has passed, until Stop the music or another Play music. The time is the real time, so the music keeps its pace at any game speed.	맵의 사운드를 각 플레이어의 컴퓨터에서 배경 음악으로 재생합니다. 바로 시작하고, 음악 정지나 다른 음악 재생이 있을 때까지 길이(초)가 지날 때마다 다시 재생합니다. 실제 시간을 쓰므로 어떤 게임 속도에서도 음악이 제 박자를 지킵니다.
 The sound must be in the map (Assets). Type its length in seconds, or it plays over itself or leaves a gap.	사운드는 맵에 있어야 합니다(에셋). 길이를 초로 입력하세요. 그러지 않으면 겹쳐 재생되거나 사이가 빕니다.
-Stops Play music from playing the music again. The part that plays now plays to its end (the game cannot stop a sound).	음악 재생이 음악을 다시 재생하지 않게 합니다. 지금 재생 중인 부분은 끝까지 재생됩니다(게임은 사운드를 멈출 수 없습니다).
+Stops Play music from playing the music again. The part that plays now plays to its end, because the game cannot stop a sound.	음악 재생이 음악을 다시 재생하지 않게 합니다. 지금 재생 중인 부분은 끝까지 재생됩니다(게임은 사운드를 멈출 수 없습니다).
 Shows or hides the moving stars of Space Platform where the ground is a null tile (black), on a map of any tileset.	바닥이 빈 타일(검은색)인 곳에 Space Platform의 움직이는 별을 표시하거나 숨깁니다. 어떤 타일셋의 맵에서도 됩니다.
 It changes the tileset number that the game has in memory, for all players. Off gives the number of Badlands.	게임이 메모리에 가진 타일셋 번호를 모든 플레이어에게 바꿉니다. 끄기는 Badlands의 번호를 줍니다.
 On: the player cannot scroll the screen with the mouse at the screen's edge or with the arrow keys. Off: the scroll speeds of the player's options come back. StarCraft: Remastered only.	켜기: 플레이어가 화면 가장자리의 마우스나 화살표 키로 화면을 스크롤할 수 없습니다. 끄기: 플레이어 옵션의 스크롤 속도가 돌아옵니다. StarCraft: Remastered 전용입니다.
 A click on the minimap, a screen hotkey and Center the camera still move the screen. Turn it off before the game ends.	미니맵 클릭, 화면 단축키, 카메라 중앙 맞추기는 여전히 화면을 옮깁니다. 게임이 끝나기 전에 끄세요.
 Makes the game run faster or slower. 200 is two times as fast, 50 is half as fast, and 100 is the speed that the players selected. It changes all game speeds, so it works with the speed of the lobby.	게임을 빠르거나 느리게 합니다. 200은 두 배, 50은 절반, 100은 플레이어가 고른 속도입니다. 모든 게임 속도를 바꾸므로 로비의 속도와 함께 작동합니다.
-Use it for all players (not in Run local block): computers that run at different speeds make the game slow. High speeds can make slow computers lag.	모든 플레이어에게 사용하세요(로컬 블록 실행 안이 아니라). 컴퓨터마다 속도가 다르면 게임이 느려집니다. 높은 속도는 느린 컴퓨터를 끊기게 할 수 있습니다.
+Use it for all players, not in Run local block. Computers that run at different speeds make the game slow. High speeds can make slow computers lag.	로컬 블록 실행 안이 아니라 모든 플레이어에게 사용하세요. 컴퓨터마다 속도가 다르면 게임이 느려집니다. 높은 속도는 느린 컴퓨터를 끊기게 할 수 있습니다.
 Flashes a spot on the minimap.	미니맵의 한 지점을 깜빡입니다.
 Ranks players by units owned.	소유한 유닛 수로 플레이어 순위를 매깁니다.
 Ranks players by units in a location.	로케이션에 있는 유닛 수로 플레이어 순위를 매깁니다.
@@ -7990,47 +7978,47 @@ Shows a score on the leaderboard and counts down to a goal.	순위표에 점수�
 Shows or hides computer players on the leaderboard.	순위표에 컴퓨터 플레이어를 표시하거나 숨깁니다.
 Start on a timer that runs starts it again from its full length. Resume continues a paused timer with the time that was left.	작동 중인 타이머에 시작을 쓰면 전체 길이부터 다시 시작합니다. 재개는 일시 정지된 타이머를 남은 시간부터 계속합니다.
 The time left does not go below 0. At 0 the timer ends. A stopped timer has no time left.	남은 시간은 0 아래로 내려가지 않습니다. 0이 되면 타이머가 끝납니다. 멈춘 타이머에는 남은 시간이 없습니다.
-Sets or changes the countdown timer at the top of the screen. It is the one timer of the game. For your own timers, use Start, stop or pause a timer.	화면 위쪽의 카운트다운 타이머를 설정하거나 바꿉니다. 게임에 하나뿐인 타이머입니다. 직접 만든 타이머에는 타이머 시작, 정지 또는 일시 정지를 사용하세요.
+Sets or changes the countdown timer at the top of the screen. The game has only one. For your own timers, use Start, stop or pause a timer.	화면 위쪽의 카운트다운 타이머를 설정하거나 바꿉니다. 게임에는 하나만 있습니다. 직접 만든 타이머에는 타이머 시작, 정지 또는 일시 정지를 사용하세요.
 Stops the countdown timer.	카운트다운 타이머를 멈춥니다.
 Starts the countdown timer again.	카운트다운 타이머를 다시 시작합니다.
-Runs its actions once, after the given time from when the trigger first reaches this block. It does not pause other triggers, as Wait does.	트리거가 이 블록에 처음 도달한 뒤 정한 시간이 지나면 액션을 한 번 실행합니다. 대기와 달리 다른 트리거를 멈추지 않습니다.
+Runs its actions once, after the given time from when the trigger first reaches this block. Unlike Wait, it does not pause other triggers.	트리거가 이 블록에 처음 도달한 뒤 정한 시간이 지나면 액션을 한 번 실행합니다. 대기와 달리 다른 트리거를 멈추지 않습니다.
 Runs its actions once for each interval, while the trigger continues to reach this block.	트리거가 이 블록에 계속 도달하는 동안, 간격마다 액션을 한 번씩 실행합니다.
-Runs its actions once, in order, from when the trigger first reaches this block. A Pause between actions delays the actions after it. The other triggers do not stop, as they do for Wait and Transmission.	트리거가 이 블록에 처음 도달했을 때부터 액션을 순서대로 한 번 실행합니다. 액션 사이의 멈춤은 그 뒤의 액션을 늦춥니다. 대기나 전송과 달리 다른 트리거는 멈추지 않습니다.
+Runs its actions once, in order, from when the trigger first reaches this block. A Pause between actions delays the actions after it. Unlike Wait and Transmission, it does not stop other triggers.	트리거가 이 블록에 처음 도달했을 때부터 액션을 순서대로 한 번 실행합니다. 액션 사이의 멈춤은 그 뒤의 액션을 늦춥니다. 대기나 전송과 달리 다른 트리거는 멈추지 않습니다.
 Only in a Sequence: the actions after it run after this time. Other triggers do not stop.	시퀀스 안에서만: 뒤의 액션이 이 시간 뒤에 실행됩니다. 다른 트리거는 멈추지 않습니다.
-This is the classic wait.	옛 방식의 대기입니다.
+Waits for the given time, then runs the next action.	정한 시간 동안 기다린 뒤 다음 액션을 실행합니다.
 It pauses the other triggers of the player while it waits. After a delay does the same and does not pause triggers.	기다리는 동안 그 플레이어의 다른 트리거를 멈춥니다. 지연 후는 같은 일을 하면서 트리거를 멈추지 않습니다.
 Sets a switch to on, off, the opposite state, or a random state.	스위치를 켜거나, 끄거나, 반대로 바꾸거나, 무작위로 정합니다.
 Sets a variable, or adds to it or subtracts from it. It also works on an array value or the value of the current player. A variable for a unit type, a location or another type takes a value of that type.	변수를 설정하거나 더하거나 뺍니다. 배열 값이나 현재 플레이어의 값에도 됩니다. 유닛 종류, 로케이션 또는 다른 종류의 변수는 그 종류의 값을 받습니다.
 Makes a variable that only the actions after it can use, in the same list and in the blocks inside them. It starts with its value each time the action runs.	같은 목록과 그 안의 블록에서, 뒤에 오는 액션만 쓸 수 있는 변수를 만듭니다. 액션이 실행될 때마다 처음 값으로 시작합니다.
 To keep a value from one trigger cycle to the next, use a variable in Definitions.	한 트리거 주기에서 다음 주기로 값을 유지하려면 정의에 있는 변수를 사용하세요.
 Sets a flag variable to on, off, or the opposite state.	플래그 변수를 켜거나 끄거나 반대로 바꿉니다.
-Picks a whole number in the range. The number is the same on the machine of each player.	범위 안에서 정수를 고릅니다. 수는 모든 플레이어의 컴퓨터에서 같습니다.
+Selects a whole number in the range. The number is the same on all computers.	범위 안에서 정수를 고릅니다. 수는 모든 플레이어의 컴퓨터에서 같습니다.
 Puts the unit that a unit's order is on in a unit variable: the unit that it attacks, follows, repairs or casts a spell on.	유닛의 명령 대상인 유닛을 유닛 변수에 넣습니다: 공격하거나 따라가거나 수리하거나 기술을 쓰는 대상 유닛입니다.
 When the order is on no unit (for example a move to a point), the variable gets no unit.	명령이 유닛에 대한 것이 아니면(예: 지점으로 이동) 변수에는 유닛이 들어가지 않습니다.
 Puts a unit in a unit variable for later triggers. The unit comes from For each unit, from a unit selected on the map, or from another variable.	나중의 트리거를 위해 유닛을 유닛 변수에 넣습니다. 유닛은 각 유닛마다, 맵에서 선택한 유닛 또는 다른 변수에서 옵니다.
 Moves a location onto a unit that it finds inside an area.	구역 안에서 찾은 유닛 위로 로케이션을 옮깁니다.
-Starts a built-in AI for a computer player. The player is the current player by default (inside For each player, each player in turn); you can select another.	컴퓨터 플레이어의 내장 AI를 시작합니다. 플레이어는 기본적으로 현재 플레이어입니다(플레이어마다 반복 안에서는 각 플레이어가 차례로). 다른 플레이어를 선택할 수 있습니다.
+Starts a built-in AI for a computer player. The default is the current player.	컴퓨터 플레이어의 내장 AI를 시작합니다. 기본값은 현재 플레이어입니다.
 Some scripts need a location, for example Terran Custom Level and Set Player to Enemy. Use Run an AI script at a location for them. A town script with no location builds at the top-left corner of the map.	Terran Custom Level이나 Set Player to Enemy처럼 로케이션이 필요한 스크립트도 있습니다. 그런 스크립트에는 로케이션에서 AI 스크립트 실행을 사용하세요. 로케이션이 없는 기지 스크립트는 맵의 왼쪽 위 모서리에 짓습니다.
-Starts a built-in AI that uses a location. Put the location of a town script (Terran Custom Level) over the computer's base. The player is the current player by default (inside For each player, each player in turn); you can select another.	로케이션을 쓰는 내장 AI를 시작합니다. 기지 스크립트(Terran Custom Level)의 로케이션은 컴퓨터의 기지 위에 놓으세요. 플레이어는 기본적으로 현재 플레이어입니다(플레이어마다 반복 안에서는 각 플레이어가 차례로). 다른 플레이어를 선택할 수 있습니다.
+Starts a built-in AI that uses a location. Put the location of a town script (Terran Custom Level) over the computer's base. The default is the current player.	로케이션을 쓰는 내장 AI를 시작합니다. 기지 스크립트(Terran Custom Level)의 로케이션은 컴퓨터의 기지 위에 놓으세요. 기본값은 현재 플레이어입니다.
 Runs its actions the first time the game gets to it, and never again. Put it in an If to do something once when the conditions are true. For a whole trigger, check Run once under the trigger's name.	게임이 처음 도달했을 때 액션을 실행하고, 다시는 실행하지 않습니다. 조건이 참일 때 한 번만 하려면 만약 안에 넣으세요. 트리거 전체라면 트리거 이름 아래의 한 번만 실행을 체크하세요.
 It runs once for the whole game, not once for each player. In For each player, only the first player gets it.	플레이어마다가 아니라 게임 전체에서 한 번 실행됩니다. 플레이어마다 반복 안에서는 첫 번째 플레이어만 받습니다.
 Runs its actions only on the current player's own computer. Use it for what only that player sees or hears, such as text, sounds, the camera or the screen. In For each player, it runs for each player on their own computer.	현재 플레이어의 컴퓨터에서만 액션을 실행합니다. 텍스트, 사운드, 카메라, 화면처럼 그 플레이어만 보거나 듣는 것에 사용하세요. 플레이어마다 반복 안에서는 각 플레이어의 컴퓨터에서 그 플레이어에게 실행됩니다.
 Never change the game in it (units, resources, locations, switches, deaths, random numbers, Wait): the other computers do not do it, and the game desyncs. Variables changed in it differ from computer to computer: use them only for what the player sees.	안에서 게임을 절대 바꾸지 마세요(유닛, 자원, 로케이션, 스위치, 데스 카운트, 무작위 수, 대기). 다른 컴퓨터는 그렇게 하지 않아 게임의 동기화가 깨집니다. 안에서 바꾼 변수는 컴퓨터마다 다릅니다. 플레이어가 보는 것에만 쓰세요.
 A placeholder that does nothing. When you add an action, the action replaces the placeholder.	아무것도 하지 않는 자리 표시자입니다. 액션을 추가하면 그 액션이 자리 표시자를 바꿉니다.
-A note for the persons who read the trigger. It does nothing in the game.	트리거를 읽는 사람을 위한 메모입니다. 게임에서는 아무것도 하지 않습니다.
-Ends the game in victory for a player. The default is the current player: inside For each player, each player in turn. You can also select Player 1 to Player 8, all players, or a force.	한 플레이어의 승리로 게임을 끝냅니다. 기본값은 현재 플레이어이며, 플레이어마다 반복 안에서는 각 플레이어가 차례로 됩니다. 플레이어 1~8, 모든 플레이어 또는 포스도 선택할 수 있습니다.
-Ends the game in defeat for a player. The default is the current player: inside For each player, each player in turn. You can also select Player 1 to Player 8, all players, or a force.	한 플레이어의 패배로 게임을 끝냅니다. 기본값은 현재 플레이어이며, 플레이어마다 반복 안에서는 각 플레이어가 차례로 됩니다. 플레이어 1~8, 모든 플레이어 또는 포스도 선택할 수 있습니다.
+A note for people who read the trigger. It does nothing in the game.	트리거를 읽는 사람을 위한 메모입니다. 게임에서는 아무것도 하지 않습니다.
+Ends the game in victory for a player. The default is the current player. You can also select Player 1 to Player 8, all players, or a force.	한 플레이어의 승리로 게임을 끝냅니다. 기본값은 현재 플레이어입니다. 플레이어 1~8, 모든 플레이어 또는 포스도 선택할 수 있습니다.
+Ends the game in defeat for a player. The default is the current player. You can also select Player 1 to Player 8, all players, or a force.	한 플레이어의 패배로 게임을 끝냅니다. 기본값은 현재 플레이어입니다. 플레이어 1~8, 모든 플레이어 또는 포스도 선택할 수 있습니다.
 Ends the game in a draw for all players.	모든 플레이어의 무승부로 게임을 끝냅니다.
 Pauses the game (single player only).	게임을 일시 정지합니다(싱글 플레이 전용).
 Continues a paused game.	일시 정지된 게임을 계속합니다.
 Writes a 4-byte value into StarCraft's memory.	스타크래프트 메모리에 4바이트 값을 씁니다.
-If Remastered does not permit an address, the game ends. A wrong value can crash the game. Use the typed blocks where possible.	리마스터가 허용하지 않는 주소면 게임이 종료됩니다. 잘못된 값은 게임을 충돌시킬 수 있습니다. 가능하면 전용 블록을 사용하세요.
+If Remastered does not permit an address, the game ends. A wrong value can crash the game. If a block has a name for the value, use that block.	리마스터가 허용하지 않는 주소면 게임이 종료됩니다. 잘못된 값은 게임을 충돌시킬 수 있습니다. 가능하면 전용 블록을 사용하세요.
 Code in epScript. Use it when no block does what you need.	epScript 코드입니다. 필요한 블록이 없을 때 사용하세요.
 Changes one property of one unit in the game. Examples are hit points, shields, energy, owner, timers such as stim or lockdown, and states such as burrowed or invincible. The Advanced section of the list has the raw properties. Values are the values that players see. For example, 40 hit points is 40.	게임에 있는 유닛 하나의 속성 하나를 바꿉니다. 예: 체력, 실드, 에너지, 소유자, 스팀팩이나 락다운 같은 타이머, 버로우나 무적 같은 상태. 목록의 고급 부분에는 원본 속성이 있습니다. 값은 플레이어가 보는 값입니다. 예를 들어 체력 40은 40입니다.
 Some properties apply only to some units. For example, resources left applies to mineral fields and geysers, and hangar applies to carriers and reavers. If you set the owner, type or position of a unit directly, StarCraft does not do its usual bookkeeping. Use Give units and Move units.	일부 속성은 일부 유닛에만 적용됩니다. 예를 들어 남은 자원은 미네랄 필드와 간헐천에, 격납고는 Carrier와 Reaver에 적용됩니다. 유닛의 소유자, 종류, 위치를 직접 설정하면 스타크래프트가 평소의 정리 작업을 하지 않습니다. 유닛 지급과 유닛 이동을 사용하세요.
 Compares one property of one unit in the game. Examples are hit points, shields, energy, owner, timers such as stim or lockdown, and states such as burrowed or invincible. The Advanced section of the list has the raw properties. Values are the values that players see. For example, 40 hit points is 40.	게임에 있는 유닛 하나의 속성 하나를 비교합니다. 예: 체력, 실드, 에너지, 소유자, 스팀팩이나 락다운 같은 타이머, 버로우나 무적 같은 상태. 목록의 고급 부분에는 원본 속성이 있습니다. 값은 플레이어가 보는 값입니다. 예를 들어 체력 40은 40입니다.
 Changes the values of a unit type from units.dat while the game runs. These are the same values that the Data workspace edits. Examples are hit points, armor, weapons, costs, sight, and flags such as Hero or Detector.	게임이 실행되는 동안 units.dat의 유닛 종류 값을 바꿉니다. 데이터 작업 공간에서 편집하는 값과 같습니다. 예: 체력, 방어력, 무기, 비용, 시야, 영웅이나 탐지기 같은 플래그.
-The change applies to all units of that kind for all players. It stays for the rest of the game, or until a trigger changes it back. StarCraft reads some values only when the map loads, for example graphics files. Changes to these values do not show on the screen.	변경은 모든 플레이어의 그 종류 유닛 전체에 적용됩니다. 게임이 끝날 때까지, 또는 트리거가 되돌릴 때까지 유지됩니다. 스타크래프트는 그래픽 파일 같은 일부 값을 맵을 불러올 때만 읽습니다. 그런 값의 변경은 화면에 보이지 않습니다.
+The change applies to all players for the rest of the game. See Change a unit type's stats.	변경은 게임이 끝날 때까지 모든 플레이어에게 적용됩니다. 유닛 종류 능력치 변경 참고.
 Compares one value of a unit type from units.dat while the game runs. These are the same values that the Data workspace edits. Examples are hit points, armor, weapons, costs, sight, and flags such as Hero or Detector.	게임이 실행되는 동안 units.dat의 유닛 종류 값 하나를 비교합니다. 데이터 작업 공간에서 편집하는 값과 같습니다. 예: 체력, 방어력, 무기, 비용, 시야, 영웅이나 탐지기 같은 플래그.
 It reads the current value in the game. This value includes changes from triggers.	게임의 현재 값을 읽습니다. 트리거가 바꾼 것도 포함됩니다.
 Changes the values of a weapon from weapons.dat while the game runs. Examples are damage, cooldown, range, splash, and the targets that the weapon can attack.	게임이 실행되는 동안 weapons.dat의 무기 값을 바꿉니다. 예: 피해, 재사용 대기시간, 사거리, 범위 피해, 공격할 수 있는 대상.
@@ -8048,7 +8036,6 @@ Compares one value of an image from images.dat. Examples are values for turning,
 Changes the values of an order from orders.dat. Examples are if players can queue or interrupt the order, and the weapon or technology that it uses.	orders.dat의 명령 값을 바꿉니다. 예: 플레이어가 명령을 예약하거나 중단할 수 있는지, 명령이 쓰는 무기나 기술.
 Compares one value of an order from orders.dat. Examples are if players can queue or interrupt the order, and the weapon or technology that it uses.	orders.dat의 명령 값 하나를 비교합니다. 예: 플레이어가 명령을 예약하거나 중단할 수 있는지, 명령이 쓰는 무기나 기술.
 Changes one item of a list, or the value of one player in a player array. To select the item, use a number, a variable or constant, the loop counter, or the current player.	목록의 항목 하나, 또는 플레이어 배열에서 한 플레이어의 값을 바꿉니다. 항목을 고르려면 수, 변수나 상수, 반복 카운터 또는 현재 플레이어를 쓰세요.
-Items are counted from 0. For example, a list of 10 has items 0 to 9. The game does not check an index that it calculates while it runs. An index one past the end changes memory that it must not change.	항목은 0부터 셉니다. 예를 들어 10개짜리 목록에는 항목 0~9가 있습니다. 게임은 실행 중에 계산한 인덱스를 확인하지 않습니다. 끝을 넘는 인덱스는 바꾸면 안 되는 메모리를 바꿉니다.
 Compares one item of a list, or the value of one player in a player array, with a number.	목록의 항목 하나, 또는 플레이어 배열에서 한 플레이어의 값을 수와 비교합니다.
 One property of one unit, as players see it. Examples are hit points, energy, owner (0 to 11), kill count, and timers.	플레이어가 보는 대로의 유닛 하나의 속성 하나입니다. 예: 체력, 에너지, 소유자(0~11), 킬 수, 타이머.
 A yes/no property gives 1 or 0.	예/아니요 속성은 1 또는 0을 줍니다.
@@ -8060,7 +8047,7 @@ A movement value from flingy.dat, as the game has it now. Units and projectiles 
 A value of a sprite from sprites.dat, as the game has it now.	sprites.dat의 스프라이트 값으로, 지금 게임에 있는 그대로입니다.
 A value of an image from images.dat, as the game has it now.	images.dat의 이미지 값으로, 지금 게임에 있는 그대로입니다.
 A value of an order from orders.dat, as the game has it now.	orders.dat의 명령 값으로, 지금 게임에 있는 그대로입니다.
-A whole number that the player last typed in the chat after the text. A line can have more than one: after "-give 2 500", the first number is 2 and the second is 500. 0 when the line has no such number, or before the player types the text. The build sets up euddraft's chatEvent and MSQC plugins for it, so all players have the same number.	플레이어가 채팅에서 텍스트 뒤에 마지막으로 입력한 정수입니다. 한 줄에 여러 개가 있을 수 있습니다. "-give 2 500" 뒤에는 첫 번째 수가 2, 두 번째 수가 500입니다. 줄에 그런 수가 없거나 플레이어가 아직 텍스트를 입력하지 않았으면 0입니다. 빌드가 euddraft의 chatEvent와 MSQC 플러그인을 설정하므로 모든 플레이어가 같은 수를 가집니다.
+A whole number that the player last typed in the chat after the text. A line can have more than one: after "-give 2 500", the first number is 2 and the second is 500. The value is 0 when the line has no such number, or before the player types the text. The build sets up euddraft's chatEvent and MSQC plugins for it, so all players have the same number.	플레이어가 채팅에서 텍스트 뒤에 마지막으로 입력한 정수입니다. 한 줄에 여러 개가 있을 수 있습니다. "-give 2 500" 뒤에는 첫 번째 수가 2, 두 번째 수가 500입니다. 줄에 그런 수가 없거나 플레이어가 아직 텍스트를 입력하지 않았으면 0입니다. 빌드가 euddraft의 chatEvent와 MSQC 플러그인을 설정하므로 모든 플레이어가 같은 수를 가집니다.
 The number is 0 to 1,048,575: a larger one becomes 1,048,575. It stays until the player types a line with the text again, so use it with Chat line starts with and the same text. Works only in multiplayer games: in single player, the game does not show chat lines. What a player types reaches the triggers a few frames later.	수는 0~1,048,575입니다. 더 큰 수는 1,048,575가 됩니다. 플레이어가 그 텍스트가 있는 줄을 다시 입력할 때까지 유지되므로, 채팅 줄이 다음으로 시작함과 같은 텍스트로 함께 쓰세요. 멀티플레이어 게임에서만 됩니다. 싱글 플레이에서는 게임이 채팅 줄을 표시하지 않습니다. 플레이어가 입력한 것은 몇 프레임 뒤에 트리거에 도달합니다.
 The terrain tile at the center of the location, as the map file has it. It is the tile's number (group x 16 + its place in the group), or its tile group. The Tiles list shows the tile group of each row.	맵 파일에 있는 대로, 로케이션 중심의 지형 타일입니다. 타일의 번호(그룹 x 16 + 그룹 안의 자리) 또는 타일 그룹입니다. 타일 목록은 각 행의 타일 그룹을 표시합니다.
 A location outside the map gives the tile at the nearest edge.	맵 밖의 로케이션은 가장 가까운 가장자리의 타일을 줍니다.
@@ -8085,7 +8072,7 @@ Sets the unit wireframe that a unit type shows. The wireframe is the picture in 
 Sets the name that shows for a player in chat and on the leaderboard.	채팅과 순위표에 표시되는 플레이어의 이름을 설정합니다.
 Shows one unit in the color of a different player. The owner of the unit does not change.	유닛 하나를 다른 플레이어의 색으로 표시합니다. 유닛의 소유자는 바뀌지 않습니다.
 Puts a location at a point on the map, in pixels. One tile is 32 pixels.	로케이션을 맵의 한 지점(픽셀)에 놓습니다. 타일 하나는 32픽셀입니다.
-Centers the location on the player's mouse; the location keeps its size. It uses the MSQC plugin, as Mouse X does.	로케이션의 중심을 플레이어의 마우스에 맞춥니다. 로케이션의 크기는 그대로입니다. 마우스 X처럼 MSQC 플러그인을 씁니다.
+Centers the location on the player's mouse, and keeps its size. It uses the MSQC plugin, as Mouse X does.	로케이션의 중심을 플레이어의 마우스에 맞춥니다. 로케이션의 크기는 그대로입니다. 마우스 X처럼 MSQC 플러그인을 씁니다.
 The place reaches the triggers one trigger cycle after the mouse moves. Before the player moves the mouse, the place is 0, 0.	위치는 마우스가 움직인 뒤 한 트리거 주기 후에 트리거에 도달합니다. 플레이어가 마우스를 움직이기 전에는 0, 0입니다.
 Moves a location by a number of pixels. A negative value moves it left or up.	로케이션을 픽셀 수만큼 옮깁니다. 음수는 왼쪽이나 위로 옮깁니다.
 Moves a location on a circle around the center of another location. The turn is 0 to 255, as the game counts directions: 64 is a quarter turn clockwise. The location keeps its size and its distance from the center.	로케이션을 다른 로케이션의 중심 주위로 원을 그리며 옮깁니다. 회전은 게임이 방향을 세는 방식대로 0~255이고, 64는 시계 방향으로 4분의 1바퀴입니다. 로케이션은 크기와 중심까지의 거리를 유지합니다.
@@ -8094,23 +8081,23 @@ Sets the level of an upgrade for a player, as if the player researched it. Examp
 Do not set a level above the maximum level of the upgrade. The game is not made for higher levels.	업그레이드의 최대 레벨보다 높게 설정하지 마세요. 게임은 더 높은 레벨을 위해 만들어지지 않았습니다.
 Gives a technology to a player or takes it away, as if the player researched it. Examples are stim packs and lockdown.	플레이어가 연구한 것처럼 기술을 주거나 거둡니다. 예: 스팀팩, 락다운.
 Changes one value of a player. Examples are minerals, gas, supply (as players see it), the supply limit, scores, and colors.	플레이어의 값 하나를 바꿉니다. 예: 미네랄, 가스, 인구수(플레이어가 보는 대로), 인구수 한도, 점수, 색.
-Changes what the game takes the slot for, for example a computer in place of a neutral player.	게임이 슬롯을 무엇으로 여기는지 바꿉니다. 예: 중립 플레이어 대신 컴퓨터.
+Changes the kind of player in the slot, for example from neutral to computer.	슬롯의 플레이어 종류를 바꿉니다. 예: 중립에서 컴퓨터로.
 The slot of a person who plays must stay human. Test the map in a multiplayer game.	실제로 플레이하는 사람의 슬롯은 사람으로 두어야 합니다. 멀티플레이어 게임에서 맵을 테스트하세요.
 Compares a player's level of an upgrade.	플레이어의 업그레이드 레벨을 비교합니다.
 Checks if a player has researched a technology.	플레이어가 기술을 연구했는지 확인합니다.
 Compares one value of a player. Examples are minerals, gas, supply, and scores.	플레이어의 값 하나를 비교합니다. 예: 미네랄, 가스, 인구수, 점수.
-Checks if a player can train or build a unit type. The map's unit settings give the first value, and A player can make a unit type (the action) changes it.	플레이어가 유닛 종류를 생산하거나 건설할 수 있는지 확인합니다. 처음 값은 맵의 유닛 설정이 정하고, 플레이어가 유닛 종류를 만들 수 있음(액션)이 바꿉니다.
+Checks if a player can train or build a unit type. The map's unit settings give the first value, and the action Allow a unit type changes it.	플레이어가 유닛 종류를 생산하거나 건설할 수 있는지 확인합니다. 맵의 유닛 설정이 첫 값을 정하고, 유닛 종류 허용 액션이 그 값을 바꿉니다.
 Checks the stance of one player toward another: allied (also with allied victory) or not. The stance can be different in the other direction.	한 플레이어가 다른 플레이어를 대하는 태도를 확인합니다: 동맹(동맹 승리 포함) 여부. 반대 방향의 태도는 다를 수 있습니다.
 Checks if a player gives its vision to another player: the other player then sees what the units of the first player see.	플레이어가 다른 플레이어에게 시야를 주는지 확인합니다. 그러면 다른 플레이어가 첫 번째 플레이어의 유닛이 보는 것을 봅니다.
-Checks if a player has a unit selected. The unit comes from For each unit, from a unit selected on the map, or from a unit variable.	플레이어가 유닛을 선택했는지 확인합니다. 유닛은 각 유닛마다, 맵에서 선택한 유닛 또는 유닛 변수에서 옵니다.
+Checks if a player has a unit selected. The unit comes from For each unit, a unit selected on the map, or a unit variable.	플레이어가 유닛을 선택했는지 확인합니다. 유닛은 각 유닛마다, 맵에서 선택한 유닛 또는 유닛 변수에서 옵니다.
 True in the trigger cycle after the player presses the key. The key does not count while the player types in the chat. The build adds euddraft's MSQC plugin to the map. The plugin sends the key to every player, so all players see the same.	플레이어가 키를 누른 다음 트리거 주기에 참입니다. 플레이어가 채팅을 입력하는 동안에는 키를 세지 않습니다. 빌드가 euddraft의 MSQC 플러그인을 맵에 추가합니다. 플러그인이 키를 모든 플레이어에게 보내므로 모두에게 같습니다.
-Each key or button that triggers read is sent over the network for every human player: use the ones the map needs. What a player does reaches the triggers one trigger cycle later.	트리거가 읽는 키나 버튼은 모든 사람 플레이어에 대해 네트워크로 전송됩니다. 맵에 필요한 것만 쓰세요. 플레이어가 한 일은 한 트리거 주기 뒤에 트리거에 도달합니다.
+What a player does reaches the triggers one trigger cycle later. See Key pressed.	플레이어가 한 일은 한 트리거 주기 뒤에 트리거에 도달합니다. 키 누름 참고.
 True in the trigger cycle after the player releases the key. The key does not count while the player types in the chat. It uses the MSQC plugin, as Key pressed does.	플레이어가 키를 뗀 다음 트리거 주기에 참입니다. 플레이어가 채팅을 입력하는 동안에는 키를 세지 않습니다. 키 누름처럼 MSQC 플러그인을 씁니다.
 True in each trigger cycle while the player holds the key down. The key does not count while the player types in the chat. It uses the MSQC plugin, as Key pressed does.	플레이어가 키를 누르고 있는 동안 매 트리거 주기마다 참입니다. 플레이어가 채팅을 입력하는 동안에는 키를 세지 않습니다. 키 누름처럼 MSQC 플러그인을 씁니다.
 True in the trigger cycle after the player presses the mouse button. It uses the MSQC plugin, as Key pressed does.	플레이어가 마우스 버튼을 누른 다음 트리거 주기에 참입니다. 키 누름처럼 MSQC 플러그인을 씁니다.
 True in the trigger cycle after the player releases the mouse button. It uses the MSQC plugin, as Key pressed does.	플레이어가 마우스 버튼을 뗀 다음 트리거 주기에 참입니다. 키 누름처럼 MSQC 플러그인을 씁니다.
 True in each trigger cycle while the player holds the mouse button down. It uses the MSQC plugin, as Key pressed does.	플레이어가 마우스 버튼을 누르고 있는 동안 매 트리거 주기마다 참입니다. 키 누름처럼 MSQC 플러그인을 씁니다.
-True while the player's mouse is on the location's area of the map (the location as it is now: moved locations count where they are). It uses the MSQC plugin, as Mouse X does.	플레이어의 마우스가 맵에서 로케이션의 구역 위에 있는 동안 참입니다(지금 있는 자리 기준: 옮긴 로케이션은 옮긴 곳에서 셉니다). 마우스 X처럼 MSQC 플러그인을 씁니다.
+True while the player's mouse is inside the location. A moved location counts where it is now. It uses the MSQC plugin, as Mouse X does.	플레이어의 마우스가 로케이션 안에 있는 동안 참입니다. 옮긴 로케이션은 지금 있는 곳을 기준으로 합니다. 마우스 X처럼 MSQC 플러그인을 씁니다.
 True while the player's mouse is at most that many pixels from the unit's center. It uses the MSQC plugin, as Mouse X does.	플레이어의 마우스가 유닛의 중심에서 그 픽셀 수 이내에 있는 동안 참입니다. 마우스 X처럼 MSQC 플러그인을 씁니다.
 The place reaches the triggers one trigger cycle after the mouse moves. Before the player moves the mouse, the place is 0, 0. The distance is to the unit's center, not to its edge.	위치는 마우스가 움직인 뒤 한 트리거 주기 후에 트리거에 도달합니다. 플레이어가 마우스를 움직이기 전에는 0, 0입니다. 거리는 유닛의 가장자리가 아니라 중심까지입니다.
 Checks if the position of one unit is inside a location.	유닛 하나의 위치가 로케이션 안에 있는지 확인합니다.
@@ -8168,7 +8155,7 @@ Changes only the bits of a death counter that are in the mask. Thus, several val
 Give the value at the position of the masked bits. For example, 0x100 is 1 in the second byte.	마스크된 비트의 자리에 맞춘 값을 주세요. 예를 들어 0x100은 두 번째 바이트의 1입니다.
 Changes only the bits in the mask, in the 4 bytes at an address.	주소의 4바이트에서 마스크에 있는 비트만 바꿉니다.
 Remastered permits only some addresses. A wrong address crashes the game.	리마스터는 일부 주소만 허용합니다. 잘못된 주소는 게임을 충돌시킵니다.
-This condition is true this many times in 100, at random. The result is the same for all players.	100번 중 이 횟수만큼 무작위로 참입니다. 결과는 모든 플레이어에게 같습니다.
+True at random, this many times in 100. The result is the same for all players.	100번 중 이 횟수만큼 무작위로 참입니다. 결과는 모든 플레이어에게 같습니다.
 Checks if two units are this distance apart or less. One tile is 32 pixels.	두 유닛 사이의 거리가 이 값 이하인지 확인합니다. 타일 하나는 32픽셀입니다.
 Compares only the bits of a death counter that are in the mask.	데스 카운터에서 마스크에 있는 비트만 비교합니다.
 Compares only the bits in the mask, in the 4 bytes at an address.	주소의 4바이트에서 마스크에 있는 비트만 비교합니다.
@@ -8184,44 +8171,44 @@ The bitwise XOR of two numbers.	두 수의 비트 XOR입니다.
 Multiplies by 2 this many times.	이 횟수만큼 2를 곱합니다.
 Divides by 2 this many times, rounding down.	이 횟수만큼 2로 나누고 내림합니다.
 Checks if the unit is dying or dead. A dying unit has the order Die (order 0).	유닛이 죽는 중이거나 죽었는지 확인합니다. 죽는 유닛의 명령은 Die(명령 0)입니다.
-For a unit variable or a unit selected on the map, the built map also checks that the slot still holds the same unit. When a unit dies, the game can give its slot to a new unit.	유닛 변수나 맵에서 선택한 유닛의 경우, 빌드된 맵은 슬롯에 아직 같은 유닛이 있는지도 확인합니다. 유닛이 죽으면 게임이 그 슬롯을 새 유닛에게 줄 수 있습니다.
+For a unit variable, see Unit dead.	유닛 변수에 대해서는 죽은 유닛 참고.
 Checks if the unit is alive. The order of a live unit is not Die (order 0).	유닛이 살아 있는지 확인합니다. 살아 있는 유닛의 명령은 Die(명령 0)가 아닙니다.
 Creates one unit and puts it in a unit variable. Later blocks can then act on that unit.	유닛 하나를 생성해 유닛 변수에 넣습니다. 그러면 뒤의 블록이 그 유닛에 작용할 수 있습니다.
-If there is no space to create the unit, the variable holds an empty slot. Before you use the unit, make sure that it is alive. A Mineral Field or a Vespene Geyser belongs to Player 12, for each player that you select. A building is made only where it can be placed. On other terrain or on another building, the game shows "Unit unplaceable" and makes no unit. The game does not create some unit types with a trigger. Examples: Larva, Egg, Interceptor, Scarab, the turrets, spells such as Dark Swarm, Start Location, and the doors and traps of Installation maps.	유닛을 생성할 공간이 없으면 변수에는 빈 슬롯이 들어갑니다. 유닛을 쓰기 전에 살아 있는지 확인하세요. Mineral Field나 Vespene Geyser는 어떤 플레이어를 선택해도 플레이어 12의 것이 됩니다. 건물은 놓을 수 있는 곳에만 만들어집니다. 다른 지형이나 다른 건물 위에서는 게임이 "Unit unplaceable"을 표시하고 유닛을 만들지 않습니다. 일부 유닛 종류는 트리거로 생성되지 않습니다. 예: Larva, Egg, Interceptor, Scarab, 포탑, Dark Swarm 같은 기술, Start Location, 그리고 Installation 맵의 문과 함정.
+If the game cannot create the unit, the variable holds an empty slot. Before you use the unit, make sure that it is alive. Some units and places do not work. See Create units.	게임이 유닛을 만들 수 없으면 변수에는 빈 슬롯이 담깁니다. 유닛을 쓰기 전에 살아 있는지 확인하세요. 일부 유닛과 위치에서는 작동하지 않습니다. 유닛 생성 참고.
 Replaces a whole button of a set, as on the Buttons tab: its place, icon, when it shows, what it does and its tooltips. A number past the set's last button adds it. Every unit that uses the set has it from now on. To show it on a card that is open now, use Refresh the buttons.	버튼 탭에서처럼 세트의 버튼 하나를 통째로 바꿉니다: 자리, 아이콘, 표시되는 때, 하는 일, 도움말. 세트의 마지막 버튼보다 큰 번호는 버튼을 추가합니다. 그 세트를 쓰는 모든 유닛이 그때부터 이 버튼을 가집니다. 지금 열려 있는 카드에 표시하려면 버튼 새로 고침을 사용하세요.
-The first change to a set copies it into the map (room for 32 buttons).	세트를 처음 바꿀 때 세트가 맵에 복사됩니다(버튼 32개분의 공간).
+The first change to a set copies it into the map. The copy has room for 32 buttons.	세트를 처음 바꾸면 맵으로 복사됩니다. 복사본에는 버튼 32개가 들어갑니다.
 The unit type shows the buttons of another set from now on (its own set is the unit's number).	그때부터 유닛 종류가 다른 세트의 버튼을 표시합니다(자기 세트는 유닛의 번호입니다).
-Has the game build the command card again, so a change to the buttons shows immediately. It makes a Kakaru (Player 12, at Anywhere) for an instant, as EUD Editor 3 does with an Interceptor.	게임이 명령 카드를 다시 만들게 해서 버튼의 변경이 바로 보이게 합니다. EUD Editor 3가 Interceptor로 하는 것처럼 Kakaru를 잠깐 만듭니다(플레이어 12, Anywhere).
+Makes the game draw the command card again, so a button change shows immediately. It creates a Kakaru for Player 12 at Anywhere for a moment, as EUD Editor 3 does with an Interceptor.	게임이 명령 카드를 다시 만들게 해서 버튼의 변경이 바로 보이게 합니다. EUD Editor 3가 Interceptor로 하는 것처럼 Kakaru를 잠깐 만듭니다(플레이어 12, Anywhere).
 True in a multiplayer game. False when one person plays the map in single player.	멀티플레이어 게임이면 참입니다. 한 사람이 싱글 플레이로 맵을 하면 거짓입니다.
 True when StarCraft runs in that language on this computer.	이 컴퓨터의 스타크래프트가 그 언어로 실행되면 참입니다.
 Each computer can have another language. Use it only for what that player sees (text, sound), for example in Run local block.	컴퓨터마다 언어가 다를 수 있습니다. 그 플레이어가 보거나 듣는 것(텍스트, 사운드)에만 쓰세요. 예: 로컬 블록 실행 안.
 True when the player has that name (as in the lobby).	플레이어의 이름이 그 이름이면(로비에서처럼) 참입니다.
 Compares the current player with a player, by player number. Use it inside For each player to do different things for different players. Player 1 is less than Player 2.	현재 플레이어를 플레이어 번호로 다른 플레이어와 비교합니다. 플레이어마다 반복 안에서 플레이어마다 다른 일을 할 때 사용하세요. 플레이어 1은 플레이어 2보다 작습니다.
-True in the trigger cycle after the player types a chat line that starts with the text. An example is a command with a value after it. A to Z and a to z are the same. The player's computer finds the line and sends it to every player, so all players see the same. The build sets up euddraft's chatEvent and MSQC plugins for it.	플레이어가 그 텍스트로 시작하는 채팅 줄을 입력한 다음 트리거 주기에 참입니다. 예: 뒤에 값이 오는 명령어. A~Z와 a~z는 같습니다. 플레이어의 컴퓨터가 줄을 찾아 모든 플레이어에게 보내므로 모두에게 같습니다. 빌드가 euddraft의 chatEvent와 MSQC 플러그인을 설정합니다.
-Works only in multiplayer games: in single player, the game does not show chat lines. What a player types reaches the triggers a few frames later.	멀티플레이어 게임에서만 됩니다. 싱글 플레이에서는 게임이 채팅 줄을 표시하지 않습니다. 플레이어가 입력한 것은 몇 프레임 뒤에 트리거에 도달합니다.
-True in the trigger cycle after the player types a chat line that ends with the text. A to Z and a to z are the same. The player's computer finds the line and sends it to every player, so all players see the same. The build sets up euddraft's chatEvent and MSQC plugins for it.	플레이어가 그 텍스트로 끝나는 채팅 줄을 입력한 다음 트리거 주기에 참입니다. A~Z와 a~z는 같습니다. 플레이어의 컴퓨터가 줄을 찾아 모든 플레이어에게 보내므로 모두에게 같습니다. 빌드가 euddraft의 chatEvent와 MSQC 플러그인을 설정합니다.
-True in the trigger cycle after the player types a chat line that has the text anywhere in it. A to Z and a to z are the same. The player's computer finds the line and sends it to every player, so all players see the same. The build sets up euddraft's chatEvent and MSQC plugins for it.	플레이어가 그 텍스트가 어디든 들어 있는 채팅 줄을 입력한 다음 트리거 주기에 참입니다. A~Z와 a~z는 같습니다. 플레이어의 컴퓨터가 줄을 찾아 모든 플레이어에게 보내므로 모두에게 같습니다. 빌드가 euddraft의 chatEvent와 MSQC 플러그인을 설정합니다.
-Short texts are found inside longer words too. Works only in multiplayer games: in single player, the game does not show chat lines. What a player types reaches the triggers a few frames later.	짧은 텍스트는 더 긴 단어 안에서도 찾습니다. 멀티플레이어 게임에서만 됩니다. 싱글 플레이에서는 게임이 채팅 줄을 표시하지 않습니다. 플레이어가 입력한 것은 몇 프레임 뒤에 트리거에 도달합니다.
+True in the trigger cycle after the player types a chat line that starts with the text. An example is a command with a value after it. It works as Chat command does.	플레이어가 이 텍스트로 시작하는 채팅 줄을 입력한 다음 트리거 주기에 참입니다. 예: 뒤에 값이 오는 명령어. 채팅 명령와 같은 방식으로 작동합니다.
+Works only in multiplayer games. See Chat command.	멀티플레이어 게임에서만 작동합니다. 채팅 명령 참고.
+True in the trigger cycle after the player types a chat line that ends with the text. It works as Chat command does.	플레이어가 이 텍스트로 끝나는 채팅 줄을 입력한 다음 트리거 주기에 참입니다. 채팅 명령와 같은 방식으로 작동합니다.
+True in the trigger cycle after the player types a chat line that has the text anywhere in it. It works as Chat command does.	플레이어가 이 텍스트가 들어 있는 채팅 줄을 입력한 다음 트리거 주기에 참입니다. 채팅 명령와 같은 방식으로 작동합니다.
+Short texts are found inside longer words too. Works only in multiplayer games. See Chat command.	짧은 텍스트는 더 긴 단어 안에서도 찾습니다. 멀티플레이어 게임에서만 작동합니다. 채팅 명령 참고.
 True in the trigger cycle after the player types a chat line with exactly this text. A to Z and a to z are the same. The player's computer finds the line and sends it to every player, so all players see the same. The build sets up euddraft's chatEvent and MSQC plugins for it.	플레이어가 정확히 이 텍스트로 된 채팅 줄을 입력한 다음 트리거 주기에 참입니다. A~Z와 a~z는 같습니다. 플레이어의 컴퓨터가 줄을 찾아 모든 플레이어에게 보내므로 모두에게 같습니다. 빌드가 euddraft의 chatEvent와 MSQC 플러그인을 설정합니다.
-True in the trigger cycle after the player types a chat line with any text. The player's computer finds the line and sends it to every player, so all players see the same. The build sets up euddraft's chatEvent and MSQC plugins for it.	플레이어가 아무 텍스트로든 채팅 줄을 입력한 다음 트리거 주기에 참입니다. 플레이어의 컴퓨터가 줄을 찾아 모든 플레이어에게 보내므로 모두에게 같습니다. 빌드가 euddraft의 chatEvent와 MSQC 플러그인을 설정합니다.
+True in the trigger cycle after the player types a chat line with any text. It works as Chat command does.	플레이어가 아무 채팅 줄이나 입력한 다음 트리거 주기에 참입니다. 채팅 명령와 같은 방식으로 작동합니다.
 True when the unit trains or builds the unit type, or has it waiting in its queue.	유닛이 그 유닛 종류를 생산하거나 건설 중이거나, 대기열에 있으면 참입니다.
 True when the unit trains or builds nothing and has no unit waiting in its queue. Research and upgrades are not in this queue.	유닛이 아무것도 생산하거나 건설하지 않고 대기열에 기다리는 유닛도 없으면 참입니다. 연구와 업그레이드는 이 대기열에 없습니다.
 The player who plays on this computer. Player 1 is 0.	이 컴퓨터에서 플레이하는 플레이어입니다. 플레이어 1은 0입니다.
 It is another player on each computer. Use it only for what that player sees, for example in Run local block.	컴퓨터마다 다른 플레이어입니다. 그 플레이어가 보는 것에만 쓰세요. 예: 로컬 블록 실행 안.
 What plays the slot in the game, as a number: 0 nobody, 1 computer, 2 human, 3 rescuable, 7 neutral. 10 is a human who left, 11 a computer that left.	게임에서 그 슬롯을 무엇이 플레이하는지 수로 나타냅니다: 0 없음, 1 컴퓨터, 2 사람, 3 구조 가능, 7 중립. 10은 떠난 사람, 11은 떠난 컴퓨터입니다.
-How far to the right a point is that is the distance away in the direction. The direction is 0 to 255, as the game counts directions: 0 is up and 64 is right. Add it to an x.	그 방향으로 그 거리만큼 떨어진 지점이 오른쪽으로 얼마나 있는지입니다. 방향은 게임이 세는 방식대로 0~255이고, 0은 위, 64는 오른쪽입니다. x에 더하세요.
-How far down a point is that is the distance away in the direction. The direction is 0 to 255: 0 is up and 128 is down. Add it to a y.	그 방향으로 그 거리만큼 떨어진 지점이 아래로 얼마나 있는지입니다. 방향은 0~255이고, 0은 위, 128은 아래입니다. y에 더하세요.
+The horizontal distance to a point at the given distance and direction. The direction is 0 to 255, as the game counts directions: 0 is up and 64 is right. Add it to an x.	주어진 거리와 방향에 있는 점까지의 가로 거리입니다. 방향은 게임이 세는 방식대로 0~255이고, 0은 위, 64는 오른쪽입니다. x에 더하세요.
+The vertical distance to a point at the given distance and direction. The direction is 0 to 255: 0 is up and 128 is down. Add it to a y.	주어진 거리와 방향에 있는 점까지의 세로 거리입니다. 방향은 0~255이고, 0은 위, 128은 아래입니다. y에 더하세요.
 How many units are in the unit group now. A unit that died leaves it the next time For each unit in the group goes through it.	지금 유닛 그룹에 있는 유닛 수입니다. 죽은 유닛은 그룹의 각 유닛마다가 다음에 지나갈 때 그룹에서 빠집니다.
 Gives a unit type another name while the game runs. The name shows where the game shows it, for example under the unit's wireframe. With a language, only computers that run StarCraft in it get the name.	게임이 실행되는 동안 유닛 종류에 다른 이름을 줍니다. 이름은 게임이 이름을 표시하는 곳에 나타납니다. 예: 유닛의 와이어프레임 아래. 언어를 고르면 스타크래프트를 그 언어로 실행하는 컴퓨터만 그 이름을 씁니다.
 The new name must not be longer than the game's name for the unit type. A unit type with a name of its own in the map keeps that name.	새 이름은 게임의 그 유닛 종류 이름보다 길면 안 됩니다. 맵에서 자기 이름을 가진 유닛 종류는 그 이름을 유지합니다.
-Gives a unit type the text of a text variable as its name, for example a player's name. The name follows the variable: when a block changes the text, the name changes. It works also for a unit type with a name of its own in the map.	유닛 종류에 텍스트 변수의 텍스트를 이름으로 줍니다. 예: 플레이어의 이름. 이름은 변수를 따라가므로 블록이 텍스트를 바꾸면 이름도 바뀝니다. 맵에서 자기 이름을 가진 유닛 종류에도 됩니다.
+Gives a unit type the text of a text variable as its name, for example a player's name. The name follows the variable: when a block changes the text, the name changes. It also works for a unit type with a name of its own in the map.	유닛 종류에 텍스트 변수의 텍스트를 이름으로 줍니다. 예: 플레이어의 이름. 이름은 변수를 따라가므로 블록이 텍스트를 바꾸면 이름도 바뀝니다. 맵에서 자기 이름을 가진 유닛 종류에도 됩니다.
 Each player has their own copy of a text variable, so the name can be different on each computer.	각 플레이어는 텍스트 변수의 자기 사본을 가지므로, 이름이 컴퓨터마다 다를 수 있습니다.
 Writes a text of the game (stat_txt.tbl: unit names, tooltips, messages) again while the game runs. With a language, only computers that run StarCraft in it get the change.	게임이 실행되는 동안 게임의 텍스트(stat_txt.tbl: 유닛 이름, 도움말, 메시지)를 다시 씁니다. 언어를 고르면 스타크래프트를 그 언어로 실행하는 컴퓨터에서만 바뀝니다.
 The new text must not be longer than the old one. Values in it are read when the block runs, not when the text shows.	새 텍스트는 원래보다 길면 안 됩니다. 안의 값은 텍스트가 표시될 때가 아니라 블록이 실행될 때 읽습니다.
 Removes one unit from the game without a death: no death animation, no sound, and no death counted.	죽음 없이 유닛 하나를 게임에서 제거합니다. 죽는 애니메이션도, 소리도, 데스 카운트도 없습니다.
 Makes a location larger on each side by a number of pixels (smaller with a negative number).	로케이션을 각 변에서 픽셀 수만큼 크게 합니다(음수면 작게).
 Starts the random numbers again from a number: the same seed gives the same random numbers.	어떤 수에서 무작위 수를 다시 시작합니다. 같은 시드는 같은 무작위 수를 줍니다.
-Starts the random numbers again from a number that is different in each game. A map with random blocks does this by itself when the game starts. Use the block after Set the random seed.	게임마다 다른 수에서 무작위 수를 다시 시작합니다. 무작위 블록이 있는 맵은 게임이 시작할 때 이것을 저절로 합니다. 무작위 시드 설정 뒤에 이 블록을 쓰세요.
+Starts the random numbers again from a number that is different in each game. A map with random blocks does this automatically when the game starts. Use the block after Set the random seed.	게임마다 다른 수에서 무작위 수를 다시 시작합니다. 무작위 블록이 있는 맵은 게임이 시작할 때 이것을 저절로 합니다. 무작위 시드 설정 뒤에 이 블록을 쓰세요.
 Each computer sends its own value to every computer, for example the screen position or a value from Run local block. Each computer puts the value in the player array, at the place of that player. The build sets up euddraft's MSQC plugin for it.	각 컴퓨터가 자기 값을 모든 컴퓨터에 보냅니다. 예: 화면 위치, 로컬 블록 실행의 값. 각 컴퓨터는 그 값을 플레이어 배열에서 그 플레이어의 자리에 넣습니다. 빌드가 euddraft의 MSQC 플러그인을 설정합니다.
 The values arrive a few frames later, and only when the block ran on that computer. A value has at most 16 bits (0 to 65535).	값은 몇 프레임 뒤에 도착하며, 그 컴퓨터에서 블록이 실행되었을 때만 옵니다. 값은 최대 16비트입니다(0~65535).
 Adds a unit to a unit group, to go through later with For each unit in the group. A full group, or a unit that is in it already, stays as it is.	나중에 그룹의 각 유닛마다로 돌기 위해 유닛을 유닛 그룹에 추가합니다. 그룹이 가득 찼거나 유닛이 이미 있으면 그대로 둡니다.
@@ -8243,8 +8230,8 @@ the current player owns the fewest Men at Middle: this player has the smallest a
 the unit is a hallucination: inside For each unit, find the hallucinations. Remove them before the boss fight.	유닛이 환상임: 각 유닛마다 안에서 환상을 찾습니다. 보스전 전에 환상을 제거합니다.
 the unit is a Terran Medic: inside For each unit, find only the medics. Set their energy to the maximum.	유닛이 Terran Medic임: 각 유닛마다 안에서 메딕만 찾습니다. 메딕의 에너지를 최대로 설정합니다.
 the unit has the order Attack Unit on the boss: inside For each unit, find the units that attack the boss.	유닛이 보스에 대해 Attack Unit 명령을 가짐: 각 유닛마다 안에서 보스를 공격하는 유닛을 찾습니다.
-the unit casts Psionic Storm on a point less than 320 pixels away; put Caster on it and Impact on the point: make a spell.	유닛이 320픽셀보다 가까운 지점에 Psionic Storm을 시전. 유닛에 Caster를, 지점에 Impact를 놓음: 주문을 만듭니다.
-the unit casts Yamato Gun on a unit less than 320 pixels away; put Caster on it and Impact on the target: hit the target.	유닛이 320픽셀보다 가까운 유닛에 Yamato Gun을 시전. 유닛에 Caster를, 대상에 Impact를 놓음: 대상을 맞힙니다.
+the unit casts Psionic Storm on a point less than 320 pixels away, put Caster on it and Impact on the point: make a spell.	유닛이 320픽셀보다 가까운 지점에 Psionic Storm을 시전. 유닛에 Caster를, 지점에 Impact를 놓음: 주문을 만듭니다.
+the unit casts Yamato Gun on a unit less than 320 pixels away, put Caster on it and Impact on the target: hit the target.	유닛이 320픽셀보다 가까운 유닛에 Yamato Gun을 시전. 유닛에 Caster를, 대상에 Impact를 놓음: 대상을 맞힙니다.
 the hero was killed by Player 2: give Player 2 a bounty of 500 minerals.	영웅이 플레이어 2에게 죽음: 플레이어 2에게 현상금 미네랄 500을 줍니다.
 the unit belongs to Player 8: inside For each unit, find only the enemy units. Make them invincible during the cutscene.	유닛이 플레이어 8의 것임: 각 유닛마다 안에서 적 유닛만 찾습니다. 컷신 동안 무적으로 만듭니다.
 Player 1 has killed at least 50 Any unit: the player reached the kill goal. Give the player the next weapon upgrade.	플레이어 1이 Any unit을 50 이상 죽임: 플레이어가 킬 목표를 이뤘습니다. 다음 무기 업그레이드를 줍니다.
@@ -8257,7 +8244,7 @@ Player 1's kills score is at least 1000: the player reached the score goal. End 
 the current player has the highest total score: at the end of the game, this player is the winner. End the game in victory.	현재 플레이어의 총점이 가장 높음: 게임이 끝날 때 이 플레이어가 승자입니다. 승리로 게임을 끝냅니다.
 the current player has the lowest kills score: this player is last. Give this player a bonus unit.	현재 플레이어의 킬 점수가 가장 낮음: 이 플레이어가 꼴찌입니다. 보너스 유닛을 줍니다.
 timer waveTimer ends: 30 seconds are over. Create the next wave of enemies.	타이머 waveTimer가 끝남: 30초가 지났습니다. 적의 다음 웨이브를 생성합니다.
-the game has run at least 300 seconds: five minutes have gone. Start the first wave of enemies.	게임이 300초 이상 진행됨: 5분이 지났습니다. 적의 첫 웨이브를 시작합니다.
+the game has run at least 300 seconds: five minutes are over. Start the first wave of enemies.	게임이 300초 이상 진행됨: 5분이 지났습니다. 적의 첫 웨이브를 시작합니다.
 the countdown timer is at most 0 seconds: the time is over. End the game in defeat for the players who did not finish.	카운트다운 타이머가 0초 이하: 시간이 끝났습니다. 끝내지 못한 플레이어의 패배로 게임을 끝냅니다.
 Gate open is on: another trigger opened the gate. Move the units of Player 1 through the gate.	Gate open이 켜짐: 다른 트리거가 문을 열었습니다. 플레이어 1의 유닛을 문 너머로 옮깁니다.
 gold is at least 100: the player has enough gold. Subtract 100 from gold and create a hero.	gold가 100 이상: 플레이어의 골드가 충분합니다. gold에서 100을 빼고 영웅을 생성합니다.
@@ -8271,14 +8258,14 @@ any of these is true, with two conditions: Player 1 owns exactly 0 Terran Comman
 none of these is true, with Player 1 has at least 1 Men at Base: no unit of Player 1 is at the base. Create enemies at the base.	다음 중 참인 것이 없음, 안에 플레이어 1이 Base에 Men을 1 이상 보유: 플레이어 1의 유닛이 기지에 없습니다. 기지에 적을 생성합니다.
 memory at 0x58A364 is exactly 0: compare a game value that no block reads. Use this only when you know the address.	0x58A364의 메모리가 정확히 0: 읽는 블록이 없는 게임 값을 비교합니다. 주소를 알 때만 사용하세요.
 if gold is at least 100, Create units: buy a unit when the player has the gold.	gold가 100 이상이면 유닛 생성: 플레이어에게 골드가 있을 때 유닛을 삽니다.
-if gold is at least 100, Create units, else Show text: buy a unit, or tell the player that the gold is not sufficient.	gold가 100 이상이면 유닛 생성, 아니면 텍스트 표시: 유닛을 사거나, 골드가 부족하다고 플레이어에게 알립니다.
+if gold is at least 100, Create units, else Display text: buy a unit, or tell the player that there is not enough gold.	gold가 100 이상이면 유닛 생성, 아니면 텍스트 표시: 유닛을 사거나, 골드가 부족하다고 플레이어에게 알립니다.
 for each player in all players, as the current player, with Add 50 minerals inside: give each player in the game the same income.	모든 플레이어의 각 플레이어를 현재 플레이어로 반복, 안에 미네랄 50 추가: 게임의 각 플레이어에게 같은 수입을 줍니다.
 repeat 3 times, with Create units inside: create three groups of enemies, one after the other.	3번 반복, 안에 유닛 생성: 적 세 무리를 차례로 생성합니다.
 for each Terran Marine owned by Player 1, with Set this unit's hit points inside: give each marine of the player 40 hit points.	플레이어 1이 소유한 각 Terran Marine마다, 안에 이 유닛의 체력 설정: 플레이어의 각 마린에게 체력 40을 줍니다.
 for each new Terran Marine owned by Player 1, with Change a unit's property inside: give each new marine more hit points.	플레이어 1이 소유한 새 Terran Marine마다, 안에 유닛의 속성 변경: 새 마린에게 체력을 더 줍니다.
-for each number from 0 to 7, with Change an item of a list inside: set the score of each player to 0.	0부터 7까지의 각 수마다, 안에 목록의 항목 변경: 각 플레이어의 점수를 0으로 설정합니다.
+for each number from 0 to 7, with Change a list item inside: set the score of each player to 0.	0부터 7까지의 각 수마다, 안에 목록의 항목 변경: 각 플레이어의 점수를 0으로 설정합니다.
 While (at most 100 times) the boss's hit points are more than 0: do the boss's attacks. The limit stops a game freeze.	보스의 체력이 0보다 큰 동안(최대 100번): 보스의 공격을 합니다. 한도가 있어 게임이 멈추지 않습니다.
-for each item of lives, with Change an item of a list inside: set each item to 3 at the start of the game.	lives의 각 항목마다, 안에 목록의 항목 변경: 게임이 시작할 때 각 항목을 3으로 설정합니다.
+for each item of lives, with Change a list item inside: set each item to 3 at the start of the game.	lives의 각 항목마다, 안에 목록의 항목 변경: 게임이 시작할 때 각 항목을 3으로 설정합니다.
 for each unit in guards, Order units in Do, and Add 1 to lost in When it dies: count the dead guards.	guards의 각 유닛마다, 실행에 유닛에 명령, 죽을 때에 lost에 1 추가: 죽은 경비병을 셉니다.
 for each unit selected by Player 1, with Kill this unit inside: a chat command that kills the selected units.	플레이어 1이 선택한 각 유닛마다, 안에 이 유닛 죽이기: 선택한 유닛을 죽이는 채팅 명령어입니다.
 for each human player of any race in any force, as the current player, with Create units inside: give each human a hero.	아무 포스의 아무 종족 사람 플레이어마다 현재 플레이어로 반복, 안에 유닛 생성: 각 사람에게 영웅을 줍니다.
@@ -8348,7 +8335,7 @@ pause the countdown timer: stop the time during a cutscene.	카운트다운 타�
 resume the countdown timer: the time continues after the cutscene.	카운트다운 타이머 재개: 컷신 뒤에 시간이 계속됩니다.
 after 5 seconds, with Create units inside: the enemies come 5 seconds after the player enters the room.	5초 뒤, 안에 유닛 생성: 플레이어가 방에 들어온 지 5초 뒤에 적이 옵니다.
 every 10 seconds, with Add 10 minerals inside: give the players income at a regular interval.	10초마다, 안에 미네랄 10 추가: 일정한 간격으로 플레이어에게 수입을 줍니다.
-a sequence, with Show text, Pause 2 seconds and Show text inside: a short cutscene. Other triggers continue to run.	시퀀스, 안에 텍스트 표시, 2초 멈춤, 텍스트 표시: 짧은 컷신입니다. 다른 트리거는 계속 실행됩니다.
+a sequence, with Display text, Pause 2 seconds and Display text inside: a short cutscene. Other triggers continue to run.	시퀀스, 안에 텍스트 표시, 2초 멈춤, 텍스트 표시: 짧은 컷신입니다. 다른 트리거는 계속 실행됩니다.
 pause 2 seconds: inside a Sequence, wait between two lines of a cutscene.	2초 멈춤: 시퀀스 안에서 컷신의 두 대사 사이에 기다립니다.
 wait 1000 milliseconds: the classic wait in a classic map. Use After a delay when other triggers must continue.	1000밀리초 기다리기: 클래식 맵의 기존 대기입니다. 다른 트리거가 계속되어야 하면 지연 후 블록을 사용하세요.
 turn on Gate open: tell other triggers that the gate is open.	Gate open 켜기: 문이 열렸다고 다른 트리거에 알립니다.
@@ -8361,7 +8348,7 @@ set hero to the unit: inside For each unit, use the player's Terran Ghost in lat
 center Follow on a Terran Ghost owned by Player 1 in Anywhere: the location follows the player's ghost.	Follow를 Anywhere에서 플레이어 1이 소유한 Terran Ghost에 맞추기: 로케이션이 플레이어의 고스트를 따라갑니다.
 run AI script Turn ON Shared Vision for Player 1 for the current player: Player 1 sees what the computer player sees.	현재 플레이어로 AI 스크립트 Turn ON Shared Vision for Player 1 실행: 플레이어 1이 컴퓨터 플레이어가 보는 것을 봅니다.
 run AI script Set Generic Command Target at Base for the current player: the computer attacks the base.	현재 플레이어로 Base에서 AI 스크립트 Set Generic Command Target 실행: 컴퓨터가 기지를 공격합니다.
-once, with Show text inside: show the welcome message at the start of the game.	한 번, 안에 텍스트 표시: 게임이 시작할 때 환영 메시지를 한 번 표시합니다.
+once, with Display text inside: show the welcome message at the start of the game.	한 번, 안에 텍스트 표시: 게임이 시작할 때 환영 메시지를 한 번 표시합니다.
 run local block, with Play a sound inside: play a sound that only the current player hears.	로컬 블록 실행, 안에 사운드 재생: 현재 플레이어만 듣는 사운드를 재생합니다.
 do nothing: a placeholder in a new trigger. Replace it with an action.	아무것도 안 함: 새 트리거의 자리 표시자입니다. 액션으로 바꾸세요.
 end the game in victory for the current player: the player killed the boss.	현재 플레이어의 승리로 게임 끝내기: 플레이어가 보스를 죽였습니다.
@@ -9022,12 +9009,12 @@ Disruption Web here	여기에 Disruption Web
 Shortest time	가장 짧은 시간
 Longest time	가장 긴 시간
 If {condition}	{condition} 조건이면
-When the condition is true, the blocks in Then run. Else the blocks in Else run. Then the script goes on after the If.	조건이 참이면 '그다음'의 블록이 실행됩니다. 아니면 Else의 블록이 실행됩니다. 그런 다음 스크립트는 If 다음으로 계속됩니다.
+When the condition is true, the blocks in Then run. Else the blocks in Else run. Then the script continues after the If.	조건이 참이면 '그다음'의 블록이 실행됩니다. 아니면 Else의 블록이 실행됩니다. 그런 다음 스크립트는 If 다음으로 계속됩니다.
 No: the condition is checked once, when the script gets to the If.	아니요: 스크립트가 If에 도착했을 때 조건을 한 번 확인합니다.
 An If does not wait until the condition is true. To wait, put the If in a Repeat with a Wait.	If는 조건이 참이 될 때까지 기다리지 않습니다. 기다리려면 대기가 있는 반복 안에 If를 넣으세요.
 Runs the blocks in Do in a loop.	'실행'의 블록을 계속 반복해서 실행합니다.
 Only by the blocks in it. The blocks after the Repeat never run.	안에 있는 블록만 기다립니다. 반복 다음의 블록은 실행되지 않습니다.
-Put a Wait in it (in each list of an If or By enemy race in it). Without a Wait, the AI never lets the game go on.	안에 대기를 넣으세요(안에 있는 If나 '적 종족별'의 각 목록에도). 대기가 없으면 AI가 게임을 진행시키지 않습니다.
+Put a Wait in it (in each list of an If or By enemy race in it). Without a Wait, the AI never lets the game continue.	안에 대기를 넣으세요(안에 있는 If나 '적 종족별'의 각 목록에도). 대기가 없으면 AI가 게임을 진행시키지 않습니다.
 Repeat every	일정 간격으로 반복
 Repeat every {time}	{time}마다 반복
 Runs the blocks in Do, waits for the time, and runs them again.	'실행'의 블록을 실행하고, 그 시간만큼 기다린 다음, 다시 실행합니다.
@@ -9035,42 +9022,42 @@ Yes: for the time after each run. The blocks after it never run.	예: 실행할 
 To run other blocks at the same time, put this block in an In parallel block.	다른 블록을 동시에 실행하려면 이 블록을 '동시에' 블록 안에 넣으세요.
 In parallel	동시에
 Runs the blocks in Do as a new thread of the script. The blocks after this one run at the same time.	'실행'의 블록을 스크립트의 새 스레드로 실행합니다. 이 블록 다음의 블록도 동시에 실행됩니다.
-No: the script goes on with the next block immediately.	아니요: 스크립트는 바로 다음 블록으로 계속됩니다.
+No: the script continues with the next block immediately.	아니요: 스크립트는 바로 다음 블록으로 계속됩니다.
 The new thread ends after its last block. The game has room for about 100 threads.	새 스레드는 마지막 블록 뒤에 끝납니다. 게임에는 스레드 약 100개의 공간이 있습니다.
 By enemy race	적 종족별
-Runs the blocks of the enemy's race: Terran, Zerg or Protoss. Then the script goes on after this block.	적 종족에 해당하는 블록을 실행합니다: 테란, 저그 또는 프로토스. 그런 다음 스크립트는 이 블록 다음으로 계속됩니다.
-No: the script goes on immediately.	아니요: 스크립트는 바로 계속됩니다.
+Runs the blocks of the enemy's race: Terran, Zerg or Protoss. Then the script continues after this block.	적 종족에 해당하는 블록을 실행합니다: 테란, 저그 또는 프로토스. 그런 다음 스크립트는 이 블록 다음으로 계속됩니다.
+No: the script continues immediately.	아니요: 스크립트는 바로 계속됩니다.
 Attack with	공격 부대
 Clears the attack group, adds the units in Units, and starts to train and gather them. It runs Before the attack (for example a Wait), then the AI attacks.	공격 부대를 비우고, '유닛'의 유닛을 더한 다음, 훈련과 집결을 시작합니다. '공격 전'의 블록(예: 대기)을 실행한 다음 AI가 공격합니다.
 Yes: until the group is ready and attacks. A Wait in Before the attack waits too.	예: 부대가 준비되어 공격할 때까지. '공격 전'의 대기도 기다립니다.
-An attack has at most 64 units. When the AI can never train the units, the script stops here for ever. Do not start it in the first 16 frames of the game.	한 공격에는 유닛이 최대 64개입니다. AI가 그 유닛을 절대 훈련할 수 없으면 스크립트는 여기서 영원히 멈춥니다. 게임의 처음 16프레임 안에 시작하지 마세요.
+An attack has at most 64 units. When the AI can never train the units, the script stops here forever. Do not start it in the first 16 frames of the game.	한 공격에는 유닛이 최대 64개입니다. AI가 그 유닛을 절대 훈련할 수 없으면 스크립트는 여기서 영원히 멈춥니다. 게임의 처음 16프레임 안에 시작하지 마세요.
 Start town	기지 시작
 The usual start of a town script: it waits 1 frame, starts the town, stops the default build, sets the default defense force to 0 and waits 1 frame.	기지 스크립트의 일반적인 시작입니다: 1프레임 기다리고, 기지를 시작하고, 기본 생산을 멈추고, 기본 방어 병력을 0으로 설정하고, 1프레임 기다립니다.
-Yes: 2 frames in all.	예: 모두 2프레임.
+Yes: 2 frames in total.	예: 모두 2프레임.
 Run the script with Run AI script at location, with a location over the computer's base (Needs a location: Yes). The town's center is the location's center.	컴퓨터 기지 위의 로케이션을 지정해 '로케이션에서 AI 스크립트 실행'으로 스크립트를 실행하세요(로케이션 필요: 예). 기지의 중심은 로케이션의 중심입니다.
 Label {name}	라벨 {name}
-Gives a name to this place in the script. The jump commands (Go to, Run and come back, ...) go to it.	스크립트의 이 위치에 이름을 붙입니다. 점프 명령(이동, 실행하고 돌아오기, ...)이 이곳으로 갑니다.
+Gives a name to this place in the script. Jump commands go to it, for example Go to and Run and come back.	스크립트의 이 위치에 이름을 붙입니다. 점프 명령(이동, 실행하고 돌아오기, ...)이 이곳으로 갑니다.
 No: it does nothing when the script gets to it.	아니요: 스크립트가 도착해도 아무 일도 하지 않습니다.
 Build step	건설 단계
 Build {count} {unit} in this town, priority {priority}, then {then}	이 기지에 {unit} {count} 짓기, 우선순위 {priority}, 그다음 {then}
 Adds a request to the town: build the unit until the town has that count. Then, by its last value, the script waits until they have started, waits until they are done, or continues.	기지에 요청을 더합니다: 기지의 수가 그 개수가 될 때까지 유닛을 만듭니다. 그런 다음 마지막 값에 따라, 스크립트는 시작될 때까지 기다리거나, 완료될 때까지 기다리거나, 계속됩니다.
 By its Then value: until that count has started, until that count is finished, or no (continue). The build request itself does not hold the script.	[then] 값에 따라: 그 개수가 시작될 때까지, 그 개수가 완성될 때까지, 또는 아니요(계속). 건설 요청 자체는 스크립트를 멈추지 않습니다.
-Each Build step adds its own request. Requests do not replace each other and do not add up: steps of 1 and 2 Gateways give 2 Gateways. The request stays, so the town builds a lost unit again. A wait counts all of the town's units of that type, not one request. When the town can never build them, a wait stops the script here for ever.	건설 단계마다 요청을 하나씩 더합니다. 요청은 서로 바꾸거나 더해지지 않습니다: Gateway 1과 2의 단계는 Gateway 2가 됩니다. 요청은 남아 있으므로 기지는 잃은 유닛을 다시 짓습니다. 대기는 요청 하나가 아니라 기지에 있는 그 종류의 유닛 전부를 셉니다. 기지가 절대 지을 수 없으면 대기가 스크립트를 여기서 영원히 멈춥니다.
+Each Build step adds its own request. Requests do not replace each other and do not add up: steps of 1 and 2 Gateways give 2 Gateways. The request stays, so the town builds a lost unit again. A wait counts all of the town's units of that type, not one request. When the town can never build them, a wait stops the script here forever.	건설 단계마다 요청을 하나씩 더합니다. 요청은 서로 바꾸거나 더해지지 않습니다: Gateway 1과 2의 단계는 Gateway 2가 됩니다. 요청은 남아 있으므로 기지는 잃은 유닛을 다시 짓습니다. 대기는 요청 하나가 아니라 기지에 있는 그 종류의 유닛 전부를 셉니다. 기지가 절대 지을 수 없으면 대기가 스크립트를 여기서 영원히 멈춥니다.
 Build order	빌드 오더
 Runs its Build steps and other blocks in order.	안에 있는 건설 단계와 다른 블록을 순서대로 실행합니다.
 Only by the blocks in it: a Build step that waits holds the next step until its units have started or are done.	안에 있는 블록만 기다립니다: 기다리는 건설 단계는 유닛이 시작되거나 완료될 때까지 다음 단계를 막습니다.
 A Build step with Continue does not hold the next step: the town gets all of those requests together.	'계속'인 건설 단계는 다음 단계를 막지 않습니다: 기지는 그 요청을 모두 한꺼번에 받습니다.
 Flow	흐름
 Go to {block}	{block}(으)로 이동
-The script goes on at the block. The lines after this one do not run.	스크립트가 그 블록에서 계속됩니다. 이 줄 다음의 줄은 실행되지 않습니다.
-No: the script goes on at the block immediately.	아니요: 스크립트는 바로 그 블록에서 계속됩니다.
+The script jumps to the block. The lines after this one do not run.	스크립트가 그 블록에서 계속됩니다. 이 줄 다음의 줄은 실행되지 않습니다.
+No: the script jumps to the block immediately.	아니요: 스크립트는 바로 그 블록에서 계속됩니다.
 A Go to back to an earlier place makes a loop. Put a Wait in each loop: a loop that never waits stops the game.	앞쪽으로 돌아가는 이동은 반복을 만듭니다. 반복마다 대기를 넣으세요: 기다리지 않는 반복은 게임을 멈춥니다.
 If it has no {unit}, go to {block}	{unit}이(가) 없으면 {block}(으)로 이동
-When the player has no unit of that type in any town, the script goes on at the block. Else it goes on with the next line.	플레이어의 어느 기지에도 그 종류의 유닛이 없으면 스크립트가 그 블록에서 계속됩니다. 아니면 다음 줄로 계속됩니다.
+When the player has no unit of that type in any town, the script jumps to the block. If not, it continues with the next line.	플레이어의 어느 기지에도 그 종류의 유닛이 없으면 스크립트가 그 블록에서 계속됩니다. 아니면 다음 줄로 계속됩니다.
 Wait {time}	{time} 대기
-The script stops on this line for the time, then goes on with the next line.	스크립트는 이 줄에서 그 시간 동안 멈춘 다음, 다음 줄로 계속됩니다.
+The script stops on this line for the time, then continues with the next line.	스크립트는 이 줄에서 그 시간 동안 멈춘 다음, 다음 줄로 계속됩니다.
 Yes: until the time is over.	예: 시간이 끝날 때까지.
-Each loop needs a Wait with a time of 1 or more. Without one, the AI never lets the game go on.	반복마다 시간이 1 이상인 대기가 필요합니다. 없으면 AI가 게임을 진행시키지 않습니다.
+Each loop needs a Wait with a time of 1 or more. Without one, the AI never lets the game continue.	반복마다 시간이 1 이상인 대기가 필요합니다. 없으면 AI가 게임을 진행시키지 않습니다.
 Start the town	기지 시작하기
 Starts the town: the AI gets workers, mines and builds what the town's requests ask for.	기지를 시작합니다: AI가 일꾼을 얻고, 자원을 캐고, 기지의 요청대로 짓습니다.
 Run the script with Run AI script at location, with a location over the computer's base. The town's center is the location's center. The build, upgrade and research requests after it go to this town.	컴퓨터 기지 위의 로케이션을 지정해 '로케이션에서 AI 스크립트 실행'으로 스크립트를 실행하세요. 기지의 중심은 로케이션의 중심입니다. 그다음의 건설, 업그레이드, 연구 요청은 이 기지로 갑니다.
@@ -9082,7 +9069,7 @@ Nothing happens when no place is found. Nothing happens when the player has 5000
 Build and research	건설과 연구
 Build {count} {building}, priority {priority}	{building} {count} 짓기, 우선순위 {priority}
 Adds a request to the town: build the building until the town has that count. The request stays: when one is lost later, the town builds it again.	기지에 요청을 더합니다: 기지의 수가 그 개수가 될 때까지 건물을 짓습니다. 요청은 남아 있습니다: 나중에 하나를 잃으면 기지가 다시 짓습니다.
-No: the script goes on immediately. Add Wait for [count] [building] after it to wait.	아니요: 스크립트는 바로 계속됩니다. 기다리려면 그 뒤에 '[building] [count] 기다리기'를 추가하세요.
+No: the script continues immediately. Add Wait for [count] [building] after it to wait.	아니요: 스크립트는 바로 계속됩니다. 기다리려면 그 뒤에 '[building] [count] 기다리기'를 추가하세요.
 Each Build adds its own request. Requests do not replace each other and do not add up: Build 1 Gateway and Build 2 Gateway give 2 Gateways. No command removes a request. The town has room for 100 requests: when it is full, a new request does nothing. Use it after Start the town.	건설마다 요청을 하나씩 더합니다. 요청은 서로 바꾸거나 더해지지 않습니다: Gateway 1 짓기와 Gateway 2 짓기는 Gateway 2가 됩니다. 요청을 없애는 명령은 없습니다. 기지에는 요청 100개의 공간이 있습니다: 가득 차면 새 요청은 아무 일도 하지 않습니다. '기지 시작하기' 뒤에 쓰세요.
 Upgrade {upgrade} to level {level}, priority {priority}	{upgrade}을(를) {level}단계로 업그레이드, 우선순위 {priority}
 Adds a request to the town: research the upgrade up to the level. The request is met at that level.	기지에 요청을 더합니다: 그 단계까지 업그레이드를 연구합니다. 그 단계가 되면 요청이 충족됩니다.
@@ -9093,11 +9080,11 @@ Each Research adds its own request. The town has room for 100 requests. The town
 Wait for {count} {building}	{building} {count} 기다리기
 The script stops until the town has that count of the building, finished. All of the town's units of that type count, not only the ones of one request.	기지에 완성된 건물이 그 개수가 될 때까지 스크립트가 멈춥니다. 한 요청의 유닛만이 아니라 기지에 있는 그 종류의 유닛을 모두 셉니다.
 Yes: until the town has that count finished. While it has too few, it checks again every 30 frames.	예: 기지에 그 개수가 완성될 때까지. 모자라는 동안 30프레임마다 다시 확인합니다.
-It does not ask for a build: put Build before it. When the town can never build them (no requirements, no money), the script stops here for ever.	건설을 요청하지는 않습니다: 그 앞에 '짓기'를 넣으세요. 기지가 절대 지을 수 없으면(조건 부족, 돈 부족) 스크립트는 여기서 영원히 멈춥니다.
+It does not ask for a build: put Build before it. When the town can never build them (no requirements, no money), the script stops here forever.	건설을 요청하지는 않습니다: 그 앞에 '짓기'를 넣으세요. 기지가 절대 지을 수 없으면(조건 부족, 돈 부족) 스크립트는 여기서 영원히 멈춥니다.
 Wait for {count} {unit} started	{unit} {count} 시작 기다리기
 The script stops until the town has that count of the unit, started. Finished ones, ones under construction and queued ones count.	기지에서 유닛이 그 개수만큼 시작될 때까지 스크립트가 멈춥니다. 완성된 것, 건설 중인 것, 대기열에 있는 것을 모두 셉니다.
 Yes: until that count has started. While it has too few, it checks again every 30 frames.	예: 그 개수가 시작될 때까지. 모자라는 동안 30프레임마다 다시 확인합니다.
-It does not ask for a build: put Build before it. When the town can never start them, the script stops here for ever.	건설을 요청하지는 않습니다: 그 앞에 '짓기'를 넣으세요. 기지가 절대 시작할 수 없으면 스크립트는 여기서 영원히 멈춥니다.
+It does not ask for a build: put Build before it. When the town can never start them, the script stops here forever.	건설을 요청하지는 않습니다: 그 앞에 '짓기'를 넣으세요. 기지가 절대 시작할 수 없으면 스크립트는 여기서 영원히 멈춥니다.
 Clear the attack group	공격 부대 비우기
 Clears the attack group, so that a new attack can start.	새 공격을 시작할 수 있도록 공격 부대를 비웁니다.
 Add {count} {unit} to the attack	공격에 {unit} {count} 추가
@@ -9107,13 +9094,13 @@ Prepare the attack	공격 준비
 Starts the attack: the AI trains and gathers the attack group, then attacks.	공격을 시작합니다: AI가 공격 부대를 훈련하고 집결시킨 다음 공격합니다.
 Do not use it in the first 16 frames of the game. Add units to the attack before it.	게임의 처음 16프레임 안에 쓰지 마세요. 그 앞에 공격할 유닛을 추가하세요.
 The AI trains and gathers the attack group, then attacks.	AI가 공격 부대를 훈련하고 집결시킨 다음 공격합니다.
-Yes: until the attack is under way (the group has a target and stops gathering). It checks again every 30 frames.	예: 공격이 진행될 때까지(부대에 목표가 생기고 집결이 끝남). 30프레임마다 다시 확인합니다.
-While the attack is held, it waits too. When the AI can never train the units, the script stops here for ever.	공격이 보류되는 동안에도 기다립니다. AI가 그 유닛을 절대 훈련할 수 없으면 스크립트는 여기서 영원히 멈춥니다.
+Yes: until the attack is active (the group has a target and stops gathering). It checks again every 30 frames.	예: 공격이 진행될 때까지(부대에 목표가 생기고 집결이 끝남). 30프레임마다 다시 확인합니다.
+While the attack is held, it waits too. When the AI can never train the units, the script stops here forever.	공격이 보류되는 동안에도 기다립니다. AI가 그 유닛을 절대 훈련할 수 없으면 스크립트는 여기서 영원히 멈춥니다.
 Defense	방어
 Wait for a defense unit	방어 유닛 기다리기
 The script stops until the AI trains a unit from the defense build lists.	AI가 방어 생산 목록의 유닛을 훈련할 때까지 스크립트가 멈춥니다.
 Yes: until the AI trains a defense unit.	예: AI가 방어 유닛을 훈련할 때까지.
-With empty defense build lists, the script can stop here for ever.	방어 생산 목록이 비어 있으면 스크립트가 여기서 영원히 멈출 수 있습니다.
+With empty defense build lists, the script can stop here forever.	방어 생산 목록이 비어 있으면 스크립트가 여기서 영원히 멈출 수 있습니다.
 Defend the regions around the base	기지 주변 구역 방어
 Marks the regions around the defended regions for defense. With a default defense force above 0, the AI also trains defense units for them.	방어 구역 주변의 구역을 방어하도록 표시합니다. 기본 방어 병력이 0보다 크면 AI는 그 구역의 방어 유닛도 훈련합니다.
 Build Bunkers	Bunker 짓기
@@ -9160,7 +9147,7 @@ Default defense force {number}	기본 방어 병력 {number}
 Sets the default defense force for the regions that the AI defends.	AI가 방어하는 구역의 기본 방어 병력을 정합니다.
 Stop the default build	기본 생산 중지
 Stops the default build: the AI trains only what the script asks for.	기본 생산을 멈춥니다: AI는 스크립트가 요청한 것만 훈련합니다.
-Ends this thread of the script. Other threads go on.	스크립트의 이 스레드를 끝냅니다. 다른 스레드는 계속됩니다.
+Ends this thread of the script. Other threads continue.	스크립트의 이 스레드를 끝냅니다. 다른 스레드는 계속됩니다.
 No: the thread ends here.	아니요: 스레드가 여기서 끝납니다.
 The lines after it do not run, unless a jump goes to them.	점프가 그곳으로 가지 않으면 그다음 줄은 실행되지 않습니다.
 Become rescuable	구출 가능 플레이어 되기
@@ -9169,7 +9156,7 @@ Move the Dark Templar to the location	Dark Templar를 로케이션으로 이동
 Moves all Dark Templar of the AI to the location.	AI의 모든 Dark Templar를 로케이션으로 옮깁니다.
 Works only in a script that a trigger runs with Run AI script at location. The game can crash when a Dark Templar is in training.	트리거가 '로케이션에서 AI 스크립트 실행'으로 실행한 스크립트에서만 작동합니다. Dark Templar가 훈련 중이면 게임이 충돌할 수 있습니다.
 Show {text}, then go to {block}	{text} 표시 후 {block}(으)로 이동
-Shows the text, then the script goes on at the block.	텍스트를 보여 준 다음 스크립트가 그 블록에서 계속됩니다.
+Shows the text, then the script jumps to the block.	텍스트를 보여 준 다음 스크립트가 그 블록에서 계속됩니다.
 The lines after it do not run.	그다음 줄은 실행되지 않습니다.
 Stop the game with an error	오류로 게임 중지
 Stops the game with the error "Illegal AI script executed".	"Illegal AI script executed" 오류로 게임을 멈춥니다.
@@ -9193,9 +9180,9 @@ Sets the largest force that the AI sends to defend each region.	AI가 각 구역
 Clear the combat data	전투 데이터 지우기
 Clears the AI's data about past fights.	지난 전투에 대한 AI의 데이터를 지웁니다.
 With chance {chance}/256, go to {block}	{chance}/256 확률로 {block}(으)로 이동
-The script goes on at the block by chance. Else it goes on with the next line.	확률에 따라 스크립트가 그 블록에서 계속됩니다. 아니면 다음 줄로 계속됩니다.
+The script jumps to the block by chance. If not, it continues with the next line.	확률에 따라 스크립트가 그 블록에서 계속됩니다. 아니면 다음 줄로 계속됩니다.
 After {minutes} minutes, go to {block}	{minutes}분이 지나면 {block}(으)로 이동
-When the game time is at least N minutes, the script goes on at the block. Else it goes on with the next line.	게임 시간이 최소 N분이면 스크립트가 그 블록에서 계속됩니다. 아니면 다음 줄로 계속됩니다.
+When the game time is at least N minutes, the script jumps to the block. If not, it continues with the next line.	게임 시간이 최소 N분이면 스크립트가 그 블록에서 계속됩니다. 아니면 다음 줄로 계속됩니다.
 No: the time is checked once, when the script gets to this line.	아니요: 스크립트가 이 줄에 도착했을 때 시간을 한 번 확인합니다.
 It does not wait for the time. To wait for it, put it in a loop with a Wait.	그 시간을 기다리지 않습니다. 기다리려면 대기가 있는 반복 안에 넣으세요.
 Supply buildings at the cap only	한도일 때만 보급 건물 짓기
@@ -9218,36 +9205,36 @@ Start the campaign AI	캠페인 AI 시작
 Starts the campaign AI for this player.	이 플레이어의 캠페인 AI를 시작합니다.
 After it, Expansion attacks [number] does not work.	그 뒤에는 '확장 기지 공격 횟수 [number]'이(가) 작동하지 않습니다.
 Enemy Terran: {terran}, Zerg: {zerg}, Protoss: {protoss}	적이 테란이면: {terran}, 저그: {zerg}, 프로토스: {protoss}
-The script goes on at one of the 3 blocks, by the race of the enemy.	적의 종족에 따라 세 블록 중 하나에서 스크립트가 계속됩니다.
+The script continues at one of the 3 blocks, by the race of the enemy.	적의 종족에 따라 세 블록 중 하나에서 스크립트가 계속됩니다.
 If the town has fewer than {number} × 32 regions, go to {block}	기지의 구역이 {number} × 32개보다 적으면 {block}(으)로 이동
-When the town has fewer ground regions than the number × 32, the script goes on at the block. Else it goes on with the next line.	기지의 지상 구역이 그 수 × 32보다 적으면 스크립트가 그 블록에서 계속됩니다. 아니면 다음 줄로 계속됩니다.
+When the town has fewer ground regions than the number × 32, the script jumps to the block. If not, it continues with the next line.	기지의 지상 구역이 그 수 × 32보다 적으면 스크립트가 그 블록에서 계속됩니다. 아니면 다음 줄로 계속됩니다.
 Use it in a town script.	기지 스크립트에서 쓰세요.
 Take {count} workers from the main base	본진에서 일꾼 {count} 가져오기
 Moves workers from the main base to this town. The main base trains new workers in their place.	일꾼을 본진에서 이 기지로 옮깁니다. 본진은 그 자리를 채울 새 일꾼을 훈련합니다.
 Use it in the script of an expansion town.	확장 기지의 스크립트에서 쓰세요.
 If the enemy is reachable by ground, go to {block}	지상으로 적에게 갈 수 있으면 {block}(으)로 이동
-When the AI can get to the enemy by ground, the script goes on at the block. Else it goes on with the next line.	AI가 지상으로 적에게 갈 수 있으면 스크립트가 그 블록에서 계속됩니다. 아니면 다음 줄로 계속됩니다.
+When the AI can get to the enemy by ground, the script jumps to the block. If not, it continues with the next line.	AI가 지상으로 적에게 갈 수 있으면 스크립트가 그 블록에서 계속됩니다. 아니면 다음 줄로 계속됩니다.
 Guard with {unit} at place {place}	{place} 자리에서 {unit}(으)로 경비
 The town keeps one unit as a guard at a place of the town.	기지가 기지의 한 자리에 유닛 하나를 경비로 둡니다.
 Train and wait for {count} {unit}	{unit} {count} 훈련하고 기다리기
 The AI trains the unit until it has that count, and the script stops until that count is finished.	AI가 그 개수가 될 때까지 유닛을 훈련하고, 완성될 때까지 스크립트가 멈춥니다.
 Yes: until the player has that count finished. While it has too few, it checks again every 30 frames.	예: 플레이어에게 그 개수가 완성될 때까지. 모자라는 동안 30프레임마다 다시 확인합니다.
-When the AI can never train them (no building, no requirements, at the limit of At most), the script stops here for ever.	AI가 절대 훈련할 수 없으면(건물 없음, 조건 부족, '최대' 한도 도달) 스크립트는 여기서 영원히 멈춥니다.
+When the AI can never train them (no building, no requirements, at the limit of At most), the script stops here forever.	AI가 절대 훈련할 수 없으면(건물 없음, 조건 부족, '최대' 한도 도달) 스크립트는 여기서 영원히 멈춥니다.
 Guard the resources with {unit}	{unit}(으)로 자원 지키기
 The AI sends units of that type to guard its resource places, one to each place.	AI가 그 종류의 유닛을 자원이 있는 곳마다 하나씩 보내 지킵니다.
 Run {block} and come back	{block} 실행하고 돌아오기
-The script runs the block until Return, then goes on with the line after this one.	스크립트가 '돌아가기'까지 그 블록을 실행한 다음, 이 줄의 다음 줄로 계속됩니다.
+The script runs the block until Return, then continues with the line after this one.	스크립트가 '돌아가기'까지 그 블록을 실행한 다음, 이 줄의 다음 줄로 계속됩니다.
 The game has only one return place, for all threads and all players. Each Run and come back replaces it: a nested call, or a call in another thread or by another player. Do not call from more than one thread.	게임에는 모든 스레드와 모든 플레이어를 통틀어 돌아갈 위치가 하나뿐입니다. '실행하고 돌아오기'마다 그것이 바뀝니다: 중첩된 호출, 다른 스레드나 다른 플레이어의 호출. 둘 이상의 스레드에서 호출하지 마세요.
 The script goes back to the return place of the last Run and come back, and clears it.	스크립트가 마지막 '실행하고 돌아오기'의 돌아갈 위치로 가고, 그 위치를 지웁니다.
 Use it only in a block that Run and come back runs. A call in another thread or by another player can change the return place.	'실행하고 돌아오기'가 실행하는 블록 안에서만 쓰세요. 다른 스레드나 다른 플레이어의 호출이 돌아갈 위치를 바꿀 수 있습니다.
 Attack; if stronger, go to {block}	공격, 더 강하면 {block}(으)로 이동
-Starts an attack, if none is started. When the attack group is stronger than the enemy near the target, the script goes on at the block.	시작된 공격이 없으면 공격을 시작합니다. 공격 부대가 목표 근처의 적보다 강하면 스크립트가 그 블록에서 계속됩니다.
+Starts an attack, if none is started. When the attack group is stronger than the enemy near the target, the script jumps to the block.	시작된 공격이 없으면 공격을 시작합니다. 공격 부대가 목표 근처의 적보다 강하면 스크립트가 그 블록에서 계속됩니다.
 The attack starts also when the group is weaker. To use it only as a check, clear the attack group after it.	부대가 더 약해도 공격은 시작됩니다. 확인용으로만 쓰려면 그 뒤에서 공격 부대를 비우세요.
 Tower placement {number}	타워 배치 {number}
 Sets where the AI puts its towers.	AI가 타워를 놓는 곳을 정합니다.
 When minerals get low, expand with {block}	미네랄이 부족해지면 {block}(으)로 확장
 When the minerals in the AI's bases get low, the AI expands with the block.	AI 기지의 미네랄이 부족해지면 AI가 그 블록으로 확장합니다.
-No: the script goes on immediately. The AI checks the minerals later.	아니요: 스크립트는 바로 계속됩니다. AI는 나중에 미네랄을 확인합니다.
+No: the script continues immediately. The AI checks the minerals later.	아니요: 스크립트는 바로 계속됩니다. AI는 나중에 미네랄을 확인합니다.
 The game can crash when a free resource area of the map has no resources.	맵의 빈 자원 지역에 자원이 없으면 게임이 충돌할 수 있습니다.
 Need {count} {building}	{building} {count} 필요
 Adds a request to this town: build the building until the AI has that count in all of its towns. The request stays: when one is lost later, the town builds it again.	이 기지에 요청을 더합니다: AI의 모든 기지를 합쳐 그 개수가 될 때까지 건물을 짓습니다. 요청은 남아 있습니다: 나중에 하나를 잃으면 기지가 다시 짓습니다.
@@ -9256,13 +9243,13 @@ Train {unit} up to {count}	{unit}을(를) {count}까지 훈련
 Asks the AI to train the unit until the player has that count. It is the same request as Train, but it never waits.	플레이어의 수가 그 개수가 될 때까지 유닛을 훈련하도록 AI에 요청합니다. '훈련'과 같은 요청이지만 절대 기다리지 않습니다.
 Wait for the upgrades to start	업그레이드 시작 기다리기
 For a campaign AI: the script stops until all upgrade and research requests are met.	캠페인 AI용: 모든 업그레이드와 연구 요청이 충족될 때까지 스크립트가 멈춥니다.
-In a campaign AI: yes, until all upgrade and research requests are met. Else no: the script goes on immediately.	캠페인 AI: 예, 모든 업그레이드와 연구 요청이 충족될 때까지. 그 외에는 아니요: 스크립트는 바로 계속됩니다.
+In a campaign AI: yes, until all upgrade and research requests are met. Else no: the script continues immediately.	캠페인 AI: 예, 모든 업그레이드와 연구 요청이 충족될 때까지. 그 외에는 아니요: 스크립트는 바로 계속됩니다.
 Use it after Start the campaign AI. In other scripts it does nothing.	'캠페인 AI 시작' 뒤에 쓰세요. 다른 스크립트에서는 아무 일도 하지 않습니다.
 Also run {block}	{block}도 실행
-Starts a new thread of the script at the block. This thread goes on too.	그 블록에서 스크립트의 새 스레드를 시작합니다. 이 스레드도 계속됩니다.
+Starts a new thread of the script at the block. This thread continues too.	그 블록에서 스크립트의 새 스레드를 시작합니다. 이 스레드도 계속됩니다.
 The game has room for about 100 threads. End the new thread with Stop or a loop that waits.	게임에는 스레드 약 100개의 공간이 있습니다. 새 스레드는 '중지'나 기다리는 반복으로 끝내세요.
 If rush {kind} is seen, go to {block}	러시 {kind}이(가) 보이면 {block}(으)로 이동
-When the AI sees that combination of enemy units and buildings, the script goes on at the block.	AI가 그 적 유닛과 건물의 조합을 보면 스크립트가 그 블록에서 계속됩니다.
+When the AI sees that combination of enemy units and buildings, the script jumps to the block.	AI가 그 적 유닛과 건물의 조합을 보면 스크립트가 그 블록에서 계속됩니다.
 Scout with {unit}	{unit}(으)로 정찰
 Nothing: the game does not use this command.	없음: 게임은 이 명령을 쓰지 않습니다.
 It does not make the AI scout.	이 명령으로 AI가 정찰하지는 않습니다.
@@ -9272,14 +9259,14 @@ A wait for more than this count never ends. It also sets the number of transport
 Train {count} {unit}	{unit} {count} 훈련
 Asks the AI to train the unit until the player has that count. The script stops until they exist, finished or not.	플레이어의 수가 그 개수가 될 때까지 유닛을 훈련하도록 AI에 요청합니다. 완성되었든 아니든 그 유닛들이 존재할 때까지 스크립트가 멈춥니다.
 Yes: until the player has that count, finished or not. While it has too few, it checks again every 30 frames.	예: 완성 여부와 관계없이 플레이어의 수가 그 개수가 될 때까지. 모자라는 동안 30프레임마다 다시 확인합니다.
-The building that trains them, and what it needs, must be there or built before it. Else the script stops here for ever.	훈련하는 건물과 그 건물의 조건이 있거나 그 앞에서 지어져야 합니다. 아니면 스크립트는 여기서 영원히 멈춥니다.
+The building that trains them, and what it needs, must be there or built before it. Else the script stops here forever.	훈련하는 건물과 그 건물의 조건이 있거나 그 앞에서 지어져야 합니다. 아니면 스크립트는 여기서 영원히 멈춥니다.
 Attack an expansion	확장 기지 공격
 Starts an attack on an enemy expansion, with the units that the AI has now.	AI가 지금 가진 유닛으로 적의 확장 기지를 공격하기 시작합니다.
 The AI does not wait to gather the group: train the units before it. Set the number of these attacks with Expansion attacks [number].	AI는 부대가 집결할 때까지 기다리지 않습니다: 그 앞에서 유닛을 훈련하세요. 이 공격의 횟수는 '확장 기지 공격 횟수 [number]'(으)로 정하세요.
 Wait for {count} {unit}	{unit} {count} 기다리기
 The script stops until the AI has that count of the unit.	AI의 유닛 수가 그 개수가 될 때까지 스크립트가 멈춥니다.
 Yes: until the AI has that count.	예: AI의 수가 그 개수가 될 때까지.
-It does not ask for training. When no other line trains the unit, the script stops here for ever.	훈련을 요청하지는 않습니다. 다른 줄에서 유닛을 훈련하지 않으면 스크립트는 여기서 영원히 멈춥니다.
+It does not ask for training. When no other line trains the unit, the script stops here forever.	훈련을 요청하지는 않습니다. 다른 줄에서 유닛을 훈련하지 않으면 스크립트는 여기서 영원히 멈춥니다.
 Expansion attacks {number}	확장 기지 공격 횟수 {number}
 Sets how many attacks Attack an expansion can make.	'확장 기지 공격'을 몇 번 할 수 있는지 정합니다.
 It does not work after Start the campaign AI.	'캠페인 AI 시작' 뒤에는 작동하지 않습니다.
@@ -9295,7 +9282,7 @@ Add all {unit} but {keep} (at least {min}) to the attack	{unit}을(를) {keep}�
 Adds all of the AI's units of that type to the attack group, but keeps some at home.	AI의 그 종류 유닛을 모두 공격 부대에 더하되, 몇 개는 기지에 남깁니다.
 An attack has at most 64 units.	한 공격에는 유닛이 최대 64개입니다.
 If it has {minerals} minerals and {gas} gas, go to {block}	미네랄 {minerals}, 가스 {gas}이(가) 있으면 {block}(으)로 이동
-When the AI has at least that many minerals and that much gas, the script goes on at the block. Else it goes on with the next line.	AI에게 최소 그만큼의 미네랄과 가스가 있으면 스크립트가 그 블록에서 계속됩니다. 아니면 다음 줄로 계속됩니다.
+When the AI has at least that many minerals and that much gas, the script jumps to the block. If not, it continues with the next line.	AI에게 최소 그만큼의 미네랄과 가스가 있으면 스크립트가 그 블록에서 계속됩니다. 아니면 다음 줄로 계속됩니다.
 Units at the location board transports	로케이션의 유닛이 수송선에 타기
 The AI's units at the location go into the nearest transport.	로케이션에 있는 AI의 유닛이 가장 가까운 수송선에 탑니다.
 Transports at the location unload	로케이션의 수송선이 내려놓기
@@ -9314,11 +9301,11 @@ Changes the state of the AI's regions: a region at a dead end gets a new defense
 Guard all regions with units	유닛이 있는 모든 구역 지키기
 The AI guards all regions that have its units.	AI가 자기 유닛이 있는 모든 구역을 지킵니다.
 If the enemy has {unit}, go to {block}	적에게 {unit}이(가) 있으면 {block}(으)로 이동
-When an enemy has a unit of that type, the script goes on at the block. Else it goes on with the next line.	적에게 그 종류의 유닛이 있으면 스크립트가 그 블록에서 계속됩니다. 아니면 다음 줄로 계속됩니다.
+When an enemy has a unit of that type, the script jumps to the block. If not, it continues with the next line.	적에게 그 종류의 유닛이 있으면 스크립트가 그 블록에서 계속됩니다. 아니면 다음 줄로 계속됩니다.
 If the enemy has {minerals} minerals and {gas} gas, go to {block}	적에게 미네랄 {minerals}, 가스 {gas}이(가) 있으면 {block}(으)로 이동
-When the enemy has at least that many minerals and that much gas, the script goes on at the block. Else it goes on with the next line.	적에게 최소 그만큼의 미네랄과 가스가 있으면 스크립트가 그 블록에서 계속됩니다. 아니면 다음 줄로 계속됩니다.
+When the enemy has at least that many minerals and that much gas, the script jumps to the block. If not, it continues with the next line.	적에게 최소 그만큼의 미네랄과 가스가 있으면 스크립트가 그 블록에서 계속됩니다. 아니면 다음 줄로 계속됩니다.
 If the difficulty is {compare} {number}, go to {block}	난이도가 {number} {compare}이면 {block}(으)로 이동
-Compares the AI difficulty with the number. When the comparison is true, the script goes on at the block.	AI 난이도를 그 수와 비교합니다. 비교가 참이면 스크립트가 그 블록에서 계속됩니다.
+Compares the AI difficulty with the number. When the comparison is true, the script jumps to the block.	AI 난이도를 그 수와 비교합니다. 비교가 참이면 스크립트가 그 블록에서 계속됩니다.
 The difficulty is 1 for almost all AI players. It is 0 only when the AI never started a town.	거의 모든 AI 플레이어의 난이도는 1입니다. AI가 기지를 시작한 적이 없을 때만 0입니다.
 On easy, add {count} {unit} to the attack	쉬움이면 공격에 {unit} {count} 추가
 Like Add [count] [unit] to the attack, but only when the AI difficulty is 0.	'공격에 [unit] [count] 추가'와 같지만 AI 난이도가 0일 때만 작동합니다.
@@ -9348,7 +9335,7 @@ Works only in a script that a trigger runs with Run AI script at location. The A
 Random seed {number}	난수 시드 {number}
 Sets the random seed of the game.	게임의 난수 시드를 정합니다.
 If it has {unit}, go to {block}	{unit}이(가) 있으면 {block}(으)로 이동
-When the AI has a unit of that type, the script goes on at the block. Units under construction count. Else it goes on with the next line.	AI에게 그 종류의 유닛이 있으면 스크립트가 그 블록에서 계속됩니다. 건설 중인 유닛도 셉니다. 아니면 다음 줄로 계속됩니다.
+When the AI has a unit of that type, the script jumps to the block. Units under construction count. If not, it continues with the next line.	AI에게 그 종류의 유닛이 있으면 스크립트가 그 블록에서 계속됩니다. 건설 중인 유닛도 셉니다. 아니면 다음 줄로 계속됩니다.
 Make a nuke	핵 만들기
 Puts a nuke in a free Nuclear Silo of the AI.	AI의 빈 Nuclear Silo에 핵을 넣습니다.
 For campaign scripts. The AI needs an empty Nuclear Silo.	캠페인 스크립트용으로 만들어졌습니다. AI에게 빈 Nuclear Silo가 필요합니다.
@@ -9363,7 +9350,7 @@ Expand at resource area {area} with {block}	자원 지역 {area}에 {block}(으)
 The AI expands at that resource area, with the block as the script of the new town.	AI가 그 자원 지역에 확장하며, 블록은 새 기지의 스크립트가 됩니다.
 When another player has the resource area, nothing happens.	다른 플레이어가 그 자원 지역을 차지했으면 아무 일도 일어나지 않습니다.
 If exactly {count} expansions, go to {block}	확장 기지가 정확히 {count}개이면 {block}(으)로 이동
-When the AI has exactly that number of expansions, the script goes on at the block. Else it goes on with the next line.	AI의 확장 기지가 정확히 그 수이면 스크립트가 그 블록에서 계속됩니다. 아니면 다음 줄로 계속됩니다.
+When the AI has exactly that number of expansions, the script jumps to the block. If not, it continues with the next line.	AI의 확장 기지가 정확히 그 수이면 스크립트가 그 블록에서 계속됩니다. 아니면 다음 줄로 계속됩니다.
 It does not jump when the AI has fewer or more expansions.	AI의 확장 기지가 더 적거나 많으면 점프하지 않습니다.
 If the AI has no {unit}	AI에게 {unit}이(가) 없으면
 If a chance of {chance}/256	{chance}/256 확률로
@@ -9819,7 +9806,7 @@ The default value of <1> is a unit on the map. That unit is not on the map now	<
 <1> is a <t2>. Use a <t3> here	<1>의 유형은 <2>입니다. 여기에는 <3>을(를) 사용하세요
 <1> is a constant. You cannot change it	<1>은(는) 상수입니다. 바꿀 수 없습니다
 <t1>: the other triggers of the player stop until it is complete	<1>: 완료될 때까지 플레이어의 다른 트리거가 멈춥니다
-<t1>: the other triggers of the player stop until it is complete. Show text and Talking portrait do not stop them	<1>: 완료될 때까지 플레이어의 다른 트리거가 멈춥니다. 텍스트 표시와 말하는 초상화는 트리거를 멈추지 않습니다
+<t1>: the other triggers of the player stop until it is complete. Display text and Talking portrait do not stop them	<1>: 완료될 때까지 플레이어의 다른 트리거가 멈춥니다. 텍스트 표시와 말하는 초상화는 트리거를 멈추지 않습니다
 <t1> is not the same on each computer. Use it in Run local block, or only for what a player sees or hears: if it changes the game, the game desyncs	<1>은(는) 컴퓨터마다 다릅니다. 로컬 블록 안에서, 또는 플레이어가 보거나 듣는 것에만 사용하세요. 게임을 바꾸면 동기화가 깨집니다
 <t1> accepts the current player or Player 1 to Player 12	<1>: 현재 플레이어 또는 플레이어 1~12를 사용할 수 있습니다
 <t1> has no conditions	<1>에 조건이 없습니다
@@ -11196,3 +11183,4 @@ Turned on snap to grid for sprites	스프라이트 격자 맞춤을 켰습니다
 Turned off snap to grid for sprites	스프라이트 격자 맞춤을 껐습니다
 Turned on snap to grid for locations	로케이션 격자 맞춤을 켰습니다
 Turned off snap to grid for locations	로케이션 격자 맞춤을 껐습니다
+Some units and places do not work. See Create units.	일부 유닛과 위치에서는 작동하지 않습니다. 유닛 생성 참고.

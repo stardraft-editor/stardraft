@@ -127,7 +127,7 @@
     "unit": "The unit to kill. Use a unit from a loop, the last created unit, or a unit variable."
   },
   "act.unitvital": {
-    "mod": "Increase or decrease the value. An increase stops at the unit's maximum. A decrease stops at 0; a unit with no hit points dies.",
+    "mod": "Increase or decrease the value. An increase stops at the unit's maximum. A decrease stops at 0. A unit with no hit points dies.",
     "unit": "The unit to change.",
     "vital": "What to change: hit points, shields or energy.",
     "n": "The amount to increase or decrease the value by."
@@ -193,7 +193,7 @@
   },
   "act.unitallow": {
     "player": "The player who can or cannot make the unit type. The current player is the default.",
-    "state": "Whether the player can make the unit type or cannot make it.",
+    "state": "If the player can make the unit type or cannot make it.",
     "unit": "The unit type to allow or stop. Units in training are not stopped."
   },
   "act.sharevision": {
@@ -318,7 +318,7 @@
     "state": "Show computer players on the leaderboard (on) or hide them (off)."
   },
   "act.timerdo": {
-    "do": "Start begins a round. Stop ends the round, and the condition Ends is not true. Pause keeps the time left, and Resume goes on with it.",
+    "do": "Start begins a round. Stop ends the round, and the condition Ends is not true. Pause keeps the time left, and Resume continues it.",
     "timer": "The timer to change: a timer variable from Definitions.",
     "len": "How long this round is, for Start only. Empty is the timer's own length. The next rounds of a timer that repeats have its own length again.",
     "unit": "The unit of the length: seconds or frames. A frame is 42 ms at the game speed Fastest.",
@@ -358,8 +358,8 @@
   },
   "act.random": {
     "var": "The number variable that gets the random number.",
-    "lo": "The lowest number that can be picked.",
-    "hi": "The highest number that can be picked. Each computer picks the same number."
+    "lo": "The lowest number that can be selected.",
+    "hi": "The highest number that can be selected. Each computer selects the same number."
   },
   "act.setunitvar": {
     "unit": "The unit to keep. It comes from For each unit, from a unit selected on the map, or from another variable.",
@@ -384,10 +384,10 @@
     "text": "The note for the people who read the trigger. It does nothing in the game."
   },
   "act.victory": {
-    "who": "The player who wins. The current player is the default. You can also choose Player 1 to Player 8, all players, or a force."
+    "who": "The player who wins. The current player is the default. You can also select Player 1 to Player 8, all players, or a force."
   },
   "act.defeat": {
-    "who": "The player who loses. The current player is the default. You can also choose Player 1 to Player 8, all players, or a force."
+    "who": "The player who loses. The current player is the default. You can also select Player 1 to Player 8, all players, or a force."
   },
   "act.setmemory": {
     "mod": "Set the memory to the value, or add the value to it or subtract the value from it.",
@@ -435,7 +435,7 @@
   },
   "act.prop.sprite": {
     "sprite": "The sprite entry to change, from sprites.dat.",
-    "prop": "The sprite stat to change, such as whether the sprite is visible.",
+    "prop": "The sprite stat to change, such as if the sprite is visible.",
     "mod": "Set the stat to the value, or add the value to it or subtract the value from it.",
     "value": "The new value of the stat."
   },
@@ -447,7 +447,7 @@
   },
   "act.prop.order": {
     "order": "The order entry to change, from orders.dat.",
-    "prop": "The order stat to change, such as whether players can queue or interrupt the order, or the weapon or technology it uses.",
+    "prop": "The order stat to change, such as if players can queue or interrupt the order, or the weapon or technology it uses.",
     "mod": "Set the stat to the value, or add the value to it or subtract the value from it.",
     "value": "The new value of the stat."
   },

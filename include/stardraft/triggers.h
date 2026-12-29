@@ -319,7 +319,7 @@ struct TriggerCodeLine {
 struct TriggerCostFix {
     enum class Kind {
         FilterInLoop,  // an If in For each unit that checks the unit's type or owner: the loop does the check
-        EverySecond,   // the trigger's actions go into Every so often (1 second)
+        EverySecond,   // the trigger's actions go into At intervals (1 second)
     } kind = Kind::EverySecond;
     std::string text;                        // what the change does
     std::vector<std::pair<int, int>> path;   // FilterInLoop: the loop, as (list, index) steps from the trigger
