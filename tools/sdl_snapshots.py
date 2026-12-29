@@ -6547,6 +6547,10 @@ CASES += [("timers-form", TIMERS + ["--trig", "0:0", "--move", "560,230", "{time
 CASES += [("typed-form", TIMERS + ["--trig", "0:0", "{typed}"], "map"),
           ("typed-kinds", TIMERS + ["--trig", "0:0", "--trigpop", "var:0", "{typed}"], "map"),
           ("typed-list", TIMERS + ["--trig", "0:2", "{typed}"], "map"),
+          # TRG-249: the items' own default values, the picker of one, and a Reset.
+          ("typed-items", TIMERS + ["--trig", "0:6", "{typed}"], "map"),
+          ("typed-items-pick", TIMERS + ["--trig", "0:6", "--trigpop", "var:100002", "{typed}"], "map"),
+          ("typed-items-long", TIMERS + ["--trig", "0:7", "--wheel", "800,500,0,-40", "{typed}"], "map"),
           ("typed-holds", TIMERS + ["--trig", "0:2", "--trigpop", "var:4", "{typed}"], "map"),
           ("typed-default", TIMERS + ["--trig", "0:1", "--trigpop", "var:2", "{typed}"], "map"),
           ("own-blocks", TIMERS + ["--trig", "2:0", "{defense}"], "map"),
@@ -9970,11 +9974,12 @@ def write_typed_project(folder, map_path, here="spawn"):
         block("act.showtext", text="Score: {scores[2]}", where="line1", to="all"),
         block("act.createunit", n="count", unit="waveType", where="here", player="owner")]}
     noted = {"kind": "trigger", "name": "Noted", "conditions": [], "actions": [block("act.setvar", var="waveType", mod="SetTo", value="1")]}
-    doc = {"format": "stardraft-triggers", "version": 7, "categories": [
+    doc = {"format": "stardraft-triggers", "version": 9, "categories": [
         {"kind": "category", "id": "definitions", "name": "Definitions", "children": [
             variable("waveType", "number", "UnitType", "37"), variable("spawn", "number", "Location", "64"),
             variable("waves", "array", "UnitType", "37", size=4), variable("owner", "number", "Player", "P2"),
-            variable("gun", "number", "Dat:weapons", "0"), variable("scores", "array", "", "0", size=8)]},
+            variable("gun", "number", "Dat:weapons", "0"), variable("scores", "array", "", "0", size=8),
+            variable("wave_units", "array", "UnitType", "228", size=5, values=["40", "0", "3"]), variable("long_list", "array", "", "7", size=4096, values=["5", "", "20"])]},
         {"kind": "category", "id": "map_start", "name": "On map start", "children": []},
         {"kind": "category", "id": "trigger_cycle", "name": "On every trigger cycle", "children": [
             trigger, {**noted, "comment": "The first line\nand the second"}, {"kind": "folder", "name": "Again", "children": [noted]}]}]}

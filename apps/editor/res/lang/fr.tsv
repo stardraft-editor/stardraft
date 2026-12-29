@@ -11199,3 +11199,6 @@ Trigger <1> cannot have an amount of a saved value in a block	Le déclencheur <1
 An amount of a saved value needs a switch that no trigger uses	Une quantité d'une valeur enregistrée nécessite un interrupteur qu'aucun déclencheur n'utilise
 Trigger <1> needs more than 64 actions with its saved values	Le déclencheur <1> nécessite plus de 64 actions avec ses valeurs enregistrées
 Trigger <1> can have only 15 conditions with a saved value	Le déclencheur <1> ne peut avoir que 15 conditions avec une valeur enregistrée
+Item 	Élément 
+Reset to default value	Rétablir la valeur par défaut
+Item <1>'s default value must be a plain number	La valeur par défaut de l'élément <1> doit être un simple nombre

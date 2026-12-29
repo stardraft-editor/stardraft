@@ -11199,3 +11199,6 @@ Trigger <1> cannot have an amount of a saved value in a block	트리거 <1>의 �
 An amount of a saved value needs a switch that no trigger uses	저장 값의 수량에는 어떤 트리거도 쓰지 않는 스위치가 필요합니다
 Trigger <1> needs more than 64 actions with its saved values	트리거 <1>은(는) 저장 값을 포함하면 동작이 64개보다 많이 필요합니다
 Trigger <1> can have only 15 conditions with a saved value	트리거 <1>은(는) 저장 값을 쓰면 조건을 15개만 가질 수 있습니다
+Item 	항목 
+Reset to default value	기본값으로 되돌리기
+Item <1>'s default value must be a plain number	항목 <1>의 기본값은 단순한 숫자여야 합니다

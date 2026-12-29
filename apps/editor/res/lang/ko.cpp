@@ -11195,6 +11195,9 @@ constexpr UiText kRows[] = {
     {L"An amount of a saved value needs a switch that no trigger uses", L"\uC800\uC7A5 \uAC12\uC758 \uC218\uB7C9\uC5D0\uB294 \uC5B4\uB5A4 \uD2B8\uB9AC\uAC70\uB3C4 \uC4F0\uC9C0 \uC54A\uB294 \uC2A4\uC704\uCE58\uAC00 \uD544\uC694\uD569\uB2C8\uB2E4"},
     {L"Trigger <1> needs more than 64 actions with its saved values", L"\uD2B8\uB9AC\uAC70 <1>\uC740(\uB294) \uC800\uC7A5 \uAC12\uC744 \uD3EC\uD568\uD558\uBA74 \uB3D9\uC791\uC774 64\uAC1C\uBCF4\uB2E4 \uB9CE\uC774 \uD544\uC694\uD569\uB2C8\uB2E4"},
     {L"Trigger <1> can have only 15 conditions with a saved value", L"\uD2B8\uB9AC\uAC70 <1>\uC740(\uB294) \uC800\uC7A5 \uAC12\uC744 \uC4F0\uBA74 \uC870\uAC74\uC744 15\uAC1C\uB9CC \uAC00\uC9C8 \uC218 \uC788\uC2B5\uB2C8\uB2E4"},
+    {L"Item ", L"\uD56D\uBAA9 "},
+    {L"Reset to default value", L"\uAE30\uBCF8\uAC12\uC73C\uB85C \uB418\uB3CC\uB9AC\uAE30"},
+    {L"Item <1>'s default value must be a plain number", L"\uD56D\uBAA9 <1>\uC758 \uAE30\uBCF8\uAC12\uC740 \uB2E8\uC21C\uD55C \uC22B\uC790\uC5EC\uC57C \uD569\uB2C8\uB2E4"},
 };
 }  // namespace
 std::span<const UiText> langTableKo() { return kRows; }

@@ -11195,6 +11195,9 @@ constexpr UiText kRows[] = {
     {L"An amount of a saved value needs a switch that no trigger uses", L"\u4FDD\u5B58\u7684\u503C\u7684\u6570\u91CF\u9700\u8981\u4E00\u4E2A\u6CA1\u6709\u89E6\u53D1\u5668\u4F7F\u7528\u7684\u5F00\u5173"},
     {L"Trigger <1> needs more than 64 actions with its saved values", L"\u89E6\u53D1\u5668 <1> \u8FDE\u540C\u4FDD\u5B58\u7684\u503C\u9700\u8981\u8D85\u8FC7 64 \u4E2A\u52A8\u4F5C"},
     {L"Trigger <1> can have only 15 conditions with a saved value", L"\u89E6\u53D1\u5668 <1> \u4F7F\u7528\u4FDD\u5B58\u7684\u503C\u65F6\u53EA\u80FD\u6709 15 \u4E2A\u6761\u4EF6"},
+    {L"Item ", L"\u9879\u76EE "},
+    {L"Reset to default value", L"\u91CD\u7F6E\u4E3A\u9ED8\u8BA4\u503C"},
+    {L"Item <1>'s default value must be a plain number", L"\u9879\u76EE <1> \u7684\u9ED8\u8BA4\u503C\u5FC5\u987B\u662F\u666E\u901A\u6570\u5B57"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

@@ -11195,6 +11195,9 @@ constexpr UiText kRows[] = {
     {L"An amount of a saved value needs a switch that no trigger uses", L"Une quantit\u00E9 d'une valeur enregistr\u00E9e n\u00E9cessite un interrupteur qu'aucun d\u00E9clencheur n'utilise"},
     {L"Trigger <1> needs more than 64 actions with its saved values", L"Le d\u00E9clencheur <1> n\u00E9cessite plus de 64 actions avec ses valeurs enregistr\u00E9es"},
     {L"Trigger <1> can have only 15 conditions with a saved value", L"Le d\u00E9clencheur <1> ne peut avoir que 15 conditions avec une valeur enregistr\u00E9e"},
+    {L"Item ", L"\u00C9l\u00E9ment "},
+    {L"Reset to default value", L"R\u00E9tablir la valeur par d\u00E9faut"},
+    {L"Item <1>'s default value must be a plain number", L"La valeur par d\u00E9faut de l'\u00E9l\u00E9ment <1> doit \u00EAtre un simple nombre"},
 };
 }  // namespace
 std::span<const UiText> langTableFr() { return kRows; }

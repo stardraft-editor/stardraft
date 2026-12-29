@@ -11199,3 +11199,6 @@ Trigger <1> cannot have an amount of a saved value in a block	触发器 <1> 的�
 An amount of a saved value needs a switch that no trigger uses	保存的值的数量需要一个没有触发器使用的开关
 Trigger <1> needs more than 64 actions with its saved values	触发器 <1> 连同保存的值需要超过 64 个动作
 Trigger <1> can have only 15 conditions with a saved value	触发器 <1> 使用保存的值时只能有 15 个条件
+Item 	项目 
+Reset to default value	重置为默认值
+Item <1>'s default value must be a plain number	项目 <1> 的默认值必须是普通数字

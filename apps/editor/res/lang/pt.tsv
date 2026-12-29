@@ -11199,3 +11199,6 @@ Trigger <1> cannot have an amount of a saved value in a block	O gatilho <1> não
 An amount of a saved value needs a switch that no trigger uses	Uma quantidade de um valor salvo precisa de um interruptor que nenhum gatilho use
 Trigger <1> needs more than 64 actions with its saved values	O gatilho <1> precisa de mais de 64 ações com seus valores salvos
 Trigger <1> can have only 15 conditions with a saved value	O gatilho <1> só pode ter 15 condições com um valor salvo
+Item 	Item 
+Reset to default value	Redefinir para o valor padrão
+Item <1>'s default value must be a plain number	O valor padrão do item <1> deve ser um número simples

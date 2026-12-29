@@ -1057,6 +1057,17 @@ int triggerListSize(const TriggerVariable& v, const std::map<std::string, const 
     return std::max(1, v.size);
 }
 
+std::string triggerItemValue(const TriggerVariable& v, int item) {
+    return v.kind == TriggerVariable::Kind::Array && item >= 0 && item < int(v.playerValues.size()) ? v.playerValues[size_t(item)] : "";
+}
+
+void triggerSetItemValue(TriggerVariable& v, int item, const std::string& value) {
+    if (item < 0) return;
+    if (item >= int(v.playerValues.size())) v.playerValues.resize(size_t(item) + 1);
+    v.playerValues[size_t(item)] = value;
+    while (!v.playerValues.empty() && v.playerValues.back().empty()) v.playerValues.pop_back();  // (none left: the file is as before)
+}
+
 TriggerExprResult triggerExpressionChecked(const std::string& text, const std::map<std::string, const TriggerNode*>& variables, int counters,
                                            const std::function<std::string(const std::string&, int)>* wrap) {
     TriggerExprResult r;
@@ -1735,12 +1746,13 @@ std::map<std::string, const TriggerNode*> TriggerSet::variablesIn(const TriggerN
 }
 
 int TriggerSet::formatVersion() const {
-    bool timer = false, params = false, typed = false, units = false;
+    bool timer = false, params = false, typed = false, units = false, items = false;
     static const std::set<std::string> old = {"Number", "Player", "UnitType", "Location", "UnitRef"};
     const std::function<void(const TriggerNode&)> walk = [&](const TriggerNode& n) {
         for (const auto& p : n.params) params |= !old.count(paramType(p));
         timer |= n.kind == TriggerNode::Kind::Variable && n.variable.kind == TriggerVariable::Kind::Timer;
         units |= n.kind == TriggerNode::Kind::Variable && n.variable.unitEachPlayer;
+        items |= n.kind == TriggerNode::Kind::Variable && n.variable.kind == TriggerVariable::Kind::Array && !n.variable.playerValues.empty();
         typed |= n.kind == TriggerNode::Kind::Variable && !n.variable.holds.empty() &&
                  (n.variable.kind != TriggerVariable::Kind::PerPlayer || (n.variable.holds != "UnitType" && n.variable.holds != "Location"));
         for (const auto& c : n.children) walk(c);
@@ -1753,7 +1765,7 @@ int TriggerSet::formatVersion() const {
             typed |= c.def == "act.newvar";
         });
     }
-    return units ? kFormatVersion : typed ? 7 : params ? 6 : timer ? 5 : 4;
+    return items ? kFormatVersion : units ? 8 : typed ? 7 : params ? 6 : timer ? 5 : 4;
 }
 
 std::string TriggerSet::text() const {
@@ -5090,9 +5102,16 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
                 }
                 if (size > 4096) issues.push_back({TriggerIssue::Level::Error, &n, nullptr, -1, "a list holds at most 4096 items"});
                 const TriggerExprResult r = start(n.variable.initial, "the items' starting value must be a plain number");
-                if (r.value != 0) {
+                std::vector<std::string> values(size_t(std::min(size, 4096)), r.code);
+                bool own = false;  // (an item with its own value, not 0)
+                for (size_t k = 0; k < values.size(); ++k)
+                    if (const std::string x = triggerItemValue(n.variable, int(k)); !x.empty()) {
+                        const TriggerExprResult item = start(x, ("Item " + std::to_string(k) + "'s default value must be a plain number").c_str());
+                        values[k] = item.code, own |= item.value != 0;
+                    }
+                if (r.value != 0 || own) {
                     std::string items;
-                    for (int k = 0; k < std::min(size, 4096); ++k) items += (k ? ", " : "") + r.code;
+                    for (const std::string& x : values) items += (items.empty() ? "" : ", ") + x;
                     decls += "const " + code + " = EUDArray(list(" + items + "));  // " + noted + " (" + std::to_string(size) + " items)\n";
                 } else {
                     decls += "const " + code + " = EUDArray(" + sizeCode + ");  // " + noted + "\n";
@@ -5659,7 +5678,8 @@ bool triggerVariableUses(const TriggerVariable& v, const TriggerObjectRef& o) {
     const bool unitType = o.kind == TriggerObjectRef::Kind::UnitType;
     if (v.holds != (unitType ? "UnitType" : "Location") || (unitType ? o.unitType : o.location) < 0) return false;
     const std::string value = std::to_string(unitType ? o.unitType : o.location + 1);
-    if (v.kind != TriggerVariable::Kind::PerPlayer) return v.initial == value;
+    if (v.kind != TriggerVariable::Kind::PerPlayer && v.initial == value) return true;
+    if (v.kind != TriggerVariable::Kind::PerPlayer && v.kind != TriggerVariable::Kind::Array) return false;
     return std::find(v.playerValues.begin(), v.playerValues.end(), value) != v.playerValues.end();
 }
 
@@ -5757,9 +5777,8 @@ int moveTriggerLocations(TriggerSet& set, const std::map<int, int>& to) {
     std::function<void(TriggerNode&)> walk = [&](TriggerNode& n) {
         if (n.kind == TriggerNode::Kind::Trigger) return calls(n.conditions), calls(n.actions);
         if (n.kind == TriggerNode::Kind::Variable && n.variable.holds == "Location") {
-            if (n.variable.kind == TriggerVariable::Kind::PerPlayer)
-                for (std::string& v : n.variable.playerValues) value(v);
-            else value(n.variable.initial);
+            for (std::string& v : n.variable.playerValues) value(v);
+            if (n.variable.kind != TriggerVariable::Kind::PerPlayer) value(n.variable.initial);
         }
         for (TriggerNode& c : n.children) walk(c);
     };

@@ -11199,3 +11199,6 @@ Trigger <1> cannot have an amount of a saved value in a block	Auslöser <1> kann
 An amount of a saved value needs a switch that no trigger uses	Eine Menge eines gespeicherten Werts braucht einen Schalter, den kein Auslöser verwendet
 Trigger <1> needs more than 64 actions with its saved values	Auslöser <1> braucht mit seinen gespeicherten Werten mehr als 64 Aktionen
 Trigger <1> can have only 15 conditions with a saved value	Auslöser <1> kann mit einem gespeicherten Wert nur 15 Bedingungen haben
+Item 	Eintrag 
+Reset to default value	Auf Standardwert zurücksetzen
+Item <1>'s default value must be a plain number	Der Standardwert von Eintrag <1> muss eine einfache Zahl sein

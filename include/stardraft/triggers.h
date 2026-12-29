@@ -225,7 +225,8 @@ struct TriggerVariable {
     // What a number, a constant, a list's items or a player array's values are ("": numbers; else a type of
     // TriggerSet::variableTypes: "UnitType", "Location", "Player", "Switch", "Dat:weapons"). A block that takes such a value
     // takes the variable too (a player array: the current player's). The default values are kept as the blocks keep them
-    // ("P1", a location's number, a switch from 1); `playerValues`: a player array's 8 (Player 1 first; empty: 0).
+    // ("P1", a location's number, a switch from 1); `playerValues`: a player array's 8 (Player 1 first; empty: 0), or a
+    // list's items from item 0 (empty, or past the end: `initial`; items that the list's size does not have are not used).
     std::string holds;
     std::vector<std::string> playerValues;
     // A unit variable: one for each player (a hero), else one unit. In a block its name is the current player's unit, and
@@ -330,9 +331,9 @@ struct TriggerCostFix {
 // The file (triggers.json) is the source of the triggers; its format is kept stable.
 class TriggerSet {
 public:
-    static constexpr int kFormatVersion = 8;  // 4: values can be value blocks; 5: timers; 6: more types of parameters; 7: typed and local variables; 8: a unit variable with one unit for each player
+    static constexpr int kFormatVersion = 9;  // 4: values can be value blocks; 5: timers; 6: more types of parameters; 7: typed and local variables; 8: a unit variable with one unit for each player; 9: a list whose items have their own default values
     // The version that this set is saved as: 5 only with a timer in it, 6 only with a parameter that is not a number, a player,
-    // a unit type, a location or a unit, 7 only with a typed or a local variable, so that an older StarDraft still opens the
+    // a unit type, a location or a unit, 7 only with a typed or a local variable, 8 only with a unit for each player, 9 only with a list item's own default value, so that an older StarDraft still opens the
     // others.
     int formatVersion() const;
     TriggerSet();  // the three empty categories
@@ -475,6 +476,9 @@ const TriggerNode* triggerTimerAlone(const std::string& text, const std::map<std
 std::string triggerVariableCode(const std::string& name);
 // How many items an array has: its size, or the value of the constant that gives it. Per player: 8.
 int triggerListSize(const TriggerVariable& v, const std::map<std::string, const TriggerNode*>& variables);
+// A list item's own default value (TRG-249): "" when it has none (the list's own counts). Setting "" takes it away.
+std::string triggerItemValue(const TriggerVariable& v, int item);
+void triggerSetItemValue(TriggerVariable& v, int item, const std::string& value);
 // The [chatEvent] section for generated code: "__addr__ : sd_chat", then the plugin's options that the code asks for
 // (none: the code has no chat blocks).
 std::vector<std::string> triggerChatLines(const std::string& code);

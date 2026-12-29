@@ -76,6 +76,8 @@ TriggerCall trigNewCall(const TriggerDef& d) {
 
 // The parameters' places in the pane (TrigVarHit::field): the add row, and four of each: name, kind, default value, remove.
 constexpr int kTrigOwnSentence = 998, kTrigParamAdd = 999, kTrigParamField = 1000;
+// A list's item k in its form: its own default value, and its Reset (TRG-249).
+constexpr int kTrigItemField = 100000, kTrigItemReset = 200000;
 // A type's or a choice's label ("score", "at least") in the program's language. Its line in the language's table has the
 // label in brackets: "(score)". Without them, a variable that the user named "score" would show translated too.
 std::wstring trigLabelText(const std::string& label) {
@@ -1823,11 +1825,34 @@ private:
             }
         }
         y += scale(8);
+        const int issuesTop = y;
         for (const auto& i : gTE.issues)
             if (i.node == &v) {
                 text(c, {x0, y, x0 + w, y + scale(20)}, trMessage(i.message), i.level == TriggerIssue::Level::Error ? kTrigRed : kTrigAmber, draw::kMiddle);
                 y += scale(22);
             }
+        if (v.variable.kind == TriggerVariable::Kind::Array) {  // each item's default value, last (a list can be long): dim while it is the list's (TRG-249)
+            if (y > issuesTop) y += scale(8);
+            const int size = std::min(triggerListSize(v.variable, trigVariables()), 4096), rowH = scale(30), top = y;
+            for (int k = std::clamp(-top / rowH, 0, size); k < size && top + k * rowH < height(); ++k) {  // (only the rows that show)
+                y = top + k * rowH;
+                const std::string own = triggerItemValue(v.variable, k);
+                if (!own.empty()) kitpaint::drawChangedDot(c, x0 - scale(10), y + scale(13));
+                text(c, {x0, y, x0 + scale(150), y + scale(26)}, tr(L"Item ") + std::to_wstring(k), own.empty() ? kDim : kGood, draw::kMiddle);
+                const std::wstring value = held(own.empty() ? v.variable.initial : own);
+                const RECT r{x0 + scale(150), y, std::min(x0 + w - scale(32), x0 + scale(150) + std::max(scale(16), c.measure(value))), y + scale(26)};
+                const COLORREF color = !own.empty() || hot(r) ? kTrigBlue : kDim;
+                text(c, r, value, color, draw::kMiddle | draw::kEllipsis);
+                c.fill({r.left, r.bottom - scale(5), r.right, r.bottom - scale(4)}, color);
+                gTP.varHits.push_back({kTrigItemField + k, r});
+                if (own.empty()) continue;
+                const RECT back{r.right + scale(8), y + scale(1), r.right + scale(32), y + scale(25)};
+                kitpaint::drawIconFace(c, back, UiIcon::Undo, kitpaint::Tone::Normal, false, hot(back));
+                gTP.varHits.push_back({kTrigItemReset + k, back});
+                gTP.tips.push_back({back, tr(L"Reset to default value"), kBorderHot});
+            }
+            y = top + size * rowH;
+        }
         if (v.variable.kind == TriggerVariable::Kind::Timer) {  // what the field under the mouse means
             const wchar_t* about = overVar_ == 0    ? L"A timer counts by itself. No trigger has to count for it."
                                    : overVar_ == 2  ? L"How long the timer runs, in seconds or in frames. A frame is 42 ms at Fastest."

@@ -27,6 +27,7 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 
 ### EUD projects
 
+- Triggers: each item of a list can have its own default value, for example item 0 Broodling and item 1 Marine. Select the list and click the item. The other items keep the list's default value.
 - Triggers and Dynamic triggers: the code pane has line numbers. Line numbers, in the menu beside </>, turns them off.
 - View > Workspaces > Trigger code pane has a check mark while the code pane is open.
 

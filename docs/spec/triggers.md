@@ -238,6 +238,12 @@ Users:
   file; Holds in the form). With one for each player its name in a block is the current player's unit, and `hero[2]` is Player
   3's (the pickers list them). Each player has a default unit (`playerValues`). When the choice changes, the default unit goes
   to its owner; back, the first one stays. A file with such a variable is format version 8; other files do not change.
+- TRG-249: Each item of a list can have its own default value (`playerValues` from item 0, `values` in the file). The form
+  lists all the items after the description: an item without its own value shows the list's default value, dim, and one with
+  its own has a green name and Reset. An own value has the picker of the list's type (a location also Select on map), and
+  follows a location that moves. Another type or kind of variable takes the items' values away. A smaller size takes away
+  the values of the items that go; when a constant gives the size, they stay in the file, are not used, and count again when
+  the list grows. A list without own values makes the same file and code as before; a file with one is format version 9.
 - TRG-226: A value that is put in a typed variable or list, or compared with a typed number (is exactly), has the variable's type: the
   block shows its name and its picker lists the values of that type, the variables, a number or expression and a value from the
   game. When the block gets a variable of another type, the value starts over. A typed variable of another type is a warning. The

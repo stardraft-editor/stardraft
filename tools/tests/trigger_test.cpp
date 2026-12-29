@@ -62,7 +62,7 @@ static std::set<std::string> schemaFacts() {
         for (const auto& c : triggerType(t)->choices) f.insert("choice " + t + " " + c.code);
     for (const char* k : {"number", "flag", "perplayer", "array", "unit", "constant", "text", "unitgroup", "timer"}) f.insert(std::string("variable ") + k);
     for (const char* c : {"definitions", "map_start", "trigger_cycle"}) f.insert(std::string("category ") + c);
-    for (int v : {4, 6, 7, TriggerSet::kFormatVersion}) f.insert("format " + std::to_string(v));  // (4: a set without a timer)
+    for (int v : {4, 6, 7, 8, TriggerSet::kFormatVersion}) f.insert("format " + std::to_string(v));  // (4: a set without a timer)
     return f;
 }
 
@@ -127,6 +127,53 @@ static TriggerSet typedSet() {
                  blockOf("act.setflag", {{"flag", "done"}, {"state", "Toggle"}}), each, when, only, steps};
     s.roots[2].children = {t, l};
     return s;
+}
+// A list's items with their own default values (TRG-249).
+static void listItemTests(const TriggerMapInfo& map, const fs::path& dir) {
+    using K = TriggerVariable::Kind;
+    const auto code = [&](const TriggerSet& s, std::vector<TriggerIssue>* found = nullptr) {
+        std::vector<TriggerIssue> issues;
+        const std::string text = s.generate(map, issues);
+        if (found) *found = issues;
+        return text;
+    };
+    TriggerSet s;
+    s.roots[0].children = {typedVar("kinds", "UnitType", "37", K::Array), typedVar("sizes", "", "0", K::Array), typedVar("SIZE", "", "3", K::Constant)};
+    TriggerVariable &kinds = s.roots[0].children[0].variable, &sizes = s.roots[0].children[1].variable;
+    kinds.size = 4, sizes.size = 3;
+    const std::string before = s.text(), codeBefore = code(s);
+    check(s.formatVersion() == 7 && before.find("\"values\"") == std::string::npos && codeBefore.find("const v_sizes = EUDArray(3);") != std::string::npos, "a list without own values: the file and the code as before");
+    triggerSetItemValue(kinds, 0, "40"), triggerSetItemValue(kinds, 2, "0"), triggerSetItemValue(sizes, 1, "8");
+    std::vector<TriggerIssue> issues;
+    std::string text = code(s, &issues);
+    check(text.find("const v_kinds = EUDArray(list($U(\"Zerg Broodling\"), $U(\"Zerg Zergling\"), $U(\"Terran Marine\"), $U(\"Zerg Zergling\")));") != std::string::npos,
+          "a list's items with their own values; the others have the list's");
+    check(text.find("const v_sizes = EUDArray(list(0, 8, 0));") != std::string::npos, "one item of a list of numbers");
+    std::string error;
+    TriggerSet back;
+    check(s.formatVersion() == TriggerSet::kFormatVersion && s.save(dir / "items.json", error) && back.load(dir / "items.json", error) && back.text() == s.text() &&
+              triggerItemValue(back.roots[0].children[0].variable, 2) == "0" && triggerItemValue(back.roots[0].children[0].variable, 1).empty(),
+          "the items' values are kept in the file (version 9)");
+    // The size comes from a constant: values past the end wait in the file until the list grows.
+    sizes.sizeConstant = "SIZE", triggerSetItemValue(sizes, 4, "9");
+    check(code(s).find("const v_sizes = EUDArray(list(0, 8, 0));") != std::string::npos, "a value past the end of the list is not used");
+    s.roots[0].children[2].variable.initial = "5";
+    check(code(s).find("const v_sizes = EUDArray(list(0, 8, 0, 0, 9));") != std::string::npos, "a value counts again when the list grows");
+    triggerSetItemValue(sizes, 1, "gold +");
+    code(s, &issues);
+    check(hasIssue(issues, "Item 1's default value must be a plain number"), "an item's wrong value is a problem");
+    TriggerObjectRef o;
+    o.kind = TriggerObjectRef::Kind::UnitType, o.unitType = 40;
+    check(triggerUsesOf(s, o).size() == 1, "an item's value is a use of the unit type");
+    TriggerSet places;
+    places.roots[0].children = {typedVar("camps", "Location", "3", K::Array)};
+    triggerSetItemValue(places.roots[0].children[0].variable, 1, "4");
+    check(moveTriggerLocations(places, {{3, 4}, {4, 3}}) == 2 && triggerItemValue(places.roots[0].children[0].variable, 1) == "3" && places.roots[0].children[0].variable.initial == "4",
+          "a list's locations follow a location that moves");
+    // Reset: without own values the file is as it was.
+    sizes.sizeConstant.clear(), s.roots[0].children[2].variable.initial = "3";
+    triggerSetItemValue(kinds, 0, ""), triggerSetItemValue(kinds, 2, ""), triggerSetItemValue(sizes, 1, ""), triggerSetItemValue(sizes, 4, "");
+    check(kinds.playerValues.empty() && s.text() == before && code(s) == codeBefore, "without the items' values the file and the code are as they were");
 }
 static void typedTests(const TriggerMapInfo& map, const fs::path& dir) {
     TriggerSet s = typedSet();
@@ -1662,6 +1709,7 @@ int main(int argc, char** argv) {
         }
     }
     typedTests(map, dir);
+    listItemTests(map, dir);
     check(code.find("pu_7 = cu;") != std::string::npos && code.find("v_boss = pu_7;") != std::string::npos, "a picked unit is found at map start");
     {  // (Run AI script with a game script that the map's AI scripts leave out: an error; one they keep: none)
         auto aiIssues = [&](const char* script, const char* keep) {
@@ -1804,7 +1852,7 @@ int main(int argc, char** argv) {
             check(hs.formatVersion() == 4 && hs.text().find("\"per\"") == std::string::npos, "one unit: the file is as it was");
             TriggerVariable& hv = hs.roots[0].children[0].variable;
             hv.unitEachPlayer = true, hv.playerValues = {"", "@8", "", "", "", "", "", ""};
-            check(hs.formatVersion() == TriggerSet::kFormatVersion && hs.save(dir / "heroes.json", herr) && many.load(dir / "heroes.json", herr) && many.text() == hs.text() &&
+            check(hs.formatVersion() == 8 && hs.save(dir / "heroes.json", herr) && many.load(dir / "heroes.json", herr) && many.text() == hs.text() &&
                       many.roots[0].children[0].variable.unitEachPlayer && !many.roots[0].children[1].variable.unitEachPlayer,
                   "one unit for each player is kept in the file (version 8)");
             const TriggerNode* hn = &hs.roots[0].children[0];

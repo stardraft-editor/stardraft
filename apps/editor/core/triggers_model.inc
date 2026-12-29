@@ -1171,11 +1171,17 @@ int trigHitParam(const TrigParamHit& h) { return h.inner.empty() ? h.param : h.i
 struct TrigMapTarget {
     std::vector<int> node;   // the trigger or variable
     TrigBlockRef ref;
-    int param = -1;          // the value; -1: a unit variable's default value; -10 - p: Player p + 1's value of a per-player variable
+    int param = -1;          // the value; -1: a unit variable's default value; -10 - p: Player p + 1's value of a per-player variable, or a list's item p
     std::vector<int> inner;  // inside value blocks (see TrigParamHit)
     std::string def;         // the block when the pick started (another block there now: no change)
     bool variable() const { return param < 0; }
 };
+
+// A variable's default value by the target's `param`: its own (-1), Player p + 1's or a list's item p (-10 - p).
+std::string trigDefaultValue(const TriggerVariable& v, int param) {
+    if (param == -1) return v.initial;
+    return param <= -10 && -10 - param < int(v.playerValues.size()) ? v.playerValues[size_t(-10 - param)] : "";
+}
 
 // The block of the target, as it is now (nullptr: it went, or another block is there).
 TriggerCall* trigMapTargetCall(const TrigMapTarget& t) {
@@ -1193,6 +1199,10 @@ void trigSetMapValues(const TrigMapTarget& t, const std::vector<std::pair<int, s
     if (n && t.variable() && n->kind == TriggerNode::Kind::Variable) {
         for (const auto& [i, v] : values) {
             std::string* to = nullptr;
+            if (i <= -10 && n->variable.kind == TriggerVariable::Kind::Array) {  // (an item that the list still has)
+                if (-10 - i < triggerListSize(n->variable, trigVariables()) && trigDefaultValue(n->variable, i) != v) triggerSetItemValue(n->variable, -10 - i, v), changed = true;
+                continue;
+            }
             if (i == -1) to = &n->variable.initial;
             else if (i <= -10 && i > -18) n->variable.playerValues.resize(8), to = &n->variable.playerValues[size_t(-10 - i)];
             if (to && *to != v) *to = v, changed = true;
@@ -1225,10 +1235,7 @@ void trigStartUnitPick(TrigBlockRef ref, int param, std::vector<int> inner = {})
     MapPickRequest r;
     r.kind = MapPickKind::Unit;
     std::string now;
-    if (TriggerNode* n = gTE.set.at(t.node); n && t.variable()) {
-        const auto& each = n->variable.playerValues;  // (param -10 - p: Player p + 1's unit)
-        now = t.param == -1 ? n->variable.initial : t.param <= -10 && -10 - t.param < int(each.size()) ? each[size_t(-10 - t.param)] : "";
-    }
+    if (TriggerNode* n = gTE.set.at(t.node); n && t.variable()) now = trigDefaultValue(n->variable, t.param);
     else if (n) {
         TriggerCall* c = trigValueOwner(trigBlock(*n, t.ref), t.param, t.inner);
         if (!c) return;
@@ -1245,7 +1252,7 @@ void trigStartUnitPick(TrigBlockRef ref, int param, std::vector<int> inner = {})
     mapPickStart(std::move(r));
 }
 
-// A location value of a block (param >= 0), or Player p + 1's location of a per-player variable (param -10 - p).
+// A location value of a block (param >= 0), or Player p + 1's location of a per-player variable or a list's item p (param -10 - p).
 void trigStartLocationPick(TrigBlockRef ref, int param, std::vector<int> inner = {}) {
     TrigMapTarget t{gTE.sel, ref, param, std::move(inner), ""};
     MapPickRequest r;
@@ -1254,8 +1261,7 @@ void trigStartLocationPick(TrigBlockRef ref, int param, std::vector<int> inner =
     TriggerNode* n = gTE.set.at(t.node);
     if (!n) return;
     if (t.variable()) {
-        if (t.param == -1) now = n->variable.initial;
-        else if (t.param <= -10 && -10 - t.param < int(n->variable.playerValues.size())) now = n->variable.playerValues[size_t(-10 - t.param)];
+        now = trigDefaultValue(n->variable, t.param);
     } else {
         TriggerCall* c = trigValueOwner(trigBlock(*n, t.ref), t.param, t.inner);
         if (!c) return;

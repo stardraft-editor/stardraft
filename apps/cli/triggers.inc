@@ -138,7 +138,8 @@ void readHolds(TriggerNode& n, const Json& op) {
     const std::string to = holds == "Number" ? "" : holds;
     if (to == n.variable.holds) return;
     n.variable.holds = to, n.variable.initial = TriggerSet::newParam("", holds).variable.initial;
-    if (!n.variable.playerValues.empty()) n.variable.playerValues.assign(8, "");
+    if (n.variable.kind == K::Array) n.variable.playerValues.clear();
+    else if (!n.variable.playerValues.empty()) n.variable.playerValues.assign(8, "");
 }
 
 Json nodeJson(const TriggerNode& n, const std::vector<int>& path) {

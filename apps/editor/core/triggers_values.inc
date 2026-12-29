@@ -900,8 +900,43 @@ void trigMoveParam(int from, int to) {
     trigChanged();
 }
 
+// The picker of a default value of the type `holds`, or a number's pop-out. False: nothing picked, or the pick goes on on the
+// map (Select on map, TRG-134: `param` as in TrigMapTarget).
+bool trigPickDefaultValue(const std::string& holds, const std::wstring& title, const std::string& now, int param, draw::Point at, std::string& pick) {
+    if (holds.empty()) {
+        ValuePopSpec spec;
+        spec.title = title, spec.type = "Number", spec.constantOnly = true, spec.initial = now.empty() ? "0" : now;
+        return trigPopValue(spec, at, pick);
+    }
+    std::vector<ListPickItem> items = trigTypeValues(holds);
+    std::erase_if(items, [](const ListPickItem& i) { return i.value == "CurrentPlayer"; });
+    trigAddNoValue(items, holds);
+    if (holds == "Location") items.insert(items.begin(), {tr(L"Select on map\x2026"), L"", "\x01map"});
+    if (!trigPopList(title, items, now, at, pick) || pick.empty()) return false;
+    if (pick == "\x01map") return trigStartLocationPick({}, param), false;
+    return true;
+}
+
+// A list's item (TRG-249): its own default value, or back to the list's.
+void trigEditListItem(const TrigVarHit& h) {
+    TriggerNode* v = trigSelectedNode();
+    if (!v || v->variable.kind != TriggerVariable::Kind::Array) return;
+    const bool reset = h.field >= kTrigItemReset;
+    const int item = h.field - (reset ? kTrigItemReset : kTrigItemField);
+    const std::string own = triggerItemValue(v->variable, item);
+    std::string value;
+    if (!reset && !trigPickDefaultValue(v->variable.holds, tr(L"Item ") + std::to_wstring(item) + tr(L": default value"), own.empty() ? v->variable.initial : own, -10 - item,
+                                        {h.r.left, h.r.bottom + scale(4)}, value))
+        return;
+    v = trigSelectedNode();
+    if (!v || v->kind != TriggerNode::Kind::Variable || v->variable.kind != TriggerVariable::Kind::Array || value == triggerItemValue(v->variable, item)) return;
+    triggerSetItemValue(v->variable, item, value);
+    trigChanged();
+}
+
 // The variable form's fields.
 void trigEditVariableField(TrigVarHit h) {
+    if (h.field >= kTrigItemField) return trigEditListItem(h);
     if (h.field == kTrigOwnSentence || h.field == kTrigParamAdd || h.field >= kTrigParamField) return trigEditParamField(h);
     TriggerNode* v = trigSelectedNode();
     if (!v || v->kind != TriggerNode::Kind::Variable) return;
@@ -914,6 +949,7 @@ void trigEditVariableField(TrigVarHit h) {
         const bool typed = !trigIsNumberText(kind);
         const int pick = typed ? 1 : std::atoi(kind.c_str()) + 1;
         {
+            const TriggerVariable before = v->variable;
             const bool wasText = v->variable.kind == TriggerVariable::Kind::Text, wasTimer = v->variable.kind == TriggerVariable::Kind::Timer;
             v->variable.kind = TriggerVariable::Kind(pick - 1);
             if (v->variable.kind == TriggerVariable::Kind::Text && !wasText)  // a text: its default length, and no number as its text
@@ -923,7 +959,7 @@ void trigEditVariableField(TrigVarHit h) {
             const std::string holds = typed ? kind : many ? v->variable.holds : "";  // (a location becomes a list of locations)
             if (holds != v->variable.holds && v->variable.kind != TriggerVariable::Kind::Text) v->variable.initial = holds.empty() ? "0" : TriggerSet::newParam("", holds).variable.initial;
             v->variable.holds = holds;
-            if (v->variable.kind != TriggerVariable::Kind::PerPlayer) v->variable.playerValues.clear();
+            if (v->variable.kind != before.kind || holds != before.holds) v->variable.playerValues.clear();  // (a player's or an item's values)
             if (v->variable.kind != TriggerVariable::Kind::Unit) v->variable.unitEachPlayer = false;
             if (v->variable.kind == TriggerVariable::Kind::Unit) v->variable.initial.clear();
             else if (!v->variable.initial.empty() && v->variable.initial[0] == '@') v->variable.initial = "0";
@@ -965,29 +1001,17 @@ void trigEditVariableField(TrigVarHit h) {
             if (holds == v->variable.holds) return;
             v->variable.holds = holds, v->variable.initial = holds.empty() ? "0" : TriggerSet::newParam("", holds).variable.initial;  // the old values are of another kind
             if (v->variable.kind == TriggerVariable::Kind::PerPlayer) v->variable.playerValues.assign(8, "");
+            else v->variable.playerValues.clear();
             trigChanged();
             return;
         }
         const int p = h.field - 10;
         if (!typedDefault) v->variable.playerValues.resize(8);
         std::string& val = typedDefault ? v->variable.initial : v->variable.playerValues[size_t(p)];
-        if (const std::string& holds = v->variable.holds; !holds.empty()) {
-            std::vector<ListPickItem> items = trigTypeValues(holds);
-            std::erase_if(items, [](const ListPickItem& i) { return i.value == "CurrentPlayer"; });
-            trigAddNoValue(items, holds);
-            if (holds == "Location") items.insert(items.begin(), {tr(L"Select on map\x2026"), L"", "\x01map"});  // (TRG-134)
-            const std::wstring title = typedDefault ? std::wstring(tr(L"Default value"))
-                                       : holds == "UnitType" ? tr(L"Player ") + std::to_wstring(p + 1) + tr(L": search unit types")
-                                       : holds == "Location" ? tr(L"Player ") + std::to_wstring(p + 1) + tr(L": search the map's locations")
-                                                             : tr(L"Player ") + std::to_wstring(p + 1) + tr(L": default value");
-            if (!trigPopList(title, items, val, at, pick) || pick.empty()) return;
-            if (pick == "\x01map") return trigStartLocationPick({}, typedDefault ? -1 : -10 - p);
-        } else {
-            ValuePopSpec spec;
-            spec.title = tr(L"Player ") + std::to_wstring(p + 1) + tr(L": default value");
-            spec.type = "Number", spec.constantOnly = true, spec.initial = val.empty() ? "0" : val;
-            if (!trigPopValue(spec, at, pick)) return;
-        }
+        const std::string& holds = v->variable.holds;
+        const std::wstring title = typedDefault ? std::wstring(tr(L"Default value"))
+                                   : tr(L"Player ") + std::to_wstring(p + 1) + (holds == "UnitType" ? tr(L": search unit types") : holds == "Location" ? tr(L": search the map's locations") : tr(L": default value"));
+        if (!trigPickDefaultValue(holds, title, val, typedDefault ? -1 : -10 - p, at, pick)) return;
         val = pick;
         trigChanged();
         return;
@@ -1069,6 +1093,9 @@ void trigEditVariableField(TrigVarHit h) {
         else if (it != vars.end() && it->second->variable.kind == TriggerVariable::Kind::Constant)
             v->variable.sizeConstant = out, v->variable.size = triggerListSize(v->variable, vars);
         else v->variable.sizeConstant.clear(), v->variable.size = std::clamp(std::atoi(out.c_str()), 1, 4096);
+        // The values of items that the list no longer has go (Undo has them). With a constant they stay: it can grow again.
+        if (v->variable.kind == TriggerVariable::Kind::Array && v->variable.sizeConstant.empty())
+            while (int(v->variable.playerValues.size()) > v->variable.size) triggerSetItemValue(v->variable, int(v->variable.playerValues.size()) - 1, "");
     }
     else if (h.field == 2) v->variable.initial = out, v->variable.timerFrames = frames;
     else v->comment = out;
