@@ -1,0 +1,27 @@
+# The rules for the new commits of each push (tools/ci/commit_rules.py): none is signed as Claude, and no private name
+# is in one. A workflow of its own, without a queue: a newer push never cancels it, and it also runs for docs only.
+name: Commit rules
+
+on:
+  push:
+    branches: ['**']
+
+permissions:
+  contents: read
+
+jobs:
+  commit-rules:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none  # (the history without the files: the check gets those of the new commits)
+      - name: Check the new commits
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          # A new branch, or a branch whose old end is gone: what is not on master.
+          if ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then BEFORE=origin/master; fi
+          python3 -I tools/ci/commit_rules.py "$BEFORE..HEAD"
