@@ -11147,3 +11147,5 @@ Rush distance (tiles)	Rush 距离（图块）
 Map data: the map's units, upgrades and technologies	地图数据: 地图的单位, 升级和科技
 the Data workspace: units, weapons and flingy	数据工作区: 单位, 武器和 flingy
 Could not read the Cosmonarchy data. 	无法读取 Cosmonarchy 数据。
+Show triggers of the selected players. A new trigger is for them.	显示所选玩家的触发器。新触发器属于这些玩家。
+These triggers never run, because they have no player	这些触发器没有玩家，因此从不运行

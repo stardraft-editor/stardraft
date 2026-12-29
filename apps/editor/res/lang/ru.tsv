@@ -11147,3 +11147,5 @@ Rush distance (tiles)	Расстояние раша (тайлы)
 Map data: the map's units, upgrades and technologies	Данные карты: юниты, улучшения и технологии карты
 the Data workspace: units, weapons and flingy	рабочая область «Данные»: юниты, оружие и flingy
 Could not read the Cosmonarchy data. 	Не удалось прочитать данные Cosmonarchy. 
+Show triggers of the selected players. A new trigger is for them.	Показать триггеры выбранных игроков. Новый триггер будет для них.
+These triggers never run, because they have no player	Эти триггеры никогда не выполняются, потому что у них нет игрока

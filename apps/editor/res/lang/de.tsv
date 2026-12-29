@@ -11147,3 +11147,5 @@ Rush distance (tiles)	Rush-Distanz (Felder)
 Map data: the map's units, upgrades and technologies	Kartendaten: Einheiten, Verbesserungen und Technologien der Karte
 the Data workspace: units, weapons and flingy	der Arbeitsbereich Daten: Einheiten, Waffen und Flingy
 Could not read the Cosmonarchy data. 	Die Cosmonarchy-Daten konnten nicht gelesen werden. 
+Show triggers of the selected players. A new trigger is for them.	Zeigt die Auslöser der ausgewählten Spieler. Ein neuer Auslöser ist für sie.
+These triggers never run, because they have no player	Diese Auslöser laufen nie, weil sie keinen Spieler haben

@@ -155,7 +155,8 @@ StarDraft, asks to apply them (Yes, No, Cancel). A copy with no changes reads th
 another edit). On a page, Tab moves between the fields; the shortcuts that are not the page's own keys still work.
 
 Classic triggers fills the page with panes, as the Triggers workspace (`ctPageLayout`, a 1 px `kBorder` line between two
-panes, which a drag moves): at the left the search box, the filter, Add trigger and the list with the tree's look (icon,
+panes, which a drag moves): at the left the search box, the players (`CtPlayersView`: a
+checklist with the tree's rows, which folds), Add trigger and the list with the tree's look (icon,
 name, and the players dim under it); in the middle the title, the comment and the players, then Conditions and Actions with
 fold chevrons, each condition or action a block (`core/views_block_rows.inc`: the box, the stripe, the grip, the chips) and
 an add row; at the right (or the bottom) the values of the selected one.

@@ -11147,3 +11147,5 @@ Rush distance (tiles)	러시 거리(타일)
 Map data: the map's units, upgrades and technologies	맵 데이터: 맵의 유닛, 업그레이드, 기술
 the Data workspace: units, weapons and flingy	데이터 작업 공간: 유닛, 무기, flingy
 Could not read the Cosmonarchy data. 	Cosmonarchy 데이터를 읽을 수 없습니다. 
+Show triggers of the selected players. A new trigger is for them.	선택한 플레이어의 트리거를 표시합니다. 새 트리거는 이 플레이어들에게 적용됩니다.
+These triggers never run, because they have no player	이 트리거는 플레이어가 없으므로 실행되지 않습니다

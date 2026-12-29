@@ -357,8 +357,8 @@ inline void ctShowList(CtPageHost& h) {
     ctModelFill(m, h);
     h.selectTrigger(m.shown.empty() ? -1 : std::find(m.shown.begin(), m.shown.end(), m.sel) != m.shown.end() ? m.sel : m.shown[0]);
 }
-inline void ctSetFilter(CtPageHost& h, int group) {
-    h.model().filter = group;
+inline void ctSetFilter(CtPageHost& h, std::set<int> groups) {
+    h.model().filter = std::move(groups);
     ctShowList(h);
 }
 inline void ctSetQuery(CtPageHost& h, const std::wstring& query) {
@@ -935,7 +935,7 @@ inline void ctAddHeading(CtPageHost& h) {
     if (!h.editText(tr(L"Add heading"), tr(L"Heading"), text) || text.empty()) return;
     CtModel& m = h.model();
     ClassicTrigger n = ClassicTrigger::make();
-    if (m.filter >= 0) n.players[size_t(m.filter)] = 1;  // (it shows under the filter, as Add a trigger's)
+    ctPlayersShown(m, n);  // (it shows under the filter, as Add a trigger's)
     n.addAction(makeClassicAction(kCtCommentType));
     // A string of its own: another text with the same words does not change with it, and it folds alone.
     const uint32_t v = m.strings.add(text);
@@ -1145,7 +1145,6 @@ private:
 // The page's sizes (96-dpi pixels; the native page's): the search's row and the filter's row at the left, the editor's
 // title row and its values (a label and a field; two in a row, a text takes a row).
 namespace ctLayoutPx {
-constexpr int kSearchCut = 92, kCountW = 84, kCountDown = 4;  // the search is the column less 92; the count's 84 px at the right, 4 px down
 constexpr int kEditTitleW = 360, kEditTitleH = 28;            // the editor's title ("Action 1 of 2")
 constexpr int kTypeX = 370, kTypeW = 200, kTurnOffX = 580, kTurnOffW = 110, kAlwaysX = 700, kAlwaysW = 140, kTitleRowDown = 2;
 constexpr int kValueLabelW = 110, kValueW = 260, kValueColGap = 24, kTextMaxW = 560, kTextCut = 16;
@@ -1227,62 +1226,202 @@ private:
     float wheel_ = 0;  // (a part of a wheel notch)
 };
 
-// The side of the page above the trigger list: the search box (the triggers whose text has its words), the count of the
-// triggers shown, and the filter (the triggers of a player). The view is the left column's width and two rows high.
+// The side of the page above the trigger list: the search box (the triggers whose text has its words).
 class CtSideView final : public draw::View {
 public:
-    CtSideView(const std::vector<std::wstring>& groupNames, const std::vector<int>& groups) : groups_(groups) {
+    CtSideView() {
         search.setPlaceholder(L"Search triggers");
         search.onChange = [this] {
             if (onSearch) onSearch(search.text());
         };
-        std::vector<stardraft::kit::DropdownItem> items;
-        for (const std::wstring& n : groupNames) items.push_back({n});
-        filter.setItems(std::move(items));
-        filter.setValue(0);
-        filter.onChange = [this](int i) {
-            if (onFilter && i >= 0 && i < int(groups_.size())) onFilter(groups_[size_t(i)]);
-        };
         add(search, {0, 0, 0, 0});
-        add(filter, {0, 0, 0, 0});
     }
     SearchBox search;
-    stardraft::kit::Dropdown filter;
     std::function<void(const std::wstring&)> onSearch;
-    std::function<void(int group)> onFilter;  // -1: all triggers
 
-    void setCount(std::wstring t) {
-        count_ = std::move(t);
-        invalidate();
-    }
-    // Picks the filter's item of this group (-1: all), as a click in its list does.
-    void pickGroup(int group) {
-        for (size_t i = 0; i < groups_.size(); ++i)
-            if (groups_[i] == group) {
-                filter.setValue(int(i));
-                if (onFilter) onFilter(group);
-                return;
+    void resized() override { search.setFrame({0, 0, width(), scale(stardraft::kit::kFieldH)}); }
+    void paint(draw::Canvas& c) override { c.fill({0, 0, width(), height()}, kBg); }
+};
+
+// The players above the trigger list, a checklist with the tree's rows: the heading Players, which folds, then All triggers
+// and each player and force with its number of triggers. The list shows the triggers of the ticked ones, and a new trigger
+// is for them; All triggers unticks them. The rows: the players in the game and All players always, the others that a trigger has, and the triggers
+// that no player runs.
+class CtPlayersView final : public draw::View {
+public:
+    std::function<void(const std::set<int>& groups)> onPick;  // (empty: all triggers; kCtNoPlayers)
+    std::function<void()> onFold;           // the heading folded or opened (gDock.ctPlayersFolded): the page places its parts
+
+    // The rows for the page's triggers; true when the view needs another height.
+    bool refresh(const CtModel& m, const ClassicNames& n, const Editor* ed) {
+        const size_t was = rows_.size();
+        rows_.clear();
+        pick_ = m.filter;
+        std::array<int, kClassicGroups> count{};
+        int none = 0;
+        for (const ClassicTrigger& t : m.trig.triggers) {
+            for (int g = 0; g < kClassicGroups; ++g) count[size_t(g)] += t.players[size_t(g)] != 0;
+            none += ctNoPlayers(t);
+        }
+        rows_.push_back({-1, tr(L"All triggers"), int(m.trig.triggers.size())});
+        for (int g : kCtGroups) {
+            bool show = count[size_t(g)] > 0 || g == 17 || m.filter.count(g);
+            if (g < 8 && ed && ed->isOpen()) {
+                const Editor::Controller k = ed->player(g).controller;
+                show |= k == Editor::Controller::Human || k == Editor::Controller::Computer || k == Editor::Controller::Rescue || k == Editor::Controller::Neutral;
             }
+            if (show) rows_.push_back({g, widen(classicPlayerName(uint32_t(g), n)), count[size_t(g)]});
+        }
+        if (none || m.filter.count(kCtNoPlayers)) rows_.push_back({kCtNoPlayers, tr(L"No players"), none});
+        invalidate();
+        return rows_.size() != was;
     }
+    static int rowH() { return scale(24); }  // (the tree's)
+    int contentHeight() const { return rowH() * (gDock.ctPlayersFolded ? 1 : 1 + int(rows_.size())); }
 
-    void resized() override {
-        using namespace ctLayoutPx;
-        const int W = width(), rowH = scale(stardraft::kit::kFieldH), step = scale(stardraft::kit::kFormRowH);
-        (void)step;  // (one row: the search, then the filter at its right)
-        const int fw = std::min(scale(130), W / 2);
-        search.setFrame({0, 0, std::max(0, W - fw - scale(6)), rowH});
-        filter.setFrame({W - fw, 0, W, rowH});
-    }
     void paint(draw::Canvas& c) override {
-        using namespace ctLayoutPx;
-        const int W = width(), rowH = scale(stardraft::kit::kFieldH), step = scale(stardraft::kit::kFormRowH);
-        c.fill({0, 0, W, height()}, kBg);
-        (void)W, (void)rowH, (void)step;  // (the search and the filter fill the row: the count is the search box's tip)
+        const int w = width(), h = rowH();
+        c.fill({0, 0, w, height()}, kBg);
+        scroll_ = std::clamp(scroll_, 0, std::max(0, contentHeight() - height()));
+        const bool folded = gDock.ctPlayersFolded;
+        for (int k = 0; k * h < contentHeight(); ++k) {
+            const draw::Rect r{0, k * h - scroll_, w, k * h - scroll_ + h};
+            if (r.bottom <= 0 || r.top >= height()) continue;
+            const bool over = k == hot_;
+            if (k == 0) {  // the heading: folded, it says which player's triggers show
+                kitpaint::drawListRow(c, r, false, over);
+                kitpaint::drawGlyph(c, {0, r.top, scale(20), r.bottom}, folded ? UiIcon::ChevronRight : UiIcon::ChevronDown, over ? kText : kDim);
+                icon(c, r, UiIcon::Units, kDim);
+                const std::wstring name = tr(L"Players");
+                const int left = scale(43);
+                c.text({left, r.top, r.right - scale(10), r.bottom}, name, kText, draw::kMiddle | draw::kEllipsis);
+                if (folded)
+                    c.text({left + c.measure(name) + scale(12), r.top, r.right - scale(10), r.bottom}, pickedText(), pick_.empty() ? kDim : kAccent,
+                           draw::kMiddle | draw::kRight | draw::kEllipsis);
+                continue;
+            }
+            const Row& row = rows_[size_t(k - 1)];
+            const bool sel = ticked(row);
+            kitpaint::drawListRow(c, r, false, over || (focusShown_ && k - 1 == at_));
+            const int box = scale(14), top = (r.top + r.bottom - box) / 2;
+            kitpaint::drawCheckMark(c, {scale(23), top, scale(23) + box, top + box}, sel, over, true);
+            const int x = scale(45);
+            if (row.group >= 0 && row.group < 8) ctPlayerSquare(c, x + scale(2), (r.top + r.bottom) / 2, scale(12), row.group);
+            else icon(c, r, row.group == -1 ? UiIcon::Triggers : row.group == kCtNoPlayers ? UiIcon::Warning : UiIcon::Units, row.group == -1 ? kAccent : row.group == kCtNoPlayers ? kWarn : kDim, x);
+            const std::wstring many = std::to_wstring(row.count);
+            const int right = r.right - scale(10);
+            c.text({x + scale(21), r.top, right - c.measure(many) - scale(8), r.bottom}, row.name, row.count || row.group == -1 ? kText : kDim, draw::kMiddle | draw::kEllipsis);
+            c.text({x, r.top, right, r.bottom}, many, row.count ? kDim : kFaint, draw::kMiddle | draw::kRight);
+        }
+    }
+    bool mouse(const draw::MouseEvent& e) override {
+        switch (e.kind) {
+        case draw::MouseKind::Move: setHot(rowAt(e.pt)); return true;
+        case draw::MouseKind::Leave: setHot(-1); return true;
+        case draw::MouseKind::Down:
+        case draw::MouseKind::DoubleClick:
+            if (e.button != 0) return false;
+            focusShown_ = false;
+            if (draw::Host* h = host()) h->focus(*this);
+            if (const int k = rowAt(e.pt); k == 0) fold();
+            else if (k > 0) at_ = k - 1, toggle(k - 1);
+            return true;
+        case draw::MouseKind::Wheel: {
+            if (e.horizontal || contentHeight() <= height()) return false;
+            const int s = std::clamp(scroll_ - int(std::lround(draw::wheelDistance(e, float(rowH()) * 3.0f))), 0, contentHeight() - height());
+            if (s != scroll_) scroll_ = s, invalidate();
+            return true;
+        }
+        default: return false;
+        }
+    }
+    // Up and Down: the row before or after; Space and Enter tick it; Left and Right: fold and open.
+    bool key(const draw::KeyEvent& e) override {
+        if (!e.down) return false;
+        if (e.key == draw::Key::Left || e.key == draw::Key::Right) {
+            if (gDock.ctPlayersFolded != (e.key == draw::Key::Left)) fold();
+            return true;
+        }
+        if (gDock.ctPlayersFolded) return false;
+        if (e.key == draw::Key::Space || e.key == draw::Key::Enter) return toggle(at_), true;
+        if (e.key != draw::Key::Up && e.key != draw::Key::Down) return false;
+        at_ = std::clamp(at_ + (e.key == draw::Key::Up ? -1 : 1), 0, std::max(0, int(rows_.size()) - 1));
+        const int top = (at_ + 1) * rowH();  // (it comes into view)
+        scroll_ = std::max(std::min(scroll_, top), top + rowH() - height());
+        focusShown_ = true;
+        invalidate();
+        return true;
+    }
+    bool focusable() const override { return true; }
+    void focusChanged(bool on) override { focusShown_ = on, invalidate(); }
+    std::wstring tip(draw::Point p) override {
+        const int k = rowAt(p);
+        if (k < 1 || k > int(rows_.size())) return {};
+        const int g = rows_[size_t(k - 1)].group;
+        return g == -1 ? std::wstring() : g == kCtNoPlayers ? std::wstring(L"These triggers never run, because they have no player") : std::wstring(L"Show triggers of the selected players. A new trigger is for them.");
+    }
+    bool hoverTip() const override { return true; }
+    bool windowScrollBar(int& range, int& page, int& pos) override {
+        range = std::max(0, contentHeight() - 1), page = height(), pos = scroll_;
+        return true;
+    }
+    bool vscroll(int code, int /*pos*/, int track, int page) override {
+        int s = scroll_;
+        if (kitpaint::scrollRequest(code, s, rowH(), page, track)) scroll_ = std::clamp(s, 0, std::max(0, contentHeight() - height())), invalidate();
+        return true;
+    }
+    // (--check classicrows: the rows)
+    std::string check() const {
+        std::string s = "players:";
+        for (const Row& r : rows_) s += (ticked(r) ? " [" : " ") + narrow(r.name) + " " + std::to_string(r.count) + (ticked(r) ? "]" : "") + (&r == &rows_.back() ? "" : ",");
+        return s;
     }
 
 private:
-    std::vector<int> groups_;
-    std::wstring count_;
+    struct Row {
+        int group = -1;
+        std::wstring name;
+        int count = 0;
+    };
+    bool ticked(const Row& r) const { return r.group == -1 ? pick_.empty() : pick_.count(r.group) != 0; }
+    std::wstring pickedText() const {
+        std::wstring s;
+        for (const Row& r : rows_)
+            if (ticked(r)) s += (s.empty() ? L"" : L", ") + r.name;
+        return s;
+    }
+    static void icon(draw::Canvas& c, draw::Rect r, UiIcon g, draw::Color col, int x = -1) {
+        const int s = scale(16), left = x < 0 ? scale(22) : x, top = (r.top + r.bottom - s) / 2;
+        c.icon({left, top, left + s, top + s}, int(g), col, s);
+    }
+    int rowAt(draw::Point p) const {
+        if (p.x < 0 || p.y < 0 || p.x >= width() || p.y >= height()) return -1;
+        const int k = (p.y + scroll_) / rowH();
+        return k * rowH() < contentHeight() ? k : -1;
+    }
+    void setHot(int k) {
+        if (k != hot_) hot_ = k, invalidate();
+    }
+    void fold() {
+        gDock.ctPlayersFolded = !gDock.ctPlayersFolded;
+        saveDock();
+        if (onFold) onFold();
+        invalidate();
+    }
+    // All triggers unticks the players; a player goes in or out (the last one out: all triggers).
+    void toggle(int i) {
+        if (i < 0 || i >= int(rows_.size())) return;
+        const int g = rows_[size_t(i)].group;
+        if (g == -1 && pick_.empty()) return;
+        if (g == -1) pick_.clear();
+        else if (!pick_.erase(g)) pick_.insert(g);
+        invalidate();
+        if (onPick) onPick(pick_);
+    }
+    std::vector<Row> rows_;
+    std::set<int> pick_;
+    int at_ = 0, hot_ = -1, scroll_ = 0;  // at_: the keys' row
+    bool focusShown_ = false;
 };
 
 // The editor under the entries: the selected entry's title, its type, Turn off (and Always show for the actions that
@@ -1597,9 +1736,10 @@ private:
 // entries) and the right one (the editor of the selected entry). The editor (the details) can be at the bottom of the
 // middle pane in place of the right one (gDock.ctDetailsBelow), and the code pane (gDock.ctCode) at the page's right edge
 // or at the bottom too, right of the details there (gDock.triggerCodeBelow). `needH`: the least height the parts take (a
-// shorter page is made this tall, and its view scrolls). `editorH`: the height its content needs.
+// shorter page is made this tall, and its view scrolls). `editorH`, `playersH`: the heights that their contents need (the
+// players take at most half of the room that they share with the list, and scroll).
 struct CtPageRects {
-    draw::Rect side, list, note, head, entries, editor;
+    draw::Rect side, players, list, note, head, entries, editor;
     draw::Rect code, splitX, splitY;  // the code pane; the edges to drag: the code pane's left one, the bottom panels' top one (empty: none)
     draw::Rect splitList, splitDetails;  // the edges at the list's right and at the details' left (empty: none)
     int needH = 0;
@@ -1624,7 +1764,7 @@ inline int ctPageMinWidth(bool withCode = true) {
            (gDock.ctDetailsBelow || codeRight ? 0 : scale(kCtSplit + kCtDetailsMinW)) + (codeRight ? scale(kCtSplit + kCtCodeMinW) : 0);
 }
 
-inline CtPageRects ctPageLayout(int W, int H, bool noteShown, int editorH) {
+inline CtPageRects ctPageLayout(int W, int H, bool noteShown, int editorH, int playersH) {
     CtPageRects L;
     const int pad = scale(kCtPanePad), top = scale(14), gap = scale(8), split = scale(kCtSplit), rowH = scale(stardraft::kit::kFieldH);
     const int headH = scale(110);
@@ -1649,10 +1789,13 @@ inline CtPageRects ctPageLayout(int W, int H, bool noteShown, int editorH) {
     const int editW = !details ? 0 : std::clamp(gDock.ctDetailsW > 0 ? scale(gDock.ctDetailsW) : std::min(scale(560), R * 30 / 100 + 2 * pad), scale(kCtDetailsMinW), editMost);
     const int x1 = details ? R - editW : R;  // (the details pane's left edge)
     const int mainRight = std::max(x0 + scale(kCtMainMinW), x1 - (details ? split : 0));
-    // Left: the search and the filter, the list, the note.
+    // Left: the search, the players, the list, the note.
     L.side = {gap, gap, listW - gap, gap + rowH};
     const int noteTop = H - (noteShown ? scale(44) + 2 * gap : 0);
-    L.list = {0, L.side.bottom + scale(4), listW, std::max(L.side.bottom + scale(4), noteTop)};
+    const int playersTop = L.side.bottom + scale(6), room = std::max(0, noteTop - playersTop);
+    L.players = {0, playersTop, listW, playersTop + std::min(playersH, std::max(room / 2, scale(24)))};
+    const int listTop = L.players.bottom + scale(4) + 1;  // (a line between them)
+    L.list = {0, listTop, listW, std::max(listTop, noteTop)};
     L.note = {scale(12), noteTop + gap, listW - gap, noteTop + gap + (noteShown ? scale(44) : 0)};
     L.splitList = {listW, 0, x0, H};
     // Middle: the head (the title, the comment, the players), the entries to the bottom (their margin is their view's).
@@ -1732,11 +1875,6 @@ inline void ctShowPlayers(CtHeadView& h, const CtModel& m, const ClassicNames& n
     h.players.setItems({{t ? ctPlayersText(*t, n) : std::wstring()}});
     h.players.setValue(0);
     h.players.setEnabled(t != nullptr);
-}
-// The filter's items: All triggers, then each group by its name.
-inline void ctFilterItems(const ClassicNames& n, std::vector<std::wstring>& names, std::vector<int>& groups) {
-    names = {L"All triggers"}, groups = {-1};
-    for (int g : kCtGroups) names.push_back(widen(classicPlayerName(uint32_t(g), n))), groups.push_back(g);
 }
 // The note under the list: a project's map (L.4), the EUD values the triggers hold (they stay as they are).
 inline std::wstring ctNoteText(const CtModel& m, bool project) {

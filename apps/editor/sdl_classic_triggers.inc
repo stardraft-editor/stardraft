@@ -178,7 +178,7 @@ CtPageList gSdlTrigList(gSdlTrigHost);  // the lists' program part (core/views_c
 class SdlClassicTrigPage final : public draw::View {
 public:
     explicit SdlClassicTrigPage(SdlClassicTrigModel& m)
-        : m_(m), side_(filterNames(m), filterGroups()), triggers_(gSdlTrigList, true), entries_(gSdlTrigList, false),
+        : m_(m), triggers_(gSdlTrigList, true), entries_(gSdlTrigList, false),
           head_(headCallbacks()), editor_(editorCallbacks()), code_(paneHost()) {
         gSdlTrigPage = this;
         gSdlTrigList.list = &triggers_, gSdlTrigList.entries = &entries_;
@@ -186,14 +186,17 @@ public:
             ctSetQuery(gSdlTrigHost, q);
             sdlMapPageChanged();
         };
-        side_.onFilter = [](int group) {
-            ctSetFilter(gSdlTrigHost, group);
+        players_.onPick = [](const std::set<int>& groups) {
+            ctSetFilter(gSdlTrigHost, groups);
             sdlMapPageChanged();
         };
+        players_.onFold = [this] { place(); };
         note_.setTone(stardraft::kit::LabelTone::Dim);
         note_.setWrap(true);
         note_.setText(ctNoteText(m, projectMode()));
         add(side_, {0, 0, 0, 0});
+        add(playersFrame_, {0, 0, 0, 0});
+        playersFrame_.setBarOnlyWhenScrolls(true);
         add(triggersFrame_, {0, 0, 0, 0});
         triggersFrame_.setBarOnlyWhenScrolls(true);  // (the rows end where the filter ends)
         add(note_, {0, 0, 0, 0});
@@ -202,7 +205,7 @@ public:
         add(editor_, {0, 0, 0, 0});
         add(code_, {0, 0, 0, 0});
         const int wasSel = m.sel, wasKind = m.kind, wasEntry = m.entry;  // (the page opened again: the same trigger and row)
-        m.query.clear(), m.filter = -1, m.marked.clear(), m.anchor = -1;  // the search and the filter start empty, as their boxes do
+        m.query.clear(), m.filter.clear(), m.marked.clear(), m.anchor = -1;  // the search and the filter start empty, as their boxes do
         ctModelFill(m, gSdlTrigHost);  // the rows of the list (the Windows page fills it in WM_CREATE too)
         const bool keep = std::find(m.shown.begin(), m.shown.end(), wasSel) != m.shown.end();
         selectTrigger(keep ? wasSel : m.shown.empty() ? -1 : m.shown[0]);
@@ -218,6 +221,11 @@ public:
 
     SdlClassicTrigModel& model() { return m_; }
     CtSideView& side() { return side_; }
+    CtPlayersView& players() { return players_; }
+    // The players' counts and the one picked, as the model has them now.
+    void refreshPlayers() {
+        if (players_.refresh(m_, sdlTrigNames(m_), gState.ed.get())) place();
+    }
     CtListView& triggers() { return triggers_; }
     CtListView& entries() { return entries_; }
     CtHeadView& head() { return head_; }
@@ -226,7 +234,7 @@ public:
     int menuWidth() const { return menuW_; }
     int preferredWidth() const { return ctPageMinWidth(); }
     int preferredHeight() const {
-        return ctPageLayout(width(), height(), true, ctEditorHeight(m_, scale(stardraft::kit::kFormRowH), scale(8))).needH;
+        return ctPageLayout(width(), height(), true, ctEditorHeight(m_, scale(stardraft::kit::kFormRowH), scale(8)), players_.contentHeight()).needH;
     }
     unsigned mods() const { return host() ? host()->modifiers() : 0; }
 
@@ -274,6 +282,7 @@ public:
             if (r.width()) c.fill({r.left + mid, r.top, r.left + mid + 1, r.bottom}, kBorder);
         if (const draw::Rect& r = parts_.splitY; r.width()) c.fill({r.left, r.top + mid, r.right, r.top + mid + 1}, kBorder);
         if (const draw::Rect& r = parts_.note; r.height() > 0) c.fill({0, r.top - scale(8), parts_.splitList.left + mid, r.top - scale(8) + 1}, kBorder);
+        if (const draw::Rect& r = parts_.list; r.width()) c.fill({0, r.top - 1, parts_.splitList.left + mid, r.top}, kBorder);
         refreshCode();
         if (!menuW_) {  // the menus' width: their longest texts, measured once (a menu opens outside a paint)
             std::vector<CtMenuItem> all = ctTriggerMenuItems(false, true);
@@ -291,8 +300,9 @@ public:
     }
     void place() {
         const int step = scale(stardraft::kit::kFormRowH), gap = scale(8);
-        const CtPageRects& L = parts_ = ctPageLayout(width(), height(), !note_.text().empty(), ctEditorHeight(m_, step, gap));
+        const CtPageRects& L = parts_ = ctPageLayout(width(), height(), !note_.text().empty(), ctEditorHeight(m_, step, gap), players_.contentHeight());
         side_.setFrame(L.side);
+        playersFrame_.setFrame(L.players);
         triggersFrame_.setFrame(L.list);
         note_.setFrame(L.note);
         head_.setFrame(L.head);
@@ -316,6 +326,7 @@ public:
             const draw::Rect f = v.frame();
             return !v.visible() || f.width() <= 0 ? std::string("off") : f.top > entriesFrame_.frame().top ? std::string("bottom") : std::string("right");
         };
+        std::printf("%s\n", players_.check().c_str());
         std::string code = code_.visible() ? narrow(code_.textView().field().text()) : std::string();
         for (char& ch : code)
             if (ch == '\n' || ch == '\r') ch = ch == '\n' ? '|' : ' ';
@@ -376,17 +387,6 @@ private:
         };
         return h;
     }
-    static std::vector<std::wstring> filterNames(const SdlClassicTrigModel& m) {
-        std::vector<std::wstring> names;
-        std::vector<int> groups;
-        ctFilterItems(sdlTrigNames(m), names, groups);
-        return names;
-    }
-    static std::vector<int> filterGroups() {  // (All triggers, then the groups: ctFilterItems' order)
-        std::vector<int> groups{-1};
-        groups.insert(groups.end(), std::begin(kCtGroups), std::end(kCtGroups));
-        return groups;
-    }
     static CtHeadView::Callbacks headCallbacks() {
         CtHeadView::Callbacks cb;
         cb.players = [] {  // (the core's list picker, as the value lists)
@@ -436,9 +436,10 @@ private:
 
     SdlClassicTrigModel& m_;
     CtSideView side_;
+    CtPlayersView players_;
     CtListView triggers_;
     CtListView entries_;
-    SdlBarFrame triggersFrame_{triggers_}, entriesFrame_{entries_};  // the lists with their scroll bars
+    SdlBarFrame playersFrame_{players_}, triggersFrame_{triggers_}, entriesFrame_{entries_};  // the lists with their scroll bars
     CtHeadView head_;
     CtEditorView editor_;
     stardraft::kit::Label note_;
@@ -459,8 +460,7 @@ bool SdlCtPageHost::pageShown() { return gSdlTrigPage != nullptr; }
 void SdlCtPageHost::filled() {
     if (!gSdlTrigPage) return;
     const CtModel& m = gSdlTrigPage->model();
-    gSdlTrigPage->side().setCount(std::to_wstring(m.shown.size()) + L" of " + std::to_wstring(m.trig.triggers.size()));
-    gSdlTrigPage->side().search.setPlaceholder(L"Search triggers");  // (as the other lists' cues: "Search <things>")
+    gSdlTrigPage->refreshPlayers();
     gSdlTrigPage->invalidateLists();
 }
 void SdlCtPageHost::selectTrigger(int i) {
@@ -473,6 +473,7 @@ void SdlCtPageHost::updateHeader() {
 void SdlCtPageHost::changed() {
     if (!gSdlTrigPage) return;
     gSdlTrigPage->invalidateLists();
+    gSdlTrigPage->refreshPlayers();
     updateHeader();
     if (!gSdlTrigPage->model().hold) sdlMapPageChanged();
 }
@@ -491,7 +492,7 @@ void SdlCtPageHost::buildEditor() {
 void SdlCtPageHost::queryCleared() {
     if (!gSdlTrigPage) return;
     gSdlTrigPage->side().search.setText(L"");  // (its onChange runs the empty search)
-    gSdlTrigPage->side().pickGroup(-1);
+    ctSetFilter(*this, {});
 }
 void SdlCtPageHost::resetListScroll() {
     if (gSdlTrigPage) gSdlTrigPage->triggers().resetScroll();

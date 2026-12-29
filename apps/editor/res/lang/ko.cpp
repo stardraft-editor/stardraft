@@ -11143,6 +11143,8 @@ constexpr UiText kRows[] = {
     {L"Map data: the map's units, upgrades and technologies", L"\uB9F5 \uB370\uC774\uD130: \uB9F5\uC758 \uC720\uB2DB, \uC5C5\uADF8\uB808\uC774\uB4DC, \uAE30\uC220"},
     {L"the Data workspace: units, weapons and flingy", L"\uB370\uC774\uD130 \uC791\uC5C5 \uACF5\uAC04: \uC720\uB2DB, \uBB34\uAE30, flingy"},
     {L"Could not read the Cosmonarchy data. ", L"Cosmonarchy \uB370\uC774\uD130\uB97C \uC77D\uC744 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4. "},
+    {L"Show triggers of the selected players. A new trigger is for them.", L"\uC120\uD0DD\uD55C \uD50C\uB808\uC774\uC5B4\uC758 \uD2B8\uB9AC\uAC70\uB97C \uD45C\uC2DC\uD569\uB2C8\uB2E4. \uC0C8 \uD2B8\uB9AC\uAC70\uB294 \uC774 \uD50C\uB808\uC774\uC5B4\uB4E4\uC5D0\uAC8C \uC801\uC6A9\uB429\uB2C8\uB2E4."},
+    {L"These triggers never run, because they have no player", L"\uC774 \uD2B8\uB9AC\uAC70\uB294 \uD50C\uB808\uC774\uC5B4\uAC00 \uC5C6\uC73C\uBBC0\uB85C \uC2E4\uD589\uB418\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4"},
 };
 }  // namespace
 std::span<const UiText> langTableKo() { return kRows; }

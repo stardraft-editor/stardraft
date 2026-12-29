@@ -56,6 +56,11 @@ Users:
   Conditions and actions are blocks with the Triggers pane's look, and a long sentence takes more lines. Their color is that
   of the EUD block that uses the same game action. A click on the heading Conditions or Actions folds it, and C or A opens
   it again. A drag of a line changes a pane's width.
+- TRG-244: Over the list, Players is a checklist: All triggers, the players in the game, All players, and the other players and
+  forces that a trigger has, each with its number of triggers and a player's color. The list shows the triggers of any selected
+  one, as the trigger's Players say: a trigger of All players is not under Player 1. All triggers clears the selection. A new
+  trigger is for the selected players. No players shows when a trigger has none. A click on Players folds the checklist, and
+  the heading then says what is selected. The checklist takes at most half of the panel, and scrolls.
 - TRG-11: A trigger's comment is the text of its first top-level Comment action (type 47). An empty text takes the
   action away. A new comment is a Comment action at the end of the list; a full list refuses it.
 - TRG-12: A heading is a trigger with only Always conditions and one Comment action that has a text. The list shows

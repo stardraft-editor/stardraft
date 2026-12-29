@@ -11143,6 +11143,8 @@ constexpr UiText kRows[] = {
     {L"Map data: the map's units, upgrades and technologies", L"Kartendaten: Einheiten, Verbesserungen und Technologien der Karte"},
     {L"the Data workspace: units, weapons and flingy", L"der Arbeitsbereich Daten: Einheiten, Waffen und Flingy"},
     {L"Could not read the Cosmonarchy data. ", L"Die Cosmonarchy-Daten konnten nicht gelesen werden. "},
+    {L"Show triggers of the selected players. A new trigger is for them.", L"Zeigt die Ausl\u00F6ser der ausgew\u00E4hlten Spieler. Ein neuer Ausl\u00F6ser ist f\u00FCr sie."},
+    {L"These triggers never run, because they have no player", L"Diese Ausl\u00F6ser laufen nie, weil sie keinen Spieler haben"},
 };
 }  // namespace
 std::span<const UiText> langTableDe() { return kRows; }

@@ -11143,6 +11143,8 @@ constexpr UiText kRows[] = {
     {L"Map data: the map's units, upgrades and technologies", L"\u5730\u56FE\u6570\u636E: \u5730\u56FE\u7684\u5355\u4F4D, \u5347\u7EA7\u548C\u79D1\u6280"},
     {L"the Data workspace: units, weapons and flingy", L"\u6570\u636E\u5DE5\u4F5C\u533A: \u5355\u4F4D, \u6B66\u5668\u548C flingy"},
     {L"Could not read the Cosmonarchy data. ", L"\u65E0\u6CD5\u8BFB\u53D6 Cosmonarchy \u6570\u636E\u3002"},
+    {L"Show triggers of the selected players. A new trigger is for them.", L"\u663E\u793A\u6240\u9009\u73A9\u5BB6\u7684\u89E6\u53D1\u5668\u3002\u65B0\u89E6\u53D1\u5668\u5C5E\u4E8E\u8FD9\u4E9B\u73A9\u5BB6\u3002"},
+    {L"These triggers never run, because they have no player", L"\u8FD9\u4E9B\u89E6\u53D1\u5668\u6CA1\u6709\u73A9\u5BB6\uFF0C\u56E0\u6B64\u4ECE\u4E0D\u8FD0\u884C"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

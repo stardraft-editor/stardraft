@@ -11147,3 +11147,5 @@ Rush distance (tiles)	Distância de rush (blocos)
 Map data: the map's units, upgrades and technologies	Dados do mapa: as unidades, melhorias e tecnologias do mapa
 the Data workspace: units, weapons and flingy	a área de trabalho Dados: unidades, armas e flingy
 Could not read the Cosmonarchy data. 	Não foi possível ler os dados do Cosmonarchy. 
+Show triggers of the selected players. A new trigger is for them.	Mostra os gatilhos dos jogadores selecionados. Um gatilho novo é para eles.
+These triggers never run, because they have no player	Estes gatilhos nunca são executados, porque não têm jogador

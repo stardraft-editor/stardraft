@@ -332,15 +332,18 @@ inline uint64_t ctStringsPrint(const StringTable& st) {
     return h;
 }
 
-// The rows of the list: the indices of the triggers that run for `filter` (-1: every player) and have every word of
+constexpr int kCtNoPlayers = -2;  // in the filter: the triggers that no player runs
+inline bool ctNoPlayers(const ClassicTrigger& t) { return std::none_of(t.players.begin(), t.players.end(), [](uint8_t p) { return p != 0; }); }
+
+// The rows of the list: the indices of the triggers that run for one of `filter` (empty: all; kCtNoPlayers) and have every word of
 // the query, in the map's order. `cache`: the search texts kept from the last search (or null).
-inline std::vector<int> ctShownTriggers(const std::vector<ClassicTrigger>& triggers, int filter, const std::wstring& query,
+inline std::vector<int> ctShownTriggers(const std::vector<ClassicTrigger>& triggers, const std::set<int>& filter, const std::wstring& query,
                                         const ClassicNames& n, CtSearchCache* cache = nullptr) {
     const std::vector<std::wstring> words = ctSearchWords(query);
     std::vector<int> shown;
     for (int i = 0; i < int(triggers.size()); ++i) {
         const ClassicTrigger& t = triggers[size_t(i)];
-        if (filter >= 0 && !t.runsFor(filter)) continue;
+        if (!filter.empty() && std::none_of(filter.begin(), filter.end(), [&](int g) { return g == kCtNoPlayers ? ctNoPlayers(t) : t.runsFor(g); })) continue;
         if (!words.empty()) {
             std::wstring made;
             const std::wstring* text = &made;
@@ -396,7 +399,7 @@ struct CtModel {
     std::vector<ClassicTrigger> before;     // the map's triggers when the page read them (a change is a difference from these)
     std::vector<int> shown;                 // the triggers in the list
     std::wstring query;                     // the search box's words: a trigger shows when its text has them all
-    int filter = -1;                        // the group whose triggers show (-1: all)
+    std::set<int> filter;                   // the players ticked above the list: the triggers of any of them show (empty: all; kCtNoPlayers)
     int sel = -1;                           // the selected trigger
     int kind = 0, entry = -1;               // the selected condition (kind 0) or action (1)
     int anchor = -1;                        // the trigger a Shift click reaches from
@@ -475,7 +478,7 @@ inline void ctModelFill(CtModel& m, CtModelHost& h) {
         if (const uint64_t print = ctStringsPrint(m.strings) * 31u ^ std::hash<std::string_view>{}({reinterpret_cast<const char*>(m.props.slots.data()), m.props.slots.size()}); print != m.search.strings) m.search = CtSearchCache{}, m.search.strings = print;
     }
     m.shown = ctShownTriggers(m.trig.triggers, m.filter, m.query, h.names(), &m.search);
-    if (m.query.empty() && m.filter < 0 && !m.folded.empty()) {  // the triggers under a folded heading (a search shows them all)
+    if (m.query.empty() && m.filter.empty() && !m.folded.empty()) {  // the triggers under a folded heading (a search shows them all)
         std::vector<int> kept;
         bool hide = false;
         for (int i : m.shown) {
@@ -498,10 +501,15 @@ inline void ctModelInsertTrigger(CtModel& m, CtModelHost& h, ClassicTrigger n) {
     ctModelFill(m, h);
     h.selectTrigger(at);
 }
-// A new trigger (Always, no actions) after the selected one, for the player shown.
+// A new trigger is for the players shown.
+inline void ctPlayersShown(const CtModel& m, ClassicTrigger& t) {
+    for (int g : m.filter)
+        if (g >= 0) t.players[size_t(g)] = 1;
+}
+// A new trigger (Always, no actions) after the selected one, for the players shown.
 inline void ctModelAddTrigger(CtModel& m, CtModelHost& h) {
     ClassicTrigger n = ClassicTrigger::make();
-    if (m.filter >= 0) n.players[size_t(m.filter)] = 1;
+    ctPlayersShown(m, n);
     ctModelInsertTrigger(m, h, n);
 }
 // A copy of a trigger after it. A copy has not run: the flags that the game sets while it runs are cleared (the
@@ -887,6 +895,12 @@ inline const TriggerDef* ctEntryBlock(bool condition, const std::string& name) {
     return at->second;
 }
 COLORREF trigCategoryColor(const TriggerDef* d);  // (core/views_triggers_pane.inc)
+uint32_t playerRgba(int owner, uint8_t alpha);    // (core/map_scene.inc)
+// The color of a player of the map (0-7) as a small square, its left edge at x.
+inline void ctPlayerSquare(draw::Canvas& c, int x, int cy, int size, int player) {
+    const uint32_t rgb = playerRgba(player, 0) >> 8;
+    c.roundBox({x, cy - size / 2, x + size, cy - size / 2 + size}, draw::rgb(int(rgb >> 16 & 255), int(rgb >> 8 & 255), int(rgb & 255)), kBorderHot, float(scale(2)));
+}
 
 // The program's part of the lists.
 class CtListHost {
@@ -1377,12 +1391,23 @@ private:
             // (a turned-off trigger's line is in the warning color, as the native paint left it after the Off chip)
             c.text(head, std::to_wstring(i + 1) + L". " + first, t.disabled() ? kWarn : kitpaint::rowText(lit),
                    (one ? draw::kMiddle : draw::kBottom) | draw::kEllipsis);
-            // The players: "Player 1, Player 2".
-            std::wstring who;
-            for (int g = 0; g < kClassicGroups; ++g)
-                if (t.players[size_t(g)]) who += (who.empty() ? L"" : L", ") + widen(classicPlayerName(uint32_t(g), n));
-            const std::wstring tail = who.empty() ? std::wstring(L"No players") : who;
-            if (!one) c.text(bottom, tail, kDim, draw::kEllipsis);
+            // The players, each with its color: "Player 1, Player 2".
+            if (!one && ctNoPlayers(t)) c.text(bottom, L"No players", kDim, draw::kEllipsis);
+            if (!one) {
+                int x = bottom.left, last = -1;
+                for (int g = 0; g < kClassicGroups; ++g)
+                    if (t.players[size_t(g)]) last = g;
+                for (int g = 0; g <= last && x < bottom.right; ++g) {
+                    if (!t.players[size_t(g)]) continue;
+                    const std::wstring name = widen(classicPlayerName(uint32_t(g), n)) + (g < last ? L"," : L"");
+                    if (g < 8) {
+                        if (x + scale(24) > bottom.right) break;
+                        ctPlayerSquare(c, x, bottom.top + c.metrics().height / 2 + scale(1), scale(8), g), x += scale(12);
+                    }
+                    c.text({x, bottom.top, bottom.right, bottom.bottom}, name, kDim, draw::kEllipsis);
+                    x += c.measure(name) + scale(6);
+                }
+            }
             rowActions(c, r,
                        {{UiIcon::Power, t.disabled() ? L"Turn on" : L"Turn off", [this, i] { host_.toggleTrigger(i); }, stardraft::kit::Tone::Quiet, t.disabled()},
                         {UiIcon::Duplicate, L"Duplicate (Ctrl+D)", [this, i] { host_.duplicateTrigger(i); }},
