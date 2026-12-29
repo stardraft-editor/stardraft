@@ -4,6 +4,8 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 
 ## 0.9.9
 
+**A history of your map that you can play back, images in notes, and a new Classic triggers page.**
+
 ### Map
 
 - Map history: a map can keep its edits in its own file. Select Keep history in Map properties to start it. Edit > History > Map history shows the list, and has a button to start it.
@@ -31,6 +33,16 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - Map files have their own icon in Explorer, different from the icon of a project.
 - Classic triggers: edits are faster in a map with thousands of triggers.
 - When you open a protected map, the status bar says that the map is view only. Before, a line about saving could cover it.
+
+![Timeline: the history of a map as a bar under it, with two named versions](images/0.9.9/timeline.png)
+
+![Map history: the list of edits, and the map as it was after the selected one](images/0.9.9/map-history.png)
+
+![Notes: an image over the map, half transparent, and the list of notes](images/0.9.9/notes-image.png)
+
+![Check pathing: a suggested terrain change, shown on the map before you apply it](images/0.9.9/pathing-fix.png)
+
+![Ramp tool with symmetry on: one stroke made the same ramps on both sides of the line](images/0.9.9/ramp-symmetry.png)
 
 ### Look and words
 
@@ -90,6 +102,8 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - Click Conditions or Actions to fold them. Compact list, in the menu beside </>, puts more triggers and actions on the screen.
 - Classic triggers: a trigger that you turn off no longer runs in the game. Before, the game could still run it. For a map that has such triggers already, change a trigger and save the map again.
 - Add condition and Add action no longer crash on a map made with Cosmonarchy.
+
+![Classic triggers: the list of triggers, the selected trigger as blocks, and its text](images/0.9.9/classic-triggers.png)
 
 ### The program
 
