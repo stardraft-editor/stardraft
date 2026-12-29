@@ -364,6 +364,7 @@ MenuModel buildMenuModel() {
                       menuItem(ID_TERRAIN_TOPROTECTED, L"Paint &to protected terrain"),
                       menuItem(ID_EDIT_TERRAINUNITS, L"Terrain copy includes u&nits"),
                       menuItem(ID_EDIT_TERRAINDOODADS, L"Terrain copy includes d&oodads"),
+                      menuItem(ID_EDIT_MOVENULL, L"Terrain mo&ve leaves null tiles"),
                       menuSeparator(),
                       menuItem(ID_OPT_WINDOW, L"&Program options\x2026")};
     MenuModel help{menuItem(ID_HELP_DOCS, L"&Documentation"),

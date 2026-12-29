@@ -917,6 +917,7 @@ constexpr UiText kRows[] = {
     {L"&Locations", L"\u5730\u70B9(&L)"},
     {L"Terrain copy includes u&nits", L"\u5730\u5F62\u590D\u5236\u5305\u542B\u5355\u4F4D(&N)"},
     {L"Terrain copy includes d&oodads", L"\u5730\u5F62\u590D\u5236\u5305\u542B\u88C5\u9970\u7269(&O)"},
+    {L"Terrain mo&ve leaves null tiles", L"\u79FB\u52A8\u5730\u5F62\u540E\u7559\u4E0B\u7A7A\u56FE\u5757(&V)"},
     {L"&Program options\u2026\tCtrl+,", L"\u7A0B\u5E8F\u9009\u9879(&P)\u2026\tCtrl+,"},
     {L"&Options", L"\u9009\u9879(&O)"},
     {L"Report &feedback\u2026", L"\u53D1\u9001\u53CD\u9988(&F)\u2026"},

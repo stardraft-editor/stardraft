@@ -352,15 +352,26 @@ void terrainMoveApply(Editor& ed, const std::vector<std::pair<int, int>>& cells,
                 if (((at.first + at.second) & 1) && seen.insert(at).second) corners.push_back({at.first, at.second, ground});
         ed.setTerrainCorners(corners);
     } else {
+        // Rectangle and Tile: the tileset's ground there, as Erase paints it (TER-30). A tile that it has no ground for is
+        // a null tile, and so are all of them with Options > Terrain move leaves null tiles.
+        std::vector<Editor::TileAt> ground;
+        if (!iso && !appState().moveLeavesNull) {
+            const std::set<std::pair<int, int>> only(cells.begin(), cells.end());
+            std::vector<std::pair<int, int>> rects;
+            for (const auto& [tx, ty] : cells) rects.push_back({tx >> 1, ty});
+            const uint16_t terrain = eraseTerrain(ed);
+            ground = solidTiles(rects, &only, [terrain](int, int) { return terrain; }, &ed);
+        }
         ed.placeTileCells(cells, 0);
+        ed.placeTileValues(ground);
     }
     if (iso) ed.pasteTerrain((origin.first + rx) * 64, (origin.second + ry) * 32, appState().correction);
     else ed.pasteTiles(tileX, tileY);
 }
 
 // Terrain's Move: the selected terrain goes (dx, dy) pixels on, one undo step. Isometric: on the diamonds' grid, the terrain
-// fitted there, and the Erase terrain where it was (on a layer: NULL). The other kinds: the tiles as they are, null tiles
-// where they were. The copy that Ctrl+V pastes stays. Mirrors and turns do not repeat a move.
+// fitted there, and the Erase terrain where it was (on a layer: NULL). The other kinds: the tiles as they are, the
+// Erase terrain's tiles where they were (or null tiles: moveLeavesNull). The copy that Ctrl+V pastes stays. Mirrors and turns do not repeat a move.
 void moveSelectedTerrain(AppState& app, int dx, int dy) {
     if (!app.ed || !app.hasTerrainSel || (!dx && !dy)) return;
     Editor& ed = *app.ed;
@@ -557,6 +568,7 @@ bool commandMapEdit(AppState& app, int id) {
         break;
     case ID_EDIT_TERRAINUNITS: app.copyUnitsWithTerrain = !app.copyUnitsWithTerrain; break;
     case ID_OPT_LOCWRAP: app.locationWrap = !app.locationWrap, app.dirty = true; break;
+    case ID_EDIT_MOVENULL: app.moveLeavesNull = !app.moveLeavesNull, app.dirty = true; break;
     case ID_EDIT_TERRAINDOODADS: app.copyDoodadsWithTerrain = !app.copyDoodadsWithTerrain; break;
     case ID_EDIT_CUT:  // the mode's copy, then its delete
         if (open && app.ed->isProtectedMap()) setMessage(tr(L"The map is protected: it cannot be copied from"));
@@ -806,6 +818,7 @@ int mapMenuCheck(int id) {
     case ID_OPT_FUNMODE: return app.funMode;
     case ID_EDIT_TERRAINUNITS: return app.copyUnitsWithTerrain;
     case ID_OPT_LOCWRAP: return app.locationWrap;
+    case ID_EDIT_MOVENULL: return app.moveLeavesNull;
     case ID_EDIT_TERRAINDOODADS: return app.copyDoodadsWithTerrain;
     case ID_VIEW_WALK: return gPath.walk;
     case ID_VIEW_PATHS: return gPath.paths;

@@ -53,12 +53,14 @@ Make StarDraft 2 a more powerful creation suite.
 
   The Tiles list moves only with the wheel and the scroll bars (Shift+wheel to the side). In a zoomed list, a tile
   far away takes many wheel steps, and the middle button works differently in the map and in the list.
-- [ ] **R67 Ground where moved terrain was.** *Tag:* Terrain.
+- [x] **R67 Ground where moved terrain was.** *Tag:* Terrain.
   A terrain move fills the place that it leaves with the tileset's standard ground (Dirt on most tilesets), not with
   null tiles. An option keeps the null tiles.
 
   Today a move of tiles leaves null tiles (black) where the tiles were (TER-30), except in Isometric. Mappers must
   paint ground over them by hand.
+
+  Done (2026-12-29): Options > Terrain move leaves null tiles keeps the null tiles (TER-30).
 - [ ] **R36 Clickable build errors.** *Tag:* EUD.
   Click a build error in the Log to open its trigger and block in the Triggers workspace.
 

@@ -552,16 +552,16 @@ bool solidInside(uint16_t value, uint16_t terrain) {
 
 // The tiles of the selected terrain in `rects`, each rect at random, from the top row down (the tile above a rect is the
 // one placed for it: solidRectTiles takes it). `only`: the tiles that go (null: all). `terrainOf`: the terrain of a rect
-// (null: the one selected in the list).
+// (null: the one selected in the list). `on`: another document than the open map (a move's preview), with its own seed.
 std::vector<Editor::TileAt> solidTiles(std::vector<std::pair<int, int>> rects, const std::set<std::pair<int, int>>* only = nullptr,
-                                       const std::function<uint16_t(int, int)>& terrainOf = nullptr) {
+                                       const std::function<uint16_t(int, int)>& terrainOf = nullptr, Editor* on = nullptr) {
     std::vector<Editor::TileAt> out;
-    const Editor& ed = *appState().ed;
+    const Editor& ed = on ? *on : *appState().ed;
     if (!terrainOf && appState().palette <= 0) return out;
     std::sort(rects.begin(), rects.end(), [](const auto& a, const auto& b) { return a.second != b.second ? a.second < b.second : a.first < b.first; });
     rects.erase(std::unique(rects.begin(), rects.end()), rects.end());
     TerrainLayer work = ed.terrain();
-    std::mt19937 rng(editSeed());
+    std::mt19937 rng(on && !appState().heldSeed ? on->nextSeed() : editSeed());
     for (const auto& [rx, ry] : rects) {
         if (rx < 0 || ry < 0 || 2 * rx >= ed.width() || ry >= ed.height()) continue;
         uint16_t l = 0, r = 0;

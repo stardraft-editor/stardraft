@@ -947,6 +947,7 @@ Can be on top of others: always	Peut être par-dessus d'autres: toujours
 &Locations	&Emplacements
 Terrain copy includes u&nits	La copie de terrain inclut les u&nités
 Terrain copy includes d&oodads	La copie de terrain inclut les d&écors
+Terrain mo&ve leaves null tiles	Déplacer le terrain laisse des tuiles &vides
 &Program options…\tCtrl+,	&Options du programme…\tCtrl+,
 &Options	&Options
 Report &feedback…	Envoyer des &commentaires…

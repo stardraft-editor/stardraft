@@ -9852,6 +9852,32 @@ def write_timer_project(folder, map_path):
         json.dump(doc, f, indent=1)
 
 
+# Terrain's Move leaves the tileset's ground (TER-30): 5 x 3 tiles selected, Move (its button), a drag of the selection; the
+# mouse over the place they left. Ctrl+Z gives the tiles back. Then the same with Options > Terrain move leaves null tiles.
+MOVE_TILES = ["--rect", "--histbox", "mouse,2,1", "--key", "V", "--drag", "809,301-835,315", "--click", "89,463", "--move", "822,308",
+              "--drag", "822,308-542,502", "--move", "822,308", "--key", "Ctrl+Z"]
+SCRIPTS["movenull"] = "command options.movenull\n"
+CASES += [("map-tiles-move-ground", MOVE_TILES, "map"), ("map-tiles-move-null", ["--script", "{script:movenull}"] + MOVE_TILES, "map")]
+
+
+def check_tiles_move(ground):
+    def check(output):
+        tiles = lambda d: {int(t.split(":")[0]) >> 4 for t in d["tilehist"].split("|") if t}  # noqa: E731 (the tile groups)
+        # (the last inputs: over the selection, the drag, over the place it left, Undo)
+        return expect(output, 7, [
+            ("the drag did not select tiles", lambda s: s[-4]["tselcount"] == "15"),
+            ("Undo did not give the tiles back", lambda s: s[-1]["tilehist"] == s[-4]["tilehist"]),
+            ("the place that the tiles left is as before", lambda s: s[-2]["tilehist"] != s[-4]["tilehist"]),
+            ("the place that the tiles left does not have the ground", lambda s: tiles(s[-2]) and tiles(s[-2]) <= {2, 3}) if ground else
+            ("the place that the tiles left does not have null tiles", lambda s: tiles(s[-2]) <= {0}),
+        ])
+    return check
+
+
+CHECKS.update({"map-tiles-move-ground": check_tiles_move(True), "map-tiles-move-null": check_tiles_move(False)})
+
+
+
 # The cases of the features that public builds do not have (docs/spec/shell.md SHL-150).
 NOT_PUBLIC = "not in a public build"
 DEV_CASES = {name for name, _, _ in CASES if name.startswith("map-timeline-immersive")} | {

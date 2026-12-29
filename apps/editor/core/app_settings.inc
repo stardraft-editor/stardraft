@@ -57,6 +57,7 @@ const std::vector<AppSetting>& appSettings() {
         SD_SETTING("LocationWrap", shellState().locationWrap, bool),
         SD_SETTING("CopyUnitsWithTerrain", shellState().copyUnitsWithTerrain, bool),
         SD_SETTING("CopyDoodadsWithTerrain", shellState().copyDoodadsWithTerrain, bool),
+        SD_SETTING("MoveLeavesNull", shellState().moveLeavesNull, bool),
         // (the brush shapes by kind: BrushShape Isometric's, OtherBrushShape Rectangle's, whichever is in use now)
         {L"BrushShape", [] { auto& a = shellState(); return int(a.terrainRect ? a.otherBrushShape : a.brushShape); },
          [](int v) { auto& a = shellState(); (a.terrainRect ? a.otherBrushShape : a.brushShape) = Brush::Shape(std::clamp(v, 0, int(Brush::Circle))); }},

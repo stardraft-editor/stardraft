@@ -947,6 +947,7 @@ Can be on top of others: always	다른 것 위에 놓을 수 있음: 항상
 &Locations	로케이션(&L)
 Terrain copy includes u&nits	지형 복사에 유닛 포함(&N)
 Terrain copy includes d&oodads	지형 복사에 장식물 포함(&O)
+Terrain mo&ve leaves null tiles	지형 이동 시 널 타일 남기기(&V)
 &Program options…\tCtrl+,	프로그램 옵션(&P)…\tCtrl+,
 &Options	옵션(&O)
 Report &feedback…	피드백 보내기(&F)…

@@ -748,7 +748,7 @@ void terrainMoveScene(render::Scene& s) {
     };
     static MoveGhost g;
     const Rect& r = app.terrainSel;
-    std::vector<int64_t> key = {int64_t(reinterpret_cast<uintptr_t>(&ed)), int64_t(ed.revision()), int64_t(iso), int64_t(app.correction), tileDx, tileDy, r.left, r.top, r.right, r.bottom, int64_t(cells.size())};
+    std::vector<int64_t> key = {int64_t(reinterpret_cast<uintptr_t>(&ed)), int64_t(ed.revision()), int64_t(iso), int64_t(app.correction), int64_t(app.moveLeavesNull), tileDx, tileDy, r.left, r.top, r.right, r.bottom, int64_t(cells.size())};
     const auto now = std::chrono::steady_clock::now();
     const bool soon = g.cost > 12 && std::chrono::duration<double, std::milli>(now - g.last).count() < 2 * g.cost;
     if (g.key != key && soon) app.dirty = true;  // (again on a later frame)

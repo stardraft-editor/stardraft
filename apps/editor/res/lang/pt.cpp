@@ -951,6 +951,7 @@ constexpr UiText kRows[] = {
     {L"&Locations", L"&Locais"},
     {L"Terrain copy includes u&nits", L"A c\u00F3pia de terreno inclui &unidades"},
     {L"Terrain copy includes d&oodads", L"A c\u00F3pia de terreno inclui &adornos"},
+    {L"Terrain mo&ve leaves null tiles", L"Mo&ver terreno deixa blocos nulos"},
     {L"&Program options\u2026\tCtrl+,", L"&Op\u00E7\u00F5es do programa\u2026\tCtrl+,"},
     {L"&Options", L"&Op\u00E7\u00F5es"},
     {L"Report &feedback\u2026", L"Enviar &feedback\u2026"},

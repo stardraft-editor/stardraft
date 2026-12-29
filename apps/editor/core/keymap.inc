@@ -120,7 +120,7 @@ constexpr MenuKeyId kMenuKeyIds[] = {
     {ID_TERRAIN_TOPROTECTED, "options.terrainToProtected"},
     {ID_SNAP_SPRITES, "options.sprites.snap"}, {ID_SNAP_LOCATIONS, "options.locations.snap"},
     {ID_OPT_LOCWRAP, "options.locations.wrapNames"}, {ID_OPT_DRAGOBJECTS, "options.dragObjects"},
-    {ID_EDIT_TERRAINUNITS, "options.terrainCopyUnits"}, {ID_EDIT_TERRAINDOODADS, "options.terrainCopyDoodads"}, {ID_OPT_WINDOW, "options.program"},
+    {ID_EDIT_TERRAINUNITS, "options.terrainCopyUnits"}, {ID_EDIT_TERRAINDOODADS, "options.terrainCopyDoodads"}, {ID_EDIT_MOVENULL, "options.terrainMoveNull"}, {ID_OPT_WINDOW, "options.program"},
     {ID_HELP_DOCS, "help.docs"}, {ID_HELP_FEEDBACK, "help.feedback"}, {ID_HELP_ISSUE, "help.issue"}, {ID_HELP_DISCORD, "help.discord"},
     {ID_HELP_GITHUB, "help.github"}, {ID_HELP_WHATSNEW, "help.whatsNew"}, {ID_HELP_UPDATES, "help.updates"}, {ID_HELP_CREDITS, "help.credits"},
     {ID_HELP_ABOUT, "help.about"},
