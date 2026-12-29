@@ -2657,8 +2657,16 @@ static void mapFormatTest(const GameData& data, const fs::path& dir) {
     // setClassicStringsRequired (File > Save of a classic map) it is refused; a Remastered save writes STRx.
     Chk big = ed.chk();
     StringTable many = StringTable::read(big);
-    for (int k = 0; k < 70; ++k) many.add(std::to_string(k) + std::string(1000, char('a' + k % 26)));
+    const uint32_t firstBig = uint32_t(many.size()) + 1;
+    for (int k = 0; k < 70; ++k) many.set(firstBig + uint32_t(k), std::to_string(k) + std::string(1000, char('a' + k % 26)));
     many.write(big);
+    const Chk unusedBig = big;
+    Bytes comments(2 * 2400, 0);  // (two triggers, their Comments have the 70 strings)
+    for (uint32_t k = 0; k < 70; ++k) {
+        const size_t at = (k / 64) * 2400 + 320 + (k % 64) * 32;
+        comments[at + 4] = uint8_t(firstBig + k), comments[at + 5] = uint8_t((firstBig + k) >> 8), comments[at + 26] = 47;
+    }
+    big.set("TRIG", comments);
     if (!ed.openChk(big, err)) {
         CHECK(false, ("format: the map with many strings: " + err).c_str());
         return;
@@ -2685,6 +2693,66 @@ static void mapFormatTest(const GameData& data, const fs::path& dir) {
     err.clear();
     CHECK(!ed.save(refused, err) && err.find("Cosmonarchy") != std::string::npos && !fs::exists(refused, ec),
           "format: a mod's save of strings that do not fit STR is refused");
+    // Strings that nothing uses: left out when all of them do not fit; an action of an unknown type keeps its text.
+    {
+        Editor left(data);
+        const fs::path mod = dir / "editor_test_format_unused.scx";
+        Chk few = unusedBig;
+        Bytes one(2400, 0);
+        one[320 + 4] = uint8_t(firstBig + 3), one[320 + 5] = uint8_t((firstBig + 3) >> 8), one[320 + 26] = 47;
+        one[352 + 4] = uint8_t(firstBig + 5), one[352 + 5] = uint8_t((firstBig + 5) >> 8), one[352 + 26] = 200;
+        few.set("TRIG", one);
+        err.clear();
+        saved = left.openChk(few, err);
+        left.setMapFormat(MapFormat::Classic);
+        saved = saved && left.save(mod, err) && readMapChk(mod, raw, err);
+        out = Chk::parse(raw);
+        CHECK(saved && out.find("STRx") && StringTable::read(out).get(firstBig + 4) == many.get(firstBig + 4) && !left.savedWithoutUnusedStrings(),
+              "format: a project's save (the strings not required in STR) keeps the unused strings too");
+        left.setModSaves(true);
+        left.setClassicStringsRequired(true);
+        saved = left.save(mod, err) && readMapChk(mod, raw, err);
+        out = Chk::parse(raw);
+        const StringTable kept2 = StringTable::read(out);
+        CHECK(saved && left.savedWithoutUnusedStrings() && out.find("STR ") && !out.find("STRx") && kept2.get(firstBig + 3) == many.get(firstBig + 3) &&
+                  kept2.get(firstBig + 5) == many.get(firstBig + 5) && kept2.get(firstBig + 4).empty() && kept2.get(id).empty() &&
+                  left.strings().get(firstBig + 4) == many.get(firstBig + 4),
+              ("format: a save of strings that do not fit STR leaves out the unused ones; the open map keeps them (" + err + ")").c_str());
+    }
+    // A map whose strings fill STR: a trigger's text changes, then the trigger goes. The old texts do not stop the saves.
+    {
+        Editor full(data);
+        const fs::path mod = dir / "editor_test_format_full.scx";
+        Chk c = back.chk();
+        StringTable s = StringTable::read(c);
+        s.setExtended(false);
+        const uint32_t text = uint32_t(s.size()) + 1, filler = text + 1;
+        s.set(text, "issue_order \"One\" 1 677 \"Two\" * * 1 6");
+        s.set(filler, "x");
+        s.set(filler, std::string(kClassicStrMax - s.strBytes() - 4, 'x'));
+        s.write(c);
+        Bytes trigs(2 * 2400, 0);
+        for (uint32_t k = 0; k < 2; ++k) {  // (the first trigger has the text, the second the filler)
+            const size_t at = k * 2400 + 320;
+            trigs[at + 4] = uint8_t(text + k), trigs[at + 5] = uint8_t((text + k) >> 8), trigs[at + 26] = 47;
+        }
+        c.set("TRIG", trigs);
+        err.clear();
+        full.setModSaves(true);
+        full.setClassicStringsRequired(true);
+        CHECK(c.find("STR ") && full.openChk(c, err) && full.save(mod, err) && !full.savedWithoutUnusedStrings(), ("format: a map with a full STR saves (" + err + ")").c_str());
+        ClassicTriggers t = full.classicTriggers();
+        StringTable now = full.strings();
+        const std::string other = "issue_order Three 1 677 Four * * 1 6";
+        t.triggers[0].actions[0].text = now.add(other);
+        const bool set = full.setClassicTriggers(t, &now);
+        saved = set && full.chk().find("STRx") && full.save(mod, err) && readMapChk(mod, raw, err);
+        out = Chk::parse(raw);
+        CHECK(saved && out.find("STR ") && StringTable::read(out).get(t.triggers[0].actions[0].text) == other && StringTable::read(out).get(filler).size() > 60000,
+              ("format: it saves with another text in a trigger (" + err + ")").c_str());
+        t.triggers.erase(t.triggers.begin());
+        CHECK(full.setClassicTriggers(t) && full.save(mod, err), ("format: it saves without that trigger (" + err + ")").c_str());
+    }
     {
         Editor small(data);
         const fs::path mod = dir / "editor_test_format_mod.scx";

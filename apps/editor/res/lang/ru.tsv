@@ -912,6 +912,7 @@ Can be on top of others: always	Можно ставить поверх друг�
 Terrain copy includes u&nits	Копия местности включает ю&ниты
 Terrain copy includes d&oodads	Копия местности включает де&корации
 Terrain mo&ve leaves null tiles	Пере&мещение местности оставляет нулевые тайлы
+Snap terrain selection to nearest tile &edges	Привязывать выделение местности к ближайшим краям та&йлов
 &Program options…\tCtrl+,	&Параметры программы…\tCtrl+,
 &Options	Пар&аметры
 Report &feedback…	Отправить о&тзыв…

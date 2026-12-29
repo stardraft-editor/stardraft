@@ -621,6 +621,7 @@ bool commandMapEdit(AppState& app, int id) {
     case ID_EDIT_TERRAINUNITS: app.copyUnitsWithTerrain = !app.copyUnitsWithTerrain; break;
     case ID_OPT_LOCWRAP: app.locationWrap = !app.locationWrap, app.dirty = true; break;
     case ID_EDIT_MOVENULL: app.moveLeavesNull = !app.moveLeavesNull, app.dirty = true; break;
+    case ID_EDIT_SELNEAREST: app.selectNearestEdges = !app.selectNearestEdges, app.dirty = true; break;
     case ID_EDIT_TERRAINDOODADS: app.copyDoodadsWithTerrain = !app.copyDoodadsWithTerrain; break;
     case ID_EDIT_CUT:  // the mode's copy, then its delete
         if (open && app.ed->isProtectedMap()) setMessage(tr(L"The map is protected: it cannot be copied from"));
@@ -872,6 +873,7 @@ int mapMenuCheck(int id) {
     case ID_EDIT_TERRAINUNITS: return app.copyUnitsWithTerrain;
     case ID_OPT_LOCWRAP: return app.locationWrap;
     case ID_EDIT_MOVENULL: return app.moveLeavesNull;
+    case ID_EDIT_SELNEAREST: return app.selectNearestEdges;
     case ID_EDIT_TERRAINDOODADS: return app.copyDoodadsWithTerrain;
     case ID_VIEW_WALK: return gPath.walk;
     case ID_VIEW_PATHS: return gPath.paths;

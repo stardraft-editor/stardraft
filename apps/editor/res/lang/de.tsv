@@ -948,6 +948,7 @@ Can be on top of others: always	Kann auf anderen liegen: immer
 Terrain copy includes u&nits	Geländekopie enthält &Einheiten
 Terrain copy includes d&oodads	Geländekopie enthält D&oodads
 Terrain mo&ve leaves null tiles	&Verschobenes Gelände hinterlässt Null-Felder
+Snap terrain selection to nearest tile &edges	Geländeauswahl an nächsten Feld&kanten ausrichten
 &Program options…\tCtrl+,	&Programmoptionen…\tStrg+,
 &Options	&Optionen
 Report &feedback…	&Feedback melden…

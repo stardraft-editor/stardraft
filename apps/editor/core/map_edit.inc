@@ -305,13 +305,26 @@ int mapSpriteAt(Editor& ed, int x, int y) {
 }
 
 // The terrain selection being dragged from the press to (wx, wy). Rectangle: whole tiles, the tile of the press and the
-// tile under the mouse both in it (GitHub feedback #112); Isometric's square: each tile that the drag touches; the
-// diamond and the circle: as dragged.
+// tile under the mouse both in it (GitHub feedback #112); Isometric's square: each tile that the drag touches; both with
+// Options > Snap terrain selection to nearest tile edges: each side on the tile edge nearest to it (TER-30). The diamond and
+// the circle: as dragged.
 Rect terrainSelectRect(float wx, float wy) {
     Rect r = Rect{int(appState().dragWX), int(appState().dragWY), int(wx), int(wy)}.normalized();
     // (Rectangle, and the square in Isometric: whole tiles; the diamond and the circle: as dragged)
     if ((!appState().terrainRect && selectShape() != Editor::SelectShape::Rect) || !appState().ed) return r;
     const int w = appState().ed->width(), h = appState().ed->height();
+    if (appState().selectNearestEdges) {
+        // One axis: the two sides on the tile edges nearest the press (a) and the mouse (b). Both on the same edge: the tile of the press.
+        auto sides = [](float a, float b, int most) {
+            auto edge = [most](float v) { return std::clamp(int(std::lround(v / 32.0f)), 0, most); };
+            int lo = edge(std::min(a, b)), hi = edge(std::max(a, b));
+            if (lo == hi) lo = std::clamp(int(std::floor(a / 32.0f)), 0, most - 1), hi = lo + 1;
+            return std::pair{lo * 32, hi * 32};
+        };
+        const auto [left, right] = sides(appState().dragWX, wx, w);
+        const auto [top, bottom] = sides(appState().dragWY, wy, h);
+        return Rect{left, top, right, bottom};
+    }
     if (!appState().terrainRect) {  // Isometric's square: each tile that the drag touches, also a tile only a bit inside it
         auto lo = [](float a, float b, int most) { return std::clamp(int(std::floor(std::min(a, b) / 32.0f)), 0, most) * 32; };
         auto hi = [](float a, float b, int most) { return std::clamp(int(std::ceil(std::max(a, b) / 32.0f)), 0, most) * 32; };

@@ -952,6 +952,7 @@ constexpr UiText kRows[] = {
     {L"Terrain copy includes u&nits", L"A c\u00F3pia de terreno inclui &unidades"},
     {L"Terrain copy includes d&oodads", L"A c\u00F3pia de terreno inclui &adornos"},
     {L"Terrain mo&ve leaves null tiles", L"Mo&ver terreno deixa blocos nulos"},
+    {L"Snap terrain selection to nearest tile &edges", L"Ajustar a sele\u00E7\u00E3o de terreno \u00E0s bordas d&e bloco mais pr\u00F3ximas"},
     {L"&Program options\u2026\tCtrl+,", L"&Op\u00E7\u00F5es do programa\u2026\tCtrl+,"},
     {L"&Options", L"&Op\u00E7\u00F5es"},
     {L"Report &feedback\u2026", L"Enviar &feedback\u2026"},

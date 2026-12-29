@@ -78,11 +78,18 @@ void setMapFormatVersion(Chk& chk, MapFormat format) {
     if (to != v) chk.set("VER ", Bytes{uint8_t(to & 0xFF), uint8_t(to >> 8)});
 }
 
-bool setMapFormatStrings(Chk& chk, MapFormat format) {
+bool setMapFormatStrings(Chk& chk, MapFormat format, bool dropUnused, bool* dropped) {
     if (format != MapFormat::Classic || !chk.find("STRx")) return true;  // (STR always fits the 1.16.1 game)
     StringTable strings = StringTable::read(chk);
     strings.setExtended(false);
-    if (strings.strBytes() > kClassicStrMax) return false;
+    if (strings.strBytes() > kClassicStrMax) {  // (a trigger that changed or went leaves its old text)
+        Chk used = chk;
+        if (!dropUnused || !dropUnusedMapStrings(used)) return false;
+        strings = StringTable::read(used);
+        strings.setExtended(false);
+        if (strings.strBytes() > kClassicStrMax) return false;
+        if (dropped) *dropped = true;
+    }
     strings.write(chk);
     return true;
 }
@@ -452,7 +459,7 @@ Bytes Editor::savedChk() const {
     if (slotsThere && !newVersion && !newStrings) return chk_.serialize();
     Chk out = chk_;
     if (newVersion) out.set("VER ", version.find("VER ")->data);
-    if (newStrings) setMapFormatStrings(out, MapFormat::Classic);  // (strings that do not fit STR stay in STRx)
+    if (newStrings) setMapFormatStrings(out, MapFormat::Classic, dropsUnusedStrings());  // (strings that do not fit STR stay in STRx)
     if (slotsThere) return out.serialize();
     out.set("OWNR", game);
     Bytes iown = shown;  // (IOWN has the type that the game's slot does not have: the page shows it after a reopen)
@@ -467,12 +474,11 @@ Bytes Editor::savedChk() const {
 
 bool Editor::save(const std::filesystem::path& path, std::string& error) {
     if (isProtectedMap()) return error = "The map is protected: StarDraft does not save it", false;
-    if ((format_ == MapFormat::Classic || modSaves_) && classicStringsRequired_)  // (the strings in STR, as the 1.16.1 game reads them)
-        if (const Section* s = chk_.find("STRx")) {
-            Chk strings;
-            strings.set("STRx", s->data);
-            if (!setMapFormatStrings(strings, MapFormat::Classic)) return error = modSaves_ ? kModStrError : kClassicStrError, false;
-        }
+    droppedStrings_ = false;
+    if ((format_ == MapFormat::Classic || modSaves_) && classicStringsRequired_ && chk_.find("STRx")) {  // (the strings in STR, as the 1.16.1 game reads them)
+        Chk strings = chk_;
+        if (!setMapFormatStrings(strings, MapFormat::Classic, true, &droppedStrings_)) return error = modSaves_ ? kModStrError : kClassicStrError, false;
+    }
     finishFiles();
     // An EUD project's map has no dynamic triggers (TRG-112). A map that becomes one now (a project made from the open
     // map) keeps the generated triggers that the open took out: they go into the map as classic triggers (one undo
@@ -536,7 +542,7 @@ bool Editor::save(const std::filesystem::path& path, std::string& error) {
     if ((format_ == MapFormat::Classic || modSaves_) && (dynamic || madeClassic)) {  // (the generated triggers' strings: in STR too)
         Chk c = Chk::parse(raw);
         if (c.find("STRx")) {
-            if (setMapFormatStrings(c, MapFormat::Classic)) raw = c.serialize();
+            if (setMapFormatStrings(c, MapFormat::Classic, dropsUnusedStrings(), &droppedStrings_)) raw = c.serialize();
             else if (classicStringsRequired_) return error = modSaves_ ? kModStrError : kClassicStrError, false;
         }
     }

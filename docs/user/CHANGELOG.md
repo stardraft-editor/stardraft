@@ -4,6 +4,10 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 
 ## 0.9.10
 
+### Map
+
+- Terrain: Options > Snap terrain selection to nearest tile edges puts the sides of a rectangle selection on the nearest tile edges, as in ScmDraft 2. When it is off, the selection takes each tile that you touch, as before.
+
 ### Look and words
 
 - Blocks look and work the same everywhere: triggers (EUD, Classic and Dynamic), briefings, AI scripts, animations and the choices of a mission. Drag a block from any place on it. Esc cancels the drag, and a long list scrolls when you drag to its top or bottom.
@@ -22,6 +26,7 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 ### Cosmonarchy maps
 
 - Data workspace: change the name of any unit with the pencil beside it, also of units that Cosmonarchy adds, such as Scenario Unit 1.
+- A map with many trigger texts saves again after you change or delete a trigger. Before, the old texts still counted, and the save stopped with "The map needs more than 65535 bytes of strings in STR".
 - Players page: a warning when a human player has the race Askosi or Bloodsummon. A Scenario game cannot start with them; use the action Set race in a trigger instead.
 - Trigger commands: the name of the variable in `var`, `format`, `print_var`, `bank_link_var` and `campaign_link_var` is a list of the map's variables with a search. Type a name that is not in the list to add a new variable.
 - The newest units, such as Bloodsummon Sanguinary and Forerunner Insignis, have their own picture. Before, many had the picture of the Terran Maverick. The newest sounds play too.

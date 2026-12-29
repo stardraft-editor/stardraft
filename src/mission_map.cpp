@@ -146,7 +146,7 @@ bool missionMapConvert(Chk& chk, std::string& error) {
     }
     if (!out.has("IVER")) out.set("IVER", Bytes{uint8_t(kOriginalVer), 0});
     if (version > kHybrid) out.set("VER ", Bytes{uint8_t(kHybrid), 0});
-    if (!setMapFormatStrings(out, MapFormat::Classic)) return error = "The map has too many texts for a StarCraft campaign. Make them shorter.", false;
+    if (!setMapFormatStrings(out, MapFormat::Classic, true)) return error = "The map has too many texts for a StarCraft campaign. Make them shorter.", false;
     return chk = std::move(out), true;
 }
 

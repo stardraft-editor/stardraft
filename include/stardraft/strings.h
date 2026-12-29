@@ -60,5 +60,8 @@ std::vector<StringUse> mapStringUses(const Chk& chk);
 // Every string id in the map's fields goes to newId[id] (an id that is 0 or not in the vector stays as it is). False,
 // with nothing changed, when a new id does not fit its field (more than 65535 in a u16 field).
 bool renumberMapStrings(Chk& chk, const std::vector<uint32_t>& newId);
+// The strings that nothing in the map uses become empty; the ids of the others stay. The text and the sound of an action
+// of a type that StarDraft does not know count as uses. False: there were none, and nothing changed.
+bool dropUnusedMapStrings(Chk& chk);
 
 }  // namespace stardraft

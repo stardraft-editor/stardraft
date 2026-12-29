@@ -114,7 +114,9 @@ Users (STRATEGY.md, "Users"):
 - TER-29: The terrain mask (Alt+click in the terrain list) limits painting to the corners of the masked terrains. The
   tile mask does the same for tile values. An empty mask means all. The mask is not saved in the map.
 - TER-30: Select makes a selection in the shape of the Select tool (diamond, square or circle; Isometric and Rectangle
-  keep their own shape). Shift adds, Ctrl removes. Lasso and Magic wand select too. Move moves the selection: in
+  keep their own shape). In Rectangle, Tile and Custom, and with the square in Isometric, it takes each tile that the drag
+  touches. With Options > Snap terrain selection to nearest tile edges, each side goes to the tile edge nearest to it, and
+  the selection is at least one tile. Shift adds, Ctrl removes. Lasso and Magic wand select too. Move moves the selection: in
   Isometric with its edges fitted, in the other kinds the tiles as they are. The place that it leaves gets the most common
   terrain around it, each separate piece of the selection its own. Cliffs and edges do not count: where only those are next
   to it, the terrain up to 8 tiles away decides, then the terrain that Erase paints. With Options > Terrain move leaves
