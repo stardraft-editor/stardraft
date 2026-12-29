@@ -9877,6 +9877,30 @@ def check_tiles_move(ground):
 CHECKS.update({"map-tiles-move-ground": check_tiles_move(True), "map-tiles-move-null": check_tiles_move(False)})
 
 
+# The middle button held on the Tiles list moves it (TER-132): Drag map, by the mouse's way; Pan map, toward the mouse while
+# it is down. No tile is selected.
+CASES += [("map-tiles-middle-drag", ["--settings", "{setting:MiddleDrag=1}", "--rect", "--wheel", "200,750,0,-20", "--drag", "200,800-200,700:Middle",
+                                     "--drag", "200,700-200,750:Middle"], "map"),
+          ("map-tiles-middle-pan", ["--settings", "{setting:MiddleDrag=0}", "--rect", "--wheel", "200,750,0,-20", "--drag", "200,700-200,760:Middle+Hold", "--wait", "400"], "map")]
+
+
+def check_tiles_middle(drag):
+    def check(output):
+        s = state_lines(output)
+        at = [int(d["tilescroll"].split("/")[0]) for d in s]
+        if len(at) != 3 or not at[0]:
+            return f"the list was at {at}"
+        if any(d["tilepicked"] != "-1" for d in s):
+            return "the middle button selected a tile"
+        if drag and (at[1] - at[0], at[2] - at[1]) != (100, -50):
+            return f"the list did not follow the mouse: {at}"
+        return "the list did not move toward the mouse" if not drag and at[2] <= at[0] else None
+    return check
+
+
+CHECKS.update({"map-tiles-middle-drag": check_tiles_middle(True), "map-tiles-middle-pan": check_tiles_middle(False)})
+
+
 
 # The cases of the features that public builds do not have (docs/spec/shell.md SHL-150).
 NOT_PUBLIC = "not in a public build"

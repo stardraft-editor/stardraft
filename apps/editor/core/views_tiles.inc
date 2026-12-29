@@ -159,7 +159,9 @@ public:
     void captureLost() override {
         const TilesScope scope = here();
         if (gTiles->boxing) gTiles->boxing = false, invalidate();
+        panning_ = false;
     }
+    draw::Cursor cursor(draw::Point) override { return panning_ ? draw::Cursor::SizeAll : draw::Cursor::Arrow; }
     void resized() override {
         const TilesScope scope = here();
         if (width() == gTiles->layoutW) return tilesScrollTo(gTiles->scroll);
@@ -212,6 +214,14 @@ public:
 private:
     void boxSelect();
     void favoritesMenu(int v);
+    // The middle button held (Program options > Middle button hold, as on the map): the tiles follow the mouse (Drag
+    // map), or the list moves toward the mouse, faster the farther it is from the press (Pan map: middlePanStep's speed).
+    void panTick();
+    bool panning_ = false, panDrags_ = false;
+    int panTimer_ = 0;
+    draw::Point panFrom_{}, panLast_{};
+    float panRestX_ = 0, panRestY_ = 0;  // (the part of a pixel that a step did not move)
+    std::chrono::steady_clock::time_point panTime_{};
 };
 
 // The filter box: a kit dropdown that knows whether a change came from the mouse wheel over the closed box (the wheel
@@ -707,11 +717,51 @@ void TilesGridView::paint(draw::Canvas& c) {
     c.text({scale(6), viewH, w - scale(4), h}, name, show >= 0 ? kText : kDim, draw::kMiddle | draw::kEllipsis);
 }
 
+void TilesGridView::panTick() {
+    panTimer_ = 0;
+    if (!panning_ || panDrags_) return;
+    const auto now = std::chrono::steady_clock::now();
+    const float dt = std::min(0.1f, std::chrono::duration<float>(now - panTime_).count());
+    panTime_ = now;
+    const float dx = float(panLast_.x - panFrom_.x), dy = float(panLast_.y - panFrom_.y), len = std::sqrt(dx * dx + dy * dy), dead = 8.0f;
+    if (len > dead) {
+        const TilesScope scope = here();
+        const float step = (len - dead) * 6.0f * dt;
+        panRestX_ += dx / len * step, panRestY_ += dy / len * step;
+        const int mx = int(panRestX_), my = int(panRestY_);
+        panRestX_ -= float(mx), panRestY_ -= float(my);
+        if (mx) tilesHScrollTo(gTiles->hscroll + mx);
+        if (my) tilesScrollTo(gTiles->scroll + my);
+    }
+    if (draw::Host* h = host()) panTimer_ = h->timer(16, [this] { panTick(); });
+}
+
 bool TilesGridView::mouse(const draw::MouseEvent& e) {
     // A press makes its panel the active one, before its tiles are the ones in use (the side bar's Tiles list while another
     // mode is active: its pick does, below, as the side bar's layout follows the mode).
     if (e.kind == draw::MouseKind::Down && state && state != gActivePanel && (state->mode == appState().mode || !isDockedPanel(state))) activatePanel(state);
     const TilesScope scope = here();
+    if (panning_) {  // (another button does nothing until the middle button is up)
+        if (e.kind == draw::MouseKind::Move) {
+            if (panDrags_) tilesHScrollTo(gTiles->hscroll + panLast_.x - e.pt.x), tilesScrollTo(gTiles->scroll + panLast_.y - e.pt.y);
+            panLast_ = e.pt;
+            return true;
+        }
+        if (e.kind == draw::MouseKind::Up && e.button == 2) {
+            panning_ = false;
+            if (draw::Host* h = host()) h->capture(*this, false);
+            return true;
+        }
+        if (e.kind == draw::MouseKind::Down || e.kind == draw::MouseKind::DoubleClick || e.kind == draw::MouseKind::Up) return true;
+    } else if ((e.kind == draw::MouseKind::Down || e.kind == draw::MouseKind::DoubleClick) && e.button == 2 && !gTiles->boxing) {
+        panDrags_ = false;
+        prefs::flag(L"MiddleDrag", panDrags_);
+        panning_ = true, panFrom_ = panLast_ = e.pt, panRestX_ = panRestY_ = 0, panTime_ = std::chrono::steady_clock::now();
+        if (gTiles->hover >= 0) gTiles->hover = -1, invalidate();
+        if (draw::Host* h = host()) h->capture(*this, true);
+        if (!panDrags_ && !panTimer_) panTick();
+        return true;
+    }
     switch (e.kind) {
     case draw::MouseKind::Pinch: case draw::MouseKind::SmartZoom: case draw::MouseKind::Swipe: return false;
     case draw::MouseKind::Wheel:

@@ -141,6 +141,9 @@ Users (STRATEGY.md, "Users"):
 - TER-36: Tile places tiles as they are (no ISOM change, no correction). The Tiles list picks one tile or several (box,
   Shift adds, Ctrl removes). Several tiles are placed as a pattern (Brush), at random (Spray, or Shift with the Brush).
   Fill repeats the pattern.
+- TER-132: The middle button held on the Tiles list moves the list, as Program options > Middle button hold says for the
+  map: the tiles follow the mouse (Drag map), or the list moves toward the mouse, faster the farther it is from the press
+  (Pan map), on both axes. It selects no tile, and the other buttons do nothing until it is up.
 - TER-128: The Tiles list has a second filter box, for walkability. A tile has 16 blocks of 8 x 8 pixels (4 x 4
   minitiles), and the choices go by how many of them are walkable: Any walkability (all tiles, the default), Fully
   walkable (16), Mostly walkable (8 to 15), Partly walkable (1 to 7), Not walkable (0) and Walkable pattern. The list
