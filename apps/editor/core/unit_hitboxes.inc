@@ -20,6 +20,6 @@ void unitHitboxesToggle() {
     gUnitHitboxes = !gUnitHitboxes;
     shellMenusChanged();
     appState().dirty = true;
-    setMessage(tr(gUnitHitboxes ? L"Unit collision boxes: the box of each unit that the game uses for its place and its way"
-                                : L"Unit collision boxes are hidden"));
+    setMessage(tr(gUnitHitboxes ? L"Showed the box that each unit takes up in the game"
+                                : L"Hid the unit collision boxes"));
 }

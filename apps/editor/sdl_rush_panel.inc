@@ -20,7 +20,7 @@ public:
         };
         unit.onClick = [] { shellPost([] { simRushPickUnit(); }); };
         vision.setLabel(L"Player vision"), vision.setPlainLabel(true);
-        vision.setTip(tr(L"Show only the terrain visible to the travelling unit"));
+        vision.setTip(tr(L"Show only the terrain visible to the traveling unit"));
         vision.onChange = [](bool on) {
             gSim.fog = on ? int(sim::kAllPlayers) : -1;
             gSim.fogPlayers = 0;

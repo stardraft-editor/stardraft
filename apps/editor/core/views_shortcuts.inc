@@ -247,7 +247,7 @@ private:
     void startRecording(int row, int index) {
         recording_ = std::pair{row, index}, first_.reset(), conflict_.reset();
         recordingFlag(true);
-        notice_ = tr(L"Press the new key. Esc: no change."), prompt_ = true;
+        notice_ = tr(L"Press the new key. Esc cancels."), prompt_ = true;
         focus();
         invalidate();
     }

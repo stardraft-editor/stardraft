@@ -316,7 +316,7 @@ void terrainFlagsSet(TerrainFlagsView v) {
     appState().dirty = true;
     shellPaletteRebuilt();  // (the Tiles list shows the overlay on its tiles too)
     switch (gTerrainFlags.view) {
-    case TerrainFlagsView::Off: setMessage(tr(L"Terrain flags are hidden (View > Display)")); break;
+    case TerrainFlagsView::Off: setMessage(tr(L"Hid the terrain flags")); break;
     case TerrainFlagsView::Walkable: setMessage(tr(L"Terrain flags: the ground that units cannot walk on is dark")); break;
     case TerrainFlagsView::Height: setMessage(tr(L"Terrain flags: low ground (blue), medium ground (yellow), high ground (red)")); break;
     case TerrainFlagsView::BlocksView: setMessage(tr(L"Terrain flags: the ground that blocks the line of sight (purple)")); break;

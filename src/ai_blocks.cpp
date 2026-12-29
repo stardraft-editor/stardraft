@@ -25,7 +25,7 @@ const std::vector<KindInfo>& kinds() {
     static const std::vector<KindInfo> k = {
         {K::Command, "cmd", "Command", "", {}, ""},
         {K::If, "if", "If", "If {condition}", {"Then", "Else"}, "Run Then when the condition is true, else run Else."},
-        {K::Repeat, "repeat", "Repeat", "Repeat", {"Do"}, "Run the blocks again and again. Put a wait in it."},
+        {K::Repeat, "repeat", "Repeat", "Repeat", {"Do"}, "Run the blocks in a loop. Put a wait in it."},
         {K::Every, "every", "Repeat every", "Repeat every {time}", {"Do"}, "Run the blocks, wait, and run them again."},
         {K::Parallel, "parallel", "In parallel", "In parallel", {"Do"},
          "Run the blocks as a new thread of the script (multirun). The blocks after this one run at the same time."},

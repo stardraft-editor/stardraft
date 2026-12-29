@@ -603,7 +603,7 @@ void shapeFinish() {
         }
         const bool changed = ed.placeTileValues(gShape.cells) > 0;
         const bool removed = ed.takeDoodadsRemovedByTerrain() + ed.takeUnitsRemovedByTerrain() > 0;
-        setMessage(!changed ? L"The ramp is there already"
+        setMessage(!changed ? L"The ramp already exists"
                    : removed ? L"Placed the ramp. Removed the doodads and units under it that cannot stay there."
                              : L"Placed the ramp");
     } else if (tool == TBridge) {
@@ -623,7 +623,7 @@ void shapeFinish() {
                 for (int u : units) ed.select(u, true);
             for (int l : locations) ed.addLocationSelection(l);
         }
-        setMessage(!changed ? L"The bridge is there already"
+        setMessage(!changed ? L"The bridge already exists"
                    : removed ? L"Placed the bridge. Removed the doodads and units under it that cannot stay there."
                    : ed.mirrors() || ed.turns() > 1 ? L"Placed the bridge. Symmetry does not apply to bridges."
                                                     : L"Placed the bridge");

@@ -146,7 +146,7 @@ void stampsUse(const TerrainStamp& s) {
     if (currentTool(app) == TSpray)
         setMessage(tr(L"Spray: ") + widen(s.name) + tr(L". Hold the button to place it at random."));
     else setMessage(tr(L"Brush: ") + widen(s.name) + L" (" + std::to_wstring(s.width) + L" x " + std::to_wstring(s.height) + L", " +
-               std::to_wstring(s.count()) + tr(L" tiles). Click to place it. Drag to place it again along the way. Right-click or Esc stops."));
+               std::to_wstring(s.count()) + tr(L" tiles). Click or drag to place it. Esc stops."));
     app.dirty = true;
     stampsPanelsRepaint();
 }
@@ -190,7 +190,7 @@ bool stampsReplaceAsked(uint16_t era, const std::wstring& name, const wchar_t* t
     std::error_code ec;
     for (const TerrainStamp& t : terrainStamps(shellStampsFolder(), era)) {
         if (!terrainStampSameName(t.name, narrow(name)) || (!keep.empty() && fs::equivalent(t.file, keep, ec))) continue;
-        if (old.empty() && !shellAskYesNo(tr(L"Custom terrain with the name \"") + name + tr(L"\" is already there for this tileset. Replace it?"),
+        if (old.empty() && !shellAskYesNo(tr(L"Custom terrain with the name \"") + name + tr(L"\" already exists for this tileset. Replace it?"),
                                           tr(title), tr(L"&Replace"), tr(L"Cancel")))
             return false;
         old.push_back(t.file);
@@ -307,11 +307,11 @@ void stampsNewFolder(const std::string& parent) {
     const std::string sub = parent.empty() ? narrow(name) : parent + "/" + narrow(name);
     std::error_code ec;
     const fs::path dir = terrainStampFolderPath(shellStampsFolder(), uint16_t(app.ed->era() & 7), sub);
-    if (fs::exists(dir, ec)) return shellErrorBox(tr(L"A folder with this name is already there."), tr(kTitle));
-    if (!fs::create_directories(dir, ec) || ec) return shellErrorBox(tr(L"Could not make the folder ") + dir.wstring(), tr(kTitle));
+    if (fs::exists(dir, ec)) return shellErrorBox(tr(L"A folder with this name already exists."), tr(kTitle));
+    if (!fs::create_directories(dir, ec) || ec) return shellErrorBox(tr(L"Could not create the folder ") + dir.wstring(), tr(kTitle));
     gStampsClosed.erase(widen(parent));  // (its parent opens: the new folder shows)
     stampsChanged();
-    setMessage(tr(L"Made the folder ") + name + tr(L". Drag custom terrain onto it to put it there."));
+    setMessage(tr(L"Created the folder ") + name + tr(L". Drag custom terrain onto it to put it there."));
 }
 
 // The list's menu on a folder: Rename folder...
@@ -330,7 +330,7 @@ void stampsRenameFolder(const std::string& sub) {
     const fs::path from = terrainStampFolderPath(shellStampsFolder(), era, sub),
                    to = terrainStampFolderPath(shellStampsFolder(), era, parent.empty() ? narrow(name) : parent + "/" + narrow(name));
     std::error_code ec;
-    if (fs::exists(to, ec) && !fs::equivalent(from, to, ec)) return shellErrorBox(tr(L"A folder with this name is already there."), tr(kTitle));
+    if (fs::exists(to, ec) && !fs::equivalent(from, to, ec)) return shellErrorBox(tr(L"A folder with this name already exists."), tr(kTitle));
     fs::rename(from, to, ec);
     if (ec) return shellErrorBox(tr(L"Could not rename the folder ") + from.wstring(), tr(kTitle));
     stampsChanged();
@@ -367,7 +367,7 @@ void stampsMoveTo(const TerrainStamp& s, const std::string& sub) {
     const fs::path to = terrainStampPath(shellStampsFolder(), s.era, s.name, sub);
     std::error_code ec;
     if (fs::exists(to, ec) && !fs::equivalent(to, s.file, ec)) {
-        if (!shellAskYesNo(tr(L"Custom terrain with the name \"") + widen(s.name) + tr(L"\" is already there for this tileset. Replace it?"), tr(kTitle),
+        if (!shellAskYesNo(tr(L"Custom terrain with the name \"") + widen(s.name) + tr(L"\" already exists for this tileset. Replace it?"), tr(kTitle),
                            tr(L"&Replace"), tr(L"Cancel")))
             return;
         fs::remove(to, ec);

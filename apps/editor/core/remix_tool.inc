@@ -67,7 +67,7 @@ bool remixUseSelection() {
 void remixToolPicked() {
     AppState& app = appState();
     if (app.hasTerrainSel) return (void)remixUseSelection();  // (a selection too small: its message stays)
-    if (!remixHasRef()) return setMessage(tr(L"Remix: paint to make terrain like the map's terrain. To copy from an area, select it, then click the tool again."));
+    if (!remixHasRef()) return setMessage(tr(L"Remix: paint terrain that looks like the map. To copy from an area, select it, then click the tool."));
     wchar_t m[200];
     std::swprintf(m, 200, tr(L"Remix: the terrain to copy from is %d x %d tiles. To change it, select other terrain and click the tool again."), remixRef().refW, remixRef().refH);
     setMessage(m);
@@ -150,7 +150,7 @@ void remixPoll() {
     int changed = 0;
     for (size_t i = 0; i < after.size(); ++i) changed += i >= before.size() || after[i] != before[i] ? 1 : 0;
     wchar_t m[200];
-    if (!changed) std::swprintf(m, 200, L"%ls", tr(L"Remix: no change. Paint again for another result."));
+    if (!changed) std::swprintf(m, 200, L"%ls", tr(L"Remix: nothing changed. Paint again for another result."));
     else std::swprintf(m, 200, tr(L"Remix: changed %d tiles."), changed);
     setMessage(m);
 }

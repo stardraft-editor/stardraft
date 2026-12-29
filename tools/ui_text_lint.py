@@ -325,6 +325,11 @@ TERMS = {
     "tech": r"\btech\b|^Tech$",
     "failed": r"(?i)\b(failed|fails to|fail to)\b",
     "player-n": r"(?<!the )(?<!this )(?<!that )(?<!each )\bplayer \d",
+    "one-time": r"(?i)\bone time\b",  # once
+    "at-once": r"(?i)\bat once\b",  # immediately, now (or together)
+    "per": r"\b(frames|minerals|gas|pixels) an? (second|minute|tile)\b",  # frames per second
+    "undo-step": r"\(one undo step\)",  # each edit is one: do not say it
+    "old-menu": r"View > Layers\b|Program options > (Graphics|Saving maps|Maps)\b",  # menu paths that no longer exist
 }
 ERROR_WORDS = r"(?i)\b(invalid|illegal|something went wrong|an error occurred|wrong input|oops)\b"
 GENERIC_TITLES = {"Error", "Warning", "StarDraft", "Information", "Info", "Notice", "Message", "Question", "Confirm",

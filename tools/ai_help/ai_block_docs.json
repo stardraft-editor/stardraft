@@ -5,7 +5,7 @@
    "values": {
     "block": "The label where the script goes on."
    },
-   "waits": "No: the script goes on at the block at once.",
+   "waits": "No: the script goes on at the block immediately.",
    "watch": "A Go to back to an earlier place makes a loop. Put a Wait in each loop: a loop that never waits stops the game."
   },
   "notowns_jump": {
@@ -14,7 +14,7 @@
     "unit": "The unit type to look for.",
     "block": "The label where the script goes on when the player has none."
    },
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": ""
   },
   "wait": {
@@ -28,13 +28,13 @@
   "start_town": {
    "does": "Starts the town: the AI gets workers, mines and builds what the town's requests ask for.",
    "values": {},
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": "Run the script with Run AI script at location, with a location over the computer's base. The town's center is the location's center. The build, upgrade and research requests after it go to this town."
   },
   "start_areatown": {
    "does": "Starts the town of an area town (an expansion), like Start the town.",
    "values": {},
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": ""
   },
   "expand": {
@@ -43,7 +43,7 @@
     "number": "The largest number of towns that the player can have now for this expansion.",
     "block": "The label of the new town's script."
    },
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": "Nothing happens when no place is found. Nothing happens when the player has 5000 minerals and 3000 gas or more, except in a campaign AI."
   },
   "build": {
@@ -53,7 +53,7 @@
     "building": "The building (or worker, or Overlord) to build.",
     "priority": "The priority of the request. A request with a higher number gets the money first."
    },
-   "waits": "No: the script goes on at once. Add Wait for {count} {building} after it to wait.",
+   "waits": "No: the script goes on immediately. Add Wait for {count} {building} after it to wait.",
    "watch": "Each Build adds its own request. Requests do not replace each other and do not add up: Build 1 Gateway and Build 2 Gateway give 2 Gateways. No command removes a request. The town has room for 100 requests: when it is full, a new request does nothing. Use it after Start the town."
   },
   "upgrade": {
@@ -63,7 +63,7 @@
     "level": "The level to get to. An upgrade in research counts as its next level.",
     "priority": "The priority of the request. A request with a higher number gets the money first."
    },
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": "Each Upgrade adds its own request. The town has room for 100 requests. The town needs the building that researches the upgrade. In a campaign AI, each request in the same moment gets a priority 1 lower than the one before it."
   },
   "tech": {
@@ -72,7 +72,7 @@
     "tech": "The technology to research.",
     "priority": "The priority of the request. A request with a higher number gets the money first."
    },
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": "Each Research adds its own request. The town has room for 100 requests. The town needs the building that researches the technology. In a campaign AI, each request in the same moment gets a priority 1 lower than the one before it."
   },
   "wait_build": {
@@ -96,7 +96,7 @@
   "attack_clear": {
    "does": "Clears the attack group, so that a new attack can start.",
    "values": {},
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": ""
   },
   "attack_add": {
@@ -105,13 +105,13 @@
     "count": "How many of the unit to add.",
     "unit": "The unit to add."
    },
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": "An attack has at most 64 units. Clear the attack group before you add the units of a new attack."
   },
   "attack_prepare": {
    "does": "Starts the attack: the AI trains and gathers the attack group, then attacks.",
    "values": {},
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": "Do not use it in the first 16 frames of the game. Add units to the attack before it."
   },
   "attack_do": {
@@ -129,13 +129,13 @@
   "capt_expand": {
    "does": "Marks the regions around the defended regions for defense. With a default defense force above 0, the AI also trains defense units for them.",
    "values": {},
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": ""
   },
   "build_bunkers": {
    "does": "The town builds up to 3 Bunkers around the base.",
    "values": {},
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": "Terran only. Use it after Start the town."
   },
   "wait_bunkers": {
@@ -150,7 +150,7 @@
     "count": "How many of the unit to train.",
     "unit": "The unit to train."
    },
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": ""
   },
   "defensebuild_ag": {
@@ -159,7 +159,7 @@
     "count": "How many of the unit to train.",
     "unit": "The unit to train. It must attack air units."
    },
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": ""
   },
   "defensebuild_ga": {
@@ -168,7 +168,7 @@
     "count": "How many of the unit to train.",
     "unit": "The unit to train."
    },
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": ""
   },
   "defensebuild_aa": {
@@ -177,7 +177,7 @@
     "count": "How many of the unit to train.",
     "unit": "The unit to train. It must attack air units."
    },
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": ""
   },
   "defenseuse_gg": {
@@ -186,7 +186,7 @@
     "count": "How many of the unit to send.",
     "unit": "The unit to send."
    },
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": ""
   },
   "defenseuse_ag": {
@@ -195,7 +195,7 @@
     "count": "How many of the unit to send.",
     "unit": "The unit to send. It must attack air units."
    },
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": ""
   },
   "defenseuse_ga": {
@@ -204,7 +204,7 @@
     "count": "How many of the unit to send.",
     "unit": "The unit to send."
    },
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": ""
   },
   "defenseuse_aa": {
@@ -213,31 +213,31 @@
     "count": "How many of the unit to send.",
     "unit": "The unit to send. It must attack air units."
    },
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": ""
   },
   "defenseclear_gg": {
    "does": "Clears the defense lists for enemy ground units that attack the AI's ground units.",
    "values": {},
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": ""
   },
   "defenseclear_ag": {
    "does": "Clears the defense lists for enemy air units that attack the AI's ground units.",
    "values": {},
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": ""
   },
   "defenseclear_ga": {
    "does": "Clears the defense lists for enemy ground units that attack the AI's air units.",
    "values": {},
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": ""
   },
   "defenseclear_aa": {
    "does": "Clears the defense lists for enemy air units that attack the AI's air units.",
    "values": {},
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": ""
   },
   "send_suicide": {
@@ -245,19 +245,19 @@
    "values": {
     "kind": "0: a strategic attack. 1: a random attack."
    },
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": "All units go, also the units that defend the base."
   },
   "player_enemy": {
    "does": "The players that have units at the location become enemies of the AI.",
    "values": {},
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": "Works only in a script that a trigger runs with Run AI script at location."
   },
   "player_ally": {
    "does": "The players that have units at the location become allies of the AI.",
    "values": {},
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": "Works only in a script that a trigger runs with Run AI script at location."
   },
   "default_min": {
@@ -265,13 +265,13 @@
    "values": {
     "number": "The force that the AI wants in each defended region."
    },
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": ""
   },
   "defaultbuild_off": {
    "does": "Stops the default build: the AI trains only what the script asks for.",
    "values": {},
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": ""
   },
   "stop": {
@@ -283,13 +283,13 @@
   "switch_rescue": {
    "does": "The AI becomes a rescuable, passive player.",
    "values": {},
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": ""
   },
   "move_dt": {
    "does": "Moves all Dark Templar of the AI to the location.",
    "values": {},
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": "Works only in a script that a trigger runs with Run AI script at location. The game can crash when a Dark Templar is in training."
   },
   "debug": {
@@ -298,7 +298,7 @@
     "text": "The text to show.",
     "block": "The label where the script goes on."
    },
-   "waits": "No: the script goes on at the block at once.",
+   "waits": "No: the script goes on at the block immediately.",
    "watch": "The lines after it do not run."
   },
   "fatal_error": {
@@ -310,25 +310,25 @@
   "enter_bunker": {
    "does": "The AI's infantry at the location go into Bunkers at the location.",
    "values": {},
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": "Works only in a script that a trigger runs with Run AI script at location."
   },
   "value_area": {
    "does": "The AI defends the region of the location.",
    "values": {},
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": "Works only in a script that a trigger runs with Run AI script at location. When enemy units are in the region already, nothing happens."
   },
   "transports_off": {
    "does": "The AI stops managing transports until Manage transports.",
    "values": {},
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": ""
   },
   "check_transports": {
    "does": "The AI makes and uses transports, for drops and expansions.",
    "values": {},
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": "Set the number of transports with At most {count} {unit}."
   },
   "nuke_rate": {
@@ -336,7 +336,7 @@
    "values": {
     "minutes": "The game minutes between two nukes. A game minute is 960 frames (the game's clock moves once every 16 frames), about 40 seconds at Fastest."
    },
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": "The AI needs a Ghost and a Nuclear Silo with a nuke."
   },
   "max_force": {
@@ -344,13 +344,13 @@
    "values": {
     "number": "The largest force for one defended region."
    },
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": ""
   },
   "clear_combatdata": {
    "does": "Clears the AI's data about past fights.",
    "values": {},
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": ""
   },
   "random_jump": {
@@ -359,7 +359,7 @@
     "chance": "The chance in 256: 128 is about half of the time.",
     "block": "The label where the script goes on."
    },
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": ""
   },
   "time_jump": {
@@ -374,19 +374,19 @@
   "farms_notiming": {
    "does": "The town builds supply buildings only when the AI is at its supply limit.",
    "values": {},
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": ""
   },
   "farms_timing": {
    "does": "The town builds supply buildings before the AI gets to its supply limit.",
    "values": {},
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": ""
   },
   "build_turrets": {
    "does": "The town builds up to 6 Missile Turrets around the base.",
    "values": {},
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": "Terran only. Use it after Start the town."
   },
   "wait_turrets": {
@@ -396,9 +396,9 @@
    "watch": "Use it after Build Missile Turrets."
   },
   "default_build": {
-   "does": "When the AI has a lot of money and no other requests, it trains units of its race again and again.",
+   "does": "When the AI has a lot of money and no other requests, it trains more units of its race.",
    "values": {},
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": "It uses money that your script can need. Most scripts stop it with Stop the default build."
   },
   "harass_factor": {
@@ -406,13 +406,13 @@
    "values": {
     "number": "The enemy strength for each extra part of the attack group. A larger number gives smaller groups."
    },
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": "The attack group gets at most 3 times larger."
   },
   "start_campaign": {
    "does": "Starts the campaign AI for this player.",
    "values": {},
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": "After it, Expansion attacks {number} does not work."
   },
   "race_jump": {
@@ -422,7 +422,7 @@
     "zerg": "The label for a Zerg enemy.",
     "protoss": "The label for a Protoss enemy."
    },
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": "The lines after it do not run."
   },
   "region_size": {
@@ -431,7 +431,7 @@
     "number": "The size to compare with, in units of 32 regions.",
     "block": "The label where the script goes on."
    },
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": "Use it in a town script."
   },
   "get_oldpeons": {
@@ -439,7 +439,7 @@
    "values": {
     "count": "How many workers to move."
    },
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": "Use it in the script of an expansion town."
   },
   "groundmap_jump": {
@@ -447,7 +447,7 @@
    "values": {
     "block": "The label where the script goes on."
    },
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": ""
   },
   "place_guard": {
@@ -456,7 +456,7 @@
     "unit": "The unit that guards.",
     "place": "0: the town's center. 1: the mineral line. 2 and up: a geyser."
    },
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": "Use it in a town script."
   },
   "wait_force": {
@@ -473,7 +473,7 @@
    "values": {
     "unit": "The unit that guards."
    },
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": ""
   },
   "call": {
@@ -481,13 +481,13 @@
    "values": {
     "block": "The label of the block to run."
    },
-   "waits": "No: the script goes on at the block at once.",
+   "waits": "No: the script goes on at the block immediately.",
    "watch": "The game has only one return place, for all threads and all players. Each Run and come back replaces it: a nested call, or a call in another thread or by another player. Do not call from more than one thread."
   },
   "return": {
    "does": "The script goes back to the return place of the last Run and come back, and clears it.",
    "values": {},
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": "Use it only in a block that Run and come back runs. A call in another thread or by another player can change the return place."
   },
   "eval_harass": {
@@ -495,7 +495,7 @@
    "values": {
     "block": "The label where the script goes on when the attack group is stronger."
    },
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": "The attack starts also when the group is weaker. To use it only as a check, clear the attack group after it."
   },
   "creep": {
@@ -503,7 +503,7 @@
    "values": {
     "number": "The placement of the towers. The game's scripts use 3 or 4."
    },
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": ""
   },
   "panic": {
@@ -511,7 +511,7 @@
    "values": {
     "block": "The label of the new town's script."
    },
-   "waits": "No: the script goes on at once. The AI checks the minerals later.",
+   "waits": "No: the script goes on immediately. The AI checks the minerals later.",
    "watch": "The game can crash when a free resource area of the map has no resources."
   },
   "player_need": {
@@ -520,7 +520,7 @@
     "count": "The total that the AI must have in all of its towns, the ones it has included.",
     "building": "The building to keep."
    },
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": "Like Build, each Need adds its own request, and no command removes it. Use it in a town script."
   },
   "do_morph": {
@@ -529,13 +529,13 @@
     "count": "The total that the player must have, the ones it has included.",
     "unit": "The unit to train."
    },
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": ""
   },
   "wait_upgrades": {
    "does": "For a campaign AI: the script stops until all upgrade and research requests are met.",
    "values": {},
-   "waits": "In a campaign AI: yes, until all upgrade and research requests are met. Else no: the script goes on at once.",
+   "waits": "In a campaign AI: yes, until all upgrade and research requests are met. Else no: the script goes on immediately.",
    "watch": "Use it after Start the campaign AI. In other scripts it does nothing."
   },
   "multirun": {
@@ -543,7 +543,7 @@
    "values": {
     "block": "The label where the new thread starts."
    },
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": "The game has room for about 100 threads. End the new thread with Stop or a loop that waits."
   },
   "rush": {
@@ -552,7 +552,7 @@
     "kind": "The number of the rush combination to look for.",
     "block": "The label where the script goes on."
    },
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": ""
   },
   "scout_with": {
@@ -560,7 +560,7 @@
    "values": {
     "unit": "The unit (not used)."
    },
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": "It does not make the AI scout."
   },
   "define_max": {
@@ -569,7 +569,7 @@
     "count": "The largest count.",
     "unit": "The unit."
    },
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": "A wait for more than this count never ends. It also sets the number of transports for Manage transports."
   },
   "train": {
@@ -584,7 +584,7 @@
   "target_expansion": {
    "does": "Starts an attack on an enemy expansion, with the units that the AI has now.",
    "values": {},
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": "The AI does not wait to gather the group: train the units before it. Set the number of these attacks with Expansion attacks {number}."
   },
   "wait_train": {
@@ -601,26 +601,26 @@
    "values": {
     "number": "The number of expansion attacks."
    },
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": "It does not work after Start the campaign AI."
   },
   "set_gencmd": {
    "does": "Sets the location as the target of Units at the location patrol.",
    "values": {},
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": "Works only in a script that a trigger runs with Run AI script at location."
   },
   "make_patrol": {
    "does": "The AI's units at the location patrol to the location of Set the location as the patrol target.",
    "values": {},
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": "Works only in a script that a trigger runs with Run AI script at location. Set the patrol target first."
   },
   "give_money": {
    "does": "When the AI's resources get low, it gets 2000 minerals and 2000 gas.",
    "values": {},
-   "waits": "No: the script goes on at once.",
-   "watch": "Made for campaign scripts."
+   "waits": "No: the script goes on immediately.",
+   "watch": "For campaign scripts."
   },
   "prep_down": {
    "does": "Adds all of the AI's units of that type to the attack group, but keeps some at home.",
@@ -629,7 +629,7 @@
     "min": "The smallest number to add. The AI trains more when it has too few.",
     "unit": "The unit to add."
    },
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": "An attack has at most 64 units."
   },
   "resources_jump": {
@@ -639,19 +639,19 @@
     "gas": "The gas that the AI must have.",
     "block": "The label where the script goes on."
    },
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": ""
   },
   "enter_transport": {
    "does": "The AI's units at the location go into the nearest transport.",
    "values": {},
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": "Works only in a script that a trigger runs with Run AI script at location."
   },
   "exit_transport": {
    "does": "The AI's transports at the location unload their units.",
    "values": {},
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": "Works only in a script that a trigger runs with Run AI script at location."
   },
   "sharedvision_on": {
@@ -659,7 +659,7 @@
    "values": {
     "player": "The player that shares its vision."
    },
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": ""
   },
   "sharedvision_off": {
@@ -667,31 +667,31 @@
    "values": {
     "player": "The player that stops sharing its vision."
    },
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": ""
   },
   "nuke_location": {
    "does": "The AI launches a nuke at the location.",
    "values": {},
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": "Works only in a script that a trigger runs with Run AI script at location. The AI needs a Ghost and a Nuclear Silo with a nuke."
   },
   "harass_location": {
    "does": "The AI attacks the location.",
    "values": {},
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": "Works only in a script that a trigger runs with Run AI script at location."
   },
   "implode": {
    "does": "Changes the state of the AI's regions: a region at a dead end gets a new defense state.",
    "values": {},
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": ""
   },
   "guard_all": {
    "does": "The AI guards all regions that have its units.",
    "values": {},
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": ""
   },
   "enemyowns_jump": {
@@ -700,7 +700,7 @@
     "unit": "The unit type to look for.",
     "block": "The label where the script goes on."
    },
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": ""
   },
   "enemyresources_jump": {
@@ -710,7 +710,7 @@
     "gas": "The gas that the enemy must have.",
     "block": "The label where the script goes on."
    },
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": ""
   },
   "if_dif": {
@@ -720,7 +720,7 @@
     "number": "The difficulty to compare with.",
     "block": "The label where the script goes on."
    },
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": "The difficulty is 1 for almost all AI players. It is 0 only when the AI never started a town."
   },
   "easy_attack": {
@@ -729,19 +729,19 @@
     "count": "How many of the unit to add.",
     "unit": "The unit to add."
    },
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": "The difficulty is 0 only when the AI never started a town. In a town script, it does nothing."
   },
   "kill_thread": {
    "does": "Stops all threads that ran Let other threads end this one, for all players. Each one ends when its current wait is over.",
    "values": {},
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": "It does not end the thread that runs it. To end this thread, use Stop."
   },
   "killable": {
    "does": "Lets End this thread stop this thread. End this thread in any thread of any player stops it.",
    "values": {},
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": "The thread ends when its current wait is over."
   },
   "wait_finishattack": {
@@ -753,31 +753,31 @@
   "quick_attack": {
    "does": "The current attack starts within about 5 seconds.",
    "values": {},
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": "Do not use it in the first seconds of the game."
   },
   "junkyard_dog": {
    "does": "The AI's units at the location wander around and attack the enemies near them.",
    "values": {},
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": "Works only in a script that a trigger runs with Run AI script at location."
   },
   "fake_nuke": {
    "does": "Resets the nuke timer: the next nuke of Launch a nuke every {minutes} minutes comes later.",
    "values": {},
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": ""
   },
   "disruption_web": {
    "does": "A Corsair of the AI casts Disruption Web at the location.",
    "values": {},
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": "Works only in a script that a trigger runs with Run AI script at location. The AI needs a Corsair and the Disruption Web research."
   },
   "recall_location": {
    "does": "An Arbiter of the AI recalls the AI's units at the location to the Arbiter.",
    "values": {},
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": "Works only in a script that a trigger runs with Run AI script at location. The AI needs an Arbiter (not Danimoth) and the Recall research."
   },
   "set_randomseed": {
@@ -785,7 +785,7 @@
    "values": {
     "number": "The new random seed."
    },
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": ""
   },
   "if_owned": {
@@ -794,14 +794,14 @@
     "unit": "The unit type to look for.",
     "block": "The label where the script goes on."
    },
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": ""
   },
   "create_nuke": {
    "does": "Puts a nuke in a free Nuclear Silo of the AI.",
    "values": {},
-   "waits": "No: the script goes on at once.",
-   "watch": "Made for campaign scripts. The AI needs an empty Nuclear Silo."
+   "waits": "No: the script goes on immediately.",
+   "watch": "For campaign scripts. The AI needs an empty Nuclear Silo."
   },
   "create_unit": {
    "does": "Makes a unit for the AI at a position on the map.",
@@ -810,8 +810,8 @@
     "x": "The position from the left edge of the map, in pixels (32 pixels are 1 tile).",
     "y": "The position from the top edge of the map, in pixels (32 pixels are 1 tile)."
    },
-   "waits": "No: the script goes on at once.",
-   "watch": "Made for campaign scripts."
+   "waits": "No: the script goes on immediately.",
+   "watch": "For campaign scripts."
   },
   "nuke_pos": {
    "does": "The AI launches a nuke at a position on the map.",
@@ -819,13 +819,13 @@
     "x": "The position from the left edge of the map, in pixels (32 pixels are 1 tile).",
     "y": "The position from the top edge of the map, in pixels (32 pixels are 1 tile)."
    },
-   "waits": "No: the script goes on at once.",
-   "watch": "Made for campaign scripts. The AI needs a Ghost and a Nuclear Silo with a nuke."
+   "waits": "No: the script goes on immediately.",
+   "watch": "For campaign scripts. The AI needs a Ghost and a Nuclear Silo with a nuke."
   },
   "help_iftrouble": {
    "does": "When enemies attack the AI, it asks its allies for help.",
    "values": {},
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": ""
   },
   "allies_watch": {
@@ -834,7 +834,7 @@
     "area": "The number of the resource area. Below 9: a start location.",
     "block": "The label of the new town's script."
    },
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": "When another player has the resource area, nothing happens."
   },
   "try_townpoint": {
@@ -843,7 +843,7 @@
     "count": "The number of expansions (towns) to compare with.",
     "block": "The label where the script goes on."
    },
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": "It does not jump when the AI has fewer or more expansions."
   }
  },
@@ -857,7 +857,7 @@
    "watch": "An If does not wait until the condition is true. To wait, put the If in a Repeat with a Wait."
   },
   "repeat": {
-   "does": "Runs the blocks in Do again and again.",
+   "does": "Runs the blocks in Do in a loop.",
    "values": {},
    "waits": "Only by the blocks in it. The blocks after the Repeat never run.",
    "watch": "Put a Wait in it (in each list of an If or By enemy race in it). Without a Wait, the AI never lets the game go on."
@@ -873,13 +873,13 @@
   "parallel": {
    "does": "Runs the blocks in Do as a new thread of the script. The blocks after this one run at the same time.",
    "values": {},
-   "waits": "No: the script goes on with the next block at once.",
+   "waits": "No: the script goes on with the next block immediately.",
    "watch": "The new thread ends after its last block. The game has room for about 100 threads."
   },
   "race": {
    "does": "Runs the blocks of the enemy's race: Terran, Zerg or Protoss. Then the script goes on after this block.",
    "values": {},
-   "waits": "No: the script goes on at once.",
+   "waits": "No: the script goes on immediately.",
    "watch": ""
   },
   "attack": {
@@ -908,7 +908,7 @@
     "unit": "The unit or building to build.",
     "count": "The total that the town must have. Finished ones, ones under construction and queued ones count. It is not this many more.",
     "priority": "The priority of the request. A request with a higher number gets the money first.",
-    "then": "Wait until started: the script stops until the town has that count started. Wait until done: the script stops until the town has that count finished. Continue: the script goes on at once."
+    "then": "Wait until started: the script stops until the town has that count started. Wait until done: the script stops until the town has that count finished. Continue: the script goes on immediately."
    },
    "waits": "By its Then value: until that count has started, until that count is finished, or no (continue). The build request itself does not hold the script.",
    "watch": "Each Build step adds its own request. Requests do not replace each other and do not add up: steps of 1 and 2 Gateways give 2 Gateways. The request stays, so the town builds a lost unit again. A wait counts all of the town's units of that type, not one request. When the town can never build them, a wait stops the script here for ever."
@@ -917,7 +917,7 @@
    "does": "Runs its Build steps and other blocks in order.",
    "values": {},
    "waits": "Only by the blocks in it: a Build step that waits holds the next step until its units have started or are done.",
-   "watch": "A Build step with Continue does not hold the next step: the town gets all of those requests at once."
+   "watch": "A Build step with Continue does not hold the next step: the town gets all of those requests together."
   }
  }
 }

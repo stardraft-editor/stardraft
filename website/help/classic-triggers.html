@@ -2,9 +2,9 @@
 <p>This page tells what each condition and action of the Classic triggers page does, what each value is for, and how maps use it. These are the triggers of StarEdit: each map can have them, and each player in the game runs them.</p>
 <h2 id="how-triggers-run">How triggers run</h2>
 <ul>
-<li>A trigger belongs to one or more players. A trigger for a force or for All players runs one time for each player in it. That player is the <strong>current player</strong>.</li>
+<li>A trigger belongs to one or more players. A trigger for a force or for All players runs once for each player in it. That player is the <strong>current player</strong>.</li>
 <li>The game checks the triggers about each 2 seconds (each 12 frames at the Fastest speed). It checks the triggers of Player 1 first, then Player 2, and so on.</li>
-<li>When all the conditions of a trigger are true, its actions run. A trigger runs one time only, unless it has Preserve trigger.</li>
+<li>When all the conditions of a trigger are true, its actions run. A trigger runs only once, unless it has Preserve trigger.</li>
 <li>Wait holds up the other triggers of the same player until it is complete.</li>
 <li>In each value, <em>[name]</em> shows where the value goes in the trigger's sentence.</li>
 </ul>
@@ -43,7 +43,7 @@
 <li>Run a part of the map that needs no condition.</li>
 </ul>
 <p><strong>Example:</strong> Always: the trigger runs. Show this text to the current player: Good work.</p>
-<p><strong>Watch out:</strong> A trigger with only Always and no Preserve trigger action runs one time. The game checks the triggers each 2 game seconds (about 1.3 real seconds at the Fastest speed). Wait makes them run sooner.</p>
+<p><strong>Watch out:</strong> A trigger with only Always and no Preserve trigger action runs once. The game checks the triggers each 2 game seconds (about 1.3 real seconds at the Fastest speed). Wait makes them run sooner.</p>
 <h3 id="condition-bring">Bring</h3>
 <p><em><em>[player]</em> brings <em>[cmp]</em> <em>[n]</em> <em>[unit]</em> to <em>[location]</em>.</em></p>
 <p>True when the set number of units of the unit type is in the location. A unit counts when any part of it is in the location. The location's elevation settings (low, middle, high ground and air) decide which units it holds.</p>
@@ -793,7 +793,7 @@
 <p><strong>Example:</strong> Always: the map starts. Move Exit to the center of Terran Marine of Player 1 at Start.</p>
 <h3 id="action-move-unit">Move unit</h3>
 <p><em>Move <em>[count]</em> <em>[unit]</em> of <em>[player]</em> at <em>[location]</em> to <em>[dest]</em>.</em></p>
-<p>Moves a number of units of the unit type that the player owns from a location to another location. The units appear at the other location at once: they do not walk.</p>
+<p>Moves a number of units of the unit type that the player owns from a location to another location. The units appear at the other location immediately: they do not walk.</p>
 <p><strong>Values</strong></p>
 <ul>
 <li><strong>[count]</strong> (a number, or "all"): The number of units to move, or All for every such unit inside the location.</li>
@@ -875,7 +875,7 @@
 <li>Repeat a message each time a player enters an area.</li>
 </ul>
 <p><strong>Example:</strong> Player 1 brings at least 1 Terran Marine to Exit: a marine reached the exit. Give victory. Preserve the trigger.</p>
-<p><strong>Watch out:</strong> Without this action, a trigger runs one time only.</p>
+<p><strong>Watch out:</strong> Without this action, a trigger runs only once.</p>
 <h3 id="action-remove-unit">Remove unit</h3>
 <p><em>Remove all <em>[unit]</em> of <em>[player]</em>.</em></p>
 <p>Removes all units of the unit type that the player owns from the map.</p>

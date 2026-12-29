@@ -184,8 +184,8 @@ int creepTilesShown(const Editor& ed) {
 // View > Map content > Creep.
 void toggleCreep() {
     gLayers.creep = !gLayers.creep;
-    setMessage(gLayers.creep ? std::wstring(tr(L"Creep shows"))
-                             : std::wstring(tr(L"Creep is hidden (View > Map content shows it again)")));
+    setMessage(gLayers.creep ? std::wstring(tr(L"Showed the creep"))
+                             : std::wstring(tr(L"Hid the creep. Show it in View > Map content.")));
     shellMenusChanged();
     shellState().dirty = true;
 }

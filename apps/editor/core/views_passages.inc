@@ -790,7 +790,7 @@ private:
             int mine = 0;
             for (const stardraft::RampPlan& p : plans)
                 if (p.kit >= 0 && stardraft::rampKitFromPassage(p.kit)) ed.placeTileValues(p.tiles), ++mine;
-            result = L"Test: " + std::to_wstring(mine) + L" ramps round a plateau (" + widen(r->terrains[0].cliff) + L" on " + widen(r->terrains[0].ground) + L")";
+            result = L"Test: " + std::to_wstring(mine) + L" ramps around a plateau (" + widen(r->terrains[0].cliff) + L" on " + widen(r->terrains[0].ground) + L")";
         } else if (spass::BridgeMapping* bm = bridge()) {
             const spass::BridgeShape s = spass::bridgeShape(*bm);
             if (!s.ok) return setMessage(L"Test: " + widen(s.why));

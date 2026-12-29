@@ -638,7 +638,7 @@ std::vector<StripItem> withBridgeOnly(std::vector<StripItem> tools) {
 // Terrain's Select, Lasso, Magic wand and Measure (the ruler: Measure line, core/area_measure.inc): one group's button
 // (4). Select stays the mode's selection (select: true). The area's Measure tools are in the Tools menu (area.draw).
 StripItem selectGroup(StripItem select) {
-    return stripGroup(4, {std::move(select), {UiIcon::Lasso, L"Lasso: draw round the tiles to select. Shift adds, Ctrl removes. Then Ctrl+C copies, and Move moves them.", TLasso, false}, {UiIcon::Wand, L"Magic wand: click terrain to select its connected area. Shift+click adds, Ctrl+click removes.", TWand, false},
+    return stripGroup(4, {std::move(select), {UiIcon::Lasso, L"Lasso: draw around the tiles to select. Shift adds, Ctrl removes.", TLasso, false}, {UiIcon::Wand, L"Magic wand: click terrain to select its connected area. Shift+click adds, Ctrl+click removes.", TWand, false},
                           {UiIcon::Ruler, L"Measure: drag a line to see its length in tiles. Hold Shift to snap to the grid and fill the tiles.", TMeasureLine, false}});
 }
 // Terrain's Spray and Jumble, then the Remix brush (core/remix_tool.inc), Paint fog and Erase fog (core/fog_layer.inc):

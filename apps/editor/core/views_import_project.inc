@@ -104,9 +104,7 @@ public:
         add(locBrowse_, {0, 0, 0, 0});
         noteHead_.setText(tr(L"This import is experimental")), noteHead_.setFont({draw::Face::Ui});
         noteHead_.setIcon(int(UiIcon::Warning)), noteHead_.setTone(LabelTone::Warn);
-        noteText_.setText(tr(L"The import does not change the old project. It only reads it. Before you use the new project, examine it: the "
-                             L"parts that the summary lists, a build, and a test of the map in the game. If a part is not imported "
-                             L"correctly, report it."));
+        noteText_.setText(tr(L"The import does not change the old project. Check the parts in the summary, then build and test the map in the game."));
         noteText_.setWrap(true), noteText_.setTone(LabelTone::Dim);
         add(noteHead_, {0, 0, 0, 0}), add(noteText_, {0, 0, 0, 0});
         feedback_.setText(tr(L"Report feedback\x2026"));
@@ -414,7 +412,7 @@ private:
                 continue;
             }
             if (choices_.skip.count(p.id)) {
-                add(1, importFmt(tr(L"%s: left out"), {title})), ++counts[1];
+                add(1, importFmt(tr(L"%s: not imported"), {title})), ++counts[1];
                 continue;
             }
             const bool fromBuild = p.way == stardraft::ImportPart::Way::Build || (p.id == "scripts" && choices_.scriptsFromBuild);
@@ -470,8 +468,7 @@ private:
         using stardraft::kit::LabelTone;
         static const wchar_t* const titles[4] = {L"Select project", L"Map and build folder", L"Select what to import", L"Summary"};
         title_.setText(tr(titles[step_]));
-        subtitle_.setText(step_ == 0 ? tr(L"An EUD Editor 3 (.e3s), EUD Editor 2 (.e2s) or euddraft (.eds) project. StarDraft makes a new project from it. "
-                                          L"The old project does not change.")
+        subtitle_.setText(step_ == 0 ? tr(L"Select an EUD Editor 3 (.e3s), EUD Editor 2 (.e2s) or euddraft (.eds) project. StarDraft does not change it.")
                           : step_ == 1 ? tr(L"The new project gets a copy of the map.")
                           : step_ == 2 ? tr(L"Clear a part to leave it out.")
                                        : tr(L"Import makes the project and opens it."));
@@ -739,7 +736,7 @@ inline bool importFromWizard(const ImportWizardView& view) {
     std::ofstream(pr.folder() / "notes" / "Import report.txt", std::ios::binary) << text;
     openProject(pr.folder());
     setMessage(rep.notImported.empty() ? importFmt(tr(L"Imported the project %s"), {view.name()})
-                                       : importFmt(tr(L"Imported the project %s. What did not come over is in notes\\Import report.txt."), {view.name()}));
+                                       : importFmt(tr(L"Imported the project %s. See notes\\Import report.txt for the parts that were not imported."), {view.name()}));
     return true;
 }
 

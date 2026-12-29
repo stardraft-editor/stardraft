@@ -7176,7 +7176,7 @@ def check_overlay_toggles(output):
     status = [l.split(": ", 2)[-1] for l in output.splitlines() if re.match(r"key [PWO]: ", l)]
     if len(status) != 5:
         return f"{len(status)} status lines of P, W and O: {status}"
-    if not status[1].startswith("Pathing is hidden") or not status[3].startswith("Terrain flags are hidden"):
+    if not status[1].startswith("Hid the pathing") or not status[3].startswith("Hid the terrain flags"):
         return f"the second P and W did not hide their overlay: {status[1][:40]!r}, {status[3][:40]!r}"
     on = [l for l in output.splitlines() if l.startswith("menubar: View > Display") and l.endswith("(checked)")]
     if not status[4].startswith("Turned off all overlays") or on:
@@ -8297,7 +8297,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "data-triggers-multi-delete": lambda o: None if "blocks: act.victory act.dotdraw\n" in o.replace("\r", "") else "the two actions chosen were not deleted",
           "typed-local-duplicate": lambda o: None if "act.newvar(Number,count,0) act.newvar(Number,total,0)" in states(o)[-1][1] and "act.setvar(Add,1,count)" in states(o)[-1][1]
           and "act.createunit(count," in states(o)[-1][1] else f"the duplicate's new name changed the actions of the first one: {states(o)[-1][1]}",
-          "map-protected-open": lambda o: "the last line in the status bar is about a save or the isometric tools" if "Made the ISOM data" in o
+          "map-protected-open": lambda o: "the last line in the status bar is about a save or the isometric tools" if "StarDraft created it from the tiles" in o
           else None if "The map is protected: it is view only" in o else "the map did not open as protected",
           "typed-code-comment": lambda o: None if re.search(r"^trigger code: // [^|]* / Noted \| // The first line \| // and the second \| function [^|]*\|.*\| }\r?$", o, re.M) else "the code pane does not show the function of the trigger with a comment",
           "typed-code-samename": lambda o: None if re.search(r"^trigger code: // [^|]* / Again / Noted \| function ", o, re.M) else "the code pane does not show the function of the second trigger with that name",
@@ -9295,7 +9295,7 @@ CHECKS.update({
         None if re.search(r"Selected all the terrain \(128 x 128 tiles\)", o) and re.search(r"protect: 0 protected tiles, 0 of them changed \(none protected\).*; undo: Unprotect the terrain \(\d+ tiles\)", o)
         else "Ctrl+A did not select all the terrain, or Unprotect terrain did not unprotect it"),
     "map-protect-upto": lambda o: (
-        None if re.search(r"protect: [1-9]\d* protected tiles, 0 of them changed \(yes\); [1-9]\d* other tiles changed", o) and "Isometric terrain goes right up to protected tiles" in o
+        None if re.search(r"protect: [1-9]\d* protected tiles, 0 of them changed \(yes\); [1-9]\d* other tiles changed", o) and "Turned on paint to protected terrain" in o
         else "Paint to protected terrain was not turned on, or the protected tiles changed"),
     "data-triggers-favorite": lambda o: None if "1 actions: act.modifyresource(" in o else "Enter in Favorites did not add the favorite",
     "map-protect-undo": lambda o: (

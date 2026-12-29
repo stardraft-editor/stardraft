@@ -389,7 +389,7 @@ public:
         // The Changed filter: the Data workspace's button (core/views_data_workspace.inc), at the search box's right.
         changed_.setGlyph(stardraft::kit::IconGlyph::ofIcon(int(UiIcon::Filter)));
         changed_.setStyle(stardraft::kit::IconStyle::Face);
-        changed_.setTip(L"Changed: show only the entries that you changed (click again to show all)");
+        changed_.setTip(L"Changed: show only the changed entries");
         changed_.setOn(gClassicChangedOnly[tab_]);
         changed_.onClick = [this] { setChangedOnly(!gClassicChangedOnly[tab_]); };
         add(changed_, {0, 0, 0, 0});

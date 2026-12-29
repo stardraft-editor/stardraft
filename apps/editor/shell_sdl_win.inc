@@ -165,7 +165,7 @@ void askMapsDefault() {
     if (askedMapsDefault() || !gRoot) return;  // (two maps opened at once: one question)
     prefs::setNumber(L"AskedMapsDefault", 1);
     if (msgbox::ask(*gRoot, L"StarDraft 2",
-                        shellTr(L"Open .scm and .scx maps with StarDraft 2 when you double-click them? Program options > Maps changes this later."),
+                        shellTr(L"Open .scm and .scx maps with StarDraft 2 when you double-click them? Change this later in Program options > General."),
                         {shellTr(L"&Set as default app"), shellTr(L"Do &not change")}, msgbox::Icon::Question) == 0)
         makeMapsDefault();
 }

@@ -463,7 +463,7 @@ inline bool placeReleaseCli(const fs::path& self, const fs::path& dir) {
 inline std::wstring installRelease(const fs::path& self, const fs::path& fresh, const std::function<bool(const fs::path&)>& start) {
     if (const std::wstring failed = placeRelease(self, fresh); !failed.empty()) return failed;
     if (start(self)) return placeReleaseCli(self, fresh.parent_path()), std::wstring();
-    if (stardraft::platform::restoreProgram(self)) return L"The new program did not start. The old program is in its place again.";
+    if (stardraft::platform::restoreProgram(self)) return L"Could not start the new version. Restored the old version.";
     return tr(L"The new program did not start. The old program is ") + stardraft::platform::oldProgramFile(self).wstring() + L".";
 }
 
@@ -496,7 +496,7 @@ inline std::wstring rollBackUpdate(const fs::path& self, const std::vector<std::
 
 // Program options > Updates > Look for updates: the status bar's text after a change.
 inline std::wstring updateCheckMessage(bool on) {
-    return on ? L"Updates: look for a newer release at start and each hour" : L"Updates: do not look for newer releases";
+    return on ? L"Turned on the update check" : L"Turned off the update check";
 }
 
 // --- Crash reports ---------------------------------------------------------------------------------------------------
@@ -504,7 +504,7 @@ inline std::wstring updateCheckMessage(bool on) {
 // Program options > Crash reports (0 ask, 1 send, 2 do not send): the status bar's text after a change.
 inline std::wstring crashModeMessage(int mode) {
     return mode == 1 ? L"Crash reports: send an anonymous report after a crash"
-           : mode == 2 ? L"Crash reports: do not send (a report stays on this computer)"
+           : mode == 2 ? L"Crash reports: do not send"
                        : L"Crash reports: ask at the next start after a crash";
 }
 

@@ -168,7 +168,7 @@ std::vector<CommandInfo> makeCommands() {
     add(0x04, "start_areatown", T, "Start the area town", {}, "Start the town management for an area town.");
     add(0x05, "expand", T, "Expand {number}, with {block}", {{P::Byte, "number"}, {P::Block, "block"}}, "Run the block for expansion number N.");
     add(0x06, "build", B, "Build {count} {building}, priority {priority}", {{P::Byte, "count"}, {P::Building, "building"}, {P::Priority, "priority"}},
-        "Add a request to the town: have that count in all. The request stays, so the town builds a unit again when one dies. The script goes on at once.");
+        "Add a request to the town: have that count in all. The request stays, so the town builds a unit again when one dies. The script goes on immediately.");
     add(0x07, "upgrade", B, "Upgrade {upgrade} to level {level}, priority {priority}", {{P::Byte, "level"}, {P::Upgrade, "upgrade"}, {P::Priority, "priority"}},
         "Research the upgrade up to the level.");
     add(0x08, "tech", B, "Research {tech}, priority {priority}", {{P::Tech, "tech"}, {P::Priority, "priority"}}, "Research the technology.");
@@ -176,7 +176,7 @@ std::vector<CommandInfo> makeCommands() {
     add(0x0A, "wait_buildstart", B, "Wait for {count} {unit} started", {{P::Byte, "count"}, {P::Unit, "unit"}}, "Wait until the town has that count, started or finished.");
     add(0x0B, "attack_clear", A, "Clear the attack group", {}, "Clear the attack data.");
     add(0x0C, "attack_add", A, "Add {count} {unit} to the attack", {{P::Byte, "count"}, {P::Military, "unit"}}, "Add units to the attack group (at most 64 in one attack).");
-    add(0x0D, "attack_prepare", A, "Prepare the attack", {}, "Train and gather the attack group, then attack. The script goes on at once. Not in the first 16 frames of the game.");
+    add(0x0D, "attack_prepare", A, "Prepare the attack", {}, "Train and gather the attack group, then attack. The script goes on immediately. Not in the first 16 frames of the game.");
     add(0x0E, "attack_do", A, "Attack", {}, "Train and gather the attack group, then attack. The script waits until the group attacks.");
     add(0x0F, "wait_secure", D, "Wait for a defense unit", {}, "Wait for a unit from the defense build lists.");
     add(0x10, "capt_expand", T, "Defend the regions around the base", {}, "Mark the regions around the base for defense.");

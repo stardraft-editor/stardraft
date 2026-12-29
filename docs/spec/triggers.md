@@ -634,7 +634,7 @@ Users:
   the map in memory: the Classic triggers page never lists them. When they are not (another program changed them),
   the text changed after the last build here and the map has blocks (also a text with no source CRC, as
   `stardraft-cli` writes it), or the map has no blocks and no text, they stay as classic triggers and a save does not
-  build. The page says so; Build again (refused while the generated triggers are found in TRIG by their CRC, while the
+  build. The page says so; Rebuild (refused while the generated triggers are found in TRIG by their CRC, while the
   changed triggers that the open found at the fingerprint's place are in TRIG unchanged, or when the fingerprint does
   not read), Use blocks or Use text decide.
 - TRG-130: Each save (and File > Export) builds the blocks into the saved map, after the classic triggers, and keeps the

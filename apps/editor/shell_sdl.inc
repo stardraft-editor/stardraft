@@ -707,7 +707,7 @@ std::filesystem::path sdlPickWait(const std::function<void(SdlPickState*)>& show
     const std::filesystem::path p = st->picked.empty() ? std::filesystem::path() : std::filesystem::path(widen(st->picked));
     for (const std::string& one : st->all)
         if (all) all->push_back(std::filesystem::path(widen(one)));
-    if (st->failed) shellLogError(shellTr(L"The file dialog did not work. Try again."));
+    if (st->failed) shellLogError(shellTr(L"Could not open the file dialog. Try again."));
     delete st;
     return p;
 }

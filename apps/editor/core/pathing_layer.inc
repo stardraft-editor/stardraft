@@ -551,7 +551,7 @@ void pathingProblemsToggle() {
     pathingLayerPoll();
     shellMenusChanged();
     appState().dirty = true;
-    setMessage(gPathing.problems ? pathingProblemsLegendText() : tr(L"Pathing problems are hidden (View > Display)"));
+    setMessage(gPathing.problems ? pathingProblemsLegendText() : tr(L"Hid the pathing problems"));
 }
 
 // The unit whose box the overlay checks (-1: all unit sizes).
@@ -609,7 +609,7 @@ void pathingSelectNodeTiles(int nx, int ny) {
     if (!res || !app.ed) return;
     const auto it = std::find_if(res->nodes.begin(), res->nodes.end(), [&](const PathingNode& n) { return n.x == nx && n.y == ny; });
     if (it == res->nodes.end() || pathingShownGrade(*res, *it, pathingProblemsBox(*res)) == NodeGrade::Fits)
-        return setMessage(tr(L"The pathing node is not there now: the map changed"));
+        return setMessage(tr(L"The pathing node no longer exists because the map changed"));
     const PathingNode& n = *it;
     const int k = pathingMarkBox(n, pathingProblemsBox(*res));
     const int w = res->regions.walkW();
@@ -680,7 +680,7 @@ void pathingLayerToggle() {
     pathingLayerPoll();
     shellMenusChanged();
     appState().dirty = true;
-    setMessage(gPathing.on ? pathingLegendText() : tr(L"Pathing is hidden (View > Display)"));
+    setMessage(gPathing.on ? pathingLegendText() : tr(L"Hid the pathing"));
 }
 
 void pathingLayerMode(bool areas) {

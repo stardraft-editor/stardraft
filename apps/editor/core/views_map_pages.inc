@@ -49,7 +49,7 @@ public:
     explicit MapPagesView(MapPagesHost& host) : host_(host) {
         apply_.setTone(stardraft::kit::Tone::Primary);
         apply_.setText(L"Apply");
-        apply_.setTip(L"Set these values in the map (one undo step)");
+        apply_.setTip(L"Set these values in the map");
         apply_.onClick = [this] { host_.apply(); };
         revert_.setText(L"Revert");
         revert_.setTip(L"Revert the changes that are not applied");
@@ -188,7 +188,7 @@ public:
         if (const int code = codeAt(pt); code >= 0)
             return code ? std::wstring(tr(L"Layout")) : tipKey(host_.titleCode() == 1 ? L"Hide code" : L"Show code", ID_VIEW_TRIGCODE);
         const int k = kindAt(pt);
-        return k == 0 ? tipKey(L"Form: the selected entry's values", ID_DATA_TABLE) : k == 1 ? tipKey(L"Table: every entry of the tab, a value a column", ID_DATA_TABLE) : L"";
+        return k == 0 ? tipKey(L"Form: the selected entry's values", ID_DATA_TABLE) : k == 1 ? tipKey(L"Table: one row per entry, one column per value", ID_DATA_TABLE) : L"";
     }
 
 private:

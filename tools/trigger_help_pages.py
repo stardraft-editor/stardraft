@@ -86,11 +86,11 @@ def classic_page(types, docs):
            'runs them.</p>',
            '<h2 id="how-triggers-run">How triggers run</h2>',
            '<ul>',
-           '<li>A trigger belongs to one or more players. A trigger for a force or for All players runs one time for each '
+           '<li>A trigger belongs to one or more players. A trigger for a force or for All players runs once for each '
            'player in it. That player is the <strong>current player</strong>.</li>',
            '<li>The game checks the triggers about each 2 seconds (each 12 frames at the Fastest speed). It checks the '
            'triggers of Player 1 first, then Player 2, and so on.</li>',
-           '<li>When all the conditions of a trigger are true, its actions run. A trigger runs one time only, unless it has '
+           '<li>When all the conditions of a trigger are true, its actions run. A trigger runs only once, unless it has '
            'Preserve trigger.</li>',
            '<li>Wait holds up the other triggers of the same player until it is complete.</li>',
            '<li>In each value, <em>[name]</em> shows where the value goes in the trigger\'s sentence.</li>',
@@ -219,16 +219,21 @@ def eud_page(data, pdocs):
            '<p>In Definitions you can make your own actions, conditions and values. Right-click Definitions, or use the buttons on '
            'its page. They show in the lists with the other blocks, first, in My blocks.</p>',
            '<ul>',
-           '<li>An action does what its actions do. Use it to write the same steps one time only.</li>',
+           '<li>An action does what its actions do. Use it to write the same steps only once.</li>',
            '<li>A condition is true when its conditions are true. It goes into a trigger or an If. Return true or false gives '
-           'the result at once.</li>',
+           'the result immediately.</li>',
            '<li>A value is the number that <a href="#act-return">Return a value</a> gives. It goes wherever a number goes, for example '
            'in Change a variable.</li>',
            '<li>Add parameter gives the block a value that each use fills in: a number, a player, a unit type, a location, a unit, '
            'a switch, yes or no, a text, or an entry of a .dat file such as an upgrade or a weapon.</li>',
            '<li>A parameter can also be a field, for example field of weapons.dat. Each use then chooses the stat, such as damage or '
            'cooldown, and the block reads or changes that one.</li>',
-           '<li>Default is the value that a new use of the block starts with.</li>',
+           '<li>Default is the value that a new use of the block starts with. Each use then has its own value: a change '
+           'of the default does not change the uses that are there.</li>',
+           '<li>Uses says how many times the block\'s conditions and actions use the parameter. A parameter with 0 uses '
+           'does nothing, and you can remove it.</li>',
+           '<li>Drag the grip at the left of a parameter to move it. The triggers that use the block keep their values. '
+           'When the block has a sentence of its own, the parameters follow the order of the sentence.</li>',
            '<li>Sentence says how the block reads in a trigger. Put each parameter where it belongs, for example Give {amount} '
            'minerals to {player}. With no sentence it reads as its name and then its values.</li>',
            '</ul>',
@@ -240,8 +245,8 @@ def eud_page(data, pdocs):
            '<ul>',
            '<li><strong>Length</strong>: seconds (0.5 is possible) or frames. A frame is 42 ms at Fastest. A constant can be '
            'the length too.</li>',
-           '<li><strong>When it ends</strong>: repeats starts the next round at once, and the rounds do not drift. Stops runs the timer '
-           'one time.</li>',
+           '<li><strong>When it ends</strong>: repeats starts the next round immediately, and the rounds do not drift. Stops runs the timer '
+           'once.</li>',
            '<li><strong>Starts</strong>: at map start, or when a trigger starts it with <a href="#act-timerdo">Start, stop or pause a '
            'timer</a>.</li>',
            '<li><strong>One for</strong>: the whole game, or each player. With each player, all 8 players have their own time.</li>',

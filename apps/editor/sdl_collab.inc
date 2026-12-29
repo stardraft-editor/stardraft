@@ -328,7 +328,7 @@ cb::Session::Events events() {
         } else if (!mod.empty()) {
             return refuse(shellTr(L"The shared map is of a mod that this version of StarDraft does not have. Update StarDraft."));
         } else if (!gDataOk) {
-            return refuse(shellTr(L"No StarCraft game files found. Select the StarCraft folder on the start page (Browse)."));
+            return refuse(shellTr(L"No StarCraft game files found. Select the StarCraft folder on the start page."));
         }
         auto ed = std::make_unique<Editor>(*data);
         std::string err;
@@ -421,7 +421,7 @@ void join(const std::string& text) {
     if (!stardraft::platform::webSocketsAvailable())
         return shellErrorBox(shellTr(L"Collaborative editing is not available on this system yet."), shellTr(L"Could not join the session"));
     if (!shellMapsReady())
-        return shellErrorBox(shellTr(L"No StarCraft game files found. Select the StarCraft folder on the start page (Browse)."), shellTr(L"Could not join the session"));
+        return shellErrorBox(shellTr(L"No StarCraft game files found. Select the StarCraft folder on the start page."), shellTr(L"Could not join the session"));
     if (!gRoot) return;
     if (!askName()) return;
     auto conn = std::make_unique<Conn>();
@@ -1779,7 +1779,7 @@ void collabCursorsPaint(draw::Canvas& c, draw::Rect view) {
     if (gChatOpen || !gChatText.empty()) {  // (this user's bubble, at the mouse; open: a caret, or a cue when empty)
         const int x = view.left + gState.mouseX + scale(14), y = view.top + gState.mouseY + scale(18);
         const bool cue = gChatOpen && gChatText.empty();
-        std::wstring t = cue ? shellTr(L"Say something") : widen(gChatText);
+        std::wstring t = cue ? shellTr(L"Message") : widen(gChatText);
         if (gChatOpen && !cue) t += L"|";
         chatBubble(c, x, y, t, draw::rgb(250, 250, 250), draw::rgb(60, 60, 60), cue ? draw::rgb(120, 120, 120) : draw::rgb(16, 16, 16));
     }

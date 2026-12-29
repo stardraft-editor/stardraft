@@ -293,7 +293,7 @@ void fogToggle() {
     shellMenusChanged();
     appState().dirty = true;
     if (gShowFog) fogViewMessage();
-    else setMessage(tr(L"Fog of war is hidden"));
+    else setMessage(tr(L"Hid the fog of war"));
 }
 
 // --- Painting the fog of war (Paint fog, Erase fog) ----------------------------------------------------------------
