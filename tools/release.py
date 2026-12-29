@@ -36,13 +36,15 @@ CI uses these (they need only Python and git):
                                 The release text: the version's changelog section, then the base section (the last
                                 one: what StarDraft is). With --tag, picture paths become addresses at that tag.
                                 --images: the version's picture files, one on each line (the Discord post).
-    discord <version> --title <t> --url <u> [--channel all|updates|general] [--screenshots-only]
+    discord <version> --title <t> --url <u> [--channel all|updates|general] [--screenshots-only | --video-only]
                                 The Discord post (CI): in each channel with a webhook (DISCORD_RELEASE_WEBHOOK,
                                 DISCORD_GENERAL_WEBHOOK), "**<title>** is out: <url>" (in #stardraft-general after the @New Release ping) with
                                 the section's video links, then the screenshots in one message (each with its text),
                                 then the version's section as Discord text: in a thread on the first message when it is
                                 more than one message long (the bot starts it: DISCORD_BOT_TOKEN; without it, in the
                                 channel), else in the channel. --screenshots-only: the screenshots alone.
+                                --video-only: the section's video alone, with its text and the release's link, no ping (a video
+                                that was made after the release).
     discord-text <version>      The section as the Discord messages have it (to check it).
     title <version>             "StarDraft 2 - v<version> (build <commit>)", the commit of HEAD (7 characters, as
                                 cmake/build_info.cmake writes it: Check for updates compares the two).
@@ -428,13 +430,21 @@ def cmd_discord(args):
     version = args[0]
     title, url = opt(args, "--title"), opt(args, "--url")
     channel = opt(args, "--channel") or "all"
-    only_shots = "--screenshots-only" in args
+    only_video = "--video-only" in args
+    only_shots = only_video or "--screenshots-only" in args
     if not only_shots and not (title and url):
-        raise Fail("discord needs --title and --url (or --screenshots-only)")
+        raise Fail("discord needs --title and --url (or --screenshots-only, --video-only)")
     _, lines = section_of(version)
     if lines is None:
         raise Fail(f"docs/user/CHANGELOG.md has no section \"## {version}\"")
     shots = [(CHANGELOG.parent / p, alt) for p, alt in image_alts(lines)[:MAX_IMAGES] if (CHANGELOG.parent / p).is_file()]
+    video_text = ""
+    if only_video:
+        shots = [(p, alt) for p, alt in shots if p.suffix == ".mp4"][:1]
+        if not shots:
+            raise Fail(f"the section \"## {version}\" has no video in docs/user/images/")
+        video_text = shots[0][1].removeprefix("Video:").strip()
+        video_text = video_text[:1].upper() + video_text[1:] + (f": {url}" if url else "")
     hooks = []
     if channel in ("all", "updates") and os.environ.get("DISCORD_RELEASE_WEBHOOK"):
         hooks.append(("updates", os.environ["DISCORD_RELEASE_WEBHOOK"]))
@@ -459,7 +469,7 @@ def cmd_discord(args):
                     first = discord_send(hook, head)
             if shots:  # (the pictures in the channel, all in one message, each with its text)
                 time.sleep(1)
-                discord_send(hook, "", files=shots)
+                discord_send(hook, video_text, files=shots)
             where = "in the channel"
             if not only_shots:
                 thread = discord_thread(first, f"What is new in {version}") if long else None

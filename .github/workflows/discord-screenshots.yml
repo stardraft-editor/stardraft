@@ -15,9 +15,9 @@ on:
         options: [all, updates, general]
         default: all
       what:
-        description: The release's link, the changelog and the screenshots, or only the screenshots
+        description: The release's link, the changelog and the screenshots, or only the screenshots, or only the video (no ping)
         type: choice
-        options: [all, screenshots]
+        options: [all, screenshots, video]
         default: all
 
 jobs:
@@ -40,6 +40,10 @@ jobs:
           # with its text (tools/release.py discord).
           if ($env:WHAT -eq 'screenshots') {
             python -I tools/release.py discord $env:VERSION --channel $env:CHANNEL --screenshots-only
+          } elseif ($env:WHAT -eq 'video') {
+            $url = gh release view "v$($env:VERSION)" --json url --jq .url
+            if ($LASTEXITCODE -or -not $url) { throw "No release v$($env:VERSION)" }
+            python -I tools/release.py discord $env:VERSION --channel $env:CHANNEL --video-only --url "$url"
           } else {
             $url = gh release view "v$($env:VERSION)" --json url --jq .url
             if ($LASTEXITCODE -or -not $url) { throw "No release v$($env:VERSION)" }
