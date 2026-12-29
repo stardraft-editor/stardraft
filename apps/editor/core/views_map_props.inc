@@ -5,6 +5,8 @@
 // players and forces under the page are another view (map_pages.inc). The values are the page's working copy
 // (MapPropsValues); the program puts a change into the map (MapPropsHost), and the page shows what the copy holds.
 
+std::wstring historyNoneText(const Editor& ed);  // (views_map_history.inc)
+
 // The sizes StarEdit offers (also New map) and the anchor names of "Map content at".
 const uint16_t kMapSizes[] = {64, 96, 128, 192, 256};
 // The sizes offered (StarEdit's) and the largest side.
@@ -166,10 +168,11 @@ public:
         const std::wstring size = std::to_wstring(v_.wBase) + L" x " + std::to_wstring(v_.hBase);
         const int sizeW = scale(96);
         c.text({l.tx1, l.sizeY, l.tx1 + sizeW, l.sizeY + l.rowH}, size, kText, draw::kMiddle);
-        const int cropX = l.tx1 + sizeW, cw = crop_.preferredWidth(c);
+        const int gap = scale(stardraft::kit::kButtonGap), cw = crop_.preferredWidth(c), mw = onMap_.preferredWidth(c);
+        const int cropX = std::max(l.tx1 + c.measure(size) + gap, std::min(l.tx1 + sizeW, tRight - cw - gap - mw));  // (long translations: nearer to the size)
         crop_.setFrame({cropX, l.sizeY, cropX + cw, l.sizeY + l.rowH});
-        const int mapX = cropX + cw + scale(stardraft::kit::kButtonGap);
-        onMap_.setFrame({mapX, l.sizeY, mapX + onMap_.preferredWidth(c), l.sizeY + l.rowH});
+        const int mapX = cropX + cw + gap;
+        onMap_.setFrame({mapX, l.sizeY, mapX + mw, l.sizeY + l.rowH});
         paintHistory(c, l, heading);
     }
 
@@ -177,7 +180,7 @@ private:
     struct PropsRows {
         int pad, rowH, pitch, x1, boxW, right, tx0, tx1, width, nameY, nameH, descY, descH, notesY, notesH, terrainY, tilesetY, sizeY, formatY, historyY, historyNoteY, historyTextY, historyTextH, historyButtonsY, height;
     };
-    // History: Keep history, how many entries there are and what they take in the map's file; what a history has and has not
+    // History: Keep history and, off, what it is; on, how many entries there are and what they take in the map's file; what a history has and has not
     // (VIEW-83); the list, the timeline and Clear history.
     template <class Heading>
     void paintHistory(draw::Canvas& c, const PropsRows& l, const Heading& heading) {
@@ -190,28 +193,27 @@ private:
         heading(L"History", l.historyY, l.tx0, right);
         const bool able = commandEnabled(ID_MAP_HISTORY);
         keep_.setOn(h != nullptr), keep_.setEnabled(able && (h || ed->canKeepHistory())), clear_.setEnabled(able);
-        keep_.setFrame({l.tx0, y, l.tx1 - scale(4), y + l.rowH});
+        const int countX = std::max(l.tx1, l.tx0 + c.measure(tr(L"Keep history")) + scale(36));  // (a long translation: the count goes to the right)
+        keep_.setFrame({l.tx0, y, countX - scale(4), y + l.rowH});
         const int textY = l.historyTextY, second = textY + l.historyTextH + scale(8);
         const auto row = [&](const wchar_t* name, const wchar_t* what, int at) {
             c.text({l.tx0, at + scale(4), l.tx1 - scale(8), at + scale(20)}, tr(name), kDim, draw::kMiddle);  // (beside the first line)
             c.text({l.tx1, at, right, at + l.historyTextH}, tr(what), kText, draw::kWrap);
         };
+        if (!h) return c.text({l.tx0, l.historyNoteY, right, l.historyNoteY + l.historyTextH * 2}, historyNoneText(*ed), kDim, draw::kWrap);  // (off: only what it is, or why it cannot be on)
         c.text({l.tx1, l.historyNoteY, right, l.historyNoteY + l.historyTextH}, tr(L"The history is saved in this map file and makes it larger. To publish the map, use File > Export: the exported map has no history."), kDim, draw::kWrap);
         row(L"Included", L"Terrain, units, doodads, sprites, locations, fog of war, layers, protected terrain, map size and tileset", textY);
         row(L"Not included", L"Triggers, briefing, players and forces, map texts, sounds and other files, unit settings and data edits", second);
         if (h) {
             if (h->revision() != historyRevision_) historyRevision_ = h->revision(), historyBytes_ = h->serialize().size();
             const std::wstring n = std::to_wstring(h->size()) + tr(h->size() == 1 ? L" entry" : L" entries") + L" \x00B7 " + sizeText(historyBytes_);
-            c.text({l.tx1, y, right, y + l.rowH}, n, kText, draw::kMiddle);
+            c.text({countX, y, right, y + l.rowH}, n, kText, draw::kMiddle);
             int x = l.tx1;
             for (stardraft::kit::Button* b : {&list_, &timeline_, &clear_}) {
                 const int w = b->preferredWidth(c);
                 b->setEnabled(able), b->setFrame({x, l.historyButtonsY, x + w, l.historyButtonsY + l.rowH});
                 x += w + scale(stardraft::kit::kButtonGap);
             }
-        } else if (!ed->canKeepHistory() || !ed->historyProblem().empty()) {
-            c.text({l.tx1, y, right, y + l.rowH}, ed->isProtectedMap() ? tr(L"The map is protected: it cannot keep a history") : !ed->canKeepHistory() ? tr(L"Save the map as .scx or .scm to keep a history") : tr(widen(ed->historyProblem())),
-                   kDim, draw::kMiddle | draw::kEllipsis);
         }
     }
     PropsRows rows() {

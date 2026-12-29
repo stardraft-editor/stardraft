@@ -11149,7 +11149,7 @@ Map data: the map's units, upgrades and technologies	地图数据: 地图的单�
 Could not read the Cosmonarchy data. 	无法读取 Cosmonarchy 数据。
 Show triggers of the selected players. A new trigger is for them.	显示所选玩家的触发器。新触发器属于这些玩家。
 These triggers never run, because they have no player	这些触发器没有玩家，因此从不运行
-StarDraft can save each edit in the map file, so that you can see and restore earlier versions	StarDraft 可以把每次编辑保存在地图文件中，这样您可以查看和恢复以前的版本
+StarDraft can save each edit of the terrain and the objects in the map file, so that you can see and restore earlier versions	StarDraft 可以把地形和对象的每次编辑保存在地图文件中，这样您可以查看和恢复以前的版本
 Data: the mod's units, weapons and flingy, with the changes for this map	数据：模组的单位、武器和 flingy，以及此地图的更改
 Hide fog of war	隐藏战争迷雾
 Your next edits show here	您接下来的编辑会显示在这里

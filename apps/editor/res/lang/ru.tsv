@@ -11149,7 +11149,7 @@ Map data: the map's units, upgrades and technologies	Данные карты: ю
 Could not read the Cosmonarchy data. 	Не удалось прочитать данные Cosmonarchy. 
 Show triggers of the selected players. A new trigger is for them.	Показать триггеры выбранных игроков. Новый триггер будет для них.
 These triggers never run, because they have no player	Эти триггеры никогда не выполняются, потому что у них нет игрока
-StarDraft can save each edit in the map file, so that you can see and restore earlier versions	StarDraft может сохранять каждую правку в файле карты, чтобы вы могли смотреть и восстанавливать прежние версии
+StarDraft can save each edit of the terrain and the objects in the map file, so that you can see and restore earlier versions	StarDraft может сохранять каждую правку местности и объектов в файле карты, чтобы вы могли смотреть и восстанавливать прежние версии
 Data: the mod's units, weapons and flingy, with the changes for this map	Данные: юниты, оружие и flingy мода с изменениями для этой карты
 Hide fog of war	Скрыть туман войны
 Your next edits show here	Здесь появятся ваши следующие правки

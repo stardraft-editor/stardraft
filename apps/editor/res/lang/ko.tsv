@@ -11149,7 +11149,7 @@ Map data: the map's units, upgrades and technologies	맵 데이터: 맵의 유�
 Could not read the Cosmonarchy data. 	Cosmonarchy 데이터를 읽을 수 없습니다. 
 Show triggers of the selected players. A new trigger is for them.	선택한 플레이어의 트리거를 표시합니다. 새 트리거는 이 플레이어들에게 적용됩니다.
 These triggers never run, because they have no player	이 트리거는 플레이어가 없으므로 실행되지 않습니다
-StarDraft can save each edit in the map file, so that you can see and restore earlier versions	StarDraft는 각 편집을 맵 파일에 저장할 수 있으며, 이전 버전을 보고 복원할 수 있습니다
+StarDraft can save each edit of the terrain and the objects in the map file, so that you can see and restore earlier versions	StarDraft는 지형과 오브젝트의 각 편집을 맵 파일에 저장할 수 있으며, 이전 버전을 보고 복원할 수 있습니다
 Data: the mod's units, weapons and flingy, with the changes for this map	데이터: 모드의 유닛, 무기, flingy와 이 맵의 변경 사항
 Hide fog of war	전장의 안개 숨기기
 Your next edits show here	다음 편집이 여기에 표시됩니다

@@ -11149,7 +11149,7 @@ Map data: the map's units, upgrades and technologies	Kartendaten: Einheiten, Ver
 Could not read the Cosmonarchy data. 	Die Cosmonarchy-Daten konnten nicht gelesen werden. 
 Show triggers of the selected players. A new trigger is for them.	Zeigt die Auslöser der ausgewählten Spieler. Ein neuer Auslöser ist für sie.
 These triggers never run, because they have no player	Diese Auslöser laufen nie, weil sie keinen Spieler haben
-StarDraft can save each edit in the map file, so that you can see and restore earlier versions	StarDraft kann jede Änderung in der Kartendatei speichern, damit du frühere Versionen ansehen und wiederherstellen kannst
+StarDraft can save each edit of the terrain and the objects in the map file, so that you can see and restore earlier versions	StarDraft kann jede Änderung am Gelände und an den Objekten in der Kartendatei speichern, damit du frühere Versionen ansehen und wiederherstellen kannst
 Data: the mod's units, weapons and flingy, with the changes for this map	Daten: die Einheiten, Waffen und Flingy der Mod, mit den Änderungen für diese Karte
 Hide fog of war	Kriegsnebel ausblenden
 Your next edits show here	Deine nächsten Änderungen erscheinen hier

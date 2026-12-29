@@ -32,7 +32,7 @@ std::wstring historyNoneText(const Editor& ed) {
     if (ed.isProtectedMap()) return tr(L"The map is protected: it cannot keep a history");
     if (!ed.canKeepHistory()) return tr(L"Save the map as .scx or .scm to keep a history");
     if (!ed.historyProblem().empty()) return trMessage(ed.historyProblem());
-    return tr(L"StarDraft can save each edit in the map file, so that you can see and restore earlier versions");
+    return tr(L"StarDraft can save each edit of the terrain and the objects in the map file, so that you can see and restore earlier versions");
 }
 // Keep history on or off for the map. False: the user keeps the history that would go.
 bool setMapHistoryKept(Editor& ed, bool on) {
@@ -195,8 +195,8 @@ private:
         if (!ed_.keepsHistory()) {  // (what it is, and the button that begins it)
             if (const int w = keep_.preferredWidth(c); w != keepW_) keepW_ = w, resized();
             const int pad = scale(24), mid = scale(kTop + kH / 2);
-            c.text({pad, mid - scale(64), scale(kListW) - pad, mid - scale(40)}, tr(L"This map keeps no history"), kText, draw::kCenter | draw::kMiddle | draw::kEllipsis);
-            c.text({pad, mid - scale(36), scale(kListW) - pad, mid + scale(8)}, historyNoneText(ed_), kDim, draw::kCenter | draw::kWrap);
+            c.text({pad, mid - scale(84), scale(kListW) - pad, mid - scale(60)}, tr(L"This map keeps no history"), kText, draw::kCenter | draw::kMiddle | draw::kEllipsis);
+            c.text({pad, mid - scale(56), scale(kListW) - pad, mid + scale(24)}, historyNoneText(ed_), kDim, draw::kCenter | draw::kWrap);
         }
         if (picture_.width() <= 0 || picture_.height() <= 0) return;
         const double k = std::min(double(box.width() - 2) / picture_.width(), double(box.height() - 2) / picture_.height());
@@ -206,7 +206,7 @@ private:
     }
     void resized() override {
         list_.setFrame({1, scale(kTop) + 1, scale(kListW) - 1, scale(kH) - 1});
-        const int x = (scale(kListW) - keepW_) / 2, y = scale(kTop + kH / 2 + 16);
+        const int x = (scale(kListW) - keepW_) / 2, y = scale(kTop + kH / 2 + 32);
         keep_.setFrame({x, y, x + keepW_, y + scale(28)});
     }
 

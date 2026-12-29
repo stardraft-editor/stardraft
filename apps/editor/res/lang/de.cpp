@@ -11145,7 +11145,7 @@ constexpr UiText kRows[] = {
     {L"Could not read the Cosmonarchy data. ", L"Die Cosmonarchy-Daten konnten nicht gelesen werden. "},
     {L"Show triggers of the selected players. A new trigger is for them.", L"Zeigt die Ausl\u00F6ser der ausgew\u00E4hlten Spieler. Ein neuer Ausl\u00F6ser ist f\u00FCr sie."},
     {L"These triggers never run, because they have no player", L"Diese Ausl\u00F6ser laufen nie, weil sie keinen Spieler haben"},
-    {L"StarDraft can save each edit in the map file, so that you can see and restore earlier versions", L"StarDraft kann jede \u00C4nderung in der Kartendatei speichern, damit du fr\u00FChere Versionen ansehen und wiederherstellen kannst"},
+    {L"StarDraft can save each edit of the terrain and the objects in the map file, so that you can see and restore earlier versions", L"StarDraft kann jede \u00C4nderung am Gel\u00E4nde und an den Objekten in der Kartendatei speichern, damit du fr\u00FChere Versionen ansehen und wiederherstellen kannst"},
     {L"Data: the mod's units, weapons and flingy, with the changes for this map", L"Daten: die Einheiten, Waffen und Flingy der Mod, mit den \u00C4nderungen f\u00FCr diese Karte"},
     {L"Hide fog of war", L"Kriegsnebel ausblenden"},
     {L"Your next edits show here", L"Deine n\u00E4chsten \u00C4nderungen erscheinen hier"},

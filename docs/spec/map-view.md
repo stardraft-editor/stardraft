@@ -170,7 +170,7 @@ translates events and shows windows.
 
 - VIEW-96: A map can keep a history: a log of its edits in the map's own file (FMT-94). It is off by default and set for
   each map (`Editor::setKeepHistory`) in Map properties > History: Keep history, with the number of entries and what they take in the
-  file, and Clear history, which begins it again. It also says that the history is in the map file and that File > Export leaves it out, what a
+  file, and Clear history, which begins it again. Off, it says what a history is. On, it also says that the history is in the map file and that File > Export leaves it out, what a
   history includes and does not (VIEW-83), and Map history and Show timeline open the
   window (VIEW-89) and the Map workspace with the strip (VIEW-91). Off and Clear ask first when there are entries, and so does on when the file has a history that this
   version cannot read. It starts with the map as it is when it goes on. Off removes the entries; the
