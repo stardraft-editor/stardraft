@@ -32,12 +32,12 @@ using namespace stardraft;
 namespace fs = std::filesystem;
 
 static int failures = 0;
-#define CHECK(cond, msg)                                     \
-    do {                                                     \
-        bool ok_ = (cond);                                   \
-        std::printf("%s  %s\n", ok_ ? "ok  " : "FAIL", msg); \
-        std::fflush(stdout);                                 \
-        if (!ok_) ++failures;                                \
+#define CHECK(cond, msg)                                                          \
+    do {                                                                          \
+        bool ok_ = (cond);                                                        \
+        std::printf("%s  %s\n", ok_ ? "ok  " : "FAIL", std::string(msg).c_str()); \
+        std::fflush(stdout);                                                      \
+        if (!ok_) ++failures;                                                     \
     } while (0)
 
 // The trigger comment commands (CRIGs): their values and lines. No game data.
