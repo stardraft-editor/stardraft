@@ -298,9 +298,11 @@ Users (STRATEGY.md, "Users"):
 - TER-73: A ramp is cut into a cliff edge that faces one of 8 ways (N to NW). The width is a count of slopes (0: the two
   walls only). A stroke along an edge gives the ramps of the kit that fit: where a piece fits is learned from the game's
   maps. A stroke round a plateau's corner gives several ramps; one that overlaps an earlier one is left out.
-- TER-131: With symmetry on, the Ramp brush repeats the stroke at each copy (`planRampCopies`): each gets the ramp of the
+- TER-132: With symmetry on, the Ramp brush repeats the stroke at each copy (`planRampCopies`): each gets the ramp of the
   cliff edge that is there, so a mirrored copy's ramp faces the other way. A copy with no cliff edge gets none. Shift
   makes the ramps under each copy the cliff again.
+- TER-133: With the files of StarCraft 1.16.1 the ramps are the game's ramp doodads: the one that fits nearest the stroke,
+  a ramp that a square of 5 minitiles (an Ultralisk) gets up before a narrower one.
 - TER-74: Where the stroke has no ramp, the cliff changes a little (at most 4 corners) so that a ramp fits. Never on
   protected tiles and never by other ramps.
 - TER-75: After a terrain edit, each ramp whose tiles the edit changed, or whose ground no longer fits, is fitted again

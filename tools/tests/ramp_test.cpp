@@ -1100,6 +1100,37 @@ static void stuckReport(const GameData& data) {
     }
 }
 
+// Space Platform's High Platform has a small ramp (doodads 156, 157) that an Ultralisk cannot get up, and a large one (158,
+// 159): the Ramp brush makes the large one wherever one fits.
+static void wideRampFirst(const GameData& data) {
+    Editor ed(data);
+    std::string err;
+    if (!ed.newMap(96, 96, 1, 2, err)) return check(false, "new map: " + err);
+    if (rampDoodads(ed).empty()) return;  // (Remastered's files: the kits)
+    uint16_t lo = 0, hi = 0;
+    for (uint16_t t = 1; t < 64; ++t) {
+        if (ed.terrainName(t) == "Platform") lo = t;
+        if (ed.terrainName(t) == "High Platform") hi = t;
+    }
+    ed.newMap(96, 96, 1, lo, err);
+    Brush b;
+    b.shape = Brush::Diamond, b.size = 14;
+    ed.paintBrush(48 * 32, 48 * 32, hi, b);
+    int large = 0, small = 0, wrong = 0;
+    for (int y = 16; y < 80; y += 2)
+        for (int x = 8; x < 88; x += 2) {
+            const std::vector<RampPlan> p = planRamps(ed, {{x * 32, y * 32}});
+            if (p.empty()) continue;
+            const bool isLarge = p[0].doodad == 158 || p[0].doodad == 159;
+            (isLarge ? large : small)++;
+            if (isLarge) continue;
+            for (const uint16_t id : {uint16_t(158), uint16_t(159)})
+                if (const auto at = ed.nearestDoodadFit(id, x * 32, y * 32, true, 3)) wrong += std::hypot(at->first - x * 32, at->second - y * 32) <= 96;
+        }
+    check(large > 0 && !wrong, "Platform / High Platform: the large ramp where it fits (" + std::to_string(large) + " large, " + std::to_string(small) + " small, " +
+                                   std::to_string(wrong) + " small where a large one fits)");
+}
+
 int main(int argc, char** argv) {
     if (argc < 2) {
         std::fprintf(stderr, "usage: ramp_test <install dir> [<example maps folder>]\n");
@@ -1684,6 +1715,7 @@ int main(int argc, char** argv) {
     }
     if (std::getenv("RAMP_MIRROR_ONLY")) {  // (only the mirrored ramps; RAMP_SHOTS: their maps)
         mirroredRamps(data, std::getenv("RAMP_SHOTS"));
+        wideRampFirst(data);
         std::printf("\n%d failures\n", failures);
         return failures ? 1 : 0;
     }
@@ -1715,6 +1747,7 @@ int main(int argc, char** argv) {
     }
     check(rampsAvailable(4), "ramps in Jungle");
     mirroredRamps(data, nullptr);
+    wideRampFirst(data);
     paintedPlateaus(data, std::getenv("RAMP_SHOTS"));
     longAndOver(data);
     roundCorner(data);

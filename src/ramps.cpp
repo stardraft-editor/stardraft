@@ -581,17 +581,61 @@ std::vector<Editor::TileAt> doodadTiles(const Editor& ed, const DoodadType& t, i
     return out;
 }
 
-// The ramp doodad that fits nearest a stroke's point (3 tiles or nearer), where the game's rule lets it go.
+// Whether a ramp's own tiles have a way up for the largest ground units: a square of 5 minitiles (40 px: an Ultralisk is
+// 38 x 32) that goes over walkable ground only, from the lowest level to one all higher.
+bool climbsWide(const Tileset& ts, const std::vector<Editor::TileAt>& tiles) {
+    constexpr int kSide = 5;
+    std::map<std::pair<int, int>, int> level;
+    int lowest = 3;
+    for (const Editor::TileAt& c : tiles) {
+        const int m = ts.megatileFor(c.value);
+        if (m < 0 || size_t(m) >= ts.minitileFlags.size()) continue;
+        for (int i = 0; i < 16; ++i)
+            if (const uint16_t f = ts.minitileFlags[size_t(m)][size_t(i)]; f & Tileset::kWalkable)
+                lowest = std::min(lowest, level[{c.x * 4 + i % 4, c.y * 4 + i / 4}] = (f & 4) ? 2 : (f & 2) ? 1 : 0);
+    }
+    // (a square's place: 0 not all walkable, 1 all on the lowest level, 2 between, 3 all higher)
+    const auto at = [&](int x, int y) {
+        int low = 0;
+        for (int dy = 0; dy < kSide; ++dy)
+            for (int dx = 0; dx < kSide; ++dx) {
+                const auto l = level.find({x + dx, y + dy});
+                if (l == level.end()) return 0;
+                low += l->second == lowest;
+            }
+        return low == kSide * kSide ? 1 : low ? 2 : 3;
+    };
+    std::set<std::pair<int, int>> seen;
+    std::vector<std::pair<int, int>> todo;
+    for (const auto& [p, l] : level)
+        if (at(p.first, p.second) == 1) todo.push_back(p), seen.insert(p);
+    while (!todo.empty()) {
+        const auto [x, y] = todo.back();
+        todo.pop_back();
+        for (const auto& [dx, dy] : {std::pair{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+            const int a = at(x + dx, y + dy);
+            if (a == 3) return true;
+            if (a && seen.insert({x + dx, y + dy}).second) todo.push_back({x + dx, y + dy});
+        }
+    }
+    return false;
+}
+
+// The ramp doodad that fits nearest a stroke's point (3 tiles or nearer), where the game's rule lets it go; one that the
+// largest ground units get up before a narrow one (Space Platform's small High Platform ramp stops an Ultralisk).
 RampPlan planDoodadRamp(const Editor& ed, const std::vector<uint16_t>& ids, int sx, int sy) {
     RampPlan plan;
     double best = 3 * 32 + 1;
+    bool wide = false;  // (the best so far)
     for (const uint16_t id : ids) {
         const DoodadType* t = ed.doodadTypes().find(id);
         if (!t) continue;
         const auto at = ed.nearestDoodadFit(id, sx, sy, true, 3);
         if (!at) continue;
-        if (const double d = std::hypot(at->first - sx, at->second - sy); d < best) {
-            best = d, plan.doodad = id, plan.x = at->first, plan.y = at->second;
+        const double d = std::hypot(at->first - sx, at->second - sy);
+        const bool climbs = climbsWide(ed.tileset(), doodadTiles(ed, *t, 0, 0));
+        if (d <= 3 * 32 && (climbs != wide ? climbs || plan.doodad < 0 : d < best)) {
+            best = d, wide = climbs, plan.doodad = id, plan.x = at->first, plan.y = at->second;
             int tx = 0, ty = 0;
             ed.doodadOrigin(*t, at->first, at->second, tx, ty);
             plan.tiles = doodadTiles(ed, *t, tx, ty);
