@@ -4,6 +4,10 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 
 ## 0.9.10
 
+### Map
+
+- Terrain: Options > Snap terrain selection to nearest tile edges puts the sides of a rectangle selection on the nearest tile edges, as in ScmDraft 2. When it is off, the selection takes each tile that you touch, as before.
+
 ### Look and words
 
 - Blocks look and work the same everywhere: triggers (EUD, Classic and Dynamic), briefings, AI scripts, animations and the choices of a mission. Drag a block from any place on it. Esc cancels the drag, and a long list scrolls when you drag to its top or bottom.

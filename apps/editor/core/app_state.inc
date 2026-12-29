@@ -51,6 +51,7 @@ struct AppState {
     bool terrainPasting = false;
     bool copyUnitsWithTerrain = true, copyDoodadsWithTerrain = true;
     bool moveLeavesNull = false;  // Options > Terrain move leaves null tiles (off: the tileset's ground, TER-30)
+    bool selectNearestEdges = false;  // Options > Snap terrain selection to nearest tile edges (off: each tile that the drag touches, TER-30)
     bool locationWrap = false;  // a location's name in lines that fit in it (Options > Locations)
     bool allowIllegalUnits = false;  // Options: units anywhere; terrain edits keep them
     std::vector<int> selDoodads, selSprites;  // the selected doodads and sprites (indexes into the Editor's lists)

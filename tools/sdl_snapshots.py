@@ -10086,6 +10086,30 @@ CHECKS.update({"map-tiles-move-ground": check_terrain_move(True), "map-terrain-m
                "map-tiles-move-null": check_terrain_move(False)})
 
 
+# Select in Rectangle, Tile and Custom, and with Isometric's square (TER-30), at 100 %: each tile that the drag touches; with
+# Options > Snap terrain selection to nearest tile edges, each side on the tile edge nearest to it. The last drag stays in
+# one tile: that tile.
+SELECT_EDGES = ["--key", "V", "--key", "Ctrl+0", "--drag", "700,302-838,432", "--drag", "709,310-713,314"]
+SCRIPTS["selnearest"] = "command options.selnearest\n"
+CASES += [("map-select-touched", ["--rect"] + SELECT_EDGES, "map"),
+          ("map-select-nearest", ["--script", "{script:selnearest}", "--rect"] + SELECT_EDGES, "map"),
+          ("map-select-nearest-kept", ["--settings", "{setting:Settings/SelectNearestEdges=1}", "--rect"] + SELECT_EDGES, "map")]
+
+
+def check_select_edges(box):  # box: the selection of the first drag, in tiles
+    def check(output):
+        tiles = lambda d: [int(v) / 32 for v in d["tsel"].split(",")]  # noqa: E731
+        return expect(output, 4, [
+            ("the drag did not select the right tiles", lambda s: tiles(s[2]) == box),
+            ("a short drag did not select the tile under it", lambda s: tiles(s[3])[2] - tiles(s[3])[0] == 1 and tiles(s[3])[3] - tiles(s[3])[1] == 1),
+        ])
+    return check
+
+
+CHECKS.update({"map-select-touched": check_select_edges([59, 57, 65, 62]), "map-select-nearest": check_select_edges([60, 57, 64, 61]),
+               "map-select-nearest-kept": check_select_edges([60, 57, 64, 61])})
+
+
 # The middle button held on the Tiles list moves it (TER-132): Drag map, by the mouse's way; Pan map, toward the mouse while
 # it is down. No tile is selected.
 CASES += [("map-tiles-middle-drag", ["--settings", "{setting:MiddleDrag=1}", "--rect", "--wheel", "200,750,0,-20", "--drag", "200,800-200,700:Middle",
@@ -10522,7 +10546,7 @@ def main():
             write_once(path, write_text(path, json.dumps({"Layout/LeftWidth": int(m.group(1))})))
             return path.replace("{", "{{").replace("}", "}}")
         def setting(m):  # {setting:<name>=<number>}: a settings file with that one setting
-            path = os.path.join(a.out, f"{m.group(1)}-{m.group(2)}-settings.json")
+            path = os.path.join(a.out, f"{m.group(1).replace('/', '-')}-{m.group(2)}-settings.json")
             write_once(path, write_text(path, json.dumps({m.group(1): int(m.group(2))})))
             return path.replace("{", "{{").replace("}", "}}")
         def recentgrid(m):  # {recentgrid:<rows>}: 12 of the maps folder's maps as the recent maps, as cards in that many rows
@@ -10531,7 +10555,7 @@ def main():
             write_once(path, write_text(path, json.dumps({"RecentMaps": found, "Layout/RecentList": 0, "Layout/RecentRows": int(m.group(1))})))
             return path.replace("{", "{{").replace("}", "}}")
         args = [re.sub(r"\{recentgrid:(\d+)\}", recentgrid, x) for x in args]
-        args = [re.sub(r"\{setting:(\w+)=(\d+)\}", setting, x) for x in args]
+        args = [re.sub(r"\{setting:([\w/]+)=(\d+)\}", setting, x) for x in args]
         args = [re.sub(r"\{leftwidth:(\d+)\}", leftwidth, re.sub(r"\{script:(\w+)\}", script, x)).format(**paths) for x in args]
         # The mining controls write preferences. Never let a snapshot change the user's settings.
         if name.startswith("map-sim") and "--settings" not in args:

@@ -914,6 +914,7 @@ Can be on top of others: always	可以叠放在其他对象上：始终
 Terrain copy includes u&nits	地形复制包含单位(&N)
 Terrain copy includes d&oodads	地形复制包含装饰物(&O)
 Terrain mo&ve leaves null tiles	移动地形后留下空图块(&V)
+Snap terrain selection to nearest tile &edges	将地形选区对齐到最近的图块边缘(&E)
 &Program options…\tCtrl+,	程序选项(&P)…\tCtrl+,
 &Options	选项(&O)
 Report &feedback…	发送反馈(&F)…

@@ -952,6 +952,7 @@ constexpr UiText kRows[] = {
     {L"Terrain copy includes u&nits", L"\uC9C0\uD615 \uBCF5\uC0AC\uC5D0 \uC720\uB2DB \uD3EC\uD568(&N)"},
     {L"Terrain copy includes d&oodads", L"\uC9C0\uD615 \uBCF5\uC0AC\uC5D0 \uC7A5\uC2DD\uBB3C \uD3EC\uD568(&O)"},
     {L"Terrain mo&ve leaves null tiles", L"\uC9C0\uD615 \uC774\uB3D9 \uC2DC \uB110 \uD0C0\uC77C \uB0A8\uAE30\uAE30(&V)"},
+    {L"Snap terrain selection to nearest tile &edges", L"\uC9C0\uD615 \uC120\uD0DD\uC744 \uAC00\uC7A5 \uAC00\uAE4C\uC6B4 \uD0C0\uC77C \uAC00\uC7A5\uC790\uB9AC\uC5D0 \uB9DE\uCD94\uAE30(&E)"},
     {L"&Program options\u2026\tCtrl+,", L"\uD504\uB85C\uADF8\uB7A8 \uC635\uC158(&P)\u2026\tCtrl+,"},
     {L"&Options", L"\uC635\uC158(&O)"},
     {L"Report &feedback\u2026", L"\uD53C\uB4DC\uBC31 \uBCF4\uB0B4\uAE30(&F)\u2026"},

@@ -948,6 +948,7 @@ Can be on top of others: always	Puede estar encima de otros: siempre
 Terrain copy includes u&nits	La copia de terreno incluye u&nidades
 Terrain copy includes d&oodads	La copia de terreno incluye d&ecorados
 Terrain mo&ve leaves null tiles	Mo&ver terreno deja tiles nulos
+Snap terrain selection to nearest tile &edges	Ajustar la selección de terreno a los bordes de tile &más cercanos
 &Program options…\tCtrl+,	&Opciones del programa…\tCtrl+,
 &Options	&Opciones
 Report &feedback…	Enviar &comentarios…
