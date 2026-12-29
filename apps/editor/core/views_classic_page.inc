@@ -1864,8 +1864,8 @@ inline void ctUpdateHead(CtHeadView& h, const CtModel& m) {
     h.count.setText(t && t->disabled() ? std::wstring(tr(L"Turned off")) : std::wstring());
     h.turnOff.setOn(t && !t->disabled());
     h.turnOff.setTip(t && t->disabled() ? L"Turn on trigger" : L"Turn off trigger");
-    const std::string comment = t ? ctCommentText(m, *t) : std::string();
-    h.comment.setText(!t ? std::wstring() : comment.empty() ? std::wstring(tr(L"Add comment")) : widen(comment));
+    const std::wstring comment = t ? ctOneLine(ctCommentText(m, *t)) : std::wstring();
+    h.comment.setText(!t ? std::wstring() : comment.empty() ? std::wstring(tr(L"Add comment")) : comment);
     h.comment.setTip(tr(L"The trigger's comment: the text of its Comment action"));
     h.turnOff.setEnabled(t != nullptr), h.deleteTrig.setEnabled(t != nullptr);
 }

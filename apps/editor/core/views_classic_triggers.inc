@@ -229,6 +229,17 @@ inline std::wstring ctTriggerLineOf(const ClassicTrigger& t, bool actions, const
     return widen(s);
 }
 
+// A comment in one line: its line breaks and color codes are spaces, and several spaces are one.
+inline std::wstring ctOneLine(const std::string& text) {
+    std::string s;
+    for (char c : text) {
+        if (static_cast<unsigned char>(c) <= 32) c = ' ';
+        if (c != ' ' || (!s.empty() && s.back() != ' ')) s += c;
+    }
+    if (!s.empty() && s.back() == ' ') s.pop_back();
+    return widen(s);
+}
+
 // A trigger's name in the list when it has no comment: its first condition that tells something (not Always, not an
 // elapsed game time of at least 0 seconds, not turned off); with none, "Always: " and its first action. (Many maps start
 // most triggers with one of those: their first condition alone told them apart from nothing.)
@@ -1353,11 +1364,11 @@ private:
                 hit(arrow, [this, i] { host_.foldHeading(i); }, folded ? L"Show triggers under heading" : L"Fold triggers under heading");
                 int count = 0;
                 for (int j = i + 1; j < int(host_.triggers().size()) && !ctIsHeading(host_.triggers()[size_t(j)]); ++j) ++count;
-                const std::string note = n.string ? n.string(t.actions[0].text) : std::string();
+                const std::wstring note = ctOneLine(n.string ? n.string(t.actions[0].text) : std::string());
                 const bool icons = lit || hot(r);
                 const std::wstring many = std::to_wstring(count);
                 const int right = r.right - scale(10) - (icons ? scale(stardraft::kit::kIconBox) * 3 : c.measure(many) + scale(8));
-                c.text({textX, r.top, right, r.bottom}, widen(note), kitpaint::rowText(lit), draw::kMiddle | draw::kEllipsis);
+                c.text({textX, r.top, right, r.bottom}, note, kitpaint::rowText(lit), draw::kMiddle | draw::kEllipsis);
                 if (!icons) c.text({textX, r.top, r.right - scale(10), r.bottom}, many, kDim, draw::kMiddle | draw::kRight);
                 rowActions(c, r,
                            {{UiIcon::Power, t.disabled() ? L"Turn on" : L"Turn off", [this, i] { host_.toggleTrigger(i); }, stardraft::kit::Tone::Quiet, t.disabled()},
@@ -1374,8 +1385,8 @@ private:
             // Its name (ctTriggerName, or its comment), and the Off chip at the right of it.
             std::wstring first = ctTriggerName(t, n);
             if (const int ci = ctCommentEntry(t); ci >= 0 && t.actions[size_t(ci)].text && n.string) {  // the comment as its title
-                const std::string note = n.string(t.actions[size_t(ci)].text);
-                if (!note.empty()) first = widen(note);
+                const std::wstring note = ctOneLine(n.string(t.actions[size_t(ci)].text));
+                if (!note.empty()) first = note;
             }
             if (parts > 1) first = tr(L"Becomes ") + std::to_wstring(parts) + tr(L" triggers in the map. ") + first;
             int textRight = right;
@@ -1387,10 +1398,11 @@ private:
                 c.text(chip, L"Off", kWarn, draw::kMiddle | draw::kCenter);
                 textRight = chip.left - scale(8);
             }
-            const draw::Rect head{textX, top.top, textRight, top.bottom};
+            // (over the players' line by a part of it: the letters that go under the line show in full)
+            const draw::Rect head{textX, one ? top.top : top.bottom - c.metrics().height, textRight, one ? top.bottom : top.bottom + scale(3)};
             // (a turned-off trigger's line is in the warning color, as the native paint left it after the Off chip)
             c.text(head, std::to_wstring(i + 1) + L". " + first, t.disabled() ? kWarn : kitpaint::rowText(lit),
-                   (one ? draw::kMiddle : draw::kBottom) | draw::kEllipsis);
+                   (one ? draw::kMiddle : 0u) | draw::kEllipsis);
             // The players, each with its color: "Player 1, Player 2".
             if (!one && ctNoPlayers(t)) c.text(bottom, L"No players", kDim, draw::kEllipsis);
             if (!one) {
