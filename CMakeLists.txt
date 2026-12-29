@@ -1041,6 +1041,12 @@ if(STARDRAFT_RENDERER)
                        apps/editor/mac_app_delegate.mm apps/editor/res/stardraft.icns)
         set_source_files_properties(apps/editor/res/stardraft.icns PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
         target_link_libraries(${sdlEditor} PRIVATE "-framework Cocoa")
+        # On ARM clang keeps the machine code of the whole file in memory until its end, for a last step that only code with
+        # -Oz uses. Without that step main_sdl.cpp needs half of the memory there, and the object is the same. GitHub's
+        # macOS machines have 7 GB, and took more than an hour for this one file.
+        if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(arm64|aarch64)$")
+            set_source_files_properties(apps/editor/main_sdl.cpp PROPERTIES COMPILE_OPTIONS -mno-outline)
+        endif()
         string(REGEX MATCH "^[0-9]+(\\.[0-9]+)*" editorBundleVersion "${STARDRAFT_VERSION_NAME}")
         if(NOT editorBundleVersion)
             set(editorBundleVersion 0.0)
