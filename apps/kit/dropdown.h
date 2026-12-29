@@ -39,11 +39,12 @@ public:
     // The value changed to index (by the list, the wheel or the keys). Not for setValue.
     std::function<void(int)> onChange;
     // Set: the field opens a picker of its own instead of its list (a click, Alt+Down, Space or Enter calls it; the wheel
-    // and Up and Down do nothing). Its one item is the text the field shows (a multi-pick's checked items).
+    // and Up and Down step its items). With one item, that is the text the field shows (a multi-pick's checked items), and
+    // they do nothing.
     std::function<void()> onOpen;
     // Enter opens the list (the default). Off: a closed list passes Enter on, as a Windows combo box does in a dialog.
     bool enterOpens = true;
-    // The open list has a search row: typing shows only the items whose name (or number) has the typed text (a long
+    // The open list has a search row: typing shows only the items whose name (or number) has each typed word (a long
     // list: the players' colors). Off: typing jumps to the next item that starts with it.
     bool searchable = false;
     // Set (with searchable): a value typed as its number. A search that is a whole number from 0 to numberMax, and that
@@ -96,7 +97,7 @@ public:
     void focusChanged(bool) override { invalidate(); }
     // The mouse wheel over the closed field steps the value: every dropdown of the program (draw::WheelGesture).
     draw::Rect wheelTarget(draw::Point) override {
-        return enabled_ && !listOpen_ && !items_.empty() && !onOpen ? draw::Rect{0, 0, width(), height()} : draw::Rect{};
+        return enabled_ && !listOpen_ && !items_.empty() && !(onOpen && items_.size() < 2) ? draw::Rect{0, 0, width(), height()} : draw::Rect{};
     }
 
 private:

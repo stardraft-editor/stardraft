@@ -232,8 +232,21 @@ std::vector<std::wstring> sdlPlayersProblems(const PlayersValues& d) {
     if (!humans) out.push_back(L"Set at least one player to Human");
     return out;
 }
+// A Cosmonarchy map's human players with a race that the mod's custom game menu does not know (Askosi, Bloodsummon, or 71 typed: Kogri): OK
+// does nothing there with the game type Scenario, which takes the races of the map (MOD-70).
+std::vector<std::wstring> sdlPlayersRaceNotes(const PlayersValues& d) {
+    std::vector<std::wstring> out;
+    if (!modTab()) return out;
+    for (int p = 0; p < std::min<int>(int(d.players.size()), 8); ++p) {
+        const Editor::Player& pl = d.players[size_t(p)];
+        if (pl.controller != Editor::Controller::Human || int(pl.race) < 69 || int(pl.race) > 71) continue;
+        out.push_back(tr(L"Player ") + std::to_wstring(p + 1) + tr(L": a Scenario game cannot start with this race. Use Set race in a trigger."));
+    }
+    return out;
+}
 void sdlPlayersRefresh(PlayersValues& d) {
-    const auto problems = sdlPlayersProblems(d);
+    auto problems = sdlPlayersProblems(d);
+    for (auto& note : sdlPlayersRaceNotes(d)) problems.push_back(std::move(note));
     d.problemsText.clear();
     if (problems.empty()) d.problemsText = std::wstring(L"\x2713  ") + tr(L"StarCraft can start this map");
     else

@@ -653,9 +653,7 @@ void initPanels() {
         sdlTrigPopup(gLocList, pt, sdlTrigMenuKit(locationMenuModel(loc), [loc](int id) { locationMenuPick(loc, id); }), L"the location");
     };
 
-    std::vector<kit::DropdownItem> owners;
-    for (int i = 0; i < 12; ++i) owners.push_back({tr(L"Player ") + std::to_wstring(i + 1) + (i == 11 ? tr(L" (neutral)") : L"")});
-    gOwnerBox.setItems(std::move(owners));
+    gOwnerBox.setItems(playerDropdownItems());
     gOwnerBox.setValue(0);
     gOwnerBox.onChange = [](int i) {
         setPlayer(gState, i);

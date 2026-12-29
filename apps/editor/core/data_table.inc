@@ -325,13 +325,11 @@ DataCellSet dataCellSet(DatTable& t, const DataTableColumn& col, int e, const st
         else if (dataReadEntry(text, f.maxValue(), v) != DataEntryRead::Number) return DataCellSet::NotValue;  // (a yes/no byte holds any number)
     } else if (dataReadEntry(text, f.maxValue(), v, fieldShownScale(f), f.isSigned) != DataEntryRead::Number) {
         if (col.kind != DataCellKind::Pick) return DataCellSet::NotValue;
-        // A dropdown: the name of one of its values ("Terran Marine", without the "   #0" the list adds).
+        // A dropdown: the name of one of its values ("Terran Marine", without the number that the list shows).
         bool found = false;
         const std::wstring want = dataLower(text);
         for (const ListPickItem& it : dataAllDropdownItems(f)) {  // (dataApplyValue refuses the bad ones)
-            std::wstring label = it.label;
-            if (const size_t hash = label.rfind(L"   #"); hash != std::wstring::npos) label.resize(hash);
-            if (dataLower(label) == want) {
+            if (dataLower(unnumberedLabel(it.label)) == want) {
                 v = uint32_t(std::stoul(it.value)), found = true;
                 break;
             }

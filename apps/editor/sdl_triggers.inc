@@ -294,16 +294,13 @@ draw::Point sdlTrigPanePoint(draw::Point at) {
 }
 // The list picker with each entry's icon (the units, the .dat entries, a set's buttons), as the Windows showListPicker.
 bool sdlTrigPickAt(const std::wstring& title, std::vector<ListPickItem> items, const std::string& current, draw::Point at, std::string& out) {
-    auto icon = [](const ListPickItem& it) { return it.iconDat.empty() || it.icon < 0 ? draw::Image{} : sdlDataImage(dataRefPicture(it.iconDat, uint32_t(it.icon))); };
     if (gPopShot.wanted) {  // (a snapshot: the picker shows in the picture, sdl_popshot.inc)
         auto v = std::make_unique<ListPickView>(title, std::move(items), current);
-        v->iconOf = icon;
         const draw::Point size = v->outerSize();
         popShotTake(std::move(v), at, size);
         return false;
     }
     ListPickView v(title, std::move(items), current);
-    v.iconOf = icon;
     const bool picked = runListPick(v, at);
     if (v.advance()) gSdlTrigAdvance = v.advance();
     if (picked) out = v.result();
@@ -315,7 +312,7 @@ bool trigPopList(const std::wstring& title, std::vector<ListPickItem> items, con
 // The value pop-out; "A text of the game..." lists the Strings tab's entries.
 std::vector<ListPickItem> sdlTrigGameTexts() {
     dataLoadForProject();
-    return numberedItems(entryItems("strings", true));
+    return entryItems("strings", true);
 }
 bool trigPopValue(const ValuePopSpec& spec, draw::Point at, std::string& out) {
     if (gPopShot.wanted) {  // (a snapshot: the pop-out shows in the picture)

@@ -33,10 +33,8 @@ public:
         const bool unitSprite = !(s.flags & SpriteFlag::DrawAsSprite);
         name_.setText((unitSprite ? unitDisplayName(s.id) : entryName("sprites", s.id)) + L"  #" + std::to_wstring(s.id) +
                       (count > 1 ? L"  (" + std::to_wstring(count) + tr(L" selected") + L")" : std::wstring()));
-        std::vector<stardraft::kit::DropdownItem> owners;
-        for (int p = 0; p < 12; ++p) owners.push_back({tr(L"Player ") + std::to_wstring(p + 1)});
         (void)ed;
-        owner_.setItems(std::move(owners));
+        owner_.setItems(playerDropdownItems());
         owner_.setValue(std::min<int>(s.owner, 11));
         for (auto* f : {&x_, &y_}) f->setFilter([](wchar_t c) { return c >= L'0' && c <= L'9'; }), f->setMaxLength(5), f->setAlignRight(true);
         x_.setText(std::to_wstring(s.x)), y_.setText(std::to_wstring(s.y));

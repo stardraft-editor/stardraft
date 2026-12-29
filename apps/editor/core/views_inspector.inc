@@ -269,15 +269,7 @@ private:
         rows_.back().text = v.size() == 1 ? std::to_wstring(*v.begin()) : std::wstring();
     }
     void ownerItems(int most) {
-        const int n = std::max(ownerChoices(), most + 1);
-        std::vector<stardraft::kit::DropdownItem> items;
-        for (int i = 0; i < n; ++i) {
-            stardraft::kit::DropdownItem it;
-            it.label = tr(L"Player ") + std::to_wstring(i + 1) + (i == 11 ? tr(L" (neutral)") : L"");
-            const uint32_t c = playerRgba(std::min(i, 11), 0) >> 8;
-            it.swatch = draw::rgb(int(c >> 16 & 255), int(c >> 8 & 255), int(c & 255));
-            items.push_back(std::move(it));
-        }
+        std::vector<stardraft::kit::DropdownItem> items = playerDropdownItems(std::max(ownerChoices(), most + 1));
         bool same = items.size() == owner_.items().size();
         for (size_t i = 0; same && i < items.size(); ++i) same = items[i].swatch == owner_.items()[i].swatch;
         if (!same) owner_.setItems(std::move(items));

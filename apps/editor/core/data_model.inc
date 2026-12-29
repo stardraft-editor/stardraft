@@ -687,7 +687,7 @@ std::vector<ListPickItem> entryItems(const std::string& kind, bool none = false)
         for (int i = 0; i < (sets ? dataExtras().buttons.count() : modUnitCount()); ++i) {
             const int unit = sets ? buttonSetUnit(i) : modUnitIsSet(i) ? -1 : i;
             if (!sets && modUnitIsSet(i) && !modUnitButtonSet(i)) continue;
-            items.push_back({(sets ? modButtonSetName(i) : modUnitSetName(i)) + L"   #" + std::to_wstring(i), L"", std::to_string(i), unit >= 0 ? "units" : "", unit});
+            items.push_back(ofKind({numberedLabel(i, sets ? modButtonSetName(i) : modUnitSetName(i)), L"", std::to_string(i), unit >= 0 ? "units" : "", unit}, "buttons"));
         }
         return items;
     }
@@ -917,24 +917,24 @@ std::vector<ListPickItem> dataAllDropdownItems(const DatField& f) {
         for (size_t i = 0; i < names.size(); ++i) {
             const std::string low = narrow(dataLower(widen(names[i])));
             if (names[i].empty() || (grp && !low.ends_with(".grp")) || (overlay && (low.size() < 4 || low.compare(low.size() - 4, 3, ".lo")))) continue;
-            items.push_back({widen(names[i]) + L"   #" + std::to_wstring(i + 1), L"", std::to_string(i + 1)});
+            items.push_back({numberedLabel(int(i + 1), widen(names[i])), L"", std::to_string(i + 1)});
         }
     } else if (const uint32_t from = fieldRefFrom(f)) {
-        for (uint32_t i = 0; i < kSelCircles; ++i) items.push_back({refName(dat, from + i) + L"   #" + std::to_wstring(i), L"", std::to_string(i)});
+        for (uint32_t i = 0; i < kSelCircles; ++i) items.push_back(ofKind({numberedLabel(int(i), refName(dat, from + i)), L"", std::to_string(i)}, dat));
     } else if (dat == "iscript") {  // the scripts iscript.bin has, by their names
         for (uint32_t id : dataSprites().scriptIds())
-            items.push_back({(dataScriptName(int(id)).empty() ? std::wstring(L"(unnamed)") : dataScriptName(int(id))) + L"   #" + std::to_wstring(id), L"", std::to_string(id)});
+            items.push_back({numberedLabel(int(id), dataScriptName(int(id)).empty() ? std::wstring(L"(unnamed)") : dataScriptName(int(id))), L"", std::to_string(id)});
     } else if (dat == "buttons") {
         return entryItems(dat);
     } else if (dat == "ranks") {  // the game's titles (stat_txt.tbl)
-        for (int v = 0; v < UnitLooks::kRanks; ++v) items.push_back({rankName(uint32_t(v)) + L"   #" + std::to_wstring(v), L"", std::to_string(v)});
+        for (int v = 0; v < UnitLooks::kRanks; ++v) items.push_back({numberedLabel(v, rankName(uint32_t(v))), L"", std::to_string(v)});
     } else if (dat == "icons") {
         const auto& names = DatSchema::entryNames("icons");
         items.push_back({L"None", L"", std::to_string(0xFFFF)});
-        for (size_t i = 0; i < names.size(); ++i) items.push_back({widen(names[i]) + L"   #" + std::to_wstring(i), L"", std::to_string(i), "icons", int(i)});
-        for (int i = int(names.size()); i < dataIconCount(); ++i) items.push_back({tr(L"New icon") + (L"   #" + std::to_wstring(i)), L"", std::to_string(i), "icons", i});
+        for (size_t i = 0; i < names.size(); ++i) items.push_back(ofKind({numberedLabel(int(i), widen(names[i])), L"", std::to_string(i), "icons", int(i)}, dat));
+        for (int i = int(names.size()); i < dataIconCount(); ++i) items.push_back(ofKind({numberedLabel(i, L"New icon"), L"", std::to_string(i), "icons", i}, dat));
     } else if (dat == "wireframes") {
-        for (int i = 0; i < dataWireCount(); ++i) items.push_back({dataWireName(i) + L"   #" + std::to_wstring(i), L"", std::to_string(i), "wireframes", i});
+        for (int i = 0; i < dataWireCount(); ++i) items.push_back({numberedLabel(i, dataWireName(i)), L"", std::to_string(i), "wireframes", i});
     } else {
         const DatSchema* sc = DatSchema::find(dat);
         const int n = datEntries(dat);
@@ -946,8 +946,9 @@ std::vector<ListPickItem> dataAllDropdownItems(const DatField& f) {
         for (int i = 0; i < n && uint32_t(i) <= f.maxValue(); ++i) {
             if (datReserved(dat, i)) continue;
             const std::wstring name = datEntryName(dat, i);
-            items.push_back({(name.empty() ? L"(unnamed)" : name) + L"   #" + std::to_wstring(i), L"", std::to_string(i), icons ? dat : "", icons ? i : -1});
+            items.push_back({numberedLabel(i, name.empty() ? L"(unnamed)" : name), L"", std::to_string(i), icons ? dat : "", icons ? i : -1, L"", dat == "units" ? unitSearchNames(i) : std::wstring(), dat});
         }
+        if (dat == "units") return unitRowsInSections(std::move(items));
     }
     return items;
 }

@@ -11183,3 +11183,8 @@ a number, a variable, or a calculation for each unit: 50% * [unit_max_health]	ч
 a comparison with a number or a calculation for each unit: <= 50% * [unit_max_health]	сравнение с числом или вычислением для каждого юнита: <= 50% * [unit_max_health]
 a time (10s, 750ms), a variable, or random and two times	время (10s, 750ms), переменная или random и два времени
 the values for each {} of the text, in order	значения для каждого {} в тексте по порядку
+Search weapons	Поиск оружия
+Search images	Поиск изображений
+Search switches	Поиск переключателей
+Search icons	Поиск значков
+Search button sets	Поиск наборов кнопок

@@ -676,9 +676,7 @@ inline void ctModelSetPlayers(CtModel& m, CtModelHost& h, const std::set<std::st
 inline std::vector<ListPickItem> ctPlayerItems(const ClassicTrigger& t, const ClassicNames& n, std::set<std::string>& checked) {
     std::vector<ListPickItem> items;
     for (int g : kCtGroups) {
-        ListPickItem it;
-        it.label = widen(classicPlayerName(uint32_t(g), n)), it.value = std::to_string(g);
-        items.push_back(std::move(it));
+        items.push_back(g < 12 ? playerRow(g) : ofKind({widen(classicPlayerName(uint32_t(g), n)), L"", std::to_string(g)}, "players"));
         if (t.runsFor(g)) checked.insert(std::to_string(g));
     }
     return items;

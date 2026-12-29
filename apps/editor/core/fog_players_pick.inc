@@ -7,9 +7,8 @@ void fogPlayersPick(draw::View& from, draw::Rect box) {
     std::vector<ListPickItem> items;
     std::set<std::string> checked;
     for (int p = 0; p < 8; ++p) {
-        wchar_t buf[48];
-        std::swprintf(buf, 48, tr(L"Player %d"), p + 1);
-        items.push_back({buf, section, std::to_string(p), "", -1});
+        items.push_back(playerRow(p));
+        items.back().section = section;
         if (fogToolBits() >> p & 1) checked.insert(std::to_string(p));
     }
     ListPickView v(tr(L"Search players"), std::move(items), std::string());

@@ -947,7 +947,7 @@ void sdlPaintScriptsForm(draw::Canvas& c, int& y) {
     if (g.image >= 0)
         row(L"Play with image", datEntryName("images", g.image), [id](draw::Rect box) {
             std::vector<ListPickItem> items;
-            for (const int i : std::vector<int>(dataScriptImagesOf(id))) items.push_back({datEntryName("images", i) + L"   #" + std::to_wstring(i), L"", std::to_string(i), "images", i});
+            for (const int i : std::vector<int>(dataScriptImagesOf(id))) items.push_back(ofKind({numberedLabel(i, datEntryName("images", i)), L"", std::to_string(i), "images", i}, "images"));
             std::string picked;
             if (!sdlChoose(tr(L"Play with image"), items, std::to_string(g.image), picked, box)) return;
             const int anim = g.anim;

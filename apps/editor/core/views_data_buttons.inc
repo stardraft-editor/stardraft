@@ -183,21 +183,22 @@ std::vector<ListPickItem> dataEntryItems(const std::string& kind, bool none, con
     if (none) items.push_back({L"None", L"", "0"});
     if (kind == "buttons") {
         for (int s = 0; s < n.buttonSets; ++s)
-            items.push_back({n.buttonSet(s) + L"   #" + std::to_wstring(s), L"", std::to_string(s), s < 228 ? "units" : "", s < 228 ? s : -1});
+            items.push_back(ofKind({numberedLabel(s, n.buttonSet(s)), L"", std::to_string(s), s < 228 ? "units" : "", s < 228 ? s : -1}, kind));
     } else if (kind == "icons") {
         static const std::string kIcons = "icons";
         const auto& names = DatSchema::entryNames(kIcons);
-        for (size_t i = 0; i < names.size(); ++i) items.push_back({widen(names[i]) + L"   #" + std::to_wstring(i), L"", std::to_string(i), "icons", int(i)});
-        for (int i = int(names.size()); i < dataIconCount(); ++i) items.push_back({tr(L"New icon") + (L"   #" + std::to_wstring(i)), L"", std::to_string(i), "icons", i});
+        for (size_t i = 0; i < names.size(); ++i) items.push_back(ofKind({numberedLabel(int(i), widen(names[i])), L"", std::to_string(i), "icons", int(i)}, kind));
+        for (int i = int(names.size()); i < dataIconCount(); ++i) items.push_back(ofKind({numberedLabel(i, L"New icon"), L"", std::to_string(i), "icons", i}, kind));
     } else if (kind == "strings") {
-        for (int i = 1; i <= n.strings; ++i) items.push_back({n.string(i) + L"   #" + std::to_wstring(i), L"", std::to_string(i)});
+        for (int i = 1; i <= n.strings; ++i) items.push_back(ofKind({numberedLabel(i, n.string(i)), L"", std::to_string(i)}, kind));
     } else if (const DatSchema* sc = DatSchema::find(kind)) {
         const bool icons = n.icons && n.icons(kind);
         for (int i = 0; i < std::max(sc->entries, datEntries(kind)); ++i) {
             const std::wstring e = datEntryName(kind, i);
-            items.push_back({(e.empty() ? L"(unnamed)" : e) + L"   #" + std::to_wstring(i), L"", std::to_string(i), icons ? kind : "", icons ? i : -1, L"",
-                             kind == "units" ? unitSearchNames(i) : std::wstring()});
+            items.push_back({numberedLabel(i, e.empty() ? L"(unnamed)" : e), L"", std::to_string(i), icons ? kind : "", icons ? i : -1, L"",
+                             kind == "units" ? unitSearchNames(i) : std::wstring(), kind});
         }
+        if (kind == "units") return unitRowsInSections(std::move(items));
     }
     return items;
 }

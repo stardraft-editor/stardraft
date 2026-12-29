@@ -580,7 +580,12 @@ public:
         return addButton(x0, y + scale(8), tr(sounds ? L"Replace sound" : L"Replace message"), [this, section, title, items, sounds](draw::Rect at) {
             const std::string was = ini();
             std::string from, to;
-            if (!modSettingPick(*v_, at, tr(sounds ? L"Sound" : L"Message"), items(), "", from) || (sounds && from == "0") || !modSettingPick(*v_, at, tr(L"Replace with"), items(), from, to) || to == from) return;
+            const auto replacements = [&] {  // (the second list in a row: its search says Replace with, not what it searches)
+                std::vector<ListPickItem> all = items();
+                for (ListPickItem& i : all) i.kind.clear();
+                return all;
+            };
+            if (!modSettingPick(*v_, at, tr(sounds ? L"Sound" : L"Message"), items(), "", from) || (sounds && from == "0") || !modSettingPick(*v_, at, tr(L"Replace with"), replacements(), from, to) || to == from) return;
             const auto s = lastSection(d_.ini, section);
             apply(was, title, s ? mp::withNewLine(was, *s, from, to) : mp::withNewSection(was, section, {{from, to}}));
         });
@@ -1203,7 +1208,7 @@ private:
     static std::vector<ListPickItem> playerItems(bool owner) {
         std::vector<ListPickItem> items;
         if (owner) items.push_back({tr(L"Owner"), L"", "player"});
-        for (int p = 0; p < 12; ++p) items.push_back({modset::playerName(p), L"", std::to_string(p)});
+        for (int p = 0; p < 12; ++p) items.push_back(playerRow(p));
         return items;
     }
     // A number beside a comparison, or a word's value. `owner`: the player can be the unit's own.
@@ -1359,7 +1364,7 @@ private:
         if (player) {
             const auto players = [] {
                 std::vector<ListPickItem> items;
-                for (int k = 0; k < 12; ++k) items.push_back({modset::playerName(k), L"", std::to_string(k)});
+                for (int k = 0; k < 12; ++k) items.push_back(playerRow(k));
                 return items;
             };
             choice(f, modset::playerName(std::stoi(who)), {label, players, who, [set, text, unit](const std::string& was, const std::string& v) { set(was, text(v, unit)); }}, label);
@@ -1628,7 +1633,7 @@ private:
         }
         case modset::Kind::Players: {
             std::vector<ListPickItem> items;
-            for (const int p : {13, 14, 15, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11}) items.push_back({modset::playerName(p), L"", std::to_string(p)});
+            for (const int p : {13, 14, 15, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11}) items.push_back(p < 12 ? playerRow(p) : ListPickItem{modset::playerName(p), L"", std::to_string(p)});
             std::set<std::string> picked;
             std::set<int> n;
             for (const std::string& t : modset::parts(now)) picked.insert(std::to_string(modset::numberOf(t)));

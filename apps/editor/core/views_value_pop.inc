@@ -159,7 +159,7 @@ bool askTextItem(const std::string& list, std::string& index, const ValuePopSpec
     std::string out;
     if (textListOfPlayers(list)) {
         std::vector<ListPickItem> items{{tr(L"the current player"), L"", "current player"}};
-        for (int p = 0; p < 8; ++p) items.push_back({tr(L"Player ") + std::to_wstring(p + 1), L"", std::to_string(p)});
+        for (int p = 0; p < 8; ++p) items.push_back(playerRow(p));
         items.push_back({L"Type number or expression\x2026", L"Other", "\x01type"});
         if (!pick(widen(list), std::move(items), index, out) || out.empty()) return false;
         if (out != "\x01type") return index = out, true;
@@ -1081,7 +1081,7 @@ private:
     // The player's color swatch: whose color.
     bool pickPlayer(unsigned char& code) {
         std::vector<ListPickItem> items{{L"the current player", L"", "current player"}};
-        for (int p = 1; p <= 8; ++p) items.push_back({tr(L"Player ") + std::to_wstring(p), L"", "P" + std::to_string(p)});
+        for (int p = 1; p <= 8; ++p) items.push_back(playerRow(p - 1, "P" + std::to_string(p)));
         const draw::Rect caret = text_->caretBox();
         const draw::Rect f = text_->frame();
         const std::string picked = pick(tr(L"Whose color"), std::move(items), "", {f.left + caret.left, f.top + caret.top, f.left + caret.right, f.top + caret.bottom});

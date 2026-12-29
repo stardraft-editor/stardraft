@@ -1811,6 +1811,9 @@ int main(int argc, char** argv) {
                 for (int p = 0; p < 8; ++p) races += (p ? "," : "") + std::to_string(int(appState().ed->player(p).race));
                 for (const auto& [race, name] : playerRaces()) list += (list.empty() ? "" : ",") + narrow(name);
                 std::printf("players: races=%s list=%s\n", races.c_str(), list.c_str());
+                PlayersValues shown;
+                sdlPlayersLoad(shown);
+                std::printf("players notes: %s\n", narrow(shown.problemsText).c_str());
             }
             for (const std::string& c : checkArgs)  // (the map's renderer, after the picture: sdl_map_image.inc)
                 if (c.rfind("drawfuncs:", 0) == 0) sdlDrawFuncsCheck(c.substr(10));

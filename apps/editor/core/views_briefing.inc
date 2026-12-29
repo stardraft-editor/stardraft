@@ -435,7 +435,7 @@ std::vector<ListPickItem> briefPortraitItems(int unit) {
     if (unit >= 0 && unit < int(types.size())) first[types[uint16_t(unit)].portrait] = unit;
     for (const auto& [p, u] : first)
         if (p < names.size())
-            items.push_back({names[p] + L"   #" + std::to_wstring(p), L"", std::to_string(u), "units", u});
+            items.push_back(ofKind({numberedLabel(p, names[p]), L"", std::to_string(u), "units", u}, "portdata"));
     return items;
 }
 const PortraitVideo* unitPortrait(int unit, bool talking, int variant = 0) {

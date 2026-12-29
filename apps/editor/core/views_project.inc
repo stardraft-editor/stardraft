@@ -427,9 +427,7 @@ int ProjectPageView::paintMusic(draw::Canvas& c, int y, int x0, int labelW, int 
     // The dropdown (a box to click, the name and the arrow), as the Data forms' pick boxes have it.
     const draw::Rect box{x0 + labelW, y + scale(2), colRight - scale(stardraft::kit::kIconBox + 8), y + rowH - scale(2)};
     const bool over = hot(box);
-    kitpaint::drawFieldBox(c, box, over ? kitpaint::Field::Hot : kitpaint::Field::Normal);
-    c.text({box.left + scale(8), box.top, box.right - scale(22), box.bottom}, text, kText, draw::kMiddle | draw::kEllipsis);
-    c.icon({box.right - scale(20), box.top, box.right - scale(6), box.bottom}, int(UiIcon::Dropdown), over ? kText : kDim, scale(9));
+    kitpaint::drawPickFace(c, box, text, false, over);
     hits_.push_back({box, [this] { host_.chooseMusic(); }, L"Plays again and again for every player (euddraft's bgmplayer)", draw::Cursor::Hand});
     if (m.hasFile) {  // the close button: no background music
         const draw::Rect x = kitpaint::square({box.right + scale(4), box.top, box.right + scale(4 + stardraft::kit::kIconBox), box.bottom});

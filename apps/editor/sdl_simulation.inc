@@ -1660,7 +1660,6 @@ void simRushSetUnit(int unit) {
 // The gear's Unit: the searchable list of the units that can walk or fly, with their icons (as the Data workspace's
 // pickers): the worker, then the race's units (As defined in map: each race's), then all other units. A pick starts the
 // rush again with it.
-draw::Image sdlDataImage(DataPicture p);  // (sdl_data.inc)
 void simRushPickUnit() {
     if (!gRoot || !gHost || !gState.ed) return;
     dataLoadForProject();
@@ -1677,7 +1676,6 @@ void simRushPickUnit() {
                 if (auto it = all.find(u); it != all.end()) items.push_back(it->second), items.back().section = tr(kSimRaceNames[r + 1]), all.erase(it);
     for (auto& [u, it] : all) items.push_back(std::move(it)), items.back().section = tr(L"Other units");
     ListPickView v(tr(L"Unit"), std::move(items), std::to_string(simRushUnit()));
-    v.iconOf = [](const ListPickItem& it) { return it.iconDat.empty() || it.icon < 0 ? draw::Image{} : sdlDataImage(dataRefPicture(it.iconDat, uint32_t(it.icon))); };
     if (!runListPick(v, gHost->mouse(*gRoot)) || v.result().empty()) return;
     simRushSetUnit(std::atoi(v.result().c_str()));
 }
