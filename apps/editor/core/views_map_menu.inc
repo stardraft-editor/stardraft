@@ -541,7 +541,7 @@ MenuModel mapMenuModel(float wx, float wy) {
         MenuModel give;
         for (int k = 0; k < 12; ++k) {
             if (k == 8) give.push_back(menuSeparator());
-            give.push_back(menuItem(ID_PLAYER_1 + k, tr(L"Player ") + std::to_wstring(k + 1), k < 9 ? std::to_wstring(k + 1) : std::wstring(k == 9 ? L"0" : k == 10 ? L"-" : L"=")));
+            give.push_back(menuItem(ID_PLAYER_1 + k, playerLabel(k), k < 9 ? std::to_wstring(k + 1) : std::wstring(k == 9 ? L"0" : k == 10 ? L"-" : L"=")));
         }
         m.push_back(menuPopup(L"Give to p&layer", std::move(give)));
     }

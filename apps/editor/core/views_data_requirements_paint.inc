@@ -13,17 +13,67 @@ struct ListPickItem {
     int icon = -1;
     std::wstring detail;  // gray after the label, and found by the search too (a command's own name)
     std::wstring more;  // other words that the search finds it by (a unit's other names: unitSearchNames); not shown
+    std::string kind;   // what the entry is ("units", "players", "strings", ...): the list's search says it (listPickCue)
 };
 // The row of an entry with a number (a unit type, a .dat entry, a location, a switch) in the trigger lists: "0 • Terran
 // Marine" (TRG-231). The name is translated here: the list looks a whole row up, and a row with its number is in no table.
 inline std::wstring numberedLabel(int n, const std::wstring& name) { return std::to_wstring(n) + L" \x2022 " + tr(name); }
-// The Data workspace's rows ("Name   #12") as the trigger lists show them ("12 • Name").
-inline std::vector<ListPickItem> numberedItems(std::vector<ListPickItem> items) {
-    for (ListPickItem& it : items) {
-        const std::wstring number = L"   #" + std::wstring(it.value.begin(), it.value.end());
-        if (it.label.size() >= number.size() && it.label.compare(it.label.size() - number.size(), number.size(), number) == 0)
-            it.label = numberedLabel(std::atoi(it.value.c_str()), it.label.substr(0, it.label.size() - number.size()));
-    }
+// The name in such a row, without its number.
+inline std::wstring unnumberedLabel(const std::wstring& label) {
+    const size_t digits = label.find_first_not_of(L"0123456789");
+    return digits && digits != std::wstring::npos && label.compare(digits, 3, L" \x2022 ") == 0 ? label.substr(digits + 3) : label;
+}
+
+// --- The rows that every list of units, players, locations and switches has (docs/dev/PATTERNS.md, "Menus and pickers") ---
+inline ListPickItem ofKind(ListPickItem it, const std::string& kind) { return it.kind = kind, it; }
+// A unit type: its picture, its number and its name. Found by each of its names (TRG-239).
+inline ListPickItem unitRow(int u, const std::wstring& section = L"") {
+    return {numberedLabel(u, unitDisplayName(u)), section, std::to_string(u), "units", u, L"", unitSearchNames(u), "units"};
+}
+// Rows of unit types in the order of the Units palette, under its headings. The rows that are no unit type (None, a group)
+// stay first; a unit that the palette does not have comes last. No open map: the order they have.
+inline std::vector<ListPickItem> unitRowsInSections(std::vector<ListPickItem> items) {
+    const std::vector<PaletteUnit> palette = paletteUnits(appState());
+    if (palette.empty()) return items;
+    std::map<int, std::pair<int, const std::wstring*>> place;
+    for (const PaletteUnit& u : palette) place.emplace(u.value, std::pair{int(place.size()), &u.section});
+    const auto placeOf = [&](const ListPickItem& it) {
+        if (it.kind != "units") return -1;
+        const auto at = place.find(std::atoi(it.value.c_str()));
+        return at == place.end() ? int(place.size()) : at->second.first;
+    };
+    for (ListPickItem& it : items)
+        if (it.kind == "units") {
+            const auto at = place.find(std::atoi(it.value.c_str()));
+            it.section = at == place.end() ? L"Other units" : *at->second.second;
+        }
+    std::stable_sort(items.begin(), items.end(), [&](const ListPickItem& a, const ListPickItem& b) { return placeOf(a) < placeOf(b); });
+    return items;
+}
+// Every unit type of the open map.
+inline std::vector<ListPickItem> unitRows() {
+    std::vector<ListPickItem> items;
+    for (const PaletteUnit& u : paletteUnits(appState())) items.push_back(unitRow(u.value, u.section));
+    return items;
+}
+// A player (0: Player 1), the same in every list: its color and its name; Player 12 is the neutral player.
+uint32_t playerRgba(int owner, uint8_t alpha);  // (map_scene.inc)
+inline std::wstring playerLabel(int p) { return tr(L"Player ") + std::to_wstring(p + 1) + (p == 11 ? tr(L" (neutral)") : L""); }
+inline draw::Color playerSwatch(int p) {
+    const uint32_t c = playerRgba(std::min(p, 11), 0) >> 8;
+    return draw::rgb(int(c >> 16 & 255), int(c >> 8 & 255), int(c & 255));
+}
+inline ListPickItem playerRow(int p, const std::string& value) { return {playerLabel(p), L"", value, "players", p, L"", L"", "players"}; }
+inline ListPickItem playerRow(int p) { return playerRow(p, std::to_string(p)); }
+// A choice of a list of players and groups of players, by its English name ("Player 1", "All players").
+inline ListPickItem playerOrGroupRow(const std::string& name, const std::wstring& label, const std::string& value) {
+    const int n = name.rfind("Player ", 0) == 0 ? std::atoi(name.c_str() + 7) : 0;
+    return n >= 1 && n <= 12 ? playerRow(n - 1, value) : ofKind({label, L"", value}, "players");
+}
+inline stardraft::kit::DropdownItem playerItem(int p) { return {playerLabel(p), -1, -1, playerSwatch(p)}; }
+inline std::vector<stardraft::kit::DropdownItem> playerDropdownItems(int count = 12) {
+    std::vector<stardraft::kit::DropdownItem> items;
+    for (int p = 0; p < count; ++p) items.push_back(playerItem(p));
     return items;
 }
 

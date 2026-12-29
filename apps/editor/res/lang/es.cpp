@@ -11179,6 +11179,11 @@ constexpr UiText kRows[] = {
     {L"a comparison with a number or a calculation for each unit: <= 50% * [unit_max_health]", L"una comparaci\u00F3n con un n\u00FAmero o un c\u00E1lculo para cada unidad: <= 50% * [unit_max_health]"},
     {L"a time (10s, 750ms), a variable, or random and two times", L"un tiempo (10s, 750ms), una variable, o random y dos tiempos"},
     {L"the values for each {} of the text, in order", L"los valores para cada {} del texto, en orden"},
+    {L"Search weapons", L"Buscar armas"},
+    {L"Search images", L"Buscar im\u00E1genes"},
+    {L"Search switches", L"Buscar interruptores"},
+    {L"Search icons", L"Buscar iconos"},
+    {L"Search button sets", L"Buscar conjuntos de botones"},
 };
 }  // namespace
 std::span<const UiText> langTableEs() { return kRows; }

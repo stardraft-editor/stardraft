@@ -11183,3 +11183,8 @@ a number, a variable, or a calculation for each unit: 50% * [unit_max_health]	ei
 a comparison with a number or a calculation for each unit: <= 50% * [unit_max_health]	ein Vergleich mit einer Zahl oder einer Berechnung für jede Einheit: <= 50% * [unit_max_health]
 a time (10s, 750ms), a variable, or random and two times	eine Zeit (10s, 750ms), eine Variable oder random und zwei Zeiten
 the values for each {} of the text, in order	die Werte für jedes {} im Text, der Reihe nach
+Search weapons	Waffen suchen
+Search images	Bilder suchen
+Search switches	Schalter suchen
+Search icons	Symbole suchen
+Search button sets	Schaltflächensätze suchen

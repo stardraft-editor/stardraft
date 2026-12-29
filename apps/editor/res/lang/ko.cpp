@@ -11179,6 +11179,11 @@ constexpr UiText kRows[] = {
     {L"a comparison with a number or a calculation for each unit: <= 50% * [unit_max_health]", L"\uC22B\uC790 \uB610\uB294 \uAC01 \uC720\uB2DB\uC758 \uACC4\uC0B0\uC2DD\uACFC \uBE44\uAD50: <= 50% * [unit_max_health]"},
     {L"a time (10s, 750ms), a variable, or random and two times", L"\uC2DC\uAC04(10s, 750ms), \uBCC0\uC218 \uB610\uB294 random\uACFC \uC2DC\uAC04 \uB450 \uAC1C"},
     {L"the values for each {} of the text, in order", L"\uD14D\uC2A4\uD2B8\uC758 \uAC01 {}\uC5D0 \uB4E4\uC5B4\uAC08 \uAC12(\uC21C\uC11C\uB300\uB85C)"},
+    {L"Search weapons", L"\uBB34\uAE30 \uAC80\uC0C9"},
+    {L"Search images", L"\uC774\uBBF8\uC9C0 \uAC80\uC0C9"},
+    {L"Search switches", L"\uC2A4\uC704\uCE58 \uAC80\uC0C9"},
+    {L"Search icons", L"\uC544\uC774\uCF58 \uAC80\uC0C9"},
+    {L"Search button sets", L"\uBC84\uD2BC \uC138\uD2B8 \uAC80\uC0C9"},
 };
 }  // namespace
 std::span<const UiText> langTableKo() { return kRows; }

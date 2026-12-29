@@ -129,19 +129,20 @@ std::vector<ListPickItem> trigTypeValues(const std::string& type) {
     const TriggerType* t = triggerType(type);
     if (!t) return items;
     if (type == "UnitType") {
-        for (const auto& u : paletteUnits(appState())) items.push_back({numberedLabel(u.value, u.label), u.section, std::to_string(u.value), "units", u.value, L"", unitSearchNames(u.value)});
+        for (auto& it : unitRows()) items.push_back(std::move(it));
     } else if (type == "Location") {
         if (const Editor* ed = appState().ed.get())
             for (int i = 0; i < ed->locationCount(); ++i)
-                if (ed->locationUsed(i) || i == kAnywhereLocation) items.push_back({trigLocationRow(*ed, i), L"", std::to_string(i + 1)});
+                if (ed->locationUsed(i) || i == kAnywhereLocation) items.push_back(ofKind({trigLocationRow(*ed, i), L"", std::to_string(i + 1)}, "locations"));
     } else if (t->picker == TriggerPicker::Switch) {
-        for (int s = 1; s <= 256; ++s) items.push_back({numberedLabel(s, trigValueText(type, std::to_string(s))), L"", std::to_string(s)});
+        for (int s = 1; s <= 256; ++s) items.push_back(ofKind({numberedLabel(s, trigValueText(type, std::to_string(s))), L"", std::to_string(s)}, "switches"));
     } else if (t->picker == TriggerPicker::Choice) {
-        for (const auto& ch : t->choices) items.push_back({trigLabelText(ch.label), L"", ch.code});
+        for (const auto& ch : t->choices)
+            items.push_back(triggerPlayerType(type) ? playerOrGroupRow(ch.label, trigLabelText(ch.label), ch.code) : ListPickItem{trigLabelText(ch.label), L"", ch.code});
     } else if (t->picker == TriggerPicker::DatEntry) {
         dataLoadForProject();
         for (int e = 0; e < t->count; ++e)
-            items.push_back({numberedLabel(e, trigValueText(type, std::to_string(e))), L"", std::to_string(e), t->of, datHasIcons(t->of) ? e : -1});
+            items.push_back(ofKind({numberedLabel(e, trigValueText(type, std::to_string(e))), L"", std::to_string(e), t->of, datHasIcons(t->of) ? e : -1}, t->of));
     }
     return items;
 }
@@ -272,7 +273,7 @@ void trigEditParam(TrigParamHit h) {
     }
     if (p.type == "GameString") {  // the game's texts (stat_txt.tbl), as on the Strings tab
         dataLoadForProject();
-        std::vector<ListPickItem> items = numberedItems(entryItems("strings", true));
+        std::vector<ListPickItem> items = entryItems("strings", true);
         for (auto& it : trigVariableItems("Number")) items.push_back(it);
         if (trigPopList(L"Search: game text (or a variable)", items, value, at, picked) && picked != value) finish(picked);
         return;
@@ -351,7 +352,7 @@ void trigEditParam(TrigParamHit h) {
         const bool icons = datHasIcons(type->of);
         for (int i = 0; i < type->count; ++i) {
             const std::wstring name = entryName(type->of, i);
-            items.push_back({numberedLabel(i, name.empty() ? L"(unnamed)" : name), L"All, by number", std::to_string(i), type->of, icons ? i : -1});
+            items.push_back({numberedLabel(i, name.empty() ? L"(unnamed)" : name), L"All, by number", std::to_string(i), type->of, icons ? i : -1, L"", L"", type->of});
         }
         other(items);
         got = trigPopList(tr(L"Search: ") + trigLabelText(type->label) + tr(L" (or a variable)"), items, value, at, picked);
@@ -369,7 +370,7 @@ void trigEditParam(TrigParamHit h) {
                 items.push_back({tr(L"line 12 (center of the screen)"), tr(L"On a specific line"), ch.code});
                 continue;
             }
-            items.push_back({trigLabelText(ch.label), L"", ch.code});
+            items.push_back(triggerPlayerType(typeName) ? playerOrGroupRow(ch.label, trigLabelText(ch.label), ch.code) : ListPickItem{trigLabelText(ch.label), L"", ch.code});
         }
         if (typeName == "YesNo")
             for (auto& it : trigVariableItems("Flag")) items.push_back(it);
@@ -411,7 +412,7 @@ void trigEditParam(TrigParamHit h) {
                 items.push_back({widen(name), trigVariableSection(*node), name});
         }
         for (auto& it : trigListItems("UnitType")) items.push_back(it);
-        for (const auto& u : paletteUnits(appState())) items.push_back({numberedLabel(u.value, u.label), u.section, std::to_string(u.value), "units", u.value, L"", unitSearchNames(u.value)});
+        for (auto& it : unitRows()) items.push_back(std::move(it));
         other(items);
         got = trigPopList(L"Search unit types", items, value, at, picked);
         break;
@@ -420,7 +421,7 @@ void trigEditParam(TrigParamHit h) {
         std::vector<ListPickItem> items;
         if (const Editor* ed = appState().ed.get())
             for (int i = 0; i < ed->locationCount(); ++i)
-                if (ed->locationUsed(i) || i == kAnywhereLocation) items.push_back({trigLocationRow(*ed, i), L"", std::to_string(i + 1)});
+                if (ed->locationUsed(i) || i == kAnywhereLocation) items.push_back(ofKind({trigLocationRow(*ed, i), L"", std::to_string(i + 1)}, "locations"));
         for (auto& it : trigPerPlayerItems("Location")) items.insert(items.begin(), it);
         items.insert(items.begin(), {tr(L"Select on map\x2026"), L"", "\x01map"});  // (TRG-134)
         for (const auto& [name, node] : trigVariables())  // (a number that holds a location, or a list's item)
@@ -434,7 +435,7 @@ void trigEditParam(TrigParamHit h) {
     case TriggerPicker::Switch: {
         std::vector<ListPickItem> items = trigPerPlayerItems("Switch");  // (an own block's parameters)
         for (int i = 1; i <= 256; ++i) {
-            items.push_back({numberedLabel(i, trigValueText("Switch", std::to_string(i))), L"", std::to_string(i)});
+            items.push_back(ofKind({numberedLabel(i, trigValueText("Switch", std::to_string(i))), L"", std::to_string(i)}, "switches"));
         }
         for (auto& it : trigListItems("Switch")) items.push_back(it);
         other(items);
@@ -627,7 +628,7 @@ void trigEditText(TrigParamHit h, const std::string& value, bool, bool) {
         if (list->variable.kind == TriggerVariable::Kind::PerPlayer) {
             // One per player: say which player.
             std::vector<ListPickItem> items;
-            for (int pl = 0; pl < 8; ++pl) items.push_back({tr(L"Player ") + std::to_wstring(pl + 1), L"", std::to_string(pl)});
+            for (int pl = 0; pl < 8; ++pl) items.push_back(playerRow(pl));
             items.push_back({L"the current player", L"", "current player"});
             items.push_back({L"Other\x2026", L"A variable or number", "\x01other"});
             std::string pick;

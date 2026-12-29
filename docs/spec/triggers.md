@@ -237,7 +237,8 @@ Users:
   it under Local variables. Conditions of the trigger cannot use it.
 - TRG-231: The lists of the trigger values (EUD, classic and dynamic triggers) show the number of a unit type, a .dat entry, a game
   text, a location (from 1) and a switch (from 1) before its name: `0 • Terran Marine` (`numberedLabel`). Anywhere, the groups of
-  units, players and variables have no number. The value in the block shows its name only.
+  units, players and variables have no number. The value in the block shows its name only. Each list of units, players, locations,
+  switches and .dat entries of the program looks this way (docs/dev/PATTERNS.md, "Menus and pickers").
 - TRG-239: A search finds a unit by each of its names: the game's, the project's own (Data) and the custom name of the map's
   unit settings, also those that Program options > Unit names does not show (`unitSearchNames`). The game's color codes in
   a name do not count: "A<04>rcher" is found as Archer (`searchText`). This holds in each list of unit types, the Units

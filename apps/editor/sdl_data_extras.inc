@@ -55,7 +55,6 @@ bool sdlChoose(const std::wstring& prompt, const std::vector<ListPickItem>& item
     }
     ListPickView v(prompt, items, current);
     if (!search.empty()) v.setSearch(search);  // (a letter typed in the Table view's cell: the list starts with it)
-    v.iconOf = [](const ListPickItem& it) { return it.iconDat.empty() || it.icon < 0 ? draw::Image{} : sdlDataImage(dataRefPicture(it.iconDat, uint32_t(it.icon))); };
     const draw::View& form = from ? *from : static_cast<const draw::View&>(gSdlDataForm);
     draw::Point at{box.left, box.bottom + scale(2)};
     if (box.empty())
@@ -69,7 +68,6 @@ bool sdlChoose(const std::wstring& prompt, const std::vector<ListPickItem>& item
     }
     if (gPopShot.wanted) {  // (a snapshot: the list shows in the picture, sdl_popshot.inc)
         auto shown = std::make_unique<ListPickView>(prompt, items, current);
-        shown->iconOf = v.iconOf;
         const draw::Point size = shown->outerSize();
         popShotTake(std::move(shown), {o.x + at.x, o.y + at.y}, size);
         return false;
@@ -103,7 +101,6 @@ bool modSettingPickMore(const draw::View& from, draw::Rect at, const std::wstrin
     }
     ListPickView v(prompt, items, "");
     v.setMulti(checked, shellTr(L"OK"));
-    v.iconOf = [](const ListPickItem& it) { return it.iconDat.empty() ? draw::Image{} : modSettingPicture(it.iconDat, it.icon); };
     const draw::Point o = from.origin();
     if (!runListPick(v, {o.x + at.left, o.y + at.bottom + scale(2)})) return false;
     checked = v.checked();
@@ -976,7 +973,7 @@ void sdlPaintButtonsForm(draw::Canvas& c, int& y) {
                 c.text(tb, L"None", kitpaint::kPictureDim, draw::kMiddle);
             }
             const draw::Rect pick{box.right + scale(6), y + scale(2), l.colRight, y + l.rowH - scale(2)};
-            kitpaint::drawGlyph(c, pick, UiIcon::Dropdown, sdlFormHot(pick) ? kAccent : kDim);  // a list: another string
+            kitpaint::drawGlyph(c, pick, UiIcon::Dropdown, sdlFormHot(pick) ? kText : kDim);  // a list: another string
             const std::function<void(draw::Rect)> another = [edit, which, s](draw::Rect box) {
                 std::string picked;
                 if (sdlChoose(which ? L"Tooltip when grayed" : L"Tooltip", entryItems("strings", true), std::to_string(s), picked, box))

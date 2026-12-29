@@ -133,6 +133,25 @@ inline std::wstring ctNumberedChoice(CtPageHost& h, ClassicKind k, uint32_t v, c
     }
     return label;
 }
+// The choices as the rows of a list: the unit types, players, locations and switches look as in every list.
+inline std::vector<ListPickItem> ctChoiceRows(CtPageHost& h, ClassicKind k, const std::vector<std::pair<uint32_t, std::wstring>>& choices) {
+    std::vector<ListPickItem> rows;
+    for (const auto& [v, label] : choices) {
+        const bool map = v < kCtVariable;  // (not a variable of a block)
+        if (k == ClassicKind::Unit && map && (v < 228 || v > 232)) {
+            rows.push_back(unitRow(int(v)));
+            rows.back().label = ctNumberedChoice(h, k, v, label);  // (with its (EUD value))
+        } else if (k == ClassicKind::Player && v < 12) {
+            rows.push_back(playerRow(int(v)));
+        } else {
+            rows.push_back({ctNumberedChoice(h, k, v, label), k == ClassicKind::Unit && v >= 229 && v <= 232 ? L"Groups" : L"", std::to_string(v)});
+            rows.back().kind = k == ClassicKind::Location ? "locations" : k == ClassicKind::Switch ? "switches" : k == ClassicKind::Player ? "players" : k == ClassicKind::Sound ? "sfxdata" : "";
+        }
+    }
+    if (k != ClassicKind::Unit) return rows;
+    std::stable_partition(rows.begin(), rows.end(), [](const ListPickItem& i) { return i.section != L"Groups"; });
+    return unitRowsInSections(std::move(rows));
+}
 
 // The variable's depth of the selected action's field `f` (a condition has none): -1 when the field holds a value.
 inline int ctVarDepthOf(CtModel& m, const ClassicCondition* c, ClassicField f) {
@@ -644,12 +663,7 @@ inline void ctPickValue(CtPageHost& h, int pi, const draw::View& from, draw::Poi
     const uint32_t v = vd >= 0 ? kCtVariable + uint32_t(vd) : c ? classicValue(*c, p.field) : classicValue(*a, p.field);
     std::vector<ListPickItem> items;
     if (p.kind == ClassicKind::Location) items.push_back({tr(L"Select on map\x2026"), L"", "\x01map"});  // (TRG-134)
-    for (const auto& [value, label] : ctChoices(h, p.kind, v, p.field)) {
-        ListPickItem it;
-        it.label = ctNumberedChoice(h, p.kind, value, label), it.value = std::to_string(value);
-        if (p.kind == ClassicKind::Unit) it.more = unitSearchNames(int(value) >= 228 && value <= 232 ? -1 : int(value));  // (228 to 232: the groups)
-        items.push_back(std::move(it));
-    }
+    for (ListPickItem& it : ctChoiceRows(h, p.kind, ctChoices(h, p.kind, v, p.field))) items.push_back(std::move(it));
     std::string picked;
     if (!h.pickOne(ctKindLabel(p.kind, p.name), std::move(items), std::to_string(v), from, at, picked) || picked.empty()) return;
     if (picked == "\x01map") return ctStartLocationPick(h, pi);
@@ -821,20 +835,12 @@ public:
     explicit CtBatchProgram(CtPageHost& h) : h_(h) {}
     std::wstring valueText(ClassicBatchKind kind, uint32_t v) override { return widen(classicValueText(classicBatchValueKind(kind), v, h_.names())); }
     std::vector<std::pair<uint32_t, std::wstring>> offeredValues(ClassicBatchKind kind) override {
-        const ClassicKind k = classicBatchValueKind(kind);
-        auto out = ctKindChoices(h_, k);
-        for (auto& [value, label] : out) label = ctNumberedChoice(h_, k, value, label);
-        return out;
+        return ctKindChoices(h_, classicBatchValueKind(kind));
     }
-    bool pickValues(const std::vector<std::pair<uint32_t, std::wstring>>& offered, std::set<uint32_t>& checked, draw::Point at) override {
+    bool pickValues(ClassicBatchKind kind, const std::vector<std::pair<uint32_t, std::wstring>>& offered, std::set<uint32_t>& checked, draw::Point at) override {
         BatchView* shown = gCtBatchView;  // (the dialog that is open: the picker opens over it)
         if (!shown) return false;
-        std::vector<ListPickItem> items;
-        for (const auto& [value, label] : offered) {
-            ListPickItem it;
-            it.label = label, it.value = std::to_string(value);
-            items.push_back(std::move(it));
-        }
+        const std::vector<ListPickItem> items = ctChoiceRows(h_, classicBatchValueKind(kind), offered);
         std::set<std::string> ch;
         for (uint32_t v : checked) ch.insert(std::to_string(v));
         const draw::Point o = shown->origin();  // (`at` is in the dialog's window: the picker takes it in the view's)
@@ -1168,7 +1174,7 @@ public:
         const draw::Rect r{0, 0, width(), height()};
         c.fill(r, kBg);  // (the page's ground around the round corners)
         kitpaint::drawFieldBox(c, r, hasFocus() ? kitpaint::Field::Focus : hot_ ? kitpaint::Field::Hot : kitpaint::Field::Normal);
-        c.text({r.left + scale(6), r.top, r.right - scale(24), r.bottom}, text_, kText, draw::kMiddle | draw::kEllipsis);
+        c.text({r.left + scale(8), r.top, r.right - scale(22), r.bottom}, text_, kText, draw::kMiddle | draw::kEllipsis);
         kitpaint::drawGlyph(c, {r.right - scale(20), r.top, r.right - scale(6), r.bottom}, UiIcon::Dropdown, hot_ ? kText : kDim, 9);
     }
     bool mouse(const draw::MouseEvent& e) override {
@@ -1358,8 +1364,7 @@ public:
         for (const Row& r : rows_)
             if (ticked(r)) it.label += (it.label.empty() ? L"" : L", ") + r.name;
         if (pick_.size() == 1 && *pick_.begin() >= 0 && *pick_.begin() < 8) {
-            const uint32_t rgb = playerRgba(*pick_.begin(), 0) >> 8;
-            it.swatch = draw::rgb(int(rgb >> 16 & 255), int(rgb >> 8 & 255), int(rgb & 255));
+            it.swatch = playerSwatch(*pick_.begin());
         }
         return it;
     }

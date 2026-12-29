@@ -9,6 +9,8 @@
 // part at a time while a progress window shows (MapImageProgressView, runMapImageJob): the window stays live, and
 // Cancel stops the export (the file that was there before stays).
 
+bool modSettingPickMore(const draw::View& from, draw::Rect at, const std::wstring& prompt, const std::vector<ListPickItem>& items, std::set<std::string>& checked);  // (the program's list)
+
 // --- The options and the area ----------------------------------------------------------------------------------------
 
 struct MapImageScale {
@@ -372,19 +374,19 @@ public:
             auto label = [&](uint16_t t) {  // (its name, and its subtitle as the palette shows it: Mineral Field (Type 2))
                 return widen(types[t].name) + (types[t].subtitle.empty() ? L"" : L" (" + widen(types[t].subtitle) + L")");
             };
-            std::vector<stardraft::kit::DropdownItem> items{{tr(L"Add unit\x2026"), -1, -1}};
-            for (uint16_t t = 0; t < types.size(); ++t)
-                if (!types[t].name.empty()) items.push_back({label(t), -1, int(t)}), addTypes_.push_back(t);
-            add_.setItems(std::move(items));
+            add_.setItems({{tr(L"Add unit\x2026"), -1, -1}});
             for (uint16_t t = 0; t < types.size(); ++t) typeNames_.push_back(label(t));
         }
-        add_.searchable = true;
         add_.setValue(0);
-        add_.onChange = [this](int i) {
-            if (i >= 1 && size_t(i - 1) < addTypes_.size() &&
-                std::find(opts_.leaveOut.begin(), opts_.leaveOut.end(), addTypes_[size_t(i - 1)]) == opts_.leaveOut.end())
-                opts_.leaveOut.push_back(addTypes_[size_t(i - 1)]);
-            add_.setValue(0);
+        add_.onOpen = [this] {  // the unit list with checks: the units left out
+            std::set<std::string> on;
+            for (const auto t : opts_.leaveOut) on.insert(std::to_string(t));
+            const std::vector<ListPickItem> items = unitRows();
+            if (!modSettingPickMore(add_, {0, 0, add_.width(), add_.height()}, tr(L"Search units"), items, on)) return;
+            std::erase_if(opts_.leaveOut, [&](const auto t) { return !on.count(std::to_string(t)); });
+            for (const ListPickItem& it : items)
+                if (const auto t = decltype(opts_.leaveOut)::value_type(std::atoi(it.value.c_str())); on.count(it.value) && std::find(opts_.leaveOut.begin(), opts_.leaveOut.end(), t) == opts_.leaveOut.end())
+                    opts_.leaveOut.push_back(t);
             showChips();
         };
         chips_.onRemove = [this](size_t i) {
@@ -461,8 +463,7 @@ private:
     stardraft::kit::RadioGroup unitGroup_;
     std::unique_ptr<stardraft::kit::RadioButton> unitModes_[2];
     stardraft::kit::CheckBox keeps_[2];
-    stardraft::kit::Dropdown add_;          // (Exclude specific units: Add a unit…, then the map's unit types)
-    std::vector<uint16_t> addTypes_;        // (its items' unit types, from item 1)
+    stardraft::kit::Dropdown add_;          // (Exclude specific units: Add unit…, which opens the list of the map's unit types)
     std::vector<std::wstring> typeNames_;   // (each unit type's name, for the chips)
     MapImageChips chips_;
     bool size_ok_ = false;

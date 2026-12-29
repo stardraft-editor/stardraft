@@ -5,6 +5,7 @@ struct ModUnitForm {
     stardraft::kit::Dropdown *base, *maker;
     stardraft::kit::TextField *name, *graphics;
     std::vector<int> units, sets;  // of the items of the lists (sets: -1 is None)
+    std::vector<ListPickItem> makers;
 
     explicit ModUnitForm(int unit) {
         std::vector<stardraft::kit::DropdownItem> items;
@@ -15,28 +16,39 @@ struct ModUnitForm {
             units.push_back(u), items.push_back({datEntryName("units", u), -1, u});
         }
         base = &view.pick(tr(L"Based on"), std::move(items), at);
-        base->searchable = true;
+        base->onOpen = [this] { choose(*base, tr(L"Based on"), entryItems("units"), units); };
         name = &view.text(tr(L"Name"), L"");
         graphics = &view.text(tr(L"Graphics"), L"", {}, tr(L"Select graphics"), [] { return sdlArtFile().wstring(); });
         maker = &view.pick(tr(L"Made at"), {}, -1);
-        maker->searchable = true;
+        maker->onOpen = [this] { choose(*maker, tr(L"Made at"), makers, sets); };
         base->onChange = [this](int) { follow(); };
         follow();
     }
     int unit() const { return units[size_t(std::max(0, base->value()))]; }
     int set() const { return maker->value() < 0 ? -1 : sets[size_t(maker->value())]; }
+    // The list of a field, as every list of units and of button sets: a pick of `ids[i]` is the field's item i.
+    static void choose(stardraft::kit::Dropdown& field, const std::wstring& title, const std::vector<ListPickItem>& items, const std::vector<int>& ids) {
+        std::string to;
+        if (!modSettingPick(field, {0, 0, field.width(), field.height()}, title, items, field.value() < 0 ? "" : std::to_string(ids[size_t(field.value())]), to)) return;
+        const auto at = std::find(ids.begin(), ids.end(), std::atoi(to.c_str()));
+        if (at == ids.end()) return;
+        field.setValue(int(at - ids.begin()));
+        if (field.onChange) field.onChange(field.value());
+    }
     // What the unit in Based on has: the name and the graphics that the new one gets when the fields are empty, and where it is made.
     void follow() {
         const int u = unit();
         name->setPlaceholder(datEntryName("units", u)), graphics->setPlaceholder(datEntryName("units", u));
-        sets = {-1};
+        sets = {-1}, makers = {{tr(L"None"), L"", "-1"}};
         std::vector<stardraft::kit::DropdownItem> items{{tr(L"None")}};
         int now = 0;
         for (const int s : dataMakers(u)) {
             const bool room = dataFreePlace(s) > 0, own = dataMakesUnit(s, u);
             if (!room && !own) continue;
             if (room && own && !now) now = int(sets.size());
-            sets.push_back(s), items.push_back({modButtonSetName(s) + (room ? std::wstring() : std::wstring(L" (") + tr(L"no free place") + L")")});
+            const std::wstring name = modButtonSetName(s) + (room ? std::wstring() : std::wstring(L" (") + tr(L"no free place") + L")");
+            sets.push_back(s), items.push_back({name, -1, s});
+            makers.push_back(ofKind({numberedLabel(s, name), L"", std::to_string(s), buttonSetUnit(s) >= 0 ? "units" : "", buttonSetUnit(s)}, "buttons"));
         }
         maker->setItems(std::move(items)), maker->setValue(now);
     }

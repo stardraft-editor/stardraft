@@ -101,10 +101,9 @@ void palettePanelsOwner(int) {
 // active tab's panels get its players (the other tabs' panels keep theirs until their tab is active again).
 void palettePanelsOwnerItems(const std::vector<kit::DropdownItem>& owners) {
     for (auto& p : gPanels) {
-        if (p->doc != activeDocKey() || p->view->owner.items().size() == owners.size()) continue;
-        std::vector<kit::DropdownItem> copy = owners;
-        for (kit::DropdownItem& d : copy) d.swatch = draw::kNone;  // (the panels' boxes have no color squares)
-        p->view->owner.setItems(std::move(copy));
+        const auto& now = p->view->owner.items();
+        if (p->doc != activeDocKey() || std::equal(now.begin(), now.end(), owners.begin(), owners.end(), [](const auto& a, const auto& b) { return a.swatch == b.swatch; })) continue;
+        p->view->owner.setItems(owners);
         int& owner = p->view->state().owner;
         if (owner >= int(owners.size())) owner = 11;  // (a player the tab does not have: Player 12)
         p->view->owner.setValue(&p->view->state() == gActivePanel ? gState.playerOwner : owner);
@@ -457,9 +456,7 @@ std::unique_ptr<PanelWindow> palettePanelMake(Mode m, const PaletteView& view, P
         pv->list.scrollTo(0);
         palettePanelRebuild(*pv);
     };
-    std::vector<kit::DropdownItem> owners;  // the players, as the side bar's owner box
-    for (int i = 0; i < 12; ++i) owners.push_back({tr(L"Player ") + std::to_wstring(i + 1) + (i == 11 ? tr(L" (neutral)") : L"")});
-    v.owner.setItems(std::move(owners));
+    v.owner.setItems(playerDropdownItems());  // the players, as the side bar's owner box
     v.owner.onChange = [pv](int i) {
         activatePanel(&pv->state());  // (its own player)
         setPlayer(gState, i);
