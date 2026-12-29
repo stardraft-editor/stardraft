@@ -74,7 +74,7 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - A value that the mod cannot read has a red mark, for example a text where the command needs a number.
 - More units have their own ready sound, and the units with no range bonus from height are the same as in the mod.
 
-### AI scripts
+### AI scripts (EUD projects)
 
 - The list of scripts scrolls, and a long list has a search box.
 - The mouse wheel steps numbers and lists.
