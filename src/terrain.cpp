@@ -32,6 +32,9 @@ TerrainLayer readTerrain(const Chk& chk, SectionName section) {
         if (s.name != section) continue;
         size_t n = std::min(t.tiles.size(), s.data.size() / 2);
         for (size_t i = 0; i < n; ++i) t.tiles[i] = readU16(s.data, i * 2);
+        // MTXM overwrites by byte: an odd last byte replaces only the low byte of the next tile.
+        if (section == "MTXM" && s.data.size() % 2 && n < t.tiles.size())
+            t.tiles[n] = uint16_t((t.tiles[n] & 0xFF00) | s.data.back());
     }
     return t;
 }

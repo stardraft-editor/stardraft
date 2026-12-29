@@ -16,11 +16,16 @@ namespace stardraft {
 
 namespace {
 
-// One tile of a terrain section as readTerrain() reads it: the last section of that name that holds the tile, else 0.
+// One tile of a terrain section as readTerrain() reads it.
 uint16_t terrainTileAt(const Chk& chk, SectionName name, size_t i) {
-    for (auto it = chk.sections.rbegin(); it != chk.sections.rend(); ++it)
-        if (it->name == name && i < it->data.size() / 2) return readU16(it->data, i * 2);
-    return 0;
+    std::optional<uint8_t> low;
+    for (auto it = chk.sections.rbegin(); it != chk.sections.rend(); ++it) {
+        if (it->name != name) continue;
+        if (i < it->data.size() / 2)
+            return low ? uint16_t(*low | it->data[i * 2 + 1] << 8) : readU16(it->data, i * 2);
+        if (!low && name == "MTXM" && it->data.size() == i * 2 + 1) low = it->data.back();
+    }
+    return low.value_or(0);
 }
 
 // The one section of that name, or nullptr when there is none or more than one.

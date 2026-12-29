@@ -176,12 +176,9 @@ bool IsomCore::load(const Chk& chk, const Tileset& tileset, std::string& error) 
     m.map.tileset = Sc::Terrain::Tileset(readEra(chk) & 7);
     m.map.isomRects.resize(isomSize);
     std::memcpy(m.map.isomRects.data(), isom.data(), isomSize * sizeof(::Chk::IsomRect));
-    const size_t tileCount = size_t(width) * height;
     m.map.editorTiles = readU16s(chk, "TILE");
-    m.map.tiles = readU16s(chk, "MTXM");
-    if (m.map.editorTiles.size() < tileCount) m.map.editorTiles.resize(tileCount, 0);
-    if (m.map.tiles.size() < tileCount) m.map.tiles.resize(tileCount, 0);
-    m.map.editorTiles.resize(tileCount), m.map.tiles.resize(tileCount);
+    m.map.editorTiles.resize(size_t(width) * height);
+    m.map.tiles = readTerrain(chk).tiles;
     m.cache = std::make_unique<::Chk::IsomCache>(m.map.tileset, width, height, *m.tables);
     m.unknown.clear();
     for (size_t i = 0; i < isomSize * 4; ++i) {
