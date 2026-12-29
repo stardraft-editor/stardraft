@@ -12,12 +12,12 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: stardraft-editor-macos-a687f47b418ba9f9d6aba9a026a7f7d32b486e76
+          artifact-ids: 18116419512
           run-id: 52455579972
           github-token: ${{ github.token }}
       - run: |
           set +e
-          tar -xzf stardraft-macos.tar.gz; A=$PWD/stardraft.app
+          find . -maxdepth 2 | head; tar -xzf $(find . -name stardraft-macos.tar.gz | head -1); A=$PWD/stardraft.app
           sw_vers; vtool -show-build $A/Contents/MacOS/stardraft | grep -E 'minos|sdk'
           for k in true false; do
             plutil -replace UIDesignRequiresCompatibility -bool $k $A/Contents/Info.plist
