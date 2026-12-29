@@ -513,6 +513,13 @@ jobs:
           SDL_VIDEODRIVER: offscreen
         run: python3 -I tools/sdl_snapshots.py --exe build-gcc/stardraft --out sdl-snapshots --jobs 3
 
+      # The cases that need a map or a project but no game files, with those of tools/tests/data/snapshots
+      # (the list is no_game_files.txt there).
+      - name: Snapshot the cases with a map and no game files
+        env:
+          SDL_VIDEODRIVER: offscreen
+        run: python3 -I tools/sdl_snapshots.py --exe build-gcc/stardraft --out sdl-snapshots/no-game-files --no-game-files --jobs 3
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:

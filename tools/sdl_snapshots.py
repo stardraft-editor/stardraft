@@ -15,6 +15,14 @@ Each run prints its output when it ends; summary.txt has the cases in their orde
 A case that needs the game data runs only with --install; one that needs a map, only with --map (and --install);
 one that needs a project, only with --project. The others run everywhere (CI has no game data).
 
+Did a change break something? With the game's files (about 5 minutes):
+  python3 -I tools/sdl_snapshots.py --exe <stardraft> --out <empty folder> --install <install> --compare --jobs 4
+--compare: the map and the project of tools/tests/data/snapshots (made with stardraft-cli: no game content), and the list
+known_failures.txt there: the cases that fail on that map without a change (most need a map that comes with the game). A
+known failure does not count; a new one runs once more alone, and the script exits with 1 when it fails again. The end
+says which cases are new failures and which known ones pass now (take those out of the list). --write-list writes the list again.
+--no-game-files: the cases of no_game_files.txt there, which pass with that map and project and no game files (CI).
+
 To add a case: add a line to CASES. Pass only options that main_sdl.cpp reads (its argument loop in main()). In a
 case's options, {map}, {project}, {install} (the --install folder), {maps} (the game's maps folder in it), {root} (the repository), {out} (the --out folder),
 {newdir} (a new empty folder in --out), {kodir} (a new empty folder in --out with Korean letters and spaces in its
@@ -44,6 +52,33 @@ import zlib
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+# The map, the project and the lists of --compare and --no-game-files.
+TEST_DATA = os.path.join(ROOT, "tools", "tests", "data", "snapshots")
+KNOWN_FAILURES, NO_GAME_FILES = os.path.join(TEST_DATA, "known_failures.txt"), os.path.join(TEST_DATA, "no_game_files.txt")
+
+
+def made_folder(path):
+    os.makedirs(path, exist_ok=True)
+    return os.path.abspath(path)
+
+
+def read_list(path):
+    """The case names in a list file (one on each line; # starts a comment)."""
+    if not os.path.exists(path):
+        return set()
+    with open(path, encoding="utf-8") as f:
+        return {line.split("#")[0].strip() for line in f} - {""}
+
+
+def write_list(path, names):
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write("# Written by tools/sdl_snapshots.py --write-list.\n" + "".join(n + "\n" for n in names))
+
+
+def needs_of(name):
+    return next(n for c, _, n in CASES if c == name)
+
 
 # The Screens page of a new mod, with the main menu and its pictures there.
 NO_LOADER = {"mod-effects-change-start", "mod-screens-start", "mod-screens-start-anyway"}
@@ -9821,9 +9856,30 @@ def main():
     ap.add_argument("--scale", default="1", help="the UI scale (default 1, so that the sizes are the same everywhere)")
     ap.add_argument("--timeout", type=int, default=120, help="seconds for each run (default 120)")
     ap.add_argument("--jobs", type=int, default=1, help="runs at the same time (default 1)")
+    ap.add_argument("--compare", action="store_true", help="with the repository's map and project: only new failures count")
+    ap.add_argument("--no-game-files", action="store_true", help="the cases that need a map or a project but no game files")
+    ap.add_argument("--write-list", action="store_true", help="with one of the two: write its list from this run's results")
     ap.add_argument("--list", action="store_true", help="show the cases and exit")
     a = ap.parse_args()
 
+    if a.compare and a.no_game_files:
+        ap.error("--compare or --no-game-files, not both")
+    if a.compare and not a.install:
+        ap.error("--compare needs --install")
+    if a.write_list and (a.only or not (a.compare or a.no_game_files)):
+        ap.error("--write-list goes with --compare or --no-game-files, and without --only")
+    listed = set()
+    if a.compare or a.no_game_files:
+        if not a.out:
+            ap.error("--out is necessary")
+        a.map = os.path.join(TEST_DATA, "map.scx")
+        # (a copy: some cases change the project)
+        a.project = os.path.join(tempfile.mkdtemp(prefix="project-", dir=made_folder(a.out)), "project", "project.stardraft")
+        shutil.copytree(os.path.join(TEST_DATA, "project"), os.path.dirname(a.project))
+        listed = read_list(KNOWN_FAILURES if a.compare else NO_GAME_FILES)
+    if a.no_game_files:
+        a.install = tempfile.mkdtemp(prefix="no-game-files-", dir=a.out)
+        a.only = a.only or (None if a.write_list else ",".join(sorted(listed)))
     have = {"": True, "data": bool(a.install), "map": bool(a.map and a.install), "project": bool(a.project), "cmbw": bool(a.cmbwmap)}
     only = set(a.only.split(",")) if a.only else None
     if only:
@@ -9872,7 +9928,8 @@ def main():
     for name, args, needs in CASES:
         if only and name not in only:
             continue
-        if not have[needs]:
+        # (the cases of a mod need StarCraft: Remastered's files)
+        if not have[needs] or ((a.compare or a.no_game_files) and needs and name.startswith("mod-")):
             planned.append((name, None))
             continue
         png = os.path.join(a.out, name + ".png")
@@ -10161,7 +10218,10 @@ def main():
         if not problem and "(WRONG)" in output:  # (a check the run prints, as --cursors)
             problem = "a check printed (WRONG)"
         if not problem and name in CHECKS:
-            problem = CHECKS[name](output)
+            try:
+                problem = CHECKS[name](output)
+            except (IndexError, KeyError, ValueError, AttributeError, TypeError) as e:  # (output that the check does not know)
+                problem = f"the check stopped: {type(e).__name__}: {e}"
         with lock:
             if a.jobs > 1:
                 print(f"::group::{name}: {' '.join(cmd)}")
@@ -10178,6 +10238,10 @@ def main():
             futures = {name: pool.submit(run_case, name, *plan) for name, plan in runs}
             problems = {name: f.result() for name, f in futures.items()}
 
+    if a.compare or a.no_game_files:  # a new failure once more, alone (a busy computer can be too slow for a case)
+        for name, plan in runs:
+            if problems[name] and problems[name] != NOT_PUBLIC and (a.write_list or a.no_game_files or name not in listed):
+                problems[name] = run_case(name, *plan)
     # The results in the cases' order (the same picture as an earlier case: by that order too).
     results, failed, skipped, hashes = [], [], [], {}
     for name, plan in planned:
@@ -10205,6 +10269,18 @@ def main():
     with open(os.path.join(a.out, "summary.txt"), "w", encoding="utf-8") as f:
         f.write(summary)
     print(summary, end="")
+    if a.write_list:
+        passed = [n for n, _ in planned if n not in failed and n not in skipped]
+        write_list(KNOWN_FAILURES, failed) if a.compare else write_list(NO_GAME_FILES, [n for n in passed if needs_of(n)])
+        return 0
+    if a.compare:
+        ran = {n for n, _ in runs}
+        new, fixed = [n for n in failed if n not in listed], sorted((listed & ran) - set(failed) - set(skipped))
+        print(f"{len(failed) - len(new)} known failures (tools/tests/data/snapshots/known_failures.txt)")
+        if fixed:
+            print("known failures that pass now: " + ", ".join(fixed))
+        print("NEW FAILURES: " + ", ".join(new) if new else "no new failures")
+        return 1 if new else 0
     if failed:
         print("failed: " + ", ".join(failed))
         return 1

@@ -1,0 +1,10 @@
+# StarDraft project. Build writes project.eds for euddraft from this file.
+
+[project]
+name: project
+map: project.scx
+output: project_EUD.scx
+
+[eudTurbo]
+
+[scripts/main.eps]
