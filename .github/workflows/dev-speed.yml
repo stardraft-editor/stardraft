@@ -1,0 +1,45 @@
+# Temporary, only on this branch: how long the dev launcher's build takes, before and after.
+name: Dev speed
+on:
+  push:
+    branches: [dev-launcher-speed]
+jobs:
+  time:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [before, archives, mp, multitool, ninja]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.kind == 'before' && '70aed12' || github.sha }}
+      - if: matrix.kind == 'ninja'
+        uses: ilammy/msvc-dev-cmd@v1
+      - name: Time
+        shell: pwsh
+        run: |
+          $kind = '${{ matrix.kind }}'
+          $opts = @('-DSTARDRAFT_EXE_NAME=stardraft-testing')
+          if ($kind -eq 'mp') { $env:CFLAGS = '/MP'; $env:CXXFLAGS = '/MP' }
+          if ($kind -eq 'multitool') { $opts += '-DCMAKE_VS_GLOBALS=UseMultiToolTask=true;EnforceProcessCountAcrossBuilds=true' }
+          if ($kind -eq 'ninja') { python -m pip install ninja; $opts += @('-G', 'Ninja Multi-Config', '-DCMAKE_C_COMPILER=cl', '-DCMAKE_CXX_COMPILER=cl') }
+          else { $opts += @('-G', 'Visual Studio 17 2022') }
+          if (-not (Test-Path 'C:\Program Files\Microsoft Visual Studio\2022')) { $opts = $opts | Where-Object { $_ -notin '-G', 'Visual Studio 17 2022' } }
+          cmake --version
+          function T($name, $block) {
+            $w = [Diagnostics.Stopwatch]::StartNew(); & $block | Out-File -Append log.txt; $code = $LASTEXITCODE
+            $line = "TIME $kind | $name | $([math]::Round($w.Elapsed.TotalSeconds, 1)) s | exit $code"; Write-Host $line; $line >> $env:GITHUB_STEP_SUMMARY
+          }
+          function Quick { cmake --build build --config Release --target stardraft_quick --parallel }
+          T 'setup' { cmake -S . -B build @opts }
+          T 'launcher' { cmake --build build --config Release --target stardraft_dev }
+          T 'first build' { Quick }
+          T 'nothing changed' { Quick }
+          (Get-Item apps/editor/main_sdl.cpp).LastWriteTime = Get-Date
+          T 'editor changed' { Quick }
+          (Get-Item include/stardraft/editor.h).LastWriteTime = Get-Date
+          T 'library header changed' { Quick }
+          (Get-Item CMakeLists.txt).LastWriteTime = Get-Date
+          T 'CMakeLists changed' { Quick }
+          Get-Content log.txt -Tail 60
