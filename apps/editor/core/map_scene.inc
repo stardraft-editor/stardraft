@@ -646,7 +646,8 @@ std::vector<PasteGhostUnit> unitPasteGhost(float wx, float wy) {
 
 // The terrain selection (the copy area; while it is made: to the mouse at wx, wy): its outline. Returns the number of
 // lines (the tests read it). Isometric: the outline of the diamonds that Ctrl+C copies, whatever made the selection
-// (Select in each shape, Shift and Ctrl, the Lasso, the Magic wand); Rectangle: the outline of the selected tiles.
+// (Select in each shape, Shift and Ctrl, the Lasso, the Magic wand); Rectangle, and a selection by the kind of each tile
+// (Edges, Select terrain, Change selection): the outline of the selected tiles.
 size_t terrainSelScene(render::Scene& s, float wx, float wy) {
     AppState& app = shellState();
     Editor& ed = *app.ed;
@@ -685,7 +686,8 @@ size_t terrainSelScene(render::Scene& s, float wx, float wy) {
         const bool add = app.terrainSelOp == 1;
         const uint32_t op = add ? kOutlineAdd : kOutlineRemove, opFaint = add ? kOutlineAddFaint : kOutlineRemoveFaint;
         if (iso) {  // the result as the release makes it, the diamonds of the part, and the part's shape as dragged
-            diamondOutline(s, isomTileCorners(ed, terrainSelCombined(r, add)), kSelLine);
+            if (app.terrainSelByTiles) tileOutline(s, terrainSelCombined(r, add), kSelLine);
+            else diamondOutline(s, isomTileCorners(ed, terrainSelCombined(r, add)), kSelLine);
             diamondOutline(s, isomTileCorners(ed, terrainShapeTiles(r)), opFaint);
             exactShape(op);
         } else {
@@ -697,7 +699,7 @@ size_t terrainSelScene(render::Scene& s, float wx, float wy) {
     }
     if (app.mode != Mode::Terrain || !(dragging || app.hasTerrainSel)) return 0;
     if (!dragging && !app.terrainSelMask.empty()) {  // a selection of any form (Shift, Ctrl, the Lasso, the Magic wand)
-        if (iso) {
+        if (iso && !app.terrainSelByTiles) {
             const auto corners = ed.copyCorners(app.terrainSel, Editor::SelectShape::Rect, [](int x, int y) { return terrainSelHas(x, y); });
             diamondOutline(s, corners, kSelLine);
         } else {
@@ -2293,7 +2295,7 @@ void tilesScene(render::Scene& s, float wx, float wy) {
         }
     };
     const int tool = currentTool();
-    if (tool == TWand || tool == TLasso) return;  // (its selection only)
+    if (tool == TWand || tool == TEdges || tool == TLasso) return;  // (its selection only)
     if (tool == TErase || tool == TJumble) {  // Erase (in red) and Jumble: the outline of the brush's tiles and their copies
         std::vector<Editor::TileAt> foot;
         for (auto [x, y] : tilesFootprint(cx, cy))

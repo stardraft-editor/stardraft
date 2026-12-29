@@ -372,7 +372,7 @@ size_t terrainSelCount() {
         for (int x = std::max(0, r.left / 32); x <= std::min(int(app.ed->width()) - 1, (r.right - 1) / 32); ++x) n += terrainSelHas(x, y);
     return n;
 }
-void setTerrainSelTiles(const std::vector<std::pair<int, int>>& tiles);
+void setTerrainSelTiles(const std::vector<std::pair<int, int>>& tiles, bool more = false);
 // A paste on a layer is one copy, and then it is the selection under Move: it shows what was placed, and a drag moves it.
 void terrainPastedOnLayer(const std::vector<std::pair<int, int>>& tiles) {
     AppState& app = appState();
@@ -383,10 +383,11 @@ void terrainPastedOnLayer(const std::vector<std::pair<int, int>>& tiles) {
     setMessage(app, L"Pasted on the layer. Drag to move it. Ctrl+V pastes again.");
     app.dirty = true;
 }
-// The terrain selection becomes these tiles (a mask over their box; none: no selection).
-void setTerrainSelTiles(const std::vector<std::pair<int, int>>& tiles) {
+// The terrain selection becomes these tiles (a mask over their box; none: no selection). `more`: the selection there with
+// tiles added or taken out (its outline stays on the tiles when it is there).
+void setTerrainSelTiles(const std::vector<std::pair<int, int>>& tiles, bool more) {
     AppState& app = appState();
-    app.terrainSelMask.clear();
+    app.terrainSelMask.clear(), app.terrainSelByTiles = more && app.terrainSelByTiles;
     app.hasTerrainSel = !tiles.empty();
     if (tiles.empty()) return void(app.terrainSel = {});
     int x0 = INT_MAX, y0 = INT_MAX, x1 = INT_MIN, y1 = INT_MIN;
@@ -416,7 +417,7 @@ std::vector<std::pair<int, int>> terrainSelCombined(const Rect& r, bool add) {
     }
     return std::vector<std::pair<int, int>>(in.begin(), in.end());
 }
-void terrainSelCombine(const Rect& r, bool add) { setTerrainSelTiles(terrainSelCombined(r, add)); }
+void terrainSelCombine(const Rect& r, bool add) { setTerrainSelTiles(terrainSelCombined(r, add), true); }
 // Isometric: the ISOM corners that a copy of these tiles copies (Editor::copyCorners: those whose tiles round them are
 // all in them), for the selection's outline.
 std::set<std::pair<int, int>> isomTileCorners(const Editor& ed, const std::vector<std::pair<int, int>>& tiles) {

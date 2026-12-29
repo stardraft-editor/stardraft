@@ -7,6 +7,8 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 ### Map
 
 - Terrain: Options > Snap terrain selection to nearest tile edges puts the sides of a rectangle selection on the nearest tile edges, as in ScmDraft 2. When it is off, the selection takes each tile that you touch, as before.
+- Edges, a new tool beside the Magic wand (Shift+W): click terrain to select its edges and cliffs, for example to protect them while you paint.
+- Terrain selection: right-click > Change selection has Edges only, Without edges, Invert, Grow and Shrink.
 - Spray: while you hold the button, it sprays at one steady rate. Before, it went faster and faster.
 - Ramp: the map shows the ramp before you click. The brush is red where no ramp fits.
 - Ramp: the tool makes a ramp in every place where a ramp doodad fits. Before, it refused many of them.

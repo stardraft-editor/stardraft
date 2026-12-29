@@ -2893,6 +2893,61 @@ bool Editor::sameBrushTerrain(uint16_t a, uint16_t b) const {
     return x && y && !x->pieces.empty() && !y->pieces.empty() && x->pieces[0] == y->pieces[0] && x->fillKey == y->fillKey;
 }
 
+std::vector<uint8_t> Editor::edgeTiles() const {
+    const TerrainLayer tile = readTerrain(chk_, "TILE");
+    std::vector<uint8_t> out(tile.tiles.size(), 0);
+    const IsomTerrainTable* game = IsomTerrainTable::forEra(era_);
+    const IsomTiles* tiles = tileset_.groups.empty() ? nullptr : IsomTiles::forTileset(tileset_);
+    if (!game || !tiles) return out;
+    // (a value: 1 inside a terrain, 2 a piece of an edge; the inside first: a set can have it in its border's rects too)
+    std::vector<uint8_t> kind(65536, 0);
+    auto mark = [&](uint16_t v, uint8_t k) {
+        if (v > 1 && kind[v] != 1) kind[v] = k;
+    };
+    const size_t groups = std::min<size_t>(tileset_.groups.size(), 4096);
+    for (size_t g = 0; g < groups; ++g)
+        if (!tiles->rectsOf(uint16_t(g & ~size_t(1))).empty())
+            for (uint16_t s = 0; s < 16; ++s) mark(uint16_t(g << 4 | s), 2);
+    for (uint16_t t = 1; t <= game->terrainCount(); ++t)
+        if (game->isTerrain(t))
+            for (int par : {0, 1})
+                for (uint16_t g : tiles->groups(par, t, t))
+                    for (uint16_t s = 0; s < 32; ++s) mark(uint16_t((g << 4) + s), 1);
+    for (const Tileset::ModTerrain& m : tileset_.modTerrains) {
+        const Tileset* of = m.foreign() ? templateTileset(m.templateEra) : &tileset_;
+        const IsomTiles* its = of && !of->groups.empty() ? IsomTiles::forTileset(*of) : nullptr;
+        if (!its) continue;
+        const uint16_t templ = m.foreign() ? m.templateTerrain : m.standIn;
+        std::set<uint16_t> fill;
+        for (int par : {0, 1})
+            for (uint16_t g : its->groups(par, templ, templ)) fill.insert(g);
+        for (const auto& p : m.pieces)
+            for (uint16_t v : {p[1], p[2]}) mark(v, fill.count(p[0]) ? 1 : 2);
+    }
+    for (size_t i = 0; i < out.size(); ++i) out[i] = kind[tile.tiles[i]] == 2;
+    return out;
+}
+
+std::vector<std::pair<int, int>> Editor::edgesOf(const std::vector<std::pair<int, int>>& area) const {
+    const TerrainLayer tile = readTerrain(chk_, "TILE");
+    const std::vector<uint8_t> edge = edgeTiles();
+    const int w = tile.width, h = tile.height;
+    auto isEdge = [&](int x, int y) { return x >= 0 && y >= 0 && x < w && y < h && edge[size_t(y) * size_t(w) + size_t(x)]; };
+    // (a cliff's rows: the lower tile's top stack connection is the upper one's bottom one)
+    auto joined = [&](int x, int upper) {
+        const TileGroup *a = tileset_.groupFor(tile.tiles[size_t(upper) * size_t(w) + size_t(x)]), *b = tileset_.groupFor(tile.tiles[size_t(upper + 1) * size_t(w) + size_t(x)]);
+        return a && b && a->extra[3] && a->extra[3] == b->extra[1];
+    };
+    std::set<std::pair<int, int>> out;
+    for (const auto& [x, y] : area) {
+        if (!isEdge(x, y)) continue;
+        out.insert({x, y});
+        for (int up = y - 1; isEdge(x, up) && joined(x, up); --up) out.insert({x, up});
+        for (int down = y + 1; isEdge(x, down) && joined(x, down - 1); ++down) out.insert({x, down});
+    }
+    return {out.begin(), out.end()};
+}
+
 int Editor::rerollTerrain(int px, int py, const Brush& brush, uint32_t seed) {
     TerrainLayer tile = readTerrain(chk_, "TILE"), mtxm = readTerrain(chk_, "MTXM");
     if (tile.tiles.empty()) return 0;

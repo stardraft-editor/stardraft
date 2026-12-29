@@ -270,7 +270,7 @@ bool sdlRuns(int id) {
     }
     if (id >= ID_PLAYER_1 && id < ID_PLAYER_1 + 12) return true;  // the keys 1 to 0 and = (player 12)
     if (id >= ID_TOOL_KEY && id < ID_TOOL_KEY + 4) return true;   // V, B, A, F
-    if (id >= ID_SHAPE_KEY && id < ID_SHAPE_KEY + 18) return true;  // I, O, P, X, E, H, J, W, K, M, N, C, Z (Shift: filled), Shift+F, Shift+T
+    if (id >= ID_SHAPE_KEY && id < ID_SHAPE_KEY + 19) return true;  // I, O, P, X, E, H, J, W, K, M, N, C, Z (Shift: filled), Shift+F, Shift+T, Shift+W
     if (id == ID_TERRAIN_KIND_NEXT) return true;                   // Ctrl+Alt+T
     if (id >= ID_MIRROR_KEY && id < ID_MIRROR_KEY + 7) return true;  // Alt+0 to Alt+6: the symmetry
     if (id >= ID_RAIL_KEY && id < ID_RAIL_KEY + 9) return true;   // Ctrl+1 to Ctrl+9
@@ -289,7 +289,7 @@ bool simCommandEnabled(int id);  // (sdl_simulation.inc)
 bool simLocksCommand(int id) {
     return (id >= ID_EDIT_UNDO && id <= ID_EDIT_DUPLICATE) || id == ID_CREATE_MIRRORED || id == ID_EDIT_HISTORY || id == ID_MAP_HISTORY || id == ID_EDIT_SNAPGRID || (id >= ID_EDIT_ARRANGE && id < ID_EDIT_ARRANGE + 12) || id == ID_EDIT_TERRAINUNITS || id == ID_EDIT_TERRAINDOODADS || id == ID_EDIT_MOVENULL || id == ID_EDIT_SELNEAREST ||
            (id >= ID_MODE_TERRAIN && id <= ID_MODE_NOTES) || (id >= ID_PLAYER_1 && id < ID_PLAYER_1 + 12) || id == ID_QUICKPICK ||
-           (id >= ID_TOOL_KEY && id < ID_TOOL_KEY + 4) || (id >= ID_SHAPE_KEY && id < ID_SHAPE_KEY + 18) || id == ID_TERRAIN_KIND_NEXT || (id >= ID_TERRAIN_KIND && id < ID_TERRAIN_KIND + kTerrainKinds) || (id >= ID_MIRROR_KEY && id < ID_MIRROR_KEY + 7) || id == ID_REVEAL_PLACE || id == ID_REVEAL_REMOVE || id == ID_SCEN_PLAYERS ||
+           (id >= ID_TOOL_KEY && id < ID_TOOL_KEY + 4) || (id >= ID_SHAPE_KEY && id < ID_SHAPE_KEY + 19) || id == ID_TERRAIN_KIND_NEXT || (id >= ID_TERRAIN_KIND && id < ID_TERRAIN_KIND + kTerrainKinds) || (id >= ID_MIRROR_KEY && id < ID_MIRROR_KEY + 7) || id == ID_REVEAL_PLACE || id == ID_REVEAL_REMOVE || id == ID_SCEN_PLAYERS ||
            (id >= ID_MEASURE_AREA && id <= ID_MEASURE_AREA_CLEAR) || id == ID_SCEN_PROPS || id == ID_SCEN_CLASSIC || id == ID_SCEN_CLASSICTRIG || id == ID_PROJ_FROMMAP;
 }
 
@@ -298,7 +298,7 @@ bool simLocksCommand(int id) {
 bool pastLocksCommand(int id) {
     if (id == ID_MAP_HISTORY || id == ID_SCEN_PLAYERS || id == ID_SCEN_PROPS || id == ID_SCEN_CLASSIC || id == ID_SCEN_CLASSICTRIG || id == ID_PROJ_FROMMAP) return false;
     return simLocksCommand(id) || id == ID_SYMMETRY_OPTIONS || id == ID_EDIT_RENAME || id == ID_PIE_PALETTE || id == ID_EDIT_RESIZEMAP || id == ID_MODE_LAYERS ||
-           id == ID_VIEW_UNITLIST || id == ID_SCEN_PATHCHECK || (id >= ID_SELECT_TERRAIN && id < ID_SELECT_TERRAIN + 8) || (id >= ID_LAYER_CMD && id < ID_LAYER_CMD + 10) || (id >= ID_DECORATE && id <= ID_DECORATE_OPTIONS) || id == ID_CMBW_REPAIRISOM;
+           id == ID_VIEW_UNITLIST || id == ID_SCEN_PATHCHECK || (id >= ID_SELECT_TERRAIN && id < ID_SELECT_TERRAIN + 8) || (id >= ID_CHANGE_SELECTION && id < ID_CHANGE_SELECTION + 5) || (id >= ID_LAYER_CMD && id < ID_LAYER_CMD + 10) || (id >= ID_DECORATE && id <= ID_DECORATE_OPTIONS) || id == ID_CMBW_REPAIRISOM;
 }
 
 // The commands of mods (ids.inc gameMods; File > Reopen as > Map with a mod is one of them).

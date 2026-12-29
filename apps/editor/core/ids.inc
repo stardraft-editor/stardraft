@@ -117,7 +117,7 @@ enum : int {
     ID_TOOL_KEY = 970,  // + the tool of the keys V, B, A, F: select, brush or place, spray, fill (GitHub feedback #98)
     ID_TERRAIN_KIND_NEXT = 977,  // Ctrl+Alt+T: Terrain mode's Isometric, Rectangle, Tile, Custom, each in turn
     ID_TERRAIN_KIND = 1130,  // + the place in the tool strip: Mode > Terrain tools > Isometric, Rectangle, Tile, Custom (Ctrl+Alt+1 to 4)
-    ID_SHAPE_KEY = 1140,  // + the tool of the keys I, O, P, X, E, H, J, W, K, M, N, Shift+N, C, Shift+C, Z, Shift+Z, Shift+F: Line, Contour, Polygon (core/terrain_shapes.inc), Jumble; Erase (every mode); Bridge, Ramp; the Fog of war
+    ID_SHAPE_KEY = 1140,  // + the tool of the keys I, O, P, X, E, H, J, W, K, M, N, Shift+N, C, Shift+C, Z, Shift+Z, Shift+F, Shift+T, Shift+W: Line, Contour, Polygon (core/terrain_shapes.inc), Jumble; Erase (every mode); Bridge, Ramp; the Fog of war
     ID_MIRROR_KEY = 1120,  // + n: the tool strip's symmetry: 0 none (Alt+0), 1 left and right (Alt+1), 2 top and bottom, 3 the line from top left to bottom right, 4 the line from top right to bottom left, 5 and 6 the 2:1 lines (Alt+5, Alt+6)
     ID_SYMMETRY_OPTIONS = 1506,
     ID_VIEW_RANGES = 975,  // View > Ranges > All ranges (of the selected units: GitHub feedback #109)
@@ -131,6 +131,7 @@ enum : int {
     ID_PATHING_PROBLEMS = 1190,  // View > Display > Pathing > Pathing problems (core/pathing_layer.inc)
     ID_MAPMENU_PATHNODE = 1191,  // the map's menu on a marked pathing node: Select the tiles
     ID_MAPMENU_PATHFIX = 1186,   // the map's menu on a marked pathing node or problem: Suggest a fix
+    ID_CHANGE_SELECTION = 1177,  // + Change selection: 0 edges only, 1 without edges, 2 invert, 3 grow, 4 shrink (changeTerrainSelection; TER-135)
     ID_SELECT_TERRAIN = 1192,  // + Select terrain: a kind of tile, 0 to 7 (selectTerrainKind; the map's menu in Terrain; TER-125)
     ID_VIEW_MAPONLY = 1185,  // View > Map only: the map in the whole window, nothing else (Esc ends it: sdl_main_view.inc)
     ID_LAYER = 990,         // + View > Map content: 0 terrain, 1 doodads, 2 sprites, 3 units, 4 pathing; 5, 6 pathing shows the regions, the connected areas

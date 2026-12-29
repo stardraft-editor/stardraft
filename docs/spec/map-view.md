@@ -25,7 +25,7 @@ translates events and shows windows.
   picks Notes mode. They work in the Map workspace only.
 - VIEW-3: Each mode has its own tools. Terrain: Brush, Spray, Fill (Replace is a tool in the code with no strip button;
   Fill with Shift does the same), Select, Line, Contour, Polygon, Jumble, Erase,
-  Rectangle, Filled rectangle, Ellipse, Filled ellipse, Diamond, Filled diamond, Bridge, Ramp, Magic wand, Move, Lasso,
+  Rectangle, Filled rectangle, Ellipse, Filled ellipse, Diamond, Filled diamond, Bridge, Ramp, Magic wand, Edges, Move, Lasso,
   Paint fog, Erase fog. Units: Place or select, Spray, Replace, Fill, Erase. Doodads: Place, Spray, Fill, Erase.
   Sprites: Place, Spray, Erase. Locations: Select, Erase. Notes: OBJ-129. Map layers: Move layer.
 - VIEW-4: V, B, A and F pick the tools Select, Brush (place), Spray and Fill. E picks Erase in every mode.

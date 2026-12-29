@@ -9423,6 +9423,39 @@ def png_check(path):
 # of that terrain next to each other), a second click elsewhere replaces it, Shift+click adds; Ctrl+C copies its shape.
 CASES += [("map-select-reachable-iso", ["--mode", "terrain", "--key", "W", "--click", "700,440", "--click", "620,640:Shift", "--key", "Ctrl+C", "--key", "Ctrl+V", "--move", "900,700"], "map"),
           ("map-select-reachable-tile", ["--mode", "terrain", "--click", "246,427", "--wait", "200", "--key", "W", "--click", "700,440", "--click", "620,640:Shift"], "map")]
+# Edges (Shift+W): the edges of the terrain area at the click, fewer tiles than the wand's area; then Change selection's
+# commands: each count follows from the ones before it (TER-135).
+CASES += [("map-select-edges", ["--mode", "terrain", "--key", "W", "--click", "700,440", "--key", "Shift+W", "--click", "700,440"], "map"),
+          ("map-select-change", ["--script", "{script:selectchange}"], "map")]
+SCRIPTS["selectchange"] = """mode terrain
+key W
+click 700,440
+command select.change.edges
+command select.change.invert
+command select.change.invert
+command select.change.edges
+command select.change.inside
+command select.change.grow
+command select.change.shrink
+key W
+click 700,440
+command select.change.inside
+"""
+def check_select_edges(output):
+    counts = [int(n) for n in dict.fromkeys(re.findall(r"Selected (\d+) tiles\. Shift\+click adds", output))]
+    if not (len(counts) == 2 and 0 < counts[1] < counts[0]):
+        return f"the wand's tiles, then the edges: {counts}"
+    lines = [int(n) for n in re.findall(r"tsellines=(\d+)", output)]
+    return None if lines and lines[-1] > 200 else f"the outline is not on the edges' tiles ({lines[-1:]} lines)"
+def check_select_change(output):
+    area = re.search(r"Selected (\d+) tiles\. Shift\+click adds", output)
+    got = [(k, int(n)) for k, n in re.findall(r"select terrain (edges|inverted|without edges|grown|shrunk): (\d+) tiles, selection on", output)]
+    if [k for k, _ in got] != ["edges", "inverted", "inverted", "edges", "grown", "shrunk", "without edges"] or not area:
+        return f"the changes: {got}"
+    edges, inverted, back, again, grown, shrunk, inside = [n for _, n in got]
+    if not (inverted + edges == 128 * 128 and back == edges == again and grown > edges and edges <= shrunk < grown and inside + edges == int(area[1])):
+        return f"the counts do not fit each other: {int(area[1])}, {got}"
+    return None if "The selection has only edges" in output else "Without edges on edges alone did not say so"
 def check_select_reachable(output):
     counts = [int(n) for n in re.findall(r"Selected (\d+) tiles\. Shift\+click adds", output)]
     counts = sorted(set(counts))  # (a message shows twice in the output)
@@ -9430,6 +9463,8 @@ def check_select_reachable(output):
 CHECKS.update({
     "map-select-reachable-iso": check_select_reachable,
     "map-select-reachable-tile": check_select_reachable,
+    "map-select-edges": check_select_edges,
+    "map-select-change": check_select_change,
     "map-protect-terrain": lambda o: (
         "the protected tiles changed, or none is protected" if not re.search(r"protect: [1-9]\d* protected tiles, 0 of them changed \(yes\); [1-9]\d* other tiles changed", o)
         else "the menu has no Unprotect terrain" if "Unprotect terrain" not in o.replace("&", "") else None),

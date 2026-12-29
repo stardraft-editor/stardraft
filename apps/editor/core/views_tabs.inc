@@ -108,7 +108,7 @@ void stashActive() {
     d.workspace = gWorkspace;
     mapPeekCancel(app);  // (the overview: the tab keeps the view from before it)
     d.camX = app.camX, d.camY = app.camY, d.zoom = app.zoom;
-    d.hasTerrainSel = app.hasTerrainSel, d.terrainSel = app.terrainSel, d.terrainSelMask = app.terrainSelMask;
+    d.hasTerrainSel = app.hasTerrainSel, d.terrainSel = app.terrainSel, d.terrainSelMask = app.terrainSelMask, d.terrainSelByTiles = app.terrainSelByTiles;
     d.pasting = app.pasting, d.terrainPasting = app.terrainPasting;
     panelsStash();  // (its active panel keeps its state for when the tab is back: panel_state.inc)
     mapStrokeEnd(app);  // (a press under way: its undo step ends here, in this tab's editor)
@@ -176,7 +176,7 @@ void activateDoc(int i) {
     app.pastingItems = false;  // (a doodad, sprite or location paste under way: the other map's; Ctrl+V starts it here)
     app.camX = d.camX, app.camY = d.camY, app.zoom = d.zoom;
     shellRelayout();  // the minimap takes this map's shape
-    app.hasTerrainSel = d.hasTerrainSel, app.terrainSel = d.terrainSel, app.terrainSelMask = d.terrainSelMask;
+    app.hasTerrainSel = d.hasTerrainSel, app.terrainSel = d.terrainSel, app.terrainSelMask = d.terrainSelMask, app.terrainSelByTiles = d.terrainSelByTiles;
     app.pasting = d.pasting, app.terrainPasting = d.terrainPasting;
     showActive();
     // Each tab its own workspace or map page: the one it was on (a page tab: Map; one this tab has not: setWorkspace

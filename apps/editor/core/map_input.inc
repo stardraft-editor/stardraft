@@ -499,8 +499,11 @@ void mapMouseDown(AppState& app, int sx, int sy, unsigned mods) {
             app.drag = Drag::TerrainLasso;
             break;
         }
-        if (currentTool(app) == TWand) {  // the Magic wand: a click selects what is reachable; Shift adds, Ctrl removes
-            const std::vector<std::pair<int, int>> more = terrainReachable(ed, wx, wy, !app.terrainRect);
+        // The Magic wand: a click selects what is reachable; Edges: the edges of that area. Shift adds, Ctrl removes.
+        if (currentTool(app) == TWand || currentTool(app) == TEdges) {
+            const bool edges = currentTool(app) == TEdges;  // (of the isometric area, in each kind: a rectangle's area has none)
+            std::vector<std::pair<int, int>> more = terrainReachable(ed, wx, wy, edges || !app.terrainRect);
+            if (edges) more = ed.edgesOf(more);
             std::vector<std::pair<int, int>> tiles;
             if (shift || ctrl) tiles = terrainSelTiles();
             if (ctrl) {
@@ -511,7 +514,7 @@ void mapMouseDown(AppState& app, int sx, int sy, unsigned mods) {
                 std::sort(tiles.begin(), tiles.end());
                 tiles.erase(std::unique(tiles.begin(), tiles.end()), tiles.end());
             }
-            setTerrainSelTiles(tiles);
+            setTerrainSelTiles(tiles, shift || ctrl), app.terrainSelByTiles = app.terrainSelByTiles || edges;
             setMessage(app, tiles.empty() ? std::wstring(L"Cleared the terrain selection")
                                           : tr(L"Selected ") + std::to_wstring(tiles.size()) + (tiles.size() == 1 ? tr(L" tile") : tr(L" tiles")) +
                                                 L". Shift+click adds. Ctrl+click removes.");
@@ -966,7 +969,7 @@ void mapMouseUp(AppState& app, int sx, int sy, unsigned mods) {
             std::sort(tiles.begin(), tiles.end());
             tiles.erase(std::unique(tiles.begin(), tiles.end()), tiles.end());
         }
-        setTerrainSelTiles(tiles);
+        setTerrainSelTiles(tiles, gLassoAdd || gLassoRemove);
         setMessage(app, tiles.empty() ? std::wstring(L"Cleared the terrain selection")
                                       : tr(L"Selected ") + std::to_wstring(tiles.size()) + (tiles.size() == 1 ? tr(L" tile") : tr(L" tiles")) + tr(L". Shift adds. Ctrl removes."));
         app.dirty = true;
@@ -1207,7 +1210,7 @@ bool fillClickFills(AppState& app) {
 bool terrainEditBlockedAt(const AppState& app, float wx, float wy) {
     if (app.mode != Mode::Terrain || !app.ed || app.drag != Drag::None || shapeOn()) return false;
     const int tool = currentTool(app);
-    if (tool == TSelect || tool == TMoveSel || tool == TLasso || tool == TWand || tool == TLine || tool == TContour || tool == TPolygon || isBoxTool(tool) ||
+    if (tool == TSelect || tool == TMoveSel || tool == TLasso || tool == TWand || tool == TEdges || tool == TLine || tool == TContour || tool == TPolygon || isBoxTool(tool) ||
         (isFogTool(tool) && gFogTool.shape == 1))  // (the fog tools' Rectangle: its tiles on the map only)
         return false;
     return wx < 0 || wy < 0 || wx >= app.ed->width() * 32.0f || wy >= app.ed->height() * 32.0f;

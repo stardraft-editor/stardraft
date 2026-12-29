@@ -30,6 +30,7 @@ struct Doc {
     bool hasTerrainSel = false, pasting = false, terrainPasting = false;
     Rect terrainSel{};
     std::vector<uint8_t> terrainSelMask;
+    bool terrainSelByTiles = false;
     int untitled = 1;  // "Untitled N" until saved
     std::shared_ptr<EudProject> project;  // set when the map was opened as (or made into) an EUD project
     fs::file_time_type fileTime{};  // the map's file as it was opened or saved last (core/file_watch.inc)
@@ -605,7 +606,7 @@ void addDocument(std::unique_ptr<Editor> ed, bool replaceBlank) {
     tabsGroup();       // a mod and its maps stand together
     if (app.ed->path().empty() && (!reuse || page) && !gDocs[size_t(gActive)].page) gDocs[size_t(gActive)].untitled = ++gUntitledCount;
     app.hasTerrainSel = app.pasting = app.terrainPasting = app.pastingItems = false;
-    app.terrainSelMask.clear();
+    app.terrainSelMask.clear(), app.terrainSelByTiles = false;
     startMark("open: add the tab");
     shellRelayout();  // the minimap takes this map's shape
     startMark("open: layout");

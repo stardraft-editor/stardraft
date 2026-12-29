@@ -655,6 +655,16 @@ void registerMapCommands() {
         for (int k = 0; k < 8; ++k)
             addCommand(ID_SELECT_TERRAIN + k, kinds[k].id, kinds[k].label, "Edit/Select terrain", [k] { selectTerrainKind(k, -1, -1); });
     }
+    {  // Change selection (the map's menu on a terrain selection; TER-135)
+        void changeTerrainSelection(int how);
+        static const struct {
+            const char* id;
+            const wchar_t* label;
+        } ways[] = {{"select.change.edges", L"&Edges only"}, {"select.change.inside", L"&Without edges"}, {"select.change.invert", L"&Invert"},
+                    {"select.change.grow", L"&Grow"},        {"select.change.shrink", L"&Shrink"}};
+        for (int k = 0; k < 5; ++k)
+            addCommand(ID_CHANGE_SELECTION + k, ways[k].id, ways[k].label, "Edit/Change selection", [k] { changeTerrainSelection(k); });
+    }
     {  // Edit > Decorate terrain (roadmap R37): doodads where they fit (Editor::decorate)
         const struct {
             const char* id;

@@ -798,7 +798,8 @@ bool commandMapEdit(AppState& app, int id) {
     case ID_SHAPE_KEY + 14:
     case ID_SHAPE_KEY + 15:
     case ID_SHAPE_KEY + 16:
-    case ID_SHAPE_KEY + 17: stripToolByKey(4 + id - ID_SHAPE_KEY); break;
+    case ID_SHAPE_KEY + 17:
+    case ID_SHAPE_KEY + 18: stripToolByKey(4 + id - ID_SHAPE_KEY); break;
     case ID_TERRAIN_KIND_NEXT:  // (the Terrain tool strip's choice: another mode has none)
         if (app.mode == Mode::Terrain) setTerrainKind(nextTerrainKind(terrainKind()));
         break;

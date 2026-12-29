@@ -635,10 +635,11 @@ std::vector<StripItem> withBridgeOnly(std::vector<StripItem> tools) {
     else if (group.size() == 2) tools.push_back(stripGroup(3, std::move(group)));
     return tools;
 }
-// Terrain's Select, Lasso, Magic wand and Measure (the ruler: Measure line, core/area_measure.inc): one group's button
+// Terrain's Select, Lasso, Magic wand, Edges and Measure (the ruler: Measure line, core/area_measure.inc): one group's button
 // (4). Select stays the mode's selection (select: true). The area's Measure tools are in the Tools menu (area.draw).
 StripItem selectGroup(StripItem select) {
     return stripGroup(4, {std::move(select), {UiIcon::Lasso, L"Lasso: draw around the tiles to select. Shift adds, Ctrl removes.", TLasso, false}, {UiIcon::Wand, L"Magic wand: click terrain to select its connected area. Shift+click adds, Ctrl+click removes.", TWand, false},
+                          {UiIcon::SelectEdges, L"Edges: click terrain to select its edges and cliffs. Shift+click adds, Ctrl+click removes.", TEdges, false},
                           {UiIcon::Ruler, L"Measure: drag a line to see its length in tiles. Hold Shift to snap to the grid and fill the tiles.", TMeasureLine, false}});
 }
 // Terrain's Spray and Jumble, then the Remix brush (core/remix_tool.inc), Paint fog and Erase fog (core/fog_layer.inc):
@@ -751,12 +752,13 @@ int stripToolKey(const StripItem& it) {
     if (it.icon == UiIcon::DiamondFill) return 19;
     if (it.icon == UiIcon::Fog) return 20;
     if (it.icon == UiIcon::DatStrings) return 21;
+    if (it.icon == UiIcon::SelectEdges) return 22;
     return -1;
 }
 
 // The name of that key, for a tool's tip.
 const wchar_t* stripKeyName(int key) {
-    static const wchar_t* const names[] = {L"V", L"B", L"A", L"F", L"I", L"O", L"P", L"X", L"E", L"H", L"J", L"W", L"K", L"M", L"N", L"Shift+N", L"C", L"Shift+C", L"Z", L"Shift+Z", L"Shift+F", L"Shift+T"};
+    static const wchar_t* const names[] = {L"V", L"B", L"A", L"F", L"I", L"O", L"P", L"X", L"E", L"H", L"J", L"W", L"K", L"M", L"N", L"Shift+N", L"C", L"Shift+C", L"Z", L"Shift+Z", L"Shift+F", L"Shift+T", L"Shift+W"};
     return names[key];
 }
 // The key of a strip tool at the end of its tip: " Key: V." (-1: none).

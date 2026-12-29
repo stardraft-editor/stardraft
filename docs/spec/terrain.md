@@ -79,7 +79,7 @@ Users (STRATEGY.md, "Users"):
   computer's own settings for the map (its palette panels) win when they are newer: the map's data is the same as when they were
   written. A new map, and a map with none, starts with the tools that the user used last, in any map (the setting `TerrainTools`).
 - TER-18: Tool keys in Terrain mode: V Select, B Brush, A Spray, F Fill, I Line, O Contour, P Polygon, X Jumble
-  (Isometric only), E Erase, N Rectangle, C Ellipse, Z Diamond (Shift: filled), K Lasso, W Magic wand, M Move, H Bridge,
+  (Isometric only), E Erase, N Rectangle, C Ellipse, Z Diamond (Shift: filled), K Lasso, W Magic wand, Shift+W Edges, M Move, H Bridge,
   J Ramp, Shift+F Paint fog.
 - TER-19: The brush shapes are Diamond, Square and Circle. The size is in diamonds: 0.5, 1 to 16, then every other
   size up to 32. A typed size above the list is kept. The Rectangle, Tile and Custom tools have no 0.5. Alt + wheel
@@ -670,6 +670,19 @@ Users (STRATEGY.md, "Users"):
   whole tile, sightHeightKind), Unwalkable (fewer than 8 of 16 minitiles walkable), Buildable, Unbuildable, Blocks
   vision and Provides cover. No tile of the kind: a message, and no selection. Tests: `map-select-ground`,
   `map-select-terrain-menu`.
+- TER-135: The edges of terrain, and changes to the terrain selection.
+  - An edge tile (Editor::edgeTiles) is a tile that the isometric rules, or a mod terrain's set, have for the rects of two
+    terrains: a cliff, a shore or another border. A tile of the inside of a terrain is none, and neither is a null tile
+    or a tile of no isometric terrain. The tiles under doodads count, not the doodads.
+  - Edges (Shift+W, in the group of Select): a click selects the edge tiles of the area that the Magic wand takes in
+    Isometric (in every kind), with all the rows of a cliff that the area has a part of (Editor::edgesOf). Shift adds,
+    Ctrl removes, as with the wand.
+  - Change selection, in the map's menu on a terrain selection (also the commands select.change.*): Edges only, Without
+    edges, Invert (every other tile of the map), Grow and Shrink (one tile on each side, corners too; Shrink takes
+    nothing off at the map's border). The Select tool is on after it. A change that leaves no tile: a message, and the
+    selection stays.
+  - The outline of such a selection (and of Select terrain, TER-125) is on its tiles, also in Isometric.
+  - Tests: `map-select-edges`, `map-select-change`.
 - TER-122: The New page is the one page that makes a map (docs/dev/new-map-page-plan.md; SHL-74). It takes the place of
   the New page of before and of the Generate map page; File > New > Generated map and the Generate map card are gone.
   - **Start from** (the left column, a list row each with its icon): Blank (the default value), Noise, Image, Remix, Copy

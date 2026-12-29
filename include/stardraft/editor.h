@@ -354,6 +354,12 @@ public:
     // not fit moves to the nearest spot where it fits (`correct`) or is not pasted.
     bool pasteTerrain(int px, int py, bool correct = true, PasteAt at = PasteAt::Origin);
     uint16_t terrainAt(int px, int py) const;  // terrain of the corner nearest a map pixel (0: the ISOM did not load)
+    // Per tile (row by row): 1 where the terrain (TILE, under the doodads) is an edge or a cliff, and not the inside of a
+    // terrain: a tile that the isometric rules or a mod terrain's set have for the rects of two terrains. Null tiles and
+    // tiles that are no isometric terrain: 0.
+    std::vector<uint8_t> edgeTiles() const;
+    // The edges of an area (tiles x, y): its edge tiles, and the other rows of the cliffs that they are in.
+    std::vector<std::pair<int, int>> edgesOf(const std::vector<std::pair<int, int>>& area) const;
     // The terrain list's value of the terrain at a map pixel: terrainAt, or the mod terrain whose piece the tile there is
     // (a mod terrain keeps its stand-in's ISOM: Tileset::modTerrains).
     uint16_t paletteTerrainAt(int px, int py) const;

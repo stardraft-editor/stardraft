@@ -46,6 +46,7 @@ struct AppState {
     Rect terrainSel;
     // Rectangle and Stamps: a selection of tiles that need not be one rectangle (Shift adds tiles, Ctrl takes them out):
     // which tiles of terrainSel (its box, in tiles, row by row) are in it. Empty: the tiles of terrainSel's shape.
+    bool terrainSelByTiles = false;  // the mask is by the kind of each tile (Edges, Select terrain, Change selection): its outline is on the tiles
     std::vector<uint8_t> terrainSelMask;
     int terrainSelOp = 0;  // the selection's drag under way: 0 a new selection, 1 adds its tiles (Shift), 2 takes them out (Ctrl)
     bool terrainPasting = false;

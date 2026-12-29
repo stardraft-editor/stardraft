@@ -74,7 +74,7 @@ std::vector<KeyHint> mapKeyHints(const AppState& app) {
         else if (tool == TEllipse || tool == TEllipseFill) add(L"Shift", L"Circle", draw::kShift);
         else if (tool == TDiamond || tool == TDiamondFill) add(L"Shift", L"Equal sides", draw::kShift);
         else if (tool == TRamp) add(L"Shift+drag", L"Remove ramp", draw::kShift);
-        else if (tool == TSelect || tool == TWand || tool == TLasso) {
+        else if (tool == TSelect || tool == TWand || tool == TEdges || tool == TLasso) {
             if (app.hasTerrainSel) {  // (with no selection, Shift and Ctrl have nothing to add to or take from)
                 add(L"Shift", L"Add to selection", draw::kShift);
                 add(L"Ctrl", L"Remove from selection", draw::kCtrl);
@@ -84,7 +84,7 @@ std::vector<KeyHint> mapKeyHints(const AppState& app) {
         } else if (tool == TBrush && tiles && tilesStampOn()) {
             add(L"Shift+drag", L"Jumble", draw::kShift);
         }
-        if (tool != TSelect && tool != TWand && tool != TLasso && !(tiles && gTiles->stamps)) {
+        if (tool != TSelect && tool != TWand && tool != TEdges && tool != TLasso && !(tiles && gTiles->stamps)) {
             if (tiles && !gTiles->solid) add(L"Alt+click", L"Use this tile", draw::kAlt), add(L"Ctrl+click", L"Add this tile", draw::kCtrl);
             else add(L"Ctrl+click", L"Use this terrain", draw::kCtrl);  // (Solid: its terrain)
         }

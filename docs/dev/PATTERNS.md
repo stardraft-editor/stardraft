@@ -70,7 +70,7 @@ A modifier key has one meaning for each kind of surface. There are two kinds:
 - **A list or grid of items:** rows or cells that are things to pick (the palettes, the Custom list, the Layer list,
   the Data lists). A click selects an item.
 - **An area selection:** a surface where the user selects an area of cells, with a box, a lasso or a wand (the map's
-  Select, Lasso and Magic wand, and the Tiles grid).
+  Select, Lasso, Magic wand and Edges, and the Tiles grid).
 
 | Key | A list or grid of items | An area selection |
 |---|---|---|

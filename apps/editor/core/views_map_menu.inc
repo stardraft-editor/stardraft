@@ -166,7 +166,7 @@ int selectTerrainTiles(const std::vector<std::pair<int, int>>& tiles, const std:
     AppState& app = shellState();
     if (app.mode != Mode::Terrain) setMode(Mode::Terrain);
     enterSelection();  // (the Select tool: the selection shows, and a drag moves it; before the tiles, as it clears)
-    setTerrainSelTiles(tiles);
+    setTerrainSelTiles(tiles), app.terrainSelByTiles = true;
     wchar_t buf[200];
     if (tiles.empty()) std::swprintf(buf, 200, tr(L"No tiles on the map (%ls)"), what.c_str());
     else std::swprintf(buf, 200, tr(L"Selected %d tiles (%ls)"), int(tiles.size()), what.c_str());
@@ -240,6 +240,35 @@ int selectTerrainKind(int kind, int sameX = -1, int sameY = -1) {
     static const wchar_t* const names[kSelectTerrainKinds + 1] = {L"low ground", L"medium ground", L"high ground", L"unwalkable", L"buildable",
                                                                    L"unbuildable", L"blocks sight", L"provides cover", L"same terrain"};
     return selectTerrainTiles(tiles, tr(names[kind]));
+}
+
+// Change selection (TER-135): the terrain selection's edges only (0), its tiles without the edges (1), every other tile of
+// the map (2), a tile more on each side (3), a tile less (4). The Select tool shows the result.
+void changeTerrainSelection(int how) {
+    AppState& app = shellState();
+    if (!app.ed || !app.ed->isOpen()) return;
+    if (app.mode != Mode::Terrain || !app.hasTerrainSel) return setMessage(L"Select terrain first");
+    const Editor& ed = *app.ed;
+    const int w = ed.width(), h = ed.height();
+    std::vector<uint8_t> in(size_t(w) * size_t(h), 0);
+    for (const auto& [x, y] : terrainSelTiles()) in[size_t(y) * size_t(w) + size_t(x)] = 1;
+    const std::vector<uint8_t> edge = how <= 1 ? ed.edgeTiles() : std::vector<uint8_t>();
+    std::vector<std::pair<int, int>> tiles;
+    for (int y = 0; y < h; ++y)
+        for (int x = 0; x < w; ++x) {
+            const size_t i = size_t(y) * size_t(w) + size_t(x);
+            bool keep = in[i] != 0;
+            if (how <= 1) keep = keep && i < edge.size() && (edge[i] != 0) == (how == 0);
+            else if (how == 2) keep = !keep;
+            else  // (the map's border is no side of the selection: Shrink takes nothing off there)
+                for (int dy = -1; dy <= 1; ++dy)
+                    for (int dx = -1; dx <= 1; ++dx)
+                        if (x + dx >= 0 && y + dy >= 0 && x + dx < w && y + dy < h && (in[size_t(y + dy) * size_t(w) + size_t(x + dx)] != 0) == (how == 3)) keep = how == 3;
+            if (keep) tiles.push_back({x, y});
+        }
+    if (tiles.empty()) return setMessage(how == 0 ? L"No edges in the selection" : how == 1 ? L"The selection has only edges" : how == 2 ? L"The whole map is selected" : L"The selection is too small to shrink");
+    static const wchar_t* const names[] = {L"edges", L"without edges", L"inverted", L"grown", L"shrunk"};
+    selectTerrainTiles(tiles, tr(names[how]));
 }
 
 int selectStackedUnits();  // (core/unit_warnings.inc)
@@ -599,6 +628,11 @@ MenuModel mapMenuModel(float wx, float wy) {
         kinds.push_back(menuSeparator());
         menuCommands(kinds, "Edit/Select terrain");  // (the commands select.terrain.*: map_commands.inc)
         for (MenuItem& it : kinds) select.push_back(std::move(it));
+    }
+    if (terrain && has) {
+        MenuModel change;
+        menuCommands(change, "Edit/Change selection");  // (the commands select.change.*: TER-135)
+        m.push_back(menuPopup(L"C&hange selection", std::move(change)));
     }
     // On a unit, doodad or sprite: all of its type on the map (units: also only its player's).
     if (gMapMenuUnit >= 0 || gMapMenuDoodad >= 0 || gMapMenuSprite >= 0) itemIn(select, ID_MAPMENU_SAMETYPE, L"Select same t&ype", L"", true);
