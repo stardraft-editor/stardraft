@@ -9832,7 +9832,7 @@ Return true or false works only in a condition in Definitions	Devolver verdadero
 The deaths of <1> also go up when a <2> dies in the game. To keep a number, use a variable	Las muertes de <1> también suben cuando un <2> muere en el juego. Para guardar un número, use una variable
 For each unit can check the unit type itself: then the blocks in it run only for units of that type	El bloque que recorre cada unidad puede comprobar el tipo él mismo: así sus bloques se ejecutan solo para unidades de ese tipo
 For each unit can check the owner itself: then it goes through only the units of that player	El bloque que recorre cada unidad puede comprobar el dueño él mismo: así recorre solo las unidades de ese jugador
-Do the actions once each second (in Every so often), not in each trigger cycle	Haga las acciones una vez por segundo (con el bloque de intervalo), no en cada ciclo de disparadores
+Do the actions once each second with At intervals, not in each trigger cycle	Haga las acciones una vez por segundo (con el bloque de intervalo), no en cada ciclo de disparadores
 The map is protected: StarDraft does not export it	El mapa está protegido: StarDraft no lo exporta
 <t1> (the export would lose them)	<1> (la exportación los perdería)
 <t1> (saving would lose them)	<1> (al guardar se perderían)

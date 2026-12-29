@@ -913,7 +913,7 @@ struct ExprParser {
             out = {"GetTBLAddr(" + n.code + ")"};
             return true;
         }
-        // Player property: P1.ore, P2.gas, P3.killScore (the names of the player's properties; ore for minerals).
+        // A player property: P1.ore, P2.gas, P3.killScore (the names of the player's properties; ore for minerals).
         if (name.size() == 2 && (name[0] == 'P' || name[0] == 'p') && name[1] >= '1' && name[1] <= '8' && i < t.size() && t[i] == '.') {
             ++i;
             size_t e = i;
@@ -1980,7 +1980,7 @@ static int replaceVariable(const std::string& type, std::string& v, const std::s
     // A variable as a unit type or a location (GH#108); a parameter as a switch or as yes or no.
     if ((unitType || t->picker == TriggerPicker::Location || t->picker == TriggerPicker::Switch || type == "YesNo") && v == from) return v = to, 1;
     if (t->picker == TriggerPicker::Property && v == TriggerDef::kOwnParam + from) return v = TriggerDef::kOwnParam + to, 1;  // a parameter that says which property
-    // List item or a player array (GitHub #140): its name, and the variables of its index.
+    // A list item or a player array (GitHub #140): its name, and the variables of its index.
     if ((unitType || t->picker == TriggerPicker::Location || t->picker == TriggerPicker::Switch) && v.find('[') != std::string::npos && v.back() == ']') return replaceIdent(v, from, to);
     if (type == "TextValues") {  // the sums in a text: {gold}, {wave + 1}
         std::vector<TriggerTextPart> parts = triggerTextParts(v);
@@ -3329,7 +3329,7 @@ struct Gen {
         return fill(c, *d, d->code);
     }
 
-    // List item (or one player's value of a player array): "v_list[index]", the index checked.
+    // A list item (or one player's value of a player array): "v_list[index]", the index checked.
     std::string listItem(const TriggerCall& c, const TriggerDef& d) {
         const std::string list = arg(c, d, "list");
         const std::string name = raw(c, d, "list"), index = raw(c, d, "index");
@@ -4704,7 +4704,7 @@ std::string TriggerSet::helperLibrary() {
            "            while (ch >= 48 && ch <= 57) {\n                v = v * 10 + ch - 48;\n                if (v > 1048575) v = 1048575;\n                q++;\n"
            "                ch = 0;\n                if (q < n) ch = bread(p + q);\n            }\n            left--;\n            if (left == 0) return v;\n            start = 0;\n"
            "        } else {\n            start = 0;\n            if (ch == 32) start = 1;\n            q++;\n        }\n    }\n    return 0;\n}\n";
-    // Tile at a point (roadmap R58): the map's tile values (MTXM: group x 16 + subtile, 2 bytes each, row by row)
+    // The tile at a point (roadmap R58): the map's tile values (MTXM: group x 16 + subtile, 2 bytes each, row by row)
     // and the map's width and height in tiles (DIM). A point outside the map takes the nearest edge (a negative one,
     // an unsigned value of 2^31 or more, the left or top edge).
     // The tiles come from the map file at Build (a copy in the map's own data): StarCraft: Remastered gives 0 for the
@@ -5907,7 +5907,7 @@ std::vector<TriggerCostFix> TriggerSet::costFixes(const TriggerNode& t, int cate
     if (false && category == 2 && !inEvery && !t.actions.empty()) {
         TriggerCostFix f;
         f.kind = TriggerCostFix::Kind::EverySecond;
-        f.text = "Do the actions once each second (in At intervals), not in each trigger cycle";
+        f.text = "Do the actions once each second with At intervals, not in each trigger cycle";
         tryFix(f);
     }
     // A filter in the loop first: it does the same work.

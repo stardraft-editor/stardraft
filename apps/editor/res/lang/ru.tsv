@@ -9832,7 +9832,7 @@ Return true or false works only in a condition in Definitions	Возврат и�
 The deaths of <1> also go up when a <2> dies in the game. To keep a number, use a variable	Потери <1> также растут, когда в игре погибает <2>. Чтобы хранить число, используйте переменную
 For each unit can check the unit type itself: then the blocks in it run only for units of that type	Блок для каждого юнита сам может проверять тип: тогда блоки в нём работают только для юнитов этого типа
 For each unit can check the owner itself: then it goes through only the units of that player	Блок для каждого юнита сам может проверять владельца: тогда он обходит только юнитов этого игрока
-Do the actions once each second (in Every so often), not in each trigger cycle	Выполняйте действия раз в секунду (в блоке с интервалом), а не в каждом цикле триггеров
+Do the actions once each second with At intervals, not in each trigger cycle	Выполняйте действия раз в секунду (в блоке с интервалом), а не в каждом цикле триггеров
 The map is protected: StarDraft does not export it	Карта защищена: StarDraft её не экспортирует
 <t1> (the export would lose them)	<1> (при экспорте они потеряются)
 <t1> (saving would lose them)	<1> (при сохранении они потеряются)

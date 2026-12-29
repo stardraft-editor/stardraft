@@ -9832,7 +9832,7 @@ Return true or false works only in a condition in Definitions	返回真或假仅
 The deaths of <1> also go up when a <2> dies in the game. To keep a number, use a variable	当游戏中有 <2> 死亡时，<1> 的死亡数也会增加。要保存数字，请使用变量
 For each unit can check the unit type itself: then the blocks in it run only for units of that type	遍历每个单位的块自身就能检查单位类型：这样其中的块只对该类型的单位运行
 For each unit can check the owner itself: then it goes through only the units of that player	遍历每个单位的块自身就能检查所有者：这样它只遍历该玩家的单位
-Do the actions once each second (in Every so often), not in each trigger cycle	请每秒执行一次动作（使用每隔一段时间的块），而不是每个触发周期
+Do the actions once each second with At intervals, not in each trigger cycle	请每秒执行一次动作（使用每隔一段时间的块），而不是每个触发周期
 The map is protected: StarDraft does not export it	地图受保护：StarDraft 不会导出它
 <t1> (the export would lose them)	<1>（导出会丢失它们）
 <t1> (saving would lose them)	<1>（保存会丢失它们）

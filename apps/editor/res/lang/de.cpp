@@ -9828,7 +9828,7 @@ constexpr UiText kRows[] = {
     {L"The deaths of <1> also go up when a <2> dies in the game. To keep a number, use a variable", L"Die Tode von <1> steigen auch, wenn im Spiel ein <2> stirbt. Um eine Zahl zu speichern, verwenden Sie eine Variable"},
     {L"For each unit can check the unit type itself: then the blocks in it run only for units of that type", L"Der Block f\u00FCr jede Einheit kann den Einheitentyp selbst pr\u00FCfen: Dann laufen die Bl\u00F6cke darin nur f\u00FCr Einheiten dieses Typs"},
     {L"For each unit can check the owner itself: then it goes through only the units of that player", L"Der Block f\u00FCr jede Einheit kann den Besitzer selbst pr\u00FCfen: Dann durchl\u00E4uft er nur die Einheiten dieses Spielers"},
-    {L"Do the actions once each second (in Every so often), not in each trigger cycle", L"F\u00FChren Sie die Aktionen einmal je Sekunde aus (im Block mit Zeitabstand), nicht in jedem Ausl\u00F6serzyklus"},
+    {L"Do the actions once each second with At intervals, not in each trigger cycle", L"F\u00FChren Sie die Aktionen einmal je Sekunde aus (im Block mit Zeitabstand), nicht in jedem Ausl\u00F6serzyklus"},
     {L"The map is protected: StarDraft does not export it", L"Die Karte ist gesch\u00FCtzt: StarDraft exportiert sie nicht"},
     {L"<t1> (the export would lose them)", L"<1> (der Export w\u00FCrde sie verlieren)"},
     {L"<t1> (saving would lose them)", L"<1> (beim Speichern gingen sie verloren)"},

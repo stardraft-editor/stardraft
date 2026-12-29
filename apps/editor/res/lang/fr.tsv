@@ -9832,7 +9832,7 @@ Return true or false works only in a condition in Definitions	Renvoyer vrai ou f
 The deaths of <1> also go up when a <2> dies in the game. To keep a number, use a variable	Les morts de <1> augmentent aussi quand un <2> meurt dans le jeu. Pour garder un nombre, utilisez une variable
 For each unit can check the unit type itself: then the blocks in it run only for units of that type	Le bloc qui parcourt chaque unité peut vérifier le type lui-même : ses blocs ne s'exécutent alors que pour les unités de ce type
 For each unit can check the owner itself: then it goes through only the units of that player	Le bloc qui parcourt chaque unité peut vérifier le propriétaire lui-même : il ne parcourt alors que les unités de ce joueur
-Do the actions once each second (in Every so often), not in each trigger cycle	Faites les actions une fois par seconde (avec le bloc d'intervalle), pas à chaque cycle
+Do the actions once each second with At intervals, not in each trigger cycle	Faites les actions une fois par seconde (avec le bloc d'intervalle), pas à chaque cycle
 The map is protected: StarDraft does not export it	La carte est protégée : StarDraft ne l'exporte pas
 <t1> (the export would lose them)	<1> (l'export les perdrait)
 <t1> (saving would lose them)	<1> (l'enregistrement les perdrait)

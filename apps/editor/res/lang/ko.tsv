@@ -9832,7 +9832,7 @@ Return true or false works only in a condition in Definitions	참 또는 거짓 
 The deaths of <1> also go up when a <2> dies in the game. To keep a number, use a variable	게임에서 <2>이(가) 죽으면 <1>의 사망 수도 늘어납니다. 숫자를 저장하려면 변수를 사용하세요
 For each unit can check the unit type itself: then the blocks in it run only for units of that type	각 유닛 블록이 직접 유닛 유형을 확인할 수 있습니다. 그러면 안의 블록이 그 유형의 유닛에만 실행됩니다
 For each unit can check the owner itself: then it goes through only the units of that player	각 유닛 블록이 직접 소유자를 확인할 수 있습니다. 그러면 그 플레이어의 유닛만 처리합니다
-Do the actions once each second (in Every so often), not in each trigger cycle	동작을 매 트리거 주기가 아니라 1초에 한 번 실행하세요 (일정 간격 블록 사용)
+Do the actions once each second with At intervals, not in each trigger cycle	동작을 매 트리거 주기가 아니라 1초에 한 번 실행하세요 (일정 간격 블록 사용)
 The map is protected: StarDraft does not export it	맵이 보호되어 있어 StarDraft가 내보내지 않습니다
 <t1> (the export would lose them)	<1> (내보내면 잃게 됩니다)
 <t1> (saving would lose them)	<1> (저장하면 잃게 됩니다)
