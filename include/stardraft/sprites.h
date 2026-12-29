@@ -384,6 +384,10 @@ public:
     // tileset's colors (no player color, no draw function). The same path gives the same id.
     static constexpr int kExtraImages = 0x10000;
     int extraImage(const std::string& path);
+    // The image of a unit whose own image has no picture (a mod's unit with no graphics yet: imageFor gives it): a box in
+    // the player's color with a question mark, so that the unit can be found and selected on the map.
+    static constexpr const char* kNoPicture = "?no picture";
+    bool isNoPicture(int image) const { return image >= kExtraImages && image == noPicture_; }
     // The game data path of an extra image; nullptr for an images.dat image.
     const std::string* extraPath(int image) const;
     // Palette index for a GRP pixel after player-color remapping: the owner's color row (setColorRows), or row `row`.
@@ -470,6 +474,7 @@ private:
     int minimapWidth_ = 0;
     std::array<uint8_t, 12> colorRow_{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11};  // per player: its tunit.pcx row
     std::map<int, std::unique_ptr<Grp>> grps_;
+    int noPicture_ = -1;                  // kNoPicture's image
     std::vector<std::string> extraPaths_;  // extra images (extraImage), from kExtraImages
     std::map<std::pair<uint16_t, uint8_t>, std::unique_ptr<Sprite>> sprites_;  // (unit type, color row)
     std::map<std::pair<uint16_t, uint32_t>, std::unique_ptr<Sprite>> rgbSprites_;  // (unit type, RGB team color)

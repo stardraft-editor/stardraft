@@ -297,6 +297,8 @@ group (STRATEGY.md, STR-3); StarCraft: Remastered mods are in game-mods.md. Mod 
   of the classic triggers reads the old name and the new one. The game shows it for the units of the
   players; the texts of a unit type (a button's tooltip) stay. A weapon has no such command: its Label selects one of the mod's texts. Tests: `cmbw_test`
   (data changes), `cmbw-data-rename`.
+- MOD-130: A unit whose image has no picture (`grp` is empty in the mod's data) shows a box in the player's color with a question mark, on the map
+  and in the pictures of the palette and the lists (`UnitSprites::kNoPicture`). The game shows nothing there.
 
 ## Invariants
 

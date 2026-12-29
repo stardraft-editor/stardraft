@@ -1391,6 +1391,26 @@ int main(int argc, char** argv) {
         pe.setPlayersAndForces(players, forces);
         const Section* colr = pe.chk().find("COLR");
         UnitSprites& us = pe.unitSprites();
+        {  // MOD-130: each unit of the mod shows something: its picture, or the box with a question mark (one frame, no script)
+            GameData plain;
+            std::string perr;
+            UnitSprites game;
+            int none = 0, bad = 0, gameNone = 0;
+            for (size_t u = 0; u < pe.unitTypes().size(); ++u) {
+                const int image = us.imageFor(uint16_t(u));
+                if (!us.isNoPicture(image)) continue;
+                ++none;
+                bool flip = true;
+                const Grp* g = us.grp(image);
+                const Sprite* s = us.unitSprite(uint16_t(u), 0, pe.tileset());
+                bad += !g || g->frames.size() != 1 || us.defaultFrame(uint16_t(u), image, flip) != 0 || flip || !s || s->width != g->width || !s->rgba[3];
+            }
+            const bool opened = cmbw::openGame(plain, argv[1], perr) && game.load(plain, perr);
+            for (int u = 0; opened && u < 228; ++u) gameNone += game.isNoPicture(game.imageFor(uint16_t(u)));
+            std::printf("      %d units of the mod have no picture; %d of the game\n", none, gameNone);
+            CHECK(!bad, "a unit without a picture shows the box with a question mark");
+            CHECK(opened && gameNone == 0, "every unit of the game has its own picture");
+        }
         std::printf("      colors: %d, 30 is %s (#%06X), COLR[0] %d\n", pe.colorCount(), pe.colorName(30).c_str(), unsigned(pe.colorRgb(30)),
                     colr && !colr->data.empty() ? colr->data[0] : -1);
         CHECK(pe.colorCount() == 111 && pe.colorName(30) == "Pumpkin" && colr && colr->data[0] == 30, "a mod color by number goes into COLR");
