@@ -172,12 +172,12 @@ void decorateOptionsCommand() {
     if (!app.ed || !app.ed->isOpen()) return;
     showDecorateCard();
 }
-// View > Layers > Map revealers (Discord feedback #125): the Map Revealer units are drawn and picked, or not (they stay in
+// View > Map content > Map revealers (Discord feedback #125): the Map Revealer units are drawn and picked, or not (they stay in
 // the map). The editor's picking follows it (Editor::setMapRevealersHidden).
 void toggleRevealers() {
     gLayers.revealers = !gLayers.revealers;
     if (AppState& app = shellState(); app.ed) app.ed->setMapRevealersHidden(!gLayers.revealers);
-    setMessage(gLayers.revealers ? std::wstring(tr(L"Map revealers show")) : std::wstring(tr(L"Map revealers are hidden (View > Layers shows them again)")));
+    setMessage(gLayers.revealers ? std::wstring(tr(L"Showed the map revealers")) : std::wstring(tr(L"Hid the map revealers. Show them in View > Map content.")));
     shellMenusChanged();
     shellState().dirty = true;
 }
@@ -226,7 +226,7 @@ void trigCompactToggle() {
     shellMenusChanged();
     trigPaneRepaint();
 }
-void toggleCreep();  // View > Layers > Creep (core/creep_layer.inc)
+void toggleCreep();  // View > Map content > Creep (core/creep_layer.inc)
 void mapLayersNew();  // (core/map_layers.inc)
 void mapLayersCurrentHide();
 void mapLayersSelectAll();
@@ -235,16 +235,18 @@ void mapLayersCurrentDuplicateLinked();
 void mapLayersCurrentMergeDown();
 void mapLayersSelectStep(int step);
 void mapLayersMoveStep(int step);
-void toggleProtectedLayer();  // View > Layers > Protected terrain (core/protected_layer.inc)
+void toggleProtectedLayer();  // View > Map content > Protected terrain (core/protected_layer.inc)
 
 void toggleLayer(int k) {
     bool* layer[4] = {&gLayers.terrain, &gLayers.doodads, &gLayers.sprites, &gLayers.units};
-    static const wchar_t* const names[4] = {L"Terrain", L"Doodads", L"Sprites", L"Units"};
+    static const wchar_t* const shown[4] = {L"Showed the terrain", L"Showed the doodads", L"Showed the sprites", L"Showed the units"};
+    static const wchar_t* const hidden[4] = {L"Hid the terrain. Show it in View > Map content.", L"Hid the doodads. Show them in View > Map content.",
+                                             L"Hid the sprites. Show them in View > Map content.", L"Hid the units. Show them in View > Map content."};
     bool& on = *layer[k];
     on = !on;
     extern int gLayerShows;  // (core/map_edit.inc: the hidden layer's question asks again)
     if (on) ++gLayerShows;
-    setMessage(std::wstring(tr(names[k])) + (on ? tr(L" show") : tr(L" are hidden (View > Layers)")));
+    setMessage(tr(on ? shown[k] : hidden[k]));
     shellMenusChanged();
     shellState().dirty = true;
 }
@@ -357,7 +359,7 @@ bool confirmStartLocations() {
         if (r == 2) return false;
         if (noMore) prefs::setNumber(L"AskStartLocations", 0);  // (Program options > Saving maps turns it on again)
         if (r != 0) {  // Save anyway
-            if (noMore) setMessage(L"A save does not ask about missing start locations. To ask again: Program options > Saving maps.");
+            if (noMore) setMessage(L"Turned off the start location check. Turn it on in Program options > Map.");
             return true;
         }
         int n = 0;
@@ -519,26 +521,26 @@ void registerMapCommands() {
     for (int k = 0; k < kRangeKindCount; ++k)
         addCommand(ID_VIEW_RANGEKIND + k, kRangeCommands[k], kRangeKinds[k].menu, "View/Unit vision and ranges", [k] {
             gRangeKinds ^= 1 << k;
-            setMessage(std::wstring(tr(L"Range of the selected units: ")) + tr(kRangeKinds[k].named) + (rangeShown(k) ? tr(L" shows") : tr(L" is hidden")));
+            setMessage(std::wstring(tr(rangeShown(k) ? L"Showed the range: " : L"Hid the range: ")) + tr(kRangeKinds[k].named));
             shellMenusChanged();
             shellState().dirty = true;
         }, [k] { return rangeShown(k); });
     addCommand(ID_VIEW_MINIMAP, "view.minimap", L"&Minimap", "View", [] {
         gDock.minimapHidden = !gDock.minimapHidden;
         saveDock(), shellRelayout(), shellMenusChanged();
-        setMessage(gDock.minimapHidden ? L"The minimap is hidden (View > Panels > Minimap shows it again)" : L"The minimap shows");
+        setMessage(gDock.minimapHidden ? L"Hid the minimap. Show it in View > Panels > Minimap." : L"Showed the minimap");
     }, [] { return !gDock.minimapHidden; });
     addCommand(ID_VIEW_INSPECTOR, "view.inspector", L"I&nspector", "View", [] {
         gDock.inspectorHidden = !gDock.inspectorHidden;
         saveDock(), shellRelayout(), shellMenusChanged();
-        setMessage(tr(gDock.inspectorHidden ? L"The Inspector is hidden (View > Panels > Inspector shows it again)" : L"The Inspector shows"));
+        setMessage(tr(gDock.inspectorHidden ? L"Hid the Inspector. Show it in View > Panels > Inspector." : L"Showed the Inspector"));
     }, [] { return !gDock.inspectorHidden; });
     addCommand(ID_VIEW_SELECTIONBAR, "view.selectionBar", L"Selection &bar", "View", [] {
         gDock.selectionBar = !gDock.selectionBar;
         saveDock(), shellMenusChanged();
         shellState().dirty = true;
         invalidateMapView();
-        setMessage(tr(gDock.selectionBar ? L"The selection bar shows" : L"The selection bar is hidden (View > Panels > Selection bar shows it again)"));
+        setMessage(tr(gDock.selectionBar ? L"Showed the selection bar" : L"Hid the selection bar. Show it in View > Panels > Selection bar."));
     }, [] { return gDock.selectionBar; });
     bool timelineWanted();  // (core/views_timeline.inc)
     void timelineToggle();
@@ -565,7 +567,7 @@ void registerMapCommands() {
     addCommand(ID_LAYER_STARTS, "view.layer.starts", L"S&tart locations", "View/Layers", [] {
         gLayers.starts = !gLayers.starts;
         if (AppState& app = shellState(); app.ed) app.ed->setStartLocationsHidden(!gLayers.starts);
-        setMessage(gLayers.starts ? std::wstring(tr(L"Start locations show")) : std::wstring(tr(L"Start locations are hidden (View > Display shows them again)")));
+        setMessage(gLayers.starts ? std::wstring(tr(L"Showed the start locations")) : std::wstring(tr(L"Hid the start locations. Show them in View > Map content.")));
         shellMenusChanged();
         shellState().dirty = true;
     }, [] { return gLayers.starts; });

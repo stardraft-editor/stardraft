@@ -79,7 +79,7 @@ void psiPowerToggle() {
     gPsiPower = !gPsiPower;
     shellMenusChanged();
     appState().dirty = true;
-    setMessage(std::wstring(tr(!gPsiPower   ? L"Psi power is hidden"
+    setMessage(std::wstring(tr(!gPsiPower   ? L"Hid the psi power"
                                : cmbwMode() ? L"Psi power shows the game's rule only: on a Cosmonarchy BW map other units give power too, so it shows nothing"
-                                            : L"Psi power: light blue buildings have power from a Pylon of their owner, red buildings have no power")));
+                                            : L"Showed the psi power. Light blue buildings have power, red buildings do not.")));
 }

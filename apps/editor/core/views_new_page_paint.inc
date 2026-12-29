@@ -17,7 +17,7 @@ int NewPageView::leftColumn(draw::Canvas& c, int x, int y, int right) {
     };
     y = sectionRow(c, x, right, y, L"Start from");  // (in line with the first heading of the column beside it)
     if (gameMod) {
-        static const genpage::Step kFrom[] = {{L"Original game", 0, L"The game's own units, maps and other data"}, {L"Copy a mod", 1, L"All files of a mod that you have"}};
+        static const genpage::Step kFrom[] = {{L"Original game", 0, L"The game's own units, maps and other data"}, {L"Copy a mod", 1, L"All files of an existing mod"}};
         for (const genpage::Step& st : kFrom) row(st, st.value ? UiIcon::Copy : UiIcon::New, copyMod == (st.value == 1), "Start from", [this, v = st.value == 1] { copyMod = v, invalidate(); });
         return y;
     }
@@ -132,8 +132,8 @@ void NewPageView::underPreview(draw::Canvas& c, int x0, int right, int ly) {
             std::function<void()> run;
             bool enabled, primary;
             const char* name;
-        } bs[2] = {{L"Previous generation", L"The generation before (Alt+Left)", [this] { historyStep(-1); }, historyAt > 0, false, "back"},
-                   {L"Next generation", L"The generation after (Alt+Right)", [this] { historyStep(1); }, historyAt + 1 < int(history.size()), false, "forward"}};
+        } bs[2] = {{L"Previous generation", L"Go to the previous generation (Alt+Left)", [this] { historyStep(-1); }, historyAt > 0, false, "back"},
+                   {L"Next generation", L"Go to the next generation (Alt+Right)", [this] { historyStep(1); }, historyAt + 1 < int(history.size()), false, "forward"}};
         int bx = x0;
         for (const auto& b : bs) {
             const int w = kitpaint::buttonWidth(c, tr(b.label));
@@ -160,8 +160,8 @@ void NewPageView::underPreview(draw::Canvas& c, int x0, int right, int ly) {
             rx = rr.left - gapB;
             return rr;
         };
-        randomRect = shuffle(L"Randomize settings", L"Random settings and a new map. The tileset and map size stay, the pins go.", [this] { randomSettings(); }, "random", false);
-        shuffle(L"Randomize map", L"Another map of the same settings; the pins stay (Space)", [this] { generateAgain(); }, "newseed", true);
+        randomRect = shuffle(L"Randomize settings", L"Randomize the settings, but keep the tileset and map size. Pins are removed.", [this] { randomSettings(); }, "random", false);
+        shuffle(L"Randomize map", L"Generate another map with the same settings and pins (Space)", [this] { generateAgain(); }, "newseed", true);
         ly += bh + scale(8);
     }
     // The numbers of the last preview (in tiles) and the check's problem.
@@ -205,7 +205,7 @@ void NewPageView::underPreview(draw::Canvas& c, int x0, int right, int ly) {
     else if (result.layout.width > 0 && !result.ok) warn = tr(L"The check found a problem in every attempt. Select Randomize map, or move a base, a ramp or a choke.");
     else if (result.tries > 0) warn = tr(L"Seed ") + std::to_wstring(seed) + L", " + tr(L"attempt ") + std::to_wstring(result.tries + 1);
     if (resultFor && !result.featuresLost.empty() && result.ok)
-        warn = tr(L"Added high ground was left out: it covers a base, a path or a choke, or no ramp fits. Drag it to open ground.");
+        warn = tr(L"Could not place the added high ground. Drag it to open ground.");
     if (!snapMessage.empty()) warn = snapMessage;
     if (!warn.empty()) {
         c.icon({x0, ly + scale(2), x0 + scale(16), ly + scale(18)}, int(UiIcon::Warning), kWarn, scale(16));
@@ -279,7 +279,7 @@ void NewPageView::rightColumn(draw::Canvas& c, int cx, int cr, int top) {
     };
     auto doodadsRow = [&] {
         cy = numberRow(c, cx, cy, labelW, cr, "doodads", L"Doodads", s.doodads, 0, 100, 1, nullptr, setter(&MeleeSettings::doodads), L"",
-                       L"0 none, 67 about 1 doodad for each 100 tiles (most ladder maps), 100 about 2");
+                       L"Number of doodads. Most ladder maps: 67.");
     };
     // A segment of a Symmetry row with the map editor's pictures (stripLook::mirrorIcon: a square and its axes; turns:
     // stripLook::turnDots, a dot for each part), and its name after the picture (empty: the picture alone).
@@ -301,7 +301,7 @@ void NewPageView::rightColumn(draw::Canvas& c, int cx, int cr, int top) {
                      {1, Mirror::LeftRight, 0, L"Left-right", L"Mirror left and right"},
                      {2, Mirror::TopBottom, 0, L"Top-bottom", L"Mirror top and bottom"},
                      {3, Mirror::LeftRight | Mirror::TopBottom, 0, L"Both", L"Mirror both ways"},
-                     {4, 0, 2, L"Turn 180\x00B0", L"The map is turned 180 degrees round its middle"}};
+                     {4, 0, 2, L"Turn 180\x00B0", L"Turn the map 180 degrees around its center"}};
         label(L"Symmetry");
         const int x1 = cx + labelW, w2 = cr - x1, n = 5, by = cy + (rowH - bh) / 2;
         for (int k = 0; k < n; ++k) {
@@ -423,13 +423,13 @@ void NewPageView::rightColumn(draw::Canvas& c, int cx, int cr, int top) {
                               [this](int v) { settings.imageMatchLight = v == 1, changed(); });
                 // (the image's colors before the match: other tiles for the same image)
                 cy = numberRow(c, cx, cy, labelW, cr, "ihue", L"Hue", s.imageHue, -180, 180, 1, nullptr, [this](int v) { settings.imageHue = v, changed(); },
-                               L"\x00B0", L"Turns the image's colors round the color wheel before the tiles are matched (0: as the image is)");
+                               L"\x00B0", L"Shift the image's colors before the tiles are matched");
                 cy = numberRow(c, cx, cy, labelW, cr, "isat", L"Saturation", s.imageSaturation, 0, 200, 1, nullptr,
-                               [this](int v) { settings.imageSaturation = v, changed(); }, L"%", L"100: the colors of the image; 0: gray; more than 100: stronger colors");
+                               [this](int v) { settings.imageSaturation = v, changed(); }, L"%", L"0% is gray, 100% is the image's own colors");
                 cy = numberRow(c, cx, cy, labelW, cr, "ibright", L"Brightness", s.imageBrightness, -50, 50, 1, nullptr,
-                               [this](int v) { settings.imageBrightness = v, changed(); }, L"", L"Less than 0: darker tiles; more than 0: lighter tiles");
+                               [this](int v) { settings.imageBrightness = v, changed(); }, L"", L"Lower is darker, higher is lighter");
                 cy = numberRow(c, cx, cy, labelW, cr, "icontrast", L"Contrast", s.imageContrast, 0, 100, 1, nullptr,
-                               [this](int v) { settings.imageContrast = v, changed(); }, L"", L"More than 50: the light and the dark parts are further apart");
+                               [this](int v) { settings.imageContrast = v, changed(); }, L"", L"Higher sets the light and dark parts further apart");
             } else
                 cy = stepsRow(c, cx, cy, labelW, cr, L"Read as", genpage::kImageRead, s.imageColors ? 1 : 0,
                               [this](int v) { settings.imageColors = v == 1, changed(); });
@@ -438,17 +438,17 @@ void NewPageView::rightColumn(draw::Canvas& c, int cx, int cr, int top) {
             if (!s.imageTiles && s.imageColors && s.imageColorRule == 4)  // (which color group is water, ground and high ground)
                 cy = numberRow(c, cx, cy, labelW, cr, "iorder", L"Color order", s.imageColorOrder + 1, 1, 6, 1, nullptr,
                                [this](int v) { settings.imageColorOrder = v - 1, changed(); }, L"",
-                               L"Which of the dark, middle and light colors are water, ground and high ground: 6 orders");
+                               L"Which of the three main colors are water, ground and high ground");
             if (!s.imageTiles && !s.imageColors) {  // light and dark: the contrast, then where the water and the high ground start
                 cy = numberRow(c, cx, cy, labelW, cr, "icontrast", L"Contrast", s.imageContrast, 0, 100, 1, nullptr,
                                [this](int v) { settings.imageContrast = v, changed(); }, L"",
-                               L"More than 50: the light and the dark parts are further apart (more water and high ground)");
+                               L"Higher gives more water and more high ground");
                 cy = numberRow(c, cx, cy, labelW, cr, "iwater", L"Water below", s.imageWater, 0, 100, 1, nullptr,
                                [this](int v) { settings.imageWater = v, settings.imageHigh = std::max(settings.imageHigh, v), changed(); }, L"%",
-                               L"Parts darker than this are water (0: no water)");
+                               L"Parts darker than this are water");
                 cy = numberRow(c, cx, cy, labelW, cr, "ihigh", L"High ground above", s.imageHigh, 0, 100, 1, nullptr,
                                [this](int v) { settings.imageHigh = v, settings.imageWater = std::min(settings.imageWater, v), changed(); }, L"%",
-                               L"Parts lighter than this are high ground (100: no high ground)");
+                               L"Parts lighter than this are high ground");
                 cy = checkRow(c, cx, cy, labelW, cr, L"Invert", s.imageInvert, [this](bool v) { settings.imageInvert = v, changed(); },
                               L"On: dark parts are high ground and light parts are water");
             }
@@ -479,10 +479,10 @@ void NewPageView::rightColumn(draw::Canvas& c, int cx, int cr, int top) {
                                                                 : 0,
                         sym == MeleeSymmetry::Rotate180 ? 2 : sym == MeleeSymmetry::Turn ? s.players : 0, tr(text.c_str()), on, k == 0, k + 1 == n);
                 hitAdd(r, [this, sym] { settings.symmetry = sym, changed(); },
-                       sym == MeleeSymmetry::Turn              ? L"The players' parts are turned round the middle (the terrain is not exactly the same)"
-                       : sym == MeleeSymmetry::MirrorLeftRight ? L"Mirror left and right: each player's part is the same, exactly"
-                       : sym == MeleeSymmetry::MirrorTopBottom ? L"Mirror top and bottom: each player's part is the same, exactly"
-                                                               : L"Each player's part is the same, exactly");
+                       sym == MeleeSymmetry::Turn              ? L"Turn each player's part around the center. The terrain is not exactly the same."
+                       : sym == MeleeSymmetry::MirrorLeftRight ? L"Mirror left and right, with exactly the same part for each player"
+                       : sym == MeleeSymmetry::MirrorTopBottom ? L"Mirror top and bottom, with exactly the same part for each player"
+                                                               : L"Exactly the same part for each player");
                 hits_.back().name = tr(L"Symmetry: ") + text;
             }
             cy += rowH;
@@ -497,7 +497,7 @@ void NewPageView::rightColumn(draw::Canvas& c, int cx, int cr, int top) {
                        setter(&MeleeSettings::height), L"%", L"Share of walkable ground that is high ground. Most ladder maps: 42%.");
         cy = numberRow(c, cx, cy, labelW, cr, "water", L"Water", s.water, 0, 25, 1, nullptr, setter(&MeleeSettings::water), L"%", L"The share of the map that is water");
         cy = numberRow(c, cx, cy, labelW, cr, "open", L"Openness", s.openness, 0, 100, 1, nullptr, setter(&MeleeSettings::openness), L"",
-                       L"Path width: 6 tiles at 0, 8 at 50 (most ladder maps), 10 at 100");
+                       L"Width of the paths. Most ladder maps: 50.");
         doodadsRow();
         if (!s.blank) cy = layerRows(c, cx, cy, labelW, cr);  // (Noise: the fields add the patches; the features put the water and the high ground)
     }
@@ -589,7 +589,7 @@ void NewPageView::rightColumn(draw::Canvas& c, int cx, int cr, int top) {
     if (adv && s.kind == 3) {
         if (s.remixIsom)
             cy = checkRow(c, cx, cy, labelW, cr, L"Upside-down parts", s.remixFlip, [this](bool v) { settings.remixFlip = v, changed(); },
-                          L"Parts of the map can also show top to bottom: more variety, less like the map");
+                          L"Also use parts of the map upside down, for more variety");
         cy = sectionRow(c, cx, cr, cy, L"Contradictions");  // (when no tile fits: TER-117, TER-119)
         if (s.remixIsom) {
             cy = numberRow(c, cx, cy, labelW, cr, "rattempts", L"Attempts before restarting", s.remixAttempts, 0, 10000, 50, nullptr,
@@ -600,17 +600,17 @@ void NewPageView::rightColumn(draw::Canvas& c, int cx, int cr, int top) {
                            L"How far back an attempt can go, in parts of the map. Further back helps on hard maps, but takes longer.");
             cy = numberRow(c, cx, cy, labelW, cr, "rrestarts", L"Restarts", s.remixRestarts, 1, 1000, 10, nullptr,
                            [this](int v) { settings.remixRestarts = v, changed(); }, L"",
-                           L"How many times the remix starts the map again before it stops. Stop ends it at any time.");
+                           L"How many times the remix restarts the map before it stops");
         } else {  // (the map's own tiles: it repairs in place, and does not start again: TER-119)
             cy = numberRow(c, cx, cy, labelW, cr, "rtrepairs", L"Repairs before forcing a tile", s.remixTileRepairs, 1, 1000, 4, nullptr,
                            [this](int v) { settings.remixTileRepairs = v, changed(); }, L"",
-                           L"When no tile fits, the remix makes the area round it again. After this many repairs at one place, it puts a tile there that does not fit.");
+                           L"How many times the remix repairs one place before it uses a tile that does not fit");
             cy = numberRow(c, cx, cy, labelW, cr, "rtfixes", L"Fix passes", s.remixTileFixes, 0, 50, 1, nullptr,
                            [this](int v) { settings.remixTileFixes = v, changed(); }, L"",
-                           L"After the map is filled, how many times the remix makes the areas with tiles that do not fit again.");
+                           L"How many times the remix redoes the areas with tiles that do not fit");
             cy = numberRow(c, cx, cy, labelW, cr, "rttries", L"Tries", s.remixTileTries, 1, 100, 1, nullptr,
                            [this](int v) { settings.remixTileTries = v, changed(); }, L"",
-                           L"When the result's terrain is far from the source map's, the remix makes the map again, up to this many times, and keeps the best.");
+                           L"How many maps the remix tries when the terrain differs from the source map. It keeps the best.");
         }
     }
     seedRect = {};
@@ -630,7 +630,7 @@ void NewPageView::rightColumn(draw::Canvas& c, int cx, int cr, int top) {
             const std::wstring ut = tr(L"Unpin all") + std::wstring(L" (") + std::to_wstring(n) + L")";
             const draw::Rect r = kitpaint::smallButtonRect(c, cx + labelW, cy, rowH, ut);
             kitpaint::drawButtonFace(c, r, ut, kitpaint::Tone::Normal, hot(r) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
-            hitAdd(r, [this] { unpinAll(); }, L"The bases, ramps and chokes that you moved or set go back to the seed");
+            hitAdd(r, [this] { unpinAll(); }, L"Reset the bases, ramps and chokes that you moved");
             hits_.back().name = L"Unpin all";
             cy += rowH;
         }
@@ -703,7 +703,7 @@ void NewPageView::paint(draw::Canvas& c) {
     createRect = {cancelRect.left - bgap - crw, by, cancelRect.left - bgap, by + bh};
     button(c, cancelRect, L"Cancel", false, [this] { cancelPage(); });
     button(c, createRect, L"Create", true, [this] { create(); },
-           !createEnabled ? warning : gameMod ? std::wstring() : project ? std::wstring(L"Create project") : seeded() ? std::wstring(L"Make this map in a tab of its own, with its doodads") : std::wstring(L"Create map"),
+           !createEnabled ? warning : gameMod ? std::wstring() : project ? std::wstring(L"Create project") : seeded() ? std::wstring(L"Create this map in a new tab, with its doodads") : std::wstring(L"Create map"),
            createEnabled);
     footer = {createRect.left, by, cancelRect.right, by + bh};
     if (!createEnabled) {
@@ -748,7 +748,7 @@ MeleePins NewPageView::dragPins(std::wstring* why) const {
         const MeleeLayout after = meleeLayout(settings, seed, pins, &snaps);
         for (const auto& [slot, sn] : snaps)
             if (slot == n.slot && sn.moved) {
-                snapMessage = sn.reason == "edge"   ? tr(L"Moved: too near the map's edge (or its copy is)")
+                snapMessage = sn.reason == "edge"   ? tr(L"Moved it away from the map edge")
                               : sn.reason == "copy" ? tr(L"Moved: too near its own copy across the symmetry")
                               : sn.reason == "main" ? tr(L"Moved: a natural stays next to its main")
                                                     : tr(L"Moved: too near another base");

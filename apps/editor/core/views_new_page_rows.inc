@@ -490,7 +490,7 @@ void NewPageView::rebuildWidgets() {
         w.kind = l.kind == MeleeLink::Ramp ? Widget::Ramp : Widget::Choke, w.index = int(i), w.at = toScreen(l.x, l.y), w.r = scale(10);
         w.tip = l.kind == MeleeLink::Ramp ? tr(L"Main ramp. Drag along the main's edge, wheel to set the width (") + std::to_wstring(int(l.width)) +
                                                 tr(L" slopes)")
-                                          : tr(L"Natural exit. Drag round the natural, wheel to set the width (") + std::to_wstring(int(l.width)) +
+                                          : tr(L"Natural exit. Drag around the natural, wheel to set the width (") + std::to_wstring(int(l.width)) +
                                                 tr(L" tiles)");
         if (l.pinned) w.tip += pinned;
         widgets_.push_back(w);
@@ -761,7 +761,7 @@ void NewPageView::zoomButtons(draw::Canvas& c, draw::Rect pv) {
         int dir;
         const wchar_t* tip;
         const char* name;
-    } zs[2] = {{UiIcon::ZoomOut, -1, L"Zoom out", "zoomout"}, {UiIcon::ZoomIn, 1, L"Zoom in (or the wheel; drag the map to move it)", "zoomin"}};
+    } zs[2] = {{UiIcon::ZoomOut, -1, L"Zoom out", "zoomout"}, {UiIcon::ZoomIn, 1, L"Zoom in (mouse wheel)", "zoomin"}};
     for (int k = 0; k < 2; ++k) {
         const draw::Rect r{pv.right - scale(8) - (2 - k) * b - (1 - k) * g, pv.bottom - scale(8) - b, pv.right - scale(8) - (1 - k) * (b + g), pv.bottom - scale(8)};
         const bool enabled = zs[k].dir > 0 ? zoom < 8 : zoom > 1;

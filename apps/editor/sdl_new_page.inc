@@ -168,7 +168,7 @@ std::wstring newPageReportText() {
 void openNewPageSdl(int kind) {
     if (kind >= 0 && !(kind == 2 ? cmbwInstalled() : gDataOk)) {  // (no game files: no new map; the start page says why)
         kind = -1;
-        setMessage(tr(L"Select the StarCraft folder first (Browse, on the start page): a new map needs the game's files"));
+        setMessage(tr(L"Select the StarCraft folder on the start page first. A new map needs the game files."));
     }
     if (gWorkspace != Workspace::Map) {
         gStartOpen = true;  // (the page covers a mod's tab, which else stays on Data)

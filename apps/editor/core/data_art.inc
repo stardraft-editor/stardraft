@@ -475,7 +475,7 @@ void dataArtImportSheet(SheetImport s) {
         const bool open = dataState().mod && dataState().mod->folder() == mod;
         if (!open && s.own) dataArtRemove(mod, *u);
         if (open && (s.own ? dataUnitOwnArt(s.unit, *u, error) : dataArtOwnGrps(u->grps, error))) return;
-        const std::wstring text = (s.own ? tr(L"Could not change the unit: ") : tr(L"Could not make the GRP file: ")) + trMessage(error);
+        const std::wstring text = (s.own ? tr(L"Could not change the unit: ") : tr(L"Could not create the GRP file: ")) + trMessage(error);
         shellLogLine(text), setMessage(text);
     });
 }

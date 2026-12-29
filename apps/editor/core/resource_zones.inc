@@ -157,8 +157,8 @@ void resourceZonesToggle(int k) {
     gResourceZones[k] = !gResourceZones[k];
     shellMenusChanged();
     appState().dirty = true;
-    static const wchar_t* const kOn[2] = {L"Where town halls cannot go: the box of a town hall or a start location must not reach into the red areas",
-                                          L"Where resources cannot go: the box of a resource must not reach into the orange areas"};
-    static const wchar_t* const kOff[2] = {L"The areas where town halls cannot go are hidden", L"The areas where resources cannot go are hidden"};
+    static const wchar_t* const kOn[2] = {L"Showed the areas where town halls and start locations cannot go (red)",
+                                          L"Showed the areas where resources cannot go (orange)"};
+    static const wchar_t* const kOff[2] = {L"Hid the areas where town halls cannot go", L"Hid the areas where resources cannot go"};
     setMessage(std::wstring(tr(gResourceZones[k] ? kOn[k] : kOff[k])));
 }

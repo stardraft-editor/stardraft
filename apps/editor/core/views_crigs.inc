@@ -42,6 +42,11 @@ inline std::wstring ctCrigValueText(const std::string& kind, const std::string& 
     return widen(v);
 }
 
+// The name of an argument as the program shows it: the mod's, and "variable" for the name of a variable (the mod's "name").
+inline std::wstring crigArgLabel(const stardraft::cmbw::CrigCommand& c, size_t k) {
+    return stardraft::cmbw::crigNamesVariable(c, k) ? std::wstring(tr(L"variable")) : widen(c.args[k].name);
+}
+
 // "Select on the map..." for a Cosmonarchy area or position (TRG-138): only a location with a name that the mod reads
 // can be selected; it gives its name (quoted when it has a space). A position takes a point too: "(x y)" (Alt+click: the
 // location there). `set` gets the value when the page is back.
@@ -84,7 +89,7 @@ inline bool crigEditValue(CtPageHost& h, const draw::View& from, draw::Point at,
     const auto& arg = l.command->args[size_t(k)];
     while (int(l.values.size()) <= k) l.values.push_back(stardraft::cmbw::crigFirstValue(*l.command, l.command->args[l.values.size()]));
     std::string& v = l.values[size_t(k)];
-    const std::wstring title = widen(arg.name);
+    const std::wstring title = crigArgLabel(*l.command, size_t(k));
     const Editor* ed = appState().ed.get();
     // (typed: the value pop-out's plain text, not the game text's dialog: the mod reads the line's bytes as they are)
     auto typed = [&] {
@@ -144,6 +149,17 @@ inline bool crigEditValue(CtPageHost& h, const draw::View& from, draw::Point at,
         }
         return items;
     };
+    // The name of the variable that the command sets or shows: one of the map's, or a new one.
+    if (stardraft::cmbw::crigNamesVariable(*l.command, size_t(k)) && ed) {
+        std::vector<ListPickItem> items = {{tr(L"New variable\x2026"), L"", "\x01"}};
+        for (const auto& [n, types] : stardraft::cmbw::crigMapInfo(ed->chk(), 0).variables) items.push_back({widen(n), tr(L"Variables"), n});
+        if (items.size() == 1) return typed();
+        std::string got;
+        if (!h.pickOne(title, std::move(items), v, from, at, got)) return false;
+        if (got == "\x01") return typed();
+        v = got;
+        return true;
+    }
     // True or false, 0 or 1: a click changes it; with variables in the map, a list of the two and the variables.
     if (kind == "bool" || kind == "flag") {
         if (std::vector<ListPickItem> vars = variables(); !vars.empty() || v.find('$') != std::string::npos) {
@@ -313,7 +329,7 @@ inline void ctCrigArgClick(CtPageHost& h, int k, const draw::View& from, draw::R
     const std::string old = row->line;
     auto mapSet = [hp, sel, kind, entry, old, k](const std::string& v) {
         const ClassicCrig* now = ctReselect(*hp, sel, kind, entry) ? ctModelCrig(hp->model()) : nullptr;
-        if (!now || now->line != old) return setMessage(tr(L"The value did not change: its command is not there now"));
+        if (!now || now->line != old) return setMessage(tr(L"Could not change the value. Its command no longer exists."));
         auto nl = stardraft::cmbw::parseCrigLine(now->line);
         if (!nl.command || k >= int(nl.command->args.size())) return;
         while (int(nl.values.size()) <= k) nl.values.push_back(stardraft::cmbw::crigFirstValue(*nl.command, nl.command->args[nl.values.size()]));
@@ -419,7 +435,7 @@ public:
                     const auto& arg = l.command->args[k];
                     const bool given = k < l.values.size();
                     if (!stardraft::cmbw::crigArgShown(l, k)) continue;
-                    row(widen(arg.name), given ? valueText(stardraft::cmbw::crigArgKind(arg), l.values[k]) : arg.optional ? L"\x2026" : L"?", [this, i, k] { editArg(int(i), int(k)); }, problem(k));
+                    row(crigArgLabel(*l.command, k), given ? valueText(stardraft::cmbw::crigArgKind(arg), l.values[k]) : arg.optional ? L"\x2026" : L"?", [this, i, k] { editArg(int(i), int(k)); }, problem(k));
                 }
                 if (!l.rest.empty() || l.command->readsMore)
                     row(tr(L"more"), l.rest.empty() ? L"\x2026" : widen(l.rest), [this, i] { editRest(int(i)); }, restProblem);
@@ -433,7 +449,7 @@ public:
                 const bool given = k < l.values.size();
                 if (!stardraft::cmbw::crigArgShown(l, k)) continue;
                 const std::wstring value = given ? valueText(stardraft::cmbw::crigArgKind(arg), l.values[k]) : arg.optional ? L"\x2026" : L"?";
-                x = chip(c, x, y, right, widen(arg.name), value, [this, i, k] { editArg(int(i), int(k)); }, problem(k));
+                x = chip(c, x, y, right, crigArgLabel(*l.command, k), value, [this, i, k] { editArg(int(i), int(k)); }, problem(k));
             }
             if (!l.rest.empty() || l.command->readsMore)
                 chip(c, x, y, right, tr(L"more"), l.rest.empty() ? L"\x2026" : widen(l.rest), [this, i] { editRest(int(i)); }, restProblem);
@@ -544,7 +560,7 @@ private:
             const ClassicAction* a = there && !single ? ctModelAction(m) : nullptr;
             std::vector<std::string> lines = row ? std::vector<std::string>{row->line}
                                              : a && a->text ? crigSplitLines(m.strings.get(a->text)) : std::vector<std::string>{};
-            if (i >= int(lines.size()) || lines[size_t(i)] != old) return setMessage(tr(L"The value did not change: its command is not there now"));
+            if (i >= int(lines.size()) || lines[size_t(i)] != old) return setMessage(tr(L"Could not change the value. Its command no longer exists."));
             auto nl = stardraft::cmbw::parseCrigLine(old);
             if (!nl.command || k >= int(nl.command->args.size())) return;
             while (int(nl.values.size()) <= k) nl.values.push_back(stardraft::cmbw::crigFirstValue(*nl.command, nl.command->args[nl.values.size()]));
@@ -581,7 +597,7 @@ private:
         for (size_t i : order) {
             const auto& c = all[i];
             std::wstring args;
-            for (const auto& a : c.args) args += (args.empty() ? L"" : L", ") + widen(a.name) + (a.optional ? L"?" : L"");
+            for (size_t k = 0; k < c.args.size(); ++k) args += (args.empty() ? L"" : L", ") + crigArgLabel(c, k) + (c.args[k].optional ? L"?" : L"");
             const std::wstring section = c.kind == "condition" ? tr(L"Conditions") : c.kind == "local_action" ? tr(L"Actions for each player's screen") : tr(L"Actions");
             items.push_back({widen(c.names.front()) + (args.empty() ? L"" : L"   (" + args + L")"), section, std::to_string(i)});
         }

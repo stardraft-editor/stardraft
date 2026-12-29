@@ -417,8 +417,8 @@ void pathOverlayToggle(int id) {
     pathOverlayPoll();
     appState().dirty = true;
     if (flag) setMessage(pathLegendText());
-    else setMessage(id == ID_VIEW_WALK ? L"The walkable ground does not show" : id == ID_VIEW_PATHS ? L"The paths between bases do not show"
-                                                                                                   : L"The town areas do not show");
+    else setMessage(id == ID_VIEW_WALK ? L"Hid the walkable ground" : id == ID_VIEW_PATHS ? L"Hid the paths between bases"
+                                                                                                   : L"Hid the town areas");
 }
 
 void pathOverlaySize(int id) {

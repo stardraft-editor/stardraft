@@ -174,7 +174,7 @@ void cmbwRepairIsomCommand() {
     std::string err;
     const int n = app.ed->repairIsomFromTiles(err);
     if (n < 0) return setMessage(tr(L"The ISOM could not be made from the tiles: ") + trMessage(err));
-    setMessage(n ? tr(L"Made the ISOM again from the tiles: ") + std::to_wstring(n) + tr(L" values changed (Undo takes it back)") : tr(L"The ISOM already matches the tiles"));
+    setMessage(n ? tr(L"Rebuilt the ISOM from the tiles: ") + std::to_wstring(n) + tr(L" values changed") : tr(L"The ISOM already matches the tiles"));
     app.dirty = true;
 }
 

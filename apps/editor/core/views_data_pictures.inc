@@ -215,16 +215,16 @@ int paintImagePlayer(draw::Canvas& c, DataPicturesHost& host, int image, int x, 
                 [&host] { gImagePlayer.playing = !gImagePlayer.playing, gImagePlayer.last = dataTickMs(), host.pictureRepaint(); }, L"Play or pause");
     next();
     glyphButton(c, host, {bx, by, bx + bs, by + bs}, UiIcon::ToEnd, false, [&host] { gImagePlayer.playing = false, imagePlayerStep(), host.pictureRepaint(); },
-                L"One game tick");
+                L"Go to the next game tick");
     next();
     glyphButton(c, host, {bx, by, bx + bs, by + bs}, UiIcon::Loop, gImagePlayer.loop, [&host] { gImagePlayer.loop = !gImagePlayer.loop, host.pictureRepaint(); },
-                L"Play on as a unit does: attacks repeat, and a script that waits for its order starts again");
+                L"Loop the animation");
     next();
     glyphButton(c, host, {bx, by, bx + bs, by + bs}, gImagePlayer.muted ? UiIcon::Mute : UiIcon::Sound, !gImagePlayer.muted,
-                [&host] { gImagePlayer.muted = !gImagePlayer.muted, host.pictureRepaint(); }, L"Script sounds: on or off");
+                [&host] { gImagePlayer.muted = !gImagePlayer.muted, host.pictureRepaint(); }, L"Turn script sounds on or off");
     next();
     glyphButton(c, host, {bx, by, bx + bs, by + bs}, UiIcon::Code, gImagePlayer.showCode,
-                [&host] { gImagePlayer.showCode = !gImagePlayer.showCode, host.pictureRepaint(); }, L"The code of the script: show or hide");
+                [&host] { gImagePlayer.showCode = !gImagePlayer.showCode, host.pictureRepaint(); }, L"Show or hide the script code");
     next();
     // The player color (DAT-108): a swatch of it; a click gives the next player's (12, then player 1 again).
     {
@@ -239,7 +239,7 @@ int paintImagePlayer(draw::Canvas& c, DataPicturesHost& host, int image, int x, 
     }
     next();
     glyphButton(c, host, {bx, by, bx + bs, by + bs}, UiIcon::Grid, gImagePlayer.groundOn,
-                [&host] { gImagePlayer.groundOn = !gImagePlayer.groundOn, host.pictureRepaint(); }, L"The map's ground under the image: show or hide");
+                [&host] { gImagePlayer.groundOn = !gImagePlayer.groundOn, host.pictureRepaint(); }, L"Show or hide the map's ground under the image");
     bx += bs + scale(14);
     wchar_t b[96];
     std::swprintf(b, 96, L"frame %d  \x00B7  tick %d%ls", gImagePlayer.run.mainFrame(), gImagePlayer.ticks, gImagePlayer.run.running() ? L"" : L"  \x00B7  end");
@@ -334,7 +334,7 @@ int paintTimeline(draw::Canvas& c, DataPicturesHost& host, int image, int x, int
                          imagePlayerSeek(std::clamp(int(int64_t(p.x - x0) * n / std::max(1, x1 - x0)), 0, n - 1));
                          host.pictureRepaint();
                      },
-                     L"Frames and their waits (one tick is 42 ms). Yellow: a sound. Red: an attack. Click or drag to go to a tick.", draw::Cursor::Hand);
+                     L"Click or drag to go to a tick (42 ms). Yellow is a sound, red is an attack.", draw::Cursor::Hand);
     return h;
 }
 

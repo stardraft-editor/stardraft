@@ -405,7 +405,7 @@ inline void fetchMap(const std::shared_ptr<Download>& job, const Row& row, const
         if (job->cancel) return drop(), finish({}, tr(L"Download canceled."));
         if (r.status != 200 || !r.complete) {
             drop();
-            return finish({}, r.status == 200 || r.status == 0 ? (r.status == 0 ? errorText(0) : tr(L"The download stopped before the end. Try again."))
+            return finish({}, r.status == 200 || r.status == 0 ? (r.status == 0 ? errorText(0) : tr(L"Could not finish the download. Try again."))
                                                                : errorText(r.status));
         }
         if (!looksLikeMap(part)) return drop(), finish({}, tr(L"The file from scmscx.com is not a StarCraft map."));

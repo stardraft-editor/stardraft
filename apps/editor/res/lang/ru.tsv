@@ -159,7 +159,7 @@ Created a new 	Создана новая
 Save the project (a new folder with its name goes here)	Сохранить проект (здесь будет новая папка с его именем)
 The name cannot hold \\ / : * ? " < > |	Имя не может содержать \\ / : * ? " < > |
 Save project	Сохранить проект
- is there already and is not empty.	 уже существует и не пуста.
+ already exists and is not empty.	 уже существует и не пуста.
 Could not save the map	Не удалось сохранить карту
 Could not copy 	Не удалось скопировать 
 Saved the project to 	Проект сохранён в 
@@ -182,7 +182,7 @@ Paste tiles: click to place them. Shift+click pastes again. Esc cancels.	Вст�
 Paste terrain: click to place it. Press R to turn it. Shift+click pastes again. Esc cancels.	Вставка местности: щёлкните, чтобы разместить её. Нажмите R, чтобы повернуть. Shift+щелчок вставляет снова. Esc отменяет.
 Paste 	Вставка 
  units: click to place them. Shift+click pastes again. Esc or right-click cancels.	 юнит(ов): щёлкните, чтобы разместить их. Shift+щелчок вставляет снова. Esc или щелчок правой кнопкой отменяет.
- is gone; removed from the list	 больше нет; удалён из списка
+ no longer exists. Removed it from the list.	 больше не существует. Удалено из списка.
 This tab is a classic map. This command needs a project. File > Project > Convert map to project makes one.	Эта вкладка — классическая карта. Этой команде нужен проект. Файл > Проект > Сделать эту карту проектом создаёт его.
 This command is for classic maps only	Эта команда только для классических карт
 StarDraft 2	StarDraft 2
@@ -207,24 +207,24 @@ Copied the location	Локация скопирована
 Select location first	Сначала выберите локацию
 Nothing to cut there: make the selection larger	Здесь нечего вырезать: увеличьте выделение
 Cut the terrain: 	Рельеф вырезан: 
- null tiles in its place (one undo step)	 null-тайлов на его месте (один шаг отмены)
+ null tiles in its place	 null-тайлов на его месте (один шаг отмены)
 Select units to duplicate	Выберите юниты для дублирования
 Deleted 	Удалено 
 Selected 	Выбрано 
 StarDraft 2 looks for a newer release on start	StarDraft 2 при запуске проверяет наличие новой версии
 StarDraft 2 does not look for a newer release on start	StarDraft 2 при запуске не проверяет наличие новой версии
 Crash reports: send an anonymous report after a crash	Отчёты о сбоях: отправлять анонимный отчёт после сбоя
-Crash reports: do not send (a report stays on this computer)	Отчёты о сбоях: не отправлять (отчёт остаётся на этом компьютере)
-At start: open the last project	При запуске: открывать последний проект
-At start: open no project	При запуске: не открывать проект
-At start: open the last session's tabs	При запуске: открывать вкладки последнего сеанса
-At start: do not open the last session's tabs	При запуске: не открывать вкладки последнего сеанса
-Units: stacking on	Юниты: разрешить наложение
-Units: stacking off	Юниты: без наложения
-Units: place anywhere (terrain edits do not move them)	Юниты: размещать где угодно (изменения рельефа их не перемещают)
+Crash reports: do not send	Отчёты о сбоях: не отправлять
+Turned on opening of the last project	Открытие последнего проекта включено
+Turned off opening of the last project	Открытие последнего проекта выключено
+Turned on opening of the last session's tabs	Открытие вкладок последнего сеанса включено
+Turned off opening of the last session's tabs	Открытие вкладок последнего сеанса выключено
+Turned on unit stacking	Наложение юнитов включено
+Turned off unit stacking	Наложение юнитов выключено
+Units: place anywhere	Юниты: размещать где угодно
 Units: place only where valid	Юниты: размещать только там, где они помещаются
 Units: move to nearest valid place	Юниты: переместить к ближайшему месту, где помещается
-Doodads: place anywhere on the map (no terrain check)	Декорации: размещать где угодно на карте (без проверки рельефа)
+Doodads: place anywhere	Декорации: размещать где угодно
 Doodads: move to nearest valid place	Декорации: переместить к ближайшему месту, где помещается
 Doodads: place only where valid	Декорации: размещать только там, где они помещаются
 Carbot (cartooned) graphics	Графика Carbot (мультяшная)
@@ -427,10 +427,10 @@ Enable	Включить
 Drag to put a target. The image turns to it at the turn rate of its unit, as a turret does.	Перетащите, чтобы поставить цель. Изображение поворачивается к ней со скоростью поворота его юнита, как турель.
 Start again	Начать заново
 Play or pause	Воспроизвести или приостановить
-One game tick	Один игровой тик
-Play on as a unit does: attacks repeat, and a script that waits for its order starts again	Воспроизводить, как юнит: атаки повторяются, а скрипт, который ждёт свой приказ, начинается снова
-Script sounds: on or off	Звуки скрипта: вкл. или выкл.
-The code of the script: show or hide	Код скрипта: показать или скрыть
+Go to the next game tick	К следующему тику игры
+Loop the animation	Повторять анимацию
+Turn script sounds on or off	Звуки скрипта: вкл. или выкл.
+Show or hide the script code	Код скрипта: показать или скрыть
 frame %d  ·  tick %d%s	кадр %d  ·  тик %d%s
   ·  end	  ·  конец
 Drag to turn the image. This removes the target.	Перетащите, чтобы повернуть изображение. Это удалит цель.
@@ -456,7 +456,7 @@ Sounds	Звуки
 Weapons	Оружие
 : open it	: открыть
 → loops	→ повтор
-Frames and their waits (one tick is 42 ms). Yellow: a sound. Red: an attack. Click or drag to go to a tick.	Кадры и их ожидания (один тик длится 42 мс). Жёлтый: звук. Красный: атака. Щёлкните или перетащите, чтобы перейти к тику.
+Click or drag to go to a tick (42 ms). Yellow is a sound, red is an attack.	Щёлкните или перетащите, чтобы перейти к тику (42 мс). Жёлтый — звук, красный — атака.
 No portrait file	Нет файла портрета
 The portrait's video cannot be read	Не удалось прочитать видео портрета
 Unit size	Размер юнита
@@ -752,7 +752,7 @@ Pasted	Вставлено
 This project's map has no classic triggers. Use the Triggers workspace.	В карте этого проекта нет классических триггеров. Используйте рабочее пространство «Триггеры».
 The Map data page is for classic maps. In a project, use the Data workspace.	Страница «Данные карты» предназначена для классических карт. В проекте используйте рабочее пространство «Данные».
 This tab is a classic map. Data, Triggers and Project need a project. File > Project > Convert map to project makes one.	Эта вкладка — классическая карта. «Данные», «Триггеры» и «Проект» доступны только в проекте. Файл > Проект > Сделать эту карту проектом создаст проект.
-Let go: no change	Отпустить: без изменений
+Release to cancel	Отпустите, чтобы отменить
  unit (	 юнит (
  units (	 юнитов (
 , Player 	, Игрок 
@@ -774,7 +774,7 @@ Painted the terrain and removed 	Местность нарисована. Уда
  that cannot stay on it	 — они не могут оставаться на ней
 Brush size %g	Размер кисти %g
 Turned the terrain; its 	Местность повёрнута; её 
- doodads cannot turn, so they are not included	 декораций не могут поворачиваться, поэтому они не включены
+ doodads that cannot turn	 декораций, которые нельзя повернуть
 Turned the terrain (R turns clockwise, Shift+R turns back)	Местность повёрнута (R — по часовой стрелке, Shift+R — назад)
 Brush: place the tile selected in the Tiles list, with the brush's size and shape	Кисть: ставит тайл, выбранный в списке «Тайлы», с размером и формой кисти
 Fill: the connected tiles of one value. Shift+click: every tile of that value (in the selection, if there is one).	Заливка: соседние тайлы одного значения. Shift+клик: все тайлы этого значения (в выделении, если оно есть).
@@ -800,8 +800,8 @@ Select what to place in the list	Выберите в списке, что раз
 Brush shape: diamond	Форма кисти: ромб
 Brush shape: square	Форма кисти: квадрат
 Brush shape: circle	Форма кисти: круг
-One step more	Ещё на один шаг
-One step less	На один шаг меньше
+Increase	Увеличить
+Decrease	Уменьшить
 Brush size: 1 to 32 (Alt+wheel on the map)	Размер кисти: от 1 до 32 (на карте также Alt+колесо)
 Density	Плотность
 No symmetry	Без симметрии
@@ -828,8 +828,8 @@ Report feedback: what works, what does not, ideas	Отправить отзыв:
 Building	Сборка
 Build the project's map with euddraft (Ctrl+B)	Собрать карту проекта с помощью euddraft (Ctrl+B)
 Debug mode on: Build adds index checks and the trace for epTrace	Режим отладки включён: «Собрать» добавляет проверки индексов и трассировку для epTrace
-Debug mode is on: Build adds index checks and the trace for epTrace (turn it off for the map that you release)	Режим отладки включён: «Собрать» добавляет проверки индексов и трассировку для epTrace (выключите его для карты, которую публикуете)
-Debug mode: Build adds index checks and the trace for epTrace (Project page > Build)	Режим отладки: «Собрать» добавляет проверки индексов и трассировку для epTrace (страница «Проект» > «Собрать»)
+Debug mode is on. Turn it off for a release.	Режим отладки включён. Выключите его для выпуска.
+Debug mode: add index checks and the epTrace trace to the build	Режим отладки: добавляет в сборку проверки индексов и трассировку epTrace
 &New EUD project\tCtrl+Shift+N	Новый проект &EUD\tCtrl+Shift+N
 &Open project…	&Открыть проект…
 Convert &map to project…	Преобразовать &карту в проект…
@@ -891,8 +891,8 @@ Classic &triggers	Клас&сические триггеры
 &Do not snap	&Не привязывать
 Snap to &tiles (32 px)	Привязать к &клеткам (32 пикс.)
 Snap &buildings to tiles	Привязать &здания к тайлам
-Buildings: snap to tile edges	Здания: привязка к краям клеток
-Buildings: do not snap	Здания: без привязки
+Turned on snap to tiles for buildings	Привязка зданий к клеткам включена
+Turned off snap to tiles for buildings	Привязка зданий к клеткам выключена
 Snap to &half tiles (16 px)	Привязать к половинам клет&ок (16 пикс.)
 Snap to &quarter tiles (8 px)	Привязать к &четвертям клеток (8 пикс.)
 Place &only where valid	Размещать &только там, где помещается
@@ -1233,7 +1233,7 @@ Players and forces	Игроки и команды
 Unapplied changes	Неприменённые изменения
 Apply	Применить
 Revert	Откатить
-Set these values in the map (one undo step)	Применить эти значения к карте (один шаг отмены)
+Set these values in the map	Задать эти значения в карте
 These pages have changes that are not applied: 	На этих страницах есть неприменённые изменения: 
 .\n\nApply them to the map?	.\n\nПрименить их к карте?
 &Apply	&Применить
@@ -1325,7 +1325,7 @@ Custom names	Пользовательские имена
 How lists name a unit that has a custom name in the map	Как в списках называть юнит, которому задано имя на карте
 Open last project on start	Открывать последний проект при запуске
 Open last session's tabs on start	Открывать вкладки последнего сеанса при запуске
-The maps and projects that were open when StarDraft 2 closed open again	Карты и проекты, открытые при закрытии StarDraft 2, открываются снова
+Reopen the maps and projects that were open when StarDraft 2 closed	Карты и проекты, открытые при закрытии StarDraft 2, открываются снова
 Look for updates on start	Проверять обновления при запуске
 Release builds only	Только релизные сборки
 Check now	Проверить сейчас
@@ -1345,9 +1345,9 @@ Ground path from %s to %s: %.0f tiles (for a %hs)	Наземный путь от
 No ground path from %s to %s: units must fly or go by transport	Нет наземного пути от %s до %s: юниты должны летать или перемещаться на транспорте
 Lines: the shortest ground paths between the start locations. 	Линии: самые короткие наземные пути между стартовыми позициями. 
 Green tiles: buildable tiles near a base. Orange boxes: its resources.	Зелёные клетки: клетки для строительства рядом с базой. Оранжевые рамки: её ресурсы.
-The walkable ground does not show	Проходимая земля не отображается
-The paths between bases do not show	Пути между базами не отображаются
-The town areas do not show	Области поселений не отображаются
+Hid the walkable ground	Проходимая земля скрыта
+Hid the paths between bases	Пути между базами скрыты
+Hid the town areas	Области поселений скрыты
 Paths are for a 	Пути рассчитаны для размера 
 Could not save the project: 	Не удалось сохранить проект: 
 Linked 	Связан 
@@ -1369,7 +1369,7 @@ epTrace.exe is not in the euddraft folder	epTrace.exe не находится в
 No trace file: build the map with Trace build on	Нет файла трассировки: соберите карту, когда включена сборка с трассировкой
 epTrace did not start: it needs administrator rights	epTrace не запустился: ему нужны права администратора
 Could not start epTrace (error 	Не удалось запустить epTrace (ошибка 
-epTrace is open: play the map, then close epTrace's window (it writes the report then)	epTrace открыт: сыграйте карту, затем закройте окно epTrace (тогда он запишет отчёт)
+epTrace is open. Play the map, then close the epTrace window to write the report.	epTrace открыт. Сыграйте карту, затем закройте окно epTrace, чтобы записать отчёт.
 Trace file	Файл трассировки
 None yet: Build writes it	Пока нет: сборка его создаст
 None: Trace build is off	Нет: сборка с трассировкой выключена
@@ -1399,25 +1399,25 @@ Change…	Изменить…
 Downloaded on the first build	Загружается при первой сборке
 Options	Параметры
 EUD Turbo	EUD Turbo
-A shorter trigger cycle: the triggers run more often (euddraft's eudTurbo)	Более короткий цикл триггеров: триггеры выполняются чаще (eudTurbo из euddraft)
-EUD Turbo on	EUD Turbo включён
-EUD Turbo off	EUD Turbo выключен
+Run triggers more often (euddraft's eudTurbo)	Выполнять триггеры чаще (eudTurbo из euddraft)
+Turned on EUD Turbo	EUD Turbo включён
+Turned off EUD Turbo	EUD Turbo выключен
 More units and sprites	Больше юнитов и спрайтов
-Room for more sprites, images, bullets and orders (euddraft's unlimiter)	Место для большего числа спрайтов, изображений, снарядов и приказов (unlimiter из euddraft)
-More units and sprites on	Больше юнитов и спрайтов: включено
-More units and sprites off	Больше юнитов и спрайтов: выключено
+Allow more sprites, images, bullets and orders (euddraft's unlimiter)	Место для большего числа спрайтов, изображений, снарядов и приказов (unlimiter из euddraft)
+Turned on More units and sprites	Больше юнитов и спрайтов: включено
+Turned off More units and sprites	Больше юнитов и спрайтов: выключено
 Air units do not push apart	Воздушные юниты не отталкиваются друг от друга
-Air units can stay on top of each other (euddraft's noAirCollision)	Воздушные юниты могут стоять друг над другом (noAirCollision из euddraft)
+Let air units stay on top of each other (euddraft's noAirCollision)	Воздушные юниты могут стоять друг над другом (noAirCollision из euddraft)
 Air units push apart	Воздушные юниты отталкиваются друг от друга
 Debug build	Отладочная сборка
-Debug build off	Отладочная сборка выключена
-Debug build on	Отладочная сборка включена
-Checks each list index in the game and shows a message when one is out of range. Turn it off for a release.	Проверяет каждый индекс списка в игре и показывает сообщение, если он вне диапазона. Для выпуска карты выключите.
+Turned off Debug build	Отладочная сборка выключена
+Turned on Debug build	Отладочная сборка включена
+Show a message in the game when a list index is out of range. Turn it off for a release.	Показывать сообщение в игре, когда индекс списка вне диапазона. Выключите для выпуска.
 Trace build (epTrace)	Сборка с трассировкой (epTrace)
-Trace build off	Сборка с трассировкой выключена
-Trace build on: build the map again to use epTrace	Сборка с трассировкой включена: соберите карту заново, чтобы использовать epTrace
-The scripts record each line that they run, and Build writes a trace file beside the map. epTrace reads it while the map plays in StarCraft and shows which lines use the most time. The map runs more slowly: turn it off for the map that you release.	Скрипты записывают каждую выполняемую строку, а сборка создаёт файл трассировки рядом с картой. Пока карта играется в StarCraft, epTrace читает этот файл и показывает, какие строки занимают больше всего времени. Карта работает медленнее: для карты, которую вы выпускаете, выключите это.
-Plays again and again for every player (euddraft's bgmplayer)	Повторяется без конца для каждого игрока (bgmplayer из euddraft)
+Turned off Trace build	Сборка с трассировкой выключена
+Turned on Trace build. Build the map to use epTrace.	Сборка с трассировкой включена. Соберите карту, чтобы использовать epTrace.
+Record which script lines use the most time, for epTrace. Turn it off for a release, because the map runs slower.	Записывать, какие строки скриптов занимают больше всего времени, для epTrace. Выключите для выпуска: карта работает медленнее.
+Loop the music for every player (euddraft's bgmplayer)	Повторять музыку для всех игроков (bgmplayer из euddraft)
 No background music	Без фоновой музыки
 Files in memory	Файлы в памяти
 Take it out	Убрать
@@ -1427,7 +1427,7 @@ Memory address (for example 0x58A364)	Адрес в памяти (наприме
 The file loads into memory when the map starts	Файл загружается в память при запуске карты
 Loads a file's bytes into the game's memory when the map starts (euddraft's dataDumper)	Загружает байты файла в память игры при запуске карты (dataDumper из euddraft)
 Scripts	Скрипты
-Build runs these in order, from the top. onPluginStart runs once when the map starts; beforeTriggerExec and afterTriggerExec run each trigger cycle	Сборка выполняет их по порядку, сверху вниз. onPluginStart выполняется один раз при запуске карты; beforeTriggerExec и afterTriggerExec выполняются в каждом цикле триггеров
+Scripts run in this order, from the top	Скрипты выполняются в этом порядке, сверху вниз
 from the Data workspace	из рабочей области «Данные»
 euddraft plugin	Плагин euddraft
 linked  ·  not found: Build stops	связан  ·  не найден: сборка останавливается
@@ -1668,7 +1668,7 @@ ayylmao, for bwterraingen, the method of Remix, and scmscx.com, the map archive	
 StarDraft 2 Contributors	Участники разработки StarDraft 2
 StarDraft 2 Contributors, for their work on the program	Участники разработки StarDraft 2 — за их работу над программой
 Mouse	Мышь
-The farther the mouse is from where you pressed, the faster the map moves toward it (default)	Чем дальше мышь от места нажатия, тем быстрее карта движется к ней (по умолчанию)
+The map moves toward the mouse, faster with distance (default)	Карта движется к мыши, быстрее с расстоянием (по умолчанию)
 The map moves with the mouse	Карта движется вместе с мышью
 Middle button hold	Зажатие средней кнопки мыши
 Drag map	Перетаскивание карты
@@ -1692,21 +1692,20 @@ Make StarDraft 2 the program that opens .scm and .scx maps	Сделать StarDr
 Maps (.scm, .scx) open with StarDraft 2	Карты (.scm, .scx) открываются в StarDraft 2
 Windows keeps the program that you selected for .scm or .scx maps. In Default apps, search for .scm and .scx and select StarDraft 2.	Windows сохраняет программу, которую вы выбрали для карт .scm или .scx. В разделе «Приложения по умолчанию» найдите .scm и .scx и выберите StarDraft 2.
 Default apps	Приложения по умолчанию
-The new language shows after a restart. Restart now? Your open maps and projects open again.	Новый язык отображается после перезапуска. Перезапустить сейчас? Открытые карты и проекты откроются снова.
-Could not restart StarDraft 2. Close it and start it again to show the new language.	Не удалось перезапустить StarDraft 2. Закройте его и запустите снова, чтобы показать новый язык.
+Restart StarDraft 2 now to show the new language? Your open maps and projects will reopen.	Перезапустить StarDraft 2 сейчас, чтобы показать новый язык? Открытые карты и проекты откроются снова.
+Could not restart StarDraft 2. Restart it yourself to show the new language.	Не удалось перезапустить StarDraft 2. Закройте его и запустите снова, чтобы показать новый язык.
 Restart now	Перезапустить сейчас
-Start StarDraft 2 again in the new language. Your open maps and projects open again.	Запустить StarDraft 2 снова на новом языке. Открытые карты и проекты откроются снова.
+Restart StarDraft 2 in the new language and reopen your maps and projects	Перезапустить StarDraft 2 на новом языке и снова открыть карты и проекты
 The new language shows after a restart	Новый язык отображается после перезапуска
 Text color	Цвет текста
 \r\nThe first build downloads euddraft from GitHub into its own folder.\r\nOther copies of euddraft on this computer do not change. A map that you open\r\nstays a regular map. Only a project can be built.	\r\nПервая сборка загружает euddraft с GitHub в отдельную папку.\r\nДругие копии euddraft на этом компьютере не меняются. Открытая карта\r\nостаётся обычной картой. Собрать можно только проект.
  accepts the current player or Player 1 to Player 12	 принимает текущего игрока или игроков с 1 по 12
  accepts the current player, Player 1 to Player 8, all players, or a force	 принимает текущего игрока, игроков с 1 по 8, всех игроков или группу
- are hidden (View > Layers)	 скрыты (Вид > Слои)
  has the same type, owner and position. Move one of them, or the triggers can find the wrong unit	 имеет тот же тип, того же владельца и ту же позицию. Переместите один из них, иначе триггеры могут найти не тот юнит
  tiles)	 тайл(ов))
  tiles: Brush, Spray and Fill place one of them at random	 тайл(ов): Кисть, Спрей и Заливка ставят один из них случайно
- units: click to place them, and again to place more. R turns them, M mirrors them. Right-click or Esc stops.	 юнит(ов): щёлкните, чтобы разместить, и снова, чтобы разместить ещё. R поворачивает их, M отражает. Правый клик или Esc — остановка.
- units: the limit (Options > Program options > Map unit limit)	 юнит(ов): предел (Параметры > Параметры программы > Предел юнитов карты)
+ units: click to place them. R turns them, M mirrors them, Esc stops.	 юнитов: щёлкните, чтобы разместить. R поворачивает, M отражает, Esc — стоп.
+ units, which is the limit. Change it in Options > Program options > Map.	 юнит(ов), это предел. Изменить его: Параметры > Параметры программы > Карта.
 &Assets workspace	Рабочая область &ресурсов
 &Briefing workspace	Рабочая область &брифингов
 &Project page	&Страница проекта
@@ -1729,17 +1728,17 @@ For another player, select the players here by number, or all players, or a forc
 It acts for the player that you select. The current player has a value only in For each player.	Действует для выбранного игрока. Текущий игрок имеет значение только в блоке «Для каждого игрока».
 Paste terrain: click to place it, and again to place more. Press R to turn it. Right-click or Esc stops.	Вставка рельефа: щёлкните, чтобы разместить, и снова, чтобы разместить ещё. R — повернуть. Правый клик или Esc — остановка.
 Paste tiles: click to place them, and again to place more. Right-click or Esc stops.	Вставка тайлов: щёлкните, чтобы разместить, и снова, чтобы разместить ещё. Правый клик или Esc — остановка.
-Paste: click to place the copy, and again to place more. Right-click or Esc stops.	Вставка: щёлкните, чтобы разместить копию, и снова, чтобы разместить ещё. Правый клик или Esc — остановка.
+Click to place the copy. Esc stops.	Щёлкните, чтобы разместить копию. Esc — стоп.
 Removed from the favorites: 	Удалено из избранного: 
 Run local block: it is not known what 	Локальный блок: неизвестно, что 
-Send an anonymous report after a crash. It has the last log lines, no maps.	Отправлять анонимный отчёт после сбоя. Он содержит последние строки журнала, карты не отправляются.
+Send an anonymous report with the last log lines, without maps	Отправлять анонимный отчёт с последними строками журнала, без карт
 StarDraft 2 - v	StarDraft 2 - v
 StarDraft 2 stopped with an error last time. Send the crash report to the developers?\n\nThe report has the version, operating system, video card, crash location and last log lines. Log lines can have map and folder names (your user folder shows as ~). The report is public on GitHub and has no maps. It is in 	В прошлый раз StarDraft 2 остановился из-за ошибки. Отправить отчёт о сбое разработчикам?\n\nВ отчёте есть версия, операционная система, видеокарта, место сбоя и последние строки журнала. В строках журнала могут быть имена карт и папок (папка пользователя показана как ~). Отчёт публикуется на GitHub, карт в нём нет. Он находится в 
 Terran Marine	Терранский морпех
 The language of the program's texts	Язык текстов программы
 The map has 	Карта содержит 
-The minimap is hidden (View > Panels > Minimap shows it again)	Миникарта скрыта (Вид > Панели > Миникарта: она снова появится)
-The minimap shows	Миникарта показана
+Hid the minimap. Show it in View > Panels > Minimap.	Миникарта скрыта. Показать её: Вид > Панели > Миникарта.
+Showed the minimap	Миникарта показана
 Segoe UI	Segoe UI
 StarCraft maps (*.scx;*.scm)*.scx;*.scmScenario data (*.chk)*.chkAll files*.*	Карты StarCraft (*.scx;*.scm)*.scx;*.scmДанные сценария (*.chk)*.chkВсе файлы*.*
 Maps and projects (*.scx;*.scm;*.chk;*.stardraft;*.eds)*.scx;*.scm;*.chk;*.stardraft;*.edsStarCraft maps (*.scx;*.scm)*.scx;*.scmStarDraft projects (*.stardraft;*.eds)*.stardraft;*.edsScenario data (*.chk)*.chkAll files*.*	Карты и проекты (*.scx;*.scm;*.chk;*.stardraft;*.eds)*.scx;*.scm;*.chk;*.stardraft;*.edsКарты StarCraft (*.scx;*.scm)*.scx;*.scmПроекты StarDraft (*.stardraft;*.eds)*.stardraft;*.edsДанные сценария (*.chk)*.chkВсе файлы*.*
@@ -1758,7 +1757,7 @@ Selected the terrain. Press Ctrl+C to copy it. Replace changes only the selected
 Could not move the sprites: the new place is outside the map	Не удалось переместить спрайты: новое место за пределами карты
 Segoe MDL2 Assets	Segoe MDL2 Assets
 Read-only. A change to this value has no effect in StarCraft: Remastered.	Только для чтения. Изменение этого значения не действует в StarCraft: Remastered.
-The volume of all sounds, from the next sound on	Громкость всех звуков, начиная со следующего звука
+Volume of all sounds	Громкость всех звуков
 The unit size is rounded up to walk tiles (8 pixels each). Going up or down, the unit needs a gap of %d walk tiles (%d pixels). Going left or right, it needs a gap of %d walk tiles (%d pixels).	Размер юнита округляется вверх до клеток ходьбы (по 8 пикселей). При движении вверх или вниз юниту нужен зазор %d клеток ходьбы (%d пикселей). При движении влево или вправо ему нужен зазор %d клеток ходьбы (%d пикселей).
 Follow animation's current instruction	Следовать текущей инструкции анимации
  uses of it	 ссылок на неё
@@ -1830,12 +1829,12 @@ Shaded: units cannot walk there. Each tint marks a ground area that units cannot
  from the build. The file is still in the project folder.	 из сборки. Файл остаётся в папке проекта.
 epScript (*.eps)*.epsScripts (*.eps;*.py)*.eps;*.pyAll files*.*	epScript (*.eps)*.epsСкрипты (*.eps;*.py)*.eps;*.pyВсе файлы*.*
 Sounds (*.ogg;*.wav)*.ogg;*.wav	Звуки (*.ogg;*.wav)*.ogg;*.wav
-Open the report in Notepad, which shows how often epTrace found each script line running	Открыть отчёт в «Блокноте»: в нём показано, как часто epTrace обнаруживал выполнение каждой строки скрипта
+Open the report in Notepad	Открыть отчёт в Блокноте
 The folder that the game data comes from	Папка, из которой берутся игровые данные
 All files*.*	Все файлы*.*
 A linked file. It stays where it is and does not change: 	Связанный файл. Он остаётся на месте и не меняется: 
-Remove the link (the file stays on the disk)	Удалить ссылку (файл остаётся на диске)
-Remove from the build (the file stays in the project folder)	Удалить из сборки (файл остаётся в папке проекта)
+Remove the link, but keep the file	Удалить ссылку (файл остаётся на диске)
+Remove from the build, but keep the file	Удалить из сборки (файл остаётся в папке проекта)
 Add an .eps or .py file from anywhere on disk to the build. The file stays where it is and does not change.	Добавить в сборку файл .eps или .py из любого места на диске. Файл остаётся на месте и не меняется.
 Sounds (WAV, OGG)*.wav;*.ogg	Звуки (WAV, OGG)*.wav;*.ogg
 Select game sound…	Выберите игровой звук…
@@ -1849,7 +1848,7 @@ Accept: 	Accept:
 A value in the text is missing. Insert it again.	В тексте не хватает значения. Вставьте его снова.
 Put Pause in a Sequence: outside one, it does nothing. To wait outside a Sequence, use After a delay.	Поместите «Паузу» в последовательность: вне последовательности она ничего не делает. Чтобы ждать вне последовательности, используйте «После задержки».
 Fill: click in the selection to fill the whole selection. Click elsewhere to fill the connected tiles that match the clicked tile. Shift+click fills every matching tile (in the selection, if there is one). With several tiles selected in the Tiles list, Fill repeats them as a pattern.	Заливка: щёлкните в выделении, чтобы залить всё выделение. Щёлкните в другом месте, чтобы залить связанные тайлы, совпадающие со щёлкнутым тайлом. Shift+щелчок заливает каждый совпадающий тайл (в выделении, если оно есть). Если в списке тайлов выбрано несколько тайлов, заливка повторяет их как узор.
-Open .scm and .scx maps with StarDraft 2 when you double-click them? Program options > Maps changes this later.	Открывать карты .scm и .scx в StarDraft 2 при двойном щелчке? Позже это можно изменить в «Параметры программы > Карты».
+Open .scm and .scx maps with StarDraft 2 when you double-click them? Change this later in Program options > General.	Открывать карты .scm и .scx в StarDraft 2 по двойному щелчку? Изменить позже: Параметры программы > Общие.
 Brush: paint the selected tiles. Hold Shift to place them at random.	Кисть: ставит выбранные тайлы. Удерживайте Shift, чтобы ставить их случайно.
 . At the next start, you can send the crash report.	. При следующем запуске вы можете отправить отчёт о сбое.
 &Pin to top	&Закрепить вверху
@@ -1892,7 +1891,7 @@ Loading the portrait…	Загрузка портрета…
 Name in the game (stat_txt.tbl string 	Имя в игре (строка stat_txt.tbl 
 Renamed: 	Переименовано: 
 Change the name that the game shows. Each entry that uses this string gets the new name.	Изменить имя, которое показывает игра. Каждая запись, которая использует эту строку, получает новое имя.
-Changed: show only the entries that you changed (click again to show all)	Изменённые: показать только изменённые записи (нажмите ещё раз, чтобы показать все)
+Changed: show only the changed entries	Изменённые: показать только изменённые записи
  (the current player's)	 (текущего игрока)
 Unit types	Типы юнитов
 Numbers	Числа
@@ -1907,13 +1906,13 @@ Align right (code 12)	По правому краю (код 12)
 : search unit types	: поиск типов юнитов
 : search the map's locations	: поиск локаций карты
 : default value	: значение по умолчанию
-Brush height: 1 to 32. Empty is the same as the size.	Высота кисти: от 1 до 32. Пусто: как размер.
+Brush height: 1 to 32. Leave empty to use the size.	Высота кисти: от 1 до 32. Оставьте пустым, чтобы использовать размер.
 Diamond	Ромб
 Square	Квадрат
 Circle	Круг
 Brush shape: diamond, square or circle	Форма кисти: ромб, квадрат или круг
-The height is the same as the size. Click to give the height a value of its own.	Высота равна размеру. Нажмите, чтобы задать высоте своё значение.
-The height has a value of its own. Click to make it the same as the size.	У высоты своё значение. Нажмите, чтобы сделать её равной размеру.
+Set the height separately	Задать высоту отдельно
+Use the size for the height too	Использовать размер и для высоты
 Unit name   (empty: 	Имя юнита   (пусто: 
 Trigger 	Триггер 
  in For each 	 в «Для каждого» 
@@ -1990,9 +1989,9 @@ Hidden (the game does not show this text)	Скрыто (игра не показ
 The text as the game shows it	Текст так, как его показывает игра
 The text with its codes as <XX> ("<<" is a "<")	Текст с кодами в виде <XX> ("<<" — это "<")
 New graphics for preplaced units	Новая графика для расставленных юнитов
-New graphics for preplaced units off	Новая графика для расставленных юнитов выключена
-New graphics for preplaced units on	Новая графика для расставленных юнитов включена
-The game makes the preplaced units before the .dat edits, so they keep the old graphics. With this option, Build takes each preplaced unit that the edits give other graphics out of the built map, and the map makes it at the start, on its place and with its values. The project's map does not change. A unit where the game cannot put a unit (on other units, or on ground that it cannot stand on) moves near its place, or the game does not make it.	Игра создаёт расставленные юниты до правок .dat, поэтому у них остаётся старая графика. С этим параметром сборка убирает из собранной карты каждый расставленный юнит, которому правки дают другую графику, и карта создаёт его в начале на том же месте и с теми же значениями. Карта проекта не меняется. Юнит в месте, куда игра не может поставить юнит (на других юнитах или на земле, где он не может стоять), перемещается рядом, или игра не создаёт его.
+Turned off New graphics for preplaced units	Новая графика для расставленных юнитов выключена
+Turned on New graphics for preplaced units	Новая графика для расставленных юнитов включена
+Give preplaced units the graphics from your .dat edits. The map creates them again when it starts.	Дать заранее размещённым юнитам графику из ваших правок .dat. Карта создаёт их заново при запуске.
 StarDraft 2 map	Карта StarDraft 2
 . The old program is 	. Старая программа: 
 ). Type it as a number	). Введите его как число
@@ -2000,7 +1999,7 @@ Triggers do not run each second, so they can miss Exactly. Use At least or At mo
 Shift+drag paints 	Shift+перетаскивание рисует 
 ; drag paints 	; перетаскивание рисует 
 Shift+drag: no terrain	Shift+перетаскивание: нет местности
-Automatic (the language of the system)	Автоматически (язык системы)
+Automatic (system language)	Автоматически (язык системы)
 StarDraft 2 is not associated with Blizzard Entertainment.	StarDraft 2 не связан с Blizzard Entertainment.
 It needs an installation of StarCraft to work.	Для работы нужна установленная StarCraft.
 Cut	Вырезать
@@ -2027,7 +2026,7 @@ Minimize	Свернуть
 Zoom	Изменить масштаб
 Next tab	Следующая вкладка
 Bring all to front	Все окна на передний план
-Automatic (the color of the system)	Автоматически (цвет системы)
+Automatic (system color)	Автоматически (цвет системы)
 General	Общие
 Folders	Папки
 Did not import 	Не импортировано: 
@@ -2126,22 +2125,21 @@ Published	Опубликовано
 Pre-release	Предварительный выпуск
 GitHub cannot be reached: this is the copy from before	GitHub недоступен: это сохранённая ранее копия
 Open the release page on GitHub to read the release notes.	Откройте страницу выпуска на GitHub, чтобы прочитать примечания.
-Look for updates	Проверять обновления
 At start and once each hour	При запуске и раз в час
 Daily alpha builds	Ежедневные альфа-сборки
-The daily alpha builds too, not only the stable releases. They have the newest changes and can have more errors.	Также ежедневные альфа-сборки, а не только стабильные выпуски. В них самые новые изменения, и в них может быть больше ошибок.
+Get daily builds with the newest changes. They can have more errors.	Получать ежедневные сборки с новейшими изменениями. В них может быть больше ошибок.
 Updates	Обновления
 Updates: offer the daily alpha builds too	Обновления: предлагать и ежедневные альфа-сборки
 Updates: offer the stable releases only	Обновления: предлагать только стабильные выпуски
-Updates: look for a newer release at start and each hour	Обновления: искать новую версию при запуске и каждый час
-Updates: do not look for newer releases	Обновления: не искать новые версии
+Turned on the update check	Проверка обновлений включена
+Turned off the update check	Проверка обновлений выключена
 &Export map image…\tCtrl+Shift+E	&Экспорт изображения карты…\tCtrl+Shift+E
 Export map image	Экспорт изображения карты
-Full size in HD (64 pixels a tile)	Полный размер в HD (64 пикселя на тайл)
-Full size (32 pixels a tile)	Полный размер (32 пикселя на тайл)
-1/2 (16 pixels a tile)	1/2 (16 пикселей на тайл)
-1/4 (8 pixels a tile)	1/4 (8 пикселей на тайл)
-1/8 (4 pixels a tile)	1/8 (4 пикселя на тайл)
+Full size in HD (64 pixels per tile)	Полный размер в HD (64 пикселя на тайл)
+Full size (32 pixels per tile)	Полный размер (32 пикселя на тайл)
+1/2 (16 pixels per tile)	1/2 (16 пикселей на тайл)
+1/4 (8 pixels per tile)	1/4 (8 пикселей на тайл)
+1/8 (4 pixels per tile)	1/8 (4 пикселя на тайл)
 Area	Область
 Scale	Масштаб
 Show	Показать
@@ -2198,7 +2196,7 @@ Gaps	Щели
 Ground that units can walk onto, but the game's pathing does not connect, at tile %d, %d	Земля, на которую юниты могут зайти, но проходимость игры её не соединяет, тайл %d, %d
 No pathing problems: %d regions, %d connected areas	Проблем проходимости нет: регионов %d, связанных областей %d
 Passage that only small units fit through, at tile %d, %d	Проход, в который проходят только малые юниты, тайл %d, %d
-Pathing is hidden (View > Display)	Проходимость скрыта (Вид > Отображение)
+Hid the pathing	Проходимость скрыта
 Pathing region %d: %d tiles, %ls; connected area %d (%d regions)	Регион проходимости %d: тайлов %d, %ls; связанная область %d (регионов %d)
 Pathing: %d problems (%d regions, %d connected areas). Select one to show it on the map.	Проходимость: проблем %d (регионов %d, связанных областей %d). Выберите одну, чтобы показать её на карте.
 Pathing: each connected area (the ground that units can walk across) has its own color. Dark: units cannot walk here.	Проходимость: у каждой связанной области (земли, по которой юниты могут пройти) свой цвет. Тёмное: здесь юниты не ходят.
@@ -2304,7 +2302,7 @@ Moved Sprites back to the side bar	Спрайты: возвращено на б�
 Ground &height	&Высота земли
 &Sight-blocking ground	Земля, закрывающая &обзор
 &Buildable ground	&Земля для строительства
-Terrain flags are hidden (View > Display)	Свойства местности скрыты (Вид > Отображение)
+Hid the terrain flags	Свойства местности скрыты
 Terrain flags: walkable (green), not walkable (red)	Свойства местности: проходимо (зелёный), непроходимо (красный)
 Terrain flags: low ground (blue), medium ground (yellow), high ground (red)	Свойства местности: низина (синий), средний уровень (жёлтый), возвышенность (красный)
 Terrain flags: the ground that blocks the line of sight (purple)	Свойства местности: земля, закрывающая обзор (фиолетовый)
@@ -2317,8 +2315,8 @@ Add a block after the selected one	Добавить блок после выбр
 Condition	Условие
 Add a condition or an action after the selected one	Добавить условие или действие после выбранного
 Enfo&rce resource distance	Соблюдать &расстояние до ресурсов
-Town halls and resources keep 3 tiles apart	Главные здания и ресурсы держатся в 3 клетках друг от друга
-Town halls and resources can be near each other	Главные здания и ресурсы могут стоять рядом
+Turned on the 3-tile resource distance	Расстояние до ресурсов в 3 клетки включено
+Turned off the 3-tile resource distance	Расстояние до ресурсов в 3 клетки выключено
 Hidden layer	Скрытый слой
 Show layer	Показать слой
 &Find in triggers…	&Найти в триггерах…
@@ -2339,7 +2337,7 @@ Click: what the check looks at (Help)	Щелчок: что проверяет п
 &Fog of war	&Туман войны
 Fog of war: what all players see when the game starts	Туман войны: что видят все игроки в начале игры
 Fog of war: what %ls sees when the game starts	Туман войны: что видит %ls в начале игры
-Fog of war is hidden	Туман войны скрыт
+Hid the fog of war	Туман войны скрыт
  actions deleted	 действий удалено
  conditions deleted	 условий удалено
 &Decorate terrain	&Украсить местность
@@ -2396,8 +2394,8 @@ Place &map revealers…	Разместить открыватели карты (
 Place map revealers	Разместить открыватели карты
 Place revealers	Разместить открыватели
 One map revealer on each square of 8 x 8 tiles	Один открыватель карты на каждый квадрат 8 x 8 клеток
-Map revealers show	Открыватели карты показываются
-Map revealers are hidden (View > Layers shows them again)	Открыватели карты скрыты (Вид > Слои показывает их снова)
+Showed the map revealers	Открыватели карты показаны
+Hid the map revealers. Show them in View > Map content.	Открыватели карты скрыты. Показать их: Вид > Содержимое карты.
 Nothing placed: each selected player has a map revealer on every square	Ничего не размещено: у каждого выбранного игрока уже есть открыватель в каждом квадрате
 There are no map revealers on the map	На карте нет открывателей карты
 &Unit list	Список &юнитов
@@ -2414,7 +2412,7 @@ Link selected units	Связать выбранные юниты
 Go to linked unit	Перейти к связанному юниту
  locations	 местоположение(й)
 Brushes	Кисти
-Brushes: the brushes go round the symmetry center in equal steps. 1: one brush, 2: two (a half turn), 4: four (quarter turns), 1 to 64. Click to type a number. The arrows and the mouse wheel change it. On isometric terrain, a copy goes to the nearest diamond unless the turn keeps the diamonds (2, and 4 on a map twice as wide as high).	Кисти: кисти идут вокруг центра симметрии равными шагами. 1: одна кисть, 2: две (пол-оборота), 4: четыре (четверти оборота), от 1 до 64. Щелкните, чтобы ввести число. Стрелки и колесо мыши меняют его. На изометрическом рельефе копия идет к ближайшему ромбу, если поворот не сохраняет ромбы (2, и 4 на карте вдвое шире своей высоты).
+Brushes: how many go around the symmetry center, 1 to 64	Кисти: сколько их вокруг центра симметрии, от 1 до 64
 Start locations	Начальные позиции
 &Place them	&Разместить их
 &Save anyway	&Всё равно сохранить
@@ -2423,9 +2421,9 @@ No start location fits the map	Ни одна начальная позиция �
 Did not build the map	Карта не собрана
 Brush: the 	Кисть: 
  tiles you copied (	 тайлов (скопировано: 
- tiles). Click to place them; drag to repeat them. Hold Shift to place them at random.	 тайлов). Щёлкните, чтобы разместить; перетащите, чтобы повторить. Удерживайте Shift, чтобы разместить случайно.
+ tiles). Click or drag to place them. Hold Shift to place them at random.	 тайлов). Щёлкните или перетащите, чтобы разместить. Удерживайте Shift для случайного размещения.
 %ls of Player %d	%ls игрока %d
-Creep shows	Слизь показана
+Showed the creep	Слизь показана
 Creep is hidden (View > Layers shows it again)	Слизь скрыта (Вид > Слои снова её показывают)
 &Creep	&Слизь
 Simulate melee &mining	Моделировать &добычу (melee)
@@ -2481,8 +2479,8 @@ Field	Месторождение
 Fields	Месторождения
 Base	База
 Tile	Тайл
-Minerals a minute	Минералы в минуту
-Gas a minute	Газ в минуту
+Minerals per minute	Минералы в минуту
+Gas per minute	Газ в минуту
 Round trip of each field, nearest first (frames)	Путь туда и обратно до каждого месторождения, сначала ближайшие (кадры)
 Mining	Добыча
 Combat	Бой
@@ -2536,8 +2534,8 @@ Fastest speed, with the map's upgrades. The computer players are allies and each
 Fastest speed, no upgrades or research. Each side attack-moves to the other's middle for at most 2 game minutes.	Быстрее всего, без улучшений и исследований. Каждая сторона атакует середину противника, но не более 2 игровых минут.
 Base %d	База %d
 Base %d (start)	База %d (стартовая)
-%ls minerals a minute	%ls минералов в минуту
-Mining: %ls minerals and %ls gas a minute	Добыча: %ls минералов и %ls газа в минуту
+%ls minerals per minute	%ls минералов в минуту
+Mining: %ls minerals and %ls gas per minute	Добыча: %ls минералов и %ls газа в минуту
 %d workers on minerals and %d on gas at each base, %d game minute at Fastest	%d рабочих на минералах и %d на газе на каждой базе, %d игровая минута на максимальной скорости
 %d workers on minerals and %d on gas at each base, %d game minutes at Fastest	%d рабочих на минералах и %d на газе на каждой базе, %d игровых минут на максимальной скорости
 %d workers on minerals and none on gas at each base, %d game minute at Fastest	%d рабочих на минералах и без газа на каждой базе, %d игровая минута на максимальной скорости
@@ -2569,8 +2567,8 @@ Copied: 	Скопировано:
 Report feedback on terrain…	Отправить отзыв о местности…
 The selected terrain (tile x, y):	Выбранная местность (тайл x, y):
 Ran&dom unit direction	Случайное &направление юнитов
-Units get a random direction when placed	Юниты получают случайное направление при размещении
-Units face down and right	Юниты смотрят вниз и вправо
+Turned on random unit direction	Случайное направление юнитов включено
+Turned off random unit direction	Случайное направление юнитов выключено
 more	ещё
 The rest of the command	Остальная часть команды
 the values after these, as the command reads them	значения после этих, как их читает команда
@@ -2600,15 +2598,15 @@ Turn &off all overlays	&Выключить все наложения
 Turned off all overlays	Все наложения отключены
 Terrain &pie palette	&Круговая палитра местности
 The pie palette has no terrains for this tileset	В круговой палитре нет местности для этого набора тайлов
-Select the StarCraft folder first (Browse, on the start page): a new map needs the game's files	Сначала выберите папку StarCraft (Обзор, на начальной странице): для новой карты нужны файлы игры
-No StarCraft game files found. Select the StarCraft folder on the start page (Browse).	Файлы игры StarCraft не найдены. Выберите папку StarCraft на начальной странице (Обзор).
+Select the StarCraft folder on the start page first. A new map needs the game files.	Сначала выберите папку StarCraft на начальной странице. Для новой карты нужны файлы игры.
+No StarCraft game files found. Select the StarCraft folder on the start page.	Файлы игры StarCraft не найдены. Выберите папку StarCraft на начальной странице.
 Reset all settings…	Сбросить все настройки программы…
 Reset all settings and restart	Вернуть все настройки по умолчанию и перезапустить
 Your maps, projects and recent lists stay as they are	Ваши карты, проекты и списки недавних файлов не меняются
 Reset all settings	Сбросить настройки
 Reset all settings and restart? Your maps, projects and recent lists stay.	Вернуть все настройки по умолчанию и перезапустить? Карты, проекты и списки недавних файлов останутся.
 &Reset and restart	&Сбросить и перезапустить
-The program settings have their default values. Close StarDraft 2 and start it again to use them.	Настройки программы сброшены к значениям по умолчанию. Закройте StarDraft 2 и запустите снова, чтобы их применить.
+Reset the program settings. Restart StarDraft 2 to use them.	Настройки программы сброшены. Перезапустите StarDraft 2, чтобы применить их.
 Rectangle	Прямоугольник
 Rectangle (Ctrl+Alt+2): place the tiles inside a terrain, with no edges, in rects of 2 x 1 tiles. Ctrl+Alt+T selects the next choice.	Прямоугольник (Ctrl+Alt+2): ставит тайлы внутренней части местности, без краёв, прямоугольниками 2 x 1 тайла. Ctrl+Alt+T выбирает следующий вариант.
 Rectangle: the tools place the tiles inside a terrain. Select a terrain in the list.	Прямоугольник: инструменты ставят тайлы внутренней части местности. Выберите местность в списке.
@@ -2714,7 +2712,7 @@ The bridge does not fit on the map	Мост не помещается на ка�
 Bridge: length %ls, width %ls. Release the button to place it.	Мост: длина %ls, ширина %ls. Отпустите кнопку, чтобы поставить его.
 Bridge: drag from the ground across the water to the ground on the other side	Мост: протяните от земли через воду до земли на другой стороне
 Stopped the bridge	Мост остановлен
-The bridge is there already	Мост уже здесь
+The bridge already exists	Мост уже здесь
 Placed the bridge	Мост поставлен
 Part of the bridge is on protected tiles	Часть моста стоит на защищённых тайлах
 Placed the bridge. Symmetry does not apply to bridges.	Мост поставлен. Симметрия к мостам не применяется.
@@ -2727,7 +2725,7 @@ Could not make a ramp. The map has no isometric terrain data.	Не удалос�
 Ramp: paint along a cliff edge between %ls and %ls	Пандус: ведите вдоль края обрыва между %ls и %ls
 Part of the ramp is on protected tiles	Часть пандуса стоит на защищённых тайлах
 Ramp facing %ls, width %ls. Release the button to place it.	Пандус в сторону %ls, ширина %ls. Отпустите кнопку, чтобы поставить его.
-The ramp is there already	Пандус уже здесь
+The ramp already exists	Пандус уже здесь
 Placed the ramp. Removed the doodads and units under it that cannot stay there.	Пандус поставлен. Убраны декорации и юниты под ним, которые не могут там остаться.
 Placed the ramp	Пандус поставлен
 Ramp: paint along a cliff edge	Пандус: ведите вдоль края обрыва
@@ -2756,8 +2754,8 @@ Graphics	Графика
 Software	Программно
 Direct3D 12	Direct3D 12
 Vulkan. If the video card cannot use it: Direct3D 12, then software drawing (default)	Vulkan. Если видеокарта не может его использовать: Direct3D 12, затем программная отрисовка (по умолчанию)
-Direct3D 12. If the video card cannot use it: Vulkan, then software drawing.	Direct3D 12. Если видеокарта не может его использовать: Vulkan, затем программная отрисовка.
-Software drawing (WARP): slow, but it does not use the video card	Программная отрисовка (WARP): медленно, но без видеокарты
+Direct3D 12, or Vulkan when the video card does not support it	Direct3D 12 или Vulkan, если видеокарта его не поддерживает
+Slow drawing without the video card	Медленная отрисовка без видеокарты
 In use	Используется
 The change applies after a restart	Изменение применяется после перезапуска
 Graphics: Automatic after a restart	Графика: автоматически после перезапуска
@@ -2770,8 +2768,8 @@ Turn back what is on the cursor (Shift+R)	Повернуть обратно то
 Mirror left and right what is on the cursor (M)	Отразить слева направо то, что на курсоре (M)
 Mirror top and bottom what is on the cursor (Shift+M)	Отразить сверху вниз то, что на курсоре (Shift+M)
 Nothing to turn: copy terrain (Ctrl+C), or select custom terrain or copied tiles for the Brush	Нечего поворачивать: скопируйте рельеф (Ctrl+C) или выберите для кисти пользовательский рельеф или скопированные тайлы
-Paste tiles: click to place them, and again to place more. R turns them, M mirrors them. Right-click or Esc stops.	Вставка тайлов: щелкните, чтобы разместить их, и еще раз, чтобы разместить больше. R поворачивает, M отражает. Правый щелчок или Esc — стоп.
-Paste terrain: click to place it, and again to place more. R turns it, M mirrors it. Right-click or Esc stops.	Вставка рельефа: щелкните, чтобы разместить его, и еще раз, чтобы разместить больше. R поворачивает, M отражает. Правый щелчок или Esc — стоп.
+Click to place the tiles. R turns them, M mirrors them, Esc stops.	Щёлкните, чтобы разместить тайлы. R поворачивает, M отражает, Esc — стоп.
+Click to place the terrain. R turns it, M mirrors it, Esc stops.	Щёлкните, чтобы разместить местность. R поворачивает, M отражает, Esc — стоп.
 Turned the tiles: each tile's picture stays as it is, so edges and cliffs may not fit	Тайлы повернуты: рисунок каждого тайла не меняется, поэтому края и обрывы могут не совпасть
 Mirrored the tiles top and bottom: each tile's picture stays as it is, so edges and cliffs possibly do not fit	Тайлы отражены сверху вниз: рисунок каждого тайла не меняется, поэтому края и обрывы могут не совпасть
 Mirrored the tiles left and right: each tile's picture stays as it is, so edges and cliffs possibly do not fit	Тайлы отражены слева направо: рисунок каждого тайла не меняется, поэтому края и обрывы могут не совпасть
@@ -2784,8 +2782,8 @@ Nothing to turn: copy first, then paste (Ctrl+C, Ctrl+V)	Нечего повор
 Turned the copy (R and Shift+R turn it, M and Shift+M mirror it)	Копия повернута (R и Shift+R поворачивают, M и Shift+M отражают)
 Mirrored the copy top and bottom	Копия отражена сверху вниз
 Mirrored the copy left and right	Копия отражена слева направо
-Paste: click to place the copy, and again to place more. R turns it, M mirrors it. Right-click or Esc stops.	Вставка: щелкните, чтобы разместить копию, и еще раз, чтобы разместить больше. R поворачивает, M отражает. Правый щелчок или Esc — стоп.
-Density: how much of the brush each spray paints, 1 to 100%. Click to type a number. The arrows and the mouse wheel change it.	Плотность: какую часть кисти закрашивает каждое распыление, от 1 до 100%. Щелкните, чтобы ввести число. Стрелки и колесо мыши меняют его.
+Click to place the copy. R turns it, M mirrors it, Esc stops.	Щёлкните, чтобы разместить копию. R поворачивает, M отражает, Esc — стоп.
+Density: how much of the brush each spray paints, 1 to 100%	Плотность: какую часть кисти закрашивает каждое распыление, 1–100%
 Density: how much of the brush each spray fills, 1 to 100%	Плотность: какую часть кисти заполняет каждое распыление, от 1 до 100%.
 Mask: painting changes only the terrains with an outline. Alt+click takes one out.	Маска: рисование меняет только рельефы с контуром. Alt+щелчок убирает один.
 No mask: painting changes all terrains	Без маски: рисование меняет весь рельеф
@@ -2826,7 +2824,7 @@ Import	Импортировать
 Next	Далее
 Could not import the project. %s	Не удалось импортировать проект. %s
 Imported the project %s	Проект %s импортирован
-Imported the project %s. What did not come over is in notes\\Import report.txt.	Проект %s импортирован. То, что не перенесено, указано в notes\\Import report.txt.
+Imported the project %s. See notes\\Import report.txt for the parts that were not imported.	Проект %s импортирован. То, что не перенесено, указано в notes\\Import report.txt.
 1 text	1 текст
 %s texts	Текстов: %s
 1 set	1 набор
@@ -2870,7 +2868,7 @@ What to import	Что импортировать
 Check, then import	Проверьте и импортируйте
 Select project	Выберите проект
 Select what to import	Выберите, что импортировать
-An EUD Editor 3 (.e3s), EUD Editor 2 (.e2s) or euddraft (.eds) project. StarDraft makes a new project from it. The old project does not change.	Проект EUD Editor 3 (.e3s), EUD Editor 2 (.e2s) или euddraft (.eds). StarDraft создаёт из него новый проект. Старый проект не изменяется.
+Select an EUD Editor 3 (.e3s), EUD Editor 2 (.e2s) or euddraft (.eds) project. StarDraft does not change it.	Выберите проект EUD Editor 3 (.e3s), EUD Editor 2 (.e2s) или euddraft (.eds). StarDraft не меняет его.
 The new project gets a copy of the map.	Новый проект получает копию карты.
 Import makes the project and opens it.	Импорт создаёт проект и открывает его.
 No project selected	Проект не выбран
@@ -2887,7 +2885,7 @@ The build folder (as built)	Папка сборки (как собрано)
 Included	Включено
 Not supported	Не поддерживается
 Left out	Исключено
-%s: left out	%s: исключено
+%s: not imported	%s: не импортировано
 part to import	часть для импорта
 parts to import	частей для импорта
 part not imported	часть не импортируется
@@ -2968,7 +2966,7 @@ Add m&usic…	Добавить &музыку…
 Add do&t images…	Добавить &точечные изображения…
 Experimental	Экспериментально
 This import is experimental	Этот импорт экспериментальный
-The import does not change the old project. It only reads it. Before you use the new project, examine it: the parts that the summary lists, a build, and a test of the map in the game. If a part is not imported correctly, report it.	Импорт не изменяет старый проект. Он только читает его. Перед использованием нового проекта проверьте его: части из сводки, сборку и проверку карты в игре. Если какая-то часть импортирована неправильно, сообщите нам.
+The import does not change the old project. Check the parts in the summary, then build and test the map in the game.	Импорт не меняет старый проект. Проверьте части из сводки, затем соберите карту и проверьте её в игре.
 The import is experimental. Some parts can be imported incorrectly.	Импорт экспериментальный. Некоторые части могут быть импортированы неправильно.
 Report feedback…	Отправить отзыв…
  file	 файл
@@ -3013,7 +3011,7 @@ Background	Фон
 Could not export the map: 	Не удалось экспортировать карту: 
 Could not read the file: 	Не удалось прочитать файл: 
 Could not save 	Не удалось сохранить 
-Creep is hidden (View > Map content shows it again)	Слизь скрыта (Вид > Содержимое карты снова показывает его)
+Hid the creep. Show it in View > Map content.	Слизь скрыта. Показать её: Вид > Содержимое карты.
 Cut the terrain	Вырезать местность
 Delete the selected layers (Del in Map layers)	Удалить выбранные слои (Del в «Слоях карты»)
 Did not add 	Не добавлено: 
@@ -3031,7 +3029,7 @@ How layers get into the map that you play	Как слои попадают в к
 Keep in export	Сохранять при экспорте
 La&yer	С&лой
 Lasso	Лассо
-Lasso: draw round the tiles to select. Shift adds, Ctrl removes. Then Ctrl+C copies, and Move moves them.	Лассо: обведите тайлы, чтобы выбрать их. Shift добавляет, Ctrl убирает. Затем Ctrl+C копирует, а «Перемещение» перемещает их.
+Lasso: draw around the tiles to select. Shift adds, Ctrl removes.	Лассо: обведите тайлы, чтобы выделить их. Shift добавляет, Ctrl убирает.
 Layer list	Список слоёв
 Layers	Слои
 Layers stay in this map file while you work on them.\n\nTo make the map that you play in StarCraft, use File > Export map. 	Слои хранятся в этом файле карты, пока вы с ними работаете.\n\nЧтобы создать карту для игры в StarCraft, используйте Файл > Экспорт карты. 
@@ -3047,7 +3045,7 @@ Move layer: a drag on the map moves the selected layers. The other modes' tools 
 Move: drag the selected terrain to another place.	Перемещение: перетащите выбранную местность на другое место.
 Moved the layers back to the side bar	Слои возвращены на боковую панель
 Moved the layers to their own window	Слои перенесены в отдельное окно
-Moved the terrain (one undo step)	Рельеф перемещён (один шаг отмены)
+Moved the terrain	Местность перемещена
 New layer	Новый слой
 New layer (Ctrl+Alt+N)	Новый слой (Ctrl+Alt+N)
 New layer: the tools now change this layer	Новый слой: теперь инструменты изменяют этот слой
@@ -3056,11 +3054,11 @@ Not available: no terrain is selected.	Недоступно: рельеф не �
 Notes	Заметки
 Notes for the mappers. Not in the game. File > Export leaves them out.	Заметки для авторов карты. В игре их нет. Файл > Экспорт их не включает.
 Nothing to move there: make the selection larger	Там нечего перемещать: увеличьте выделение
-Nothing to move there: this layer has no terrain in the selection	Там нечего перемещать: в этом слое нет рельефа в выделении
+The selection has no terrain on this layer	В выделении нет местности на этом слое
 Open a map first: the files go into the map	Сначала откройте карту: файлы попадают в карту
 Paste on the layer: click to place it, and then drag to move it. R turns it, M mirrors it. Right-click or Esc stops.	Вставка в слой: щёлкните, чтобы разместить, затем перетащите для перемещения. R поворачивает, M отражает. Правый щелчок или Esc отменяет.
 Pasted on the layer. Drag to move it. Ctrl+V pastes again.	Вставлено в слой. Перетащите для перемещения. Ctrl+V вставляет снова.
-Protected terrain is hidden (View > Map content shows it again)	Защищённый рельеф скрыт (Вид > Содержимое карты снова показывает его)
+Hid the protected terrain. Show it in View > Map content.	Защищённая местность скрыта. Показать её: Вид > Содержимое карты.
 Put the layers back in the side bar	Вернуть слои на боковую панель
 Remove this symmetry anchor	Удалить этот якорь симметрии
 Removed the file	Файл удалён
@@ -3110,14 +3108,14 @@ Recentered the symmetry anchor	Якорь симметрии отцентров�
 Add symmetry &anchor	Добавить &якорь симметрии
 Merged the symmetry anchors	Якоря симметрии объединены
 Moved the symmetry anchor. Double-click it to remove it.	Якорь симметрии перемещен. Дважды щелкните его, чтобы удалить.
-Symmetry center: drag it to move it, double-click it to put it in the middle, right-click it for more	Центр симметрии: перетащите, чтобы переместить; двойной щелчок — в середину; правый щелчок — еще
-Symmetry anchor: drag it to move it, double-click it to remove it, right-click it for more	Якорь симметрии: перетащите, чтобы переместить; двойной щелчок — удалить; правый щелчок — еще
+Symmetry center: drag to move it. Double-click to center it on the map.	Центр симметрии: перетащите, чтобы переместить. Двойной щелчок ставит его в центр карты.
+Symmetry anchor: drag to move it. Double-click to remove it.	Опорная точка симметрии: перетащите, чтобы переместить. Двойной щелчок убирает её.
 Clear the terrain mas&k	Сбросить мас&ку местности
 Do not &ask again	Больше не спр&ашивать
-A save does not ask about missing start locations. To ask again: Program options > Saving maps.	При сохранении больше нет вопроса о недостающих стартовых точках. Чтобы вернуть: Параметры программы > Сохранение карт.
+Turned off the start location check. Turn it on in Program options > Map.	Проверка начальных позиций выключена. Включить её: Параметры программы > Карта.
 D&rag to move objects	Пе&ретаскивать объекты
-A drag moves units, doodads, sprites and locations	Перетаскивание перемещает юниты, дудады, спрайты и локации
-A drag does not move units, doodads, sprites or locations	Перетаскивание не перемещает юниты, дудады, спрайты и локации
+Turned on dragging of units, doodads, sprites and locations	Перетаскивание юнитов, декораций, спрайтов и областей включено
+Turned off dragging of units, doodads, sprites and locations	Перетаскивание юнитов, декораций, спрайтов и областей выключено
 A drag does not move objects. To move them: Options > Drag to move objects.	Перетаскивание не перемещает объекты. Чтобы перемещать: Параметры > Перетаскивать объекты для перемещения.
 Painting terrain	Рисование местности
 Detailed tiles	Детальные тайлы
@@ -3132,7 +3130,7 @@ New folder…	Новая папка…
 New folder here…	Новая папка здесь…
 Rename folder	Переименовать папку
 Move custom terrain	Переместить свою местность
-A folder with this name is already there.	Папка с таким именем уже есть.
+A folder with this name already exists.	Папка с таким именем уже есть.
 The folder has custom terrain: drag it out of the folder first, or delete it	В папке есть своя местность: сначала перетащите ее из папки или удалите
 The folder has other files: it stays	В папке есть другие файлы: она остается
 Add to &favorites	&Добавить в избранное
@@ -3192,14 +3190,14 @@ Size: medium (Ctrl+wheel changes it)	Размер: средний (Ctrl+коле
 Size: large (Ctrl+wheel changes it)	Размер: большой (Ctrl+колесо меняет его)
 Serial 	Серийный номер 
 Exclude	Исключить
-Direct3D 12 on newer video cards, Vulkan on older ones. If the video card cannot use it: the other, then software drawing (default).	Direct3D 12 на новых видеокартах, Vulkan на старых. Если видеокарта не может его использовать: другой, затем программная отрисовка (по умолчанию).
-Vulkan. If the video card cannot use it: Direct3D 12, then software drawing.	Vulkan. Если видеокарта не может его использовать: Direct3D 12, затем программная отрисовка.
+Direct3D 12 on newer video cards, Vulkan on older ones (default)	Direct3D 12 на новых видеокартах, Vulkan на старых (по умолчанию)
+Vulkan, or Direct3D 12 when the video card does not support it	Vulkan или Direct3D 12, если видеокарта его не поддерживает
 Graphics: Vulkan after a restart	Графика: Vulkan после перезапуска
 Search upgrades	Поиск улучшений
 Search technologies	Поиск технологий
 &Show terrain outside map	&Показывать местность за границами карты
-Map layers: terrain outside of map boundaries shows	Слои карты: местность за границами карты показана
-Map layers: terrain outside of map boundaries is hidden	Слои карты: местность за границами карты скрыта
+Showed the terrain outside the map	Местность за границами карты показана
+Hid the terrain outside the map	Местность за границами карты скрыта
 Terrain can be edited only inside the map. To go outside it, paint on a layer and move the layer.	Местность можно редактировать только внутри карты. Чтобы выйти за её пределы, рисуйте на слое и перемещайте слой.
 Simulate r&ush distance	Моделировать расстояние &раша
 Rush distance	Расстояние раша
@@ -3217,7 +3215,7 @@ Rush distance: no worker reached the other start location	Расстояние �
 Rush distance: %ls to %ls game seconds	Расстояние раша: от %ls до %ls секунд игры
 A worker walks from each start location to each other start location, at Fastest	Рабочий идёт от каждой стартовой позиции к каждой другой стартовой позиции, на максимальной скорости
 The rush distance simulation is not available for Cosmonarchy BW maps. The mining simulation is.	Моделирование расстояния раша недоступно для карт Cosmonarchy BW. Моделирование добычи доступно.
-Mining: %ls minerals a minute	Добыча: %ls минералов в минуту
+Mining: %ls minerals per minute	Добыча: %ls минералов в минуту
 %d workers on minerals at each base, %d game minute at Fastest	%d рабочих на минералах на каждой базе, %d игровая минута на максимальной скорости
 %d workers on minerals at each base, %d game minutes at Fastest	%d рабочих на минералах на каждой базе, %d игровых минут на максимальной скорости
 Select a music track	Выберите музыкальную дорожку
@@ -3256,7 +3254,7 @@ Map layers are experimental. Keep a copy of your map, and report what does not w
 Duplicate linked	Дублировать со связью
 Unlink	Отвязать
 Linked duplicate: it follows the changes of the original. Move it with Move layer.	Связанный дубликат: он повторяет изменения оригинала. Перемещайте его инструментом «Переместить слой».
-Unlinked: the layer is one of its own now	Отвязан: теперь это отдельный слой
+Unlinked the layer	Слой отвязан
 A linked duplicate follows its original: edit 	Связанный дубликат повторяет оригинал: измените 
 the original	оригинал
 , or Unlink this layer (right-click it in Map layers)	 или отвяжите этот слой (щелчок правой кнопкой в «Слоях карты»)
@@ -3293,7 +3291,7 @@ Could not search	Не удалось выполнить поиск
 List: s&prites	Список: с&прайты
 &List: icons	&Список: значки
 In the accent color	В цвете акцента
-The units' icons in the palettes and the Data workspace: in the accent color, not the game's yellow	Значки юнитов в палитрах и в рабочей области «Данные»: в цвете акцента, а не в жёлтом цвете игры
+Show unit icons in the accent color instead of the game's yellow	Показывать значки юнитов в цвете акцента вместо жёлтого цвета игры
 Unit icons	Значки юнитов
 Unit icons: in the accent color	Значки юнитов: в цвете акцента
 Unit icons: in the game's yellow	Значки юнитов: в жёлтом цвете игры
@@ -3338,9 +3336,9 @@ The end point (drag it)	Конечная точка (перетащите её)
 Specific players	Отдельные игроки
 Diagnostics	Диагностика
 Show system diagnostics	Показывать диагностику системы
-The frames a second and the memory that StarDraft uses, at the right of the status bar	Кадры в секунду и память, которую использует StarDraft, справа в строке состояния
-Status bar: frames a second and memory	Строка состояния: кадры в секунду и память
-Status bar: no diagnostics	Строка состояния: без диагностики
+Show frames per second and memory use in the status bar	Показывать кадры в секунду и расход памяти в строке состояния
+Showed the system diagnostics	Диагностика системы показана
+Hid the system diagnostics	Диагностика системы скрыта
 Search for better start places of the workers at each base. The search runs before the game starts.	Найти лучшие стартовые места рабочих на каждой базе. Поиск выполняется до начала игры.
 Search for the places where a worker returns its cargo sooner. The search runs before the game starts.	Найти места, где рабочий раньше возвращает груз. Поиск выполняется до начала игры.
 Search for trips that go to the next mineral field and back (mineral walking). The search runs before the game starts.	Найти пути к соседнему минеральному полю и обратно (mineral walking). Поиск выполняется до начала игры.
@@ -3382,8 +3380,8 @@ Drag to make Variations taller or shorter	Перетащите, чтобы сд�
 Hide variations	Скрыть варианты
 Show variations	Показать варианты
 Symmetry: click to select the mirrors (Alt+0 to Alt+4)	Симметрия: щёлкните, чтобы выбрать зеркала (Alt+0 – Alt+4)
-Immersive mode on	Режим погружения включён
-Immersive mode off	Режим погружения выключен
+Turned on immersive mode	Режим погружения включён
+Turned off immersive mode	Режим погружения выключен
 Immersive mode	Режим погружения
 Locked	Заблокировано
 Sounds and effects for edits on the map	Звуки и эффекты при правке карты
@@ -3456,8 +3454,8 @@ Unit warnings	Предупреждения о юнитах
 Unit &warnings	&Предупреждения о юнитах
 The game does not create this unit: it is partly outside the map	Игра не создаёт этот юнит: он частично за пределами карты
 The game does not create this unit: it cannot stand on this ground	Игра не создаёт этот юнит: он не может стоять на этой поверхности
-Unit warnings show: the units that the game does not create	Предупреждения о юнитах показаны: юниты, которые игра не создаёт
-Unit warnings are hidden (View > Map content shows them again)	Предупреждения о юнитах скрыты (Вид > Содержимое карты показывает их снова)
+Showed warnings on units that the game does not create	Показаны предупреждения у юнитов, которых игра не создаёт
+Hid the unit warnings. Show them in View > Map content.	Предупреждения о юнитах скрыты. Показать их: Вид > Содержимое карты.
 Stac&ked units	Юниты &друг на друге
 No units are stacked	Нет юнитов друг на друге
 &Mod terrain mapper…	&Маппер местности мода…
@@ -3468,10 +3466,10 @@ Pie palett&e	&Круговая палитра
 &Quick open…	&Быстрое открытие…
 &Quick picker…	&Быстрый выбор…
 &Test in Hyperion (melee)	&Тест в Hyperion (melee)
-(not necessary)	(не нужно)
+(optional)	(необязательно)
 (older lines dropped)\n	(старые строки удалены)\n
 ).\n\nThe release before the update is in its place again	).\n\nВерсия до обновления возвращена на место
-. Its window shows the samples and the lines that run; close it to write the report.	. В её окне видны образцы и выполняемые строки; закройте окно, чтобы записать отчёт.
+. Close its window to write the report.	. Закройте его окно, чтобы записать отчёт.
 . The texts are more than 65535 bytes: only StarCraft: Remastered can open the map.	. Тексты длиннее 65535 байт: открыть карту может только StarCraft: Remastered.
 : the file is not a map (.scm, .scx, .chk, .hxm) or a project	: файл не является картой (.scm, .scx, .chk, .hxm) или проектом
 ; no place for a town hall	; нет места для главного здания
@@ -3502,8 +3500,8 @@ Content-Type: application/json\r\n	Content-Type: application/json\r\n
 Could not delete the file 	Не удалось удалить файл 
 Could not delete the folder 	Не удалось удалить папку 
 Could not import the file. It has no "id" column. The first row must give the column names, with "id" for the entry numbers.	Не удалось импортировать файл. В нём нет столбца "id". В первой строке должны быть имена столбцов, а "id" — для номеров записей.
-Could not make the folder 	Не удалось создать папку 
-Could not make the new project: 	Не удалось создать новый проект: 
+Could not create the folder 	Не удалось создать папку 
+Could not create the project: 	Не удалось создать новый проект: 
 Could not move the file 	Не удалось переместить файл 
 Could not rename the folder 	Не удалось переименовать папку 
 Could not write to the map's folder. Select another place for the map.	Не удалось записать в папку карты. Выберите другое место для карты.
@@ -3539,8 +3537,8 @@ ISOM terrains: maps opened from now on use the built-in mod terrains	Местн�
 ISOM terrains: maps opened from now on use the terrain rules file	Местность ISOM: открытые с этого момента карты используют файл правил местности
 Import CSV…	Импорт CSV…
 Import the values of a CSV file into this .dat file. The "id" column gives the entries. The first row gives the columns.	Импортировать значения файла CSV в этот файл .dat. Столбец "id" задаёт записи. Первая строка задаёт столбцы.
-Where town halls cannot go: the box of a town hall or a start location must not reach into the red areas	Недопустимая зона для главных зданий: область главного здания или стартовой локации не должна заходить в красные зоны
-Where resources cannot go: the box of a resource must not reach into the orange areas	Недопустимая зона для ресурсов: область ресурса не должна заходить в оранжевые зоны
+Showed the areas where town halls and start locations cannot go (red)	Показаны зоны, недопустимые для главных зданий и начальных позиций (красные)
+Showed the areas where resources cannot go (orange)	Показаны зоны, недопустимые для ресурсов (оранжевые)
 Inverted location	Инвертированная локация
 Loaded the Hyperion plugin: maps open and save as .hxm too, and Tools > Hyperion tests them	Плагин Hyperion загружен: карты открываются и сохраняются также как .hxm, а Сервис > Hyperion проверяет их
 Lock angle	Зафиксировать угол
@@ -3630,9 +3628,9 @@ Use this terrain	Использовать эту местность
 Use this tile	Использовать этот тайл
 Use this unit	Использовать этот юнит
 Zoom and pan	Масштаб и перемещение
-epTrace closed without a report. Start the map in StarCraft before you start epTrace, and close epTrace's window (not the game) to write the report.	epTrace закрылся без отчёта. Запустите карту в StarCraft до запуска epTrace и закройте окно epTrace (не игру), чтобы записать отчёт.
-epTrace report: no samples. epTrace did not find a script line that runs. Code in onPluginStart and in triggers that run once at map start runs before epTrace can see it; code that runs each trigger cycle (beforeTriggerExec, afterTriggerExec, triggers that repeat) shows in the report.	Отчёт epTrace: нет образцов. epTrace не нашёл выполняемой строки скрипта. Код в onPluginStart и в триггерах, которые выполняются один раз при старте карты, выполняется раньше, чем его увидит epTrace; код, который выполняется в каждом цикле триггеров (beforeTriggerExec, afterTriggerExec, повторяющиеся триггеры), попадает в отчёт.
-Protects the built map so that map editors cannot open it. Your project files do not change.	Защищает собранную карту, чтобы редакторы карт не могли её открыть. Файлы проекта не меняются.
+epTrace closed without a report. Start the map in StarCraft first, then epTrace. To write the report, close the epTrace window.	epTrace закрылся без отчёта. Сначала запустите карту в StarCraft, затем epTrace. Чтобы записать отчёт, закройте окно epTrace.
+epTrace report: no samples. epTrace sees only code that runs each trigger cycle, not code that runs once at map start.	Отчёт epTrace: нет образцов. epTrace видит только код, который выполняется каждый цикл триггеров, а не один раз при запуске карты.
+Protect the built map from being opened in map editors	Защитить собранную карту от открытия в редакторах карт
 frame %d  ·  tick %d%ls	кадр %d  ·  такт %d%ls
 more in the Custom list	ещё в списке «Свой»
 more in the palette	ещё в палитре
@@ -3648,7 +3646,7 @@ Each computer has its own value. Use it only for what that player sees, for exam
 Each computer has its own value. Use it only for what that player sees, for example in Run local block. For a value that is the same on each computer, use "{player}'s mouse y on the map".	У каждого компьютера своё значение. Используйте его только для того, что видит этот игрок, например в «Выполнить локальный блок». Для значения, одинакового на всех компьютерах, используйте «мышь {player} по y на карте».
 Each computer has its own value. Use it only for what that player sees, for example in Run local block. To send it to every computer, use "Share a local value".	У каждого компьютера своё значение. Используйте его только для того, что видит этот игрок, например в «Выполнить локальный блок». Чтобы отправить его на все компьютеры, используйте «Поделиться локальным значением».
 Game time in seconds	Игровое время в секундах
-Goes through the units of a unit group: "the unit" is each one. A unit that died runs "When it dies" one time and leaves the group.	Перебирает юниты группы юнитов: «юнит» — каждый из них. Юнит, который погиб, один раз выполняет «Когда он погибает» и покидает группу.
+Goes through the units of a unit group: "the unit" is each one. A unit that died runs "When it dies" once and leaves the group.	Перебирает юниты группы юнитов: «юнит» — каждый из них. Юнит, который погиб, один раз выполняет «Когда он погибает» и покидает группу.
 How long the game has run, in game seconds: the time that the Elapsed time condition reads. At Fastest speed, a game second is shorter than a real second.	Сколько времени идёт игра, в игровых секундах: время, которое считывает условие «Прошедшее время». На скорости Fastest игровая секунда короче реальной.
 How many of Player 1 to Player 8 are in the game: people and computers that have not left.	Сколько игроков с Игрока 1 по Игрока 8 в игре: люди и компьютеры, которые не вышли.
 If the difference between score and target is at most 5: the score is near the target.	Если разница между счётом и целью не больше 5: счёт близок к цели.
@@ -3663,7 +3661,7 @@ Moves a location by a distance in a direction, in pixels. One tile is 32 pixels.
 Player 1's name is "Mapmaker": give the map maker access to test commands.	Имя Игрока 1 — "Mapmaker": дать автору карты доступ к тестовым командам.
 Runs its actions for each unit made since this loop last ran: trained, built, morphed, or made by a trigger. Inside the loop, the unit is "the unit".	Выполняет свои действия для каждого юнита, созданного с прошлого запуска этого цикла: обученного, построенного, преобразованного или созданного триггером. Внутри цикла юнит — это «юнит».
 Runs its actions for each unit on the map that matches. Inside the loop, the unit is "the unit". For one player, it goes through only that player's units (faster).	Выполняет свои действия для каждого подходящего юнита на карте. Внутри цикла юнит — это «юнит». Для одного игрока перебирает только юниты этого игрока (быстрее).
-Runs its blocks one time for each item of the list, or 8 times for a player array. The counter is the number of the item, for example 0, 1, 2 and so on. Use the counter as the index, for example "change item counter of the list".	Выполняет свои блоки по одному разу для каждого элемента списка или 8 раз для массива игроков. Счётчик — это номер элемента, например 0, 1, 2 и так далее. Используйте счётчик как индекс, например «изменить элемент счётчика списка».
+Runs its blocks once for each item of the list, or 8 times for a player array. The counter is the number of the item, for example 0, 1, 2 and so on. Use the counter as the index, for example "change item counter of the list".	Выполняет свои блоки по одному разу для каждого элемента списка или 8 раз для массива игроков. Счётчик — это номер элемента, например 0, 1, 2 и так далее. Используйте счётчик как индекс, например «изменить элемент счётчика списка».
 Set gold to the number in the chat line after "-give ": the value of a chat command.	Установить gold равным числу в строке чата после "-give ": значение команды чата.
 Set hp to hp + 20, but at least 0 and at most 100: heal the hero, but not above 100.	Установить hp равным hp + 20, но не меньше 0 и не больше 100: вылечить героя, но не выше 100.
 Set start to game seconds since the game started: keep the time when the wave starts. Subtract it later to get the wave's time.	Установить start равным игровым секундам с начала игры: сохранить время начала волны. Позже вычтите его, чтобы получить время волны.
@@ -3721,8 +3719,8 @@ Red factor	Множитель красного
 Green factor	Множитель зелёного
 Blue factor	Множитель синего
 Factor on R, G and B	Множитель для R, G и B
-0: gray. 1: as it is. Above 1 it goes down again (the plugin's curve).	0: серый. 1: без изменений. Выше 1 снова снижается (кривая плагина).
-0: at once	0: сразу
+0 is gray, 1 is unchanged. Above 1, saturation drops again.	0 — серый, 1 — без изменений. Выше 1 насыщенность снова падает.
+0: immediately	0: сразу
 Add stop	Добавить точку
 Remove stop	Удалить точку
 Copied	Скопировано
@@ -3731,7 +3729,7 @@ darkest	самые тёмные
 brightest	самые светлые
 Keep recolor preview	Оставить предпросмотр перекраски
 The map shows the recolor also when this window is closed	Карта показывает перекраску и при закрытом окне
-One stop, every value 1, time 0 (no change of the colors)	Одна точка, все значения 1, время 0 (цвета без изменений)
+Reset to one stop that does not change the colors	Сбросить до одной точки, которая не меняет цвета
 Order one unit to build	Приказать юниту построить
 order {unit} to build {building} at {where}	приказать {unit} построить {building} в {where}
 morph {unit} into {type}	трансформировать {unit} в {type}
@@ -3830,7 +3828,7 @@ Drag: the right edge	Перетаскивание: правый край
 Drag: the top edge	Перетаскивание: верхний край
 Drag: the top left corner	Перетаскивание: левый верхний угол
 Drag: the top right corner	Перетаскивание: правый верхний угол
-Edit > Resize map: drag the map's edges on the map itself (one undo step)	Правка > Изменить размер карты: перетаскивайте края карты прямо на карте (один шаг отмены)
+Drag the edges on the map itself	Перетащите края прямо на карте
 Editors can change terrain, units, doodads, sprites and locations. Each person keeps a local copy of the map, also after you remove them.	Редакторы могут менять местность, юниты, декорации, спрайты и локации. У каждого участника остаётся локальная копия карты, даже после того как вы его удалите.
 End session	Завершить сеанс
 End the session for all participants?	Завершить сеанс для всех участников?
@@ -3872,9 +3870,9 @@ Only a Zerg Larva, a Zerg Egg or a Zerg Cocoon morphs with this block. For other
 Options…	Параметры…
 P&si power	П&си-энергия
 People	Участники
-Psi power is hidden	Пси-энергия скрыта
+Hid the psi power	Пси-энергия скрыта
 Psi power shows the game's rule only: in Mod support mode other units give power too, so it shows nothing	Пси-энергия показывает только правило игры: в режиме поддержки модов энергию дают и другие юниты, поэтому ничего не показывается
-Psi power: light blue buildings have power from a Pylon of their owner, red buildings have no power	Пси-энергия: светло-синие здания получают энергию от пилона своего владельца, у красных зданий энергии нет
+Showed the psi power. Light blue buildings have power, red buildings do not.	Пси-энергия показана. У голубых зданий есть энергия, у красных нет.
 Recent changes	Последние изменения
 Reconnecting…	Переподключение…
 Reset invite links	Сбросить ссылки-приглашения
@@ -3885,7 +3883,6 @@ Resize map	Изменить размер карты
 Resize map: drag an edge or a corner, or drag inside to move the content. Enter applies, Esc cancels.	Изменить размер карты: перетащите край или угол; внутри перетащите, чтобы сдвинуть содержимое. Enter: применить. Esc: отмена.
 Resize map: the map keeps its size	Изменить размер карты: размер карты не изменился
 S&tars in space	&Звёзды в космосе
-Say something	Напишите что-нибудь
 Search maps on scmscx.com	Поиск карт на scmscx.com
 Session: connecting…	Сеанс: подключение…
 Session: waiting for participants	Сеанс: ожидание участников
@@ -3898,7 +3895,7 @@ Space platform	Космическая платформа
 Stop following	Перестать следовать
 Stop following 	Перестать следовать за 
 Stopped following	Следование остановлено
-The download stopped before the end. Try again.	Скачивание прервалось до конца. Попробуйте ещё раз.
+Could not finish the download. Try again.	Скачивание прервалось до конца. Попробуйте ещё раз.
 The file from scmscx.com is not a StarCraft map.	Файл с scmscx.com не является картой StarCraft.
 The invite links are not ready yet	Ссылки-приглашения ещё не готовы
 The map is protected: it cannot be copied from	Карта защищена: из неё нельзя копировать
@@ -3952,7 +3949,7 @@ It does not fit within %d pixels.	В пределах %d пикселей она
 It fits less than 8 pixels away.	Она помещается ближе чем в 8 пикселях.
 It fits %d pixels away.	Она помещается в %d пикселях.
 Pathing problems show the pathing nodes where the unit does not fit. Units can get stuck at a red node.	Проблемы поиска пути показывают узлы пути, где юнит не помещается. На красном узле юниты могут застрять.
-Pathing problems are hidden (View > Display)	Проблемы поиска пути скрыты (Вид > Отображение)
+Hid the pathing problems	Проблемы поиска пути скрыты
 Pathing problems for %ls	Проблемы поиска пути для %ls
 Selec&t tiles at node	Выбрать &тайлы у узла
 Suggest pathing fi&x	&Предложить исправление пути
@@ -3970,7 +3967,7 @@ Changed %d tiles (Ctrl+Z undoes it)	Изменено тайлов: %d (Ctrl+Z о
 Closed the suggested fix: the map changed	Предложенное исправление закрыто: карта изменилась
 Selected 1 tile at the pathing node of region %d	Выбран 1 тайл у узла пути региона %d
 Selected %d tiles at the pathing node of region %d	Выбрано %d тайлов у узла пути региона %d
-The pathing node is not there now: the map changed	Узла пути там больше нет: карта изменилась
+The pathing node no longer exists because the map changed	Узла пути больше нет, потому что карта изменилась
 &Edited graphics	&Изменённая графика
 Turned on Edited graphics	Изменённая графика включена
 Turned off Edited graphics	Изменённая графика выключена
@@ -3979,7 +3976,7 @@ In the game, this unit keeps the old graphics. Turn on New graphics for preplace
 Not shown on the map	Не показано на карте
 The map view does not show this value. The game uses it.	Вид карты не показывает это значение. Игра его использует.
 Show next player's color	Показать цвет следующего игрока
-The map's ground under the image: show or hide	Земля карты под изображением: показать или скрыть
+Show or hide the map's ground under the image	Земля карты под изображением: показать или скрыть
 Add a trigger after the selected block	Добавить триггер после выбранного блока
 Add LangUMS code	Добавить код LangUMS
 Add block of LangUMS text	Добавить блок текста LangUMS
@@ -4016,7 +4013,7 @@ Add list	Добавить список
 Added a list	Список добавлен
 The blocks file could not be read. StarDraft does not save over it: 	Не удалось прочитать файл блоков. StarDraft не перезаписывает его: 
 Another program changed the generated triggers. They show as classic triggers, and a save does not build the blocks. Delete them on the Classic triggers page, then select Build again.	Другая программа изменила созданные триггеры. Они показаны как классические триггеры, и сохранение не собирает блоки. Удалите их на странице «Классические триггеры», затем выберите «Собрать снова».
-Build again	Собрать снова
+Rebuild	Пересобрать
 Another program changed the LangUMS text in the map. Its triggers stay, and a save does not build the blocks.	Другая программа изменила текст LangUMS в карте. Его триггеры остаются, и сохранение не собирает блоки.
 Use blocks	Использовать блоки
 Use text	Использовать текст
@@ -4065,8 +4062,8 @@ Turn	Поворот
 Turn 180°	Поворот 180°
 Mirror left-right	Отразить лево-право
 Mirror top-bottom	Отразить верх-низ
-The players' parts are turned round the middle (the terrain is not exactly the same)	Части игроков повёрнуты вокруг центра (местность не совсем одинакова)
-Each player's part is the same, exactly	Часть каждого игрока точно одинакова
+Turn each player's part around the center. The terrain is not exactly the same.	Части игроков повёрнуты вокруг центра (местность не совсем одинакова)
+Exactly the same part for each player	Часть каждого игрока точно одинакова
 96 x 96 tiles	96 x 96 клеток
 128 x 128 tiles, as most ladder maps	128 x 128 клеток, как у большинства ладдерных карт
 160 x 160 tiles	160 x 160 клеток
@@ -4113,7 +4110,7 @@ A new seed: the settings and the pins stay	Новый сид: настройки
 The seed before	Предыдущий сид
 The seed after	Следующий сид
 Unpin all	Открепить всё
-The bases, ramps and chokes that you moved or set go back to the seed	Перемещённые или настроенные базы, подъёмы и проходы возвращаются к сиду
+Reset the bases, ramps and chokes that you moved	Сбросить перемещённые базы, подъёмы и проходы
 Advanced	Дополнительно
 Show advanced settings	Показать дополнительные настройки
 Hide advanced settings	Скрыть дополнительные настройки
@@ -4137,7 +4134,7 @@ Terrain mix	Состав местности
 Rest	Остальное
 The ground, the high ground and the water	Земля, возвышенность и вода
 Close page	Закрыть страницу
-Make this map in a tab of its own, with its doodads	Создать эту карту в отдельной вкладке, с дудадами
+Create this map in a new tab, with its doodads	Создать эту карту в отдельной вкладке, с дудадами
 Rush	Раш
 Natural	Естественная
 bases	баз
@@ -4147,7 +4144,7 @@ Generating the preview…	Создание предпросмотра…
 Seed 	Зерно 
 try 	попытка 
 The check found a problem in every try. Generate again, or move a base, a ramp or a choke.	Проверка нашла проблему в каждой попытке. Создайте снова или переместите базу, подъём или проход.
-Moved: too near the map's edge (or its copy is)	Перемещено: слишком близко к краю карты (или его копия)
+Moved it away from the map edge	Сдвинуто от края карты
 Moved: too near its own copy across the symmetry	Перемещено: слишком близко к своей копии по симметрии
 Moved: a natural stays next to its main	Перемещено: естественная база остаётся рядом с основной
 Moved: too near another base	Перемещено: слишком близко к другой базе
@@ -4157,7 +4154,7 @@ A click selects the next symmetry	Щелчок выбирает следующу
 Pinned (a right-click unpins it)	Закреплено (правый щелчок открепляет)
 Main ramp. Drag along the main's edge, wheel to set the width (	Подъём основной: перетащите вдоль края основной; колесо задаёт ширину (
  slopes)	 склонов)
-Natural exit. Drag round the natural, wheel to set the width (	Выход естественной: перетащите вокруг неё; колесо задаёт ширину (
+Natural exit. Drag around the natural, wheel to set the width (	Выход естественной: перетащите вокруг неё; колесо задаёт ширину (
 Main and start location. Drag to move, handle to resize.	Основная база и её стартовая позиция: перетащите; маркер задаёт размер.
 A natural: drag it	Естественная база: перетащите её
 Base. Drag to move, right-click to remove.	База: перетащите; правый щелчок удаляет.
@@ -4175,9 +4172,9 @@ Click a point on the map, or press Esc	Щёлкните точку на карт
 There is no unit there. Click a unit, or press Esc.	Там нет юнита. Щёлкните юнит или нажмите Esc.
 There is no location there that this value can use. Click a location, or press Esc.	Там нет локации, которую может использовать это значение. Щёлкните локацию или нажмите Esc.
 The value did not change	Значение не изменилось
-The value did not change: its block is not there now	Значение не изменилось: его блока больше нет
-The value did not change: its command is not there now	Значение не изменилось: его команды больше нет
-The value did not change: its condition or action is not there now	Значение не изменилось: его условия или действия больше нет
+Could not change the value. Its block no longer exists.	Не удалось изменить значение. Его блока больше нет.
+Could not change the value. Its command no longer exists.	Не удалось изменить значение. Его команды больше нет.
+Could not change the value. Its condition or action no longer exists.	Не удалось изменить значение. Его условия или действия больше нет.
 Sets x and y	Задаёт x и y
 Point	Точка
 Selected the point 	Выбрана точка 
@@ -4194,7 +4191,7 @@ Reset all shortcuts	Вернуть все клавиши по умолчанию
 Give every command its default keys?	Вернуть всем командам клавиши по умолчанию?
 Reset all	Сбросить всё
 Use here	Использовать здесь
-Press the new key. Esc: no change.	Нажмите новую клавишу. Esc: без изменений.
+Press the new key. Esc cancels.	Нажмите новую клавишу. Esc отменяет.
 a fixed key	фиксированная клавиша
 also the key of	также клавиша команды
 Reset keys	Вернуть клавиши по умолчанию
@@ -4230,7 +4227,7 @@ Lock or unlock: a locked layer does not change	Заблокировать или
 Entry: the form of the open entry	Запись: форма открытой записи
 Table: the entries as rows and their values as columns	Таблица: записи в строках, их значения в столбцах
 Form: the selected entry's values	Форма: значения выбранной записи
-Table: every entry of the tab, a value a column	Таблица: все записи вкладки, по столбцу на значение
+Table: one row per entry, one column per value	Таблица: строка на запись, столбец на значение
 A project or a map	Проект или карта
 paint terrains, with the edges corrected.	рисует местность с исправленными краями.
 place tiles as they are, with no terrain correction.	ставит тайлы как есть, без коррекции местности.
@@ -4417,7 +4414,7 @@ How small the patches of the other terrains are	Насколько малы пя
 How uneven the edges of the plateaus and of the coast are (the bases keep theirs)	Насколько неровны края плато и побережья (базы сохраняют свои)
 Lakes away from the bases	Озёра вдали от баз
 Land shape	Форма местности
-Path width: 6 tiles at 0, 8 at 50 (most ladder maps), 10 at 100	Ширина путей: 6 клеток при 0, 8 при 50 (большинство ладдерных карт), 10 при 100
+Width of the paths. Most ladder maps: 50.	Ширина проходов. Большинство ладдерных карт: 50.
 Start to start by ground, close positions	От старта до старта по земле, близкие позиции
 The map's side: 128 as most ladder maps	Сторона карты: 128, как у большинства ладдерных карт
 The share of the map that is water	Доля карты, занятая водой
@@ -4434,8 +4431,8 @@ Random settings	Случайные настройки
 Random settings and a new seed. The tileset and map size stay, the pins go.	Случайные настройки и новый сид. Тайлсет и размер карты остаются, закрепления снимаются.
 Left-right	Слева-справа
 Top-bottom	Сверху-снизу
-Mirror left and right: each player's part is the same, exactly	Зеркально слева и справа: часть каждого игрока точно такая же
-Mirror top and bottom: each player's part is the same, exactly	Зеркально сверху и снизу: часть каждого игрока точно такая же
+Mirror left and right, with exactly the same part for each player	Зеркально слева и справа: часть каждого игрока точно такая же
+Mirror top and bottom, with exactly the same part for each player	Зеркально сверху и снизу: часть каждого игрока точно такая же
 Map type	Тип карты
 Scenario	Сценарий
 Start fields	Поля старта
@@ -4471,7 +4468,7 @@ Click the place on the preview (Esc: none)	Щёлкните место на пр
 Lake. Drag to move, wheel to resize, right-click to remove.	Озеро: перетащите; колесо задаёт размер; правый щелчок удаляет.
 High ground. Drag to move, wheel to resize, right-click to remove.	Возвышенность: перетащите; колесо задаёт размер; правый щелчок удаляет.
 At most 32 added features	Не больше 32 добавленных элементов
-Added high ground was left out: it covers a base, a path or a choke, or no ramp fits. Drag it to open ground.	Добавленная возвышенность пропущена: она закрывает базу, путь или узкий проход, или не подходит пандус. Перетащите её на свободное место.
+Could not place the added high ground. Drag it to open ground.	Не удалось разместить добавленную высокую землю. Перетащите её на открытое место.
  pixels	 пикселей
 Custom…	Другой…
 quarter tile	четверть тайла
@@ -4619,7 +4616,7 @@ OK or Apply sets the triggers.	OK или «Применить» задаёт т�
 Line 	Строка 
 No change	Без изменений
 Run once	Выполнить один раз
-The actions run one time in the game: the first time the conditions are true	Действия выполняются один раз за игру: когда условия впервые истинны
+The actions run once in the game, the first time the conditions are true	Действия выполняются один раз за игру: когда условия впервые истинны
 The actions run each time the conditions are true	Действия выполняются каждый раз, когда условия истинны
 The map has no sounds in staredit\\wav\\. Add them in the Assets workspace.	В карте нет звуков в staredit\\wav\\. Добавьте их в рабочей области «Ресурсы».
    has problems	   есть проблемы
@@ -4657,7 +4654,7 @@ Gas workers for each base	Рабочие на газе для каждой ба�
 Extra workers mine the nearest gas source of each base	Дополнительные рабочие добывают ближайший газ у каждой базы
 %ls gas/min	%ls газа/мин
 Last trips (frames) %ls	Последние рейсы (кадры) %ls
-%ls minerals and %ls gas a minute	%ls минералов и %ls газа в минуту
+%ls minerals and %ls gas per minute	%ls минералов и %ls газа в минуту
 Import from map…	Импорт из карты…
 Import from map	Импорт из карты
 Another map…	Другая карта…
@@ -4706,7 +4703,7 @@ Could not change the location ID: 	Не удалось изменить ID ло�
 The map's For each blocks need a free switch	Блокам For each карты нужен свободный переключатель
 Map history…	Журнал карты…
 Timeline	Шкала времени
-Map history on: the map file keeps the edits from now on	История карты включена: файл карты хранит правки с этого момента
+Turned on map history	История карты включена
 The map is protected: it cannot keep a history	Карта защищена: она не может хранить историю
 Save the map as .scx or .scm to keep a history	Сохраните карту как .scx или .scm, чтобы хранить историю
 Keep the map's edits and play them back	Хранить правки карты и воспроизводить их
@@ -4732,11 +4729,11 @@ UnitWinX	UnitWinX
 UnitWinY	UnitWinY
 UnitWinW	UnitWinW
 UnitWinH	UnitWinH
-The map had no isometric terrain data (ISOM). Made the ISOM data from the tiles, so the isometric tools work. Saving the map keeps it.	В карте не было данных изометрической местности (ISOM). Данные ISOM созданы из тайлов, поэтому изометрические инструменты работают. Сохранение карты их сохраняет.
+The map had no isometric terrain data (ISOM), so StarDraft created it from the tiles. Save the map to keep it.	В карте не было данных изометрической местности (ISOM). Данные ISOM созданы из тайлов, поэтому изометрические инструменты работают. Сохранение карты их сохраняет.
 Reopen	Открыть снова
 Feedback #	Отзыв №
 Map changed on the disk	Карта изменена на диске
-Load again	Загрузить снова
+Reload	Перезагрузить
 Keep my changes	Оставить мои изменения
 Light blue	Светло-голубой
 Pale yellow	Бледно-жёлтый
@@ -4747,8 +4744,8 @@ Clear measured area	Очистить измеренную область
 More symmetry options	Другие параметры симметрии
 Map &only	Только &карта
 S&tart locations	&Стартовые позиции
-Start locations show	Стартовые позиции показаны
-Start locations are hidden (View > Display shows them again)	Стартовые позиции скрыты (Вид > Отображение покажет их снова)
+Showed the start locations	Начальные позиции показаны
+Hid the start locations. Show them in View > Map content.	Начальные позиции скрыты. Показать их: Вид > Содержимое карты.
 C&over ground	Местность с &укрытием
 Where town &halls cannot go	Недопустимая зона для &главных зданий
 Where &resources cannot go	Недопустимая зона для &ресурсов
@@ -4757,18 +4754,18 @@ The selection is on the grid, or does not fit on it	Выделение на се
 New &Cosmonarchy map	Новая карта &Cosmonarchy
 New classic ma&p	Новая &классическая карта
 Map &layers	&Слои карты
-Symmetry: none	Симметрия: нет
-Doodads stay when you paint terrain over them	Декорации остаются, когда вы рисуете местность поверх них
-Terrain painted over doodads removes them	Местность, нарисованная поверх декораций, удаляет их
-Sprites: they play their animations	Спрайты: проигрывают свои анимации
-Sprites: still, as the game starts them	Спрайты: неподвижны, как их запускает игра
+Turned off the symmetry	Симметрия выключена
+Turned on keep doodads when painting	Сохранение декораций при рисовании включено
+Turned off keep doodads when painting	Сохранение декораций при рисовании выключено
+Turned on sprite animations	Анимация спрайтов включена
+Turned off sprite animations	Анимация спрайтов выключена
 Click to put the unit back in the picture	Щёлкните, чтобы вернуть юнит в кадр
 Include units	Включить юниты
 Player 12 (neutral)	Игрок 12 (нейтральный)
 Add unit…	Добавить юнит…
 PNG pictures (*.png)	Изображения PNG (*.png)
-Turned the copy, experimental (R and Shift+R turn it, M and Shift+M mirror it)	Копия повёрнута (экспериментально; R и Shift+R поворачивают, M и Shift+M отражают)
-Turned the terrain, experimental	Местность повёрнута (экспериментально)
+Turned the copy (experimental)	Копия повёрнута (экспериментально)
+Turned the terrain (experimental)	Местность повёрнута (экспериментально)
 Mirrored the terrain top and bottom	Местность отражена сверху вниз
 Mirrored the terrain left and right	Местность отражена слева направо
 Start &page	&Стартовая страница
@@ -4796,26 +4793,26 @@ No ground path	Нет наземного пути
 Could not build the map	Не удалось собрать карту
 Scripts (*.eps;*.py)	Скрипты (*.eps;*.py)
 Sounds (*.ogg;*.wav)	Звуки (*.ogg;*.wav)
-Freeze protection off	Защита freeze выкл.
-Freeze protection on	Защита freeze вкл.
+Turned off Freeze protection	Защита freeze выкл.
+Turned on Freeze protection	Защита freeze вкл.
 Protected 1 tile	Защищён 1 тайл
 Unprotected 1 tile	Защита снята с 1 тайла
-Protected terrain shows	Защищённая местность показана
+Showed the protected terrain	Защищённая местность показана
 Psi power shows the game's rule only: on a Cosmonarchy BW map other units give power too, so it shows nothing	Пси-энергия показывает только правило игры: на карте Cosmonarchy BW другие юниты тоже дают энергию, поэтому здесь ничего не показывается
 AI Scripts	Скрипты ИИ
 StarDraft 2.exe	StarDraft 2.exe
-The new program did not start. The old program is in its place again.	Новая программа не запустилась. Старая программа снова на месте.
+Could not start the new version. Restored the old version.	Не удалось запустить новую версию. Восстановлена старая версия.
 Remix: the selection is too small to copy from. Select 8 x 8 tiles or more.	Ремикс: выделение слишком мало для копирования. Выделите 8 x 8 тайлов или больше.
-Remix: paint to make terrain like the map's terrain. To copy from an area, select it, then click the tool again.	Ремикс: рисуйте, чтобы создать местность, похожую на местность карты. Чтобы копировать с области, выделите её и снова выберите инструмент.
+Remix: paint terrain that looks like the map. To copy from an area, select it, then click the tool.	Ремикс: рисуйте, чтобы создать местность, похожую на местность карты. Чтобы копировать с области, выделите её и снова выберите инструмент.
 Remix: making the terrain. Esc stops it.	Ремикс: создаётся местность. Esc — остановить.
 Remix: stopped. The terrain did not change.	Ремикс: остановлено. Местность не изменилась.
-Remix: no change. Paint again for another result.	Ремикс: без изменений. Нарисуйте снова, чтобы получить другой результат.
+Remix: nothing changed. Paint again for another result.	Ремикс: без изменений. Нарисуйте снова, чтобы получить другой результат.
 Remix: the last remix is not finished. Esc stops it.	Ремикс: предыдущий ремикс не завершён. Esc — остановить.
 Could not remix: the map has no isometric terrain data. To remix its tiles, click Tile above the tools.	Не удалось сделать ремикс: в карте нет данных изометрической местности. Чтобы сделать ремикс её тайлов, выберите «Тайл» над инструментами.
 Could not remix: the selected terrain is protected	Не удалось сделать ремикс: выбранная местность защищена
 Remixing…	Ремикс…
-The areas where town halls cannot go are hidden	Недопустимые зоны для главных зданий скрыты
-The areas where resources cannot go are hidden	Недопустимые зоны для ресурсов скрыты
+Hid the areas where town halls cannot go	Недопустимые зоны для главных зданий скрыты
+Hid the areas where resources cannot go	Недопустимые зоны для ресурсов скрыты
 Select tiles with the Select tool first	Сначала выберите тайлы инструментом «Выбор»
 Save as custom terrain	Сохранить как пользовательскую местность
 The custom terrain is not saved	Пользовательская местность не сохранена
@@ -4852,8 +4849,8 @@ Right-click	Правый щелчок
 Menu	Меню
 D&uplicate	Дубли&ровать
 This project's AI scripts	AI-скрипты этого проекта
-Unit collision boxes: the box of each unit that the game uses for its place and its way	Рамки столкновения юнитов: рамка каждого юнита, которую игра использует для места и пути
-Unit collision boxes are hidden	Рамки столкновения юнитов скрыты
+Showed the box that each unit takes up in the game	Показана рамка, которую каждый юнит занимает в игре
+Hid the unit collision boxes	Рамки столкновения юнитов скрыты
 Justin F	Justin F
 IsomTerrain: Copyright (c) 2023 Justin F (MIT License)	IsomTerrain: Copyright (c) 2023 Justin F (лицензия MIT)
 Armoha	Armoha
@@ -4892,9 +4889,9 @@ Delete the script	Удалить этот скрипт
 New script…	Новый скрипт…
 Add an empty script or a ready-made one	Добавить пустой скрипт или готовый
 Copy a game script…	Копировать скрипт игры…
-A script of the game as blocks, to change	Скрипт игры в виде блоков для изменения
+Add a game script as blocks that can be edited	Добавить скрипт игры в виде редактируемых блоков
 Import from a file…	Импорт из файла…
-A script of an aiscript.bin file (of a mod or another map) as blocks	Скрипт из файла aiscript.bin (мода или другой карты) в виде блоков
+Add a script from an aiscript.bin file as blocks	Добавить скрипт из файла aiscript.bin в виде блоков
 Game scripts: automatic	Скрипты игры: автоматически
 Game scripts: trigger actions and melee AI	Скрипты игры: действия триггеров и ИИ Melee
 Game scripts: trigger actions	Скрипты игры: действия триггеров
@@ -4979,7 +4976,7 @@ Visible columns	Видимые столбцы
 Sorted in the default order (the list's)	Отсортировано в порядке по умолчанию (списка)
 Moved the column	Столбец перемещён
 Name in the game	Название в игре
-Showed the columns again	Столбцы снова показаны
+Showed the columns	Столбцы показаны
 Fitted the column width	Ширина столбца подогнана
 Add page	Добавить страницу
 A new page after this one, with the same picture	Новая страница после этой, с тем же изображением
@@ -5018,7 +5015,7 @@ U&nprotect terrain	С&нять защиту с местности
 Create loca&tion	Создать &локацию
 Hide code	Скрыть код
 Show code	Показать код
-Change the size on a picture of the map: drag the edges of a rectangle (one undo step)	Изменение размера на изображении карты: перетащите края прямоугольника (один шаг отмены)
+Drag the edges on a picture of the map	Перетащите края на изображении карты
 Play WAV	Воспроизвести WAV
 Display speaking portrait	Показать говорящий портрет
 Sound files	Звуковые файлы
@@ -5040,7 +5037,7 @@ Terrain fields of random shapes	Поля местности случайной �
 The light and dark parts, or the colors, of an image	Светлые и тёмные части или цвета изображения
 A new map that looks like another map	Новая карта, похожая на другую карту
 Copy a map	Копировать карту
-The size, tileset, terrain and doodads of a map that you have	Размер, тайлсет, местность и декорации карты, которая у вас есть
+The size, tileset, terrain and doodads of another map	Размер, тайлсет, местность и декорации другой карты
 Tiny shapes (about 6 tiles)	Очень мелкие формы (около 6 тайлов)
 Small shapes (about 12 tiles)	Мелкие формы (около 12 тайлов)
 Medium shapes (about 24 tiles)	Средние формы (около 24 тайлов)
@@ -5051,22 +5048,22 @@ Half diamond	Половина ромба
 Thin ridges and spurs and one-step rims are possible	Возможны тонкие гребни, выступы и края в один шаг
 Light and dark	Светлое и тёмное
 Dark parts are water, light parts are high ground, the rest is ground	Тёмные части — вода, светлые — высокая земля, остальное — земля
-The colors are water, ground and high ground (Colors as: the way to read them)	Цвета — вода, земля и высокая земля («Цвета как»: способ их прочтения)
-Water, ground and high ground with their edges: the map can be edited as usual	Вода, земля и высокая земля с их краями: карту можно редактировать как обычно
+The colors are water, ground and high ground	Цвета — вода, земля и высокая земля
+Water, ground and high ground with their edges	Вода, земля и высокая земля с их краями
 Tiles	Тайлы
-Each tile is the tileset's tile with the nearest colors: no edges, no isometric terrain	Каждый тайл — тайл тайлсета с ближайшими цветами: без краёв и без изометрической местности
+The tiles with the nearest colors, without isometric terrain	Тайлы с ближайшими цветами, без изометрической местности
 The tiles nearest to the image's colors	Тайлы с ближайшими к изображению цветами
 Light and saturation	Яркость и насыщенность
 The tiles as light and as gray or colorful as the image, in any hue	Тайлы по яркости и серости или цветности изображения, в любом оттенке
 Own colors	Цвета изображения
-The image's three main color groups are water, ground and high ground (Color order: which is which)	Три основные группы цветов изображения — вода, земля и высокая земля (Порядок цветов: что есть что)
+The image's three main colors are water, ground and high ground	Три основных цвета изображения — вода, земля и высокая земля
 Blue is water, white and light gray are high ground, the rest is ground	Синий — вода, белый и светло-серый — высокая земля, остальное — земля
 Satellite	Спутник
-Blue is water, green is ground; brown, gray and white are high ground	Синий — вода, зелёный — земля; коричневый, серый и белый — высокая земля
+Blue is water, green is ground, other colors are high ground	Синий — вода, зелёный — земля, остальные цвета — высокая земля
 Heat map	Тепловая карта
-Cold colors (blue, violet) are water, green is ground, warm colors (yellow, red) are high ground	Холодные цвета (синий, фиолетовый) — вода, зелёный — земля, тёплые (жёлтый, красный) — высокая земля
+Cold colors are water, green is ground, warm colors are high ground	Холодные цвета — вода, зелёный — земля, тёплые — высокая земля
 RGB	RGB
-The strongest of red, green and blue: red is high ground, green is ground, blue is water	Самый сильный из красного, зелёного и синего: красный — высокая земля, зелёный — земля, синий — вода
+Red is high ground, green is ground, blue is water	Красный — высокая земля, зелёный — земля, синий — вода
 Ground	Земля
 The image's transparent parts are ground	Прозрачные части изображения — земля
 The image's transparent parts are null tiles (no terrain)	Прозрачные части изображения — пустые тайлы (без местности)
@@ -5076,19 +5073,19 @@ Crop	Обрезать
 The middle square of the image	Средний квадрат изображения
 Terrain that the terrain brush can edit, in the map's look	Местность, которую может править кисть местности, в виде карты
 Map's tiles	Тайлы карты
-The map's own tiles, also those that are not isometric terrain. No isometric terrain.	Собственные тайлы карты, в том числе не являющиеся изометрической местностью. Без изометрической местности.
+The map's own tiles, without isometric terrain	Собственные тайлы карты, без изометрической местности
 Keep	Сохранить
-The new map has the map's water, levels and cliffs at the same places, with new tiles	В новой карте вода, уровни и обрывы находятся на тех же местах, но с новыми тайлами
-The new map has parts of the map at random places: a new layout each time	В новой карте части карты стоят в случайных местах: каждый раз новая компоновка
+The same water, levels and cliffs, with new tiles	Те же вода, уровни и утёсы с новыми тайлами
+Parts of the map at random places	Части карты в случайных местах
 Select the map to copy	Выберите карту для копирования
 Previous generation	Предыдущий вариант
-The generation before (Alt+Left)	Предыдущий вариант (Alt+Left)
+Go to the previous generation (Alt+Left)	Предыдущий вариант (Alt+Left)
 Next generation	Следующий вариант
-The generation after (Alt+Right)	Следующий вариант (Alt+Right)
+Go to the next generation (Alt+Right)	Следующий вариант (Alt+Right)
 Randomize settings	Случайные настройки
-Random settings and a new map. The tileset and map size stay, the pins go.	Случайные настройки и новая карта. Тайлсет и размер карты остаются, булавки убираются.
+Randomize the settings, but keep the tileset and map size. Pins are removed.	Случайные настройки с тем же тайлсетом и размером карты. Булавки убираются.
 Randomize map	Случайная карта
-Another map of the same settings; the pins stay (Space)	Другая карта с теми же настройками; булавки остаются (Пробел)
+Generate another map with the same settings and pins (Space)	Создать другую карту с теми же настройками и булавками (Пробел)
 Generated in	Создано за
 Stopped. Select Randomize map or change a setting.	Остановлено. Выберите «Случайная карта» или измените настройку.
 Some tiles do not fit their neighbors. Select Randomize map.	Некоторые тайлы не подходят к соседним. Выберите «Случайная карта».
@@ -5099,7 +5096,7 @@ A start location cannot reach the others. Select Randomize map.	Одна ста�
 The check found a problem in every attempt. Select Randomize map, or move a base, a ramp or a choke.	Проверка нашла проблему во всех попытках. Выберите «Случайная карта» или переместите базу, пандус или узкое место.
 Both	Оба
 Mirror both ways	Зеркально в обе стороны
-The map is turned 180 degrees round its middle	Карта поворачивается на 180 градусов вокруг центра
+Turn the map 180 degrees around its center	Карта поворачивается на 180 градусов вокруг центра
 Project and map	Проект и карта
 The project goes into a new folder with its name, in this folder	Проект помещается в новую папку с его названием внутри этой папки
 The map that Build makes	Карта, которую создаёт «Сборка»
@@ -5120,19 +5117,19 @@ Fit	Вписать
 Make as	Сделать как
 Match	Подобрать
 Hue	Оттенок
-Turns the image's colors round the color wheel before the tiles are matched (0: as the image is)	Поворачивает цвета изображения по цветовому кругу перед подбором тайлов (0: как в изображении)
+Shift the image's colors before the tiles are matched	Сдвигает оттенок изображения перед подбором тайлов
 Brightness	Яркость
-Less than 0: darker tiles; more than 0: lighter tiles	Меньше 0: более тёмные тайлы; больше 0: более светлые тайлы
+Lower is darker, higher is lighter	Меньше — темнее, больше — светлее
 Contrast	Контраст
-More than 50: the light and the dark parts are further apart	Больше 50: светлые и тёмные части дальше друг от друга
+Higher sets the light and dark parts further apart	Чем выше, тем сильнее различаются светлые и тёмные части
 Read as	Считывать как
 Colors as	Цвета как
-Which of the dark, middle and light colors are water, ground and high ground: 6 orders	Какие из тёмного, среднего и светлого цветов — вода, земля и высокая земля: 6 вариантов порядка
-More than 50: the light and the dark parts are further apart (more water and high ground)	Больше 50: светлые и тёмные части дальше друг от друга (больше воды и высокой земли)
+Which of the three main colors are water, ground and high ground	Какие из трёх основных цветов — вода, земля и высокая земля
+Higher gives more water and more high ground	Чем выше, тем больше воды и высокой земли
 Water below	Вода ниже
-Parts darker than this are water (0: no water)	Части темнее этого значения — вода (0: без воды)
+Parts darker than this are water	Части темнее этого — вода
 High ground above	Высокая земля выше
-Parts lighter than this are high ground (100: no high ground)	Части светлее этого значения — высокая земля (100: без высокой земли)
+Parts lighter than this are high ground	Части светлее этого — высокая земля
 Invert	Инвертировать
 On: dark parts are high ground and light parts are water	Вкл.: тёмные части — высокая земля, светлые — вода
 Transparent	Прозрачный
@@ -5154,20 +5151,20 @@ Other minerals	Прочие минералы
 Other geyser	Прочий гейзер
 Smallest shape	Самая мелкая форма
 Upside-down parts	Перевёрнутые части
-Parts of the map can also show top to bottom: more variety, less like the map	Части карты могут также отображаться сверху вниз: больше разнообразия, меньше сходства с картой
+Also use parts of the map upside down, for more variety	Использовать и перевёрнутые части карты для разнообразия
 Contradictions	Противоречия
 Attempts before restarting	Попыток до перезапуска
 When no tile fits, the remix backs up and retries. After this many attempts it restarts the map.	Если ни один тайл не подходит, ремикс откатывается и пробует снова. После стольких попыток карта начинается заново.
 Go back	Откат назад
 How far back an attempt can go, in parts of the map. Further back helps on hard maps, but takes longer.	Насколько далеко назад может откатиться попытка, в частях карты. Дальний откат помогает на сложных картах, но занимает больше времени.
 Restarts	Перезапуски
-How many times the remix starts the map again before it stops. Stop ends it at any time.	Сколько раз ремикс начинает карту заново, прежде чем остановиться. «Остановить» завершает его в любой момент.
+How many times the remix restarts the map before it stops	Сколько раз ремикс начинает карту заново, прежде чем остановиться
 Repairs before forcing a tile	Исправлений до принудительного тайла
-When no tile fits, the remix makes the area round it again. After this many repairs at one place, it puts a tile there that does not fit.	Если ни один тайл не подходит, ремикс заново создаёт область вокруг. После стольких исправлений в одном месте он ставит туда тайл, который не подходит.
+How many times the remix repairs one place before it uses a tile that does not fit	Сколько раз ремикс исправляет одно место, прежде чем поставить неподходящий тайл
 Fix passes	Проходы исправления
-After the map is filled, how many times the remix makes the areas with tiles that do not fit again.	После заполнения карты: сколько раз ремикс заново обрабатывает области с неподходящими тайлами.
+How many times the remix redoes the areas with tiles that do not fit	Сколько раз ремикс переделывает области с неподходящими тайлами
 Tries	Попытки
-When the result's terrain is far from the source map's, the remix makes the map again, up to this many times, and keeps the best.	Если местность результата сильно отличается от местности исходной карты, ремикс создаёт карту заново — до стольких раз — и оставляет лучшую.
+How many maps the remix tries when the terrain differs from the source map. It keeps the best.	Сколько карт пробует ремикс, когда местность отличается от исходной. Остаётся лучшая.
 The seed, or a seed code with the pins. Type or paste one, then Enter.	Сид или код сида с булавками. Введите или вставьте его и нажмите Enter.
 Retry with new seeds	Повторить с новыми сидами
 When a generation fails, the page tries new seeds (up to 5)	Если создание не удалось, страница пробует новые сиды (до 5)
@@ -5198,7 +5195,7 @@ Add field	Добавить поле
 A new field: a terrain in shapes of one size	Новое поле: местность в формах одного размера
 Stop the remix. Its tiles so far stay in the preview.	Остановить ремикс. Уже созданные тайлы остаются в предпросмотре.
 Zoom out	Уменьшить
-Zoom in (or the wheel; drag the map to move it)	Увеличить (или колесо; перетащите карту, чтобы сдвинуть её)
+Zoom in (mouse wheel)	Приблизить (колесо мыши)
 The share of the map that each field asks for. The rest is the ground.	Доля карты, которую запрашивает каждое поле. Остальное — земля.
 Amount	Количество
 Edges	Края
@@ -5216,11 +5213,11 @@ Purple	Фиолетовый
 Pink	Розовый
 Brown	Коричневый
 Ask about missing start locations	Спрашивать об отсутствующих стартовых позициях
-Before a save: a map that StarCraft will not start (players without start locations) asks to place them	Перед сохранением: карта, которую StarCraft не запустит (игроки без стартовых позиций), предлагает их расставить
+Ask before saving a map with players that have no start location	Спрашивать перед сохранением карты, где у игроков нет начальной позиции
 Allow extra start locations	Разрешить доп. стартовые позиции
-Off: a new start location for a player moves the start location that the player has	Выкл.: новая стартовая позиция игрока переносит его текущую стартовую позицию
-Use the terrains of a terrain rules file (.isom, from the tools in Tools > Cosmonarchy), not the mod's own. Maps opened after a change use it.	Использовать местности из файла правил местности (.isom, из инструментов Сервис > Cosmonarchy), а не собственные местности мода. Карты, открытые после изменения, используют его.
-The mod's ramps and bridges from a file (Tools > Cosmonarchy > Ramp and bridge mapper) for the Ramp brush and the Bridge tool	Пандусы и мосты мода из файла (Сервис > Cosmonarchy > Маппер пандусов и мостов) для кисти «Пандус» и инструмента «Мост»
+When off, a new start location replaces the player's old one	Если выключено, новая начальная позиция заменяет старую позицию игрока
+Use a terrain rules file (.isom) instead of the mod's own terrains. Reopen maps to apply it.	Использовать файл правил местности (.isom) вместо местности мода. Чтобы применить, откройте карты заново.
+Use ramps and bridges from a file of the Ramp and bridge mapper	Использовать рампы и мосты из файла редактора рамп и мостов
 Select Crown Launcher's Cosmonarchy folder, or Prerelease or Release	Выберите папку Cosmonarchy в Crown Launcher, Prerelease или Release
 Select a terrain rules file (*.isom)	Выберите файл правил местности (*.isom)
 Select a passages file (*.scpass)	Выберите файл проходов (*.scpass)
@@ -5263,7 +5260,7 @@ Make maps with the units of the Cosmonarchy BW mod.	Создавайте кар�
 Row	Строка
 Previous maps	Предыдущие карты
 Next maps	Следующие карты
-Opposite corners: a copy turned 180 degrees round the center	Противоположные углы: копия, повёрнутая на 180 градусов вокруг центра
+Opposite corners: a copy turned 180 degrees around the center	Противоположные углы: копия, повёрнутая на 180 градусов вокруг центра
 Symmetry mode	Режим симметрии
 Turns	Повороты
 Mirrors	Зеркала
@@ -5277,12 +5274,12 @@ Place all	Разместить все
 Source only	Только исходная
 New	Новая
 Custom: the tools place your custom terrain. Select custom terrain in the list.	Свой: инструменты ставят вашу пользовательскую местность. Выберите её в списке.
-Mirror across the 2:1 line from top left to bottom right (the edges of the diamonds)	Зеркально по линии 2:1 из левого верхнего угла в правый нижний (края ромбов)
-Mirror across the 2:1 line from bottom left to top right (the edges of the diamonds)	Зеркально по линии 2:1 из левого нижнего угла в правый верхний (края ромбов)
+Mirror across the 2:1 line from top left to bottom right	Отразить по линии 2:1 из левого верхнего в правый нижний угол
+Mirror across the 2:1 line from bottom left to top right	Отразить по линии 2:1 из левого нижнего в правый верхний угол
 Symmetry: click to select the mirrors (Alt+0 to Alt+6)	Симметрия: щёлкните, чтобы выбрать зеркала (Alt+0 – Alt+6)
 Symmetry options: the rotation, the copies to place and the terrain of each copy	Параметры симметрии: поворот, копии для размещения и местность каждой копии
 Symmetry options: the rotation	Параметры симметрии: поворот
-Overlays: show the map's ground, tiles and units in colors (View > Display)	Наложения: показывают землю, тайлы и юниты карты цветом (Вид > Отображение)
+Overlays: show the ground, tiles and units in colors	Наложения: показывают землю, тайлы и юнитов в цвете
 Turn clockwise what is on the cursor (R, experimental)	Повернуть по часовой стрелке то, что под курсором (R, экспериментально)
 Turn back what is on the cursor (Shift+R, experimental)	Повернуть обратно то, что под курсором (Shift+R, экспериментально)
 Invite	Пригласить
@@ -5292,9 +5289,9 @@ Resource area	Зона ресурсов
 Only for its race	Только для его расы
 Layout only (AI)	Только схема (ИИ)
 Main town (AI)	Главный город (ИИ)
-Cloaked: the computer player uses the unit as a layout (where to build or guard); the unit is not made	Невидимость: компьютерный игрок использует юнит как схему (где строить или охранять); сам юнит не создаётся
+Cloaked: only a layout that tells the computer player where to build or guard	Маскировка: только разметка, которая указывает компьютеру, где строить или охранять
 Burrowed: on a resource of Player 12, the Hit points field is the number of its resource area	Закопан: на ресурсе Игрока 12 поле «Очки здоровья» — номер его зоны ресурсов
-Lifted: the unit is made only when its owner plays its race	Взлетел: юнит создаётся, только если его владелец играет этой расой
+Lifted: the game creates the unit only when its owner plays its race	Взлетел: юнит создаётся, только если его владелец играет этой расой
 Hallucinated: the computer player keeps the layout but does not ask for the unit	Галлюцинация: компьютерный игрок сохраняет схему, но не запрашивает юнит
 Invincible: the computer player's layout belongs to its main town	Неуязвимый: схема компьютерного игрока относится к его главному городу
 PlayWAV	PlayWAV
@@ -5361,10 +5358,10 @@ Images (*.png;*.bmp;*.gif;*.jpg;*.jpeg)	Изображения (*.png;*.bmp;*.gi
 New Cosmonarchy map	Новая карта Cosmonarchy
 New classic map	Новая классическая карта
 Accent	Акцент
-A save asks about missing start locations	При сохранении спрашивается об отсутствующих стартовых позициях
-A save does not ask about missing start locations	При сохранении не спрашивается об отсутствующих стартовых позициях
-A player can have many start locations	У игрока может быть несколько стартовых позиций
-A player has one start location: a new one moves it	У игрока одна стартовая позиция: новая перемещает её
+Turned on the start location check	Проверка начальных позиций включена
+Turned off the start location check	Проверка начальных позиций выключена
+Turned on extra start locations	Дополнительные начальные позиции включены
+Turned off extra start locations	Дополнительные начальные позиции выключены
 Unit icons in the accent color	Иконки юнитов в цвете акцента
 Max	Максимум
 Ramp and bridge mapper	Маппер пандусов и мостов
@@ -5380,7 +5377,7 @@ StarDraft 2 project (*.stardraft;*.eds)	Проект StarDraft 2 (*.stardraft;*.
 Loading preview…	Загрузка предпросмотра…
 Preview unavailable	Предпросмотр недоступен
 Player vision	Обзор игрока
-Show only the terrain visible to the travelling unit	Показывать только местность, видимую путешествующему юниту
+Show only the terrain visible to the traveling unit	Показывать только местность, видимую путешествующему юниту
 Swap A / B	Поменять A / B
 Set endpoints	Задать конечные точки
 Click a start and an end on the map. Esc cancels. Drag the map markers to adjust them.	Щёлкните начальную и конечную точку на карте. Esc — отмена. Перетащите маркеры на карте, чтобы их изменить.
@@ -5438,8 +5435,8 @@ Rotates the cursor position, then snaps each copy	Поворачивает по�
 Precise: rotates the cursor position, then snaps each copy	Точный: поворачивает позицию курсора, затем привязывает каждую копию
 Brush rotation	Поворот кисти
 The copies rotate the brush around the anchor and flip it across the mirrors	Копии поворачивают кисть вокруг якоря и переворачивают её через зеркала
-Brush rotation: on	Поворот кисти: вкл.
-Brush rotation: off	Поворот кисти: выкл.
+Turned on brush rotation	Поворот кисти включён
+Turned off brush rotation	Поворот кисти выключен
 No copies: select the mirrors first	Нет копий: сначала выберите зеркала
 Default terrain for copies	Местность по умолчанию для копий
 Same as the brush	Как у кисти
@@ -5736,12 +5733,12 @@ the map's triggers are read-only now	триггеры карты теперь т
 the triggers changed in the list too	триггеры изменились и в списке
 Inspector	Инспектор
 I&nspector	&Инспектор
-The Inspector shows	Инспектор показан
-The Inspector is hidden (View > Panels > Inspector shows it again)	Инспектор скрыт (Вид > Панели > Инспектор покажет его снова)
+Showed the Inspector	Инспектор показан
+Hid the Inspector. Show it in View > Panels > Inspector.	Инспектор скрыт. Показать его: Вид > Панели > Инспектор.
 Selection bar	Панель выделения
 Selection &bar	Панель &выделения
-The selection bar shows	Панель выделения показана
-The selection bar is hidden (View > Panels > Selection bar shows it again)	Панель выделения скрыта (Вид > Панели > Панель выделения покажет её снова)
+Showed the selection bar	Панель выделения показана
+Hid the selection bar. Show it in View > Panels > Selection bar.	Панель выделения скрыта. Показать её: Вид > Панели > Панель выделения.
 Mixed	Разные
  units selected	 юнитов выделено
  tiles selected	 тайлов выделено
@@ -5769,7 +5766,7 @@ Turn clockwise	Повернуть по часовой стрелке
  panel on the right	: панель справа
 &Reset panels	С&бросить панели
 Reset panels	Сбросить панели
-Drag to move, double click to float.	Перетащите, чтобы переместить; двойной щелчок открывает в окне.
+Drag to move, double-click to float	Перетащите, чтобы переместить, двойной щелчок открывает в окне
 Fold left side	Свернуть левую сторону
 Fold right side	Свернуть правую сторону
 Show left side	Показать левую сторону
@@ -5852,7 +5849,7 @@ Claude Code is set up. Restart it to use StarDraft.	Claude Code настроен
 Codex is set up. Restart it to use StarDraft.	Codex настроен. Перезапустите его, чтобы использовать StarDraft.
 Claude Code was not found. Paste the copied command in a terminal.	Claude Code не найден. Вставьте скопированную команду в терминал.
 Codex was not found. Paste the copied command in a terminal.	Codex не найден. Вставьте скопированную команду в терминал.
-Setup did not work. Paste the copied command in a terminal.	Не удалось настроить. Вставьте скопированную команду в терминал.
+Could not set up the agent. Paste the copied command in a terminal.	Не удалось настроить. Вставьте скопированную команду в терминал.
 Setting up Claude Code…	Настройка Claude Code…
 Setting up Codex…	Настройка Codex…
 The setup command for Claude Code	Команда настройки для Claude Code
@@ -5872,7 +5869,7 @@ Show the list of edits with a picture of the map after each one	Показать
 Go to the map and play or drag through its edits	Перейти к карте и проиграть или прокрутить её правки
 Terrain, units, doodads, sprites, locations, fog of war, layers, protected terrain, map size and tileset	Местность, юниты, декорации, спрайты, локации, туман войны, слои, защищённая местность, размер карты и тайлсет
 Triggers, briefing, players and forces, map texts, sounds and other files, unit settings and data edits	Триггеры, брифинг, игроки и команды, тексты карты, звуки и другие файлы, настройки юнитов и правки данных
-The history is saved in this map file and makes it larger. To publish the map, use File > Export: the exported map has no history.	Журнал хранится в этом файле карты и увеличивает его. Чтобы опубликовать карту, используйте Файл > Экспорт: в экспортированной карте журнала нет.
+The map file keeps the history, which makes it larger. To publish the map without it, use File > Export map.	История хранится в файле карты и увеличивает его. Чтобы опубликовать карту без неё, используйте Файл > Экспорт карты.
 Clear the Log	Очистить журнал
 The trigger of this error no longer exists	Триггера с этой ошибкой больше нет
 timer	таймер
@@ -5888,8 +5885,8 @@ the whole game	всю игру
 each player	каждого игрока
 A timer counts by itself. No trigger has to count for it.	Таймер считает сам. Триггеру не нужно считать за него.
 How long the timer runs, in seconds or in frames. A frame is 42 ms at Fastest.	Сколько работает таймер, в секундах или кадрах. Кадр длится 42 мс на максимальной скорости.
-Stops: the timer runs one time. Repeats: the timer runs in a loop, and the loop does not drift.	Останавливается: таймер работает один раз. Повторяется: таймер работает по кругу, и отставание не накапливается.
-At map start: no trigger is necessary. When a trigger starts it: use the action Start, stop or pause a timer.	При запуске карты: триггер не нужен. Когда его запускает триггер: используйте действие «Запустить, остановить или приостановить таймер».
+Stops: the timer runs once. Repeats: the timer runs in a loop without drift.	Останавливается: таймер работает один раз. Повторяется: таймер работает по кругу, и отставание не накапливается.
+At map start: the timer starts by itself. When a trigger starts it: use the action Start, stop or pause a timer.	При запуске карты: таймер запускается сам. Когда его запускает триггер: используйте действие запуска, остановки или паузы таймера.
 The whole game: one timer. Each player: every player has their own time and state.	Всю игру: один таймер. Каждого игрока: у каждого игрока своё время и состояние.
 There is no timer. Add one in Definitions.	Таймера нет. Добавьте его в «Определениях».
 Empty: the timer's own length. A length typed here is for this round only.	Пусто: собственная длительность таймера. Введённая здесь длительность действует только на этот раз.
@@ -5958,8 +5955,8 @@ portrait	портрет
 unit	юнит
 Move StarDraft to the Applications folder first	Сначала переместите StarDraft в папку «Программы»
 Auto &convert to terrain	Сразу &превращать в местность
-Placed doodads become terrain	Размещённые декорации становятся местностью
-Placed doodads stay doodads	Размещённые декорации остаются декорациями
+Turned on auto convert to terrain	Автоматическое превращение в местность включено
+Turned off auto convert to terrain	Автоматическое превращение в местность выключено
 Do not snap	Не привязывать
 Snap to grid	Привязать к сетке
 Place anywhere	Размещать где угодно
@@ -6008,8 +6005,8 @@ Restore the map to this point? The later edits stay in the history.	Восста
 Paint &to protected terrain	Рисовать до за&щищённой местности
 Paint to protected terrain	Рисовать до защищённой местности
 paint right up to protected tiles, also where the edge does not blend.	рисует вплотную к защищённым тайлам, даже где край не сочетается.
-Isometric terrain goes right up to protected tiles	Изометрическая местность доходит вплотную до защищённых тайлов
-Isometric terrain blends in front of protected tiles	Изометрическая местность сглаживается перед защищёнными тайлами
+Turned on paint to protected terrain	Рисование до защищённой местности включено
+Turned off paint to protected terrain	Рисование до защищённой местности выключено
 &Add to favorites	&Добавить в избранное
 &Remove from favorites	&Убрать из избранного
 To add a favorite, click the star of a block.	Чтобы добавить блок в избранное, щёлкните его звезду.
@@ -6446,14 +6443,14 @@ Could not read the game data in this folder:	Не удалось прочита�
 Set StarCraft folder	Указать папку StarCraft
 software (WARP)	программный (WARP)
 The last start with 	Последний запуск с  
- did not show its window: that driver is not used now (Program options > Graphics)	 не показал окно: этот драйвер сейчас не используется (Параметры программы > Графика)
+ did not show the window. StarDraft no longer uses that driver. Change it in Program options > Appearance.	 не показал окно. StarDraft больше не использует этот драйвер. Изменить его: Параметры программы > Оформление.
 Could not start: the video card is not usable (	Не удалось запустить: видеокарту нельзя использовать (
  is necessary.	 требуется.
 Graphics: 	Графика: 
 Sound file	Звуковой файл
 The ISOM could not be made from the tiles: 	Не удалось создать ISOM из тайлов: 
-Made the ISOM again from the tiles: 	ISOM заново создан из тайлов: 
- values changed (Undo takes it back)	 значений изменено (Отменить вернёт их)
+Rebuilt the ISOM from the tiles: 	ISOM заново создан из тайлов: 
+ values changed	 значений изменено
 The ISOM already matches the tiles	ISOM уже соответствует тайлам
 ISOM terrains: maps opened from now on use the terrain rules override	Местность ISOM: карты, открытые с этого момента, используют заменённые правила местности
 ISOM terrains: maps opened from now on use the mod's terrain rules	Местность ISOM: карты, открытые с этого момента, используют правила местности мода
@@ -6504,8 +6501,8 @@ Exported the wireframe	Вайрфрейм экспортирован
  as a Cosmonarchy map: the StarCraft folder is not set	 как карту Cosmonarchy: папка StarCraft не указана
  changed on the disk, but it could not be read	 изменён на диске, но его не удалось прочитать
 Another program changed 	Другая программа изменила 
-: loaded it again	: загружено заново
-. Load it again? Your unsaved changes will be lost.	. Загрузить заново? Несохранённые изменения будут потеряны.
+: reloaded	: загружено заново
+. Reload it? Your unsaved changes will be lost.	. Загрузить заново? Несохранённые изменения будут потеряны.
 Keyboard shortcuts: a key that StarDraft 2 cannot use is left out: 	Сочетания клавиш: клавиша, которую StarDraft 2 не может использовать, пропущена: 
  doodads where they fit the terrain	 декораций там, где они подходят к местности
  map revealers	 открывателей карты
@@ -6514,8 +6511,6 @@ Cosmonarchy BW skips these lines of the triggers' Comment actions:	Cosmonarchy B
  start locations	 начальных позиций
 &Hidden locations	&Скрытые локации
 &All ranges	&Все радиусы
-Range of the selected units: 	Радиус выбранных юнитов: 
- is hidden	 скрыт
 &Protected terrain	&Защищённая местность
 &Creep ground	&Слизь
 &Doodad tiles	Тайлы &декораций
@@ -6524,14 +6519,11 @@ Snapped 	Привязано
  to the grid	 к сетке
  units: the limit of Cosmonarchy BW	 юнитов: это предел Cosmonarchy BW
 Moved the start location of Player 	Перемещена начальная позиция: Игрок 
- show again	 снова отображается
  (all location slots are in use: 	 (все слоты локаций заняты: 
  not pasted)	 не вставлено)
 The copied terrain is 	Скопированная местность: 
  units for Player 	 юнитов для Игрока 
-: click to place them, and again to place more. Right-click or Esc stops.	: щёлкните, чтобы разместить, и ещё раз, чтобы добавить. Правый щелчок или Esc останавливает.
-: snap to the grid	: привязка к сетке
-: do not snap	: без привязки
+. Click to place them. Esc stops.	. Щёлкните, чтобы разместить. Esc — стоп.
 left and right	лево и право
 top and bottom	верх и низ
 the 2:1 line from top left to bottom right	линия 2:1 слева сверху вправо вниз
@@ -6540,11 +6532,11 @@ Selected all the terrain (	Выбрана вся местность (
 . Shift+click adds. Ctrl+click removes.	. Shift+щелчок добавляет. Ctrl+щелчок убирает.
 Did not fill: the clicked terrain is 	Не заполнено: выбранная местность — 
 Selecting 	Выделение: 
-. Shift+drag adds tiles. Ctrl+drag removes tiles. To save the tiles as custom terrain, right-click the selection.	. Shift+перетаскивание добавляет тайлы. Ctrl+перетаскивание убирает. Чтобы сохранить тайлы как пользовательскую местность, щёлкните выделение правой кнопкой.
+. Shift+drag adds tiles. Ctrl+drag removes tiles.	. Shift+перетаскивание добавляет тайлы. Ctrl+перетаскивание убирает их.
  is selected	 — выбрано
  is not selected	 — не выбрано
  locations selected)	 локаций выбрано)
-; its 	; его 
+. Left out 	. Пропущено: 
  (R and Shift+R turn it, M and Shift+M mirror it)	 (R и Shift+R поворачивают, M и Shift+M отражают)
 Sight 	Обзор 
 Ground 	Земля 
@@ -6568,7 +6560,7 @@ Build program &as…	Собрать программу &как…
 &Documentation	&Документация
 Mirrored tiles: 	Отражённые тайлы: 
  approximate, 	 приблизительных, 
- unmatched. Check the preview and terrain joins. Click to paste; Escape cancels.	 без соответствия. Проверьте предпросмотр и стыки местности. Щелчок вставляет, Esc отменяет.
+ unmatched. Click to place them. Esc cancels.	 без совпадения. Щёлкните, чтобы разместить. Esc отменяет.
 &Sight	&Обзор
 sight (yellow)	обзор (жёлтый)
 &Target acquisition	&Захват цели
@@ -6618,8 +6610,8 @@ Remix: changed %d tiles.	Ремикс: изменено тайлов: %d.
 Remixing… %d of %d tiles, try %d	Ремикс… %d из %d тайлов, попытка %d
 Remixing… %d of %d tiles	Ремикс… %d из %d тайлов
 Brush: 	Кисть: 
- tiles). Click to place it. Drag to place it again along the way. Right-click or Esc stops.	 тайлов). Щёлкните, чтобы разместить. Перетаскивайте, чтобы повторять по пути. Правый щелчок или Esc останавливает.
-" is already there for this tileset. Replace it?	" уже есть для этого тайлсета. Заменить?
+ tiles). Click or drag to place it. Esc stops.	 тайлов). Щёлкните или перетащите, чтобы разместить. Esc — стоп.
+" already exists for this tileset. Replace it?	" уже есть для этого тайлсета. Заменить?
 &Replace	&Заменить
 Saved the custom terrain 	Сохранена пользовательская местность 
  tiles). The Custom list shows it.	 тайлов). Она видна в списке «Пользовательские».
@@ -6627,7 +6619,7 @@ Saved the custom terrain 	Сохранена пользовательская м
 Renamed the custom terrain to 	Пользовательская местность переименована в 
 "? You cannot undo this.	"? Это нельзя отменить.
 Deleted the custom terrain 	Удалена пользовательская местность 
-Made the folder 	Создана папка 
+Created the folder 	Создана папка 
 . Drag custom terrain onto it to put it there.	. Перетащите на неё пользовательскую местность, чтобы поместить её туда.
 Renamed the folder to 	Папка переименована в 
 Deleted the folder 	Удалена папка 
@@ -6667,9 +6659,9 @@ release build	релизная сборка
 debug build	отладочная сборка
 Could not save aiscripts.json: 	Не удалось сохранить aiscripts.json: 
 The scripts have a problem, so the map has no scripts\\mapscript.bin until it is fixed: 	В скриптах ошибка, поэтому в карте нет scripts\\mapscript.bin, пока она не исправлена: 
-The map's AI scripts did not read, so StarDraft does not change them: 	Скрипты ИИ карты не прочитаны, поэтому StarDraft их не меняет: 
-. Delete the file in Assets to start again.	. Чтобы начать заново, удалите файл в «Ассетах».
-aiscripts.json did not read, so StarDraft does not change it: 	aiscripts.json не прочитан, поэтому StarDraft его не меняет: 
+Could not read the map's AI scripts, so StarDraft does not change them: 	Скрипты ИИ карты не прочитаны, поэтому StarDraft их не меняет: 
+. Delete the file in Assets to start over.	. Чтобы начать заново, удалите файл в «Ассетах».
+Could not read aiscripts.json, so StarDraft does not change it: 	aiscripts.json не прочитан, поэтому StarDraft его не меняет: 
 Another program changed the mod AI scripts. Open the script again.	Другая программа изменила скрипты ИИ мода. Откройте скрипт снова.
 any unit	любой юнит
 at enemies	по врагам
@@ -6752,7 +6744,7 @@ The file has no AI scripts that StarDraft can read: 	В файле нет скр
    no changes	   без изменений
 A change replaces this script in the mod	Изменение заменит этот скрипт в моде
 Open a script…	Открыть скрипт…
-Show or change a script of the mod	Показывает или меняет скрипт мода
+Open a script from the mod	Открыть скрипт из мода
 Copy a script…	Копировать скрипт…
 Add a copy of a script with a new ID	Добавляет копию скрипта с новым ID
 No size limit	Без ограничения размера
@@ -6960,7 +6952,7 @@ Close map	Закрыть карту
 Save the text in the mod	Сохраняет текст в моде
 Open the file in Data	Открывает файл в «Данных»
 Edit the text	Изменяет текст
- frames a second	 кадров в секунду
+ frames per second	 кадров в секунду
 Start of video only	Только начало видео
 Another program changed the settings. Try again.	Другая программа изменила настройки. Повторите попытку.
 Could not change the screen	Не удалось изменить экран
@@ -6983,7 +6975,6 @@ Cut control	Вырезать элемент
 Delete control	Удалить элемент
 Change text	Изменить текст
 No screens	Нет экранов
-Go back to the file before the last change	Возвращает файл до последнего изменения
 Could not read the screen. 	Не удалось прочитать экран. 
 Duplicate control	Дублировать элемент
 Paste control	Вставить элемент
@@ -7107,8 +7098,8 @@ Map (.scm or .scx)	Карта (.scm или .scx)
 Could not read the map: 	Не удалось прочитать карту: 
 Could not generate the map: a new seed, attempt 	Не удалось создать карту: новый сид, попытка 
 : Browse	: Обзор
-0 none, 67 about 1 doodad for each 100 tiles (most ladder maps), 100 about 2	0 — нет, 67 — около 1 декорации на 100 тайлов (большинство ладдерных карт), 100 — около 2
-100: the colors of the image; 0: gray; more than 100: stronger colors	100: цвета изображения; 0: серый; больше 100: более яркие цвета
+Number of doodads. Most ladder maps: 67.	Количество декораций. Большинство ладдерных карт: 67.
+0% is gray, 100% is the image's own colors	0% — серый, 100% — цвета изображения
 Less than asked: there is little room on 	Меньше, чем запрошено: мало места на 
 . Add a field of it, or a smaller amount.	. Добавьте участок этой местности или уменьшите количество.
 Remixing… %d%%, try %d	Ремикс… %d%%, попытка %d
@@ -7226,8 +7217,6 @@ StarCraft Brood War map (*.scx)	Карта StarCraft Brood War (*.scx)
  (error 	 (ошибка 
 a video card	видеокарта
  only	 (только)
- show	 отображается
- shows	 отображается
  unit	 юнит
  on	 вкл.
  off	 выкл.
@@ -7856,7 +7845,7 @@ Checks one unit's type.	Проверяет тип одного юнита.
 Checks if one unit has an order, and if the order is on another unit. Examples are attack, follow, repair and spells on a unit.	Проверяет, есть ли у юнита приказ и направлен ли он на другого юнита. Примеры: атака, следование, ремонт и заклинания на юнита.
 The unit and the target can be the unit of For each unit, a unit variable or a unit on the map. The game changes some orders while a unit does them. If the condition is not true, check the order in the Data workspace.	Юнит и цель могут быть юнитом из «Для каждого юнита», переменной юнита или юнитом на карте. Игра меняет некоторые приказы, пока юнит их выполняет. Если условие не верно, проверьте приказ в рабочей области «Данные».
 True when one unit has the order on a point that is less than the range away. Then the condition moves the first location to the unit and the second location to the point. It also stops the unit, so the order does not occur. Use it to make new spells from the orders of the game.	Верно, когда у юнита есть приказ на точку, которая ближе заданной дальности. Тогда условие переносит первую локацию к юниту, а вторую — к точке. Оно также останавливает юнита, поэтому приказ не выполняется. Используйте это, чтобы делать новые заклинания из приказов игры.
-This condition changes the game when it is true. Use it one time for each unit, for example inside For each unit. When the point is farther away, the condition is false, and the unit continues the order. The unit does not use energy, because the order does not occur.	Это условие меняет игру, когда оно верно. Используйте его один раз для каждого юнита, например внутри «Для каждого юнита». Если точка дальше, условие неверно и юнит продолжает приказ. Юнит не тратит энергию, потому что приказ не выполняется.
+This condition changes the game when it is true. Use it once for each unit, for example inside For each unit. When the point is farther away, the condition is false, and the unit continues the order. The unit does not use energy, because the order does not occur.	Это условие меняет игру, когда оно верно. Используйте его один раз для каждого юнита, например внутри «Для каждого юнита». Если точка дальше, условие неверно и юнит продолжает приказ. Юнит не тратит энергию, потому что приказ не выполняется.
 True when one unit has the order on another unit, and the target is less than the range from the unit. Then the condition moves the first location to the unit and the second location to the target, and stops the unit. It is the same as A unit casts an order on a point, but for orders on a unit.	Верно, когда у юнита есть приказ на другого юнита и цель ближе заданной дальности. Тогда условие переносит первую локацию к юниту, а вторую — к цели, и останавливает юнита. То же, что «Юнит применяет приказ к точке», но для приказов на юнита.
 This condition changes the game when it is true. See A unit casts an order on a point. To keep the target, first set a unit variable to the unit's order target.	Это условие меняет игру, когда оно верно. См. «Юнит применяет приказ к точке». Чтобы сохранить цель, сначала запишите цель приказа юнита в переменную юнита.
 Checks if a unit is dying or dead, and if the player attacked it last. Use it for bounties, kill messages and respawns.	Проверяет, умирает ли юнит или уже погиб и атаковал ли его последним этот игрок. Используйте для наград, сообщений об убийствах и возрождений.
@@ -7894,7 +7883,7 @@ If Remastered does not permit an address, the game ends. Use the typed blocks wh
 A condition in epScript. Use it when no block does what you need.	Условие на epScript. Используйте его, когда ни один блок не подходит.
 Runs Then when all its conditions are true. If / else also has blocks for when they are not.	Выполняет «Тогда», когда все его условия верны. В «Если / иначе» есть и блоки для случая, когда это не так.
 Runs Then when all its conditions are true. If not, it runs Else.	Выполняет «Тогда», когда все его условия верны. Если нет, выполняет «Иначе».
-Runs its actions one time for each player in the group that is still in the game. During each run, that player is the current player.	Выполняет действия один раз для каждого игрока группы, который ещё в игре. Во время каждого прохода этот игрок — текущий.
+Runs its actions once for each player in the group that is still in the game. During each run, that player is the current player.	Выполняет действия один раз для каждого игрока группы, который ещё в игре. Во время каждого прохода этот игрок — текущий.
 Runs its actions a number of times. Inside the loop, the counter value is the number of the round. The first round is 0.	Выполняет действия заданное число раз. Внутри цикла значение счётчика — номер прохода. Первый проход — 0.
 It checks up to 1,700 units each time it runs. Keep the actions inside short. Check the cheapest things first.	При каждом запуске проверяет до 1700 юнитов. Делайте действия внутри короткими. Сначала проверяйте самое дешёвое.
 Put it where it runs every trigger cycle (On every trigger cycle). If it runs less often, it sees only the units made since then, up to a limit.	Ставьте туда, где он работает в каждом цикле триггеров. Если он работает реже, он видит только юнитов, созданных с тех пор, до предела.
@@ -7902,11 +7891,11 @@ Runs its actions once for each whole number from the first to the last (both inc
 Repeats its actions while its conditions are true, up to the given number of times. This limit prevents a game freeze.	Повторяет действия, пока условия верны, не больше заданного числа раз. Этот предел не даёт игре зависнуть.
 It runs for all items each time. A long list in a trigger that runs each cycle uses much time.	Каждый раз выполняется для всех элементов. Длинный список в триггере, который работает каждый цикл, занимает много времени.
 Runs its actions for each unit that a player has selected (12 at most). Inside the loop, the unit is "the unit".	Выполняет действия для каждого юнита, выбранного игроком (не более 12). Внутри цикла это «этот юнит».
-Runs its actions one time for each player in the game who is of the kind, plays the race and is in the force. The kinds are human, computer, neutral, rescuable and open. The game sets these after the lobby. During each run, that player is the current player.	Выполняет действия один раз для каждого игрока в игре, который относится к этому виду, играет этой расой и состоит в этой команде. Виды: человек, компьютер, нейтральный, спасаемый и открытый. Игра задаёт их после лобби. Во время каждого прохода этот игрок — текущий.
+Runs its actions once for each player in the game who is of the kind, plays the race and is in the force. The kinds are human, computer, neutral, rescuable and open. The game sets these after the lobby. During each run, that player is the current player.	Выполняет действия один раз для каждого игрока в игре, который относится к этому виду, играет этой расой и состоит в этой команде. Виды: человек, компьютер, нейтральный, спасаемый и открытый. Игра задаёт их после лобби. Во время каждого прохода этот игрок — текущий.
 Creates units around the center of the location, where there is space for them.	Создаёт юнитов вокруг центра локации, где для них есть место.
 A Mineral Field or a Vespene Geyser belongs to Player 12, for each player that you select. A building is made only where it can be placed. On other terrain or on another building, the game shows "Unit unplaceable" and makes no unit. The game does not create some unit types with a trigger. Examples: Larva, Egg, Interceptor, Scarab, the turrets, spells such as Dark Swarm, Start Location, and the doors and traps of Installation maps.	Mineral Field или Vespene Geyser принадлежит игроку 12, какого бы игрока вы ни выбрали. Здание создаётся только там, где его можно поставить. На другой местности или на другом здании игра показывает «Unit unplaceable» и не создаёт юнита. Некоторые типы юнитов игра не создаёт триггером. Примеры: Larva, Egg, Interceptor, Scarab, турели, заклинания вроде Dark Swarm, Start Location, а также двери и ловушки карт Installation.
 Creates the first unit type at the first location and the second unit type at the second location, for the player. The first unit attacks the second unit, and the game removes both units after 2 game frames. Use it to show a weapon that flies from one place to another place.	Создаёт для игрока первый тип юнита в первой локации и второй тип во второй локации. Первый юнит атакует второго, и через 2 кадра игра убирает обоих. Используйте это, чтобы показать оружие, которое летит из одного места в другое.
-Use units that fire at once, for example units that you change in the Data workspace. A unit that must turn or move first can go before it fires. When the map has 1700 units, the block does nothing.	Используйте юнитов, которые стреляют сразу, например изменённых в рабочей области «Данные». Юнит, которому сначала нужно повернуться или сдвинуться, может исчезнуть до выстрела. Если на карте 1700 юнитов, блок ничего не делает.
+Use units that fire immediately, for example units that you change in the Data workspace. A unit that must turn or move first can go before it fires. When the map has 1700 units, the block does nothing.	Используйте юнитов, которые стреляют сразу, например изменённых в рабочей области «Данные». Юнит, которому сначала нужно повернуться или сдвинуться, может исчезнуть до выстрела. Если на карте 1700 юнитов, блок ничего не делает.
 Creates units with set values for hit points, shields, energy and states.	Создаёт юнитов с заданными значениями здоровья, щитов, энергии и состояний.
 Kills units with their death animation.	Убивает юнитов с анимацией смерти.
 It also kills units of the type that are in transports at the location. These units do not count toward the number.	Он также убивает юнитов этого типа в транспортах в локации. Они не входят в число.
@@ -7976,11 +7965,11 @@ Moves the location to the unit, then moves the player's view to the location. To
 The location moves for all players, so do not use it in Run local block. While the camera follows a unit, the player cannot scroll the screen. For a smooth movement, turn on EUD Turbo on the Project page: without it, triggers run only about every 1.3 seconds.	Локация переносится для всех игроков, поэтому не используйте его в «Запустить локальный блок». Пока камера следит за юнитом, игрок не может прокручивать экран. Для плавного движения включите EUD Turbo на странице проекта: без него триггеры работают примерно раз в 1,3 секунды.
 Finds the unit nearest to the center of a location. It moves the camera's location to that unit, then the player's view. To follow, put it in a trigger that runs on every trigger cycle. To stay with one unit, use the camera's location for both locations. When that unit dies, the camera goes to the nearest one that is left. When there is no such unit, the camera stays where it is.	Находит юнита, ближайшего к центру локации. Переносит локацию камеры к нему, затем обзор игрока. Чтобы следить, поместите блок в триггер, который работает в каждом цикле триггеров. Чтобы оставаться с одним юнитом, укажите локацию камеры в обоих местах. Когда он погибает, камера переходит к ближайшему из оставшихся. Если таких юнитов нет, камера остаётся на месте.
 It goes through the player's units each time it runs. To follow one unit that you know, use Center the camera on a unit: it is faster. The location moves for all players, so do not use it in Run local block. While the camera follows a unit, the player cannot scroll the screen. For a smooth movement, turn on EUD Turbo on the Project page.	При каждом запуске перебирает юнитов игрока. Чтобы следить за известным юнитом, используйте «Центрировать камеру на юните»: это быстрее. Локация переносится для всех игроков, поэтому не используйте его в «Запустить локальный блок». Пока камера следит за юнитом, игрок не может прокручивать экран. Для плавного движения включите EUD Turbo на странице проекта.
-Moves the player's view smoothly from the center of the first location to the center of the second location. On each trigger cycle, it moves the location a step along the way, then moves the view to the location. It runs one time, from when the trigger first reaches this block.	Плавно переносит обзор игрока от центра первой локации к центру второй. В каждом цикле триггеров сдвигает локацию на шаг по пути, затем переносит к ней обзор. Выполняется один раз, с момента, когда триггер впервые доходит до этого блока.
+Moves the player's view smoothly from the center of the first location to the center of the second location. On each trigger cycle, it moves the location a step along the way, then moves the view to the location. It runs once, from when the trigger first reaches this block.	Плавно переносит обзор игрока от центра первой локации к центру второй. В каждом цикле триггеров сдвигает локацию на шаг по пути, затем переносит к ней обзор. Выполняется один раз, с момента, когда триггер впервые доходит до этого блока.
 The trigger must reach this block on each trigger cycle until the pan ends. Put it in a trigger that runs on every trigger cycle, not in a Sequence. The location moves for all players, so do not use it in Run local block. While the camera pans, the player cannot scroll the screen.	Триггер должен доходить до этого блока в каждом цикле триггеров, пока движение не закончится. Поместите его в триггер, который работает в каждом цикле, а не в последовательность. Локация переносится для всех игроков, поэтому не используйте его в «Запустить локальный блок». Пока камера движется, игрок не может прокручивать экран.
-Moves the player's view quickly around the center of the location, then centers the view on it. On each trigger cycle, it moves the location to a different place near the center, then moves the view to the location. It runs one time, from when the trigger first reaches this block.	Быстро двигает обзор игрока вокруг центра локации, затем центрирует обзор на ней. В каждом цикле триггеров переносит локацию в другое место рядом с центром, затем обзор к локации. Выполняется один раз, с момента, когда триггер впервые доходит до этого блока.
+Moves the player's view quickly around the center of the location, then centers the view on it. On each trigger cycle, it moves the location to a different place near the center, then moves the view to the location. It runs once, from when the trigger first reaches this block.	Быстро двигает обзор игрока вокруг центра локации, затем центрирует обзор на ней. В каждом цикле триггеров переносит локацию в другое место рядом с центром, затем обзор к локации. Выполняется один раз, с момента, когда триггер впервые доходит до этого блока.
 The trigger must reach this block on each trigger cycle until the shake ends. Put it in a trigger that runs on every trigger cycle, not in a Sequence. The location moves for all players, so do not use it in Run local block.	Триггер должен доходить до этого блока в каждом цикле триггеров, пока тряска не закончится. Поместите его в триггер, который работает в каждом цикле, а не в последовательность. Локация переносится для всех игроков, поэтому не используйте его в «Запустить локальный блок».
-Plays a sound of the map as background music, on each player's own computer. It starts at once and plays again each time its length (in seconds) has passed, until Stop the music or another Play music. The time is the real time, so the music keeps its pace at any game speed.	Воспроизводит звук карты как фоновую музыку на компьютере каждого игрока. Начинается сразу и повторяется каждый раз, когда проходит его длительность (в секундах), до «Остановить музыку» или другого «Воспроизвести музыку». Время реальное, поэтому музыка сохраняет темп при любой скорости игры.
+Plays a sound of the map as background music, on each player's own computer. It starts immediately and plays again each time its length (in seconds) has passed, until Stop the music or another Play music. The time is the real time, so the music keeps its pace at any game speed.	Воспроизводит звук карты как фоновую музыку на компьютере каждого игрока. Начинается сразу и повторяется каждый раз, когда проходит его длительность (в секундах), до «Остановить музыку» или другого «Воспроизвести музыку». Время реальное, поэтому музыка сохраняет темп при любой скорости игры.
 The sound must be in the map (Assets). Type its length in seconds, or it plays over itself or leaves a gap.	Звук должен быть в карте («Ассеты»). Введите его длительность в секундах, иначе он наложится сам на себя или оставит паузу.
 Stops Play music from playing the music again. The part that plays now plays to its end (the game cannot stop a sound).	Не даёт «Воспроизвести музыку» повторить музыку. Звучащая сейчас часть доиграет до конца (игра не может остановить звук).
 Shows or hides the moving stars of Space Platform where the ground is a null tile (black), on a map of any tileset.	Показывает или скрывает движущиеся звёзды Space Platform там, где земля — пустой тайл (чёрный), на карте с любым тайлсетом.
@@ -8004,9 +7993,9 @@ The time left does not go below 0. At 0 the timer ends. A stopped timer has no t
 Sets or changes the countdown timer at the top of the screen. It is the one timer of the game. For your own timers, use Start, stop or pause a timer.	Задаёт или меняет обратный отсчёт вверху экрана. Это единственный таймер игры. Для своих таймеров используйте «Запустить, остановить или приостановить таймер».
 Stops the countdown timer.	Останавливает обратный отсчёт.
 Starts the countdown timer again.	Снова запускает обратный отсчёт.
-Runs its actions one time, after the given time from when the trigger first reaches this block. It does not pause other triggers, as Wait does.	Выполняет действия один раз, через заданное время после того, как триггер впервые дошёл до этого блока. В отличие от «Ждать», не приостанавливает другие триггеры.
-Runs its actions one time for each interval, while the trigger continues to reach this block.	Выполняет действия один раз за каждый интервал, пока триггер продолжает доходить до этого блока.
-Runs its actions one time, in order, from when the trigger first reaches this block. A Pause between actions delays the actions after it. The other triggers do not stop, as they do for Wait and Transmission.	Выполняет действия один раз по порядку, с момента, когда триггер впервые доходит до этого блока. Пауза между действиями задерживает следующие. Другие триггеры не останавливаются, в отличие от «Ждать» и «Передача».
+Runs its actions once, after the given time from when the trigger first reaches this block. It does not pause other triggers, as Wait does.	Выполняет действия один раз, через заданное время после того, как триггер впервые дошёл до этого блока. В отличие от «Ждать», не приостанавливает другие триггеры.
+Runs its actions once for each interval, while the trigger continues to reach this block.	Выполняет действия один раз за каждый интервал, пока триггер продолжает доходить до этого блока.
+Runs its actions once, in order, from when the trigger first reaches this block. A Pause between actions delays the actions after it. The other triggers do not stop, as they do for Wait and Transmission.	Выполняет действия один раз по порядку, с момента, когда триггер впервые доходит до этого блока. Пауза между действиями задерживает следующие. Другие триггеры не останавливаются, в отличие от «Ждать» и «Передача».
 Only in a Sequence: the actions after it run after this time. Other triggers do not stop.	Только в последовательности: следующие действия выполняются через это время. Другие триггеры не останавливаются.
 This is the classic wait.	Это классическое ожидание.
 It pauses the other triggers of the player while it waits. After a delay does the same and does not pause triggers.	Пока ждёт, приостанавливает другие триггеры игрока. «Через задержку» делает то же и не приостанавливает триггеры.
@@ -8202,7 +8191,7 @@ If there is no space to create the unit, the variable holds an empty slot. Befor
 Replaces a whole button of a set, as on the Buttons tab: its place, icon, when it shows, what it does and its tooltips. A number past the set's last button adds it. Every unit that uses the set has it from now on. To show it on a card that is open now, use Refresh the buttons.	Заменяет всю кнопку набора, как на вкладке «Кнопки»: место, значок, когда видна, что делает и подсказки. Номер после последней кнопки набора добавляет новую. С этого момента она есть у каждого юнита с этим набором. Чтобы показать её на открытой сейчас карточке, используйте «Обновить кнопки».
 The first change to a set copies it into the map (room for 32 buttons).	Первое изменение набора копирует его в карту (место для 32 кнопок).
 The unit type shows the buttons of another set from now on (its own set is the unit's number).	С этого момента тип юнита показывает кнопки другого набора (его собственный набор — номер юнита).
-Has the game build the command card again, so a change to the buttons shows at once. It makes a Kakaru (Player 12, at Anywhere) for an instant, as EUD Editor 3 does with an Interceptor.	Заставляет игру заново построить карточку команд, поэтому изменение кнопок видно сразу. На миг создаёт Kakaru (игрок 12, в Anywhere), как EUD Editor 3 делает с Interceptor.
+Has the game build the command card again, so a change to the buttons shows immediately. It makes a Kakaru (Player 12, at Anywhere) for an instant, as EUD Editor 3 does with an Interceptor.	Заставляет игру заново построить карточку команд, поэтому изменение кнопок видно сразу. На миг создаёт Kakaru (игрок 12, в Anywhere), как EUD Editor 3 делает с Interceptor.
 True in a multiplayer game. False when one person plays the map in single player.	Верно в многопользовательской игре. Неверно, когда один человек играет карту в одиночном режиме.
 True when StarCraft runs in that language on this computer.	Верно, когда StarCraft на этом компьютере работает на этом языке.
 Each computer can have another language. Use it only for what that player sees (text, sound), for example in Run local block.	На каждом компьютере язык может быть другим. Используйте только для того, что видит этот игрок (текст, звук), например в «Запустить локальный блок».
@@ -8293,7 +8282,7 @@ for each item of lives, with Change an item of a list inside: set each item to 3
 for each unit in guards, Order units in Do, and Add 1 to lost in When it dies: count the dead guards.	для каждого юнита в guards: в «Выполнить» — приказать юнитам, в «Когда он погибает» — прибавить 1 к lost. Считает погибших стражей.
 for each unit selected by Player 1, with Kill this unit inside: a chat command that kills the selected units.	для каждого юнита, выбранного игроком 1, внутри убить этого юнита: команда чата, которая убивает выбранных юнитов.
 for each human player of any race in any force, as the current player, with Create units inside: give each human a hero.	для каждого игрока-человека любой расы в любой команде, как текущего игрока, внутри создать юнитов: дайте каждому человеку героя.
-create 5 Zerg Zergling at Spawn for Player 8: start an enemy wave. Run this one time for each wave.	создать 5 Zerg Zergling в Spawn для игрока 8: начните волну врагов. Выполняйте один раз для каждой волны.
+create 5 Zerg Zergling at Spawn for Player 8: start an enemy wave. Run this once for each wave.	создать 5 Zerg Zergling в Spawn для игрока 8: начните волну врагов. Выполняйте один раз для каждой волны.
 fire a Terran Marine of Player 8 from Tower at a Terran Marine at Target: show a shot from the tower at each trigger cycle.	выстрелить из Terran Marine игрока 8 из Tower по Terran Marine в Target: показывайте выстрел с башни в каждом цикле триггеров.
 create 1 Terran Marine at Base for Player 1 with 50% hit points: give the player a hurt unit for a rescue mission.	создать 1 Terran Marine в Base для игрока 1 с 50% очков здоровья: дайте игроку раненого юнита для спасательной миссии.
 kill all Any unit owned by Player 8 at Trap: the trap kills the enemies in it. They show their death animation.	убить всех Any unit игрока 8 в Trap: ловушка убивает врагов в ней. Видна их анимация смерти.
@@ -8305,7 +8294,7 @@ set hit points of all Men owned by Player 1 at Healer to 100%: units at the heal
 set shields of all Any unit owned by Player 1 at Shrine to 100%: the shrine gives full shields to the player's units.	задать щиты всех Any unit игрока 1 в Shrine на 100%: святилище даёт юнитам игрока полные щиты.
 set energy of all Terran Ghost owned by Player 1 at Base to 100%: the ghosts can use their spells again.	задать энергию всех Terran Ghost игрока 1 в Base на 100%: призраки снова могут применять способности.
 set all resource fields owned by neutral players at Mine to hold 1500: the mine gets new minerals.	задать всем залежам ресурсов нейтральных игроков в Mine запас 1500: рудник получает новые минералы.
-add 4 to the hangars of all Protoss Carrier owned by Player 1 at Base: new carriers get interceptors at once.	добавить 4 в ангары всех Protoss Carrier игрока 1 в Base: новые авианосцы сразу получают перехватчиков.
+add 4 to the hangars of all Protoss Carrier owned by Player 1 at Base: new carriers get interceptors immediately.	добавить 4 в ангары всех Protoss Carrier игрока 1 в Base: новые авианосцы сразу получают перехватчиков.
 turn invincibility on for Any unit owned by Player 8 at Boss: the boss takes no damage before its shield falls.	включить неуязвимость для Any unit игрока 8 в Boss: босс не получает урона, пока не упадёт его щит.
 turn Left Upper Level Door owned by all players at Door on: open the door when the player finds the key.	включить Left Upper Level Door всех игроков в Door: откройте дверь, когда игрок найдёт ключ.
 kill the unit: inside For each unit, kill each unit that stays in the poison area.	убить юнита: внутри «Для каждого юнита» убивает каждого, кто остаётся в ядовитой зоне.
@@ -8372,7 +8361,7 @@ set hero to the unit: inside For each unit, use the player's Terran Ghost in lat
 center Follow on a Terran Ghost owned by Player 1 in Anywhere: the location follows the player's ghost.	центрировать Follow на Terran Ghost игрока 1 в Anywhere: локация следует за призраком игрока.
 run AI script Turn ON Shared Vision for Player 1 for the current player: Player 1 sees what the computer player sees.	запустить скрипт ИИ Turn ON Shared Vision for Player 1 для текущего игрока: игрок 1 видит то, что видит компьютер.
 run AI script Set Generic Command Target at Base for the current player: the computer attacks the base.	запустить скрипт ИИ Set Generic Command Target в Base для текущего игрока: компьютер атакует базу.
-once, with Show text inside: show the welcome message one time at the start of the game.	один раз, внутри вывести текст: покажите приветствие один раз в начале игры.
+once, with Show text inside: show the welcome message at the start of the game.	один раз, внутри вывести текст: покажите приветствие один раз в начале игры.
 run local block, with Play a sound inside: play a sound that only the current player hears.	запустить локальный блок, внутри воспроизвести звук: проиграйте звук, который слышит только текущий игрок.
 do nothing: a placeholder in a new trigger. Replace it with an action.	ничего не делать: заглушка в новом триггере. Замените её действием.
 end the game in victory for the current player: the player killed the boss.	завершить игру победой текущего игрока: игрок убил босса.
@@ -8474,14 +8463,14 @@ Set range to the distance from x 0, y 0 to x mx, y my: find how far the point is
 kill all Zerg Zergling of Player 8: kill the remaining enemies when the wave ends.	убить всех Zerg Zergling игрока 8: убейте оставшихся врагов в конце волны.
 remove all Terran Civilian of Player 1: remove the civilians at the end of a round with no death.	убрать всех Terran Civilian игрока 1: уберите гражданских в конце раунда без смертей.
 clear the unit's build queue: inside For each unit, stop each Terran Barracks of the player from training.	очистить очередь производства юнита: внутри «Для каждого юнита» останавливает обучение в каждом Terran Barracks игрока.
-run Reward: run the actions of the Reward trigger from different triggers. Write the actions one time only.	запустить Reward: выполняйте действия триггера Reward из разных триггеров. Пишите действия только один раз.
+run Reward: run the actions of the Reward trigger from different triggers. Write the actions only once.	запустить Reward: выполняйте действия триггера Reward из разных триггеров. Пишите действия только один раз.
 stop this trigger here: inside an If, skip the rest of the trigger when the player has no gold.	остановить этот триггер здесь: внутри «Если» пропускает остаток триггера, когда у игрока нет золота.
 return kills * 2: your value Score is two times the kills, wherever you use it.	вернуть kills * 2: ваше значение Score равно удвоенным убийствам везде, где вы его используете.
 return true: in For each unit, as soon as one unit has less than 10 hit points.	вернуть «верно»: внутри «Для каждого юнита», как только у одного юнита меньше 10 очков здоровья.
 leave the loop: inside For each unit, stop at the first Terran Ghost. The blocks after the loop then run.	выйти из цикла: внутри «Для каждого юнита» останавливается на первом Terran Ghost. Затем выполняются блоки после цикла.
 set to 0x100 deaths of Unused Terran Bldg 1 for Player 1, bits 0xFF00: keep a value in the second byte of a counter.	задать 0x100 смертям Unused Terran Bldg 1 игрока 1, биты 0xFF00: храните значение во втором байте счётчика.
 set to 0 at memory 0x58A364, bits 0xFF: change only the first byte of a game value. Use this only when you know the address.	задать 0 в памяти по адресу 0x58A364, биты 0xFF: измените только первый байт значения игры. Используйте, только если знаете адрес.
-with a 25% chance: the enemy drops a reward one time in four kills.	с вероятностью 25%: враг оставляет награду в одном из четырёх убийств.
+with a 25% chance: the enemy drops a reward in one of four kills.	с вероятностью 25%: враг оставляет награду в одном из четырёх убийств.
 hero is within 128 pixels of the unit: inside For each unit, find the enemies near the hero.	hero в пределах 128 пикселей от юнита: внутри «Для каждого юнита» находит врагов рядом с героем.
 Player 1 has exactly 0x100 deaths of Unused Terran Bldg 1 in bits 0xFF00: check a value in the second byte of a counter.	у игрока 1 ровно 0x100 смертей Unused Terran Bldg 1 в битах 0xFF00: проверьте значение во втором байте счётчика.
 memory at 0x58A364 is exactly 0 in bits 0xFF: compare only the first byte of a game value.	память по адресу 0x58A364 ровно 0 в битах 0xFF: сравните только первый байт значения игры.
@@ -8501,7 +8490,7 @@ boss is alive: the boss in the unit variable still lives. Continue the boss atta
 create Jim Raynor (Marine) at Start for Player 1 and set hero to it: use the hero in later triggers.	создать Jim Raynor (Marine) в Start для игрока 1 и записать в hero: используйте героя в следующих триггерах.
 in button set Terran Barracks, replace button 0 with a new Marine button: the barracks trains a different unit.	в наборе кнопок Terran Barracks заменить кнопку 0 новой кнопкой Marine: казармы обучают другого юнита.
 make Terran Marine show button set Terran Firebat: the marines get the buttons of the firebat.	показывать у Terran Marine набор кнопок Terran Firebat: морпехи получают кнопки огнемётчика.
-refresh the buttons: show a button change at once on the open command card.	обновить кнопки: сразу покажите изменение кнопки на открытой карточке команд.
+refresh the buttons: show a button change immediately on the open command card.	обновить кнопки: сразу покажите изменение кнопки на открытой карточке команд.
 the game is a multiplayer game: skip the single player help text.	игра многопользовательская: пропустите текст справки для одиночной игры.
 this computer's game language is Korean: inside Run local block, show the text in Korean.	язык игры на этом компьютере — корейский: внутри «Запустить локальный блок» показывает текст на корейском.
 the current player is less than Player 5: inside For each player, the players 1 to 4 are one team. Give them 50 minerals.	текущий игрок меньше игрока 5: внутри «Для каждого игрока» игроки 1–4 — одна команда. Дайте им 50 минералов.
@@ -9036,7 +9025,7 @@ If {condition}	Если {condition}
 When the condition is true, the blocks in Then run. Else the blocks in Else run. Then the script goes on after the If.	Когда условие истинно, выполняются блоки в «Затем». Иначе выполняются блоки в «Иначе». Затем скрипт продолжается после «Если».
 No: the condition is checked once, when the script gets to the If.	Нет: условие проверяется один раз, когда скрипт доходит до «Если».
 An If does not wait until the condition is true. To wait, put the If in a Repeat with a Wait.	«Если» не ждёт, пока условие станет истинным. Чтобы ждать, поместите «Если» в «Повтор» с «Паузой».
-Runs the blocks in Do again and again.	Выполняет блоки в «Делать» снова и снова.
+Runs the blocks in Do in a loop.	Выполняет блоки в «Делать» снова и снова.
 Only by the blocks in it. The blocks after the Repeat never run.	Только из-за блоков внутри. Блоки после «Повтора» никогда не выполняются.
 Put a Wait in it (in each list of an If or By enemy race in it). Without a Wait, the AI never lets the game go on.	Поместите в него «Паузу» (в каждый список «Если» или «По расе врага» внутри). Без «Паузы» ИИ не даёт игре идти дальше.
 Repeat every	Повторять каждые
@@ -9046,11 +9035,11 @@ Yes: for the time after each run. The blocks after it never run.	Да: зада�
 To run other blocks at the same time, put this block in an In parallel block.	Чтобы другие блоки выполнялись одновременно, поместите этот блок в блок «Параллельно».
 In parallel	Параллельно
 Runs the blocks in Do as a new thread of the script. The blocks after this one run at the same time.	Выполняет блоки в «Делать» как новый поток скрипта. Блоки после этого выполняются одновременно с ним.
-No: the script goes on with the next block at once.	Нет: скрипт сразу переходит к следующему блоку.
+No: the script goes on with the next block immediately.	Нет: скрипт сразу переходит к следующему блоку.
 The new thread ends after its last block. The game has room for about 100 threads.	Новый поток завершается после последнего блока. В игре есть место примерно для 100 потоков.
 By enemy race	По расе врага
 Runs the blocks of the enemy's race: Terran, Zerg or Protoss. Then the script goes on after this block.	Выполняет блоки для расы врага: Терраны, зерги или протоссы. Затем скрипт продолжается после этого блока.
-No: the script goes on at once.	Нет: скрипт сразу идёт дальше.
+No: the script goes on immediately.	Нет: скрипт сразу идёт дальше.
 Attack with	Атаковать силами
 Clears the attack group, adds the units in Units, and starts to train and gather them. It runs Before the attack (for example a Wait), then the AI attacks.	Очищает группу атаки, добавляет юнитов из «Юниты» и начинает обучать и собирать их. Выполняется «Перед атакой» (например, «Пауза»), затем ИИ атакует.
 Yes: until the group is ready and attacks. A Wait in Before the attack waits too.	Да: пока группа не будет готова и не атакует. «Пауза» в «Перед атакой» тоже ждёт.
@@ -9070,11 +9059,11 @@ Each Build step adds its own request. Requests do not replace each other and do 
 Build order	Порядок постройки
 Runs its Build steps and other blocks in order.	Выполняет свои «Шаги постройки» и другие блоки по порядку.
 Only by the blocks in it: a Build step that waits holds the next step until its units have started or are done.	Только из-за блоков внутри: «Шаг постройки» с ожиданием держит следующий шаг, пока его юниты не начаты или не готовы.
-A Build step with Continue does not hold the next step: the town gets all of those requests at once.	«Шаг постройки» с «Продолжить» не держит следующий: база получает все эти запросы сразу.
+A Build step with Continue does not hold the next step: the town gets all of those requests together.	«Шаг постройки» с «Продолжить» не держит следующий: база получает все эти запросы сразу.
 Flow	Ход скрипта
 Go to {block}	Перейти к {block}
 The script goes on at the block. The lines after this one do not run.	Скрипт продолжается с этого блока. Строки после этой не выполняются.
-No: the script goes on at the block at once.	Нет: скрипт сразу продолжается с этого блока.
+No: the script goes on at the block immediately.	Нет: скрипт сразу продолжается с этого блока.
 A Go to back to an earlier place makes a loop. Put a Wait in each loop: a loop that never waits stops the game.	«Перейти к» на более раннее место создаёт цикл. Ставьте «Паузу» в каждый цикл: цикл без ожидания останавливает игру.
 If it has no {unit}, go to {block}	Если нет {unit}, перейти к {block}
 When the player has no unit of that type in any town, the script goes on at the block. Else it goes on with the next line.	Если у игрока ни на одной базе нет юнита этого типа, скрипт продолжается с блока. Иначе он идёт к следующей строке.
@@ -9093,7 +9082,7 @@ Nothing happens when no place is found. Nothing happens when the player has 5000
 Build and research	Постройка и исследования
 Build {count} {building}, priority {priority}	Построить {count} {building}, приоритет {priority}
 Adds a request to the town: build the building until the town has that count. The request stays: when one is lost later, the town builds it again.	Добавляет запрос базе: строить здание, пока у базы не будет этого числа. Запрос остаётся: если позже здание потеряно, база строит его снова.
-No: the script goes on at once. Add Wait for [count] [building] after it to wait.	Нет: скрипт сразу идёт дальше. Чтобы ждать, добавьте после неё «Ждать [count] [building]».
+No: the script goes on immediately. Add Wait for [count] [building] after it to wait.	Нет: скрипт сразу идёт дальше. Чтобы ждать, добавьте после неё «Ждать [count] [building]».
 Each Build adds its own request. Requests do not replace each other and do not add up: Build 1 Gateway and Build 2 Gateway give 2 Gateways. No command removes a request. The town has room for 100 requests: when it is full, a new request does nothing. Use it after Start the town.	Каждое «Построить» добавляет свой запрос. Запросы не заменяют друг друга и не складываются: «Построить 1 Gateway» и «Построить 2 Gateway» дают 2 Gateway. Ни одна команда не удаляет запрос. У базы место для 100 запросов: когда оно занято, новый запрос ничего не делает. Используйте после «Запустить базу».
 Upgrade {upgrade} to level {level}, priority {priority}	Улучшить {upgrade} до уровня {level}, приоритет {priority}
 Adds a request to the town: research the upgrade up to the level. The request is met at that level.	Добавляет запрос базе: исследовать улучшение до этого уровня. Запрос выполнен на этом уровне.
@@ -9220,7 +9209,7 @@ The script stops until the Missile Turrets of Build Missile Turrets are done.	С
 Yes: until the Missile Turrets are done.	Да: пока Missile Turret не готовы.
 Use it after Build Missile Turrets.	Используйте после «Построить Missile Turret».
 Default build	Производство по умолчанию
-When the AI has a lot of money and no other requests, it trains units of its race again and again.	Когда у ИИ много денег и нет других запросов, он снова и снова обучает юнитов своей расы.
+When the AI has a lot of money and no other requests, it trains more units of its race.	Когда у ИИ много денег и нет других запросов, он снова и снова обучает юнитов своей расы.
 It uses money that your script can need. Most scripts stop it with Stop the default build.	Она тратит деньги, которые могут понадобиться скрипту. Большинство скриптов останавливают его через «Остановить производство по умолчанию».
 Harass factor {number}	Коэффициент набегов {number}
 Makes the attack groups larger when the enemy is strong.	Увеличивает группы атаки, когда враг силён.
@@ -9258,7 +9247,7 @@ Tower placement {number}	Расположение башен {number}
 Sets where the AI puts its towers.	Задаёт, где ИИ ставит башни.
 When minerals get low, expand with {block}	Когда минералов мало, экспанд с {block}
 When the minerals in the AI's bases get low, the AI expands with the block.	Когда минералов на базах ИИ становится мало, ИИ делает экспанд с этим блоком.
-No: the script goes on at once. The AI checks the minerals later.	Нет: скрипт сразу идёт дальше. ИИ проверяет минералы позже.
+No: the script goes on immediately. The AI checks the minerals later.	Нет: скрипт сразу идёт дальше. ИИ проверяет минералы позже.
 The game can crash when a free resource area of the map has no resources.	Игра может упасть, если в свободной области ресурсов карты нет ресурсов.
 Need {count} {building}	Нужно {count} {building}
 Adds a request to this town: build the building until the AI has that count in all of its towns. The request stays: when one is lost later, the town builds it again.	Добавляет запрос этой базе: строить здание, пока у ИИ не будет этого числа на всех базах. Запрос остаётся: если позже здание потеряно, база строит его снова.
@@ -9267,7 +9256,7 @@ Train {unit} up to {count}	Обучать {unit} до {count}
 Asks the AI to train the unit until the player has that count. It is the same request as Train, but it never waits.	Просит ИИ обучать юнита, пока у игрока не будет этого числа. Это тот же запрос, что и «Обучить», но без ожидания.
 Wait for the upgrades to start	Ждать начала улучшений
 For a campaign AI: the script stops until all upgrade and research requests are met.	Для ИИ кампании: скрипт стоит, пока не выполнены все запросы улучшений и исследований.
-In a campaign AI: yes, until all upgrade and research requests are met. Else no: the script goes on at once.	В ИИ кампании: да, пока не выполнены все запросы улучшений и исследований. Иначе нет: скрипт сразу идёт дальше.
+In a campaign AI: yes, until all upgrade and research requests are met. Else no: the script goes on immediately.	В ИИ кампании: да, пока не выполнены все запросы улучшений и исследований. Иначе нет: скрипт сразу идёт дальше.
 Use it after Start the campaign AI. In other scripts it does nothing.	Используйте после «Запустить ИИ кампании». В других скриптах она ничего не делает.
 Also run {block}	Также выполнить {block}
 Starts a new thread of the script at the block. This thread goes on too.	Запускает новый поток скрипта с этого блока. Этот поток тоже продолжается.
@@ -9301,7 +9290,7 @@ The AI's units at the location patrol to the location of Set the location as the
 Works only in a script that a trigger runs with Run AI script at location. Set the patrol target first.	Работает только в скрипте, который триггер запускает через «Запустить скрипт ИИ в локации». Сначала задайте цель патруля.
 Give money when low	Дать денег, когда их мало
 When the AI's resources get low, it gets 2000 minerals and 2000 gas.	Когда у ИИ становится мало ресурсов, он получает 2000 минералов и 2000 газа.
-Made for campaign scripts.	Предназначена для скриптов кампании.
+For campaign scripts.	Предназначена для скриптов кампании.
 Add all {unit} but {keep} (at least {min}) to the attack	Добавить в атаку всех {unit}, кроме {keep} (не меньше {min})
 Adds all of the AI's units of that type to the attack group, but keeps some at home.	Добавляет в группу атаки всех юнитов ИИ этого типа, но часть оставляет дома.
 An attack has at most 64 units.	В атаке не больше 64 юнитов.
@@ -9362,12 +9351,12 @@ If it has {unit}, go to {block}	Если есть {unit}, перейти к {blo
 When the AI has a unit of that type, the script goes on at the block. Units under construction count. Else it goes on with the next line.	Когда у ИИ есть юнит этого типа, скрипт продолжается с блока. Строящиеся юниты считаются. Иначе он идёт к следующей строке.
 Make a nuke	Сделать ядерную бомбу
 Puts a nuke in a free Nuclear Silo of the AI.	Помещает ядерную бомбу в свободный Nuclear Silo ИИ.
-Made for campaign scripts. The AI needs an empty Nuclear Silo.	Предназначена для скриптов кампании. ИИ нужен пустой Nuclear Silo.
+For campaign scripts. The AI needs an empty Nuclear Silo.	Предназначена для скриптов кампании. ИИ нужен пустой Nuclear Silo.
 Make {unit} at ({x}, {y})	Создать {unit} в ({x}, {y})
 Makes a unit for the AI at a position on the map.	Создаёт юнита для ИИ в точке карты.
 Nuke ({x}, {y})	Ядерный удар по ({x}, {y})
 The AI launches a nuke at a position on the map.	ИИ запускает ядерную бомбу в точку карты.
-Made for campaign scripts. The AI needs a Ghost and a Nuclear Silo with a nuke.	Предназначена для скриптов кампании. ИИ нужны Ghost и Nuclear Silo с ядерной бомбой.
+For campaign scripts. The AI needs a Ghost and a Nuclear Silo with a nuke.	Предназначена для скриптов кампании. ИИ нужны Ghost и Nuclear Silo с ядерной бомбой.
 Ask allies for help	Просить помощи у союзников
 When enemies attack the AI, it asks its allies for help.	Когда враги атакуют ИИ, он просит помощи у союзников.
 Expand at resource area {area} with {block}	Экспанд в области ресурсов {area} с {block}
@@ -9839,8 +9828,8 @@ Compares <t1> as a number	Сравнивает <1> как число
 The building has at most <1> hit points. With more, the game can stop when it is hit	У здания не больше <1> здоровья. Если больше, игра может остановиться при попадании
 <t1> is not a number. Use set to	<1> — не число. Используйте присвоение значения
 The game does not create this unit type with a trigger: the block makes no unit	Игра не создаёт этот тип юнитов триггером: блок не создаст юнит
-<t1> moves one step each time its trigger runs: in On map start, with Run once or in a Sequence it runs one time. Put it in a trigger in On every trigger cycle without Run once	<1> делает один шаг при каждом запуске триггера: в начале карты, с однократным запуском или в последовательности — только один раз. Поместите его в триггер каждого цикла без однократного запуска
-<t1> goes on only while its trigger runs again: in On map start or with Run once it runs one time. Put it in a trigger in On every trigger cycle without Run once	<1> продолжается, только пока триггер запускается снова: в начале карты или с однократным запуском — один раз. Поместите его в триггер каждого цикла без однократного запуска
+<t1> moves one step each time its trigger runs: in On map start, with Run once or in a Sequence it runs once. Put it in a trigger in On every trigger cycle without Run once	<1> делает один шаг при каждом запуске триггера: в начале карты, с однократным запуском или в последовательности — только один раз. Поместите его в триггер каждого цикла без однократного запуска
+<t1> goes on only while its trigger runs again: in On map start or with Run once it runs once. Put it in a trigger in On every trigger cycle without Run once	<1> продолжается, только пока триггер запускается снова: в начале карты или с однократным запуском — один раз. Поместите его в триггер каждого цикла без однократного запуска
 <1> is not a text variable	<1> не текстовая переменная
 The text has <1> letters; the maximum length of <2> is <3>	В тексте <1> букв; максимальная длина <2> — <3>
 A leaderboard's label is a text, or one text variable alone. Put the text with its values in a text variable first	Подпись таблицы лидеров — это текст или одна текстовая переменная. Сначала поместите текст со значениями в текстовую переменную
@@ -9856,7 +9845,7 @@ Return true or false works only in a condition in Definitions	Возврат и�
 The deaths of <1> also go up when a <2> dies in the game. To keep a number, use a variable	Потери <1> также растут, когда в игре погибает <2>. Чтобы хранить число, используйте переменную
 For each unit can check the unit type itself: then the blocks in it run only for units of that type	Блок для каждого юнита сам может проверять тип: тогда блоки в нём работают только для юнитов этого типа
 For each unit can check the owner itself: then it goes through only the units of that player	Блок для каждого юнита сам может проверять владельца: тогда он обходит только юнитов этого игрока
-Do the actions one time each second (in Every so often), not in each trigger cycle	Выполняйте действия раз в секунду (в блоке с интервалом), а не в каждом цикле триггеров
+Do the actions once each second (in Every so often), not in each trigger cycle	Выполняйте действия раз в секунду (в блоке с интервалом), а не в каждом цикле триггеров
 The map is protected: StarDraft does not export it	Карта защищена: StarDraft её не экспортирует
 <t1> (the export would lose them)	<1> (при экспорте они потеряются)
 <t1> (saving would lose them)	<1> (при сохранении они потеряются)
@@ -10527,7 +10516,7 @@ All languages	Все языки
 Open the map in the Briefing workspace	Открыть карту в рабочем пространстве «Брифинг»
 Copy the game map to the mod and open its briefing	Скопировать карту игры в мод и открыть её брифинг
 Edit map data	Изменить данные карты
-The units, upgrades and technologies that players can use	Юниты, улучшения и технологии, доступные игрокам
+Set which units, upgrades and technologies players can use	Задать, какие юниты, улучшения и технологии доступны игрокам
 Use the map for all languages	Использовать карту для всех языков
 Use the screen for all languages	Использовать экран для всех языков
 Use the text for all languages	Использовать текст для всех языков
@@ -10758,7 +10747,7 @@ Attack overlay	Оверлей атаки
 Damage overlay	Оверлей урона
 Special overlay	Особый оверлей
 Landing dust overlay	Оверлей пыли при посадке
-Lift-Off overlay	Оверлей взлёта
+Lift-off overlay	Оверлей взлёта
 Copied the step	Шаг скопирован
 Continue at	Продолжить с
 Change target	Изменить цель перехода
@@ -10988,7 +10977,7 @@ Units, weapons, upgrades, graphics, texts	Юниты, оружие, улучше
 Upgrade levels, auras, game settings	Уровни улучшений, ауры, настройки игры
 Use your own maps for the missions of this campaign	Использовать свои карты для миссий этой кампании
 The map is not open now.	Карта больше не открыта.
-The file dialog did not work. Try again.	Окно выбора файла не сработало. Попробуйте ещё раз.
+Could not open the file dialog. Try again.	Не удалось открыть диалог выбора файла. Повторите попытку.
 The map that you edit and that Build uses	Карта, которую вы редактируете и которую использует сборка
 Could not change the source map	Не удалось изменить исходную карту
 Save the project first.	Сначала сохраните проект.
@@ -11029,7 +11018,7 @@ Did not save the triggers	Триггеры не сохранены
 Close anyway	Всё равно закрыть
 Try again	Повторить
 Could not change the unit: 	Не удалось изменить юнита: 
-Could not make the GRP file: 	Не удалось создать файл GRP: 
+Could not create the GRP file: 	Не удалось создать файл GRP: 
 Exported sprite sheet: 	Лист спрайтов экспортирован: 
 &New unit…	&Новый юнит…
 New &unit…	Новый &юнит…
@@ -11108,7 +11097,7 @@ There is no mod in 	Мода нет в
 Original game	Исходная игра
 The game's own units, maps and other data	Юниты, карты и другие данные самой игры
 Copy a mod	Копировать мод
-All files of a mod that you have	Все файлы мода, который у вас есть
+All files of an existing mod	Все файлы существующего мода
 Select folder for mod	Выбрать папку для мода
 The mod goes into a new folder with its name, in this folder	Мод попадёт в новую папку со своим названием внутри этой папки
 Mod to copy	Копируемый мод
@@ -11157,7 +11146,7 @@ Map data: the map's units, upgrades and technologies	Данные карты: ю
 Could not read the Cosmonarchy data. 	Не удалось прочитать данные Cosmonarchy. 
 Show triggers of the selected players. A new trigger is for them.	Показать триггеры выбранных игроков. Новый триггер будет для них.
 These triggers never run, because they have no player	Эти триггеры никогда не выполняются, потому что у них нет игрока
-StarDraft can save each edit of the terrain and the objects in the map file, so that you can see and restore earlier versions	StarDraft может сохранять каждую правку местности и объектов в файле карты, чтобы вы могли смотреть и восстанавливать прежние версии
+StarDraft can save each edit in the map file, so that you can restore earlier versions	StarDraft может сохранять каждую правку в файле карты, чтобы восстанавливать прежние версии
 Data: the mod's units, weapons and flingy, with the changes for this map	Данные: юниты, оружие и flingy мода с изменениями для этой карты
 Hide fog of war	Скрыть туман войны
 Your next edits show here	Здесь появятся ваши следующие правки
@@ -11188,3 +11177,22 @@ Search images	Поиск изображений
 Search switches	Поиск переключателей
 Search icons	Поиск значков
 Search button sets	Поиск наборов кнопок
+Showed the terrain	Местность показана
+Showed the units	Юниты показаны
+Showed the doodads	Декорации показаны
+Showed the sprites	Спрайты показаны
+Showed the locations	Области показаны
+Hid the terrain. Show it in View > Map content.	Местность скрыта. Показать её: Вид > Содержимое карты.
+Hid the units. Show them in View > Map content.	Юниты скрыты. Показать их: Вид > Содержимое карты.
+Hid the doodads. Show them in View > Map content.	Декорации скрыты. Показать их: Вид > Содержимое карты.
+Hid the sprites. Show them in View > Map content.	Спрайты скрыты. Показать их: Вид > Содержимое карты.
+Showed the range: 	Радиус показан: 
+Hid the range: 	Радиус скрыт: 
+Turned on the symmetry: 	Симметрия включена: 
+Turned off the symmetry: 	Симметрия выключена: 
+Turned on snap to grid for units	Привязка юнитов к сетке включена
+Turned off snap to grid for units	Привязка юнитов к сетке выключена
+Turned on snap to grid for sprites	Привязка спрайтов к сетке включена
+Turned off snap to grid for sprites	Привязка спрайтов к сетке выключена
+Turned on snap to grid for locations	Привязка областей к сетке включена
+Turned off snap to grid for locations	Привязка областей к сетке выключена

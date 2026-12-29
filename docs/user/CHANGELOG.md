@@ -61,6 +61,8 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - Notes: an eye at the top of the list shows or hides all the notes.
 - Data: the pencil beside a unit's name renames it, in maps and in EUD projects.
 - The same controls look and work the same on every page: the eye that shows or hides something, the play button, the search box, number boxes, picture grids and lists that you reorder by dragging.
+- About 300 messages, hints and tooltips are shorter and clearer, in all languages. A message for each option says what you turned on or off, and what you showed or hid.
+- Messages that name a menu now name the right one, for example View > Map content for hidden units and terrain.
 
 ### EUD projects
 
@@ -101,6 +103,7 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - Data workspace and Map data: Damage bonus of a weapon is now called Armor penetration, as the mod uses it.
 - Data is the second item of the side bar, as in EUD projects. Map data comes after it.
 - Trigger commands: the newest ones, with `format`, which makes a text from variables. Variables can have a text or a decimal number.
+- Trigger commands: the name of the variable in `var`, `format`, `print_var`, `bank_link_var` and `campaign_link_var` is a list of the map's variables, with New variable to type a new name.
 - `var` and `timer` have their operation in a list. `var` can also round, and its value can be a calculation, such as `$base + $bonus * 2`.
 - Calculations can have values of the game, such as `[player_minerals 1]` and `[elapsed_time]`. Select them from the list of a value. They need the newest version of the mod.
 - `set_unit_vital_stat`, `set_unit_kills` and their conditions take calculations, such as `50% * [unit_max_health]`. A percent alone, such as `= 100%`, has a red mark, because the mod now reads it as 1.

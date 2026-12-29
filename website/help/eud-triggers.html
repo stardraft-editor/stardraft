@@ -11,12 +11,11 @@
 <h2 id="own-blocks">Blocks of your own</h2>
 <p>In Definitions you can make your own actions, conditions and values. Right-click Definitions, or use the buttons on its page. They show in the lists with the other blocks, first, in My blocks.</p>
 <ul>
-<li>An action does what its actions do. Use it to write the same steps one time only.</li>
-<li>A condition is true when its conditions are true. It goes into a trigger or an If. Return true or false gives the result at once.</li>
+<li>An action does what its actions do. Use it to write the same steps only once.</li>
+<li>A condition is true when its conditions are true. It goes into a trigger or an If. Return true or false gives the result immediately.</li>
 <li>A value is the number that <a href="#act-return">Return a value</a> gives. It goes wherever a number goes, for example in Change a variable.</li>
 <li>Add parameter gives the block a value that each use fills in: a number, a player, a unit type, a location, a unit, a switch, yes or no, a text, or an entry of a .dat file such as an upgrade or a weapon.</li>
 <li>A parameter can also be a field, for example field of weapons.dat. Each use then chooses the stat, such as damage or cooldown, and the block reads or changes that one.</li>
-<li>Default is the value that a new use of the block starts with.</li>
 <li>Default is the value that a new use of the block starts with. Each use then has its own value: a change of the default does not change the uses that are there.</li>
 <li>Uses says how many times the block's conditions and actions use the parameter. A parameter with 0 uses does nothing, and you can remove it.</li>
 <li>Drag the grip at the left of a parameter to move it. The triggers that use the block keep their values. When the block has a sentence of its own, the parameters follow the order of the sentence.</li>
@@ -27,7 +26,7 @@
 <p>A timer is a variable that counts by itself. Right-click Definitions, then New variable, and set Kind to timer. A map can have as many as you need.</p>
 <ul>
 <li><strong>Length</strong>: seconds (0.5 is possible) or frames. A frame is 42 ms at Fastest. A constant can be the length too.</li>
-<li><strong>When it ends</strong>: repeats starts the next round at once, and the rounds do not drift. Stops runs the timer one time.</li>
+<li><strong>When it ends</strong>: repeats starts the next round immediately, and the rounds do not drift. Stops runs the timer once.</li>
 <li><strong>Starts</strong>: at map start, or when a trigger starts it with <a href="#act-timerdo">Start, stop or pause a timer</a>.</li>
 <li><strong>One for</strong>: the whole game, or each player. With each player, all 8 players have their own time.</li>
 </ul>
@@ -164,7 +163,7 @@
 <li><strong>[pointloc]</strong> (location, default: Anywhere): The location that receives the point of the order when the condition is true.</li>
 </ul>
 <p><strong>Example:</strong> the unit casts Psionic Storm on a point less than 320 pixels away; put Caster on it and Impact on the point: make a spell.</p>
-<p><strong>Watch out:</strong> This condition changes the game when it is true. Use it one time for each unit, for example inside For each unit. When the point is farther away, the condition is false, and the unit continues the order. The unit does not use energy, because the order does not occur.</p>
+<p><strong>Watch out:</strong> This condition changes the game when it is true. Use it once for each unit, for example inside For each unit. When the point is farther away, the condition is false, and the unit continues the order. The unit does not use energy, because the order does not occur.</p>
 <h3 id="cond-unitcastsunit">A unit casts an order on a unit</h3>
 <p><em><em>[unit]</em> casts <em>[order]</em> on a unit less than <em>[range]</em> pixels away; put <em>[unitloc]</em> on it and <em>[pointloc]</em> on the target</em></p>
 <p>True when one unit has the order on another unit, and the target is less than the range from the unit. Then the condition moves the first location to the unit and the second location to the target, and stops the unit. It is the same as A unit casts an order on a point, but for orders on a unit.</p>
@@ -564,7 +563,7 @@
 <ul>
 <li><strong>[pct]</strong> (percent (0-100), 0 to 100, default: 50): The chance in percent, 0 to 100. The result is the same for all players.</li>
 </ul>
-<p><strong>Example:</strong> with a 25% chance: the enemy drops a reward one time in four kills.</p>
+<p><strong>Example:</strong> with a 25% chance: the enemy drops a reward in one of four kills.</p>
 <h3 id="cond-timer">Timer</h3>
 <p><em>Timer <em>[timer]</em> <em>[state]</em> for <em>[player]</em></em></p>
 <p>Ends is true for one trigger cycle, when the time is over. The other states are true for as long as the timer has that state.</p>
@@ -906,10 +905,10 @@
 <p><strong>Example:</strong> if gold is at least 100, Create units, else Show text: buy a unit, or tell the player that the gold is not sufficient.</p>
 <h3 id="act-foreachplayer">For each player</h3>
 <p><em>For each player in <em>[players]</em>, as the current player</em></p>
-<p>Runs its actions one time for each player in the group that is still in the game. During each run, that player is the current player.</p>
+<p>Runs its actions once for each player in the group that is still in the game. During each run, that player is the current player.</p>
 <p><strong>Values</strong></p>
 <ul>
-<li><strong>[players]</strong> (player or group, default: all players): The players to loop through. Each player in the group that is still in the game runs the actions one time, and is the current player during that run.</li>
+<li><strong>[players]</strong> (player or group, default: all players): The players to loop through. Each player in the group that is still in the game runs the actions once, and is the current player during that run.</li>
 </ul>
 <p><strong>It holds:</strong> Do (actions).</p>
 <p>Inside it, the current player is the player that the current run is for.</p>
@@ -970,7 +969,7 @@
 <p><strong>Example:</strong> While (at most 100 times) the boss's hit points are more than 0: do the boss's attacks. The limit stops a game freeze.</p>
 <h3 id="act-foreachitem">For each item of a list</h3>
 <p><em>For each item of <em>[list]</em></em></p>
-<p>Runs its blocks one time for each item of the list, or 8 times for a player array. The counter is the number of the item, for example 0, 1, 2 and so on. Use the counter as the index, for example "change item counter of the list".</p>
+<p>Runs its blocks once for each item of the list, or 8 times for a player array. The counter is the number of the item, for example 0, 1, 2 and so on. Use the counter as the index, for example "change item counter of the list".</p>
 <p><strong>Values</strong></p>
 <ul>
 <li><strong>[list]</strong> (list (or player array)): The list to go through. The counter is the item number, starting at 0. A player array runs the loop 8 times.</li>
@@ -991,7 +990,7 @@
 <p><strong>Example:</strong> for each unit selected by Player 1, with Kill this unit inside: a chat command that kills the selected units.</p>
 <h3 id="act-foreachplayerof">For each player of a kind</h3>
 <p><em>For each <em>[kind]</em> player of <em>[race]</em> in <em>[force]</em>, as the current player</em></p>
-<p>Runs its actions one time for each player in the game who is of the kind, plays the race and is in the force. The kinds are human, computer, neutral, rescuable and open. The game sets these after the lobby. During each run, that player is the current player.</p>
+<p>Runs its actions once for each player in the game who is of the kind, plays the race and is in the force. The kinds are human, computer, neutral, rescuable and open. The game sets these after the lobby. During each run, that player is the current player.</p>
 <p><strong>Values</strong></p>
 <ul>
 <li><strong>[kind]</strong> (kind of player, default: human): The kind of player to find: human, computer, neutral, rescuable or open. The game sets these kinds after the lobby.</li>
@@ -1011,7 +1010,7 @@
 <li><strong>[where]</strong> (location, default: Anywhere): The location where the units appear. The units appear around its center, where there is space. The default is Anywhere.</li>
 <li><strong>[player]</strong> (player, default: Player 1): The player that owns the new units. A mineral field or a geyser always belongs to Player 12.</li>
 </ul>
-<p><strong>Example:</strong> create 5 Zerg Zergling at Spawn for Player 8: start an enemy wave. Run this one time for each wave.</p>
+<p><strong>Example:</strong> create 5 Zerg Zergling at Spawn for Player 8: start an enemy wave. Run this once for each wave.</p>
 <p><strong>Watch out:</strong> A Mineral Field or a Vespene Geyser belongs to Player 12, for each player that you select. A building is made only where it can be placed. On other terrain or on another building, the game shows "Unit unplaceable" and makes no unit. The game does not create some unit types with a trigger. Examples: Larva, Egg, Interceptor, Scarab, the turrets, spells such as Dark Swarm, Start Location, and the doors and traps of Installation maps.</p>
 <h3 id="act-attackfx">Fire a weapon from a place to a place</h3>
 <p><em>Fire a <em>[attacker]</em> of <em>[player]</em> from <em>[src]</em> at a <em>[target]</em> at <em>[dst]</em></em></p>
@@ -1025,7 +1024,7 @@
 <li><strong>[dst]</strong> (location, default: Anywhere): The location where the target unit is created.</li>
 </ul>
 <p><strong>Example:</strong> fire a Terran Marine of Player 8 from Tower at a Terran Marine at Target: show a shot from the tower at each trigger cycle.</p>
-<p><strong>Watch out:</strong> Use units that fire at once, for example units that you change in the Data workspace. A unit that must turn or move first can go before it fires. When the map has 1700 units, the block does nothing.</p>
+<p><strong>Watch out:</strong> Use units that fire immediately, for example units that you change in the Data workspace. A unit that must turn or move first can go before it fires. When the map has 1700 units, the block does nothing.</p>
 <h3 id="act-createunitprops">Create units with properties</h3>
 <p><em>Create <em>[n]</em> <em>[unit]</em> at <em>[where]</em> for <em>[player]</em> with <em>[props]</em></em></p>
 <p>Creates units with set values for hit points, shields, energy and states.</p>
@@ -1156,7 +1155,7 @@
 <li><strong>[player]</strong> (player or group, default: Player 1): The player whose units change.</li>
 <li><strong>[where]</strong> (location, default: Anywhere): The location where the units must be. Anywhere means the whole map.</li>
 </ul>
-<p><strong>Example:</strong> add 4 to the hangars of all Protoss Carrier owned by Player 1 at Base: new carriers get interceptors at once.</p>
+<p><strong>Example:</strong> add 4 to the hangars of all Protoss Carrier owned by Player 1 at Base: new carriers get interceptors immediately.</p>
 <h3 id="act-invincibility">Invincibility</h3>
 <p><em>Turn invincibility <em>[state]</em> for <em>[unit]</em> owned by <em>[player]</em> at <em>[where]</em></em></p>
 <p>Makes units invincible or not invincible. Invincible units take no damage.</p>
@@ -1712,7 +1711,7 @@
 <p><em>Once</em></p>
 <p>Runs its actions the first time the game gets to it, and never again. Put it in an If to do something once when the conditions are true. For a whole trigger, check Run once under the trigger's name.</p>
 <p><strong>It holds:</strong> Do (actions).</p>
-<p><strong>Example:</strong> once, with Show text inside: show the welcome message one time at the start of the game.</p>
+<p><strong>Example:</strong> once, with Show text inside: show the welcome message at the start of the game.</p>
 <p><strong>Watch out:</strong> It runs once for the whole game, not once for each player. In For each player, only the first player gets it.</p>
 <h3 id="act-local">Run local block</h3>
 <p><em>Run local block</em></p>
@@ -1952,7 +1951,7 @@
 <li><strong>[unit]</strong> (one unit): The unit that the camera centers on.</li>
 <li><strong>[where]</strong> (location): The location that moves to the unit. The camera then centers on this location.</li>
 <li><strong>[to]</strong> (who sees it, default: the current player): The players whose camera follows the unit. The current player is the default.</li>
-<li><strong>[how]</strong> (camera movement, default: at once): At once puts the view on the unit. Smoothly lets the view glide after it, so that sudden turns and jumps do not jerk the screen. Very smoothly glides slower, and stays farther behind a fast unit.</li>
+<li><strong>[how]</strong> (camera movement, default: immediately): Immediately puts the view on the unit. Smoothly lets the view glide after it, so that sudden turns and jumps do not jerk the screen. Very smoothly glides slower, and stays farther behind a fast unit.</li>
 </ul>
 <p><strong>Example:</strong> center the camera smoothly on the hero with Camera for the current player, inside For each player. Each player's screen glides after the hero.</p>
 <p><strong>Watch out:</strong> The location moves for all players, so do not use it in Run local block. While the camera follows a unit, the player cannot scroll the screen. For a smooth movement, turn on EUD Turbo on the Project page: without it, triggers run only about every 1.3 seconds.</p>
@@ -1966,13 +1965,13 @@
 <li><strong>[at]</strong> (location): The location whose center the units are measured from. Use the camera's location (the next value) to stay with the unit that the camera follows.</li>
 <li><strong>[where]</strong> (location): The location that moves to the unit. The camera then centers on this location.</li>
 <li><strong>[to]</strong> (who sees it, default: the current player): The players whose camera moves. The current player is the default.</li>
-<li><strong>[how]</strong> (camera movement, default: smoothly): At once puts the view on the unit. Smoothly lets the view glide after it, so that sudden turns and jumps do not jerk the screen. Very smoothly glides slower, and stays farther behind a fast unit.</li>
+<li><strong>[how]</strong> (camera movement, default: smoothly): Immediately puts the view on the unit. Smoothly lets the view glide after it, so that sudden turns and jumps do not jerk the screen. Very smoothly glides slower, and stays farther behind a fast unit.</li>
 </ul>
 <p><strong>Example:</strong> center the camera smoothly on the Terran Marine of the current player nearest to Camera with Camera for the current player, inside For each player. Each player's screen follows one of their marines, then the next one when it dies.</p>
 <p><strong>Watch out:</strong> It goes through the player's units each time it runs. To follow one unit that you know, use Center the camera on a unit: it is faster. The location moves for all players, so do not use it in Run local block. While the camera follows a unit, the player cannot scroll the screen. For a smooth movement, turn on EUD Turbo on the Project page.</p>
 <h3 id="act-camerapan">Pan the camera</h3>
 <p><em>Pan the camera from <em>[from]</em> to <em>[dest]</em> in <em>[s]</em> seconds with <em>[where]</em> for <em>[to]</em></em></p>
-<p>Moves the player's view smoothly from the center of the first location to the center of the second location. On each trigger cycle, it moves the location a step along the way, then moves the view to the location. It runs one time, from when the trigger first reaches this block.</p>
+<p>Moves the player's view smoothly from the center of the first location to the center of the second location. On each trigger cycle, it moves the location a step along the way, then moves the view to the location. It runs once, from when the trigger first reaches this block.</p>
 <p><strong>Values</strong></p>
 <ul>
 <li><strong>[from]</strong> (location, default: Anywhere): The location where the view starts the pan.</li>
@@ -1985,7 +1984,7 @@
 <p><strong>Watch out:</strong> The trigger must reach this block on each trigger cycle until the pan ends. Put it in a trigger that runs on every trigger cycle, not in a Sequence. The location moves for all players, so do not use it in Run local block. While the camera pans, the player cannot scroll the screen.</p>
 <h3 id="act-camerashake">Shake the camera</h3>
 <p><em>Shake the camera around <em>[center]</em> for <em>[s]</em> seconds by <em>[px]</em> pixels with <em>[where]</em> for <em>[to]</em></em></p>
-<p>Moves the player's view quickly around the center of the location, then centers the view on it. On each trigger cycle, it moves the location to a different place near the center, then moves the view to the location. It runs one time, from when the trigger first reaches this block.</p>
+<p>Moves the player's view quickly around the center of the location, then centers the view on it. On each trigger cycle, it moves the location to a different place near the center, then moves the view to the location. It runs once, from when the trigger first reaches this block.</p>
 <p><strong>Values</strong></p>
 <ul>
 <li><strong>[center]</strong> (location, default: Anywhere): The location at the center of the shake. The view returns to it.</li>
@@ -1998,7 +1997,7 @@
 <p><strong>Watch out:</strong> The trigger must reach this block on each trigger cycle until the shake ends. Put it in a trigger that runs on every trigger cycle, not in a Sequence. The location moves for all players, so do not use it in Run local block.</p>
 <h3 id="act-musicplay">Play music</h3>
 <p><em>Play <em>[sound]</em> as music, again every <em>[s]</em> seconds, for <em>[to]</em></em></p>
-<p>Plays a sound of the map as background music, on each player's own computer. It starts at once and plays again each time its length (in seconds) has passed, until Stop the music or another Play music. The time is the real time, so the music keeps its pace at any game speed.</p>
+<p>Plays a sound of the map as background music, on each player's own computer. It starts immediately and plays again each time its length (in seconds) has passed, until Stop the music or another Play music. The time is the real time, so the music keeps its pace at any game speed.</p>
 <p><strong>Values</strong></p>
 <ul>
 <li><strong>[sound]</strong> (sound file): The sound in the map to play as music.</li>
@@ -2523,8 +2522,8 @@
 <p><strong>Example:</strong> make Terran Marine show button set Terran Firebat: the marines get the buttons of the firebat.</p>
 <h3 id="act-refreshbuttons">Refresh the buttons</h3>
 <p><em>Refresh the buttons</em></p>
-<p><strong>Advanced.</strong> Has the game build the command card again, so a change to the buttons shows at once. It makes a Kakaru (Player 12, at Anywhere) for an instant, as EUD Editor 3 does with an Interceptor.</p>
-<p><strong>Example:</strong> refresh the buttons: show a button change at once on the open command card.</p>
+<p><strong>Advanced.</strong> Has the game build the command card again, so a change to the buttons shows immediately. It makes a Kakaru (Player 12, at Anywhere) for an instant, as EUD Editor 3 does with an Interceptor.</p>
+<p><strong>Example:</strong> refresh the buttons: show a button change immediately on the open command card.</p>
 <h2 id="values">Values</h2>
 <p>A value block gives a number from the game. Put it in a number value of another block.</p>
 <p><strong>Units by type</strong>: <a href="#val-countat">Units a player has at a location</a>, <a href="#val-selcount">Units a player has selected</a>, <a href="#val-locx">A location's center x</a>, <a href="#val-locy">A location's center y</a>, <a href="#val-locdistance">Distance between two locations</a>, <a href="#val-pointdistance">Distance between two points</a>, <a href="#val-locangle">Direction between two locations</a>.</p>

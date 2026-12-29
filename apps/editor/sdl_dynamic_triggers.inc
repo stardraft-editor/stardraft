@@ -1133,7 +1133,7 @@ private:
             DynamicView* v = gTab == 1 ? gView : nullptr;
             if (v) v->reload();
             DynCall* c = v ? v->callAt(p) : nullptr;
-            if (!c || c->id != id || param >= int(c->args.size())) return setMessage(tr(L"The value did not change: its condition or action is not there now"));
+            if (!c || c->id != id || param >= int(c->args.size())) return setMessage(tr(L"Could not change the value. Its condition or action no longer exists."));
             c->args[size_t(param)] = DynValue{std::to_string(m.location + 1), false};
             v->commit(tr(L"Set value"));
             if (gState.ed) setMessage(tr(L"Selected ") + widen(gState.ed->locationName(m.location)));
@@ -1422,7 +1422,7 @@ private:
             if (v) v->reload();
             DynCall* c = v ? v->callAt(p) : nullptr;
             if (!c || !c->repeat() || p.list < 0 || p.list >= int(c->lists.size()) || c->lists[size_t(p.list)].type != DynType::Location)
-                return setMessage(tr(L"The value did not change: its condition or action is not there now"));
+                return setMessage(tr(L"Could not change the value. Its condition or action no longer exists."));
             c->lists[size_t(p.list)].items.push_back(std::to_string(m.location + 1));
             v->commit(tr(L"Set list"));
             if (gState.ed) setMessage(tr(L"Selected ") + widen(gState.ed->locationName(m.location)));
@@ -1631,14 +1631,14 @@ private:
         } else if (st.stale) {
             text = tr(L"Another program changed the generated triggers. They show as classic triggers, and a save does not build the blocks. "
                       L"Delete them on the Classic triggers page, then select Build again.");
-            button = tr(L"Build again");
+            button = tr(L"Rebuild");
         } else if (st.textChanged) {
             text = tr(L"Another program changed the LangUMS text in the map. Its triggers stay, and a save does not build the blocks.");
             button = tr(L"Use blocks");
             second = tr(L"Use text");
         } else if (st.noSource) {
             text = tr(L"The map has generated triggers with no blocks. They show as classic triggers.");
-            button = tr(L"Build again");
+            button = tr(L"Rebuild");
         } else if (gState.ed->dynamicTriggersInMap(true)) {  // (an undo brought them back: a save does not build)
             text = tr(L"The last generated triggers are in the map again, and a save does not build the blocks. Redo, or delete them on the Classic triggers page.");
         }

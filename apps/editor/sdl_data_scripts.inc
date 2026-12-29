@@ -179,7 +179,7 @@ std::vector<ListPickItem> choicesOf(const std::string& op, int k) {
         for (int i = 0; i < 5; ++i) add(i, datEntryName("images", 430 + i));
     } else if (k == 1 && (op == "imgoluselo" || op == "imguluselo" || op == "sproluselo")) {
         int i = 0;
-        for (const wchar_t* name : {L"Attack overlay", L"Damage overlay", L"Special overlay", L"Landing dust overlay", L"Lift-Off overlay"}) add(i++, tr(name));
+        for (const wchar_t* name : {L"Attack overlay", L"Damage overlay", L"Special overlay", L"Landing dust overlay", L"Lift-off overlay"}) add(i++, tr(name));
     }
     return out;
 }

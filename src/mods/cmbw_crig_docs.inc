@@ -107,7 +107,7 @@
 {"threshold_set_witness_slots", "Threshold mode: sets the players that are witnesses. Cosmonarchy's newest development version does not have this command."},
 {"threshold_autoscale", "Threshold mode: how much more difficult each player makes it (0.5 when not set). Cosmonarchy's newest development version does not have this command."},
 {"threshold_initial_count", "Threshold mode: the number of frauds at the start (2 when not set). Cosmonarchy's newest development version does not have this command."},
-{"threshold_min_count", "Threshold mode: the next fraud comes at once when fewer frauds than this are alive (2 when not set). Cosmonarchy's newest development version does not have this command."},
+{"threshold_min_count", "Threshold mode: the next fraud comes immediately when fewer frauds than this are alive (2 when not set). Cosmonarchy's newest development version does not have this command."},
 {"threshold_total_count", "Threshold mode: the number of frauds in the game (33 when not set). Cosmonarchy's newest development version does not have this command."},
 {"threshold_timer", "Threshold mode: the time between two frauds (4 minutes when not set). Cosmonarchy's newest development version does not have this command."},
 {"set_celebration", "Sets the celebration: auto, none, christmas, april_fools."},

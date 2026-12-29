@@ -1222,6 +1222,18 @@ int main(int argc, char** argv) {
     CHECK(!cmbw::crigWordChoices("set_faction", "faction").empty() && !cmbw::crigWordChoices("spawn", "type").empty(),
           "set_faction's factions and spawn's types are lists");
     CHECK(cmbw::crigWordChoices("kill", "area").empty(), "an argument that is not a word has no word list");
+    {
+        // The arguments that are a variable's name (MOD-126: its list).
+        auto names = [](const char* text, size_t k) {
+            const cmbw::CrigLine l = cmbw::parseCrigLine(text);
+            return l.command && cmbw::crigNamesVariable(*l.command, k);
+        };
+        CHECK(names("var gold = 1", 0) && names("condition var gold >= 1", 0) && names("format label \"{}\" $gold", 0) && names("print_var gold", 0) &&
+                  names("bank_link_var save gold 0", 1) && names("campaign_link_var gold 0", 0),
+              "var, format, print_var and the links have the name of a variable");
+        CHECK(!names("bank_link_var save gold 0", 0) && !names("timer round = 5s", 0) && !names("bank_clear save", 0) && !names("var gold = 1", 2),
+              "a bank's and a timer's name, and a value, are not a variable's name");
+    }
     const cmbw::CrigLine line = cmbw::parseCrigLine("set_race 1 askosi");
     CHECK(line.command && line.command->names.front() == "set_race" && line.values.size() == 2 && line.values[1] == "askosi",
           "set_race 1 askosi reads as set_race, player 1, askosi");

@@ -167,27 +167,27 @@ class OptionsView final : public draw::View {
 public:
     explicit OptionsView(OptionsHost& host) : host_(host) {
         middleSeg_[0].setText(L"Drag map"), middleSeg_[0].setTip(L"The map moves with the mouse");
-        middleSeg_[1].setText(L"Pan map"), middleSeg_[1].setTip(L"The farther the mouse is from where you pressed, the faster the map moves toward it (default)");
+        middleSeg_[1].setText(L"Pan map"), middleSeg_[1].setTip(L"The map moves toward the mouse, faster with distance (default)");
         crashSeg_[0].setText(L"Ask"), crashSeg_[0].setTip(L"Ask at the next start after a crash (default)");
-        crashSeg_[1].setText(L"Send"), crashSeg_[1].setTip(L"Send an anonymous report after a crash. It has the last log lines, no maps.");
+        crashSeg_[1].setText(L"Send"), crashSeg_[1].setTip(L"Send an anonymous report with the last log lines, without maps");
         crashSeg_[2].setText(L"Do not send"), crashSeg_[2].setTip(L"The reports stay on this computer");
         for (int i = 0; i < 2; ++i) {
             middleSeg_[i].onClick = [this, i] { host_.command(ID_MIDDLE_MODE + (i == 0 ? 1 : 0)); };
         }
         for (int i = 0; i < 3; ++i) crashSeg_[i].onClick = [this, i] { host_.command(ID_CRASH_MODE + i); };
         gpuSeg_[0].setText(L"Automatic"),
-            gpuSeg_[0].setTip(L"Direct3D 12 on newer video cards, Vulkan on older ones. If the video card cannot use it: the other, then software drawing (default).");
-        gpuSeg_[1].setText(L"Direct3D 12"), gpuSeg_[1].setTip(L"Direct3D 12. If the video card cannot use it: Vulkan, then software drawing.");
-        gpuSeg_[2].setText(L"Vulkan"), gpuSeg_[2].setTip(L"Vulkan. If the video card cannot use it: Direct3D 12, then software drawing.");
-        gpuSeg_[3].setText(L"Software"), gpuSeg_[3].setTip(L"Software drawing (WARP): slow, but it does not use the video card");
+            gpuSeg_[0].setTip(L"Direct3D 12 on newer video cards, Vulkan on older ones (default)");
+        gpuSeg_[1].setText(L"Direct3D 12"), gpuSeg_[1].setTip(L"Direct3D 12, or Vulkan when the video card does not support it");
+        gpuSeg_[2].setText(L"Vulkan"), gpuSeg_[2].setTip(L"Vulkan, or Direct3D 12 when the video card does not support it");
+        gpuSeg_[3].setText(L"Software"), gpuSeg_[3].setTip(L"Slow drawing without the video card");
         for (int i = 0; i < 4; ++i) gpuSeg_[i].onClick = [this, i] { host_.command(ID_GPU_DRIVER + kGpuValue[i]); };
         for (auto* b : allButtons()) add(*b, {0, 0, 0, 0}), b->setVisible(false);
         lastProject_.setLabel(L"Open last project on start");
         tintIcons_.setLabel(L"In the accent color");
-        tintIcons_.setTip(L"The units' icons in the palettes and the Data workspace: in the accent color, not the game's yellow");
+        tintIcons_.setTip(L"Show unit icons in the accent color instead of the game's yellow");
         tintIcons_.onChange = [this](bool) { host_.command(ID_OPT_TINTICONS); };
         diagnostics_.setLabel(L"Show system diagnostics");
-        diagnostics_.setTip(L"The frames a second and the memory that StarDraft uses, at the right of the status bar");
+        diagnostics_.setTip(L"Show frames per second and memory use in the status bar");
         diagnostics_.onChange = [this](bool) { host_.command(ID_OPT_DIAGNOSTICS); };
         immersive_.setLabel(L"Sounds and effects for edits on the map");
         immersive_.setTip(L"Edits on the map make sounds, particles and pops");
@@ -206,27 +206,27 @@ public:
         keyHints_.onChange = [this](bool) { host_.command(ID_VIEW_KEYHINTS); };
         lastProject_.onChange = [this](bool) { host_.command(ID_OPT_LASTPROJECT); };
         lastSession_.setLabel(L"Open last session's tabs on start");
-        lastSession_.setTip(L"The maps and projects that were open when StarDraft 2 closed open again");
+        lastSession_.setTip(L"Reopen the maps and projects that were open when StarDraft 2 closed");
         lastSession_.onChange = [this](bool) { host_.command(ID_OPT_LASTSESSION); };
         askStart_.setLabel(L"Ask about missing start locations");
-        askStart_.setTip(L"Before a save: a map that StarCraft will not start (players without start locations) asks to place them");
+        askStart_.setTip(L"Ask before saving a map with players that have no start location");
         askStart_.onChange = [this](bool) { host_.command(ID_OPT_ASKSTARTLOC); };
         manyStarts_.setLabel(L"Allow extra start locations");
-        manyStarts_.setTip(L"Off: a new start location for a player moves the start location that the player has");
+        manyStarts_.setTip(L"When off, a new start location replaces the player's old one");
         manyStarts_.onChange = [this](bool) { host_.command(ID_OPT_MANYSTARTS); };
         // The terrain rules override: on, the maps opened from then on use only its terrains, not the mod author's
         // (cmbwSetIsomTerrains).
         fileTerrains_.setLabel(L"Use a file");
-        fileTerrains_.setTip(L"Use the terrains of a terrain rules file (.isom, from the tools in Tools > Cosmonarchy), not the mod's own. Maps opened after a change use it.");
+        fileTerrains_.setTip(L"Use a terrain rules file (.isom) instead of the mod's own terrains. Reopen maps to apply it.");
         fileTerrains_.onChange = [this](bool on) { host_.command(on ? ID_OPT_TERRAINOVERRIDE : ID_OPT_GAMETERRAINS); };
         passages_.setLabel(L"Use a file");
-        passages_.setTip(L"The mod's ramps and bridges from a file (Tools > Cosmonarchy > Ramp and bridge mapper) for the Ramp brush and the Bridge tool");
+        passages_.setTip(L"Use ramps and bridges from a file of the Ramp and bridge mapper");
         passages_.onChange = [this](bool) { host_.command(ID_OPT_PASSAGES); };
-        updates_.setLabel(L"Look for updates");
+        updates_.setLabel(L"Check for updates");
         updates_.setTip(L"At start and once each hour");
         updates_.onChange = [this](bool) { host_.command(ID_OPT_UPDATECHECK); };
         previews_.setLabel(L"Daily alpha builds");  // (the alpha track: releases.inc newest, .github/workflows/alpha.yml)
-        previews_.setTip(L"The daily alpha builds too, not only the stable releases. They have the newest changes and can have more errors.");
+        previews_.setTip(L"Get daily builds with the newest changes. They can have more errors.");
         previews_.onChange = [this](bool) { host_.command(ID_OPT_PREVIEWS); };
         for (auto* c : {static_cast<draw::View*>(&lastProject_), static_cast<draw::View*>(&lastSession_), static_cast<draw::View*>(&tintIcons_), static_cast<draw::View*>(&diagnostics_), static_cast<draw::View*>(&immersive_), static_cast<draw::View*>(&askStart_), static_cast<draw::View*>(&manyStarts_), static_cast<draw::View*>(&fileTerrains_), static_cast<draw::View*>(&passages_),
                         static_cast<draw::View*>(&updates_), static_cast<draw::View*>(&previews_), static_cast<draw::View*>(&smoothZoom_), static_cast<draw::View*>(&smoothPan_),
@@ -343,7 +343,7 @@ public:
         passagesBrowse_.onClick = [this] { host_.command(ID_OPT_PASSAGESFILE); };
         check_.setText(L"Check now"), check_.setTip(L"Look for a newer release now");
         check_.onClick = [this] { host_.command(ID_HELP_UPDATES); };
-        restart_.setText(L"Restart now"), restart_.setTip(L"Start StarDraft 2 again in the new language. Your open maps and projects open again.");
+        restart_.setText(L"Restart now"), restart_.setTip(L"Restart StarDraft 2 in the new language and reopen your maps and projects");
         restart_.onClick = [this] { host_.command(ID_OPT_RESTART); };
         bar_.onScroll = [this](int pos) { scrollTo(pos); };  // (the scroll bar: shown when the content is taller than its room)
         add(bar_, {0, 0, 0, 0});
@@ -1102,9 +1102,9 @@ void OptionsView::paint(draw::Canvas& c) {
         if (agentAsked_ >= 0) {
             static constexpr const wchar_t* kTexts[2][4] = {
                 {L"Claude Code is set up. Restart it to use StarDraft.", L"Claude Code was not found. Paste the copied command in a terminal.",
-                 L"Setup did not work. Paste the copied command in a terminal.", L"Setting up Claude Code\x2026"},
+                 L"Could not set up the agent. Paste the copied command in a terminal.", L"Setting up Claude Code\x2026"},
                 {L"Codex is set up. Restart it to use StarDraft.", L"Codex was not found. Paste the copied command in a terminal.",
-                 L"Setup did not work. Paste the copied command in a terminal.", L"Setting up Codex\x2026"}};
+                 L"Could not set up the agent. Paste the copied command in a terminal.", L"Setting up Codex\x2026"}};
             note(fx, y, kTexts[agentAsked_][agentBusy_ ? 3 : int(agentResult_)]);
             y += scale(20) + scale(8);
         }

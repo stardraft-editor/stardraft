@@ -1065,7 +1065,7 @@ private:
             videoPlays_ = !videoPlays_, videoAt_ = at;
             videoFrom_ = std::chrono::steady_clock::now() - std::chrono::microseconds(int64_t((at + 0.5) * 1e6 / fps));  // (goes on from here)
         }, tr(kitpaint::playTip(videoPlays_, true))});
-        c.text({r.right + scale(12), r.top, box.right, r.bottom}, std::to_wstring(v.width) + L" \x00D7 " + std::to_wstring(v.height) + L"   " + std::to_wstring(int(std::lround(fps))) + std::wstring(tr(L" frames a second")) + (v.whole ? std::wstring() : L"   " + std::wstring(tr(L"Start of video only"))), kDim, draw::kMiddle | draw::kEllipsis);
+        c.text({r.right + scale(12), r.top, box.right, r.bottom}, std::to_wstring(v.width) + L" \x00D7 " + std::to_wstring(v.height) + L"   " + std::to_wstring(int(std::lround(fps))) + std::wstring(tr(L" frames per second")) + (v.whole ? std::wstring() : L"   " + std::wstring(tr(L"Start of video only"))), kDim, draw::kMiddle | draw::kEllipsis);
         box.top += scale(48);
         if (box.bottom > box.top) paintPicture(c, box, now, v.width, v.height, v.frames[size_t(at)], at);
         if (videoPlays_ && !videoTick_ && host()) videoTick_ = true, host()->timer(std::max(15, int(1000 / fps)), [this] { videoTick_ = false, invalidate(); });

@@ -85,7 +85,7 @@ void reloadActiveMap() {
     if (app.mode != mode) setMode(mode);
     app.camX = x, app.camY = y, app.zoom = zoom, app.dirty = true;
     if (workspace != gWorkspace) setWorkspace(workspace);
-    setMessage(tr(L"Another program changed ") + path.filename().wstring() + tr(L": loaded it again"));
+    setMessage(tr(L"Another program changed ") + path.filename().wstring() + tr(L": reloaded"));
 }
 
 // --check filewatch:FILE: FILE's bytes go over the open map's file, as another program writes it; two checks read it again.
@@ -137,8 +137,8 @@ void fileWatchSeen(const fs::path& path, fs::file_time_type time, uintmax_t size
     d.fileTime = time, d.fileSize = size;  // (asked once)
     typingFlush();
     const bool work = docHasWork(gActive) && (!app.ed->onlyHistoryTaken() || docMapPagesChanged(gActive));  // (a history that was kept at a load is kept again)
-    if (work && !shellAskYesNo(tr(L"Another program changed ") + app.ed->path().filename().wstring() + tr(L". Load it again? Your unsaved changes will be lost."),
-                                              tr(L"Map changed on the disk"), tr(L"Load again"), tr(L"Keep my changes")))
+    if (work && !shellAskYesNo(tr(L"Another program changed ") + app.ed->path().filename().wstring() + tr(L". Reload it? Your unsaved changes will be lost."),
+                                              tr(L"Map changed on the disk"), tr(L"Reload"), tr(L"Keep my changes")))
         return;
     reloadActiveMap();
 }

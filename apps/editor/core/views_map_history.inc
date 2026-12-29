@@ -32,7 +32,7 @@ std::wstring historyNoneText(const Editor& ed) {
     if (ed.isProtectedMap()) return tr(L"The map is protected: it cannot keep a history");
     if (!ed.canKeepHistory()) return tr(L"Save the map as .scx or .scm to keep a history");
     if (!ed.historyProblem().empty()) return trMessage(ed.historyProblem());
-    return tr(L"StarDraft can save each edit of the terrain and the objects in the map file, so that you can see and restore earlier versions");
+    return tr(L"StarDraft can save each edit in the map file, so that you can restore earlier versions");
 }
 // Keep history on or off for the map. False: the user keeps the history that would go.
 bool setMapHistoryKept(Editor& ed, bool on) {
@@ -61,7 +61,7 @@ public:
             if (i >= 0 && onMenu) onMenu(list_, pt, int(count_) - i);
         };
         keep_.onClick = [this] {
-            if (setMapHistoryKept(ed_, true)) setMessage(tr(L"Map history on: the map file keeps the edits from now on")), fill(), resized(), list_.focus();
+            if (setMapHistoryKept(ed_, true)) setMessage(tr(L"Turned on map history")), fill(), resized(), list_.focus();
         };
         add(list_, {0, 0, 0, 0});
         add(keep_, {0, 0, 0, 0});

@@ -493,7 +493,7 @@ bool atUnitLimit(const Editor& ed) { return ed.unitLimit() > 0 && int(ed.units()
 
 std::wstring unitLimitText(const Editor& ed) {
     if (modTab()) return tr(L"The map has ") + std::to_wstring(ed.unitLimit()) + tr(L" units: the limit of Cosmonarchy BW");
-    return tr(L"The map has ") + std::to_wstring(ed.unitLimit()) + tr(L" units: the limit (Options > Program options > Map unit limit)");
+    return tr(L"The map has ") + std::to_wstring(ed.unitLimit()) + tr(L" units, which is the limit. Change it in Options > Program options > Map.");
 }
 
 // Moves the selected doodads by (dx, dy) by the same rule: with Move to the nearest place where it fits, a move that does
@@ -860,7 +860,8 @@ void modeLayerHiddenClick() {
     ++gLayerShows;
     shellMenusChanged();
     app.dirty = true;
-    setMessage(name + tr(L" show again"));
+    static const wchar_t* const shown[kModeCount] = {L"Showed the terrain", L"Showed the units", L"Showed the doodads", L"Showed the locations", L"Showed the sprites", L"", L"Showed the notes"};
+    setMessage(tr(shown[int(app.mode)]));
 }
 
 // Options: the most units a map may have (GitHub feedback #103): standard maps, and maps of EUD projects.

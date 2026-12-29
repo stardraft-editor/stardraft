@@ -55,7 +55,7 @@ left of it). The editor and the command line use one engine for them, `maplab::c
   the same time (each base's search gets its share of the processor's threads; one thread stays for the game). The
   Mining simulation opens in a floating card over the map (`sdl_mining_panel.inc`, `SimMiningPanelView`;
   `sdl_floating_card.inc`). It contains the playback and speed controls, then Setup (Workers: Per field or Per base,
-  Races, Numbers on fields: Trip time or Minerals a minute, and the player-colored Bases check boxes), then Boost
+  Races, Numbers on fields: Trip time or Minerals per minute, and the player-colored Bases check boxes), then Boost
   searches (Worker start places, Cargo return, Trip commands; before a search, each says what it finds). Each boost
   has a compact color-coded row with:
   its search time (a number box as the tool strip's; SimSearchPosition, SimSearchCargo, SimSearchCycle; 1 to 600

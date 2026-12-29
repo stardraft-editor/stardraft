@@ -289,15 +289,12 @@ void epTraceLogReport() {
     eptrace::Report r;
     std::string err;
     if (ec || made < gProj.epTraceStart || !eptrace::read(gProj.epTraceReport, fs::path(gProj.epTraceReport).replace_extension(), r, err)) {
-        shellLogError(L"epTrace closed without a report. Start the map in StarCraft before you start epTrace, and close epTrace's window (not the game) "
-                      L"to write the report.");
+        shellLogError(L"epTrace closed without a report. Start the map in StarCraft first, then epTrace. To write the report, close the epTrace window.");
         setMessage(L"epTrace closed without a report (see the log)");
         return;
     }
     if (r.total == 0) {  // epTrace saw no line run: the traced code runs only at map start, or the map was not playing
-        shellLogError(L"epTrace report: no samples. epTrace did not find a script line that runs. Code in onPluginStart and in triggers that "
-                      L"run once at map start runs before epTrace can see it; code that runs each trigger cycle (beforeTriggerExec, "
-                      L"afterTriggerExec, triggers that repeat) shows in the report.");
+        shellLogError(L"epTrace report: no samples. epTrace sees only code that runs each trigger cycle, not code that runs once at map start.");
         setMessage(L"epTrace closed: no samples (see the log)");
         return;
     }
@@ -335,9 +332,9 @@ void projectStartEpTrace() {
     gProj.epTraceStart = fs::file_time_type::clock::now();
     gProj.epTraceReport = pr->traceReport();
     gProj.epTraceFolder = pr->folder();
-    shellLogLine(tr(L"epTrace started with ") + pr->traceMap().make_preferred().wstring() + tr(L". Its window shows the samples and the lines that run; close it to write the report."));
+    shellLogLine(tr(L"epTrace started with ") + pr->traceMap().make_preferred().wstring() + tr(L". Close its window to write the report."));
     projectEpTraceArm();
-    setMessage(L"epTrace is open: play the map, then close epTrace's window (it writes the report then)");
+    setMessage(L"epTrace is open. Play the map, then close the epTrace window to write the report.");
     gProjView.invalidate();
 }
 
@@ -432,12 +429,12 @@ public:
         switch (o) {
         case BuildOption::EudTurbo:
             p->setPlugin("eudTurbo", !set);
-            projectSave(*p, set ? L"EUD Turbo off" : L"EUD Turbo on");
+            projectSave(*p, set ? L"Turned off EUD Turbo" : L"Turned on EUD Turbo");
             trigBuildChanged();  // (timers need it)
             break;
         case BuildOption::MoreUnits:
             p->setPlugin("unlimiter", !set);
-            projectSave(*p, set ? L"More units and sprites off" : L"More units and sprites on");
+            projectSave(*p, set ? L"Turned off More units and sprites" : L"Turned on More units and sprites");
             break;
         case BuildOption::NoAirCollision:
             p->setPlugin("noAirCollision", !set);
@@ -445,19 +442,19 @@ public:
             break;
         case BuildOption::RemakeUnits:
             p->setRemakeUnits(!set);
-            projectSave(*p, set ? L"New graphics for preplaced units off" : L"New graphics for preplaced units on");
+            projectSave(*p, set ? L"Turned off New graphics for preplaced units" : L"Turned on New graphics for preplaced units");
             break;
         case BuildOption::DebugBuild:
             p->setDebugBuild(!set);
-            projectSave(*p, set ? L"Debug build off" : L"Debug build on");
+            projectSave(*p, set ? L"Turned off Debug build" : L"Turned on Debug build");
             break;
         case BuildOption::TraceBuild:
             p->setTraceBuild(!set);
-            projectSave(*p, set ? L"Trace build off" : L"Trace build on: build the map again to use epTrace");
+            projectSave(*p, set ? L"Turned off Trace build" : L"Turned on Trace build. Build the map to use epTrace.");
             break;
         case BuildOption::Freeze:
             p->setFreeze(!set);
-            projectSave(*p, set ? L"Freeze protection off" : L"Freeze protection on");
+            projectSave(*p, set ? L"Turned off Freeze protection" : L"Turned on Freeze protection");
             break;
         }
         projectFormRefresh();
@@ -749,7 +746,7 @@ bool saveUnsavedProjectTo(const fs::path& chosen) {
     const fs::path dest = chosen.parent_path() / chosen.stem();
     if (name.empty() || name.find_first_of("\\/:*?\"<>|") != std::string::npos) return shellWarningBox(L"The name cannot hold \\ / : * ? \" < > |", L"Save project"), false;
     if (fs::exists(dest, ec) && !fs::is_empty(dest, ec)) {
-        shellWarningBox(dest.wstring() + tr(L" is there already and is not empty."), tr(L"Save project"));
+        shellWarningBox(dest.wstring() + tr(L" already exists and is not empty."), tr(L"Save project"));
         return false;
     }
     std::string err;

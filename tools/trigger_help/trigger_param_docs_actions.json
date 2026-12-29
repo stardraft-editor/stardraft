@@ -1,6 +1,6 @@
 {
   "act.foreachplayer": {
-    "players": "The players to loop through. Each player in the group that is still in the game runs the actions one time, and is the current player during that run."
+    "players": "The players to loop through. Each player in the group that is still in the game runs the actions once, and is the current player during that run."
   },
   "act.repeat": {
     "n": "How many times the actions run, 1 to 10000. The counter is the round number, and the first round is 0."
@@ -256,7 +256,7 @@
     "unit": "The unit that the camera centers on.",
     "where": "The location that moves to the unit. The camera then centers on this location.",
     "to": "The players whose camera follows the unit. The current player is the default.",
-    "how": "At once puts the view on the unit. Smoothly lets the view glide after it, so that sudden turns and jumps do not jerk the screen. Very smoothly glides slower, and stays farther behind a fast unit."
+    "how": "Immediately puts the view on the unit. Smoothly lets the view glide after it, so that sudden turns and jumps do not jerk the screen. Very smoothly glides slower, and stays farther behind a fast unit."
   },
   "act.cameranearest": {
     "unit": "The type of unit to find. You can also select Any unit, Men, Buildings or Factories.",
@@ -264,7 +264,7 @@
     "at": "The location whose center the units are measured from. Use the camera's location (the next value) to stay with the unit that the camera follows.",
     "where": "The location that moves to the unit. The camera then centers on this location.",
     "to": "The players whose camera moves. The current player is the default.",
-    "how": "At once puts the view on the unit. Smoothly lets the view glide after it, so that sudden turns and jumps do not jerk the screen. Very smoothly glides slower, and stays farther behind a fast unit."
+    "how": "Immediately puts the view on the unit. Smoothly lets the view glide after it, so that sudden turns and jumps do not jerk the screen. Very smoothly glides slower, and stays farther behind a fast unit."
   },
   "act.stars": {
     "mode": "Turn the stars on or off, or the other way from how they are now."

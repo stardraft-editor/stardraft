@@ -79,7 +79,7 @@ public:
         label(valueLabel_, L"CRIG");
         static const wchar_t* const names[5] = {L"R", L"G", L"B", L"Gamma", L"Saturation"};
         static const wchar_t* const tips[5] = {L"Red factor", L"Green factor", L"Blue factor", L"Factor on R, G and B",
-                                               L"0: gray. 1: as it is. Above 1 it goes down again (the plugin's curve)."};
+                                               L"0 is gray, 1 is unchanged. Above 1, saturation drops again."};
         for (int k = 0; k < 5; ++k) {
             label(rowLabel_[k], names[k]);
             slider_[k].setRange(0, k == 4 ? 150 : 300);
@@ -89,7 +89,7 @@ public:
             numberField(field_[k], [this, k](float v) { setPart(k, v, true); });
         }
         time_.setRange(0, 240);  // (quarter seconds: 0 to 60 s)
-        time_.setTip(tr(L"0: at once"));
+        time_.setTip(tr(L"0: immediately"));
         time_.onChange = [this](int v) { value_.seconds = v / 4.0, sync(); };
         add(time_, {0, 0, 0, 0});
         numberField(timeField_, [this](float v) { value_.seconds = std::round(double(v) * 1000.0) / 1000.0, sync(); });
@@ -119,7 +119,7 @@ public:
         line_.setMultiline(true), line_.setWrap(true);  // (the whole line shows: a recolor of 3 stops is long)
         add(line_, {0, 0, 0, 0});
         reset_.setText(tr(L"Reset"));
-        reset_.setTip(tr(L"One stop, every value 1, time 0 (no change of the colors)"));
+        reset_.setTip(tr(L"Reset to one stop that does not change the colors"));
         reset_.onClick = [this] { sel_ = 0, setValue({}); };
         add(reset_, {0, 0, 0, 0});
         copy_.setText(tr(L"Copy"));

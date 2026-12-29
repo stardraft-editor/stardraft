@@ -802,6 +802,11 @@ CASES += [
                              "--type", "format", "--key", "Enter", "--key", "Q", "--type", "var", "--key", "Down", "--key", "Enter",
                              "--click", "1270,302", "--type", "add, from", "--key", "Enter", "--wait", "300",
                              "--click", "1275,302", "--type", "switch", "--key", "Enter", "--check", "classicrows", "{crigmap}"], "cmbw"),
+    # MOD-126: the name of a new format row: New variable..., typed "score"; the name of a new var row: score from the list.
+    ("cmbw-crig-varname", ["--cmbw", "--size", "1600x1000", "--workspace", "classictriggers", "--classictrig", "1:1:0", "--key", "Q",
+                           "--type", "format", "--key", "Enter", "--click", "1270,270", "--type", "new var", "--key", "Enter",
+                           "--key", "Ctrl+A", "--type", "score", "--key", "Enter", "--key", "Q", "--type", "var", "--key", "Down", "--key", "Enter",
+                           "--click", "1270,270", "--type", "score", "--key", "Enter", "--check", "classicrows", "{crigmap}"], "cmbw"),
     # MOD-126: the value of a var row from the values of the game, "Player gas", then its player (Player 2).
     ("cmbw-crig-getter", ["--cmbw", "--size", "1600x1000", "--workspace", "classictriggers", "--classictrig", "1:1:0", "--key", "Q",
                           "--type", "var", "--key", "Down", "--key", "Enter", "--click", "1270,334", "--type", "player gas", "--key", "Enter",
@@ -7171,7 +7176,7 @@ def check_overlay_toggles(output):
     status = [l.split(": ", 2)[-1] for l in output.splitlines() if re.match(r"key [PWO]: ", l)]
     if len(status) != 5:
         return f"{len(status)} status lines of P, W and O: {status}"
-    if not status[1].startswith("Pathing is hidden") or not status[3].startswith("Terrain flags are hidden"):
+    if not status[1].startswith("Hid the pathing") or not status[3].startswith("Hid the terrain flags"):
         return f"the second P and W did not hide their overlay: {status[1][:40]!r}, {status[3][:40]!r}"
     on = [l for l in output.splitlines() if l.startswith("menubar: View > Display") and l.endswith("(checked)")]
     if not status[4].startswith("Turned off all overlays") or on:
@@ -7594,6 +7599,14 @@ def check_crig_operation(output):
     """cmbw-crig-operation: a new format row, and a var row whose operation is toggle, with no value."""
     for row in (r"Format: \[name\], \[\"text\"\], \[.+\]", r"Var: \[name\], \[toggle\]"):
         if not re.search(r"^action \d+ \(CRIG\): " + row + r"\s*$", output, re.M):
+            return "no row " + row
+    return None
+
+
+def check_crig_varname(output):
+    """cmbw-crig-varname: the format row and the var row have the variable score."""
+    for row in (r"Format: \[score\], ", r"Var: \[score\], \[=\]"):
+        if not re.search(r"^action \d+ \(CRIG\): " + row, output, re.M):
             return "no row " + row
     return None
 
@@ -8216,7 +8229,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "cmbw-est-page-keys": check_est("page=1/3 place=6 pages=NEW PAGE|MAP TITLE|NEW PAGE"),
           "cmbw-est-page-delete": check_est("page=1/1 place=6 pages=NEW PAGE"),
           "cmbw-est-page-undo": check_est("page=1/2 place=6 pages=MAP TITLE|NEW PAGE"),
-          "map-players-races": check_players_classic, "cmbw-crig-words": check_crig_words, "cmbw-crig-operation": check_crig_operation, "cmbw-crig-getter": check_crig_getter, "cmbw-crig-quickadd": check_crig_quickadd, "cmbw-crig-comment-condition": check_crig_comment_condition,
+          "map-players-races": check_players_classic, "cmbw-crig-words": check_crig_words, "cmbw-crig-operation": check_crig_operation, "cmbw-crig-getter": check_crig_getter, "cmbw-crig-varname": check_crig_varname, "cmbw-crig-quickadd": check_crig_quickadd, "cmbw-crig-comment-condition": check_crig_comment_condition,
           "map-terrain-lostdrag": check_terrain_lostdrag, "map-key-undo": check_undo, "map-save-edited": check_edited, "map-click-place": check_place,
           "map-drag-select": check_box_select, "map-mode-unselect": check_mode_unselect, "map-drag-unit": check_drag_unit,
           "map-history-keep": lambda o: None if re.search(r"^map history: on", o, re.M) else "the map keeps no history",
@@ -8284,7 +8297,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "data-triggers-multi-delete": lambda o: None if "blocks: act.victory act.dotdraw\n" in o.replace("\r", "") else "the two actions chosen were not deleted",
           "typed-local-duplicate": lambda o: None if "act.newvar(Number,count,0) act.newvar(Number,total,0)" in states(o)[-1][1] and "act.setvar(Add,1,count)" in states(o)[-1][1]
           and "act.createunit(count," in states(o)[-1][1] else f"the duplicate's new name changed the actions of the first one: {states(o)[-1][1]}",
-          "map-protected-open": lambda o: "the last line in the status bar is about a save or the isometric tools" if "Made the ISOM data" in o
+          "map-protected-open": lambda o: "the last line in the status bar is about a save or the isometric tools" if "StarDraft created it from the tiles" in o
           else None if "The map is protected: it is view only" in o else "the map did not open as protected",
           "typed-code-comment": lambda o: None if re.search(r"^trigger code: // [^|]* / Noted \| // The first line \| // and the second \| function [^|]*\|.*\| }\r?$", o, re.M) else "the code pane does not show the function of the trigger with a comment",
           "typed-code-samename": lambda o: None if re.search(r"^trigger code: // [^|]* / Again / Noted \| function ", o, re.M) else "the code pane does not show the function of the second trigger with that name",
@@ -9282,7 +9295,7 @@ CHECKS.update({
         None if re.search(r"Selected all the terrain \(128 x 128 tiles\)", o) and re.search(r"protect: 0 protected tiles, 0 of them changed \(none protected\).*; undo: Unprotect the terrain \(\d+ tiles\)", o)
         else "Ctrl+A did not select all the terrain, or Unprotect terrain did not unprotect it"),
     "map-protect-upto": lambda o: (
-        None if re.search(r"protect: [1-9]\d* protected tiles, 0 of them changed \(yes\); [1-9]\d* other tiles changed", o) and "Isometric terrain goes right up to protected tiles" in o
+        None if re.search(r"protect: [1-9]\d* protected tiles, 0 of them changed \(yes\); [1-9]\d* other tiles changed", o) and "Turned on paint to protected terrain" in o
         else "Paint to protected terrain was not turned on, or the protected tiles changed"),
     "data-triggers-favorite": lambda o: None if "1 actions: act.modifyresource(" in o else "Enter in Favorites did not add the favorite",
     "map-protect-undo": lambda o: (

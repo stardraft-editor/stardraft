@@ -1640,7 +1640,7 @@ private:
         }, s.now->language.empty() ? tr(L"Reset to the game file") : tr(L"Use the screen for all languages"));
         if (there && s.now->old && s.now->layoutLanguage == s.now->language) button(tr(L"Previous version"), [this] {
             if (commit()) modScreenPrevious();
-        }, tr(L"Go back to the file before the last change"));
+        }, tr(L"Restore the file before the last change"));
         const draw::Font of = c.setFont(c.font(kitpaint::titleFontDesc()));
         const std::wstring title = modScreenTitle(s.selected);
         const int tw = c.measure(title);

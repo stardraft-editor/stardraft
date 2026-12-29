@@ -1024,11 +1024,11 @@ void simMakeReport() {
             rows.push_back({tr(L"=All"), L"", L"", L"", std::to_wstring(workers), simNum(minerals)});
             if (showGas) rows.back().push_back(simNum(gas));
         }
-        if (showGas) std::swprintf(txt, 1024, tr(L"%ls minerals and %ls gas a minute"), simNum(minerals).c_str(), simNum(gas).c_str());
-        else std::swprintf(txt, 1024, tr(L"%ls minerals a minute"), simNum(minerals).c_str());
+        if (showGas) std::swprintf(txt, 1024, tr(L"%ls minerals and %ls gas per minute"), simNum(minerals).c_str(), simNum(gas).c_str());
+        else std::swprintf(txt, 1024, tr(L"%ls minerals per minute"), simNum(minerals).c_str());
         gSim.endText = gSim.result = txt;
-        if (showGas) std::swprintf(txt, 1024, tr(L"Mining: %ls minerals and %ls gas a minute"), simNum(minerals).c_str(), simNum(gas).c_str());
-        else std::swprintf(txt, 1024, tr(L"Mining: %ls minerals a minute"), simNum(minerals).c_str());
+        if (showGas) std::swprintf(txt, 1024, tr(L"Mining: %ls minerals and %ls gas per minute"), simNum(minerals).c_str(), simNum(gas).c_str());
+        else std::swprintf(txt, 1024, tr(L"Mining: %ls minerals per minute"), simNum(minerals).c_str());
         gSimTitle = txt;
         const double minutes = std::max(0, simEngine().frame() - 720) * .042 / 60;  // (after the 30-second warm-up)
         if (gSim.perField && gSim.workers == 1)
@@ -1041,8 +1041,8 @@ void simMakeReport() {
             std::swprintf(txt, 1024, tr(L"%d workers on minerals at each base, %.1f game minutes measured at Fastest"), int(gSim.workers), minutes);
         gSimLine = txt;
         std::vector<std::wstring> heads = {tr(L"Base"), tr(L"Race"), tr(L"Tile"), tr(L"Fields"),
-                                          showGas ? tr(L"Mineral workers") : tr(L"Workers"), tr(L"Minerals a minute")};
-        if (showGas) heads.push_back(tr(L"Gas a minute"));
+                                          showGas ? tr(L"Mineral workers") : tr(L"Workers"), tr(L"Minerals per minute")};
+        if (showGas) heads.push_back(tr(L"Gas per minute"));
         d.table(heads, rows, 3);
         if (unplaced) d.para(tr(L"No room: the base has no room for its depot and workers."), true);
         size_t most = 0;

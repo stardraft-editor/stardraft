@@ -415,7 +415,7 @@ public:
             } else {
                 surface_.add({card, nullptr, nullptr,
                               soon ? L"Mod projects come in a later version"
-                                   : L"Select the StarCraft folder first (Browse, on the start page): a new map needs the game's files",
+                                   : L"Select the StarCraft folder on the start page first. A new map needs the game files.",
                                  Cursor::No});
             }
         }
