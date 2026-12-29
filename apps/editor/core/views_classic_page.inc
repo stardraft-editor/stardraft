@@ -1446,9 +1446,10 @@ inline std::wstring ctCrigHelp(const ClassicCrig& row) {
                                                : std::wstring();
     if (const std::string help = stardraft::cmbw::crigHelp(c); !help.empty()) s += (s.empty() ? L"" : L" ") + widen(help);
     if (!c.args.empty() || c.readsMore) s += (s.empty() ? L"" : L"\n\n") + std::wstring(tr(L"Values"));
-    for (const auto& a : c.args) {
+    for (size_t k = 0; k < c.args.size(); ++k) {
+        const auto& a = c.args[k];
         const auto it = kinds.find(a.kind);
-        s += L"\n    " + widen(a.name) + L": " + (it != kinds.end() ? std::wstring(tr(it->second)) : widen(a.kind)) +
+        s += L"\n    " + crigArgLabel(c, k) + L": " + (stardraft::cmbw::crigNamesVariable(c, k) ? std::wstring(tr(L"a variable of the map, or a new name")) : it != kinds.end() ? std::wstring(tr(it->second)) : widen(a.kind)) +
              (a.optional ? L" " + std::wstring(tr(L"(not necessary)")) : std::wstring());
         const auto& words = stardraft::cmbw::crigWordChoices(c.names.front(), a.name);
         if (!words.empty()) {

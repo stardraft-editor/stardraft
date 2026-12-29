@@ -802,6 +802,11 @@ CASES += [
                              "--type", "format", "--key", "Enter", "--key", "Q", "--type", "var", "--key", "Down", "--key", "Enter",
                              "--click", "1270,302", "--type", "add, from", "--key", "Enter", "--wait", "300",
                              "--click", "1275,302", "--type", "switch", "--key", "Enter", "--check", "classicrows", "{crigmap}"], "cmbw"),
+    # MOD-126: the name of a new format row: New variable..., typed "score"; the name of a new var row: score from the list.
+    ("cmbw-crig-varname", ["--cmbw", "--size", "1600x1000", "--workspace", "classictriggers", "--classictrig", "1:1:0", "--key", "Q",
+                           "--type", "format", "--key", "Enter", "--click", "1270,270", "--type", "new var", "--key", "Enter",
+                           "--key", "Ctrl+A", "--type", "score", "--key", "Enter", "--key", "Q", "--type", "var", "--key", "Down", "--key", "Enter",
+                           "--click", "1270,270", "--type", "score", "--key", "Enter", "--check", "classicrows", "{crigmap}"], "cmbw"),
     # MOD-126: the value of a var row from the values of the game, "Player gas", then its player (Player 2).
     ("cmbw-crig-getter", ["--cmbw", "--size", "1600x1000", "--workspace", "classictriggers", "--classictrig", "1:1:0", "--key", "Q",
                           "--type", "var", "--key", "Down", "--key", "Enter", "--click", "1270,334", "--type", "player gas", "--key", "Enter",
@@ -7598,6 +7603,14 @@ def check_crig_operation(output):
     return None
 
 
+def check_crig_varname(output):
+    """cmbw-crig-varname: the format row and the var row have the variable score."""
+    for row in (r"Format: \[score\], ", r"Var: \[score\], \[=\]"):
+        if not re.search(r"^action \d+ \(CRIG\): " + row, output, re.M):
+            return "no row " + row
+    return None
+
+
 def check_crig_getter(output):
     """cmbw-crig-getter: a var row with the gas of Player 2."""
     if not re.search(r"^action \d+ \(CRIG\): Var: \[name\], \[=\], \[\[player_gas 2\]\]\s*$", output, re.M):
@@ -8216,7 +8229,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "cmbw-est-page-keys": check_est("page=1/3 place=6 pages=NEW PAGE|MAP TITLE|NEW PAGE"),
           "cmbw-est-page-delete": check_est("page=1/1 place=6 pages=NEW PAGE"),
           "cmbw-est-page-undo": check_est("page=1/2 place=6 pages=MAP TITLE|NEW PAGE"),
-          "map-players-races": check_players_classic, "cmbw-crig-words": check_crig_words, "cmbw-crig-operation": check_crig_operation, "cmbw-crig-getter": check_crig_getter, "cmbw-crig-quickadd": check_crig_quickadd, "cmbw-crig-comment-condition": check_crig_comment_condition,
+          "map-players-races": check_players_classic, "cmbw-crig-words": check_crig_words, "cmbw-crig-operation": check_crig_operation, "cmbw-crig-getter": check_crig_getter, "cmbw-crig-varname": check_crig_varname, "cmbw-crig-quickadd": check_crig_quickadd, "cmbw-crig-comment-condition": check_crig_comment_condition,
           "map-terrain-lostdrag": check_terrain_lostdrag, "map-key-undo": check_undo, "map-save-edited": check_edited, "map-click-place": check_place,
           "map-drag-select": check_box_select, "map-mode-unselect": check_mode_unselect, "map-drag-unit": check_drag_unit,
           "map-history-keep": lambda o: None if re.search(r"^map history: on", o, re.M) else "the map keeps no history",
