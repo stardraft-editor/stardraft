@@ -303,14 +303,14 @@ void collectIssues(const PlacementContext& ctx, const Unit& unit, int self, bool
         return;
     }
     const UnitType& t = (*ctx.types)[unit.type];
-    if (ctx.onlyResourceDistance && (!ctx.resourceDistance || !(t.is(UnitFlag::ResourceDepot) || t.is(UnitFlag::ResourceContainer)))) return;
+    if (ctx.onlyResourceDistance && (!ctx.resourceDistance || !(t.townHall() || t.is(UnitFlag::ResourceContainer)))) return;
     const bool flyer = isAir(t, unit);
     const bool building = t.is(UnitFlag::Building) && !flyer;  // a lifted building is an air unit
     const Box box = building ? placementBox(t, unit) : collisionBox(t, unit);
     const bool start = unit.type == kStartLocation;
-    // A town hall (a resource depot: units.dat gives the start location this flag too) and a resource (minerals, a
+    // A town hall (UnitType::townHall: also the start location and a mod's marker for one) and a resource (minerals, a
     // geyser) on the ground.
-    const bool hall = building && t.is(UnitFlag::ResourceDepot);
+    const bool hall = building && t.townHall();
     const bool resource = building && t.is(UnitFlag::ResourceContainer);
     const int mapPxW = ctx.mapWidth * 32, mapPxH = ctx.mapHeight * 32;
 
@@ -356,7 +356,7 @@ void collectIssues(const PlacementContext& ctx, const Unit& unit, int self, bool
             // Town halls and start locations keep 3 tiles between their box and the boxes of resources, both ways: a
             // town hall near resources, and resources near a town hall (as StarEdit).
             if (building && otherBuilding && ctx.resourceDistance) {
-                if ((hall && ot.is(UnitFlag::ResourceContainer)) || (resource && ot.is(UnitFlag::ResourceDepot))) {
+                if ((hall && ot.is(UnitFlag::ResourceContainer)) || (resource && ot.townHall())) {
                     const Box res = resource ? box : placementBox(ot, o), other = resource ? placementBox(ot, o) : box;
                     const Box grown{res.left - 96, res.top - 96, res.right + 96, res.bottom + 96};
                     if (other.overlaps(grown)) issues.push_back(PlacementIssue::NearResources);

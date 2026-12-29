@@ -1363,6 +1363,27 @@ int main(int argc, char** argv) {
         const PlaceResult m = marker >= 0 && b.placed ? pe.placeUnit(uint16_t(marker), 0, b.unit.x, b.unit.y, false) : PlaceResult{};
         const PlaceResult o = b.placed ? pe.placeUnit(106, 0, b.unit.x, b.unit.y, false) : PlaceResult{};
         CHECK(marker >= 0 && b.placed && m.placed && !o.placed, "a Town Center Marker goes on top of a building (a building does not)");
+        // It keeps the resource distance as a town hall, both ways, though the mod's data has no resource depot flag for it.
+        CHECK(marker == 192 && pe.unitTypes()[192].townHall() && !pe.unitTypes()[192].is(UnitFlag::ResourceDepot) &&
+                  pe.unitTypes()[106].townHall() && !pe.unitTypes()[109].townHall(),
+              "the Town Center Marker (192) counts as a town hall for the resource distance only by StarDraft's rule");
+        {
+            PlacementContext ctx;  // (no terrain: only the units and the distance count)
+            std::vector<Unit> units(1);
+            ctx.mapWidth = ctx.mapHeight = 64, ctx.types = &pe.unitTypes(), ctx.units = &units;
+            auto near = [&](uint16_t there, uint16_t placed, int dy, bool distance) {
+                units[0].type = there, units[0].x = units[0].y = 1024;
+                Unit u;
+                u.type = placed, u.x = 1024, u.y = uint16_t(1024 + dy);
+                ctx.resourceDistance = distance;
+                return !placementOk(ctx, u);
+            };
+            // (the boxes are 96 and 32 pixels high: 64 between the centers when they touch, and 3 tiles more)
+            CHECK(near(176, 192, 159, true) && !near(176, 192, 160, true) && near(192, 176, -159, true) && !near(192, 176, -160, true),
+                  "a Town Center Marker and minerals keep 3 tiles between them, whichever is placed");
+            CHECK(!near(176, 192, 100, false) && !near(106, 192, 0, true) && !near(192, 106, 0, true),
+                  "no distance with the option off, and a marker and a town hall still go on each other");
+        }
         // (the palette: a unit whose name ends as a standard unit's is not that unit: Crashed Minotaur, Volatile Egg)
         auto section = [&](const char* name) {
             const auto id = pe.unitTypes().findByName(name);

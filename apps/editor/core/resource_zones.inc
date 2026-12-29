@@ -9,13 +9,13 @@
 bool gResourceZones[2] = {false, false};  // (0: invalid resource depot, 1: invalid resource node)
 
 // What a unit type is for the resource distance, by its flags as the placement rule reads them (units.cpp): 0 a
-// resource, 1 a town hall (or a start location), -1 neither; with the box that keeps the distance.
+// resource, 1 a town hall (UnitType::townHall: a start location and a mod's marker too), -1 neither; with the box that keeps the distance.
 int resourceZoneKind(const Editor& ed, uint16_t type, int& w, int& h) {
     if (type >= ed.unitTypes().size()) return -1;
     const UnitType& t = ed.unitTypes()[type];
     w = t.placementWidth, h = t.placementHeight;
     if (!t.is(UnitFlag::Building)) return -1;
-    return t.is(UnitFlag::ResourceContainer) ? 0 : t.is(UnitFlag::ResourceDepot) ? 1 : -1;
+    return t.is(UnitFlag::ResourceContainer) ? 0 : t.townHall() ? 1 : -1;
 }
 
 // The zones as one area: each point is covered once, so that zones that overlap have the same color, and the line

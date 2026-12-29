@@ -50,7 +50,8 @@ except that layers are flattened into the sections.
 - OBJ-13: Town halls (resource depots, and start locations) and resources keep 3 tiles (96 pixels) between their
   boxes, both ways. Options > Units > Enforce resource distance turns it off; it is on by default. The
   rule is between buildings only. It also holds with "Place anywhere" on, for all that places or moves units: a town hall
-  or a resource nearer than that is refused. Shift held places it (OBJ-123).
+  or a resource nearer than that is refused. Shift held places it (OBJ-123). In Cosmonarchy BW maps, the Town Center Marker
+  (unit 192) counts as a town hall here (`UnitType::townHall`): StarDraft's own rule, as the mod's data has no resource depot flag for it.
 - OBJ-14: A start location blocks no unit and no unit blocks it. Two start locations keep out of each other. A mod's
   marker unit type (`blocksNothing`) blocks nothing and nothing blocks it.
 - OBJ-15: With "Place only where valid" (the default value), a click on a place that fails the check places
@@ -326,7 +327,8 @@ except that layers are flattened into the sections.
 - OBJ-80: The ranges of the selected units (sight, target acquisition, ground weapon, air weapon, detection, psi field)
   are one check each, in Units mode.
 - OBJ-81: Where town halls cannot go and Where resources cannot go show the OBJ-13 zones: the box of each resource grown by 3
-  tiles, and the box of each town hall and start location grown by 3 tiles.
+  tiles, and the box of each town hall and start location grown by 3 tiles
+  (in Cosmonarchy BW maps, each Town Center Marker too).
 - OBJ-82: Psi power draws a dashed ellipse round each building that needs power: light blue when a Pylon of the same
   player powers it, red when none does. A Pylon's field is 16 by 10 tiles with cut corners. Cosmonarchy BW maps have
   no marks.

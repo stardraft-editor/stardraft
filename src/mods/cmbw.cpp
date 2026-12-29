@@ -240,6 +240,8 @@ void placeUnits(std::vector<UnitType>& types, const std::set<uint16_t>& subunits
     }
 }
 
+constexpr size_t kTownCenterMarker = 192;  // units.datex: Town Center Marker
+
 bool loadTypes(const GameData& data, UnitTypes& out, std::string& error) {
     Datex d;
     if (!readDatex(data, "units", kUnitFields, d, error)) return false;
@@ -267,6 +269,8 @@ bool loadTypes(const GameData& data, UnitTypes& out, std::string& error) {
         }
         // (the mod's markers, as its Town Center Marker: they go on top of buildings; the data marks them no other way)
         t.blocksNothing = t.name.find("Marker") != std::string::npos;
+        // (it stands for a town hall; the resource depot flag in the mod's data would change the game)
+        t.townHallMarker = i == kTownCenterMarker;
         t.hasShields = d.get(UShieldEnable, i) != 0;
         t.shields = uint16_t(d.get(UShields, i));
         t.hitPoints = d.get(UHitPoints, i);
