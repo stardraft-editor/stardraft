@@ -10,6 +10,7 @@
 
 #include <array>
 #include <filesystem>
+#include <map>
 #include <set>
 #include <string>
 #include <vector>
@@ -125,7 +126,8 @@ const std::vector<std::pair<std::string, std::string>>& establishingShotPlaces()
 // ("kill Anywhere 2 * 5 true"; a condition: "condition deaths ..."), or plain text (kept as it is).
 struct CrigArg {
     std::string kind;  // area, players, player, units, unit, quota, timequota, equality, time, seconds, number, decimal,
-                       // bool, text, name, position, word
+                       // bool, text, name, position, word; and three that take the rest of the line: value (a number, a
+                       // quoted text, a variable or an expression), timevalue, values (format's)
     std::string name;  // "source_players"
     bool optional = false;
 };
@@ -156,6 +158,11 @@ bool crigLineUsesLocation(const std::string& line, const std::string& name);
 // The line's command names the unit type (its number, as the unit pickers write it) in a unit argument (TRG-139).
 bool crigLineUsesUnitType(const std::string& line, int unitType);
 std::string crigLineText(const CrigLine& l);
+// The argument has a place in the editor: it is given, or the command needs it (var's value: not after toggle or floor).
+bool crigArgShown(const CrigLine& l, size_t k);
+bool crigOperationHasValue(const std::string& operation);  // (var and timer: "+=" has one, "toggle" has none)
+// The value that a new line has for the argument.
+std::string crigFirstValue(const CrigCommand& c, const CrigArg& a);
 // The words an argument of kind "word" takes, as the mod's documentation lists them (spawn types, factions, races, ...);
 // empty: any word (typed).
 const std::vector<std::string>& crigWordChoices(const std::string& command, const std::string& arg);
@@ -190,9 +197,15 @@ struct CrigMapInfo {
     size_t unitTypes = 0;             // unit ids below it are units
     size_t orders = 0;                // order ids below it are orders (0: not checked)
     std::set<std::string> locations;  // the map's location names, lower case (and "anywhere")
-    // The variables that the map's comment commands make (var, bank_link_var, campaign_link_var, show_button), as written: a value
-    // that is read as a number can be "$name" (the variable's value when the trigger runs; in a time: seconds).
-    std::set<std::string> variables;
+    // The variables that the map's comment commands make (var, format, bank_link_var, campaign_link_var, show_button), as written,
+    // and what they give them: a value that is read as a number can be "$name" of a number (the variable's value when the trigger
+    // runs; in a time: seconds), a text "$name" of a text.
+    enum VariableType { Any = 0, Number = 1, Text = 2 };
+    std::map<std::string, int> variables;  // (the types that it can have: both, or 0, is not known)
+    VariableType variableType(const std::string& name) const {
+        const auto it = variables.find(name);
+        return it == variables.end() || it->second == (Number | Text) ? Any : VariableType(it->second);
+    }
     bool variablesKnown = false;  // (crigMapInfo read them: a "$name" that is not one of them is marked)
 };
 CrigMapInfo crigMapInfo(const Chk& chk, size_t unitTypes);
@@ -201,8 +214,9 @@ std::vector<std::string> orderNames(const GameData& data);
 // What an argument's value is, for its picker and its check: its kind, or what its name says of a number ("order" for
 // order_id, "player" for target_player and the like, "unit" for secondary_unit_id, "flag" for 0 or 1: do_loop...).
 std::string crigArgKind(const CrigArg& a);
-// The mod reads the argument as a number, so it can be a variable ("$name"): numbers, times, quotas, amounts, true or false, units and
-// players (their ids). Not a location, a text, a name or a word.
+// The argument can be a variable ("$name"): what the mod reads as a number (numbers, times, quotas, amounts, true or false, units and
+// players by their ids), a text (a variable that has a text), and the values of var, bank_link_var and format. Not a location, a name
+// or a word.
 bool crigTakesVariable(const CrigArg& a);
 // What is wrong with value k of a command's line, for a mark on it (empty: nothing found): a location name the map does
 // not have, a unit id that is no unit, a bool that is not true or false, a "$name" that no command makes. Other values the

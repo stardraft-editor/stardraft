@@ -87,10 +87,10 @@ std::vector<CtSegment> ctSentenceParts(const E& e, int kind, const ClassicTrigge
         bool first = true;
         for (size_t k = 0; k < l.command->args.size(); ++k) {
             const bool given = k < l.values.size();
-            if (!given && l.command->args[k].optional) continue;
+            if (!stardraft::cmbw::crigArgShown(l, k)) continue;
             if (!first) word(L", ");
             first = false;
-            out.push_back({CtPart::Chip, given ? ctCrigValueText(stardraft::cmbw::crigArgKind(l.command->args[k]), l.values[k]) : std::wstring(L"?"), int(k)});
+            out.push_back({CtPart::Chip, given ? ctCrigValueText(stardraft::cmbw::crigArgKind(l.command->args[k]), l.values[k]) : std::wstring(l.command->args[k].optional ? L"\x2026" : L"?"), int(k)});
         }
         // (the rest of its line: a chip where the command reads more of it, or where the line has more; its param is the
         // one after the values: ctCrigArgClick edits it)

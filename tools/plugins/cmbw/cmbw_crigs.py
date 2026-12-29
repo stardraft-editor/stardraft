@@ -25,7 +25,10 @@ KINDS = {
     's32': 'number', 'u32': 'number', 'int': 'number', 'f32': 'decimal', 'fp64': 'decimal', 'b32': 'bool', 'bool': 'bool',
     'std::string_view': 'text', 'std::string': 'text', 'Identifier': 'name',
     'v2u16': 'position',
+    'VarValue': 'value',  # (a number, a quoted text, a $variable, or an expression of them: the rest of the line)
+    'TimerValue': 'timevalue',  # (a time, a $variable, or "random" and two times: the rest of the line)
 }
+REST = ('value', 'timevalue', 'values')  # (these kinds take the rest of the line)
 
 
 def params_of(sig):
@@ -105,13 +108,29 @@ def enum_values(texts, cpp_type):
     return []
 
 
+def subcommand_args(body):
+    """The operations of a command that is `name operation value` (var, timer), and its value's kind; None for another one."""
+    subs = re.findall(r'Subcommand\{"([^"]+)",\s*\[[^\]]*\]\s*(?:\(([^)]*)\))?', body)
+    kinds = {KINDS[t] for _, sig in subs for t in re.findall(r'\b(VarValue|TimerValue)\b', sig)}
+    if len(kinds) != 1:
+        return None
+    # (an operation takes a value when it ends with "=": cmbw.cpp's crigArgShown)
+    for name, sig in subs:
+        if name.endswith('=') != bool(re.search(r'\b(VarValue|TimerValue)\b', sig)):
+            raise SystemExit('the operation %s takes its value in a new way: cmbw_crigs.py, crigArgShown' % name)
+    return [n for n, _ in subs], kinds.pop()
+
+
 def main():
     src = open(os.path.join(sys.argv[1], 'systems', 'triggers', 'triggers.cpp'), encoding='utf-8').read()
     texts = enum_sources(sys.argv[1])
     rows, words = [], []
-    for m in re.finditer(r'\.add_(condition|local_action|action|flag)\(\s*(aliases\(([^)]*)\)|"([^"]+)")\s*,\s*\[\]\s*\(([^)]*)\)', src):
+    found = list(re.finditer(r'\.add_(condition|local_action|action|flag)\(\s*(aliases\(([^)]*)\)|"([^"]+)")\s*,\s*\[\]\s*\(([^)]*)\)', src))
+    for at, m in enumerate(found):
+        body = src[m.end():found[at + 1].start() if at + 1 < len(found) else len(src)]
         kind, names = m.group(1), ([n.strip().strip('"') for n in m.group(3).split(',')] if m.group(3) else [m.group(4)])
-        free = False
+        # (the command reads more of its line itself: a condition, a subcommand, a table's change)
+        free = bool(re.search(r'ctx\.evaluate_condition\(|ctx\.subcommands\(|TableEditor\(ctx\.', body))
         args = []
         for p in params_of(m.group(5)):
             if not p:
@@ -119,7 +138,6 @@ def main():
             t, _, name = p.rpartition(' ')
             t = t.strip()
             if t == 'Context&':
-                free = True  # (the command reads more of its line itself)
                 continue
             opt = t.startswith('std::optional<')
             if opt:
@@ -139,6 +157,13 @@ def main():
                     # (not the enums' end marks: count, max, invalid)
                     words.append((names[0] + '.' + name, t, [snake(v) for v in values if snake(v) not in ('count', 'max', 'invalid')]))
             args.append((k, name, opt))
+        if (ops := subcommand_args(body)) is not None:
+            args += [('word', 'operation', False), (ops[1], 'value', False)]
+            words.append((names[0] + '.operation', 'operation', ops[0]))
+        elif 'get_formatted_text()' in body:
+            args += [('text', 'pattern', False), ('values', 'values', True)]
+        if any(k in REST for k, _, _ in args):
+            free = False
         rows.append((kind, '|'.join(names), args, free))
     # Commands of the mod's released plugin that its trigger table no longer has. run_aiscript <script ID> <player>
     # <area>: runs a script of the map's scripts\mapscript.bin (the mod's older comment parser, branch feat/mapscripts);

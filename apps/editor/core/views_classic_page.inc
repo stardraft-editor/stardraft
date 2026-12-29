@@ -1446,7 +1446,10 @@ inline std::wstring ctCrigHelp(const ClassicCrig& row) {
         {"area", L"a location"}, {"players", L"players (* all)"}, {"player", L"a player"}, {"units", L"unit types or a group (* all)"},
         {"unit", L"a unit type"}, {"quota", L"a comparison and a number"}, {"timequota", L"a comparison and a time"}, {"equality", L"a comparison"},
         {"time", L"a time (5s, 750ms)"}, {"seconds", L"seconds"}, {"number", L"a number"}, {"decimal", L"a decimal number"}, {"bool", L"true or false"},
-        {"text", L"a text in quotes"}, {"name", L"a name"}, {"position", L"a position"}, {"word", L"a word"}};
+        {"text", L"a text in quotes, or a variable that has a text"}, {"name", L"a name"}, {"position", L"a position"}, {"word", L"a word"},
+        {"value", L"a number, a text in quotes, a variable, or a calculation: $base + $bonus * 2"},
+        {"timevalue", L"a time (10s, 750ms), a variable, or random and two times"},
+        {"values", L"the values for each {} of the text, in order"}};
     std::wstring s = c.kind == "condition"   ? tr(L"A condition: the trigger runs while it is true.")
                      : c.kind == "local_action" ? tr(L"An action on each player's screen.")
                                                : std::wstring();
@@ -1483,7 +1486,7 @@ inline int ctCrigHeight(CtModel& m) {
         int rows = 1;
         const auto l = stardraft::cmbw::parseCrigLine(ctModelCrig(m)->line);
         if (l.command) {
-            for (size_t k = 0; k < l.command->args.size(); ++k) rows += k < l.values.size() || !l.command->args[k].optional;
+            for (size_t k = 0; k < l.command->args.size(); ++k) rows += stardraft::cmbw::crigArgShown(l, k);
             rows += !l.rest.empty() || l.command->readsMore;
         }
         return scale(16) + scale(stardraft::kit::kFormRowH) * (rows + 1) + scale(8) + ctCrigHelpHeight(ctCrigHelp(*ctModelCrig(m))) + scale(8);

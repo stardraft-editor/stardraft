@@ -82,7 +82,7 @@ inline bool crigEditValue(CtPageHost& h, const draw::View& from, draw::Point at,
                           std::function<void(const std::string&)> mapSet = {}) {
     if (!l.command || k < 0 || k >= int(l.command->args.size())) return false;
     const auto& arg = l.command->args[size_t(k)];
-    while (int(l.values.size()) <= k) l.values.push_back(stardraft::cmbw::crigDefaultValue(l.command->args[l.values.size()].kind));
+    while (int(l.values.size()) <= k) l.values.push_back(stardraft::cmbw::crigFirstValue(*l.command, l.command->args[l.values.size()]));
     std::string& v = l.values[size_t(k)];
     const std::wstring title = widen(arg.name);
     const Editor* ed = appState().ed.get();
@@ -109,12 +109,19 @@ inline bool crigEditValue(CtPageHost& h, const draw::View& from, draw::Point at,
         return true;
     };
     const std::string kind = stardraft::cmbw::crigArgKind(arg);
-    // The map's variables ("$name": the variable's value when the trigger runs), for a value that takes a number.
+    // The map's variables ("$name": the variable's value when the trigger runs) that the value can be: with a number, for a text
+    // the ones with a text, for var and format each.
     auto variables = [&] {
+        using Info = stardraft::cmbw::CrigMapInfo;
         std::vector<ListPickItem> items;
-        if (ed)
-            for (const std::string& n : stardraft::cmbw::crigMapInfo(ed->chk(), 0).variables)
-                items.push_back({widen("$" + n), tr(L"Variables"), "$" + n});
+        if (!ed) return items;
+        const Info info = stardraft::cmbw::crigMapInfo(ed->chk(), 0);
+        for (const auto& [n, types] : info.variables) {
+            const auto type = info.variableType(n);
+            const bool any = kind == "value" || kind == "values" || (kind == "quota" && l.condition && l.command->names.front() == "var");
+            if (!any && (kind == "text" ? type != Info::Text : type == Info::Text)) continue;
+            items.push_back({widen("$" + n), tr(L"Variables"), "$" + n});
+        }
         return items;
     };
     // True or false, 0 or 1: a click changes it; with variables in the map, a list of the two and the variables.
@@ -185,7 +192,7 @@ inline bool crigEditValue(CtPageHost& h, const draw::View& from, draw::Point at,
     }
     if (arg.kind == "equality") return pick({{tr(L"== (is)"), L"", "=="}, {tr(L"!= (is not)"), L"", "!="}});
     if (arg.kind == "quota") {  // (the operator from a list, then the number typed or a variable: ">= 3", ">= $needed")
-        const size_t sp = v.find_first_of("0123456789-$.");
+        const size_t sp = v == "*" ? std::string::npos : v.find_first_not_of("<>=! ");  // (a text too: == "Ready")
         const std::string op = sp == std::string::npos ? v : v.substr(0, sp), old = v;
         std::vector<ListPickItem> ops;
         for (auto [o, n] : std::initializer_list<std::pair<const char*, const wchar_t*>>{
@@ -215,6 +222,7 @@ inline bool crigEditValue(CtPageHost& h, const draw::View& from, draw::Point at,
             if (ext != ".wav" && ext != ".ogg" && ext != ".mp3") continue;
             items.push_back({widen(f.name), tr(L"Files in the map"), f.name.find(' ') != std::string::npos ? "\"" + f.name + "\"" : f.name});
         }
+        for (ListPickItem& it : variables()) items.push_back(std::move(it));
         return pick(std::move(items));
     }
     if (arg.kind == "number" && arg.name == "color_id" && ed) {  // (the mod's player colors by name)
@@ -226,8 +234,33 @@ inline bool crigEditValue(CtPageHost& h, const draw::View& from, draw::Point at,
     }
     if (const auto& words = stardraft::cmbw::crigWordChoices(l.command->names.front(), arg.name); arg.kind == "word" && !words.empty()) {
         std::vector<ListPickItem> items;
+        if (arg.name == "operation") {  // (var and timer: the value goes with an operation that takes none, and comes back)
+            static const std::map<std::string, const wchar_t*> named = {
+                {"=", L"set"}, {"+=", L"add"}, {"-=", L"subtract"}, {"*=", L"multiply"}, {"/=", L"divide"}, {"%=", L"remainder"},
+                {"+==", L"add, from 0 if new"}, {"-==", L"subtract, from 0 if new"}, {"*==", L"multiply, from 0 if new"},
+                {"/==", L"divide, from 0 if new"}, {"%==", L"remainder, from 0 if new"}, {"floor", L"round down"}, {"ceil", L"round up"},
+                {"round", L"round to nearest"}, {"trunc", L"cut off decimals"}, {"toggle", L"switch 0 and 1"}, {"unset", L"remove"}};
+            for (const std::string& w : words) {
+                const auto it = named.find(w);
+                items.push_back({widen(w) + (it == named.end() ? L"" : L"   " + std::wstring(tr(it->second))), L"", w});
+            }
+            std::string got;
+            if (!h.pickOne(title, std::move(items), v, from, at, got)) return false;
+            v = got;
+            if (!stardraft::cmbw::crigOperationHasValue(got)) l.values.resize(size_t(k) + 1);
+            else if (int(l.values.size()) == k + 1 && k + 1 < int(l.command->args.size()))
+                l.values.push_back(stardraft::cmbw::crigFirstValue(*l.command, l.command->args[size_t(k) + 1]));
+            return true;
+        }
         for (const std::string& w : words) items.push_back({widen(w), L"", w});
         return pick(std::move(items));
+    }
+    if (kind == "values") {  // (format's: a variable from the list goes after the ones that are there)
+        std::vector<ListPickItem> vars = variables();
+        if (vars.empty()) return typed();
+        if (!v.empty())
+            for (ListPickItem& it : vars) it.value = v + " " + it.value;
+        return pick(std::move(vars));
     }
     // A number, a time (a variable: seconds), an amount: typed, or one of the map's variables. A time with an operator keeps it.
     if (stardraft::cmbw::crigTakesVariable(arg))
@@ -263,7 +296,7 @@ inline void ctCrigArgClick(CtPageHost& h, int k, const draw::View& from, draw::R
         if (!now || now->line != old) return setMessage(tr(L"The value did not change: its command is not there now"));
         auto nl = stardraft::cmbw::parseCrigLine(now->line);
         if (!nl.command || k >= int(nl.command->args.size())) return;
-        while (int(nl.values.size()) <= k) nl.values.push_back(stardraft::cmbw::crigDefaultValue(nl.command->args[nl.values.size()].kind));
+        while (int(nl.values.size()) <= k) nl.values.push_back(stardraft::cmbw::crigFirstValue(*nl.command, nl.command->args[nl.values.size()]));
         nl.values[size_t(k)] = v;
         ctSetCrigLine(*hp, stardraft::cmbw::crigLineText(nl));
         hp->buildEditor();
@@ -321,7 +354,7 @@ public:
         if (!lines_.empty()) {
             const auto l = stardraft::cmbw::parseCrigLine(lines_[0]);
             if (l.command) {
-                for (size_t k = 0; k < l.command->args.size(); ++k) rows += k < l.values.size() || !l.command->args[k].optional;
+                for (size_t k = 0; k < l.command->args.size(); ++k) rows += stardraft::cmbw::crigArgShown(l, k);
                 rows += !l.rest.empty() || l.command->readsMore;
             }
         }
@@ -365,8 +398,8 @@ public:
                 for (size_t k = 0; k < l.command->args.size(); ++k) {
                     const auto& arg = l.command->args[k];
                     const bool given = k < l.values.size();
-                    if (!given && arg.optional) continue;
-                    row(widen(arg.name), given ? valueText(stardraft::cmbw::crigArgKind(arg), l.values[k]) : L"?", [this, i, k] { editArg(int(i), int(k)); }, problem(k));
+                    if (!stardraft::cmbw::crigArgShown(l, k)) continue;
+                    row(widen(arg.name), given ? valueText(stardraft::cmbw::crigArgKind(arg), l.values[k]) : arg.optional ? L"\x2026" : L"?", [this, i, k] { editArg(int(i), int(k)); }, problem(k));
                 }
                 if (!l.rest.empty() || l.command->readsMore)
                     row(tr(L"more"), l.rest.empty() ? L"\x2026" : widen(l.rest), [this, i] { editRest(int(i)); }, restProblem);
@@ -378,8 +411,8 @@ public:
             for (size_t k = 0; k < l.command->args.size() && x < right; ++k) {
                 const auto& arg = l.command->args[k];
                 const bool given = k < l.values.size();
-                if (!given && arg.optional) continue;
-                const std::wstring value = given ? valueText(stardraft::cmbw::crigArgKind(arg), l.values[k]) : L"?";
+                if (!stardraft::cmbw::crigArgShown(l, k)) continue;
+                const std::wstring value = given ? valueText(stardraft::cmbw::crigArgKind(arg), l.values[k]) : arg.optional ? L"\x2026" : L"?";
                 x = chip(c, x, y, right, widen(arg.name), value, [this, i, k] { editArg(int(i), int(k)); }, problem(k));
             }
             if (!l.rest.empty() || l.command->readsMore)
@@ -494,7 +527,7 @@ private:
             if (i >= int(lines.size()) || lines[size_t(i)] != old) return setMessage(tr(L"The value did not change: its command is not there now"));
             auto nl = stardraft::cmbw::parseCrigLine(old);
             if (!nl.command || k >= int(nl.command->args.size())) return;
-            while (int(nl.values.size()) <= k) nl.values.push_back(stardraft::cmbw::crigDefaultValue(nl.command->args[nl.values.size()].kind));
+            while (int(nl.values.size()) <= k) nl.values.push_back(stardraft::cmbw::crigFirstValue(*nl.command, nl.command->args[nl.values.size()]));
             nl.values[size_t(k)] = v;
             if (single) {
                 ctSetCrigLine(*hp, stardraft::cmbw::crigLineText(nl));
@@ -537,13 +570,7 @@ private:
         if (!pick(tr(L"Add Cosmonarchy command"), std::move(items), "", false, got)) return;
         const size_t pickIndex = size_t(std::strtoul(got.c_str(), nullptr, 10));
         if (pickIndex >= all.size()) return;
-        const auto& c = all[pickIndex];
-        stardraft::cmbw::CrigLine l;
-        l.command = &c, l.condition = c.kind == "condition";
-        for (const auto& a : c.args)
-            if (!a.optional) l.values.push_back(stardraft::cmbw::crigDefaultValue(a.kind));
-            else break;
-        lines_.push_back(stardraft::cmbw::crigLineText(l));
+        lines_.push_back(stardraft::cmbw::crigNewLine(all[pickIndex]));
         store();
     }
 };
