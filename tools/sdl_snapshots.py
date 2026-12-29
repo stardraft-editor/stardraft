@@ -1929,7 +1929,7 @@ CASES += [
     # A unit's menu on the map, Find unit type in triggers: only the trigger and the action that use its type, on the Classic
     # triggers page and in a project's Triggers workspace. Find unit in triggers (a project): no trigger uses that unit.
     ("map-unitmenu-findtype", ["--size", "1600x1000", "--mode", "units", "--click", "1430,433", "--click", "900,500", "--key", "Esc", "--key", "Ctrl+3",
-                               "--click", "150,220", "--key", "A", "--type", "create unit", "--key", "Enter", "--wait", "500", "--key", "Ctrl+1",
+                               "--key", "T", "--key", "A", "--type", "create unit", "--key", "Enter", "--wait", "500", "--key", "Ctrl+1",
                                "--rclick", "900,500:14", "--check", "ui"], "map"),
     ("data-unitmenu-findtype", UNIT_EUD + ["--rclick", "900,500:15", "--check", "ui"], "data"),
     ("data-unitmenu-find", UNIT_EUD + ["--rclick", "900,500:14", "--check", "ui"], "data"),
