@@ -482,7 +482,7 @@ private:
 // Runs the picker at `at` (the SDL program: a point in the window that takes the input now: the main window, or the dialog or pop-out it opens from) until it is picked or closed.
 // True when picked (the view's result, or its checks). `opened` runs once its window shows (the self-tests).
 inline ListPickView* gListPickShown = nullptr;  // the picker while it is open (a snapshot's input lines say its rows)
-inline bool gValueApplied = false;  // the last list or value pop-out ended with a pick, OK, Enter or Tab, not Esc (the next value after an add: TRG-246)
+inline bool gValueApplied = false;  // the last list or value pop-out ended with a pick, OK, Enter or Tab, not Esc (the next value after an add: TRG-245)
 inline bool runListPick(ListPickView& v, draw::Point at, const std::function<void()>& opened = nullptr) {
     v.onDone = [&v] { shellClosePopout(v); };
     const draw::Point size = v.outerSize();

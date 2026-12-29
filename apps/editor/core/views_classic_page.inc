@@ -1029,7 +1029,7 @@ inline void ctBatchClick(CtPageHost& h, ClassicBatchKind kind, int editRow) {
 }
 
 // "+ condition" or "+ action" was clicked: the list of the types under it (`link` in `from`); a block opens its dialog.
-// `add` adds a condition or an action. When it did, the new entry's first value opens, then the next at each Enter (TRG-246).
+// `add` adds a condition or an action. When it did, the new entry's first value opens, then the next at each Enter (TRG-245).
 template <class F>
 inline void ctAddThenValues(CtPageHost& h, F&& add) {
     auto count = [&h] {
