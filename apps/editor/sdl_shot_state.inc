@@ -127,6 +127,13 @@ std::string shotClassicState() {
     else if (const ClassicAction* a = m.kind == 1 ? ctModelAction(const_cast<CtModel&>(m)) : nullptr)
         s += "; entry action " + std::to_string(m.entry + 1) + " type " + std::to_string(a->type) + " location " + std::to_string(a->location) +
              " number " + std::to_string(a->number) + " unit " + std::to_string(a->unit) + (a->crig ? " line \"" + a->crig->line + "\"" : std::string());
+    if (m.sel >= 0 && size_t(m.sel) < m.trig.triggers.size()) {  // (its actions' types, * a chosen one)
+        const ClassicTrigger& t = m.trig.triggers[size_t(m.sel)];
+        s += "; types";
+        for (int i = 0; i < t.actionCount(); ++i)
+            s += " " + std::to_string(t.actions[size_t(i)].type) + (m.kind == 1 && (i == m.entry || m.markedEntries.count(i)) ? "*" : "");
+    }
+    if (sdldyn::gTab == 1 && sdldyn::DynamicView::gView) s += "; dynamic: " + sdldyn::DynamicView::gView->blocksLine();
     const ClassicTriggers inMap = gState.ed->classicTriggers();
     s += "; the map has " + std::to_string(inMap.triggers.size()) + ":";
     for (const ClassicTrigger& t : inMap.triggers) s += " [players" + players(t) + (t.disabled() ? "; off]" : "]");

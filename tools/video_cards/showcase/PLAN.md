@@ -226,7 +226,7 @@ needs the desktop. Check these while writing each demo JSON:
 - The old Generate map page's features (rules for bases and paths, Melee / Scenario / RPG, Add features with pins):
   taken out of the program on 2026-12-12 with the page.
 - AI Scripts workspace: not finished.
-- Timing blocks (After a delay, Every so often) and classic batch triggers: not offered in the program now.
+- Timing blocks (After a delay, At intervals) and classic batch triggers: not offered in the program now.
 - Ramp and bridge mapper, Try to repair the ISOM: tools for the mod's team, not for map makers.
 - Hyperion plugin: experimental, no demo map.
 - Windows, macOS and Linux; stardraft-cli: nothing to record. One line of text each in the Features section.

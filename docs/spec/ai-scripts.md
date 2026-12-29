@@ -171,10 +171,12 @@ the workspace is only for a project.
   (`templates`): for each race, attack waves in parallel every 90 seconds of units that its opening makes (Marines; Zerglings and Hydralisks; Zealots), and for each race the opening (one Build order: from the first Build order on, the way the script goes when no condition jumps, to the first Attack, expansion or block of another kind; AIS-58), an attack
   wave, the defense and the army limits of the game's melee AI (TMCx, ZMCx, PMCx, as blocks, from the game's files);
   and 7 groups at the location (Nuke here, Recall here, Recall then nuke here, Nuke here every 3 minutes, Harass here, Defend
-  here, Disruption Web here). Adding a group that uses the location (`usesLocation`) sets Needs a location. Blocks can be moved by dragging the grip,
+  here, Disruption Web here). Adding a group that uses the location (`usesLocation`) sets Needs a location. Blocks can be moved by a drag,
   also into or out of a block that holds blocks, but not into itself. Alt+Up and Alt+Down move the selected block,
-  Up and Down select, Enter edits its first value, Delete removes it.
-- AIS-52: Copy, Cut and Paste work on one block. Duplicate puts a copy after the block. A block can be turned on or off. The
+  Up and Down select the one before or after as they show, also in and out of a block that holds blocks, Tab and Enter edit
+  its values, Delete removes it. Shift+click, Ctrl+click and Shift+Up or Down choose several blocks of one list; each of
+  these acts on all of them, as one undo step.
+- AIS-52: Copy, Cut and Paste work on the chosen blocks. Duplicate puts a copy after them. A block can be turned on or off. The
   right button on a block has these commands, Move up, Move down and Delete; on a script Duplicate (with a free id) and Delete.
 - AIS-53: Each change is saved to `aiscripts.json` at once, and is one undo step with a name. Undo and Redo are in the Edit
   menu and in Undo history.

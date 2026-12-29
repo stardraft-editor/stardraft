@@ -1561,7 +1561,7 @@ There is no variable with the name 	没有变量名为
  is a constant. You cannot change it	 是常量。无法更改它
  acts for the current player. Put it in For each player	 作用于当前玩家。请将它放入“对每个玩家”中
 : the other triggers of the player stop until it is complete	：该玩家的其他触发器会停止，直到它完成
-. Show text and Talking portrait do not stop them	。“显示文本”和“对话头像”不会使它们停止
+. Display text and Talking portrait do not stop them	。“显示文本”和“对话头像”不会使它们停止
 Reads or writes game memory at an address. Remastered permits only some addresses	在指定地址读取或写入游戏内存。Remastered 只允许部分地址
  is not the same on each computer. Use it in Run local block, or only for what a player sees or hears: if it changes the game, the game desyncs	 在每台电脑上都不一样。请在“运行本地块”中使用它，或只用于玩家看到或听到的内容：如果它改变了游戏，游戏就会不同步
 Use Player 1 to Player 8, or the current player	请使用玩家 1 到玩家 8，或当前玩家
@@ -3639,15 +3639,15 @@ the Terrain choices	地形选项
 • Drag an edge or corner: size\r\n• Drag inside: move\r\n• Arrow keys: move 2 tiles	• 拖动边缘或角：调整大小\r\n• 在内部拖动：移动\r\n• 方向键：移动 2 格
 • No change	• 无更改
 A minus B with A smaller than B gives a number above 4 billion. This value does not.	A 减 B（A 小于 B）会得到大于 40 亿的数。此值不会。
-A number kept in a range	限制在范围内的数
-A remainder	余数
+Number in a range	范围内的数
+Remainder	余数
 Do not divide by 0.	不要除以 0。
 Each computer has its own value. Use it only for what that player sees, for example in Run local block. For a value that is the same on each computer, use "{player}'s mouse x on the map".	每台电脑有各自的值。仅用于该玩家所见的内容，例如在“运行本地块”中。对于每台电脑相同的值，请使用“{player}'s mouse x on the map”。
 Each computer has its own value. Use it only for what that player sees, for example in Run local block. For a value that is the same on each computer, use "{player}'s mouse y on the map".	每台电脑有各自的值。仅用于该玩家所见的内容，例如在“运行本地块”中。对于每台电脑相同的值，请使用“{player}'s mouse y on the map”。
 Each computer has its own value. Use it only for what that player sees, for example in Run local block. To send it to every computer, use "Share a local value".	每台电脑有各自的值。仅用于该玩家所见的内容，例如在“运行本地块”中。要发送给每台电脑，请使用“共享本地值”。
 Game time in seconds	游戏时间（秒）
 Goes through the units of a unit group: "the unit" is each one. A unit that died runs "When it dies" once and leaves the group.	遍历单位组中的单位：“该单位”是其中每一个。死亡的单位会运行一次“死亡时”并离开该组。
-How long the game has run, in game seconds: the time that the Elapsed time condition reads. At Fastest speed, a game second is shorter than a real second.	游戏已运行的时间，以游戏秒计：即“已用时间”条件读取的时间。在最快速度下，一游戏秒比一现实秒短。
+How long the game has run, in game seconds, as the Game time condition reads it. At Fastest speed, a game second is shorter than a real second.	游戏已运行的时间，以游戏秒计：即“已用时间”条件读取的时间。在最快速度下，一游戏秒比一现实秒短。
 How many of Player 1 to Player 8 are in the game: people and computers that have not left.	玩家 1 到玩家 8 中仍在游戏中的数量：未离开的人类和电脑。
 If the difference between score and target is at most 5: the score is near the target.	如果分数与目标的差最多为 5：分数接近目标。
 If the number of players in the game is at most 1: the last player wins.	如果游戏中的玩家数最多为 1：最后一名玩家获胜。
@@ -3660,20 +3660,20 @@ It moves the location from where it is now. To put the location at a distance fr
 Moves a location by a distance in a direction, in pixels. One tile is 32 pixels. The direction is 0 to 255, as the game counts directions: 0 is up, 64 is right, 128 is down and 192 is left. The location keeps its size.	按方向和距离移动位置，单位为像素。一格为 32 像素。方向为 0 到 255，按游戏的方向计数：0 是上，64 是右，128 是下，192 是左。位置保持其大小。
 Player 1's name is "Mapmaker": give the map maker access to test commands.	玩家 1 的名称是“Mapmaker”：让地图作者可以使用测试命令。
 Runs its actions for each unit made since this loop last ran: trained, built, morphed, or made by a trigger. Inside the loop, the unit is "the unit".	对自上次循环运行以来制造的每个单位运行其动作：训练、建造、变形或由触发器制造。在循环内，该单位是“该单位”。
-Runs its actions for each unit on the map that matches. Inside the loop, the unit is "the unit". For one player, it goes through only that player's units (faster).	对地图上每个匹配的单位运行其动作。在循环内，该单位是“该单位”。对于一名玩家，只遍历该玩家的单位（更快）。
+Runs its actions for each unit on the map that matches. Inside the loop, the unit is "the unit". It is faster for one player, because it goes through only that player's units.	对地图上每个匹配的单位运行其动作。在循环内，该单位是“该单位”。对于一名玩家，只遍历该玩家的单位（更快）。
 Runs its blocks once for each item of the list, or 8 times for a player array. The counter is the number of the item, for example 0, 1, 2 and so on. Use the counter as the index, for example "change item counter of the list".	对列表的每一项运行其块一次，对玩家数组则运行 8 次。计数器是项的编号，例如 0、1、2 等。将计数器用作索引，例如“更改列表的项 计数器”。
 Set gold to the number in the chat line after "-give ": the value of a chat command.	将 gold 设为聊天行中“-give ”之后的数：聊天命令的值。
 Set hp to hp + 20, but at least 0 and at most 100: heal the hero, but not above 100.	将 hp 设为 hp + 20，但至少为 0，至多为 100：治疗英雄，但不超过 100。
 Set start to game seconds since the game started: keep the time when the wave starts. Subtract it later to get the wave's time.	将 start 设为游戏开始后的游戏秒数：保存波开始的时间。稍后减去它即可得到该波的时间。
 Shift a location in a direction	沿某方向移动位置
-The difference of two	两者之差
+Difference	差值
 The game keeps hit points, shields and energy in 1/256ths. Thus "exactly 40" can miss a unit at 40.5. Use at least or at most.	游戏以 1/256 为单位保存生命值、护盾和能量。因此“正好 40”可能漏掉 40.5 的单位。请使用至少或至多。
 The larger number minus the smaller number. It is never below 0.	较大的数减去较小的数。它永远不会低于 0。
-The number of players	玩家数
+Player count	玩家数
 The number, or the minimum when it is smaller, or the maximum when it is larger.	该数；如果它更小则为最小值，如果它更大则为最大值。
 What is left when the first number is divided by the second: 7 divided by 3 gives the remainder 1.	第一个数除以第二个数后剩下的部分：7 除以 3 的余数是 1。
 a player types "-help" in the chat: show the help text.	玩家在聊天中输入“-help”：显示帮助文本。
-a player types a chat line that starts with "-give ". With Add resources and The number in the chat line after "-give ", a chat command gives minerals.	玩家输入以“-give ”开头的聊天行。使用“添加资源”和“聊天行中“-give ”之后的数”，聊天命令可给予矿物。
+a player types a chat line that starts with "-give ". With Change resources and Chat line number after "-give ", a chat command gives minerals.	玩家输入以“-give ”开头的聊天行。使用“添加资源”和“聊天行中“-give ”之后的数”，聊天命令可给予矿物。
 a player types a chat line that ends with "please": give the help only to a player who asks nicely.	玩家输入以“please”结尾的聊天行：只帮助礼貌请求的玩家。
 a player types a chat line: the player is there, so start the count of the idle time again.	玩家输入一行聊天：玩家在场，因此重新开始计算空闲时间。
 a player types a chat line with "gg" in it: show "Good game!".	玩家输入包含“gg”的聊天行：显示“Good game!”。
@@ -3733,15 +3733,15 @@ Reset to one stop that does not change the colors	重置为一个不改变颜色
 Order one unit to build	命令一个单位建造
 order {unit} to build {building} at {where}	命令 {unit} 在 {where} 建造 {building}
 morph {unit} into {type}	将 {unit} 变形为 {type}
-Make a unit train a unit type	让单位训练一种单位类型
+Train a unit type	生产某单位类型
 make {unit} train {type}	让 {unit} 训练 {type}
 Put a unit in a control group	将单位加入编队
 put {unit} in {player}'s control group {group}, place {slot}	将 {unit} 加入 {player} 的编队 {group}，位置 {slot}
 Turn a location around another	让位置绕另一个位置旋转
 turn {where} around {center} by {a}	让 {where} 绕 {center} 旋转 {a}
-Fire a weapon from a place to a place	从一处向另一处发射武器
+Fire a weapon between locations	在位置之间发射武器
 fire a {attacker} of {player} from {src} at a {target} at {dst}	让 {player} 的 {attacker} 从 {src} 向 {dst} 的 {target} 发射
-Units a player has at a location	玩家在位置拥有的单位
+Unit count at a location	位置处的单位数
 how many {unit} {player} has at {where}	{player} 在 {where} 拥有的 {unit} 数量
 Distance between two locations	两个位置之间的距离
 the distance from {a} to {b}	从 {a} 到 {b} 的距离
@@ -3749,10 +3749,10 @@ Distance between two points	两点之间的距离
 the distance from x {x1}, y {y1} to x {x2}, y {y2}	从 x {x1}, y {y1} 到 x {x2}, y {y2} 的距离
 Direction between two locations	两个位置之间的方向
 the direction from {a} to {b}	从 {a} 到 {b} 的方向
-A unit casts an order on a point	单位对一点施放命令
-{unit} casts {order} on a point less than {range} pixels away; put {unitloc} on it and {pointloc} on the point	{unit} 对小于 {range} 像素远的一点施放 {order}；将 {unitloc} 放在单位上，将 {pointloc} 放在该点上
-A unit casts an order on a unit	单位对单位施放命令
-{unit} casts {order} on a unit less than {range} pixels away; put {unitloc} on it and {pointloc} on the target	{unit} 对小于 {range} 像素远的单位施放 {order}；将 {unitloc} 放在单位上，将 {pointloc} 放在目标上
+Order cast on a point	对一点施放的命令
+{unit} casts {order} on a point less than {range} pixels away, put {unitloc} on it and {pointloc} on the point	{unit} 对小于 {range} 像素远的一点施放 {order}，将 {unitloc} 放在单位上，将 {pointloc} 放在该点上
+Order cast on a unit	对单位施放的命令
+{unit} casts {order} on a unit less than {range} pixels away, put {unitloc} on it and {pointloc} on the target	{unit} 对小于 {range} 像素远的单位施放 {order}，将 {unitloc} 放在单位上，将 {pointloc} 放在目标上
 Key:	快捷键：
 Player 1 to Player 8	玩家 1 至玩家 8
 Brush: paint with the brush size and shape. Drag to paint more.	笔刷：以笔刷的大小和形状绘制。拖动以绘制更多。
@@ -5457,28 +5457,22 @@ Text and screen	文本和屏幕
 Units at a location	位置处的单位
 Units owned	拥有的单位
 Unit count	单位数量
-Owns the most	拥有最多
-Owns the most at a location	在位置处拥有最多
-Owns the fewest	拥有最少
-Owns the fewest at a location	在位置处拥有最少
-A unit is (state)	单位处于（状态）
-A unit's type is	单位类型为
-A unit's order is on a unit	单位的命令指向某单位
-A unit was killed by a player	单位被玩家击杀
-A unit's owner is	单位的所有者为
-Has the most kills	击杀数最多
-Has the fewest kills	击杀数最少
+Most units owned	拥有单位最多
+Most units at a location	位置处单位最多
+Fewest units owned	拥有单位最少
+Fewest units at a location	位置处单位最少
+Unit order target	单位命令的目标
+Unit killed by a player	被玩家击杀的单位
+Unit owner	单位的所有者
+Fewest kills	击杀数最少
 Deaths	死亡数
-Has the most resources	资源最多
-Has the fewest resources	资源最少
-Has the highest score	得分最高
-Has the lowest score	得分最低
+Fewest resources	资源最少
 Game time	游戏时间
 Countdown timer	倒计时
 Compare numbers	比较数值
-Flag is on	标记已开启
+Flag on	标记已开启
 Opponents left	剩余对手数
-Player is in the game	玩家在游戏中
+Player in the game	玩家在游戏中
 Any of these	以下任一
 Not	非
 Memory value	内存值
@@ -5520,7 +5514,7 @@ Change resources	更改资源
 Change score	更改得分
 Change deaths	更改死亡数
 Set alliance	设置联盟
-A player can make a unit type	玩家可以生产某单位类型
+Allow a unit type	允许某单位类型
 Share vision	共享视野
 Screen brightness	屏幕亮度
 Damage against a unit size	对单位尺寸的伤害
@@ -5533,7 +5527,7 @@ Show text	显示文字
 Show text with values	显示带数值的文字
 Set mission objectives	设置任务目标
 Play a sound	播放声音
-Transmission (holds up triggers)	通讯（阻塞触发器）
+Transmission (pauses triggers)	通讯（暂停触发器）
 Mute unit speech	静音单位语音
 Unmute unit speech	取消静音单位语音
 Center the camera	居中镜头
@@ -5559,14 +5553,14 @@ Leaderboard: computer players	排行榜：电脑玩家
 Pause the timer	暂停计时器
 Resume the timer	恢复计时器
 After a delay	延迟后
-Every so often	每隔一段时间
+At intervals	按间隔
 Sequence (cutscene)	序列（过场）
 Pause (in a sequence)	暂停（序列中）
-Wait (holds up triggers)	等待（阻塞触发器）
+Wait (pauses triggers)	等待（暂停触发器）
 Change a variable	更改变量
 Turn a flag on or off	开启或关闭标记
 Random number	随机数
-Set a unit variable to a unit's order target	将单位变量设为单位命令的目标
+Get a unit's order target	获取单位的命令目标
 Set a unit variable	设置单位变量
 Move a location to a unit	将位置移至单位处
 Run an AI script	运行 AI 脚本
@@ -5599,41 +5593,38 @@ Change an image's settings	更改图像设置
 Check an image's settings	检查图像设置
 Change an order's settings	更改命令设置
 Check an order's settings	检查命令设置
-Change an item of a list	更改列表项
-Check an item of a list	检查列表项
-A unit's property	单位属性
-A unit type's stat	单位类型的数值
-A weapon's stat	武器的数值
-The number in the chat line	聊天行中的数字
-The tile at a location	位置处的图块
-The tile at a point	点处的图块
-A player's resources	玩家的资源
+Change a list item	更改列表项
+Check a list item	检查列表项
+Unit property	单位属性
+Unit type stat	单位类型的数值
+Weapon stat	武器的数值
+Chat line number	聊天行中的数字
+Tile at a location	位置处的图块
+Tile at a point	点处的图块
+Player resources	玩家的资源
 Deaths of a unit type	单位类型的死亡数
-The current player	当前玩家
-An item of a list	列表的项
-A random number	随机值
+List item	列表的项
 Game time in frames	以帧计的游戏时间
 Set kills	设置击杀数
-Leaderboard: owning units, with a goal	排行榜：拥有单位，带目标
-Leaderboard: units in a place, with a goal	排行榜：某位置的单位，带目标
-Leaderboard: resources, with a goal	排行榜：资源，带目标
+Leaderboard: units owned toward a goal	排行榜：拥有单位，带目标
+Leaderboard: units at a location toward a goal	排行榜：某位置的单位，带目标
+Leaderboard: resources toward a goal	排行榜：资源，带目标
 Show text on a line	在一行中显示文字
 Set the next map	设置下一张地图
 Change a unit type's wireframe	更改单位类型的线框
 Set a player's name	设置玩家名称
-Color a unit as a player's	将单位颜色设为某玩家的颜色
+Change a unit's color	更改单位颜色
 Move a location to a point	将位置移至点
 Move a location to the mouse	将位置移至鼠标处
 Shift a location	平移位置
 Set a player's upgrade level	设置玩家的升级等级
-Set a technology researched	设置科技为已研究
+Set a technology	设置科技
 Change a player's property	更改玩家属性
-A player's upgrade level	玩家的升级等级
-A technology is researched	科技已研究
+Player upgrade level	玩家的升级等级
+Technology researched	科技已研究
 Check a player's property	检查玩家属性
-A player is allied with a player	玩家与玩家结盟
-A player shares vision with a player	玩家与玩家共享视野
-A unit is selected	单位被选中
+Allied players	结盟的玩家
+Unit selected	单位被选中
 Key pressed	按键按下
 Key released	按键松开
 Key held	按键按住
@@ -5642,14 +5633,14 @@ Mouse button released	鼠标按钮松开
 Mouse button held	鼠标按钮按住
 Mouse in location	鼠标在位置内
 Mouse near a unit	鼠标靠近单位
-A unit is in a location	单位在位置内
-A player's property	玩家属性
-Units a player has	玩家拥有的单位
-Finished units a player has	玩家已完成的单位
-A player's count	玩家的数量
+Unit in a location	单位在位置内
+Player property	玩家属性
+All units owned	拥有的所有单位
+Finished units owned	拥有的已完成单位
+Player statistic	玩家统计
 Start location X	起始位置 X
 Start location Y	起始位置 Y
-Units a player has selected	玩家所选的单位
+Selected unit count	所选单位数
 Kills of a unit type	单位类型的击杀数
 Mouse X	鼠标 X
 Mouse Y	鼠标 Y
@@ -5659,55 +5650,53 @@ Screen X on this computer	此电脑上的屏幕 X
 Screen Y on this computer	此电脑上的屏幕 Y
 Mouse X on this computer	此电脑上的鼠标 X
 Mouse Y on this computer	此电脑上的鼠标 Y
-A location's center x	位置中心 X
-A location's center y	位置中心 Y
-The tile under a unit	单位下方的图块
+Location center X	位置中心 X
+Location center Y	位置中心 Y
+Tile under a unit	单位下方的图块
 Distance between two units	两个单位之间的距离
 Kill all of a unit type	消灭某单位类型的全部单位
 Remove all of a unit type	移除某单位类型的全部单位
 Show values on a line	在一行中显示数值
 Show a message in the middle	在屏幕中央显示消息
-Show text with values in the middle of the screen	在屏幕中央显示带数值的文字
+Show values in the middle	在中央显示数值
 Clear a unit's build queue	清空单位的生产队列
 Run a trigger	运行触发器
 Stop this trigger	停止此触发器
 Leave the loop	退出循环
 Set deaths (bits)	设置死亡数（位）
 Set memory (bits)	设置内存（位）
-A random chance	随机概率
-Two units are near	两个单位靠近
+Random chance	随机概率
+Units near each other	相互靠近的单位
 Deaths (bits)	死亡数（位）
 Memory (bits)	内存（位）
-The larger of two	两者中的较大值
-The smaller of two	两者中的较小值
-A square root	平方根
+Larger number	较大的数
+Smaller number	较小的数
+Square root	平方根
 Direction between two units	两个单位之间的方向
-A number in memory	内存中的数字
 Bits: AND	位：与
 Bits: OR	位：或
 Bits: XOR	位：异或
 Bits: shift left	位：左移
 Bits: shift right	位：右移
-A unit is dead	单位已死亡
-A unit is alive	单位存活
+Unit dead	单位已死亡
+Unit alive	单位存活
 Create a unit and set a unit variable	创建单位并设置单位变量
 Replace a button	替换按钮
-Give a unit type another button set	为单位类型指定另一组按钮
+Change a unit type's button set	更改单位类型的按钮组
 Refresh the buttons	刷新按钮
-The game is multiplayer	游戏为多人对战
-The game's language	游戏语言
-A player's name	玩家名称
-Which player is the current player	当前玩家是哪一位
+Multiplayer game	多人游戏
+Game language	游戏语言
+Player name	玩家名称
 Chat line starts with	聊天行以…开头
 Chat line ends with	聊天行以…结尾
 Chat line contains	聊天行包含
 Chat command	聊天命令
 Any chat line	任意聊天行
-A unit trains a unit type	单位生产某单位类型
-A unit's build queue is empty	单位的生产队列为空
+Unit type in the queue	队列中的单位类型
+Empty build queue	空的生产队列
 This computer's player	此电脑的玩家
-A point at a direction: x	沿方向的点：X
-A point at a direction: y	沿方向的点：Y
+X offset in a direction	某方向的 X 偏移
+Y offset in a direction	某方向的 Y 偏移
 Units in a group	组中的单位
 Rename a unit type	重命名单位类型
 Change a game text	更改游戏文本
@@ -5810,9 +5799,8 @@ Renamed the block and 	已重命名块，并更新了
 My blocks	我的块
 Your variables, and blocks of your own: actions, conditions and values that triggers use	你的变量和自制块：供触发器使用的动作、条件和值
 Randomize the random numbers	重新随机化随机数
-Name a unit type with a text variable	用文本变量命名单位类型
-A player's kind is	玩家类型是
-A player's kind	玩家类型
+Rename a unit type with a variable	用变量重命名单位类型
+Player kind	玩家类型
 Change a player's kind	更改玩家类型
 None of these	以下均不成立
 Return a value	返回一个值
@@ -5902,7 +5890,7 @@ minutes and seconds	分和秒
 : seconds passed	：已过秒数
 Start, stop or pause a timer	启动、停止或暂停计时器
 Change a timer's time left	更改计时器的剩余时间
-A timer's value	计时器的值
+Timer value	计时器的值
 Select a timer	请选择一个计时器
 The length must be a number above 0 or a constant	时长必须是大于 0 的数字或常量
 The length is at least one frame (0.042 seconds)	时长至少为一帧（0.042 秒）
@@ -5939,12 +5927,12 @@ No value in this block uses the parameter	此块中没有值使用该参数
 The sentence sets the order	顺序由句子决定
 How a use of the block reads in a trigger. Click to write it, with each parameter where you want it.	此块在触发器中显示的句子。单击即可编写，并把每个参数放在想要的位置。
 Sentence   {name}: the place of a parameter; empty: the usual sentence	句子   {name}：参数的位置；留空：默认句子
-An upgrade's stat	升级的数值
-A technology's stat	科技的数值
-A flingy's movement value	flingy 的移动数值
-A sprite's setting	精灵的设置
-An image's setting	图像的设置
-An order's setting	命令的设置
+Upgrade stat	升级的数值
+Technology stat	科技的数值
+Flingy movement value	flingy 的移动数值
+Sprite setting	精灵的设置
+Image setting	图像的设置
+Order setting	命令的设置
 upgrade	升级
 technology	科技
 weapon	武器
@@ -7836,66 +7824,66 @@ This condition does not count Scanner Sweep and Map Revealer. A unit that dies i
 Counts all the units of one type that a player owns, anywhere on the map.	统计玩家在整张地图上拥有的一种单位的总数。
 Reads the game's own table of unit counts, for one player and one unit type. It is fast, and it can count only the finished units.	读取游戏自身的单位数量表，针对一个玩家和一种单位。速度快，并且可以只统计已完成的单位。
 It counts one unit type of one player. For Men, Buildings or a group of players, use Units owned.	它统计一个玩家的一种单位。对于部队、建筑或一组玩家，请使用“拥有的单位”。
-This condition is true for the player who owns the most units of the type. It compares only the players that the trigger runs for. The player is the current player by default (inside For each player, each player in turn); you can select another.	对拥有该类型单位最多的玩家，此条件为真。它只比较触发器所针对的玩家。默认是当前玩家（在“对每个玩家”中依次为每个玩家）；你可以选择其他玩家。
-This condition is the same as Owns the most, but it counts only the units inside the location. The player is the current player by default (inside For each player, each player in turn); you can select another.	此条件与“拥有最多”相同，但只统计位置内的单位。默认是当前玩家（在“对每个玩家”中依次为每个玩家）；你可以选择其他玩家。
-This condition is true for the player who owns the fewest units of the type. The player is the current player by default (inside For each player, each player in turn); you can select another.	对拥有该类型单位最少的玩家，此条件为真。默认是当前玩家（在“对每个玩家”中依次为每个玩家）；你可以选择其他玩家。
-This condition is the same as Owns the fewest, but it counts only the units inside the location. The player is the current player by default (inside For each player, each player in turn); you can select another.	此条件与“拥有最少”相同，但只统计位置内的单位。默认是当前玩家（在“对每个玩家”中依次为每个玩家）；你可以选择其他玩家。
-Checks the state of one unit. The unit comes from For each unit, from a unit selected on the map, or from a unit variable. The states are burrowed, cloaked, in a transport, flying, a hallucination, finished, and dying.	检查一个单位的状态。单位来自“对每个单位”、地图上选择的单位或单位变量。状态有：潜地、隐形、在运输工具中、飞行、幻象、已完成和正在死亡。
+True for the player who owns the most units of the type. It compares only the players that the trigger runs for. The default is the current player.	对拥有该类型单位最多的玩家，此条件为真。它只比较触发器所针对的玩家。默认是当前玩家。
+True for the player who owns the most units of the type inside the location. The default is the current player.	对在位置内拥有该类型单位最多的玩家为真。默认是当前玩家。
+True for the player who owns the fewest units of the type. The default is the current player.	对拥有该类型单位最少的玩家，此条件为真。默认是当前玩家。
+True for the player who owns the fewest units of the type inside the location. The default is the current player.	对在位置内拥有该类型单位最少的玩家为真。默认是当前玩家。
+Checks the state of one unit. The unit comes from For each unit, a unit selected on the map, or a unit variable. The states are burrowed, cloaked, in a transport, flying, a hallucination, finished, and dying.	检查一个单位的状态。单位来自“对每个单位”、地图上选择的单位或单位变量。状态有：潜地、隐形、在运输工具中、飞行、幻象、已完成和正在死亡。
 Checks one unit's type.	检查一个单位的类型。
 Checks if one unit has an order, and if the order is on another unit. Examples are attack, follow, repair and spells on a unit.	检查一个单位是否有某个命令，以及该命令是否针对另一个单位。例如攻击、跟随、修理和对单位施放的法术。
 The unit and the target can be the unit of For each unit, a unit variable or a unit on the map. The game changes some orders while a unit does them. If the condition is not true, check the order in the Data workspace.	单位和目标可以是“对每个单位”中的单位、单位变量或地图上的单位。单位执行某些命令时，游戏会更改这些命令。如果条件不为真，请在“数据”工作区中检查该命令。
 True when one unit has the order on a point that is less than the range away. Then the condition moves the first location to the unit and the second location to the point. It also stops the unit, so the order does not occur. Use it to make new spells from the orders of the game.	当一个单位对距离小于射程的某点有该命令时为真。然后此条件将第一个位置移到单位处，将第二个位置移到该点。它还会让单位停下，因此命令不会执行。可用它把游戏的命令做成新法术。
 This condition changes the game when it is true. Use it once for each unit, for example inside For each unit. When the point is farther away, the condition is false, and the unit continues the order. The unit does not use energy, because the order does not occur.	此条件为真时会改变游戏。每个单位只使用一次，例如放在“对每个单位”中。如果该点更远，条件为假，单位继续执行命令。由于命令没有执行，单位不消耗能量。
-True when one unit has the order on another unit, and the target is less than the range from the unit. Then the condition moves the first location to the unit and the second location to the target, and stops the unit. It is the same as A unit casts an order on a point, but for orders on a unit.	当一个单位对另一个单位有该命令，且目标与该单位的距离小于射程时为真。然后此条件将第一个位置移到单位处，将第二个位置移到目标处，并让单位停下。它与“单位对一点施放命令”相同，但用于针对单位的命令。
-This condition changes the game when it is true. See A unit casts an order on a point. To keep the target, first set a unit variable to the unit's order target.	此条件为真时会改变游戏。请参阅“单位对一点施放命令”。要保留目标，请先将单位变量设为该单位的命令目标。
+True when one unit has the order on another unit, and the target is less than the range from the unit. Then the condition moves the first location to the unit and the second location to the target, and stops the unit. It is the same as Order cast on a point, but for orders on a unit.	当一个单位对另一个单位有该命令，且目标与该单位的距离小于射程时为真。然后此条件将第一个位置移到单位处，将第二个位置移到目标处，并让单位停下。它与“对一点施放的命令”相同，但用于针对单位的命令。
+This condition changes the game when it is true. See Order cast on a point. To keep the target, first set a unit variable to the unit's order target.	此条件为真时会改变游戏。请参阅“对一点施放的命令”。要保留目标，请先将单位变量设为该单位的命令目标。
 Checks if a unit is dying or dead, and if the player attacked it last. Use it for bounties, kill messages and respawns.	检查单位是否正在死亡或已死亡，以及最后攻击它的是否是该玩家。用于赏金、击杀消息和重生。
 It is true on each trigger cycle while the unit dies, and it can stay true after that. Check it on every trigger cycle. To give a bounty once, use a flag or clear the unit variable. For a unit variable or a unit selected on the map, the built map also checks that the slot holds the same unit.	单位死亡期间，它在每个触发器周期都为真，之后也可能保持为真。请在每个触发器周期检查它。若只给一次赏金，请使用标志或清空单位变量。对于单位变量或地图上选择的单位，构建的地图还会检查槽位中是否仍是同一单位。
 Checks one unit's owner.	检查一个单位的所有者。
 Counts the units of the type that the player has killed. If a player kills its own units, these kills do not count.	统计玩家击杀的该类型单位。玩家击杀自己的单位不计入。
-This condition is true for the player with the most kills of the type. The player is the current player by default (inside For each player, each player in turn); you can select another.	对击杀该类型单位最多的玩家，此条件为真。默认是当前玩家（在“对每个玩家”中依次为每个玩家）；你可以选择其他玩家。
-This condition is true for the player with the fewest kills of the type. The player is the current player by default (inside For each player, each player in turn); you can select another.	对击杀该类型单位最少的玩家，此条件为真。默认是当前玩家（在“对每个玩家”中依次为每个玩家）；你可以选择其他玩家。
-Counts the units of the type that the player has lost. Set deaths also changes this counter.	统计玩家损失的该类型单位。“设置死亡数”也会更改此计数。
+True for the player with the most kills of the type. The default is the current player.	对击杀该类型单位最多的玩家，此条件为真。默认是当前玩家。
+True for the player with the fewest kills of the type. The default is the current player.	对击杀该类型单位最少的玩家，此条件为真。默认是当前玩家。
+Counts the units of the type that the player has lost. Change deaths also changes this counter.	统计玩家损失的该类型单位。“更改死亡数”也会更改此计数器。
 Units that Remove unit takes away do not count. Suicide units that explode do not count.	被“移除单位”移除的单位不计入。自爆的单位不计入。
-Checks the minerals of the player, the gas, or the two together.	检查玩家的晶体矿、气体或两者之和。
-This condition is true for the player with the most resources. The player is the current player by default (inside For each player, each player in turn); you can select another.	对资源最多的玩家，此条件为真。默认是当前玩家（在“对每个玩家”中依次为每个玩家）；你可以选择其他玩家。
-This condition is true for the player with the fewest resources. The player is the current player by default (inside For each player, each player in turn); you can select another.	对资源最少的玩家，此条件为真。默认是当前玩家（在“对每个玩家”中依次为每个玩家）；你可以选择其他玩家。
-Checks one of the scores of the player. Custom is a free score for use with Set score.	检查玩家的一项分数。“自定义”是可与“设置分数”一起自由使用的分数。
-This condition is true for the player with the highest score of the kind. The player is the current player by default (inside For each player, each player in turn); you can select another.	对该类分数最高的玩家，此条件为真。默认是当前玩家（在“对每个玩家”中依次为每个玩家）；你可以选择其他玩家。
-This condition is true for the player with the lowest score of the kind. The player is the current player by default (inside For each player, each player in turn); you can select another.	对该类分数最低的玩家，此条件为真。默认是当前玩家（在“对每个玩家”中依次为每个玩家）；你可以选择其他玩家。
+Checks the player's minerals, gas, or both together.	检查玩家的晶体矿、气体或两者之和。
+True for the player with the most resources. The default is the current player.	对资源最多的玩家，此条件为真。默认是当前玩家。
+True for the player with the fewest resources. The default is the current player.	对资源最少的玩家，此条件为真。默认是当前玩家。
+Checks one of the scores of the player. Custom is a free score for use with Change score.	检查玩家的一项分数。自定义是一个供“更改得分”使用的自由得分。
+True for the player with the highest score of the kind. The default is the current player.	对该类分数最高的玩家，此条件为真。默认是当前玩家。
+True for the player with the lowest score of the kind. The default is the current player.	对该类分数最低的玩家，此条件为真。默认是当前玩家。
 Ends is true for one trigger cycle, when the time is over. The other states are true for as long as the timer has that state.	“结束”只在时间到时的一个触发器周期内为真。其他状态在计时器处于该状态期间一直为真。
 Counts the game seconds since the start of the game, at the game speed that the players selected.	按玩家选择的游戏速度，统计游戏开始以来的游戏秒数。
 Triggers do not run each second, so Exactly can miss the time. Use At least.	触发器并非每秒运行，因此“恰好”可能错过该时间。请使用“至少”。
-Checks the countdown timer at the top of the screen. It is the one timer of the game. For your own timers, use Timer.	检查屏幕顶部的倒计时。它是游戏唯一的计时器。自己的计时器请使用“计时器”。
+Checks the countdown timer at the top of the screen. The game has only one. For your own timers, use Timer.	检查屏幕顶部的倒计时。游戏中只有一个。自己的计时器请使用“计时器”。
 Exactly can miss the time. Use At most or At least.	“恰好”可能错过该时间。请使用“至多”或“至少”。
 Checks one of the 256 switches. A switch is on (set) or off (cleared).	检查 256 个开关之一。开关为开（已设置）或关（已清除）。
 Compares two numbers, for example variables, array values or sums. Numbers are whole numbers and are never negative.	比较两个数字，例如变量、数组值或总和。数字为整数，且永远不为负。
-This condition is true when a flag variable is on.	当标志变量为开时，此条件为真。
+True when a flag variable is on.	当标志变量为开时，此条件为真。
 Counts the opponents that are still in the game.	统计仍在游戏中的对手。
-This condition is true when a human or computer player plays the slot and has not left the game.	当该位置由人类或电脑玩家使用且未离开游戏时，此条件为真。
+True when a human or computer player plays the slot and has not left the game.	当该位置由人类或电脑玩家使用且未离开游戏时，此条件为真。
 Checks what plays the slot in the game: a human, a computer, a rescuable or a neutral player, or a player who left.	检查游戏中该位置由谁使用：人类、电脑、可营救或中立玩家，或已离开的玩家。
-This condition is always true. The actions run each time the game checks the trigger.	此条件始终为真。每次游戏检查触发器时，动作都会运行。
-This condition is never true. Use it to switch off a trigger without deleting it.	此条件永远不为真。用它可以关闭触发器而不删除它。
-This condition is true when one or more of the conditions inside it are true. The other conditions of a trigger must all be true.	当其中一个或多个条件为真时，此条件为真。触发器的其他条件必须全部为真。
-This condition is true when none of the conditions inside it are true. With one condition, it is Not.	当其中没有任何条件为真时，此条件为真。只有一个条件时，它就是“非”。
-It is not true when only some of them are true. For Not both, put a None of these round each condition, and the two in Any of these.	只有部分条件为真时，它不为真。要表示“非两者同时”，请在每个条件外套一个“以下均不成立”，再将两者放入“以下任一”。
+Always true. The actions run each time the game checks the trigger.	此条件始终为真。每次游戏检查触发器时，动作都会运行。
+Never true. Use it to turn off a trigger without deleting it.	此条件永远不为真。用它可以关闭触发器而不删除它。
+True when one or more of the conditions inside it are true. The other conditions of a trigger must all be true.	当其中一个或多个条件为真时，此条件为真。触发器的其他条件必须全部为真。
+True when none of the conditions inside it are true. With one condition, it is Not.	当其中没有任何条件为真时，此条件为真。只有一个条件时，它就是“非”。
+It is not true when only some of them are true. For "not both", put None of these around each condition, then put the two in Any of these.	只有部分条件为真时，它不为真。要表示“非两者同时”，请在每个条件外套一个“以下均不成立”，再将两者放入“以下任一”。
 Compares a 4-byte value in StarCraft's memory.	比较 StarCraft 内存中的一个 4 字节值。
-If Remastered does not permit an address, the game ends. Use the typed blocks where possible.	如果重制版不允许某个地址，游戏会结束。请尽可能使用专用的块。
+If Remastered does not permit an address, the game ends. If a block has a name for the value, use that block.	如果重制版不允许某个地址，游戏会结束。请尽可能使用专用的块。
 A condition in epScript. Use it when no block does what you need.	用 epScript 写的条件。没有合适的块时使用。
 Runs Then when all its conditions are true. If / else also has blocks for when they are not.	所有条件为真时运行“则”。“如果 / 否则”还有条件不成立时的块。
 Runs Then when all its conditions are true. If not, it runs Else.	所有条件为真时运行“则”，否则运行“否则”。
 Runs its actions once for each player in the group that is still in the game. During each run, that player is the current player.	对组中每个仍在游戏中的玩家各运行一次动作。每次运行期间，该玩家为当前玩家。
 Runs its actions a number of times. Inside the loop, the counter value is the number of the round. The first round is 0.	将动作运行若干次。循环内，计数器的值是轮次编号。第一轮为 0。
-It checks up to 1,700 units each time it runs. Keep the actions inside short. Check the cheapest things first.	每次运行最多检查 1,700 个单位。请保持其中的动作简短，并先检查开销最小的内容。
-Put it where it runs every trigger cycle (On every trigger cycle). If it runs less often, it sees only the units made since then, up to a limit.	请放在每个触发器周期都会运行的地方（“每个触发器周期”）。如果运行得较少，它只能看到此后创建的单位，且有上限。
+It checks up to 1,700 units each time it runs. Keep the actions inside short. Put the fastest conditions first.	每次运行最多检查 1,700 个单位。请保持其中的动作简短，并把最快的条件放在最前面。
+Put it in a trigger that runs on every trigger cycle. If it runs less often, it sees only the units made since then, up to a limit.	把它放在每个触发器周期都运行的触发器中。如果运行得较少，它只能看到此后创建的单位，且有上限。
 Runs its actions once for each whole number from the first to the last (both included). Inside the loop, the counter value is the number.	对从第一个到最后一个（两者均包含）的每个整数各运行一次动作。循环内，计数器的值就是该数字。
 Repeats its actions while its conditions are true, up to the given number of times. This limit prevents a game freeze.	条件为真时重复动作，最多重复给定的次数。此限制可防止游戏卡死。
 It runs for all items each time. A long list in a trigger that runs each cycle uses much time.	每次都会对所有项目运行。在每个周期都运行的触发器中，长列表会耗费大量时间。
 Runs its actions for each unit that a player has selected (12 at most). Inside the loop, the unit is "the unit".	对玩家选中的每个单位（最多 12 个）运行动作。循环内，该单位为“该单位”。
 Runs its actions once for each player in the game who is of the kind, plays the race and is in the force. The kinds are human, computer, neutral, rescuable and open. The game sets these after the lobby. During each run, that player is the current player.	对游戏中符合该类型、使用该种族且属于该队伍的每个玩家各运行一次动作。类型有人类、电脑、中立、可营救和开放。游戏在大厅之后确定这些。每次运行期间，该玩家为当前玩家。
 Creates units around the center of the location, where there is space for them.	在位置中心周围有空间的地方创建单位。
-A Mineral Field or a Vespene Geyser belongs to Player 12, for each player that you select. A building is made only where it can be placed. On other terrain or on another building, the game shows "Unit unplaceable" and makes no unit. The game does not create some unit types with a trigger. Examples: Larva, Egg, Interceptor, Scarab, the turrets, spells such as Dark Swarm, Start Location, and the doors and traps of Installation maps.	无论选择哪个玩家，Mineral Field 或 Vespene Geyser 都属于玩家 12。建筑只会在可放置处创建。在其他地形或其他建筑上，游戏会显示“Unit unplaceable”并且不创建单位。游戏无法用触发器创建某些单位类型。例如：Larva、Egg、Interceptor、Scarab、炮塔、Dark Swarm 等法术、Start Location，以及 Installation 地图的门和陷阱。
+A Mineral Field or a Vespene Geyser always belongs to Player 12. A building is created only where it can be placed. Elsewhere, the game shows "Unit unplaceable" and creates no unit. Triggers cannot create some unit types. Examples are Larva, Egg, Interceptor, Scarab, the turrets, spells such as Dark Swarm, Start Location, and the doors and traps of Installation maps.	Mineral Field 或 Vespene Geyser 始终属于玩家 12。建筑只会在可放置处创建。在其他地形或其他建筑上，游戏会显示“Unit unplaceable”并且不创建单位。游戏无法用触发器创建某些单位类型。例如：Larva、Egg、Interceptor、Scarab、炮塔、Dark Swarm 等法术、Start Location，以及 Installation 地图的门和陷阱。
 Creates the first unit type at the first location and the second unit type at the second location, for the player. The first unit attacks the second unit, and the game removes both units after 2 game frames. Use it to show a weapon that flies from one place to another place.	为玩家在第一个位置创建第一种单位，在第二个位置创建第二种单位。第一个单位攻击第二个单位，2 个游戏帧后游戏移除两者。用于显示武器从一处飞到另一处。
-Use units that fire immediately, for example units that you change in the Data workspace. A unit that must turn or move first can go before it fires. When the map has 1700 units, the block does nothing.	请使用能立即开火的单位，例如在“数据”工作区中修改过的单位。需要先转向或移动的单位可能在开火前就消失。当地图有 1700 个单位时，此块不执行任何操作。
+Use units that fire immediately, for example units that you change in the Data workspace. The game can remove a unit that must turn or move first before it fires. When the map has 1700 units, the block does nothing.	请使用能立即开火的单位，例如在“数据”工作区中修改过的单位。需要先转向或移动的单位可能在开火前就消失。当地图有 1700 个单位时，此块不执行任何操作。
 Creates units with set values for hit points, shields, energy and states.	创建具有指定生命值、护盾、能量和状态的单位。
 Kills units with their death animation.	击杀单位并播放死亡动画。
 It also kills units of the type that are in transports at the location. These units do not count toward the number.	它也会击杀该位置运输工具内的同类型单位。这些单位不计入数量。
@@ -7911,14 +7899,14 @@ Changes the number of interceptors or scarabs. It does not change spider mines.	
 Makes units invincible or not invincible. Invincible units take no damage.	使单位无敌或不再无敌。无敌单位不受伤害。
 Opens and closes doors, and switches traps on and off.	开关门，以及打开或关闭陷阱。
 Kills one unit.	击杀一个单位。
-Increases or decreases the hit points, shields or energy of one unit. An increase stops at the unit's maximum (for energy: 200, or 250 for a hero or with the unit's energy upgrade). A decrease stops at 0. A unit with no hit points dies.	增加或减少一个单位的生命值、护盾或能量。增加时止于单位的最大值（能量：200；英雄或有能量升级时为 250）。减少时止于 0。没有生命值的单位会死亡。
+Increases or decreases the hit points, shields or energy of one unit. An increase stops at the unit's maximum. For energy, the maximum is 200, or 250 for a hero or with the energy upgrade. A decrease stops at 0. A unit with no hit points dies.	增加或减少一个单位的生命值、护盾或能量。增加会在单位的最大值处停止。能量的最大值为 200，英雄或有能量升级时为 250。减少时止于 0。没有生命值的单位会死亡。
 Gives one unit an order that needs no place and no target, for example stop, hold position, burrow or siege mode.	给一个单位下达不需要地点和目标的命令，例如停止、保持位置、潜地或攻城模式。
-The block writes the order into the unit, as StarCraft does for a command. Give only an order that the unit can do: a marine cannot burrow, and a spell needs its research and energy. Otherwise the unit can stop or do nothing.	此块像 StarCraft 处理命令一样把命令写入单位。只下达单位能执行的命令：陆战队员不能潜地，法术需要相应的研究和能量。否则单位可能停下或什么都不做。
+Give only an order that the unit can do. See Order one unit.	只下达单位能执行的命令。参阅“命令一个单位”。
 Gives one unit an order to a place: the middle of a location. Examples are move, attack move, patrol, and spells on an area.	给一个单位下达针对某地点（位置的中心）的命令。例如移动、攻击移动、巡逻和区域法术。
 Gives one unit an order to a point of the map, in pixels (32 pixels are one tile). Examples are move, attack move, patrol, and spells on an area.	给一个单位下达针对地图某点的命令，单位为像素（32 像素为一个图块）。例如移动、攻击移动、巡逻和区域法术。
 Gives one unit an order on another unit. Examples are attack, follow, repair, load into a transport, and spells on a unit.	给一个单位下达针对另一个单位的命令。例如攻击、跟随、修理、装入运输工具和对单位施放的法术。
 Orders a Terran SCV, a Zerg Drone or a Protoss Probe to build a building at the middle of a location. The block uses the build order of the worker's race.	命令 Terran SCV、Zerg Drone 或 Protoss Probe 在位置中心建造建筑。此块使用该工人种族的建造命令。
-The block writes the order into the unit, as StarCraft does for a command (see Order one unit to a location). For other units than the three workers, the block does nothing.	此块像 StarCraft 处理命令一样把命令写入单位（参阅“命令一个单位前往位置”）。对三种工人以外的单位，此块不执行任何操作。
+For units other than the three workers, the block does nothing.	对三种工人以外的单位，此块不执行任何操作。
 Makes a Zerg Larva morph into a unit type. A Zerg Egg or a Zerg Cocoon that does not morph yet also starts to morph. An example is an egg that a trigger created.	使 Zerg Larva 变形为某种单位。尚未变形的 Zerg Egg 或 Zerg Cocoon 也会开始变形。例如由触发器创建的卵。
 The player does not pay minerals or gas. For other units, the block does nothing.	玩家不支付晶体矿或气体。对其他单位，此块不执行任何操作。
 Puts a unit type in the build queue of a building or a unit, and starts to train it. The player does not pay minerals or gas.	将某种单位放入建筑或单位的生产队列并开始训练。玩家不支付晶体矿或气体。
@@ -7933,31 +7921,31 @@ Sets hit points as whole points, not as a percentage.	以整数点数而非百�
 Gives, takes or sets minerals and gas.	给予、扣除或设置晶体矿和气体。
 If you subtract, the value does not go below 0.	减去时，值不会低于 0。
 Changes a score. Custom is a free score for your use.	更改分数。“自定义”是供你自由使用的分数。
-Changes a death count. Classic maps used death counts as counters. Variables do that job and do not change real deaths.	更改死亡数。经典地图用死亡数作为计数器。变量可以完成这项工作，且不会改变真实的死亡数。
+Changes a death count. Classic maps used death counts as counters. Use variables instead, because they do not change real deaths.	更改死亡数。经典地图用死亡数作为计数器。变量可以完成这项工作，且不会改变真实的死亡数。
 Makes a player the current player. The actions after it that act for the current player then act for this player: Display text, Talking portrait, the text variables and the camera. This lasts until the trigger ends or the current player changes again.	将某玩家设为当前玩家。其后作用于当前玩家的动作便作用于该玩家：显示文本、说话的肖像、文本变量和镜头。持续到触发器结束或当前玩家再次改变。
 Inside For each player, it changes the player that the loop is on: the rest of that run acts for the new player. Each player's own screen shows what an action does for that player only.	在“对每个玩家”内，它会更改循环当前的玩家：该次运行的其余部分作用于新玩家。每个玩家自己的屏幕只显示对该玩家执行的动作。
-Makes players allies or enemies. The player is the current player by default (inside For each player, each player in turn); you can select another.	使玩家成为盟友或敌人。默认是当前玩家（在“对每个玩家”中依次为每个玩家）；你可以选择其他玩家。
+Makes players allies or enemies. The default is the current player.	使玩家成为盟友或敌人。默认是当前玩家。
 Lets a player train or build a unit type, or stops it. The button of a unit type that the player cannot make is gray.	允许或禁止玩家训练或建造某种单位。玩家无法制造的单位类型，其按钮为灰色。
 Units in training are not stopped. A computer player's AI does not make a unit type that it cannot make.	正在训练的单位不会停止。电脑玩家的 AI 不会制造其无法制造的单位类型。
-Gives the vision of one player to another player, or takes it away. It works for any two players; the AI script Turn ON Shared Vision works only for the current player.	将一个玩家的视野给予另一个玩家，或收回。适用于任意两个玩家；AI 脚本 Turn ON Shared Vision 只适用于当前玩家。
+Gives the vision of one player to another player, or takes it away. It works for any two players, but the AI script Turn ON Shared Vision works only for the current player.	将一个玩家的视野给予另一个玩家，或收回。适用于任意两个玩家；AI 脚本 Turn ON Shared Vision 只适用于当前玩家。
 Makes the game screen darker or brighter. 31 is the usual brightness and 0 is black.	使游戏屏幕变暗或变亮。31 为正常亮度，0 为黑色。
 To fade, change the value a step on each trigger cycle. The game sets the brightness itself when the game is paused or a transmission talks.	要淡入淡出，请在每个触发器周期将值改变一级。游戏暂停或播放通讯时，游戏会自行设置亮度。
 Changes the part of a weapon's damage that units of a size take, for all weapons of a damage type. 100 is the full damage.	更改某一体型的单位所受武器伤害的比例，适用于某伤害类型的所有武器。100 为全额伤害。
 It changes the rule for all players and all units.	它会更改所有玩家和所有单位的规则。
-Shows text as a message, or on one of the 12 message lines. Line 12 is the center of the screen, where the game shows its error messages. For one player or all of them. The text can hold values: type {gold} or {wave + 1}, or use Insert value for a variable or a value from the game. Each shows as it is when the text shows. (It replaces Display text, Print and Print at: search for them finds it.)	将文字显示为消息，或显示在 12 条消息行之一。第 12 行是屏幕中央，游戏在那里显示错误消息。可对一个玩家或所有玩家显示。文本可包含值：输入 {gold} 或 {wave + 1}，或用“插入值”插入变量或游戏中的值。每个值按文本显示时的数值显示。（它取代“显示文本”、Print 和 Print at：搜索它们会找到此块。）
+Shows text as a message, or on one of the 12 message lines. Line 12 is the center of the screen, where the game shows its error messages. The text can hold values. Type {gold} or {wave + 1}, or use Insert value. A value does not change after the text shows.	将文本显示为消息，或显示在 12 行消息中的一行。第 12 行是屏幕中央，即游戏显示错误消息的地方。文本可以包含数值。输入 {gold} 或 {wave + 1}，或使用“插入值”。文本显示后，数值不再变化。
 To show a brace, type it two times: {{ or }}.	要显示花括号，请输入两次：{{ 或 }}。
 Writes a text into a text variable. The text can hold values, as in Display text: {gold}, {wave + 1}, a player's name, colors, or another text variable. Each player has their own copy of a text variable: the block changes the current player's copy. Show it with Display text: insert the variable as a value.	将文本写入文本变量。文本可包含值，与“显示文本”相同：{gold}、{wave + 1}、玩家名称、颜色或另一个文本变量。每个玩家都有文本变量的自己的副本：此块更改当前玩家的副本。用“显示文本”显示它：将变量作为值插入。
-A text variable holds at most its maximum length: 218 letters, or what the variable sets. A longer text writes past its end and spoils other texts of the map.	文本变量最多容纳其最大长度：218 个字母，或变量所设的长度。更长的文本会写到末尾之外，破坏地图的其他文本。
+A text that is longer than the variable spoils other texts of the map. See Set a text variable.	比变量更长的文本会破坏地图的其他文本。参阅“设置文本变量”。
 Adds a text at the end of a text variable, with values as in Display text. Each player has their own copy: the block changes the current player's copy. Set a text variable or Clear a text variable starts it again.	在文本变量末尾添加文本，可带值，与“显示文本”相同。每个玩家都有自己的副本：此块更改当前玩家的副本。“设置文本变量”或“清空文本变量”会重新开始。
 Makes a text variable empty, for the current player. Then Add to a text variable writes from its start.	为当前玩家清空文本变量。之后“添加到文本变量”会从头写入。
-Empties the 11 message lines (line 12, the center of the screen, keeps its text).	清空 11 条消息行（第 12 行即屏幕中央保留其文本）。
+Empties the 11 message lines. Line 12, in the center of the screen, keeps its text.	清空 11 行消息。屏幕中央的第 12 行保留其文本。
 Shows a message in the chat area.	在聊天区域显示消息。
 Shows a message. Each {} in the message is replaced by a value, in sequence.	显示消息。消息中的每个 {} 依次替换为一个值。
 Sets the text in the Objectives menu.	设置“目标”菜单中的文本。
 Plays a sound file stored in the map.	播放存储在地图中的声音文件。
 Animates the portrait for the current player.	为当前玩家播放肖像动画。
 Shows the classic portrait message: the unit flashes on the minimap, its portrait talks for the time, the sound plays and the text shows.	显示经典的肖像消息：单位在小地图上闪烁，其肖像说话达指定时间，同时播放声音并显示文本。
-It pauses the other triggers of the player until the time ends. Set the time to the sound's length. Show text, Talking portrait and Play a sound do the same and do not pause triggers.	在时间结束前，它会暂停该玩家的其他触发器。请将时间设为声音的长度。“显示文字”“说话的肖像”和“播放声音”效果相同，且不会暂停触发器。
+It pauses the other triggers of the player until the time ends. Set the time to the sound's length. Display text, Talking portrait and Play a sound do the same and do not pause triggers.	在时间结束前，它会暂停该玩家的其他触发器。请将时间设为声音的长度。“显示文字”“说话的肖像”和“播放声音”效果相同，且不会暂停触发器。
 Stops the voices of units, for transmissions and cutscenes.	停止单位语音，用于通讯和过场。
 Starts the voices of units again.	重新开启单位语音。
 Moves the player's view.	移动玩家的视图。
@@ -7971,13 +7959,13 @@ Moves the player's view quickly around the center of the location, then centers 
 The trigger must reach this block on each trigger cycle until the shake ends. Put it in a trigger that runs on every trigger cycle, not in a Sequence. The location moves for all players, so do not use it in Run local block.	在抖动结束前，触发器必须在每个触发器周期到达此块。请把它放在每个触发器周期都运行的触发器中，而不是“序列”中。位置对所有玩家都会移动，因此不要在“运行本地块”中使用。
 Plays a sound of the map as background music, on each player's own computer. It starts immediately and plays again each time its length (in seconds) has passed, until Stop the music or another Play music. The time is the real time, so the music keeps its pace at any game speed.	在每个玩家自己的电脑上将地图的声音作为背景音乐播放。立即开始，每经过其长度（秒）便再次播放，直到“停止音乐”或另一个“播放音乐”。使用真实时间，因此音乐在任何游戏速度下都保持节奏。
 The sound must be in the map (Assets). Type its length in seconds, or it plays over itself or leaves a gap.	声音必须在地图中（“素材”）。请输入其长度（秒），否则会重叠播放或留下间隔。
-Stops Play music from playing the music again. The part that plays now plays to its end (the game cannot stop a sound).	使“播放音乐”不再重播音乐。当前播放的部分会播放到结尾（游戏无法停止声音）。
+Stops Play music from playing the music again. The part that plays now plays to its end, because the game cannot stop a sound.	使“播放音乐”不再重播音乐。当前播放的部分会播放到结尾（游戏无法停止声音）。
 Shows or hides the moving stars of Space Platform where the ground is a null tile (black), on a map of any tileset.	在地面为空图块（黑色）的地方显示或隐藏 Space Platform 的移动星空，适用于任何图块集的地图。
 It changes the tileset number that the game has in memory, for all players. Off gives the number of Badlands.	它会为所有玩家更改游戏内存中的图块集编号。关闭时使用 Badlands 的编号。
 On: the player cannot scroll the screen with the mouse at the screen's edge or with the arrow keys. Off: the scroll speeds of the player's options come back. StarCraft: Remastered only.	开：玩家无法用屏幕边缘的鼠标或方向键滚动屏幕。关：恢复玩家选项中的滚动速度。仅限 StarCraft: Remastered。
 A click on the minimap, a screen hotkey and Center the camera still move the screen. Turn it off before the game ends.	单击小地图、屏幕快捷键和“居中镜头”仍会移动屏幕。请在游戏结束前将其关闭。
 Makes the game run faster or slower. 200 is two times as fast, 50 is half as fast, and 100 is the speed that the players selected. It changes all game speeds, so it works with the speed of the lobby.	使游戏变快或变慢。200 为两倍速，50 为半速，100 为玩家选择的速度。它会更改所有游戏速度，因此与大厅中的速度配合使用。
-Use it for all players (not in Run local block): computers that run at different speeds make the game slow. High speeds can make slow computers lag.	请对所有玩家使用（不要在“运行本地块”中）：各电脑速度不同会使游戏变慢。高速可能使较慢的电脑卡顿。
+Use it for all players, not in Run local block. Computers that run at different speeds make the game slow. High speeds can make slow computers lag.	请对所有玩家使用，不要放在“运行本地块”中。速度不同的电脑会使游戏变慢。高速可能使较慢的电脑卡顿。
 Flashes a spot on the minimap.	使小地图上的一点闪烁。
 Ranks players by units owned.	按拥有的单位数为玩家排名。
 Ranks players by units in a location.	按位置中的单位数为玩家排名。
@@ -7990,47 +7978,47 @@ Shows a score on the leaderboard and counts down to a goal.	在排行榜上显�
 Shows or hides computer players on the leaderboard.	在排行榜上显示或隐藏电脑玩家。
 Start on a timer that runs starts it again from its full length. Resume continues a paused timer with the time that was left.	对正在运行的计时器使用“启动”会从完整长度重新开始。“恢复”会以剩余时间继续已暂停的计时器。
 The time left does not go below 0. At 0 the timer ends. A stopped timer has no time left.	剩余时间不会低于 0。到 0 时计时器结束。已停止的计时器没有剩余时间。
-Sets or changes the countdown timer at the top of the screen. It is the one timer of the game. For your own timers, use Start, stop or pause a timer.	设置或更改屏幕顶部的倒计时。它是游戏唯一的计时器。自己的计时器请使用“启动、停止或暂停计时器”。
+Sets or changes the countdown timer at the top of the screen. The game has only one. For your own timers, use Start, stop or pause a timer.	设置或更改屏幕顶部的倒计时。游戏中只有一个。自己的计时器请使用“启动、停止或暂停计时器”。
 Stops the countdown timer.	停止倒计时。
 Starts the countdown timer again.	重新开始倒计时。
-Runs its actions once, after the given time from when the trigger first reaches this block. It does not pause other triggers, as Wait does.	从触发器首次到达此块起，经过指定时间后运行一次动作。它不会像“等待”那样暂停其他触发器。
+Runs its actions once, after the given time from when the trigger first reaches this block. Unlike Wait, it does not pause other triggers.	从触发器首次到达此块起，经过指定时间后运行一次动作。它不会像“等待”那样暂停其他触发器。
 Runs its actions once for each interval, while the trigger continues to reach this block.	只要触发器持续到达此块，每个间隔运行一次动作。
-Runs its actions once, in order, from when the trigger first reaches this block. A Pause between actions delays the actions after it. The other triggers do not stop, as they do for Wait and Transmission.	从触发器首次到达此块起，按顺序运行一次动作。动作之间的“暂停”会推迟其后的动作。其他触发器不会像“等待”和“通讯”那样停下。
+Runs its actions once, in order, from when the trigger first reaches this block. A Pause between actions delays the actions after it. Unlike Wait and Transmission, it does not stop other triggers.	从触发器首次到达此块起，按顺序运行一次动作。动作之间的“暂停”会推迟其后的动作。其他触发器不会像“等待”和“通讯”那样停下。
 Only in a Sequence: the actions after it run after this time. Other triggers do not stop.	仅用于“序列”：其后的动作在此时间后运行。其他触发器不会停下。
-This is the classic wait.	这是经典的等待。
+Waits for the given time, then runs the next action.	等待指定时间，然后运行下一个动作。
 It pauses the other triggers of the player while it waits. After a delay does the same and does not pause triggers.	等待期间会暂停该玩家的其他触发器。“延迟后”效果相同，且不会暂停触发器。
 Sets a switch to on, off, the opposite state, or a random state.	将开关设为开、关、相反状态或随机状态。
 Sets a variable, or adds to it or subtracts from it. It also works on an array value or the value of the current player. A variable for a unit type, a location or another type takes a value of that type.	设置变量，或对其加减。也可用于数组值或当前玩家的值。用于单位类型、位置或其他类型的变量接受该类型的值。
 Makes a variable that only the actions after it can use, in the same list and in the blocks inside them. It starts with its value each time the action runs.	创建一个变量，只有同一列表中其后的动作及其内部的块可以使用。每次运行该动作时，它都从初始值开始。
 To keep a value from one trigger cycle to the next, use a variable in Definitions.	要将值从一个触发器周期保留到下一个，请使用“定义”中的变量。
 Sets a flag variable to on, off, or the opposite state.	将标志变量设为开、关或相反状态。
-Picks a whole number in the range. The number is the same on the machine of each player.	在范围内选取一个整数。该数字在每个玩家的电脑上都相同。
+Selects a whole number in the range. The number is the same on all computers.	在范围内选取一个整数。该数字在每个玩家的电脑上都相同。
 Puts the unit that a unit's order is on in a unit variable: the unit that it attacks, follows, repairs or casts a spell on.	将某单位命令所针对的单位放入单位变量：它攻击、跟随、修理或施法的目标单位。
 When the order is on no unit (for example a move to a point), the variable gets no unit.	当命令不针对任何单位时（例如移动到某点），变量不会得到单位。
 Puts a unit in a unit variable for later triggers. The unit comes from For each unit, from a unit selected on the map, or from another variable.	将单位放入单位变量，供之后的触发器使用。单位来自“对每个单位”、地图上选择的单位或另一个变量。
 Moves a location onto a unit that it finds inside an area.	将位置移到在某区域内找到的单位上。
-Starts a built-in AI for a computer player. The player is the current player by default (inside For each player, each player in turn); you can select another.	为电脑玩家启动内置 AI。默认是当前玩家（在“对每个玩家”中依次为每个玩家）；你可以选择其他玩家。
+Starts a built-in AI for a computer player. The default is the current player.	为电脑玩家启动内置 AI。默认是当前玩家。
 Some scripts need a location, for example Terran Custom Level and Set Player to Enemy. Use Run an AI script at a location for them. A town script with no location builds at the top-left corner of the map.	有些脚本需要位置，例如 Terran Custom Level 和 Set Player to Enemy。请对它们使用“在位置处运行 AI 脚本”。没有位置的基地脚本会在地图左上角建造。
-Starts a built-in AI that uses a location. Put the location of a town script (Terran Custom Level) over the computer's base. The player is the current player by default (inside For each player, each player in turn); you can select another.	启动使用位置的内置 AI。请将基地脚本（Terran Custom Level）的位置放在电脑的基地上。默认是当前玩家（在“对每个玩家”中依次为每个玩家）；你可以选择其他玩家。
+Starts a built-in AI that uses a location. Put the location of a town script (Terran Custom Level) over the computer's base. The default is the current player.	启动使用位置的内置 AI。请将基地脚本（Terran Custom Level）的位置放在电脑的基地上。默认是当前玩家。
 Runs its actions the first time the game gets to it, and never again. Put it in an If to do something once when the conditions are true. For a whole trigger, check Run once under the trigger's name.	游戏第一次到达时运行动作，之后不再运行。把它放入“如果”中，可在条件为真时只做一次某事。对整个触发器，请勾选触发器名称下方的“只运行一次”。
 It runs once for the whole game, not once for each player. In For each player, only the first player gets it.	整局游戏只运行一次，而不是每个玩家一次。在“对每个玩家”中，只有第一个玩家会触发。
 Runs its actions only on the current player's own computer. Use it for what only that player sees or hears, such as text, sounds, the camera or the screen. In For each player, it runs for each player on their own computer.	仅在当前玩家自己的电脑上运行动作。用于只有该玩家看到或听到的内容，例如文本、声音、镜头或屏幕。在“对每个玩家”中，它在每个玩家自己的电脑上为其运行。
 Never change the game in it (units, resources, locations, switches, deaths, random numbers, Wait): the other computers do not do it, and the game desyncs. Variables changed in it differ from computer to computer: use them only for what the player sees.	切勿在其中更改游戏（单位、资源、位置、开关、死亡数、随机数、等待）：其他电脑不会执行，游戏会失去同步。在其中更改的变量在各电脑上不同：只将其用于玩家看到的内容。
 A placeholder that does nothing. When you add an action, the action replaces the placeholder.	不执行任何操作的占位符。添加动作时，该动作会替换占位符。
-A note for the persons who read the trigger. It does nothing in the game.	给阅读触发器的人的备注。在游戏中不起作用。
-Ends the game in victory for a player. The default is the current player: inside For each player, each player in turn. You can also select Player 1 to Player 8, all players, or a force.	以某玩家胜利结束游戏。默认是当前玩家：在“对每个玩家”中依次为每个玩家。你也可以选择玩家 1 到玩家 8、所有玩家或一个队伍。
-Ends the game in defeat for a player. The default is the current player: inside For each player, each player in turn. You can also select Player 1 to Player 8, all players, or a force.	以某玩家失败结束游戏。默认是当前玩家：在“对每个玩家”中依次为每个玩家。你也可以选择玩家 1 到玩家 8、所有玩家或一个队伍。
+A note for people who read the trigger. It does nothing in the game.	给阅读触发器的人的备注。在游戏中不起作用。
+Ends the game in victory for a player. The default is the current player. You can also select Player 1 to Player 8, all players, or a force.	以某玩家胜利结束游戏。默认是当前玩家。你也可以选择玩家 1 到玩家 8、所有玩家或一个队伍。
+Ends the game in defeat for a player. The default is the current player. You can also select Player 1 to Player 8, all players, or a force.	以某玩家失败结束游戏。默认是当前玩家。你也可以选择玩家 1 到玩家 8、所有玩家或一个队伍。
 Ends the game in a draw for all players.	以所有玩家平局结束游戏。
 Pauses the game (single player only).	暂停游戏（仅限单人游戏）。
 Continues a paused game.	继续已暂停的游戏。
 Writes a 4-byte value into StarCraft's memory.	将一个 4 字节值写入 StarCraft 的内存。
-If Remastered does not permit an address, the game ends. A wrong value can crash the game. Use the typed blocks where possible.	如果重制版不允许某个地址，游戏会结束。错误的值可能使游戏崩溃。请尽可能使用专用的块。
+If Remastered does not permit an address, the game ends. A wrong value can crash the game. If a block has a name for the value, use that block.	如果重制版不允许某个地址，游戏会结束。错误的值可能使游戏崩溃。请尽可能使用专用的块。
 Code in epScript. Use it when no block does what you need.	epScript 代码。没有合适的块时使用。
 Changes one property of one unit in the game. Examples are hit points, shields, energy, owner, timers such as stim or lockdown, and states such as burrowed or invincible. The Advanced section of the list has the raw properties. Values are the values that players see. For example, 40 hit points is 40.	更改游戏中一个单位的一项属性。例如生命值、护盾、能量、所有者、兴奋剂或锁定等计时器，以及潜地或无敌等状态。列表的“高级”部分包含原始属性。值为玩家看到的数值。例如 40 点生命值就是 40。
 Some properties apply only to some units. For example, resources left applies to mineral fields and geysers, and hangar applies to carriers and reavers. If you set the owner, type or position of a unit directly, StarCraft does not do its usual bookkeeping. Use Give units and Move units.	某些属性只适用于某些单位。例如剩余资源适用于矿区和气矿，机库适用于航母和掠夺者。如果直接设置单位的所有者、类型或位置，StarCraft 不会进行通常的内部记录。请使用“转让单位”和“移动单位”。
 Compares one property of one unit in the game. Examples are hit points, shields, energy, owner, timers such as stim or lockdown, and states such as burrowed or invincible. The Advanced section of the list has the raw properties. Values are the values that players see. For example, 40 hit points is 40.	比较游戏中一个单位的一项属性。例如生命值、护盾、能量、所有者、兴奋剂或锁定等计时器，以及潜地或无敌等状态。列表的“高级”部分包含原始属性。值为玩家看到的数值。例如 40 点生命值就是 40。
 Changes the values of a unit type from units.dat while the game runs. These are the same values that the Data workspace edits. Examples are hit points, armor, weapons, costs, sight, and flags such as Hero or Detector.	在游戏运行时更改 units.dat 中某单位类型的值。这些值与“数据”工作区编辑的相同。例如生命值、护甲、武器、费用、视野，以及英雄或探测器等标志。
-The change applies to all units of that kind for all players. It stays for the rest of the game, or until a trigger changes it back. StarCraft reads some values only when the map loads, for example graphics files. Changes to these values do not show on the screen.	此更改适用于所有玩家的所有该类单位。它会持续到游戏结束，或直到触发器将其改回。StarCraft 只在加载地图时读取某些值，例如图形文件。对这些值的更改不会显示在屏幕上。
+The change applies to all players for the rest of the game. See Change a unit type's stats.	此更改在游戏剩余时间内适用于所有玩家。参阅“更改单位类型的数值”。
 Compares one value of a unit type from units.dat while the game runs. These are the same values that the Data workspace edits. Examples are hit points, armor, weapons, costs, sight, and flags such as Hero or Detector.	在游戏运行时比较 units.dat 中某单位类型的一个值。这些值与“数据”工作区编辑的相同。例如生命值、护甲、武器、费用、视野，以及英雄或探测器等标志。
 It reads the current value in the game. This value includes changes from triggers.	读取游戏中的当前值。该值包含触发器所做的更改。
 Changes the values of a weapon from weapons.dat while the game runs. Examples are damage, cooldown, range, splash, and the targets that the weapon can attack.	在游戏运行时更改 weapons.dat 中某武器的值。例如伤害、冷却、射程、溅射，以及武器可攻击的目标。
@@ -8048,7 +8036,6 @@ Compares one value of an image from images.dat. Examples are values for turning,
 Changes the values of an order from orders.dat. Examples are if players can queue or interrupt the order, and the weapon or technology that it uses.	更改 orders.dat 中某命令的值。例如玩家能否排队或打断该命令，以及它使用的武器或科技。
 Compares one value of an order from orders.dat. Examples are if players can queue or interrupt the order, and the weapon or technology that it uses.	比较 orders.dat 中某命令的一个值。例如玩家能否排队或打断该命令，以及它使用的武器或科技。
 Changes one item of a list, or the value of one player in a player array. To select the item, use a number, a variable or constant, the loop counter, or the current player.	更改列表的一项，或玩家数组中某个玩家的值。要选择项目，请使用数字、变量或常量、循环计数器或当前玩家。
-Items are counted from 0. For example, a list of 10 has items 0 to 9. The game does not check an index that it calculates while it runs. An index one past the end changes memory that it must not change.	项目从 0 开始计数。例如 10 项的列表有第 0 到 9 项。游戏不会检查运行时计算的索引。超出末尾的索引会更改不该更改的内存。
 Compares one item of a list, or the value of one player in a player array, with a number.	将列表的一项，或玩家数组中某个玩家的值，与数字比较。
 One property of one unit, as players see it. Examples are hit points, energy, owner (0 to 11), kill count, and timers.	一个单位的一项属性，按玩家看到的数值。例如生命值、能量、所有者（0 到 11）、击杀数和计时器。
 A yes/no property gives 1 or 0.	是/否属性返回 1 或 0。
@@ -8060,7 +8047,7 @@ A movement value from flingy.dat, as the game has it now. Units and projectiles 
 A value of a sprite from sprites.dat, as the game has it now.	sprites.dat 中某精灵的值，为游戏当前的数值。
 A value of an image from images.dat, as the game has it now.	images.dat 中某图像的值，为游戏当前的数值。
 A value of an order from orders.dat, as the game has it now.	orders.dat 中某命令的值，为游戏当前的数值。
-A whole number that the player last typed in the chat after the text. A line can have more than one: after "-give 2 500", the first number is 2 and the second is 500. 0 when the line has no such number, or before the player types the text. The build sets up euddraft's chatEvent and MSQC plugins for it, so all players have the same number.	玩家最近在聊天中于该文本之后输入的整数。一行可以有多个：在“-give 2 500”之后，第一个数字是 2，第二个是 500。该行没有这样的数字，或玩家尚未输入该文本时为 0。构建会为此设置 euddraft 的 chatEvent 和 MSQC 插件，因此所有玩家得到相同的数字。
+A whole number that the player last typed in the chat after the text. A line can have more than one: after "-give 2 500", the first number is 2 and the second is 500. The value is 0 when the line has no such number, or before the player types the text. The build sets up euddraft's chatEvent and MSQC plugins for it, so all players have the same number.	玩家最近在聊天中于该文本之后输入的整数。一行可以有多个：在“-give 2 500”之后，第一个数字是 2，第二个是 500。该行没有这样的数字，或玩家尚未输入该文本时为 0。构建会为此设置 euddraft 的 chatEvent 和 MSQC 插件，因此所有玩家得到相同的数字。
 The number is 0 to 1,048,575: a larger one becomes 1,048,575. It stays until the player types a line with the text again, so use it with Chat line starts with and the same text. Works only in multiplayer games: in single player, the game does not show chat lines. What a player types reaches the triggers a few frames later.	数字范围为 0 到 1,048,575：更大的数字变为 1,048,575。它会保留到玩家再次输入带该文本的行，因此请将其与“聊天行以…开头”和相同文本一起使用。仅在多人游戏中有效：单人游戏不显示聊天行。玩家输入的内容会在几帧后到达触发器。
 The terrain tile at the center of the location, as the map file has it. It is the tile's number (group x 16 + its place in the group), or its tile group. The Tiles list shows the tile group of each row.	位置中心的地形图块，按地图文件中的内容。为图块编号（组 x 16 + 组内位置）或其图块组。“图块”列表显示每行的图块组。
 A location outside the map gives the tile at the nearest edge.	地图外的位置返回最近边缘处的图块。
@@ -8085,7 +8072,7 @@ Sets the unit wireframe that a unit type shows. The wireframe is the picture in 
 Sets the name that shows for a player in chat and on the leaderboard.	设置玩家在聊天和排行榜中显示的名称。
 Shows one unit in the color of a different player. The owner of the unit does not change.	以其他玩家的颜色显示一个单位。单位的所有者不变。
 Puts a location at a point on the map, in pixels. One tile is 32 pixels.	将位置放到地图的某点，以像素计。一个图块为 32 像素。
-Centers the location on the player's mouse; the location keeps its size. It uses the MSQC plugin, as Mouse X does.	将位置居中到玩家的鼠标处；位置的大小不变。它与“鼠标 X”一样使用 MSQC 插件。
+Centers the location on the player's mouse, and keeps its size. It uses the MSQC plugin, as Mouse X does.	将位置居中到玩家的鼠标处；位置的大小不变。它与“鼠标 X”一样使用 MSQC 插件。
 The place reaches the triggers one trigger cycle after the mouse moves. Before the player moves the mouse, the place is 0, 0.	鼠标移动后，坐标在一个触发器周期后到达触发器。玩家移动鼠标之前，坐标为 0, 0。
 Moves a location by a number of pixels. A negative value moves it left or up.	将位置移动若干像素。负值向左或向上移动。
 Moves a location on a circle around the center of another location. The turn is 0 to 255, as the game counts directions: 64 is a quarter turn clockwise. The location keeps its size and its distance from the center.	使位置绕另一位置的中心作圆周移动。转动量为 0 到 255，与游戏的方向计数相同：64 为顺时针四分之一圈。位置保持其大小和到中心的距离。
@@ -8094,23 +8081,23 @@ Sets the level of an upgrade for a player, as if the player researched it. Examp
 Do not set a level above the maximum level of the upgrade. The game is not made for higher levels.	不要设置超过该升级最高等级的等级。游戏不支持更高的等级。
 Gives a technology to a player or takes it away, as if the player researched it. Examples are stim packs and lockdown.	将某科技给予玩家或收回，如同玩家已研究。例如兴奋剂和锁定。
 Changes one value of a player. Examples are minerals, gas, supply (as players see it), the supply limit, scores, and colors.	更改玩家的一个值。例如晶体矿、气体、人口（按玩家看到的数值）、人口上限、分数和颜色。
-Changes what the game takes the slot for, for example a computer in place of a neutral player.	更改游戏将该位置视为什么，例如将中立玩家改为电脑。
+Changes the kind of player in the slot, for example from neutral to computer.	更改槽位的玩家类型，例如从中立改为电脑。
 The slot of a person who plays must stay human. Test the map in a multiplayer game.	实际参与游戏的人的位置必须保持为人类。请在多人游戏中测试地图。
 Compares a player's level of an upgrade.	比较玩家某升级的等级。
 Checks if a player has researched a technology.	检查玩家是否已研究某科技。
 Compares one value of a player. Examples are minerals, gas, supply, and scores.	比较玩家的一个值。例如晶体矿、气体、人口和分数。
-Checks if a player can train or build a unit type. The map's unit settings give the first value, and A player can make a unit type (the action) changes it.	检查玩家能否训练或建造某单位类型。初始值来自地图的单位设置，动作“玩家可以生产某单位类型”可更改它。
+Checks if a player can train or build a unit type. The map's unit settings give the first value, and the action Allow a unit type changes it.	检查玩家能否训练或建造某单位类型。地图的单位设置给出初始值，动作“允许某单位类型”会更改它。
 Checks the stance of one player toward another: allied (also with allied victory) or not. The stance can be different in the other direction.	检查一个玩家对另一个玩家的立场：是否结盟（包括联盟胜利）。反方向的立场可能不同。
 Checks if a player gives its vision to another player: the other player then sees what the units of the first player see.	检查玩家是否将视野给予另一个玩家：此时另一个玩家可看到前者单位所见。
-Checks if a player has a unit selected. The unit comes from For each unit, from a unit selected on the map, or from a unit variable.	检查玩家是否选中了某单位。单位来自“对每个单位”、地图上选择的单位或单位变量。
+Checks if a player has a unit selected. The unit comes from For each unit, a unit selected on the map, or a unit variable.	检查玩家是否选中了某单位。单位来自“对每个单位”、地图上选择的单位或单位变量。
 True in the trigger cycle after the player presses the key. The key does not count while the player types in the chat. The build adds euddraft's MSQC plugin to the map. The plugin sends the key to every player, so all players see the same.	玩家按下按键后的触发器周期内为真。玩家在聊天中输入时，按键不计。构建会将 euddraft 的 MSQC 插件加入地图。该插件将按键发送给每个玩家，因此所有玩家看到的一致。
-Each key or button that triggers read is sent over the network for every human player: use the ones the map needs. What a player does reaches the triggers one trigger cycle later.	触发器读取的每个按键或按钮都会为每个人类玩家通过网络发送：只使用地图需要的。玩家的操作会在一个触发器周期后到达触发器。
+What a player does reaches the triggers one trigger cycle later. See Key pressed.	玩家的操作会在一个触发器周期后到达触发器。参阅“按键按下”。
 True in the trigger cycle after the player releases the key. The key does not count while the player types in the chat. It uses the MSQC plugin, as Key pressed does.	玩家松开按键后的触发器周期内为真。玩家在聊天中输入时，按键不计。它与“按键按下”一样使用 MSQC 插件。
 True in each trigger cycle while the player holds the key down. The key does not count while the player types in the chat. It uses the MSQC plugin, as Key pressed does.	玩家按住按键期间，每个触发器周期均为真。玩家在聊天中输入时，按键不计。它与“按键按下”一样使用 MSQC 插件。
 True in the trigger cycle after the player presses the mouse button. It uses the MSQC plugin, as Key pressed does.	玩家按下鼠标按钮后的触发器周期内为真。它与“按键按下”一样使用 MSQC 插件。
 True in the trigger cycle after the player releases the mouse button. It uses the MSQC plugin, as Key pressed does.	玩家松开鼠标按钮后的触发器周期内为真。它与“按键按下”一样使用 MSQC 插件。
 True in each trigger cycle while the player holds the mouse button down. It uses the MSQC plugin, as Key pressed does.	玩家按住鼠标按钮期间，每个触发器周期均为真。它与“按键按下”一样使用 MSQC 插件。
-True while the player's mouse is on the location's area of the map (the location as it is now: moved locations count where they are). It uses the MSQC plugin, as Mouse X does.	玩家的鼠标位于地图上该位置的区域时为真（以位置当前所在处为准：已移动的位置按其现在的地方计算）。它与“鼠标 X”一样使用 MSQC 插件。
+True while the player's mouse is inside the location. A moved location counts where it is now. It uses the MSQC plugin, as Mouse X does.	当玩家的鼠标在位置内时为真。移动过的位置按其当前所在处计算。它与“鼠标 X”一样使用 MSQC 插件。
 True while the player's mouse is at most that many pixels from the unit's center. It uses the MSQC plugin, as Mouse X does.	玩家的鼠标距单位中心不超过该像素数时为真。它与“鼠标 X”一样使用 MSQC 插件。
 The place reaches the triggers one trigger cycle after the mouse moves. Before the player moves the mouse, the place is 0, 0. The distance is to the unit's center, not to its edge.	鼠标移动后，坐标在一个触发器周期后到达触发器。玩家移动鼠标之前，坐标为 0, 0。距离以单位中心而非边缘计算。
 Checks if the position of one unit is inside a location.	检查一个单位的坐标是否在某位置内。
@@ -8168,7 +8155,7 @@ Changes only the bits of a death counter that are in the mask. Thus, several val
 Give the value at the position of the masked bits. For example, 0x100 is 1 in the second byte.	请按掩码位所在的位置给出值。例如 0x100 是第二个字节中的 1。
 Changes only the bits in the mask, in the 4 bytes at an address.	只更改某地址处 4 个字节中位于掩码内的位。
 Remastered permits only some addresses. A wrong address crashes the game.	重制版只允许部分地址。错误的地址会使游戏崩溃。
-This condition is true this many times in 100, at random. The result is the same for all players.	此条件随机地在 100 次中有这么多次为真。结果对所有玩家相同。
+True at random, this many times in 100. The result is the same for all players.	此条件随机地在 100 次中有这么多次为真。结果对所有玩家相同。
 Checks if two units are this distance apart or less. One tile is 32 pixels.	检查两个单位的距离是否不超过此值。一个图块为 32 像素。
 Compares only the bits of a death counter that are in the mask.	只比较死亡计数器中位于掩码内的位。
 Compares only the bits in the mask, in the 4 bytes at an address.	只比较某地址处 4 个字节中位于掩码内的位。
@@ -8184,44 +8171,44 @@ The bitwise XOR of two numbers.	两个数字的按位异或。
 Multiplies by 2 this many times.	乘以 2，重复这么多次。
 Divides by 2 this many times, rounding down.	除以 2，重复这么多次，向下取整。
 Checks if the unit is dying or dead. A dying unit has the order Die (order 0).	检查单位是否正在死亡或已死亡。正在死亡的单位的命令为 Die（命令 0）。
-For a unit variable or a unit selected on the map, the built map also checks that the slot still holds the same unit. When a unit dies, the game can give its slot to a new unit.	对于单位变量或地图上选择的单位，构建的地图还会检查槽位中是否仍是同一单位。单位死亡后，游戏可能把其槽位给予新单位。
+For a unit variable, see Unit dead.	关于单位变量，参阅“单位已死亡”。
 Checks if the unit is alive. The order of a live unit is not Die (order 0).	检查单位是否存活。存活单位的命令不是 Die（命令 0）。
 Creates one unit and puts it in a unit variable. Later blocks can then act on that unit.	创建一个单位并放入单位变量。之后的块即可作用于该单位。
-If there is no space to create the unit, the variable holds an empty slot. Before you use the unit, make sure that it is alive. A Mineral Field or a Vespene Geyser belongs to Player 12, for each player that you select. A building is made only where it can be placed. On other terrain or on another building, the game shows "Unit unplaceable" and makes no unit. The game does not create some unit types with a trigger. Examples: Larva, Egg, Interceptor, Scarab, the turrets, spells such as Dark Swarm, Start Location, and the doors and traps of Installation maps.	如果没有空间创建单位，变量中会是空槽位。使用该单位前，请确认它存活。无论选择哪个玩家，Mineral Field 或 Vespene Geyser 都属于玩家 12。建筑只会在可放置处创建。在其他地形或其他建筑上，游戏会显示“Unit unplaceable”并且不创建单位。游戏无法用触发器创建某些单位类型。例如：Larva、Egg、Interceptor、Scarab、炮塔、Dark Swarm 等法术、Start Location，以及 Installation 地图的门和陷阱。
+If the game cannot create the unit, the variable holds an empty slot. Before you use the unit, make sure that it is alive. Some units and places do not work. See Create units.	如果游戏无法创建该单位，变量保存的是空槽位。使用该单位前，请确认它存活。某些单位和地点不起作用。参阅“创建单位”。
 Replaces a whole button of a set, as on the Buttons tab: its place, icon, when it shows, what it does and its tooltips. A number past the set's last button adds it. Every unit that uses the set has it from now on. To show it on a card that is open now, use Refresh the buttons.	替换按钮集中的整个按钮，如同“按钮”选项卡：位置、图标、显示条件、功能和提示。编号超过最后一个按钮时会添加按钮。此后，每个使用该按钮集的单位都有它。要在当前打开的命令面板上显示，请使用“刷新按钮”。
-The first change to a set copies it into the map (room for 32 buttons).	首次更改按钮集时，会将其复制到地图中（可容纳 32 个按钮）。
+The first change to a set copies it into the map. The copy has room for 32 buttons.	首次更改某按钮组时会将其复制到地图中。副本可容纳 32 个按钮。
 The unit type shows the buttons of another set from now on (its own set is the unit's number).	此后，该单位类型显示另一个按钮集的按钮（其自身的按钮集编号即单位编号）。
-Has the game build the command card again, so a change to the buttons shows immediately. It makes a Kakaru (Player 12, at Anywhere) for an instant, as EUD Editor 3 does with an Interceptor.	让游戏重新生成命令面板，使按钮的更改立即显示。它会瞬间创建一个 Kakaru（玩家 12，在 Anywhere），如同 EUD Editor 3 使用 Interceptor 的做法。
+Makes the game draw the command card again, so a button change shows immediately. It creates a Kakaru for Player 12 at Anywhere for a moment, as EUD Editor 3 does with an Interceptor.	让游戏重新生成命令面板，使按钮的更改立即显示。它会瞬间创建一个 Kakaru（玩家 12，在 Anywhere），如同 EUD Editor 3 使用 Interceptor 的做法。
 True in a multiplayer game. False when one person plays the map in single player.	多人游戏中为真。一个人以单人模式玩地图时为假。
 True when StarCraft runs in that language on this computer.	本机 StarCraft 以该语言运行时为真。
 Each computer can have another language. Use it only for what that player sees (text, sound), for example in Run local block.	每台电脑的语言可能不同。只将其用于该玩家看到的内容（文本、声音），例如在“运行本地块”中。
 True when the player has that name (as in the lobby).	玩家的名称为该名称时为真（与大厅中相同）。
 Compares the current player with a player, by player number. Use it inside For each player to do different things for different players. Player 1 is less than Player 2.	按玩家编号将当前玩家与某玩家比较。在“对每个玩家”中使用，可对不同玩家做不同的事。玩家 1 小于玩家 2。
-True in the trigger cycle after the player types a chat line that starts with the text. An example is a command with a value after it. A to Z and a to z are the same. The player's computer finds the line and sends it to every player, so all players see the same. The build sets up euddraft's chatEvent and MSQC plugins for it.	玩家输入以该文本开头的聊天行后的触发器周期内为真。例如后面带值的命令。A 到 Z 与 a 到 z 相同。玩家的电脑找到该行并发送给每个玩家，因此所有玩家看到的一致。构建会为此设置 euddraft 的 chatEvent 和 MSQC 插件。
-Works only in multiplayer games: in single player, the game does not show chat lines. What a player types reaches the triggers a few frames later.	仅在多人游戏中有效：单人游戏不显示聊天行。玩家输入的内容会在几帧后到达触发器。
-True in the trigger cycle after the player types a chat line that ends with the text. A to Z and a to z are the same. The player's computer finds the line and sends it to every player, so all players see the same. The build sets up euddraft's chatEvent and MSQC plugins for it.	玩家输入以该文本结尾的聊天行后的触发器周期内为真。A 到 Z 与 a 到 z 相同。玩家的电脑找到该行并发送给每个玩家，因此所有玩家看到的一致。构建会为此设置 euddraft 的 chatEvent 和 MSQC 插件。
-True in the trigger cycle after the player types a chat line that has the text anywhere in it. A to Z and a to z are the same. The player's computer finds the line and sends it to every player, so all players see the same. The build sets up euddraft's chatEvent and MSQC plugins for it.	玩家输入任意位置包含该文本的聊天行后的触发器周期内为真。A 到 Z 与 a 到 z 相同。玩家的电脑找到该行并发送给每个玩家，因此所有玩家看到的一致。构建会为此设置 euddraft 的 chatEvent 和 MSQC 插件。
-Short texts are found inside longer words too. Works only in multiplayer games: in single player, the game does not show chat lines. What a player types reaches the triggers a few frames later.	短文本在较长的单词中也会被找到。仅在多人游戏中有效：单人游戏不显示聊天行。玩家输入的内容会在几帧后到达触发器。
+True in the trigger cycle after the player types a chat line that starts with the text. An example is a command with a value after it. It works as Chat command does.	在玩家输入以该文本开头的聊天行之后的触发器周期中为真。例如后面带数值的命令。其工作方式与“聊天命令”相同。
+Works only in multiplayer games. See Chat command.	仅在多人游戏中有效。参阅“聊天命令”。
+True in the trigger cycle after the player types a chat line that ends with the text. It works as Chat command does.	在玩家输入以该文本结尾的聊天行之后的触发器周期中为真。其工作方式与“聊天命令”相同。
+True in the trigger cycle after the player types a chat line that has the text anywhere in it. It works as Chat command does.	在玩家输入任意处含有该文本的聊天行之后的触发器周期中为真。其工作方式与“聊天命令”相同。
+Short texts are found inside longer words too. Works only in multiplayer games. See Chat command.	短文本也会在较长的词中被找到。仅在多人游戏中有效。参阅“聊天命令”。
 True in the trigger cycle after the player types a chat line with exactly this text. A to Z and a to z are the same. The player's computer finds the line and sends it to every player, so all players see the same. The build sets up euddraft's chatEvent and MSQC plugins for it.	玩家输入与该文本完全一致的聊天行后的触发器周期内为真。A 到 Z 与 a 到 z 相同。玩家的电脑找到该行并发送给每个玩家，因此所有玩家看到的一致。构建会为此设置 euddraft 的 chatEvent 和 MSQC 插件。
-True in the trigger cycle after the player types a chat line with any text. The player's computer finds the line and sends it to every player, so all players see the same. The build sets up euddraft's chatEvent and MSQC plugins for it.	玩家输入任意文本的聊天行后的触发器周期内为真。玩家的电脑找到该行并发送给每个玩家，因此所有玩家看到的一致。构建会为此设置 euddraft 的 chatEvent 和 MSQC 插件。
+True in the trigger cycle after the player types a chat line with any text. It works as Chat command does.	在玩家输入任意聊天行之后的触发器周期中为真。其工作方式与“聊天命令”相同。
 True when the unit trains or builds the unit type, or has it waiting in its queue.	单位正在训练或建造该单位类型，或其队列中有该类型等待时为真。
 True when the unit trains or builds nothing and has no unit waiting in its queue. Research and upgrades are not in this queue.	单位没有训练或建造任何东西，且队列中没有等待的单位时为真。研究和升级不在此队列中。
 The player who plays on this computer. Player 1 is 0.	在本机上游戏的玩家。玩家 1 为 0。
 It is another player on each computer. Use it only for what that player sees, for example in Run local block.	每台电脑上的玩家不同。只将其用于该玩家看到的内容，例如在“运行本地块”中。
 What plays the slot in the game, as a number: 0 nobody, 1 computer, 2 human, 3 rescuable, 7 neutral. 10 is a human who left, 11 a computer that left.	游戏中该位置由谁使用，以数字表示：0 无人，1 电脑，2 人类，3 可营救，7 中立。10 为已离开的人类，11 为已离开的电脑。
-How far to the right a point is that is the distance away in the direction. The direction is 0 to 255, as the game counts directions: 0 is up and 64 is right. Add it to an x.	沿该方向相隔该距离的点向右偏移多少。方向为 0 到 255，按游戏的计数方式：0 为上，64 为右。请将其加到 x 上。
-How far down a point is that is the distance away in the direction. The direction is 0 to 255: 0 is up and 128 is down. Add it to a y.	沿该方向相隔该距离的点向下偏移多少。方向为 0 到 255：0 为上，128 为下。请将其加到 y 上。
+The horizontal distance to a point at the given distance and direction. The direction is 0 to 255, as the game counts directions: 0 is up and 64 is right. Add it to an x.	到给定距离和方向上某点的水平距离。方向为 0 到 255，按游戏的计数方式：0 为上，64 为右。请将其加到 x 上。
+The vertical distance to a point at the given distance and direction. The direction is 0 to 255: 0 is up and 128 is down. Add it to a y.	到给定距离和方向上某点的垂直距离。方向为 0 到 255：0 为上，128 为下。请将其加到 y 上。
 How many units are in the unit group now. A unit that died leaves it the next time For each unit in the group goes through it.	单位组中当前的单位数量。已死亡的单位会在“对组中每个单位”下次遍历到它时离开。
 Gives a unit type another name while the game runs. The name shows where the game shows it, for example under the unit's wireframe. With a language, only computers that run StarCraft in it get the name.	在游戏运行时给某单位类型另取名称。名称显示在游戏显示它的地方，例如单位线框下方。指定语言时，只有以该语言运行 StarCraft 的电脑会得到该名称。
 The new name must not be longer than the game's name for the unit type. A unit type with a name of its own in the map keeps that name.	新名称不得长于游戏中该单位类型的名称。在地图中有自定义名称的单位类型会保留该名称。
-Gives a unit type the text of a text variable as its name, for example a player's name. The name follows the variable: when a block changes the text, the name changes. It works also for a unit type with a name of its own in the map.	将文本变量的文本作为某单位类型的名称，例如玩家的名称。名称随变量变化：块更改文本时，名称也随之改变。对在地图中有自定义名称的单位类型同样有效。
+Gives a unit type the text of a text variable as its name, for example a player's name. The name follows the variable: when a block changes the text, the name changes. It also works for a unit type with a name of its own in the map.	将文本变量的文本作为某单位类型的名称，例如玩家的名称。名称随变量变化：块更改文本时，名称也随之改变。对在地图中有自定义名称的单位类型同样有效。
 Each player has their own copy of a text variable, so the name can be different on each computer.	每个玩家都有文本变量的自己的副本，因此名称在各电脑上可能不同。
 Writes a text of the game (stat_txt.tbl: unit names, tooltips, messages) again while the game runs. With a language, only computers that run StarCraft in it get the change.	在游戏运行时改写游戏的文本（stat_txt.tbl：单位名称、提示、消息）。指定语言时，只有以该语言运行 StarCraft 的电脑会更改。
 The new text must not be longer than the old one. Values in it are read when the block runs, not when the text shows.	新文本不得长于旧文本。其中的值在块运行时读取，而不是在文本显示时。
 Removes one unit from the game without a death: no death animation, no sound, and no death counted.	将一个单位从游戏中移除而不死亡：没有死亡动画、没有声音，也不计死亡。
 Makes a location larger on each side by a number of pixels (smaller with a negative number).	将位置的每一边扩大若干像素（负数则缩小）。
 Starts the random numbers again from a number: the same seed gives the same random numbers.	从某个数字重新开始随机数：相同的种子产生相同的随机数。
-Starts the random numbers again from a number that is different in each game. A map with random blocks does this by itself when the game starts. Use the block after Set the random seed.	从每局不同的数字重新开始随机数。带有随机块的地图会在游戏开始时自动执行此操作。请在“设置随机种子”之后使用此块。
+Starts the random numbers again from a number that is different in each game. A map with random blocks does this automatically when the game starts. Use the block after Set the random seed.	从每局不同的数字重新开始随机数。带有随机块的地图会在游戏开始时自动执行此操作。请在“设置随机种子”之后使用此块。
 Each computer sends its own value to every computer, for example the screen position or a value from Run local block. Each computer puts the value in the player array, at the place of that player. The build sets up euddraft's MSQC plugin for it.	每台电脑将自己的值发送给所有电脑，例如屏幕位置或“运行本地块”中的值。每台电脑将该值放入玩家数组中该玩家的位置。构建会为此设置 euddraft 的 MSQC 插件。
 The values arrive a few frames later, and only when the block ran on that computer. A value has at most 16 bits (0 to 65535).	值会在几帧后到达，且仅当该块在那台电脑上运行过。值最多 16 位（0 到 65535）。
 Adds a unit to a unit group, to go through later with For each unit in the group. A full group, or a unit that is in it already, stays as it is.	将单位加入单位组，供之后用“对组中每个单位”遍历。组已满或单位已在其中时，保持不变。
@@ -8243,8 +8230,8 @@ the current player owns the fewest Men at Middle: this player has the smallest a
 the unit is a hallucination: inside For each unit, find the hallucinations. Remove them before the boss fight.	单位是幻象：在“对每个单位”中找出幻象。在首领战之前移除它们。
 the unit is a Terran Medic: inside For each unit, find only the medics. Set their energy to the maximum.	单位是 Terran Medic：在“对每个单位”中只找出医护兵。将其能量设为最大。
 the unit has the order Attack Unit on the boss: inside For each unit, find the units that attack the boss.	单位对首领有 Attack Unit 命令：在“对每个单位”中找出攻击首领的单位。
-the unit casts Psionic Storm on a point less than 320 pixels away; put Caster on it and Impact on the point: make a spell.	单位对不到 320 像素远的点施放 Psionic Storm；将 Caster 放在单位上，将 Impact 放在该点：制作一个法术。
-the unit casts Yamato Gun on a unit less than 320 pixels away; put Caster on it and Impact on the target: hit the target.	单位对不到 320 像素远的单位施放 Yamato Gun；将 Caster 放在单位上，将 Impact 放在目标上：击中目标。
+the unit casts Psionic Storm on a point less than 320 pixels away, put Caster on it and Impact on the point: make a spell.	单位对不到 320 像素远的点施放 Psionic Storm，将 Caster 放在单位上，将 Impact 放在该点：制作一个法术。
+the unit casts Yamato Gun on a unit less than 320 pixels away, put Caster on it and Impact on the target: hit the target.	单位对不到 320 像素远的单位施放 Yamato Gun，将 Caster 放在单位上，将 Impact 放在目标上：击中目标。
 the hero was killed by Player 2: give Player 2 a bounty of 500 minerals.	英雄被玩家 2 击杀：给玩家 2 500 晶体矿的赏金。
 the unit belongs to Player 8: inside For each unit, find only the enemy units. Make them invincible during the cutscene.	单位属于玩家 8：在“对每个单位”中只找出敌方单位。在过场动画期间使其无敌。
 Player 1 has killed at least 50 Any unit: the player reached the kill goal. Give the player the next weapon upgrade.	玩家 1 至少击杀了 50 个 Any unit：玩家达到击杀目标。给玩家下一级武器升级。
@@ -8257,7 +8244,7 @@ Player 1's kills score is at least 1000: the player reached the score goal. End 
 the current player has the highest total score: at the end of the game, this player is the winner. End the game in victory.	当前玩家的总分最高：游戏结束时，该玩家为胜者。以胜利结束游戏。
 the current player has the lowest kills score: this player is last. Give this player a bonus unit.	当前玩家的击杀分数最低：该玩家排在最后。给他一个奖励单位。
 timer waveTimer ends: 30 seconds are over. Create the next wave of enemies.	计时器 waveTimer 结束：30 秒已过。创建下一波敌人。
-the game has run at least 300 seconds: five minutes have gone. Start the first wave of enemies.	游戏已至少运行 300 秒：五分钟已过。开始第一波敌人。
+the game has run at least 300 seconds: five minutes are over. Start the first wave of enemies.	游戏已至少运行 300 秒：五分钟已过。开始第一波敌人。
 the countdown timer is at most 0 seconds: the time is over. End the game in defeat for the players who did not finish.	倒计时计时器最多为 0 秒：时间到了。以未完成的玩家失败结束游戏。
 Gate open is on: another trigger opened the gate. Move the units of Player 1 through the gate.	Gate open 为开：另一个触发器打开了大门。将玩家 1 的单位移过大门。
 gold is at least 100: the player has enough gold. Subtract 100 from gold and create a hero.	gold 至少为 100：玩家的金币足够。从 gold 减去 100 并创建英雄。
@@ -8271,14 +8258,14 @@ any of these is true, with two conditions: Player 1 owns exactly 0 Terran Comman
 none of these is true, with Player 1 has at least 1 Men at Base: no unit of Player 1 is at the base. Create enemies at the base.	以下均不为真，其中为玩家 1 在 Base 至少有 1 个 Men：基地中没有玩家 1 的单位。在基地创建敌人。
 memory at 0x58A364 is exactly 0: compare a game value that no block reads. Use this only when you know the address.	0x58A364 处的内存恰好为 0：比较没有块能读取的游戏值。仅在知道地址时使用。
 if gold is at least 100, Create units: buy a unit when the player has the gold.	如果 gold 至少为 100，则创建单位：玩家有金币时购买单位。
-if gold is at least 100, Create units, else Show text: buy a unit, or tell the player that the gold is not sufficient.	如果 gold 至少为 100，则创建单位，否则显示文本：购买单位，或告诉玩家金币不足。
+if gold is at least 100, Create units, else Display text: buy a unit, or tell the player that there is not enough gold.	如果 gold 至少为 100，则创建单位，否则显示文本：购买单位，或告诉玩家金币不足。
 for each player in all players, as the current player, with Add 50 minerals inside: give each player in the game the same income.	对所有玩家中的每个玩家（作为当前玩家），其中为增加 50 晶体矿：给游戏中每个玩家相同的收入。
 repeat 3 times, with Create units inside: create three groups of enemies, one after the other.	重复 3 次，其中为创建单位：依次创建三组敌人。
 for each Terran Marine owned by Player 1, with Set this unit's hit points inside: give each marine of the player 40 hit points.	对玩家 1 拥有的每个 Terran Marine，其中为设置该单位的生命值：给玩家的每个陆战队员 40 生命值。
 for each new Terran Marine owned by Player 1, with Change a unit's property inside: give each new marine more hit points.	对玩家 1 拥有的每个新 Terran Marine，其中为更改单位的属性：给每个新陆战队员更多生命值。
-for each number from 0 to 7, with Change an item of a list inside: set the score of each player to 0.	对 0 到 7 的每个数字，其中为更改列表的项目：将每个玩家的分数设为 0。
+for each number from 0 to 7, with Change a list item inside: set the score of each player to 0.	对 0 到 7 的每个数字，其中为更改列表的项目：将每个玩家的分数设为 0。
 While (at most 100 times) the boss's hit points are more than 0: do the boss's attacks. The limit stops a game freeze.	当首领的生命值大于 0 时（最多 100 次）：执行首领的攻击。该上限可防止游戏卡死。
-for each item of lives, with Change an item of a list inside: set each item to 3 at the start of the game.	对 lives 的每个项目，其中为更改列表的项目：游戏开始时将每个项目设为 3。
+for each item of lives, with Change a list item inside: set each item to 3 at the start of the game.	对 lives 的每个项目，其中为更改列表的项目：游戏开始时将每个项目设为 3。
 for each unit in guards, Order units in Do, and Add 1 to lost in When it dies: count the dead guards.	对 guards 中的每个单位，在“执行”中命令单位，在“死亡时”中给 lost 加 1：统计死亡的守卫。
 for each unit selected by Player 1, with Kill this unit inside: a chat command that kills the selected units.	对玩家 1 选中的每个单位，其中为击杀该单位：击杀所选单位的聊天命令。
 for each human player of any race in any force, as the current player, with Create units inside: give each human a hero.	对任意队伍中任意种族的每个人类玩家（作为当前玩家），其中为创建单位：给每个人类玩家一个英雄。
@@ -8348,7 +8335,7 @@ pause the countdown timer: stop the time during a cutscene.	暂停倒计时计�
 resume the countdown timer: the time continues after the cutscene.	恢复倒计时计时器：过场动画后继续计时。
 after 5 seconds, with Create units inside: the enemies come 5 seconds after the player enters the room.	5 秒后，其中为创建单位：玩家进入房间 5 秒后敌人出现。
 every 10 seconds, with Add 10 minerals inside: give the players income at a regular interval.	每 10 秒，其中为增加 10 晶体矿：定期给玩家收入。
-a sequence, with Show text, Pause 2 seconds and Show text inside: a short cutscene. Other triggers continue to run.	一个序列，其中为显示文本、暂停 2 秒、显示文本：一段短过场动画。其他触发器继续运行。
+a sequence, with Display text, Pause 2 seconds and Display text inside: a short cutscene. Other triggers continue to run.	一个序列，其中为显示文本、暂停 2 秒、显示文本：一段短过场动画。其他触发器继续运行。
 pause 2 seconds: inside a Sequence, wait between two lines of a cutscene.	暂停 2 秒：在序列中，在过场动画的两句台词之间等待。
 wait 1000 milliseconds: the classic wait in a classic map. Use After a delay when other triggers must continue.	等待 1000 毫秒：经典地图的传统等待。其他触发器必须继续时，请改用延迟后运行的块。
 turn on Gate open: tell other triggers that the gate is open.	开启 Gate open：告诉其他触发器大门已打开。
@@ -8361,7 +8348,7 @@ set hero to the unit: inside For each unit, use the player's Terran Ghost in lat
 center Follow on a Terran Ghost owned by Player 1 in Anywhere: the location follows the player's ghost.	将 Follow 以玩家 1 在 Anywhere 的 Terran Ghost 为中心：位置跟随玩家的幽灵特工。
 run AI script Turn ON Shared Vision for Player 1 for the current player: Player 1 sees what the computer player sees.	为当前玩家运行 AI 脚本 Turn ON Shared Vision for Player 1：玩家 1 能看到电脑玩家所见。
 run AI script Set Generic Command Target at Base for the current player: the computer attacks the base.	为当前玩家在 Base 运行 AI 脚本 Set Generic Command Target：电脑攻击基地。
-once, with Show text inside: show the welcome message at the start of the game.	一次，其中为显示文本：游戏开始时显示一次欢迎消息。
+once, with Display text inside: show the welcome message at the start of the game.	一次，其中为显示文本：游戏开始时显示一次欢迎消息。
 run local block, with Play a sound inside: play a sound that only the current player hears.	运行本地块，其中为播放声音：播放只有当前玩家听到的声音。
 do nothing: a placeholder in a new trigger. Replace it with an action.	什么都不做：新触发器中的占位符。请用动作替换它。
 end the game in victory for the current player: the player killed the boss.	以当前玩家胜利结束游戏：玩家击杀了首领。
@@ -9022,12 +9009,12 @@ Disruption Web here	在此施放 Disruption Web
 Shortest time	最短时间
 Longest time	最长时间
 If {condition}	如果 {condition}
-When the condition is true, the blocks in Then run. Else the blocks in Else run. Then the script goes on after the If.	当条件为真时，运行“然后”中的块。否则运行“否则”中的块。然后脚本在“如果”之后继续。
+When the condition is true, the blocks in Then run. Else the blocks in Else run. Then the script continues after the If.	当条件为真时，运行“然后”中的块。否则运行“否则”中的块。然后脚本在“如果”之后继续。
 No: the condition is checked once, when the script gets to the If.	否：脚本到达“如果”时检查一次条件。
 An If does not wait until the condition is true. To wait, put the If in a Repeat with a Wait.	“如果”不会等到条件为真。要等待，请将“如果”放入带有“等待”的“重复”中。
 Runs the blocks in Do in a loop.	一次又一次地运行“执行”中的块。
 Only by the blocks in it. The blocks after the Repeat never run.	仅由其中的块决定。“重复”之后的块永远不会运行。
-Put a Wait in it (in each list of an If or By enemy race in it). Without a Wait, the AI never lets the game go on.	请在其中放一个“等待”（其中“如果”或“按敌方种族”的每个列表也要放）。没有“等待”，AI 永远不会让游戏继续。
+Put a Wait in it (in each list of an If or By enemy race in it). Without a Wait, the AI never lets the game continue.	请在其中放一个“等待”（其中“如果”或“按敌方种族”的每个列表也要放）。没有“等待”，AI 永远不会让游戏继续。
 Repeat every	每隔一段时间重复
 Repeat every {time}	每隔 {time} 重复
 Runs the blocks in Do, waits for the time, and runs them again.	运行“执行”中的块，等待该时间，然后再次运行。
@@ -9035,42 +9022,42 @@ Yes: for the time after each run. The blocks after it never run.	是：每次运
 To run other blocks at the same time, put this block in an In parallel block.	要同时运行其他块，请将此块放入“并行”块中。
 In parallel	并行
 Runs the blocks in Do as a new thread of the script. The blocks after this one run at the same time.	将“执行”中的块作为脚本的新线程运行。此块之后的块会同时运行。
-No: the script goes on with the next block immediately.	否：脚本立即继续下一个块。
+No: the script continues with the next block immediately.	否：脚本立即继续下一个块。
 The new thread ends after its last block. The game has room for about 100 threads.	新线程在其最后一个块之后结束。游戏最多可容纳约 100 个线程。
 By enemy race	按敌方种族
-Runs the blocks of the enemy's race: Terran, Zerg or Protoss. Then the script goes on after this block.	运行对应敌方种族的块：人族、虫族或神族。然后脚本在此块之后继续。
-No: the script goes on immediately.	否：脚本立即继续。
+Runs the blocks of the enemy's race: Terran, Zerg or Protoss. Then the script continues after this block.	运行对应敌方种族的块：人族、虫族或神族。然后脚本在此块之后继续。
+No: the script continues immediately.	否：脚本立即继续。
 Attack with	用以下单位攻击
 Clears the attack group, adds the units in Units, and starts to train and gather them. It runs Before the attack (for example a Wait), then the AI attacks.	清空攻击编队，加入“单位”中的单位，并开始训练和集结。它先运行“攻击前”（例如一个“等待”），然后 AI 发起攻击。
 Yes: until the group is ready and attacks. A Wait in Before the attack waits too.	是：直到编队准备好并发起攻击。“攻击前”中的“等待”也会等待。
-An attack has at most 64 units. When the AI can never train the units, the script stops here for ever. Do not start it in the first 16 frames of the game.	一次攻击最多有 64 个单位。如果 AI 永远无法训练这些单位，脚本会一直停在这里。不要在游戏的前 16 帧内启动它。
+An attack has at most 64 units. When the AI can never train the units, the script stops here forever. Do not start it in the first 16 frames of the game.	一次攻击最多有 64 个单位。如果 AI 永远无法训练这些单位，脚本会一直停在这里。不要在游戏的前 16 帧内启动它。
 Start town	启动基地
 The usual start of a town script: it waits 1 frame, starts the town, stops the default build, sets the default defense force to 0 and waits 1 frame.	基地脚本的常用开头：等待 1 帧，启动基地，停止默认生产，将默认防御兵力设为 0，再等待 1 帧。
-Yes: 2 frames in all.	是：共 2 帧。
+Yes: 2 frames in total.	是：共 2 帧。
 Run the script with Run AI script at location, with a location over the computer's base (Needs a location: Yes). The town's center is the location's center.	请用“在位置运行 AI 脚本”运行脚本，位置应覆盖电脑的基地（需要位置：是）。基地的中心就是该位置的中心。
 Label {name}	标签 {name}
-Gives a name to this place in the script. The jump commands (Go to, Run and come back, ...) go to it.	为脚本中的此处命名。跳转命令（转到、运行后返回等）会跳到这里。
+Gives a name to this place in the script. Jump commands go to it, for example Go to and Run and come back.	为脚本中的此处命名。跳转命令（转到、运行后返回等）会跳到这里。
 No: it does nothing when the script gets to it.	否：脚本到达时它不做任何事。
 Build step	建造步骤
 Build {count} {unit} in this town, priority {priority}, then {then}	在此基地建造 {count} 个 {unit}，优先级 {priority}，然后 {then}
 Adds a request to the town: build the unit until the town has that count. Then, by its last value, the script waits until they have started, waits until they are done, or continues.	向基地添加请求：建造该单位，直到基地达到该数量。然后，根据最后一个值，脚本等待其开始、等待其完成，或继续。
 By its Then value: until that count has started, until that count is finished, or no (continue). The build request itself does not hold the script.	由 [then] 值决定：直到该数量开始、直到该数量完成，或否（继续）。建造请求本身不会阻塞脚本。
-Each Build step adds its own request. Requests do not replace each other and do not add up: steps of 1 and 2 Gateways give 2 Gateways. The request stays, so the town builds a lost unit again. A wait counts all of the town's units of that type, not one request. When the town can never build them, a wait stops the script here for ever.	每个“建造步骤”都会添加自己的请求。请求不会互相替换，也不会相加：1 个和 2 个 Gateway 的步骤得到 2 个 Gateway。请求会保留，因此基地会重建失去的单位。等待会统计基地中该类型的所有单位，而不是单个请求。如果基地永远无法建造，等待会让脚本永远停在这里。
+Each Build step adds its own request. Requests do not replace each other and do not add up: steps of 1 and 2 Gateways give 2 Gateways. The request stays, so the town builds a lost unit again. A wait counts all of the town's units of that type, not one request. When the town can never build them, a wait stops the script here forever.	每个“建造步骤”都会添加自己的请求。请求不会互相替换，也不会相加：1 个和 2 个 Gateway 的步骤得到 2 个 Gateway。请求会保留，因此基地会重建失去的单位。等待会统计基地中该类型的所有单位，而不是单个请求。如果基地永远无法建造，等待会让脚本永远停在这里。
 Build order	建造顺序
 Runs its Build steps and other blocks in order.	按顺序运行其中的“建造步骤”和其他块。
 Only by the blocks in it: a Build step that waits holds the next step until its units have started or are done.	仅由其中的块决定：会等待的“建造步骤”会挡住下一步，直到其单位开始或完成。
 A Build step with Continue does not hold the next step: the town gets all of those requests together.	带“继续”的“建造步骤”不会挡住下一步：基地会同时收到所有这些请求。
 Flow	流程
 Go to {block}	转到 {block}
-The script goes on at the block. The lines after this one do not run.	脚本从该块继续。此行之后的行不会运行。
-No: the script goes on at the block immediately.	否：脚本立即从该块继续。
+The script jumps to the block. The lines after this one do not run.	脚本从该块继续。此行之后的行不会运行。
+No: the script jumps to the block immediately.	否：脚本立即从该块继续。
 A Go to back to an earlier place makes a loop. Put a Wait in each loop: a loop that never waits stops the game.	跳回前面位置的“转到”会形成循环。每个循环都要放一个“等待”：从不等待的循环会使游戏停止。
 If it has no {unit}, go to {block}	如果没有 {unit}，转到 {block}
-When the player has no unit of that type in any town, the script goes on at the block. Else it goes on with the next line.	当玩家的任何基地都没有该类型单位时，脚本从该块继续。否则继续下一行。
+When the player has no unit of that type in any town, the script jumps to the block. If not, it continues with the next line.	当玩家的任何基地都没有该类型单位时，脚本从该块继续。否则继续下一行。
 Wait {time}	等待 {time}
-The script stops on this line for the time, then goes on with the next line.	脚本在此行停留该时间，然后继续下一行。
+The script stops on this line for the time, then continues with the next line.	脚本在此行停留该时间，然后继续下一行。
 Yes: until the time is over.	是：直到时间结束。
-Each loop needs a Wait with a time of 1 or more. Without one, the AI never lets the game go on.	每个循环都需要时间为 1 或更长的“等待”。没有它，AI 永远不会让游戏继续。
+Each loop needs a Wait with a time of 1 or more. Without one, the AI never lets the game continue.	每个循环都需要时间为 1 或更长的“等待”。没有它，AI 永远不会让游戏继续。
 Start the town	启动此基地
 Starts the town: the AI gets workers, mines and builds what the town's requests ask for.	启动基地：AI 获得工人、采矿，并建造基地请求的内容。
 Run the script with Run AI script at location, with a location over the computer's base. The town's center is the location's center. The build, upgrade and research requests after it go to this town.	请用“在位置运行 AI 脚本”运行脚本，位置应覆盖电脑的基地。基地的中心就是该位置的中心。其后的建造、升级和研究请求都归此基地。
@@ -9082,7 +9069,7 @@ Nothing happens when no place is found. Nothing happens when the player has 5000
 Build and research	建造和研究
 Build {count} {building}, priority {priority}	建造 {count} 个 {building}，优先级 {priority}
 Adds a request to the town: build the building until the town has that count. The request stays: when one is lost later, the town builds it again.	向基地添加请求：建造该建筑，直到基地达到该数量。请求会保留：以后失去时，基地会重建。
-No: the script goes on immediately. Add Wait for [count] [building] after it to wait.	否：脚本立即继续。要等待，请在其后添加“等待 [count] 个 [building]”。
+No: the script continues immediately. Add Wait for [count] [building] after it to wait.	否：脚本立即继续。要等待，请在其后添加“等待 [count] 个 [building]”。
 Each Build adds its own request. Requests do not replace each other and do not add up: Build 1 Gateway and Build 2 Gateway give 2 Gateways. No command removes a request. The town has room for 100 requests: when it is full, a new request does nothing. Use it after Start the town.	每个“建造”都会添加自己的请求。请求不会互相替换，也不会相加：“建造 1 个 Gateway”和“建造 2 个 Gateway”得到 2 个 Gateway。没有命令可以移除请求。基地可容纳 100 个请求：满了之后，新请求不起作用。请在“启动此基地”之后使用。
 Upgrade {upgrade} to level {level}, priority {priority}	将 {upgrade} 升级到 {level} 级，优先级 {priority}
 Adds a request to the town: research the upgrade up to the level. The request is met at that level.	向基地添加请求：将该升级研究到该等级。达到该等级时请求即满足。
@@ -9093,11 +9080,11 @@ Each Research adds its own request. The town has room for 100 requests. The town
 Wait for {count} {building}	等待 {count} 个 {building}
 The script stops until the town has that count of the building, finished. All of the town's units of that type count, not only the ones of one request.	脚本停住，直到基地拥有该数量的已完成建筑。基地中该类型的所有单位都计入，而不仅是某个请求的。
 Yes: until the town has that count finished. While it has too few, it checks again every 30 frames.	是：直到基地完成该数量。数量不足时，每 30 帧再检查一次。
-It does not ask for a build: put Build before it. When the town can never build them (no requirements, no money), the script stops here for ever.	它不会请求建造：请在前面放“建造”。如果基地永远无法建造（不满足条件、没有资金），脚本会一直停在这里。
+It does not ask for a build: put Build before it. When the town can never build them (no requirements, no money), the script stops here forever.	它不会请求建造：请在前面放“建造”。如果基地永远无法建造（不满足条件、没有资金），脚本会一直停在这里。
 Wait for {count} {unit} started	等待 {count} 个 {unit} 开始
 The script stops until the town has that count of the unit, started. Finished ones, ones under construction and queued ones count.	脚本停住，直到基地开始该数量的单位。已完成、建造中和排队中的都计入。
 Yes: until that count has started. While it has too few, it checks again every 30 frames.	是：直到该数量开始。数量不足时，每 30 帧再检查一次。
-It does not ask for a build: put Build before it. When the town can never start them, the script stops here for ever.	它不会请求建造：请在前面放“建造”。如果基地永远无法开始，脚本会一直停在这里。
+It does not ask for a build: put Build before it. When the town can never start them, the script stops here forever.	它不会请求建造：请在前面放“建造”。如果基地永远无法开始，脚本会一直停在这里。
 Clear the attack group	清空攻击编队
 Clears the attack group, so that a new attack can start.	清空攻击编队，以便开始新的攻击。
 Add {count} {unit} to the attack	将 {count} 个 {unit} 加入攻击
@@ -9107,13 +9094,13 @@ Prepare the attack	准备攻击
 Starts the attack: the AI trains and gathers the attack group, then attacks.	开始攻击：AI 训练并集结攻击编队，然后攻击。
 Do not use it in the first 16 frames of the game. Add units to the attack before it.	不要在游戏的前 16 帧内使用。请在其之前向攻击添加单位。
 The AI trains and gathers the attack group, then attacks.	AI 训练并集结攻击编队，然后攻击。
-Yes: until the attack is under way (the group has a target and stops gathering). It checks again every 30 frames.	是：直到攻击开始进行（编队有目标并停止集结）。每 30 帧再检查一次。
-While the attack is held, it waits too. When the AI can never train the units, the script stops here for ever.	攻击被搁置时它也会等待。如果 AI 永远无法训练这些单位，脚本会一直停在这里。
+Yes: until the attack is active (the group has a target and stops gathering). It checks again every 30 frames.	是：直到攻击开始进行（编队有目标并停止集结）。每 30 帧再检查一次。
+While the attack is held, it waits too. When the AI can never train the units, the script stops here forever.	攻击被搁置时它也会等待。如果 AI 永远无法训练这些单位，脚本会一直停在这里。
 Defense	防御
 Wait for a defense unit	等待防御单位
 The script stops until the AI trains a unit from the defense build lists.	脚本停住，直到 AI 训练出防御生产列表中的一个单位。
 Yes: until the AI trains a defense unit.	是：直到 AI 训练出防御单位。
-With empty defense build lists, the script can stop here for ever.	如果防御生产列表为空，脚本可能永远停在这里。
+With empty defense build lists, the script can stop here forever.	如果防御生产列表为空，脚本可能永远停在这里。
 Defend the regions around the base	防守基地周围的区域
 Marks the regions around the defended regions for defense. With a default defense force above 0, the AI also trains defense units for them.	将已防守区域周围的区域标记为防守。当默认防御兵力大于 0 时，AI 还会为它们训练防御单位。
 Build Bunkers	建造 Bunker
@@ -9160,7 +9147,7 @@ Default defense force {number}	默认防御兵力 {number}
 Sets the default defense force for the regions that the AI defends.	设置 AI 所防守区域的默认防御兵力。
 Stop the default build	停止默认生产
 Stops the default build: the AI trains only what the script asks for.	停止默认生产：AI 只训练脚本请求的单位。
-Ends this thread of the script. Other threads go on.	结束脚本的此线程。其他线程继续。
+Ends this thread of the script. Other threads continue.	结束脚本的此线程。其他线程继续。
 No: the thread ends here.	否：线程在此结束。
 The lines after it do not run, unless a jump goes to them.	其后的行不会运行，除非有跳转到达。
 Become rescuable	变为可营救
@@ -9169,7 +9156,7 @@ Move the Dark Templar to the location	将 Dark Templar 移到位置
 Moves all Dark Templar of the AI to the location.	将 AI 的所有 Dark Templar 移到该位置。
 Works only in a script that a trigger runs with Run AI script at location. The game can crash when a Dark Templar is in training.	仅在触发器用“在位置运行 AI 脚本”运行的脚本中有效。当有 Dark Templar 正在训练时，游戏可能崩溃。
 Show {text}, then go to {block}	显示 {text}，然后转到 {block}
-Shows the text, then the script goes on at the block.	显示文本，然后脚本从该块继续。
+Shows the text, then the script jumps to the block.	显示文本，然后脚本从该块继续。
 The lines after it do not run.	其后的行不会运行。
 Stop the game with an error	以错误停止游戏
 Stops the game with the error "Illegal AI script executed".	以错误 "Illegal AI script executed" 停止游戏。
@@ -9193,9 +9180,9 @@ Sets the largest force that the AI sends to defend each region.	设置 AI 派去
 Clear the combat data	清除战斗数据
 Clears the AI's data about past fights.	清除 AI 关于过往战斗的数据。
 With chance {chance}/256, go to {block}	以 {chance}/256 的几率转到 {block}
-The script goes on at the block by chance. Else it goes on with the next line.	脚本按几率从该块继续。否则继续下一行。
+The script jumps to the block by chance. If not, it continues with the next line.	脚本按几率从该块继续。否则继续下一行。
 After {minutes} minutes, go to {block}	{minutes} 分钟后转到 {block}
-When the game time is at least N minutes, the script goes on at the block. Else it goes on with the next line.	当游戏时间至少为 N 分钟时，脚本从该块继续。否则继续下一行。
+When the game time is at least N minutes, the script jumps to the block. If not, it continues with the next line.	当游戏时间至少为 N 分钟时，脚本从该块继续。否则继续下一行。
 No: the time is checked once, when the script gets to this line.	否：脚本到达此行时检查一次时间。
 It does not wait for the time. To wait for it, put it in a loop with a Wait.	它不会等到该时间。要等待，请将其放入带“等待”的循环中。
 Supply buildings at the cap only	仅在达到上限时建造人口建筑
@@ -9218,36 +9205,36 @@ Start the campaign AI	启动战役 AI
 Starts the campaign AI for this player.	为该玩家启动战役 AI。
 After it, Expansion attacks [number] does not work.	在其之后，“分矿攻击次数 [number]”不起作用。
 Enemy Terran: {terran}, Zerg: {zerg}, Protoss: {protoss}	敌人为人族：{terran}，虫族：{zerg}，神族：{protoss}
-The script goes on at one of the 3 blocks, by the race of the enemy.	脚本根据敌方种族从 3 个块之一继续。
+The script continues at one of the 3 blocks, by the race of the enemy.	脚本根据敌方种族从 3 个块之一继续。
 If the town has fewer than {number} × 32 regions, go to {block}	如果基地的区域少于 {number} × 32 个，转到 {block}
-When the town has fewer ground regions than the number × 32, the script goes on at the block. Else it goes on with the next line.	当基地的地面区域少于该数 × 32 时，脚本从该块继续。否则继续下一行。
+When the town has fewer ground regions than the number × 32, the script jumps to the block. If not, it continues with the next line.	当基地的地面区域少于该数 × 32 时，脚本从该块继续。否则继续下一行。
 Use it in a town script.	请在基地脚本中使用。
 Take {count} workers from the main base	从主基地调来 {count} 个工人
 Moves workers from the main base to this town. The main base trains new workers in their place.	将工人从主基地调到此基地。主基地会训练新工人补上。
 Use it in the script of an expansion town.	请在分矿的脚本中使用。
 If the enemy is reachable by ground, go to {block}	如果可以从地面到达敌人，转到 {block}
-When the AI can get to the enemy by ground, the script goes on at the block. Else it goes on with the next line.	当 AI 可以从地面到达敌人时，脚本从该块继续。否则继续下一行。
+When the AI can get to the enemy by ground, the script jumps to the block. If not, it continues with the next line.	当 AI 可以从地面到达敌人时，脚本从该块继续。否则继续下一行。
 Guard with {unit} at place {place}	用 {unit} 守卫地点 {place}
 The town keeps one unit as a guard at a place of the town.	基地在其某处保留一个单位作为守卫。
 Train and wait for {count} {unit}	训练并等待 {count} 个 {unit}
 The AI trains the unit until it has that count, and the script stops until that count is finished.	AI 训练该单位直到达到该数量，脚本停住直到全部完成。
 Yes: until the player has that count finished. While it has too few, it checks again every 30 frames.	是：直到玩家拥有该数量的已完成单位。数量不足时，每 30 帧再检查一次。
-When the AI can never train them (no building, no requirements, at the limit of At most), the script stops here for ever.	如果 AI 永远无法训练（没有建筑、不满足条件、达到“至多”的上限），脚本会一直停在这里。
+When the AI can never train them (no building, no requirements, at the limit of At most), the script stops here forever.	如果 AI 永远无法训练（没有建筑、不满足条件、达到“至多”的上限），脚本会一直停在这里。
 Guard the resources with {unit}	用 {unit} 守卫资源
 The AI sends units of that type to guard its resource places, one to each place.	AI 派该类型单位守卫其资源点，每处一个。
 Run {block} and come back	运行 {block} 后返回
-The script runs the block until Return, then goes on with the line after this one.	脚本运行该块直到“返回”，然后继续此行的下一行。
+The script runs the block until Return, then continues with the line after this one.	脚本运行该块直到“返回”，然后继续此行的下一行。
 The game has only one return place, for all threads and all players. Each Run and come back replaces it: a nested call, or a call in another thread or by another player. Do not call from more than one thread.	游戏只有一个返回位置，供所有线程和所有玩家共用。每次“运行后返回”都会替换它：嵌套调用、其他线程或其他玩家的调用。不要从多个线程中调用。
 The script goes back to the return place of the last Run and come back, and clears it.	脚本回到最后一次“运行后返回”的返回位置，并将其清除。
 Use it only in a block that Run and come back runs. A call in another thread or by another player can change the return place.	仅在由“运行后返回”运行的块中使用。其他线程或其他玩家的调用可能改变返回位置。
 Attack; if stronger, go to {block}	攻击；如果更强，转到 {block}
-Starts an attack, if none is started. When the attack group is stronger than the enemy near the target, the script goes on at the block.	如果没有正在进行的攻击，则开始一次攻击。当攻击编队强于目标附近的敌人时，脚本从该块继续。
+Starts an attack, if none is started. When the attack group is stronger than the enemy near the target, the script jumps to the block.	如果没有正在进行的攻击，则开始一次攻击。当攻击编队强于目标附近的敌人时，脚本从该块继续。
 The attack starts also when the group is weaker. To use it only as a check, clear the attack group after it.	即使编队较弱，攻击也会开始。若只用于检查，请在其后清空攻击编队。
 Tower placement {number}	防御塔布置 {number}
 Sets where the AI puts its towers.	设置 AI 放置防御塔的位置。
 When minerals get low, expand with {block}	当晶体矿不多时，用 {block} 扩张
 When the minerals in the AI's bases get low, the AI expands with the block.	当 AI 基地的晶体矿不多时，AI 用该块扩张。
-No: the script goes on immediately. The AI checks the minerals later.	否：脚本立即继续。AI 稍后会检查晶体矿。
+No: the script continues immediately. The AI checks the minerals later.	否：脚本立即继续。AI 稍后会检查晶体矿。
 The game can crash when a free resource area of the map has no resources.	当地图中空闲的资源区没有资源时，游戏可能崩溃。
 Need {count} {building}	需要 {count} 个 {building}
 Adds a request to this town: build the building until the AI has that count in all of its towns. The request stays: when one is lost later, the town builds it again.	向此基地添加请求：建造该建筑，直到 AI 所有基地合计达到该数量。请求会保留：以后失去时，基地会重建。
@@ -9256,13 +9243,13 @@ Train {unit} up to {count}	训练 {unit} 至 {count} 个
 Asks the AI to train the unit until the player has that count. It is the same request as Train, but it never waits.	请求 AI 训练该单位，直到玩家达到该数量。与“训练”的请求相同，但从不等待。
 Wait for the upgrades to start	等待升级开始
 For a campaign AI: the script stops until all upgrade and research requests are met.	用于战役 AI：脚本停住，直到所有升级和研究请求都满足。
-In a campaign AI: yes, until all upgrade and research requests are met. Else no: the script goes on immediately.	在战役 AI 中：是，直到所有升级和研究请求都满足。否则为否：脚本立即继续。
+In a campaign AI: yes, until all upgrade and research requests are met. Else no: the script continues immediately.	在战役 AI 中：是，直到所有升级和研究请求都满足。否则为否：脚本立即继续。
 Use it after Start the campaign AI. In other scripts it does nothing.	请在“启动战役 AI”之后使用。在其他脚本中不起作用。
 Also run {block}	同时运行 {block}
-Starts a new thread of the script at the block. This thread goes on too.	从该块启动脚本的新线程。此线程也继续。
+Starts a new thread of the script at the block. This thread continues too.	从该块启动脚本的新线程。此线程也继续。
 The game has room for about 100 threads. End the new thread with Stop or a loop that waits.	游戏最多可容纳约 100 个线程。请用“停止”或会等待的循环结束新线程。
 If rush {kind} is seen, go to {block}	如果发现快攻 {kind}，转到 {block}
-When the AI sees that combination of enemy units and buildings, the script goes on at the block.	当 AI 看到该敌方单位和建筑组合时，脚本从该块继续。
+When the AI sees that combination of enemy units and buildings, the script jumps to the block.	当 AI 看到该敌方单位和建筑组合时，脚本从该块继续。
 Scout with {unit}	用 {unit} 侦察
 Nothing: the game does not use this command.	无：游戏不使用此命令。
 It does not make the AI scout.	它不会让 AI 侦察。
@@ -9272,14 +9259,14 @@ A wait for more than this count never ends. It also sets the number of transport
 Train {count} {unit}	训练 {count} 个 {unit}
 Asks the AI to train the unit until the player has that count. The script stops until they exist, finished or not.	请求 AI 训练该单位，直到玩家达到该数量。脚本停住，直到它们存在，无论是否完成。
 Yes: until the player has that count, finished or not. While it has too few, it checks again every 30 frames.	是：直到玩家达到该数量，无论是否完成。数量不足时，每 30 帧再检查一次。
-The building that trains them, and what it needs, must be there or built before it. Else the script stops here for ever.	训练它们的建筑及其所需条件必须已存在或在此之前建造。否则脚本会一直停在这里。
+The building that trains them, and what it needs, must be there or built before it. Else the script stops here forever.	训练它们的建筑及其所需条件必须已存在或在此之前建造。否则脚本会一直停在这里。
 Attack an expansion	攻击分矿
 Starts an attack on an enemy expansion, with the units that the AI has now.	用 AI 现有的单位对敌方分矿发起攻击。
 The AI does not wait to gather the group: train the units before it. Set the number of these attacks with Expansion attacks [number].	AI 不会等待编队集结：请在此之前训练单位。请用“分矿攻击次数 [number]”设置此类攻击的次数。
 Wait for {count} {unit}	等待 {count} 个 {unit}
 The script stops until the AI has that count of the unit.	脚本停住，直到 AI 拥有该数量的单位。
 Yes: until the AI has that count.	是：直到 AI 达到该数量。
-It does not ask for training. When no other line trains the unit, the script stops here for ever.	它不会请求训练。如果没有其他行训练该单位，脚本会一直停在这里。
+It does not ask for training. When no other line trains the unit, the script stops here forever.	它不会请求训练。如果没有其他行训练该单位，脚本会一直停在这里。
 Expansion attacks {number}	分矿攻击次数 {number}
 Sets how many attacks Attack an expansion can make.	设置“攻击分矿”可以发起多少次攻击。
 It does not work after Start the campaign AI.	在“启动战役 AI”之后不起作用。
@@ -9295,7 +9282,7 @@ Add all {unit} but {keep} (at least {min}) to the attack	除 {keep} 个外，将
 Adds all of the AI's units of that type to the attack group, but keeps some at home.	将 AI 该类型的所有单位加入攻击编队，但留一些在家。
 An attack has at most 64 units.	一次攻击最多有 64 个单位。
 If it has {minerals} minerals and {gas} gas, go to {block}	如果有 {minerals} 晶体矿和 {gas} 瓦斯，转到 {block}
-When the AI has at least that many minerals and that much gas, the script goes on at the block. Else it goes on with the next line.	当 AI 至少拥有这么多晶体矿和瓦斯时，脚本从该块继续。否则继续下一行。
+When the AI has at least that many minerals and that much gas, the script jumps to the block. If not, it continues with the next line.	当 AI 至少拥有这么多晶体矿和瓦斯时，脚本从该块继续。否则继续下一行。
 Units at the location board transports	位置处的单位登上运输机
 The AI's units at the location go into the nearest transport.	AI 在该位置的单位进入最近的运输机。
 Transports at the location unload	位置处的运输机卸载
@@ -9314,11 +9301,11 @@ Changes the state of the AI's regions: a region at a dead end gets a new defense
 Guard all regions with units	守卫所有有单位的区域
 The AI guards all regions that have its units.	AI 守卫所有有其单位的区域。
 If the enemy has {unit}, go to {block}	如果敌人有 {unit}，转到 {block}
-When an enemy has a unit of that type, the script goes on at the block. Else it goes on with the next line.	当敌人拥有该类型单位时，脚本从该块继续。否则继续下一行。
+When an enemy has a unit of that type, the script jumps to the block. If not, it continues with the next line.	当敌人拥有该类型单位时，脚本从该块继续。否则继续下一行。
 If the enemy has {minerals} minerals and {gas} gas, go to {block}	如果敌人有 {minerals} 晶体矿和 {gas} 瓦斯，转到 {block}
-When the enemy has at least that many minerals and that much gas, the script goes on at the block. Else it goes on with the next line.	当敌人至少拥有这么多晶体矿和瓦斯时，脚本从该块继续。否则继续下一行。
+When the enemy has at least that many minerals and that much gas, the script jumps to the block. If not, it continues with the next line.	当敌人至少拥有这么多晶体矿和瓦斯时，脚本从该块继续。否则继续下一行。
 If the difficulty is {compare} {number}, go to {block}	如果难度 {compare} {number}，转到 {block}
-Compares the AI difficulty with the number. When the comparison is true, the script goes on at the block.	将 AI 难度与该数比较。当比较为真时，脚本从该块继续。
+Compares the AI difficulty with the number. When the comparison is true, the script jumps to the block.	将 AI 难度与该数比较。当比较为真时，脚本从该块继续。
 The difficulty is 1 for almost all AI players. It is 0 only when the AI never started a town.	几乎所有 AI 玩家的难度都是 1。只有当 AI 从未启动基地时才为 0。
 On easy, add {count} {unit} to the attack	简单难度下，将 {count} 个 {unit} 加入攻击
 Like Add [count] [unit] to the attack, but only when the AI difficulty is 0.	与“将 [count] 个 [unit] 加入攻击”类似，但仅在 AI 难度为 0 时生效。
@@ -9348,7 +9335,7 @@ Works only in a script that a trigger runs with Run AI script at location. The A
 Random seed {number}	随机种子 {number}
 Sets the random seed of the game.	设置游戏的随机种子。
 If it has {unit}, go to {block}	如果有 {unit}，转到 {block}
-When the AI has a unit of that type, the script goes on at the block. Units under construction count. Else it goes on with the next line.	当 AI 拥有该类型单位时，脚本从该块继续。建造中的单位也计入。否则继续下一行。
+When the AI has a unit of that type, the script jumps to the block. Units under construction count. If not, it continues with the next line.	当 AI 拥有该类型单位时，脚本从该块继续。建造中的单位也计入。否则继续下一行。
 Make a nuke	制造核弹
 Puts a nuke in a free Nuclear Silo of the AI.	在 AI 的空闲 Nuclear Silo 中放入一枚核弹。
 For campaign scripts. The AI needs an empty Nuclear Silo.	为战役脚本而设。AI 需要一个空的 Nuclear Silo。
@@ -9363,7 +9350,7 @@ Expand at resource area {area} with {block}	在资源区 {area} 用 {block} 扩�
 The AI expands at that resource area, with the block as the script of the new town.	AI 在该资源区扩张，该块作为新基地的脚本。
 When another player has the resource area, nothing happens.	当其他玩家占有该资源区时，什么也不会发生。
 If exactly {count} expansions, go to {block}	如果正好有 {count} 个分矿，转到 {block}
-When the AI has exactly that number of expansions, the script goes on at the block. Else it goes on with the next line.	当 AI 的分矿数正好为该数时，脚本从该块继续。否则继续下一行。
+When the AI has exactly that number of expansions, the script jumps to the block. If not, it continues with the next line.	当 AI 的分矿数正好为该数时，脚本从该块继续。否则继续下一行。
 It does not jump when the AI has fewer or more expansions.	当 AI 的分矿更少或更多时不会跳转。
 If the AI has no {unit}	如果 AI 没有 {unit}
 If a chance of {chance}/256	如果以 {chance}/256 的几率
@@ -9819,7 +9806,7 @@ The default value of <1> is a unit on the map. That unit is not on the map now	<
 <1> is a <t2>. Use a <t3> here	<1> 是<2>。此处请使用<3>
 <1> is a constant. You cannot change it	<1> 是常量。无法更改
 <t1>: the other triggers of the player stop until it is complete	<1>：该玩家的其他触发器会停止，直到它完成
-<t1>: the other triggers of the player stop until it is complete. Show text and Talking portrait do not stop them	<1>：该玩家的其他触发器会停止，直到它完成。显示文本和说话头像不会使其停止
+<t1>: the other triggers of the player stop until it is complete. Display text and Talking portrait do not stop them	<1>：该玩家的其他触发器会停止，直到它完成。显示文本和说话头像不会使其停止
 <t1> is not the same on each computer. Use it in Run local block, or only for what a player sees or hears: if it changes the game, the game desyncs	<1> 在每台电脑上不相同。请在本地块中使用，或仅用于玩家看到或听到的内容：如果它改变游戏，游戏会不同步
 <t1> accepts the current player or Player 1 to Player 12	<1> 接受当前玩家或玩家 1 到玩家 12
 <t1> has no conditions	<1> 没有条件
@@ -9845,7 +9832,7 @@ Return true or false works only in a condition in Definitions	返回真或假仅
 The deaths of <1> also go up when a <2> dies in the game. To keep a number, use a variable	当游戏中有 <2> 死亡时，<1> 的死亡数也会增加。要保存数字，请使用变量
 For each unit can check the unit type itself: then the blocks in it run only for units of that type	遍历每个单位的块自身就能检查单位类型：这样其中的块只对该类型的单位运行
 For each unit can check the owner itself: then it goes through only the units of that player	遍历每个单位的块自身就能检查所有者：这样它只遍历该玩家的单位
-Do the actions once each second (in Every so often), not in each trigger cycle	请每秒执行一次动作（使用每隔一段时间的块），而不是每个触发周期
+Do the actions once each second with At intervals, not in each trigger cycle	请每秒执行一次动作（使用每隔一段时间的块），而不是每个触发周期
 The map is protected: StarDraft does not export it	地图受保护：StarDraft 不会导出它
 <t1> (the export would lose them)	<1>（导出会丢失它们）
 <t1> (saving would lose them)	<1>（保存会丢失它们）
@@ -11196,3 +11183,4 @@ Turned on snap to grid for sprites	已开启精灵对齐到网格
 Turned off snap to grid for sprites	已关闭精灵对齐到网格
 Turned on snap to grid for locations	已开启位置对齐到网格
 Turned off snap to grid for locations	已关闭位置对齐到网格
+Some units and places do not work. See Create units.	某些单位和地点不起作用。参阅“创建单位”。

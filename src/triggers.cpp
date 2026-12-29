@@ -913,7 +913,7 @@ struct ExprParser {
             out = {"GetTBLAddr(" + n.code + ")"};
             return true;
         }
-        // A player's property: P1.ore, P2.gas, P3.killScore (the names of the player's properties; ore for minerals).
+        // A player property: P1.ore, P2.gas, P3.killScore (the names of the player's properties; ore for minerals).
         if (name.size() == 2 && (name[0] == 'P' || name[0] == 'p') && name[1] >= '1' && name[1] <= '8' && i < t.size() && t[i] == '.') {
             ++i;
             size_t e = i;
@@ -1980,7 +1980,7 @@ static int replaceVariable(const std::string& type, std::string& v, const std::s
     // A variable as a unit type or a location (GH#108); a parameter as a switch or as yes or no.
     if ((unitType || t->picker == TriggerPicker::Location || t->picker == TriggerPicker::Switch || type == "YesNo") && v == from) return v = to, 1;
     if (t->picker == TriggerPicker::Property && v == TriggerDef::kOwnParam + from) return v = TriggerDef::kOwnParam + to, 1;  // a parameter that says which property
-    // An item of a list or a player array (GitHub #140): its name, and the variables of its index.
+    // A list item or a player array (GitHub #140): its name, and the variables of its index.
     if ((unitType || t->picker == TriggerPicker::Location || t->picker == TriggerPicker::Switch) && v.find('[') != std::string::npos && v.back() == ']') return replaceIdent(v, from, to);
     if (type == "TextValues") {  // the sums in a text: {gold}, {wave + 1}
         std::vector<TriggerTextPart> parts = triggerTextParts(v);
@@ -3174,7 +3174,7 @@ struct Gen {
             issue(TriggerIssue::Level::Warning, &c, d.param("to"), "\"the current player\" has a value only in For each player");
         if (d.has("blocking"))
             issue(TriggerIssue::Level::Warning, &c, -1,
-                  d.title + ": the other triggers of the player stop until it is complete" + (d.id == "act.wait" ? std::string() : ". Show text and Talking portrait do not stop them"));
+                  d.title + ": the other triggers of the player stop until it is complete" + (d.id == "act.wait" ? std::string() : ". Display text and Talking portrait do not stop them"));
         if (d.has("memory")) {
             issue(TriggerIssue::Level::Info, &c, -1, "Reads or writes game memory at an address. Remastered permits only some addresses");
             const std::string a = d.param("addr") < 0 ? std::string() : raw(c, d, "addr");
@@ -3329,7 +3329,7 @@ struct Gen {
         return fill(c, *d, d->code);
     }
 
-    // An item of a list (or one player's value of a player array): "v_list[index]", the index checked.
+    // A list item (or one player's value of a player array): "v_list[index]", the index checked.
     std::string listItem(const TriggerCall& c, const TriggerDef& d) {
         const std::string list = arg(c, d, "list");
         const std::string name = raw(c, d, "list"), index = raw(c, d, "index");
@@ -4233,7 +4233,7 @@ struct Gen {
         }
         if (id == "act.after" || id == "act.every") {
             // Times in ms: the game tick x 42 (a frame is 42 ms at Fastest: game_time.h). In frames, each interval would
-            // be rounded (1 second is 23.81 frames) and Every so often would drift.
+            // be rounded (1 second is 23.81 frames) and At intervals would drift.
             const std::string tm = "tm" + std::to_string(++timers), ms = "(" + arg(c, *d, "s") + ") * 1000", now = "getgametick() * 42";
             const std::string b = body(c, 0);
             if (id == "act.every") {
@@ -5907,7 +5907,7 @@ std::vector<TriggerCostFix> TriggerSet::costFixes(const TriggerNode& t, int cate
     if (false && category == 2 && !inEvery && !t.actions.empty()) {
         TriggerCostFix f;
         f.kind = TriggerCostFix::Kind::EverySecond;
-        f.text = "Do the actions once each second (in Every so often), not in each trigger cycle";
+        f.text = "Do the actions once each second with At intervals, not in each trigger cycle";
         tryFix(f);
     }
     // A filter in the loop first: it does the same work.

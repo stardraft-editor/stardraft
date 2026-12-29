@@ -661,8 +661,8 @@ void stepMenu(draw::Point at, int i, draw::Rect row) {
         UiIcon icon;
         StepDo what;
     };
-    static const Item all[] = {{L"Duplicate", L"Ctrl+D", UiIcon::Duplicate, StepDo::Duplicate}, {L"Cut", L"Ctrl+X", UiIcon::Cut, StepDo::Cut},
-                               {L"Copy", L"Ctrl+C", UiIcon::Copy, StepDo::Copy},                {L"Paste", L"Ctrl+V", UiIcon::Paste, StepDo::Paste},
+    static const Item all[] = {{L"Cut", L"Ctrl+X", UiIcon::Cut, StepDo::Cut},                   {L"Copy", L"Ctrl+C", UiIcon::Copy, StepDo::Copy},
+                               {L"Paste", L"Ctrl+V", UiIcon::Paste, StepDo::Paste},             {L"Duplicate", L"Ctrl+D", UiIcon::Duplicate, StepDo::Duplicate},
                                {L"Move up", L"Alt+Up", UiIcon::MoveUp, StepDo::Up},             {L"Move down", L"Alt+Down", UiIcon::MoveDown, StepDo::Down},
                                {L"Delete", L"Del", UiIcon::Delete, StepDo::Remove}};
     refresh();
@@ -675,13 +675,15 @@ void stepMenu(draw::Point at, int i, draw::Rect row) {
     };
     const bool label = g.flow[size_t(i)].kind == Step::Label;
     if (label) add(L"Rename label", UiIcon::Edit, g.flow[size_t(i)].line >= 0, [i, row] { renameLabel(i, row); });
+    if (!label && chosen().size() < 2) add(L"Add label", UiIcon::Add, g.flow[size_t(i)].line >= 0, [row] { addLabel(row); });
+    if (!label && g.flow[size_t(i)].kind != Step::GoesOn && chosen().size() < 2) add(L"Edit as text", UiIcon::Edit, g.flow[size_t(i)].line >= 0, [i, row] { editRaw(i, row); });
+    if (!items.empty()) items.push_back(blockrows::menuLine());  // (then as each block's menu: blockrows::addMenu)
     for (const Item& it : all) {
+        if (it.what == StepDo::Remove || (it.what == StepDo::Up && !label)) items.push_back(blockrows::menuLine());
         if (label && it.what != StepDo::Paste && it.what != StepDo::Remove) continue;
         add(it.label, it.icon, stepCan(it.what, chosen()), [what = it.what] { stepDo(what, chosen()); });
         items.back().shortcut = it.keys;
     }
-    if (!label && chosen().size() < 2) add(L"Add label", UiIcon::Add, g.flow[size_t(i)].line >= 0, [row] { addLabel(row); });
-    if (!label && g.flow[size_t(i)].kind != Step::GoesOn && chosen().size() < 2) add(L"Edit as text", UiIcon::Edit, g.flow[size_t(i)].line >= 0, [i, row] { editRaw(i, row); });
     gSdlDataForm.invalidate();
     sdlPopupMenu(gSdlDataForm, at, std::move(items), L"IScript");
 }

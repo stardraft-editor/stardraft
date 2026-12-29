@@ -172,7 +172,7 @@ Users:
   docs, pitfalls and example.
 - TRG-37: A sentence binds its slots by name, never by position.
 - TRG-38: Blocks of the tiers `hidden` and `replaced` are not offered in the block picker or the quick picker. The
-  timing blocks (After a delay, Every so often, Sequence, Pause) are hidden for now.
+  timing blocks (After a delay, At intervals, Sequence, Pause) are hidden for now.
 - TRG-154: A block can have other words that find it in the block picker and Quick add (`blockAliases`): the words
   people type for it that are not in its title. Any of these has "or" and "either"; a block with another title than its
   classic condition or action has the classic name ("bring" finds Units at a location, "play wav" Play a sound). In the block picker the block
@@ -396,15 +396,15 @@ Users:
   Transmission's text or sound, Set the next map, a leaderboard's label) is string 0: no text. For an empty string
   eudplib gives the number of another text of the map.
 - TRG-167: Blocks that read or write game data at its address (the layouts are the game's):
-  - Finished units a player has: 0x584DE4, 4 bytes for each unit type and player (12 players for a type).
-  - A player's count (units and buildings made, owned, lost, killed or razed; factories): one array of 12 players
+  - Finished units owned: 0x584DE4, 4 bytes for each unit type and player (12 players for a type).
+  - Player statistic (units and buildings made, owned, lost, killed or razed; factories): one array of 12 players
     (4 bytes each) for each count, from 0x581E14 to 0x582114.
   - Countdown timer (value): 0x58D6F4, in seconds. Start location X and Y: 0x58D720, 2 bytes each, 4 for a player,
     for Player 1 to Player 8.
-  - A player can make a unit type (condition and action): 0x57F27C, 1 byte for each unit type, 228 for a player.
-  - A player is allied with a player: 0x58D634, 1 byte for each other player, 12 for a player; 0 is enemy.
+  - Allow a unit type (condition and action): 0x57F27C, 1 byte for each unit type, 228 for a player.
+  - Allied players: 0x58D634, 1 byte for each other player, 12 for a player; 0 is enemy.
   - Shared vision (condition and action): 0x57F1EC, 4 bytes for a player: a bit for each player that its units see for (the giver's entry has the taker's bit). The other player sees the change when the giver's units next update their sight.
-  - Units a player has selected, A unit is selected, For each selected unit: 0x6284E8, 12 unit pointers for a player;
+  - Selected unit count, Unit selected, For each selected unit: 0x6284E8, 12 unit pointers for a player;
     the first 0 ends the selection. The game has selections for Player 1 to Player 8: another player is an error
     when it is a constant, and has no selection (and a start location of 0, 0) when it comes from a value. The loop's
     unit is "the unit". The loop is a flow block in Run local block (TRG-94): it changes nothing itself.
@@ -412,7 +412,7 @@ Users:
   - Screen brightness: 0x657A9C (0 to 31), local data: for one player it is written on that player's computer only.
   - Damage against a unit size (value and action): 0x515B88, 20 bytes for a damage type and 4 for a size; 256 is all
     of the damage, and the blocks use percent.
-- TRG-168: The tile at a location, The tile at a point and The tile under a unit read a copy of the map's tiles
+- TRG-168: Tile at a location, Tile at a point and Tile under a unit read a copy of the map's tiles
   that Build puts in the map (the MTXM section, 2 bytes for a tile; the width and height from the DIM section).
   They do not read the game's tile memory (the pointer at 0x5993C4): StarCraft: Remastered gives 0 there. So they
   give the tiles of the map file, not a tile that the game changed (creep is not a tile change).
@@ -422,7 +422,7 @@ Users:
   the unit type in stat_txt.tbl), with the same language choice. Both blocks end a text of plain ASCII letters with
   no values right after its last letter (eudplib fills the last group of 4 bytes with a thin space, which shows as
   stray letters in some fonts). Rename a unit type is allowed in Run local block as that block
-  is. The game is multiplayer reads the byte at 0x57F0B4. It is the same on every computer.
+  is. Multiplayer game reads the byte at 0x57F0B4. It is the same on every computer.
 - TRG-72: A debug build routes every index that is worked out in the game through `sd_idx`. An index out of range shows
   a message once for each place and uses item 0. A constant index is checked in the editor and gets no check in the
   code.
@@ -477,7 +477,7 @@ Users:
   `;`, `=`, `[` or `]`.
 - TRG-85: A text with values with more than two `{}` is an error.
 - TRG-86: Exactly in a time condition gives a warning (triggers can miss the exact value). Blocks that need their
-  trigger to run again (After a delay, Every so often, Sequence, Pan the camera, Shake the camera) give a warning in
+  trigger to run again (After a delay, At intervals, Sequence, Pan the camera, Shake the camera) give a warning in
   On map start.
 - TRG-87: A block that acts for the current player (effect `cp`) outside For each player gives a warning.
 - TRG-88: A blocking block (Wait, Transmission) gives a warning that it holds up the other triggers of the player.
@@ -664,6 +664,10 @@ Users:
   opens the picker of its kind (the values of the action fields; numbers and texts are typed), and a list of locations
   has Select on map (TRG-134) in its menu, which adds the location to the list. A new list has the first values of
   its kind, as many as the first list has.
+- TRG-245: A condition or action of a Dynamic trigger or a classic trigger has the keys and the menu of each list of blocks (docs/dev/PATTERNS.md,
+  "Lists of blocks"): Shift+click and Ctrl+click choose several of one list; Cut, Copy, Paste, Duplicate, Delete, Alt+Up,
+  Alt+Down and a drag act on all of them, as one undo step. Conditions paste into conditions, actions into actions. After
+  Undo the keys go on with the selected block. Tests: `map-dyntrig-keys`, `map-classictrig-keys`.
 - TRG-133: Import a .l file adds the file's parts as blocks after the selected block (TRG-148).
 
 ### Dynamic triggers (step 3: LangUMS's language as blocks)
@@ -766,7 +770,7 @@ Users:
   and entry again; when the entry or its type changed, the value does not change and the status bar says so.
 - TRG-137: A point is two values of one block: the value data's fifth field `point.x` and `point.y`
   (`TriggerDef::pointX`, `pointY`; Order one unit to a point, Move a location to a point, Right-click as a player, Ping
-  the minimap as a player, The tile at a point). A pick sets both, in pixels (Alt+click: the middle of the location
+  the minimap as a player, Tile at a point). A pick sets both, in pixels (Alt+click: the middle of the location
   there). "x, y" typed or pasted into x or y sets both (one undo step). Shift a location and Grow a location have no
   point (their x and y are distances).
 - TRG-138: A Cosmonarchy BW area or position takes only a location with a name that the mod reads; it gives the name
@@ -900,7 +904,7 @@ Users:
   checked.
 - **A variable in Run local block is a warning, not an error.** A local variable is safe until a synced trigger reads
   it, and the checker does not follow that read (TRG-97).
-- **Timing blocks are hidden for now.** After a delay, Every so often, Sequence and Pause are tier `hidden` "until
+- **Timing blocks are hidden for now.** After a delay, At intervals, Sequence and Pause are tier `hidden` "until
   timing is precise" (T.6 in the code). The code and the checks for them stay in place.
 - **Classic batches are not offered for new blocks.** The editor reads and edits the batches that a map has, and hides
   the way to add new ones (since 2026-10-18).

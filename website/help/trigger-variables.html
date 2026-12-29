@@ -30,7 +30,7 @@
 <p>On or off. Use it to remember that something happened.</p>
 <ul>
 <li>Change it with <a href="eud-triggers.html#act-setflag">Turn a flag on or off</a>.</li>
-<li>Check it with <a href="eud-triggers.html#cond-flag">Flag is on</a>.</li>
+<li>Check it with <a href="eud-triggers.html#cond-flag">Flag on</a>.</li>
 </ul>
 <p><strong>Example:</strong> a flag bridge_open. A trigger turns it on when a player brings a unit to the lever. The trigger that lets units cross has the condition "bridge_open is on".</p>
 <p>A flag does the work of a switch, but it has a name, and it does not use one of the map's 256 switches.</p>
@@ -57,13 +57,13 @@
 <li>Each player can have a default unit that you select on the map.</li>
 </ul>
 <p><strong>Example:</strong> a unit hero with one for each player. At map start, inside For each player, "create Jim Raynor (Marine) at Base for the current player and set hero to it". On every trigger cycle, inside For each player, <a href="eud-triggers.html#act-camerafollow">Center the camera on a unit</a> with hero: each player sees their own hero.</p>
-<p><strong>Watch out:</strong> some players can have no unit in the variable, for example when their hero is not created yet. Check <a href="eud-triggers.html#cond-unitalive">A unit is alive</a> before a block changes the unit.</p>
+<p><strong>Watch out:</strong> some players can have no unit in the variable, for example when their hero is not created yet. Check <a href="eud-triggers.html#cond-unitalive">Unit alive</a> before a block changes the unit.</p>
 <h3 id="text">Text</h3>
 <p>A text that changes while the map plays. Each player has their own copy.</p>
 <ul>
 <li>Write it with <a href="eud-triggers.html#act-text-set">Set a text variable</a>, and add to its end with <a href="eud-triggers.html#act-text-add">Add to a text variable</a>. These blocks change the current player's copy: put them in For each player.</li>
 <li>Show it with its name in braces in <a href="eud-triggers.html#act-showtext">Display text</a>: {status}.</li>
-<li>Give a unit type the text as its name with <a href="eud-triggers.html#act-unitnamevar">Name a unit type with a text variable</a>.</li>
+<li>Give a unit type the text as its name with <a href="eud-triggers.html#act-unitnamevar">Rename a unit type with a variable</a>.</li>
 </ul>
 <p><strong>Example:</strong> a text status. Inside For each player, set status to "Wave {wave}", and when the boss is alive, add ", kill the boss" to it. Then display {status}.</p>
 <p><strong>Watch out:</strong> a condition cannot compare a text ("if class is Hero"). Keep a number or a flag for the check, and use the text only to show it: when a player selects the Hero, set the number class to 1 and the text to "Hero", and check that class is exactly 1.</p>
@@ -80,8 +80,8 @@
 <h3 id="list">List</h3>
 <p>A row of values, each with a number: the first item is item 0. Holds tells what the items are: numbers, unit types, locations and others. The size is fixed.</p>
 <ul>
-<li>Read an item with <a href="eud-triggers.html#val-listitem">An item of a list</a>, or in a number as list[index]: wave_size[wave].</li>
-<li>Change one with <a href="eud-triggers.html#act-listset">Change an item of a list</a>.</li>
+<li>Read an item with <a href="eud-triggers.html#val-listitem">List item</a>, or in a number as list[index]: wave_size[wave].</li>
+<li>Change one with <a href="eud-triggers.html#act-listset">Change a list item</a>.</li>
 <li>Go through all of them with <a href="eud-triggers.html#act-foreachitem">For each item of a list</a>.</li>
 </ul>
 <p><strong>Example:</strong> a list wave_size of 10 numbers. At map start, set item 0 to 5, item 1 to 8, item 2 to 20. One trigger creates wave_size[wave] units, so you do not need a trigger for each wave.</p>

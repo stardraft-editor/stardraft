@@ -260,6 +260,7 @@ void numberBox(draw::Canvas& c, draw::Rect r, const std::string& id, long long v
 
 void sdlFormDrag(draw::Rect r, std::function<void(draw::Point)> drag, std::function<void()> click, const std::wstring& tip, draw::Cursor cursor,
                  std::function<void()> release);
+bool sdlFormDropped();  // in `release`: the drag ended on the form (false: Esc, a lost capture, or a release outside it; nothing moves)
 void sdlReorderRow(draw::Canvas& c, const std::string& list, draw::Rect row, int index, std::function<void(int, int)> moved);
 void sdlReorderDropLine(draw::Canvas& c, const std::string& list);
 kitpaint::FormLayout sdlFormLayout();

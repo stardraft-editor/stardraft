@@ -246,14 +246,14 @@ Make StarDraft 2 a more powerful creation suite.
   No trigger reads the terrain. Mappers must find the tile in the game's memory by hand, for example to make units
   that act on the terrain under them.
 
-  Done (2026-10-18): the values The tile at a location and The tile at a point give the tile's number or its tile
+  Done (2026-10-18): the values Tile at a location and Tile at a point give the tile's number or its tile
   group. Still to check in the game: the memory addresses.
 - [x] **R14 Exact timers.** *Tag:* EUD.
   "After N seconds" and "Every N seconds" blocks that stay exact over a long game.
 
   Wait stops all the triggers of a player. The timer blocks drift over a long game.
 
-  Done (2026-10-18): Every so often counts each next time from the last due time, so it does not drift; after more
+  Done (2026-10-18): At intervals counts each next time from the last due time, so it does not drift; after more
   than one interval missed (the trigger was off), it counts from then. Still to check in the game.
 - [ ] **R23 Batch trigger generation.** *Tag:* UMS.
   In Classic triggers, blocks of actions that repeat for each player, location or unit type ("For each unit in ..."),

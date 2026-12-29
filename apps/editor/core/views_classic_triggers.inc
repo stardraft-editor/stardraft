@@ -154,7 +154,7 @@ std::vector<CtSegment> ctSentenceParts(const E& e, int kind, const ClassicTrigge
 
 // The right-click menus of the page (classic_triggers.inc builds them with the program's menu and runs the command of the
 // pick; the same commands as the rows' buttons and the keys). A text's tab is its shortcut. An item with id 0 is a separator.
-enum : int { kCtmToggle = 1, kCtmDuplicate, kCtmDelete, kCtmCopy, kCtmPaste, kCtmIn, kCtmOut, kCtmBlock, kCtmHeading, kCtmCrigText, kCtmText };
+enum : int { kCtmToggle = 1, kCtmDuplicate, kCtmDelete, kCtmCopy, kCtmPaste, kCtmIn, kCtmOut, kCtmBlock, kCtmHeading, kCtmCrigText, kCtmText, kCtmCut, kCtmUp, kCtmDown };
 struct CtMenuItem {
     int id = 0;
     std::wstring text;
@@ -188,21 +188,27 @@ struct CtEntryMenuState {
     bool canMoveIn = false;
     bool canPaste = false;
     bool crig = false;
+    bool canMoveUp = true, canMoveDown = true;
 };
 inline std::vector<CtMenuItem> ctEntryMenuItems(const CtEntryMenuState& s) {
     std::vector<CtMenuItem> items;
     if (s.block) items.push_back({kCtmBlock, L"Edit block\x2026"});
-    else items.push_back({kCtmToggle, s.off ? L"Turn on" : L"Turn off"});
     if (s.crig) items.push_back({kCtmCrigText, L"Edit as text\x2026"});
+    if (!items.empty()) items.push_back({0, L""});
+    items.push_back({kCtmCut, L"Cut\tCtrl+X"});  // (then as each block's menu: blockrows::addMenu)
+    items.push_back({kCtmCopy, L"Copy\tCtrl+C"});
+    items.push_back({kCtmPaste, L"Paste\tCtrl+V", s.canPaste});
+    items.push_back({kCtmDuplicate, L"Duplicate\tCtrl+D"});
+    items.push_back({0, L""});
+    if (!s.block) items.push_back({kCtmToggle, s.off ? L"Turn on" : L"Turn off"});
+    items.push_back({kCtmUp, L"Move up\tAlt+Up", s.canMoveUp});
+    items.push_back({kCtmDown, L"Move down\tAlt+Down", s.canMoveDown});
     if (s.isAction) {
         items.push_back({kCtmOut, L"Move out\tCtrl+Left", s.canMoveOut});
         items.push_back({kCtmIn, L"Move in\tCtrl+Right", s.canMoveIn});
     }
-    items.push_back({kCtmDuplicate, L"Duplicate\tCtrl+D"});
-    items.push_back({kCtmDelete, L"Delete\tDel"});
     items.push_back({0, L""});
-    items.push_back({kCtmCopy, L"Copy\tCtrl+C"});
-    items.push_back({kCtmPaste, L"Paste\tCtrl+V", s.canPaste});
+    items.push_back({kCtmDelete, L"Delete\tDel"});
     return items;
 }
 
@@ -942,7 +948,7 @@ public:
     virtual void toggleEntry(int kind, int i) = 0;
     virtual void duplicateEntry(int kind, int i) = 0;
     virtual void deleteEntry(int kind, int i) = 0;
-    virtual void moveEntry(int kind, int from, int to) = 0;
+    virtual void moveEntry(int kind, int from, int before) = 0;  // it, or all the chosen ones, before the row `before` (the count: at the end)
     virtual void moveRow(int i, bool in) = 0;
     virtual void editBlock(int i) = 0;  // selects the block's action, then edits its block
     virtual void entryMenu(int kind, int i, draw::Point at) = 0;
@@ -965,6 +971,7 @@ struct CtHit {
     std::function<void(draw::Point)> context;
     std::wstring tip;
     draw::Cursor cursor = draw::Cursor::Arrow;
+    bool several = false;  // a block that is one of several chosen
 };
 
 // One of a row's actions at its right edge: a bare icon, its tip, what it does, its tone and state.
@@ -1016,7 +1023,25 @@ public:
         gPaintZoom = 100;
         if (of) c.setFont(of);
     }
-    bool key(const draw::KeyEvent& e) override { return host_.listKey(triggers_, e); }
+    bool key(const draw::KeyEvent& e) override {
+        if (!triggers_ && e.down && !(e.mods & (draw::kCtrl | draw::kAlt)) && host_.entryIndex() >= 0) {
+            const int kind = host_.entryKind(), i = host_.entryIndex();
+            if (e.key == draw::Key::Tab || e.key == draw::Key::Enter) {  // the selected row's values
+                std::vector<Chip> own;
+                for (const Chip& ch : chips_)
+                    if (ch.kind == kind && ch.i == i) own.push_back(ch);
+                const bool back = (e.mods & draw::kShift) != 0;
+                const int next = e.key == draw::Key::Enter ? std::max(0, focus_) : focus_ < 0 && back ? int(own.size()) - 1 : focus_ + (back ? -1 : 1);
+                if (next < 0 || next >= int(own.size())) return focus_ = -1, invalidate(), false;  // (Tab goes on to the page's next part)
+                focus_ = next, invalidate();
+                const Chip ch = own[size_t(next)];
+                return host_.chipClick(ch.kind, ch.i, ch.pi, ch.r), true;
+            }
+            if (e.key == draw::Key::Escape) return focus_ = -1, host_.clickEntry(kind, i), true;  // (only that one is chosen)
+        }
+        if (e.down && focus_ >= 0) focus_ = -1, invalidate();
+        return host_.listKey(triggers_, e);
+    }
     // C or A on the page (the program's keys, sdl_classic_triggers.inc: sdlClassicAdd): that list's add link, as a click
     // on it (nothing when no trigger is selected or the list is full). The picker opens at the link as last painted (at
     // the top before a paint), or at the view's edge when the link is scrolled out of it.
@@ -1035,9 +1060,13 @@ public:
         case draw::MouseKind::Move:
             if (drag_.from >= 0 && grip_.move(*this, e.pt)) {  // a row dragged: its place follows, and the list scrolls at its edges
                 drag_.to = toIndex(drag_.list, e.pt.y);
-                const int edge = scale(20);
-                if (e.pt.y < edge) scrollTo(scroll_ - scale(12));
-                else if (e.pt.y > height() - edge) scrollTo(scroll_ + scale(12));
+                edge_.at(*this, e.pt.y, 0, height(), [this, y = e.pt.y](int by) {
+                    if (drag_.from < 0 || !grip_.dragging()) return false;
+                    drag_.to = toIndex(drag_.list, y);
+                    const int was = scroll_;
+                    scrollTo(was + by);
+                    return invalidate(), scroll_ != was;
+                });
             }
             if (grip_.dragging()) invalidate();  // (the drag moves the rows)
             else if (const draw::Rect over = hoverRectAt(e.pt); over != hoverRect_) hoverRect_ = over, invalidate();  // the hover moved to another part
@@ -1049,7 +1078,21 @@ public:
             if (e.button != 0) return false;
             if (draw::Host* h = host()) h->focus(*this);
             const CtHit* hit = hitAt(e.pt, true);
+            focus_ = -1, pressClick_ = nullptr;
             if (!hit) return true;
+            if (hit->drag && hit->click) {  // a block: chosen now, and a drag moves it (all the chosen ones, when it is one of several)
+                const auto click = hit->click;
+                const bool several = hit->several;
+                if (!(e.mods & (draw::kCtrl | draw::kShift))) {
+                    hit->drag(e.pt);
+                    grip_.press(*this, drag_.from, e.pt);
+                    if (several) return pressClick_ = click, true;  // (the others stay chosen until the mouse goes up)
+                }
+                gCtClickMods = e.mods;
+                click();  // (last: the page can be made again)
+                gCtClickMods = 0;
+                return true;
+            }
             if (hit->drag) {
                 hit->drag(e.pt);
                 grip_.press(*this, drag_.from, e.pt);  // (kitui::ItemDrag: a drag after 4 px, the mouse captured, Esc ends it)
@@ -1072,9 +1115,16 @@ public:
             }
             if (e.button != 0 || drag_.from < 0) return true;
             const Drag d = std::exchange(drag_, Drag{});
-            const bool dropped = grip_.release(*this, e.pt) >= 0;  // (a click on the grip, or a release outside: no move)
-            if (dropped && d.to != d.from && d.to != d.from + 1 && d.moved) d.moved(d.from, d.to > d.from ? d.to - 1 : d.to);
+            const auto click = std::exchange(pressClick_, nullptr);
+            const bool was = grip_.dragging(), dropped = grip_.release(*this, e.pt) >= 0;  // (a click on the grip, or a release outside: no move)
             invalidate();
+            if (!was && click) return click(), true;  // (a plain click on one of several: only that one)
+            if (dropped && d.list) {  // conditions or actions: before that row
+                const auto& at = rowIndex_[d.list];
+                if (d.moved) d.moved(d.from, d.to < int(at.size()) ? at[size_t(d.to)] : INT_MAX);
+            } else if (dropped && d.to != d.from && d.to != d.from + 1 && d.moved) {
+                d.moved(d.from, d.to > d.from ? d.to - 1 : d.to);
+            }
             return true;
         }
         case draw::MouseKind::Wheel:
@@ -1103,7 +1153,9 @@ public:
         }
     }
     draw::Cursor cursor(draw::Point pt) override {
+        if (grip_.dragging()) return draw::Cursor::SizeAll;
         const CtHit* hit = hitAt(pt, true);
+        if (hit && hit->drag && hit->click) return pt.x < hit->r.left + scale(20) ? draw::Cursor::SizeAll : draw::Cursor::Arrow;
         return hit ? hit->cursor : draw::Cursor::Arrow;
     }
     std::wstring tip(draw::Point pt) override {
@@ -1133,7 +1185,8 @@ public:
 private:
     // The row being dragged (`from`, `to` in its list) and what it does when it is dropped.
     struct Drag {
-        int list = 0, from = -1, to = -1;
+        int list = 0, from = -1, to = -1;  // (`to`: a row as painted)
+        int left = 0;                      // a block's left edge (its drop line starts there)
         std::function<void(int, int)> moved;
     };
 
@@ -1175,14 +1228,14 @@ private:
         return gDock.triggersCompact || ctIsHeading(host_.triggers()[size_t(i)]) ? scale(stardraft::kit::kRowH) : scale(44);
     }
 
-    // A row that can be reordered: its grip (on the row under the mouse, or while it is dragged) and the drag by the grip.
-    // `block`: the row's face shows the grip and the drag. `at`: where the grip is, from the row's left edge.
-    void reorderRow(draw::Canvas& c, int list, draw::Rect row, int index, std::function<void(int, int)> moved, bool block = false, int at = 0) {
+    // A trigger's row, which can be reordered: its grip (on the row under the mouse, or while it is dragged) and the drag by the
+    // grip. `at`: where the grip is, from the row's left edge.
+    void reorderRow(draw::Canvas& c, int list, draw::Rect row, int index, std::function<void(int, int)> moved, int at = 0) {
         rows_[list].push_back(row);
         const bool dragging = drag_.from >= 0 && grip_.dragging() && drag_.list == list;
         const bool me = dragging && drag_.from == index;
-        if (me && !block) c.fill(row, kSel, 160);
-        if (!block && !at && (hot(row) || me)) kitpaint::drawGrip(c, row.left + scale(5), (row.top + row.bottom) / 2 - scale(6), me);
+        if (me) c.fill(row, kSel, 160);
+        if (!at && (hot(row) || me)) kitpaint::drawGrip(c, row.left + scale(5), (row.top + row.bottom) / 2 - scale(6), me);
         const draw::Rect g{row.left + at, row.top, row.left + at + scale(18), row.bottom};
         CtHit& h = hit(g, nullptr, L"Drag to move", draw::Cursor::SizeAll);
         h.drag = [this, list, index, moved](draw::Point pt) {
@@ -1196,7 +1249,8 @@ private:
         const auto& rs = rows_[list];
         if (rs.empty()) return;
         const int y = drag_.to < int(rs.size()) ? rs[size_t(drag_.to)].top : rs.back().bottom;
-        kitpaint::drawDropLine(c, rs.front().left, rs.front().right, y);
+        if (list) blockrows::drawDropMark(c, drag_.left, rs.front().right - drag_.left, drag_.to < int(rs.size()) ? y : y + blockrows::gap() + blockrows::listGap());
+        else kitpaint::drawDropLine(c, rs.front().left, rs.front().right, y);
     }
 
     // An add row (the kit's, as under the Triggers pane's lists) with its key.
@@ -1295,7 +1349,7 @@ private:
                 c.text(r, p.text, dim ? kFaint : p.part == CtPart::Eud ? kDim : kText, draw::kMiddle | draw::kEllipsis);
                 continue;
             }
-            blockrows::drawChip(c, {r.left, r.top, r.right, r.bottom}, hot(r), dim, false, false);
+            blockrows::drawChip(c, {r.left, r.top, r.right, r.bottom}, hot(r) && !grip_.dragging(), dim, false, focus_ >= 0 && kind == host_.entryKind() && index == host_.entryIndex() && int(std::count_if(chips_.begin(), chips_.end(), [&](const Chip& ch) { return ch.kind == kind && ch.i == index; })) == focus_);
             const int pad = blockrows::chipPad(), pi = p.param;
             c.text({r.left + pad, r.top, r.right - pad + scale(1), r.bottom}, p.text, dim ? kFaint : kTrigBlue, draw::kMiddle | draw::kEllipsis);
             if (def && pi >= 0 && pi < int(def->params.size())) {
@@ -1350,7 +1404,7 @@ private:
                 CtHit& h = hit(r, [this, i] { host_.clickTrigger(i); }, (cond.empty() ? L"" : cond + L". ") + acts);
                 h.context = [this, i](draw::Point p) { host_.triggerMenu(i, p); };
             }
-            reorderRow(c, 0, r, k, [this](int from, int to) { host_.moveShown(from, to); }, false, heading ? iconX : 0);
+            reorderRow(c, 0, r, k, [this](int from, int to) { host_.moveShown(from, to); }, heading ? iconX : 0);
             if (!visible(r)) continue;
             const bool lit = sel || checked;
             if (heading) {  // a heading: its arrow, its folder, its comment, and how many triggers it holds
@@ -1438,7 +1492,7 @@ private:
         const ClassicTrigger* t = host_.selectedTrigger();
         for (int kind = 0; kind < 2; ++kind) {
             const int list = kind + 1;
-            rows_[list].clear();
+            rows_[list].clear(), rowIndex_[list].clear();
             const draw::Rect head{x0, y, x1, y + scale(28)};
             kitpaint::drawGlyph(c, {head.left, head.top, head.left + scale(16), head.bottom}, folded_[kind] ? UiIcon::ChevronRight : UiIcon::ChevronDown, kDim, 9);
             c.text({head.left + scale(20), head.top, head.right, head.bottom}, kind ? L"Actions" : L"Conditions", kText, draw::kMiddle);
@@ -1453,6 +1507,8 @@ private:
             const int count = t ? (kind ? t->actionCount() : t->conditionCount()) : 0;
             if (!t) y = noneRow(c, x0, y, x1);  // (a trigger: its add row says it)
             int hiddenEnd = -1;  // the children of a collapsed block are not shown: up to this row
+            int chosen = 0;
+            for (int i = 0; i < count; ++i) chosen += host_.entryMarked(kind, i);
             for (int i = 0; i < count; ++i) {
                 if (kind && i < hiddenEnd) continue;
                 hiddenEnd = -1;
@@ -1472,29 +1528,35 @@ private:
                     acts.push_back({UiIcon::Back, L"Move out (Ctrl+Left)", [this, i] { host_.moveRow(i, false); }, stardraft::kit::Tone::Normal, false, canOut});
                     acts.push_back({UiIcon::Forward, L"Move in (Ctrl+Right)", [this, i] { host_.moveRow(i, true); }, stardraft::kit::Tone::Normal, false, canIn});
                 }
-                acts.push_back({UiIcon::Duplicate, L"Duplicate", [this, kind, i] { host_.duplicateEntry(kind, i); }});
-                acts.push_back({UiIcon::Delete, L"Delete (Del)", [this, kind, i] { host_.deleteEntry(kind, i); }, stardraft::kit::Tone::Danger});
+                acts.push_back({UiIcon::Duplicate, blockrows::tipDuplicate(), [this, kind, i] { host_.duplicateEntry(kind, i); }});
+                acts.push_back({UiIcon::Delete, blockrows::tipDelete(), [this, kind, i] { host_.deleteEntry(kind, i); }, stardraft::kit::Tone::Danger});
                 const int textX = x + blockrows::textX() + (isBlock ? scale(18) : 0);
                 const int textRight = x1 - scale(8) - scale(stardraft::kit::kIconBox) * int(acts.size()) - (isBlock ? scale(100) : 0);
                 const Sentence s = act ? layoutSentence(c, *act, 1, i, textRight - textX) : layoutSentence(c, t->conditions[size_t(i)], 0, i, textRight - textX);
                 const draw::Rect r{x, y, x1, y + s.height + 2 * blockrows::pad()};
                 y = r.bottom + under;
                 const bool sel = (host_.entryKind() == kind && host_.entryIndex() == i) || host_.entryMarked(kind, i);
-                const bool moving = drag_.from == i && drag_.list == list && grip_.dragging();
+                const bool marked = host_.entryMarked(kind, i);
+                const bool moving = drag_.list == list && grip_.dragging() && (drag_.from == i || (marked && host_.entryMarked(kind, drag_.from)));
                 // The line at the left of each block that the row is in.
                 for (int lv = 0; lv < depth; ++lv) blockrows::drawListLine(c, x0 + lv * blockrows::listX(), r.top - under, r.bottom, false);
                 if (visible(r)) {
                     const ClassicDef* def = kind ? classicActionDef(type) : classicConditionDef(type);
                     blockrows::Face f;
-                    f.on = sel, f.hot = hot(r), f.moving = moving, f.dim = off || moving, f.container = isBlock;
+                    f.on = sel, f.hot = hot(r) && !grip_.dragging(), f.moving = moving, f.dim = off || moving, f.container = isBlock;
                     f.note = act && type == kCtCommentType;  // (a comment reads as a note between the blocks)
                     f.color = trigCategoryColor(def ? ctEntryBlock(!kind, def->name) : nullptr);
                     if (isBlock) f.color = trigContainerLine();
                     blockrows::drawFace(c, {r.left, r.top, r.right, r.bottom}, f);
                     CtHit& h = hit(r, [this, kind, i] { host_.clickEntry(kind, i); });
                     h.context = [this, kind, i](draw::Point p) { host_.entryMenu(kind, i, p); };
+                    h.several = marked && chosen > 1;
+                    h.drag = [this, list, kind, i, left = r.left](draw::Point pt) {
+                        drag_.list = list, drag_.from = i, drag_.left = left, drag_.to = toIndex(list, pt.y);
+                        drag_.moved = [this, kind](int from, int before) { host_.moveEntry(kind, from, before); };
+                    };
                 }
-                reorderRow(c, list, r, i, [this, kind](int from, int to) { host_.moveEntry(kind, from, to); }, true);
+                rows_[list].push_back(r), rowIndex_[list].push_back(i);
                 if (!visible(r)) continue;
                 const int ty = r.top + blockrows::pad();
                 if (isBlock) {  // the chevron: expanded (down) or collapsed (right)
@@ -1510,7 +1572,7 @@ private:
                 if (act) drawSentence(c, s, *act, 1, i, textX, ty, off || moving);
                 else drawSentence(c, s, t->conditions[size_t(i)], 0, i, textX, ty, off || moving);
                 const RECT line = blockrows::actionLine({r.left, r.top, r.right, r.bottom});
-                if (hot(r) || sel) rowActions(c, {line.left, line.top, line.right, line.bottom}, acts, true, true);
+                if (!grip_.dragging() && (hot(r) || (sel && chosen < 2))) rowActions(c, {line.left, line.top, line.right, line.bottom}, acts, true, true);
             }
             dropLine(c, list);
             if (t) {  // the add row: an action inside the selected block says which block
@@ -1538,12 +1600,16 @@ private:
     bool triggers_ = true;
     mutable bool folded_[2] = {};  // Conditions and Actions: folded under their headings
     std::vector<CtHit> hits_;
+    std::vector<int> rowIndex_[3];     // (which condition or action each is: a collapsed block hides its actions)
     std::vector<draw::Rect> rows_[3];  // the rows of each list as painted: the triggers, the conditions, the actions
     Drag drag_;
+    blockrows::EdgeScroll edge_;
+    int focus_ = -1;                     // the selected row's value that Tab is on
+    std::function<void()> pressClick_;   // the press was on one of several chosen rows: its click, when the mouse goes up
     kitui::ItemDrag grip_;  // (the drag of drag_'s row: its threshold, the capture, Esc)
 public:
     void captureLost() override {
-        if (grip_.armed()) grip_.cancel(*this), drag_ = {}, invalidate();
+        if (grip_.armed()) grip_.cancel(*this), drag_ = {}, pressClick_ = nullptr, invalidate();
     }
 private:
     draw::Rect hoverRect_;  // the part the mouse is over (its hit's rectangle at the last move)

@@ -1286,7 +1286,7 @@ int main(int argc, char** argv) {
               code.find(") * 42 >= ((2) + (3)) * 1000) {") != std::string::npos && code.find("Wait(") == std::string::npos,
           "a Sequence: three steps at 0, 2 and 5 seconds, without Wait");
     check(code.find("if (getgametick() * 42 >= tm") != std::string::npos && code.find("f = (30) * 1000;") != std::string::npos && code.find(") * 24;") == std::string::npos,
-          "Every so often counts in ms: a frame is 42 ms, not 1/24 of a second");
+          "At intervals counts in ms: a frame is 42 ms, not 1/24 of a second");
     check(code.find("// The mineral cost per unit produced\nvar v_gold = 0;") != std::string::npos, "a variable's description is the comment above it");
     check(code.find("const v_greeting = StringBuffer(876);  // greeting (text, at most 218 letters)") != std::string::npos &&
               code.find("v_greeting.insert(0, \"Welcome, commander\");") != std::string::npos &&
@@ -2022,7 +2022,7 @@ int main(int argc, char** argv) {
             const std::string ucode = us.generate(map, uis);
             check(ucode.find(".posY, 1)") != std::string::npos && ucode.find(".posY, 0)") != std::string::npos && ucode.find("sd_tileAt(") != std::string::npos &&
                       ucode.find("import .sdlib.f_sd_tileAt;") != std::string::npos,
-                  "The tile under a unit reads the tile or the tile group at the unit's place");
+                  "Tile under a unit reads the tile or the tile group at the unit's place");
             const std::string lib2 = TriggerSet::helperLibrary();
             check(lib2.find("const sd_mapTiles = Db(sd_mapChk.getsection(\"MTXM\")") != std::string::npos && lib2.find("wread(sd_mapTiles + 2 * (ty * w + tx))") != std::string::npos &&
                       lib2.find("0x5993C4") == std::string::npos,
@@ -2214,7 +2214,7 @@ int main(int argc, char** argv) {
             {"current player where there is none", [&](TriggerNode& t) { t.actions = {make("act.ai")}; }, "has a value only in For each player",
              TriggerIssue::Level::Warning},
             {"Wait", [&](TriggerNode& t) { t.actions = {make("act.wait")}; }, "the other triggers of the player stop", TriggerIssue::Level::Warning},
-            {"Transmission", [&](TriggerNode& t) { t.actions = {make("act.transmission")}; }, "Show text and Talking portrait do not stop them",
+            {"Transmission", [&](TriggerNode& t) { t.actions = {make("act.transmission")}; }, "Display text and Talking portrait do not stop them",
              TriggerIssue::Level::Warning},
             {"Exactly on game time",
              [&](TriggerNode& t) { t.conditions = {block("cond.elapsed", {"Exactly", "10"})}; }, "they can miss Exactly", TriggerIssue::Level::Warning},
@@ -2331,7 +2331,7 @@ int main(int argc, char** argv) {
         const auto fixes = TriggerSet::costFixes(heavy, 2);
         bool filter = false, every = false;
         for (const auto& f : fixes) filter |= f.kind == TriggerCostFix::Kind::FilterInLoop, every |= f.kind == TriggerCostFix::Kind::EverySecond;
-        check(before > TriggerSet::kHeavy && filter && !every, "a heavy unit loop (cost " + std::to_string(before) + ") gets a suggestion: the loop checks the type (no Every so often: the timing blocks are hidden)");
+        check(before > TriggerSet::kHeavy && filter && !every, "a heavy unit loop (cost " + std::to_string(before) + ") gets a suggestion: the loop checks the type (no At intervals: the timing blocks are hidden)");
         TriggerNode fixed = heavy;
         const TriggerCostFix* ff = nullptr;
         for (const auto& f : fixes)

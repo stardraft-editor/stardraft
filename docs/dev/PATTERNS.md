@@ -197,12 +197,25 @@ is a **floating card** (apps/editor/sdl_floating_card.inc), not a system window:
 
 ## Lists of blocks
 
-Triggers, unit effects, a mission's choices, animation steps and AI scripts are the same thing to a user: cards with
-sentences. They use one look and one set of actions (views_block_rows.inc).
+Triggers (in a project, Classic and Dynamic), a briefing's actions, unit effects, a mission's choices, animation steps and
+AI scripts are the same thing to a user: cards with sentences. They use one look and one set of actions
+(views_block_rows.inc: `drawFace`, the sizes, `addMenu`, the tooltips, `EdgeScroll`; kitui::ItemDrag for the drag). They
+all follow Compact rows. A new list of blocks uses these, and paints no box, grip or line of its own.
 
 - **A card** has the name or the event in its heading, then a block for each sentence. The add row is under the blocks.
 - **A click on a chip** opens the control of its type; Tab applies the value and goes to the next one.
-- **The order** changes with a drag (the grip) or Alt+Up and Alt+Down. Cut, copy, paste and duplicate work on blocks.
+- **The order** changes with a drag or Alt+Up and Alt+Down. A press anywhere on the block, but not on a value or a button,
+  chooses it and can start the drag; the grip only shows that it moves. The list scrolls while the mouse is near its top
+  or bottom edge. Esc, or a release outside the list, moves nothing.
+- **Several blocks:** Shift+click takes the blocks to there, Ctrl+click adds one or takes it away, Shift+Up and Shift+Down
+  grow the choice. They are of one list. A drag, the keys and the menu act on all of them; the buttons on a row show for the
+  row under the mouse.
+- **The buttons** on the block under the mouse, or the selected one: its own, then Turn off, Duplicate, Delete. Each
+  tooltip has the key.
+- **The right-click menu:** the block's own items, then Cut, Copy, Paste, Duplicate, then Turn off, Move up, Move down, then
+  Delete.
+- **The keys:** Up and Down go to the block before or after, Tab and Enter open its values, Esc leaves them, Delete, Ctrl+X,
+  Ctrl+C, Ctrl+V and Ctrl+D as in Edit.
 - **The text of the file** is one step behind: Edit as text, or the text beside the blocks. A text with an error stays
   in its box, says why, and changes nothing.
 
@@ -244,7 +257,8 @@ A mask or a filter changes what the next edit or the list does. The user must al
 ## Drag and drop
 
 - **One helper:** kitui::ItemDrag (core/kit_surface.inc). A press becomes a drag after 4 pixels; the view captures the
-  mouse while it drags; a release outside the view, a lost capture or Esc cancels it.
+  mouse while it drags; a release outside the view, a lost capture or Esc cancels it. A long list scrolls at its edges
+  while the drag is on (blockrows::EdgeScroll), also when the mouse is still.
 - **The sign:** a row that moves shows the grip and the kit's drop line (kitui::reorderRow, kitui::reorderDropLine; painted by
   hand: kitpaint::drawReorderRow and drawDropLine). A
   drop into a group (a folder, a layer) outlines the group's row.
@@ -314,7 +328,16 @@ Places that do not follow a pattern yet. Each has a reason, or it is work to do.
 - Direct msgbox::ask in two core views: the Mod terrain mapper and the Ramp and bridge mapper (kept: mod
   tools for the mod team, terse on purpose).
 
+**Lists of blocks**
+
+- Unit effects and auras: no selection, no drag and no keys for a block (kept: their order means nothing, and a value is
+  selected with Tab). Duplicate and Delete are on the card and in its menu.
+- A mission's choices and animation steps: no Turn off (their files have no such state).
+- Classic triggers: Ctrl+Up and Ctrl+Down move a row too (kept: the keys of earlier releases), and Tab goes on to the page's
+  next part after the last value.
+- The trigger lists at the left (Classic triggers, Dynamic triggers, Triggers) are lists of triggers, not blocks: the grip
+  starts the drag in Classic triggers.
+
 **Drag and drop**
 
-- kitui::ItemDrag is used by the Layer list, the Custom list, Map strings, the Units list, Classic triggers and the
-  Triggers pane. The kit's own drags (the tree, the tab strip) and the Map tabs have their own code, with the same 4 px.
+- kitui::ItemDrag is used by the Layer list, the Custom list, Map strings, the Units list and each list of blocks. The kit's own drags (the tree, the tab strip) and the Map tabs have their own code, with the same 4 px.

@@ -1666,7 +1666,7 @@ There is no variable with the name 	Aucune variable ne porte le nom
  is a constant. You cannot change it	 est une constante. Vous ne pouvez pas la modifier
  acts for the current player. Put it in For each player	 agit pour le joueur actuel. Placez-le dans Pour chaque joueur
 : the other triggers of the player stop until it is complete	: les autres déclencheurs du joueur s'arrêtent jusqu'à ce qu'il soit terminé
-. Show text and Talking portrait do not stop them	. Afficher le texte et Portrait parlant ne les arrêtent pas
+. Display text and Talking portrait do not stop them	. Afficher le texte et Portrait parlant ne les arrêtent pas
 Reads or writes game memory at an address. Remastered permits only some addresses	Lit ou écrit la mémoire du jeu à une adresse. Remastered n'autorise que certaines adresses
  is not the same on each computer. Use it in Run local block, or only for what a player sees or hears: if it changes the game, the game desyncs	 n'est pas identique sur chaque ordinateur. Utilisez-le dans Exécuter un bloc local, ou uniquement pour ce qu'un joueur voit ou entend: s'il modifie la partie, la partie se désynchronise
 Use Player 1 to Player 8, or the current player	Utilisez Joueur 1 à Joueur 8, ou le joueur actuel
@@ -3639,15 +3639,15 @@ the Terrain choices	les choix de Terrain
 • Drag an edge or corner: size\r\n• Drag inside: move\r\n• Arrow keys: move 2 tiles	• Glisser un bord ou un coin : taille\r\n• Glisser à l'intérieur : déplacer\r\n• Flèches : déplacer de 2 tuiles
 • No change	• Aucun changement
 A minus B with A smaller than B gives a number above 4 billion. This value does not.	A moins B, avec A plus petit que B, donne un nombre supérieur à 4 milliards. Cette valeur ne le fait pas.
-A number kept in a range	Un nombre maintenu dans une plage
-A remainder	Un reste
+Number in a range	Nombre dans une plage
+Remainder	Reste
 Do not divide by 0.	Ne divisez pas par 0.
 Each computer has its own value. Use it only for what that player sees, for example in Run local block. For a value that is the same on each computer, use "{player}'s mouse x on the map".	Chaque ordinateur a sa propre valeur. Utilisez-la seulement pour ce que ce joueur voit, par exemple dans Exécuter le bloc local. Pour une valeur identique sur chaque ordinateur, utilisez "{player}'s mouse x on the map".
 Each computer has its own value. Use it only for what that player sees, for example in Run local block. For a value that is the same on each computer, use "{player}'s mouse y on the map".	Chaque ordinateur a sa propre valeur. Utilisez-la seulement pour ce que ce joueur voit, par exemple dans Exécuter le bloc local. Pour une valeur identique sur chaque ordinateur, utilisez "{player}'s mouse y on the map".
 Each computer has its own value. Use it only for what that player sees, for example in Run local block. To send it to every computer, use "Share a local value".	Chaque ordinateur a sa propre valeur. Utilisez-la seulement pour ce que ce joueur voit, par exemple dans Exécuter le bloc local. Pour l'envoyer à chaque ordinateur, utilisez "Partager une valeur locale".
 Game time in seconds	Temps de jeu en secondes
 Goes through the units of a unit group: "the unit" is each one. A unit that died runs "When it dies" once and leaves the group.	Parcourt les unités d'un groupe d'unités : "the unit" est chacune d'elles. Une unité morte exécute "When it dies" une fois et quitte le groupe.
-How long the game has run, in game seconds: the time that the Elapsed time condition reads. At Fastest speed, a game second is shorter than a real second.	Depuis combien de temps le jeu tourne, en secondes de jeu : le temps que lit la condition Elapsed time. À la vitesse Fastest, une seconde de jeu est plus courte qu'une seconde réelle.
+How long the game has run, in game seconds, as the Game time condition reads it. At Fastest speed, a game second is shorter than a real second.	Depuis combien de temps le jeu tourne, en secondes de jeu : le temps que lit la condition Elapsed time. À la vitesse Fastest, une seconde de jeu est plus courte qu'une seconde réelle.
 How many of Player 1 to Player 8 are in the game: people and computers that have not left.	Combien de joueurs, du Joueur 1 au Joueur 8, sont dans la partie : humains et ordinateurs qui n'ont pas quitté.
 If the difference between score and target is at most 5: the score is near the target.	Si la différence entre le score et l'objectif est d'au plus 5 : le score est proche de l'objectif.
 If the number of players in the game is at most 1: the last player wins.	Si le nombre de joueurs dans la partie est d'au plus 1 : le dernier joueur gagne.
@@ -3660,20 +3660,20 @@ It moves the location from where it is now. To put the location at a distance fr
 Moves a location by a distance in a direction, in pixels. One tile is 32 pixels. The direction is 0 to 255, as the game counts directions: 0 is up, 64 is right, 128 is down and 192 is left. The location keeps its size.	Déplace un emplacement d'une distance dans une direction, en pixels. Une tuile fait 32 pixels. La direction va de 0 à 255, comme le jeu compte les directions : 0 est le haut, 64 la droite, 128 le bas et 192 la gauche. L'emplacement garde sa taille.
 Player 1's name is "Mapmaker": give the map maker access to test commands.	Le nom du Joueur 1 est "Mapmaker" : donner au créateur de la carte l'accès aux commandes de test.
 Runs its actions for each unit made since this loop last ran: trained, built, morphed, or made by a trigger. Inside the loop, the unit is "the unit".	Exécute ses actions pour chaque unité créée depuis la dernière exécution de cette boucle : entraînée, construite, transformée ou créée par un déclencheur. Dans la boucle, l'unité est "the unit".
-Runs its actions for each unit on the map that matches. Inside the loop, the unit is "the unit". For one player, it goes through only that player's units (faster).	Exécute ses actions pour chaque unité de la carte qui correspond. Dans la boucle, l'unité est "the unit". Pour un seul joueur, elle parcourt seulement les unités de ce joueur (plus rapide).
+Runs its actions for each unit on the map that matches. Inside the loop, the unit is "the unit". It is faster for one player, because it goes through only that player's units.	Exécute ses actions pour chaque unité de la carte qui correspond. Dans la boucle, l'unité est "the unit". Pour un seul joueur, elle parcourt seulement les unités de ce joueur (plus rapide).
 Runs its blocks once for each item of the list, or 8 times for a player array. The counter is the number of the item, for example 0, 1, 2 and so on. Use the counter as the index, for example "change item counter of the list".	Exécute ses blocs une fois pour chaque élément de la liste, ou 8 fois pour un tableau de joueurs. Le compteur est le numéro de l'élément, par exemple 0, 1, 2 et ainsi de suite. Utilisez le compteur comme index, par exemple "change item counter of the list".
 Set gold to the number in the chat line after "-give ": the value of a chat command.	Définir gold sur le nombre dans la ligne de chat après "-give " : la valeur d'une commande de chat.
 Set hp to hp + 20, but at least 0 and at most 100: heal the hero, but not above 100.	Définir hp à hp + 20, mais au moins 0 et au plus 100 : soigner le héros, sans dépasser 100.
 Set start to game seconds since the game started: keep the time when the wave starts. Subtract it later to get the wave's time.	Définir start aux secondes de jeu depuis le début de la partie : garder le temps du début de la vague. Soustrayez-le plus tard pour obtenir le temps de la vague.
 Shift a location in a direction	Décaler un emplacement dans une direction
-The difference of two	La différence de deux
+Difference	Différence
 The game keeps hit points, shields and energy in 1/256ths. Thus "exactly 40" can miss a unit at 40.5. Use at least or at most.	Le jeu garde les points de vie, boucliers et énergie en 1/256e. Ainsi "exactly 40" peut manquer une unité à 40,5. Utilisez au moins ou au plus.
 The larger number minus the smaller number. It is never below 0.	Le plus grand nombre moins le plus petit. Jamais inférieur à 0.
-The number of players	Le nombre de joueurs
+Player count	Nombre de joueurs
 The number, or the minimum when it is smaller, or the maximum when it is larger.	Le nombre, ou le minimum s'il est plus petit, ou le maximum s'il est plus grand.
 What is left when the first number is divided by the second: 7 divided by 3 gives the remainder 1.	Ce qui reste quand le premier nombre est divisé par le second : 7 divisé par 3 donne le reste 1.
 a player types "-help" in the chat: show the help text.	un joueur tape "-help" dans le chat : afficher le texte d'aide.
-a player types a chat line that starts with "-give ". With Add resources and The number in the chat line after "-give ", a chat command gives minerals.	un joueur tape une ligne de chat qui commence par "-give ". Avec Add resources et Le nombre dans la ligne de chat after "-give ", une commande de chat donne des minéraux.
+a player types a chat line that starts with "-give ". With Change resources and Chat line number after "-give ", a chat command gives minerals.	un joueur tape une ligne de chat qui commence par "-give ". Avec Add resources et Nombre dans la ligne de chat after "-give ", une commande de chat donne des minéraux.
 a player types a chat line that ends with "please": give the help only to a player who asks nicely.	un joueur tape une ligne de chat qui se termine par "please" : n'aider que le joueur qui demande poliment.
 a player types a chat line: the player is there, so start the count of the idle time again.	un joueur tape une ligne de chat : le joueur est présent, donc recommencer le compte du temps d'inactivité.
 a player types a chat line with "gg" in it: show "Good game!".	un joueur tape une ligne de chat contenant "gg" : afficher "Good game!".
@@ -3733,15 +3733,15 @@ Reset to one stop that does not change the colors	Réinitialise à un seul arrê
 Order one unit to build	Ordonner à une unité de construire
 order {unit} to build {building} at {where}	ordonner à {unit} de construire {building} à {where}
 morph {unit} into {type}	transformer {unit} en {type}
-Make a unit train a unit type	Faire entraîner un type d'unité à une unité
+Train a unit type	Produire un type d'unité
 make {unit} train {type}	faire entraîner {type} à {unit}
 Put a unit in a control group	Mettre une unité dans un groupe de contrôle
 put {unit} in {player}'s control group {group}, place {slot}	mettre {unit} dans le groupe de contrôle {group} de {player}, place {slot}
 Turn a location around another	Tourner un emplacement autour d'un autre
 turn {where} around {center} by {a}	tourner {where} autour de {center} de {a}
-Fire a weapon from a place to a place	Tirer une arme d'un lieu vers un lieu
+Fire a weapon between locations	Tirer une arme entre deux emplacements
 fire a {attacker} of {player} from {src} at a {target} at {dst}	tirer un {attacker} de {player} depuis {src} sur un {target} à {dst}
-Units a player has at a location	Unités d'un joueur à un emplacement
+Unit count at a location	Nombre d'unités à un emplacement
 how many {unit} {player} has at {where}	combien de {unit} {player} a à {where}
 Distance between two locations	Distance entre deux emplacements
 the distance from {a} to {b}	la distance de {a} à {b}
@@ -3749,10 +3749,10 @@ Distance between two points	Distance entre deux points
 the distance from x {x1}, y {y1} to x {x2}, y {y2}	la distance de x {x1}, y {y1} à x {x2}, y {y2}
 Direction between two locations	Direction entre deux emplacements
 the direction from {a} to {b}	la direction de {a} à {b}
-A unit casts an order on a point	Une unité lance un ordre sur un point
-{unit} casts {order} on a point less than {range} pixels away; put {unitloc} on it and {pointloc} on the point	{unit} lance {order} sur un point à moins de {range} pixels ; mettre {unitloc} sur elle et {pointloc} sur le point
-A unit casts an order on a unit	Une unité lance un ordre sur une unité
-{unit} casts {order} on a unit less than {range} pixels away; put {unitloc} on it and {pointloc} on the target	{unit} lance {order} sur une unité à moins de {range} pixels ; mettre {unitloc} sur elle et {pointloc} sur la cible
+Order cast on a point	Ordre lancé sur un point
+{unit} casts {order} on a point less than {range} pixels away, put {unitloc} on it and {pointloc} on the point	{unit} lance {order} sur un point à moins de {range} pixels, mettre {unitloc} sur elle et {pointloc} sur le point
+Order cast on a unit	Ordre lancé sur une unité
+{unit} casts {order} on a unit less than {range} pixels away, put {unitloc} on it and {pointloc} on the target	{unit} lance {order} sur une unité à moins de {range} pixels, mettre {unitloc} sur elle et {pointloc} sur la cible
 Key:	Touche:
 Player 1 to Player 8	Joueur 1 à Joueur 8
 Brush: paint with the brush size and shape. Drag to paint more.	Pinceau : peint avec la taille et la forme du pinceau. Faites glisser pour peindre plus.
@@ -5457,28 +5457,22 @@ Text and screen	Texte et écran
 Units at a location	Unités à un emplacement
 Units owned	Unités possédées
 Unit count	Nombre d'unités
-Owns the most	Possède le plus
-Owns the most at a location	Possède le plus à un emplacement
-Owns the fewest	Possède le moins
-Owns the fewest at a location	Possède le moins à un emplacement
-A unit is (state)	Une unité est (état)
-A unit's type is	Le type d'une unité est
-A unit's order is on a unit	L'ordre d'une unité porte sur une unité
-A unit was killed by a player	Une unité a été tuée par un joueur
-A unit's owner is	Le propriétaire d'une unité est
-Has the most kills	A le plus d'éliminations
-Has the fewest kills	A le moins d'éliminations
+Most units owned	Plus d'unités possédées
+Most units at a location	Plus d'unités à un emplacement
+Fewest units owned	Moins d'unités possédées
+Fewest units at a location	Moins d'unités à un emplacement
+Unit order target	Cible de l'ordre d'une unité
+Unit killed by a player	Unité tuée par un joueur
+Unit owner	Propriétaire d'une unité
+Fewest kills	Moins d'éliminations
 Deaths	Morts
-Has the most resources	A le plus de ressources
-Has the fewest resources	A le moins de ressources
-Has the highest score	A le score le plus élevé
-Has the lowest score	A le score le plus bas
+Fewest resources	Moins de ressources
 Game time	Temps de jeu
 Countdown timer	Minuteur à compte à rebours
 Compare numbers	Comparer des nombres
-Flag is on	Le flag est activé
+Flag on	Flag activé
 Opponents left	Adversaires restants
-Player is in the game	Le joueur est dans la partie
+Player in the game	Joueur dans la partie
 Any of these	L'une de ces conditions
 Not	Non
 Memory value	Valeur de mémoire
@@ -5520,7 +5514,7 @@ Change resources	Modifier les ressources
 Change score	Modifier le score
 Change deaths	Modifier les morts
 Set alliance	Définir l'alliance
-A player can make a unit type	Un joueur peut produire un type d'unité
+Allow a unit type	Autoriser un type d'unité
 Share vision	Partager la vision
 Screen brightness	Luminosité de l'écran
 Damage against a unit size	Dégâts contre une taille d'unité
@@ -5533,7 +5527,7 @@ Show text	Faire apparaître un texte
 Show text with values	Faire apparaître un texte avec des valeurs
 Set mission objectives	Définir les objectifs de mission
 Play a sound	Jouer un son
-Transmission (holds up triggers)	Transmission (bloque les déclencheurs)
+Transmission (pauses triggers)	Transmission (met les déclencheurs en pause)
 Mute unit speech	Couper la voix des unités
 Unmute unit speech	Rétablir la voix des unités
 Center the camera	Centrer la caméra
@@ -5559,14 +5553,14 @@ Leaderboard: computer players	Classement: joueurs ordinateur
 Pause the timer	Mettre le minuteur en pause
 Resume the timer	Reprendre le minuteur
 After a delay	Après un délai
-Every so often	De temps en temps
+At intervals	À intervalles réguliers
 Sequence (cutscene)	Séquence (cinématique)
 Pause (in a sequence)	Pause (dans une séquence)
-Wait (holds up triggers)	Attendre (bloque les déclencheurs)
+Wait (pauses triggers)	Attendre (met les déclencheurs en pause)
 Change a variable	Modifier une variable
 Turn a flag on or off	Activer ou désactiver un flag
 Random number	Nombre aléatoire
-Set a unit variable to a unit's order target	Définir une variable d'unité sur la cible d'ordre d'une unité
+Get a unit's order target	Obtenir la cible de l'ordre d'une unité
 Set a unit variable	Définir une variable d'unité
 Move a location to a unit	Déplacer un emplacement vers une unité
 Run an AI script	Exécuter un script IA
@@ -5599,41 +5593,38 @@ Change an image's settings	Modifier les paramètres d'une image
 Check an image's settings	Vérifier les paramètres d'une image
 Change an order's settings	Modifier les paramètres d'un ordre
 Check an order's settings	Vérifier les paramètres d'un ordre
-Change an item of a list	Modifier un élément d'une liste
-Check an item of a list	Vérifier un élément d'une liste
-A unit's property	Une propriété d'unité
-A unit type's stat	Une stat d'un type d'unité
-A weapon's stat	Une stat d'arme
-The number in the chat line	Le nombre dans la ligne de chat
-The tile at a location	La tuile à un emplacement
-The tile at a point	La tuile à un point
-A player's resources	Les ressources d'un joueur
+Change a list item	Modifier un élément d'une liste
+Check a list item	Vérifier un élément d'une liste
+Unit property	Propriété d'unité
+Unit type stat	Stat d'un type d'unité
+Weapon stat	Stat d'arme
+Chat line number	Nombre dans la ligne de chat
+Tile at a location	Tuile à un emplacement
+Tile at a point	Tuile à un point
+Player resources	Ressources d'un joueur
 Deaths of a unit type	Morts d'un type d'unité
-The current player	Le joueur actuel
-An item of a list	Un élément d'une liste
-A random number	Un nombre aléatoire
+List item	Élément d'une liste
 Game time in frames	Temps de jeu en images
 Set kills	Définir les éliminations
-Leaderboard: owning units, with a goal	Classement: unités possédées, avec objectif
-Leaderboard: units in a place, with a goal	Classement: unités à un endroit, avec objectif
-Leaderboard: resources, with a goal	Classement: ressources, avec objectif
+Leaderboard: units owned toward a goal	Classement: unités possédées, avec objectif
+Leaderboard: units at a location toward a goal	Classement: unités à un endroit, avec objectif
+Leaderboard: resources toward a goal	Classement: ressources, avec objectif
 Show text on a line	Afficher un texte sur une ligne
 Set the next map	Définir la carte suivante
 Change a unit type's wireframe	Modifier le wireframe d'un type d'unité
 Set a player's name	Définir le nom d'un joueur
-Color a unit as a player's	Colorer une unité aux couleurs d'un joueur
+Change a unit's color	Changer la couleur d'une unité
 Move a location to a point	Déplacer un emplacement vers un point
 Move a location to the mouse	Déplacer un emplacement vers la souris
 Shift a location	Décaler un emplacement
 Set a player's upgrade level	Définir le niveau d'amélioration d'un joueur
-Set a technology researched	Marquer une technologie comme recherchée
+Set a technology	Définir une technologie
 Change a player's property	Modifier une propriété d'un joueur
-A player's upgrade level	Niveau d'amélioration d'un joueur
-A technology is researched	Une technologie est recherchée
+Player upgrade level	Niveau d'amélioration d'un joueur
+Technology researched	Technologie recherchée
 Check a player's property	Vérifier une propriété d'un joueur
-A player is allied with a player	Un joueur est allié à un joueur
-A player shares vision with a player	Un joueur partage sa vision avec un joueur
-A unit is selected	Une unité est sélectionnée
+Allied players	Joueurs alliés
+Unit selected	Unité sélectionnée
 Key pressed	Touche enfoncée
 Key released	Touche relâchée
 Key held	Touche maintenue
@@ -5642,14 +5633,14 @@ Mouse button released	Bouton de souris relâché
 Mouse button held	Bouton de souris maintenu
 Mouse in location	Souris dans l'emplacement
 Mouse near a unit	Souris près d'une unité
-A unit is in a location	Une unité est dans un emplacement
-A player's property	Une propriété d'un joueur
-Units a player has	Unités qu'un joueur possède
-Finished units a player has	Unités terminées qu'un joueur possède
-A player's count	Le nombre d'un joueur
+Unit in a location	Unité dans un emplacement
+Player property	Propriété d'un joueur
+All units owned	Toutes les unités possédées
+Finished units owned	Unités terminées possédées
+Player statistic	Statistique d'un joueur
 Start location X	Position de départ X
 Start location Y	Position de départ Y
-Units a player has selected	Unités sélectionnées par un joueur
+Selected unit count	Nombre d'unités sélectionnées
 Kills of a unit type	Éliminations d'un type d'unité
 Mouse X	Souris X
 Mouse Y	Souris Y
@@ -5659,55 +5650,53 @@ Screen X on this computer	Écran X sur cet ordinateur
 Screen Y on this computer	Écran Y sur cet ordinateur
 Mouse X on this computer	Souris X sur cet ordinateur
 Mouse Y on this computer	Souris Y sur cet ordinateur
-A location's center x	Le centre X d'un emplacement
-A location's center y	Le centre Y d'un emplacement
-The tile under a unit	La tuile sous une unité
+Location center X	Centre X d'un emplacement
+Location center Y	Centre Y d'un emplacement
+Tile under a unit	Tuile sous une unité
 Distance between two units	Distance entre deux unités
 Kill all of a unit type	Tuer toutes les unités d'un type
 Remove all of a unit type	Retirer toutes les unités d'un type
 Show values on a line	Afficher des valeurs sur une ligne
 Show a message in the middle	Afficher un message au milieu
-Show text with values in the middle of the screen	Afficher un texte avec des valeurs au milieu de l'écran
+Show values in the middle	Afficher des valeurs au centre
 Clear a unit's build queue	Vider la file de production d'une unité
 Run a trigger	Exécuter un déclencheur
 Stop this trigger	Arrêter ce déclencheur
 Leave the loop	Quitter la boucle
 Set deaths (bits)	Définir les morts (bits)
 Set memory (bits)	Définir la mémoire (bits)
-A random chance	Une chance aléatoire
-Two units are near	Deux unités sont proches
+Random chance	Chance aléatoire
+Units near each other	Unités proches l'une de l'autre
 Deaths (bits)	Morts (bits)
 Memory (bits)	Mémoire (bits)
-The larger of two	Le plus grand des deux
-The smaller of two	Le plus petit des deux
-A square root	Une racine carrée
+Larger number	Plus grand nombre
+Smaller number	Plus petit nombre
+Square root	Racine carrée
 Direction between two units	Direction entre deux unités
-A number in memory	Un nombre en mémoire
 Bits: AND	Bits: ET
 Bits: OR	Bits: OU
 Bits: XOR	Bits: XOR
 Bits: shift left	Bits: décalage à gauche
 Bits: shift right	Bits: décalage à droite
-A unit is dead	Une unité est morte
-A unit is alive	Une unité est vivante
+Unit dead	Unité morte
+Unit alive	Unité vivante
 Create a unit and set a unit variable	Créer une unité et définir une variable d'unité
 Replace a button	Remplacer un bouton
-Give a unit type another button set	Donner à un type d'unité un autre jeu de boutons
+Change a unit type's button set	Changer le jeu de boutons d'un type d'unité
 Refresh the buttons	Actualiser les boutons
-The game is multiplayer	La partie est multijoueur
-The game's language	La langue du jeu
-A player's name	Le nom d'un joueur
-Which player is the current player	Quel joueur est le joueur actuel
+Multiplayer game	Partie multijoueur
+Game language	Langue du jeu
+Player name	Nom d'un joueur
 Chat line starts with	La ligne de chat commence par
 Chat line ends with	La ligne de chat se termine par
 Chat line contains	La ligne de chat contient
 Chat command	Commande de chat
 Any chat line	Toute ligne de chat
-A unit trains a unit type	Une unité produit un type d'unité
-A unit's build queue is empty	La file de production d'une unité est vide
+Unit type in the queue	Type d'unité dans la file
+Empty build queue	File de production vide
 This computer's player	Le joueur de cet ordinateur
-A point at a direction: x	Un point dans une direction: x
-A point at a direction: y	Un point dans une direction: y
+X offset in a direction	Décalage X dans une direction
+Y offset in a direction	Décalage Y dans une direction
 Units in a group	Unités d'un groupe
 Rename a unit type	Renommer un type d'unité
 Change a game text	Modifier un texte du jeu
@@ -5810,9 +5799,8 @@ Renamed the block and 	Bloc renommé, ainsi que
 My blocks	Mes blocs
 Your variables, and blocks of your own: actions, conditions and values that triggers use	Vos variables et vos propres blocs : actions, conditions et valeurs que les déclencheurs utilisent
 Randomize the random numbers	Relancer les nombres aléatoires
-Name a unit type with a text variable	Nommer un type d'unité avec une variable de texte
-A player's kind is	Le type d'un joueur est
-A player's kind	Le type d'un joueur
+Rename a unit type with a variable	Renommer un type d'unité avec une variable
+Player kind	Type d'un joueur
 Change a player's kind	Changer le type d'un joueur
 None of these	Aucune de ces conditions
 Return a value	Renvoyer une valeur
@@ -5902,7 +5890,7 @@ minutes and seconds	minutes et secondes
 : seconds passed	 : secondes écoulées
 Start, stop or pause a timer	Démarrer, arrêter ou mettre en pause un minuteur
 Change a timer's time left	Modifier le temps restant d'un minuteur
-A timer's value	La valeur d'un minuteur
+Timer value	Valeur d'un minuteur
 Select a timer	Sélectionnez un minuteur
 The length must be a number above 0 or a constant	La durée doit être un nombre supérieur à 0 ou une constante
 The length is at least one frame (0.042 seconds)	La durée est d'au moins une image (0,042 seconde)
@@ -5939,12 +5927,12 @@ No value in this block uses the parameter	Aucune valeur de ce bloc n'utilise le 
 The sentence sets the order	La phrase détermine l'ordre
 How a use of the block reads in a trigger. Click to write it, with each parameter where you want it.	Comment une utilisation du bloc se lit dans un déclencheur. Cliquez pour l'écrire, avec chaque paramètre où vous voulez.
 Sentence   {name}: the place of a parameter; empty: the usual sentence	Phrase   {name} : la place d'un paramètre ; vide : la phrase habituelle
-An upgrade's stat	Une stat d'amélioration
-A technology's stat	Une stat de technologie
-A flingy's movement value	Une valeur de mouvement d'un flingy
-A sprite's setting	Un paramètre d'un sprite
-An image's setting	Un paramètre d'une image
-An order's setting	Un paramètre d'un ordre
+Upgrade stat	Stat d'amélioration
+Technology stat	Stat de technologie
+Flingy movement value	Valeur de mouvement d'un flingy
+Sprite setting	Paramètre d'un sprite
+Image setting	Paramètre d'une image
+Order setting	Paramètre d'un ordre
 upgrade	amélioration
 technology	technologie
 weapon	arme
@@ -7836,66 +7824,66 @@ This condition does not count Scanner Sweep and Map Revealer. A unit that dies i
 Counts all the units of one type that a player owns, anywhere on the map.	Compte toutes les unités d'un type qu'un joueur possède, partout sur la carte.
 Reads the game's own table of unit counts, for one player and one unit type. It is fast, and it can count only the finished units.	Lit la table du jeu qui compte les unités, pour un joueur et un type d'unité. C'est rapide, et il peut ne compter que les unités achevées.
 It counts one unit type of one player. For Men, Buildings or a group of players, use Units owned.	Compte un type d'unité d'un joueur. Pour les troupes, les bâtiments ou un groupe de joueurs, utilisez Unités possédées.
-This condition is true for the player who owns the most units of the type. It compares only the players that the trigger runs for. The player is the current player by default (inside For each player, each player in turn); you can select another.	Cette condition est vraie pour le joueur qui possède le plus d'unités du type. Elle ne compare que les joueurs pour lesquels le déclencheur s'exécute. Le joueur est par défaut le joueur actuel (dans Pour chaque joueur, chaque joueur à son tour) ; vous pouvez en choisir un autre.
-This condition is the same as Owns the most, but it counts only the units inside the location. The player is the current player by default (inside For each player, each player in turn); you can select another.	Cette condition est la même que Possède le plus, mais elle ne compte que les unités dans l'emplacement. Le joueur est par défaut le joueur actuel (dans Pour chaque joueur, chaque joueur à son tour) ; vous pouvez en choisir un autre.
-This condition is true for the player who owns the fewest units of the type. The player is the current player by default (inside For each player, each player in turn); you can select another.	Cette condition est vraie pour le joueur qui possède le moins d'unités du type. Le joueur est par défaut le joueur actuel (dans Pour chaque joueur, chaque joueur à son tour) ; vous pouvez en choisir un autre.
-This condition is the same as Owns the fewest, but it counts only the units inside the location. The player is the current player by default (inside For each player, each player in turn); you can select another.	Cette condition est la même que Possède le moins, mais elle ne compte que les unités dans l'emplacement. Le joueur est par défaut le joueur actuel (dans Pour chaque joueur, chaque joueur à son tour) ; vous pouvez en choisir un autre.
-Checks the state of one unit. The unit comes from For each unit, from a unit selected on the map, or from a unit variable. The states are burrowed, cloaked, in a transport, flying, a hallucination, finished, and dying.	Vérifie l'état d'une unité. L'unité vient de Pour chaque unité, d'une unité choisie sur la carte ou d'une variable d'unité. Les états sont enfouie, camouflée, dans un transport, en vol, hallucination, achevée et mourante.
+True for the player who owns the most units of the type. It compares only the players that the trigger runs for. The default is the current player.	Cette condition est vraie pour le joueur qui possède le plus d'unités du type. Elle ne compare que les joueurs pour lesquels le déclencheur s'exécute. Par défaut, c'est le joueur actuel.
+True for the player who owns the most units of the type inside the location. The default is the current player.	Vraie pour le joueur qui possède le plus d'unités du type dans l'emplacement. Par défaut, c'est le joueur actuel.
+True for the player who owns the fewest units of the type. The default is the current player.	Cette condition est vraie pour le joueur qui possède le moins d'unités du type. Par défaut, c'est le joueur actuel.
+True for the player who owns the fewest units of the type inside the location. The default is the current player.	Vraie pour le joueur qui possède le moins d'unités du type dans l'emplacement. Par défaut, c'est le joueur actuel.
+Checks the state of one unit. The unit comes from For each unit, a unit selected on the map, or a unit variable. The states are burrowed, cloaked, in a transport, flying, a hallucination, finished, and dying.	Vérifie l'état d'une unité. L'unité vient de Pour chaque unité, d'une unité choisie sur la carte ou d'une variable d'unité. Les états sont enfouie, camouflée, dans un transport, en vol, hallucination, achevée et mourante.
 Checks one unit's type.	Vérifie le type d'une unité.
 Checks if one unit has an order, and if the order is on another unit. Examples are attack, follow, repair and spells on a unit.	Vérifie si une unité a un ordre et si cet ordre vise une autre unité. Exemples : attaquer, suivre, réparer et les sorts sur une unité.
 The unit and the target can be the unit of For each unit, a unit variable or a unit on the map. The game changes some orders while a unit does them. If the condition is not true, check the order in the Data workspace.	L'unité et la cible peuvent être l'unité de Pour chaque unité, une variable d'unité ou une unité de la carte. Le jeu change certains ordres pendant qu'une unité les exécute. Si la condition n'est pas vraie, vérifiez l'ordre dans l'espace de travail Données.
 True when one unit has the order on a point that is less than the range away. Then the condition moves the first location to the unit and the second location to the point. It also stops the unit, so the order does not occur. Use it to make new spells from the orders of the game.	Vraie quand une unité a l'ordre sur un point situé à moins de la portée. La condition déplace alors le premier emplacement vers l'unité et le second vers le point. Elle arrête aussi l'unité, donc l'ordre n'a pas lieu. Servez-vous-en pour créer de nouveaux sorts à partir des ordres du jeu.
 This condition changes the game when it is true. Use it once for each unit, for example inside For each unit. When the point is farther away, the condition is false, and the unit continues the order. The unit does not use energy, because the order does not occur.	Cette condition change la partie quand elle est vraie. Utilisez-la une fois par unité, par exemple dans Pour chaque unité. Quand le point est plus loin, la condition est fausse et l'unité poursuit l'ordre. L'unité ne dépense pas d'énergie, car l'ordre n'a pas lieu.
-True when one unit has the order on another unit, and the target is less than the range from the unit. Then the condition moves the first location to the unit and the second location to the target, and stops the unit. It is the same as A unit casts an order on a point, but for orders on a unit.	Vraie quand une unité a l'ordre sur une autre unité et que la cible est à moins de la portée. La condition déplace alors le premier emplacement vers l'unité et le second vers la cible, et arrête l'unité. C'est la même chose que Une unité lance un ordre sur un point, mais pour les ordres sur une unité.
-This condition changes the game when it is true. See A unit casts an order on a point. To keep the target, first set a unit variable to the unit's order target.	Cette condition change la partie quand elle est vraie. Voir Une unité lance un ordre sur un point. Pour garder la cible, mettez d'abord la cible de l'ordre de l'unité dans une variable d'unité.
+True when one unit has the order on another unit, and the target is less than the range from the unit. Then the condition moves the first location to the unit and the second location to the target, and stops the unit. It is the same as Order cast on a point, but for orders on a unit.	Vraie quand une unité a l'ordre sur une autre unité et que la cible est à moins de la portée. La condition déplace alors le premier emplacement vers l'unité et le second vers la cible, et arrête l'unité. C'est la même chose que Ordre lancé sur un point, mais pour les ordres sur une unité.
+This condition changes the game when it is true. See Order cast on a point. To keep the target, first set a unit variable to the unit's order target.	Cette condition change la partie quand elle est vraie. Voir Ordre lancé sur un point. Pour garder la cible, mettez d'abord la cible de l'ordre de l'unité dans une variable d'unité.
 Checks if a unit is dying or dead, and if the player attacked it last. Use it for bounties, kill messages and respawns.	Vérifie si une unité est mourante ou morte, et si le joueur l'a attaquée en dernier. Servez-vous-en pour les primes, les messages de mort et les réapparitions.
 It is true on each trigger cycle while the unit dies, and it can stay true after that. Check it on every trigger cycle. To give a bounty once, use a flag or clear the unit variable. For a unit variable or a unit selected on the map, the built map also checks that the slot holds the same unit.	Elle est vraie à chaque cycle de déclencheurs pendant que l'unité meurt, et peut le rester ensuite. Vérifiez-la à chaque cycle de déclencheurs. Pour donner une prime une seule fois, utilisez un drapeau ou videz la variable d'unité. Pour une variable d'unité ou une unité choisie sur la carte, la carte construite vérifie aussi que l'emplacement mémoire contient la même unité.
 Checks one unit's owner.	Vérifie le propriétaire d'une unité.
 Counts the units of the type that the player has killed. If a player kills its own units, these kills do not count.	Compte les unités du type que le joueur a tuées. Si un joueur tue ses propres unités, elles ne comptent pas.
-This condition is true for the player with the most kills of the type. The player is the current player by default (inside For each player, each player in turn); you can select another.	Cette condition est vraie pour le joueur qui a tué le plus d'unités du type. Le joueur est par défaut le joueur actuel (dans Pour chaque joueur, chaque joueur à son tour) ; vous pouvez en choisir un autre.
-This condition is true for the player with the fewest kills of the type. The player is the current player by default (inside For each player, each player in turn); you can select another.	Cette condition est vraie pour le joueur qui a tué le moins d'unités du type. Le joueur est par défaut le joueur actuel (dans Pour chaque joueur, chaque joueur à son tour) ; vous pouvez en choisir un autre.
-Counts the units of the type that the player has lost. Set deaths also changes this counter.	Compte les unités du type que le joueur a perdues. Régler les morts change aussi ce compteur.
+True for the player with the most kills of the type. The default is the current player.	Cette condition est vraie pour le joueur qui a tué le plus d'unités du type. Par défaut, c'est le joueur actuel.
+True for the player with the fewest kills of the type. The default is the current player.	Cette condition est vraie pour le joueur qui a tué le moins d'unités du type. Par défaut, c'est le joueur actuel.
+Counts the units of the type that the player has lost. Change deaths also changes this counter.	Compte les unités du type que le joueur a perdues. Modifier les morts change aussi ce compteur.
 Units that Remove unit takes away do not count. Suicide units that explode do not count.	Les unités retirées par Retirer une unité ne comptent pas. Les unités suicides qui explosent ne comptent pas.
-Checks the minerals of the player, the gas, or the two together.	Vérifie les minerais du joueur, le gaz ou les deux ensemble.
-This condition is true for the player with the most resources. The player is the current player by default (inside For each player, each player in turn); you can select another.	Cette condition est vraie pour le joueur qui a le plus de ressources. Le joueur est par défaut le joueur actuel (dans Pour chaque joueur, chaque joueur à son tour) ; vous pouvez en choisir un autre.
-This condition is true for the player with the fewest resources. The player is the current player by default (inside For each player, each player in turn); you can select another.	Cette condition est vraie pour le joueur qui a le moins de ressources. Le joueur est par défaut le joueur actuel (dans Pour chaque joueur, chaque joueur à son tour) ; vous pouvez en choisir un autre.
-Checks one of the scores of the player. Custom is a free score for use with Set score.	Vérifie l'un des scores du joueur. Personnalisé est un score libre, à utiliser avec Régler le score.
-This condition is true for the player with the highest score of the kind. The player is the current player by default (inside For each player, each player in turn); you can select another.	Cette condition est vraie pour le joueur qui a le score le plus élevé de ce genre. Le joueur est par défaut le joueur actuel (dans Pour chaque joueur, chaque joueur à son tour) ; vous pouvez en choisir un autre.
-This condition is true for the player with the lowest score of the kind. The player is the current player by default (inside For each player, each player in turn); you can select another.	Cette condition est vraie pour le joueur qui a le score le plus bas de ce genre. Le joueur est par défaut le joueur actuel (dans Pour chaque joueur, chaque joueur à son tour) ; vous pouvez en choisir un autre.
+Checks the player's minerals, gas, or both together.	Vérifie les minerais du joueur, le gaz ou les deux ensemble.
+True for the player with the most resources. The default is the current player.	Cette condition est vraie pour le joueur qui a le plus de ressources. Par défaut, c'est le joueur actuel.
+True for the player with the fewest resources. The default is the current player.	Cette condition est vraie pour le joueur qui a le moins de ressources. Par défaut, c'est le joueur actuel.
+Checks one of the scores of the player. Custom is a free score for use with Change score.	Vérifie l'un des scores du joueur. Personnalisé est un score libre à utiliser avec Modifier le score.
+True for the player with the highest score of the kind. The default is the current player.	Cette condition est vraie pour le joueur qui a le score le plus élevé de ce genre. Par défaut, c'est le joueur actuel.
+True for the player with the lowest score of the kind. The default is the current player.	Cette condition est vraie pour le joueur qui a le score le plus bas de ce genre. Par défaut, c'est le joueur actuel.
 Ends is true for one trigger cycle, when the time is over. The other states are true for as long as the timer has that state.	Se termine est vraie pendant un cycle de déclencheurs, quand le temps est écoulé. Les autres états sont vrais tant que le minuteur est dans cet état.
 Counts the game seconds since the start of the game, at the game speed that the players selected.	Compte les secondes de jeu depuis le début de la partie, à la vitesse choisie par les joueurs.
 Triggers do not run each second, so Exactly can miss the time. Use At least.	Les déclencheurs ne s'exécutent pas chaque seconde : Exactement peut manquer l'instant. Utilisez Au moins.
-Checks the countdown timer at the top of the screen. It is the one timer of the game. For your own timers, use Timer.	Vérifie le compte à rebours en haut de l'écran. C'est l'unique minuteur du jeu. Pour vos propres minuteurs, utilisez Minuteur.
+Checks the countdown timer at the top of the screen. The game has only one. For your own timers, use Timer.	Vérifie le compte à rebours en haut de l'écran. Le jeu n'en a qu'un. Pour vos propres minuteurs, utilisez Minuteur.
 Exactly can miss the time. Use At most or At least.	Exactement peut manquer l'instant. Utilisez Au plus ou Au moins.
 Checks one of the 256 switches. A switch is on (set) or off (cleared).	Vérifie l'un des 256 interrupteurs. Un interrupteur est allumé (activé) ou éteint (désactivé).
 Compares two numbers, for example variables, array values or sums. Numbers are whole numbers and are never negative.	Compare deux nombres, par exemple des variables, des valeurs de tableau ou des sommes. Les nombres sont entiers et jamais négatifs.
-This condition is true when a flag variable is on.	Cette condition est vraie quand une variable drapeau est activée.
+True when a flag variable is on.	Cette condition est vraie quand une variable drapeau est activée.
 Counts the opponents that are still in the game.	Compte les adversaires encore dans la partie.
-This condition is true when a human or computer player plays the slot and has not left the game.	Cette condition est vraie quand un joueur humain ou ordinateur occupe la place et n'a pas quitté la partie.
+True when a human or computer player plays the slot and has not left the game.	Cette condition est vraie quand un joueur humain ou ordinateur occupe la place et n'a pas quitté la partie.
 Checks what plays the slot in the game: a human, a computer, a rescuable or a neutral player, or a player who left.	Vérifie qui occupe la place dans la partie : un humain, un ordinateur, un joueur secourable ou neutre, ou un joueur parti.
-This condition is always true. The actions run each time the game checks the trigger.	Cette condition est toujours vraie. Les actions s'exécutent chaque fois que le jeu vérifie le déclencheur.
-This condition is never true. Use it to switch off a trigger without deleting it.	Cette condition n'est jamais vraie. Servez-vous-en pour désactiver un déclencheur sans le supprimer.
-This condition is true when one or more of the conditions inside it are true. The other conditions of a trigger must all be true.	Cette condition est vraie quand une ou plusieurs des conditions qu'elle contient le sont. Les autres conditions d'un déclencheur doivent toutes être vraies.
-This condition is true when none of the conditions inside it are true. With one condition, it is Not.	Cette condition est vraie quand aucune des conditions qu'elle contient ne l'est. Avec une seule condition, c'est Non.
-It is not true when only some of them are true. For Not both, put a None of these round each condition, and the two in Any of these.	Elle n'est pas vraie quand seules certaines le sont. Pour Pas les deux, mettez un Aucune de ces conditions autour de chaque condition, et les deux dans L'une de ces conditions.
+Always true. The actions run each time the game checks the trigger.	Cette condition est toujours vraie. Les actions s'exécutent chaque fois que le jeu vérifie le déclencheur.
+Never true. Use it to turn off a trigger without deleting it.	Cette condition n'est jamais vraie. Servez-vous-en pour désactiver un déclencheur sans le supprimer.
+True when one or more of the conditions inside it are true. The other conditions of a trigger must all be true.	Cette condition est vraie quand une ou plusieurs des conditions qu'elle contient le sont. Les autres conditions d'un déclencheur doivent toutes être vraies.
+True when none of the conditions inside it are true. With one condition, it is Not.	Cette condition est vraie quand aucune des conditions qu'elle contient ne l'est. Avec une seule condition, c'est Non.
+It is not true when only some of them are true. For "not both", put None of these around each condition, then put the two in Any of these.	Elle n'est pas vraie quand seules certaines le sont. Pour Pas les deux, mettez un Aucune de ces conditions autour de chaque condition, et les deux dans L'une de ces conditions.
 Compares a 4-byte value in StarCraft's memory.	Compare une valeur de 4 octets dans la mémoire de StarCraft.
-If Remastered does not permit an address, the game ends. Use the typed blocks where possible.	Si Remastered n'autorise pas une adresse, la partie se termine. Utilisez les blocs dédiés quand c'est possible.
+If Remastered does not permit an address, the game ends. If a block has a name for the value, use that block.	Si Remastered n'autorise pas une adresse, la partie se termine. Utilisez les blocs dédiés quand c'est possible.
 A condition in epScript. Use it when no block does what you need.	Une condition en epScript. À utiliser quand aucun bloc ne fait ce qu'il vous faut.
 Runs Then when all its conditions are true. If / else also has blocks for when they are not.	Exécute Alors quand toutes ses conditions sont vraies. Si / sinon a aussi des blocs pour le cas contraire.
 Runs Then when all its conditions are true. If not, it runs Else.	Exécute Alors quand toutes ses conditions sont vraies. Sinon, exécute Sinon.
 Runs its actions once for each player in the group that is still in the game. During each run, that player is the current player.	Exécute ses actions une fois pour chaque joueur du groupe encore dans la partie. Pendant chaque passage, ce joueur est le joueur actuel.
 Runs its actions a number of times. Inside the loop, the counter value is the number of the round. The first round is 0.	Exécute ses actions un certain nombre de fois. Dans la boucle, la valeur du compteur est le numéro du tour. Le premier tour est 0.
-It checks up to 1,700 units each time it runs. Keep the actions inside short. Check the cheapest things first.	Vérifie jusqu'à 1 700 unités à chaque exécution. Gardez les actions courtes. Vérifiez d'abord ce qui coûte le moins.
-Put it where it runs every trigger cycle (On every trigger cycle). If it runs less often, it sees only the units made since then, up to a limit.	Placez-le là où il s'exécute à chaque cycle de déclencheurs. S'il s'exécute moins souvent, il ne voit que les unités créées depuis, jusqu'à une limite.
+It checks up to 1,700 units each time it runs. Keep the actions inside short. Put the fastest conditions first.	Vérifie jusqu'à 1 700 unités à chaque exécution. Gardez les actions courtes. Placez d'abord les conditions les plus rapides.
+Put it in a trigger that runs on every trigger cycle. If it runs less often, it sees only the units made since then, up to a limit.	Placez-le dans un déclencheur qui s'exécute à chaque cycle de déclencheurs. S'il s'exécute moins souvent, il ne voit que les unités créées depuis, jusqu'à une limite.
 Runs its actions once for each whole number from the first to the last (both included). Inside the loop, the counter value is the number.	Exécute ses actions une fois pour chaque nombre entier du premier au dernier (inclus). Dans la boucle, la valeur du compteur est ce nombre.
 Repeats its actions while its conditions are true, up to the given number of times. This limit prevents a game freeze.	Répète ses actions tant que ses conditions sont vraies, jusqu'au nombre de fois indiqué. Cette limite évite que le jeu se fige.
 It runs for all items each time. A long list in a trigger that runs each cycle uses much time.	S'exécute chaque fois pour tous les éléments. Une longue liste dans un déclencheur exécuté à chaque cycle prend beaucoup de temps.
 Runs its actions for each unit that a player has selected (12 at most). Inside the loop, the unit is "the unit".	Exécute ses actions pour chaque unité qu'un joueur a sélectionnée (12 au plus). Dans la boucle, l'unité est « l'unité ».
 Runs its actions once for each player in the game who is of the kind, plays the race and is in the force. The kinds are human, computer, neutral, rescuable and open. The game sets these after the lobby. During each run, that player is the current player.	Exécute ses actions une fois pour chaque joueur de la partie qui est de ce genre, joue cette race et est dans cette force. Les genres sont humain, ordinateur, neutre, secourable et ouvert. Le jeu les fixe après le salon. Pendant chaque passage, ce joueur est le joueur actuel.
 Creates units around the center of the location, where there is space for them.	Crée des unités autour du centre de l'emplacement, là où il y a de la place.
-A Mineral Field or a Vespene Geyser belongs to Player 12, for each player that you select. A building is made only where it can be placed. On other terrain or on another building, the game shows "Unit unplaceable" and makes no unit. The game does not create some unit types with a trigger. Examples: Larva, Egg, Interceptor, Scarab, the turrets, spells such as Dark Swarm, Start Location, and the doors and traps of Installation maps.	Un Mineral Field ou un Vespene Geyser appartient au joueur 12, quel que soit le joueur choisi. Un bâtiment n'est créé que là où il peut être placé. Sur un autre terrain ou un autre bâtiment, le jeu affiche « Unit unplaceable » et ne crée pas l'unité. Le jeu ne crée pas certains types d'unités avec un déclencheur. Exemples : Larva, Egg, Interceptor, Scarab, les tourelles, les sorts comme Dark Swarm, Start Location, et les portes et pièges des cartes Installation.
+A Mineral Field or a Vespene Geyser always belongs to Player 12. A building is created only where it can be placed. Elsewhere, the game shows "Unit unplaceable" and creates no unit. Triggers cannot create some unit types. Examples are Larva, Egg, Interceptor, Scarab, the turrets, spells such as Dark Swarm, Start Location, and the doors and traps of Installation maps.	Un Mineral Field ou un Vespene Geyser appartient toujours au joueur 12. Un bâtiment n'est créé que là où il peut être placé. Sur un autre terrain ou un autre bâtiment, le jeu affiche « Unit unplaceable » et ne crée pas l'unité. Le jeu ne crée pas certains types d'unités avec un déclencheur. Exemples : Larva, Egg, Interceptor, Scarab, les tourelles, les sorts comme Dark Swarm, Start Location, et les portes et pièges des cartes Installation.
 Creates the first unit type at the first location and the second unit type at the second location, for the player. The first unit attacks the second unit, and the game removes both units after 2 game frames. Use it to show a weapon that flies from one place to another place.	Crée pour le joueur le premier type d'unité au premier emplacement et le second type au second emplacement. La première unité attaque la seconde, et le jeu retire les deux après 2 images. Servez-vous-en pour montrer une arme qui vole d'un endroit à un autre.
-Use units that fire immediately, for example units that you change in the Data workspace. A unit that must turn or move first can go before it fires. When the map has 1700 units, the block does nothing.	Utilisez des unités qui tirent tout de suite, par exemple des unités modifiées dans l'espace de travail Données. Une unité qui doit d'abord tourner ou se déplacer peut disparaître avant de tirer. Quand la carte a 1700 unités, le bloc ne fait rien.
+Use units that fire immediately, for example units that you change in the Data workspace. The game can remove a unit that must turn or move first before it fires. When the map has 1700 units, the block does nothing.	Utilisez des unités qui tirent tout de suite, par exemple des unités modifiées dans l'espace de travail Données. Une unité qui doit d'abord tourner ou se déplacer peut disparaître avant de tirer. Quand la carte a 1700 unités, le bloc ne fait rien.
 Creates units with set values for hit points, shields, energy and states.	Crée des unités avec des valeurs fixées de points de vie, de boucliers, d'énergie et d'états.
 Kills units with their death animation.	Tue des unités avec leur animation de mort.
 It also kills units of the type that are in transports at the location. These units do not count toward the number.	Il tue aussi les unités du type qui sont dans des transports à l'emplacement. Elles ne comptent pas dans le nombre.
@@ -7911,14 +7899,14 @@ Changes the number of interceptors or scarabs. It does not change spider mines.	
 Makes units invincible or not invincible. Invincible units take no damage.	Rend des unités invincibles ou non. Les unités invincibles ne subissent aucun dégât.
 Opens and closes doors, and switches traps on and off.	Ouvre et ferme les portes, et active ou désactive les pièges.
 Kills one unit.	Tue une unité.
-Increases or decreases the hit points, shields or energy of one unit. An increase stops at the unit's maximum (for energy: 200, or 250 for a hero or with the unit's energy upgrade). A decrease stops at 0. A unit with no hit points dies.	Augmente ou réduit les points de vie, les boucliers ou l'énergie d'une unité. Une hausse s'arrête au maximum de l'unité (énergie : 200, ou 250 pour un héros ou avec l'amélioration d'énergie). Une baisse s'arrête à 0. Une unité sans points de vie meurt.
+Increases or decreases the hit points, shields or energy of one unit. An increase stops at the unit's maximum. For energy, the maximum is 200, or 250 for a hero or with the energy upgrade. A decrease stops at 0. A unit with no hit points dies.	Augmente ou réduit les points de vie, les boucliers ou l'énergie d'une unité. Une augmentation s'arrête au maximum de l'unité. Pour l'énergie, le maximum est de 200, ou de 250 pour un héros ou avec l'amélioration d'énergie. Une baisse s'arrête à 0. Une unité sans points de vie meurt.
 Gives one unit an order that needs no place and no target, for example stop, hold position, burrow or siege mode.	Donne à une unité un ordre qui n'a besoin ni de lieu ni de cible, par exemple stop, tenir la position, s'enfouir ou mode siège.
-The block writes the order into the unit, as StarCraft does for a command. Give only an order that the unit can do: a marine cannot burrow, and a spell needs its research and energy. Otherwise the unit can stop or do nothing.	Le bloc écrit l'ordre dans l'unité, comme StarCraft le fait pour une commande. Ne donnez qu'un ordre que l'unité peut exécuter : un marine ne peut pas s'enfouir, et un sort a besoin de sa recherche et d'énergie. Sinon l'unité peut s'arrêter ou ne rien faire.
+Give only an order that the unit can do. See Order one unit.	Ne donnez qu'un ordre que l'unité peut exécuter. Voir Donner un ordre à une unité.
 Gives one unit an order to a place: the middle of a location. Examples are move, attack move, patrol, and spells on an area.	Donne à une unité un ordre vers un lieu : le centre d'un emplacement. Exemples : se déplacer, avancer en attaquant, patrouiller et les sorts de zone.
 Gives one unit an order to a point of the map, in pixels (32 pixels are one tile). Examples are move, attack move, patrol, and spells on an area.	Donne à une unité un ordre vers un point de la carte, en pixels (32 pixels font une tuile). Exemples : se déplacer, avancer en attaquant, patrouiller et les sorts de zone.
 Gives one unit an order on another unit. Examples are attack, follow, repair, load into a transport, and spells on a unit.	Donne à une unité un ordre sur une autre unité. Exemples : attaquer, suivre, réparer, monter dans un transport et les sorts sur une unité.
 Orders a Terran SCV, a Zerg Drone or a Protoss Probe to build a building at the middle of a location. The block uses the build order of the worker's race.	Ordonne à un Terran SCV, un Zerg Drone ou un Protoss Probe de construire un bâtiment au centre d'un emplacement. Le bloc utilise l'ordre de construction de la race de l'ouvrier.
-The block writes the order into the unit, as StarCraft does for a command (see Order one unit to a location). For other units than the three workers, the block does nothing.	Le bloc écrit l'ordre dans l'unité, comme StarCraft le fait pour une commande (voir Donner un ordre à une unité vers un emplacement). Pour d'autres unités que les trois ouvriers, le bloc ne fait rien.
+For units other than the three workers, the block does nothing.	Pour d'autres unités que les trois ouvriers, le bloc ne fait rien.
 Makes a Zerg Larva morph into a unit type. A Zerg Egg or a Zerg Cocoon that does not morph yet also starts to morph. An example is an egg that a trigger created.	Fait se transformer une Zerg Larva en un type d'unité. Un Zerg Egg ou un Zerg Cocoon qui ne se transforme pas encore commence aussi. Exemple : un œuf créé par un déclencheur.
 The player does not pay minerals or gas. For other units, the block does nothing.	Le joueur ne paie ni minerais ni gaz. Pour d'autres unités, le bloc ne fait rien.
 Puts a unit type in the build queue of a building or a unit, and starts to train it. The player does not pay minerals or gas.	Met un type d'unité dans la file de production d'un bâtiment ou d'une unité et commence à le produire. Le joueur ne paie ni minerais ni gaz.
@@ -7933,31 +7921,31 @@ Sets hit points as whole points, not as a percentage.	Règle les points de vie e
 Gives, takes or sets minerals and gas.	Donne, retire ou règle les minerais et le gaz.
 If you subtract, the value does not go below 0.	Si vous soustrayez, la valeur ne descend pas sous 0.
 Changes a score. Custom is a free score for your use.	Change un score. Personnalisé est un score libre pour votre usage.
-Changes a death count. Classic maps used death counts as counters. Variables do that job and do not change real deaths.	Change un compteur de morts. Les cartes classiques s'en servaient comme compteurs. Les variables font ce travail sans changer les vraies morts.
+Changes a death count. Classic maps used death counts as counters. Use variables instead, because they do not change real deaths.	Change un compteur de morts. Les cartes classiques s'en servaient comme compteurs. Les variables font ce travail sans changer les vraies morts.
 Makes a player the current player. The actions after it that act for the current player then act for this player: Display text, Talking portrait, the text variables and the camera. This lasts until the trigger ends or the current player changes again.	Fait d'un joueur le joueur actuel. Les actions suivantes qui agissent pour le joueur actuel agissent alors pour ce joueur : Afficher le texte, Portrait parlant, les variables de texte et la caméra. Cela dure jusqu'à la fin du déclencheur ou jusqu'au prochain changement de joueur actuel.
 Inside For each player, it changes the player that the loop is on: the rest of that run acts for the new player. Each player's own screen shows what an action does for that player only.	Dans Pour chaque joueur, change le joueur sur lequel se trouve la boucle : le reste de ce passage agit pour le nouveau joueur. L'écran de chaque joueur montre ce qu'une action fait pour lui seul.
-Makes players allies or enemies. The player is the current player by default (inside For each player, each player in turn); you can select another.	Rend des joueurs alliés ou ennemis. Le joueur est par défaut le joueur actuel (dans Pour chaque joueur, chaque joueur à son tour) ; vous pouvez en choisir un autre.
+Makes players allies or enemies. The default is the current player.	Rend des joueurs alliés ou ennemis. Par défaut, c'est le joueur actuel.
 Lets a player train or build a unit type, or stops it. The button of a unit type that the player cannot make is gray.	Permet à un joueur de produire ou construire un type d'unité, ou l'en empêche. Le bouton d'un type que le joueur ne peut pas produire est gris.
 Units in training are not stopped. A computer player's AI does not make a unit type that it cannot make.	Les unités en cours de production ne sont pas arrêtées. L'IA d'un joueur ordinateur ne produit pas un type d'unité qui lui est interdit.
-Gives the vision of one player to another player, or takes it away. It works for any two players; the AI script Turn ON Shared Vision works only for the current player.	Donne la vision d'un joueur à un autre, ou la retire. Fonctionne pour deux joueurs quelconques ; le script IA Turn ON Shared Vision ne fonctionne que pour le joueur actuel.
+Gives the vision of one player to another player, or takes it away. It works for any two players, but the AI script Turn ON Shared Vision works only for the current player.	Donne la vision d'un joueur à un autre, ou la retire. Fonctionne pour deux joueurs quelconques ; le script IA Turn ON Shared Vision ne fonctionne que pour le joueur actuel.
 Makes the game screen darker or brighter. 31 is the usual brightness and 0 is black.	Assombrit ou éclaircit l'écran du jeu. 31 est la luminosité normale et 0 est noir.
 To fade, change the value a step on each trigger cycle. The game sets the brightness itself when the game is paused or a transmission talks.	Pour un fondu, changez la valeur d'un cran à chaque cycle de déclencheurs. Le jeu règle lui-même la luminosité en pause ou pendant une transmission.
 Changes the part of a weapon's damage that units of a size take, for all weapons of a damage type. 100 is the full damage.	Change la part des dégâts d'une arme que subissent les unités d'une taille, pour toutes les armes d'un type de dégâts. 100 correspond aux dégâts complets.
 It changes the rule for all players and all units.	Change la règle pour tous les joueurs et toutes les unités.
-Shows text as a message, or on one of the 12 message lines. Line 12 is the center of the screen, where the game shows its error messages. For one player or all of them. The text can hold values: type {gold} or {wave + 1}, or use Insert value for a variable or a value from the game. Each shows as it is when the text shows. (It replaces Display text, Print and Print at: search for them finds it.)	Affiche un texte comme message ou sur l'une des 12 lignes de messages. La ligne 12 est le centre de l'écran, où le jeu affiche ses messages d'erreur. Pour un joueur ou pour tous. Le texte peut contenir des valeurs : saisissez {gold} ou {wave + 1}, ou utilisez Insérer une valeur pour une variable ou une valeur du jeu. Chacune s'affiche telle qu'elle est à ce moment-là. (Remplace Afficher le texte, Print et Print at : les rechercher trouve ce bloc.)
+Shows text as a message, or on one of the 12 message lines. Line 12 is the center of the screen, where the game shows its error messages. The text can hold values. Type {gold} or {wave + 1}, or use Insert value. A value does not change after the text shows.	Affiche un texte comme message ou sur l'une des 12 lignes de messages. La ligne 12 est le centre de l'écran, où le jeu affiche ses messages d'erreur. Le texte peut contenir des valeurs. Saisissez {gold} ou {wave + 1}, ou utilisez Insérer une valeur. Une valeur ne change plus après l'affichage du texte.
 To show a brace, type it two times: {{ or }}.	Pour afficher une accolade, saisissez-la deux fois : {{ ou }}.
 Writes a text into a text variable. The text can hold values, as in Display text: {gold}, {wave + 1}, a player's name, colors, or another text variable. Each player has their own copy of a text variable: the block changes the current player's copy. Show it with Display text: insert the variable as a value.	Écrit un texte dans une variable de texte. Le texte peut contenir des valeurs, comme dans Afficher le texte : {gold}, {wave + 1}, le nom d'un joueur, des couleurs ou une autre variable de texte. Chaque joueur a sa propre copie d'une variable de texte : le bloc change celle du joueur actuel. Affichez-la avec Afficher le texte : insérez la variable comme valeur.
-A text variable holds at most its maximum length: 218 letters, or what the variable sets. A longer text writes past its end and spoils other texts of the map.	Une variable de texte contient au plus sa longueur maximale : 218 lettres, ou ce que fixe la variable. Un texte plus long écrit au-delà de sa fin et abîme d'autres textes de la carte.
+A text that is longer than the variable spoils other texts of the map. See Set a text variable.	Un texte plus long que la variable abîme d'autres textes de la carte. Voir Définir une variable de texte.
 Adds a text at the end of a text variable, with values as in Display text. Each player has their own copy: the block changes the current player's copy. Set a text variable or Clear a text variable starts it again.	Ajoute un texte à la fin d'une variable de texte, avec des valeurs comme dans Afficher le texte. Chaque joueur a sa propre copie : le bloc change celle du joueur actuel. Définir une variable de texte ou Vider une variable de texte la recommence.
 Makes a text variable empty, for the current player. Then Add to a text variable writes from its start.	Vide une variable de texte, pour le joueur actuel. Ensuite, Ajouter à une variable de texte écrit depuis le début.
-Empties the 11 message lines (line 12, the center of the screen, keeps its text).	Vide les 11 lignes de messages (la ligne 12, le centre de l'écran, garde son texte).
+Empties the 11 message lines. Line 12, in the center of the screen, keeps its text.	Vide les 11 lignes de messages. La ligne 12, au centre de l'écran, garde son texte.
 Shows a message in the chat area.	Affiche un message dans la zone de discussion.
 Shows a message. Each {} in the message is replaced by a value, in sequence.	Affiche un message. Chaque {} du message est remplacé par une valeur, dans l'ordre.
 Sets the text in the Objectives menu.	Définit le texte du menu Objectifs.
 Plays a sound file stored in the map.	Joue un fichier son enregistré dans la carte.
 Animates the portrait for the current player.	Anime le portrait pour le joueur actuel.
 Shows the classic portrait message: the unit flashes on the minimap, its portrait talks for the time, the sound plays and the text shows.	Affiche le message classique avec portrait : l'unité clignote sur la minicarte, son portrait parle pendant la durée, le son est joué et le texte s'affiche.
-It pauses the other triggers of the player until the time ends. Set the time to the sound's length. Show text, Talking portrait and Play a sound do the same and do not pause triggers.	Met en pause les autres déclencheurs du joueur jusqu'à la fin de la durée. Réglez la durée sur celle du son. Faire apparaître un texte, Portrait parlant et Jouer un son font la même chose sans mettre en pause les déclencheurs.
+It pauses the other triggers of the player until the time ends. Set the time to the sound's length. Display text, Talking portrait and Play a sound do the same and do not pause triggers.	Met en pause les autres déclencheurs du joueur jusqu'à la fin de la durée. Réglez la durée sur celle du son. Faire apparaître un texte, Portrait parlant et Jouer un son font la même chose sans mettre en pause les déclencheurs.
 Stops the voices of units, for transmissions and cutscenes.	Arrête les voix des unités, pour les transmissions et les cinématiques.
 Starts the voices of units again.	Réactive les voix des unités.
 Moves the player's view.	Déplace la vue du joueur.
@@ -7971,13 +7959,13 @@ Moves the player's view quickly around the center of the location, then centers 
 The trigger must reach this block on each trigger cycle until the shake ends. Put it in a trigger that runs on every trigger cycle, not in a Sequence. The location moves for all players, so do not use it in Run local block.	Le déclencheur doit atteindre ce bloc à chaque cycle de déclencheurs jusqu'à la fin de la secousse. Placez-le dans un déclencheur exécuté à chaque cycle, pas dans une Séquence. L'emplacement se déplace pour tous les joueurs : ne l'utilisez pas dans Exécuter le bloc local.
 Plays a sound of the map as background music, on each player's own computer. It starts immediately and plays again each time its length (in seconds) has passed, until Stop the music or another Play music. The time is the real time, so the music keeps its pace at any game speed.	Joue un son de la carte en musique de fond, sur l'ordinateur de chaque joueur. Il commence tout de suite et recommence chaque fois que sa durée (en secondes) s'est écoulée, jusqu'à Arrêter la musique ou un autre Jouer la musique. Le temps est réel : la musique garde son rythme à toute vitesse de jeu.
 The sound must be in the map (Assets). Type its length in seconds, or it plays over itself or leaves a gap.	Le son doit être dans la carte (Ressources). Saisissez sa durée en secondes, sinon il se superpose à lui-même ou laisse un blanc.
-Stops Play music from playing the music again. The part that plays now plays to its end (the game cannot stop a sound).	Empêche Jouer la musique de rejouer la musique. La partie en cours va jusqu'au bout (le jeu ne peut pas arrêter un son).
+Stops Play music from playing the music again. The part that plays now plays to its end, because the game cannot stop a sound.	Empêche Jouer la musique de rejouer la musique. La partie en cours va jusqu'au bout (le jeu ne peut pas arrêter un son).
 Shows or hides the moving stars of Space Platform where the ground is a null tile (black), on a map of any tileset.	Affiche ou masque les étoiles mobiles de Space Platform là où le sol est une tuile vide (noire), sur une carte de n'importe quel tileset.
 It changes the tileset number that the game has in memory, for all players. Off gives the number of Badlands.	Change le numéro de tileset que le jeu a en mémoire, pour tous les joueurs. Désactivé donne le numéro de Badlands.
 On: the player cannot scroll the screen with the mouse at the screen's edge or with the arrow keys. Off: the scroll speeds of the player's options come back. StarCraft: Remastered only.	Activé : le joueur ne peut pas faire défiler l'écran avec la souris au bord ni avec les flèches. Désactivé : les vitesses de défilement des options du joueur reviennent. StarCraft: Remastered uniquement.
 A click on the minimap, a screen hotkey and Center the camera still move the screen. Turn it off before the game ends.	Un clic sur la minicarte, un raccourci d'écran et Centrer la caméra déplacent toujours l'écran. Désactivez-le avant la fin de la partie.
 Makes the game run faster or slower. 200 is two times as fast, 50 is half as fast, and 100 is the speed that the players selected. It changes all game speeds, so it works with the speed of the lobby.	Rend le jeu plus rapide ou plus lent. 200 est deux fois plus rapide, 50 deux fois moins, et 100 la vitesse choisie par les joueurs. Change toutes les vitesses de jeu, donc fonctionne avec celle du salon.
-Use it for all players (not in Run local block): computers that run at different speeds make the game slow. High speeds can make slow computers lag.	À utiliser pour tous les joueurs (pas dans Exécuter le bloc local) : des ordinateurs à des vitesses différentes ralentissent la partie. Les vitesses élevées peuvent faire ramer les ordinateurs lents.
+Use it for all players, not in Run local block. Computers that run at different speeds make the game slow. High speeds can make slow computers lag.	Utilisez-le pour tous les joueurs, pas dans Exécuter le bloc local. Des ordinateurs à des vitesses différentes ralentissent la partie. Les vitesses élevées peuvent faire ramer les ordinateurs lents.
 Flashes a spot on the minimap.	Fait clignoter un point de la minicarte.
 Ranks players by units owned.	Classe les joueurs par unités possédées.
 Ranks players by units in a location.	Classe les joueurs par unités dans un emplacement.
@@ -7990,47 +7978,47 @@ Shows a score on the leaderboard and counts down to a goal.	Affiche un score au 
 Shows or hides computer players on the leaderboard.	Affiche ou masque les joueurs ordinateur au classement.
 Start on a timer that runs starts it again from its full length. Resume continues a paused timer with the time that was left.	Démarrer sur un minuteur en marche le relance avec sa durée complète. Reprendre continue un minuteur en pause avec le temps qui restait.
 The time left does not go below 0. At 0 the timer ends. A stopped timer has no time left.	Le temps restant ne descend pas sous 0. À 0, le minuteur se termine. Un minuteur arrêté n'a plus de temps restant.
-Sets or changes the countdown timer at the top of the screen. It is the one timer of the game. For your own timers, use Start, stop or pause a timer.	Règle ou change le compte à rebours en haut de l'écran. C'est l'unique minuteur du jeu. Pour vos propres minuteurs, utilisez Démarrer, arrêter ou mettre en pause un minuteur.
+Sets or changes the countdown timer at the top of the screen. The game has only one. For your own timers, use Start, stop or pause a timer.	Règle ou change le compte à rebours en haut de l'écran. Le jeu n'en a qu'un. Pour vos propres minuteurs, utilisez Démarrer, arrêter ou mettre en pause un minuteur.
 Stops the countdown timer.	Arrête le compte à rebours.
 Starts the countdown timer again.	Relance le compte à rebours.
-Runs its actions once, after the given time from when the trigger first reaches this block. It does not pause other triggers, as Wait does.	Exécute ses actions une fois, après le temps donné à partir du moment où le déclencheur atteint ce bloc. Ne met pas en pause les autres déclencheurs, contrairement à Attendre.
+Runs its actions once, after the given time from when the trigger first reaches this block. Unlike Wait, it does not pause other triggers.	Exécute ses actions une fois, après le temps donné à partir du moment où le déclencheur atteint ce bloc. Ne met pas en pause les autres déclencheurs, contrairement à Attendre.
 Runs its actions once for each interval, while the trigger continues to reach this block.	Exécute ses actions une fois par intervalle, tant que le déclencheur continue d'atteindre ce bloc.
-Runs its actions once, in order, from when the trigger first reaches this block. A Pause between actions delays the actions after it. The other triggers do not stop, as they do for Wait and Transmission.	Exécute ses actions une fois, dans l'ordre, à partir du moment où le déclencheur atteint ce bloc. Une Pause entre des actions retarde les suivantes. Les autres déclencheurs ne s'arrêtent pas, contrairement à Attendre et Transmission.
+Runs its actions once, in order, from when the trigger first reaches this block. A Pause between actions delays the actions after it. Unlike Wait and Transmission, it does not stop other triggers.	Exécute ses actions une fois, dans l'ordre, à partir du moment où le déclencheur atteint ce bloc. Une Pause entre des actions retarde les suivantes. Les autres déclencheurs ne s'arrêtent pas, contrairement à Attendre et Transmission.
 Only in a Sequence: the actions after it run after this time. Other triggers do not stop.	Seulement dans une Séquence : les actions suivantes s'exécutent après ce temps. Les autres déclencheurs ne s'arrêtent pas.
-This is the classic wait.	C'est l'attente classique.
+Waits for the given time, then runs the next action.	Attend le temps donné, puis exécute l'action suivante.
 It pauses the other triggers of the player while it waits. After a delay does the same and does not pause triggers.	Met en pause les autres déclencheurs du joueur pendant l'attente. Après un délai fait la même chose sans mettre en pause les déclencheurs.
 Sets a switch to on, off, the opposite state, or a random state.	Met un interrupteur sur activé, désactivé, l'état opposé ou un état aléatoire.
 Sets a variable, or adds to it or subtracts from it. It also works on an array value or the value of the current player. A variable for a unit type, a location or another type takes a value of that type.	Règle une variable, y ajoute ou en soustrait. Fonctionne aussi sur une valeur de tableau ou la valeur du joueur actuel. Une variable de type d'unité, d'emplacement ou d'un autre type prend une valeur de ce type.
 Makes a variable that only the actions after it can use, in the same list and in the blocks inside them. It starts with its value each time the action runs.	Crée une variable que seules les actions suivantes peuvent utiliser, dans la même liste et dans les blocs qu'elles contiennent. Elle reprend sa valeur de départ à chaque exécution de l'action.
 To keep a value from one trigger cycle to the next, use a variable in Definitions.	Pour garder une valeur d'un cycle de déclencheurs au suivant, utilisez une variable de Définitions.
 Sets a flag variable to on, off, or the opposite state.	Met une variable drapeau sur activé, désactivé ou l'état opposé.
-Picks a whole number in the range. The number is the same on the machine of each player.	Choisit un nombre entier dans l'intervalle. Le nombre est le même sur la machine de chaque joueur.
+Selects a whole number in the range. The number is the same on all computers.	Choisit un nombre entier dans l'intervalle. Le nombre est le même sur la machine de chaque joueur.
 Puts the unit that a unit's order is on in a unit variable: the unit that it attacks, follows, repairs or casts a spell on.	Met dans une variable d'unité l'unité visée par l'ordre d'une unité : celle qu'elle attaque, suit, répare ou vise avec un sort.
 When the order is on no unit (for example a move to a point), the variable gets no unit.	Quand l'ordre ne vise aucune unité (par exemple un déplacement vers un point), la variable ne reçoit aucune unité.
 Puts a unit in a unit variable for later triggers. The unit comes from For each unit, from a unit selected on the map, or from another variable.	Met une unité dans une variable d'unité pour des déclencheurs ultérieurs. L'unité vient de Pour chaque unité, d'une unité choisie sur la carte ou d'une autre variable.
 Moves a location onto a unit that it finds inside an area.	Déplace un emplacement sur une unité trouvée dans une zone.
-Starts a built-in AI for a computer player. The player is the current player by default (inside For each player, each player in turn); you can select another.	Lance une IA intégrée pour un joueur ordinateur. Le joueur est par défaut le joueur actuel (dans Pour chaque joueur, chaque joueur à son tour) ; vous pouvez en choisir un autre.
+Starts a built-in AI for a computer player. The default is the current player.	Lance une IA intégrée pour un joueur ordinateur. Par défaut, c'est le joueur actuel.
 Some scripts need a location, for example Terran Custom Level and Set Player to Enemy. Use Run an AI script at a location for them. A town script with no location builds at the top-left corner of the map.	Certains scripts ont besoin d'un emplacement, par exemple Terran Custom Level et Set Player to Enemy. Utilisez pour eux Exécuter un script IA à un emplacement. Un script de base sans emplacement construit dans le coin supérieur gauche de la carte.
-Starts a built-in AI that uses a location. Put the location of a town script (Terran Custom Level) over the computer's base. The player is the current player by default (inside For each player, each player in turn); you can select another.	Lance une IA intégrée qui utilise un emplacement. Placez l'emplacement d'un script de base (Terran Custom Level) sur la base de l'ordinateur. Le joueur est par défaut le joueur actuel (dans Pour chaque joueur, chaque joueur à son tour) ; vous pouvez en choisir un autre.
+Starts a built-in AI that uses a location. Put the location of a town script (Terran Custom Level) over the computer's base. The default is the current player.	Lance une IA intégrée qui utilise un emplacement. Placez l'emplacement d'un script de base (Terran Custom Level) sur la base de l'ordinateur. Par défaut, c'est le joueur actuel.
 Runs its actions the first time the game gets to it, and never again. Put it in an If to do something once when the conditions are true. For a whole trigger, check Run once under the trigger's name.	Exécute ses actions la première fois que le jeu l'atteint, et plus jamais. Placez-le dans un Si pour faire quelque chose une fois quand les conditions sont vraies. Pour un déclencheur entier, cochez Exécuter une fois sous le nom du déclencheur.
 It runs once for the whole game, not once for each player. In For each player, only the first player gets it.	S'exécute une fois pour toute la partie, pas une fois par joueur. Dans Pour chaque joueur, seul le premier joueur en profite.
 Runs its actions only on the current player's own computer. Use it for what only that player sees or hears, such as text, sounds, the camera or the screen. In For each player, it runs for each player on their own computer.	Exécute ses actions seulement sur l'ordinateur du joueur actuel. À utiliser pour ce que seul ce joueur voit ou entend, comme le texte, les sons, la caméra ou l'écran. Dans Pour chaque joueur, il s'exécute pour chaque joueur sur son propre ordinateur.
 Never change the game in it (units, resources, locations, switches, deaths, random numbers, Wait): the other computers do not do it, and the game desyncs. Variables changed in it differ from computer to computer: use them only for what the player sees.	N'y changez jamais la partie (unités, ressources, emplacements, interrupteurs, morts, nombres aléatoires, Attendre) : les autres ordinateurs ne le font pas et la partie se désynchronise. Les variables qui y sont changées diffèrent d'un ordinateur à l'autre : ne les utilisez que pour ce que voit le joueur.
 A placeholder that does nothing. When you add an action, the action replaces the placeholder.	Un espace réservé qui ne fait rien. Quand vous ajoutez une action, elle le remplace.
-A note for the persons who read the trigger. It does nothing in the game.	Une note pour les personnes qui lisent le déclencheur. Ne fait rien dans la partie.
-Ends the game in victory for a player. The default is the current player: inside For each player, each player in turn. You can also select Player 1 to Player 8, all players, or a force.	Termine la partie par une victoire pour un joueur. Par défaut, le joueur actuel : dans Pour chaque joueur, chaque joueur à son tour. Vous pouvez aussi choisir les joueurs 1 à 8, tous les joueurs ou une force.
-Ends the game in defeat for a player. The default is the current player: inside For each player, each player in turn. You can also select Player 1 to Player 8, all players, or a force.	Termine la partie par une défaite pour un joueur. Par défaut, le joueur actuel : dans Pour chaque joueur, chaque joueur à son tour. Vous pouvez aussi choisir les joueurs 1 à 8, tous les joueurs ou une force.
+A note for people who read the trigger. It does nothing in the game.	Une note pour les personnes qui lisent le déclencheur. Ne fait rien dans la partie.
+Ends the game in victory for a player. The default is the current player. You can also select Player 1 to Player 8, all players, or a force.	Termine la partie par une victoire pour un joueur. Par défaut, c'est le joueur actuel. Vous pouvez aussi choisir les joueurs 1 à 8, tous les joueurs ou une force.
+Ends the game in defeat for a player. The default is the current player. You can also select Player 1 to Player 8, all players, or a force.	Termine la partie par une défaite pour un joueur. Par défaut, c'est le joueur actuel. Vous pouvez aussi choisir les joueurs 1 à 8, tous les joueurs ou une force.
 Ends the game in a draw for all players.	Termine la partie par un match nul pour tous les joueurs.
 Pauses the game (single player only).	Met la partie en pause (un joueur uniquement).
 Continues a paused game.	Reprend une partie en pause.
 Writes a 4-byte value into StarCraft's memory.	Écrit une valeur de 4 octets dans la mémoire de StarCraft.
-If Remastered does not permit an address, the game ends. A wrong value can crash the game. Use the typed blocks where possible.	Si Remastered n'autorise pas une adresse, la partie se termine. Une mauvaise valeur peut faire planter le jeu. Utilisez les blocs dédiés quand c'est possible.
+If Remastered does not permit an address, the game ends. A wrong value can crash the game. If a block has a name for the value, use that block.	Si Remastered n'autorise pas une adresse, la partie se termine. Une mauvaise valeur peut faire planter le jeu. Utilisez les blocs dédiés quand c'est possible.
 Code in epScript. Use it when no block does what you need.	Du code en epScript. À utiliser quand aucun bloc ne fait ce qu'il vous faut.
 Changes one property of one unit in the game. Examples are hit points, shields, energy, owner, timers such as stim or lockdown, and states such as burrowed or invincible. The Advanced section of the list has the raw properties. Values are the values that players see. For example, 40 hit points is 40.	Change une propriété d'une unité de la partie. Exemples : points de vie, boucliers, énergie, propriétaire, minuteurs comme stimulant ou verrouillage, et états comme enfouie ou invincible. La section Avancé de la liste a les propriétés brutes. Les valeurs sont celles que voient les joueurs. Par exemple, 40 points de vie vaut 40.
 Some properties apply only to some units. For example, resources left applies to mineral fields and geysers, and hangar applies to carriers and reavers. If you set the owner, type or position of a unit directly, StarCraft does not do its usual bookkeeping. Use Give units and Move units.	Certaines propriétés ne valent que pour certaines unités. Par exemple, les ressources restantes valent pour les champs de minerais et les geysers, et le hangar pour les carriers et les reavers. Si vous réglez directement le propriétaire, le type ou la position d'une unité, StarCraft ne fait pas ses mises à jour habituelles. Utilisez Donner des unités et Déplacer des unités.
 Compares one property of one unit in the game. Examples are hit points, shields, energy, owner, timers such as stim or lockdown, and states such as burrowed or invincible. The Advanced section of the list has the raw properties. Values are the values that players see. For example, 40 hit points is 40.	Compare une propriété d'une unité de la partie. Exemples : points de vie, boucliers, énergie, propriétaire, minuteurs comme stimulant ou verrouillage, et états comme enfouie ou invincible. La section Avancé de la liste a les propriétés brutes. Les valeurs sont celles que voient les joueurs. Par exemple, 40 points de vie vaut 40.
 Changes the values of a unit type from units.dat while the game runs. These are the same values that the Data workspace edits. Examples are hit points, armor, weapons, costs, sight, and flags such as Hero or Detector.	Change les valeurs d'un type d'unité de units.dat pendant la partie. Ce sont les mêmes valeurs que dans l'espace de travail Données. Exemples : points de vie, armure, armes, coûts, vision et indicateurs comme Héros ou Détecteur.
-The change applies to all units of that kind for all players. It stays for the rest of the game, or until a trigger changes it back. StarCraft reads some values only when the map loads, for example graphics files. Changes to these values do not show on the screen.	Le changement vaut pour toutes les unités de ce type, pour tous les joueurs. Il dure jusqu'à la fin de la partie, ou jusqu'à ce qu'un déclencheur l'annule. StarCraft ne lit certaines valeurs qu'au chargement de la carte, par exemple les fichiers graphiques. Leurs changements ne se voient pas à l'écran.
+The change applies to all players for the rest of the game. See Change a unit type's stats.	Le changement vaut pour tous les joueurs jusqu'à la fin de la partie. Voir Modifier les stats d'un type d'unité.
 Compares one value of a unit type from units.dat while the game runs. These are the same values that the Data workspace edits. Examples are hit points, armor, weapons, costs, sight, and flags such as Hero or Detector.	Compare une valeur d'un type d'unité de units.dat pendant la partie. Ce sont les mêmes valeurs que dans l'espace de travail Données. Exemples : points de vie, armure, armes, coûts, vision et indicateurs comme Héros ou Détecteur.
 It reads the current value in the game. This value includes changes from triggers.	Lit la valeur actuelle dans la partie. Elle inclut les changements faits par les déclencheurs.
 Changes the values of a weapon from weapons.dat while the game runs. Examples are damage, cooldown, range, splash, and the targets that the weapon can attack.	Change les valeurs d'une arme de weapons.dat pendant la partie. Exemples : dégâts, temps de recharge, portée, dégâts de zone et les cibles que l'arme peut attaquer.
@@ -8048,7 +8036,6 @@ Compares one value of an image from images.dat. Examples are values for turning,
 Changes the values of an order from orders.dat. Examples are if players can queue or interrupt the order, and the weapon or technology that it uses.	Change les valeurs d'un ordre de orders.dat. Exemples : si les joueurs peuvent mettre l'ordre en file ou l'interrompre, et l'arme ou la technologie qu'il utilise.
 Compares one value of an order from orders.dat. Examples are if players can queue or interrupt the order, and the weapon or technology that it uses.	Compare une valeur d'un ordre de orders.dat. Exemples : si les joueurs peuvent mettre l'ordre en file ou l'interrompre, et l'arme ou la technologie qu'il utilise.
 Changes one item of a list, or the value of one player in a player array. To select the item, use a number, a variable or constant, the loop counter, or the current player.	Change un élément d'une liste, ou la valeur d'un joueur dans un tableau de joueurs. Pour choisir l'élément, utilisez un nombre, une variable ou constante, le compteur de boucle ou le joueur actuel.
-Items are counted from 0. For example, a list of 10 has items 0 to 9. The game does not check an index that it calculates while it runs. An index one past the end changes memory that it must not change.	Les éléments sont comptés à partir de 0. Par exemple, une liste de 10 a les éléments 0 à 9. Le jeu ne vérifie pas un indice calculé en cours de partie. Un indice au-delà de la fin change de la mémoire qu'il ne doit pas changer.
 Compares one item of a list, or the value of one player in a player array, with a number.	Compare à un nombre un élément d'une liste, ou la valeur d'un joueur dans un tableau de joueurs.
 One property of one unit, as players see it. Examples are hit points, energy, owner (0 to 11), kill count, and timers.	Une propriété d'une unité, telle que les joueurs la voient. Exemples : points de vie, énergie, propriétaire (0 à 11), nombre de victimes et minuteurs.
 A yes/no property gives 1 or 0.	Une propriété oui/non donne 1 ou 0.
@@ -8060,7 +8047,7 @@ A movement value from flingy.dat, as the game has it now. Units and projectiles 
 A value of a sprite from sprites.dat, as the game has it now.	Une valeur d'un sprite de sprites.dat, telle qu'elle est maintenant dans le jeu.
 A value of an image from images.dat, as the game has it now.	Une valeur d'une image de images.dat, telle qu'elle est maintenant dans le jeu.
 A value of an order from orders.dat, as the game has it now.	Une valeur d'un ordre de orders.dat, telle qu'elle est maintenant dans le jeu.
-A whole number that the player last typed in the chat after the text. A line can have more than one: after "-give 2 500", the first number is 2 and the second is 500. 0 when the line has no such number, or before the player types the text. The build sets up euddraft's chatEvent and MSQC plugins for it, so all players have the same number.	Un nombre entier que le joueur a saisi en dernier dans la discussion après le texte. Une ligne peut en avoir plusieurs : après « -give 2 500 », le premier nombre est 2 et le second 500. 0 quand la ligne n'a pas ce nombre, ou avant que le joueur ne saisisse le texte. La construction configure les plugins chatEvent et MSQC d'euddraft : tous les joueurs ont le même nombre.
+A whole number that the player last typed in the chat after the text. A line can have more than one: after "-give 2 500", the first number is 2 and the second is 500. The value is 0 when the line has no such number, or before the player types the text. The build sets up euddraft's chatEvent and MSQC plugins for it, so all players have the same number.	Un nombre entier que le joueur a saisi en dernier dans la discussion après le texte. Une ligne peut en avoir plusieurs : après « -give 2 500 », le premier nombre est 2 et le second 500. 0 quand la ligne n'a pas ce nombre, ou avant que le joueur ne saisisse le texte. La construction configure les plugins chatEvent et MSQC d'euddraft : tous les joueurs ont le même nombre.
 The number is 0 to 1,048,575: a larger one becomes 1,048,575. It stays until the player types a line with the text again, so use it with Chat line starts with and the same text. Works only in multiplayer games: in single player, the game does not show chat lines. What a player types reaches the triggers a few frames later.	Le nombre va de 0 à 1 048 575 : un plus grand devient 1 048 575. Il reste jusqu'à ce que le joueur saisisse de nouveau une ligne avec le texte : utilisez-le avec La ligne de chat commence par et le même texte. Ne fonctionne qu'en multijoueur : en solo, le jeu n'affiche pas les lignes de discussion. Ce que saisit un joueur arrive aux déclencheurs quelques images plus tard.
 The terrain tile at the center of the location, as the map file has it. It is the tile's number (group x 16 + its place in the group), or its tile group. The Tiles list shows the tile group of each row.	La tuile de terrain au centre de l'emplacement, telle qu'elle est dans le fichier de la carte. C'est le numéro de la tuile (groupe x 16 + sa place dans le groupe), ou son groupe de tuiles. La liste Tuiles montre le groupe de chaque ligne.
 A location outside the map gives the tile at the nearest edge.	Un emplacement hors de la carte donne la tuile du bord le plus proche.
@@ -8085,7 +8072,7 @@ Sets the unit wireframe that a unit type shows. The wireframe is the picture in 
 Sets the name that shows for a player in chat and on the leaderboard.	Définit le nom affiché pour un joueur dans la discussion et au classement.
 Shows one unit in the color of a different player. The owner of the unit does not change.	Affiche une unité dans la couleur d'un autre joueur. Le propriétaire de l'unité ne change pas.
 Puts a location at a point on the map, in pixels. One tile is 32 pixels.	Place un emplacement à un point de la carte, en pixels. Une tuile fait 32 pixels.
-Centers the location on the player's mouse; the location keeps its size. It uses the MSQC plugin, as Mouse X does.	Centre l'emplacement sur la souris du joueur ; il garde sa taille. Utilise le plugin MSQC, comme Souris X.
+Centers the location on the player's mouse, and keeps its size. It uses the MSQC plugin, as Mouse X does.	Centre l'emplacement sur la souris du joueur ; il garde sa taille. Utilise le plugin MSQC, comme Souris X.
 The place reaches the triggers one trigger cycle after the mouse moves. Before the player moves the mouse, the place is 0, 0.	La position arrive aux déclencheurs un cycle de déclencheurs après le mouvement de la souris. Avant que le joueur ne bouge la souris, elle vaut 0, 0.
 Moves a location by a number of pixels. A negative value moves it left or up.	Déplace un emplacement d'un nombre de pixels. Une valeur négative le déplace vers la gauche ou le haut.
 Moves a location on a circle around the center of another location. The turn is 0 to 255, as the game counts directions: 64 is a quarter turn clockwise. The location keeps its size and its distance from the center.	Déplace un emplacement en cercle autour du centre d'un autre. La rotation va de 0 à 255, comme le jeu compte les directions : 64 est un quart de tour horaire. L'emplacement garde sa taille et sa distance au centre.
@@ -8094,23 +8081,23 @@ Sets the level of an upgrade for a player, as if the player researched it. Examp
 Do not set a level above the maximum level of the upgrade. The game is not made for higher levels.	Ne réglez pas un niveau supérieur au maximum de l'amélioration. Le jeu n'est pas fait pour des niveaux plus élevés.
 Gives a technology to a player or takes it away, as if the player researched it. Examples are stim packs and lockdown.	Donne une technologie à un joueur ou la retire, comme s'il l'avait recherchée. Exemples : stimulants et verrouillage.
 Changes one value of a player. Examples are minerals, gas, supply (as players see it), the supply limit, scores, and colors.	Change une valeur d'un joueur. Exemples : minerais, gaz, ravitaillement (tel que les joueurs le voient), limite de ravitaillement, scores et couleurs.
-Changes what the game takes the slot for, for example a computer in place of a neutral player.	Change ce que le jeu considère à cette place, par exemple un ordinateur au lieu d'un joueur neutre.
+Changes the kind of player in the slot, for example from neutral to computer.	Change le type de joueur de l'emplacement, par exemple de neutre à ordinateur.
 The slot of a person who plays must stay human. Test the map in a multiplayer game.	La place d'une personne qui joue doit rester humaine. Testez la carte dans une partie multijoueur.
 Compares a player's level of an upgrade.	Compare le niveau d'une amélioration d'un joueur.
 Checks if a player has researched a technology.	Vérifie si un joueur a recherché une technologie.
 Compares one value of a player. Examples are minerals, gas, supply, and scores.	Compare une valeur d'un joueur. Exemples : minerais, gaz, ravitaillement et scores.
-Checks if a player can train or build a unit type. The map's unit settings give the first value, and A player can make a unit type (the action) changes it.	Vérifie si un joueur peut produire ou construire un type d'unité. Les réglages d'unités de la carte donnent la première valeur, et Un joueur peut produire un type d'unité (l'action) la change.
+Checks if a player can train or build a unit type. The map's unit settings give the first value, and the action Allow a unit type changes it.	Vérifie si un joueur peut produire ou construire un type d'unité. Les réglages d'unités de la carte donnent la première valeur, et l'action Autoriser un type d'unité la change.
 Checks the stance of one player toward another: allied (also with allied victory) or not. The stance can be different in the other direction.	Vérifie l'attitude d'un joueur envers un autre : allié (aussi avec victoire alliée) ou non. L'attitude peut être différente dans l'autre sens.
 Checks if a player gives its vision to another player: the other player then sees what the units of the first player see.	Vérifie si un joueur donne sa vision à un autre : l'autre voit alors ce que voient les unités du premier.
-Checks if a player has a unit selected. The unit comes from For each unit, from a unit selected on the map, or from a unit variable.	Vérifie si un joueur a sélectionné une unité. L'unité vient de Pour chaque unité, d'une unité choisie sur la carte ou d'une variable d'unité.
+Checks if a player has a unit selected. The unit comes from For each unit, a unit selected on the map, or a unit variable.	Vérifie si un joueur a sélectionné une unité. L'unité vient de Pour chaque unité, d'une unité choisie sur la carte ou d'une variable d'unité.
 True in the trigger cycle after the player presses the key. The key does not count while the player types in the chat. The build adds euddraft's MSQC plugin to the map. The plugin sends the key to every player, so all players see the same.	Vraie au cycle de déclencheurs qui suit l'appui sur la touche. La touche ne compte pas pendant que le joueur écrit dans la discussion. La construction ajoute à la carte le plugin MSQC d'euddraft. Le plugin envoie la touche à chaque joueur : tous voient la même chose.
-Each key or button that triggers read is sent over the network for every human player: use the ones the map needs. What a player does reaches the triggers one trigger cycle later.	Chaque touche ou bouton lu par les déclencheurs est envoyé sur le réseau pour chaque joueur humain : n'utilisez que ceux dont la carte a besoin. Ce que fait un joueur arrive aux déclencheurs un cycle de déclencheurs plus tard.
+What a player does reaches the triggers one trigger cycle later. See Key pressed.	Ce que fait un joueur atteint les déclencheurs un cycle de déclencheurs plus tard. Voir Touche enfoncée.
 True in the trigger cycle after the player releases the key. The key does not count while the player types in the chat. It uses the MSQC plugin, as Key pressed does.	Vraie au cycle de déclencheurs qui suit le relâchement de la touche. La touche ne compte pas pendant que le joueur écrit dans la discussion. Utilise le plugin MSQC, comme Touche enfoncée.
 True in each trigger cycle while the player holds the key down. The key does not count while the player types in the chat. It uses the MSQC plugin, as Key pressed does.	Vraie à chaque cycle de déclencheurs tant que le joueur maintient la touche. La touche ne compte pas pendant que le joueur écrit dans la discussion. Utilise le plugin MSQC, comme Touche enfoncée.
 True in the trigger cycle after the player presses the mouse button. It uses the MSQC plugin, as Key pressed does.	Vraie au cycle de déclencheurs qui suit l'appui sur le bouton de la souris. Utilise le plugin MSQC, comme Touche enfoncée.
 True in the trigger cycle after the player releases the mouse button. It uses the MSQC plugin, as Key pressed does.	Vraie au cycle de déclencheurs qui suit le relâchement du bouton de la souris. Utilise le plugin MSQC, comme Touche enfoncée.
 True in each trigger cycle while the player holds the mouse button down. It uses the MSQC plugin, as Key pressed does.	Vraie à chaque cycle de déclencheurs tant que le joueur maintient le bouton de la souris. Utilise le plugin MSQC, comme Touche enfoncée.
-True while the player's mouse is on the location's area of the map (the location as it is now: moved locations count where they are). It uses the MSQC plugin, as Mouse X does.	Vraie tant que la souris du joueur est sur la zone de l'emplacement sur la carte (l'emplacement tel qu'il est maintenant : les emplacements déplacés comptent là où ils sont). Utilise le plugin MSQC, comme Souris X.
+True while the player's mouse is inside the location. A moved location counts where it is now. It uses the MSQC plugin, as Mouse X does.	Vraie tant que la souris du joueur est dans l'emplacement. Un emplacement déplacé compte là où il est maintenant. Utilise le plugin MSQC, comme Souris X.
 True while the player's mouse is at most that many pixels from the unit's center. It uses the MSQC plugin, as Mouse X does.	Vraie tant que la souris du joueur est au plus à ce nombre de pixels du centre de l'unité. Utilise le plugin MSQC, comme Souris X.
 The place reaches the triggers one trigger cycle after the mouse moves. Before the player moves the mouse, the place is 0, 0. The distance is to the unit's center, not to its edge.	La position arrive aux déclencheurs un cycle de déclencheurs après le mouvement de la souris. Avant que le joueur ne bouge la souris, elle vaut 0, 0. La distance est jusqu'au centre de l'unité, pas à son bord.
 Checks if the position of one unit is inside a location.	Vérifie si la position d'une unité est dans un emplacement.
@@ -8168,7 +8155,7 @@ Changes only the bits of a death counter that are in the mask. Thus, several val
 Give the value at the position of the masked bits. For example, 0x100 is 1 in the second byte.	Donnez la valeur à la position des bits du masque. Par exemple, 0x100 vaut 1 dans le deuxième octet.
 Changes only the bits in the mask, in the 4 bytes at an address.	Ne change que les bits du masque, dans les 4 octets à une adresse.
 Remastered permits only some addresses. A wrong address crashes the game.	Remastered n'autorise que certaines adresses. Une mauvaise adresse fait planter le jeu.
-This condition is true this many times in 100, at random. The result is the same for all players.	Cette condition est vraie ce nombre de fois sur 100, au hasard. Le résultat est le même pour tous les joueurs.
+True at random, this many times in 100. The result is the same for all players.	Cette condition est vraie ce nombre de fois sur 100, au hasard. Le résultat est le même pour tous les joueurs.
 Checks if two units are this distance apart or less. One tile is 32 pixels.	Vérifie si deux unités sont à cette distance ou moins. Une tuile fait 32 pixels.
 Compares only the bits of a death counter that are in the mask.	Ne compare que les bits d'un compteur de morts qui sont dans le masque.
 Compares only the bits in the mask, in the 4 bytes at an address.	Ne compare que les bits du masque, dans les 4 octets à une adresse.
@@ -8184,44 +8171,44 @@ The bitwise XOR of two numbers.	Le OU exclusif bit à bit de deux nombres.
 Multiplies by 2 this many times.	Multiplie par 2 ce nombre de fois.
 Divides by 2 this many times, rounding down.	Divise par 2 ce nombre de fois, en arrondissant à l'inférieur.
 Checks if the unit is dying or dead. A dying unit has the order Die (order 0).	Vérifie si l'unité est mourante ou morte. Une unité mourante a l'ordre Die (ordre 0).
-For a unit variable or a unit selected on the map, the built map also checks that the slot still holds the same unit. When a unit dies, the game can give its slot to a new unit.	Pour une variable d'unité ou une unité choisie sur la carte, la carte construite vérifie aussi que l'emplacement mémoire contient toujours la même unité. Quand une unité meurt, le jeu peut donner sa place à une nouvelle.
+For a unit variable, see Unit dead.	Pour une variable d'unité, voir Unité morte.
 Checks if the unit is alive. The order of a live unit is not Die (order 0).	Vérifie si l'unité est en vie. L'ordre d'une unité en vie n'est pas Die (ordre 0).
 Creates one unit and puts it in a unit variable. Later blocks can then act on that unit.	Crée une unité et la met dans une variable d'unité. Les blocs suivants peuvent alors agir sur cette unité.
-If there is no space to create the unit, the variable holds an empty slot. Before you use the unit, make sure that it is alive. A Mineral Field or a Vespene Geyser belongs to Player 12, for each player that you select. A building is made only where it can be placed. On other terrain or on another building, the game shows "Unit unplaceable" and makes no unit. The game does not create some unit types with a trigger. Examples: Larva, Egg, Interceptor, Scarab, the turrets, spells such as Dark Swarm, Start Location, and the doors and traps of Installation maps.	S'il n'y a pas de place pour créer l'unité, la variable contient une place vide. Avant d'utiliser l'unité, vérifiez qu'elle est en vie. Un Mineral Field ou un Vespene Geyser appartient au joueur 12, quel que soit le joueur choisi. Un bâtiment n'est créé que là où il peut être placé. Sur un autre terrain ou un autre bâtiment, le jeu affiche « Unit unplaceable » et ne crée pas l'unité. Le jeu ne crée pas certains types d'unités avec un déclencheur. Exemples : Larva, Egg, Interceptor, Scarab, les tourelles, les sorts comme Dark Swarm, Start Location, et les portes et pièges des cartes Installation.
+If the game cannot create the unit, the variable holds an empty slot. Before you use the unit, make sure that it is alive. Some units and places do not work. See Create units.	Si le jeu ne peut pas créer l'unité, la variable contient un emplacement vide. Avant d'utiliser l'unité, vérifiez qu'elle est vivante. Certaines unités et certains endroits ne fonctionnent pas. Voir Créer des unités.
 Replaces a whole button of a set, as on the Buttons tab: its place, icon, when it shows, what it does and its tooltips. A number past the set's last button adds it. Every unit that uses the set has it from now on. To show it on a card that is open now, use Refresh the buttons.	Remplace un bouton entier d'un jeu, comme dans l'onglet Boutons : sa place, son icône, quand il s'affiche, ce qu'il fait et ses infobulles. Un numéro au-delà du dernier bouton l'ajoute. Toutes les unités qui utilisent le jeu l'ont dès lors. Pour le montrer sur une carte ouverte en ce moment, utilisez Actualiser les boutons.
-The first change to a set copies it into the map (room for 32 buttons).	Le premier changement d'un jeu le copie dans la carte (place pour 32 boutons).
+The first change to a set copies it into the map. The copy has room for 32 buttons.	Le premier changement d'un jeu le copie dans la carte. La copie a de la place pour 32 boutons.
 The unit type shows the buttons of another set from now on (its own set is the unit's number).	Le type d'unité affiche dès lors les boutons d'un autre jeu (son propre jeu est le numéro de l'unité).
-Has the game build the command card again, so a change to the buttons shows immediately. It makes a Kakaru (Player 12, at Anywhere) for an instant, as EUD Editor 3 does with an Interceptor.	Fait reconstruire la carte de commandes par le jeu : un changement des boutons se voit tout de suite. Crée un Kakaru (joueur 12, à Anywhere) un instant, comme EUD Editor 3 avec un Interceptor.
+Makes the game draw the command card again, so a button change shows immediately. It creates a Kakaru for Player 12 at Anywhere for a moment, as EUD Editor 3 does with an Interceptor.	Fait reconstruire la carte de commandes par le jeu : un changement des boutons se voit tout de suite. Crée un Kakaru (joueur 12, à Anywhere) un instant, comme EUD Editor 3 avec un Interceptor.
 True in a multiplayer game. False when one person plays the map in single player.	Vraie dans une partie multijoueur. Fausse quand une seule personne joue la carte en solo.
 True when StarCraft runs in that language on this computer.	Vraie quand StarCraft est dans cette langue sur cet ordinateur.
 Each computer can have another language. Use it only for what that player sees (text, sound), for example in Run local block.	Chaque ordinateur peut avoir une autre langue. À n'utiliser que pour ce que ce joueur perçoit (texte, son), par exemple dans Exécuter le bloc local.
 True when the player has that name (as in the lobby).	Vraie quand le joueur a ce nom (comme dans le salon).
 Compares the current player with a player, by player number. Use it inside For each player to do different things for different players. Player 1 is less than Player 2.	Compare le joueur actuel à un joueur, par numéro. À utiliser dans Pour chaque joueur pour faire des choses différentes selon le joueur. Le joueur 1 est inférieur au joueur 2.
-True in the trigger cycle after the player types a chat line that starts with the text. An example is a command with a value after it. A to Z and a to z are the same. The player's computer finds the line and sends it to every player, so all players see the same. The build sets up euddraft's chatEvent and MSQC plugins for it.	Vraie au cycle de déclencheurs qui suit la saisie par le joueur d'une ligne de chat commençant par le texte. Exemple : une commande suivie d'une valeur. A à Z et a à z sont équivalents. L'ordinateur du joueur trouve la ligne et l'envoie à chaque joueur : tous voient la même chose. La construction configure les plugins chatEvent et MSQC d'euddraft.
-Works only in multiplayer games: in single player, the game does not show chat lines. What a player types reaches the triggers a few frames later.	Ne fonctionne qu'en multijoueur : en solo, le jeu n'affiche pas les lignes de chat. Ce que saisit un joueur arrive aux déclencheurs quelques images plus tard.
-True in the trigger cycle after the player types a chat line that ends with the text. A to Z and a to z are the same. The player's computer finds the line and sends it to every player, so all players see the same. The build sets up euddraft's chatEvent and MSQC plugins for it.	Vraie au cycle de déclencheurs qui suit la saisie par le joueur d'une ligne de chat finissant par le texte. A à Z et a à z sont équivalents. L'ordinateur du joueur trouve la ligne et l'envoie à chaque joueur : tous voient la même chose. La construction configure les plugins chatEvent et MSQC d'euddraft.
-True in the trigger cycle after the player types a chat line that has the text anywhere in it. A to Z and a to z are the same. The player's computer finds the line and sends it to every player, so all players see the same. The build sets up euddraft's chatEvent and MSQC plugins for it.	Vraie au cycle de déclencheurs qui suit la saisie par le joueur d'une ligne de chat contenant le texte n'importe où. A à Z et a à z sont équivalents. L'ordinateur du joueur trouve la ligne et l'envoie à chaque joueur : tous voient la même chose. La construction configure les plugins chatEvent et MSQC d'euddraft.
-Short texts are found inside longer words too. Works only in multiplayer games: in single player, the game does not show chat lines. What a player types reaches the triggers a few frames later.	Les textes courts sont aussi trouvés dans des mots plus longs. Ne fonctionne qu'en multijoueur : en solo, le jeu n'affiche pas les lignes de chat. Ce que saisit un joueur arrive aux déclencheurs quelques images plus tard.
+True in the trigger cycle after the player types a chat line that starts with the text. An example is a command with a value after it. It works as Chat command does.	Vraie dans le cycle de déclencheurs qui suit la saisie d'une ligne de discussion commençant par le texte. Par exemple, une commande suivie d'une valeur. Fonctionne comme Commande de chat.
+Works only in multiplayer games. See Chat command.	Ne fonctionne qu'en multijoueur. Voir Commande de chat.
+True in the trigger cycle after the player types a chat line that ends with the text. It works as Chat command does.	Vraie dans le cycle de déclencheurs qui suit la saisie d'une ligne de discussion se terminant par le texte. Fonctionne comme Commande de chat.
+True in the trigger cycle after the player types a chat line that has the text anywhere in it. It works as Chat command does.	Vraie dans le cycle de déclencheurs qui suit la saisie d'une ligne de discussion contenant le texte. Fonctionne comme Commande de chat.
+Short texts are found inside longer words too. Works only in multiplayer games. See Chat command.	Les textes courts sont aussi trouvés dans des mots plus longs. Ne fonctionne qu'en multijoueur. Voir Commande de chat.
 True in the trigger cycle after the player types a chat line with exactly this text. A to Z and a to z are the same. The player's computer finds the line and sends it to every player, so all players see the same. The build sets up euddraft's chatEvent and MSQC plugins for it.	Vraie au cycle de déclencheurs qui suit la saisie par le joueur d'une ligne de chat avec exactement ce texte. A à Z et a à z sont équivalents. L'ordinateur du joueur trouve la ligne et l'envoie à chaque joueur : tous voient la même chose. La construction configure les plugins chatEvent et MSQC d'euddraft.
-True in the trigger cycle after the player types a chat line with any text. The player's computer finds the line and sends it to every player, so all players see the same. The build sets up euddraft's chatEvent and MSQC plugins for it.	Vraie au cycle de déclencheurs qui suit la saisie par le joueur d'une ligne de chat quelconque. L'ordinateur du joueur trouve la ligne et l'envoie à chaque joueur : tous voient la même chose. La construction configure les plugins chatEvent et MSQC d'euddraft.
+True in the trigger cycle after the player types a chat line with any text. It works as Chat command does.	Vraie dans le cycle de déclencheurs qui suit la saisie d'une ligne de discussion quelconque. Fonctionne comme Commande de chat.
 True when the unit trains or builds the unit type, or has it waiting in its queue.	Vraie quand l'unité produit ou construit le type d'unité, ou l'a en attente dans sa file.
 True when the unit trains or builds nothing and has no unit waiting in its queue. Research and upgrades are not in this queue.	Vraie quand l'unité ne produit ni ne construit rien et n'a aucune unité en attente dans sa file. Les recherches et améliorations n'y sont pas.
 The player who plays on this computer. Player 1 is 0.	Le joueur qui joue sur cet ordinateur. Le joueur 1 est 0.
 It is another player on each computer. Use it only for what that player sees, for example in Run local block.	C'est un joueur différent sur chaque ordinateur. À n'utiliser que pour ce que ce joueur voit, par exemple dans Exécuter le bloc local.
 What plays the slot in the game, as a number: 0 nobody, 1 computer, 2 human, 3 rescuable, 7 neutral. 10 is a human who left, 11 a computer that left.	Qui occupe la place dans la partie, sous forme de nombre : 0 personne, 1 ordinateur, 2 humain, 3 secourable, 7 neutre. 10 est un humain parti, 11 un ordinateur parti.
-How far to the right a point is that is the distance away in the direction. The direction is 0 to 255, as the game counts directions: 0 is up and 64 is right. Add it to an x.	De combien vers la droite se trouve un point situé à la distance dans la direction. La direction va de 0 à 255, comme le jeu compte les directions : 0 est vers le haut et 64 vers la droite. Ajoutez-le à un x.
-How far down a point is that is the distance away in the direction. The direction is 0 to 255: 0 is up and 128 is down. Add it to a y.	De combien vers le bas se trouve un point situé à la distance dans la direction. La direction va de 0 à 255 : 0 est vers le haut et 128 vers le bas. Ajoutez-le à un y.
+The horizontal distance to a point at the given distance and direction. The direction is 0 to 255, as the game counts directions: 0 is up and 64 is right. Add it to an x.	La distance horizontale jusqu'à un point à la distance et dans la direction données. La direction va de 0 à 255, comme le jeu compte les directions : 0 est vers le haut et 64 vers la droite. Ajoutez-le à un x.
+The vertical distance to a point at the given distance and direction. The direction is 0 to 255: 0 is up and 128 is down. Add it to a y.	La distance verticale jusqu'à un point à la distance et dans la direction données. La direction va de 0 à 255 : 0 est vers le haut et 128 vers le bas. Ajoutez-le à un y.
 How many units are in the unit group now. A unit that died leaves it the next time For each unit in the group goes through it.	Combien d'unités sont maintenant dans le groupe d'unités. Une unité morte le quitte la prochaine fois que la boucle sur les unités du groupe la parcourt.
 Gives a unit type another name while the game runs. The name shows where the game shows it, for example under the unit's wireframe. With a language, only computers that run StarCraft in it get the name.	Donne un autre nom à un type d'unité pendant la partie. Le nom apparaît là où le jeu l'affiche, par exemple sous le wireframe de l'unité. Avec une langue, seuls les ordinateurs dont StarCraft est dans cette langue reçoivent le nom.
 The new name must not be longer than the game's name for the unit type. A unit type with a name of its own in the map keeps that name.	Le nouveau nom ne doit pas être plus long que celui du jeu pour ce type d'unité. Un type d'unité qui a son propre nom dans la carte le garde.
-Gives a unit type the text of a text variable as its name, for example a player's name. The name follows the variable: when a block changes the text, the name changes. It works also for a unit type with a name of its own in the map.	Donne à un type d'unité le texte d'une variable de texte comme nom, par exemple le nom d'un joueur. Le nom suit la variable : quand un bloc change le texte, le nom change. Fonctionne aussi pour un type d'unité qui a son propre nom dans la carte.
+Gives a unit type the text of a text variable as its name, for example a player's name. The name follows the variable: when a block changes the text, the name changes. It also works for a unit type with a name of its own in the map.	Donne à un type d'unité le texte d'une variable de texte comme nom, par exemple le nom d'un joueur. Le nom suit la variable : quand un bloc change le texte, le nom change. Fonctionne aussi pour un type d'unité qui a son propre nom dans la carte.
 Each player has their own copy of a text variable, so the name can be different on each computer.	Chaque joueur a sa propre copie d'une variable de texte : le nom peut différer selon l'ordinateur.
 Writes a text of the game (stat_txt.tbl: unit names, tooltips, messages) again while the game runs. With a language, only computers that run StarCraft in it get the change.	Réécrit un texte du jeu (stat_txt.tbl : noms d'unités, infobulles, messages) pendant la partie. Avec une langue, seuls les ordinateurs dont StarCraft est dans cette langue reçoivent le changement.
 The new text must not be longer than the old one. Values in it are read when the block runs, not when the text shows.	Le nouveau texte ne doit pas être plus long que l'ancien. Les valeurs qu'il contient sont lues quand le bloc s'exécute, pas quand le texte s'affiche.
 Removes one unit from the game without a death: no death animation, no sound, and no death counted.	Retire une unité de la partie sans mort : pas d'animation, pas de son et aucune mort comptée.
 Makes a location larger on each side by a number of pixels (smaller with a negative number).	Agrandit un emplacement de chaque côté d'un nombre de pixels (le réduit avec un nombre négatif).
 Starts the random numbers again from a number: the same seed gives the same random numbers.	Recommence les nombres aléatoires à partir d'un nombre : la même graine donne les mêmes nombres.
-Starts the random numbers again from a number that is different in each game. A map with random blocks does this by itself when the game starts. Use the block after Set the random seed.	Recommence les nombres aléatoires à partir d'un nombre différent à chaque partie. Une carte avec des blocs aléatoires le fait d'elle-même au début. Utilisez le bloc après Définir la graine aléatoire.
+Starts the random numbers again from a number that is different in each game. A map with random blocks does this automatically when the game starts. Use the block after Set the random seed.	Recommence les nombres aléatoires à partir d'un nombre différent à chaque partie. Une carte avec des blocs aléatoires le fait d'elle-même au début. Utilisez le bloc après Définir la graine aléatoire.
 Each computer sends its own value to every computer, for example the screen position or a value from Run local block. Each computer puts the value in the player array, at the place of that player. The build sets up euddraft's MSQC plugin for it.	Chaque ordinateur envoie sa propre valeur à tous, par exemple la position de l'écran ou une valeur d'Exécuter le bloc local. Chaque ordinateur met la valeur dans le tableau de joueurs, à la place de ce joueur. La construction configure le plugin MSQC d'euddraft.
 The values arrive a few frames later, and only when the block ran on that computer. A value has at most 16 bits (0 to 65535).	Les valeurs arrivent quelques images plus tard, et seulement si le bloc s'est exécuté sur cet ordinateur. Une valeur a au plus 16 bits (0 à 65535).
 Adds a unit to a unit group, to go through later with For each unit in the group. A full group, or a unit that is in it already, stays as it is.	Ajoute une unité à un groupe d'unités, à parcourir plus tard avec la boucle sur les unités du groupe. Un groupe plein, ou qui contient déjà l'unité, reste tel quel.
@@ -8243,8 +8230,8 @@ the current player owns the fewest Men at Middle: this player has the smallest a
 the unit is a hallucination: inside For each unit, find the hallucinations. Remove them before the boss fight.	l'unité est une hallucination : dans Pour chaque unité, trouve les hallucinations. Retirez-les avant le combat contre le boss.
 the unit is a Terran Medic: inside For each unit, find only the medics. Set their energy to the maximum.	l'unité est un Terran Medic : dans Pour chaque unité, trouve seulement les médecins. Mettez leur énergie au maximum.
 the unit has the order Attack Unit on the boss: inside For each unit, find the units that attack the boss.	l'unité a l'ordre Attack Unit sur le boss : dans Pour chaque unité, trouve les unités qui attaquent le boss.
-the unit casts Psionic Storm on a point less than 320 pixels away; put Caster on it and Impact on the point: make a spell.	l'unité lance Psionic Storm sur un point à moins de 320 pixels ; place Caster sur elle et Impact sur le point : créez un sort.
-the unit casts Yamato Gun on a unit less than 320 pixels away; put Caster on it and Impact on the target: hit the target.	l'unité lance Yamato Gun sur une unité à moins de 320 pixels ; place Caster sur elle et Impact sur la cible : touchez la cible.
+the unit casts Psionic Storm on a point less than 320 pixels away, put Caster on it and Impact on the point: make a spell.	l'unité lance Psionic Storm sur un point à moins de 320 pixels, place Caster sur elle et Impact sur le point : créez un sort.
+the unit casts Yamato Gun on a unit less than 320 pixels away, put Caster on it and Impact on the target: hit the target.	l'unité lance Yamato Gun sur une unité à moins de 320 pixels, place Caster sur elle et Impact sur la cible : touchez la cible.
 the hero was killed by Player 2: give Player 2 a bounty of 500 minerals.	le héros a été tué par le joueur 2 : donnez au joueur 2 une prime de 500 minerais.
 the unit belongs to Player 8: inside For each unit, find only the enemy units. Make them invincible during the cutscene.	l'unité appartient au joueur 8 : dans Pour chaque unité, trouve seulement les unités ennemies. Rendez-les invincibles pendant la cinématique.
 Player 1 has killed at least 50 Any unit: the player reached the kill goal. Give the player the next weapon upgrade.	Le joueur 1 a tué au moins 50 Any unit : le joueur a atteint l'objectif de victimes. Donnez-lui l'amélioration d'arme suivante.
@@ -8257,7 +8244,7 @@ Player 1's kills score is at least 1000: the player reached the score goal. End 
 the current player has the highest total score: at the end of the game, this player is the winner. End the game in victory.	le joueur actuel a le score total le plus élevé : à la fin de la partie, ce joueur est le gagnant. Terminez la partie en victoire.
 the current player has the lowest kills score: this player is last. Give this player a bonus unit.	le joueur actuel a le score de victimes le plus bas : ce joueur est dernier. Donnez-lui une unité bonus.
 timer waveTimer ends: 30 seconds are over. Create the next wave of enemies.	le minuteur waveTimer se termine : 30 secondes sont passées. Créez la prochaine vague d'ennemis.
-the game has run at least 300 seconds: five minutes have gone. Start the first wave of enemies.	la partie dure depuis au moins 300 secondes : cinq minutes sont passées. Lancez la première vague d'ennemis.
+the game has run at least 300 seconds: five minutes are over. Start the first wave of enemies.	la partie dure depuis au moins 300 secondes : cinq minutes sont passées. Lancez la première vague d'ennemis.
 the countdown timer is at most 0 seconds: the time is over. End the game in defeat for the players who did not finish.	le compte à rebours est d'au plus 0 seconde : le temps est écoulé. Terminez la partie par la défaite des joueurs qui n'ont pas fini.
 Gate open is on: another trigger opened the gate. Move the units of Player 1 through the gate.	Gate open est activé : un autre déclencheur a ouvert la porte. Faites passer la porte aux unités du joueur 1.
 gold is at least 100: the player has enough gold. Subtract 100 from gold and create a hero.	gold est au moins 100 : le joueur a assez d'or. Retirez 100 à gold et créez un héros.
@@ -8271,14 +8258,14 @@ any of these is true, with two conditions: Player 1 owns exactly 0 Terran Comman
 none of these is true, with Player 1 has at least 1 Men at Base: no unit of Player 1 is at the base. Create enemies at the base.	aucune de ces conditions n'est vraie, avec le joueur 1 a au moins 1 Men à Base : aucune unité du joueur 1 n'est à la base. Créez des ennemis à la base.
 memory at 0x58A364 is exactly 0: compare a game value that no block reads. Use this only when you know the address.	la mémoire à 0x58A364 est exactement 0 : comparez une valeur du jeu qu'aucun bloc ne lit. À utiliser seulement si vous connaissez l'adresse.
 if gold is at least 100, Create units: buy a unit when the player has the gold.	si gold est au moins 100, Créer des unités : achetez une unité quand le joueur a l'or.
-if gold is at least 100, Create units, else Show text: buy a unit, or tell the player that the gold is not sufficient.	si gold est au moins 100, Créer des unités, sinon Afficher le texte : achetez une unité, ou dites au joueur qu'il n'a pas assez d'or.
+if gold is at least 100, Create units, else Display text: buy a unit, or tell the player that there is not enough gold.	si gold est au moins 100, Créer des unités, sinon Afficher le texte : achetez une unité, ou dites au joueur qu'il n'a pas assez d'or.
 for each player in all players, as the current player, with Add 50 minerals inside: give each player in the game the same income.	pour chaque joueur parmi tous, comme joueur actuel, avec Ajouter 50 minerais dedans : donnez à chaque joueur le même revenu.
 repeat 3 times, with Create units inside: create three groups of enemies, one after the other.	répéter 3 fois, avec Créer des unités dedans : créez trois groupes d'ennemis, l'un après l'autre.
 for each Terran Marine owned by Player 1, with Set this unit's hit points inside: give each marine of the player 40 hit points.	pour chaque Terran Marine du joueur 1, avec Définir les points de vie de cette unité dedans : donnez à chaque marine du joueur 40 points de vie.
 for each new Terran Marine owned by Player 1, with Change a unit's property inside: give each new marine more hit points.	pour chaque nouveau Terran Marine du joueur 1, avec Changer une propriété de l'unité dedans : donnez plus de points de vie à chaque nouveau marine.
-for each number from 0 to 7, with Change an item of a list inside: set the score of each player to 0.	pour chaque nombre de 0 à 7, avec Changer un élément d'une liste dedans : mettez le score de chaque joueur à 0.
+for each number from 0 to 7, with Change a list item inside: set the score of each player to 0.	pour chaque nombre de 0 à 7, avec Changer un élément d'une liste dedans : mettez le score de chaque joueur à 0.
 While (at most 100 times) the boss's hit points are more than 0: do the boss's attacks. The limit stops a game freeze.	Tant que (au plus 100 fois) les points de vie du boss sont supérieurs à 0 : faites les attaques du boss. La limite évite que le jeu se fige.
-for each item of lives, with Change an item of a list inside: set each item to 3 at the start of the game.	pour chaque élément de lives, avec Changer un élément d'une liste dedans : mettez chaque élément à 3 au début de la partie.
+for each item of lives, with Change a list item inside: set each item to 3 at the start of the game.	pour chaque élément de lives, avec Changer un élément d'une liste dedans : mettez chaque élément à 3 au début de la partie.
 for each unit in guards, Order units in Do, and Add 1 to lost in When it dies: count the dead guards.	pour chaque unité de guards, avec Donner un ordre aux unités dans Faire, et Ajouter 1 à lost dans Quand elle meurt : comptez les gardes morts.
 for each unit selected by Player 1, with Kill this unit inside: a chat command that kills the selected units.	pour chaque unité sélectionnée par le joueur 1, avec Tuer cette unité dedans : une commande de discussion qui tue les unités sélectionnées.
 for each human player of any race in any force, as the current player, with Create units inside: give each human a hero.	pour chaque joueur humain de toute race dans toute force, comme joueur actuel, avec Créer des unités dedans : donnez un héros à chaque humain.
@@ -8348,7 +8335,7 @@ pause the countdown timer: stop the time during a cutscene.	mettre le compte à 
 resume the countdown timer: the time continues after the cutscene.	reprendre le compte à rebours : le temps continue après la cinématique.
 after 5 seconds, with Create units inside: the enemies come 5 seconds after the player enters the room.	après 5 secondes, avec Créer des unités dedans : les ennemis arrivent 5 secondes après l'entrée du joueur dans la salle.
 every 10 seconds, with Add 10 minerals inside: give the players income at a regular interval.	toutes les 10 secondes, avec Ajouter 10 minerais dedans : donnez un revenu aux joueurs à intervalle régulier.
-a sequence, with Show text, Pause 2 seconds and Show text inside: a short cutscene. Other triggers continue to run.	une séquence, avec Afficher le texte, Pause de 2 secondes et Afficher le texte dedans : une courte cinématique. Les autres déclencheurs continuent.
+a sequence, with Display text, Pause 2 seconds and Display text inside: a short cutscene. Other triggers continue to run.	une séquence, avec Afficher le texte, Pause de 2 secondes et Afficher le texte dedans : une courte cinématique. Les autres déclencheurs continuent.
 pause 2 seconds: inside a Sequence, wait between two lines of a cutscene.	pause de 2 secondes : dans une séquence, attend entre deux répliques d'une cinématique.
 wait 1000 milliseconds: the classic wait in a classic map. Use After a delay when other triggers must continue.	attendre 1000 millisecondes : l'attente classique d'une carte classique. Si d'autres déclencheurs doivent continuer, utilisez le bloc avec délai.
 turn on Gate open: tell other triggers that the gate is open.	activer Gate open : indiquez aux autres déclencheurs que la porte est ouverte.
@@ -8361,7 +8348,7 @@ set hero to the unit: inside For each unit, use the player's Terran Ghost in lat
 center Follow on a Terran Ghost owned by Player 1 in Anywhere: the location follows the player's ghost.	centrer Follow sur un Terran Ghost du joueur 1 à Anywhere : l'emplacement suit le fantôme du joueur.
 run AI script Turn ON Shared Vision for Player 1 for the current player: Player 1 sees what the computer player sees.	exécuter le script d'IA Turn ON Shared Vision for Player 1 pour le joueur actuel : le joueur 1 voit ce que voit l'ordinateur.
 run AI script Set Generic Command Target at Base for the current player: the computer attacks the base.	exécuter le script d'IA Set Generic Command Target à Base pour le joueur actuel : l'ordinateur attaque la base.
-once, with Show text inside: show the welcome message at the start of the game.	une fois, avec Afficher le texte dedans : affichez le message de bienvenue une seule fois au début de la partie.
+once, with Display text inside: show the welcome message at the start of the game.	une fois, avec Afficher le texte dedans : affichez le message de bienvenue une seule fois au début de la partie.
 run local block, with Play a sound inside: play a sound that only the current player hears.	exécuter le bloc local, avec Jouer un son dedans : jouez un son que seul le joueur actuel entend.
 do nothing: a placeholder in a new trigger. Replace it with an action.	ne rien faire : un espace réservé dans un nouveau déclencheur. Remplacez-le par une action.
 end the game in victory for the current player: the player killed the boss.	terminer la partie par la victoire du joueur actuel : le joueur a tué le boss.
@@ -9022,12 +9009,12 @@ Disruption Web here	Disruption Web ici
 Shortest time	Temps minimal
 Longest time	Temps maximal
 If {condition}	Si {condition}
-When the condition is true, the blocks in Then run. Else the blocks in Else run. Then the script goes on after the If.	Quand la condition est vraie, les blocs de Ensuite s'exécutent. Sinon, les blocs de Sinon s'exécutent. Puis le script continue après le Si.
+When the condition is true, the blocks in Then run. Else the blocks in Else run. Then the script continues after the If.	Quand la condition est vraie, les blocs de Ensuite s'exécutent. Sinon, les blocs de Sinon s'exécutent. Puis le script continue après le Si.
 No: the condition is checked once, when the script gets to the If.	Non : la condition est vérifiée une fois, quand le script arrive au Si.
 An If does not wait until the condition is true. To wait, put the If in a Repeat with a Wait.	Un Si n'attend pas que la condition soit vraie. Pour attendre, mettez le Si dans une Répétition avec un Attendre.
 Runs the blocks in Do in a loop.	Exécute les blocs de Faire encore et encore.
 Only by the blocks in it. The blocks after the Repeat never run.	Seulement par les blocs qu'il contient. Les blocs après la Répétition ne s'exécutent jamais.
-Put a Wait in it (in each list of an If or By enemy race in it). Without a Wait, the AI never lets the game go on.	Mettez-y un Attendre (dans chaque liste d'un Si ou Selon la race ennemie qu'il contient). Sans Attendre, l'IA ne laisse jamais la partie continuer.
+Put a Wait in it (in each list of an If or By enemy race in it). Without a Wait, the AI never lets the game continue.	Mettez-y un Attendre (dans chaque liste d'un Si ou Selon la race ennemie qu'il contient). Sans Attendre, l'IA ne laisse jamais la partie continuer.
 Repeat every	Répéter toutes les
 Repeat every {time}	Répéter toutes les {time}
 Runs the blocks in Do, waits for the time, and runs them again.	Exécute les blocs de Faire, attend ce temps, puis les exécute à nouveau.
@@ -9035,42 +9022,42 @@ Yes: for the time after each run. The blocks after it never run.	Oui : ce temps 
 To run other blocks at the same time, put this block in an In parallel block.	Pour exécuter d'autres blocs en même temps, mettez ce bloc dans un bloc En parallèle.
 In parallel	En parallèle
 Runs the blocks in Do as a new thread of the script. The blocks after this one run at the same time.	Exécute les blocs de Faire dans un nouveau fil du script. Les blocs après celui-ci s'exécutent en même temps.
-No: the script goes on with the next block immediately.	Non : le script passe aussitôt au bloc suivant.
+No: the script continues with the next block immediately.	Non : le script passe aussitôt au bloc suivant.
 The new thread ends after its last block. The game has room for about 100 threads.	Le nouveau fil se termine après son dernier bloc. Le jeu a de la place pour environ 100 fils.
 By enemy race	Selon la race ennemie
-Runs the blocks of the enemy's race: Terran, Zerg or Protoss. Then the script goes on after this block.	Exécute les blocs de la race de l'ennemi : Terran, Zerg ou Protoss. Puis le script continue après ce bloc.
-No: the script goes on immediately.	Non : le script continue aussitôt.
+Runs the blocks of the enemy's race: Terran, Zerg or Protoss. Then the script continues after this block.	Exécute les blocs de la race de l'ennemi : Terran, Zerg ou Protoss. Puis le script continue après ce bloc.
+No: the script continues immediately.	Non : le script continue aussitôt.
 Attack with	Attaquer avec
 Clears the attack group, adds the units in Units, and starts to train and gather them. It runs Before the attack (for example a Wait), then the AI attacks.	Vide le groupe d'attaque, ajoute les unités de Unités, et commence à les former et à les rassembler. Il exécute Avant l'attaque (par exemple un Attendre), puis l'IA attaque.
 Yes: until the group is ready and attacks. A Wait in Before the attack waits too.	Oui : jusqu'à ce que le groupe soit prêt et attaque. Un Attendre dans Avant l'attaque attend aussi.
-An attack has at most 64 units. When the AI can never train the units, the script stops here for ever. Do not start it in the first 16 frames of the game.	Une attaque a au plus 64 unités. Si l'IA ne peut jamais former les unités, le script reste arrêté ici pour toujours. Ne la lancez pas dans les 16 premières images de la partie.
+An attack has at most 64 units. When the AI can never train the units, the script stops here forever. Do not start it in the first 16 frames of the game.	Une attaque a au plus 64 unités. Si l'IA ne peut jamais former les unités, le script reste arrêté ici pour toujours. Ne la lancez pas dans les 16 premières images de la partie.
 Start town	Démarrer une base
 The usual start of a town script: it waits 1 frame, starts the town, stops the default build, sets the default defense force to 0 and waits 1 frame.	Le début habituel d'un script de base : il attend 1 image, démarre la base, arrête la production par défaut, règle la force de défense par défaut sur 0 et attend 1 image.
-Yes: 2 frames in all.	Oui : 2 images en tout.
+Yes: 2 frames in total.	Oui : 2 images en tout.
 Run the script with Run AI script at location, with a location over the computer's base (Needs a location: Yes). The town's center is the location's center.	Lancez le script avec Lancer un script d'IA à un emplacement, avec un emplacement sur la base de l'ordinateur (Nécessite un emplacement : Oui). Le centre de la base est le centre de l'emplacement.
 Label {name}	Étiquette {name}
-Gives a name to this place in the script. The jump commands (Go to, Run and come back, ...) go to it.	Donne un nom à cet endroit du script. Les commandes de saut (Aller à, Exécuter et revenir, ...) y mènent.
+Gives a name to this place in the script. Jump commands go to it, for example Go to and Run and come back.	Donne un nom à cet endroit du script. Les commandes de saut (Aller à, Exécuter et revenir, ...) y mènent.
 No: it does nothing when the script gets to it.	Non : elle ne fait rien quand le script y arrive.
 Build step	Étape de construction
 Build {count} {unit} in this town, priority {priority}, then {then}	Construire {count} {unit} dans cette base, priorité {priority}, puis {then}
 Adds a request to the town: build the unit until the town has that count. Then, by its last value, the script waits until they have started, waits until they are done, or continues.	Ajoute une demande à la base : construire l'unité jusqu'à ce que la base en ait ce nombre. Puis, selon sa dernière valeur, le script attend leur début, attend leur fin, ou continue.
 By its Then value: until that count has started, until that count is finished, or no (continue). The build request itself does not hold the script.	Selon sa valeur [then] : jusqu'à ce que ce nombre soit commencé, jusqu'à ce qu'il soit fini, ou non (continuer). La demande de construction elle-même ne retient pas le script.
-Each Build step adds its own request. Requests do not replace each other and do not add up: steps of 1 and 2 Gateways give 2 Gateways. The request stays, so the town builds a lost unit again. A wait counts all of the town's units of that type, not one request. When the town can never build them, a wait stops the script here for ever.	Chaque Étape de construction ajoute sa propre demande. Les demandes ne se remplacent pas et ne s'additionnent pas : des étapes de 1 et 2 Gateways donnent 2 Gateways. La demande reste : la base reconstruit donc une unité perdue. Une attente compte toutes les unités de ce type de la base, pas une seule demande. Si la base ne peut jamais les construire, une attente arrête le script ici pour toujours.
+Each Build step adds its own request. Requests do not replace each other and do not add up: steps of 1 and 2 Gateways give 2 Gateways. The request stays, so the town builds a lost unit again. A wait counts all of the town's units of that type, not one request. When the town can never build them, a wait stops the script here forever.	Chaque Étape de construction ajoute sa propre demande. Les demandes ne se remplacent pas et ne s'additionnent pas : des étapes de 1 et 2 Gateways donnent 2 Gateways. La demande reste : la base reconstruit donc une unité perdue. Une attente compte toutes les unités de ce type de la base, pas une seule demande. Si la base ne peut jamais les construire, une attente arrête le script ici pour toujours.
 Build order	Ordre de construction
 Runs its Build steps and other blocks in order.	Exécute dans l'ordre ses Étapes de construction et ses autres blocs.
 Only by the blocks in it: a Build step that waits holds the next step until its units have started or are done.	Seulement par les blocs qu'il contient : une Étape de construction qui attend retient la suivante jusqu'au début ou à la fin de ses unités.
 A Build step with Continue does not hold the next step: the town gets all of those requests together.	Une Étape de construction avec Continuer ne retient pas la suivante : la base reçoit toutes ces demandes à la fois.
 Flow	Déroulement
 Go to {block}	Aller à {block}
-The script goes on at the block. The lines after this one do not run.	Le script continue au bloc. Les lignes après celle-ci ne s'exécutent pas.
-No: the script goes on at the block immediately.	Non : le script continue aussitôt au bloc.
+The script jumps to the block. The lines after this one do not run.	Le script continue au bloc. Les lignes après celle-ci ne s'exécutent pas.
+No: the script jumps to the block immediately.	Non : le script continue aussitôt au bloc.
 A Go to back to an earlier place makes a loop. Put a Wait in each loop: a loop that never waits stops the game.	Un Aller à vers un endroit précédent crée une boucle. Mettez un Attendre dans chaque boucle : une boucle qui n'attend jamais arrête le jeu.
 If it has no {unit}, go to {block}	S'il n'a pas de {unit}, aller à {block}
-When the player has no unit of that type in any town, the script goes on at the block. Else it goes on with the next line.	Quand le joueur n'a aucune unité de ce type dans aucune base, le script continue au bloc. Sinon, il passe à la ligne suivante.
+When the player has no unit of that type in any town, the script jumps to the block. If not, it continues with the next line.	Quand le joueur n'a aucune unité de ce type dans aucune base, le script continue au bloc. Sinon, il passe à la ligne suivante.
 Wait {time}	Attendre {time}
-The script stops on this line for the time, then goes on with the next line.	Le script s'arrête sur cette ligne pendant ce temps, puis passe à la ligne suivante.
+The script stops on this line for the time, then continues with the next line.	Le script s'arrête sur cette ligne pendant ce temps, puis passe à la ligne suivante.
 Yes: until the time is over.	Oui : jusqu'à la fin du temps.
-Each loop needs a Wait with a time of 1 or more. Without one, the AI never lets the game go on.	Chaque boucle a besoin d'un Attendre d'une durée de 1 ou plus. Sans lui, l'IA ne laisse jamais la partie continuer.
+Each loop needs a Wait with a time of 1 or more. Without one, the AI never lets the game continue.	Chaque boucle a besoin d'un Attendre d'une durée de 1 ou plus. Sans lui, l'IA ne laisse jamais la partie continuer.
 Start the town	Démarrer la base
 Starts the town: the AI gets workers, mines and builds what the town's requests ask for.	Démarre la base : l'IA obtient des ouvriers, récolte et construit ce que demandent les demandes de la base.
 Run the script with Run AI script at location, with a location over the computer's base. The town's center is the location's center. The build, upgrade and research requests after it go to this town.	Lancez le script avec Lancer un script d'IA à un emplacement, avec un emplacement sur la base de l'ordinateur. Le centre de la base est le centre de l'emplacement. Les demandes de construction, d'amélioration et de recherche qui suivent vont à cette base.
@@ -9082,7 +9069,7 @@ Nothing happens when no place is found. Nothing happens when the player has 5000
 Build and research	Construction et recherche
 Build {count} {building}, priority {priority}	Construire {count} {building}, priorité {priority}
 Adds a request to the town: build the building until the town has that count. The request stays: when one is lost later, the town builds it again.	Ajoute une demande à la base : construire le bâtiment jusqu'à ce que la base en ait ce nombre. La demande reste : si l'un est perdu plus tard, la base le reconstruit.
-No: the script goes on immediately. Add Wait for [count] [building] after it to wait.	Non : le script continue aussitôt. Ajoutez ensuite Attendre [count] [building] pour attendre.
+No: the script continues immediately. Add Wait for [count] [building] after it to wait.	Non : le script continue aussitôt. Ajoutez ensuite Attendre [count] [building] pour attendre.
 Each Build adds its own request. Requests do not replace each other and do not add up: Build 1 Gateway and Build 2 Gateway give 2 Gateways. No command removes a request. The town has room for 100 requests: when it is full, a new request does nothing. Use it after Start the town.	Chaque Construire ajoute sa propre demande. Les demandes ne se remplacent pas et ne s'additionnent pas : Construire 1 Gateway et Construire 2 Gateway donnent 2 Gateways. Aucune commande ne retire une demande. La base a de la place pour 100 demandes : quand elle est pleine, une nouvelle demande ne fait rien. Utilisez-la après Démarrer la base.
 Upgrade {upgrade} to level {level}, priority {priority}	Améliorer {upgrade} au niveau {level}, priorité {priority}
 Adds a request to the town: research the upgrade up to the level. The request is met at that level.	Ajoute une demande à la base : rechercher l'amélioration jusqu'au niveau. La demande est satisfaite à ce niveau.
@@ -9093,11 +9080,11 @@ Each Research adds its own request. The town has room for 100 requests. The town
 Wait for {count} {building}	Attendre {count} {building}
 The script stops until the town has that count of the building, finished. All of the town's units of that type count, not only the ones of one request.	Le script s'arrête jusqu'à ce que la base ait ce nombre de bâtiments, finis. Toutes les unités de ce type de la base comptent, pas seulement celles d'une demande.
 Yes: until the town has that count finished. While it has too few, it checks again every 30 frames.	Oui : jusqu'à ce que la base en ait fini ce nombre. Tant qu'il en manque, elle vérifie à nouveau toutes les 30 images.
-It does not ask for a build: put Build before it. When the town can never build them (no requirements, no money), the script stops here for ever.	Elle ne demande pas de construction : mettez Construire avant. Si la base ne peut jamais les construire (conditions ou argent manquants), le script reste arrêté ici pour toujours.
+It does not ask for a build: put Build before it. When the town can never build them (no requirements, no money), the script stops here forever.	Elle ne demande pas de construction : mettez Construire avant. Si la base ne peut jamais les construire (conditions ou argent manquants), le script reste arrêté ici pour toujours.
 Wait for {count} {unit} started	Attendre le début de {count} {unit}
 The script stops until the town has that count of the unit, started. Finished ones, ones under construction and queued ones count.	Le script s'arrête jusqu'à ce que la base ait commencé ce nombre d'unités. Les unités finies, en construction et en file comptent.
 Yes: until that count has started. While it has too few, it checks again every 30 frames.	Oui : jusqu'à ce que ce nombre soit commencé. Tant qu'il en manque, elle vérifie à nouveau toutes les 30 images.
-It does not ask for a build: put Build before it. When the town can never start them, the script stops here for ever.	Elle ne demande pas de construction : mettez Construire avant. Si la base ne peut jamais les commencer, le script reste arrêté ici pour toujours.
+It does not ask for a build: put Build before it. When the town can never start them, the script stops here forever.	Elle ne demande pas de construction : mettez Construire avant. Si la base ne peut jamais les commencer, le script reste arrêté ici pour toujours.
 Clear the attack group	Vider le groupe d'attaque
 Clears the attack group, so that a new attack can start.	Vide le groupe d'attaque pour qu'une nouvelle attaque puisse commencer.
 Add {count} {unit} to the attack	Ajouter {count} {unit} à l'attaque
@@ -9107,13 +9094,13 @@ Prepare the attack	Préparer l'attaque
 Starts the attack: the AI trains and gathers the attack group, then attacks.	Lance l'attaque : l'IA forme et rassemble le groupe d'attaque, puis attaque.
 Do not use it in the first 16 frames of the game. Add units to the attack before it.	Ne l'utilisez pas dans les 16 premières images de la partie. Ajoutez des unités à l'attaque avant.
 The AI trains and gathers the attack group, then attacks.	L'IA forme et rassemble le groupe d'attaque, puis attaque.
-Yes: until the attack is under way (the group has a target and stops gathering). It checks again every 30 frames.	Oui : jusqu'à ce que l'attaque soit en route (le groupe a une cible et ne se rassemble plus). Elle vérifie à nouveau toutes les 30 images.
-While the attack is held, it waits too. When the AI can never train the units, the script stops here for ever.	Tant que l'attaque est retenue, elle attend aussi. Si l'IA ne peut jamais former les unités, le script reste arrêté ici pour toujours.
+Yes: until the attack is active (the group has a target and stops gathering). It checks again every 30 frames.	Oui : jusqu'à ce que l'attaque soit en route (le groupe a une cible et ne se rassemble plus). Elle vérifie à nouveau toutes les 30 images.
+While the attack is held, it waits too. When the AI can never train the units, the script stops here forever.	Tant que l'attaque est retenue, elle attend aussi. Si l'IA ne peut jamais former les unités, le script reste arrêté ici pour toujours.
 Defense	Défense
 Wait for a defense unit	Attendre une unité de défense
 The script stops until the AI trains a unit from the defense build lists.	Le script s'arrête jusqu'à ce que l'IA forme une unité des listes de production de défense.
 Yes: until the AI trains a defense unit.	Oui : jusqu'à ce que l'IA forme une unité de défense.
-With empty defense build lists, the script can stop here for ever.	Avec des listes de production de défense vides, le script peut rester arrêté ici pour toujours.
+With empty defense build lists, the script can stop here forever.	Avec des listes de production de défense vides, le script peut rester arrêté ici pour toujours.
 Defend the regions around the base	Défendre les régions autour de la base
 Marks the regions around the defended regions for defense. With a default defense force above 0, the AI also trains defense units for them.	Marque pour la défense les régions autour des régions défendues. Avec une force de défense par défaut supérieure à 0, l'IA forme aussi des unités de défense pour elles.
 Build Bunkers	Construire des Bunkers
@@ -9160,7 +9147,7 @@ Default defense force {number}	Force de défense par défaut {number}
 Sets the default defense force for the regions that the AI defends.	Règle la force de défense par défaut des régions que l'IA défend.
 Stop the default build	Arrêter la production par défaut
 Stops the default build: the AI trains only what the script asks for.	Arrête la production par défaut : l'IA ne forme que ce que le script demande.
-Ends this thread of the script. Other threads go on.	Termine ce fil du script. Les autres fils continuent.
+Ends this thread of the script. Other threads continue.	Termine ce fil du script. Les autres fils continuent.
 No: the thread ends here.	Non : le fil se termine ici.
 The lines after it do not run, unless a jump goes to them.	Les lignes qui suivent ne s'exécutent pas, sauf si un saut y mène.
 Become rescuable	Devenir secourable
@@ -9169,7 +9156,7 @@ Move the Dark Templar to the location	Déplacer les Dark Templar vers l'emplacem
 Moves all Dark Templar of the AI to the location.	Déplace tous les Dark Templar de l'IA vers l'emplacement.
 Works only in a script that a trigger runs with Run AI script at location. The game can crash when a Dark Templar is in training.	Ne marche que dans un script qu'un déclencheur lance avec Lancer un script d'IA à un emplacement. Le jeu peut planter quand un Dark Templar est en formation.
 Show {text}, then go to {block}	Afficher {text}, puis aller à {block}
-Shows the text, then the script goes on at the block.	Affiche le texte, puis le script continue au bloc.
+Shows the text, then the script jumps to the block.	Affiche le texte, puis le script continue au bloc.
 The lines after it do not run.	Les lignes qui suivent ne s'exécutent pas.
 Stop the game with an error	Arrêter le jeu avec une erreur
 Stops the game with the error "Illegal AI script executed".	Arrête le jeu avec l'erreur "Illegal AI script executed".
@@ -9193,9 +9180,9 @@ Sets the largest force that the AI sends to defend each region.	Règle la plus g
 Clear the combat data	Effacer les données de combat
 Clears the AI's data about past fights.	Efface les données de l'IA sur les combats passés.
 With chance {chance}/256, go to {block}	Avec une chance de {chance}/256, aller à {block}
-The script goes on at the block by chance. Else it goes on with the next line.	Le script continue au bloc selon le hasard. Sinon, il passe à la ligne suivante.
+The script jumps to the block by chance. If not, it continues with the next line.	Le script continue au bloc selon le hasard. Sinon, il passe à la ligne suivante.
 After {minutes} minutes, go to {block}	Après {minutes} minutes, aller à {block}
-When the game time is at least N minutes, the script goes on at the block. Else it goes on with the next line.	Quand le temps de jeu est d'au moins N minutes, le script continue au bloc. Sinon, il passe à la ligne suivante.
+When the game time is at least N minutes, the script jumps to the block. If not, it continues with the next line.	Quand le temps de jeu est d'au moins N minutes, le script continue au bloc. Sinon, il passe à la ligne suivante.
 No: the time is checked once, when the script gets to this line.	Non : le temps est vérifié une fois, quand le script arrive à cette ligne.
 It does not wait for the time. To wait for it, put it in a loop with a Wait.	Elle n'attend pas ce moment. Pour l'attendre, mettez-la dans une boucle avec un Attendre.
 Supply buildings at the cap only	Bâtiments de ravitaillement seulement à la limite
@@ -9218,36 +9205,36 @@ Start the campaign AI	Démarrer l'IA de campagne
 Starts the campaign AI for this player.	Démarre l'IA de campagne pour ce joueur.
 After it, Expansion attacks [number] does not work.	Après elle, Attaques d'expansion [number] ne marche pas.
 Enemy Terran: {terran}, Zerg: {zerg}, Protoss: {protoss}	Ennemi Terran : {terran}, Zerg : {zerg}, Protoss : {protoss}
-The script goes on at one of the 3 blocks, by the race of the enemy.	Le script continue à l'un des 3 blocs, selon la race de l'ennemi.
+The script continues at one of the 3 blocks, by the race of the enemy.	Le script continue à l'un des 3 blocs, selon la race de l'ennemi.
 If the town has fewer than {number} × 32 regions, go to {block}	Si la base a moins de {number} × 32 régions, aller à {block}
-When the town has fewer ground regions than the number × 32, the script goes on at the block. Else it goes on with the next line.	Quand la base a moins de régions au sol que le nombre × 32, le script continue au bloc. Sinon, il passe à la ligne suivante.
+When the town has fewer ground regions than the number × 32, the script jumps to the block. If not, it continues with the next line.	Quand la base a moins de régions au sol que le nombre × 32, le script continue au bloc. Sinon, il passe à la ligne suivante.
 Use it in a town script.	Utilisez-la dans un script de base.
 Take {count} workers from the main base	Prendre {count} ouvriers à la base principale
 Moves workers from the main base to this town. The main base trains new workers in their place.	Déplace des ouvriers de la base principale vers cette base. La base principale forme de nouveaux ouvriers à leur place.
 Use it in the script of an expansion town.	Utilisez-la dans le script d'une expansion.
 If the enemy is reachable by ground, go to {block}	Si l'ennemi est accessible par le sol, aller à {block}
-When the AI can get to the enemy by ground, the script goes on at the block. Else it goes on with the next line.	Quand l'IA peut atteindre l'ennemi par le sol, le script continue au bloc. Sinon, il passe à la ligne suivante.
+When the AI can get to the enemy by ground, the script jumps to the block. If not, it continues with the next line.	Quand l'IA peut atteindre l'ennemi par le sol, le script continue au bloc. Sinon, il passe à la ligne suivante.
 Guard with {unit} at place {place}	Garder avec {unit} à la place {place}
 The town keeps one unit as a guard at a place of the town.	La base garde une unité en sentinelle à un endroit de la base.
 Train and wait for {count} {unit}	Former et attendre {count} {unit}
 The AI trains the unit until it has that count, and the script stops until that count is finished.	L'IA forme l'unité jusqu'à en avoir ce nombre, et le script s'arrête jusqu'à ce qu'elles soient finies.
 Yes: until the player has that count finished. While it has too few, it checks again every 30 frames.	Oui : jusqu'à ce que le joueur en ait ce nombre, finies. Tant qu'il en manque, elle vérifie à nouveau toutes les 30 images.
-When the AI can never train them (no building, no requirements, at the limit of At most), the script stops here for ever.	Si l'IA ne peut jamais les former (pas de bâtiment, conditions manquantes, limite de Au plus atteinte), le script reste arrêté ici pour toujours.
+When the AI can never train them (no building, no requirements, at the limit of At most), the script stops here forever.	Si l'IA ne peut jamais les former (pas de bâtiment, conditions manquantes, limite de Au plus atteinte), le script reste arrêté ici pour toujours.
 Guard the resources with {unit}	Garder les ressources avec {unit}
 The AI sends units of that type to guard its resource places, one to each place.	L'IA envoie des unités de ce type garder ses emplacements de ressources, une par endroit.
 Run {block} and come back	Exécuter {block} et revenir
-The script runs the block until Return, then goes on with the line after this one.	Le script exécute le bloc jusqu'à Revenir, puis passe à la ligne après celle-ci.
+The script runs the block until Return, then continues with the line after this one.	Le script exécute le bloc jusqu'à Revenir, puis passe à la ligne après celle-ci.
 The game has only one return place, for all threads and all players. Each Run and come back replaces it: a nested call, or a call in another thread or by another player. Do not call from more than one thread.	Le jeu n'a qu'un seul point de retour, pour tous les fils et tous les joueurs. Chaque Exécuter et revenir le remplace : un appel imbriqué, ou un appel dans un autre fil ou par un autre joueur. N'appelez pas depuis plus d'un fil.
 The script goes back to the return place of the last Run and come back, and clears it.	Le script revient au point de retour du dernier Exécuter et revenir, et l'efface.
 Use it only in a block that Run and come back runs. A call in another thread or by another player can change the return place.	Utilisez-la seulement dans un bloc lancé par Exécuter et revenir. Un appel dans un autre fil ou par un autre joueur peut changer le point de retour.
 Attack; if stronger, go to {block}	Attaquer ; si plus fort, aller à {block}
-Starts an attack, if none is started. When the attack group is stronger than the enemy near the target, the script goes on at the block.	Lance une attaque si aucune n'est lancée. Quand le groupe d'attaque est plus fort que l'ennemi près de la cible, le script continue au bloc.
+Starts an attack, if none is started. When the attack group is stronger than the enemy near the target, the script jumps to the block.	Lance une attaque si aucune n'est lancée. Quand le groupe d'attaque est plus fort que l'ennemi près de la cible, le script continue au bloc.
 The attack starts also when the group is weaker. To use it only as a check, clear the attack group after it.	L'attaque commence même si le groupe est plus faible. Pour ne vérifier que cela, videz ensuite le groupe d'attaque.
 Tower placement {number}	Placement des tours {number}
 Sets where the AI puts its towers.	Règle où l'IA place ses tours.
 When minerals get low, expand with {block}	Quand les minerais baissent, s'étendre avec {block}
 When the minerals in the AI's bases get low, the AI expands with the block.	Quand les minerais des bases de l'IA baissent, l'IA s'étend avec le bloc.
-No: the script goes on immediately. The AI checks the minerals later.	Non : le script continue aussitôt. L'IA vérifie les minerais plus tard.
+No: the script continues immediately. The AI checks the minerals later.	Non : le script continue aussitôt. L'IA vérifie les minerais plus tard.
 The game can crash when a free resource area of the map has no resources.	Le jeu peut planter quand une zone de ressources libre de la carte n'a pas de ressources.
 Need {count} {building}	Avoir besoin de {count} {building}
 Adds a request to this town: build the building until the AI has that count in all of its towns. The request stays: when one is lost later, the town builds it again.	Ajoute une demande à cette base : construire le bâtiment jusqu'à ce que l'IA en ait ce nombre dans toutes ses bases. La demande reste : si l'un est perdu plus tard, la base le reconstruit.
@@ -9256,13 +9243,13 @@ Train {unit} up to {count}	Former {unit} jusqu'à {count}
 Asks the AI to train the unit until the player has that count. It is the same request as Train, but it never waits.	Demande à l'IA de former l'unité jusqu'à ce que le joueur en ait ce nombre. C'est la même demande que Former, mais elle n'attend jamais.
 Wait for the upgrades to start	Attendre le début des améliorations
 For a campaign AI: the script stops until all upgrade and research requests are met.	Pour une IA de campagne : le script s'arrête jusqu'à ce que toutes les demandes d'amélioration et de recherche soient satisfaites.
-In a campaign AI: yes, until all upgrade and research requests are met. Else no: the script goes on immediately.	Avec une IA de campagne : oui, jusqu'à ce que toutes les demandes d'amélioration et de recherche soient satisfaites. Sinon, non : le script continue aussitôt.
+In a campaign AI: yes, until all upgrade and research requests are met. Else no: the script continues immediately.	Avec une IA de campagne : oui, jusqu'à ce que toutes les demandes d'amélioration et de recherche soient satisfaites. Sinon, non : le script continue aussitôt.
 Use it after Start the campaign AI. In other scripts it does nothing.	Utilisez-la après Démarrer l'IA de campagne. Dans les autres scripts, elle ne fait rien.
 Also run {block}	Exécuter aussi {block}
-Starts a new thread of the script at the block. This thread goes on too.	Démarre un nouveau fil du script au bloc. Ce fil continue aussi.
+Starts a new thread of the script at the block. This thread continues too.	Démarre un nouveau fil du script au bloc. Ce fil continue aussi.
 The game has room for about 100 threads. End the new thread with Stop or a loop that waits.	Le jeu a de la place pour environ 100 fils. Terminez le nouveau fil par Arrêter ou par une boucle qui attend.
 If rush {kind} is seen, go to {block}	Si le rush {kind} est repéré, aller à {block}
-When the AI sees that combination of enemy units and buildings, the script goes on at the block.	Quand l'IA voit cette combinaison d'unités et de bâtiments ennemis, le script continue au bloc.
+When the AI sees that combination of enemy units and buildings, the script jumps to the block.	Quand l'IA voit cette combinaison d'unités et de bâtiments ennemis, le script continue au bloc.
 Scout with {unit}	Explorer avec {unit}
 Nothing: the game does not use this command.	Rien : le jeu n'utilise pas cette commande.
 It does not make the AI scout.	Elle ne fait pas explorer l'IA.
@@ -9272,14 +9259,14 @@ A wait for more than this count never ends. It also sets the number of transport
 Train {count} {unit}	Former {count} {unit}
 Asks the AI to train the unit until the player has that count. The script stops until they exist, finished or not.	Demande à l'IA de former l'unité jusqu'à ce que le joueur en ait ce nombre. Le script s'arrête jusqu'à ce qu'elles existent, finies ou non.
 Yes: until the player has that count, finished or not. While it has too few, it checks again every 30 frames.	Oui : jusqu'à ce que le joueur en ait ce nombre, finies ou non. Tant qu'il en manque, elle vérifie à nouveau toutes les 30 images.
-The building that trains them, and what it needs, must be there or built before it. Else the script stops here for ever.	Le bâtiment qui les forme, et ce qu'il lui faut, doit exister ou être construit avant. Sinon, le script reste arrêté ici pour toujours.
+The building that trains them, and what it needs, must be there or built before it. Else the script stops here forever.	Le bâtiment qui les forme, et ce qu'il lui faut, doit exister ou être construit avant. Sinon, le script reste arrêté ici pour toujours.
 Attack an expansion	Attaquer une expansion
 Starts an attack on an enemy expansion, with the units that the AI has now.	Lance une attaque sur une expansion ennemie, avec les unités que l'IA a maintenant.
 The AI does not wait to gather the group: train the units before it. Set the number of these attacks with Expansion attacks [number].	L'IA n'attend pas de rassembler le groupe : formez les unités avant. Réglez le nombre de ces attaques avec Attaques d'expansion [number].
 Wait for {count} {unit}	Attendre {count} {unit}
 The script stops until the AI has that count of the unit.	Le script s'arrête jusqu'à ce que l'IA ait ce nombre d'unités.
 Yes: until the AI has that count.	Oui : jusqu'à ce que l'IA en ait ce nombre.
-It does not ask for training. When no other line trains the unit, the script stops here for ever.	Elle ne demande pas de formation. Si aucune autre ligne ne forme l'unité, le script reste arrêté ici pour toujours.
+It does not ask for training. When no other line trains the unit, the script stops here forever.	Elle ne demande pas de formation. Si aucune autre ligne ne forme l'unité, le script reste arrêté ici pour toujours.
 Expansion attacks {number}	Attaques d'expansion {number}
 Sets how many attacks Attack an expansion can make.	Règle combien d'attaques Attaquer une expansion peut faire.
 It does not work after Start the campaign AI.	Elle ne marche pas après Démarrer l'IA de campagne.
@@ -9295,7 +9282,7 @@ Add all {unit} but {keep} (at least {min}) to the attack	Ajouter tous les {unit}
 Adds all of the AI's units of that type to the attack group, but keeps some at home.	Ajoute toutes les unités de ce type de l'IA au groupe d'attaque, mais en garde quelques-unes à la base.
 An attack has at most 64 units.	Une attaque a au plus 64 unités.
 If it has {minerals} minerals and {gas} gas, go to {block}	S'il a {minerals} minerais et {gas} gaz, aller à {block}
-When the AI has at least that many minerals and that much gas, the script goes on at the block. Else it goes on with the next line.	Quand l'IA a au moins cette quantité de minerais et de gaz, le script continue au bloc. Sinon, il passe à la ligne suivante.
+When the AI has at least that many minerals and that much gas, the script jumps to the block. If not, it continues with the next line.	Quand l'IA a au moins cette quantité de minerais et de gaz, le script continue au bloc. Sinon, il passe à la ligne suivante.
 Units at the location board transports	Les unités à l'emplacement montent dans des transports
 The AI's units at the location go into the nearest transport.	Les unités de l'IA à l'emplacement montent dans le transport le plus proche.
 Transports at the location unload	Les transports à l'emplacement débarquent
@@ -9314,11 +9301,11 @@ Changes the state of the AI's regions: a region at a dead end gets a new defense
 Guard all regions with units	Garder toutes les régions avec des unités
 The AI guards all regions that have its units.	L'IA garde toutes les régions où elle a des unités.
 If the enemy has {unit}, go to {block}	Si l'ennemi a {unit}, aller à {block}
-When an enemy has a unit of that type, the script goes on at the block. Else it goes on with the next line.	Quand un ennemi a une unité de ce type, le script continue au bloc. Sinon, il passe à la ligne suivante.
+When an enemy has a unit of that type, the script jumps to the block. If not, it continues with the next line.	Quand un ennemi a une unité de ce type, le script continue au bloc. Sinon, il passe à la ligne suivante.
 If the enemy has {minerals} minerals and {gas} gas, go to {block}	Si l'ennemi a {minerals} minerais et {gas} gaz, aller à {block}
-When the enemy has at least that many minerals and that much gas, the script goes on at the block. Else it goes on with the next line.	Quand l'ennemi a au moins cette quantité de minerais et de gaz, le script continue au bloc. Sinon, il passe à la ligne suivante.
+When the enemy has at least that many minerals and that much gas, the script jumps to the block. If not, it continues with the next line.	Quand l'ennemi a au moins cette quantité de minerais et de gaz, le script continue au bloc. Sinon, il passe à la ligne suivante.
 If the difficulty is {compare} {number}, go to {block}	Si la difficulté est {compare} {number}, aller à {block}
-Compares the AI difficulty with the number. When the comparison is true, the script goes on at the block.	Compare la difficulté de l'IA au nombre. Quand la comparaison est vraie, le script continue au bloc.
+Compares the AI difficulty with the number. When the comparison is true, the script jumps to the block.	Compare la difficulté de l'IA au nombre. Quand la comparaison est vraie, le script continue au bloc.
 The difficulty is 1 for almost all AI players. It is 0 only when the AI never started a town.	La difficulté est 1 pour presque tous les joueurs IA. Elle est 0 seulement quand l'IA n'a jamais démarré de base.
 On easy, add {count} {unit} to the attack	En facile, ajouter {count} {unit} à l'attaque
 Like Add [count] [unit] to the attack, but only when the AI difficulty is 0.	Comme Ajouter [count] [unit] à l'attaque, mais seulement quand la difficulté de l'IA est 0.
@@ -9348,7 +9335,7 @@ Works only in a script that a trigger runs with Run AI script at location. The A
 Random seed {number}	Graine aléatoire {number}
 Sets the random seed of the game.	Règle la graine aléatoire de la partie.
 If it has {unit}, go to {block}	S'il a {unit}, aller à {block}
-When the AI has a unit of that type, the script goes on at the block. Units under construction count. Else it goes on with the next line.	Quand l'IA a une unité de ce type, le script continue au bloc. Les unités en construction comptent. Sinon, il passe à la ligne suivante.
+When the AI has a unit of that type, the script jumps to the block. Units under construction count. If not, it continues with the next line.	Quand l'IA a une unité de ce type, le script continue au bloc. Les unités en construction comptent. Sinon, il passe à la ligne suivante.
 Make a nuke	Fabriquer une bombe nucléaire
 Puts a nuke in a free Nuclear Silo of the AI.	Met une bombe nucléaire dans un Nuclear Silo libre de l'IA.
 For campaign scripts. The AI needs an empty Nuclear Silo.	Faite pour les scripts de campagne. L'IA a besoin d'un Nuclear Silo vide.
@@ -9363,7 +9350,7 @@ Expand at resource area {area} with {block}	S'étendre à la zone de ressources 
 The AI expands at that resource area, with the block as the script of the new town.	L'IA s'étend à cette zone de ressources, avec le bloc comme script de la nouvelle base.
 When another player has the resource area, nothing happens.	Quand un autre joueur a la zone de ressources, rien ne se passe.
 If exactly {count} expansions, go to {block}	Si exactement {count} expansions, aller à {block}
-When the AI has exactly that number of expansions, the script goes on at the block. Else it goes on with the next line.	Quand l'IA a exactement ce nombre d'expansions, le script continue au bloc. Sinon, il passe à la ligne suivante.
+When the AI has exactly that number of expansions, the script jumps to the block. If not, it continues with the next line.	Quand l'IA a exactement ce nombre d'expansions, le script continue au bloc. Sinon, il passe à la ligne suivante.
 It does not jump when the AI has fewer or more expansions.	Elle ne saute pas quand l'IA a moins ou plus d'expansions.
 If the AI has no {unit}	Si l'IA n'a pas de {unit}
 If a chance of {chance}/256	Si une chance de {chance}/256 se réalise
@@ -9819,7 +9806,7 @@ The default value of <1> is a unit on the map. That unit is not on the map now	L
 <1> is a <t2>. Use a <t3> here	<1> est : <2>. Utilisez ici : <3>
 <1> is a constant. You cannot change it	<1> est une constante. Vous ne pouvez pas la modifier
 <t1>: the other triggers of the player stop until it is complete	<1> : les autres déclencheurs du joueur s'arrêtent jusqu'à la fin
-<t1>: the other triggers of the player stop until it is complete. Show text and Talking portrait do not stop them	<1> : les autres déclencheurs du joueur s'arrêtent jusqu'à la fin. Afficher un texte ou un portrait parlant ne les arrête pas
+<t1>: the other triggers of the player stop until it is complete. Display text and Talking portrait do not stop them	<1> : les autres déclencheurs du joueur s'arrêtent jusqu'à la fin. Afficher un texte ou un portrait parlant ne les arrête pas
 <t1> is not the same on each computer. Use it in Run local block, or only for what a player sees or hears: if it changes the game, the game desyncs	<1> n'est pas identique sur chaque ordinateur. Utilisez-le dans un bloc local, ou seulement pour ce qu'un joueur voit ou entend : s'il change le jeu, la partie se désynchronise
 <t1> accepts the current player or Player 1 to Player 12	<1> accepte le joueur actuel ou les joueurs 1 à 12
 <t1> has no conditions	<1> n'a pas de conditions
@@ -9845,7 +9832,7 @@ Return true or false works only in a condition in Definitions	Renvoyer vrai ou f
 The deaths of <1> also go up when a <2> dies in the game. To keep a number, use a variable	Les morts de <1> augmentent aussi quand un <2> meurt dans le jeu. Pour garder un nombre, utilisez une variable
 For each unit can check the unit type itself: then the blocks in it run only for units of that type	Le bloc qui parcourt chaque unité peut vérifier le type lui-même : ses blocs ne s'exécutent alors que pour les unités de ce type
 For each unit can check the owner itself: then it goes through only the units of that player	Le bloc qui parcourt chaque unité peut vérifier le propriétaire lui-même : il ne parcourt alors que les unités de ce joueur
-Do the actions once each second (in Every so often), not in each trigger cycle	Faites les actions une fois par seconde (avec le bloc d'intervalle), pas à chaque cycle
+Do the actions once each second with At intervals, not in each trigger cycle	Faites les actions une fois par seconde (avec le bloc d'intervalle), pas à chaque cycle
 The map is protected: StarDraft does not export it	La carte est protégée : StarDraft ne l'exporte pas
 <t1> (the export would lose them)	<1> (l'export les perdrait)
 <t1> (saving would lose them)	<1> (l'enregistrement les perdrait)
@@ -11196,3 +11183,4 @@ Turned on snap to grid for sprites	Alignement des sprites sur la grille activé
 Turned off snap to grid for sprites	Alignement des sprites sur la grille désactivé
 Turned on snap to grid for locations	Alignement des emplacements sur la grille activé
 Turned off snap to grid for locations	Alignement des emplacements sur la grille désactivé
+Some units and places do not work. See Create units.	Certaines unités et certains endroits ne fonctionnent pas. Voir Créer des unités.

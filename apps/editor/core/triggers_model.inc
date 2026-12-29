@@ -936,16 +936,17 @@ MenuModel trigPaneMenuModel(std::vector<const TriggerDef*>& blocks) {
     if (sd)
         for (size_t l = 0; l < sd->lists.size(); ++l) m.push_back(menuItem(kTrigPaneInside + int(l), tr(L"Add to ") + widen(sd->lists[l].title) + L"\x2026"));
     m.push_back(menuSeparator());
-    if (sel) m.push_back(menuItem(kTrigPaneCopy, L"&Copy", L"Ctrl+C")), m.push_back(menuItem(kTrigPaneCut, L"Cu&t", L"Ctrl+X"));
+    if (sel) m.push_back(menuItem(kTrigPaneCut, L"Cu&t", L"Ctrl+X")), m.push_back(menuItem(kTrigPaneCopy, L"&Copy", L"Ctrl+C"));
     m.push_back(menuItem(kTrigPanePaste, L"&Paste", L"Ctrl+V", gTrigClip.blocks.empty()));
     if (sel) m.push_back(menuItem(kTrigPaneDuplicate, L"D&uplicate", L"Ctrl+D"));
     if (sel) {
         const int n = int(trigResolve(*t, gTP.sel.list)->size());
         m.push_back(menuSeparator());
         if (sd && !sd->lists.empty()) m.push_back(menuItem(kTrigPaneFold, sel->folded ? L"&Unfold" : L"&Fold"));
+        m.push_back(menuItem(kTrigPaneToggle, sel->enabled ? L"Turn o&ff" : L"Turn &on"));
         m.push_back(menuItem(kTrigPaneUp, L"Move &up", L"Alt+Up", trigChosen(t).front() <= 0));
         m.push_back(menuItem(kTrigPaneDown, L"Move &down", L"Alt+Down", trigChosen(t).back() + 1 >= n));
-        m.push_back(menuItem(kTrigPaneToggle, sel->enabled ? L"Turn o&ff" : L"Turn &on"));
+        m.push_back(menuSeparator());
         m.push_back(menuItem(kTrigPaneDelete, L"De&lete", L"Del"));
     }
     m.push_back(menuSeparator());

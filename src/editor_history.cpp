@@ -92,7 +92,7 @@ bool stringsMoved(const Parts& before, const Parts& after) {
     return a == b;
 }
 
-Editor::StepName nameOf(const Parts& before, const Parts& after, bool files, bool layers = false, bool pins = false, bool notes = false) {
+Editor::StepName nameOf(const Parts& before, const Parts& after, bool files, bool layers = false, bool pins = false, bool notes = false, bool dynamic = false) {
     auto changed = [&](SectionName n) { return !sameData(partOf(before, n), partOf(after, n)); };
     auto anyChanged = [&](std::initializer_list<SectionName> names) {
         return std::any_of(names.begin(), names.end(), [&](SectionName n) { return changed(n); });
@@ -134,6 +134,7 @@ Editor::StepName nameOf(const Parts& before, const Parts& after, bool files, boo
     if (layers) return {"Change the layers", -1};  // (only the layers' files: stardraft/layers.h)
     if (notes) return {"Change the map notes", -1};  // (only the notes' file: stardraft/map_notes.h)
     if (pins) return {"Change the pinned doodads", -1};  // (only the map's data: Editor::setMapValue)
+    if (dynamic) return {"Change the triggers", -1};  // (only their files: stardraft/dynamic_blocks.h)
     if (changed("WAV ") || files) return {"Change the sound files", -1};
     if (changed("SPRP")) return {"Change the map name and description", -1};
     if (changed("MASK")) return {"Change the fog of war", -1};
@@ -179,6 +180,13 @@ static bool notesFileOnly(const auto& files) {
     return !files.empty() && std::all_of(files.begin(), files.end(), [](const auto& f) { return f.name == kMapNotesFile || isNotePictureFile(f.name); });
 }
 
+// A step whose files are only the dynamic triggers'.
+static bool dynamicFilesOnly(const auto& files) {
+    return !files.empty() && std::all_of(files.begin(), files.end(), [](const auto& f) {
+        return f.name == kDynamicBlocksFile || f.name == kDynamicTriggersSourceFile || f.name == kDynamicTriggersFile;
+    });
+}
+
 // The name of a history's entry, as the undo step's (the parts of the map that a history covers).
 Editor::StepName Editor::historyStepName(const HistoryState& before, const HistoryState& after) {
     const auto parts = [](const HistoryState& s) {
@@ -203,7 +211,7 @@ Editor::StepName Editor::undoStepName(size_t k) const {
         return p;
     };
     const Snapshot& from = undo_[n - 1 - k];
-    return protectName(nameOf(parts(from), k == 0 ? partsOfChk(chk_) : parts(undo_[n - k]), !from.files.empty(), layerFilesOnly(from.files), mapDataOnly(from.files), notesFileOnly(from.files)), from.protect.get(),
+    return protectName(nameOf(parts(from), k == 0 ? partsOfChk(chk_) : parts(undo_[n - k]), !from.files.empty(), layerFilesOnly(from.files), mapDataOnly(from.files), notesFileOnly(from.files), dynamicFilesOnly(from.files)), from.protect.get(),
                        k == 0 ? &protected_ : undo_[n - k].protect.get());
 }
 
@@ -216,7 +224,7 @@ Editor::StepName Editor::redoStepName(size_t k) const {
         return p;
     };
     const Snapshot& to = redo_[m - 1 - k];
-    return protectName(nameOf(k == 0 ? partsOfChk(chk_) : parts(redo_[m - k]), parts(to), !to.files.empty(), layerFilesOnly(to.files), mapDataOnly(to.files), notesFileOnly(to.files)),
+    return protectName(nameOf(k == 0 ? partsOfChk(chk_) : parts(redo_[m - k]), parts(to), !to.files.empty(), layerFilesOnly(to.files), mapDataOnly(to.files), notesFileOnly(to.files), dynamicFilesOnly(to.files)),
                        k == 0 ? &protected_ : redo_[m - k].protect.get(), to.protect.get());
 }
 
