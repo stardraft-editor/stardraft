@@ -26,6 +26,8 @@ class GameData;
 class StatTxt {
 public:
     bool load(const GameData& data, std::string& error);
+    // From a text file with one entry on each line, where <N> is the byte N (Cosmonarchy's rez\stat.txt).
+    void loadLines(const Bytes& file);
     int count() const { return int(first_.size()); }
     // An entry's text: the part up to its first zero byte (for a button text, after its hotkey and type bytes: type
     // 0 is a zero byte). Some entries hold more parts after it (a unit's

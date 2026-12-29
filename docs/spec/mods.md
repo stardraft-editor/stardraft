@@ -254,7 +254,8 @@ group (STRATEGY.md, STR-3); StarCraft: Remastered mods are in game-mods.md. Mod 
 
 - MOD-121: A Cosmonarchy map has the Data workspace (`Data` in the rail, after Properties). Its tabs are Units, Weapons and Flingy, with all
   the entries of the mod's own tables, also the units above 227. The form has only the fields that the mod's CRIG command `table_edit`
-  can change. The map's own settings page is `Map data` there (MOD-11).
+  can change. The map's own settings page is `Map data` there (MOD-11). A weapon's Label is a line of the mod's `rez\stat.txt` (its
+  `stat_txt.tbl` is an old copy). References leaves out the unit numbers that have no unit. Tests: `cmbw-data-edit`, `cmbw-data-labels`.
 - MOD-122: The changes are `table_edit` lines in one trigger: the first of the map, for All players, with the condition Always and one Comment
   that starts with the line `# StarDraft data changes: ...`. That trigger is where the map keeps them: a map that opens reads them from it, and no
   other part of the file changes. With no change left, the trigger is removed. Lines in it that the program does not know stay.

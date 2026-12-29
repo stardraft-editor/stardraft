@@ -728,6 +728,12 @@ CASES += [
     # The mod installed: File > New has Cosmonarchy map first.
     ("cmbw-file-menu", ["--cmbwstart", "--size", "1400x900", "--click", "18,14"], "cmbw"),
     # File > Reopen as > Classic map: the Cosmonarchy map's tab opens again with the game's data (its palette, no mod units).
+    # The Data workspace of a mod map (MOD-121): hit points, Undo and Redo, a weapon, Reset; then the trigger with the changes.
+    ("cmbw-data-edit", ["--cmbw", "--size", "1600x1000", "--workspace", "data", "--data", "units:300", "--click", "670,245", "--key", "Ctrl+A", "--type", "100", "--key", "Enter",
+                        "--key", "Ctrl+Z", "--wait", "200", "--key", "Ctrl+Y", "--wait", "200", "--click", "776,375:Pick0", "--click", "30,250", "--wait", "300",
+                        "--click", "200,250", "--check", "classicrows", "{cmbwmap}"], "cmbw"),
+    # A weapon's Label has the texts of the mod's stat.txt, also those past the end of its stat_txt.tbl.
+    ("cmbw-data-labels", ["--cmbw", "--size", "1600x1000", "--workspace", "data", "--data", "weapons:0", "--click", "776,793:Pick2001", "--click", "776,793:Pick2000", "{cmbwmap}"], "cmbw"),
     ("cmbw-reopen-starcraft", ["--cmbwstart", "--command", "file.reopenRemastered", "--size", "1400x900", "{cmbwmap}"], "cmbw"),
     # The pictures of 0.8.1 (tools/shots/0.8.1.json): the Tiles list's terrain flags, a briefing text in the preview
     # (it wraps as the game's).
@@ -742,7 +748,7 @@ CASES += [
     # CRIGs as conditions and actions: trigger 1's Comment of commands is a row for each line; Add action lists the
     # mod's commands too (a section of their own): "set race" finds Set race, Enter adds it as a row at the end, written back into
     # a Comment (after the trigger's Set next scenario: a Comment of its own; the first Comment stays as it was).
-    ("cmbw-crig-words", ["--cmbw", "--size", "1500x1000", "--workspace", "classictriggers", "--classictrig", "1:1:0", "--click", "700,513",
+    ("cmbw-crig-words", ["--cmbw", "--size", "1500x1000", "--workspace", "classictriggers", "--classictrig", "1:1:0", "--click", "700,646",
                          "--type", "set race", "--key", "Enter", "--check", "classicrows", "{crigmap}"], "cmbw"),
     # Quick add (Q) lists the mod's commands too: "set race" then Enter adds Set race after the selected action (row 1).
     ("cmbw-crig-quickadd", ["--cmbw", "--size", "1500x1000", "--workspace", "classictriggers", "--classictrig", "1:1:0", "--key", "Q",
@@ -4565,6 +4571,26 @@ def check_genpage_neutral(output):
 
 
 
+def check_cmbw_data(output):
+    states = [l for l in output.splitlines() if "state: data: units 300:" in l]
+    bad = []
+    for at, what in ((lambda s: "Hit Points=25600 (stock 10240)" in s, "the edit"), (lambda s: "no changed values" in s, "Undo"),
+                     (lambda s: "Hit Points=25600" in s and "Air Weapon" not in s, "Redo"), (lambda s: "Air Weapon=130" in s, "no air weapon")):
+        k = next((i for i, s in enumerate(states) if at(s)), -1)
+        if k < 0:
+            bad.append(what)
+        else:
+            states = states[k + 1:]
+    if "table_edit unit 300 health 25600" not in output:
+        bad.append("the trigger has the change")
+    return "; ".join("not found: " + b for b in bad) or None
+
+
+def check_cmbw_labels(output):
+    picked = [l for l in output.splitlines() if l.startswith("list: picked")]
+    return None if len(picked) == 2 and "Javelin Cannons" in picked[0] and "Gauss Rifle" in picked[1] else f"the labels are {picked}"
+
+
 def check_data_edits(output):
     """None when the number, the flag and the picked value went into the entry, and three Undo steps took them out."""
     s = [st for _, st in states(output)]
@@ -8108,7 +8134,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-terrain-paste-ghost": check_terrain_paste_ghost, "map-paste-ghost": check_paste_ghost, "map-paste-snap": check_paste_snap,
           "map-paste-ghost-red": check_paste_ghost_red, "map-paste-placed": check_paste_placed, "map-paste-owner": check_paste_owner,
           "map-player-keys": check_player_keys, "map-terrain-keys": check_terrain_keys, "map-tabs": check_tabs, "map-quick-click": check_quick_click, "map-quick-typing": check_quick_typing, "map-terrain-brush-sizes": check_brush_sizes, "map-terrain-off-map": check_terrain_off_map, "map-terrain-paste-other-map": check_terrain_other_map, "map-units-paste-other-map": check_units_other_map,
-          "newpage-create": check_newpage_create, "data-form-edits": check_data_edits, "mod-data-edit": check_mod_edit, "mod-page-edit": check_mod_page,
+          "newpage-create": check_newpage_create, "data-form-edits": check_data_edits, "cmbw-data-edit": check_cmbw_data, "cmbw-data-labels": check_cmbw_labels, "mod-data-edit": check_mod_edit, "mod-page-edit": check_mod_page,
           "mod-effects": check_effects("steps=0 page=3"),
           "mod-effects-edit": check_effects("steps=4 ", "<upgrade.60.level.0 units=0, 32; hp_regen=8; condition=hitpoints_percent < 50;>", "cooldown=15; hp_regen=2; show_shields=1;>"),
           "mod-effects-switch": check_effects("<upgrade.18.level.1 units=0, 32; hp_regen=6;>"),

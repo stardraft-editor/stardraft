@@ -14,6 +14,7 @@
 #include <set>
 #include <string>
 
+#include "stardraft/dat_extras.h"
 #include "stardraft/editor.h"
 #include "stardraft/game_data.h"
 #include "stardraft/isom.h"
@@ -157,6 +158,14 @@ void tableEditChecks() {
     GameData data;
     data.open(std::move(files), nullptr);
     std::string err;
+    {  // The mod's texts: an entry on each line, <N> is a byte.
+        const std::string lines = "<0>\r\nGauss Rifle<0>\r\ne<0><4>Tank Mode <1>(<3>E<1>)<0>\r\n<a> 1 < 2<300><0>";
+        StatTxt s;
+        s.loadLines(Bytes(lines.begin(), lines.end()));
+        CHECK(s.count() == 4 && s.stock(0).empty() && s.stock(1) == "Gauss Rifle" && s.rest(1).empty() &&
+                  s.stock(2) == std::string("e\0\4Tank Mode \1(\3E\1)", 19) && s.stock(3) == "<a> 1 < 2<300>",
+              "the mod's text file");
+    }
     cmbw::TableEdits t;
     const bool loaded = cmbw::loadTableEdits(data, nullptr, t, err);
     if (!loaded) std::printf("  %s\n", err.c_str());

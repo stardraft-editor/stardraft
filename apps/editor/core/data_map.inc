@@ -30,11 +30,17 @@ const std::vector<std::string>& dataMapNames(const std::string& dat) {
     return it->second;
 }
 std::wstring unitDisplayName(int u);
+bool tabEntryChanged(int tab, int e);
 std::wstring dataMapEntryName(const std::string& dat, int e) {
     if (dat == "units") return unitDisplayName(e);
     if (dat == "sfxdata") return sfxPath(e);
     const std::vector<std::string>& names = dataMapNames(dat);
     return e >= 0 && e < int(names.size()) ? widen(names[size_t(e)]) : L"";
+}
+
+// A free number of the mod's units (no unit), which the map did not change: the list and References do not have it.
+bool dataMapFree(const std::string& dat, int e) {
+    return dataState().map() && dat == "units" && unitDisplayName(e).empty() && !tabEntryChanged(datTabOf(dat), e);
 }
 
 void extrasLoad(const EudProject* pr);

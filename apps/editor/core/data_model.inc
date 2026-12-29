@@ -288,7 +288,12 @@ void modExtrasLoad() {
 // The project's strings, button sets and requirements: the game's, plus the project's edits.
 void extrasLoad(const EudProject* pr) {
     std::string err;
-    if (!dataExtras().stringsLoaded || dataState().map()) dataExtras().stringsLoaded = dataExtras().strings.load(dataState().map() ? dataState().map()->gameData() : shellState().data, err) && !dataState().map();
+    if (const Editor* map = dataState().map()) {  // (the mod's texts: its stat.txt has all of them, and its stat_txt.tbl is an old copy)
+        Bytes lines;
+        if (map->gameData().readFile("rez\\stat.txt", lines, err)) dataExtras().strings.loadLines(lines);
+        else dataExtras().strings.load(map->gameData(), err);
+        dataExtras().stringsLoaded = false;
+    } else if (!dataExtras().stringsLoaded) dataExtras().stringsLoaded = dataExtras().strings.load(shellState().data, err);
     dataExtras().strings.setEdits({});
     dataExtras().reqs = Requirements();
     dataExtras().buttons = ButtonSets();
@@ -968,7 +973,7 @@ const std::vector<DataRef>& dataRefs(const std::string& dat, int e) {
             for (const auto& f : t->schema().fields) {
                 if (dat == "buttons" && datReserved(sc.name, i)) continue;
                 if ((dat == "iscript" || dat == "icons" || dat == "wireframes" ? fieldRefDat(f) : f.ref) != dat || !f.covers(i) || int(t->value(f, i) + fieldRefFrom(f)) != e) continue;
-                if (sc.name == dat && i == e) continue;
+                if ((sc.name == dat && i == e) || dataMapFree(sc.name, i)) continue;
                 if (refs.empty() || refs.back().dat != sc.name || refs.back().entry != i) refs.push_back({sc.name, i, {}});
                 refs.back().via.push_back(f.name);
             }

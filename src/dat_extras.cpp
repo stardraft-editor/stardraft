@@ -90,6 +90,13 @@ void writeDiff(std::ostringstream& o, uint32_t address, const Bytes& stock, cons
         o << line;
     }
 }
+// Where an entry's first zero byte is. A button text starts with its hotkey and its type (0-5); type 0 is a zero byte, so the
+// text starts after both.
+size_t textEnd(const Bytes& t, size_t o, size_t end) {
+    size_t z = o + 2 <= end && (t[o] >= 0x20 || t[o] == 0x1B) && t[o + 1] <= 5 ? o + 2 : o;
+    while (z < end && t[z]) ++z;
+    return z;
+}
 }  // namespace
 
 // --- Strings ---------------------------------------------------------------------------------------------------
@@ -109,15 +116,43 @@ bool StatTxt::load(const GameData& data, std::string& error) {
     first_.assign(n, {}), rest_.assign(n, {});
     for (size_t i = 0; i < n; ++i) {
         const size_t o = offs[i], end = *std::upper_bound(sorted.begin(), sorted.end(), o);
-        // A button text starts with its hotkey and its type (0-5); type 0 is a zero byte, so the text starts after both.
-        size_t z = o + 2 <= end && (t[o] >= 0x20 || t[o] == 0x1B) && t[o + 1] <= 5 ? o + 2 : o;
-        while (z < end && t[z]) ++z;
+        const size_t z = textEnd(t, o, end);
         first_[i].assign(t.begin() + long(o), t.begin() + long(z));
         if (z < end) rest_[i].assign(t.begin() + long(z) + 1, t.begin() + long(end));
     }
     stockSize_ = t.size();
     edits_.clear();
     return true;
+}
+
+void StatTxt::loadLines(const Bytes& file) {
+    *this = StatTxt();
+    Bytes t;
+    const auto put = [&] {
+        const size_t z = textEnd(t, 0, t.size());
+        first_.emplace_back(t.begin(), t.begin() + long(z));
+        rest_.emplace_back(t.begin() + long(std::min(z + 1, t.size())), t.end());
+        t.clear();
+    };
+    for (size_t i = 0; i < file.size(); ++i) {
+        if (file[i] == '\n') {
+            put();
+            continue;
+        }
+        if (file[i] == '\r') continue;
+        if (file[i] == '<') {
+            size_t e = i + 1;
+            int v = 0;
+            while (e < file.size() && file[e] >= '0' && file[e] <= '9' && v < 256) v = v * 10 + (file[e++] - '0');
+            if (e > i + 1 && e < file.size() && file[e] == '>' && v < 256) {
+                t.push_back(uint8_t(v)), i = e;
+                continue;
+            }
+        }
+        t.push_back(file[i]);
+    }
+    if (!t.empty()) put();
+    stockSize_ = file.size();
 }
 
 const std::string& StatTxt::text(int i) const {

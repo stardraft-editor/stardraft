@@ -100,7 +100,7 @@ std::vector<int> dataListShown(const std::wstring& search, bool changedOnly) {
     if (dataState().mod && dataState().datTab < datTabCount())  // (the entries that only stand for "none")
         std::erase_if(rows.shown, [dat = DatSchema::all()[size_t(dataState().datTab)].name](int e) { return datReserved(dat, e); });
     if (dataState().map() && dataState().datTab == datTabOf("units"))  // (the mod's free numbers: no unit)
-        std::erase_if(rows.shown, [](int e) { return datEntryName("units", e).empty() && !tabEntryChanged(datTabOf("units"), e); });
+        std::erase_if(rows.shown, [](int e) { return dataMapFree("units", e); });
     if (dataState().map() && dataState().datTab == datTabOf("weapons")) std::erase_if(rows.shown, [](int e) { return datReserved("weapons", e); });
     if (dataState().datTab == scriptsTab()) std::erase_if(rows.shown, [](int e) { return !dataExtras().scripts.text().has(e); });
     gDataPinnedShown = rows.pinnedShown;
