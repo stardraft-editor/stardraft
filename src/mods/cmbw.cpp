@@ -822,6 +822,17 @@ std::string crigVariableProblem(const std::string& text, const CrigMapInfo& map,
     }
     return {};
 }
+// A number on its own as a calculation has it, "1.5", "-25%" (-0.25), "(9)"; nothing for anything else.
+std::optional<double> crigLiteral(std::string v) {
+    while (v.size() > 2 && v.front() == '(' && v.back() == ')') v = v.substr(1, v.size() - 2);
+    const bool percent = !v.empty() && v.back() == '%';
+    if (percent) v.pop_back();
+    const size_t from = !v.empty() && (v[0] == '+' || v[0] == '-') ? 1 : 0;
+    if (v.size() > 12 || v.find_first_of("0123456789", from) == std::string::npos || v.find_first_not_of("0123456789.", from) != std::string::npos ||
+        std::count(v.begin(), v.end(), '.') > 1)
+        return {};
+    return std::atof(v.c_str()) / (percent ? 100 : 1);
+}
 // The value of var and bank_link_var as the plugin reads it (trigger_parser.cpp: get_var_expression, parse_expression): numbers,
 // quoted texts, variables, + - * / % and parentheses, or "random" and two numbers. What it gives, and the first problem.
 struct CrigExpression {
@@ -831,6 +842,7 @@ struct CrigExpression {
     size_t at = 0;
     std::string problem = {};
     bool unknown = false;  // (it has a variable whose types are not known yet)
+    bool unit = false;     // (the command works on units: the getters of a unit can be used)
 
     char peek(size_t k = 0) const { return at + k < s.size() ? s[at + k] : char(0); }
     bool space(char c) const { return c == ' ' || c == '\t'; }
@@ -849,10 +861,14 @@ struct CrigExpression {
         if (w[0] == "random") {
             if (w.size() != 3) return fail("random needs two numbers");
             const std::string rest = w[1] + " " + w[2];
-            if (rest.find('"') != std::string::npos) return fail("random needs two numbers");
+            if (rest.find_first_of("\"[%") != std::string::npos) return fail("random needs two numbers, or variables");
             if (const std::string p = crigVariableProblem(rest, map, true); !p.empty()) return fail(p);
             return Type::Number;
         }
+        return whole();
+    }
+    // A calculation to the end of the text (get_number_expression: with no random).
+    Type whole() {
         const Type t = sum(0, 0);
         skip();
         return problem.empty() && peek() ? fail("the game does not read \"" + s.substr(at) + "\"") : t;
@@ -893,6 +909,7 @@ struct CrigExpression {
             ++at;
             return t;
         }
+        if (c == '[') return getter(depth);
         const size_t from = at;
         if (c == '"') {
             at = s.find('"', at + 1);
@@ -919,6 +936,38 @@ struct CrigExpression {
         const size_t first = whole.find_first_not_of("+-");
         const bool decimal = first != std::string::npos && whole.find_first_not_of("0123456789", first) == std::string::npos;
         if (!decimal && !(dot == std::string::npos && crigInteger(n[0] == '+' || n[0] == '-' ? n.substr(1) : n))) return fail("\"" + n + "\" is no number (a text has quotes, a variable has a $)");
+        if (peek() == '%') ++at;  // (50%: 0.5)
+        return Type::Number;
+    }
+    // [player_minerals 1]: a value of the game (parse_getter).
+    Type getter(int depth) {
+        ++at;
+        skip();
+        const size_t from = at;
+        while (crigWordChar(peek())) ++at;
+        std::string name = s.substr(from, at - from);
+        for (char& ch : name) ch = char(std::tolower(static_cast<unsigned char>(ch)));
+        const auto& all = crigGetters();
+        const auto it = std::find_if(all.begin(), all.end(), [&](const CrigCommand& g) { return g.names.front() == name; });
+        if (it == all.end()) return fail("no value of the game has the name \"" + name + "\"");
+        for (const CrigArg& a : it->args) {
+            if (a.kind == "unit") {
+                if (!unit) return fail("[" + name + "] needs a unit: only the commands for unit kills and unit vital stats have one");
+                continue;
+            }
+            if (!space(peek())) return fail("[" + name + "] needs a player: [" + name + " 1]");
+            skip();
+            if (peek() == ']') return fail("[" + name + "] needs a player: [" + name + " 1]");
+            const size_t value = at;
+            const Type t = operand(depth + 1);
+            if (!problem.empty()) return Type::Any;
+            const auto player = crigLiteral(s.substr(value, at - value));  // (a fraction is cut off)
+            const int number = player ? int(*player) : 1;
+            if (t == Type::Text || ((number < 1 || number > 8) && number != 13)) return fail("[" + name + "] takes a player from 1 to 8, or 13 (the current player)");
+        }
+        skip();
+        if (peek() != ']') return fail("a ] is missing after " + name);
+        ++at;
         return Type::Number;
     }
 };
@@ -1001,10 +1050,11 @@ std::vector<size_t> crigAddList(bool actions) {
     return out;
 }
 
-const std::vector<CrigCommand>& crigCommands() {
-    static const std::vector<CrigCommand> all = [] {
+namespace {
+std::vector<CrigCommand> crigRows(bool getters) {
         std::vector<CrigCommand> v;
         for (const CrigRow& r : kCrigRows) {
+            if ((std::string(r.kind) == "getter") != getters) continue;
             CrigCommand c;
             c.kind = r.kind, c.names = splitOn(r.names, '|'), c.readsMore = r.readsMore;
             for (const std::string& a : splitOn(r.args, ',')) {
@@ -1017,7 +1067,15 @@ const std::vector<CrigCommand>& crigCommands() {
             v.push_back(std::move(c));
         }
         return v;
-    }();
+}
+}  // namespace
+
+const std::vector<CrigCommand>& crigCommands() {
+    static const std::vector<CrigCommand> all = crigRows(false);
+    return all;
+}
+const std::vector<CrigCommand>& crigGetters() {
+    static const std::vector<CrigCommand> all = crigRows(true);
     return all;
 }
 
@@ -1055,7 +1113,7 @@ std::vector<std::pair<size_t, size_t>> crigWordSpans(const std::string& line) {
     return out;
 }
 // The kinds that take the rest of the line (cmbw_crigs.py: REST).
-bool takesRest(const CrigArg& a) { return a.kind == "value" || a.kind == "timevalue" || a.kind == "values"; }
+bool takesRest(const CrigArg& a) { return a.kind == "value" || a.kind == "timevalue" || a.kind == "values" || a.kind == "amount" || a.kind == "amountquota"; }
 }  // namespace
 
 std::vector<std::string> crigWords(const std::string& line) {
@@ -1085,6 +1143,20 @@ CrigLine parseCrigLine(const std::string& line) {
         if (k >= w.size()) break;
         // (after toggle and the like the command reads nothing more)
         if (takesRest(a) && a.name == "value" && l.values.size() == 2 && l.command->args[1].name == "operation" && !crigOperationHasValue(l.values[1])) break;
+        // (the operator of a unit's value: "= 5", "=5", or none for =; the calculation is the rest)
+        if (a.name == "op" && &a != &l.command->args.back() && (&a + 1)->kind == "amount") {
+            std::string value = line.substr(spans[k].first, spans.back().first + spans.back().second - spans[k].first), op = "=";
+            for (const char* o : {"+=", "-=", "*=", "/=", "%=", "|=", "&=", "^=", "=", "!"})
+                if (value.rfind(o, 0) == 0) {
+                    op = o;
+                    value.erase(0, std::min(value.find_first_not_of(" \t", op.size()), value.size()));
+                    break;
+                }
+            l.values.push_back(op);
+            if (!value.empty()) l.values.push_back(value);
+            k = w.size();
+            break;
+        }
         if (takesRest(a)) {  // (as it is written: the spaces in its texts stay)
             l.values.push_back(line.substr(spans[k].first, spans.back().first + spans.back().second - spans[k].first));
             k = w.size();
@@ -1311,8 +1383,8 @@ std::string crigArgKind(const CrigArg& a) {
 
 bool crigTakesVariable(const CrigArg& a) {
     static const std::set<std::string> kinds = {"number", "decimal", "quota", "timequota", "time", "seconds", "bool", "unit", "units", "player", "players",
-                                                "text", "value", "timevalue", "values"};
-    return kinds.count(a.kind) != 0 || (a.kind == "word" && a.name == "amount");
+                                                "text", "value", "timevalue", "values", "amount", "amountquota"};
+    return kinds.count(a.kind) != 0;
 }
 
 std::string crigValueProblem(const CrigLine& l, size_t k, const CrigMapInfo& map) {
@@ -1337,6 +1409,31 @@ std::string crigValueProblem(const CrigLine& l, size_t k, const CrigMapInfo& map
             return "the variable " + l.values[0] + " has a number: a text cannot be added to it";
         return op != "=" && op != "+=" && op != "+==" ? "a text has no " + op + " (only = and +=)" : std::string();
     }
+    if (a.kind == "amount" || a.kind == "amountquota") {  // (get_number_expression, get_number_quota: a calculation for each unit)
+        std::string value = l.values[k];
+        if (a.kind == "amountquota") {
+            if (value == "*") return {};
+            const std::string op = value.substr(0, value.find_first_not_of("<>=!"));
+            static const std::set<std::string> ops = {"", ">=", "<=", "==", "!=", ">", "<", "=", "!"};
+            if (!ops.count(op)) return "\"" + op + "\" is not one of: >=, <=, ==, !=, >, <";
+            value.erase(0, std::min(value.find_first_not_of(" \t", op.size()), value.size()));
+        }
+        CrigExpression e{value, map};
+        e.unit = true;
+        e.skip();
+        if (!e.peek()) return "the value is missing";
+        const auto type = e.whole();
+        if (!e.problem.empty()) return e.problem;
+        if (type == CrigMapInfo::Text) return "a text is no number";
+        // (a percent alone was a share of the maximum before; now 50% is 0.5 points. A factor, *= 50%, is right)
+        const std::string op = a.kind == "amount" && k ? l.values[k - 1] : "";
+        const size_t stat = a.kind == "amount" ? k - 2 : k - 1;
+        if (op != "*=" && op != "/=" && value.find('%') != std::string::npos && crigLiteral(value).value_or(0) != 0 && k >= 2 && l.command->args[stat].name == "stat_type") {
+            const std::string of = lowerWord(l.values[stat]);
+            return value + " is a number here, not a share: " + value + " * [unit_max_" + (of == "shields" || of == "1" ? "shields" : of == "energy" || of == "2" ? "energy" : "health") + "]";
+        }
+        return {};
+    }
     if (a.kind == "timevalue") {
         return crigTimerProblem(l.values[k], map);
     }
@@ -1357,7 +1454,16 @@ std::string crigValueProblem(const CrigLine& l, size_t k, const CrigMapInfo& map
         const std::string& q = l.values[k];
         const size_t at = q.find_first_not_of("<>=! ");
         if (at == std::string::npos) return {};
-        const std::string op = q.substr(0, q.find_first_not_of("<>=!")), value = q.substr(at);
+        const std::string op = q.substr(0, q.find_first_not_of("<>=!"));
+        std::string value = q.substr(at);
+        if (value.size() > 2 && value.front() == '(' && value.back() == ')') {  // ("(5)", "( $n )": the game skips them before a number)
+            const size_t from = value.find_first_not_of(" \t", 1), end = value.find_last_not_of(" \t", value.size() - 2);
+            const std::string inner = from <= end && from < value.size() - 1 ? value.substr(from, end - from + 1) : "";
+            const bool text = !inner.empty() && (inner[0] == '"' || (inner[0] == '$' && map.variableType(inner.substr(1)) == CrigMapInfo::Text));
+            if (!text && !inner.empty() && inner.find_first_of(" \t+-*/%(", 1) == std::string::npos) value = inner;
+        }
+        if (value.front() == '[' || value.front() == '(' || (value.front() != '"' && value.back() == '%'))
+            return "this condition takes a number, a text or a variable: set a variable to the calculation first";
         if (const std::string p = crigVariableProblem(value, map); !p.empty()) return p;
         const auto type = value.front() == '"' ? CrigMapInfo::Text : value.front() == '$' ? map.variableType(value.substr(1)) : CrigMapInfo::Number;
         if (type == CrigMapInfo::Text && !op.empty() && op[0] != '=' && op[0] != '!') return "a text has only == and !=";
@@ -1861,6 +1967,8 @@ std::string crigDefaultValue(const std::string& kind) {
     if (kind == "value") return "0";
     if (kind == "timevalue") return "10s";
     if (kind == "values") return {};
+    if (kind == "amount") return "1";
+    if (kind == "amountquota") return ">= 1";
     if (kind == "seconds" || kind == "decimal") return "1";
     if (kind == "bool") return "true";
     if (kind == "text") return "\"text\"";

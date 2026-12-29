@@ -126,9 +126,13 @@ group (STRATEGY.md, STR-3); StarCraft: Remastered mods are in game-mods.md. Mod 
 - MOD-126: A variable has a number or a text (`CrigMapInfo::variableType`: what the map's commands give it; not known when they give it both). A value that is
   a number lists the variables with a number, a text the ones with a text, `var` and `format` each. `var`, `timer`, `bank_link_var` and `campaign_link_var`
   have the rest of the line as one value: a number, a text in quotes, a variable, `random` and two numbers, or a calculation with `+ - * / %` and
-  parentheses; for `timer` a time, a variable, or `random` and two times. `var` and `timer` have their operation as a list, and no value after `toggle`, `unset`, `floor`, `ceil`, `round` and `trunc`.
+  parentheses; for `timer` a time, a variable, or `random` and two times. `50%` in a calculation is 0.5. A
+  calculation can have values of the game (`[player_minerals 1]`, `[elapsed_time]`; `crigGetters`, made from the mod's code), which the
+  values' lists show; a player's asks for the player. The final value of `unit_vital_stat`, `unit_kills`, `set_unit_vital_stat` and
+  `set_unit_kills` is a calculation for each unit, and only it takes the values of a unit (`[unit_max_health]`). `var` and `timer` have their operation as a list, and no value after `toggle`, `unset`, `floor`, `ceil`, `round` and `trunc`.
   Marked: a value that the game cannot read, a text where a number must be and the other way round, a text compared with other than
-  `==` and `!=`, and a `format` whose text needs more values than it has.
+  `==` and `!=`, a `format` whose text needs more values than it has, and a
+  percent alone as hit points, shields or energy (`= 100%` is 1 point; it was a share of the maximum before).
 - MOD-47: Before a save of a Cosmonarchy map, the lines that the game skips ask "Save anyway" or "Cancel". The value problems are not part of this question.
 
 ### Establishing shot and recolor

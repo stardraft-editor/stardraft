@@ -172,7 +172,7 @@ def update_crigs():
     for key in sorted(set(new) - set(old)):
         name = key.split(' ', 1)[1].split('|')[0]
         doc = '"condition ' + name + '"' if key.startswith('condition ') else '"' + name + '"'  # (a condition's help: "condition name")
-        print('  new: %s (%s)%s' % (key, new[key][0], '' if doc in docs else '; no help in cmbw_crig_docs.inc'))
+        print('  new: %s (%s)%s' % (key, new[key][0], '' if doc in docs or key.startswith('getter ') else '; no help in cmbw_crig_docs.inc'))
         changes += 1
     for key in sorted(set(old) - set(new)):
         print('  removed:', key)

@@ -186,17 +186,13 @@ public:
             ctSetQuery(gSdlTrigHost, q);
             sdlMapPageChanged();
         };
-        players_.onPick = [](const std::set<int>& groups) {
-            ctSetFilter(gSdlTrigHost, groups);
-            sdlMapPageChanged();
-        };
-        players_.onFold = [this] { place(); };
+        playersField_.onOpen = [this] { openPlayers(); };
+        playersField_.setTip(tr(L"Show triggers of the selected players. A new trigger is for them."));
         note_.setTone(stardraft::kit::LabelTone::Dim);
         note_.setWrap(true);
         note_.setText(ctNoteText(m, projectMode()));
         add(side_, {0, 0, 0, 0});
-        add(playersFrame_, {0, 0, 0, 0});
-        playersFrame_.setBarOnlyWhenScrolls(true);
+        add(playersField_, {0, 0, 0, 0});
         add(triggersFrame_, {0, 0, 0, 0});
         triggersFrame_.setBarOnlyWhenScrolls(true);  // (the rows end where the filter ends)
         add(note_, {0, 0, 0, 0});
@@ -224,7 +220,24 @@ public:
     CtPlayersView& players() { return players_; }
     // The players' counts and the one picked, as the model has them now.
     void refreshPlayers() {
-        if (players_.refresh(m_, sdlTrigNames(m_), gState.ed.get())) place();
+        players_.refresh(m_, sdlTrigNames(m_), gState.ed.get());
+        playersField_.setItems({players_.field()});
+        playersField_.setValue(0);
+    }
+    // The menu under the field: each pick shows in the list at once. (The page can be made again while the menu is open: the menu
+    // has a view of its own and does not use this page.)
+    void openPlayers() {
+        auto v = std::make_unique<CtPlayersView>();
+        v->refresh(m_, sdlTrigNames(m_), gState.ed.get());
+        v->onPick = [](const std::set<int>& groups) {
+            if (!gSdlTrigPage) return;
+            ctSetFilter(gSdlTrigHost, groups);
+            sdlMapPageChanged();
+        };
+        const draw::Point o = playersField_.origin(), at{o.x, o.y + playersField_.height() + scale(2)}, size = v->menuSize(playersField_.width());
+        if (gPopShot.wanted) return popShotTake(std::move(v), at, size);  // (a snapshot: the menu shows in the picture)
+        v->onDone = [p = v.get()] { shellClosePopout(*p); };
+        shellRunPopout(*v, at.x, at.y, size.x + 2, size.y + 2, v.get(), nullptr);
     }
     CtListView& triggers() { return triggers_; }
     CtListView& entries() { return entries_; }
@@ -234,7 +247,7 @@ public:
     int menuWidth() const { return menuW_; }
     int preferredWidth() const { return ctPageMinWidth(); }
     int preferredHeight() const {
-        return ctPageLayout(width(), height(), true, ctEditorHeight(m_, scale(stardraft::kit::kFormRowH), scale(8)), players_.contentHeight()).needH;
+        return ctPageLayout(width(), height(), true, ctEditorHeight(m_, scale(stardraft::kit::kFormRowH), scale(8))).needH;
     }
     unsigned mods() const { return host() ? host()->modifiers() : 0; }
 
@@ -300,9 +313,9 @@ public:
     }
     void place() {
         const int step = scale(stardraft::kit::kFormRowH), gap = scale(8);
-        const CtPageRects& L = parts_ = ctPageLayout(width(), height(), !note_.text().empty(), ctEditorHeight(m_, step, gap), players_.contentHeight());
+        const CtPageRects& L = parts_ = ctPageLayout(width(), height(), !note_.text().empty(), ctEditorHeight(m_, step, gap));
         side_.setFrame(L.side);
-        playersFrame_.setFrame(L.players);
+        playersField_.setFrame(L.players);
         triggersFrame_.setFrame(L.list);
         note_.setFrame(L.note);
         head_.setFrame(L.head);
@@ -436,10 +449,11 @@ private:
 
     SdlClassicTrigModel& m_;
     CtSideView side_;
-    CtPlayersView players_;
+    CtPlayersView players_;                  // the players' rows (the field's text and the check); the menu has its own
+    stardraft::kit::Dropdown playersField_;  // over the list: whose triggers show; a click opens the menu
     CtListView triggers_;
     CtListView entries_;
-    SdlBarFrame playersFrame_{players_}, triggersFrame_{triggers_}, entriesFrame_{entries_};  // the lists with their scroll bars
+    SdlBarFrame triggersFrame_{triggers_}, entriesFrame_{entries_};  // the lists with their scroll bars
     CtHeadView head_;
     CtEditorView editor_;
     stardraft::kit::Label note_;

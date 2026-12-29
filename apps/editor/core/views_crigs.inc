@@ -93,6 +93,17 @@ inline bool crigEditValue(CtPageHost& h, const draw::View& from, draw::Point at,
     };
     // A choice from a list, with Type a value... first (its value: "\x01").
     const bool onMap = mapSet && (arg.kind == "area" || arg.kind == "position");
+    // The player of a value of the game that was picked: "... [player_gas 13]" is asked for its player.
+    auto getterPlayer = [&](std::string& value) {
+        const std::string current = " 13]";
+        if (value.size() < current.size() || value.compare(value.size() - current.size(), current.size(), current) != 0) return true;
+        std::vector<ListPickItem> items = {{tr(L"Current player"), L"", "13"}};
+        for (int p = 1; p <= 8; ++p) items.push_back({tr(L"Player ") + std::to_wstring(p), L"", std::to_string(p)});
+        std::string got;
+        if (!h.pickOne(tr(L"Player"), std::move(items), "13", from, at, got)) return false;
+        value.replace(value.size() - 3, 2, got);
+        return true;
+    };
     auto pick = [&](std::vector<ListPickItem> items) {
         items.insert(items.begin(), {tr(L"Type value\x2026"), L"", "\x01"});
         if (onMap) items.insert(items.begin() + 1, {tr(L"Select on map\x2026"), L"", "\x01map"});  // (TRG-138)
@@ -105,6 +116,7 @@ inline bool crigEditValue(CtPageHost& h, const draw::View& from, draw::Point at,
             return false;
         }
         if (got == "\x01") return typed();
+        if (!getterPlayer(got)) return false;
         v = got;
         return true;
     };
@@ -114,6 +126,14 @@ inline bool crigEditValue(CtPageHost& h, const draw::View& from, draw::Point at,
     auto variables = [&] {
         using Info = stardraft::cmbw::CrigMapInfo;
         std::vector<ListPickItem> items;
+        // (a calculation: the values of the game that it can have, "[player_minerals 13]"; a unit's only where the command has units)
+        const bool ofUnits = kind == "amount" || kind == "amountquota";
+        if (kind == "value" || kind == "values" || ofUnits)
+            for (const auto& g : stardraft::cmbw::crigGetters()) {
+                const std::string takes = g.args.empty() ? "" : g.args[0].kind;
+                if (takes == "unit" && !ofUnits) continue;
+                items.push_back({widen(stardraft::cmbw::crigTitle(g)), tr(L"Game values"), "[" + g.names.front() + (takes == "player" ? " 13]" : "]")});
+            }
         if (!ed) return items;
         const Info info = stardraft::cmbw::crigMapInfo(ed->chk(), 0);
         for (const auto& [n, types] : info.variables) {
@@ -191,7 +211,7 @@ inline bool crigEditValue(CtPageHost& h, const draw::View& from, draw::Point at,
         return pick(std::move(items));
     }
     if (arg.kind == "equality") return pick({{tr(L"== (is)"), L"", "=="}, {tr(L"!= (is not)"), L"", "!="}});
-    if (arg.kind == "quota") {  // (the operator from a list, then the number typed or a variable: ">= 3", ">= $needed")
+    if (arg.kind == "quota" || arg.kind == "amountquota") {  // (the operator from a list, then the number typed or a variable: ">= 3", ">= $needed")
         const size_t sp = v == "*" ? std::string::npos : v.find_first_not_of("<>=! ");  // (a text too: == "Ready")
         const std::string op = sp == std::string::npos ? v : v.substr(0, sp), old = v;
         std::vector<ListPickItem> ops;
@@ -234,12 +254,12 @@ inline bool crigEditValue(CtPageHost& h, const draw::View& from, draw::Point at,
     }
     if (const auto& words = stardraft::cmbw::crigWordChoices(l.command->names.front(), arg.name); arg.kind == "word" && !words.empty()) {
         std::vector<ListPickItem> items;
-        if (arg.name == "operation") {  // (var and timer: the value goes with an operation that takes none, and comes back)
+        if (arg.name == "operation" || arg.name == "op") {  // (var and timer: the value goes with an operation that takes none, and comes back)
             static const std::map<std::string, const wchar_t*> named = {
                 {"=", L"set"}, {"+=", L"add"}, {"-=", L"subtract"}, {"*=", L"multiply"}, {"/=", L"divide"}, {"%=", L"remainder"},
                 {"+==", L"add, from 0 if new"}, {"-==", L"subtract, from 0 if new"}, {"*==", L"multiply, from 0 if new"},
                 {"/==", L"divide, from 0 if new"}, {"%==", L"remainder, from 0 if new"}, {"floor", L"round down"}, {"ceil", L"round up"},
-                {"round", L"round to nearest"}, {"trunc", L"cut off decimals"}, {"toggle", L"switch 0 and 1"}, {"unset", L"remove"}};
+                {"|=", L"turn flags on"}, {"&=", L"keep only these flags"}, {"^=", L"switch flags"}, {"round", L"round to nearest"}, {"trunc", L"cut off decimals"}, {"toggle", L"switch 0 and 1"}, {"unset", L"remove"}};
             for (const std::string& w : words) {
                 const auto it = named.find(w);
                 items.push_back({widen(w) + (it == named.end() ? L"" : L"   " + std::wstring(tr(it->second))), L"", w});
@@ -247,6 +267,7 @@ inline bool crigEditValue(CtPageHost& h, const draw::View& from, draw::Point at,
             std::string got;
             if (!h.pickOne(title, std::move(items), v, from, at, got)) return false;
             v = got;
+            if (arg.name == "op") return true;
             if (!stardraft::cmbw::crigOperationHasValue(got)) l.values.resize(size_t(k) + 1);
             else if (int(l.values.size()) == k + 1 && k + 1 < int(l.command->args.size()))
                 l.values.push_back(stardraft::cmbw::crigFirstValue(*l.command, l.command->args[size_t(k) + 1]));

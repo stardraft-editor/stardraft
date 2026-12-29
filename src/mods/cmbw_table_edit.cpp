@@ -189,6 +189,8 @@ bool number(const std::string& s, uint32_t& v) {
 // that it is done.
 const char* const kOnce[] = {"exit_if var stardraft_data = 1", "var stardraft_data = 1"};
 const char* const kFill = "set_unit_vital_stat (0 0 8192 8192) * ";  // (all of the largest map: a location's name can change)
+// (more than any unit has: the game stops at the maximum. Not "100%": a newer Cosmonarchy reads it as 1)
+const std::string kFull = "65535";
 std::string factorText(double f) {
     char b[48];
     std::snprintf(b, sizeof b, "%.6f", std::ceil(f * 1e6 - 1e-6) / 1e6);  // (up: a full unit is full again, as the game stops at the maximum)
@@ -356,9 +358,9 @@ std::string tableEditsText(const TableEdits& t) {
     Merged fill;
     for (int e = 0; e < t.units.schema().entries; ++e) {
         if (const uint32_t was = t.units.stock(hp, e), now = t.units.value(hp, e); was != now && now)
-            fill.add(was ? "65535 hitpoints *= " + factorText(double(now) / was) : "65535 hitpoints = 100%", e);
+            fill.add(was ? "65535 hitpoints *= " + factorText(double(now) / was) : "65535 hitpoints = " + kFull, e);
         const uint32_t was = t.units.stock(on, e) ? t.units.stock(sh, e) : 0, now = t.units.value(on, e) ? t.units.value(sh, e) : 0;
-        if (was != now && now) fill.add(was ? "65535 shields *= " + factorText(double(now) / was) : "65535 shields = 100%", e);
+        if (was != now && now) fill.add(was ? "65535 shields *= " + factorText(double(now) / was) : "65535 shields = " + kFull, e);
     }
     std::vector<std::string> all{kTableEditsMark};
     all.insert(all.end(), lines.begin(), lines.end());

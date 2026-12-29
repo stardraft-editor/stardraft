@@ -68,6 +68,8 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - Map data has the page that was Data before.
 - Trigger commands: the newest ones, with `format`, which makes a text from variables. Variables can have a text or a decimal number.
 - `var` and `timer` have their operation in a list. `var` can also round, and its value can be a calculation, such as `$base + $bonus * 2`.
+- Calculations can have values of the game, such as `[player_minerals 1]` and `[elapsed_time]`. Select them from the list of a value. They need the newest version of the mod.
+- `set_unit_vital_stat`, `set_unit_kills` and their conditions take calculations, such as `50% * [unit_max_health]`. A percent alone, such as `= 100%`, has a red mark, because the mod now reads it as 1.
 - A value that the mod cannot read has a red mark, for example a text where the command needs a number.
 - More units have their own ready sound, and the units with no range bonus from height are the same as in the mod.
 
@@ -79,7 +81,7 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 ### Classic triggers
 
 - The Classic triggers page looks like the EUD Triggers page: the triggers are in a list at the left, each condition and action is a block, and lines separate the parts. Drag a line to change the width of a part.
-- Players: a checklist over the triggers, with the color and the number of triggers of each player. Select one or more players to see only their triggers. A new trigger is for the selected players.
+- Players: a menu over the triggers, with the color and the number of triggers of each player. Select a player to see only their triggers, or use the check boxes for more than one. A new trigger is for the selected players.
 - A long condition or action shows in full, on more than one line.
 - A comment with line breaks shows in one line in the trigger list, and the letters of a name are no longer cut off at the bottom.
 - Click Conditions or Actions to fold them. Compact list, in the menu beside </>, puts more triggers and actions on the screen.

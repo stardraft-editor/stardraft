@@ -95,17 +95,38 @@ void crigChecks() {
                                "bank_link_var b v \"none\"", "campaign_link_var v 1.5", "condition var label == \"Mission ready\"", "condition var n >= 3.5",
                                "condition var label != $either", "condition var label *", "condition var n === 0", "wait 5s",
                                "condition var label \"Ready\"", "condition var label \"$5\"", "var x = -0x10", "timer t = 24t", "timer t = 1.5", "var either += \"a\"",
-                               "var label += 5", "var label unset", "format x \"{} {}\" -($n + 1) \"a b\""})
+                               "var label += 5", "var label unset", "format x \"{} {}\" -($n + 1) \"a b\"",
+                               "var x = [player_minerals 1] + [player_gas 1]", "var x = [player_minerals $n]+[PLAYER_GAS 13]", "var x = [player_gas (1 + 1)] * 50%", "var x = [player_gas [player_gas 1]]",
+                               "var x = \"Time: \" + [elapsed_time]", "var x = -25%", "bank_link_var b v [elapsed_time ]", "format x \"{} {}\" [player_minerals 13] 50%",
+                               "condition unit_vital_stat Anywhere 1 * >= 1 hitpoints <= 50% * [unit_max_health]", "condition unit_vital_stat Anywhere 1 * >= 1 shields *",
+                               "condition unit_kills Anywhere 1 * 1 < [unit_kills] + 1.5", "condition unit_kills Anywhere 1 * 1 $n", "condition unit_kills Anywhere 1 * 1 >= 5",
+                               "set_unit_vital_stat Anywhere 1 * 0 hitpoints = 50% * [unit_max_health]", "set_unit_vital_stat Anywhere 1 * 0 energy *= 50%",
+                               "set_unit_vital_stat Anywhere 1 * 0 shields = 65535", "set_unit_kills Anywhere 1 * 0 += ($n + 1) / 2",
+                               "set_unit_vital_stat Anywhere 1 * 0 hitpoints = [unit_max_health]*50%", "condition unit_vital_stat Anywhere 1 * 1 shields <= [unit_max_shields]*50%",
+                               "set_unit_kills Anywhere 1 * 0 [unit_kills] + 1", "set_unit_kills Anywhere 1 * 0 5", "set_unit_vital_stat Anywhere 1 * 0 hitpoints =50% * [unit_max_health]",
+                               "condition var n >= ($m)", "condition var n >= (5)", "condition var n >= ( 5 )", "condition var n >= -5", "set_unit_vital_stat Anywhere 1 * 0 energy = 0%", "var x = [player_minerals (4 + 4)]", "var x = [player_minerals 1.5]"})
             CHECK(problem(ok).empty(), std::string(ok) + ": " + problem(ok));
         for (const char* wrong : {"var x = $n +", "var x = ($n + 1", "var x = $n %2", "var x = $n*2", "var x = 5 + \"a\"", "var x = \"a\" * 2", "var x -= \"a\"", "var x = ready",
                                   "var x = 1.2.3", "var x = 5 6", "var x = random 1", "var x = $label * 2", "var x = \"open", "var x jump", "timer t = \"5\"", "timer t = $label", "wait $label",
                                   "print $n", "print $gone", "format x \"{} {}\" $n", "format x \"{}\"", "format x \"{0} {}\" $n $m", "format x \"a } b\"", "format x \"{\" $n",
                                   "bank_link_var b v none", "condition var label >= \"a\"", "condition var label == 3", "condition var n == \"a\"", "condition var n > $label",
                                   "timer t = $n + 5", "timer t = abc", "timer t = random 5s", "timer t = $n+5", "format x \"{}\" ready", "format x \"{}\" 5+3",
-                                  "format x \"{} {}\" -($n + 1)", "var n += \" points\"", "var label -= 5", "var label floor", "var label toggle"})
+                                  "format x \"{} {}\" -($n + 1)", "var n += \" points\"", "var label -= 5", "var label floor", "var label toggle",
+                                  "var x = [player_minerals]", "var x = [player_minerals 9]", "var x = [player_minerals 1", "var x = [player_minerals 1 2]", "var x = [player_minerals \"a\"]",
+                                  "var x = [minerals 1]", "var x = [unit_health]", "var x = $n%", "var x = 5%2", "var label -= [elapsed_time]", "timer t = [elapsed_time]",
+                                  "condition var n >= [player_minerals 1]", "condition var n >= 50%", "condition unit_kills Anywhere 1 * 1 >= random 1 2",
+                                  "condition unit_kills Anywhere 1 * 1 >= \"a\"", "condition unit_kills Anywhere 1 * 1 >=", "condition unit_kills Anywhere 1 * 1 * 5",
+                                  "condition unit_vital_stat Anywhere 1 * >= 1 hitpoints <= 50%", "set_unit_vital_stat Anywhere 1 * 0 shields = 100%",
+                                  "set_unit_kills Anywhere 1 * 0 |= 3", "set_unit_kills Anywhere 1 * 0 = $label",
+                                  "condition unit_kills Anywhere 1 * 1 === 5", "condition unit_kills Anywhere 1 * 1 >== 5", "var x = random [elapsed_time] 5", "var x = random 1 50%",
+                                  "var x = [player_minerals 50%]", "var x = [player_minerals 0.5]", "var x = [player_minerals (9)]", "condition var n >= ($m + 1)",
+                                  "condition var label == (\"Ready\")", "condition var label == ($label)", "condition var n == ()", "set_unit_vital_stat Anywhere 1 * 0 energy = (50%)"})
             CHECK(!problem(wrong).empty(), std::string(wrong) + " is marked");
-        for (const char* same : {"var x = \"a  b\" + $n", "format x \"{}  {}\" $n  $m", "timer t toggle", "bank_link_var b v \"two  spaces\""})
+        for (const char* same : {"var x = \"a  b\" + $n", "format x \"{}  {}\" $n  $m", "condition unit_kills Anywhere 1 * 1 >= 50% * [unit_kills]", "timer t toggle", "bank_link_var b v \"two  spaces\""})
             CHECK(cmbw::crigLineText(cmbw::parseCrigLine(same)) == same, std::string(same) + " writes the same");
+        CHECK(cmbw::crigLineText(cmbw::parseCrigLine("set_unit_kills Anywhere 1 * 0 5")) == "set_unit_kills Anywhere 1 * 0 = 5" &&
+                  cmbw::crigValueProblem(cmbw::parseCrigLine("set_unit_vital_stat Anywhere 1 * 0 1 = 100%"), 6, info).find("[unit_max_shields]") != std::string::npos,
+              "no operator is =, and a percent's hint names the maximum");
         const cmbw::CrigLine note = cmbw::parseCrigLine("var x toggle # switch");
         CHECK(note.values.size() == 2 && note.rest == "# switch", "after toggle the rest is no value");
         for (const cmbw::CrigCommand& c : cmbw::crigCommands())
@@ -248,7 +269,7 @@ void tableEditChecks() {
           "flags by their names, a box with all of its numbers");
     CHECK(has("table_edit weapon 700 damage 25") && has("table_edit weapon 700 target_flags 3") && has("table_edit flingy 900 top_speed 1000"), "weapons and flingy");
     CHECK(has("set_unit_vital_stat (0 0 8192 8192) * 5|2000 65535 hitpoints *= 1.5") && has("set_unit_vital_stat (0 0 8192 8192) * 5 65535 shields *= 0.5") &&
-              has("set_unit_vital_stat (0 0 8192 8192) * 7 65535 shields = 100%"),
+              has("set_unit_vital_stat (0 0 8192 8192) * 7 65535 shields = 65535"),
           "the units on the map get their share of the new maximum");
     {  // Each line is one that the mod's commands have, with good values.
         std::vector<std::string> lines;

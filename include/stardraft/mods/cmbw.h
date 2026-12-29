@@ -126,8 +126,9 @@ const std::vector<std::pair<std::string, std::string>>& establishingShotPlaces()
 // ("kill Anywhere 2 * 5 true"; a condition: "condition deaths ..."), or plain text (kept as it is).
 struct CrigArg {
     std::string kind;  // area, players, player, units, unit, quota, timequota, equality, time, seconds, number, decimal,
-                       // bool, text, name, position, word; and three that take the rest of the line: value (a number, a
-                       // quoted text, a variable or an expression), timevalue, values (format's)
+                       // bool, text, name, position, word; and five that take the rest of the line: value (a number, a
+                       // quoted text, a variable or an expression), timevalue, values (format's), amount (an expression that
+                       // gives a number, for each unit), amountquota (an operator and such an expression)
     std::string name;  // "source_players"
     bool optional = false;
 };
@@ -138,6 +139,9 @@ struct CrigCommand {
     bool readsMore = false;          // the command reads more of its line itself (the rest is kept as text)
 };
 const std::vector<CrigCommand>& crigCommands();
+// The mod's getters: "[player_minerals 1]", a value of the game in a calculation (kind "getter"). Its argument is a player, or
+// the unit that the command works on (kind "unit": not written, and only in an amount or an amountquota).
+const std::vector<CrigCommand>& crigGetters();
 // The commands (indices in crigCommands) that a list to add from shows: the conditions, or the actions and then the
 // actions on each player's screen (local_action).
 std::vector<size_t> crigAddList(bool actions);

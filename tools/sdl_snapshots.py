@@ -770,7 +770,7 @@ CASES += [
     # The Data workspace of a mod map (MOD-121): hit points, Undo and Redo, a weapon, Reset; then the trigger with the changes.
     ("cmbw-data-edit", ["--cmbw", "--size", "1600x1000", "--workspace", "data", "--data", "units:300", "--click", "670,245", "--key", "Ctrl+A", "--type", "100", "--key", "Enter",
                         "--key", "Ctrl+Z", "--wait", "200", "--key", "Ctrl+Y", "--wait", "200", "--click", "776,375:Pick0", "--click", "30,250", "--wait", "300",
-                        "--click", "200,551", "--check", "classicrows", "{cmbwmap}"], "cmbw"),
+                        "--click", "200,265", "--check", "classicrows", "{cmbwmap}"], "cmbw"),
     # A weapon's Label has the texts of the mod's stat.txt, also those past the end of its stat_txt.tbl.
     ("cmbw-data-labels", ["--cmbw", "--size", "1600x1000", "--workspace", "data", "--data", "weapons:0", "--click", "776,793:Pick2001", "--click", "776,793:Pick2000", "{cmbwmap}"], "cmbw"),
     ("cmbw-reopen-starcraft", ["--cmbwstart", "--command", "file.reopenRemastered", "--size", "1400x900", "{cmbwmap}"], "cmbw"),
@@ -797,6 +797,10 @@ CASES += [
                              "--type", "format", "--key", "Enter", "--key", "Q", "--type", "var", "--key", "Down", "--key", "Enter",
                              "--click", "1270,302", "--type", "add, from", "--key", "Enter", "--wait", "300",
                              "--click", "1275,302", "--type", "switch", "--key", "Enter", "--check", "classicrows", "{crigmap}"], "cmbw"),
+    # MOD-126: the value of a var row from the values of the game, "Player gas", then its player (Player 2).
+    ("cmbw-crig-getter", ["--cmbw", "--size", "1600x1000", "--workspace", "classictriggers", "--classictrig", "1:1:0", "--key", "Q",
+                          "--type", "var", "--key", "Down", "--key", "Enter", "--click", "1270,334", "--type", "player gas", "--key", "Enter",
+                          "--type", "player 2", "--key", "Enter", "--check", "classicrows", "{crigmap}"], "cmbw"),
     # MOD-38: a condition added with Add command to a new Comment after the last action: the line goes to the conditions
     # and the Comment is gone (GitHub 370: the program crashed).
     ("cmbw-crig-comment-condition", ["--cmbw", "--size", "1500x1000", "--workspace", "classictriggers", "--classictrig", "1:1:3", "--key", "Q",
@@ -1874,10 +1878,11 @@ CASES += [
     # TRG-243: Conditions folds with a click on its heading; C opens it again and adds to it. A drag of the list's line makes it wider.
     ("map-classictrig-fold", ["--workspace", "classictriggers", "--size", "1600x950", "--key", "T", "--drag", "368,578-428,578",
                               "--click", "560,256", "--key", "C", "--type", "elapsed time", "--key", "Enter"], "map"),
-    # TRG-244: the player checklist: Player 1 and Player 2 selected, a new trigger is for both; Player 2 out: it stays in the list; the
-    # checklist folded shows Player 1.
-    ("map-classictrig-players", ["--workspace", "classictriggers", "--size", "1600x950", "--click", "200,225", "--click", "200,249", "--key", "T",
-                                 "--click", "200,249", "--click", "200,177", "--check", "classicrows"], "map"),
+    # TRG-244: the players' menu: Player 1 and Player 2 ticked (Space), a new trigger is for both; then only Player 1 (Enter): the
+    # trigger stays in the list.
+    ("map-classictrig-players", ["--workspace", "classictriggers", "--size", "1600x950", "--click", "200,187", "--key", "Down", "--key", "Space",
+                                 "--key", "Down", "--key", "Space", "--key", "Esc", "--key", "T",
+                                 "--click", "200,187", "--key", "Enter", "--check", "classicrows"], "map"),
     # Dynamic triggers (the title Dynamic triggers on the Classic triggers page): Add trigger, Add action (For
     # each: Player 1 to 8, index N), in it Add action (Create units), its player the repeat's P, its amount 20 + 5 * N;
     # Save as into a new folder (the save builds the blocks); </> shows the code pane. --check dynamic: the page builds 1
@@ -7579,6 +7584,13 @@ def check_crig_operation(output):
     return None
 
 
+def check_crig_getter(output):
+    """cmbw-crig-getter: a var row with the gas of Player 2."""
+    if not re.search(r"^action \d+ \(CRIG\): Var: \[name\], \[=\], \[\[player_gas 2\]\]\s*$", output, re.M):
+        return "no row Var: name = [player_gas 2]"
+    return None
+
+
 def check_crig_words(output):
     """Trigger 1's commands are rows; Add action's search found Set race first, Enter added it as a row, and the
     trigger's Comment of commands has it."""
@@ -8190,7 +8202,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "cmbw-est-page-keys": check_est("page=1/3 place=6 pages=NEW PAGE|MAP TITLE|NEW PAGE"),
           "cmbw-est-page-delete": check_est("page=1/1 place=6 pages=NEW PAGE"),
           "cmbw-est-page-undo": check_est("page=1/2 place=6 pages=MAP TITLE|NEW PAGE"),
-          "map-players-races": check_players_classic, "cmbw-crig-words": check_crig_words, "cmbw-crig-operation": check_crig_operation, "cmbw-crig-quickadd": check_crig_quickadd, "cmbw-crig-comment-condition": check_crig_comment_condition,
+          "map-players-races": check_players_classic, "cmbw-crig-words": check_crig_words, "cmbw-crig-operation": check_crig_operation, "cmbw-crig-getter": check_crig_getter, "cmbw-crig-quickadd": check_crig_quickadd, "cmbw-crig-comment-condition": check_crig_comment_condition,
           "map-terrain-lostdrag": check_terrain_lostdrag, "map-key-undo": check_undo, "map-save-edited": check_edited, "map-click-place": check_place,
           "map-drag-select": check_box_select, "map-mode-unselect": check_mode_unselect, "map-drag-unit": check_drag_unit,
           "map-history-keep": lambda o: None if re.search(r"^map history: on", o, re.M) else "the map keeps no history",

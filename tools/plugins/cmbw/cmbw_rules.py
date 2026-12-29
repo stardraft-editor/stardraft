@@ -28,6 +28,9 @@ WATCHED = [
     ('how values are read', 'systems/triggers/trigger_parser.cpp', '', 'cmbw.cpp parseCrigLine, crigValueProblem'),
     ('how values are read (numbers)', 'systems/triggers/trigger_parser.h', '', 'cmbw.cpp crigInteger, CrigExpression'),
     ('texts and calculations', 'systems/triggers/trigger_vars.cpp', 'apply_binary_operator', 'cmbw.cpp CrigExpression'),
+    ('how units are counted and changed', 'systems/triggers/triggers.cpp', 'update_unit_stat', 'cmbw.cpp crigValueProblem (amount)'),
+    ('the comparison of units', 'systems/triggers/triggers.cpp', 'count_units_matching_quota', 'cmbw.cpp crigValueProblem (amountquota)'),
+    ('hit points, shields and energy of units', 'systems/triggers/triggers.cpp', 'set_vital_stat', 'cmbw_table_edit.cpp tableEditsText'),
     ('format', 'systems/triggers/trigger_format.cpp', '', 'cmbw.cpp crigFormatProblem'),
     ('table_edit', 'systems/triggers/table_edit.h', '', 'cmbw_table_edit.cpp'),
     ('recolor', 'systems/triggers/trigger_recolor.cpp', '', 'cmbw_recolor.cpp'),
@@ -117,10 +120,10 @@ def state(root):
         text = code(root, path)
         out['%s (%s%s; here: %s)' % (what, path, ', ' + name if name else '', ours)] = digest(body(text, name, path) if name else text)
     src = code(root, 'systems/triggers/triggers.cpp')
-    found = list(re.finditer(r'\.add_(condition|local_action|action|flag)\(\s*(?:aliases\(\s*)?"([^"]+)"', src))
+    found = list(re.finditer(r'\.add_(getter|condition|local_action|action|flag)\(\s*(?:aliases\(\s*)?"([^"]+)"', src))
     for at, m in enumerate(found):
         text = src[m.start():found[at + 1].start() if at + 1 < len(found) else len(src)]
-        out['the command %s%s (systems/triggers/triggers.cpp; here: its help in cmbw_crig_docs.inc)' % ('condition ' if m.group(1) == 'condition' else '', m.group(2))] = digest(text)
+        out['the command %s%s (systems/triggers/triggers.cpp; here: its help in cmbw_crig_docs.inc)' % ({'condition': 'condition ', 'getter': 'getter '}.get(m.group(1), ''), m.group(2))] = digest(text)
     return out
 
 
