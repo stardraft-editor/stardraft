@@ -10205,6 +10205,28 @@ def check_display_each(output):
 CHECKS["map-display-each"] = check_display_each
 
 
+# The UI font is another one on each system (check_fonts), so a row of chips is not equally wide: on Linux (Noto Sans) these
+# cases click the same control at another place than on Windows (Segoe UI).
+LINUX_PLACES = {
+    "mod-effects-edit": {"583,288:Pick22": "566,288:Pick22"},  # the + of the first effect
+    "mod-effects-condition": {"653,586:Pick1": "606,586:Pick1", "505,586": "471,586"},  # "and", then "Hit points %"
+    "mod-effects-mission-wrong": {"975,284": "963,284"},  # the + of the effect
+    "mod-values-effects-add": {"583,288": "567,288", "597,288,0,-1": "573,288,0,-1"},  # the +, then "and"
+    "mod-values-effects-edit": {"558,288,0,-1": "543,288,0,-1", "518,336,0,1": "509,336,0,1", "675,336,0,-1": "668,336,0,-1",  # "on", "or", "at least"
+                                "715,336,0,1": "706,336,0,1", "697,384": "685,384"},  # the number, the + of the third effect
+    "mod-values-effects-mission": {"974,250,0,-1": "959,250,0,-1"},  # "on"
+    "mod-values-edit": {"303,271": "400,271", "323,241,0,1": "350,241,0,1"},  # the row beside its chips, then the first value's start
+    "mod-values-used": {"303,271": "400,271", "323,241,0,1": "350,241,0,1"},
+    "mod-scripts-plugin-values": {"772,957": "761,957"},  # the first number of the offset
+}
+if sys.platform.startswith("linux"):
+    for at, (case, options, need) in enumerate(CASES):
+        places = LINUX_PLACES.get(case, {})
+        if gone := set(places) - set(options):
+            sys.exit(f"LINUX_PLACES: {case} has no {sorted(gone)}")
+        CASES[at] = (case, [places.get(x, x) for x in options], need)
+
+
 # The cases of the features that public builds do not have (docs/spec/shell.md SHL-150).
 NOT_PUBLIC = "not in a public build"
 DEV_CASES = {name for name, _, _ in CASES if name.startswith("map-timeline-immersive")} | {
@@ -10301,7 +10323,7 @@ def main():
         if only and name not in only:
             continue
         # (the cases of a mod need StarCraft: Remastered's files; mod-public only opens the mod, with the files of any version)
-        if not have[needs] or ((a.no_game_files or (a.compare and name != "mod-public")) and needs and name.startswith("mod-")):
+        if not have[needs] or (name in NO_LOADER and sys.platform != "win32") or ((a.no_game_files or (a.compare and name != "mod-public")) and needs and name.startswith("mod-")):
             planned.append((name, None))
             continue
         png = os.path.join(a.out, name + ".png")
@@ -10633,7 +10655,7 @@ def main():
         if not plan:
             needs = next(n for c, _, n in CASES if c == name)
             skipped.append(name)
-            results.append(f"{name}: skipped (needs {needs})")
+            results.append(f"{name}: skipped (needs {'Windows' if have[needs] and name in NO_LOADER and sys.platform != 'win32' else needs})")
             continue
         if problems[name] == NOT_PUBLIC:
             skipped.append(name)
