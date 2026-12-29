@@ -16,7 +16,19 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_POLICY_DEFAULT_CMP0091 NEW)  # (for the dependencies that declare an older CMake)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
+# The dependencies are archives, not Git clones: a clone brings a library's whole history (CascLib: most of the download).
+# With CMake 3.30 or newer they are fetched with no build folder of their own for each: the setup is faster.
+if(POLICY CMP0168)
+    cmake_policy(SET CMP0168 NEW)
+endif()
 include(FetchContent)
+
+# Visual Studio's own build compiles a project's files one after the other: /MP uses all the cores (Ninja does that itself).
+# Here, before any target, so the libraries have it too. No source uses C++ modules: no search for them in each file.
+if(CMAKE_GENERATOR MATCHES "Visual Studio")
+    add_compile_options($<$<COMPILE_LANGUAGE:C,CXX>:/MP>)
+endif()
+set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
 # CMake 4 refuses dependencies that still declare cmake_minimum_required below 3.5 (CascLib).
 set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
@@ -29,9 +41,9 @@ set(STORM_UNICODE ON CACHE BOOL "" FORCE)
 # Its own zlib and bzip2, not the system's: a program made on Linux or macOS then needs no libz/libbz2 of the distro.
 set(STORM_USE_BUNDLED_LIBRARIES ON CACHE BOOL "" FORCE)
 FetchContent_Declare(StormLib
-    GIT_REPOSITORY https://github.com/ladislav-zezula/StormLib.git
-    GIT_TAG v9.30
-    GIT_SHALLOW TRUE)
+    URL https://github.com/ladislav-zezula/StormLib/archive/refs/tags/v9.30.tar.gz
+    URL_HASH SHA256=a709a6b034d206404f5297d85e474371203ff5483639955195d99b737bbf7dfe
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
 FetchContent_MakeAvailable(StormLib)
 
 # CascLib: reads StarCraft: Remastered game data (tilesets etc.) from CASC storage
@@ -39,8 +51,9 @@ set(CASC_BUILD_SHARED_LIB OFF CACHE BOOL "" FORCE)
 set(CASC_BUILD_STATIC_LIB ON CACHE BOOL "" FORCE)
 set(CASC_UNICODE ON CACHE BOOL "" FORCE)
 FetchContent_Declare(CascLib
-    GIT_REPOSITORY https://github.com/ladislav-zezula/CascLib.git
-    GIT_TAG 38a34665624b8775bb875274b36191b21c38d97b)
+    URL https://github.com/ladislav-zezula/CascLib/archive/38a34665624b8775bb875274b36191b21c38d97b.tar.gz
+    URL_HASH SHA256=3ae220d2154b21121a5f33ef2c1d86c522bde776004fa5e8240cf12e892211dc
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
 FetchContent_MakeAvailable(CascLib)
 if(NOT WIN32)  # CascFiles.cpp uses LPDWORD, which CascPort.h defines only on Windows
     target_compile_definitions(casc_static PRIVATE LPDWORD=PDWORD)
@@ -48,14 +61,16 @@ endif()
 
 # stb_image_write: PNG output (header only)
 FetchContent_Declare(stb
-    GIT_REPOSITORY https://github.com/nothings/stb.git
-    GIT_TAG 2c980bb59875b0d32144a71867fbdebb2f77cd20)
+    URL https://github.com/nothings/stb/archive/2c980bb59875b0d32144a71867fbdebb2f77cd20.tar.gz
+    URL_HASH SHA256=9a955b1b49a4410088a2e0ee2a9c057c3c907d0c1d75454144cb980aca0ba515
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
 FetchContent_MakeAvailable(stb)
 
 # Monocypher (CC0 / BSD-2): X25519, XChaCha20-Poly1305 and BLAKE2b for shared maps' end-to-end encryption (src/collab.cpp)
 FetchContent_Declare(monocypher
-    GIT_REPOSITORY https://github.com/LoupVaillant/Monocypher.git
-    GIT_TAG 4.0.2)
+    URL https://github.com/LoupVaillant/Monocypher/archive/refs/tags/4.0.2.tar.gz
+    URL_HASH SHA256=bc1ca30b1b2654e4e7daf2492c0d204200e55137f23fda6b7142fd7d523bd6b4
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
 FetchContent_MakeAvailable(monocypher)
 add_library(monocypher STATIC ${monocypher_SOURCE_DIR}/src/monocypher.c)
 target_include_directories(monocypher PUBLIC ${monocypher_SOURCE_DIR}/src)
@@ -63,9 +78,9 @@ target_include_directories(monocypher PUBLIC ${monocypher_SOURCE_DIR}/src)
 # Zstandard (BSD-3): a map's history (src/map_history.cpp). Built from its C sources; SOURCE_SUBDIR has no CMakeLists.txt, so
 # none of its own programs and options come in.
 FetchContent_Declare(zstd
-    GIT_REPOSITORY https://github.com/facebook/zstd.git
-    GIT_TAG v1.5.7
-    GIT_SHALLOW TRUE
+    URL https://github.com/facebook/zstd/archive/refs/tags/v1.5.7.tar.gz
+    URL_HASH SHA256=37d7284556b20954e56e1ca85b80226768902e2edabd3b649e9e72c0c9012ee3
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE
     SOURCE_SUBDIR lib)
 FetchContent_MakeAvailable(zstd)
 file(GLOB zstdSources ${zstd_SOURCE_DIR}/lib/common/*.c ${zstd_SOURCE_DIR}/lib/compress/*.c ${zstd_SOURCE_DIR}/lib/decompress/*.c)
@@ -590,11 +605,11 @@ if(STARDRAFT_RENDERER)
     # (the script's hash is in the command: a changed script runs again on SDL's source)
     file(SHA256 ${CMAKE_SOURCE_DIR}/cmake/patch_sdl.cmake STARDRAFT_SDL_PATCH_HASH)
     FetchContent_Declare(SDL3
-        GIT_REPOSITORY https://github.com/libsdl-org/SDL.git
-        GIT_TAG release-3.4.18
-        GIT_SHALLOW TRUE
+        URL https://github.com/libsdl-org/SDL/archive/refs/tags/release-3.4.18.tar.gz
+        URL_HASH SHA256=c4b08b950bd29d83caae0ab8d884298d27046a9d30700fb42841c50992665c90
+        DOWNLOAD_EXTRACT_TIMESTAMP TRUE
         PATCH_COMMAND ${CMAKE_COMMAND} -DDEBUG_IME=${STARDRAFT_SDL_DEBUG_IME} -DPATCH_HASH=${STARDRAFT_SDL_PATCH_HASH} -P ${CMAKE_SOURCE_DIR}/cmake/patch_sdl.cmake  # (macOS: Hanja; Windows: WARP; see the script)
-        UPDATE_DISCONNECTED TRUE)
+    )
     FetchContent_MakeAvailable(SDL3)
 
     # Shaders: SPIR-V and MSL are made once by tools/gen_shaders.py into shaders/gen/ (in git). On Windows the build
@@ -770,9 +785,9 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_SOURCE_DI
 # They build with the renderer: the SDL program is the editor on every system.
 if(STARDRAFT_RENDERER)
     FetchContent_Declare(imgui
-        GIT_REPOSITORY https://github.com/ocornut/imgui.git
-        GIT_TAG v1.92.9b
-        GIT_SHALLOW TRUE)
+        URL https://github.com/ocornut/imgui/archive/refs/tags/v1.92.9b.tar.gz
+        URL_HASH SHA256=21d8a0a565e85dce943e375db00812c2f3f0ab21f3f0f7964e364a63422d7f99
+        DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
     FetchContent_MakeAvailable(imgui)  # (no CMakeLists of its own: only fetched)
     add_library(imgui STATIC ${imgui_SOURCE_DIR}/imgui.cpp ${imgui_SOURCE_DIR}/imgui_draw.cpp ${imgui_SOURCE_DIR}/imgui_tables.cpp
                 ${imgui_SOURCE_DIR}/imgui_widgets.cpp ${imgui_SOURCE_DIR}/backends/imgui_impl_sdl3.cpp ${imgui_SOURCE_DIR}/backends/imgui_impl_sdlgpu3.cpp)
@@ -795,8 +810,9 @@ if(STARDRAFT_RENDERER)
     # litehtml: lays out the HTML view's pages (apps/editor/core/html_view.cpp: the release notes). BSD-3-Clause; its
     # HTML parser Gumbo (in its sources) is Apache-2.0 (NOTICE.md). Pinned at v0.10.
     FetchContent_Declare(litehtml
-        GIT_REPOSITORY https://github.com/litehtml/litehtml.git
-        GIT_TAG 9bc84b8b8d15a4e50f18b327aa30955048b441c2)  # v0.10
+        URL https://github.com/litehtml/litehtml/archive/9bc84b8b8d15a4e50f18b327aa30955048b441c2.tar.gz
+        URL_HASH SHA256=ff09151e75079bad74cb4f1dc5411e4cbc39452a9e86834df7c56289833dc53f
+        DOWNLOAD_EXTRACT_TIMESTAMP TRUE)  # v0.10
     set(LITEHTML_BUILD_TESTING OFF CACHE BOOL "" FORCE)
     FetchContent_MakeAvailable(litehtml)
 
