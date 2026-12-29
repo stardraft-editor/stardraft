@@ -253,6 +253,7 @@ add_library(stardraft
     src/isom_core.cpp
     src/units.cpp
     src/sprites.cpp
+    src/sqlite_table.cpp
     src/bullet_sim.cpp
     src/strings.cpp
     src/locations.cpp
@@ -397,6 +398,10 @@ add_executable(symmetry_editor_test tools/tests/symmetry_editor_test.cpp)
 target_link_libraries(symmetry_editor_test PRIVATE stardraft)
 add_executable(cmbw_test tools/plugins/cmbw/tests/cmbw_test.cpp)  # Cosmonarchy maps: learned tile terrains, the brush, CRIG words, races
 target_link_libraries(cmbw_test PRIVATE stardraft)
+
+add_executable(sqlite_table_test tools/tests/sqlite_table_test.cpp)  # the reader of SQLite files (a mod's game.db)
+target_link_libraries(sqlite_table_test PRIVATE stardraft)
+target_include_directories(sqlite_table_test PRIVATE src)
 
 add_executable(strings_test tools/tests/strings_test.cpp)  # the map string table's editor: moves renumber every use
 target_link_libraries(strings_test PRIVATE stardraft)

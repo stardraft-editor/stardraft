@@ -14,8 +14,8 @@ editing the map gives feedback:
   wobbles the same way, at 35 % of the strength), and the first one says its
   ready sound (units.dat's Ready Sound: units 0 to 105; buildings have none). On a Cosmonarchy BW map it is the
   mod's only (cmbw::unitReadySound): one of the unit's range of sounds, as the mod's program picks them (71 units; 2
-  have none, 1 has the adviser's sound), else units.datex's Ready Sound. A sound's file is its line of the mod's
-  arr\sounds.txt (line n: the sound n, cmbw::soundFile), read from the mod's data, which has the game's files too.
+  have none, 1 has the adviser's sound), else units.datex's Ready Sound. A sound's file is in the mod's arr\game.db, in
+  older versions of the mod its line of arr\sounds.txt (line n: the sound n; cmbw::soundFile), read from the mod's data, which has the game's files too.
   arr\sfxdata.dat's Sound File is not that line: do not use it. A placed doodad thunks and shakes the view a little.
 - A deleted unit with a Death animation (iscript) plays it at its place, with the animation's sounds (each
   deleted unit, also when many go at once: at most 4,096 at a time, 240 ticks each at most); the map view draws frames until the last one ends. Other deleted units and

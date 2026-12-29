@@ -427,6 +427,7 @@ jobs:
           build-gcc/render_smoke_test "$RUNNER_TEMP/render_smoke.png"
           build-gcc/settings_test "$RUNNER_TEMP"
           build-gcc/commands_test
+          build-gcc/sqlite_table_test
           build-gcc/help_test
           build-gcc/ui_lang_test
           build-gcc/platform_test "$RUNNER_TEMP"
@@ -898,6 +899,7 @@ jobs:
           build/trigger_test "$RUNNER_TEMP/trigger_test"
           build/settings_test "$RUNNER_TEMP"
           build/commands_test
+          build/sqlite_table_test
           build/help_test
           build/ui_lang_test
           build/platform_test "$RUNNER_TEMP"

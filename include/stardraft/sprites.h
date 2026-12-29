@@ -255,6 +255,7 @@ public:
         std::vector<uint8_t> imageTurns, imageDrawFn, imageRemap;
         std::vector<int> imageScriptId;
         std::vector<uint32_t> imageOverlays[6];          // attack, damage, special, landing dust, lift-off, shield
+        std::vector<std::string> imagePaths;             // the files that imageGrp and imageOverlays count from 1 (none: arr\images.tbl's)
         // The iscript files, in order (a script ID in two files: the first one's).
         std::vector<std::string> iscriptFiles{"scripts\\iscript.bin"};
         std::vector<Bytes> iscripts;  // their contents, when they are no files of the data

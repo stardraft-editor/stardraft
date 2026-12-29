@@ -35,7 +35,9 @@ group (STRATEGY.md, STR-3); StarCraft: Remastered mods are in game-mods.md. Mod 
 - MOD-8: A file name loses a leading `SD\`, because the SD files are the 1.16.1 files.
 - MOD-9: The mod's `.datex` files hold the fields of the classic `.dat` files, each field with all entries (3000 units, 1000
   flingy, 2000 sprites, 5000 images). Some fields are 2 bytes wide (units.dat graphics and weapons). Unit types, sprites,
-  weapons, upgrades and technologies come from them.
+  weapons, upgrades and technologies come from them. The images come from the tables `images` and `iscript_files` of
+  `arr\game.db` (an SQLite file), because the mod's program reads them there and its `images.datex` and `images.tbl` are not kept up
+  to date. A version of the mod without a `game.db` that can be read has the images of `images.datex`.
 - MOD-10: A unit's name comes from `rez\unitnames.tbl`. A unit that `arr\units.txt` calls "Extended Unit #N" is a free slot and has no name.
 - MOD-11: A map's settings sections (UNIx, UPGx, TECx) hold the first 228 units, 130 weapons, 61 upgrades and 44 technologies.
   The defaults of those entries come from the mod's tables.
@@ -55,7 +57,8 @@ group (STRATEGY.md, STR-3); StarCraft: Remastered mods are in game-mods.md. Mod 
 - MOD-20: A unit's ranges are worked out from the mod's tables (`units.datex`, `weapons.datex`; its turret's weapons when it
   has none). A ground weapon of more than 32 px gains 32 px for each level of height of the tile (the mod's cliff advantage). A tile's
   height is the sum of its walkable minitiles' heights divided by 16, rounded, at most 127.
-- MOD-21: Sounds come from the mod's `arr\sounds.txt` (line n is the file of sound n), not from the `sfxdata.dat` Sound File.
+- MOD-21: Sounds come from the table `sounds` of the mod's `arr\game.db`, else from its `arr\sounds.txt` (line n is the file of sound n), not from the
+  `sfxdata.dat` Sound File.
 - MOD-22: The path overlay's town areas follow the mod's rule on a Cosmonarchy map (a Player 12 resource with the Burrowed state
   gives its area number in its hit points field; see `docs/dev/cmbw-resource-areas.md`).
 - MOD-23: The simulation does not know the mod's units. For a mining simulation, each unit goes through `simUnits` (a worker as an
@@ -330,6 +333,7 @@ group (STRATEGY.md, STR-3); StarCraft: Remastered mods are in game-mods.md. Mod 
 
 - `include/stardraft/mods/cmbw.h`, `src/mods/cmbw.cpp`: install, layered files, `.datex` tables, units, sprites, settings, CRIGs, establishing shot, PCX, signs, sounds, ranges, brush stamps.
 - `include/stardraft/mods/cmbw_table_edit.h`, `src/mods/cmbw_table_edit.cpp`: the data changes of a map (`table_edit` lines and their trigger). `apps/editor/core/data_map.inc`: the Data workspace on them.
+- `src/sqlite_table.h`, `src/sqlite_table.cpp`: the reader of SQLite files (`game.db`).
 - `src/mods/cmbw_recolor.cpp`: the recolor CRIGs. `src/mods/cmbw_registry.cpp`: Crown Launcher's registry entry.
 - `include/stardraft/mods/terrain_rules.h`, `src/mods/terrain_rules.cpp`: the `.isom` rules file.
 - `include/stardraft/mods/tile_match.h`, `src/mods/tile_match.cpp`: suggestions for the Mod terrain mapper.

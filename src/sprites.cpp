@@ -647,11 +647,14 @@ bool UnitSprites::loadTables(const GameData& data, Tables t, std::string& error)
     sprites_.clear(), rgbSprites_.clear();  // loaded again: the game's graphics, without edits
     grps_.clear();
     Bytes tbl, tunit;
-    if (!data.readFile("arr\\images.tbl", tbl, error)) return false;
-    TblStrings paths = parseTbl(tbl);
-    if (paths.bad) {
-        error = tblDamaged("arr\\images.tbl", paths.bad);
-        return false;
+    if (t.imagePaths.empty()) {
+        if (!data.readFile("arr\\images.tbl", tbl, error)) return false;
+        TblStrings paths = parseTbl(tbl);
+        if (paths.bad) {
+            error = tblDamaged("arr\\images.tbl", paths.bad);
+            return false;
+        }
+        t.imagePaths = std::move(paths.strings);
     }
     // Every table of a file as long as the file's first one.
     const size_t units = t.unitFlingy.size(), sprites = t.spriteImage.size(), images = t.imageGrp.size();
@@ -672,7 +675,7 @@ bool UnitSprites::loadTables(const GameData& data, Tables t, std::string& error)
     imageRemap_ = std::move(t.imageRemap);
     for (int k = 0; k < 6; ++k) imageOverlays_[k] = std::move(t.imageOverlays[k]);
     imageSpecial_ = imageOverlays_[2];
-    imagePaths_ = std::move(paths.strings);
+    imagePaths_ = std::move(t.imagePaths);
     iscriptFiles_ = std::move(t.iscriptFiles);
     scriptIdFile_ = t.scriptIdFile;
     iscripts_.assign(std::make_move_iterator(t.iscripts.begin()), std::make_move_iterator(t.iscripts.end()));

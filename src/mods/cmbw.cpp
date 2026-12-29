@@ -18,6 +18,7 @@
 
 #include "byteio.h"
 #include "mpq_files.h"
+#include "sqlite_table.h"
 #include "stardraft/classic_settings.h"
 #include "stardraft/game_data.h"
 #include "stardraft/isom.h"
@@ -329,10 +330,69 @@ std::vector<std::string> iscriptFiles() {
     return placed;
 }
 
+// arr\game.db (since December 2026): the mod's program reads its images and sounds from this database, and the older files
+// (images.datex, images.tbl, sounds.txt) are not kept up to date. A mod without it, or with one that cannot be read, has
+// the older files.
+bool readGameDb(const GameData& data, const std::string& table, const std::vector<std::string>& columns, std::vector<SqliteFile::Row>& out) {
+    Bytes b;
+    std::string err;
+    SqliteFile db;
+    return data.hasFile("arr\\game.db") && data.readFile("arr\\game.db", b, err) && db.open(b, err) && db.read(table, columns, out, err) && !out.empty();
+}
+
+// The images of game.db: an ID that it does not have is an image with no picture, as in the mod's program.
+bool gameDbImages(const GameData& data, UnitSprites::Tables& t) {
+    constexpr int64_t kMaxImages = 5000;
+    std::vector<SqliteFile::Row> files, rows;
+    if (!readGameDb(data, "iscript_files", {"id", "path"}, files) ||
+        !readGameDb(data, "images", {"id", "rotation", "draw_function", "remapping", "iscript_file", "iscript_id", "grp", "attack_overlay",
+                                     "damage_overlay", "special_overlay", "landing_dust_overlay", "liftoff_dust_overlay", "shield_overlay"}, rows))
+        return false;
+    // (a number in its range, else -1)
+    auto number = [](const SqliteFile::Value& v, int64_t max) {
+        const int64_t* n = std::get_if<int64_t>(&v);
+        return n && *n >= 0 && *n <= max ? *n : int64_t(-1);
+    };
+    std::vector<std::string> scripts;
+    for (const auto& r : files) {
+        const std::string* path = std::get_if<std::string>(&r[1]);
+        if (!path || number(r[0], 255) != int64_t(scripts.size())) return false;  // (the IDs are the places: 0, 1, 2, ...)
+        scripts.push_back(*path);
+    }
+    const int64_t last = number(rows.back()[0], kMaxImages - 1);  // (the rows are in the order of their IDs)
+    if (last < 0) return false;
+    const size_t count = size_t(last) + 1;
+    UnitSprites::Tables n;
+    n.imageGrp.resize(count), n.imageTurns.resize(count), n.imageDrawFn.resize(count), n.imageRemap.resize(count), n.imageScriptId.resize(count);
+    for (auto& o : n.imageOverlays) o.resize(count);
+    std::map<std::string, uint32_t> places;
+    for (const auto& r : rows) {
+        const int64_t id = number(r[0], last), turns = number(r[1], 255), draw = number(r[2], 255), remap = number(r[3], 255),
+                      file = number(r[4], int64_t(scripts.size()) - 1), script = number(r[5], 0xFFFF);
+        if (id < 0 || turns < 0 || draw < 0 || remap < 0 || file < 0 || script < 0) return false;
+        const size_t i = size_t(id);
+        n.imageTurns[i] = uint8_t(turns), n.imageDrawFn[i] = uint8_t(draw), n.imageRemap[i] = uint8_t(remap);
+        n.imageScriptId[i] = int(file << 16 | script);
+        for (size_t k = 0; k < 7; ++k) {  // (the GRP, then the overlays in imageOverlays' order; NULL: none)
+            const std::string* path = std::get_if<std::string>(&r[6 + k]);
+            if (!path || path->empty()) continue;
+            const uint32_t place = places.emplace(*path, uint32_t(places.size() + 1)).first->second;
+            if (place > n.imagePaths.size()) n.imagePaths.push_back(*path);
+            (k ? n.imageOverlays[k - 1] : n.imageGrp)[i] = place;
+        }
+    }
+    if (n.imagePaths.empty()) return false;
+    t.imageGrp = std::move(n.imageGrp), t.imageTurns = std::move(n.imageTurns), t.imageDrawFn = std::move(n.imageDrawFn);
+    t.imageRemap = std::move(n.imageRemap), t.imageScriptId = std::move(n.imageScriptId), t.imagePaths = std::move(n.imagePaths);
+    for (int k = 0; k < 6; ++k) t.imageOverlays[k] = std::move(n.imageOverlays[k]);
+    t.iscriptFiles = std::move(scripts);
+    return true;
+}
+
 bool loadSprites(const GameData& data, UnitSprites& out, std::string& error) {
     Datex units, flingy, sprites, images;
     if (!readDatex(data, "units", kUnitFields, units, error) || !readDatex(data, "flingy", kFlingyFields, flingy, error) ||
-        !readDatex(data, "sprites", kSpriteFields, sprites, error) || !readDatex(data, "images", kImageFields, images, error))
+        !readDatex(data, "sprites", kSpriteFields, sprites, error))
         return false;
     UnitSprites::Tables t;
     t.unitFlingy = units.column<uint16_t>(UGraphics);
@@ -342,15 +402,18 @@ bool loadSprites(const GameData& data, UnitSprites& out, std::string& error) {
     t.spriteImage = sprites.column<uint16_t>(0);
     t.spriteSelCircle = sprites.column<uint8_t>(4);
     t.spriteSelOffset = sprites.column<uint8_t>(5);
-    t.imageGrp = images.column<uint32_t>(IGrp);
-    t.imageTurns = images.column<uint8_t>(ITurns);
-    t.imageDrawFn = images.column<uint8_t>(IDrawFunction);
-    t.imageRemap = images.column<uint8_t>(IRemap);
-    t.imageScriptId = images.column<int>(IIscript);
-    const ImageField lo[6] = {IAttack, IDamage, ISpecial, ILanding, ILiftoff, IShield};
-    for (int k = 0; k < 6; ++k) t.imageOverlays[k] = images.column<uint32_t>(lo[k]);
     // The mod's iscript files (scripts\iscript_<race>.bin, loose), then the game's for the scripts they do not have.
-    t.iscriptFiles = iscriptFiles();
+    if (!gameDbImages(data, t)) {
+        if (!readDatex(data, "images", kImageFields, images, error)) return false;
+        t.imageGrp = images.column<uint32_t>(IGrp);
+        t.imageTurns = images.column<uint8_t>(ITurns);
+        t.imageDrawFn = images.column<uint8_t>(IDrawFunction);
+        t.imageRemap = images.column<uint8_t>(IRemap);
+        t.imageScriptId = images.column<int>(IIscript);
+        const ImageField lo[6] = {IAttack, IDamage, ISpecial, ILanding, ILiftoff, IShield};
+        for (int k = 0; k < 6; ++k) t.imageOverlays[k] = images.column<uint32_t>(lo[k]);
+        t.iscriptFiles = iscriptFiles();
+    }
     t.iscriptFiles.push_back("scripts\\iscript.bin");
     t.scriptIdFile = true;
     return out.loadTables(data, std::move(t), error);
@@ -582,7 +645,8 @@ bool unitRanges(const GameData& data, uint16_t unit, UnitRanges& out) {
 
 namespace {
 
-// The mod's sounds: arr\sounds.txt has a line for each sound (line n: the file of the sound n, sfxdata.txt's entry n).
+// The mod's sounds: the table sounds of arr\game.db (readGameDb), or in an older version of the mod
+// arr\sounds.txt, which has a line for each sound (line n: the file of the sound n, sfxdata.txt's entry n).
 // arr\sfxdata.dat's Sound File is not the line: it is the game's own (a string of sfxdata.tbl), so the lines of the
 // game's sounds are not at its values.
 struct SoundTables {
@@ -594,6 +658,16 @@ const SoundTables& soundTables(const GameData& data) {
     SoundTables& t = cache[&data];
     if (t.tried) return t;
     t.tried = true;
+    if (std::vector<SqliteFile::Row> rows; readGameDb(data, "sounds", {"id", "sound_file"}, rows)) {
+        for (const auto& r : rows) {
+            const int64_t* id = std::get_if<int64_t>(&r[0]);
+            const std::string* file = std::get_if<std::string>(&r[1]);
+            if (!id || *id < 0 || *id > 0xFFFF) continue;
+            if (t.names.size() <= size_t(*id)) t.names.resize(size_t(*id) + 1);
+            if (file) t.names[size_t(*id)] = *file;
+        }
+        return t;
+    }
     std::string err;
     Bytes txt;
     if (!data.readFile("arr\\sounds.txt", txt, err)) return t;
