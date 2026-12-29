@@ -109,7 +109,7 @@ group (STRATEGY.md, STR-3); StarCraft: Remastered mods are in game-mods.md. Mod 
   the Classic triggers page marks, in one list. The dialog shows at most 30 lines.
 - MOD-44: A line that the game skips is a line whose first word has a `_` and is one letter off a command's name. Turned-off Comments are left out.
 - MOD-45: Values are checked loosely, because the game reads them loosely (the mod's maps were used to decide what to mark). Only these are marked: a location that the
-  map does not have, a unit id that is no unit, an order id that is no order, a value that is not true or false, a flag that is not 0 or 1, a `$name` that no command of the map makes,
+  map does not have, a unit id that is no unit, an order id that is no order, a value that is not true or false, a flag that is not 0 or 1, a `$name` that no command of the map makes, the problems of MOD-126,
   and a word of an enum argument that is not one of its words (MOD-99). Numbers can be hexadecimal (`0x1`). A `$name` is also checked in a
   recolor's stops, in a word, and in the rest of a line that the game reads as numbers (`var x = $y`); a condition after `wait_until`, `exit_if` and the
   like has the checks of a condition (`crigRestProblem`). A variable's name has letters, digits, `_`, `.` and `*`.
@@ -119,9 +119,16 @@ group (STRATEGY.md, STR-3); StarCraft: Remastered mods are in game-mods.md. Mod 
   that has commands after it (the game stops there). A `#lua` Comment is not checked. These lines are not part of the question before a save (MOD-47).
 - MOD-99: The commands and their arguments come from Cosmonarchy-GPTP's development branch (`cmbw_crigs.inc`), and the words of
   each enum argument from its enum there (`cmbw_crig_words.inc`, snake_case; the game also takes the names as written, any case,
-  and numbers). Both are made again for each release (`tools/release.py check`). A value that the mod reads as a number (a number, a
+  and numbers). `cmbw_rules.inc` has the mod's colors, ready sounds and units with no range from height from the same code. All are
+  made again for each release (`tools/release.py check`), which also warns when code that StarDraft follows by hand changed. A value that the mod reads as a number (a number, a
   quota, an amount, a time, true or false, a unit, a player, a color, an order) takes a variable and lists the map's variables as `$name`
-  (`crigTakesVariable`; the names that its `var`, `bank_link_var`, `campaign_link_var` and `show_button` lines, and `var` conditions with `===`, make). In a time it means seconds.
+  (`crigTakesVariable`; the names that its `var`, `format`, `bank_link_var`, `campaign_link_var` and `show_button` lines, and `var` conditions with `===`, make). In a time it means seconds.
+- MOD-126: A variable has a number or a text (`CrigMapInfo::variableType`: what the map's commands give it; not known when they give it both). A value that is
+  a number lists the variables with a number, a text the ones with a text, `var` and `format` each. `var`, `timer`, `bank_link_var` and `campaign_link_var`
+  have the rest of the line as one value: a number, a text in quotes, a variable, `random` and two numbers, or a calculation with `+ - * / %` and
+  parentheses; for `timer` a time, a variable, or `random` and two times. `var` and `timer` have their operation as a list, and no value after `toggle`, `unset`, `floor`, `ceil`, `round` and `trunc`.
+  Marked: a value that the game cannot read, a text where a number must be and the other way round, a text compared with other than
+  `==` and `!=`, and a `format` whose text needs more values than it has.
 - MOD-47: Before a save of a Cosmonarchy map, the lines that the game skips ask "Save anyway" or "Cancel". The value problems are not part of this question.
 
 ### Establishing shot and recolor
@@ -305,7 +312,7 @@ group (STRATEGY.md, STR-3); StarCraft: Remastered mods are in game-mods.md. Mod 
 - `include/stardraft/mods/tile_match.h`, `src/mods/tile_match.cpp`: suggestions for the Mod terrain mapper.
 - `include/stardraft/mods/tile_sets.h`, `src/mods/tile_sets.cpp`: the mod's edge sets that no terrain has, for the Mod terrain mapper.
 - `include/stardraft/mods/tile_join.h`, `src/mods/tile_join.cpp`: its fill and the unjoined edges.
-- `src/mods/*.inc`: generated tables (`cmbw_mapper_rules`, `cmbw_isom`, `cmbw_isom_pieces`, `cmbw_neighbors`, `cmbw_unit_tiers`, `cmbw_crigs`, ...) and hand-written ones (`cmbw_crig_docs`).
+- `src/mods/*.inc`: generated tables (`cmbw_mapper_rules`, `cmbw_isom`, `cmbw_isom_pieces`, `cmbw_neighbors`, `cmbw_unit_tiers`, `cmbw_crigs`, `cmbw_rules`, ...) and hand-written ones (`cmbw_crig_docs`).
 - `apps/editor/core/cmbw.inc`: install, detection, Reopen as, settings, game data, Tools > Cosmonarchy commands.
 - `apps/editor/core/views_isom_rules.inc`, `views_isom_rules_parts.inc`, `views_isom_rules_match.inc`, `views_isom_rules_paint.inc`, `views_isom_rules_input.inc`, `eye_check.inc` (Mod terrain mapper), `views_crigs.inc` (CRIG editor), `views_passages.inc`, `views_est.inc`, `views_recolor.inc`.
 - `tools/plugins/cmbw/`: the probes that make the learned tables (`-Dcmbw_probes=ON`), `cmbw_update.py`, `fetch_mapper_rules.py`, `cmbw_test`.

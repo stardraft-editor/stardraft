@@ -18,10 +18,19 @@ Plugins > Terrain rules override replaces these rules with a file of the user's.
 |---|---|
 | `cmbw_unit_tiers.inc` (id → tier only), `cmbw_crigs.inc` | `python -I tools/plugins/cmbw/cmbw_update.py` |
 | `cmbw_crigs.inc`, `cmbw_crig_words.inc` only (each release: `tools/release.py check` runs it; publish commits it) | `python -I tools/plugins/cmbw/cmbw_update.py --crigs` (pulls Cosmonarchy-GPTP's development branch) |
+| `cmbw_rules.inc` (colors, ready sounds, units with no range from height) | the same command (`cmbw_rules.py`) |
 | `cmbw_isom.inc`, `cmbw_isom_pieces.inc` | `cmbw_isom_learn <maps> <tileset dir> <out> <pieces out> <votes.txt>` |
 | `cmbw_neighbors.inc` | `cmbw_neighbors <maps> --inc src/mods/cmbw_neighbors.inc <P>` |
 
 Hand-written: `cmbw_crig_docs.inc`.
+
+## Code that StarDraft follows by hand
+
+`cmbw_rules.py` keeps a hash of the plugin's code behind our hand-written rules (`WATCHED`: tile height, range from height, how a
+comment and its values are read, format, table_edit, recolor) and of each command, in `gptp_watch.json`. The release check
+warns about each one that changed. Then: `git diff <commit> origin/development` in a full clone, change StarDraft if
+necessary, and `python -I tools/plugins/cmbw/cmbw_rules.py build/cmbw/Cosmonarchy-GPTP --accept`. A new hand-written rule
+gets a row in `WATCHED`.
 
 ## Engine
 

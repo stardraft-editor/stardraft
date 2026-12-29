@@ -788,6 +788,11 @@ CASES += [
     # Quick add (Q) lists the mod's commands too: "set race" then Enter adds Set race after the selected action (row 1).
     ("cmbw-crig-quickadd", ["--cmbw", "--size", "1500x1000", "--workspace", "classictriggers", "--classictrig", "1:1:0", "--key", "Q",
                             "--type", "set race", "--key", "Enter", "--check", "classicrows", "{crigmap}"], "cmbw"),
+    # MOD-126: format has a place for its values. var's operation from its list: +== keeps the value, toggle takes it away.
+    ("cmbw-crig-operation", ["--cmbw", "--size", "1600x1000", "--workspace", "classictriggers", "--classictrig", "1:1:0", "--key", "Q",
+                             "--type", "format", "--key", "Enter", "--key", "Q", "--type", "var", "--key", "Down", "--key", "Enter",
+                             "--click", "1270,302", "--type", "add, from", "--key", "Enter", "--wait", "300",
+                             "--click", "1275,302", "--type", "switch", "--key", "Enter", "--check", "classicrows", "{crigmap}"], "cmbw"),
     # MOD-38: a condition added with Add command to a new Comment after the last action: the line goes to the conditions
     # and the Comment is gone (GitHub 370: the program crashed).
     ("cmbw-crig-comment-condition", ["--cmbw", "--size", "1500x1000", "--workspace", "classictriggers", "--classictrig", "1:1:3", "--key", "Q",
@@ -7523,6 +7528,14 @@ def check_crig_comment_condition(output):
     return "the empty Comment is still there" if re.search(r'^action \d+: Comment: \[""\]', output, re.M) else None
 
 
+def check_crig_operation(output):
+    """cmbw-crig-operation: a new format row, and a var row whose operation is toggle, with no value."""
+    for row in (r"Format: \[name\], \[\"text\"\], \[.+\]", r"Var: \[name\], \[toggle\]"):
+        if not re.search(r"^action \d+ \(CRIG\): " + row + r"\s*$", output, re.M):
+            return "no row " + row
+    return None
+
+
 def check_crig_words(output):
     """Trigger 1's commands are rows; Add action's search found Set race first, Enter added it as a row, and the
     trigger's Comment of commands has it."""
@@ -8133,7 +8146,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "cmbw-est-page-keys": check_est("page=1/3 place=6 pages=NEW PAGE|MAP TITLE|NEW PAGE"),
           "cmbw-est-page-delete": check_est("page=1/1 place=6 pages=NEW PAGE"),
           "cmbw-est-page-undo": check_est("page=1/2 place=6 pages=MAP TITLE|NEW PAGE"),
-          "map-players-races": check_players_classic, "cmbw-crig-words": check_crig_words, "cmbw-crig-quickadd": check_crig_quickadd, "cmbw-crig-comment-condition": check_crig_comment_condition,
+          "map-players-races": check_players_classic, "cmbw-crig-words": check_crig_words, "cmbw-crig-operation": check_crig_operation, "cmbw-crig-quickadd": check_crig_quickadd, "cmbw-crig-comment-condition": check_crig_comment_condition,
           "map-terrain-lostdrag": check_terrain_lostdrag, "map-key-undo": check_undo, "map-save-edited": check_edited, "map-click-place": check_place,
           "map-drag-select": check_box_select, "map-mode-unselect": check_mode_unselect, "map-drag-unit": check_drag_unit,
           "map-notes-draw": check_notes(None, None, "Added the line", None, None, None, None, "Added the shape", "Undo: Change the map notes", "Redo: Change the map notes"),

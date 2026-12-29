@@ -183,7 +183,11 @@ def update_crigs():
             changes += 1
     if not changes:
         print('  no changes')
-    return True
+    # The other rules from the plugin's code: src/mods/cmbw_rules.inc, and the code that changed since it was last looked at.
+    print('== Rules from the code of Cosmonarchy-GPTP (src/mods/cmbw_rules.inc, gptp_watch.json)')
+    r = subprocess.run([sys.executable, '-I', os.path.join(HERE, 'cmbw_rules.py'), clone], capture_output=True, text=True)
+    print(r.stdout.rstrip() if not r.returncode else '  failed: ' + ((r.stderr.strip() or str(r.returncode)).splitlines()[-1]))
+    return not r.returncode
 
 
 def main():

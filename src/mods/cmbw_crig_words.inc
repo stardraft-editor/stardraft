@@ -15,6 +15,8 @@
 {"set_unit_vital_stat.stat_type", "TriggerVitalStat", "hitpoints shields energy"},
 {"set_unit_vital_stat.op", "StatOperator", "= += -= *= /= |= &= ^= !"},
 {"set_unit_kills.op", "StatOperator", "= += -= *= /= |= &= ^= !"},
+{"var.operation", "operation", "= += +== -= -== *= *== /= /== %= %== floor ceil round trunc toggle unset"},
+{"timer.operation", "operation", "= += +== -= -== *= *== /= /== %= %== toggle unset"},
 {"set_faction.faction", "TriggerFaction", "none orion_imperium hecaton_coalition futurist_federation golden_republic nydus_trinity upstart_terran divine_primacy order_of_the_sacred_saber khalendric_knights starbound astral_omen ataltreth imicren goszirith orkoti zorthos inoa_scatterguard sons_of_ash"},
 {"set_advisor.advisor", "Advisor", "default terran protoss zerg askosi bloodsummon goku ackmed hadral furen kortar artemis golden_republic"},
 {"set_hud_visibility.mode", "HudViewMode", "visible hidden cinematic"},

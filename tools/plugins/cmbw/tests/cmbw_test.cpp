@@ -3,6 +3,7 @@
 //
 // usage: cmbw_test <Cosmonarchy install (the folder with mpq\)> <a Cosmonarchy map> <scratch dir> [Remastered install]
 //        cmbw_test --crigs (only the checks of the trigger comment commands: no game data)
+//        cmbw_test --crigs <folder of maps> (the command lines of the maps that the editor marks)
 
 #include <algorithm>
 #include <array>
@@ -43,7 +44,7 @@ static int failures = 0;
 void crigChecks() {
     {  // Variables ("$name") in the values that the mod reads as numbers (MOD-45, MOD-99).
         cmbw::CrigMapInfo info;
-        info.variables = {"count", "Who"}, info.variablesKnown = true, info.unitTypes = 228, info.locations = {"anywhere", "base"};
+        info.variables = {{"count", 1}, {"Who", 1}, {"label", 2}, {"either", 3}}, info.variablesKnown = true, info.unitTypes = 228, info.locations = {"anywhere", "base"};
         const auto bad = [&](const char* text) {  // (how many of its values are marked)
             const cmbw::CrigLine l = cmbw::parseCrigLine(text);
             int n = 0;
@@ -62,8 +63,8 @@ void crigChecks() {
         info.variablesKnown = true;
         // (the rest of a line, where the command reads numbers or a condition there; a recolor's stops; a word's number)
         const auto rest = [&](const char* text) { return !cmbw::crigRestProblem(cmbw::parseCrigLine(text), info).empty(); };
-        CHECK(rest("var x = $missing") && rest("var x += $missing") && rest("var x = random 1 $missing") && rest("timer t = $missing") &&
-                  !rest("var x = $count") && !rest("var x = random $count 5") && !rest("var x toggle"),
+        CHECK(bad("var x = $missing") == 1 && bad("var x += $missing") == 1 && bad("var x = random 1 $missing") == 1 && bad("timer t = $missing") == 1 &&
+                  bad("var x = $count") == 0 && bad("var x = random $count 5") == 0 && bad("var x toggle") == 0,
               "a variable that the map does not make, in what var and timer set");
         CHECK(rest("wait_until var count >= $missing") && rest("exit_if unit_count Nowhere 1 men >= 1") && !rest("wait_until var count >= $count") &&
                   !rest("exit_if camera Base"),
@@ -72,11 +73,67 @@ void crigChecks() {
               "variables in a recolor");
         CHECK(bad("set_race 1 $missing") == 1 && bad("set_race 1 $count") == 0, "a variable for a word");
         CHECK(!rest("wait 1s costs $5") && !rest("print \"a\" \"$5\""), "what the game does not read is not marked");
-        info.variables.insert("a.b");
+        info.variables["a.b"] = 1;
         CHECK(bad("wait $a.b") == 0 && bad("wait $a") == 1, "a variable's name can have a dot");
         CHECK(bad("set_cheats_allowed 0x1") == 0 && bad("set_cheats_allowed 0x5") == 1 && bad("playlist_loop 0x0") == 0 && bad("set_player_unit_name 1 0xFFF Guard") == 1,
               "hexadecimal numbers");
         CHECK(bad("kill Nowhere 1 men 5 true") == 1 && bad("kill 0x5 1 men 5 true") == 0, "a location by its name or its number");
+    }
+    {  // Texts in variables, calculations and format (MOD-126).
+        cmbw::CrigMapInfo info;
+        info.variables = {{"n", 1}, {"m", 1}, {"label", 2}, {"either", 3}}, info.variablesKnown = true, info.locations = {"anywhere"};
+        const auto problem = [&](const std::string& text) {
+            const cmbw::CrigLine l = cmbw::parseCrigLine(text);
+            for (size_t k = 0; k < l.values.size(); ++k)
+                if (const std::string p = cmbw::crigValueProblem(l, k, info); !p.empty()) return p;
+            return std::string(l.command && l.rest.empty() ? "" : "no command, or a rest");
+        };
+        for (const char* ok : {"var x = $n + $m * 2", "var x = ($n + $m) / 2", "var x += ($n - 1) * 10", "var x = -($n)", "var x = -5 % 2", "var x = .5", "var x = 0x1F",
+                               "var x = \"Level: \" + $n", "var x += \" / \" + $m", "var x = \"Total: \" + (2 + 3)", "var x = $either * 2", "var x = \"a  (b\"",
+                               "var x = random 1 $n", "var x floor", "var x unset", "timer t = 1m30s", "timer t = random 5s 10s", "timer t += $n", "print $label", "print \"$nothing\"",
+                               "print $either", "format x \"Level: {}\" $n", "format x \"{1} / {0:.2f} {{}}\" $n ($m + 1)", "format x $label $n", "format x \"plain\"",
+                               "bank_link_var b v \"none\"", "campaign_link_var v 1.5", "condition var label == \"Mission ready\"", "condition var n >= 3.5",
+                               "condition var label != $either", "condition var label *", "condition var n === 0", "wait 5s",
+                               "condition var label \"Ready\"", "condition var label \"$5\"", "var x = -0x10", "timer t = 24t", "timer t = 1.5", "var either += \"a\"",
+                               "var label += 5", "var label unset", "format x \"{} {}\" -($n + 1) \"a b\""})
+            CHECK(problem(ok).empty(), std::string(ok) + ": " + problem(ok));
+        for (const char* wrong : {"var x = $n +", "var x = ($n + 1", "var x = $n %2", "var x = $n*2", "var x = 5 + \"a\"", "var x = \"a\" * 2", "var x -= \"a\"", "var x = ready",
+                                  "var x = 1.2.3", "var x = 5 6", "var x = random 1", "var x = $label * 2", "var x = \"open", "var x jump", "timer t = \"5\"", "timer t = $label", "wait $label",
+                                  "print $n", "print $gone", "format x \"{} {}\" $n", "format x \"{}\"", "format x \"{0} {}\" $n $m", "format x \"a } b\"", "format x \"{\" $n",
+                                  "bank_link_var b v none", "condition var label >= \"a\"", "condition var label == 3", "condition var n == \"a\"", "condition var n > $label",
+                                  "timer t = $n + 5", "timer t = abc", "timer t = random 5s", "timer t = $n+5", "format x \"{}\" ready", "format x \"{}\" 5+3",
+                                  "format x \"{} {}\" -($n + 1)", "var n += \" points\"", "var label -= 5", "var label floor", "var label toggle"})
+            CHECK(!problem(wrong).empty(), std::string(wrong) + " is marked");
+        for (const char* same : {"var x = \"a  b\" + $n", "format x \"{}  {}\" $n  $m", "timer t toggle", "bank_link_var b v \"two  spaces\""})
+            CHECK(cmbw::crigLineText(cmbw::parseCrigLine(same)) == same, std::string(same) + " writes the same");
+        const cmbw::CrigLine note = cmbw::parseCrigLine("var x toggle # switch");
+        CHECK(note.values.size() == 2 && note.rest == "# switch", "after toggle the rest is no value");
+        for (const cmbw::CrigCommand& c : cmbw::crigCommands())
+            if (c.names.front() == "format") {
+                cmbw::CrigLine l = cmbw::parseCrigLine("format x \"a\"");
+                l.values.push_back(cmbw::crigFirstValue(c, c.args[2]));
+                CHECK(cmbw::crigLineText(l) == "format x \"a\"", "format's values start empty");
+            }
+        {  // What the variables of a map have, also from each other, in any order.
+            Chk chk;
+            StringTable strings = StringTable::read(chk);
+            ClassicTriggers t;
+            ClassicTrigger tr;
+            ClassicAction a;
+            a.type = 47;
+            a.text = strings.add("var b = 5\r\nvar a = 0\r\nvar a = $b\r\nvar b = \"x\"\r\nformat f \"{}\" $a\r\nvar g = $f\r\nvar n = $a * 2\r\nbank_link_var k free");
+            tr.addAction(a);
+            t.triggers.push_back(tr);
+            strings.write(chk);
+            writeClassicTriggers(chk, t);
+            const cmbw::CrigMapInfo m = cmbw::crigMapInfo(chk, 228);
+            auto type = [&](const char* n) { return int(m.variableType(n)); };
+            CHECK(type("a") == 0 && type("b") == 0 && type("f") == 2 && type("g") == 2 && type("n") == 1 && type("free") == 0 && m.variables.count("free"), "what the variables have");
+        }
+        const cmbw::CrigLine toggle = cmbw::parseCrigLine("var x toggle"), set = cmbw::parseCrigLine("var x =");
+        CHECK(!cmbw::crigArgShown(toggle, 2) && cmbw::crigArgShown(set, 2), "toggle has no value, = needs one");
+        for (const cmbw::CrigCommand& c : cmbw::crigCommands())
+            if (c.names.front() == "var" && c.kind == "action") CHECK(cmbw::crigNewLine(c) == "var name = 0", "a new var line: " + cmbw::crigNewLine(c));
     }
     {  // A set of players or units with spaces is one value; the line writes the same.
         const char* const spaced = "kill Anywhere 1 | 2 men &!5 5 true";
@@ -201,7 +258,7 @@ void tableEditChecks() {
         }
         std::string wrong;
         cmbw::CrigMapInfo info;
-        info.unitTypes = 3000, info.variables = {"stardraft_data"}, info.variablesKnown = true;
+        info.unitTypes = 3000, info.variables = {{"stardraft_data", 1}}, info.variablesKnown = true;
         const auto problems = cmbw::crigCommentProblems(lines);
         for (size_t i = 0; i < lines.size(); ++i) {
             const cmbw::CrigLine l = cmbw::parseCrigLine(lines[i]);
@@ -262,7 +319,26 @@ void tableEditTriggerChecks(Editor& ed) {
     CHECK(ed.classicTriggers().triggers.size() == triggers && cmbw::mapTableEdits(ed).empty(), "all undone");
 }
 
+// The command lines of the maps in a folder that the editor marks, each once (to compare with what the game reads).
+int crigMapMarks(const fs::path& folder) {
+    std::set<std::string> seen;
+    int maps = 0;
+    std::error_code ec;
+    for (auto it = fs::recursive_directory_iterator(folder, ec); !ec && it != fs::recursive_directory_iterator(); it.increment(ec)) {
+        std::string ext = it->path().extension().string(), e;
+        for (char& c : ext) c = char(std::tolower(static_cast<unsigned char>(c)));
+        Bytes raw;
+        if ((ext != ".scx" && ext != ".scm") || !readMapChk(it->path(), raw, e)) continue;
+        const Chk chk = Chk::parse(raw);
+        ++maps;
+        for (const std::string& p : cmbw::crigValueProblems(chk, cmbw::crigMapInfo(chk, 3000)))
+            if (seen.insert(p.substr(std::min(p.find('"'), p.size()))).second) std::printf("%s: %s\n", it->path().filename().string().c_str(), p.c_str());
+    }
+    return std::printf("%d maps, %zu lines marked\n", maps, seen.size()), 0;
+}
+
 int main(int argc, char** argv) {
+    if (argc == 3 && std::string(argv[1]) == "--crigs") return crigMapMarks(argv[2]);
     crigChecks();
     tableEditChecks();
     if (argc == 2 && std::string(argv[1]) == "--crigs") return std::printf("%d failures\n", failures), failures ? 1 : 0;
