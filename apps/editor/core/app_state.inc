@@ -38,7 +38,7 @@ struct AppState {
     int sprayDensity = 10;  // the active panel's: how much of the brush one spray puts down, 1 to 100%
     uint32_t heldSeed = 0;  // editSeed gives this one (0: the map's next seed): a shape's preview and its end are the same
     int lastSprayX = -100000, lastSprayY = -100000;
-    double sprayHeld = 0, sprayCredit = 0;  // a held spray: the seconds it is held, and the sprays due
+    double sprayWait = 0;  // a held spray: the seconds to its next spray (sprayHoldTick)
     int sprayPlaced = 0;                    // the units or doodads that the press and hold placed
     bool terrainRect = false;  // the Terrain tool strip's Rectangle: the tools work on tiles as they are (tiles_view.inc)
     int rotateBrush = 7;  // Rotate brush, each tool's (bits: 1 Tile, 2 Custom, 4 Rectangle): turned copies of tiles turn (Editor::symmetryCells)

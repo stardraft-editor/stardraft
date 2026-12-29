@@ -10159,6 +10159,40 @@ CHECKS["map-ramp-mirror"] = lambda output: expect(output, 14, [
 ])
 
 
+# The Ramp tool before the click (TER-73): on a plateau's edge the ramp shows on the map, which does not change; the click
+# then changes it. On flat ground no ramp fits.
+CASES += [("map-ramp-preview", ["--size", "1500x950", "--mode", "terrain", "--click", "125,698"] + RAMP_SIZE * 8 +
+           ["--click", "880,650", "--click", "880,590"] + ["--wheel", "880,640,0,-1:Alt"] * 4 +
+           ["--wheel", "125,800,0,-20", "--click", "125,820", "--click", "880,640", "--key", "J", "--move", "880,640", "--wait", "300",
+            "--move", "905,690", "--wait", "300", "--click", "905,690"], "map")]
+CHECKS["map-ramp-preview"] = lambda output: expect(output, 11, [
+    ("a ramp fits on flat ground", lambda s: s[-4]["ramphover"] == "none/0"),
+    ("no preview of a ramp on the edge", lambda s: s[-2]["ramphover"].startswith("fits/") and s[-2]["ramphover"] != "fits/0"),
+    ("the preview changed the map", lambda s: s[-2]["terrain"] == s[-4]["terrain"]),
+    ("the click made no ramp", lambda s: s[-1]["terrain"] != s[-2]["terrain"]),
+])
+# Several tiles picked in Tile (feedback): Shift down shows the brush's own size before a click, Shift up the pattern again; V
+# keeps the picked tiles, a right click and Esc clear them with the brush (VIEW-12).
+TILES_PICKED = "mode terrain\nclick 246,427\nkey B\ndrag 75,700-160,760\nmove 700,400\n"
+SCRIPTS.update({"tilesshift": TILES_PICKED + "wait 100\nhold Shift\nwait 100\nhold None\nwait 100\n",
+                "tilesunpick": TILES_PICKED + "key V\nkey B\nrclick 700,400\nwait 100\ndrag 75,700-160,760\nkey Esc\n"})
+CASES += [("map-tiles-shift-preview", ["--script", "{script:tilesshift}"], "map"), ("map-tiles-unpick", ["--script", "{script:tilesunpick}"], "map")]
+CHECKS["map-tiles-shift-preview"] = lambda output: expect(output, 7, [
+    ("no pattern before Shift", lambda s: s[-3]["tilescatter"] == "no" and not s[-3]["tilepreview"].startswith("0/")),
+    ("Shift did not show the brush's size", lambda s: s[-2]["tilescatter"] == "yes" and s[-2]["tilepreview"].startswith("0/") and s[-2]["tilepreview"] != "0/0"),
+    ("the pattern did not come back", lambda s: s[-1]["tilepreview"] == s[-3]["tilepreview"]),
+])
+CHECKS["map-tiles-unpick"] = lambda output: expect(output, 9, [
+    ("V cleared the picked tiles", lambda s: s[-4]["tilepicked"] != "-1"),
+    ("the right click did not clear them", lambda s: s[-3]["tilepicked"] == "-1" and s[-3]["tool"] == s[-5]["tool"]),
+    ("Esc did not clear them", lambda s: s[-2]["tilepicked"] != "-1" and s[-1]["tilepicked"] == "-1"),
+])
+# A held Spray goes on at one rate (VIEW-16): 2.4 seconds are at most 15 sprays of 4 units after the first; the old rate gave twice as many.
+CASES += [("map-spray-hold", ["--mode", "units", "--click", "1430,433", "--key", "A", "--drag", "700,420-701,420:Hold", "--wait", "2400"], "map")]
+CHECKS["map-spray-hold"] = lambda output: (lambda n: None if len(n) == 2 and 74 < n[1] <= 74 + 15 * 4 else f"units after the click and 2.4 seconds: {n}")(
+    [int(m) for m in re.findall(r"^(?:drag 700,420-701,420:Hold|wait 2400): (\d+) units", output, re.M)])
+
+
 # A failed build's line in the Log is a link to its trigger (PRJ-129), with a stand-in for euddraft that says that a line has
 # an error (Linux: a script can be the program there). The build shows the trigger, also when the Triggers workspace was not
 # open before; then Data, a drag on the line (it selects text), and a click on it.

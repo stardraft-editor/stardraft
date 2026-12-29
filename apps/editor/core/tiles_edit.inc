@@ -267,6 +267,17 @@ void tilesPick(int value, bool fromMap) {
     appState().dirty = true;
 }
 
+// No tile and no custom terrain is picked: the Brush has nothing to place, and the list shows no selection.
+void tilesPickNone() {
+    if (gTiles->picked >= 0 || !gTiles->chosen.empty() || !gTiles->stamp.empty()) tilesPick(-1, true);
+}
+
+// The Brush would place the picked tiles at random in its own size and shape (Shift: a quick Jumble) and not as the block
+// they are in the list: in a stroke what its press chose, before it the Shift key now.
+bool tilesScatterOn() {
+    return tilesStampOn() && currentTool(appState()) == TBrush && (appState().drag == Drag::Tiles ? gTiles->scatter : shellShiftDown());
+}
+
 // Ctrl+click on the map in Tile mode: the tile there joins the selected tiles (it stays when it is one of them already).
 // Two tiles or more have no pattern then: the Brush and the Spray place one of them at random on each tile, as Fill does
 // in patches.

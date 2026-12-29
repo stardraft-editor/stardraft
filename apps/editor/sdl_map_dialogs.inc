@@ -245,6 +245,7 @@ void mapRightClickSdl(draw::View& map, draw::Point at) {
                           symmetryAnchorNear(*gState.ed, wx, wy, gState.zoom) >= 0;
     if (!inSelection() && !onAnchor) {  // (the Windows program's cancelStep: no stroke is going on here)
         enterSelection();
+        if (gState.mode == Mode::Terrain) tilesPickNone();  // (Tile and Custom: the picked tiles go with the brush, as with Esc)
         setMessage(std::wstring(tr(kModeNames[int(gState.mode)])) + tr(L": select"));
         gState.dirty = true;
         return;

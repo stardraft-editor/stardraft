@@ -182,10 +182,12 @@ void selectItemAt(AppState& app, std::vector<int>& sel, int hit, unsigned mods, 
     setMessage(app, std::to_wstring(sel.size()) + tr(L" selected: drag to move, Del removes, Ctrl+C copies"));
 }
 
-// A held spray, as MS Paint's spray can: a click sprays once; while the button stays down it sprays again and again,
-// slowly at first (4 sprays a second), then faster, up to 20 a second after 1.5 seconds. The view's timer calls
-// sprayHoldTick with the time since the last call; the self-test calls it with its own times. The press and hold
-// is one undo step (the stroke that mouseDown starts and mouseUp ends).
+// A held spray: a click sprays once; while the button stays down it sprays again, one time every kSprayStep seconds, at a
+// steady pace that does not speed up (feedback: the user must be able to stop at the right moment, as with a held Undo).
+// The first wait is longer, so that a slow click sprays once. A drag sprays along its way too, each brush radius, and the
+// steady pace counts from that spray. The view's timer calls sprayHoldTick with the time since the last call; a self-test
+// calls it with its own times. The press and hold is one undo step (the stroke that mouseDown starts and mouseUp ends).
+constexpr double kSprayWait = 0.3, kSprayStep = 0.15;
 float gRerollX = -1e9f, gRerollY = -1e9f;  // where the brush last redrew its own terrain (new variants) in this stroke
 float gPaintX = 0, gPaintY = 0;             // where the brush last painted in this stroke (a fast move paints the way between)
 std::vector<std::pair<int, int>> gPaintCorners;  // the ISOM corners the brush last painted (a move that keeps them paints nothing)
@@ -204,7 +206,7 @@ void jumbleAt(AppState& app, float wx, float wy) {
 }
 std::chrono::steady_clock::time_point gSprayTick;
 void sprayHoldStart(AppState& app, int sx, int sy) {
-    app.sprayHeld = 0, app.sprayCredit = 0;
+    app.sprayWait = kSprayWait;
     app.mouseX = sx, app.mouseY = sy;
     gSprayTick = std::chrono::steady_clock::now();
     shellSprayTimer(true);
@@ -214,15 +216,11 @@ void sprayHoldStop() {
 }
 void sprayHoldTick(AppState& app, double dt) {
     if (app.drag != Drag::Spray || !app.ed) return;
-    app.sprayHeld += dt;
-    app.sprayCredit += (4.0 + 16.0 * std::min(1.0, app.sprayHeld / 1.5)) * dt;
+    if ((app.sprayWait -= dt) > 0) return;
+    app.sprayWait = std::max(0.0, app.sprayWait + kSprayStep);  // (the timer's delay does not slow the pace; no burst after a slow frame)
     float wx, wy;
     toWorld(app, app.mouseX, app.mouseY, wx, wy);
-    for (int k = 0; app.sprayCredit >= 1 && k < 8; ++k) {  // a slow frame does not spray a burst
-        app.sprayCredit -= 1;
-        app.sprayPlaced += sprayAt(wx, wy);
-    }
-    app.sprayCredit = std::min(app.sprayCredit, 1.0);
+    app.sprayPlaced += sprayAt(wx, wy);
     app.dirty = true;
 }
 void sprayHoldTimer(AppState& app) {
@@ -852,8 +850,8 @@ void mapMouseMove(AppState& app, int sx, int sy, unsigned mods) {
     }
     if (app.drag == Drag::Tiles) tilesMouseMove(wx, wy);
     if (app.mode == Mode::Terrain && gShape.tool >= 0) shapeMouseMove(wx, wy, (mods & draw::kShift) != 0);
-    if (app.drag == Drag::Spray && app.ed && std::hypot(sx - app.lastSprayX, sy - app.lastSprayY) > std::max(12.0, sprayRadius() * app.zoom * 0.5)) {
-        app.lastSprayX = sx, app.lastSprayY = sy;
+    if (app.drag == Drag::Spray && app.ed && std::hypot(sx - app.lastSprayX, sy - app.lastSprayY) > std::max(12.0, double(sprayRadius() * app.zoom))) {
+        app.lastSprayX = sx, app.lastSprayY = sy, app.sprayWait = kSprayStep;
         app.sprayPlaced += sprayAt(wx, wy);  // along the path
     }
     if (app.drag == Drag::PendingPlace && app.dragMoved) app.drag = Drag::BoxSelect;
@@ -1271,6 +1269,7 @@ stardraft::draw::Cursor mapCursorAt(AppState& app, int x, int y) {
 // --- The map's keys (both programs: the Windows map's WM_KEYDOWN and WM_MOUSEWHEEL, the SDL map view's key()) -----
 
 void enterSelection();
+void tilesPickNone();  // (tiles_edit.inc)
 // Whether Esc has nothing to do on the map (no stroke, shape, paste or other tool; nothing selected): View > Map only
 // then takes it (sdl_main_view.inc).
 bool shapeOn();
@@ -1318,6 +1317,7 @@ bool mapCancelStep(AppState& app) {
     }
     if (!inSelection()) {
         enterSelection();
+        if (app.mode == Mode::Terrain) tilesPickNone();  // (Tile and Custom: the picked tiles go with the brush; V and Select keep them)
         setMessage(app, std::wstring(tr(kModeNames[int(app.mode)])) + tr(L": select"));
     } else if (app.hasTerrainSel && app.mode == Mode::Terrain) {
         app.hasTerrainSel = false;

@@ -867,13 +867,13 @@ RampPlan planRamp(const Editor& ed, const std::vector<std::pair<int, int>>& stro
     return planRampWith(ed, fitsOn(ed), stroke);
 }
 
-std::vector<RampPlan> planRamps(const Editor& ed, const std::vector<std::pair<int, int>>& stroke, RampPlan* why, bool wide) {
+std::vector<RampPlan> planRamps(const Editor& ed, const std::vector<std::pair<int, int>>& stroke, RampPlan* why, bool wide, bool anyDoodad) {
     const std::lock_guard<std::recursive_mutex> lock(rampsMutex());  // (the caches: the Generate map page plans ramps on a worker thread)
     std::vector<RampPlan> out;
     std::set<std::pair<int, int>> taken;
     const std::map<int, Fit> fits = fitsOn(ed);
     // (no kit on this tileset: its ramp doodads, one where the stroke is near the place it fits)
-    const std::vector<uint16_t> doodads = rampDoodads(ed);  // (beside the passages' kits, where those do not fit)
+    const std::vector<uint16_t> doodads = anyDoodad ? allRampDoodads(ed) : rampDoodads(ed);  // (beside the kits, where those do not fit)
     if (fits.empty() && !doodads.empty() && why) why->problem = ed.canPaintTerrain() ? RampPlan::Problem::NoCliff : RampPlan::Problem::NoIsom;
     EdgeTries tries;
     // (the stroke's points that are not on the ramps planned so far or next to them, with their places in the stroke:
@@ -1036,10 +1036,10 @@ std::optional<RampSet> withCopies(const Editor& ed, const std::map<int, Fit>& fi
 
 }  // namespace
 
-std::vector<RampPlan> planRampCopies(const Editor& ed, const std::vector<std::vector<std::pair<int, int>>>& strokes, RampPlan* why, bool wide) {
+std::vector<RampPlan> planRampCopies(const Editor& ed, const std::vector<std::vector<std::pair<int, int>>>& strokes, RampPlan* why, bool wide, bool anyDoodad) {
     const std::lock_guard<std::recursive_mutex> lock(rampsMutex());  // (the caches: the Generate map page plans ramps on a worker thread)
     std::vector<std::vector<RampPlan>> each;
-    for (size_t i = 0; i < strokes.size(); ++i) each.push_back(planRamps(ed, strokes[i], i ? nullptr : why, wide));
+    for (size_t i = 0; i < strokes.size(); ++i) each.push_back(planRamps(ed, strokes[i], i ? nullptr : why, wide, anyDoodad));
     if (each.size() == 1) return each.front();
     // The same ramps at each copy: of all the strokes' ramps, those whose opposite fits at every copy, the exact ones
     // first; of two by one another (3 tiles or nearer), the first. Then, where none does, each copy's own.
@@ -1363,7 +1363,11 @@ bool rampsAvailable(const Editor& ed) {
 
 std::vector<uint16_t> rampDoodads(const Editor& ed) {
     const std::lock_guard<std::recursive_mutex> lock(rampsMutex());  // (the caches: the Generate map page plans ramps on a worker thread)
-    if (gameKitsOn(ed)) return {};
+    return gameKitsOn(ed) ? std::vector<uint16_t>{} : allRampDoodads(ed);
+}
+
+std::vector<uint16_t> allRampDoodads(const Editor& ed) {
+    const std::lock_guard<std::recursive_mutex> lock(rampsMutex());
     // (once for each tileset: by its doodads' count and its groups')
     static std::map<std::tuple<int, size_t, size_t>, std::vector<uint16_t>> cache;
     const auto key = std::make_tuple(int(ed.era() & 7), ed.doodadTypes().all().size(), ed.tileset().groups.size());

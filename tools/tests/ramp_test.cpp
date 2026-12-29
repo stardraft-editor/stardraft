@@ -1428,6 +1428,70 @@ static void wideRampFirst(const GameData& data) {
                                    std::to_string(wrong) + " small where a large one fits)");
 }
 
+// Feedback: where a ramp doodad fits, the Ramp tool gives a ramp too. Per tileset and pair of terrains, a plateau with a ragged
+// edge; each place where the game's rule lets a ramp doodad go is clicked (as the tool: the cliff smoothing too).
+static void refusedPlaces(const GameData& data) {
+    for (int era = 0; era < 8; ++era) {
+        if (!eraAsked(era)) continue;
+        std::string err;
+        Editor probe(data);
+        if (!probe.newMap(64, 64, uint16_t(era), 1, err)) continue;
+        const std::vector<uint16_t> doodads = allRampDoodads(probe);
+        std::vector<uint16_t> terrains;
+        for (uint16_t t = 1; t < 64; ++t)
+            if (!probe.terrainName(t).empty()) terrains.push_back(t);
+        std::map<std::string, std::array<int, 3>> by;  // (the terrains: places, refused, refused before the smoothing)
+        std::map<int, std::array<int, 2>> byDoodad;
+        int places = 0, refused = 0;
+        for (const uint16_t lo : terrains)
+            for (const uint16_t hi : terrains) {
+                if (lo == hi) continue;
+                Editor ed(data);
+                if (!ed.newMap(96, 96, uint16_t(era), lo, err)) continue;
+                Brush b;
+                b.shape = Brush::Diamond, b.size = 9;
+                if (!ed.paintBrush(48 * 32, 48 * 32, hi, b)) continue;
+                std::vector<std::tuple<uint16_t, int, int>> fits;
+                const auto find = [&] {
+                    fits.clear();
+                    for (const uint16_t id : doodads) {
+                        const DoodadType& t = *ed.doodadTypes().find(id);
+                        for (int y = 0; y + t.height <= 96; ++y)
+                            for (int x = 0; x + t.width <= 96; ++x)
+                                if (doodadFits(ed.chk(), t, x, y, true)) fits.push_back({id, x * 32 + t.width * 16, y * 32 + t.height * 16});
+                    }
+                };
+                find();
+                if (fits.empty()) continue;  // (no ramp doodad joins these two)
+                uint32_t seed = 12345;
+                for (int i = 0; i < 24; ++i) {
+                    seed = seed * 1103515245 + 12345;
+                    const double a = (seed >> 8) % 6283 / 1000.0;
+                    b.size = 1 + float((seed >> 20) % 2);
+                    ed.paintBrush(48 * 32 + int(std::cos(a) * 9 * 64), 48 * 32 + int(std::sin(a) * 9 * 32), hi, b);
+                }
+                find();
+                auto& n = by[probe.terrainName(hi) + " / " + probe.terrainName(lo)];
+                for (const auto& [id, x, y] : fits) {
+                    const std::vector<std::pair<int, int>> stroke = rampBrushStroke({{x, y}}, 1.0f);
+                    std::vector<RampPlan> r = planRamps(ed, stroke, nullptr, true);
+                    ++places, ++n[0], ++byDoodad[id][0];
+                    if (!r.empty()) continue;
+                    ++n[2];
+                    Editor c(data);
+                    if (c.openChk(ed.chk(), err) && reshapeForRamps(c, stroke, r)) r = planRamps(c, stroke, nullptr, true);
+                    if (r.empty()) r = planRamps(ed, stroke, nullptr, true, true);  // (a ramp doodad)
+                    if (r.empty()) ++refused, ++n[1], ++byDoodad[id][1];
+                }
+            }
+        std::printf("era %d: %zu ramp doodads, %d places, the Ramp tool refuses %d\n", era, doodads.size(), places, refused);
+        for (const auto& [on, n] : by) std::printf("    %s: %d places, %d refused (%d before the smoothing)\n", on.c_str(), n[0], n[1], n[2]);
+        for (const auto& [id, n] : byDoodad)
+            if (n[1]) std::printf("      doodad %d (%dx%d): %d places, %d refused\n", id, probe.doodadTypes().find(uint16_t(id))->width, probe.doodadTypes().find(uint16_t(id))->height, n[0], n[1]);
+        check(!refused, "era " + std::to_string(era) + ": the Ramp tool gives a ramp wherever a ramp doodad fits");
+    }
+}
+
 int main(int argc, char** argv) {
     if (argc < 2) {
         std::fprintf(stderr, "usage: ramp_test <install dir> [<example maps folder>]\n");
@@ -2008,6 +2072,11 @@ int main(int argc, char** argv) {
             std::printf("bench era %d: whole drag %.0f ms, worst update %.1f ms\n", era, total, worst);
         }
         return 0;
+    }
+    if (std::getenv("RAMP_REFUSED")) {
+        refusedPlaces(data);
+        std::printf("%d failures\n", failures);
+        return failures ? 1 : 0;
     }
     if (std::getenv("RAMP_STUCK")) {
         stuckReport(data);

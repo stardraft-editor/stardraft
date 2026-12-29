@@ -1154,7 +1154,8 @@ render::Scene buildScene() {
 
     // Symmetry axes.
     if (const int mm = ed.mirrors(); mm || ed.turns() > 1 || ed.copyOptions().opposite) {
-        float W = ed.width() * 32.0f, H = ed.height() * 32.0f, t = 1.5f / app.zoom;
+        const float W = ed.width() * 32.0f, H = ed.height() * 32.0f, t = 1.5f / app.zoom;
+        const size_t firstLine = s.rects.size();
         const auto anchors = ed.symmetryAnchors();
         const int hovered = app.drag == Drag::SymmetryCenter ? gSymmetryDragged
                             : app.mouseIn && app.drag == Drag::None ? symmetryHandleIndex(app, app.mouseX, app.mouseY) : -1;
@@ -1171,7 +1172,7 @@ render::Scene buildScene() {
             // The main anchor (0: the mouse is relative to it, the mirrors go round it): bright, with a filled center; the
             // others (they repeat its pattern): dim.
             const bool main = anchor == 0;
-            uint32_t c = main ? 0x80C0FF90u : 0x80C0FF40u;
+            const uint32_t c = main ? 0x80D0FFE0u : 0x80D0FF90u;
             auto vline = [&] { s.rects.push_back({cx - t, 0, cx + t, H, c, true}); };
             auto hline = [&] { s.rects.push_back({0, cy - t, W, cy + t, c, true}); };
             auto diag = [&](bool anti) {  // (one line, cut at the map's edges)
@@ -1209,7 +1210,7 @@ render::Scene buildScene() {
             const bool handle = anchor == hovered;
             if (!handle) {  // each anchor: a cross with a small ring (with turns only, no axis shows where it is)
                 const float r = float(scale(main ? 6 : 5)) / app.zoom, arm = float(scale(main ? 14 : 12)) / app.zoom;
-                const uint32_t mark = main ? 0xD8EEFFFFu : 0x80C0FF90u;
+                const uint32_t mark = main ? 0xD8EEFFFFu : 0x80D0FFB0u;
                 ring(r, mark);
                 line(cx - arm, cy, cx - r, cy, mark), line(cx + r, cy, cx + arm, cy, mark);
                 line(cx, cy - arm, cx, cy - r, mark), line(cx, cy + r, cx, cy + arm, mark);
@@ -1226,6 +1227,17 @@ render::Scene buildScene() {
                 line(cx - r * 0.6f, cy, cx + r * 0.6f, cy, hc), line(cx, cy - r * 0.6f, cx, cy + r * 0.6f, hc);
             }
         }
+        // A dark edge along each of them, under them all: they stand out on light ground too (snow, ice, sand: feedback).
+        const std::vector<render::RectDraw> lines(s.rects.begin() + std::ptrdiff_t(firstLine), s.rects.end());
+        s.rects.resize(firstLine);
+        for (render::RectDraw d : lines) {
+            const float edge = 1.5f / app.zoom;
+            if (d.line) d.thickness += 3;
+            else d.x0 -= edge, d.y0 -= edge, d.x1 += edge, d.y1 += edge;
+            d.rgba = 0x00183000u | std::min(0xB0u, d.rgba & 0xFFu);
+            s.rects.push_back(d);
+        }
+        s.rects.insert(s.rects.end(), lines.begin(), lines.end());
     }
 
     areaMeasureScene(s);
@@ -1432,7 +1444,12 @@ render::Scene buildScene() {
         terrainMoveScene(s);
     } else if (app.mode == Mode::Terrain && shapeOn()) {
         shapeScene(s);
-    } else if (app.mode == Mode::Terrain && (currentTool() == TRamp || currentTool() == TBridge)) {  // Ramp, Bridge: the brush, a diamond (any kind of terrain)
+    } else if (app.mode == Mode::Terrain && currentTool() == TRamp) {  // Ramp: the ramp that a click places, and the brush (red: none fits there)
+        rampHoverUpdate(wx, wy);
+        ghostTiles = gRampHover.ghost;
+        for (const auto& [x, y] : gRampHover.red) s.rects.push_back({x * 32.f, y * 32.f, x * 32.f + 32, y * 32.f + 32, 0xE0303058u, true});
+        diamondOutline(s, rampBrushCorners({int(wx), int(wy)}), gRampHover.fits ? 0xFFFFFFF0u : 0xFF6060F0u);
+    } else if (app.mode == Mode::Terrain && currentTool() == TBridge) {  // Bridge: the brush, a diamond (any kind of terrain)
         diamondOutline(s, rampBrushCorners({int(wx), int(wy)}), 0xFFFFFFF0u);
     } else if (app.mode == Mode::Terrain && currentTool() == TErase && !app.terrainRect) {  // Erase: the isometric brush's diamonds (any kind), in red
         diamondOutlines(s, ed.symmetricBrushCornerSets(int(wx), int(wy), currentBrush()), true);
@@ -2303,7 +2320,7 @@ void tilesScene(render::Scene& s, float wx, float wy) {
             }
         bool mapLayersOnLayer();  // (map_layers.inc: a paste on a layer makes no copies)
         if (!mapLayersOnLayer()) addMirrors(pasted);  // (the copies, where a click puts them too)
-    } else if (tool == TBrush && tilesStampOn() && !(appState().drag == Drag::Tiles && gTiles->scatter)) {  // the stamp at the mouse
+    } else if (tool == TBrush && tilesStampOn() && !tilesScatterOn()) {  // the stamp at the mouse
         int sx, sy;
         tilesStampOrigin(cx, cy, sx, sy);
         const std::vector<Editor::TileAt> stamp = tilesStampCells(sx, sy);
@@ -2336,7 +2353,9 @@ void tilesScene(render::Scene& s, float wx, float wy) {
         return;
     } else if (tool == TBrush || tool == TSpray) {
         if (gTiles->picked < 0 || !ed.tileset().groupFor(uint16_t(gTiles->picked))) return;
-        if (app.brushShape != Brush::Square) {  // the Circle and the Diamond: their outline on the tile edges (#135, #136)
+        // The Circle and the Diamond: their outline on the tile edges (#135, #136). Shift with several tiles: the brush's
+        // outline in each shape, as each tile is one of them at random.
+        if (app.brushShape != Brush::Square || tilesScatterOn()) {
             std::vector<Editor::TileAt> foot;
             for (auto [x, y] : tilesFootprint(cx, cy))
                 if (x >= 0 && y >= 0 && x < ed.width() && y < ed.height()) foot.push_back({x, y, 0});

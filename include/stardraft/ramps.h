@@ -32,6 +32,8 @@ bool rampsAvailable(const Editor& ed);
 // had only these): the doodads that need tiles under them (dddata.bin, the game's rule for where they go) and whose own
 // tiles join two ground levels, mostly walkable ground (half of their minitiles or more). Empty where the kits are usable.
 std::vector<uint16_t> rampDoodads(const Editor& ed);
+// The tileset's ramp doodads, also where the kits are the game's.
+std::vector<uint16_t> allRampDoodads(const Editor& ed);
 
 // The kits (indexes) of a tileset that the brush offers (all: also those the maps do not show); a kit's facing, its
 // block's first doodad and its doodad group.
@@ -102,12 +104,14 @@ std::vector<std::pair<int, int>> rampBrushStroke(const std::vector<std::pair<int
 // a ramp that overlaps an earlier one is left out. Empty: none (the first planRamp's problem says why).
 // wide: the two walls alone only where they are wide enough for the largest ground units (an Ultralisk) or no ramp with a
 // slope fits near; off: the width that is nearest the stroke's (a ramp made again stays as wide as it was).
-std::vector<RampPlan> planRamps(const Editor& ed, const std::vector<std::pair<int, int>>& stroke, RampPlan* why = nullptr, bool wide = false);
+// anyDoodad: where no kit's ramp fits, one of the tileset's ramp doodads that does (allRampDoodads: the kits have no ramps for
+// some cliffs, Badlands' Structure for example, and a kit's edge has to meet the tiles round it as on the game's maps).
+std::vector<RampPlan> planRamps(const Editor& ed, const std::vector<std::pair<int, int>>& stroke, RampPlan* why = nullptr, bool wide = false, bool anyDoodad = false);
 
 // The ramps of a stroke and of its symmetry copies (`strokes`: the stroke first, then each copy's): the same ramps at each
 // copy, facing the way the copy does and as wide, where a stroke's ramp fits at all of them; else each stroke's own, on the
 // cliff edge that is there. `why`: the first stroke's. `wide`: as planRamps.
-std::vector<RampPlan> planRampCopies(const Editor& ed, const std::vector<std::vector<std::pair<int, int>>>& strokes, RampPlan* why = nullptr, bool wide = true);
+std::vector<RampPlan> planRampCopies(const Editor& ed, const std::vector<std::vector<std::pair<int, int>>>& strokes, RampPlan* why = nullptr, bool wide = true, bool anyDoodad = false);
 
 // The mirror image (left and right) of the kits' ramps on a tileset: each of their tiles and each piece's doodad, as the
 // ramp that faces the other way has them at the mirrored place. Empty where the kits' tiles are not the tileset's.

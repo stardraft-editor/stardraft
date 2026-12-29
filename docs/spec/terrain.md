@@ -143,7 +143,8 @@ Users (STRATEGY.md, "Users"):
 ### Rectangle, Tile and Custom tools
 
 - TER-36: Tile places tiles as they are (no ISOM change, no correction). The Tiles list picks one tile or several (box,
-  Shift adds, Ctrl removes). Several tiles are placed as a pattern (Brush), at random (Spray, or Shift with the Brush).
+  Shift adds, Ctrl removes). Several tiles are placed as a pattern (Brush), at random (Spray, or Shift with the Brush: while
+  Shift is held, the preview is the brush's own size and shape, not the pattern).
   Fill repeats the pattern.
 - TER-132: The middle button held on the Tiles list moves the list, as Program options > Middle button hold says for the
   map: the tiles follow the mouse (Drag map), or the list moves toward the mouse, faster the farther it is from the press
@@ -303,7 +304,8 @@ Users (STRATEGY.md, "Users"):
   maps. A stroke round a plateau's corner gives several ramps; one that overlaps an earlier one is left out. The two walls
   only are too narrow for an Ultralisk (5 minitiles) on some edges: there the brush makes one slope where it fits. Size 0.5
   gives the two walls only. The same stroke on the same map gives the same ramps, so the release places what the preview
-  shows.
+  shows. Before the press, the ramp that a click makes shows on the map; the brush's outline is white where a ramp fits and red
+  where none does.
 - TER-133: With symmetry on, the Ramp brush repeats the stroke at each copy (`planRampCopies`): each gets the
   same ramp, as wide, facing the way the copy does, where it fits at all the copies (with the files of StarCraft:
   Remastered, StarCraft 1.16.1 and a mod's). The place is exact, or the nearest that the cliff there takes (3 tiles or
@@ -314,10 +316,11 @@ Users (STRATEGY.md, "Users"):
   that fits nearest the stroke. Where a square of 5 minitiles (an Ultralisk) does not get up that one, the nearest that
   goes up the same way and that it gets up, 3 tiles or nearer.
 - TER-74: Where the stroke has no ramp, the cliff changes a little (at most 4 corners) so that a ramp fits. Never on
-  protected tiles and never by other ramps.
+  protected tiles and never by other ramps. Where no ramp of the kit fits after that either, a ramp doodad of the tileset
+  that fits there is placed: a place that takes a ramp doodad always takes a ramp.
 - TER-75: After a terrain edit, each ramp whose tiles the edit changed, or whose ground no longer fits, is fitted again
   to the cliffs (`refitRamps`), as part of the edit's undo step. It works while `rampRefitOn` is true (the default value).
-  Shift with the Ramp brush makes the ramp the cliff again.
+  Shift with the Ramp brush makes the ramp the cliff again, a ramp doodad too.
 - TER-76: A mod's ramps and bridges come from `.scpass` files (Tools > Cosmonarchy > Ramp and bridge mapper): JSON
   version 2; a canvas of 64 x 48 cells; each cell has a tile, a role (ramp: wall A, slope, wall B; bridge: start,
   deck, end) and a mark (ramp: cliff or ground; bridge: water or coast).

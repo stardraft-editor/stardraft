@@ -47,7 +47,8 @@ translates events and shows windows.
 ### Mouse
 
 - VIEW-11: The left button uses the tool. The left and the right button never move the map.
-- VIEW-12: While you place, paste or paint, a right click stops it and goes back to Select. In Select, a right click opens
+- VIEW-12: While you place, paste or paint, a right click stops it and goes back to Select. In Terrain mode's Tile and
+  Custom it also clears the picked tiles, as Esc does; V and the Select button keep them. In Select, a right click opens
   the map's menu; the thing under the mouse is selected first when it is not selected.
 - VIEW-13: The middle button held moves the map. With Options > Middle button hold > Pan map, the camera moves
   toward the mouse, faster the farther the mouse is from where the button went down, with no move inside 8 pixels
@@ -57,8 +58,8 @@ translates events and shows windows.
 - VIEW-15: Esc works in steps. First it stops a trigger value's selection on the map (TRG-135), then a stroke or a
   shape, then it goes back to Select with nothing picked, and in Select it clears the selection. A stroke ended by Esc
   is one undo step.
-- VIEW-16: A held Spray tool sprays once on the click, then 4 times a second, then faster, up to 20 times a second after 1.5
-  seconds. The press and hold is one undo step.
+- VIEW-16: A held Spray tool sprays once on the click, then after 0.3 seconds again and each 0.15 seconds, always at
+  the same rate. A drag sprays along its way, once for each brush radius. The press and hold is one undo step.
 - VIEW-17: The cursor shows resize arrows on the edges and corners of the selected location, the move cursor over a
   selected object that a press would move, and the paint bucket while a click would fill.
 - VIEW-18: The number row picks the player (1 to 0 are Players 1 to 10, - and = are 11 and 12) by the key's place on the

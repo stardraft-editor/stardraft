@@ -31,6 +31,7 @@ struct TerrainShape {
     bool unramp = false;     // Ramp with Shift (at the press): the ramps under the stroke become the cliff again
 };
 TerrainShape gShape;
+constexpr uint32_t kRampSeed = 1;  // (the Ramp tool's tiles: the same before the press, in the drag and at the end)
 
 void shapeReset() { gShape = TerrainShape{}; }
 
@@ -332,78 +333,85 @@ void bridgeMake(const std::vector<std::pair<int, int>>& pts) {
     setMessage(bridgeText(L"Bridge: length %ls, width %ls. Release the button to place it.", bridgeSize(p.length), bridgeSize(p.width)));
 }
 
-// Ramp: the ramp that the stroke paints (gShape.cells, gShape.ghost), and the status bar says it or why there is none.
+// Ramp: the ramp that the stroke paints (gShape.cells, gShape.ghost), and the status bar says it or why there is none
+// (not for the preview before the press: rampHoverUpdate).
+bool gRampHovering = false;
+void rampSay(const std::wstring& m) {
+    if (!gRampHovering) setMessage(m);
+}
 void rampMake(const std::vector<std::pair<int, int>>& stroke) {
+    const auto setMessage = [](const std::wstring& m) { rampSay(m); };
     const Editor& ed = *appState().ed;
     const bool wide = currentBrush(appState()).size > 0.5f;  // (the least size: the two walls alone, however narrow)
     // (the stroke, then each symmetry copy of it: a mirrored copy's ramp faces the other way, as the cliff there does)
     std::vector<std::vector<std::pair<int, int>>> strokes;
     for (const auto& copy : ed.symmetricShapes(stroke)) strokes.push_back(rampBrushStroke(copy.pts, currentBrush(appState()).size));
-    const auto under = [&] {  // (Shift: the ramps under all of them)
-        std::set<std::pair<int, int>> tiles;
-        for (const auto& s : strokes)
-            for (const auto& t : rampTilesUnder(ed, s)) tiles.insert(t);
-        return std::vector<std::pair<int, int>>(tiles.begin(), tiles.end());
-    };
-    // (a tileset whose ramps are doodads, a mod's: they go on the copy of the map as doodads, or Shift takes them away)
-    if (const std::vector<uint16_t> doodads = rampDoodads(ed); !doodads.empty()) {
-        std::vector<int> doodadsUnder;
-        std::vector<std::pair<int, int>> tilesUnder;  // (the passages' ramps under the stroke: their tiles, made from the ISOM again)
-        if (gShape.unramp) {
-            for (const auto& s : strokes)
-                for (const auto& [x, y] : s)
-                    if (const int d = ed.doodadAt(x, y); d >= 0 && std::find(doodads.begin(), doodads.end(), ed.doodads()[size_t(d)].id) != doodads.end() &&
-                                                         std::find(doodadsUnder.begin(), doodadsUnder.end(), d) == doodadsUnder.end())
-                        doodadsUnder.push_back(d);
-            tilesUnder = under();
-            if (doodadsUnder.empty() && tilesUnder.empty()) return setMessage(L"Ramp with Shift: paint over a ramp to make it the cliff again");
-        }
-        RampPlan why;
-        const std::vector<RampPlan> ramps = gShape.unramp ? std::vector<RampPlan>{} : planRampCopies(ed, strokes, &why, wide);
-        if (!gShape.unramp && ramps.empty())
-            return setMessage(why.problem == RampPlan::Problem::NoIsom ? L"Could not make a ramp. The map has no isometric terrain data."
-                                                                       : L"Ramp: paint along a cliff edge");
+    // The copy of the map with what `edit` does to it (no mirrors: the strokes have the copies already), and its tiles that
+    // are other ones than the map's as the preview.
+    const auto onCopy = [&](const wchar_t* couldNot, const auto& edit) {
         Editor& copy = shapeCopy(ed.gameData());
         std::string error;
-        if (!copy.openChk(ed.chk(), error)) return setMessage(bridgeText(L"Could not make the ramp: %ls", trMessage(error)));
+        if (!copy.openChk(ed.chk(), error)) return setMessage(bridgeText(couldNot, trMessage(error))), false;
         shapeCopySettings(copy, ed);
         copy.setMirrors(0), copy.setTurns(1), copy.setTerrainMask({});
-        int placed = 0;
-        if (gShape.unramp) {
-            if (!doodadsUnder.empty()) copy.deleteDoodads(doodadsUnder);
-            if (!tilesUnder.empty()) copy.remakeTilesFromIsom(tilesUnder);
-        }
-        for (const RampPlan& p : ramps)  // (a ramp doodad, or a passage's ramp: its tiles)
-            placed += p.doodad >= 0 ? copy.placeDoodad(uint16_t(p.doodad), p.x, p.y, true) : copy.placeTileValues(p.tiles) > 0;
-        const std::vector<uint16_t>&a = ed.terrain().tiles, &b = copy.terrain().tiles;
-        if (a.size() == b.size())
-            for (size_t i = 0; i < a.size(); ++i)
-                if (a[i] != b[i]) gShape.ghost.push_back({int(i), b[i]}), gShape.cells.push_back({int(i % ed.width()), int(i / ed.width()), b[i]});
-        gShape.copyHolds = true;
-        if (gShape.unramp) {
-            for (const auto& [x, y] : tilesUnder) gShape.cells.push_back({x, y, 0});  // (not empty: there is something to do)
-            return setMessage(L"Release the button to make the ramp the cliff again");
-        }
-        if (!placed) return setMessage(L"Ramp: paint along a cliff edge");
-        return setMessage(placed > 1 ? bridgeText(L"%ls ramps. Release the button to place them.", std::to_wstring(placed))
-                                     : std::wstring(tr(L"Ramp. Release the button to place it.")));
-    }
-    if (gShape.unramp) {  // (Shift: the ramps under the stroke, made the cliff again on the copy of the map)
-        const std::vector<std::pair<int, int>> tilesUnder = under();
-        if (tilesUnder.empty()) return setMessage(L"Ramp with Shift: paint over a ramp to make it the cliff again");
-        Editor& copy = shapeCopy(ed.gameData());
-        std::string error;
-        if (!copy.openChk(ed.chk(), error)) return setMessage(bridgeText(L"Could not make the cliff again: %ls", trMessage(error)));
-        shapeCopySettings(copy, ed);
-        copy.setMirrors(0), copy.setTurns(1), copy.setTerrainMask({});
-        copy.remakeTilesFromIsom(tilesUnder);
+        edit(copy);
         const std::vector<uint16_t>&a = ed.terrain().tiles, &b = copy.terrain().tiles;
         if (a.size() == b.size())
             for (size_t i = 0; i < a.size(); ++i)
                 if (a[i] != b[i]) gShape.ghost.push_back({int(i), b[i]});
-        gShape.copyHolds = true;
+        return gShape.copyHolds = true;
+    };
+    if (gShape.unramp) {  // (Shift: the ramps under the strokes, doodads and tiles, made the cliff again)
+        const std::vector<uint16_t> ids = allRampDoodads(ed);
+        std::vector<int> doodadsUnder;
+        std::set<std::pair<int, int>> tilesUnder;
+        for (const auto& s : strokes) {
+            for (const auto& [x, y] : s)
+                if (const int d = ed.doodadAt(x, y); d >= 0 && std::find(ids.begin(), ids.end(), ed.doodads()[size_t(d)].id) != ids.end() &&
+                                                     std::find(doodadsUnder.begin(), doodadsUnder.end(), d) == doodadsUnder.end())
+                    doodadsUnder.push_back(d);
+            for (const auto& t : rampTilesUnder(ed, s)) tilesUnder.insert(t);
+        }
+        if (doodadsUnder.empty() && tilesUnder.empty()) return setMessage(L"Ramp with Shift: paint over a ramp to make it the cliff again");
+        if (!onCopy(L"Could not make the cliff again: %ls", [&](Editor& copy) {
+                if (!doodadsUnder.empty()) copy.deleteDoodads(doodadsUnder);
+                if (!tilesUnder.empty()) copy.remakeTilesFromIsom({tilesUnder.begin(), tilesUnder.end()});
+            }))
+            return;
+        for (const auto& [i, v] : gShape.ghost) gShape.cells.push_back({i % ed.width(), i / ed.width(), v});
         for (const auto& [x, y] : tilesUnder) gShape.cells.push_back({x, y, 0});  // (not empty: there is something to do)
         return setMessage(L"Release the button to make the ramp the cliff again");
+    }
+    const auto onProtected = [&](const std::vector<RampPlan>& plans) {  // (a ramp over protected tiles: red, and none is placed)
+        for (const RampPlan& p : plans)
+            for (const Editor::TileAt& c : p.tiles)
+                if (ed.tileProtected(c.x, c.y)) {
+                    for (const RampPlan& q : plans)
+                        for (const Editor::TileAt& r : q.tiles) gShape.red.push_back({r.x, r.y});
+                    return setMessage(L"Part of the ramp is on protected tiles"), true;
+                }
+        return false;
+    };
+    // Ramps of which some are doodads: they go on the copy of the map as doodads (a passage's or a kit's: its tiles).
+    const auto placeDoodads = [&](const std::vector<RampPlan>& plans) {
+        if (onProtected(plans)) return;
+        int placed = 0;
+        if (!onCopy(L"Could not make the ramp: %ls", [&](Editor& copy) {
+                for (const RampPlan& p : plans)
+                    placed += p.doodad >= 0 ? copy.placeDoodad(uint16_t(p.doodad), p.x, p.y, true) : copy.placeTileValues(p.tiles) > 0;
+            }))
+            return;
+        if (!placed) return gShape.ghost.clear(), setMessage(L"Ramp: paint along a cliff edge");
+        for (const auto& [i, v] : gShape.ghost) gShape.cells.push_back({i % ed.width(), i / ed.width(), v});
+        setMessage(placed > 1 ? bridgeText(L"%ls ramps. Release the button to place them.", std::to_wstring(placed))
+                              : std::wstring(tr(L"Ramp. Release the button to place it.")));
+    };
+    if (!rampDoodads(ed).empty()) {  // (a tileset whose ramps are doodads: StarCraft 1.16.1's, a mod's)
+        RampPlan why;
+        const std::vector<RampPlan> ramps = planRampCopies(ed, strokes, &why, wide);
+        if (!ramps.empty()) return placeDoodads(ramps);
+        return setMessage(why.problem == RampPlan::Problem::NoIsom ? L"Could not make a ramp. The map has no isometric terrain data."
+                                                                   : L"Ramp: paint along a cliff edge");
     }
     RampPlan why;  // (no ramp: why)
     std::vector<RampPlan> ramps = planRampCopies(ed, strokes, &why, wide);
@@ -440,6 +448,9 @@ void rampMake(const std::vector<std::pair<int, int>>& stroke) {
             }
         }
     }
+    // (still none: a ramp doodad of the tileset that fits there, as the Doodads palette places it: feedback)
+    if (ramps.empty())
+        if (const std::vector<RampPlan> doodads = planRampCopies(ed, strokes, nullptr, wide, true); !doodads.empty()) return placeDoodads(doodads);
     const std::wstring low = tr(widen(why.low)), high = tr(widen(why.high));
     if (ramps.empty()) {
         switch (why.problem) {
@@ -448,13 +459,9 @@ void rampMake(const std::vector<std::pair<int, int>>& stroke) {
         default: return setMessage(bridgeText(L"Ramp: paint along a cliff edge between %ls and %ls", high, low));
         }
     }
+    if (onProtected(ramps)) return;
     std::vector<Editor::TileAt> tiles;
     for (const RampPlan& p : ramps) tiles.insert(tiles.end(), p.tiles.begin(), p.tiles.end());
-    for (const Editor::TileAt& c : tiles)
-        if (ed.tileProtected(c.x, c.y)) {
-            for (const Editor::TileAt& r : tiles) gShape.red.push_back({r.x, r.y});
-            return setMessage(L"Part of the ramp is on protected tiles");
-        }
     if (reshaped) {  // (the changed cliff and the ramps on the copy: the map takes it)
         reshaped->placeTileValues(tiles);
         const std::vector<uint16_t>&a = ed.terrain().tiles, &b = reshaped->terrain().tiles;
@@ -519,6 +526,42 @@ void shapeUpdate(bool now = false) {
     last = std::chrono::steady_clock::now();
     cost = std::chrono::duration<double, std::milli>(last - t0).count();
 
+}
+
+// Ramp before the press: what a click at the map point (wx, wy) would do (feedback: whether a ramp fits there shows only
+// after the press). Shift: the ramp there that would become the cliff again. Made again only when the point, the map or the
+// settings change, and at most every 2 times its last time (as the shapes' preview), the last one when the mouse rests.
+struct RampHover {
+    std::vector<int64_t> key;
+    std::vector<std::pair<int, uint16_t>> ghost;  // the tiles that change
+    std::vector<std::pair<int, int>> red;         // the tiles of a ramp that protected tiles stop
+    bool fits = false;
+    double cost = 0;
+    std::chrono::steady_clock::time_point last{};
+};
+RampHover gRampHover;
+void rampHoverUpdate(float wx, float wy) {
+    AppState& app = appState();
+    RampHover& h = gRampHover;
+    const bool unramp = shellShiftDown();
+    std::vector<int64_t> key = shapeSettingsKey();
+    for (const int64_t v : {int64_t(reinterpret_cast<uintptr_t>(app.ed.get())), int64_t(wx), int64_t(wy), int64_t(unramp)}) key.push_back(v);
+    if (h.key == key) return;
+    const auto t0 = std::chrono::steady_clock::now();
+    if (h.cost > 12 && std::chrono::duration<double, std::milli>(t0 - h.last).count() < 2 * h.cost) return void(app.dirty = true);  // (again on a later frame)
+    h.key = std::move(key), h.ghost.clear(), h.red.clear(), h.fits = false;
+    if (app.ed->canPaintTerrain()) {
+        const TerrainShape keep = std::exchange(gShape, TerrainShape{});
+        gShape.tool = TRamp, gShape.ed = app.ed.get(), gShape.seed = kRampSeed, gShape.unramp = unramp, gShape.points = {{int(wx), int(wy)}};
+        gRampHovering = true;
+        rampMake(gShape.points);
+        gRampHovering = false;
+        h.fits = !gShape.cells.empty();
+        h.ghost = std::move(gShape.ghost), h.red = std::move(gShape.red);
+        gShape = keep;
+    }
+    h.last = std::chrono::steady_clock::now();
+    h.cost = std::chrono::duration<double, std::milli>(h.last - t0).count();
 }
 
 // The shape tools have something to paint: Isometric a terrain (and the map its isometric terrain data), else the pick of
@@ -686,7 +729,7 @@ void shapeMouseDown(float wx, float wy, bool snap) {
         return;
     }
     shapeReset();
-    gShape.tool = tool, gShape.ed = app.ed.get(), gShape.seed = editSeed();
+    gShape.tool = tool, gShape.ed = app.ed.get(), gShape.seed = tool == TRamp ? kRampSeed : editSeed();
     gShape.unramp = tool == TRamp && snap;
     gShape.points = {p};
     if (tool == TLine || tool == TBridge || isBoxTool(tool)) gShape.points.push_back(p);
