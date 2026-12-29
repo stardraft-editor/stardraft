@@ -172,10 +172,26 @@ struct Builds {
     }
 };
 
+enum class Answer { stop, here, discard };
+// A problem with the checkout: go on with what is here, or put master as GitHub has it in its place (only with a click on that button).
+inline Answer askCheckout(HWND owner, const std::wstring& title, const std::wstring& text, const wchar_t* here, bool discard) {
+    const TASKDIALOG_BUTTON buttons[] = {{100, here}, {101, L"Discard local changes"}};
+    TASKDIALOGCONFIG c{};
+    c.cbSize = sizeof c, c.hwndParent = owner, c.dwFlags = TDF_ALLOW_DIALOG_CANCELLATION | TDF_POSITION_RELATIVE_TO_WINDOW;
+    c.pszWindowTitle = L"StarDraft Dev Launcher", c.pszMainIcon = TD_WARNING_ICON, c.pszMainInstruction = title.c_str(), c.pszContent = text.c_str();
+    c.pButtons = buttons, c.cButtons = discard ? 2 : 1, c.nDefaultButton = 100, c.dwCommonButtons = TDCBF_CANCEL_BUTTON;
+    if (discard) c.pszFooter = L"Discard local changes: the checkout becomes master as it is on GitHub. Git keeps your changes in a stash and your commits in a branch.";
+    int pressed = 0;
+    if (FAILED(TaskDialogIndirect(&c, &pressed, nullptr, nullptr))) return Answer::stop;
+    return pressed == 100 ? Answer::here : pressed == 101 ? Answer::discard : Answer::stop;
+}
+
 // The worker: the editor to start (empty: none).
 inline fs::path work(Window& w, const fs::path& root, const fs::path& bin, const std::wstring& cmake, const Builds& builds) {
     const auto left = [&] { return w.skip || w.closed; };  // (the user did not wait: no question comes any more)
-    const auto ask = [&](const std::wstring& q) { return !left() && MessageBoxW(w.hwnd, q.c_str(), L"StarDraft Dev Launcher", MB_ICONWARNING | MB_YESNO | MB_SETFOREGROUND) == IDYES; };
+    const auto ask = [&](const std::wstring& title, const std::wstring& text, const wchar_t* here = L"Build what is here", bool discard = true) {
+        return left() ? Answer::stop : askCheckout(w.hwnd, title, text, here, discard);
+    };
     const auto count = [](const std::string& n, const wchar_t* what) { return wide(n) + L" " + what + (n == "1" ? L"" : L"s"); };
     const std::wstring gitCommand = L"git -c gc.auto=0 -c maintenance.auto=false ";
     const auto git = [&](const std::wstring& args, std::string* o, DWORD ms = INFINITE) { return run(gitCommand + args, root, o, {}, ms); };
@@ -198,6 +214,33 @@ inline fs::path work(Window& w, const fs::path& root, const fs::path& bin, const
                     {}};
         return run(gitCommand + args, root, o, {}, ms, &lines);
     };
+    // The checkout becomes GitHub's master. Nothing is lost: changed and new files go into a stash, commits that no other branch has into a
+    // branch. (Ignored files, such as the build folder, stay.) No: Git could not do it, and the log says why.
+    const auto discardAll = [&] {
+        w.say(L"Discarding local changes\x2026");
+        gitShown(L"fetch --progress origin master", nullptr, 60000);  // (no connection: the master of the last time)
+        std::string on, changed;
+        if (git(L"rev-parse --abbrev-ref HEAD", &on) != 0 || git(L"status --porcelain", &changed) != 0) return false;
+        const std::wstring from = trimmed(on) == "master" || trimmed(on) == "HEAD" ? L"HEAD" : L"refs/heads/master";
+        SYSTEMTIME t;
+        GetLocalTime(&t);
+        wchar_t kept[64];
+        swprintf(kept, 64, L"before-discard-%04d%02d%02d-%02d%02d%02d", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond);
+        const bool commits = git(L"rev-parse -q --verify " + from, nullptr) == 0 && git(L"merge-base --is-ancestor " + from + L" origin/master", nullptr) != 0;
+        if (commits && gitShown(std::wstring(L"branch ") + kept + L" " + from, nullptr) != 0) return false;
+        const bool files = !trimmed(changed).empty();
+        if (files && gitShown(L"stash push --include-untracked -m \"Before discard\"", nullptr) != 0) return false;
+        if (gitShown(L"checkout --no-track -B master origin/master", nullptr) != 0) return false;
+        w.note(L"Discarded local changes");
+        if (files) w.note(L"  To get the files back: git stash pop");
+        if (commits) w.note(std::wstring(L"  The commits are in the branch ") + kept);
+        return true;
+    };
+    const auto couldNotDiscard = [&] {
+        w.note(L"Could not discard local changes");
+        if (!left()) MessageBoxW(w.hwnd, L"Could not discard local changes. The log shows why.", L"StarDraft Dev Launcher", MB_ICONERROR);
+        return fs::path();
+    };
     SetEnvironmentVariableW(L"GIT_TERMINAL_PROMPT", L"0"), SetEnvironmentVariableW(L"GCM_INTERACTIVE", L"never");  // (no question for a password)
     w.say(L"Checking master\x2026");
     w.note(L"> git ls-remote origin refs/heads/master");
@@ -217,8 +260,14 @@ inline fs::path work(Window& w, const fs::path& root, const fs::path& bin, const
     if (!gitHere) {
         w.note(L"Git did not answer: the version is not checked");
     } else if (branch != "master") {
-        if (!ask(L"The checkout is on " + (branch == "HEAD" ? std::wstring(L"no branch") : wide(branch)) + L", not on master.\n\nBuild and start it anyway?")) return {};
-        w.note(L"On " + wide(branch) + L", not on master");
+        const Answer a = ask(L"The checkout is on " + (branch == "HEAD" ? std::wstring(L"no branch") : wide(branch)) + L", not on master", L"Build and start it anyway?");
+        if (a == Answer::stop) return {};
+        if (a == Answer::discard) {
+            if (!discardAll()) return couldNotDiscard();
+            newest = newestSource(root);
+        } else {
+            w.note(L"On " + wide(branch) + L", not on master");
+        }
     } else if (!reached) {
         w.note(L"Could not reach GitHub: the newest commits are not checked");
     } else if (remote == head || git(L"merge-base --is-ancestor " + wide(remote) + L" HEAD", &out) == 0) {
@@ -247,14 +296,23 @@ inline fs::path work(Window& w, const fs::path& root, const fs::path& bin, const
         };
         if (own && git(L"merge-tree --write-tree --name-only --no-messages HEAD origin/master", &out) == 1) {
             const size_t files = out.find('\n');  // (the first line is the tree)
-            if (!ask(L"The " + count(behind, L"newer commit") + L" on GitHub and the " + count(ahead, L"commit") + L" that only this checkout has change the same lines:\n\n" +
-                     wide(trimmed(files == std::string::npos ? out : out.substr(files + 1)).substr(0, 700)) + L"\n\nNothing was merged. Build and start what is here?"))
-                return {};
-            w.note(L"On master, " + count(behind, L"commit") + L" behind");
+            const Answer a = ask(L"Your commits and the newer ones on GitHub change the same lines",
+                                 L"Newer on GitHub: " + count(behind, L"commit") + L". Only here: " + count(ahead, L"commit") + L".\n\n" +
+                                     wide(trimmed(files == std::string::npos ? out : out.substr(files + 1)).substr(0, 700)) + L"\n\nNothing was merged. Build and start what is here?");
+            if (a == Answer::stop) return {};
+            if (a == Answer::discard) {
+                if (!discardAll()) return couldNotDiscard();
+                newest = newestSource(root);
+            } else {
+                w.note(L"On master, " + count(behind, L"commit") + L" behind");
+            }
         } else if (merge()) {
             w.note((own ? L"Merged " : L"Pulled ") + count(behind, L"commit")), newest = newestSource(root);
-        } else if (!ask(L"Could not pull " + count(behind, L"commit") + L":\n\n" + wide(out.substr(0, 700)) + L"\n\nBuild and start what is here?")) {
-            return {};
+        } else {
+            const Answer a = ask(L"Could not pull " + count(behind, L"commit"), wide(trimmed(out).substr(0, 700)) + L"\n\nBuild and start what is here?");
+            if (a == Answer::stop) return {};
+            if (a == Answer::discard && !discardAll()) return couldNotDiscard();
+            if (a == Answer::discard) newest = newestSource(root);
         }
     }
     if (left()) return {};
@@ -311,10 +369,21 @@ inline fs::path work(Window& w, const fs::path& root, const fs::path& bin, const
         if (l.find(": error ") != std::string::npos || l.find(": fatal error ") != std::string::npos || l.find("CMake Error") != std::string::npos) first = wide(trimmed(l.substr(0, 400)));
         at = end + 1;
     }
-    const std::wstring what = L"The build failed.\n\n" + first + L"\n\nThe log: " + log.wstring();
-    if (const fs::path old = builds.newest(); !old.empty()) return ask(what + L"\n\nStart the last build?") ? old : fs::path();
-    if (!left()) MessageBoxW(w.hwnd, what.c_str(), L"StarDraft Dev Launcher", MB_ICONERROR);
-    return {};
+    const std::wstring what = first + (first.empty() ? L"" : L"\n\n") + L"The log: " + log.wstring();
+    // Local changes can be the reason: with them, there is a button that discards them and builds again.
+    std::string changed, on;
+    git(L"status --porcelain", &changed), git(L"rev-parse --abbrev-ref HEAD", &on);
+    const bool local = gitHere && (!trimmed(changed).empty() || trimmed(on) != "master" || git(L"merge-base --is-ancestor HEAD origin/master", nullptr) != 0);
+    const fs::path old = builds.newest();
+    if (old.empty() && !local) {
+        if (!left()) MessageBoxW(w.hwnd, (L"The build failed\n\n" + what).c_str(), L"StarDraft Dev Launcher", MB_ICONERROR);
+        return {};
+    }
+    const Answer a = ask(L"The build failed", what, old.empty() ? L"Build again" : L"Start last build", local);
+    if (a == Answer::stop) return {};
+    if (a == Answer::here && !old.empty()) return old;
+    if (a == Answer::discard && !discardAll()) return couldNotDiscard();
+    return work(w, root, bin, cmake, builds);
 }
 
 constexpr COLORREF kGround = RGB(30, 41, 59), kLogGround = RGB(15, 23, 42), kInk = RGB(226, 232, 240);  // (blue: not the program's own look)

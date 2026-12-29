@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ matrix.kind == 'before' && '70aed12' || github.sha }}
+          ref: ${{ matrix.kind == 'before' && '70aed1287348359e85d8633b231aaee6d0b1713f' || github.sha }}
       - if: matrix.kind == 'ninja'
         uses: ilammy/msvc-dev-cmd@v1
       - name: Time
@@ -24,8 +24,6 @@ jobs:
           if ($kind -eq 'mp') { $env:CFLAGS = '/MP'; $env:CXXFLAGS = '/MP' }
           if ($kind -eq 'multitool') { $opts += '-DCMAKE_VS_GLOBALS=UseMultiToolTask=true;EnforceProcessCountAcrossBuilds=true' }
           if ($kind -eq 'ninja') { python -m pip install ninja; $opts += @('-G', 'Ninja Multi-Config', '-DCMAKE_C_COMPILER=cl', '-DCMAKE_CXX_COMPILER=cl') }
-          else { $opts += @('-G', 'Visual Studio 17 2022') }
-          if (-not (Test-Path 'C:\Program Files\Microsoft Visual Studio\2022')) { $opts = $opts | Where-Object { $_ -notin '-G', 'Visual Studio 17 2022' } }
           cmake --version
           function T($name, $block) {
             $w = [Diagnostics.Stopwatch]::StartNew(); & $block | Out-File -Append log.txt; $code = $LASTEXITCODE
