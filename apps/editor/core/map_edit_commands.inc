@@ -367,7 +367,7 @@ std::map<std::pair<int, int>, uint16_t> movedGround(const Editor& ed, const std:
         for (size_t i = 0; i < piece.size(); ++i)
             for (const auto& at : around({piece[i]}, true)) ring.push_back(at);
         uint16_t ground = 0;
-        for (int far = 0; far < 8 && !ground && !ring.empty(); ++far) {
+        for (int steps = 0; steps < 8 && !ground && !ring.empty(); ++steps) {
             std::map<int, int> count;
             for (const auto& [x, y] : ring)
                 if (const int t = terrainOf(x, y); t > 0) ++count[t];

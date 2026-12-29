@@ -411,11 +411,11 @@ void rampMake(const std::vector<std::pair<int, int>>& stroke) {
     Editor* reshaped = nullptr;
     const auto uncovered = [&](const std::vector<std::pair<int, int>>& pts) {  // (a point of the stroke 3 tiles or more from the ramps)
         for (const auto& [x, y] : pts) {
-            bool far = true;
+            bool apart = true;
             for (const RampPlan& p : ramps)
                 for (const Editor::TileAt& c : p.tiles)
-                    if (std::hypot(32.0 * c.x + 16 - x, 32.0 * c.y + 16 - y) <= 96) far = false;
-            if (far) return true;
+                    if (std::hypot(32.0 * c.x + 16 - x, 32.0 * c.y + 16 - y) <= 96) apart = false;
+            if (apart) return true;
         }
         return false;
     };
