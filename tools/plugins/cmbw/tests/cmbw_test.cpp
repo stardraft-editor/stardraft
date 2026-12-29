@@ -1031,6 +1031,89 @@ int main(int argc, char** argv) {
         }
         if (gameCases) CHECK(gameBroken == 0, "a mod terrain painted on a mod terrain that is its game ground inside keeps that terrain");
     }
+    {
+        // What stands on a terrain stands on every terrain with the same center tiles (MOD-131), in every tileset: Higher Dirt
+        // on High Dirt that is on Dirt, on Crushed Rock or on Jungle. No other terrain comes with it, the tiles are the
+        // ISOM's, and a map saved and opened again has the same terrains.
+        // A drag with new variants keeps the two halves of each piece together (MOD-132), and detailed tiles at 0 percent are
+        // none (MOD-133).
+        int grounds = 0, wrong = 0, dragged = 0, broken = 0, detailed = 0;
+        const int percent = detailedTilePercent();
+        for (uint16_t era = 0; era < 8; ++era) {
+            Editor base(data);
+            if (!base.newMap(64, 64, era, 1, err) && !base.newMap(64, 64, era, 2, err)) continue;
+            const Tileset& t = base.tileset();
+            const IsomTerrainTable* table = base.isomTable();
+            // (the game terrain under a mod terrain, and the mod terrains between, the top one last)
+            auto way = [&](uint16_t id, std::vector<uint16_t>& over) {
+                over.clear();
+                for (const Tileset::ModTerrain* m = t.modTerrain(id); m && over.size() < 16; m = t.modTerrain(id)) over.insert(over.begin(), id), id = m->ground;
+                return id;
+            };
+            std::vector<uint16_t> over;
+            for (const IsomTerrainTable::Pair& p : table->pairs()) {
+                if (!p.savedGround) continue;
+                Editor e(data);
+                if (!e.newMap(64, 64, era, way(p.b, over), err)) continue;
+                for (size_t i = 0; i < over.size(); ++i) e.paintBrush(1024, 1024, over[i], Brush{Brush::Diamond, i + 1 < over.size() ? 14.0f : 8.0f});
+                auto terrains = [&](const IsomGrid& g) {
+                    std::vector<uint16_t> all;
+                    for (int y = 0; y < 64; ++y)
+                        for (int x = 0; x < 32; ++x) all.push_back(g.terrainAt(x, y));
+                    return all;
+                };
+                const std::vector<uint16_t> before = terrains(e.isomGrid());
+                e.paintBrush(1024, 1024, p.a, Brush{Brush::Diamond, 2.0f});
+                const std::vector<uint16_t> after = terrains(e.isomGrid());
+                bool ok = std::find(after.begin(), after.end(), p.a) != after.end();
+                for (uint16_t v : after) ok = ok && (v == p.a || std::find(before.begin(), before.end(), v) != before.end());
+                for (uint8_t v : e.tilesNotFromIsom()) ok = ok && !v;
+                IsomGrid again;
+                again.setTileset(&t), again.setTable(table);
+                ok = ok && again.load(e.chk(), err) && terrains(again) == after;
+                ++grounds;
+                if (!ok) ++wrong, std::printf("      %s on %s: not right\n", table->terrainName(p.a), table->terrainName(p.b));
+            }
+            setDetailedTilePercent(0);
+            for (const Tileset::ModTerrain& m : t.modTerrains) {
+                Editor e(data);
+                if (!e.newMap(64, 64, era, way(m.ground, over), err)) continue;
+                for (uint16_t id : over) e.paintBrush(1024, 1024, id, Brush{Brush::Diamond, 14.0f});
+                std::set<std::pair<uint16_t, uint16_t>> pairs;
+                std::set<uint16_t> halves;
+                for (const auto& q : m.pieces) pairs.insert({q[1], q[2]}), halves.insert(q[1]), halves.insert(q[2]);
+                const auto rare = t.detailedPieces(m);
+                const Brush two{Brush::Diamond, 2.0f};
+                e.beginTerrainStroke();
+                for (int k = 0; k < 40; ++k) {
+                    const int x = 700 + (k < 20 ? k : 40 - k) * 32, y = 900 + k * 8;
+                    if (e.brushAllTerrain(x, y, two, m.id)) e.rerollTerrain(x, y, two, uint32_t(k + 1));
+                    e.paintBrush(x, y, m.id, two);
+                }
+                e.endTerrainStroke();
+                ++dragged;
+                const TerrainLayer tile = readTerrain(e.chk(), "TILE");
+                int bad = 0, seen = 0;
+                for (size_t i = 0; i + 1 < tile.tiles.size(); i += 2) {
+                    const std::pair<uint16_t, uint16_t> q{tile.tiles[i], tile.tiles[i + 1]};
+                    // (a tile of the game's groups can be the ground's)
+                    bad += (q.first >> 4) >= 1024 && halves.count(q.first) && halves.count(q.second) && !pairs.count(q);
+                    seen += (q.first >> 4) >= 1024 && rare.count(q) != 0;
+                }
+                // (a set whose only pieces for some rect are detailed ones has them there)
+                std::map<uint16_t, bool> plain;
+                for (const auto& q : m.pieces) plain[q[0]] = plain[q[0]] || !rare.count({q[1], q[2]});
+                const bool allPlain = std::all_of(plain.begin(), plain.end(), [](const auto& q) { return q.second; });
+                broken += bad, detailed += allPlain ? seen : 0;
+                if (bad || (seen && allPlain)) std::printf("      %s dragged: %d broken pieces, %d detailed\n", m.name.c_str(), bad, seen);
+            }
+            setDetailedTilePercent(percent);
+        }
+        std::printf("      %d grounds by their center tiles, %d terrains dragged\n", grounds, dragged);
+        CHECK(grounds > 0 && wrong == 0, "what stands on a terrain stands on every terrain with the same center tiles");
+        CHECK(dragged > 0 && broken == 0, "a drag with new variants keeps each piece of a mod terrain whole");
+        CHECK(detailed == 0, "detailed tiles at 0 percent: none in a mod terrain");
+    }
     if (const Tileset::ModTerrain* asphalt = ed.era() == 3 && !ts.modTerrains.empty() ? &ts.modTerrains[0] : nullptr) {
         // Ash World's Asphalt (the mod's brush set Asphalt-1-dirt, in the terrain list): painted on Dirt, its rects are the
         // set's pieces; Dirt painted beside it keeps it Asphalt; Lava painted is Lava.

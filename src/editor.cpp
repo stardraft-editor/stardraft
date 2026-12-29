@@ -598,7 +598,36 @@ void Editor::buildModTable() {
                     (!g || (o.groundTemplate ? o.groundTemplate : o.ground) == templGround))
                     extras.back().twins.push_back(o.id);
         }
-        modTable_ = IsomTerrainTable::withExtras(*game, extras, std::max<uint16_t>(game->shapeEnd(), uint16_t(tiles->shapeCount())));
+        // The terrains with the same center tiles: what stands on one stands on each of them (High Dirt on Dirt, on Crushed
+        // Rock or on Jungle is one ground for Higher Dirt). By the tile groups inside each terrain.
+        std::map<uint16_t, std::set<uint16_t>> inside;
+        for (uint16_t id = 1; id <= game->terrainCount(); ++id)
+            if (game->isTerrain(id))
+                for (int par : {0, 1})
+                    for (uint16_t g : tiles->groups(par, id, id)) inside[id].insert(uint16_t(g & ~1));
+        for (const Tileset::ModTerrain& m : tileset_.modTerrains) {
+            const Tileset* of = m.foreign() ? templateTileset(m.templateEra) : &tileset_;  // (its pieces are for that tileset's groups)
+            const IsomTiles* its = of && !of->groups.empty() ? IsomTiles::forTileset(*of) : nullptr;
+            if (!its) continue;
+            const uint16_t templ = m.foreign() ? m.templateTerrain : m.standIn;
+            std::set<uint16_t> fill;  // (the template's groups for the inside)
+            for (int par : {0, 1})
+                for (uint16_t g : its->groups(par, templ, templ)) fill.insert(g);
+            for (size_t i = 0; i + m.gapPieces < m.pieces.size(); ++i)
+                if (const auto& [g, l, r] = m.pieces[i]; l > 1 && r > 1 && fill.count(g)) inside[m.id].insert(uint16_t((l >> 4) & ~1));
+        }
+        std::vector<IsomTerrainTable::SameGround> same;
+        auto addSame = [&](uint16_t terrain, uint16_t ground) {
+            const auto g = inside.find(ground);
+            if (g == inside.end() || g->second.empty()) return;
+            for (const auto& [id, tilesOf] : inside)
+                if (id != terrain && id != ground && tilesOf == g->second) same.push_back({terrain, ground, id});
+        };
+        for (const Tileset::ModTerrain& m : tileset_.modTerrains) addSame(m.id, m.ground);
+        const std::vector<uint16_t> grounds = IsomTerrainTable::gameGrounds(*game);
+        for (uint16_t id = 1; id < grounds.size(); ++id)
+            if (grounds[id] && game->isTerrain(id)) addSame(id, grounds[id]);
+        modTable_ = IsomTerrainTable::withExtras(*game, extras, std::max<uint16_t>(game->shapeEnd(), uint16_t(tiles->shapeCount())), same);
     }
 }
 

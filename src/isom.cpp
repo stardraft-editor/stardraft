@@ -123,7 +123,25 @@ bool IsomTerrainTable::twinOnly(uint16_t a, uint16_t b) const {
 
 static_assert(IsomTerrainTable::kMoreIds == Tileset::kMoreModTerrainIds && IsomTerrainTable::kMoreCount == Tileset::kMoreModTerrainCount, "one range of more ids");
 
-std::unique_ptr<IsomTerrainTable> IsomTerrainTable::withExtras(const IsomTerrainTable& game, const std::vector<Extra>& extras, uint16_t firstValue) {
+std::vector<uint16_t> IsomTerrainTable::gameGrounds(const IsomTerrainTable& game) {
+    const size_t n = game.names_.size();
+    std::vector<std::vector<uint16_t>> next(n + 1);
+    for (const auto& p : game.pairs_)
+        if (p.a >= 1 && p.b >= 1 && p.a <= n && p.b <= n) next[p.a].push_back(p.b), next[p.b].push_back(p.a);
+    uint16_t root = 1;
+    for (uint16_t i = 1; i <= n; ++i)
+        if (next[i].size() > next[root].size()) root = i;
+    std::vector<uint16_t> parent(n + 1, 0), queue{root};
+    parent[root] = root;
+    for (size_t q = 0; q < queue.size(); ++q)
+        for (uint16_t b : next[queue[q]])
+            if (!parent[b]) parent[b] = queue[q], queue.push_back(b);
+    parent[root] = 0;
+    return parent;
+}
+
+std::unique_ptr<IsomTerrainTable> IsomTerrainTable::withExtras(const IsomTerrainTable& game, const std::vector<Extra>& extras, uint16_t firstValue,
+                                                               const std::vector<SameGround>& same) {
     auto t = std::make_unique<IsomTerrainTable>(game.firstTransition_, game.pairs_, game.names_);
     t->game_ = &game;
     // The game terrains named as the mod terrains are, "X (Y)": each with the terrain it stands on, its parent in the
@@ -131,21 +149,11 @@ std::unique_ptr<IsomTerrainTable> IsomTerrainTable::withExtras(const IsomTerrain
     // main terrain keeps its name.
     {
         const size_t n = t->names_.size();
-        std::vector<std::vector<uint16_t>> next(n + 1);
-        for (const auto& p : game.pairs_)
-            if (p.a >= 1 && p.b >= 1 && p.a <= n && p.b <= n) next[p.a].push_back(p.b), next[p.b].push_back(p.a);
-        uint16_t root = 1;
-        for (uint16_t i = 1; i <= n; ++i)
-            if (next[i].size() > next[root].size()) root = i;
-        std::vector<uint16_t> parent(n + 1, 0), queue{root};
-        parent[root] = root;
-        for (size_t q = 0; q < queue.size(); ++q)
-            for (uint16_t b : next[queue[q]])
-                if (!parent[b]) parent[b] = queue[q], queue.push_back(b);
+        const std::vector<uint16_t> parent = gameGrounds(game);
         t->gameNames_.resize(n);
         for (uint16_t i = 1; i <= n; ++i) {
             const char* own = game.names_[i - 1u];
-            t->gameNames_[i - 1u] = own[0] && parent[i] && parent[i] != i ? std::string(own) + " (" + game.names_[parent[i] - 1u] + ")" : own;
+            t->gameNames_[i - 1u] = own[0] && parent[i] ? std::string(own) + " (" + game.names_[parent[i] - 1u] + ")" : own;
         }
         for (uint16_t i = 1; i <= n; ++i) t->names_[i - 1u] = t->gameNames_[i - 1u].c_str();
     }
@@ -195,15 +203,45 @@ std::unique_ptr<IsomTerrainTable> IsomTerrainTable::withExtras(const IsomTerrain
         t->pairs_.push_back(p);
         w = uint16_t(w + 15);
     }
+    // Its borders with the other terrains that have the center tiles of its ground: the same pieces again. They have no
+    // values in the ISOM: what they are depends on the tiles of the rules file, which its author changes, and a value that
+    // moves would break the maps that have it.
+    for (const SameGround& s : same) {
+        if (!t->isTerrain(s.terrain) || !t->isTerrain(s.like) || s.terrain == s.like || s.like == s.ground || t->linked(s.terrain, s.like)) continue;
+        const Pair* home = nullptr;
+        for (const Pair& p : t->pairs_)
+            if (!p.twin && ((p.a == s.terrain && p.b == s.ground) || (!p.ta && p.b == s.terrain && p.a == s.ground))) home = &p;
+        if (!home || t->unsaved_.size() + 14 > size_t(0xFFFF - kUnsavedShapes)) continue;
+        Pair p{uint16_t(kUnsavedShapes + t->unsaved_.size()), s.terrain, s.like, home->ta ? home->ta : s.terrain, home->ta ? home->tb : s.ground, home->tag};
+        p.twin = true, p.savedGround = s.ground;
+        t->pairs_.push_back(p);
+        t->levels_ = true;
+        for (const auto& pat : kPairPatterns) {
+            std::array<uint16_t, 4> c;
+            for (size_t i = 0; i < 4; ++i) c[i] = pat[i] ? s.ground : s.terrain;
+            t->unsaved_.push_back(t->shapeFor(c));
+        }
+    }
     t->indexShapes();
     return t;
 }
 
 uint16_t IsomTerrainTable::shapeEnd() const {
     uint16_t end = firstTransition_;
-    for (const auto& p : pairs_) end = std::max<uint16_t>(end, uint16_t(p.firstShape + 14));
+    for (const auto& p : pairs_)
+        if (!p.savedGround) end = std::max<uint16_t>(end, uint16_t(p.firstShape + 14));
     for (const auto& s : solids_) end = std::max<uint16_t>(end, uint16_t(s.shape + 1));
     return end;
+}
+
+bool IsomTerrainTable::savedTwins(uint16_t shape, uint16_t& ground, std::vector<uint16_t>& twins) const {
+    twins.clear();
+    const Pair* own = unsaved_.empty() || solidOf(shape) ? nullptr : pairOf(shape);
+    if (!own || own->savedGround) return false;
+    for (const Pair& p : pairs_)
+        if (p.savedGround && ((own->a == p.a && own->b == p.savedGround) || (!own->ta && own->b == p.a && own->a == p.savedGround)))
+            ground = p.savedGround, twins.push_back(p.b);
+    return !twins.empty();
 }
 
 bool IsomTerrainTable::levelGround(uint16_t left, uint16_t right, uint16_t& from, uint16_t& to, uint16_t& tag) const {
@@ -317,6 +355,10 @@ uint16_t IsomTerrainTable::shapeFor(const std::array<uint16_t, 4>& c) const {
     return 0;
 }
 
+bool IsomTerrainTable::sameGround(uint16_t terrain, uint16_t ground) const {
+    return std::any_of(pairs_.begin(), pairs_.end(), [&](const Pair& p) { return p.savedGround && p.a == terrain && p.b == ground; });
+}
+
 int IsomTerrainTable::distance(uint16_t a, uint16_t b) const {
     const int n = idCount();
     if (distances_.empty()) {
@@ -342,8 +384,14 @@ int IsomTerrainTable::diameter() const {
 std::vector<uint16_t> IsomTerrainTable::groundsOf(uint16_t terrain) const {
     std::vector<uint16_t> out;
     bool twins = false;
+    auto add = [&](uint16_t g) {
+        if (std::find(out.begin(), out.end(), g) == out.end()) out.push_back(g);
+    };
     for (const auto& p : pairs_)
-        if (p.ta && p.a == terrain && std::find(out.begin(), out.end(), p.b) == out.end()) out.push_back(p.b), twins = twins || p.twin;
+        if (p.ta && p.a == terrain) {
+            if (p.savedGround) add(p.savedGround);  // (a game terrain's own ground: its border is not a mod's)
+            add(p.b), twins = twins || p.twin;
+        }
     if (!twins) out.clear();
     return out;
 }
@@ -407,19 +455,23 @@ bool IsomGrid::load(const Chk& chk, std::string& error) {
         error = std::string("no ISOM terrain table for tileset ") + tilesetName(era_);
         return false;
     }
-    pieces_.clear(), gameTile_.clear(), pieceVariant_.clear(), foreign_.clear();
+    pieces_.clear(), detailed_.clear(), gameTile_.clear(), foreignTile_.clear(), pieceVariant_.clear(), foreign_.clear();
     if (table_->hasExtras() && tileset_)
         for (const auto& m : tileset_->modTerrains) {
             auto& variants = pieceVariant_.emplace_back();
             for (const auto& p : m.pieces)
                 if (p.variant >= 0) variants.emplace(p, uint8_t(p.variant));
             foreign_.push_back(m.foreign() ? 1 : 0);
+            detailed_.push_back(tileset_->detailedPieces(m));
             auto& by = pieces_.emplace_back();
             for (size_t i = 0; i < m.pieces.size(); ++i) {
                 const auto& [g, l, r] = m.pieces[i];
                 by[g].push_back({l, r});
                 // (another tileset's template: its groups are not this tileset's, the map's own pass has none of its tiles)
-                if (i + m.gapPieces < m.pieces.size() && !m.foreign()) {  // (a gap's null tile stands for no one game tile; so does a NULL half)
+                if (i + m.gapPieces < m.pieces.size() && m.foreign()) {
+                    if (l > 1) foreignTile_.insert(l);
+                    if (r > 1) foreignTile_.insert(r);
+                } else if (i + m.gapPieces < m.pieces.size()) {  // (a gap's null tile stands for no one game tile; so does a NULL half)
                     if (l > 1) gameTile_.emplace(l, uint16_t(g << 4));
                     if (r > 1) gameTile_.emplace(r, uint16_t((g + 1) << 4));
                 }
@@ -478,9 +530,68 @@ bool IsomGrid::load(const Chk& chk, std::string& error) {
             }
     }
 
+    if (table_->hasUnsaved()) findSavedTwins();
+
     diamondDirty_.assign(shapes_.size(), 0);
     dirtyRects_.assign(size_t(rectCols_) * rectRows_, 0);
     return true;
+}
+
+// The ISOM has the border of a terrain on a twin of its ground as the border on the ground itself (Pair::savedGround).
+// The diamonds around say which ground it is: the inside of the twin, or the twin's own border. From there it goes along
+// the border, from each corner to the others of its diamonds.
+void IsomGrid::findSavedTwins() {
+    struct Border {
+        int x, y;
+        uint16_t ground;
+        std::vector<uint16_t> twins;
+        std::array<uint16_t, 4> c;
+    };
+    static const int at[4][2] = {{-1, 0}, {0, -1}, {1, 0}, {0, 1}};
+    std::vector<Border> borders;
+    std::vector<uint8_t> known(corners_.size(), 0);  // (a corner that a diamond with a terrain of its own names)
+    auto idx = [&](int x, int y) { return size_t(y + 1) * (rectCols_ + 3) + (x + 1); };
+    std::map<uint16_t, std::pair<uint16_t, std::vector<uint16_t>>> twinsOf;  // (by shape)
+    for (int y = 0; y <= rectRows_; ++y)
+        for (int x = (y & 1); x <= rectCols_; x += 2) {
+            const uint16_t s = shapeAt(x, y);
+            auto [it, fresh] = twinsOf.try_emplace(s);
+            if (fresh) table_->savedTwins(s, it->second.first, it->second.second);
+            const auto c = table_->corners(s);
+            const bool open = !it->second.second.empty();
+            if (open) borders.push_back({x, y, it->second.first, it->second.second, c});
+            for (int k = 0; k < 4; ++k)
+                if (c[size_t(k)] && !(open && c[size_t(k)] == it->second.first)) {
+                    const int cx = x + at[k][0], cy = y + at[k][1];
+                    if (!known[idx(cx, cy)]) corner(cx, cy) = c[size_t(k)], known[idx(cx, cy)] = 1;
+                }
+        }
+    if (borders.empty()) return;
+    std::unordered_map<size_t, size_t> borderAt;
+    for (size_t i = 0; i < borders.size(); ++i) borderAt[size_t(borders[i].y) * (rectCols_ + 1) + borders[i].x] = i;
+    std::vector<std::pair<int, int>> queue;
+    for (const Border& b : borders)
+        for (int k = 0; k < 4; ++k)
+            if (b.c[size_t(k)] == b.ground && known[idx(b.x + at[k][0], b.y + at[k][1])]) queue.push_back({b.x + at[k][0], b.y + at[k][1]});
+    for (size_t head = 0; head < queue.size(); ++head) {
+        const auto [cx, cy] = queue[head];
+        const uint16_t g = corner(cx, cy);
+        for (const auto& d : at) {
+            const int x = cx + d[0], y = cy + d[1];
+            const auto it = inGrid(x, y) ? borderAt.find(size_t(y) * (rectCols_ + 1) + x) : borderAt.end();
+            if (it == borderAt.end()) continue;
+            const Border& b = borders[it->second];
+            if (g != b.ground && std::find(b.twins.begin(), b.twins.end(), g) == b.twins.end()) continue;
+            for (int k = 0; k < 4; ++k) {
+                const int ox = x + at[k][0], oy = y + at[k][1];
+                if (b.c[size_t(k)] != b.ground || known[idx(ox, oy)]) continue;
+                corner(ox, oy) = g, known[idx(ox, oy)] = 1;
+                queue.push_back({ox, oy});
+            }
+        }
+    }
+    for (const Border& b : borders)
+        if (const uint16_t s = table_->shapeFor(cornersOf(b.x, b.y))) shapes_[size_t(b.y) * (rectCols_ + 1) + b.x] = s;
 }
 
 bool IsomGrid::hasUnknownShapes(int x0, int y0, int x1, int y1) const {
@@ -682,20 +793,22 @@ bool IsomGrid::apply(const std::vector<CornerValue>& locked) {
     avoid_.clear();
     const uint16_t terrain = locked.front().terrain;
     const std::vector<uint16_t> grounds = table_->groundsOf(terrain);
-    if (grounds.size() > 1 && strokeTerrain_ == terrain && strokeGround_) {
-        for (uint16_t g : grounds)
-            if (g != strokeGround_) avoid_.push_back(g);
-    } else if (grounds.size() > 1) {
-        // (none of them there: the one nearest to the terrains there, so a stroke on Dirt makes the way up to it)
+    if (grounds.size() > 1) {
+        // (none of them there: the one nearest to the terrains there, so a stroke on Dirt makes the way up to it; one with
+        // only the center tiles of the ground is taken where it is, never made)
         std::vector<int> count(grounds.size(), 0), far(grounds.size(), 0);
         static const int nb[8][2] = {{1, 1}, {1, -1}, {-1, 1}, {-1, -1}, {2, 0}, {-2, 0}, {0, 2}, {0, -2}};
         for (const auto& c : locked)
             for (const auto& d : nb)
                 if (const int x = c.x + d[0], y = c.y + d[1]; isCorner(x, y))
                     for (size_t k = 0; k < grounds.size(); ++k)
-                        count[k] += corner(x, y) == grounds[k], far[k] += table_->distance(grounds[k], corner(x, y));
+                        count[k] += corner(x, y) == grounds[k], far[k] += table_->sameGround(terrain, grounds[k]) ? 100000 : table_->distance(grounds[k], corner(x, y));
         size_t best = size_t(std::max_element(count.begin(), count.end()) - count.begin());
-        if (!count[best]) best = size_t(std::min_element(far.begin(), far.end()) - far.begin());
+        // (the stroke's ground stays while the stroke is beside it, or beside none of them: over another of them only, as
+        // from one plateau to the next, the stroke goes on with that one)
+        const size_t stroke = strokeTerrain_ == terrain ? size_t(std::find(grounds.begin(), grounds.end(), strokeGround_) - grounds.begin()) : grounds.size();
+        if (stroke < grounds.size() && (count[stroke] || !count[best])) best = stroke;
+        else if (!count[best]) best = size_t(std::min_element(far.begin(), far.end()) - far.begin());
         for (size_t k = 0; k < grounds.size(); ++k)
             if (k != best) avoid_.push_back(grounds[k]);
         strokeTerrain_ = terrain, strokeGround_ = grounds[best];
@@ -1309,7 +1422,7 @@ int IsomGrid::rerollPieces(Chk& chk, const std::vector<std::pair<int, int>>& rec
         uint16_t gl = 0, gr = 0;
         const size_t k = size_t(ry) * mapWidth_ + 2 * size_t(rx);
         return rx >= 0 && ry >= 0 && rx < rectCols_ && ry < rectRows_ && 2 * rx + 1 < mapWidth_ && k + 1 < before.tiles.size() &&
-               gameTile_.count(before.tiles[k]) && gameTile_.count(before.tiles[k + 1]) && rectTemplate(rx, ry, gl, gr, tag) && tag;
+               pieceTile(before.tiles[k]) && pieceTile(before.tiles[k + 1]) && rectTemplate(rx, ry, gl, gr, tag) && tag;
     };
     std::vector<uint8_t> mask(size_t(rectCols_) * rectRows_, 0);
     for (auto [rx, ry] : rects) {
@@ -1322,6 +1435,7 @@ int IsomGrid::rerollPieces(Chk& chk, const std::vector<std::pair<int, int>>& rec
     const Chk work = gameCopy(chk);
     pieceSalt_ = salt | 1u;
     putPieces(chk, work, mask);
+    putForeign(chk, mask);
     pieceSalt_ = 0;
     const TerrainLayer after = readTerrain(chk, "TILE");
     int n = 0;
@@ -1481,16 +1595,26 @@ std::pair<uint16_t, uint16_t> IsomGrid::templatePair(uint16_t l, uint16_t r) con
     return {gl, gr};
 }
 
-std::pair<uint16_t, uint16_t> IsomGrid::pickPiece(const std::vector<std::pair<uint16_t, uint16_t>>& pieces, const TerrainLayer& tile, int rx,
-                                                  int ry, uint32_t h) const {
-    return pickModPiece(*tileset_, pieces, tile, rx, ry, h);
+std::pair<uint16_t, uint16_t> IsomGrid::pickPiece(uint16_t tag, const std::vector<std::pair<uint16_t, uint16_t>>& pieces, const TerrainLayer& tile,
+                                                  int rx, int ry, uint32_t h) const {
+    return pickModPiece(*tileset_, pieces, detailed_[tag - 1u], tile, rx, ry, h);
 }
 
-std::pair<uint16_t, uint16_t> pickModPiece(const Tileset& tileset, const std::vector<std::pair<uint16_t, uint16_t>>& pieces, const TerrainLayer& tile,
-                                           int rx, int ry, uint32_t h) {
-    // (a set's first two variants of a rect are its plain ones, the others carry cracks, gates or marks: those 4 times as
-    // often, as the fill's first variants; the maps put the others in here and there)
-    auto pick = [&](const std::vector<size_t>& of) {
+// One of the pieces `of` of a mod terrain's rect (indexes in `pieces`), by h.
+static std::pair<uint16_t, uint16_t> pickVariant(const std::vector<std::pair<uint16_t, uint16_t>>& pieces, const std::set<std::pair<uint16_t, uint16_t>>& detailed,
+                                                 const std::vector<size_t>& of, uint32_t h) {
+    // (the game's rule, as in its own terrains: the detailed ones as detailedTileRoll says, the others as often as each other)
+    std::vector<size_t> common, rare;
+    for (size_t i : of) (detailed.count(pieces[i]) ? rare : common).push_back(i);
+    if (!rare.empty()) {
+        uint32_t roll = h * 0x9E3779B1u;  // (apart from the pick below, which has h too)
+        roll ^= roll >> 15;
+        const auto& from = common.empty() || detailedTileRoll(roll) ? rare : common;
+        return pieces[from[h % from.size()]];
+    }
+    // (a set with no rare ones: its first two variants of a rect are its plain ones, the others carry cracks, gates or
+    // marks: those 4 times as often)
+    {
         uint32_t total = 0;
         for (size_t i : of) total += i < 2 ? 4 : 1;
         uint32_t k = h % total;
@@ -1499,8 +1623,13 @@ std::pair<uint16_t, uint16_t> pickModPiece(const Tileset& tileset, const std::ve
             if (k < w) return pieces[i];
             k -= w;
         }
-        return pieces[of.back()];
-    };
+    }
+    return pieces[of.back()];
+}
+
+std::pair<uint16_t, uint16_t> pickModPiece(const Tileset& tileset, const std::vector<std::pair<uint16_t, uint16_t>>& pieces,
+                                           const std::set<std::pair<uint16_t, uint16_t>>& detailed, const TerrainLayer& tile, int rx, int ry, uint32_t h) {
+    auto pick = [&](const std::vector<size_t>& of) { return pickVariant(pieces, detailed, of, h); };
     std::vector<size_t> all(pieces.size());
     for (size_t i = 0; i < all.size(); ++i) all[i] = i;
     const auto& rules = tileset.pieceNeighbors;
@@ -1528,6 +1657,12 @@ std::pair<uint16_t, uint16_t> pickModPiece(const Tileset& tileset, const std::ve
     return pick(all);
 }
 
+// A place's number as a random one: each bit from all of them (a weaker mix put the same variant in columns).
+static uint32_t placeHash(uint32_t h) {
+    h ^= h >> 16, h *= 0x85ebca6bu, h ^= h >> 13, h *= 0xc2b2ae35u;
+    return h ^ h >> 16;
+}
+
 void IsomGrid::putPieces(Chk& chk, const Chk& work, const std::vector<uint8_t>& rects, const IsomTiles* via, uint16_t onlyTag) const {
     const IsomTiles* tl = via ? via : tiles_;  // (the tables of `work`'s tileset)
     const LevelMask mask(*this);
@@ -1542,7 +1677,7 @@ void IsomGrid::putPieces(Chk& chk, const Chk& work, const std::vector<uint8_t>& 
             const size_t k = size_t(ry) * mapWidth_ + 2 * rx;
             uint16_t l = wt.tiles[k], r = wt.tiles[k + 1], ml = wm.tiles[k], mr = wm.tiles[k + 1];
             uint16_t gl = 0, gr = 0, tag = 0, ground = 0;
-            if (pieceSalt_ && (!gameTile_.count(tile.tiles[k]) || !gameTile_.count(tile.tiles[k + 1]))) continue;  // (rerollPieces: only a rect with a piece now)
+            if (pieceSalt_ && (!pieceTile(tile.tiles[k]) || !pieceTile(tile.tiles[k + 1]))) continue;  // (rerollPieces: only a rect with a piece now)
             const bool templ = rectTemplate(rx, ry, gl, gr, tag, &ground);
             // (another tileset's template: its own pass (onlyTag) puts its pieces; this one keeps the stand-in's tiles)
             if (onlyTag && (!templ || tag != onlyTag)) continue;
@@ -1559,8 +1694,7 @@ void IsomGrid::putPieces(Chk& chk, const Chk& work, const std::vector<uint8_t>& 
                     if (auto u = by.find(ug); u == by.end() || u->second.empty()) break;
                     top = ry - up;
                 }
-                uint32_t h = uint32_t(2 * rx) * 73856093u ^ uint32_t(top) * 19349663u ^ pieceSalt_ * 2654435761u;
-                h ^= h >> 13, h *= 0x5bd1e995u, h ^= h >> 15;
+                const uint32_t h = placeHash(uint32_t(2 * rx) * 73856093u ^ uint32_t(top) * 19349663u ^ pieceSalt_ * 2654435761u);
                 // (no piece for the game's rect: its tiles, as inside a terrain of edges only; under a cliff a level
                 // higher: the ground's own tiles, not its template's)
                 // (rerollPieces: the group of the piece there now (shapes have more than one group, and which one is
@@ -1568,7 +1702,9 @@ void IsomGrid::putPieces(Chk& chk, const Chk& work, const std::vector<uint8_t>& 
                 auto it = by.find(uint16_t(l >> 4));
                 if (pieceSalt_) {  // (the list of this terrain's set that has the piece there now)
                     const std::pair<uint16_t, uint16_t> now{tile.tiles[k], tile.tiles[k + 1]};
-                    it = std::find_if(by.begin(), by.end(), [&](const auto& g) { return std::find(g.second.begin(), g.second.end(), now) != g.second.end(); });
+                    auto has = [&](const auto& g) { return std::find(g.second.begin(), g.second.end(), now) != g.second.end(); };
+                    // (more than one group can have the piece, for rects of other shapes: first the group of the rect's game tiles)
+                    if (it == by.end() || !has(*it)) it = std::find_if(by.begin(), by.end(), has);
                     if (it == by.end()) continue;
                 }
                 // (a border rect whose game tiles are another border's, as where a stand-in needs a strip of its ground's
@@ -1606,7 +1742,7 @@ void IsomGrid::putPieces(Chk& chk, const Chk& work, const std::vector<uint8_t>& 
                         }
                     }
                     if (next == it->second.end()) next = std::find(it->second.begin(), it->second.end(), std::pair<uint16_t, uint16_t>{uint16_t(ul + 16), uint16_t(ur + 16)});
-                    const auto [pl, pr] = (top < ry || paired) && next != it->second.end() ? *next : pickPiece(it->second, tile, rx, ry, h);
+                    const auto [pl, pr] = (top < ry || paired) && next != it->second.end() ? *next : pickPiece(tag, it->second, tile, rx, ry, h);
                     l = ml = pl, r = mr = pr;
                 } else if (onlyTag) {
                     // (no piece for that tileset's tiles: the stand-in's stay. Where that tileset has only its ground, the
@@ -1619,7 +1755,7 @@ void IsomGrid::putPieces(Chk& chk, const Chk& work, const std::vector<uint8_t>& 
                     bool alone = true;
                     for (const auto& [x, y] : std::initializer_list<std::pair<int, int>>{{rx - 1, ay}, {rx, ay - 1}, {rx, ay + 1}, {rx + 1, ay}, {rx, by2}, {rx + 1, by2 - 1}, {rx + 1, by2 + 1}, {rx + 2, by2}}) {
                         const uint16_t c = terrainAt(x, y);
-                        alone = alone && (!c || c == m.id || c == m.ground);
+                        alone = alone && (!c || c == m.id || c == m.ground || table_->linked(m.id, c));
                     }
                     if (!alone) continue;
                     const auto& theirs = via->groups(par, m.templateGround, m.templateGround);
@@ -1632,13 +1768,12 @@ void IsomGrid::putPieces(Chk& chk, const Chk& work, const std::vector<uint8_t>& 
                 } else if (ground && groundTiles(ground, (rx + ry) & 1, h, l, r)) {
                     ml = l, mr = r;
                 }
-            } else if (pieceSalt_ && foreignTag(tag)) {  // (rerollPieces: the ground's tiles there stay)
+            } else if (pieceSalt_ && foreignTag(tag)) {  // (rerollPieces: its own pass (putForeign), and the ground's tiles there stay)
                 continue;
             } else if (templ && ground && !onlyTag && gl == gr && foreignTag(tag)) {
                 // (beside a terrain with another tileset's template: the ground's own tiles, not the stand-in's ground (Dirt
                 // round Asphalt on High Dirt); its own pass then puts its pieces over them)
-                uint32_t h = uint32_t(2 * rx) * 73856093u ^ uint32_t(ry) * 19349663u;
-                h ^= h >> 13, h *= 0x5bd1e995u, h ^= h >> 15;
+                const uint32_t h = placeHash(uint32_t(2 * rx) * 73856093u ^ uint32_t(ry) * 19349663u);
                 if (groundTiles(ground, (rx + ry) & 1, h, l, r)) ml = l, mr = r;
             }
             tile.tiles[k] = l, tile.tiles[k + 1] = r, mtxm.tiles[k] = ml, mtxm.tiles[k + 1] = mr;
@@ -1775,7 +1910,12 @@ bool IsomGrid::groundTiles(uint16_t ground, int parity, uint32_t h, uint16_t& l,
         const auto& gs = tl->groups(parity, gt, gt);
         for (size_t n = 0; n < gs.size(); ++n)
             if (auto f = pieces_[gtag - 1u].find(gs[(h + n) % gs.size()]); f != pieces_[gtag - 1u].end() && !f->second.empty())
-                return std::tie(l, r) = f->second[(h >> 8) % uint32_t(f->second.size())], true;
+            {
+                std::vector<size_t> all(f->second.size());
+                for (size_t i = 0; i < all.size(); ++i) all[i] = i;
+                std::tie(l, r) = pickVariant(f->second, detailed_[gtag - 1u], all, h * 0x5bd1e995u ^ h >> 7);
+                return true;
+            }
         return false;
     }
     const auto& gs = tiles_->groups(parity, ground, ground);  // (a game terrain's solid shape is its id)
@@ -1853,7 +1993,7 @@ void IsomGrid::encodeDirty() {
             uint16_t* q = &isom_[(size_t(ry) * rectCols_ + rx) * 4];
             for (int k = 0; k < 4; ++k) {
                 if (!dirty(dx[k], dy[k])) continue;
-                uint16_t v = uint16_t(shapeAt(dx[k], dy[k]) << 4 | kEdgeIds[par][k] << 1);
+                uint16_t v = uint16_t((table_ ? table_->savedShape(shapeAt(dx[k], dy[k])) : shapeAt(dx[k], dy[k])) << 4 | kEdgeIds[par][k] << 1);
                 if (q[k] != v) {
                     q[k] = v;
                     dirtyRects_[size_t(ry) * rectCols_ + rx] = 1;
@@ -2048,20 +2188,17 @@ bool solidRectTiles(const Tileset& tileset, uint16_t terrain, const TerrainLayer
                     return true;
                 }
             }
-            // Pieces with rules of the mod's maps: as the brush picks them. Else the game's rule (getRandomSubtile) on the
-            // pieces' subtiles, as the mod's maps have them: a piece whose left tile is before the first empty megatile of
-            // its group is common (all as often), the others rare (detailedTileRoll).
+            // Pieces with rules of the mod's maps: as the brush picks them. Else the game's rule (getRandomSubtile): the
+            // common pieces all as often, the detailed ones (Tileset::detailedPieces) as detailedTileRoll says.
+            const auto detailed = tileset.detailedPieces(*mod);
             const auto& ruled = tileset.pieceNeighborTiles;
             if (std::any_of(fill.begin(), fill.end(), [&](const auto& p) { return ruled.count(p.first) != 0; })) {
-                std::tie(left, right) = pickModPiece(tileset, fill, tile, rx, ry, next());
+                std::tie(left, right) = pickModPiece(tileset, fill, detailed, tile, rx, ry, next());
                 return true;
             }
             std::vector<std::pair<uint16_t, uint16_t>> common, rare;
             for (const auto& p : fill) {
-                const size_t pg = p.first >> 4;
-                int run = 0;
-                while (pg < tileset.groups.size() && run < 16 && tileset.groups[pg].megatiles[size_t(run)]) ++run;
-                auto& to = (p.first & 15) < run ? common : rare;
+                auto& to = detailed.count(p) ? rare : common;
                 if (std::find(to.begin(), to.end(), p) == to.end()) to.push_back(p);  // (the fill lists a piece more times to weight it)
             }
             const auto& from = !rare.empty() && (common.empty() || detailedTileRoll(next())) ? rare : common;

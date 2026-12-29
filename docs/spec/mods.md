@@ -211,6 +211,18 @@ group (STRATEGY.md, STR-3); StarCraft: Remastered mods are in game-mods.md. Mod 
 - MOD-74: A rect takes a piece that the rules have for that rect, on a map as on the mapper's canvas. Only a rect with no piece of its own
   takes another piece of the terrain, the one whose edges meet the tiles around it.
 - MOD-75: The edge of two game terrains has the game's tiles (TER-46), never a tile of a mod terrain: only that terrain's brush paints it.
+- MOD-131: What stands on a terrain (the game's or a mod's) stands on each terrain that has the same tile groups at its center: Higher Dirt
+  (High Dirt) on High Dirt that is on Dirt, on Crushed Rock or on Jungle. The program finds these grounds from the tiles
+  (`Editor::buildModTable`, `SameGround`); a rules file does not list them. They are used only where such a terrain lies already: on other
+  terrain a terrain takes its own ground. A stroke that comes to another of the grounds goes on with it. The map's ISOM has the border as the
+  one on the terrain's own ground, and the terrain around it says which ground it is when the map opens (`IsomGrid::findSavedTwins`), so a
+  change of the rules file does not break a saved map.
+- MOD-132: New variants during a stroke (TER-22) take only whole pieces of the terrain's own set, also for a terrain whose template is another
+  tileset's.
+- MOD-133: The detailed tiles (TER-15) of a mod terrain are those after the first empty megatile of the mod's own tile group, and the variants
+  whose number in the rules file is past the first of them (`Tileset::detailedPieces`). They come with the chance of Detailed tiles; at 0
+  percent there are none. A piece with both halves in one tile group says nothing about this. For a rect with no detailed piece, the first two
+  variants come 4 times as often as each other one.
 - MOD-107: In the mapper, each template tile keeps the mod tile that was clicked for it, also when a rect repeats its tiles (several variants with the
   same two tiles). The variant number is part of the piece (`TerrainPiece`), so each edit (NULL, clear, Make Unique, Shift tiles, Duplicate with
   offset, undo, a save) changes only the tiles it is for.

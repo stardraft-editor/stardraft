@@ -77,6 +77,23 @@ bool Tileset::load(const GameData& data, uint16_t era, std::string& error) {
     return true;
 }
 
+std::set<std::pair<uint16_t, uint16_t>> Tileset::detailedPieces(const ModTerrain& m) const {
+    auto pastGap = [&](const TerrainPiece& p) {
+        const TileGroup* g = (p[1] >> 4) == (p[2] >> 4) ? nullptr : groupFor(p[1]);
+        for (size_t k = 0; g && k < size_t(p[1] & 15); ++k)
+            if (!g->megatiles[k]) return true;
+        return false;
+    };
+    std::map<uint16_t, int> first;  // (per game group: the lowest variant number of a piece past the gap)
+    for (const TerrainPiece& p : m.pieces)
+        if (p.variant >= 0 && pastGap(p))
+            if (auto [it, fresh] = first.try_emplace(p[0], p.variant); !fresh) it->second = std::min<int>(it->second, p.variant);
+    std::set<std::pair<uint16_t, uint16_t>> out;
+    for (const TerrainPiece& p : m.pieces)
+        if (const auto it = first.find(p[0]); pastGap(p) || (it != first.end() && p.variant >= it->second)) out.insert({p[1], p[2]});
+    return out;
+}
+
 int Tileset::megatileFor(uint16_t tileValue) const {
     size_t group = tileValue >> 4;
     if (group >= groups.size()) return -1;

@@ -3,6 +3,7 @@
 #include <array>
 #include <cstdint>
 #include <map>
+#include <set>
 #include <string>
 #include <tuple>
 #include <unordered_set>
@@ -103,6 +104,11 @@ struct Tileset {
         uint16_t templateTerrain = 0, templateGround = 0;
         bool foreign() const { return templateEra != 0xFF; }
     };
+    // The detailed (rare) pieces of a mod terrain, as the game has them in its own terrains (detailedTileRoll): of the
+    // pieces of one game group, those after the first empty megatile of the mod's own tile group, and those whose variant
+    // number is past the first of them (a piece put together from halves can have its tiles before the gap). A piece with
+    // both halves in one group says nothing: the group's gaps are its layout.
+    std::set<std::pair<uint16_t, uint16_t>> detailedPieces(const ModTerrain& m) const;
     static constexpr uint16_t kModTerrainIds = 64;
     // A mod's variants (ModTerrain::variantOf) from here on: the rows before them may grow without moving them (saved maps
     // keep the ids and the ISOM values that come from them).

@@ -21,8 +21,10 @@
 #include <functional>
 #include <map>
 #include <memory>
+#include <set>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 #include "stardraft/chk.h"
@@ -36,7 +38,10 @@ public:
         // A mod's border (withExtras): the game's terrains whose border has its layout (its template: the shapes of
         // (ta, tb) for those of (a, b)), and its tile pieces (tag); a game border: 0.
         uint16_t ta = 0, tb = 0, tag = 0;
-        bool twin = false;  // a mod terrain (a) beside a twin of its ground (b): a path takes it only from or to a
+        bool twin = false;  // a terrain (a) beside a twin of its ground (b): a path takes it only from or to a
+        // A twin whose border has no ISOM values of its own (its shapes, from kUnsavedShapes on, are only in memory): the
+        // ISOM has the border of a with this ground, and load() finds the twin again from the terrain around it. 0: it has.
+        uint16_t savedGround = 0;
     };
     // A terrain of a mod (Tileset::modTerrains): its id (past the game's), the game terrain whose tiles its tiles take
     // the place of (templ), the terrain it borders, its tile pieces (tag: 1 and up), its name, and the game terrain its
@@ -47,6 +52,11 @@ public:
         uint16_t groundTempl = 0;
         std::vector<uint16_t> twins;  // more terrains it borders as it does its ground (the same inside and height)
     };
+    // One more ground of a terrain (a mod's or the game's): `like` has the center tiles of `ground`, a terrain it borders.
+    struct SameGround {
+        uint16_t terrain, ground, like;
+    };
+    static constexpr uint16_t kUnsavedShapes = 4096;  // (the first value that the 12 bits of an ISOM value cannot hold)
 
     // Table for a tileset (all eight are known).
     static const IsomTerrainTable* forEra(uint16_t era);
@@ -54,7 +64,17 @@ public:
     // shape and then the 14 of its border with its ground. The terrain engine (IsomGrid) paints them as the game's.
     static constexpr int kExtraSlots = 80;  // (the mod terrains of a tileset that withExtras makes room for before twins)
     static constexpr uint16_t kMoreIds = 64 + kExtraSlots, kMoreCount = 100;  // (Tileset::kMoreModTerrainIds: their shapes from the top down)
-    static std::unique_ptr<IsomTerrainTable> withExtras(const IsomTerrainTable& game, const std::vector<Extra>& extras, uint16_t firstValue);
+    static std::unique_ptr<IsomTerrainTable> withExtras(const IsomTerrainTable& game, const std::vector<Extra>& extras, uint16_t firstValue,
+                                                        const std::vector<SameGround>& same = {});
+    // The shape that the ISOM has for a shape: itself, or for a border with no values of its own (Pair::savedGround) the
+    // same border on the ground that it is saved with.
+    uint16_t savedShape(uint16_t shape) const { return shape < kUnsavedShapes ? shape : unsaved_[size_t(shape - kUnsavedShapes)]; }
+    // The twins that a border of the ISOM can stand for: `ground`, the one of its two terrains that they take the place of,
+    // and them. False: none.
+    bool savedTwins(uint16_t shape, uint16_t& ground, std::vector<uint16_t>& twins) const;
+    bool hasUnsaved() const { return !unsaved_.empty(); }
+    // The terrain that a terrain of the game stands on (withExtras: its parent in the tileset's tree of borders); 0: none.
+    static std::vector<uint16_t> gameGrounds(const IsomTerrainTable& game);
     bool hasExtras() const { return game_ != nullptr; }
     // A mod terrain a level higher in it (its border's ground is another game terrain in the template).
     bool hasLevels() const { return levels_; }
@@ -97,6 +117,8 @@ public:
     std::vector<uint16_t> path(uint16_t from, uint16_t to, const std::vector<uint16_t>* avoid = nullptr) const;
     // The terrains a mod terrain stands on: its ground and the twins of it (withExtras); empty for one with no twins.
     std::vector<uint16_t> groundsOf(uint16_t terrain) const;
+    // `ground` is one of them only for its center tiles (SameGround).
+    bool sameGround(uint16_t terrain, uint16_t ground) const;
     // Steps between two terrains in the terrain tree (large if unreachable).
     int distance(uint16_t a, uint16_t b) const;
     // The longest of the distances between two terrains (the tree's diameter): how far an edit's terrains can need to
@@ -115,6 +137,7 @@ private:
     const IsomTerrainTable* game_ = nullptr;  // (withExtras: the game's table)
     bool levels_ = false;                     // (withExtras: hasLevels)
     std::vector<Solid> solids_;               // (withExtras: the mod's terrains' solid shapes)
+    std::vector<uint16_t> unsaved_;           // (withExtras: by shape from kUnsavedShapes on: savedShape)
     // (by shape value: the solid of solids_ and the pair of pairs_ it is one of, -1: none; made once the table is whole,
     // indexShapes: the whole-map passes look each rect's shapes up)
     std::vector<int16_t> shapeSolid_, shapePair_;
@@ -251,8 +274,7 @@ public:
     // Is rect (rx, ry), with these tiles, one of a mod's terrains (both tiles are its pieces: rerollPieces)?
     bool modRect(int rx, int ry, uint16_t left, uint16_t right) const {
         uint16_t gl = 0, gr = 0, tag = 0;
-        return table_ && table_->hasExtras() && gameTile_.count(left) && gameTile_.count(right) && rectTemplate(rx, ry, gl, gr, tag) && tag &&
-               tag <= pieces_.size();
+        return table_ && table_->hasExtras() && pieceTile(left) && pieceTile(right) && rectTemplate(rx, ry, gl, gr, tag) && tag && tag <= pieces_.size();
     }
 
     int rectCols() const { return rectCols_; }
@@ -307,8 +329,8 @@ private:
     // One of a rect's mod pieces (`h`: the place's hash): one that the mod's maps have beside the pieces already placed
     // around it in `tile` (above, a row up to the left and to the right: Tileset::pieceNeighbors); fewer of those
     // neighbors when none fits all, any piece when none fits one.
-    std::pair<uint16_t, uint16_t> pickPiece(const std::vector<std::pair<uint16_t, uint16_t>>& pieces, const TerrainLayer& tile, int rx, int ry,
-                                            uint32_t h) const;
+    std::pair<uint16_t, uint16_t> pickPiece(uint16_t tag, const std::vector<std::pair<uint16_t, uint16_t>>& pieces, const TerrainLayer& tile, int rx,
+                                            int ry, uint32_t h) const;
     // The game's shapes of a rect's template (its left and right diamond: IsomTerrainTable::templateRect; no rect of the
     // game's: each diamond's own template); a game rect: its shapes. templateSlots: of rect (rx, ry) as its shapes are now.
     std::pair<uint16_t, uint16_t> templatePair(uint16_t left, uint16_t right) const;
@@ -319,6 +341,7 @@ private:
     // False: no rect of the game's.
     bool rectTemplate(int rx, int ry, uint16_t& gameLeft, uint16_t& gameRight, uint16_t& tag, uint16_t* ground = nullptr) const;
     // Whether slot k (left, top, right, bottom) of rect (rx, ry) holds its right diamond's shape (encodeDirty's slots).
+    void findSavedTwins();  // (load: the grounds that the ISOM does not tell apart, IsomTerrainTable::savedTwins)
     static bool rightSlot(int rx, int ry, int k) { return k == 2 || (k == 1 && ((rx + ry) & 1)) || (k == 3 && !((rx + ry) & 1)); }
     // Rects (x, y) whose tile cannot stack under the tile above, within `area` (per-rect mask).
     std::vector<std::pair<int, int>> stackBreaks(const Chk& chk, const std::vector<uint8_t>& area) const;
@@ -345,7 +368,10 @@ private:
     // A mod's terrains: per tag, the game's left tile group -> the mod's pieces (left, right tile) for its rect; and the
     // game's tile for each tile of a piece (the terrain core reads the stack connections of the tiles above).
     std::vector<std::map<uint16_t, std::vector<std::pair<uint16_t, uint16_t>>>> pieces_;
+    std::vector<std::set<std::pair<uint16_t, uint16_t>>> detailed_;  // (per tag: Tileset::detailedPieces)
     std::unordered_map<uint16_t, uint16_t> gameTile_;
+    std::unordered_set<uint16_t> foreignTile_;  // (the tiles of the pieces whose template is another tileset's: they stand for no game tile here)
+    bool pieceTile(uint16_t v) const { return gameTile_.count(v) || foreignTile_.count(v); }
     std::vector<std::multimap<std::array<uint16_t, 3>, uint8_t>> pieceVariant_;  // (per tag: the variants of its pieces, by the piece's values: the tiles on the map say no number)
     std::vector<uint8_t> foreign_;  // (per tag: a template of another tileset (ModTerrain::foreign): its pieces are that tileset's groups)
     std::function<const struct Tileset*(uint8_t era)> templateTileset_;  // (setTemplateTilesets)
@@ -413,8 +439,10 @@ bool solidRectTiles(const struct Tileset& tileset, uint16_t terrain, const struc
 
 // One of a rect's mod pieces (`h`: a hash or random number): one that the mod's maps have beside the pieces already
 // placed around it in `tile` (above, a row up to the left and to the right: Tileset::pieceNeighbors); fewer of those
-// neighbors when none fits all, any piece when none fits one. The first two pieces 4 times as often as each other.
+// neighbors when none fits all, any piece when none fits one. The pieces of `detailed` (Tileset::detailedPieces) as
+// detailedTileRoll picks them; with none of them there, the first two pieces 4 times as often as each other.
 std::pair<uint16_t, uint16_t> pickModPiece(const struct Tileset& tileset, const std::vector<std::pair<uint16_t, uint16_t>>& pieces,
-                                           const struct TerrainLayer& tile, int rx, int ry, uint32_t h);
+                                           const std::set<std::pair<uint16_t, uint16_t>>& detailed, const struct TerrainLayer& tile, int rx, int ry,
+                                           uint32_t h);
 
 }  // namespace stardraft
