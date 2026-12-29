@@ -666,16 +666,6 @@ std::wstring trigCodeLines(const std::string& v) {
     return out;
 }
 
-const COLORREF &kTrigBlue = kAccent, &kTrigRed = kBad, &kTrigAmber = kWarn;
-// The trigger editor's own colors, for each theme: purple (events), a sentence's words, If / While blocks (a warm
-// ground and line), the "condition" and "Else" labels inside them.
-COLORREF trigPurple() { return gLightTheme ? RGB(128, 56, 200) : RGB(190, 120, 255); }
-COLORREF trigWords() { return gLightTheme ? kText : RGB(176, 206, 236); }
-COLORREF trigContainerFill() { return gLightTheme ? RGB(250, 245, 232) : RGB(46, 42, 32); }
-COLORREF trigContainerLine() { return gLightTheme ? RGB(200, 170, 110) : RGB(120, 100, 60); }
-COLORREF trigConditionLabel() { return gLightTheme ? RGB(140, 98, 0) : RGB(220, 184, 104); }
-COLORREF trigElseLabel() { return gLightTheme ? RGB(178, 64, 44) : RGB(224, 140, 120); }
-#include "views_block_rows.inc"  // how a block looks (also a row of a mission's choices)
 
 // The issues of one block (and of one of its values).
 std::vector<const TriggerIssue*> trigIssuesOf(const TriggerCall* c, int param = -2) {

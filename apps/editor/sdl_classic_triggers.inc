@@ -226,7 +226,7 @@ public:
     int menuWidth() const { return menuW_; }
     int preferredWidth() const { return ctPageMinWidth(); }
     int preferredHeight() const {
-        return ctPageLayout(width(), height(), true, 0, ctEditorHeight(m_, scale(stardraft::kit::kFormRowH), scale(8))).needH;
+        return ctPageLayout(width(), height(), true, ctEditorHeight(m_, scale(stardraft::kit::kFormRowH), scale(8))).needH;
     }
     unsigned mods() const { return host() ? host()->modifiers() : 0; }
 
@@ -270,8 +270,10 @@ public:
     void paint(draw::Canvas& c) override {
         c.fill({0, 0, width(), height()}, stardraft::kit::theme().bg);
         const int mid = scale(kCtSplit) / 2;
-        if (const draw::Rect& r = parts_.splitX; r.width()) c.fill({r.left + mid, r.top, r.left + mid + 1, r.bottom}, kBorder);
+        for (const draw::Rect& r : {parts_.splitList, parts_.splitDetails, parts_.splitX})
+            if (r.width()) c.fill({r.left + mid, r.top, r.left + mid + 1, r.bottom}, kBorder);
         if (const draw::Rect& r = parts_.splitY; r.width()) c.fill({r.left, r.top + mid, r.right, r.top + mid + 1}, kBorder);
+        if (const draw::Rect& r = parts_.note; r.height() > 0) c.fill({0, r.top - scale(8), parts_.splitList.left + mid, r.top - scale(8) + 1}, kBorder);
         refreshCode();
         if (!menuW_) {  // the menus' width: their longest texts, measured once (a menu opens outside a paint)
             std::vector<CtMenuItem> all = ctTriggerMenuItems(false, true);
@@ -289,12 +291,12 @@ public:
     }
     void place() {
         const int step = scale(stardraft::kit::kFormRowH), gap = scale(8);
-        const CtPageRects& L = parts_ = ctPageLayout(width(), height(), !note_.text().empty(), entries_.contentHeight(), ctEditorHeight(m_, step, gap));
+        const CtPageRects& L = parts_ = ctPageLayout(width(), height(), !note_.text().empty(), ctEditorHeight(m_, step, gap));
         side_.setFrame(L.side);
         triggersFrame_.setFrame(L.list);
         note_.setFrame(L.note);
         head_.setFrame(L.head);
-        ctPlaceHead(head_, L.rightW);
+        ctPlaceHead(head_);
         entriesFrame_.setFrame(L.entries);
         editor_.setFrame(L.editor);
         editor_.setVisible(L.editor.width() > 0);  // (hidden where the code leaves it no room: ctDetailsFit)
@@ -319,11 +321,14 @@ public:
             if (ch == '\n' || ch == '\r') ch = ch == '\n' ? '|' : ' ';
         return "layout: details " + at(editor_) + ", code " + at(code_) + ", sizes " + std::to_string(code_.width()) + "x" + std::to_string(editor_.height()) + ", " + (code_.changed() ? "changed" : "as the map") + ", note " + narrow(code_.textView().note()) + ", text " + code;
     }
-    // The edges of the code pane and of the panels at the bottom: a drag changes their size (kept with the dock).
-    int splitAt(draw::Point pt) const { return parts_.splitX.contains(pt) ? 1 : parts_.splitY.contains(pt) ? 2 : 0; }
+    // The edges of the panes and of the panels at the bottom: a drag changes their size (kept with the dock; the list's
+    // width is the Triggers workspace's tree's).
+    int splitAt(draw::Point pt) const {
+        return parts_.splitX.contains(pt) ? 1 : parts_.splitList.contains(pt) ? 3 : parts_.splitDetails.contains(pt) ? 4 : parts_.splitY.contains(pt) ? 2 : 0;
+    }
     draw::Cursor cursor(draw::Point pt) override {
         const int at = split_ ? split_ : splitAt(pt);
-        return at == 1 ? draw::Cursor::SizeWE : at == 2 ? draw::Cursor::SizeNS : draw::Cursor::Arrow;
+        return at == 2 ? draw::Cursor::SizeNS : at ? draw::Cursor::SizeWE : draw::Cursor::Arrow;
     }
     bool mouse(const draw::MouseEvent& e) override {
         if (e.kind == draw::MouseKind::Down && e.button == 0 && splitAt(e.pt)) {
@@ -334,8 +339,10 @@ public:
         if (!split_) return false;
         const int dpi = std::max(1, int(shellDpi())), half = scale(kCtSplit) / 2;
         if (e.kind == draw::MouseKind::Move) {
-            int& size = split_ == 1 ? gDock.triggerCodeW : gDock.triggerBottomH;
-            const int now = std::max(1, MulDiv((split_ == 1 ? width() - e.pt.x : height() - e.pt.y) - half, 96, dpi));
+            int& size = split_ == 1 ? gDock.triggerCodeW : split_ == 2 ? gDock.triggerBottomH : split_ == 3 ? gDock.dataListW : gDock.ctDetailsW;
+            const int px = split_ == 1 ? width() - e.pt.x : split_ == 2 ? height() - e.pt.y : split_ == 3 ? e.pt.x : (parts_.splitX.width() ? parts_.splitX.left : width()) - e.pt.x;
+            int now = std::max(1, MulDiv(px - half, 96, dpi));
+            if (split_ == 3) now = std::clamp(now, std::max(kMinSideW, kCtListMinW), kMaxSideW);
             if (now != size) size = now, place();
         } else if (e.kind == draw::MouseKind::Up) {
             split_ = 0;
@@ -440,7 +447,7 @@ private:
     CtTextPane code_;
     CtPageRects parts_;
     int need_ = 0;         // the height that the page was fitted for (refit)
-    int split_ = 0;        // the edge that a drag moves: 1 the code pane's, 2 the bottom panels'; 0: none
+    int split_ = 0;        // the edge that a drag moves: 1 the code pane's, 2 the bottom panels', 3 the list's, 4 the details'; 0: none
     int menuW_ = 0;
 };
 

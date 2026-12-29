@@ -59,6 +59,9 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 
 ### Classic triggers
 
+- The Classic triggers page looks like the EUD Triggers page: the triggers are in a list at the left, each condition and action is a block, and lines separate the parts. Drag a line to change the width of a part.
+- A long condition or action shows in full, on more than one line.
+- Click Conditions or Actions to fold them. Compact list, in the menu beside </>, puts more triggers and actions on the screen.
 - Classic triggers: a trigger that you turn off no longer runs in the game. Before, the game could still run it. For a map that has such triggers already, change a trigger and save the map again.
 - Add condition and Add action no longer crash on a map made with Cosmonarchy.
 

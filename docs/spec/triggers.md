@@ -50,6 +50,12 @@ Users:
 - TRG-10: The trigger list shows the trigger's comment as its title. Without a comment it shows the first condition
   that tells something (not Always, not "elapsed time at least 0", not turned off). With none, it shows "Always: " and
   the first action that runs and is not a Comment.
+- TRG-243: The Classic triggers page has the Triggers workspace's structure: panes with a line between them. The list is as
+  wide as that workspace's tree (one saved width) and looks as the tree: an icon for each trigger, a heading as a folder
+  with its number of triggers and its triggers a level in. The compact list has one line for a trigger, without its players.
+  Conditions and actions are blocks with the Triggers pane's look, and a long sentence takes more lines. Their color is that
+  of the EUD block that uses the same game action. A click on the heading Conditions or Actions folds it, and C or A opens
+  it again. A drag of a line changes a pane's width.
 - TRG-11: A trigger's comment is the text of its first top-level Comment action (type 47). An empty text takes the
   action away. A new comment is a Comment action at the end of the list; a full list refuses it.
 - TRG-12: A heading is a trigger with only Always conditions and one Comment action that has a text. The list shows

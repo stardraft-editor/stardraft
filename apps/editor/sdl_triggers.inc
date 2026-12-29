@@ -225,7 +225,7 @@ void sdlTriggersLockChanged() { gSdlTriggers.lockChanged(); }
 
 // --- What the core asks of this program (core/triggers_model.inc) ------------------------------------------------------
 
-void trigPaneRepaint() { gSdlTrigPane.invalidate(); }  // (also core/dock_prefs.inc: trigZoomReset)
+void trigPaneRepaint() { gSdlTrigPane.invalidate(), sdlClassicLayoutChanged(); }  // (also core/dock_prefs.inc: trigZoomReset)
 void trigInfoRepaint() {
     gSdlTrigInfo.invalidate();
 }
@@ -260,7 +260,7 @@ void sdlTrigLayoutMenu(draw::View& from, draw::Point at, bool details) {
         items.emplace_back().separator = true;
     }
     choice(L"Code at right", gDock.triggerCodeBelow, false), choice(L"Code at bottom", gDock.triggerCodeBelow, true);
-    if (&from == &gSdlTrigPane) {
+    if (details || &from == &gSdlTrigPane) {
         items.emplace_back().separator = true;
         stardraft::kit::MenuItem it;
         it.label = tr(L"Compact list"), it.checked = gDock.triggersCompact, it.run = [] { trigCompactToggle(); };

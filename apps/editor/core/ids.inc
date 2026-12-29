@@ -264,6 +264,7 @@ struct Dock {
     int triggerSyntax = 0;                             // the classic triggers' text: 0 TrigEdit, 1 TrigEdit+ (ClassicTextSyntax)
     bool triggerColors = true, triggerLines = true;    // ... its syntax colors and line numbers
     bool ctCode = false;                               // the Classic triggers page's code pane is shown
+    int ctDetailsW = 0;                                // the width of that page's details at the right, 96-dpi pixels (0: the program's); drag its edge
     bool ctDetailsBelow = false;                       // that page's details are at the bottom (else at the right)
     bool aiCode = false;                               // the AI scripts workspace's code pane (the script's bytes) is shown
     bool scriptPreview = false;                        // the Project page's preview of the selected script is shown

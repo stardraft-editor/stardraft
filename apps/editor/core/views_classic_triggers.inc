@@ -866,6 +866,28 @@ inline std::wstring ctChipTextOf(const ClassicParam& p, uint32_t v, const Classi
 // its commands are the host's (classic_triggers.inc); the paint, the click areas, a row dragged by its grip, the wheel and
 // the scroll bar are here, on the Canvas. A list's window is a Win32Host (or any host) of its view.
 
+// The Triggers workspace's block that uses the same game action as a Classic condition or action (its eudplib name: "Set
+// resources" is SetResources, "Display text message" starts with DisplayText): its help and its color. nullptr: none.
+inline const TriggerDef* ctEntryBlock(bool condition, const std::string& name) {
+    static std::map<std::pair<bool, std::string>, const TriggerDef*> found;  // (the rows ask at each paint)
+    const auto [at, added] = found.try_emplace({condition, name}, nullptr);
+    if (!added) return at->second;
+    std::string key;
+    for (char ch : name)
+        if (std::isalnum(static_cast<unsigned char>(ch))) key += char(std::tolower(static_cast<unsigned char>(ch)));
+    size_t bestLen = 0;
+    for (const TriggerDef& d : TriggerDef::all()) {
+        if (d.condition != condition || d.value || d.docs.empty() || d.tier == "hidden") continue;
+        for (const std::string& e : d.eudplib) {
+            std::string k;
+            for (char ch : e) k += char(std::tolower(static_cast<unsigned char>(ch)));
+            if (k.size() >= 5 && k.size() > bestLen && key.rfind(k, 0) == 0) at->second = &d, bestLen = k.size();
+        }
+    }
+    return at->second;
+}
+COLORREF trigCategoryColor(const TriggerDef* d);  // (core/views_triggers_pane.inc)
+
 // The program's part of the lists.
 class CtListHost {
 public:
@@ -947,7 +969,10 @@ public:
     // The trigger at `k` in the list (its place among the shown triggers) is in view: the list scrolls to it when it is not.
     void revealShown(int k) {
         if (height() <= 0) return;
-        const int top = scale(38) + k * scale(46), h = scale(46);  // (the add row is above the rows)
+        const std::vector<int>& shown = host_.shown();
+        int top = listTop();  // (the add row is above the rows)
+        for (int i = 0; i < k && i < int(shown.size()); ++i) top += triggerRowH(shown[size_t(i)]);
+        const int h = k < int(shown.size()) ? triggerRowH(shown[size_t(k)]) : 0;
         if (top < scroll_) scroll_ = top;
         else if (top + h > scroll_ + height()) scroll_ = top + h - height();
         invalidate();
@@ -976,8 +1001,9 @@ public:
         const ClassicTrigger* t = host_.selectedTrigger();
         if (!t || (kind ? stardraft::cmbw::crigActionCount(*t) >= kClassicActions : t->conditionCount() >= kClassicConditions)) return;
         draw::Rect r = addLink_[kind];
-        if (r.width() <= 0) r = {scale(10), 0, width() - scale(10), scale(30)};
+        if (r.width() <= 0) r = {blockX(), 0, width() - blockX(), scale(30)};
         const int dy = std::clamp(r.top, 0, std::max(0, height() - r.height())) - r.top;
+        folded_[kind] = false;  // (what is added shows)
         host_.addClick(kind, {r.left, r.top + dy, r.right, r.bottom + dy});
     }
 
@@ -1119,14 +1145,22 @@ private:
     // The place a dragged row goes to: the first row whose middle is below the point (else the end).
     int toIndex(int list, int y) const { return kitpaint::dropIndex(rows_[list], y); }
 
+    static int blockX() { return scale(20); }  // (the Triggers pane's margin)
+    static int listTop() { return scale(42); }
+    // A trigger's row: two lines (its name, its players); a heading's, and each row of the compact list: one.
+    int triggerRowH(int i) const {
+        return gDock.triggersCompact || ctIsHeading(host_.triggers()[size_t(i)]) ? scale(stardraft::kit::kRowH) : scale(44);
+    }
+
     // A row that can be reordered: its grip (on the row under the mouse, or while it is dragged) and the drag by the grip.
-    void reorderRow(draw::Canvas& c, int list, draw::Rect row, int index, std::function<void(int, int)> moved) {
+    // `block`: the row's face shows the grip and the drag. `at`: where the grip is, from the row's left edge.
+    void reorderRow(draw::Canvas& c, int list, draw::Rect row, int index, std::function<void(int, int)> moved, bool block = false, int at = 0) {
         rows_[list].push_back(row);
         const bool dragging = drag_.from >= 0 && grip_.dragging() && drag_.list == list;
         const bool me = dragging && drag_.from == index;
-        if (me) c.fill(row, kSel, 160);
-        if (hot(row) || me) kitpaint::drawGrip(c, row.left + scale(5), (row.top + row.bottom) / 2 - scale(6), me);
-        const draw::Rect g{row.left, row.top, row.left + scale(18), row.bottom};
+        if (me && !block) c.fill(row, kSel, 160);
+        if (!block && !at && (hot(row) || me)) kitpaint::drawGrip(c, row.left + scale(5), (row.top + row.bottom) / 2 - scale(6), me);
+        const draw::Rect g{row.left + at, row.top, row.left + at + scale(18), row.bottom};
         CtHit& h = hit(g, nullptr, L"Drag to move", draw::Cursor::SizeAll);
         h.drag = [this, list, index, moved](draw::Point pt) {
             drag_.list = list, drag_.from = index, drag_.moved = moved;
@@ -1142,32 +1176,26 @@ private:
         kitpaint::drawDropLine(c, rs.front().left, rs.front().right, y);
     }
 
-    // The page's own shapes (the rows' grounds, the chips, the grips and the icons are the kit's: kit_paint.inc): an add row,
-    // the row's icon buttons.
+    // An add row (the kit's, as under the Triggers pane's lists) with its key.
     void addRow(draw::Canvas& c, draw::Rect r, const std::wstring& text, std::function<void()> click, const std::wstring& tip, bool enabled,
                 const wchar_t* keyName = nullptr) {
-        const bool over = enabled && hot(r);  // (a link: no box; its icon and text light up under the mouse)
-        const int is = scale(14);
-        const draw::Color col = !enabled ? kFaint : over ? kAccent : kDim;
-        const draw::Rect ir{r.left + scale(4), (r.top + r.bottom - is) / 2, r.left + scale(4) + is, (r.top + r.bottom + is) / 2};
-        c.icon(ir, int(UiIcon::Add), col, is);
-        const draw::Rect tr{ir.right + scale(8), r.top, r.right - scale(8), r.bottom};
-        c.text(tr, text, col, draw::kMiddle | draw::kEllipsis);
+        const bool over = enabled && hot(r);
+        kitpaint::drawAddRowFace(c, r, text, over, enabled);
         if (keyName && enabled) {  // (its key, faint, after the text)
-            const int kx = tr.left + c.measure(text) + scale(10);
-            if (kx + c.measure(keyName) < tr.right) c.text({kx, r.top, tr.right, r.bottom}, keyName, kFaint, draw::kMiddle);
+            const int kx = r.left + scale(34) + c.measure(text) + scale(10);
+            if (kx + c.measure(keyName) < r.right - scale(8)) c.text({kx, r.top, r.right, r.bottom}, keyName, kFaint, draw::kMiddle);
         }
         hit(r, enabled ? std::move(click) : nullptr, tip, enabled ? draw::Cursor::Hand : draw::Cursor::Arrow);
     }
     // A row's actions at its right edge (each a square of kIconBox): shown on the row under the mouse, or when `show`.
-    void rowActions(draw::Canvas& c, draw::Rect row, const std::vector<CtAction>& acts, bool show) {
+    void rowActions(draw::Canvas& c, draw::Rect row, const std::vector<CtAction>& acts, bool show, bool block = false) {  // `block`: Turn on or off as the Triggers pane's blocks have it
         if (!show && !hot(row)) return;
         for (size_t k = 0; k < acts.size(); ++k) {
             const CtAction& a = acts[k];
             const draw::Rect r = kitpaint::square(kitpaint::rowActionRect(row, int(k), int(acts.size())));
             const bool over = a.enabled && hot(r);
             hit(r, a.enabled ? a.click : nullptr, a.tip, a.enabled ? draw::Cursor::Hand : draw::Cursor::Arrow);
-            if (a.icon != UiIcon::Power) {
+            if (a.icon != UiIcon::Power || block) {
                 kitpaint::drawIconFace(c, r, a.icon, kitpaint::Tone(int(a.tone)), a.on, over, a.enabled);
                 continue;
             }
@@ -1189,50 +1217,70 @@ private:
         c.text({x, y, w, y + scale(stardraft::kit::kRowH)}, L"None", kDim, draw::kMiddle);
         return y + scale(stardraft::kit::kRowH);
     }
-    // A UI icon, centered in its box.
-    static void glyphText(draw::Canvas& c, draw::Rect r, UiIcon g, draw::Color col, int px) {
-        (void)px;
-        c.icon(r, int(g), col, scale(16));
-    }
 
-    // A sentence's words and value chips (ctSentenceParts): each chip is a click area (its value's picker).
+    // A sentence's words and value chips (ctSentenceParts) placed in lines of the width `w`, as the Triggers pane's.
+    struct Piece {
+        draw::Rect r;
+        std::wstring text;
+        CtPart part;
+        int param;
+    };
+    struct Sentence {
+        std::vector<Piece> pieces;
+        int height = 0;
+    };
     template <class E>
-    void sentence(draw::Canvas& c, const E& e, int kind, int index, draw::Rect area, bool dim, bool selected) {
-        const ClassicDef* def = kind ? classicActionDef(e.type) : classicConditionDef(e.type);
+    Sentence layoutSentence(draw::Canvas& c, const E& e, int kind, int index, int w) {
         CtSentenceEnv env;
         env.names = host_.names();
         env.chipText = [this](const ClassicParam& p, uint32_t v) { return host_.chipText(p, v); };
-        const draw::Color word = dim ? kFaint : selected ? kAccent : kText;
-        int x = area.left;
-        auto text = [&](const std::wstring& s, draw::Color col, bool chip) -> draw::Rect {
-            if (x >= area.right || s.empty()) return {};
-            const int pad = chip ? scale(5) : 0;
-            int w = c.measure(s) + 2 * pad;
-            if (x + w > area.right) w = area.right - x;
-            const draw::Rect r{x, area.top, x + w, area.bottom};
-            if (chip) kitpaint::drawChipFace(c, {r.left, r.top + scale(4), r.right, r.bottom - scale(4)}, hot(r), dim);
-            c.text({r.left + pad, r.top, r.right - pad, r.bottom}, s, col, draw::kMiddle | draw::kEllipsis);
-            x += w;
-            return r;
+        const int lineH = blockrows::lineH();
+        w = std::max(w, scale(60));
+        Sentence s;
+        int x = 0, y = 0;
+        const auto put = [&](const std::wstring& text, int pw, int fit, CtPart part, int param, bool stays) {
+            if (x > 0 && x + fit > w && !stays) x = 0, y += lineH;
+            s.pieces.push_back({{x, y, x + std::min(pw, w), y + lineH}, text, part, param});
+            x += pw;
         };
-        const ClassicTrigger* t = kind == 1 ? host_.selectedTrigger() : nullptr;
-        for (const CtSegment& s : ctSentenceParts(e, kind, t, index, env)) {
-            if (s.part == CtPart::Eud) {
-                text(s.text, kDim, false);
-            } else if (s.part == CtPart::Word) {
-                text(s.text, word, false);
-            } else {
-                const draw::Rect r = text(s.text, dim ? kFaint : kText, true);
-                if (r.right > r.left && def && s.param >= 0 && s.param < int(def->params.size())) {
-                    const ClassicParam& p = def->params[size_t(s.param)];
-                    const int pi = s.param;
-                    hit(r, [this, kind, index, pi, r] { host_.chipClick(kind, index, pi, r); }, host_.chipTip(p), draw::Cursor::Hand);
-                    chips_.push_back({r, kind, index, pi});
-                } else if (r.right > r.left && (e.type == kClassicCrigType ? s.param >= 0 : s.param >= kSavedChip)) {  // a Cosmonarchy command's value, a campaign's
-                    const int pi = s.param;
-                    hit(r, [this, kind, index, pi, r] { host_.chipClick(kind, index, pi, r); }, L"", draw::Cursor::Hand);
-                    if (e.type != kClassicCrigType && pi >= kSavedChip) chips_.push_back({r, kind, index, pi});  // (a saved value's: the wheel)
-                }
+        for (const CtSegment& g : ctSentenceParts(e, kind, kind == 1 ? host_.selectedTrigger() : nullptr, index, env)) {
+            if (g.text.empty()) continue;
+            if (g.part == CtPart::Chip) {
+                const int pw = blockrows::chipWidth(c.measure(g.text), false, w);
+                put(g.text, pw, pw, g.part, g.param, false);
+                continue;
+            }
+            for (size_t from = 0; from < g.text.size();) {  // word by word, each with the space after it
+                const size_t space = g.text.find(L' ', from), to = space == std::wstring::npos ? g.text.size() : space + 1;
+                const std::wstring word = g.text.substr(from, to - from), bare = word.substr(0, word.find(L' '));
+                from = to;
+                if (bare.empty() && x == 0) continue;
+                // (a sign after a chip stays on its line)
+                put(word, c.measure(word), c.measure(bare), g.part, g.param, bare.empty() || (bare.size() == 1 && std::iswpunct(bare[0])));
+            }
+        }
+        s.height = y + lineH;
+        return s;
+    }
+    // The sentence from (x, y): each chip is a click area (its value's picker).
+    template <class E>
+    void drawSentence(draw::Canvas& c, const Sentence& s, const E& e, int kind, int index, int x, int y, bool dim) {
+        const ClassicDef* def = kind ? classicActionDef(e.type) : classicConditionDef(e.type);
+        for (const Piece& p : s.pieces) {
+            const draw::Rect r{x + p.r.left, y + p.r.top, x + p.r.right, y + p.r.bottom};
+            if (p.part != CtPart::Chip) {
+                c.text(r, p.text, dim ? kFaint : p.part == CtPart::Eud ? kDim : kText, draw::kMiddle | draw::kEllipsis);
+                continue;
+            }
+            blockrows::drawChip(c, {r.left, r.top, r.right, r.bottom}, hot(r), dim, false, false);
+            const int pad = blockrows::chipPad(), pi = p.param;
+            c.text({r.left + pad, r.top, r.right - pad + scale(1), r.bottom}, p.text, dim ? kFaint : kTrigBlue, draw::kMiddle | draw::kEllipsis);
+            if (def && pi >= 0 && pi < int(def->params.size())) {
+                hit(r, [this, kind, index, pi, r] { host_.chipClick(kind, index, pi, r); }, host_.chipTip(def->params[size_t(pi)]), draw::Cursor::Hand);
+                chips_.push_back({r, kind, index, pi});
+            } else if (e.type == kClassicCrigType ? pi >= 0 : pi >= kSavedChip) {  // a Cosmonarchy command's value, a campaign's
+                hit(r, [this, kind, index, pi, r] { host_.chipClick(kind, index, pi, r); }, L"", draw::Cursor::Hand);
+                if (e.type != kClassicCrigType) chips_.push_back({r, kind, index, pi});  // (a saved value's: the wheel)
             }
         }
     }
@@ -1249,46 +1297,54 @@ private:
         if (const int most = std::max(0, height_ - height()); scroll_ > most) scroll_ = most, invalidate();
     }
 
-    // The trigger list: "Add a trigger" first, then each trigger in two lines (its first condition; its players and action
-    // count), an "Off" chip on a turned-off trigger, and the row's actions on the row under the mouse (or the selected one).
+    // The trigger list, with the look of the Triggers workspace's tree: "Add trigger" first, then each trigger with its icon
+    // in two lines (its name; its players) or one (the compact list), a heading as a folder with its triggers a level in, an
+    // "Off" chip on a turned-off trigger, and the row's actions on the row under the mouse (or the selected one).
     void paintTriggers(draw::Canvas& c) {
-        const int w = width(), rowH = scale(46), textX = scale(22);
+        const int w = width(), pad = scale(8);
         rows_[0].clear();
         int y = -scroll_;
         const ClassicNames n = host_.names();
-        addRow(c, {scale(10), y + scale(2), w - scale(10), y + scale(32)}, L"Add trigger", [this] { host_.addTrigger(); },
+        addRow(c, {pad, y + scale(4), w - pad, y + scale(34)}, L"Add trigger", [this] { host_.addTrigger(); },
                L"Add a trigger after the selected one (T)", true, L"T");
-        y += scale(38);
-        if (host_.shown().empty()) y = noneRow(c, scale(10), y, w);
+        y += listTop();
+        if (host_.shown().empty()) y = noneRow(c, scale(20), y, w);
+        bool under = false;  // the row is a heading's trigger
         const std::vector<int> shown = host_.shown();
         for (int k = 0; k < int(shown.size()); ++k) {
             const int i = shown[size_t(k)];
-            const draw::Rect r{0, y, w, y + rowH};
-            y += rowH;
+            const draw::Rect r{0, y, w, y + triggerRowH(i)};
+            y = r.bottom;
             const bool sel = i == host_.selectedIndex(), checked = host_.marked(i);
             const ClassicTrigger& t = host_.triggers()[size_t(i)];
+            const bool heading = ctIsHeading(t);
+            const int level = under && !heading ? scale(19) : 0;  // (the tree's level, icon and label: views_triggers_tree.inc)
+            const int iconX = scale(22) + level, textX = scale(43) + level;
+            under |= heading;
             if (visible(r)) {
                 kitpaint::drawListRow(c, r, sel || checked, hot(r));
                 const std::wstring cond = ctTriggerLineOf(t, false, n), acts = ctTriggerLineOf(t, true, n);  // (for the rows shown only)
                 CtHit& h = hit(r, [this, i] { host_.clickTrigger(i); }, (cond.empty() ? L"" : cond + L". ") + acts);
                 h.context = [this, i](draw::Point p) { host_.triggerMenu(i, p); };
             }
-            reorderRow(c, 0, r, k, [this](int from, int to) { host_.moveShown(from, to); });
+            reorderRow(c, 0, r, k, [this](int from, int to) { host_.moveShown(from, to); }, false, heading ? iconX : 0);
             if (!visible(r)) continue;
             const bool lit = sel || checked;
-            if (ctIsHeading(t)) {  // a heading: its arrow, its comment, and how many triggers it holds
-                const draw::Rect arrow{scale(4), r.top, textX, r.bottom};
+            const int is = scale(16), iy = (r.top + r.bottom - is) / 2;
+            c.icon({iconX, iy, iconX + is, iy + is}, int(heading ? UiIcon::Folder : UiIcon::Triggers), t.disabled() ? kFaint : heading ? kWarn : kAccent, is);
+            if (heading) {  // a heading: its arrow, its comment, and how many triggers it holds
+                const draw::Rect arrow{0, r.top, scale(20), r.bottom};
                 const bool folded = host_.headingFolded(i);
-                c.icon(arrow, int(folded ? UiIcon::ChevronRight : UiIcon::ChevronDown), kitpaint::rowText(lit), scale(12));
+                kitpaint::drawGlyph(c, arrow, folded ? UiIcon::ChevronRight : UiIcon::ChevronDown, lit || hot(r) ? kText : kDim);
                 hit(arrow, [this, i] { host_.foldHeading(i); }, folded ? L"Show triggers under heading" : L"Fold triggers under heading");
-                int under = 0;
-                for (int j = i + 1; j < int(host_.triggers().size()) && !ctIsHeading(host_.triggers()[size_t(j)]); ++j) ++under;
+                int count = 0;
+                for (int j = i + 1; j < int(host_.triggers().size()) && !ctIsHeading(host_.triggers()[size_t(j)]); ++j) ++count;
                 const std::string note = n.string ? n.string(t.actions[0].text) : std::string();
-                const draw::Font of = c.setFont(c.font({draw::Face::Ui, -(shellUiFontLfHeight() * 6 / 5)}));
-                c.text({textX, r.top, r.right - scale(8) - scale(stardraft::kit::kIconBox) * 3, (r.top + r.bottom) / 2 + scale(3)}, widen(note), kitpaint::rowText(lit),
-                       draw::kBottom | draw::kEllipsis);
-                c.setFont(of);
-                c.text({textX, (r.top + r.bottom) / 2 + scale(1), r.right, r.bottom}, std::to_wstring(under) + (under == 1 ? L" trigger" : L" triggers"), kDim, draw::kEllipsis);
+                const bool icons = lit || hot(r);
+                const std::wstring many = std::to_wstring(count);
+                const int right = r.right - scale(10) - (icons ? scale(stardraft::kit::kIconBox) * 3 : c.measure(many) + scale(8));
+                c.text({textX, r.top, right, r.bottom}, widen(note), kitpaint::rowText(lit), draw::kMiddle | draw::kEllipsis);
+                if (!icons) c.text({textX, r.top, r.right - scale(10), r.bottom}, many, kDim, draw::kMiddle | draw::kRight);
                 rowActions(c, r,
                            {{UiIcon::Power, t.disabled() ? L"Turn on" : L"Turn off", [this, i] { host_.toggleTrigger(i); }, stardraft::kit::Tone::Quiet, t.disabled()},
                             {UiIcon::Duplicate, L"Duplicate (Ctrl+D)", [this, i] { host_.duplicateTrigger(i); }},
@@ -1299,7 +1355,8 @@ private:
             const int parts = ctPartsOf(t);  // a trigger too long for 64 slots is several triggers in the map
             // (the text runs to the row's end, but for the icons on the selected or hovered row)
             const int right = r.right - scale(8) - (lit || hot(r) ? scale(stardraft::kit::kIconBox) * 3 : 0);
-            const draw::Rect top{textX, r.top, right, (r.top + r.bottom) / 2 + scale(1)}, bottom{textX, top.bottom - scale(2), right, r.bottom};
+            const bool one = gDock.triggersCompact;
+            const draw::Rect top{textX, r.top, right, one ? r.bottom : (r.top + r.bottom) / 2 + scale(1)}, bottom{textX, top.bottom, right, r.bottom};
             // Its name (ctTriggerName, or its comment), and the Off chip at the right of it.
             std::wstring first = ctTriggerName(t, n);
             if (const int ci = ctCommentEntry(t); ci >= 0 && t.actions[size_t(ci)].text && n.string) {  // the comment as its title
@@ -1310,20 +1367,22 @@ private:
             int textRight = right;
             if (t.disabled()) {
                 const int cw = c.measure(L"Off") + scale(14);
-                const draw::Rect chip{right - cw, top.top + scale(5), right, top.bottom - scale(5)};
+                const int mid = one ? (r.top + r.bottom) / 2 : top.bottom - scale(9);
+                const draw::Rect chip{right - cw, mid - scale(9), right, mid + scale(9)};
                 kitpaint::drawChipFace(c, chip, false, true);
                 c.text(chip, L"Off", kWarn, draw::kMiddle | draw::kCenter);
                 textRight = chip.left - scale(8);
             }
             const draw::Rect head{textX, top.top, textRight, top.bottom};
             // (a turned-off trigger's line is in the warning color, as the native paint left it after the Off chip)
-            c.text(head, std::to_wstring(i + 1) + L". " + first, t.disabled() ? kWarn : kitpaint::rowText(lit), draw::kBottom | draw::kEllipsis);
+            c.text(head, std::to_wstring(i + 1) + L". " + first, t.disabled() ? kWarn : kitpaint::rowText(lit),
+                   (one ? draw::kMiddle : draw::kBottom) | draw::kEllipsis);
             // The players: "Player 1, Player 2".
             std::wstring who;
             for (int g = 0; g < kClassicGroups; ++g)
                 if (t.players[size_t(g)]) who += (who.empty() ? L"" : L", ") + widen(classicPlayerName(uint32_t(g), n));
             const std::wstring tail = who.empty() ? std::wstring(L"No players") : who;
-            c.text(bottom, tail, kDim, draw::kEllipsis);
+            if (!one) c.text(bottom, tail, kDim, draw::kEllipsis);
             rowActions(c, r,
                        {{UiIcon::Power, t.disabled() ? L"Turn on" : L"Turn off", [this, i] { host_.toggleTrigger(i); }, stardraft::kit::Tone::Quiet, t.disabled()},
                         {UiIcon::Duplicate, L"Duplicate (Ctrl+D)", [this, i] { host_.duplicateTrigger(i); }},
@@ -1334,51 +1393,40 @@ private:
         settle(y);
     }
 
-    // The entries: the conditions, then the actions. A block row has its chevron, its children below it with a rule at each
-    // depth, and its child count ("2 actions", or "3 actions hidden" when collapsed).
+    // The entries, as the Triggers pane shows them (core/views_block_rows.inc): Conditions, then Actions, each a heading that
+    // folds, its blocks and its add row. A For each block has its chevron, its child count ("2 actions", or "3 actions
+    // hidden" when collapsed) and its children a level in, with the line at their left.
     void paintEntries(draw::Canvas& c) {
-        const int w = width(), rowH = scale(stardraft::kit::kRowH);
+        const int x0 = blockX(), x1 = std::max(x0 + scale(100), width() - blockX());
+        const int under = blockrows::gap() + blockrows::listGap();
         int y = -scroll_;
         const ClassicTrigger* t = host_.selectedTrigger();
         for (int kind = 0; kind < 2; ++kind) {
             const int list = kind + 1;
             rows_[list].clear();
-            y = kitpaint::drawSectionHeader(c, 0, w, y, rowH, kind ? L"Actions" : L"Conditions");
+            const draw::Rect head{x0, y, x1, y + scale(28)};
+            kitpaint::drawGlyph(c, {head.left, head.top, head.left + scale(16), head.bottom}, folded_[kind] ? UiIcon::ChevronRight : UiIcon::ChevronDown, kDim, 9);
+            c.text({head.left + scale(20), head.top, head.right, head.bottom}, kind ? L"Actions" : L"Conditions", kText, draw::kMiddle);
+            c.fill({x0, head.bottom, x1, head.bottom + 1}, kBorder);
+            hit(head, [this, kind] { folded_[kind] = !folded_[kind], invalidate(); });
+            y += scale(gDock.triggersCompact ? 32 : 36);
+            addLink_[kind] = head;  // (folded: the picker of its key opens at the heading)
+            if (folded_[kind]) {
+                y += scale(gDock.triggersCompact ? 6 : 14);
+                continue;
+            }
             const int count = t ? (kind ? t->actionCount() : t->conditionCount()) : 0;
-            if (!count && !t) y = noneRow(c, scale(10), y, w);  // (a trigger: its add row says it)
+            if (!t) y = noneRow(c, x0, y, x1);  // (a trigger: its add row says it)
             int hiddenEnd = -1;  // the children of a collapsed block are not shown: up to this row
             for (int i = 0; i < count; ++i) {
                 if (kind && i < hiddenEnd) continue;
                 hiddenEnd = -1;
-                const bool isBlock = kind && t->actions[size_t(i)].type == kClassicBlockType;
+                const ClassicAction* act = kind ? &t->actions[size_t(i)] : nullptr;
+                const bool isBlock = act && act->type == kClassicBlockType;
                 if (isBlock && host_.collapsed(i)) hiddenEnd = t->blockEnd(i);
-                const int depth = kind ? t->actions[size_t(i)].depth : 0;
-                const int indent = depth * scale(18) + scale(6);  // the chevron's cell; the sentence starts after it
-                const draw::Rect r{0, y, w, y + rowH};
-                y += rowH;
-                const bool sel = (host_.entryKind() == kind && host_.entryIndex() == i) || host_.entryMarked(kind, i);
-                if (visible(r)) {
-                    kitpaint::drawListRow(c, r, sel, hot(r));
-                    CtHit& h = hit(r, [this, kind, i] { host_.clickEntry(kind, i); });
-                    h.context = [this, kind, i](draw::Point p) { host_.entryMenu(kind, i, p); };
-                }
-                reorderRow(c, list, r, i, [this, kind](int from, int to) { host_.moveEntry(kind, from, to); });
-                if (!visible(r)) continue;
-                // A rule at each depth the row is inside: the children of a block read as inside it.
-                for (int lv = 0; lv < depth; ++lv) {
-                    const int x = lv * scale(18) + scale(13);
-                    c.fill({x, r.top, x + scale(1), r.bottom}, kBorder);
-                }
-                const uint8_t flags = kind ? t->actions[size_t(i)].flags : t->conditions[size_t(i)].flags;
-                const bool off = (flags & 2) != 0;
-                if (isBlock) {  // the chevron: expanded (down) or collapsed (right); the whole indent column shows and takes a click
-                    const bool shut = host_.collapsed(i);
-                    const draw::Rect column{0, r.top, indent + scale(14), r.bottom};
-                    const draw::Rect glyphBox{indent, r.top, indent + scale(14), r.bottom};
-                    glyphText(c, glyphBox, shut ? UiIcon::ChevronRight : UiIcon::ChevronDown, kitpaint::rowText(sel), scale(12));
-                    hit(column, [this, i] { host_.toggleCollapsed(i); }, shut ? L"Show actions of block" : L"Hide actions of block",
-                        draw::Cursor::Hand);
-                }
+                const int depth = act ? act->depth : 0, x = x0 + depth * blockrows::listX();
+                const uint8_t type = act ? act->type : t->conditions[size_t(i)].type;
+                const bool off = ((act ? act->flags : t->conditions[size_t(i)].flags) & 2) != 0;
                 // The row's actions: a block (edit, turn on or off, duplicate, delete); an action (turn on or off, move out
                 // and move in when it can go out of or into a For each block, duplicate, delete); a condition (turn on or
                 // off, duplicate, delete).
@@ -1391,44 +1439,69 @@ private:
                 }
                 acts.push_back({UiIcon::Duplicate, L"Duplicate", [this, kind, i] { host_.duplicateEntry(kind, i); }});
                 acts.push_back({UiIcon::Delete, L"Delete (Del)", [this, kind, i] { host_.deleteEntry(kind, i); }, stardraft::kit::Tone::Danger});
-                const int actsW = scale(stardraft::kit::kIconBox) * int(acts.size());
-                const int textLeft = indent + scale(18);
-                const int areaRight = r.right - scale(8) - actsW - (isBlock ? scale(96) : 0);
-                const draw::Rect area{textLeft, r.top, areaRight, r.bottom};
-                if (kind) sentence(c, t->actions[size_t(i)], 1, i, area, off, sel);
-                else sentence(c, t->conditions[size_t(i)], 0, i, area, off, sel);
-                if (isBlock) {  // the child count: "2 actions", or "3 actions hidden" when collapsed
+                const int textX = x + blockrows::textX() + (isBlock ? scale(18) : 0);
+                const int textRight = x1 - scale(8) - scale(stardraft::kit::kIconBox) * int(acts.size()) - (isBlock ? scale(100) : 0);
+                const Sentence s = act ? layoutSentence(c, *act, 1, i, textRight - textX) : layoutSentence(c, t->conditions[size_t(i)], 0, i, textRight - textX);
+                const draw::Rect r{x, y, x1, y + s.height + 2 * blockrows::pad()};
+                y = r.bottom + under;
+                const bool sel = (host_.entryKind() == kind && host_.entryIndex() == i) || host_.entryMarked(kind, i);
+                const bool moving = drag_.from == i && drag_.list == list && grip_.dragging();
+                // The line at the left of each block that the row is in.
+                for (int lv = 0; lv < depth; ++lv) blockrows::drawListLine(c, x0 + lv * blockrows::listX(), r.top - under, r.bottom, false);
+                if (visible(r)) {
+                    const ClassicDef* def = kind ? classicActionDef(type) : classicConditionDef(type);
+                    blockrows::Face f;
+                    f.on = sel, f.hot = hot(r), f.moving = moving, f.dim = off || moving, f.container = isBlock;
+                    f.note = act && type == kCtCommentType;  // (a comment reads as a note between the blocks)
+                    f.color = trigCategoryColor(def ? ctEntryBlock(!kind, def->name) : nullptr);
+                    if (isBlock) f.color = trigContainerLine();
+                    blockrows::drawFace(c, {r.left, r.top, r.right, r.bottom}, f);
+                    CtHit& h = hit(r, [this, kind, i] { host_.clickEntry(kind, i); });
+                    h.context = [this, kind, i](draw::Point p) { host_.entryMenu(kind, i, p); };
+                }
+                reorderRow(c, list, r, i, [this, kind](int from, int to) { host_.moveEntry(kind, from, to); }, true);
+                if (!visible(r)) continue;
+                const int ty = r.top + blockrows::pad();
+                if (isBlock) {  // the chevron: expanded (down) or collapsed (right)
+                    const bool shut = host_.collapsed(i);
+                    const draw::Rect arrow{r.left + blockrows::textX(), ty, r.left + blockrows::textX() + scale(16), ty + blockrows::lineH()};
+                    kitpaint::drawGlyph(c, arrow, shut ? UiIcon::ChevronRight : UiIcon::ChevronDown, hot(arrow) ? kText : kDim, 9);
+                    hit(arrow, [this, i] { host_.toggleCollapsed(i); }, shut ? L"Show actions of block" : L"Hide actions of block", draw::Cursor::Hand);
+                    // the child count: "2 actions", or "3 actions hidden" when collapsed
                     const int children = t->blockEnd(i) - i - 1;
                     const std::wstring childText = std::to_wstring(children) + (children == 1 ? L" action" : L" actions") + (hiddenEnd >= 0 ? L" hidden" : L"");
-                    c.text({areaRight + scale(4), r.top, areaRight + scale(96), r.bottom}, childText, kDim, draw::kMiddle | draw::kRight);
+                    c.text({textRight + scale(4), ty, textRight + scale(96), ty + blockrows::lineH()}, childText, kDim, draw::kMiddle | draw::kRight);
                 }
-                rowActions(c, r, acts, sel);
+                if (act) drawSentence(c, s, *act, 1, i, textX, ty, off || moving);
+                else drawSentence(c, s, t->conditions[size_t(i)], 0, i, textX, ty, off || moving);
+                const RECT line = blockrows::actionLine({r.left, r.top, r.right, r.bottom});
+                if (hot(r) || sel) rowActions(c, {line.left, line.top, line.right, line.bottom}, acts, true, true);
             }
             dropLine(c, list);
-            y += scale(4);
             if (t) {  // the add row: an action inside the selected block says which block
                 // (a mod's command rows: full when their Comments would make 64 actions)
                 const bool full = kind ? stardraft::cmbw::crigActionCount(*t) >= kClassicActions : count >= kClassicConditions;
-                const draw::Rect lr{scale(10), y, w - scale(10), y + scale(30)};
-                std::wstring text = kind ? L"Add action\x2026" : L"Add condition\x2026";
+                const draw::Rect lr{x0, y, x1, y + blockrows::addH()};
+                std::wstring text = kind ? L"Add action" : L"Add condition";
                 std::wstring tip = full ? (kind ? L"A trigger has at most 64 actions" : L"A trigger has at most 16 conditions") : L"";
                 if (kind && !full && host_.entryKind() == 1 && host_.entryIndex() >= 0 && host_.entryIndex() < count &&
                     t->actions[size_t(host_.entryIndex())].type == kClassicBlockType) {
-                    text = tr(L"Add action to For each ") + widen(t->actions[size_t(host_.entryIndex())].batch->name) + L"\x2026";
+                    text = tr(L"Add action to For each ") + widen(t->actions[size_t(host_.entryIndex())].batch->name);
                     tip = L"Add an action inside the block (the end of its actions)";
                 }
                 addRow(c, lr, text, [this, kind, lr] { host_.addClick(kind, lr); }, tip.empty() ? (kind ? L"Add an action (A)" : L"Add a condition (C)") : tip,
                        !full, kind ? L"A" : L"C");
                 addLink_[kind] = lr;
-                y += scale(30);
+                y = lr.bottom + blockrows::addGap();
             }
-            y += scale(16);
+            y += scale(gDock.triggersCompact ? 6 : 14);
         }
         settle(y);
     }
 
     CtListHost& host_;
     bool triggers_ = true;
+    mutable bool folded_[2] = {};  // Conditions and Actions: folded under their headings
     std::vector<CtHit> hits_;
     std::vector<draw::Rect> rows_[3];  // the rows of each list as painted: the triggers, the conditions, the actions
     Drag drag_;
@@ -1470,6 +1543,7 @@ public:
         title.setFont(kitpaint::titleFontDesc());  // the page's title font (ui::titleFont: 1.5 times the UI size)
         title.setText(L"None");
         count.setTone(stardraft::kit::LabelTone::Dim);  // the old count was the dim static (kCtDim)
+        playersLabel.setTone(stardraft::kit::LabelTone::Dim);
         players.onOpen = std::move(cb.players);
         players.setItems({{L""}});
         players.setValue(0);
@@ -1479,10 +1553,11 @@ public:
         add(turnOff, {0, 0, 0, 0});
         add(deleteTrig, {0, 0, 0, 0});
         add(comment, {0, 0, 0, 0});
+        add(playersLabel, {0, 0, 0, 0});
         add(players, {0, 0, 0, 0});
     }
 
-    stardraft::kit::Label title, count;
+    stardraft::kit::Label title, count, playersLabel{L"Players"};
     stardraft::kit::CheckBox turnOff;      // on or off: ticked while the trigger is on
     stardraft::kit::IconButton deleteTrig;  // (an icon: the page's quieter look)
     stardraft::kit::Link comment;  // the trigger's comment: Add a comment, or its text (a click edits it)

@@ -154,6 +154,12 @@ changes that are not applied, and they are there when you come back; the rail's 
 StarDraft, asks to apply them (Yes, No, Cancel). A copy with no changes reads the map again when the map changes (undo,
 another edit). On a page, Tab moves between the fields; the shortcuts that are not the page's own keys still work.
 
+Classic triggers fills the page with panes, as the Triggers workspace (`ctPageLayout`, a 1 px `kBorder` line between two
+panes, which a drag moves): at the left the search box, the filter, Add trigger and the list with the tree's look (icon,
+name, and the players dim under it); in the middle the title, the comment and the players, then Conditions and Actions with
+fold chevrons, each condition or action a block (`core/views_block_rows.inc`: the box, the stripe, the grip, the chips) and
+an add row; at the right (or the bottom) the values of the selected one.
+
 Classic triggers has a second page, Dynamic triggers (a classic map only): the two names are tabs in the title's
 place, with the look of the other pages' tabs (`MapPagesHost::titleTabs`), so the Classic triggers page does not move. Dynamic triggers (`sdl_dynamic_triggers.inc`) has the Triggers workspace's layout: at the top
 Add a trigger, Add LangUMS code, Import a .l file and Add a definition... (quiet buttons: a `kDim` icon and `kText` text; the last opens a

@@ -1289,23 +1289,10 @@ private:
 // have it), and a field for each value (two in a row; a text takes the width under them). A block's row shows its title
 // only. show() reads the selected entry from the page's model; the callbacks are the page's commands.
 // What a Classic condition or action does (roadmap R23): the help of the Triggers workspace's block that uses the same
-// game action (its eudplib name: "Set resources" is SetResources, "Display text message" starts with DisplayText).
-// "": none found.
+// game action (ctEntryBlock). "": none found.
 inline std::wstring ctEntryHelp(bool condition, const std::string& name) {
-    std::string key;
-    for (char ch : name)
-        if (std::isalnum(static_cast<unsigned char>(ch))) key += char(std::tolower(static_cast<unsigned char>(ch)));
-    const TriggerDef* best = nullptr;
-    size_t bestLen = 0;
-    for (const TriggerDef& d : TriggerDef::all()) {
-        if (d.condition != condition || d.value || d.docs.empty() || d.tier == "hidden") continue;
-        for (const std::string& e : d.eudplib) {
-            std::string k;
-            for (char ch : e) k += char(std::tolower(static_cast<unsigned char>(ch)));
-            if (k.size() >= 5 && k.size() > bestLen && key.rfind(k, 0) == 0) best = &d, bestLen = k.size();
-        }
-    }
-    return best ? widen(best->docs) : std::wstring();
+    const TriggerDef* d = ctEntryBlock(condition, name);
+    return d ? widen(d->docs) : std::wstring();
 }
 
 #include "views_crigs.inc"  // a Cosmonarchy map's trigger comment commands (CrigView, under a Comment action's fields)
@@ -1605,81 +1592,79 @@ private:
 
 // --- The page's layout ------------------------------------------------------------------------------------------------
 
-// The page's parts at a size W x H, in three columns: the left one (the side, the list, the note under it), the middle
-// one (the head, the entries) and the right one (the editor of the selected entry, from the top). The entries take the
-// middle column's height. The editor (the details) can be at the bottom of the middle column in place of the right one
-// (gDock.ctDetailsBelow), and the code pane (gDock.ctCode) at the page's right edge or at the bottom too, right of the
-// details there (gDock.triggerCodeBelow). `needH`: the least height the parts take (a shorter page is made this tall, and
-// its view scrolls). `entriesContentH` and `editorH`: the heights their contents need.
+// The page's parts at a size W x H, in panes with a line between them, as the Triggers workspace's: the left one (the
+// side, the list, the note under it; as wide as that workspace's tree, gDock.dataListW), the middle one (the head, the
+// entries) and the right one (the editor of the selected entry). The editor (the details) can be at the bottom of the
+// middle pane in place of the right one (gDock.ctDetailsBelow), and the code pane (gDock.ctCode) at the page's right edge
+// or at the bottom too, right of the details there (gDock.triggerCodeBelow). `needH`: the least height the parts take (a
+// shorter page is made this tall, and its view scrolls). `editorH`: the height its content needs.
 struct CtPageRects {
     draw::Rect side, list, note, head, entries, editor;
     draw::Rect code, splitX, splitY;  // the code pane; the edges to drag: the code pane's left one, the bottom panels' top one (empty: none)
-    int rightW = 0, needH = 0;  // rightW: the head's width (the middle column)
+    draw::Rect splitList, splitDetails;  // the edges at the list's right and at the details' left (empty: none)
+    int needH = 0;
 };
-constexpr int kCtSplit = 8;  // (the edges to drag: this wide, a line in the middle)
-constexpr int kCtDetailsMinW = 360, kCtCodeMinW = 240;
-constexpr int kCtCodeRoomW = 420;  // (the code pane's width at the right that the details column leaves, else the column hides)
-// The columns' least width without the details and the code: the list and the entries.
-inline int ctColumnsMinWidth() { return 2 * scale(stardraft::kit::kDialogPad) + scale(240) + scale(16) + scale(420); }
-// The details column at the right shows: always without the code pane beside it, else only where both have room.
+constexpr int kCtSplit = 8;    // (the edges to drag: this wide, a line in the middle)
+constexpr int kCtPanePad = 20;  // (a pane's margin: the Triggers pane's)
+constexpr int kCtListMinW = 240, kCtMainMinW = 440;
+constexpr int kCtDetailsMinW = 400, kCtCodeMinW = 240;
+constexpr int kCtCodeRoomW = 420;  // (the code pane's width at the right that the details pane leaves, else it hides)
+// The panes' least width without the details and the code: the list and the entries.
+inline int ctColumnsMinWidth() { return scale(kCtListMinW) + scale(kCtSplit) + scale(kCtMainMinW); }
+// The details pane at the right shows: always without the code pane beside it, else only where both have room.
 inline bool ctDetailsFit(int W) {
     const bool codeRight = gDock.ctCode && !gDock.triggerCodeBelow;
-    return gDock.ctDetailsBelow || !codeRight || W >= ctColumnsMinWidth() + scale(16 + kCtDetailsMinW + kCtSplit + kCtCodeRoomW);
+    return gDock.ctDetailsBelow || !codeRight || W >= ctColumnsMinWidth() + scale(2 * kCtSplit + kCtDetailsMinW + kCtCodeRoomW);
 }
-// The least width the columns take (a narrower page is made this wide, and its view scrolls).
+// The least width the panes take (a narrower page is made this wide, and its view scrolls).
 inline int ctPageMinWidth(bool withCode = true) {
-    const bool both = withCode && gDock.ctCode && gDock.triggerCodeBelow && gDock.ctDetailsBelow;  // (side by side under the entries)
-    return 2 * scale(stardraft::kit::kDialogPad) + scale(240) + scale(16) + (both ? scale(kCtDetailsMinW + 16 + kCtCodeMinW) : scale(420)) +
-           (gDock.ctDetailsBelow || (withCode && gDock.ctCode && !gDock.triggerCodeBelow) ? 0 : scale(16) + scale(360)) +
-           (withCode && gDock.ctCode && !gDock.triggerCodeBelow ? scale(kCtSplit) + scale(240) : 0);
+    const bool code = withCode && gDock.ctCode, both = code && gDock.triggerCodeBelow && gDock.ctDetailsBelow;  // (side by side under the entries)
+    const bool codeRight = code && !gDock.triggerCodeBelow;
+    return scale(kCtListMinW) + scale(kCtSplit) + (both ? scale(kCtDetailsMinW + kCtSplit + kCtCodeMinW) : scale(kCtMainMinW)) +
+           (gDock.ctDetailsBelow || codeRight ? 0 : scale(kCtSplit + kCtDetailsMinW)) + (codeRight ? scale(kCtSplit + kCtCodeMinW) : 0);
 }
 
-inline CtPageRects ctPageLayout(int W, int H, bool noteShown, int entriesContentH, int editorH) {
-    (void)entriesContentH;
+inline CtPageRects ctPageLayout(int W, int H, bool noteShown, int editorH) {
     CtPageRects L;
-    const int pad = scale(stardraft::kit::kDialogPad), rowH = scale(stardraft::kit::kFieldH), step = scale(stardraft::kit::kFormRowH), gap = scale(8);
-    const int colGap = scale(12), split = scale(kCtSplit);
-    const int headH = scale(40) + step;
+    const int pad = scale(kCtPanePad), top = scale(14), gap = scale(8), split = scale(kCtSplit), rowH = scale(stardraft::kit::kFieldH);
+    const int headH = scale(110);
     const bool below = gDock.ctDetailsBelow, codeBelow = gDock.ctCode && gDock.triggerCodeBelow, codeRight = gDock.ctCode && !codeBelow;
-    // The code pane at the right edge: the columns keep their least width. R: where they end.
-    const bool details = ctDetailsFit(W);  // (too narrow for the details beside the code: the column hides)
-    const int columns = ctColumnsMinWidth() + (below || !details ? 0 : scale(16 + kCtDetailsMinW));
-    const int codeW = codeRight ? std::clamp(triggerCodeWidth(W, 0), scale(240), std::max(scale(240), W - columns - split)) : 0;
+    // The code pane at the right edge: the other panes keep their least width. R: where they end.
+    const bool details = !below && ctDetailsFit(W);  // (too narrow for the details beside the code: they hide)
+    const int columns = ctColumnsMinWidth() + (details ? scale(kCtSplit + kCtDetailsMinW) : 0);
+    const int codeW = codeRight ? std::clamp(triggerCodeWidth(W, 0), scale(kCtCodeMinW), std::max(scale(kCtCodeMinW), W - columns - split)) : 0;
     const int R = codeRight ? W - codeW - split : W;
     if (codeRight) L.splitX = {R, 0, R + split, H}, L.code = {R + split, 0, W, H};
     // The panels at the bottom.
-    const int topMin = pad + headH + gap + scale(160), bottomMin = std::max(scale(120), below ? gap + editorH + pad : 0);
+    const int topMin = headH + scale(160), bottomMin = std::max(scale(120), below ? gap + editorH + gap : 0);
     const bool bottom = below || codeBelow;
-    L.needH = bottom ? topMin + split + bottomMin : topMin + pad;
-    if (!below && details) L.needH = std::max(L.needH, pad + editorH + (codeBelow ? split + bottomMin : pad));
-    const int bottomTop = bottom ? H - std::max(bottomMin, triggerBottomHeight(H, (below ? topMin : std::max(topMin, pad + editorH)) + split)) : H;
-    const int mainBottom = bottom ? bottomTop - split : H - pad;
+    L.needH = bottom ? topMin + split + bottomMin : topMin;
+    if (details) L.needH = std::max(L.needH, top + editorH + (codeBelow ? split + bottomMin : gap));
+    const int bottomTop = bottom ? H - std::max(bottomMin, triggerBottomHeight(H, (below ? topMin : std::max(topMin, top + editorH)) + split)) : H;
+    const int mainBottom = bottom ? bottomTop - split : H;
 
-    const int leftW = std::clamp(R * 22 / 100, scale(240), scale(380));
-    const int editW = std::clamp(R * 30 / 100, scale(360), scale(520));
-    const int x0 = pad + leftW + colGap;
-    const int midW = std::max(scale(420), R - x0 - pad - (below || !details ? 0 : colGap + editW));
-    const int x1 = x0 + midW + colGap;
-    L.rightW = midW;
+    const int listW = std::clamp(scale(gDock.dataListW), scale(kCtListMinW), std::max(scale(kCtListMinW), R - (columns - scale(kCtListMinW))));
+    const int x0 = listW + split;
+    const int editMost = std::max(scale(kCtDetailsMinW), R - x0 - scale(kCtMainMinW) - split);
+    const int editW = !details ? 0 : std::clamp(gDock.ctDetailsW > 0 ? scale(gDock.ctDetailsW) : std::min(scale(560), R * 30 / 100 + 2 * pad), scale(kCtDetailsMinW), editMost);
+    const int x1 = details ? R - editW : R;  // (the details pane's left edge)
+    const int mainRight = std::max(x0 + scale(kCtMainMinW), x1 - (details ? split : 0));
     // Left: the search and the filter, the list, the note.
-    int y = pad;
-    L.side = {pad, y, pad + leftW, y + rowH};
-    y += step;
-    const int noteH = noteShown ? scale(44) : 0;
-    const int listBottom = H - pad - (noteShown ? noteH + gap : 0);
-    L.list = {pad, y, pad + leftW, std::max(y, listBottom)};
-    L.note = {pad, listBottom + gap, pad + leftW, listBottom + gap + noteH};
-    // Middle: the head (the header and the players), the entries to the bottom.
-    L.head = {x0, pad, x0 + midW, pad + headH};
-    y = pad + headH + gap;
-    L.entries = {x0, y, x0 + midW, std::max(y + scale(160), mainBottom)};
-    // Right: the editor, from the top to the bottom.
-    if (!below && details) L.editor = {x1, pad, x1 + editW, std::max(pad + editorH, mainBottom)};
+    L.side = {gap, gap, listW - gap, gap + rowH};
+    const int noteTop = H - (noteShown ? scale(44) + 2 * gap : 0);
+    L.list = {0, L.side.bottom + scale(4), listW, std::max(L.side.bottom + scale(4), noteTop)};
+    L.note = {scale(12), noteTop + gap, listW - gap, noteTop + gap + (noteShown ? scale(44) : 0)};
+    L.splitList = {listW, 0, x0, H};
+    // Middle: the head (the title, the comment, the players), the entries to the bottom (their margin is their view's).
+    L.head = {x0 + pad, 0, mainRight - pad - scale(stardraft::kit::kScrollBarW), headH};  // (as wide as the entries, which have a scroll bar)
+    L.entries = {x0, headH, mainRight, std::max(headH + scale(160), mainBottom)};
+    // Right: the editor.
+    if (details) L.splitDetails = {x1 - split, 0, x1, mainBottom}, L.editor = {x1 + pad, top, R - pad, std::max(top + editorH, mainBottom - gap)};
     if (!bottom) return L;
     // The bottom: the details, the code, or the details and the code beside them.
-    L.splitY = {x0, bottomTop - split, R, bottomTop};
-    const int cx = below && codeBelow ? std::max(x0 + scale(kCtDetailsMinW) + gap, x0 + (R - x0) * 55 / 100) : x0;
-    if (below) L.editor = {x0, bottomTop + gap, codeBelow ? cx - gap : R - pad, H - pad};
+    L.splitY = {x0 - split / 2, bottomTop - split, R, bottomTop};
+    const int cx = below && codeBelow ? std::max(x0 + scale(kCtDetailsMinW), x0 + (R - x0) * 55 / 100) : x0;
+    if (below) L.editor = {x0 + pad, bottomTop + gap, codeBelow ? cx - gap : R - pad, H - gap};
     if (codeBelow) L.code = {cx, bottomTop, R, H};
     return L;
 }
@@ -1713,23 +1698,21 @@ inline void ctEditComment(CtPageHost& h) {
     h.changed();
 }
 
-// The head's parts in the head (its coordinates, from 0) at the right column's width `rightW`.
-inline void ctPlaceHead(CtHeadView& hv, int rightW) {
-    const int rowH = scale(stardraft::kit::kFieldH), gap = scale(8);
-    const int delW = scale(stardraft::kit::kIconBox), turnW = scale(stardraft::kit::kIconBox);
-    const int lineW = rightW;  // (the head's right edge: the entries' and the headings' lines end there too)
+// The head's parts in the head (its coordinates, from 0), as the Triggers pane's: the title with the on/off box and Delete
+// at its right, the comment under it, then the players.
+inline void ctPlaceHead(CtHeadView& hv) {
+    const int W = hv.width(), rowH = scale(stardraft::kit::kFieldH), gap = scale(8), box = scale(stardraft::kit::kIconBox);
     auto put = [](draw::View& v, int px, int py, int w, int hh) { v.setFrame({px, py, px + std::max(0, w), py + std::max(0, hh)}); };
-    // (the title, then the comment; at the right edge "Turned off", the on/off box and Delete)
-    const int delX = lineW - delW, turnX = delX - gap - turnW;
-    const int countW = std::min(scale(90), std::max(0, turnX - gap)), countX = turnX - gap - countW;
-    const int titleW = std::min(std::max(0, countX), scale(100));
-    put(hv.title, 0, 0, titleW, scale(28));
-    put(hv.comment, titleW, scale(6), countX - gap - titleW, rowH);
-    put(hv.count, countX, scale(6), countW, rowH);
-    put(hv.deleteTrig, delX, scale(2), delW, rowH);
-    put(hv.turnOff, turnX, scale(2), turnW, rowH);
-    // The players: one field under the header, as wide as the head.
-    put(hv.players, 0, scale(40), lineW, rowH);
+    const int delX = W - box, turnX = delX - gap - box;
+    const int countW = std::min(scale(110), std::max(0, turnX - gap)), countX = turnX - gap - countW;
+    put(hv.title, 0, scale(14), countX - gap, scale(28));
+    put(hv.count, countX, scale(16), countW, rowH);
+    put(hv.turnOff, turnX, scale(16), box, rowH);
+    put(hv.deleteTrig, delX, scale(16), box, rowH);
+    put(hv.comment, 0, scale(44), W, rowH);
+    const int label = scale(70);
+    put(hv.playersLabel, 0, scale(74), label, rowH);
+    put(hv.players, label, scale(74), W - label, rowH);
 }
 // The head's texts for the selected trigger: its name, its count, the Turn off button and the buttons' states.
 inline void ctUpdateHead(CtHeadView& h, const CtModel& m) {

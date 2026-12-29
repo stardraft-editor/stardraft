@@ -123,6 +123,7 @@
 #include "views_players.inc"
 #include "views_classic_settings.inc"
 #include "classic_table.inc"  // the Map data page's Table view: a classic map's settings as the Data workspace's table
+#include "views_block_rows.inc"  // how a condition or an action looks (also a row of a mission's choices)
 #include "views_classic_triggers.inc"
 #include "views_classic_batch.inc"
 #include "views_classic_value.inc"

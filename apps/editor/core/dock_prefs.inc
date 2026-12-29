@@ -157,6 +157,7 @@ void loadDock() {
     number(L"ClassicTriggerSyntax", gDock.triggerSyntax, 0, 1);
     get(L"ClassicTriggerColors", gDock.triggerColors);
     get(L"ClassicTriggerLines", gDock.triggerLines);
+    number(L"ClassicTriggerDetailsWidth", gDock.ctDetailsW, 0, 4000);
     get(L"ClassicTriggerDetailsBelow", gDock.ctDetailsBelow);
     number(L"UnitNames", gDock.unitNames, 0, 3);
     number(L"Volume", gDock.volume, 0, 100);
@@ -223,6 +224,7 @@ void saveDock() {
     put(L"ClassicTriggerColors", gDock.triggerColors), put(L"ClassicTriggerLines", gDock.triggerLines);
     put(L"TriggerBottomHeight", gDock.triggerBottomH);
     put(L"ClassicTriggerCode", gDock.ctCode);
+    put(L"ClassicTriggerDetailsWidth", gDock.ctDetailsW);
     put(L"ClassicTriggerDetailsBelow", gDock.ctDetailsBelow);
     put(L"ScriptPreview", gDock.scriptPreview);
     put(L"RecentList", gDock.recentList);

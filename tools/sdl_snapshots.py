@@ -308,12 +308,12 @@ CASES += [
     # "play wav" and Enter add Play WAV after the selected action.
     # Find in triggers (roadmap R60): a search that hides the trigger, then Ctrl+Shift+F, "always" and Enter: the search
     # is emptied and the trigger is selected.
-    ("map-classictrig-find", ["--workspace", "classictriggers", "--click", "260,182", "--type", "zzz", "--click", "300,650", "--key", "Ctrl+Shift+F",
+    ("map-classictrig-find", ["--workspace", "classictriggers", "--click", "150,174", "--type", "zzz", "--click", "300,650", "--key", "Ctrl+Shift+F",
                               "--type", "always", "--key", "Enter"], "map"),
     # Ctrl+F goes to the search box (Discord feedback #271): the words typed after it hide the trigger, and the fog stays off.
     ("map-classictrig-searchkey", ["--workspace", "classictriggers", "--click", "300,650", "--key", "Ctrl+F", "--type", "zzz"], "map"),
     # The trigger's comment (roadmap R62): Add comment in the head, a text, Ctrl+Enter: a Comment action with it.
-    ("map-classictrig-comment", ["--workspace", "classictriggers", "--click", "698,188", "--type", "Base defense", "--key", "Ctrl+Enter"], "map"),
+    ("map-classictrig-comment", ["--workspace", "classictriggers", "--click", "440,210", "--type", "Base defense", "--key", "Ctrl+Enter"], "map"),
     ("map-classictrig-quickadd", ["--workspace", "classictriggers", "--classictrig", "1:1:0", "--key", "Q", "--type", "play wav", "--key", "Enter"], "map"),
     # The Triggers workspace with a value's pop-out open (--trigpop n: value n of the block --trigsel selects; text: its text's words). The
     # trigger and block numbers are the first trigger of "On map start" (a text with values, the objectives' colors,
@@ -1794,33 +1794,36 @@ CASES += [
     # TRG-188: the title's </> shows the selected trigger's text at the right; its arrow's menu (Pick<n>: item n) puts the details
     # and the code at the bottom; a drag of an edge changes the panels' size.
     ("map-classictrig-code", ["--workspace", "classictriggers", "--size", "1600x950", "--classictrig", "1:1:0", "--click", "1551,127",
-                              "--drag", "1152,500-1250,500", "--check", "classicrows"], "map"),
+                              "--drag", "1160,500-1258,500", "--check", "classicrows"], "map"),
     ("map-classictrig-layout", ["--workspace", "classictriggers", "--size", "1600x950", "--classictrig", "1:1:0", "--click", "1551,127",
                                 "--click", "1573,127:Pick1", "--click", "1573,127:Pick4", "--check", "classicrows"], "map"),
     # TRG-189: an action's text is typed in the details, on several lines; the objectives have the lobby's colors (the second
     # line: green, code 03 there); the code pane shows the bytes. On a Cosmonarchy map too.
-    ("map-classictrig-text", ["--workspace", "classictriggers", "--size", "1900x950", "--click", "1851,127", "--click", "150,220", "--key", "A", "--type", "display text",
+    ("map-classictrig-text", ["--workspace", "classictriggers", "--size", "1900x950", "--click", "1851,127", "--click", "150,209", "--key", "A", "--type", "display text",
                 "--key", "Enter", "--click", "950,330", "--type", "act one", "--key", "Enter", "--click", "823,498", "--type", "two", "--wait", "900", "--type", " more", "--wait", "900",
                 "--check", "classicrows"], "map"),
-    ("map-classictrig-objectives", ["--workspace", "classictriggers", "--size", "1900x950", "--click", "1851,127", "--click", "150,220", "--key", "A", "--type", "objectives",
+    ("map-classictrig-objectives", ["--workspace", "classictriggers", "--size", "1900x950", "--click", "1851,127", "--click", "150,209", "--key", "A", "--type", "objectives",
                 "--key", "Enter", "--click", "950,330", "--type", "act one", "--key", "Enter", "--click", "823,522", "--type", "two", "--wait", "900", "--type", " more", "--wait", "900",
                 "--check", "classicrows"], "map"),
-    ("cmbw-classictrig-text", ["--cmbw", "--workspace", "classictriggers", "--size", "1900x950", "--click", "1851,127", "--click", "150,220", "--key", "A", "--type", "display text",
+    ("cmbw-classictrig-text", ["--cmbw", "--workspace", "classictriggers", "--size", "1900x950", "--click", "1851,127", "--click", "150,209", "--key", "A", "--type", "display text",
                 "--key", "Enter", "--click", "950,330", "--type", "act one", "--key", "Enter", "--click", "823,498", "--type", "two", "--wait", "900", "--type", " more", "--wait", "900",
                 "--check", "classicrows", "{cmbwmap}"], "cmbw"),
-    ("cmbw-classictrig-objectives", ["--cmbw", "--workspace", "classictriggers", "--size", "1900x950", "--click", "1851,127", "--click", "150,220", "--key", "A", "--type", "objectives",
+    ("cmbw-classictrig-objectives", ["--cmbw", "--workspace", "classictriggers", "--size", "1900x950", "--click", "1851,127", "--click", "150,209", "--key", "A", "--type", "objectives",
                 "--key", "Enter", "--click", "950,330", "--type", "act one", "--key", "Enter", "--click", "823,522", "--type", "two", "--wait", "900", "--type", " more", "--wait", "900",
                 "--check", "classicrows", "{cmbwmap}"], "cmbw"),
     # DAT-114: a color and an alignment are undo steps of the text: two times Ctrl+Z take only them back, and the text stays.
-    ("map-classictrig-textundo", ["--workspace", "classictriggers", "--size", "1900x950", "--click", "1851,127", "--click", "150,220", "--key", "A", "--type", "display text",
-                "--key", "Enter", "--click", "950,330", "--type", "act one", "--key", "Ctrl+A", "--click", "903,498", "--click", "982,498", "--key", "Ctrl+Z", "--key", "Ctrl+Z",
+    ("map-classictrig-textundo", ["--workspace", "classictriggers", "--size", "1900x950", "--click", "1851,127", "--click", "150,209", "--key", "A", "--type", "display text",
+                "--key", "Enter", "--click", "950,330", "--type", "act one", "--key", "Ctrl+A", "--click", "908,498", "--click", "998,498", "--key", "Ctrl+Z", "--key", "Ctrl+Z",
                 "--wait", "900", "--check", "classicrows"], "map"),
     # TRG-187: Create unit with properties: Invincible and Cloaked turned on in the list of its properties, by name.
     ("map-classictrig-props", ["--workspace", "classictriggers", "--size", "1500x1000", "--classictrig", "1:1:0", "--key", "A", "--type", "create unit with",
                                "--key", "Enter", "--click", "1300,382", "--type", "invincible", "--key", "Enter", "--type", "cloaked", "--key", "Enter",
                                "--key", "Esc", "--check", "classicrows"], "map"),
-    ("map-classictrig-edits", ["--workspace", "classictriggers", "--click", "150,219", "--click", "1058,184", "--key", "Ctrl+Z",
+    ("map-classictrig-edits", ["--workspace", "classictriggers", "--click", "150,209", "--click", "1002,182", "--key", "Ctrl+Z",
                                "--wait", "400"], "map"),
+    # TRG-243: Conditions folds with a click on its heading; C opens it again and adds to it. A drag of the list's line makes it wider.
+    ("map-classictrig-fold", ["--workspace", "classictriggers", "--size", "1600x950", "--click", "150,209", "--drag", "368,600-428,600",
+                              "--click", "560,278", "--key", "C", "--type", "elapsed time", "--key", "Enter"], "map"),
     # Dynamic triggers (the title Dynamic triggers on the Classic triggers page): Add trigger, Add action (For
     # each: Player 1 to 8, index N), in it Add action (Create units), its player the repeat's P, its amount 20 + 5 * N;
     # Save as into a new folder (the save builds the blocks); </> shows the code pane. --check dynamic: the page builds 1
@@ -1881,7 +1884,7 @@ CASES += [
     # A shared map's triggers (--collablock: the lock of a collaborative session, TRG-140): read-only, with the reason at
     # the title's right. Classic triggers: Add trigger goes back (the map has no undo step); Dynamic triggers: no
     # commands, and a click where Add a repeat is does nothing.
-    ("map-classictrig-shared", ["--collablock", "--workspace", "classictriggers", "--click", "150,219", "--wait", "400",
+    ("map-classictrig-shared", ["--collablock", "--workspace", "classictriggers", "--click", "150,209", "--wait", "400",
                                 "--check", "triggerslocked"], "map"),
     ("map-dyntrig-shared", ["--collablock", "--workspace", "classictriggers", "--click", "240,127", "--click", "250,176",
                             "--wait", "300", "--check", "triggerslocked"], "map"),
@@ -3057,7 +3060,7 @@ workspace map
 command file.save
 history
 """,
-    "classictextundo": """click 150,219
+    "classictextundo": """click 150,209
 wait 700
 click 1300,500
 key Ctrl+A
@@ -6858,7 +6861,7 @@ CASES += [("data-table", ["--size", "1400x900", "--untitled", "--workspace", "da
           ("data-table-select", ["--size", "1400x900", "--untitled", "--workspace", "data", "--data", "units:0", "--key", "Ctrl+E",
                                  "--click", "700,241", "--click", "960,319:Shift"], "data"),
           ("map-mapdata-table", ["--size", "1400x900", "--workspace", "classic", "--click", "1370,174"], "map"),
-          ("map-classictrig-shot", ["--size", "1600x900", "--workspace", "classictriggers", "--click", "698,188", "--type", "Reinforcements",
+          ("map-classictrig-shot", ["--size", "1600x900", "--workspace", "classictriggers", "--click", "440,210", "--type", "Reinforcements",
                                     "--key", "Ctrl+Enter", "--classictrig", "1:1:0",
                                     "--key", "Q", "--type", "bring", "--key", "Enter", "--key", "Q", "--type", "create units", "--key", "Enter",
                                     "--key", "Q", "--type", "display text", "--key", "Enter"], "map")]
@@ -8157,6 +8160,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           and "dynamic: page builds yes" in o else "no function with Show text and a trigger that runs it, direct",
           "map-dyntrig-import": lambda o: None if "dynamic: tab 1; blocks 1 (read yes), triggers 0" in o and "dynamic: page builds no" in o
           and 'dynamic: error at 0.0.[].-1: Location "Beacon" not found' in o else "no code block with LangUMS's error on it", "map-classictrig-quickadd": check_classic_quickadd, "map-classictrig-find": check_classic_find, "map-classictrig-searchkey": check_classic_searchkey,
+          "map-classictrig-fold": lambda o: None if "2 conditions, 0 actions" in (states(o) or [("", "")])[-1][1] else "no second condition",
           "map-classictrig-comment": lambda o: None if "0 conditions, 1 actions" in (states(o) or [("", "")])[-1][1] else "no Comment action", "project-variable-help": lambda o: None if 'page trigger-variables, place "' in o else "F1 on a variable opened another page",
           "data-triggers-check-help": lambda o: None if 'page trigger-checks, place "scope"' in o else "F1 did not open Trigger checks at scope",
           "data-triggers-quickadd": lambda o: None if "1 actions: act.gamespeed" in o else "no Set the game speed in the actions",
