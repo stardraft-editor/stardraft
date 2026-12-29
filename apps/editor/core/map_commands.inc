@@ -292,6 +292,7 @@ bool saveMapFile(const fs::path& path, std::string& err) {
     const bool saved = app.ed->save(path, err);
     app.ed->setClassicStringsRequired(false);  // (the other saves: projects, exports; a mod's tab stays a mod's)
     if (!saved) return false;
+    if (app.ed->savedWithoutUnusedStrings()) shellLogLine(tr(L"The map's strings did not fit. The saved map does not have the unused ones."));
     void cmbwRememberMap(const fs::path& path, bool cmbw);  // (core/cmbw.inc: it opens as the same kind of map)
     if (cmbwInstalled()) cmbwRememberMap(path, cmbwMode());
     if (!activeProject()) modMapSaved(path, pathBefore);

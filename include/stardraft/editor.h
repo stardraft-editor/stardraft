@@ -86,8 +86,10 @@ MapFormat mapFormatOf(const Chk& chk);
 // original game's, stay: Remastered reads them). Other versions stay as they are.
 void setMapFormatVersion(Chk& chk, MapFormat format);
 // The scenario's strings for the format: Classic writes them as STR (false, with nothing changed: still STRx, when they
-// need more than kClassicStrMax bytes there); Remastered leaves them as they are.
-bool setMapFormatStrings(Chk& chk, MapFormat format);
+// need more than kClassicStrMax bytes there); Remastered leaves them as they are. `dropUnused`: strings that do not fit
+// go without the ones that nothing uses (dropUnusedMapStrings; `dropped`: they did). Not for an EUD project's map: its scripts
+// and data can use a string by its id.
+bool setMapFormatStrings(Chk& chk, MapFormat format, bool dropUnused = false, bool* dropped = nullptr);
 
 enum class Arrange { Left, Center, Right, Top, Middle, Bottom, SpreadH, SpreadV, Row, Column, Grid, Circle };  // (Editor::arrangeSelection)
 
@@ -906,6 +908,9 @@ public:
     // On: a Classic save is refused when the strings do not fit STR (the program's File > Save and Save as of a map that
     // is not a project's). Off (the default): they stay in STRx.
     void setClassicStringsRequired(bool on) { classicStringsRequired_ = on; }
+    bool dropsUnusedStrings() const { return classicStringsRequired_ || modSaves_; }  // (the mod's engine reads no STRx: also an export)
+    // Whether the last save with setClassicStringsRequired left out the strings that nothing uses (all of them did not fit STR).
+    bool savedWithoutUnusedStrings() const { return droppedStrings_; }
     // On: a save for a mod on the 1.16.1 engine (Cosmonarchy BW): VER 206 -> 205 (another version stays), and the
     // strings in STR as a Classic save writes them (the engine does not read STRx: the mod refused such a map).
     void setModSaves(bool on) { modSaves_ = on; }
@@ -1476,7 +1481,7 @@ private:
 
     const GameData& data_;
     MapFormat format_ = MapFormat::Remastered;  // (mapFormat)
-    bool classicStringsRequired_ = false, modSaves_ = false;  // (setClassicStringsRequired, setModSaves)
+    bool classicStringsRequired_ = false, modSaves_ = false, droppedStrings_ = false;  // (setClassicStringsRequired, setModSaves)
     std::filesystem::path path_;
     mutable std::vector<ArchiveFile> files_;
     // The archive's files while they are read (after open); filesError_: why they could not be (save refuses then).

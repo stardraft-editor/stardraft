@@ -118,7 +118,10 @@ FMT-90: File > Save and Save as of a map that is not a project's map are refused
 format, with the reason, when the strings need more than 65535 bytes in STR (the 1.16.1 game reads no more); the user
 can make the texts shorter or save in the Remastered format. The strings of the dynamic triggers that the save builds
 count too. Every other save (a project's map and its build, Export, the command line) keeps such strings in STRx, as
-before.
+before, also the unused ones (a project's scripts and data can use a string by its id). Where strings must fit (File > Save and Save as
+in these formats, each save and export of a Cosmonarchy map), they count without the ones that nothing uses: when all of them do not fit STR,
+the save leaves out the strings that no field of the map (FMT-35) and no action of an unknown type uses, and the log of a File > Save says so. The other
+strings keep their ids, and the open map keeps all of them.
 
 FMT-91: The format changes only the version and the strings. The terrain, the tiles, the colors and the other data that
 only Remastered reads stay as they are: a map saved for the 1.16.1 game can show them wrong there.
@@ -415,7 +418,7 @@ FMT-31 and FMT-68 to FMT-76 hold.)
 - **Protected maps are view only.** StarDraft opens them but does not save them, because a save would normalize or
   break what the author did on purpose (FMT-26).
 - **STRx stays STRx.** A table that needed the extended format does not go back to STR by itself. StarCraft 1.16 and
-  StarEdit do not open STRx; Undo takes the change back.
+  StarEdit do not open STRx; Undo takes the change back, and a 1.16.1 or Cosmonarchy save writes STR when it can (FMT-90).
 - **Foreign data is kept.** Sections, settings values and project sections that StarDraft does not know stay as they
   are (FMT-8, FMT-62, FMT-72). The cost is that StarDraft cannot check them.
 - **No migrations for StarDraft's own formats yet** (FMT-87). Change formats freely until the formats are public.
