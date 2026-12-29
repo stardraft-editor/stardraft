@@ -33,7 +33,10 @@ std::wstring searchText(std::wstring t) {
 // A .dat field or section name as the UI shows it, in sentence case: "Target Acquisition Range" -> "Target acquisition
 // range", "Cost & availability" -> "Cost and availability". The schema names stay as they are (code and tests use
 // them). Abbreviations (AI, GRP, ID), names with capitals inside (StarEdit) and game names keep their capitals.
+// On a Cosmonarchy map, a weapon's Damage Bonus is its Armor penetration.
+bool cmbwArmorPen();  // (core/cmbw.inc)
 std::wstring datLabel(const std::string& name, bool start = true) {
+    if (name == "Damage Bonus" && cmbwArmorPen()) return start ? L"Armor penetration" : L"armor penetration";
     static const std::set<std::string> keep = {"Brood", "War", "Broodwar", "Staredit", "Iscript", "Terran", "Zerg", "Protoss"};
     std::string out, word;
     bool first = start;

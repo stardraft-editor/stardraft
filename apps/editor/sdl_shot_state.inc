@@ -69,7 +69,7 @@ std::string shotDataState() {
             s += " " + f.name + "=" + std::to_string(t->value(f, entry)) + " (stock " + std::to_string(t->stock(f, entry)) + ")", ++changed;
     if (!changed) s += " no changed values";
     s += "; " + std::to_string(d.history.undo.size()) + " undo steps, " + std::to_string(d.history.redo.size()) + " redo steps";
-    if (t->schema().name == "weapons") s += "; damage table armor " + std::to_string(datapics::gDamageArmor);
+    if (t->schema().name == "weapons") s += "; damage table armor " + std::to_string(datapics::gDamageArmor) + "; bonus shows as " + narrow(datLabel("Damage Bonus"));
     if (t->schema().name == "sfxdata")  // (the list's selected entry, and the sounds asked for)
         s += "; list entry " + std::to_string(gSdlDataState.entry) + "; " + std::to_string(gSoundAsks) + " plays, last \"" + gSoundAsked + "\"";
     // The diagrams' handles (small squares) and how many of them the mouse cannot drag (no drag there: WRONG).

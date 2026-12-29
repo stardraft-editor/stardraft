@@ -134,7 +134,8 @@ at its start.
   string; an empty name gives the game's name again (feedback #349).
 - DAT-40: Each change of a value is saved to the project at once. It is one undo step.
 - DAT-41: Labels and section names show in sentence case (`datLabel`). The schema's names stay as they are for code,
-  CSV files and tests.
+  CSV files and tests. On a Cosmonarchy map, a weapon's Damage bonus shows as Armor penetration, because the mod uses the
+  value for that (`cmbwArmorPen`). Map data has the same name there in place of Bonus. Test: `cmbw-data-labels`.
 
 ### The Table view
 

@@ -45,7 +45,7 @@ int mapPageCommandOf(Workspace w) {
 // The side bar's items for the active tab, in their order (Ctrl+1 to Ctrl+9 are their places; View > Workspaces lists
 // them the same way). One order for a classic map and an EUD project, so each item has the same place: Map, Data,
 // Triggers (a classic map: the classic triggers), then in a project whose map has them the classic triggers, Briefing,
-// Assets, Map properties, and a project's Project; last Help, in every tab and with no tab open (then it is the only
+// Assets, Map properties, and a project's Project (a Cosmonarchy map: Data as in a project, then Map data); last Help, in every tab and with no tab open (then it is the only
 // item: the help window). An item that the tab's mode does not have is left out. Assets is the Files workspace
 // (Workspace::Files). The map pages (Properties, Players, Map data, classic triggers) are on while their page shows.
 struct RailItem {
@@ -62,6 +62,7 @@ std::vector<RailItem> railItems() {
         {activeGameMod() ? ID_WS_PROJECT : 0, UiIcon::Mod, L"Mod", L"the Mod page: overview, unit effects, settings and maps", false, Workspace::Project},  // (a mod starts with its overview)
         {activeGameMod() ? ID_WS_BRIEFING : 0, UiIcon::Campaign, L"Campaign", L"the Campaign page: missions, maps and intros", false, Workspace::Briefing},
         {ID_WS_MAP, UiIcon::Map, L"Map", L"the Map workspace", false, Workspace::Map},
+        {modTab() ? ID_WS_DATA : 0, UiIcon::DatUnits, L"Data", L"Data: the mod's units, weapons and flingy, with the changes for this map", false, Workspace::Data},  // (second, as in a project; then Map data)
         {ID_SCEN_CLASSIC, UiIcon::Data, modTab() ? L"Map data" : L"Data", modTab() ? L"Map data: the map's units, upgrades and technologies" : L"Data: the map's units, upgrades and technologies", true},
         {modTab() ? 0 : ID_WS_DATA, UiIcon::Data, L"Data", L"the Data workspace", false, Workspace::Data},
         {trigWs ? 0 : ID_SCEN_CLASSICTRIG, UiIcon::Triggers, L"Triggers", L"Classic triggers", true},
@@ -72,7 +73,6 @@ std::vector<RailItem> railItems() {
         {ID_WS_SCREENS, UiIcon::Screens, L"Screens", L"the Screens page: game menus, briefing rooms and panels", false, Workspace::Screens},
         {ID_SCEN_PROPS, UiIcon::Tag, L"Properties", L"Map properties: the title, size and tileset, players and forces", true},
         {activeGameMod() ? 0 : ID_WS_PROJECT, UiIcon::Project, L"Project", L"the Project page", false, Workspace::Project},  // after Properties: the classic map's order, then the project's own
-        {modTab() ? ID_WS_DATA : 0, UiIcon::DatUnits, L"Data", L"Data: the mod's units, weapons and flingy, with the changes for this map", false, Workspace::Data},  // (after the others, which keep their Ctrl+number)
         {ID_WS_AISCRIPTS, UiIcon::Flow, L"AI Scripts", L"the AI Scripts workspace: the map's own AI scripts", false, Workspace::AiScripts},  // (last: the others keep their Ctrl+number)
     };
     std::vector<RailItem> out;

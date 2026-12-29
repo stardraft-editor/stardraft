@@ -75,7 +75,8 @@ again. It ends when the user goes to another workspace or tab.
 
 SHL-11: The rail shows the workspaces of the active tab, top down, in one fixed order: Map, Data (the classic map's
 unit, upgrade and tech settings), Data (the project's workspace), Triggers, Classic (the map's own triggers, when a
-project's map has them), Briefing, Assets, Properties, Project, AI Scripts. Help is the last item, at the bottom.
+project's map has them), Briefing, Assets, Properties, Project, AI Scripts. Help is the last item, at the bottom. A
+Cosmonarchy map has Data in the same place as a project, second, and then Map data (MOD-121).
 
 SHL-12: An item that the tab's mode does not have is left out (`railItems`, `apps/editor/core/views_rail.inc`). A
 classic map has no Data workspace, no Project and no AI Scripts. Map data is for a classic map only, also when a
@@ -698,7 +699,8 @@ version and kind ("StarDraft 2 - v0.9.4 alpha 2026-12-07 15:17", its tag's time 
 ## Deliberate tradeoffs
 
 - **One fixed rail order.** The order is the same for classic maps and projects, so that each item keeps its Ctrl+number.
-  AI Scripts is the last item so that it takes no number from the others.
+  AI Scripts is the last item so that it takes no number from the others. A Cosmonarchy map is the exception: Data is
+  second, as in a project, so Map data and the items after it are one place lower.
 - **A language applies after a restart.** The texts are made at the start. The cost is one restart. The program asks and
   reopens the open files.
 - **Program options apply at once.** There is no OK and no Cancel. This differs from the value pop-outs (PRINCIPLES.md,

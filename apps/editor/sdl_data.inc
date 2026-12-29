@@ -1102,7 +1102,7 @@ void sdlDataPicksChanged() {
 void SdlDataFormHost::fieldMenu(const DatField& f, draw::Point p) {  // the field's menu (core/data_nav.inc), at the mouse
     if (!curTable()) return;
     const DatField* field = &f;  // (a field of the open table: it stays while the menu is open)
-    sdlDataMenu(gSdlDataForm, p, dataFieldMenuModel(f), [field](int pick) { dataFieldMenuPick(*field, pick); }, widen(f.name));
+    sdlDataMenu(gSdlDataForm, p, dataFieldMenuModel(f), [field](int pick) { dataFieldMenuPick(*field, pick); }, datLabel(f.name));
 }
 void sdlFormArea(draw::Rect r, std::function<void()> click, const std::wstring& tip, bool hand) {
     gSdlDataFormHost.area(r, std::move(click), tip, hand ? draw::Cursor::Hand : draw::Cursor::Arrow);

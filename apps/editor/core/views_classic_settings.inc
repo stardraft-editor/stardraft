@@ -706,11 +706,13 @@ private:
         l.playersTop = l.formTop + l.step;
         for (int p = 0; p < kClassicPlayers; ++p) label(tr(L"Player ") + std::to_wstring(p + 1), l.x1, l.playersTop + p * l.step, l.nameColW);
         y = std::max(y, l.playersTop + kClassicPlayers * l.step);
-        if (tab_ == kClassicUnits) {  // the unit's weapons (base damage, and the damage each upgrade level adds)
+        if (tab_ == kClassicUnits) {  // the unit's weapons (base damage, and the damage each upgrade level adds, or the armor penetration)
             y += l.gap;
             heading(L"Weapon", l.x0, y, l.labelW);
             heading(L"Damage", l.x0 + l.labelW + scale(140), y, l.numW);
-            heading(L"Bonus", l.x0 + l.labelW + scale(140) + l.numW + l.pad, y, l.numW);
+            const int bonusX = l.x0 + l.labelW + scale(140) + l.numW + l.pad;
+            if (cmbwArmorPen()) heading(L"Armor penetration", bonusX, y, std::max(l.numW, l.right - bonusX));  // (the last column: room for the long name)
+            else heading(L"Bonus", bonusX, y, l.numW);
             y += l.step;
             l.weaponTop = y;
             y += kCsWeaponRows * l.step;

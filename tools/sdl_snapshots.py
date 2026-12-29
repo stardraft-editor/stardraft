@@ -769,7 +769,7 @@ CASES += [
     # File > Reopen as > Classic map: the Cosmonarchy map's tab opens again with the game's data (its palette, no mod units).
     # The Data workspace of a mod map (MOD-121): hit points, Undo and Redo, a weapon, Reset; then the trigger with the changes.
     ("cmbw-data-edit", ["--cmbw", "--size", "1600x1000", "--workspace", "data", "--data", "units:300", "--click", "670,245", "--key", "Ctrl+A", "--type", "100", "--key", "Enter",
-                        "--key", "Ctrl+Z", "--wait", "200", "--key", "Ctrl+Y", "--wait", "200", "--click", "776,375:Pick0", "--click", "30,250", "--wait", "300",
+                        "--key", "Ctrl+Z", "--wait", "200", "--key", "Ctrl+Y", "--wait", "200", "--click", "776,375:Pick0", "--click", "30,308", "--wait", "300",
                         "--click", "200,265", "--check", "classicrows", "{cmbwmap}"], "cmbw"),
     # A weapon's Label has the texts of the mod's stat.txt, also those past the end of its stat_txt.tbl.
     ("cmbw-data-labels", ["--cmbw", "--size", "1600x1000", "--workspace", "data", "--data", "weapons:0", "--click", "776,793:Pick2001", "--click", "776,793:Pick2000", "{cmbwmap}"], "cmbw"),
@@ -4675,6 +4675,8 @@ def check_cmbw_data(output):
 
 
 def check_cmbw_labels(output):
+    if "bonus shows as Armor penetration" not in output:
+        return "Damage bonus is not Armor penetration"
     picked = [l for l in output.splitlines() if l.startswith("list: picked")]
     return None if len(picked) == 2 and "Javelin Cannons" in picked[0] and "Gauss Rifle" in picked[1] else f"the labels are {picked}"
 

@@ -15,6 +15,10 @@ bool modTab() {
 }
 // The active tab is a Cosmonarchy BW map (its menus, its title, SD art only).
 bool cmbwMode() { return modTab(); }
+// The mod has no weapon upgrades: it reads a weapon's damage bonus as its armor penetration (`armor_pen`), the armor of
+// the target that a hit ignores. So the value has that name on its maps (datLabel, the weapons of Map data).
+stardraft::GameMod* activeGameMod();  // (core/documents.inc)
+bool cmbwArmorPen() { return modTab() && !activeGameMod(); }
 
 // The mod is installed (stardraft::cmbw::findInstall: Crown Launcher's folder, Program options' Cosmonarchy folder, ...).
 // Tests and snapshot runs: only with --cmbw (the same on every computer). -1: not looked for yet.

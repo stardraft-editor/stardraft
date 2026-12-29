@@ -67,6 +67,8 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 
 - Data workspace: change the units, weapons and flingy of the mod in a map, also the units that Cosmonarchy adds. StarDraft writes the changes as `table_edit` commands in the first trigger of the map. They work with the game type Use Map Settings.
 - Map data has the page that was Data before.
+- Data workspace and Map data: Damage bonus of a weapon is now called Armor penetration, as the mod uses it.
+- Data is the second item of the side bar, as in EUD projects. Map data comes after it.
 - Trigger commands: the newest ones, with `format`, which makes a text from variables. Variables can have a text or a decimal number.
 - `var` and `timer` have their operation in a list. `var` can also round, and its value can be a calculation, such as `$base + $bonus * 2`.
 - Calculations can have values of the game, such as `[player_minerals 1]` and `[elapsed_time]`. Select them from the list of a value. They need the newest version of the mod.
