@@ -41,7 +41,7 @@ The window title shows when the build was made.
 
 **The StarDraft Dev Launcher (Windows), the quick way:** double-click `StarDraft-dev-launcher.cmd` in the repository's root. The first time it sets up the build and makes
 `StarDraft-dev-launcher.exe` (pin that one); then it starts it. It takes the newest commits of master (with a merge when the checkout has commits of its own), makes a
-quick build of the editor when a source changed (`stardraft_quick`: the editor's own code is not optimized; the map library and the
+quick build of the editor when a source changed (`stardraft_quick`: the editor's own code is not optimized and is compiled in parts, see "CI"; the map library and the
 renderer are; about half a minute instead of a minute and a half), and starts a copy of the newest build. A window shows what it
 does until StarDraft is there, with a log of the Git commands, the new commits and the build. The bar follows Git's percentages, then the time of the last build. It asks when the checkout is on another branch, when the merge has a conflict, or is stopped by staged files or by
 changes in a file that it needs (nothing is merged then), and when the build fails.
@@ -441,8 +441,12 @@ them all on Linux.
   The version name and whether the build is public are only in `build_stamp.cpp` too, so an alpha's build takes
   `main_sdl.cpp` from the cache of `master`'s build of the same commit.
 - `main_sdl.cpp` is one translation unit (it includes the editor's 45,000 lines of .inc files into one anonymous
-  namespace). It is not split: the parts share internal functions and state, and a split needs headers for all of
-  them.
+  namespace). The sources are not split: the parts share internal functions and state, and a split needs headers for all of
+  them. The quick build of the Dev Launcher (`stardraft_quick`) cuts the file itself: `tools/split_editor.py` writes
+  2 to 8 parts into `build/generated/quick`, which compile at the same time. Each part has all the types and
+  variables, and the declaration of each function; a function's body is in one part. After a change in a function's body
+  only its part compiles again. Errors name the `.inc` file. When code compiles in `stardraft_editor` but not in
+  `stardraft_quick`, the script does not know a construct: change the script (the job `windows-targets` builds both).
 
 **Releases from the tested build.** A tagged commit's push builds as that version (`tools/ci/version_name.sh`:
 `release.py publish` pushes `master` and the tag together, so the push run sees the tag, and its job extras runs the

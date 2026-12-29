@@ -215,7 +215,7 @@ RND-57: The editor's portable core (`apps/editor/core/`) compiles with no Win32 
 checks it on Linux and macOS in CI. Only `shell_sdl_win.inc` and the `*_win32.cpp` files are Windows-only.
 
 RND-58: The main editor file `main_sdl.cpp` is one translation unit that includes the `sdl_*.inc` files. It is not split,
-because its parts share internal functions and state.
+because its parts share internal functions and state. Only the quick development build cuts it (`tools/split_editor.py`).
 
 ### Windows
 

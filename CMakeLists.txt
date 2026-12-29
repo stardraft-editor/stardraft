@@ -1247,7 +1247,37 @@ if(WIN32 AND STARDRAFT_RENDERER AND CMAKE_BINARY_DIR STREQUAL "${CMAKE_SOURCE_DI
     add_dependencies(stardraft_editor stardraft_latest)  # built with the editor
     # stardraft_quick: the editor for a quick look at a change, made by StarDraft-dev-launcher.exe. The same sources, libraries and settings as
     # stardraft_editor, but main_sdl.cpp is not optimized and has a precompiled header: a build takes less than half of the time.
-    add_executable(stardraft_quick WIN32 EXCLUDE_FROM_ALL $<TARGET_PROPERTY:stardraft_editor,SOURCES>)
+    # And it is cut into parts that compile at the same time (tools/split_editor.py; with no Python it is one file): one for
+    # each processor, at most 8, and one for each 2 GB of memory. After a change in a function's body only its part compiles again.
+    set(quickSources $<TARGET_PROPERTY:stardraft_editor,SOURCES>)
+    if(Python3_Interpreter_FOUND)
+        cmake_host_system_information(RESULT cores QUERY NUMBER_OF_LOGICAL_CORES)
+        cmake_host_system_information(RESULT memory QUERY TOTAL_PHYSICAL_MEMORY)  # (MB)
+        math(EXPR quickParts "${memory} / 2000")
+        foreach(most ${cores} 8)
+            if(quickParts GREATER most)
+                set(quickParts ${most})
+            endif()
+        endforeach()
+        if(quickParts LESS 2)
+            set(quickParts 2)
+        endif()
+        set(quickFolder ${CMAKE_BINARY_DIR}/generated/quick)
+        set(quickFiles "")
+        math(EXPR last "${quickParts} - 1")
+        foreach(k RANGE ${last})
+            list(APPEND quickFiles ${quickFolder}/part${k}.cpp)
+        endforeach()
+        # (the stamp is new after each run; a part only when its text changed)
+        add_custom_command(OUTPUT ${quickFolder}/parts.stamp BYPRODUCTS ${quickFiles}
+                           COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_SOURCE_DIR}/tools/split_editor.py --out ${quickFolder} --parts ${quickParts}
+                           COMMAND ${CMAKE_COMMAND} -E touch ${quickFolder}/parts.stamp
+                           DEPENDS ${CMAKE_SOURCE_DIR}/tools/split_editor.py ${editorSources}
+                           COMMENT "Cutting main_sdl.cpp into ${quickParts} parts" VERBATIM)
+        set_source_files_properties(${quickFiles} PROPERTIES GENERATED TRUE)
+        set(quickSources $<FILTER:$<TARGET_PROPERTY:stardraft_editor,SOURCES>,EXCLUDE,main_sdl\\.cpp$> ${quickFiles} ${quickFolder}/parts.stamp)
+    endif()
+    add_executable(stardraft_quick WIN32 EXCLUDE_FROM_ALL ${quickSources})
     foreach(p COMPILE_DEFINITIONS INCLUDE_DIRECTORIES LINK_LIBRARIES)
         get_target_property(v stardraft_editor ${p})
         set_property(TARGET stardraft_quick PROPERTY ${p} "${v}")

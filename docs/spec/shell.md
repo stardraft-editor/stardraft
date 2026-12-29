@@ -718,7 +718,8 @@ version and kind ("StarDraft 2 - v0.9.4 alpha 2026-12-07 15:17", its tag's time 
   reviewed.
 - **The Log's bar shows the status message.** The status bar does not repeat it. The Log is the one place for messages.
 - **One translation unit.** `apps/editor/main_sdl.cpp` includes the editor's `.inc` files into one unit. It is not split,
-  because the parts share internal functions and state (DEVELOPING.md, "CI").
+  because the parts share internal functions and state (DEVELOPING.md, "CI"). The quick development build cuts it with a
+  script, `tools/split_editor.py`.
 
 ## Non-goals
 
