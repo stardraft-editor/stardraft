@@ -95,7 +95,13 @@ inline bool crigEditValue(CtPageHost& h, const draw::View& from, draw::Point at,
     // (typed: the value pop-out's plain text, not the game text's dialog: the mod reads the line's bytes as they are)
     auto typed = [&] {
         const draw::Rect field{at.x, at.y - scale(2) - scale(stardraft::kit::kFieldH), at.x + scale(240), at.y - scale(2)};
-        return shellEditValueBelow(const_cast<draw::View&>(from), field, title, v);
+        if (!shellEditValueBelow(const_cast<draw::View&>(from), field, title, v)) return false;
+        if (arg.kind == "name" && v.find('"') == std::string::npos) {  // (a name is one word: a second one would be the next value)
+            v.erase(0, v.find_first_not_of(" \t"));
+            v.erase(v.find_last_not_of(" \t") + 1);
+            std::replace(v.begin(), v.end(), ' ', '_');
+        }
+        return true;
     };
     // A choice from a list, with Type a value... first (its value: "\x01").
     const bool onMap = mapSet && (arg.kind == "area" || arg.kind == "position");
