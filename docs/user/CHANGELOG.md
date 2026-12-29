@@ -46,6 +46,11 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - When StarDraft cannot save your triggers, it shows a message and tries again. Before, only the status bar or the Log said so.
 - The built map no longer has the map notes and map layers of your source map in it. Before, other people could take them out of the map file. Build your maps again to remove them.
 
+### Cosmonarchy maps
+
+- Data workspace: change the units, weapons and flingy of the mod in a map, also the units that Cosmonarchy adds. StarDraft writes the changes as `table_edit` commands in the first trigger of the map. They work with the game type Use Map Settings.
+- Map data has the page that was Data before.
+
 ### AI scripts
 
 - The list of scripts scrolls, and a long list has a search box.

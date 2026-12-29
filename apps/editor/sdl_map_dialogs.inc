@@ -83,7 +83,7 @@ void showUnitProperties(int index) {
         gState.dirty = true;
         const int type = first.type, owner = first.owner;
         old = std::move(view);
-        view = std::make_unique<UnitPropsView>(ed, first, units, draw::Image{}, activeProject() != nullptr);
+        view = std::make_unique<UnitPropsView>(ed, first, units, draw::Image{}, activeProject() != nullptr || modTab());
         view->paintIcon = [type, owner](draw::Canvas& c, draw::Rect box) {
             if (draw::Bitmap* b = paletteBitmap(Mode::Units, type, owner)) drawPaletteArt(c, *b, box);  // (the palette's picture)
         };
@@ -105,8 +105,8 @@ void showUnitProperties(int index) {
         const std::vector<int> now = gState.ed->selection().empty() ? units : gState.ed->selection();
         unitPropsApply(*gState.ed, now, first, view->values(), modTab(), now == units);
     }
-    if (r == kUnitPropsEditType) {  // Edit unit type: the type in Data (a project) or on the Map data page (a classic map)
-        if (activeProject() != nullptr) setWorkspace(Workspace::Data), dataGoTo("units", first.type);
+    if (r == kUnitPropsEditType) {  // Edit unit type: the type in Data (a project, a Cosmonarchy map) or on the Map data page (a classic map)
+        if (activeProject() != nullptr || modTab()) setWorkspace(Workspace::Data), dataGoTo("units", first.type);
         else sdlMapDataShowUnit(first.type);
     }
     updateTitle();
@@ -385,7 +385,7 @@ void showQuickPickerSdl(bool replace, bool open) {
     const draw::Rect v = open || !gRoot->map.shown() ? draw::Rect(0, 0, gRoot->width(), gRoot->height()) : gRoot->map.frame();
     const int x = v.left + (v.width() - size.x) / 2, y = v.top + std::max(0, (v.height() - size.y) / 3);
     // In the Data workspace of a project: its entries (Go to a .dat entry), as the Windows program's; else the map's.
-    const bool data = !open && gWorkspace == Workspace::Data && (activeProject() || activeGameMod());
+    const bool data = !open && gWorkspace == Workspace::Data && commandInMode(ID_WS_DATA);
     gQuickViewSdl.start(gQuickHostSdl, open ? QuickPickKind::Open : data ? QuickPickKind::Data : QuickPickKind::Map, gState.mode, replace, false, true);
     gQuickHostSdl.open = true;
     gHost->openWindow(*gRoot, gQuickViewSdl, quickPickSpec(x, y, size), [] {
@@ -429,7 +429,7 @@ bool mapDialogShot(const std::string& name, MapDialogShot& s) {
     Editor& ed = *gState.ed;
     if (name == "unitprops" && !ed.units().empty()) {
         const Unit first = ed.units()[0];
-        s.unit = std::make_unique<UnitPropsView>(ed, first, std::vector<int>{0}, draw::Image{}, activeProject() != nullptr);
+        s.unit = std::make_unique<UnitPropsView>(ed, first, std::vector<int>{0}, draw::Image{}, activeProject() != nullptr || modTab());
         const int type = first.type, owner = first.owner;
         s.unit->paintIcon = [type, owner](draw::Canvas& c, draw::Rect box) {
             if (draw::Bitmap* b = paletteBitmap(Mode::Units, type, owner)) drawPaletteArt(c, *b, box);
@@ -455,7 +455,7 @@ bool mapDialogShot(const std::string& name, MapDialogShot& s) {
         const int u = ed.selection().empty() ? 0 : ed.selection().front();
         if (!ed.isSelected(u)) ed.select(u, false);
         const Unit first = ed.units()[size_t(u)];
-        s.unit = std::make_unique<UnitPropsView>(ed, first, std::vector<int>{u}, draw::Image{}, activeProject() != nullptr);
+        s.unit = std::make_unique<UnitPropsView>(ed, first, std::vector<int>{u}, draw::Image{}, activeProject() != nullptr || modTab());
         const int type = first.type, owner = first.owner;
         s.unit->paintIcon = [type, owner](draw::Canvas& c, draw::Rect box) {
             if (draw::Bitmap* b = paletteBitmap(Mode::Units, type, owner)) drawPaletteArt(c, *b, box);

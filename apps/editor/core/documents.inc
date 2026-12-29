@@ -90,6 +90,8 @@ bool modTab();
 // Cosmonarchy maps' own AI scripts (scripts\mapscript.bin, views_ai_scripts.inc): off until the mod runs them again.
 inline constexpr bool kModMapScripts = false;
 inline bool modMapScripts() { return kModMapScripts && modTab(); }
+// A Cosmonarchy map has the Data workspace too: its changes are in one of the map's triggers (core/data_map.inc).
+inline bool modMapData(int id) { return (id == ID_WS_DATA || id == ID_DATA_TABLE || id == ID_DATA_ENTRY) && modTab(); }
 // A game mod's tab: of the commands that act on a map or a project, only the ones that the Data workspace has.
 bool mapCommand(int id);  // (commands_core.inc)
 extern std::map<int, std::string> gCommandIds;
@@ -134,6 +136,7 @@ bool commandInMode(int id) {
     if (activeGameMod()) return gameModCommand(id);
     if (id == ID_WS_SCREENS) return false;
     if (id == ID_WS_AISCRIPTS && modMapScripts()) return true;  // (a Cosmonarchy map keeps AI scripts of its own: views_ai_scripts.inc)
+    if (modMapData(id)) return true;
     if (projectOnlyCommand(id)) return projectMode();
     // Map data (the unit, upgrade and tech settings) is for classic maps only; a project's map keeps those sections.
     if (id == ID_SCEN_CLASSIC) return classicMode();
@@ -144,6 +147,7 @@ bool commandInMode(int id) {
 // Is the command enabled in a tab of that mode (the self-test checks the menus with it)?
 bool commandForMode(int id, bool project) {
     if (id == ID_WS_AISCRIPTS && !project && modMapScripts()) return true;  // (as commandInMode)
+    if (!project && modMapData(id)) return true;
     if (id == ID_WS_SCREENS) return false;
     return classicOnlyCommand(id) ? !project : !projectOnlyCommand(id) || project;
 }

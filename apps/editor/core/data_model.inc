@@ -11,6 +11,7 @@ struct DataModel {
     std::vector<int> tabEntry;                      // the entry each tab last had open
     const EudProject* project = nullptr;
     stardraft::GameMod* mod = nullptr;  // in place of a project: a game mod's own .dat files (File > Mod)
+    const Editor* map = nullptr;  // in place of both: a Cosmonarchy map, whose changes are in one of its triggers (core/data_map.inc)
     std::vector<std::string> notLoaded;  // a mod's file that did not open, by tab: why ("" for the others)
     int entry = 0;
     std::set<int> picked;  // the entries selected in the list (Ctrl and Shift add more); the Table view shows them when 2 or more
@@ -119,6 +120,7 @@ bool extraTab(int tab) { return tab >= datTabCount(); }
 // The tabs from left to right, in groups. A mod's are by purpose (SCR-381): the rules, the look, the sounds and texts, the game's own parts.
 std::vector<std::vector<int>> dataTabGroups() {
     std::vector<std::vector<int>> out(1);
+    if (dataState().map) return {{datTabOf("units"), datTabOf("weapons"), datTabOf("flingy")}};  // (the tables that table_edit changes)
     if (!dataState().mod) {
         for (int i = 0; i < dataTabCount(); ++i) out[0].push_back(i);
         return out;
@@ -285,7 +287,7 @@ void modExtrasLoad() {
 // The project's strings, button sets and requirements: the game's, plus the project's edits.
 void extrasLoad(const EudProject* pr) {
     std::string err;
-    if (!dataExtras().stringsLoaded) dataExtras().stringsLoaded = dataExtras().strings.load(shellState().data, err);
+    if (!dataExtras().stringsLoaded || dataState().map) dataExtras().stringsLoaded = dataExtras().strings.load(dataState().map ? dataState().map->gameData() : shellState().data, err) && !dataState().map;
     dataExtras().strings.setEdits({});
     dataExtras().reqs = Requirements();
     dataExtras().buttons = ButtonSets();
@@ -320,14 +322,17 @@ int entryNameString(const std::string& dat, int e) {
 }
 
 // The entries of a .dat: the open table's (a mod's extended file has more than the game's), else the game's.
+int dataMapEntries(const std::string& dat);  // (core/data_map.inc)
 int datEntries(const std::string& dat) {
     if (const DatTable* t = datTable(datTabOf(dat))) return t->schema().entries;
+    if (dataState().map) return dataMapEntries(dat);
     if (dat == "buttons") return dataExtras().buttons.count();
     const DatSchema* sc = DatSchema::find(dat);
     return sc ? sc->entries : 0;
 }
 // An entry of an extended file that stands for "none" (weapon 130).
 bool datReserved(const std::string& dat, int e) {
+    if (dataState().map) return dat == "weapons" && e == 130;  // (the mod's number for "none")
     const DatTable* t = datTable(datTabOf(dat));
     const auto [first, count] = t ? t->reserved() : std::pair<int, int>{0, 0};
     return e >= first && e < first + count;
@@ -336,7 +341,9 @@ bool datReserved(const std::string& dat, int e) {
 bool datThere(const std::string& dat, int e) { return e >= 0 && e < datEntries(dat) && !datReserved(dat, e); }
 // The name of an entry that the game does not have (an extended file's): the text of its Label, else "Extra entry".
 std::wstring sfxPath(int sfx);  // (data_pictures.inc)
+std::wstring dataMapEntryName(const std::string& dat, int e);
 std::wstring datEntryName(const std::string& dat, int e) {
+    if (dataState().map) return dataMapEntryName(dat, e);
     const DatTable* t = datTable(datTabOf(dat));
     if (!t || !t->extended()) return entryName(dat, e);
     if (datReserved(dat, e)) return tr(L"Reserved");
@@ -359,6 +366,8 @@ std::wstring refName(const std::string& dat, uint32_t v) {
 }
 
 bool datHasIcons(const std::string& dat) { return dat == "units" || dat == "icons" || dat == "weapons" || dat == "upgrades" || dat == "techdata" || dat == "orders"; }
+
+#include "data_map.inc"  // a Cosmonarchy map's tables (dataMapLoad, dataMapSave)
 
 // The game's tables, each with the project's edits on top (dat/<name>.dat). A game table that does not load is null;
 // err gets the first such error. No message box: this can run from a paint.
@@ -479,6 +488,7 @@ bool dataModLanguageChanged(std::string& why) {
 void dataLoadForProject() {
     const EudProject* pr = activeProject();
     stardraft::GameMod* mod = activeGameMod();
+    if (dataMapLoad()) return;
     if (pr == dataState().project && mod == dataState().mod && (!dataState().tables.empty() || (!pr && !mod))) return;
     const std::string shown = dataTabName(dataState().datTab);  // (the tab stays; a mod has other ones)
     dataState().mod = mod;
@@ -796,7 +806,7 @@ std::wstring fieldNote(const DatField& f, uint32_t v) {
 // (armoha.github.io/eud-book/offset_table.html): the fields marked "Read Only" there; the fields
 // that stop the map (DatTable::stopsMap); and fields with no address in memory.
 std::wstring datFieldReadOnly(const std::string& dat, const DatField& f) {
-    if (dataState().mod) return L"";  // (a mod's file is read when the game starts: each value of it counts)
+    if (dataState().mod || dataState().map) return L"";  // (a mod's file is read when the game starts: each value of it counts; a Cosmonarchy map has only the fields that it can change)
     static const std::set<std::pair<std::string, std::string>> readOnly = {
         {"sprites", "Health Bar"},     {"sprites", "Sel.Circle Image"}, {"sprites", "Sel.Circle Offset"}, {"images", "GRP File"},
         {"images", "Shield Overlay"},  {"images", "Attack Overlay"},    {"images", "Damage Overlay"},    {"images", "Special Overlay"},
@@ -871,7 +881,7 @@ std::wstring dataBadValuesText(int n) {
 std::vector<ListPickItem> dataDropdownItems(const DatField& f, uint32_t current) {
     std::vector<ListPickItem> items = dataAllDropdownItems(f);
     for (const auto& t : dataState().tables)  // (an extended file's fields are its table's own)
-        if (t && t->extended() && !t->schema().fields.empty() && &f >= t->schema().fields.data() && &f < t->schema().fields.data() + t->schema().fields.size())
+        if (t && (t->extended() || t->schema().cosmonarchy) && !t->schema().fields.empty() && &f >= t->schema().fields.data() && &f < t->schema().fields.data() + t->schema().fields.size())
             std::erase_if(items, [&](const ListPickItem& it) {
                 const uint32_t v = uint32_t(std::stoul(it.value));
                 return v != current && t->badValue(f, v);
@@ -921,7 +931,7 @@ std::vector<ListPickItem> dataAllDropdownItems(const DatField& f) {
         const DatSchema* sc = DatSchema::find(dat);
         const int n = datEntries(dat);
         const bool icons = datHasIcons(dat);
-        const bool linked = f.name == "Linked Button Unit";  // (its None is Samase's: 65535)
+        const bool linked = f.name == "Linked Button Unit" || (f.name == "Portrait" && dataState().map);  // (its None is Samase's, or Cosmonarchy's: 65535)
         if (linked) items.push_back({L"None", L"", std::to_string(0xFFFF)});
         // (None: the entry after the game's last one; an extended file keeps it for that, or has no None)
         if (const int none = sc ? sc->entries : 0; !linked && f.maxValue() >= uint32_t(none) && (none >= n || datReserved(dat, none))) items.push_back({L"None", L"", std::to_string(none)});
@@ -988,7 +998,7 @@ const std::vector<DataRef>& dataRefs(const std::string& dat, int e) {
         for (int b = 0; b < dataExtras().buttons.count(); ++b)
             for (const Button& btn : dataExtras().buttons.set(b))
                 if (btn.enabledString == e || btn.disabledString == e) add("buttons", b, "Text");
-    } else {
+    } else if (!dataState().map) {  // (a Cosmonarchy map has no lists and buttons here)
         // The requirement lists that name this entry, and the buttons whose condition or action does.
         for (int k = 0; k < Requirements::kKinds; ++k)
             for (int i = 0; i < dataExtras().reqs.entries(k); ++i)
@@ -1093,6 +1103,7 @@ bool modExtrasCommit() {
 // message).
 bool dataSaveChange() {
     DataModel& d = dataState();
+    if (d.map) return ++d.edits, dataMapSave();
     if (d.mod && !modExtrasCommit()) return false;
     if (DatTable* t = curTable(); t && d.mod) dataSoundsTidy(*t);
     ++d.edits;

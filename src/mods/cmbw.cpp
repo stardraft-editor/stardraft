@@ -2173,4 +2173,12 @@ MapSigns mapSigns(const Chk& chk, const Bytes* gameCv5) {
 
 void skipTerrainOverride(bool on) { tSkipOverride = on; }
 
+std::vector<int> datexWidths(const std::string& name) {
+    if (name == "units") return kUnitFields;
+    if (name == "weapons") return kWeaponFields;
+    if (name == "flingy") return kFlingyFields;
+    return {};
+}
+std::vector<std::string> datexLabels(const GameData& data, const std::string& name) { return labelLines(data, name); }
+
 }  // namespace stardraft::cmbw

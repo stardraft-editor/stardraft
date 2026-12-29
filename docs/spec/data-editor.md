@@ -24,7 +24,7 @@ at its start.
 ### Workspace and tabs
 
 - DAT-1: The Data workspace edits the data of the open EUD project, or the .dat files of a game mod (game-mods.md, SCR-16). A classic map has no Data workspace in its rail: it
-  has the Map data page.
+  has the Map data page. A Cosmonarchy map has both (mods.md, MOD-121).
 - DAT-2: With no project or game mod open, no table loads. The form shows no entry and the References panel shows nothing.
 - DAT-3: The tabs are the ten .dat files in this order: Units, Weapons, Flingy, Sprites, Images, Upgrades, Tech data,
   Orders, SFX data, Portraits. Then come Strings and Buttons (`datTitle`, `tabTitle` in `core/data_model.inc`).

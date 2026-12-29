@@ -1,0 +1,56 @@
+#pragma once
+
+// The Data workspace on a Cosmonarchy BW map: the mod's units, weapons and flingy tables with the values that the trigger
+// comment command table_edit can change, and the map's changes to them. The changes are in the map as one trigger that
+// StarDraft writes (all players, Always, first in the list): its Comment starts with a mark line and has a table_edit line
+// for each change, so the game applies them when the map starts. The map keeps nothing else about them.
+
+#include <cstdint>
+#include <map>
+#include <string>
+#include <vector>
+
+#include "stardraft/dat_edit.h"
+
+namespace stardraft {
+
+class Editor;
+class GameData;
+struct UnitSettings;
+
+namespace cmbw {
+
+struct TableEdits {
+    DatTable units, weapons, flingy;  // only the fields that table_edit has; every entry of the mod's tables
+    // Lines of the trigger's Comment that StarDraft did not write (or cannot show as a value): they stay as they are.
+    std::vector<std::string> other;
+    // The entries of the tables that a value can point at: these three, "sprites", "sfxdata" and "portdata".
+    std::map<std::string, int> counts;
+    DatTable* table(const std::string& dat) { return dat == "units" ? &units : dat == "weapons" ? &weapons : dat == "flingy" ? &flingy : nullptr; }
+    const DatTable* table(const std::string& dat) const { return const_cast<TableEdits*>(this)->table(dat); }
+};
+
+// The mod's tables with no changes. `map`: the map's unit settings (Map data), which the game puts into the tables before the
+// triggers run: they are the values that a change starts from.
+bool loadTableEdits(const GameData& data, const UnitSettings* map, TableEdits& out, std::string& error);
+// The command's name for a field ("health" for Hit Points); "" for a field that it does not have.
+std::string tableEditStat(const std::string& dat, const std::string& field);
+
+// The Comment's text for the changes ("" when there are none), and the changes of such a text in `out` (which
+// loadTableEdits made). A line that is not one that tableEditsText writes goes to `other`.
+std::string tableEditsText(const TableEdits& t);
+void readTableEditsText(const std::string& text, TableEdits& out);
+// The first line of that Comment.
+extern const char* const kTableEditsMark;
+
+// The text in the map ("" for none), and a new text into it: one undo step. Without a text the trigger goes, unless it has
+// other actions. False: nothing changed.
+std::string mapTableEdits(const Editor& ed);
+bool setMapTableEdits(Editor& ed, const std::string& text);
+
+// The names that the mod has for the entries of a table ("units", "weapons", "flingy", "sprites", "sfxdata", "portdata"), by id;
+// "" for an entry with no name.
+std::vector<std::string> tableEntryNames(const GameData& data, const std::string& dat);
+
+}  // namespace cmbw
+}  // namespace stardraft

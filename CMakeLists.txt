@@ -236,6 +236,7 @@ add_library(stardraft
     src/creep.cpp
     src/mods/cmbw.cpp
     src/mods/cmbw_registry.cpp
+    src/mods/cmbw_table_edit.cpp
     src/mods/cmbw_recolor.cpp
     src/mods/terrain_rules.cpp
     src/mods/tile_match.cpp

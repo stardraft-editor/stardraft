@@ -251,6 +251,14 @@ std::string DatTable::editsScript() const {
 }
 
 bool DatSchema::badValue(const DatField& f, uint32_t v, const std::map<std::string, int>* counts) const {
+    if (cosmonarchy) {
+        if (f.flags.empty() && v > 0x7FFFFFFFu) return true;
+        if (name == "units" && f.name == "Sight Range") return v > 20;
+        if (f.ref.empty() || !counts || (f.ref == "weapons" && v == 130)) return false;  // (weapon 130: none)
+        if (f.ref == "portdata" && v == 0xFFFF) return false;  // (none)
+        const auto it = counts->find(f.ref);
+        return it != counts->end() && v >= uint32_t(it->second);
+    }
     if (name == "weapons" && f.name == "Explosion Type") return v == 19 || v == 20 || v == 23 || v > 24;
     if (name == "units" && f.name == "Sight Range") return v > 11;
     if ((name == "units" && f.name == "Graphics") || (name == "flingy" && f.name == "Sprite") || (name == "sprites" && f.name == "Image File")) {

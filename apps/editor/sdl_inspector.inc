@@ -22,7 +22,7 @@ void sdlInspectorSetup() {
     };
     gInspectorSdl.openType = [](int type) {
         shellPost([type] {  // (after the button's own event: the workspace changes)
-            if (activeProject() != nullptr) setWorkspace(Workspace::Data), dataGoTo("units", type);
+            if (activeProject() != nullptr || modTab()) setWorkspace(Workspace::Data), dataGoTo("units", type);
             else sdlMapDataShowUnit(type);
         });
     };

@@ -208,7 +208,7 @@ std::string sdlHelpTopicAt(draw::View* from, draw::Point at, const std::wstring&
     // section. Before the headings: the top bar's Overlays is the Display section, not the Overlays tab of the options.
     const bool project = activeProject() != nullptr;
     const std::string copyTopic = mode == Mode::Terrain ? "map-objects#copy-and-paste" : "map-objects#copy-paste-and-delete";
-    const std::string dataTopic = activeGameMod() ? "files#mod" : project ? "eud-projects#data-workspace" : "map-data";
+    const std::string dataTopic = activeGameMod() ? "files#mod" : project ? "eud-projects#data-workspace" : modTab() ? "map-data#cosmonarchy-data" : "map-data";
     const std::string brushTopic = mode == Mode::Terrain ? "map-objects#brush-shape-and-size" : "";
     auto byRule = [&](const std::string& name) -> std::string {
         const struct {
@@ -420,7 +420,7 @@ std::string sdlHelpTopicAt(draw::View* from, draw::Point at, const std::wstring&
         case Mode::Notes: return done("map-objects#notes");
         default: return done("map-objects#right-click-menu");
         }
-    case Workspace::Data: return done(activeGameMod() ? "files#mod" : project ? "eud-projects#data-workspace" : "map-data");
+    case Workspace::Data: return done(activeGameMod() ? "files#mod" : project ? "eud-projects#data-workspace" : modTab() ? "map-data#cosmonarchy-data" : "map-data");
     case Workspace::ClassicSettings: return done("map-data");
     case Workspace::Triggers:
         if (const std::string topic = project ? trigVariableTopic() : ""; !topic.empty()) return done(topic);

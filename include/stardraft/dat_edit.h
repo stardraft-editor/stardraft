@@ -70,6 +70,9 @@ struct DatSchema {
     // Graphics (units.dat), Sprite (flingy.dat) or Image File past the end of its table.
     // `counts`: the entries of other tables, for a mod with extended ones ("iscript": any script, the mod has its own).
     bool badValue(const DatField& f, uint32_t v, const std::map<std::string, int>* counts = nullptr) const;
+    // A Cosmonarchy table (mods/cmbw_table_edit.h): badValue has that game's rules. A value that points past the end of
+    // its table (`counts`), a Sight Range above 20, and a number that table_edit cannot read are bad.
+    bool cosmonarchy = false;
     // nullptr if unknown.
     static const DatSchema* find(const std::string& name);
     static const std::vector<DatSchema>& all();

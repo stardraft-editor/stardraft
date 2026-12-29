@@ -866,6 +866,7 @@ bool classicCountsDeaths(bool condition, int type) {
 void classicSetUnitTypeCount(uint32_t count, uint32_t firstNew) { gUnitTypeCount = std::max<uint32_t>(233, count), gFirstNewUnit = firstNew; }
 
 bool classicEud(const ClassicCondition& c) {
+    if (c.type == kClassicCrigType) return false;  // (a mod's script line)
     const ClassicDef* d = classicConditionDef(c.type);
     if (!d || c.internal == kMaskFlag) return true;
     for (const ClassicParam& p : d->params) {
@@ -875,6 +876,7 @@ bool classicEud(const ClassicCondition& c) {
     return false;
 }
 bool classicEud(const ClassicAction& a) {
+    if (a.type == kClassicCrigType) return false;
     const ClassicDef* d = classicActionDef(a.type);
     if (!d || a.internal == kMaskFlag) return true;
     for (const ClassicParam& p : d->params) {

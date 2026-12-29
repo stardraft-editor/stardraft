@@ -58,8 +58,8 @@ std::vector<RailItem> railItems() {
         {activeGameMod() ? ID_WS_PROJECT : 0, UiIcon::Mod, L"Mod", L"the Mod page: overview, unit effects, settings and maps", false, Workspace::Project},  // (a mod starts with its overview)
         {activeGameMod() ? ID_WS_BRIEFING : 0, UiIcon::Campaign, L"Campaign", L"the Campaign page: missions, maps and intros", false, Workspace::Briefing},
         {ID_WS_MAP, UiIcon::Map, L"Map", L"the Map workspace", false, Workspace::Map},
-        {ID_SCEN_CLASSIC, UiIcon::Data, L"Data", L"Data: the map's units, upgrades and technologies", true},
-        {ID_WS_DATA, UiIcon::Data, L"Data", L"the Data workspace", false, Workspace::Data},
+        {ID_SCEN_CLASSIC, UiIcon::Data, modTab() ? L"Map data" : L"Data", modTab() ? L"Map data: the map's units, upgrades and technologies" : L"Data: the map's units, upgrades and technologies", true},
+        {modTab() ? 0 : ID_WS_DATA, UiIcon::Data, L"Data", L"the Data workspace", false, Workspace::Data},
         {trigWs ? 0 : ID_SCEN_CLASSICTRIG, UiIcon::Triggers, L"Triggers", L"Classic triggers", true},
         {ID_WS_TRIGGERS, UiIcon::Triggers, L"Triggers", L"the Triggers workspace", false, Workspace::Triggers},
         {trigWs ? ID_SCEN_CLASSICTRIG : 0, UiIcon::Log, L"Classic", L"Classic triggers (the map's own triggers)", true},
@@ -68,6 +68,7 @@ std::vector<RailItem> railItems() {
         {ID_WS_SCREENS, UiIcon::Screens, L"Screens", L"the Screens page: game menus, briefing rooms and panels", false, Workspace::Screens},
         {ID_SCEN_PROPS, UiIcon::Tag, L"Properties", L"Map properties: the title, size and tileset, players and forces", true},
         {activeGameMod() ? 0 : ID_WS_PROJECT, UiIcon::Project, L"Project", L"the Project page", false, Workspace::Project},  // after Properties: the classic map's order, then the project's own
+        {modTab() ? ID_WS_DATA : 0, UiIcon::DatUnits, L"Data", L"the Data workspace: units, weapons and flingy", false, Workspace::Data},  // (after the others, which keep their Ctrl+number)
         {ID_WS_AISCRIPTS, UiIcon::Flow, L"AI Scripts", L"the AI Scripts workspace: the map's own AI scripts", false, Workspace::AiScripts},  // (last: the others keep their Ctrl+number)
     };
     std::vector<RailItem> out;

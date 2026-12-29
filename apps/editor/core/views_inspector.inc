@@ -330,7 +330,7 @@ private:
         if (units_.size() == 2 && ed.canLinkUnits(units_[0], units_[1]) && !key_.held) row(L"", link_);
         if (single && ed.linkedUnit(units_[0]) >= 0) row(L"", jump_);
         if (types.size() == 1 && first_.type != 214) {
-            type_.setText(tr(activeProject() ? L"Edit unit type in Data" : L"Edit unit type in Map data"));
+            type_.setText(tr(activeProject() || modTab() ? L"Edit unit type in Data" : L"Edit unit type in Map data"));
             row(L"", type_);
         }
     }

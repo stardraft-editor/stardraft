@@ -157,6 +157,7 @@
 #include "stardraft/game_data.h"
 #include "stardraft/game_time.h"  // frames and seconds (core/views_ai_scripts.inc, core/views_data_pictures.inc, core/views_value_pop.inc)
 #include "stardraft/mods/cmbw.h"
+#include "stardraft/mods/cmbw_table_edit.h"
 #include "stardraft/mods/terrain_rules.h"
 #include "stardraft/mods/tile_join.h"
 #include "stardraft/mods/tile_match.h"

@@ -250,6 +250,19 @@ group (STRATEGY.md, STR-3); StarCraft: Remastered mods are in game-mods.md. Mod 
   and AI read). The mod's
   player colors have names (`colorNames`): a map's COLR byte is the row of the mod's `game\tunit.pcx`.
 
+### Data of a mod map
+
+- MOD-121: A Cosmonarchy map has the Data workspace (`Data` in the rail, after Properties). Its tabs are Units, Weapons and Flingy, with all
+  the entries of the mod's own tables, also the units above 227. The form has only the fields that the mod's CRIG command `table_edit`
+  can change. The map's own settings page is `Map data` there (MOD-11).
+- MOD-122: The changes are `table_edit` lines in one trigger: the first of the map, for All players, with the condition Always and one Comment
+  that starts with the line `# StarDraft data changes: ...`. That trigger is where the map keeps them: a map that opens reads them from it, and no
+  other part of the file changes. With no change left, the trigger is removed. Lines in it that the program does not know stay.
+- MOD-123: Each edit is one undo step of the map. The trigger can also be changed on the Classic triggers page; Data then shows the new values.
+- MOD-124: A field's stock value is the mod's value, or the map's own setting (UNIx) where it has one, because the game reads those first.
+- MOD-125: Units that are placed on the map get the new hit points and shields: `set_unit_vital_stat` lines after a line that lets them run only
+  once in a game (a trigger for All players runs once for each player).
+
 ## Invariants
 
 - MOD-I1: No Cosmonarchy file and no Cosmonarchy table is used for a StarCraft map. A standard tileset gets none of the mod's tables.
@@ -284,6 +297,7 @@ group (STRATEGY.md, STR-3); StarCraft: Remastered mods are in game-mods.md. Mod 
 ## Code map
 
 - `include/stardraft/mods/cmbw.h`, `src/mods/cmbw.cpp`: install, layered files, `.datex` tables, units, sprites, settings, CRIGs, establishing shot, PCX, signs, sounds, ranges, brush stamps.
+- `include/stardraft/mods/cmbw_table_edit.h`, `src/mods/cmbw_table_edit.cpp`: the data changes of a map (`table_edit` lines and their trigger). `apps/editor/core/data_map.inc`: the Data workspace on them.
 - `src/mods/cmbw_recolor.cpp`: the recolor CRIGs. `src/mods/cmbw_registry.cpp`: Crown Launcher's registry entry.
 - `include/stardraft/mods/terrain_rules.h`, `src/mods/terrain_rules.cpp`: the `.isom` rules file.
 - `include/stardraft/mods/tile_match.h`, `src/mods/tile_match.cpp`: suggestions for the Mod terrain mapper.
@@ -299,7 +313,7 @@ group (STRATEGY.md, STR-3); StarCraft: Remastered mods are in game-mods.md. Mod 
 ## Tests
 
 - `tools/plugins/cmbw/tests/cmbw_test.cpp` (`cmbw_test <install> <Cosmonarchy map> <scratch dir> [Remastered install]`): the mod author's rules give terrains,
-  recolor lines and math, the learned terrains, the brush on a Cosmonarchy map, an Askosi player saved and opened again, CRIG word lists. `cmbw_test --crigs` has only the checks of the CRIG values and lines, with no game data.
+  recolor lines and math, the learned terrains, the brush on a Cosmonarchy map, an Askosi player saved and opened again, CRIG word lists. `cmbw_test --crigs` has only the checks of the CRIG values and lines and of the data changes, with no game data.
 - Snapshot cases (`tools/sdl_snapshots.py`, need `--cmbwmap`): `cmbw-players-askosi`, `cmbw-solid-brush`, `cmbw-rect-variants`,
   `cmbw-terrain-mapper-new`, `cmbw-terrain-mapper-fill`, `cmbw-terrain-mapper-repeat-mixed`, `cmbw-terrain-mapper-repeat-mixed-new`, `cmbw-terrain-mapper-fill-clicks`, `cmbw-terrain-mapper-file`, `cmbw-terrain-mapper-copy`, `cmbw-terrain-mapper-copy-mod`, `cmbw-terrain-mapper-stand-in`, `cmbw-options-plugins`, `cmbw-start-card`, `cmbw-file-menu`, `cmbw-reopen-starcraft`,
   `cmbw-crig-words`, `cmbw-crig-quickadd`, `cmbw-crig-comment-condition`.

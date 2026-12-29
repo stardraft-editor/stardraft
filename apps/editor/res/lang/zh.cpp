@@ -11141,6 +11141,9 @@ constexpr UiText kRows[] = {
     {L"Width (tiles)", L"\u5BBD\u5EA6\uFF08\u56FE\u5757\uFF09"},
     {L"Height (tiles)", L"\u9AD8\u5EA6\uFF08\u56FE\u5757\uFF09"},
     {L"Rush distance (tiles)", L"Rush \u8DDD\u79BB\uFF08\u56FE\u5757\uFF09"},
+    {L"Map data: the map's units, upgrades and technologies", L"\u5730\u56FE\u6570\u636E: \u5730\u56FE\u7684\u5355\u4F4D, \u5347\u7EA7\u548C\u79D1\u6280"},
+    {L"the Data workspace: units, weapons and flingy", L"\u6570\u636E\u5DE5\u4F5C\u533A: \u5355\u4F4D, \u6B66\u5668\u548C flingy"},
+    {L"Could not read the Cosmonarchy data. ", L"\u65E0\u6CD5\u8BFB\u53D6 Cosmonarchy \u6570\u636E\u3002"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

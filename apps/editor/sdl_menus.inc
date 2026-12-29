@@ -1932,11 +1932,11 @@ void commandSdl(int id) {
         return;
     case ID_DATA_TABLE:  // Ctrl+E: the Data workspace's Table view, or the entry's form again (sdl_data.inc); Map data's
         if (gWorkspace == Workspace::ClassicSettings) sdlClassicSetTable(!gClassicTableOn);
-        else if (activeProject() || activeGameMod()) sdlDataTableCommand();
+        else if (commandInMode(ID_WS_DATA)) sdlDataTableCommand();
         return;
     case ID_DATA_ENTRY:
         if (gWorkspace == Workspace::ClassicSettings) sdlClassicSetTable(false);
-        else if (activeProject() || activeGameMod()) sdlDataTableCommand(0);
+        else if (commandInMode(ID_WS_DATA)) sdlDataTableCommand(0);
         return;
     default:
         // (the workspaces in their order; a command this system does not run is gray in the menus, and its key does nothing)

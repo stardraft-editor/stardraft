@@ -20,6 +20,7 @@
 #include "stardraft/isom_core.h"
 #include "stardraft/map_file.h"
 #include "stardraft/mods/cmbw.h"
+#include "stardraft/mods/cmbw_table_edit.h"
 #include "stardraft/mods/terrain_rules.h"
 #include "stardraft/mods/tile_join.h"
 #include "stardraft/terrain.h"
@@ -129,8 +130,132 @@ void crigChecks() {
     }
 }
 
+// Tables of the mod's sizes with some values (its .datex files): no game data.
+class TableFiles final : public FileSource {
+public:
+    std::map<std::string, Bytes> files;
+    bool readFile(const std::string& name, Bytes& out, std::string& error) const override {
+        const auto it = files.find(name);
+        if (it == files.end()) return error = "no " + name, false;
+        return out = it->second, true;
+    }
+    bool hasFile(const std::string& name, uint64_t*) const override { return files.count(name) > 0; }
+    std::vector<std::string> listFiles() const override { return {}; }
+};
+
+// The Data workspace's changes on a Cosmonarchy map (mods/cmbw_table_edit.h).
+void tableEditChecks() {
+    auto files = std::make_unique<TableFiles>();
+    files->files["arr\\units.datex"].assign(3000 * 99, 0);  // (99 bytes for each unit, 42 for each weapon, 15 for each flingy)
+    files->files["arr\\weapons.datex"].assign(1000 * 42, 0);
+    files->files["arr\\flingy.datex"].assign(1000 * 15, 0);
+    files->files["arr\\sprites.datex"].assign(2000 * 7, 0);
+    Bytes& u = files->files["arr\\units.datex"];
+    // (the arrays before Hit Points have 2+2+2+2+4+1+1+2 bytes: units 5 and 2000 have 40 hit points, unit 5 has 20 shields)
+    for (const int e : {5, 2000}) u[size_t(16 * 3000 + e * 4 + 1)] = 40;
+    u[size_t(13 * 3000 + 5)] = 1, u[size_t(14 * 3000 + 5 * 2)] = 20;
+    GameData data;
+    data.open(std::move(files), nullptr);
+    std::string err;
+    cmbw::TableEdits t;
+    const bool loaded = cmbw::loadTableEdits(data, nullptr, t, err);
+    if (!loaded) std::printf("  %s\n", err.c_str());
+    CHECK(loaded && t.units.schema().entries == 3000 && t.weapons.schema().entries == 1000 && t.flingy.schema().entries == 1000, "the tables have the mod's entries");
+    if (!loaded) return;
+    CHECK(t.units.value(*t.units.field("Hit Points"), 5) == 40 * 256 && t.units.value(*t.units.field("Hit Points"), 2000) == 40 * 256 &&
+              t.units.value(*t.units.field("Shield Amount"), 5) == 20 && t.units.value(*t.units.field("Shield Enable"), 5) == 1,
+          "the values are at the mod's places");
+    CHECK(!t.units.field("Graphics") && !t.units.field("Armor Upgrade") && !t.weapons.field("Weapon Type") && t.weapons.field("Graphics"), "only the values that table_edit has");
+    CHECK(cmbw::tableEditsText(t).empty(), "no changes: no text");
+    const auto set = [](DatTable& table, const char* field, int e, uint32_t v) { table.set(*table.field(field), e, v); };
+    set(t.units, "Hit Points", 5, 60 * 256), set(t.units, "Hit Points", 2000, 60 * 256);
+    set(t.units, "Shield Amount", 5, 10), set(t.units, "Shield Enable", 7, 1), set(t.units, "Shield Amount", 7, 50);
+    set(t.units, "Ground Weapon", 5, 700), set(t.units, "Portrait", 5, 0xFFFF);
+    set(t.units, "Special Ability Flags", 5, 1u << 2 | 1u << 28), set(t.units, "Unit Size Right", 5, 12), set(t.units, "StarEdit Placement Box Width", 5, 64);
+    set(t.weapons, "Damage Amount", 700, 25), set(t.weapons, "Target Flags", 700, 3), set(t.flingy, "Speed", 900, 1000);
+    const std::string text = cmbw::tableEditsText(t);
+    const auto has = [&](const char* line) { return ("\r\n" + text + "\r\n").find("\r\n" + std::string(line) + "\r\n") != std::string::npos; };
+    std::printf("%s\n", text.c_str());
+    CHECK(text.rfind(cmbw::kTableEditsMark, 0) == 0 && has("table_edit unit 5|2000 health 15360"), "one line for the units with the same value");
+    CHECK(has("table_edit unit 7 shields_enabled true") && has("table_edit unit 5 ground_weapon 700") && has("table_edit unit 5 portrait_id 65535"), "true or false, a weapon, a value of -1");
+    CHECK(has("table_edit unit 5 base_property |= Flyer|Attack") && has("table_edit unit 5 unit_bounds 0 0 12 0") && has("table_edit unit 5 building_dimensions 64 0"),
+          "flags by their names, a box with all of its numbers");
+    CHECK(has("table_edit weapon 700 damage 25") && has("table_edit weapon 700 target_flags 3") && has("table_edit flingy 900 top_speed 1000"), "weapons and flingy");
+    CHECK(has("set_unit_vital_stat (0 0 8192 8192) * 5|2000 65535 hitpoints *= 1.5") && has("set_unit_vital_stat (0 0 8192 8192) * 5 65535 shields *= 0.5") &&
+              has("set_unit_vital_stat (0 0 8192 8192) * 7 65535 shields = 100%"),
+          "the units on the map get their share of the new maximum");
+    {  // Each line is one that the mod's commands have, with good values.
+        std::vector<std::string> lines;
+        for (size_t at = 0; at < text.size();) {
+            const size_t end = std::min(text.find("\r\n", at), text.size());
+            lines.push_back(text.substr(at, end - at)), at = end + 2;
+        }
+        std::string wrong;
+        cmbw::CrigMapInfo info;
+        info.unitTypes = 3000, info.variables = {"stardraft_data"}, info.variablesKnown = true;
+        const auto problems = cmbw::crigCommentProblems(lines);
+        for (size_t i = 0; i < lines.size(); ++i) {
+            const cmbw::CrigLine l = cmbw::parseCrigLine(lines[i]);
+            if (!problems[i].empty() || (i && !l.command)) wrong += "\n  " + lines[i];
+            for (size_t k = 0; k < l.values.size(); ++k)
+                if (const std::string p = cmbw::crigValueProblem(l, k, info); !p.empty()) wrong += "\n  " + lines[i] + ": " + p;
+            if (const std::string p = cmbw::crigRestProblem(l, info); !p.empty()) wrong += "\n  " + lines[i] + ": " + p;
+        }
+        if (!wrong.empty()) std::printf("  wrong:%s\n", wrong.c_str());
+        CHECK(wrong.empty(), "the editor's own check of the lines finds nothing");
+    }
+    cmbw::TableEdits again;
+    cmbw::loadTableEdits(data, nullptr, again, err);
+    cmbw::readTableEditsText(text, again);
+    CHECK(again.units.bytes() == t.units.bytes() && again.weapons.bytes() == t.weapons.bytes() && again.flingy.bytes() == t.flingy.bytes() && again.other.empty(),
+          "the text read again gives the same values");
+    CHECK(cmbw::tableEditsText(again) == text, "and the same text");
+    cmbw::readTableEditsText(text + "\r\ntable_edit unit 5 health += 256\r\ntable_edit unit 9000 armor 1\r\nwait 1s", again);
+    CHECK(again.other.size() == 3 && cmbw::tableEditsText(again).find("health += 256\r\ntable_edit unit 9000 armor 1\r\nwait 1s\r\nexit_if") != std::string::npos,
+          "lines that StarDraft did not write stay");
+    set(t.units, "Special Ability Flags", 5, 0);
+    CHECK(!t.units.changed(*t.units.field("Special Ability Flags"), 5), "flags set back are no change");
+    CHECK(t.units.badValue(*t.units.field("Sight Range"), 5, 21) && !t.units.badValue(*t.units.field("Sight Range"), 5, 12) &&
+              t.units.badValue(*t.units.field("Hit Points"), 5, 0x80000000u) && t.units.badValue(*t.units.field("Ground Weapon"), 5, 1000) &&
+              !t.units.badValue(*t.units.field("Ground Weapon"), 5, 130) && t.flingy.badValue(*t.flingy.field("Sprite"), 5, 2000) &&
+              !t.weapons.badValue(*t.weapons.field("Explosion Type"), 5, 30),
+          "the mod's limits, not the game's");
+    {  // The map's own unit settings (Map data) are what a change starts from.
+        UnitSettings map;
+        map.units[5].useDefault = false, map.units[5].hitPoints = 80 * 256;
+        cmbw::TableEdits m;
+        cmbw::loadTableEdits(data, &map, m, err);
+        const DatField& hp = *m.units.field("Hit Points");
+        CHECK(m.units.value(hp, 5) == 80 * 256 && !m.units.changed(hp, 5), "the map's hit points are not a change");
+        m.units.set(hp, 5, 40 * 256);
+        CHECK(cmbw::tableEditsText(m).find("5 65535 hitpoints *= 0.5") != std::string::npos, "the share is of the map's hit points");
+    }
+}
+
+// The trigger in a map: added, changed and taken out, each one undo step.
+void tableEditTriggerChecks(Editor& ed) {
+    const size_t triggers = ed.classicTriggers().triggers.size(), steps = ed.undoSteps();
+    const std::string one = std::string(cmbw::kTableEditsMark) + "\r\ntable_edit unit 5 armor 1", two = one + "\r\ntable_edit unit 6 armor 2";
+    CHECK(cmbw::mapTableEdits(ed).empty() && !cmbw::setMapTableEdits(ed, ""), "a map with no changes");
+    CHECK(cmbw::setMapTableEdits(ed, one) && cmbw::mapTableEdits(ed) == one && ed.undoSteps() == steps + 1, "the changes are in the map, in one step");
+    const ClassicTriggers t = ed.classicTriggers();
+    CHECK(t.triggers.size() == triggers + 1 && t.triggers[0].players[17] && t.triggers[0].actionCount() == 1 && t.triggers[0].actions[0].type == 47 &&
+              t.triggers[0].conditions[0].type == 22 && !(t.triggers[0].flags & 4),
+          "one trigger, first in the list, for all players");
+    const size_t strings = ed.strings().size();
+    CHECK(cmbw::setMapTableEdits(ed, two) && cmbw::mapTableEdits(ed) == two && ed.classicTriggers().triggers.size() == triggers + 1 && ed.strings().size() == strings,
+          "a new change goes into the same trigger and string");
+    ed.undo();
+    CHECK(cmbw::mapTableEdits(ed) == one, "undo");
+    ed.redo();
+    CHECK(cmbw::setMapTableEdits(ed, "") && cmbw::mapTableEdits(ed).empty() && ed.classicTriggers().triggers.size() == triggers, "no changes: no trigger");
+    ed.undo(3);
+    CHECK(ed.classicTriggers().triggers.size() == triggers && cmbw::mapTableEdits(ed).empty(), "all undone");
+}
+
 int main(int argc, char** argv) {
     crigChecks();
+    tableEditChecks();
     if (argc == 2 && std::string(argv[1]) == "--crigs") return std::printf("%d failures\n", failures), failures ? 1 : 0;
     if (argc < 4) return std::fprintf(stderr, "usage: cmbw_test <Cosmonarchy install> <Cosmonarchy map> <scratch dir> [Remastered install]\n"), 2;
     std::string err;
@@ -373,6 +498,7 @@ int main(int argc, char** argv) {
     // The brush: on a Cosmonarchy map, plain terrain painted with it gets some of the mod's tiles of that terrain.
     Editor ed(data);
     CHECK(ed.open(argv[2], err), "the Cosmonarchy map opens");
+    tableEditTriggerChecks(ed);
     {
         // The mining simulation's units: each unit as the game's unit of its role in the mod.
         auto unitRow = [](uint16_t type, uint8_t owner) {

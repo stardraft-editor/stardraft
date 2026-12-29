@@ -11141,6 +11141,9 @@ constexpr UiText kRows[] = {
     {L"Width (tiles)", L"Largeur (tuiles)"},
     {L"Height (tiles)", L"Hauteur (tuiles)"},
     {L"Rush distance (tiles)", L"Distance de rush (tuiles)"},
+    {L"Map data: the map's units, upgrades and technologies", L"Donn\u00E9es de la carte: les unit\u00E9s, am\u00E9liorations et technologies de la carte"},
+    {L"the Data workspace: units, weapons and flingy", L"l'espace de travail Donn\u00E9es: unit\u00E9s, armes et flingy"},
+    {L"Could not read the Cosmonarchy data. ", L"Impossible de lire les donn\u00E9es de Cosmonarchy. "},
 };
 }  // namespace
 std::span<const UiText> langTableFr() { return kRows; }

@@ -11,6 +11,10 @@
 <p>Each tab has a list of its entries with a search field. The list's menu copies and pastes the values of an entry (Ctrl+C, Ctrl+V), resets an entry to the game's values, and pins an entry at the top of the list. A copy goes also to the Data workspace of an EUD project, and back.</p>
 <h3 id="map-data-table">Table view</h3>
 <p>Form | Table (Ctrl+E) shows all the entries in a table, with the tabs Units, Weapons, Upgrades and Technologies. Weapons is only in the Table view: its columns are the damage and the bonus that the map holds for each weapon. The game uses the map's weapon values only for the units with their own settings, so a change to a weapon gives its own settings to a unit that uses it. The column names are the same as in the Data workspace, so you can copy rows between a classic map and an EUD project.</p>
+<h2 id="cosmonarchy-data">Cosmonarchy maps</h2>
+<p>On a Cosmonarchy map, the side bar has Map data and Data. Map data is this page. It has the first 228 units, because a map file has no room for more. Data changes the units, weapons and flingy of the mod, also the units that Cosmonarchy adds.</p>
+<p>StarDraft writes the changes from Data as <code>table_edit</code> commands in one trigger, the first trigger of the map. The trigger runs when the game starts. Units that are on the map at the start get the new hit points and shields too. Change the values in Data, not in the trigger. When you reset all the values, StarDraft removes the trigger.</p>
+<p>The changes work only with the game type Use Map Settings, because other game types do not run the triggers of the map. If Map data and Data have different values for the same unit, the game uses the value in Data. If another trigger has a <code>table_edit</code> command for the same value, it runs later and its value stays.</p>
 <h2 id="sources-and-credits">Sources and credits</h2>
 <ul>
 <li>The StarDraft 2 developers wrote this page in their own words, from the program's Map data page.</li>

@@ -787,6 +787,11 @@ std::wstring sfxPath(int sfx) {
         std::replace(file.begin(), file.end(), L'/', L'\\');
         return file;
     }
+    if (dataState().map) {  // (a Cosmonarchy map: the mod's list)
+        std::wstring file = widen(stardraft::cmbw::soundFile(dataState().map->gameData(), uint32_t(sfx)));
+        std::replace(file.begin(), file.end(), L'/', L'\\');
+        return file.empty() ? file : file.substr(6);  // (after "sound\\")
+    }
     static std::vector<std::string> tbl;
     static bool loaded = false;
     if (!loaded) {
@@ -830,13 +835,14 @@ bool sfxRead(int sfx, Bytes& out) {
         bool mod = false;
         return files.read(stardraft::campaignPlace(files, "sound\\" + path), out, mod, err);
     }
-    return (tabMod().empty() ? shellState().data : shellState().ed->gameData()).readFile("sound\\" + path, out, err);
+    return (tabMod().empty() && !dataState().map ? shellState().data : shellState().ed->gameData()).readFile("sound\\" + path, out, err);
 }
 // What a decoded sound is kept for: a mod has other files and numbers, and a change of it reads them again.
 std::string sfxKey(int sfx) {
     std::string of;
     if (modSoundsOn()) of = narrow(gModSounds.folder.wstring()) + "|" + std::to_string(dataState().edits);
     else if (!tabMod().empty()) of = "map " + std::to_string(shellState().ed->gameData().generation());
+    else if (dataState().map) of = "cosmonarchy";
     return of + "|" + narrow(sfxPath(sfx));
 }
 

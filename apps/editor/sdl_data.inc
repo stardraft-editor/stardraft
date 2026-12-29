@@ -162,8 +162,9 @@ void sdlDataTravel(bool back) {
 // A value's change: saved with its undo step (core/data_model.inc), and the list's changed dots follow. False when a save
 // failed (the status says why).
 bool dataSaved() {
-    dataMapStepsClear();  // a data edit: Ctrl+Z goes to the data's undo (core/views_data_players.inc)
+    if (!dataState().map) dataMapStepsClear();  // a data edit: Ctrl+Z goes to the data's undo (core/views_data_players.inc)
     const bool ok = dataSaveChange();
+    if (dataState().map) updateTitle();  // (the map changed)
     sdlDataRebuildList();
     return ok;
 }
@@ -493,6 +494,7 @@ bool sdlDataUndo(bool redo, const std::wstring& done) {
     sdlDataCommitEdit();
     if (dataMapUndo(redo)) {  // the Players section's edits: the map's undo and redo (core/views_data_players.inc)
         updateTitle();
+        if (gSdlDataState.map) dataLoadForProject(), sdlDataRebuildList(), sdlDataRepaint();  // (a Cosmonarchy map: the tables of its trigger)
         gSdlDataForm.invalidate();
         if (!done.empty()) setMessage(done);
         return true;
@@ -529,10 +531,13 @@ void sdlDataLoad() {
     const DataModel& d = gSdlDataState;
     const EudProject* before = d.project;
     const stardraft::GameMod* modBefore = d.mod;
+    const Editor* mapBefore = d.map;
+    const int editsBefore = d.edits;
     const bool hadTables = !d.tables.empty();
     dataLoadForProject();
-    if (d.mod != modBefore) dataPlacesClear();  // (a mod has other tabs than a project)
-    if (d.project != before || d.mod != modBefore || d.tables.empty() != !hadTables) {
+    if (d.mod != modBefore || d.map != mapBefore) dataPlacesClear();  // (a mod has other tabs than a project)
+    if (d.map && d.map == mapBefore && d.edits != editsBefore) sdlDataRebuildList();  // (an edit of the trigger, or the map's undo)
+    if (d.project != before || d.mod != modBefore || d.map != mapBefore || d.tables.empty() != !hadTables) {
         gSdlDataWorkspace.resetSearch(dataSearchCue(tabTitle(d.datTab)));
         sdlDataRebuildList();
     }
@@ -721,15 +726,17 @@ public:
         if (d.mod && d.datTab == colorsTab()) return dataArtOn() ? tr(L"Could not read the colors: ") + widen(gDataInterface.colorsWhy) : std::wstring(tr(L"Colors need StarCraft: Remastered."));
         if (d.mod && d.datTab < int(d.notLoaded.size())) return widen(d.notLoaded[size_t(d.datTab)]);
         if (d.project) return L"Could not read the .dat file of the game";
+        if (modTab()) return tr(L"Could not read the Cosmonarchy data. ") + widen(gDataMap.why);
         return L"To edit .dat files, use an EUD project.\r\n\r\nFile > Project > Convert map to project makes one. File > Project > Open project opens one.";
     }
-    bool mapPreview() override { return !gSdlDataState.mod; }
+    bool mapPreview() override { return !gSdlDataState.mod && !gSdlDataState.map; }
     void beforePaint() override { areas.clear(), datapics::gHandles.clear(), sdlNumbersPainted(), stepPainted = true; }
     bool paintExtraTab(draw::Canvas& c, int& y) override { return sdlPaintExtraTab(c, y); }
     void afterPaint(draw::Canvas&) override;
     draw::Image entryIcon() override { return sdlDataImage(dataEntryPicture(gSdlDataState.datTab, gSdlDataState.entry)); }
     UiIcon tabIcon() override { return ::tabIcon(gSdlDataState.datTab); }
     int nameString() override {
+        if (gSdlDataState.map) return 0;  // (the names are Map data's, or the triggers')
         const int sid = entryNameString(dat(), gSdlDataState.entry);
         if (sid == 0 && dat() == "units" && gSdlDataState.mod && gSdlDataExtras.strings.mod() && !datReserved("units", gSdlDataState.entry)) return -1;
         return sid > 0 && (gSdlDataState.project || gSdlDataExtras.strings.mod()) && sid <= gSdlDataExtras.strings.count() ? sid : 0;
@@ -769,6 +776,7 @@ public:
     std::wstring readOnlyWhy(const DatField& f) override { return datFieldReadOnly(dat(), f); }
     draw::Image refIcon(const std::string& d, uint32_t v) override { return sdlDataImage(dataRefPicture(d, v)); }
     int widgets(draw::Canvas& c, int section, int x, int y, int w) override {  // (the window paints each frame while they move: the image plays on)
+        if (gSdlDataState.map) return y;  // (the pictures are of the user's game)
         if (dat() == "images") imagePlayerTick();
         bool moving = false;
         int bottom = paintDataPictures(c, *this, dat(), section, gSdlDataState.entry, x, y, w, moving);
@@ -788,10 +796,10 @@ public:
         area(r, [r, v] { sdlScriptMenu({r.left, r.bottom}, int(v)); }, tr(L"IScript"), draw::Cursor::Hand);
     }
     int graphics(draw::Canvas& c, int y, int right, int labelW) override { return gSdlDataState.mod ? sdlPaintOverlays(c, sdlPaintGraphics(c, y, right, labelW), right, labelW) : y; }  // (sdl_data_art.inc)
-    int unitDisplay(draw::Canvas& c, int y) override { return gSdlDataState.mod ? sdlPaintUnitWires(c, gSdlDataState.entry, datReserved("units", gSdlDataState.entry) ? y : sdlPaintGraphics(c, y, sdlFormLayout().colRight, sdlFormLayout().labelW)) : sdlPaintUnitDisplay(c, gSdlDataState.entry, y); }  // (sdl_data_extras.inc)
-    int requirements(draw::Canvas& c, int, int y, int) override { return sdlPaintRequirements(c, dat(), gSdlDataState.entry, y); }
+    int unitDisplay(draw::Canvas& c, int y) override { return gSdlDataState.map ? y : gSdlDataState.mod ? sdlPaintUnitWires(c, gSdlDataState.entry, datReserved("units", gSdlDataState.entry) ? y : sdlPaintGraphics(c, y, sdlFormLayout().colRight, sdlFormLayout().labelW)) : sdlPaintUnitDisplay(c, gSdlDataState.entry, y); }  // (sdl_data_extras.inc)
+    int requirements(draw::Canvas& c, int, int y, int) override { return gSdlDataState.map ? y : sdlPaintRequirements(c, dat(), gSdlDataState.entry, y); }
     int mapPlayers(draw::Canvas& c, int x0, int y, int colW, int labelW, int rowH) override {  // (core/views_data_players.inc)
-        if (gSdlDataState.mod) return y;
+        if (gSdlDataState.mod || gSdlDataState.map) return y;
         return paintMapPlayers(c, gSdlMapPlayers, dat(), gSdlDataState.entry, x0, y, colW, labelW, rowH);
     }
     void area(draw::Rect r, std::function<void()> click, const std::wstring& tip, draw::Cursor cursor) override {

@@ -298,11 +298,13 @@ bool SdlClassicCopy::applyToMap() {
         setMessage(L"Map data: no change");
         return true;
     }
-    if (kinds > 1) ed.beginStroke();
+    const bool tables = units && dataMapHasChanges(ed);  // (a Cosmonarchy map: its data changes start from these values)
+    if (kinds > 1 || tables) ed.beginStroke();
     if (units) ed.setUnitSettings(d->units, names);
+    if (tables) dataMapSync(ed);
     if (upgrades) ed.setUpgradeSettings(d->upgrades);
     if (techs) ed.setTechSettings(d->techs);
-    if (kinds > 1) ed.endStroke();
+    if (kinds > 1 || tables) ed.endStroke();
     updateTitle();
     if (units) shellPaletteRebuilt();  // the custom names in the palette
     setMessage(L"Set map data");
@@ -714,7 +716,7 @@ void sdlImportSettings() {
 }
 class SdlPageFrameHost final : public MapPagesHost {
 public:
-    std::wstring title() override { return gSdlPage.kind >= 0 ? kSdlTitles[gSdlPage.kind] : L""; }
+    std::wstring title() override { return gSdlPage.kind < 0 ? L"" : gSdlPage.kind == kSdlClassic && modTab() ? L"Map data" : kSdlTitles[gSdlPage.kind]; }
     // Classic triggers | Dynamic triggers in the title's place (a classic map's; an EUD project's map has the title).
     std::vector<Tab> titleTabs() override {
         if (gSdlPage.kind != kSdlClassicTrig || projectMode() || !gSdlPage.dynamic) return {};
@@ -1446,7 +1448,7 @@ bool mapPagesConfirm() {
     std::wstring names;
     static const wchar_t* const kNames[kSdlPageCount] = {L"Properties", L"Players", L"Data", L"Classic triggers"};
     for (int k = 0; k < kSdlPageCount; ++k)
-        if (all->kinds[k]->has() && all->kinds[k]->changed) names += (names.empty() ? L"" : L", ") + std::wstring(tr(kNames[k]));
+        if (all->kinds[k]->has() && all->kinds[k]->changed) names += (names.empty() ? L"" : L", ") + std::wstring(tr(k == kSdlClassic && modTab() ? L"Map data" : kNames[k]));
     if (names.empty()) return true;
     const std::wstring q = tr(L"These pages have changes that are not applied: ") + names + tr(L".\n\nApply them to the map?");
     const int r = shellAskUnapplied(q, L"Unapplied changes");  // 0: Apply, 1: Do not apply, 2: Cancel
