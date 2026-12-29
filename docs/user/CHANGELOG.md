@@ -25,6 +25,7 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - Players page: a warning when a human player has the race Askosi or Bloodsummon. A Scenario game cannot start with them; use the action Set race in a trigger instead.
 - Trigger commands: the name of the variable in `var`, `format`, `print_var`, `bank_link_var` and `campaign_link_var` is a list of the map's variables with a search. Type a name that is not in the list to add a new variable.
 - The newest units, such as Bloodsummon Sanguinary and Forerunner Insignis, have their own picture. Before, many had the picture of the Terran Maverick. The newest sounds play too.
+- Units that have no picture in the mod yet, such as Bloodsummon Artery, show a box with a question mark, so that you can find and select them.
 - Isometric brush: the pieces of a cliff or an edge fit together better, most of all in Twilight, Badlands and Ice World.
 
 ### Classic triggers

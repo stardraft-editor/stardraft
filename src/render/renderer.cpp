@@ -755,7 +755,7 @@ bool Renderer::Impl::atlasFrame(ImageTex& t, int id, size_t frame) {
     PageUpload up{int(pages.size() - 1), pg.x, pg.y, w, h, std::vector<uint8_t>(size_t(w) * h * 4, 0), std::vector<uint8_t>(size_t(w) * h, 0),
                   std::vector<uint16_t>(size_t(w) * h, kNoColor)};
     pg.x += w, pg.shelf = std::max(pg.shelf, h);
-    const std::string* extra = unitSprites->extraPath(id);
+    const std::string* extra = unitSprites->isNoPicture(id) ? nullptr : unitSprites->extraPath(id);  // (that one has the player's color)
     // A pixel's color follows from its palette index alone: each index of the frame is looked up once.
     struct IndexColor {
         uint16_t id = kNoColor;

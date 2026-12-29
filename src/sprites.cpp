@@ -644,6 +644,7 @@ bool UnitSprites::load(const GameData& data, std::string& error) {
 
 bool UnitSprites::loadTables(const GameData& data, Tables t, std::string& error) {
     data_ = &data;
+    noPicture_ = extraImage(kNoPicture);
     sprites_.clear(), rgbSprites_.clear();  // loaded again: the game's graphics, without edits
     grps_.clear();
     Bytes tbl, tunit;
@@ -711,7 +712,8 @@ bool UnitSprites::setUnitSprites(std::map<uint16_t, uint16_t> sprites, const std
 
 int UnitSprites::imageFor(uint16_t unitType) const {
     const auto own = unitSprite_.find(unitType);
-    return own != unitSprite_.end() ? imageForSprite(own->second) : tableImage(unitType);
+    const int image = own != unitSprite_.end() ? imageForSprite(own->second) : tableImage(unitType);
+    return image >= 0 && !imageGrp_[size_t(image)] ? noPicture_ : image;
 }
 
 int UnitSprites::tableImage(uint16_t unitType) const {
@@ -798,12 +800,36 @@ const std::string* UnitSprites::extraPath(int image) const {
     return &extraPaths_[size_t(image - kExtraImages)];
 }
 
+namespace {
+// kNoPicture's GRP: one frame, a box of 32 x 32 pixels with a question mark. The colors: 8 to 15 are the player's, from
+// light to dark, and 255 is white in the palette of each tileset.
+std::unique_ptr<Grp> noPictureGrp() {
+    constexpr int kSide = 32;
+    static constexpr const char* kMark[9] = {".XXXX.", "XX..XX", "....XX", "...XX.", "..XX..", "..XX..", "......", "..XX..", "..XX.."};
+    auto g = std::make_unique<Grp>();
+    g->width = g->height = kSide;
+    Grp::Frame f;
+    f.width = f.height = kSide;
+    f.pixels.assign(size_t(kSide) * kSide, uint8_t(14));
+    for (int y = 0; y < kSide; ++y)
+        for (int x = 0; x < kSide; ++x) {
+            const int edge = std::min({x, y, kSide - 1 - x, kSide - 1 - y});
+            const int mx = (x - 10) / 2, my = (y - 7) / 2;  // (the mark at twice its size)
+            const bool mark = x >= 10 && y >= 7 && mx < 6 && my < 9 && kMark[my][mx] == 'X';
+            if (edge < 2 || mark) f.pixels[size_t(y) * kSide + x] = mark ? 255 : 9;
+        }
+    g->frames.push_back(std::move(f));
+    return g;
+}
+}  // namespace
+
 const Grp* UnitSprites::grp(int image) {
     const std::string* extra = extraPath(image);
     if (!extra && (image < 0 || size_t(image) >= imageGrp_.size())) return nullptr;
     auto it = grps_.find(image);
     if (it != grps_.end()) return it->second.get();
     std::unique_ptr<Grp> g;
+    if (extra && *extra == kNoPicture) return (grps_[image] = noPictureGrp()).get();
     if (extra) {
         Bytes raw;
         std::string err;
