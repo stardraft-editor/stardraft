@@ -323,8 +323,8 @@ inline std::wstring ctConvertTriggerText(Editor& ed, ClassicTextNames names, con
 }
 
 // The strings that an Apply of the text made, by the map (Editor::openMark): they go again when nothing uses them.
-inline std::map<uint64_t, std::set<uint32_t>>& ctTextStrings() {
-    static std::map<uint64_t, std::set<uint32_t>> s;
+inline std::map<uint64_t, std::map<uint32_t, std::string>>& ctTextStrings() {
+    static std::map<uint64_t, std::map<uint32_t, std::string>> s;
     return s;
 }
 
@@ -352,9 +352,11 @@ inline bool ctSetTriggersFromText(Editor& ed, const ClassicTextNames& names, con
         if (n >= 1 && n <= uint32_t(stardraft::UnitPropSlots::kCount) && !names.propsInUse.count(n)) after.props.used[n - 1] = 1;
     const bool newProps = after.props != names.props;
     // The strings that the text made and nothing uses now go again (a text changed twice leaves no old string).
-    std::set<uint32_t>& own = ctTextStrings()[ed.openMark()];
+    // (Each with its text: a string that has another text now is somebody else's.)
+    std::map<uint32_t, std::string>& own = ctTextStrings()[ed.openMark()];
+    std::erase_if(own, [&](const auto& o) { return before.get(o.first) != o.second; });
     for (uint32_t id = 1; id <= uint32_t(strings.size()); ++id)
-        if (!strings.get(id).empty() && (id > uint32_t(before.size()) || before.get(id).empty())) own.insert(id);
+        if (!strings.get(id).empty() && (id > uint32_t(before.size()) || before.get(id).empty())) own[id] = strings.get(id);
     if (!own.empty()) {
         std::map<uint32_t, int> uses;  // by all but the map's triggers of now
         for (const auto& u : ed.mapStringUses()) ++uses[u.id];
@@ -368,11 +370,11 @@ inline bool ctSetTriggersFromText(Editor& ed, const ClassicTextNames& names, con
         };
         count1(t.triggers, -1), count1(read, 1);
         for (auto it = own.begin(); it != own.end();) {
-            if (const auto u = uses.find(*it); u != uses.end() && u->second > 0) {
+            if (const auto u = uses.find(it->first); u != uses.end() && u->second > 0) {
                 ++it;
                 continue;
             }
-            if (*it <= uint32_t(strings.size())) strings.set(*it, "");
+            if (it->first <= uint32_t(strings.size())) strings.set(it->first, "");
             it = own.erase(it);
         }
     }

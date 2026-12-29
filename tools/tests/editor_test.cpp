@@ -2727,6 +2727,8 @@ static void mapFormatTest(const GameData& data, const fs::path& dir) {
         StringTable s = StringTable::read(c);
         s.setExtended(false);
         const uint32_t text = uint32_t(s.size()) + 1, filler = text + 1;
+        const uint32_t note = filler + 1;
+        s.set(note, "A plain comment");
         s.set(text, "issue_order \"One\" 1 677 \"Two\" * * 1 6");
         s.set(filler, "x");
         s.set(filler, std::string(kClassicStrMax - s.strBytes() - 4, 'x'));
@@ -2736,6 +2738,7 @@ static void mapFormatTest(const GameData& data, const fs::path& dir) {
             const size_t at = k * 2400 + 320;
             trigs[at + 4] = uint8_t(text + k), trigs[at + 5] = uint8_t((text + k) >> 8), trigs[at + 26] = 47;
         }
+        trigs[320 + 32 + 4] = uint8_t(note), trigs[320 + 32 + 5] = uint8_t(note >> 8), trigs[320 + 32 + 26] = 47;
         c.set("TRIG", trigs);
         err.clear();
         full.setModSaves(true);
@@ -2746,12 +2749,18 @@ static void mapFormatTest(const GameData& data, const fs::path& dir) {
         const std::string other = "issue_order Three 1 677 Four * * 1 6";
         t.triggers[0].actions[0].text = now.add(other);
         const bool set = full.setClassicTriggers(t, &now);
-        saved = set && full.chk().find("STRx") && full.save(mod, err) && readMapChk(mod, raw, err);
+        const bool gone = set && full.strings().get(text).empty() && full.chk().find("STR ");
+        full.undo();
+        const bool back1 = !full.strings().get(text).empty();
+        full.redo();
+        CHECK(gone && back1 && full.strings().get(text).empty(), "format: a Comment's old text goes with the change, and Undo brings it back");
+        saved = set && full.save(mod, err) && readMapChk(mod, raw, err);
         out = Chk::parse(raw);
         CHECK(saved && out.find("STR ") && StringTable::read(out).get(t.triggers[0].actions[0].text) == other && StringTable::read(out).get(filler).size() > 60000,
               ("format: it saves with another text in a trigger (" + err + ")").c_str());
         t.triggers.erase(t.triggers.begin());
         CHECK(full.setClassicTriggers(t) && full.save(mod, err), ("format: it saves without that trigger (" + err + ")").c_str());
+        CHECK(full.strings().get(t.triggers.empty() ? 0 : note) == "A plain comment", "format: a Comment's text that is no command stays in the map");
     }
     {
         Editor small(data);

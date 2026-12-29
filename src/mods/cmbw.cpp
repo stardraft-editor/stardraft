@@ -1990,6 +1990,17 @@ std::string crigRenameLocation(const std::string& text, const std::string& from,
     return out;
 }
 
+bool crigHasCommand(const std::string& text) {
+    for (size_t at = 0; at <= text.size();) {
+        const size_t end = std::min(text.find('\n', at), text.size());
+        std::string line = text.substr(at, end - at);
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        if (parseCrigLine(line).command) return true;
+        at = end + 1;
+    }
+    return false;
+}
+
 std::string crigLineText(const CrigLine& l) {
     if (!l.command) return l.rest;
     std::string out = (l.condition ? "condition " : "") + l.command->names.front();

@@ -26,7 +26,7 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 ### Cosmonarchy maps
 
 - Data workspace: change the name of any unit with the pencil beside it, also of units that Cosmonarchy adds, such as Scenario Unit 1.
-- A map with many trigger texts saves again after you change or delete a trigger. Before, the old texts still counted, and the save stopped with "The map needs more than 65535 bytes of strings in STR".
+- Trigger commands: the old text of a command that you change or delete no longer stays in the map. Before, the map filled up with old texts, and the save stopped with "The map needs more than 65535 bytes of strings in STR". A map that is full of them saves again.
 - Players page: a warning when a human player has the race Askosi or Bloodsummon. A Scenario game cannot start with them; use the action Set race in a trigger instead.
 - Trigger commands: the name of the variable in `var`, `format`, `print_var`, `bank_link_var` and `campaign_link_var` is a list of the map's variables with a search. Type a name that is not in the list to add a new variable.
 - The newest units, such as Bloodsummon Sanguinary and Forerunner Insignis, have their own picture. Before, many had the picture of the Terran Maverick. The newest sounds play too.

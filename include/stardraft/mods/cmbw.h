@@ -243,6 +243,8 @@ std::vector<std::string> crigValueProblems(const Chk& chk, const CrigMapInfo& ma
 // A line that reads as a command but is a note ("Kill map revealers": its first word capitalized): its values are not
 // marked (the mod's maps have 60 such notes).
 bool crigLooksLikeNote(const std::string& line);
+// Whether a Comment's text has a line that is a command.
+bool crigHasCommand(const std::string& text);
 // False when a trigger's rows need more than 64 actions written back, or a trigger without command rows has more than
 // 64 rows (it had some): the page does not set the triggers then.
 bool crigFits(const ClassicTriggers& t, const StringTable& strings);

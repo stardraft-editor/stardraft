@@ -140,6 +140,8 @@ Users:
   Tests: `classic_trigger_test`, `map-classictrig-props`.
 - TRG-25: Apply is refused, and the map does not change, when a Cosmonarchy trigger needs more than 64 actions or when
   a long trigger needs a switch and every switch is used.
+- TRG-248: The text of a Comment of a mod's commands that changes or goes leaves the map's strings with it, in the same undo step, when nothing
+  else uses it (`Editor::setClassicTriggers`). Other texts that the map had stay (test: `editor_test`).
 - TRG-26: A batch is a block row in the action list: "For each <variable> in <values>", with the rows after it as
   children one level deeper. The file holds each top-level batch as a frame of disabled Comment actions (begin, data,
   template, expansion, end). The expansion has one copy of the children for each value.

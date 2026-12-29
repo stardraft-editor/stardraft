@@ -34,6 +34,7 @@
 #include "stardraft/dynamic_triggers.h"
 #include "stardraft/game_data.h"
 #include "stardraft/map_protection.h"
+#include "stardraft/mods/cmbw.h"  // (a mod's commands in the Comments)
 #include "stardraft/new_map.h"
 #include "stardraft/ramps.h"  // (a terrain stroke's end fits the ramps again)
 #include "stardraft/terrain_gen.h"
@@ -51,17 +52,32 @@ ClassicTriggers Editor::classicTriggers() const { return readClassicTriggers(chk
 
 namespace {
 bool sameStrings(const StringTable& a, const StringTable& b) {
-    if (a.size() != b.size()) return false;
-    for (uint32_t i = 1; i <= a.size(); ++i)
+    for (uint32_t i = 1; i <= std::max(a.size(), b.size()); ++i)  // (empty strings at the end are no difference)
         if (a.get(i) != b.get(i)) return false;
     return true;
 }
 }  // namespace
 
 bool Editor::setClassicTriggers(const ClassicTriggers& triggers, const StringTable* strings, const UnitPropSlots* props) {
-    const bool newStrings = strings && !sameStrings(*strings, strings_);
+    bool newStrings = strings && !sameStrings(*strings, strings_);
     Bytes to = encodeClassicTriggers(triggers);
-    const bool newTriggers = chk_.effective("TRIG") != to;
+    const Bytes from = chk_.effective("TRIG");
+    const bool newTriggers = from != to;
+    // The text of a Comment of a mod's commands that changed or went goes with it, when nothing else uses it: each edit would
+    // leave all the old commands in the map. (Not another text: a script or an EUD value can use it by its id.) So does a
+    // string that comes with `strings` and that nothing uses.
+    StringTable kept;
+    if (newTriggers || newStrings) {
+        kept = strings ? *strings : strings_;
+        const std::vector<bool> used = usedMapStrings(chk_, &to);
+        std::vector<bool> comment(kept.size() + 1, false);
+        for (const ClassicTrigger& t : classicTriggers().triggers)
+            for (const ClassicAction& a : t.actions)
+                if (a.type == 47 && a.text < comment.size()) comment[a.text] = true;
+        for (uint32_t id = 1; id <= kept.size(); ++id)
+            if ((id >= used.size() || !used[id]) && !kept.get(id).empty() && (strings_.get(id).empty() || (comment[id] && cmbw::crigHasCommand(strings_.get(id))))) kept.set(id, "");
+        strings = &kept, newStrings = !sameStrings(kept, strings_);
+    }
     const bool newProps = props && *props != UnitPropSlots::read(chk_);
     if (!newTriggers && !newStrings && !newProps) return false;
     beginEdit();

@@ -1177,7 +1177,8 @@ public:
     // --- Classic triggers (roadmap L.2) ---------------------------------------------------------------------
     // TRIG as classic_triggers.h reads it. Each set is one undo step and returns false (no undo step) when nothing
     // changed. `strings`: the map's string table with the texts the triggers use added (classicStringId); it takes
-    // the place of the map's own when it differs.
+    // the place of the map's own when it differs. The text of a Comment of a mod's commands goes when nothing
+    // uses it any more.
     ClassicTriggers classicTriggers() const;
     // (`props`: the unit properties of their Create unit with properties actions, in the same undo step)
     bool setClassicTriggers(const ClassicTriggers& triggers, const StringTable* strings = nullptr, const UnitPropSlots* props = nullptr);

@@ -244,24 +244,35 @@ bool renumberMapStrings(Chk& chk, const std::vector<uint32_t>& newId) {
     return true;
 }
 
-bool dropUnusedMapStrings(Chk& chk) {
-    StringTable strings = StringTable::read(chk);
-    std::vector<bool> used(strings.size() + 1, false);
+std::vector<bool> usedMapStrings(const Chk& chk, const Bytes* triggers) {
+    std::vector<bool> used;
     const auto use = [&](uint32_t id) {
-        if (id < used.size()) used[id] = true;
+        if (id > 0xFFFFFF) return;  // (an EUD value, no string)
+        if (id >= used.size()) used.resize(size_t(id) + 1, false);
+        used[id] = true;
     };
+    Chk fields;  // (the sections with a string field; not the terrain)
+    for (const SectionName n : {SectionName("VER "), SectionName("SPRP"), SectionName("FORC"), SectionName("UNIx"), SectionName("UNIS"), SectionName("MRGN"), SectionName("SWNM"), SectionName("WAV "), SectionName("MBRF")})
+        if (chk.has(n)) fields.set(n, chk.effective(n));
+    const Bytes trig = triggers ? *triggers : chk.has("TRIG") ? chk.effective("TRIG") : Bytes{};
+    if (!trig.empty()) fields.set("TRIG", trig);
     std::vector<std::pair<SectionName, Bytes>> data;
     data.reserve(12);
-    for (const StringField& f : stringFields(chk, data)) use(fieldValue(*bytesIn(data, f.section), f));
-    const Bytes trig = chk.has("TRIG") ? chk.effective("TRIG") : Bytes{};
+    for (const StringField& f : stringFields(fields, data)) use(fieldValue(*bytesIn(data, f.section), f));
     for (size_t t = 0; (t + 1) * kTrig <= trig.size(); ++t)
         for (size_t a = 0; a < kTrigActions; ++a) {
             const size_t at = t * kTrig + kTrigConditions + a * kTrigAction;
             if (trig[at + 26] && !classicActionDef(trig[at + 26])) use(readU32(trig, at + 4)), use(readU32(trig, at + 8));
         }
+    return used;
+}
+
+bool dropUnusedMapStrings(Chk& chk) {
+    StringTable strings = StringTable::read(chk);
+    const std::vector<bool> used = usedMapStrings(chk);
     bool dropped = false;
     for (uint32_t id = 1; id <= strings.size(); ++id)
-        if (!used[id] && !strings.get(id).empty()) strings.set(id, ""), dropped = true;
+        if ((id >= used.size() || !used[id]) && !strings.get(id).empty()) strings.set(id, ""), dropped = true;
     if (dropped) strings.write(chk);
     return dropped;
 }
