@@ -7381,6 +7381,8 @@ def check_players_askosi(output):
         return f"the race list is {m.group(2)}"
     if m.group(1).split(",")[0] != "69":
         return f"player 1's race is {m.group(1).split(',')[0]}, not Askosi (69)"
+    if not re.search(r"^players notes: .*Player 1: a Scenario game cannot start with this race", output, re.M | re.S):
+        return "no note that a Scenario game cannot start with player 1's race"
     return None
 
 

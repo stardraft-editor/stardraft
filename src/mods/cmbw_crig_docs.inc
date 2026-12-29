@@ -74,7 +74,7 @@
 {"set_ai_auto_burrow", "Lets the computer player burrow these units in the area by itself (1) or not (0)."},
 {"create_town", "Creates a town for the player at the position with workers; it takes the nearest resource area (default) and the layouts in the area."},
 {"set_start_location", "Sets the player's start location."},
-{"set_race", "Sets the player's race: terran, protoss or zerg."},
+{"set_race", "Sets the player's race: terran, protoss, zerg, askosi, bloodsummon or kogri."},
 {"set_player_color", "Sets the player's color."},
 {"set_sprite_player", "Shows a count of these units in the color of another player. Their owner stays. Without a count: all of them."},
 {"kill", "Kills a count of these units in the area; remove: they go without a sound or a corpse."},

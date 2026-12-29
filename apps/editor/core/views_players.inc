@@ -235,7 +235,8 @@ private:
         l.right = std::max(l.c5, l.fRight);
         l.forcesTop = beside ? l.pad : tableEnd + l.pad;
         l.problemsTop = l.forcesTop + l.pitch + 4 * l.pitch + l.pad;
-        l.height = std::max(l.problemsTop + scale(70), beside ? tableEnd : 0) + l.pad;
+        const int lines = int(std::count(v_.problemsText.begin(), v_.problemsText.end(), L'\n'));  // (one per problem)
+        l.height = std::max(l.problemsTop + std::max(scale(70), lines * scale(22)), beside ? tableEnd : 0) + l.pad;
         l.width = l.right + l.pad;
         return l;
     }
