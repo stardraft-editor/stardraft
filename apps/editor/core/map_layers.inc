@@ -895,7 +895,7 @@ void mapLayersUnlink(int row) {
         if (row < 0 || row >= int(s.stack.layers.size()) || !s.stack.layers[size_t(row)].linkedTo) return false;
         MapLayer& l = s.stack.layers[size_t(row)];
         l.linkedTo = 0, l.linkDx = l.linkDy = 0;
-        setMessage(L"Unlinked: the layer is one of its own now");
+        setMessage(L"Unlinked the layer");
         return true;
     });
 }
@@ -1333,7 +1333,7 @@ bool& mapLayersShowOutside() {
 void setMapLayersShowOutside(bool show) {
     mapLayersShowOutside() = show;
     if (!gSelfTest && !gSettingsOff) prefs::setNumber(L"LayersShowOutside", show ? 1 : 0);
-    setMessage(show ? L"Map layers: terrain outside of map boundaries shows" : L"Map layers: terrain outside of map boundaries is hidden");
+    setMessage(show ? L"Showed the terrain outside the map" : L"Hid the terrain outside the map");
     shellState().dirty = true;
 }
 

@@ -171,14 +171,14 @@ void pasteMapCopy(AppState& app) {
         app.pastingItems = true;
         shellPaletteChanged(), fillToolCombo(app);
         app.dirty = true;
-        setMessage(L"Paste: click to place the copy, and again to place more. R turns it, M mirrors it. Right-click or Esc stops.");
+        setMessage(L"Click to place the copy. R turns it, M mirrors it, Esc stops.");
         return;
     }
     if (app.ed && app.mode == Mode::Locations) {  // the copy follows the mouse: click to paste it (Discord #dev feedback #151)
         if (app.locationClip.empty()) return setMessage(L"Nothing copied: select a location and press Ctrl+C");
         app.pastingItems = true;
         app.dirty = true;
-        setMessage(L"Paste: click to place the copy, and again to place more. Right-click or Esc stops.");
+        setMessage(L"Click to place the copy. Esc stops.");
         return;
     }
     if (app.ed && app.mode == Mode::Terrain && stampsPasteText()) return;  // (custom terrain as text: the Brush)
@@ -200,8 +200,8 @@ void pasteMapCopy(AppState& app) {
         setTerrainSelTiles({});  // (the selection goes: the copy follows the mouse)
         app.dirty = true;
         if (mapLayersOnLayer() && (app.terrainRect || (!app.ed->mirrors() && app.ed->turns() <= 1))) return setMessage(L"Paste on the layer: click to place it, and then drag to move it. R turns it, M mirrors it. Right-click or Esc stops.");
-        setMessage(app.terrainRect ? L"Paste tiles: click to place them, and again to place more. R turns them, M mirrors them. Right-click or Esc stops."
-                                   : L"Paste terrain: click to place it, and again to place more. R turns it, M mirrors it. Right-click or Esc stops.");
+        setMessage(app.terrainRect ? L"Click to place the tiles. R turns them, M mirrors them, Esc stops."
+                                   : L"Click to place the terrain. R turns it, M mirrors it, Esc stops.");
         return;
     }
     if (app.ed) takeUnitCopy(*app.ed);  // (the copy of another map)
@@ -211,7 +211,7 @@ void pasteMapCopy(AppState& app) {
     app.pasting = true;
     app.dirty = true;
     setMessage(tr(L"Paste ") + std::to_wstring(app.ed->clipboard().size()) +
-               L" units: click to place them, and again to place more. R turns them, M mirrors them. Right-click or Esc stops.");
+               L" units: click to place them. R turns them, M mirrors them, Esc stops.");
 }
 
 // Rectangle's copy of the terrain selection (the tile clipboard): the tiles of its box, those outside its shape or (a
@@ -334,7 +334,7 @@ void cutMapSelection(AppState& app) {
     app.ed->takeUnitsRemovedByTerrain();  // (the next paint's message counts only what it removes)
     mapLayersSync();  // (on a layer: NULL in its place, at once; core/map_layers.inc)
     setMessage(mapLayersOnLayer() ? L"Cut the terrain"
-                                  : tr(L"Cut the terrain: ") + std::to_wstring(n) + tr(L" null tiles in its place (one undo step)"));
+                                  : tr(L"Cut the terrain: ") + std::to_wstring(n) + tr(L" null tiles in its place"));
     app.dirty = true;
 }
 
@@ -442,13 +442,13 @@ void moveSelectedTerrain(AppState& app, int dx, int dy) {
         for (const auto& [tx, ty] : cells) moved.push_back({tx + tileDx, ty + tileDy});
         std::erase_if(moved, [&ed](const auto& c) { return c.first < 0 || c.second < 0 || c.first >= int(ed.width()) || c.second >= int(ed.height()); });
         setTerrainSelTiles(moved);
-        setMessage(L"Moved the terrain (one undo step)");
+        setMessage(L"Moved the terrain");
         app.terrainRev = 0;
         app.dirty = true;
     };
     mapLayersSync();
     if (mapLayersHaveStack(ed)) {  // (in the active layer only)
-        if (!mapLayersMoveTerrain(ed, cells, iso, rx, ry, tileDx, tileDy)) return setMessage(L"Nothing to move there: this layer has no terrain in the selection");
+        if (!mapLayersMoveTerrain(ed, cells, iso, rx, ry, tileDx, tileDy)) return setMessage(L"The selection has no terrain on this layer");
         return selectMoved();
     }
     const Editor::TerrainCopies held = ed.terrainCopies();
@@ -543,7 +543,7 @@ bool commandMapEdit(AppState& app, int id) {
             for (const Unit& u : app.ed->clipboard()) neutral += app.ed->staysNeutral(u.type);
             setMessage(tr(L"Paste ") + std::to_wstring(copied) + tr(L" units for Player ") + std::to_wstring(player + 1) +
                        (neutral ? tr(L" (resources and critters stay neutral)") : L"") +
-                       L": click to place them, and again to place more. Right-click or Esc stops.");
+                       L". Click to place them. Esc stops.");
             app.dirty = true;
             return true;
         }
@@ -564,8 +564,10 @@ bool commandMapEdit(AppState& app, int id) {
         const int kind = id - ID_SNAP_UNITS;
         bool& on = kind == 0 ? app.snapUnits : kind == 1 ? app.snapSprites : app.snapLocations;
         on = !on;
-        static const wchar_t* kinds[] = {L"Units", L"Sprites", L"Locations"};
-        setMessage(std::wstring(tr(kinds[kind])) + (on ? tr(L": snap to the grid") : tr(L": do not snap")));
+        static const wchar_t* const kinds[3][2] = {{L"Turned off snap to grid for units", L"Turned on snap to grid for units"},
+                                                   {L"Turned off snap to grid for sprites", L"Turned on snap to grid for sprites"},
+                                                   {L"Turned off snap to grid for locations", L"Turned on snap to grid for locations"}};
+        setMessage(kinds[kind][on]);
         return done();
     }
     if (id >= ID_GRID_SIZE && id < ID_GRID_SIZE + int(std::size(kGridPresets))) {  // View > Grid: a preset
@@ -591,8 +593,8 @@ bool commandMapEdit(AppState& app, int id) {
         }
         shellToolsChanged();
         app.dirty = true;
-        setMessage(!flag ? std::wstring(L"Symmetry: none")
-                         : tr(L"Symmetry: ") + std::wstring(tr(kNames[k])) + ((app.ed->mirrors() & flag) ? tr(L" on") : tr(L" off")));
+        setMessage(!flag ? std::wstring(L"Turned off the symmetry")
+                         : std::wstring(tr((app.ed->mirrors() & flag) ? L"Turned on the symmetry: " : L"Turned off the symmetry: ")) + tr(kNames[k]));
         return done();
     }
     if (id >= ID_RAIL_KEY && id < ID_RAIL_KEY + 9) {
@@ -685,29 +687,29 @@ bool commandMapEdit(AppState& app, int id) {
     case ID_OPT_DRAGBACK: app.dragSnapBack = !app.dragSnapBack; break;
     case ID_OPT_DRAGOBJECTS:
         app.dragObjects = !app.dragObjects;
-        setMessage(app.dragObjects ? L"A drag moves units, doodads, sprites and locations" : L"A drag does not move units, doodads, sprites or locations");
+        setMessage(app.dragObjects ? L"Turned on dragging of units, doodads, sprites and locations" : L"Turned off dragging of units, doodads, sprites and locations");
         break;
     case ID_OPT_FUNMODE:
         if (!immersiveMode()) break;
         app.funMode = !app.funMode;
-        setMessage(app.funMode ? L"Immersive mode on" : L"Immersive mode off");
+        setMessage(app.funMode ? L"Turned on immersive mode" : L"Turned off immersive mode");
         break;
     case ID_OPT_SNAPBUILDINGS:  // buildings on tile edges, or where they are placed (the unit snap is for the other units)
         app.snapBuildings = !app.snapBuildings;
         setBuildingSnap(app.snapBuildings);
-        setMessage(app.snapBuildings ? L"Buildings: snap to tile edges" : L"Buildings: do not snap");
+        setMessage(app.snapBuildings ? L"Turned on snap to tiles for buildings" : L"Turned off snap to tiles for buildings");
         break;
     case ID_OPT_RANDOMFACING:
         app.randomFacing = !app.randomFacing;
         shellForgetAnims();  // (the animations keep the direction they started with)
-        setMessage(app.randomFacing ? L"Units get a random direction when placed" : L"Units face down and right");
+        setMessage(app.randomFacing ? L"Turned on random unit direction" : L"Turned off random unit direction");
         break;
     case ID_DOODAD_KEEP:
         app.keepDoodads = !app.keepDoodads;
         for (auto& d : gDocs)
             if (d.ed) d.ed->setKeepDoodads(app.keepDoodads);
         if (app.ed) app.ed->setKeepDoodads(app.keepDoodads);
-        setMessage(app.keepDoodads ? L"Doodads stay when you paint terrain over them" : L"Terrain painted over doodads removes them");
+        setMessage(app.keepDoodads ? L"Turned on keep doodads when painting" : L"Turned off keep doodads when painting");
         break;
     case ID_TERRAIN_TOPROTECTED:
         app.paintToProtected = !app.paintToProtected;
@@ -715,25 +717,25 @@ bool commandMapEdit(AppState& app, int id) {
             if (d.ed) d.ed->setPaintToProtected(app.paintToProtected);
         if (app.ed) app.ed->setPaintToProtected(app.paintToProtected);
         shellToolsChanged();  // (its check on the Terrain tool strip)
-        setMessage(app.paintToProtected ? L"Isometric terrain goes right up to protected tiles" : L"Isometric terrain blends in front of protected tiles");
+        setMessage(app.paintToProtected ? L"Turned on paint to protected terrain" : L"Turned off paint to protected terrain");
         break;
     case ID_DOODAD_TO_TERRAIN:
         app.doodadsToTerrain = !app.doodadsToTerrain;
-        setMessage(app.doodadsToTerrain ? L"Placed doodads become terrain" : L"Placed doodads stay doodads");
+        setMessage(app.doodadsToTerrain ? L"Turned on auto convert to terrain" : L"Turned off auto convert to terrain");
         break;
     case ID_OPT_RESDIST:
         app.resourceDistance = !app.resourceDistance;
         for (auto& d : gDocs)
             if (d.ed) d.ed->setResourceDistance(app.resourceDistance);
         if (app.ed) app.ed->setResourceDistance(app.resourceDistance);
-        setMessage(app.resourceDistance ? L"Town halls and resources keep 3 tiles apart" : L"Town halls and resources can be near each other");
+        setMessage(app.resourceDistance ? L"Turned on the 3-tile resource distance" : L"Turned off the 3-tile resource distance");
         break;
     case ID_OPT_STACK:
         app.allowStacking = !app.allowStacking;
         for (auto& d : gDocs)
             if (d.ed) d.ed->setAllowStacking(app.allowStacking);
         if (app.ed) app.ed->setAllowStacking(app.allowStacking);
-        setMessage(app.allowStacking ? L"Units: stacking on" : L"Units: stacking off");
+        setMessage(app.allowStacking ? L"Turned on unit stacking" : L"Turned off unit stacking");
         break;
     case ID_OPT_ANIMATE:
         app.animate = !app.animate;
@@ -743,7 +745,7 @@ bool commandMapEdit(AppState& app, int id) {
     case ID_OPT_ANIMATESPRITES:  // (View > Graphics > Animate sprites: core/map_scene.inc mapSpriteAnim)
         app.animateSprites = !app.animateSprites;
         shellForgetAnims();
-        setMessage(app.animateSprites ? L"Sprites: they play their animations" : L"Sprites: still, as the game starts them");
+        setMessage(app.animateSprites ? L"Turned on sprite animations" : L"Turned off sprite animations");
         app.dirty = true;
         break;
     case ID_OPT_SNAPVALID:
@@ -754,7 +756,7 @@ bool commandMapEdit(AppState& app, int id) {
         for (auto& d : gDocs)
             if (d.ed) d.ed->setAllowIllegalUnits(app.allowIllegalUnits);
         if (app.ed) app.ed->setAllowIllegalUnits(app.allowIllegalUnits);
-        setMessage(id == ID_OPT_ILLEGAL ? L"Units: place anywhere (terrain edits do not move them)"
+        setMessage(id == ID_OPT_ILLEGAL ? L"Units: place anywhere"
                    : id == ID_OPT_STRICT ? L"Units: place only where valid"
                                          : L"Units: move to nearest valid place");
         break;
@@ -765,7 +767,7 @@ bool commandMapEdit(AppState& app, int id) {
     case ID_DOODAD_NEAREST:
     case ID_DOODAD_ANYWHERE:
         app.doodadCheck = id != ID_DOODAD_ANYWHERE, app.doodadNearest = id == ID_DOODAD_NEAREST;
-        setMessage(id == ID_DOODAD_ANYWHERE ? L"Doodads: place anywhere on the map (no terrain check)"
+        setMessage(id == ID_DOODAD_ANYWHERE ? L"Doodads: place anywhere"
                    : id == ID_DOODAD_NEAREST ? L"Doodads: move to nearest valid place"
                                              : L"Doodads: place only where valid");
         break;

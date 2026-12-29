@@ -129,7 +129,7 @@ SHL-27: While a build runs, Build is gray. While a simulation bar shows, the com
 (`simLocksCommand`, `apps/editor/sdl_menus.inc`), and so they are while the timeline shows an earlier state of the map
 (`pastLocksCommand`, VIEW-92).
 
-SHL-28: A command in a recent list whose file is not there gives the message "<path> is gone; removed from the list" and
+SHL-28: A command in a recent list whose file is not there gives the message "<path> no longer exists. Removed it from the list." and
 removes the entry.
 
 ### Menus
@@ -443,7 +443,7 @@ more, and restarts with the default values. Maps and projects stay.
 
 SHL-90: Appearance has Theme (a list: Dark | Light, and Dominion | Templar | Swarm in the builds that have them, SHL-150; with Automatic on macOS and Linux), Accent
 color (eight swatches, and Automatic on macOS and Linux; Dominion, Templar and Swarm have their own eight: SHL-154), Unit icons, Immersive mode, Status bar (key hints), Graphics (the driver: Automatic,
-Direct3D 12, Vulkan, Software; Windows) and Diagnostics (frames a second and memory in the status bar). A row of choices that is
+Direct3D 12, Vulkan, Software; Windows) and Diagnostics (frames per second and memory in the status bar). A row of choices that is
 wider than its column has less room around the texts, so that it stays in the window.
 
 SHL-154: The themes Dominion, Templar and Swarm are the dark theme with their own colors, frames, control pictures and
@@ -477,7 +477,7 @@ copy that macOS makes of a download that was not moved (a note says to move it t
 with the word `stardraft-cli`, in a Flatpak `flatpak run --command=stardraft-cli`. Nothing starts and no setting of another
 program changes without a click.
 
-SHL-94: General's Updates and crash reports section has Look for updates, Daily alpha builds, Check now and Crash reports (Ask, Send, Do not send).
+SHL-94: General's Updates and crash reports section has Check for updates, Daily alpha builds, Check now and Crash reports (Ask, Send, Do not send).
 
 ### Settings
 

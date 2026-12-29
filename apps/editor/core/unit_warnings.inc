@@ -75,8 +75,8 @@ void addUnitWarnings(render::Scene& s, float moveDX, float moveDY) {
 
 void toggleUnitWarnings() {
     gLayers.unitWarnings = !gLayers.unitWarnings;
-    setMessage(std::wstring(tr(gLayers.unitWarnings ? L"Unit warnings show: the units that the game does not create"
-                                                    : L"Unit warnings are hidden (View > Map content shows them again)")));
+    setMessage(std::wstring(tr(gLayers.unitWarnings ? L"Showed warnings on units that the game does not create"
+                                                    : L"Hid the unit warnings. Show them in View > Map content.")));
     shellMenusChanged();
     shellState().dirty = true;
 }

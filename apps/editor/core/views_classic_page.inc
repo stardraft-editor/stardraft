@@ -642,7 +642,7 @@ inline void ctStartLocationPick(CtPageHost& h, int pi) {
     const int sel = m.sel, kind = m.kind, entry = m.entry, type = def->type;
     r.done = [hp, sel, kind, entry, type, pi](const MapPickResult& res) {
         const ClassicDef* now = ctReselect(*hp, sel, kind, entry) ? ctModelDef(hp->model()) : nullptr;
-        if (!now || now->type != type) return setMessage(tr(L"The value did not change: its condition or action is not there now"));
+        if (!now || now->type != type) return setMessage(tr(L"Could not change the value. Its condition or action no longer exists."));
         ctSetValue(*hp, pi, uint32_t(res.location + 1));
         hp->buildEditor();
         if (const Editor* ed = appState().ed.get()) setMessage(tr(L"Selected ") + widen(ed->locationName(res.location)));
@@ -1454,7 +1454,7 @@ inline std::wstring ctCrigHelp(const ClassicCrig& row) {
     for (const auto& a : c.args) {
         const auto it = kinds.find(a.kind);
         s += L"\n    " + widen(a.name) + L": " + (it != kinds.end() ? std::wstring(tr(it->second)) : widen(a.kind)) +
-             (a.optional ? L" " + std::wstring(tr(L"(not necessary)")) : std::wstring());
+             (a.optional ? L" " + std::wstring(tr(L"(optional)")) : std::wstring());
         const auto& words = stardraft::cmbw::crigWordChoices(c.names.front(), a.name);
         if (!words.empty()) {
             s += L": ";

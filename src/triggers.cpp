@@ -145,8 +145,8 @@ std::map<std::string, TriggerType> makeTypes() {
          {"is_air()", "flying"}, {"is_hallucination()", "a hallucination"}, {"is_completed()", "finished"}, {"is_dying()", "dying"}});
     add("UnitCountOf", "finished units or all", TriggerPicker::Choice, {{"all", "unfinished too"}, {"done", "finished only"}},
         "The units that count: all of them, or only the finished ones.");
-    add("CameraMove", "camera movement", TriggerPicker::Choice, {{"now", "at once"}, {"smooth", "smoothly"}, {"soft", "very smoothly"}},
-        "How the camera goes to its place: at once, or gliding after it.");
+    add("CameraMove", "camera movement", TriggerPicker::Choice, {{"now", "immediately"}, {"smooth", "smoothly"}, {"soft", "very smoothly"}},
+        "How the camera goes to its place: immediately, or gliding after it.");
     add("Invincible", "invincibility", TriggerPicker::Choice, {{"set_invincible()", "invincible"}, {"clear_invincible()", "not invincible"}});
     std::vector<TriggerChoice> ai;
     for (const char* n : kAIScripts) ai.push_back({n, n});
@@ -3633,7 +3633,7 @@ struct Gen {
             // each frame).
             if (atMapStart || sequenceDepth)
                 issue(TriggerIssue::Level::Warning, &c, -1,
-                      d->title + " moves one step each time its trigger runs: in On map start, with Run once or in a Sequence it runs one time. Put it in a trigger in On every trigger cycle without Run once");
+                      d->title + " moves one step each time its trigger runs: in On map start, with Run once or in a Sequence it runs once. Put it in a trigger in On every trigger cycle without Run once");
             helpers.insert("camera");
             const std::string tm = "tm" + std::to_string(++timers), frames = "(" + arg(c, *d, "s") + ") * 1000 / 42", where = arg(c, *d, "where");
             globals += "var " + tm + " = 0;\nvar " + tm + "end = 0;\nvar " + tm + "k = 0;\n";
@@ -4202,7 +4202,7 @@ struct Gen {
         }
         if ((id == "act.sequence" || id == "act.after" || id == "act.every") && atMapStart)
             issue(TriggerIssue::Level::Warning, &c, -1,
-                  d->title + " goes on only while its trigger runs again: in On map start or with Run once it runs one time. Put it in a trigger in On every trigger cycle without Run once");
+                  d->title + " goes on only while its trigger runs again: in On map start or with Run once it runs once. Put it in a trigger in On every trigger cycle without Run once");
         if (id == "act.sequence") {
             // Steps: the actions between Pauses. Step k runs when the time since the start reaches the Pauses before
             // it; several steps that are due run in the same cycle. tm: the start (game tick + 1; 0: not started). The
@@ -5907,7 +5907,7 @@ std::vector<TriggerCostFix> TriggerSet::costFixes(const TriggerNode& t, int cate
     if (false && category == 2 && !inEvery && !t.actions.empty()) {
         TriggerCostFix f;
         f.kind = TriggerCostFix::Kind::EverySecond;
-        f.text = "Do the actions one time each second (in Every so often), not in each trigger cycle";
+        f.text = "Do the actions once each second (in Every so often), not in each trigger cycle";
         tryFix(f);
     }
     // A filter in the loop first: it does the same work.

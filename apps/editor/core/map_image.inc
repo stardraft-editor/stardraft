@@ -17,11 +17,11 @@ struct MapImageScale {
     int px;  // pixels a tile in the picture
     const wchar_t* name;
 };
-constexpr MapImageScale kMapImageScales[] = {{64, L"Full size in HD (64 pixels a tile)"},
-                                             {32, L"Full size (32 pixels a tile)"},
-                                             {16, L"1/2 (16 pixels a tile)"},
-                                             {8, L"1/4 (8 pixels a tile)"},
-                                             {4, L"1/8 (4 pixels a tile)"}};
+constexpr MapImageScale kMapImageScales[] = {{64, L"Full size in HD (64 pixels per tile)"},
+                                             {32, L"Full size (32 pixels per tile)"},
+                                             {16, L"1/2 (16 pixels per tile)"},
+                                             {8, L"1/4 (8 pixels per tile)"},
+                                             {4, L"1/8 (4 pixels per tile)"}};
 
 enum class MapImageArea { Whole, View, Selection };
 

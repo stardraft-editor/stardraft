@@ -82,8 +82,8 @@ void addProtectedLayer(const Editor& ed, render::Scene& s) {
 // View > Map content > Protected terrain.
 void toggleProtectedLayer() {
     gLayers.protectedTerrain = !gLayers.protectedTerrain;
-    setMessage(gLayers.protectedTerrain ? std::wstring(tr(L"Protected terrain shows"))
-                                        : std::wstring(tr(L"Protected terrain is hidden (View > Map content shows it again)")));
+    setMessage(gLayers.protectedTerrain ? std::wstring(tr(L"Showed the protected terrain"))
+                                        : std::wstring(tr(L"Hid the protected terrain. Show it in View > Map content.")));
     shellMenusChanged();
     shellState().dirty = true;
 }

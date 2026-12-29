@@ -545,8 +545,8 @@ constexpr MirrorKind kMirrorKinds[] = {{0, L"No symmetry"},
                                        {Mirror::TopBottom, L"Mirror top and bottom"},
                                        {Mirror::Diagonal, L"Mirror across the line from top left to bottom right"},
                                        {Mirror::AntiDiagonal, L"Mirror across the line from top right to bottom left"},
-                                       {Mirror::IsoDiagonal, L"Mirror across the 2:1 line from top left to bottom right (the edges of the diamonds)"},
-                                       {Mirror::IsoAntiDiagonal, L"Mirror across the 2:1 line from bottom left to top right (the edges of the diamonds)"}};
+                                       {Mirror::IsoDiagonal, L"Mirror across the 2:1 line from top left to bottom right"},
+                                       {Mirror::IsoAntiDiagonal, L"Mirror across the 2:1 line from bottom left to top right"}};
 void setMirrorKind(int flag) {  // (a click on a mirror, or on No symmetry: 0)
     AppState& a = appState();
     if (!a.ed) return;
@@ -863,8 +863,8 @@ public:
                 glyph(c, k, more ? UiIcon::ChevronUp : UiIcon::ChevronDown, over ? kText : kDim, 6);  // chevrons up and down
             }
             addHitC(value, [this, which, typed] { beginEdit(which, typed); }, tip, draw::Cursor::IBeam);
-            addHit(up, [which] { stripNumberStep(which, 1); }, L"One step more");
-            addHit(down, [which] { stripNumberStep(which, -1); }, L"One step less");
+            addHit(up, [which] { stripNumberStep(which, 1); }, L"Increase");
+            addHit(down, [which] { stripNumberStep(which, -1); }, L"Decrease");
             numbers_.push_back({vb, which});
         };
         auto numberRow = [&](int which, const wchar_t* name, const wchar_t* tip, const wchar_t* unit = L"") {
@@ -874,9 +874,9 @@ public:
         };
         static const wchar_t* const kSizeTip = L"Brush size: 1 to 32 (Alt+wheel on the map)";  // (typed: up to 999, kBrushTypedMax)
         static const wchar_t* const kTurnsTip =
-            L"Brushes: the brushes go round the symmetry center in equal steps. 1: one brush, 2: two (a half turn), 4: four (quarter turns), 1 to 64. Click to type a number. The arrows and the mouse wheel change it. On isometric terrain, a copy goes to the nearest diamond unless the turn keeps the diamonds (2, and 4 on a map twice as wide as high).";
+            L"Number of brushes around the symmetry center: 1 to 64";
         static const wchar_t* const kHeightTip =
-            L"Brush height: 1 to 32. Empty is the same as the size.";  // (typed: up to 999)
+            L"Brush height: 1 to 32. Leave empty to use the size.";  // (typed: up to 999)
         if (stripHasSize() && app.mode == Mode::Terrain) {
             // Terrain: the brush in one field the width of the strip (GitHub #113):
             //   [ shape v | W n ^v | H n ^v | link ], with the link on: [ shape v | Size n ^v | link ]
@@ -920,8 +920,8 @@ public:
                 a.brushHeight = a.brushHeight <= 0 ? brushHeightOf(a) : 0;  // as it is now (a typed height may just have been set)
                 stripNumberChanged();
                 shellFocusView();
-            }, linked ? L"The height is the same as the size. Click to give the height a value of its own."
-                        : L"The height has a value of its own. Click to make it the same as the size.");
+            }, linked ? L"Set the height separately"
+                        : L"Use the size for the height too");
             divider(lk.left);
             // One size, or the width and the height with a divider between them.
             const int mx = (sr.right + lk.left) / 2;
@@ -944,8 +944,8 @@ public:
                     glyph(c, k, more ? UiIcon::ChevronUp : UiIcon::ChevronDown, over ? kText : kDim, 6);  // chevrons up and down
                 }
                 addHitC(value, [this, which, typed] { beginEdit(which, typed); }, tip, draw::Cursor::IBeam);
-                addHit(up, [which] { stripNumberStep(which, 1); }, L"One step more");
-                addHit(down, [which] { stripNumberStep(which, -1); }, L"One step less");
+                addHit(up, [which] { stripNumberStep(which, 1); }, L"Increase");
+                addHit(down, [which] { stripNumberStep(which, -1); }, L"Decrease");
                 numbers_.push_back({{left, boxR.top, right, boxR.bottom}, which});
             };
             if (linked) {
@@ -961,7 +961,7 @@ public:
         }
         if (stripHasDensity())
             numberRow(kNumDensity, L"Density",
-                      app.mode == Mode::Terrain ? L"Density: how much of the brush each spray paints, 1 to 100%. Click to type a number. The arrows and the mouse wheel change it."
+                      app.mode == Mode::Terrain ? L"Density: how much of the brush each spray paints, 1 to 100%"
                                                 : L"Density: how much of the brush each spray fills, 1 to 100%", L"%");
         if (stripHasMix())
             numberRow(kNumMix, L"Mix",

@@ -39,7 +39,7 @@ void sdlAiScriptsShown() {
 std::vector<std::string> aiModProblems() {
     aiRefresh();
     if (!gAi.mod) return {};
-    if (!gAi.loadError.empty()) return {".stardraft/aiscripts.json did not read: " + gAi.loadError};
+    if (!gAi.loadError.empty()) return {"Could not read .stardraft/aiscripts.json: " + gAi.loadError};
     std::vector<std::string> out;
     for (const std::string& p : gAi.proj.scripts.empty() ? std::vector<std::string>{} : gAi.problems) out.push_back("AI script " + p);
     std::vector<stardraft::aiscript::Doc> own;

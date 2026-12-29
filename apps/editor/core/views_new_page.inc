@@ -184,7 +184,7 @@ const Step kBases[] = {{L"Blank", 6, L"One terrain on the whole map"},
                        {L"Noise", 0, L"Terrain fields of random shapes"},
                        {L"Image", 5, L"The light and dark parts, or the colors, of an image"},
                        {L"Remix", 3, L"A new map that looks like another map"},
-                       {L"Copy a map", 7, L"The size, tileset, terrain and doodads of a map that you have"}};
+                       {L"Copy a map", 7, L"The size, tileset, terrain and doodads of another map"}};
 const UiIcon kBaseIcons[] = {UiIcon::New, UiIcon::Terrain, UiIcon::DatImages, UiIcon::Remix, UiIcon::Copy};  // (Remix: the Remix brush's icon)
 // The base of a kind: Noise (0) or Blank (6) for the features' kinds, else the kind.
 inline int wayOf(int kind, bool blank = false) { return kind == 3 || kind == 5 ? kind : blank ? 6 : 0; }
@@ -194,24 +194,24 @@ const wchar_t* const kLayerSizeTips[5] = {L"Tiny shapes (about 6 tiles)", L"Smal
 const Step kSmallest[] = {{L"Diamond", 0, L"Shapes of whole diamonds, as the smallest brush of the isometric tool paints"},
                           {L"Half diamond", 1, L"Thin ridges and spurs and one-step rims are possible"}};
 const Step kImageRead[] = {{L"Light and dark", 0, L"Dark parts are water, light parts are high ground, the rest is ground"},  // (Colors: the image's main colors, each with what it makes)
-                           {L"Colors", 1, L"The colors are water, ground and high ground (Colors as: the way to read them)"}};
-const Step kImageMake[] = {{L"Isometric terrain", 0, L"Water, ground and high ground with their edges: the map can be edited as usual"},
-                           {L"Tiles", 1, L"Each tile is the tileset's tile with the nearest colors: no edges, no isometric terrain"}};
+                           {L"Colors", 1, L"The colors are water, ground and high ground"}};
+const Step kImageMake[] = {{L"Isometric terrain", 0, L"Water, ground and high ground with their edges"},
+                           {L"Tiles", 1, L"The tiles with the nearest colors, without isometric terrain"}};
 const Step kImageMatch[] = {{L"Colors", 0, L"The tiles nearest to the image's colors"},
                             {L"Light and saturation", 1, L"The tiles as light and as gray or colorful as the image, in any hue"}};
-const Step kImageRules[] = {{L"Own colors", 4, L"The image's three main color groups are water, ground and high ground (Color order: which is which)"},
+const Step kImageRules[] = {{L"Own colors", 4, L"The image's three main colors are water, ground and high ground"},
                             {L"Map", 0, L"Blue is water, white and light gray are high ground, the rest is ground"},
-                            {L"Satellite", 1, L"Blue is water, green is ground; brown, gray and white are high ground"},
-                            {L"Heat map", 2, L"Cold colors (blue, violet) are water, green is ground, warm colors (yellow, red) are high ground"},
-                            {L"RGB", 3, L"The strongest of red, green and blue: red is high ground, green is ground, blue is water"}};
+                            {L"Satellite", 1, L"Blue is water, green is ground, other colors are high ground"},
+                            {L"Heat map", 2, L"Cold colors are water, green is ground, warm colors are high ground"},
+                            {L"RGB", 3, L"Red is high ground, green is ground, blue is water"}};
 const Step kImageClear[] = {{L"Ground", 0, L"The image's transparent parts are ground"}, {L"Null", 1, L"The image's transparent parts are null tiles (no terrain)"}};
 const Step kImageFit[] = {{L"Stretch", 0, L"All of the image, stretched to the map"}, {L"Crop", 1, L"The middle square of the image"}};
 // Remix: the terrain of the result (MeleeSettings::remixIsom).
 const Step kRemixTerrain[] = {{L"Isometric", 0, L"Terrain that the terrain brush can edit, in the map's look"},
-                              {L"Map's tiles", 1, L"The map's own tiles, also those that are not isometric terrain. No isometric terrain."}};
+                              {L"Map's tiles", 1, L"The map's own tiles, without isometric terrain"}};
 // Remix with the map's own tiles: keep the map's layout or mix its parts (MeleeSettings::remixKeepLayout).
-const Step kRemixLayouts[] = {{L"Keep", 1, L"The new map has the map's water, levels and cliffs at the same places, with new tiles"},
-                               {L"Mix", 0, L"The new map has parts of the map at random places: a new layout each time"}};
+const Step kRemixLayouts[] = {{L"Keep", 1, L"The same water, levels and cliffs, with new tiles"},
+                               {L"Mix", 0, L"Parts of the map at random places"}};
 
 // The players' colors (the preview's starts and widgets).
 const COLORREF kPlayerColor[8] = {RGB(244, 4, 4),   RGB(12, 72, 204),  RGB(44, 180, 148), RGB(136, 64, 156),

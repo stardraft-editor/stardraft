@@ -581,7 +581,7 @@ void before(render::Renderer& r) {
     if (known(last) && std::find(skips.begin(), skips.end(), last) == skips.end()) {
         skips.push_back(last);
         writeSkips(skips);
-        note = tr(L"The last start with ") + widen(last) + tr(L" did not show its window: that driver is not used now (Program options > Graphics)");
+        note = tr(L"The last start with ") + widen(last) + tr(L" did not show the window. StarDraft no longer uses that driver. Change it in Program options > Appearance.");
     }
     std::string skip;
     for (const std::string& d : skips) skip += (skip.empty() ? "" : ",") + d;

@@ -207,7 +207,7 @@ inline bool aiModOwnScripts(const stardraft::GameMod& mod, std::vector<ai::Doc>&
     stardraft::SavedValues v;
     stardraft::mod_plugins::readText(savedValuesFile(mod.folder()), text);
     if (!stardraft::mod_plugins::has(mod, "aise")) return true;
-    if (!v.fromText(text, err)) return err = ".stardraft/values.json did not read: " + err, false;
+    if (!v.fromText(text, err)) return err = "Could not read .stardraft/values.json: " + err, false;
     ai::Doc d;
     if (stardraft::savedScript(v, d, err)) {
         if (std::any_of(gAi.proj.scripts.begin(), gAi.proj.scripts.end(), [&](const ai::Doc& s) { return s.id == d.id; })) return err = "The saved values use the AI script ID " + d.id, false;
@@ -267,7 +267,7 @@ inline bool aiSaveMod(const stardraft::GameMod& mod, std::string& err) {
 bool aiValuesSave(const stardraft::GameMod& mod, std::string& err) {
     aiRefresh();
     if (gAi.mod != &mod) return err = "The mod is closed", false;
-    if (!gAi.loadError.empty()) return err = ".stardraft/aiscripts.json did not read: " + gAi.loadError, false;
+    if (!gAi.loadError.empty()) return err = "Could not read .stardraft/aiscripts.json: " + gAi.loadError, false;
     if (aiSaveMod(mod, err)) return true;
     if (!err.starts_with("Another program changed the mod aiscript.bin.")) return false;
     return shellErrorBox(trMessage(err), tr(L"AI scripts")), true;  // (the file is written, and a copy of the other one stays)
@@ -332,8 +332,8 @@ inline void aiSave(bool join = false) {
 inline void aiEdit(const std::wstring& name, const std::function<void(ai::Project&)>& f, const std::string& wheel = {}) {
     if (!gAi.project && !gAi.map && !gAi.mod) return;
     if (!gAi.loadError.empty())
-        return setMessage(gAi.map ? tr(L"The map's AI scripts did not read, so StarDraft does not change them: ") + trMessage(gAi.loadError) + tr(L". Delete the file in Assets to start again.")
-                                  : tr(L"aiscripts.json did not read, so StarDraft does not change it: ") + trMessage(gAi.loadError));
+        return setMessage(gAi.map ? tr(L"Could not read the map's AI scripts, so StarDraft does not change them: ") + trMessage(gAi.loadError) + tr(L". Delete the file in Assets to start over.")
+                                  : tr(L"Could not read aiscripts.json, so StarDraft does not change it: ") + trMessage(gAi.loadError));
     const bool viewing = aiViewing();  // (a script of the mod's file: this is its first change)
     if (viewing && gAi.mod) {
         const auto was = std::pair(gAi.game, gAi.bw);
@@ -1845,16 +1845,16 @@ private:
         if (gAi.mod) {
             const draw::Rect open{scale(6), y, w - scale(6), y + scale(30)};
             kitpaint::drawAddRowFace(c, open, tr(L"Open a script\x2026"), hot(open));
-            hit(open, [this, open] { openModScript(open); }, tr(L"Show or change a script of the mod"));
+            hit(open, [this, open] { openModScript(open); }, tr(L"Open a script from the mod"));
             y += scale(36);
         }
         const draw::Rect copy{scale(6), y, w - scale(6), y + scale(30)};
         kitpaint::drawAddRowFace(c, copy, gAi.mod ? tr(L"Copy a script\x2026") : tr(L"Copy a game script\x2026"), hot(copy));
-        hit(copy, [this, copy] { copyGameScript(copy); }, gAi.mod ? tr(L"Add a copy of a script with a new ID") : tr(L"A script of the game as blocks, to change"));
+        hit(copy, [this, copy] { copyGameScript(copy); }, gAi.mod ? tr(L"Add a copy of a script with a new ID") : tr(L"Add a game script as blocks that can be edited"));
         y += scale(36);
         const draw::Rect imp{scale(6), y, w - scale(6), y + scale(30)};
         kitpaint::drawAddRowFace(c, imp, tr(L"Import from a file\x2026"), hot(imp));
-        hit(imp, [this, imp] { importFile(imp); }, tr(L"A script of an aiscript.bin file (of a mod or another map) as blocks"));
+        hit(imp, [this, imp] { importFile(imp); }, tr(L"Add a script from an aiscript.bin file as blocks"));
         // (the file's settings and its room, at the bottom)
         const int by = height() - scale(78);
         c.fill({0, by, w - 1, by + 1}, kBorder);

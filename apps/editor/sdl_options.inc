@@ -259,7 +259,7 @@ bool restartProcessSdl() {
 }
 void restartProgramSdl() {
     confirmQuit([] {
-        if (!restartProcessSdl()) setMessage(L"Could not restart StarDraft 2. Close it and start it again to show the new language.");
+        if (!restartProcessSdl()) setMessage(L"Could not restart StarDraft 2. Restart it yourself to show the new language.");
     });
 }
 
@@ -279,7 +279,7 @@ void resetSettingsSdl() {
             if (name != "RecentMaps" && name != "RecentProjects") s.remove(name);
         // (Graphics: the drivers that stopped a start stay left out, gpu-skip.txt: Automatic tries Direct3D 12 first)
         gSettingsOff = true;
-        if (!restartProcessSdl()) setMessage(L"The program settings have their default values. Close StarDraft 2 and start it again to use them.");
+        if (!restartProcessSdl()) setMessage(L"Reset the program settings. Restart StarDraft 2 to use them.");
     });
 }
 
@@ -322,13 +322,13 @@ bool sdlOptionsCommand(int id) {
         flag = true;
         prefs::flag(L"AskStartLocations", flag);
         prefs::setNumber(L"AskStartLocations", flag ? 0 : 1);
-        setMessage(!flag ? L"A save asks about missing start locations" : L"A save does not ask about missing start locations");
+        setMessage(!flag ? L"Turned on the start location check" : L"Turned off the start location check");
         break;
     case ID_OPT_MANYSTARTS:
         prefs::flag(L"ManyStartLocations", flag);
         prefs::setNumber(L"ManyStartLocations", flag ? 0 : 1);
         applyManyStartLocations();
-        setMessage(!flag ? L"A player can have many start locations" : L"A player has one start location: a new one moves it");
+        setMessage(!flag ? L"Turned on extra start locations" : L"Turned off extra start locations");
         break;
     case ID_OPT_TINTICONS:
         setTintIcons(!tintIconsOn());
@@ -337,18 +337,18 @@ bool sdlOptionsCommand(int id) {
         break;
     case ID_OPT_DIAGNOSTICS:
         setDiagnostics(!diagnosticsOn());
-        setMessage(diagnosticsOn() ? L"Status bar: frames a second and memory" : L"Status bar: no diagnostics");
+        setMessage(diagnosticsOn() ? L"Showed the system diagnostics" : L"Hid the system diagnostics");
         if (gRoot) gRoot->invalidate();
         break;
     case ID_OPT_LASTPROJECT:
         prefs::flag(L"OpenLastProject", flag);
         prefs::setNumber(L"OpenLastProject", flag ? 0 : 1);
-        setMessage(!flag ? L"At start: open the last project" : L"At start: open no project");
+        setMessage(!flag ? L"Turned on opening of the last project" : L"Turned off opening of the last project");
         break;
     case ID_OPT_LASTSESSION:
         prefs::flag(L"OpenLastSession", flag);
         prefs::setNumber(L"OpenLastSession", flag ? 0 : 1);
-        setMessage(!flag ? L"At start: open the last session's tabs" : L"At start: do not open the last session's tabs");
+        setMessage(!flag ? L"Turned on opening of the last session's tabs" : L"Turned off opening of the last session's tabs");
         break;
     default:  // Language: it applies at the next start (the texts are made then): restart now, or later
         gLanguage = kLanguageChoices[id - ID_OPT_LANG].code;
@@ -357,7 +357,7 @@ bool sdlOptionsCommand(int id) {
         gOptionsView.invalidate();  // its Restart now button
         // (the core message box, as the Windows program's MB_YESNO | MB_ICONQUESTION: Yes has the focus)
         if (gRoot && !gNoBoxes &&
-            msgbox::ask(*gRoot, shellTr(L"Language"), shellTr(L"The new language shows after a restart. Restart now? Your open maps and projects open again."),
+            msgbox::ask(*gRoot, shellTr(L"Language"), shellTr(L"Restart StarDraft 2 now to show the new language? Your open maps and projects will reopen."),
                         {shellTr(L"&Restart now"), shellTr(L"Do &not restart")}, msgbox::Icon::Question) == 0)
             restartProgramSdl();
         else setMessage(L"The new language shows after a restart");
@@ -636,7 +636,7 @@ std::vector<ProgramOptionRow> sdlProgramOptionRows() {
         {ID_OPT_MAPLAYERS, L"Map layers for all maps", L"Map", v.mapLayers},
         {ID_OPT_ASKSTARTLOC, L"Ask about missing start locations", L"Map", v.askStartLocations},
         {ID_OPT_MANYSTARTS, L"Allow extra start locations", L"Map", v.manyStartLocations},
-        {ID_OPT_UPDATECHECK, L"Look for updates", L"General", v.checkUpdates},
+        {ID_OPT_UPDATECHECK, L"Check for updates", L"General", v.checkUpdates},
     };
     static constexpr const wchar_t* kThemeRows[] = {L"Theme: Dominion", L"Theme: Templar", L"Theme: Swarm"};
     for (int i = 0; devFeatures() && i < int(std::size(kThemeRows)); ++i) out.insert(out.begin() + 4 + i, {ID_THEME_SKIN + i, kThemeRows[i], L"Appearance", v.skin == i});

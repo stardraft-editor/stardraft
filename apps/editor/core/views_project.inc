@@ -383,22 +383,17 @@ int ProjectPageView::paintBuild(draw::Canvas& c, int y, int x0, int labelW, int 
         std::wstring label, tip;
     };
     const std::vector<Option> options = {
-        {BO::EudTurbo, L"EUD Turbo", L"A shorter trigger cycle: the triggers run more often (euddraft's eudTurbo)"},
-        {BO::MoreUnits, L"More units and sprites", L"Room for more sprites, images, bullets and orders (euddraft's unlimiter)"},
-        {BO::NoAirCollision, L"Air units do not push apart", L"Air units can stay on top of each other (euddraft's noAirCollision)"},
+        {BO::EudTurbo, L"EUD Turbo", L"Run triggers more often (euddraft's eudTurbo)"},
+        {BO::MoreUnits, L"More units and sprites", L"Allow more sprites, images, bullets and orders (euddraft's unlimiter)"},
+        {BO::NoAirCollision, L"Air units do not push apart", L"Let air units stay on top of each other (euddraft's noAirCollision)"},
         {BO::RemakeUnits, L"New graphics for preplaced units",
-         L"The game makes the preplaced units before the .dat edits, so they keep the old graphics. With this option, Build takes "
-         L"each preplaced unit that the edits give other graphics out of the built map, and the map makes it at the start, on its "
-         L"place and with its values. The project's map does not change. A "
-         L"unit where the game cannot put a unit (on other units, or on ground that it cannot stand on) moves near its place, or "
-         L"the game does not make it."},
+         L"Give preplaced units the graphics from your .dat edits. The map creates them again when it starts."},
         {BO::DebugBuild, L"Debug build",
-         L"Checks each list index in the game and shows a message when one is out of range. Turn it off for a release."},
+         L"Show a message in the game when a list index is out of range. Turn it off for a release."},
         {BO::TraceBuild, L"Trace build (epTrace)",
-         L"The scripts record each line that they run, and Build writes a trace file beside the map. epTrace reads it while the map "
-         L"plays in StarCraft and shows which lines use the most time. The map runs more slowly: turn it off for the map that you release."},
+         L"Record which script lines use the most time, for epTrace. Turn it off for a release, because the map runs slower."},
         {BO::Freeze, L"Freeze protection",
-         L"Protects the built map so that map editors cannot open it. Your project files do not change."},
+         L"Protect the built map from being opened in map editors"},
     };
     for (const Option& op : options) {
         const bool set = host_.buildOption(op.o);
@@ -433,7 +428,7 @@ int ProjectPageView::paintMusic(draw::Canvas& c, int y, int x0, int labelW, int 
     const draw::Rect box{x0 + labelW, y + scale(2), colRight - scale(stardraft::kit::kIconBox + 8), y + rowH - scale(2)};
     const bool over = hot(box);
     kitpaint::drawPickFace(c, box, text, false, over);
-    hits_.push_back({box, [this] { host_.chooseMusic(); }, L"Plays again and again for every player (euddraft's bgmplayer)", draw::Cursor::Hand});
+    hits_.push_back({box, [this] { host_.chooseMusic(); }, L"Loop the music for every player (euddraft's bgmplayer)", draw::Cursor::Hand});
     if (m.hasFile) {  // the close button: no background music
         const draw::Rect x = kitpaint::square({box.right + scale(4), box.top, box.right + scale(4 + stardraft::kit::kIconBox), box.bottom});
         kitpaint::drawIconFace(c, x, UiIcon::Close, kitpaint::Tone::Danger, false, hot(x));
@@ -465,7 +460,7 @@ int ProjectPageView::paintScripts(draw::Canvas& c, int y, int x0, int rowH, int 
     const int hy = y;
     y = kitpaint::drawSectionHeader(c, x0, colRight, y, headH, L"Scripts");
     hits_.push_back({{x0, hy, x0 + scale(120), hy + headH}, nullptr,
-                     L"Build runs these in order, from the top. onPluginStart runs once when the map starts; beforeTriggerExec and afterTriggerExec run each trigger cycle",
+                     L"Scripts run in this order, from the top",
                      draw::Cursor::Arrow});
     const std::vector<ProjectHost::ScriptRow> list = host_.scripts();
     scriptRows_.clear(), scriptNames_.clear();
@@ -525,8 +520,8 @@ int ProjectPageView::paintScripts(draw::Canvas& c, int y, int x0, int rowH, int 
         acts.push_back({UiIcon::MoveDown, L"Move down", [this, name] { host_.moveScript(name, 1); }, false, movable && i + 1 < list.size()});
         acts.push_back({UiIcon::Close,
                         generated ? L"Comes from the Data workspace"
-                        : linked  ? L"Remove the link (the file stays on the disk)"
-                                  : L"Remove from the build (the file stays in the project folder)",
+                        : linked  ? L"Remove the link, but keep the file"
+                                  : L"Remove from the build, but keep the file",
                         [this, name] { host_.removeScript(name); }, true, !generated});
         paintRowActions(c, r, acts, on);
         y += rowH;
@@ -576,7 +571,7 @@ int ProjectPageView::paintTrace(draw::Canvas& c, int y, int x0, int labelW, int 
                    draw::kMiddle | draw::kEllipsis);
         if (t.hasReport)
             smallButton(c, colRight - c.measure(L"Open report") - scale(20), y, rowH, L"Open report", [this] { host_.openReport(); },
-                        L"Open the report in Notepad, which shows how often epTrace found each script line running");
+                        L"Open the report in Notepad");
     }
     y += rowH + scale(4);
     if (!t.hasReport || t.lineCount == 0) return y + scale(20);

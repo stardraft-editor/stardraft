@@ -76,7 +76,7 @@ def make_page(blocks, docs):
            '<h2 id="how-to-read-this-page">How to read this page</h2>',
            '<ul>',
            '<li>The line in <em>italics</em> is the block as it reads in a script. <em>[name]</em> shows where each value goes.</li>',
-           '<li><strong>Waits</strong> tells whether the script stops at the block. Most blocks only give the computer an order: the script goes on at once, and the town does the work later.</li>',
+           '<li><strong>Waits</strong> tells whether the script stops at the block. Most blocks only give the computer an order: the script goes on immediately, and the town does the work later.</li>',
            '<li>A count is a total of the town (the units it has included), not a number of new units.</li>',
            '<li>Times show in seconds at Fastest speed. The game keeps them in frames: 1 second is about 23.81 frames.</li>',
            '</ul>']

@@ -37,7 +37,7 @@ const TopItem kTopItems[] = {
     {UiIcon::Cut, ID_EDIT_CUT, L"Cut"},             {UiIcon::Copy, ID_EDIT_COPY, L"Copy"},
     {UiIcon::Paste, ID_EDIT_PASTE, L"Paste"},       {UiIcon::Delete, ID_EDIT_DELETE, L"Delete"},
     {UiIcon::Search, ID_QUICKPICK, L"Quick search: find the mode's units, terrains, doodads, sprites or locations"},
-    {UiIcon::Show, ID_OVERLAYS_WINDOW, L"Overlays: show the map's ground, tiles and units in colors (View > Display)"},
+    {UiIcon::Show, ID_OVERLAYS_WINDOW, L"Show overlays for the ground, tiles and units"},
 };
 // Where the icons end: the modes' control starts there.
 int topBarIconsWidth() {
@@ -213,8 +213,8 @@ struct TopBarView final : stardraft::draw::View {
                              projectFormRefresh();
                              invalidate();
                          },
-                         on ? L"Debug mode is on: Build adds index checks and the trace for epTrace (turn it off for the map that you release)"
-                            : L"Debug mode: Build adds index checks and the trace for epTrace (Project page > Build)",
+                         on ? L"Turn off debug mode. Release your map without it."
+                            : L"Turn on debug mode: index checks and the epTrace trace",
                          draw::Cursor::Hand});
         } else if (const auto mods = topBarModButtons(); !mods.empty()) {
             const Font of2 = c.setFont(ui);

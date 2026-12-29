@@ -285,7 +285,7 @@ void openGameMod(const fs::path& folder) {
     AppState& app = shellState();
     auto mod = std::make_shared<stardraft::GameMod>();
     std::string err;
-    if (!shellGameDataOk()) return shellErrorBox(tr(L"No StarCraft game files found. Select the StarCraft folder on the start page (Browse)."), tr(L"Could not open the mod"));
+    if (!shellGameDataOk()) return shellErrorBox(tr(L"No StarCraft game files found. Select the StarCraft folder on the start page."), tr(L"Could not open the mod"));
     if (!mod->open(folder, err)) return shellErrorBox(trMessage(err), tr(L"Could not open the mod"));
     modNamesChanged();
     int open = -1;
@@ -397,7 +397,7 @@ void openMap(const std::wstring& path, bool switchToOpen, bool project, std::str
     };
     AppState& app = shellState();
     if (!shellMapsReady()) {  // (no game files: a map cannot open; the start page's banner asks for the folder)
-        fail(tr(L"No StarCraft game files found. Select the StarCraft folder on the start page (Browse)."));
+        fail(tr(L"No StarCraft game files found. Select the StarCraft folder on the start page."));
         return;
     }
     if (const int open = switchToOpen ? findOpenMap(path) : -1; open >= 0) {  // open already: go to its tab
@@ -417,7 +417,7 @@ void openMap(const std::wstring& path, bool switchToOpen, bool project, std::str
     const bool onlyMod = !project && !cmbw && mod.empty() && !starCraft && !shellGameDataOk() && cmbwInstalled();
     if (onlyMod) cmbw = true;  // (only the mod's files: a StarCraft map opens with them)
     if (!cmbw && !shellGameDataOk()) {  // (only the mod's files: a project's map, or one asked for as StarCraft's, cannot open)
-        fail(tr(L"No StarCraft game files found. Select the StarCraft folder on the start page (Browse)."));
+        fail(tr(L"No StarCraft game files found. Select the StarCraft folder on the start page."));
         return;
     }
     // (the loading view over the workspace: each step with its time, as it is done)
@@ -458,7 +458,7 @@ void openMap(const std::wstring& path, bool switchToOpen, bool project, std::str
                      widen(app.ed->mapProtection()) + L")");
     }
     if (app.ed->isomRebuilt() && !app.ed->isProtectedMap())  // a map made by a tool that writes only the tiles (view only: no tools, no save)
-        shellLogLine(L"The map had no isometric terrain data (ISOM). Made the ISOM data from the tiles, so the isometric tools work. Saving the map keeps it.");
+        shellLogLine(L"The map had no isometric terrain data (ISOM), so StarDraft created it from the tiles. Save the map to keep it.");
 }
 
 // --- The unsaved project ---------------------------------------------------------------------------------------
@@ -529,7 +529,7 @@ void newUntitledProject() {
     auto pr = std::make_shared<EudProject>();
     std::string err;
     if (!EudProject::create(parent, "Untitled", {}, *pr, err) || !app.ed->save(pr->folder() / "Untitled.scx", err) || !pr->open(pr->file(), err)) {
-        shellLogError(tr(L"Could not make the new project: ") + trMessage(err));  // the map stays: a plain map
+        shellLogError(tr(L"Could not create the project: ") + trMessage(err));  // the map stays: a plain map
         return;
     }
     gDocs[size_t(gActive)].project = pr;

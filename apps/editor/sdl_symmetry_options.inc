@@ -441,7 +441,7 @@ void symmetryOptionsMenu(draw::View& from, draw::Point at) {
             turn.tip = tr(L"The copies rotate the brush around the anchor and flip it across the mirrors");
             turn.run = [] {
                 gState.rotateBrush ^= rotateBrushBit();
-                setMessage(rotateBrushOn() ? L"Brush rotation: on" : L"Brush rotation: off");
+                setMessage(rotateBrushOn() ? L"Turned on brush rotation" : L"Turned off brush rotation");
                 shellToolsChanged();
                 gState.dirty = true;
             };

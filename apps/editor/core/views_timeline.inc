@@ -382,7 +382,7 @@ void timelineKeep() {
     AppState& app = shellState();
     if (!app.ed || !timelineAble() || app.ed->keepsHistory() || !setMapHistoryKept(*app.ed, true)) return;
     gTimeline.asked = UINT64_MAX, gDock.timelineHidden = false, saveDock();
-    updateTitle(), setMessage(tr(L"Map history on: the map file keeps the edits from now on"));
+    updateTitle(), setMessage(tr(L"Turned on map history"));
     shellRelayout(), shellMenusChanged();
 }
 

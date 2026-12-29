@@ -102,10 +102,10 @@ public:
         tileset_.setItems(names);
         tileset_.setTip(L"The map's tileset. A change applies immediately.");
         crop_.setText(L"Crop or extend\x2026");
-        crop_.setTip(L"Change the size on a picture of the map: drag the edges of a rectangle (one undo step)");
+        crop_.setTip(L"Drag the edges on a picture of the map");
         crop_.onClick = [this] { host_.cropOrExtend(); };
         onMap_.setText(L"Resize on the map");
-        onMap_.setTip(L"Edit > Resize map: drag the map's edges on the map itself (one undo step)");
+        onMap_.setTip(L"Drag the edges on the map itself");
         onMap_.onClick = [this] { host_.resizeOnMap(); };
         add(tileset_, {0, 0, 0, 0}), add(crop_, {0, 0, 0, 0}), add(onMap_, {0, 0, 0, 0});
         // History (VIEW-96): the one place that turns the map's history off.
@@ -201,7 +201,7 @@ private:
             c.text({l.tx1, at, right, at + l.historyTextH}, tr(what), kText, draw::kWrap);
         };
         if (!h) return c.text({l.tx0, l.historyNoteY, right, l.historyNoteY + l.historyTextH * 2}, historyNoneText(*ed), kDim, draw::kWrap);  // (off: only what it is, or why it cannot be on)
-        c.text({l.tx1, l.historyNoteY, right, l.historyNoteY + l.historyTextH}, tr(L"The history is saved in this map file and makes it larger. To publish the map, use File > Export: the exported map has no history."), kDim, draw::kWrap);
+        c.text({l.tx1, l.historyNoteY, right, l.historyNoteY + l.historyTextH}, tr(L"The map file keeps the history, which makes it larger. To publish the map without it, use File > Export map."), kDim, draw::kWrap);
         row(L"Included", L"Terrain, units, doodads, sprites, locations, fog of war, layers, protected terrain, map size and tileset", textY);
         row(L"Not included", L"Triggers, briefing, players and forces, map texts, sounds and other files, unit settings and data edits", second);
         if (h) {

@@ -313,7 +313,7 @@ inline void ctCrigArgClick(CtPageHost& h, int k, const draw::View& from, draw::R
     const std::string old = row->line;
     auto mapSet = [hp, sel, kind, entry, old, k](const std::string& v) {
         const ClassicCrig* now = ctReselect(*hp, sel, kind, entry) ? ctModelCrig(hp->model()) : nullptr;
-        if (!now || now->line != old) return setMessage(tr(L"The value did not change: its command is not there now"));
+        if (!now || now->line != old) return setMessage(tr(L"Could not change the value. Its command no longer exists."));
         auto nl = stardraft::cmbw::parseCrigLine(now->line);
         if (!nl.command || k >= int(nl.command->args.size())) return;
         while (int(nl.values.size()) <= k) nl.values.push_back(stardraft::cmbw::crigFirstValue(*nl.command, nl.command->args[nl.values.size()]));
@@ -544,7 +544,7 @@ private:
             const ClassicAction* a = there && !single ? ctModelAction(m) : nullptr;
             std::vector<std::string> lines = row ? std::vector<std::string>{row->line}
                                              : a && a->text ? crigSplitLines(m.strings.get(a->text)) : std::vector<std::string>{};
-            if (i >= int(lines.size()) || lines[size_t(i)] != old) return setMessage(tr(L"The value did not change: its command is not there now"));
+            if (i >= int(lines.size()) || lines[size_t(i)] != old) return setMessage(tr(L"Could not change the value. Its command no longer exists."));
             auto nl = stardraft::cmbw::parseCrigLine(old);
             if (!nl.command || k >= int(nl.command->args.size())) return;
             while (int(nl.values.size()) <= k) nl.values.push_back(stardraft::cmbw::crigFirstValue(*nl.command, nl.command->args[nl.values.size()]));

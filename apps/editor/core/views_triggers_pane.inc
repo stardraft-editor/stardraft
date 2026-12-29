@@ -1646,7 +1646,7 @@ private:
         kitpaint::drawCheckMark(c, {x0, y + scale(4), x0 + scale(16), y + scale(20)}, t.once, over, true);
         text(c, {x0 + scale(24), y, r.right, r.bottom}, label, kText, draw::kMiddle);
         gTP.once = r;
-        gTP.tips.push_back({r, t.once ? tr(L"The actions run one time in the game: the first time the conditions are true")
+        gTP.tips.push_back({r, t.once ? tr(L"The actions run once in the game, the first time the conditions are true")
                                       : tr(L"The actions run each time the conditions are true"), kBorderHot});
     }
 
@@ -1823,8 +1823,8 @@ private:
         if (v.variable.kind == TriggerVariable::Kind::Timer) {  // what the field under the mouse means
             const wchar_t* about = overVar_ == 0    ? L"A timer counts by itself. No trigger has to count for it."
                                    : overVar_ == 2  ? L"How long the timer runs, in seconds or in frames. A frame is 42 ms at Fastest."
-                                   : overVar_ == 20 ? L"Stops: the timer runs one time. Repeats: the timer runs in a loop, and the loop does not drift."
-                                   : overVar_ == 21 ? L"At map start: no trigger is necessary. When a trigger starts it: use the action Start, stop or pause a timer."
+                                   : overVar_ == 20 ? L"Stops: the timer runs once. Repeats: the timer runs in a loop without drift."
+                                   : overVar_ == 21 ? L"At map start: the timer starts by itself. When a trigger starts it: use the action Start, stop or pause a timer."
                                    : overVar_ == 22 ? L"The whole game: one timer. Each player: every player has their own time and state."
                                                    : nullptr;
             if (about) {

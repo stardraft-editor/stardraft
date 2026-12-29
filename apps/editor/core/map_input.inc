@@ -802,8 +802,8 @@ void mapMouseMove(AppState& app, int sx, int sy, unsigned mods) {
     {  // (the handle shows while the mouse is on it; the status bar tells what it does)
         if (const int on = app.drag == Drag::None ? symmetryHandleIndex(app, sx, sy) : -1; on != gSymmetryHover) {
             gSymmetryHover = on, app.dirty = true;
-            if (on == 0) setMessage(app, L"Symmetry center: drag it to move it, double-click it to put it in the middle, right-click it for more");
-            else if (on > 0) setMessage(app, L"Symmetry anchor: drag it to move it, double-click it to remove it, right-click it for more");
+            if (on == 0) setMessage(app, L"Symmetry center: drag to move it. Double-click to center it on the map.");
+            else if (on > 0) setMessage(app, L"Symmetry anchor: drag to move it. Double-click to remove it.");
         }
     }
     if (areaMeasureMove(wx, wy, mods)) return;
@@ -1113,7 +1113,7 @@ void mapMouseUp(AppState& app, int sx, int sy, unsigned mods) {
             app.terrainSelOp = 0;
             const size_t n = terrainSelCount();
             setMessage(app, n ? tr(L"Selected ") + std::to_wstring(n) + (n == 1 ? tr(L" tile") : tr(L" tiles")) +
-                                    L". Shift+drag adds tiles. Ctrl+drag removes tiles. To save the tiles as custom terrain, right-click the selection."
+                                    L". Shift+drag adds tiles. Ctrl+drag removes tiles."
                               : std::wstring(L"Cleared the terrain selection"));
             break;
         }
@@ -1385,7 +1385,7 @@ void mapTurnOrMirror(AppState& app, int turn, bool upDown) {
                 if (what == 5 && !turn) it.id = app.ed->doodadTypes().mirrored(it.id, !upDown, upDown, app.ed->tileset(), nullptr, &down), it.y += 32 * down;  // (the one that faces the other way)
             }
         }
-        setMessage(app, turn ? L"Turned the copy, experimental (R and Shift+R turn it, M and Shift+M mirror it)"
+        setMessage(app, turn ? L"Turned the copy (experimental)"
                              : upDown ? L"Mirrored the copy top and bottom" : L"Mirrored the copy left and right");
         app.dirty = true;
         return;
@@ -1398,8 +1398,8 @@ void mapTurnOrMirror(AppState& app, int turn, bool upDown) {
             dropped = app.ed->mirrorTerrainClipboard(upDown);
         }
         shareTerrainCopy(*app.ed);
-        const std::wstring done = turn ? L"Turned the terrain, experimental" : upDown ? L"Mirrored the terrain top and bottom" : L"Mirrored the terrain left and right";
-        setMessage(app, dropped ? done + tr(L"; its ") + std::to_wstring(dropped) + tr(L" doodads cannot turn, so they are not included")
+        const std::wstring done = turn ? L"Turned the terrain (experimental)" : upDown ? L"Mirrored the terrain top and bottom" : L"Mirrored the terrain left and right";
+        setMessage(app, dropped ? done + tr(L". Left out ") + std::to_wstring(dropped) + tr(L" doodads that cannot turn")
                                 : done + tr(L" (R and Shift+R turn it, M and Shift+M mirror it)"));
     } else if (what == 2) {
         Editor::TerrainCopies c = app.ed->terrainCopies();

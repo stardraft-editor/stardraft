@@ -304,8 +304,8 @@ public:
         return true;
     }
     std::wstring tip(draw::Point pt) override {
-        if (enabled_ && arrow(1).contains(pt)) return tr(L"One step more");
-        if (enabled_ && arrow(-1).contains(pt)) return tr(L"One step less");
+        if (enabled_ && arrow(1).contains(pt)) return tr(L"Increase");
+        if (enabled_ && arrow(-1).contains(pt)) return tr(L"Decrease");
         return tipText;
     }
 
@@ -377,7 +377,7 @@ public:
 
         const wchar_t* const kinds[2] = {L"Per field", L"Per base"};
         const wchar_t* const kindTips[2] = {L"A number of workers for each mineral field of a base", L"A number of workers for each base"};
-        const wchar_t* const metrics[2] = {L"Trip time", L"Minerals a minute"};
+        const wchar_t* const metrics[2] = {L"Trip time", L"Minerals per minute"};
         const wchar_t* const metricTips[2] = {
             L"The last trip of a worker at each mineral field, delivery to delivery, in frames. Zoom in to see the labels.",
             L"The minerals that each mineral field gives in a game minute, after the first 30 game seconds. Zoom in to see the labels."};

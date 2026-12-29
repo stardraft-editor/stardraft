@@ -185,7 +185,7 @@ struct PanelTabsView final : stardraft::draw::View {
     std::wstring tip(Point p) override {
         const int k = tabAt(p);
         if (k < 0) return {};
-        return panelName(tabs[size_t(k)].p) + L". " + tr(L"Drag to move, double click to float.");
+        return panelName(tabs[size_t(k)].p) + L". " + tr(L"Drag to move, double-click to float");
     }
     bool hoverTip() const override { return true; }
     // The system or another view took the mouse during a drag: it stops with no change.

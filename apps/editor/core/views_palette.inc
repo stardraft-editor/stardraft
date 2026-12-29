@@ -543,7 +543,7 @@ struct PieView : draw::View {
                 c.text(plates[size_t(k)], terrainName(items[size_t(k)]), k == hot ? kText : kDim, draw::kCenter | draw::kMiddle);
             }
         // The row under the ring: the hot slice's name, or what letting go does.
-        const std::wstring label = hot >= 0 && hot < n ? terrainName(items[size_t(hot)]) : std::wstring(L"Let go: no change");
+        const std::wstring label = hot >= 0 && hot < n ? terrainName(items[size_t(hot)]) : std::wstring(L"Release to cancel");
         const int lw = std::min(width(), c.measure(label) + 4 * pad), lx = (width() - lw) / 2, ly = ringSize() + (labelHeight() - scale(26)) / 2;
         c.roundBox({lx, ly, lx + lw, ly + scale(26)}, kPanel, kBorderStrong, float(scale(stardraft::kit::kRadius)));
         c.text({lx + pad, ly, lx + lw - pad, ly + scale(26)}, label, hot >= 0 ? kText : kDim, draw::kCenter | draw::kMiddle | draw::kEllipsis);

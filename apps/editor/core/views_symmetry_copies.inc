@@ -37,7 +37,7 @@ public:
     std::wstring tip(draw::Point p) override {
         const int i = at(p);
         if (i < 0) return {};
-        if (i == kCount - 1) return tr(L"Opposite corners: a copy turned 180 degrees round the center");
+        if (i == kCount - 1) return tr(L"Opposite corners: a copy turned 180 degrees around the center");
         return tr(kMirrorKinds[size_t(i) + 1].tip);
     }
     bool mouse(const draw::MouseEvent& e) override {

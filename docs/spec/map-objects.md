@@ -85,7 +85,7 @@ except that layers are flattened into the sections.
   with no drag. Alt+click on two or more units opens the list of the stack.
 - OBJ-122: Select > Stacked units in the map's menu (Units mode) selects every unit whose center is less than 8 pixels from
   another one's (air and ground units apart, no start locations). The view goes to the first when none of them is in it.
-- OBJ-24: Map revealers are not picked while View > Layers > Map revealers is off: not by a click, a box, Select all or
+- OBJ-24: Map revealers are not picked while View > Map content > Map revealers is off: not by a click, a box, Select all or
   the list. They leave the selection. The map keeps them.
 - OBJ-25: Arrow keys move the selected units (Units mode, not while pasting) by 1 pixel, Shift by 8, Ctrl by 16. With
   Options > Units > Snap units to grid on, a step is a grid cell. A building that snaps to tiles moves at least one

@@ -1219,7 +1219,7 @@ private:
         x = button(c, x, a.top, tr(L"Replace map\x2026"), [mission = m] { modMissionReplace(mission); }, tr(L"Use your own map for this mission"));
         x = button(c, x, a.top, tr(L"Edit map"), [mission = m] { modMissionEdit(mission); }, m.modMap ? tr(L"Open the map in a tab") : tr(L"Copy the game map to the mod and open it"));
         x = button(c, x, a.top, tr(L"Edit briefing"), [mission = m] { modMissionBriefing(mission); }, m.modMap ? tr(L"Open the map in the Briefing workspace") : tr(L"Copy the game map to the mod and open its briefing"));
-        x = button(c, x, a.top, tr(L"Edit map data"), [mission = m] { modMissionData(mission); }, tr(L"The units, upgrades and technologies that players can use"));
+        x = button(c, x, a.top, tr(L"Edit map data"), [mission = m] { modMissionData(mission); }, tr(L"Set which units, upgrades and technologies players can use"));
         if (one ? m.ownMap : m.modMap && m.gameMap) button(c, x, a.top, tr(L"Reset map"), [mission = m] { modMissionReset(mission); }, one ? tr(L"Use the map for all languages") : tr(L"Reset to the game map"));
         int top = a.top + scale(44);
         if (const auto [why, starts] = mapProblem(m); !why.empty()) {

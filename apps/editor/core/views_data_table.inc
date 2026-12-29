@@ -1583,7 +1583,7 @@ inline void DataTableView::setChangedOnly(bool on) {
     changedOnly_ = on, ++colsRev_;
     sync();
     host_.status(on ? tr(L"Showed only the columns with changed values (") + std::to_wstring(cols_.size() > 0 ? cols_.size() - 1 : 0) + L")"
-                    : L"Showed the columns again");
+                    : L"Showed the columns");
     invalidate();
 }
 

@@ -159,7 +159,7 @@ Created a new 	已新建
 Save the project (a new folder with its name goes here)	保存项目 (此处会有一个以项目名称命名的新文件夹)
 The name cannot hold \\ / : * ? " < > |	名称不能包含 \\ / : * ? " < > |
 Save project	保存项目
- is there already and is not empty.	 已存在，且不为空。
+ already exists and is not empty.	 已存在，且不为空。
 Could not save the map	无法保存地图
 Could not copy 	无法复制 
 Saved the project to 	项目已保存到 
@@ -182,7 +182,7 @@ Paste tiles: click to place them. Shift+click pastes again. Esc cancels.	粘贴�
 Paste terrain: click to place it. Press R to turn it. Shift+click pastes again. Esc cancels.	粘贴地形：点击放置。按 R 旋转。Shift+点击可再次粘贴。Esc 取消。
 Paste 	粘贴 
  units: click to place them. Shift+click pastes again. Esc or right-click cancels.	 个单位：点击放置。Shift+点击可再次粘贴。Esc 或右键取消。
- is gone; removed from the list	 已不存在，已从列表中移除
+ no longer exists. Removed it from the list.	 已不存在。已从列表中移除。
 This tab is a classic map. This command needs a project. File > Project > Convert map to project makes one.	此标签页是经典地图。此命令需要项目。文件 > 项目 > 将此地图设为项目 可创建项目。
 This command is for classic maps only	此命令仅适用于经典地图
 StarDraft 2	StarDraft 2
@@ -207,24 +207,24 @@ Copied the location	已复制地点
 Select location first	请先选择一个地点
 Nothing to cut there: make the selection larger	这里没有可剪切的内容: 请扩大选择区域
 Cut the terrain: 	已剪切地形: 
- null tiles in its place (one undo step)	 个空白图块放在原位 (一步撤销)
+ null tiles in its place	 个空白图块放在原位 (一步撤销)
 Select units to duplicate	请选择要复制的单位
 Deleted 	已删除 
 Selected 	已选择 
 StarDraft 2 looks for a newer release on start	StarDraft 2 启动时检查新版本
 StarDraft 2 does not look for a newer release on start	StarDraft 2 启动时不检查新版本
 Crash reports: send an anonymous report after a crash	崩溃报告：崩溃后发送匿名报告
-Crash reports: do not send (a report stays on this computer)	崩溃报告：不发送 (报告留在这台电脑上)
-At start: open the last project	启动时：打开上次的项目
-At start: open no project	启动时：不打开任何项目
-At start: open the last session's tabs	启动时：打开上次会话的标签页
-At start: do not open the last session's tabs	启动时：不打开上次会话的标签页
-Units: stacking on	单位: 允许叠放
-Units: stacking off	单位: 不能叠放
-Units: place anywhere (terrain edits do not move them)	单位: 可放在任何位置 (修改地形不会移动它们)
+Crash reports: do not send	崩溃报告：不发送
+Turned on opening of the last project	已开启打开上次的项目
+Turned off opening of the last project	已关闭打开上次的项目
+Turned on opening of the last session's tabs	已开启打开上次会话的标签页
+Turned off opening of the last session's tabs	已关闭打开上次会话的标签页
+Turned on unit stacking	已开启单位叠放
+Turned off unit stacking	已关闭单位叠放
+Units: place anywhere	单位：放在任意位置
 Units: place only where valid	单位: 只放在能容纳的位置
 Units: move to nearest valid place	单位: 移到最近的有效位置
-Doodads: place anywhere on the map (no terrain check)	装饰物: 可放在地图任意位置 (不检查地形)
+Doodads: place anywhere	装饰物：放在任意位置
 Doodads: move to nearest valid place	装饰物: 移到最近的有效位置
 Doodads: place only where valid	装饰物: 只放在能容纳的位置
 Carbot (cartooned) graphics	Carbot (卡通风格) 图形
@@ -427,10 +427,10 @@ Enable	启用
 Drag to put a target. The image turns to it at the turn rate of its unit, as a turret does.	拖动以放置目标。图像会以其单位的转向速率转向目标，就像炮塔一样。
 Start again	重新开始
 Play or pause	播放或暂停
-One game tick	一个游戏刻
-Play on as a unit does: attacks repeat, and a script that waits for its order starts again	像单位一样持续播放：攻击会重复，等待命令的脚本会重新开始
-Script sounds: on or off	脚本的声音：开或关
-The code of the script: show or hide	脚本的代码：显示或隐藏
+Go to the next game tick	前往下一个游戏帧
+Loop the animation	循环播放动画
+Turn script sounds on or off	脚本的声音：开或关
+Show or hide the script code	脚本的代码：显示或隐藏
 frame %d  ·  tick %d%s	帧 %d  ·  刻 %d%s
   ·  end	  ·  结束
 Drag to turn the image. This removes the target.	拖动以旋转图像。这会移除目标。
@@ -456,7 +456,7 @@ Sounds	声音
 Weapons	武器
 : open it	: 打开
 → loops	→ 循环
-Frames and their waits (one tick is 42 ms). Yellow: a sound. Red: an attack. Click or drag to go to a tick.	帧及其等待时间（每刻 42 毫秒）。黄色：声音。红色：攻击。点击或拖动以转到某一刻。
+Click or drag to go to a tick (42 ms). Yellow is a sound, red is an attack.	单击或拖动以前往某一帧（42 毫秒）。黄色为声音，红色为攻击。
 No portrait file	没有头像文件
 The portrait's video cannot be read	无法读取头像视频
 Unit size	单位大小
@@ -754,7 +754,7 @@ Pasted	已粘贴
 This project's map has no classic triggers. Use the Triggers workspace.	本项目的地图没有经典触发器。请使用触发器工作区。
 The Map data page is for classic maps. In a project, use the Data workspace.	地图数据页仅用于经典地图。在项目中，请使用数据工作区。
 This tab is a classic map. Data, Triggers and Project need a project. File > Project > Convert map to project makes one.	此标签页是经典地图。数据、触发器和项目需要先有一个项目。文件 > 项目 > 将此地图设为项目 即可创建。
-Let go: no change	松开：不做更改
+Release to cancel	松开以取消
  unit (	 个单位 (
  units (	 个单位 (
 , Player 	, 玩家 
@@ -776,7 +776,7 @@ Painted the terrain and removed 	已绘制地形，并移除了
  that cannot stay on it	 它们无法留在地形上
 Brush size %g	笔刷大小 %g
 Turned the terrain; its 	已旋转地形；其 
- doodads cannot turn, so they are not included	 个装饰物无法旋转，因此未包括在内
+ doodads that cannot turn	 个无法旋转的装饰物
 Turned the terrain (R turns clockwise, Shift+R turns back)	已旋转地形 (R 顺时针，Shift+R 逆时针)
 Brush: place the tile selected in the Tiles list, with the brush's size and shape	笔刷：按笔刷的大小和形状放置图块列表中选中的图块
 Fill: the connected tiles of one value. Shift+click: every tile of that value (in the selection, if there is one).	填充：同一数值的相连图块。Shift+点击：该数值的所有图块（如有选区，则仅限选区内）。
@@ -802,8 +802,8 @@ Select what to place in the list	在列表中选择要放置的内容
 Brush shape: diamond	笔刷形状：菱形
 Brush shape: square	笔刷形状：方形
 Brush shape: circle	笔刷形状：圆形
-One step more	增加一步
-One step less	减少一步
+Increase	增加
+Decrease	减少
 Brush size: 1 to 32 (Alt+wheel on the map)	笔刷大小：1 到 32（在地图上也可用 Alt+滚轮）
 Density	密度
 No symmetry	无对称
@@ -830,8 +830,8 @@ Report feedback: what works, what does not, ideas	提交反馈：哪些好用、
 Building	生成中
 Build the project's map with euddraft (Ctrl+B)	使用 euddraft 生成项目地图 (Ctrl+B)
 Debug mode on: Build adds index checks and the trace for epTrace	调试模式开启：生成时添加索引检查和 epTrace 的跟踪信息
-Debug mode is on: Build adds index checks and the trace for epTrace (turn it off for the map that you release)	调试模式已开启：生成时添加索引检查和 epTrace 的跟踪信息（发布的地图请关闭）
-Debug mode: Build adds index checks and the trace for epTrace (Project page > Build)	调试模式：生成时添加索引检查和 epTrace 的跟踪信息（项目页面 > 生成）
+Turn off debug mode. Release your map without it.	关闭调试模式。发布地图时请勿使用。
+Turn on debug mode: index checks and the epTrace trace	开启调试模式：索引检查和 epTrace 跟踪
 &New EUD project\tCtrl+Shift+N	新建 EUD 项目(&N)\tCtrl+Shift+N
 &Open project…	打开项目(&O)…
 Convert &map to project…	将地图转换为项目(&M)…
@@ -893,8 +893,8 @@ Classic &triggers	经典触发器(&T)
 &Do not snap	不对齐(&D)
 Snap to &tiles (32 px)	对齐到图块（32 像素）(&T)
 Snap &buildings to tiles	建筑对齐到图块(&B)
-Buildings: snap to tile edges	建筑：对齐到图块边缘
-Buildings: do not snap	建筑：不对齐
+Turned on snap to tiles for buildings	已开启建筑对齐到图块
+Turned off snap to tiles for buildings	已关闭建筑对齐到图块
 Snap to &half tiles (16 px)	对齐到半图块（16 像素）(&H)
 Snap to &quarter tiles (8 px)	对齐到四分之一图块（8 像素）(&Q)
 Place &only where valid	仅在有效处放置(&O)
@@ -1235,7 +1235,7 @@ Players and forces	玩家和队伍
 Unapplied changes	未应用的更改
 Apply	应用
 Revert	还原
-Set these values in the map (one undo step)	将这些值应用到地图（一步撤销）
+Set these values in the map	在地图中设置这些值
 These pages have changes that are not applied: 	以下页面有未应用的更改: 
 .\n\nApply them to the map?	。\n\n是否将这些更改应用到地图？
 &Apply	应用(&A)
@@ -1325,7 +1325,7 @@ Custom names	自定义名称
 How lists name a unit that has a custom name in the map	列表中如何显示地图中已自定义名称的单位
 Open last project on start	启动时打开上一个项目
 Open last session's tabs on start	启动时打开上次会话的标签页
-The maps and projects that were open when StarDraft 2 closed open again	重新打开 StarDraft 2 关闭时打开的地图和项目
+Reopen the maps and projects that were open when StarDraft 2 closed	重新打开 StarDraft 2 关闭时打开的地图和项目
 Look for updates on start	启动时检查更新
 Release builds only	仅正式版本
 Check now	立即检查
@@ -1345,9 +1345,9 @@ Ground path from %s to %s: %.0f tiles (for a %hs)	从 %s 到 %s 的地面路径�
 No ground path from %s to %s: units must fly or go by transport	从 %s 到 %s 没有地面路径：单位必须飞行，或乘坐运输单位
 Lines: the shortest ground paths between the start locations. 	线条：起始位置之间最短的地面路径。 
 Green tiles: buildable tiles near a base. Orange boxes: its resources.	绿色图块：基地附近可建造的图块。橙色方框：该基地的资源。
-The walkable ground does not show	不显示可行走的地面
-The paths between bases do not show	不显示基地之间的路径
-The town areas do not show	不显示城镇区域
+Hid the walkable ground	已隐藏可行走的地面
+Hid the paths between bases	已隐藏基地之间的路径
+Hid the town areas	已隐藏城镇区域
 Paths are for a 	路径适用于 
 Could not save the project: 	无法保存项目： 
 Linked 	已关联 
@@ -1369,7 +1369,7 @@ epTrace.exe is not in the euddraft folder	epTrace.exe 不在 euddraft 文件夹�
 No trace file: build the map with Trace build on	没有跟踪文件：请在开启跟踪构建的情况下构建地图
 epTrace did not start: it needs administrator rights	epTrace 未启动：需要管理员权限
 Could not start epTrace (error 	无法启动 epTrace（错误 
-epTrace is open: play the map, then close epTrace's window (it writes the report then)	epTrace 已打开：运行地图，然后关闭 epTrace 窗口（此时会写入报告）
+epTrace is open. Play the map, then close the epTrace window to write the report.	epTrace 已打开。游玩地图，然后关闭 epTrace 窗口以写入报告。
 Trace file	跟踪文件
 None yet: Build writes it	尚无：构建时会生成
 None: Trace build is off	无：跟踪构建已关闭
@@ -1399,25 +1399,25 @@ Change…	更改…
 Downloaded on the first build	在首次构建时下载
 Options	选项
 EUD Turbo	EUD Turbo
-A shorter trigger cycle: the triggers run more often (euddraft's eudTurbo)	更短的触发器周期：触发器运行得更频繁（euddraft 的 eudTurbo）
-EUD Turbo on	EUD Turbo 已开启
-EUD Turbo off	EUD Turbo 已关闭
+Run triggers more often (euddraft's eudTurbo)	更频繁地运行触发器（euddraft 的 eudTurbo）
+Turned on EUD Turbo	已开启 EUD Turbo
+Turned off EUD Turbo	已关闭 EUD Turbo
 More units and sprites	更多单位和精灵
-Room for more sprites, images, bullets and orders (euddraft's unlimiter)	为更多精灵、图像、子弹和指令留出空间（euddraft 的 unlimiter）
-More units and sprites on	更多单位和精灵：已开启
-More units and sprites off	更多单位和精灵：已关闭
+Allow more sprites, images, bullets and orders (euddraft's unlimiter)	为更多精灵、图像、子弹和指令留出空间（euddraft 的 unlimiter）
+Turned on More units and sprites	更多单位和精灵：已开启
+Turned off More units and sprites	更多单位和精灵：已关闭
 Air units do not push apart	空中单位不会互相推开
-Air units can stay on top of each other (euddraft's noAirCollision)	空中单位可以相互重叠（euddraft 的 noAirCollision）
+Let air units stay on top of each other (euddraft's noAirCollision)	空中单位可以相互重叠（euddraft 的 noAirCollision）
 Air units push apart	空中单位互相推开
 Debug build	调试构建
-Debug build off	调试构建已关闭
-Debug build on	调试构建已开启
-Checks each list index in the game and shows a message when one is out of range. Turn it off for a release.	检查游戏中的每个列表索引，超出范围时显示消息。发布时请关闭此选项。
+Turned off Debug build	调试构建已关闭
+Turned on Debug build	调试构建已开启
+Show a message in the game when a list index is out of range. Turn it off for a release.	当列表索引超出范围时在游戏中显示消息。发布时请关闭。
 Trace build (epTrace)	跟踪构建（epTrace）
-Trace build off	跟踪构建已关闭
-Trace build on: build the map again to use epTrace	跟踪构建已开启：请重新构建地图以使用 epTrace
-The scripts record each line that they run, and Build writes a trace file beside the map. epTrace reads it while the map plays in StarCraft and shows which lines use the most time. The map runs more slowly: turn it off for the map that you release.	脚本会记录其运行的每一行，构建时会在地图旁生成跟踪文件。地图在 StarCraft 中运行时，epTrace 会读取该文件，并显示哪些代码行耗时最多。地图运行会变慢：发布的地图请关闭此选项。
-Plays again and again for every player (euddraft's bgmplayer)	为每位玩家循环播放（euddraft 的 bgmplayer）
+Turned off Trace build	跟踪构建已关闭
+Turned on Trace build. Build the map to use epTrace.	已开启跟踪构建。请构建地图以使用 epTrace。
+Record which script lines use the most time, for epTrace. Turn it off for a release, because the map runs slower.	为 epTrace 记录最耗时的脚本行。地图会变慢，发布时请关闭。
+Loop the music for every player (euddraft's bgmplayer)	为所有玩家循环播放音乐（euddraft 的 bgmplayer）
 No background music	没有背景音乐
 Files in memory	内存中的文件
 Take it out	移除
@@ -1427,7 +1427,7 @@ Memory address (for example 0x58A364)	内存地址（例如 0x58A364）
 The file loads into memory when the map starts	地图启动时，文件会载入内存
 Loads a file's bytes into the game's memory when the map starts (euddraft's dataDumper)	地图启动时，将文件的字节载入游戏内存（euddraft 的 dataDumper）
 Scripts	脚本
-Build runs these in order, from the top. onPluginStart runs once when the map starts; beforeTriggerExec and afterTriggerExec run each trigger cycle	构建会从上到下按顺序运行这些脚本。onPluginStart 在地图启动时运行一次；beforeTriggerExec 和 afterTriggerExec 在每个触发器周期中运行
+Scripts run in this order, from the top	脚本按此顺序从上到下运行
 from the Data workspace	来自数据工作区
 euddraft plugin	euddraft 插件
 linked  ·  not found: Build stops	已关联  ·  未找到：构建将停止
@@ -1668,7 +1668,7 @@ ayylmao, for bwterraingen, the method of Remix, and scmscx.com, the map archive	
 StarDraft 2 Contributors	StarDraft 2 贡献者
 StarDraft 2 Contributors, for their work on the program	StarDraft 2 贡献者：为本程序作出贡献
 Mouse	鼠标
-The farther the mouse is from where you pressed, the faster the map moves toward it (default)	鼠标离按下位置越远，地图向它移动越快（默认）
+The map moves toward the mouse, faster with distance (default)	地图朝鼠标移动，距离越远越快（默认）
 The map moves with the mouse	地图随鼠标移动
 Middle button hold	按住鼠标中键
 Drag map	拖动地图
@@ -1692,21 +1692,20 @@ Make StarDraft 2 the program that opens .scm and .scx maps	将 StarDraft 2 设�
 Maps (.scm, .scx) open with StarDraft 2	地图（.scm, .scx）用 StarDraft 2 打开
 Windows keeps the program that you selected for .scm or .scx maps. In Default apps, search for .scm and .scx and select StarDraft 2.	Windows 会保留您为 .scm 或 .scx 地图选择的程序。在“默认应用”中搜索 .scm 和 .scx，然后选择 StarDraft 2。
 Default apps	默认应用
-The new language shows after a restart. Restart now? Your open maps and projects open again.	重新启动后显示新语言。现在重启吗？已打开的地图和项目会再次打开。
-Could not restart StarDraft 2. Close it and start it again to show the new language.	无法重新启动 StarDraft 2。请关闭后重新启动，以显示新语言。
+Restart StarDraft 2 now to show the new language? Your open maps and projects will reopen.	现在重新启动 StarDraft 2 以显示新语言？已打开的地图和项目会重新打开。
+Could not restart StarDraft 2. Restart it yourself to show the new language.	无法重新启动 StarDraft 2。请关闭后重新启动，以显示新语言。
 Restart now	立即重启
-Start StarDraft 2 again in the new language. Your open maps and projects open again.	以新语言重新启动 StarDraft 2。已打开的地图和项目会再次打开。
+Restart StarDraft 2 in the new language and reopen your maps and projects	以新语言重新启动 StarDraft 2 并重新打开您的地图和项目
 The new language shows after a restart	重新启动后显示新语言
 Text color	文字颜色
 \r\nThe first build downloads euddraft from GitHub into its own folder.\r\nOther copies of euddraft on this computer do not change. A map that you open\r\nstays a regular map. Only a project can be built.	\r\n首次构建会从 GitHub 将 euddraft 下载到它自己的文件夹。\r\n这台计算机上的其他 euddraft 副本不会更改。您打开的地图\r\n仍是普通地图。只能构建项目。
  accepts the current player or Player 1 to Player 12	 接受当前玩家或玩家 1 至 12
  accepts the current player, Player 1 to Player 8, all players, or a force	 接受当前玩家、玩家 1 至 8、所有玩家或一个势力
- are hidden (View > Layers)	 已隐藏（查看 > 图层）
  has the same type, owner and position. Move one of them, or the triggers can find the wrong unit	 与另一个单位的类型、拥有者和位置相同。请移动其中一个，否则触发器可能找错单位
  tiles)	 个图块)
  tiles: Brush, Spray and Fill place one of them at random	 个图块：笔刷、喷涂和填充各随机放置其中之一
- units: click to place them, and again to place more. R turns them, M mirrors them. Right-click or Esc stops.	 个单位：单击放置，再次单击可继续放置。R 旋转，M 镜像。右键单击或按 Esc 停止。
- units: the limit (Options > Program options > Map unit limit)	 个单位：上限（选项 > 程序选项 > 地图单位上限）
+ units: click to place them. R turns them, M mirrors them, Esc stops.	 个单位：单击放置。R 旋转，M 镜像，Esc 停止。
+ units, which is the limit. Change it in Options > Program options > Map.	 个单位，已达上限。可在选项 > 程序选项 > 地图中更改。
 &Assets workspace	资源工作区(&A)
 &Briefing workspace	简报工作区(&B)
 &Project page	项目页面(&P)
@@ -1729,17 +1728,17 @@ For another player, select the players here by number, or all players, or a forc
 It acts for the player that you select. The current player has a value only in For each player.	作用于您选择的玩家。当前玩家只在“对每个玩家”中有值。
 Paste terrain: click to place it, and again to place more. Press R to turn it. Right-click or Esc stops.	粘贴地形：单击放置，再次单击可继续放置。按 R 旋转。右键单击或 Esc 停止。
 Paste tiles: click to place them, and again to place more. Right-click or Esc stops.	粘贴图块：单击放置，再次单击可继续放置。右键单击或 Esc 停止。
-Paste: click to place the copy, and again to place more. Right-click or Esc stops.	粘贴：单击放置副本，再次单击可继续放置。右键单击或 Esc 停止。
+Click to place the copy. Esc stops.	单击放置副本。Esc 停止。
 Removed from the favorites: 	已移出收藏: 
 Run local block: it is not known what 	运行本地块：无法判断 
-Send an anonymous report after a crash. It has the last log lines, no maps.	崩溃后发送匿名报告。报告含最后的日志行，不含地图。
+Send an anonymous report with the last log lines, without maps	发送包含最后日志行的匿名报告，不含地图
 StarDraft 2 - v	StarDraft 2 - v
 StarDraft 2 stopped with an error last time. Send the crash report to the developers?\n\nThe report has the version, operating system, video card, crash location and last log lines. Log lines can have map and folder names (your user folder shows as ~). The report is public on GitHub and has no maps. It is in 	StarDraft 2 上次因错误而停止。是否将崩溃报告发送给开发者？\n\n报告包含版本、操作系统、显卡、崩溃位置和最后的日志行。日志行中可能包含地图和文件夹名称（你的用户文件夹显示为 ~）。报告在 GitHub 上公开，不包含地图。报告位于 
 Terran Marine	人类机枪兵
 The language of the program's texts	程序文本的语言
 The map has 	地图有 
-The minimap is hidden (View > Panels > Minimap shows it again)	小地图已隐藏（视图 > 面板 > 小地图即可再次显示）
-The minimap shows	小地图已显示
+Hid the minimap. Show it in View > Panels > Minimap.	已隐藏小地图。可在视图 > 面板 > 小地图中显示。
+Showed the minimap	已显示小地图
 Segoe UI	Segoe UI
 StarCraft maps (*.scx;*.scm)*.scx;*.scmScenario data (*.chk)*.chkAll files*.*	StarCraft 地图 (*.scx;*.scm)*.scx;*.scm场景数据 (*.chk)*.chk所有文件*.*
 Maps and projects (*.scx;*.scm;*.chk;*.stardraft;*.eds)*.scx;*.scm;*.chk;*.stardraft;*.edsStarCraft maps (*.scx;*.scm)*.scx;*.scmStarDraft projects (*.stardraft;*.eds)*.stardraft;*.edsScenario data (*.chk)*.chkAll files*.*	地图和项目 (*.scx;*.scm;*.chk;*.stardraft;*.eds)*.scx;*.scm;*.chk;*.stardraft;*.edsStarCraft 地图 (*.scx;*.scm)*.scx;*.scmStarDraft 项目 (*.stardraft;*.eds)*.stardraft;*.eds场景数据 (*.chk)*.chk所有文件*.*
@@ -1758,7 +1757,7 @@ Selected the terrain. Press Ctrl+C to copy it. Replace changes only the selected
 Could not move the sprites: the new place is outside the map	无法移动精灵：新位置在地图之外
 Segoe MDL2 Assets	Segoe MDL2 Assets
 Read-only. A change to this value has no effect in StarCraft: Remastered.	只读。更改此值在 StarCraft: Remastered 中不起作用。
-The volume of all sounds, from the next sound on	所有声音的音量，从下一个声音起生效
+Volume of all sounds	所有声音的音量
 The unit size is rounded up to walk tiles (8 pixels each). Going up or down, the unit needs a gap of %d walk tiles (%d pixels). Going left or right, it needs a gap of %d walk tiles (%d pixels).	单位大小会向上取整为行走格(每格 8 像素)。向上或向下移动时，单位需要 %d 个行走格 (%d 像素) 的间隙。向左或向右移动时，需要 %d 个行走格 (%d 像素) 的间隙。
 Follow animation's current instruction	跟随动画的当前指令
 Build puts this code into generated\\triggers.eps unchanged.	构建时，此代码会原样写入 generated\\triggers.eps。
@@ -1828,12 +1827,12 @@ Shaded: units cannot walk there. Each tint marks a ground area that units cannot
  from the build. The file is still in the project folder.	 从构建中移除。文件仍在项目文件夹中。
 epScript (*.eps)*.epsScripts (*.eps;*.py)*.eps;*.pyAll files*.*	epScript (*.eps)*.eps脚本 (*.eps;*.py)*.eps;*.py所有文件*.*
 Sounds (*.ogg;*.wav)*.ogg;*.wav	声音 (*.ogg;*.wav)*.ogg;*.wav
-Open the report in Notepad, which shows how often epTrace found each script line running	在记事本中打开报告，其中显示 epTrace 发现每行脚本运行的次数。
+Open the report in Notepad	在记事本中打开报告
 The folder that the game data comes from	游戏数据所在的文件夹
 All files*.*	所有文件*.*
 A linked file. It stays where it is and does not change: 	链接的文件。它保持原位，不会更改: 
-Remove the link (the file stays on the disk)	移除链接（文件仍保留在磁盘上）
-Remove from the build (the file stays in the project folder)	从构建中移除(文件仍保留在项目文件夹中)
+Remove the link, but keep the file	移除链接（文件仍保留在磁盘上）
+Remove from the build, but keep the file	从构建中移除(文件仍保留在项目文件夹中)
 Add an .eps or .py file from anywhere on disk to the build. The file stays where it is and does not change.	将磁盘上任意位置的 .eps 或 .py 文件添加到构建中。文件保持原位，不会更改。
 Sounds (WAV, OGG)*.wav;*.ogg	声音 (WAV, OGG)*.wav;*.ogg
 Select game sound…	选择游戏声音…
@@ -1847,7 +1846,7 @@ Accept: 	Accept:
 A value in the text is missing. Insert it again.	文本中缺少一个值。请重新插入。
 Put Pause in a Sequence: outside one, it does nothing. To wait outside a Sequence, use After a delay.	将暂停放入序列中：在序列外，它不起作用。若要在序列外等待，请使用“延迟后”。
 Fill: click in the selection to fill the whole selection. Click elsewhere to fill the connected tiles that match the clicked tile. Shift+click fills every matching tile (in the selection, if there is one). With several tiles selected in the Tiles list, Fill repeats them as a pattern.	填充：点击选区内以填充整个选区。点击其他位置会填充与被点击图块相连且相同的图块。Shift+点击会填充所有匹配的图块(若有选区，则仅限选区内)。若在图块列表中选择了多个图块，填充会将它们作为图案重复。
-Open .scm and .scx maps with StarDraft 2 when you double-click them? Program options > Maps changes this later.	双击 .scm 和 .scx 地图时用 StarDraft 2 打开它们？之后可在 程序选项 > 地图 中更改。
+Open .scm and .scx maps with StarDraft 2 when you double-click them? Change this later in Program options > General.	双击 .scm 和 .scx 地图时用 StarDraft 2 打开它们？之后可在程序选项 > 常规中更改。
 Brush: paint the selected tiles. Hold Shift to place them at random.	笔刷：绘制所选图块。按住 Shift 可随机放置它们。
 . At the next start, you can send the crash report.	。下次启动时，您可以发送崩溃报告。
 &Pin to top	置顶(&P)
@@ -1890,7 +1889,7 @@ Loading the portrait…	正在加载头像…
 Name in the game (stat_txt.tbl string 	游戏中的名称（stat_txt.tbl 字符串 
 Renamed: 	已重命名：
 Change the name that the game shows. Each entry that uses this string gets the new name.	更改游戏显示的名称。使用此字符串的每个条目都会获得新名称。
-Changed: show only the entries that you changed (click again to show all)	已更改：只显示您更改的条目（再次点击显示全部）
+Show only the changed entries	仅显示已更改的条目
  (the current player's)	（当前玩家的）
 Unit types	单位类型
 Numbers	数字
@@ -1905,13 +1904,13 @@ Align right (code 12)	右对齐（代码 12）
 : search unit types	：搜索单位类型
 : search the map's locations	：搜索地图位置
 : default value	：默认值
-Brush height: 1 to 32. Empty is the same as the size.	笔刷高度：1 到 32。留空时与大小相同。
+Brush height: 1 to 32. Leave empty to use the size.	笔刷高度：1 到 32。留空则使用大小。
 Diamond	菱形
 Square	正方形
 Circle	圆形
 Brush shape: diamond, square or circle	笔刷形状：菱形、方形或圆形
-The height is the same as the size. Click to give the height a value of its own.	高度与大小相同。点击可为高度设置单独的值。
-The height has a value of its own. Click to make it the same as the size.	高度有单独的值。点击使其与大小相同。
+Set the height separately	单独设置高度
+Use the size for the height too	高度也使用大小的值
 Unit name   (empty: 	单位名称   （留空：
 Trigger 	触发器 
  in For each 	 位于“对每个”
@@ -1990,9 +1989,9 @@ The text with its codes as <XX> ("<<" is a "<")	以 <XX> 显示代码的文本�
  is not found	 未找到
  from the list	（从列表中）
 New graphics for preplaced units	预放置单位的新图形
-New graphics for preplaced units off	预放置单位的新图形：关
-New graphics for preplaced units on	预放置单位的新图形：开
-The game makes the preplaced units before the .dat edits, so they keep the old graphics. With this option, Build takes each preplaced unit that the edits give other graphics out of the built map, and the map makes it at the start, on its place and with its values. The project's map does not change. A unit where the game cannot put a unit (on other units, or on ground that it cannot stand on) moves near its place, or the game does not make it.	游戏会在 .dat 编辑之前创建预放置单位，所以它们保留旧图形。启用此选项后，构建会从构建的地图中移除编辑后图形改变的每个预放置单位，地图会在开始时在原位以其数值创建它。项目的地图不会改变。位于游戏无法放置单位之处（其他单位上或无法站立的地面上）的单位会移到附近，或游戏不创建它。
+Turned off New graphics for preplaced units	预放置单位的新图形：关
+Turned on New graphics for preplaced units	预放置单位的新图形：开
+Give preplaced units the graphics from your .dat edits. The map creates them again when it starts.	为预置单位应用 .dat 编辑中的图形。地图开始时会重新创建它们。
 StarDraft 2 map	StarDraft 2 地图
 . The old program is 	。旧程序是 
 ). Type it as a number	）。请以数字输入
@@ -2126,22 +2125,21 @@ Published	发布于
 Pre-release	预发行版
 GitHub cannot be reached: this is the copy from before	无法连接到 GitHub：这是之前保存的副本
 Open the release page on GitHub to read the release notes.	在 GitHub 上打开发布页面以阅读发行说明。
-Look for updates	检查更新
 At start and once each hour	启动时及每小时一次
 Daily alpha builds	每日 Alpha 版本
-The daily alpha builds too, not only the stable releases. They have the newest changes and can have more errors.	也包括每日 Alpha 版本，而不仅是稳定版。它们包含最新的更改，可能有更多错误。
+Get daily builds with the newest changes. They can have more errors.	获取包含最新更改的每日构建。错误可能较多。
 Updates	更新
 Updates: offer the daily alpha builds too	更新：也提供每日 Alpha 版本
 Updates: offer the stable releases only	更新：仅提供稳定版
-Updates: look for a newer release at start and each hour	更新：在启动时和每小时检查较新版本
-Updates: do not look for newer releases	更新：不检查较新版本
+Turned on the update check	已开启检查更新
+Turned off the update check	已关闭检查更新
 &Export map image…\tCtrl+Shift+E	导出地图图像(&E)…\tCtrl+Shift+E
 Export map image	导出地图图像
-Full size in HD (64 pixels a tile)	HD 原始大小（每图块 64 像素）
-Full size (32 pixels a tile)	原始大小（每图块 32 像素）
-1/2 (16 pixels a tile)	1/2（每图块 16 像素）
-1/4 (8 pixels a tile)	1/4（每图块 8 像素）
-1/8 (4 pixels a tile)	1/8（每图块 4 像素）
+Full size in HD (64 pixels per tile)	HD 原始大小（每图块 64 像素）
+Full size (32 pixels per tile)	原始大小（每图块 32 像素）
+1/2 (16 pixels per tile)	1/2（每图块 16 像素）
+1/4 (8 pixels per tile)	1/4（每图块 8 像素）
+1/8 (4 pixels per tile)	1/8（每图块 4 像素）
 Area	区域
 Scale	比例
 Show	显示
@@ -2198,7 +2196,7 @@ Gaps	缝隙
 Ground that units can walk onto, but the game's pathing does not connect, at tile %d, %d	单位可以走上去、但游戏寻路未连通的地面，位于图块 %d, %d
 No pathing problems: %d regions, %d connected areas	没有寻路问题：%d 个区域，%d 个连通区域
 Passage that only small units fit through, at tile %d, %d	只有小型单位能通过的通道，位于图块 %d, %d
-Pathing is hidden (View > Display)	寻路已隐藏（视图 > 显示）
+Hid the pathing	已隐藏寻路
 Pathing region %d: %d tiles, %ls; connected area %d (%d regions)	寻路区域 %d：%d 个图块，%ls；连通区域 %d（%d 个区域）
 Pathing: %d problems (%d regions, %d connected areas). Select one to show it on the map.	寻路：%d 个问题（%d 个区域，%d 个连通区域）。选择一个以在地图上显示。
 Pathing: each connected area (the ground that units can walk across) has its own color. Dark: units cannot walk here.	寻路：每个连通区域（单位可以走遍的地面）各有其颜色。暗处：单位不能在此行走。
@@ -2304,7 +2302,7 @@ Moved Sprites back to the side bar	已将精灵放回侧栏
 Ground &height	地面高度(&H)
 &Sight-blocking ground	阻挡视线的地面(&S)
 &Buildable ground	可建造地面(&B)
-Terrain flags are hidden (View > Display)	地形属性已隐藏（视图 > 显示）
+Hid the terrain flags	已隐藏地形属性
 Terrain flags: walkable (green), not walkable (red)	地形属性：可行走（绿色）、不可行走（红色）
 Terrain flags: low ground (blue), medium ground (yellow), high ground (red)	地形属性：低地（蓝色）、中地（黄色）、高地（红色）
 Terrain flags: the ground that blocks the line of sight (purple)	地形属性：阻挡视线的地面（紫色）
@@ -2317,8 +2315,8 @@ Add a block after the selected one	在所选块之后添加块
 Condition	条件
 Add a condition or an action after the selected one	在所选项之后添加条件或动作
 Enfo&rce resource distance	强制资源距离(&R)
-Town halls and resources keep 3 tiles apart	主基地与资源保持 3 格距离
-Town halls and resources can be near each other	主基地与资源可以相邻
+Turned on the 3-tile resource distance	已开启 3 格资源间距
+Turned off the 3-tile resource distance	已关闭 3 格资源间距
 Hidden layer	隐藏的图层
 Show layer	显示图层
 &Find in triggers…	在触发器中查找(&F)…
@@ -2339,7 +2337,7 @@ Click: what the check looks at (Help)	单击：此检查查看的内容（帮助
 &Fog of war	战争迷雾(&F)
 Fog of war: what all players see when the game starts	战争迷雾：游戏开始时所有玩家能看到的范围
 Fog of war: what %ls sees when the game starts	战争迷雾：游戏开始时%ls能看到的范围
-Fog of war is hidden	战争迷雾已隐藏
+Hid the fog of war	已隐藏战争迷雾
  actions deleted	 个动作已删除
  conditions deleted	 个条件已删除
 &Decorate terrain	装饰地形(&D)
@@ -2396,8 +2394,8 @@ Place &map revealers…	放置地图揭示器(&M)…
 Place map revealers	放置地图揭示器
 Place revealers	放置揭示器
 One map revealer on each square of 8 x 8 tiles	每个 8 x 8 格的方格放置一个地图揭示器
-Map revealers show	显示地图揭示器
-Map revealers are hidden (View > Layers shows them again)	地图揭示器已隐藏（视图 > 图层可再次显示）
+Showed the map revealers	已显示地图揭示器
+Hid the map revealers. Show them in View > Map content.	已隐藏地图揭示器。可在视图 > 地图内容中显示。
 Nothing placed: each selected player has a map revealer on every square	未放置：所选玩家的每个方格都已有地图揭示器
 There are no map revealers on the map	地图上没有地图揭示器
 &Unit list	单位列表(&U)
@@ -2414,7 +2412,7 @@ Link selected units	连接所选单位
 Go to linked unit	跳到连接的单位
  locations	 个位置
 Brushes	笔刷数
-Brushes: the brushes go round the symmetry center in equal steps. 1: one brush, 2: two (a half turn), 4: four (quarter turns), 1 to 64. Click to type a number. The arrows and the mouse wheel change it. On isometric terrain, a copy goes to the nearest diamond unless the turn keeps the diamonds (2, and 4 on a map twice as wide as high).	笔刷数：笔刷以相等步长绕对称中心旋转。1：一个笔刷，2：两个（半圈），4：四个（四分之一圈），1 到 64。单击可输入数字。箭头和鼠标滚轮可更改。在等距地形上，除非旋转能保持菱形（2，以及宽度为高度两倍的地图上的 4），否则副本会移到最近的菱形。
+Number of brushes around the symmetry center: 1 to 64	对称中心周围的笔刷数量：1 到 64
 Start locations	起始位置
 &Place them	放置(&P)
 &Save anyway	仍然保存(&S)
@@ -2423,9 +2421,9 @@ No start location fits the map	地图上没有能放置起始位置的地方
 Did not build the map	未能构建地图
 Brush: the 	笔刷：
  tiles you copied (	 个图块（已复制：
- tiles). Click to place them; drag to repeat them. Hold Shift to place them at random.	 个图块）。点击放置；拖动以重复放置。按住 Shift 可随机放置。
+ tiles). Click or drag to place them. Hold Shift to place them at random.	 个图块）。单击或拖动放置。按住 Shift 随机放置。
 %ls of Player %d	%ls（玩家 %d）
-Creep shows	显示菌毯
+Showed the creep	已显示菌毯
 Creep is hidden (View > Layers shows it again)	菌毯已隐藏（“视图 > 图层”可再次显示）
 &Creep	&菌毯
 Simulate melee &mining	模拟对战&采矿
@@ -2481,8 +2479,8 @@ Field	矿区
 Fields	矿区数
 Base	基地
 Tile	图块
-Minerals a minute	每分钟矿物
-Gas a minute	每分钟瓦斯
+Minerals per minute	每分钟矿物
+Gas per minute	每分钟瓦斯
 Round trip of each field, nearest first (frames)	每个矿区的往返时间，从近到远（帧）
 Mining	采矿
 Combat	战斗
@@ -2536,8 +2534,8 @@ Fastest speed, with the map's upgrades. The computer players are allies and each
 Fastest speed, no upgrades or research. Each side attack-moves to the other's middle for at most 2 game minutes.	最快，无升级或研究。双方各自向对方中央攻击移动，最多 2 游戏分钟。
 Base %d	基地 %d
 Base %d (start)	基地 %d（起始）
-%ls minerals a minute	每分钟 %ls 矿物
-Mining: %ls minerals and %ls gas a minute	采矿: 每分钟矿物 %ls，瓦斯 %ls
+%ls minerals per minute	每分钟 %ls 矿物
+Mining: %ls minerals and %ls gas per minute	采矿: 每分钟矿物 %ls，瓦斯 %ls
 %d workers on minerals and %d on gas at each base, %d game minute at Fastest	每个基地 %d 名工人采矿、%d 名采瓦斯，最快速度 %d 游戏分钟
 %d workers on minerals and %d on gas at each base, %d game minutes at Fastest	每个基地 %d 名工人采矿、%d 名采瓦斯，最快速度 %d 游戏分钟
 %d workers on minerals and none on gas at each base, %d game minute at Fastest	每个基地 %d 名工人采矿、不采瓦斯，最快速度 %d 游戏分钟
@@ -2569,8 +2567,8 @@ Copied: 	已复制：
 Report feedback on terrain…	对地形提交反馈…
 The selected terrain (tile x, y):	所选地形（图块 x, y）：
 Ran&dom unit direction	随机单位朝向(&D)
-Units get a random direction when placed	放置时单位朝向随机
-Units face down and right	单位朝向右下
+Turned on random unit direction	已开启随机单位朝向
+Turned off random unit direction	已关闭随机单位朝向
 more	更多
 The rest of the command	命令的其余部分
 the values after these, as the command reads them	这些值之后的值，按命令读取的方式
@@ -2600,15 +2598,15 @@ Turn &off all overlays	关闭所有叠加层(&O)
 Turned off all overlays	已关闭所有叠加层
 Terrain &pie palette	地形饼状调色板(&P)
 The pie palette has no terrains for this tileset	饼状调色板中没有此图块集的地形
-Select the StarCraft folder first (Browse, on the start page): a new map needs the game's files	请先选择 StarCraft 文件夹（开始页面上的“浏览”）：新地图需要游戏文件
-No StarCraft game files found. Select the StarCraft folder on the start page (Browse).	未找到 StarCraft 的游戏文件。请在开始页面选择 StarCraft 文件夹（浏览）。
+Select the StarCraft folder on the start page first. A new map needs the game files.	请先在开始页面选择 StarCraft 文件夹。新地图需要游戏文件。
+No StarCraft game files found. Select the StarCraft folder on the start page.	未找到 StarCraft 的游戏文件。请在开始页面选择 StarCraft 文件夹。
 Reset all settings…	重置所有程序设置…
 Reset all settings and restart	将所有程序设置恢复为默认值并重新启动
 Your maps, projects and recent lists stay as they are	您的地图、项目和最近列表保持不变
 Reset all settings	重置所有程序设置
 Reset all settings and restart? Your maps, projects and recent lists stay.	将所有程序设置恢复为默认值并重新启动？您的地图、项目和最近列表保持不变。
 &Reset and restart	重置并重新启动(&R)
-The program settings have their default values. Close StarDraft 2 and start it again to use them.	程序设置已恢复为默认值。请关闭 StarDraft 2 并重新启动以使用它们。
+Reset the program settings. Restart StarDraft 2 to use them.	已重置程序设置。重新启动 StarDraft 2 以应用。
 Rectangle	矩形
 Rectangle (Ctrl+Alt+2): place the tiles inside a terrain, with no edges, in rects of 2 x 1 tiles. Ctrl+Alt+T selects the next choice.	矩形 (Ctrl+Alt+2)：以 2 x 1 图块的矩形放置地形内部的图块，不带边缘。 Ctrl+Alt+T 选择下一个选项。
 Rectangle: the tools place the tiles inside a terrain. Select a terrain in the list.	矩形：工具放置地形内部的图块。请在列表中选择一个地形。
@@ -2714,7 +2712,7 @@ The bridge does not fit on the map	桥放不进地图
 Bridge: length %ls, width %ls. Release the button to place it.	桥：长度 %ls，宽度 %ls。松开按钮放置。
 Bridge: drag from the ground across the water to the ground on the other side	桥：从地面拖过水面到对岸的地面
 Stopped the bridge	已停止桥
-The bridge is there already	桥已经在那里
+The bridge already exists	桥已经在那里
 Placed the bridge	已放置桥
 Part of the bridge is on protected tiles	桥的一部分位于受保护的图块上
 Placed the bridge. Symmetry does not apply to bridges.	已放置桥。对称不适用于桥。
@@ -2727,7 +2725,7 @@ Could not make a ramp. The map has no isometric terrain data.	无法生成坡道
 Ramp: paint along a cliff edge between %ls and %ls	坡道：沿%ls和%ls之间的悬崖边缘绘制
 Part of the ramp is on protected tiles	坡道的一部分位于受保护的图块上
 Ramp facing %ls, width %ls. Release the button to place it.	坡道朝向 %ls，宽度 %ls。松开按钮放置。
-The ramp is there already	坡道已经在那里
+The ramp already exists	坡道已经在那里
 Placed the ramp. Removed the doodads and units under it that cannot stay there.	已放置坡道。已移除其下不能留下的装饰物和单位。
 Placed the ramp	已放置坡道
 Ramp: paint along a cliff edge	坡道：沿悬崖边缘绘制
@@ -2756,8 +2754,8 @@ Graphics	图形
 Software	软件
 Direct3D 12	Direct3D 12
 Vulkan. If the video card cannot use it: Direct3D 12, then software drawing (default)	Vulkan。显卡无法使用时：Direct3D 12，然后是软件绘制（默认）
-Direct3D 12. If the video card cannot use it: Vulkan, then software drawing.	Direct3D 12。显卡无法使用时：Vulkan，然后是软件绘制。
-Software drawing (WARP): slow, but it does not use the video card	软件绘制（WARP）：较慢，但不使用显卡
+Direct3D 12, or Vulkan when the video card does not support it	Direct3D 12，显卡不支持时使用 Vulkan
+Slow drawing without the video card	不使用显卡的慢速绘制
 In use	正在使用
 The change applies after a restart	更改在重新启动后生效
 Graphics: Automatic after a restart	图形：重新启动后为自动
@@ -2770,8 +2768,8 @@ Turn back what is on the cursor (Shift+R)	逆时针旋转光标上的内容 (Shi
 Mirror left and right what is on the cursor (M)	左右镜像光标上的内容 (M)
 Mirror top and bottom what is on the cursor (Shift+M)	上下镜像光标上的内容 (Shift+M)
 Nothing to turn: copy terrain (Ctrl+C), or select custom terrain or copied tiles for the Brush	没有可旋转的内容：复制地形 (Ctrl+C)，或为笔刷选择自定义地形或复制的图块
-Paste tiles: click to place them, and again to place more. R turns them, M mirrors them. Right-click or Esc stops.	粘贴图块：单击放置，再次单击放置更多。R 旋转，M 镜像。右键或 Esc 停止。
-Paste terrain: click to place it, and again to place more. R turns it, M mirrors it. Right-click or Esc stops.	粘贴地形：单击放置，再次单击放置更多。R 旋转，M 镜像。右键或 Esc 停止。
+Click to place the tiles. R turns them, M mirrors them, Esc stops.	单击放置图块。R 旋转，M 镜像，Esc 停止。
+Click to place the terrain. R turns it, M mirrors it, Esc stops.	单击放置地形。R 旋转，M 镜像，Esc 停止。
 Turned the tiles: each tile's picture stays as it is, so edges and cliffs may not fit	已旋转图块：每个图块的图像保持不变，因此边缘和悬崖可能不吻合
 Mirrored the tiles top and bottom: each tile's picture stays as it is, so edges and cliffs possibly do not fit	已上下镜像图块：每个图块的图像保持不变，因此边缘和悬崖可能不吻合
 Mirrored the tiles left and right: each tile's picture stays as it is, so edges and cliffs possibly do not fit	已左右镜像图块：每个图块的图像保持不变，因此边缘和悬崖可能不吻合
@@ -2784,8 +2782,8 @@ Nothing to turn: copy first, then paste (Ctrl+C, Ctrl+V)	没有可旋转的内�
 Turned the copy (R and Shift+R turn it, M and Shift+M mirror it)	已旋转副本（R 和 Shift+R 旋转，M 和 Shift+M 镜像）
 Mirrored the copy top and bottom	已上下镜像副本
 Mirrored the copy left and right	已左右镜像副本
-Paste: click to place the copy, and again to place more. R turns it, M mirrors it. Right-click or Esc stops.	粘贴：单击放置副本，再次单击放置更多。R 旋转，M 镜像。右键或 Esc 停止。
-Density: how much of the brush each spray paints, 1 to 100%. Click to type a number. The arrows and the mouse wheel change it.	密度：每次喷涂绘制笔刷的比例，1 到 100%。单击可输入数字。箭头和鼠标滚轮可更改。
+Click to place the copy. R turns it, M mirrors it, Esc stops.	单击放置副本。R 旋转，M 镜像，Esc 停止。
+Density: how much of the brush each spray paints, 1 to 100%	密度：每次喷涂绘制笔刷的比例，1 到 100%
 Density: how much of the brush each spray fills, 1 to 100%	密度：每次喷洒填充笔刷的比例，1 到 100%
 Mask: painting changes only the terrains with an outline. Alt+click takes one out.	蒙版：绘制只更改带轮廓的地形。Alt+单击可移除一个。
 No mask: painting changes all terrains	无蒙版：绘制会更改所有地形
@@ -2826,7 +2824,7 @@ Import	导入
 Next	下一步
 Could not import the project. %s	无法导入项目。%s
 Imported the project %s	已导入项目 %s
-Imported the project %s. What did not come over is in notes\\Import report.txt.	已导入项目 %s。未导入的内容见 notes\\Import report.txt。
+Imported the project %s. See notes\\Import report.txt for the parts that were not imported.	已导入项目 %s。未导入的内容见 notes\\Import report.txt。
 1 text	1 个文本
 %s texts	%s 个文本
 1 set	1 个按钮组
@@ -2870,7 +2868,7 @@ What to import	导入什么
 Check, then import	检查后导入
 Select project	选择项目
 Select what to import	选择要导入的内容
-An EUD Editor 3 (.e3s), EUD Editor 2 (.e2s) or euddraft (.eds) project. StarDraft makes a new project from it. The old project does not change.	EUD Editor 3（.e3s）、EUD Editor 2（.e2s）或 euddraft（.eds）项目。StarDraft 会用它创建新项目。旧项目不会改变。
+Select an EUD Editor 3 (.e3s), EUD Editor 2 (.e2s) or euddraft (.eds) project. StarDraft does not change it.	选择 EUD Editor 3（.e3s）、EUD Editor 2（.e2s）或 euddraft（.eds）项目。StarDraft 不会更改它。
 The new project gets a copy of the map.	新项目获得地图的副本。
 Import makes the project and opens it.	导入会创建项目并打开它。
 No project selected	未选择项目
@@ -2887,7 +2885,7 @@ The build folder (as built)	构建文件夹（按构建结果）
 Included	包含
 Not supported	不支持
 Left out	已排除
-%s: left out	%s：已排除
+%s: not imported	%s：未导入
 part to import	个要导入的部分
 parts to import	个要导入的部分
 part not imported	个不导入的部分
@@ -2968,7 +2966,7 @@ Add m&usic…	添加音乐(&U)…
 Add do&t images…	添加点阵图像(&T)…
 Experimental	实验性
 This import is experimental	此导入为实验性功能
-The import does not change the old project. It only reads it. Before you use the new project, examine it: the parts that the summary lists, a build, and a test of the map in the game. If a part is not imported correctly, report it.	导入不会更改旧项目，只会读取它。使用新项目前请检查：摘要中列出的部分、一次构建，以及在游戏中测试地图。如果某个部分没有正确导入，请告诉我们。
+The import does not change the old project. Check the parts in the summary, then build and test the map in the game.	导入不会更改旧项目。请检查摘要中的各部分，然后构建地图并在游戏中测试。
 The import is experimental. Some parts can be imported incorrectly.	导入为实验性功能。某些部分可能导入不正确。
 Report feedback…	发送反馈…
  file	 个文件
@@ -3013,7 +3011,7 @@ Background	背景
 Could not export the map: 	无法导出地图: 
 Could not read the file: 	无法读取文件: 
 Could not save 	无法保存 
-Creep is hidden (View > Map content shows it again)	菌毯已隐藏 (视图 > 地图内容可再次显示)
+Hid the creep. Show it in View > Map content.	已隐藏菌毯。可在视图 > 地图内容中显示。
 Cut the terrain	剪切地形
 Delete the selected layers (Del in Map layers)	删除所选图层 (在地图图层中按 Del)
 Did not add 	未添加 
@@ -3031,7 +3029,7 @@ How layers get into the map that you play	图层如何进入你所玩的地图
 Keep in export	导出时保留
 La&yer	图层(&Y)
 Lasso	套索
-Lasso: draw round the tiles to select. Shift adds, Ctrl removes. Then Ctrl+C copies, and Move moves them.	套索: 围绕图块绘制以选择。Shift 添加，Ctrl 移除。然后 Ctrl+C 复制，“移动”可移动它们。
+Lasso: draw around the tiles to select. Shift adds, Ctrl removes.	套索：围绕要选择的图块绘制。Shift 添加，Ctrl 移除。
 Layer list	图层列表
 Layers	图层
 Layers stay in this map file while you work on them.\n\nTo make the map that you play in StarCraft, use File > Export map. 	处理期间，图层保存在此地图文件中。\n\n要制作在 StarCraft 中游玩的地图，请使用 文件 > 导出地图。
@@ -3047,7 +3045,7 @@ Move layer: a drag on the map moves the selected layers. The other modes' tools 
 Move: drag the selected terrain to another place.	移动：将所选地形拖到其他位置。
 Moved the layers back to the side bar	已将图层移回侧栏
 Moved the layers to their own window	已将图层移到独立窗口
-Moved the terrain (one undo step)	已移动地形 (一步撤销)
+Moved the terrain	已移动地形
 New layer	新建图层
 New layer (Ctrl+Alt+N)	新建图层 (Ctrl+Alt+N)
 New layer: the tools now change this layer	新建图层: 现在工具会更改此图层
@@ -3056,11 +3054,11 @@ Not available: no terrain is selected.	不可用: 未选择地形。
 Notes	备注
 Notes for the mappers. Not in the game. File > Export leaves them out.	给地图作者的备注。不在游戏中。文件 > 导出会将其排除。
 Nothing to move there: make the selection larger	那里没有可移动的内容: 请扩大选区
-Nothing to move there: this layer has no terrain in the selection	那里没有可移动的内容: 此图层在选区内没有地形
+The selection has no terrain on this layer	选区在此图层上没有地形
 Open a map first: the files go into the map	请先打开地图: 文件会放入地图
 Paste on the layer: click to place it, and then drag to move it. R turns it, M mirrors it. Right-click or Esc stops.	粘贴到图层: 点击放置，然后拖动移动。R 旋转，M 镜像。右键单击或 Esc 停止。
 Pasted on the layer. Drag to move it. Ctrl+V pastes again.	已粘贴到图层。拖动可移动。Ctrl+V 可再次粘贴。
-Protected terrain is hidden (View > Map content shows it again)	受保护的地形已隐藏 (视图 > 地图内容可再次显示)
+Hid the protected terrain. Show it in View > Map content.	已隐藏受保护地形。可在视图 > 地图内容中显示。
 Put the layers back in the side bar	将图层放回侧栏
 Remove this symmetry anchor	移除此对称锚点
 Removed the file	已移除文件
@@ -3110,14 +3108,14 @@ Recentered the symmetry anchor	对称锚点已重新居中
 Add symmetry &anchor	添加对称锚点(&A)
 Merged the symmetry anchors	已合并对称锚点
 Moved the symmetry anchor. Double-click it to remove it.	已移动对称锚点。双击可将其移除。
-Symmetry center: drag it to move it, double-click it to put it in the middle, right-click it for more	对称中心：拖动以移动，双击放到中间，右键单击查看更多
-Symmetry anchor: drag it to move it, double-click it to remove it, right-click it for more	对称锚点：拖动以移动，双击将其移除，右键单击查看更多
+Symmetry center: drag to move it. Double-click to center it on the map.	对称中心：拖动可移动。双击可将其置于地图中心。
+Symmetry anchor: drag to move it. Double-click to remove it.	对称锚点：拖动可移动。双击可移除。
 Clear the terrain mas&k	清除地形遮罩(&K)
 Do not &ask again	不再询问(&A)
-A save does not ask about missing start locations. To ask again: Program options > Saving maps.	保存时不再询问缺少的起始位置。要再次询问：程序选项 > 保存地图。
+Turned off the start location check. Turn it on in Program options > Map.	已关闭起始位置检查。可在程序选项 > 地图中开启。
 D&rag to move objects	拖动对象以移动(&R)
-A drag moves units, doodads, sprites and locations	拖动会移动单位、装饰物、精灵和位置
-A drag does not move units, doodads, sprites or locations	拖动不会移动单位、装饰物、精灵或位置
+Turned on dragging of units, doodads, sprites and locations	已开启拖动单位、装饰物、精灵和区域
+Turned off dragging of units, doodads, sprites and locations	已关闭拖动单位、装饰物、精灵和区域
 A drag does not move objects. To move them: Options > Drag to move objects.	拖动不会移动对象。要移动：选项 > 拖动对象以移动。
 Painting terrain	绘制地形
 Detailed tiles	细节图块
@@ -3132,7 +3130,7 @@ New folder…	新建文件夹…
 New folder here…	在此新建文件夹…
 Rename folder	重命名文件夹
 Move custom terrain	移动自定义地形
-A folder with this name is already there.	已有同名文件夹。
+A folder with this name already exists.	已有同名文件夹。
 The folder has custom terrain: drag it out of the folder first, or delete it	文件夹中有自定义地形：请先将其拖出文件夹或删除
 The folder has other files: it stays	文件夹中有其他文件：保留该文件夹
 Add to &favorites	&添加到收藏
@@ -3192,14 +3190,14 @@ Size: medium (Ctrl+wheel changes it)	大小：中（Ctrl+滚轮更改）
 Size: large (Ctrl+wheel changes it)	大小：大（Ctrl+滚轮更改）
 Serial 	序列号 
 Exclude	排除
-Direct3D 12 on newer video cards, Vulkan on older ones. If the video card cannot use it: the other, then software drawing (default).	较新的显卡使用 Direct3D 12，较旧的显卡使用 Vulkan。如果显卡无法使用：另一个，然后是软件绘制（默认）。
-Vulkan. If the video card cannot use it: Direct3D 12, then software drawing.	Vulkan。如果显卡无法使用：Direct3D 12，然后是软件绘制。
+Direct3D 12 on newer video cards, Vulkan on older ones (default)	较新的显卡使用 Direct3D 12，较旧的使用 Vulkan（默认）
+Vulkan, or Direct3D 12 when the video card does not support it	Vulkan，显卡不支持时使用 Direct3D 12
 Graphics: Vulkan after a restart	图形：重启后使用 Vulkan
 Search upgrades	搜索升级
 Search technologies	搜索科技
 &Show terrain outside map	显示地图边界外的地形(&S)
-Map layers: terrain outside of map boundaries shows	地图图层：显示地图边界外的地形
-Map layers: terrain outside of map boundaries is hidden	地图图层：已隐藏地图边界外的地形
+Showed the terrain outside the map	已显示地图外的地形
+Hid the terrain outside the map	已隐藏地图外的地形
 Terrain can be edited only inside the map. To go outside it, paint on a layer and move the layer.	只能在地图内编辑地形。要放到地图外，请先在图层上绘制，然后移动图层。
 Simulate r&ush distance	模拟 Rush 距离(&U)
 Rush distance	Rush 距离
@@ -3217,7 +3215,7 @@ Rush distance: no worker reached the other start location	Rush 距离：没有�
 Rush distance: %ls to %ls game seconds	Rush 距离：游戏时间 %ls 至 %ls 秒
 A worker walks from each start location to each other start location, at Fastest	一个工人从每个起始位置走到其他每个起始位置，最快速度
 The rush distance simulation is not available for Cosmonarchy BW maps. The mining simulation is.	Rush 距离模拟不适用于 Cosmonarchy BW 地图。采矿模拟可用。
-Mining: %ls minerals a minute	采矿：每分钟 %ls 晶矿
+Mining: %ls minerals per minute	采矿：每分钟 %ls 晶矿
 %d workers on minerals at each base, %d game minute at Fastest	每个基地 %d 名采矿工人，最快速度 %d 游戏分钟
 %d workers on minerals at each base, %d game minutes at Fastest	每个基地 %d 名采矿工人，最快速度 %d 游戏分钟
 Select a music track	请选择一首音乐曲目
@@ -3256,7 +3254,7 @@ Map layers are experimental. Keep a copy of your map, and report what does not w
 Duplicate linked	链接复制
 Unlink	取消链接
 Linked duplicate: it follows the changes of the original. Move it with Move layer.	链接副本：它会跟随原图层的更改。用“移动图层”移动它。
-Unlinked: the layer is one of its own now	已取消链接：该图层现在是独立的
+Unlinked the layer	已取消图层链接
 A linked duplicate follows its original: edit 	链接副本跟随其原图层：请编辑 
 the original	原图层
 , or Unlink this layer (right-click it in Map layers)	，或取消此图层的链接（在地图图层中右键单击）
@@ -3293,7 +3291,7 @@ Could not search	无法搜索
 List: s&prites	列表：精灵(&P)
 &List: icons	列表：图标(&L)
 In the accent color	使用强调色
-The units' icons in the palettes and the Data workspace: in the accent color, not the game's yellow	调色板和“数据”工作区中的单位图标：使用强调色，而不是游戏的黄色
+Show unit icons in the accent color instead of the game's yellow	以强调色而非游戏的黄色显示单位图标
 Unit icons	单位图标
 Unit icons: in the accent color	单位图标：强调色
 Unit icons: in the game's yellow	单位图标：游戏的黄色
@@ -3338,9 +3336,9 @@ The end point (drag it)	终点（拖动它）
 Specific players	指定玩家
 Diagnostics	诊断
 Show system diagnostics	显示系统诊断
-The frames a second and the memory that StarDraft uses, at the right of the status bar	每秒帧数和 StarDraft 使用的内存，显示在状态栏右侧
-Status bar: frames a second and memory	状态栏：每秒帧数和内存
-Status bar: no diagnostics	状态栏：不显示诊断
+Show frames per second and memory use in the status bar	在状态栏显示每秒帧数和内存占用
+Showed the system diagnostics	已显示系统诊断
+Hid the system diagnostics	已隐藏系统诊断
 Search for better start places of the workers at each base. The search runs before the game starts.	为每个基地的农民搜索更好的起始位置。搜索在游戏开始前进行。
 Search for the places where a worker returns its cargo sooner. The search runs before the game starts.	搜索农民更早回矿的位置。搜索在游戏开始前进行。
 Search for trips that go to the next mineral field and back (mineral walking). The search runs before the game starts.	搜索先去相邻矿再返回的路线（mineral walking）。搜索在游戏开始前进行。
@@ -3382,8 +3380,8 @@ Drag to make Variations taller or shorter	拖动以调整变体区域的高度
 Hide variations	隐藏变体
 Show variations	显示变体
 Symmetry: click to select the mirrors (Alt+0 to Alt+4)	对称：单击选择镜像（Alt+0 至 Alt+4）
-Immersive mode on	沉浸模式已开启
-Immersive mode off	沉浸模式已关闭
+Turned on immersive mode	沉浸模式已开启
+Turned off immersive mode	沉浸模式已关闭
 Immersive mode	沉浸模式
 Locked	已锁定
 Sounds and effects for edits on the map	编辑地图时的声音和效果
@@ -3456,8 +3454,8 @@ Unit warnings	单位警告
 Unit &warnings	单位警告(&W)
 The game does not create this unit: it is partly outside the map	游戏不会创建此单位：它有一部分在地图外
 The game does not create this unit: it cannot stand on this ground	游戏不会创建此单位：它不能站在此地形上
-Unit warnings show: the units that the game does not create	显示单位警告：游戏不会创建的单位
-Unit warnings are hidden (View > Map content shows them again)	单位警告已隐藏（“视图 > 地图内容”可再次显示）
+Showed warnings on units that the game does not create	已在游戏不会创建的单位上显示警告
+Hid the unit warnings. Show them in View > Map content.	已隐藏单位警告。可在视图 > 地图内容中显示。
 Stac&ked units	重叠的单位(&K)
 No units are stacked	没有重叠的单位
 &Mod terrain mapper…	Mod 地形映射器(&M)…
@@ -3468,10 +3466,10 @@ Pie palett&e	饼形调色板(&E)
 &Quick open…	快速打开(&Q)…
 &Quick picker…	快速选取器(&Q)…
 &Test in Hyperion (melee)	在 Hyperion 中测试（对战）(&T)
-(not necessary)	（无需）
+(optional)	（可选）
 (older lines dropped)\n	（较早的行已丢弃）\n
 ).\n\nThe release before the update is in its place again	）。\n\n更新前的版本已恢复
-. Its window shows the samples and the lines that run; close it to write the report.	。其窗口显示样本和正在运行的行；关闭窗口即可写入报告。
+. Close its window to write the report.	。关闭其窗口即可写入报告。
 . The texts are more than 65535 bytes: only StarCraft: Remastered can open the map.	。文本超过 65535 字节：只有 StarCraft: Remastered 能打开此地图。
 : the file is not a map (.scm, .scx, .chk, .hxm) or a project	：该文件不是地图（.scm、.scx、.chk、.hxm）或项目
 ; no place for a town hall	；没有主基地的位置
@@ -3502,8 +3500,8 @@ Content-Type: application/json\r\n	Content-Type: application/json\r\n
 Could not delete the file 	无法删除文件 
 Could not delete the folder 	无法删除文件夹 
 Could not import the file. It has no "id" column. The first row must give the column names, with "id" for the entry numbers.	无法导入文件。它没有“id”列。第一行必须给出列名，条目编号使用“id”。
-Could not make the folder 	无法创建文件夹 
-Could not make the new project: 	无法创建新项目： 
+Could not create the folder 	无法创建文件夹 
+Could not create the project: 	无法创建新项目： 
 Could not move the file 	无法移动文件 
 Could not rename the folder 	无法重命名文件夹 
 Could not write to the map's folder. Select another place for the map.	无法写入地图所在的文件夹。请为地图选择其他位置。
@@ -3539,8 +3537,8 @@ ISOM terrains: maps opened from now on use the built-in mod terrains	ISOM 地形
 ISOM terrains: maps opened from now on use the terrain rules file	ISOM 地形：此后打开的地图使用地形规则文件
 Import CSV…	导入 CSV…
 Import the values of a CSV file into this .dat file. The "id" column gives the entries. The first row gives the columns.	将 CSV 文件中的值导入此 .dat 文件。“id”列给出条目。第一行给出各列。
-Where town halls cannot go: the box of a town hall or a start location must not reach into the red areas	主基地无效区域：主基地或出生点的方框不能进入红色区域
-Where resources cannot go: the box of a resource must not reach into the orange areas	资源无效区域：资源的方框不能进入橙色区域
+Showed the areas where town halls and start locations cannot go (red)	已显示主基地和起始位置的无效区域（红色）
+Showed the areas where resources cannot go (orange)	已显示资源的无效区域（橙色）
 Inverted location	反向位置
 Loaded the Hyperion plugin: maps open and save as .hxm too, and Tools > Hyperion tests them	已加载 Hyperion 插件：地图也可打开和保存为 .hxm，工具 > Hyperion 可测试地图
 Lock angle	锁定角度
@@ -3630,9 +3628,9 @@ Use this terrain	使用此地形
 Use this tile	使用此图块
 Use this unit	使用此单位
 Zoom and pan	缩放和平移
-epTrace closed without a report. Start the map in StarCraft before you start epTrace, and close epTrace's window (not the game) to write the report.	epTrace 关闭时没有报告。请先在 StarCraft 中启动地图，再启动 epTrace；并关闭 epTrace 的窗口（不是游戏）以写入报告。
-epTrace report: no samples. epTrace did not find a script line that runs. Code in onPluginStart and in triggers that run once at map start runs before epTrace can see it; code that runs each trigger cycle (beforeTriggerExec, afterTriggerExec, triggers that repeat) shows in the report.	epTrace 报告：没有样本。epTrace 未找到运行的脚本行。onPluginStart 中的代码和地图开始时只运行一次的触发器中的代码，在 epTrace 能看到之前就已运行；每个触发周期运行的代码（beforeTriggerExec、afterTriggerExec、重复的触发器）会显示在报告中。
-Protects the built map so that map editors cannot open it. Your project files do not change.	保护已构建的地图，使地图编辑器无法打开它。项目文件不会改变。
+epTrace closed without a report. Start the map in StarCraft first, then epTrace. To write the report, close the epTrace window.	epTrace 已关闭，但没有报告。请先在 StarCraft 中启动地图，再启动 epTrace。关闭 epTrace 窗口即可写入报告。
+epTrace report: no samples. epTrace sees only code that runs each trigger cycle, not code that runs once at map start.	epTrace 报告：无样本。epTrace 只能看到每个触发器周期运行的代码，看不到地图开始时运行一次的代码。
+Protect the built map from being opened in map editors	保护构建的地图，使其无法在地图编辑器中打开
 frame %d  ·  tick %d%ls	帧 %d  ·  刻 %d%ls
 more in the Custom list	自定义列表中还有更多
 more in the palette	调色板中还有更多
@@ -3648,7 +3646,7 @@ Each computer has its own value. Use it only for what that player sees, for exam
 Each computer has its own value. Use it only for what that player sees, for example in Run local block. For a value that is the same on each computer, use "{player}'s mouse y on the map".	每台电脑有各自的值。仅用于该玩家所见的内容，例如在“运行本地块”中。对于每台电脑相同的值，请使用“{player}'s mouse y on the map”。
 Each computer has its own value. Use it only for what that player sees, for example in Run local block. To send it to every computer, use "Share a local value".	每台电脑有各自的值。仅用于该玩家所见的内容，例如在“运行本地块”中。要发送给每台电脑，请使用“共享本地值”。
 Game time in seconds	游戏时间（秒）
-Goes through the units of a unit group: "the unit" is each one. A unit that died runs "When it dies" one time and leaves the group.	遍历单位组中的单位：“该单位”是其中每一个。死亡的单位会运行一次“死亡时”并离开该组。
+Goes through the units of a unit group: "the unit" is each one. A unit that died runs "When it dies" once and leaves the group.	遍历单位组中的单位：“该单位”是其中每一个。死亡的单位会运行一次“死亡时”并离开该组。
 How long the game has run, in game seconds: the time that the Elapsed time condition reads. At Fastest speed, a game second is shorter than a real second.	游戏已运行的时间，以游戏秒计：即“已用时间”条件读取的时间。在最快速度下，一游戏秒比一现实秒短。
 How many of Player 1 to Player 8 are in the game: people and computers that have not left.	玩家 1 到玩家 8 中仍在游戏中的数量：未离开的人类和电脑。
 If the difference between score and target is at most 5: the score is near the target.	如果分数与目标的差最多为 5：分数接近目标。
@@ -3663,7 +3661,7 @@ Moves a location by a distance in a direction, in pixels. One tile is 32 pixels.
 Player 1's name is "Mapmaker": give the map maker access to test commands.	玩家 1 的名称是“Mapmaker”：让地图作者可以使用测试命令。
 Runs its actions for each unit made since this loop last ran: trained, built, morphed, or made by a trigger. Inside the loop, the unit is "the unit".	对自上次循环运行以来制造的每个单位运行其动作：训练、建造、变形或由触发器制造。在循环内，该单位是“该单位”。
 Runs its actions for each unit on the map that matches. Inside the loop, the unit is "the unit". For one player, it goes through only that player's units (faster).	对地图上每个匹配的单位运行其动作。在循环内，该单位是“该单位”。对于一名玩家，只遍历该玩家的单位（更快）。
-Runs its blocks one time for each item of the list, or 8 times for a player array. The counter is the number of the item, for example 0, 1, 2 and so on. Use the counter as the index, for example "change item counter of the list".	对列表的每一项运行其块一次，对玩家数组则运行 8 次。计数器是项的编号，例如 0、1、2 等。将计数器用作索引，例如“更改列表的项 计数器”。
+Runs its blocks once for each item of the list, or 8 times for a player array. The counter is the number of the item, for example 0, 1, 2 and so on. Use the counter as the index, for example "change item counter of the list".	对列表的每一项运行其块一次，对玩家数组则运行 8 次。计数器是项的编号，例如 0、1、2 等。将计数器用作索引，例如“更改列表的项 计数器”。
 Set gold to the number in the chat line after "-give ": the value of a chat command.	将 gold 设为聊天行中“-give ”之后的数：聊天命令的值。
 Set hp to hp + 20, but at least 0 and at most 100: heal the hero, but not above 100.	将 hp 设为 hp + 20，但至少为 0，至多为 100：治疗英雄，但不超过 100。
 Set start to game seconds since the game started: keep the time when the wave starts. Subtract it later to get the wave's time.	将 start 设为游戏开始后的游戏秒数：保存波开始的时间。稍后减去它即可得到该波的时间。
@@ -3721,8 +3719,8 @@ Red factor	红色系数
 Green factor	绿色系数
 Blue factor	蓝色系数
 Factor on R, G and B	R、G、B 共同系数
-0: gray. 1: as it is. Above 1 it goes down again (the plugin's curve).	0：灰色。1：不变。大于 1 时又会降低（插件的曲线）。
-0: at once	0：立即
+0 is gray, 1 is unchanged. Above 1, saturation drops again.	0 为灰色，1 为不变。大于 1 时饱和度再次降低。
+0: immediately	0：立即
 Add stop	添加色标
 Remove stop	删除色标
 Copied	已复制
@@ -3731,7 +3729,7 @@ darkest	最暗
 brightest	最亮
 Keep recolor preview	保留重新着色预览
 The map shows the recolor also when this window is closed	关闭此窗口后地图仍显示重新着色
-One stop, every value 1, time 0 (no change of the colors)	一个色标，所有值为 1，时间 0（颜色不变）
+Reset to one stop that does not change the colors	重置为一个不改变颜色的色标
 Order one unit to build	命令一个单位建造
 order {unit} to build {building} at {where}	命令 {unit} 在 {where} 建造 {building}
 morph {unit} into {type}	将 {unit} 变形为 {type}
@@ -3830,7 +3828,7 @@ Drag: the right edge	拖动：右边缘
 Drag: the top edge	拖动：上边缘
 Drag: the top left corner	拖动：左上角
 Drag: the top right corner	拖动：右上角
-Edit > Resize map: drag the map's edges on the map itself (one undo step)	编辑 > 调整地图大小：在地图上直接拖动地图的边缘 (一步撤销)
+Drag the edges on the map itself	直接在地图上拖动边缘
 Editors can change terrain, units, doodads, sprites and locations. Each person keeps a local copy of the map, also after you remove them.	编辑者可以更改地形、单位、装饰物、精灵和位置。每个人都保留地图的本地副本，即使在您将其移除之后也是如此。
 End session	结束会话
 End the session for all participants?	为所有参与者结束会话？
@@ -3872,9 +3870,9 @@ Only a Zerg Larva, a Zerg Egg or a Zerg Cocoon morphs with this block. For other
 Options…	选项…
 P&si power	灵能供能(&S)
 People	成员
-Psi power is hidden	灵能供能已隐藏
+Hid the psi power	已隐藏灵能供能
 Psi power shows the game's rule only: in Mod support mode other units give power too, so it shows nothing	灵能供能只显示游戏的规则：在模组支持模式下其他单位也会供能，因此不显示任何内容
-Psi power: light blue buildings have power from a Pylon of their owner, red buildings have no power	灵能供能：浅蓝色建筑由其所有者的水晶塔供能，红色建筑没有供能
+Showed the psi power. Light blue buildings have power, red buildings do not.	已显示灵能供能。浅蓝色建筑有供能，红色建筑没有。
 Recent changes	最近的更改
 Reconnecting…	正在重新连接…
 Reset invite links	重置邀请链接
@@ -3885,7 +3883,6 @@ Resize map	调整地图大小
 Resize map: drag an edge or a corner, or drag inside to move the content. Enter applies, Esc cancels.	调整地图大小：拖动边缘或角；在内部拖动可移动内容。Enter 应用，Esc 取消。
 Resize map: the map keeps its size	调整地图大小：地图保持原大小
 S&tars in space	太空中的星星(&T)
-Say something	说点什么
 Search maps on scmscx.com	在 scmscx.com 上搜索地图
 Session: connecting…	会话：正在连接…
 Session: waiting for participants	会话：正在等待参与者
@@ -3898,7 +3895,7 @@ Space platform	太空平台
 Stop following	停止跟随
 Stop following 	停止跟随 
 Stopped following	已停止跟随
-The download stopped before the end. Try again.	下载在完成前中断。请重试。
+Could not finish the download. Try again.	下载在完成前中断。请重试。
 The file from scmscx.com is not a StarCraft map.	来自 scmscx.com 的文件不是 StarCraft 地图。
 The invite links are not ready yet	邀请链接尚未就绪
 The map is protected: it cannot be copied from	地图受保护：无法从中复制
@@ -3952,7 +3949,7 @@ It does not fit within %d pixels.	在 %d 像素内都放不下。
 It fits less than 8 pixels away.	在不到 8 像素外放得下。
 It fits %d pixels away.	在 %d 像素外放得下。
 Pathing problems show the pathing nodes where the unit does not fit. Units can get stuck at a red node.	寻路问题显示单位放不下的寻路节点。单位可能会卡在红色节点处。
-Pathing problems are hidden (View > Display)	寻路问题已隐藏（视图 > 显示）
+Hid the pathing problems	已隐藏寻路问题
 Pathing problems for %ls	%ls 的寻路问题
 Selec&t tiles at node	选择节点处的图块(&T)
 Suggest pathing fi&x	建议寻路修复(&X)
@@ -3970,7 +3967,7 @@ Changed %d tiles (Ctrl+Z undoes it)	已更改 %d 个图块（Ctrl+Z 撤销）
 Closed the suggested fix: the map changed	地图已更改，已关闭建议的修复
 Selected 1 tile at the pathing node of region %d	已选择区域 %d 寻路节点处的 1 个图块
 Selected %d tiles at the pathing node of region %d	已选择 %d 个图块（区域 %d 的寻路节点处）
-The pathing node is not there now: the map changed	寻路节点已不在那里：地图已更改
+The pathing node no longer exists because the map changed	地图已更改，寻路节点已不存在
 &Edited graphics	编辑后的图形(&E)
 Turned on Edited graphics	已打开编辑后的图形
 Turned off Edited graphics	已关闭编辑后的图形
@@ -3979,7 +3976,7 @@ In the game, this unit keeps the old graphics. Turn on New graphics for preplace
 Not shown on the map	地图上不显示
 The map view does not show this value. The game uses it.	地图视图不显示此值。游戏会使用它。
 Show next player's color	显示下一个玩家的颜色
-The map's ground under the image: show or hide	图像下方的地图地面：显示或隐藏
+Show or hide the map's ground under the image	图像下方的地图地面：显示或隐藏
 Add a trigger after the selected block	在所选块之后添加触发器
 Add LangUMS code	添加 LangUMS 代码
 Add block of LangUMS text	添加 LangUMS 文本块
@@ -4016,7 +4013,7 @@ Add list	添加列表
 Added a list	已添加列表
 The blocks file could not be read. StarDraft does not save over it: 	无法读取块文件。StarDraft 不会覆盖它：
 Another program changed the generated triggers. They show as classic triggers, and a save does not build the blocks. Delete them on the Classic triggers page, then select Build again.	另一个程序更改了生成的触发器。它们显示为经典触发器，保存时不会构建这些块。请在经典触发器页面删除它们，然后选择重新构建。
-Build again	重新构建
+Rebuild	重新构建
 Another program changed the LangUMS text in the map. Its triggers stay, and a save does not build the blocks.	另一个程序更改了地图中的 LangUMS 文本。其触发器保留，保存时不会构建这些块。
 Use blocks	使用块
 Use text	使用文本
@@ -4065,8 +4062,8 @@ Turn	旋转
 Turn 180°	旋转 180°
 Mirror left-right	左右镜像
 Mirror top-bottom	上下镜像
-The players' parts are turned round the middle (the terrain is not exactly the same)	玩家区域绕中心旋转（地形不完全相同）
-Each player's part is the same, exactly	每个玩家的区域完全相同
+Turn each player's part around the center. The terrain is not exactly the same.	玩家区域绕中心旋转（地形不完全相同）
+Exactly the same part for each player	每个玩家的区域完全相同
 96 x 96 tiles	96 x 96 格
 128 x 128 tiles, as most ladder maps	128 x 128 格，与大多数天梯地图相同
 160 x 160 tiles	160 x 160 格
@@ -4113,7 +4110,7 @@ A new seed: the settings and the pins stay	新种子：设置和固定项保持�
 The seed before	上一个种子
 The seed after	下一个种子
 Unpin all	全部取消固定
-The bases, ramps and chokes that you moved or set go back to the seed	你移动或设置的基地、坡道和隘口回到种子的值
+Reset the bases, ramps and chokes that you moved	重置您移动过的基地、坡道和隘口
 Advanced	高级
 Show advanced settings	显示高级设置
 Hide advanced settings	隐藏高级设置
@@ -4137,7 +4134,7 @@ Terrain mix	地形构成
 Rest	其余
 The ground, the high ground and the water	地面、高地和水
 Close page	关闭页面
-Make this map in a tab of its own, with its doodads	在单独的标签页中创建此地图（含装饰物）
+Create this map in a new tab, with its doodads	在单独的标签页中创建此地图（含装饰物）
 Rush	Rush
 Natural	二矿
 bases	个基地
@@ -4147,7 +4144,7 @@ Generating the preview…	正在生成预览…
 Seed 	种子 
 try 	尝试 
 The check found a problem in every try. Generate again, or move a base, a ramp or a choke.	每次尝试的检查都发现问题。请重新生成，或移动基地、坡道或隘口。
-Moved: too near the map's edge (or its copy is)	已移动：离地图边缘太近（或其副本太近）
+Moved it away from the map edge	已从地图边缘移开
 Moved: too near its own copy across the symmetry	已移动：离对称另一侧的副本太近
 Moved: a natural stays next to its main	已移动：二矿要在主基地旁边
 Moved: too near another base	已移动：离另一个基地太近
@@ -4157,7 +4154,7 @@ A click selects the next symmetry	单击选择下一个对称方式
 Pinned (a right-click unpins it)	已固定（右键单击取消固定）
 Main ramp. Drag along the main's edge, wheel to set the width (	主基地坡道：沿主基地边缘拖动；滚轮设置宽度（
  slopes)	 个坡段）
-Natural exit. Drag round the natural, wheel to set the width (	二矿出口：绕二矿拖动；滚轮设置宽度（
+Natural exit. Drag around the natural, wheel to set the width (	二矿出口：绕二矿拖动；滚轮设置宽度（
 Main and start location. Drag to move, handle to resize.	主基地及其起始位置：拖动可移动，手柄可调整大小。
 A natural: drag it	二矿：拖动
 Base. Drag to move, right-click to remove.	基地：拖动可移动，右键单击可移除。
@@ -4175,9 +4172,9 @@ Click a point on the map, or press Esc	点击地图上的一个点，或按 Esc
 There is no unit there. Click a unit, or press Esc.	那里没有单位。点击一个单位，或按 Esc。
 There is no location there that this value can use. Click a location, or press Esc.	那里没有此值可用的位置。点击一个位置，或按 Esc。
 The value did not change	值未更改
-The value did not change: its block is not there now	值未更改：其块已不存在
-The value did not change: its command is not there now	值未更改：其命令已不存在
-The value did not change: its condition or action is not there now	值未更改：其条件或动作已不存在
+Could not change the value. Its block no longer exists.	无法更改该值。其块已不存在。
+Could not change the value. Its command no longer exists.	无法更改该值。其命令已不存在。
+Could not change the value. Its condition or action no longer exists.	无法更改该值。其条件或动作已不存在。
 Sets x and y	设置 x 和 y
 Point	点
 Selected the point 	已选择点 
@@ -4194,7 +4191,7 @@ Reset all shortcuts	恢复所有快捷键
 Give every command its default keys?	为每个命令恢复默认按键？
 Reset all	全部重置
 Use here	在此使用
-Press the new key. Esc: no change.	按下新按键。Esc：不更改。
+Press the new key. Esc cancels.	按下新按键。Esc 取消。
 a fixed key	固定按键
 also the key of	也是以下命令的按键：
 Reset keys	恢复默认按键
@@ -4230,7 +4227,7 @@ Lock or unlock: a locked layer does not change	锁定或解锁: 已锁定的图�
 Entry: the form of the open entry	条目：打开的条目的表单
 Table: the entries as rows and their values as columns	表格：条目为行，其值为列
 Form: the selected entry's values	表单：所选条目的值
-Table: every entry of the tab, a value a column	表格：标签页的每个条目，每个值一列
+Table: one row per entry, one column per value	表格：每个条目一行，每个值一列
 A project or a map	项目或地图
 paint terrains, with the edges corrected.	绘制地形，并修正边缘。
 place tiles as they are, with no terrain correction.	按原样放置图块，不修正地形。
@@ -4417,7 +4414,7 @@ How small the patches of the other terrains are	其他地形斑块的大小
 How uneven the edges of the plateaus and of the coast are (the bases keep theirs)	高地台地与海岸边缘的不平整程度（基地保持自己的边缘）
 Lakes away from the bases	远离基地的湖泊
 Land shape	地形形状
-Path width: 6 tiles at 0, 8 at 50 (most ladder maps), 10 at 100	路径宽度：0 时 6 格，50 时 8 格（大多数天梯地图），100 时 10 格
+Width of the paths. Most ladder maps: 50.	路径宽度。大多数天梯地图：50。
 Start to start by ground, close positions	近位出生点之间的地面距离
 The map's side: 128 as most ladder maps	地图边长：128，与大多数天梯地图相同
 The share of the map that is water	地图中水域的比例
@@ -4434,8 +4431,8 @@ Random settings	随机设置
 Random settings and a new seed. The tileset and map size stay, the pins go.	随机设置并使用新种子。图块集和地图大小不变，固定项取消。
 Left-right	左右
 Top-bottom	上下
-Mirror left and right: each player's part is the same, exactly	左右镜像：每个玩家的区域完全相同
-Mirror top and bottom: each player's part is the same, exactly	上下镜像：每个玩家的区域完全相同
+Mirror left and right, with exactly the same part for each player	左右镜像：每个玩家的区域完全相同
+Mirror top and bottom, with exactly the same part for each player	上下镜像：每个玩家的区域完全相同
 Map type	地图类型
 Scenario	剧本
 Start fields	出生点矿区
@@ -4471,7 +4468,7 @@ Click the place on the preview (Esc: none)	在预览上单击位置（Esc：取�
 Lake. Drag to move, wheel to resize, right-click to remove.	湖泊：拖动可移动，滚轮可调整大小，右键单击可移除。
 High ground. Drag to move, wheel to resize, right-click to remove.	高地：拖动可移动，滚轮可调整大小，右键单击可移除。
 At most 32 added features	最多 32 个添加的地形
-Added high ground was left out: it covers a base, a path or a choke, or no ramp fits. Drag it to open ground.	添加的高地被省略：它覆盖了基地、道路或隘口，或没有合适的坡道。请把它拖到空地。
+Could not place the added high ground. Drag it to open ground.	无法放置添加的高地。请将其拖到开阔地面。
  pixels	 像素
 Custom…	自定义…
 quarter tile	四分之一图块
@@ -4619,7 +4616,7 @@ OK or Apply sets the triggers.	“确定”或“应用”会设置触发器。
 Line 	第 
 No change	无更改
 Run once	只运行一次
-The actions run one time in the game: the first time the conditions are true	动作在游戏中只运行一次：条件第一次为真时
+The actions run once in the game, the first time the conditions are true	动作在游戏中只运行一次：条件第一次为真时
 The actions run each time the conditions are true	每次条件为真时都会运行动作
 The map has no sounds in staredit\\wav\\. Add them in the Assets workspace.	地图的 staredit\\wav\\ 中没有声音。请在资源工作区中添加。
    has problems	   有问题
@@ -4657,7 +4654,7 @@ Gas workers for each base	每个基地的瓦斯工人
 Extra workers mine the nearest gas source of each base	额外的工人采集每个基地最近的瓦斯
 %ls gas/min	%ls 瓦斯/分钟
 Last trips (frames) %ls	最近往返(帧) %ls
-%ls minerals and %ls gas a minute	每分钟 %ls 矿物和 %ls 瓦斯
+%ls minerals and %ls gas per minute	每分钟 %ls 矿物和 %ls 瓦斯
 Import from map…	从地图导入…
 Import from map	从地图导入
 Another map…	其他地图…
@@ -4706,7 +4703,7 @@ Could not change the location ID: 	无法更改位置 ID：
 The map's For each blocks need a free switch	地图的 For each 块需要一个空闲开关
 Map history…	地图历史…
 Timeline	时间线
-Map history on: the map file keeps the edits from now on	地图历史已开启：从现在起地图文件会保存编辑记录
+Turned on map history	已开启地图历史记录
 The map is protected: it cannot keep a history	地图受保护：无法保留历史
 Save the map as .scx or .scm to keep a history	将地图另存为 .scx 或 .scm 以保留历史
 Keep the map's edits and play them back	保留地图的编辑并回放
@@ -4732,11 +4729,11 @@ UnitWinX	UnitWinX
 UnitWinY	UnitWinY
 UnitWinW	UnitWinW
 UnitWinH	UnitWinH
-The map had no isometric terrain data (ISOM). Made the ISOM data from the tiles, so the isometric tools work. Saving the map keeps it.	地图没有等距地形数据 (ISOM)。已根据图块生成 ISOM 数据，等距工具现可使用。保存地图即可保留这些数据。
+The map had no isometric terrain data (ISOM), so StarDraft created it from the tiles. Save the map to keep it.	地图没有等距地形数据 (ISOM)。已根据图块生成 ISOM 数据，等距工具现可使用。保存地图即可保留这些数据。
 Reopen	重新打开
 Feedback #	反馈 #
 Map changed on the disk	地图已在磁盘上被更改
-Load again	重新加载
+Reload	重新加载
 Keep my changes	保留我的更改
 Light blue	浅蓝色
 Pale yellow	淡黄色
@@ -4747,8 +4744,8 @@ Clear measured area	清除测量区域
 More symmetry options	更多对称选项
 Map &only	仅地图(&O)
 S&tart locations	起始位置(&T)
-Start locations show	显示起始位置
-Start locations are hidden (View > Display shows them again)	起始位置已隐藏（视图 > 显示 可再次显示）
+Showed the start locations	已显示起始位置
+Hid the start locations. Show them in View > Map content.	已隐藏起始位置。可在视图 > 地图内容中显示。
 C&over ground	掩护地形(&O)
 Where town &halls cannot go	主基地无效区域(&H)
 Where &resources cannot go	资源无效区域(&R)
@@ -4757,18 +4754,18 @@ The selection is on the grid, or does not fit on it	选区位于网格上，或�
 New &Cosmonarchy map	新建 Cosmonarchy 地图(&C)
 New classic ma&p	新建经典地图(&P)
 Map &layers	地图图层(&L)
-Symmetry: none	对称：无
-Doodads stay when you paint terrain over them	在装饰物上绘制地形时，装饰物保留
-Terrain painted over doodads removes them	绘制到装饰物上的地形会移除它们
-Sprites: they play their animations	精灵：播放其动画
-Sprites: still, as the game starts them	精灵：静止，与游戏启动时一致
+Turned off the symmetry	已关闭对称
+Turned on keep doodads when painting	已开启绘制时保留装饰物
+Turned off keep doodads when painting	已关闭绘制时保留装饰物
+Turned on sprite animations	已开启精灵动画
+Turned off sprite animations	已关闭精灵动画
 Click to put the unit back in the picture	点击以将单位放回画面中
 Include units	包括单位
 Player 12 (neutral)	玩家 12（中立）
 Add unit…	添加单位…
 PNG pictures (*.png)	PNG 图片 (*.png)
-Turned the copy, experimental (R and Shift+R turn it, M and Shift+M mirror it)	已旋转副本（实验性；R 和 Shift+R 旋转，M 和 Shift+M 镜像）
-Turned the terrain, experimental	已旋转地形（实验性）
+Turned the copy (experimental)	已旋转副本（实验性）
+Turned the terrain (experimental)	已旋转地形（实验性）
 Mirrored the terrain top and bottom	已上下镜像地形
 Mirrored the terrain left and right	已左右镜像地形
 Start &page	起始页(&P)
@@ -4796,26 +4793,26 @@ No ground path	没有地面路径
 Could not build the map	无法生成地图
 Scripts (*.eps;*.py)	脚本 (*.eps;*.py)
 Sounds (*.ogg;*.wav)	声音 (*.ogg;*.wav)
-Freeze protection off	freeze 保护：关
-Freeze protection on	freeze 保护：开
+Turned off Freeze protection	freeze 保护：关
+Turned on Freeze protection	freeze 保护：开
 Protected 1 tile	已保护 1 个图块
 Unprotected 1 tile	已取消保护 1 个图块
-Protected terrain shows	显示受保护地形
+Showed the protected terrain	已显示受保护地形
 Psi power shows the game's rule only: on a Cosmonarchy BW map other units give power too, so it shows nothing	灵能供能只显示游戏规则：在 Cosmonarchy BW 地图上其他单位也提供灵能供能，因此这里不显示任何内容
 AI Scripts	AI 脚本
 StarDraft 2.exe	StarDraft 2.exe
-The new program did not start. The old program is in its place again.	新程序未能启动。旧程序已恢复原位。
+Could not start the new version. Restored the old version.	无法启动新版本。已恢复旧版本。
 Remix: the selection is too small to copy from. Select 8 x 8 tiles or more.	重组：选区太小，无法复制。请选择 8 x 8 个或更大的图块区域。
-Remix: paint to make terrain like the map's terrain. To copy from an area, select it, then click the tool again.	重组：绘制以生成与地图地形相似的地形。要从某区域复制，请先选择该区域，然后再次点击此工具。
+Remix: paint terrain that looks like the map. To copy from an area, select it, then click the tool.	重组：绘制以生成与地图地形相似的地形。要从某区域复制，请先选择该区域，然后再次点击此工具。
 Remix: making the terrain. Esc stops it.	重组：正在生成地形。按 Esc 停止。
 Remix: stopped. The terrain did not change.	重组：已停止。地形未改变。
-Remix: no change. Paint again for another result.	重组：没有变化。请再次绘制以获得另一种结果。
+Remix: nothing changed. Paint again for another result.	重组：没有变化。请再次绘制以获得另一种结果。
 Remix: the last remix is not finished. Esc stops it.	重组：上一次重组尚未完成。按 Esc 停止。
 Could not remix: the map has no isometric terrain data. To remix its tiles, click Tile above the tools.	无法重组：地图没有等距地形数据。要重组其图块，请点击工具上方的“图块”。
 Could not remix: the selected terrain is protected	无法重组：所选地形受保护
 Remixing…	正在重组…
-The areas where town halls cannot go are hidden	已隐藏主基地无效区域
-The areas where resources cannot go are hidden	已隐藏资源无效区域
+Hid the areas where town halls cannot go	已隐藏主基地无效区域
+Hid the areas where resources cannot go	已隐藏资源无效区域
 Select tiles with the Select tool first	请先用“选择”工具选择图块
 Save as custom terrain	另存为自定义地形
 The custom terrain is not saved	自定义地形未保存
@@ -4852,8 +4849,8 @@ Right-click	右键单击
 Menu	菜单
 D&uplicate	创建副本(&U)
 This project's AI scripts	此项目的 AI 脚本
-Unit collision boxes: the box of each unit that the game uses for its place and its way	单位碰撞框：游戏用于确定单位位置和路径的每个单位的框
-Unit collision boxes are hidden	单位碰撞框已隐藏
+Showed the box that each unit takes up in the game	已显示每个单位在游戏中占用的框
+Hid the unit collision boxes	已隐藏单位碰撞框
 Justin F	Justin F
 IsomTerrain: Copyright (c) 2023 Justin F (MIT License)	IsomTerrain: Copyright (c) 2023 Justin F（MIT 许可证）
 Armoha	Armoha
@@ -4892,9 +4889,9 @@ Delete the script	删除该脚本
 New script…	新建脚本…
 Add an empty script or a ready-made one	添加空脚本或预设脚本
 Copy a game script…	复制游戏脚本…
-A script of the game as blocks, to change	以块形式显示的游戏脚本，可供修改
+Add a game script as blocks that can be edited	将游戏脚本添加为可编辑的块
 Import from a file…	从文件导入…
-A script of an aiscript.bin file (of a mod or another map) as blocks	以块形式显示 aiscript.bin 文件（模组或其他地图）中的脚本
+Add a script from an aiscript.bin file as blocks	将 aiscript.bin 文件中的脚本添加为块
 Game scripts: automatic	游戏脚本：自动
 Game scripts: trigger actions and melee AI	游戏脚本：触发器动作和对战 AI
 Game scripts: trigger actions	游戏脚本：触发器动作
@@ -4979,7 +4976,7 @@ Visible columns	可见列
 Sorted in the default order (the list's)	已按列表的默认顺序排序
 Moved the column	已移动列
 Name in the game	游戏中的名称
-Showed the columns again	已重新显示列
+Showed the columns	已显示列
 Fitted the column width	已调整列宽
 Add page	添加页面
 A new page after this one, with the same picture	在此页后添加一个带相同图片的新页面
@@ -5018,7 +5015,7 @@ U&nprotect terrain	取消保护地形(&U)
 Create loca&tion	创建位置(&T)
 Hide code	隐藏代码
 Show code	显示代码
-Change the size on a picture of the map: drag the edges of a rectangle (one undo step)	更改地图图片上的大小：拖动矩形的边（一步撤销）
+Drag the edges on a picture of the map	在地图图片上拖动边缘
 Play WAV	播放 WAV
 Display speaking portrait	显示说话的肖像
 Sound files	声音文件
@@ -5040,7 +5037,7 @@ Terrain fields of random shapes	随机形状的地形区域
 The light and dark parts, or the colors, of an image	图片的明暗部分或颜色
 A new map that looks like another map	外观与另一张地图相似的新地图
 Copy a map	复制地图
-The size, tileset, terrain and doodads of a map that you have	您已有地图的大小、图块集、地形和装饰物
+The size, tileset, terrain and doodads of another map	另一张地图的大小、图块集、地形和装饰物
 Tiny shapes (about 6 tiles)	极小形状（约 6 个图块）
 Small shapes (about 12 tiles)	小形状（约 12 个图块）
 Medium shapes (about 24 tiles)	中等形状（约 24 个图块）
@@ -5051,22 +5048,22 @@ Half diamond	半菱形
 Thin ridges and spurs and one-step rims are possible	可以生成细长的山脊、突起和单步边缘
 Light and dark	明与暗
 Dark parts are water, light parts are high ground, the rest is ground	暗部为水域，亮部为高地，其余为地面
-The colors are water, ground and high ground (Colors as: the way to read them)	颜色分别为水域、地面和高地（“颜色用作”：解读颜色的方式）
-Water, ground and high ground with their edges: the map can be edited as usual	带边缘的水域、地面和高地：地图可以照常编辑
+The colors are water, ground and high ground	颜色对应水、地面和高地
+Water, ground and high ground with their edges	带边缘的水、地面和高地
 Tiles	图块
-Each tile is the tileset's tile with the nearest colors: no edges, no isometric terrain	每个图块都是颜色最接近的图块集图块：无边缘，无等距地形
+The tiles with the nearest colors, without isometric terrain	颜色最接近的图块，无等距地形
 The tiles nearest to the image's colors	与图片颜色最接近的图块
 Light and saturation	明度与饱和度
 The tiles as light and as gray or colorful as the image, in any hue	图块的明度以及灰度或色彩与图片相符，色相不限
 Own colors	图像自身颜色
-The image's three main color groups are water, ground and high ground (Color order: which is which)	图片的三个主要颜色组分别为水域、地面和高地（颜色顺序：指定各组对应关系）
+The image's three main colors are water, ground and high ground	图像的三种主要颜色对应水、地面和高地
 Blue is water, white and light gray are high ground, the rest is ground	蓝色为水域，白色和浅灰色为高地，其余为地面
 Satellite	卫星图
-Blue is water, green is ground; brown, gray and white are high ground	蓝色为水域，绿色为地面；棕色、灰色和白色为高地
+Blue is water, green is ground, other colors are high ground	蓝色为水，绿色为地面，其他颜色为高地
 Heat map	热力图
-Cold colors (blue, violet) are water, green is ground, warm colors (yellow, red) are high ground	冷色（蓝色、紫色）为水域，绿色为地面，暖色（黄色、红色）为高地
+Cold colors are water, green is ground, warm colors are high ground	冷色为水，绿色为地面，暖色为高地
 RGB	RGB
-The strongest of red, green and blue: red is high ground, green is ground, blue is water	红、绿、蓝中最强的一种：红色为高地，绿色为地面，蓝色为水域
+Red is high ground, green is ground, blue is water	红色为高地，绿色为地面，蓝色为水
 Ground	地面
 The image's transparent parts are ground	图片的透明部分为地面
 The image's transparent parts are null tiles (no terrain)	图片的透明部分为空值图块（无地形）
@@ -5076,19 +5073,19 @@ Crop	裁剪
 The middle square of the image	图片的中央正方形区域
 Terrain that the terrain brush can edit, in the map's look	地形笔刷可编辑的地形，以地图的外观显示
 Map's tiles	地图图块
-The map's own tiles, also those that are not isometric terrain. No isometric terrain.	地图自身的图块，包括非等距地形的图块。无等距地形。
+The map's own tiles, without isometric terrain	地图自身的图块，无等距地形
 Keep	保留
-The new map has the map's water, levels and cliffs at the same places, with new tiles	新地图的水域、高度层和悬崖位置与原图相同，但使用新图块
-The new map has parts of the map at random places: a new layout each time	新地图的部分区域放在随机位置：每次都会生成新布局
+The same water, levels and cliffs, with new tiles	水、高度和悬崖不变，图块全新
+Parts of the map at random places	地图的各部分位于随机位置
 Select the map to copy	请选择要复制的地图
 Previous generation	上一个生成结果
-The generation before (Alt+Left)	上一版本 (Alt+Left)
+Go to the previous generation (Alt+Left)	上一版本 (Alt+Left)
 Next generation	下一个生成结果
-The generation after (Alt+Right)	下一版本 (Alt+Right)
+Go to the next generation (Alt+Right)	下一版本 (Alt+Right)
 Randomize settings	随机设置
-Random settings and a new map. The tileset and map size stay, the pins go.	随机设置并生成新地图。图块集和地图大小保持不变，图钉将被移除。
+Randomize the settings, but keep the tileset and map size. Pins are removed.	随机设置，但保留图块集和地图大小。图钉会被移除。
 Randomize map	随机生成地图
-Another map of the same settings; the pins stay (Space)	使用相同设置生成另一张地图；图钉保留（空格）
+Generate another map with the same settings and pins (Space)	用相同的设置和图钉生成另一张地图（空格）
 Generated in	生成耗时
 Stopped. Select Randomize map or change a setting.	已停止。请选择“随机生成地图”或更改某项设置。
 Some tiles do not fit their neighbors. Select Randomize map.	部分图块与相邻图块不匹配。请选择“随机生成地图”。
@@ -5099,7 +5096,7 @@ A start location cannot reach the others. Select Randomize map.	某个起始位�
 The check found a problem in every attempt. Select Randomize map, or move a base, a ramp or a choke.	每次尝试的检查都发现了问题。请选择“随机生成地图”，或移动基地、坡道或要道。
 Both	两者
 Mirror both ways	双向镜像
-The map is turned 180 degrees round its middle	地图围绕中心旋转 180 度
+Turn the map 180 degrees around its center	地图围绕中心旋转 180 度
 Project and map	项目和地图
 The project goes into a new folder with its name, in this folder	项目会放入此文件夹中以其名称命名的新文件夹
 The map that Build makes	“构建”生成的地图
@@ -5120,19 +5117,19 @@ Fit	适应
 Make as	生成为
 Match	匹配
 Hue	色相
-Turns the image's colors round the color wheel before the tiles are matched (0: as the image is)	在匹配图块前沿色轮旋转图片颜色（0：保持原样）
+Shift the image's colors before the tiles are matched	在匹配图块前偏移图像的色相
 Brightness	亮度
-Less than 0: darker tiles; more than 0: lighter tiles	小于 0：图块更暗；大于 0：图块更亮
+Lower is darker, higher is lighter	越低越暗，越高越亮
 Contrast	对比度
-More than 50: the light and the dark parts are further apart	大于 50：明暗部分的差距更大
+Higher sets the light and dark parts further apart	越高，明暗部分的差异越大
 Read as	读取方式
 Colors as	颜色用作
-Which of the dark, middle and light colors are water, ground and high ground: 6 orders	暗色、中间色和亮色分别对应水域、地面和高地：共 6 种顺序
-More than 50: the light and the dark parts are further apart (more water and high ground)	大于 50：明暗部分的差距更大（水域和高地更多）
+Which of the three main colors are water, ground and high ground	三种主要颜色中哪些为水、地面和高地
+Higher gives more water and more high ground	越高，水和高地越多
 Water below	低于此值为水域
-Parts darker than this are water (0: no water)	比此值更暗的部分为水域（0：无水域）
+Parts darker than this are water	比此更暗的部分为水
 High ground above	高于此值为高地
-Parts lighter than this are high ground (100: no high ground)	比此值更亮的部分为高地（100：无高地）
+Parts lighter than this are high ground	比此更亮的部分为高地
 Invert	反转
 On: dark parts are high ground and light parts are water	开：暗部为高地，亮部为水域
 Transparent	透明
@@ -5154,20 +5151,20 @@ Other minerals	其他矿物
 Other geyser	其他气矿
 Smallest shape	最小形状
 Upside-down parts	颠倒的部分
-Parts of the map can also show top to bottom: more variety, less like the map	地图的部分区域也可以上下颠倒显示：变化更多，但与原图的相似度降低
+Also use parts of the map upside down, for more variety	也使用上下颠倒的地图部分，以增加变化
 Contradictions	矛盾数
 Attempts before restarting	重新开始前的尝试次数
 When no tile fits, the remix backs up and retries. After this many attempts it restarts the map.	没有图块匹配时，重组会回退并重试。达到此次数后将重新开始生成地图。
 Go back	回退
 How far back an attempt can go, in parts of the map. Further back helps on hard maps, but takes longer.	每次尝试最多可回退的距离（以地图区块计）。回退越远，越有助于复杂地图，但耗时更长。
 Restarts	重新开始次数
-How many times the remix starts the map again before it stops. Stop ends it at any time.	重组在停止前重新开始生成地图的次数。随时点击“停止”即可结束。
+How many times the remix restarts the map before it stops	重组停止前重新开始地图的次数
 Repairs before forcing a tile	强制放置图块前的修复次数
-When no tile fits, the remix makes the area round it again. After this many repairs at one place, it puts a tile there that does not fit.	没有图块匹配时，重组会重新生成其周围的区域。在同一位置修复达到此次数后，将强制放置不匹配的图块。
+How many times the remix repairs one place before it uses a tile that does not fit	使用不匹配的图块前，重组修复同一处的次数
 Fix passes	修正轮数
-After the map is filled, how many times the remix makes the areas with tiles that do not fit again.	地图填充完成后，重组对含有不匹配图块的区域重新处理的次数。
+How many times the remix redoes the areas with tiles that do not fit	重组重做含不匹配图块区域的次数
 Tries	尝试次数
-When the result's terrain is far from the source map's, the remix makes the map again, up to this many times, and keeps the best.	如果结果的地形与源地图相差较大，重组最多会重新生成地图这么多次，并保留最佳结果。
+How many maps the remix tries when the terrain differs from the source map. It keeps the best.	地形与源地图不同时，重组尝试的地图数量。保留最好的一张。
 The seed, or a seed code with the pins. Type or paste one, then Enter.	种子，或带图钉的种子代码。输入或粘贴后按 Enter。
 Retry with new seeds	使用新种子重试
 When a generation fails, the page tries new seeds (up to 5)	生成失败时，页面将尝试新种子（最多 5 次）
@@ -5198,7 +5195,7 @@ Add field	添加区域
 A new field: a terrain in shapes of one size	新区域：一种大小相同形状的地形
 Stop the remix. Its tiles so far stay in the preview.	停止重组。已生成的图块保留在预览中。
 Zoom out	缩小
-Zoom in (or the wheel; drag the map to move it)	放大（或滚轮；拖动地图以移动）
+Zoom in (mouse wheel)	放大（鼠标滚轮）
 The share of the map that each field asks for. The rest is the ground.	每个区域所要求的地图比例。其余部分为地面。
 Amount	数量
 Edges	边缘
@@ -5216,11 +5213,11 @@ Purple	紫色
 Pink	粉色
 Brown	棕色
 Ask about missing start locations	询问缺失的起始位置
-Before a save: a map that StarCraft will not start (players without start locations) asks to place them	保存前：若 StarCraft 无法启动地图（有玩家缺少起始位置），则询问是否放置它们
+Ask before saving a map with players that have no start location	保存含有无起始位置玩家的地图前询问
 Allow extra start locations	允许额外起始位置
-Off: a new start location for a player moves the start location that the player has	关：为玩家新增起始位置时，会移动该玩家现有的起始位置
-Use the terrains of a terrain rules file (.isom, from the tools in Tools > Cosmonarchy), not the mod's own. Maps opened after a change use it.	使用地形规则文件（.isom，来自 工具 > Cosmonarchy 中的工具）中的地形，而非模组自带的地形。更改后打开的地图将使用该文件。
-The mod's ramps and bridges from a file (Tools > Cosmonarchy > Ramp and bridge mapper) for the Ramp brush and the Bridge tool	模组的坡道和桥梁来自文件（工具 > Cosmonarchy > 坡道和桥梁映射器），用于坡道笔刷和桥梁工具
+When off, a new start location replaces the player's old one	关闭时，新的起始位置会取代该玩家原来的位置
+Use a terrain rules file (.isom) instead of the mod's own terrains. Reopen maps to apply it.	使用地形规则文件（.isom）代替模组自带的地形。重新打开地图以应用。
+Use ramps and bridges from a file of the Ramp and bridge mapper	使用坡道和桥梁映射器文件中的坡道和桥梁
 Select Crown Launcher's Cosmonarchy folder, or Prerelease or Release	选择 Crown Launcher 的 Cosmonarchy 文件夹，或 Prerelease 或 Release 版本
 Select a terrain rules file (*.isom)	选择地形规则文件 (*.isom)
 Select a passages file (*.scpass)	选择通道文件 (*.scpass)
@@ -5263,7 +5260,7 @@ Make maps with the units of the Cosmonarchy BW mod.	使用 Cosmonarchy BW 模组
 Row	行
 Previous maps	之前的地图
 Next maps	之后的地图
-Opposite corners: a copy turned 180 degrees round the center	对角：绕中心旋转 180 度的副本
+Opposite corners: a copy turned 180 degrees around the center	对角：绕中心旋转 180 度的副本
 Symmetry mode	对称模式
 Turns	旋转
 Mirrors	镜像
@@ -5277,12 +5274,12 @@ Place all	全部放置
 Source only	仅源
 New	新建
 Custom: the tools place your custom terrain. Select custom terrain in the list.	自定义：工具会放置您的自定义地形。请在列表中选择自定义地形。
-Mirror across the 2:1 line from top left to bottom right (the edges of the diamonds)	沿左上到右下的 2:1 线镜像（菱形的边）
-Mirror across the 2:1 line from bottom left to top right (the edges of the diamonds)	沿左下到右上的 2:1 线镜像（菱形的边）
+Mirror across the 2:1 line from top left to bottom right	沿从左上到右下的 2:1 线镜像
+Mirror across the 2:1 line from bottom left to top right	沿从左下到右上的 2:1 线镜像
 Symmetry: click to select the mirrors (Alt+0 to Alt+6)	对称：点击选择镜像（Alt+0 到 Alt+6）
 Symmetry options: the rotation, the copies to place and the terrain of each copy	对称选项：旋转、要放置的副本以及每个副本的地形
 Symmetry options: the rotation	对称选项：旋转
-Overlays: show the map's ground, tiles and units in colors (View > Display)	叠加层：以颜色显示地图的地面、图块和单位（视图 > 显示）
+Show overlays for the ground, tiles and units	显示地面、图块和单位的叠加层
 Turn clockwise what is on the cursor (R, experimental)	顺时针旋转光标上的内容（R，实验性）
 Turn back what is on the cursor (Shift+R, experimental)	逆时针旋转光标上的内容（Shift+R，实验性）
 Invite	邀请
@@ -5292,9 +5289,9 @@ Resource area	资源区域
 Only for its race	仅限其种族
 Layout only (AI)	仅布局（AI）
 Main town (AI)	主城（AI）
-Cloaked: the computer player uses the unit as a layout (where to build or guard); the unit is not made	隐形：电脑玩家将该单位用作布局（建造或守卫的位置）；不会生成该单位
+Cloaked: only a layout that tells the computer player where to build or guard	隐形：仅作为布局，告诉电脑玩家在哪里建造或防守
 Burrowed: on a resource of Player 12, the Hit points field is the number of its resource area	钻地：在玩家 12 的资源上，“生命值”字段为其资源区域的编号
-Lifted: the unit is made only when its owner plays its race	升空：仅当所属玩家使用该种族时才会生成此单位
+Lifted: the game creates the unit only when its owner plays its race	升空：仅当所属玩家使用该种族时才会生成此单位
 Hallucinated: the computer player keeps the layout but does not ask for the unit	幻象：电脑玩家保留布局，但不请求该单位
 Invincible: the computer player's layout belongs to its main town	无敌：电脑玩家的布局属于其主城
 PlayWAV	PlayWAV
@@ -5361,10 +5358,10 @@ Images (*.png;*.bmp;*.gif;*.jpg;*.jpeg)	图片 (*.png;*.bmp;*.gif;*.jpg;*.jpeg)
 New Cosmonarchy map	新建 Cosmonarchy 地图
 New classic map	新建经典地图
 Accent	强调色
-A save asks about missing start locations	保存时会询问缺失的起始位置
-A save does not ask about missing start locations	保存时不询问缺失的起始位置
-A player can have many start locations	一名玩家可以有多个起始位置
-A player has one start location: a new one moves it	一名玩家只有一个起始位置：新增的起始位置会移动它
+Turned on the start location check	已开启起始位置检查
+Turned off the start location check	已关闭起始位置检查
+Turned on extra start locations	已开启额外起始位置
+Turned off extra start locations	已关闭额外起始位置
 Unit icons in the accent color	单位图标使用强调色
 Max	最大
 Ramp and bridge mapper	坡道和桥梁映射器
@@ -5380,7 +5377,7 @@ StarDraft 2 project (*.stardraft;*.eds)	StarDraft 2 项目 (*.stardraft;*.eds)
 Loading preview…	正在加载预览…
 Preview unavailable	无法预览
 Player vision	玩家视野
-Show only the terrain visible to the travelling unit	仅显示行进单位可见的地形
+Show only the terrain visible to the traveling unit	仅显示行进单位可见的地形
 Swap A / B	交换 A / B
 Set endpoints	设置终点
 Click a start and an end on the map. Esc cancels. Drag the map markers to adjust them.	在地图上点击起点和终点。Esc 取消。拖动地图标记即可调整。
@@ -5438,8 +5435,8 @@ Rotates the cursor position, then snaps each copy	旋转光标位置，然后对
 Precise: rotates the cursor position, then snaps each copy	精确：旋转光标位置，然后对齐每个副本
 Brush rotation	笔刷旋转
 The copies rotate the brush around the anchor and flip it across the mirrors	副本绕锚点旋转笔刷，并沿镜像翻转
-Brush rotation: on	笔刷旋转：开
-Brush rotation: off	笔刷旋转：关
+Turned on brush rotation	已开启笔刷旋转
+Turned off brush rotation	已关闭笔刷旋转
 No copies: select the mirrors first	没有副本：请先选择镜像
 Default terrain for copies	副本的默认地形
 Same as the brush	与笔刷相同
@@ -5736,12 +5733,12 @@ the map's triggers are read-only now	地图的触发器现在为只读
 the triggers changed in the list too	列表中的触发器也已更改
 Inspector	检查器
 I&nspector	检查器(&N)
-The Inspector shows	检查器已显示
-The Inspector is hidden (View > Panels > Inspector shows it again)	检查器已隐藏（视图 > 面板 > 检查器可再次显示）
+Showed the Inspector	已显示检查器
+Hid the Inspector. Show it in View > Panels > Inspector.	已隐藏检查器。可在视图 > 面板 > 检查器中显示。
 Selection bar	选择栏
 Selection &bar	选择栏(&B)
-The selection bar shows	选择栏已显示
-The selection bar is hidden (View > Panels > Selection bar shows it again)	选择栏已隐藏（视图 > 面板 > 选择栏可再次显示）
+Showed the selection bar	已显示选择栏
+Hid the selection bar. Show it in View > Panels > Selection bar.	已隐藏选择栏。可在视图 > 面板 > 选择栏中显示。
 Mixed	混合
  units selected	 个单位已选择
  tiles selected	 个图块已选择
@@ -5769,7 +5766,7 @@ Turn clockwise	顺时针旋转
  panel on the right	面板移到右侧
 &Reset panels	重置面板(&R)
 Reset panels	重置面板
-Drag to move, double click to float.	拖动可移动，双击可浮动。
+Drag to move, double-click to float	拖动可移动，双击可浮动
 Fold left side	折叠左侧
 Fold right side	折叠右侧
 Show left side	显示左侧
@@ -5852,7 +5849,7 @@ Claude Code is set up. Restart it to use StarDraft.	Claude Code 已设置。请�
 Codex is set up. Restart it to use StarDraft.	Codex 已设置。请重新启动它以使用 StarDraft。
 Claude Code was not found. Paste the copied command in a terminal.	未找到 Claude Code。请将已复制的命令粘贴到终端。
 Codex was not found. Paste the copied command in a terminal.	未找到 Codex。请将已复制的命令粘贴到终端。
-Setup did not work. Paste the copied command in a terminal.	设置失败。请将已复制的命令粘贴到终端。
+Could not set up the agent. Paste the copied command in a terminal.	设置失败。请将已复制的命令粘贴到终端。
 Setting up Claude Code…	正在设置 Claude Code…
 Setting up Codex…	正在设置 Codex…
 The setup command for Claude Code	用于 Claude Code 的设置命令
@@ -5872,7 +5869,7 @@ Show the list of edits with a picture of the map after each one	显示编辑列�
 Go to the map and play or drag through its edits	转到地图并播放或拖动查看其编辑
 Terrain, units, doodads, sprites, locations, fog of war, layers, protected terrain, map size and tileset	地形、单位、装饰物、精灵、位置、战争迷雾、图层、受保护的地形、地图大小和图块集
 Triggers, briefing, players and forces, map texts, sounds and other files, unit settings and data edits	触发器、简报、玩家和队伍、地图文本、声音和其他文件、单位设置和数据编辑
-The history is saved in this map file and makes it larger. To publish the map, use File > Export: the exported map has no history.	历史保存在此地图文件中，会使文件变大。要发布地图，请使用“文件 > 导出”：导出的地图不含历史。
+The map file keeps the history, which makes it larger. To publish the map without it, use File > Export map.	地图文件保存历史记录，因此会变大。要发布不带历史记录的地图，请使用文件 > 导出地图。
 Clear the Log	清除日志
 The trigger of this error no longer exists	此错误对应的触发器已不存在
 timer	计时器
@@ -5888,8 +5885,8 @@ the whole game	整局游戏
 each player	每个玩家
 A timer counts by itself. No trigger has to count for it.	计时器会自己计时，不需要触发器来计数。
 How long the timer runs, in seconds or in frames. A frame is 42 ms at Fastest.	计时器运行的时长，以秒或帧为单位。在最快速度下，一帧为 42 毫秒。
-Stops: the timer runs one time. Repeats: the timer runs in a loop, and the loop does not drift.	停止：计时器只运行一次。重复：计时器循环运行，且循环不会产生偏差。
-At map start: no trigger is necessary. When a trigger starts it: use the action Start, stop or pause a timer.	地图开始时：不需要触发器。由触发器启动时：使用动作“启动、停止或暂停计时器”。
+Stops: the timer runs once. Repeats: the timer runs in a loop without drift.	停止：计时器只运行一次。重复：计时器循环运行，且循环不会产生偏差。
+At map start: the timer starts by itself. When a trigger starts it: use the action Start, stop or pause a timer.	地图开始时：计时器自动启动。由触发器启动时：使用启动、停止或暂停计时器的动作。
 The whole game: one timer. Each player: every player has their own time and state.	整局游戏：一个计时器。每个玩家：每个玩家有自己的时间和状态。
 There is no timer. Add one in Definitions.	没有计时器。请在定义中添加一个。
 Empty: the timer's own length. A length typed here is for this round only.	留空：使用计时器自身的时长。在此输入的时长只用于这一轮。
@@ -5958,8 +5955,8 @@ portrait	肖像
 unit	单位
 Move StarDraft to the Applications folder first	请先将 StarDraft 移到“应用程序”文件夹
 Auto &convert to terrain	自动转换为地形(&C)
-Placed doodads become terrain	放置的装饰物会变成地形
-Placed doodads stay doodads	放置的装饰物仍是装饰物
+Turned on auto convert to terrain	已开启自动转换为地形
+Turned off auto convert to terrain	已关闭自动转换为地形
 Do not snap	不对齐
 Snap to grid	对齐到网格
 Place anywhere	放置在任意位置
@@ -6008,8 +6005,8 @@ Restore the map to this point? The later edits stay in the history.	将地图恢
 Paint &to protected terrain	绘制到受保护地形(&T)
 Paint to protected terrain	绘制到受保护地形
 paint right up to protected tiles, also where the edge does not blend.	紧贴受保护的图块绘制，即使边缘无法衔接。
-Isometric terrain goes right up to protected tiles	等角地形会紧贴受保护的图块
-Isometric terrain blends in front of protected tiles	等角地形会在受保护的图块前过渡
+Turned on paint to protected terrain	已开启绘制到受保护地形
+Turned off paint to protected terrain	已关闭绘制到受保护地形
 &Add to favorites	添加到收藏(&A)
 &Remove from favorites	从收藏中移除(&R)
 To add a favorite, click the star of a block.	要添加收藏，请点击模块上的星标。
@@ -6446,14 +6443,14 @@ Could not read the game data in this folder:	无法读取此文件夹中的游�
 Set StarCraft folder	设置星际争霸文件夹
 software (WARP)	软件 (WARP)
 The last start with 	上次使用  
- did not show its window: that driver is not used now (Program options > Graphics)	 启动时未显示窗口：现在不使用该驱动程序（程序选项 > 图形）
+ did not show the window. StarDraft no longer uses that driver. Change it in Program options > Appearance.	 未显示窗口。StarDraft 不再使用该驱动程序。可在程序选项 > 外观中更改。
 Could not start: the video card is not usable (	无法启动：显卡不可用（
  is necessary.	 是必需的。
 Graphics: 	图形：
 Sound file	声音文件
 The ISOM could not be made from the tiles: 	无法根据图块生成 ISOM：
-Made the ISOM again from the tiles: 	已根据图块重新生成 ISOM：
- values changed (Undo takes it back)	 个值已更改（撤销可恢复）
+Rebuilt the ISOM from the tiles: 	已根据图块重新生成 ISOM：
+ values changed	 个值已更改
 The ISOM already matches the tiles	ISOM 已与图块一致
 ISOM terrains: maps opened from now on use the terrain rules override	ISOM 地形：此后打开的地图使用替代地形规则
 ISOM terrains: maps opened from now on use the mod's terrain rules	ISOM 地形：此后打开的地图使用模组的地形规则
@@ -6504,8 +6501,8 @@ Exported the wireframe	已导出线框
  as a Cosmonarchy map: the StarCraft folder is not set	 作为 Cosmonarchy 地图：未设置星际争霸文件夹
  changed on the disk, but it could not be read	 在磁盘上已更改，但无法读取
 Another program changed 	其他程序更改了 
-: loaded it again	：已重新加载
-. Load it again? Your unsaved changes will be lost.	。要重新加载吗？未保存的更改将丢失。
+: reloaded	：已重新加载
+. Reload it? Your unsaved changes will be lost.	。要重新加载吗？未保存的更改将丢失。
 Keyboard shortcuts: a key that StarDraft 2 cannot use is left out: 	键盘快捷键：已忽略 StarDraft 2 无法使用的按键：
  doodads where they fit the terrain	 个装饰物（与地形相符之处）
  map revealers	 个地图显示器
@@ -6514,8 +6511,6 @@ Cosmonarchy BW skips these lines of the triggers' Comment actions:	Cosmonarchy B
  start locations	 个起始位置
 &Hidden locations	隐藏的位置(&H)
 &All ranges	所有范围(&A)
-Range of the selected units: 	所选单位的范围：
- is hidden	 已隐藏
 &Protected terrain	受保护的地形(&P)
 &Creep ground	菌毯地面(&C)
 &Doodad tiles	装饰物图块(&D)
@@ -6524,14 +6519,11 @@ Snapped 	已对齐
  to the grid	 到网格
  units: the limit of Cosmonarchy BW	 个单位：Cosmonarchy BW 的上限
 Moved the start location of Player 	已移动起始位置：玩家 
- show again	 重新显示
  (all location slots are in use: 	（所有位置槽都已占用：
  not pasted)	 个未粘贴）
 The copied terrain is 	复制的地形属于 
  units for Player 	 个单位，玩家 
-: click to place them, and again to place more. Right-click or Esc stops.	：单击放置，再次单击可继续放置。右键单击或按 Esc 停止。
-: snap to the grid	：对齐到网格
-: do not snap	：不对齐
+. Click to place them. Esc stops.	。单击放置。Esc 停止。
 left and right	左右
 top and bottom	上下
 the 2:1 line from top left to bottom right	从左上到右下的 2:1 线
@@ -6540,11 +6532,11 @@ Selected all the terrain (	已选择全部地形（
 . Shift+click adds. Ctrl+click removes.	。Shift+单击添加。Ctrl+单击移除。
 Did not fill: the clicked terrain is 	未填充：单击的地形是 
 Selecting 	正在选择 
-. Shift+drag adds tiles. Ctrl+drag removes tiles. To save the tiles as custom terrain, right-click the selection.	。Shift+拖动添加图块。Ctrl+拖动移除图块。要将图块保存为自定义地形，请右键单击选区。
+. Shift+drag adds tiles. Ctrl+drag removes tiles.	。Shift+拖动添加图块。Ctrl+拖动移除图块。
  is selected	 已选中
  is not selected	 未选中
  locations selected)	 个位置已选择）
-; its 	；其中 
+. Left out 	。已略过 
  (R and Shift+R turn it, M and Shift+M mirror it)	（R 和 Shift+R 旋转，M 和 Shift+M 镜像）
 Sight 	视野 
 Ground 	对地 
@@ -6568,7 +6560,7 @@ Build program &as…	程序另存构建(&A)…
 &Documentation	文档(&D)
 Mirrored tiles: 	镜像图块：
  approximate, 	 个近似，
- unmatched. Check the preview and terrain joins. Click to paste; Escape cancels.	 个无匹配。请检查预览和地形衔接。单击粘贴；Esc 取消。
+ unmatched. Click to place them. Esc cancels.	 个未匹配。单击放置。Esc 取消。
 &Sight	视野(&S)
 sight (yellow)	视野（黄色）
 &Target acquisition	索敌(&T)
@@ -6618,8 +6610,8 @@ Remix: changed %d tiles.	重组：已更改 %d 个图块。
 Remixing… %d of %d tiles, try %d	正在重组… %d / %d 图块，第 %d 次尝试
 Remixing… %d of %d tiles	正在重组… %d / %d 图块
 Brush: 	笔刷：
- tiles). Click to place it. Drag to place it again along the way. Right-click or Esc stops.	 图块）。单击放置。拖动可沿途重复放置。右键单击或按 Esc 停止。
-" is already there for this tileset. Replace it?	”在此图块集中已存在。要替换吗？
+ tiles). Click or drag to place it. Esc stops.	 个图块）。单击或拖动放置。Esc 停止。
+" already exists for this tileset. Replace it?	”在此图块集中已存在。要替换吗？
 &Replace	替换(&R)
 Saved the custom terrain 	已保存自定义地形 
  tiles). The Custom list shows it.	 图块）。自定义列表会显示它。
@@ -6627,7 +6619,7 @@ Saved the custom terrain 	已保存自定义地形
 Renamed the custom terrain to 	自定义地形已重命名为 
 "? You cannot undo this.	”？此操作无法撤销。
 Deleted the custom terrain 	已删除自定义地形 
-Made the folder 	已创建文件夹 
+Created the folder 	已创建文件夹 
 . Drag custom terrain onto it to put it there.	。将自定义地形拖到上面即可放入其中。
 Renamed the folder to 	文件夹已重命名为 
 Deleted the folder 	已删除文件夹 
@@ -6667,9 +6659,9 @@ release build	发布版本
 debug build	调试版本
 Could not save aiscripts.json: 	无法保存 aiscripts.json：
 The scripts have a problem, so the map has no scripts\\mapscript.bin until it is fixed: 	脚本有问题，修复前地图中没有 scripts\\mapscript.bin：
-The map's AI scripts did not read, so StarDraft does not change them: 	无法读取地图的 AI 脚本，因此 StarDraft 不会更改它们：
-. Delete the file in Assets to start again.	。要重新开始，请在素材中删除该文件。
-aiscripts.json did not read, so StarDraft does not change it: 	无法读取 aiscripts.json，因此 StarDraft 不会更改它：
+Could not read the map's AI scripts, so StarDraft does not change them: 	无法读取地图的 AI 脚本，因此 StarDraft 不会更改它们：
+. Delete the file in Assets to start over.	。要重新开始，请在素材中删除该文件。
+Could not read aiscripts.json, so StarDraft does not change it: 	无法读取 aiscripts.json，因此 StarDraft 不会更改它：
 Another program changed the mod AI scripts. Open the script again.	其他程序更改了模组的 AI 脚本。请重新打开脚本。
 any unit	任意单位
 at enemies	对敌人
@@ -6752,7 +6744,7 @@ The file has no AI scripts that StarDraft can read: 	该文件没有 StarDraft �
    no changes	   无更改
 A change replaces this script in the mod	更改会替换模组中的此脚本
 Open a script…	打开脚本…
-Show or change a script of the mod	显示或更改模组的脚本
+Open a script from the mod	打开模组中的脚本
 Copy a script…	复制脚本…
 Add a copy of a script with a new ID	以新 ID 添加脚本副本
 No size limit	无大小限制
@@ -6960,7 +6952,7 @@ Close map	关闭地图
 Save the text in the mod	将文本保存到模组
 Open the file in Data	在数据中打开文件
 Edit the text	编辑文本
- frames a second	 帧/秒
+ frames per second	 帧/秒
 Start of video only	仅视频开头
 Another program changed the settings. Try again.	其他程序更改了设置。请重试。
 Could not change the screen	无法更改界面
@@ -6983,7 +6975,6 @@ Cut control	剪切控件
 Delete control	删除控件
 Change text	更改文本
 No screens	无界面
-Go back to the file before the last change	返回到上次更改前的文件
 Could not read the screen. 	无法读取界面。
 Duplicate control	创建控件副本
 Paste control	粘贴控件
@@ -7107,8 +7098,8 @@ Map (.scm or .scx)	地图（.scm 或 .scx）
 Could not read the map: 	无法读取地图：
 Could not generate the map: a new seed, attempt 	无法生成地图：使用新种子，尝试次数 
 : Browse	：浏览
-0 none, 67 about 1 doodad for each 100 tiles (most ladder maps), 100 about 2	0 无，67 约每 100 个图块 1 个装饰物（多数天梯地图），100 约 2 个
-100: the colors of the image; 0: gray; more than 100: stronger colors	100：图像的颜色；0：灰色；大于 100：更浓的颜色
+Number of doodads. Most ladder maps: 67.	装饰物数量。大多数天梯地图：67。
+0% is gray, 100% is the image's own colors	0% 为灰色，100% 为图像原色
 Less than asked: there is little room on 	少于要求：空间不足的地形：
 . Add a field of it, or a smaller amount.	。请增加一片该地形，或减少数量。
 Remixing… %d%%, try %d	正在重组… %d%%，第 %d 次尝试
@@ -7226,8 +7217,6 @@ StarCraft Brood War map (*.scx)	星际争霸：母巢之战地图 (*.scx)
  (error 	（错误 
 a video card	显卡
  only	（仅限）
- show	 显示
- shows	 已显示
  unit	 个单位
  on	 开
  off	 关
@@ -7856,7 +7845,7 @@ Checks one unit's type.	检查一个单位的类型。
 Checks if one unit has an order, and if the order is on another unit. Examples are attack, follow, repair and spells on a unit.	检查一个单位是否有某个命令，以及该命令是否针对另一个单位。例如攻击、跟随、修理和对单位施放的法术。
 The unit and the target can be the unit of For each unit, a unit variable or a unit on the map. The game changes some orders while a unit does them. If the condition is not true, check the order in the Data workspace.	单位和目标可以是“对每个单位”中的单位、单位变量或地图上的单位。单位执行某些命令时，游戏会更改这些命令。如果条件不为真，请在“数据”工作区中检查该命令。
 True when one unit has the order on a point that is less than the range away. Then the condition moves the first location to the unit and the second location to the point. It also stops the unit, so the order does not occur. Use it to make new spells from the orders of the game.	当一个单位对距离小于射程的某点有该命令时为真。然后此条件将第一个位置移到单位处，将第二个位置移到该点。它还会让单位停下，因此命令不会执行。可用它把游戏的命令做成新法术。
-This condition changes the game when it is true. Use it one time for each unit, for example inside For each unit. When the point is farther away, the condition is false, and the unit continues the order. The unit does not use energy, because the order does not occur.	此条件为真时会改变游戏。每个单位只使用一次，例如放在“对每个单位”中。如果该点更远，条件为假，单位继续执行命令。由于命令没有执行，单位不消耗能量。
+This condition changes the game when it is true. Use it once for each unit, for example inside For each unit. When the point is farther away, the condition is false, and the unit continues the order. The unit does not use energy, because the order does not occur.	此条件为真时会改变游戏。每个单位只使用一次，例如放在“对每个单位”中。如果该点更远，条件为假，单位继续执行命令。由于命令没有执行，单位不消耗能量。
 True when one unit has the order on another unit, and the target is less than the range from the unit. Then the condition moves the first location to the unit and the second location to the target, and stops the unit. It is the same as A unit casts an order on a point, but for orders on a unit.	当一个单位对另一个单位有该命令，且目标与该单位的距离小于射程时为真。然后此条件将第一个位置移到单位处，将第二个位置移到目标处，并让单位停下。它与“单位对一点施放命令”相同，但用于针对单位的命令。
 This condition changes the game when it is true. See A unit casts an order on a point. To keep the target, first set a unit variable to the unit's order target.	此条件为真时会改变游戏。请参阅“单位对一点施放命令”。要保留目标，请先将单位变量设为该单位的命令目标。
 Checks if a unit is dying or dead, and if the player attacked it last. Use it for bounties, kill messages and respawns.	检查单位是否正在死亡或已死亡，以及最后攻击它的是否是该玩家。用于赏金、击杀消息和重生。
@@ -7894,7 +7883,7 @@ If Remastered does not permit an address, the game ends. Use the typed blocks wh
 A condition in epScript. Use it when no block does what you need.	用 epScript 写的条件。没有合适的块时使用。
 Runs Then when all its conditions are true. If / else also has blocks for when they are not.	所有条件为真时运行“则”。“如果 / 否则”还有条件不成立时的块。
 Runs Then when all its conditions are true. If not, it runs Else.	所有条件为真时运行“则”，否则运行“否则”。
-Runs its actions one time for each player in the group that is still in the game. During each run, that player is the current player.	对组中每个仍在游戏中的玩家各运行一次动作。每次运行期间，该玩家为当前玩家。
+Runs its actions once for each player in the group that is still in the game. During each run, that player is the current player.	对组中每个仍在游戏中的玩家各运行一次动作。每次运行期间，该玩家为当前玩家。
 Runs its actions a number of times. Inside the loop, the counter value is the number of the round. The first round is 0.	将动作运行若干次。循环内，计数器的值是轮次编号。第一轮为 0。
 It checks up to 1,700 units each time it runs. Keep the actions inside short. Check the cheapest things first.	每次运行最多检查 1,700 个单位。请保持其中的动作简短，并先检查开销最小的内容。
 Put it where it runs every trigger cycle (On every trigger cycle). If it runs less often, it sees only the units made since then, up to a limit.	请放在每个触发器周期都会运行的地方（“每个触发器周期”）。如果运行得较少，它只能看到此后创建的单位，且有上限。
@@ -7902,11 +7891,11 @@ Runs its actions once for each whole number from the first to the last (both inc
 Repeats its actions while its conditions are true, up to the given number of times. This limit prevents a game freeze.	条件为真时重复动作，最多重复给定的次数。此限制可防止游戏卡死。
 It runs for all items each time. A long list in a trigger that runs each cycle uses much time.	每次都会对所有项目运行。在每个周期都运行的触发器中，长列表会耗费大量时间。
 Runs its actions for each unit that a player has selected (12 at most). Inside the loop, the unit is "the unit".	对玩家选中的每个单位（最多 12 个）运行动作。循环内，该单位为“该单位”。
-Runs its actions one time for each player in the game who is of the kind, plays the race and is in the force. The kinds are human, computer, neutral, rescuable and open. The game sets these after the lobby. During each run, that player is the current player.	对游戏中符合该类型、使用该种族且属于该队伍的每个玩家各运行一次动作。类型有人类、电脑、中立、可营救和开放。游戏在大厅之后确定这些。每次运行期间，该玩家为当前玩家。
+Runs its actions once for each player in the game who is of the kind, plays the race and is in the force. The kinds are human, computer, neutral, rescuable and open. The game sets these after the lobby. During each run, that player is the current player.	对游戏中符合该类型、使用该种族且属于该队伍的每个玩家各运行一次动作。类型有人类、电脑、中立、可营救和开放。游戏在大厅之后确定这些。每次运行期间，该玩家为当前玩家。
 Creates units around the center of the location, where there is space for them.	在位置中心周围有空间的地方创建单位。
 A Mineral Field or a Vespene Geyser belongs to Player 12, for each player that you select. A building is made only where it can be placed. On other terrain or on another building, the game shows "Unit unplaceable" and makes no unit. The game does not create some unit types with a trigger. Examples: Larva, Egg, Interceptor, Scarab, the turrets, spells such as Dark Swarm, Start Location, and the doors and traps of Installation maps.	无论选择哪个玩家，Mineral Field 或 Vespene Geyser 都属于玩家 12。建筑只会在可放置处创建。在其他地形或其他建筑上，游戏会显示“Unit unplaceable”并且不创建单位。游戏无法用触发器创建某些单位类型。例如：Larva、Egg、Interceptor、Scarab、炮塔、Dark Swarm 等法术、Start Location，以及 Installation 地图的门和陷阱。
 Creates the first unit type at the first location and the second unit type at the second location, for the player. The first unit attacks the second unit, and the game removes both units after 2 game frames. Use it to show a weapon that flies from one place to another place.	为玩家在第一个位置创建第一种单位，在第二个位置创建第二种单位。第一个单位攻击第二个单位，2 个游戏帧后游戏移除两者。用于显示武器从一处飞到另一处。
-Use units that fire at once, for example units that you change in the Data workspace. A unit that must turn or move first can go before it fires. When the map has 1700 units, the block does nothing.	请使用能立即开火的单位，例如在“数据”工作区中修改过的单位。需要先转向或移动的单位可能在开火前就消失。当地图有 1700 个单位时，此块不执行任何操作。
+Use units that fire immediately, for example units that you change in the Data workspace. A unit that must turn or move first can go before it fires. When the map has 1700 units, the block does nothing.	请使用能立即开火的单位，例如在“数据”工作区中修改过的单位。需要先转向或移动的单位可能在开火前就消失。当地图有 1700 个单位时，此块不执行任何操作。
 Creates units with set values for hit points, shields, energy and states.	创建具有指定生命值、护盾、能量和状态的单位。
 Kills units with their death animation.	击杀单位并播放死亡动画。
 It also kills units of the type that are in transports at the location. These units do not count toward the number.	它也会击杀该位置运输工具内的同类型单位。这些单位不计入数量。
@@ -7976,11 +7965,11 @@ Moves the location to the unit, then moves the player's view to the location. To
 The location moves for all players, so do not use it in Run local block. While the camera follows a unit, the player cannot scroll the screen. For a smooth movement, turn on EUD Turbo on the Project page: without it, triggers run only about every 1.3 seconds.	位置对所有玩家都会移动，因此不要在“运行本地块”中使用。镜头跟随单位时，玩家无法滚动屏幕。要平滑移动，请在“项目”页面打开 EUD Turbo：否则触发器大约每 1.3 秒才运行一次。
 Finds the unit nearest to the center of a location. It moves the camera's location to that unit, then the player's view. To follow, put it in a trigger that runs on every trigger cycle. To stay with one unit, use the camera's location for both locations. When that unit dies, the camera goes to the nearest one that is left. When there is no such unit, the camera stays where it is.	查找离位置中心最近的单位。它将镜头的位置移到该单位，再移动玩家的视图。要跟随，请把它放在每个触发器周期都运行的触发器中。要一直跟随一个单位，请将两个位置都设为镜头的位置。该单位死亡后，镜头会转到剩余单位中最近的一个。没有这样的单位时，镜头保持不动。
 It goes through the player's units each time it runs. To follow one unit that you know, use Center the camera on a unit: it is faster. The location moves for all players, so do not use it in Run local block. While the camera follows a unit, the player cannot scroll the screen. For a smooth movement, turn on EUD Turbo on the Project page.	每次运行都会遍历玩家的单位。要跟随已知的单位，请使用“将镜头居中于单位”，速度更快。位置对所有玩家都会移动，因此不要在“运行本地块”中使用。镜头跟随单位时，玩家无法滚动屏幕。要平滑移动，请在“项目”页面打开 EUD Turbo。
-Moves the player's view smoothly from the center of the first location to the center of the second location. On each trigger cycle, it moves the location a step along the way, then moves the view to the location. It runs one time, from when the trigger first reaches this block.	将玩家的视图从第一个位置的中心平滑移到第二个位置的中心。每个触发器周期，它沿路径将位置移动一步，再将视图移到该位置。从触发器首次到达此块起运行一次。
+Moves the player's view smoothly from the center of the first location to the center of the second location. On each trigger cycle, it moves the location a step along the way, then moves the view to the location. It runs once, from when the trigger first reaches this block.	将玩家的视图从第一个位置的中心平滑移到第二个位置的中心。每个触发器周期，它沿路径将位置移动一步，再将视图移到该位置。从触发器首次到达此块起运行一次。
 The trigger must reach this block on each trigger cycle until the pan ends. Put it in a trigger that runs on every trigger cycle, not in a Sequence. The location moves for all players, so do not use it in Run local block. While the camera pans, the player cannot scroll the screen.	在平移结束前，触发器必须在每个触发器周期到达此块。请把它放在每个触发器周期都运行的触发器中，而不是“序列”中。位置对所有玩家都会移动，因此不要在“运行本地块”中使用。镜头平移时，玩家无法滚动屏幕。
-Moves the player's view quickly around the center of the location, then centers the view on it. On each trigger cycle, it moves the location to a different place near the center, then moves the view to the location. It runs one time, from when the trigger first reaches this block.	使玩家的视图在位置中心周围快速移动，然后居中到该位置。每个触发器周期，它将位置移到中心附近的不同地方，再将视图移到该位置。从触发器首次到达此块起运行一次。
+Moves the player's view quickly around the center of the location, then centers the view on it. On each trigger cycle, it moves the location to a different place near the center, then moves the view to the location. It runs once, from when the trigger first reaches this block.	使玩家的视图在位置中心周围快速移动，然后居中到该位置。每个触发器周期，它将位置移到中心附近的不同地方，再将视图移到该位置。从触发器首次到达此块起运行一次。
 The trigger must reach this block on each trigger cycle until the shake ends. Put it in a trigger that runs on every trigger cycle, not in a Sequence. The location moves for all players, so do not use it in Run local block.	在抖动结束前，触发器必须在每个触发器周期到达此块。请把它放在每个触发器周期都运行的触发器中，而不是“序列”中。位置对所有玩家都会移动，因此不要在“运行本地块”中使用。
-Plays a sound of the map as background music, on each player's own computer. It starts at once and plays again each time its length (in seconds) has passed, until Stop the music or another Play music. The time is the real time, so the music keeps its pace at any game speed.	在每个玩家自己的电脑上将地图的声音作为背景音乐播放。立即开始，每经过其长度（秒）便再次播放，直到“停止音乐”或另一个“播放音乐”。使用真实时间，因此音乐在任何游戏速度下都保持节奏。
+Plays a sound of the map as background music, on each player's own computer. It starts immediately and plays again each time its length (in seconds) has passed, until Stop the music or another Play music. The time is the real time, so the music keeps its pace at any game speed.	在每个玩家自己的电脑上将地图的声音作为背景音乐播放。立即开始，每经过其长度（秒）便再次播放，直到“停止音乐”或另一个“播放音乐”。使用真实时间，因此音乐在任何游戏速度下都保持节奏。
 The sound must be in the map (Assets). Type its length in seconds, or it plays over itself or leaves a gap.	声音必须在地图中（“素材”）。请输入其长度（秒），否则会重叠播放或留下间隔。
 Stops Play music from playing the music again. The part that plays now plays to its end (the game cannot stop a sound).	使“播放音乐”不再重播音乐。当前播放的部分会播放到结尾（游戏无法停止声音）。
 Shows or hides the moving stars of Space Platform where the ground is a null tile (black), on a map of any tileset.	在地面为空图块（黑色）的地方显示或隐藏 Space Platform 的移动星空，适用于任何图块集的地图。
@@ -8004,9 +7993,9 @@ The time left does not go below 0. At 0 the timer ends. A stopped timer has no t
 Sets or changes the countdown timer at the top of the screen. It is the one timer of the game. For your own timers, use Start, stop or pause a timer.	设置或更改屏幕顶部的倒计时。它是游戏唯一的计时器。自己的计时器请使用“启动、停止或暂停计时器”。
 Stops the countdown timer.	停止倒计时。
 Starts the countdown timer again.	重新开始倒计时。
-Runs its actions one time, after the given time from when the trigger first reaches this block. It does not pause other triggers, as Wait does.	从触发器首次到达此块起，经过指定时间后运行一次动作。它不会像“等待”那样暂停其他触发器。
-Runs its actions one time for each interval, while the trigger continues to reach this block.	只要触发器持续到达此块，每个间隔运行一次动作。
-Runs its actions one time, in order, from when the trigger first reaches this block. A Pause between actions delays the actions after it. The other triggers do not stop, as they do for Wait and Transmission.	从触发器首次到达此块起，按顺序运行一次动作。动作之间的“暂停”会推迟其后的动作。其他触发器不会像“等待”和“通讯”那样停下。
+Runs its actions once, after the given time from when the trigger first reaches this block. It does not pause other triggers, as Wait does.	从触发器首次到达此块起，经过指定时间后运行一次动作。它不会像“等待”那样暂停其他触发器。
+Runs its actions once for each interval, while the trigger continues to reach this block.	只要触发器持续到达此块，每个间隔运行一次动作。
+Runs its actions once, in order, from when the trigger first reaches this block. A Pause between actions delays the actions after it. The other triggers do not stop, as they do for Wait and Transmission.	从触发器首次到达此块起，按顺序运行一次动作。动作之间的“暂停”会推迟其后的动作。其他触发器不会像“等待”和“通讯”那样停下。
 Only in a Sequence: the actions after it run after this time. Other triggers do not stop.	仅用于“序列”：其后的动作在此时间后运行。其他触发器不会停下。
 This is the classic wait.	这是经典的等待。
 It pauses the other triggers of the player while it waits. After a delay does the same and does not pause triggers.	等待期间会暂停该玩家的其他触发器。“延迟后”效果相同，且不会暂停触发器。
@@ -8202,7 +8191,7 @@ If there is no space to create the unit, the variable holds an empty slot. Befor
 Replaces a whole button of a set, as on the Buttons tab: its place, icon, when it shows, what it does and its tooltips. A number past the set's last button adds it. Every unit that uses the set has it from now on. To show it on a card that is open now, use Refresh the buttons.	替换按钮集中的整个按钮，如同“按钮”选项卡：位置、图标、显示条件、功能和提示。编号超过最后一个按钮时会添加按钮。此后，每个使用该按钮集的单位都有它。要在当前打开的命令面板上显示，请使用“刷新按钮”。
 The first change to a set copies it into the map (room for 32 buttons).	首次更改按钮集时，会将其复制到地图中（可容纳 32 个按钮）。
 The unit type shows the buttons of another set from now on (its own set is the unit's number).	此后，该单位类型显示另一个按钮集的按钮（其自身的按钮集编号即单位编号）。
-Has the game build the command card again, so a change to the buttons shows at once. It makes a Kakaru (Player 12, at Anywhere) for an instant, as EUD Editor 3 does with an Interceptor.	让游戏重新生成命令面板，使按钮的更改立即显示。它会瞬间创建一个 Kakaru（玩家 12，在 Anywhere），如同 EUD Editor 3 使用 Interceptor 的做法。
+Has the game build the command card again, so a change to the buttons shows immediately. It makes a Kakaru (Player 12, at Anywhere) for an instant, as EUD Editor 3 does with an Interceptor.	让游戏重新生成命令面板，使按钮的更改立即显示。它会瞬间创建一个 Kakaru（玩家 12，在 Anywhere），如同 EUD Editor 3 使用 Interceptor 的做法。
 True in a multiplayer game. False when one person plays the map in single player.	多人游戏中为真。一个人以单人模式玩地图时为假。
 True when StarCraft runs in that language on this computer.	本机 StarCraft 以该语言运行时为真。
 Each computer can have another language. Use it only for what that player sees (text, sound), for example in Run local block.	每台电脑的语言可能不同。只将其用于该玩家看到的内容（文本、声音），例如在“运行本地块”中。
@@ -8293,7 +8282,7 @@ for each item of lives, with Change an item of a list inside: set each item to 3
 for each unit in guards, Order units in Do, and Add 1 to lost in When it dies: count the dead guards.	对 guards 中的每个单位，在“执行”中命令单位，在“死亡时”中给 lost 加 1：统计死亡的守卫。
 for each unit selected by Player 1, with Kill this unit inside: a chat command that kills the selected units.	对玩家 1 选中的每个单位，其中为击杀该单位：击杀所选单位的聊天命令。
 for each human player of any race in any force, as the current player, with Create units inside: give each human a hero.	对任意队伍中任意种族的每个人类玩家（作为当前玩家），其中为创建单位：给每个人类玩家一个英雄。
-create 5 Zerg Zergling at Spawn for Player 8: start an enemy wave. Run this one time for each wave.	在 Spawn 为玩家 8 创建 5 个 Zerg Zergling：开始一波敌人。每波运行一次。
+create 5 Zerg Zergling at Spawn for Player 8: start an enemy wave. Run this once for each wave.	在 Spawn 为玩家 8 创建 5 个 Zerg Zergling：开始一波敌人。每波运行一次。
 fire a Terran Marine of Player 8 from Tower at a Terran Marine at Target: show a shot from the tower at each trigger cycle.	让玩家 8 的 Terran Marine 从 Tower 向 Target 的 Terran Marine 开火：每个触发器周期显示一次来自塔的射击。
 create 1 Terran Marine at Base for Player 1 with 50% hit points: give the player a hurt unit for a rescue mission.	在 Base 为玩家 1 创建 1 个生命值为 50% 的 Terran Marine：给玩家一个受伤单位，用于救援任务。
 kill all Any unit owned by Player 8 at Trap: the trap kills the enemies in it. They show their death animation.	击杀玩家 8 在 Trap 的所有 Any unit：陷阱击杀其中的敌人。会显示其死亡动画。
@@ -8305,7 +8294,7 @@ set hit points of all Men owned by Player 1 at Healer to 100%: units at the heal
 set shields of all Any unit owned by Player 1 at Shrine to 100%: the shrine gives full shields to the player's units.	将玩家 1 在 Shrine 的所有 Any unit 的护盾设为 100%：神龛使玩家单位的护盾充满。
 set energy of all Terran Ghost owned by Player 1 at Base to 100%: the ghosts can use their spells again.	将玩家 1 在 Base 的所有 Terran Ghost 的能量设为 100%：幽灵特工可再次使用技能。
 set all resource fields owned by neutral players at Mine to hold 1500: the mine gets new minerals.	将中立玩家在 Mine 的所有资源矿的储量设为 1500：矿场获得新的晶体矿。
-add 4 to the hangars of all Protoss Carrier owned by Player 1 at Base: new carriers get interceptors at once.	给玩家 1 在 Base 的所有 Protoss Carrier 的机库增加 4：新航母立即获得拦截机。
+add 4 to the hangars of all Protoss Carrier owned by Player 1 at Base: new carriers get interceptors immediately.	给玩家 1 在 Base 的所有 Protoss Carrier 的机库增加 4：新航母立即获得拦截机。
 turn invincibility on for Any unit owned by Player 8 at Boss: the boss takes no damage before its shield falls.	为玩家 8 在 Boss 的 Any unit 开启无敌：首领在护盾被打破前不受伤害。
 turn Left Upper Level Door owned by all players at Door on: open the door when the player finds the key.	开启所有玩家在 Door 的 Left Upper Level Door：玩家找到钥匙时打开门。
 kill the unit: inside For each unit, kill each unit that stays in the poison area.	击杀单位：在“对每个单位”中击杀每个停留在毒区的单位。
@@ -8372,7 +8361,7 @@ set hero to the unit: inside For each unit, use the player's Terran Ghost in lat
 center Follow on a Terran Ghost owned by Player 1 in Anywhere: the location follows the player's ghost.	将 Follow 以玩家 1 在 Anywhere 的 Terran Ghost 为中心：位置跟随玩家的幽灵特工。
 run AI script Turn ON Shared Vision for Player 1 for the current player: Player 1 sees what the computer player sees.	为当前玩家运行 AI 脚本 Turn ON Shared Vision for Player 1：玩家 1 能看到电脑玩家所见。
 run AI script Set Generic Command Target at Base for the current player: the computer attacks the base.	为当前玩家在 Base 运行 AI 脚本 Set Generic Command Target：电脑攻击基地。
-once, with Show text inside: show the welcome message one time at the start of the game.	一次，其中为显示文本：游戏开始时显示一次欢迎消息。
+once, with Show text inside: show the welcome message at the start of the game.	一次，其中为显示文本：游戏开始时显示一次欢迎消息。
 run local block, with Play a sound inside: play a sound that only the current player hears.	运行本地块，其中为播放声音：播放只有当前玩家听到的声音。
 do nothing: a placeholder in a new trigger. Replace it with an action.	什么都不做：新触发器中的占位符。请用动作替换它。
 end the game in victory for the current player: the player killed the boss.	以当前玩家胜利结束游戏：玩家击杀了首领。
@@ -8474,14 +8463,14 @@ Set range to the distance from x 0, y 0 to x mx, y my: find how far the point is
 kill all Zerg Zergling of Player 8: kill the remaining enemies when the wave ends.	击杀玩家 8 的所有 Zerg Zergling：一波结束时击杀剩余敌人。
 remove all Terran Civilian of Player 1: remove the civilians at the end of a round with no death.	移除玩家 1 的所有 Terran Civilian：在一轮结束时移除平民，不计死亡。
 clear the unit's build queue: inside For each unit, stop each Terran Barracks of the player from training.	清空单位的生产队列：在“对每个单位”中让玩家的每个 Terran Barracks 停止训练。
-run Reward: run the actions of the Reward trigger from different triggers. Write the actions one time only.	运行 Reward：从不同的触发器运行 Reward 触发器的动作。动作只需编写一次。
+run Reward: run the actions of the Reward trigger from different triggers. Write the actions only once.	运行 Reward：从不同的触发器运行 Reward 触发器的动作。动作只需编写一次。
 stop this trigger here: inside an If, skip the rest of the trigger when the player has no gold.	在此停止该触发器：在“如果”中，玩家没有金币时跳过触发器的其余部分。
 return kills * 2: your value Score is two times the kills, wherever you use it.	返回 kills * 2：无论在哪里使用，你的值 Score 都是击杀数的两倍。
 return true: in For each unit, as soon as one unit has less than 10 hit points.	返回真：在“对每个单位”中，只要有一个单位的生命值低于 10 就返回。
 leave the loop: inside For each unit, stop at the first Terran Ghost. The blocks after the loop then run.	离开循环：在“对每个单位”中在第一个 Terran Ghost 处停止。然后运行循环之后的块。
 set to 0x100 deaths of Unused Terran Bldg 1 for Player 1, bits 0xFF00: keep a value in the second byte of a counter.	将玩家 1 的 Unused Terran Bldg 1 死亡数设为 0x100，位 0xFF00：在计数器的第二个字节中保存值。
 set to 0 at memory 0x58A364, bits 0xFF: change only the first byte of a game value. Use this only when you know the address.	将内存 0x58A364 设为 0，位 0xFF：只更改游戏值的第一个字节。仅在知道地址时使用。
-with a 25% chance: the enemy drops a reward one time in four kills.	以 25% 的概率：每四次击杀中敌人掉落一次奖励。
+with a 25% chance: the enemy drops a reward in one of four kills.	以 25% 的概率：每四次击杀中敌人掉落一次奖励。
 hero is within 128 pixels of the unit: inside For each unit, find the enemies near the hero.	hero 在单位 128 像素以内：在“对每个单位”中找出英雄附近的敌人。
 Player 1 has exactly 0x100 deaths of Unused Terran Bldg 1 in bits 0xFF00: check a value in the second byte of a counter.	玩家 1 的 Unused Terran Bldg 1 死亡数在位 0xFF00 中恰好为 0x100：检查计数器第二个字节中的值。
 memory at 0x58A364 is exactly 0 in bits 0xFF: compare only the first byte of a game value.	0x58A364 处的内存在位 0xFF 中恰好为 0：只比较游戏值的第一个字节。
@@ -8501,7 +8490,7 @@ boss is alive: the boss in the unit variable still lives. Continue the boss atta
 create Jim Raynor (Marine) at Start for Player 1 and set hero to it: use the hero in later triggers.	在 Start 为玩家 1 创建 Jim Raynor (Marine) 并设为 hero：在之后的触发器中使用该英雄。
 in button set Terran Barracks, replace button 0 with a new Marine button: the barracks trains a different unit.	在按钮集 Terran Barracks 中，将按钮 0 替换为新的 Marine 按钮：兵营训练不同的单位。
 make Terran Marine show button set Terran Firebat: the marines get the buttons of the firebat.	让 Terran Marine 显示按钮集 Terran Firebat：陆战队员获得喷火兵的按钮。
-refresh the buttons: show a button change at once on the open command card.	刷新按钮：在打开的命令面板上立即显示按钮更改。
+refresh the buttons: show a button change immediately on the open command card.	刷新按钮：在打开的命令面板上立即显示按钮更改。
 the game is a multiplayer game: skip the single player help text.	游戏是多人游戏：跳过单人游戏的帮助文本。
 this computer's game language is Korean: inside Run local block, show the text in Korean.	本机的游戏语言为韩语：在“运行本地块”中以韩语显示文本。
 the current player is less than Player 5: inside For each player, the players 1 to 4 are one team. Give them 50 minerals.	当前玩家小于玩家 5：在“对每个玩家”中，玩家 1 到 4 是一队。给他们 50 晶体矿。
@@ -9036,7 +9025,7 @@ If {condition}	如果 {condition}
 When the condition is true, the blocks in Then run. Else the blocks in Else run. Then the script goes on after the If.	当条件为真时，运行“然后”中的块。否则运行“否则”中的块。然后脚本在“如果”之后继续。
 No: the condition is checked once, when the script gets to the If.	否：脚本到达“如果”时检查一次条件。
 An If does not wait until the condition is true. To wait, put the If in a Repeat with a Wait.	“如果”不会等到条件为真。要等待，请将“如果”放入带有“等待”的“重复”中。
-Runs the blocks in Do again and again.	一次又一次地运行“执行”中的块。
+Runs the blocks in Do in a loop.	一次又一次地运行“执行”中的块。
 Only by the blocks in it. The blocks after the Repeat never run.	仅由其中的块决定。“重复”之后的块永远不会运行。
 Put a Wait in it (in each list of an If or By enemy race in it). Without a Wait, the AI never lets the game go on.	请在其中放一个“等待”（其中“如果”或“按敌方种族”的每个列表也要放）。没有“等待”，AI 永远不会让游戏继续。
 Repeat every	每隔一段时间重复
@@ -9046,11 +9035,11 @@ Yes: for the time after each run. The blocks after it never run.	是：每次运
 To run other blocks at the same time, put this block in an In parallel block.	要同时运行其他块，请将此块放入“并行”块中。
 In parallel	并行
 Runs the blocks in Do as a new thread of the script. The blocks after this one run at the same time.	将“执行”中的块作为脚本的新线程运行。此块之后的块会同时运行。
-No: the script goes on with the next block at once.	否：脚本立即继续下一个块。
+No: the script goes on with the next block immediately.	否：脚本立即继续下一个块。
 The new thread ends after its last block. The game has room for about 100 threads.	新线程在其最后一个块之后结束。游戏最多可容纳约 100 个线程。
 By enemy race	按敌方种族
 Runs the blocks of the enemy's race: Terran, Zerg or Protoss. Then the script goes on after this block.	运行对应敌方种族的块：人族、虫族或神族。然后脚本在此块之后继续。
-No: the script goes on at once.	否：脚本立即继续。
+No: the script goes on immediately.	否：脚本立即继续。
 Attack with	用以下单位攻击
 Clears the attack group, adds the units in Units, and starts to train and gather them. It runs Before the attack (for example a Wait), then the AI attacks.	清空攻击编队，加入“单位”中的单位，并开始训练和集结。它先运行“攻击前”（例如一个“等待”），然后 AI 发起攻击。
 Yes: until the group is ready and attacks. A Wait in Before the attack waits too.	是：直到编队准备好并发起攻击。“攻击前”中的“等待”也会等待。
@@ -9070,11 +9059,11 @@ Each Build step adds its own request. Requests do not replace each other and do 
 Build order	建造顺序
 Runs its Build steps and other blocks in order.	按顺序运行其中的“建造步骤”和其他块。
 Only by the blocks in it: a Build step that waits holds the next step until its units have started or are done.	仅由其中的块决定：会等待的“建造步骤”会挡住下一步，直到其单位开始或完成。
-A Build step with Continue does not hold the next step: the town gets all of those requests at once.	带“继续”的“建造步骤”不会挡住下一步：基地会同时收到所有这些请求。
+A Build step with Continue does not hold the next step: the town gets all of those requests together.	带“继续”的“建造步骤”不会挡住下一步：基地会同时收到所有这些请求。
 Flow	流程
 Go to {block}	转到 {block}
 The script goes on at the block. The lines after this one do not run.	脚本从该块继续。此行之后的行不会运行。
-No: the script goes on at the block at once.	否：脚本立即从该块继续。
+No: the script goes on at the block immediately.	否：脚本立即从该块继续。
 A Go to back to an earlier place makes a loop. Put a Wait in each loop: a loop that never waits stops the game.	跳回前面位置的“转到”会形成循环。每个循环都要放一个“等待”：从不等待的循环会使游戏停止。
 If it has no {unit}, go to {block}	如果没有 {unit}，转到 {block}
 When the player has no unit of that type in any town, the script goes on at the block. Else it goes on with the next line.	当玩家的任何基地都没有该类型单位时，脚本从该块继续。否则继续下一行。
@@ -9093,7 +9082,7 @@ Nothing happens when no place is found. Nothing happens when the player has 5000
 Build and research	建造和研究
 Build {count} {building}, priority {priority}	建造 {count} 个 {building}，优先级 {priority}
 Adds a request to the town: build the building until the town has that count. The request stays: when one is lost later, the town builds it again.	向基地添加请求：建造该建筑，直到基地达到该数量。请求会保留：以后失去时，基地会重建。
-No: the script goes on at once. Add Wait for [count] [building] after it to wait.	否：脚本立即继续。要等待，请在其后添加“等待 [count] 个 [building]”。
+No: the script goes on immediately. Add Wait for [count] [building] after it to wait.	否：脚本立即继续。要等待，请在其后添加“等待 [count] 个 [building]”。
 Each Build adds its own request. Requests do not replace each other and do not add up: Build 1 Gateway and Build 2 Gateway give 2 Gateways. No command removes a request. The town has room for 100 requests: when it is full, a new request does nothing. Use it after Start the town.	每个“建造”都会添加自己的请求。请求不会互相替换，也不会相加：“建造 1 个 Gateway”和“建造 2 个 Gateway”得到 2 个 Gateway。没有命令可以移除请求。基地可容纳 100 个请求：满了之后，新请求不起作用。请在“启动此基地”之后使用。
 Upgrade {upgrade} to level {level}, priority {priority}	将 {upgrade} 升级到 {level} 级，优先级 {priority}
 Adds a request to the town: research the upgrade up to the level. The request is met at that level.	向基地添加请求：将该升级研究到该等级。达到该等级时请求即满足。
@@ -9220,7 +9209,7 @@ The script stops until the Missile Turrets of Build Missile Turrets are done.	�
 Yes: until the Missile Turrets are done.	是：直到 Missile Turret 完成。
 Use it after Build Missile Turrets.	请在“建造 Missile Turret”之后使用。
 Default build	默认生产
-When the AI has a lot of money and no other requests, it trains units of its race again and again.	当 AI 资金充足且没有其他请求时，会不断训练本种族的单位。
+When the AI has a lot of money and no other requests, it trains more units of its race.	当 AI 资金充足且没有其他请求时，会不断训练本种族的单位。
 It uses money that your script can need. Most scripts stop it with Stop the default build.	它会花掉脚本可能需要的资金。大多数脚本用“停止默认生产”停掉它。
 Harass factor {number}	骚扰系数 {number}
 Makes the attack groups larger when the enemy is strong.	敌人强大时使攻击编队更大。
@@ -9258,7 +9247,7 @@ Tower placement {number}	防御塔布置 {number}
 Sets where the AI puts its towers.	设置 AI 放置防御塔的位置。
 When minerals get low, expand with {block}	当晶体矿不多时，用 {block} 扩张
 When the minerals in the AI's bases get low, the AI expands with the block.	当 AI 基地的晶体矿不多时，AI 用该块扩张。
-No: the script goes on at once. The AI checks the minerals later.	否：脚本立即继续。AI 稍后会检查晶体矿。
+No: the script goes on immediately. The AI checks the minerals later.	否：脚本立即继续。AI 稍后会检查晶体矿。
 The game can crash when a free resource area of the map has no resources.	当地图中空闲的资源区没有资源时，游戏可能崩溃。
 Need {count} {building}	需要 {count} 个 {building}
 Adds a request to this town: build the building until the AI has that count in all of its towns. The request stays: when one is lost later, the town builds it again.	向此基地添加请求：建造该建筑，直到 AI 所有基地合计达到该数量。请求会保留：以后失去时，基地会重建。
@@ -9267,7 +9256,7 @@ Train {unit} up to {count}	训练 {unit} 至 {count} 个
 Asks the AI to train the unit until the player has that count. It is the same request as Train, but it never waits.	请求 AI 训练该单位，直到玩家达到该数量。与“训练”的请求相同，但从不等待。
 Wait for the upgrades to start	等待升级开始
 For a campaign AI: the script stops until all upgrade and research requests are met.	用于战役 AI：脚本停住，直到所有升级和研究请求都满足。
-In a campaign AI: yes, until all upgrade and research requests are met. Else no: the script goes on at once.	在战役 AI 中：是，直到所有升级和研究请求都满足。否则为否：脚本立即继续。
+In a campaign AI: yes, until all upgrade and research requests are met. Else no: the script goes on immediately.	在战役 AI 中：是，直到所有升级和研究请求都满足。否则为否：脚本立即继续。
 Use it after Start the campaign AI. In other scripts it does nothing.	请在“启动战役 AI”之后使用。在其他脚本中不起作用。
 Also run {block}	同时运行 {block}
 Starts a new thread of the script at the block. This thread goes on too.	从该块启动脚本的新线程。此线程也继续。
@@ -9301,7 +9290,7 @@ The AI's units at the location patrol to the location of Set the location as the
 Works only in a script that a trigger runs with Run AI script at location. Set the patrol target first.	仅在触发器用“在位置运行 AI 脚本”运行的脚本中有效。请先设置巡逻目标。
 Give money when low	资源不足时给予资金
 When the AI's resources get low, it gets 2000 minerals and 2000 gas.	当 AI 的资源不足时，它会获得 2000 晶体矿和 2000 瓦斯。
-Made for campaign scripts.	为战役脚本而设。
+For campaign scripts.	为战役脚本而设。
 Add all {unit} but {keep} (at least {min}) to the attack	除 {keep} 个外，将所有 {unit}（至少 {min} 个）加入攻击
 Adds all of the AI's units of that type to the attack group, but keeps some at home.	将 AI 该类型的所有单位加入攻击编队，但留一些在家。
 An attack has at most 64 units.	一次攻击最多有 64 个单位。
@@ -9362,12 +9351,12 @@ If it has {unit}, go to {block}	如果有 {unit}，转到 {block}
 When the AI has a unit of that type, the script goes on at the block. Units under construction count. Else it goes on with the next line.	当 AI 拥有该类型单位时，脚本从该块继续。建造中的单位也计入。否则继续下一行。
 Make a nuke	制造核弹
 Puts a nuke in a free Nuclear Silo of the AI.	在 AI 的空闲 Nuclear Silo 中放入一枚核弹。
-Made for campaign scripts. The AI needs an empty Nuclear Silo.	为战役脚本而设。AI 需要一个空的 Nuclear Silo。
+For campaign scripts. The AI needs an empty Nuclear Silo.	为战役脚本而设。AI 需要一个空的 Nuclear Silo。
 Make {unit} at ({x}, {y})	在 ({x}, {y}) 创建 {unit}
 Makes a unit for the AI at a position on the map.	在地图上的某个位置为 AI 创建一个单位。
 Nuke ({x}, {y})	核弹打击 ({x}, {y})
 The AI launches a nuke at a position on the map.	AI 向地图上的某个位置发射核弹。
-Made for campaign scripts. The AI needs a Ghost and a Nuclear Silo with a nuke.	为战役脚本而设。AI 需要一个 Ghost 和一个装有核弹的 Nuclear Silo。
+For campaign scripts. The AI needs a Ghost and a Nuclear Silo with a nuke.	为战役脚本而设。AI 需要一个 Ghost 和一个装有核弹的 Nuclear Silo。
 Ask allies for help	向盟友求助
 When enemies attack the AI, it asks its allies for help.	当敌人攻击 AI 时，它会向盟友求助。
 Expand at resource area {area} with {block}	在资源区 {area} 用 {block} 扩张
@@ -9839,8 +9828,8 @@ Compares <t1> as a number	将 <1> 作为数字比较
 The building has at most <1> hit points. With more, the game can stop when it is hit	该建筑最多有 <1> 点生命值。超过时，受到攻击可能使游戏停止
 <t1> is not a number. Use set to	<1> 不是数字。请使用设为
 The game does not create this unit type with a trigger: the block makes no unit	游戏不会用触发器创建此单位类型：该块不会创建单位
-<t1> moves one step each time its trigger runs: in On map start, with Run once or in a Sequence it runs one time. Put it in a trigger in On every trigger cycle without Run once	<1> 在其触发器每次运行时移动一步：在地图开始时、只运行一次或序列中，它只运行一次。请放入每个触发周期运行且未设为只运行一次的触发器
-<t1> goes on only while its trigger runs again: in On map start or with Run once it runs one time. Put it in a trigger in On every trigger cycle without Run once	<1> 仅在其触发器再次运行时继续：在地图开始时或只运行一次时，它只运行一次。请放入每个触发周期运行且未设为只运行一次的触发器
+<t1> moves one step each time its trigger runs: in On map start, with Run once or in a Sequence it runs once. Put it in a trigger in On every trigger cycle without Run once	<1> 在其触发器每次运行时移动一步：在地图开始时、只运行一次或序列中，它只运行一次。请放入每个触发周期运行且未设为只运行一次的触发器
+<t1> goes on only while its trigger runs again: in On map start or with Run once it runs once. Put it in a trigger in On every trigger cycle without Run once	<1> 仅在其触发器再次运行时继续：在地图开始时或只运行一次时，它只运行一次。请放入每个触发周期运行且未设为只运行一次的触发器
 <1> is not a text variable	<1> 不是文本变量
 The text has <1> letters; the maximum length of <2> is <3>	文本有 <1> 个字符；<2> 的最大长度是 <3>
 A leaderboard's label is a text, or one text variable alone. Put the text with its values in a text variable first	排行榜的标签是文本，或单独一个文本变量。请先将带值的文本放入文本变量
@@ -9856,7 +9845,7 @@ Return true or false works only in a condition in Definitions	返回真或假仅
 The deaths of <1> also go up when a <2> dies in the game. To keep a number, use a variable	当游戏中有 <2> 死亡时，<1> 的死亡数也会增加。要保存数字，请使用变量
 For each unit can check the unit type itself: then the blocks in it run only for units of that type	遍历每个单位的块自身就能检查单位类型：这样其中的块只对该类型的单位运行
 For each unit can check the owner itself: then it goes through only the units of that player	遍历每个单位的块自身就能检查所有者：这样它只遍历该玩家的单位
-Do the actions one time each second (in Every so often), not in each trigger cycle	请每秒执行一次动作（使用每隔一段时间的块），而不是每个触发周期
+Do the actions once each second (in Every so often), not in each trigger cycle	请每秒执行一次动作（使用每隔一段时间的块），而不是每个触发周期
 The map is protected: StarDraft does not export it	地图受保护：StarDraft 不会导出它
 <t1> (the export would lose them)	<1>（导出会丢失它们）
 <t1> (saving would lose them)	<1>（保存会丢失它们）
@@ -10527,7 +10516,7 @@ All languages	所有语言
 Open the map in the Briefing workspace	在简报工作区中打开地图
 Copy the game map to the mod and open its briefing	将游戏地图复制到模组并打开其简报
 Edit map data	编辑地图数据
-The units, upgrades and technologies that players can use	玩家可以使用的单位、升级和科技
+Set which units, upgrades and technologies players can use	设置玩家可使用的单位、升级和科技
 Use the map for all languages	将此地图用于所有语言
 Use the screen for all languages	将此界面用于所有语言
 Use the text for all languages	将此文本用于所有语言
@@ -10758,7 +10747,7 @@ Attack overlay	攻击叠加层
 Damage overlay	伤害叠加层
 Special overlay	特殊叠加层
 Landing dust overlay	降落尘土叠加层
-Lift-Off overlay	升空叠加层
+Lift-off overlay	升空叠加层
 Copied the step	已复制步骤
 Continue at	继续于
 Change target	更改目标
@@ -10988,7 +10977,7 @@ Units, weapons, upgrades, graphics, texts	单位、武器、升级、图形、�
 Upgrade levels, auras, game settings	升级等级、光环、游戏设置
 Use your own maps for the missions of this campaign	将您自己的地图用于此战役的任务
 The map is not open now.	地图已不再打开。
-The file dialog did not work. Try again.	文件对话框出错。请重试。
+Could not open the file dialog. Try again.	无法打开文件对话框。请重试。
 The map that you edit and that Build uses	您编辑并由构建使用的地图
 Could not change the source map	无法更改源地图
 Save the project first.	请先保存项目。
@@ -11029,7 +11018,7 @@ Did not save the triggers	未保存触发器
 Close anyway	仍然关闭
 Try again	重试
 Could not change the unit: 	无法更改单位：
-Could not make the GRP file: 	无法创建 GRP 文件：
+Could not create the GRP file: 	无法创建 GRP 文件：
 Exported sprite sheet: 	已导出精灵表：
 &New unit…	新建单位（&N）…
 New &unit…	新建单位（&U）…
@@ -11108,7 +11097,7 @@ There is no mod in 	此处没有模组：
 Original game	原版游戏
 The game's own units, maps and other data	游戏自带的单位、地图和其他数据
 Copy a mod	复制模组
-All files of a mod that you have	您已有模组的所有文件
+All files of an existing mod	现有模组的所有文件
 Select folder for mod	选择模组文件夹
 The mod goes into a new folder with its name, in this folder	模组会放入此文件夹中以其名称命名的新文件夹
 Mod to copy	要复制的模组
@@ -11157,7 +11146,7 @@ Map data: the map's units, upgrades and technologies	地图数据: 地图的单�
 Could not read the Cosmonarchy data. 	无法读取 Cosmonarchy 数据。
 Show triggers of the selected players. A new trigger is for them.	显示所选玩家的触发器。新触发器属于这些玩家。
 These triggers never run, because they have no player	这些触发器没有玩家，因此从不运行
-StarDraft can save each edit of the terrain and the objects in the map file, so that you can see and restore earlier versions	StarDraft 可以把地形和对象的每次编辑保存在地图文件中，这样您可以查看和恢复以前的版本
+StarDraft can save each edit in the map file, so that you can restore earlier versions	StarDraft 可将每次编辑保存在地图文件中，以便恢复早期版本
 Data: the mod's units, weapons and flingy, with the changes for this map	数据：模组的单位、武器和 flingy，以及此地图的更改
 Hide fog of war	隐藏战争迷雾
 Your next edits show here	您接下来的编辑会显示在这里
@@ -11188,3 +11177,22 @@ Search images	搜索图像
 Search switches	搜索开关
 Search icons	搜索图标
 Search button sets	搜索按钮组
+Showed the terrain	已显示地形
+Showed the units	已显示单位
+Showed the doodads	已显示装饰物
+Showed the sprites	已显示精灵
+Showed the locations	已显示位置
+Hid the terrain. Show it in View > Map content.	已隐藏地形。可在视图 > 地图内容中显示。
+Hid the units. Show them in View > Map content.	已隐藏单位。可在视图 > 地图内容中显示。
+Hid the doodads. Show them in View > Map content.	已隐藏装饰物。可在视图 > 地图内容中显示。
+Hid the sprites. Show them in View > Map content.	已隐藏精灵。可在视图 > 地图内容中显示。
+Showed the range: 	已显示范围：
+Hid the range: 	已隐藏范围：
+Turned on the symmetry: 	已开启对称：
+Turned off the symmetry: 	已关闭对称：
+Turned on snap to grid for units	已开启单位对齐到网格
+Turned off snap to grid for units	已关闭单位对齐到网格
+Turned on snap to grid for sprites	已开启精灵对齐到网格
+Turned off snap to grid for sprites	已关闭精灵对齐到网格
+Turned on snap to grid for locations	已开启位置对齐到网格
+Turned off snap to grid for locations	已关闭位置对齐到网格
