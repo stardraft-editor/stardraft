@@ -246,7 +246,7 @@ these tabs. The tab holds a small blank map until it becomes a document.
     (across, and up and down above the footer). All are projects, one for each audience (docs/spec/STRATEGY.md,
     "Users"): **Classic project** (a map without EUDs), **EUD project** (data, block triggers, euddraft) and
     **Mod project** (File >
-    Mod > New mod: a kind of the New page). A kind that a public build does not have is gray there (kReadOnly and kFaint, with a
+    Mod > New mod: a kind of the New page). A kind that a build does not have is gray there (kReadOnly and kFaint, with a
     "Coming later" mark at the top right; it cannot be selected). Cards are
     `ui::box` (kCtl, kBorder; under the mouse kCtlHot and kBorderHot; the keyboard's card has a kAccent line). Each card
     has a 32 px icon in kAccent, the name in the title font, and two sentences (kDim) on what the kind lets you make.

@@ -11161,3 +11161,25 @@ StarDraft can save each edit of the terrain and the objects in the map file, so 
 Data: the mod's units, weapons and flingy, with the changes for this map	数据：模组的单位、武器和 flingy，以及此地图的更改
 Hide fog of war	隐藏战争迷雾
 Your next edits show here	您接下来的编辑会显示在这里
+Armor penetration	护甲穿透
+armor penetration	护甲穿透
+Game values	游戏数值
+add, from 0 if new	增加，新变量从 0 开始
+subtract, from 0 if new	减少，新变量从 0 开始
+multiply, from 0 if new	乘以，新变量从 0 开始
+divide, from 0 if new	除以，新变量从 0 开始
+remainder, from 0 if new	取余，新变量从 0 开始
+round down	向下取整
+round up	向上取整
+turn flags on	开启标志
+keep only these flags	仅保留这些标志
+switch flags	切换标志
+round to nearest	四舍五入
+cut off decimals	舍去小数
+switch 0 and 1	切换 0 和 1
+a text in quotes, or a variable that has a text	引号中的文本，或含有文本的变量
+a number, a text in quotes, a variable, or a calculation: $base + $bonus * 2	数字、引号中的文本、变量或算式：$base + $bonus * 2
+a number, a variable, or a calculation for each unit: 50% * [unit_max_health]	数字、变量或针对每个单位的算式：50% * [unit_max_health]
+a comparison with a number or a calculation for each unit: <= 50% * [unit_max_health]	与数字或针对每个单位的算式比较：<= 50% * [unit_max_health]
+a time (10s, 750ms), a variable, or random and two times	时间（10s、750ms）、变量，或 random 加两个时间
+the values for each {} of the text, in order	文本中每个 {} 的值，按顺序

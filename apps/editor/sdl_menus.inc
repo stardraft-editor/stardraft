@@ -300,14 +300,16 @@ bool pastLocksCommand(int id) {
            id == ID_VIEW_UNITLIST || id == ID_SCEN_PATHCHECK || (id >= ID_SELECT_TERRAIN && id < ID_SELECT_TERRAIN + 8) || (id >= ID_LAYER_CMD && id < ID_LAYER_CMD + 10) || (id >= ID_DECORATE && id <= ID_DECORATE_OPTIONS) || id == ID_CMBW_REPAIRISOM;
 }
 
-// The commands of the features that the public builds do not have (ids.inc devFeatures).
-bool devCommand(int id) {
-    if ((id >= ID_GAMEMOD_NEW && id <= ID_GAMEMOD_BUILD) || id == ID_VIEW_MODLIGHT || id == ID_TOOLS_MODLIGHT) return true;  // (gameMods; File > Reopen as > Map with a mod is one of them)
-    return (id >= ID_THEME_SKIN && id < ID_THEME_SKIN + 3);
+// The commands of mods (ids.inc gameMods; File > Reopen as > Map with a mod is one of them).
+bool modCommand(int id) { return (id >= ID_GAMEMOD_NEW && id <= ID_GAMEMOD_BUILD) || id == ID_VIEW_MODLIGHT || id == ID_TOOLS_MODLIGHT; }
+// The commands that this build does not have: of mods, and of the features that the public builds do not have (ids.inc devFeatures).
+bool hiddenCommand(int id) {
+    if (modCommand(id)) return !gameMods();
+    return id >= ID_THEME_SKIN && id < ID_THEME_SKIN + 3 && !devFeatures();
 }
 
 bool sdlEnabled(int id) {
-    if (!sdlRuns(id) || (devCommand(id) && !devFeatures())) return false;
+    if (!sdlRuns(id) || hiddenCommand(id)) return false;
     if (mapPickBlocks(id)) return false;  // (a trigger value's pick on the map: no edit, mode or tool, VIEW-77)
     if (sdlCollabRuns(id)) return sdlCollabEnabled(id);
     if (sdlCollabLocks(id)) return false;
@@ -1779,7 +1781,7 @@ void command(int id) {
     if (id == ID_OPT_FUNMODE || id == ID_VIEW_SMOOTHZOOM || id == ID_VIEW_SMOOTHPAN || id == ID_VIEW_KEYHINTS || id == ID_OPT_MAPLAYERS) sdlOptionsRefresh();
 }
 void commandSdl(int id) {
-    if (devCommand(id) && !devFeatures()) return;
+    if (hiddenCommand(id)) return;
     if (mapPickBlocks(id)) return;  // (a trigger value's pick on the map: VIEW-77)
     if ((id >= ID_RECENT_MAP && id < ID_RECENT_MAP + kRecentMax) || (id >= ID_RECENT_PROJECT && id < ID_RECENT_PROJECT + kRecentMax))
         return void(commandPortable(gState, id));  // (a map opens in a tab of its own: the open tabs keep their work)

@@ -38,6 +38,7 @@ genpage-remix
 map-mod
 map-mod-nolight
 map-mod-lightcard
+map-mod-public
 files-double-click
 map-import-settings
 map-import-settings-undo

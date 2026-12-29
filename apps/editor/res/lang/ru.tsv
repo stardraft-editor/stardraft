@@ -11161,3 +11161,25 @@ StarDraft can save each edit of the terrain and the objects in the map file, so 
 Data: the mod's units, weapons and flingy, with the changes for this map	Данные: юниты, оружие и flingy мода с изменениями для этой карты
 Hide fog of war	Скрыть туман войны
 Your next edits show here	Здесь появятся ваши следующие правки
+Armor penetration	Пробивание брони
+armor penetration	пробивание брони
+Game values	Значения игры
+add, from 0 if new	прибавить, от 0 для новой
+subtract, from 0 if new	вычесть, от 0 для новой
+multiply, from 0 if new	умножить, от 0 для новой
+divide, from 0 if new	разделить, от 0 для новой
+remainder, from 0 if new	остаток, от 0 для новой
+round down	округлить вниз
+round up	округлить вверх
+turn flags on	включить флаги
+keep only these flags	оставить только эти флаги
+switch flags	переключить флаги
+round to nearest	округлить до ближайшего
+cut off decimals	отбросить дробную часть
+switch 0 and 1	переключить 0 и 1
+a text in quotes, or a variable that has a text	текст в кавычках или переменная с текстом
+a number, a text in quotes, a variable, or a calculation: $base + $bonus * 2	число, текст в кавычках, переменная или вычисление: $base + $bonus * 2
+a number, a variable, or a calculation for each unit: 50% * [unit_max_health]	число, переменная или вычисление для каждого юнита: 50% * [unit_max_health]
+a comparison with a number or a calculation for each unit: <= 50% * [unit_max_health]	сравнение с числом или вычислением для каждого юнита: <= 50% * [unit_max_health]
+a time (10s, 750ms), a variable, or random and two times	время (10s, 750ms), переменная или random и два времени
+the values for each {} of the text, in order	значения для каждого {} в тексте по порядку

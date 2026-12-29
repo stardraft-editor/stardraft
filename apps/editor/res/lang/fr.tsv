@@ -11161,3 +11161,25 @@ StarDraft can save each edit of the terrain and the objects in the map file, so 
 Data: the mod's units, weapons and flingy, with the changes for this map	Données : les unités, les armes et flingy du mod, avec les modifications pour cette carte
 Hide fog of war	Masquer le brouillard de guerre
 Your next edits show here	Vos prochaines modifications apparaissent ici
+Armor penetration	Pénétration d'armure
+armor penetration	pénétration d'armure
+Game values	Valeurs du jeu
+add, from 0 if new	ajouter, à partir de 0 si nouvelle
+subtract, from 0 if new	soustraire, à partir de 0 si nouvelle
+multiply, from 0 if new	multiplier, à partir de 0 si nouvelle
+divide, from 0 if new	diviser, à partir de 0 si nouvelle
+remainder, from 0 if new	reste, à partir de 0 si nouvelle
+round down	arrondir vers le bas
+round up	arrondir vers le haut
+turn flags on	activer les flags
+keep only these flags	garder seulement ces flags
+switch flags	inverser les flags
+round to nearest	arrondir au plus proche
+cut off decimals	couper les décimales
+switch 0 and 1	alterner 0 et 1
+a text in quotes, or a variable that has a text	un texte entre guillemets, ou une variable qui a un texte
+a number, a text in quotes, a variable, or a calculation: $base + $bonus * 2	un nombre, un texte entre guillemets, une variable ou un calcul : $base + $bonus * 2
+a number, a variable, or a calculation for each unit: 50% * [unit_max_health]	un nombre, une variable ou un calcul pour chaque unité : 50% * [unit_max_health]
+a comparison with a number or a calculation for each unit: <= 50% * [unit_max_health]	une comparaison avec un nombre ou un calcul pour chaque unité : <= 50% * [unit_max_health]
+a time (10s, 750ms), a variable, or random and two times	un temps (10s, 750ms), une variable, ou random et deux temps
+the values for each {} of the text, in order	les valeurs pour chaque {} du texte, dans l'ordre

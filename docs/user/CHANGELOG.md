@@ -4,7 +4,7 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 
 ## 0.9.9
 
-**A history of your map that you can play back, images in notes, and a new Classic triggers page.**
+**Mods of StarCraft: Remastered, a history of your map that you can play back, and a new Classic triggers page.**
 
 ### Map
 
@@ -75,6 +75,18 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - When StarDraft cannot save your triggers, it shows a message and tries again. Before, only the status bar or the Log said so.
 - The built map no longer has the map notes and map layers of your source map in it. Before, other people could take them out of the map file. Build your maps again to remove them.
 
+### Mods of StarCraft: Remastered (experimental)
+
+- Make and edit mods: select Mod project on the start page, or File > Mod. This is new, and mods have been run in the game on one computer only. Keep a backup of your mod.
+- Units, weapons, upgrades and technologies: change them in Data, or make new units from the units of the game, with their own weapon, graphics and button.
+- Graphics and sounds: use your own sprite sheets, icons, wireframes, cursors, player colors and sounds. Animations are steps that you can drag and change.
+- Campaign: use your own maps as missions, with intros, choices in the briefing room, and values that are saved from one mission to the next.
+- Screens: move, change and add the controls of the menus and panels of the game.
+- Game settings, unit effects and auras, for example a higher maximum supply or faster life regeneration near a unit.
+- Texts and sounds can be different for each language of the game.
+- Maps with a mod show its units and graphics, and you can place its new units.
+- On Windows, Start mod (F5) starts the game with your mod, and Build program makes one .exe file to share. Both use Samase, a program by Neive that StarDraft downloads when you agree.
+
 ### Cosmonarchy maps
 
 - Data workspace: change the units, weapons and flingy of the mod in a map, also the units that Cosmonarchy adds. StarDraft writes the changes as `table_edit` commands in the first trigger of the map. They work with the game type Use Map Settings.
@@ -117,7 +129,7 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 
 ### Languages
 
-- All help pages are now in Korean, Spanish, Russian, Chinese, French, Portuguese and German.
+- The help pages are now in Korean, Spanish, Russian, Chinese, French, Portuguese and German. The new help on mods is only in English for now.
 - AI script blocks, trigger property names and most error messages are in these languages too.
 
 ### Command line

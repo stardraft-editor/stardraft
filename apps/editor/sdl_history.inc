@@ -284,11 +284,11 @@ void sdlShowMapHistory(int at) {
 void sdlDevFeaturesCheck() {
     const auto count = [](const auto& self, const MenuModel& m) -> int {
         int n = 0;
-        for (const MenuItem& it : m) n += devCommand(it.id) + self(self, it.items);
+        for (const MenuItem& it : m) n += modCommand(it.id) + self(self, it.items);
         return n;
     };
     const Editor* ed = gState.ed.get();
-    std::printf("development features: %s; %d in the menus, %d enabled, timeline %s, history %s, immersive mode %s, %d options tabs, %d themed looks, theme %s\n", devFeatures() ? "on" : "off",
+    std::printf("development features: %s; %d mod commands in the menus, %d enabled, timeline %s, history %s, immersive mode %s, %d options tabs, %d themed looks, theme %s\n", devFeatures() ? "on" : "off",
                 count(count, buildMenuModel()), commandEnabled(ID_MAP_HISTORY) + commandEnabled(ID_VIEW_TIMELINE), timelineShown() ? "shown" : "not shown",
                 ed && ed->keepsHistory() ? "kept" : "not kept", !immersiveMode() ? "not there" : gState.funMode ? "on" : "off", optionsview::tabCount(),
                 int(std::count_if(std::begin(kSkinNames), std::end(kSkinNames), [](const char* const& n) { return sdlEnabled(ID_THEME_SKIN + int(&n - kSkinNames)); })),

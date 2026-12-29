@@ -11161,3 +11161,25 @@ StarDraft can save each edit of the terrain and the objects in the map file, so 
 Data: the mod's units, weapons and flingy, with the changes for this map	Datos: las unidades, las armas y flingy del mod, con los cambios para este mapa
 Hide fog of war	Ocultar la niebla de guerra
 Your next edits show here	Tus próximas ediciones aparecen aquí
+Armor penetration	Penetración de armadura
+armor penetration	penetración de armadura
+Game values	Valores del juego
+add, from 0 if new	sumar, desde 0 si es nueva
+subtract, from 0 if new	restar, desde 0 si es nueva
+multiply, from 0 if new	multiplicar, desde 0 si es nueva
+divide, from 0 if new	dividir, desde 0 si es nueva
+remainder, from 0 if new	resto, desde 0 si es nueva
+round down	redondear hacia abajo
+round up	redondear hacia arriba
+turn flags on	activar flags
+keep only these flags	conservar solo estos flags
+switch flags	cambiar flags
+round to nearest	redondear al más cercano
+cut off decimals	quitar decimales
+switch 0 and 1	cambiar entre 0 y 1
+a text in quotes, or a variable that has a text	un texto entre comillas o una variable que tiene un texto
+a number, a text in quotes, a variable, or a calculation: $base + $bonus * 2	un número, un texto entre comillas, una variable o un cálculo: $base + $bonus * 2
+a number, a variable, or a calculation for each unit: 50% * [unit_max_health]	un número, una variable o un cálculo para cada unidad: 50% * [unit_max_health]
+a comparison with a number or a calculation for each unit: <= 50% * [unit_max_health]	una comparación con un número o un cálculo para cada unidad: <= 50% * [unit_max_health]
+a time (10s, 750ms), a variable, or random and two times	un tiempo (10s, 750ms), una variable, o random y dos tiempos
+the values for each {} of the text, in order	los valores para cada {} del texto, en orden

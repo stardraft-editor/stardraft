@@ -2175,10 +2175,10 @@ CASES += [
     ("map-dev-features", ["--check", "devfeatures"], "map"),
     ("map-public", ["--public", "--immersive", "2", "--script", "{script:public}", "--check", "devfeatures"], "map"),
     ("dialog-options-public-theme", ["--public", "--theme", "dominion", "--dialog", "options:1", "--size", "720x480", "--check", "devfeatures"], ""),
-    # A mod's folder and the menus of mods in a public build: nothing opens it.
+    # A mod's folder, a map with a mod and the menus of mods in a public build: as in the others.
     ("mod-public", ["--public", "--gamemod", "{root}/tools/tests/data/light-mod", "--check", "devfeatures"], ""),
     ("map-mod-public", ["--public", "--mapmod", "{root}/tools/tests/data/light-mod", "--check", "devfeatures"], "map"),
-    # The start page of a public build: the card of mods is gray.
+    # The start page of a public build: it has the card of mods.
     ("start-public", ["--public", "--check", "devfeatures"], "data"),
     ("dialog-options-public", ["--public", "--dialog", "options:1", "--size", "720x480", "--check", "devfeatures"], ""),
     ("map-dialog-history-off", ["--dialog", "maphistory"], "map"),
@@ -7385,8 +7385,8 @@ def check_import_settings(*wants):
 
 
 def check_dev_features(on):
-    """--check devfeatures: the menu items and commands of the features that a public build does not have (SHL-150). (Enabled: Map history and Timeline with a map open.)"""
-    want = r"on; 11 in the menus, 2 enabled, .* immersive mode off, .* 3 themed looks, theme plain" if on else "off; 0 in the menus, [02] enabled, timeline not shown, history not kept, immersive mode not there, .* 0 themed looks, theme plain"
+    """--check devfeatures: the menu items of mods (in every build), and what a public build does not have (SHL-150). (Enabled: Map history and Timeline with a map open.)"""
+    want = r"on; 11 mod commands in the menus, 2 enabled, .* immersive mode off, .* 3 themed looks, theme plain" if on else r"off; \d+ mod commands in the menus, [02] enabled, timeline not shown, history not kept, immersive mode not there, .* 0 themed looks, theme plain"
 
     def check(output):
         m = re.search(r"^development features: (.*)$", output, re.M)
@@ -7394,10 +7394,11 @@ def check_dev_features(on):
     return check
 
 
-def check_no_mod(want):
-    """A public build (--public) with a mod's folder: nothing opened it, and no menu has a command for it (SHL-150)."""
+def check_public_mod(want):
+    """A public build (--public) with a mod: it opened, and the menus have the commands of mods (SHL-150)."""
     def check(output):
-        return check_dev_features(False)(output) or (None if want in output else f"no line {want!r}")
+        return check_dev_features(False)(output) or (None if want in output else f"no line {want!r}") or \
+            ("no commands of mods in the menus" if "; 0 mod commands" in output else None)
     return check
 
 
@@ -8168,7 +8169,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "mod-scripts-plugin-on": check_iscript("| playsndbtwn 276 277 | hide_unit unit | MarineDeathInit |"),
           "mod-scripts-plugin-off": check_iscript("| playsndbtwn 276 277 | MarineDeathInit |", 0),
           "mod-scripts-anim": check_iscript("Unused 2, 4 steps, step -1 | MarineUnused2 | playfram 0 | wait 2 | goto MarineUnused2"),
-          "mod-public": check_no_mod("mod: not open"), "map-mod-public": check_no_mod("map mod: none"),
+          "mod-public": check_public_mod("mod: open (yes)"), "map-mod-public": check_public_mod("map mod: light-mod"),
           "dialog-options-public": check_dev_features(False), "dialog-options-public-theme": check_dev_features(False),
           "map-history": check_map_history(3, 3),
           "map-history-restore": check_map_history(4, 4),
@@ -10029,8 +10030,7 @@ CHECKS["map-display-each"] = check_display_each
 NOT_PUBLIC = "not in a public build"
 DEV_CASES = {name for name, _, _ in CASES if name.startswith("map-timeline-immersive")} | {
     "map-timeline-plain-edges", "map-timeline-video", "dialog-options-immersive", "map-dev-features", "start-theme-swarm", "dialog-options-theme-dominion",
-    "dialog-options-theme-accent", "dialog-options-theme-pick"} | {name for name, args, _ in CASES if "--gamemod" in args or "--mapmod" in args}
-DEV_CASES -= {"mod-public", "map-mod-public"}
+    "dialog-options-theme-accent", "dialog-options-theme-pick"}
 
 
 def main():

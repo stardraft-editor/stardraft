@@ -912,7 +912,7 @@ private:
         if (!modReady || gameMods()) v.push_back(kModCard);
         return v;
     }
-    // Mod project comes later in a public build.
+    // Mod project comes later in a build without mods (ids.inc gameMods).
     static bool cardReady(int k) { return k != kModCard || gameMods(); }
     void openCard(int k) {
         if (k == kCosmonarchyCardNo) {
