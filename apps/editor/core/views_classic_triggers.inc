@@ -406,7 +406,7 @@ constexpr int kCtGroups[] = {0, 1, 2, 3, 4, 5, 6, 7, 17, 18, 19, 20, 21};
 
 // The page's working copy of the map's triggers, the selection and the list. The Windows page and the SDL page each hold
 // one; the commands below change it, and the host says what the program shows (the list, the header, the map).
-struct CtNextValue {  // the value that opens next, after an add (TRG-245)
+struct CtNextValue {  // the value that opens next, after an add (TRG-246)
     int kind = -1, entry = -1, after = -1;  // the entry (kind: 0 condition, 1 action; -1: none), and the value before it (-1: the first opens)
     bool scrolled = false;  // the entry was brought into view
 };
@@ -1495,7 +1495,7 @@ private:
     // The entries, as the Triggers pane shows them (core/views_block_rows.inc): Conditions, then Actions, each a heading that
     // folds, its blocks and its add row. A For each block has its chevron, its child count ("2 actions", or "3 actions
     // hidden" when collapsed) and its children a level in, with the line at their left.
-    // After an add (TRG-245): the row is brought into view, then the value after `after` opens, once this paint is done.
+    // After an add (TRG-246): the row is brought into view, then the value after `after` opens, once this paint is done.
     void openNext(draw::Rect row) {
         CtNextValue* n = host_.nextValue();
         if (!n || n->kind < 0) return;

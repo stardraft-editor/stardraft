@@ -1472,7 +1472,7 @@ CASES += [
     ("mod-values-undo", VALUES + ["--key", "Ctrl+Z", "--click", "243,276", "--type", "Gold", "--key", "Enter", "--key", "Ctrl+Z", "--key", "Ctrl+Z", "--key", "Ctrl+Y", "--wait", "500"], "data"),
     ("mod-values-delete", VALUES + ["--key", "Del", "--wait", "500"], "data"),
     # A mission's map of the mod: the rows that set and ask for a value are in the add lists, and their sentences have chips.
-    # ("-": the first value of what was added opens (TRG-245), and nothing is picked)
+    # ("-": the first value of what was added opens (TRG-246), and nothing is picked)
     ("mod-values-map", VALUESGO + ["--click", "250,211", "--click", "531,157", "--click", "721,200"] + LONG + ["--click", "31,250", "--listpick", "Marines rescued", "--listpick", "-", "--click", "550,342", "--listpick", "Add to Marines rescued", "--listpick", "-", "--click", "550,526",
                                                  "--listpick", "Set Easy mode", "--listpick", "-", "--click", "550,575", "--listpick", "exactly", "--click", "560,348", "--wheel", "462,531,0,2"] + LONG, "data"),
     ("mod-values-choice", VALUESGO + ["--click", "250,211", "--click", "645,157", "--click", "700,202"] + LONG + ["--popclick", "600,343"], "data"),
@@ -1880,7 +1880,7 @@ CASES += [
     ("map-classictrig-textundo", ["--workspace", "classictriggers", "--size", "1900x950", "--click", "1851,114", "--key", "T", "--key", "A", "--type", "display text",
                 "--key", "Enter", "--key", "Esc", "--click", "950,308", "--type", "act one", "--key", "Ctrl+A", "--click", "908,476", "--click", "998,476", "--key", "Ctrl+Z", "--key", "Ctrl+Z",
                 "--wait", "900", "--check", "classicrows"], "map"),
-    # TRG-245: an action by the keyboard only: A, its name, then each value and Enter.
+    # TRG-246: an action by the keyboard only: A, its name, then each value and Enter.
     ("map-classictrig-addkeys", ["--workspace", "classictriggers", "--size", "1500x1000", "--classictrig", "1:1:0", "--key", "A", "--type", "create unit",
                               "--key", "Enter", "--type", "7", "--key", "Enter", "--type", "marine", "--key", "Enter", "--key", "Enter", "--type", "player 2", "--key", "Enter",
                               "--check", "classicrows"], "map"),

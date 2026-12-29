@@ -56,7 +56,7 @@ Users:
   Conditions and actions are blocks with the Triggers pane's look, and a long sentence takes more lines. Their color is that
   of the EUD block that uses the same game action. A click on the heading Conditions or Actions folds it, and C or A opens
   it again. A drag of a line changes a pane's width.
-- TRG-245: After a condition or an action is added (its link, C, A or Quick add), its first value opens. Enter, a click on a choice or
+- TRG-246: After a condition or an action is added (its link, C, A or Quick add), its first value opens. Enter, a click on a choice or
   Tab takes the value and opens the next one of the sentence (in a text of several lines: Ctrl+Enter); Esc stops and keeps the rest as it is. A list that takes a typed value
   has it as its last row, Use value "5"; a number is selected at once. The value that is there is selected first, so Enter keeps it.
   A value that shows as on and off opens as a list. Select on map stops the chain. A block and a paste open nothing.
