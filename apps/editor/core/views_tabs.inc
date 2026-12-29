@@ -114,6 +114,7 @@ void applyManyStartLocations() {
 
 void mapLayersDragStop();  // (core/map_layers.inc)
 void modMapShown();
+void dataTabShown();       // (core/data_map.inc)
 void cmbwKeepSd();         // (core/cmbw.inc: a Cosmonarchy map shows in SD)
 // Shows the active editor: renderer sources, palette (the tileset may differ), title and tabs.
 void showActive() {
@@ -121,6 +122,7 @@ void showActive() {
     mapLayersDragStop();  // (core/map_layers.inc)
     cmbwKeepSd();
     modMapShown();  // (its mod's files changed: core/mod_maps.inc)
+    dataTabShown();
     app.drag = Drag::None;
     app.ed->setAllowIllegalUnits(app.allowIllegalUnits);
     app.ed->setAllowStacking(app.allowStacking);

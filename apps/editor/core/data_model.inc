@@ -11,7 +11,8 @@ struct DataModel {
     std::vector<int> tabEntry;                      // the entry each tab last had open
     const EudProject* project = nullptr;
     stardraft::GameMod* mod = nullptr;  // in place of a project: a game mod's own .dat files (File > Mod)
-    const Editor* map = nullptr;  // in place of both: a Cosmonarchy map, whose changes are in one of its triggers (core/data_map.inc)
+    const Editor* mapEd = nullptr;  // in place of both: a Cosmonarchy map, whose changes are in one of its triggers (core/data_map.inc)
+    const Editor* map() const;      // the same, while its tab is the active one; else null (its editor can be gone with its tab)
     std::vector<std::string> notLoaded;  // a mod's file that did not open, by tab: why ("" for the others)
     int entry = 0;
     std::set<int> picked;  // the entries selected in the list (Ctrl and Shift add more); the Table view shows them when 2 or more
@@ -120,7 +121,7 @@ bool extraTab(int tab) { return tab >= datTabCount(); }
 // The tabs from left to right, in groups. A mod's are by purpose (SCR-381): the rules, the look, the sounds and texts, the game's own parts.
 std::vector<std::vector<int>> dataTabGroups() {
     std::vector<std::vector<int>> out(1);
-    if (dataState().map) return {{datTabOf("units"), datTabOf("weapons"), datTabOf("flingy")}};  // (the tables that table_edit changes)
+    if (dataState().map()) return {{datTabOf("units"), datTabOf("weapons"), datTabOf("flingy")}};  // (the tables that table_edit changes)
     if (!dataState().mod) {
         for (int i = 0; i < dataTabCount(); ++i) out[0].push_back(i);
         return out;
@@ -287,7 +288,7 @@ void modExtrasLoad() {
 // The project's strings, button sets and requirements: the game's, plus the project's edits.
 void extrasLoad(const EudProject* pr) {
     std::string err;
-    if (!dataExtras().stringsLoaded || dataState().map) dataExtras().stringsLoaded = dataExtras().strings.load(dataState().map ? dataState().map->gameData() : shellState().data, err) && !dataState().map;
+    if (!dataExtras().stringsLoaded || dataState().map()) dataExtras().stringsLoaded = dataExtras().strings.load(dataState().map() ? dataState().map()->gameData() : shellState().data, err) && !dataState().map();
     dataExtras().strings.setEdits({});
     dataExtras().reqs = Requirements();
     dataExtras().buttons = ButtonSets();
@@ -325,14 +326,14 @@ int entryNameString(const std::string& dat, int e) {
 int dataMapEntries(const std::string& dat);  // (core/data_map.inc)
 int datEntries(const std::string& dat) {
     if (const DatTable* t = datTable(datTabOf(dat))) return t->schema().entries;
-    if (dataState().map) return dataMapEntries(dat);
+    if (dataState().map()) return dataMapEntries(dat);
     if (dat == "buttons") return dataExtras().buttons.count();
     const DatSchema* sc = DatSchema::find(dat);
     return sc ? sc->entries : 0;
 }
 // An entry of an extended file that stands for "none" (weapon 130).
 bool datReserved(const std::string& dat, int e) {
-    if (dataState().map) return dat == "weapons" && e == 130;  // (the mod's number for "none")
+    if (dataState().map()) return dat == "weapons" && e == 130;  // (the mod's number for "none")
     const DatTable* t = datTable(datTabOf(dat));
     const auto [first, count] = t ? t->reserved() : std::pair<int, int>{0, 0};
     return e >= first && e < first + count;
@@ -343,7 +344,7 @@ bool datThere(const std::string& dat, int e) { return e >= 0 && e < datEntries(d
 std::wstring sfxPath(int sfx);  // (data_pictures.inc)
 std::wstring dataMapEntryName(const std::string& dat, int e);
 std::wstring datEntryName(const std::string& dat, int e) {
-    if (dataState().map) return dataMapEntryName(dat, e);
+    if (dataState().map()) return dataMapEntryName(dat, e);
     const DatTable* t = datTable(datTabOf(dat));
     if (!t || !t->extended()) return entryName(dat, e);
     if (datReserved(dat, e)) return tr(L"Reserved");
@@ -794,8 +795,7 @@ std::wstring fieldNote(const DatField& f, uint32_t v) {
     // says the same), "= 15 s (fastest)".
     if (fieldShownScale(f) > 1) {  // (the box shows hit points)
         wchar_t b[96];
-        if (f.name == "Hit Points") std::swprintf(b, 96, tr(L"stored as %u (1/256 hit points)"), unsigned(v));
-        else std::swprintf(b, 96, tr(L"stored as %u (1/256 energy)"), unsigned(v));
+        std::swprintf(b, 96, tr(L"stored as %u"), unsigned(v));  // (short: the row is narrow; the field's help says 1/256)
         return b;
     }
     if (const DatTable* t = curTable()) return widen(datConvertedText(t->schema().name, f.name, fieldSigned(f, v)));
@@ -806,7 +806,7 @@ std::wstring fieldNote(const DatField& f, uint32_t v) {
 // (armoha.github.io/eud-book/offset_table.html): the fields marked "Read Only" there; the fields
 // that stop the map (DatTable::stopsMap); and fields with no address in memory.
 std::wstring datFieldReadOnly(const std::string& dat, const DatField& f) {
-    if (dataState().mod || dataState().map) return L"";  // (a mod's file is read when the game starts: each value of it counts; a Cosmonarchy map has only the fields that it can change)
+    if (dataState().mod || dataState().map()) return L"";  // (a mod's file is read when the game starts: each value of it counts; a Cosmonarchy map has only the fields that it can change)
     static const std::set<std::pair<std::string, std::string>> readOnly = {
         {"sprites", "Health Bar"},     {"sprites", "Sel.Circle Image"}, {"sprites", "Sel.Circle Offset"}, {"images", "GRP File"},
         {"images", "Shield Overlay"},  {"images", "Attack Overlay"},    {"images", "Damage Overlay"},    {"images", "Special Overlay"},
@@ -931,7 +931,7 @@ std::vector<ListPickItem> dataAllDropdownItems(const DatField& f) {
         const DatSchema* sc = DatSchema::find(dat);
         const int n = datEntries(dat);
         const bool icons = datHasIcons(dat);
-        const bool linked = f.name == "Linked Button Unit" || (f.name == "Portrait" && dataState().map);  // (its None is Samase's, or Cosmonarchy's: 65535)
+        const bool linked = f.name == "Linked Button Unit" || (f.name == "Portrait" && dataState().map());  // (its None is Samase's, or Cosmonarchy's: 65535)
         if (linked) items.push_back({L"None", L"", std::to_string(0xFFFF)});
         // (None: the entry after the game's last one; an extended file keeps it for that, or has no None)
         if (const int none = sc ? sc->entries : 0; !linked && f.maxValue() >= uint32_t(none) && (none >= n || datReserved(dat, none))) items.push_back({L"None", L"", std::to_string(none)});
@@ -998,7 +998,7 @@ const std::vector<DataRef>& dataRefs(const std::string& dat, int e) {
         for (int b = 0; b < dataExtras().buttons.count(); ++b)
             for (const Button& btn : dataExtras().buttons.set(b))
                 if (btn.enabledString == e || btn.disabledString == e) add("buttons", b, "Text");
-    } else if (!dataState().map) {  // (a Cosmonarchy map has no lists and buttons here)
+    } else if (!dataState().map()) {  // (a Cosmonarchy map has no lists and buttons here)
         // The requirement lists that name this entry, and the buttons whose condition or action does.
         for (int k = 0; k < Requirements::kKinds; ++k)
             for (int i = 0; i < dataExtras().reqs.entries(k); ++i)
@@ -1103,7 +1103,7 @@ bool modExtrasCommit() {
 // message).
 bool dataSaveChange() {
     DataModel& d = dataState();
-    if (d.map) return ++d.edits, dataMapSave();
+    if (d.map()) return ++d.edits, dataMapSave();
     if (d.mod && !modExtrasCommit()) return false;
     if (DatTable* t = curTable(); t && d.mod) dataSoundsTidy(*t);
     ++d.edits;

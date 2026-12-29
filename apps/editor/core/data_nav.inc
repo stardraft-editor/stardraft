@@ -99,9 +99,9 @@ std::vector<int> dataListShown(const std::wstring& search, bool changedOnly) {
     DataListRows rows = dataListRows(gDataListProgram, dataState().datTab, search, changedOnly, dataPins(dataState().datTab));
     if (dataState().mod && dataState().datTab < datTabCount())  // (the entries that only stand for "none")
         std::erase_if(rows.shown, [dat = DatSchema::all()[size_t(dataState().datTab)].name](int e) { return datReserved(dat, e); });
-    if (dataState().map && dataState().datTab == datTabOf("units"))  // (the mod's free numbers: no unit)
+    if (dataState().map() && dataState().datTab == datTabOf("units"))  // (the mod's free numbers: no unit)
         std::erase_if(rows.shown, [](int e) { return datEntryName("units", e).empty() && !tabEntryChanged(datTabOf("units"), e); });
-    if (dataState().map && dataState().datTab == datTabOf("weapons")) std::erase_if(rows.shown, [](int e) { return datReserved("weapons", e); });
+    if (dataState().map() && dataState().datTab == datTabOf("weapons")) std::erase_if(rows.shown, [](int e) { return datReserved("weapons", e); });
     if (dataState().datTab == scriptsTab()) std::erase_if(rows.shown, [](int e) { return !dataExtras().scripts.text().has(e); });
     gDataPinnedShown = rows.pinnedShown;
     return rows.shown;
@@ -318,7 +318,7 @@ MenuModel dataEntryMenuModel(int u) {
     };
     item(1, L"&Copy values", L"Ctrl+C", true);
     item(2, tr(L"&Paste values") + (dataCanPasteEntry() ? tr(L" of ") + datEntryName(gDatClip.dat, gDatClip.entry) : std::wstring()), L"Ctrl+V", dataCanPasteEntry());
-    if (t->schema().name == "units" && !dataState().mod && !dataState().map)  // (a mod has no display and buttons to paste)
+    if (t->schema().name == "units" && !dataState().mod && !dataState().map())  // (a mod has no display and buttons to paste)
         item(5, tr(L"Paste &everything") + (dataCanPasteAll(u) ? tr(L" of ") + entryName("units", gDatClip.entry) : std::wstring()) + tr(L" (values, display, buttons)"), L"",
              dataCanPasteAll(u));
     separator();
@@ -416,7 +416,7 @@ DataPicture dataEntryPicture(int tab, int e) {
     const DatTable* t = datTable(tab);
     if (!t) return {};
     const std::string& dat = t->schema().name;
-    if (dat == "units" && dataState().map) return {DataPicture::Unit, e};  // (the map's own unit types)
+    if (dat == "units" && dataState().map()) return {DataPicture::Unit, e};  // (the map's own unit types)
     if (dat == "units") {
         if (datReserved(dat, e)) return {};
         // (a mod: the icon that its field Command Icon names; the game's units have their own number there)
@@ -463,7 +463,7 @@ std::pair<std::string, int> dataFieldTarget(const DatField& f, uint32_t v) {
     const std::pair<std::string, int> none{"", -1};
     const std::string dat = fieldRefDat(f);
     if (dat.empty()) return none;
-    if (dataState().map) return datTable(datTabOf(dat)) && v < uint32_t(datEntries(dat)) && !datReserved(dat, int(v)) ? std::pair{dat, int(v)} : none;
+    if (dataState().map()) return datTable(datTabOf(dat)) && v < uint32_t(datEntries(dat)) && !datReserved(dat, int(v)) ? std::pair{dat, int(v)} : none;
     if (dat == "ranks") {  // (a title is a string)
         const int sid = UnitLooks::kRankString + int(v);
         return v && v < 256 && (dataState().project || dataExtras().strings.mod()) && sid <= dataExtras().strings.count() ? std::pair{std::string("strings"), sid} : none;

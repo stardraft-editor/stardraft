@@ -103,6 +103,8 @@ struct DataFormLayout {
     int colW = 0, labelW = 0;  // the fields' column, and its labels' width
     int picX = 0, picW = 0;    // the pictures' left (from the form's left) and width
 };
+bool dataHasPictures();  // (core/data_map.inc)
+// A Cosmonarchy map has no pictures here: one column, of the fields' full width.
 inline DataFormLayout dataFormLayout(int width) {
     DataFormLayout l;
     l.s = dataFormScale();
@@ -110,8 +112,9 @@ inline DataFormLayout dataFormLayout(int width) {
     const int after = scale(52);  // after a dropdown: its open button and a sound's play button
     const int colMin = scale(160) + scale(200) + after;
     l.full = std::max(scale(200), width - 2 * x0);
-    l.twoCol = l.full >= colMin + gap + picMin;
-    l.colW = l.twoCol ? std::min(std::clamp(l.full * 11 / 20, colMin, colMax), l.full - gap - picMin) : l.full;
+    const bool pictures = dataHasPictures();
+    l.twoCol = pictures && l.full >= colMin + gap + picMin;
+    l.colW = l.twoCol ? std::min(std::clamp(l.full * 11 / 20, colMin, colMax), l.full - gap - picMin) : pictures ? l.full : std::min(l.full, colMax);
     l.labelW = std::clamp(l.colW - l.s.dropW - after, std::min(scale(160), l.colW * 2 / 5), scale(230));
     l.s.dropW = std::clamp(l.colW - l.labelW - after, scale(80), l.s.dropW);
     if (l.twoCol) l.picX = x0 + l.colW + gap, l.picW = l.full - l.colW - gap;
@@ -412,6 +415,10 @@ inline void DataFormView::paint(draw::Canvas& c) {
                 host_.area(r, nullptr, tr(L"The map view does not show this value. The game uses it."), draw::Cursor::Arrow);
                 return int(r.left) - scale(8);
             };
+            // A text that its place cuts off: the whole text as its tooltip.
+            auto cutTip = [&](const draw::Rect& r, const std::wstring& text) {
+                if (c.measure(text) > r.right - r.left) host_.area(r, nullptr, text, draw::Cursor::Arrow);
+            };
             for (const DatField* fp : fields) {
                 const DatField& f = *fp;
                 const bool has = f.covers(u), mod = has && t.changed(f, u);
@@ -432,6 +439,7 @@ inline void DataFormView::paint(draw::Canvas& c) {
                     host_.area(hi, nullptr, L"Open the help page of this field (F1)", draw::Cursor::Hand);
                     labelText.right = hi.left - scale(4);
                 }
+                cutTip(labelText, datLabel(f.name));
                 c.text(labelText, datLabel(f.name), !has || ro ? kFaint : mod ? kGood : kDim, draw::kMiddle | draw::kEllipsis);
                 hits_.push_back({fr.label, f.index, -3});  // (read only too: the right-click menu has Copy and Reset)
                 // A yes/no value: a checkbox (click: 0 or 1).
@@ -489,6 +497,7 @@ inline void DataFormView::paint(draw::Canvas& c) {
                     const draw::Rect nt{fr.note.left, fr.note.top, std::max(fr.note.left, noteRight), fr.note.bottom};
 
                     const DatSchema* target = f.ref.empty() ? nullptr : DatSchema::find(f.ref);
+                    cutTip(nt, note);
                     const bool isLink = has && target && v < uint32_t(datEntries(f.ref)) && !datReserved(f.ref, int(v));
                     c.text(nt, note, isLink ? kAccent : mod ? kGood : kDim, draw::kMiddle | draw::kEllipsis);
                     if (isLink) hits_.push_back({{nt.left, nt.top, std::min(nt.right, nt.left + c.measure(note)), nt.bottom}, f.index, -2});

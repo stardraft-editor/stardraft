@@ -108,7 +108,7 @@ at its start.
 - DAT-31: The arrows of a number box, and the mouse wheel over it, step by 1 (Shift: 10). The numbers that are no .dat
   field (the number of a requirement) are the same boxes, and show their range while one is typed.
 - DAT-32: Hit points of units.dat (no flags) are shown and typed in whole hit points, with up to 3 decimals. The stored
-  value is 256 times that (`datShownScale`). The note says "stored as n (1/256 hit points)".
+  value is 256 times that (`datShownScale`). The note says "stored as n".
 - DAT-33: A field with a unit that is difficult to read shows the converted value after the raw value, for example
   "= 15 s (fastest)". At Fastest a frame is 42 ms (`include/stardraft/game_time.h`). The list of conversions is `kRows` in `src/dat_units.cpp`.
   The field's help page says the same.

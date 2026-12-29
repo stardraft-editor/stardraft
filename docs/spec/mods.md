@@ -259,6 +259,7 @@ group (STRATEGY.md, STR-3); StarCraft: Remastered mods are in game-mods.md. Mod 
   that starts with the line `# StarDraft data changes: ...`. That trigger is where the map keeps them: a map that opens reads them from it, and no
   other part of the file changes. With no change left, the trigger is removed. Lines in it that the program does not know stay.
 - MOD-123: Each edit is one undo step of the map. The trigger can also be changed on the Classic triggers page; Data then shows the new values.
+  Each tab keeps its own steps for Data's Undo, and the data of a tab's map goes when another tab shows.
 - MOD-124: A field's stock value is the mod's value, or the map's own setting (UNIx) where it has one, because the game reads those first.
 - MOD-125: Units that are placed on the map get the new hit points and shields: `set_unit_vital_stat` lines after a line that lets them run only
   once in a game (a trigger for All players runs once for each player).

@@ -28,7 +28,7 @@ keys. A user who knows one workspace knows how to move to the others.
 SHL-1: The main window has these parts from top to bottom: the menu bar, the top bar, the document tabs, the work area
 (the rail at the left and the workspace), the Log, and the status bar.
 
-SHL-2: The top bar is 40 px high and the document tabs are 30 px high, at 100 % scale. The rail is 64 px wide.
+SHL-2: The top bar is 40 px high and the document tabs are 30 px high, at 100 % scale. The rail is 64 px wide, or wider when a label needs it (another language).
 
 SHL-3: `computeLayout` (`apps/editor/core/layout.inc`) gives the place and the visible state of each pane. It is a pure
 function of the window size, the dock state and the sizes that the host measured. It makes no window call.

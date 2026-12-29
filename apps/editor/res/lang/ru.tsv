@@ -2548,7 +2548,7 @@ Mining: %ls minerals and %ls gas a minute	Добыча: %ls минералов �
 The simulation cannot start: %ls	Не удалось запустить моделирование: %ls
 StarDraft 2 is a fan-made tool. Blizzard Entertainment did not make, approve or endorse it.	StarDraft 2 — инструмент, созданный фанатами. Blizzard Entertainment не создавала, не одобряла и не поддерживает его.
 StarCraft is a trademark of Blizzard Entertainment.	StarCraft — товарный знак Blizzard Entertainment.
-stored as %u (1/256 hit points)	хранится как %u (1/256 очка здоровья)
+stored as %u	хранится как %u
 On	Вкл.
 Turned off	Отключён
 On: the condition or action works in the game (off: it does nothing)	Вкл.: условие или действие работает в игре (выкл.: ничего не делает)
@@ -10636,7 +10636,6 @@ Interface	Интерфейс
 Default name	Название по умолчанию
 The highest is 19	Максимум: 19
 Air	Воздух
-stored as %u (1/256 energy)	хранится как %u (1/256 энергии)
  onto 	 на 
 &Reset	&Сбросить
 Cursors and icons need StarCraft: Remastered.	Для курсоров и значков нужен StarCraft: Remastered.

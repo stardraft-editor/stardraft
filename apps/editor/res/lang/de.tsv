@@ -2548,7 +2548,7 @@ Mining: %ls minerals and %ls gas a minute	Abbau: %ls Mineralien und %ls Vespinga
 The simulation cannot start: %ls	Die Simulation kann nicht starten: %ls
 StarDraft 2 is a fan-made tool. Blizzard Entertainment did not make, approve or endorse it.	StarDraft 2 ist ein Fan-Werkzeug. Blizzard Entertainment hat es weder entwickelt noch genehmigt oder unterstützt.
 StarCraft is a trademark of Blizzard Entertainment.	StarCraft ist eine Marke von Blizzard Entertainment.
-stored as %u (1/256 hit points)	gespeichert als %u (1/256 Trefferpunkte)
+stored as %u	gespeichert als %u
 On	Ein
 Turned off	Aus
 On: the condition or action works in the game (off: it does nothing)	Ein: Die Bedingung oder Aktion funktioniert im Spiel (aus: sie bewirkt nichts)
@@ -10636,7 +10636,6 @@ Interface	Oberfläche
 Default name	Standardname
 The highest is 19	Höchstwert ist 19
 Air	Luft
-stored as %u (1/256 energy)	gespeichert als %u (1/256 Energie)
  onto 	 auf 
 &Reset	&Zurücksetzen
 Cursors and icons need StarCraft: Remastered.	Cursor und Symbole brauchen StarCraft: Remastered.

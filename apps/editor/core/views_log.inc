@@ -165,8 +165,9 @@ public:
         c.fill({0, 0, w, 1}, kBorder);  // the line at the top
         // A chevron from the icon set: down closes the log, up opens it.
         c.icon({scale(8), 0, scale(24), bar}, int(s.expanded ? UiIcon::ChevronDown : UiIcon::ChevronUp), kDim, scale(16));
-        c.text({scale(30), 0, scale(80), bar}, tr(L"Log"), kDim, draw::kMiddle);
-        int x = scale(80), end = w - scale(10);
+        int x = std::max(scale(80), scale(30) + c.measure(tr(L"Log")) + scale(10)), end = w - scale(10);  // (longer in other languages)
+        const int label = x;
+        c.text({scale(30), 0, x, bar}, tr(L"Log"), kDim, draw::kMiddle);
         if (timeline_.visible()) {
             const int tw = timeline_.preferredWidth(c);
             timeline_.setFrame({w - tw, scale(1), w, bar});
@@ -187,7 +188,7 @@ public:
         }
         const bool fresh = std::chrono::steady_clock::now() - s.latestAt < std::chrono::seconds(10);  // older: dim
         c.text({x, 0, end, bar}, s.latest, s.latestError ? kBad : fresh ? kText : kDim, draw::kMiddle | draw::kEllipsis);
-        if (keyFocus_ && hasFocus()) paintFocusOutline(c, {scale(2), scale(2), scale(80), bar - scale(2)});  // (the chevron and "Log")
+        if (keyFocus_ && hasFocus()) paintFocusOutline(c, {scale(2), scale(2), label, bar - scale(2)});  // (the chevron and "Log")
     }
 
     // The keyboard: the bar is one Tab stop; Enter and Space open or close the Log.

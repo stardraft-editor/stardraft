@@ -16,7 +16,11 @@ void changedDotOn(stardraft::draw::Canvas& c, int cx, int cy) {
 }
 
 // The rail is for projects (workspaces, Build); a tab that is just a map has none.
-int wsRailWidth() { return scale(64); }
+// It is wider when a label needs it (another language): the paint measures the labels, at 100 % (RailView::fitLabels).
+int gRailLabels = 64;
+int wsRailWidth() { return scale(gRailLabels); }
+void shellRelayout();
+void shellPost(std::function<void()> fn);
 void setWorkspace(Workspace w);
 
 struct WsHit {
@@ -96,10 +100,13 @@ struct RailView final : stardraft::draw::View {
         gWsHits.clear();
         // One item: icon over label.
         const stardraft::draw::Font label = c.font({stardraft::draw::Face::Ui, -railLabelHeight()});
+        fitLabels(c, label);
         auto item = [&](RECT r, UiIcon icon, const wchar_t* name, COLORREF color, COLORREF labelColor) {
             c.icon({r.left, r.top + scale(6), r.right, r.top + scale(30)}, int(icon), color, scale(16));
+            // The label has the rail's whole width (fitLabels).
+            const Rect at{scale(1), r.top + scale(30), rc.right - scale(2), r.bottom - scale(4)};
             const stardraft::draw::Font of = c.setFont(label);
-            c.text({r.left, r.top + scale(30), r.right, r.bottom - scale(4)}, name, labelColor, stardraft::draw::kCenter | stardraft::draw::kMiddle);
+            c.text(at, name, labelColor, stardraft::draw::kCenter | stardraft::draw::kMiddle | stardraft::draw::kEllipsis);
             c.setFont(of);
         };
         const int m = scale(6), itemH = scale(54);
@@ -185,6 +192,17 @@ struct RailView final : stardraft::draw::View {
     std::wstring focusedItem() const override {
         const int k = keys.index(int(gWsHits.size()));
         return k < 0 ? std::wstring() : gWsHits[size_t(k)].name;
+    }
+    // The rail's width: 64 px, or what its longest label needs (at 100 %).
+    void fitLabels(stardraft::draw::Canvas& c, stardraft::draw::Font label) {
+        const stardraft::draw::Font of = c.setFont(label);
+        int widest = 0;
+        for (const RailItem& it : railItems()) widest = std::max(widest, c.measure(tr(it.name)));
+        c.setFont(of);
+        const int one = std::max(1, scale(100)), need = std::clamp(((widest + scale(3)) * 100 + one - 1) / one, 64, 140);
+        if (need == gRailLabels) return;
+        gRailLabels = need;
+        shellPost([] { shellRelayout(); });
     }
     // The rail's labels: the UI font at 11/12 of its height.
     static int railLabelHeight() { return shellUiFontLfHeight() * 11 / 12; }

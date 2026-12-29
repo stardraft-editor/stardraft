@@ -16,6 +16,10 @@ struct DataMapTables {
     std::string why;                     // the mod's files did not open
 } gDataMap;
 
+const Editor* DataModel::map() const {
+    return mapEd && mapEd == shellState().ed.get() && gDataMap.doc == activeDocKey() ? mapEd : nullptr;
+}
+bool dataHasPictures() { return !dataState().map(); }
 int dataMapEntries(const std::string& dat) {
     const auto it = gDataMap.counts.find(dat);
     return it != gDataMap.counts.end() ? it->second : 0;
@@ -41,11 +45,11 @@ bool dataMapLoad() {
     DataMapTables& m = gDataMap;
     const Editor* ed = !activeProject() && !activeGameMod() && docOpen() && modTab() ? shellState().ed.get() : nullptr;
     if (!ed) {
-        if (d.map) d.map = nullptr, d.tables.clear(), d.history.clear(), m = {}, dataExtras().stringsLoaded = false, ++d.edits;
+        if (d.mapEd) d.mapEd = nullptr, d.tables.clear(), d.history.clear(), m = {}, dataExtras().stringsLoaded = false, ++d.edits;
         return false;
     }
     const GameData& data = ed->gameData();
-    const bool same = d.map == ed && m.ed == ed && m.doc == activeDocKey() && m.data == &data && m.generation == data.generation();
+    const bool same = d.mapEd == ed && m.ed == ed && m.doc == activeDocKey() && m.data == &data && m.generation == data.generation();
     if (same && m.revision == ed->revision()) return true;
     std::string text = stardraft::cmbw::mapTableEdits(*ed);
     UnitSettings settings = ed->unitSettings();
@@ -57,7 +61,7 @@ bool dataMapLoad() {
     if (ok) stardraft::cmbw::readTableEditsText(text, t);
     if (!same) {
         const std::string shown = d.datTab < int(DatSchema::all().size()) ? DatSchema::all()[size_t(d.datTab)].name : std::string();
-        d.project = nullptr, d.mod = nullptr, d.map = ed;
+        d.project = nullptr, d.mod = nullptr, d.mapEd = ed;
         m = {};
         m.ed = ed, m.doc = activeDocKey(), m.data = &data, m.generation = data.generation(), m.revision = ed->revision();
         d.notLoaded.clear();
@@ -75,11 +79,25 @@ bool dataMapLoad() {
     return true;
 }
 
+// Another tab shows (or a map opened in this one): the tables of a Cosmonarchy map go with its tab, and each tab has its own undo
+// steps of the map in Data.
+void dataTabShown() {
+    static int shown = 0;
+    static std::map<int, std::pair<std::vector<uint64_t>, std::vector<uint64_t>>> steps;
+    const int key = activeDocKey();
+    if (dataState().mapEd && !dataState().map()) dataMapLoad();
+    if (key == shown) return;
+    steps[shown] = {std::move(gDataMapSteps), std::move(gDataMapRedo)};
+    std::tie(gDataMapSteps, gDataMapRedo) = std::exchange(steps[key], {});
+    std::erase_if(steps, [](const auto& s) { return docOfKey(s.first) < 0; });
+    shown = key;
+}
+
 // The tables' changes into the map's trigger: one undo step of the map, which Data's Undo takes back.
 bool dataMapSave() {
     DataMapTables& m = gDataMap;
     Editor* ed = shellState().ed.get();
-    if (!ed || ed != dataState().map) return false;
+    if (!ed || ed != dataState().map()) return false;
     stardraft::cmbw::TableEdits t;
     for (const auto& x : dataState().tables)
         if (x) *t.table(x->schema().name) = *x;

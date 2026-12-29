@@ -2548,7 +2548,7 @@ Mining: %ls minerals and %ls gas a minute	采矿: 每分钟矿物 %ls，瓦斯 %
 The simulation cannot start: %ls	无法开始模拟: %ls
 StarDraft 2 is a fan-made tool. Blizzard Entertainment did not make, approve or endorse it.	StarDraft 2 是爱好者制作的工具，并非由 Blizzard Entertainment 制作、批准或认可。
 StarCraft is a trademark of Blizzard Entertainment.	StarCraft 是 Blizzard Entertainment 的商标。
-stored as %u (1/256 hit points)	存储为 %u（1/256 生命值）
+stored as %u	存储为 %u
 On	启用
 Turned off	已禁用
 On: the condition or action works in the game (off: it does nothing)	启用：条件或动作在游戏中生效（禁用：不起作用）
@@ -10636,7 +10636,6 @@ Interface	界面
 Default name	默认名称
 The highest is 19	最大值为 19
 Air	空中
-stored as %u (1/256 energy)	存储为 %u（1/256 能量）
  onto 	 到 
 &Reset	重置（&R）
 Cursors and icons need StarCraft: Remastered.	光标和图标需要 StarCraft: Remastered。
