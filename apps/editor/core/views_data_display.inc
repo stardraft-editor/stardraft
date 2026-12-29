@@ -172,7 +172,7 @@ int paintUnitDisplay(UnitDisplayHost& h, const RequirementLayout& l, int u, int 
         h.pickBox(box(y), h.unitName(shown), changed,
                   [&h, u, w, shown, changeLooks](draw::Rect b) {
                       std::vector<ListPickItem> items = h.entryItems("units");
-                      items.resize(std::min(items.size(), size_t(w.count)));
+                      std::erase_if(items, [&](const ListPickItem& it) { return std::atoi(it.value.c_str()) >= int(w.count); });
                       std::string picked;
                       if (!h.choose(w.name, items, std::to_string(shown), b, picked)) return;
                       const int p = std::stoi(picked);

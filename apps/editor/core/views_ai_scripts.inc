@@ -876,7 +876,6 @@ private:
         return true;
     }
     bool run(std::unique_ptr<ListPickView>& v, draw::Rect under) {
-        v->iconOf = [](const ListPickItem& it) { return it.iconDat.empty() || it.icon < 0 ? draw::Image{} : modSettingPicture(it.iconDat, it.icon); };
         const draw::Point o = origin(), at{o.x + under.left, o.y + under.bottom + scale(2)};
         if (gAiPickShot && gAiPickShot(v, at)) return false;
         const bool ok = runListPick(*v, at);
@@ -907,9 +906,7 @@ private:
     }
     static std::vector<ListPickItem> unitItems() {
         if (gAi.mod) return datItems("units");
-        std::vector<ListPickItem> items;
-        for (const auto& u : paletteUnits(appState())) items.push_back({u.label, u.section, std::to_string(u.value), "units", u.value, L"", unitSearchNames(u.value)});
-        return items;
+        return unitRows();
     }
     // The table of a value that is an entry of the Data workspace ("": none).
     static std::string datOf(ai::Param t) {
@@ -933,7 +930,7 @@ private:
         case ai::Param::Then: return {{L"wait until started", L"", "0"}, {L"wait until done", L"", "1"}, {L"continue", L"", "2"}};
         case ai::Param::Compare: return {{L"less than", L"", "0"}, {L"more than", L"", "1"}};
         case ai::Param::Player:
-            for (int k = 0; k < 12; ++k) items.push_back({tr(L"Player ") + std::to_wstring(k + 1), L"", std::to_string(k)});
+            for (int k = 0; k < 12; ++k) items.push_back(playerRow(k));
             return items;
         case ai::Param::Choice:
         case ai::Param::Choice16:
@@ -946,7 +943,7 @@ private:
                 if (k == 63) continue;
                 const bool here = app.ed && app.ed->locationUsed(int(k));
                 if (app.ed && !here && now != ai::placeOfLocation(k)) continue;  // (an open map: its own locations)
-                items.push_back({here ? widen(app.ed->locationName(int(k))) + L"   #" + std::to_wstring(k + 1) : tr(L"location ") + std::to_wstring(k + 1), L"Map locations", std::to_string(ai::placeOfLocation(k))});
+                items.push_back(ofKind({here ? numberedLabel(int(k + 1), widen(app.ed->locationName(int(k)))) : tr(L"location ") + std::to_wstring(k + 1), L"Map locations", std::to_string(ai::placeOfLocation(k))}, "locations"));
             }
             return items;
         }
@@ -1056,7 +1053,7 @@ private:
             std::set<std::string> on;
             uint32_t v = now;
             for (const auto& [id, words] : ai::playerGroups()) {
-                items.push_back({trigLabelText(words), L"", std::to_string(id)});
+                items.push_back(playerOrGroupRow(words, trigLabelText(words), std::to_string(id)));
                 if (now & 1u << id) on.insert(std::to_string(id));
                 v &= ~(1u << id);
             }

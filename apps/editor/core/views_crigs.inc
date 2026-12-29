@@ -103,7 +103,7 @@ inline bool crigEditValue(CtPageHost& h, const draw::View& from, draw::Point at,
         const std::string current = " 13]";
         if (value.size() < current.size() || value.compare(value.size() - current.size(), current.size(), current) != 0) return true;
         std::vector<ListPickItem> items = {{tr(L"Current player"), L"", "13"}};
-        for (int p = 1; p <= 8; ++p) items.push_back({tr(L"Player ") + std::to_wstring(p), L"", std::to_string(p)});
+        for (int p = 1; p <= 8; ++p) items.push_back(playerRow(p - 1, std::to_string(p)));
         std::string got;
         if (!h.pickOne(tr(L"Player"), std::move(items), "13", from, at, got)) return false;
         value.replace(value.size() - 3, 2, got);
@@ -180,7 +180,7 @@ inline bool crigEditValue(CtPageHost& h, const draw::View& from, draw::Point at,
         std::vector<ListPickItem> items;
         const std::vector<std::string> names = stardraft::cmbw::orderNames(ed->gameData());
         for (size_t i = 0; i < names.size(); ++i)
-            if (!names[i].empty()) items.push_back({widen(names[i]) + L"   #" + std::to_wstring(i), tr(L"Orders"), std::to_string(i)});
+            if (!names[i].empty()) items.push_back(ofKind({numberedLabel(int(i), widen(names[i])), tr(L"Orders"), std::to_string(i)}, "orders"));
         for (ListPickItem& it : variables()) items.push_back(std::move(it));
         return pick(std::move(items));
     }
@@ -192,14 +192,13 @@ inline bool crigEditValue(CtPageHost& h, const draw::View& from, draw::Point at,
                                   "terran", "protoss", "zerg", "askosi", "bloodsummon", "tech", "tech_tier", "factional"})
                 items.push_back({widen(g), tr(L"Groups"), g});
         }
-        for (uint16_t u = 0; u < ed->unitTypes().size(); ++u)
-            if (!ed->unitTypes()[u].name.empty()) items.push_back({unitDisplayName(u) + L"   #" + std::to_wstring(u), tr(L"Units"), std::to_string(u), "units", u, L"", unitSearchNames(u)});
+        for (ListPickItem& it : unitRows()) items.push_back(std::move(it));
         for (ListPickItem& it : variables()) items.push_back(std::move(it));
         return pick(std::move(items));
     }
     if (kind == "player" || kind == "players") {
         std::vector<ListPickItem> items;
-        for (int p = 1; p <= 8; ++p) items.push_back({tr(L"Player ") + std::to_wstring(p), L"", std::to_string(p)});
+        for (int p = 1; p <= 8; ++p) items.push_back(playerRow(p - 1, std::to_string(p)));
         if (arg.kind == "number") {  // (a player as a plain number: tyrannize, rescue_unit...; no groups; or a variable)
             items.push_back({tr(L"Neutral"), L"", "12"});
             for (ListPickItem& it : variables()) items.push_back(std::move(it));
@@ -222,7 +221,7 @@ inline bool crigEditValue(CtPageHost& h, const draw::View& from, draw::Point at,
                 for (char& ch : low) ch = char(std::tolower(static_cast<unsigned char>(ch)));
                 if (!named.count(low)) continue;
                 if (n.find(' ') != std::string::npos) n = "\"" + n + "\"";  // (a name with spaces: quoted)
-                items.push_back({widen(ed->locationName(li)), tr(L"Locations"), n});
+                items.push_back(ofKind({li == kAnywhereLocation ? widen(ed->locationName(li)) : numberedLabel(li + 1, widen(ed->locationName(li))), tr(L"Locations"), n}, "locations"));
             }
         return pick(std::move(items));
     }
@@ -264,7 +263,7 @@ inline bool crigEditValue(CtPageHost& h, const draw::View& from, draw::Point at,
     if (arg.kind == "number" && arg.name == "color_id" && ed) {  // (the mod's player colors by name)
         std::vector<ListPickItem> items;
         for (int i = 0, n = ed->colorCount(); i < n; ++i)
-            items.push_back({widen(ed->colorName(i)) + L"   #" + std::to_wstring(i), tr(L"Colors"), std::to_string(i)});
+            items.push_back({numberedLabel(i, widen(ed->colorName(i))), tr(L"Colors"), std::to_string(i)});
         for (ListPickItem& it : variables()) items.push_back(std::move(it));
         return pick(std::move(items));
     }

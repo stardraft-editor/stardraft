@@ -153,8 +153,7 @@ private:
         }
     }
     static draw::Color playerColor(int p) {
-        const uint32_t c = playerRgba(std::min(p, 11), 0) >> 8;
-        return draw::rgb(int(c >> 16 & 255), int(c >> 8 & 255), int(c & 255));
+        return playerSwatch(p);
     }
     // The owner's color; two when the selection has several.
     void paintPlayer(draw::Canvas& c, draw::Rect r) const {
@@ -201,7 +200,7 @@ private:
         std::vector<kit::MenuItem> items;
         for (int p = 0; p < 12; ++p) {
             kit::MenuItem it;
-            it.label = std::wstring(tr(L"Player ")) + std::to_wstring(p + 1) + (p == 11 ? tr(L" (neutral)") : L"");
+            it.label = playerLabel(p);
             it.checked = owners_.size() == 1 && owners_[0] == p;
             it.run = [p] { command(ID_PLAYER_1 + p); };
             items.push_back(std::move(it));

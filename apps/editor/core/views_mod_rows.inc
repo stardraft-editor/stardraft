@@ -517,7 +517,7 @@ private:
     // --- What the rows say ---
     static std::vector<ListPickItem> playerItems() {
         std::vector<ListPickItem> items;
-        for (int p = 1; p <= 12; ++p) items.push_back({tr(L"Player ") + std::to_wstring(p), L"", std::to_string(p)});
+        for (int p = 1; p <= 12; ++p) items.push_back(playerRow(p - 1, std::to_string(p)));
         return items;
     }
     // Which players. False: canceled, or none.
@@ -554,7 +554,7 @@ private:
             out.push_back({argName(dat, e.id), [this, e, put, dat, prompt](draw::Rect r) {
                 std::string to;
                 const auto before = s_.about();
-                if (!modSettingPick(*this, r, tr(prompt), numberedItems(entryItems(dat)), std::to_string(e.id), to) || s_.about() != before) return;
+                if (!modSettingPick(*this, r, tr(prompt), entryItems(dat), std::to_string(e.id), to) || s_.about() != before) return;
                 Effect n = e;
                 n.id = std::atoi(to.c_str()), put(n);
             }, modSettingPicture(dat, e.id), false, [turn, dat](int by) {

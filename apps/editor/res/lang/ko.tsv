@@ -11183,3 +11183,8 @@ a number, a variable, or a calculation for each unit: 50% * [unit_max_health]	�
 a comparison with a number or a calculation for each unit: <= 50% * [unit_max_health]	숫자 또는 각 유닛의 계산식과 비교: <= 50% * [unit_max_health]
 a time (10s, 750ms), a variable, or random and two times	시간(10s, 750ms), 변수 또는 random과 시간 두 개
 the values for each {} of the text, in order	텍스트의 각 {}에 들어갈 값(순서대로)
+Search weapons	무기 검색
+Search images	이미지 검색
+Search switches	스위치 검색
+Search icons	아이콘 검색
+Search button sets	버튼 세트 검색

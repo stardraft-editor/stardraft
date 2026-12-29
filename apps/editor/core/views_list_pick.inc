@@ -1,7 +1,8 @@
 // The searchable list picker (units, locations, switches, variables, long lists; portable, core.inc): a search row (the
 // icon, a kit text field with no box, a line under it) and the list of the items that match each typed word, with the
-// section headings small and dim. The row under the keys or the mouse is a rounded pill; the current value has a check
-// mark at the right; the typed words are in the accent. A click or Enter picks a row; Tab picks it and asks for the next
+// section headings small and dim. The rows look as in every list (kitpaint::drawListRow): the row under the keys or the
+// mouse is lit, the current value has the accent; the typed words are in the accent. An entry has its picture and a player
+// its color, and the search says what it searches (listPickCue). A click or Enter picks a row; Tab picks it and asks for the next
 // value (Shift+Tab: the one before); Esc and a click outside close the picker with nothing picked.
 // The multi-pick: a click, Enter or Space checks a row and the list stays open; OK (its text is the caller's) keeps the
 // checks, Cancel, Esc and a click outside leave them as they were. Enter in the search is OK.
@@ -100,6 +101,22 @@ constexpr int kBarW = 17;                          // the native list's scroll b
 constexpr int kButtonW = 96, kButtonH = 26;
 }  // namespace listPickLayout
 
+// What a list's search says: "Search units" for a list whose rows are mostly unit types, else the caller's prompt.
+inline std::wstring listPickCue(const std::vector<ListPickItem>& items, const std::wstring& prompt) {
+    static const std::map<std::string, const wchar_t*> cues = {
+        {"units", L"Search units"},         {"players", L"Search players"},     {"weapons", L"Search weapons"}, {"upgrades", L"Search upgrades"},
+        {"techdata", L"Search technologies"}, {"orders", L"Search orders"},     {"sprites", L"Search sprites"}, {"images", L"Search images"},
+        {"sfxdata", L"Search sounds"},      {"portdata", L"Search portraits"},  {"strings", L"Search strings"}, {"locations", L"Search locations"},
+        {"switches", L"Search switches"},   {"icons", L"Search icons"},         {"buttons", L"Search button sets"}};
+    std::map<std::string, size_t> count;
+    for (const ListPickItem& it : items) ++count[it.kind];
+    for (const auto& [kind, n] : count)
+        if (const auto cue = cues.find(kind); cue != cues.end() && 2 * n >= items.size()) return tr(cue->second);
+    return prompt;
+}
+// The program's picture of an entry ("units", 0), as the Data workspace shows it; empty: none.
+draw::Image listPickPicture(const std::string& dat, int v);  // (sdl_data.inc)
+
 // The picker's view. `items`, `current` (the value with the check mark) and `prompt` (the search's placeholder) are the
 // caller's; multi: the multi-pick, with `checked` checked at the start and `okText` on OK.
 
@@ -107,7 +124,7 @@ class ListPickView final : public draw::View {
 public:
     ListPickView(const std::wstring& prompt, std::vector<ListPickItem> items, const std::string& current) : items_(std::move(items)), current_(current) {
         field_.setPlain(true);
-        field_.setPlaceholder(prompt);
+        field_.setPlaceholder(listPickCue(items_, prompt));
         field_.onChange = [this] { fill(); };
         add(field_, {0, 0, 0, 0});
         bar_.onScroll = [this](int pos) {
@@ -140,8 +157,8 @@ public:
     // section (or clears them all when all are checked), as one toggle with the value kListPickGroup + the section's name
     // (UTF-8); a check at its right when all its rows are checked, a dash when some are (the data table's Columns…).
     void setGroups(bool on) { groups_ = on; }
-    // The icon of an item with one (iconDat and icon): the program's picture of that entry (empty: none).
-    std::function<draw::Image(const ListPickItem&)> iconOf;
+    // The picture of an item with one (iconDat and icon): the program's picture of that entry (empty: none).
+    std::function<draw::Image(const ListPickItem&)> iconOf = [](const ListPickItem& it) { return it.iconDat.empty() ? draw::Image{} : listPickPicture(it.iconDat, it.icon); };
 
     // The window's outer size (its border is the host's).
     draw::Point outerSize() const {
@@ -237,6 +254,7 @@ public:
         c.icon({search_.left, (search_.top + search_.bottom - is) / 2, search_.left + is, (search_.top + search_.bottom + is) / 2}, int(UiIcon::Search), kDim, is);
         c.fill({0, search_.bottom + scale(4), width(), search_.bottom + scale(5)}, kBorder);
         // The rows.
+        nameX_ = nameX();
         c.pushClip(list_);
         const int last = std::min<int>(int(rows_.shown.size()), top_ + list_.height() / std::max(1, rowH()) + 2);
         for (int i = std::max(0, top_); i < last; ++i) paintRow(c, i, rowRect(i));
@@ -293,8 +311,17 @@ public:
 
 private:
     int rowH() const {
-        const bool icons = std::any_of(items_.begin(), items_.end(), [](const ListPickItem& i) { return i.icon >= 0; });
+        const bool icons = std::any_of(items_.begin(), items_.end(), [](const ListPickItem& i) { return i.icon >= 0 && !isPlayer(i); });
         return scale(icons ? listPickLayout::kIconRowH : listPickLayout::kRowH);
+    }
+    static bool isPlayer(const ListPickItem& i) { return i.icon >= 0 && i.iconDat == "players"; }
+    // Where the names start: after the pictures or the players' colors when any row has one, so all names line up.
+    int nameX() const {
+        bool color = false;
+        for (const ListPickItem& i : items_)
+            if (i.icon >= 0 && !isPlayer(i)) return scale(34);
+            else color |= isPlayer(i);
+        return color ? scale(22) : 0;
     }
     int footerH() const { return multi_ ? scale(listPickLayout::kFooterH) : 0; }
 
@@ -367,12 +394,13 @@ private:
         invalidate();
     }
 
-    // A row: on the window's ground; the selected row a rounded pill; the current value (multi: a checked one) with a
-    // check mark at the right; the typed words in the accent. A section heading: small and dim (setGroups: in the rows'
+    // A row, as in every list (kitpaint::drawListRow): the current value has the accent, the row under the keys or the
+    // mouse is lit; a checked one of a multi-pick has a check mark at the right; the typed words in the accent. A section heading: small and dim (setGroups: in the rows'
     // size, a row to click, with a check when all its rows are checked and a dash when some are).
     void paintRow(draw::Canvas& c, int i, draw::Rect r) {
         const int idx = rows_.shown[size_t(i)];
-        if (i == sel_ && (idx >= 0 || groups_)) c.roundBox({r.left + scale(2), r.top + scale(1), r.right - scale(2), r.bottom - scale(1)}, kSel, kSel, float(scale(stardraft::kit::kRadius)));
+        const bool now = idx >= 0 && !multi_ && items_[size_t(idx)].value == current_;
+        kitpaint::drawListRow(c, r, now, i == sel_ && (idx >= 0 || groups_));
         if (idx < 0 && groups_) {
             const int h = -idx - 1;
             const auto [all, on] = groupCounts(h);
@@ -391,19 +419,21 @@ private:
         }
         const ListPickItem& it = items_[size_t(idx)];
         int x = r.left + scale(10);
-        if (it.icon >= 0) {
-            if (iconOf)
-                if (const draw::Image img = iconOf(it)) c.fitted(img, {x, r.top + scale(3), x + scale(26), r.bottom - scale(3)});
-            x += scale(34);
+        if (isPlayer(it)) {
+            const int s = scale(12), y = (r.top + r.bottom - s) / 2;
+            c.fill({x, y, x + s, y + s}, playerSwatch(it.icon));
+        } else if (it.icon >= 0 && iconOf) {
+            if (const draw::Image img = iconOf(it)) c.fitted(img, {x, r.top + scale(3), x + scale(26), r.bottom - scale(3)});
         }
-        const bool mark = multi_ ? checked_.count(it.value) != 0 : it.value == current_;
-        const int checkW = scale(22);
+        x += nameX_;
+        const bool mark = multi_ && checked_.count(it.value) != 0;
+        const int checkW = multi_ ? scale(22) : 0;
         if (mark) {
             const int cs = scale(16), cx = r.right - scale(8) - cs;
             c.icon({cx, (r.top + r.bottom - cs) / 2, cx + cs, (r.top + r.bottom + cs) / 2}, int(UiIcon::Check), kAccent, cs);
         }
         const int right = r.right - scale(10) - checkW;
-        drawMatched(c, {x, r.top, right, r.bottom}, it.label, words_, kText);
+        drawMatched(c, {x, r.top, right, r.bottom}, it.label, words_, kitpaint::rowText(now));
         if (const int dx = x + c.measure(tr(it.label)) + scale(10); !it.detail.empty() && dx < right) drawMatched(c, {dx, r.top, right, r.bottom}, it.detail, words_, kDim);
     }
 
@@ -417,7 +447,7 @@ private:
     unsigned pickMods_ = 0;
     std::vector<std::wstring> words_;
     ListPickRows rows_;
-    int sel_ = -1, top_ = 0;
+    int sel_ = -1, top_ = 0, nameX_ = 0;
     float wheelCarry_ = 0;  // an exact scroll's part of a row (draw::exactSteps)
     draw::Rect search_, list_;
     stardraft::kit::TextField field_;

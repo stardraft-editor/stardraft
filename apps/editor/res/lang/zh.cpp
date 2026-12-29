@@ -11179,6 +11179,11 @@ constexpr UiText kRows[] = {
     {L"a comparison with a number or a calculation for each unit: <= 50% * [unit_max_health]", L"\u4E0E\u6570\u5B57\u6216\u9488\u5BF9\u6BCF\u4E2A\u5355\u4F4D\u7684\u7B97\u5F0F\u6BD4\u8F83\uFF1A<= 50% * [unit_max_health]"},
     {L"a time (10s, 750ms), a variable, or random and two times", L"\u65F6\u95F4\uFF0810s\u3001750ms\uFF09\u3001\u53D8\u91CF\uFF0C\u6216 random \u52A0\u4E24\u4E2A\u65F6\u95F4"},
     {L"the values for each {} of the text, in order", L"\u6587\u672C\u4E2D\u6BCF\u4E2A {} \u7684\u503C\uFF0C\u6309\u987A\u5E8F"},
+    {L"Search weapons", L"\u641C\u7D22\u6B66\u5668"},
+    {L"Search images", L"\u641C\u7D22\u56FE\u50CF"},
+    {L"Search switches", L"\u641C\u7D22\u5F00\u5173"},
+    {L"Search icons", L"\u641C\u7D22\u56FE\u6807"},
+    {L"Search button sets", L"\u641C\u7D22\u6309\u94AE\u7EC4"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

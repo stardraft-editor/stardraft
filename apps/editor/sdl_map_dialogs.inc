@@ -182,12 +182,10 @@ bool mapEnterSdl() {
 
 // The list of the units of a stack (core/views_map_menu.inc: showUnitStack) at the map view's point (sx, sy): the list
 // picker with each unit's icon. True with the picked unit's value and the modifier keys held at the pick.
-draw::Image sdlDataImage(DataPicture p);
 bool shellPickStackUnit(std::vector<ListPickItem> items, const std::string& current, int sx, int sy, std::string& out, unsigned& mods) {
     if (!gRoot || items.empty()) return false;
     const draw::Point o = gRoot->map.origin();
     ListPickView v(tr(L"Search units here"), std::move(items), current);
-    v.iconOf = [](const ListPickItem& it) { return it.iconDat.empty() || it.icon < 0 ? draw::Image{} : sdlDataImage(dataRefPicture(it.iconDat, uint32_t(it.icon))); };
     if (!runListPick(v, {o.x + sx, o.y + sy})) return false;
     out = v.result(), mods = v.pickMods();
     return true;

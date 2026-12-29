@@ -104,6 +104,12 @@ On the map, outside the area selection tools:
 - **A name** (rename, a new name) uses shellPromptText. The same text is the title of the prompt and of its error box.
 - **A pick from game data** (a unit, a sound, a string) uses runListPick or a value pop-out (PRINCIPLES.md, "Edit
   values in pop-outs").
+- **A list of units, players, locations, switches or .dat entries** looks the same wherever it opens. Do not build its
+  rows by hand: `unitRows` (the open map's units, in the Units palette's sections, each with its picture), `playerRow`
+  and `playerOrGroupRow` (the player's color, "Player 12 (neutral)"), `playerDropdownItems` for a kit::Dropdown,
+  `entryItems` (a .dat's entries), and `numberedLabel` for a number before a name ("0 • Terran Marine")
+  (core/views_data_requirements_paint.inc). A row's `kind` makes the search say what it searches ("Search units").
+  Groups and None come first, then the entries.
 
 ## Buttons and icons
 

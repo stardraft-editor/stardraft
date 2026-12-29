@@ -290,14 +290,20 @@ private:
             shown_.push_back(base_);
             exact = base_;
         }
+        std::vector<std::wstring> words;  // (each typed word is found on its own, as in the program's list picker)
+        for (size_t at = 0; at < q.size();) {
+            const size_t end = std::min(q.find(L' ', at), q.size());
+            if (end > at) words.push_back(q.substr(at, end - at));
+            at = end + 1;
+        }
         int heading = -1;  // (the section's heading, shown once over its first match)
         for (int i = 0; i < base_; ++i) {
             if (items_[size_t(i)].heading) {
                 heading = i;
                 continue;
             }
-            if (q.empty() || i == exact || lower(items_[size_t(i)].label).find(q) != std::wstring::npos ||  // (exact: "07" too)
-                (items_[size_t(i)].number >= 0 && std::to_wstring(items_[size_t(i)].number).find(q) != std::wstring::npos)) {
+            const std::wstring name = lower(items_[size_t(i)].label) + (items_[size_t(i)].number >= 0 ? L" " + std::to_wstring(items_[size_t(i)].number) : L"");
+            if (i == exact || std::all_of(words.begin(), words.end(), [&](const std::wstring& w) { return name.find(w) != std::wstring::npos; })) {  // (exact: "07" too)
                 if (heading >= 0) shown_.push_back(heading), heading = -1;
                 shown_.push_back(i);
             }
@@ -470,7 +476,7 @@ void Dropdown::pickNumber(int n) {
 // Up and Down: the next or the previous item (from none: the first or the last). No wrap.
 void Dropdown::step(int dir) {
     const int n = int(items_.size());
-    if (!n || onOpen) return;
+    if (!n || (onOpen && n < 2)) return;
     int next = value_ < 0 ? (dir > 0 ? 0 : n - 1) : std::clamp(value_ + dir, 0, n - 1);
     while (next >= 0 && next < n && (items_[size_t(next)].heading || items_[size_t(next)].command)) next += value_ < 0 ? (dir > 0 ? 1 : -1) : dir;
     if (next < 0 || next >= n || next == value_) return;

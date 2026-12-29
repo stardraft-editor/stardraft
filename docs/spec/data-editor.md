@@ -85,7 +85,8 @@ at its start.
 - DAT-26: The control follows the field's type. A flag field is a grid of check boxes. A fixed list of yes/no bytes is
   one check box ("Yes (n)" when the byte is more than 1). A reference or a choice is a dropdown. All other fields are
   number boxes.
-- DAT-27: A dropdown shows the entry's picture, its name and its number. A reference list ends with "None" (the value
+- DAT-27: A dropdown shows the entry's picture, its name and its number; in the open list the number is before the name
+  (`0 • Terran Marine`, as in the trigger lists: TRG-231). A reference list ends with "None" (the value
   equal to the entry count) when the field can hold that value. Choices come from the field's value names. Iscript ID
   lists the scripts of iscript.bin by name. Rank/Sublabel lists the game's titles ("Private" to "Admiral"). Icon and
   Highlight list the command icons. Graphics of units.dat, Sprite and Image File have no "None" (DAT-113).

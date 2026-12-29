@@ -440,7 +440,7 @@ struct Builder {
             const std::string now = e.kind == ExprKind::Word ? "player" : std::to_string(e.number);
             choice(e.kind == ExprKind::Word ? std::wstring(tr(L"its owner")) : modset::playerName(int(e.number)), [now, set](draw::Rect box) {
                 std::vector<ListPickItem> items{{tr(L"its owner"), L"", "player"}};
-                for (int p = 0; p < 12; ++p) items.push_back({modset::playerName(p), L"", std::to_string(p)});
+                for (int p = 0; p < 12; ++p) items.push_back(playerRow(p));
                 std::string v;
                 if (sdlChoose(tr(L"Player"), items, now, v, box)) set(v);
             });

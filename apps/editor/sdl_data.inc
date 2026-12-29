@@ -190,6 +190,8 @@ draw::Image sdlDataImage(DataPicture p) {
     return b ? kit_sdl::imageOfBitmap(gDevice, *b) : draw::Image{};
 }
 
+draw::Image listPickPicture(const std::string& dat, int v) { return v < 0 ? draw::Image{} : sdlDataImage(dataRefPicture(dat, uint32_t(v))); }  // (core/views_list_pick.inc)
+
 // A sound of the image player's script (the core's gImagePlayer, when its sounds are on), as the Windows program's
 // sfxPlayOnce: each sound decoded once, at most 8 at a time; a test run plays nothing (openPlaybackSdl).
 bool sdlSfxLoad(int sfx, SDL_AudioSpec& spec, std::vector<Uint8>& pcm);

@@ -56,6 +56,7 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - Map properties: the buttons beside the map size are no longer cut off in long languages such as German.
 - The names in the side bar are no longer cut off, in all languages.
 - Scroll bars are wider and easier to see.
+- The lists of units, weapons, players, locations and switches look the same everywhere: triggers, briefings, AI Scripts, Data and Unit properties. Units have their pictures and the sections of the Units palette, players have their colors, and the ID is before the name.
 - New map: Width and Height have a row each with every source, not only with Blank.
 - Notes: an eye at the top of the list shows or hides all the notes.
 - Data: the pencil beside a unit's name renames it, in maps and in EUD projects.

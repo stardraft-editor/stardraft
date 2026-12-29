@@ -18,7 +18,7 @@ public:
     virtual std::vector<std::pair<uint32_t, std::wstring>> offeredValues(ClassicBatchKind kind) = 0;
     // The multi-pick over `items`, with `checked` checked: true when OK, and `checked` then holds the new checks. `at`:
     // the place under the Add values button, in the dialog's window.
-    virtual bool pickValues(const std::vector<std::pair<uint32_t, std::wstring>>& items, std::set<uint32_t>& checked, draw::Point at) = 0;
+    virtual bool pickValues(ClassicBatchKind kind, const std::vector<std::pair<uint32_t, std::wstring>>& items, std::set<uint32_t>& checked, draw::Point at) = 0;
 };
 
 // The name a new batch's variable gets: the kind's name (classicBlockKinds).
@@ -154,7 +154,7 @@ private:
         for (const auto& it : items)
             if (!(shown_ == ClassicBatchKind::Unit && it.first > 227 && it.first <= 232)) offered.push_back(it);  // (the groups of units are not one unit type)
         const draw::Point at{batchOriginOf(addValues_).x, batchOriginOf(addValues_).y + addValues_.height()};
-        if (!host_.pickValues(offered, checked, at)) return;
+        if (!host_.pickValues(shown_, offered, checked, at)) return;
         std::vector<uint32_t> next;
         for (uint32_t v : vals_)
             if (checked.count(v)) next.push_back(v);  // the values that stay keep their order
