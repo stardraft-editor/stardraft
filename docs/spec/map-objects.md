@@ -485,7 +485,7 @@ except that layers are flattened into the sections.
 - Overlays: `apps/editor/sdl_overlays_panel.inc`, `core/path_overlay.inc`, `pathing_layer.inc`, `resource_zones.inc`,
   `psi_power.inc`, `stars_layer.inc`, `terrain_flags_layer.inc`, `area_measure.inc`, `protected_layer.inc`.
 - Pathing: `include/stardraft/pathing.h`, `pathing_regions.h`, `src/pathing.cpp`, `pathing_regions.cpp`,
-  `pathing_check.cpp`, `pathing_nodes.cpp` (the Pathing problems nodes), `pathing_fix.cpp` (the suggested fixes; the card:
+  `pathing_check.cpp`, `pathing_grid.h` (shared by the check and the fixes), `pathing_nodes.cpp` (the Pathing problems nodes), `pathing_fix.cpp` (the suggested fixes; the card:
   `apps/editor/sdl_pathing_fix.inc`), `src/passages.cpp`,
   `apps/editor/core/views_passages.inc`.
 - Protection: `include/stardraft/map_protection.h`, `src/map_protection.cpp`.
