@@ -143,7 +143,6 @@ map-text-input
 map-options-cycle
 map-options-ctrltab
 map-public
-map-mod-public
 start-public
 map-dialog-history-off
 map-dialog-history
