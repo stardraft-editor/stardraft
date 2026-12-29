@@ -36,7 +36,7 @@ class DataTabsView final : public draw::View {
 public:
     explicit DataTabsView(DataWorkspaceHost& host) : host_(host) {}
 
-    static int stripH() { return scale(34); }
+    static int stripH() { return kitpaint::pageTabsH(); }
 
     void paint(draw::Canvas& c) override;
     bool mouse(const draw::MouseEvent& e) override;

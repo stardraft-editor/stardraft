@@ -28,7 +28,7 @@ public:
     virtual int viewKind() { return -1; }
     virtual void setViewKind(int) {}
     // Tabs in the title's place (Classic triggers | Dynamic triggers), with the look of the other pages' tabs. None: the
-    // title. They take no room of their own, so that the page under them does not move.
+    // title.
     virtual std::vector<Tab> titleTabs() { return {}; }
     virtual int titleTab() { return 0; }
     virtual void showTitleTab(int) {}
@@ -62,35 +62,28 @@ public:
         apply_.setVisible(false), revert_.setVisible(false);
     }
 
-    // The height of the header (the title, and the tabs under it) and of the bar.
-    int headerH() {
-        return scale(56) + (host_.tabs().empty() ? 0 : scale(40));
-    }
+    // The height of the header and of the bar. A page with tabs has them in the title's place, as high as the Data
+    // workspace's: the rail names the page.
+    int headerH() { return tabbed() ? kitpaint::pageTabsH() : scale(56); }
+    bool tabbed() { return !host_.tabs().empty() || !host_.titleTabs().empty(); }
     int footerH() { return host_.footerH(); }
 
     void paint(draw::Canvas& c) override {
         const int pad = scale(stardraft::kit::kDialogPad), headH = headerH(), footH = footerH();
-        // The header: the page's title; the tabs under it.
+        // The header: the tabs, or the page's title.
         const std::wstring title = host_.title();
         const std::vector<MapPagesHost::Tab> titleTabs = host_.titleTabs();
         titleRects_.clear();
         if (!titleTabs.empty()) {
-            paintTabs(c, titleTabs, host_.titleTab(), hotTitle_, headH - scale(40), headH, titleRects_);
-        } else if (!title.empty()) {
+            paintTabs(c, titleTabs, host_.titleTab(), hotTitle_, 0, headH, titleRects_);
+        } else if (!title.empty() && !tabbed()) {
             const draw::Font of = c.setFont(c.font(kitpaint::titleFontDesc()));
-            c.text({pad, 0, width() - pad, scale(56)}, title, kText, draw::kMiddle | draw::kEllipsis);
+            c.text({pad, 0, width() - pad, headH}, title, kText, draw::kMiddle | draw::kEllipsis);
             c.setFont(of);
-        }
-        const std::wstring action = host_.titleAction();
-        if (action_.visible() != !action.empty()) action_.setVisible(!action.empty());
-        if (!action.empty()) {
-            if (action != actionText_) action_.setText(actionText_ = action);
-            const int bw = action_.preferredWidth(c), bh = scale(stardraft::kit::kButtonH), top = (scale(56) - bh) / 2;
-            action_.setFrame({width() - pad - bw, top, width() - pad, top + bh});
         }
         code_[0] = code_[1] = {};
         if (const int code = host_.titleCode(); code >= 0) {
-            const int box = scale(stardraft::kit::kIconBox), top = (scale(56) - box) / 2, right = width() - pad;
+            const int box = scale(stardraft::kit::kIconBox), top = (headH - box) / 2, right = width() - pad;
             code_[1] = {right - scale(20), top, right, top + box};
             code_[0] = {code_[1].left - box, top, code_[1].left, top + box};
             for (int k = 0; k < 2; ++k) {
@@ -100,21 +93,29 @@ public:
         }
         if (const std::wstring notice = host_.notice(); !notice.empty()) {
             const int tw = std::min(c.measure(notice), width() / 2), right = code_[0].width() ? code_[0].left - scale(12) : width() - pad;
-            c.text({right - tw, 0, right, scale(56)}, notice, kDim, draw::kMiddle | draw::kEllipsis);
-            c.icon({right - tw - scale(24), 0, right - tw - scale(8), scale(56)}, int(UiIcon::Lock), kDim, scale(16));
+            c.text({right - tw, 0, right, headH}, notice, kDim, draw::kMiddle | draw::kEllipsis);
+            c.icon({right - tw - scale(24), 0, right - tw - scale(8), headH}, int(UiIcon::Lock), kDim, scale(16));
         }
         tabRects_.clear();
         const std::vector<MapPagesHost::Tab> tabs = host_.tabs();
         if (!tabs.empty()) {
-            paintTabs(c, tabs, host_.tab(), hot_, scale(56), headH, tabRects_);
+            paintTabs(c, tabs, host_.tab(), hot_, 0, headH, tabRects_);
+        }
+        const std::wstring action = host_.titleAction();
+        if (action_.visible() != !action.empty()) action_.setVisible(!action.empty());
+        if (!action.empty()) {
+            if (action != actionText_) action_.setText(actionText_ = action);
+            const int bw = action_.preferredWidth(c), bh = tabbed() ? scale(stardraft::kit::kFieldH) : scale(stardraft::kit::kButtonH), top = (headH - bh) / 2;
+            const int tabsEnd = tabRects_.empty() ? pad : tabRects_.back().right + scale(8);  // (a narrow page: the button is shorter, never over a tab)
+            action_.setFrame({std::min(std::max(width() - pad - bw, tabsEnd), width() - pad), top, width() - pad, top + bh});
         }
         // Form | Table at the tabs' right: two icons (the form's lines, the table's grid), the chosen one lit.
         const int kind = tabs.empty() ? -1 : host_.viewKind();
         for (int k = 0; k < 2; ++k) {
             kinds_[k] = {};
             if (kind < 0) continue;
-            const int kw = scale(28), right = width() - pad - (1 - k) * kw, top = scale(56) + scale(6);
-            kinds_[k] = {right - kw, top, right, headH - scale(6)};
+            const int kw = scale(28), right = width() - pad - (1 - k) * kw, top = scale(4);
+            kinds_[k] = {right - kw, top, right, headH - scale(4)};
             const bool hot = hotKind_ == k, on = k == kind;
             const draw::Color ink = kitpaint::drawSegmentFace(c, kinds_[k], k == 0, k == 1, on, hot);
             c.icon(kinds_[k], int(k ? UiIcon::Grid : UiIcon::AlignLeft), ink, scale(16));
@@ -193,18 +194,18 @@ public:
 private:
     // A row of tabs from the page's left edge: an icon and a name each, the one that shows with a line under it.
     static void paintTabs(draw::Canvas& c, const std::vector<MapPagesHost::Tab>& tabs, int cur, int hotTab, int top, int bottom, std::vector<draw::Rect>& rects) {
-        int x = scale(stardraft::kit::kDialogPad) - scale(12);
+        int x = scale(8);  // (as the Data workspace's tabs, with the same paddings)
         const int icon = scale(16);
         for (size_t k = 0; k < tabs.size(); ++k) {
-            const draw::Rect t{x, top, x + scale(14) + icon + scale(8) + c.measure(tabs[k].name) + scale(14), bottom};
+            const draw::Rect t{x, top, x + scale(10) + icon + scale(6) + c.measure(tabs[k].name) + scale(12), bottom};
             const bool on = cur == int(k), hot = hotTab == int(k);
             if (hot && !on) c.fill(t, kRowHot);  // (the chosen tab: its line only, as the Data workspace's and the Options tabs)
             if (on) c.fill({t.left, t.bottom - scale(2), t.right, t.bottom}, kAccent);
             const draw::Color col = on ? kAccent : hot ? kText : kDim;
-            c.icon({t.left + scale(14), t.top, t.left + scale(14) + icon, t.bottom}, int(tabs[k].icon), col, icon);
-            c.text({t.left + scale(14) + icon + scale(8), t.top, t.right, t.bottom}, tabs[k].name, col, draw::kMiddle);
+            c.icon({t.left + scale(10), t.top, t.left + scale(10) + icon, t.bottom}, int(tabs[k].icon), col, icon);
+            c.text({t.left + scale(10) + icon + scale(6), t.top, t.right, t.bottom}, tabs[k].name, col, draw::kMiddle);
             rects.push_back(t);
-            x = t.right + scale(4);
+            x = t.right + scale(2);
         }
     }
     int kindAt(draw::Point pt) const {

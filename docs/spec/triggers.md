@@ -51,8 +51,8 @@ Users:
   that tells something (not Always, not "elapsed time at least 0", not turned off). With none, it shows "Always: " and
   the first action that runs and is not a Comment.
 - TRG-243: The Classic triggers page has the Triggers workspace's structure: panes with a line between them. The list is as
-  wide as that workspace's tree (one saved width) and looks as the tree: an icon for each trigger, a heading as a folder
-  with its number of triggers and its triggers a level in. The compact list has one line for a trigger, without its players.
+  wide as that workspace's tree (one saved width) and looks as the tree: a heading is a folder with its number of triggers,
+  and its triggers are a level in. A trigger has no icon, because all of them would have the same one. The compact list has one line for a trigger, without its players.
   Conditions and actions are blocks with the Triggers pane's look, and a long sentence takes more lines. Their color is that
   of the EUD block that uses the same game action. A click on the heading Conditions or Actions folds it, and C or A opens
   it again. A drag of a line changes a pane's width.
@@ -652,7 +652,7 @@ Users:
   in percent, Resources, Hangar units; the states Cloaked, Burrowed, In transit, Hallucination and Invincible). A click on a
   state turns it on or off, on a value asks for it; the list stays open until Esc. The block shows the properties that are
   not their defaults, and the build puts them into UnitProperty(...) (only these names, values in range).
-- TRG-132: The page is Classic triggers | Dynamic triggers in the Classic triggers page's title, for a classic map
+- TRG-132: The page is Classic triggers | Dynamic triggers as tabs at the top of the Classic triggers page, for a classic map
   only. It has the layout of the Triggers workspace: the blocks as a list at the left in categories (TRG-149; drag to
   move, F2 renames, Delete), the selected block in the middle (a trigger's conditions and actions as blocks; a For each holds its
   actions under it, folds, and takes actions dragged into it or out of it), and `</>` shows the code pane at the right:
@@ -971,7 +971,7 @@ Dynamic triggers:
 - `src/editor_triggers.cpp` (`dynamicOpen`, `dynamicSave`, `dynamicBuildAgain`): the open and the save of a map's dynamic
   triggers.
 - `apps/editor/sdl_dynamic_triggers.inc`: the Dynamic triggers page; `apps/editor/sdl_map_pages.inc` and
-  `core/views_map_pages.inc`: Classic triggers | Dynamic triggers in the page's title.
+  `core/views_map_pages.inc`: Classic triggers | Dynamic triggers, the page's tabs.
 
 Help pages: `website/help/trigger-checks.html`, `website/help/values-and-units.html`, `website/help/classic-triggers.html`
 and `website/help/eud-triggers.html` (made by `tools/trigger_help_pages.py`; their texts are in `tools/trigger_help/`).

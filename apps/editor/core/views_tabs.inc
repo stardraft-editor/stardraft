@@ -81,6 +81,21 @@ std::wstring docTitle(int i, bool withMode) {
     return (ed->modified() ? L"* " : L"") + name;
 }
 int tabStripHeight() { return scale(30); }
+// The tab's icon (i: gDocs.size() for the page's tab): a map, a map that is view only, a project, a mod, a page.
+UiIcon docIcon(int i) {
+    if (i < 0 || i >= int(gDocs.size())) return UiIcon::New;
+    const Doc& d = gDocs[size_t(i)];
+    const Editor* ed = docEditor(i);
+    return d.mod ? UiIcon::Mod : d.page ? UiIcon::New : d.project ? UiIcon::Project : ed && ed->isProtectedMap() ? UiIcon::Lock : UiIcon::Map;
+}
+// The tab's text: its title, but a map and a project have only their name (the icon says which it is).
+std::wstring tabTitle(int i, bool withMode) {
+    std::wstring t = docTitle(i, withMode);
+    if (!withMode) return t;
+    for (const std::wstring& kind : {std::wstring(tr(L" (project)")), std::wstring(tr(L" (map)"))})
+        if (t.size() > kind.size() && t.ends_with(kind) && t.size() - kind.size() == docTitle(i, false).size()) return docTitle(i, false);
+    return t;
+}
 void stashActive() {
     AppState& app = shellState();
     if (gActive < 0 || gActive >= int(gDocs.size()) || !app.ed) return;
@@ -409,17 +424,16 @@ struct TabsView final : stardraft::draw::View {
             in = group;
             if (starts) folded = tabGroupClosed(group);
             if (starts && !head) parts.push_back({Part::Name, i, group, modFolderName(group), 0, 0, true});
-            if (group.empty() || head || !folded || (i == gActive && !page)) parts.push_back({Part::Tab, i, group, docTitle(i, group.empty()), 0, 0, head && !ends});
+            if (group.empty() || head || !folded || (i == gActive && !page)) parts.push_back({Part::Tab, i, group, tabTitle(i, group.empty()), 0, 0, head && !ends});
             if (ends) parts.push_back({Part::More, i, group, L""});
         }
         if (page) parts.push_back({Part::Tab, docs, {}, page});
         int total = lead;
         for (Part& p : parts) {
-            const bool head = p.kind == Part::Name || (p.kind == Part::Tab && p.doc < docs && gDocs[size_t(p.doc)].mod);
             const int mark = p.kind == Part::Tab && p.doc < docs && collabTabState(p.doc) ? scale(12) : 0;  // (the session's dot)
             p.w = p.kind == Part::More ? scale(26)
-                                       : std::clamp(c.measure(p.title.rfind(L"* ", 0) == 0 ? p.title.substr(2) : p.title) + (themed ? pad + mid + end : pad * 3) + (p.kind == Part::Tab ? closeW : 0) + mark, scale(p.kind == Part::Tab ? 90 : 40), scale(260)) +
-                                             (head ? iconW : 0) + (p.fold ? foldW : 0);
+                                       : std::clamp(c.measure(p.title.rfind(L"* ", 0) == 0 ? p.title.substr(2) : p.title) + (themed ? pad + mid + end : pad * 3) + (p.kind == Part::Tab ? closeW : 0) + mark, scale(p.kind == Part::Tab ? 70 : 40), scale(260)) +
+                                             iconW + (p.fold ? foldW : 0);
             p.left = total, total += p.w + gap;
         }
         total += scale(30);  // (the +)
@@ -477,7 +491,8 @@ struct TabsView final : stardraft::draw::View {
                 items_.push_back({fr, closed ? tr(L"Show maps") : tr(L"Hide maps"), [mod = part.group] { tabGroupToggle(mod); }, true});
                 textLeft = fr.right;
             }
-            if (head) c.icon({textLeft, top, textLeft + scale(16), h}, int(UiIcon::Mod), tabGroupColor(part.group), scale(16)), textLeft += iconW;
+            c.icon({textLeft, top, textLeft + scale(16), h}, int(name ? UiIcon::Mod : docIcon(i)), head ? tabGroupColor(part.group) : active ? kAccent : kDim, scale(16));
+            textLeft += iconW;
             if (name) {
                 c.text({textLeft, top, r.right - scale(6), h}, t, under ? kText : kDim, ellipsis);
                 c.fill(line, tabGroupColor(part.group));
@@ -490,7 +505,7 @@ struct TabsView final : stardraft::draw::View {
                 textLeft += scale(12);
             }
             const bool closable = !pageTab || shellPageTabClosable();
-            if (themed && !closable) c.text({r.left + pad, top, r.right - pad, h}, t, active ? kText : kDim, center);  // (no x: in the middle)
+            if (themed && !closable) c.text({textLeft, top, r.right - pad, h}, t, active ? kText : kDim, center);  // (no x: in the middle)
             else c.text({textLeft, top, r.right - end - closeW - (themed ? mid : pad - end), h}, t, active ? kText : kDim, ellipsis);
             const RECT cr{r.right - end - closeW, (top + h - closeW) / 2, r.right - end, (top + h + closeW) / 2};
             if (i == gTabHotClose) c.fill(cr, kHot);

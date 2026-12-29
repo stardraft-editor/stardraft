@@ -1311,7 +1311,7 @@ private:
         if (const int most = std::max(0, height_ - height()); scroll_ > most) scroll_ = most, invalidate();
     }
 
-    // The trigger list, with the look of the Triggers workspace's tree: "Add trigger" first, then each trigger with its icon
+    // The trigger list, with the look of the Triggers workspace's tree: "Add trigger" first, then each trigger
     // in two lines (its name; its players) or one (the compact list), a heading as a folder with its triggers a level in, an
     // "Off" chip on a turned-off trigger, and the row's actions on the row under the mouse (or the selected one).
     void paintTriggers(draw::Canvas& c) {
@@ -1333,7 +1333,7 @@ private:
             const ClassicTrigger& t = host_.triggers()[size_t(i)];
             const bool heading = ctIsHeading(t);
             const int level = under && !heading ? scale(19) : 0;  // (the tree's level, icon and label: views_triggers_tree.inc)
-            const int iconX = scale(22) + level, textX = scale(43) + level;
+            const int iconX = scale(22), textX = heading || level ? scale(43) : iconX;  // (only a heading has an icon; its triggers start under its name)
             under |= heading;
             if (visible(r)) {
                 kitpaint::drawListRow(c, r, sel || checked, hot(r));
@@ -1344,9 +1344,9 @@ private:
             reorderRow(c, 0, r, k, [this](int from, int to) { host_.moveShown(from, to); }, false, heading ? iconX : 0);
             if (!visible(r)) continue;
             const bool lit = sel || checked;
-            const int is = scale(16), iy = (r.top + r.bottom - is) / 2;
-            c.icon({iconX, iy, iconX + is, iy + is}, int(heading ? UiIcon::Folder : UiIcon::Triggers), t.disabled() ? kFaint : heading ? kWarn : kAccent, is);
-            if (heading) {  // a heading: its arrow, its comment, and how many triggers it holds
+            if (heading) {  // a heading: its arrow, its folder, its comment, and how many triggers it holds
+                const int is = scale(16), iy = (r.top + r.bottom - is) / 2;
+                c.icon({iconX, iy, iconX + is, iy + is}, int(UiIcon::Folder), t.disabled() ? kFaint : kWarn, is);
                 const draw::Rect arrow{0, r.top, scale(20), r.bottom};
                 const bool folded = host_.headingFolded(i);
                 kitpaint::drawGlyph(c, arrow, folded ? UiIcon::ChevronRight : UiIcon::ChevronDown, lit || hot(r) ? kText : kDim);

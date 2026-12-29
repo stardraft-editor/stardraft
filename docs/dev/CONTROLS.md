@@ -138,8 +138,8 @@ The map pages (`apps/editor/map_pages.inc`) are workspaces (`Workspace::Properti
 `ClassicSettings`) in the main area, as the other workspaces are. No popup windows. The Scenario menu's items and
 the rail's keys (Ctrl+1 to Ctrl+9) open them too. A page has three parts:
 
-- *The header*: the page's title in the title font; for Map data the Units, Upgrades and Tech tabs under it
-  (icon and name; the tab that shows: `kSel` and a 2 px accent line). A hairline under the header.
+- *The header*: the page's tabs, or its title in the title font when it has none (SHL-158). A tab has an icon and a
+  name; the one that shows has a 2 px accent line. A hairline under the header.
 - *The content*, which scrolls when the page is smaller than it (the system scroll bars, dark): the form of
   Map properties (`map_properties.inc`), Players and forces (main.cpp), Classic triggers (`classic_triggers.inc`) or
   Map data (`classic_settings.inc`). Native controls (edit boxes, combo boxes, check boxes) are children of the

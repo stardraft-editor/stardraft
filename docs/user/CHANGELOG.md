@@ -26,7 +26,9 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 
 - Each overlay has one name in the menus, on the Display options card, in Program options and in the help.
 - The status bar shows the selected location or sprite: its name, place and size.
+- The tabs of open files have an icon that shows what each one is: a map, an EUD project or a protected map.
 - Classic triggers and Dynamic triggers are tabs with the same look as the tabs of the other pages.
+- Map data, Triggers, Assets and Map properties have their tabs in the same place, at the top of the page. This leaves more room for the content.
 - The names in the side bar are no longer cut off, in all languages.
 - New map: Width and Height have a row each with every source, not only with Blank.
 - Notes: an eye at the top of the list shows or hides all the notes.

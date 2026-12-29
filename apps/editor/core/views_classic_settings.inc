@@ -589,12 +589,10 @@ public:
         return globalA_.field.hasFocus() || globalB_.field.hasFocus();
     }
 
-    // The list's place: all of its frame's area (the rows start under the frame's outer 2 px, as the native list's did).
-    static draw::Rect listRect(int pad, int top, int w, int h) { return {pad, top, pad + w, top + h}; }
-    // The list's frame, over the list: the rounded 2 px ring (the native list's frame, which covered its outer 2 px).
+    // The line at the list's right, as the Data workspace's.
     void paintOver(draw::Canvas& c) override {
         const Rows l = rows();
-        c.roundBox(listRect(l.pad, l.listTop, l.listW, l.listH), draw::kNone, kBorder, float(scale(stardraft::kit::kRadius)), scale(1) + 1);
+        c.fill({l.listW, 0, l.listW + 1, height()}, kBorder);
     }
 
     // The right button's release over the list: the list's menu opened at the press (the window shows no Report feedback
@@ -607,10 +605,10 @@ public:
         c.fill({0, 0, width(), height()}, kBg);
         const Rows l = rows();
         if (width() != l.width || height() != l.height) host_.fitSize(tab_, l.width, l.height);  // (its own size: a paint again)
-        const int fb = l.rowH, fx = l.pad + l.listW - fb;  // the Changed filter's button: a square at the search box's right
-        search_.setFrame({l.pad, l.pad, fx - scale(6), l.pad + l.rowH});
-        changed_.setFrame({fx, l.pad, fx + fb, l.pad + fb});
-        list_.setFrame(listRect(l.pad, l.listTop, l.listW, l.listH));
+        const int fb = l.rowH, fx = l.listW - l.gap - fb;  // the Changed filter's button: a square at the search box's right
+        search_.setFrame({l.gap, l.gap, fx - scale(6), l.gap + l.rowH});
+        changed_.setFrame({fx, l.gap, fx + fb, l.gap + fb});
+        list_.setFrame({0, l.listTop, l.listW, l.listTop + l.listH});
         if (scrollToRow_ >= 0 && list_.height() > 0) {  // the selected row: in view, once the list has its size
             list_.ensureVisible(scrollToRow_);
             scrollToRow_ = -1;
@@ -685,9 +683,9 @@ private:
     Rows rows() {
         Rows l{};
         l.pad = scale(stardraft::kit::kDialogPad), l.rowH = scale(stardraft::kit::kFieldH), l.gap = scale(8), l.step = l.rowH + l.gap;
-        l.listW = scale(250), l.listTop = l.pad + l.rowH + l.gap, l.titleH = scale(30);
-        l.listH = std::max(scale(470), gClassicFitH - l.listTop - l.pad);  // down to the page's bottom (as the Data workspace's list)
-        l.x0 = l.pad + l.listW + l.pad * 2, l.labelW = scale(130), l.numW = scale(90), l.x1 = l.x0 + l.labelW + l.numW + l.pad * 3;
+        l.listW = scale(274), l.listTop = l.gap + l.rowH + l.gap, l.titleH = scale(30);
+        l.listH = std::max(scale(470), gClassicFitH - l.listTop);  // down to the page's bottom (as the Data workspace's list)
+        l.x0 = l.listW + scale(24), l.labelW = scale(130), l.numW = scale(90), l.x1 = l.x0 + l.labelW + l.numW + l.pad * 3;
         const int defW = host_.textWidth(L"Default");
         l.nameColW = std::max<int>(scale(80), defW + scale(8)), l.defColW = std::max<int>(scale(90), defW + scale(34));
         l.aColW = tab_ == kClassicUpgrades ? scale(100) : scale(110);
@@ -717,7 +715,7 @@ private:
             l.weaponTop = y;
             y += kCsWeaponRows * l.step;
         }
-        l.height = std::max(y, l.listTop + l.listH) + l.pad;
+        l.height = std::max(y + l.pad, l.listTop + l.listH);
         l.width = l.right + l.pad;
         return l;
     }
@@ -992,12 +990,8 @@ private:
     void paintRow(draw::Canvas& c, int i, draw::Rect r, stardraft::kit::RowState s) {
         const int e = shown_[size_t(i)];
         const bool sel = s.selected;
-        const int ring = scale(1) + 1;
-        c.fill(r, kCtl);
-        if (sel) {
-            kitpaint::drawListRow(c, r, true, false);
-            c.fill({r.left + ring, r.top, r.left + ring + scale(2), r.bottom}, kAccent);
-        }
+        c.fill(r, kBg);
+        kitpaint::drawListRow(c, r, sel, s.hot);
         const draw::Rect box{r.left + scale(6), r.top + scale(2), r.left + scale(30), r.bottom - scale(2)};
         host_.drawIcon(c, tab_, e, box);
         const bool pinned = i < pinnedShown_;

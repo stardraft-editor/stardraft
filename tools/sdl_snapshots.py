@@ -56,7 +56,7 @@ WORKSPACES = ["map", "data", "triggers", "assets", "project", "briefing", "files
 MODES = ["units", "terrain", "doodads", "sprites", "locations"]  # main_sdl.cpp, --mode
 
 # Dynamic triggers: the tour example imported (Import a .l file).
-DYN_TOUR = ["--workspace", "classictriggers", "--click", "240,127", "--click", "400,176",
+DYN_TOUR = ["--workspace", "classictriggers", "--click", "240,114", "--click", "400,154",
             "--pick", "{root}/tools/tests/data/langums/examples/e_blocks_tour.l", "--wait", "300"]
 # The Campaign page of a new mod, and time for its pictures (a worker reads them).
 FILES = ["--gamemod", "{newdir}", "--workspace", "files", "--size", "1900x1150", "--wait", "1500", "--wait", "500", "--click", "250,124", "--type"]
@@ -217,9 +217,9 @@ CASES += [
     ("map-classictext", ["--workspace", "classictriggers", "--classictrig", "2:1:0", "--classictext"], "map"),
     # TRG-179, TRG-196: the code pane's text replaced by one trigger and applied (Ctrl+Enter); an error, which stays in the
     # pane while another workspace shows and does not go into the map; Undo with the text applied.
-    ("map-classictext-apply", ["--workspace", "classictriggers", "--size", "1600x950", "--classictext", "--click", "1300,500", "--key", "Ctrl+A",
+    ("map-classictext-apply", ["--workspace", "classictriggers", "--size", "1600x950", "--classictext", "--click", "1300,478", "--key", "Ctrl+A",
                                "--type", 'Trigger("Player 2"){{Conditions: Always(); Actions: Victory();}}', "--wait", "400", "--key", "Ctrl+Enter", "--wait", "400", "--check", "classicrows"], "map"),
-    ("map-classictext-error", ["--workspace", "classictriggers", "--size", "1600x950", "--classictext", "--click", "1300,500", "--key", "Ctrl+A",
+    ("map-classictext-error", ["--workspace", "classictriggers", "--size", "1600x950", "--classictext", "--click", "1300,478", "--key", "Ctrl+A",
                                "--type", 'Trigger("Player 2"){{Conditions: Alwys(); Actions: Victory();}}', "--wait", "400", "--script", "{script:awayandback}", "--check", "classicrows"], "map"),
     # The pane keeps the keyboard and the caret after Apply (the page is made again); a Save in another workspace takes the
     # text along; Undo leaves the typed text alone.
@@ -229,7 +229,7 @@ CASES += [
     # Too narrow for the details beside the code: the details hide; the code at the bottom: they show.
     ("map-classictext-narrow", ["--workspace", "classictriggers", "--size", "1280x720", "--classictext", "--check", "classicrows"], "map"),
     # The More menu open; the TrigEdit+ syntax; no colors and no line numbers (TRG-230; map-classictext-check runs the items).
-    ("map-classictext-menu", ["--workspace", "classictriggers", "--size", "1600x950", "--classictext", "--click", "1566,176", "--wait", "300"], "map"),
+    ("map-classictext-menu", ["--workspace", "classictriggers", "--size", "1600x950", "--classictext", "--click", "1566,154", "--wait", "300"], "map"),
     ("map-classictext-plain", ["--workspace", "classictriggers", "--size", "1600x950", "--classictext-plain"], "map"),
     ("map-classictext-plus", ["--workspace", "classictriggers", "--size", "1600x950", "--classictext-plus", "--check", "classicrows"], "map"),
     ("map-classictext-check", ["--workspace", "classictriggers", "--check", "classictext"], "map"),
@@ -308,12 +308,12 @@ CASES += [
     # "play wav" and Enter add Play WAV after the selected action.
     # Find in triggers (roadmap R60): a search that hides the trigger, then Ctrl+Shift+F, "always" and Enter: the search
     # is emptied and the trigger is selected.
-    ("map-classictrig-find", ["--workspace", "classictriggers", "--click", "150,174", "--type", "zzz", "--click", "300,900", "--key", "Ctrl+Shift+F",
+    ("map-classictrig-find", ["--workspace", "classictriggers", "--click", "150,152", "--type", "zzz", "--click", "300,878", "--key", "Ctrl+Shift+F",
                               "--type", "always", "--key", "Enter"], "map"),
     # Ctrl+F goes to the search box (Discord feedback #271): the words typed after it hide the trigger, and the fog stays off.
-    ("map-classictrig-searchkey", ["--workspace", "classictriggers", "--click", "300,900", "--key", "Ctrl+F", "--type", "zzz"], "map"),
+    ("map-classictrig-searchkey", ["--workspace", "classictriggers", "--click", "300,878", "--key", "Ctrl+F", "--type", "zzz"], "map"),
     # The trigger's comment (roadmap R62): Add comment in the head, a text, Ctrl+Enter: a Comment action with it.
-    ("map-classictrig-comment", ["--workspace", "classictriggers", "--click", "440,210", "--type", "Base defense", "--key", "Ctrl+Enter"], "map"),
+    ("map-classictrig-comment", ["--workspace", "classictriggers", "--click", "440,188", "--type", "Base defense", "--key", "Ctrl+Enter"], "map"),
     ("map-classictrig-quickadd", ["--workspace", "classictriggers", "--classictrig", "1:1:0", "--key", "Q", "--type", "play wav", "--key", "Enter"], "map"),
     # The Triggers workspace with a value's pop-out open (--trigpop n: value n of the block --trigsel selects; text: its text's words). The
     # trigger and block numbers are the first trigger of "On map start" (a text with values, the objectives' colors,
@@ -397,9 +397,9 @@ CASES += [
     ("map-help-brushes", ["--mode", "terrain", "--rclick", "132,526"], "map"),
     ("map-help-brush-size", ["--mode", "terrain", "--rclick", "150,490"], "map"),
     ("map-help-overlays", ["--rclick", "430,80"], "map"),
-    ("map-help-players-page", ["--workspace", "players", "--rclick", "800,500"], "map"),
+    ("map-help-players-page", ["--workspace", "players", "--rclick", "800,438"], "map"),
     # The tabs of the Triggers page (Classic triggers | Dynamic triggers): the page's help, not the window's file tabs.
-    ("map-help-triggers-tabs", ["--workspace", "classictriggers", "--rclick", "120,127"], "map"),
+    ("map-help-triggers-tabs", ["--workspace", "classictriggers", "--rclick", "120,114"], "map"),
     # The Triggers code pane's menu (Copy all, Select all), and Report feedback in a dialog (Program options, a block's
     # help page): a right click that no view takes there.
     ("project-rclick-code", ["--workspace", "triggers", "--trig", "1:0", "--trigcode", "--rclick", "1300,700"], "project"),
@@ -428,8 +428,8 @@ CASES += [("map-textpop-unitname", ["--workspace", "classic", "--textpop", "unit
 # values, paste them onto the Vulture (one undo step), Ctrl+V onto the Ghost, pin the Vulture, the Changed filter, Reset
 # the Ghost, then Undo (the Ghost has the Marine's values again).
 CASES += [("map-mapdata", ["--workspace", "classic"], "map"),
-          ("map-mapdata-edits", ["--workspace", "classic", "--click", "150,257:Menu0", "--click", "150,313:Menu1", "--click", "150,285",
-                                 "--key", "Ctrl+V", "--click", "150,313:Menu5", "--click", "318,222", "--click", "150,285:Menu3",
+          ("map-mapdata-edits", ["--workspace", "classic", "--click", "150,195:Menu0", "--click", "150,251:Menu1", "--click", "150,223",
+                                 "--key", "Ctrl+V", "--click", "150,251:Menu5", "--click", "318,160", "--click", "150,223:Menu3",
                                  "--key", "Ctrl+Z", "--wait", "700"], "map")]
 # The cursors (the system's cursor is not in a picture): --cursors writes the map view's and a text field's cursors at
 # some points to the case's .txt (lines "cursor: ...", each with "(yes)" or "(WRONG)").
@@ -640,37 +640,37 @@ CASES += [
     # Cosmonarchy BW maps (--cmbwmap: a map of the mod; {crigmap}: the mod's map whose trigger 1 has a Comment with CRIGs,
     # Butcher's Ballad's "01. Clenched Fist.scx", found from --cmbwmap; the mod's install is found as the program finds it). The Players
     # page's race list has Askosi (the mod's race 69) last, after the game's races 0-7; player 1's race set to it is the map's.
-    ("cmbw-players-askosi", ["--cmbw", "--size", "1400x1100", "--workspace", "props", "--click", "240,174", "--click", "420,287"] + ["--key", "Up"] * 9 +
+    ("cmbw-players-askosi", ["--cmbw", "--size", "1400x1100", "--workspace", "props", "--click", "240,114", "--click", "420,225"] + ["--key", "Up"] * 9 +
                             ["--key", "Down"] * 8 + ["--key", "Enter", "--check", "players", "{cmbwmap}"], "cmbw"),
     # MOD-100, MOD-101: the establishing shot's pages (a page is added, then page 1 is picked), a change of page 2 (its
     # text's place) that leaves page 2 shown, a page dragged over the other, a page deleted and brought back with Undo.
-    ("cmbw-est-pages", ["--cmbw", "--size", "1400x900", "--workspace", "props", "--click", "399,175", "--click", "400,432", "--click", "150,345",
-                        "--click", "150,290", "--check", "est", "{cmbwmap}"], "cmbw"),
+    ("cmbw-est-pages", ["--cmbw", "--size", "1400x900", "--workspace", "props", "--click", "399,114", "--click", "400,370", "--click", "150,283",
+                        "--click", "150,228", "--check", "est", "{cmbwmap}"], "cmbw"),
     # OBJ-110: Import from map takes the establishing shot with its picture and font from the mod's campaign map.
     ("cmbw-import-settings", ["--cmbw", "--size", "1600x1000", "--script", "{script:cmbwimportsettings}", "--check", "mapsettings", "{crigmap}"], "cmbw"),
-    ("cmbw-est-page-kept", ["--cmbw", "--size", "1400x900", "--workspace", "props", "--click", "399,175", "--click", "400,432", "--click", "150,345",
-                            "--click", "150,290", "--click", "150,370", "--click", "1048,481", "--check", "est", "{cmbwmap}"], "cmbw"),
-    ("cmbw-est-page-move", ["--cmbw", "--size", "1400x900", "--workspace", "props", "--click", "399,175", "--click", "400,432", "--click", "150,345",
-                            "--drag", "150,290-150,380", "--check", "est", "{cmbwmap}"], "cmbw"),
+    ("cmbw-est-page-kept", ["--cmbw", "--size", "1400x900", "--workspace", "props", "--click", "399,114", "--click", "400,370", "--click", "150,283",
+                            "--click", "150,228", "--click", "150,308", "--click", "1048,419", "--check", "est", "{cmbwmap}"], "cmbw"),
+    ("cmbw-est-page-move", ["--cmbw", "--size", "1400x900", "--workspace", "props", "--click", "399,114", "--click", "400,370", "--click", "150,283",
+                            "--drag", "150,228-150,318", "--check", "est", "{cmbwmap}"], "cmbw"),
     # (the keys go on after the page was made again: Alt+Up twice)
-    ("cmbw-est-page-keys", ["--cmbw", "--size", "1400x900", "--workspace", "props", "--click", "399,175", "--click", "400,432", "--click", "150,345",
-                            "--click", "150,425", "--click", "150,450", "--key", "Alt+Up", "--wait", "700", "--key", "Alt+Up", "--check", "est", "{cmbwmap}"], "cmbw"),
-    ("cmbw-est-page-delete", ["--cmbw", "--size", "1400x900", "--workspace", "props", "--click", "399,175", "--click", "400,432", "--click", "150,345",
-                              "--click", "195,265", "--check", "est", "{cmbwmap}"], "cmbw"),
-    ("cmbw-est-page-undo", ["--cmbw", "--size", "1400x900", "--workspace", "props", "--click", "399,175", "--click", "400,432", "--click", "150,345",
-                            "--click", "195,265", "--key", "Ctrl+Z", "--check", "est", "{cmbwmap}"], "cmbw"),
+    ("cmbw-est-page-keys", ["--cmbw", "--size", "1400x900", "--workspace", "props", "--click", "399,114", "--click", "400,370", "--click", "150,283",
+                            "--click", "150,363", "--click", "150,388", "--key", "Alt+Up", "--wait", "700", "--key", "Alt+Up", "--check", "est", "{cmbwmap}"], "cmbw"),
+    ("cmbw-est-page-delete", ["--cmbw", "--size", "1400x900", "--workspace", "props", "--click", "399,114", "--click", "400,370", "--click", "150,283",
+                              "--click", "195,203", "--check", "est", "{cmbwmap}"], "cmbw"),
+    ("cmbw-est-page-undo", ["--cmbw", "--size", "1400x900", "--workspace", "props", "--click", "399,114", "--click", "400,370", "--click", "150,283",
+                            "--click", "195,203", "--key", "Ctrl+Z", "--check", "est", "{cmbwmap}"], "cmbw"),
     # MOD-105: a picture imported for page 1: the page gets a font file made for it, and the text colors are near the game's.
-    ("cmbw-est-colors", ["--cmbw", "--size", "1400x900", "--workspace", "props", "--click", "399,175", "--pick", "{shotpcx}", "--click", "400,432",
-                         "--click", "600,440", "--wait", "500", "--check", "est", "{cmbwmap}"], "cmbw"),
+    ("cmbw-est-colors", ["--cmbw", "--size", "1400x900", "--workspace", "props", "--click", "399,114", "--pick", "{shotpcx}", "--click", "400,370",
+                         "--click", "600,378", "--wait", "500", "--check", "est", "{cmbwmap}"], "cmbw"),
     # The mod's campaign map has a font of its own (est\\tfont.pcx): a change of the text's place keeps it.
-    ("cmbw-est-own-font", ["--cmbw", "--size", "1400x900", "--workspace", "props", "--click", "399,175", "--click", "1048,481",
+    ("cmbw-est-own-font", ["--cmbw", "--size", "1400x900", "--workspace", "props", "--click", "399,114", "--click", "1048,419",
                            "--wait", "500", "--check", "est", "{crigmap}"], "cmbw"),
     # MOD-104: the page's text typed in its box goes into the map when the box loses the keys (the first line of page 1).
-    ("cmbw-est-text", ["--cmbw", "--size", "1400x900", "--workspace", "props", "--click", "399,175", "--click", "400,432",
-                       "--click", "1320,330", "--key", "End", "--type", " X", "--click", "600,760", "--wait", "500", "--check", "est", "{cmbwmap}"], "cmbw"),
+    ("cmbw-est-text", ["--cmbw", "--size", "1400x900", "--workspace", "props", "--click", "399,114", "--click", "400,370",
+                       "--click", "1320,268", "--key", "End", "--type", " X", "--click", "600,698", "--wait", "500", "--check", "est", "{cmbwmap}"], "cmbw"),
     # (Undo while the box has the keys: the typed text goes in first, as its own step, and Undo takes it back)
-    ("cmbw-est-text-undo", ["--cmbw", "--size", "1400x900", "--workspace", "props", "--click", "399,175", "--click", "400,432",
-                            "--click", "1320,330", "--key", "End", "--type", " X", "--key", "Ctrl+Z", "--wait", "500", "--check", "est", "{cmbwmap}"], "cmbw"),
+    ("cmbw-est-text-undo", ["--cmbw", "--size", "1400x900", "--workspace", "props", "--click", "399,114", "--click", "400,370",
+                            "--click", "1320,268", "--key", "End", "--type", " X", "--key", "Ctrl+Z", "--wait", "500", "--check", "est", "{cmbwmap}"], "cmbw"),
     # Solid on a new Cosmonarchy map (Badlands): Asphalt (Grass), a mod terrain, puts its fill pieces.
     ("cmbw-solid-brush", ["--cmbw", "--solid", "--key", "Q", "--type", "asphalt (grass)", "--key", "Enter", "--key", "B",
                           "--click", "560,690", "--move", "560,690"], "cmbw"),
@@ -731,7 +731,7 @@ CASES += [
     # The Data workspace of a mod map (MOD-121): hit points, Undo and Redo, a weapon, Reset; then the trigger with the changes.
     ("cmbw-data-edit", ["--cmbw", "--size", "1600x1000", "--workspace", "data", "--data", "units:300", "--click", "670,245", "--key", "Ctrl+A", "--type", "100", "--key", "Enter",
                         "--key", "Ctrl+Z", "--wait", "200", "--key", "Ctrl+Y", "--wait", "200", "--click", "776,375:Pick0", "--click", "30,250", "--wait", "300",
-                        "--click", "200,573", "--check", "classicrows", "{cmbwmap}"], "cmbw"),
+                        "--click", "200,551", "--check", "classicrows", "{cmbwmap}"], "cmbw"),
     # A weapon's Label has the texts of the mod's stat.txt, also those past the end of its stat_txt.tbl.
     ("cmbw-data-labels", ["--cmbw", "--size", "1600x1000", "--workspace", "data", "--data", "weapons:0", "--click", "776,793:Pick2001", "--click", "776,793:Pick2000", "{cmbwmap}"], "cmbw"),
     ("cmbw-reopen-starcraft", ["--cmbwstart", "--command", "file.reopenRemastered", "--size", "1400x900", "{cmbwmap}"], "cmbw"),
@@ -748,7 +748,7 @@ CASES += [
     # CRIGs as conditions and actions: trigger 1's Comment of commands is a row for each line; Add action lists the
     # mod's commands too (a section of their own): "set race" finds Set race, Enter adds it as a row at the end, written back into
     # a Comment (after the trigger's Set next scenario: a Comment of its own; the first Comment stays as it was).
-    ("cmbw-crig-words", ["--cmbw", "--size", "1500x1000", "--workspace", "classictriggers", "--classictrig", "1:1:0", "--click", "700,646",
+    ("cmbw-crig-words", ["--cmbw", "--size", "1500x1000", "--workspace", "classictriggers", "--classictrig", "1:1:0", "--click", "700,624",
                          "--type", "set race", "--key", "Enter", "--check", "classicrows", "{crigmap}"], "cmbw"),
     # Quick add (Q) lists the mod's commands too: "set race" then Enter adds Set race after the selected action (row 1).
     ("cmbw-crig-quickadd", ["--cmbw", "--size", "1500x1000", "--workspace", "classictriggers", "--classictrig", "1:1:0", "--key", "Q",
@@ -756,12 +756,12 @@ CASES += [
     # MOD-38: a condition added with Add command to a new Comment after the last action: the line goes to the conditions
     # and the Comment is gone (GitHub 370: the program crashed).
     ("cmbw-crig-comment-condition", ["--cmbw", "--size", "1500x1000", "--workspace", "classictriggers", "--classictrig", "1:1:3", "--key", "Q",
-                                     "--type", "comment", "--key", "Enter", "--click", "1200,382", "--type", "deaths", "--key", "Enter",
+                                     "--type", "comment", "--key", "Enter", "--click", "1200,360", "--type", "deaths", "--key", "Enter",
                                      "--check", "classicrows", "{crigmap}"], "cmbw"),
     # Select on map for a Cosmonarchy area (TRG-138): Layouts assign (Quick add), its area's list, Select on map...,
     # a click on the named location Enemy Terran: the line has its name, quoted (it has a space).
     ("cmbw-crig-pickarea", ["--cmbw", "--size", "1500x1000", "--workspace", "classictriggers", "--classictrig", "1:1:0", "--key", "Q",
-                            "--type", "layouts assign", "--key", "Enter", "--click", "1219,294", "--type", "select on", "--key", "Enter",
+                            "--type", "layouts assign", "--key", "Enter", "--click", "1219,272", "--type", "select on", "--key", "Enter",
                             "--move", "688,902", "--click", "688,902", "{crigmap}"], "cmbw"),
 ]
 # The floating palettes (Roadmap R40; sdl_palette_float.inc): View > Panels > Floating palettes > Terrain palette puts the
@@ -780,10 +780,10 @@ CASES += [
 # of Map properties (all 12).
 CASES += [
     ("map-data-strings", ["--size", "1400x700", "--click", "31,190", "--click", "422,175"], "map"),
-    ("map-props-players", ["--size", "1400x1300", "--workspace", "props", "--click", "240,174"], "map"),
+    ("map-props-players", ["--size", "1400x1300", "--workspace", "props", "--click", "240,114"], "map"),
     # Map properties in a narrow window: Terrain under Map; in a wide one, Forces beside the players.
     ("map-props-narrow", ["--size", "1000x900", "--workspace", "props"], "map"),
-    ("map-props-players-wide", ["--size", "1900x900", "--workspace", "props", "--click", "240,174"], "map"),
+    ("map-props-players-wide", ["--size", "1900x900", "--workspace", "props", "--click", "240,114"], "map"),
     # Assets > All files: the map's files, what File > Export keeps.
     ("map-assets-allfiles", ["--workspace", "files", "--click", "177,124"], "map"),
     # A floating Terrain palette moved over the right side bar's tabs: the outline and the tab's place show (no release).
@@ -1414,8 +1414,8 @@ CASES += [
     ("mod-values-undo", VALUES + ["--key", "Ctrl+Z", "--click", "243,276", "--type", "Gold", "--key", "Enter", "--key", "Ctrl+Z", "--key", "Ctrl+Z", "--key", "Ctrl+Y", "--wait", "500"], "data"),
     ("mod-values-delete", VALUES + ["--key", "Del", "--wait", "500"], "data"),
     # A mission's map of the mod: the rows that set and ask for a value are in the add lists, and their sentences have chips.
-    ("mod-values-map", VALUESGO + ["--click", "250,211", "--click", "531,157", "--click", "721,200"] + LONG + ["--click", "31,250", "--listpick", "Marines rescued", "--click", "550,327", "--listpick", "Add to Marines rescued", "--click", "550,461",
-                                                 "--listpick", "Set Easy mode", "--click", "550,487", "--listpick", "exactly", "--click", "632,321", "--wheel", "540,455,0,2"] + LONG, "data"),
+    ("mod-values-map", VALUESGO + ["--click", "250,211", "--click", "531,157", "--click", "721,200"] + LONG + ["--click", "31,250", "--listpick", "Marines rescued", "--click", "550,342", "--listpick", "Add to Marines rescued", "--click", "550,526",
+                                                 "--listpick", "Set Easy mode", "--click", "550,575", "--listpick", "exactly", "--click", "560,348", "--wheel", "462,531,0,2"] + LONG, "data"),
     ("mod-values-choice", VALUESGO + ["--click", "250,211", "--click", "645,157", "--click", "700,202"] + LONG + ["--popclick", "600,343"], "data"),
     ("mod-values-choice-set", VALUESGO + ["--click", "250,211", "--click", "645,157", "--click", "700,202"] + LONG + ["--click", "600,343:Pick6", "--wait", "500"], "data"),
     ("mod-values-used", VALUESGO + ["--click", "250,211", "--click", "645,157", "--click", "700,202"] + LONG + ["--click", "600,343:Pick6", "--wait", "500", "--click", "31,133"] + LONG +
@@ -1730,14 +1730,14 @@ CASES += [
     # A double click needs both clicks on the same row (--click x,y:Quick: a click that comes quickly after the one
     # before, which SDL counts as a double click): two quick clicks on two rows select the second one and play nothing;
     # a double click on one row plays its sound. The Assets page's game sounds and the SFX data list.
-    ("files-double-click", ["--workspace", "files", "--click", "300,471", "--click", "300,497:Quick", "--click", "300,549:Double"], "map"),
+    ("files-double-click", ["--workspace", "files", "--click", "300,409", "--click", "300,435:Quick", "--click", "300,487:Double"], "map"),
     ("data-sfx-double-click", ["--newproject", "{newdir}", "--workspace", "data", "--data", "sfxdata:1", "--click", "200,239",
                                "--click", "200,265:Quick", "--click", "200,317:Double"], "data"),
     # The caret is where the drawn letters end, after a long text (51 letters, no spaces) is typed (--check caret: each
     # focus line has the caret's x and the x where the letters of its line end): Map properties' Title and Description,
     # the Strings tab's text (a game text field) and the Data list's search box.
-    ("map-props-caret", ["--check", "caret", "--workspace", "props", "--click", "420,254", "--key", "Ctrl+A", "--type", "ThequickbrownfoxjumpsoverthelazydogThequickbrownfox",
-                         "--click", "420,370", "--key", "Ctrl+A", "--type", "ThequickbrownfoxjumpsoverthelazydogThequickbrownfox"], "map"),
+    ("map-props-caret", ["--check", "caret", "--workspace", "props", "--click", "420,192", "--key", "Ctrl+A", "--type", "ThequickbrownfoxjumpsoverthelazydogThequickbrownfox",
+                         "--click", "420,308", "--key", "Ctrl+A", "--type", "ThequickbrownfoxjumpsoverthelazydogThequickbrownfox"], "map"),
     # Crop or extend (Map properties; Discord feedback #140; core/views_resize.inc): the map's picture with the crop
     # rectangle (--dialog resize: the dialog is the picture and takes the inputs). The bottom right handle dragged to the
     # right (the size snaps to 192 x 128), then the rectangle dragged up and to the left (the offset snaps to one that
@@ -1756,10 +1756,10 @@ CASES += [
     # title, the players and forces of Blood Bath; Ctrl+Z; and from a file.
     ("map-import-settings", ["--size", "1600x1000", "--script", "{script:importsettings}", "--check", "mapsettings", "{maps}/(4)Blood Bath.scm"], "map"),
     ("map-import-settings-undo", ["--size", "1600x1000", "--script", "{script:importsettings}", "--key", "Ctrl+Z", "--check", "mapsettings", "{maps}/(4)Blood Bath.scm"], "map"),
-    ("map-import-settings-file", ["--size", "1600x1000", "--workspace", "props", "--pick", "{maps}/(4)Blood Bath.scm", "--click", "1520,127", "--key", "Enter", "--check", "mapsettings", "{maps}/(2)Challenger.scm"], "map"),
-    ("map-resize-apply", ["--workspace", "props", "--click", "945,286", "--drag", "499,498-700,480", "--drag", "300,300-200,200",
+    ("map-import-settings-file", ["--size", "1600x1000", "--workspace", "props", "--pick", "{maps}/(4)Blood Bath.scm", "--click", "1520,114", "--key", "Enter", "--check", "mapsettings", "{maps}/(2)Challenger.scm"], "map"),
+    ("map-resize-apply", ["--workspace", "props", "--click", "945,224", "--drag", "499,498-700,480", "--drag", "300,300-200,200",
                           "--key", "Left", "--key", "Enter", "--check", "resize"], "map"),
-    ("map-resize-undo", ["--workspace", "props", "--click", "945,286", "--drag", "499,498-700,480", "--key", "Enter", "--key", "Ctrl+Z"], "map"),
+    ("map-resize-undo", ["--workspace", "props", "--click", "945,224", "--drag", "499,498-700,480", "--key", "Enter", "--key", "Ctrl+Z"], "map"),
     ("data-text-caret", ["--check", "caret", "--newproject", "{newdir}", "--workspace", "data", "--data", "strings:5", "--click", "800,360",
                          "--key", "Ctrl+A", "--type", "ThequickbrownfoxjumpsoverthelazydogThequickbrownfox", "--click", "190,152", "--type", "ThequickbrownfoxjumpsoverthelazydogThequickbrownfox"], "data"),
     # The diagrams' handles (the small squares) are only on parts that the mouse drags: the flingy's turn path has none
@@ -1799,56 +1799,56 @@ CASES += [
     # The Classic triggers page: Add trigger, Turn off, Undo (the page reads the map again after a moment).
     # TRG-188: the title's </> shows the selected trigger's text at the right; its arrow's menu (Pick<n>: item n) puts the details
     # and the code at the bottom; a drag of an edge changes the panels' size.
-    ("map-classictrig-code", ["--workspace", "classictriggers", "--size", "1600x950", "--classictrig", "1:1:0", "--click", "1551,127",
-                              "--drag", "1160,500-1258,500", "--check", "classicrows"], "map"),
-    ("map-classictrig-layout", ["--workspace", "classictriggers", "--size", "1600x950", "--classictrig", "1:1:0", "--click", "1551,127",
-                                "--click", "1573,127:Pick1", "--click", "1573,127:Pick4", "--check", "classicrows"], "map"),
+    ("map-classictrig-code", ["--workspace", "classictriggers", "--size", "1600x950", "--classictrig", "1:1:0", "--click", "1551,114",
+                              "--drag", "1160,478-1258,478", "--check", "classicrows"], "map"),
+    ("map-classictrig-layout", ["--workspace", "classictriggers", "--size", "1600x950", "--classictrig", "1:1:0", "--click", "1551,114",
+                                "--click", "1573,114:Pick1", "--click", "1573,114:Pick4", "--check", "classicrows"], "map"),
     # TRG-189: an action's text is typed in the details, on several lines; the objectives have the lobby's colors (the second
     # line: green, code 03 there); the code pane shows the bytes. On a Cosmonarchy map too.
-    ("map-classictrig-text", ["--workspace", "classictriggers", "--size", "1900x950", "--click", "1851,127", "--key", "T", "--key", "A", "--type", "display text",
-                "--key", "Enter", "--click", "950,330", "--type", "act one", "--key", "Enter", "--click", "823,498", "--type", "two", "--wait", "900", "--type", " more", "--wait", "900",
+    ("map-classictrig-text", ["--workspace", "classictriggers", "--size", "1900x950", "--click", "1851,114", "--key", "T", "--key", "A", "--type", "display text",
+                "--key", "Enter", "--click", "950,308", "--type", "act one", "--key", "Enter", "--click", "823,476", "--type", "two", "--wait", "900", "--type", " more", "--wait", "900",
                 "--check", "classicrows"], "map"),
-    ("map-classictrig-objectives", ["--workspace", "classictriggers", "--size", "1900x950", "--click", "1851,127", "--key", "T", "--key", "A", "--type", "objectives",
-                "--key", "Enter", "--click", "950,330", "--type", "act one", "--key", "Enter", "--click", "823,522", "--type", "two", "--wait", "900", "--type", " more", "--wait", "900",
+    ("map-classictrig-objectives", ["--workspace", "classictriggers", "--size", "1900x950", "--click", "1851,114", "--key", "T", "--key", "A", "--type", "objectives",
+                "--key", "Enter", "--click", "950,308", "--type", "act one", "--key", "Enter", "--click", "823,500", "--type", "two", "--wait", "900", "--type", " more", "--wait", "900",
                 "--check", "classicrows"], "map"),
-    ("cmbw-classictrig-text", ["--cmbw", "--workspace", "classictriggers", "--size", "1900x950", "--click", "1851,127", "--key", "T", "--key", "A", "--type", "display text",
-                "--key", "Enter", "--click", "950,330", "--type", "act one", "--key", "Enter", "--click", "823,498", "--type", "two", "--wait", "900", "--type", " more", "--wait", "900",
+    ("cmbw-classictrig-text", ["--cmbw", "--workspace", "classictriggers", "--size", "1900x950", "--click", "1851,114", "--key", "T", "--key", "A", "--type", "display text",
+                "--key", "Enter", "--click", "950,308", "--type", "act one", "--key", "Enter", "--click", "823,476", "--type", "two", "--wait", "900", "--type", " more", "--wait", "900",
                 "--check", "classicrows", "{cmbwmap}"], "cmbw"),
-    ("cmbw-classictrig-objectives", ["--cmbw", "--workspace", "classictriggers", "--size", "1900x950", "--click", "1851,127", "--key", "T", "--key", "A", "--type", "objectives",
-                "--key", "Enter", "--click", "950,330", "--type", "act one", "--key", "Enter", "--click", "823,522", "--type", "two", "--wait", "900", "--type", " more", "--wait", "900",
+    ("cmbw-classictrig-objectives", ["--cmbw", "--workspace", "classictriggers", "--size", "1900x950", "--click", "1851,114", "--key", "T", "--key", "A", "--type", "objectives",
+                "--key", "Enter", "--click", "950,308", "--type", "act one", "--key", "Enter", "--click", "823,500", "--type", "two", "--wait", "900", "--type", " more", "--wait", "900",
                 "--check", "classicrows", "{cmbwmap}"], "cmbw"),
     # DAT-114: a color and an alignment are undo steps of the text: two times Ctrl+Z take only them back, and the text stays.
-    ("map-classictrig-textundo", ["--workspace", "classictriggers", "--size", "1900x950", "--click", "1851,127", "--key", "T", "--key", "A", "--type", "display text",
-                "--key", "Enter", "--click", "950,330", "--type", "act one", "--key", "Ctrl+A", "--click", "908,498", "--click", "998,498", "--key", "Ctrl+Z", "--key", "Ctrl+Z",
+    ("map-classictrig-textundo", ["--workspace", "classictriggers", "--size", "1900x950", "--click", "1851,114", "--key", "T", "--key", "A", "--type", "display text",
+                "--key", "Enter", "--click", "950,308", "--type", "act one", "--key", "Ctrl+A", "--click", "908,476", "--click", "998,476", "--key", "Ctrl+Z", "--key", "Ctrl+Z",
                 "--wait", "900", "--check", "classicrows"], "map"),
     # TRG-187: Create unit with properties: Invincible and Cloaked turned on in the list of its properties, by name.
     ("map-classictrig-props", ["--workspace", "classictriggers", "--size", "1500x1000", "--classictrig", "1:1:0", "--key", "A", "--type", "create unit with",
-                               "--key", "Enter", "--click", "1300,382", "--type", "invincible", "--key", "Enter", "--type", "cloaked", "--key", "Enter",
+                               "--key", "Enter", "--click", "1300,360", "--type", "invincible", "--key", "Enter", "--type", "cloaked", "--key", "Enter",
                                "--key", "Esc", "--check", "classicrows"], "map"),
-    ("map-classictrig-edits", ["--workspace", "classictriggers", "--key", "T", "--click", "1002,182", "--key", "Ctrl+Z",
+    ("map-classictrig-edits", ["--workspace", "classictriggers", "--key", "T", "--click", "1002,160", "--key", "Ctrl+Z",
                                "--wait", "400"], "map"),
     # TRG-243: Conditions folds with a click on its heading; C opens it again and adds to it. A drag of the list's line makes it wider.
-    ("map-classictrig-fold", ["--workspace", "classictriggers", "--size", "1600x950", "--key", "T", "--drag", "368,600-428,600",
-                              "--click", "560,278", "--key", "C", "--type", "elapsed time", "--key", "Enter"], "map"),
+    ("map-classictrig-fold", ["--workspace", "classictriggers", "--size", "1600x950", "--key", "T", "--drag", "368,578-428,578",
+                              "--click", "560,256", "--key", "C", "--type", "elapsed time", "--key", "Enter"], "map"),
     # TRG-244: the player checklist: Player 1 and Player 2 selected, a new trigger is for both; Player 2 out: it stays in the list; the
     # checklist folded shows Player 1.
-    ("map-classictrig-players", ["--workspace", "classictriggers", "--size", "1600x950", "--click", "200,247", "--click", "200,271", "--key", "T",
-                                 "--click", "200,271", "--click", "200,199", "--check", "classicrows"], "map"),
+    ("map-classictrig-players", ["--workspace", "classictriggers", "--size", "1600x950", "--click", "200,225", "--click", "200,249", "--key", "T",
+                                 "--click", "200,249", "--click", "200,177", "--check", "classicrows"], "map"),
     # Dynamic triggers (the title Dynamic triggers on the Classic triggers page): Add trigger, Add action (For
     # each: Player 1 to 8, index N), in it Add action (Create units), its player the repeat's P, its amount 20 + 5 * N;
     # Save as into a new folder (the save builds the blocks); </> shows the code pane. --check dynamic: the page builds 1
     # trigger with 8 actions, the save built it, and the saved map opened again has the same blocks, its classic triggers
     # in memory and 1 more in the file.
-    ("map-dyntrig", ["--workspace", "classictriggers", "--click", "240,127", "--click", "150,176", "--click", "480,542",
-                     "--type", "For each", "--key", "Enter", "--click", "488,587", "--type", "Create units", "--key", "Enter",
-                     "--click", "722,592", "--type", "names", "--key", "Enter", "--click", "489,592", "--key", "Ctrl+A",
+    ("map-dyntrig", ["--workspace", "classictriggers", "--click", "240,114", "--click", "150,154", "--click", "480,520",
+                     "--type", "For each", "--key", "Enter", "--click", "488,565", "--type", "Create units", "--key", "Enter",
+                     "--click", "722,570", "--type", "names", "--key", "Enter", "--click", "489,570", "--key", "Ctrl+A",
                      "--type", "20 + 5 * N", "--key", "Enter", "--key", "Ctrl+Shift+S", "--pick", "{newdir}/dyntrig",
-                     "--click", "1538,259", "--check", "dynamic"], "map"),
+                     "--click", "1538,237", "--check", "dynamic"], "map"),
     # Dynamic triggers, a repeat's actions: Add trigger, a For each with Create units in it, then Show text after
     # the repeat, dragged by its grip into the repeat (before Create units). --check dynamic: 8 x 2 generated actions.
-    ("map-dyntrig-repeat", ["--workspace", "classictriggers", "--click", "240,127", "--click", "150,176", "--click", "480,542",
-                            "--type", "For each", "--key", "Enter", "--click", "488,587", "--type", "Create units", "--key", "Enter",
-                            "--click", "460,680", "--type", "Show text", "--key", "Enter", "--drag", "399,681-440,575", "--wait", "200",
+    ("map-dyntrig-repeat", ["--workspace", "classictriggers", "--click", "240,114", "--click", "150,154", "--click", "480,520",
+                            "--type", "For each", "--key", "Enter", "--click", "488,565", "--type", "Create units", "--key", "Enter",
+                            "--click", "460,658", "--type", "Show text", "--key", "Enter", "--drag", "399,659-440,553", "--wait", "200",
                             "--check", "dynamic"], "map"),
     # Dynamic triggers, For each over unit types: Add trigger, a For each (P in Player 1 to 8), Create units in it, Add
     # a list (the row button of the selected For each) of Unit types (U: the first 8 unit types), and the unit of Create
@@ -1856,50 +1856,50 @@ CASES += [
     # then a click on U's items opens the list of unit types with the 8 checked; map-dyntrig-units-kinds: Add list shows
     # the kinds of a list.
 ] + [
-    (name, ["--workspace", "classictriggers", "--click", "240,127", "--click", "150,176", "--click", "480,542",
-            "--type", "For each", "--key", "Enter", "--click", "488,587", "--type", "Create units", "--key", "Enter",
-            "--click", "1000,547", "--click", "1499,547", "--type", "Unit types", "--key", "Enter", "--click", "545,592", "--type", "names", "--key", "Enter",
+    (name, ["--workspace", "classictriggers", "--click", "240,114", "--click", "150,154", "--click", "480,520",
+            "--type", "For each", "--key", "Enter", "--click", "488,565", "--type", "Create units", "--key", "Enter",
+            "--click", "1000,525", "--click", "1499,525", "--type", "Unit types", "--key", "Enter", "--click", "545,570", "--type", "names", "--key", "Enter",
             "--wait", "200"] + extra, "map")
-    for name, extra in (("map-dyntrig-units", ["--click", "1538,259", "--check", "dynamic"]), ("map-dyntrig-units-list", ["--popclick", "900,547"]),
-                        ("map-dyntrig-units-kinds", ["--click", "1300,547", "--popclick", "1499,547"]))
+    for name, extra in (("map-dyntrig-units", ["--click", "1538,237", "--check", "dynamic"]), ("map-dyntrig-units-list", ["--popclick", "900,525"]),
+                        ("map-dyntrig-units-kinds", ["--click", "1300,525", "--popclick", "1499,525"]))
 ] + [
     # Dynamic triggers: Import a .l file (the file dialog's answer: an example whose locations the map does not have): one
     # LangUMS code block, its text in the field, and LangUMS's error on that block; the page does not build.
-    ("map-dyntrig-import", ["--workspace", "classictriggers", "--click", "240,127", "--click", "400,176",
+    ("map-dyntrig-import", ["--workspace", "classictriggers", "--click", "240,114", "--click", "400,154",
                             "--pick", "{root}/tools/tests/data/langums/examples/d_beacon_minerals.l", "--wait", "300", "--check", "dynamic"], "map"),
     # Dynamic triggers, LangUMS's language as blocks (TRG-141 to TRG-150): Import a .l file (the example
     # tools/tests/data/langums/examples/e_blocks_tour.l: a constant, global variables, unit properties, a function, On map
     # start with Wait, triggers with If, Else, While and Run function), a block in the list (the rows: Definitions at y
-    # 246, then WAVE_SIZE, waves, kills, Veteran, spawn_wave, On map start, Triggers, Wave, Bonus, 24 px apart), then </>
+    # 224, then WAVE_SIZE, waves, kills, Veteran, spawn_wave, On map start, Triggers, Wave, Bonus, 24 px apart), then </>
     # (the code pane). --check dynamic: the blocks with no code block, and the page builds (with the program runner).
 ] + [
-    (name, DYN_TOUR + ["--click", f"150,{row}", "--click", "1538,259", "--check", "dynamic"], "map")
-    for name, row in (("map-dyntrig-tour-trigger", 438), ("map-dyntrig-tour-function", 366), ("map-dyntrig-tour-main", 390),
-                      ("map-dyntrig-tour-units", 342))
+    (name, DYN_TOUR + ["--click", f"150,{row}", "--click", "1538,237", "--check", "dynamic"], "map")
+    for name, row in (("map-dyntrig-tour-trigger", 416), ("map-dyntrig-tour-function", 344), ("map-dyntrig-tour-main", 368),
+                      ("map-dyntrig-tour-units", 320))
 ] + [
     # Dynamic triggers, a timer: Add trigger, its Add action: Start a timer (Timer 1, 30 seconds); </> shows the
     # code pane. --check dynamic: the trigger, the timer's 2 triggers and 5 hyper triggers, no runner (TRG-152).
-    ("map-dyntrig-timer", ["--workspace", "classictriggers", "--click", "240,127", "--click", "150,176", "--click", "480,542",
-                           "--type", "Start a timer", "--key", "Enter", "--wait", "200", "--click", "1538,259", "--check", "dynamic"], "map"),
+    ("map-dyntrig-timer", ["--workspace", "classictriggers", "--click", "240,114", "--click", "150,154", "--click", "480,520",
+                           "--type", "Start a timer", "--key", "Enter", "--wait", "200", "--click", "1538,237", "--check", "dynamic"], "map"),
     # Dynamic triggers: the tour example needs the program runner, and Player 8 of the map is not in the game: Fix in the
     # status line (TRG-151) makes Player 8 a computer player with a start location. --check dynamic: no Player 8 warning.
-    ("map-dyntrig-fixrunner", DYN_TOUR + ["--click", "150,390", "--click", "727,211", "--check", "dynamic"], "map"),
+    ("map-dyntrig-fixrunner", DYN_TOUR + ["--click", "150,368", "--click", "727,189", "--check", "dynamic"], "map"),
 ] + [
     # Dynamic triggers: the Definitions category in the list, its New function, then in the function Add action (Show
     # text); Add trigger, its Add action: Run function (the new function). --check dynamic: a function, and a
     # trigger that runs it, direct (no runner triggers).
-    ("map-dyntrig-adddef", ["--workspace", "classictriggers", "--click", "240,127", "--click", "150,246", "--click", "438,306",
-                            "--click", "480,407", "--type", "Show text", "--key", "Enter", "--click", "150,176",
-                            "--click", "480,542", "--type", "Run function", "--key", "Enter", "--click", "1538,259", "--check", "dynamic"], "map"),
+    ("map-dyntrig-adddef", ["--workspace", "classictriggers", "--click", "240,114", "--click", "150,224", "--click", "438,284",
+                            "--click", "480,385", "--type", "Show text", "--key", "Enter", "--click", "150,154",
+                            "--click", "480,520", "--type", "Run function", "--key", "Enter", "--click", "1538,237", "--check", "dynamic"], "map"),
     # A shared map's triggers (--collablock: the lock of a collaborative session, TRG-140): read-only, with the reason at
     # the title's right. Classic triggers: Add trigger goes back (the map has no undo step); Dynamic triggers: no
     # commands, and a click where Add a repeat is does nothing.
     ("map-classictrig-shared", ["--collablock", "--workspace", "classictriggers", "--key", "T", "--wait", "400",
                                 "--check", "triggerslocked"], "map"),
-    ("map-dyntrig-shared", ["--collablock", "--workspace", "classictriggers", "--click", "240,127", "--click", "250,176",
+    ("map-dyntrig-shared", ["--collablock", "--workspace", "classictriggers", "--click", "240,114", "--click", "250,154",
                             "--wait", "300", "--check", "triggerslocked"], "map"),
     # The Files workspace: the search box of the game's sounds, "marine" typed.
-    ("map-files-search", ["--workspace", "files", "--click", "240,386", "--type", "marine"], "map"),
+    ("map-files-search", ["--workspace", "files", "--click", "240,324", "--type", "marine"], "map"),
     # The Briefing: Add action (the list picker: Text message), then Undo.
     ("map-briefing-add", ["--workspace", "briefing", "--click", "543,166", "--type", "Text message", "--key", "Enter",
                           "--key", "Ctrl+Z"], "map"),
@@ -1909,7 +1909,7 @@ CASES += [
 # the map..." (the Map workspace, the card); then a click on Location 2 sets it (the page and the mode come back), or
 # Esc leaves it.
 PICK_CLASSIC = ["--mode", "locations", "--drag", "480,280-560,340", "--key", "Ctrl+3", "--key", "Q", "--type", "create unit", "--key", "Enter",
-                "--click", "1385,318", "--type", "select on", "--key", "Enter", "--move", "520,310"]
+                "--click", "1385,296", "--type", "select on", "--key", "Enter", "--move", "520,310"]
 # UNIT_EUD: a new project with one Marine on the map and a trigger that creates Marines, back in the Map workspace.
 UNIT_EUD = ["--size", "1600x1000", "--newproject", "{newdir}", "--mode", "units", "--workspace", "triggers", "--trig", "1", "--key", "Ctrl+1",
             "--click", "1430,433", "--click", "900,500", "--key", "Esc", "--key", "Ctrl+3", "--click", "433,169", "--key", "Enter",
@@ -1935,9 +1935,9 @@ CASES += [
     ("data-unitmenu-find", UNIT_EUD + ["--rclick", "900,500:14", "--check", "ui"], "data"),
     # Dynamic triggers: a trigger's repeat, Add action in it (Create units), its location's list, Select on map...,
     # a click on the map's location testend: the value is testend, back on the Dynamic triggers page.
-    ("map-dyntrig-pickloc", ["--workspace", "classictriggers", "--click", "240,127", "--click", "150,176", "--click", "480,542",
-                             "--type", "For each", "--key", "Enter", "--click", "488,587", "--type", "Create units", "--key", "Enter",
-                             "--click", "640,592", "--type", "select on", "--key", "Enter", "--move", "898,703", "--click", "898,703",
+    ("map-dyntrig-pickloc", ["--workspace", "classictriggers", "--click", "240,114", "--click", "150,154", "--click", "480,520",
+                             "--type", "For each", "--key", "Enter", "--click", "488,565", "--type", "Create units", "--key", "Enter",
+                             "--click", "640,570", "--type", "select on", "--key", "Enter", "--move", "898,703", "--click", "898,703",
                              "--check", "dynamic"], "map"),
     # The map's menu: Copy position (item 9) puts "x, y" of the click's map point on the clipboard.
     ("map-menu-copypos", ["--mode", "units", "--rclick", "800,400:9", "--check", "clipboard"], "map"),
@@ -1963,15 +1963,15 @@ CASES += [
 CASES += [
     # The Files search box: a composition (its caret at its end, then after its first syllable), the commit, more text,
     # Backspace over an emoji, select, copy, paste, select all, cut, paste, then Undo twice.
-    ("map-text-input", ["--workspace", "files", "--click", "240,386", "--type", "abc", "--ime", "\u314e", "--ime", "\ud55c",
+    ("map-text-input", ["--workspace", "files", "--click", "240,324", "--type", "abc", "--ime", "\u314e", "--ime", "\ud55c",
                         "--ime", "\ud55c\u3131@1", "--type", "\ud55c\uad6d", "--type", " \u041f\u0440\u0438\u0432\u0435\u0442 \u4f60\u597d \U0001f600",
                         "--key", "Backspace", "--key", "Shift+Home", "--key", "Ctrl+C", "--key", "End", "--key", "Ctrl+V",
                         "--key", "Ctrl+A", "--key", "Ctrl+X", "--key", "Ctrl+V", "--key", "Ctrl+Z", "--key", "Ctrl+Z"], "map"),
     # The map's title (Properties) and the Marine's name (Map data > Units: the game text pop-out) in Korean, File > Save
     # as into a folder with a Korean name ({kodir}; the save dialog's answer, --pick: a name without .scx), the tab closed,
     # File > Open of that file: --check names says the title and the name that the map has again.
-    ("map-text-korean-save", ["--workspace", "props", "--click", "420,254", "--key", "Ctrl+A", "--ime", "\ubcd1",
-                              "--type", "\ubcd1\ubaa9 \uc9c0\ub3c4 \U0001f600", "--click", "30,190", "--click", "474,224",
+    ("map-text-korean-save", ["--workspace", "props", "--click", "420,192", "--key", "Ctrl+A", "--ime", "\ubcd1",
+                              "--type", "\ubcd1\ubaa9 \uc9c0\ub3c4 \U0001f600", "--click", "30,190", "--click", "474,162",
                               "--ime", "\ub9c8\ub9b0", "--type", "\ub9c8\ub9b0 \ud574\ubcd1", "--key", "Tab", "--key", "Enter",
                               "--key", "Ctrl+Shift+S", "--pick", "{kodir}/\ubcd1\ubaa9 \uc9c0\ub3c4", "--key", "Ctrl+W",
                               "--key", "Ctrl+O", "--pick", "{kodir}/\ubcd1\ubaa9 \uc9c0\ub3c4.scx", "--check", "names"], "map"),
@@ -1987,9 +1987,9 @@ CASES += [
     ("map-tab-focus", ["--public", "--mode", "units", "--click", "800,500"] + ["--key", "Tab"] * 100 + ["--key", "Shift+Tab"] * 100 +
      ["--key", "Tab", "--key", "Tab", "--key", "Esc"], "map"),
     # Enter and Space press the part with the focus, and the focus stays on it: Tab from the map to the modes in the top
-    # bar (33 stops in Units mode), Enter picks Terrain; Shift+Tab twice (past the Overlays eye) to the top bar's Quick search, Space opens the quick
+    # bar (34 stops in Units mode), Enter picks Terrain; Shift+Tab twice (past the Overlays eye) to the top bar's Quick search, Space opens the quick
     # picker, Esc closes it, and Esc on Quick search gives the keyboard to the map (CHECKS: check_tab_press).
-    ("map-tab-press", ["--public", "--mode", "units", "--click", "800,500"] + ["--key", "Tab"] * 33 + ["--key", "Enter"] + ["--key", "Shift+Tab"] * 2 + [
+    ("map-tab-press", ["--public", "--mode", "units", "--click", "800,500"] + ["--key", "Tab"] * 34 + ["--key", "Enter"] + ["--key", "Shift+Tab"] * 2 + [
                        "--key", "Space", "--key", "Esc", "--key", "Esc"], "map"),
     # The save question (msgbox::ask: Save, Do not save, Cancel) after a change and Ctrl+W: Tab and Shift+Tab move the
     # focus between the buttons, round again at the ends; Enter presses Cancel (the tab stays); the second time, Tab to
@@ -2032,7 +2032,7 @@ CASES += [
     # (not to a hidden option of the tab before).
     ("map-options-ctrltab", ["--key", "Ctrl+,", "--key", "Tab", "--key", "Tab", "--key", "Ctrl+Tab", "--key", "Ctrl+Shift+Tab",
                              "--key", "Esc"], "map"),
-    ("map-feedback-cycle", ["--public", "--mode", "units", "--click", "800,500"] + ["--key", "Tab"] * 40 + ["--key", "Enter"] +
+    ("map-feedback-cycle", ["--public", "--mode", "units", "--click", "800,500"] + ["--key", "Tab"] * 41 + ["--key", "Enter"] +
      ["--key", "Tab"] * 14 + ["--key", "Shift+Tab"] * 3 + ["--key", "Esc"], "map"),
     # The Triggers tree takes typed letters (type-ahead) after a text field of the window had the keyboard: New trigger
     # (its name's field), Enter, then "o" goes to On every trigger cycle.
@@ -2069,7 +2069,7 @@ CASES += [
 # With no game data and no map (as on GitHub's machines): the Files workspace's search box takes Korean and Japanese
 # compositions (each shows in the field, not in its text, until the commit), and emoji (one Backspace removes one).
 CASES += [
-    ("text-input-cjk", ["--noinstall", "--workspace", "files", "--click", "240,386", "--type", "abc", "--ime", "\u314e", "--ime", "\ud55c",
+    ("text-input-cjk", ["--noinstall", "--workspace", "files", "--click", "240,324", "--type", "abc", "--ime", "\u314e", "--ime", "\ud55c",
                         "--ime", "\ud55c\u3131@1", "--type", "\ud55c\uad6d", "--ime", "\u306b", "--ime", "\u306b\u307b\u3093",
                         "--ime", "\u65e5\u672c@1", "--type", "\u65e5\u672c\u8a9e", "--type", " \U0001f600\U0001f3ae", "--key", "Backspace"], ""),
 ]
@@ -2082,7 +2082,7 @@ CASES += [
     ("map-quit-tabs", ["--newproject", "{newdir}", "--script", "{script:quittabs}"], "map"),
     # Save as with the Properties page's title still being typed (no wait for its timer): the file has the title (the
     # tab closes with no question, and the map that opens again has it).
-    ("map-save-typing", ["--workspace", "props", "--click", "420,254", "--key", "Ctrl+A", "--type", "Typed title", "--key", "Ctrl+Shift+S",
+    ("map-save-typing", ["--workspace", "props", "--click", "420,192", "--key", "Ctrl+A", "--type", "Typed title", "--key", "Ctrl+Shift+S",
                          "--pick", "{out}/typed.scx", "--key", "Ctrl+W", "--key", "Ctrl+O", "--pick", "{out}/typed.scx", "--check", "names"], "map"),
     # The Briefing's text being typed in a saved map, then quit: the map has a change, so the quit asks.
     ("map-briefing-quit", ["--pick", "{out}/brief.scx", "--script", "{script:briefquit}"], "map"),
@@ -2342,7 +2342,7 @@ def check_korean_save(output):
 # search box is no Tab stop (the other panel's keys go to the active one: sdl_panels.inc OtherSearchRow), its pie
 # palette button ("view") and View are.
 MAIN_TAB_KINDS = ["menu bar", "tabs", "top bar", "modes", "top bar", "rail", "panel tabs", "minimap", "panel tabs", "tool strip", "view", "button", "palette", "map",
-                  "panel tabs", "tool strip", "dropdown", "text field", "view", "button", "palette", "panel tabs", "button", "log"]
+                  "panel tabs", "tool strip", "dropdown", "text field", "view", "button", "palette", "panel tabs", "button", "log", "view"]  # (the last: Timeline, in the Log's bar)
 
 
 def check_main_tab(output):
@@ -2773,14 +2773,14 @@ key Down
     "importsettings": """open {maps}/(2)Challenger.scm
 workspace props
 wait 200
-click 1520,127
+click 1520,114
 key Enter
 wait 300
 """,
     "cmbwimportsettings": """open {cmbwmap}
 workspace props
 wait 300
-click 1520,127
+click 1520,114
 key Enter
 wait 500
 """,
@@ -3039,7 +3039,7 @@ key Ctrl+Tab
 click 1386,429
 click 700,650
 workspace props
-click 420,254
+click 420,192
 key Ctrl+A
 type Undo title
 command edit.undo
@@ -3061,9 +3061,9 @@ wait 700
 type  //more
 wait 400
 """,
-    "classictextsave": """click 1551,127
+    "classictextsave": """click 1551,114
 wait 200
-click 1300,500
+click 1300,478
 key Ctrl+A
 type Trigger("Player 2"){{Conditions: Always(); Actions: Victory();}}
 workspace map
@@ -3073,7 +3073,7 @@ history
     "classictextundo": """click 200,820
 key T
 wait 700
-click 1300,500
+click 1300,478
 key Ctrl+A
 type Trigger("Player 2"){{Conditions: Always(); Actions: Victory();}}
 wait 100
@@ -4196,7 +4196,7 @@ def check_terrain_other_map(output):
     if "Orbital Relay" not in s[k].get("tab", ""):  # (the open replaces the unchanged first map: a new editor too)
         return f"Ctrl+V was not in the second map's tab ({s[k].get('tabs')} {s[k].get('tab')})"
     first = re.search(r"^Opened .*$", output, re.M)
-    if not first or "(platform)" not in first.group(0):  # (the first map is of another tileset: a message, no paste)
+    if not first or not re.search(r"\((platform|Space Platform)\)", first.group(0)):  # (the first map is of another tileset: a message, no paste)
         return None if re.search(r"^key Ctrl\+V: .*You can paste it only in a map of that tileset", output, re.M) else "no message for the other tileset"
     if s[k].get("paste") != "terrain":
         return "Ctrl+V in the second map did not start the paste of the first map's terrain"
@@ -4219,7 +4219,7 @@ def check_units_other_map(output):
     if int(s[k + 2]["units"]) <= int(s[k]["units"]):
         return f"the click did not paste the units in the second map ({s[k]['units']} -> {s[k + 2]['units']})"
     first = re.search(r"^Opened .*$", output, re.M)
-    if first and "(platform)" not in first.group(0) and not re.search(r"You can paste them only in a map of that tileset", output):
+    if first and not re.search(r"\((platform|Space Platform)\)", first.group(0)) and not re.search(r"You can paste them only in a map of that tileset", output):
         return "no message for the doodads of another tileset"
     return None
 
@@ -6501,7 +6501,7 @@ CASES += [("map-gameview", ["--mode", "units", "--key", "Ctrl+Shift+G", "--key",
 CASES += [("map-tiles-walkable", ["--rect", "--click", "walkbox", "--key", "Down", "--key", "Enter", "--click", "walkbox", "--key", "End", "--key", "Enter",
                                   "--click", "walk0"] + [x for k in range(1, 16) for x in ("--click", f"walk{k}")], "map")]
 # A right click on the empty space of the trigger lists: Paste (TRG-220, TRG-221).
-CASES += [("map-classictrig-paste-menu", ["--workspace", "classictriggers", "--key", "T", "--click", "200,780", "--key", "Ctrl+C", "--click", "200,800:Menu0"], "map"),
+CASES += [("map-classictrig-paste-menu", ["--workspace", "classictriggers", "--key", "T", "--click", "200,758", "--key", "Ctrl+C", "--click", "200,778:Menu0"], "map"),
           ("triggers-paste-menu", ["--size", "1600x1000", "--workspace", "triggers", "--trig", "2:0", "--key", "Ctrl+C", "--click", "200,850:Menu4", "{timers}"], "map")]
 # Protected terrain (core/protected_layer.inc): a terrain selection's menu > Protect terrain (item 8); then the
 # isometric brush (Solar Array) is dragged over it and around it, the fill clicks in it (nothing) and next to it, and
@@ -6674,10 +6674,10 @@ key Enter
 key End
 """
 # The names: one changes, the other goes.
-SCRIPTS["timelineforget"] = SCRIPTS["timeline"] + "workspace props\nclick 680,390\nworkspace map\nwait 50\n"
-SCRIPTS["timelinefromprops"] = SCRIPTS["timeline"] + "click 1577,928\nworkspace props\nwait 50\nclick 952,560\nwait 50\n"
-SCRIPTS["timelinelistprops"] = SCRIPTS["timeline"] + "workspace props\nwait 50\nclick 842,560\nkey Down\nkey Down\nkey Enter\nkey Enter\nwait 50\n"
-SCRIPTS["timelineclear"] = SCRIPTS["timeline"] + "workspace props\nwait 50\nclick 1064,560\nworkspace map\nwait 50\n"
+SCRIPTS["timelineforget"] = SCRIPTS["timeline"] + "workspace props\nclick 680,328\nworkspace map\nwait 50\n"
+SCRIPTS["timelinefromprops"] = SCRIPTS["timeline"] + "click 1577,928\nworkspace props\nwait 50\nclick 952,498\nwait 50\n"
+SCRIPTS["timelinelistprops"] = SCRIPTS["timeline"] + "workspace props\nwait 50\nclick 842,498\nkey Down\nkey Down\nkey Enter\nkey Enter\nwait 50\n"
+SCRIPTS["timelineclear"] = SCRIPTS["timeline"] + "workspace props\nwait 50\nclick 1064,498\nworkspace map\nwait 50\n"
 SCRIPTS["timelinenames"] = SCRIPTS["timeline"] + """rclick 521,928:0
 key Ctrl+A
 type Four corners
@@ -6688,7 +6688,7 @@ key End
 # The size of the map changes after the edits (Properties > Crop or extend): an earlier state has the size of then. And
 # a save while it shows saves the map of now.
 SCRIPTS["timelinesize"] = SCRIPTS["timeline"] + """workspace props
-click 945,286
+click 945,224
 drag 499,498-700,480
 key Enter
 workspace map
@@ -6726,7 +6726,7 @@ key Ctrl+Z
 """
 # With Immersive mode on, the entry of another tileset comes at once: the tiles of before are not of that tileset.
 SCRIPTS["timelinetileset"] = SCRIPTS["timeline"] + """workspace props
-click 1012,254
+click 1012,192
 key Down
 key Down
 key Enter
@@ -6891,8 +6891,8 @@ CASES += [("map-find-command", ["--key", "Ctrl+P", "--type", "connected areas", 
 CASES += [("data-table", ["--size", "1400x900", "--untitled", "--workspace", "data", "--data", "units:0", "--key", "Ctrl+E"], "data"),
           ("data-table-select", ["--size", "1400x900", "--untitled", "--workspace", "data", "--data", "units:0", "--key", "Ctrl+E",
                                  "--click", "700,241", "--click", "960,319:Shift"], "data"),
-          ("map-mapdata-table", ["--size", "1400x900", "--workspace", "classic", "--click", "1370,174"], "map"),
-          ("map-classictrig-shot", ["--size", "1600x900", "--workspace", "classictriggers", "--click", "440,210", "--type", "Reinforcements",
+          ("map-mapdata-table", ["--size", "1400x900", "--workspace", "classic", "--click", "1370,114"], "map"),
+          ("map-classictrig-shot", ["--size", "1600x900", "--workspace", "classictriggers", "--click", "440,188", "--type", "Reinforcements",
                                     "--key", "Ctrl+Enter", "--classictrig", "1:1:0",
                                     "--key", "Q", "--type", "bring", "--key", "Enter", "--key", "Q", "--type", "create units", "--key", "Enter",
                                     "--key", "Q", "--type", "display text", "--key", "Enter"], "map")]
@@ -7009,7 +7009,7 @@ def check_resize_apply(output):
 def check_resize_undo(output):
     """None when Enter made the map 192 x 128 and one Ctrl+Z made it 128 x 128 again."""
     sizes = {what: ui.get("size") for what, ui in ui_lines(output)}
-    if sizes.get("click 945,286") != "192x128" and sizes.get("key Enter") != "192x128":
+    if sizes.get("click 945,224") != "192x128" and sizes.get("key Enter") != "192x128":
         return f"after Change size: {sizes.get('key Enter')}"
     if sizes.get("key Ctrl+Z") != "128x128":
         return f"after Ctrl+Z: {sizes.get('key Ctrl+Z')}"
@@ -8166,7 +8166,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           and "act.createunit(count," in states(o)[-1][1] else f"the duplicate's new name changed the actions of the first one: {states(o)[-1][1]}",
           "map-protected-open": lambda o: "the last line in the status bar is about a save or the isometric tools" if "Made the ISOM data" in o
           else None if "The map is protected: it is view only" in o else "the map did not open as protected",
-          "typed-code-comment": lambda o: None if re.search(r"^trigger code: // [^|]* / Noted \| // The first line \| // and the second \| function [^|]*\|.*\| }$", o, re.M) else "the code pane does not show the function of the trigger with a comment",
+          "typed-code-comment": lambda o: None if re.search(r"^trigger code: // [^|]* / Noted \| // The first line \| // and the second \| function [^|]*\|.*\| }\r?$", o, re.M) else "the code pane does not show the function of the trigger with a comment",
           "typed-code-samename": lambda o: None if re.search(r"^trigger code: // [^|]* / Again / Noted \| function ", o, re.M) else "the code pane does not show the function of the second trigger with that name",
           "typed-local-rename": lambda o: None if "act.setvar(Add,1,total)" in states(o)[-1][1] and "act.createunit(total," in states(o)[-1][1]
           else f"the actions do not follow the new name: {states(o)[-1][1]}",
@@ -8264,7 +8264,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-prompt-cycle": check_dialog_cycle(["Location 2", "OK", "Cancel"]),
           "map-options-ctrltab": check_options_ctrltab,
           "map-options-cycle": check_dialog_cycle(["General", "Open last project on start", "Reset all settings…", "Close"]),
-          "map-feedback-cycle": check_dialog_cycle(["StarDraft Discord server", "Add screenshot", "Cancel"], skip=44),
+          "map-feedback-cycle": check_dialog_cycle(["StarDraft Discord server", "Add screenshot", "Cancel"], skip=45),
           "data-tree-typeahead": check_tree_typeahead, "data-file-dialogs": check_file_dialogs,
           "map-script-session": check_session, "map-script-dialogs": check_dialogs, "project-script-reopen": check_reopen,
           "text-input-cjk": check_text_cjk, "script-nodata": check_soak_nodata,

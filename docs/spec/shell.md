@@ -216,8 +216,14 @@ with `wheelScrolls` whether it can scroll. `kit_test` `wheel_gesture_test.cpp` c
 SHL-42: Each open map or project is a tab with its own editor, undo history, camera, selection and palette state. The
 tab remembers its workspace and comes back to it.
 
-SHL-43: A tab title is the file name, "Untitled" or "Untitled N", or the project's name. A project has "(project)" after
-it, a classic map "(map)", a protected map "(protected map, view only)". An unsaved tab shows a dot in place of its x.
+SHL-43: A tab title is the file name, "Untitled" or "Untitled N", or the project's name. Its icon tells the kind: a map, a
+project, a mod, a page (Start, New), or a lock for a protected map (`docIcon`). A protected map also has "(protected map,
+view only)" after its name. The window's title and the tab's name for a screen reader keep "(map)" and "(project)" too. An
+unsaved tab shows a dot in place of its x.
+
+SHL-158: A page with tabs has them at its top, directly under the top bar and 34 px high (`pageTabsH`), with no title over
+them: the rail names the page. The first tab is 8 px from the left. A list at the left of a page starts at the page's
+edge, with its search box 8 px in, and has a line at its right.
 
 SHL-156: A mod's tab and the tabs of the maps that are open with it stand together as a group, with a line of the group's
 color under them: the mod first, then its maps. A map in a group shows its file name only. When the mod's tab is closed,
@@ -230,7 +236,7 @@ SHL-157: File > Open and a drop of a map file follow the active tab: in the tab 
 opens with that mod. A map that has a mod already, a Cosmonarchy map and a map of a project open as they always do, and a map that is open already keeps the mod it has (SHL-48). While the start page or the
 New page shows, a map opens with no mod. All the files of one drop open with the mod of the tab they were dropped on.
 
-SHL-44: A tab is from 90 to 260 px wide. Tabs that are wider than the strip scroll sideways with the wheel. A newly
+SHL-44: A tab is from 90 to 280 px wide, and wider with a group's chevron. Tabs that are wider than the strip scroll sideways with the wheel. A newly
 active tab and a tab that the keyboard reached scroll into view.
 
 SHL-45: The + after the last tab runs File > New (the start page). The x or the middle button closes a tab.

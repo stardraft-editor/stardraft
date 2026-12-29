@@ -383,26 +383,22 @@ void FilesPage::paint(draw::Canvas& c) {
     int y = -scroll_;
     auto over = [&](draw::Rect r) { return hovering && r.contains(hover); };
 
-    // The header, as the map pages' (views_map_pages.inc): the page's title; under it the tabs (the sounds, and all the
-    // files of the map), each with its icon.
+    // The header, as the map pages' (views_map_pages.inc): the tabs (the sounds, and all the files of the map), each with
+    // its icon.
     {
-        const int titleH = scale(56), tabH = scale(40), icon = scale(16);
-        const draw::Font of = c.setFont(c.font(kitpaint::titleFontDesc()));
-        c.text({x0, y, colRight, y + titleH}, L"Assets", kText, draw::kMiddle | draw::kEllipsis);
-        c.setFont(of);
-        y += titleH;
-        int tx = x0 - scale(12);
+        const int tabH = kitpaint::pageTabsH(), icon = scale(16);
+        int tx = scale(8);
         const wchar_t* names[] = {L"Sounds", L"All files"};
         const UiIcon icons[] = {UiIcon::Sound, UiIcon::Folder};
         for (int i = 0; i < 2; ++i) {
-            tabs_[i] = {tx, y, tx + scale(14) + icon + scale(8) + c.measure(names[i]) + scale(14), y + tabH};
+            tabs_[i] = {tx, y, tx + scale(10) + icon + scale(6) + c.measure(names[i]) + scale(12), y + tabH};
             const bool on = tab_ == i, hot = over(tabs_[i]);
             if (hot && !on) c.fill(tabs_[i], kRowHot);
             if (on) c.fill({tabs_[i].left, tabs_[i].bottom - scale(2), tabs_[i].right, tabs_[i].bottom}, kAccent);
             const draw::Color col = on ? kAccent : hot ? kText : kDim;
-            c.icon({tabs_[i].left + scale(14), tabs_[i].top, tabs_[i].left + scale(14) + icon, tabs_[i].bottom}, int(icons[i]), col, icon);
-            c.text({tabs_[i].left + scale(14) + icon + scale(8), tabs_[i].top, tabs_[i].right, tabs_[i].bottom}, names[i], col, draw::kMiddle);
-            tx = tabs_[i].right + scale(4);
+            c.icon({tabs_[i].left + scale(10), tabs_[i].top, tabs_[i].left + scale(10) + icon, tabs_[i].bottom}, int(icons[i]), col, icon);
+            c.text({tabs_[i].left + scale(10) + icon + scale(6), tabs_[i].top, tabs_[i].right, tabs_[i].bottom}, names[i], col, draw::kMiddle);
+            tx = tabs_[i].right + scale(2);
         }
         c.fill({0, y + tabH - 1, w - refsW, y + tabH}, kBorder);
         y += tabH + scale(12);
