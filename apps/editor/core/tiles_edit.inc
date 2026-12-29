@@ -549,6 +549,12 @@ bool solidInside(uint16_t value, uint16_t terrain) {
     const size_t g = value >> 4;
     return g < gt.size() && gt[g][0] == terrain && (gt[g][1] == 0 || gt[g][1] == terrain);
 }
+// The terrain that a tile is wholly of (0: none, as an edge or a cliff).
+int solidInsideTerrain(uint16_t value) {
+    const auto& gt = solidGroupTerrains();
+    const size_t g = value >> 4;
+    return g < gt.size() && solidInside(value, gt[g][0]) ? int(gt[g][0]) : 0;
+}
 
 // The tiles of the selected terrain in `rects`, each rect at random, from the top row down (the tile above a rect is the
 // one placed for it: solidRectTiles takes it). `only`: the tiles that go (null: all). `terrainOf`: the terrain of a rect

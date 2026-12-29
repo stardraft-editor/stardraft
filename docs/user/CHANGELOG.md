@@ -16,7 +16,7 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - Locations: drag a location in the list to change its ID. Your triggers follow. In an EUD project this saves the map and the triggers together.
 - Paste with Snap units to grid on puts the units on the grid lines. Before, a copy of two or more units went some pixels off the grid.
 - A paste of terrain or tiles has its middle at the mouse. Brushes of an even size are centered too.
-- Terrain: tiles that you move leave ground behind, not black null tiles. Options > Terrain move leaves null tiles brings the null tiles back.
+- Terrain: the place that you move terrain from gets the most common terrain around it. Before, tiles left black null tiles and Isometric left Dirt. Options > Terrain move leaves null tiles brings the null tiles back.
 - Tiles list: hold the middle mouse button to move the list, as on the map.
 - A map keeps its terrain tool, brush shape and brush size. A new map starts with the ones you used last.
 - Each map keeps its own display options: the overlays, the grid and what the map shows. Before, a change in one map changed all open maps.

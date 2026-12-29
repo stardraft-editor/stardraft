@@ -65,7 +65,8 @@ Make StarDraft 2 a more powerful creation suite.
   Today a move of tiles leaves null tiles (black) where the tiles were (TER-30), except in Isometric. Mappers must
   paint ground over them by hand.
 
-  Done (2026-12-29): Options > Terrain move leaves null tiles keeps the null tiles (TER-30).
+  Done (2026-12-29): The place gets the most common terrain around it (feedback on the first version, which put
+  Dirt there). Options > Terrain move leaves null tiles keeps the null tiles (TER-30).
 - [x] **R36 Clickable build errors.** *Tag:* EUD.
   Click a build error in the Log to open its trigger and block in the Triggers workspace.
 

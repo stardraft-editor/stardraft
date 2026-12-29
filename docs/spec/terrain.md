@@ -115,8 +115,10 @@ Users (STRATEGY.md, "Users"):
   tile mask does the same for tile values. An empty mask means all. The mask is not saved in the map.
 - TER-30: Select makes a selection in the shape of the Select tool (diamond, square or circle; Isometric and Rectangle
   keep their own shape). Shift adds, Ctrl removes. Lasso and Magic wand select too. Move moves the selection: in
-  Isometric with its edges fitted, in the other kinds the tiles as they are, with the ground that Erase paints (Dirt on
-  most tilesets) where they were. With Options > Terrain move leaves null tiles, null tiles are there.
+  Isometric with its edges fitted, in the other kinds the tiles as they are. The place that it leaves gets the most common
+  terrain around it, each separate piece of the selection its own. Cliffs and edges do not count: where only those are next
+  to it, the terrain up to 8 tiles away decides, then the terrain that Erase paints. With Options > Terrain move leaves
+  null tiles, the other kinds leave null tiles.
 - TER-31: Terrain copy (Ctrl+C) copies the ISOM corners of the selection, and units and doodads when Options > Terrain
   copy includes them. Paste is corrected terrain, one undo step. The middle of the copy is at the mouse, on the nearest
   corner (Isometric) or tile, and each symmetry copy has its middle at its own point. R and Shift+R turn what is on the

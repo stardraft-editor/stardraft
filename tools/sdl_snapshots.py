@@ -9890,29 +9890,29 @@ def write_timer_project(folder, map_path):
         json.dump(doc, f, indent=1)
 
 
-# Terrain's Move leaves the tileset's ground (TER-30): 5 x 3 tiles selected, Move (its button), a drag of the selection; the
-# mouse over the place they left. Ctrl+Z gives the tiles back. Then the same with Options > Terrain move leaves null tiles.
-MOVE_TILES = ["--rect", "--histbox", "mouse,2,1", "--key", "V", "--drag", "809,301-835,315", "--click", "89,463", "--move", "822,308",
-              "--drag", "822,308-542,502", "--move", "822,308", "--key", "Ctrl+Z"]
+# Terrain's Move leaves the most common terrain around it (TER-30): a whole hill selected, Move (its button), a drag of the
+# selection; the mouse over the place it left, the low ground now. Ctrl+Z gives the hill back. In Tile and in Isometric, and
+# in Tile with Options > Terrain move leaves null tiles.
+MOVE_HILL = ["--histbox", "mouse,2,2", "--key", "V", "--drag", "700,102-838,232", "--click", "89,463", "--move", "775,160",
+             "--drag", "775,160-900,640", "--move", "775,160", "--key", "Ctrl+Z"]
 SCRIPTS["movenull"] = "command options.movenull\n"
-CASES += [("map-tiles-move-ground", MOVE_TILES, "map"), ("map-tiles-move-null", ["--script", "{script:movenull}"] + MOVE_TILES, "map")]
+CASES += [("map-tiles-move-ground", ["--rect"] + MOVE_HILL, "map"), ("map-terrain-move-ground", ["--mode", "terrain"] + MOVE_HILL, "map"),
+          ("map-tiles-move-null", ["--script", "{script:movenull}", "--rect"] + MOVE_HILL, "map")]
 
 
-def check_tiles_move(ground):
+def check_terrain_move(groups):
     def check(output):
         tiles = lambda d: {int(t.split(":")[0]) >> 4 for t in d["tilehist"].split("|") if t}  # noqa: E731 (the tile groups)
-        # (the last inputs: over the selection, the drag, over the place it left, Undo)
         return expect(output, 7, [
-            ("the drag did not select tiles", lambda s: s[-4]["tselcount"] == "15"),
-            ("Undo did not give the tiles back", lambda s: s[-1]["tilehist"] == s[-4]["tilehist"]),
-            ("the place that the tiles left is as before", lambda s: s[-2]["tilehist"] != s[-4]["tilehist"]),
-            ("the place that the tiles left does not have the ground", lambda s: tiles(s[-2]) and tiles(s[-2]) <= {2, 3}) if ground else
-            ("the place that the tiles left does not have null tiles", lambda s: tiles(s[-2]) <= {0}),
+            ("the hill is not at the mouse", lambda s: tiles(s[3]) == {8, 9}),
+            ("the place that the hill left has the wrong tiles", lambda s: tiles(s[5]) and tiles(s[5]) <= groups if groups else tiles(s[5]) <= {0}),
+            ("Undo did not give the hill back", lambda s: s[6]["tilehist"] == s[3]["tilehist"]),
         ])
     return check
 
 
-CHECKS.update({"map-tiles-move-ground": check_tiles_move(True), "map-tiles-move-null": check_tiles_move(False)})
+CHECKS.update({"map-tiles-move-ground": check_terrain_move({4, 5}), "map-terrain-move-ground": check_terrain_move({4, 5}),
+               "map-tiles-move-null": check_terrain_move(set())})
 
 
 # The middle button held on the Tiles list moves it (TER-132): Drag map, by the mouse's way; Pan map, toward the mouse while

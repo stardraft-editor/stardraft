@@ -338,29 +338,79 @@ void cutMapSelection(AppState& app) {
     app.dirty = true;
 }
 
-// The move itself: the copy (of the selection, just made) goes there, and the selection's place is emptied.
+// The ground for the place that a move leaves (TER-30): for each piece of `cells`, the terrain that most of the cells round
+// it have (`terrainOf`: 0 or less where a cell shows no plain terrain, as a cliff's). When none next to the piece has one,
+// the cells farther out decide; the Erase terrain when none within 8 has, and in a tie that it is part of.
+std::map<std::pair<int, int>, uint16_t> movedGround(const Editor& ed, const std::set<std::pair<int, int>>& cells, const std::vector<std::pair<int, int>>& steps,
+                                                    const std::function<int(int, int)>& terrainOf) {
+    std::map<std::pair<int, int>, uint16_t> out;
+    const uint16_t erase = eraseTerrain(ed);
+    for (const auto& first : cells) {
+        if (out.count(first)) continue;
+        std::vector<std::pair<int, int>> piece{first}, ring;
+        out[first] = erase;
+        std::set<std::pair<int, int>> seen;
+        const auto around = [&](const std::vector<std::pair<int, int>>& from, bool grow) {
+            std::vector<std::pair<int, int>> next;
+            for (size_t i = 0; i < from.size(); ++i) {
+                for (const auto& [dx, dy] : steps) {
+                    const std::pair<int, int> at{from[i].first + dx, from[i].second + dy};
+                    if (cells.count(at)) {
+                        if (grow && out.emplace(at, erase).second) piece.push_back(at);
+                    } else if (seen.insert(at).second) {
+                        next.push_back(at);
+                    }
+                }
+            }
+            return next;
+        };
+        for (size_t i = 0; i < piece.size(); ++i)
+            for (const auto& at : around({piece[i]}, true)) ring.push_back(at);
+        uint16_t ground = 0;
+        for (int far = 0; far < 8 && !ground && !ring.empty(); ++far) {
+            std::map<int, int> count;
+            for (const auto& [x, y] : ring)
+                if (const int t = terrainOf(x, y); t > 0) ++count[t];
+            int most = 0;
+            for (const auto& [t, n] : count)
+                if (n > most || (n == most && t == erase)) most = n, ground = uint16_t(t);
+            if (!ground) ring = around(ring, false);
+        }
+        if (ground)
+            for (const auto& at : piece) out[at] = ground;
+    }
+    return out;
+}
+
+// The move itself: the copy (of the selection, just made) goes there, and the selection's place gets the ground round it.
 void terrainMoveApply(Editor& ed, const std::vector<std::pair<int, int>>& cells, bool iso, int rx, int ry, int tileX, int tileY) {
     const auto origin = ed.terrainCopyOrigin();
     if (iso && !mapLayersOnLayer()) {
         std::set<std::pair<int, int>> rects;
         for (const auto& [tx, ty] : cells) rects.insert({tx / 2, ty});
         std::vector<CornerValue> corners;
-        const uint16_t ground = eraseTerrain(ed);
         std::set<std::pair<int, int>> seen;
         for (const auto& [cx, cy] : rects)
             for (const auto& at : {std::pair{cx, cy}, {cx + 1, cy}, {cx, cy + 1}, {cx + 1, cy + 1}})
-                if (((at.first + at.second) & 1) && seen.insert(at).second) corners.push_back({at.first, at.second, ground});
+                if (((at.first + at.second) & 1) && seen.insert(at).second) corners.push_back({at.first, at.second, 0});
+        const auto ground = movedGround(ed, seen, {{-1, -1}, {1, -1}, {-1, 1}, {1, 1}}, [&](int x, int y) { return int(ed.isomGrid().terrainAt(x, y)); });
+        for (CornerValue& c : corners) c.terrain = ground.at({c.x, c.y});
         ed.setTerrainCorners(corners);
     } else {
-        // Rectangle and Tile: the tileset's ground there, as Erase paints it (TER-30). A tile that it has no ground for is
+        // Rectangle and Tile: whole tiles of the ground round it there, with no edges fitted (TER-30). A tile that it has no ground for is
         // a null tile, and so are all of them with Options > Terrain move leaves null tiles.
         std::vector<Editor::TileAt> ground;
         if (!iso && !appState().moveLeavesNull) {
             const std::set<std::pair<int, int>> only(cells.begin(), cells.end());
             std::vector<std::pair<int, int>> rects;
             for (const auto& [tx, ty] : cells) rects.push_back({tx >> 1, ty});
-            const uint16_t terrain = eraseTerrain(ed);
-            ground = solidTiles(rects, &only, [terrain](int, int) { return terrain; }, &ed);
+            const auto terrain = movedGround(ed, only, {{-1, 0}, {1, 0}, {0, -1}, {0, 1}}, [&](int x, int y) {
+                return x < 0 || y < 0 || x >= int(ed.width()) || y >= int(ed.height()) ? 0 : solidInsideTerrain(ed.terrain().tiles[size_t(y) * size_t(ed.width()) + size_t(x)]);
+            });
+            ground = solidTiles(rects, &only, [&](int x, int y) {
+                const auto left = terrain.find({x * 2, y});
+                return left != terrain.end() ? left->second : terrain.at({x * 2 + 1, y});
+            }, &ed);
         }
         ed.placeTileCells(cells, 0);
         ed.placeTileValues(ground);
@@ -370,8 +420,8 @@ void terrainMoveApply(Editor& ed, const std::vector<std::pair<int, int>>& cells,
 }
 
 // Terrain's Move: the selected terrain goes (dx, dy) pixels on, one undo step. Isometric: on the diamonds' grid, the terrain
-// fitted there, and the Erase terrain where it was (on a layer: NULL). The other kinds: the tiles as they are, the
-// Erase terrain's tiles where they were (or null tiles: moveLeavesNull). The copy that Ctrl+V pastes stays. Mirrors and turns do not repeat a move.
+// fitted there. The other kinds: the tiles as they are. The place it leaves gets the ground round it (movedGround), on a
+// layer NULL, with moveLeavesNull null tiles. The copy that Ctrl+V pastes stays. Mirrors and turns do not repeat a move.
 void moveSelectedTerrain(AppState& app, int dx, int dy) {
     if (!app.ed || !app.hasTerrainSel || (!dx && !dy)) return;
     Editor& ed = *app.ed;
