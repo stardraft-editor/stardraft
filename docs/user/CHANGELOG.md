@@ -70,6 +70,8 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 ### EUD projects
 
 - Triggers: the code pane shows the selected trigger's code also when the trigger has a comment. Before, it went to the top of the code.
+- Triggers and Dynamic triggers: the code pane has line numbers. Line numbers, in the menu beside </>, turns them off.
+- View > Workspaces > Trigger code pane has a check mark while the code pane is open.
 - Click a build error in the Log to go to the trigger block that caused it. A failed build now also shows that block when you did not open Triggers before.
 - Your own blocks: drag the parameters into another order, and see how often each one is used.
 - A duplicate of New local variable no longer changes the name in the actions of the first one.

@@ -241,7 +241,8 @@ void showTriggerCode() {
     trigPaneRepaint();  // (the </> button's color)
 }
 
-// The arrow beside </>: where the panels of the triggers pages are. `details`: also the Classic triggers page's details.
+// The arrow beside </>: where the panels of the triggers pages are, and the code's line numbers (Classic triggers has them in
+// the More menu over its text). `details`: also the Classic triggers page's details.
 void sdlTrigLayoutMenu(draw::View& from, draw::Point at, bool details) {
     std::vector<stardraft::kit::MenuItem> items;
     const auto choice = [&](const wchar_t* label, bool& value, bool v) {
@@ -260,6 +261,17 @@ void sdlTrigLayoutMenu(draw::View& from, draw::Point at, bool details) {
         items.emplace_back().separator = true;
     }
     choice(L"Code at right", gDock.triggerCodeBelow, false), choice(L"Code at bottom", gDock.triggerCodeBelow, true);
+    if (!details) {
+        items.emplace_back().separator = true;
+        stardraft::kit::MenuItem it;
+        it.label = tr(L"Line numbers"), it.checked = gDock.triggerLines, it.run = [] {
+            gDock.triggerLines = !gDock.triggerLines;
+            saveDock();
+            gSdlTrigCode.invalidate();
+            sdlClassicLayoutChanged();  // (the Dynamic triggers page's pane)
+        };
+        items.push_back(std::move(it));
+    }
     if (details || &from == &gSdlTrigPane) {
         items.emplace_back().separator = true;
         stardraft::kit::MenuItem it;
@@ -502,6 +514,11 @@ void sdlTrigPopShot(int n) {
     if (order.empty()) return;
     const TrigParamHit h = order[size_t(std::clamp(n, 0, int(order.size()) - 1))];
     popShotOpen([h] { trigEditFlow(h); });
+}
+
+// --check codepane (after the inputs): the Triggers workspace's code pane and its line numbers.
+void sdlTrigCodePaneCheck() {
+    std::printf("code pane: %s, %d lines, line numbers %s\n", gSdlTrigCode.visible() ? "shown" : "hidden", gSdlTrigCode.lineCount(), gSdlTrigCode.numbersWidth() > 0 ? "on" : "off");
 }
 
 // --check trigblocks: the selected trigger's actions (and those in its containers), each chosen one with a *.

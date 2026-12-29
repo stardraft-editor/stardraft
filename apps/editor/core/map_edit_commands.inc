@@ -831,6 +831,7 @@ bool dataTableViewOn();  // (core/data_table.inc: the Data workspace shows its T
 extern bool gClassicTableOn;  // (classic_table.inc: Map data's Form | Table)
 bool collabMinimapShown();  // (sdl_collab.inc: View > Collaborators on the minimap)
 bool collabFlashesShown();  // (sdl_collab.inc: View > Collaborators > Collaborators' changes)
+bool trigCodePaneShown();  // (sdl_map_pages.inc: the code pane of the triggers page that shows)
 int mapMenuCheck(int id) {
     const AppState& app = shellState();
     if (id == ID_COLLAB_MINIMAP) return collabMinimapShown();
@@ -877,6 +878,7 @@ int mapMenuCheck(int id) {
     case ID_VIEW_TOWNS: return gPath.towns;
     case ID_DATA_TABLE: return gWorkspace == Workspace::ClassicSettings ? gClassicTableOn : dataTableViewOn();  // (View > Data: the one that shows; Map data's)
     case ID_DATA_ENTRY: return gWorkspace == Workspace::ClassicSettings ? !gClassicTableOn : !dataTableViewOn();
+    case ID_VIEW_TRIGCODE: return trigCodePaneShown();
     case ID_PATHSIZE_SMALL: return gPath.size == PathUnitSize::Small;
     case ID_PATHSIZE_MEDIUM: return gPath.size == PathUnitSize::Medium;
     case ID_PATHSIZE_LARGE: return gPath.size == PathUnitSize::Large;
