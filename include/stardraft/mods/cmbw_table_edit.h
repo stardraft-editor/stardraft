@@ -24,6 +24,8 @@ namespace cmbw {
 struct TableEdits {
     // Only the fields that table_edit has, and a unit's Sprite (the command unit_sprite); every entry of the mod's tables.
     DatTable units, weapons, flingy;
+    // The units' new names (the command set_player_unit_name), with their color codes; one line, no quotation marks.
+    std::map<int, std::string> names;
     // Lines of the trigger's Comment that StarDraft did not write (or cannot show as a value): they stay as they are.
     std::vector<std::string> other;
     // The entries of the tables that a value can point at: these three, "sprites", "sfxdata" and "portdata".
@@ -50,6 +52,9 @@ struct UnitSpriteEdits {
     std::set<int> flingy;
 };
 UnitSpriteEdits unitSpriteEdits(const std::string& text);
+// The names in such a text, by unit; and a typed name as a line of the text can have it ("": none).
+std::map<int, std::string> unitNameEdits(const std::string& text);
+std::string unitNameText(const std::string& typed);
 // The first line of that Comment.
 extern const char* const kTableEditsMark;
 

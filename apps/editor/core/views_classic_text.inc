@@ -16,7 +16,9 @@ inline ClassicTextNames ctTextNames(Editor& ed, const std::vector<ClassicAiScrip
     for (int s = 0; s < 256; ++s) n.switches[size_t(s)] = ed.switchName(s);
     for (int f = 0; f < 4; ++f) n.forces.push_back(ed.force(f).name);
     const size_t units = std::max<size_t>(228, ed.unitTypes().size());
-    for (size_t u = 0; u < units; ++u) n.units.push_back(u < 228 || u > 232 ? narrow(unitDisplayName(int(u))) : std::string());
+    for (size_t u = 0; u < units; ++u) n.units.push_back(u < 228 || u > 232 ? narrow(unitNameBeforeData(int(u))) : std::string());
+    for (size_t u = 0; u < units; ++u)
+        if (const std::wstring name = mapDataUnitName(int(u)); !name.empty()) n.newUnits[uint32_t(u)] = narrow(name);
     n.ai = ai;
     n.syntax = stardraft::ClassicTextSyntax(gDock.triggerSyntax);
     n.props = stardraft::UnitPropSlots::read(ed.chk());

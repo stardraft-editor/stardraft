@@ -802,6 +802,8 @@ protected:
             if (norm(a.name) == n) return a.unit;
         for (size_t u = 0; u < names_.units.size(); ++u)
             if (!names_.units[u].empty() && norm(names_.units[u]) == n) return uint32_t(u);
+        for (const auto& [u, name] : names_.newUnits)
+            if (norm(name) == n) return u;
         fail("There is no unit \"" + t.text + "\".", t.line);
     }
     uint32_t parseLocation(const Tok& t) const {

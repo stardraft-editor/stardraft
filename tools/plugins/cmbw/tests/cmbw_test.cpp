@@ -261,6 +261,7 @@ void tableEditChecks() {
     set(t.units, "Special Ability Flags", 5, 1u << 2 | 1u << 28), set(t.units, "Unit Size Right", 5, 12), set(t.units, "StarEdit Placement Box Width", 5, 64);
     set(t.weapons, "Damage Amount", 700, 25), set(t.weapons, "Target Flags", 700, 3), set(t.flingy, "Speed", 900, 1000);
     set(t.units, "Sprite", 5, 321), set(t.units, "Sprite", 2000, 321), set(t.flingy, "Sprite", 900, 40);
+    t.names[524] = "\x04New \\ unit", t.names[5] = "A";
     const std::string text = cmbw::tableEditsText(t);
     const auto has = [&](const char* line) { return ("\r\n" + text + "\r\n").find("\r\n" + std::string(line) + "\r\n") != std::string::npos; };
     std::printf("%s\n", text.c_str());
@@ -274,6 +275,10 @@ void tableEditChecks() {
           "the units on the map get their share of the new maximum");
     CHECK(has("unit_sprite * 5|2000 sprite_id 321") && text.find("unit_sprite") < text.find("exit_if") && has("table_edit flingy 900 sprite_id 40"),
           "a unit's sprite has its own command, before the lines that run once");
+    CHECK(has("set_player_unit_name * 524 \"\x04New \\ unit\"") && text.find("set_player_unit_name") < text.find("exit_if"), "a unit's name has its own command");
+    CHECK(cmbw::unitNameEdits(text) == t.names && cmbw::unitNameEdits("set_player_unit_name 1 5 \"A\"\r\nset_player_unit_name * 5 A\r\nset_player_unit_name * 5 \"\"\r\nset_player_unit_name * 5 \"A\" \"").empty(),
+          "the names, and other name lines are not values");
+    CHECK(cmbw::unitNameText("The \"Big\"\r\none") == "The 'Big'  one" && cmbw::unitNameText(" \x04 ").empty(), "a typed name as the line can have it");
     const cmbw::UnitSpriteEdits sprites = cmbw::unitSpriteEdits(text);
     CHECK((sprites.units == std::map<uint16_t, uint16_t>{{5, 321}, {2000, 321}}) && sprites.flingy == std::set<int>{900}, "the sprites that the map view shows");
     CHECK(cmbw::unitSpriteEdits("unit_sprite 1 5 sprite_id 3\r\nunit_sprite * 5 unit_id 3").units.empty(), "other sprite lines are not values");

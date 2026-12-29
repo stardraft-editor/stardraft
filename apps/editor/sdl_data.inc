@@ -735,13 +735,26 @@ public:
     void afterPaint(draw::Canvas&) override;
     draw::Image entryIcon() override { return sdlDataImage(dataEntryPicture(gSdlDataState.datTab, gSdlDataState.entry)); }
     UiIcon tabIcon() override { return ::tabIcon(gSdlDataState.datTab); }
+    bool mapNames() override { return gSdlDataState.map() != nullptr; }
+    bool renamed() override { return dataMapRenamed(dat(), gSdlDataState.entry); }
     int nameString() override {
-        if (gSdlDataState.map()) return 0;  // (the names are Map data's, or the triggers')
+        if (gSdlDataState.map()) return dat() == "units" ? -1 : 0;  // (a weapon's name is its Label)
         const int sid = entryNameString(dat(), gSdlDataState.entry);
         if (sid == 0 && dat() == "units" && gSdlDataState.mod && gSdlDataExtras.strings.mod() && !datReserved("units", gSdlDataState.entry)) return -1;
         return sid > 0 && (gSdlDataState.project || gSdlDataExtras.strings.mod()) && sid <= gSdlDataExtras.strings.count() ? sid : 0;
     }
     void rename(int sid, draw::Rect link) override {  // the name in the game text pop-out under Rename (its colors, Preview and Raw)
+        if (gSdlDataState.map()) {  // (a Cosmonarchy map: a line of the trigger with its data changes, MOD-129)
+            const int u = gSdlDataState.entry;
+            std::string text = dataMapNameNow(u);
+            if (!shellEditGameText(gSdlDataForm, link, shellTr(L"Name in the game"), text)) return;
+            dataMapSetName(u, text);
+            if (!dataSaved()) return;
+            sdlDataRebuildList();
+            gSdlDataForm.invalidate();
+            setMessage(shellTr(L"Renamed: ") + unitDisplayName(u));
+            return;
+        }
         // A unit that the map gives a name of its own (its unit settings: a map from another editor): the game shows
         // that name, so Rename changes it, in the map (one undo step; an empty name gives the game's name). Feedback #349.
         if (const int u = gSdlDataState.entry; dat() == "units" && !gSdlDataState.mod && gState.ed && u >= 0 && u < kSettingUnits) {
@@ -1258,6 +1271,48 @@ void sdlTextPopShot(const std::string& which) {
 
 // --check imageplayer:<anim>:<ticks> (after --data images:<n>): the image player's run of that animation, a line for
 // each tick with what the stage draws (core/data_pictures.inc: imagePlayerRunText). False: not this check.
+// --check dataunitname (--data units:<entry> of a Cosmonarchy map): new names, Undo, Redo, an empty name and Reset (MOD-129).
+std::string sdlDataUnitNameCheck() {
+    if (!dataState().map() || dataState().datTab != datTabOf("units")) return "unit name: no unit of a Cosmonarchy map (WRONG)\n";
+    std::string out;
+    const auto say = [&out](const char* what, bool ok) { out += std::string("unit name: ") + what + (ok ? " ok\n" : " (WRONG)\n"); };
+    const int e = dataState().entry;
+    Editor& ed = *gState.ed;
+    const std::string before = stardraft::cmbw::mapTableEdits(ed), line = "set_player_unit_name * " + std::to_string(e) + " ";
+    const std::wstring own = unitDisplayName(e);
+    const auto has = [&](const std::string& s) { return stardraft::cmbw::mapTableEdits(ed).find(s) != std::string::npos; };
+    const auto listed = [&](const std::wstring& name) {
+        const Mode mode = std::exchange(gState.mode, Mode::Units);
+        const std::vector<PaletteUnit> all = paletteUnits(gState);
+        gState.mode = mode;
+        return std::any_of(all.begin(), all.end(), [&](const PaletteUnit& u) { return u.value == e && u.label == name; });
+    };
+    dataMapSetName(e, "The \"New\" one"), dataSaved();
+    say("the trigger has it, with no quotation marks in it", has(line + "\"The 'New' one\""));
+    say("the lists and the palette show it", unitDisplayName(e) == L"The 'New' one" && listed(L"The 'New' one"));
+    const auto reads = [&](const std::string& name) {
+        StringTable strings;
+        std::vector<ClassicTrigger> read;
+        ClassicTextError error;
+        return classicTriggersFromText("Trigger(\"Player 1\"){\nConditions:\n\tAlways();\nActions:\n\tKill Unit At Location(\"Player 1\", \"" + name + "\", All, \"Anywhere\");\n}\n", strings, ctTextNames(ed, {}), read, error) &&
+               read.size() == 1 && !read[0].actions.empty() && int(read[0].actions[0].unit) == e;
+    };
+    say("the text of the triggers reads both names", reads("The 'New' one") && reads(narrow(own)));
+    const MenuModel menu = dataEntryMenuModel(e);
+    say("the menu has Reset", std::any_of(menu.begin(), menu.end(), [](const MenuItem& i) { return i.id == 3 && !i.grayed; }));
+    say("the entry is changed", tabEntryChanged(datTabOf("units"), e) && tabChangedCount(datTabOf("units")) == 1);
+    dataMapUndo(false), dataMapLoad();
+    say("Undo", unitDisplayName(e) == own && !dataMapRenamed("units", e) && stardraft::cmbw::mapTableEdits(ed) == before);
+    dataMapUndo(true), dataMapLoad();
+    say("Redo", unitDisplayName(e) == L"The 'New' one" && dataMapRenamed("units", e));
+    dataMapSetName(e, "  "), dataSaved();
+    say("an empty name gives the mod's name back", unitDisplayName(e) == own && stardraft::cmbw::mapTableEdits(ed) == before);
+    dataMapSetName(e, "Again"), dataSaved(), dataResetEntry(e);
+    say("Reset", unitDisplayName(e) == own && stardraft::cmbw::mapTableEdits(ed) == before);
+    dataMapSetName(e, "Police Deputy"), dataSaved();
+    return out;
+}
+
 // --check datalocked (--data sounds:<entry>): the read-only fields (DAT-36, DAT-47, DAT-95): a typed value, a pasted value
 // and a pasted entry leave them, Delete puts an old change back. The project's values are as before at the end. And the values that crash the game (DAT-113).
 std::string sdlDataLockedCheck() {
@@ -1367,6 +1422,7 @@ std::string sdlImageLooksCheck(const std::string& folder) {
 
 bool sdlDataCheck(const std::string& what, std::string& out) {
     if (what.rfind("imagelooks:", 0) == 0) return out = sdlImageLooksCheck(what.substr(11)), true;
+    if (what == "dataunitname") return out = sdlDataUnitNameCheck(), true;
     if (what == "datalocked") return out = sdlDataLockedCheck(), true;
     if (what == "classictable") return out = classicTableColumnsCheck(), true;  // (core/classic_table.inc: Map data's columns, Discord feedback #348)
     if (what.rfind("imageplayer:", 0) != 0) return false;

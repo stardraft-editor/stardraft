@@ -596,7 +596,10 @@ int tabChangedCount(int tab) {
         return n;
     }
     const DatTable* t = datTable(tab);
-    return t ? t->changedCount() : 0;
+    int n = t ? t->changedCount() : 0;
+    if (t)
+        for (const auto& [unit, name] : gDataMap.unitNames) n += dataMapRenamed(t->schema().name, unit) && !t->entryChanged(unit);
+    return n;
 }
 
 // The string's text for a list, the button prefix and the control bytes left out (core views_data_strings.inc).
@@ -714,7 +717,7 @@ bool tabEntryChanged(int tab, int e) {
         for (int k = 0; k < Requirements::kKinds; ++k)
             if (Requirements::kind(k).dat == dat && e < dataExtras().reqs.entries(k)) req |= dataExtras().reqs.changed(k, e);
     }
-    return (t && t->entryChanged(e)) || req;
+    return (t && (t->entryChanged(e) || dataMapRenamed(t->schema().name, e))) || req;
 }
 std::wstring tabEntryName(int tab, int e) {
     if (tab == stringsTab()) return statString(e);

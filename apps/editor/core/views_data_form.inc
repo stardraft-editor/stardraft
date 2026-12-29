@@ -170,6 +170,8 @@ public:
     virtual UiIcon tabIcon() = 0;
     // The stat_txt.tbl string that names the entry in the game (0: none, or no strings to change); Rename and the link.
     virtual int nameString() = 0;
+    virtual bool mapNames() = 0;  // the name is the map's own, not a string (a Cosmonarchy map's units)
+    virtual bool renamed() = 0;   // and the map gave the entry another one
     virtual void rename(int sid, draw::Rect link) = 0;  // (`link`: Rename, in the form's coordinates; the pop-out goes under it)
     virtual void openString(int sid) = 0;
     virtual std::function<void()> importGraphics() { return {}; }  // a mod's unit: new graphics for it (empty: no link)
@@ -346,8 +348,9 @@ inline void DataFormView::paint(draw::Canvas& c) {
         // Title: icon, name, id.
         int changedHere = 0;
         for (const auto& f : t.schema().fields) changedHere += f.covers(u) && t.changed(f, u);
+        changedHere += host_.renamed();
         const std::wstring name = datEntryName(dat, u);
-        const int sid = host_.nameString(), renameW = sid != 0 ? scale(36) : 0;  // (below 0: a mod's unit that has no name yet)
+        const int sid = host_.nameString(), renameW = sid != 0 ? scale(36) : 0;  // (below 0: a mod's unit that has no name yet, or a Cosmonarchy map's unit)
         const kitpaint::TitleLayout title =
             kitpaint::drawTitle(c, x0, y, rc.right - x0 - renameW, host_.entryIcon(), true, host_.tabIcon(), name.empty() ? L"(unnamed)" : name,
                                 widen(dat) + tr(L".dat entry ") + std::to_wstring(u) +
@@ -358,7 +361,8 @@ inline void DataFormView::paint(draw::Canvas& c) {
             const draw::Rect pencil{title.textRight + scale(8), y, title.textRight + scale(8) + bs, y + bs};
             kitpaint::drawIconFace(c, pencil, UiIcon::Edit, kitpaint::Tone::Normal, false, host_.hot(pencil));
             host_.area(pencil, [this, sid, pencil] { host_.rename(sid, pencil); },
-                       L"Change the name that the game shows. Each entry that uses this string gets the new name.", draw::Cursor::Hand);
+                       host_.mapNames() ? L"Change the name that the game shows. An empty name gives the unit its old name back."
+                                         : L"Change the name that the game shows. Each entry that uses this string gets the new name.", draw::Cursor::Hand);
         }
         y = title.next;
         c.setFont(uiFont);
@@ -370,7 +374,7 @@ inline void DataFormView::paint(draw::Canvas& c) {
             return r.right;
         };
         // A link to the name's string in Strings, and Import graphics.
-        if (sid != 0) {
+        if (sid != 0 && !host_.mapNames()) {
             const int ly = y - scale(12);
             int right = x0 + scale(52) - scale(16);
             if (sid > 0) right = link(right + scale(16), ly, scale(22), tr(L"String ") + std::to_wstring(sid), [this, sid] { host_.openString(sid); },

@@ -281,6 +281,14 @@ group (STRATEGY.md, STR-3); StarCraft: Remastered mods are in game-mods.md. Mod 
 - MOD-128: The map view, the palette and the pictures show a unit with its changed Sprite, from the map's own trigger, so undo and a second open map
   are right. The selection circle and the turret stay, as in the game. A Sprite change on the Flingy tab is not shown on the map: the units on
   the map keep the sprite that they started with, also when their type has a changed Sprite. Tests: `cmbw_test` (data changes, sprites of a map), `cmbw-data-sprite`.
+- MOD-129: The pencil beside a unit's name on the Units tab changes the name, for each unit of the mod (Map data has only the first 228). A change is a
+  `set_player_unit_name * <unit> "<name>"` line in the same trigger, one for each unit. A name is one line, and quotation marks in it become
+  apostrophes, because the command has no way to write them. An empty name, or the name that the unit has without
+  the line (Map data's, else the mod's), removes the line, and Reset to game values too. The palette,
+  the lists and the pickers show the new name, also when Map data has another one, because the game does. The text
+  of the classic triggers reads the old name and the new one. The game shows it for the units of the
+  players; the texts of a unit type (a button's tooltip) stay. A weapon has no such command: its Label selects one of the mod's texts. Tests: `cmbw_test`
+  (data changes), `cmbw-data-rename`.
 
 ## Invariants
 

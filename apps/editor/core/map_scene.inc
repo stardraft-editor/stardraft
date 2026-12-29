@@ -2141,13 +2141,21 @@ int gGraphicsReloads = 0;  // how many times the map's graphics were made again 
 std::unique_ptr<UnitSprites> gGameSpritesOwn;  // (the game's graphics: gGameSprites while Edited graphics shows)
 const GameData* gGameSpritesData = nullptr;
 // A Cosmonarchy map's units with another sprite in its data changes (MOD-128): the map, the palette and the pictures show it.
+// Another name (MOD-129): the palette's list again.
 void syncMapUnitSprites() {
     static const Editor* edFor = nullptr;
     static uint64_t revision = 0;
     Editor& ed = *shellState().ed;
     if (!modTab() || (edFor == &ed && revision == ed.revision())) return;
+    static std::map<int, std::string> names;
+    const bool same = edFor == &ed;
     edFor = &ed, revision = ed.revision();
-    stardraft::cmbw::UnitSpriteEdits edits = stardraft::cmbw::unitSpriteEdits(stardraft::cmbw::mapTableEdits(ed));
+    const std::string text = stardraft::cmbw::mapTableEdits(ed);
+    if (std::map<int, std::string> now = stardraft::cmbw::unitNameEdits(text); now != names) {
+        names = std::move(now);
+        if (same) shellPost([] { shellPaletteRebuilt(); });  // (after this frame)
+    }
+    stardraft::cmbw::UnitSpriteEdits edits = stardraft::cmbw::unitSpriteEdits(text);
     if (!ed.unitSprites().setUnitSprites(std::move(edits.units), edits.flingy)) return;
     gAnims.clear(), gBurrowed.clear();  // the animations of the old images
     ++gUnitGraphics;

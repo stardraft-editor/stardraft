@@ -90,7 +90,8 @@ std::vector<PaletteUnit> paletteUnits(AppState& app) {
         // Every unit, as SCMDraft lists them: also those StarEdit hides (start location, eggs, doors and
         // traps, turrets, markers, the unused ones), which have no command icon of their own.
         PaletteUnit u;
-        u.value = i, u.label = withCustomName(unitPaletteLabel(t), int(i));
+        u.value = i, u.label = mapDataUnitName(int(i));
+        if (u.label.empty()) u.label = withCustomName(unitPaletteLabel(t), int(i));
         int race = 0;
         if (!t.paletteSection.empty()) {  // a mod's place (src/mods)
             u.section = widen(t.paletteSection), u.order = t.paletteOrder, u.tier = t.paletteTier;

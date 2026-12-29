@@ -7,7 +7,8 @@
 //   - the ground and air weapon take no operator;
 //   - an empty box or point value is 0, so a line has all of its numbers.
 // A unit's Sprite is not in the mod's tables and has a command of its own, unit_sprite (triggers.cpp, trigger_system.cpp): in
-// each frame the game gives the units of the type, also those on the map from before the triggers, the sprite's image.
+// each frame the game gives the units of the type, also those on the map from before the triggers, the sprite's image. A unit's
+// name is set_player_unit_name: the names of the units that the players have (not the texts of a unit type, as a button's).
 
 #include "stardraft/mods/cmbw_table_edit.h"
 
@@ -236,9 +237,23 @@ bool idsAndValue(const std::string& line, const std::string& before, const std::
     return true;
 }
 const char *const kUnitSprite = "unit_sprite * ", *const kSpriteId = " sprite_id ";
+const char* const kUnitName = "set_player_unit_name * ";
+
+// The unit and the name of a line that is `set_player_unit_name * 524 "Name"`.
+bool nameLine(const std::string& line, int& unit, std::string& name) {
+    const size_t from = std::string(kUnitName).size(), at = line.find(" \"", from);
+    uint32_t u = 0;
+    if (line.rfind(kUnitName, 0) != 0 || at == std::string::npos || !number(line.substr(from, at - from), u) || u > 0xFFFF) return false;
+    if (line.back() != '"' || line.size() < at + 4 || line.find('"', at + 2) != line.size() - 1) return false;
+    unit = int(u), name = line.substr(at + 2, line.size() - at - 3);
+    return true;
+}
 
 // The line in `out` when it is one that tableEditsText writes.
 bool readLine(const std::string& line, TableEdits& out) {
+    int unit = 0;
+    std::string name;
+    if (nameLine(line, unit, name)) return unit < out.units.schema().entries && (out.names[unit] = name, true);
     std::vector<int> types;
     uint32_t sprite = 0;
     if (idsAndValue(line, kUnitSprite, kSpriteId, types, sprite)) {
@@ -398,6 +413,7 @@ std::string tableEditsText(const TableEdits& t) {
                 else lines.push_back(std::string("table_edit ") + target(dat) + " " + ids + " " + s.stat + " " + text);
         }
     }
+    for (const auto& [unit, name] : t.names) lines.push_back(kUnitName + std::to_string(unit) + " \"" + name + "\"");
     // The units on the map: their share of the new maximum.
     const DatField &hp = *t.units.field("Hit Points"), &on = *t.units.field("Shield Enable"), &sh = *t.units.field("Shield Amount");
     Merged fill;
@@ -421,7 +437,7 @@ std::string tableEditsText(const TableEdits& t) {
 }
 
 void readTableEditsText(const std::string& text, TableEdits& out) {
-    out.other.clear();
+    out.other.clear(), out.names.clear();
     for (DatTable* t : {&out.units, &out.weapons, &out.flingy}) t->setBytes(t->stockBytes());
     for (const std::string& l : linesOf(text)) {
         if (l.empty() || l == kTableEditsMark || l == kOnce[0] || l == kOnce[1] || l.rfind(kFill, 0) == 0 || readLine(l, out)) continue;
@@ -440,6 +456,24 @@ UnitSpriteEdits unitSpriteEdits(const std::string& text) {
             out.flingy.insert(ids.begin(), ids.end());
     }
     return out;
+}
+
+std::map<int, std::string> unitNameEdits(const std::string& text) {
+    std::map<int, std::string> out;
+    int unit = 0;
+    std::string name;
+    for (const std::string& l : linesOf(text))
+        if (nameLine(l, unit, name)) out[unit] = name;
+    return out;
+}
+std::string unitNameText(const std::string& typed) {
+    std::string out;
+    bool letter = false;  // (a name of spaces and colors alone is none)
+    for (const char c : typed) {
+        if (c == '\r' || c == '\n' || c == '\t' || c == '\0') out += ' ';
+        else out += c == '"' ? '\'' : c, letter |= static_cast<unsigned char>(c) > ' ';
+    }
+    return letter ? out : std::string();
 }
 
 std::string mapTableEdits(const Editor& ed) {

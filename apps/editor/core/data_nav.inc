@@ -276,6 +276,8 @@ void dataResetEntry(int u) {
     for (int e : es)
         for (const auto& f : t->schema().fields)
             if (f.covers(e)) t->reset(f, e);
+    for (int e : es)
+        if (dataMapRenamed(t->schema().name, e)) gDataMap.unitNames.erase(e);
     const bool saved = dataSaved();
     dataPanesChanged();
     if (saved) setMessage(tr(L"Reset ") + (es.size() > 1 ? std::to_wstring(es.size()) + tr(L" entries") : datEntryName(t->schema().name, u)) + tr(L" to the game's values"));
@@ -304,8 +306,10 @@ MenuModel dataEntryMenuModel(int u) {
     if (!t) return m;
     bool changed = false;
     const std::vector<int> all = dataMenuEntries(u);
-    for (int e : all)
+    for (int e : all) {
         for (const auto& f : t->schema().fields) changed |= f.covers(e) && t->changed(f, e);
+        changed |= dataMapRenamed(t->schema().name, e);
+    }
     auto item = [&m](int id, const std::wstring& label, const std::wstring& shortcut, bool enabled) {
         MenuItem it;
         it.id = id, it.label = label, it.shortcut = shortcut, it.grayed = !enabled;

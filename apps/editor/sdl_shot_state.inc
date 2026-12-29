@@ -67,6 +67,7 @@ std::string shotDataState() {
     for (const DatField& f : t->schema().fields)
         if (f.covers(entry) && t->changed(f, entry))
             s += " " + f.name + "=" + std::to_string(t->value(f, entry)) + " (stock " + std::to_string(t->stock(f, entry)) + ")", ++changed;
+    if (dataMapRenamed(t->schema().name, entry)) s += " Name=\"" + gDataMap.unitNames[entry] + "\"", ++changed;
     if (!changed) s += " no changed values";
     s += "; " + std::to_string(d.history.undo.size()) + " undo steps, " + std::to_string(d.history.redo.size()) + " redo steps";
     if (t->schema().name == "weapons") s += "; damage table armor " + std::to_string(datapics::gDamageArmor) + "; bonus shows as " + narrow(datLabel("Damage Bonus"));

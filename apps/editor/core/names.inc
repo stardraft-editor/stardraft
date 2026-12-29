@@ -5,6 +5,8 @@
 AppState& shellState();
 std::wstring projectUnitName(int u);  // core/data_model.inc: the project's name of the unit when its string is changed, else ""
 
+std::wstring mapDataUnitName(int u);  // core/data_map.inc: the unit's new name in a Cosmonarchy map's data changes, else ""
+
 // A unit's game name with its custom name `c`, in the format of Program options > Unit names.
 std::wstring formatUnitName(const std::wstring& game, const std::wstring& c) {
     if (c.empty() || c == game || gDock.unitNames == 0) return game;
@@ -29,13 +31,17 @@ std::wstring unitCustomName(int u) {
 // A unit's name with its custom name, as Program options > Unit names says (feedback #68).
 std::wstring withCustomName(const std::wstring& game, int u) { return gDock.unitNames == 0 ? game : formatUnitName(game, unitCustomName(u)); }
 // A unit's name: the game's, or the project's own, with its subtitle and its custom name (the Data workspace's names too).
-std::wstring unitDisplayName(int u) {
+std::wstring unitNameBeforeData(int u) {  // (without a new name of a Cosmonarchy map's data changes)
     AppState& app = shellState();
     if (!app.ed || u < 0 || u >= int(app.ed->unitTypes().size())) return L"";
     const UnitType& t = app.ed->unitTypes()[uint16_t(u)];
     // The project's name when its string is changed (Data > Strings, or Rename at the top of the unit's form).
     const std::wstring own = projectUnitName(u);
     return withCustomName((own.empty() ? widen(t.name) : own) + (t.subtitle.empty() ? L"" : L" (" + widen(t.subtitle) + L")"), u);
+}
+std::wstring unitDisplayName(int u) {
+    std::wstring named = mapDataUnitName(u);  // (as the game shows it, also when Map data has a name)
+    return named.empty() ? unitNameBeforeData(u) : named;
 }
 // All names of a unit, for a search (TRG-239): the game's, the project's own and the map's custom name, also those that
 // Program options > Unit names does not show.
@@ -44,7 +50,7 @@ std::wstring unitSearchNames(int u) {
     if (!app.ed || u < 0 || u >= int(app.ed->unitTypes().size())) return L"";
     const UnitType& t = app.ed->unitTypes()[uint16_t(u)];
     std::wstring all = widen(t.name);
-    for (const std::wstring& n : {widen(t.subtitle), projectUnitName(u), unitCustomName(u)})
+    for (const std::wstring& n : {widen(t.subtitle), projectUnitName(u), unitCustomName(u), mapDataUnitName(u)})
         if (!n.empty()) all += L" " + n;
     return all;
 }
@@ -63,10 +69,11 @@ std::wstring paletteItemNameOf(Mode mode, int v) {
     }
     if (mode == Mode::Sprites && isUnitSpriteValue(v)) {  // a unit's sprite: the unit's name
         const uint16_t u = spriteValueId(v);
-        return u < app.ed->unitTypes().size() ? widen(app.ed->unitTypes()[u].name) + L"  #" + std::to_wstring(u) : L"";
+        return u < app.ed->unitTypes().size() ? (mapDataUnitName(u).empty() ? widen(app.ed->unitTypes()[u].name) : mapDataUnitName(u)) + L"  #" + std::to_wstring(u) : L"";
     }
     if (mode == Mode::Sprites) return entryName("sprites", v) + L"  #" + std::to_wstring(v);
     if (mode == Mode::Locations || v >= int(app.ed->unitTypes().size())) return L"";
+    if (std::wstring named = mapDataUnitName(v); !named.empty()) return named;
     const UnitType& t = app.ed->unitTypes()[uint16_t(v)];
     return widen(t.name) + (t.subtitle.empty() ? L"" : L" (" + widen(t.subtitle) + L")");
 }

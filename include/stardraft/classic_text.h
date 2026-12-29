@@ -38,6 +38,7 @@
 // SetDeathsX (a mask as the last value) are ours: that syntax has no masks.
 
 #include <cstdint>
+#include <map>
 #include <optional>
 #include <set>
 #include <string>
@@ -57,6 +58,7 @@ struct ClassicTextNames {
     std::vector<std::string> locations;  // [n]: location n (1-based; [0] is not used). Anywhere (64) is "Anywhere".
     std::vector<std::string> switches;   // [s]: switch s (0-255)
     std::vector<std::string> forces;     // [f]: force f (0-3)
+    std::map<uint32_t, std::string> newUnits;  // names that data changes give to units: read after `units`, so those keep their unit
     std::vector<std::string> units;      // [u]: more names that a unit may have in the text (the map's own names; a mod's)
     std::vector<ClassicAiScript> ai;     // the AI scripts (their names are read too; the text writes the four letters)
     ClassicTextSyntax syntax = ClassicTextSyntax::TrigEdit;
