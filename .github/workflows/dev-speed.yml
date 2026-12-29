@@ -1,40 +1,29 @@
-# Temporary, only on this branch: where the time of the quick build's big file goes.
+# Temporary, only on this branch: how long the dev launcher's build takes with the final settings.
 name: Dev speed
 on:
   push:
     branches: [dev-launcher-speed]
 jobs:
-  parts:
+  final:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - name: Time
         shell: pwsh
         run: |
-          cmake -S . -B build -DSTARDRAFT_EXE_NAME=stardraft-testing "-DCMAKE_VS_GLOBALS=UseMultiToolTask=true;EnforceProcessCountAcrossBuilds=true" | Out-Null
-          function Quick { cmake --build build --config Release --target stardraft_quick --parallel }
-          Quick | Out-File first.txt
-          function T($name, $options) {
-            $env:_CL_ = $options
-            (Get-Item apps/editor/main_sdl.cpp).LastWriteTime = Get-Date
-            $w = [Diagnostics.Stopwatch]::StartNew(); $o = Quick; $code = $LASTEXITCODE
-            Write-Host "TIME $name | $([math]::Round($w.Elapsed.TotalSeconds, 1)) s | exit $code"
-            $o | Select-String 'time\(|warning|error' | Select-Object -First 12 | ForEach-Object { Write-Host "TIME    $_" }
+          function T($name, $block) {
+            $w = [Diagnostics.Stopwatch]::StartNew(); & $block | Out-File -Append log.txt; $code = $LASTEXITCODE
+            Write-Host "TIME final | $name | $([math]::Round($w.Elapsed.TotalSeconds, 1)) s | exit $code"
           }
-          T 'now' '/Bt+'
-          T 'now again' '/Bt+'
-          T 'cgthreads8' '/Bt+ /cgthreads8'
-          T 'cgthreads1' '/Bt+ /cgthreads1'
-          T 'no Gy' '/Bt+ /Gy-'
-          T 'no FH4' '/Bt+ /d2FH4-'
-          T 'Ob0 Od nologo Zc:inline' '/Bt+ /Zc:inline'
-          T 'Oy O1?' '/Bt+ /O1 /Ob1'
-          $env:_CL_ = '/d1reportTime'
+          function Quick { cmake --build build --config Release --target stardraft_quick --parallel }
+          T 'setup' { cmake -S . -B build -DFETCHCONTENT_QUIET=OFF -DSTARDRAFT_EXE_NAME=stardraft-testing }
+          T 'launcher' { cmake --build build --config Release --target stardraft_dev }
+          T 'first build' { Quick }
+          T 'nothing changed' { Quick }
           (Get-Item apps/editor/main_sdl.cpp).LastWriteTime = Get-Date
-          Quick | Out-File report.txt
-          Get-Content report.txt | Select-Object -First 200 | ForEach-Object { Write-Host "REP $_" }
-          Write-Host "TIME cores $env:NUMBER_OF_PROCESSORS"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: report
-          path: report.txt
+          T 'editor changed' { Quick }
+          (Get-Item include/stardraft/editor.h).LastWriteTime = Get-Date
+          T 'library header changed' { Quick }
+          (Get-Item CMakeLists.txt).LastWriteTime = Get-Date
+          T 'CMakeLists changed' { Quick }
+          if (-not (Test-Path StarDraft-dev-launcher.exe) -or -not (Test-Path build/Release/stardraft-quick.exe)) { throw 'no program' }

@@ -23,6 +23,13 @@ if(POLICY CMP0168)
 endif()
 include(FetchContent)
 
+# Visual Studio's own build compiles a project's files one after the other: /MP uses all the cores (Ninja does that itself).
+# Here, before any target, so the libraries have it too. No source uses C++ modules: no search for them in each file.
+if(CMAKE_GENERATOR MATCHES "Visual Studio")
+    add_compile_options($<$<COMPILE_LANGUAGE:C,CXX>:/MP>)
+endif()
+set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
+
 # CMake 4 refuses dependencies that still declare cmake_minimum_required below 3.5 (CascLib).
 set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
 
