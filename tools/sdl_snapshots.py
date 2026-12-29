@@ -9939,6 +9939,19 @@ def check_tiles_middle(drag):
 CHECKS.update({"map-tiles-middle-drag": check_tiles_middle(True), "map-tiles-middle-pan": check_tiles_middle(False)})
 
 
+# The Ramp brush with the left-right mirror (TER-133, feedback #165): the ground made flat on both sides of the axis, a High
+# Platform plateau on each side, and one click on the right one's edge: a ramp there and the opposite ramp on the left.
+RAMP_SIZE = ["--wheel", "880,640,0,1:Alt"]
+CASES += [("map-ramp-mirror", ["--size", "1500x950", "--mode", "terrain", "--key", "Alt+1", "--click", "125,698"] + RAMP_SIZE * 8 +
+           ["--click", "880,650", "--click", "880,590"] + ["--wheel", "880,640,0,-1:Alt"] * 4 +
+           ["--click", "125,744", "--click", "880,640", "--key", "J", "--click", "905,690", "--key", "Ctrl+Z", "--key", "Ctrl+Y"], "map")]
+CHECKS["map-ramp-mirror"] = lambda output: expect(output, 10, [
+    ("one click did not make a ramp on each side", lambda s: s[-3]["doodads"] == s[-4]["doodads"] + 2),
+    ("Undo did not take both ramps away", lambda s: s[-2]["doodads"] == s[-4]["doodads"] and s[-2]["terrain"] == s[-4]["terrain"]),
+    ("Redo did not bring both ramps back", lambda s: s[-1]["doodads"] == s[-3]["doodads"] and s[-1]["terrain"] == s[-3]["terrain"]),
+])
+
+
 # A failed build's line in the Log is a link to its trigger (PRJ-129), with a stand-in for euddraft that says that a line has
 # an error (Linux: a script can be the program there). The build shows the trigger, also when the Triggers workspace was not
 # open before; then Data, a drag on the line (it selects text), and a click on it.

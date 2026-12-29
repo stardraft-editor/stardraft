@@ -18,6 +18,9 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - A paste of terrain or tiles has its middle at the mouse. Brushes of an even size are centered too.
 - Terrain: the place that you move terrain from gets the most common terrain around it. Before, tiles left black null tiles and Isometric left Dirt. Options > Terrain move leaves null tiles brings the null tiles back.
 - Tiles list: hold the middle mouse button to move the list, as on the map.
+- Mirrored ramps face the other way. This works with symmetry, when you flip a copy, and in Create mirrored version. Before, the ramp on the other side could have the wrong tiles, and units could not always walk up it.
+- Ramp tool: with symmetry on, one stroke makes the ramps on all sides.
+- Ramp tool with StarCraft 1.16.1: the tool makes a wide ramp where one fits. A narrow ramp stops large units such as the Ultralisk.
 - A map keeps its terrain tool, brush shape and brush size. A new map starts with the ones you used last.
 - Each map keeps its own display options: the overlays, the grid and what the map shows. Before, a change in one map changed all open maps.
 - Overlays: transparency goes from 0% (solid) to 100% (invisible). Your earlier setting stays the same.
