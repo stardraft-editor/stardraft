@@ -410,7 +410,7 @@ release of a tag. The jobs of build.yml:
 | linux-clang | Clang: all targets; the kit's tests with AddressSanitizer and UndefinedBehaviorSanitizer. |
 | linux-appimage | The AppImage (Ubuntu 22.04, GCC 12). |
 | commit-rules (a workflow of its own) | No new commit is signed as Claude (author, committer, `Co-Authored-By`, `Claude-Session`), and no private name is in one: `tools/ci/commit_rules.py`. Run it before a push: `python -I tools/ci/commit_rules.py`. |
-| macos | The app, its checks and tests, the snapshots and the disk image (signed when the secrets are there; notarized too for a release's commit, a tag or a run by hand). |
+| macos | The app (macOS 26 SDK, for macOS 11 and later; `UIDesignRequiresCompatibility` in its Info.plist keeps the look of its window and menus), its checks and tests, the snapshots and the disk image (signed when the secrets are there; notarized too for a release's commit, a tag or a run by hand). |
 | extras | Whether the three below run: on `port/kit`, tags and runs by hand (Actions > Build > Run workflow), and on a push to `master` only for a commit pushed with its release tag (or a `ci-test-*` tag) or a change to `packaging/`, `cmake/`, `CMakeLists.txt`, `tools/ci/linux_appimage.sh`, `src/render/`, `shaders/` or `build.yml`. |
 | linux-appimage-run, flatpak, wine | Only when the job extras says so. Each night `.github/workflows/nightly.yml` starts build.yml on `master` (a run by hand) when no run had them for its newest commit. |
 | release-test-macos | Only on `port/kit`, the `port/t-*` branches and runs by hand. |

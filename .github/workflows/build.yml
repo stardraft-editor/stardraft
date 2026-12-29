@@ -817,7 +817,7 @@ jobs:
     concurrency:
       group: macos-${{ github.event_name }}-${{ github.ref }}${{ needs.extras.outputs.run == 'true' && format('-{0}', github.sha) || '' }}
       cancel-in-progress: false
-    runs-on: macos-15  # arm64, Xcode's clang and libc++
+    runs-on: macos-26  # arm64, Xcode's clang and libc++ (GitHub had too few macos-15 machines: it gave up on job after job)
     env:
       CCACHE_BASEDIR: ${{ github.workspace }}
       CCACHE_MAXSIZE: 800M
@@ -878,6 +878,8 @@ jobs:
           python3 -I tools/make_icns.py --check
           plutil -lint build/stardraft.app/Contents/Info.plist
           plutil -p build/stardraft.app/Contents/Info.plist | grep -E "CFBundleShortVersionString|CFBundleIconFile|UTExportedTypeDeclarations|scx"
+          test "$(plutil -extract UIDesignRequiresCompatibility raw build/stardraft.app/Contents/Info.plist)" = true  # (the look of its window and menus)
+          vtool -show-build build/stardraft.app/Contents/MacOS/stardraft | grep -E "minos 11\.0$"  # (the oldest macOS)
           test -f build/stardraft.app/Contents/Resources/stardraft.icns
           for l in ko es ru zh-Hans fr pt-BR de; do plutil -lint "build/stardraft.app/Contents/Resources/$l.lproj/InfoPlist.strings"; done
           cat build/stardraft.app/Contents/Resources/ko.lproj/InfoPlist.strings

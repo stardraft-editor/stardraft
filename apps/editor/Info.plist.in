@@ -24,6 +24,10 @@
     <string>11.0</string>
     <key>LSApplicationCategoryType</key>
     <string>public.app-category.developer-tools</string>
+    <!-- The window, menus and dialogs keep their look on macOS 26: an app that is built with its SDK gets the new one
+         (Liquid Glass) without this key. Xcode 27's SDK may ignore it: look at the app before a change to that. -->
+    <key>UIDesignRequiresCompatibility</key>
+    <true/>
     <key>NSHighResolutionCapable</key>
     <true/>
     <key>NSSupportsAutomaticGraphicsSwitching</key>
