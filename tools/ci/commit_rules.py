@@ -7,6 +7,8 @@ For each commit of the range made after SINCE:
     no "Generated with Claude Code" and no claude/ branch name (a merge commit names its branch);
   - no private name is in its author, committer, message, changed paths or added lines. The names are here only as
     hashes, so that this file does not have them.
+And the commits that were rewritten on master (from REWRITTEN on) are not in the range's end again: a merge of a branch
+that still has them would bring them back.
 .github/workflows/commit-rules.yml runs it on each push. Exits with 1 when a commit breaks a rule. Fix a commit before
 its push: git commit --amend --reset-author, or an interactive rebase.
 """
@@ -17,6 +19,7 @@ import subprocess
 import sys
 
 SINCE = 1798513800  # 2026-12-29 03:10 UTC: older commits are not checked (what is on GitHub is not rewritten)
+REWRITTEN = "f07dfcadbc370609948ea23dd6f752d76fcfe37c"  # (2026-12-29: master has fee7466ad for it)
 NAMES = {5: {"7abcb0652773587d24adecc70ae679ef2b7f3ccfb33b4c58f08d64401dd1c31b"},  # (length: SHA-256, small letters)
          7: {"e79c3c5a7576615cb33d16ff3da7b159a9aae26152fcb8d8e2840e6310b5a593"}}
 SIGNED = [(re.compile(r"^\s*co-authored-by:.*(claude|anthropic)", re.I | re.M), "a Co-Authored-By line of Claude"),
@@ -70,6 +73,10 @@ def main():
     commits = git("log", "--format=%H %ct", *(sys.argv[1:] or ["origin/master..HEAD"])).split("\n")
     commits = [c.split()[0] for c in commits if c and int(c.split()[1]) >= SINCE]
     bad = 0
+    end = (sys.argv[1] if len(sys.argv) > 1 else "HEAD").split("..")[-1] or "HEAD"
+    if subprocess.run(["git", "merge-base", "--is-ancestor", REWRITTEN, end], capture_output=True).returncode == 0:
+        bad += 1
+        print(f"{end} has the old commit {REWRITTEN[:9]}: git rebase --onto origin/master <newest old commit> <branch>")
     for sha in commits:
         for p in problems(sha):
             bad += 1
