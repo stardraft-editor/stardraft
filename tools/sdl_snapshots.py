@@ -2176,7 +2176,7 @@ CASES += [
     ("map-public", ["--public", "--immersive", "2", "--script", "{script:public}", "--check", "devfeatures"], "map"),
     ("dialog-options-public-theme", ["--public", "--theme", "dominion", "--dialog", "options:1", "--size", "720x480", "--check", "devfeatures"], ""),
     # A mod's folder, a map with a mod and the menus of mods in a public build: as in the others.
-    ("mod-public", ["--public", "--gamemod", "{root}/tools/tests/data/light-mod", "--check", "devfeatures"], ""),
+    ("mod-public", ["--public", "--gamemod", "{root}/tools/tests/data/light-mod", "--check", "devfeatures"], "data"),
     ("map-mod-public", ["--public", "--mapmod", "{root}/tools/tests/data/light-mod", "--check", "devfeatures"], "map"),
     # The start page of a public build: it has the card of mods.
     ("start-public", ["--public", "--check", "devfeatures"], "data"),
@@ -7386,7 +7386,7 @@ def check_import_settings(*wants):
 
 def check_dev_features(on):
     """--check devfeatures: the menu items of mods (in every build), and what a public build does not have (SHL-150). (Enabled: Map history and Timeline with a map open.)"""
-    want = r"on; 11 mod commands in the menus, 2 enabled, .* immersive mode off, .* 3 themed looks, theme plain" if on else r"off; \d+ mod commands in the menus, [02] enabled, timeline not shown, history not kept, immersive mode not there, .* 0 themed looks, theme plain"
+    want = r"on; 11 mod commands in the menus, 2 enabled, .* immersive mode off, .* 3 themed looks, theme plain" if on else r"off; 11 mod commands in the menus, [02] enabled, timeline not shown, history not kept, immersive mode not there, .* 0 themed looks, theme plain"
 
     def check(output):
         m = re.search(r"^development features: (.*)$", output, re.M)
@@ -10121,8 +10121,8 @@ def main():
     for name, args, needs in CASES:
         if only and name not in only:
             continue
-        # (the cases of a mod need StarCraft: Remastered's files)
-        if not have[needs] or ((a.compare or a.no_game_files) and needs and name.startswith("mod-")):
+        # (the cases of a mod need StarCraft: Remastered's files; mod-public only opens the mod, with the files of any version)
+        if not have[needs] or ((a.no_game_files or (a.compare and name != "mod-public")) and needs and name.startswith("mod-")):
             planned.append((name, None))
             continue
         png = os.path.join(a.out, name + ".png")
