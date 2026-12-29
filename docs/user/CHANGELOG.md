@@ -48,6 +48,8 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 
 ### Look and words
 
+- Blocks look and work the same everywhere: triggers (EUD, Classic and Dynamic), briefings, AI scripts, animations and the choices of a mission. Drag a block from any place on it. Esc cancels the drag, and a long list scrolls when you drag to its top or bottom.
+- Classic triggers, Dynamic triggers, briefings and AI scripts: Shift+click or Ctrl+click selects more than one block, to move, copy, cut, duplicate or delete them together. After Undo, the keys go on with the selected block.
 - Each overlay has one name in the menus, on the Display options card, in Program options and in the help.
 - The status bar shows the selected location or sprite: its name, place and size.
 - The tabs of open files have an icon that shows what each one is: a map, an EUD project or a protected map.

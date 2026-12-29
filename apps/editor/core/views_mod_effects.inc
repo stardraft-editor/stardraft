@@ -671,11 +671,11 @@ private:
     struct Card {
         std::function<int(int x, int y, int right)> body;
         Menu menu;
-        std::function<void()> remove, reset, go;  // (go: a click does this, and it has nothing to change)
+        std::function<void()> duplicate, remove, reset, go;  // (go: a click does this, and it has nothing to change)
         draw::Color color = kAccent;
     };
     int card(int x0, int y, int w, const Card& k) {
-        const int right = x0 + w, inside = x0 + blockrows::textX(), top = y + blockrows::pad(), end = right - scale(36);
+        const int right = x0 + w, inside = x0 + blockrows::textX(), top = y + blockrows::pad(), end = right - scale(k.duplicate ? 66 : 36);
         const size_t first = hits_->size();
         sentence_ = true;
         c_->pushClip({0, 0, 0, 0});
@@ -685,27 +685,30 @@ private:
         if (head.bottom > 0 && head.top < v_->height()) {  // (a card out of the view keeps its places for Tab)
             hits_->erase(hits_->begin() + std::ptrdiff_t(first), hits_->end());
             blockrows::Face face;
-            face.hot = over(head), face.dim = inherit_, face.color = k.color;
-            c_->roundBox(head, kCtl, face.hot ? kBorderStrong : kBorder, float(scale(stardraft::kit::kRadius)));
-            if (!inherit_) c_->fill({head.left + scale(2), head.top + scale(5), head.left + scale(4), head.bottom - scale(5)}, k.color);
-            const draw::Rect row{x0, top - scale(5), right - scale(4), top + scale(24)};
-            if (face.hot && k.reset) resetIn(row, k.reset);
-            else if (face.hot && k.remove) {
-                const draw::Rect r{row.right - scale(26), row.top + scale(3), row.right, row.top + scale(29)};
-                kitpaint::drawIconFace(*c_, r, UiIcon::Delete, kitpaint::Tone::Danger, false, over(r));
-                hit(r, k.remove, tr(L"Delete")), hits_->back().hover = true;
+            face.hot = over(head), face.dim = inherit_, face.color = k.color, face.grip = false;  // (their order means nothing: no drag)
+            blockrows::drawFace(*c_, blockrows::toRect(head), face);
+            const draw::Rect row = blockrows::actionLine(blockrows::toRect(head));
+            struct Act {
+                const std::function<void()>& run;
+                UiIcon icon;
+                std::wstring tip;
+                kitpaint::Tone tone;
+            };
+            std::vector<Act> acts;
+            if (k.duplicate) acts.push_back({k.duplicate, UiIcon::Duplicate, tr(L"Duplicate"), kitpaint::Tone::Normal});
+            if (k.reset) acts.push_back({k.reset, UiIcon::Undo, tr(L"Reset to mod value"), kitpaint::Tone::Normal});
+            else if (k.remove) acts.push_back({k.remove, UiIcon::Delete, tr(L"Delete"), kitpaint::Tone::Danger});
+            for (size_t i = 0; face.hot && i < acts.size(); ++i) {
+                const draw::Rect r = kitpaint::rowActionRect(row, int(i), int(acts.size()));
+                kitpaint::drawIconFace(*c_, r, acts[i].icon, acts[i].tone, false, over(r));
+                hit(r, acts[i].run, acts[i].tip), hits_->back().hover = true;
             }
             k.body(inside, top, end);
         }
         if (k.go) hits_->erase(hits_->begin() + std::ptrdiff_t(first), hits_->end()), hit(head, k.go, tr(L"Mod settings"));  // (its chips change nothing: no wheel, menu or Tab)
         sentence_ = false;
         if (k.menu) hits_->push_back({head, nullptr, L"", nullptr, k.menu});
-        return bottom + scale(8);
-    }
-    void resetIn(draw::Rect row, std::function<void()> click) {
-        const draw::Rect r{row.right - scale(26), row.top + scale(3), row.right, row.top + scale(29)};
-        kitpaint::drawIconFace(*c_, r, UiIcon::Undo, kitpaint::Tone::Normal, false, over(r));
-        hit(r, std::move(click), tr(L"Reset to mod value")), hits_->back().hover = true;
+        return bottom + blockrows::listGap() + scale(4);
     }
     Flow sentenceFlow(int x, int y, int right) const { return {x, x, right, y}; }
     // The lines of the parts that the sentence cannot show: a unit list, a condition or a state with a problem, and a list of units that a later one replaces.
@@ -907,17 +910,20 @@ private:
             std::vector<stardraft::kit::MenuItem> items;
             if (e->from) items.push_back(modItem(line)), items.push_back(menuLine());
             if (!e->aura) items.push_back(menuItem(tr(L"Add level"), UiIcon::Add, [this, e] { addLevel(e); }, !e->levels.front().always && e->levels.back().from < 255));
-            items.push_back(menuItem(tr(L"Duplicate"), UiIcon::Duplicate, [this, e, title] {
-                std::string now = ini();
-                int last = 0;
-                for (const Sec& s : e->s) last = std::max(last, s.line);
-                for (size_t k = e->s.size(); k-- > 0;) now = mp::withNewSection(now, e->s[k].name, valuesIn(e->s[k]), last);
-                apply(ini(), title, now);
-            }));
-            const auto gone = goneOf(e, title);
-            items.push_back(menuItem(tr(L"Delete"), UiIcon::Delete, gone, gone != nullptr));
+            items.push_back(menuItem(tr(L"Duplicate"), UiIcon::Duplicate, copyOf(e, title)));
             if (e->over) items.push_back(menuItem(tr(L"Reset"), UiIcon::Undo, resetOf(e, title)));
+            const auto gone = goneOf(e, title);
+            items.push_back(menuLine()), items.push_back(menuItem(tr(L"Delete"), UiIcon::Delete, gone, gone != nullptr));
             showMenu(at, std::move(items), title);
+        };
+    }
+    std::function<void()> copyOf(const EffectPtr& e, const std::wstring& title) {
+        return [this, e, title] {
+            std::string now = ini();
+            int last = 0;
+            for (const Sec& s : e->s) last = std::max(last, s.line);
+            for (size_t k = e->s.size(); k-- > 0;) now = mp::withNewSection(now, e->s[k].name, valuesIn(e->s[k]), last);
+            apply(ini(), title, now);
         };
     }
     std::function<void()> goneOf(const EffectPtr& e, const std::wstring& title) {
@@ -961,7 +967,7 @@ public:
             const std::wstring title = first.empty() ? tr(L"Unit effects") : unitText(modset::numberOf(first[0]));
             Card k;
             k.body = [this, e](int x, int top, int right) { return effectBody(e, x, top, right); };
-            k.menu = effectMenu(e, title, e->s.front().line), k.remove = goneOf(e, title);
+            k.menu = effectMenu(e, title, e->s.front().line), k.remove = goneOf(e, title), k.duplicate = copyOf(e, title);
             if (e->over) k.reset = resetOf(e, title);
             inherit_ = e->from;
             y = card(x0, y, w, k);
@@ -1011,7 +1017,7 @@ public:
             k.body = [this, e](int x, int top, int right) { return auraBody(e, x, top, right); };
             inherit_ = e->from;
             if (e->from) k.go = [line = s.line] { modSettingsGo(line); };  // (the mission adds to it, and cannot change it)
-            else k.menu = effectMenu(e, title, s.line), k.remove = goneOf(e, title);
+            else k.menu = effectMenu(e, title, s.line), k.remove = goneOf(e, title), k.duplicate = copyOf(e, title);
             y = card(x0, y, w, k);
         }
         inherit_ = false;

@@ -664,6 +664,10 @@ Users:
   opens the picker of its kind (the values of the action fields; numbers and texts are typed), and a list of locations
   has Select on map (TRG-134) in its menu, which adds the location to the list. A new list has the first values of
   its kind, as many as the first list has.
+- TRG-245: A condition or action of a Dynamic trigger or a classic trigger has the keys and the menu of each list of blocks (docs/dev/PATTERNS.md,
+  "Lists of blocks"): Shift+click and Ctrl+click choose several of one list; Cut, Copy, Paste, Duplicate, Delete, Alt+Up,
+  Alt+Down and a drag act on all of them, as one undo step. Conditions paste into conditions, actions into actions. After
+  Undo the keys go on with the selected block. Tests: `map-dyntrig-keys`, `map-classictrig-keys`.
 - TRG-133: Import a .l file adds the file's parts as blocks after the selected block (TRG-148).
 
 ### Dynamic triggers (step 3: LangUMS's language as blocks)

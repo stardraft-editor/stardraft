@@ -1110,12 +1110,16 @@ void sdlMapPageReload() {
     const int x = gSdlMapPages.scroll.scrollX(), y = gSdlMapPages.scroll.scrollY();
     gSdlPage.ready = false;
     const EstShotView::Focus estFocus = gSdlPage.est ? gSdlPage.est->focusNow() : EstShotView::Focus{};
+    // (the blocks have the keyboard again: after an undo, Ctrl+D or Alt+Down goes on with the selected one)
+    const bool blockKeys = gSdlTrigPage && gSdlTrigPage->entries().hasFocus(), dynKeys = gSdlPage.dynamic && gSdlPage.dynamic->blocksFocused();
     sdlDropViews();
     sdlLoadKind(gSdlPage.kind, *all);
     if (gSdlPage.kind == kSdlProps) sdlLoadKind(kSdlPlayers, *all);  // (players and forces are on this page too)
     sdlMakeContent();
     if (gSdlPage.est) gSdlPage.est->focusAgain(estFocus);  // (Alt+Down twice moves the shot's page two places)
     if (gSdlTrigPage && gSdlPage.kind == kSdlClassicTrig) gSdlTrigPage->refreshCode();  // (the text pane has the keyboard again)
+    if (blockKeys && gSdlTrigPage) gSdlTrigPage->entries().focus();
+    if (dynKeys && gSdlPage.dynamic) gSdlPage.dynamic->focusBlocks();
     gSdlMapPages.scroll.scrollTo(x, y);
     if (draw::Host* h = sdlPageHost())  // (and again once the page has laid out its parts: their heights may come later)
         h->timer(30, [x, y] { gSdlMapPages.scroll.scrollTo(x, y); });

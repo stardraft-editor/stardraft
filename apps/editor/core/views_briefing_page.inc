@@ -187,9 +187,9 @@ public:
         }
         if (e.kind == draw::MouseKind::Move) {
             if (listWheeling_ && (e.pt.x != wheelAt_.x || e.pt.y != wheelAt_.y)) listWheeling_ = false;
-            if (grab_.down && grab_.drag) {
-                if (!grab_.moved && grab_.click) grab_.click();  // a row: select it first, then drag what is selected
-                grab_.moved = true, grab_.drag(e.pt);
+            if (grab_.down && grab_.drag) return grab_.drag(e.pt), true;
+            if (rowDrag_.armed()) {
+                if (rowDrag_.move(*this, e.pt)) dragOver(e.pt);
                 return true;
             }
             const Hit* h = hitAt(e.pt, false);
@@ -197,37 +197,52 @@ public:
             if (part.left != over_.left || part.top != over_.top || part.right != over_.right || part.bottom != over_.bottom) over_ = part, invalidate();
             return true;
         }
+        if (e.kind == draw::MouseKind::Down && e.button == 1) return true;
+        if (e.kind == draw::MouseKind::Up && e.button == 1) return rowMenu(e.pt), true;
         if ((e.kind == draw::MouseKind::Down || e.kind == draw::MouseKind::DoubleClick) && e.button == 0) {
             if (!hasFocus()) focus();
-            mods_ = e.mods;
+            mods_ = e.mods, focus_ = -1;
             const Hit* h = hitAt(e.pt, true);
             if (!h) return true;
-            grab_ = {h->drag, h->click, true, false};
-            dragFrom_ = dragTo_ = -1;
+            if (h->row >= 0) {  // a block: chosen now; one of several stays with the others until the mouse goes up (a drag moves them all)
+                const auto click = h->click;
+                const int row = h->row;
+                pressRow_ = picked.size() > 1 && picked.count(row) && !(e.mods & (draw::kCtrl | draw::kShift)) ? row : -1;
+                if (pressRow_ < 0) click();
+                if (picked.count(row)) rowDrag_.press(*this, row, e.pt);
+                return true;
+            }
+            grab_ = {h->drag, h->click, true};
             if (host()) host()->capture(*this, true);
-            if (grab_.drag && !grab_.click) grab_.moved = true, grab_.drag(e.pt);
+            if (grab_.drag) grab_.drag(e.pt);
             return true;
+        }
+        if (e.kind == draw::MouseKind::Up && e.button == 0 && rowDrag_.armed()) {
+            const bool was = rowDrag_.dragging();
+            const int to = std::exchange(dragTo_, -1), row = std::exchange(pressRow_, -1);
+            const bool in = rowDrag_.release(*this, e.pt) >= 0;  // (released outside the page: no move)
+            if (was && in && to >= 0) moveTo(to);
+            else if (!was && row >= 0)  // (a plain click on one of several: only that one)
+                if (const Hit* h = hitAt(e.pt, true); h && h->row == row) {
+                    const auto click = h->click;
+                    click();
+                }
+            return invalidate(), true;
         }
         if (e.kind == draw::MouseKind::Up && e.button == 0 && grab_.down) {
             // The press's state first: letting go of the mouse calls captureLost, which forgets it.
-            auto click = grab_.click;
-            const bool moved = grab_.moved;
-            const int from = dragFrom_, to = dragTo_;
+            const auto click = grab_.click;
             grab_ = {};
-            dragFrom_ = dragTo_ = -1;
             if (host()) host()->capture(*this, false);
-            if (from >= 0) {  // rows dropped: the selected ones (or the one dragged) go there
-                if (!picked.count(from)) picked = {from}, sel = from;
-                if (to >= 0) moveTo(to);
-                invalidate();
-            } else if (!moved && click) {
-                click();
-            }
+            if (click) click();
             return true;
         }
         return false;
     }
-    void captureLost() override { grab_ = {}, dragFrom_ = dragTo_ = -1; }
+    void captureLost() override {
+        grab_ = {};
+        if (rowDrag_.armed()) rowDrag_.cancel(*this), dragTo_ = pressRow_ = -1, invalidate();
+    }
 
     bool key(const draw::KeyEvent& e) override {
         if (!e.down) return false;
@@ -238,14 +253,40 @@ public:
         if (e.key == draw::Key::Delete) return deleteRows(), true;
         if ((e.key == draw::Key::Up || e.key == draw::Key::Down) && !gBriefRows.empty()) {
             const int n = std::clamp(sel + (e.key == draw::Key::Up ? -1 : 1), 0, int(gBriefRows.size()) - 1);
-            sel = n, picked = {n}, anchor = n, textFor_ = -1, followSel_ = true;
+            if ((e.mods & draw::kShift) && anchor >= 0) {
+                picked.clear();
+                for (int k = std::min(anchor, n); k <= std::max(anchor, n); ++k) picked.insert(k);
+            } else {
+                picked = {n}, anchor = n;
+            }
+            commitText();
+            sel = n, focus_ = -1, textFor_ = -1, followSel_ = true;
+            invalidate();
+            return true;
+        }
+        if (e.key == draw::Key::Tab || e.key == draw::Key::Enter) {  // the selected action's values
+            std::vector<std::function<void()>> own;
+            for (const Hit& h : hits_)
+                if (h.chipOf >= 0 && h.chipOf == sel) own.push_back(h.click);
+            if (own.empty()) return false;
+            const int next = e.key == draw::Key::Enter ? std::max(0, focus_) : focus_ < 0 && (e.mods & draw::kShift) ? int(own.size()) - 1 : focus_ + (e.mods & draw::kShift ? -1 : 1);
+            focus_ = next < 0 || next >= int(own.size()) ? -1 : next;
+            invalidate();
+            if (focus_ >= 0) own[size_t(focus_)]();
+            return true;
+        }
+        if (e.key == draw::Key::Escape) {
+            focus_ = -1;
+            if (sel >= 0) picked = {sel}, anchor = sel;
             invalidate();
             return true;
         }
         return false;
     }
     draw::Cursor cursor(draw::Point pt) override {
+        if (rowDrag_.dragging()) return draw::Cursor::SizeAll;
         const Hit* h = hitAt(pt, false);
+        if (h && h->row >= 0) return pt.x < h->r.left + scale(20) ? draw::Cursor::SizeAll : draw::Cursor::Arrow;
         return h && h->hand ? draw::Cursor::Hand : draw::Cursor::Arrow;
     }
     std::wstring tip(draw::Point pt) override {
@@ -261,6 +302,8 @@ private:
         std::function<void()> click;
         std::wstring tip;
         bool hand = false;
+        int row = -1;     // a block: its row (a press chooses it, a drag moves it)
+        int chipOf = -1;  // a value's chip: the row it is in
     };
     const Hit* hitAt(draw::Point p, bool active) const {
         for (auto it = hits_.rbegin(); it != hits_.rend(); ++it)
@@ -348,6 +391,18 @@ private:
         edit([&](std::vector<BriefingTrigger>& b) { first = briefMoveRows(b, who, rows, to); });
         briefRows(who);
         selectRange(first, int(rows.size()));
+    }
+    // The selected actions go off, or on again when the focused one is off.
+    void toggleRows() {
+        int ti, ai;
+        if (!selected(ti, ai)) return;
+        const bool off = !briefings()[size_t(ti)].actions[size_t(ai)].disabled();
+        edit([&, rows = pickedRows()](std::vector<BriefingTrigger>& b) {
+            for (int r : rows) {
+                uint8_t& f = b[size_t(gBriefRows[size_t(r)].trig)].actions[size_t(gBriefRows[size_t(r)].act)].flags;
+                f = uint8_t(off ? f | 2 : f & ~2);
+            }
+        });
     }
     void nudge(int delta) {
         const auto rows = pickedRows();
@@ -641,7 +696,7 @@ private:
         listScroll = first;
         int lastShown = first - 1;
         const int gutter = scale(58);  // the start times, left of the blocks
-        rowTops_.clear();
+        rowTops_.clear(), listLeft_ = x0, listRight_ = colRight;
         const draw::Font mono = c.font({draw::Face::Mono, (10 * int(shellDpi()) + 36) / 72, false, false, false, true});
         for (int i = first; i < int(rows.size()) && (i == first || y + scale(40) <= listBottom); ++i) {
             lastShown = i;
@@ -664,8 +719,8 @@ private:
                 }
             }
             // The sentence, laid out in the block (it wraps), then the block under it.
-            const int bx = x0 + gutter, bw = colRight - bx, textX = bx + scale(26), textW = bw - scale(26) - scale(100);
-            const int lineH = scale(22), padY = scale(9);
+            const int bx = x0 + gutter, bw = colRight - bx, textX = bx + blockrows::textX(), textW = bw - blockrows::textX() - scale(100);
+            const int lineH = blockrows::lineH(), padY = blockrows::pad();
             const auto words = briefWords(a);
             std::vector<draw::Rect> placed;
             int x = textX, ly = y + padY;
@@ -679,19 +734,19 @@ private:
                 x += ww + (chip ? scale(2) : 0) + scale(4);
             }
             const draw::Rect head{bx, y, bx + bw, ly + lineH + padY};
-            c.roundBox(head, on ? kSel : kCtl, on ? kAccent : kBorder, float(scale(4)));
-            if (!dim) c.fill({head.left + scale(2), head.top + scale(5), head.left + scale(4), head.bottom - scale(5)}, briefTypeColor(a.type));
+            const bool dragging = rowDrag_.dragging(), over = hot(head) && !dragging;
+            blockrows::drawFace(c, blockrows::toRect(head), {on, over, dragging && picked.count(i) > 0, dim, false, false, false, briefTypeColor(a.type)});
             if (playingNow) c.fill({head.left - scale(4), head.top + scale(5), head.left - scale(2), head.bottom - scale(5)}, kGood);
-            const bool over = hot(head);
-            if ((on || over) && dragFrom_ < 0) kitpaint::drawGrip(c, head.left + scale(7), head.top + padY + lineH / 2 - scale(6), on);  // the drag handle
             // The start time.
             {
                 const draw::Font of = c.setFont(mono);
                 c.text({x0, head.top + padY, bx - scale(6), head.top + padY + lineH}, st != startOf.end() ? briefTime(at) : L"", kDim, draw::kMiddle);
                 c.setFont(of);
             }
-            // Click: select (Ctrl adds, Shift a range); drag: move the selected rows.
-            hit(head, [this, i, at] { clickRow(i, at); }, L"", [this, first](draw::Point pt) { dragOver(first, pt); });
+            // A press: select (Ctrl adds, Shift a range); a drag: move the selected rows.
+            hit(head, [this, i, at] { clickRow(i, at); });
+            hits_.back().row = i;
+            int chips = 0;
             // The words: values are chips; a click selects the row and opens the value's picker.
             for (size_t k = 0; k < words.size(); ++k) {
                 const BriefWordSpec& w = words[k];
@@ -700,11 +755,13 @@ private:
                 const int padX = chip ? scale(5) : 0;
                 draw::Bitmap* icon = w.kind == BriefWordSpec::Kind::Unit ? host_.unitIcon(a.unit) : nullptr;
                 if (chip) {
-                    kitpaint::drawChipFace(c, {r.left, r.top + scale(2), r.right, r.bottom - scale(2)}, hot(r), dim);
+                    kitpaint::drawChipFace(c, {r.left, r.top + scale(2), r.right, r.bottom - scale(2)}, hot(r) && !dragging, dim, false, i == sel && focus_ == chips);
+                    ++chips;
                     hit(r, [this, i, r, w, a] {
                         clickRow(i, UINT32_MAX);
                         openValue(w, a, r);
                     }, w.tip);
+                    hits_.back().chipOf = i;
                     if (w.kind == BriefWordSpec::Kind::Unit || w.kind == BriefWordSpec::Kind::Slot || w.kind == BriefWordSpec::Kind::Modifier)
                         wheels_.push_back({r, [this, i, w, a](int step) {
                                                clickRow(i, UINT32_MAX);
@@ -715,28 +772,27 @@ private:
                 c.text({r.left + padX + (icon ? scale(20) : 0), r.top, r.right - padX, r.bottom}, w.text, dim ? kFaint : chip ? kAccent : kText, draw::kMiddle);
             }
             // On the row under the mouse, or selected: on/off, duplicate, delete.
-            if ((on || over) && dragFrom_ < 0) {
-                const draw::Rect line{head.left, head.top + padY - scale(2), head.right - scale(4), head.top + padY + scale(24)};
-                hit(line, nullptr);  // (the mouse entering the row paints it again)
+            if ((over || (on && picked.size() < 2)) && !dragging) {
+                const draw::Rect line = blockrows::actionLine(blockrows::toRect(head));
                 auto act = [this, i](int k) {
                     return [this, i, k] {
                         clickRow(i, UINT32_MAX);
-                        if (k == 0) editSelected([](BriefingAction& x) { x.flags ^= 2; });
+                        if (k == 0) toggleRows();
                         else if (k == 1) duplicate();
                         else deleteRows();
                     };
                 };
-                rowButton(c, kitpaint::rowActionRect(line, 0, 3), UiIcon::Power,dim ? L"Turn on" : L"Turn off", act(0), kitpaint::Tone::Quiet, dim);
-                rowButton(c, kitpaint::rowActionRect(line, 1, 3), UiIcon::Duplicate, L"Duplicate (Ctrl+D)", act(1), kitpaint::Tone::Normal, false);
-                rowButton(c, kitpaint::rowActionRect(line, 2, 3), UiIcon::Delete, L"Delete (Del)", act(2), kitpaint::Tone::Danger, false);
+                rowButton(c, kitpaint::rowActionRect(line, 0, 3), UiIcon::Power, blockrows::tipToggle(dim), act(0), kitpaint::Tone::Quiet, dim);
+                rowButton(c, kitpaint::rowActionRect(line, 1, 3), UiIcon::Duplicate, blockrows::tipDuplicate(), act(1), kitpaint::Tone::Normal, false);
+                rowButton(c, kitpaint::rowActionRect(line, 2, 3), UiIcon::Delete, blockrows::tipDelete(), act(2), kitpaint::Tone::Danger, false);
             }
-            y = head.bottom + scale(5);
+            y = head.bottom + blockrows::gap();
         }
-        listEnd_ = y;
-        if (dragFrom_ >= 0 && dragTo_ >= 0) {  // where the dragged rows go
+        listEnd_ = y, listTop_ = scale(14), listBottom_ = listBottom, listFirst_ = first;
+        if (rowDrag_.dragging() && dragTo_ >= 0) {  // where the dragged rows go
             const int k = dragTo_ - first;
             const int ly = k >= 0 && k < int(rowTops_.size()) ? rowTops_[size_t(k)] : y;
-            kitpaint::drawDropLine(c, x0 + gutter, colRight, ly - scale(3));
+            blockrows::drawDropMark(c, x0 + gutter, colRight - x0 - gutter, ly);
         }
         allShown_ = lastShown >= int(rows.size()) - 1;  // the wheel scrolls no further
         if (sel > lastShown && sel < int(rows.size()) && followSel_) {  // the selected row below: scroll to it
@@ -776,11 +832,11 @@ private:
             y += scale(4) + h + scale(6);
         }
         // Add an action: after the selected ones, or at the end.
-        const draw::Rect addRow{x0 + gutter, y, colRight, y + scale(30)};
-        kitpaint::drawAddRowFace(c, addRow, L"Add action", hot(addRow));
+        const draw::Rect addRow{x0 + gutter, y, colRight, y + blockrows::addH()};
+        kitpaint::drawAddRowFace(c, addRow, L"Add action", hot(addRow) && !rowDrag_.dragging());
         hit(addRow, [this, y] {
             std::string got;
-            if (!pick(L"Action", briefTypeItems(), "", {scale(240), y + scale(26) + scale(2)}, got)) return;
+            if (!pick(L"Action", briefTypeItems(), "", {scale(240), y + blockrows::addH()}, got)) return;
             const auto s = pickedRows();
             insert(s.empty() ? int(gBriefRows.size()) : s.back() + 1, {briefNewAction(uint8_t(std::stoi(got)))});
         });
@@ -800,9 +856,20 @@ private:
             text_.setVisible(false);
         }
     }
-    // A row dragged over the list: the place it goes (before row dragTo_).
-    void dragOver(int first, draw::Point pt) {
-        if (dragFrom_ < 0) dragFrom_ = sel;
+    // Rows dragged over the list: the place they go (before row dragTo_). Near the list's top or bottom it scrolls, by rows.
+    void dragOver(draw::Point pt) {
+        dropAt(pt);
+        edge_.at(*this, pt.y, listTop_, listBottom_, [this, pt](int by) {
+            if (!rowDrag_.dragging()) return false;
+            dropAt(pt);
+            if (by < 0 ? listFirst_ <= 0 : allShown_) return false;
+            edgeCarry_ += by;
+            if (std::abs(edgeCarry_) >= scale(40)) listScroll = std::max(0, listFirst_ + (by < 0 ? -1 : 1)), edgeCarry_ = 0, invalidate();
+            return true;
+        });
+    }
+    void dropAt(draw::Point pt) {
+        const int first = listFirst_;
         int to = first + int(rowTops_.size());
         for (size_t k = 0; k < rowTops_.size(); ++k) {
             const int next = k + 1 < rowTops_.size() ? rowTops_[k + 1] : listEnd_;
@@ -813,6 +880,31 @@ private:
         }
         dragTo_ = std::clamp(to, 0, int(gBriefRows.size()));
         invalidate();
+    }
+    // The right-click menu of the action under the mouse (of all the selected ones, when it is one of them), or of the list.
+    void rowMenu(draw::Point pt) {
+        int row = -1;
+        for (const Hit& h : hits_)
+            if (h.row >= 0 && h.r.contains(pt)) row = h.row;
+        if (row < 0 && (pt.x < listLeft_ || pt.x >= listRight_ || pt.y >= listBottom_ + scale(40))) return;
+        commitText();
+        if (row >= 0 && !picked.count(row)) picked = {row}, anchor = row;
+        if (row >= 0 && sel != row) sel = row, textFor_ = -1;
+        invalidate();
+        blockrows::MenuDo d;
+        if (!clip.empty()) d.paste = [this] { paste(); };
+        int trig, act;
+        if (row >= 0 && selected(trig, act)) {
+            const auto rows = pickedRows();
+            d.off = briefings()[size_t(trig)].actions[size_t(act)].disabled();
+            d.cut = [this] { copy(true); }, d.copy = [this] { copy(false); }, d.duplicate = [this] { duplicate(); }, d.remove = [this] { deleteRows(); };
+            d.toggle = [this] { toggleRows(); };
+            if (rows.front() > 0) d.up = [this] { nudge(-1); };
+            if (rows.back() + 1 < int(gBriefRows.size())) d.down = [this] { nudge(1); };
+        }
+        std::vector<stardraft::kit::MenuItem> items;
+        blockrows::addMenu(items, std::move(d));
+        shellPopupMenuAt(*this, pt, std::move(items), tr(L"Action"), {});
     }
     // The unit types a briefing can show (a mod's too: every named one), as the unit picker lists them.
     static std::vector<ListPickItem> unitItems() {
@@ -1068,14 +1160,19 @@ private:
     struct {
         std::function<void(draw::Point)> drag;
         std::function<void()> click;
-        bool down = false, moved = false;
+        bool down = false;
     } grab_;  // a part with a drag, while the mouse is down on it
     draw::Point mouse_{-1, -1};
     draw::Rect over_{};
     unsigned mods_ = 0;               // the keys held at the last press (Ctrl adds, Shift a range)
-    int dragFrom_ = -1, dragTo_ = -1;  // the row being dragged, and the place it goes (before row dragTo_)
+    kitui::ItemDrag rowDrag_;         // the selected rows' drag (4 px before it starts, Esc ends it)
+    blockrows::EdgeScroll edge_;
+    int dragTo_ = -1;                 // the place the dragged rows go (before row dragTo_)
+    int pressRow_ = -1;               // the press was on this row, one of several selected
+    int focus_ = -1;                  // the selected action's value that Tab is on
     std::vector<int> rowTops_;         // the shown rows' tops (dragging finds the place from these)
-    int listEnd_ = 0;
+    int listEnd_ = 0, listTop_ = 0, listBottom_ = 0, listFirst_ = 0, listLeft_ = 0, listRight_ = 0;  // the list as last painted
+    int edgeCarry_ = 0;                // the edge's scroll: a part of a row
     bool allShown_ = true;   // the last row is in view
     bool followSel_ = false;  // the selected row moved by a key: keep it in view
     std::map<std::pair<uint64_t, int>, std::unique_ptr<draw::Bitmap>> portraits_;

@@ -1035,6 +1035,7 @@ private:
     bool pressed_ = false;     // the left button is down (since a press on the pane)
     bool markPress_ = false;     // the press was on one of the blocks chosen together
     kitui::ItemDrag blockDrag_;  // a block's drag (gTP.drag): 4 px before it starts, the mouse captured, Esc ends it
+    blockrows::EdgeScroll edge_;
     kitui::ItemDrag paramDrag_;  // a parameter's drag by its grip (its index), and the row that it goes before
     int paramDrop_ = -1;
     int overParam_ = -1;       // the parameter's row under the mouse
@@ -1228,6 +1229,13 @@ private:
             if (blockDrag_.move(*this, {pt.x, pt.y})) gTP.dragging = true;
             if (gTP.dragging) {
                 if (trigDropTarget(pt.y)) invalidate();
+                edge_.at(*this, pt.y, 0, height(), [this, y = pt.y](int by) {
+                    if (!gTP.dragging) return false;
+                    if (trigDropTarget(y)) invalidate();
+                    const int was = gTE.scroll;
+                    scrollTo(was + by);
+                    return gTE.scroll != was;
+                });
                 if (draw::Host* h = host()) h->setCursor(draw::Cursor::SizeAll);
             }
         }
@@ -1469,7 +1477,7 @@ private:
     static int rowGap() { return blockrows::gap(); }
     static int blockGap() { return blockrows::listGap(); }
     static int addRowH() { return blockrows::addH(); }
-    static int listLabelH() { return scale(gDock.triggersCompact ? 20 : 24); }
+    static int listLabelH() { return blockrows::labelH(); }
     static void insertMark(draw::Canvas& c, int x, int w, int y) { blockrows::drawDropMark(c, x, w, y); }
     static void roundRect(draw::Canvas& c, RECT r, COLORREF fill, COLORREF line) { blockrows::roundRect(c, r, fill, line); }
 
@@ -1513,7 +1521,7 @@ private:
             // On the row under the mouse, or selected: on/off, duplicate, delete.
             if (((on && !trigIsMarked(me)) || trigSameBlock(gTP.hoverRow, me)) && !gTP.dragging) {
                 const kitpaint::Ico glyphs[3] = {UiIcon::Power, UiIcon::Duplicate, UiIcon::Delete};
-                const wchar_t* tips[3] = {call.enabled ? L"Turn off" : L"Turn on", L"Duplicate", L"Delete (Del)"};
+                const std::wstring tips[3] = {blockrows::tipToggle(!call.enabled), blockrows::tipDuplicate(), blockrows::tipDelete()};
                 const kitpaint::Tone tones[3] = {kitpaint::Tone::Quiet, kitpaint::Tone::Normal, kitpaint::Tone::Danger};
                 const RECT line = blockrows::actionLine(head);
                 if (cond) {  // NOT: in a Not block, or out of it (a Not: lit)

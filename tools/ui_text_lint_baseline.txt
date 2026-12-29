@@ -10,8 +10,6 @@ title-case | apps/editor/core/views_mod_screens.inc | 'Open in Campaign' | Campa
 title-case | apps/editor/core/views_ai_scripts.inc | 'Open in Data' | Data is the name of the workspace
 title-case | apps/editor/core/views_mod_settings.inc | 'Open in Data' | Data is the name of the workspace
 title-case | apps/editor/core/views_mod_settings.inc | 'Open in Strings' | Strings is the name of a tab of the Data workspace
-title-case | apps/editor/core/views_ai_scripts.inc | 'Alt+Up' | a shortcut, not a label
-title-case | apps/editor/core/views_ai_scripts.inc | 'Alt+Down' | a shortcut, not a label
 last-stop | apps/editor/core/project_page.inc | '. The map keeps them' | a part of a status that the next part continues (". The project's map ..."); the whole status ends with a full stop
 term:erase | apps/editor/core/map_input.inc | 'Could not erase: the map has no isometric terrain data' | the verb of the Erase tool (the tool's name)
 term:erase | apps/editor/core/map_input.inc | 'Erased' | the verb of the Erase tool (the tool's name)
