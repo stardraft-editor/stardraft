@@ -551,7 +551,8 @@ def main():
     put(kept, "".join(f"{where[p]} {os.path.relpath(p, ed.dir)}\n" for p in ed.order))
     changed = 0
     for k in range(a.parts):
-        out = []
+        # (SDL_main.h has the program's entry on Windows: only the part with main() takes it)
+        out = [] if where[top] == k else ["#define SDL_MAIN_NOIMPL\n"]
         ed.write(top, {p for p in ed.order if where[p] == k}, out)
         changed += put(os.path.join(a.out, f"part{k}.cpp"), "".join(out))
     print(f"split_editor: {len(ed.order)} files in {a.parts} parts, {changed} changed")
