@@ -55,6 +55,7 @@ def main(args):
     nl = "\r\n" if "\r\n" in old else "\n"
     open(OUT, "wb").write(inc_text(data, sha).replace("\n", nl).encode("ascii"))
     print(f"updated: {OUT}, {len(data)} bytes, SHA-256 {sha}")
+    print("now run cmbw_neighbors --inc: the pieces changed (docs/dev/cmbw-update.md)")
     return 0
 
 

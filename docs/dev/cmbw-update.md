@@ -12,6 +12,9 @@ the file, so each release gets the newest: `tools/release.py check` runs
 with the changelog). Run it by hand to take a new file between releases (`--check`: only tell). Program options >
 Plugins > Terrain rules override replaces these rules with a file of the user's.
 
+A newer rules file changes the mod terrains' pieces: run `cmbw_neighbors` after it (below) and commit both. With an old table
+the brush does not know which new pieces fit together, and `cmbw_test` fails ("the neighbor table is the maps'").
+
 ## Generated tables (`src/mods/`)
 
 | File | Command |
