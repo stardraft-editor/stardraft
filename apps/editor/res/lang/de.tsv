@@ -11185,3 +11185,16 @@ Turned off snap to grid for sprites	Ausrichten von Sprites am Raster ausgeschalt
 Turned on snap to grid for locations	Ausrichten von Orten am Raster eingeschaltet
 Turned off snap to grid for locations	Ausrichten von Orten am Raster ausgeschaltet
 Some units and places do not work. See Create units.	Manche Einheiten und Stellen funktionieren nicht. Siehe „Einheiten erstellen“.
+Set {1} to the {5} of {6}.	{1} auf {5} von {6} setzen.
+Set {1} to the number of {7} of {6} at {8}, up to 100.	{1} auf die Anzahl {7} von {6} bei {8} setzen, bis 100.
+Add {1} to the {5} of {6}.	{1} zu {5} von {6} addieren.
+Create {1} {7} at {8} for {6}, up to 255.	{1} {7} bei {8} für {6} erstellen, bis 255.
+Set {1} to resources	{1} auf Ressourcen setzen
+Set {1} to unit count	{1} auf Einheitenzahl setzen
+Add {1} to resources	{1} zu Ressourcen addieren
+Create {1} units	{1} Einheiten erstellen
+Trigger <1> can save the resources of one player only	Auslöser <1> kann nur die Ressourcen eines Spielers speichern
+Trigger <1> cannot have an amount of a saved value in a block	Auslöser <1> kann keine Menge eines gespeicherten Werts in einem Block haben
+An amount of a saved value needs a switch that no trigger uses	Eine Menge eines gespeicherten Werts braucht einen Schalter, den kein Auslöser verwendet
+Trigger <1> needs more than 64 actions with its saved values	Auslöser <1> braucht mit seinen gespeicherten Werten mehr als 64 Aktionen
+Trigger <1> can have only 15 conditions with a saved value	Auslöser <1> kann mit einem gespeicherten Wert nur 15 Bedingungen haben

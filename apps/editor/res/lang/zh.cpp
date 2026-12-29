@@ -11181,6 +11181,19 @@ constexpr UiText kRows[] = {
     {L"Turned on snap to grid for locations", L"\u5DF2\u5F00\u542F\u4F4D\u7F6E\u5BF9\u9F50\u5230\u7F51\u683C"},
     {L"Turned off snap to grid for locations", L"\u5DF2\u5173\u95ED\u4F4D\u7F6E\u5BF9\u9F50\u5230\u7F51\u683C"},
     {L"Some units and places do not work. See Create units.", L"\u67D0\u4E9B\u5355\u4F4D\u548C\u5730\u70B9\u4E0D\u8D77\u4F5C\u7528\u3002\u53C2\u9605\u201C\u521B\u5EFA\u5355\u4F4D\u201D\u3002"},
+    {L"Set {1} to the {5} of {6}.", L"\u5C06 {1} \u8BBE\u4E3A {6} \u7684{5}\u3002"},
+    {L"Set {1} to the number of {7} of {6} at {8}, up to 100.", L"\u5C06 {1} \u8BBE\u4E3A {6} \u5728 {8} \u7684 {7} \u6570\u91CF\uFF0C\u6700\u591A 100\u3002"},
+    {L"Add {1} to the {5} of {6}.", L"\u5C06 {1} \u52A0\u5230 {6} \u7684{5}\u3002"},
+    {L"Create {1} {7} at {8} for {6}, up to 255.", L"\u5728 {8} \u4E3A {6} \u521B\u5EFA {1} \u4E2A {7}\uFF0C\u6700\u591A 255\u3002"},
+    {L"Set {1} to resources", L"\u5C06 {1} \u8BBE\u4E3A\u8D44\u6E90"},
+    {L"Set {1} to unit count", L"\u5C06 {1} \u8BBE\u4E3A\u5355\u4F4D\u6570\u91CF"},
+    {L"Add {1} to resources", L"\u5C06 {1} \u52A0\u5230\u8D44\u6E90"},
+    {L"Create {1} units", L"\u521B\u5EFA {1} \u4E2A\u5355\u4F4D"},
+    {L"Trigger <1> can save the resources of one player only", L"\u89E6\u53D1\u5668 <1> \u53EA\u80FD\u4FDD\u5B58\u4E00\u540D\u73A9\u5BB6\u7684\u8D44\u6E90"},
+    {L"Trigger <1> cannot have an amount of a saved value in a block", L"\u89E6\u53D1\u5668 <1> \u7684\u5757\u4E2D\u4E0D\u80FD\u6709\u4FDD\u5B58\u7684\u503C\u7684\u6570\u91CF"},
+    {L"An amount of a saved value needs a switch that no trigger uses", L"\u4FDD\u5B58\u7684\u503C\u7684\u6570\u91CF\u9700\u8981\u4E00\u4E2A\u6CA1\u6709\u89E6\u53D1\u5668\u4F7F\u7528\u7684\u5F00\u5173"},
+    {L"Trigger <1> needs more than 64 actions with its saved values", L"\u89E6\u53D1\u5668 <1> \u8FDE\u540C\u4FDD\u5B58\u7684\u503C\u9700\u8981\u8D85\u8FC7 64 \u4E2A\u52A8\u4F5C"},
+    {L"Trigger <1> can have only 15 conditions with a saved value", L"\u89E6\u53D1\u5668 <1> \u4F7F\u7528\u4FDD\u5B58\u7684\u503C\u65F6\u53EA\u80FD\u6709 15 \u4E2A\u6761\u4EF6"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

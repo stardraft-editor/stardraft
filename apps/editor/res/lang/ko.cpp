@@ -11181,6 +11181,19 @@ constexpr UiText kRows[] = {
     {L"Turned on snap to grid for locations", L"\uB85C\uCF00\uC774\uC158 \uACA9\uC790 \uB9DE\uCDA4\uC744 \uCF30\uC2B5\uB2C8\uB2E4"},
     {L"Turned off snap to grid for locations", L"\uB85C\uCF00\uC774\uC158 \uACA9\uC790 \uB9DE\uCDA4\uC744 \uAED0\uC2B5\uB2C8\uB2E4"},
     {L"Some units and places do not work. See Create units.", L"\uC77C\uBD80 \uC720\uB2DB\uACFC \uC704\uCE58\uC5D0\uC11C\uB294 \uC791\uB3D9\uD558\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4. \uC720\uB2DB \uC0DD\uC131 \uCC38\uACE0."},
+    {L"Set {1} to the {5} of {6}.", L"{1}: {6}\uC758 {5}(\uC73C)\uB85C \uC124\uC815."},
+    {L"Set {1} to the number of {7} of {6} at {8}, up to 100.", L"{1}: {8}\uC5D0 \uC788\uB294 {6}\uC758 {7} \uC218\uB85C \uC124\uC815, \uCD5C\uB300 100."},
+    {L"Add {1} to the {5} of {6}.", L"{6}\uC758 {5}\uC5D0 {1} \uB354\uD558\uAE30."},
+    {L"Create {1} {7} at {8} for {6}, up to 255.", L"{8}\uC5D0 {6}\uC758 {7} {1}\uB9CC\uD07C \uC0DD\uC131, \uCD5C\uB300 255."},
+    {L"Set {1} to resources", L"{1}: \uC790\uC6D0\uC73C\uB85C \uC124\uC815"},
+    {L"Set {1} to unit count", L"{1}: \uC720\uB2DB \uC218\uB85C \uC124\uC815"},
+    {L"Add {1} to resources", L"\uC790\uC6D0\uC5D0 {1} \uB354\uD558\uAE30"},
+    {L"Create {1} units", L"{1}\uB9CC\uD07C \uC720\uB2DB \uC0DD\uC131"},
+    {L"Trigger <1> can save the resources of one player only", L"\uD2B8\uB9AC\uAC70 <1>\uC740(\uB294) \uD55C \uD50C\uB808\uC774\uC5B4\uC758 \uC790\uC6D0\uB9CC \uC800\uC7A5\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4"},
+    {L"Trigger <1> cannot have an amount of a saved value in a block", L"\uD2B8\uB9AC\uAC70 <1>\uC758 \uBE14\uB85D\uC5D0\uB294 \uC800\uC7A5 \uAC12\uC758 \uC218\uB7C9\uC744 \uB123\uC744 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4"},
+    {L"An amount of a saved value needs a switch that no trigger uses", L"\uC800\uC7A5 \uAC12\uC758 \uC218\uB7C9\uC5D0\uB294 \uC5B4\uB5A4 \uD2B8\uB9AC\uAC70\uB3C4 \uC4F0\uC9C0 \uC54A\uB294 \uC2A4\uC704\uCE58\uAC00 \uD544\uC694\uD569\uB2C8\uB2E4"},
+    {L"Trigger <1> needs more than 64 actions with its saved values", L"\uD2B8\uB9AC\uAC70 <1>\uC740(\uB294) \uC800\uC7A5 \uAC12\uC744 \uD3EC\uD568\uD558\uBA74 \uB3D9\uC791\uC774 64\uAC1C\uBCF4\uB2E4 \uB9CE\uC774 \uD544\uC694\uD569\uB2C8\uB2E4"},
+    {L"Trigger <1> can have only 15 conditions with a saved value", L"\uD2B8\uB9AC\uAC70 <1>\uC740(\uB294) \uC800\uC7A5 \uAC12\uC744 \uC4F0\uBA74 \uC870\uAC74\uC744 15\uAC1C\uB9CC \uAC00\uC9C8 \uC218 \uC788\uC2B5\uB2C8\uB2E4"},
 };
 }  // namespace
 std::span<const UiText> langTableKo() { return kRows; }

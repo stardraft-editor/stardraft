@@ -57,19 +57,33 @@ struct Game {
         }
         return false;
     }
+    std::map<std::pair<int, int>, uint32_t> resources;     // player, 0 ore or 1 gas
+    std::map<std::array<int, 3>, uint32_t> units;          // player, unit, location
+    std::set<int> switches;
     // One trigger cycle for player 1: the conditions and actions that the test has. `ran`: which triggers ran already.
     void triggers(const ClassicTriggers& t, std::set<size_t>& ran) {
         for (size_t n = 0; n < t.triggers.size(); ++n) {
             const ClassicTrigger& x = t.triggers[n];
             bool all = !ran.count(n);
-            for (int k = 0; all && k < x.conditionCount(); ++k)
-                if (const auto& c = x.conditions[size_t(k)]; c.type == 15) all = jumps(c.comparison, deaths[{int(c.player), c.unit}], c.amount);
+            for (int k = 0; all && k < x.conditionCount(); ++k) {
+                const auto& c = x.conditions[size_t(k)];
+                if (c.type == 15) all = jumps(c.comparison, deaths[{int(c.player), c.unit}], c.amount);
+                if (c.type == 11) all = (switches.count(c.resource) != 0) == (c.comparison == 2);
+                if (c.type == 4) all = jumps(c.comparison, resources[{int(c.player), c.resource}], c.amount);
+                if (c.type == 3) all = jumps(c.comparison, units[{int(c.player), c.unit, int(c.location)}], c.amount);
+            }
             if (!all) continue;
             ran.insert(n);
             for (int k = 0; k < x.actionCount(); ++k) {
                 const auto& a = x.actions[size_t(k)];
                 if (a.type == 45) deaths[{int(a.player), a.unit}] = changed(a.modifier, deaths[{int(a.player), a.unit}], a.number);
                 if (a.type == 15) started = true;
+                if (a.flags & 2) continue;
+                if (a.type == 3) ran.erase(n);
+                if (a.type == 13 && a.modifier == 4) switches.insert(int(a.number));
+                if (a.type == 13 && a.modifier == 5) switches.erase(int(a.number));
+                if (a.type == 26) resources[{int(a.player), a.unit}] = changed(a.modifier, resources[{int(a.player), a.unit}], a.number);
+                if (a.type == 44) units[{int(a.player), a.unit, int(a.location)}] += a.modifier;
             }
         }
     }
@@ -324,6 +338,100 @@ int main() {
         disk[v.bank][key] = n + 1;
         g = play(none, 40);
         if (g.deaths[{5, unit(0)}] != n) check(false, "a number comes back", std::to_string(n));
+    }
+
+    {   // Amounts: a number of the game goes into a value, and back.
+        const auto row = [&](SavedAmount kind, int value, uint32_t player = 0) {
+            ClassicAction a = savedAmountAction(v.values[size_t(value)], kind);
+            return a.player = player, a;
+        };
+        using K = SavedAmount;
+        ClassicAction text = makeClassicAction(9), win = makeClassicAction(1), keep = makeClassicAction(3), off = row(K::TakeGas, 0);
+        off.flags |= 2;
+        const auto group = [&](const std::vector<ClassicAction>& actions) {
+            ClassicTrigger x = trigger();
+            for (const auto& a : actions) x.addAction(a);
+            return x;
+        };
+        const auto same = [&](const std::vector<ClassicTrigger>& t, size_t count, const std::string& what) {
+            ClassicTriggers in, out, again;
+            in.triggers = t;
+            err.clear();
+            const bool ok = savedExpand(in, v, {0}, false, out, err);
+            Chk c;
+            c.set("TRIG", encodeClassicTriggers(out));
+            const ClassicTriggers now = readClassicTriggers(c);
+            check(ok && out.triggers.size() == count, what + ": the triggers of the map", err + " " + std::to_string(out.triggers.size()));
+            check(savedCollapse(now, v).triggers == t, what + ": one row again");
+            check(savedExpand(now, v, {0}, false, again, err) && encodeClassicTriggers(again) == encodeClassicTriggers(out), what + ": a save changes nothing");
+            return out;
+        };
+        const auto cycles = [&](const ClassicTriggers& m, Game g, int frames) {
+            g.disk = &disk, g.script = decoded[0];
+            std::set<size_t> ran;
+            for (int f = 0; f < frames; ++f) {
+                if (f % 31 == 0) g.triggers(m, ran);
+                g.frame();
+            }
+            return g;
+        };
+        same({group({off, text})}, 2, "a row that is off");
+        same({group({row(K::TakeOre, 0)})}, 43, "a row alone");
+        ClassicTrigger dis = group({text, row(K::CreateUnits, 0), text});
+        dis.setDisabled(true);
+        same({dis, group({row(K::GiveOre, 0), keep}), group({row(K::GiveGas, 2, 13)})}, 18 + 42 + 42 + 1, "a trigger that is off, one that runs again, the current player");
+        const ClassicTriggers save = same({group({text, row(K::TakeOre, 0), row(K::TakeUnits, 2), win}), group({text})}, 1 + 40 + 1 + 100 + 1 + 1 + 1, "two rows and the end of the mission");
+        disk.clear();
+        for (const uint32_t n : {0u, 1u, 777u, 65535u, 999999u, 1048575u, 3000000u}) {
+            Game g0{};
+            g0.resources[{0, 0}] = n, g0.units[{0, 0, 64}] = n == 777 ? 37 : n == 65535 ? 150 : 0;
+            Game g = cycles(save, g0, 100);
+            const uint32_t men = n == 777 ? 37 : n == 65535 ? 100 : 0, kept = std::min(n, 999999u);
+            check(g.resources[{0, 0}] == n && disk[v.bank][key] == kept + 1 && disk[v.bank][v.values[2].key] == men + 1 && g.switches.empty() && !g.deaths[{7, unit(0)}],
+                  "minerals " + std::to_string(n) + " and units are saved, and stay", std::to_string(g.resources[{0, 0}]) + " " + std::to_string(disk[v.bank][key]) + " " + std::to_string(disk[v.bank][v.values[2].key]));
+            ClassicTriggers give = same({group({row(K::GiveOre, 0), row(K::CreateUnits, 2), row(K::CreateUnits, 0, 3), text})}, 1 + 40 + 1 + 16 + 1 + 16 + 1 + 1, "three rows");
+            Game start{};
+            start.resources[{0, 0}] = 50;
+            g = cycles(give, start, 200);
+            check(g.resources[{0, 0}] == 50 + kept && g.units[{0, 0, 64}] == men && g.units[{3, 0, 64}] == std::min(kept, 255u) && g.deaths[{5, unit(0)}] == kept && !g.deaths[{7, unit(0)}] && !g.deaths[{7, unit(2)}] && !g.saves,
+                  "the next mission gets them once, and the value stays", std::to_string(g.resources[{0, 0}]) + " " + std::to_string(g.units[{0, 0, 64}]) + " " + std::to_string(g.units[{3, 0, 64}]) + " " + std::to_string(g.deaths[{5, unit(0)}]));
+        }
+        // Each cycle again: the value follows the game.
+        const ClassicTriggers follow = same({group({row(K::TakeGas, 0), keep})}, 43, "a row that runs again");
+        Game g0{};
+        g0.resources[{0, 1}] = 300;
+        Game g = cycles(follow, g0, 100);
+        g.resources[{0, 1}] = 120;
+        std::set<size_t> ran;
+        g.triggers(follow, ran), g.frame();
+        check(disk[v.bank][key] == 121 && g.resources[{0, 1}] == 120, "a row that runs again saves the new number");
+        // What cannot be.
+        ClassicTriggers in, out;
+        in.triggers = {group({row(K::TakeOre, 0, 17)})};
+        check(!savedExpand(in, v, {0}, false, out, err) && err.find("one player") != err.npos, "the minerals of a group", err);
+        std::vector<ClassicAction> many(61, text);
+        many.push_back(row(K::TakeOre, 0));
+        in.triggers = {group(many)};
+        check(!savedExpand(in, v, {0}, false, out, err) && err.find("64") != err.npos, "no room for the row's parts", err);
+        ClassicAction foreign = row(K::CreateUnits, 0);
+        foreign.modifier = 3;
+        in.triggers = {group({foreign})};
+        check(savedExpand(in, v, {0}, true, out, err) && out.triggers.size() == 2 && (out.triggers[0].actions[0].flags & 2), "a value of another mod: the row is off", err);
+        in.triggers.clear();
+        for (int n = 0; n < 256; ++n) {
+            ClassicAction s = makeClassicAction(13);
+            s.number = uint32_t(n);
+            in.triggers.push_back(group({s}));
+        }
+        in.triggers.push_back(group({row(K::GiveOre, 0)}));
+        check(!savedExpand(in, v, {0}, false, out, err) && err.find("switch") != err.npos, "no switch is free", err);
+        // Another program changed one of the triggers: all of them show, and stay.
+        ClassicTriggers other = follow;
+        other.triggers[5].actions[0].number += 1;
+        const auto shown = savedCollapse(other, v);
+        check(shown.triggers.size() == 42 && savedExpand(shown, v, {0}, false, out, err) && out.triggers.size() == 43, "a chain that somebody changed stays");
+        const auto clash = savedClashes(savedCollapse(follow, v).triggers, v);
+        check(clash.empty(), "a row is no clash");
     }
     std::printf("%s\n", bad ? "FAILED" : "all right");
     return bad ? 1 : 0;

@@ -11181,6 +11181,19 @@ constexpr UiText kRows[] = {
     {L"Turned on snap to grid for locations", L"Alignement des emplacements sur la grille activ\u00E9"},
     {L"Turned off snap to grid for locations", L"Alignement des emplacements sur la grille d\u00E9sactiv\u00E9"},
     {L"Some units and places do not work. See Create units.", L"Certaines unit\u00E9s et certains endroits ne fonctionnent pas. Voir Cr\u00E9er des unit\u00E9s."},
+    {L"Set {1} to the {5} of {6}.", L"Mettre {1} \u00E0 : {5} de {6}."},
+    {L"Set {1} to the number of {7} of {6} at {8}, up to 100.", L"Mettre {1} au nombre de {7} de {6} \u00E0 {8}, jusqu'\u00E0 100."},
+    {L"Add {1} to the {5} of {6}.", L"Ajouter {1} \u00E0 : {5} de {6}."},
+    {L"Create {1} {7} at {8} for {6}, up to 255.", L"Cr\u00E9er {1} {7} \u00E0 {8} pour {6}, jusqu'\u00E0 255."},
+    {L"Set {1} to resources", L"Mettre {1} aux ressources"},
+    {L"Set {1} to unit count", L"Mettre {1} au nombre d'unit\u00E9s"},
+    {L"Add {1} to resources", L"Ajouter {1} aux ressources"},
+    {L"Create {1} units", L"Cr\u00E9er {1} unit\u00E9s"},
+    {L"Trigger <1> can save the resources of one player only", L"Le d\u00E9clencheur <1> ne peut enregistrer que les ressources d'un joueur"},
+    {L"Trigger <1> cannot have an amount of a saved value in a block", L"Le d\u00E9clencheur <1> ne peut pas avoir de quantit\u00E9 d'une valeur enregistr\u00E9e dans un bloc"},
+    {L"An amount of a saved value needs a switch that no trigger uses", L"Une quantit\u00E9 d'une valeur enregistr\u00E9e n\u00E9cessite un interrupteur qu'aucun d\u00E9clencheur n'utilise"},
+    {L"Trigger <1> needs more than 64 actions with its saved values", L"Le d\u00E9clencheur <1> n\u00E9cessite plus de 64 actions avec ses valeurs enregistr\u00E9es"},
+    {L"Trigger <1> can have only 15 conditions with a saved value", L"Le d\u00E9clencheur <1> ne peut avoir que 15 conditions avec une valeur enregistr\u00E9e"},
 };
 }  // namespace
 std::span<const UiText> langTableFr() { return kRows; }

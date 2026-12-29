@@ -1477,6 +1477,10 @@ CASES += [
     # ("-": the first value of what was added opens (TRG-245), and nothing is picked)
     ("mod-values-map", VALUESGO + ["--click", "250,211", "--click", "531,157", "--click", "721,200"] + LONG + ["--click", "31,250", "--listpick", "Marines rescued", "--listpick", "-", "--click", "550,342", "--listpick", "Add to Marines rescued", "--listpick", "-", "--click", "550,526",
                                                  "--listpick", "Set Easy mode", "--listpick", "-", "--click", "550,575", "--listpick", "exactly", "--click", "560,348", "--wheel", "462,531,0,2"] + LONG, "data"),
+    # The amounts: the four actions, the wheel makes the minerals of the last one gas, and Undo and Redo read the rows from the map's chains again.
+    ("mod-values-amounts", VALUESGO + ["--click", "250,211", "--click", "531,157", "--click", "721,200"] + LONG + ["--click", "31,250", "--click", "550,477", "--listpick", "Set Marines rescued to resources", "--listpick", "-", "--click", "550,526", "--listpick", "Create Marines rescued units", "--listpick", "-",
+                                                 "--click", "550,575", "--listpick", "Set Marines rescued to unit count", "--listpick", "-", "--click", "550,624", "--listpick", "Add Marines rescued to resources", "--listpick", "-",
+                                                     "--wheel", "625,629,0,-1", "--key", "Ctrl+Z", "--key", "Ctrl+Y"] + LONG, "data"),
     ("mod-values-choice", VALUESGO + ["--click", "250,211", "--click", "645,157", "--click", "700,202"] + LONG + ["--popclick", "600,343"], "data"),
     ("mod-values-choice-set", VALUESGO + ["--click", "250,211", "--click", "645,157", "--click", "700,202"] + LONG + ["--click", "600,343:Pick6", "--wait", "500"], "data"),
     ("mod-values-used", VALUESGO + ["--click", "250,211", "--click", "645,157", "--click", "700,202"] + LONG + ["--click", "600,343:Pick6", "--wait", "500", "--click", "31,133"] + LONG +
@@ -8207,6 +8211,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "mod-values-refs-open": check_rows(r'deaths 214 6 = 1'), "mod-values-refs": check_values(r'used by: .*Terran'), "mod-values-refs-effects": check_values(r'used by: Mod settings / Terran Marine \| Mod settings / Terran Medic: '),
           "map-classictrig-addkeys": lambda o: None if re.search(r"Create \[7\] \[Terran Marine\] at \['Anywhere'\] for \[Player 2\]", o) else "no Create units with the typed values",
           "mod-values-map": lambda o: None if re.findall(r"state: classic triggers: (.*)", o)[-1:] and re.search(r"the page has 9, .*2 conditions, 3 actions.* type 45 location 0 number 3 .*the map has 10", re.findall(r"state: classic triggers: (.*)", o)[-1]) else "the triggers",
+          "mod-values-amounts": lambda o: None if re.search(r"the page has 9, selected 1 \(players 18; 1 conditions, 5 actions\).* types 2 44 44 44 44.*; the map has 210:", (re.findall(r"state: classic triggers: (.*)", o) or [""])[-1]) else "the triggers",
           "mod-values-choice-set": check_rows(r'deaths 214 6 = 1 \| deaths \d+ 8 = 2 \|\|'),
           "mod-choices": lambda o: None if '-700/1 "Easy" 5 -700/2 "Hard" 1' in o else "the choices are not there",
           "mod-choices-add": lambda o: None if '-701/0 "Difficulty:" 0 -700/1 "Easy" 1 -700/2 "Normal" 1 -700/3 "Hard" 1' in o else "no new choices",

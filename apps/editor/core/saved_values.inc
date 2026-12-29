@@ -191,8 +191,31 @@ std::vector<SavedPart> savedRowParts(const ClassicCondition& c) {
     if (const int on = savedOn(c); s.onOff && on >= 0) return savedSentence(tr(L"{1} is {4}."), {widen(s.name), L"", L"", on ? tr(L"on") : tr(L"off")});
     return savedSentence(tr(L"{1} is {2} {3}."), {widen(s.name), savedCompareText(c.comparison), std::to_wstring(c.amount)});
 }
+// An amount (SCR-390). The player, the unit and the location are the values of Create unit, in whose fields the row is: their chips have the numbers
+// of its parameters and no text yet (the caller has the names).
+std::vector<SavedPart> savedAmountParts(const stardraft::SavedValues& v, const ClassicAction& a) {
+    using K = stardraft::SavedAmount;
+    const int k = stardraft::savedAmountValue(v, a);
+    if (k < 0) return {};
+    const K kind = stardraft::savedAmountOf(a);
+    const wchar_t* text = kind == K::TakeOre || kind == K::TakeGas ? tr(L"Set {1} to the {5} of {6}.")
+                          : kind == K::TakeUnits                    ? tr(L"Set {1} to the number of {7} of {6} at {8}, up to 100.")
+                          : kind == K::CreateUnits                  ? tr(L"Create {1} {7} at {8} for {6}, up to 255.")
+                                                                    : tr(L"Add {1} to the {5} of {6}.");
+    std::vector<SavedPart> out = savedSentence(text, {widen(v.values[size_t(k)].name), L"", L"", L"", kind == K::TakeGas || kind == K::GiveGas ? tr(L"gas") : tr(L"minerals"), L"", L"", L""});
+    const ClassicDef* def = classicActionDef(a.type);
+    for (SavedPart& p : out) {
+        const ClassicField f = p.chip == kSavedChip + 5 ? ClassicField::Player : p.chip == kSavedChip + 6 ? ClassicField::Unit : ClassicField::Location;
+        if (p.chip < kSavedChip + 5) continue;
+        p.chip = -1;
+        for (size_t i = 0; def && i < def->params.size(); ++i)
+            if (def->params[i].field == f) p.chip = int(i);
+    }
+    return out;
+}
 std::vector<SavedPart> savedRowParts(const ClassicAction& a) {
     const auto* v = mapSavedValues();
+    if (v && stardraft::savedAmountOf(a) != stardraft::SavedAmount::None) return savedAmountParts(*v, a);
     const int k = v ? stardraft::savedValueOf(*v, a) : -1;
     if (k < 0) return {};
     const auto& s = v->values[size_t(k)];
@@ -203,7 +226,7 @@ std::vector<SavedPart> savedRowParts(const ClassicAction& a) {
 // The selected row is a saved value's (the page's editor has no fields for it: its sentence has them).
 bool savedRow(const CtModel& m, const ClassicCondition* c, const ClassicAction* a) {
     const auto* v = mapSavedValues();
-    return v && (c ? stardraft::savedValueOf(*v, *c) : a ? stardraft::savedValueOf(*v, *a) : -1) >= 0;
+    return v && (c ? stardraft::savedValueOf(*v, *c) : a ? std::max(stardraft::savedValueOf(*v, *a), stardraft::savedAmountValue(*v, *a)) : -1) >= 0;
 }
 
 // A chip was clicked (`dir` 0), or the wheel turned over it (1: the next value, -1: the one before).
@@ -213,7 +236,9 @@ void savedChip(CtPageHost& h, int chip, int dir, const draw::View* from, draw::R
     ClassicAction* a = ctModelAction(m);
     const auto* list = mapSavedValues();
     const stardraft::SavedValues all = list ? *list : stardraft::SavedValues{}, *v = list ? &all : nullptr;  // (a copy: the file can change while a list is open)
-    const int now = !v ? -1 : c ? stardraft::savedValueOf(*v, *c) : a ? stardraft::savedValueOf(*v, *a) : -1;
+    using K = stardraft::SavedAmount;
+    const K amount = a ? stardraft::savedAmountOf(*a) : K::None;
+    const int now = !v ? -1 : amount != K::None ? stardraft::savedAmountValue(*v, *a) : c ? stardraft::savedValueOf(*v, *c) : a ? stardraft::savedValueOf(*v, *a) : -1;
     if (now < 0) return;
     const auto choose = [&](const std::wstring& title, const std::vector<std::wstring>& names, int current) {  // (-1: no change)
         if (dir) return std::clamp(current + dir, 0, int(names.size()) - 1);
@@ -222,7 +247,22 @@ void savedChip(CtPageHost& h, int chip, int dir, const draw::View* from, draw::R
         std::string picked;
         return from && h.pickOne(title, std::move(items), std::to_string(current), *from, {r.left, r.bottom + scale(2)}, picked) && !picked.empty() ? std::atoi(picked.c_str()) : -1;
     };
-    if (chip == kSavedChip) {
+    if (amount != K::None && chip == kSavedChip) {
+        std::vector<std::wstring> names;  // (an amount is of a number, not of an on/off value)
+        std::vector<int> units;
+        int at = -1;
+        for (const auto& s : v->values)
+            if (!s.onOff || s.unit == a->modifier) at = s.unit == a->modifier ? int(names.size()) : at, names.push_back(widen(s.name)), units.push_back(s.unit);
+        const int k = choose(tr(L"Search saved values"), names, at);
+        if (k < 0 || k == at) return;
+        a->modifier = uint8_t(units[size_t(k)]);
+    } else if (amount != K::None) {
+        if (chip != kSavedChip + 4) return;
+        const bool gas = amount == K::TakeGas || amount == K::GiveGas;
+        const int k = choose(tr(L"Resource"), {tr(L"minerals"), tr(L"gas")}, gas);
+        if (k < 0 || (k == 1) == gas) return;
+        stardraft::savedSetAmount(*a, stardraft::savedTakes(amount) ? (k ? K::TakeGas : K::TakeOre) : (k ? K::GiveGas : K::GiveOre));
+    } else if (chip == kSavedChip) {
         std::vector<std::wstring> names;
         for (const auto& s : v->values) names.push_back(widen(s.name));
         const int k = choose(tr(L"Search saved values"), names, now);
@@ -275,7 +315,10 @@ std::vector<ListPickItem> savedAddItems(int kind) {
     };
     for (size_t k = 0; v && k < v->values.size(); ++k) {
         item(kind ? tr(L"Set {1}") : L"{1}", k, "");
-        if (kind && !v->values[k].onOff) item(tr(L"Add to {1}"), k, "+");
+        if (!kind || v->values[k].onOff) continue;
+        item(tr(L"Add to {1}"), k, "+");
+        item(tr(L"Set {1} to resources"), k, "r"), item(tr(L"Set {1} to unit count"), k, "u");
+        item(tr(L"Add {1} to resources"), k, "g"), item(tr(L"Create {1} units"), k, "c");
     }
     return items;
 }
@@ -285,10 +328,13 @@ void savedAdd(CtPageHost& h, int kind, const std::string& picked) {
     if (!v || k >= v->values.size()) return;
     const stardraft::SavedValue s = v->values[k];
     const ClassicCondition c = stardraft::savedCondition(s, 0, 1);
-    const ClassicAction a = stardraft::savedAction(s, picked.ends_with('+') ? 8 : 7, 1);
+    using K = stardraft::SavedAmount;
+    const char what = picked.empty() ? ' ' : picked.back();
+    const K amount = what == 'r' ? K::TakeOre : what == 'u' ? K::TakeUnits : what == 'g' ? K::GiveOre : what == 'c' ? K::CreateUnits : K::None;
+    const ClassicAction a = amount != K::None ? stardraft::savedAmountAction(s, amount) : stardraft::savedAction(s, what == '+' ? 8 : 7, 1);
     if (!ctAddEntry(h, kind, kind ? a.type : c.type)) return;
     if (ClassicCondition* to = ctModelCondition(h.model())) *to = c;
-    else if (ClassicAction* at = ctModelAction(h.model())) at->player = a.player, at->unit = a.unit, at->modifier = a.modifier, at->number = a.number;
+    else if (ClassicAction* at = ctModelAction(h.model())) at->player = a.player, at->unit = a.unit, at->modifier = a.modifier, at->number = a.number, at->location = a.location, at->time = a.time;
     h.changed();
     h.buildEditor();
 }

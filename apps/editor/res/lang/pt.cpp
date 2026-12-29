@@ -11181,6 +11181,19 @@ constexpr UiText kRows[] = {
     {L"Turned on snap to grid for locations", L"Ajuste de locais \u00E0 grade ativado"},
     {L"Turned off snap to grid for locations", L"Ajuste de locais \u00E0 grade desativado"},
     {L"Some units and places do not work. See Create units.", L"Algumas unidades e lugares n\u00E3o funcionam. Veja Criar unidades."},
+    {L"Set {1} to the {5} of {6}.", L"Definir {1} como: {5} de {6}."},
+    {L"Set {1} to the number of {7} of {6} at {8}, up to 100.", L"Definir {1} como o n\u00FAmero de {7} de {6} em {8}, at\u00E9 100."},
+    {L"Add {1} to the {5} of {6}.", L"Somar {1} a: {5} de {6}."},
+    {L"Create {1} {7} at {8} for {6}, up to 255.", L"Criar {1} {7} em {8} para {6}, at\u00E9 255."},
+    {L"Set {1} to resources", L"Definir {1} como recursos"},
+    {L"Set {1} to unit count", L"Definir {1} como n\u00FAmero de unidades"},
+    {L"Add {1} to resources", L"Somar {1} aos recursos"},
+    {L"Create {1} units", L"Criar {1} unidades"},
+    {L"Trigger <1> can save the resources of one player only", L"O gatilho <1> s\u00F3 pode salvar os recursos de um jogador"},
+    {L"Trigger <1> cannot have an amount of a saved value in a block", L"O gatilho <1> n\u00E3o pode ter uma quantidade de um valor salvo em um bloco"},
+    {L"An amount of a saved value needs a switch that no trigger uses", L"Uma quantidade de um valor salvo precisa de um interruptor que nenhum gatilho use"},
+    {L"Trigger <1> needs more than 64 actions with its saved values", L"O gatilho <1> precisa de mais de 64 a\u00E7\u00F5es com seus valores salvos"},
+    {L"Trigger <1> can have only 15 conditions with a saved value", L"O gatilho <1> s\u00F3 pode ter 15 condi\u00E7\u00F5es com um valor salvo"},
 };
 }  // namespace
 std::span<const UiText> langTablePt() { return kRows; }

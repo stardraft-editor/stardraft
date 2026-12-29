@@ -11185,3 +11185,16 @@ Turned off snap to grid for sprites	已关闭精灵对齐到网格
 Turned on snap to grid for locations	已开启位置对齐到网格
 Turned off snap to grid for locations	已关闭位置对齐到网格
 Some units and places do not work. See Create units.	某些单位和地点不起作用。参阅“创建单位”。
+Set {1} to the {5} of {6}.	将 {1} 设为 {6} 的{5}。
+Set {1} to the number of {7} of {6} at {8}, up to 100.	将 {1} 设为 {6} 在 {8} 的 {7} 数量，最多 100。
+Add {1} to the {5} of {6}.	将 {1} 加到 {6} 的{5}。
+Create {1} {7} at {8} for {6}, up to 255.	在 {8} 为 {6} 创建 {1} 个 {7}，最多 255。
+Set {1} to resources	将 {1} 设为资源
+Set {1} to unit count	将 {1} 设为单位数量
+Add {1} to resources	将 {1} 加到资源
+Create {1} units	创建 {1} 个单位
+Trigger <1> can save the resources of one player only	触发器 <1> 只能保存一名玩家的资源
+Trigger <1> cannot have an amount of a saved value in a block	触发器 <1> 的块中不能有保存的值的数量
+An amount of a saved value needs a switch that no trigger uses	保存的值的数量需要一个没有触发器使用的开关
+Trigger <1> needs more than 64 actions with its saved values	触发器 <1> 连同保存的值需要超过 64 个动作
+Trigger <1> can have only 15 conditions with a saved value	触发器 <1> 使用保存的值时只能有 15 个条件

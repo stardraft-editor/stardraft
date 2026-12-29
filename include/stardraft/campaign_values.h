@@ -92,6 +92,19 @@ ClassicCondition savedCondition(const SavedValue& v, uint8_t comparison, uint32_
 ClassicAction savedAction(const SavedValue& v, uint8_t modifier, uint32_t number);
 ChoiceEffect savedChoice(const SavedValue& v, uint32_t number);
 
+// An amount (SCR-390 to SCR-393): an action that takes a number of the game into a value, or gives a value to the game. A trigger can only compare and
+// change with fixed numbers, so in the map such a row is a chain of triggers (savedExpand). In the editor it is one row, in the fields of Create unit:
+// `player`, `unit` and `location` are the game's, `modifier` is the unit type of the value, and `time` has the mark and the kind.
+// In the map that row stays, turned off, so that savedCollapse finds the chain.
+enum class SavedAmount : uint8_t { None, TakeOre, TakeGas, TakeUnits, GiveOre, GiveGas, CreateUnits };
+constexpr uint32_t kSavedMostTaken = 100;    // units that TakeUnits counts: a trigger for each
+constexpr uint32_t kSavedMostCreated = 255;  // units that CreateUnits makes
+SavedAmount savedAmountOf(const ClassicAction& a);  // (None: another row)
+int savedAmountValue(const SavedValues& v, const ClassicAction& a);  // the value of an amount's row (-1: another row, or the value is gone)
+bool savedTakes(SavedAmount kind);  // it changes the value
+void savedSetAmount(ClassicAction& a, SavedAmount kind);
+ClassicAction savedAmountAction(const SavedValue& v, SavedAmount kind);  // (of the current player; Terran Marine, Anywhere)
+
 // --- In the settings of mtl (SCR-333 to SCR-338) ---
 // A condition of a unit effect asks for a value with "deaths(5, 120) >= 3 && deaths(5, 119) >= 1": the second part is true when the values are
 // loaded. Without it "at most" and "off" would be true before, and in a mission that does not start the script. The editor's text has only the

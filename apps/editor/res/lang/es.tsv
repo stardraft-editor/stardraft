@@ -11185,3 +11185,16 @@ Turned off snap to grid for sprites	Ajuste de sprites a la cuadrícula desactiva
 Turned on snap to grid for locations	Ajuste de ubicaciones a la cuadrícula activado
 Turned off snap to grid for locations	Ajuste de ubicaciones a la cuadrícula desactivado
 Some units and places do not work. See Create units.	Algunas unidades y lugares no funcionan. Consulta Crear unidades.
+Set {1} to the {5} of {6}.	Establecer {1} en: {5} de {6}.
+Set {1} to the number of {7} of {6} at {8}, up to 100.	Establecer {1} en el número de {7} de {6} en {8}, hasta 100.
+Add {1} to the {5} of {6}.	Sumar {1} a: {5} de {6}.
+Create {1} {7} at {8} for {6}, up to 255.	Crear {1} {7} en {8} para {6}, hasta 255.
+Set {1} to resources	Establecer {1} en recursos
+Set {1} to unit count	Establecer {1} en número de unidades
+Add {1} to resources	Sumar {1} a los recursos
+Create {1} units	Crear {1} unidades
+Trigger <1> can save the resources of one player only	El disparador <1> solo puede guardar los recursos de un jugador
+Trigger <1> cannot have an amount of a saved value in a block	El disparador <1> no puede tener una cantidad de un valor guardado en un bloque
+An amount of a saved value needs a switch that no trigger uses	Una cantidad de un valor guardado necesita un interruptor que ningún disparador use
+Trigger <1> needs more than 64 actions with its saved values	El disparador <1> necesita más de 64 acciones con sus valores guardados
+Trigger <1> can have only 15 conditions with a saved value	El disparador <1> solo puede tener 15 condiciones con un valor guardado

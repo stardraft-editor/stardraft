@@ -158,7 +158,7 @@ Users:
   has no classic triggers) and Add heading. Paste puts the triggers after the selected trigger, else at the end.
 
 - TRG-241: In a map that is a mission of an open mod (`campaign\...\staredit\scenario.chk` in its folder), Add condition and Add action start with the mod's saved values (game-mods.md, SCR-320): "<value>", "Set <value>", and
-  "Add to <value>" for a number. Rows: "<value> is at least 5.", "<value> is on.", "Set <value> to 5.", "Add 1 to <value>.", "Subtract 1 from <value>.". The parts are chips as in other rows, with lists, a number box and the wheel. The row is the whole
+  "Add to <value>" for a number, and the amounts of SCR-390. Rows: "<value> is at least 5.", "<value> is on.", "Set <value> to 5.", "Add 1 to <value>.", "Subtract 1 from <value>.". The parts are chips as in other rows, with lists, a number box and the wheel. The row is the whole
   editor: the side pane has no fields for it.
 - TRG-242: In the map such a row is a plain Deaths condition or Set deaths action for player 9 (SCR-324). Reading the map shows it as the saved value again, and the parts that StarDraft adds (SCR-328, SCR-329) do not show. Without the mod, and in the
   text of the triggers (TRG-176), all rows show as they are in the map. Rows of a value that is deleted show as death counts.

@@ -457,6 +457,14 @@ only triggers know what happens in a mission. StarDraft makes the script, the de
 - SCR-337: Delete of a saved value names where it is in use: the missions, and in brackets the units of the effects and auras that ask for it, also for the settings of the mod. The effect keeps its condition, which is not true from then on.
 - SCR-338: The death count that settings ask for is in use for SCR-324 in each form, so a new value does not get it. It is no clash (SCR-330): mtl only reads the counts.
 - SCR-339: Tools > Check map also says why the saved values cannot work in the open map, for example a trigger with too many conditions. What a save puts right shows nothing.
+- SCR-390: An amount is an action that takes a number of the game into a saved value, or gives a value to the game. Add action has four for each number value (not for an on/off value): "Set <value> to resources" (the minerals or the gas of a player), "Set <value> to
+  unit count" (the units of a type that a player has at a location, up to 100), "Add <value> to resources", and "Create <value> units" (up to 255). So a mission can save what the player has at its end, and the next one can give it back. The value itself stays when it is given.
+  In the row, the value, the resource, the player, the unit and the location are chips, with the lists and the wheel as in other rows.
+- SCR-391: A trigger compares and changes only with fixed numbers, so in the map an amount is a chain of triggers. The trigger ends at the row and sets a switch that no trigger uses (from 256 down, one for the map). The next triggers run only with this switch, for the same players. They move the number
+  bit by bit, through the count of player 8 (SCR-324), and then back to where it came from: 40 triggers for resources, 16 for Create units. Units cannot be taken away and put back, so a unit count has one trigger for each number from 1 to 100. The last trigger clears the switch and has the
+  actions after the row. All of them run in one trigger cycle, so nothing shows in the game. The rows before and after an amount keep their order, also with Victory and its time to save (SCR-329).
+- SCR-392: The row stays in the map as a Create unit action that is off, with the value in its count, and a mark and the kind in its time, which the game does not read (`savedAmountOf`). `savedCollapse` makes one row from the chain only when `savedExpand` would write exactly the same triggers again. When another program changed one of them, all of them show as they are, and stay.
+- SCR-393: An amount cannot be in a For each block, and resources can be saved from one player only (or the current player), not from a group. The edit is refused, and the message names the trigger. In a mission whose mod does not have the value, the row is off, so that the game creates nothing.
 
 ### Start and program
 
@@ -700,6 +708,7 @@ only triggers know what happens in a mission. StarDraft makes the script, the de
 - Tried in the game: saved values (SCR-320 to SCR-339). They are there about 5 seconds after the mission starts at the latest. A script that a person's player starts does not run; one that a computer player starts does, also when it has no units. A trigger does not change the counts of players 9 to 12. A change is in the bank file at once, a change
   in the trigger with Victory too, and the next mission and the next start of the game have it. A choice counts at the start, and a unit effect with a value works. Not tried: a restart after a defeat, and a saved game.
 - aise has one bank in memory for all scripts. A mod with scripts of its own that load a bank once and save it later must load it again before each change: the script of the saved values loads another bank over it.
+- Not tried in the game: the amounts (SCR-390 to SCR-393). The unit test runs their triggers with the script in a small model of the game.
 - The dynamic triggers of a mission (TRG-112) do not offer saved values. A campaign mission needs plain triggers (SCR-328), which the Classic triggers page has.
 - Tried in the game: settings of one mission (SCR-300 to SCR-309), with a light and a color, which other mods and missions do not get; script steps (SCR-310 to SCR-318), with an explosion and a new unit; unit effects and auras (SCR-340 to SCR-348), with colors by hit points and an aura that heals. Not seen: a supply maximum, and a step that adds hit points.
 - Not tried in the game: the seconds of the larva and creep timers (SCR-341). They follow mtl's source and the steps in which the game counts a building's second order.

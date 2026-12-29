@@ -48,7 +48,13 @@ ClassicNames sdlTrigNames(const SdlClassicTrigModel& m) {
             return narrow(s);
         };
         n.conditionSentence = [joined](const ClassicCondition& c) { return joined(savedRowParts(c)); };
-        n.actionSentence = [joined](const ClassicAction& a) { return joined(savedRowParts(a)); };
+        n.actionSentence = [joined, plain = n](const ClassicAction& a) {
+            std::vector<SavedPart> parts = savedRowParts(a);
+            const ClassicDef* def = classicActionDef(a.type);
+            for (SavedPart& p : parts)
+                if (def && p.chip >= 0 && p.chip < int(def->params.size())) p.text = widen(stardraft::classicValueText(def->params[size_t(p.chip)].kind, classicValue(a, def->params[size_t(p.chip)].field), plain));
+            return joined(parts);
+        };
     }
     return n;
 }

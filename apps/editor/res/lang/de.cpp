@@ -11181,6 +11181,19 @@ constexpr UiText kRows[] = {
     {L"Turned on snap to grid for locations", L"Ausrichten von Orten am Raster eingeschaltet"},
     {L"Turned off snap to grid for locations", L"Ausrichten von Orten am Raster ausgeschaltet"},
     {L"Some units and places do not work. See Create units.", L"Manche Einheiten und Stellen funktionieren nicht. Siehe \u201EEinheiten erstellen\u201C."},
+    {L"Set {1} to the {5} of {6}.", L"{1} auf {5} von {6} setzen."},
+    {L"Set {1} to the number of {7} of {6} at {8}, up to 100.", L"{1} auf die Anzahl {7} von {6} bei {8} setzen, bis 100."},
+    {L"Add {1} to the {5} of {6}.", L"{1} zu {5} von {6} addieren."},
+    {L"Create {1} {7} at {8} for {6}, up to 255.", L"{1} {7} bei {8} f\u00FCr {6} erstellen, bis 255."},
+    {L"Set {1} to resources", L"{1} auf Ressourcen setzen"},
+    {L"Set {1} to unit count", L"{1} auf Einheitenzahl setzen"},
+    {L"Add {1} to resources", L"{1} zu Ressourcen addieren"},
+    {L"Create {1} units", L"{1} Einheiten erstellen"},
+    {L"Trigger <1> can save the resources of one player only", L"Ausl\u00F6ser <1> kann nur die Ressourcen eines Spielers speichern"},
+    {L"Trigger <1> cannot have an amount of a saved value in a block", L"Ausl\u00F6ser <1> kann keine Menge eines gespeicherten Werts in einem Block haben"},
+    {L"An amount of a saved value needs a switch that no trigger uses", L"Eine Menge eines gespeicherten Werts braucht einen Schalter, den kein Ausl\u00F6ser verwendet"},
+    {L"Trigger <1> needs more than 64 actions with its saved values", L"Ausl\u00F6ser <1> braucht mit seinen gespeicherten Werten mehr als 64 Aktionen"},
+    {L"Trigger <1> can have only 15 conditions with a saved value", L"Ausl\u00F6ser <1> kann mit einem gespeicherten Wert nur 15 Bedingungen haben"},
 };
 }  // namespace
 std::span<const UiText> langTableDe() { return kRows; }

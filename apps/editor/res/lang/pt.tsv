@@ -11185,3 +11185,16 @@ Turned off snap to grid for sprites	Ajuste de sprites à grade desativado
 Turned on snap to grid for locations	Ajuste de locais à grade ativado
 Turned off snap to grid for locations	Ajuste de locais à grade desativado
 Some units and places do not work. See Create units.	Algumas unidades e lugares não funcionam. Veja Criar unidades.
+Set {1} to the {5} of {6}.	Definir {1} como: {5} de {6}.
+Set {1} to the number of {7} of {6} at {8}, up to 100.	Definir {1} como o número de {7} de {6} em {8}, até 100.
+Add {1} to the {5} of {6}.	Somar {1} a: {5} de {6}.
+Create {1} {7} at {8} for {6}, up to 255.	Criar {1} {7} em {8} para {6}, até 255.
+Set {1} to resources	Definir {1} como recursos
+Set {1} to unit count	Definir {1} como número de unidades
+Add {1} to resources	Somar {1} aos recursos
+Create {1} units	Criar {1} unidades
+Trigger <1> can save the resources of one player only	O gatilho <1> só pode salvar os recursos de um jogador
+Trigger <1> cannot have an amount of a saved value in a block	O gatilho <1> não pode ter uma quantidade de um valor salvo em um bloco
+An amount of a saved value needs a switch that no trigger uses	Uma quantidade de um valor salvo precisa de um interruptor que nenhum gatilho use
+Trigger <1> needs more than 64 actions with its saved values	O gatilho <1> precisa de mais de 64 ações com seus valores salvos
+Trigger <1> can have only 15 conditions with a saved value	O gatilho <1> só pode ter 15 condições com um valor salvo

@@ -14,6 +14,8 @@ namespace stardraft {
 namespace {
 
 constexpr uint8_t kDeaths = 15, kSetDeaths = 45, kRunScript = 15, kWait = 4;  // (conditions; actions)
+constexpr uint8_t kBring = 3, kAccumulate = 4, kSwitch = 11, kPreserve = 3, kSetSwitch = 13, kSetResources = 26, kCreateUnit = 44;  // (3 conditions; 5 actions)
+constexpr uint8_t kAdd = 8, kSubtract = 9, kIsSet = 2, kSet = 4, kClear = 5;
 constexpr uint8_t kAtLeast = 0, kExactly = 10, kSetTo = 7;
 constexpr int kBits = 20;  // of kMost + 1
 constexpr uint32_t kAllPlayers = 17;
@@ -366,6 +368,20 @@ int savedValueOf(const SavedValues& v, const ChoiceEffect& e) {
 }
 ClassicCondition savedCondition(const SavedValue& v, uint8_t comparison, uint32_t number) { return deaths(SavedValues::kValue, v.unit, comparison, number); }
 ClassicAction savedAction(const SavedValue& v, uint8_t modifier, uint32_t number) { return setDeaths(SavedValues::kValue, v.unit, modifier, number); }
+
+constexpr uint32_t kAmountMark = 0x5341u << 16;  // (in the time of a Create unit, which the game does not read)
+SavedAmount savedAmountOf(const ClassicAction& a) {
+    const uint32_t kind = a.time & 0xFFFF;
+    return a.type == kCreateUnit && (a.time & 0xFFFF0000u) == kAmountMark && kind <= uint32_t(SavedAmount::CreateUnits) ? SavedAmount(kind) : SavedAmount::None;
+}
+int savedAmountValue(const SavedValues& v, const ClassicAction& a) { return savedAmountOf(a) == SavedAmount::None ? -1 : v.byUnit(a.modifier); }
+bool savedTakes(SavedAmount kind) { return kind == SavedAmount::TakeOre || kind == SavedAmount::TakeGas || kind == SavedAmount::TakeUnits; }
+void savedSetAmount(ClassicAction& a, SavedAmount kind) { a.time = kAmountMark | uint32_t(kind); }
+ClassicAction savedAmountAction(const SavedValue& v, SavedAmount kind) {
+    ClassicAction a = makeClassicAction(kCreateUnit);
+    a.player = 13, a.modifier = uint8_t(v.unit), a.unit = 0, a.location = 64;  // (the current player, Terran Marine, Anywhere)
+    return savedSetAmount(a, kind), a;
+}
 ChoiceEffect savedChoice(const SavedValue& v, uint32_t number) {
     ChoiceEffect e;
     e.kind = ChoiceEffect::Kind::Deaths, e.id = v.unit, e.players = {int(SavedValues::kChosen) + 1}, e.value = int(std::min(number, v.onOff ? 1u : SavedValues::kMost - 1)) + 1;
@@ -469,11 +485,155 @@ bool savedStarts(const ClassicTriggers& map, const SavedValues& v) {
     return std::any_of(map.triggers.begin(), map.triggers.end(), [&](const ClassicTrigger& t) { return isStart(t, v); });
 }
 
+// An amount in the map (SCR-391). The trigger ends at the row, and sets a switch. Then come triggers that run only with this switch, in the same
+// trigger cycle, and last one with the other rows of the trigger, which clears the switch first. The amount moves bit by bit through the count
+// of player 8 (0 outside of this), and then back to where it came from: before the next frame both have it. Units cannot be taken away
+// and put back, so there is a trigger for each number of them.
+static ClassicTrigger linked(const ClassicTrigger& t, int link) {
+    ClassicTrigger x = ClassicTrigger::make();
+    for (int k = x.conditionCount(); k-- > 0;) x.removeCondition(k);
+    x.players = t.players;
+    ClassicCondition c = makeClassicCondition(kSwitch);
+    c.resource = uint8_t(link), c.comparison = kIsSet;
+    x.addCondition(c);
+    return x;
+}
+static ClassicAction switchAction(int link, uint8_t what) {
+    ClassicAction a = makeClassicAction(kSetSwitch);
+    a.number = uint32_t(link), a.modifier = what;
+    return a;
+}
+static void amountTriggers(const ClassicTrigger& t, const ClassicAction& row, int link, std::vector<ClassicTrigger>& out) {
+    const SavedAmount kind = savedAmountOf(row);
+    const int unit = row.modifier;
+    const uint32_t value = SavedValues::kValue, spare = SavedValues::kChosen;
+    const auto add = [&](const ClassicCondition& c, std::initializer_list<ClassicAction> actions) {
+        ClassicTrigger x = linked(t, link);
+        x.addCondition(c);
+        for (const ClassicAction& a : actions) x.addAction(a);
+        x.addAction(makeClassicAction(kPreserve));
+        out.push_back(std::move(x));
+    };
+    const uint8_t resource = kind == SavedAmount::TakeGas || kind == SavedAmount::GiveGas ? 1 : 0;
+    const auto resources = [&](uint8_t modifier, uint32_t n) {
+        ClassicAction a = makeClassicAction(kSetResources);
+        a.player = row.player, a.unit = resource, a.modifier = modifier, a.number = n;
+        return a;
+    };
+    if (kind == SavedAmount::TakeUnits) {
+        for (uint32_t n = 1; n <= kSavedMostTaken; ++n) {
+            ClassicCondition c = makeClassicCondition(kBring);
+            c.player = row.player, c.unit = row.unit, c.location = row.location, c.comparison = kAtLeast, c.amount = n;
+            add(c, {setDeaths(value, unit, kSetTo, n)});
+        }
+        return;
+    }
+    const int bits = kind == SavedAmount::CreateUnits ? 8 : kBits;
+    for (int b = bits - 1; b >= 0; --b) {
+        const uint32_t n = 1u << b;
+        if (savedTakes(kind)) {
+            ClassicCondition c = makeClassicCondition(kAccumulate);
+            c.player = row.player, c.resource = resource, c.comparison = kAtLeast, c.amount = n;
+            add(c, {resources(kSubtract, n), setDeaths(value, unit, kAdd, n), setDeaths(spare, unit, kAdd, n)});
+            continue;
+        }
+        ClassicAction give = kind == SavedAmount::CreateUnits ? makeClassicAction(kCreateUnit) : resources(kAdd, n);
+        if (kind == SavedAmount::CreateUnits) give.player = row.player, give.unit = row.unit, give.location = row.location, give.modifier = uint8_t(n);
+        add(deaths(value, unit, kAtLeast, n), {setDeaths(value, unit, kSubtract, n), setDeaths(spare, unit, kAdd, n), give});
+    }
+    for (int b = bits - 1; b >= 0; --b) {
+        const uint32_t n = 1u << b;
+        add(deaths(spare, unit, kAtLeast, n), {setDeaths(spare, unit, kSubtract, n), savedTakes(kind) ? resources(kAdd, n) : setDeaths(value, unit, kAdd, n)});
+    }
+}
+static bool hasPreserve(const std::vector<ClassicAction>& rows) {
+    return std::any_of(rows.begin(), rows.end(), [](const ClassicAction& a) { return a.type == kPreserve && isOn(a); });
+}
+// The triggers of the map for a trigger with amounts (without: itself). False: a part has more than 64 actions.
+static bool splitAmounts(const ClassicTrigger& t, int link, const SavedValues& v, std::vector<ClassicTrigger>& out) {
+    const std::vector<ClassicAction> all(t.actions.begin(), t.actions.begin() + t.actionCount());
+    if (std::none_of(all.begin(), all.end(), [&](const ClassicAction& a) { return isOn(a) && savedAmountValue(v, a) >= 0; })) return out.push_back(t), true;
+    const bool again = hasPreserve(all);
+    ClassicTrigger part = t;
+    std::vector<ClassicAction> rows;
+    bool fits = true;
+    const auto close = [&] {
+        fits = fits && rows.size() <= size_t(kClassicActions);
+        rows.resize(std::max(rows.size(), size_t(kClassicActions)));
+        part.actions = std::move(rows), rows.clear();
+        out.push_back(part);
+    };
+    for (const ClassicAction& a : all) {
+        rows.push_back(a);
+        if (!isOn(a) || savedAmountValue(v, a) < 0) continue;
+        rows.back().flags |= 2;
+        if (savedTakes(savedAmountOf(a))) rows.push_back(setDeaths(SavedValues::kValue, a.modifier, kSetTo, 0)), rows.push_back(setDeaths(SavedValues::kChanged, a.modifier, kSetTo, 1));
+        rows.push_back(setDeaths(SavedValues::kChosen, a.modifier, kSetTo, 0));
+        if (again && !hasPreserve(rows)) rows.push_back(makeClassicAction(kPreserve));
+        rows.push_back(switchAction(link, kSet));
+        close();
+        amountTriggers(t, a, link, out);
+        part = linked(t, link);
+        rows = {switchAction(link, kClear), makeClassicAction(kPreserve)};
+    }
+    close();
+    return fits;
+}
+// The trigger that splitAmounts made these from, from `first` on, and how many they are. Only when it makes exactly the same ones again.
+static std::optional<std::pair<ClassicTrigger, size_t>> joinAmounts(const std::vector<ClassicTrigger>& t, size_t first, const SavedValues& v) {
+    std::vector<ClassicAction> rows;
+    int link = -1;
+    size_t at = first;
+    for (bool start = true; at < t.size(); start = false) {
+        const ClassicTrigger& part = t[at++];
+        const int n = part.actionCount();
+        const int from = start ? 0 : 2;
+        if (n < from) return {};
+        int row = -1;
+        for (int k = from; k < n; ++k)
+            if (savedAmountValue(v, part.actions[size_t(k)]) >= 0) row = k;
+        const ClassicAction* last = n ? &part.actions[size_t(n) - 1] : nullptr;
+        const bool goesOn = row >= 0 && row < n - 1 && !isOn(part.actions[size_t(row)]) && last->type == kSetSwitch && last->modifier == kSet && last->number < 256 && (link < 0 || uint32_t(link) == last->number);
+        if (start && !goesOn) return {};
+        rows.insert(rows.end(), part.actions.begin() + from, part.actions.begin() + (goesOn ? row + 1 : n));
+        if (!goesOn) break;
+        rows.back().flags &= uint8_t(~2);
+        link = int(last->number);
+        std::vector<ClassicTrigger> between;
+        amountTriggers(part, rows.back(), link, between);
+        at += between.size();
+        if (at >= t.size()) return {};
+    }
+    if (rows.size() > size_t(kClassicActions)) return {};
+    ClassicTrigger one = t[first];
+    rows.resize(size_t(kClassicActions));
+    one.actions = std::move(rows);
+    std::vector<ClassicTrigger> same;
+    if (!splitAmounts(one, link, v, same) || same.size() != at - first || !std::equal(same.begin(), same.end(), t.begin() + ptrdiff_t(first))) return {};
+    return std::pair{std::move(one), at - first};
+}
+// A switch that no trigger uses, from the last one down (-1: none).
+static int freeSwitch(const std::vector<ClassicTrigger>& t) {
+    std::set<int> used;
+    for (const ClassicTrigger& x : t) {
+        used.insert(x.splitSwitch);
+        for (int k = 0; k < x.conditionCount(); ++k)
+            if (const auto& c = x.conditions[size_t(k)]; c.type == kSwitch) used.insert(c.resource);
+        for (int k = 0; k < x.actionCount(); ++k)
+            if (const auto& a = x.actions[size_t(k)]; a.type == kSetSwitch) used.insert(int(a.number));
+    }
+    for (int n = 255; n >= 0; --n)
+        if (!used.count(n)) return n;
+    return -1;
+}
+
 static ClassicTriggers withoutParts(const ClassicTriggers& in, const SavedValues& v) {
     ClassicTriggers out;
     out.tail = in.tail;
-    for (ClassicTrigger t : in.triggers) {
+    for (size_t n = 0; n < in.triggers.size(); ++n) {
+        ClassicTrigger t = in.triggers[n];
         if (isStart(t, v)) continue;
+        if (auto one = joinAmounts(in.triggers, n, v)) t = std::move(one->first), n += one->second - 1;
         for (int k = t.conditionCount(); k-- > 0;)
             if (sameCount(t.conditions[size_t(k)], SavedValues::kLoaded, v.unit, kAtLeast, 1)) t.removeCondition(k);
         for (int k = t.actionCount(); k-- > 0;) {
@@ -494,16 +654,23 @@ ClassicTriggers savedCollapse(const ClassicTriggers& in, const SavedValues& v) {
 bool savedExpand(const ClassicTriggers& in, const SavedValues& v, const std::vector<int>& computers, bool always, ClassicTriggers& out, std::string& error) {
     out = v.made() ? withoutParts(in, v) : in;  // (the triggers of another map or of a text can have the parts already)
     if (!v.made() || v.values.empty()) return true;
-    bool sets = false, reads = false;
+    bool sets = false, reads = false, amounts = false;
     for (const ClassicTrigger& t : out.triggers) {
-        for (int k = 0; k < t.actionCount(); ++k) sets = sets || savedValueOf(v, t.actions[size_t(k)]) >= 0;
+        for (int k = 0; k < t.actionCount(); ++k) {
+            const ClassicAction& a = t.actions[size_t(k)];
+            const bool amount = savedAmountValue(v, a) >= 0;
+            sets = sets || savedValueOf(v, a) >= 0 || (amount && savedTakes(savedAmountOf(a)));
+            reads = reads || amount, amounts = amounts || (amount && isOn(a));
+        }
         for (int k = 0; k < t.conditionCount(); ++k) reads = reads || savedValueOf(v, t.conditions[size_t(k)]) >= 0;
     }
     if (!sets && !reads && !always) return true;
     for (size_t n = 0; n < out.triggers.size(); ++n) {
         ClassicTrigger& t = out.triggers[n];
+        const std::string name = "Trigger " + std::to_string(n + 1);
         bool uses = false;
         for (int k = 0; k < t.conditionCount(); ++k) uses = uses || savedValueOf(v, t.conditions[size_t(k)]) >= 0;
+        bool turned = false;
         std::vector<ClassicAction> rows;
         for (int k = 0; k < t.actionCount(); ++k) {
             const ClassicAction& a = t.actions[size_t(k)];
@@ -513,6 +680,15 @@ bool savedExpand(const ClassicTriggers& in, const SavedValues& v, const std::vec
                 rows.push_back(wait);
             }
             rows.push_back(a);
+            if (const SavedAmount kind = savedAmountOf(a); kind != SavedAmount::None) {
+                if (savedAmountValue(v, a) < 0) rows.back().flags |= 2, turned = true;  // (a value of another mod: the game must not create its units)
+                else uses = true;
+                if (!isOn(rows.back())) continue;
+                if (a.depth) return error = name + " cannot have an amount of a saved value in a block", false;
+                if ((kind == SavedAmount::TakeOre || kind == SavedAmount::TakeGas) && a.player > 11 && a.player != 13)
+                    return error = name + " can save the resources of one player only", false;
+                continue;
+            }
             const int value = savedValueOf(v, a);
             if (value < 0) continue;
             uses = true;
@@ -522,10 +698,18 @@ bool savedExpand(const ClassicTriggers& in, const SavedValues& v, const std::vec
             rows.push_back(mark);
         }
         const bool more = std::any_of(rows.begin(), rows.end(), [](const ClassicAction& a) { return a.type == kClassicCrigType; });  // (a trigger with a block has 64 rows too: ClassicTrigger::actions)
-        if (rows.size() > size_t(kClassicActions) && !more) return error = "Trigger " + std::to_string(n + 1) + " needs more than 64 actions with its saved values", false;
-        if (rows.size() != size_t(t.actionCount())) rows.resize(std::max(rows.size(), size_t(kClassicActions))), t.actions = std::move(rows);
+        if (rows.size() > size_t(kClassicActions) && !more) return error = name + " needs more than 64 actions with its saved values", false;
+        if (turned || rows.size() != size_t(t.actionCount())) rows.resize(std::max(rows.size(), size_t(kClassicActions))), t.actions = std::move(rows);
         if (uses && !t.addCondition(deaths(SavedValues::kLoaded, v.unit, kAtLeast, 1)))
-            return error = "Trigger " + std::to_string(n + 1) + " can have only 15 conditions with a saved value", false;
+            return error = name + " can have only 15 conditions with a saved value", false;
+    }
+    if (amounts) {
+        const int link = freeSwitch(out.triggers);
+        if (link < 0) return error = "An amount of a saved value needs a switch that no trigger uses", false;
+        std::vector<ClassicTrigger> all;
+        for (size_t n = 0; n < out.triggers.size(); ++n)
+            if (!splitAmounts(out.triggers[n], link, v, all)) return error = "Trigger " + std::to_string(n + 1) + " needs more than 64 actions with its saved values", false;
+        out.triggers = std::move(all);
     }
     // The last trigger: the numbers of the others stay the same.
     ClassicTrigger start = ClassicTrigger::make();

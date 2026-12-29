@@ -11185,3 +11185,16 @@ Turned off snap to grid for sprites	Привязка спрайтов к сет�
 Turned on snap to grid for locations	Привязка областей к сетке включена
 Turned off snap to grid for locations	Привязка областей к сетке выключена
 Some units and places do not work. See Create units.	Некоторые юниты и места не подходят. См. «Создать юниты».
+Set {1} to the {5} of {6}.	Задать {1}: {5}, {6}.
+Set {1} to the number of {7} of {6} at {8}, up to 100.	Задать {1} по числу {7}, {6}, {8}, до 100.
+Add {1} to the {5} of {6}.	Прибавить {1}: {5}, {6}.
+Create {1} {7} at {8} for {6}, up to 255.	Создать {1} {7} в {8} для {6}, до 255.
+Set {1} to resources	Задать {1} по ресурсам
+Set {1} to unit count	Задать {1} по числу юнитов
+Add {1} to resources	Прибавить {1} к ресурсам
+Create {1} units	Создать {1} юнитов
+Trigger <1> can save the resources of one player only	Триггер <1> может сохранить ресурсы только одного игрока
+Trigger <1> cannot have an amount of a saved value in a block	В триггере <1> количество сохраняемого значения не может быть в блоке
+An amount of a saved value needs a switch that no trigger uses	Количеству сохраняемого значения нужен переключатель, который не используется триггерами
+Trigger <1> needs more than 64 actions with its saved values	Триггеру <1> нужно больше 64 действий вместе с сохраняемыми значениями
+Trigger <1> can have only 15 conditions with a saved value	В триггере <1> с сохраняемым значением может быть только 15 условий

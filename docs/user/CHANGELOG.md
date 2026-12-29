@@ -35,6 +35,7 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 
 ### Classic triggers
 
+- Saved values of a mod can hold what a player has: set a value to the minerals, the gas or the number of units of a player. In a later mission, add it to the resources or create that many units. Add action has these for each saved value.
 - Add a condition or an action, and its first value opens. Enter takes the value and opens the next one, so you can fill in a trigger with the keyboard only. Esc stops.
 
 ## 0.9.9

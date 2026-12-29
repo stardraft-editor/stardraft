@@ -59,7 +59,7 @@ inline std::wstring ctCrigValueText(const std::string& kind, const std::string& 
 // The sentence of a condition or action (`t` and `index` give an action's trigger and row: its blocks' variables; null
 // for a condition). Each value is a chip; a sentence that starts with a value starts with a capital.
 // A saved value's row in a mission of a mod (core/saved_values.inc): its words and its chips (`chip`: kSavedChip and the
-// next numbers; -1: a word). Empty: another row.
+// next numbers, or a parameter of the row's action, whose text the caller makes; -1: a word). Empty: another row.
 constexpr int kSavedChip = 1000;
 struct SavedPart {
     std::wstring text;
@@ -110,7 +110,10 @@ std::vector<CtSegment> ctSentenceParts(const E& e, int kind, const ClassicTrigge
     if constexpr (std::is_same_v<E, ClassicAction>)
         if (kind == 1 && t) scope = ctScopeOf(*t, index);
     {  // a saved value's row (ClassicNames::conditionSentence, actionSentence are set in a mission's map)
-        for (SavedPart& p : savedRowParts(e)) out.push_back({p.chip < 0 ? CtPart::Word : CtPart::Chip, std::move(p.text), p.chip});
+        for (SavedPart& p : savedRowParts(e)) {
+            if (def && p.chip >= 0 && p.chip < int(def->params.size())) p.text = env.chipText(def->params[size_t(p.chip)], classicValue(e, def->params[size_t(p.chip)].field));
+            out.push_back({p.chip < 0 ? CtPart::Word : CtPart::Chip, std::move(p.text), p.chip});
+        }
         if (!out.empty()) return out;
     }
     if (!def) {

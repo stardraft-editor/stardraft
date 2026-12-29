@@ -11181,6 +11181,19 @@ constexpr UiText kRows[] = {
     {L"Turned on snap to grid for locations", L"Ajuste de ubicaciones a la cuadr\u00EDcula activado"},
     {L"Turned off snap to grid for locations", L"Ajuste de ubicaciones a la cuadr\u00EDcula desactivado"},
     {L"Some units and places do not work. See Create units.", L"Algunas unidades y lugares no funcionan. Consulta Crear unidades."},
+    {L"Set {1} to the {5} of {6}.", L"Establecer {1} en: {5} de {6}."},
+    {L"Set {1} to the number of {7} of {6} at {8}, up to 100.", L"Establecer {1} en el n\u00FAmero de {7} de {6} en {8}, hasta 100."},
+    {L"Add {1} to the {5} of {6}.", L"Sumar {1} a: {5} de {6}."},
+    {L"Create {1} {7} at {8} for {6}, up to 255.", L"Crear {1} {7} en {8} para {6}, hasta 255."},
+    {L"Set {1} to resources", L"Establecer {1} en recursos"},
+    {L"Set {1} to unit count", L"Establecer {1} en n\u00FAmero de unidades"},
+    {L"Add {1} to resources", L"Sumar {1} a los recursos"},
+    {L"Create {1} units", L"Crear {1} unidades"},
+    {L"Trigger <1> can save the resources of one player only", L"El disparador <1> solo puede guardar los recursos de un jugador"},
+    {L"Trigger <1> cannot have an amount of a saved value in a block", L"El disparador <1> no puede tener una cantidad de un valor guardado en un bloque"},
+    {L"An amount of a saved value needs a switch that no trigger uses", L"Una cantidad de un valor guardado necesita un interruptor que ning\u00FAn disparador use"},
+    {L"Trigger <1> needs more than 64 actions with its saved values", L"El disparador <1> necesita m\u00E1s de 64 acciones con sus valores guardados"},
+    {L"Trigger <1> can have only 15 conditions with a saved value", L"El disparador <1> solo puede tener 15 condiciones con un valor guardado"},
 };
 }  // namespace
 std::span<const UiText> langTableEs() { return kRows; }

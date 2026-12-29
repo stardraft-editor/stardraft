@@ -11185,3 +11185,16 @@ Turned off snap to grid for sprites	스프라이트 격자 맞춤을 껐습니�
 Turned on snap to grid for locations	로케이션 격자 맞춤을 켰습니다
 Turned off snap to grid for locations	로케이션 격자 맞춤을 껐습니다
 Some units and places do not work. See Create units.	일부 유닛과 위치에서는 작동하지 않습니다. 유닛 생성 참고.
+Set {1} to the {5} of {6}.	{1}: {6}의 {5}(으)로 설정.
+Set {1} to the number of {7} of {6} at {8}, up to 100.	{1}: {8}에 있는 {6}의 {7} 수로 설정, 최대 100.
+Add {1} to the {5} of {6}.	{6}의 {5}에 {1} 더하기.
+Create {1} {7} at {8} for {6}, up to 255.	{8}에 {6}의 {7} {1}만큼 생성, 최대 255.
+Set {1} to resources	{1}: 자원으로 설정
+Set {1} to unit count	{1}: 유닛 수로 설정
+Add {1} to resources	자원에 {1} 더하기
+Create {1} units	{1}만큼 유닛 생성
+Trigger <1> can save the resources of one player only	트리거 <1>은(는) 한 플레이어의 자원만 저장할 수 있습니다
+Trigger <1> cannot have an amount of a saved value in a block	트리거 <1>의 블록에는 저장 값의 수량을 넣을 수 없습니다
+An amount of a saved value needs a switch that no trigger uses	저장 값의 수량에는 어떤 트리거도 쓰지 않는 스위치가 필요합니다
+Trigger <1> needs more than 64 actions with its saved values	트리거 <1>은(는) 저장 값을 포함하면 동작이 64개보다 많이 필요합니다
+Trigger <1> can have only 15 conditions with a saved value	트리거 <1>은(는) 저장 값을 쓰면 조건을 15개만 가질 수 있습니다
