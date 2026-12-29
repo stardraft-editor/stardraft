@@ -81,7 +81,7 @@ void mirroredCopyPoll() {
         setTerrainKind(1);
         pasteMapCopy(app);
         setMessage(tr(L"Mirrored tiles: ") + std::to_wstring(result.approximate) + tr(L" approximate, ") + std::to_wstring(result.unmatched) +
-                   L" unmatched. Click to place them. Esc cancels.");
+                   tr(L" unmatched. Click to place them. Esc cancels."));
     } catch (const std::exception& e) {
         setMessage(trMessage(e.what()));
     }

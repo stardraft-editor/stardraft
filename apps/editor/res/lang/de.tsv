@@ -863,8 +863,8 @@ Building	Erstellen läuft
 Build the project's map with euddraft (Ctrl+B)	Karte des Projekts mit euddraft erstellen (Strg+B)
 Debug mode off: Build does not add index checks or the trace for epTrace	Debugmodus aus: Erstellen fügt keine Indexprüfungen und keine Ablaufverfolgung für epTrace hinzu
 Debug mode on: Build adds index checks and the trace for epTrace	Debugmodus ein: Erstellen fügt Indexprüfungen und die Ablaufverfolgung für epTrace hinzu
-Turn off debug mode. Release your map without it.	Debug-Modus ausschalten. Veröffentlichen Sie Ihre Karte ohne ihn.
-Turn on debug mode: index checks and the epTrace trace	Debug-Modus einschalten: Indexprüfungen und Trace für epTrace
+Debug mode is on. Turn it off for a release.	Der Debugmodus ist an. Für eine Veröffentlichung ausschalten.
+Debug mode: add index checks and the epTrace trace to the build	Debugmodus: fügt dem Build Indexprüfungen und den epTrace-Trace hinzu
 &New EUD project\tCtrl+Shift+N	&Neues EUD-Projekt\tStrg+Umschalt+N
 &Open project…	Projekt &öffnen…
 Convert &map to project…	Karte in ein &Projekt umwandeln…
@@ -1890,7 +1890,7 @@ Loading the portrait…	Porträt wird geladen…
 Name in the game (stat_txt.tbl string 	Name im Spiel (stat_txt.tbl-Text 
 Renamed: 	Umbenannt: 
 Change the name that the game shows. Each entry that uses this string gets the new name.	Ändert den Namen, den das Spiel anzeigt. Jeder Eintrag, der diesen Text verwendet, erhält den neuen Namen.
-Show only the changed entries	Nur geänderte Einträge anzeigen
+Changed: show only the changed entries	Geändert: Nur die geänderten Einträge anzeigen
  (the current player's)	 (der des aktuellen Spielers)
 Unit types	Einheitentypen
 Numbers	Zahlen
@@ -2412,7 +2412,7 @@ Link selected units	Ausgewählte Einheiten verknüpfen
 Go to linked unit	Zur verknüpften Einheit gehen
  locations	 Orte
 Brushes	Pinsel
-Number of brushes around the symmetry center: 1 to 64	Anzahl der Pinsel um das Symmetriezentrum: 1 bis 64
+Brushes: how many go around the symmetry center, 1 to 64	Pinsel: Anzahl um das Symmetriezentrum, 1 bis 64
 Start locations	Startorte
 &Place them	&Platzieren
 &Save anyway	Trotzdem &speichern
@@ -5279,7 +5279,7 @@ Mirror across the 2:1 line from bottom left to top right	An der 2:1-Linie von li
 Symmetry: click to select the mirrors (Alt+0 to Alt+6)	Symmetrie: Klicken, um die Spiegel zu wählen (Alt+0 bis Alt+6)
 Symmetry options: the rotation, the copies to place and the terrain of each copy	Symmetrieoptionen: die Drehung, die zu setzenden Kopien und das Gelände jeder Kopie
 Symmetry options: the rotation	Symmetrieoptionen: die Drehung
-Show overlays for the ground, tiles and units	Overlays für Boden, Felder und Einheiten anzeigen
+Overlays: show the ground, tiles and units in colors	Overlays: Boden, Felder und Einheiten farbig anzeigen
 Turn clockwise what is on the cursor (R, experimental)	Auf dem Cursor Liegendes im Uhrzeigersinn drehen (R, experimentell)
 Turn back what is on the cursor (Shift+R, experimental)	Auf dem Cursor Liegendes zurückdrehen (Umschalt+R, experimentell)
 Invite	Einladen

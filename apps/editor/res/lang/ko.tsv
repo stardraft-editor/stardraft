@@ -863,8 +863,8 @@ Building	빌드 중
 Build the project's map with euddraft (Ctrl+B)	euddraft로 프로젝트 맵을 빌드합니다 (Ctrl+B)
 Debug mode off: Build does not add index checks or the trace for epTrace	디버그 모드 끔: 빌드에 인덱스 검사나 epTrace용 추적이 추가되지 않습니다
 Debug mode on: Build adds index checks and the trace for epTrace	디버그 모드 켬: 빌드에 인덱스 검사와 epTrace용 추적이 추가됩니다
-Turn off debug mode. Release your map without it.	디버그 모드를 끕니다. 맵은 디버그 모드 없이 배포하세요.
-Turn on debug mode: index checks and the epTrace trace	디버그 모드 켜기: 인덱스 검사와 epTrace 추적
+Debug mode is on. Turn it off for a release.	디버그 모드가 켜져 있습니다. 배포할 때는 끄세요.
+Debug mode: add index checks and the epTrace trace to the build	디버그 모드: 빌드에 인덱스 검사와 epTrace 추적을 추가합니다
 &New EUD project\tCtrl+Shift+N	새 EUD 프로젝트(&N)\tCtrl+Shift+N
 &Open project…	프로젝트 열기(&O)…
 Convert &map to project…	맵을 프로젝트로 변환(&M)…
@@ -1891,7 +1891,7 @@ Loading the portrait…	초상화를 불러오는 중…
 Name in the game (stat_txt.tbl string 	게임 안의 이름 (stat_txt.tbl 문자열 
 Renamed: 	이름 바꿈: 
 Change the name that the game shows. Each entry that uses this string gets the new name.	게임이 표시하는 이름을 바꿉니다. 이 문자열을 사용하는 모든 항목이 새 이름을 받습니다.
-Show only the changed entries	변경된 항목만 표시
+Changed: show only the changed entries	변경됨: 변경된 항목만 표시합니다
  (the current player's)	 (현재 플레이어의 값)
 Unit types	유닛 종류
 Numbers	숫자
@@ -2412,7 +2412,7 @@ Link selected units	선택한 유닛 연결
 Go to linked unit	연결된 유닛으로 이동
  locations	 로케이션
 Brushes	브러시 수
-Number of brushes around the symmetry center: 1 to 64	대칭 중심 둘레의 브러시 수: 1~64
+Brushes: how many go around the symmetry center, 1 to 64	브러시: 대칭 중심 둘레의 개수, 1~64
 Start locations	시작 위치
 &Place them	배치(&P)
 &Save anyway	그래도 저장(&S)
@@ -5294,7 +5294,7 @@ Mirror across the 2:1 line from bottom left to top right	왼쪽 아래에서 오
 Symmetry: click to select the mirrors (Alt+0 to Alt+6)	대칭: 클릭하여 대칭을 선택합니다 (Alt+0~Alt+6)
 Symmetry options: the rotation, the copies to place and the terrain of each copy	대칭 옵션: 회전, 배치할 사본, 각 사본의 지형
 Symmetry options: the rotation	대칭 옵션: 회전
-Show overlays for the ground, tiles and units	땅, 타일, 유닛의 오버레이를 표시합니다
+Overlays: show the ground, tiles and units in colors	오버레이: 땅, 타일, 유닛을 색으로 표시합니다
 Turn clockwise what is on the cursor (R, experimental)	커서의 내용을 시계 방향으로 회전 (R, 실험적 기능)
 Turn back what is on the cursor (Shift+R, experimental)	커서의 내용을 반시계 방향으로 회전 (Shift+R, 실험적 기능)
 Invite	초대

@@ -828,8 +828,8 @@ Report feedback: what works, what does not, ideas	Отправить отзыв:
 Building	Сборка
 Build the project's map with euddraft (Ctrl+B)	Собрать карту проекта с помощью euddraft (Ctrl+B)
 Debug mode on: Build adds index checks and the trace for epTrace	Режим отладки включён: «Собрать» добавляет проверки индексов и трассировку для epTrace
-Turn off debug mode. Release your map without it.	Выключить режим отладки. Выпускайте карту без него.
-Turn on debug mode: index checks and the epTrace trace	Включить режим отладки: проверка индексов и трассировка для epTrace
+Debug mode is on. Turn it off for a release.	Режим отладки включён. Выключите его для выпуска.
+Debug mode: add index checks and the epTrace trace to the build	Режим отладки: добавляет в сборку проверки индексов и трассировку epTrace
 &New EUD project\tCtrl+Shift+N	Новый проект &EUD\tCtrl+Shift+N
 &Open project…	&Открыть проект…
 Convert &map to project…	Преобразовать &карту в проект…
@@ -1891,7 +1891,7 @@ Loading the portrait…	Загрузка портрета…
 Name in the game (stat_txt.tbl string 	Имя в игре (строка stat_txt.tbl 
 Renamed: 	Переименовано: 
 Change the name that the game shows. Each entry that uses this string gets the new name.	Изменить имя, которое показывает игра. Каждая запись, которая использует эту строку, получает новое имя.
-Show only the changed entries	Показать только изменённые записи
+Changed: show only the changed entries	Изменённые: показать только изменённые записи
  (the current player's)	 (текущего игрока)
 Unit types	Типы юнитов
 Numbers	Числа
@@ -2412,7 +2412,7 @@ Link selected units	Связать выбранные юниты
 Go to linked unit	Перейти к связанному юниту
  locations	 местоположение(й)
 Brushes	Кисти
-Number of brushes around the symmetry center: 1 to 64	Число кистей вокруг центра симметрии: от 1 до 64
+Brushes: how many go around the symmetry center, 1 to 64	Кисти: сколько их вокруг центра симметрии, от 1 до 64
 Start locations	Начальные позиции
 &Place them	&Разместить их
 &Save anyway	&Всё равно сохранить
@@ -5279,7 +5279,7 @@ Mirror across the 2:1 line from bottom left to top right	Отразить по �
 Symmetry: click to select the mirrors (Alt+0 to Alt+6)	Симметрия: щёлкните, чтобы выбрать зеркала (Alt+0 – Alt+6)
 Symmetry options: the rotation, the copies to place and the terrain of each copy	Параметры симметрии: поворот, копии для размещения и местность каждой копии
 Symmetry options: the rotation	Параметры симметрии: поворот
-Show overlays for the ground, tiles and units	Показать наложения для земли, тайлов и юнитов
+Overlays: show the ground, tiles and units in colors	Наложения: показывают землю, тайлы и юнитов в цвете
 Turn clockwise what is on the cursor (R, experimental)	Повернуть по часовой стрелке то, что под курсором (R, экспериментально)
 Turn back what is on the cursor (Shift+R, experimental)	Повернуть обратно то, что под курсором (Shift+R, экспериментально)
 Invite	Пригласить

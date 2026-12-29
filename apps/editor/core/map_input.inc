@@ -1113,7 +1113,7 @@ void mapMouseUp(AppState& app, int sx, int sy, unsigned mods) {
             app.terrainSelOp = 0;
             const size_t n = terrainSelCount();
             setMessage(app, n ? tr(L"Selected ") + std::to_wstring(n) + (n == 1 ? tr(L" tile") : tr(L" tiles")) +
-                                    L". Shift+drag adds tiles. Ctrl+drag removes tiles."
+                                    tr(L". Shift+drag adds tiles. Ctrl+drag removes tiles.")
                               : std::wstring(L"Cleared the terrain selection"));
             break;
         }
@@ -1398,7 +1398,7 @@ void mapTurnOrMirror(AppState& app, int turn, bool upDown) {
             dropped = app.ed->mirrorTerrainClipboard(upDown);
         }
         shareTerrainCopy(*app.ed);
-        const std::wstring done = turn ? L"Turned the terrain (experimental)" : upDown ? L"Mirrored the terrain top and bottom" : L"Mirrored the terrain left and right";
+        const std::wstring done = tr(turn ? L"Turned the terrain (experimental)" : upDown ? L"Mirrored the terrain top and bottom" : L"Mirrored the terrain left and right");
         setMessage(app, dropped ? done + tr(L". Left out ") + std::to_wstring(dropped) + tr(L" doodads that cannot turn")
                                 : done + tr(L" (R and Shift+R turn it, M and Shift+M mirror it)"));
     } else if (what == 2) {

@@ -874,7 +874,7 @@ public:
         };
         static const wchar_t* const kSizeTip = L"Brush size: 1 to 32 (Alt+wheel on the map)";  // (typed: up to 999, kBrushTypedMax)
         static const wchar_t* const kTurnsTip =
-            L"Number of brushes around the symmetry center: 1 to 64";
+            L"Brushes: how many go around the symmetry center, 1 to 64";
         static const wchar_t* const kHeightTip =
             L"Brush height: 1 to 32. Leave empty to use the size.";  // (typed: up to 999)
         if (stripHasSize() && app.mode == Mode::Terrain) {

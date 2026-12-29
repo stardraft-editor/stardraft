@@ -863,8 +863,8 @@ Building	Compilation
 Build the project's map with euddraft (Ctrl+B)	Compiler la carte du projet avec euddraft (Ctrl+B)
 Debug mode off: Build does not add index checks or the trace for epTrace	Mode débogage désactivé: la compilation n'ajoute ni les vérifications d'index ni la trace pour epTrace
 Debug mode on: Build adds index checks and the trace for epTrace	Mode débogage activé: la compilation ajoute les vérifications d'index et la trace pour epTrace
-Turn off debug mode. Release your map without it.	Désactive le mode débogage. Publiez votre carte sans lui.
-Turn on debug mode: index checks and the epTrace trace	Active le mode débogage : contrôle des index et trace pour epTrace
+Debug mode is on. Turn it off for a release.	Le mode débogage est activé. Désactivez-le pour une publication.
+Debug mode: add index checks and the epTrace trace to the build	Mode débogage : ajoute à la compilation les vérifications d'index et la trace epTrace
 &New EUD project\tCtrl+Shift+N	&Nouveau projet EUD\tCtrl+Shift+N
 &Open project…	&Ouvrir un projet…
 Convert &map to project…	Convertir la &carte en projet…
@@ -1890,7 +1890,7 @@ Loading the portrait…	Chargement du portrait…
 Name in the game (stat_txt.tbl string 	Nom dans le jeu (chaîne de stat_txt.tbl 
 Renamed: 	Renommé: 
 Change the name that the game shows. Each entry that uses this string gets the new name.	Modifiez le nom affiché par le jeu. Chaque entrée qui utilise cette chaîne reçoit le nouveau nom.
-Show only the changed entries	Afficher seulement les entrées modifiées
+Changed: show only the changed entries	Modifiées : n'affiche que les entrées modifiées
  (the current player's)	 (celui du joueur actuel)
 Unit types	Types d'unités
 Numbers	Nombres
@@ -2412,7 +2412,7 @@ Link selected units	Lier les unités sélectionnées
 Go to linked unit	Aller à l'unité liée
  locations	 emplacements
 Brushes	Pinceaux
-Number of brushes around the symmetry center: 1 to 64	Nombre de pinceaux autour du centre de symétrie : 1 à 64
+Brushes: how many go around the symmetry center, 1 to 64	Pinceaux : nombre autour du centre de symétrie, 1 à 64
 Start locations	Positions de départ
 &Place them	&Les placer
 &Save anyway	&Enregistrer quand même
@@ -5279,7 +5279,7 @@ Mirror across the 2:1 line from bottom left to top right	Miroir selon la ligne 2
 Symmetry: click to select the mirrors (Alt+0 to Alt+6)	Symétrie: cliquez pour choisir les miroirs (Alt+0 à Alt+6)
 Symmetry options: the rotation, the copies to place and the terrain of each copy	Options de symétrie: la rotation, les copies à placer et le terrain de chaque copie
 Symmetry options: the rotation	Options de symétrie: la rotation
-Show overlays for the ground, tiles and units	Afficher les superpositions du sol, des tuiles et des unités
+Overlays: show the ground, tiles and units in colors	Superpositions : affichent le sol, les tuiles et les unités en couleurs
 Turn clockwise what is on the cursor (R, experimental)	Pivoter dans le sens horaire ce qui est sous le curseur (R, expérimental)
 Turn back what is on the cursor (Shift+R, experimental)	Pivoter dans le sens inverse ce qui est sous le curseur (Shift+R, expérimental)
 Invite	Inviter

@@ -166,7 +166,7 @@ public:
         };
         changed_.setGlyph(stardraft::kit::IconGlyph::ofIcon(int(UiIcon::Filter)));
         changed_.setStyle(stardraft::kit::IconStyle::Face);
-        changed_.setTip(L"Show only the changed entries");
+        changed_.setTip(L"Changed: show only the changed entries");
         changed_.onClick = [this] { toggleChanged(); };
         add(tabs_, {0, 0, 0, 0});
         add(search_, {0, 0, 0, 0});

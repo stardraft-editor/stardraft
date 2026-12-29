@@ -830,8 +830,8 @@ Report feedback: what works, what does not, ideas	提交反馈：哪些好用、
 Building	生成中
 Build the project's map with euddraft (Ctrl+B)	使用 euddraft 生成项目地图 (Ctrl+B)
 Debug mode on: Build adds index checks and the trace for epTrace	调试模式开启：生成时添加索引检查和 epTrace 的跟踪信息
-Turn off debug mode. Release your map without it.	关闭调试模式。发布地图时请勿使用。
-Turn on debug mode: index checks and the epTrace trace	开启调试模式：索引检查和 epTrace 跟踪
+Debug mode is on. Turn it off for a release.	调试模式已开启。发布时请关闭。
+Debug mode: add index checks and the epTrace trace to the build	调试模式：在构建中添加索引检查和 epTrace 跟踪
 &New EUD project\tCtrl+Shift+N	新建 EUD 项目(&N)\tCtrl+Shift+N
 &Open project…	打开项目(&O)…
 Convert &map to project…	将地图转换为项目(&M)…
@@ -1889,7 +1889,7 @@ Loading the portrait…	正在加载头像…
 Name in the game (stat_txt.tbl string 	游戏中的名称（stat_txt.tbl 字符串 
 Renamed: 	已重命名：
 Change the name that the game shows. Each entry that uses this string gets the new name.	更改游戏显示的名称。使用此字符串的每个条目都会获得新名称。
-Show only the changed entries	仅显示已更改的条目
+Changed: show only the changed entries	已更改：仅显示已更改的条目
  (the current player's)	（当前玩家的）
 Unit types	单位类型
 Numbers	数字
@@ -2412,7 +2412,7 @@ Link selected units	连接所选单位
 Go to linked unit	跳到连接的单位
  locations	 个位置
 Brushes	笔刷数
-Number of brushes around the symmetry center: 1 to 64	对称中心周围的笔刷数量：1 到 64
+Brushes: how many go around the symmetry center, 1 to 64	笔刷：对称中心周围的数量，1 到 64
 Start locations	起始位置
 &Place them	放置(&P)
 &Save anyway	仍然保存(&S)
@@ -5279,7 +5279,7 @@ Mirror across the 2:1 line from bottom left to top right	沿从左下到右上�
 Symmetry: click to select the mirrors (Alt+0 to Alt+6)	对称：点击选择镜像（Alt+0 到 Alt+6）
 Symmetry options: the rotation, the copies to place and the terrain of each copy	对称选项：旋转、要放置的副本以及每个副本的地形
 Symmetry options: the rotation	对称选项：旋转
-Show overlays for the ground, tiles and units	显示地面、图块和单位的叠加层
+Overlays: show the ground, tiles and units in colors	叠加层：以颜色显示地面、图块和单位
 Turn clockwise what is on the cursor (R, experimental)	顺时针旋转光标上的内容（R，实验性）
 Turn back what is on the cursor (Shift+R, experimental)	逆时针旋转光标上的内容（Shift+R，实验性）
 Invite	邀请

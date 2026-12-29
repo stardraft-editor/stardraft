@@ -543,7 +543,7 @@ bool commandMapEdit(AppState& app, int id) {
             for (const Unit& u : app.ed->clipboard()) neutral += app.ed->staysNeutral(u.type);
             setMessage(tr(L"Paste ") + std::to_wstring(copied) + tr(L" units for Player ") + std::to_wstring(player + 1) +
                        (neutral ? tr(L" (resources and critters stay neutral)") : L"") +
-                       L". Click to place them. Esc stops.");
+                       tr(L". Click to place them. Esc stops."));
             app.dirty = true;
             return true;
         }

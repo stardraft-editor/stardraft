@@ -202,7 +202,7 @@ void tilesStampChosen() {
     for (uint16_t v : gTiles->stamp) n += v != 0xFFFF;
     tilesToBrush();
     setMessage(tr(L"Brush: the ") + std::to_wstring(gTiles->stampW) + L" x " + std::to_wstring(gTiles->stampH) + tr(L" tiles you selected (") + std::to_wstring(n) +
-               L" tiles). Click or drag to place them. Hold Shift to place them at random.");
+               tr(L" tiles). Click or drag to place them. Hold Shift to place them at random."));
     appState().dirty = true;
 }
 
