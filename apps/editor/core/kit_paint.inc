@@ -131,6 +131,20 @@ inline draw::Color drawIconFace(draw::Canvas& c, draw::Rect r, Ico g, Tone tone,
     return col;
 }
 
+// An eye: show or hide (docs/dev/PATTERNS.md, "Show or hide"): open in the accent while it shows, closed while it does not.
+inline void drawEye(draw::Canvas& c, draw::Rect r, bool shown, bool over, bool enabled = true) {
+    r = square(r);
+    if (over && enabled) c.roundBox(r, kCtlHot, draw::kNone, float(scale(stardraft::kit::kRadius)));
+    drawGlyph(c, r, shown ? UiIcon::Show : UiIcon::ShowOff, !enabled ? kFaint : shown ? (over ? kAccentBright : kAccent) : over ? kText : kFaint);
+}
+// The button that plays a sound or a video. While it plays: Stop, or Pause when a second click goes on from there.
+inline void drawPlay(draw::Canvas& c, draw::Rect r, bool playing, bool over, bool pauses = false) {
+    drawIconFace(c, r, !playing ? UiIcon::Play : pauses ? UiIcon::Pause : UiIcon::Stop, Tone::Primary, playing, over);
+}
+inline const wchar_t* playTip(bool playing, bool pauses = false) { return !playing ? L"Play" : pauses ? L"Pause" : L"Stop"; }
+// The chevron of a fold: down while it is open, right while it is closed.
+inline void drawFold(draw::Canvas& c, draw::Rect r, bool open, bool lit) { drawGlyph(c, r, open ? UiIcon::ChevronDown : UiIcon::ChevronRight, lit ? kText : kDim); }
+
 // --- Links and marks ----------------------------------------------------------------------------------------------
 // A link's face in its box `r`: its text, and a line under it while the mouse is on it (not for the quiet tone).
 inline void drawLinkFace(draw::Canvas& c, draw::Rect r, const std::wstring& text, Tone tone, bool over) {
@@ -266,6 +280,7 @@ inline void drawChipFace(draw::Canvas& c, draw::Rect r, bool over, bool dim = fa
 // Text on a ground that stays dark in both themes (the game's pictures, the command card: SHL-103): the dark theme's text
 // colors. The theme's own kText and kDim are dark in the light theme, so they cannot be read there.
 constexpr draw::Color kPictureText = draw::rgb(224, 224, 224), kPictureDim = draw::rgb(148, 148, 148);
+constexpr draw::Color kCellGround = draw::rgb(20, 21, 24), kCellHot = draw::rgb(36, 39, 44), kCellLine = draw::rgb(44, 47, 52);  // (a grid of pictures: drawPictureCell)
 constexpr draw::Color kGameTextGround = draw::rgb(17, 17, 17);  // the ground of the game's text colors
 
 // The groove that a row of tools or a segmented choice sits in: one quiet box, a shade darker than a button.
@@ -362,14 +377,19 @@ inline draw::Rect drawCardButton(draw::Canvas& c, draw::Rect pic, int k, UiIcon 
     c.icon(r, int(icon), over ? (danger ? kBad : kText) : kDim, scale(16));
     return r;
 }
+// A cell of a grid of game pictures (icons, wireframes, frames, colors): a dark ground in both themes, as the game's. The
+// caller draws the picture in it. `shown`: the frame that plays now, not the selected one.
+inline void drawPictureCell(draw::Canvas& c, draw::Rect r, bool selected, bool over, bool shown = false) {
+    c.roundBox(r, selected ? kSel : over ? kCellHot : kCellGround, selected ? kAccent : shown ? kAccentLine : kCellLine, float(scale(stardraft::kit::kRadius)));
+}
 // A heading in a list: a chevron, the name and a line to the right edge. Returns the chevron's box (its click opens or
 // closes the heading). `room`: what the caller paints at the right end.
 inline draw::Rect drawListHeading(draw::Canvas& c, draw::Rect r, const std::wstring& name, bool open, bool selected, bool over, int room = 0) {
     drawListRow(c, r, selected, over);
     const draw::Rect chevron{r.left + scale(2), r.top, r.left + scale(20), r.bottom};
-    drawGlyph(c, chevron, open ? UiIcon::ChevronDown : UiIcon::ChevronRight, over ? kText : kDim, 12);
+    drawFold(c, chevron, open, over || selected);
     const int x = chevron.right + scale(2), end = std::min(r.right - room, x + c.measure(name));
-    c.text({x, r.top, r.right - room, r.bottom}, name, selected ? kAccent : kDim, draw::kMiddle | draw::kEllipsis);
+    c.text({x, r.top, r.right - room, r.bottom}, name, rowText(selected), draw::kMiddle | draw::kEllipsis);
     if (end + scale(8) < r.right - room) c.fill({end + scale(8), (r.top + r.bottom) / 2, r.right - room - scale(4), (r.top + r.bottom) / 2 + 1}, kBorder);
     return chevron;
 }
@@ -522,6 +542,11 @@ inline void drawGrip(draw::Canvas& c, int x, int y, bool on) {
             const int dx = x + gx * scale(5), dy = y + gy * scale(5);
             c.fill({dx, dy, dx + scale(2), dy + scale(2)}, on ? kAccent : kGripDot);
         }
+}
+// A row that a drag moves (over its drawListRow): the tint while it is dragged, and the grip at its left under the mouse.
+inline void drawReorderRow(draw::Canvas& c, draw::Rect row, bool dragged, bool over, int indent = 0) {
+    if (dragged) c.fill(row, kSel, 160);
+    if (dragged || over) drawGrip(c, row.left + scale(5) + indent, (row.top + row.bottom) / 2 - scale(6), dragged);
 }
 inline void drawDropLine(draw::Canvas& c, int x0, int x1, int y) { c.fill({x0, y - scale(1), x1, y + scale(1)}, kAccent); }
 // Where a dragged row goes for the mouse at `y`: the first row whose middle is below it (else after the last row).

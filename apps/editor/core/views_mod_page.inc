@@ -905,7 +905,7 @@ private:
             using P = ModSettingsPart;
             std::vector<stardraft::kit::MenuItem> items{P::menuItem(tr(L"Open map"), UiIcon::Open, go, there), P::menuItem(tr(L"Start the game with this map"), UiIcon::Play, [path] { modStartWithMap(path); }, there),
                                                         P::menuItem(tr(L"Show in folder"), UiIcon::Folder, [path] { shellRevealFile(path); }, there)};
-            if (!inFolder) items.push_back(P::menuLine()), items.push_back(P::menuItem(tr(L"Remove from list"), UiIcon::Remove, off));
+            if (!inFolder) items.push_back(P::menuLine()), items.push_back(P::menuItem(tr(L"Remove from list"), UiIcon::Close, off));
             shellPopupMenuAt(*this, at, std::move(items), name, {});
         };
     }

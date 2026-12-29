@@ -308,8 +308,7 @@ void sdlPaintIconsForm(draw::Canvas& c, int& y) {
         c.bitmap(*b, {0, 0, b->width(), b->height()}, {x, top, x + w, top + h}, true);
     };
     const draw::Rect big{l.x0, y, l.x0 + scale(132), y + scale(132)};
-    c.fill(big, draw::rgb(20, 21, 24));
-    c.roundBox(big, draw::kNone, kBorder, float(scale(3)));
+    kitpaint::drawPictureCell(c, big, false, false);
     picture({big.left + scale(10), big.top + scale(10), big.right - scale(10), big.bottom - scale(10)}, icon);
     int x = big.right + scale(16);
     const auto button = [&](const std::wstring& text, std::function<void()> click, const std::wstring& tip) { x = sdlx::smallButton(c, x, y, l.rowH, text, std::move(click), tip) + scale(8); };
@@ -336,8 +335,7 @@ void sdlPaintIconsForm(draw::Canvas& c, int& y) {
         const int cx = l.x0 + k % across * step, cy = y + k / across * step;
         const draw::Rect r{cx, cy, cx + cell, cy + cell};
         if (r.bottom >= 0 && r.top < gSdlDataForm.height()) {
-            c.fill(r, k == icon ? kSel : sdlFormHot(r) ? draw::rgb(36, 39, 44) : draw::rgb(20, 21, 24));
-            c.roundBox(r, draw::kNone, k == icon ? kAccent : draw::rgb(44, 47, 52), float(scale(3)));
+            kitpaint::drawPictureCell(c, r, k == icon, sdlFormHot(r));
             picture({r.left + scale(4), r.top + scale(4), r.right - scale(4), r.bottom - scale(4)}, k);
             if (dataIconsChanged().count(k)) kitpaint::drawChangedDot(c, r.right - scale(7), r.top + scale(7));
         }

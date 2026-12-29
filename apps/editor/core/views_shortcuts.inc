@@ -26,7 +26,6 @@ bool shellAskYesNo(const std::wstring& text, const std::wstring& title, const st
 class ShortcutsView final : public draw::View {
 public:
     ShortcutsView() {
-        search_.setPlain(false);
         search_.setPlaceholder(L"Search by name, menu or key");
         search_.onChange = [this] { top_ = 0, filter(), invalidate(); };
         add(search_, {0, 0, 0, 0});
@@ -86,8 +85,8 @@ public:
         invalidate();
     }
     // The search's text (the tests type it into the field: this is the same).
-    void setSearch(const std::wstring& t) { search_.setText(t), filter(), invalidate(); }
-    stardraft::kit::TextField& searchField() { return search_; }
+    void setSearch(const std::wstring& t) { search_.setText(t); }
+    stardraft::kit::TextField& searchField() { return search_.field(); }
     // What the tab shows, as lines (the snapshot's output): each shown command with its keys, a change, the notice.
     std::vector<std::string> lines() const {
         std::vector<std::string> out;
@@ -135,7 +134,7 @@ public:
     bool focusable() const override { return true; }
     // Tab comes to the search first (the list takes the keyboard while a key is recorded).
     void tabbedTo(bool back) override {
-        if (!back && !recording_) search_.focus();
+        if (!back && !recording_) search_.field().focus();
     }
     void focusChanged(bool has) override {
         if (!has && recording_) stopRecording(false);  // (a refusal's reason stays)
@@ -143,7 +142,7 @@ public:
     }
     void resized() override { invalidate(); }
     std::vector<View*> tabChildren() const override {
-        return {const_cast<stardraft::kit::TextField*>(&search_), const_cast<ShortcutsView*>(this), const_cast<stardraft::kit::Button*>(&resetAll_),
+        return {const_cast<SearchBox*>(&search_), const_cast<ShortcutsView*>(this), const_cast<stardraft::kit::Button*>(&resetAll_),
                 const_cast<stardraft::kit::Button*>(&useHere_), const_cast<stardraft::kit::Button*>(&cancel_)};
     }
 
@@ -340,7 +339,7 @@ private:
     int listBottom() const { return std::max(listTop(), height() - noticeH()); }
     int maxTop() const { return std::max(0, contentH() - (listBottom() - listTop())); }
 
-    stardraft::kit::TextField search_;
+    SearchBox search_;
     stardraft::kit::Button resetAll_, useHere_, cancel_;
     stardraft::kit::ScrollBar bar_;
     std::vector<Row> rows_;

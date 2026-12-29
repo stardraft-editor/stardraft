@@ -88,14 +88,14 @@ public:
         const MutedAccent muted(appState().mode != Mode::Notes);  // (no focus: gray)
         c.fill({0, 0, width(), height()}, kPanel);
         const int n = count(), w = right();
-        if (!n) return c.text({scale(4), 0, width() - scale(4), std::min(height(), scale(48))}, tr(L"No notes. Draw on the map or add an image."), kDim, draw::kWrap);
+        if (!n) return c.text({scale(4), 0, width() - scale(4), std::min(height(), scale(48))}, tr(L"None"), kDim, draw::kWrap);
         for (int row = std::max(0, scroll_ / rowH()); row < n && row * rowH() < scroll_ + height(); ++row) {
             const int i = n - 1 - row, y = rowTop(i);
             const MapNote& note = gNotes.notes.items[size_t(i)];
             const draw::Rect r{0, y, w, y + rowH()};
             const bool sel = notesSelected(i), over = hasPointer_ && !drag_.dragging() && r.contains(pointer_), hidden = notesHidden(i);
             kitpaint::drawListRow(c, r, sel, over);
-            kitpaint::drawIconFace(c, eyeRect(y), hidden ? UiIcon::ShowOff : UiIcon::Show, kitpaint::Tone::Quiet, false, over && eyeRect(y).contains(pointer_));
+            kitpaint::drawEye(c, eyeRect(y), !hidden, over && eyeRect(y).contains(pointer_));
             const bool image = note.kind == MapNote::Kind::Image;
             const UiIcon icon = image ? UiIcon::DatImages : note.kind == MapNote::Kind::Text ? UiIcon::DatStrings : note.closed ? UiIcon::Contour : UiIcon::Line;
             const int left = eyeRect(y).right + scale(4);
@@ -325,7 +325,7 @@ public:
         if (const int y = listHeadY_ - scale(5); y > 0) c.fill({0, y, width(), y + 1}, kBorder);
         const auto hot = [this](draw::Rect r) { return hasPointer_ && r.contains(pointer_); };
         c.text({0, listHeadY_, showRect().left - scale(4), listHeadY_ + scale(24)}, tr(L"Notes"), kText, draw::kMiddle | draw::kEllipsis);
-        kitpaint::drawIconFace(c, showRect(), gLayers.notes ? UiIcon::Show : UiIcon::ShowOff, kitpaint::Tone::Quiet, false, hot(showRect()));  // (the eye, as a row's)
+        kitpaint::drawEye(c, showRect(), gLayers.notes, hot(showRect()));
         kitpaint::drawIconFace(c, addRect(), UiIcon::Add, kitpaint::Tone::Quiet, false, hot(addRect()), gLayers.notes && gNotes.ed != nullptr);
         kitpaint::drawIconFace(c, deleteRect(), UiIcon::Delete, kitpaint::Tone::Quiet, false, hot(deleteRect()), !gNotes.selected.empty());
     }

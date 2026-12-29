@@ -2195,7 +2195,7 @@ private:
             const auto [k, in, r] = rows[size_t(i)];
             const bool held = row_.moved && k->key == row_.key;
             kitpaint::drawListRow(c, r, k->key == s.control, r.contains(mouse_) && !row_.moved);
-            if (held || (!row_.moved && r.contains(mouse_))) kitpaint::drawGrip(c, r.left + scale(in ? 21 : 5), (r.top + r.bottom) / 2 - scale(6), held);
+            kitpaint::drawReorderRow(c, r, held, !row_.moved && r.contains(mouse_), scale(in ? 16 : 0));
             const std::wstring id = in ? L"" : std::to_wstring(k->id);
             const int idW = c.measure(id) + scale(8), x0 = r.left + scale(in ? 36 : 20);
             const bool seen = in ? in->has("WS_VISIBLE") : k->has("WS_VISIBLE");

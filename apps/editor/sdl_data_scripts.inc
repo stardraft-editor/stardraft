@@ -787,8 +787,7 @@ int paintFrames(draw::Canvas& c, int x, int y, int w) {
         const draw::Rect r{cx, cy, cx + cell, cy + cell};
         const int frame = k < sets ? k * set : sets * set + k - sets;
         const bool on = cellOf(chosen) == k;
-        c.fill(r, on ? kSel : sdlFormHot(r) ? draw::rgb(36, 39, 44) : draw::rgb(20, 21, 24));
-        c.roundBox(r, draw::kNone, on ? kAccent : k == shown ? kAccentLine : draw::rgb(44, 47, 52), float(scale(3)));
+        kitpaint::drawPictureCell(c, r, on, sdlFormHot(r), k == shown);
         bool flip = false;
         const int f = turnedFrame(*grp, frame, flip);
         c.pushClip(r);

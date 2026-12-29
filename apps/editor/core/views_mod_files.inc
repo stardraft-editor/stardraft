@@ -522,7 +522,7 @@ public:
             const bool on = row.entry >= 0 ? s.files[size_t(row.entry)].name == s.selected : i == cur_ && hasFocus();
             const int in = scale(16) * row.depth;
             kitpaint::drawListRow(c, r, on, r.contains(mouse_));
-            if (row.entry < 0) c.icon({r.left + in, r.top, r.left + in + scale(16), r.bottom}, int(s.opened.count(row.to) ? UiIcon::ChevronDown : UiIcon::ChevronRight), kDim, scale(12));
+            if (row.entry < 0) kitpaint::drawFold(c, {r.left + in, r.top, r.left + in + scale(16), r.bottom}, s.opened.count(row.to) > 0, on || r.contains(mouse_));
             c.icon({r.left + in + scale(18), r.top, r.left + in + scale(34), r.bottom}, int(row.entry < 0 ? UiIcon::Folder : iconOf(row.name)), kDim, scale(16));
             const draw::Rect t{r.left + in + scale(40), r.top, r.right - scale(20), r.bottom};
             c.text(t, widen(row.name), kitpaint::rowText(on), draw::kMiddle | draw::kEllipsis);
@@ -1013,8 +1013,8 @@ private:
         if (stardraft::gameFileKind(e->name) == stardraft::GameFileKind::Sound) {
             const bool plays = modFilePlays(e->name);
             const draw::Rect r{x, y, x + scale(36), y + scale(36)};
-            kitpaint::drawIconFace(c, r, plays ? UiIcon::Stop : UiIcon::Play, kitpaint::Tone::Normal, plays, r.contains(mouse_));
-            hits_.push_back({r, [name = e->name] { modFilePlay(name); }, plays ? tr(L"Stop") : tr(L"Play")});
+            kitpaint::drawPlay(c, r, plays, r.contains(mouse_));
+            hits_.push_back({r, [name = e->name] { modFilePlay(name); }, tr(kitpaint::playTip(plays))});
             return;
         }
         const draw::Rect box{x, y, right, height() - scale(16)};
@@ -1060,11 +1060,11 @@ private:
         const auto frame = [&] { return int(int64_t(std::chrono::duration<double>(t - videoFrom_).count() * fps) % std::max(1, n)); };
         const int at = videoPlays_ ? frame() : std::clamp(videoAt_, 0, n - 1);
         const draw::Rect r{box.left, box.top, box.left + scale(36), box.top + scale(36)};
-        kitpaint::drawIconFace(c, r, videoPlays_ ? UiIcon::Pause : UiIcon::Play, kitpaint::Tone::Normal, videoPlays_, r.contains(mouse_));
+        kitpaint::drawPlay(c, r, videoPlays_, r.contains(mouse_), true);
         hits_.push_back({r, [this, at, fps] {
             videoPlays_ = !videoPlays_, videoAt_ = at;
             videoFrom_ = std::chrono::steady_clock::now() - std::chrono::microseconds(int64_t((at + 0.5) * 1e6 / fps));  // (goes on from here)
-        }, videoPlays_ ? tr(L"Pause") : tr(L"Play")});
+        }, tr(kitpaint::playTip(videoPlays_, true))});
         c.text({r.right + scale(12), r.top, box.right, r.bottom}, std::to_wstring(v.width) + L" \x00D7 " + std::to_wstring(v.height) + L"   " + std::to_wstring(int(std::lround(fps))) + std::wstring(tr(L" frames a second")) + (v.whole ? std::wstring() : L"   " + std::wstring(tr(L"Start of video only"))), kDim, draw::kMiddle | draw::kEllipsis);
         box.top += scale(48);
         if (box.bottom > box.top) paintPicture(c, box, now, v.width, v.height, v.frames[size_t(at)], at);

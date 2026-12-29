@@ -442,7 +442,7 @@ void FilesPage::paint(draw::Canvas& c) {
         kitpaint::drawTableRow(c, rw.r, rw.on, rw.over);
 
         rw.play = kitpaint::square({x0 + scale(8), y + scale(1), x0 + scale(8 + stardraft::kit::kIconBox), y + rowH - scale(1)});
-        kitpaint::drawIconFace(c, rw.play, rw.playing ? UiIcon::Stop : UiIcon::Play, kitpaint::Tone::Primary, rw.playing, over(rw.play));
+        kitpaint::drawPlay(c, rw.play, rw.playing, over(rw.play));
 
         draw::Rect nt = kitpaint::tableCell(rw.r, cols, 1);
         nt.left += scale(4), nt.right -= scale(4);
@@ -548,7 +548,7 @@ void FilesPage::paint(draw::Canvas& c) {
             rw.missing = bool(ec);
             kitpaint::drawTableRow(c, rw.r, rw.on, rw.over);
             rw.play = kitpaint::square({x0 + scale(8), rw.r.top + scale(1), x0 + scale(8 + stardraft::kit::kIconBox), rw.r.bottom - scale(1)});
-            kitpaint::drawIconFace(c, rw.play, rw.playing ? UiIcon::Stop : UiIcon::Play, kitpaint::Tone::Primary, rw.playing, over(rw.play));
+            kitpaint::drawPlay(c, rw.play, rw.playing, over(rw.play));
             draw::Rect nt = kitpaint::tableCell(rw.r, cols, 1);
             nt.left += scale(4), nt.right -= scale(4);
             c.text(nt, widen(t.name), rw.on ? kAccent : kText, draw::kEllipsis | draw::kMiddle);
@@ -722,7 +722,7 @@ void FilesPage::paintAllFiles(draw::Canvas& c, int x0, int colRight, int& y, int
         if (isSound(a->name)) {
             rw.playing = svc().previewPlaying(a->name);
             rw.play = kitpaint::square({x0 + scale(8), y + scale(1), x0 + scale(8 + stardraft::kit::kIconBox), y + rowH - scale(1)});
-            kitpaint::drawIconFace(c, rw.play, rw.playing ? UiIcon::Stop : UiIcon::Play, kitpaint::Tone::Primary, rw.playing, over(rw.play));
+            kitpaint::drawPlay(c, rw.play, rw.playing, over(rw.play));
         }
         auto cell = [&](int i) {
             draw::Rect t = kitpaint::tableCell(rw.r, cols, i);

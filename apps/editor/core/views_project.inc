@@ -215,7 +215,7 @@ public:
     void resized() override { host_.pageResized(); }
     // The mouse capture went: a drag ends where it is (its row stays).
     void captureLost() override {
-        if (drag_.active) drag_ = {}, invalidate();
+        if (drag_.armed()) drag_.cancel(*this), invalidate();
     }
     bool hoverTip() const override { return true; }
     draw::Cursor cursor(draw::Point pt) override;
@@ -290,20 +290,15 @@ private:
     // A small button in a row (as wide as its text; not enabled: faint, no click): returns its right edge.
     int smallButton(draw::Canvas& c, int x, int y, int h, const std::wstring& text, std::function<void()> click, const std::wstring& tip = L"",
                     bool enabled = true);
-    // Dragging a script row: from the grip's press, the row goes where the mouse is (the drop line), and on the release it moves.
-    void startDrag(int from, draw::Point pt);
-    void dragTo(draw::Point pt);
-    void endDrag();
+    // The end of a script row's drag: the row goes to the drop line (an index in the list with the row).
+    void moveRow(int from, int drop);
 
-    struct Drag {
-        bool active = false;
-        int from = -1, to = -1;  // the row taken, and where it goes now (an index in the list with the row)
-    };
     ProjectHost& host_;
     std::vector<Hit> hits_;  // what the last paint put under the mouse
     int hover_ = -1;         // the hit under the mouse at the last move
     int scroll_ = 0, contentH_ = 0;
-    Drag drag_;
+    kitui::ItemDrag drag_;  // a script row, by its grip
+    int dropRow_ = -1;      // where the dragged row goes now
     std::vector<draw::Rect> scriptRows_;     // this paint's script rows (where a drag goes)
     std::vector<std::string> scriptNames_;   // this paint's scripts, in build order
 };
@@ -456,8 +451,9 @@ int ProjectPageView::paintMemory(draw::Canvas& c, int y, int x0, int labelW, int
         paintRowActions(c, r, {{UiIcon::Close, L"Remove from list", [this, i] { host_.removeMemoryFile(i); }, true}}, false);
         ly += rowH;
     }
-    smallButton(c, x0 + labelW, ly, rowH, L"Add file\x2026", [this] { host_.addMemoryFile(); },
-                L"Loads a file's bytes into the game's memory when the map starts (euddraft's dataDumper)");
+    const draw::Rect add{x0 + labelW, ly, colRight, ly + rowH};
+    kitpaint::drawAddRowFace(c, add, L"Add file\x2026", hot(add));
+    hits_.push_back({add, [this] { host_.addMemoryFile(); }, L"Loads a file's bytes into the game's memory when the map starts (euddraft's dataDumper)", draw::Cursor::Hand});
     return ly + rowH + scale(12);
 }
 
@@ -496,10 +492,9 @@ int ProjectPageView::paintScripts(draw::Canvas& c, int y, int x0, int rowH, int 
                                         : std::wstring();
         hits_.push_back({r, [this, name] { host_.selectScript(name); }, tip, draw::Cursor::Hand});
         // The grip (six dots, shown under the mouse) moves the row by a drag; a generated row does not move.
-        const bool dragged = drag_.active && drag_.from == int(i);
-        if (dragged) c.fill(r, kSel, 160);
+        const bool dragged = drag_.dragging() && drag_.item == int(i);
         const bool can = !generated;
-        if (can && (hot(r) || dragged)) kitpaint::drawGrip(c, r.left + scale(5), (r.top + r.bottom) / 2 - scale(6), dragged);
+        if (can) kitpaint::drawReorderRow(c, r, dragged, hot(r));
         if (can) {
             hits_.push_back({{r.left, r.top, r.left + scale(18), r.bottom}, nullptr, L"Drag to move", draw::Cursor::SizeAll, int(i)});
         }
@@ -534,8 +529,8 @@ int ProjectPageView::paintScripts(draw::Canvas& c, int y, int x0, int rowH, int 
         y += rowH;
     }
     // The drop line: where the dragged row goes.
-    if (drag_.active && !scriptRows_.empty()) {
-        const int ly = drag_.to < int(scriptRows_.size()) ? scriptRows_[size_t(drag_.to)].top : scriptRows_.back().bottom;
+    if (drag_.dragging() && !scriptRows_.empty()) {
+        const int ly = dropRow_ < int(scriptRows_.size()) ? scriptRows_[size_t(dropRow_)].top : scriptRows_.back().bottom;
         kitpaint::drawDropLine(c, scriptRows_.front().left, scriptRows_.front().right, ly);
     }
     y += scale(4);
@@ -628,29 +623,12 @@ int ProjectPageView::smallButton(draw::Canvas& c, int x, int y, int h, const std
     return r.right;
 }
 
-void ProjectPageView::startDrag(int from, draw::Point pt) {
-    drag_ = {true, from, from};
-    if (host()) host()->capture(*this, true);
-    dragTo(pt);
-    invalidate();
-}
-
-void ProjectPageView::dragTo(draw::Point pt) {
-    const int to = kitpaint::dropIndex(scriptRows_, pt.y);
-    if (to != drag_.to) drag_.to = to, invalidate();
-}
-
-void ProjectPageView::endDrag() {
-    const Drag d = drag_;
-    drag_ = {};
-    if (host()) host()->capture(*this, false);
-    invalidate();
-    if (d.from < 0 || d.to == d.from || d.to == d.from + 1) return;
-    if (size_t(d.from) >= scriptNames_.size()) return;
-    const int to = d.to > d.from ? d.to - 1 : d.to;
-    const std::string moved = scriptNames_[size_t(d.from)];  // the same script for each step
-    for (int k = d.from; k < to; ++k) host_.moveScript(moved, 1);
-    for (int k = d.from; k > to; --k) host_.moveScript(moved, -1);
+void ProjectPageView::moveRow(int from, int drop) {
+    if (drop == from || drop == from + 1 || size_t(from) >= scriptNames_.size()) return;
+    const int to = drop > from ? drop - 1 : drop;
+    const std::string moved = scriptNames_[size_t(from)];  // the same script for each step
+    for (int k = from; k < to; ++k) host_.moveScript(moved, 1);
+    for (int k = from; k > to; --k) host_.moveScript(moved, -1);
 }
 
 void ProjectPageView::paintCheck(draw::Canvas& c, draw::Rect r, const std::wstring& label, bool on, const std::wstring& tip,
@@ -673,8 +651,8 @@ bool ProjectPageView::mouse(const draw::MouseEvent& e) {
     switch (e.kind) {
     case draw::MouseKind::Move:
     case draw::MouseKind::Leave: {  // a part under the mouse is painted again
-        if (drag_.active) {  // a drag: the row goes where the mouse is
-            if (e.kind == draw::MouseKind::Move) dragTo(e.pt);
+        if (drag_.armed()) {  // a drag: the row goes where the mouse is
+            if (e.kind == draw::MouseKind::Move && drag_.move(*this, e.pt)) dropRow_ = kitpaint::dropIndex(scriptRows_, e.pt.y), invalidate();
             return true;
         }
         const int hv = e.kind == draw::MouseKind::Leave ? -1 : hitAt(e.pt);
@@ -685,7 +663,7 @@ bool ProjectPageView::mouse(const draw::MouseEvent& e) {
         if (e.button != 0) return false;
         focus();  // the press takes the keyboard focus (the old page was a window that took it)
         if (const int hi = clickAt(e.pt); hi >= 0 && hits_[size_t(hi)].grip >= 0) {
-            startDrag(hits_[size_t(hi)].grip, e.pt);
+            drag_.press(*this, hits_[size_t(hi)].grip, e.pt);
             return true;
         }
         if (const int hi = clickAt(e.pt); hi >= 0 && hits_[size_t(hi)].click) {
@@ -695,8 +673,9 @@ bool ProjectPageView::mouse(const draw::MouseEvent& e) {
         }
         return false;
     case draw::MouseKind::Up:
-        if (drag_.active && e.button == 0) {
-            endDrag();
+        if (drag_.armed() && e.button == 0) {
+            if (const int from = drag_.release(*this, e.pt); from >= 0) moveRow(from, kitpaint::dropIndex(scriptRows_, e.pt.y));
+            invalidate();
             return true;
         }
         return false;

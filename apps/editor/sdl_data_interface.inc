@@ -99,7 +99,7 @@ void sdlInterfaceMenu(draw::Point at, int entry, int frame) {
 
 // One picture in its box (a cell of the grid, a frame).
 void sdlInterfaceCell(draw::Canvas& c, draw::Rect r, int entry, int frame, bool on, bool changed, int size) {
-    c.roundBox(r, on ? kSel : sdlFormHot(r) ? draw::rgb(36, 39, 44) : draw::rgb(20, 21, 24), on ? kAccent : draw::rgb(44, 47, 52), float(scale(3)));
+    kitpaint::drawPictureCell(c, r, on, sdlFormHot(r));
     if (draw::Bitmap* b = sdlInterfacePicture(entry, frame, size)) sdlDrawWire(c, *b, {r.left + scale(5), r.top + scale(5), r.right - scale(5), r.bottom - scale(5)}, b->width() * 2 < r.width() ? r.width() / 2 : 0);
     if (changed) kitpaint::drawChangedDot(c, r.right - scale(7), r.top + scale(7));
 }
@@ -123,7 +123,7 @@ void sdlPaintInterfaceForm(draw::Canvas& c, int& y) {
     y += l.rowH + scale(8);
 
     const draw::Rect big{l.x0, y, l.x0 + scale(p.frame == 11 ? 300 : 150), y + scale(150)};
-    c.roundBox(big, draw::rgb(20, 21, 24), kBorder, float(scale(3)));
+    kitpaint::drawPictureCell(c, big, false, false);
     const draw::Rect in{big.left + scale(8), big.top + scale(8), big.right - scale(8), big.bottom - scale(8)};
     if (draw::Bitmap* b = sdlInterfacePicture(entry, frame, gDataInterface.scale); b && b->width() > 0) sdlDrawWire(c, *b, in);
     else c.text(in, tr(L"None"), kDim, draw::kMiddle | draw::kCenter);
@@ -256,7 +256,7 @@ void sdlPaintColorsForm(draw::Canvas& c, int& y) {
     for (const int unit : kUnits)
         if (draw::Bitmap* b = sdlColorUnit(unit, now.unit(color)); b && b->width() > 0) {
             const draw::Rect r{l.x0 + at * (side + gap), y, l.x0 + at * (side + gap) + side, y + side};
-            c.roundBox(r, draw::rgb(20, 21, 24), kBorder, float(scale(3)));
+            kitpaint::drawPictureCell(c, r, false, false);
             sdlDrawWire(c, *b, {r.left + scale(8), r.top + scale(8), r.right - scale(8), r.bottom - scale(8)});
             ++at;
         }
@@ -268,7 +268,7 @@ void sdlPaintColorsForm(draw::Canvas& c, int& y) {
         const int cx = l.x0 + k % across * step, cy = y + k / across * step;
         const draw::Rect r{cx, cy, cx + cell, cy + cell}, in{r.left + scale(5), r.top + scale(5), r.right - scale(5), r.bottom - scale(5)};
         if (r.bottom >= 0 && r.top < gSdlDataForm.height()) {
-            c.roundBox(r, k == color ? kSel : sdlFormHot(r) ? draw::rgb(36, 39, 44) : draw::rgb(20, 21, 24), k == color ? kAccent : draw::rgb(44, 47, 52), float(scale(3)));
+            kitpaint::drawPictureCell(c, r, k == color, sdlFormHot(r));
             const int mid = in.top + in.height() * 2 / 3;
             c.fill({in.left, in.top, in.right, now.minimap(k) >= 0 ? mid : in.bottom}, sdlColorOf(now.unit(k)));
             if (now.minimap(k) >= 0) c.fill({in.left, mid + scale(2), in.right, in.bottom}, sdlColorOf(now.minimap(k)));

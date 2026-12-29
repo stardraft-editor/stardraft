@@ -220,10 +220,6 @@ class OverlaysPanel final : public draw::View {
             if (rects_[i].contains(pt)) return int(i);
         return offRect_.contains(pt) ? int(rows_.size()) : -1;
     }
-    // The row's eye (as the Layer List's): open in the accent when the overlay shows, closed when it does not.
-    static void drawEye(draw::Canvas& c, draw::Rect r, bool on, bool over) {
-        c.icon(r, int(on ? UiIcon::Show : UiIcon::ShowOff), on ? kAccent : over ? kText : kFaint, scale(16));
-    }
 
 public:
     OverlaysPanel() {
@@ -296,7 +292,7 @@ public:
                     dx += d + scale(4);
                 }
                 const int es = scale(24);
-                drawEye(c, {W - pad() - es, y + (rowH() - es) / 2, W - pad(), y + (rowH() + es) / 2}, on, over);
+                kitpaint::drawEye(c, {W - pad() - es, y + (rowH() - es) / 2, W - pad(), y + (rowH() + es) / 2}, on, over);
                 rects_.push_back(rr);
                 details_.push_back({});
                 if (r.showsDetail(preview)) {  // the drop-down under the label

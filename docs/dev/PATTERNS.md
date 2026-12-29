@@ -40,6 +40,9 @@ A list of things to pick (units, doodads, sprites, terrains, tiles, custom terra
   differ (New map, Add map…) are buttons in one line.
 - **What can be done with an item** is in three places with the same names: the row's icon buttons under the mouse, the
   right-click menu, and the keys (Del, Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+D, Alt+Up and Alt+Down). The menu has all of them.
+- **A grid of pictures** (icons, wireframes, art, cursors): each cell is kitpaint::drawPictureCell, a dark box with the
+  accent's edge when it is selected. A large preview of the same picture has the same box.
+- **A search or filter box** is SearchBox (core/views_search.inc): the magnifier, the text and the cross that clears it.
 - **A mark at the right end of a row** is a dot: green for a changed item, gray for a change that comes from another
   item, yellow or red for a problem. The page of the item says in words what it is.
 
@@ -121,7 +124,14 @@ On the map, outside the area selection tools:
   in place of a dropdown when the values are few and short (Measure area's Outline | Mark tiles | Remove tiles).
 - **Show or hide** (an overlay, a layer, a boost's guides) is the eye: UiIcon::Show in the accent when it shows,
   UiIcon::ShowOff when it does not (the Layer List, the Overlays card, the Mining simulation). Not a check box and not a
-  switch: a switch looks like one system's control, and the eye is the same on each system.
+  switch: a switch looks like one system's control, and the eye is the same on each system. Painted in a view:
+  kitpaint::drawEye.
+- **Play a sound, a song or a video** in a row or beside a value is one button (kitpaint::drawPlay, and kitpaint::playTip
+  for its tooltip): Play, and while it plays Stop, or Pause when the next Play goes on from the same place.
+- **A chevron that opens and closes a part** (a heading, a folder, a group) is kitpaint::drawFold: down when it is open,
+  right when it is closed. A heading with only its name is kitpaint::drawListHeading, which has the chevron in it.
+- **Delete or remove:** the bin (UiIcon::Delete) deletes the thing itself; the cross (UiIcon::Close) takes it out of a
+  list and the thing stays (a file in the build, a mission in a campaign). The menu's item has the same icon and the same verb.
 - **One job, one picture and one text.** When a choice is in two places, both use the same icon and the same tooltip
   (the mirrors: the tool strip's pop-out and Symmetry options both use mirrorIcon and kMirrorKinds). Do not make a
   second picture or a second name for the same thing.
@@ -229,7 +239,8 @@ A mask or a filter changes what the next edit or the list does. The user must al
 
 - **One helper:** kitui::ItemDrag (core/kit_surface.inc). A press becomes a drag after 4 pixels; the view captures the
   mouse while it drags; a release outside the view, a lost capture or Esc cancels it.
-- **The sign:** a row that moves shows the grip and the kit's drop line (kitui::reorderRow, kitui::reorderDropLine). A
+- **The sign:** a row that moves shows the grip and the kit's drop line (kitui::reorderRow, kitui::reorderDropLine; painted by
+  hand: kitpaint::drawReorderRow and drawDropLine). A
   drop into a group (a folder, a layer) outlines the group's row.
 - **The cursor** shows the move (SizeAll for a move on the map, SizeNS for a row).
 - Each drag is one undo step, or (a file that moves) one file operation with a message.

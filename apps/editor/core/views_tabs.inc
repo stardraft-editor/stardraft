@@ -492,7 +492,7 @@ struct TabsView final : stardraft::draw::View {
             if (part.fold) {  // (the chevron: the group's maps show or not)
                 const stardraft::draw::Rect fr{r.left + scale(4), top, r.left + scale(4) + foldW, h};
                 const bool closed = tabGroupClosed(part.group);
-                kitpaint::drawGlyph(c, fr, closed ? UiIcon::ChevronRight : UiIcon::ChevronDown, fr.contains(mouse_) ? kText : kDim, 12);
+                kitpaint::drawFold(c, fr, !closed, fr.contains(mouse_));
                 items_.push_back({fr, closed ? tr(L"Show maps") : tr(L"Hide maps"), [mod = part.group] { tabGroupToggle(mod); }, true});
                 textLeft = fr.right;
             }

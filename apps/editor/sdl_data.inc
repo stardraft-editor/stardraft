@@ -800,8 +800,8 @@ public:
     void soundButton(draw::Canvas& c, draw::Rect r, int sfx) override {  // a play / pause button for a sound (main.cpp: soundButton)
         bool playing = false;
         sdlSfxPlayed(sfx, playing);
-        kitpaint::drawGlyph(c, r, kitpaint::Ico(playing ? UiIcon::Pause : UiIcon::Play), kAccent);
-        areas.push_back({r, [sfx] { sdlSfxToggle(sfx), gSdlDataForm.invalidate(); }, playing ? L"Pause" : L"Play", draw::Cursor::Hand});
+        kitpaint::drawPlay(c, r, playing, hot(r), true);
+        areas.push_back({r, [sfx] { sdlSfxToggle(sfx), gSdlDataForm.invalidate(); }, kitpaint::playTip(playing, true), draw::Cursor::Hand});
     }
     void fieldMenu(draw::Canvas& c, const DatField&, uint32_t v, draw::Rect r) override {
         if (!dataScriptsOn()) return;

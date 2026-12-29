@@ -512,8 +512,7 @@ void NewPageView::rightColumn(draw::Canvas& c, int cx, int cr, int top) {
     if (!copyMap && s.kind == 4) {
         cy += scale(8);
         const draw::Rect hr{cx, cy, cr, cy + rowH};
-        c.icon({cx, cy + (rowH - scale(16)) / 2, cx + scale(16), cy + (rowH + scale(16)) / 2}, int(basesOpen ? UiIcon::ChevronDown : UiIcon::ChevronRight), kText, scale(16));
-        c.text({cx + scale(22), cy, cr, cy + rowH}, L"Bases", hot(hr) ? kAccent : kText, draw::kMiddle);
+        kitpaint::drawListHeading(c, hr, tr(L"Bases"), basesOpen, false, hot(hr));
         hitAdd(hr, [this] { basesOpen = !basesOpen, invalidate(); }, basesOpen ? L"Hide the bases' settings" : L"Show the bases' settings");
         hits_.back().name = L"Bases";
         shownChoices.push_back({"bases section", hr});
@@ -549,9 +548,7 @@ void NewPageView::rightColumn(draw::Canvas& c, int cx, int cr, int top) {
     if (seeded()) {
         cy += scale(8);
         const draw::Rect hr{cx, cy, cr, cy + rowH};
-        c.icon({cx, cy + (rowH - scale(16)) / 2, cx + scale(16), cy + (rowH + scale(16)) / 2}, int(advancedOpen ? UiIcon::ChevronDown : UiIcon::ChevronRight), kText,
-               scale(16));
-        c.text({cx + scale(22), cy, cr, cy + rowH}, L"Advanced", hot(hr) ? kAccent : kText, draw::kMiddle);
+        kitpaint::drawListHeading(c, hr, tr(L"Advanced"), advancedOpen, false, hot(hr));
         hitAdd(hr, [this] { advancedOpen = !advancedOpen, invalidate(); }, advancedOpen ? L"Hide advanced settings" : L"Show advanced settings");
         hits_.back().name = L"Advanced";
         advancedRect = hr;

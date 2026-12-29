@@ -6,7 +6,7 @@ struct EyeCheck : stardraft::kit::CheckBox {
 protected:
     void drawMark(draw::Canvas& c, draw::Rect b, bool over, bool) const override {
         const int cx = (b.left + b.right) / 2, cy = (b.top + b.bottom) / 2, h = scale(11);
-        c.icon({cx - h, cy - h, cx + h, cy + h}, int(on() ? UiIcon::Show : UiIcon::ShowOff), on() ? kAccent : over ? kText : kFaint, scale(16));
+        kitpaint::drawEye(c, {cx - h, cy - h, cx + h, cy + h}, on(), over);
     }
 };
 

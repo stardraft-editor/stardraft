@@ -216,7 +216,6 @@ public:
     std::function<int(int, int)> next;  // the value one step up (1) or down (-1) from a value; null: 1 at a time
     std::function<void(int)> onChange;  // a new value (typed or stepped)
     bool keepOnLeave = true;            // leaving the box sets a typed number (off: only Enter does; leaving drops it)
-    bool horizontal = false;           // worker count: a minus and plus on either side of the editable number
     SimNumberBox() {
         field_.setPlain(true), field_.setAlignRight(true), field_.setMaxLength(3);
         field_.setFilter([](wchar_t ch) { return ch >= L'0' && ch <= L'9'; });
@@ -279,8 +278,7 @@ public:
             const draw::Rect k = dir > 0 ? p.up : p.down;
             const bool can = enabled_ && (dir > 0 ? value_ < hi : value_ > lo), over = can && hotPart_ == dir;
             if (over) c.roundBox(k, kCtlHot, draw::kNone, float(scale(2)));
-            const UiIcon sign = horizontal ? (dir > 0 ? UiIcon::Add : UiIcon::Remove) : dir > 0 ? UiIcon::ChevronUp : UiIcon::ChevronDown;
-            c.icon(k, int(sign), !can ? kFaint : over ? kText : kDim, scale(16));
+            c.icon(k, int(dir > 0 ? UiIcon::ChevronUp : UiIcon::ChevronDown), !can ? kFaint : over ? kText : kDim, scale(16));
         }
     }
     draw::Rect wheelTarget(draw::Point) override { return enabled_ ? draw::Rect{0, 0, width(), height()} : draw::Rect{}; }  // (draw::WheelGesture)
@@ -314,12 +312,10 @@ private:
         draw::Rect field, up, down;
     };
     draw::Rect arrow(int dir) const {
-        if (horizontal) return dir > 0 ? draw::Rect{width()-scale(26),0,width(),height()} : draw::Rect{0,0,scale(26),height()};
         const int spin = scale(14), pad = scale(4), mid = height() / 2;
         return dir > 0 ? draw::Rect{width() - spin, pad, width() - scale(2), mid} : draw::Rect{width() - spin, mid, width() - scale(2), height() - pad};
     }
     Parts parts(draw::Canvas& c) const {
-        if (horizontal) return {{scale(28),scale(2),width()-scale(28),height()-scale(2)},arrow(1),arrow(-1)};
         int unitW = 0;
         if (*unit) {
             const draw::Font of = c.setFont(c.font(kitpaint::smallFontDesc()));
@@ -396,7 +392,7 @@ public:
                 if (gRoot) gRoot->map.focus();
             };
         }
-        workers.keepOnLeave = false, workers.horizontal = true;
+        workers.keepOnLeave = false;
         workers.tipText = tr(L"Workers: 1 to 8 for each mineral field, 1 to 60 for each base");
         workers.onChange = [](int v) {
             prefs::setNumber(simSettings().kind == 0 ? L"SimWorkersPerField" : L"SimWorkers", v);
@@ -416,7 +412,7 @@ public:
             if (gRoot) gRoot->map.focus();
             shellPost([] { simMiningRestart(); });
         };
-        gasWorkers.keepOnLeave = false, gasWorkers.horizontal = true;
+        gasWorkers.keepOnLeave = false;
         gasWorkers.hi = sim::kMaxGasWorkers;
         gasWorkers.tipText = tr(L"Gas workers for each base");
         gasWorkers.onChange = [](int v) {

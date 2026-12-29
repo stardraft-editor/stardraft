@@ -130,7 +130,7 @@ void sdlPaintWiresForm(draw::Canvas& c, int& y) {
         const int cx = l.x0 + k % across * step, cy = y + k / across * step;
         const draw::Rect r{cx, cy, cx + cell, cy + cell};
         if (r.bottom >= 0 && r.top < gSdlDataForm.height()) {
-            c.roundBox(r, k == frame ? kSel : sdlFormHot(r) ? draw::rgb(36, 39, 44) : draw::rgb(0, 0, 0), k == frame ? kAccent : draw::rgb(44, 47, 52), float(scale(3)));
+            kitpaint::drawPictureCell(c, r, k == frame, sdlFormHot(r));
             if (draw::Bitmap* b = sdlWirePicture(w.kind, k, false, w.scale)) sdlDrawWire(c, *b, {r.left + scale(4), r.top + scale(4), r.right - scale(4), r.bottom - scale(4)});
             if (own.count(k)) kitpaint::drawChangedDot(c, r.right - scale(7), r.top + scale(7));
         }
