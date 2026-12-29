@@ -345,6 +345,7 @@ PanelWindow* floatingPanelOf(int doc, Mode m);
 void sdlPalettePanelsFrame() {
     palettePanelsSync();
     palettePanelsSave();
+    mapDisplaySave(false);
     sdlPanelWindowsFrame();
     for (int k = 0; k < kPanelCount; ++k) tabDragWindowFrame(k, floatingSdlWindowOf(k));  // (a panel's window moved over a side bar docks)
     if (gFloatPalSaveAt && SDL_GetTicks() >= gFloatPalSaveAt) gFloatPalSaveAt = 0, saveDock();

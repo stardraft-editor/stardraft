@@ -33,13 +33,16 @@ Make StarDraft 2 a more powerful creation suite.
 
   Done (2026-12-13): the Overlays card's Fog of war row has a player drop-down (All players by default). Ground units'
   sight stops at higher ground and at tiles that block vision, and the edges of the sight are soft.
-- [ ] **R69 Display options for each map.** *Tag:* UI.
+- [x] **R69 Display options for each map.** *Tag:* UI.
   Each map has its own display: the overlays, the grid and Map content of the Display card. A change in one map does
   not change the other open maps, and a map opens again with the display that it had (kept by StarDraft 2, not in the
   map file).
 
   The display is the same for all maps: an overlay turned on for one map shows in every map's tab, and mappers must
   turn overlays on and off when they go from one map to another.
+
+  Done (2026-12-29): Each tab keeps its display, and the map's file on this computer (map_prefs.inc) keeps it for the next time. A map
+  that has none yet starts with the display used last (VIEW-131).
 - [ ] **R66 Custom terrain export and import.** *Tag:* Terrain.
   Export custom terrain as .scterrain files to share it, and import the files of other mappers. Import finds the
   duplicates, by the tiles and by the name, and offers to skip, rename or replace them.

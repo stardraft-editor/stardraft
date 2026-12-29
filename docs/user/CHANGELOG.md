@@ -19,6 +19,7 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - Terrain: tiles that you move leave ground behind, not black null tiles. Options > Terrain move leaves null tiles brings the null tiles back.
 - Tiles list: hold the middle mouse button to move the list, as on the map.
 - A map keeps its terrain tool, brush shape and brush size. A new map starts with the ones you used last.
+- Each map keeps its own display options: the overlays, the grid and what the map shows. Before, a change in one map changed all open maps.
 - Overlays: transparency goes from 0% (solid) to 100% (invisible). Your earlier setting stays the same.
 - Custom terrain: files that you add to the folder show in the list without a restart. Names can also have ( ) [ ] { } . , ' ! + = # @ ~
 - The unit lists and the trigger search find a unit by each of its names, also a custom name with colors in it.

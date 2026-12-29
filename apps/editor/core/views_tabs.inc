@@ -96,10 +96,13 @@ std::wstring tabTitle(int i, bool withMode) {
         if (t.size() > kind.size() && t.ends_with(kind) && t.size() - kind.size() == docTitle(i, false).size()) return docTitle(i, false);
     return t;
 }
+void mapDisplayLeave();  // (core/map_display.inc)
+void mapDisplayEnter();
 void stashActive() {
     AppState& app = shellState();
     if (gActive < 0 || gActive >= int(gDocs.size()) || !app.ed) return;
     typingFlush();  // a text being typed goes into this tab's map before the tab goes to the back
+    mapDisplayLeave();
     mapPageClose();
     Doc& d = gDocs[size_t(gActive)];
     d.workspace = gWorkspace;
@@ -153,6 +156,7 @@ void showActive() {
     shellRedrawTabs();
     app.dirty = true;
     pageSync();  // a page tab shows its page over the map
+    mapDisplayEnter();
 }
 bool takeTerrainCopy(Editor& ed);  // (map_edit_commands.inc)
 void takeUnitCopy(Editor& ed);
@@ -200,6 +204,7 @@ bool closeDocAsked(int i) {
     trigWrite(true);
     mapPageClose();
     mapLayersDragStop();  // (before its editor goes)
+    mapDisplayLeave();
     app.ed.reset();
     shellForgetAnims();  // they held that editor's sprites (a new editor can get the same address)
     const auto pr = gDocs[size_t(i)].project;

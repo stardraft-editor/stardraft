@@ -511,7 +511,7 @@ std::string sdlShotUi() {
                                   : gMapPick.req.kind == MapPickKind::Location ? "location"
                                                                                : "point");
     if (mapPickActive()) s += " pickcard=\"" + narrow(gMapPick.req.what) + "\"";
-    s += std::string(" showlocs=") + (gState.showLocations ? "1" : "0") + " unitslayer=" + (gLayers.units ? "1" : "0") +
+    s += std::string(" showlocs=") + (gState.showLocations ? "1" : "0") + " showgrid=" + (gState.showGrid ? "1" : "0") + " showfog=" + (gShowFog ? "1" : "0") + " unitslayer=" + (gLayers.units ? "1" : "0") +
          " uimode=" + narrow(kModeNames[int(gState.mode)]) + " uipalette=" + std::to_string(gState.palette);
     if (gNewView.shown()) {
         const int from = gNewView.source();

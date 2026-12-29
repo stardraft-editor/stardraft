@@ -1736,6 +1736,7 @@ void sdlSessionWrite();  // (sdl_options.inc)
 void quitNow() {
     if (gShotDialogs) std::printf("quit: StarDraft 2 ends\n");  // (a snapshot: the run goes on, the output says it)
     sdlSessionWrite();
+    mapDisplaySave(true);  // (a change of the last half second: core/map_display.inc)
     if (gHost) gHost->quit();
 }
 

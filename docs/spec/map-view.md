@@ -80,6 +80,11 @@ translates events and shows windows.
   Start locations, Unit warnings (OBJ-121), Locations, Notes (OBJ-127), all on by default. Start locations off: the start locations are not drawn or picked
   (as Map revealers). Locations on: the locations show in every mode (View > Show locations); off: only in Locations
   mode. The View menu's overlays submenu and the card are named Display.
+- VIEW-131: Each map has its own display: the overlays, the ranges, the fog's player, the grid with its size, and Map
+  content. A change in one map leaves the other open maps as they are. The map opens again with the display that it had,
+  from its file on this computer (`Maps` beside the settings file, `Display`), never from the map file. A map with none
+  yet, and a new map, start with the display used last. While the user follows a person (SVC-128), that person's display
+  is not saved as the map's. The graphics, the animations and the overlays' colors and transparency are the same for all maps.
 
 - VIEW-81: A floating palette window or a floating card (Display, Symmetry options, Mining simulation, Rush distance, Measure) may
   go partly off the screen (a card: partly out of the map's area, in the window) where the user moves it. Its top and 96 px
@@ -368,6 +373,7 @@ translates events and shows windows.
 - Modes and tools: `core/modes.inc`, `views_modebar.inc`, `views_toolstrip.inc`, `views_palette.inc`, `palette_view.inc`,
   `palette_tools.inc`, `views_pick_pie.inc`, `views_quick_pick.inc`, `views_search.inc`.
 - Minimap: `core/views_minimap.inc`.
+- Each map's display (VIEW-131): `apps/editor/core/map_display.inc`, with the settings of `core/view_look.inc`.
 - Undo: `src/editor.cpp` (pushUndo, undo, redo), `src/editor_history.cpp` (names), `core/undo_history.inc`,
   `apps/editor/sdl_history.inc`.
 - Map history: `apps/editor/core/views_map_history.inc` (the window), `apps/editor/sdl_history.inc`,

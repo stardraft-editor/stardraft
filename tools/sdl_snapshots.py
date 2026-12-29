@@ -9933,6 +9933,27 @@ def check_log_link(output):
 CHECKS["triggers-log-link"] = check_log_link
 
 
+# Each map has its own display (VIEW-131): the grid on in the second map, off in the first, on again in the second; then in the
+# first map alone.
+CASES += [("map-display-each", ["--settings", "{setting:SmoothPan=0}", "{map}", "--drop", "{map2}", "--wait", "300", "--key", "G", "--key", "Ctrl+Tab", "--key", "Ctrl+Tab",
+                                "--key", "G", "--key", "Ctrl+Tab", "--key", "G", "--key", "Ctrl+Tab"], "map")]
+
+
+def check_display_each(output):
+    got = [(d.get("tabs"), d.get("showgrid")) for _, d in ui_lines(output)]
+    want = [("2/2", "0"), ("2/2", "1"), ("1/2", "0"), ("2/2", "1"), ("2/2", "0"), ("1/2", "0"), ("1/2", "1"), ("2/2", "0")]
+    if got != want:
+        return f"the tabs and their grids were {got}, not {want}"
+    kept = os.path.join(os.path.dirname(re.search(r"^wrote (.+\.png)\r?$", output, re.M).group(1)), "map-display-each-settings", "Maps")
+    grids = {}
+    for folder in os.listdir(kept):
+        with open(os.path.join(kept, folder, "map.json"), encoding="utf-8") as f:
+            grids[folder.rsplit("-", 1)[0]] = "grid=1" in json.load(f)["Display"]
+    return None if sorted(grids.values()) == [False, True] else f"the maps' files keep the grids {grids}"
+
+
+CHECKS["map-display-each"] = check_display_each
+
 
 # The cases of the features that public builds do not have (docs/spec/shell.md SHL-150).
 NOT_PUBLIC = "not in a public build"
@@ -10094,6 +10115,9 @@ def main():
         errproject = os.path.join(a.out, name + "-errproject")  # {errproject}: {timers} for one case (it builds), and the stand-in for euddraft
         if any("{errproject}" in x for x in args):
             write_once(errproject, lambda: (write_timer_project(errproject, a.map), write_stand_in(errproject + "-euddraft")))
+        map2 = os.path.join(a.out, name + "-map2.scx")  # {map2}: a copy of the map with another name
+        if any("{map2}" in x for x in args):
+            shutil.copyfile(a.map, map2)
         if any("{timers}" in x for x in args):
             write_once(timers, lambda: write_timer_project(timers, a.map))
         typed = os.path.join(a.out, "typed")
@@ -10257,7 +10281,7 @@ def main():
             os.makedirs(os.path.join(brokenmod, "campaign", "terran", "terran01", "samase"), exist_ok=True)
             with open(os.path.join(brokenmod, "campaign", "terran", "terran01", "samase", "mtl_map.ini"), "wb") as f:
                 f.write("[timers]\r\nstim = 5\r\n".encode("utf-16"))
-        paths = dict(errproject=errproject, brokenmod=brokenmod, changemod=changemod, wrongmod=wrongmod, valuesmod=valuesmod, missionmod=missionmod, lightmod=lightmod, fitmod=fitmod, screenmod=screenmod, langmod=langmod, aicemod=aicemod, bigaicemod=bigaicemod, setmod=setmod, effectmod=effectmod, bigmod=bigmod, listmod=listmod, agents=agents, protectedmap=protectedmap, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
+        paths = dict(map2=map2, errproject=errproject, brokenmod=brokenmod, changemod=changemod, wrongmod=wrongmod, valuesmod=valuesmod, missionmod=missionmod, lightmod=lightmod, fitmod=fitmod, screenmod=screenmod, langmod=langmod, aicemod=aicemod, bigaicemod=bigaicemod, setmod=setmod, effectmod=effectmod, bigmod=bigmod, listmod=listmod, agents=agents, protectedmap=protectedmap, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
                      kodir=kodir, wav=wav, shotpcx=shotpcx, musicwav=musicwav, sheetpng=sheetpng, dotpng=dotpng, wirepng=wirepng, photojpg=photojpg, photopng=photopng, komusicwav=komusicwav, kodotpng=kodotpng, release=release, oldsettings=oldsettings, legacyhive=legacyhive, pfdir=pfdir,
                      releaseold=releaseold, htmllong=htmllong, symmetrystartsettings=symmetrystartsettings, nosnapsettings=nosnapsettings, sdsettings=sdsettings, keyssettings=keyssettings, simfieldsettings=simfieldsettings, simgassettings=simgassettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s,
                      timers=os.path.join(timers, "project.stardraft"), typed=os.path.join(typed, "project.stardraft"), typededit=os.path.join(typededit, "project.stardraft"), typedlocs=os.path.join(typededit, "project.stardraft"), defense=os.path.join(defense, "project.stardraft"), ownorder=os.path.join(ownorder, "project.stardraft"),
@@ -10289,6 +10313,13 @@ def main():
             settings = os.path.join(a.out, name + "-settings.json")
             write_once(settings, write_text(settings, "{}"))
             args += ["--settings", settings]
+        # A settings file is the case's own, in its own folder: the program keeps each map's display and tools in Maps beside it.
+        if "--settings" in args:
+            at = args.index("--settings") + 1
+            own = os.path.join(made_folder(os.path.join(a.out, name + "-settings")), os.path.basename(args[at]))
+            if os.path.exists(args[at]):
+                shutil.copyfile(args[at], own)
+            args[at] = own
         if needs == "map" and not given:
             cmd.append(a.map)
         elif needs == "project" and not given:

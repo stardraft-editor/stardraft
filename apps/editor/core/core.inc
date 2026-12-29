@@ -93,6 +93,7 @@
 #include "remix_tool.inc"  // Terrain's Remix brush (TER-115)
 #include "fog_layer.inc"  // View > Display > Fog of war of the selected player (roadmap R32)  // the map's scene: the grid, the sprites, the units and their animations, the locations, the selection, the ghosts (buildScene)
 #include "view_look.inc"  // the view settings that a followed person's map has, and the user's own in that time
+#include "map_display.inc"  // each map's own display settings: kept with its tab and in its file on this computer
 #include "map_image.inc"  // File > Export map image: the options, the dialog
 #include "views_data_pictures.inc"  // the Data pictures on the Canvas: the image player, the timeline, the portrait (the SDL form's)
 #include "views_art_sheet.inc"  // Import a sprite sheet: its cells and the frame in them

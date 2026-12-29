@@ -166,6 +166,8 @@ void sdlOverlayNamesCheck() {
         for (const OverlayRow& r : g.rows) std::printf("overlay: %s\n", r.label().empty() ? "no name (WRONG)" : narrow(r.label()).c_str());
 }
 
+class OverlaysPanel;
+extern OverlaysPanel gOverlays;
 class OverlaysPanel final : public draw::View {
     std::vector<OverlayGroup> groups_;
     std::vector<OverlayRow*> rows_;  // the rows in the order they show
@@ -199,7 +201,7 @@ class OverlaysPanel final : public draw::View {
     }
     void endPreview() {
         if (!previewing_) return;
-        previewing_ = false;
+        previewing_ = gDisplayPreview = false;
         for (size_t i = 0; i < rows_.size(); ++i)
             if (rows_[i]->on() != before_[i]) rows_[i]->run();
         invalidate();
@@ -208,7 +210,7 @@ class OverlaysPanel final : public draw::View {
         endPreview();
         if (row < 0 || row >= int(rows_.size()) || rows_[size_t(row)]->on()) return;  // (an overlay that is on: no change)
         before_ = states();
-        previewing_ = true;
+        previewing_ = gDisplayPreview = true;
         rows_[size_t(row)]->run();
         invalidate();
     }
@@ -227,6 +229,7 @@ public:
     OverlaysPanel() {
         add(bar_, {0, 0, 0, 0});
         bar_.onScroll = [this](int p) { scroll_ = p, invalidate(); };
+        gDisplayPreviewEnd = [] { gOverlays.closing(); };
         groups_ = overlayGroups();
         for (OverlayGroup& g : groups_)
             for (OverlayRow& r : g.rows) rows_.push_back(&r);
@@ -353,11 +356,11 @@ bool OverlaysPanel::mouse(const draw::MouseEvent& e) {
             endPreview();
             gCommands.run("view.overlays.off");
         } else if (at >= 0 && size_t(at) < details_.size() && details_[size_t(at)].contains(e.pt) && rows_[size_t(at)]->detailMenu) {
-            previewing_ = false;  // (the drop-down of an overlay that is on: its menu; the overlay stays on)
+            previewing_ = gDisplayPreview = false;  // (the drop-down of an overlay that is on: its menu; the overlay stays on)
             const draw::Rect d = details_[size_t(at)];
             sdlPopupMenu(*this, {d.left, d.bottom}, rows_[size_t(at)]->detailMenu(), rows_[size_t(at)]->label());
         } else if (at >= 0) {
-            if (previewing_) previewing_ = false;  // (the preview's overlay stays on)
+            if (previewing_) previewing_ = gDisplayPreview = false;  // (the preview's overlay stays on)
             else rows_[size_t(at)]->run();         // (an overlay that was on: off)
         }
         invalidate();
