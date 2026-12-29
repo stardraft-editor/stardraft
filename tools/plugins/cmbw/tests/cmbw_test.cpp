@@ -1037,7 +1037,7 @@ int main(int argc, char** argv) {
         // ISOM's, and a map saved and opened again has the same terrains.
         // A drag with new variants keeps the two halves of each piece together (MOD-132), and detailed tiles at 0 percent are
         // none (MOD-133).
-        int grounds = 0, wrong = 0, dragged = 0, broken = 0, detailed = 0;
+        int grounds = 0, wrong = 0, dragged = 0, broken = 0, detailed = 0, beside = 0, made = 0, filled = 0, away = 0, rims = 0, rimsLost = 0;
         const int percent = detailedTilePercent();
         for (uint16_t era = 0; era < 8; ++era) {
             Editor base(data);
@@ -1073,6 +1073,65 @@ int main(int argc, char** argv) {
                 ok = ok && again.load(e.chk(), err) && terrains(again) == after;
                 ++grounds;
                 if (!ok) ++wrong, std::printf("      %s on %s: not right\n", table->terrainName(p.a), table->terrainName(p.b));
+                // The other way: the terrain on its own ground, and what is under the other ground painted beside its edge.
+                // It does not bring the other ground (the plateau's whole edge was made again with it).
+                const auto count = [&](const Editor& m) {
+                    const std::vector<uint16_t> all = terrains(m.isomGrid());
+                    return std::count(all.begin(), all.end(), p.b);
+                };
+                const Tileset::ModTerrain* other = t.modTerrain(p.b);
+                const auto to = other ? table->path(other->ground, p.savedGround) : std::vector<uint16_t>();
+                Editor own(data);
+                if (other && std::find(to.begin(), to.end(), p.b) == to.end() && own.newMap(64, 64, era, way(p.a, over), err)) {
+                    for (size_t i = 0; i < over.size(); ++i) own.paintBrush(1024, 1024, over[i], Brush{Brush::Diamond, i + 1 < over.size() ? 14.0f : 10.0f});
+                    if (!count(own)) {
+                        own.paintBrush(1024 + 256, 1024, other->ground, Brush{Brush::Diamond, 2.0f});
+                        ++beside;
+                        if (const auto n = count(own)) ++made, std::printf("      %s beside %s made %s (%d)\n", table->terrainName(other->ground), table->terrainName(p.a), table->terrainName(p.b), int(n));
+                    }
+                }
+                // And on the other ground, with a rim of it one corner wide: painting on the rim keeps that ground, and does not
+                // bring the terrain's own.
+                Editor rim(data);
+                if (other && std::find(to.begin(), to.end(), p.b) == to.end() && rim.newMap(64, 64, era, way(p.b, over), err)) {
+                    for (size_t i = 0; i < over.size(); ++i) rim.paintBrush(1024, 1024, over[i], Brush{Brush::Diamond, i + 1 < over.size() ? 14.0f : 8.0f});
+                    rim.paintBrush(1024, 1024, p.a, Brush{Brush::Diamond, 7.0f});
+                    const auto ownCount = [&] {
+                        const std::vector<uint16_t> all = terrains(rim.isomGrid());
+                        return std::count(all.begin(), all.end(), p.savedGround);
+                    };
+                    if (!ownCount()) {
+                        rim.paintBrush(1024 + 480, 1024, other->ground, Brush{Brush::Diamond, 1.0f});
+                        ++rims;
+                        if (const auto n = ownCount()) ++rimsLost, std::printf("      %s at the rim of %s on %s brought %s (%d)\n", table->terrainName(other->ground), table->terrainName(p.a), table->terrainName(p.b), table->terrainName(p.savedGround), int(n));
+                    }
+                }
+            }
+            // A fill of a large area far from every ground of the terrain: its own ground at the edges, also with thousands
+            // of corners (the sum that chooses the ground was too large for an int).
+            for (size_t i = 0; i < table->pairs().size(); ++i) {
+                const IsomTerrainTable::Pair& p = table->pairs()[i];
+                if (!p.savedGround || (i && table->pairs()[i - 1].a == p.a && table->pairs()[i - 1].savedGround)) continue;
+                uint16_t far = 0;  // (a game terrain that is none of its grounds)
+                const auto grounds = table->groundsOf(p.a);
+                for (uint16_t g = 1; g < 64 && !far; ++g)
+                    if (table->isTerrain(g) && table->distance(g, p.a) > 1 && table->distance(g, p.a) < 6 && std::find(grounds.begin(), grounds.end(), g) == grounds.end()) far = g;
+                Editor big(data);
+                if (!far || !big.newMap(128, 128, era, far, err)) continue;
+                IsomGrid g;
+                g.setTileset(&t), g.setTable(table);
+                if (!g.load(big.chk(), err)) continue;
+                std::vector<CornerValue> all;
+                for (int y = 8; y < 120; ++y)
+                    for (int x = 6; x < 58; ++x)
+                        if ((x + y) & 1) all.push_back({x, y, p.a});
+                g.apply(all);
+                ++filled;
+                int like = 0;
+                for (int y = 0; y < 128; ++y)
+                    for (int x = 0; x < 64; ++x) like += ((x + y) & 1) && table->sameGround(p.a, g.terrainAt(x, y));
+                if (like) ++away, std::printf("      a fill of %s: %d corners of another ground\n", table->terrainName(p.a), like);
+                break;  // (one for each tileset)
             }
             setDetailedTilePercent(0);
             for (const Tileset::ModTerrain& m : t.modTerrains) {
@@ -1111,6 +1170,10 @@ int main(int argc, char** argv) {
         }
         std::printf("      %d grounds by their center tiles, %d terrains dragged\n", grounds, dragged);
         CHECK(grounds > 0 && wrong == 0, "what stands on a terrain stands on every terrain with the same center tiles");
+        std::printf("      %d painted beside, %d at a rim, %d fills\n", beside, rims, filled);
+        CHECK(beside > 0 && made == 0, "terrain painted beside a plateau does not bring another ground with the same center tiles");
+        CHECK(rims > 0 && rimsLost == 0, "terrain painted at a thin rim keeps the ground that the plateau stands on");
+        CHECK(filled > 0 && away == 0, "a large fill has the terrain's own ground at its edges");
         CHECK(dragged > 0 && broken == 0, "a drag with new variants keeps each piece of a mod terrain whole");
         CHECK(detailed == 0, "detailed tiles at 0 percent: none in a mod terrain");
     }

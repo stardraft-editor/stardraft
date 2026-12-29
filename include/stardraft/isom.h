@@ -113,8 +113,9 @@ public:
     // Shape for four corner terrains, or 0 if the combination is not representable.
     uint16_t shapeFor(const std::array<uint16_t, 4>& corners) const;
     // Terrains on the tree path from `from` to `to`, inclusive. Empty if unreachable.
-    // (`avoid`: terrains the way does not go through, unless one is `from` or `to`)
-    std::vector<uint16_t> path(uint16_t from, uint16_t to, const std::vector<uint16_t>* avoid = nullptr) const;
+    // (`avoid`: terrains the way does not go through, unless one is `from` or `to`; a ground by its center tiles only,
+    // SameGround, is a way only as `from` or `to`, or as one of `likes`)
+    std::vector<uint16_t> path(uint16_t from, uint16_t to, const std::vector<uint16_t>* avoid = nullptr, const std::vector<uint16_t>* likes = nullptr) const;
     // The terrains a mod terrain stands on: its ground and the twins of it (withExtras); empty for one with no twins.
     std::vector<uint16_t> groundsOf(uint16_t terrain) const;
     // `ground` is one of them only for its center tiles (SameGround).
@@ -134,6 +135,7 @@ private:
     std::vector<Pair> pairs_;
     std::vector<const char*> names_;
     mutable std::vector<int> distances_;  // idCount()^2, filled on first use
+    std::vector<uint8_t> sameGrounds_;  // idCount()^2 (withExtras; empty: none)
     const IsomTerrainTable* game_ = nullptr;  // (withExtras: the game's table)
     bool levels_ = false;                     // (withExtras: hasLevels)
     std::vector<Solid> solids_;               // (withExtras: the mod's terrains' solid shapes)
@@ -350,6 +352,12 @@ private:
     // grounds the settle does not take for it this edit (all but the one the stroke started on), so that one stroke makes
     // one ring and not two that cannot meet (apply).
     std::vector<uint16_t> avoid_;
+    // The grounds by center tiles only (SameGround) that the edit may use: the stroke's (likes_), and beside a patch of a
+    // terrain the one that it stood on before the edit (on_, per corner: findLikes, likeAt). Any other is never made.
+    std::vector<uint16_t> likes_, on_;
+    void findLikes(const std::vector<CornerValue>& locked);
+    uint16_t likeAt(int x, int y) const;
+    int settleReach();  // how far an edit's wave goes from its corners (settleFrom)
     uint16_t painted_ = 0;  // (the edit's terrain while it settles: only it takes a twin of its ground beside it)
     uint16_t strokeTerrain_ = 0, strokeGround_ = 0;  // the stroke's terrain and the ground it chose (beginStroke)
     std::vector<uint16_t> source_;  // per corner: terrain of the edit that last changed it

@@ -217,6 +217,9 @@ group (STRATEGY.md, STR-3); StarCraft: Remastered mods are in game-mods.md. Mod 
   terrain a terrain takes its own ground. A stroke that comes to another of the grounds goes on with it. The map's ISOM has the border as the
   one on the terrain's own ground, and the terrain around it says which ground it is when the map opens (`IsomGrid::findSavedTwins`), so a
   change of the rules file does not break a saved map.
+  An edit of another terrain does not make such a ground either: beside a plateau, the program uses the ground that this plateau stood on
+  before the edit (`IsomGrid::findLikes`), its own or another one. A patch of such a ground with no corner of its own comes back as the
+  terrain's own ground after an undo or a reopen; its tiles are the same.
 - MOD-132: New variants during a stroke (TER-22) take only whole pieces of the terrain's own set, also for a terrain whose template is another
   tileset's.
 - MOD-133: The detailed tiles (TER-15) of a mod terrain are those after the first empty megatile of the mod's own tile group, and the variants
