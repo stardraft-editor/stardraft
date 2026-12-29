@@ -6,6 +6,8 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 
 **Mods of StarCraft: Remastered, a history of your map that you can play back, and a new Classic triggers page.**
 
+[Video: what is new in 0.9.9](images/0.9.9/whats-new.mp4)
+
 ### Map
 
 - Map history: a map can keep its edits in its own file. Select Keep history in Map properties to start it. Edit > History > Map history shows the list, and has a button to start it.
