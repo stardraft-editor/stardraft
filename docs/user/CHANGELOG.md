@@ -2,6 +2,33 @@
 
 StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, for Windows, macOS and Linux.
 
+## 0.9.10
+
+### Look and words
+
+- Blocks look and work the same everywhere: triggers (EUD, Classic and Dynamic), briefings, AI scripts, animations and the choices of a mission. Drag a block from any place on it. Esc cancels the drag, and a long list scrolls when you drag to its top or bottom.
+- Classic triggers, Dynamic triggers, briefings and AI scripts: Shift+click or Ctrl+click selects more than one block, to move, copy, cut, duplicate or delete them together. After Undo, the keys go on with the selected block.
+- The lists of units, weapons, players, locations and switches look the same everywhere: triggers, briefings, AI Scripts, Data and Unit properties. Units have their pictures and the sections of the Units palette, players have their colors, and the ID is before the name.
+- The same controls look and work the same on every page: the eye that shows or hides something, the play button, the search box, number boxes, picture grids and lists that you reorder by dragging.
+- About 300 messages, hints and tooltips are shorter and clearer, in all languages. A message for each option says what you turned on or off, and what you showed or hid.
+- Trigger and AI script blocks: shorter names, such as "Unit owner", and shorter, clearer descriptions, in all languages.
+- Messages that name a menu now name the right one, for example View > Map content for hidden units and terrain.
+
+### EUD projects
+
+- Triggers and Dynamic triggers: the code pane has line numbers. Line numbers, in the menu beside </>, turns them off.
+- View > Workspaces > Trigger code pane has a check mark while the code pane is open.
+
+### Cosmonarchy maps
+
+- Data workspace: change the name of any unit with the pencil beside it, also of units that Cosmonarchy adds, such as Scenario Unit 1.
+- Players page: a warning when a human player has the race Askosi or Bloodsummon. A Scenario game cannot start with them; use the action Set race in a trigger instead.
+- Trigger commands: the name of the variable in `var`, `format`, `print_var`, `bank_link_var` and `campaign_link_var` is a list of the map's variables with a search. Type a name that is not in the list to add a new variable.
+
+### Classic triggers
+
+- Add a condition or an action, and its first value opens. Enter takes the value and opens the next one, so you can fill in a trigger with the keyboard only. Esc stops.
+
 ## 0.9.9
 
 **Mods of StarCraft: Remastered, a history of your map that you can play back, and a new Classic triggers page.**
@@ -48,8 +75,6 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 
 ### Look and words
 
-- Blocks look and work the same everywhere: triggers (EUD, Classic and Dynamic), briefings, AI scripts, animations and the choices of a mission. Drag a block from any place on it. Esc cancels the drag, and a long list scrolls when you drag to its top or bottom.
-- Classic triggers, Dynamic triggers, briefings and AI scripts: Shift+click or Ctrl+click selects more than one block, to move, copy, cut, duplicate or delete them together. After Undo, the keys go on with the selected block.
 - Each overlay has one name in the menus, on the Display options card, in Program options and in the help.
 - The status bar shows the selected location or sprite: its name, place and size.
 - The tabs of open files have an icon that shows what each one is: a map, an EUD project or a protected map.
@@ -58,20 +83,13 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - Map properties: the buttons beside the map size are no longer cut off in long languages such as German.
 - The names in the side bar are no longer cut off, in all languages.
 - Scroll bars are wider and easier to see.
-- The lists of units, weapons, players, locations and switches look the same everywhere: triggers, briefings, AI Scripts, Data and Unit properties. Units have their pictures and the sections of the Units palette, players have their colors, and the ID is before the name.
 - New map: Width and Height have a row each with every source, not only with Blank.
 - Notes: an eye at the top of the list shows or hides all the notes.
 - Data: the pencil beside a unit's name renames it, in maps and in EUD projects.
-- The same controls look and work the same on every page: the eye that shows or hides something, the play button, the search box, number boxes, picture grids and lists that you reorder by dragging.
-- About 300 messages, hints and tooltips are shorter and clearer, in all languages. A message for each option says what you turned on or off, and what you showed or hid.
-- Trigger and AI script blocks: shorter names, such as "Unit owner", and shorter, clearer descriptions, in all languages.
-- Messages that name a menu now name the right one, for example View > Map content for hidden units and terrain.
 
 ### EUD projects
 
 - Triggers: the code pane shows the selected trigger's code also when the trigger has a comment. Before, it went to the top of the code.
-- Triggers and Dynamic triggers: the code pane has line numbers. Line numbers, in the menu beside </>, turns them off.
-- View > Workspaces > Trigger code pane has a check mark while the code pane is open.
 - Click a build error in the Log to go to the trigger block that caused it. A failed build now also shows that block when you did not open Triggers before.
 - Your own blocks: drag the parameters into another order, and see how often each one is used.
 - A duplicate of New local variable no longer changes the name in the actions of the first one.
@@ -102,13 +120,10 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 
 - Data workspace: change the units, weapons and flingy of the mod in a map, also the units that Cosmonarchy adds. StarDraft writes the changes as `table_edit` commands in the first trigger of the map. They work with the game type Use Map Settings.
 - Data workspace: a unit has a Sprite value on the Units tab. The map view and the palette show the new sprite, and in the game the units on the map have it too.
-- Data workspace: change the name of any unit with the pencil beside it, also of units that Cosmonarchy adds, such as Scenario Unit 1.
-- Players page: a warning when a human player has the race Askosi or Bloodsummon. A Scenario game cannot start with them; use the action Set race in a trigger instead.
 - Map data has the page that was Data before.
 - Data workspace and Map data: Damage bonus of a weapon is now called Armor penetration, as the mod uses it.
 - Data is the second item of the side bar, as in EUD projects. Map data comes after it.
 - Trigger commands: the newest ones, with `format`, which makes a text from variables. Variables can have a text or a decimal number.
-- Trigger commands: the name of the variable in `var`, `format`, `print_var`, `bank_link_var` and `campaign_link_var` is a list of the map's variables with a search. Type a name that is not in the list to add a new variable.
 - `var` and `timer` have their operation in a list. `var` can also round, and its value can be a calculation, such as `$base + $bonus * 2`.
 - Calculations can have values of the game, such as `[player_minerals 1]` and `[elapsed_time]`. Select them from the list of a value. They need the newest version of the mod.
 - `set_unit_vital_stat`, `set_unit_kills` and their conditions take calculations, such as `50% * [unit_max_health]`. A percent alone, such as `= 100%`, has a red mark, because the mod now reads it as 1.
@@ -122,7 +137,6 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 
 ### Classic triggers
 
-- Add a condition or an action, and its first value opens. Enter takes the value and opens the next one, so you can fill in a trigger with the keyboard only. Esc stops.
 - The Classic triggers page looks like the EUD Triggers page: the triggers are in a list at the left, each condition and action is a block, and lines separate the parts. Drag a line to change the width of a part.
 - Players: a menu over the triggers, with the color and the number of triggers of each player. Select a player to see only their triggers, or use the check boxes for more than one. A new trigger is for the selected players.
 - A long condition or action shows in full, on more than one line.
