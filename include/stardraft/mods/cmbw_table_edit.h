@@ -7,6 +7,7 @@
 
 #include <cstdint>
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -21,7 +22,8 @@ struct UnitSettings;
 namespace cmbw {
 
 struct TableEdits {
-    DatTable units, weapons, flingy;  // only the fields that table_edit has; every entry of the mod's tables
+    // Only the fields that table_edit has, and a unit's Sprite (the command unit_sprite); every entry of the mod's tables.
+    DatTable units, weapons, flingy;
     // Lines of the trigger's Comment that StarDraft did not write (or cannot show as a value): they stay as they are.
     std::vector<std::string> other;
     // The entries of the tables that a value can point at: these three, "sprites", "sfxdata" and "portdata".
@@ -40,6 +42,14 @@ std::string tableEditStat(const std::string& dat, const std::string& field);
 // loadTableEdits made). A line that is not one that tableEditsText writes goes to `other`.
 std::string tableEditsText(const TableEdits& t);
 void readTableEditsText(const std::string& text, TableEdits& out);
+// The sprites in such a text, for the map view: the units that have another sprite, and the flingy entries that have another
+// one. The game makes the map's units before the triggers run and gives a unit another sprite only while its own is its
+// flingy's, so a unit of a changed flingy keeps the sprite it has.
+struct UnitSpriteEdits {
+    std::map<uint16_t, uint16_t> units;
+    std::set<int> flingy;
+};
+UnitSpriteEdits unitSpriteEdits(const std::string& text);
 // The first line of that Comment.
 extern const char* const kTableEditsMark;
 

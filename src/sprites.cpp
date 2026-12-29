@@ -698,7 +698,20 @@ bool UnitSprites::loadTables(const GameData& data, Tables t, std::string& error)
     return true;
 }
 
+bool UnitSprites::setUnitSprites(std::map<uint16_t, uint16_t> sprites, const std::set<int>& keep) {
+    std::erase_if(sprites, [&](const auto& s) { return s.first >= unitFlingy_.size() || keep.count(unitFlingy_[s.first]) || imageForSprite(s.second) < 0; });
+    if (sprites == unitSprite_) return false;
+    unitSprite_ = std::move(sprites);
+    sprites_.clear(), rgbSprites_.clear();
+    return true;
+}
+
 int UnitSprites::imageFor(uint16_t unitType) const {
+    const auto own = unitSprite_.find(unitType);
+    return own != unitSprite_.end() ? imageForSprite(own->second) : tableImage(unitType);
+}
+
+int UnitSprites::tableImage(uint16_t unitType) const {
     if (unitType >= unitFlingy_.size()) return -1;
     uint16_t f = unitFlingy_[unitType];
     if (f >= flingySprite_.size()) return -1;
@@ -728,7 +741,7 @@ bool UnitSprites::selectionCircle(uint16_t unitType, int& image, int& offsetY) c
 
 int UnitSprites::subunitImage(uint16_t unitType) const {
     if (unitType >= unitSubunit_.size() || unitSubunit_[unitType] == kNoUnit) return -1;
-    return imageFor(unitSubunit_[unitType]);
+    return tableImage(unitSubunit_[unitType]);
 }
 
 int UnitSprites::mapSpriteImage(uint16_t id, bool asUnit, int era, int& frame, bool& flip) const {
@@ -1422,7 +1435,7 @@ std::unique_ptr<Sprite> UnitSprites::makeUnitSprite(uint16_t unitType, uint8_t o
     int image = imageFor(unitType);
     if (const Grp* g = grp(image)) {
         s = std::make_unique<Sprite>();
-        int sub = unitType < unitSubunit_.size() && unitSubunit_[unitType] != kNoUnit ? imageFor(unitSubunit_[unitType]) : -1;
+        int sub = unitType < unitSubunit_.size() && unitSubunit_[unitType] != kNoUnit ? tableImage(unitSubunit_[unitType]) : -1;
         const Grp* sg = grp(sub);
         // Room for the turret's offset, the shadow's and the overlays' (each up to a box away).
         int w = g->width, h = g->height;

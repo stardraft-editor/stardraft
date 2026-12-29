@@ -275,6 +275,12 @@ group (STRATEGY.md, STR-3); StarCraft: Remastered mods are in game-mods.md. Mod 
 - MOD-124: A field's stock value is the mod's value, or the map's own setting (UNIx) where it has one, because the game reads those first.
 - MOD-125: Units that are placed on the map get the new hit points and shields: `set_unit_vital_stat` lines after a line that lets them run only
   once in a game (a trigger for All players runs once for each player).
+- MOD-127: A unit has the value Sprite on the Units tab, a sprite of the mod. It is not in the mod's `units.datex`: its stock value is the sprite
+  of the unit's flingy, and a change is a `unit_sprite * <units> sprite_id <sprite>` line in the same trigger. The game gives that sprite's image
+  to all units of the type, also the units that were on the map before the trigger, and leaves other types with the same flingy alone.
+- MOD-128: The map view, the palette and the pictures show a unit with its changed Sprite, from the map's own trigger, so undo and a second open map
+  are right. The selection circle and the turret stay, as in the game. A Sprite change on the Flingy tab is not shown on the map: the units on
+  the map keep the sprite that they started with, also when their type has a changed Sprite. Tests: `cmbw_test` (data changes, sprites of a map), `cmbw-data-sprite`.
 
 ## Invariants
 

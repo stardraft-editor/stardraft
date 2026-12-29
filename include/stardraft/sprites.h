@@ -9,6 +9,7 @@
 #include <functional>
 #include <map>
 #include <memory>
+#include <set>
 #include <span>
 #include <string>
 #include <utility>
@@ -291,6 +292,10 @@ public:
     // The unit's icon is a placeholder (the unit has no icon of its own: its picture is its sprite).
     bool hasBlankIcon(uint16_t unitType);
 
+    // Unit types that show another sprite's image (a mod map's data changes): only their own image changes; the selection
+    // circle and the subunit stay. A type whose flingy is in `keep` does not change. False: they were so already.
+    bool setUnitSprites(std::map<uint16_t, uint16_t> sprites, const std::set<int>& keep = {});
+
     // Image id (images.dat) used for a unit type, or -1.
     int imageFor(uint16_t unitType) const;
     // Image id of a sprites.dat sprite (THG2 doodad overlays), or -1.
@@ -422,6 +427,8 @@ private:
 
 
     const GameData* data_ = nullptr;
+    std::map<uint16_t, uint16_t> unitSprite_;  // (setUnitSprites)
+    int tableImage(uint16_t unitType) const;   // the image that the tables give a unit type, or -1
     std::vector<uint16_t> unitFlingy_;     // units.dat graphics
     std::vector<uint16_t> unitSubunit_;    // units.dat subunit 1
     std::vector<uint8_t> unitDirection_;   // units.dat initial direction (32 = random)

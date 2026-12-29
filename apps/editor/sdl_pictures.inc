@@ -23,6 +23,7 @@ struct PaletteArt {
     std::map<std::tuple<int, int, int, bool>, std::unique_ptr<draw::Bitmap>> bitmaps;  // (mode of the row, value, owner, sprite)
     std::map<std::pair<uint16_t, int>, std::unique_ptr<draw::Bitmap>> pieBitmaps;  // the pie palette's terrains (pieBitmap)
     std::set<const draw::Bitmap*> blanks;  // the pictures that are the game's placeholder icon (drawPaletteArt: a neutral icon)
+    int unitGraphics = 0;   // the units' graphics that the pictures have (gUnitGraphics)
     uint32_t iconTint = 0;  // the icons' color the pictures have: 0 the game's; else 0x1000000 | the accent (0x00BBGGRR)
     // The HD pictures of units with no command icon (hdUnitPicture: 5 to 15 ms each), made on workers while a palette
     // paints; by the key of `bitmaps`.
@@ -127,6 +128,8 @@ draw::Bitmap* paletteBitmap(Mode what, int value, int owner, bool iconFrame = fa
         gPaletteArt.waitUnitPictures();
         gPaletteArt.bitmaps.clear(), gPaletteArt.blanks.clear(), gPaletteArt.iconTint = tint;
     }
+    if (gPaletteArt.unitGraphics != gUnitGraphics)  // (units have other graphics: their pictures again)
+        gPaletteArt.waitUnitPictures(), gPaletteArt.bitmaps.clear(), gPaletteArt.blanks.clear(), gPaletteArt.unitGraphics = gUnitGraphics;
     if (gPaletteArt.ed != &ed || gPaletteArt.era != int(ed.era()) || gPaletteArt.mode != mode || gPaletteArt.rulesRev != gTerrainRulesRev) {
         gPaletteArt.waitUnitPictures();  // (of the map before, or another mode)
         gPaletteArt.bitmaps.clear(), gPaletteArt.pieBitmaps.clear(), gPaletteArt.blanks.clear(), gPaletteArt.rulesRev = gTerrainRulesRev;

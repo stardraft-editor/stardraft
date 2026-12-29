@@ -6,6 +6,8 @@
 //   - the unit flags are read by their names only (a number is read wrong), with |= to set and &= to clear;
 //   - the ground and air weapon take no operator;
 //   - an empty box or point value is 0, so a line has all of its numbers.
+// A unit's Sprite is not in the mod's tables and has a command of its own, unit_sprite (triggers.cpp, trigger_system.cpp): in
+// each frame the game gives the units of the type, also those on the map from before the triggers, the sprite's image.
 
 #include "stardraft/mods/cmbw_table_edit.h"
 
@@ -17,6 +19,7 @@
 #include <mutex>
 #include <set>
 
+#include "../byteio.h"
 #include "../tbl.h"
 #include "stardraft/classic_settings.h"
 #include "stardraft/classic_triggers.h"
@@ -33,7 +36,7 @@ const char* const kTableEditsMark = "# StarDraft data changes: use the Data work
 
 namespace {
 
-enum class Kind { Number, Bool, Weapon, Flags };
+enum class Kind { Number, Bool, Weapon, Flags, UnitSprite };
 struct Stat {
     const char *dat, *field, *stat;
     Kind kind;
@@ -78,6 +81,7 @@ constexpr Stat kStats[] = {
     {"units", "Unit Size Up", "unit_bounds", Kind::Number, 1, 4},
     {"units", "Unit Size Right", "unit_bounds", Kind::Number, 2, 4},
     {"units", "Unit Size Down", "unit_bounds", Kind::Number, 3, 4},
+    {"units", "Sprite", "unit_sprite", Kind::UnitSprite, 0, 1},
     {"weapons", "Damage Amount", "damage", Kind::Number, 0, 1},
     {"weapons", "Damage Bonus", "armor_pen", Kind::Number, 0, 1},
     {"weapons", "Damage Factor", "factor", Kind::Number, 0, 1},
@@ -156,6 +160,14 @@ const DatSchema* datexSchema(const std::string& dat, size_t fileSize) {
         f.fileOffset = at + uint32_t(f.size * (c.groupIndex - 1));
         s->fields.push_back(std::move(f));
     }
+    if (dat == "units") {  // (a unit's Sprite: a column after the file's, which loadTableEdits adds)
+        const auto graphics = std::find_if(classic->fields.begin(), classic->fields.end(), [](const DatField& f) { return f.name == "Graphics"; });
+        if (graphics == classic->fields.end()) return nullptr;
+        DatField f = *graphics;
+        f.index = int(classic->fields.size()), f.name = "Sprite", f.ref = "sprites", f.size = 2, f.first = 0, f.last = s->entries - 1;
+        f.memory = 0, f.moreMemory.clear(), f.fileOffset = uint32_t(fileSize);
+        s->fields.push_back(std::move(f)), s->fileSize += uint32_t(2 * s->entries);
+    }
     return (kept[key] = std::move(s)).get();
 }
 
@@ -210,8 +222,31 @@ struct Merged {
     }
 };
 
+// The numbers of a line that is `before`, ids, `after` and one value ("table_edit flingy 5|7 sprite_id 40").
+bool idsAndValue(const std::string& line, const std::string& before, const std::string& after, std::vector<int>& ids, uint32_t& value) {
+    if (line.rfind(before, 0) != 0) return false;
+    const size_t at = line.find(after, before.size());
+    if (at == std::string::npos || !number(line.substr(at + after.size()), value)) return false;
+    ids.clear();
+    for (const std::string& i : split(line.substr(before.size(), at - before.size()), '|')) {
+        uint32_t v = 0;
+        if (!number(i, v) || v > 0xFFFF) return false;
+        ids.push_back(int(v));
+    }
+    return true;
+}
+const char *const kUnitSprite = "unit_sprite * ", *const kSpriteId = " sprite_id ";
+
 // The line in `out` when it is one that tableEditsText writes.
 bool readLine(const std::string& line, TableEdits& out) {
+    std::vector<int> types;
+    uint32_t sprite = 0;
+    if (idsAndValue(line, kUnitSprite, kSpriteId, types, sprite)) {
+        const DatField& f = *out.units.field("Sprite");
+        if (sprite > f.maxValue() || std::any_of(types.begin(), types.end(), [&](int u) { return !f.covers(u); })) return false;
+        for (int u : types) out.units.set(f, u, sprite);
+        return true;
+    }
     const std::vector<std::string> w = split(line, ' ');
     if (w.size() < 5 || w[0] != "table_edit") return false;
     DatTable* t = nullptr;
@@ -227,7 +262,7 @@ bool readLine(const std::string& line, TableEdits& out) {
     }
     std::vector<const Stat*> stats;
     for (const Stat& s : kStats)
-        if (dat == s.dat && w[3] == s.stat) stats.push_back(&s);
+        if (dat == s.dat && w[3] == s.stat && s.kind != Kind::UnitSprite) stats.push_back(&s);
     if (stats.empty()) return false;
     const Stat& first = *stats[0];
     if (first.kind == Kind::Flags) {
@@ -285,6 +320,14 @@ bool loadTableEdits(const GameData& data, const UnitSettings* map, TableEdits& o
     for (int k = 0; k < 3; ++k)
         if (!(schemas[k] = datexSchema(kDats[k], files[k].size()))) return error = std::string("arr\\") + kDats[k] + ".datex has an unexpected size", false;
     for (int k = 0; k < 3; ++k) {
+        if (!k) {  // (each unit's sprite: its flingy's)
+            const std::vector<int> units = datexWidths("units");
+            const size_t n = size_t(schemas[0]->entries), flingys = size_t(schemas[2]->entries), wide = size_t(units[0]);
+            for (size_t u = 0; u < n; ++u) {
+                const size_t f = wide == 1 ? files[0][u] : readU16(files[0], u * wide), s = f < flingys ? readU16(files[2], f * 2) : 0;
+                files[0].push_back(uint8_t(s)), files[0].push_back(uint8_t(s >> 8));
+            }
+        }
         DatTable& t = *out.table(kDats[k]);
         t.setValues(*schemas[k], files[k], files[k]);
     }
@@ -350,7 +393,9 @@ std::string tableEditsText(const TableEdits& t) {
                     values += (values.empty() ? "" : " ") + (s.kind == Kind::Bool ? std::string(table.value(*f, e) ? "true" : "false") : std::to_string(table.value(*f, e)));
                 rows.add(values, e);
             }
-            for (const auto& [text, ids] : rows.rows) lines.push_back(std::string("table_edit ") + target(dat) + " " + ids + " " + s.stat + " " + text);
+            for (const auto& [text, ids] : rows.rows)
+                if (s.kind == Kind::UnitSprite) lines.push_back(kUnitSprite + ids + kSpriteId + text);
+                else lines.push_back(std::string("table_edit ") + target(dat) + " " + ids + " " + s.stat + " " + text);
         }
     }
     // The units on the map: their share of the new maximum.
@@ -384,7 +429,23 @@ void readTableEditsText(const std::string& text, TableEdits& out) {
     }
 }
 
+UnitSpriteEdits unitSpriteEdits(const std::string& text) {
+    UnitSpriteEdits out;
+    std::vector<int> ids;
+    uint32_t v = 0;
+    for (const std::string& l : linesOf(text)) {
+        if (idsAndValue(l, kUnitSprite, kSpriteId, ids, v) && v <= 0xFFFF)
+            for (int u : ids) out.units[uint16_t(u)] = uint16_t(v);
+        else if (idsAndValue(l, "table_edit flingy ", kSpriteId, ids, v))
+            out.flingy.insert(ids.begin(), ids.end());
+    }
+    return out;
+}
+
 std::string mapTableEdits(const Editor& ed) {
+    bool any = false;  // (most maps have none: their triggers need not be read)
+    for (uint32_t i = 1; i <= ed.strings().size() && !any; ++i) any = isMarked(ed.strings().get(i));
+    if (!any) return {};
     const ClassicTriggers t = ed.classicTriggers();
     const Place p = placeOf(t, ed.strings());
     return p.trigger < 0 ? std::string() : ed.strings().get(t.triggers[size_t(p.trigger)].actions[size_t(p.action)].text);

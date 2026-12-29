@@ -260,6 +260,7 @@ void tableEditChecks() {
     set(t.units, "Ground Weapon", 5, 700), set(t.units, "Portrait", 5, 0xFFFF);
     set(t.units, "Special Ability Flags", 5, 1u << 2 | 1u << 28), set(t.units, "Unit Size Right", 5, 12), set(t.units, "StarEdit Placement Box Width", 5, 64);
     set(t.weapons, "Damage Amount", 700, 25), set(t.weapons, "Target Flags", 700, 3), set(t.flingy, "Speed", 900, 1000);
+    set(t.units, "Sprite", 5, 321), set(t.units, "Sprite", 2000, 321), set(t.flingy, "Sprite", 900, 40);
     const std::string text = cmbw::tableEditsText(t);
     const auto has = [&](const char* line) { return ("\r\n" + text + "\r\n").find("\r\n" + std::string(line) + "\r\n") != std::string::npos; };
     std::printf("%s\n", text.c_str());
@@ -271,6 +272,11 @@ void tableEditChecks() {
     CHECK(has("set_unit_vital_stat (0 0 8192 8192) * 5|2000 65535 hitpoints *= 1.5") && has("set_unit_vital_stat (0 0 8192 8192) * 5 65535 shields *= 0.5") &&
               has("set_unit_vital_stat (0 0 8192 8192) * 7 65535 shields = 65535"),
           "the units on the map get their share of the new maximum");
+    CHECK(has("unit_sprite * 5|2000 sprite_id 321") && text.find("unit_sprite") < text.find("exit_if") && has("table_edit flingy 900 sprite_id 40"),
+          "a unit's sprite has its own command, before the lines that run once");
+    const cmbw::UnitSpriteEdits sprites = cmbw::unitSpriteEdits(text);
+    CHECK((sprites.units == std::map<uint16_t, uint16_t>{{5, 321}, {2000, 321}}) && sprites.flingy == std::set<int>{900}, "the sprites that the map view shows");
+    CHECK(cmbw::unitSpriteEdits("unit_sprite 1 5 sprite_id 3\r\nunit_sprite * 5 unit_id 3").units.empty(), "other sprite lines are not values");
     {  // Each line is one that the mod's commands have, with good values.
         std::vector<std::string> lines;
         for (size_t at = 0; at < text.size();) {
@@ -1371,6 +1377,11 @@ int main(int argc, char** argv) {
         CHECK(pe.colorCount() == 111 && pe.colorName(30) == "Pumpkin" && colr && colr->data[0] == 30, "a mod color by number goes into COLR");
         CHECK(us.colorRowCount() >= 111 && us.remap(8, 0) == us.remapRow(8, 30) && us.remap(8, 1) == us.remapRow(8, pe.player(1).color.id),
               "a player's units take its color's row of the mod's tunit.pcx");
+        const int marine = us.imageFor(0), ghost = us.imageFor(1), tank = us.subunitImage(5);
+        CHECK(us.setUnitSprites({{0, 200}, {5, 200}}) && us.imageFor(0) == us.imageForSprite(200) && us.imageFor(0) != marine && us.imageFor(1) == ghost &&
+                  us.imageFor(5) == us.imageFor(0) && us.subunitImage(5) == tank && !us.setUnitSprites({{0, 200}, {5, 200}}),
+              "a unit type with another sprite has its image; the others and the turret stay");
+        CHECK(us.setUnitSprites({}) && us.imageFor(0) == marine, "and its own again");
     }
 
     {

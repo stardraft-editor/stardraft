@@ -771,6 +771,9 @@ CASES += [
     ("cmbw-data-edit", ["--cmbw", "--size", "1600x1000", "--workspace", "data", "--data", "units:300", "--click", "670,245", "--key", "Ctrl+A", "--type", "100", "--key", "Enter",
                         "--key", "Ctrl+Z", "--wait", "200", "--key", "Ctrl+Y", "--wait", "200", "--click", "776,375:Pick0", "--click", "30,308", "--wait", "300",
                         "--click", "200,265", "--check", "classicrows", "{cmbwmap}"], "cmbw"),
+    # A unit's Sprite (MOD-127): it is a unit_sprite line of the same trigger.
+    ("cmbw-data-sprite", ["--cmbw", "--size", "1500x2000", "--workspace", "data", "--data", "units:300", "--click", "776,1481:Pick151", "--wait", "200",
+                          "--click", "30,308", "--wait", "300", "--check", "classicrows", "{cmbwmap}"], "cmbw"),
     # A weapon's Label has the texts of the mod's stat.txt, also those past the end of its stat_txt.tbl.
     ("cmbw-data-labels", ["--cmbw", "--size", "1600x1000", "--workspace", "data", "--data", "weapons:0", "--click", "776,793:Pick2001", "--click", "776,793:Pick2000", "{cmbwmap}"], "cmbw"),
     ("cmbw-reopen-starcraft", ["--cmbwstart", "--command", "file.reopenRemastered", "--size", "1400x900", "{cmbwmap}"], "cmbw"),
@@ -4674,6 +4677,10 @@ def check_cmbw_data(output):
     return "; ".join("not found: " + b for b in bad) or None
 
 
+def check_cmbw_sprite(output):
+    return None if "unit_sprite * 300 sprite_id 151" in output else "the trigger does not have the unit's sprite"
+
+
 def check_cmbw_labels(output):
     if "bonus shows as Armor penetration" not in output:
         return "Damage bonus is not Armor penetration"
@@ -8242,7 +8249,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-terrain-paste-ghost": check_terrain_paste_ghost, "map-paste-ghost": check_paste_ghost, "map-paste-snap": check_paste_snap,
           "map-paste-ghost-red": check_paste_ghost_red, "map-paste-placed": check_paste_placed, "map-paste-owner": check_paste_owner,
           "map-player-keys": check_player_keys, "map-terrain-keys": check_terrain_keys, "map-tabs": check_tabs, "map-quick-click": check_quick_click, "map-quick-typing": check_quick_typing, "map-terrain-brush-sizes": check_brush_sizes, "map-terrain-off-map": check_terrain_off_map, "map-terrain-paste-other-map": check_terrain_other_map, "map-units-paste-other-map": check_units_other_map,
-          "newpage-create": check_newpage_create, "data-form-edits": check_data_edits, "cmbw-data-edit": check_cmbw_data, "cmbw-data-labels": check_cmbw_labels, "mod-data-edit": check_mod_edit, "mod-page-edit": check_mod_page,
+          "newpage-create": check_newpage_create, "data-form-edits": check_data_edits, "cmbw-data-edit": check_cmbw_data, "cmbw-data-labels": check_cmbw_labels, "cmbw-data-sprite": check_cmbw_sprite, "mod-data-edit": check_mod_edit, "mod-page-edit": check_mod_page,
           "mod-effects": check_effects("steps=0 page=3"),
           "mod-effects-edit": check_effects("steps=4 ", "<upgrade.60.level.0 units=0, 32; hp_regen=8; condition=hitpoints_percent < 50;>", "cooldown=15; hp_regen=2; show_shields=1;>"),
           "mod-effects-switch": check_effects("<upgrade.18.level.1 units=0, 32; hp_regen=6;>"),
