@@ -1153,6 +1153,7 @@ constexpr UiText kRows[] = {
     {L"Another string", L"\u5176\u4ED6\u5B57\u7B26\u4E32"},
     {L"String ", L"\u5B57\u7B26\u4E32 "},
     {L"Open in Strings tab", L"\u5728\u201C\u5B57\u7B26\u4E32\u201D\u9009\u9879\u5361\u4E2D\u6253\u5F00"},
+    {L"Open string <1> in Strings", L"\u5728\u201C\u5B57\u7B26\u4E32\u201D\u4E2D\u6253\u5F00\u5B57\u7B26\u4E32 <1>"},
     {L"Copy button from set\u2026", L"\u4ECE\u6309\u94AE\u7EC4\u590D\u5236\u4E00\u4E2A\u6309\u94AE\u2026"},
     {L"Top left", L"\u5DE6\u4E0A"},
     {L"Top center", L"\u4E0A\u65B9\u5C45\u4E2D"},

@@ -1218,6 +1218,7 @@ constexpr UiText kRows[] = {
     {L"Another string", L"Otra cadena"},
     {L"String ", L"Cadena "},
     {L"Open in Strings tab", L"Abrir en la pesta\u00F1a Cadenas"},
+    {L"Open string <1> in Strings", L"Abrir la cadena <1> en Cadenas"},
     {L"Copy button from set\u2026", L"Copiar un bot\u00F3n de un conjunto\u2026"},
     {L"Top left", L"Arriba a la izquierda"},
     {L"Top center", L"Arriba al centro"},

@@ -1218,6 +1218,7 @@ constexpr UiText kRows[] = {
     {L"Another string", L"Une autre cha\u00EEne"},
     {L"String ", L"Cha\u00EEne "},
     {L"Open in Strings tab", L"Ouvrir dans l'onglet Cha\u00EEnes"},
+    {L"Open string <1> in Strings", L"Ouvrir la cha\u00EEne <1> dans Cha\u00EEnes"},
     {L"Copy button from set\u2026", L"Copier un bouton d'un jeu\u2026"},
     {L"Top left", L"En haut \u00E0 gauche"},
     {L"Top center", L"En haut au centre"},

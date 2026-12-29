@@ -16,6 +16,7 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - The same controls look and work the same on every page: the eye that shows or hides something, the play button, the search box, number boxes, picture grids and lists that you reorder by dragging.
 - About 300 messages, hints and tooltips are shorter and clearer, in all languages. A message for each option says what you turned on or off, and what you showed or hid.
 - Trigger and AI script blocks: shorter names, such as "Unit owner", and shorter, clearer descriptions, in all languages.
+- Data workspace: the icon after the pencil opens the entry's name in Strings. It takes the place of the link under the name, such as "String 2".
 - Messages that name a menu now name the right one, for example View > Map content for hidden units and terrain.
 
 ### EUD projects

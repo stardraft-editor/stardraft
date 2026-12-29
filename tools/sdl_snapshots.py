@@ -1232,8 +1232,8 @@ CASES += [
     ("cmbw-newpage-noise", ["--cmbwstart", "--newpage", "cosmonarchy", "--click", "130,261", "--wait", "3000", "--wait", "500"], "cmbw"),
     # The Data form of the Marine in a new project: Hit points typed (50, Enter), Shield enable clicked, Unit size picked
     # (Medium in the list picker), then three Undo steps.
-    ("data-form-edits", ["--newproject", "{newdir}", "--workspace", "data", "--data", "units:0", "--click", "620,259", "--type", "50",
-                         "--key", "Enter", "--click", "554,285", "--click", "690,389", "--type", "Medium", "--key", "Enter",
+    ("data-form-edits", ["--newproject", "{newdir}", "--workspace", "data", "--data", "units:0", "--click", "620,245", "--type", "50",
+                         "--key", "Enter", "--click", "554,271", "--click", "690,375", "--type", "Medium", "--key", "Enter",
                          "--key", "Ctrl+Z", "--key", "Ctrl+Z", "--key", "Ctrl+Z"], "data"),
     # File > Mod (docs/spec/game-mods.md): a new mod's Units tab, and an edit of Hit points that goes into the mod's file
     # with its undo step, then Ctrl+3 and Ctrl+B (nothing: a mod has no such workspace and no Build) and the export.
@@ -1242,7 +1242,7 @@ CASES += [
                        "--key", "Ctrl+Z", "--key", "Ctrl+Y", "--key", "Ctrl+8", "--key", "Ctrl+B", "--exportmod", "{newdir}-export"], "data"),
     # A weapon's menu (right-click): Duplicate as new entry asks (Change files), extends the mod's files and adds weapon 131, whose
     # damage changes; then Undo of both (the extended files stay).
-    ("mod-data-add", ["--gamemod", "{newdir}", "--data", "weapons:0", "--box", "0", "--click", "200,188:Menu4", "--click", "620,259", "--type", "77",
+    ("mod-data-add", ["--gamemod", "{newdir}", "--data", "weapons:0", "--box", "0", "--click", "200,188:Menu4", "--click", "620,245", "--type", "77",
                       "--key", "Enter", "--key", "Ctrl+Z", "--key", "Ctrl+Z", "--key", "Ctrl+Y"], "data"),
     # Two mods ({newdir}-1 and {newdir}-2, a tab each): a value typed in the second one (no Enter), then Ctrl+Tab and Enter: it is in the second mod only.
     # The top bar of a mod in a small window: Start mod and Build program.
@@ -1720,12 +1720,12 @@ CASES += [
     # A mod's requirements: a step with a unit and a number.
     # A requirement step picked, its number typed and stepped with the wheel, and the step duplicated (DAT-31, DAT-67); the step's
     # menu; in a project, a step dragged to another place, and one that the wheel changes.
-    ("mod-requirements", ["--gamemod", "{newdir}", "--data", "orders:36", "--size", "1300x1200", "--box", "0", "--click", "490,871", "--type", "fewer", "--key", "Enter",
-                          "--click", "660,871", "--type", "5", "--key", "Enter", "--wheel", "660,871,0,1", "--move", "500,846", "--click", "971,845"], "data"),
-    ("mod-requirements-menu", ["--gamemod", "{newdir}", "--data", "orders:36", "--size", "1300x1200", "--box", "0", "--click", "490,871:Menu0"], "data"),
-    ("data-requirements-drag", ["--newproject", "{newdir}", "--workspace", "data", "--data", "orders:36", "--size", "1300x1200", "--click", "420,871", "--type", "Is burrowed", "--key", "Enter",
-                                "--click", "420,897", "--type", "Has no exit", "--key", "Enter",
-                                "--drag", "375,897-375,860", "--wheel", "490,871,0,1"], "data"),
+    ("mod-requirements", ["--gamemod", "{newdir}", "--data", "orders:36", "--size", "1300x1200", "--box", "0", "--click", "490,857", "--type", "fewer", "--key", "Enter",
+                          "--click", "660,857", "--type", "5", "--key", "Enter", "--wheel", "660,857,0,1", "--move", "500,832", "--click", "971,831"], "data"),
+    ("mod-requirements-menu", ["--gamemod", "{newdir}", "--data", "orders:36", "--size", "1300x1200", "--box", "0", "--click", "490,857:Menu0"], "data"),
+    ("data-requirements-drag", ["--newproject", "{newdir}", "--workspace", "data", "--data", "orders:36", "--size", "1300x1200", "--click", "420,857", "--type", "Is burrowed", "--key", "Enter",
+                                "--click", "420,883", "--type", "Has no exit", "--key", "Enter",
+                                "--drag", "375,883-375,846", "--wheel", "490,857,0,1"], "data"),
     # The Buttons tab: the wheel over the icon and the action; Duplicate, Copy, Paste, Move up and Remove by the keys; a copy of
     # a button of another set (DAT-28, DAT-72, DAT-73).
     ("mod-buttons-wheel", ["--gamemod", "{newdir}", "--data", "buttons:4", "--box", "0", "--click", "560,573", "--wheel", "770,691,0,1", "--wheel", "770,691,0,-1"], "data"),
@@ -1764,7 +1764,7 @@ CASES += [
     # click to the views): each one acts, on each kind of control. The damage table's More armor (a diagram's button:
     # armor 8), a check box of the Data form (Shield enable: eight changes, eight undo steps, off again) and the brush
     # height's up arrow (Terrain: 2 to 10).
-    ("data-quick-armor", ["--newproject", "{newdir}", "--workspace", "data", "--data", "weapons:0", "--click", "1084,404:Repeat8"], "data"),
+    ("data-quick-armor", ["--newproject", "{newdir}", "--workspace", "data", "--data", "weapons:0", "--click", "1084,390:Repeat8"], "data"),
     # View > Graphics > Edited graphics (VIEW-72 to VIEW-76; --check editedgraphics, core/map_scene.inc): a new project whose Marine
     # has the Firebat's graphics, two Marines in the view. On by default: the Marines keep the game's graphics (the Build
     # option is off) and have the "old graphics" marker. Off (the View item): no marker. Remake (the Build option on):
@@ -1773,7 +1773,7 @@ CASES += [
     ("map-edited-graphics-on", ["--newproject", "{newdir}", "--check", "editedgraphics", "--wheel", "832,522,0,8", "--wait", "600"], "data"),
     ("map-edited-graphics-off", ["--newproject", "{newdir}", "--check", "editedgraphics:off", "--wheel", "832,522,0,8", "--wait", "600"], "data"),
     # The Marine's Elevation level typed (12, Enter): the field shows the dim "Not shown on the map" chip (DAT-109).
-    ("data-form-not-on-map", ["--newproject", "{newdir}", "--workspace", "data", "--data", "units:0", "--click", "620,623", "--type", "12",
+    ("data-form-not-on-map", ["--newproject", "{newdir}", "--workspace", "data", "--data", "units:0", "--click", "620,609", "--type", "12",
                               "--key", "Enter"], "data"),
     # The image player's player color (two clicks: Player 3's teal) and Ground (the map's terrain under the Marine): DAT-108.
     ("data-images-owner-ground", ["--newproject", "{newdir}", "--workspace", "data", "--data", "images:239", "--click", "1157,746",
@@ -1790,7 +1790,9 @@ CASES += [
     ("data-images-attack-shot", ["--newproject", "{newdir}", "--workspace", "data", "--data", "images:122", "--click", "1242,508", "--wait", "100",
                                  "--click", "944,830", "--wait", "200"], "data"),
     ("map-edited-graphics-remake", ["--newproject", "{newdir}", "--check", "editedgraphics:remake", "--wheel", "832,522,0,8", "--wait", "600"], "data"),
-    ("data-quick-toggle", ["--newproject", "{newdir}", "--workspace", "data", "--data", "units:0", "--click", "554,285:Repeat8"], "data"),
+    # The jump icon after the pencil: it opens the Marine's name in Strings.
+    ("data-form-to-string", ["--newproject", "{newdir}", "--workspace", "data", "--data", "units:0", "--click", "577,157"], "data"),
+    ("data-quick-toggle", ["--newproject", "{newdir}", "--workspace", "data", "--data", "units:0", "--click", "554,271:Repeat8"], "data"),
     ("map-quick-arrow", ["--mode", "terrain", "--wheel", "90,489,0,1", "--click", "293,489:Repeat8"], "map"),
     # A double click needs both clicks on the same row (--click x,y:Quick: a click that comes quickly after the one
     # before, which SDL counts as a double click): two quick clicks on two rows select the second one and play nothing;
@@ -1843,7 +1845,7 @@ CASES += [
     # A list picker's search box takes typing (Unit size of the Marine's Data form), with the keys and the text as SDL
     # gives them on Windows (--keysfromopener: from the main window under the pop-out): the typed letters filter the
     # rows, Korean through the input method (its composition, then the text), Backspace takes a letter back, Esc closes it.
-    ("data-picker-typing", ["--keysfromopener", "--newproject", "{newdir}", "--workspace", "data", "--data", "units:0", "--click", "690,389",
+    ("data-picker-typing", ["--keysfromopener", "--newproject", "{newdir}", "--workspace", "data", "--data", "units:0", "--click", "690,375",
                             "--type", "Med", "--ime", "\ud55c", "--type", "\ud55c", "--key", "Backspace", "--key", "Esc"], "data"),
     # The Triggers workspace of a new project: On map start > New trigger, Add action (the block picker: Set
     # resources), its amount typed in the value's pop-out (800), Delete, then Undo twice (the block, then its amount).
@@ -2274,8 +2276,8 @@ CASES += [
     # A condition's NOT button: New trigger, its Always selected, NOT: it goes inside a Not block.
     ("data-triggers-not", ["--newproject", "{newdir}", "--workspace", "triggers", "--trig", "1", "--click", "433,169", "--key", "Enter",
                            "--wait", "600", "--click", "900,232", "--click", "1467,242"], "data"),
-    ("data-help-f1", ["--newproject", "{newdir}", "--workspace", "data", "--data", "units:0", "--click", "420,545", "--key", "F1"], "data"),
-    ("data-help-icon", ["--newproject", "{newdir}", "--workspace", "data", "--data", "units:0", "--click", "420,259", "--click", "529,259"], "data"),
+    ("data-help-f1", ["--newproject", "{newdir}", "--workspace", "data", "--data", "units:0", "--click", "420,531", "--key", "F1"], "data"),
+    ("data-help-icon", ["--newproject", "{newdir}", "--workspace", "data", "--data", "units:0", "--click", "420,245", "--click", "529,245"], "data"),
     ("data-form-units-converted", ["--newproject", "{newdir}", "--workspace", "data", "--data", "units:0", "--check", "dataform"], "data"),
     ("data-form-flingy-converted", ["--newproject", "{newdir}", "--workspace", "data", "--data", "flingy:0", "--check", "dataform"], "data"),
 ]
@@ -3232,13 +3234,13 @@ history
 key Ctrl+Z
 history
 """,
-    "dataundohistory": """click 620,259
+    "dataundohistory": """click 620,245
 type 50
 key Enter
 history
-click 554,285
+click 554,271
 history
-click 554,285
+click 554,271
 history
 command edit.history
 key Down
@@ -3272,7 +3274,7 @@ key Up
 key Enter
 history
 """,
-    "datamaphistory": """click 620,259
+    "datamaphistory": """click 620,245
 type 50
 key Enter
 history
@@ -8709,6 +8711,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
               ("the polygon had no 2 points before the mode changed", lambda s: s[3]["shape"].startswith("polygon/2/")),
               ("the polygon went on after the mode changed", lambda s: s[6]["shape"].startswith("polygon/1/") and s[6]["terrain"] == s[1]["terrain"])]),
           "map-overlay-toggles": check_overlay_toggles, "map-find-command": check_find_command, "map-find-command-list": check_find_command_list, "map-loading-view": check_loading_view, "data-columns-group": check_columns_group, "data-flags-decimal": check_flags_decimal,
+          "data-form-to-string": quick_check("strings 1:", "a click on the jump icon after the pencil"),
           "data-quick-armor": quick_check("damage table armor 8;", "eight clicks on More armor"),
           "data-quick-toggle": quick_check("no changed values; 8 undo steps", "eight clicks on Shield enable"),
           "map-quick-arrow": quick_check(" brush=10x10", "the square, then eight clicks on the size's up arrow"),

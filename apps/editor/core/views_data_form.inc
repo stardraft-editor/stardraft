@@ -350,9 +350,11 @@ inline void DataFormView::paint(draw::Canvas& c) {
         for (const auto& f : t.schema().fields) changedHere += f.covers(u) && t.changed(f, u);
         changedHere += host_.renamed();
         const std::wstring name = datEntryName(dat, u);
-        const int sid = host_.nameString(), renameW = sid != 0 ? scale(36) : 0;  // (below 0: a mod's unit that has no name yet, or a Cosmonarchy map's unit)
+        const int sid = host_.nameString();  // (below 0: a mod's unit that has no name yet, or a Cosmonarchy map's unit)
+        const bool toString = sid > 0 && !host_.mapNames();
+        const int buttonsW = sid == 0 ? 0 : scale(toString ? 64 : 36);  // (the buttons after the name)
         const kitpaint::TitleLayout title =
-            kitpaint::drawTitle(c, x0, y, rc.right - x0 - renameW, host_.entryIcon(), true, host_.tabIcon(), name.empty() ? L"(unnamed)" : name,
+            kitpaint::drawTitle(c, x0, y, rc.right - x0 - buttonsW, host_.entryIcon(), true, host_.tabIcon(), name.empty() ? L"(unnamed)" : name,
                                 widen(dat) + tr(L".dat entry ") + std::to_wstring(u) +
                                     (changedHere ? L"  \x00B7  " + std::to_wstring(changedHere) + tr(L" changed") : L""),
                                 false);
@@ -363,23 +365,19 @@ inline void DataFormView::paint(draw::Canvas& c) {
             host_.area(pencil, [this, sid, pencil] { host_.rename(sid, pencil); },
                        host_.mapNames() ? L"Change the name that the game shows. An empty name gives the unit its old name back."
                                          : L"Change the name that the game shows. Each entry that uses this string gets the new name.", draw::Cursor::Hand);
+            if (toString) {  // The name's string in Strings
+                const draw::Rect open{pencil.right + scale(2), y, pencil.right + scale(2) + bs, y + bs};
+                kitpaint::drawIconFace(c, open, UiIcon::OpenExternal, kitpaint::Tone::Primary, false, host_.hot(open));
+                host_.area(open, [this, sid] { host_.openString(sid); }, trMessage(L"Open string " + std::to_wstring(sid) + L" in Strings"), draw::Cursor::Hand);
+            }
         }
         y = title.next;
         c.setFont(uiFont);
-        // A link: its face, and its click area with the tip (the program's). Returns its right edge.
-        auto link = [&](int lx, int ly, int lh, const std::wstring& text, std::function<void()> click, const std::wstring& tip) {
-            const draw::Rect r{lx, ly, lx + c.measure(text), ly + lh};
+        if (auto import = sid != 0 && !host_.mapNames() ? host_.importGraphics() : nullptr) {
+            const std::wstring text = tr(L"Import graphics");
+            const draw::Rect r{x0 + scale(52), y - scale(12), x0 + scale(52) + c.measure(text), y + scale(10)};
             kitpaint::drawLinkFace(c, r, text, kitpaint::Tone::Primary, host_.hot(r));
-            host_.area(r, std::move(click), tip, draw::Cursor::Hand);
-            return r.right;
-        };
-        // A link to the name's string in Strings, and Import graphics.
-        if (sid != 0 && !host_.mapNames()) {
-            const int ly = y - scale(12);
-            int right = x0 + scale(52) - scale(16);
-            if (sid > 0) right = link(right + scale(16), ly, scale(22), tr(L"String ") + std::to_wstring(sid), [this, sid] { host_.openString(sid); },
-                 L"Open in Strings tab");
-            if (auto import = host_.importGraphics()) link(right + scale(16), ly, scale(22), tr(L"Import graphics"), std::move(import), L"Import a sprite sheet, a GRP file or an ANIM file");
+            host_.area(r, std::move(import), L"Import a sprite sheet, a GRP file or an ANIM file", draw::Cursor::Hand);
             y += scale(14);
         }
         int rightTop = y;  // where the right column is free

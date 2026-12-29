@@ -127,9 +127,9 @@ at its start.
   page (`website/help/<dat>-dat.html`, anchor from the field's name). F1 uses the field under the mouse, else the field
   clicked last. The right-click menu of a field in the form, and of a column's heading or cell in the Table view,
   has "Help for <field>" when the field has a help page; it opens that page at the field.
-- DAT-39: A unit, weapon, upgrade, tech and order entry shows Rename and a link to its name string. Rename opens the
-  game text pop-out for that stat_txt.tbl string. A unit's name string is its number plus 1. The others take the string
-  from their Label field.
+- DAT-39: A unit, weapon, upgrade, tech and order entry shows Rename (the pencil after the name). After it, the jump
+  icon opens the name's string in Strings; its tooltip has the string's number. Rename opens the game text pop-out for
+  that stat_txt.tbl string. A unit's name string is its number plus 1. The others take the string from their Label field.
 - DAT-110: A unit that the map gives a name of its own (the map's unit settings, as maps from other editors have) shows
   that name in the game. Its Rename changes that name in the map, as one undo step of the map, not the stat_txt.tbl
   string; an empty name gives the game's name again (feedback #349).
