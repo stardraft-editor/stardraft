@@ -29,7 +29,8 @@ struct ModCampaignState {
     bool waits = false;                // the list changed: its lines are not the ones of `missions` until it was read again
     stardraft::CampaignListLine wanted;  // the new mission's line: selected when it is there
     bool reveal = false;               // the selected one scrolls into view
-    std::future<void> lister;
+    bool looking = false, stale = false;  // (modStampLook)
+    std::future<void> lister, looker;
 };
 ModCampaignState gModCampaign;
 bool modNeedsPlugin(const char* id) {
@@ -51,6 +52,7 @@ void modLensWait();   // (views_mod_lens.inc)
 bool sdlModCampaignCommit();  // (sdl_mod_files.inc)
 void modCampaignWait() {
     if (gModCampaign.lister.valid()) gModCampaign.lister.wait();
+    if (gModCampaign.looker.valid()) gModCampaign.looker.wait();
     if (gModMapPicture.worker.valid()) gModMapPicture.worker.wait();
     modStoryWait();
     modLensWait();
@@ -78,10 +80,10 @@ bool modCampaignList() {
     const auto t = std::chrono::steady_clock::now();
     if (s.listing || t - s.looked < std::chrono::seconds(2)) return s.listed;
     s.looked = t;
-    const std::string stamp = modCampaignStamp(s.folder);
-    if (s.listed && stamp == s.stamp) return true;
-    s.listing = true;
-    s.lister = std::async(std::launch::async, [folder = s.folder, language, stamp, rev = s.rev, data = &shellState().data] {
+    if (s.listed && !s.stamp.empty() && !s.stale) return modStampLook(s, modCampaignStamp), true;
+    s.stale = false, s.listing = true;
+    s.lister = std::async(std::launch::async, [folder = s.folder, language, rev = s.rev, data = &shellState().data] {
+        std::string stamp;
         std::vector<stardraft::CampaignMission> l;
         std::string problem;
         stardraft::StoryChoices choices;
@@ -90,6 +92,7 @@ bool modCampaignList() {
         std::vector<std::string> films;
         bool own = false;
         try {
+            stamp = modCampaignStamp(folder);  // (before the read: a change while it reads is seen at the next look)
             const stardraft::ModFolderFiles files(*data, folder);
             own = files.has(stardraft::campaignListFile);
             l = stardraft::campaignMissions(*data, files, &problem, language);

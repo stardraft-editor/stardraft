@@ -41,6 +41,7 @@ struct ModFilesState {
     std::string stamp;                   // the mod's files at the last look
     std::chrono::steady_clock::time_point looked;
     bool listed = false, listing = false, reading = false;
+    bool looking = false, stale = false;  // modStampLook: a look runs; it found other files
     int rev = 0;                         // counts the lists: the shown file is read again
     std::set<std::string> opened;        // the open folders: "unit\terran\", in lower case
     std::vector<std::string> back, forward;  // the files selected before, and those that Back came from
@@ -51,12 +52,12 @@ struct ModFilesState {
     std::shared_ptr<Shown> now;
     int nowRev = -1;
     std::wstring doing;                  // a change is being made: what (empty: none)
-    std::future<void> lister, reader, writer;
+    std::future<void> lister, looker, reader, writer;
 };
 ModFilesState gModFiles;
 
 void modFilesWait() {
-    for (auto* f : {&gModFiles.lister, &gModFiles.reader, &gModFiles.writer})
+    for (auto* f : {&gModFiles.lister, &gModFiles.looker, &gModFiles.reader, &gModFiles.writer})
         if (f->valid()) f->wait();
     modCampaignWait(), modScreensWait();
 }
@@ -72,6 +73,27 @@ std::wstring modFileSize(size_t n) {
     return b;
 }
 
+// A look for other programs' changes of the mod that `s` (gModFiles or gModCampaign) lists, on a worker: a mod can have
+// thousands of files. When its files are not the ones of the list, the list is `stale`, and the next paint makes it again.
+template <class State>
+void modStampLook(State& s, std::string (*stampOf)(const fs::path&)) {
+    if (s.looking) return;
+    s.looking = true;
+    s.looker = std::async(std::launch::async, [&s, stampOf, folder = s.folder] {
+        std::string stamp;
+        try {
+            stamp = stampOf(folder);
+        } catch (const std::exception&) {  // (no answer: the next look is in 2 seconds)
+        }
+        shellPost([&s, folder, stamp] {
+            s.looking = false;
+            if (stamp.empty() || s.folder != folder || s.listing || s.stamp.empty() || stamp == s.stamp) return;
+            s.stale = true, s.looked = {};
+            modFilesRepaint();
+        });
+    });
+}
+
 // The list of the tab's mod; made again when the mod's files changed. False: it is not there yet.
 bool modFilesList() {
     ModFilesState& s = gModFiles;
@@ -84,17 +106,21 @@ bool modFilesList() {
     const auto t = std::chrono::steady_clock::now();
     if (s.listing || !s.doing.empty() || t - s.looked < std::chrono::seconds(2)) return s.listed && s.folder == mod->folder();
     s.looked = t;
-    const std::string stamp = modFilesStamp(s.folder);
-    if (s.listed && stamp == s.stamp && s.gameOf == shellState().data.generation()) return true;
-    s.stamp = stamp, s.listing = true;
-    s.lister = std::async(std::launch::async, [folder = s.folder, names = s.gameOf == shellState().data.generation() ? s.gameNames : std::vector<std::string>{}, data = &shellState().data, of = shellState().data.generation()]() mutable {
+    if (s.listed && !s.stamp.empty() && !s.stale && s.gameOf == shellState().data.generation()) {
+        modStampLook(s, [](const fs::path& folder) { return modFilesStamp(folder); });
+        return true;
+    }
+    s.stamp.clear(), s.stale = false, s.listing = true;
+    s.lister = std::async(std::launch::async, [folder = s.folder, rev = s.rev, names = s.gameOf == shellState().data.generation() ? s.gameNames : std::vector<std::string>{}, data = &shellState().data, of = shellState().data.generation()]() mutable {
+        std::string stamp = modFilesStamp(folder);  // (before the list: a change while it is made is seen at the next look)
         if (names.empty()) names = data->listFiles();
         auto files = stardraft::ModFolderFiles(*data, folder).list(names);
-        shellPost([folder, of, names = std::move(names), files = std::move(files)]() mutable {
+        shellPost([folder, rev, stamp = std::move(stamp), of, names = std::move(names), files = std::move(files)]() mutable {
             ModFilesState& s = gModFiles;
             s.listing = false;
             s.gameNames = std::move(names), s.gameOf = of;
             if (s.folder == folder) {
+                if (s.rev == rev) s.stamp = std::move(stamp);  // (else a change was made here: the list is made again)
                 s.files = std::move(files), s.keys.clear(), s.listed = true, ++s.rev;
                 for (const auto& e : s.files) s.keys.push_back(modFileLower(e.name));
             }
