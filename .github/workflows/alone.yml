@@ -1,0 +1,235 @@
+name: Mac job alone
+on:
+  push:
+    branches: [mac-compile-time]
+permissions:
+  contents: read
+
+# A newer push to the same branch stops its older run (only the newest one counts). master and tags always go to the end.
+# On master each push has a group of its own, so its Windows and Linux jobs start at once, beside the runs before it. Only
+# the job macos has a queue there (its own concurrency below).
+
+env:
+  # The compiler caches are kept only by these pushes (a branch's run can read master's cache and its own).
+  KEEP_CACHE: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/port/kit' || startsWith(github.ref, 'refs/heads/port/ci-')) }}
+
+jobs:
+  macos:
+    runs-on: macos-26  # arm64, Xcode's clang and libc++ (GitHub had too few macos-15 machines: it gave up on job after job)
+    env:
+      CCACHE_BASEDIR: ${{ github.workspace }}
+      CCACHE_MAXSIZE: 800M
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}  # (the commit: a run by hand on a tag (a daily alpha) cannot fetch the tag)
+          fetch-tags: true  # (the version name: the newest release tag, CMakeLists.txt)
+
+      - name: The compiler cache's folder
+        run: echo "CCACHE_DIR=$RUNNER_TEMP/ccache" >> "$GITHUB_ENV"
+
+      - uses: actions/cache@v4
+        with:
+          path: build/_deps
+          key: deps-${{ runner.os }}-${{ hashFiles('cmake/patch_sdl.cmake') }}-${{ hashFiles('CMakeLists.txt') }}
+          restore-keys: deps-${{ runner.os }}-${{ hashFiles('cmake/patch_sdl.cmake') }}-
+
+      - name: Restore the compiler cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/ccache
+          key: ccache-macos-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: ccache-macos-
+
+      - name: Install ccache
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: 1
+          HOMEBREW_NO_INSTALL_CLEANUP: 1
+        run: brew install ccache
+
+      # A release's commit (v0.5.0.1): the app says that version (as the Windows release); the issues token, as there.
+      - name: Build
+        env:
+          STARDRAFT_ISSUES_TOKEN: ${{ secrets.STARDRAFT_ISSUES_TOKEN }}
+        run: |
+          version_name=$(bash tools/ci/version_name.sh)
+          echo "Version name: ${version_name:-(CMakeLists.txt)}"
+          echo "$version_name" > version-macos.txt
+          version=()
+          [ -n "$version_name" ] && version=("-DSTARDRAFT_VERSION_NAME=$version_name")
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DCMAKE_OBJC_COMPILER_LAUNCHER=ccache -DCMAKE_OBJCXX_COMPILER_LAUNCHER=ccache "${version[@]}"
+          cmake --build build --parallel
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: build-version-macos-${{ github.sha }}
+          path: version-macos.txt
+          retention-days: 90
+
+      # The editor's app: its Info.plist is good (document types .scm and .scx, exported, the version), its icon is the
+      # one that tools/make_icns.py makes from the Windows icon, the map type's name is translated, and the Quick Look
+      # extensions are in PlugIns with their own Info.plist.
+      - name: Check the editor's app bundle
+        run: |
+          python3 -I tools/make_icns.py --check
+          plutil -lint build/stardraft.app/Contents/Info.plist
+          plutil -p build/stardraft.app/Contents/Info.plist | grep -E "CFBundleShortVersionString|CFBundleIconFile|UTExportedTypeDeclarations|scx"
+          test "$(plutil -extract UIDesignRequiresCompatibility raw build/stardraft.app/Contents/Info.plist)" = true  # (the look of its window and menus)
+          vtool -show-build build/stardraft.app/Contents/MacOS/stardraft | grep -E "minos 11\.0$"  # (the oldest macOS)
+          test -f build/stardraft.app/Contents/Resources/stardraft.icns
+          for l in ko es ru zh-Hans fr pt-BR de; do plutil -lint "build/stardraft.app/Contents/Resources/$l.lproj/InfoPlist.strings"; done
+          cat build/stardraft.app/Contents/Resources/ko.lproj/InfoPlist.strings
+          for x in StarDraftPreview StarDraftThumbnail; do
+            plutil -lint "build/stardraft.app/Contents/PlugIns/$x.appex/Contents/Info.plist"
+            plutil -p "build/stardraft.app/Contents/PlugIns/$x.appex/Contents/Info.plist" | grep -E "NSExtensionPointIdentifier|map-scx"
+            codesign -d --entitlements - "build/stardraft.app/Contents/PlugIns/$x.appex" | grep -q app-sandbox
+          done
+
+      # The MCP server, as Program options > Integrations sets it up: stardraft-cli in the app.
+      - name: Start the app's MCP server
+        run: python3 -I tools/mcp/start_test.py -- build/stardraft.app/Contents/MacOS/stardraft-cli
+
+      - name: Run the tests that need no game data
+        run: |
+          build/trigger_test "$RUNNER_TEMP/trigger_test"
+          build/settings_test "$RUNNER_TEMP"
+          build/commands_test
+          build/help_test
+          build/ui_lang_test
+          build/platform_test "$RUNNER_TEMP"
+          build/kit_test
+          build/pathing_regions_test
+          build/map_preview_test "$RUNNER_TEMP/map_preview_test"
+          build/creep_test
+          build/classic_text_test
+          build/dat_preview_test
+          build/game_mod_test "$RUNNER_TEMP"
+          build/anim_file_test "$RUNNER_TEMP/anim"
+          build/mod_wires_test "$RUNNER_TEMP/wires"
+          build/mod_interface_test "$RUNNER_TEMP/interface"
+          build/iscript_test "$RUNNER_TEMP/iscript"
+          build/mod_files_test "$RUNNER_TEMP/mod_files"
+          build/mission_story_test "$RUNNER_TEMP/mission_story"
+          build/mod_languages_test "$RUNNER_TEMP/mod_languages"
+          build/mod_changes_test "$RUNNER_TEMP/mod_changes"
+          build/import_ee2_test
+          build/import_ee3_classic_test
+          build/import_ee3_blocks_test
+          build/media_test "$RUNNER_TEMP/media_test"
+
+      # The renderer on Metal. GitHub's macOS machines may have no Metal device: a failure here does not stop the run.
+      - name: Run the renderer on Metal
+        continue-on-error: true
+        run: build/render_smoke_test "$RUNNER_TEMP/render_smoke.png"
+
+      # (GitHub's macOS machines have had a Metal device; if one has none, the snapshot fails and the run goes on)
+      - name: Snapshot stardraft-next (Metal)
+        continue-on-error: true
+        run: |
+          app=build/stardraft-next.app/Contents/MacOS/stardraft-next
+          "$app" --snapshot next-macos-map.png
+          "$app" --workspace triggers --type "한국어 입력 中文" --snapshot next-macos-triggers.png | tee next.txt
+          grep -q "search field: 한국어 입력 中文" next.txt
+          "$app" --workspace triggers --ime-inline --type "한국어 입" --compose "력" --snapshot next-macos-ime.png | tee ime.txt
+          grep -q "composing: 력" ime.txt
+
+      - name: Snapshot the kit demo (Metal)
+        continue-on-error: true
+        run: build/kit-demo.app/Contents/MacOS/kit-demo --snapshot kit-demo-macos.png
+
+      # The app in a tar (an artifact keeps no file modes: the program would not start); and the snapshots.
+      - name: Pack stardraft-next
+        if: always()
+        run: tar -C build -czf stardraft-next-macos.tar.gz stardraft-next.app
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stardraft-next-macos-${{ github.sha }}
+          path: |
+            next-macos-*.png
+            kit-demo-macos.png
+            stardraft-next-macos.tar.gz
+
+      # The editor on SDL (stardraft, research/ports/MAC-BUILD-PLAN.md step 6): its shell with no map open, and the app.
+      - name: Snapshot the editor (Metal)
+        run: build/stardraft.app/Contents/MacOS/stardraft --snapshot editor-macos.png
+
+      - name: Snapshot the editor (Assets workspace, Metal, no view yet)
+        continue-on-error: true
+        run: build/stardraft.app/Contents/MacOS/stardraft --workspace files --snapshot editor-macos-files.png
+
+      # Each workspace and dialog (tools/sdl_snapshots.py), as on Linux (a failure stops the run: it has passed on GitHub's Metal).
+      - name: Snapshot each workspace and dialog (Metal)
+        run: python3 -I tools/sdl_snapshots.py --exe build/stardraft.app/Contents/MacOS/stardraft --out sdl-snapshots --jobs 2
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sdl-snapshots-macos-${{ github.sha }}
+          path: sdl-snapshots
+          if-no-files-found: warn
+
+      - name: Pack the editor
+        if: always()
+        run: tar -C build -czf stardraft-macos.tar.gz stardraft.app
+
+      # The download for Mac users (tools/ci/mac_dist.sh): StarDraft.app in a disk image with a background and a link
+      # to Applications. Signed with the Developer ID and notarized when the repository has the secrets (forks and pull
+      # requests do not: then signed ad hoc, and the log says that signing was skipped). docs/dev/DEVELOPING.md tells how.
+      # A release's commit: StarDraft-<version>-macos-arm64.dmg, the name on the release.
+      - name: Make the disk image
+        env:
+          APPLE_CERT_P12: ${{ secrets.APPLE_CERT_P12 }}
+          APPLE_CERT_PASSWORD: ${{ secrets.APPLE_CERT_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+        run: |
+          version_name=$(cat version-macos.txt)
+          if [ -n "$version_name" ]; then name="StarDraft-$version_name-macos-arm64.dmg"; else name="StarDraft-macos-arm64.dmg"; fi
+          # Notarized only when a release can take this disk image: a release's commit (a version name), a tag (also
+          # ci-test-*: release.yml's build), a run by hand. Apple's notarization waits minutes on each push otherwise;
+          # the other pushes are signed with the Developer ID all the same.
+          notarize=false
+          if [ -n "$version_name" ] || [[ "$GITHUB_REF" == refs/tags/* ]] || [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            notarize=true
+          elif [ "$GITHUB_EVENT_NAME" = push ] &&
+               [ -n "$(git ls-remote --tags origin 'ci-test-*' | awk -v sha="$GITHUB_SHA" '$1 == sha')" ]; then
+            notarize=true
+          fi
+          if [ "$notarize" != true ]; then
+            echo "Not a release's build: the disk image is not notarized."
+            unset APPLE_ID APPLE_TEAM_ID APPLE_APP_PASSWORD
+          fi
+          mkdir -p dist
+          bash tools/ci/mac_dist.sh build/stardraft.app "dist/$name"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stardraft-dmg-${{ github.sha }}
+          path: dist/*.dmg
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stardraft-editor-macos-${{ github.sha }}
+          path: |
+            editor-macos.png
+            editor-macos-files.png
+            stardraft-macos.tar.gz
+
+      - name: The compiler cache
+        if: ${{ !cancelled() }}
+        run: ccache --show-stats
+
+      - name: Keep the compiler cache
+        if: ${{ !cancelled() && env.KEEP_CACHE == 'true' }}
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/ccache
+          key: ccache-macos-${{ github.run_id }}-${{ github.run_attempt }}
+
