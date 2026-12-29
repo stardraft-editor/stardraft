@@ -1480,9 +1480,9 @@ std::unique_ptr<Sprite> UnitSprites::makeUnitSprite(uint16_t unitType, uint8_t o
         const int dir = unitDirection_[unitType] < 32 ? unitDirection_[unitType] : 12;
         auto frameFor = [&](int img, bool& flip) {
             flip = false;
-            if (!imageTurns_[img]) return flip = scripts_[img].startFlipped, scripts_[img].initFrame;
+            if (!turns(img)) return flip = script(img).startFlipped, script(img).initFrame;  // (noPicture_ is past images.dat's)
             const int set = facingSet(img);
-            return scripts_[img].initFrame / set * set + facingIndex(img, dir, flip);
+            return script(img).initFrame / set * set + facingIndex(img, dir, flip);
         };
         bool flip = false;
         const int frame = frameFor(image, flip);

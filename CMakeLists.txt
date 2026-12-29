@@ -417,6 +417,8 @@ target_link_libraries(cmbw_test PRIVATE stardraft)
 add_executable(sqlite_table_test tools/tests/sqlite_table_test.cpp)  # the reader of SQLite files (a mod's game.db)
 target_link_libraries(sqlite_table_test PRIVATE stardraft)
 target_include_directories(sqlite_table_test PRIVATE src)
+add_executable(unit_picture_test tools/tests/unit_picture_test.cpp)  # units without a picture
+target_link_libraries(unit_picture_test PRIVATE stardraft)
 
 add_executable(strings_test tools/tests/strings_test.cpp)  # the map string table's editor: moves renumber every use
 target_link_libraries(strings_test PRIVATE stardraft)
