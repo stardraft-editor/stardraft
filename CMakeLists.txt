@@ -2,6 +2,10 @@ cmake_minimum_required(VERSION 3.20)
 project(stardraft LANGUAGES C CXX)
 if(APPLE)
     enable_language(OBJCXX)  # (the editor's macOS parts, apps/editor/mac_*.mm: here, before any target)
+    # libc++'s lighter std::function (a setting of its own). With the usual one the compiler makes a class with virtual
+    # functions and a unique_ptr for each lambda: the editor has thousands, and main_sdl.cpp took more than an hour and more
+    # memory than GitHub's macOS machines have (7 GB). It changes std::function's layout, so it is here, for all C++ code.
+    add_compile_definitions(_LIBCPP_ABI_OPTIMIZED_FUNCTION)
 endif()
 
 set(CMAKE_CXX_STANDARD 20)
@@ -1043,8 +1047,8 @@ if(STARDRAFT_RENDERER)
         set_source_files_properties(apps/editor/res/stardraft.icns PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
         target_link_libraries(${sdlEditor} PRIVATE "-framework Cocoa")
         # On ARM clang keeps the machine code of the whole file in memory until its end, for a last step that only code with
-        # -Oz uses. Without that step main_sdl.cpp needs half of the memory there, and the object is the same. GitHub's
-        # macOS machines have 7 GB, and took more than an hour for this one file.
+        # -Oz uses. Without that step, making main_sdl.cpp's machine code needs 2 GB and not 4.5, and the object is the
+        # same.
         if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(arm64|aarch64)$")
             set_source_files_properties(apps/editor/main_sdl.cpp PROPERTIES COMPILE_OPTIONS -mno-outline)
         endif()
