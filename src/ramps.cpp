@@ -883,16 +883,51 @@ std::vector<RampPlan> planRamps(const Editor& ed, const std::vector<std::pair<in
     return out;
 }
 
-std::vector<RampPlan> planRampCopies(const Editor& ed, const std::vector<std::vector<std::pair<int, int>>>& strokes, RampPlan* why) {
+// The ramps of one stroke (doodads) and the opposite doodad of each at its symmetry copies' places (a tile off at most);
+// empty: one of them does not fit there.
+static std::vector<RampPlan> withDoodadCopies(const Editor& ed, const std::vector<RampPlan>& ramps) {
     std::vector<RampPlan> out;
     std::set<std::pair<int, int>> taken;
-    for (size_t i = 0; i < strokes.size(); ++i) {
-        for (const RampPlan& p : planRamps(ed, strokes[i], i ? nullptr : why)) {
+    for (const RampPlan& p : ramps) {
+        if (p.doodad < 0) return {};
+        bool first = true;
+        for (const Editor::DoodadCopy& c : ed.doodadCopies(uint16_t(p.doodad), p.x, p.y)) {
+            RampPlan q = p;
+            if (!first) {
+                const DoodadType* t = ed.doodadTypes().find(c.id);
+                const auto at = t ? ed.nearestDoodadFit(c.id, c.x, c.y, true, 1) : std::nullopt;
+                if (!at) return {};
+                q.doodad = c.id, q.x = at->first, q.y = at->second;
+                int tx = 0, ty = 0;
+                ed.doodadOrigin(*t, q.x, q.y, tx, ty);
+                q.tiles = doodadTiles(ed, *t, tx, ty);
+            }
+            first = false;
+            // (on the ramp there already: a stroke over the mirror line, whose copies are its own ramps)
+            if (std::any_of(out.begin(), out.end(), [&](const RampPlan& o) { return o.doodad == q.doodad && o.x == q.x && o.y == q.y; })) continue;
+            if (std::any_of(q.tiles.begin(), q.tiles.end(), [&](const Editor::TileAt& a) { return taken.count({a.x, a.y}) != 0; })) return {};
+            for (const Editor::TileAt& a : q.tiles) taken.insert({a.x, a.y});
+            out.push_back(std::move(q));
+        }
+    }
+    return out;
+}
+
+std::vector<RampPlan> planRampCopies(const Editor& ed, const std::vector<std::vector<std::pair<int, int>>>& strokes, RampPlan* why) {
+    std::vector<std::vector<RampPlan>> each;
+    for (size_t i = 0; i < strokes.size(); ++i) each.push_back(planRamps(ed, strokes[i], i ? nullptr : why));
+    // (ramp doodads: the same ramps on each side, those of the first stroke whose ramps fit at all the copies)
+    if (strokes.size() > 1)
+        for (const std::vector<RampPlan>& ramps : each)
+            if (std::vector<RampPlan> all = withDoodadCopies(ed, ramps); !all.empty()) return all;
+    std::vector<RampPlan> out;
+    std::set<std::pair<int, int>> taken;
+    for (const std::vector<RampPlan>& ramps : each)
+        for (const RampPlan& p : ramps) {
             if (std::any_of(p.tiles.begin(), p.tiles.end(), [&](const Editor::TileAt& c) { return taken.count({c.x, c.y}) != 0; })) continue;
             for (const Editor::TileAt& c : p.tiles) taken.insert({c.x, c.y});
             out.push_back(p);
         }
-    }
     return out;
 }
 

@@ -991,6 +991,19 @@ static void mirroredRamps(const GameData& data, const char* shots) {
                     check(plans.size() == 2 && plans[0].doodad >= 0 && other.count(uint16_t(plans[0].doodad)) && plans[1].doodad == other[uint16_t(plans[0].doodad)] &&
                               plans[1].x == 128 * 32 - plans[0].x && plans[1].y == plans[0].y,
                           what + ": the Ramp brush makes the ramp and its mirror image (" + std::to_string(plans.size()) + ")");
+                    // (and strokes beside it, on the cliff's corners too: both sides always get the same ramps)
+                    int uneven = 0;
+                    for (int dy = -96; dy <= 96; dy += 32)
+                        for (int dx = -160; dx <= 160; dx += 32) {
+                            strokes.clear();
+                            for (const auto& s : ed.symmetricShapes({{cx + dx, cy + dy}})) strokes.push_back(rampBrushStroke(s.pts, 4.0f));
+                            const std::vector<RampPlan> all = planRampCopies(ed, strokes);
+                            for (const RampPlan& p : all)
+                                uneven += p.doodad >= 0 && other.count(uint16_t(p.doodad)) && std::none_of(all.begin(), all.end(), [&](const RampPlan& q) {
+                                              return q.doodad == other[uint16_t(p.doodad)] && q.x == 128 * 32 - p.x && q.y == p.y;
+                                          });
+                        }
+                    check(uneven == 0, what + ": strokes round it make the same ramps on both sides (" + std::to_string(uneven) + " without a mirror image)");
                     ++brushed;
                 }
             }

@@ -103,7 +103,7 @@ std::vector<RampPlan> planRamps(const Editor& ed, const std::vector<std::pair<in
 
 // The ramps of a stroke and of its symmetry copies (`strokes`: the stroke first, then each copy's): each stroke's planRamps,
 // on the cliff edge that is there, so a mirrored stroke gives a ramp that faces the other way; a ramp that overlaps one of
-// an earlier stroke is left out. `why`: the first stroke's.
+// an earlier stroke is left out. Ramp doodads: the same ramps at each copy, where one stroke's fit at all of them. `why`: the first stroke's.
 std::vector<RampPlan> planRampCopies(const Editor& ed, const std::vector<std::vector<std::pair<int, int>>>& strokes, RampPlan* why = nullptr);
 
 // The Ramp brush's cliff smoothing: where a stroke (map pixels) is away from the ramps planned for it (`ramps`), the cliff
