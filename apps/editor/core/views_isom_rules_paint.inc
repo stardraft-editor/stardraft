@@ -299,7 +299,7 @@ void IsomRulesView::paintBody(draw::Canvas& c) {
         c.text({sb.right - fw, sb.top, sb.right - pad, sb.bottom}, shown, kText, draw::kMiddle | draw::kRight | draw::kEllipsis);
         // (the title bar, as Windows programs show a file: an asterisk while it has unsaved changes)
         // (and the build: the version and the commit, for reports)
-        if (const std::wstring title = (dirty_ ? L"*" : L"") + file + L" - " + windowName() + L" - " + widen(STARDRAFT_VERSION_NAME) + L" (" +
+        if (const std::wstring title = (dirty_ ? L"*" : L"") + file + L" - " + windowName() + L" - " + widen(stardraft::buildVersion()) + L" (" +
                                        widen(stardraft::buildCommit()) + L")";
             title != title_)
             title_ = title, shellSetTerrainMapperTitle(title);

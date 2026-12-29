@@ -425,7 +425,7 @@ std::chrono::steady_clock::time_point shellProcessStart() {
     static const auto t0 = std::chrono::steady_clock::now();
     return t0;
 }
-std::wstring shellVersion() { return widen(STARDRAFT_VERSION_NAME); }
+std::wstring shellVersion() { return widen(stardraft::buildVersion()); }
 std::wstring shellBuildStamp() { return widen(std::string("built ") + stardraft::buildTime()); }
 // The main window's title only: a dialog window (Program options, About, Block help) keeps its own.
 void shellSetTitle(const std::wstring& title) {

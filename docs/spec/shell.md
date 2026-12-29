@@ -388,7 +388,7 @@ runs read and write none of them.
 
 ### Public builds
 
-SHL-78: A build is public when CI gives it a version name (`STARDRAFT_PUBLIC_BUILD`). Public builds, which are
+SHL-78: A build is public when CI gives it a version name (`stardraft::publicBuild()`, `apps/common/build_stamp.h`). Public builds, which are
 the releases and the daily alphas, do not have the features of SHL-150.
 
 SHL-150: Immersive mode (SHL-82), the themes Dominion, Templar

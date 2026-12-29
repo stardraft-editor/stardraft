@@ -421,6 +421,9 @@ them all on Linux.
 - A push that changes only docs (`docs/`, `*.md`) starts no run. `README.md`, `docs/user/CHANGELOG.md` (the UI text
   check reads them), `docs/user/images/` and `tools/preview_notes.md` (a release reads them) still start one.
 - A newer push to a branch stops the older run of that branch. Runs of `master` and of tags always go to their end.
+- Each push to `master` starts its Windows and Linux jobs at once, beside the runs before it. The job macos has a queue
+  on `master`: one runs, and one waits. A newer push takes the place of the one that waits (that job is cancelled), but
+  not of one with the heavy extras (a release's commit).
 - Compiler caches: sccache on Windows (the editor has `/Z7`: the debug information is in each .obj, so sccache can keep
   it; the linker still writes `StarDraft 2.pdb`), ccache on Linux, macOS and the AppImage. Each job keeps its cache with
   actions/cache (`sccache-windows-`, `sccache-wintargets-` (it can also start from `sccache-windows-`), `ccache-linux-gcc-`, `ccache-linux-clang-`, `ccache-appimage-`, `ccache-macos-`
@@ -432,6 +435,8 @@ them all on Linux.
   the oldest. The step "The compiler cache" shows the hits and misses. The
   build's commit (`build_info.h`) and time (`__DATE__`, `__TIME__`) are only in `apps/common/build_stamp.cpp` and
   `apps/editor/build_time.cpp`, so the cache keeps `main_sdl.cpp` when none of its files changed.
+  The version name and whether the build is public are only in `build_stamp.cpp` too, so an alpha's build takes
+  `main_sdl.cpp` from the cache of `master`'s build of the same commit.
 - `main_sdl.cpp` is one translation unit (it includes the editor's 45,000 lines of .inc files into one anonymous
   namespace). It is not split: the parts share internal functions and state, and a split needs headers for all of
   them.

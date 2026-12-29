@@ -949,7 +949,7 @@ int main(int argc, char** argv) {
 #if defined(STARDRAFT_XDG)
     // The Wayland app id and X11's WM_CLASS: the .desktop file's name, so that the dock and the task bar show the
     // program's icon and name (packaging/linux), and SDL's launcher progress finds its .desktop file.
-    SDL_SetAppMetadata("StarDraft 2", STARDRAFT_VERSION_NAME, stardraft::xdg::kAppId);
+    SDL_SetAppMetadata("StarDraft 2", stardraft::buildVersion(), stardraft::xdg::kAppId);
     SDL_SetHint(SDL_HINT_APP_ID, stardraft::xdg::kAppId);
 #endif
     // A second press is a double click only within 4 points of the first (SDL's default is 32, for touch screens: two

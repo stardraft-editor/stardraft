@@ -450,7 +450,7 @@ int runMcp(Session& s) {
             if (version != "2024-11-05" && version != "2025-03-26" && version != "2025-06-18") version = "2025-06-18";
             result = Json(Obj().add("protocolVersion", version)
                               .add("capabilities", Obj().add("tools", Obj()))
-                              .add("serverInfo", Obj().add("name", "stardraft").add("version", STARDRAFT_VERSION_NAME))
+                              .add("serverInfo", Obj().add("name", "stardraft").add("version", stardraft::buildVersion()))
                               .add("instructions", kMcpInstructions));
         } else if (method == "tools/list") {
             result = server.list();

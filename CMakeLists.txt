@@ -891,7 +891,11 @@ function(stardraft_cli_file source name array)
 endfunction()
 stardraft_cli_file(SKILL.md cli_skill.inc kCliSkill)
 stardraft_cli_file(mcp_tools.json cli_mcp_tools.inc kMcpTools)
-target_compile_definitions(stardraft_cli PRIVATE STARDRAFT_PUBLIC_BUILD=${publicBuild} STARDRAFT_VERSION_NAME="${STARDRAFT_VERSION_NAME}" STARDRAFT_ISSUES_TOKEN="${STARDRAFT_ISSUES_TOKEN}")
+# (the version and publicBuild: only for build_stamp.cpp, so that an alpha's or a release's build takes the big files of
+# the same commit's build from the compiler cache)
+set_source_files_properties(apps/common/build_stamp.cpp PROPERTIES COMPILE_DEFINITIONS
+                            "STARDRAFT_VERSION_NAME=\"${STARDRAFT_VERSION_NAME}\";STARDRAFT_PUBLIC_BUILD=${publicBuild}")
+target_compile_definitions(stardraft_cli PRIVATE STARDRAFT_ISSUES_TOKEN="${STARDRAFT_ISSUES_TOKEN}")
 target_include_directories(stardraft_cli PRIVATE ${CMAKE_BINARY_DIR}/generated)
 add_dependencies(stardraft_cli stardraft_build_info)
 if(WIN32)
@@ -980,8 +984,8 @@ if(STARDRAFT_RENDERER)
     set(sdlEditorName "${STARDRAFT_EXE_NAME}")
     add_executable(${sdlEditor} WIN32 MACOSX_BUNDLE apps/editor/main_sdl.cpp apps/editor/core/html_view.cpp apps/editor/vorbis.c apps/editor/res/lang/ko.cpp apps/editor/res/lang/es.cpp
                    apps/editor/res/lang/ru.cpp apps/editor/res/lang/zh.cpp apps/editor/res/lang/fr.cpp apps/editor/res/lang/pt.cpp apps/editor/res/lang/de.cpp apps/common/build_stamp.cpp apps/editor/build_time.cpp ${STARDRAFT_BUILD_TIME})
-    target_compile_definitions(${sdlEditor} PRIVATE STARDRAFT_VERSION_NAME="${STARDRAFT_VERSION_NAME}" STARDRAFT_ISSUES_TOKEN="${STARDRAFT_ISSUES_TOKEN}"
-                               STARDRAFT_PUBLIC_BUILD=${publicBuild} STARDRAFT_IMMERSIVE=$<BOOL:${STARDRAFT_IMMERSIVE}> STARDRAFT_COLLAB=$<BOOL:${STARDRAFT_COLLAB}>
+    target_compile_definitions(${sdlEditor} PRIVATE STARDRAFT_ISSUES_TOKEN="${STARDRAFT_ISSUES_TOKEN}"
+                               STARDRAFT_IMMERSIVE=$<BOOL:${STARDRAFT_IMMERSIVE}> STARDRAFT_COLLAB=$<BOOL:${STARDRAFT_COLLAB}>
                                STARDRAFT_TITLE_TAG="${STARDRAFT_TITLE_TAG}")
     target_include_directories(${sdlEditor} PRIVATE apps/common apps/kit apps/kit_sdl apps/editor include src ${stb_SOURCE_DIR} ${CMAKE_BINARY_DIR}/generated)
     add_dependencies(${sdlEditor} stardraft_build_info)  # (build_info.h: the commit that Check for updates compares)

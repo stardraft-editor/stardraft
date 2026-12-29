@@ -63,15 +63,8 @@
 #include "cli_mcp_tools.inc"  // kMcpTools: apps/cli/mcp_tools.json (CMakeLists.txt)
 #include "cli_skill.inc"  // kCliSkill: apps/cli/SKILL.md (CMakeLists.txt)
 
-#ifndef STARDRAFT_VERSION_NAME
-#define STARDRAFT_VERSION_NAME "dev"
-#endif
 // Maps with a mod: not in the public builds yet (apps/editor/core/ids.inc devFeatures).
-#if defined(STARDRAFT_PUBLIC_BUILD) && STARDRAFT_PUBLIC_BUILD
-constexpr bool kDevFeatures = false;
-#else
-constexpr bool kDevFeatures = true;
-#endif
+inline bool devFeatures() { return !stardraft::publicBuild(); }
 #define MCP_USAGE \
     "  stardraft-cli mcp --workspace <folder>    the MCP server (docs/dev/agent-interface.md): only files in the folder.\n" \
     "                                            [--editor <program> | --no-editor] [--allow-build] [--install <folder>]\n"
@@ -1345,7 +1338,7 @@ struct Session {
         if (args.get("mod").empty()) return data;
         ed.reset(), modData = std::make_unique<GameData>();  // (each time: its files can have changed since the last request)
         std::string err;
-        if (!kDevFeatures) fail("--mod: this build has no maps with a mod");  // (not public yet: docs/spec/shell.md SHL-150)
+        if (!devFeatures()) fail("--mod: this build has no maps with a mod");  // (not public yet: docs/spec/shell.md SHL-150)
         if (!mod_data::open(*modData, data, upath(args.get("mod")), err, map)) fail(err);
         if (const auto notes = mod_data::notes(*modData); !notes.empty()) std::fprintf(stderr, "%s\n", notes.front().c_str());
         return *modData;
@@ -2317,7 +2310,7 @@ static Json cmdFeedback(Session& s) {
     const char* system = "Linux";
 #endif
     const std::string title = "Feedback on stardraft-cli: " + summary;
-    const std::string body = text + "\n\n---\nOn: stardraft-cli\nStarDraft " STARDRAFT_VERSION_NAME ", commit " + stardraft::buildCommit() + "\n" + system + "\n" +
+    const std::string body = text + "\n\n---\nOn: stardraft-cli\nStarDraft " + stardraft::buildVersion() + ", commit " + stardraft::buildCommit() + "\n" + system + "\n" +
                              feedbackPluginsLine() + "\n";
     if (s.args.has("dry-run")) return Obj().add("sent", false).add("title", title).add("body", body);
     std::string token = STARDRAFT_ISSUES_TOKEN;
