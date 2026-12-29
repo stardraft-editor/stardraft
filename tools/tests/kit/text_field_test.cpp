@@ -564,6 +564,37 @@ KIT_TEST(text_field_spans) {
     CHECK(!r.host.paint().drew(test::RecordingCanvas::c(red)));
 }
 
+// A span that is a link: a click on it, and Enter with the caret in it (read only), say where it starts. A drag selects,
+// and the text beside it is no link.
+KIT_TEST(text_field_links) {
+    Rig r;
+    r.field.setMultiline(true);
+    r.field.setText(L"abc def ghi");
+    r.field.setReadOnly(true);
+    std::vector<size_t> went;
+    r.field.onLink = [&](size_t start) { went.push_back(start); };
+    Span link{4, 3, draw::rgb(0, 0, 255), false};
+    link.link = true;
+    r.field.setSpans({link});
+    r.host.paint();
+    CHECK(r.field.cursor({xOf(5), 10}) == draw::Cursor::Hand && r.field.cursor({xOf(1), 10}) == draw::Cursor::IBeam);
+    r.host.click(xOf(1) + 3, 10);
+    r.host.click(xOf(9) + 3, 10);
+    CHECK(went.empty());
+    r.host.click(xOf(5) + 3, 10);
+    CHECK(went == std::vector<size_t>{4});
+    r.field.model().setCaret(5);
+    r.host.press(Key::Enter);
+    CHECK(went.size() == 2);
+    r.field.model().setCaret(1);
+    r.host.press(Key::Enter);
+    CHECK(went.size() == 2);
+    r.host.down(xOf(4) + 1, 10);
+    r.host.move(xOf(7) - 1, 10);
+    r.host.up(xOf(7) - 1, 10);
+    CHECK(went.size() == 2 && r.field.model().hasSelection());
+}
+
 KIT_TEST(text_field_selection_color_and_fill) {
     Rig r;
     r.field.setText(L"hello");

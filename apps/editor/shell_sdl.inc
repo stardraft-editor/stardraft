@@ -918,7 +918,7 @@ bool shellAskYesNo(const std::wstring& text, const std::wstring& title, const st
 }
 void shellLogNewBuild() {
     LogState& s = logState();
-    s.errors = 0, s.latestError = false;
+    s.errors = 0, s.latestError = false, s.buildAt = s.text.size();
     gLogPane.invalidate();
 }
 // --- Program options and feedback ---

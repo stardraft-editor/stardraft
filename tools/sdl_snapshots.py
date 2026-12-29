@@ -9901,6 +9901,38 @@ def check_tiles_middle(drag):
 CHECKS.update({"map-tiles-middle-drag": check_tiles_middle(True), "map-tiles-middle-pan": check_tiles_middle(False)})
 
 
+# A failed build's line in the Log is a link to its trigger (PRJ-129), with a stand-in for euddraft that says that a line has
+# an error (Linux: a script can be the program there). The build shows the trigger, also when the Triggers workspace was not
+# open before; then Data, a drag on the line (it selects text), and a click on it.
+STAND_IN = {"triggers-log-link"}
+if sys.platform.startswith("linux"):
+    CASES += [("triggers-log-link", ["--size", "1600x1000", "--workspace", "project", "--log", "--box", "0", "--key", "Ctrl+B", "--wait", "3000", "--click", "47,199",
+                                     "--drag", "300,894-500,894", "--click", "400,894", "--wait", "500", "{errproject}"], "map")]
+
+
+def write_stand_in(home):
+    folder = os.path.join(home, "StarDraft", "euddraft", "0.9.9")
+    os.makedirs(folder)
+    with open(os.path.join(folder, "VERSION"), "w") as f:
+        f.write("0.9.9\n")
+    with open(os.path.join(folder, "euddraft"), "w") as f:
+        f.write(f"#!{sys.executable} -I\nimport sys\nlines = open('generated/triggers.eps', encoding='utf-8').read().split('\\n')\n"
+                "n = next(i for i, l in enumerate(lines) if 'sd_timerPause(v_spell' in l) + 1\n"
+                "print(f'[Error] Module \"triggers\" Line {n} : Compile failed')\nsys.exit(1)\n")
+    os.chmod(os.path.join(folder, "euddraft"), 0o755)
+
+
+def check_log_link(output):
+    u = [d.get("ws") for _, d in ui_lines(output)]
+    if "of the triggers' code: Timers, Start, stop or pause a timer" not in output:
+        return "the error did not name its trigger and block"
+    want = [u[0] if u else "", "triggers", "data", "data", "triggers", "triggers"]
+    return None if u == want else f"the workspaces were {u}, not {want}"
+
+
+CHECKS["triggers-log-link"] = check_log_link
+
+
 
 # The cases of the features that public builds do not have (docs/spec/shell.md SHL-150).
 NOT_PUBLIC = "not in a public build"
@@ -10006,7 +10038,7 @@ def main():
         if os.path.exists(png):
             os.replace(png, png + ".old")  # (a PNG from an earlier run does not count; never deleted)
         cmd = [a.exe]
-        given = any("{map}" in x or "{project}" in x or x in ("{watchmap}", "{protectedmap}", "{timers}", "{typed}", "{typededit}", "{typedlocs}", "{defense}", "{ownorder}", "{heroes}") for x in args)  # (the path is in the options)
+        given = any("{map}" in x or "{project}" in x or x in ("{watchmap}", "{protectedmap}", "{timers}", "{errproject}", "{typed}", "{typededit}", "{typedlocs}", "{defense}", "{ownorder}", "{heroes}") for x in args)  # (the path is in the options)
         # {newdir}: a new empty folder in --out for each run (a folder is never deleted)
         newdir = tempfile.mkdtemp(prefix=name + "-", dir=a.out) if any("{newdir}" in x for x in args) else ""
         # {kodir}: the same, its name in Korean with spaces (a path that is not ASCII: the save and the open)
@@ -10059,6 +10091,9 @@ def main():
         if any("{agents}" in x for x in args):
             write_once(agents, lambda: write_agents(agents))
         timers = os.path.join(a.out, "timers")
+        errproject = os.path.join(a.out, name + "-errproject")  # {errproject}: {timers} for one case (it builds), and the stand-in for euddraft
+        if any("{errproject}" in x for x in args):
+            write_once(errproject, lambda: (write_timer_project(errproject, a.map), write_stand_in(errproject + "-euddraft")))
         if any("{timers}" in x for x in args):
             write_once(timers, lambda: write_timer_project(timers, a.map))
         typed = os.path.join(a.out, "typed")
@@ -10222,7 +10257,7 @@ def main():
             os.makedirs(os.path.join(brokenmod, "campaign", "terran", "terran01", "samase"), exist_ok=True)
             with open(os.path.join(brokenmod, "campaign", "terran", "terran01", "samase", "mtl_map.ini"), "wb") as f:
                 f.write("[timers]\r\nstim = 5\r\n".encode("utf-16"))
-        paths = dict(brokenmod=brokenmod, changemod=changemod, wrongmod=wrongmod, valuesmod=valuesmod, missionmod=missionmod, lightmod=lightmod, fitmod=fitmod, screenmod=screenmod, langmod=langmod, aicemod=aicemod, bigaicemod=bigaicemod, setmod=setmod, effectmod=effectmod, bigmod=bigmod, listmod=listmod, agents=agents, protectedmap=protectedmap, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
+        paths = dict(errproject=errproject, brokenmod=brokenmod, changemod=changemod, wrongmod=wrongmod, valuesmod=valuesmod, missionmod=missionmod, lightmod=lightmod, fitmod=fitmod, screenmod=screenmod, langmod=langmod, aicemod=aicemod, bigaicemod=bigaicemod, setmod=setmod, effectmod=effectmod, bigmod=bigmod, listmod=listmod, agents=agents, protectedmap=protectedmap, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
                      kodir=kodir, wav=wav, shotpcx=shotpcx, musicwav=musicwav, sheetpng=sheetpng, dotpng=dotpng, wirepng=wirepng, photojpg=photojpg, photopng=photopng, komusicwav=komusicwav, kodotpng=kodotpng, release=release, oldsettings=oldsettings, legacyhive=legacyhive, pfdir=pfdir,
                      releaseold=releaseold, htmllong=htmllong, symmetrystartsettings=symmetrystartsettings, nosnapsettings=nosnapsettings, sdsettings=sdsettings, keyssettings=keyssettings, simfieldsettings=simfieldsettings, simgassettings=simgassettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s,
                      timers=os.path.join(timers, "project.stardraft"), typed=os.path.join(typed, "project.stardraft"), typededit=os.path.join(typededit, "project.stardraft"), typedlocs=os.path.join(typededit, "project.stardraft"), defense=os.path.join(defense, "project.stardraft"), ownorder=os.path.join(ownorder, "project.stardraft"),
@@ -10272,7 +10307,7 @@ def main():
         if a.jobs <= 1:
             print(f"::group::{name}: {' '.join(cmd)}", flush=True)
         try:
-            run = subprocess.run(cmd, env={**env, "STARDRAFT_SAMASE": no_loader} if name in NO_LOADER else env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=a.timeout)
+            run = subprocess.run(cmd, env={**env, "STARDRAFT_SAMASE": no_loader} if name in NO_LOADER else {**env, "XDG_DATA_HOME": os.path.join(a.out, name + "-errproject-euddraft")} if name in STAND_IN else env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=a.timeout)
             output, code = run.stdout.decode("utf-8", "replace"), run.returncode
         except subprocess.TimeoutExpired as e:
             output, code = (e.stdout or b"").decode("utf-8", "replace") + f"\n(timed out after {a.timeout} s)", None

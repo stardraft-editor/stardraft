@@ -5862,6 +5862,7 @@ constexpr UiText kRows[] = {
     {L"Triggers, briefing, players and forces, map texts, sounds and other files, unit settings and data edits", L"D\u00E9clencheurs, briefing, joueurs et forces, textes de la carte, sons et autres fichiers, r\u00E9glages des unit\u00E9s et modifications de donn\u00E9es"},
     {L"The history is saved in this map file and makes it larger. To publish the map, use File > Export: the exported map has no history.", L"L'historique est enregistr\u00E9 dans ce fichier de carte et l'agrandit. Pour publier la carte, utilisez Fichier > Exporter : la carte export\u00E9e n'a pas d'historique."},
     {L"Clear the Log", L"Effacer le journal"},
+    {L"The trigger of this error no longer exists", L"Le d\u00E9clencheur de cette erreur n'existe plus"},
     {L"timer", L"minuteur"},
     {L"(a timer)", L"(un minuteur)"},
     {L"When it ends", L"\u00C0 la fin"},

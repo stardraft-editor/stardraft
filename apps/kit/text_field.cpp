@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <unordered_map>
+#include <utility>
 
 namespace stardraft::kit {
 
@@ -144,6 +145,7 @@ TextField::Attr TextField::attrAt(size_t d) const {
     if (const Span* s = spanAt(m)) {
         if (s->color != draw::kNone) a.color = s->color;
         a.bold = s->bold;
+        a.link = s->link;
     }
     if (a.selected) a.color = theme().onText;
     return a;
@@ -156,7 +158,7 @@ std::vector<TextField::Run> TextField::runs(size_t from, size_t to) const {
         if (!out.empty()) {
             Attr& p = out.back().attr;
             const bool tabs = shown_[d] == '\t' || shown_[d - 1] == '\t';  // a tab is a run of its own
-            if (!tabs && p.color == a.color && p.bold == a.bold && p.selected == a.selected && p.comp == a.comp) {
+            if (!tabs && p.color == a.color && p.bold == a.bold && p.selected == a.selected && p.comp == a.comp && p.link == a.link) {
                 out.back().to = d + 1;
                 continue;
             }
@@ -339,6 +341,26 @@ size_t TextField::caretFromPoint(draw::Point pt) const {
     return modelOf(posAtX(li, pt.x - in.left + scrollX_ - alignOff() - lineIndent(li)));
 }
 
+size_t TextField::linkAt(draw::Point pt) const {
+    if (!onLink || lines_.empty() || composing() || lines_.back().end > model_.text().size()) return kNoLink;
+    const draw::Rect in = inner();
+    if (!in.contains(pt)) return kNoLink;
+    size_t li = 0;
+    if (multiline()) {
+        li = size_t((pt.y - in.top + scrollY_) / lineH_);
+        if (li >= lines_.size()) return kNoLink;
+    }
+    const int x = pt.x - in.left + scrollX_ - alignOff() - lineIndent(li);
+    const Line& l = lines_[li];
+    if (x < 0) return kNoLink;
+    for (size_t d = l.start; d < l.end; ++d)  // (the character under the mouse, not the nearest place for the caret)
+        if (x < px_[d + 1] - px_[l.start]) {
+            const Span* s = spanAt(d);
+            return s && s->link ? s->start : kNoLink;
+        }
+    return kNoLink;
+}
+
 draw::Rect TextField::inner() const {
     return draw::Rect{padX(), padY(), width() - padX() - trailing_, height() - padY() - (hbarShown_ ? px(10) : 0)};
 }
@@ -491,7 +513,7 @@ void TextField::paint(draw::Canvas& c) {
                 if (run.attr.selected) c.fill(draw::Rect{x0, top, x0 + w + (newlineAfter && run.to == L.end ? spaceW : 0), top + lineH_}, th.sel);
                 draw::FontDesc d = fontDesc_;
                 d.bold = fontDesc_.bold || run.attr.bold;
-                d.underline = run.attr.comp;
+                d.underline = run.attr.comp || run.attr.link;
                 c.setFont(c.font(d));
                 // Each piece of the layout (relayout) from its own place: the letters are where the caret and the mouse
                 // put them.
@@ -670,6 +692,7 @@ bool TextField::mouse(const draw::MouseEvent& e) {
         const bool triple = clicks_ == 2 && doublePt_.x == e.pt.x && doublePt_.y == e.pt.y &&
                             std::chrono::duration_cast<std::chrono::milliseconds>(now - doubleAt_).count() < kTripleMs;
         clicks_ = triple ? 3 : 1;
+        pressedLink_ = triple || (e.mods & draw::kShift) ? kNoLink : linkAt(e.pt);
         const size_t m = caretFromPoint(e.pt);
         if (triple) model_.setSelection(model_.lineStart(m), model_.lineEnd(m));
         else model_.setCaret(m, (e.mods & draw::kShift) != 0);
@@ -683,6 +706,7 @@ bool TextField::mouse(const draw::MouseEvent& e) {
     case MouseKind::DoubleClick: {
         if (e.button != 0) return false;
         clicks_ = 2;
+        pressedLink_ = kNoLink;
         doublePt_ = e.pt;
         doubleAt_ = std::chrono::steady_clock::now();
         size_t from = 0, to = 0;
@@ -698,6 +722,10 @@ bool TextField::mouse(const draw::MouseEvent& e) {
         dragging_ = false;
         if (draw::Host* h = host()) h->capture(*this, false);
         invalidate();
+        if (const size_t link = std::exchange(pressedLink_, kNoLink); link != kNoLink && !model_.hasSelection() && linkAt(e.pt) == link) {
+            const auto cb = onLink;  // (a copy: it may destroy the field)
+            cb(link);
+        }
         return true;
     case MouseKind::Wheel: {
         if (e.exact) {  // the system's own distance on both axes (macOS's trackpad: its direction, its speed, momentum)
@@ -808,6 +836,10 @@ bool TextField::key(const draw::KeyEvent& e) {
     case Key::Enter:
         if (multiline() && !ctrl) {
             if (!ro) edit([&] { return model_.insert(L"\n", false); });
+            else if (const Span* s = spanAt(model_.caret()); s && s->link && onLink) {
+                const auto cb = onLink;
+                cb(s->start);
+            }
             return true;
         }
         if (onEnter) {

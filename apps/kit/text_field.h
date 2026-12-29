@@ -29,6 +29,7 @@ struct Span {
     draw::Color color = draw::kNone;  // kNone: the text color
     bool bold = false;
     bool strike = false, dotted = false;  // (RichField) crossed out; a dotted line under it
+    bool link = false;                    // (TextField) underlined; a click on it, or Enter in it, runs onLink
 };
 
 class TextField : public draw::View {
@@ -98,6 +99,9 @@ public:
     std::function<void()> onChange;
     // Single-line: Enter. Multi-line: Ctrl+Enter (the others make a new line). Consumed only when set.
     std::function<void()> onEnter;
+    // A click (not a drag, which selects) on a span that is a link, or Enter with the caret in it in a read-only field:
+    // where the span starts.
+    std::function<void(size_t start)> onLink;
     // Escape, when set (else Escape goes on to the parents).
     std::function<void()> onEscape;
     // The focus goes elsewhere.
@@ -110,7 +114,7 @@ public:
     bool key(const draw::KeyEvent& e) override;
     bool text(const draw::TextEvent& e) override;
     bool compose(const draw::CompositionEvent& e) override;
-    draw::Cursor cursor(draw::Point pt) override { return inTrailing(pt) ? draw::Cursor::Arrow : draw::Cursor::IBeam; }
+    draw::Cursor cursor(draw::Point pt) override { return inTrailing(pt) ? draw::Cursor::Arrow : linkAt(pt) != kNoLink ? draw::Cursor::Hand : draw::Cursor::IBeam; }
     bool focusable() const override { return tabStop_; }
     bool typesText() const override { return true; }
     void focusChanged(bool has) override;
@@ -130,7 +134,7 @@ private:
     };
     struct Attr {
         draw::Color color = draw::kNone;
-        bool bold = false, selected = false, comp = false;
+        bool bold = false, selected = false, comp = false, link = false;
     };
     struct Run {
         size_t from = 0, to = 0;
@@ -164,6 +168,8 @@ private:
     size_t lineOf(size_t d) const;
     size_t posAtX(size_t line, int x) const;  // x: from the line's start
     size_t caretFromPoint(draw::Point pt) const;
+    static constexpr size_t kNoLink = ~size_t(0);
+    size_t linkAt(draw::Point pt) const;  // the start of the link under the mouse (kNoLink: none)
     int padX() const { return px(plain_ ? 2 : 6); }
     int padY() const { return plain_ ? 0 : px(3); }
     int lineIndent(size_t line) const { return line > 0 && !lines_[line - 1].last ? hangPx_ : 0; }  // (setHangingIndent)
@@ -240,6 +246,7 @@ private:
     int goalX_ = -1;  // the column Up and Down keep; -1: none
 
     bool hot_ = false, dragging_ = false, caretOn_ = true;
+    size_t pressedLink_ = kNoLink;  // the link that the mouse went down on
     int clicks_ = 0;  // 1: a click; 2: a double click (a click that comes right after it makes a triple click)
     std::chrono::steady_clock::time_point doubleAt_;
     draw::Point doublePt_;

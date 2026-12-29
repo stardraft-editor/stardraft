@@ -5866,6 +5866,7 @@ Terrain, units, doodads, sprites, locations, fog of war, layers, protected terra
 Triggers, briefing, players and forces, map texts, sounds and other files, unit settings and data edits	Déclencheurs, briefing, joueurs et forces, textes de la carte, sons et autres fichiers, réglages des unités et modifications de données
 The history is saved in this map file and makes it larger. To publish the map, use File > Export: the exported map has no history.	L'historique est enregistré dans ce fichier de carte et l'agrandit. Pour publier la carte, utilisez Fichier > Exporter : la carte exportée n'a pas d'historique.
 Clear the Log	Effacer le journal
+The trigger of this error no longer exists	Le déclencheur de cette erreur n'existe plus
 timer	minuteur
 (a timer)	(un minuteur)
 When it ends	À la fin

@@ -63,13 +63,16 @@ Make StarDraft 2 a more powerful creation suite.
   paint ground over them by hand.
 
   Done (2026-12-29): Options > Terrain move leaves null tiles keeps the null tiles (TER-30).
-- [ ] **R36 Clickable build errors.** *Tag:* EUD.
+- [x] **R36 Clickable build errors.** *Tag:* EUD.
   Click a build error in the Log to open its trigger and block in the Triggers workspace.
 
   euddraft shows an error in the Log with a line of the triggers' code. Mappers must find the trigger by hand.
 
   Status (2026-10-14): most of it exists. A failed build selects the block of the error (trigShowBuildError), and the
   epTrace rows open their lines. Only a click on a Log line is missing.
+
+  Done (2026-12-29): The error lines of the newest build are links in the Log (PRJ-129). A failed build also selects the block when
+  the Triggers workspace was not open yet.
 - [x] **R39 Tiles in the map's graphics.** *Tag:* Terrain.
   The Tiles list shows each tile in the graphics of the map: HD, SD or Carbot.
 

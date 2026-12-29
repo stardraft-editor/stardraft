@@ -11,6 +11,7 @@ struct LogState {
     std::chrono::steady_clock::time_point latestAt{};  // then (an older line shows dim: not a message from now)
     bool latestError = false, expanded = false;
     int errors = 0;
+    size_t buildAt = 0;  // where the newest build's lines start in `text` (an older build's line numbers are of other code)
     bool sizing = false;  // the mouse is down on its bar: a drag changes the height
     bool moved = false;   // the mouse moved after it went down (not a click)
     bool wasExpanded = false;  // open when the mouse went down
@@ -31,7 +32,10 @@ bool logAdd(LogState& s, const std::wstring& line, bool error, bool quiet = fals
     if (line.empty() || (!error && line == s.latest)) return false;
     if (s.text.size() > 400000) {
         const size_t cut = s.text.find(L'\n', s.text.size() / 2);
-        s.text = tr(L"(older lines dropped)") + std::wstring(L"\n") + (cut == std::wstring::npos ? std::wstring() : s.text.substr(cut + 1));
+        const std::wstring note = tr(L"(older lines dropped)") + std::wstring(L"\n");
+        const size_t kept = cut == std::wstring::npos ? s.text.size() : cut + 1;
+        s.buildAt = note.size() + (s.buildAt > kept ? s.buildAt - kept : 0);
+        s.text = note + s.text.substr(kept);
     }
     const std::time_t now = std::time(nullptr);
     const std::tm* t = std::localtime(&now);
@@ -48,7 +52,29 @@ bool logAdd(LogState& s, const std::wstring& line, bool error, bool quiet = fals
 // Empties the Log. The next message is added also when it is the same as the last one.
 void logClear(LogState& s) {
     s.text.clear(), s.latest.clear(), s.latestTime.clear();
-    s.latestError = false, s.errors = 0;
+    s.latestError = false, s.errors = 0, s.buildAt = 0;
+}
+
+bool trigCodeLineKnown(int line);  // (views_triggers_help.inc)
+bool trigShowCodeLine(int line);
+// The newest build's lines that name a line of the triggers' code that a trigger made (PRJ-129): links.
+struct LogLink {
+    size_t start = 0, length = 0;
+    int line = 0;  // of generated/triggers.eps
+};
+std::vector<LogLink> logLinks(const LogState& s) {
+    std::vector<LogLink> out;
+    for (size_t at = s.buildAt; (at = s.text.find(L"triggers", at)) != std::wstring::npos;) {
+        const size_t nl = s.text.rfind(L'\n', at), from = nl == std::wstring::npos ? 0 : nl + 1, to = std::min(s.text.find(L'\n', at), s.text.size());
+        at = to;
+        const int line = stardraft::triggerErrorLine(narrow(s.text.substr(from, to - from)));
+        if (!trigCodeLineKnown(line)) continue;
+        size_t start = std::min(from + 10, to);  // (after "hh:mm:ss  " and "ERROR  ")
+        if (s.text.compare(start, 7, L"ERROR  ") == 0) start += 7;
+        start = std::min(s.text.find_first_not_of(L' ', start), to);
+        if (start < to) out.push_back({start, to - start, line});
+    }
+    return out;
 }
 
 // The Log's height in the window: the bar when it is closed; open, the height that the user dragged, but the workspace
@@ -109,6 +135,13 @@ public:
         text_.setFont({draw::Face::Mono, 0});
         add(text_, draw::Rect(0, 0, 0, 0));
         text_.setVisible(false);
+        text_.onLink = [this](size_t start) {
+            for (const LogLink& l : links_)
+                if (l.start == start) {
+                    if (!trigShowCodeLine(l.line)) setMessage(L"The trigger of this error no longer exists");
+                    return;
+                }
+        };
         add(timeline_, draw::Rect(0, 0, 0, 0));
         timeline_.setVisible(false);
         clear_.onClick = [this] { clear(); };
@@ -121,6 +154,7 @@ public:
     void clear() {
         logClear(logState());
         text_.setText(L"");
+        linksAgain();
         clear_.setEnabled(false);
         invalidate();
     }
@@ -134,6 +168,7 @@ public:
     void changed() {
         LogState& s = logState();
         if (text_.text() != s.text) text_.setText(s.text);  // (the caret at the end: the newest lines in view)
+        linksAgain();
         clear_.setEnabled(!s.text.empty());
         dimLater();
         invalidate();
@@ -148,7 +183,7 @@ public:
         if (on && !s.sizing) gDock.logH = std::clamp(gDock.logH, fourLinesH(), 1200);
         text_.setVisible(on), clear_.setVisible(on);
         clear_.setEnabled(!s.text.empty()), clear_.setTip(tr(L"Clear the Log"));
-        if (on) text_.setText(s.text);
+        if (on) text_.setText(s.text), linksAgain();
         shellRelayout();
     }
     bool expanded() const { return logState().expanded; }
@@ -255,6 +290,15 @@ public:
     stardraft::kit::TextField& lines() { return text_; }
 
 private:
+    void linksAgain() {
+        std::vector<LogLink> links = logLinks(logState());
+        if (links.empty() && links_.empty()) return;
+        links_ = std::move(links);
+        std::vector<stardraft::kit::Span> spans;
+        for (const LogLink& l : links_) spans.push_back({.start = l.start, .length = l.length, .color = kAccent, .link = true});
+        text_.setSpans(std::move(spans));
+    }
+    std::vector<LogLink> links_;
     // 96-dpi pixels: the bar and 4 lines of the text (the least height that a click or View > Panels > Log opens to).
     int fourLinesH() const {
         const int line = text_.lineHeight() > 0 ? text_.lineHeight() * 96 / int(std::max(1u, shellDpi())) : 16;

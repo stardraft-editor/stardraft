@@ -5877,6 +5877,7 @@ constexpr UiText kRows[] = {
     {L"Triggers, briefing, players and forces, map texts, sounds and other files, unit settings and data edits", L"\uD2B8\uB9AC\uAC70, \uBE0C\uB9AC\uD551, \uD50C\uB808\uC774\uC5B4\uC640 \uD3EC\uC2A4, \uB9F5 \uD14D\uC2A4\uD2B8, \uC18C\uB9AC\uC640 \uAE30\uD0C0 \uD30C\uC77C, \uC720\uB2DB \uC124\uC815\uACFC \uB370\uC774\uD130 \uD3B8\uC9D1"},
     {L"The history is saved in this map file and makes it larger. To publish the map, use File > Export: the exported map has no history.", L"\uAE30\uB85D\uC740 \uC774 \uB9F5 \uD30C\uC77C\uC5D0 \uC800\uC7A5\uB418\uC5B4 \uD30C\uC77C\uC774 \uCEE4\uC9D1\uB2C8\uB2E4. \uB9F5\uC744 \uBC30\uD3EC\uD558\uB824\uBA74 \uD30C\uC77C > \uB0B4\uBCF4\uB0B4\uAE30\uB97C \uC0AC\uC6A9\uD558\uC138\uC694. \uB0B4\uBCF4\uB0B8 \uB9F5\uC5D0\uB294 \uAE30\uB85D\uC774 \uC5C6\uC2B5\uB2C8\uB2E4."},
     {L"Clear the Log", L"\uB85C\uADF8 \uC9C0\uC6B0\uAE30"},
+    {L"The trigger of this error no longer exists", L"\uC774 \uC624\uB958\uC758 \uD2B8\uB9AC\uAC70\uAC00 \uB354 \uC774\uC0C1 \uC5C6\uC2B5\uB2C8\uB2E4"},
     {L"timer", L"\uD0C0\uC774\uBA38"},
     {L"(a timer)", L"(\uD0C0\uC774\uBA38)"},
     {L"When it ends", L"\uB05D\uB098\uBA74"},

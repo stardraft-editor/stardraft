@@ -397,12 +397,18 @@ void trigScrollToBlock(const TrigBlockRef& ref, int paneH) {
         if (trigSameBlock(l.ref, ref) && l.r.bottom > paneH) gTE.scroll = std::max(0, int(l.r.top) - paneH / 3);
 }
 
+// A trigger of the active project made this line of the last generated/triggers.eps (it may be gone by now).
+bool trigCodeLineKnown(int line) {
+    const EudProject* pr = activeProject();
+    return line >= 1 && line <= int(gTrigCodeMap.lines.size()) && pr && pr->folder() == gTrigCodeMap.project && !gTrigCodeMap.lines[size_t(line - 1)].first.empty();
+}
+
 // Shows the block that made a line of the last generated/triggers.eps in the Triggers workspace. True when it did.
 bool trigShowCodeLine(int line) {
-    const EudProject* pr = activeProject();
-    if (line < 1 || line > int(gTrigCodeMap.lines.size()) || !pr || pr->folder() != gTrigCodeMap.project) return false;
+    if (!trigCodeLineKnown(line)) return false;
+    trigLoadSet();  // (the project's triggers are not loaded until its Triggers workspace opens)
     const auto [path, ref] = gTrigCodeMap.lines[size_t(line - 1)];
-    if (path.empty() || !gTE.set.at(path)) return false;
+    if (!gTE.set.at(path)) return false;
     setWorkspace(Workspace::Triggers);
     trigRefreshTree(path);
     gTP.sel = ref, gTP.focus = {}, gTP.focus.ref.index = -1;

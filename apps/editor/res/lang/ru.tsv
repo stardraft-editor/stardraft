@@ -5866,6 +5866,7 @@ Terrain, units, doodads, sprites, locations, fog of war, layers, protected terra
 Triggers, briefing, players and forces, map texts, sounds and other files, unit settings and data edits	Триггеры, брифинг, игроки и команды, тексты карты, звуки и другие файлы, настройки юнитов и правки данных
 The history is saved in this map file and makes it larger. To publish the map, use File > Export: the exported map has no history.	Журнал хранится в этом файле карты и увеличивает его. Чтобы опубликовать карту, используйте Файл > Экспорт: в экспортированной карте журнала нет.
 Clear the Log	Очистить журнал
+The trigger of this error no longer exists	Триггера с этой ошибкой больше нет
 timer	таймер
 (a timer)	(таймер)
 When it ends	По окончании

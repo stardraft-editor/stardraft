@@ -5866,6 +5866,7 @@ Terrain, units, doodads, sprites, locations, fog of war, layers, protected terra
 Triggers, briefing, players and forces, map texts, sounds and other files, unit settings and data edits	Gatilhos, briefing, jogadores e forças, textos do mapa, sons e outros arquivos, configurações de unidades e edições de dados
 The history is saved in this map file and makes it larger. To publish the map, use File > Export: the exported map has no history.	O histórico é salvo neste arquivo de mapa e o deixa maior. Para publicar o mapa, use Arquivo > Exportar: o mapa exportado não tem histórico.
 Clear the Log	Limpar o registro
+The trigger of this error no longer exists	O gatilho deste erro não existe mais
 timer	temporizador
 (a timer)	(um temporizador)
 When it ends	Ao terminar

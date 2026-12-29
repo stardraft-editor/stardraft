@@ -124,6 +124,9 @@ itself stays a classic map. Modders use the same Build for their own .dat edits.
 - PRJ-39: The build runs on a thread. Its output goes line by line into the Log. Only one build runs at a time; Build
   and the top bar's button are gray while it runs.
 - PRJ-40: A new build clears the errors of the last build in the Log. Lines of the Log that report an error show as errors.
+- PRJ-129: In the open Log, a line of the newest build that names a line of the triggers' code is a link (the accent
+  color, underlined). A click on it, or Enter with the caret in it, selects its block in the Triggers workspace, as the
+  failed build did (PRJ-26). A drag selects text. An older build's lines are no links: their line numbers are of other code.
 - PRJ-41: Build uses StarDraft's own copy of euddraft. When there is none, the first build downloads the newest release.
 - PRJ-42: A new project has EUD Turbo on (`[eudTurbo]`). The Project page shows it, More units and sprites
   (`[unlimiter]`), Air units do not push apart (`[noAirCollision]`), New graphics for preplaced units, Debug build, Trace
