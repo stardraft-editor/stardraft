@@ -259,7 +259,7 @@ struct Dock {
     bool triggerCodeBelow = false;                     // the triggers pages' code pane is at the bottom (else at the right)
     int triggerBottomH = 0;                            // the height of the panels at their bottom, 96-dpi pixels (0: the program's); drag its edge
     int triggerSyntax = 0;                             // the classic triggers' text: 0 TrigEdit, 1 TrigEdit+ (ClassicTextSyntax)
-    bool triggerColors = true, triggerLines = true;    // ... its syntax colors and line numbers
+    bool triggerColors = true, triggerLines = true;    // ... its syntax colors, and the line numbers of the code panes of all triggers pages
     bool ctCode = false;                               // the Classic triggers page's code pane is shown
     int ctDetailsW = 0;                                // the width of that page's details at the right, 96-dpi pixels (0: the program's); drag its edge
     bool ctDetailsBelow = false;                       // that page's details are at the bottom (else at the right)

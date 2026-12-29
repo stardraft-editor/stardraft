@@ -186,7 +186,7 @@ variable, Run a function and Return are sentences with chips: a name, an operato
 pop-out, checked against the names of its place), a function (a list) and a chip for each of its parameters. A code
 block's text field (mono). `</>`
 at the flow's top right shows the code pane (the Triggers workspace's `TrigCodeView`): LangUMS text (the selected
-block's lines marked) | Generated triggers (n), read-only.
+block's lines marked) | Generated triggers (n), read-only. Its line numbers go on and off in the menu beside `</>`.
 
 The `mappages:` test run captures each page of the tab's mode (`mappage_<page>.png`, and `_changed` with a change not
 applied; `_light` in the light theme) and checks Apply, Revert and leaving the page with changes (mappages.txt).

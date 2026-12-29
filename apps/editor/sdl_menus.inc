@@ -653,8 +653,8 @@ void menusIfDirty() {
     // (View > In-game view too: a zoom sets it off, and its check goes)
     gameViewFollow(gState);
     static int grayed = -1;
-    // (and File > Reopen as: its name follows the tab's kind of map)
-    const int now = int(mapMenuGrayed(ID_EDIT_UNDO)) | int(mapMenuGrayed(ID_EDIT_REDO)) << 1 | int(mapMenuGrayed(ID_EDIT_PASTE)) << 2 | int(cmbwMode()) << 3 | int(gState.gameView) << 4;
+    // (and File > Reopen as: its name follows the tab's kind of map; Trigger code pane's check follows the </> button and the page)
+    const int now = int(mapMenuGrayed(ID_EDIT_UNDO)) | int(mapMenuGrayed(ID_EDIT_REDO)) << 1 | int(mapMenuGrayed(ID_EDIT_PASTE)) << 2 | int(cmbwMode()) << 3 | int(gState.gameView) << 4 | int(trigCodePaneShown()) << 5;
     if (now != grayed) grayed = now, gMenusDirty = true;
     sdlNativeMenusPoll();  // (the Window menu's tabs)
     if (gMenusDirty && gRoot && gRoot->menus.openIndex() < 0) rebuildMenus();

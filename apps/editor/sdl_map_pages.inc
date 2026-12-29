@@ -702,6 +702,12 @@ void sdlClassicToggleCode() {
     saveDock();
     sdlClassicLayoutChanged();
 }
+// Whether the triggers page that shows has its code pane open (each page keeps its own): the check of View > Workspaces >
+// Trigger code pane.
+bool trigCodePaneShown() {
+    if (gWorkspace == Workspace::Triggers) return gDock.triggerCode;
+    return gWorkspace == Workspace::ClassicTriggers && (sdlDynamicShown() ? sdldyn::gShowCode : gDock.ctCode);
+}
 // --check mapsettings: what Import from map takes (the title, the players' types, races, forces and colors, the forces' names,
 // the establishing shot's files), and the undo steps.
 void sdlMapSettingsCheck() {

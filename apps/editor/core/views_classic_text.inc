@@ -162,6 +162,20 @@ inline std::vector<stardraft::kit::Span> classicPlusSpans(std::wstring_view t, b
     return out;
 }
 
+// The line numbers beside a code pane's text (the setting gDock.triggerLines, one for the triggers pages): the width that
+// they need for `lines` lines in the text's font, and number `line` (from 0) in the row at `y`, its right edge at `right`.
+inline int codeLineNumbersWidth(draw::Canvas& c, int lines) {
+    const draw::Font prev = c.setFont(c.font(draw::FontDesc{draw::Face::Mono, 0}));
+    const int w = c.measure(std::to_wstring(lines)) + scale(14);
+    c.setFont(prev);
+    return w;
+}
+inline void paintCodeLineNumber(draw::Canvas& c, int line, int right, int y, int lineH, bool bright) {
+    const draw::Font prev = c.setFont(c.font(draw::FontDesc{draw::Face::Mono, 0}));
+    c.text({0, y, right - scale(8), y + lineH}, std::to_wstring(line + 1), bright ? kText : kFaint, draw::kRight | draw::kMiddle);
+    c.setFont(prev);
+}
+
 // The text with its line numbers, and the line under it (what is wrong, or that nothing is).
 class CtClassicTextView final : public draw::View {
 public:
@@ -211,9 +225,7 @@ public:
             field_.setSpans(!gDock.triggerColors ? std::vector<stardraft::kit::Span>() : colors ? colors(field_.text()) : plus ? classicPlusSpans(field_.text(), gLightTheme, kFaint) : classicTextSpans(field_.text(), gLightTheme, kFaint));
         }
         const std::wstring& t = field_.text();  // (the numbers' width, before the text is painted beside them)
-        const draw::Font prev = c.setFont(c.font(draw::FontDesc{draw::Face::Mono, 0}));
-        const int want = gDock.triggerLines ? c.measure(std::to_wstring(1 + std::count(t.begin(), t.end(), L'\n'))) + scale(14) : scale(6);
-        c.setFont(prev);
+        const int want = gDock.triggerLines ? codeLineNumbersWidth(c, 1 + int(std::count(t.begin(), t.end(), L'\n'))) : scale(6);
         if (want != gutter_) gutter_ = want, resized();
     }
     // The line numbers, left of the text (as it is scrolled now); the caret's line brighter. The gutter grows with the
@@ -221,7 +233,6 @@ public:
     void paintOver(draw::Canvas& c) override {
         const std::wstring& t = field_.text();
         const int lines = 1 + int(std::count(t.begin(), t.end(), L'\n'));
-        const draw::Font prev = c.setFont(c.font(draw::FontDesc{draw::Face::Mono, 0}));
         const int lineH = std::max(1, field_.lineHeight());
         const draw::Rect f = field_.frame();
         const int pad = stardraft::kit::px(3);  // (the field's own padding at the top and the bottom)
@@ -234,9 +245,8 @@ public:
             if (y < lo || y + lineH > hi + stardraft::kit::px(10)) continue;
             if (i + 1 == errorLine) c.fill({0, y, width(), y + lineH}, stardraft::kit::theme().bad, 50);
             else if (i + 1 >= markFrom && i + 1 <= markTo) c.fill({0, y, width(), y + lineH}, kAccent, 22), c.fill({0, y, scale(3), y + lineH}, kAccent);
-            if (gDock.triggerLines) c.text({0, y, f.left - scale(8), y + lineH}, std::to_wstring(i + 1), i == caretLine ? kText : kFaint, draw::kRight | draw::kMiddle);
+            if (gDock.triggerLines) paintCodeLineNumber(c, i, f.left, y, lineH, i == caretLine);
         }
-        c.setFont(prev);
     }
 
 private:

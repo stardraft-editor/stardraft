@@ -248,7 +248,8 @@ TrigCodeMarks trigCodeMarksFor(const std::string& code, const std::vector<Trigge
 
 // The code pane: the code in a read-only text field in epScript's colors (the script preview's), inset from the
 // pane's edges as the Windows pane's text is (12 px and its 10 px margin at the left, 10 px at the top, 6 px at the
-// right), no wrapping; the selected trigger's lines tinted in the accent with a bar at the left.
+// right), no wrapping; the selected trigger's lines tinted in the accent with a bar at the left. The line numbers are left
+// of the text (gDock.triggerLines), those of the selected trigger brighter.
 class TrigCodeView final : public draw::View {
 public:
     TrigCodeView() {
@@ -306,10 +307,14 @@ public:
     }
 
     void resized() override {
-        const int pad = stardraft::kit::px(2);  // the field's own padding
-        field_.setFrame({scale(22) - pad, scale(10), std::max(scale(22) - pad + 1, width() - scale(6)), height()});
+        const int left = std::max(gutter_, scale(22) - stardraft::kit::px(2));  // (2: the field's own padding)
+        field_.setFrame({left, scale(10), std::max(left + 1, width() - scale(6)), height()});
     }
-    void paint(draw::Canvas& c) override { c.fill({0, 0, width(), height()}, kPanel); }
+    void paint(draw::Canvas& c) override {
+        c.fill({0, 0, width(), height()}, kPanel);
+        // (the numbers' width, before the text is painted beside them)
+        if (const int want = gDock.triggerLines ? codeLineNumbersWidth(c, lineCount()) : 0; want != gutter_) gutter_ = want, resized();
+    }
     void paintOver(draw::Canvas& c) override {
         const int lineH = std::max(1, field_.lineHeight()), top = field_.frame().top - field_.scrollY();
         for (const auto& [l0, l1] : marks_) {
@@ -318,12 +323,25 @@ public:
             c.fill(r, kAccent, 30);
             c.fill({0, r.top, scale(3), r.bottom}, kAccent);  // and a bar at the left
         }
+        if (!gDock.triggerLines) return;
+        // (the first line can be cut by the text's top: its number too)
+        const int lo = field_.frame().top, first = std::max(0, (lo - top) / lineH), last = std::min(lineCount() - 1, (height() - top) / lineH);
+        c.pushClip({0, lo, width(), height()});
+        for (int i = first; i <= last; ++i) {
+            const bool marked = std::any_of(marks_.begin(), marks_.end(), [i](const auto& m) { return i >= m.first && i <= m.second; });
+            paintCodeLineNumber(c, i, field_.frame().left, top + i * lineH, lineH, marked);
+        }
+        c.popClip();
     }
+    // The lines of the text, as an editor counts them (the last line can be empty).
+    int lineCount() const { return 1 + int(std::count(shown_.begin(), shown_.end(), '\n')); }
+    int numbersWidth() const { return gutter_; }  // (as last painted; 0: no line numbers. A snapshot's check)
 
 private:
     stardraft::kit::TextField field_;
     std::string shown_;
     bool colors_ = true;
+    int gutter_ = 0;  // the line numbers' width (paint)
     std::vector<std::pair<int, int>> marks_;
 };
 

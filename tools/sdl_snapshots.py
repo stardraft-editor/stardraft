@@ -1862,6 +1862,10 @@ CASES += [
     # and the code at the bottom; a drag of an edge changes the panels' size.
     ("map-classictrig-code", ["--workspace", "classictriggers", "--size", "1600x950", "--classictrig", "1:1:0", "--click", "1551,114",
                               "--drag", "1160,478-1258,478", "--check", "classicrows"], "map"),
+    # TRG-188: the check of View > Workspaces > Trigger code pane is the one of the page that shows: Classic triggers' pane is open;
+    # Dynamic triggers has its own, which is closed.
+    ("map-classictrig-code-check", ["--workspace", "classictriggers", "--size", "1600x950", "--click", "1551,114", "--check", "menus"], "map"),
+    ("map-dyntrig-code-check", ["--workspace", "classictriggers", "--size", "1600x950", "--click", "1551,114", "--click", "240,114", "--check", "menus"], "map"),
     ("map-classictrig-layout", ["--workspace", "classictriggers", "--size", "1600x950", "--classictrig", "1:1:0", "--click", "1551,114",
                                 "--click", "1573,114:Pick1", "--click", "1573,114:Pick4", "--check", "classicrows"], "map"),
     # TRG-189: an action's text is typed in the details, on several lines; the objectives have the lobby's colors (the second
@@ -5156,6 +5160,14 @@ def check_triggers_locked(output):
     return None
 
 
+def check_code_pane_item(output, on):
+    """None when View > Workspaces > Trigger code pane is there, enabled, and has its check (`on`) or not."""
+    m = re.search(r"^menubar: View > Workspaces > Trigger code pane(.*?)\r?$", output, re.M)
+    if not m or "(gray)" in m.group(1):
+        return "Trigger code pane is not in the menu, or is gray"
+    return None if ("(checked)" in m.group(1)) == on else "Trigger code pane has " + ("no check with the pane open" if on else "a check with the pane closed")
+
+
 def check_dynamic_triggers(output):
     """None when the Dynamic triggers page built 1 trigger with 8 actions from the trigger's repeat, the code pane shows,
     the save built it, and the saved map opened again has the same blocks with the generated trigger in the file after its
@@ -6545,6 +6557,12 @@ CASES += [("typed-form", TIMERS + ["--trig", "0:0", "{typed}"], "map"),
           # The code pane shows the selected trigger's function, also with a comment over it, and the right one of two with one name.
           ("typed-code-comment", TIMERS + ["--trig", "2:1", "--trigcode", "{typed}"], "map"),
           ("typed-code-samename", TIMERS + ["--trig", "2:2:0", "--trigcode", "{typed}"], "map"),
+          # TRG-188: Ctrl+K, X opens the code pane, and Trigger code pane gets its check. TRG-247: the pane's line numbers, and Line
+          # numbers in the menu beside </> (the pane is on there: --trigcode), which turns them off; the menu itself.
+          ("typed-code-check", TIMERS + ["--trig", "2:1", "--key", "Ctrl+K", "--key", "X", "--check", "menus", "--check", "codepane", "{typed}"], "map"),
+          ("typed-code-closed", TIMERS + ["--trig", "2:1", "--trigcode", "--key", "Ctrl+K", "--key", "X", "--check", "menus", "{typed}"], "map"),
+          ("typed-code-menu", TIMERS + ["--trig", "2:1", "--trigcode", "--click", "757,122", "--wait", "300", "{typed}"], "map"),
+          ("typed-code-lines-off", TIMERS + ["--trig", "2:1", "--trigcode", "--click", "757,122:Pick3", "--check", "codepane", "{typed}"], "map"),
           ("typed-local-rename", TIMERS + ["--trig", "2:0", "--trigsel", "0", "--click", "534,377", "--key", "Ctrl+A", "--type", "total", "--key", "Enter", "{typededit}"], "map")]
 # A unit variable with one unit for each player (TRG-237): its form, its choice, and its names in a block and in the list of units.
 CASES += [("heroes-form", TIMERS + ["--trig", "0:0", "{heroes}"], "map"),
@@ -8407,6 +8425,10 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-protected-open": lambda o: "the last line in the status bar is about a save or the isometric tools" if "StarDraft created it from the tiles" in o
           else None if "The map is protected: it is view only" in o else "the map did not open as protected",
           "typed-code-comment": lambda o: None if re.search(r"^trigger code: // [^|]* / Noted \| // The first line \| // and the second \| function [^|]*\|.*\| }\r?$", o, re.M) else "the code pane does not show the function of the trigger with a comment",
+          "typed-code-check": lambda o: check_code_pane_item(o, True) or (None if re.search(r"^code pane: shown, \d+ lines, line numbers on", o, re.M) else "the code pane has no line numbers"),
+          "typed-code-closed": lambda o: check_code_pane_item(o, False), "map-classictrig-code-check": lambda o: check_code_pane_item(o, True),
+          "map-dyntrig-code-check": lambda o: check_code_pane_item(o, False),
+          "typed-code-lines-off": lambda o: None if re.search(r"^code pane: shown, \d+ lines, line numbers off", o, re.M) else "the code pane still has line numbers",
           "typed-code-samename": lambda o: None if re.search(r"^trigger code: // [^|]* / Again / Noted \| function ", o, re.M) else "the code pane does not show the function of the second trigger with that name",
           "typed-local-rename": lambda o: None if "act.setvar(Add,1,total)" in states(o)[-1][1] and "act.createunit(total," in states(o)[-1][1]
           else f"the actions do not follow the new name: {states(o)[-1][1]}",

@@ -117,9 +117,14 @@ Users:
   code is right of the details. With the code at the right of a window too narrow for both (420 px for the code), the details
   column hides; a click on a value in the list still changes it. Classic triggers' code is all triggers as text, to edit
   (TRG-176). A drag of a panel's edge changes its size; the places and the sizes are kept in the
-  settings. View > Workspaces > Trigger code pane (Ctrl+K, X) works on the three pages. In the Triggers workspace the pane goes to the
+  settings. View > Workspaces > Trigger code pane (Ctrl+K, X) works on the three pages, and has a check while the pane of the page that shows is open. In the Triggers workspace the pane goes to the
   selected trigger's function, with its path and its comment over it, and marks it. Tests: `typed-code-comment`, `typed-code-samename`, `map-classictrig-code`,
-  `map-classictrig-layout`.
+  `map-classictrig-layout`, `typed-code-check`, `typed-code-closed`,
+  `map-classictrig-code-check`, `map-dyntrig-code-check`.
+- TRG-247: The code panes of the Triggers workspace and Dynamic triggers have line numbers left of the code, those of the
+  selected trigger brighter. Line numbers in the menu of the arrow beside `</>` turns them off and on. It is one choice with
+  Line numbers of Classic triggers (TRG-230), on by default and kept in the settings. A copy of the code has no numbers.
+  Tests: `typed-code-comment`, `typed-code-lines-off`, `map-dyntrig-tour-trigger`.
 - TRG-189: The details of a classic action have its text in place, in a game text box of several lines (Enter makes a line; the
   Preview in the game's colors and Raw, the color swatches, the alignment), not in a one-line field. What is typed goes into the
   map half a second after the last key, as one undo step, or at once when another row or trigger is selected, at Save and
