@@ -129,6 +129,7 @@ enum : int {
     ID_VIEW_FLOATPAL = 1020,  // + int(Mode): View > Panels > Floating palettes (Roadmap R40: a mode's palette in a window of its own)
     ID_PATHING_PROBLEMS = 1190,  // View > Display > Pathing > Pathing problems (core/pathing_layer.inc)
     ID_MAPMENU_PATHNODE = 1191,  // the map's menu on a marked pathing node: Select the tiles
+    ID_MAPMENU_PATHFIX = 1186,   // the map's menu on a marked pathing node or problem: Suggest a fix
     ID_SELECT_TERRAIN = 1192,  // + Select terrain: a kind of tile, 0 to 7 (selectTerrainKind; the map's menu in Terrain; TER-125)
     ID_VIEW_MAPONLY = 1185,  // View > Map only: the map in the whole window, nothing else (Esc ends it: sdl_main_view.inc)
     ID_LAYER = 990,         // + View > Map content: 0 terrain, 1 doodads, 2 sprites, 3 units, 4 pathing; 5, 6 pathing shows the regions, the connected areas

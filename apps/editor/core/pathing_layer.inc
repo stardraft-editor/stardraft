@@ -4,8 +4,10 @@
 //     the ground that units cannot walk on dark. View > Display > Pathing shows the connected areas: each group of
 //     regions that ground units can go between in its own tint (the game's region groups).
 //   - Scenario > Check pathing: the nooks and crannies (checkPathing) in a list picker, each with its place and a fix.
-//     A pick shows the place on the map (the layer goes on, the problem has a mark) and the status bar tells the fix;
-//     "Apply the fix" (a pocket in one tile) changes that tile to one with no walkable minitile there, as one undo step.
+//     A pick shows the place on the map (the layer goes on, the problem has a mark) and the status bar tells the fix.
+//   - Suggest a fix (a pick in the check's list; the map's menu on a marked place): a worker thread searches for terrain
+//     changes that take the problem away (suggestPathingFixes), and the map shows one with the pathing after it. The map
+//     changes only with Apply on the card (sdl_pathing_fix.inc), as one undo step.
 //     The problems stay marked while the layer shows; after a change of the terrain the check runs again.
 // The regions and the check are made on a worker thread from copies of the terrain and the units when the map changes
 // (its revision); the map shows the last result until the new one is ready.
@@ -32,9 +34,25 @@ struct PathingLayerResult {
     std::vector<PathingUnitBox> boxes;
     std::vector<UnitBox> boxValues;
     std::vector<PathingNode> nodes;
+    uint64_t id = 0;  // (another one for each result: the colored shapes are made again)
 };
 
 PathingShapes makePathingShapes(const PathingRegions& r, bool areas);
+
+// (on a worker thread)
+std::shared_ptr<PathingLayerResult> makePathingResult(const TerrainLayer& terrain, const std::vector<Unit>& units, const Tileset& tileset,
+                                                      const std::vector<PathingUnitBox>& boxes) {
+    static std::atomic<uint64_t> ids{0};
+    auto r = std::make_shared<PathingLayerResult>();
+    r->id = ++ids;
+    r->regions = computePathingRegions(terrain, tileset);
+    r->check = checkPathing(r->regions, terrain, tileset, units);
+    r->shapes[0] = makePathingShapes(r->regions, false), r->shapes[1] = makePathingShapes(r->regions, true);
+    r->boxes = boxes;
+    for (const PathingUnitBox& b : boxes) r->boxValues.push_back(b.box);
+    r->nodes = checkPathingNodes(r->regions, r->boxValues);
+    return r;
+}
 
 struct PathingLayer {
     bool on = false;
@@ -51,8 +69,7 @@ struct PathingLayer {
     // The shapes with their colors, made again (from the result's shapes) when the result, the mode or the theme changes.
     std::vector<render::RectDraw> fills, borders;
     std::vector<render::RectDraw> links;  // (the regions: the lines between them, at every zoom)
-    uint64_t shapesFor = 0;   // the result's serial
-    uint64_t serial = 0;      // of the result: +1 for each new one
+    uint64_t shapesFor = 0;   // the result's id
     int shapesKey = -1;
     // The map that Scenario > Check pathing ran for (its problems show then); the problem picked (-1 none).
     const Editor* checkFor = nullptr;
@@ -93,7 +110,7 @@ void pathingLayerPoll(bool wait = false) {
         if (gPathing.job.valid()) {
             if (!wait && gPathing.job.wait_for(std::chrono::seconds(0)) != std::future_status::ready) return;
             gPathing.result = gPathing.job.get();
-            gPathing.resultFor = gPathing.jobFor, gPathing.resultRev = gPathing.jobRev, ++gPathing.serial;
+            gPathing.resultFor = gPathing.jobFor, gPathing.resultRev = gPathing.jobRev;
             gPathing.shown = -1;  // (the problems of the new check are in another order)
             app.dirty = true;
         }
@@ -102,19 +119,13 @@ void pathingLayerPoll(bool wait = false) {
         if (!gPathing.tileset || gPathing.tilesetOf != &ts || gPathing.tilesetEra != ed.era()) {
             auto slim = std::make_shared<Tileset>();
             slim->groups = ts.groups, slim->megatiles = ts.megatiles, slim->minitileFlags = ts.minitileFlags, slim->era = ts.era;
+            slim->minitiles = ts.minitiles, slim->palette = ts.palette;  // (the look of a tile: suggestPathingFixes)
             gPathing.tileset = slim, gPathing.tilesetOf = &ts, gPathing.tilesetEra = ed.era();
         }
         gPathing.jobFor = &ed, gPathing.jobRev = ed.stateId();  // (not revision(): a selection changes that, and the pathing stays)
         gPathing.job = std::async(std::launch::async, [terrain = ed.terrain(), units = ed.units(), tileset = gPathing.tileset,
                                                        boxes = pathingUnitBoxes(ed.unitTypes())] {
-            auto r = std::make_shared<PathingLayerResult>();
-            r->regions = computePathingRegions(terrain, *tileset);
-            r->check = checkPathing(r->regions, terrain, *tileset, units);
-            r->shapes[0] = makePathingShapes(r->regions, false), r->shapes[1] = makePathingShapes(r->regions, true);
-            r->boxes = boxes;
-            for (const PathingUnitBox& b : boxes) r->boxValues.push_back(b.box);
-            r->nodes = checkPathingNodes(r->regions, r->boxValues);
-            return r;
+            return makePathingResult(terrain, units, *tileset, boxes);
         });
         if (!wait) return;
     }
@@ -248,8 +259,8 @@ PathingShapes makePathingShapes(const PathingRegions& r, bool areas) {
 // The shapes of the mode that shows, with the theme's colors.
 void colorPathingShapes(const PathingLayerResult& res) {
     const int key = (gPathing.areas ? 1 : 0) | (gThemeSerial << 1);
-    if (gPathing.shapesFor == gPathing.serial && gPathing.shapesKey == key) return;
-    gPathing.shapesFor = gPathing.serial, gPathing.shapesKey = key;
+    if (gPathing.shapesFor == res.id && gPathing.shapesKey == key) return;
+    gPathing.shapesFor = res.id, gPathing.shapesKey = key;
     const PathingShapes& g = res.shapes[gPathing.areas ? 1 : 0];
     gPathing.fills.clear(), gPathing.borders.clear(), gPathing.links.clear();
     gPathing.fills.reserve(g.fills.size()), gPathing.borders.reserve(g.borders.size());
@@ -302,7 +313,6 @@ std::wstring pathingFixText(const PathingProblem& p) {
     switch (p.kind) {
     case PathingProblemKind::TooManyRegions: return tr(L"Fix: make fewer small walkable and unwalkable areas");
     case PathingProblemKind::Pocket:
-        if (p.fixTileX >= 0) return tr(L"Fix: use Apply the fix, or put an unwalkable tile or a doodad here");
         return p.fitsUnit ? tr(L"Fix: connect it to the ground beside it, or make it unwalkable")
                           : tr(L"Fix: put an unwalkable tile or a doodad here");
     case PathingProblemKind::Gap: return tr(L"Fix: close it with an unwalkable tile or a doodad, or make it 2 minitiles (16 pixels) wide");
@@ -349,12 +359,14 @@ void addPathingRegionsLayer(render::Scene& s, const PathingLayerResult& result) 
     for (const render::RectDraw& d : gPathing.links)
         if (visible(d)) s.rects.push_back(d);
     // The problems of the check: a box around each, the one picked with its minitiles filled.
-    const PathingCheck* c = pathingCheck();
-    if (!c) return;
+    // (a suggested fix's result: the problems that are left)
+    if (!pathingCheck()) return;
+    const PathingCheck* c = &result.check;
+    const bool now = &result == pathingResult();
     const float px = 1 / app.zoom;
     for (size_t i = 0; i < c->problems.size(); ++i) {
         const PathingProblem& p = c->problems[i];
-        const bool hot = int(i) == gPathing.shown;
+        const bool hot = now && int(i) == gPathing.shown;
         const float m = (hot ? 6 : 3) * px;
         render::RectDraw d;
         d.x0 = p.x0 * 8.0f - m, d.y0 = p.y0 * 8.0f - m, d.x1 = p.x1 * 8.0f + m, d.y1 = p.y1 * 8.0f + m;
@@ -614,10 +626,15 @@ void pathingSelectNodeTiles(int nx, int ny) {
     setMessage(text);
 }
 
+const PathingLayerResult* pathingFixResult();
+void addPathingFix(render::Scene& s);
+
 void addPathingLayer(render::Scene& s) {
+    addPathingFix(s);
     if (!pathingAnyOn()) return;
     pathingLayerPoll();
-    const PathingLayerResult* res = pathingResult();
+    const PathingLayerResult* res = pathingFixResult();  // (the preview of a fix: the pathing after it)
+    if (!res) res = pathingResult();
     if (!res) return;
     if (gPathing.on) addPathingRegionsLayer(s, *res);
     if (gPathing.problems) addPathingProblems(s, *res);  // (over the regions)
@@ -674,6 +691,7 @@ void pathingLayerMode(bool areas) {
     setMessage(pathingLegendText());
 }
 
+void mapZoomGlideStop();  // (core/map_input.inc)
 // Shows problem i of the check: the layer on, the problem in the middle of the view, its text and fix in the status bar.
 void pathingShowProblem(int i) {
     const PathingCheck* c = pathingCheck();
@@ -683,32 +701,182 @@ void pathingShowProblem(int i) {
     gPathing.on = true, gPathing.shown = i;
     int vw = 0, vh = 0;
     shellViewSize(vw, vh);
+    mapZoomGlideStop();
+    app.zoom = std::max(app.zoom, 1.0f);  // (a place of a few minitiles, and the change of a suggested fix, can be seen)
     app.camX = (p.x0 + p.x1) * 4.0f - vw / 2.0f / app.zoom, app.camY = (p.y0 + p.y1) * 4.0f - vh / 2.0f / app.zoom;
     shellMenusChanged();
     app.dirty = true;
     setMessage(pathingProblemText(p) + L". " + pathingFixText(p));
 }
 
-// Apply the fix of problem i (a pocket in one tile): that tile becomes the tile with no walkable minitile there.
-void pathingApplyFix(int i) {
-    const PathingCheck* c = pathingCheck();
+// --- Suggest a fix ---------------------------------------------------------------------------------------------------
+
+struct PathingFixes {
+    struct Found {
+        std::vector<PathingFix> fixes;
+        std::vector<std::shared_ptr<PathingLayerResult>> after;  // the map's pathing with each fix
+    };
+    bool open = false;
+    std::wstring problem;  // the text of the problem
+    const Editor* ed = nullptr;
+    uint64_t state = 0;    // the map's state (stateId) that the fixes are for
+    Found found;
+    int at = 0;            // the fix that shows
+    bool preview = true;
+    std::future<Found> job;
+    std::shared_ptr<std::atomic<bool>> cancel;
+    std::vector<std::future<Found>> stopped;  // canceled searches that still end (a future waits for its thread)
+};
+PathingFixes gPathingFix;
+
+bool pathingFixOpen() { return gPathingFix.open; }
+bool pathingFixBusy() { return gPathingFix.job.valid(); }
+int pathingFixCount() { return int(gPathingFix.found.fixes.size()); }
+
+// The fix that the map shows, nullptr: none.
+const PathingFix* pathingFixShown() {
+    const PathingFixes& f = gPathingFix;
+    const AppState& app = appState();
+    if (!f.open || !f.preview || f.job.valid() || size_t(f.at) >= f.found.fixes.size()) return nullptr;
+    if (!app.ed || app.ed.get() != f.ed || app.ed->looking() || app.ed->stateId() != f.state) return nullptr;
+    return &f.found.fixes[size_t(f.at)];
+}
+const PathingLayerResult* pathingFixResult() { return pathingFixShown() ? gPathingFix.found.after[size_t(gPathingFix.at)].get() : nullptr; }
+
+// The tiles of the fix that shows, for the renderer's terrain preview (MTXM index, tile value).
+const std::vector<std::pair<int, uint16_t>>& pathingFixTiles() {
+    static std::vector<std::pair<int, uint16_t>> tiles;
+    tiles.clear();
+    if (const PathingFix* f = pathingFixShown())
+        for (const PathingFixTile& t : f->tiles) tiles.push_back({t.y * int(gPathingFix.ed->width()) + t.x, t.value});
+    return tiles;
+}
+
+// A frame around each tile that the fix changes.
+void addPathingFix(render::Scene& s) {
+    const PathingFix* f = pathingFixShown();
+    if (!f) return;
+    for (const PathingFixTile& t : f->tiles) {
+        render::RectDraw d;
+        d.x0 = t.x * 32.0f, d.y0 = t.y * 32.0f, d.x1 = d.x0 + 32, d.y1 = d.y0 + 32;
+        d.rgba = rgbaOf(kFeedback, 0xFF), d.thickness = 2;
+        s.rects.push_back(d);
+    }
+}
+
+void pathingFixClose() {
+    PathingFixes& f = gPathingFix;
+    if (f.cancel) f.cancel->store(true);
+    if (f.job.valid()) f.stopped.push_back(std::move(f.job));
+    f.job = {}, f.cancel.reset(), f.found = {}, f.open = false, f.ed = nullptr;
+    appState().dirty = true;
+}
+
+void pathingFixStart(const PathingFixTarget& target, std::wstring problem) {
     AppState& app = appState();
-    if (!c || i < 0 || size_t(i) >= c->problems.size() || !app.ed) return;
-    const PathingProblem p = c->problems[size_t(i)];
-    if (p.fixTileX < 0) return;
-    Editor& ed = *app.ed;
-    if (ed.doodadAt(p.fixTileX * 32 + 16, p.fixTileY * 32 + 16) >= 0) {
-        setMessage(tr(L"A doodad is on this tile: the fix would remove it. Change the tile in Terrain > Tile."));
-        return;
-    }
-    if (!ed.placeTileValues({Editor::TileAt{p.fixTileX, p.fixTileY, p.fixValue}})) {
-        setMessage(tr(L"The fix did not change the map"));
-        return;
-    }
-    gPathing.shown = -1;
+    pathingFixClose();
+    if (!app.ed || !app.ed->isOpen()) return;
     pathingLayerPoll(true);
+    const PathingLayerResult* now = pathingResult();
+    if (!now) return;
+    PathingFixes& f = gPathingFix;
+    const Editor& ed = *app.ed;
+    f.open = true, f.preview = true, f.at = 0, f.problem = std::move(problem), f.ed = &ed, f.state = ed.stateId();
+    f.cancel = std::make_shared<std::atomic<bool>>(false);
+    f.job = std::async(std::launch::async, [terrain = ed.terrain(), units = ed.units(), tileset = gPathing.tileset, boxes = now->boxes, values = now->boxValues,
+                                            kept = pathingKeptTiles(ed), target, cancel = f.cancel] {
+        PathingFixes::Found out;
+        PathingFixOptions opt;
+        opt.threads = int(std::clamp(std::thread::hardware_concurrency(), 2u, 8u)) - 1;  // (one is left for the program)
+        out.fixes = suggestPathingFixes(terrain, *tileset, units, values, kept, target, opt, cancel.get());
+        for (const PathingFix& fix : out.fixes) {
+            TerrainLayer after = terrain;
+            for (const PathingFixTile& t : fix.tiles) after.tiles[size_t(t.y) * after.width + size_t(t.x)] = t.value;
+            out.after.push_back(makePathingResult(after, units, *tileset, boxes));
+        }
+        return out;
+    });
     app.dirty = true;
-    setMessage(pathingFormat(L"Tile %d, %d has no walkable minitile now (Ctrl+Z undoes it)", p.fixTileX, p.fixTileY));
+}
+
+// Each frame: a search that is done, and the card's end when the map changes or another one shows. `wait`: until the
+// search is done (tests).
+void pathingFixPoll(bool wait = false) {
+    PathingFixes& f = gPathingFix;
+    std::erase_if(f.stopped, [](std::future<PathingFixes::Found>& j) { return j.wait_for(std::chrono::seconds(0)) == std::future_status::ready; });
+    if (!f.open) return;
+    const AppState& app = appState();
+    if (!app.ed || app.ed.get() != f.ed || !app.ed->isOpen()) return pathingFixClose();
+    if (app.ed->stateId() != f.state) return pathingFixClose(), setMessage(tr(L"Closed the suggested fix: the map changed"));
+    if (!f.job.valid() || (!wait && f.job.wait_for(std::chrono::seconds(0)) != std::future_status::ready)) return;
+    f.found = f.job.get(), f.job = {}, f.at = 0;
+    appState().dirty = true;
+}
+
+void pathingFixStep(int by) {
+    const int n = pathingFixCount();
+    if (n > 0) gPathingFix.at = (gPathingFix.at + by + n) % n, appState().dirty = true;
+}
+void pathingFixPreview(bool on) { gPathingFix.preview = on, appState().dirty = true; }
+
+// Apply: the tiles of the fix go into the map, as one undo step.
+void pathingFixApply() {
+    PathingFixes& f = gPathingFix;
+    AppState& app = appState();
+    pathingFixPoll();
+    if (!f.open || f.job.valid() || size_t(f.at) >= f.found.fixes.size() || !app.ed || app.ed->looking()) return;
+    std::vector<Editor::TileAt> tiles;
+    for (const PathingFixTile& t : f.found.fixes[size_t(f.at)].tiles) tiles.push_back({t.x, t.y, t.value});
+    pathingFixClose();
+    const int changed = app.ed->placeTileValues(tiles);
+    gPathing.shown = -1;
+    app.dirty = true;
+    if (!changed) return setMessage(tr(L"The fix did not change the map"));
+    setMessage(changed == 1 ? std::wstring(tr(L"Changed 1 tile (Ctrl+Z undoes it)")) : pathingFormat(L"Changed %d tiles (Ctrl+Z undoes it)", changed));
+}
+
+// The card's texts: the state of the search, and what the fix that shows changes.
+std::wstring pathingFixStateText() {
+    if (pathingFixBusy()) return tr(L"Searching for a fix\x2026");
+    if (!pathingFixCount()) return tr(L"No fix found");
+    return pathingFormat(L"Suggestion %d of %d", gPathingFix.at + 1, pathingFixCount());
+}
+std::wstring pathingFixChangeText() {
+    const PathingFixes& f = gPathingFix;
+    if (pathingFixBusy()) return {};
+    if (size_t(f.at) >= f.found.fixes.size()) return tr(L"Change the tiles here by hand.");
+    const PathingFix& x = f.found.fixes[size_t(f.at)];
+    return pathingFormat(L"Tiles changed: %d", int(x.tiles.size())) + L"\n" + pathingFormat(L"Minitiles: %d more walkable, %d fewer", x.opened, x.closed);
+}
+
+void pathingSuggestFor(const PathingProblem& p) {
+    if (p.kind == PathingProblemKind::TooManyRegions) return;
+    PathingFixTarget t;
+    t.problem = p;
+    pathingFixStart(t, pathingProblemText(p));
+}
+
+// The place under the map point that has a fix to suggest, for the map's menu: a marked node of Pathing problems, else a
+// problem of the check while the layer shows. False: none.
+bool pathingFixTargetAt(float wx, float wy, PathingFixTarget& target, std::wstring& text) {
+    const PathingLayerResult* res = pathingResult();
+    if (!res || !appState().ed || appState().ed->looking()) return false;
+    if (gPathing.problems)
+        if (const int i = pathingProblemNodeAt(*res, wx, wy); i >= 0) {
+            const PathingNode& n = res->nodes[size_t(i)];
+            const int box = pathingProblemsBox(*res);
+            if (pathingNodeGrade(n, res->boxValues, box) != NodeGrade::High) return false;  // (units do not get to the others)
+            target = {}, target.node = true, target.x = n.x, target.y = n.y, target.box = box;
+            text = pathingNodeText(*res, n);
+            return true;
+        }
+    if (const PathingCheck* c = gPathing.on ? pathingCheck() : nullptr)
+        for (const PathingProblem& p : c->problems)
+            if (p.kind != PathingProblemKind::TooManyRegions && wx >= p.x0 * 8.0f - 4 && wx < p.x1 * 8.0f + 4 && wy >= p.y0 * 8.0f - 4 && wy < p.y1 * 8.0f + 4) {
+                target = {}, target.problem = p, text = pathingProblemText(p);
+                return true;
+            }
+    return false;
 }
 
 // The picker of the problems (the host's: sdl_map_dialogs.inc): true with the picked row's value.
@@ -731,9 +899,6 @@ void pathingCheckCommand() {
         const PathingProblem& p = c->problems[i];
         const std::wstring section = tr(pathingSection(p.kind));
         items.push_back(ListPickItem{pathingProblemText(p), section, "p:" + std::to_string(i), "", -1});
-        if (p.fixTileX >= 0)
-            items.push_back(ListPickItem{pathingFormat(L"Apply the fix: tile %d, %d gets no walkable minitile there", p.fixTileX, p.fixTileY), section,
-                                         "f:" + std::to_string(i), "", -1});
     }
     if (c->more) items.push_back(ListPickItem{pathingFormat(L"%d more problems are not in the list", int(c->more)), L"", "", "", -1});
     setMessage(pathingFormat(L"Pathing: %d problems (%d regions, %d connected areas). Select one to show it on the map.",
@@ -741,12 +906,13 @@ void pathingCheckCommand() {
     std::string picked;
     if (!shellPickPathingProblem(std::move(items), picked) || picked.size() < 3) return;
     const int i = std::atoi(picked.c_str() + 2);
-    if (picked[0] == 'f') pathingApplyFix(i);
-    else pathingShowProblem(i);
+    pathingShowProblem(i);
+    if (const PathingCheck* now = pathingCheck(); now && size_t(i) < now->problems.size()) pathingSuggestFor(now->problems[size_t(i)]);
 }
 
 // For the snapshots' scripts (sdl_soak.inc: "pathing"): the layer, the regions and the check.
 std::string pathingStateLine() {
+    pathingFixPoll(true);
     pathingLayerPoll(true);  // (any time: a script asks)
     const PathingRegions* r = pathingRegions();
     std::string s = std::string("pathing: layer ") + (gPathing.on ? "on" : "off") + (gPathing.areas ? ", connected areas" : ", regions");
@@ -777,6 +943,13 @@ std::string pathingStateLine() {
         s += "; problems on, " + narrow(pathingProblemsUnitText()) + (gPathing.lowToo ? ", all grades" : ", high only") + ", " +
              std::to_string(res->nodes.size()) + " nodes: high " + std::to_string(grades[3]) + ", low " + std::to_string(grades[2]) + ", info " +
              std::to_string(grades[1]) + ", " + std::to_string(res->boxes.size()) + " unit sizes";
+    }
+    if (gPathingFix.open) {
+        s += "; fix " + std::to_string(pathingFixCount() ? gPathingFix.at + 1 : 0) + " of " + std::to_string(pathingFixCount());
+        if (const PathingFix* f = pathingFixShown()) {
+            const PathingCheck& after = pathingFixResult()->check;
+            s += ", preview " + std::to_string(f->tiles.size()) + " tiles, " + std::to_string(after.pockets + after.gaps + after.narrow + after.closed + after.smallRegions) + " problems after it";
+        }
     }
     if (appState().hasTerrainSel) s += "; terrain selection " + std::to_string(terrainSelCount()) + " tiles";
     if (appState().ed) {

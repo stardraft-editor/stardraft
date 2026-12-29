@@ -22,6 +22,7 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - Each map keeps its own display options: the overlays, the grid and what the map shows. Before, a change in one map changed all open maps.
 - Overlays: transparency goes from 0% (solid) to 100% (invisible). Your earlier setting stays the same.
 - Custom terrain: files that you add to the folder show in the list without a restart. Names can also have ( ) [ ] { } . , ' ! + = # @ ~
+- Check pathing suggests terrain changes for pockets, gaps, narrow and closed passages and small regions. The map shows each suggestion before you apply it. For a place where units can get stuck, turn on Pathing problems, right-click the red mark and select Suggest pathing fix.
 - The unit lists and the trigger search find a unit by each of its names, also a custom name with colors in it.
 - Map files have their own icon in Explorer, different from the icon of a project.
 - Classic triggers: edits are faster in a map with thousands of triggers.

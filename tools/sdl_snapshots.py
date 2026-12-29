@@ -583,8 +583,9 @@ CASES += [
     # Scenario > Check pathing: the list of the problems (each "pathing" line says the layer, the regions and the check);
     # Enter picks the first one: the layer shows, the problem has its mark in the middle of the view.
     ("map-pathing-check", ["--script", "{script:pathingcheck}"], "map"),
-    # (2)Boxer of the install has one pocket with a fix: the list's second row is its "Apply the fix"; the pick changes
-    # the tile (one undo step, no pocket left), Ctrl+Z gives the pocket back.
+    # The map of the repository has one pocket: a pick in the list suggests a fix (the card, the preview on the map), Enter
+    # applies it (one undo step, no pocket left), Ctrl+Z gives the pocket back. -shown: the preview.
+    ("map-pathing-fix-shown", ["--script", "{script:pathingfixshown}"], "map"),
     ("map-pathing-fix", ["--script", "{script:pathingfix}"], "map"),
     # View > Display > Pathing > Pathing problems (core/pathing_layer.inc): the pathing nodes where the Zerg Ultralisk's
     # box does not fit (High only), zoomed in (each box with its unwalkable minitiles); the mouse on the first one gives
@@ -593,6 +594,9 @@ CASES += [
     # The map's menu on a marked node: Select the tiles (the terrain selection); Ctrl+Shift+L, V turns the overlay off and
     # on; Turn off all overlays turns it off.
     ("map-pathing-problems-select", ["--script", "{script:pathingselect}"], "map"),
+    # The map's menu on a marked node: Suggest pathing fix; the search ends with the card and its state (a fix or none), the
+    # map as it was; Esc closes the card.
+    ("map-pathing-fix-node", ["--script", "{script:pathingfixnode}"], "map"),
     ("map-pathing-problems-card", ["--command", "view.pathing.problems", "--dialog", "overlays"], "map"),
     # The graphics (View > Standard definition, Carbot), zoomed in on the units.
     ("map-view-sd", ["--command", "view.sd", "--key", "+", "--key", "+", "--key", "+"], "map"),
@@ -2928,7 +2932,7 @@ pathing
 key +
 key +
 key +
-rclick pathnode:0
+rclick pathnode:1
 pathing
 key Ctrl+Shift+L
 key V
@@ -2938,12 +2942,27 @@ key V
 command view.overlays.off
 pathing
 """,
-    "pathingfix": """open {maps}/(2)Boxer.scm
+    "pathingfixshown": """open {root}/tools/tests/data/snapshots/map.scx
 command scen.checkPathing
-key Down
+key Enter
+pathing
+""",
+    "pathingfix": """open {root}/tools/tests/data/snapshots/map.scx
+command scen.checkPathing
+key Enter
+pathing
 key Enter
 pathing
 key Ctrl+Z
+pathing
+""",
+    "pathingfixnode": """command view.pathing.problems
+key +
+key +
+key +
+rclick pathnode:0
+pathing
+key Esc
 pathing
 """,
     "dialogs": """key F2
@@ -3532,16 +3551,34 @@ def check_pathing_check(output):
     return None
 
 
-def check_pathing_fix(output):
-    """None when Apply the fix took the one pocket of (2)Boxer away (one undo step) and Ctrl+Z gave it back."""
+def check_pathing_fix(output, shown=False):
+    """None when a pick suggested a fix for the one pocket of the map and changed nothing, and (not `shown`) Enter took
+    the pocket away (one undo step) and Ctrl+Z gave it back."""
+    lines = pathing_lines(output)
+    if len(lines) != (1 if shown else 3):
+        return f"{len(lines)} pathing lines"
+    if not re.search(r"; fix 1 of [1-3], preview [1-9]\d* tiles, \d+ problems", lines[0]) or "(pockets 1," not in lines[0] or "undo steps 0" not in lines[0]:
+        return "the suggested fix: " + lines[0]
+    if shown:
+        return None
+    if "(pockets 0," not in lines[1] or "undo steps 1" not in lines[1] or "; fix " in lines[1]:
+        return "after Apply: " + lines[1]
+    if "(pockets 1," not in lines[2] or "undo steps 0" not in lines[2]:
+        return "after Ctrl+Z: " + lines[2]
+    return None
+
+
+def check_pathing_fix_node(output):
+    """None when Suggest pathing fix on a marked node opened the card and changed nothing, and Esc closed it."""
+    if "menu: Suggest pathing fix" not in output:
+        return "the map's menu has no Suggest pathing fix"
     lines = pathing_lines(output)
     if len(lines) != 2:
         return f"{len(lines)} pathing lines (2 expected)"
-    fixed, undone = lines
-    if "(pockets 0," not in fixed or "undo steps 1" not in fixed:
-        return "after the fix: " + fixed
-    if "(pockets 1," not in undone or "undo steps 0" not in undone:
-        return "after Ctrl+Z: " + undone
+    if not re.search(r"; fix (0 of 0|1 of [1-3], preview [1-9]\d* tiles)", lines[0]) or "undo steps 0" not in lines[0]:
+        return "the suggested fix: " + lines[0]
+    if "; fix " in lines[1] or "undo steps 0" not in lines[1]:
+        return "after Esc: " + lines[1]
     return None
 
 
@@ -7939,6 +7976,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           **{"map-terrain-flags-" + v: (lambda o, v=v: check_terrain_flags(o, v)) for v in ("walkable", "height", "sightHeight", "blocksview", "buildable")},
           "map-pathing-layer": lambda o: check_pathing_layer(o, False), "map-pathing-areas": lambda o: check_pathing_layer(o, True),
           "map-pathing-check": check_pathing_check, "map-pathing-fix": check_pathing_fix,
+          "map-pathing-fix-shown": lambda o: check_pathing_fix(o, True), "map-pathing-fix-node": check_pathing_fix_node,
           "map-pathing-problems": check_pathing_problems, "map-pathing-problems-select": check_pathing_select,
           "map-palette-float": check_palette_float, "map-palette-docked": check_palette_docked,
           "map-palette-float-settings": check_palette_settings, "map-palette-float-units": check_palette_units, "map-palette-second-pick": check_palette_second_pick, "map-strip-other-side": check_strip_other_side, "map-palette-float-multi": check_palette_float_multi, "map-palette-float-shared": check_palette_float_shared, "map-location-multi": check_location_multi, "map-panels-own": check_panels_own, "map-panels-float": check_panels_float, "map-palette-float-keys": check_palette_keys,

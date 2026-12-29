@@ -242,6 +242,7 @@ bool gKeysFromOpener = false;
 #include "sdl_light_card.inc"  // (Tools > Edit mod lighting)
 #include "sdl_decorate_card.inc"  // (Tools > Decorate terrain > Options, the map's menu: Decorate...)
 #include "sdl_simulation.inc"  // Tools > Simulate mining and combat: a live game run by StarDraft's simulation (experimental)
+#include "sdl_pathing_fix.inc"  // (Suggest a fix: the card)
 #include "sdl_area_measure.inc"  // Terrain's Measure tools: the Measure card and the check
 #include "sdl_map_pick.inc"  // Select on the map: the card over the map while a trigger value is selected (core/map_pick.inc)
 #include "sdl_map_image.inc"  // File > Export map image: the picture drawn in parts with the map's renderer (core/map_image.inc)
@@ -699,7 +700,7 @@ int sdlFrameClockOwn() {
     if (gState.dirty || gState.drag != Drag::None || gSprayOn || simBarShown() || gLoading.on || gBuilding) return 0;
     if (gRoot && gRoot->map.panning) return 0;
     const bool mapShown = gRoot && gWorkspace == Workspace::Map && gState.ed && gState.ed->isOpen();
-    if (mapShown && ((gRenderer && gRenderer->stats().imagesPending > 0) || pathOverlayBusy() || (pathingAnyOn() && gPathing.job.valid())))
+    if (mapShown && ((gRenderer && gRenderer->stats().imagesPending > 0) || pathOverlayBusy() || (pathingAnyOn() && gPathing.job.valid()) || pathingFixBusy()))
         return 0;
     if (gSdlPreview.stream && SDL_GetTicks() - gSdlPreview.started < gSdlPreview.ms + 500) return 0;  // (its button: Stop, then Play)
     if ((gSdlSfx.stream && !gSdlSfx.paused && gWorkspace == Workspace::Data) || gSdlDataMoving) return 0;  // (a sound's bar)

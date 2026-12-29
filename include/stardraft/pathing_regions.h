@@ -29,6 +29,7 @@
 // game's regions count, the places where only small units pass (they can look closed), and the places where units can
 // walk but the game's regions do not join the two sides (units find no path there). GPU-free and UI-free.
 
+#include <atomic>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -189,5 +190,53 @@ struct PathingUnitBox {
     UnitBox box;
 };
 std::vector<PathingUnitBox> pathingUnitBoxes(const UnitTypes& types);
+
+// --- The pathing fixes ------------------------------------------------------------------------------------------------
+//
+// suggestPathingFixes finds terrain changes that take one problem away: tiles near it get other tiles of the tileset,
+// with other walkable minitiles, that look like the old ones and join the tiles beside them. Each try makes the whole
+// map's regions, check and nodes again, because a tile can move regions far from it. A change is offered only when:
+//   - the problem is gone, and no kind of problem is more frequent on the map (a node: no more High nodes for a box);
+//   - no two start locations, and no start location and resource, lose their connection or get a longer way, and (but
+//     for SmallUnitsOnly and ClosedPassage, where that is the fix) none get a new or a shorter one.
+// It never changes the terrain that it gets. The caller shows a change first, because a problem can be on purpose.
+
+struct PathingFixTile {
+    int x = 0, y = 0;
+    uint16_t value = 0;
+    bool operator==(const PathingFixTile&) const = default;
+};
+
+struct PathingFix {
+    std::vector<PathingFixTile> tiles;
+    int opened = 0, closed = 0;  // the minitiles that become walkable, and that become unwalkable
+    double cost = 0;             // how much the change shows (the best one is the least)
+};
+
+// What to fix: a problem of the check, or a node that a box does not fit.
+struct PathingFixTarget {
+    bool node = false;
+    PathingProblem problem;  // (not a node)
+    int x = 0, y = 0;        // (a node) its place in map pixels
+    int box = -1;            // (a node) the box of `boxes` that must fit; -1: all of them
+};
+
+struct PathingFixOptions {
+    size_t most = 3;       // the most changes to give
+    size_t tries = 240;    // the most changes to try
+    int threads = 4;       // (the result does not depend on it)
+    PathingCheckOptions check;
+};
+
+// `kept` (one for each tile, or empty): 1 for a tile that must not change. The best change is first.
+// `cancel`: the search stops soon after it is set, and gives nothing.
+std::vector<PathingFix> suggestPathingFixes(const TerrainLayer& terrain, const Tileset& tileset, const std::vector<Unit>& units,
+                                            const std::vector<UnitBox>& boxes, const std::vector<uint8_t>& kept, const PathingFixTarget& target,
+                                            const PathingFixOptions& options = {}, const std::atomic<bool>* cancel = nullptr);
+
+// The tiles that a fix must not change: under a doodad (a new tile would take the doodad away), under a unit that is not
+// a flyer, under a start location's town hall (4 x 3 tiles), and the protected ones.
+class Editor;
+std::vector<uint8_t> pathingKeptTiles(const Editor& ed);
 
 }  // namespace stardraft

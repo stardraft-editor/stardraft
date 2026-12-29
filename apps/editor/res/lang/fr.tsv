@@ -2185,8 +2185,6 @@ Pathing shows the connected &areas	Le cheminement affiche les &zones connectées
 Check &pathing	Vérifier le &cheminement
 Search pathing problems	Rechercher parmi les problèmes de cheminement
 %d more problems are not in the list	%d autres problèmes ne figurent pas dans la liste
-A doodad is on this tile: the fix would remove it. Change the tile in Terrain > Tile.	Un décor se trouve sur cette tuile: la correction le supprimerait. Changez la tuile dans Terrain > Tuile.
-Apply the fix: tile %d, %d gets no walkable minitile there	Appliquer la correction: la tuile %d, %d n'aura plus de mini-tuile praticable à cet endroit
 Closed passages	Passages fermés
 Fix: change the tiles here so that the ground connects, or make it unwalkable	Correction: changez les tuiles ici pour que le sol soit relié, ou rendez-le impraticable
 Fix: close it with an unwalkable tile or a doodad, or make it 2 minitiles (16 pixels) wide	Correction: fermez-le avec une tuile impraticable ou un décor, ou élargissez-le à 2 mini-tuiles (16 pixels)
@@ -2195,7 +2193,6 @@ Fix: make fewer small walkable and unwalkable areas	Correction: réduisez le nom
 Fix: make it 4 minitiles (32 pixels) wide for medium units, or close it	Correction: élargissez-le à 4 mini-tuiles (32 pixels) pour les unités moyennes, ou fermez-le
 Fix: make the ground here one level, or make it unwalkable	Correction: mettez le sol ici sur un seul niveau, ou rendez-le impraticable
 Fix: put an unwalkable tile or a doodad here	Correction: placez ici une tuile impraticable ou un décor
-Fix: use Apply the fix, or put an unwalkable tile or a doodad here	Correction: utilisez Appliquer la correction, ou placez ici une tuile impraticable ou un décor
 Gap that no unit fits through, but the game's pathing goes through it, at tile %d, %d	Interstice où aucune unité ne passe, mais que le cheminement du jeu traverse, à la tuile %d, %d
 Gaps	Interstices
 Ground that units can walk onto, but the game's pathing does not connect, at tile %d, %d	Sol sur lequel les unités peuvent aller, mais que le cheminement du jeu ne relie pas, à la tuile %d, %d
@@ -2212,7 +2209,6 @@ Small pathing region of %d minitiles, at tile %d, %d	Petite région de chemineme
 Small regions	Petites régions
 Small units only	Petites unités uniquement
 The fix did not change the map	La correction n'a pas modifié la carte
-Tile %d, %d has no walkable minitile now (Ctrl+Z undoes it)	La tuile %d, %d n'a plus de mini-tuile praticable (Ctrl+Z pour annuler)
 Too many pathing regions: StarCraft does not start the map	Trop de régions de cheminement: StarCraft ne lance pas la carte
 Too many regions	Trop de régions
 Walkable ground of %d minitiles that no start location can reach, at tile %d, %d	Sol praticable de %d mini-tuiles qu'aucune position de départ ne peut atteindre, à la tuile %d, %d
@@ -3960,6 +3956,19 @@ Pathing problems show the pathing nodes where the unit does not fit. Units can g
 Pathing problems are hidden (View > Display)	Les problèmes de pathfinding sont masqués (Affichage > Visualisation)
 Pathing problems for %ls	Problèmes de pathfinding pour %ls
 Selec&t tiles at node	Sélectionner les &tuiles de ce nœud de cheminement
+Suggest pathing fi&x	Suggérer une &correction du cheminement
+Pathing fix	Correction du cheminement
+Previous suggestion	Suggestion précédente
+Next suggestion	Suggestion suivante
+Searching for a fix…	Recherche d'une correction…
+No fix found	Aucune correction trouvée
+Suggestion %d of %d	Suggestion %d sur %d
+Change the tiles here by hand.	Changez les tuiles ici à la main.
+Tiles changed: %d	Tuiles modifiées: %d
+Minitiles: %d more walkable, %d fewer	Mini-tuiles praticables: %d de plus, %d de moins
+Changed 1 tile (Ctrl+Z undoes it)	1 tuile modifiée (Ctrl+Z pour annuler)
+Changed %d tiles (Ctrl+Z undoes it)	%d tuiles modifiées (Ctrl+Z pour annuler)
+Closed the suggested fix: the map changed	Correction suggérée fermée: la carte a changé
 Selected 1 tile at the pathing node of region %d	1 tuile sélectionnée au nœud de pathfinding de la région %d
 Selected %d tiles at the pathing node of region %d	%d tuiles sélectionnées au nœud de pathfinding de la région %d
 The pathing node is not there now: the map changed	Le nœud de pathfinding n'est plus là : la carte a changé

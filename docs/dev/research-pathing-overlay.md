@@ -1,6 +1,6 @@
 # Research: the Pathing problems overlay (1.0)
 
-Status: research, 2026-12-08; Phase 1 is built (section 9). Phase 0 is not done (section 10). Nothing here is tested in a game. "Verified" means: seen in this
+Status: research, 2026-12-08; Phase 1 is built (section 9), and Phase 3 (2026-12-29: `src/pathing_fix.cpp`, OBJ-140, OBJ-141). Phase 0 is not done (section 10). Nothing here is tested in a game. "Verified" means: seen in this
 repository's code, measured with this repository's library, or read on a primary page. "Unverified" means: a forum
 report, a search-result summary, a third-party reimplementation, or a conclusion of this report.
 

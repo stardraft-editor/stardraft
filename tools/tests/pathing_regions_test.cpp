@@ -1,7 +1,8 @@
 // The game's pathing regions and the pathing check (stardraft/pathing_regions.h).
 //
 // usage: pathing_regions_test [<install dir> <maps dir> [more maps dirs...] [--dump <dir>]]
-// PR_DEBUG (an environment variable): each problem's line.
+// PR_DEBUG (an environment variable): each problem's line. PR_FIXES=<n>: the fixes (suggestPathingFixes) of the first n
+// problems of each kind and the first n High nodes of the Ultralisk on each map, each applied and checked again.
 // --dump: a picture of each map (16 px per tile) with the regions (each its own tint, unwalkable ground dark) and the
 // problems (boxes: pockets red, gaps magenta, small units only orange, closed passages yellow, small regions cyan).
 // With no arguments: the checks on made-up terrain only (no game data; CI runs this). With the game: also each map in
@@ -288,9 +289,143 @@ void nodeChecks() {
     }
 }
 
+// The fixes (suggestPathingFixes) on made-up terrain: the tileset of madeTileset with types that are not a doodad's.
+void fixChecks() {
+    std::printf("pathing fixes\n");
+    Tileset ts = madeTileset();
+    ts.groups[1].type = 2, ts.groups[2].type = 3, ts.groups[3].type = 4;
+    ts.megatiles.resize(9), ts.minitileFlags.resize(9);
+    for (int m : {6, 7, 8}) ts.minitileFlags[size_t(m)].fill(0);
+    for (int k = 4; k < 12; ++k) ts.minitileFlags[6][size_t(k)] = 1;   // walkable rows 1 and 2
+    for (int k = 4; k < 8; ++k) ts.minitileFlags[7][size_t(k)] = 1;    // walkable row 1 only
+    for (int k = 0; k < 16; ++k) ts.minitileFlags[8][size_t(k)] = k != 0;  // walkable but for (0, 0)
+    ts.groups[2].megatiles[2] = 6, ts.groups[2].megatiles[3] = 7, ts.groups[1].megatiles[2] = 8;
+    const std::vector<UnitBox> none, boxes{{19, 16, 18, 15}};
+    const auto apply = [](TerrainLayer t, const PathingFix& f) {
+        for (const PathingFixTile& c : f.tiles) t.tiles[size_t(c.y) * t.width + size_t(c.x)] = c.value;
+        return t;
+    };
+    const auto problemOf = [&](const TerrainLayer& t, const std::vector<Unit>& units, PathingProblemKind kind, PathingFixTarget& out) {
+        const PathingCheck c = checkPathing(computePathingRegions(t, ts), t, ts, units);
+        const auto it = std::find_if(c.problems.begin(), c.problems.end(), [&](const PathingProblem& p) { return p.kind == kind; });
+        if (it != c.problems.end()) out.problem = *it;
+        return it != c.problems.end();
+    };
+    {  // A pocket in two tiles: both get a wall. With one of them kept, there is no fix, and nothing else is offered.
+        TerrainLayer t = madeTerrain(32, 32, kWalk);
+        for (int y = 9; y < 15; ++y)
+            for (int x = 9; x < 16; ++x) t.tiles[size_t(y) * 32 + size_t(x)] = kWall;
+        t.tiles[12 * 32 + 12] = t.tiles[12 * 32 + 13] = (2 << 4) | 3;
+        const std::vector<Unit> units{startAt(2, 2)};
+        PathingFixTarget target;
+        check(problemOf(t, units, PathingProblemKind::Pocket, target) && target.problem.minitiles == 8 && target.problem.fixTileX < 0,
+              "a pocket in two tiles: the check has no fix for it");
+        const TerrainLayer before = t;
+        const std::vector<PathingFix> f = suggestPathingFixes(t, ts, units, none, {}, target);
+        check(!f.empty() && f[0].tiles.size() == 2 && f[0].closed == 8 && f[0].opened == 0, "a pocket in two tiles: a fix that closes both");
+        check(t.tiles == before.tiles, "the search does not change the terrain");
+        PathingFixTarget again;
+        check(!f.empty() && !problemOf(apply(t, f[0]), units, PathingProblemKind::Pocket, again), "after the fix: no pocket");
+        PathingFixOptions one;
+        one.threads = 1;
+        const std::vector<PathingFix> g = suggestPathingFixes(t, ts, units, none, {}, target, one);
+        check(f.size() == g.size() && std::equal(f.begin(), f.end(), g.begin(), [](const PathingFix& a, const PathingFix& b) { return a.tiles == b.tiles; }),
+              "the same fixes with one thread");
+        std::vector<uint8_t> kept(32 * 32, 0);
+        kept[12 * 32 + 13] = 1;
+        const std::vector<PathingFix> k = suggestPathingFixes(t, ts, units, none, kept, target);
+        check(std::none_of(k.begin(), k.end(), [](const PathingFix& a) { return std::any_of(a.tiles.begin(), a.tiles.end(), [](const PathingFixTile& c) { return c.x == 13 && c.y == 12; }); }),
+              "a kept tile is in no fix");
+        const std::atomic<bool> stop{true};
+        check(suggestPathingFixes(t, ts, units, none, {}, target, {}, &stop).empty(), "a canceled search gives nothing");
+    }
+    {  // A passage 2 minitiles wide is the only way between two start locations: no fix closes it.
+        TerrainLayer t = madeTerrain(32, 32, kWalk);
+        for (int y = 0; y < 32; ++y) t.tiles[size_t(y) * 32 + 16] = kWall;
+        t.tiles[12 * 32 + 16] = (2 << 4) | 2;
+        const std::vector<Unit> units{startAt(2, 2), startAt(28, 20)};
+        PathingFixTarget target;
+        check(problemOf(t, units, PathingProblemKind::SmallUnitsOnly, target), "a passage 2 minitiles wide: found");
+        const std::vector<PathingFix> f = suggestPathingFixes(t, ts, units, none, {}, target);
+        check(!f.empty() && std::all_of(f.begin(), f.end(), [](const PathingFix& a) { return a.opened > a.closed; }), "the only way between two start locations: each fix makes it wider");
+        PathingFixTarget again;
+        check(!f.empty() && !problemOf(apply(t, f[0]), units, PathingProblemKind::SmallUnitsOnly, again), "after the fix: medium units go through");
+        // The same for the ground that the game's regions do not connect.
+        check(problemOf(t, units, PathingProblemKind::ClosedPassage, target), "the same passage: a closed passage");
+        const std::vector<PathingFix> c = suggestPathingFixes(t, ts, units, none, {}, target);
+        check(!c.empty() && !problemOf(apply(t, c[0]), units, PathingProblemKind::ClosedPassage, again), "after the fix: the game's regions connect");
+    }
+    {  // One unwalkable minitile under the box at a node of open ground: a fix, and the node is good after it.
+        TerrainLayer t = madeTerrain(32, 32, kWalk);
+        const std::vector<Unit> units{startAt(2, 2)};
+        int nx = -1, ny = -1;
+        for (const PathingNode& n : checkPathingNodes(computePathingRegions(t, ts), boxes))
+            if (n.x > 320 && n.y > 320 && nx < 0) nx = n.x, ny = n.y;
+        t.tiles[size_t(ny / 32) * 32 + size_t(nx / 32)] = (1 << 4) | 1;
+        const auto high = [&](const TerrainLayer& l) {
+            int n = 0;
+            for (const PathingNode& o : checkPathingNodes(computePathingRegions(l, ts), boxes)) n += o.fits[0].grade == NodeGrade::High;
+            return n;
+        };
+        check(high(t) == 1, "a node with an unwalkable minitile: High");
+        PathingFixTarget target;
+        target.node = true, target.x = nx, target.y = ny, target.box = 0;
+        const std::vector<PathingFix> f = suggestPathingFixes(t, ts, units, boxes, {}, target);
+        check(!f.empty() && f[0].tiles.size() == 1 && high(apply(t, f[0])) == 0, "a node with an unwalkable minitile: a fix in one tile");
+        target.x += 32;
+        check(suggestPathingFixes(t, ts, units, boxes, {}, target).empty(), "no node there: no fix");
+    }
+}
+
+// PR_FIXES: how many problems of a real map get a fix, and that each fix does what it says.
+struct FixCount {
+    int asked = 0, fixed = 0, given = 0;
+    double ms = 0, worst = 0;
+};
+std::map<std::string, FixCount> fixCounts;
+void fixesOf(const std::string& name, const TerrainLayer& terrain, const Tileset& ts, const std::vector<Unit>& units, const PathingCheck& c,
+             const std::vector<PathingNode>& nodes, const std::vector<UnitBox>& boxes, int ultra, int most) {
+    const auto one = [&](const std::string& kind, const PathingFixTarget& target) {
+        FixCount& n = fixCounts[kind];
+        const auto t0 = std::chrono::steady_clock::now();
+        const std::vector<PathingFix> fixes = suggestPathingFixes(terrain, ts, units, boxes, {}, target);
+        const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+        ++n.asked, n.fixed += !fixes.empty(), n.given += int(fixes.size()), n.ms += ms, n.worst = std::max(n.worst, ms);
+        const int px = target.node ? target.x : target.problem.x, py = target.node ? target.y : target.problem.y;
+        std::printf("    fix %s at tile %d, %d: %zu in %.0f ms", kind.c_str(), px / 32, py / 32, fixes.size(), ms);
+        for (const PathingFix& f : fixes) {
+            std::printf(" [%.1f, +%d -%d:", f.cost, f.opened, f.closed);
+            TerrainLayer t = terrain;
+            for (const PathingFixTile& v : f.tiles) {
+                std::printf(" %d,%d %04X>%04X", v.x, v.y, t.tiles[size_t(v.y) * t.width + size_t(v.x)], v.value);
+                t.tiles[size_t(v.y) * t.width + size_t(v.x)] = v.value;
+            }
+            std::printf("]");
+            const PathingCheck after = checkPathing(computePathingRegions(t, ts), t, ts, units);
+            if (after.pockets > c.pockets || after.gaps > c.gaps || after.narrow > c.narrow || after.closed > c.closed || after.smallRegions > c.smallRegions)
+                check(false, name + ": a fix makes no new problem");
+        }
+        std::printf("\n");
+    };
+    int seen[6] = {}, n = 0;
+    for (const PathingProblem& p : c.problems) {
+        if (p.kind == PathingProblemKind::TooManyRegions || seen[int(p.kind)]++ >= most) continue;
+        PathingFixTarget target;
+        target.problem = p;
+        one(pathingProblemName(p.kind), target);
+    }
+    for (const PathingNode& node : nodes) {
+        if (ultra < 0 || node.fits[size_t(ultra)].grade != NodeGrade::High || n++ >= most) continue;
+        PathingFixTarget target;
+        target.node = true, target.x = node.x, target.y = node.y, target.box = ultra;
+        one("node", target);
+    }
+}
+
 int main(int argc, char** argv) {
     madeChecks();
     nodeChecks();
+    fixChecks();
     if (argc < 3) {
         std::printf("%s\n", failures ? "FAILED" : "all passed (made-up terrain only: no game data given)");
         return failures ? 1 : 0;
@@ -379,6 +514,8 @@ int main(int argc, char** argv) {
                 for (const PathingProblem& p : c.problems)
                     std::printf("    %s at %d, %d (tile %d, %d): %d minitiles, region %d group %d%s\n", pathingProblemName(p.kind), p.x, p.y, p.x / 32, p.y / 32, p.minitiles,
                                 r.regionAt(p.x / 8, p.y / 8), r.regions[size_t(r.regionAt(p.x / 8, p.y / 8))].group, p.fixTileX >= 0 ? ", with a fix" : "");
+            if (const char* n = std::getenv("PR_FIXES"))
+                fixesOf(name, terrain, ts, units, c, nodes, boxValues, ultra == unitBoxes.end() ? -1 : int(ultra - unitBoxes.begin()), std::atoi(n));
             if (!dump.empty()) dumpPicture(fs::path(dump) / (path.stem().string() + ".png"), ts, terrain, r, c);
             // Every tile has a region; walkable minitiles are in walkable regions (but for the split tiles' fallback).
             bool allTiles = true;
@@ -464,6 +601,8 @@ int main(int argc, char** argv) {
         }
     }
     check(seen == 2, "the maps (2)Bottleneck and (5)Island Hop were there");
+    for (const auto& [kind, n] : fixCounts)
+        std::printf("fixes of a %s: %d of %d (%d in all), %.0f ms each, the slowest %.0f ms\n", kind.c_str(), n.fixed, n.asked, n.given, n.ms / n.asked, n.worst);
     std::printf("nodes: %d; not fitting (high/low) per box:", totalNodes);
     for (size_t k = 0; k < boxValues.size() && k < 64; ++k) std::printf(" %s %d/%d;", types[unitBoxes[k].unit].name.c_str(), allNodes[k][0], allNodes[k][1]);
     std::printf("\n%d maps, the slowest %.1f ms (the check: %.1f ms, the nodes: %.1f ms)\n%s\n", maps, worst, worstCheck, worstNodes, failures ? "FAILED" : "all passed");

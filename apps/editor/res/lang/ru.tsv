@@ -2185,8 +2185,6 @@ Pathing shows the connected &areas	Проходимость: связанные 
 Check &pathing	Проверить &проходимость
 Search pathing problems	Поиск проблем проходимости
 %d more problems are not in the list	Ещё %d проблем нет в списке
-A doodad is on this tile: the fix would remove it. Change the tile in Terrain > Tile.	На этом тайле есть декорация: исправление удалит её. Измените тайл в Местность > Тайл.
-Apply the fix: tile %d, %d gets no walkable minitile there	Исправить: в тайле %d, %d там не будет проходимых мини-тайлов
 Closed passages	Закрытые проходы
 Fix: change the tiles here so that the ground connects, or make it unwalkable	Исправление: измените здесь тайлы, чтобы земля соединилась, или сделайте её непроходимой
 Fix: close it with an unwalkable tile or a doodad, or make it 2 minitiles (16 pixels) wide	Исправление: закройте его непроходимым тайлом или декорацией или сделайте шириной 2 мини-тайла (16 пикселей)
@@ -2195,7 +2193,6 @@ Fix: make fewer small walkable and unwalkable areas	Исправление: сд
 Fix: make it 4 minitiles (32 pixels) wide for medium units, or close it	Исправление: сделайте его шириной 4 мини-тайла (32 пикселя) для средних юнитов или закройте
 Fix: make the ground here one level, or make it unwalkable	Исправление: сделайте здесь землю одного уровня или непроходимой
 Fix: put an unwalkable tile or a doodad here	Исправление: поставьте здесь непроходимый тайл или декорацию
-Fix: use Apply the fix, or put an unwalkable tile or a doodad here	Исправление: используйте «Исправить» или поставьте здесь непроходимый тайл или декорацию
 Gap that no unit fits through, but the game's pathing goes through it, at tile %d, %d	Щель, в которую не проходит ни один юнит, но через неё идёт проходимость игры, тайл %d, %d
 Gaps	Щели
 Ground that units can walk onto, but the game's pathing does not connect, at tile %d, %d	Земля, на которую юниты могут зайти, но проходимость игры её не соединяет, тайл %d, %d
@@ -2212,7 +2209,6 @@ Small pathing region of %d minitiles, at tile %d, %d	Малый регион п�
 Small regions	Малые регионы
 Small units only	Только малые юниты
 The fix did not change the map	Исправление не изменило карту
-Tile %d, %d has no walkable minitile now (Ctrl+Z undoes it)	В тайле %d, %d там больше нет проходимых мини-тайлов (Ctrl+Z отменяет)
 Too many pathing regions: StarCraft does not start the map	Слишком много регионов проходимости: StarCraft не запустит карту
 Too many regions	Слишком много регионов
 Walkable ground of %d minitiles that no start location can reach, at tile %d, %d	Проходимая земля из %d мини-тайлов, до которой не дойти ни с одной стартовой позиции, тайл %d, %d
@@ -3960,6 +3956,19 @@ Pathing problems show the pathing nodes where the unit does not fit. Units can g
 Pathing problems are hidden (View > Display)	Проблемы поиска пути скрыты (Вид > Отображение)
 Pathing problems for %ls	Проблемы поиска пути для %ls
 Selec&t tiles at node	Выбрать &тайлы у узла
+Suggest pathing fi&x	&Предложить исправление пути
+Pathing fix	Исправление пути
+Previous suggestion	Предыдущий вариант
+Next suggestion	Следующий вариант
+Searching for a fix…	Поиск исправления…
+No fix found	Исправление не найдено
+Suggestion %d of %d	Вариант %d из %d
+Change the tiles here by hand.	Измените тайлы здесь вручную.
+Tiles changed: %d	Изменено тайлов: %d
+Minitiles: %d more walkable, %d fewer	Проходимых мини-тайлов: больше на %d, меньше на %d
+Changed 1 tile (Ctrl+Z undoes it)	Изменён 1 тайл (Ctrl+Z отменяет)
+Changed %d tiles (Ctrl+Z undoes it)	Изменено тайлов: %d (Ctrl+Z отменяет)
+Closed the suggested fix: the map changed	Предложенное исправление закрыто: карта изменилась
 Selected 1 tile at the pathing node of region %d	Выбран 1 тайл у узла пути региона %d
 Selected %d tiles at the pathing node of region %d	Выбрано %d тайлов у узла пути региона %d
 The pathing node is not there now: the map changed	Узла пути там больше нет: карта изменилась

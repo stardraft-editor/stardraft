@@ -214,7 +214,7 @@ void drawMapFrame(SDL_GPUCommandBuffer* cmd, int w, int h) {
     funModeScene(scene);  // (Options > Fun mode: core/fun_mode.inc)
     static const std::vector<std::pair<int, uint16_t>> kNoTiles;
     // (both lists by reference: no copy each frame; the mouse over a variation in the side bar: that preview)
-    const std::vector<std::pair<int, uint16_t>>& ownTiles = !gVarPreview.empty() ? gVarPreview : gState.mouseIn ? ghostTiles : kNoTiles;
+    const std::vector<std::pair<int, uint16_t>>& ownTiles = !gVarPreview.empty() ? gVarPreview : pathingFixShown() ? pathingFixTiles() : gState.mouseIn ? ghostTiles : kNoTiles;
     static std::vector<std::pair<int, uint16_t>> withOthers;  // (a followed person's doodad under them: core/others_tools.inc)
     const bool others = !gOthersTiles.empty() && gOthersTools.ed == gState.ed.get();
     if (others) withOthers = gOthersTiles, withOthers.insert(withOthers.end(), ownTiles.begin(), ownTiles.end());
@@ -1841,6 +1841,7 @@ void symmetryOptionsFrame();
 void overlaysWindowFrame();
 void lightCardFrame();  // (sdl_light_card.inc)
 void decorateCardFrame();
+void pathingFixFrame();  // (sdl_pathing_fix.inc)
 void drawMapOfRoot(SDL_GPUCommandBuffer* cmd) {
     gState.dirty = false;  // (a change that sets it gets this frame; one in this frame, the next: sdlFrameClock)
     if (!gRoot) return;
@@ -1849,6 +1850,7 @@ void drawMapOfRoot(SDL_GPUCommandBuffer* cmd) {
     overlaysWindowFrame();
     lightCardFrame();
     decorateCardFrame();
+    pathingFixFrame();
     menusIfDirty();
     const int w = gRoot->map.width(), h = gRoot->map.height();
     if (gFitPending && w > 0 && h > 0) fitMap(), updateStatus();  // (the map opened before the view had its size: the zoom it fit)

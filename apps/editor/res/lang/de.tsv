@@ -2185,8 +2185,6 @@ Pathing shows the connected &areas	Die Wegfindung zeigt die verbundenen &Bereich
 Check &pathing	&Wegfindung prüfen
 Search pathing problems	Wegfindungsprobleme durchsuchen
 %d more problems are not in the list	%d weitere Probleme stehen nicht in der Liste
-A doodad is on this tile: the fix would remove it. Change the tile in Terrain > Tile.	Auf diesem Feld liegt ein Doodad: Die Korrektur würde es entfernen. Ändern Sie das Feld unter Gelände > Feld.
-Apply the fix: tile %d, %d gets no walkable minitile there	Korrektur anwenden: Feld %d, %d erhält dort kein begehbares Minifeld
 Closed passages	Geschlossene Durchgänge
 Fix: change the tiles here so that the ground connects, or make it unwalkable	Korrektur: Ändern Sie hier die Felder, damit sich der Boden verbindet, oder machen Sie ihn unbegehbar
 Fix: close it with an unwalkable tile or a doodad, or make it 2 minitiles (16 pixels) wide	Korrektur: Schließen Sie ihn mit einem unbegehbaren Feld oder einem Doodad, oder machen Sie ihn 2 Minifelder (16 Pixel) breit
@@ -2195,7 +2193,6 @@ Fix: make fewer small walkable and unwalkable areas	Korrektur: Machen Sie wenige
 Fix: make it 4 minitiles (32 pixels) wide for medium units, or close it	Korrektur: Machen Sie ihn 4 Minifelder (32 Pixel) breit für mittelgroße Einheiten, oder schließen Sie ihn
 Fix: make the ground here one level, or make it unwalkable	Korrektur: Machen Sie den Boden hier einstufig, oder machen Sie ihn unbegehbar
 Fix: put an unwalkable tile or a doodad here	Korrektur: Setzen Sie hier ein unbegehbares Feld oder ein Doodad
-Fix: use Apply the fix, or put an unwalkable tile or a doodad here	Korrektur: Verwenden Sie „Korrektur anwenden“, oder setzen Sie hier ein unbegehbares Feld oder ein Doodad
 Gap that no unit fits through, but the game's pathing goes through it, at tile %d, %d	Lücke, durch die keine Einheit passt, die Wegfindung des Spiels aber hindurchgeht, bei Feld %d, %d
 Gaps	Lücken
 Ground that units can walk onto, but the game's pathing does not connect, at tile %d, %d	Boden, den Einheiten betreten können, den die Wegfindung des Spiels aber nicht verbindet, bei Feld %d, %d
@@ -2212,7 +2209,6 @@ Small pathing region of %d minitiles, at tile %d, %d	Kleine Wegfindungsregion mi
 Small regions	Kleine Regionen
 Small units only	Nur kleine Einheiten
 The fix did not change the map	Die Korrektur hat die Karte nicht geändert
-Tile %d, %d has no walkable minitile now (Ctrl+Z undoes it)	Feld %d, %d hat jetzt kein begehbares Minifeld (Strg+Z macht es rückgängig)
 Too many pathing regions: StarCraft does not start the map	Zu viele Wegfindungsregionen: StarCraft startet die Karte nicht
 Too many regions	Zu viele Regionen
 Walkable ground of %d minitiles that no start location can reach, at tile %d, %d	Begehbarer Boden mit %d Minifeldern, den kein Startort erreichen kann, bei Feld %d, %d
@@ -3960,6 +3956,19 @@ Pathing problems show the pathing nodes where the unit does not fit. Units can g
 Pathing problems are hidden (View > Display)	Wegfindungsprobleme sind ausgeblendet (Ansicht > Anzeige)
 Pathing problems for %ls	Wegfindungsprobleme für %ls
 Selec&t tiles at node	Felder am Wegfindungsknoten &auswählen
+Suggest pathing fi&x	Wegfindungs&korrektur vorschlagen
+Pathing fix	Wegfindungskorrektur
+Previous suggestion	Vorheriger Vorschlag
+Next suggestion	Nächster Vorschlag
+Searching for a fix…	Korrektur wird gesucht…
+No fix found	Keine Korrektur gefunden
+Suggestion %d of %d	Vorschlag %d von %d
+Change the tiles here by hand.	Ändern Sie die Felder hier von Hand.
+Tiles changed: %d	Geänderte Felder: %d
+Minitiles: %d more walkable, %d fewer	Begehbare Minifelder: %d mehr, %d weniger
+Changed 1 tile (Ctrl+Z undoes it)	1 Feld geändert (Strg+Z macht es rückgängig)
+Changed %d tiles (Ctrl+Z undoes it)	%d Felder geändert (Strg+Z macht es rückgängig)
+Closed the suggested fix: the map changed	Vorgeschlagene Korrektur geschlossen: Die Karte wurde geändert
 Selected 1 tile at the pathing node of region %d	1 Feld am Wegfindungsknoten von Region %d ausgewählt
 Selected %d tiles at the pathing node of region %d	%d Felder am Wegfindungsknoten von Region %d ausgewählt
 The pathing node is not there now: the map changed	Der Wegfindungsknoten ist nicht mehr da: die Karte hat sich geändert

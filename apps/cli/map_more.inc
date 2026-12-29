@@ -427,7 +427,7 @@ std::vector<double> startDistances(const Editor& ed) {
 
 // fix_pockets: the pockets of the pathing check (walkable ground that no unit can get to, or too small for a unit)
 // become ground that is not walkable, tile by tile: each tile of a pocket takes a tile value with no walkable minitile
-// there (findUnwalkableTile, as Scenario > Check pathing's "Apply the fix", which does one tile). A tile under a doodad
+// there (findUnwalkableTile). A tile under a doodad
 // stays (the new tile would take the doodad away), and so does a tile with no such value. Again, while a pass fixes
 // tiles (a fix can make a new pocket): at most 4 passes.
 // A pocket with a unit within 32 px stays: a unit there shows that it is on purpose (a turret's platform, a pen, a

@@ -2185,8 +2185,6 @@ Pathing shows the connected &areas	경로에 연결된 영역 표시(&A)
 Check &pathing	경로 검사(&P)
 Search pathing problems	경로 문제 검색
 %d more problems are not in the list	목록에 없는 문제 %d개가 더 있습니다
-A doodad is on this tile: the fix would remove it. Change the tile in Terrain > Tile.	이 타일에 장식물이 있습니다: 수정하면 장식물이 지워집니다. 지형 > 타일에서 타일을 바꾸십시오.
-Apply the fix: tile %d, %d gets no walkable minitile there	수정 적용: 타일 %d, %d의 그 자리를 걸을 수 없게 합니다
 Closed passages	닫힌 통로
 Fix: change the tiles here so that the ground connects, or make it unwalkable	수정: 땅이 이어지도록 이곳의 타일을 바꾸거나, 걸을 수 없게 하십시오
 Fix: close it with an unwalkable tile or a doodad, or make it 2 minitiles (16 pixels) wide	수정: 걸을 수 없는 타일이나 장식물로 막거나, 너비를 미니타일 2개(16픽셀)로 하십시오
@@ -2195,7 +2193,6 @@ Fix: make fewer small walkable and unwalkable areas	수정: 걸을 수 있거나
 Fix: make it 4 minitiles (32 pixels) wide for medium units, or close it	수정: 중형 유닛을 위해 너비를 미니타일 4개(32픽셀)로 하거나, 막으십시오
 Fix: make the ground here one level, or make it unwalkable	수정: 이곳의 땅을 한 높이로 하거나, 걸을 수 없게 하십시오
 Fix: put an unwalkable tile or a doodad here	수정: 이곳에 걸을 수 없는 타일이나 장식물을 놓으십시오
-Fix: use Apply the fix, or put an unwalkable tile or a doodad here	수정: 수정 적용을 쓰거나, 이곳에 걸을 수 없는 타일이나 장식물을 놓으십시오
 Gap that no unit fits through, but the game's pathing goes through it, at tile %d, %d	유닛이 지나갈 수 없지만 게임의 경로가 지나가는 틈, 타일 %d, %d
 Gaps	틈
 Ground that units can walk onto, but the game's pathing does not connect, at tile %d, %d	유닛이 걸어 들어갈 수 있지만 게임의 경로가 잇지 않는 땅, 타일 %d, %d
@@ -2212,7 +2209,6 @@ Small pathing region of %d minitiles, at tile %d, %d	미니타일 %d개의 작�
 Small regions	작은 지역
 Small units only	소형 유닛만
 The fix did not change the map	수정이 맵을 바꾸지 않았습니다
-Tile %d, %d has no walkable minitile now (Ctrl+Z undoes it)	이제 타일 %d, %d의 그 자리를 걸을 수 없습니다 (Ctrl+Z로 되돌립니다)
 Too many pathing regions: StarCraft does not start the map	경로 지역이 너무 많습니다: 스타크래프트가 맵을 시작하지 않습니다
 Too many regions	지역이 너무 많음
 Walkable ground of %d minitiles that no start location can reach, at tile %d, %d	어느 시작 위치에서도 갈 수 없는 미니타일 %d개의 땅, 타일 %d, %d
@@ -3988,6 +3984,19 @@ Pathing problems show the pathing nodes where the unit does not fit. Units can g
 Pathing problems are hidden (View > Display)	경로 문제가 숨겨짐 (보기 > 표시)
 Pathing problems for %ls	%ls의 경로 문제
 Selec&t tiles at node	이 경로 노드의 타일 선택(&T)
+Suggest pathing fi&x	경로 수정 제안(&X)
+Pathing fix	경로 수정
+Previous suggestion	이전 제안
+Next suggestion	다음 제안
+Searching for a fix…	수정 방법을 찾는 중…
+No fix found	수정 방법을 찾지 못했습니다
+Suggestion %d of %d	제안 %d / %d
+Change the tiles here by hand.	이곳의 타일을 직접 바꾸십시오.
+Tiles changed: %d	바뀌는 타일: %d개
+Minitiles: %d more walkable, %d fewer	걸을 수 있는 미니타일: %d개 증가, %d개 감소
+Changed 1 tile (Ctrl+Z undoes it)	타일 1개를 바꿨습니다 (Ctrl+Z로 되돌립니다)
+Changed %d tiles (Ctrl+Z undoes it)	타일 %d개를 바꿨습니다 (Ctrl+Z로 되돌립니다)
+Closed the suggested fix: the map changed	맵이 바뀌어 수정 제안을 닫았습니다
 Selected 1 tile at the pathing node of region %d	지역 %d의 경로 노드에서 타일 1개를 선택함
 Selected %d tiles at the pathing node of region %d	타일 %d개를 지역 %d의 경로 노드에서 선택함
 The pathing node is not there now: the map changed	경로 노드가 이제 없습니다: 맵이 바뀌었습니다

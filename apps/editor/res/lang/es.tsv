@@ -2185,8 +2185,6 @@ Pathing shows the connected &areas	Las rutas muestran las &zonas conectadas
 Check &pathing	Comprobar las &rutas de paso
 Search pathing problems	Buscar los problemas de rutas
 %d more problems are not in the list	Hay %d problemas más que no están en la lista
-A doodad is on this tile: the fix would remove it. Change the tile in Terrain > Tile.	Hay un decorado en este tile: la corrección lo quitaría. Cambie el tile en Terreno > Tile.
-Apply the fix: tile %d, %d gets no walkable minitile there	Aplicar la corrección: el tile %d, %d no tendrá allí minitiles transitables
 Closed passages	Pasos cerrados
 Fix: change the tiles here so that the ground connects, or make it unwalkable	Corrección: cambie aquí los tiles para que el suelo se conecte, o hágalo intransitable
 Fix: close it with an unwalkable tile or a doodad, or make it 2 minitiles (16 pixels) wide	Corrección: ciérrelo con un tile intransitable o un decorado, o hágalo de 2 minitiles (16 píxeles) de ancho
@@ -2195,7 +2193,6 @@ Fix: make fewer small walkable and unwalkable areas	Corrección: haga menos zona
 Fix: make it 4 minitiles (32 pixels) wide for medium units, or close it	Corrección: hágalo de 4 minitiles (32 píxeles) de ancho para las unidades medianas, o ciérrelo
 Fix: make the ground here one level, or make it unwalkable	Corrección: deje aquí el suelo en un solo nivel, o hágalo intransitable
 Fix: put an unwalkable tile or a doodad here	Corrección: ponga aquí un tile intransitable o un decorado
-Fix: use Apply the fix, or put an unwalkable tile or a doodad here	Corrección: use Aplicar la corrección, o ponga aquí un tile intransitable o un decorado
 Gap that no unit fits through, but the game's pathing goes through it, at tile %d, %d	Hueco por el que no cabe ninguna unidad, pero las rutas del juego pasan por él, en el tile %d, %d
 Gaps	Huecos
 Ground that units can walk onto, but the game's pathing does not connect, at tile %d, %d	Suelo al que las unidades pueden entrar, pero que las rutas del juego no conectan, en el tile %d, %d
@@ -2212,7 +2209,6 @@ Small pathing region of %d minitiles, at tile %d, %d	Región de rutas pequeña d
 Small regions	Regiones pequeñas
 Small units only	Solo unidades pequeñas
 The fix did not change the map	La corrección no cambió el mapa
-Tile %d, %d has no walkable minitile now (Ctrl+Z undoes it)	El tile %d, %d ya no tiene allí minitiles transitables (Ctrl+Z lo deshace)
 Too many pathing regions: StarCraft does not start the map	Demasiadas regiones de rutas: StarCraft no inicia el mapa
 Too many regions	Demasiadas regiones
 Walkable ground of %d minitiles that no start location can reach, at tile %d, %d	Suelo transitable de %d minitiles al que no llega ninguna posición inicial, en el tile %d, %d
@@ -3960,6 +3956,19 @@ Pathing problems show the pathing nodes where the unit does not fit. Units can g
 Pathing problems are hidden (View > Display)	Los problemas de búsqueda de rutas están ocultos (Ver > Visualización)
 Pathing problems for %ls	Problemas de búsqueda de rutas para %ls
 Selec&t tiles at node	Seleccionar las &casillas de este nodo de ruta
+Suggest pathing fi&x	Sugerir corrección de &ruta
+Pathing fix	Corrección de ruta
+Previous suggestion	Sugerencia anterior
+Next suggestion	Sugerencia siguiente
+Searching for a fix…	Buscando una corrección…
+No fix found	No se encontró ninguna corrección
+Suggestion %d of %d	Sugerencia %d de %d
+Change the tiles here by hand.	Cambie los tiles de aquí a mano.
+Tiles changed: %d	Tiles cambiados: %d
+Minitiles: %d more walkable, %d fewer	Minitiles transitables: %d más, %d menos
+Changed 1 tile (Ctrl+Z undoes it)	Se cambió 1 tile (Ctrl+Z lo deshace)
+Changed %d tiles (Ctrl+Z undoes it)	Se cambiaron %d tiles (Ctrl+Z lo deshace)
+Closed the suggested fix: the map changed	Se cerró la corrección sugerida: el mapa cambió
 Selected 1 tile at the pathing node of region %d	Seleccionada 1 casilla en el nodo de ruta de la región %d
 Selected %d tiles at the pathing node of region %d	Seleccionadas %d casillas en el nodo de ruta de la región %d
 The pathing node is not there now: the map changed	El nodo de ruta ya no está ahí: el mapa cambió

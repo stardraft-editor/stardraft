@@ -347,7 +347,7 @@ except that layers are flattened into the sections.
 - OBJ-89: The pathing analysis runs on a worker thread on copies of the map's data when the map's revision changes.
   The map shows the last result until the new one is ready.
 - OBJ-90: Pathing regions and connected areas follow the game's regions. Scenario > Check pathing lists nooks and
-  crannies; a pick marks the place; "Apply the fix" for a one-tile pocket is one undo step.
+  crannies; a pick marks the place and suggests a fix for it (OBJ-140).
 - OBJ-96: Pathing problems (View > Display > Pathing, Ctrl+Shift+L, V) marks the pathing nodes where a unit's units.dat
   collision box does not fit. A node is the middle pixel of its region's center tile. The box at pixel x covers the
   pixels x - left to x + right; it fits when each minitile under it on the map is walkable. It is a model of the "vortex" (units
@@ -362,6 +362,17 @@ except that layers are flattened into the sections.
 - OBJ-99: The nodes are made with the regions on the worker thread (OBJ-89), for all the unit sizes at once. On the
   map's right-click menu, "Select tiles at node" puts the tiles under the unwalkable minitiles of the
   node's box into the terrain selection (Terrain mode). It changes no tile.
+- OBJ-140: StarDraft suggests a terrain change for each kind of pathing problem but "too many regions": a pick in Check
+  pathing's list, or "Suggest pathing fix" on the map's right-click menu (on a red node of Pathing problems, or on a
+  problem that Check pathing marked). The Pathing fix card gives up to 3 suggestions, the least visible first. The map
+  shows the suggested tiles, a frame around each, and the pathing after them; Preview off shows the map as it is. Some
+  such places are on purpose, so the map changes only with Apply, as one undo step.
+- OBJ-141: A suggestion takes its problem away and makes no kind of problem, and no unit size's High nodes, more frequent
+  on the map. No start location loses its way to another one or to a resource, or gets one that is more than 64 pixels
+  longer. Only a fix for a "small units only" or a closed passage can make a new or shorter way. It uses tiles of the
+  tileset that look like the old one and join the tiles beside it, with no new ground level and no new building ground. It never
+  changes a tile under a doodad, a ground unit or a start location, or a protected tile. The search runs on a worker
+  thread; a change of the map closes the card.
 
 ### Map protection
 
@@ -474,7 +485,8 @@ except that layers are flattened into the sections.
 - Overlays: `apps/editor/sdl_overlays_panel.inc`, `core/path_overlay.inc`, `pathing_layer.inc`, `resource_zones.inc`,
   `psi_power.inc`, `stars_layer.inc`, `terrain_flags_layer.inc`, `area_measure.inc`, `protected_layer.inc`.
 - Pathing: `include/stardraft/pathing.h`, `pathing_regions.h`, `src/pathing.cpp`, `pathing_regions.cpp`,
-  `pathing_check.cpp`, `pathing_nodes.cpp` (the Pathing problems nodes), `src/passages.cpp`,
+  `pathing_check.cpp`, `pathing_nodes.cpp` (the Pathing problems nodes), `pathing_fix.cpp` (the suggested fixes; the card:
+  `apps/editor/sdl_pathing_fix.inc`), `src/passages.cpp`,
   `apps/editor/core/views_passages.inc`.
 - Protection: `include/stardraft/map_protection.h`, `src/map_protection.cpp`.
 
@@ -502,7 +514,7 @@ Other files of this area:
   `map-doodad-ghost`, `map-sprite-place`, `map-location-make`, `map-location-inverted`, `map-location-multi`,
   `map-locations-paste`, `map-dialog-locprops`, `map-layers-shot`, `map-layers-hidden`,
   `map-layers-variations`, `map-overlay-toggles`, `map-pathing-layer`,
-  `map-pathing-areas`, `map-pathing-check`, `map-pathing-fix`, `map-pathing-problems`, `map-pathing-problems-select`,
+  `map-pathing-areas`, `map-pathing-check`, `map-pathing-fix`, `map-pathing-fix-node`, `map-pathing-problems`, `map-pathing-problems-select`,
   `map-pathing-problems-card`, `map-view-towns`, `map-protect-terrain`,
   `map-protect-undo`, `map-locmenu-find` (OBJ-100, OBJ-101, OBJ-102), `map-dialog-decorate`, `map-decorate-options`,
   `map-decorate-card`, `map-decorate-cancel` (OBJ-105, OBJ-106).

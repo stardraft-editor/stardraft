@@ -2185,8 +2185,6 @@ Pathing shows the connected &areas	Caminhos mostram as &áreas conectadas
 Check &pathing	Verificar &caminhos
 Search pathing problems	Pesquisar os problemas de caminhos
 %d more problems are not in the list	Mais %d problemas não estão na lista
-A doodad is on this tile: the fix would remove it. Change the tile in Terrain > Tile.	Há um adorno neste bloco: a correção o removeria. Altere o bloco em Terreno > Bloco.
-Apply the fix: tile %d, %d gets no walkable minitile there	Aplicar a correção: o bloco %d, %d fica sem minibloco andável ali
 Closed passages	Passagens fechadas
 Fix: change the tiles here so that the ground connects, or make it unwalkable	Correção: altere os blocos aqui para que o chão se conecte, ou torne-o intransitável
 Fix: close it with an unwalkable tile or a doodad, or make it 2 minitiles (16 pixels) wide	Correção: feche com um bloco intransitável ou um adorno, ou torne-o com 2 miniblocos (16 pixels) de largura
@@ -2195,7 +2193,6 @@ Fix: make fewer small walkable and unwalkable areas	Correção: faça menos áre
 Fix: make it 4 minitiles (32 pixels) wide for medium units, or close it	Correção: torne-o com 4 miniblocos (32 pixels) de largura para unidades médias, ou feche-o
 Fix: make the ground here one level, or make it unwalkable	Correção: deixe o chão aqui em um só nível, ou torne-o intransitável
 Fix: put an unwalkable tile or a doodad here	Correção: coloque aqui um bloco intransitável ou um adorno
-Fix: use Apply the fix, or put an unwalkable tile or a doodad here	Correção: use Aplicar a correção, ou coloque aqui um bloco intransitável ou um adorno
 Gap that no unit fits through, but the game's pathing goes through it, at tile %d, %d	Vão em que nenhuma unidade cabe, mas os caminhos do jogo passam por ele, no bloco %d, %d
 Gaps	Vãos
 Ground that units can walk onto, but the game's pathing does not connect, at tile %d, %d	Chão em que unidades podem andar, mas que os caminhos do jogo não conectam, no bloco %d, %d
@@ -2212,7 +2209,6 @@ Small pathing region of %d minitiles, at tile %d, %d	Região de caminhos pequena
 Small regions	Regiões pequenas
 Small units only	Somente unidades pequenas
 The fix did not change the map	A correção não alterou o mapa
-Tile %d, %d has no walkable minitile now (Ctrl+Z undoes it)	O bloco %d, %d não tem mais minibloco andável (Ctrl+Z desfaz)
 Too many pathing regions: StarCraft does not start the map	Regiões de caminhos demais: o StarCraft não inicia o mapa
 Too many regions	Regiões demais
 Walkable ground of %d minitiles that no start location can reach, at tile %d, %d	Chão andável de %d miniblocos que nenhum local inicial alcança, no bloco %d, %d
@@ -3960,6 +3956,19 @@ Pathing problems show the pathing nodes where the unit does not fit. Units can g
 Pathing problems are hidden (View > Display)	Os problemas de pathing estão ocultos (Exibir > Exibição)
 Pathing problems for %ls	Problemas de pathing para %ls
 Selec&t tiles at node	Selecionar os &blocos deste nó
+Suggest pathing fi&x	Sugerir &correção de caminho
+Pathing fix	Correção de caminho
+Previous suggestion	Sugestão anterior
+Next suggestion	Próxima sugestão
+Searching for a fix…	Procurando uma correção…
+No fix found	Nenhuma correção encontrada
+Suggestion %d of %d	Sugestão %d de %d
+Change the tiles here by hand.	Altere os blocos daqui à mão.
+Tiles changed: %d	Blocos alterados: %d
+Minitiles: %d more walkable, %d fewer	Miniblocos andáveis: %d a mais, %d a menos
+Changed 1 tile (Ctrl+Z undoes it)	1 bloco alterado (Ctrl+Z desfaz)
+Changed %d tiles (Ctrl+Z undoes it)	%d blocos alterados (Ctrl+Z desfaz)
+Closed the suggested fix: the map changed	Correção sugerida fechada: o mapa mudou
 Selected 1 tile at the pathing node of region %d	1 tile selecionado no nó de pathing da região %d
 Selected %d tiles at the pathing node of region %d	%d tiles selecionados no nó de pathing da região %d
 The pathing node is not there now: the map changed	O nó de pathing não está mais lá: o mapa mudou

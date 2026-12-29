@@ -442,6 +442,8 @@ int selectMoreUnits(int pick) {
     return n;
 }
 
+PathingFixTarget gMapMenuFix;     // (Suggest a fix: what the menu is on, and its text)
+std::wstring gMapMenuFixText;
 int gMapMenuPathX = -1, gMapMenuPathY = -1;  // (the marked pathing node under the menu: pathingProblemsMenuNode)
 // The menu at the map point (wx, wy): what is under it is selected first.
 MenuModel mapMenuModel(float wx, float wy) {
@@ -479,10 +481,10 @@ MenuModel mapMenuModel(float wx, float wy) {
     }
     // On a marked node of View > Display > Pathing > Pathing problems: Select the tiles first (its tiles into the
     // terrain selection, in Terrain mode; core/pathing_layer.inc).
-    if (pathingProblemsMenuNode(wx, wy, gMapMenuPathX, gMapMenuPathY)) {
-        m.push_back(menuItem(ID_MAPMENU_PATHNODE, L"Selec&t tiles at node"));
-        m.push_back(menuSeparator());
-    }
+    const bool onNode = pathingProblemsMenuNode(wx, wy, gMapMenuPathX, gMapMenuPathY), canFix = pathingFixTargetAt(wx, wy, gMapMenuFix, gMapMenuFixText);
+    if (canFix) m.push_back(menuItem(ID_MAPMENU_PATHFIX, L"Suggest pathing fi&x"));
+    if (onNode) m.push_back(menuItem(ID_MAPMENU_PATHNODE, L"Selec&t tiles at node"));
+    if (canFix || onNode) m.push_back(menuSeparator());
     gMapMenuWX = wx, gMapMenuWY = wy;  // (Copy position, in every mode)
     bool has = false, canPaste = false;
     switch (app.mode) {
@@ -767,6 +769,7 @@ void mapMenuPick(int pick) {
         app.dirty = true;
         return setMessage(tr(L"Created ") + widen(app.ed->locationName(i)));
     }
+    if (pick == ID_MAPMENU_PATHFIX) return pathingFixStart(gMapMenuFix, gMapMenuFixText);
     if (pick == ID_MAPMENU_PATHNODE) return pathingSelectNodeTiles(gMapMenuPathX, gMapMenuPathY);
     if (pick == ID_MAPMENU_PROPS && gMapMenuUnit >= 0) showUnitProperties(gMapMenuUnit);
     else if (pick == ID_MAPMENU_PROPS && gMapMenuSprite >= 0) showSpriteProperties(gMapMenuSprite);

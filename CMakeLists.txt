@@ -303,6 +303,7 @@ add_library(stardraft
     src/pathing_regions.cpp
     src/pathing_check.cpp
     src/pathing_nodes.cpp
+    src/pathing_fix.cpp
     src/settings.cpp
     src/commands.cpp
     src/process.cpp)
