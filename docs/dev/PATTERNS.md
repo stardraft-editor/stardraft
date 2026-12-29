@@ -40,6 +40,9 @@ A list of things to pick (units, doodads, sprites, terrains, tiles, custom terra
   differ (New map, Add map…) are buttons in one line.
 - **What can be done with an item** is in three places with the same names: the row's icon buttons under the mouse, the
   right-click menu, and the keys (Del, Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+D, Alt+Up and Alt+Down). The menu has all of them.
+- **A grid of pictures** (icons, wireframes, art, cursors): each cell is kitpaint::drawPictureCell, a dark box with the
+  accent's edge when it is selected. A large preview of the same picture has the same box.
+- **A search or filter box** is SearchBox (core/views_search.inc): the magnifier, the text and the cross that clears it.
 - **A mark at the right end of a row** is a dot: green for a changed item, gray for a change that comes from another
   item, yellow or red for a problem. The page of the item says in words what it is.
 
@@ -127,7 +130,14 @@ On the map, outside the area selection tools:
   in place of a dropdown when the values are few and short (Measure area's Outline | Mark tiles | Remove tiles).
 - **Show or hide** (an overlay, a layer, a boost's guides) is the eye: UiIcon::Show in the accent when it shows,
   UiIcon::ShowOff when it does not (the Layer List, the Overlays card, the Mining simulation). Not a check box and not a
-  switch: a switch looks like one system's control, and the eye is the same on each system.
+  switch: a switch looks like one system's control, and the eye is the same on each system. Painted in a view:
+  kitpaint::drawEye.
+- **Play a sound, a song or a video** in a row or beside a value is one button (kitpaint::drawPlay, and kitpaint::playTip
+  for its tooltip): Play, and while it plays Stop, or Pause when the next Play goes on from the same place.
+- **A chevron that opens and closes a part** (a heading, a folder, a group) is kitpaint::drawFold: down when it is open,
+  right when it is closed. A heading with only its name is kitpaint::drawListHeading, which has the chevron in it.
+- **Delete or remove:** the bin (UiIcon::Delete) deletes the thing itself; the cross (UiIcon::Close) takes it out of a
+  list and the thing stays (a file in the build, a mission in a campaign). The menu's item has the same icon and the same verb.
 - **One job, one picture and one text.** When a choice is in two places, both use the same icon and the same tooltip
   (the mirrors: the tool strip's pop-out and Symmetry options both use mirrorIcon and kMirrorKinds). Do not make a
   second picture or a second name for the same thing.
@@ -187,12 +197,25 @@ is a **floating card** (apps/editor/sdl_floating_card.inc), not a system window:
 
 ## Lists of blocks
 
-Triggers, unit effects, a mission's choices, animation steps and AI scripts are the same thing to a user: cards with
-sentences. They use one look and one set of actions (views_block_rows.inc).
+Triggers (in a project, Classic and Dynamic), a briefing's actions, unit effects, a mission's choices, animation steps and
+AI scripts are the same thing to a user: cards with sentences. They use one look and one set of actions
+(views_block_rows.inc: `drawFace`, the sizes, `addMenu`, the tooltips, `EdgeScroll`; kitui::ItemDrag for the drag). They
+all follow Compact rows. A new list of blocks uses these, and paints no box, grip or line of its own.
 
 - **A card** has the name or the event in its heading, then a block for each sentence. The add row is under the blocks.
 - **A click on a chip** opens the control of its type; Tab applies the value and goes to the next one.
-- **The order** changes with a drag (the grip) or Alt+Up and Alt+Down. Cut, copy, paste and duplicate work on blocks.
+- **The order** changes with a drag or Alt+Up and Alt+Down. A press anywhere on the block, but not on a value or a button,
+  chooses it and can start the drag; the grip only shows that it moves. The list scrolls while the mouse is near its top
+  or bottom edge. Esc, or a release outside the list, moves nothing.
+- **Several blocks:** Shift+click takes the blocks to there, Ctrl+click adds one or takes it away, Shift+Up and Shift+Down
+  grow the choice. They are of one list. A drag, the keys and the menu act on all of them; the buttons on a row show for the
+  row under the mouse.
+- **The buttons** on the block under the mouse, or the selected one: its own, then Turn off, Duplicate, Delete. Each
+  tooltip has the key.
+- **The right-click menu:** the block's own items, then Cut, Copy, Paste, Duplicate, then Turn off, Move up, Move down, then
+  Delete.
+- **The keys:** Up and Down go to the block before or after, Tab and Enter open its values, Esc leaves them, Delete, Ctrl+X,
+  Ctrl+C, Ctrl+V and Ctrl+D as in Edit.
 - **The text of the file** is one step behind: Edit as text, or the text beside the blocks. A text with an error stays
   in its box, says why, and changes nothing.
 
@@ -234,8 +257,10 @@ A mask or a filter changes what the next edit or the list does. The user must al
 ## Drag and drop
 
 - **One helper:** kitui::ItemDrag (core/kit_surface.inc). A press becomes a drag after 4 pixels; the view captures the
-  mouse while it drags; a release outside the view, a lost capture or Esc cancels it.
-- **The sign:** a row that moves shows the grip and the kit's drop line (kitui::reorderRow, kitui::reorderDropLine). A
+  mouse while it drags; a release outside the view, a lost capture or Esc cancels it. A long list scrolls at its edges
+  while the drag is on (blockrows::EdgeScroll), also when the mouse is still.
+- **The sign:** a row that moves shows the grip and the kit's drop line (kitui::reorderRow, kitui::reorderDropLine; painted by
+  hand: kitpaint::drawReorderRow and drawDropLine). A
   drop into a group (a folder, a layer) outlines the group's row.
 - **The cursor** shows the move (SizeAll for a move on the map, SizeNS for a row).
 - Each drag is one undo step, or (a file that moves) one file operation with a message.
@@ -303,7 +328,16 @@ Places that do not follow a pattern yet. Each has a reason, or it is work to do.
 - Direct msgbox::ask in two core views: the Mod terrain mapper and the Ramp and bridge mapper (kept: mod
   tools for the mod team, terse on purpose).
 
+**Lists of blocks**
+
+- Unit effects and auras: no selection, no drag and no keys for a block (kept: their order means nothing, and a value is
+  selected with Tab). Duplicate and Delete are on the card and in its menu.
+- A mission's choices and animation steps: no Turn off (their files have no such state).
+- Classic triggers: Ctrl+Up and Ctrl+Down move a row too (kept: the keys of earlier releases), and Tab goes on to the page's
+  next part after the last value.
+- The trigger lists at the left (Classic triggers, Dynamic triggers, Triggers) are lists of triggers, not blocks: the grip
+  starts the drag in Classic triggers.
+
 **Drag and drop**
 
-- kitui::ItemDrag is used by the Layer list, the Custom list, Map strings, the Units list, Classic triggers and the
-  Triggers pane. The kit's own drags (the tree, the tab strip) and the Map tabs have their own code, with the same 4 px.
+- kitui::ItemDrag is used by the Layer list, the Custom list, Map strings, the Units list and each list of blocks. The kit's own drags (the tree, the tab strip) and the Map tabs have their own code, with the same 4 px.

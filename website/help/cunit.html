@@ -1,6 +1,6 @@
 <h1 id="units-in-memory-cunit">Units in memory (CUnit)</h1>
 <p>A unit (CUnit) is a unit on the map, or in a transport, a hangar or a production queue. It starts with the fields of a flingy (<a href="cflingy.html">CFlingy</a>).</p>
-<p>In an EUD project, the Units blocks of the Triggers workspace (for example For each unit and A unit's type is) read and change these fields through epScript's CUnit type.</p>
+<p>In an EUD project, the Units blocks of the Triggers workspace (for example For each unit and Unit type) read and change these fields through epScript's CUnit type.</p>
 <p>Each CUnit has 336 bytes (0x150). The table is at <code>0x59CCA8</code> and has 1700 entries. The addresses are for game version 1.16.1: other versions can have other addresses. The game keeps the entries in linked lists (each entry has the address of the previous and the next entry in its list). The table and the lists:</p>
 <table>
 <tr><th>Address</th><th>Name in the source</th></tr>

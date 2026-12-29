@@ -341,7 +341,15 @@ public:
             if (e.button == 0) return press(e), true;
             return e.button == 1;
         case draw::MouseKind::Move:
-            if (drag_.move(*this, e.pt)) dropTarget(e.pt.y);
+            if (drag_.move(*this, e.pt)) {
+                dropTarget(e.pt.y);
+                edge_.at(*this, e.pt.y, 0, height(), [this, y = e.pt.y](int by) {
+                    if (!drag_.dragging()) return false;
+                    dropTarget(y);
+                    const int was = std::exchange(scroll_, std::clamp(scroll_ + by, 0, std::max(0, content_ - height())));
+                    return invalidate(), scroll_ != was;
+                });
+            }
             return invalidate(), true;
         case draw::MouseKind::Up: {
             if (e.button == 1) return menu(e.pt), true;
@@ -471,6 +479,7 @@ private:
     int anchor_ = -1, focus_ = -1;  // the row that Shift+click reaches from; the chip that Tab is on
     std::set<int> folded_;
     kitui::ItemDrag drag_;
+    blockrows::EdgeScroll edge_;
     bool markPress_ = false, reveal_ = false;
     std::string copied_;  // the text that Copy put on the clipboard: its rows are the file's, also those that StarDraft does not know
     draw::Point mouse_{-1, -1};
@@ -690,7 +699,7 @@ private:
         if (container) {
             const bool folded = folded_.count(ref.card) != 0;
             const draw::Rect arrow{x + blockrows::textX(), y + blockrows::pad(), x + blockrows::textX() + scale(16), y + blockrows::pad() + blockrows::lineH()};
-            kitpaint::drawGlyph(c, arrow, folded ? UiIcon::ChevronRight : UiIcon::ChevronDown, kDim, 9);
+            kitpaint::drawFold(c, arrow, !folded, arrow.contains(mouse_));
             hits_.push_back({arrow, [this, card = ref.card](draw::Rect) { if (!folded_.erase(card)) folded_.insert(card); }, L""});
         }
         sentence(c, all, ref, x + in, y + blockrows::pad(), w, moving, true);
@@ -991,9 +1000,10 @@ private:
         if (datOf(e)) m.push_back(menuItem(5, tr(L"Open data entry")));
         if (e.kind == K::Spawn) m.push_back(menuItem(6, tr(L"Select on the map\x2026")));
         if (on) m.push_back(menuItem(2, tr(L"Add action\x2026"))), m.push_back(menuSeparator());
-        for (const auto& [id, name] : {std::pair{int(ID_EDIT_CUT), L"Cut"}, {int(ID_EDIT_COPY), L"Copy"}, {int(ID_EDIT_PASTE), L"Paste"}, {int(ID_EDIT_DUPLICATE), L"Duplicate"}, {int(ID_EDIT_DELETE), L"Delete"}})
+        for (const auto& [id, name] : {std::pair{int(ID_EDIT_CUT), L"Cut"}, {int(ID_EDIT_COPY), L"Copy"}, {int(ID_EDIT_PASTE), L"Paste"}, {int(ID_EDIT_DUPLICATE), L"Duplicate"}})
             m.push_back(menuItem(id, tr(name), keymapMenuText(id), !on && id != ID_EDIT_PASTE));
         if (on) m.push_back(menuSeparator()), m.push_back(menuItem(3, tr(L"Move up"), L"Alt+Up")), m.push_back(menuItem(4, tr(L"Move down"), L"Alt+Down"));
+        if (on) m.push_back(menuSeparator()), m.push_back(menuItem(ID_EDIT_DELETE, tr(L"Delete"), keymapMenuText(ID_EDIT_DELETE)));
         modFilesMenu(*this, pt, m, [this, pt, e](int pick) {
             if (pick == 1) editCard(sel_.card, headOf(sel_.card));
             else if (pick == 2) addRowTo(sel_.card, {pt.x, pt.y, pt.x, pt.y});

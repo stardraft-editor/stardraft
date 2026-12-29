@@ -1019,10 +1019,7 @@ public:
             const int fh = scale(22);
             const draw::Rect fold{0, y, W, y + fh};
             const bool open = stripMoreOpen();
-            c.icon({0, y, scale(16), y + fh}, int(open ? UiIcon::ChevronDown : UiIcon::ChevronRight), hot(fold) ? kText : kDim, scale(16));
-            c.text({scale(18), y, W, y + fh}, tr(L"More"), hot(fold) ? kText : kDim, draw::kMiddle);
-            const int lineL = scale(18) + c.measure(tr(L"More")) + scale(8);
-            if (lineL < W) c.fill({lineL, y + fh / 2, W, y + fh / 2 + 1}, kBorder);
+            kitpaint::drawListHeading(c, fold, tr(L"More"), open, false, hot(fold));
             addHit(fold, [] {
                 bool& o = stripMoreOpen();
                 o = !o;

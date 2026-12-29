@@ -332,17 +332,18 @@ inline bool crigEditValue(CtPageHost& h, const draw::View& from, draw::Point at,
 inline void ctCrigArgClick(CtPageHost& h, int k, const draw::View& from, draw::Rect r) {
     const ClassicCrig* row = ctModelCrig(h.model());
     if (!row) return;
+    auto set = [&h](const std::string& line) { ctSetCrigLine(h, line), h.buildEditor(); };  // (the details show it too)
     auto l = stardraft::cmbw::parseCrigLine(row->line);
     if (!l.command) {  // a line of text: typed
         std::string v = row->line;
-        if (h.editText(tr(L"Line of the comment"), tr(L"Line of the comment"), v)) ctSetCrigLine(h, v);
+        if (h.editText(tr(L"Line of the comment"), tr(L"Line of the comment"), v)) set(v);
         return;
     }
     if (k == int(l.command->args.size())) {  // (the chip after the values: the rest of the line)
         std::string v = l.rest;
         if (!h.editText(tr(L"The rest of the command"), tr(L"The rest of the command"), v)) return;
         l.rest = v;
-        return ctSetCrigLine(h, stardraft::cmbw::crigLineText(l));
+        return set(stardraft::cmbw::crigLineText(l));
     }
     // (Select on the map: the value goes into the same row when the page is back, if its line is the same)
     CtPageHost* hp = &h;
@@ -363,8 +364,8 @@ inline void ctCrigArgClick(CtPageHost& h, int k, const draw::View& from, draw::R
     // A whole recolor line pasted into a value (Tools > Cosmonarchy > Recolor preview's Copy: "recolor (1 0.8 0.8 1 1) 2"):
     // the action is that line.
     stardraft::cmbw::RecolorValue rv;
-    if (k < int(l.values.size()) && stardraft::cmbw::parseRecolorLine(l.values[size_t(k)], rv)) return ctSetCrigLine(h, l.values[size_t(k)]);
-    ctSetCrigLine(h, stardraft::cmbw::crigLineText(l));
+    if (k < int(l.values.size()) && stardraft::cmbw::parseRecolorLine(l.values[size_t(k)], rv)) return set(l.values[size_t(k)]);
+    set(stardraft::cmbw::crigLineText(l));
 }
 
 // What the game says of the selected command row's line in its Comment (crigCommentProblems): the action rows before it from

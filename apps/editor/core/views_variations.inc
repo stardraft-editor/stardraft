@@ -99,7 +99,7 @@ struct VariationsView : draw::View {
         const int flags = draw::kLeft | draw::kMiddle | draw::kEllipsis;
         // The title row: a chevron and "Variations" (a click folds or opens it); a note after it when there is no picture.
         const draw::Color tc = titleHot ? kText : kDim;
-        c.icon({pad() - scale(2), 0, pad() + scale(14), titleH()}, int(open() ? UiIcon::ChevronDown : UiIcon::ChevronRight), tc, scale(14));
+        kitpaint::drawFold(c, {pad() - scale(2), 0, pad() + scale(14), titleH()}, open(), titleHot);
         const std::wstring title = shellTr(L"Variations");
         const int tx = pad() + scale(16);
         c.text({tx, 0, width() - pad(), titleH()}, title, tc, flags);

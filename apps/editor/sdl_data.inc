@@ -668,7 +668,8 @@ public:
     std::vector<Area> areas;
     std::function<void()> pressed;  // a link pressed: its click when the mouse goes up
     std::function<void(draw::Point)> dragging;  // a picture's part pressed: it follows the mouse until it goes up
-    bool dragMoved = false, dragEdits = false;
+    bool dragMoved = false, dragEdits = false, dropped = true;
+    kitui::ItemDrag itemDrag;  // a row's drag: 4 px before it starts, Esc ends it
     std::function<void()> released;  // the pressed part's release (after a drag)
     // The wheel's steps that wait for a paint: the areas are of the values before the last step.
     bool stepPainted = true;
@@ -802,8 +803,8 @@ public:
     void soundButton(draw::Canvas& c, draw::Rect r, int sfx) override {  // a play / pause button for a sound (main.cpp: soundButton)
         bool playing = false;
         sdlSfxPlayed(sfx, playing);
-        kitpaint::drawGlyph(c, r, kitpaint::Ico(playing ? UiIcon::Pause : UiIcon::Play), kAccent);
-        areas.push_back({r, [sfx] { sdlSfxToggle(sfx), gSdlDataForm.invalidate(); }, playing ? L"Pause" : L"Play", draw::Cursor::Hand});
+        kitpaint::drawPlay(c, r, playing, hot(r), true);
+        areas.push_back({r, [sfx] { sdlSfxToggle(sfx), gSdlDataForm.invalidate(); }, kitpaint::playTip(playing, true), draw::Cursor::Hand});
     }
     void fieldMenu(draw::Canvas& c, const DatField&, uint32_t v, draw::Rect r) override {
         if (!dataScriptsOn()) return;
@@ -827,11 +828,13 @@ public:
         sdlDataCommitEdit();
         if (typed && !sdlScriptTextChanged()) return gSdlDataForm.invalidate(), true;  // (the steps are others now: no click on the ones before)
         pressed = a->click, dragging = a->drag, dragMoved = false, dragEdits = a->edit, released = a->release;
+        if (dragging && pressed) itemDrag.press(gSdlDataForm, 0, p);  // (a row: a click, or a drag after 4 px)
         if (dragging && !pressed) dragMoved = true, dragging(p);  // a press sets the value too (as on Windows)
         return true;
     }
     bool widgetDrag(draw::Point p) override {
         if (!dragging) return false;
+        if (itemDrag.armed() && !itemDrag.move(gSdlDataForm, p)) return true;
         dragMoved = true;
         dragging(p);
         gSdlDataForm.invalidate();
@@ -842,6 +845,13 @@ public:
         const bool moved = std::exchange(dragMoved, false), edits = std::exchange(dragEdits, false);
         auto release = std::exchange(released, nullptr);
         dragging = nullptr;
+        dropped = !lost;
+        if (lost) itemDrag.cancel(gSdlDataForm);
+        else if (itemDrag.armed()) {  // (released outside the form: no move)
+            const draw::Host* h = gSdlDataForm.host();
+            const bool was = itemDrag.dragging();
+            dropped = itemDrag.release(gSdlDataForm, h ? h->mouse(gSdlDataForm) : draw::Point{-1, -1}) >= 0 || !was;
+        }
         if (moved && release) release(), gSdlDataForm.invalidate();
         else if (moved && edits) sdlDataSaved(), gSdlDataForm.invalidate();  // a diagram's drag: the change is one undo step
         else if (click && !lost && !moved) click();
@@ -852,6 +862,7 @@ public:
         return true;
     }
     bool widgetCursor(draw::Point p, draw::Cursor& c) override {
+        if (itemDrag.dragging()) return c = draw::Cursor::SizeAll, true;
         const Area* a = areaAt(p, true);
         if (!a) a = areaAt(p);
         return a ? (c = a->cursor, true) : false;
@@ -1129,6 +1140,7 @@ void sdlFormDrag(draw::Rect r, std::function<void(draw::Point)> drag, std::funct
     const bool edit = release == nullptr;  // (no release: the drag changes the entry, saved when the mouse is let go)
     gSdlDataFormHost.areas.push_back({r, std::move(click), tip, cursor, std::move(drag), {}, edit, std::move(release)});
 }
+bool sdlFormDropped() { return gSdlDataFormHost.dropped; }
 void sdlFormAreaCursor(draw::Rect r, std::function<void()> click, const std::wstring& tip, draw::Cursor cursor) {
     gSdlDataFormHost.area(r, std::move(click), tip, cursor);
 }

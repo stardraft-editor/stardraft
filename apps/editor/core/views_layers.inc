@@ -47,7 +47,7 @@ public:
             kitpaint::drawListRow(c, row, picked || r == s.active, over);
             const MapLayer* layer = r >= 0 ? &s.stack.layers[size_t(r)] : &s.stack.background;
             const draw::Rect eye = eyeRect(y), lock = lockRect(y);
-            kitpaint::drawIconFace(c, eye, layer->visible ? UiIcon::Show : UiIcon::ShowOff, kitpaint::Tone::Quiet, false, over && eye.contains(pointer_));
+            kitpaint::drawEye(c, eye, layer->visible, over && eye.contains(pointer_));
             int nameLeft = eye.right + scale(6);
             const int nameRight = lock.left - scale(4);
             if (layer->linkedTo) {  // (a linked duplicate: the link before its name, and its name in italics' place: dim)

@@ -21,21 +21,21 @@
   },
   "cond.commandmost": {
     "unit": "The unit type to compare. Any unit, Men, Buildings and Factories count groups of types.",
-    "who": "The player to test. It is the current player inside For each player, and you can pick another player."
+    "who": "The player to test. It is the current player inside For each player, and you can select another player."
   },
   "cond.commandmostat": {
     "unit": "The unit type to compare. Any unit, Men, Buildings and Factories count groups of types.",
     "where": "The location where the units are counted. Anywhere counts the whole map.",
-    "who": "The player to test. It is the current player inside For each player, and you can pick another player."
+    "who": "The player to test. It is the current player inside For each player, and you can select another player."
   },
   "cond.commandleast": {
     "unit": "The unit type to compare. Any unit, Men, Buildings and Factories count groups of types.",
-    "who": "The player to test. It is the current player inside For each player, and you can pick another player."
+    "who": "The player to test. It is the current player inside For each player, and you can select another player."
   },
   "cond.commandleastat": {
     "unit": "The unit type to compare. Any unit, Men, Buildings and Factories count groups of types.",
     "where": "The location where the units are counted. Anywhere counts the whole map.",
-    "who": "The player to test. It is the current player inside For each player, and you can pick another player."
+    "who": "The player to test. It is the current player inside For each player, and you can select another player."
   },
   "cond.unitis": {
     "unit": "The unit to check. It comes from a unit loop, a unit selected on the map, or a unit variable.",
@@ -57,17 +57,17 @@
   },
   "cond.mostkills": {
     "unit": "The unit type to count kills of. Any unit, Men, Buildings and Factories count groups of types.",
-    "who": "The player to test. It is the current player inside For each player, and you can pick another player."
+    "who": "The player to test. It is the current player inside For each player, and you can select another player."
   },
   "cond.leastkills": {
     "unit": "The unit type to count kills of. Any unit, Men, Buildings and Factories count groups of types.",
-    "who": "The player to test. It is the current player inside For each player, and you can pick another player."
+    "who": "The player to test. It is the current player inside For each player, and you can select another player."
   },
   "cond.deaths": {
     "player": "The player or group of players whose losses count.",
     "cmp": "How the count compares with the number: at least, at most or exactly.",
     "n": "The number of lost units to compare with.",
-    "unit": "The unit type whose losses count. Only one type is allowed, so groups such as Men do not work. Kill unit adds to this count; Remove unit does not."
+    "unit": "The unit type whose losses count. Only one type is allowed, so groups such as Men do not work. Kill units adds to this count. Remove units does not."
   },
   "cond.accumulate": {
     "player": "The player or group of players whose resources count.",
@@ -77,29 +77,29 @@
   },
   "cond.mostresources": {
     "res": "The resource to compare: minerals, gas, or minerals and gas added together.",
-    "who": "The player to test. It is the current player inside For each player, and you can pick another player."
+    "who": "The player to test. It is the current player inside For each player, and you can select another player."
   },
   "cond.leastresources": {
     "res": "The resource to compare: minerals, gas, or minerals and gas added together.",
-    "who": "The player to test. It is the current player inside For each player, and you can pick another player."
+    "who": "The player to test. It is the current player inside For each player, and you can select another player."
   },
   "cond.score": {
     "player": "The player or group of players whose score is checked.",
-    "score": "The score to check: Total, Units, Buildings, Units and buildings, Kills, Razings, Kills and razings, or Custom. Custom is a free score that Set score changes.",
+    "score": "The score to check: Total, Units, Buildings, Units and buildings, Kills, Razings, Kills and razings, or Custom. Custom is a free score that Change score changes.",
     "cmp": "How the count compares with the number: at least, at most or exactly.",
     "n": "The score value to compare with."
   },
   "cond.highestscore": {
     "score": "The score kind to compare: Total, Units, Buildings, Units and buildings, Kills, Razings, Kills and razings, or Custom.",
-    "who": "The player to test. It is the current player inside For each player, and you can pick another player."
+    "who": "The player to test. It is the current player inside For each player, and you can select another player."
   },
   "cond.lowestscore": {
     "score": "The score kind to compare: Total, Units, Buildings, Units and buildings, Kills, Razings, Kills and razings, or Custom.",
-    "who": "The player to test. It is the current player inside For each player, and you can pick another player."
+    "who": "The player to test. It is the current player inside For each player, and you can select another player."
   },
   "cond.elapsed": {
     "cmp": "How the game time compares with the number of seconds. Use at least or at most, because triggers do not run every second.",
-    "s": "The number of game seconds, counted at the game speed that the players chose."
+    "s": "The number of game seconds, counted at the game speed that the players selected."
   },
   "cond.timer": {
     "timer": "The timer to check: a timer variable from Definitions.",
@@ -181,7 +181,7 @@
   },
   "cond.prop.sprite": {
     "sprite": "The sprite from sprites.dat to check.",
-    "prop": "The sprite value to check, such as whether the sprite is visible.",
+    "prop": "The sprite value to check, such as if the sprite is visible.",
     "cmp": "How the sprite value compares with the value.",
     "value": "The value to compare with. For a yes or no value, 1 means yes and 0 means no."
   },
@@ -193,7 +193,7 @@
   },
   "cond.prop.order": {
     "order": "The order from orders.dat to check.",
-    "prop": "The order value to check, such as whether players can queue or interrupt the order, or the weapon or technology that it uses.",
+    "prop": "The order value to check, such as if players can queue or interrupt the order, or the weapon or technology that it uses.",
     "cmp": "How the order value compares with the value.",
     "value": "The value to compare with. For a yes or no value, 1 means yes and 0 means no."
   },
@@ -229,15 +229,15 @@
   },
   "val.prop.sprite": {
     "sprite": "The sprite from sprites.dat to read.",
-    "prop": "The sprite setting to read, such as whether it is visible."
+    "prop": "The sprite setting to read, such as if it is visible."
   },
   "val.prop.image": {
     "image": "The image from images.dat to read.",
-    "prop": "The image setting to read, such as whether it is drawn while cloaked."
+    "prop": "The image setting to read, such as if it is drawn while cloaked."
   },
   "val.prop.order": {
     "order": "The order from orders.dat to read.",
-    "prop": "The order setting to read, such as whether it can be queued."
+    "prop": "The order setting to read, such as if it can be queued."
   },
   "val.resources": {
     "res": "The resource to read: minerals, gas, or both added together.",
@@ -280,7 +280,7 @@
     "other": "The player that the first player is compared to."
   },
   "cond.sharesvision": {
-    "player": "The player that gives its vision. The condition checks whether it shares its vision.",
+    "player": "The player that gives its vision. The condition checks if it shares its vision.",
     "other": "The player that receives the vision. It sees what the units of the first player see."
   },
   "cond.unitselected": {
@@ -416,7 +416,7 @@
   },
   "val.bitand": {
     "a": "The first number.",
-    "b": "The second number. Its set bits choose the bits of the first number to keep."
+    "b": "The second number. Its set bits select the bits of the first number to keep."
   },
   "val.bitor": {
     "a": "The first number.",
@@ -512,7 +512,7 @@
   },
   "cond.unitkilledby": {
     "unit": "The unit to check. It comes from a unit loop, a unit selected on the map, or a unit variable.",
-    "player": "The player who attacked the unit last. Pick a player, or the current player."
+    "player": "The player who attacked the unit last. Select a player, or the current player."
   },
   "cond.chatstarts": {
     "player": "The player who types in the chat. The current player is the default.",

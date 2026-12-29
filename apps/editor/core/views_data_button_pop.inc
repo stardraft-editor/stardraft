@@ -60,8 +60,7 @@ public:
         // The button as the card shows it, and its tooltip.
         const int cell = scale(64);
         const draw::Rect card{x0, y, x0 + cell, y + cell};
-        c.fill(card, draw::rgb(26, 28, 32));
-        c.roundBox({card.left - 1, card.top - 1, card.right, card.bottom}, draw::kNone, kAccent, float(scale(4)), 2);  // (a 2 px line on the box's edge)
+        kitpaint::drawPictureCell(c, card, false, false);
         if (const draw::Image ic = host_.icon("icons", button_.icon)) c.fitted(ic, {card.left + scale(5), card.top + scale(5), card.right - scale(5), card.bottom - scale(5)});
         int th = 0;
         if (button_.enabledString) {

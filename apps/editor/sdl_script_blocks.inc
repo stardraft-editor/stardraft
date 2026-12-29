@@ -333,11 +333,8 @@ int paintSentence(draw::Canvas& c, const Block& b, int step, draw::Rect head, in
     });
 }
 
-void dragStep(int i, draw::Point pt) {
-    if (!g.dragging) {
-        g.dragging = true, g.dragOf = int(g.flow.size()), g.dragEdits = g.edits;
-        if (!chosen().count(i)) g.marks.clear(), g.anchor = g.step = i;
-    }
+// Where the dragged steps go for the mouse at `pt`.
+void placeStep(draw::Point pt) {
     g.drop = -1;
     if (g.dragOf != int(g.flow.size()) || g.dragEdits != g.edits) return gSdlDataForm.invalidate();  // (other steps are there: no move)
     for (int k = 0; k < int(g.rects.size()); ++k)
@@ -345,6 +342,23 @@ void dragStep(int i, draw::Point pt) {
     g.drop = std::max(1, g.drop);
     while (g.drop > 1 && last(g.flow[size_t(g.drop) - 1])) --g.drop;  // (nothing runs after a jump)
     gSdlDataForm.invalidate();
+}
+void dragStep(int i, draw::Point pt) {
+    if (!g.dragging) {
+        g.dragging = true, g.dragOf = int(g.flow.size()), g.dragEdits = g.edits;
+        if (!chosen().count(i)) g.marks.clear(), g.anchor = g.step = i;
+    }
+    static blockrows::EdgeScroll edge;
+    placeStep(pt);
+    edge.at(gSdlDataForm, pt.y, 0, gSdlDataForm.height(), [pt](int by) {
+        if (!g.dragging) return false;
+        placeStep(pt);
+        int range = 0, page = 0, pos = 0;
+        gSdlDataForm.windowScrollBar(range, page, pos);
+        int& scroll = dataState().formScroll;
+        const int was = std::exchange(scroll, std::clamp(scroll + by, 0, std::max(0, range + 1 - page)));
+        return scroll != was;
+    });
 }
 
 void paintSteps(draw::Canvas& c, const kitpaint::FormLayout& l, int& y) {
@@ -394,16 +408,20 @@ void paintSteps(draw::Canvas& c, const kitpaint::FormLayout& l, int& y) {
                 c.fill({head.left + 1, head.top + 1, head.right - 1, head.bottom - 1}, kAccent, place == ran.back() ? 60 : 24);
             const std::wstring tip = s.kind == Step::Raw && b.parts.size() == 1 && b.parts[0].mono ? rawProblem(s) : s.kind == Step::Command || s.kind == Step::Raw ? widen(s.op) : L"";
             if (movable(i))
-                sdlFormDrag(head, [i](draw::Point p) { dragStep(i, p); }, [i] { pressStep(i); }, tip, draw::Cursor::Arrow, [] {
-                    g.dragging = false;
-                    if (g.drop > 0) moveSteps(chosen(), std::exchange(g.drop, -1));
-                    gSdlDataForm.invalidate();
-                });
-            else sdlFormArea(head, [i] { pressStep(i); }, tip, false);
-            sdlFormMenu([i, head](draw::Point at) { stepMenu(at, i, head); });
+                for (const bool grip : {false, true}) {  // (two areas: the grip has a cursor of its own)
+                    sdlFormDrag({head.left, head.top, grip ? head.left + scale(20) : head.right, head.bottom}, [i](draw::Point p) { dragStep(i, p); }, [i] { pressStep(i); }, tip,
+                                grip ? draw::Cursor::SizeAll : draw::Cursor::Arrow, [] {
+                                    g.dragging = false;
+                                    const int to = std::exchange(g.drop, -1);
+                                    if (to > 0 && sdlFormDropped()) moveSteps(chosen(), to);
+                                    gSdlDataForm.invalidate();
+                                });
+                    sdlFormMenu([i, head](draw::Point at) { stepMenu(at, i, head); });
+                }
+            else sdlFormArea(head, [i] { pressStep(i); }, tip, false), sdlFormMenu([i, head](draw::Point at) { stepMenu(at, i, head); });
             if (label) {
                 const draw::Rect arrow{x + blockrows::textX(), head.top + blockrows::pad(), x + blockrows::textX() + scale(16), head.top + blockrows::pad() + blockrows::lineH()};
-                kitpaint::drawGlyph(c, arrow, folded ? UiIcon::ChevronRight : UiIcon::ChevronDown, kDim, 9);
+                kitpaint::drawFold(c, arrow, !folded, !g.dragging && sdlFormHot(arrow));
                 sdlFormArea(arrow, [name = s.op] {
                     if (!g.folded.erase(name)) {
                         g.folded.insert(name);

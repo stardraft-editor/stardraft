@@ -611,6 +611,7 @@ public:
         case ID_EDIT_COPY: copySelected(false); return true;
         case ID_EDIT_CUT: copySelected(true); return true;
         case ID_EDIT_PASTE: paste(); return true;
+        case ID_EDIT_SELECTALL: selectList(); return true;
         }
         return false;
     }
@@ -667,9 +668,14 @@ public:
         }
         if (e.kind == draw::MouseKind::Leave) return invalidate(), true;
         if (e.kind == draw::MouseKind::Move) {
-            if (drag_.on) {
-                drag_.moved = drag_.moved || std::abs(e.pt.y - drag_.from.y) > scale(4);
-                if (drag_.moved) dropAt(e.pt);
+            if (drag_.move(*this, e.pt)) {
+                dropAt(e.pt);
+                edge_.at(*this, e.pt.y, 0, viewH_, [this, pt = e.pt](int by) {
+                    if (!drag_.dragging()) return false;
+                    dropAt(pt);
+                    const int was = std::exchange(scroll_, std::clamp(scroll_ + by, 0, std::max(0, contentH_ - viewH_)));
+                    return invalidate(), scroll_ != was;
+                });
             }
             invalidate();
             return true;
@@ -678,30 +684,38 @@ public:
             if (!hasFocus()) focus();
             const Hit* h = hitAt(e.pt);
             if (!h) return true;
+            focus_ = -1, markPress_ = false;
             if (h->drag) {
-                drag_ = {};
-                drag_.on = true, drag_.from = e.pt, drag_.list = h->list, drag_.index = h->index, drag_.click = h->click;
-                if (host()) host()->capture(*this, true);
+                const Sel at{h->list, h->index};
+                if (e.mods & (draw::kCtrl | draw::kShift)) return markClick(at, (e.mods & draw::kShift) != 0), true;
+                markPress_ = chosen().size() > 1 && isOn(at);  // (one of several: a drag moves them all)
+                if (markPress_) sel_.index = at.index, marksOf_ = sel_;
+                else selectBlock(at);
+                if (e.kind == draw::MouseKind::Down) drag_.press(*this, 0, e.pt);
+                invalidate();
                 return true;
             }
+            if (h->chip) selectBlock({h->list, h->index});
             if (h->click) {
                 auto f = h->click;
                 f();
             }
             return true;
         }
-        if (e.kind == draw::MouseKind::Up && e.button == 0 && drag_.on) {
-            Drag d = drag_;
-            drag_ = {};
-            if (host()) host()->capture(*this, false);
-            if (d.moved && d.dropOk) moveBlock(d.list, d.index, d.dropList, d.dropIndex);
-            else if (!d.moved && d.click) d.click();
+        if (e.kind == draw::MouseKind::Up && e.button == 0 && drag_.armed()) {
+            const bool was = drag_.dragging(), in = drag_.release(*this, e.pt) >= 0;  // (released outside the page: no move)
+            const Sel to = std::exchange(drop_, {});
+            if (was && in && to.index >= 0) moveChosen(to.list, to.index);
+            else if (!was && markPress_) marks_.clear();  // (a plain click on one of several: only that one)
+            markPress_ = false;
             invalidate();
             return true;
         }
         return false;
     }
-    void captureLost() override { drag_ = {}; }
+    void captureLost() override {
+        if (drag_.armed()) drag_.cancel(*this), drop_ = {}, markPress_ = false, invalidate();
+    }
     draw::Rect wheelTarget(draw::Point pt) override {
         const Hit* h = hitAt(pt);
         return h && h->step ? h->r : draw::Rect{};
@@ -713,13 +727,16 @@ public:
         if ((e.mods & draw::kAlt) && (e.key == draw::Key::Up || e.key == draw::Key::Down)) return nudge(e.key == draw::Key::Up ? -1 : 1), true;
         if (e.mods & (draw::kCtrl | draw::kAlt | draw::kSuper)) return false;
         if (e.key == draw::Key::Delete) return removeSelected(), true;
-        if (e.key == draw::Key::Up || e.key == draw::Key::Down) return step(e.key == draw::Key::Up ? -1 : 1), true;
-        if (e.key == draw::Key::Enter && sel_.index >= 0) return editFirstValue(), true;
+        if (e.key == draw::Key::Up || e.key == draw::Key::Down) return step(e.key == draw::Key::Up ? -1 : 1, (e.mods & draw::kShift) != 0), true;
+        if ((e.key == draw::Key::Enter || e.key == draw::Key::Tab) && sel_.index >= 0) return editValue(e.key == draw::Key::Enter ? 0 : e.mods & draw::kShift ? -1 : 1);
+        if (e.key == draw::Key::Escape) return focus_ = -1, marks_.clear(), invalidate(), true;
         return false;
     }
     draw::Cursor cursor(draw::Point pt) override {
+        if (drag_.dragging()) return draw::Cursor::SizeAll;
         const Hit* h = hitAt(pt);
-        return h && (h->click || h->drag) ? draw::Cursor::Hand : draw::Cursor::Arrow;
+        if (h && h->drag) return pt.x < h->r.left + scale(20) ? draw::Cursor::SizeAll : draw::Cursor::Arrow;
+        return h && h->click ? draw::Cursor::Hand : draw::Cursor::Arrow;
     }
     std::wstring tip(draw::Point pt) override {
         const Hit* h = hitAt(pt);
@@ -739,7 +756,7 @@ public:
         std::string s = "aiscripts=" + std::to_string(gAi.proj.scripts.size()) + " sel=" + std::to_string(gAi.sel) + " problems=" + std::to_string(gAi.problems.size()) +
                         " space=" + std::to_string(gAi.space) + " steps=" + std::to_string(gAi.at);
         if (search_.visible()) s += " found=" + std::to_string(found_) + " side=" + std::to_string(sideAt_);
-        if (const ai::Doc* d = doc()) s += " id=" + d->id + " blocks=" + std::to_string(d->body.size());
+        if (const ai::Doc* d = doc()) s += " id=" + d->id + " blocks=" + std::to_string(d->body.size()) + orderLine(*d);
         return s;
     }
 
@@ -749,6 +766,7 @@ private:
     struct Sel {
         ListPath list;
         int index = -1;
+        bool operator==(const Sel&) const = default;
     };
     struct Hit {
         draw::Rect r;
@@ -760,15 +778,7 @@ private:
         std::function<void(int)> step = nullptr;         // the wheel: that many notches up
         std::function<void(draw::Point)> menu = nullptr;  // the right button
         int param = -1;                                  // the block's value that it changes
-    };
-    struct Drag {
-        bool on = false, moved = false, dropOk = false;
-        draw::Point from;
-        ListPath list;
-        int index = -1;
-        ListPath dropList;
-        int dropIndex = -1;
-        std::function<void()> click;
+        bool chip = false;                               // a value of the block's sentence (Tab and Enter open it)
     };
     struct Slot {  // a place a dragged block can go: before block `index` of `list`, at y
         ListPath list;
@@ -783,7 +793,15 @@ private:
     std::vector<Slot> slots_;
     draw::Point mouse_{-1, -1};
     Sel sel_;
-    Drag drag_;
+    std::set<int> marks_;      // several blocks chosen in the selected one's list (with it), while marksOf_ is the selected block
+    Sel marksOf_;
+    int anchor_ = -1;          // where a Shift+click range starts
+    int focus_ = -1;           // the selected block's value that Tab is on
+    kitui::ItemDrag drag_;     // the chosen blocks' drag (4 px before it starts, Esc ends it)
+    blockrows::EdgeScroll edge_;
+    Sel drop_;                 // where they go (index -1: nowhere)
+    bool markPress_ = false;   // the press was on one of several chosen blocks
+    int chipNo_ = 0;           // (the sentence that paints: the number of its next value)
     int scroll_ = 0, contentH_ = 0, viewH_ = 0;
     bool issuesOpen_ = false;  // (Check for issues)
     std::vector<int> rowH_;    // the height of each block's sentence, in the order of the rows; of the text and the place below
@@ -816,7 +834,7 @@ private:
             if (it->r.contains(p)) return &*it;
         return nullptr;
     }
-    bool hot(draw::Rect r) const { return r.contains(mouse_) && !drag_.moved; }
+    bool hot(draw::Rect r) const { return r.contains(mouse_) && !drag_.dragging(); }
     void hit(draw::Rect r, std::function<void()> click, const std::wstring& tip = L"") { hits_.push_back({r, std::move(click), tip}); }
 
     static ai::Doc* doc() { return aiViewing() ? &*gAi.viewed : gAi.sel >= 0 && gAi.sel < int(gAi.proj.scripts.size()) ? &gAi.proj.scripts[size_t(gAi.sel)] : nullptr; }
@@ -1275,40 +1293,35 @@ private:
     }
 
     // --- The menus of the right button ----------------------------------------------------------------------------------------
-    static stardraft::kit::MenuItem menuItem(const std::wstring& label, UiIcon icon, std::function<void()> run, bool enabled = true, const wchar_t* keys = L"") {
-        stardraft::kit::MenuItem m;
-        m.label = label, m.icon = int(icon), m.enabled = enabled, m.run = std::move(run), m.shortcut = keys;
-        return m;
-    }
-    static stardraft::kit::MenuItem menuLine() {
-        stardraft::kit::MenuItem m;
-        m.separator = true;
-        return m;
-    }
     void entryMenu(draw::Point at, const std::string& dat, int id) {
         const auto open = [dat, id] {
             dataLoadForProject();
             dataGoTo(dat, id);
         };
-        shellPopupMenuAt(*this, at, {menuItem(tr(L"Open in Data"), UiIcon::OpenExternal, open)}, entryName(dat, id), {});
+        shellPopupMenuAt(*this, at, {blockrows::menuItem(tr(L"Open in Data"), UiIcon::OpenExternal, open)}, entryName(dat, id), {});
     }
     void blockMenu(const ListPath& list, int index, draw::Point at) {
         ai::Doc* d = doc();
         const ai::Node* n = d ? nodeIn(*d, list, index) : nullptr;
         if (!n) return;
-        sel_ = {list, index}, invalidate();
-        const int count = int(listIn(*d, list)->size());
-        shellPopupMenuAt(*this, at,
-                         {menuItem(tr(L"Cut"), UiIcon::Cut, [this] { copySelected(true); }, true, L"Ctrl+X"), menuItem(tr(L"Copy"), UiIcon::Copy, [this] { copySelected(false); }, true, L"Ctrl+C"),
-                          menuItem(tr(L"Paste"), UiIcon::Paste, [this] { paste(); }, !clip_.empty(), L"Ctrl+V"), menuItem(tr(L"Duplicate"), UiIcon::Duplicate, [this] { duplicateSelected(); }, true, L"Ctrl+D"), menuLine(),
-                          menuItem(n->enabled ? tr(L"Turn off") : tr(L"Turn on"), UiIcon::Power, [this, list, index] { toggle(list, index); }), menuItem(tr(L"Move up"), UiIcon::MoveUp, [this] { nudge(-1); }, index > 0, L"Alt+Up"),
-                          menuItem(tr(L"Move down"), UiIcon::MoveDown, [this] { nudge(1); }, index + 1 < count, L"Alt+Down"), menuLine(), menuItem(tr(L"Delete"), UiIcon::Delete, [this] { removeSelected(); }, true, L"Del")},
-                         ai::nodeParams(*n).empty() ? aiText(ai::kindInfo(n->kind).title) : tr(L"Block"), {});
+        if (!isOn({list, index})) selectBlock({list, index});
+        else sel_.index = index, marksOf_ = sel_;  // (the menu acts on all of them)
+        invalidate();
+        const std::vector<int> at0 = chosen();
+        blockrows::MenuDo m;
+        m.cut = [this] { copySelected(true); }, m.copy = [this] { copySelected(false); }, m.duplicate = [this] { duplicateSelected(); }, m.remove = [this] { removeSelected(); };
+        if (!clip_.empty()) m.paste = [this] { paste(); };
+        m.off = !n->enabled, m.toggle = [this] { toggleChosen(); };
+        if (at0.front() > 0) m.up = [this] { nudge(-1); };
+        if (at0.back() + 1 < int(listIn(*d, list)->size())) m.down = [this] { nudge(1); };
+        std::vector<stardraft::kit::MenuItem> items;
+        blockrows::addMenu(items, std::move(m));
+        shellPopupMenuAt(*this, at, std::move(items), ai::nodeParams(*n).empty() ? aiText(ai::kindInfo(n->kind).title) : tr(L"Block"), {});
     }
     void scriptMenu(int i, draw::Point at) {
         if (i < 0 || i >= int(gAi.proj.scripts.size())) return;
         shellPopupMenuAt(*this, at,
-                         {menuItem(tr(L"Duplicate"), UiIcon::Duplicate, [this, i] {
+                         {blockrows::menuItem(tr(L"Duplicate"), UiIcon::Duplicate, [this, i] {
                               const std::string id = freeId();
                               gAi.viewed.reset();  // (a script of the mod's file that shows does not come into the project with it)
                               aiEdit(tr(L"Duplicate script"), [&](ai::Project& p) {
@@ -1320,7 +1333,7 @@ private:
                               sel_ = {}, scroll_ = 0;
                               invalidate();
                           }),
-                          menuItem(tr(L"Delete"), UiIcon::Delete, [this, i] { deleteScript(i); })},
+                          blockrows::menuItem(tr(L"Delete"), UiIcon::Delete, [this, i] { deleteScript(i); })},
                          widen(gAi.proj.scripts[size_t(i)].name), {});
     }
     // Selects the Label block `name`, and the view scrolls to it.
@@ -1460,15 +1473,73 @@ private:
         });
         sel_ = {list, at};
     }
+    // --- The chosen blocks: the selected one, or several of its list (Shift+click, Ctrl+click) ---
+    std::vector<int> chosen() const {
+        if (sel_.index < 0) return {};
+        if (marks_.size() > 1 && marksOf_ == sel_ && marks_.count(sel_.index)) return {marks_.begin(), marks_.end()};
+        return {sel_.index};
+    }
+    bool isOn(const Sel& s) const {
+        const std::vector<int> all = chosen();
+        return s.list == sel_.list && std::find(all.begin(), all.end(), s.index) != all.end();
+    }
+    // The blocks in their order (a kind and a command's number; - off, * chosen; a block's lists in brackets).
+    std::string orderLine(const ai::Doc& d) const {
+        std::string s = " order=";
+        const std::function<void(const std::vector<ai::Node>&, const ListPath&)> list = [&](const std::vector<ai::Node>& v, const ListPath& at) {
+            for (int i = 0; i < int(v.size()); ++i) {
+                const ai::Node& n = v[size_t(i)];
+                s += (i ? "," : "") + std::to_string(int(n.kind)) + "." + std::to_string(int(n.op)) + (n.enabled ? "" : "-") + (isOn({at, i}) ? "*" : "");
+                for (int k = 0; k < int(n.lists.size()); ++k) {
+                    ListPath in = at;
+                    in.push_back(i), in.push_back(k);
+                    s += "(", list(n.lists[size_t(k)], in), s += ")";
+                }
+            }
+        };
+        list(d.body, {});
+        return s;
+    }
+    void selectBlock(const Sel& s) { sel_ = s, marks_.clear(), anchor_ = s.index, focus_ = -1; }
+    void selectRange(const ListPath& list, int first, int count) {
+        selectBlock({list, first});
+        for (int k = 0; k < count; ++k) marks_.insert(first + k);
+        marksOf_ = sel_;
+    }
+    void selectList() {
+        ai::Doc* d = doc();
+        const std::vector<ai::Node>* l = d ? listIn(*d, sel_.list) : nullptr;
+        if (l && !l->empty()) selectRange(sel_.list, 0, int(l->size())), invalidate();
+    }
+    void markClick(const Sel& at, bool range) {
+        if (sel_.index < 0 || at.list != sel_.list) selectBlock(at);
+        else if (range) {
+            if (anchor_ < 0) anchor_ = sel_.index;
+            marks_.clear();
+            for (int k = std::min(anchor_, at.index); k <= std::max(anchor_, at.index); ++k) marks_.insert(k);
+            sel_.index = at.index;
+        } else {
+            const std::vector<int> all = chosen();
+            marks_ = {all.begin(), all.end()};
+            if (!marks_.erase(at.index)) marks_.insert(at.index), sel_.index = at.index;
+            else if (marks_.empty()) marks_ = {at.index};
+            else if (sel_.index == at.index) sel_.index = *marks_.begin();
+            anchor_ = sel_.index;
+        }
+        marksOf_ = sel_;
+        invalidate();
+    }
     void removeSelected() {
-        if (sel_.index < 0) return;
-        const Sel s = sel_;
-        editList(s.list, L"Delete a block", [&](std::vector<ai::Node>& l) {
-            if (s.index < int(l.size())) l.erase(l.begin() + s.index);
+        const std::vector<int> all = chosen();
+        if (all.empty()) return;
+        const ListPath list = sel_.list;
+        editList(list, L"Delete a block", [&](std::vector<ai::Node>& l) {
+            for (auto it = all.rbegin(); it != all.rend(); ++it)
+                if (*it < int(l.size())) l.erase(l.begin() + *it);
         });
         ai::Doc* d = doc();
-        std::vector<ai::Node>* l = d ? listIn(*d, s.list) : nullptr;
-        sel_.index = l && !l->empty() ? std::min(s.index, int(l->size()) - 1) : -1;
+        std::vector<ai::Node>* l = d ? listIn(*d, list) : nullptr;
+        selectBlock({list, l && !l->empty() ? std::min(all.front(), int(l->size()) - 1) : -1});
     }
     // Check for issues: the rules of thumb for the script (adviseScript), with the units that the map places for one player
     // (a script runs for any player). Read each time it shows: the map and the script may have changed.
@@ -1542,91 +1613,133 @@ private:
         sel_ = {path, i + int(add.size())};
         invalidate();
     }
-    void duplicateSelected() {
-        if (sel_.index < 0) return;
-        const Sel s = sel_;
-        editList(s.list, L"Duplicate a block", [&](std::vector<ai::Node>& l) {
-            if (s.index < int(l.size())) l.insert(l.begin() + s.index + 1, l[size_t(s.index)]);
-        });
-        sel_.index = s.index + 1;
-    }
-    void copySelected(bool cut) {
+    std::vector<ai::Node> chosenNodes() const {
+        std::vector<ai::Node> out;
         ai::Doc* d = doc();
-        ai::Node* n = d && sel_.index >= 0 ? nodeIn(*d, sel_.list, sel_.index) : nullptr;
-        if (!n) return;
-        clip_ = {*n};
-        if (cut) removeSelected();
-        else setMessage(L"Copied 1 block");
+        const std::vector<ai::Node>* l = d ? listIn(*d, sel_.list) : nullptr;
+        for (int i : chosen())
+            if (l && i < int(l->size())) out.push_back((*l)[size_t(i)]);
+        return out;
     }
-    void paste() {
-        if (clip_.empty() || !doc()) return;
-        const ListPath list = sel_.index >= 0 ? sel_.list : ListPath{};
+    // Blocks go after the chosen ones, or at the script's end, and are chosen.
+    void putAfter(const std::wstring& name, const std::vector<ai::Node>& nodes) {
+        if (nodes.empty() || !doc()) return;
+        const std::vector<int> all = chosen();
+        const ListPath list = all.empty() ? ListPath{} : sel_.list;
         int at = 0;
-        editList(list, L"Paste", [&](std::vector<ai::Node>& l) {
-            at = sel_.index >= 0 ? std::min(sel_.index + 1, int(l.size())) : int(l.size());
-            l.insert(l.begin() + at, clip_.begin(), clip_.end());
+        editList(list, name, [&](std::vector<ai::Node>& l) {
+            at = all.empty() ? int(l.size()) : std::min(all.back() + 1, int(l.size()));
+            l.insert(l.begin() + at, nodes.begin(), nodes.end());
         });
-        sel_ = {list, at};
+        selectRange(list, at, int(nodes.size()));
     }
-    void toggle(const ListPath& list, int index) {
-        editNode(list, index, L"Turn a block on or off", [](ai::Node& n) { n.enabled = !n.enabled; });
+    void duplicateSelected() { putAfter(L"Duplicate a block", chosenNodes()); }
+    void copySelected(bool cut) {
+        std::vector<ai::Node> nodes = chosenNodes();
+        if (nodes.empty()) return;
+        clip_ = std::move(nodes);
+        if (cut) removeSelected();
+        else setMessage(clip_.size() == 1 ? std::wstring(tr(L"Copied 1 block")) : tr(L"Copied ") + std::to_wstring(clip_.size()) + tr(L" blocks"));
+    }
+    void paste() { putAfter(L"Paste", clip_); }
+    // The chosen blocks go off, or on again when the selected one is off.
+    void toggleChosen() {
+        const std::vector<int> all = chosen();
+        editList(sel_.list, L"Turn a block on or off", [&](std::vector<ai::Node>& l) {
+            if (sel_.index < 0 || sel_.index >= int(l.size())) return;
+            const bool on = !l[size_t(sel_.index)].enabled;
+            for (int i : all)
+                if (i < int(l.size())) l[size_t(i)].enabled = on;
+        });
     }
     void nudge(int delta) {
-        if (sel_.index < 0) return;
+        const std::vector<int> all = chosen();
         ai::Doc* d = doc();
         std::vector<ai::Node>* l = d ? listIn(*d, sel_.list) : nullptr;
-        const int to = sel_.index + delta;
-        if (!l || to < 0 || to >= int(l->size())) return;
-        const Sel s = sel_;
-        editList(s.list, L"Move a block", [&](std::vector<ai::Node>& x) { std::swap(x[size_t(s.index)], x[size_t(to)]); });
-        sel_.index = to;
+        if (all.empty() || !l || (delta < 0 ? all.front() <= 0 : all.back() + 1 >= int(l->size()))) return;
+        moveChosen(ListPath(sel_.list), delta < 0 ? all.front() - 1 : all.back() + 2);
+        showSel_ = true;
     }
-    void step(int delta) {
+    // Up and Down: the block before or after, in the order that they show (also into a list, and out of it). `extend`
+    // (Shift): the chosen blocks grow or shrink in their list.
+    void step(int delta, bool extend) {
         ai::Doc* d = doc();
-        std::vector<ai::Node>* l = d ? listIn(*d, sel_.list) : nullptr;
-        if (!l || l->empty()) return;
-        sel_.index = std::clamp(sel_.index + delta, 0, int(l->size()) - 1), showSel_ = true;
+        if (!d) return;
+        if (extend && sel_.index >= 0) {
+            const std::vector<ai::Node>* l = listIn(*d, sel_.list);
+            if (l && !l->empty()) markClick({sel_.list, std::clamp(sel_.index + delta, 0, int(l->size()) - 1)}, true), showSel_ = true;
+            return;
+        }
+        std::vector<Sel> all;
+        const std::function<void(const std::vector<ai::Node>&, const ListPath&)> walk = [&](const std::vector<ai::Node>& l, const ListPath& path) {
+            for (size_t i = 0; i < l.size(); ++i) {
+                all.push_back({path, int(i)});
+                for (size_t k = 0; k < l[i].lists.size(); ++k) {
+                    ListPath sub = path;
+                    sub.push_back(int(i)), sub.push_back(int(k));
+                    walk(l[i].lists[k], sub);
+                }
+            }
+        };
+        walk(d->body, {});
+        if (all.empty()) return;
+        const auto it = std::find(all.begin(), all.end(), sel_);
+        selectBlock(all[size_t(it == all.end() ? 0 : std::clamp(int(it - all.begin()) + delta, 0, int(all.size()) - 1))]);
+        showSel_ = true;
         invalidate();
     }
-    void editFirstValue() {
+    // The selected block's next value (by 1), the one before (-1), or the one that Tab is on (0) opens.
+    bool editValue(int by) {
+        std::vector<std::function<void()>> own;
         for (const Hit& h : hits_)
-            if (h.click && !h.drag && h.list == sel_.list && h.index == sel_.index) {
-                auto f = h.click;
-                return f();
-            }
+            if (h.chip && h.list == sel_.list && h.index == sel_.index) own.push_back(h.click);
+        if (own.empty()) return false;
+        const int next = !by ? std::max(0, focus_) : focus_ < 0 && by < 0 ? int(own.size()) - 1 : focus_ + by;
+        focus_ = next < 0 || next >= int(own.size()) ? -1 : next;
+        invalidate();
+        if (focus_ >= 0) own[size_t(focus_)]();
+        return true;
     }
-    // A dragged block goes before block `to` of list `dest` (not into itself).
-    void moveBlock(const ListPath& from, int index, const ListPath& dest, int to) {
-        ListPath self = from;
-        self.push_back(index);
-        if (dest.size() >= self.size() && std::equal(self.begin(), self.end(), dest.begin())) return;  // (into itself)
+    // Whether the list `dest` is in one of the chosen blocks.
+    bool inChosen(const ListPath& dest) const {
+        const size_t n = sel_.list.size();
+        return dest.size() > n && std::equal(sel_.list.begin(), sel_.list.end(), dest.begin()) && isOn({sel_.list, dest[n]});
+    }
+    // The chosen blocks go before block `to` of list `dest` (not into one of themselves), and stay chosen.
+    void moveChosen(const ListPath& dest, int to) {
+        const std::vector<int> all = chosen();
+        if (all.empty() || inChosen(dest)) return;
+        const ListPath from = sel_.list;
+        if (dest == from && to >= all.front() && to <= all.back() + 1 && all.back() - all.front() + 1 == int(all.size())) return;  // (where they are)
         const int s = gAi.sel;
-        int at = to;
+        ListPath dp = dest;
+        int at = to, count = 0;
         aiEdit(L"Move a block", [&](ai::Project& p) {
             ai::Doc& d = p.scripts[size_t(s)];
             std::vector<ai::Node>* a = listIn(d, from);
-            if (!a || index >= int(a->size())) return;
-            ai::Node n = (*a)[size_t(index)];
-            // (the destination's path before the source goes: a list after it in the same list moves up one)
-            ListPath dp = dest;
-            if (from.size() < dp.size() && std::equal(from.begin(), from.end(), dp.begin()) && dp[from.size()] > index) --dp[from.size()];
-            if (dest == from && to > index) --at;
-            a->erase(a->begin() + index);
+            if (!a || all.back() >= int(a->size())) return;
+            // (the destination's place once the blocks are out: a list after them in the same list moves up)
+            const auto before = [&](int i) { return int(std::count_if(all.begin(), all.end(), [i](int k) { return k < i; })); };
+            if (from.size() < dp.size() && std::equal(from.begin(), from.end(), dp.begin())) dp[from.size()] -= before(dp[from.size()]);
+            if (dest == from) at -= before(to);
+            std::vector<ai::Node> nodes;
+            for (int i : all) nodes.push_back((*a)[size_t(i)]);
+            for (auto it = all.rbegin(); it != all.rend(); ++it) a->erase(a->begin() + *it);
             std::vector<ai::Node>* b = listIn(d, dp);
             if (!b) return;
-            at = std::clamp(at, 0, int(b->size()));
-            b->insert(b->begin() + at, std::move(n));
-            sel_ = {dp, at};
+            at = std::clamp(at, 0, int(b->size())), count = int(nodes.size());
+            b->insert(b->begin() + at, nodes.begin(), nodes.end());
         });
+        if (count) selectRange(dp, at, count);
         invalidate();
     }
     void dropAt(draw::Point pt) {
-        drag_.dropOk = false;
+        drop_ = {};
         int best = INT_MAX;
         for (const Slot& s : slots_) {
-            if (pt.x < s.x - scale(20)) continue;
+            if (pt.x < s.x - scale(20) || inChosen(s.list)) continue;
             const int dist = std::abs(pt.y - s.y);
-            if (dist < best) best = dist, drag_.dropList = s.list, drag_.dropIndex = s.index, drag_.dropOk = true;
+            if (dist < best) best = dist, drop_ = {s.list, s.index};
         }
     }
 
@@ -1991,7 +2104,7 @@ private:
         y += scale(6);
         // (a script of a mod can have thousands of blocks: the heights stay from the paint before, and only the blocks in view are painted)
         const std::string& now = gAi.at < gAi.steps.size() ? gAi.steps[gAi.at].first : d->id;
-        const std::string about = d->id + " " + (aiViewing() ? std::to_string(gAi.viewedRead) : "") + " " + std::to_string(gAi.sel) + " " + std::to_string(w) + " " + std::to_string(scale(1000)) + narrow(tr(L"Add a block"));
+        const std::string about = d->id + " " + (aiViewing() ? std::to_string(gAi.viewedRead) : "") + " " + std::to_string(gAi.sel) + " " + std::to_string(w) + " " + std::to_string(scale(1000)) + narrow(tr(L"Add block"));
         if (rowsText_ != now || rowsAbout_ != about) {
             rowsText_ = now, rowsAbout_ = about, rowH_.clear();
             std::vector<std::string> labels;
@@ -2002,10 +2115,10 @@ private:
         paintList(c, *d, d->body, {}, x0, w, y, false);
         rowH_.resize(row_);
         contentH_ = y + scroll_ + scale(40);
-        c.popClip();
-        if (drag_.moved && drag_.dropOk)
+        if (drag_.dragging() && drop_.index >= 0)
             for (const Slot& s : slots_)
-                if (s.list == drag_.dropList && s.index == drag_.dropIndex) kitpaint::drawDropLine(c, s.x, s.x + s.w, s.y);
+                if (s.list == drop_.list && s.index == drop_.index) blockrows::drawDropMark(c, s.x, s.w, s.y);
+        c.popClip();
         paintInfo(c, {sideW(), viewH_, right, height()});
     }
     // The code pane: the script's commands as the game reads them, one line each (offset, bytes, command and values),
@@ -2110,7 +2223,9 @@ private:
 
     // A block's sentence: its words, its values as chips. Returns the height.
     int sentence(draw::Canvas& c, ai::Node& n, const ListPath& list, int index, int x0, int y0, int width, bool dim) {
-        const int lineH = scale(24);
+        const int lineH = blockrows::lineH();
+        const bool own = sel_.index == index && sel_.list == list;
+        chipNo_ = 0;
         int x = x0, y = y0;
         const std::vector<ai::ParamInfo> params = ai::nodeParams(n);
         const std::wstring s = aiText(ai::nodeSentence(n));
@@ -2121,9 +2236,10 @@ private:
             const draw::Rect r{x, y, x + tw, y + lineH};
             if (chip) {
                 const draw::Rect cr{r.left, r.top + scale(2), r.right, r.bottom - scale(2)};
-                kitpaint::drawChipFace(c, cr, hot(cr), dim, bad && !dim);
+                kitpaint::drawChipFace(c, cr, hot(cr), dim, bad && !dim, own && focus_ == chipNo_);
+                ++chipNo_;
                 c.text({r.left + pad, r.top, r.right - pad, r.bottom}, word, dim ? kFaint : bad ? kTrigRed : kTrigBlue, draw::kLeft | draw::kMiddle | (full > tw ? draw::kEllipsis : 0));
-                hits_.push_back({cr, [click, cr] { click(cr); }, tip, false, list, index, std::move(more.step), std::move(more.menu), more.param});
+                hits_.push_back({cr, [click, cr] { click(cr); }, tip, false, list, index, std::move(more.step), std::move(more.menu), more.param, true});
                 if (more.remove && hot(cr)) {
                     const draw::Rect xr{cr.right - scale(14), cr.top, cr.right, cr.top + scale(14)};
                     c.fill(xr, kCtl);
@@ -2208,7 +2324,7 @@ private:
                     const bool bad = l.empty() || !labels_.count(l);
                     put(l.empty() ? tr(L"(a label)") : widen(l), true, [this, list, index, k](draw::Rect r) { editLabel(list, index, k, r); }, bad,
                         bad ? tr(L"The script has no label with this name") : tr(L"The label it goes to"), {nullptr, nullptr, bad ? std::function<void(draw::Point)>() : [this, l](draw::Point at) {
-                            shellPopupMenuAt(*this, at, {menuItem(tr(L"Go to label"), UiIcon::OpenExternal, [this, l] {
+                            shellPopupMenuAt(*this, at, {blockrows::menuItem(tr(L"Go to label"), UiIcon::OpenExternal, [this, l] {
                                 if (ai::Doc* d = doc()) findLabel(d->body, {}, l);
                             })}, widen(l), {});
                         }});
@@ -2282,20 +2398,21 @@ private:
     }
 
     void paintList(draw::Canvas& c, ai::Doc& d, std::vector<ai::Node>& l, const ListPath& path, int x, int w, int& y, bool dimAll) {
-        const int padY = scale(8);
+        const int padY = blockrows::pad();
+        const bool several = chosen().size() > 1;
         for (int i = 0; i < int(l.size()); ++i) {
             ai::Node& n = l[size_t(i)];
-            slots_.push_back({path, i, y - scale(2), x, w});
-            const bool on = sel_.index == i && sel_.list == path;
-            const bool moving = drag_.moved && drag_.index == i && drag_.list == path;
+            slots_.push_back({path, i, y, x, w});
+            const bool on = isOn({path, i}), focused = sel_.index == i && sel_.list == path;
+            const bool moving = drag_.dragging() && on;
             const bool dim = dimAll || !n.enabled || moving;
             const ai::KindInfo& ki = ai::kindInfo(n.kind);
             const bool container = !ki.lists.empty();
-            const int textX = x + scale(26);
+            const int textX = x + blockrows::textX();
             // (measured: the sentence's height, then the block and the text)
             if (row_ == rowH_.size()) rowH_.push_back(0);
             int& h = rowH_[row_++];
-            const bool wanted = on || (next_.index == i && next_.list == path);  // (its values are needed, also out of view)
+            const bool wanted = focused || (next_.index == i && next_.list == path);  // (its values are needed, also out of view)
             const bool shows = wanted || !h || (y < viewH_ && y + h + 2 * padY > 0);
             if (shows) {
                 const size_t hitsBefore = hits_.size();
@@ -2305,55 +2422,53 @@ private:
             const draw::Rect head{x, y, x + w, y + h + 2 * padY};
             if (wanted || (y < viewH_ && head.bottom > 0)) {
                 const bool rowHot = hot(head);
-                c.roundBox(head, moving ? kCtlDown : on ? kSel : container ? kCtlHot : kCtl, on ? kTrigBlue : kBorder, float(scale(4)));
-                if (!dim) c.fill({head.left + scale(2), head.top + scale(5), head.left + scale(4), head.bottom - scale(5)}, container ? kGood : kTrigBlue);
+                blockrows::drawFace(c, blockrows::toRect(head), {on, rowHot, moving, dim, false, container, false, container ? kTrigAmber : kTrigBlue});
                 // (the row: a click selects it, a drag moves it; its values are hits of their own, over it)
-                hits_.push_back({head, [this, path, i] { sel_ = {path, i}, invalidate(); }, L"", true, path, i, nullptr, [this, path, i](draw::Point at) { blockMenu(path, i, at); }});
-                if (on && showSel_) {
+                hits_.push_back({head, nullptr, L"", true, path, i, nullptr, [this, path, i](draw::Point at) { blockMenu(path, i, at); }});
+                if (focused && showSel_) {
                     showSel_ = false;
                     if (head.top < 0 || head.bottom > viewH_) scroll_ = std::max(0, scroll_ + head.top - viewH_ / 3), invalidate();
                 }
-                if (on || rowHot) kitpaint::drawGrip(c, head.left + scale(7), head.top + scale(9 + 12 - 6), on);
                 sentence(c, n, path, i, textX, y + padY, w - scale(120), dim);
-                if ((on || rowHot) && !drag_.moved) {
+                if ((rowHot || (on && !several)) && !drag_.dragging()) {
                     const kitpaint::Ico glyphs[3] = {UiIcon::Power, UiIcon::Duplicate, UiIcon::Delete};
-                    const wchar_t* tips[3] = {n.enabled ? L"Turn off" : L"Turn on", L"Duplicate", L"Delete (Del)"};
+                    const std::wstring tips[3] = {blockrows::tipToggle(!n.enabled), blockrows::tipDuplicate(), blockrows::tipDelete()};
                     const kitpaint::Tone tones[3] = {kitpaint::Tone::Quiet, kitpaint::Tone::Normal, kitpaint::Tone::Danger};
-                    const draw::Rect line{head.left, head.top + padY - scale(2), head.right - scale(4), head.top + padY + scale(26)};
+                    const draw::Rect line = blockrows::actionLine(blockrows::toRect(head));
                     for (int k = 0; k < 3; ++k) {
                         const draw::Rect br = kitpaint::rowActionRect(line, k, 3);
                         kitpaint::drawIconFace(c, br, glyphs[k], tones[k], k == 0 && !n.enabled, hot(br));
                         hits_.push_back({br, [this, path, i, k] {
-                                             sel_ = {path, i};
-                                             if (k == 0) toggle(path, i);
+                                             if (!isOn({path, i})) selectBlock({path, i});
+                                             if (k == 0) toggleChosen();
                                              else if (k == 1) duplicateSelected();
                                              else removeSelected();
                                          },
-                                         tr(tips[k]), false, path, i});
+                                         tips[k], false, path, i});
                     }
                 }
             }
-            y = head.bottom + scale(4);
+            y = head.bottom + blockrows::gap();
             if (container) {
-                const int ix = x + scale(28), iw = w - scale(28);
+                const int ix = x + blockrows::listX(), iw = w - blockrows::listX();
                 for (size_t li = 0; li < n.lists.size() && li < ki.lists.size(); ++li) {
                     if (ki.lists.size() > 1) {
-                        c.text({ix, y, ix + iw, y + scale(24)}, tr(widen(ki.lists[li]).c_str()), std::string(ki.lists[li]) == "Else" ? kDim : kGood, draw::kLeft | draw::kMiddle);
-                        y += scale(26);
+                        c.text({ix, y, ix + iw, y + blockrows::labelH()}, tr(widen(ki.lists[li]).c_str()), std::string(ki.lists[li]) == "Else" ? trigElseLabel() : kGood, draw::kLeft | draw::kMiddle);
+                        y += blockrows::labelH() + scale(gDock.triggersCompact ? 0 : 2);
                     }
                     ListPath sub = path;
                     sub.push_back(i), sub.push_back(int(li));
                     paintList(c, d, n.lists[li], sub, ix, iw, y, dim);
                 }
-                c.fill({x + scale(10), head.bottom, x + scale(12), y - scale(4)}, on ? kTrigBlue : kBorder);
+                blockrows::drawListLine(c, x, head.bottom, y - blockrows::listGap(), on);
             }
-            y += scale(2);
+            y += blockrows::listGap();
         }
-        slots_.push_back({path, int(l.size()), y - scale(2), x, w});
-        const draw::Rect add{x, y, x + w, y + scale(28)};
-        kitpaint::drawAddRowFace(c, add, tr(L"Add a block"), hot(add));
+        slots_.push_back({path, int(l.size()), y, x, w});
+        const draw::Rect add{x, y, x + w, y + blockrows::addH()};
+        kitpaint::drawAddRowFace(c, add, tr(L"Add block"), hot(add));
         hit(add, [this, path, add] { addBlock(path, add); });
-        y += scale(34);
+        y += blockrows::addH() + blockrows::addGap();
     }
 
     // Under the blocks: what the selected block does, and the room in the file.

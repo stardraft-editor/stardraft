@@ -47,11 +47,11 @@ public:
 // another map gets that map's string ids.
 struct ClassicTrigClip {
     int kind = -1;  // 0 condition, 1 action, 2 trigger
-    ClassicCondition condition;
-    std::vector<ClassicAction> rows;  // an action, or a block with its children (kind 1)
+    std::vector<ClassicCondition> conditions;      // kind 0: the selected one, or the chosen ones
+    std::vector<std::vector<ClassicAction>> rows;  // kind 1: the same, each an action, or a block with its children
     std::vector<ClassicTrigger> triggers;  // kind 2: the checked triggers (or the selected one), in the list's order
     std::vector<std::vector<std::pair<std::string, std::string>>> triggerTexts;  // per trigger, per action: the text and the sound
-    std::vector<std::pair<std::string, std::string>> texts;  // per action (kind 0 and 1): the text and the sound
+    std::vector<std::vector<std::pair<std::string, std::string>>> texts;  // per action of `rows`: the text and the sound
     UnitPropSlots props;  // the map's unit properties (an action has the number of one)
 };
 inline ClassicTrigClip gCtClip;
@@ -413,19 +413,6 @@ inline bool ctInsertAction(CtPageHost& h, const ClassicAction& a, int at) {
     h.changed();
     return true;
 }
-// Rows (an action, or a block with its children) before place `at` (the end when -1), at `depth`; the first one is
-// selected.
-inline bool ctInsertRows(CtPageHost& h, const std::vector<ClassicAction>& rows, int at, int depth) {
-    ClassicTrigger* t = ctModelSelectedMut(h.model());
-    if (!t) return false;
-    const int place = at < 0 ? t->actionCount() : at;
-    const ClassicTrigger before = *t;
-    if (!t->pasteRows(rows, place, depth) || ctTooLong(*t, before)) return false;
-    h.model().collapsed.clear();
-    h.selectEntry(1, place);
-    h.changed();
-    return true;
-}
 // A new condition (action) of this type at the end of its list. A new action goes into the selected block (as its last
 // child) when a block is selected.
 inline bool ctAddEntry(CtPageHost& h, int kind, uint8_t type) {
@@ -440,17 +427,85 @@ inline bool ctAddEntry(CtPageHost& h, int kind, uint8_t type) {
     }
     return ctInsertAction(h, makeClassicAction(type), -1);
 }
+// Several conditions or actions (roadmap R23): Ctrl+click adds a row to the chosen ones or takes it away, Shift+click
+// chooses the rows from the last click to this one; a plain click chooses none. The chosen ones are of one kind (the
+// selected entry's) in one trigger; the keys and the menu act on all of them.
+inline std::vector<int> ctMarkedEntries(const CtModel& m) {
+    if (m.markedOf != m.sel || m.markedKind != m.kind || m.markedEntries.empty()) return {};
+    return std::vector<int>(m.markedEntries.begin(), m.markedEntries.end());
+}
+// The rows that a command on row `i` takes, in their order: all the chosen ones when it is one of them (an action of a chosen
+// block goes with it), else `i`.
+inline std::vector<int> ctChosenRows(const CtModel& m, int kind, int i) {
+    const ClassicTrigger* t = ctModelSelected(m);
+    if (!t || i < 0 || i >= ctEntryCount(*t, kind)) return {};
+    const std::vector<int> all = m.kind == kind ? ctMarkedEntries(m) : std::vector<int>{};
+    if (all.size() < 2 || std::find(all.begin(), all.end(), i) == all.end()) return {i};
+    std::vector<int> tops;
+    for (int r : all)
+        if (r < ctEntryCount(*t, kind) && (tops.empty() || !kind || r >= t->blockEnd(tops.back()))) tops.push_back(r);
+    return tops;
+}
+// These rows are the chosen ones, and the first one is selected.
+inline void ctChooseRows(CtPageHost& h, int kind, const std::vector<int>& rows) {
+    CtModel& m = h.model();
+    m.markedEntries.clear(), m.markedOf = m.sel, m.markedKind = kind;
+    if (rows.size() > 1) m.markedEntries.insert(rows.begin(), rows.end());
+    m.entryAnchor = rows.empty() ? -1 : rows[0];
+    h.selectEntry(kind, m.entryAnchor);
+}
+// Several conditions before place `at` (the end when -1), as one change: all of them, or none when they do not fit. They are
+// chosen then.
+inline bool ctInsertConditions(CtPageHost& h, const std::vector<ClassicCondition>& all, int at) {
+    ClassicTrigger* t = ctModelSelectedMut(h.model());
+    if (!t || all.empty()) return false;
+    const ClassicTrigger before = *t;
+    std::vector<int> rows;
+    int place = at < 0 ? t->conditionCount() : at;
+    for (const ClassicCondition& c : all) {
+        if (!t->addCondition(c, place)) return *t = before, false;
+        rows.push_back(place++);
+    }
+    if (ctTooLong(*t, before)) return false;
+    ctChooseRows(h, 0, rows);
+    h.changed();
+    return true;
+}
+// The same of actions and blocks with their children.
+inline bool ctInsertActions(CtPageHost& h, const std::vector<std::vector<ClassicAction>>& all, int at, int depth) {
+    ClassicTrigger* t = ctModelSelectedMut(h.model());
+    if (!t || all.empty()) return false;
+    const ClassicTrigger before = *t;
+    std::vector<int> rows;
+    int place = at < 0 ? t->actionCount() : at;
+    for (const std::vector<ClassicAction>& part : all) {
+        if (!t->pasteRows(part, place, depth)) return *t = before, false;
+        rows.push_back(place), place += int(part.size());
+    }
+    if (ctTooLong(*t, before)) return false;
+    h.model().collapsed.clear();
+    ctChooseRows(h, 1, rows);
+    h.changed();
+    return true;
+}
+// A copy of the row, or of all the chosen ones, after the last of them (a block with its children).
 inline void ctDuplicateEntry(CtPageHost& h, int kind, int i) {
     CtModel& m = h.model();
-    ClassicTrigger* t = ctModelSelectedMut(m);
-    if (!t || i < 0 || i >= ctEntryCount(*t, kind)) return;
-    if (kind) {  // a block is copied with its children, after itself
-        std::vector<ClassicAction> rows = t->subtreeRows(i);
-        for (const ClassicAction& a : rows) m.ownStrings.erase(a.text);  // shared now
-        ctInsertRows(h, rows, t->blockEnd(i), t->actions[size_t(i)].depth);
-    } else {
-        ctInsertCondition(h, t->conditions[size_t(i)], i + 1);
+    const std::vector<int> rows = ctChosenRows(m, kind, i);
+    if (rows.empty()) return;
+    const ClassicTrigger& t = *ctModelSelected(m);
+    if (!kind) {
+        std::vector<ClassicCondition> all;
+        for (int r : rows) all.push_back(t.conditions[size_t(r)]);
+        if (!ctInsertConditions(h, all, rows.back() + 1)) h.message(L"The list is full");
+        return;
     }
+    std::vector<std::vector<ClassicAction>> all;
+    for (int r : rows) {
+        all.push_back(t.subtreeRows(r));
+        for (const ClassicAction& a : all.back()) m.ownStrings.erase(a.text);  // shared now
+    }
+    if (!ctInsertActions(h, all, t.blockEnd(rows.back()), t.actions[size_t(rows.back())].depth)) h.message(L"The list is full");
 }
 inline void ctDeleteEntry(CtPageHost& h, int kind, int i) {
     CtModel& m = h.model();
@@ -458,17 +513,21 @@ inline void ctDeleteEntry(CtPageHost& h, int kind, int i) {
     if (!t || i < 0 || i >= ctEntryCount(*t, kind)) return;
     if (kind) t->removeAction(i);
     else t->removeCondition(i);
-    m.collapsed.clear();
+    m.collapsed.clear(), m.markedEntries.clear();
     const int n = ctEntryCount(*t, kind);
     h.selectEntry(kind, n ? std::min(i, n - 1) : -1);
     h.changed();
 }
-// Several conditions or actions (roadmap R23): Ctrl+click adds a row to the chosen ones or takes it away, Shift+click
-// chooses the rows from the last click to this one; a plain click chooses none. The chosen ones are of one kind (the
-// selected entry's) in one trigger; Delete and Turn off act on all of them.
-inline std::vector<int> ctMarkedEntries(const CtModel& m) {
-    if (m.markedOf != m.sel || m.markedKind != m.kind || m.markedEntries.empty()) return {};
-    return std::vector<int>(m.markedEntries.begin(), m.markedEntries.end());
+// The row, or all the chosen ones: last first, one change.
+inline void ctDeleteEntries(CtPageHost& h, int kind, int i) {
+    CtModel& m = h.model();
+    const std::vector<int> rows = ctChosenRows(m, kind, i);
+    if (rows.size() < 2) return ctDeleteEntry(h, kind, i);
+    m.hold++;
+    for (auto it = rows.rbegin(); it != rows.rend(); ++it) ctDeleteEntry(h, kind, *it);
+    m.hold--;
+    h.changed();
+    h.message(std::to_wstring(rows.size()) + (kind ? tr(L" actions deleted") : tr(L" conditions deleted")));
 }
 inline void ctClickEntry(CtPageHost& h, int kind, int i) {
     CtModel& m = h.model();
@@ -488,11 +547,16 @@ inline void ctClickEntry(CtPageHost& h, int kind, int i) {
     h.invalidate();
 }
 inline void ctToggleEntry(CtPageHost& h, int kind, int i) {
-    ClassicTrigger* t = ctModelSelectedMut(h.model());
+    CtModel& m = h.model();
+    ClassicTrigger* t = ctModelSelectedMut(m);
     if (!t || i < 0 || i >= ctEntryCount(*t, kind)) return;
     if (kind && t->actions[size_t(i)].type == kClassicBlockType) return;  // a block is not turned off: its actions are
-    uint8_t& f = kind ? t->actions[size_t(i)].flags : t->conditions[size_t(i)].flags;
-    f ^= 2;
+    const auto flags = [&](int r) -> uint8_t& { return kind ? t->actions[size_t(r)].flags : t->conditions[size_t(r)].flags; };
+    const bool off = !(flags(i) & 2);
+    std::vector<int> rows = m.kind == kind ? ctMarkedEntries(m) : std::vector<int>{};  // (all the chosen ones, as this one)
+    if (std::find(rows.begin(), rows.end(), i) == rows.end()) rows = {i};
+    for (int r : rows)
+        if (r < ctEntryCount(*t, kind) && !(kind && t->actions[size_t(r)].type == kClassicBlockType)) flags(r) = uint8_t(off ? flags(r) | 2 : flags(r) & ~2);
     h.selectEntry(kind, i);
     h.changed();
 }
@@ -507,6 +571,59 @@ inline void ctMoveEntry(CtPageHost& h, int kind, int from, int to) {
     h.model().collapsed.clear();
     h.selectEntry(kind, to);
     h.changed();
+}
+// Moves the row `from`, or all the chosen rows when it is one of them, before the row `before` (the rows' count: at the end).
+// A block goes with its actions. A place that would take a row out of its block changes nothing.
+inline void ctMoveEntries(CtPageHost& h, int kind, int from, int before) {
+    CtModel& m = h.model();
+    ClassicTrigger* t = ctModelSelectedMut(m);
+    const int n = t ? ctEntryCount(*t, kind) : 0;
+    if (from < 0 || from >= n) return;
+    std::vector<int> rows = m.kind == kind ? ctMarkedEntries(m) : std::vector<int>{};
+    if (rows.size() < 2 || std::find(rows.begin(), rows.end(), from) == rows.end()) rows = {from};
+    const auto end = [&](int i) { return kind ? t->blockEnd(i) : i + 1; };
+    const std::vector<int> tops = ctChosenRows(m, kind, from);
+    before = std::clamp(before, 0, n);
+    for (int r : tops)
+        if (before >= r && before < end(r)) before = end(r);  // (in a row that moves: after it)
+    const int anchor = before;
+    std::vector<int> ids(static_cast<size_t>(n));  // the row that is at each place now, by its number before the move
+    std::iota(ids.begin(), ids.end(), 0);
+    const auto place = [&](int id) { return int(std::find(ids.begin(), ids.end(), id) - ids.begin()); };
+    bool moved = false;
+    for (int r : tops) {
+        const int at = place(r), size = end(at) - at;
+        const std::vector<int> part(ids.begin() + at, ids.begin() + at + size);
+        const std::vector<int> was = ids;
+        ids.erase(ids.begin() + at, ids.begin() + at + size);
+        const int to = place(anchor);  // (none: the end)
+        const int next = to < at ? to : to + size;  // (the row at `to`, in the list as it is)
+        if (to == at || (kind && next < n && t->actions[size_t(next)].depth > t->actions[size_t(at)].depth)) {
+            ids = was;
+            continue;
+        }
+        if (kind) t->moveAction(at, to);
+        else t->moveCondition(at, to);
+        ids.insert(ids.begin() + to, part.begin(), part.end());
+        moved = true;
+    }
+    if (!moved) return h.invalidate();
+    m.collapsed.clear(), m.markedEntries.clear();
+    m.markedOf = m.sel, m.markedKind = kind;
+    if (rows.size() > 1)
+        for (int r : rows) m.markedEntries.insert(place(r));
+    m.entryAnchor = place(from);
+    h.selectEntry(kind, place(from));
+    h.changed();
+}
+// Alt+Up and Alt+Down (Ctrl too): the selected row, or all the chosen ones, by one place.
+inline void ctNudgeEntry(CtPageHost& h, int kind, int i, int by) {
+    const std::vector<int> rows = ctChosenRows(h.model(), kind, i);
+    const ClassicTrigger* t = ctModelSelected(h.model());
+    if (!t || rows.empty()) return;
+    if (rows.size() < 2) return ctMoveEntry(h, kind, i, i + by);
+    const int last = kind ? t->blockEnd(rows.back()) : rows.back() + 1;
+    if (by < 0 ? rows.front() > 0 : last < ctEntryCount(*t, kind)) ctMoveEntries(h, kind, i, by < 0 ? rows.front() - 1 : last + 1);
 }
 // Can the action move into the block before it (in), or out of its block (out)? A trial on a copy.
 inline bool ctCanMove(CtModel& m, int i, bool in) {
@@ -552,13 +669,18 @@ inline void ctCopy(CtPageHost& h, bool trigger) {
     gCtClip = {};
     gCtClip.props = m.props;
     gCtClip.kind = m.kind;
-    if (m.kind) {  // a block takes its children with it
-        gCtClip.rows = t->subtreeRows(m.entry);
-        for (const ClassicAction& a : gCtClip.rows) gCtClip.texts.push_back(ctActionTexts(m, a));
-    } else {
-        gCtClip.condition = t->conditions[size_t(m.entry)];
+    const std::vector<int> rows = ctChosenRows(m, m.kind, m.entry);
+    for (int r : rows) {
+        if (!m.kind) {
+            gCtClip.conditions.push_back(t->conditions[size_t(r)]);
+            continue;
+        }
+        gCtClip.rows.push_back(t->subtreeRows(r));  // (a block takes its children with it)
+        gCtClip.texts.emplace_back();
+        for (const ClassicAction& a : gCtClip.rows.back()) gCtClip.texts.back().push_back(ctActionTexts(m, a));
     }
-    h.message(!m.kind ? L"Copied the condition" : gCtClip.rows.size() > 1 ? L"Copied the block" : L"Copied the action");
+    if (rows.size() > 1) return h.message(tr(L"Copied ") + std::to_wstring(rows.size()) + tr(L" blocks"));
+    h.message(!m.kind ? L"Copied the condition" : gCtClip.rows[0].size() > 1 ? L"Copied the block" : L"Copied the action");
 }
 // A pasted action, maybe from another map: the number of this map's unit properties with the same values. `used`: the
 // numbers in use, with those of the rows pasted before it. False: all 64 are in use (its number is 0, none).
@@ -593,16 +715,21 @@ inline void ctPaste(CtPageHost& h) {
     if (gCtClip.kind) {
         // After the selected action (after its block, at its depth); at the end of the trigger when none is selected.
         int at = -1, depth = 0;
-        if (m.kind == 1 && m.entry >= 0 && m.entry < t->actionCount()) at = t->blockEnd(m.entry), depth = t->actions[size_t(m.entry)].depth;
-        std::vector<ClassicAction> rows = gCtClip.rows;
-        for (size_t i = 0; i < rows.size() && i < gCtClip.texts.size(); ++i) ctResolveTexts(m, rows[i], gCtClip.texts[i]), propsFit = ctResolveProps(m, rows[i], props) && propsFit;
-        ok = ctInsertRows(h, rows, at, depth);
+        if (const std::vector<int> after = m.kind == 1 ? ctChosenRows(m, 1, m.entry) : std::vector<int>{}; !after.empty())  // (the last chosen one)
+            at = t->blockEnd(after.back()), depth = t->actions[size_t(after.back())].depth;
+        std::vector<std::vector<ClassicAction>> rows = gCtClip.rows;
+        for (size_t k = 0; k < rows.size() && k < gCtClip.texts.size(); ++k)
+            for (size_t i = 0; i < rows[k].size() && i < gCtClip.texts[k].size(); ++i)
+                ctResolveTexts(m, rows[k][i], gCtClip.texts[k][i]), propsFit = ctResolveProps(m, rows[k][i], props) && propsFit;
+        ok = ctInsertActions(h, rows, at, depth);
         if (!ok) m.props = propsWas;
-        return h.message(!ok ? L"The list is full" : !propsFit ? noProps.c_str() : rows.size() > 1 ? L"Pasted the block" : L"Pasted the action");
+        return h.message(!ok ? std::wstring(L"The list is full") : !propsFit ? noProps
+                         : rows.size() > 1 ? tr(L"Pasted ") + std::to_wstring(rows.size()) + tr(L" blocks") : std::wstring(rows[0].size() > 1 ? L"Pasted the block" : L"Pasted the action"));
     }
-    const int at = m.kind == gCtClip.kind && m.entry >= 0 ? m.entry + 1 : -1;
-    ok = ctInsertCondition(h, gCtClip.condition, at);
-    h.message(!ok ? L"The list is full" : L"Pasted the condition");
+    const std::vector<int> after = m.kind == 0 ? ctChosenRows(m, 0, m.entry) : std::vector<int>{};
+    ok = ctInsertConditions(h, gCtClip.conditions, after.empty() ? -1 : after.back() + 1);
+    h.message(!ok ? std::wstring(L"The list is full")
+              : gCtClip.conditions.size() > 1 ? tr(L"Pasted ") + std::to_wstring(gCtClip.conditions.size()) + tr(L" blocks") : std::wstring(L"Pasted the condition"));
 }
 
 // --- The pickers, the pop-outs and the block dialog ------------------------------------------------------------------
@@ -993,9 +1120,11 @@ inline void ctTriggerMenu(CtPageHost& h, int i, const draw::View& from, draw::Po
 // The right-click menu of an entry's row: the row's commands (a block: its edit, no turn off).
 inline void ctEntryMenu(CtPageHost& h, int kind, int i, const draw::View& from, draw::Point at) {
     CtModel& m = h.model();
+    const std::vector<int> rows = ctChosenRows(m, kind, i);
+    if (rows.size() < 2) m.markedEntries.clear();  // (one of the chosen rows: the menu acts on all of them)
     h.selectEntry(kind, i);
     const ClassicTrigger* t = ctModelSelected(m);
-    if (!t || i < 0 || i >= ctEntryCount(*t, kind)) return;
+    if (!t || rows.empty()) return;
     const bool block = kind && t->actions[size_t(i)].type == kClassicBlockType;
     const bool off = kind ? (t->actions[size_t(i)].flags & 2) != 0 : (t->conditions[size_t(i)].flags & 2) != 0;
     CtEntryMenuState st;
@@ -1003,6 +1132,7 @@ inline void ctEntryMenu(CtPageHost& h, int kind, int i, const draw::View& from, 
     st.canMoveOut = kind && ctCanMove(m, i, false), st.canMoveIn = kind && ctCanMove(m, i, true);
     st.canPaste = gCtClip.kind == (kind ? 1 : 0);
     st.crig = ctModelCrig(m) != nullptr;
+    st.canMoveUp = rows.front() > 0, st.canMoveDown = (kind ? t->blockEnd(rows.back()) : rows.back() + 1) < ctEntryCount(*t, kind);
     h.menu(from, at, ctEntryMenuItems(st), [&h, kind, i](int pick) {
         switch (pick) {
         case kCtmCrigText: return ctCrigEditText(h);
@@ -1011,7 +1141,10 @@ inline void ctEntryMenu(CtPageHost& h, int kind, int i, const draw::View& from, 
         case kCtmOut: return ctMoveRow(h, i, false);
         case kCtmIn: return ctMoveRow(h, i, true);
         case kCtmDuplicate: return ctDuplicateEntry(h, kind, i);
-        case kCtmDelete: return ctDeleteEntry(h, kind, i);
+        case kCtmDelete: return ctDeleteEntries(h, kind, i);
+        case kCtmCut: return ctCopy(h, false), ctDeleteEntries(h, kind, i);
+        case kCtmUp: return ctNudgeEntry(h, kind, i, -1);
+        case kCtmDown: return ctNudgeEntry(h, kind, i, 1);
         case kCtmCopy: return ctCopy(h, false);
         case kCtmPaste: return ctPaste(h);
         }
@@ -1036,7 +1169,7 @@ inline bool ctListKey(CtPageHost& h, bool isList, const draw::KeyEvent& e) {
         }
         if (m.entry < 0) return true;
         ctCopy(h, false);
-        return ctDeleteEntry(h, m.kind, m.entry), true;
+        return ctDeleteEntries(h, m.kind, m.entry), true;
     }
     if (ctrl && k == Key('V')) return ctPaste(h), true;
     if (!ctrl && !(e.mods & (draw::kAlt | draw::kShift)) && k == Key('Q')) return ctQuickAdd(h), true;  // Quick add (core/views_trigger_quick.inc)
@@ -1049,31 +1182,36 @@ inline bool ctListKey(CtPageHost& h, bool isList, const draw::KeyEvent& e) {
         const int i = int(at - m.shown.begin());
         const int to = i + (k == Key::Up ? -1 : 1);
         if (to < 0 || to >= int(m.shown.size())) return true;
-        if (ctrl) ctModelMoveShown(m, h, i, to);
+        if (ctrl || (e.mods & draw::kAlt)) ctModelMoveShown(m, h, i, to);
         else ctModelClickTrigger(m, h, m.shown[size_t(to)]);  // (Shift: the rows from the anchor to it)
         return true;
     }
     const ClassicTrigger* t = ctModelSelected(m);
+    if (ctrl && (k == Key('D') || k == Key('A'))) {  // the selected row, or all the chosen ones, again; all the rows of its list
+        if (!t || m.entry < 0) return true;
+        if (k == Key('D')) return ctDuplicateEntry(h, m.kind, m.entry), true;
+        std::vector<int> all(size_t(ctEntryCount(*t, m.kind)));
+        std::iota(all.begin(), all.end(), 0);
+        return ctChooseRows(h, m.kind, all), h.invalidate(), true;
+    }
     if (k != Key::Delete && k != Key::Up && k != Key::Down && !(ctrl && (k == Key::Left || k == Key::Right))) return false;
     if (!t || m.entry < 0) return true;
-    if (k != Key::Delete) m.markedEntries.clear();  // (the arrows choose one row again)
-    if (k == Key::Delete && !ctMarkedEntries(m).empty()) {  // the chosen rows (R23): last first, one change
-        const std::vector<int> rows = ctMarkedEntries(m);
-        m.hold++;
-        for (auto it = rows.rbegin(); it != rows.rend(); ++it) ctDeleteEntry(h, m.kind, *it);
-        m.hold--;
-        m.markedEntries.clear();
-        h.changed();
-        if (rows.size() == 1) return true;
-        return h.message(std::to_wstring(rows.size()) + (m.kind ? tr(L" actions deleted") : tr(L" conditions deleted"))), true;
+    const bool move = (ctrl || (e.mods & draw::kAlt)) && (k == Key::Up || k == Key::Down);
+    if (k == Key::Delete) return ctDeleteEntries(h, m.kind, m.entry), true;
+    if (!move && !ctrl && (e.mods & draw::kShift)) {  // Shift+Up and Shift+Down: the chosen rows grow or shrink
+        if (ctMarkedEntries(m).empty()) m.entryAnchor = m.entry;
+        const int to = std::clamp(m.entry + (k == Key::Up ? -1 : 1), 0, ctEntryCount(*t, m.kind) - 1), from = std::max(0, m.entryAnchor);
+        m.markedEntries.clear(), m.markedOf = m.sel, m.markedKind = m.kind;
+        for (int r = std::min(from, to); r <= std::max(from, to); ++r) m.markedEntries.insert(r);
+        return h.selectEntry(m.kind, to), h.invalidate(), true;
     }
-    if (k == Key::Delete) return ctDeleteEntry(h, m.kind, m.entry), true;
+    if (!move) m.markedEntries.clear();  // (the arrows choose one row again)
     if (ctrl && (k == Key::Left || k == Key::Right)) {  // Move in, Move out
         if (m.kind == 1) ctMoveRow(h, m.entry, k == Key::Right);
         return true;
     }
     const int to = m.entry + (k == Key::Up ? -1 : 1);
-    if (ctrl) return ctMoveEntry(h, m.kind, m.entry, to), true;
+    if (move) return ctNudgeEntry(h, m.kind, m.entry, to - m.entry), true;
     if (to >= 0 && to < ctEntryCount(*t, m.kind)) h.selectEntry(m.kind, to);
     else if (k == Key::Down && m.kind == 0 && t->actionCount()) h.selectEntry(1, 0);
     else if (k == Key::Up && m.kind == 1 && t->conditionCount()) h.selectEntry(0, t->conditionCount() - 1);
@@ -1126,8 +1264,8 @@ public:
     }
     void toggleEntry(int kind, int i) override { ctToggleEntry(h_, kind, i); }
     void duplicateEntry(int kind, int i) override { ctDuplicateEntry(h_, kind, i); }
-    void deleteEntry(int kind, int i) override { ctDeleteEntry(h_, kind, i); }
-    void moveEntry(int kind, int from, int to) override { ctMoveEntry(h_, kind, from, to); }
+    void deleteEntry(int kind, int i) override { ctDeleteEntries(h_, kind, i); }
+    void moveEntry(int kind, int from, int before) override { ctMoveEntries(h_, kind, from, before); }
     void moveRow(int i, bool in) override { ctMoveRow(h_, i, in); }
     void editBlock(int i) override {
         h_.selectEntry(1, i);

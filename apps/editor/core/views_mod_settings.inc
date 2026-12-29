@@ -921,7 +921,7 @@ public:  // (the page's own rows have them too)
     Menu entryMenu(const std::string& dat, int id, std::function<void()> remove = nullptr) {
         return [this, dat, id, remove](draw::Point at) {
             std::vector<stardraft::kit::MenuItem> items{openItem(dat, id)};
-            if (remove) items.push_back(menuItem(tr(L"Remove"), UiIcon::Remove, remove));
+            if (remove) items.push_back(menuItem(tr(L"Remove"), UiIcon::Close, remove));
             showMenu(at, std::move(items), dat == "strings" ? statString(id) : entryText(dat, id));
         };
     }
@@ -1492,7 +1492,7 @@ private:
         const draw::Rect r{x0, y, x0 + w, y + scale(34)};
         kitpaint::drawListRow(*c_, r, false, over(r));
         c_->fill({r.left, r.bottom - 1, r.right, r.bottom}, kBorder);
-        kitpaint::drawGlyph(*c_, {r.left, r.top, r.left + scale(20), r.bottom}, open ? UiIcon::ChevronDown : UiIcon::ChevronRight, kDim, 12);
+        kitpaint::drawFold(*c_, {r.left, r.top, r.left + scale(20), r.bottom}, open, over(r));
         int x = r.left + scale(26);
         if (img) c_->fitted(img, {x, r.top + scale(3), x + scale(30), r.bottom - scale(3)}), x += scale(38);
         const int mid = r.left + scale(270);

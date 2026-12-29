@@ -35,7 +35,7 @@ public:
     void paintOver(draw::Canvas& c) override {
         if (field_.text().empty()) return;
         const draw::Rect b = clearBox();
-        c.text(b, L"×", hot_ ? kText : kDim, draw::kCenter | draw::kMiddle);
+        kitpaint::drawGlyph(c, b, UiIcon::Close, hot_ ? kText : kDim);
     }
     bool mouse(const draw::MouseEvent& e) override {
         const bool on = !field_.text().empty() && clearBox().contains(e.pt);

@@ -941,10 +941,10 @@ private:
             return edit();
         }
         const auto play = [this, value](draw::Rect) { playVideo(value); };
-        hits_.push_back({stage_, play, plays ? tr(L"Stop") : tr(L"Play")});
+        hits_.push_back({stage_, play, tr(kitpaint::playTip(plays))});
         edit();
         const draw::Rect r{stage_.left + scale(8), stage_.bottom - scale(44), stage_.left + scale(44), stage_.bottom - scale(8)};
-        kitpaint::drawIconFace(c, r, plays ? UiIcon::Stop : UiIcon::Play, kitpaint::Tone::Normal, plays, over);
+        kitpaint::drawPlay(c, r, plays, over);
     }
     void stop() {
         if (gModStory.play) gModStory.play->stop();
@@ -1084,8 +1084,8 @@ private:
         if (!sound.name.empty()) {
             const bool plays = modSoundPlays("mod:" + sound.value);
             const draw::Rect b = kitpaint::square({r.left, r.top, r.left + r.height(), r.bottom});
-            kitpaint::drawIconFace(c, b, plays ? UiIcon::Stop : UiIcon::Play, kitpaint::Tone::Normal, plays, b.contains(mouse_));
-            hits_.push_back({b, [this, value = sound.value](draw::Rect) { playSound(value); }, plays ? tr(L"Stop") : tr(L"Play")});
+            kitpaint::drawPlay(c, b, plays, b.contains(mouse_));
+            hits_.push_back({b, [this, value = sound.value](draw::Rect) { playSound(value); }, tr(kitpaint::playTip(plays))});
             r.left = b.right + scale(4);
         }
         chip(r, sound.name.empty() ? tr(L"None") : modStoryStem(sound.value), true, [this](draw::Rect at) { pickSound(at); }, widen(sound.value), [this](int by) {

@@ -344,10 +344,8 @@ inline void reorderRow(draw::Canvas& c, Surface& s, const std::string& list, dra
     if (index == 0) rows.clear();
     rows.push_back(row);
     const bool dragging = s.reorder.list == list && s.reorder.from >= 0;
-    if (dragging && s.reorder.from == index) c.fill(row, kSel, 160);
     const draw::Rect g{row.left, row.top, row.left + scale(18), row.bottom};
-    if (can && (s.hot(row) || (dragging && s.reorder.from == index)))
-        kitpaint::drawGrip(c, row.left + scale(5), (row.top + row.bottom) / 2 - scale(6), dragging && s.reorder.from == index);
+    kitpaint::drawReorderRow(c, row, dragging && s.reorder.from == index, can && s.hot(row));
     if (!can) return;
     Surface* sp = &s;
     s.add({g,

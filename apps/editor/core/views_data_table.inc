@@ -66,8 +66,8 @@ public:
         add(filter_, {0, 0, 0, 0});
         filter_.setPlaceholder(L"Filter the columns");
         filter_.onChange = [this] { ++colsRev_, invalidate(); };
-        filter_.onEnter = [this] { focus(); };
-        filter_.onEscape = [this] {
+        filter_.field().onEnter = [this] { focus(); };
+        filter_.field().onEscape = [this] {
             if (!filter_.text().empty()) filter_.setText(L""), ++colsRev_;
             focus();
             invalidate();
@@ -100,7 +100,7 @@ public:
         return copyText();
     }
     DataTableSelection& selection() { return sel_; }
-    stardraft::kit::TextField& columnFilter() { return filter_; }
+    stardraft::kit::TextField& columnFilter() { return filter_.field(); }
     const std::vector<DataTableColumn>& columns() {
         sync();
         return cols_;
@@ -222,7 +222,7 @@ private:
     int flagWsScale_ = 0;
     stardraft::kit::ScrollBar vbar_{stardraft::kit::Axis::Vertical}, hbar_{stardraft::kit::Axis::Horizontal};
     DataNumberEntry entry_;
-    stardraft::kit::TextField filter_;  // the columns that show: their names have this text
+    SearchBox filter_;  // the columns that show: their names have this text
     bool changedOnly_ = false;          // only the columns with a value that is not the game's
     std::vector<int> fields_;            // the table's fields (their indexes) that the columns are of
     int colsRev_ = 0, colsRevMade_ = 0;  // the filter changed: the columns again
@@ -866,7 +866,7 @@ inline void DataTableView::moveActive(int dr, int dc, bool shift) {
 }
 
 inline bool DataTableView::key(const draw::KeyEvent& e) {
-    if (!e.down || filter_.hasFocus()) return false;  // (the filter box's keys that it does not use: not the table's)
+    if (!e.down || filter_.field().hasFocus()) return false;  // (the filter box's keys that it does not use: not the table's)
     if (editing_) {  // (the keys that the text box does not use)
         const bool moves = e.key == draw::Key::Up || e.key == draw::Key::Down || e.key == draw::Key::PageUp || e.key == draw::Key::PageDown;
         if (!moves || (e.mods & (draw::kShift | draw::kAlt))) return !(e.mods & draw::kCtrl);  // (Ctrl+S and the other menu keys go on)

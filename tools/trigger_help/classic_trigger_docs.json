@@ -3,7 +3,7 @@
     "1": {
       "does": "True when the countdown timer compares with the set time as the comparison says. The timer counts down in game seconds. Use it to end a timed part of the map.",
       "args": {
-        "cmp": "How the value compares: at least, at most or exactly. Use at least or at most for most checks; see the notes of the condition.",
+        "cmp": "How the value compares: at least, at most or exactly. Use at least or at most for most checks. See the notes of the condition.",
         "n": "The time in game seconds. Use a whole number from 0 up."
       },
       "uses": [
@@ -17,7 +17,7 @@
       "does": "True when the player owns the set number of units of the unit type, as the comparison says. Command counts unfinished buildings too.",
       "args": {
         "player": "The player that the condition counts for. Player 1 to Player 12, or Current player. The editor also offers player groups and forces.",
-        "cmp": "How the value compares: at least, at most or exactly. Use at least or at most for most checks; see the notes of the condition.",
+        "cmp": "How the value compares: at least, at most or exactly. Use at least or at most for most checks. See the notes of the condition.",
         "n": "The number of units to compare with, from 0 up.",
         "unit": "The unit type to count. Use a unit type, or one of the groups Any unit, Men, Buildings or Factories."
       },
@@ -31,7 +31,7 @@
       "does": "True when the set number of units of the unit type is in the location. A unit counts when any part of it is in the location. The location's elevation settings (low, middle, high ground and air) decide which units it holds.",
       "args": {
         "player": "The player that the condition counts for. Player 1 to Player 12, or Current player. The editor also offers player groups and forces.",
-        "cmp": "How the value compares: at least, at most or exactly. Use at least or at most for most checks; see the notes of the condition.",
+        "cmp": "How the value compares: at least, at most or exactly. Use at least or at most for most checks. See the notes of the condition.",
         "n": "The number of units to compare with, from 0 up.",
         "unit": "The unit type to count. Use a unit type, or one of the groups Any unit, Men, Buildings or Factories.",
         "location": "The location to check. Location 64 is Anywhere: it checks the whole map."
@@ -46,7 +46,7 @@
       "does": "True when the player has the set amount of minerals, gas or both now, as the comparison says.",
       "args": {
         "player": "The player that the condition counts for. Player 1 to Player 12, or Current player. The editor also offers player groups and forces.",
-        "cmp": "How the value compares: at least, at most or exactly. Use at least or at most for most checks; see the notes of the condition.",
+        "cmp": "How the value compares: at least, at most or exactly. Use at least or at most for most checks. See the notes of the condition.",
         "n": "The amount to compare with, from 0 up.",
         "resource": "Minerals, gas, or minerals and gas."
       },
@@ -61,7 +61,7 @@
       "does": "True when the player has killed the set number of units of the unit type, as the comparison says. It counts the kills of the player, not the deaths of the player's units.",
       "args": {
         "player": "The player that the condition counts for. Player 1 to Player 12, or Current player. The editor also offers player groups and forces.",
-        "cmp": "How the value compares: at least, at most or exactly. Use at least or at most for most checks; see the notes of the condition.",
+        "cmp": "How the value compares: at least, at most or exactly. Use at least or at most for most checks. See the notes of the condition.",
         "n": "The number of kills to compare with, from 0 up.",
         "unit": "The unit type to count. Use a unit type, or one of the groups Any unit, Men, Buildings or Factories."
       },
@@ -143,7 +143,7 @@
     "12": {
       "does": "True when the elapsed game time compares with the set time, as the comparison says. The time counts from the start of the game, in game seconds.",
       "args": {
-        "cmp": "How the value compares: at least, at most or exactly. Use at least or at most for most checks; see the notes of the condition.",
+        "cmp": "How the value compares: at least, at most or exactly. Use at least or at most for most checks. See the notes of the condition.",
         "n": "The time in game seconds. Use a whole number from 0 up."
       },
       "uses": [
@@ -166,7 +166,7 @@
       "does": "True when the player has the set number of opponents still in the game, as the comparison says.",
       "args": {
         "player": "The player that the condition counts for. Player 1 to Player 12, or Current player. The editor also offers player groups and forces.",
-        "cmp": "How the value compares: at least, at most or exactly. Use at least or at most for most checks; see the notes of the condition.",
+        "cmp": "How the value compares: at least, at most or exactly. Use at least or at most for most checks. See the notes of the condition.",
         "n": "The number of opponents to compare with, from 0 up."
       },
       "uses": [
@@ -179,7 +179,7 @@
       "does": "True when the player has lost the set number of units of the unit type, as the comparison says. It counts the units of the player that died.",
       "args": {
         "player": "The player that the condition counts for. Player 1 to Player 12, or Current player. The editor also offers player groups and forces.",
-        "cmp": "How the value compares: at least, at most or exactly. Use at least or at most for most checks; see the notes of the condition.",
+        "cmp": "How the value compares: at least, at most or exactly. Use at least or at most for most checks. See the notes of the condition.",
         "n": "The number of deaths to compare with, from 0 up.",
         "unit": "The unit type to count. Use a unit type, or one of the groups Any unit, Men, Buildings or Factories."
       },
@@ -208,7 +208,7 @@
         "location": "The location to check. Location 64 is Anywhere: it checks the whole map."
       },
       "uses": [
-        "Find the player with the weakest defence at a town.",
+        "Find the player with the weakest defense at a town.",
         "Help the player who holds the fewest units at a shrine."
       ],
       "example": "The current player commands the least Zerg Hydralisk at Shrine: this player holds the least at the shrine. Set 'Switch 3'."
@@ -250,7 +250,7 @@
       "does": "True when the player has the set score of the score type, as the comparison says.",
       "args": {
         "player": "The player that the condition counts for. Player 1 to Player 12, or Current player. The editor also offers player groups and forces.",
-        "cmp": "How the value compares: at least, at most or exactly. Use at least or at most for most checks; see the notes of the condition.",
+        "cmp": "How the value compares: at least, at most or exactly. Use at least or at most for most checks. See the notes of the condition.",
         "n": "The score to compare with, from 0 up.",
         "score": "The score type: total, units, buildings, units and buildings, kills, razings, kills and razings, or custom."
       },
@@ -359,7 +359,7 @@
     "8": {
       "does": "Plays a sound file for the current player only. Other players do not hear it.",
       "args": {
-        "sound": "The sound file to play. Pick the file in the editor."
+        "sound": "The sound file to play. Select the file in the editor."
       },
       "uses": [
         "Play a sound effect when a part of the map starts.",
@@ -639,7 +639,7 @@
       "args": {},
       "uses": [
         "Keep quiet during a cutscene.",
-        "Remove unit chatter before a long message."
+        "Mute the units before a long message."
       ],
       "example": "Always: the cutscene starts. Mute the unit speech for the current player."
     },
@@ -653,7 +653,7 @@
       "example": "Always: the cutscene ends. Unmute the unit speech for the current player."
     },
     "32": {
-      "does": "Turns on, turns off or toggles whether the leader board calculations count the computer players.",
+      "does": "Turns on, turns off or toggles if the leader board calculations count the computer players.",
       "args": {
         "state": "Turn on, turn off or toggle."
       },
@@ -949,7 +949,7 @@
     "53": {
       "does": "Adds at most a number of interceptors or scarabs to the hangar of a number of units of the unit type inside the location.",
       "args": {
-        "n": "The most number of interceptors or scarabs to add.",
+        "n": "The largest number of interceptors or scarabs to add.",
         "count": "The number of units to change, or All for every such unit inside the location.",
         "unit": "The unit type to change: a unit with a hangar, such as a carrier or a reaver.",
         "player": "The player who owns the units.",

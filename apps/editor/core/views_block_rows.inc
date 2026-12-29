@@ -1,7 +1,11 @@
-// How a block looks: a condition or an action of a trigger (core/views_triggers_pane.inc, and the Classic triggers page:
-// core/views_classic_triggers.inc), and a row of a mission's choices and of what its
-// players can use (core/views_mod_rows.inc). Its box with the grip, the color at its left and the chips of its values; the sizes are the
-// Triggers pane's, and follow its compact rows (TRG-206).
+// How a block looks and what it does in each list of blocks: the Triggers pane (core/views_triggers_pane.inc), Classic triggers
+// (core/views_classic_triggers.inc), Dynamic triggers (sdl_dynamic_triggers.inc), the Briefing (core/views_briefing_page.inc), AI
+// scripts (core/views_ai_scripts.inc), a mission's choices (core/views_mod_rows.inc), animation steps (sdl_script_blocks.inc) and
+// unit effects (core/views_mod_effects.inc). Here: a block's box with the grip, the color at its left and the chips of its
+// values; its buttons' tooltips; its menu; the scroll at the list's edges while a block is dragged (the drag itself:
+// kitui::ItemDrag). The sizes are the Triggers pane's, and follow its compact rows (TRG-206).
+
+bool shellPopupMenuAt(draw::View& from, draw::Point at, std::vector<stardraft::kit::MenuItem> items, const std::wstring& on, stardraft::kit::MenuOptions opts);  // (the host)
 
 const COLORREF &kTrigBlue = kAccent, &kTrigRed = kBad, &kTrigAmber = kWarn;
 // The trigger editor's own colors, for each theme: purple (events), a sentence's words, If / While blocks (a warm
@@ -15,11 +19,14 @@ COLORREF trigElseLabel() { return gLightTheme ? RGB(178, 64, 44) : RGB(224, 140,
 
 namespace blockrows {
 
+inline RECT toRect(draw::Rect r) { return {r.left, r.top, r.right, r.bottom}; }
+
 inline int pad() { return scale(gDock.triggersCompact ? 2 : 9); }        // above and below a block's sentence
 inline int gap() { return scale(gDock.triggersCompact ? 1 : 5); }        // under a block, before its lists
 inline int listGap() { return scale(gDock.triggersCompact ? 1 : 4); }    // under a block and its lists
 inline int addH() { return scale(gDock.triggersCompact ? 22 : 30); }     // the add row under a list
 inline int addGap() { return scale(gDock.triggersCompact ? 3 : 6); }
+inline int labelH() { return scale(gDock.triggersCompact ? 20 : 24); }   // the name of a block's list (Then, Else)
 inline int lineH() { return scale(22); }                                 // a line of a sentence
 inline int textX() { return scale(26); }                                 // from the block's left edge
 inline int listX() { return scale(28); }                                 // a block's own list, from its left edge
@@ -97,5 +104,75 @@ int sentence(draw::Canvas& c, const std::vector<P>& all, int x0, int y0, int w, 
 inline void drawChipIcon(draw::Canvas& c, RECT r, const draw::Image& icon) {
     c.fitted(icon, {r.left + chipPad() - scale(1), r.top + scale(3), r.left + chipPad() + scale(17), r.bottom - scale(3)});
 }
+
+// The tooltips of a block's buttons, in their order: turn on or off, duplicate, delete.
+inline std::wstring tipToggle(bool off) { return tr(off ? L"Turn on" : L"Turn off"); }
+inline std::wstring tipDuplicate() { return tipKey(L"Duplicate", ID_EDIT_DUPLICATE); }
+inline std::wstring tipDelete() { return tipKey(L"Delete", ID_EDIT_DELETE); }
+
+inline stardraft::kit::MenuItem menuItem(const std::wstring& label, UiIcon icon, std::function<void()> run, bool enabled = true, const std::wstring& keys = L"") {
+    stardraft::kit::MenuItem m;
+    m.label = label, m.icon = int(icon), m.enabled = enabled, m.run = std::move(run), m.shortcut = keys;
+    return m;
+}
+inline stardraft::kit::MenuItem menuLine() {
+    stardraft::kit::MenuItem m;
+    m.separator = true;
+    return m;
+}
+// The part of the right-click menu that all blocks have, after a block's own items. An item that cannot run now has no
+// function, and shows dim. A list whose blocks cannot be turned off leaves `toggles` false.
+struct MenuDo {
+    std::function<void()> cut, copy, paste, duplicate, toggle, up, down, remove;
+    bool off = false, toggles = true;
+};
+inline void addMenu(std::vector<stardraft::kit::MenuItem>& items, MenuDo d) {
+    const auto put = [&](const wchar_t* label, UiIcon icon, std::function<void()>& run, const std::wstring& keys) {
+        const bool can = run != nullptr;
+        items.push_back(menuItem(tr(label), icon, std::move(run), can, keys));
+    };
+    if (!items.empty()) items.push_back(menuLine());
+    put(L"Cut", UiIcon::Cut, d.cut, keymapMenuText(ID_EDIT_CUT));
+    put(L"Copy", UiIcon::Copy, d.copy, keymapMenuText(ID_EDIT_COPY));
+    put(L"Paste", UiIcon::Paste, d.paste, keymapMenuText(ID_EDIT_PASTE));
+    put(L"Duplicate", UiIcon::Duplicate, d.duplicate, keymapMenuText(ID_EDIT_DUPLICATE));
+    items.push_back(menuLine());
+    if (d.toggles) put(d.off ? L"Turn on" : L"Turn off", UiIcon::Power, d.toggle, L"");
+    put(L"Move up", UiIcon::MoveUp, d.up, L"Alt+Up");
+    put(L"Move down", UiIcon::MoveDown, d.down, L"Alt+Down");
+    items.push_back(menuLine());
+    put(L"Delete", UiIcon::Delete, d.remove, keymapMenuText(ID_EDIT_DELETE));
+}
+
+// The scroll of a list while a block is dragged near its top or bottom edge, also when the mouse is still: call `at` on each move
+// of the drag. `by(d)` finds the drop place again, scrolls by `d` pixels, and is false when the drag ended or the list does not
+// scroll further. The nearer to the edge, the faster.
+class EdgeScroll {
+public:
+    void at(draw::View& v, int y, int top, int bottom, std::function<bool(int)> by) {
+        const int zone = std::min(scale(28), std::max(1, (bottom - top) / 4)), most = scale(14);
+        const int over = y < top + zone ? y - (top + zone) : y > bottom - zone ? y - (bottom - zone) : 0;
+        step_ = over ? std::clamp(over / 2 + (over < 0 ? -1 : 1), -most, most) : 0;
+        by_ = std::move(by);
+        if (step_ && !waits_) wait(v);
+    }
+
+private:
+    void wait(draw::View& v) {
+        draw::Host* h = v.host();
+        if (!h) return;
+        waits_ = true;
+        h->timer(30, [this, view = &v, alive = std::weak_ptr<int>(alive_)] {
+            if (alive.expired()) return;
+            waits_ = false;
+            const auto by = by_;  // (the call may start another drag's scroll)
+            if (step_ && by && by(step_)) wait(*view);
+        });
+    }
+    std::shared_ptr<int> alive_ = std::make_shared<int>(0);
+    std::function<bool(int)> by_;
+    int step_ = 0;
+    bool waits_ = false;
+};
 
 }  // namespace blockrows

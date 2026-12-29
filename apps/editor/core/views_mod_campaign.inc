@@ -752,7 +752,7 @@ private:
             put(UiIcon::MoveUp, canMove(-1), [this] { moveMission(-1); }, tr(L"Move up (Alt+Up)"));
             put(UiIcon::MoveDown, canMove(1), [this] { moveMission(1); }, tr(L"Move down (Alt+Down)"));
             put(m->hidden ? UiIcon::ShowOff : UiIcon::Show, true, [this] { withSelected([this] { hideMission(); }); }, m->hidden ? tr(L"List this entry from the start") : tr(L"List this entry only after the player reaches it"));
-            put(UiIcon::Delete, true, [this] { withSelected([this] { removeMission(); }); }, tr(L"Remove from the list"));
+            put(UiIcon::Close, true, [this] { withSelected([this] { removeMission(); }); }, tr(L"Remove from the list"));
         } else if (s.own && m && !m->map.empty()) {
             put(UiIcon::Add, true, [this] { listMission(); }, tr(L"Add to the list"));
         }

@@ -92,7 +92,7 @@ int drawLocationEye(draw::Canvas& c, const draw::Rect& row, int loc, bool hot, b
     const bool hidden = locationIsHidden(*ed, loc);
     if (!hidden && !hot) return row.right - scale(8);
     const draw::Rect eye = locationEyeRect(row);
-    kitpaint::drawIconFace(c, eye, hidden ? UiIcon::ShowOff : UiIcon::Show, kitpaint::Tone::Quiet, false, over);
+    kitpaint::drawEye(c, eye, !hidden, over);
     return eye.left - scale(4);
 }
 // Locations got other numbers (`to`: from 1): the hidden ones and the shown ones stay the same locations.

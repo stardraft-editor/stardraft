@@ -260,6 +260,7 @@ void numberBox(draw::Canvas& c, draw::Rect r, const std::string& id, long long v
 
 void sdlFormDrag(draw::Rect r, std::function<void(draw::Point)> drag, std::function<void()> click, const std::wstring& tip, draw::Cursor cursor,
                  std::function<void()> release);
+bool sdlFormDropped();  // in `release`: the drag ended on the form (false: Esc, a lost capture, or a release outside it; nothing moves)
 void sdlReorderRow(draw::Canvas& c, const std::string& list, draw::Rect row, int index, std::function<void(int, int)> moved);
 void sdlReorderDropLine(draw::Canvas& c, const std::string& list);
 kitpaint::FormLayout sdlFormLayout();
@@ -376,7 +377,7 @@ struct SdlRequirements final : RequirementsPaintHost {
         if (!sdlFormHot(row)) return;
         const int w = scale(stardraft::kit::kIconBox), top = row.top + (scale(26) - w) / 2;
         sdlx::iconButton(*c, {row.right - 2 * w, top, row.right - w, top + w}, UiIcon::Duplicate, [this, kind, entry, step] { change(kind, entry, requirementWithCopy(reqs().list(kind, entry), size_t(step))); }, tr(L"Duplicate step"));
-        sdlx::iconButton(*c, {row.right - w, top, row.right, top + w}, UiIcon::Close, [this, kind, entry, step] { change(kind, entry, requirementWithoutStep(reqs().list(kind, entry), size_t(step))); }, tr(L"Remove step"), kitpaint::Tone::Danger);
+        sdlx::iconButton(*c, {row.right - w, top, row.right, top + w}, UiIcon::Delete, [this, kind, entry, step] { change(kind, entry, requirementWithoutStep(reqs().list(kind, entry), size_t(step))); }, tr(L"Remove step"), kitpaint::Tone::Danger);
     }
     void stepRowsEnd(int kind) override { sdlReorderDropLine(*c, rowsOf(kind)); }
     int linkButton(int x, int y, int h, const std::wstring& text, std::function<void()> click) override {
@@ -552,9 +553,7 @@ void sdlReorderRow(draw::Canvas& c, const std::string& list, draw::Rect row, int
     if (index == 0) rows.clear();
     rows.push_back(row);
     const bool dragging = gSdlReorder.list == list && gSdlReorder.from >= 0;
-    if (dragging && gSdlReorder.from == index) c.fill(row, kSel, 160);
-    if (sdlFormHot(row) || (dragging && gSdlReorder.from == index))
-        kitpaint::drawGrip(c, row.left + scale(5), (row.top + row.bottom) / 2 - scale(6), dragging && gSdlReorder.from == index);
+    kitpaint::drawReorderRow(c, row, dragging && gSdlReorder.from == index, sdlFormHot(row));
     sdlFormDrag({row.left, row.top, row.left + scale(18), row.bottom},
                 [list, index](draw::Point pt) {
                     const auto& rs = gSdlReorder.rows[list];
@@ -563,13 +562,7 @@ void sdlReorderRow(draw::Canvas& c, const std::string& list, draw::Rect row, int
                         gSdlReorder.from = -1;
                         return gSdlDataForm.invalidate();
                     }
-                    int to = int(rs.size());
-                    for (size_t i = 0; i < rs.size(); ++i)
-                        if (pt.y < (rs[i].top + rs[i].bottom) / 2) {
-                            to = int(i);
-                            break;
-                        }
-                    gSdlReorder.list = list, gSdlReorder.from = index, gSdlReorder.to = to;
+                    gSdlReorder.list = list, gSdlReorder.from = index, gSdlReorder.to = kitpaint::dropIndex(rs, pt.y);
                     gSdlDataForm.invalidate();
                 },
                 nullptr, L"Drag to move", draw::Cursor::SizeAll,
@@ -701,8 +694,7 @@ int sdlPaintCommandCard(draw::Canvas& c, int set, int x, int y, int cell) {
         const std::vector<int> here = buttonsAtPlace(bs, p);
         const bool sel = std::find(here.begin(), here.end(), xs.button) != here.end();
         const bool hot = sdlFormHot(cr);
-        c.fill(cr, sel ? kSel : hot ? draw::rgb(36, 39, 44) : draw::rgb(26, 28, 32));
-        c.roundBox(cr, draw::kNone, sel ? kAccent : draw::rgb(48, 52, 58), float(scale(4)), sel ? 2 : 1);
+        kitpaint::drawPictureCell(c, cr, sel, hot);
         if (!here.empty()) {
             const int shown = sel ? xs.button : here[0];
             if (const draw::Image icon = sdlDataImage(dataRefPicture("icons", bs[size_t(shown)].icon)))
@@ -821,7 +813,7 @@ void sdlPaintButtonsForm(draw::Canvas& c, int& y) {
             ax += w;
             sdlx::iconButton(c, {ax, ay, ax + w, ay + h}, UiIcon::MoveDown, move(1), L"Move down", kitpaint::Tone::Normal, buttonCanSwap(dataExtras().buttons, bs, bi, 1));
             ax += w;
-            sdlx::iconButton(c, {ax, ay, ax + w, ay + h}, UiIcon::Close,
+            sdlx::iconButton(c, {ax, ay, ax + w, ay + h}, UiIcon::Delete,
                              [bi] { sdlButtonDo(ButtonDo::Remove, bi); }, L"Remove button", kitpaint::Tone::Danger);
         }
         y += l.rowH;
@@ -854,7 +846,7 @@ void sdlPaintButtonsForm(draw::Canvas& c, int& y) {
         }
     }
     if (bs.empty()) {
-        sdlx::fieldLabel(c, l, y, L"No buttons", false);
+        sdlx::fieldLabel(c, l, y, tr(L"None"), false);
         y += l.rowH;
     } else {
         const int bi = x.button;

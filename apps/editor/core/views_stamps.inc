@@ -331,11 +331,7 @@ public:
             const int indent = scale(4) + r.depth * scale(14);
             if (r.heading) {  // a chevron (open: down, closed: right), the name, then a line to the right edge
                 const bool closed = gStampsClosed.count(r.key) != 0;
-                c.icon({indent, top, indent + scale(14), bottom}, int(closed ? UiIcon::ChevronRight : UiIcon::ChevronDown), int(i) == hover_ ? kText : kDim, scale(16));
-                const draw::Rect t{indent + scale(16), top, w - scale(6), bottom};
-                c.text(t, r.label, kText, draw::kMiddle | draw::kEllipsis);
-                const int mid = (top + bottom) / 2, lineL = t.left + c.measure(r.label) + scale(8);
-                if (lineL < w - scale(6)) c.fill({lineL, mid, w - scale(6), mid + 1}, kBorder);
+                kitpaint::drawListHeading(c, {indent - scale(2), top, w, bottom}, r.label, !closed, false, int(i) == hover_);
                 continue;
             }
             if (r.index < 0 || r.index >= int(list.size())) continue;
@@ -493,7 +489,7 @@ private:
     stardraft::kit::IconButton sort_{stardraft::kit::IconGlyph::ofIcon(int(UiIcon::Sort)), stardraft::kit::IconStyle::Boxed, L"",
                                      [this] { shellStampsButtonMenu(sort_, true); }};
     stardraft::kit::Button view_{L"View", stardraft::kit::Tone::Normal, [this] { shellStampsButtonMenu(view_, false); }};
-    stardraft::kit::TextField search_;
+    SearchBox search_;
     stardraft::kit::ScrollBar bar_;
     std::vector<StampRow> rows_;
     std::vector<int> tops_;

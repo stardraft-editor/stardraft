@@ -201,7 +201,7 @@ width) to 400%; the tile under the mouse pointer stays under it. Tiles wider tha
 Shift+wheel or a sideways scroll. A docked panel shows no zoom: there Ctrl+wheel changes the side bar's width
 (feedback #294).
 
-SHL-142: The mouse wheel steps the control under the pointer (every closed dropdown, a slider, a step box, a number box, a
+SHL-142: The mouse wheel steps the control under the pointer (every closed dropdown, a slider, a number box, a
 value chip of the classic triggers, the Data form's dropdowns and numbers) only while the control is armed. An armed
 control has a ring, as the keyboard's focus. Where the wheel can scroll nothing under the pointer, a control is armed at
 once; on a page that scrolls, when the pointer moved onto it (more than 6 px after the last scroll) and rested there for

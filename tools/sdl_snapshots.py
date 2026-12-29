@@ -1505,7 +1505,7 @@ CASES += [
     ("mod-new", ["--pick", "{maps}/(2)Bottleneck.scm", "--pick", "{newdir}", "--newpage", "mod", "--click", "368,300", "--click", "1493,264", "--click", "1444,922", "--wait", "500"], "data"),
     ("mod-scripts", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--click", "478,593", "--type", "7", "--key", "Enter", "--click", "540,691", "--type", "9", "--key", "Enter"], "data"),
     ("mod-scripts-wheel", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--wheel", "555,495,0,-1", "--wheel", "478,642,0,1", "--wheel", "478,642,0,1:Shift", "--move", "640,642"], "data"),
-    ("mod-scripts-menu", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--click", "700,544:Menu0", "--click", "700,593:Menu-1"], "data"),
+    ("mod-scripts-menu", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--click", "700,544:Menu6", "--click", "700,593:Menu-1"], "data"),
     ("mod-scripts-keys", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--click", "700,544", "--key", "Ctrl+X", "--key", "Alt+Down", "--key", "Ctrl+V", "--key", "Ctrl+D", "--key", "Del"], "data"),
     ("mod-scripts-units", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,274", "--move", "640,591"], "data"),
     ("mod-scripts-open", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--click", "700,495"] + ["--key", "Down"] * 17 + ["--move", "640,1042", "--click", "968,1042"], "data"),
@@ -1881,7 +1881,7 @@ CASES += [
                 "--key", "Enter", "--key", "Esc", "--click", "950,308", "--type", "act one", "--key", "Ctrl+A", "--click", "908,476", "--click", "998,476", "--key", "Ctrl+Z", "--key", "Ctrl+Z",
                 "--wait", "900", "--check", "classicrows"], "map"),
     # TRG-245: an action by the keyboard only: A, its name, then each value and Enter.
-    ("map-classictrig-keys", ["--workspace", "classictriggers", "--size", "1500x1000", "--classictrig", "1:1:0", "--key", "A", "--type", "create unit",
+    ("map-classictrig-addkeys", ["--workspace", "classictriggers", "--size", "1500x1000", "--classictrig", "1:1:0", "--key", "A", "--type", "create unit",
                               "--key", "Enter", "--type", "7", "--key", "Enter", "--type", "marine", "--key", "Enter", "--key", "Enter", "--type", "player 2", "--key", "Enter",
                               "--check", "classicrows"], "map"),
     # TRG-187: Create unit with properties: Invincible and Cloaked turned on in the list of its properties, by name.
@@ -1908,6 +1908,12 @@ CASES += [
                      "--click", "722,570", "--type", "names", "--key", "Enter", "--click", "489,570", "--key", "Ctrl+A",
                      "--type", "20 + 5 * N", "--key", "Enter", "--key", "Ctrl+Shift+S", "--pick", "{newdir}/dyntrig",
                      "--click", "1538,237", "--check", "dynamic"], "map"),
+    # Lists of blocks (docs/dev/PATTERNS.md): a drag by the block (not by its grip), a lost drag, several chosen blocks, and the
+    # keys, which go on after an Undo (BLOCK_STEPS below: each input and the order after it).
+    ("map-dyntrig-keys", ["--workspace", "classictriggers", "--script", "{script:dynkeys}"], "map"),
+    ("map-classictrig-keys", ["--workspace", "classictriggers", "--script", "{script:classickeys}"], "map"),
+    ("map-briefing-keys", ["--workspace", "briefing", "--script", "{script:briefkeys}"], "map"),
+    ("mod-ai-keys", ["--gamemod", "{newdir}", "--workspace", "aiscripts", "--aiscripts", "demo:2", "--script", "{script:aikeys}"], "data"),
     # Dynamic triggers, a repeat's actions: Add trigger, a For each with Create units in it, then Show text after
     # the repeat, dragged by its grip into the repeat (before Create units). --check dynamic: 8 x 2 generated actions.
     ("map-dyntrig-repeat", ["--workspace", "classictriggers", "--click", "240,114", "--click", "150,154", "--click", "480,520",
@@ -5428,6 +5434,25 @@ def check_map_image_progress(output):
     return None
 
 
+def check_block_steps(name):
+    """A check that each input of BLOCK_STEPS[name] has the order of the blocks after it (* a chosen one)."""
+    def check(output):
+        got = []  # (each input but the waits, and the last state line after it)
+        for line in output.splitlines():
+            if re.match(r"(key|type|click|drag|lostdrag) .*?: \d+ units", line):
+                got.append("")
+            elif line.startswith("  state: ") and got:
+                got[-1] = line[9:]
+        want = BLOCK_STEPS[name]
+        if len(got) != len(want):
+            return f"{len(got)} inputs, not {len(want)}"
+        for n, (state, (line, order)) in enumerate(zip(got, want), 1):
+            if order is not None and order not in state:
+                return f"input {n} ({line}): not \"{order}\": {state}"
+        return None
+    return check
+
+
 def check_briefing_add(output):
     """None when Add action made a briefing with a Text message (type 3), and Undo took it out."""
     s = states(output)
@@ -6617,6 +6642,79 @@ CASES += [("map-classictrig-paste-menu", ["--workspace", "classictriggers", "--k
 # Rectangle's brush puts a tile of the Tiles list in it (nothing) and next to it. --check protect: none of the
 # protected tiles has another tile than the map file, the tiles around them do; the right click at the end shows
 # Unprotect terrain.
+# Lists of blocks: each input, and the order of the blocks after it (None: not checked). Dynamic triggers: Show text, Create
+# units and Victory; the last one dragged to the top by its sentence; the same with the mouse lost; two chosen with Shift+click.
+BLOCK_STEPS = {
+    "dynkeys": [
+        ("click 240,114", None), ("click 150,154", None),
+        ("click 480,520", None), ("type Show text", None), ("key Enter", "actions act.print*;"),
+        ("click 480,570", None), ("type Create units", None), ("key Enter", "actions act.print act.spawn*;"),
+        ("click 480,618", None), ("type Victory", None), ("key Enter", "actions act.print act.spawn act.victory*;"),
+        ("drag 900,623-900,510", "actions act.victory* act.print act.spawn;"),
+        ("lostdrag 900,623-900,510", "actions act.victory act.print act.spawn*;"),
+        ("click 900,525", "actions act.victory* act.print act.spawn;"),
+        ("click 900,574:Shift", "actions act.victory* act.print* act.spawn;"),
+        ("key Alt+Down", "actions act.spawn act.victory* act.print*;"),
+        ("key Ctrl+D", "actions act.spawn act.victory act.print act.victory* act.print*;"),
+        ("key Ctrl+Z", "actions act.spawn act.victory act.print*;"),
+        ("key Up", None), ("key Up", "actions act.spawn* act.victory act.print;"), ("key Up", "conditions cond.always*;"),
+        ("key Down", "actions act.spawn* act.victory act.print;"),
+        ("key Shift+Down", "actions act.spawn* act.victory* act.print;"),
+        ("key Ctrl+X", "actions act.print*;"),
+        ("key Ctrl+V", "actions act.print act.spawn* act.victory*;"),
+        ("key Ctrl+A", "actions act.print* act.spawn* act.victory*;"),
+        ("key Del", None),
+    ],
+    # Trigger 1: Comment (47) and Victory (1).
+    "classickeys": [
+        ("click 800,433", "types 47* 1;"),
+        ("drag 800,482-800,420", "types 1* 47;"),
+        ("lostdrag 800,482-800,420", "types 1 47*;"),
+        ("click 800,433", "types 1* 47;"),
+        ("click 800,482:Shift", "types 1* 47*;"),
+        ("key Ctrl+D", "types 1 47 1* 47*;"),
+        ("key Alt+Up", "types 1 1* 47* 47;"),
+        ("key Ctrl+Z", "types 1 47* 1 47;"),
+        ("key Up", None), ("key Up", None), ("key Up", None), ("key Up", None),
+        ("key Down", None), ("key Down", "types 1 47* 1 47;"),
+        ("key Shift+Down", "types 1 47* 1* 47;"),
+        ("key Ctrl+X", "types 1 47*;"),
+        ("key Ctrl+V", "types 1 47 47* 1*;"),
+        ("key Ctrl+A", "types 1* 47* 47* 1*;"),
+        ("key Alt+Down", "types 1* 47* 47* 1*;"),
+    ],
+    # A Text message (3), a Wait (1) and Mission objectives (4).
+    "briefkeys": [
+        ("click 543,166", None), ("type Text message", None), ("key Enter", "actions: 3"),
+        ("click 450,194", None), ("type Wait", None), ("key Enter", "actions: 3 1"),
+        ("click 450,240", None), ("type Mission objectives", None), ("key Enter", "actions: 3 1 4"),
+        ("drag 600,266-600,118", "actions: 4 3 1"),
+        ("lostdrag 600,266-600,118", "actions: 4 3 1"),
+        ("click 640,152", None), ("click 640,222:Shift", None),
+        ("key Alt+Down", "actions: 1 4 3"), ("key Ctrl+Z", "actions: 4 3 1"),
+        ("key Down", None), ("key Shift+Up", None), ("key Ctrl+D", None), ("key Ctrl+Z", "actions: 4 3 1"),
+        ("key Ctrl+A", None), ("key Ctrl+X", "briefings"), ("key Ctrl+V", "actions: 4 3 1"),
+    ],
+    # The script Terran attack waves: Start town (7), Build (0.6), If (1.106: Then Train, Else Wait) ...
+    "aikeys": [
+        ("click 900,262", "order=7.0,0.6*,1.106("),
+        ("drag 900,265-900,200", "order=0.6*,7.0,1.106("),
+        ("lostdrag 900,265-900,200", "order=0.6,7.0*,1.106("),
+        ("click 900,216", "order=0.6*,7.0,1.106("),
+        ("click 900,265:Shift", "order=0.6*,7.0*,1.106("),
+        ("drag 900,216-900,376", "order=1.106(0.6*,7.0*,0."),
+        ("key Ctrl+Z", "order=0.6,7.0,1.106("),
+        ("click 900,216", "order=0.6*,7.0,1.106("),
+        ("key Shift+Down", "order=0.6*,7.0*,1.106("),
+        ("key Ctrl+D", "order=0.6,7.0,0.6*,7.0*,1.106("),
+        ("key Ctrl+X", "order=0.6,7.0,1.106*("),
+        ("key Ctrl+V", "),0.6*,7.0*,4.0("),
+        ("key Alt+Up", "order=0.6,7.0,0.6*,7.0*,1.106("),
+        ("key Del", "order=0.6,7.0,1.106*("),
+    ],
+}
+for _name, _steps in BLOCK_STEPS.items():
+    SCRIPTS[_name] = "wait 300\n" + "".join(line + ("\nwait 500\n" if line == "key Ctrl+Z" else "\nwait 100\n") for line, _ in _steps)  # (an Undo loads the page again)
 SCRIPTS["protectterrain"] = """mode terrain
 key V
 drag 540,630-640,700
@@ -8086,6 +8184,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "mod-values-effects-mission": lambda o: None if re.findall(r"state: campaign: 67 missions, (\d+) maps", o)[-1:] == ["1"] and "condition=deaths(5, 145) == 0 && deaths(5, 119) >= 1;" in o else "the settings, or no map with the start",
           "mod-values-effects-used": lambda o: None if "Mod settings (Terran Marine, Aura of Terran Medic)" in o else "the box does not name the effects",
           "mod-values-refs-open": check_rows(r'deaths 214 6 = 1'), "mod-values-refs": check_values(r'used by: .*Terran'), "mod-values-refs-effects": check_values(r'used by: Mod settings / Terran Marine \| Mod settings / Terran Medic: '),
+          "map-classictrig-addkeys": lambda o: None if re.search(r"Create \[7\] \[Terran Marine\] at \['Anywhere'\] for \[Player 2\]", o) else "no Create units with the typed values",
           "mod-values-map": lambda o: None if re.findall(r"state: classic triggers: (.*)", o)[-1:] and re.search(r"the page has 9, .*2 conditions, 3 actions.* type 45 location 0 number 3 .*the map has 10", re.findall(r"state: classic triggers: (.*)", o)[-1]) else "the triggers",
           "mod-values-choice-set": check_rows(r'deaths 214 6 = 1 \| deaths \d+ 8 = 2 \|\|'),
           "mod-choices": lambda o: None if '-700/1 "Easy" 5 -700/2 "Hard" 1' in o else "the choices are not there",
@@ -8276,7 +8375,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "mod-effects": check_effects("steps=0 page=3"),
           "mod-effects-edit": check_effects("steps=4 ", "<upgrade.60.level.0 units=0, 32; hp_regen=8; condition=hitpoints_percent < 50;>", "cooldown=15; hp_regen=2; show_shields=1;>"),
           "mod-effects-switch": check_effects("<upgrade.18.level.1 units=0, 32; hp_regen=6;>"),
-          "mod-effects-add": check_effects("steps=1 ", "<upgrade.57.level.0 units=0; hp_regen=32;>"),
+          "mod-effects-add": check_effects("steps=1 ", "<upgrade.57.level.0 units=32; hp_regen=32;>"),
           "mod-effects-copy": lambda o: None if "menu: Duplicate" in o else "no Duplicate in the menu",  # (it runs after the last state; the picture has the copy)
           "mod-effects-never": check_effects("larva_timer=-1;"),
           "mod-effects-change": check_effects("<upgrade.55.level.0 units=0; hp_regen=4;> <upgrade.55.level.1 units=0; hp_regen=8; set_unit_id=20;>", "<upgrade.50.level.1 units=3; hp_regen=4; set_unit_id=17;>"),
@@ -8338,7 +8437,8 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-mapdata-edits": check_mapdata_edits,
           "map-undo-history": check_undo_history, "data-undo-history": check_data_undo_history,
           "data-triggers-undo-history": check_trigger_undo_history,
-          "map-files-search": check_files_search, "map-briefing-add": check_briefing_add,
+          "map-files-search": check_files_search, "map-briefing-add": check_briefing_add, "map-briefing-keys": check_block_steps("briefkeys"),
+          "map-dyntrig-keys": check_block_steps("dynkeys"), "map-classictrig-keys": check_block_steps("classickeys"), "mod-ai-keys": check_block_steps("aikeys"),
           "map-image-quarter": check_map_image(1024, 1024), "map-image-region": check_map_image(1024, 768),
           "map-image-parts": check_map_image_parts, "map-image-cancel": check_map_image_cancel,
           "map-dialog-mapimage-progress": check_map_image_progress,

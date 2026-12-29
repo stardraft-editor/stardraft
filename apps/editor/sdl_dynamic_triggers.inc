@@ -26,6 +26,10 @@ std::set<std::vector<int>> gFolded;  // the folded containers: {block, rows...}
 // The selected block and row, kept while the page's views are made again (an undo, the map read again), for one map;
 // gCat: the selected category when no block is selected (-1: none).
 DynPath gSel, gEntry;
+struct {
+    int part = 0;  // 1 conditions, 2 actions
+    std::vector<DynCall> calls;
+} gClip;  // the copied blocks
 int gCat = -1;
 const Editor* gSelFor = nullptr;
 
@@ -286,6 +290,8 @@ public:
         codeAt_ = {};  // (the code field shows the map's text again: an undo)
         if (!block(sel_) && gCat < 0) sel_ = prog_.blocks.empty() ? DynPath{} : DynPath{0, 0, {}, -1};
         if (!block(sel_)) sel_ = {};
+        if (entry_.part == 1 || entry_.part == 2)  // (an undo of Duplicate or Paste: the last block that is left in the list)
+            while (!valid(entry_) && !entry_.rows.empty() && entry_.rows.back() > 0) --entry_.rows.back();
         if (!valid(entry_) || entry_.top != sel_.top) entry_ = {};
         rebuild();
         refreshTree();
@@ -437,6 +443,26 @@ public:
     int runnerTriggers() const { return runnerCount_; }
     int issueCount() const { return int(issues_.size()); }
     const std::vector<DynIssue>& issues() const { return issues_; }
+    bool blocksFocused() const { return flow_.hasFocus(); }
+    void focusBlocks() { flow_.focus(); }
+    // For the snapshot's state: the shown block's conditions and actions (* a chosen one; a block's own list in brackets).
+    std::string blocksLine() const {
+        if (entry_.top < 0 || size_t(entry_.top) >= prog_.blocks.size()) return "none";
+        std::string s = "conditions";
+        DynPath at = entry_;
+        const std::function<void(const std::vector<DynCall>&, int, int)> list = [&](const std::vector<DynCall>& v, int part, int in) {
+            for (size_t i = 0; i < v.size(); ++i) {
+                at.part = part, at.list = in;
+                at.rows.push_back(int(i));
+                s += " " + v[i].id + (isOn(at) ? "*" : "");
+                if (v[i].container()) s += " (", list(v[i].actions, part, 0), s += " )";
+                at.rows.pop_back();
+            }
+        };
+        at.rows.clear(), list(prog_.blocks[size_t(entry_.top)].conditions, 1, 0);
+        s += "; actions", at.rows.clear(), list(prog_.blocks[size_t(entry_.top)].actions, 2, 0);
+        return s;
+    }
 
 private:
     friend class DynTree;
@@ -447,11 +473,12 @@ private:
         std::function<void(draw::Point)> run;
         std::wstring tip;
         std::function<void(draw::Point)> menu;
-        DynPath drag;  // a block that a drag from here moves (top -1: none)
+        DynPath drag;    // the block whose row this is: a press chooses it, a drag moves it (top -1: none)
+        DynPath chipOf;  // the block that this value is in (top -1: none)
     };
     static void addHit(std::vector<Hit>& v, draw::Rect r, std::function<void(draw::Point)> run, std::wstring tip = {},
                        std::function<void(draw::Point)> menu = nullptr, DynPath drag = {}) {
-        v.push_back({r, std::move(run), std::move(tip), std::move(menu), std::move(drag)});
+        v.push_back({r, std::move(run), std::move(tip), std::move(menu), std::move(drag), {}});
     }
     bool hot(const draw::Rect& r) const { return r.contains(mouse_); }
     bool flowHot(const draw::Rect& r) const { return r.contains(flowMouse_); }
@@ -824,59 +851,136 @@ private:
             return commit(tr(L"Deleted the list"));
         }
         std::vector<DynCall>* v = listOf(p);
-        if (!v || p.rows.empty() || p.rows.back() < 0 || p.rows.back() >= int(v->size())) return;
-        v->erase(v->begin() + p.rows.back());
-        entry_ = {}, gFolded.clear();
-        commit(p.part == 1 ? tr(L"Deleted the condition") : tr(L"Deleted the action"));
+        const std::vector<int> all = chosenWith(p);
+        if (!v || all.empty() || all.back() >= int(v->size())) return;
+        for (auto it = all.rbegin(); it != all.rend(); ++it) v->erase(v->begin() + *it);
+        entry_ = p, entry_.rows.back() = std::min(all.front(), int(v->size()) - 1), gFolded.clear();
+        if (v->empty()) entry_ = {};
+        commit(all.size() > 1 ? tr(L"Deleted ") + std::to_wstring(all.size()) + tr(L" blocks") : std::wstring(p.part == 1 ? tr(L"Deleted the condition") : tr(L"Deleted the action")));
+    }
+
+    // --- The chosen blocks: the selected one, or several of its list (Shift+click, Ctrl+click) ---
+    std::vector<int> chosen() const {
+        if ((entry_.part != 1 && entry_.part != 2) || entry_.rows.empty()) return {};
+        if (marks_.size() > 1 && marksOf_ == entry_ && marks_.count(entry_.rows.back())) return {marks_.begin(), marks_.end()};
+        return {entry_.rows.back()};
+    }
+    static bool sameList(const DynPath& a, const DynPath& b) {
+        return a.top == b.top && a.part == b.part && (a.part == 1 || a.part == 2) && a.rows.size() == b.rows.size() && !a.rows.empty() &&
+               std::equal(a.rows.begin(), a.rows.end() - 1, b.rows.begin());
+    }
+    bool isOn(const DynPath& p) const {
+        const std::vector<int> all = chosen();
+        return sameList(p, entry_) && std::find(all.begin(), all.end(), p.rows.back()) != all.end();
+    }
+    // The chosen blocks when `p` is one of them, else `p`.
+    std::vector<int> chosenWith(const DynPath& p) const {
+        if (isOn(p)) return chosen();
+        return (p.part == 1 || p.part == 2) && !p.rows.empty() && p.rows.back() >= 0 ? std::vector<int>{p.rows.back()} : std::vector<int>{};
+    }
+    void selectRange(DynPath p, int count) {
+        entry_ = p, marks_.clear(), anchor_ = p.rows.back(), focus_ = -1;
+        for (int k = 0; k < count; ++k) marks_.insert(p.rows.back() + k);
+        marksOf_ = entry_;
+    }
+    void markClick(const DynPath& p, bool range) {
+        if (!sameList(p, entry_)) {
+            selectRange(p, 1);
+        } else {
+            const int at = p.rows.back();
+            const std::vector<int> all = chosen();
+            if (range) {
+                if (marksOf_ != entry_ || anchor_ < 0) anchor_ = entry_.rows.back();
+                marks_.clear();
+                for (int k = std::min(anchor_, at); k <= std::max(anchor_, at); ++k) marks_.insert(k);
+                entry_ = p;
+            } else {
+                marks_ = {all.begin(), all.end()};
+                if (!marks_.erase(at)) marks_.insert(at), entry_ = p;
+                else if (marks_.empty()) marks_ = {at};
+                else if (entry_ == p) entry_.rows.back() = *marks_.begin();
+                anchor_ = entry_.rows.back();
+            }
+            marksOf_ = entry_;
+        }
+        showCode();
+        flow_.invalidate();
+    }
+    std::vector<DynCall> callsOf(const DynPath& p) {
+        std::vector<DynCall> out;
+        const std::vector<DynCall>* v = listOf(p);
+        for (int i : chosenWith(p))
+            if (v && i < int(v->size())) out.push_back((*v)[size_t(i)]);
+        return out;
     }
     void duplicateEntry(const DynPath& p) {
+        const std::vector<DynCall> calls = callsOf(p);
         std::vector<DynCall>* v = listOf(p);
-        if (!v || p.part == 3 || p.rows.empty() || p.rows.back() < 0 || p.rows.back() >= int(v->size())) return;
-        v->insert(v->begin() + p.rows.back() + 1, DynCall((*v)[size_t(p.rows.back())]));
-        entry_ = p, ++entry_.rows.back(), gFolded.clear();
-        commit(p.part == 1 ? tr(L"Duplicated the condition") : tr(L"Duplicated the action"));
+        if (!v || calls.empty()) return;
+        DynPath to = p;
+        to.rows.back() = chosenWith(p).back() + 1;
+        v->insert(v->begin() + to.rows.back(), calls.begin(), calls.end());
+        selectRange(to, int(calls.size())), gFolded.clear();
+        commit(calls.size() > 1 ? tr(L"Added ") + std::to_wstring(calls.size()) + tr(L" blocks") : std::wstring(p.part == 1 ? tr(L"Duplicated the condition") : tr(L"Duplicated the action")));
     }
-    // Moves a condition or action to `index` (as it is before the move) of the list `parent` (actions: the container's
-    // rows, its last step with kDynElse for an Else; empty for the block's own).
+    void copyEntry(const DynPath& p, bool cut) {
+        std::vector<DynCall> calls = callsOf(p);
+        if (calls.empty()) return;
+        gClip = {p.part, std::move(calls)};
+        const size_t n = gClip.calls.size();
+        if (cut) removeEntry(p);
+        setMessage(n > 1 ? (cut ? tr(L"Cut ") : tr(L"Copied ")) + std::to_wstring(n) + tr(L" blocks")
+                   : cut ? std::wstring(p.part == 1 ? tr(L"Deleted the condition") : tr(L"Deleted the action"))
+                         : std::wstring(p.part == 1 ? tr(L"Copied the condition") : tr(L"Copied the action")));
+    }
+    // The copied blocks go after the chosen ones of their kind, or at the end of the block's list.
+    void pasteEntry() {
+        if (gClip.calls.empty() || sel_.top < 0) return;
+        const bool here = entry_.part == gClip.part && !entry_.rows.empty();
+        DynPath to = here ? entry_ : DynPath{sel_.top, gClip.part, {0}, -1};
+        std::vector<DynCall>* v = listOf(to);
+        if (!v) return;
+        to.rows.back() = here ? std::min(chosen().back() + 1, int(v->size())) : int(v->size());
+        const int n = int(gClip.calls.size());
+        v->insert(v->begin() + to.rows.back(), gClip.calls.begin(), gClip.calls.end());
+        selectRange(to, n), gFolded.clear(), reveal_ = true;
+        commit(n > 1 ? tr(L"Pasted ") + std::to_wstring(n) + tr(L" blocks") : std::wstring(gClip.part == 1 ? tr(L"Pasted the condition") : tr(L"Pasted the action")));
+    }
+    // Moves a condition or action (all the chosen ones, when it is one of them) to `index` (as it is before the move) of the
+    // list `parent` (actions: the container's rows, its last step with kDynElse for an Else; empty for the block's own).
     void moveEntry(const DynPath& from, std::vector<int> parent, int index) {
         DynBlock* b = from.part == 1 ? trigger(from) : actionsBlock(from);
         std::vector<DynCall>* src = listOf(from);
-        if (!b || !src || from.rows.empty() || from.rows.back() < 0 || from.rows.back() >= int(src->size())) return;
-        if (from.part == 1) {
-            const int i = from.rows[0];
-            index = std::clamp(index, 0, int(src->size()));
-            if (index == i || index == i + 1) return;
-            DynCall c = std::move((*src)[size_t(i)]);
-            src->erase(src->begin() + i);
-            if (index > i) --index;
-            src->insert(src->begin() + index, std::move(c));
-            entry_ = {from.top, 1, {index}, -1};
-            return commit(tr(L"Moved the condition"));
-        }
-        // Not into itself.
-        if (rowsUnder(from.rows, parent)) return;
+        const std::vector<int> all = chosenWith(from);
+        if (!b || !src || all.empty() || all.back() >= int(src->size())) return;
         const std::vector<int> fromParent(from.rows.begin(), from.rows.end() - 1);
-        const int i = from.rows.back();
-        if (parent == fromParent && (index == i || index == i + 1)) return;
-        DynCall c = std::move((*src)[size_t(i)]);
-        src->erase(src->begin() + i);
-        const size_t d = fromParent.size();  // (the level of the place that went)
-        if (parent.size() > d && std::equal(fromParent.begin(), fromParent.end(), parent.begin()) && (parent[d] & ~kDynElse) > i) --parent[d];
-        if (parent == fromParent && index > i) --index;
-        std::vector<DynCall>* dst = dynamicListAt(*b, parent);
+        for (int i : all) {  // not into itself
+            std::vector<int> rows = fromParent;
+            rows.push_back(i);
+            if (rowsUnder(rows, parent)) return;
+        }
+        if (parent == fromParent && index >= all.front() && index <= all.back() + 1 && all.back() - all.front() + 1 == int(all.size())) return;  // (where they are)
+        const auto before = [&](int i) { return int(std::count_if(all.begin(), all.end(), [i](int k) { return k < i; })); };
+        std::vector<DynCall> calls;
+        for (int i : all) calls.push_back((*src)[size_t(i)]);
+        for (auto it = all.rbegin(); it != all.rend(); ++it) src->erase(src->begin() + *it);
+        const size_t d = fromParent.size();  // (the level of the places that went)
+        if (parent == fromParent) index -= before(index);
+        else if (parent.size() > d && std::equal(fromParent.begin(), fromParent.end(), parent.begin())) parent[d] -= before(parent[d] & ~kDynElse);
+        std::vector<DynCall>* dst = from.part == 1 ? &b->conditions : dynamicListAt(*b, parent);
         if (!dst) return reload();  // (cannot happen: the place came from the last paint)
         index = std::clamp(index, 0, int(dst->size()));
-        dst->insert(dst->begin() + index, std::move(c));
+        dst->insert(dst->begin() + index, calls.begin(), calls.end());
         parent.push_back(index);
-        entry_ = {from.top, 2, parent, -1}, gFolded.clear();
-        commit(tr(L"Moved the action"));
+        selectRange({from.top, from.part, parent, -1}, int(calls.size())), gFolded.clear();
+        commit(calls.size() > 1 ? tr(L"Moved ") + std::to_wstring(calls.size()) + tr(L" blocks") : std::wstring(from.part == 1 ? tr(L"Moved the condition") : tr(L"Moved the action")));
     }
     void moveBy(const DynPath& p, int by) {
-        std::vector<DynCall>* v = listOf(p);
-        if (!v || p.rows.empty()) return;
-        const int i = p.rows.back(), j = i + by;
-        if (j < 0 || j >= int(v->size())) return;
-        moveEntry(p, std::vector<int>(p.rows.begin(), p.rows.end() - 1), by > 0 ? j + 1 : j);
+        const std::vector<DynCall>* v = listOf(p);
+        const std::vector<int> all = chosenWith(p);
+        if (!v || all.empty() || (by < 0 ? all.front() <= 0 : all.back() + 1 >= int(v->size()))) return;
+        reveal_ = true;
+        moveEntry(p, std::vector<int>(p.rows.begin(), p.rows.end() - 1), by > 0 ? all.back() + 2 : all.front() - 1);
     }
     // Add a condition or an action: the list picker (actions: the program's blocks first). `parent`: the container's
     // rows. `top` -1 with On map start selected and no On map start yet: the action makes it.
@@ -1856,7 +1960,7 @@ private:
         for (int sec = b.kind == DynBlock::Kind::Trigger ? 0 : 1; sec < 2; ++sec) {
             bool& folded = sec == 0 ? gFoldConds : gFoldActs;
             const draw::Rect hr{x0, y, x0 + w, y + scale(28)};
-            kitpaint::drawGlyph(c, {hr.left, hr.top, hr.left + scale(16), hr.bottom}, folded ? UiIcon::ChevronRight : UiIcon::ChevronDown, kDim, 9);
+            kitpaint::drawFold(c, {hr.left, hr.top, hr.left + scale(16), hr.bottom}, !folded, flowHot(hr));
             c.text({hr.left + scale(20), hr.top, hr.right, hr.bottom}, sec == 0 ? tr(L"Conditions") : tr(L"Actions"), kText, draw::kMiddle);
             c.fill({x0, hr.bottom, x0 + w, hr.bottom + 1}, kBorder);
             addHit(flowHits_, {hr.left, hr.top, hr.left + scale(20) + c.measure(sec == 0 ? tr(L"Conditions") : tr(L"Actions")), hr.bottom},
@@ -1951,9 +2055,9 @@ private:
         y += scale(6);
         if (b->kind == DynBlock::Kind::Trigger || b->kind == DynBlock::Kind::Main || b->kind == DynBlock::Kind::Function) paintSections(c, *b, x0, w, y, edit);
         // A drag: the line where the block goes.
-        if (dragging_ && dropSlot_ >= 0 && dropSlot_ < int(slots_.size())) {
+        if (drag_.dragging() && dropSlot_ >= 0 && dropSlot_ < int(slots_.size())) {
             const Slot& s = slots_[size_t(dropSlot_)];
-            kitpaint::drawDropLine(c, s.x0, s.x1, s.y);
+            blockrows::drawDropMark(c, s.x0, s.x1 - s.x0, s.y);
         }
         setFlowHeight(y);
     }
@@ -2309,11 +2413,11 @@ private:
         return out;
     }
     // Lays out tokens from x0 to `right` (and paints them): the height of the lines.
-    int sentence(draw::Canvas& c, std::vector<Token>& ts, int x0, int y0, int right, bool paintIt) {
-        const int lineH = scale(22);
-        int x = x0, y = y0;
+    int sentence(draw::Canvas& c, std::vector<Token>& ts, int x0, int y0, int right, bool paintIt, int focus = -1) {
+        const int lineH = blockrows::lineH();
+        int x = x0, y = y0, value = 0;
         for (Token& t : ts) {
-            const int pad = t.chip ? scale(5) : 0;
+            const int pad = t.chip ? blockrows::chipPad() : 0;
             const int w = c.measure(t.text) + 2 * pad;
             if (x > x0 && x + w > right) {
                 std::wstring_view trimmed = t.text;
@@ -2323,7 +2427,7 @@ private:
             const draw::Rect r{x, y, std::min(x + w, std::max(right, x0 + w)), y + lineH};
             if (paintIt) {
                 if (t.chip) {
-                    kitpaint::drawChipFace(c, {r.left, r.top + scale(2), r.right, r.bottom - scale(2)}, flowHot(r) && t.run, false, t.bad);
+                    kitpaint::drawChipFace(c, {r.left, r.top + scale(2), r.right, r.bottom - scale(2)}, flowHot(r) && t.run && !drag_.dragging(), false, t.bad, t.run && value++ == focus);
                     c.text({r.left + pad, r.top, r.right - pad, r.bottom}, t.text, t.bad ? kBad : kAccent, draw::kMiddle | draw::kEllipsis);
                     if (t.run || !t.tip.empty()) addHit(flowHits_, r, t.run, t.tip, t.menu);
                 } else {
@@ -2345,16 +2449,16 @@ private:
         for (size_t i = 0; b && i < list->size(); ++i) {
             std::vector<int> rows = parent;
             rows.push_back(int(i));
-            slots_.push_back({part, parent, int(i), x, x + w, y - scale(3)});
+            slots_.push_back({part, parent, int(i), x, x + w, y});
             y = paintCall(c, *b, {top, part, rows, -1}, (*list)[i], x, w, y, edit);
         }
-        if (b) slots_.push_back({part, parent, int(list->size()), x, x + w, list->empty() ? y : y - scale(3)});
+        if (b) slots_.push_back({part, parent, int(list->size()), x, x + w, y});
         if (edit) {
             const std::wstring label = part == 1 ? tr(L"Add condition") : tr(L"Add action");
-            const draw::Rect r{x, y, x + w, y + scale(30)};
-            kitpaint::drawAddRowFace(c, r, label, flowHot(r));
+            const draw::Rect r{x, y, x + w, y + blockrows::addH()};
+            kitpaint::drawAddRowFace(c, r, label, flowHot(r) && !drag_.dragging());
             addHit(flowHits_, r, [this, top, part, parent, r](draw::Point) { addCall(top, part == 1, parent, {r.left, r.bottom}); });
-            y += scale(36);
+            y += blockrows::addH() + blockrows::addGap();
         }
         return y;
     }
@@ -2363,8 +2467,8 @@ private:
     // mouse) the grip and its buttons. A container holds its actions under it, indented with a line at the left (folds);
     // an If with Else has Else's actions after them.
     int paintCall(draw::Canvas& c, DynBlock& b, const DynPath& p, DynCall& call, int x, int w, int y, bool edit) {
-        const bool on = entry_ == p || (entry_.part == 3 && entry_.top == p.top && entry_.rows == p.rows && p.part == 2);
-        const bool moving = dragging_ && dragFrom_ == p;
+        const bool on = isOn(p) || (entry_.part == 3 && entry_.top == p.top && entry_.rows == p.rows && p.part == 2);
+        const bool moving = drag_.dragging() && isOn(p);
         const bool container = call.container();
         const bool folded = container && gFolded.count(foldKey(p));
         std::wstring message;
@@ -2375,41 +2479,46 @@ private:
             return l;
         }()) : level;
         const int buttons = call.repeat() ? 3 : 2;
-        const int textX = x + scale(26) + (container ? scale(18) : 0);
+        const int textX = x + blockrows::textX() + (container ? scale(18) : 0);
         const int right = x + w - scale(28) * buttons - scale(34);
         std::vector<Token> ts = tokens(p, call, edit);
         const int hgt = sentence(c, ts, textX, 0, right, false);
-        const int padY = scale(9);
+        const int padY = blockrows::pad();
         const draw::Rect head{x, y, x + w, y + hgt + 2 * padY};
-        const bool rowHot = flowHot(head);
-        const draw::Color border = on ? kAccent : ownLevel == 2 ? kBad : kBorder;
-        c.roundBox(head, moving ? kCtlDown : on ? kSel : container ? trigContainerFill() : kCtl,
-                   container && !on && ownLevel != 2 ? trigContainerLine() : border, float(scale(8)) / 2);
-        if ((on || rowHot) && edit) kitpaint::drawGrip(c, head.left + scale(7), head.top + scale(9 + 11 - 6), on);
-        c.fill({head.left + scale(2), head.top + scale(5), head.left + scale(4), head.bottom - scale(5)}, p.part == 1 ? kGood : container ? trigContainerLine() : kAccent);
+        const bool rowHot = flowHot(head) && !drag_.dragging();
+        blockrows::drawFace(c, blockrows::toRect(head), {on, rowHot, moving, false, ownLevel == 2, container, false, p.part == 1 ? kGood : container ? trigContainerLine() : kAccent, edit});
+        if (reveal_ && entry_ == p) {
+            reveal_ = false;
+            shellPost([head] {
+                if (DynamicView* v = gView) v->show(head);
+            });
+        }
         // The block's own hit first (the chips and buttons after it come first in a click).
         addHit(flowHits_, head, [this, p](draw::Point) {
             entry_ = p;
             showCode();
-        }, message, [this, p](draw::Point at) { entryMenu(p, at); }, edit ? p : DynPath{});
+        }, message, [this, p](draw::Point at) { entryMenu(p, at); }, p);
         if (container) {
-            const draw::Rect arrow{x + scale(26), y + padY, x + scale(42), y + padY + scale(22)};
-            kitpaint::drawGlyph(c, arrow, folded ? UiIcon::ChevronRight : UiIcon::ChevronDown, kDim, 9);
+            const draw::Rect arrow{x + blockrows::textX(), y + padY, x + blockrows::textX() + scale(16), y + padY + blockrows::lineH()};
+            kitpaint::drawFold(c, arrow, !folded, flowHot(arrow));
             const std::vector<int> key = foldKey(p);
             addHit(flowHits_, arrow, [this, key](draw::Point) {
                 if (!gFolded.erase(key)) gFolded.insert(key);
                 flow_.invalidate();
             }, folded ? tr(L"Show") : tr(L"Fold"));
         }
-        sentence(c, ts, textX, y + padY, right, true);
+        const size_t firstChip = flowHits_.size();
+        sentence(c, ts, textX, y + padY, right, true, entry_ == p ? focus_ : -1);
+        for (size_t k = firstChip; k < flowHits_.size(); ++k)
+            if (flowHits_[k].run) flowHits_[k].chipOf = p;
         if (level) {
             const int bx = head.right - scale(28) * buttons - scale(30);
             const draw::Rect badge{bx, head.top + padY - scale(1), bx + scale(24), head.top + padY + scale(23)};
             kitpaint::drawGlyph(c, badge, level == 2 ? UiIcon::Error : UiIcon::Warning, level == 2 ? kBad : kWarn);
             addHit(flowHits_, badge, nullptr, message);
         }
-        if ((on || rowHot) && edit && !dragging_) {
-            const draw::Rect line{head.left, head.top + padY - scale(2), head.right - scale(4), head.top + padY + scale(24)};
+        if ((rowHot || (on && chosen().size() < 2)) && edit && !drag_.dragging()) {
+            const draw::Rect line = blockrows::actionLine(blockrows::toRect(head));
             int k = 0;
             if (call.repeat()) {
                 const draw::Rect br = kitpaint::rowActionRect(line, k++, buttons);
@@ -2418,68 +2527,70 @@ private:
             }
             const draw::Rect dr = kitpaint::rowActionRect(line, k++, buttons);
             kitpaint::drawIconFace(c, dr, UiIcon::Duplicate, kitpaint::Tone::Normal, false, flowHot(dr));
-            addHit(flowHits_, dr, [this, p](draw::Point) { duplicateEntry(p); }, tr(L"Duplicate"));
+            addHit(flowHits_, dr, [this, p](draw::Point) { duplicateEntry(p); }, blockrows::tipDuplicate());
             const draw::Rect xr = kitpaint::rowActionRect(line, k++, buttons);
             kitpaint::drawIconFace(c, xr, UiIcon::Delete, kitpaint::Tone::Danger, false, flowHot(xr));
-            addHit(flowHits_, xr, [this, p](draw::Point) { removeEntry(p); }, tr(L"Delete (Del)"));
+            addHit(flowHits_, xr, [this, p](draw::Point) { removeEntry(p); }, blockrows::tipDelete());
         }
-        y = head.bottom + scale(5);
+        y = head.bottom + blockrows::gap();
         if (container && !folded) {
-            const int ix = x + scale(28), iw = w - scale(28);
+            const int ix = x + blockrows::listX(), iw = w - blockrows::listX();
             y = paintList(c, &b, 2, p.rows, ix, iw, y, edit);
             if (call.id == kDynIfId && call.hasElse) {  // Else: a label, then its actions
-                c.text({ix, y, ix + iw, y + scale(24)}, tr(L"Else"), kDim, draw::kMiddle);
-                addHit(flowHits_, {ix, y, ix + c.measure(tr(L"Else")) + scale(8), y + scale(24)}, nullptr, tr(L"The actions when the condition is not true"),
+                c.text({ix, y, ix + iw, y + blockrows::labelH()}, tr(L"Else"), trigElseLabel(), draw::kMiddle);
+                addHit(flowHits_, {ix, y, ix + c.measure(tr(L"Else")) + scale(8), y + blockrows::labelH()}, nullptr, tr(L"The actions when the condition is not true"),
                        [this, p](draw::Point at) { entryMenu(p, at); });
-                y += scale(28);
+                y += blockrows::labelH() + scale(gDock.triggersCompact ? 0 : 2);
                 std::vector<int> alt = p.rows;
                 alt.back() += kDynElse;
                 y = paintList(c, &b, 2, alt, ix, iw, y, edit);
             }
-            c.fill({x + scale(10), head.bottom, x + scale(12), y - scale(4)}, on ? kAccent : trigContainerLine());
+            blockrows::drawListLine(c, x, head.bottom, y - blockrows::listGap(), on);
         } else if (container) {
-            c.text({x + scale(26), y, x + w, y + scale(18)}, L"\x22EF " + std::to_wstring(call.actions.size() + call.alt.size()), kDim, draw::kMiddle);
+            c.text({x + blockrows::textX(), y, x + w, y + scale(18)}, L"\x22EF " + std::to_wstring(call.actions.size() + call.alt.size()), kDim, draw::kMiddle);
             y += scale(20);
         }
-        return y + scale(4);
+        return y + blockrows::listGap();
     }
 
     void entryMenu(const DynPath& p, draw::Point at) {
+        if (isOn(p)) marksOf_ = p;  // (one of the chosen blocks: the menu acts on all of them)
         entry_ = p;
         flow_.invalidate();
         showCode();
         const bool edit = canEdit();
-        std::vector<CtMenuItem> items;
+        std::vector<stardraft::kit::MenuItem> items;
+        const auto own = [&](const wchar_t* label, UiIcon icon, std::function<void()> run) { items.push_back(blockrows::menuItem(tr(label), icon, std::move(run), edit)); };
+        const DynCall* call = callAt(p);
         if (p.part == 3) {
-            const DynCall* r = callAt(p);
-            if (r && p.list >= 0 && p.list < int(r->lists.size()) && r->lists[size_t(p.list)].type == DynType::Location)
-                items.push_back({8, tr(L"Select on map\x2026"), edit}), items.push_back({0, L"", true});
-            items.push_back({5, tr(L"Delete list"), edit});
-        } else {
-            DynCall* c = callAt(p);
-            if (c && c->repeat()) items.push_back({4, tr(L"Add list\x2026"), edit}), items.push_back({0, L"", true});
-            if (c && c->id == kDynIfId) items.push_back({7, c->hasElse ? tr(L"Delete Else") : tr(L"Add Else"), edit}), items.push_back({0, L"", true});
-            items.push_back({1, tr(L"Move up"), edit});
-            items.push_back({2, tr(L"Move down"), edit});
-            items.push_back({6, tr(L"Duplicate"), edit});
-            items.push_back({0, L"", true});
-            items.push_back({3, std::wstring(tr(L"Delete")) + L"\tDel", edit});
+            if (call && p.list >= 0 && p.list < int(call->lists.size()) && call->lists[size_t(p.list)].type == DynType::Location)
+                own(L"Select on map\x2026", UiIcon::Locations, [this, p] { startListLocationPick(p); }), items.push_back(blockrows::menuLine());
+            own(L"Delete list", UiIcon::Delete, [this, p] { removeEntry(p); });
+            return void(shellPopupMenuAt(flow_, at, std::move(items), tr(L"List"), {}));
         }
-        gSdlTrigHost.menu(flow_, at, items, [this, p, at](int id) {
-            if (id == 1) moveBy(p, -1);
-            if (id == 2) moveBy(p, 1);
-            if (id == 3 || id == 5) removeEntry(p);
-            if (id == 4) addList(p, at);
-            if (id == 8) startListLocationPick(p);
-            if (id == 6) duplicateEntry(p);
-            if (id == 7)
-                if (DynCall* c = callAt(p); c && c->id == kDynIfId) {
-                    c->hasElse = !c->hasElse;
-                    if (!c->hasElse) c->alt.clear();
-                    gFolded.erase(foldKey(p));
-                    commit(c->hasElse ? tr(L"Added Else") : tr(L"Deleted Else"));
-                }
-        });
+        if (call && call->repeat()) own(L"Add list\x2026", UiIcon::Add, [this, p, at] { addList(p, at); });
+        if (call && call->id == kDynIfId)
+            own(call->hasElse ? L"Delete Else" : L"Add Else", call->hasElse ? UiIcon::Delete : UiIcon::Add, [this, p] {
+                DynCall* c = callAt(p);
+                if (!c || c->id != kDynIfId) return;
+                c->hasElse = !c->hasElse;
+                if (!c->hasElse) c->alt.clear();
+                gFolded.erase(foldKey(p));
+                commit(c->hasElse ? tr(L"Added Else") : tr(L"Deleted Else"));
+            });
+        blockrows::MenuDo d;
+        d.toggles = false;
+        d.copy = [this, p] { copyEntry(p, false); };
+        if (edit) {
+            const std::vector<int> all = chosenWith(p);
+            const std::vector<DynCall>* v = listOf(p);
+            d.cut = [this, p] { copyEntry(p, true); }, d.duplicate = [this, p] { duplicateEntry(p); }, d.remove = [this, p] { removeEntry(p); };
+            if (!gClip.calls.empty()) d.paste = [this] { pasteEntry(); };
+            if (!all.empty() && all.front() > 0) d.up = [this, p] { moveBy(p, -1); };
+            if (v && !all.empty() && all.back() + 1 < int(v->size())) d.down = [this, p] { moveBy(p, 1); };
+        }
+        blockrows::addMenu(items, std::move(d));
+        shellPopupMenuAt(flow_, at, std::move(items), p.part == 1 ? tr(L"Condition") : tr(L"Action"), {});
     }
 
     // --- The flow's events ----------------------------------------------------------------------------------------------
@@ -2496,35 +2607,62 @@ private:
         int best = -1, bestD = 0;
         for (size_t i = 0; i < slots_.size(); ++i) {
             const Slot& s = slots_[i];
-            if (s.part != dragFrom_.part || pt.x < s.x0 - scale(8)) continue;
+            if (s.part != entry_.part || pt.x < s.x0 - scale(8) || inChosen(s.parent)) continue;
             const int d = std::abs(pt.y - s.y);
             if (best < 0 || d < bestD || (d == bestD && s.x0 > slots_[size_t(best)].x0)) best = int(i), bestD = d;
         }
         return best;
     }
+    // Whether the list `parent` is in one of the chosen blocks.
+    bool inChosen(const std::vector<int>& parent) const {
+        std::vector<int> rows = entry_.rows;
+        for (int i : chosen())
+            if (rows.back() = i; rowsUnder(rows, parent)) return true;
+        return false;
+    }
+    // The block at `r` (in the flow) comes into view.
+    void show(draw::Rect r) {
+        const int top = scroll_.offsetY(), h = scroll_.viewportHeight();
+        const int to = r.top < top ? r.top - scale(8) : r.bottom > top + h ? r.bottom - h + scale(8) : top;
+        if (to != top) scroll_.setOffset(0, to);
+    }
+    // For a drag at `y` of the window's part that shows: the place again, and the scroll at its edges.
+    void dragTo(draw::Point pt) {
+        dropSlot_ = dropAt(pt);
+        const int top = scroll_.offsetY();
+        edge_.at(flow_, pt.y, top, top + scroll_.viewportHeight(), [this, pt, top](int by) {
+            if (!drag_.dragging()) return false;
+            const int was = scroll_.offsetY();
+            dropSlot_ = dropAt({pt.x, pt.y - top + was});
+            scroll_.setOffset(0, was + by);
+            flow_.invalidate();
+            return scroll_.offsetY() != was;
+        });
+    }
     bool flowMouse(const draw::MouseEvent& e) {
         if (e.kind == draw::MouseKind::Move || e.kind == draw::MouseKind::Leave) {
             const draw::Point p = e.kind == draw::MouseKind::Leave ? draw::Point{-1, -1} : e.pt;
-            if (pressing_ && e.kind == draw::MouseKind::Move) {
-                if (!dragging_ && (std::abs(p.x - pressAt_.x) > scale(4) || std::abs(p.y - pressAt_.y) > scale(4))) dragging_ = true;
-                if (dragging_) dropSlot_ = dropAt(p);
-            }
+            if (e.kind == draw::MouseKind::Move && drag_.move(flow_, p)) dragTo(p);
             if (p.x != flowMouse_.x || p.y != flowMouse_.y) flowMouse_ = p, flow_.invalidate();
             return true;
         }
         if (e.kind == draw::MouseKind::Up && e.button == 0) {
-            const bool drop = dragging_ && dropSlot_ >= 0 && dropSlot_ < int(slots_.size());
-            const Slot s = drop ? slots_[size_t(dropSlot_)] : Slot{};
-            const DynPath from = dragFrom_;
-            const bool captured = pressing_;
-            pressing_ = dragging_ = false, dropSlot_ = -1;
-            if (draw::Host* h = flow_.host(); h && captured) h->capture(flow_, false);  // (after: captureLost ends a drag)
+            const bool was = drag_.dragging();
+            const int at = std::exchange(dropSlot_, -1), top = scroll_.offsetY();
+            const bool in = drag_.release(flow_, e.pt) >= 0 && e.pt.y >= top && e.pt.y < top + scroll_.viewportHeight();  // (released outside: no move)
             flow_.invalidate();
-            if (drop) moveEntry(from, s.parent, s.index);
+            if (was && in && at >= 0 && at < int(slots_.size())) {
+                const Slot s = slots_[size_t(at)];
+                moveEntry(DynPath(entry_), s.parent, s.index);
+            } else if (!was && markPress_) {  // (a plain click on one of several: only that one)
+                marks_.clear();
+            }
+            markPress_ = false;
             return true;
         }
         if (e.kind != draw::MouseKind::Down && e.kind != draw::MouseKind::DoubleClick) return false;
         flow_.focus();
+        focus_ = -1, markPress_ = false;
         for (auto it = flowHits_.rbegin(); it != flowHits_.rend(); ++it)
             if (it->r.contains(e.pt)) {
                 if (e.button == 1 && it->menu) {
@@ -2532,9 +2670,15 @@ private:
                     m(e.pt);
                     return true;
                 }
-                if (e.button == 0 && it->drag.top >= 0 && e.kind == draw::MouseKind::Down) {  // (a drag can start here)
-                    pressing_ = true, dragging_ = false, pressAt_ = e.pt, dragFrom_ = it->drag;
-                    if (draw::Host* h = flow_.host()) h->capture(flow_, true);
+                if (e.button == 0 && it->drag.top >= 0) {  // a block's row
+                    const DynPath p = it->drag;
+                    if (e.mods & (draw::kCtrl | draw::kShift)) return markClick(p, (e.mods & draw::kShift) != 0), true;
+                    markPress_ = chosen().size() > 1 && isOn(p);  // (one of several: a drag moves them all)
+                    if (markPress_) entry_ = marksOf_ = p, showCode();
+                    else selectRange(p, 1), showCode();
+                    if (e.kind == draw::MouseKind::Down && canEdit()) drag_.press(flow_, 0, e.pt);
+                    flow_.invalidate();
+                    return true;
                 }
                 if (e.button == 0 && it->run) {
                     const auto run = it->run;  // (a run may rebuild the hits)
@@ -2547,9 +2691,57 @@ private:
     }
     bool flowKey(const draw::KeyEvent& e) {
         if (!e.down) return false;
+        using draw::Key;
+        const bool ctrl = (e.mods & draw::kCtrl) != 0, shift = (e.mods & draw::kShift) != 0, isBlock = !chosen().empty();
+        const int by = e.key == Key::Up ? -1 : e.key == Key::Down ? 1 : 0;
+        if (by && (e.mods & draw::kAlt)) {
+            if (isBlock && canEdit()) moveBy(DynPath(entry_), by);
+            return true;
+        }
+        if (ctrl && isBlock && e.key == Key('C')) return copyEntry(DynPath(entry_), false), true;
+        if (ctrl && isBlock && canEdit() && e.key == Key('X')) return copyEntry(DynPath(entry_), true), true;
+        if (ctrl && isBlock && canEdit() && e.key == Key('D')) return duplicateEntry(DynPath(entry_)), true;
+        if (ctrl && canEdit() && e.key == Key('V')) return pasteEntry(), true;
+        if (ctrl && isBlock && e.key == Key('A')) {
+            DynPath p = entry_;
+            const std::vector<DynCall>* v = listOf(p);
+            p.rows.back() = 0;
+            if (v) selectRange(p, int(v->size())), flow_.invalidate();
+            return true;
+        }
+        if (ctrl || (e.mods & draw::kAlt)) return false;
+        if (by) {  // the block before or after, as they show (Shift: the chosen ones grow or shrink in their list)
+            std::vector<DynPath> all;
+            for (const Hit& h : flowHits_)
+                if (h.drag.top >= 0) all.push_back(h.drag);
+            if (all.empty()) return false;
+            if (shift && isBlock) {
+                DynPath p = entry_;
+                const std::vector<DynCall>* v = listOf(p);
+                p.rows.back() = std::clamp(p.rows.back() + by, 0, v ? std::max(0, int(v->size()) - 1) : 0);
+                return reveal_ = true, markClick(p, true), true;
+            }
+            const auto it = std::find(all.begin(), all.end(), entry_);
+            selectRange(all[size_t(it == all.end() ? 0 : std::clamp(int(it - all.begin()) + by, 0, int(all.size()) - 1))], 1);
+            reveal_ = true;
+            showCode();
+            return flow_.invalidate(), true;
+        }
+        if ((e.key == Key::Tab || e.key == Key::Enter) && isBlock) {  // the selected block's values
+            std::vector<std::pair<draw::Rect, std::function<void(draw::Point)>>> own;
+            for (const Hit& h : flowHits_)
+                if (h.chipOf.top >= 0 && h.chipOf == entry_) own.push_back({h.r, h.run});
+            if (own.empty()) return false;
+            const int next = e.key == Key::Enter ? std::max(0, focus_) : focus_ < 0 && shift ? int(own.size()) - 1 : focus_ + (shift ? -1 : 1);
+            focus_ = next < 0 || next >= int(own.size()) ? -1 : next;
+            flow_.invalidate();
+            if (focus_ >= 0) own[size_t(focus_)].second({own[size_t(focus_)].first.left, own[size_t(focus_)].first.bottom});
+            return true;
+        }
+        if (e.key == Key::Escape) return focus_ = -1, marks_.clear(), flow_.invalidate(), true;
         if (e.key == draw::Key::Delete) {
             if (collabTriggersLocked()) return setMessage(collabTriggersNotice()), true;
-            if (entry_.top >= 0) removeEntry(entry_);
+            if (entry_.top >= 0) removeEntry(DynPath(entry_));
             else if (sel_.top >= 0) removeBlock(sel_.top);
             return true;
         }
@@ -2570,10 +2762,16 @@ private:
     int flowH_ = 0;
     bool flowScrollTop_ = false;
     // A drag of a condition or action in the flow.
-    bool pressing_ = false, dragging_ = false;
-    draw::Point pressAt_;
-    DynPath dragFrom_;
+    kitui::ItemDrag drag_;  // (4 px before it starts, Esc ends it)
+    blockrows::EdgeScroll edge_;
     int dropSlot_ = -1;
+    bool markPress_ = false;  // the press was on one of several chosen blocks
+    // Several blocks chosen in the selected one's list (with it), while marksOf_ is the selected block.
+    std::set<int> marks_;
+    DynPath marksOf_;
+    int anchor_ = -1;      // where a Shift+click range starts
+    int focus_ = -1;       // the selected block's value that Tab is on
+    bool reveal_ = false;  // the next paint scrolls to the selected block
     // The last build.
     std::vector<DynIssue> issues_;
     std::vector<DynPath> runner_;
@@ -2658,11 +2856,13 @@ void DynTree::paintRow(draw::Canvas& c, const RowLook& row) {
 void DynFlow::paint(draw::Canvas& c) { v_.paintFlow(c); }
 bool DynFlow::mouse(const draw::MouseEvent& e) { return v_.flowMouse(e); }
 bool DynFlow::key(const draw::KeyEvent& e) { return v_.flowKey(e); }
-void DynFlow::captureLost() { v_.pressing_ = v_.dragging_ = false, v_.dropSlot_ = -1, invalidate(); }
+void DynFlow::captureLost() {
+    if (v_.drag_.armed()) v_.drag_.cancel(*this), v_.dropSlot_ = -1, v_.markPress_ = false, invalidate();
+}
 draw::Cursor DynFlow::cursor(draw::Point pt) {
-    if (v_.dragging_) return draw::Cursor::SizeAll;
+    if (v_.drag_.dragging()) return draw::Cursor::SizeAll;
     for (auto it = v_.flowHits_.rbegin(); it != v_.flowHits_.rend(); ++it)
-        if (it->r.contains(pt)) return it->run && it->drag.top < 0 ? draw::Cursor::Hand : draw::Cursor::Arrow;
+        if (it->r.contains(pt)) return it->drag.top >= 0 && v_.canEdit() && pt.x < it->r.left + scale(20) ? draw::Cursor::SizeAll : it->run && it->drag.top < 0 ? draw::Cursor::Hand : draw::Cursor::Arrow;
     return draw::Cursor::Arrow;
 }
 std::wstring DynFlow::tip(draw::Point pt) {

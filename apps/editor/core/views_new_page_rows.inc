@@ -188,16 +188,13 @@ int NewPageView::layerRows(draw::Canvas& c, int x, int y, int labelW, int right)
         // Right to left: Remove, Randomize, Show; the share that the terrain got; edges; size; amount.
         const int iconW = scale(24);
         const draw::Rect rm{right - iconW, y, right, y + rowH}, dice{rm.left - iconW, y, rm.left, y + rowH}, eye{dice.left - iconW, y, dice.left, y + rowH};
-        auto iconAt = [&](draw::Rect r, UiIcon icon, COLORREF ink) {
-            c.icon({(r.left + r.right - is) / 2, cy - is / 2, (r.left + r.right + is) / 2, cy + is / 2}, int(icon), hot(r) ? kAccent : ink, is);
-        };
-        iconAt(eye, L.on ? UiIcon::Show : UiIcon::ShowOff, L.on ? kDim : kFaint);
+        kitpaint::drawEye(c, eye, L.on, hot(eye));
         hitAdd(eye, [this, i] {
             if (i < settings.layers.size()) settings.layers[i].on = !settings.layers[i].on, changed();
         }, L.on ? L"Hide this field" : L"Show this field");
         hits_.back().name = L"Field: show or hide";
         if (over && !locked) {
-            iconAt(dice, UiIcon::Shuffle, kDim);
+            kitpaint::drawIconFace(c, dice, UiIcon::Shuffle, kitpaint::Tone::Normal, false, hot(dice));
             hitAdd(dice, [this, i] {
                 if (i >= settings.layers.size()) return;
                 rng_ = rng_ * 6364136223846793005ull + 1442695040888963407ull + uint64_t(std::chrono::steady_clock::now().time_since_epoch().count());
@@ -210,7 +207,7 @@ int NewPageView::layerRows(draw::Canvas& c, int x, int y, int labelW, int right)
             hits_.back().name = L"Field: randomize";
         }
         if (over) {
-            iconAt(rm, UiIcon::Delete, kDim);
+            kitpaint::drawIconFace(c, rm, UiIcon::Delete, kitpaint::Tone::Danger, false, hot(rm));
             hitAdd(rm, [this, i] {
                 if (i >= settings.layers.size()) return;
                 if (settings.layers.size() == 1) settings.layers[0].on = false;  // (the last one: hidden, the ground alone)
