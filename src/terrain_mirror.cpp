@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <optional>
 #include <set>
 
 namespace stardraft {
@@ -44,12 +45,31 @@ template <size_t N> int distance(const std::array<uint8_t, N>& a, const std::arr
     for (size_t i = 0; i < N; ++i) score += std::abs(int(a[i]) - b[i]);
     return score;
 }
+// The minitiles of a tile that are walkable where the mirror image of another tile's are.
+int walksAsMirrored(const Tileset& ts, uint16_t tile, uint16_t mirrorOf) {
+    const int a = ts.megatileFor(tile), b = ts.megatileFor(mirrorOf);
+    if (a < 0 || b < 0 || size_t(a) >= ts.minitileFlags.size() || size_t(b) >= ts.minitileFlags.size()) return 0;
+    int n = 0;
+    for (int i = 0; i < 16; ++i)
+        n += ((ts.minitileFlags[size_t(a)][size_t(i)] ^ ts.minitileFlags[size_t(b)][size_t(i / 4 * 4 + 3 - i % 4)]) & Tileset::kWalkable) == 0;
+    return n;
+}
 } // namespace
 
 MirroredTile TileMirrorMatcher::match(uint16_t tile) {
     if (auto it = cache_.find(tile); it != cache_.end()) return it->second;
     TilePixels reflected;
     if (!tilePixels(ts_, tile, true, reflected)) return {tile, false, false};
+    // A doodad's tile that has a doodad facing the other way: that one's tile in the same row, the column from the other side.
+    const size_t group = tile >> 4;
+    if (doodads_ && group < ts_.groups.size() && ts_.groups[group].type == 1)
+        if (const DoodadType* from = doodads_->find(ts_.groups[group].extra[0]); from && group >= from->firstGroup && group < size_t(from->firstGroup) + from->height)
+            if (const uint16_t id = doodads_->mirrored(from->id, true, false, ts_); id != from->id && (tile & 15) < from->width) {
+                const DoodadType& to = *doodads_->find(id);
+                const auto value = uint16_t((to.firstGroup + (group - from->firstGroup)) << 4 | (to.width - 1 - (tile & 15)));
+                TilePixels pixels;
+                if (ts_.megatileFor(value) > 0 && tilePixels(ts_, value, false, pixels)) return cache_[tile] = {value, pixels == reflected, true};
+            }
     if (!ready_) {
         std::set<std::pair<int, bool>> seen;
         for (size_t group = 0; group < ts_.groups.size() && group < 4096; ++group)
@@ -67,6 +87,8 @@ MirroredTile TileMirrorMatcher::match(uint16_t tile) {
     const auto hash = pixelHash(reflected);
     const auto small = signature(reflected);
     std::vector<std::pair<int, uint16_t>> shortlist;
+    std::optional<uint16_t> exact;  // (the same art: the one that is walkable where the mirror image is)
+    int exactWalks = -1;
     for (const auto& c : candidates_) {
         // This is direct artwork reflection, not an ISOM or pathing operation.
         // Opposite cliff artwork can have different CV5/VF4 metadata. Requiring
@@ -76,10 +98,12 @@ MirroredTile TileMirrorMatcher::match(uint16_t tile) {
         if (!sourceGroup || !candidateGroup || (sourceGroup->type != 1 && candidateGroup->type == 1)) continue;
         if (c.hash == hash) {
             TilePixels pixels;
-            if (tilePixels(ts_, c.tile, false, pixels) && pixels == reflected) return cache_[tile] = {c.tile, true, true};
+            if (const int walks = walksAsMirrored(ts_, c.tile, tile); walks > exactWalks && tilePixels(ts_, c.tile, false, pixels) && pixels == reflected)
+                exact = c.tile, exactWalks = walks;
         }
         shortlist.push_back({distance(small, c.signature), c.tile});
     }
+    if (exact) return cache_[tile] = {*exact, true, true};
     const size_t keep = std::min<size_t>(24, shortlist.size());
     std::partial_sort(shortlist.begin(), shortlist.begin() + keep, shortlist.end());
     MirroredTile result{tile, false, false};

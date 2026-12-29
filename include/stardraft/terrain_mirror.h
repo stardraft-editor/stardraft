@@ -1,4 +1,5 @@
 #pragma once
+#include "stardraft/doodads.h"
 #include "stardraft/tileset.h"
 #include <array>
 #include <unordered_map>
@@ -12,7 +13,9 @@ struct MirroredTile {
 // property constraints. Terrain never maps to doodad artwork. The source tileset must outlive this cache.
 class TileMirrorMatcher {
 public:
-    explicit TileMirrorMatcher(const Tileset& ts) : ts_(ts) {}
+    // doodads: a tile of a doodad that has one facing the other way (DoodadTypes::mirrored; a ramp) is that doodad's
+    // tile, so that the mirrored ramp is a whole ramp that units can walk on.
+    explicit TileMirrorMatcher(const Tileset& ts, const DoodadTypes* doodads = nullptr) : ts_(ts), doodads_(doodads) {}
     MirroredTile match(uint16_t tile);
 
 private:
@@ -22,6 +25,7 @@ private:
         std::array<uint8_t, 192> signature;
     };
     const Tileset& ts_;
+    const DoodadTypes* doodads_ = nullptr;
     bool ready_ = false;
     std::vector<Candidate> candidates_;
     std::unordered_map<uint16_t, MirroredTile> cache_;

@@ -2729,7 +2729,6 @@ Part of the ramp is on protected tiles	坡道的一部分位于受保护的图�
 Ramp facing %ls, width %ls. Release the button to place it.	坡道朝向 %ls，宽度 %ls。松开按钮放置。
 The ramp is there already	坡道已经在那里
 Placed the ramp. Removed the doodads and units under it that cannot stay there.	已放置坡道。已移除其下不能留下的装饰物和单位。
-Placed the ramp. Symmetry does not apply to ramps.	已放置坡道。对称不适用于坡道。
 Placed the ramp	已放置坡道
 Ramp: paint along a cliff edge	坡道：沿悬崖边缘绘制
 Stopped the ramp	已停止坡道

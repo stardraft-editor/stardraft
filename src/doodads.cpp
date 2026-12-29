@@ -1,7 +1,9 @@
 #include "stardraft/doodads.h"
 
 #include <algorithm>
+#include <cstdlib>
 #include <map>
+#include <mutex>
 
 #include "byteio.h"
 #include "stardraft/game_data.h"
@@ -35,6 +37,7 @@ Section* onlySection(Chk& chk, SectionName name) {
 bool DoodadTypes::load(const GameData& data, const Tileset& ts, uint16_t era, std::string& error) {
     types_.clear();
     byId_.clear();
+    mirrors_ = std::make_shared<Mirrors>();
     Bytes dd;
     data.readFile(std::string("TileSet\\") + tilesetName(era) + "\\dddata.bin", dd, error);
     error.clear();  // optional: without it doodads simply have no terrain requirements
@@ -89,6 +92,94 @@ bool DoodadTypes::load(const GameData& data, const Tileset& ts, uint16_t era, st
 
 const DoodadType* DoodadTypes::find(uint16_t id) const {
     return id < byId_.size() && byId_[id] != kNone ? &types_[byId_[id]] : nullptr;
+}
+
+namespace {
+
+// The tile of a doodad's cell in its mirror image or not (column c, row r of what is seen): its megatile, 0 for none.
+size_t doodadMegatile(const DoodadType& t, const Tileset& ts, int c, int r) {
+    const size_t g = size_t(t.firstGroup) + size_t(r);
+    if (g >= ts.groups.size() || c < 0 || c >= int(ts.groups[g].megatiles.size())) return 0;
+    const size_t m = ts.groups[g].megatiles[size_t(c)];
+    return m < ts.megatiles.size() && m < ts.minitileFlags.size() ? m : 0;
+}
+// How a minitile is for walking: -1 no tile there, 0 not walkable, 1 to 3 walkable low, middle and high ground.
+int doodadGround(const DoodadType& t, const Tileset& ts, int x, int y) {
+    const size_t m = doodadMegatile(t, ts, x / 4, y / 4);
+    if (!m) return -1;
+    const uint16_t f = ts.minitileFlags[m][size_t((y % 4) * 4 + x % 4)];
+    return !(f & Tileset::kWalkable) ? 0 : (f & 4) ? 3 : (f & 2) ? 2 : 1;
+}
+Rgb doodadPixel(const DoodadType& t, const Tileset& ts, int x, int y) {
+    const size_t m = doodadMegatile(t, ts, x / 32, y / 32);
+    if (!m) return {};
+    const uint32_t mini = ts.megatiles[m][size_t((y % 32) / 8 * 4 + (x % 32) / 8)];
+    if ((mini >> 1) >= ts.minitiles.size()) return {};
+    const int mx = (mini & 1) ? 7 - x % 8 : x % 8;
+    return ts.palette[ts.minitiles[mini >> 1][size_t(y % 8 * 8 + mx)]];
+}
+
+}  // namespace
+
+struct DoodadTypes::Mirrors {
+    std::mutex lock;  // (copies of the list share it, also on worker threads)
+    std::map<std::pair<uint16_t, int>, std::pair<uint16_t, bool>> known;
+};
+
+uint16_t DoodadTypes::mirrored(uint16_t id, bool flipX, bool flipY, const Tileset& ts, bool* found) const {
+    if (found) *found = true;
+    const DoodadType* a = find(id);
+    if (!a || !mirrors_ || (!flipX && !flipY)) return id;
+    const std::lock_guard<std::mutex> hold(mirrors_->lock);
+    const int way = (flipX ? 1 : 0) | (flipY ? 2 : 0);
+    // The nearest doodad to the mirror image of `t`, and whether there is one.
+    const auto nearest = [&](const DoodadType& t) -> std::pair<uint16_t, bool> {
+        const auto key = std::make_pair(t.id, way);
+        if (const auto k = mirrors_->known.find(key); k != mirrors_->known.end()) return k->second;
+        const int w = t.width * 4, h = t.height * 4;
+        std::vector<int> want(size_t(w) * h);
+        bool tiles = false;
+        for (int y = 0; y < h; ++y)
+            for (int x = 0; x < w; ++x) {
+                const int v = doodadGround(t, ts, flipX ? w - 1 - x : x, flipY ? h - 1 - y : y);
+                want[size_t(y) * w + x] = v, tiles |= v >= 0;
+            }
+        if (!tiles) return mirrors_->known[key] = {t.id, true};  // (only a sprite)
+        const auto same = [&](const DoodadType& b) {
+            int n = 0;
+            for (int y = 0; y < h; ++y)
+                for (int x = 0; x < w; ++x) n += doodadGround(b, ts, x, y) == want[size_t(y) * w + x];
+            return double(n) / double(w * h);
+        };
+        const double self = same(t);
+        std::vector<std::pair<double, const DoodadType*>> others;
+        double best = self;
+        for (const DoodadType& b : types_) {
+            if (&b == &t || b.inPalette != t.inPalette || b.width != t.width || b.height != t.height || b.groupString != t.groupString ||
+                b.overlayUnit != t.overlayUnit || (b.overlaySprite != 0) != (t.overlaySprite != 0))
+                continue;
+            others.push_back({same(b), &b});
+            best = std::max(best, others.back().first);
+        }
+        constexpr double kEnough = 0.9, kAsNear = 0.02;
+        if (self >= best - kAsNear || best < kEnough) return mirrors_->known[key] = {t.id, self >= kEnough};
+        uint16_t pick = t.id;
+        long long pickArt = -1;
+        for (const auto& [score, b] : others) {
+            if (score < best - kAsNear) continue;
+            long long art = 0;
+            for (int y = 0; y < t.height * 32; ++y)
+                for (int x = 0; x < t.width * 32; ++x) {
+                    const Rgb p = doodadPixel(*b, ts, x, y), q = doodadPixel(t, ts, flipX ? t.width * 32 - 1 - x : x, flipY ? t.height * 32 - 1 - y : y);
+                    art += std::abs(int(p.r) - q.r) + std::abs(int(p.g) - q.g) + std::abs(int(p.b) - q.b);
+                }
+            if (pickArt < 0 || art < pickArt) pickArt = art, pick = b->id;
+        }
+        return mirrors_->known[key] = {pick, true};
+    };
+    const auto [to, ok] = nearest(*a);
+    if (found) *found = ok;
+    return to;
 }
 
 std::vector<Doodad> readDoodads(const Chk& chk) {

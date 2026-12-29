@@ -706,7 +706,7 @@ void mapMouseDown(AppState& app, int sx, int sy, unsigned mods) {
                 it.x += int(wx), it.y += int(wy);
                 items.push_back(it);
             }
-            items = ed.symmetricItems(items);  // (and the symmetry's copies)
+            items = ed.symmetricItems(items, true);  // (and the symmetry's copies)
             const PlaceKeys keys(app, ed);
             const int n = items.empty() ? 0 : ed.placeDoodads(items, placeDoodadsCheck(app), placeDoodadsNearest(app));
             setMessage(app, tr(L"Pasted ") + std::to_wstring(n) + tr(L" of ") + std::to_wstring(items.size()) + tr(L" doodads (the others do not fit there)"));
@@ -1381,6 +1381,7 @@ void mapTurnOrMirror(AppState& app, int turn, bool upDown) {
             for (Editor::ItemAt& it : what == 5 ? app.doodadClip : app.spriteClip) {
                 const int x = it.x, y = it.y;
                 it.x = turn > 0 ? -y : turn < 0 ? y : upDown ? x : -x, it.y = turn > 0 ? x : turn < 0 ? -x : upDown ? -y : y;
+                if (what == 5 && !turn) it.id = app.ed->doodadTypes().mirrored(it.id, !upDown, upDown, app.ed->tileset());  // (the one that faces the other way)
             }
         }
         setMessage(app, turn ? L"Turned the copy, experimental (R and Shift+R turn it, M and Shift+M mirror it)"

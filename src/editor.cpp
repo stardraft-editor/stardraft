@@ -2433,14 +2433,24 @@ bool Editor::deleteSprites(const std::vector<int>& indices) {
     return true;
 }
 
-std::vector<Editor::ItemAt> Editor::symmetricItems(const std::vector<ItemAt>& items) const {
+std::vector<Editor::DoodadCopy> Editor::doodadCopies(uint16_t id, int px, int py) const {
+    std::vector<DoodadCopy> out;
+    for (const SymmetricPlace& p : symmetricPlaces(px, py)) {
+        const uint16_t of = doodadTypes_.mirrored(id, p.flipX, p.flipY, tileset_);
+        out.push_back({of, p.x, p.y});
+    }
+    return out;
+}
+
+std::vector<Editor::ItemAt> Editor::symmetricItems(const std::vector<ItemAt>& items, bool doodads) const {
     std::vector<ItemAt> out, copies;
     for (const ItemAt& it : items) {
-        const auto pts = symmetricPoints(it.x, it.y);
+        const auto places = symmetricPlaces(it.x, it.y);
         out.push_back(it);
-        for (size_t k = 1; k < pts.size(); ++k) {
+        for (size_t k = 1; k < places.size(); ++k) {
             ItemAt c = it;
-            c.x = pts[k].first, c.y = pts[k].second;
+            c.x = places[k].x, c.y = places[k].y;
+            if (doodads) c.id = doodadTypes_.mirrored(it.id, places[k].flipX, places[k].flipY, tileset_);
             copies.push_back(c);
         }
     }
@@ -3812,8 +3822,18 @@ int Editor::mirrorTerrainClipboard(bool upDown) {
         const int nx = (upDown ? px : -px) - ox * 64, ny = (upDown ? -py : py) - oy * 32;
         u.x = uint16_t(int16_t(nx)), u.y = uint16_t(int16_t(ny));
     }
-    const int dropped = int(c.doodads.size());
-    c.doodads.clear();
+    // (the doodads: the ones that face the other way; those that have none are left out)
+    std::vector<Doodad> kept;
+    for (Doodad d : c.doodads) {
+        bool found = false;
+        d.id = doodadTypes_.mirrored(d.id, !upDown, upDown, tileset_, &found);
+        if (!found) continue;
+        const int px = int16_t(d.x), py = int16_t(d.y);
+        d.x = uint16_t(int16_t((upDown ? px : -px) - ox * 64)), d.y = uint16_t(int16_t((upDown ? -py : py) - oy * 32));
+        kept.push_back(d);
+    }
+    const int dropped = int(c.doodads.size() - kept.size());
+    c.doodads = std::move(kept);
     return dropped;
 }
 
@@ -3902,7 +3922,7 @@ bool Editor::pasteTerrain(int px, int py, bool correct, PasteAt at) {
     for (size_t k = 0; k < origins.size(); ++k) {
         const int opx = origins[k].first * 64, opy = origins[k].second * 32;
         for (const Doodad& d : terrainClip_.doodads)
-            if (const DoodadType* t = doodadTypes_.find(d.id)) {
+            if (const DoodadType* t = doodadTypes_.find(doodadTypes_.mirrored(d.id, flips[k].first != 0, flips[k].second != 0, tileset_))) {
                 int cx = opx + (flips[k].first ? -int16_t(d.x) : int16_t(d.x)), cy = opy + (flips[k].second ? -int16_t(d.y) : int16_t(d.y));
                 if (cx < 0 || cy < 0 || cx >= width_ * 32 || cy >= height_ * 32) continue;
                 int tx, ty;
@@ -4846,7 +4866,9 @@ int Editor::sprayDoodadsAt(const std::vector<uint16_t>& ids, const std::vector<s
         const auto [x, y] = points[i];
         const DoodadType* t = doodadTypes_.find(idOfPoint && i < idOfPoint->size() ? (*idOfPoint)[i] : ids[rng() % ids.size()]);
         if (!t) continue;
-        for (auto [px, py] : symmetricPoints(x, y)) {
+        for (const DoodadCopy& copy : doodadCopies(t->id, x, y)) {
+            const int px = copy.x, py = copy.y;
+            t = doodadTypes_.find(copy.id);  // (a mirror image: the doodad that faces the other way)
             int tx, ty;
             doodadOrigin(*t, px, py, tx, ty);
             if (!doodadFits(chk_, *t, tx, ty, checkTerrain) || eachCell(*t, tx, ty, [&](size_t i) { return taken[i] != 0; })) continue;
@@ -5062,11 +5084,12 @@ bool Editor::placeDoodad(uint16_t id, int x, int y, bool checkTerrain, std::stri
         return false;
     }
     doodads_ = readDoodads(chk_);
-    // Mirror images where they fit.
-    auto pts = symmetricPoints(x, y);
-    for (size_t k = 1; k < pts.size(); ++k) {
+    // Mirror images where they fit (a ramp's: the ramp that faces the other way).
+    const std::vector<DoodadCopy> copies = doodadCopies(id, x, y);
+    for (size_t k = 1; k < copies.size(); ++k) {
         int mx, my;
-        doodadOrigin(*t, pts[k].first, pts[k].second, mx, my);
+        t = doodadTypes_.find(copies[k].id);
+        doodadOrigin(*t, copies[k].x, copies[k].y, mx, my);
         if (!doodadOverlaps(*t, mx, my) && stardraft::placeDoodad(chk_, *t, tileset_, mx, my, 0, checkTerrain))
             doodads_ = readDoodads(chk_);
     }

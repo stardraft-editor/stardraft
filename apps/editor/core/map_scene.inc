@@ -1372,7 +1372,7 @@ render::Scene buildScene() {
                      std::vector<Editor::ItemAt> items = app.doodadClip;
                      for (auto& i : items) i.x += int(wx), i.y += int(wy);
                      return items;
-                 }()))
+                 }(), true))
                 ghost(it.id, it.x, it.y, {});
         if (app.drag == Drag::BoxSelect)
             s.rects.push_back({app.dragWX, app.dragWY, wx, wy, boxSelectLine(), false, 1, true}),
@@ -1385,7 +1385,7 @@ render::Scene buildScene() {
             const std::vector<uint8_t> cells = ed.doodadCellsFit(*d, tx, ty, placeDoodadsCheck(app));  // as a click places
             const bool ok = std::all_of(cells.begin(), cells.end(), [](uint8_t f) { return f != 0; });
             // The doodad's own tiles where it would go (in the terrain pass), its overlay sprite, then the fit tint on top.
-            auto ghost = [&](int gx, int gy, const std::vector<uint8_t>& fits) {
+            auto ghost = [&](const DoodadType* d, int gx, int gy, const std::vector<uint8_t>& fits) {
                 const Rect gr{gx * 32, gy * 32, (gx + d->width) * 32, (gy + d->height) * 32};
                 for (int r0 = 0; r0 < d->height; ++r0) {
                     const size_t g = size_t(d->firstGroup) + r0;
@@ -1403,21 +1403,22 @@ render::Scene buildScene() {
                     s.sprites.push_back(g);
                 }
             };
-            ghost(tx, ty, cells);
+            ghost(d, tx, ty, cells);
             // The mirror images and turned copies, as a click places them: none when the doodad itself would not be placed;
             // each one is left out where it overlaps another doodad, or a doodad placed before it, or does not fit.
             if (ok) {
                 std::vector<Rect> taken{r};
-                const auto copies = ed.symmetricPoints(int(wx), int(wy));
+                const auto copies = ed.doodadCopies(uint16_t(app.palette), int(wx), int(wy));
                 for (size_t k = 1; k < copies.size(); ++k) {
+                    const DoodadType* d = ed.doodadTypes().find(copies[k].id);  // (a mirror image: the one that faces the other way)
                     int cx, cy;
-                    ed.doodadOrigin(*d, copies[k].first, copies[k].second, cx, cy);
+                    ed.doodadOrigin(*d, copies[k].x, copies[k].y, cx, cy);
                     if (ed.doodadOverlaps(*d, cx, cy) || !doodadFits(ed.chk(), *d, cx, cy, placeDoodadsCheck(app))) continue;
                     const Rect cr{cx * 32, cy * 32, (cx + d->width) * 32, (cy + d->height) * 32};
                     bool clash = false;
                     for (const Rect& o : taken) clash = clash || (cr.left < o.right && o.left < cr.right && cr.top < o.bottom && o.top < cr.bottom);
                     if (clash) continue;
-                    ghost(cx, cy, std::vector<uint8_t>(cells.size(), 1));  // (only copies that fit)
+                    ghost(d, cx, cy, std::vector<uint8_t>(cells.size(), 1));  // (only copies that fit)
                     taken.push_back(cr);
                 }
             }

@@ -335,21 +335,30 @@ void bridgeMake(const std::vector<std::pair<int, int>>& pts) {
 // Ramp: the ramp that the stroke paints (gShape.cells, gShape.ghost), and the status bar says it or why there is none.
 void rampMake(const std::vector<std::pair<int, int>>& stroke) {
     const Editor& ed = *appState().ed;
-    const std::vector<std::pair<int, int>> pts = rampBrushStroke(stroke, currentBrush(appState()).size);
+    // (the stroke, then each symmetry copy of it: a mirrored copy's ramp faces the other way, as the cliff there does)
+    std::vector<std::vector<std::pair<int, int>>> strokes;
+    for (const auto& copy : ed.symmetricShapes(stroke)) strokes.push_back(rampBrushStroke(copy.pts, currentBrush(appState()).size));
+    const auto under = [&] {  // (Shift: the ramps under all of them)
+        std::set<std::pair<int, int>> tiles;
+        for (const auto& s : strokes)
+            for (const auto& t : rampTilesUnder(ed, s)) tiles.insert(t);
+        return std::vector<std::pair<int, int>>(tiles.begin(), tiles.end());
+    };
     // (a tileset whose ramps are doodads, a mod's: they go on the copy of the map as doodads, or Shift takes them away)
     if (const std::vector<uint16_t> doodads = rampDoodads(ed); !doodads.empty()) {
-        std::vector<int> under;
+        std::vector<int> doodadsUnder;
         std::vector<std::pair<int, int>> tilesUnder;  // (the passages' ramps under the stroke: their tiles, made from the ISOM again)
         if (gShape.unramp) {
-            for (const auto& [x, y] : pts)
-                if (const int d = ed.doodadAt(x, y); d >= 0 && std::find(doodads.begin(), doodads.end(), ed.doodads()[size_t(d)].id) != doodads.end() &&
-                                                     std::find(under.begin(), under.end(), d) == under.end())
-                    under.push_back(d);
-            tilesUnder = rampTilesUnder(ed, pts);
-            if (under.empty() && tilesUnder.empty()) return setMessage(L"Ramp with Shift: paint over a ramp to make it the cliff again");
+            for (const auto& s : strokes)
+                for (const auto& [x, y] : s)
+                    if (const int d = ed.doodadAt(x, y); d >= 0 && std::find(doodads.begin(), doodads.end(), ed.doodads()[size_t(d)].id) != doodads.end() &&
+                                                         std::find(doodadsUnder.begin(), doodadsUnder.end(), d) == doodadsUnder.end())
+                        doodadsUnder.push_back(d);
+            tilesUnder = under();
+            if (doodadsUnder.empty() && tilesUnder.empty()) return setMessage(L"Ramp with Shift: paint over a ramp to make it the cliff again");
         }
         RampPlan why;
-        const std::vector<RampPlan> ramps = gShape.unramp ? std::vector<RampPlan>{} : planRamps(ed, pts, &why);
+        const std::vector<RampPlan> ramps = gShape.unramp ? std::vector<RampPlan>{} : planRampCopies(ed, strokes, &why);
         if (!gShape.unramp && ramps.empty())
             return setMessage(why.problem == RampPlan::Problem::NoIsom ? L"Could not make a ramp. The map has no isometric terrain data."
                                                                        : L"Ramp: paint along a cliff edge");
@@ -360,7 +369,7 @@ void rampMake(const std::vector<std::pair<int, int>>& stroke) {
         copy.setMirrors(0), copy.setTurns(1), copy.setTerrainMask({});
         int placed = 0;
         if (gShape.unramp) {
-            if (!under.empty()) copy.deleteDoodads(under);
+            if (!doodadsUnder.empty()) copy.deleteDoodads(doodadsUnder);
             if (!tilesUnder.empty()) copy.remakeTilesFromIsom(tilesUnder);
         }
         for (const RampPlan& p : ramps)  // (a ramp doodad, or a passage's ramp: its tiles)
@@ -379,43 +388,51 @@ void rampMake(const std::vector<std::pair<int, int>>& stroke) {
                                      : std::wstring(tr(L"Ramp. Release the button to place it.")));
     }
     if (gShape.unramp) {  // (Shift: the ramps under the stroke, made the cliff again on the copy of the map)
-        const std::vector<std::pair<int, int>> under = rampTilesUnder(ed, pts);
-        if (under.empty()) return setMessage(L"Ramp with Shift: paint over a ramp to make it the cliff again");
+        const std::vector<std::pair<int, int>> tilesUnder = under();
+        if (tilesUnder.empty()) return setMessage(L"Ramp with Shift: paint over a ramp to make it the cliff again");
         Editor& copy = shapeCopy(ed.gameData());
         std::string error;
         if (!copy.openChk(ed.chk(), error)) return setMessage(bridgeText(L"Could not make the cliff again: %ls", trMessage(error)));
         shapeCopySettings(copy, ed);
         copy.setMirrors(0), copy.setTurns(1), copy.setTerrainMask({});
-        copy.remakeTilesFromIsom(under);
+        copy.remakeTilesFromIsom(tilesUnder);
         const std::vector<uint16_t>&a = ed.terrain().tiles, &b = copy.terrain().tiles;
         if (a.size() == b.size())
             for (size_t i = 0; i < a.size(); ++i)
                 if (a[i] != b[i]) gShape.ghost.push_back({int(i), b[i]});
         gShape.copyHolds = true;
-        for (const auto& [x, y] : under) gShape.cells.push_back({x, y, 0});  // (not empty: there is something to do)
+        for (const auto& [x, y] : tilesUnder) gShape.cells.push_back({x, y, 0});  // (not empty: there is something to do)
         return setMessage(L"Release the button to make the ramp the cliff again");
     }
     RampPlan why;  // (no ramp: why)
-    std::vector<RampPlan> ramps = planRamps(ed, pts, &why);
+    std::vector<RampPlan> ramps = planRampCopies(ed, strokes, &why);
     // (where the stroke has no ramp: the cliff there changed a little on the copy of the map so that one fits, and the
     // ramps planned again on it; the map takes the copy)
     Editor* reshaped = nullptr;
-    bool left = false;  // (a point of the stroke 3 tiles or more from the ramps)
-    for (size_t i = 0; i < pts.size() && !left; ++i) {
-        left = true;
-        for (const RampPlan& p : ramps)
-            for (const Editor::TileAt& c : p.tiles)
-                if (std::hypot(32.0 * c.x + 16 - pts[i].first, 32.0 * c.y + 16 - pts[i].second) <= 96) left = false;
-    }
-    if (left && ed.canPaintTerrain()) {
+    const auto uncovered = [&](const std::vector<std::pair<int, int>>& pts) {  // (a point of the stroke 3 tiles or more from the ramps)
+        for (const auto& [x, y] : pts) {
+            bool far = true;
+            for (const RampPlan& p : ramps)
+                for (const Editor::TileAt& c : p.tiles)
+                    if (std::hypot(32.0 * c.x + 16 - x, 32.0 * c.y + 16 - y) <= 96) far = false;
+            if (far) return true;
+        }
+        return false;
+    };
+    std::vector<const std::vector<std::pair<int, int>>*> left;
+    for (const auto& s : strokes)
+        if (uncovered(s)) left.push_back(&s);
+    if (!left.empty() && ed.canPaintTerrain()) {
         Editor& copy = shapeCopy(ed.gameData());
         std::string error;
         if (copy.openChk(ed.chk(), error)) {
             shapeCopySettings(copy, ed);
             copy.setMirrors(0), copy.setTurns(1), copy.setTerrainMask({});
-            if (reshapeForRamps(copy, pts, ramps)) {
+            int changed = 0;
+            for (const auto* s : left) changed += reshapeForRamps(copy, *s, ramps);
+            if (changed) {
                 RampPlan why2;
-                ramps = planRamps(copy, pts, &why2);
+                ramps = planRampCopies(copy, strokes, &why2);
                 reshaped = &copy;
             }
         }
@@ -576,8 +593,7 @@ void shapeFinish() {
                 for (int u : units) ed.select(u, true);
             for (int l : locations) ed.addLocationSelection(l);
             setMessage(removed ? L"Placed the ramp. Removed the doodads and units under it that cannot stay there."
-                       : ed.mirrors() || ed.turns() > 1 ? L"Placed the ramp. Symmetry does not apply to ramps."
-                                                        : L"Placed the ramp");
+                               : L"Placed the ramp");
             shapeReset();
             app.dirty = true;
             return;
@@ -586,8 +602,7 @@ void shapeFinish() {
         const bool removed = ed.takeDoodadsRemovedByTerrain() + ed.takeUnitsRemovedByTerrain() > 0;
         setMessage(!changed ? L"The ramp is there already"
                    : removed ? L"Placed the ramp. Removed the doodads and units under it that cannot stay there."
-                   : ed.mirrors() || ed.turns() > 1 ? L"Placed the ramp. Symmetry does not apply to ramps."
-                                                    : L"Placed the ramp");
+                             : L"Placed the ramp");
     } else if (tool == TBridge) {
         if (gShape.cells.empty() || !gShape.copyHolds) {  // (the status bar says why: bridgeMake)
             shapeReset();

@@ -2729,7 +2729,6 @@ Part of the ramp is on protected tiles	Ein Teil der Rampe liegt auf geschützten
 Ramp facing %ls, width %ls. Release the button to place it.	Rampe nach %ls, Breite %ls. Taste loslassen, um sie zu platzieren.
 The ramp is there already	Die Rampe ist bereits vorhanden
 Placed the ramp. Removed the doodads and units under it that cannot stay there.	Rampe platziert. Doodads und Einheiten darunter, die dort nicht bleiben können, wurden entfernt.
-Placed the ramp. Symmetry does not apply to ramps.	Rampe platziert. Symmetrie gilt nicht für Rampen.
 Placed the ramp	Rampe platziert
 Ramp: paint along a cliff edge	Rampe: Entlang einer Klippenkante malen
 Stopped the ramp	Rampe abgebrochen

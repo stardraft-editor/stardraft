@@ -44,8 +44,8 @@ void createMirroredVersion() {
     gMirroredCopyFor = app.ed.get(), gMirroredCopyRevision = app.ed->revision(), gMirroredCopyCancelled = false;
     gMirroredCopyStop = std::make_shared<std::atomic<bool>>(false);
     gMirroredCopyContext = mirroredCopyContext();
-    gMirroredCopyJob = std::async(std::launch::async, [copy = std::move(copy), ts = app.ed->tileset(), stop = gMirroredCopyStop]() mutable {
-        TileMirrorMatcher matcher(ts);
+    gMirroredCopyJob = std::async(std::launch::async, [copy = std::move(copy), ts = app.ed->tileset(), doodads = app.ed->doodadTypes(), stop = gMirroredCopyStop]() mutable {
+        TileMirrorMatcher matcher(ts, &doodads);  // (a ramp: the ramp that faces the other way)
         MirroredCopyResult result{std::move(copy)};
         auto& c = result.copy.tiles;
         const auto source = c.values;

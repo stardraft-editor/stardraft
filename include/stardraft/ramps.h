@@ -101,6 +101,11 @@ std::vector<std::pair<int, int>> rampBrushStroke(const std::vector<std::pair<int
 // a ramp that overlaps an earlier one is left out. Empty: none (the first planRamp's problem says why).
 std::vector<RampPlan> planRamps(const Editor& ed, const std::vector<std::pair<int, int>>& stroke, RampPlan* why = nullptr);
 
+// The ramps of a stroke and of its symmetry copies (`strokes`: the stroke first, then each copy's): each stroke's planRamps,
+// on the cliff edge that is there, so a mirrored stroke gives a ramp that faces the other way; a ramp that overlaps one of
+// an earlier stroke is left out. `why`: the first stroke's.
+std::vector<RampPlan> planRampCopies(const Editor& ed, const std::vector<std::vector<std::pair<int, int>>>& strokes, RampPlan* why = nullptr);
+
 // The Ramp brush's cliff smoothing: where a stroke (map pixels) is away from the ramps planned for it (`ramps`), the cliff
 // near it changes a little so that a ramp fits: the ISOM corners under a ramp's pieces (a few, 4 at most) get the
 // terrains its pieces need, and the terrain round them is fitted to them (the ISOM stays valid). Only where the ramp then

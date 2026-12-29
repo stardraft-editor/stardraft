@@ -66,8 +66,15 @@ public:
     bool load(const GameData& data, const Tileset& tileset, uint16_t era, std::string& error);
     const std::vector<DoodadType>& all() const { return types_; }
     const DoodadType* find(uint16_t id) const;
+    // The doodad for a mirror image of doodad `id` (left and right, top and bottom, or both: a half turn): of the same
+    // group and size, the one whose minitiles are walkable and high where the mirror image's are (90 % or more of them,
+    // the art nearest where several are), as a ramp's that goes down the other way. The doodad itself where its own mirror
+    // image is as near, or where there is none; `found` is false then only for none.
+    uint16_t mirrored(uint16_t id, bool flipX, bool flipY, const Tileset& tileset, bool* found = nullptr) const;
 
 private:
+    struct Mirrors;
+    std::shared_ptr<Mirrors> mirrors_;  // (the answers so far, for this list)
     std::vector<DoodadType> types_;
     std::vector<uint32_t> byId_;  // a doodad id's index in types_ (kNone: no doodad of that id), for find
     static constexpr uint32_t kNone = ~0u;

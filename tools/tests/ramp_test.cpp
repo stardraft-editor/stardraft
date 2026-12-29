@@ -8,7 +8,9 @@
 #include "stardraft/mods/cmbw.h"
 #include "stardraft/bridges.h"
 #include "stardraft/passages.h"
+#include "stardraft/pathing_regions.h"
 #include "stardraft/ramps.h"
+#include "stardraft/terrain_mirror.h"
 #include "stardraft/tileset.h"
 
 #include <algorithm>
@@ -895,6 +897,209 @@ static void everyBlock(const GameData& data, const char* shots) {
     }
 }
 
+// Mirrored ramps, on two plateaus that are each other's mirror image (left and right, and top and bottom): a ramp doodad
+// placed with that symmetry gets the ramp that faces the other way at the mirrored place, and so does a stroke of the
+// Ramp brush (planRampCopies); a unit walks up over both.
+static void mirroredRamps(const GameData& data, const char* shots) {
+    for (int era = 0; era < 8; ++era) {
+        Editor probe(data);
+        std::string err;
+        if (!probe.newMap(64, 64, uint16_t(era), 1, err)) continue;
+        std::vector<uint16_t> ids = rampDoodads(probe);
+        const bool kits = ids.empty();
+        std::map<uint16_t, uint16_t> other;  // (each ramp doodad's mirror image, left and right)
+        if (kits) {  // (the kits' pieces: wall A, slope and wall B of the facings E and W, SE and SW...)
+            for (const int k : rampKitsOf(era))
+                for (const int m : rampKitsOf(era)) {
+                    static const int across[kRampFacings] = {0, 7, 6, 5, 4, 3, 2, 1};
+                    if (rampKitBase(k) != rampKitBase(m) || rampKitFacing(m) != across[rampKitFacing(k)]) continue;
+                    const int slope = rampKitDoodad(k, 1);
+                    const int to = probe.doodadTypes().mirrored(uint16_t(slope), true, false, probe.tileset());
+                    check(to == rampKitDoodad(m, 1), std::string("era ") + std::to_string(era) + " " + rampKitGroup(k) + " " + rampFacingName(rampKitFacing(k)) +
+                                                         ": the slope's mirror image is the " + rampFacingName(rampKitFacing(m)) + " slope (doodad " + std::to_string(to) + ")");
+                }
+        }
+        for (const uint16_t id : ids) {
+            bool found = false;
+            const uint16_t to = probe.doodadTypes().mirrored(id, true, false, probe.tileset(), &found);
+            const std::string what = "era " + std::to_string(era) + ": ramp doodad " + std::to_string(id);
+            if (!found) {
+                std::printf("      %s: the tileset has no ramp that faces the other way\n", what.c_str());
+                continue;
+            }
+            {  // (Create mirrored version: the ramp's tiles become the tiles of the ramp that faces the other way)
+                TileMirrorMatcher matcher(probe.tileset(), &probe.doodadTypes());
+                const DoodadType &a = *probe.doodadTypes().find(id), &b = *probe.doodadTypes().find(to);
+                int tiles = 0, same = 0;
+                for (int r = 0; r < a.height; ++r)
+                    for (int c = 0; c < a.width; ++c) {
+                        const uint16_t v = uint16_t((a.firstGroup + r) << 4 | c), w = uint16_t((b.firstGroup + r) << 4 | (a.width - 1 - c));
+                        if (probe.tileset().megatileFor(v) <= 0 || probe.tileset().megatileFor(w) <= 0) continue;
+                        ++tiles, same += matcher.match(v).tile == w;
+                    }
+                check(tiles > 0 && same == tiles, what + ": Create mirrored version gives the opposite ramp's tiles (" + std::to_string(same) + " of " + std::to_string(tiles) + ")");
+            }
+            check(to != id && probe.doodadTypes().mirrored(to, true, false, probe.tileset()) == id, what + ": its mirror image is " + std::to_string(to) + ", and back");
+            other[id] = to;
+        }
+        // each pair of terrains that a ramp goes between: the first that a ramp fits
+        std::vector<uint16_t> terrains;
+        for (uint16_t t = 1; t < 64; ++t)
+            if (!probe.terrainName(t).empty()) terrains.push_back(t);
+        std::set<uint16_t> done;
+        int brushed = 0;
+        for (const uint16_t lo : terrains)
+            for (const uint16_t hi : terrains) {
+                if (lo == hi || done.size() == other.size()) continue;
+                Editor ed(data);
+                if (!ed.newMap(128, 96, uint16_t(era), lo, err)) continue;
+                ed.setMirrors(Mirror::LeftRight);
+                Brush b;
+                b.shape = Brush::Diamond, b.size = 10;
+                ed.paintBrush(32 * 32, 48 * 32, hi, b);
+                const int undo = int(ed.undoSteps());
+                for (const auto& [id, to] : other) {
+                    if (done.count(id)) continue;
+                    const DoodadType& t = *ed.doodadTypes().find(id);
+                    int bx = -1, by = 0;
+                    for (int y = 0; y + t.height <= 96 && bx < 0; ++y)
+                        for (int x = 0; x + t.width <= 64 && bx < 0; ++x)
+                            if (doodadFits(ed.chk(), t, x, y, true)) bx = x, by = y;
+                    if (bx < 0) continue;
+                    done.insert(id);
+                    const std::string what = "era " + std::to_string(era) + " (" + ed.terrainName(lo) + " / " + ed.terrainName(hi) + "): ramp doodad " + std::to_string(id);
+                    const int cx = bx * 32 + t.width * 16, cy = by * 32 + t.height * 16;
+                    const int out = cx + (cx < 32 * 32 ? -1 : 1) * 160;  // (the low ground beside it, on the plateau's far side)
+                    const auto climbs = [&](const Editor& e, bool mirrored) {
+                        const int w = e.width() * 32;
+                        const std::pair<int, int> from{mirrored ? w - 8 - out : out, cy + 128}, top{mirrored ? w - 8 - 32 * 32 : 32 * 32, 48 * 32};
+                        return walks(e, from, top);
+                    };
+                    const bool before = climbs(ed, false) || climbs(ed, true);
+                    const bool put = ed.placeDoodad(id, cx, cy, true);
+                    check(put && ed.doodads().size() == 2 && ed.doodads()[1].id == to &&
+                              ed.doodads()[1].x == 128 * 32 - ed.doodads()[0].x && ed.doodads()[1].y == ed.doodads()[0].y,
+                          what + ": with symmetry, ramp " + std::to_string(to) + " at the mirrored place (" + std::to_string(ed.doodads().size()) + " doodads)");
+                    check(before || (climbs(ed, false) && climbs(ed, true)), what + ": a way up over both" + (before ? " (there was one before)" : ""));
+                    if (shots) ed.save(std::filesystem::path(shots) / ("mirrored_" + std::to_string(era) + "_" + std::to_string(id) + ".scm"), err);
+                    ed.undo();
+                    check(int(ed.undoSteps()) == undo && ed.doodads().empty(), what + ": one undo step");
+                    // the brush: a stroke at the ramp's middle
+                    std::vector<std::vector<std::pair<int, int>>> strokes;
+                    for (const auto& s : ed.symmetricShapes({{cx, cy}})) strokes.push_back(rampBrushStroke(s.pts, 1.0f));
+                    const std::vector<RampPlan> plans = planRampCopies(ed, strokes);
+                    check(plans.size() == 2 && plans[0].doodad >= 0 && other.count(uint16_t(plans[0].doodad)) && plans[1].doodad == other[uint16_t(plans[0].doodad)] &&
+                              plans[1].x == 128 * 32 - plans[0].x && plans[1].y == plans[0].y,
+                          what + ": the Ramp brush makes the ramp and its mirror image (" + std::to_string(plans.size()) + ")");
+                    ++brushed;
+                }
+            }
+        for (const auto& [id, to] : other)
+            if (!done.count(id)) std::printf("      era %d: ramp doodad %d fits on no plateau of two terrains\n", era, int(id));
+        if (!kits) check(brushed > 0 || other.empty(), "era " + std::to_string(era) + ": mirrored ramps on plateaus (" + std::to_string(brushed) + ")");
+    }
+}
+
+// RAMP_STUCK: each ramp of each tileset (the kits with 0 to 3 slopes, or the ramp doodads) on a plateau of its own
+// terrains: the largest square of minitiles that gets up over it (8 px each: 5 for an Ultralisk, 4 for a Dragoon) and what
+// the pathing check says of the ground on it and a tile round it. A report, not a check.
+static void stuckReport(const GameData& data) {
+    for (int era = 0; era < 8; ++era) {
+        Editor probe(data);
+        std::string err;
+        if (!probe.newMap(64, 64, uint16_t(era), 1, err)) continue;
+        const std::vector<PathingUnitBox> units = pathingUnitBoxes(probe.unitTypes());
+        std::vector<UnitBox> boxes;
+        for (const PathingUnitBox& u : units) boxes.push_back(u.box);
+        const auto report = [&](const Editor& ed, const std::string& what, const std::vector<Editor::TileAt>& tiles) {
+            const PathingRegions r = computePathingRegions(ed.terrain(), ed.tileset());
+            // (the squares of n minitiles that are walkable, joined side by side: from the plateau's middle to the map's corner)
+            int widest = 0;
+            for (int n = 1; n <= 8; ++n) {
+                const auto open = [&](int x, int y) {
+                    for (int dy = 0; dy < n; ++dy)
+                        for (int dx = 0; dx < n; ++dx)
+                            if (!r.walkable(x + dx, y + dy)) return false;
+                    return true;
+                };
+                std::set<std::pair<int, int>> seen{{48 * 4, 48 * 4}};
+                std::vector<std::pair<int, int>> todo(seen.begin(), seen.end());
+                bool out = false;
+                while (!todo.empty() && !out) {
+                    const auto [x, y] = todo.back();
+                    todo.pop_back();
+                    out = x < 16 || y < 16;
+                    for (const auto& [dx, dy] : {std::pair{1, 0}, {0, 1}, {-1, 0}, {0, -1}})
+                        if (open(x + dx, y + dy) && seen.insert({x + dx, y + dy}).second) todo.push_back({x + dx, y + dy});
+                }
+                if (!out) break;
+                widest = n;
+            }
+            std::set<std::pair<int, int>> on;
+            for (const auto& c : tiles)
+                for (int dy = -1; dy <= 1; ++dy)
+                    for (int dx = -1; dx <= 1; ++dx) on.insert({c.x + dx, c.y + dy});
+            std::printf("era %d %s: %d minitiles wide", era, what.c_str(), widest);
+            for (const PathingProblem& p : checkPathing(r, ed.terrain(), ed.tileset(), {}).problems)
+                if (on.count({p.x / 32, p.y / 32})) std::printf("; %s at %d,%d", pathingProblemName(p.kind), p.x / 32, p.y / 32);
+            for (const PathingNode& n : checkPathingNodes(r, boxes)) {
+                if (!on.count({n.x / 32, n.y / 32})) continue;
+                int stuck = 0, smallest = -1;
+                for (size_t i = 0; i < n.fits.size(); ++i)
+                    if (n.fits[i].grade == NodeGrade::High) ++stuck, smallest = int(i);
+                if (stuck) std::printf("; node at %d,%d holds %d of %d unit sizes, down to %s", n.x / 32, n.y / 32, stuck, int(boxes.size()),
+                                       ed.unitTypes()[units[size_t(smallest)].unit].name.c_str());
+            }
+            std::printf("\n");
+        };
+        std::vector<uint16_t> terrains;
+        for (uint16_t t = 1; t < 64; ++t)
+            if (!probe.terrainName(t).empty()) terrains.push_back(t);
+        std::set<std::pair<int, int>> done;  // (a kit or a doodad, its slopes)
+        const std::vector<uint16_t> doodads = rampDoodads(probe);
+        for (const uint16_t lo : terrains)
+            for (const uint16_t hi : terrains)
+                for (const Brush::Shape shape : {Brush::Diamond, Brush::Square}) {
+                    if (lo == hi) continue;
+                    Editor plain(data);
+                    if (!plain.newMap(96, 96, uint16_t(era), lo, err)) continue;
+                    Brush b;
+                    b.shape = shape, b.size = 14;
+                    if (!plain.paintBrush(48 * 32, 48 * 32, hi, b)) continue;
+                    const std::string on = " (" + plain.terrainName(lo) + " / " + plain.terrainName(hi) + ")";
+                    for (const uint16_t id : doodads) {
+                        const DoodadType& t = *plain.doodadTypes().find(id);
+                        for (int y = 0; y + t.height <= 96 && !done.count({id, 0}); ++y)
+                            for (int x = 0; x + t.width <= 96 && !done.count({id, 0}); ++x) {
+                                if (!doodadFits(plain.chk(), t, x, y, true)) continue;
+                                Editor ed(data);
+                                if (!ed.openChk(plain.chk(), err) || !ed.placeDoodad(id, x * 32 + t.width * 16, y * 32 + t.height * 16, true)) continue;
+                                done.insert({id, 0});
+                                std::vector<Editor::TileAt> tiles;
+                                for (int r = 0; r < t.height; ++r)
+                                    for (int c = 0; c < t.width; ++c) tiles.push_back({x + c, y + r, 0});
+                                report(ed, "ramp doodad " + std::to_string(id) + on, tiles);
+                            }
+                    }
+                    if (!doodads.empty()) continue;
+                    for (const int k : rampKitsOf(era)) {
+                        if (rampKitTerrains(k).second != plain.terrainName(hi)) continue;
+                        for (int slopes = 0; slopes <= 3; ++slopes)
+                            for (int ay = 0; ay < 96 && !done.count({k, slopes}); ++ay)
+                                for (int ax = 0; ax < 96 && !done.count({k, slopes}); ++ax) {
+                                    if (!rampKitFits(plain, k, slopes, ax, ay)) continue;
+                                    done.insert({k, slopes});
+                                    Editor ed(data);
+                                    if (!ed.openChk(plain.chk(), err)) continue;
+                                    const std::vector<Editor::TileAt> tiles = rampKitTiles(k, slopes, ax, ay);
+                                    ed.placeTileValues(tiles);
+                                    report(ed, std::string(rampKitGroup(k)) + " " + rampFacingName(rampKitFacing(k)) + ", " + std::to_string(slopes) + " slopes" + on, tiles);
+                                }
+                    }
+                }
+    }
+}
+
 int main(int argc, char** argv) {
     if (argc < 2) {
         std::fprintf(stderr, "usage: ramp_test <install dir> [<example maps folder>]\n");
@@ -1473,6 +1678,15 @@ int main(int argc, char** argv) {
         }
         return 0;
     }
+    if (std::getenv("RAMP_STUCK")) {
+        stuckReport(data);
+        return 0;
+    }
+    if (std::getenv("RAMP_MIRROR_ONLY")) {  // (only the mirrored ramps; RAMP_SHOTS: their maps)
+        mirroredRamps(data, std::getenv("RAMP_SHOTS"));
+        std::printf("\n%d failures\n", failures);
+        return failures ? 1 : 0;
+    }
     if (std::getenv("RAMP_ASKED_ONLY")) {  // (only the borders map makers asked for; RAMP_SHOTS: their maps)
         askedBorders(data, std::getenv("RAMP_SHOTS"));
         std::printf("\n%d failures\n", failures);
@@ -1500,6 +1714,7 @@ int main(int argc, char** argv) {
         return 0;
     }
     check(rampsAvailable(4), "ramps in Jungle");
+    mirroredRamps(data, nullptr);
     paintedPlateaus(data, std::getenv("RAMP_SHOTS"));
     longAndOver(data);
     roundCorner(data);

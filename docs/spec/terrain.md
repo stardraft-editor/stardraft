@@ -277,7 +277,9 @@ Users (STRATEGY.md, "Users"):
   it as one undo step. The source is not changed. The selection's shape and holes stay.
 - TER-68: The mirror is direct tile mapping (`TileMirrorMatcher`): for each tile, the tile of the same tileset whose
   artwork is the reflection. Exact artwork is first. Else the nearest of the best 24 candidates by pixel distance is used
-  (approximate). It does not run the ISOM and does not check CV5 or VF4 flags. Terrain is never replaced by doodad
+  (approximate). Of several tiles with the same exact artwork, the one that is walkable where the reflection is. A tile of a
+  doodad that has one facing the other way (OBJ-56, a ramp) is that doodad's tile, so a ramp stays a whole ramp. It does
+  not run the ISOM and does not check other CV5 or VF4 flags. Terrain is never replaced by doodad
   artwork. A tile with no artwork stays as it is (unmatched).
 - TER-69: The search runs on a background thread. Esc, a new copy or paste, a changed selection or tool, a map edit or
   a map switch drops an old result. Panning does not. The status bar tells how many tiles are approximate and
@@ -296,6 +298,9 @@ Users (STRATEGY.md, "Users"):
 - TER-73: A ramp is cut into a cliff edge that faces one of 8 ways (N to NW). The width is a count of slopes (0: the two
   walls only). A stroke along an edge gives the ramps of the kit that fit: where a piece fits is learned from the game's
   maps. A stroke round a plateau's corner gives several ramps; one that overlaps an earlier one is left out.
+- TER-131: With symmetry on, the Ramp brush repeats the stroke at each copy (`planRampCopies`): each gets the ramp of the
+  cliff edge that is there, so a mirrored copy's ramp faces the other way. A copy with no cliff edge gets none. Shift
+  makes the ramps under each copy the cliff again.
 - TER-74: Where the stroke has no ramp, the cliff changes a little (at most 4 corners) so that a ramp fits. Never on
   protected tiles and never by other ramps.
 - TER-75: After a terrain edit, each ramp whose tiles the edit changed, or whose ground no longer fits, is fitted again

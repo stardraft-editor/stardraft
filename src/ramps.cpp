@@ -839,6 +839,19 @@ std::vector<RampPlan> planRamps(const Editor& ed, const std::vector<std::pair<in
     return out;
 }
 
+std::vector<RampPlan> planRampCopies(const Editor& ed, const std::vector<std::vector<std::pair<int, int>>>& strokes, RampPlan* why) {
+    std::vector<RampPlan> out;
+    std::set<std::pair<int, int>> taken;
+    for (size_t i = 0; i < strokes.size(); ++i) {
+        for (const RampPlan& p : planRamps(ed, strokes[i], i ? nullptr : why)) {
+            if (std::any_of(p.tiles.begin(), p.tiles.end(), [&](const Editor::TileAt& c) { return taken.count({c.x, c.y}) != 0; })) continue;
+            for (const Editor::TileAt& c : p.tiles) taken.insert({c.x, c.y});
+            out.push_back(p);
+        }
+    }
+    return out;
+}
+
 namespace {
 
 // A ramp that fits once a few ISOM corners under its pieces get the terrains they need: its kit, width, wall A's place

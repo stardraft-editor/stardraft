@@ -171,8 +171,11 @@ except that layers are flattened into the sections.
 - OBJ-55: Painting terrain over doodads keeps them by default (Options > Doodads > Keep doodads under painted
   terrain): their tiles go back over the new terrain, where the new terrain still fits the doodad (TER-44). Off, they
   are removed. A tile placed over a doodad (Tile, Custom) removes it.
-- OBJ-56: A doodad cannot be turned or mirrored (its tiles face one way). R and M on a doodad or sprite copy on the cursor
-  move the places of the copied items only. Turning or mirroring a terrain copy drops its doodads.
+- OBJ-56: A doodad cannot be turned (its tiles face one way). Its mirror image (left and right, top and bottom, or a half
+  turn) is the doodad that faces the other way (`DoodadTypes::mirrored`): of the same group and size, walkable and high
+  where the mirror image is (90 % of the minitiles or more), the nearest art where several are. A doodad that has no such
+  doodad stays as it is. Symmetry copies, the spray, pastes and M use it. M on a terrain copy drops the doodads
+  that have none; R on a terrain copy drops all its doodads.
 - OBJ-120: The doodad to place shows at the mouse as it would be on the map (its tiles and its overlay sprite). Each of its
   tiles is green where it fits. It is red with a cross where it is off the map, on other terrain than it needs, or on
   another doodad's tile. The box around the doodad is green when all of it fits, else red. Where it fits, each symmetric

@@ -2731,7 +2731,6 @@ constexpr UiText kRows[] = {
     {L"Ramp facing %ls, width %ls. Release the button to place it.", L"Rampe nach %ls, Breite %ls. Taste loslassen, um sie zu platzieren."},
     {L"The ramp is there already", L"Die Rampe ist bereits vorhanden"},
     {L"Placed the ramp. Removed the doodads and units under it that cannot stay there.", L"Rampe platziert. Doodads und Einheiten darunter, die dort nicht bleiben k\u00F6nnen, wurden entfernt."},
-    {L"Placed the ramp. Symmetry does not apply to ramps.", L"Rampe platziert. Symmetrie gilt nicht f\u00FCr Rampen."},
     {L"Placed the ramp", L"Rampe platziert"},
     {L"Ramp: paint along a cliff edge", L"Rampe: Entlang einer Klippenkante malen"},
     {L"Stopped the ramp", L"Rampe abgebrochen"},

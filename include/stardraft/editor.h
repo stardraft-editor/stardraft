@@ -798,7 +798,14 @@ public:
     int placeSprites(const std::vector<ItemAt>& items);
     // Pasted doodads or sprites with their symmetry copies (each item's mirror images and turns, as a placed one has them):
     // the items first (they win where a copy meets them), then the copies. No symmetry: the items.
-    std::vector<ItemAt> symmetricItems(const std::vector<ItemAt>& items) const;
+    // `doodads`: the items are doodads; a mirror image is the doodad that faces the other way (DoodadTypes::mirrored).
+    std::vector<ItemAt> symmetricItems(const std::vector<ItemAt>& items, bool doodads = false) const;
+    // A doodad placed at (px, py) and its symmetry copies: the doodad and its middle (map pixels) at each place.
+    struct DoodadCopy {
+        uint16_t id;
+        int x, y;
+    };
+    std::vector<DoodadCopy> doodadCopies(uint16_t id, int px, int py) const;
     // Remove a doodad: its tiles give way to the terrain under it (TILE), its overlay sprite goes too.
     // One undo step.
     bool deleteDoodad(int index);

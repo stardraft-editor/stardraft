@@ -2731,7 +2731,6 @@ constexpr UiText kRows[] = {
     {L"Ramp facing %ls, width %ls. Release the button to place it.", L"\u5761\u9053\u671D\u5411 %ls\uFF0C\u5BBD\u5EA6 %ls\u3002\u677E\u5F00\u6309\u94AE\u653E\u7F6E\u3002"},
     {L"The ramp is there already", L"\u5761\u9053\u5DF2\u7ECF\u5728\u90A3\u91CC"},
     {L"Placed the ramp. Removed the doodads and units under it that cannot stay there.", L"\u5DF2\u653E\u7F6E\u5761\u9053\u3002\u5DF2\u79FB\u9664\u5176\u4E0B\u4E0D\u80FD\u7559\u4E0B\u7684\u88C5\u9970\u7269\u548C\u5355\u4F4D\u3002"},
-    {L"Placed the ramp. Symmetry does not apply to ramps.", L"\u5DF2\u653E\u7F6E\u5761\u9053\u3002\u5BF9\u79F0\u4E0D\u9002\u7528\u4E8E\u5761\u9053\u3002"},
     {L"Placed the ramp", L"\u5DF2\u653E\u7F6E\u5761\u9053"},
     {L"Ramp: paint along a cliff edge", L"\u5761\u9053\uFF1A\u6CBF\u60AC\u5D16\u8FB9\u7F18\u7ED8\u5236"},
     {L"Stopped the ramp", L"\u5DF2\u505C\u6B62\u5761\u9053"},
