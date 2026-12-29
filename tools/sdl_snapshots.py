@@ -8369,7 +8369,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "mod-effects": check_effects("steps=0 page=3"),
           "mod-effects-edit": check_effects("steps=4 ", "<upgrade.60.level.0 units=0, 32; hp_regen=8; condition=hitpoints_percent < 50;>", "cooldown=15; hp_regen=2; show_shields=1;>"),
           "mod-effects-switch": check_effects("<upgrade.18.level.1 units=0, 32; hp_regen=6;>"),
-          "mod-effects-add": check_effects("steps=1 ", "<upgrade.57.level.0 units=0; hp_regen=32;>"),
+          "mod-effects-add": check_effects("steps=1 ", "<upgrade.57.level.0 units=32; hp_regen=32;>"),
           "mod-effects-copy": lambda o: None if "menu: Duplicate" in o else "no Duplicate in the menu",  # (it runs after the last state; the picture has the copy)
           "mod-effects-never": check_effects("larva_timer=-1;"),
           "mod-effects-change": check_effects("<upgrade.55.level.0 units=0; hp_regen=4;> <upgrade.55.level.1 units=0; hp_regen=8; set_unit_id=20;>", "<upgrade.50.level.1 units=3; hp_regen=4; set_unit_id=17;>"),
