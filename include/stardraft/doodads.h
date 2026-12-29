@@ -69,8 +69,9 @@ public:
     // The doodad for a mirror image of doodad `id` (left and right, top and bottom, or both: a half turn): of the same
     // group and size, the one whose minitiles are walkable and high where the mirror image's are (90 % or more of them,
     // the art nearest where several are), as a ramp's that goes down the other way. The doodad itself where its own mirror
-    // image is as near, or where there is none; `found` is false then only for none.
-    uint16_t mirrored(uint16_t id, bool flipX, bool flipY, const Tileset& tileset, bool* found = nullptr) const;
+    // image is as near, or where there is none; `found` is false then only for none. `down`: the tiles that one goes lower
+    // than the exact place (left and right only: the art of some pairs is a row apart in its frame, as Desert's 213, 214).
+    uint16_t mirrored(uint16_t id, bool flipX, bool flipY, const Tileset& tileset, bool* found = nullptr, int* down = nullptr) const;
 
 private:
     struct Mirrors;

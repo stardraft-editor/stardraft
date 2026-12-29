@@ -431,6 +431,7 @@ int Chk::tileRandom() {
 }
 namespace stardraft {
 void seedTileRandom(uint32_t seed) { tileRandomState = seed; }
+uint32_t tileRandomSeed() { return tileRandomState; }
 }  // namespace stardraft
 
 // The detailed tiles' chance (stardraft/isom.h): IsomTerrain's too.

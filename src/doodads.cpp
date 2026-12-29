@@ -4,9 +4,11 @@
 #include <cstdlib>
 #include <map>
 #include <mutex>
+#include <optional>
 
 #include "byteio.h"
 #include "stardraft/game_data.h"
+#include "stardraft/ramps.h"
 #include "stardraft/terrain.h"
 #include "stardraft/tileset.h"
 
@@ -123,19 +125,36 @@ Rgb doodadPixel(const DoodadType& t, const Tileset& ts, int x, int y) {
 
 struct DoodadTypes::Mirrors {
     std::mutex lock;  // (copies of the list share it, also on worker threads)
-    std::map<std::pair<uint16_t, int>, std::pair<uint16_t, bool>> known;
+    struct Answer {
+        uint16_t id;
+        bool found;
+        int down = 0;
+    };
+    std::map<std::pair<uint16_t, int>, Answer> known;
+    std::optional<RampMirror> ramps;
 };
 
-uint16_t DoodadTypes::mirrored(uint16_t id, bool flipX, bool flipY, const Tileset& ts, bool* found) const {
+uint16_t DoodadTypes::mirrored(uint16_t id, bool flipX, bool flipY, const Tileset& ts, bool* found, int* down) const {
     if (found) *found = true;
+    if (down) *down = 0;
     const DoodadType* a = find(id);
     if (!a || !mirrors_ || (!flipX && !flipY)) return id;
-    const std::lock_guard<std::mutex> hold(mirrors_->lock);
     const int way = (flipX ? 1 : 0) | (flipY ? 2 : 0);
+    std::unique_lock<std::mutex> hold(mirrors_->lock);
+    if (way == 1 && !mirrors_->ramps) {  // (made without the lock: rampMirror takes the ramps' lock, whose holder can come here)
+        hold.unlock();
+        RampMirror made = rampMirror(ts);
+        hold.lock();
+        if (!mirrors_->ramps) mirrors_->ramps = std::move(made);
+    }
     // The nearest doodad to the mirror image of `t`, and whether there is one.
-    const auto nearest = [&](const DoodadType& t) -> std::pair<uint16_t, bool> {
+    const auto nearest = [&](const DoodadType& t) -> Mirrors::Answer {
         const auto key = std::make_pair(t.id, way);
         if (const auto k = mirrors_->known.find(key); k != mirrors_->known.end()) return k->second;
+        if (way == 1) {  // (a piece of a ramp: the opposite ramp's piece at the mirrored place)
+            if (const auto r = mirrors_->ramps->doodads.find(t.id); r != mirrors_->ramps->doodads.end() && find(r->second))
+                return mirrors_->known[key] = {r->second, true};
+        }
         const int w = t.width * 4, h = t.height * 4;
         std::vector<int> want(size_t(w) * h);
         bool tiles = false;
@@ -145,23 +164,34 @@ uint16_t DoodadTypes::mirrored(uint16_t id, bool flipX, bool flipY, const Tilese
                 want[size_t(y) * w + x] = v, tiles |= v >= 0;
             }
         if (!tiles) return mirrors_->known[key] = {t.id, true};  // (only a sprite)
-        const auto same = [&](const DoodadType& b) {
-            int n = 0;
-            for (int y = 0; y < h; ++y)
-                for (int x = 0; x < w; ++x) n += doodadGround(b, ts, x, y) == want[size_t(y) * w + x];
-            return double(n) / double(w * h);
+        // (lower: how many tiles b goes lower; only the rows that both have then)
+        const auto same = [&](const DoodadType& b, int lower = 0) {
+            // (a cell where only one of the two has a tile: the terrain shows there, so it says nothing of the ground; only
+            // a tenth of the cells or fewer)
+            int n = 0, one = 0;
+            const int first = std::max(0, 4 * lower), last = std::min(h, h + 4 * lower), all = w * (last - first);
+            for (int y = first; y < last; ++y)
+                for (int x = 0; x < w; ++x) {
+                    const int have = doodadGround(b, ts, x, y - 4 * lower), as = want[size_t(y) * w + x];
+                    n += have == as, one += (have < 0) != (as < 0);
+                }
+            return 10 * one <= all ? double(n) / double(all - one) : double(n) / double(all);
         };
         const double self = same(t);
         std::vector<std::pair<double, const DoodadType*>> others;
-        double best = self;
+        double best = self, bestLower = 0;
+        Mirrors::Answer apart{t.id, false};  // (the nearest a row lower or higher)
         for (const DoodadType& b : types_) {
             if (&b == &t || b.inPalette != t.inPalette || b.width != t.width || b.height != t.height || b.groupString != t.groupString ||
                 b.overlayUnit != t.overlayUnit || (b.overlaySprite != 0) != (t.overlaySprite != 0))
                 continue;
             others.push_back({same(b), &b});
             best = std::max(best, others.back().first);
+            for (const int lower : {-1, 1})
+                if (const double s = way == 1 && t.height > 2 ? same(b, lower) : 0; s > bestLower) bestLower = s, apart = {b.id, true, lower};
         }
-        constexpr double kEnough = 0.9, kAsNear = 0.02;
+        constexpr double kEnough = 0.9, kAsNear = 0.02, kSure = 0.97;
+        if (best < kEnough && self < kEnough && bestLower >= kSure) return mirrors_->known[key] = apart;
         if (self >= best - kAsNear || best < kEnough) return mirrors_->known[key] = {t.id, self >= kEnough};
         uint16_t pick = t.id;
         long long pickArt = -1;
@@ -177,9 +207,10 @@ uint16_t DoodadTypes::mirrored(uint16_t id, bool flipX, bool flipY, const Tilese
         }
         return mirrors_->known[key] = {pick, true};
     };
-    const auto [to, ok] = nearest(*a);
-    if (found) *found = ok;
-    return to;
+    const Mirrors::Answer to = nearest(*a);
+    if (found) *found = to.found;
+    if (down) *down = to.down;
+    return to.id;
 }
 
 std::vector<Doodad> readDoodads(const Chk& chk) {

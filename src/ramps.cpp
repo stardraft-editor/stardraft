@@ -12,6 +12,7 @@
 #include <map>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <set>
 #include <span>
 #include <tuple>
@@ -528,14 +529,18 @@ bool joinsAsKit(const Editor& ed, int kit, const std::vector<Editor::TileAt>& ti
     return !i->second || rampJoins(ed.tileset(), tiles);
 }
 
+// A kit's ramp fits the map there: the corners under its pieces, its edge and the ground levels it joins.
+bool fitsThere(const Editor& ed, const Fit& f, int slopes, int ax, int ay) {
+    if (!cornersFit(f, slopes, ax, ay)) return false;
+    const std::vector<Editor::TileAt> tiles = rampKitTiles(f.kit, slopes, ax, ay);
+    return (f.k.mode ? piecesFit(ed, f.k.era, tiles, f.kit >= kKits) : edgeFits(ed, f.k.era, tiles)) && joinsAsKit(ed, f.kit, tiles);
+}
+
 }  // namespace
 
 bool rampKitFits(const Editor& ed, int kit, int slopes, int ax, int ay) {
     if (!kitAt(kit) || !usable(kit) || !ed.canPaintTerrain() || kitAt(kit)->era != (ed.era() & 7)) return false;
-    const Fit f(ed, kit);
-    if (!cornersFit(f, slopes, ax, ay)) return false;
-    const std::vector<Editor::TileAt> tiles = rampKitTiles(kit, slopes, ax, ay);
-    return (f.k.mode ? piecesFit(ed, f.k.era, tiles, kit >= kKits) : edgeFits(ed, f.k.era, tiles)) && joinsAsKit(ed, kit, tiles);
+    return fitsThere(ed, Fit(ed, kit), slopes, ax, ay);
 }
 
 bool rampFits(const Editor& ed, int facing, int slopes, int ax, int ay) { return rampKitFits(ed, firstKit(ed.era() & 7, facing), slopes, ax, ay); }
@@ -543,20 +548,39 @@ bool rampFits(const Editor& ed, int facing, int slopes, int ax, int ay) { return
 namespace {
 
 // The usable kits of the map's tileset on the map.
-// Whether a kit's pieces are the map's tileset's: each piece's tile group belongs to the piece's doodad (CV5).
-bool kitOnTileset(const Editor& ed, int kit) {
+// Whether a kit's pieces are the tileset's: each piece's tile group belongs to the piece's doodad (CV5).
+bool kitOnTileset(const Tileset& ts, int kit) {
     if (kit >= kKits) {  // (a passage's: its tiles are the tileset's)
         for (const Editor::TileAt& c : rampKitTiles(kit, 1, 0, 0))
-            if (size_t(c.value >> 4) >= ed.tileset().groups.size()) return false;
+            if (size_t(c.value >> 4) >= ts.groups.size()) return false;
         return true;
     }
     const RampKitData& k = kRampKits[kit];
     for (int kind = 0; kind < 3; ++kind) {
         if (k.tiles[kind] >= k.tiles[kind + 1]) return false;
         const size_t g = kRampTiles[k.tiles[kind]].value >> 4;
-        if (g >= ed.tileset().groups.size() || ed.tileset().groups[g].extra[0] != k.doodads[kind]) return false;
+        if (g >= ts.groups.size() || ts.groups[g].extra[0] != k.doodads[kind]) return false;
     }
     return true;
+}
+bool kitOnTileset(const Editor& ed, int kit) { return kitOnTileset(ed.tileset(), kit); }
+
+// The kit of the same block (a passage's: of the same two terrains, as wide and with as many tiles where there is one) that
+// faces another way, -1: none.
+int kitFacing(int kit, int facing) {
+    const RampKitData* k = kitAt(kit);
+    if (!k) return -1;
+    if (k->facing == facing) return kit;
+    int near = -1;
+    const auto alike = [&](int o) { return slopeRange(o) == slopeRange(kit) && kitAt(o)->tiles[3] - kitAt(o)->tiles[0] == k->tiles[3] - k->tiles[0]; };
+    for (const int o : rampKitsOf(k->era)) {
+        const RampKitData& d = *kitAt(o);
+        if (d.facing != facing || (o < kKits) != (kit < kKits)) continue;
+        if (kit < kKits ? d.base != k->base : std::strcmp(d.low, k->low) || std::strcmp(d.high, k->high)) continue;
+        if (kit < kKits || alike(o)) return o;
+        if (near < 0) near = o;
+    }
+    return near;
 }
 
 std::map<int, Fit> fitsOn(const Editor& ed) {
@@ -621,27 +645,57 @@ bool climbsWide(const Tileset& ts, const std::vector<Editor::TileAt>& tiles) {
     return false;
 }
 
-// The ramp doodad that fits nearest a stroke's point (3 tiles or nearer), where the game's rule lets it go; one that the
-// largest ground units get up before a narrow one (Space Platform's small High Platform ramp stops an Ultralisk).
+// The way up a ramp's own tiles go (from the middle of their lowest walkable ground to the middle of the higher), as long
+// as 1 (a tile down counts as two across, as the cliffs are drawn).
+std::pair<double, double> wayUp(const Tileset& ts, const std::vector<Editor::TileAt>& tiles) {
+    double x[3] = {}, y[3] = {}, n[3] = {};
+    for (const Editor::TileAt& c : tiles) {
+        const int m = ts.megatileFor(c.value);
+        if (m < 0 || size_t(m) >= ts.minitileFlags.size()) continue;
+        for (int i = 0; i < 16; ++i)
+            if (const uint16_t f = ts.minitileFlags[size_t(m)][size_t(i)]; f & Tileset::kWalkable) {
+                const int l = (f & 4) ? 2 : (f & 2) ? 1 : 0;
+                x[l] += c.x * 4 + i % 4, y[l] += 2 * (c.y * 4 + i / 4), ++n[l];
+            }
+    }
+    const int low = n[0] ? 0 : 1, high = n[2] ? 2 : 1;
+    if (low == high || !n[low] || !n[high]) return {0, 0};
+    const double dx = x[high] / n[high] - x[low] / n[low], dy = y[high] / n[high] - y[low] / n[low], d = std::hypot(dx, dy);
+    return d > 0 ? std::pair{dx / d, dy / d} : std::pair{0.0, 0.0};
+}
+
+// The ramp doodad that fits nearest a stroke's point (3 tiles or nearer), where the game's rule lets it go. Where the
+// largest ground units do not get up that one: the nearest that goes up the same way and that they get up, if one fits
+// (Space Platform's small High Platform ramp stops an Ultralisk; the large one does not).
 RampPlan planDoodadRamp(const Editor& ed, const std::vector<uint16_t>& ids, int sx, int sy) {
+    struct Found {
+        const DoodadType* type;
+        double away;
+        int x, y;
+    };
+    std::vector<Found> fit;
+    for (const uint16_t id : ids)
+        if (const DoodadType* t = ed.doodadTypes().find(id))
+            if (const auto at = ed.nearestDoodadFit(id, sx, sy, true, 3))
+                if (const double d = std::hypot(at->first - sx, at->second - sy); d <= 3 * 32) fit.push_back({t, d, at->first, at->second});
+    std::stable_sort(fit.begin(), fit.end(), [](const Found& a, const Found& b) { return a.away < b.away; });
     RampPlan plan;
-    double best = 3 * 32 + 1;
-    bool wide = false;  // (the best so far)
-    for (const uint16_t id : ids) {
-        const DoodadType* t = ed.doodadTypes().find(id);
-        if (!t) continue;
-        const auto at = ed.nearestDoodadFit(id, sx, sy, true, 3);
-        if (!at) continue;
-        const double d = std::hypot(at->first - sx, at->second - sy);
-        const bool climbs = climbsWide(ed.tileset(), doodadTiles(ed, *t, 0, 0));
-        if (d <= 3 * 32 && (climbs != wide ? climbs || plan.doodad < 0 : d < best)) {
-            best = d, wide = climbs, plan.doodad = id, plan.x = at->first, plan.y = at->second;
-            int tx = 0, ty = 0;
-            ed.doodadOrigin(*t, at->first, at->second, tx, ty);
-            plan.tiles = doodadTiles(ed, *t, tx, ty);
+    if (fit.empty()) return plan;
+    const Found* best = &fit.front();
+    const auto own = [&](const Found& f) { return doodadTiles(ed, *f.type, 0, 0); };
+    if (fit.size() > 1 && !climbsWide(ed.tileset(), own(*best))) {
+        const auto [ux, uy] = wayUp(ed.tileset(), own(*best));
+        for (const Found& f : fit) {
+            const auto [vx, vy] = wayUp(ed.tileset(), own(f));
+            if (ux * vx + uy * vy < 0.7 || !climbsWide(ed.tileset(), own(f))) continue;
+            best = &f;
+            break;
         }
     }
-    if (plan.doodad >= 0) plan.problem = RampPlan::Problem::None;
+    plan.problem = RampPlan::Problem::None, plan.doodad = best->type->id, plan.x = best->x, plan.y = best->y;
+    int tx = 0, ty = 0;
+    ed.doodadOrigin(*best->type, best->x, best->y, tx, ty);
+    plan.tiles = doodadTiles(ed, *best->type, tx, ty);
     return plan;
 }
 
@@ -657,7 +711,7 @@ struct EdgeTries {
 };
 constexpr int kMaxEdgeTries = 24;
 
-RampPlan planRampWith(const Editor& ed, const std::map<int, Fit>& fits, std::span<const std::pair<int, int>> stroke, EdgeTries* tries = nullptr) {
+RampPlan planRampWith(const Editor& ed, const std::map<int, Fit>& fits, std::span<const std::pair<int, int>> stroke, EdgeTries* tries = nullptr, bool wide = false) {
     RampPlan plan;
     const int era = ed.era() & 7;
     if (fits.empty()) return plan.problem = RampPlan::Problem::NoKit, plan;
@@ -739,11 +793,14 @@ RampPlan planRampWith(const Editor& ed, const std::map<int, Fit>& fits, std::spa
     // (the same edge and stretch on the same map as before: the ramp then)
     static uint64_t plannedFor = 0;
     static int plannedKits = -1;
-    static std::map<std::tuple<int, int, int, long long, long long>, RampPlan> planned;
+    static std::map<std::tuple<int, int, int, long long, long long, bool>, RampPlan> planned;
     if (plannedFor != ed.terrainRevision() || plannedKits != passages::revision() || planned.size() > 20000)
         planned.clear(), plannedFor = ed.terrainRevision(), plannedKits = passages::revision();
-    const auto key = std::make_tuple(kit, plan.ax, plan.ay, std::llround(lo * 16), std::llround(hi * 16));
-    if (const auto c = planned.find(key); c != planned.end()) return c->second;
+    const auto key = std::make_tuple(kit, plan.ax, plan.ay, std::llround(lo * 16), std::llround(hi * 16), wide);
+    if (const auto c = planned.find(key); c != planned.end()) {
+        if (tries && c->second.kit < 0) tries->failed.push_back({kit, plan.ax, plan.ay});  // (as the search did: the call tries the same edges)
+        return c->second;
+    }
     const auto done = [&](RampPlan& r) -> RampPlan& { return planned[key] = r, r; };
     const int x0 = plan.ax, y0 = plan.ay;
     double best2 = 1e18;
@@ -768,6 +825,9 @@ RampPlan planRampWith(const Editor& ed, const std::map<int, Fit>& fits, std::spa
     for (int y = std::max(0, y0 - reach); y < std::min(int(ed.height()), y0 + reach) && !overRamp; ++y)
         for (int x = std::max(0, x0 - reach); x < std::min(int(ed.width()), x0 + reach) && !overRamp; ++x)
             overRamp = isPiece(era, ed.terrain().tiles[size_t(y) * ed.width() + x]);
+    // (`wide`: the two walls alone, where an Ultralisk does not get up between them, only where no ramp with a slope fits
+    // near: they count as this much further)
+    const double narrow = wide && slopeRange(kit).first == 0 && !climbsWide(ed.tileset(), rampKitTiles(kit, 0, 0, 0)) ? 2 * len + 32 : 0;
     for (const auto& [ax, ay, a] : anchors) {
         if (std::fabs(a - lo) >= best2) break;  // (no width of it, or of those after it, can be nearer)
         // (each width adds one slope and moves wall B: only those two pieces are checked again; a passage's: its widths)
@@ -777,13 +837,13 @@ RampPlan planRampWith(const Editor& ed, const std::map<int, Fit>& fits, std::spa
             if (n && !placeFits(fit, pieces[size_t(n)])) break;  // (the new slope)
             const auto [bx, by] = pieceMiddle(pieces.back());
             // (a ramp of one width (a passage's as painted) as near the stretch's middle as it can be: the far ends cost the same)
-            const double cost = std::fabs(a - lo) + std::fabs(along(bx, by) - hi) + (nLo == nHi ? 1e-3 * std::fabs((a + along(bx, by) - lo - hi) / 2) : 0);
+            const double cost = std::fabs(a - lo) + std::fabs(along(bx, by) - hi) + (nLo == nHi ? 1e-3 * std::fabs((a + along(bx, by) - lo - hi) / 2) : 0) + (n ? 0 : narrow);
             if (cost < best2 && placeFits(fit, pieces.back())) {
                 const std::vector<Editor::TileAt> tiles = rampKitTiles(kit, n, ax, ay);
                 if ((k.mode ? piecesFit(ed, era, tiles, kit >= kKits) : edgeFits(ed, era, tiles)) && joinsAsKit(ed, kit, tiles))
                     best2 = cost, plan.ax = ax, plan.ay = ay, plan.slopes = n;
             }
-            if (along(bx, by) > hi + len && !overRamp) break;
+            if (along(bx, by) > hi + len + narrow && !overRamp) break;
         }
     }
     if (best2 > 1e17) {  // (no ramp on that edge fits and joins the ground)
@@ -807,7 +867,7 @@ RampPlan planRamp(const Editor& ed, const std::vector<std::pair<int, int>>& stro
     return planRampWith(ed, fitsOn(ed), stroke);
 }
 
-std::vector<RampPlan> planRamps(const Editor& ed, const std::vector<std::pair<int, int>>& stroke, RampPlan* why) {
+std::vector<RampPlan> planRamps(const Editor& ed, const std::vector<std::pair<int, int>>& stroke, RampPlan* why, bool wide) {
     const std::lock_guard<std::recursive_mutex> lock(rampsMutex());  // (the caches: the Generate map page plans ramps on a worker thread)
     std::vector<RampPlan> out;
     std::set<std::pair<int, int>> taken;
@@ -842,7 +902,7 @@ std::vector<RampPlan> planRamps(const Editor& ed, const std::vector<std::pair<in
         }
         while (livePos < liveAt.size() && liveAt[livePos] < i) ++livePos;
         const std::span<const std::pair<int, int>> rest(live.data() + livePos, live.size() - livePos);
-        RampPlan p = !fits.empty() || doodads.empty() ? planRampWith(ed, fits, rest, &tries) : RampPlan{};
+        RampPlan p = !fits.empty() || doodads.empty() ? planRampWith(ed, fits, rest, &tries, wide) : RampPlan{};
         if (!doodads.empty() && (fits.empty() || p.problem == RampPlan::Problem::NoCliff || p.problem == RampPlan::Problem::NoKit))
             if (RampPlan d = planDoodadRamp(ed, doodads, stroke[i].first, stroke[i].second); d.problem == RampPlan::Problem::None || fits.empty()) p = std::move(d);
         if (why && i == 0) *why = p;
@@ -883,51 +943,209 @@ std::vector<RampPlan> planRamps(const Editor& ed, const std::vector<std::pair<in
     return out;
 }
 
-// The ramps of one stroke (doodads) and the opposite doodad of each at its symmetry copies' places (a tile off at most);
-// empty: one of them does not fit there.
-static std::vector<RampPlan> withDoodadCopies(const Editor& ed, const std::vector<RampPlan>& ramps) {
-    std::vector<RampPlan> out;
-    std::set<std::pair<int, int>> taken;
-    for (const RampPlan& p : ramps) {
-        if (p.doodad < 0) return {};
+namespace {
+
+// A ramp and the same ramp at each of its symmetry copies' places: how far they are from their exact places in all (map
+// pixels; 0: the copies are exact).
+struct RampSet {
+    std::vector<RampPlan> ramps;
+    double off = 0;
+    size_t stroke = 0;
+};
+
+// The facing whose way on the map (pixels; the cliffs are drawn half as high as they are wide) is nearest to (x, y).
+int facingOf(double x, double y) {
+    const double turn = std::atan2(x, -2 * y) / (3.14159265358979 / 4);
+    return (int(std::lround(turn)) % kRampFacings + kRampFacings) % kRampFacings;
+}
+
+// The opposite ramp at each copy's place: a ramp doodad's a tile off at most; a kit's, the kit of the same block that faces
+// the way the copy does, as wide, 3 tiles off at most (the cliffs that face up and down are not the same shape). Nothing:
+// one of them does not fit there.
+std::optional<RampSet> withCopies(const Editor& ed, const std::map<int, Fit>& fits, const RampPlan& p) {
+    RampSet out;
+    const auto add = [&](RampPlan q) {  // (false: over another of them; the same ramp again, on the mirror line: once)
+        for (const RampPlan& o : out.ramps) {
+            if (o.doodad == q.doodad && o.kit == q.kit && o.slopes == q.slopes && o.ax == q.ax && o.ay == q.ay && o.x == q.x && o.y == q.y) return true;
+            for (const Editor::TileAt& a : o.tiles)
+                for (const Editor::TileAt& b : q.tiles)
+                    if (a.x == b.x && a.y == b.y) return false;
+        }
+        out.ramps.push_back(std::move(q));
+        return true;
+    };
+    if (p.doodad >= 0) {
         bool first = true;
         for (const Editor::DoodadCopy& c : ed.doodadCopies(uint16_t(p.doodad), p.x, p.y)) {
             RampPlan q = p;
             if (!first) {
                 const DoodadType* t = ed.doodadTypes().find(c.id);
                 const auto at = t ? ed.nearestDoodadFit(c.id, c.x, c.y, true, 1) : std::nullopt;
-                if (!at) return {};
+                if (!at) return std::nullopt;
+                out.off += std::hypot(at->first - c.x, at->second - c.y);
                 q.doodad = c.id, q.x = at->first, q.y = at->second;
                 int tx = 0, ty = 0;
                 ed.doodadOrigin(*t, q.x, q.y, tx, ty);
                 q.tiles = doodadTiles(ed, *t, tx, ty);
             }
             first = false;
-            // (on the ramp there already: a stroke over the mirror line, whose copies are its own ramps)
-            if (std::any_of(out.begin(), out.end(), [&](const RampPlan& o) { return o.doodad == q.doodad && o.x == q.x && o.y == q.y; })) continue;
-            if (std::any_of(q.tiles.begin(), q.tiles.end(), [&](const Editor::TileAt& a) { return taken.count({a.x, a.y}) != 0; })) return {};
-            for (const Editor::TileAt& a : q.tiles) taken.insert({a.x, a.y});
-            out.push_back(std::move(q));
+            if (!add(std::move(q))) return std::nullopt;
         }
+        return out;
+    }
+    if (p.kit < 0 || p.tiles.empty()) return std::nullopt;
+    const auto middle = [](const std::vector<Editor::TileAt>& tiles) {
+        double x = 0, y = 0;
+        for (const Editor::TileAt& c : tiles) x += 32.0 * c.x + 16, y += 32.0 * c.y + 16;
+        return std::pair<double, double>{x / double(tiles.size()), y / double(tiles.size())};
+    };
+    static const int kWays[kRampFacings][2] = {{0, -512}, {512, -256}, {512, 0}, {512, 256}, {0, 512}, {-512, 256}, {-512, 0}, {-512, -256}};
+    const auto [mx, my] = middle(p.tiles);
+    const int ix = int(std::lround(mx)), iy = int(std::lround(my));
+    bool first = true;
+    for (const Editor::SymmetricShape& s : ed.symmetricShapes({{ix, iy}, {ix + kWays[p.facing][0], iy + kWays[p.facing][1]}})) {
+        if (first) {
+            first = false, out.ramps.push_back(p);
+            continue;
+        }
+        const auto [cx, cy] = s.pts[0];
+        if (cx < 0 || cy < 0 || cx >= 32 * ed.width() || cy >= 32 * ed.height()) continue;  // (off the map: no copy)
+        const int kit = kitFacing(p.kit, facingOf(s.pts[1].first - cx, s.pts[1].second - cy));
+        const auto fit = fits.find(kit);
+        if (kit < 0 || fit == fits.end() || p.slopes < slopeRange(kit).first || p.slopes > slopeRange(kit).second) return std::nullopt;
+        const auto [kx, ky] = middle(rampKitTiles(kit, p.slopes, 0, 0));
+        struct Place {
+            double off;
+            int ax, ay;
+        };
+        std::vector<Place> places;
+        const int ax0 = int(std::lround((cx - kx) / 32)), ay0 = int(std::lround((cy - ky) / 32));
+        for (int ay = ay0 - 3; ay <= ay0 + 3; ++ay)
+            for (int ax = ax0 - 3; ax <= ax0 + 3; ++ax)
+                if (const double d = std::hypot(32.0 * ax + kx - cx, 32.0 * ay + ky - cy); d <= 3 * 32) places.push_back({d, ax, ay});
+        std::sort(places.begin(), places.end(), [](const Place& a, const Place& b) { return std::tie(a.off, a.ay, a.ax) < std::tie(b.off, b.ay, b.ax); });
+        const auto at = std::find_if(places.begin(), places.end(), [&](const Place& c) { return fitsThere(ed, fit->second, p.slopes, c.ax, c.ay); });
+        if (at == places.end()) return std::nullopt;
+        out.off += at->off < 2 ? 0 : at->off;  // (the middle's rounding)
+        RampPlan q = p;
+        q.kit = kit, q.facing = fit->second.k.facing, q.ax = at->ax, q.ay = at->ay, q.tiles = rampKitTiles(kit, p.slopes, at->ax, at->ay);
+        if (!add(std::move(q))) return std::nullopt;
     }
     return out;
 }
 
-std::vector<RampPlan> planRampCopies(const Editor& ed, const std::vector<std::vector<std::pair<int, int>>>& strokes, RampPlan* why) {
+}  // namespace
+
+std::vector<RampPlan> planRampCopies(const Editor& ed, const std::vector<std::vector<std::pair<int, int>>>& strokes, RampPlan* why, bool wide) {
+    const std::lock_guard<std::recursive_mutex> lock(rampsMutex());  // (the caches: the Generate map page plans ramps on a worker thread)
     std::vector<std::vector<RampPlan>> each;
-    for (size_t i = 0; i < strokes.size(); ++i) each.push_back(planRamps(ed, strokes[i], i ? nullptr : why));
-    // (ramp doodads: the same ramps on each side, those of the first stroke whose ramps fit at all the copies)
-    if (strokes.size() > 1)
-        for (const std::vector<RampPlan>& ramps : each)
-            if (std::vector<RampPlan> all = withDoodadCopies(ed, ramps); !all.empty()) return all;
-    std::vector<RampPlan> out;
-    std::set<std::pair<int, int>> taken;
-    for (const std::vector<RampPlan>& ramps : each)
-        for (const RampPlan& p : ramps) {
-            if (std::any_of(p.tiles.begin(), p.tiles.end(), [&](const Editor::TileAt& c) { return taken.count({c.x, c.y}) != 0; })) continue;
-            for (const Editor::TileAt& c : p.tiles) taken.insert({c.x, c.y});
-            out.push_back(p);
+    for (size_t i = 0; i < strokes.size(); ++i) each.push_back(planRamps(ed, strokes[i], i ? nullptr : why, wide));
+    if (each.size() == 1) return each.front();
+    // The same ramps at each copy: of all the strokes' ramps, those whose opposite fits at every copy, the exact ones
+    // first; of two by one another (3 tiles or nearer), the first. Then, where none does, each copy's own.
+    const std::map<int, Fit> fits = fitsOn(ed);
+    std::vector<RampSet> sets;
+    // Whether the ramps are at the strokes' places: each by one of them, and one by each that is on the map. (The copies of
+    // a copy can be at other places: with Direct, with copies that are off and with more than one center.)
+    const auto atStrokes = [&](const RampSet& s) {
+        const auto by = [](const RampPlan& p, const std::vector<std::pair<int, int>>& stroke) {
+            for (const auto& [x, y] : stroke)
+                for (const Editor::TileAt& c : p.tiles)
+                    if (std::abs(32 * c.x + 16 - x) <= 224 && std::abs(32 * c.y + 16 - y) <= 224) return true;
+            return false;
+        };
+        const auto onMap = [&](const std::pair<int, int>& p) { return p.first >= 0 && p.second >= 0 && p.first < 32 * ed.width() && p.second < 32 * ed.height(); };
+        return std::all_of(s.ramps.begin(), s.ramps.end(), [&](const RampPlan& p) { return std::any_of(strokes.begin(), strokes.end(), [&](const auto& k) { return by(p, k); }); }) &&
+               std::all_of(strokes.begin(), strokes.end(), [&](const auto& k) {
+                   return !std::all_of(k.begin(), k.end(), onMap) || std::any_of(s.ramps.begin(), s.ramps.end(), [&](const RampPlan& p) { return by(p, k); });
+               });
+    };
+    const auto copiesOf = [&](const RampPlan& p) {
+        std::optional<RampSet> s = withCopies(ed, fits, p);
+        return s && atStrokes(*s) ? s : std::nullopt;
+    };
+    const auto sameRamp = [](const RampPlan& a, const RampPlan& b) {
+        return a.doodad == b.doodad && a.kit == b.kit && a.slopes == b.slopes && a.ax == b.ax && a.ay == b.ay && a.x == b.x && a.y == b.y;
+    };
+    // (the two walls alone that an Ultralisk does not get up between: on one edge they can be wide enough, and on the
+    // opposite one not)
+    const auto narrow = [&](const RampPlan& p) { return p.kit >= 0 && !p.slopes && !climbsWide(ed.tileset(), p.tiles); };
+    for (size_t i = 0; i < each.size(); ++i)
+        for (const RampPlan& p : each[i]) {
+            // (one of another stroke's: its copies are the same ones)
+            if (std::any_of(sets.begin(), sets.end(), [&](const RampSet& s) { return std::any_of(s.ramps.begin(), s.ramps.end(), [&](const RampPlan& q) { return sameRamp(p, q); }); })) continue;
+            if (std::optional<RampSet> s = copiesOf(p)) {
+                // (not exact: from one of the copies' own places it may be, as each cliff edge has places of its own)
+                for (size_t k = 1; k < std::min<size_t>(s->ramps.size(), 8) && s->off > 0; ++k)
+                    if (std::optional<RampSet> t = copiesOf(s->ramps[k]); t && t->off < s->off && t->ramps.size() == s->ramps.size()) s = std::move(t);
+                // (a narrow one of them: each with one slope, from the same wall or the other one)
+                if (wide && std::any_of(s->ramps.begin(), s->ramps.end(), narrow) && slopeRange(p.kit).second > 0) {
+                    const Fit& fit = fits.at(p.kit);
+                    for (const int back : {0, 1}) {
+                        RampPlan q = p;
+                        q.slopes = 1, q.ax -= back * fit.k.step[0], q.ay -= back * fit.k.step[1];
+                        if (!fitsThere(ed, fit, 1, q.ax, q.ay)) continue;
+                        q.tiles = rampKitTiles(q.kit, 1, q.ax, q.ay);
+                        std::optional<RampSet> t = copiesOf(q);
+                        if (!t) continue;
+                        s = std::move(t);
+                        break;
+                    }
+                }
+                s->stroke = each.size() + i, sets.push_back(std::move(*s));
+            }
         }
+    std::stable_sort(sets.begin(), sets.end(), [](const RampSet& a, const RampSet& b) { return (a.off > 0) < (b.off > 0); });
+    std::vector<RampPlan> out;
+    std::map<std::pair<int, int>, size_t> taken;  // (each tile: the stroke its ramp comes from)
+    const auto clear = [&](const RampPlan& p, size_t stroke) {
+        for (const Editor::TileAt& c : p.tiles)
+            for (int dy = -3; dy <= 3; ++dy)
+                for (int dx = -3; dx <= 3; ++dx)
+                    if (const auto t = taken.find({c.x + dx, c.y + dy}); t != taken.end() && (t->second != stroke || (!dx && !dy))) return false;
+        return true;
+    };
+    const auto take = [&](const RampPlan& p, size_t stroke) {
+        for (const Editor::TileAt& c : p.tiles) taken[{c.x, c.y}] = stroke;
+        out.push_back(p);
+    };
+    for (const RampSet& s : sets)
+        if (std::all_of(s.ramps.begin(), s.ramps.end(), [&](const RampPlan& p) { return clear(p, s.stroke); }))
+            for (const RampPlan& p : s.ramps) take(p, s.stroke);
+    for (size_t i = 0; i < each.size(); ++i)
+        for (const RampPlan& p : each[i])
+            if (clear(p, i)) take(p, i);  // (by another ramp of its stroke: as without symmetry)
+    return out;
+}
+
+RampMirror rampMirror(const Tileset& ts) {
+    const std::lock_guard<std::recursive_mutex> lock(rampsMutex());
+    static const int across[kRampFacings] = {0, 7, 6, 5, 4, 3, 2, 1};
+    RampMirror out;
+    for (const int k : rampKitsOf(ts.era & 7, true)) {
+        const int m = kitOnTileset(ts, k) ? kitFacing(k, across[kitAt(k)->facing]) : -1;
+        if (m < 0 || !kitOnTileset(ts, m)) continue;
+        // (the pieces and the tiles of a ramp of one slope, those of the opposite ramp where the mirror image has them)
+        const std::vector<Editor::TileAt> a = rampKitTiles(k, 1, 0, 0), b = rampKitTiles(m, 1, 0, 0);
+        if (a.empty() || a.size() != b.size()) continue;
+        const auto byX = [](const Editor::TileAt& p, const Editor::TileAt& q) { return p.x < q.x; };
+        const auto byY = [](const Editor::TileAt& p, const Editor::TileAt& q) { return p.y < q.y; };
+        const int right = std::max_element(a.begin(), a.end(), byX)->x + std::min_element(b.begin(), b.end(), byX)->x;
+        const int down = std::min_element(b.begin(), b.end(), byY)->y - std::min_element(a.begin(), a.end(), byY)->y;
+        std::map<std::pair<int, int>, uint16_t> there;
+        for (const Editor::TileAt& c : b) there[{c.x, c.y}] = c.value;
+        std::set<uint16_t> walls;  // (a passage's walls may be ordinary cliff tiles, which have mirror images of their own)
+        if (k >= kKits)
+            for (const Editor::TileAt& c : rampKitTiles(k, 0, 0, 0)) walls.insert(c.value);
+        for (const Editor::TileAt& c : a)
+            if (const auto t = walls.count(c.value) ? there.end() : there.find({right - c.x, c.y + down}); t != there.end()) out.tiles.emplace(c.value, t->second);
+        if (k >= kKits) continue;  // (a passage's pieces are no doodads)
+        for (const RampPiece& p : rampKitPieces(k, 1, 0, 0))
+            for (const RampPiece& q : rampKitPieces(m, 1, 0, 0))
+                if (const auto size = rampKitPieceSize(k, p.kind);
+                    size == rampKitPieceSize(m, q.kind) && q.x == right - (p.x + size.first - 1) && q.y == p.y + down)
+                    out.doodads.emplace(uint16_t(rampKitDoodad(k, p.kind)), uint16_t(rampKitDoodad(m, q.kind)));
+    }
     return out;
 }
 
@@ -938,6 +1156,7 @@ namespace {
 struct Reshape {
     int kit = -1, slopes = 1, ax = 0, ay = 0;
     std::vector<CornerValue> corners;
+    uint32_t tiles = 0;  // the tile variants' seed when it was made: the ramp joins these tiles, maybe not others
 };
 
 // Of the kits' ramps (one slope) near a point (map pixels), the one whose pieces' ISOM corners need the fewest changes
@@ -1083,7 +1302,9 @@ int reshapeForRamps(Editor& ed, const std::vector<std::pair<int, int>>& stroke, 
         const uint64_t key = hashOf(mapHash, uint64_t(uint32_t(x)) << 32 | uint32_t(y));
         Reshape found;
         if (const auto a = answers.find(key); a != answers.end()) {
-            if (a->second.kit < 0 || !apply(a->second)) continue;
+            if (a->second.kit < 0) continue;
+            seedTileRandom(a->second.tiles);
+            if (!apply(a->second)) continue;
             if (!rampKitFits(ed, a->second.kit, a->second.slopes, a->second.ax, a->second.ay)) {  // (as the first time; else as it was)
                 ed.undo(1);
                 continue;
@@ -1093,7 +1314,8 @@ int reshapeForRamps(Editor& ed, const std::vector<std::pair<int, int>>& stroke, 
             // (the smallest change first: the ramp's own corners; then with the cliff straight past its walls, as the
             // tiles round it must join it as on the game's maps)
             for (int straight = 0; straight <= 2 && found.kit < 0; ++straight) {
-                const Reshape r = findReshape(ed, fits, x, y, taken, straight);
+                Reshape r = findReshape(ed, fits, x, y, taken, straight);
+                r.tiles = tileRandomSeed();
                 if (r.kit < 0 || !apply(r)) continue;
                 if (!rampKitFits(ed, r.kit, r.slopes, r.ax, r.ay)) {  // (the fitting moved the cliff again, or the edge does not join: as it was)
                     ed.undo(1);
@@ -1114,10 +1336,10 @@ int reshapeForRamps(Editor& ed, const std::vector<std::pair<int, int>>& stroke, 
 std::vector<std::pair<int, int>> rampBrushStroke(const std::vector<std::pair<int, int>>& pts, float size) {
     size = std::max(0.5f, size);
     const int rx = int(size * 32), ry = int(size * 16);
-    std::vector<std::pair<int, int>> offsets;
+    std::vector<std::pair<int, int>> offsets{{0, 0}};  // (the middle: also of half a diamond, which has no other place)
     for (int dy = -ry; dy <= ry; dy += 16)
         for (int dx = -rx; dx <= rx; dx += 32)
-            if (std::abs(dx) * ry + std::abs(dy) * rx <= rx * ry) offsets.push_back({dx, dy});
+            if ((dx || dy) && std::abs(dx) * ry + std::abs(dy) * rx <= rx * ry) offsets.push_back({dx, dy});
     std::sort(offsets.begin(), offsets.end(), [](auto a, auto b) { return std::hypot(a.first, 2 * a.second) < std::hypot(b.first, 2 * b.second); });
     std::vector<std::pair<int, int>> out;
     std::set<std::pair<int, int>> seen;

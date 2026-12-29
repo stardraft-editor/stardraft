@@ -2436,8 +2436,9 @@ bool Editor::deleteSprites(const std::vector<int>& indices) {
 std::vector<Editor::DoodadCopy> Editor::doodadCopies(uint16_t id, int px, int py) const {
     std::vector<DoodadCopy> out;
     for (const SymmetricPlace& p : symmetricPlaces(px, py)) {
-        const uint16_t of = doodadTypes_.mirrored(id, p.flipX, p.flipY, tileset_);
-        out.push_back({of, p.x, p.y});
+        int down = 0;
+        const uint16_t of = doodadTypes_.mirrored(id, p.flipX, p.flipY, tileset_, nullptr, &down);
+        out.push_back({of, p.x, p.y + 32 * down});
     }
     return out;
 }
@@ -2450,7 +2451,8 @@ std::vector<Editor::ItemAt> Editor::symmetricItems(const std::vector<ItemAt>& it
         for (size_t k = 1; k < places.size(); ++k) {
             ItemAt c = it;
             c.x = places[k].x, c.y = places[k].y;
-            if (doodads) c.id = doodadTypes_.mirrored(it.id, places[k].flipX, places[k].flipY, tileset_);
+            int down = 0;
+            if (doodads) c.id = doodadTypes_.mirrored(it.id, places[k].flipX, places[k].flipY, tileset_, nullptr, &down), c.y += 32 * down;
             copies.push_back(c);
         }
     }
@@ -3826,10 +3828,11 @@ int Editor::mirrorTerrainClipboard(bool upDown) {
     std::vector<Doodad> kept;
     for (Doodad d : c.doodads) {
         bool found = false;
-        d.id = doodadTypes_.mirrored(d.id, !upDown, upDown, tileset_, &found);
+        int down = 0;
+        d.id = doodadTypes_.mirrored(d.id, !upDown, upDown, tileset_, &found, &down);
         if (!found) continue;
         const int px = int16_t(d.x), py = int16_t(d.y);
-        d.x = uint16_t(int16_t((upDown ? px : -px) - ox * 64)), d.y = uint16_t(int16_t((upDown ? -py : py) - oy * 32));
+        d.x = uint16_t(int16_t((upDown ? px : -px) - ox * 64)), d.y = uint16_t(int16_t((upDown ? -py : py) - oy * 32 + down * 32));
         kept.push_back(d);
     }
     const int dropped = int(c.doodads.size() - kept.size());
@@ -3921,9 +3924,10 @@ bool Editor::pasteTerrain(int px, int py, bool correct, PasteAt at) {
     // Doodads and units after the terrain (tile regeneration rewrites MTXM).
     for (size_t k = 0; k < origins.size(); ++k) {
         const int opx = origins[k].first * 64, opy = origins[k].second * 32;
-        for (const Doodad& d : terrainClip_.doodads)
-            if (const DoodadType* t = doodadTypes_.find(doodadTypes_.mirrored(d.id, flips[k].first != 0, flips[k].second != 0, tileset_))) {
-                int cx = opx + (flips[k].first ? -int16_t(d.x) : int16_t(d.x)), cy = opy + (flips[k].second ? -int16_t(d.y) : int16_t(d.y));
+        for (const Doodad& d : terrainClip_.doodads) {
+            int down = 0;
+            if (const DoodadType* t = doodadTypes_.find(doodadTypes_.mirrored(d.id, flips[k].first != 0, flips[k].second != 0, tileset_, nullptr, &down))) {
+                int cx = opx + (flips[k].first ? -int16_t(d.x) : int16_t(d.x)), cy = opy + (flips[k].second ? -int16_t(d.y) : int16_t(d.y)) + down * 32;
                 if (cx < 0 || cy < 0 || cx >= width_ * 32 || cy >= height_ * 32) continue;
                 int tx, ty;
                 doodadOrigin(*t, cx, cy, tx, ty);
@@ -3932,6 +3936,7 @@ bool Editor::pasteTerrain(int px, int py, bool correct, PasteAt at) {
                     for (int x = tx; x < tx + int(t->width) && !onProtected; ++x) onProtected = tileProtected(x, y);
                 if (!onProtected) stardraft::placeDoodad(chk_, *t, tileset_, tx, ty, d.owner, false);
             }
+        }
     }
     reloadTerrain();  // the unit check reads terrain_; the store and the doodads changed MTXM
     for (size_t k = 0; k < origins.size(); ++k) {

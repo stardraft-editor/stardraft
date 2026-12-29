@@ -335,6 +335,7 @@ void bridgeMake(const std::vector<std::pair<int, int>>& pts) {
 // Ramp: the ramp that the stroke paints (gShape.cells, gShape.ghost), and the status bar says it or why there is none.
 void rampMake(const std::vector<std::pair<int, int>>& stroke) {
     const Editor& ed = *appState().ed;
+    const bool wide = currentBrush(appState()).size > 0.5f;  // (the least size: the two walls alone, however narrow)
     // (the stroke, then each symmetry copy of it: a mirrored copy's ramp faces the other way, as the cliff there does)
     std::vector<std::vector<std::pair<int, int>>> strokes;
     for (const auto& copy : ed.symmetricShapes(stroke)) strokes.push_back(rampBrushStroke(copy.pts, currentBrush(appState()).size));
@@ -358,7 +359,7 @@ void rampMake(const std::vector<std::pair<int, int>>& stroke) {
             if (doodadsUnder.empty() && tilesUnder.empty()) return setMessage(L"Ramp with Shift: paint over a ramp to make it the cliff again");
         }
         RampPlan why;
-        const std::vector<RampPlan> ramps = gShape.unramp ? std::vector<RampPlan>{} : planRampCopies(ed, strokes, &why);
+        const std::vector<RampPlan> ramps = gShape.unramp ? std::vector<RampPlan>{} : planRampCopies(ed, strokes, &why, wide);
         if (!gShape.unramp && ramps.empty())
             return setMessage(why.problem == RampPlan::Problem::NoIsom ? L"Could not make a ramp. The map has no isometric terrain data."
                                                                        : L"Ramp: paint along a cliff edge");
@@ -405,7 +406,7 @@ void rampMake(const std::vector<std::pair<int, int>>& stroke) {
         return setMessage(L"Release the button to make the ramp the cliff again");
     }
     RampPlan why;  // (no ramp: why)
-    std::vector<RampPlan> ramps = planRampCopies(ed, strokes, &why);
+    std::vector<RampPlan> ramps = planRampCopies(ed, strokes, &why, wide);
     // (where the stroke has no ramp: the cliff there changed a little on the copy of the map so that one fits, and the
     // ramps planned again on it; the map takes the copy)
     Editor* reshaped = nullptr;
@@ -431,9 +432,11 @@ void rampMake(const std::vector<std::pair<int, int>>& stroke) {
             int changed = 0;
             for (const auto* s : left) changed += reshapeForRamps(copy, *s, ramps);
             if (changed) {
+                copy.setMirrors(ed.mirrors()), copy.setTurns(ed.turns());  // (the same ramps at each copy there too)
                 RampPlan why2;
-                ramps = planRampCopies(copy, strokes, &why2);
-                reshaped = &copy;
+                std::vector<RampPlan> more = planRampCopies(copy, strokes, &why2, wide);
+                copy.setMirrors(0), copy.setTurns(1);
+                if (more.size() > ramps.size()) ramps = std::move(more), reshaped = &copy;  // (else the change is no use)
             }
         }
     }

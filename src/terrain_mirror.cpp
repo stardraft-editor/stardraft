@@ -1,4 +1,5 @@
 #include "stardraft/terrain_mirror.h"
+#include "stardraft/ramps.h"
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -60,13 +61,20 @@ MirroredTile TileMirrorMatcher::match(uint16_t tile) {
     if (auto it = cache_.find(tile); it != cache_.end()) return it->second;
     TilePixels reflected;
     if (!tilePixels(ts_, tile, true, reflected)) return {tile, false, false};
+    // A ramp's tile: the opposite ramp's at the mirrored place.
+    if (doodads_) {
+        if (!rampsReady_) ramps_ = rampMirror(ts_).tiles, rampsReady_ = true;
+        TilePixels pixels;
+        if (const auto r = ramps_.find(tile); r != ramps_.end() && tilePixels(ts_, r->second, false, pixels)) return cache_[tile] = {r->second, pixels == reflected, true};
+    }
     // A doodad's tile that has a doodad facing the other way: that one's tile in the same row, the column from the other side.
     const size_t group = tile >> 4;
     if (doodads_ && group < ts_.groups.size() && ts_.groups[group].type == 1)
         if (const DoodadType* from = doodads_->find(ts_.groups[group].extra[0]); from && group >= from->firstGroup && group < size_t(from->firstGroup) + from->height)
-            if (const uint16_t id = doodads_->mirrored(from->id, true, false, ts_); id != from->id && (tile & 15) < from->width) {
-                const DoodadType& to = *doodads_->find(id);
-                const auto value = uint16_t((to.firstGroup + (group - from->firstGroup)) << 4 | (to.width - 1 - (tile & 15)));
+            if (int down = 0, id = doodads_->mirrored(from->id, true, false, ts_, nullptr, &down); id != from->id && (tile & 15) < from->width) {
+                const DoodadType& to = *doodads_->find(uint16_t(id));
+                const int row = int(group - from->firstGroup) - down;
+                const auto value = row < 0 || row >= to.height ? uint16_t(0) : uint16_t((to.firstGroup + row) << 4 | (to.width - 1 - (tile & 15)));
                 TilePixels pixels;
                 if (ts_.megatileFor(value) > 0 && tilePixels(ts_, value, false, pixels)) return cache_[tile] = {value, pixels == reflected, true};
             }

@@ -26,7 +26,8 @@ private:
     };
     const Tileset& ts_;
     const DoodadTypes* doodads_ = nullptr;
-    bool ready_ = false;
+    bool ready_ = false, rampsReady_ = false;
+    std::unordered_map<uint16_t, uint16_t> ramps_;  // (rampMirror's tiles)
     std::vector<Candidate> candidates_;
     std::unordered_map<uint16_t, MirroredTile> cache_;
 };

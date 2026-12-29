@@ -24,11 +24,9 @@ Make StarDraft 2 a more powerful creation suite.
   is enough. A mirrored ramp must face the other way (feedback #165), and a ramp must follow the cliff edge
   (#273).
 
-  Done (2026-12-29): mirrored ramps face the other way, with the Ramp brush too (OBJ-56, TER-133). With the files of
-  StarCraft 1.16.1, a ramp that large units get up comes first (TER-134), and units walked up both sides on each
-  tileset, but not Ultralisks (and some Dragoons) on the game's own narrow ramps of Space Platform and Installation.
-  Open: the same check for the ramps of StarCraft: Remastered. It needs Remastered's tileset files:
-  `RAMP_STUCK=1 ramp_test <folder with the files>` gives the report.
+  Done (2026-12-29): mirrored ramps face the other way, with the Ramp brush too (OBJ-56, TER-133), with the files of
+  StarCraft: Remastered, StarCraft 1.16.1 and Cosmonarchy. A ramp that large units get up comes first (TER-73, TER-134);
+  the game's own narrow ramps of Space Platform and Installation still stop an Ultralisk where no wider one fits.
 - [x] **R70 Unit vision overlay.** *Tag:* Capability.
   Cover the map with fog of war and cut out the area that the units can see. A list in the Overlays card selects the
   player: All players (the default) or one player.

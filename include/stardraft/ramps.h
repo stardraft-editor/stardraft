@@ -10,6 +10,7 @@
 #include <cstdint>
 #include <mutex>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace stardraft {
@@ -99,12 +100,21 @@ std::vector<std::pair<int, int>> rampBrushStroke(const std::vector<std::pair<int
 // The ramps that a stroke paints along one edge or more (round a plateau's corner): a ramp for the stroke's first
 // stretch along an edge (planRamp), then for the rest of the stroke from its first point away from that ramp, and so on;
 // a ramp that overlaps an earlier one is left out. Empty: none (the first planRamp's problem says why).
-std::vector<RampPlan> planRamps(const Editor& ed, const std::vector<std::pair<int, int>>& stroke, RampPlan* why = nullptr);
+// wide: the two walls alone only where they are wide enough for the largest ground units (an Ultralisk) or no ramp with a
+// slope fits near; off: the width that is nearest the stroke's (a ramp made again stays as wide as it was).
+std::vector<RampPlan> planRamps(const Editor& ed, const std::vector<std::pair<int, int>>& stroke, RampPlan* why = nullptr, bool wide = false);
 
-// The ramps of a stroke and of its symmetry copies (`strokes`: the stroke first, then each copy's): each stroke's planRamps,
-// on the cliff edge that is there, so a mirrored stroke gives a ramp that faces the other way; a ramp that overlaps one of
-// an earlier stroke is left out. Ramp doodads: the same ramps at each copy, where one stroke's fit at all of them. `why`: the first stroke's.
-std::vector<RampPlan> planRampCopies(const Editor& ed, const std::vector<std::vector<std::pair<int, int>>>& strokes, RampPlan* why = nullptr);
+// The ramps of a stroke and of its symmetry copies (`strokes`: the stroke first, then each copy's): the same ramps at each
+// copy, facing the way the copy does and as wide, where a stroke's ramp fits at all of them; else each stroke's own, on the
+// cliff edge that is there. `why`: the first stroke's. `wide`: as planRamps.
+std::vector<RampPlan> planRampCopies(const Editor& ed, const std::vector<std::vector<std::pair<int, int>>>& strokes, RampPlan* why = nullptr, bool wide = true);
+
+// The mirror image (left and right) of the kits' ramps on a tileset: each of their tiles and each piece's doodad, as the
+// ramp that faces the other way has them at the mirrored place. Empty where the kits' tiles are not the tileset's.
+struct RampMirror {
+    std::unordered_map<uint16_t, uint16_t> tiles, doodads;
+};
+RampMirror rampMirror(const Tileset& ts);
 
 // The Ramp brush's cliff smoothing: where a stroke (map pixels) is away from the ramps planned for it (`ramps`), the cliff
 // near it changes a little so that a ramp fits: the ISOM corners under a ramp's pieces (a few, 4 at most) get the

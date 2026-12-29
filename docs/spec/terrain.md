@@ -278,7 +278,8 @@ Users (STRATEGY.md, "Users"):
 - TER-68: The mirror is direct tile mapping (`TileMirrorMatcher`): for each tile, the tile of the same tileset whose
   artwork is the reflection. Exact artwork is first. Else the nearest of the best 24 candidates by pixel distance is used
   (approximate). Of several tiles with the same exact artwork, the one that is walkable where the reflection is. A tile of a
-  doodad that has one facing the other way (OBJ-56, a ramp) is that doodad's tile, so a ramp stays a whole ramp. It does
+  doodad that has one facing the other way (OBJ-56, a ramp) is that doodad's tile, so a ramp stays a whole ramp; a tile of
+  a ramp of the Ramp brush is the opposite ramp's at the mirrored place (`rampMirror`). It does
   not run the ISOM and does not check other CV5 or VF4 flags. Terrain is never replaced by doodad
   artwork. A tile with no artwork stays as it is (unmatched).
 - TER-69: The search runs on a background thread. Esc, a new copy or paste, a changed selection or tool, a map edit or
@@ -297,13 +298,19 @@ Users (STRATEGY.md, "Users"):
   have, else the least pixel difference at the edge).
 - TER-73: A ramp is cut into a cliff edge that faces one of 8 ways (N to NW). The width is a count of slopes (0: the two
   walls only). A stroke along an edge gives the ramps of the kit that fit: where a piece fits is learned from the game's
-  maps. A stroke round a plateau's corner gives several ramps; one that overlaps an earlier one is left out.
-- TER-133: With symmetry on, the Ramp brush repeats the stroke at each copy (`planRampCopies`): each gets the ramp of the
-  cliff edge that is there, so a mirrored copy's ramp faces the other way. A copy with no cliff edge gets none. With the
-  files of StarCraft 1.16.1, each copy gets the same ramps, where they fit at all the copies. Shift makes the ramps under
-  each copy the cliff again.
-- TER-134: With the files of StarCraft 1.16.1 the ramps are the game's ramp doodads: the one that fits nearest the stroke,
-  a ramp that a square of 5 minitiles (an Ultralisk) gets up before a narrower one.
+  maps. A stroke round a plateau's corner gives several ramps; one that overlaps an earlier one is left out. The two walls
+  only are too narrow for an Ultralisk (5 minitiles) on some edges: there the brush makes one slope where it fits. Size 0.5
+  gives the two walls only. The same stroke on the same map gives the same ramps, so the release places what the preview
+  shows.
+- TER-133: With symmetry on, the Ramp brush repeats the stroke at each copy (`planRampCopies`): each gets the
+  same ramp, as wide, facing the way the copy does, where it fits at all the copies (with the files of StarCraft:
+  Remastered, StarCraft 1.16.1 and a mod's). The place is exact, or the nearest that the cliff there takes (3 tiles or
+  nearer; a ramp doodad's: 1): the game's art of some opposite cliffs is a tile or two out of step. Where the same ramp
+  does not fit, each copy gets the ramp of its own cliff edge; a copy with no cliff edge gets none. Shift makes the ramps
+  under each copy the cliff again.
+- TER-134: With the files of StarCraft 1.16.1 (and a mod's made from them) the ramps are the game's ramp doodads: the one
+  that fits nearest the stroke. Where a square of 5 minitiles (an Ultralisk) does not get up that one, the nearest that
+  goes up the same way and that it gets up, 3 tiles or nearer.
 - TER-74: Where the stroke has no ramp, the cliff changes a little (at most 4 corners) so that a ramp fits. Never on
   protected tiles and never by other ramps.
 - TER-75: After a terrain edit, each ramp whose tiles the edit changed, or whose ground no longer fits, is fitted again

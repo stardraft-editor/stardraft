@@ -174,7 +174,9 @@ except that layers are flattened into the sections.
 - OBJ-56: A doodad cannot be turned (its tiles face one way). Its mirror image (left and right, top and bottom, or a half
   turn) is the doodad that faces the other way (`DoodadTypes::mirrored`): of the same group and size, walkable and high
   where the mirror image is (90 % of the minitiles or more), the nearest art where several are. A doodad that has no such
-  doodad stays as it is. Symmetry copies, the spray, pastes and M use it. M on a terrain copy drops the doodads
+  doodad stays as it is. A cell that only one of the two has a tile in does not count (a tenth of the cells at most). A
+  pair whose art is a row apart in its frame (left and right) goes a tile lower or higher, so that the ground is the exact
+  mirror image. Symmetry copies, the spray, pastes and M use it. M on a terrain copy drops the doodads
   that have none; R on a terrain copy drops all its doodads.
 - OBJ-120: The doodad to place shows at the mouse as it would be on the map (its tiles and its overlay sprite). Each of its
   tiles is green where it fits. It is red with a cross where it is off the map, on other terrain than it needs, or on

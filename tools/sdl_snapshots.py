@@ -9912,19 +9912,20 @@ CASES += [("map-tiles-move-ground", ["--rect"] + MOVE_HILL, "map"), ("map-terrai
           ("map-tiles-move-null", ["--script", "{script:movenull}", "--rect"] + MOVE_HILL, "map")]
 
 
-def check_terrain_move(groups):
+def check_terrain_move(ground):  # ground: the most common terrain around it fills the place (its two tile groups), else null tiles
     def check(output):
         tiles = lambda d: {int(t.split(":")[0]) >> 4 for t in d["tilehist"].split("|") if t}  # noqa: E731 (the tile groups)
         return expect(output, 7, [
-            ("the hill is not at the mouse", lambda s: tiles(s[3]) == {8, 9}),
-            ("the place that the hill left has the wrong tiles", lambda s: tiles(s[5]) and tiles(s[5]) <= groups if groups else tiles(s[5]) <= {0}),
+            ("nothing is at the mouse", lambda s: tiles(s[3]) - {0}),
+            ("the place that the hill left has the wrong tiles", lambda s: s[5]["tilehist"] != s[3]["tilehist"] and
+             (tiles(s[5]) <= {min(tiles(s[5])), min(tiles(s[5])) + 1} and min(tiles(s[5])) > 0 if ground else tiles(s[5]) <= {0})),
             ("Undo did not give the hill back", lambda s: s[6]["tilehist"] == s[3]["tilehist"]),
         ])
     return check
 
 
-CHECKS.update({"map-tiles-move-ground": check_terrain_move({4, 5}), "map-terrain-move-ground": check_terrain_move({4, 5}),
-               "map-tiles-move-null": check_terrain_move(set())})
+CHECKS.update({"map-tiles-move-ground": check_terrain_move(True), "map-terrain-move-ground": check_terrain_move(True),
+               "map-tiles-move-null": check_terrain_move(False)})
 
 
 # The middle button held on the Tiles list moves it (TER-132): Drag map, by the mouse's way; Pan map, toward the mouse while
@@ -9951,15 +9952,19 @@ def check_tiles_middle(drag):
 CHECKS.update({"map-tiles-middle-drag": check_tiles_middle(True), "map-tiles-middle-pan": check_tiles_middle(False)})
 
 
-# The Ramp brush with the left-right mirror (TER-133, feedback #165): the ground made flat on both sides of the axis, a High
-# Platform plateau on each side, and one click on the right one's edge: a ramp there and the opposite ramp on the left.
+# The Ramp brush with the left-right mirror (TER-133, feedback #165): the ground made flat on both sides of the axis, an
+# Elevated Catwalk plateau on each side, and one click on the right one's edge: a ramp there and the opposite ramp on the left
+# (the tiles round the mouse at both, before and after). With Remastered's files and with those of StarCraft 1.16.1, whose
+# ramps are doodads. ramp_test checks that they are each other's mirror image.
 RAMP_SIZE = ["--wheel", "880,640,0,1:Alt"]
-CASES += [("map-ramp-mirror", ["--size", "1500x950", "--mode", "terrain", "--key", "Alt+1", "--click", "125,698"] + RAMP_SIZE * 8 +
+RAMP_LOOK = ["--move", "712,685", "--move", "852,685"]
+CASES += [("map-ramp-mirror", ["--size", "1500x950", "--mode", "terrain", "--histbox", "mouse,2,2", "--key", "Alt+1", "--click", "125,698"] + RAMP_SIZE * 8 +
            ["--click", "880,650", "--click", "880,590"] + ["--wheel", "880,640,0,-1:Alt"] * 4 +
-           ["--click", "125,744", "--click", "880,640", "--key", "J", "--click", "905,690", "--key", "Ctrl+Z", "--key", "Ctrl+Y"], "map")]
-CHECKS["map-ramp-mirror"] = lambda output: expect(output, 10, [
-    ("one click did not make a ramp on each side", lambda s: s[-3]["doodads"] == s[-4]["doodads"] + 2),
-    ("Undo did not take both ramps away", lambda s: s[-2]["doodads"] == s[-4]["doodads"] and s[-2]["terrain"] == s[-4]["terrain"]),
+           ["--wheel", "125,800,0,-20", "--click", "125,820", "--click", "880,640", "--key", "J"] + RAMP_LOOK + ["--click", "905,690"] + RAMP_LOOK +
+           ["--key", "Ctrl+Z", "--key", "Ctrl+Y"], "map")]
+CHECKS["map-ramp-mirror"] = lambda output: expect(output, 14, [
+    ("one click did not make a ramp on each side", lambda s: s[-3]["tilehist"] != s[-6]["tilehist"] and s[-4]["tilehist"] != s[-7]["tilehist"]),
+    ("Undo did not take both ramps away", lambda s: s[-2]["doodads"] == s[-6]["doodads"] and s[-2]["terrain"] == s[-6]["terrain"]),
     ("Redo did not bring both ramps back", lambda s: s[-1]["doodads"] == s[-3]["doodads"] and s[-1]["terrain"] == s[-3]["terrain"]),
 ])
 

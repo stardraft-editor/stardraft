@@ -1381,7 +1381,8 @@ void mapTurnOrMirror(AppState& app, int turn, bool upDown) {
             for (Editor::ItemAt& it : what == 5 ? app.doodadClip : app.spriteClip) {
                 const int x = it.x, y = it.y;
                 it.x = turn > 0 ? -y : turn < 0 ? y : upDown ? x : -x, it.y = turn > 0 ? x : turn < 0 ? -x : upDown ? -y : y;
-                if (what == 5 && !turn) it.id = app.ed->doodadTypes().mirrored(it.id, !upDown, upDown, app.ed->tileset());  // (the one that faces the other way)
+                int down = 0;
+                if (what == 5 && !turn) it.id = app.ed->doodadTypes().mirrored(it.id, !upDown, upDown, app.ed->tileset(), nullptr, &down), it.y += 32 * down;  // (the one that faces the other way)
             }
         }
         setMessage(app, turn ? L"Turned the copy, experimental (R and Shift+R turn it, M and Shift+M mirror it)"
