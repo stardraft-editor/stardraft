@@ -699,7 +699,7 @@ private:
         if (container) {
             const bool folded = folded_.count(ref.card) != 0;
             const draw::Rect arrow{x + blockrows::textX(), y + blockrows::pad(), x + blockrows::textX() + scale(16), y + blockrows::pad() + blockrows::lineH()};
-            kitpaint::drawGlyph(c, arrow, folded ? UiIcon::ChevronRight : UiIcon::ChevronDown, kDim, 9);
+            kitpaint::drawFold(c, arrow, !folded, arrow.contains(mouse_));
             hits_.push_back({arrow, [this, card = ref.card](draw::Rect) { if (!folded_.erase(card)) folded_.insert(card); }, L""});
         }
         sentence(c, all, ref, x + in, y + blockrows::pad(), w, moving, true);

@@ -421,7 +421,7 @@ void paintSteps(draw::Canvas& c, const kitpaint::FormLayout& l, int& y) {
             else sdlFormArea(head, [i] { pressStep(i); }, tip, false), sdlFormMenu([i, head](draw::Point at) { stepMenu(at, i, head); });
             if (label) {
                 const draw::Rect arrow{x + blockrows::textX(), head.top + blockrows::pad(), x + blockrows::textX() + scale(16), head.top + blockrows::pad() + blockrows::lineH()};
-                kitpaint::drawGlyph(c, arrow, folded ? UiIcon::ChevronRight : UiIcon::ChevronDown, kDim, 9);
+                kitpaint::drawFold(c, arrow, !folded, !g.dragging && sdlFormHot(arrow));
                 sdlFormArea(arrow, [name = s.op] {
                     if (!g.folded.erase(name)) {
                         g.folded.insert(name);

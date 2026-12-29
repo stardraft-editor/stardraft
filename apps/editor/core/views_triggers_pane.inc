@@ -1545,7 +1545,7 @@ private:
             int sx = textX;
             if (container) {
                 RECT arrow{textX, y + padY, textX + scale(16), y + padY + scale(22)};
-                glyph(c, arrow, call.folded ? UiIcon::ChevronRight : UiIcon::ChevronDown, lastText_, 9);  // chevron right / down, as the trees
+                kitpaint::drawFold(c, arrow, !call.folded, hot(arrow));
                 gTP.folds.push_back({me, arrow});
                 sx += scale(18);
             }
@@ -1931,7 +1931,7 @@ private:
                 RECT hr{x0, y, x0 + w, y + scale(28)};
                 gTP.heading[sec] = hr;
                 // A section heading (ui::sectionHeader's text and line) with its fold chevron.
-                glyph(c, {hr.left, hr.top, hr.left + scale(16), hr.bottom}, gTP.collapsed[sec] ? UiIcon::ChevronRight : UiIcon::ChevronDown, kDim, 9);
+                kitpaint::drawFold(c, {hr.left, hr.top, hr.left + scale(16), hr.bottom}, !gTP.collapsed[sec], hot(hr));
                 text(c, {hr.left + scale(20), hr.top, hr.right, hr.bottom}, titles[sec], kText, draw::kMiddle);
                 c.fill({x0, hr.bottom, x0 + w, hr.bottom + 1}, kBorder);
                 y += scale(gDock.triggersCompact ? 32 : 36);

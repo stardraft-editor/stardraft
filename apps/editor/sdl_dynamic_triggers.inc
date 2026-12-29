@@ -1960,7 +1960,7 @@ private:
         for (int sec = b.kind == DynBlock::Kind::Trigger ? 0 : 1; sec < 2; ++sec) {
             bool& folded = sec == 0 ? gFoldConds : gFoldActs;
             const draw::Rect hr{x0, y, x0 + w, y + scale(28)};
-            kitpaint::drawGlyph(c, {hr.left, hr.top, hr.left + scale(16), hr.bottom}, folded ? UiIcon::ChevronRight : UiIcon::ChevronDown, kDim, 9);
+            kitpaint::drawFold(c, {hr.left, hr.top, hr.left + scale(16), hr.bottom}, !folded, flowHot(hr));
             c.text({hr.left + scale(20), hr.top, hr.right, hr.bottom}, sec == 0 ? tr(L"Conditions") : tr(L"Actions"), kText, draw::kMiddle);
             c.fill({x0, hr.bottom, x0 + w, hr.bottom + 1}, kBorder);
             addHit(flowHits_, {hr.left, hr.top, hr.left + scale(20) + c.measure(sec == 0 ? tr(L"Conditions") : tr(L"Actions")), hr.bottom},
@@ -2500,7 +2500,7 @@ private:
         }, message, [this, p](draw::Point at) { entryMenu(p, at); }, p);
         if (container) {
             const draw::Rect arrow{x + blockrows::textX(), y + padY, x + blockrows::textX() + scale(16), y + padY + blockrows::lineH()};
-            kitpaint::drawGlyph(c, arrow, folded ? UiIcon::ChevronRight : UiIcon::ChevronDown, kDim, 9);
+            kitpaint::drawFold(c, arrow, !folded, flowHot(arrow));
             const std::vector<int> key = foldKey(p);
             addHit(flowHits_, arrow, [this, key](draw::Point) {
                 if (!gFolded.erase(key)) gFolded.insert(key);

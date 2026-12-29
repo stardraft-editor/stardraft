@@ -1412,7 +1412,7 @@ private:
                 c.icon({iconX, iy, iconX + is, iy + is}, int(UiIcon::Folder), t.disabled() ? kFaint : kWarn, is);
                 const draw::Rect arrow{0, r.top, scale(20), r.bottom};
                 const bool folded = host_.headingFolded(i);
-                kitpaint::drawGlyph(c, arrow, folded ? UiIcon::ChevronRight : UiIcon::ChevronDown, lit || hot(r) ? kText : kDim);
+                kitpaint::drawFold(c, arrow, !folded, lit || hot(r));
                 hit(arrow, [this, i] { host_.foldHeading(i); }, folded ? L"Show triggers under heading" : L"Fold triggers under heading");
                 int count = 0;
                 for (int j = i + 1; j < int(host_.triggers().size()) && !ctIsHeading(host_.triggers()[size_t(j)]); ++j) ++count;
@@ -1494,7 +1494,7 @@ private:
             const int list = kind + 1;
             rows_[list].clear(), rowIndex_[list].clear();
             const draw::Rect head{x0, y, x1, y + scale(28)};
-            kitpaint::drawGlyph(c, {head.left, head.top, head.left + scale(16), head.bottom}, folded_[kind] ? UiIcon::ChevronRight : UiIcon::ChevronDown, kDim, 9);
+            kitpaint::drawFold(c, {head.left, head.top, head.left + scale(16), head.bottom}, !folded_[kind], hot(head));
             c.text({head.left + scale(20), head.top, head.right, head.bottom}, kind ? L"Actions" : L"Conditions", kText, draw::kMiddle);
             c.fill({x0, head.bottom, x1, head.bottom + 1}, kBorder);
             hit(head, [this, kind] { folded_[kind] = !folded_[kind], invalidate(); });
@@ -1562,7 +1562,7 @@ private:
                 if (isBlock) {  // the chevron: expanded (down) or collapsed (right)
                     const bool shut = host_.collapsed(i);
                     const draw::Rect arrow{r.left + blockrows::textX(), ty, r.left + blockrows::textX() + scale(16), ty + blockrows::lineH()};
-                    kitpaint::drawGlyph(c, arrow, shut ? UiIcon::ChevronRight : UiIcon::ChevronDown, hot(arrow) ? kText : kDim, 9);
+                    kitpaint::drawFold(c, arrow, !shut, hot(arrow));
                     hit(arrow, [this, i] { host_.toggleCollapsed(i); }, shut ? L"Show actions of block" : L"Hide actions of block", draw::Cursor::Hand);
                     // the child count: "2 actions", or "3 actions hidden" when collapsed
                     const int children = t->blockEnd(i) - i - 1;
