@@ -26,7 +26,7 @@ says which cases are new failures and which known ones pass now (take those out 
 To add a case: add a line to CASES. Pass only options that main_sdl.cpp reads (its argument loop in main()). In a
 case's options, {map}, {project}, {install} (the --install folder), {maps} (the game's maps folder in it), {root} (the repository), {out} (the --out folder),
 {newdir} (a new empty folder in --out), {kodir} (a new empty folder in --out with Korean letters and spaces in its
-name), {wav} (a short sound that the script writes in --out), {musicwav} and {dotpng} (a music track and a dot image for the Assets cases), {wirepng} (a picture for a wireframe), {photojpg} and {photopng} (a JPEG, and an opaque PNG like a photo), {e2s} (an EUD Editor 2 project of --map: IMPORT_E2S), {timers} (a project of --map with timers and no EUD Turbo: write_timer_project), {release} (GitHub's answer for the newest release, with a
+name), {wav} (a short sound that the script writes in --out), {musicwav} and {dotpng} (a music track and a dot image for the Assets cases), {wirepng} (a picture for a wireframe), {photojpg} and {photopng} (a JPEG, and an opaque PNG like a photo), {e2s} (an EUD Editor 2 project of --map: IMPORT_E2S), {timers} (a project of --map with timers and no EUD Turbo: write_timer_project), {snapmap} (the map of --compare), {release} (GitHub's answer for the newest release, with a
 download for each system: RELEASE_JSON), {htmlpage} (the HTML view's test page HTML_PAGE, with its image), {oldsettings} (the settings file of an older release), {keyssettings} (saved keys, two of them fixed keys), {nosnapsettings} (a settings file with
 Options > Units > Snap buildings to tiles off), {setting:<name>=<number>} (a settings file with that one setting)
 and {legacyhive} (Windows: a registry file with the settings of the releases before the settings file) are paths, and
@@ -806,7 +806,9 @@ CASES += [
     ("cmbw-crig-varname", ["--cmbw", "--size", "1600x1000", "--workspace", "classictriggers", "--classictrig", "1:1:0", "--key", "Q",
                            "--type", "format", "--key", "Enter", "--type", "my score", "--key", "Enter", "--key", "Esc",
                            "--key", "Q", "--type", "var", "--key", "Down", "--key", "Enter", "--type", "my_sc", "--key", "Enter",
-                           "--type", "add, from", "--key", "Enter", "--type", "25", "--key", "Enter", "--check", "classicrows", "{crigmap}"], "cmbw"),
+                           "--type", "add, from", "--key", "Enter", "--type", "25", "--key", "Enter",
+                           "--key", "Q", "--type", "bank link var", "--key", "Enter", "--type", "my bank", "--key", "Enter", "--key", "Esc",
+                           "--check", "classicrows", "{crigmap}"], "cmbw"),
     # MOD-126: the value of a var row from the values of the game, "Player gas", then its player (Player 2).
     ("cmbw-crig-getter", ["--cmbw", "--size", "1600x1000", "--workspace", "classictriggers", "--classictrig", "1:1:0", "--key", "Q",
                           "--type", "var", "--key", "Down", "--key", "Enter", "--key", "Esc", "--click", "1270,334", "--type", "player gas", "--key", "Enter",
@@ -1279,7 +1281,7 @@ CASES += [
     ("mod-effects-change-start", CHANGE + ["--box", "1", "--popclick", "522,78"], "data"),
     ("mod-effects-change-aura", CHANGE + ["--click", "170,241"], "data"),
     ("mod-effects-mission-wrong", ["{wrongmod}" if x == "{setmod}" else x for x in MISSET] + ["--click", "615,201", "--click", "975,284", "--type", "Upgrade level", "--key", "Enter", "--type", "Infantry Armor", "--key", "Enter"], "data"),
-    ("mod-effects-condition", EFFECTS + ["--click", "632,586:Pick1", "--rclick", "484,586"], "data"),
+    ("mod-effects-condition", EFFECTS + ["--click", "653,586:Pick1", "--rclick", "505,586"], "data"),
     ("mod-set-auras", ["--gamemod", "{setmod}", "--workspace", "project", "--size", "1300x900", "--click", "243,196", "--click", "170,241", "--click", "200,282"], "data"),
     # "Open iscript.txt": the Files page shows it, also the first time.
     ("mod-page-iscript", ["--gamemod", "{newdir}", "--workspace", "project", "--size", "1300x900", "--click", "667,196", "--click", "95,301", "--wait", "500", "--click", "140,340", "--wait", "1500"], "data"),
@@ -1491,7 +1493,7 @@ CASES += [
     # A value beside other conditions, another value in its place, and "or" between them.
     ("mod-values-effects-add", VALEFF + ["--click", "583,288", "--type", "Marines rescued", "--key", "Enter", "--wheel", "597,288,0,-1", "--click", "492,288", "--type", "Burrowed", "--key", "Enter"], "data"),
     ("mod-values-effects-list", VALEFF + ["--popclick", "583,288"], "data"),
-    ("mod-values-aura-add", VALEFF + ["--click", "170,241", "--click", "152,312", "--type", "Marines rescued", "--key", "Enter"], "data"),
+    ("mod-values-aura-add", VALEFF + ["--click", "170,241", "--click", "167,312", "--type", "Marines rescued", "--key", "Enter"], "data"),
     # The settings of one mission with the game's own map: the mod gets the map, with the start of the script.
     ("mod-values-effects-mission", VALMIS + ["--click", "615,201", "--wheel", "974,250,0,-1", "--wait", "500"], "data"),
     ("mod-values-effects-used", VALMIS + ["--click", "31,133", "--click", "483,196"] + LONG + ["--click", "483,271", "--move", "816,271", "--popclick", "816,271"], "data"),
@@ -1510,9 +1512,9 @@ CASES += [
     ("mod-scripts-units", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,274", "--move", "640,591"], "data"),
     ("mod-scripts-open", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--click", "700,495"] + ["--key", "Down"] * 17 + ["--move", "640,1042", "--click", "968,1042"], "data"),
     ("mod-scripts-label", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--click", "700,357", "--popclick", "470,406"], "data"),
-    ("mod-scripts-frame", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--click", "700,544", "--click", "1093,755"], "data"),
-    ("mod-scripts-wait", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--drag", "1121,640-1193,640"], "data"),
-    ("mod-scripts-undo", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--drag", "1121,640-1193,640", "--key", "Ctrl+Z"], "data"),
+    ("mod-scripts-frame", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--click", "700,544", "--click", "1093,720"], "data"),
+    ("mod-scripts-wait", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--drag", "1121,610-1193,610"], "data"),
+    ("mod-scripts-undo", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--drag", "1121,610-1193,610", "--key", "Ctrl+Z"], "data"),
     ("mod-scripts-move", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--drag", "700,544-700,660"], "data"),
     ("mod-scripts-add", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--click", "470,406", "--type", "x offset", "--key", "Enter"], "data"),
     ("mod-scripts-remove", ["--gamemod", "{newdir}", "--data", "iscript:78", "--box", "0", "--size", "2040x1150", "--click", "1500,246", "--move", "700,544", "--click", "1016,544"], "data"),
@@ -1915,7 +1917,7 @@ CASES += [
     # Lists of blocks (docs/dev/PATTERNS.md): a drag by the block (not by its grip), a lost drag, several chosen blocks, and the
     # keys, which go on after an Undo (BLOCK_STEPS below: each input and the order after it).
     ("map-dyntrig-keys", ["--workspace", "classictriggers", "--script", "{script:dynkeys}"], "map"),
-    ("map-classictrig-keys", ["--workspace", "classictriggers", "--script", "{script:classickeys}"], "map"),
+    ("map-classictrig-keys", ["--workspace", "classictriggers", "--script", "{script:classickeys}", "{snapmap}"], "map"),
     ("map-briefing-keys", ["--workspace", "briefing", "--script", "{script:briefkeys}"], "map"),
     ("mod-ai-keys", ["--gamemod", "{newdir}", "--workspace", "aiscripts", "--aiscripts", "demo:2", "--script", "{script:aikeys}"], "data"),
     # Dynamic triggers, a repeat's actions: Add trigger, a For each with Create units in it, then Show text after
@@ -6201,9 +6203,10 @@ def check_reopen_format(output):
 
 def check_reopen_menu(output):
     """None when File > Reopen as has StarCraft: Remastered map (on: the map is a 1.16.1 map) and StarCraft 1.16.1 map
-    (gray), and no Cosmonarchy map (the mod is not installed in a test)."""
+    (gray), StarCraft: Remastered map with mod, and no Cosmonarchy map (the mod is not installed in a test)."""
     lines = [l[len("menubar: "):].rstrip() for l in output.splitlines() if l.startswith("menubar: File > Reopen as > ")]
-    want = ["File > Reopen as > StarCraft: Remastered map", "File > Reopen as > StarCraft 1.16.1 map (gray)"]
+    want = ["File > Reopen as > StarCraft: Remastered map", "File > Reopen as > StarCraft 1.16.1 map (gray)",
+            "File > Reopen as > StarCraft: Remastered map with mod\u2026"]
     if lines != want:
         return f"Reopen as: {lines}, not {want}"
     return None
@@ -6683,7 +6686,7 @@ BLOCK_STEPS = {
         ("key Ctrl+A", "actions act.print* act.spawn* act.victory*;"),
         ("key Del", None),
     ],
-    # Trigger 1: Comment (47) and Victory (1).
+    # Trigger 1 of {snapmap}: Comment (47) and Victory (1).
     "classickeys": [
         ("click 800,433", "types 47* 1;"),
         ("drag 800,482-800,420", "types 1* 47;"),
@@ -7534,8 +7537,8 @@ def check_dev_features(on):
 def check_public_mod(want):
     """A public build (--public) with a mod: it opened, and the menus have the commands of mods (SHL-150)."""
     def check(output):
-        return check_dev_features(False)(output) or (None if want in output else f"no line {want!r}") or \
-            ("no commands of mods in the menus" if "; 0 mod commands" in output else None)
+        # (with a map of a mod: Mod lighting and Edit mod lighting too)
+        return check_dev_features(False)(output.replace("; 13 mod commands", "; 11 mod commands")) or (None if want in output else f"no line {want!r}")
     return check
 
 
@@ -7725,8 +7728,8 @@ def check_crig_operation(output):
 
 
 def check_crig_varname(output):
-    """cmbw-crig-varname: the format row and the var row have the variable my_score."""
-    for row in (r"Format: \[my_score\], ", r"Var: \[my_score\], \[\+==\], \[25\]"):
+    """cmbw-crig-varname: the format row and the var row have the variable my_score, and the typed bank name is one word."""
+    for row in (r"Format: \[my_score\], ", r"Var: \[my_score\], \[\+==\], \[25\]", r"Bank link var: \[my_bank\], \["):
         if not re.search(r"^action \d+ \(CRIG\): " + row, output, re.M):
             return "no row " + row
     return None
@@ -8300,7 +8303,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "mod-scripts-move": check_iscript("| setfldirect 0 | wait 2 | playfram 0xDE | playfram 0xDD | wait 2 | playfram 0xDF"),
           "mod-scripts-add": check_iscript("step 2 | MarineDeath | playsndbtwn 276 277 | sethorpos 0 | MarineDeathInit |"),
           "mod-scripts-remove": check_iscript("| setfldirect 0 | wait 2 | playfram 0xDE"),
-          "mod-scripts-plugin-values": check_iscript("| set unit.hitpoints = unit.hitpoints + 1536 | create_sprite 236 flingy.position_x + 3 flingy.position_y - 16 player 4 | create_unit 0 (unit.order_target_x) unit.order_target_y player with", 7),
+          "mod-scripts-plugin-values": check_iscript("| set unit.hitpoints = unit.hitpoints + 1536 | create_sprite 236 flingy.position_x + 3 flingy.position_y - 16 player 4 | create_unit 32 (unit.order_target_x) unit.order_target_y player with", 7),
           "mod-scripts-plugin-formula": check_iscript("| if shots >= kills + 1 && hitpoints < 10240 goto MarineHeal |"),
           "mod-scripts-plugin-if": check_iscript("| if shots >= 3 || burrowed goto MarineHeal |", 3),
           "mod-scripts-plugin-add": check_iscript("| create_unit 0 flingy.position_x flingy.position_y player | set unit.stim_timer = 0 | fireweapon_at unit.target 5", 2),
@@ -10281,7 +10284,7 @@ def main():
         if os.path.exists(png):
             os.replace(png, png + ".old")  # (a PNG from an earlier run does not count; never deleted)
         cmd = [a.exe]
-        given = any("{map}" in x or "{project}" in x or x in ("{watchmap}", "{protectedmap}", "{timers}", "{errproject}", "{typed}", "{typededit}", "{typedlocs}", "{defense}", "{ownorder}", "{heroes}") for x in args)  # (the path is in the options)
+        given = any("{map}" in x or "{project}" in x or x in ("{watchmap}", "{snapmap}", "{protectedmap}", "{timers}", "{errproject}", "{typed}", "{typededit}", "{typedlocs}", "{defense}", "{ownorder}", "{heroes}") for x in args)  # (the path is in the options)
         # {newdir}: a new empty folder in --out for each run (a folder is never deleted)
         newdir = tempfile.mkdtemp(prefix=name + "-", dir=a.out) if any("{newdir}" in x for x in args) else ""
         # {kodir}: the same, its name in Korean with spaces (a path that is not ASCII: the save and the open)
@@ -10503,7 +10506,7 @@ def main():
             os.makedirs(os.path.join(brokenmod, "campaign", "terran", "terran01", "samase"), exist_ok=True)
             with open(os.path.join(brokenmod, "campaign", "terran", "terran01", "samase", "mtl_map.ini"), "wb") as f:
                 f.write("[timers]\r\nstim = 5\r\n".encode("utf-16"))
-        paths = dict(map2=map2, errproject=errproject, brokenmod=brokenmod, changemod=changemod, wrongmod=wrongmod, valuesmod=valuesmod, missionmod=missionmod, lightmod=lightmod, fitmod=fitmod, screenmod=screenmod, langmod=langmod, aicemod=aicemod, bigaicemod=bigaicemod, setmod=setmod, effectmod=effectmod, bigmod=bigmod, listmod=listmod, agents=agents, protectedmap=protectedmap, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
+        paths = dict(map2=map2, snapmap=os.path.join(ROOT, "tools", "tests", "data", "snapshots", "map.scx"), errproject=errproject, brokenmod=brokenmod, changemod=changemod, wrongmod=wrongmod, valuesmod=valuesmod, missionmod=missionmod, lightmod=lightmod, fitmod=fitmod, screenmod=screenmod, langmod=langmod, aicemod=aicemod, bigaicemod=bigaicemod, setmod=setmod, effectmod=effectmod, bigmod=bigmod, listmod=listmod, agents=agents, protectedmap=protectedmap, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
                      kodir=kodir, wav=wav, shotpcx=shotpcx, musicwav=musicwav, sheetpng=sheetpng, dotpng=dotpng, wirepng=wirepng, photojpg=photojpg, photopng=photopng, komusicwav=komusicwav, kodotpng=kodotpng, release=release, oldsettings=oldsettings, legacyhive=legacyhive, pfdir=pfdir,
                      releaseold=releaseold, htmllong=htmllong, symmetrystartsettings=symmetrystartsettings, nosnapsettings=nosnapsettings, sdsettings=sdsettings, keyssettings=keyssettings, simfieldsettings=simfieldsettings, simgassettings=simgassettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s,
                      timers=os.path.join(timers, "project.stardraft"), typed=os.path.join(typed, "project.stardraft"), typededit=os.path.join(typededit, "project.stardraft"), typedlocs=os.path.join(typededit, "project.stardraft"), defense=os.path.join(defense, "project.stardraft"), ownorder=os.path.join(ownorder, "project.stardraft"),

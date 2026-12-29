@@ -130,7 +130,7 @@ group (STRATEGY.md, STR-3); StarCraft: Remastered mods are in game-mods.md. Mod 
   a number lists the variables with a number, a text the ones with a text, `var` and `format` each. The variable that `var`, `format`,
   `print_var`, `bank_link_var` and `campaign_link_var` name (`crigNamesVariable`; no `$`) shows as `variable` and is picked from all of the map's. A name typed in the
   list's search that the map does not have is its last row, New variable "name", which adds it (`crigVariableName`: a space is `_`); not for `print_var`, which makes none
-  (test: `cmbw-crig-varname`). `var`, `timer`, `bank_link_var` and `campaign_link_var`
+  (test: `cmbw-crig-varname`). A typed name of a variable, a bank, a timer, a HUD or a button is one word: a space in it is `_`. `var`, `timer`, `bank_link_var` and `campaign_link_var`
   have the rest of the line as one value: a number, a text in quotes, a variable, `random` and two numbers, or a calculation with `+ - * / %` and
   parentheses; for `timer` a time, a variable, or `random` and two times. `50%` in a calculation is 0.5. A
   calculation can have values of the game (`[player_minerals 1]`, `[elapsed_time]`; `crigGetters`, made from the mod's code), which the
