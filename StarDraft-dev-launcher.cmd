@@ -8,8 +8,11 @@ if exist StarDraft-dev-launcher.exe goto start
 for %%t in (git cmake) do where %%t >nul 2>nul || (echo %%t is not installed, or not in PATH. See docs\dev\DEVELOPING.md. & pause & exit /b 1)
 if not exist build\CMakeCache.txt (
     echo Setting up the build. The first time, this downloads the libraries and takes some minutes.
-    cmake -S . -B build -DSTARDRAFT_EXE_NAME=stardraft-testing || (pause & exit /b 1)
+    echo ^> cmake -S . -B build
+    cmake -S . -B build -DFETCHCONTENT_QUIET=OFF -DSTARDRAFT_EXE_NAME=stardraft-testing || (pause & exit /b 1)
 )
+echo Building the launcher.
+echo ^> cmake --build build --config Release --target stardraft_dev
 cmake --build build --config Release --target stardraft_dev || (pause & exit /b 1)
 :start
 start "" StarDraft-dev-launcher.exe %*

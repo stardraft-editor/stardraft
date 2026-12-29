@@ -42,13 +42,15 @@ The window title shows when the build was made.
 **The StarDraft Dev Launcher (Windows), the quick way:** double-click `StarDraft-dev-launcher.cmd` in the repository's root. The first time it sets up the build and makes
 `StarDraft-dev-launcher.exe` (pin that one); then it starts it. It takes the newest commits of master (with a merge when the checkout has commits of its own), makes a
 quick build of the editor when a source changed (`stardraft_quick`: the editor's own code is not optimized; the map library and the
-renderer are; about half a minute instead of a minute and a half), and starts a copy of the newest build. A small window shows what it
-does until StarDraft is there. It asks when the checkout is on another branch, when the merge has a conflict, or is stopped by staged files or by
+renderer are; about half a minute instead of a minute and a half), and starts a copy of the newest build. A window shows what it
+does until StarDraft is there, with a log of the Git commands, the new commits and the build. The bar follows Git's percentages, then the time of the last build. It asks when the checkout is on another branch, when the merge has a conflict, or is stopped by staged files or by
 changes in a file that it needs (nothing is merged then), and when the build fails.
+These questions have the button "Discard local changes": the checkout becomes `master` as it is on GitHub. It is never done without a click. Changed
+and new files go into a stash (`git stash pop` gets them back), and commits that only this checkout has go into a branch `before-discard-<time>`.
 "Start last build" starts the newest build as it is; a build that runs goes on. Measure speed (KPIs) and test with `stardraft_editor`, not
 with the quick build. Neither is in a release. After a change of the launcher itself (`apps/latest`), delete `StarDraft-dev-launcher.exe`.
 
-**On macOS:** double-click `StarDraft-dev-launcher.command` (it runs in Terminal). The same steps and questions, but it is a
+**On macOS:** double-click `StarDraft-dev-launcher.command` (it runs in Terminal). The same steps and questions (type `discard` to discard local changes), but it is a
 script: it builds `stardraft_editor` (there is no quick build), and starts `build/stardraft.app` next to a StarDraft that is open.
 
 The first build takes long: CMake fetches SDL3, StormLib, CascLib, stb, zstd, libvpx, libogg, libvorbis, dr_libs and Dear ImGui, and the fonts.
