@@ -1,0 +1,38 @@
+name: Mac pictures
+on:
+  push:
+    branches: [mac-compile-time]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  shots:
+    runs-on: macos-26
+    timeout-minutes: 12
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: stardraft-editor-macos-a687f47b418ba9f9d6aba9a026a7f7d32b486e76
+          run-id: 52455579972
+          github-token: ${{ github.token }}
+      - run: |
+          set +e
+          tar -xzf stardraft-macos.tar.gz; A=$PWD/stardraft.app
+          sw_vers; vtool -show-build $A/Contents/MacOS/stardraft | grep -E 'minos|sdk'
+          for k in true false; do
+            plutil -replace UIDesignRequiresCompatibility -bool $k $A/Contents/Info.plist
+            codesign --force --deep -s - $A 2>&1 | tail -1
+            /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f $A
+            open -n $A; sleep 15
+            osascript -e 'tell application "System Events" to set frontmost of process "stardraft" to true'
+            sleep 2; screencapture -x win-$k.png
+            osascript -e 'tell application "System Events" to tell process "stardraft" to get {name, position, size} of windows'
+            osascript -e 'tell application "System Events" to tell process "stardraft" to get name of menu bar items of menu bar 1'
+            (osascript -e 'with timeout of 8 seconds' -e 'tell application "System Events" to tell process "stardraft" to click menu bar item 3 of menu bar 1' -e 'end timeout' &) ; sleep 4
+            screencapture -x menu-$k.png
+            pkill -x stardraft; sleep 3
+          done
+          for f in win-true menu-true win-false menu-false; do
+            sips -s format jpeg -s formatOptions 70 -Z 1600 $f.png --out $f.jpg >/dev/null
+            echo "@@BEGIN $f"; base64 -b 180 -i $f.jpg; echo "@@END"
+          done
