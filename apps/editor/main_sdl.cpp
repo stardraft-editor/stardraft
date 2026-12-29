@@ -1668,6 +1668,10 @@ int main(int argc, char** argv) {
                     host.setSnapshotDialogs(!gShotFrameFile.empty());
                     host.snapshot(*shown, tex, width, height, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM);
                     host.setSnapshotDialogs(false);
+                    for (int n = 0; host.keysHeld() && n < 50; ++n) {  // (a pop-out opens after a frame, and takes the next inputs: TRG-245)
+                        runPosted();
+                        host.snapshot(*shown, tex, width, height, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM);
+                    }
                     const double frameMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
                     sdlSoakFrame(frameMs);  // (--script stats)
                     if (gKpi) std::printf("kpi: %c input %.2f frame %.2f\n", kind, inputMs, frameMs);

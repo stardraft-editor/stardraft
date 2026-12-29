@@ -225,6 +225,8 @@ bool crigTakesVariable(const CrigArg& a);
 // Argument k of the command is the name of a variable, with no "$": the one that var, format, bank_link_var and campaign_link_var
 // set, and that print_var shows. (A timer's, a bank's and a button's name are not.)
 bool crigNamesVariable(const CrigCommand& c, size_t k);
+// A typed text as the name of a variable: a "$" before it goes, a space is "_", and only what a name can have stays.
+std::string crigVariableName(const std::string& typed);
 // What is wrong with value k of a command's line, for a mark on it (empty: nothing found): a location name the map does
 // not have, a unit id that is no unit, a bool that is not true or false, a "$name" that no command makes. Other values the
 // game reads loosely.

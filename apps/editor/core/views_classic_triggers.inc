@@ -400,6 +400,11 @@ constexpr int kCtGroups[] = {0, 1, 2, 3, 4, 5, 6, 7, 17, 18, 19, 20, 21};
 
 // The page's working copy of the map's triggers, the selection and the list. The Windows page and the SDL page each hold
 // one; the commands below change it, and the host says what the program shows (the list, the header, the map).
+struct CtNextValue {  // the value that opens next, after an add (TRG-245)
+    int kind = -1, entry = -1, after = -1;  // the entry (kind: 0 condition, 1 action; -1: none), and the value before it (-1: the first opens)
+    bool scrolled = false;  // the entry was brought into view
+};
+inline bool gCtAdding = false;  // a value of a new entry opens by itself (true or false is a list then, not a click that changes it)
 struct CtModel {
     ClassicTriggers trig;
     StringTable strings;
@@ -417,6 +422,7 @@ struct CtModel {
     std::set<int> marked;                   // the triggers chosen with Ctrl or Shift click (the list's actions take them all)
     std::set<int> collapsed;                // the action rows of collapsed blocks (by row; cleared when the trigger changes)
     std::set<uint32_t> folded;              // the folded headings (by their comment's string: it stays when triggers move)
+    CtNextValue next;
     std::set<int> markedEntries;            // the conditions (or actions: `kind`) chosen with Ctrl or Shift click (roadmap R23)
     CtSearchCache search;                   // the triggers' search texts (ctShownTriggers)
     int markedOf = -1, entryAnchor = -1;    // the trigger they belong to (other: none), the row a Shift click reaches from
@@ -948,6 +954,9 @@ public:
     virtual void entryMenu(int kind, int i, draw::Point at) = 0;
     virtual void addClick(int kind, draw::Rect link) = 0;  // "Add a condition/action": `link` in the list's coordinates
     virtual void chipClick(int kind, int i, int pi, draw::Rect chip) = 0;
+    // The value to open once the entries are painted (nullptr: the page has none), and its opening: `chip` in the list's coordinates.
+    virtual CtNextValue* nextValue() { return nullptr; }
+    virtual void openNextValue(int /*kind*/, int /*i*/, int /*pi*/, draw::Rect /*chip*/) {}
     virtual void chipStep(int /*kind*/, int /*i*/, int /*pi*/, int /*dir*/) {}  // the wheel over a value chip: the next (1) or the one before (-1)
     virtual void toggleCollapsed(int i) = 0;
     virtual void entriesLaid(int height) = 0;  // the entries' height changed: the editor follows
@@ -1297,6 +1306,7 @@ private:
             }
             blockrows::drawChip(c, {r.left, r.top, r.right, r.bottom}, hot(r), dim, false, false);
             const int pad = blockrows::chipPad(), pi = p.param;
+            if (const CtNextValue* n = host_.nextValue(); n && n->kind == kind && n->entry == index && pi >= 0) nextChips_.push_back({r, kind, index, pi});
             c.text({r.left + pad, r.top, r.right - pad + scale(1), r.bottom}, p.text, dim ? kFaint : kTrigBlue, draw::kMiddle | draw::kEllipsis);
             if (def && pi >= 0 && pi < int(def->params.size())) {
                 hit(r, [this, kind, index, pi, r] { host_.chipClick(kind, index, pi, r); }, host_.chipTip(def->params[size_t(pi)]), draw::Cursor::Hand);
@@ -1431,7 +1441,28 @@ private:
     // The entries, as the Triggers pane shows them (core/views_block_rows.inc): Conditions, then Actions, each a heading that
     // folds, its blocks and its add row. A For each block has its chevron, its child count ("2 actions", or "3 actions
     // hidden" when collapsed) and its children a level in, with the line at their left.
+    // After an add (TRG-245): the row is brought into view, then the value after `after` opens, once this paint is done.
+    void openNext(draw::Rect row) {
+        CtNextValue* n = host_.nextValue();
+        if (!n || n->kind < 0) return;
+        const bool there = host_.entryKind() == n->kind && host_.entryIndex() == n->entry && row.height() > 0;
+        if (there && !n->scrolled && (row.top < 0 || row.bottom > height())) {
+            n->scrolled = true;
+            scroll_ = std::max(0, scroll_ + (row.top < 0 || row.height() > height() ? row.top : row.bottom - height()));
+            return invalidate();
+        }
+        size_t k = 0;
+        if (n->after >= 0) {
+            while (k < nextChips_.size() && nextChips_[k].pi != n->after) ++k;
+            while (k < nextChips_.size() && nextChips_[k].pi == n->after) ++k;
+        }
+        *n = {};
+        if (there && k < nextChips_.size()) host_.openNextValue(nextChips_[k].kind, nextChips_[k].i, nextChips_[k].pi, nextChips_[k].r);
+        else shellHoldKeys(false);
+    }
     void paintEntries(draw::Canvas& c) {
+        nextChips_.clear();
+        draw::Rect nextRow{};
         const int x0 = blockX(), x1 = std::max(x0 + scale(100), width() - blockX());
         const int under = blockrows::gap() + blockrows::listGap();
         int y = -scroll_;
@@ -1439,6 +1470,7 @@ private:
         for (int kind = 0; kind < 2; ++kind) {
             const int list = kind + 1;
             rows_[list].clear();
+            if (const CtNextValue* n = host_.nextValue(); n && n->kind == kind) folded_[kind] = false;  // (what is added shows)
             const draw::Rect head{x0, y, x1, y + scale(28)};
             kitpaint::drawGlyph(c, {head.left, head.top, head.left + scale(16), head.bottom}, folded_[kind] ? UiIcon::ChevronRight : UiIcon::ChevronDown, kDim, 9);
             c.text({head.left + scale(20), head.top, head.right, head.bottom}, kind ? L"Actions" : L"Conditions", kText, draw::kMiddle);
@@ -1479,6 +1511,7 @@ private:
                 const Sentence s = act ? layoutSentence(c, *act, 1, i, textRight - textX) : layoutSentence(c, t->conditions[size_t(i)], 0, i, textRight - textX);
                 const draw::Rect r{x, y, x1, y + s.height + 2 * blockrows::pad()};
                 y = r.bottom + under;
+                if (const CtNextValue* n = host_.nextValue(); n && n->kind == kind && n->entry == i) nextRow = r;
                 const bool sel = (host_.entryKind() == kind && host_.entryIndex() == i) || host_.entryMarked(kind, i);
                 const bool moving = drag_.from == i && drag_.list == list && grip_.dragging();
                 // The line at the left of each block that the row is in.
@@ -1532,6 +1565,7 @@ private:
             y += scale(gDock.triggersCompact ? 6 : 14);
         }
         settle(y);
+        openNext(nextRow);
     }
 
     CtListHost& host_;
@@ -1553,6 +1587,7 @@ private:
         int kind, i, pi;
     };
     std::vector<Chip> chips_;
+    std::vector<Chip> nextChips_;  // the value chips of the entry of host_.nextValue, in the sentence's order
     float wheelAcc_ = 0;
     int scroll_ = 0, height_ = 0, laid_ = -1;
 };

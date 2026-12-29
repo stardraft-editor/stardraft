@@ -638,6 +638,7 @@ inline void ctStartLocationPick(CtPageHost& h, int pi) {
     r.kind = MapPickKind::Location;
     r.currentLocation = int(v) - 1;
     r.what = std::wstring(tr(ctKindLabel(p.kind, p.name))) + L": " + widen(def->name);
+    gValueApplied = false;  // (the page goes: no next value)
     CtPageHost* hp = &h;
     const int sel = m.sel, kind = m.kind, entry = m.entry, type = def->type;
     r.done = [hp, sel, kind, entry, type, pi](const MapPickResult& res) {
@@ -714,6 +715,7 @@ inline void ctPickUnitProps(CtPageHost& h, int pi, const draw::View& from, draw:
     const auto start = unitPropsRead(m.props.value(was));
     auto fields = start;
     for (std::string pick; h.pickOne(tr(L"Unit properties"), unitPropsItems(fields), "", from, at, pick);) unitPropsPicked(fields, pick);
+    gValueApplied = true;  // (Esc is how this list closes)
     if (fields == start) return;
     int users = 0;  // (the actions with its number: one of them alone changes it in place)
     for (const ClassicTrigger& t : m.trig.triggers)
@@ -900,17 +902,28 @@ inline void ctBatchClick(CtPageHost& h, ClassicBatchKind kind, int editRow) {
 }
 
 // "+ condition" or "+ action" was clicked: the list of the types under it (`link` in `from`); a block opens its dialog.
+// `add` adds a condition or an action. When it did, the new entry's first value opens, then the next at each Enter (TRG-245).
+template <class F>
+inline void ctAddThenValues(CtPageHost& h, F&& add) {
+    auto count = [&h] {
+        const ClassicTrigger* t = ctModelSelected(h.model());
+        return t ? t->conditionCount() + t->actionCount() : 0;
+    };
+    const int before = count();
+    add();
+    CtModel& m = h.model();
+    if (count() > before) m.next = {m.kind, m.entry}, shellHoldKeys(true);
+}
 inline void ctAddClick(CtPageHost& h, int kind, const draw::View& from, draw::Rect link) {
     std::string picked;
     if (!h.pickOne(kind ? tr(L"Search actions") : tr(L"Search conditions"), ctAddItems(kind), "", from, {link.left, link.bottom + scale(2)}, picked) || picked.empty())
         return;
     if (picked.rfind("block:", 0) == 0) return ctBatchClick(h, ClassicBatchKind(std::stoi(picked.substr(6))), -1);
     if (picked.rfind("crig:", 0) == 0) {
-        ctAddCrig(h, kind, size_t(std::stoul(picked.substr(5))));
-        return;
+        return ctAddThenValues(h, [&] { ctAddCrig(h, kind, size_t(std::stoul(picked.substr(5)))); });
     }
-    if (picked.rfind("saved:", 0) == 0) return savedAdd(h, kind, picked.substr(6));
-    ctAddEntry(h, kind, uint8_t(std::stoi(picked)));
+    if (picked.rfind("saved:", 0) == 0) return ctAddThenValues(h, [&] { savedAdd(h, kind, picked.substr(6)); });
+    ctAddThenValues(h, [&] { ctAddEntry(h, kind, uint8_t(std::stoi(picked))); });
 }
 
 // Players: the players and forces that run the selected trigger (multi-pick: each checked or not), under `from`.
@@ -1132,6 +1145,24 @@ public:
     void chipStep(int kind, int i, int pi, int dir) override { ctStepValue(h_, kind, i, pi, dir); }
     void chipClick(int kind, int i, int pi, draw::Rect chip) override {
         if (entries) ctChipClick(h_, kind, i, pi, *entries, chip);
+    }
+    CtNextValue* nextValue() override { return &h_.model().next; }
+    void openNextValue(int kind, int i, int pi, draw::Rect chip) override {
+        shellPost([this, sel = h_.model().sel, kind, i, pi, chip] {  // (the entries are painting)
+            auto same = [&] { return h_.pageShown() && entries && h_.model().sel == sel && h_.model().kind == kind && h_.model().entry == i; };
+            if (!same()) return shellHoldKeys(false);
+            if (const ClassicCrig* row = ctModelCrig(h_.model())) {  // (a command's values, not the rest of its line)
+                const auto l = stardraft::cmbw::parseCrigLine(row->line);
+                if (!l.command || pi >= int(l.command->args.size())) return shellHoldKeys(false);
+            }
+            gValueApplied = false;
+            gCtAdding = true;
+            ctValueClick(h_, pi, *entries, chip);
+            gCtAdding = false;  // (the program can quit here, and the page is gone then: same() asks first)
+            const bool on = gValueApplied && same();
+            shellHoldKeys(on);
+            if (on) h_.model().next = {kind, i, pi}, const_cast<draw::View*>(entries)->invalidate();
+        });
     }
     void toggleCollapsed(int i) override {
         CtModel& m = h_.model();

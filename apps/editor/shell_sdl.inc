@@ -40,6 +40,10 @@ void shellPost(std::function<void()> fn) {
     kit_sdl::SdlHost::wake();
 }
 
+void shellHoldKeys(bool on) {
+    if (gHost) gHost->holdKeys(on);
+}
+
 // The spray held down: a timer every 25 ms while it is on (the host's timers run on the UI thread).
 bool gSprayOn = false;
 int gSprayTimerId = 0;
@@ -884,6 +888,7 @@ void shellRunPopout(stardraft::draw::View& content, int x, int y, int w, int h, 
     gHost->timer(1, [focus, opened, weak = std::weak_ptr<bool>(alive)] {  // (once the window shows)
         if (weak.expired()) return;
         if (focus) focus->focus();
+        gHost->holdKeys(false);  // (what was typed before it opened: shellHoldKeys)
         if (opened) opened();
     });
     // The pop-out belongs to the window that takes the input now (x, y are in its pixels): the main window, or the

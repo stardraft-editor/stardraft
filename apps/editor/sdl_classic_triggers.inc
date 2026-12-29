@@ -154,7 +154,8 @@ public:
             sdlCtShotDialog(std::move(dlg), std::move(view), title, {scale(valueLayout::kDialogW), scale(valueLayout::kDialogH)});
             return false;
         }
-        return gRoot && runValueDialog(*gRoot, title, label, current, out, gSdlCtValueView) == kValueOk;
+        shellHoldKeys(false);  // (what was typed before it opened goes to the dialog)
+        return gValueApplied = gRoot && runValueDialog(*gRoot, title, label, current, out, gSdlCtValueView) == kValueOk;
     }
     bool editText(const std::wstring& title, const std::wstring& label, std::string& text, bool lobby = false) override {
         if (gPopShot.wanted) {
@@ -164,7 +165,8 @@ public:
             sdlCtShotDialog(std::move(dlg), std::move(view), title, {scale(textLayout::kDialogW), scale(textLayout::kDialogH)});
             return false;
         }
-        return gRoot && runTextDialog(*gRoot, title, label, text, gSdlCtTextView, lobby) == kValueOk;
+        shellHoldKeys(false);
+        return gValueApplied = gRoot && runTextDialog(*gRoot, title, label, text, gSdlCtTextView, lobby) == kValueOk;
     }
     int editBlock(BatchHost& bh, ClassicBatch& b, bool editing) override { return gRoot ? runBatchDialog(*gRoot, bh, b, editing, gCtBatchView) : kBatchCancel; }
     // The kit's menu (its item runs after the menu has closed, so after this returns).

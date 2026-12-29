@@ -1233,6 +1233,8 @@ int main(int argc, char** argv) {
               "var, format, print_var and the links have the name of a variable");
         CHECK(!names("bank_link_var save gold 0", 0) && !names("timer round = 5s", 0) && !names("bank_clear save", 0) && !names("var gold = 1", 2),
               "a bank's and a timer's name, and a value, are not a variable's name");
+        CHECK(cmbw::crigVariableName(" $my score! ") == "my_score" && cmbw::crigVariableName("wave.1") == "wave.1" && cmbw::crigVariableName(" $ ").empty(),
+              "a typed text gives the name of a variable");
     }
     const cmbw::CrigLine line = cmbw::parseCrigLine("set_race 1 askosi");
     CHECK(line.command && line.command->names.front() == "set_race" && line.values.size() == 2 && line.values[1] == "askosi",

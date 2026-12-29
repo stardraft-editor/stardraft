@@ -111,8 +111,10 @@ inline void ctQuickAdd(CtPageHost& h) {
     gQuickCustom.icon = UiIcon::Triggers;
     gQuickCustom.rows = ctQuickAddRows;
     gQuickCustom.run = [&h](int v) {
-        if (v >= kCtQuickCrig) return ctAddCrigAfterSelected(h, size_t(v - kCtQuickCrig));
-        ctAddAfterSelected(h, v / 256, uint8_t(v % 256));
+        ctAddThenValues(h, [&] {
+            if (v >= kCtQuickCrig) ctAddCrigAfterSelected(h, size_t(v - kCtQuickCrig));
+            else ctAddAfterSelected(h, v / 256, uint8_t(v % 256));
+        });
     };
     shellShowQuickPickerCustom();
 }

@@ -10,6 +10,7 @@
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_gpu.h>
 
+#include <deque>
 #include <functional>
 #include <map>
 #include <memory>
@@ -132,6 +133,10 @@ public:
     // window lost the keyboard: a key to come is no second key then.
     using KeyFilter = std::function<bool(const draw::KeyEvent&)>;
     void setKeyFilter(KeyFilter fn) { keyFilter_ = std::move(fn); }
+    // On: the keys and the typed text wait (at most a second) for a pop-out or dialog that opens a moment later, and go to it, not
+    // to the window that is there until then. Off: they go on.
+    void holdKeys(bool on) { keysHeldAt_ = on ? std::max<Uint64>(1, SDL_GetTicks()) : 0; }
+    bool keysHeld() const { return keysHeldAt_ != 0; }
     // A modifier key went down or up (no kit key has them, so no view gets a key event): `fn` runs. modifiers() has them.
     void setModifierHook(std::function<void()> fn) { modifierHook_ = std::move(fn); }
     // A view that types text has the keyboard, in the window that has the system's keyboard (Shift gives capital letters there).
@@ -250,6 +255,8 @@ private:
     void dismiss(SDL_WindowID id);
     void dismissPopupsExcept(SDL_WindowID keep);  // (the clicked window's own chain of parents stays)
     void pump(bool block);
+    bool holdKey(const SDL_Event& e);  // (holdKeys: the key or text waits)
+    void giveHeldKeys();
     bool anyDirty() const;
     bool allMinimized() const;  // every window (the main window, the dialogs) is minimized: nothing is painted
     void renderDirty();
@@ -282,6 +289,8 @@ private:
     long long presented_ = 0, missed_ = 0;  // presentedFrames, missedFrames
     std::function<void()> quitRequest_;  // setQuitRequest
     HoverHook hover_;                    // setHoverHook
+    Uint64 keysHeldAt_ = 0;              // holdKeys: since when (0: off)
+    std::deque<std::pair<SDL_Event, std::string>> heldKeys_;  // what waits, with its text
     KeyFilter keyFilter_;                // setKeyFilter
     std::function<void()> modifierHook_;  // setModifierHook
     unsigned modsSeen_ = 0;              // (the modifier keys that the hook knows)

@@ -84,6 +84,8 @@ void shellNewPalettePanel(int mode);  // a palette panel of the mode (int(Mode))
 void shellTabDrag(int phase, int panel, int x, int y);
 // Runs `fn` on the UI thread, later. Safe to call from any thread; `fn` runs once.
 void shellPost(std::function<void()> fn);
+// The keys and typed text wait for the pop-out that opens a moment later (SdlHost::holdKeys).
+void shellHoldKeys(bool on);
 // The map view's timer for a held spray (25 ms): on starts it, off stops it.
 void shellSprayTimer(bool on);
 // The map view asks for WM_MOUSELEAVE when the mouse enters it (the next move sets it up).

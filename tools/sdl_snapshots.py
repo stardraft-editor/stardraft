@@ -349,7 +349,7 @@ CASES += [
     ("map-classictrig-searchkey", ["--workspace", "classictriggers", "--click", "300,878", "--key", "Ctrl+F", "--type", "zzz"], "map"),
     # The trigger's comment (roadmap R62): Add comment in the head, a text, Ctrl+Enter: a Comment action with it.
     ("map-classictrig-comment", ["--workspace", "classictriggers", "--click", "440,188", "--type", "Base defense", "--key", "Ctrl+Enter"], "map"),
-    ("map-classictrig-quickadd", ["--workspace", "classictriggers", "--classictrig", "1:1:0", "--key", "Q", "--type", "play wav", "--key", "Enter"], "map"),
+    ("map-classictrig-quickadd", ["--workspace", "classictriggers", "--classictrig", "1:1:0", "--key", "Q", "--type", "play wav", "--key", "Enter", "--key", "Esc"], "map"),
     # The Triggers workspace with a value's pop-out open (--trigpop n: value n of the block --trigsel selects; text: its text's words). The
     # trigger and block numbers are the first trigger of "On map start" (a text with values, the objectives' colors,
     # Set resources) and the third one (Create a unit: the unit types with their icons).
@@ -793,33 +793,33 @@ CASES += [
     # mod's commands too (a section of their own): "set race" finds Set race, Enter adds it as a row at the end, written back into
     # a Comment (after the trigger's Set next scenario: a Comment of its own; the first Comment stays as it was).
     ("cmbw-crig-words", ["--cmbw", "--size", "1500x1000", "--workspace", "classictriggers", "--classictrig", "1:1:0", "--click", "700,624",
-                         "--type", "set race", "--key", "Enter", "--check", "classicrows", "{crigmap}"], "cmbw"),
+                         "--type", "set race", "--key", "Enter", "--key", "Esc", "--check", "classicrows", "{crigmap}"], "cmbw"),
     # Quick add (Q) lists the mod's commands too: "set race" then Enter adds Set race after the selected action (row 1).
     ("cmbw-crig-quickadd", ["--cmbw", "--size", "1500x1000", "--workspace", "classictriggers", "--classictrig", "1:1:0", "--key", "Q",
-                            "--type", "set race", "--key", "Enter", "--check", "classicrows", "{crigmap}"], "cmbw"),
+                            "--type", "set race", "--key", "Enter", "--key", "Esc", "--check", "classicrows", "{crigmap}"], "cmbw"),
     # MOD-126: format has a place for its values. var's operation from its list: +== keeps the value, toggle takes it away.
     ("cmbw-crig-operation", ["--cmbw", "--size", "1600x1000", "--workspace", "classictriggers", "--classictrig", "1:1:0", "--key", "Q",
-                             "--type", "format", "--key", "Enter", "--key", "Q", "--type", "var", "--key", "Down", "--key", "Enter",
+                             "--type", "format", "--key", "Enter", "--key", "Esc", "--key", "Q", "--type", "var", "--key", "Down", "--key", "Enter", "--key", "Esc",
                              "--click", "1270,302", "--type", "add, from", "--key", "Enter", "--wait", "300",
                              "--click", "1275,302", "--type", "switch", "--key", "Enter", "--check", "classicrows", "{crigmap}"], "cmbw"),
-    # MOD-126: the name of a new format row: New variable..., typed "score"; the name of a new var row: score from the list.
+    # MOD-126: the name of a new format row: "my score" typed in the search adds my_score; the name of a new var row: my_score from the list.
     ("cmbw-crig-varname", ["--cmbw", "--size", "1600x1000", "--workspace", "classictriggers", "--classictrig", "1:1:0", "--key", "Q",
-                           "--type", "format", "--key", "Enter", "--click", "1270,270", "--type", "new var", "--key", "Enter",
-                           "--key", "Ctrl+A", "--type", "score", "--key", "Enter", "--key", "Q", "--type", "var", "--key", "Down", "--key", "Enter",
-                           "--click", "1270,270", "--type", "score", "--key", "Enter", "--check", "classicrows", "{crigmap}"], "cmbw"),
+                           "--type", "format", "--key", "Enter", "--type", "my score", "--key", "Enter", "--key", "Esc",
+                           "--key", "Q", "--type", "var", "--key", "Down", "--key", "Enter", "--type", "my_sc", "--key", "Enter",
+                           "--type", "add, from", "--key", "Enter", "--type", "25", "--key", "Enter", "--check", "classicrows", "{crigmap}"], "cmbw"),
     # MOD-126: the value of a var row from the values of the game, "Player gas", then its player (Player 2).
     ("cmbw-crig-getter", ["--cmbw", "--size", "1600x1000", "--workspace", "classictriggers", "--classictrig", "1:1:0", "--key", "Q",
-                          "--type", "var", "--key", "Down", "--key", "Enter", "--click", "1270,334", "--type", "player gas", "--key", "Enter",
+                          "--type", "var", "--key", "Down", "--key", "Enter", "--key", "Esc", "--click", "1270,334", "--type", "player gas", "--key", "Enter",
                           "--type", "player 2", "--key", "Enter", "--check", "classicrows", "{crigmap}"], "cmbw"),
     # MOD-38: a condition added with Add command to a new Comment after the last action: the line goes to the conditions
     # and the Comment is gone (GitHub 370: the program crashed).
     ("cmbw-crig-comment-condition", ["--cmbw", "--size", "1500x1000", "--workspace", "classictriggers", "--classictrig", "1:1:3", "--key", "Q",
-                                     "--type", "comment", "--key", "Enter", "--click", "1200,360", "--type", "deaths", "--key", "Enter",
+                                     "--type", "comment", "--key", "Enter", "--key", "Esc", "--click", "1200,360", "--type", "deaths", "--key", "Enter",
                                      "--check", "classicrows", "{crigmap}"], "cmbw"),
     # Select on map for a Cosmonarchy area (TRG-138): Layouts assign (Quick add), its area's list, Select on map...,
     # a click on the named location Enemy Terran: the line has its name, quoted (it has a space).
     ("cmbw-crig-pickarea", ["--cmbw", "--size", "1500x1000", "--workspace", "classictriggers", "--classictrig", "1:1:0", "--key", "Q",
-                            "--type", "layouts assign", "--key", "Enter", "--click", "1219,272", "--type", "select on", "--key", "Enter",
+                            "--type", "layouts assign", "--key", "Enter", "--key", "Esc", "--click", "1219,272", "--type", "select on", "--key", "Enter",
                             "--move", "688,902", "--click", "688,902", "{crigmap}"], "cmbw"),
 ]
 # The floating palettes (Roadmap R40; sdl_palette_float.inc): View > Panels > Floating palettes > Terrain palette puts the
@@ -1472,8 +1472,9 @@ CASES += [
     ("mod-values-undo", VALUES + ["--key", "Ctrl+Z", "--click", "243,276", "--type", "Gold", "--key", "Enter", "--key", "Ctrl+Z", "--key", "Ctrl+Z", "--key", "Ctrl+Y", "--wait", "500"], "data"),
     ("mod-values-delete", VALUES + ["--key", "Del", "--wait", "500"], "data"),
     # A mission's map of the mod: the rows that set and ask for a value are in the add lists, and their sentences have chips.
-    ("mod-values-map", VALUESGO + ["--click", "250,211", "--click", "531,157", "--click", "721,200"] + LONG + ["--click", "31,250", "--listpick", "Marines rescued", "--click", "550,342", "--listpick", "Add to Marines rescued", "--click", "550,526",
-                                                 "--listpick", "Set Easy mode", "--click", "550,575", "--listpick", "exactly", "--click", "560,348", "--wheel", "462,531,0,2"] + LONG, "data"),
+    # ("-": the first value of what was added opens (TRG-245), and nothing is picked)
+    ("mod-values-map", VALUESGO + ["--click", "250,211", "--click", "531,157", "--click", "721,200"] + LONG + ["--click", "31,250", "--listpick", "Marines rescued", "--listpick", "-", "--click", "550,342", "--listpick", "Add to Marines rescued", "--listpick", "-", "--click", "550,526",
+                                                 "--listpick", "Set Easy mode", "--listpick", "-", "--click", "550,575", "--listpick", "exactly", "--click", "560,348", "--wheel", "462,531,0,2"] + LONG, "data"),
     ("mod-values-choice", VALUESGO + ["--click", "250,211", "--click", "645,157", "--click", "700,202"] + LONG + ["--popclick", "600,343"], "data"),
     ("mod-values-choice-set", VALUESGO + ["--click", "250,211", "--click", "645,157", "--click", "700,202"] + LONG + ["--click", "600,343:Pick6", "--wait", "500"], "data"),
     ("mod-values-used", VALUESGO + ["--click", "250,211", "--click", "645,157", "--click", "700,202"] + LONG + ["--click", "600,343:Pick6", "--wait", "500", "--click", "31,133"] + LONG +
@@ -1864,30 +1865,34 @@ CASES += [
     # TRG-189: an action's text is typed in the details, on several lines; the objectives have the lobby's colors (the second
     # line: green, code 03 there); the code pane shows the bytes. On a Cosmonarchy map too.
     ("map-classictrig-text", ["--workspace", "classictriggers", "--size", "1900x950", "--click", "1851,114", "--key", "T", "--key", "A", "--type", "display text",
-                "--key", "Enter", "--click", "950,308", "--type", "act one", "--key", "Enter", "--click", "823,476", "--type", "two", "--wait", "900", "--type", " more", "--wait", "900",
+                "--key", "Enter", "--key", "Esc", "--click", "950,308", "--type", "act one", "--key", "Enter", "--click", "823,476", "--type", "two", "--wait", "900", "--type", " more", "--wait", "900",
                 "--check", "classicrows"], "map"),
     ("map-classictrig-objectives", ["--workspace", "classictriggers", "--size", "1900x950", "--click", "1851,114", "--key", "T", "--key", "A", "--type", "objectives",
-                "--key", "Enter", "--click", "950,308", "--type", "act one", "--key", "Enter", "--click", "823,500", "--type", "two", "--wait", "900", "--type", " more", "--wait", "900",
+                "--key", "Enter", "--key", "Esc", "--click", "950,308", "--type", "act one", "--key", "Enter", "--click", "823,500", "--type", "two", "--wait", "900", "--type", " more", "--wait", "900",
                 "--check", "classicrows"], "map"),
     ("cmbw-classictrig-text", ["--cmbw", "--workspace", "classictriggers", "--size", "1900x950", "--click", "1851,114", "--key", "T", "--key", "A", "--type", "display text",
-                "--key", "Enter", "--click", "950,308", "--type", "act one", "--key", "Enter", "--click", "823,476", "--type", "two", "--wait", "900", "--type", " more", "--wait", "900",
+                "--key", "Enter", "--key", "Esc", "--click", "950,308", "--type", "act one", "--key", "Enter", "--click", "823,476", "--type", "two", "--wait", "900", "--type", " more", "--wait", "900",
                 "--check", "classicrows", "{cmbwmap}"], "cmbw"),
     ("cmbw-classictrig-objectives", ["--cmbw", "--workspace", "classictriggers", "--size", "1900x950", "--click", "1851,114", "--key", "T", "--key", "A", "--type", "objectives",
-                "--key", "Enter", "--click", "950,308", "--type", "act one", "--key", "Enter", "--click", "823,500", "--type", "two", "--wait", "900", "--type", " more", "--wait", "900",
+                "--key", "Enter", "--key", "Esc", "--click", "950,308", "--type", "act one", "--key", "Enter", "--click", "823,500", "--type", "two", "--wait", "900", "--type", " more", "--wait", "900",
                 "--check", "classicrows", "{cmbwmap}"], "cmbw"),
     # DAT-114: a color and an alignment are undo steps of the text: two times Ctrl+Z take only them back, and the text stays.
     ("map-classictrig-textundo", ["--workspace", "classictriggers", "--size", "1900x950", "--click", "1851,114", "--key", "T", "--key", "A", "--type", "display text",
-                "--key", "Enter", "--click", "950,308", "--type", "act one", "--key", "Ctrl+A", "--click", "908,476", "--click", "998,476", "--key", "Ctrl+Z", "--key", "Ctrl+Z",
+                "--key", "Enter", "--key", "Esc", "--click", "950,308", "--type", "act one", "--key", "Ctrl+A", "--click", "908,476", "--click", "998,476", "--key", "Ctrl+Z", "--key", "Ctrl+Z",
                 "--wait", "900", "--check", "classicrows"], "map"),
+    # TRG-245: an action by the keyboard only: A, its name, then each value and Enter.
+    ("map-classictrig-keys", ["--workspace", "classictriggers", "--size", "1500x1000", "--classictrig", "1:1:0", "--key", "A", "--type", "create unit",
+                              "--key", "Enter", "--type", "7", "--key", "Enter", "--type", "marine", "--key", "Enter", "--key", "Enter", "--type", "player 2", "--key", "Enter",
+                              "--check", "classicrows"], "map"),
     # TRG-187: Create unit with properties: Invincible and Cloaked turned on in the list of its properties, by name.
     ("map-classictrig-props", ["--workspace", "classictriggers", "--size", "1500x1000", "--classictrig", "1:1:0", "--key", "A", "--type", "create unit with",
-                               "--key", "Enter", "--click", "1300,360", "--type", "invincible", "--key", "Enter", "--type", "cloaked", "--key", "Enter",
+                               "--key", "Enter", "--key", "Esc", "--click", "1300,360", "--type", "invincible", "--key", "Enter", "--type", "cloaked", "--key", "Enter",
                                "--key", "Esc", "--check", "classicrows"], "map"),
     ("map-classictrig-edits", ["--workspace", "classictriggers", "--key", "T", "--click", "1002,160", "--key", "Ctrl+Z",
                                "--wait", "400"], "map"),
     # TRG-243: Conditions folds with a click on its heading; C opens it again and adds to it. A drag of the list's line makes it wider.
     ("map-classictrig-fold", ["--workspace", "classictriggers", "--size", "1600x950", "--key", "T", "--drag", "368,578-428,578",
-                              "--click", "560,256", "--key", "C", "--type", "elapsed time", "--key", "Enter"], "map"),
+                              "--click", "560,256", "--key", "C", "--type", "elapsed time", "--key", "Enter", "--key", "Esc"], "map"),
     # TRG-244: the players' menu: Player 1 and Player 2 ticked (Space), a new trigger is for both; then only Player 1 (Enter): the
     # trigger stays in the list.
     ("map-classictrig-players", ["--workspace", "classictriggers", "--size", "1600x950", "--click", "200,187", "--key", "Down", "--key", "Space",
@@ -1967,7 +1972,7 @@ CASES += [
 # location (Location 2), the Classic triggers page (Ctrl+3), Quick add's Create unit, its Location list, "Select on
 # the map..." (the Map workspace, the card); then a click on Location 2 sets it (the page and the mode come back), or
 # Esc leaves it.
-PICK_CLASSIC = ["--mode", "locations", "--drag", "480,280-560,340", "--key", "Ctrl+3", "--key", "Q", "--type", "create unit", "--key", "Enter",
+PICK_CLASSIC = ["--mode", "locations", "--drag", "480,280-560,340", "--key", "Ctrl+3", "--key", "Q", "--type", "create unit", "--key", "Enter", "--key", "Esc",
                 "--click", "1385,296", "--type", "select on", "--key", "Enter", "--move", "520,310"]
 # UNIT_EUD: a new project with one Marine on the map and a trigger that creates Marines, back in the Map workspace.
 UNIT_EUD = ["--size", "1600x1000", "--newproject", "{newdir}", "--mode", "units", "--workspace", "triggers", "--trig", "1", "--key", "Ctrl+1",
@@ -1988,7 +1993,7 @@ CASES += [
     # A unit's menu on the map, Find unit type in triggers: only the trigger and the action that use its type, on the Classic
     # triggers page and in a project's Triggers workspace. Find unit in triggers (a project): no trigger uses that unit.
     ("map-unitmenu-findtype", ["--size", "1600x1000", "--mode", "units", "--click", "1430,433", "--click", "900,500", "--key", "Esc", "--key", "Ctrl+3",
-                               "--key", "T", "--key", "A", "--type", "create unit", "--key", "Enter", "--wait", "500", "--key", "Ctrl+1",
+                               "--key", "T", "--key", "A", "--type", "create unit", "--key", "Enter", "--key", "Esc", "--wait", "500", "--key", "Ctrl+1",
                                "--rclick", "900,500:14", "--check", "ui"], "map"),
     ("data-unitmenu-findtype", UNIT_EUD + ["--rclick", "900,500:15", "--check", "ui"], "data"),
     ("data-unitmenu-find", UNIT_EUD + ["--rclick", "900,500:14", "--check", "ui"], "data"),
@@ -6998,8 +7003,8 @@ CASES += [("data-table", ["--size", "1400x900", "--untitled", "--workspace", "da
           ("map-mapdata-table", ["--size", "1400x900", "--workspace", "classic", "--click", "1370,114"], "map"),
           ("map-classictrig-shot", ["--size", "1600x900", "--workspace", "classictriggers", "--click", "440,188", "--type", "Reinforcements",
                                     "--key", "Ctrl+Enter", "--classictrig", "1:1:0",
-                                    "--key", "Q", "--type", "bring", "--key", "Enter", "--key", "Q", "--type", "create units", "--key", "Enter",
-                                    "--key", "Q", "--type", "display text", "--key", "Enter"], "map")]
+                                    "--key", "Q", "--type", "bring", "--key", "Enter", "--key", "Esc", "--key", "Q", "--type", "create units", "--key", "Enter", "--key", "Esc",
+                                    "--key", "Q", "--type", "display text", "--key", "Enter", "--key", "Esc"], "map")]
 
 
 def ui_lines(output):
@@ -7604,8 +7609,8 @@ def check_crig_operation(output):
 
 
 def check_crig_varname(output):
-    """cmbw-crig-varname: the format row and the var row have the variable score."""
-    for row in (r"Format: \[score\], ", r"Var: \[score\], \[=\]"):
+    """cmbw-crig-varname: the format row and the var row have the variable my_score."""
+    for row in (r"Format: \[my_score\], ", r"Var: \[my_score\], \[\+==\], \[25\]"):
         if not re.search(r"^action \d+ \(CRIG\): " + row, output, re.M):
             return "no row " + row
     return None

@@ -1065,8 +1065,29 @@ void SdlHost::runModal(draw::View& from, draw::View& content, const draw::Window
 
 // --- Events and painting ------------------------------------------------------------------------------------------
 
+bool SdlHost::holdKey(const SDL_Event& e) {
+    if (keysHeldAt_ && SDL_GetTicks() - keysHeldAt_ > 1000) keysHeldAt_ = 0;
+    if (!keysHeldAt_ && heldKeys_.empty()) return false;  // (those that wait go first)
+    const bool text = e.type == SDL_EVENT_TEXT_INPUT;
+    if (!text && e.type != SDL_EVENT_KEY_DOWN && e.type != SDL_EVENT_KEY_UP) return false;
+    heldKeys_.emplace_back(e, text && e.text.text ? e.text.text : "");
+    return true;
+}
+void SdlHost::giveHeldKeys() {
+    if (keysHeldAt_ && SDL_GetTicks() - keysHeldAt_ > 1000) keysHeldAt_ = 0;
+    while (!keysHeldAt_ && !heldKeys_.empty()) {  // (one of them can open a window with a loop of its own, or hold the rest)
+        auto [e, text] = std::move(heldKeys_.front());
+        heldKeys_.pop_front();
+        const bool typed = e.type == SDL_EVENT_TEXT_INPUT;
+        if (typed) e.text.text = text.c_str();
+        if (modal_ && !inModal(windowOf(e))) (typed ? e.text.windowID : e.key.windowID) = modal_;
+        dispatch(e);
+    }
+}
+
 void SdlHost::pump(bool block) {
     SDL_Event e;
+    giveHeldKeys();
     // While the windows are minimized nothing is painted (the swapchain may still give textures: the program would
     // draw the map at the display's rate where no one sees it); the events and the posted work still run, at most
     // 50 ms late. The windows paint again when they are restored (they stay dirty).
@@ -1083,9 +1104,11 @@ void SdlHost::pump(bool block) {
         return true;
     };
     if (block && (asleep || (due != 0 && !anyDirty())) &&
-        SDL_WaitEventTimeout(&e, asleep ? 50 : due < 0 ? 100 : std::clamp(due, 1, 100)) && noted(e))
+        SDL_WaitEventTimeout(&e, asleep ? 50 : due < 0 ? 100 : std::clamp(due, 1, 100)) && noted(e) && !holdKey(e))
         dispatch(e);
-    while (SDL_PollEvent(&e) && noted(e)) dispatch(e);
+    while (SDL_PollEvent(&e) && noted(e))
+        if (!holdKey(e)) dispatch(e);
+    giveHeldKeys();
     destroyRetired();
     if (beforePump_) beforePump_();
     if (asleep && allMinimized()) return;

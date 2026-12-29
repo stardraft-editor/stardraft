@@ -53,6 +53,7 @@ inline std::wstring crigArgLabel(const stardraft::cmbw::CrigCommand& c, size_t k
 inline void crigStartMapPick(bool position, const std::string& current, const std::wstring& what, std::function<void(const std::string&)> set) {
     const Editor* ed = appState().ed.get();
     if (!ed) return;
+    gValueApplied = false;  // (the page goes: no next value)
     const auto named = std::make_shared<std::set<std::string>>(stardraft::cmbw::crigMapInfo(ed->chk(), 0).locations);  // (lower case)
     auto lower = [](std::string s) {
         for (char& ch : s) ch = char(std::tolower(static_cast<unsigned char>(ch)));
@@ -109,9 +110,21 @@ inline bool crigEditValue(CtPageHost& h, const draw::View& from, draw::Point at,
         value.replace(value.size() - 3, 2, got);
         return true;
     };
-    auto pick = [&](std::vector<ListPickItem> items) {
+    const std::string kind = stardraft::cmbw::crigArgKind(arg);
+    // What is typed in the search is the last row ("Use value "5""), and Enter takes it when it is a number and `number`; the
+    // value that is there is the first row when the list does not have it, so Enter keeps it. `before`: what the typed value goes after.
+    auto pick = [&](std::vector<ListPickItem> items, bool number = false, const std::string& before = "") {
+        const bool own = (!v.empty() || kind == "values") && std::none_of(items.begin(), items.end(), [&](const ListPickItem& it) { return it.value == v; });
         items.insert(items.begin(), {tr(L"Type value\x2026"), L"", "\x01"});
-        if (onMap) items.insert(items.begin() + 1, {tr(L"Select on map\x2026"), L"", "\x01map"});  // (TRG-138)
+        items[0].searchLabel = tr(L"Use value"), items[0].typedNumber = number;
+        items[0].fromSearch = [before](const std::string& t) {
+            const size_t a = t.find_first_not_of(" \t"), b = t.find_last_not_of(" \t");
+            if (a == std::string::npos) return std::string();
+            const bool op = std::string("<>=!").find(t[a]) != std::string::npos;  // (an operator typed with the time takes the place of the one there)
+            return (op ? std::string() : before) + t.substr(a, b - a + 1);
+        };
+        if (own) items.insert(items.begin(), {v.empty() ? std::wstring(tr(L"None")) : widen(v), L"", v});
+        if (onMap) items.insert(items.begin() + 1 + own, {tr(L"Select on map\x2026"), L"", "\x01map"});  // (TRG-138)
         std::string got;
         if (!h.pickOne(title, std::move(items), v, from, at, got)) return false;
         if (got == "\x01map") {
@@ -121,11 +134,11 @@ inline bool crigEditValue(CtPageHost& h, const draw::View& from, draw::Point at,
             return false;
         }
         if (got == "\x01") return typed();
+        if (own && got == v) return true;
         if (!getterPlayer(got)) return false;
         v = got;
         return true;
     };
-    const std::string kind = stardraft::cmbw::crigArgKind(arg);
     // The map's variables ("$name": the variable's value when the trigger runs) that the value can be: with a number, for a text
     // the ones with a text, for var and format each.
     auto variables = [&] {
@@ -151,18 +164,25 @@ inline bool crigEditValue(CtPageHost& h, const draw::View& from, draw::Point at,
     };
     // The name of the variable that the command sets or shows: one of the map's, or a new one.
     if (stardraft::cmbw::crigNamesVariable(*l.command, size_t(k)) && ed) {
-        std::vector<ListPickItem> items = {{tr(L"New variable\x2026"), L"", "\x01"}};
-        for (const auto& [n, types] : stardraft::cmbw::crigMapInfo(ed->chk(), 0).variables) items.push_back({widen(n), tr(L"Variables"), n});
-        if (items.size() == 1) return typed();
+        // (a name that the map does not have: typed in the search, it is a row that adds it. print_var makes no variable.)
+        const bool makes = l.command->names.front() != "print_var";
+        std::vector<ListPickItem> items = {{makes ? std::wstring(tr(L"New variable")) + L"\x2026" : std::wstring(tr(L"Type value\x2026")), L"", "\x01"}};
+        if (makes) items[0].fromSearch = stardraft::cmbw::crigVariableName;
+        for (const auto& [n, types] : stardraft::cmbw::crigMapInfo(ed->chk(), 0).variables) {
+            items.push_back({widen(n), tr(L"Variables"), n});
+            if (makes) items.back().kind = "variables";
+        }
+        if (items.size() == 1 && !makes) return typed();
+        if (!v.empty() && std::none_of(items.begin(), items.end(), [&](const ListPickItem& it) { return it.value == v; })) items.insert(items.begin(), {widen(v), L"", v});
         std::string got;
         if (!h.pickOne(title, std::move(items), v, from, at, got)) return false;
         if (got == "\x01") return typed();
         v = got;
         return true;
     }
-    // True or false, 0 or 1: a click changes it; with variables in the map, a list of the two and the variables.
+    // True or false, 0 or 1: a click changes it; with variables in the map, or right after the command is added, a list of the two and the variables.
     if (kind == "bool" || kind == "flag") {
-        if (std::vector<ListPickItem> vars = variables(); !vars.empty() || v.find('$') != std::string::npos) {
+        if (std::vector<ListPickItem> vars = variables(); !vars.empty() || v.find('$') != std::string::npos || gCtAdding) {
             const bool words = kind == "bool" || v == "true" || v == "false";
             vars.insert(vars.begin(), {{tr(L"on"), L"", words ? "true" : "1"}, {tr(L"off"), L"", words ? "false" : "0"}});
             return pick(std::move(vars));
@@ -240,10 +260,10 @@ inline bool crigEditValue(CtPageHost& h, const draw::View& from, draw::Point at,
         v = sp == std::string::npos ? "1" : old.substr(sp);
         std::vector<ListPickItem> vars = variables();
         if (vars.empty()) {
-            if (!typed()) return v = old, false;
+            if (!typed() && !gValueApplied) return v = old, false;  // (the number stays: the operator can be another one)
         } else {
             const std::string number = v;
-            if (!pick(std::move(vars))) return v = old, false;
+            if (!pick(std::move(vars), true) && !gValueApplied) return v = old, false;
             if (v.empty()) v = number;
         }
         v = got + " " + v;
@@ -296,14 +316,15 @@ inline bool crigEditValue(CtPageHost& h, const draw::View& from, draw::Point at,
         if (vars.empty()) return typed();
         if (!v.empty())
             for (ListPickItem& it : vars) it.value = v + " " + it.value;
-        return pick(std::move(vars));
+        return pick(std::move(vars), true, v.empty() ? "" : v + " ");
     }
     // A number, a time (a variable: seconds), an amount: typed, or one of the map's variables. A time with an operator keeps it.
     if (stardraft::cmbw::crigTakesVariable(arg))
         if (std::vector<ListPickItem> vars = variables(); !vars.empty()) {
-            if (const size_t end = v.find_first_not_of("<>=! "); arg.kind == "timequota" && end != std::string::npos && end > 0)
-                for (ListPickItem& it : vars) it.value = v.substr(0, end) + it.value;
-            return pick(std::move(vars));
+            std::string op;
+            if (const size_t end = v.find_first_not_of("<>=! "); arg.kind == "timequota" && end != std::string::npos && end > 0) op = v.substr(0, end);
+            for (ListPickItem& it : vars) it.value = op + it.value;
+            return pick(std::move(vars), true, op);
         }
     return typed();
 }

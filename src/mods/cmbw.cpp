@@ -1393,6 +1393,16 @@ bool crigNamesVariable(const CrigCommand& c, size_t k) {
     return n == "var" || n == "format" || n == "print_var" || ((n == "bank_link_var" || n == "campaign_link_var") && c.args[k].name == "var");
 }
 
+std::string crigVariableName(const std::string& typed) {
+    const size_t a = typed.find_first_not_of(" \t$"), b = typed.find_last_not_of(" \t");
+    std::string out;
+    for (size_t i = a; a != std::string::npos && i <= b; ++i) {
+        const char c = typed[i] == ' ' ? '_' : typed[i];
+        if (std::isalnum(static_cast<unsigned char>(c)) || c == '_' || c == '.' || c == '*') out += c;
+    }
+    return out;
+}
+
 std::string crigValueProblem(const CrigLine& l, size_t k, const CrigMapInfo& map) {
     // (the game reads values loosely: "*" for any, a location by its number or as "(x y ~w ~h)" (a position: "(x y)" or a
     // location, its middle), true and false as

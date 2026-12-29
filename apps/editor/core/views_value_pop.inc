@@ -1121,6 +1121,7 @@ inline bool runValuePop(const ValuePopSpec& spec, draw::Point at, std::string& o
     const draw::Point size = v.outerSize();
     shellRunPopout(v, at.x, at.y, size.x, size.y, &v.focusView(), nullptr);
     if (shown) *shown = nullptr;
+    gValueApplied = v.accepted();
     if (advance) *advance = v.accepted() ? v.advance() : 0;
     if (!v.accepted()) return false;
     out = v.result();

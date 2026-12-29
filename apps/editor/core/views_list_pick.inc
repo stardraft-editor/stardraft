@@ -71,6 +71,7 @@ inline ListPickRows listPickRows(const std::vector<ListPickItem>& items, const s
         const std::wstring hay = searchText(items[i].label + L" " + items[i].detail + L" " + items[i].section + L" " + items[i].more);
         bool ok = true;
         for (const auto& w : words) ok &= hay.find(w) != std::wstring::npos;
+        if (items[i].fromSearch && !words.empty()) continue;  // (after the others)
         const bool value = number && narrow(words[0]) == items[i].value;
         if (!ok && !value) continue;
         if (items[i].section != section) {
@@ -80,6 +81,16 @@ inline ListPickRows listPickRows(const std::vector<ListPickItem>& items, const s
         if (value) exact = true, out.sel = int(out.shown.size());
         else if (!exact && (items[i].value == current || (out.sel < 0 && !words.empty()))) out.sel = int(out.shown.size());
         out.shown.push_back(int(i));
+    }
+    // The entry that adds what is typed: the last row; an entry that is there already with that value is the selected one.
+    for (size_t i = 0; i < items.size() && !words.empty(); ++i) {
+        if (!items[i].fromSearch || items[i].value.empty()) continue;
+        const auto same = std::find_if(out.shown.begin(), out.shown.end(), [&](int r) { return r >= 0 && items[size_t(r)].value == items[i].value; });
+        if (same != out.shown.end()) out.sel = int(same - out.shown.begin());
+        else {
+            out.shown.push_back(int(i));
+            if (items[i].typedNumber && std::wstring(L"0123456789-.\"").find(words[0][0]) != std::wstring::npos) out.sel = int(out.shown.size()) - 1;
+        }
     }
     if (out.sel < 0)
         for (size_t i = 0; i < out.shown.size(); ++i)
@@ -107,7 +118,7 @@ inline std::wstring listPickCue(const std::vector<ListPickItem>& items, const st
         {"units", L"Search units"},         {"players", L"Search players"},     {"weapons", L"Search weapons"}, {"upgrades", L"Search upgrades"},
         {"techdata", L"Search technologies"}, {"orders", L"Search orders"},     {"sprites", L"Search sprites"}, {"images", L"Search images"},
         {"sfxdata", L"Search sounds"},      {"portdata", L"Search portraits"},  {"strings", L"Search strings"}, {"locations", L"Search locations"},
-        {"switches", L"Search switches"},   {"icons", L"Search icons"},         {"buttons", L"Search button sets"}};
+        {"switches", L"Search switches"},   {"variables", L"Search or type new name"},   {"icons", L"Search icons"},         {"buttons", L"Search button sets"}};
     std::map<std::string, size_t> count;
     for (const ListPickItem& it : items) ++count[it.kind];
     for (const auto& [kind, n] : count)
@@ -387,6 +398,18 @@ private:
     // The rows for the search's words; the selection and the scroll start again.
     void fill() {
         words_ = listPickWords(field_.text());
+        for (size_t i = 0; i < items_.size(); ++i) {  // (the entry that adds what is typed)
+            ListPickItem& it = items_[i];
+            if (!it.fromSearch) continue;
+            if (!added_.count(i)) added_[i] = {it.label, it.value};
+            const auto& [label, value] = added_[i];
+            it.label = label, it.value = value;
+            if (words_.empty()) continue;
+            it.value = it.fromSearch(narrow(field_.text()));
+            if (!it.searchLabel.empty()) it.label = it.searchLabel;
+            else if (!it.label.empty() && it.label.back() == L'\x2026') it.label.pop_back();
+            it.label += L" \"" + widen(it.value) + L"\"";
+        }
         rows_ = listPickRows(items_, current_, words_);
         top_ = 0;
         if (laid_) setSel(rows_.sel), syncBar();
@@ -438,6 +461,7 @@ private:
     }
 
     std::vector<ListPickItem> items_;
+    std::map<size_t, std::pair<std::wstring, std::string>> added_;  // the entries that add what is typed: their own label and value
     std::string current_, result_;
     std::set<std::string> checked_;
     std::function<void(const std::string&, bool, std::set<std::string>&)> toggle_;  // a live multi-pick: each click acts
@@ -458,11 +482,12 @@ private:
 // Runs the picker at `at` (the SDL program: a point in the window that takes the input now: the main window, or the dialog or pop-out it opens from) until it is picked or closed.
 // True when picked (the view's result, or its checks). `opened` runs once its window shows (the self-tests).
 inline ListPickView* gListPickShown = nullptr;  // the picker while it is open (a snapshot's input lines say its rows)
+inline bool gValueApplied = false;  // the last list or value pop-out ended with a pick, OK, Enter or Tab, not Esc (the next value after an add: TRG-245)
 inline bool runListPick(ListPickView& v, draw::Point at, const std::function<void()>& opened = nullptr) {
     v.onDone = [&v] { shellClosePopout(v); };
     const draw::Point size = v.outerSize();
     ListPickView* const outer = std::exchange(gListPickShown, &v);
     shellRunPopout(v, at.x, at.y, size.x, size.y, &v.searchField(), opened);
     gListPickShown = outer;
-    return v.picked();
+    return gValueApplied = v.picked();
 }

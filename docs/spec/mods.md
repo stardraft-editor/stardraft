@@ -125,7 +125,8 @@ group (STRATEGY.md, STR-3); StarCraft: Remastered mods are in game-mods.md. Mod 
   (`crigTakesVariable`; the names that its `var`, `format`, `bank_link_var`, `campaign_link_var` and `show_button` lines, and `var` conditions with `===`, make). In a time it means seconds.
 - MOD-126: A variable has a number or a text (`CrigMapInfo::variableType`: what the map's commands give it; not known when they give it both). A value that is
   a number lists the variables with a number, a text the ones with a text, `var` and `format` each. The variable that `var`, `format`,
-  `print_var`, `bank_link_var` and `campaign_link_var` name (`crigNamesVariable`; no `$`) shows as `variable` and is picked from all of the map's, or New variable...
+  `print_var`, `bank_link_var` and `campaign_link_var` name (`crigNamesVariable`; no `$`) shows as `variable` and is picked from all of the map's. A name typed in the
+  list's search that the map does not have is its last row, New variable "name", which adds it (`crigVariableName`: a space is `_`); not for `print_var`, which makes none
   (test: `cmbw-crig-varname`). `var`, `timer`, `bank_link_var` and `campaign_link_var`
   have the rest of the line as one value: a number, a text in quotes, a variable, `random` and two numbers, or a calculation with `+ - * / %` and
   parentheses; for `timer` a time, a variable, or `random` and two times. `50%` in a calculation is 0.5. A

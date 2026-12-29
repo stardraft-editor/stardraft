@@ -14,6 +14,11 @@ struct ListPickItem {
     std::wstring detail;  // gray after the label, and found by the search too (a command's own name)
     std::wstring more;  // other words that the search finds it by (a unit's other names: unitSearchNames); not shown
     std::string kind;   // what the entry is ("units", "players", "strings", ...): the list's search says it (listPickCue)
+    // An entry that adds what is typed ("New variable..."): the value that the search's text gives ("": none). While something is
+    // typed, the entry is the last row, "New variable "score"", unless another entry has that value.
+    std::function<std::string(const std::string& typed)> fromSearch;
+    std::wstring searchLabel;  // the words before what is typed (empty: the label's, without its dots)
+    bool typedNumber = false;  // a typed number or text in quotes selects this entry, not one that has it in its name
 };
 // The row of an entry with a number (a unit type, a .dat entry, a location, a switch) in the trigger lists: "0 • Terran
 // Marine" (TRG-231). The name is translated here: the list looks a whole row up, and a row with its number is in no table.

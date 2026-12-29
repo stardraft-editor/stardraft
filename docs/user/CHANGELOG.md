@@ -102,7 +102,7 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - Data workspace and Map data: Damage bonus of a weapon is now called Armor penetration, as the mod uses it.
 - Data is the second item of the side bar, as in EUD projects. Map data comes after it.
 - Trigger commands: the newest ones, with `format`, which makes a text from variables. Variables can have a text or a decimal number.
-- Trigger commands: the name of the variable in `var`, `format`, `print_var`, `bank_link_var` and `campaign_link_var` is a list of the map's variables, with New variable to type a new name.
+- Trigger commands: the name of the variable in `var`, `format`, `print_var`, `bank_link_var` and `campaign_link_var` is a list of the map's variables with a search. Type a name that is not in the list to add a new variable.
 - `var` and `timer` have their operation in a list. `var` can also round, and its value can be a calculation, such as `$base + $bonus * 2`.
 - Calculations can have values of the game, such as `[player_minerals 1]` and `[elapsed_time]`. Select them from the list of a value. They need the newest version of the mod.
 - `set_unit_vital_stat`, `set_unit_kills` and their conditions take calculations, such as `50% * [unit_max_health]`. A percent alone, such as `= 100%`, has a red mark, because the mod now reads it as 1.
@@ -116,6 +116,7 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 
 ### Classic triggers
 
+- Add a condition or an action, and its first value opens. Enter takes the value and opens the next one, so you can fill in a trigger with the keyboard only. Esc stops.
 - The Classic triggers page looks like the EUD Triggers page: the triggers are in a list at the left, each condition and action is a block, and lines separate the parts. Drag a line to change the width of a part.
 - Players: a menu over the triggers, with the color and the number of triggers of each player. Select a player to see only their triggers, or use the check boxes for more than one. A new trigger is for the selected players.
 - A long condition or action shows in full, on more than one line.
