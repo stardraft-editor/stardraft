@@ -1,4 +1,4 @@
-# After each Build run of a push that keeps its compiler caches (master, port/kit, port/ci-*: KEEP_CACHE in build.yml):
+# At the start and the end of each Build run of a push that keeps its compiler caches (master, port/kit, port/ci-*: KEEP_CACHE in build.yml):
 # the branch's older compiler caches and dependency caches (build/_deps, a key for each patch_sdl.cmake and CMakeLists.txt) go, the newest of
 # each kind stays. A run reads only the newest compiler cache (restore-keys) and the dependency cache of its
 # CMakeLists.txt (else the newest with its patch_sdl.cmake), and GitHub keeps 10 GB for each repository: the old ones pushed out the others (the Flatpak's).
@@ -7,7 +7,7 @@ name: Caches
 on:
   workflow_run:
     workflows: [Build]
-    types: [completed]
+    types: [requested, completed]  # (the start too: several runs of master can be active, and one ends only after its macOS job)
     branches: [master, port/kit, 'port/ci-*']
 
 permissions:

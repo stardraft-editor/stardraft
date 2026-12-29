@@ -231,7 +231,7 @@ std::filesystem::path feedbackWriteFile(const std::wstring& on, const std::wstri
     std::erase(body, '\r');
     const std::string summary = narrow(feedbackShort(typed));
     std::ofstream(file, std::ios::binary) << "Feedback on " << narrow(on) << ": " << summary << "\n"
-                                          << body << "\n\n---\nOn: " << narrow(on) << "\nWorkspace: " << narrow(where) << "\nStarDraft " STARDRAFT_VERSION_NAME ", "
+                                          << body << "\n\n---\nOn: " << narrow(on) << "\nWorkspace: " << narrow(where) << "\nStarDraft " << stardraft::buildVersion() << ", "
                                           << build << ", commit " << stardraft::buildCommit() << "\n" << system << "\n" << reportPluginsLine(true) << "\n";
     return file;
 }

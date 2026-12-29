@@ -25,15 +25,10 @@ constexpr bool kCollab = false;
 #else
 constexpr bool kCollab = true;
 #endif
-// The features that the public builds (a release, a daily alpha: STARDRAFT_PUBLIC_BUILD, CMakeLists.txt) do not have yet
+// The features that the public builds (a release, a daily alpha: stardraft::publicBuild, build_stamp.h) do not have yet
 // (docs/spec/shell.md SHL-150): Immersive mode, the themes Dominion, Templar and Swarm, and the mods of StarCraft: Remastered. Nothing turns them on there. --public (a test): any build is as a public one.
-#if defined(STARDRAFT_PUBLIC_BUILD) && STARDRAFT_PUBLIC_BUILD
-constexpr bool kDevFeatures = false;
-#else
-constexpr bool kDevFeatures = true;
-#endif
 inline bool gAsPublic = false;  // (--public)
-inline bool devFeatures() { return kDevFeatures && !gAsPublic; }
+inline bool devFeatures() { return !stardraft::publicBuild() && !gAsPublic; }
 inline bool immersiveMode() { return kImmersiveMode && devFeatures(); }  // (Immersive mode: not in the public builds yet either)
 inline bool gameMods() { return devFeatures(); }  // (File > Mod and maps with a mod: game-mods.md; not in the public builds yet either)
 inline bool gMapOnly = false;  // View > Map only (F11): the map in the whole window; Esc (or F11) shows the rest again

@@ -94,7 +94,7 @@ inline fs::path downloadsFolder() {
 // The program's name and version, no personal data. A test's request has "norecord": the site does not count it as a
 // download.
 inline std::string userAgent() {
-    std::string a = "StarDraft/" STARDRAFT_VERSION_NAME;
+    std::string a = std::string("StarDraft/") + stardraft::buildVersion();
     static const bool test = testFolderSet();
     if (test) a += " norecord";
     return a;

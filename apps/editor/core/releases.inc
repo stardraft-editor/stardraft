@@ -3,11 +3,8 @@
 // whether it is newer than this build, the download and the placing of a release (Help > Check for updates), and the
 // crash reports' texts and their sending at start. The Windows program's crash.inc and update.inc and the SDL
 // program's sdl_updates.inc call them; what the user is asked stays in each program. The requests are apps/common's
-// (http.h), the self-update's file steps too (update.h, crash_report.h). The build's commit: build_stamp.h.
+// (http.h), the self-update's file steps too (update.h, crash_report.h). The build's commit and version: build_stamp.h.
 
-#ifndef STARDRAFT_VERSION_NAME
-#define STARDRAFT_VERSION_NAME "dev"
-#endif
 #ifndef STARDRAFT_ISSUES_TOKEN
 #define STARDRAFT_ISSUES_TOKEN ""
 #endif
@@ -263,7 +260,7 @@ inline bool newerThan(const Release& r, const std::string& version, const std::s
     if (commitTime > 0 && published > 0) return published > commitTime;
     return true;
 }
-inline bool newer(const Release& r) { return newerThan(r, STARDRAFT_VERSION_NAME, stardraft::buildCommit(), stardraft::buildCommitTime()); }
+inline bool newer(const Release& r) { return newerThan(r, stardraft::buildVersion(), stardraft::buildCommit(), stardraft::buildCommitTime()); }
 
 // --- The release notes (the release notes window, views_changelog.inc) ------------------------------------------------
 
@@ -303,7 +300,7 @@ inline bool byTag(const std::string& tag, Release& r, std::string* json = nullpt
 
 // The tag of this build's release: v and the version ("" for a build that is not a release's: its version is not only
 // numbers).
-inline std::string ownTag(const std::string& version = STARDRAFT_VERSION_NAME) {
+inline std::string ownTag(const std::string& version = stardraft::buildVersion()) {
     if (versionNumbers(version).empty()) return {};
     return version[0] == 'v' ? version : "v" + version;
 }
@@ -513,7 +510,7 @@ inline std::wstring crashModeMessage(int mode) {
 
 // The report's first lines: the program, its build and commit, the system and the video card.
 inline std::string crashHeader(const std::string& build, const std::wstring& gpu) {
-    return "StarDraft " STARDRAFT_VERSION_NAME ", " + build + ", commit " + stardraft::buildCommit() + "\n" + stardraft::platform::systemName() + ", video card: " +
+    return std::string("StarDraft ") + stardraft::buildVersion() + ", " + build + ", commit " + stardraft::buildCommit() + "\n" + stardraft::platform::systemName() + ", video card: " +
            narrow(gpu) + "\n" + reportPluginsLine(false) + "\n";
 }
 

@@ -52,8 +52,10 @@ permissions:
   contents: read
 
 # A newer push to the same branch stops its older run (only the newest one counts). master and tags always go to the end.
+# On master each push has a group of its own, so its Windows and Linux jobs start at once, beside the runs before it. Only
+# the job macos has a queue there (its own concurrency below).
 concurrency:
-  group: build-${{ github.event_name }}-${{ github.ref }}
+  group: build-${{ github.event_name }}-${{ github.ref }}${{ github.event_name == 'push' && github.ref == 'refs/heads/master' && format('-{0}', github.sha) || '' }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/master' && !startsWith(github.ref, 'refs/tags/') }}
 
 env:
@@ -67,7 +69,7 @@ jobs:
   windows:
     runs-on: windows-latest
     env:
-      SCCACHE_CACHE_SIZE: 3G
+      SCCACHE_CACHE_SIZE: 1500M
     steps:
       - uses: actions/checkout@v4
         with:
@@ -265,7 +267,7 @@ jobs:
   windows-targets:
     runs-on: windows-latest
     env:
-      SCCACHE_CACHE_SIZE: 3G
+      SCCACHE_CACHE_SIZE: 1500M
     steps:
       - uses: actions/checkout@v4
         with:
@@ -351,7 +353,7 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       CCACHE_BASEDIR: ${{ github.workspace }}
-      CCACHE_MAXSIZE: 2G
+      CCACHE_MAXSIZE: 800M
     steps:
       - uses: actions/checkout@v4
         with:
@@ -558,7 +560,7 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       CCACHE_BASEDIR: ${{ github.workspace }}
-      CCACHE_MAXSIZE: 2G
+      CCACHE_MAXSIZE: 800M
     steps:
       - uses: actions/checkout@v4
         with:
@@ -806,12 +808,19 @@ jobs:
           cache-key: flatpak-builder-${{ hashFiles('packaging/flatpak/*.yml', 'CMakeLists.txt', 'cmake/patch_sdl.cmake') }}
           upload-artifact: true
 
+  # On master one macOS job runs at a time (GitHub has few of these machines, and it is the slowest job). A running one
+  # always goes to its end. One waits: a newer push takes its place, and its job says cancelled. A run with the heavy
+  # extras (a release's commit) has a group of its own, so no push takes its place: a release needs its macOS files.
   macos:
     if: ${{ !inputs.no_macos }}  # (an alpha's release: no macOS)
+    needs: extras
+    concurrency:
+      group: macos-${{ github.event_name }}-${{ github.ref }}${{ needs.extras.outputs.run == 'true' && format('-{0}', github.sha) || '' }}
+      cancel-in-progress: false
     runs-on: macos-15  # arm64, Xcode's clang and libc++
     env:
       CCACHE_BASEDIR: ${{ github.workspace }}
-      CCACHE_MAXSIZE: 2G
+      CCACHE_MAXSIZE: 800M
     steps:
       - uses: actions/checkout@v4
         with:
