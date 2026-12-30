@@ -6,11 +6,11 @@ entry first, with the owner's decision, then the code.
 
 ## Architecture
 
-- TRD-1: **SDL3 GPU, native first; web later.** The map renderer uses the SDL3 GPU API (Direct3D 12, Metal, Vulkan),
-  and the program is a native app on Windows, macOS and Linux. Gave up: a web version now, and WebGPU, sokol or bgfx.
+- TRD-1: **SDL3 GPU, native only.** The map renderer uses the SDL3 GPU API (Direct3D 12, Metal, Vulkan),
+  and the program is a native app on Windows, macOS and Linux. Gave up: a web version, and WebGPU, sokol or bgfx.
   Why: speed is a top priority, and SDL3 GPU is thin and modern. The renderer stays behind a small render model
-  (terrain grid, sprite instances, overlays) so that a web backend can come later. Look again: when a web version
-  goes on the roadmap.
+  (terrain grid, sprite instances, overlays). A web version is out of scope with no date
+  (the owner, 2026-12-30). Look again: only when the owner brings it back.
 - TRD-2: **The program draws its own controls.** One control kit (`apps/kit/`, `kit_paint.inc`) draws every control
   on every platform, also the menus' content, cards and dialogs. Gave up: the system's native controls and their
   look. Why: one look and one behavior on three platforms, and controls that agree with their value (UX-1). Native

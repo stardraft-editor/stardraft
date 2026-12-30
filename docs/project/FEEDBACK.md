@@ -39,7 +39,7 @@ repository).
 8. **Say no clearly.** If we do not do it, set the item to `wontfix` and give the reason in one sentence. These are
    no now:
    - Rules written by hand for each case where game data gives them.
-   - macOS, Linux and web (after 1.0, phase 6), and mods (after 1.0, phase 4).
+   - A web version (out of scope, with no date).
    - Changes that make maps from older StarDraft versions open differently.
 9. **Close the loop.** When a change is in a build, set the item to `resolved`. The bot cannot post. List the Discord
    threads that should get a reply, and a person replies.

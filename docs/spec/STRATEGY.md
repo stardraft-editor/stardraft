@@ -62,7 +62,7 @@ These are the pillars. A change that weakens one of them is drift.
   no plugin binaries or downloads (TRADEOFFS.md, TRD-8).
 - STR-22: Not a general text editor or IDE. Experienced EUD mappers edit .eps files in their own editor; the program
   uses them as written.
-- STR-23: Not a web app yet. The program is native first (Windows, macOS, Linux); a web version is a later step
+- STR-23: Not a web app. The program is native (Windows, macOS, Linux). A web version is out of scope, with no date
   (TRADEOFFS.md, TRD-1).
 - STR-24: Not a reverse-engineering project. The program reads and writes the game's documented and community-known
   formats. It does not copy the reference engine's code or internal order.

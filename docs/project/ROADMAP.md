@@ -9,16 +9,44 @@ website (https://stardraft.app, made by website/build.py, which has their Korean
 only these, and the sentence under each section heading. The next paragraph tells the problem that the feature solves,
 and other notes. A push of this file updates the website (the Website workflow).
 
-Until the 1.0 release, the work is stabilization (fixes), so the roadmap has no Now section.
+1.0 is the next large release (2026-12-30). The Now section is what 1.0 needs. Everything in Next and Later comes after
+1.0. A web version is out of scope, with no date (TRADEOFFS.md, TRD-1).
 
-## Next
+1.0 is ready when each item of the Now section is done and these are true:
 
-Make StarDraft 2 a more powerful creation suite.
+- No open crash, lost work or map that the game refuses, where we can reproduce it (FEEDBACK.md, order 1 and 2).
+- The checks of docs/dev/in-game-checks.md are run and their results are in it, except those of experimental features.
+- The KPI targets are met (`tools/kpi.py gate`), on Windows. macOS and Linux start, open, save and build.
+- The features of SHL-150 (docs/spec/shell.md) are each public or stay hidden, by the owner's decision.
+- The help, the website and the videos show the program as it is in 1.0.
 
+## Now
+
+What 1.0 needs: a stable program, and no work lost.
+
+- [ ] **R73 Stable on every computer.** *Tag:* Platform.
+  StarDraft 2 starts and runs with old and new video cards, on Windows, macOS and Linux, and does not lose work.
+
+  Open reports: the whole computer stops at the start with old GeForce cards (#506; a change is on master and waits for
+  the reporters), Vulkan flicker on an AMD card (#240), a crash on Qualcomm Adreno (#308), clicks beside the cursor
+  after a game (#507), Korean text that shows wrong (#357), and EUD Freeze on macOS and Linux (#99, in euddraft).
+- [ ] **R74 Triggers you can trust.** *Tag:* EUD, UMS.
+  Each condition, action and value does in the game what its text says, in EUD, Classic and Dynamic triggers.
+
+  Most mappers who do not make melee maps use most of their time in triggers, and many blocks are not tested in the game
+  yet (feedback #340). Build each block in a small map, run it in the simulator, then run the rest in StarCraft. Fix what
+  is wrong, and write what is missing as new items for after 1.0. The items below with "Still to check in the game" are
+  part of this.
+- [ ] **R75 Reliable Cosmonarchy maps.** *Tag:* Mods, Terrain.
+  Cosmonarchy opens every map that StarDraft 2 saves, and the mod's terrain gets the correct blends.
+
+  Reports: the mod refuses maps saved by StarDraft 2 until SCMDraft 2 saves them again (#300), and blends that are
+  missing or wrong (#174, #187, #200, #303). Try #300 again first: two causes in the string table were fixed on
+  2026-12-29 and 2026-12-30 (#484), and both are possibly the reason.
 - [ ] **R71 Ramp fixes.** *Tag:* Terrain.
   The ramps that StarDraft 2 makes (the Ramp brush, Terrain > Custom ramps, map generation and symmetry) have the
   correct tiles on each tileset, are walkable from the low ground to the high ground, and have no places where units get
-  stuck. Before 1.0.
+  stuck.
 
   Mappers report ramps where units get stuck: a ramp is a narrow way, and a single minitile that units cannot walk on
   is enough. A mirrored ramp must face the other way (feedback #165), and a ramp must follow the cliff edge
@@ -27,6 +55,27 @@ Make StarDraft 2 a more powerful creation suite.
   Done (2026-12-29): mirrored ramps face the other way, with the Ramp brush too (OBJ-56, TER-133), with the files of
   StarCraft: Remastered, StarCraft 1.16.1 and Cosmonarchy. A ramp that large units get up comes first (TER-73, TER-134);
   the game's own narrow ramps of Space Platform and Installation still stop an Ultralisk where no wider one fits.
+
+  Left for 1.0: the ramps on Cosmonarchy maps (feedback #468, with terrain blends, not only doodads; the owner does it),
+  and a look at the new ramps in the game.
+- [ ] **R43 Collaborative editing.** *Tag:* Capability.
+  Two or more people edit the same map at the same time.
+
+  Only one person can edit a map at a time. Teams send files to each other.
+
+  Status (2026-12-30): in every build since 0.9.5, as experimental. Invited people edit the map only, not the triggers of
+  an EUD project (that is for after 1.0). Left for 1.0: checks C1 to C3 of docs/dev/in-game-checks.md, a long session
+  with more than two people, then take the word experimental away.
+- [ ] **R76 Projects that keep working.** *Tag:* Capability.
+  Projects, triggers and settings that you make with 1.0 open in every later version.
+
+  Until 1.0, StarDraft's own files change with no migration (TRADEOFFS.md, TRD-5). From 1.0, a change to a format reads
+  the old files too. Keep a sample of each file from 1.0 as a test, and open it in each build.
+
+## Next
+
+After 1.0: make StarDraft 2 a more powerful creation suite.
+
 - [x] **R70 Unit vision overlay.** *Tag:* Capability.
   Cover the map with fog of war and cut out the area that the units can see. A list in the Overlays card selects the
   player: All players (the default) or one player.
@@ -131,7 +180,7 @@ Make StarDraft 2 a more powerful creation suite.
   Mappers can only fill a Reaver or a Carrier, which uses many of the map's units, or write epScript. The Scarabs and
   Interceptors are units inside the Reaver or the Carrier, so the block must add or remove them safely, and at a low cost
   in the game.
-- [ ] **R65 Map history and versions.** *Tag:* Capability.
+- [x] **R65 Map history and versions.** *Tag:* Capability.
   Map properties has a Backup option that keeps each change of the map in the map file. Go back to any time, as in a
   time machine, and keep named versions that you can export one at a time or all together.
 
@@ -157,6 +206,10 @@ Make StarDraft 2 a more powerful creation suite.
   repository, as in git, with no branches necessary; finding an old version of a map is the problem today. "Step by step
   playback" (Btyb88): record each terrain edit and play it back as a replay of how the map was made (Milestone: rewind
   and play, export as a video, together with Immersive mode).
+
+  Done (0.9.9): Map properties > Keep history keeps the edits in the map file. Edit > History > Map history goes back to
+  any of them or saves one as a new map, and the Timeline plays them and exports a video. Not made: names for versions,
+  and a tree of branches. They go with R47.
 - [ ] **R47 Version history.** *Tag:* Capability.
   Compare two versions of a map or project, and merge the changes.
 
@@ -255,7 +308,7 @@ Make StarDraft 2 a more powerful creation suite.
 
   Done (2026-10-18): At intervals counts each next time from the last due time, so it does not drift; after more
   than one interval missed (the trigger was off), it counts from then. Still to check in the game.
-- [ ] **R23 Batch trigger generation.** *Tag:* UMS.
+- [x] **R23 Batch trigger generation.** *Tag:* UMS.
   In Classic triggers, blocks of actions that repeat for each player, location or unit type ("For each unit in ..."),
   and that can nest.
 
@@ -266,6 +319,10 @@ Make StarDraft 2 a more powerful creation suite.
   quotes around locations and switches without a name, shows help for the selected condition or action, and selects
   several conditions or actions (Ctrl+click, Shift+click) to delete them. Still to check in the game: a trigger with
   more than 64 actions becomes several triggers, linked by a switch; does it work for a trigger of several players?
+
+  Done (0.9.5): Dynamic triggers do this for classic maps: For each loops, variables, functions and timers, which a save
+  makes into classic triggers. The blocks on the Classic triggers page stay hidden. The game check of a trigger with more
+  than 64 actions is G4 in docs/dev/in-game-checks.md.
 - [x] **R59 Classic trigger organization.** *Tag:* UMS.
   Tools that keep Classic triggers in order: quick find, search, and comments that put the triggers into groups.
 
@@ -365,25 +422,32 @@ Exploring how to enable the next evolution of StarCraft creations.
   Make a replay of the map with computer players, and watch it in StarCraft.
 
   To see a map in the game, a mapper must start a game and play it.
-- [ ] **R42 Map import from scmscx.com.** *Tag:* Capability.
+- [x] **R42 Map import from scmscx.com.** *Tag:* Capability.
   Find a map on [scmscx.com](https://scmscx.com), and open it in StarDraft 2.
 
   To edit a map from scmscx.com, mappers must download it and then open the file.
+
+  Done (0.9.2): File > Import from SCMSCX.
 - [ ] **R63 More EUD blocks.** *Tag:* EUD.
   Blocks for drawing, queues and deques (with their methods and loops), and byte readers and writers.
 
   These need epScript today: EUDQueue and EUDDeque with their methods and loops, EUDByteReader and EUDByteWriter, and
   drawing. What drawing should draw (shapes of units or sprites, as Korean EUD maps make them, or text on the screen)
   is being looked into.
-- [ ] **R57 Custom keyboard shortcuts.** *Tag:* UI.
+- [x] **R57 Custom keyboard shortcuts.** *Tag:* UI.
   A menu where users change the keyboard shortcuts of StarDraft 2.
 
   The keyboard shortcuts are fixed. Users who come from other editors cannot use the keys that they know.
-- [ ] **R26 Remastered mod support.** *Tag:* Mods.
+
+  Done (0.9.5): Program options > Keyboard shortcuts changes the keys of the menu commands.
+- [x] **R26 Remastered mod support.** *Tag:* Mods.
   Load a StarCraft: Remastered mod (MPQ or folder) on top of the game's files, and make maps with it.
 
   StarDraft 2 reads only the game's own files. Mappers cannot use the files of a mod. Modders are not a group in
   README.md yet.
+
+  Done (0.9.9), as experimental: File > Mod makes and edits mods of StarCraft: Remastered, and maps open with a mod. It
+  stays experimental in 1.0 (STRATEGY.md, STR-3).
 - [x] **R41 Game simulation.** *Tag:* Capability.
   Simulate the game in StarDraft 2, without StarCraft. Move units and tell them to stop or attack, and see who wins a
   fight. See the resources, the supply and the unit counts change over time, with a log of each event and its time.
@@ -418,10 +482,6 @@ Exploring how to enable the next evolution of StarCraft creations.
   Start a map from a template, such as a defense map or an RPG, with its layout and triggers.
 
   Each new map starts empty. Mappers make the same layout and triggers again for each map.
-- [ ] **R43 Collaborative editing.** *Tag:* Capability.
-  Two or more people edit the same map or project at the same time.
-
-  Only one person can edit a map at a time. Teams send files to each other.
 - [x] **R28 macOS port.** *Tag:* Platform.
   StarDraft 2 on macOS.
 
@@ -434,7 +494,3 @@ Exploring how to enable the next evolution of StarCraft creations.
   StarDraft 2 runs only on Windows.
 
   Done: 0.6.0 has a Linux AppImage; CI also builds a Flatpak.
-- [ ] **R30 Web build.** *Tag:* Platform.
-  StarDraft 2 in the browser, with no installation.
-
-  Users must install StarDraft 2 to use it.

@@ -311,7 +311,7 @@ play no sound, and leave the user's settings alone.
 
 ## Deliberate tradeoffs
 
-- **SDL3 GPU, native first, web later** (TRD-1). The renderer is thin and fast. A web version, WebGPU, sokol and bgfx are
+- **SDL3 GPU, native only** (TRD-1). The renderer is thin and fast. A web version, WebGPU, sokol and bgfx are
   not used now.
 - **Own controls on every system** (TRD-2). One look and behavior on three systems. Native parts remain only where the
   system needs them: the macOS menu bar, file dialogs, the dark title bar on Windows.
@@ -330,7 +330,7 @@ play no sound, and leave the user's settings alone.
 ## Non-goals
 
 - A software renderer for the map view (WARP is the only software path, on Windows).
-- A web build now (the roadmap has it as R30).
+- A web build (TRD-1).
 
 ## Code map
 
