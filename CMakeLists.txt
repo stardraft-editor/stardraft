@@ -443,6 +443,8 @@ target_link_libraries(new_map_test PRIVATE stardraft)
 
 add_executable(paint_stress tools/paint_stress.cpp)
 target_link_libraries(paint_stress PRIVATE stardraft)
+add_executable(terrain_sim tools/terrain_sim.cpp)  # hard terrain edits, each checked, also against the mapper's rules
+target_link_libraries(terrain_sim PRIVATE stardraft)
 add_executable(save_check tools/tests/save_check.cpp)
 target_link_libraries(save_check PRIVATE stardraft)
 

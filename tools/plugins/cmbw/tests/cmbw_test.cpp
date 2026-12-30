@@ -1294,13 +1294,20 @@ int main(int argc, char** argv) {
                 check(has(raised, low) > 0 && !has(raised, copy) && same(raised), "a later edit beside the raised border changes it");
                 raised.undo(), raised.undo();
                 check(exact(raised.isomGrid()) == raisedWas, "undo does not bring the raised border back");
-                // (level on the raised one, then dragged out until it meets the terrain below: one terrain, cut open there)
+                // (level on the raised one, then dragged out past the plateau's edge: the plateau comes along, level all the way)
                 brush(raised, top, 1);
                 check(has(raised, copy) > 0 && has(raised, top) > 0 && same(raised), "it is not level on the raised one");
+                const auto plateauWas = has(raised, top);
                 raised.beginTerrainStroke();
                 for (int k = 0; k < 16; ++k) brush(raised, top, 1, 32 * k);
                 raised.endTerrainStroke();
-                check(!has(raised, copy) && same(raised), "a drag that meets the terrain below leaves two kinds of it");
+                bool mixed = false;  // (the level one beside the raised one: two kinds in one patch)
+                for (int y = 1; y < 96; ++y)
+                    for (int x = 1; x < 48; ++x)
+                        if (raised.isomGrid().exactTerrainAt(x, y) == copy)
+                            for (int d : {-1, 1}) mixed = mixed || raised.isomGrid().exactTerrainAt(x + d, y - 1) == top || raised.isomGrid().exactTerrainAt(x + d, y + 1) == top;
+                check(!mixed && same(raised), "a drag past the plateau's edge leaves two kinds of it");
+                check(has(raised, copy) > 0 && has(raised, top) >= plateauWas, "a drag past the plateau's edge cuts the plateau");
                 // Select terrain has the level patch as the terrain (TER-125).
                 Editor from(data), field(data);
                 if (!plateau(from, low) || !plateau(field, top)) continue;

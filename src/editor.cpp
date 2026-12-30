@@ -4003,9 +4003,15 @@ bool Editor::pasteTerrain(int px, int py, bool correct, PasteAt at) {
             corners.push_back({x, y, c.terrain, c.stands});
         }
     // Protected tiles: their rects' corners stay (applyTerrain), and they keep their tiles.
-    if (pinProtected(corners, kProtectMargin) == 0) {
+    const int own = pinProtected(corners, kProtectMargin);
+    if (own == 0) {
         if (!inStroke_) dropLastUndo();  // nothing to paste: all of it is on protected tiles (a stroke keeps its step)
         return false;
+    }
+    if (own > 0 && size_t(own) < corners.size()) {  // (the pinned ones stay as they are, as in applyTerrain)
+        std::vector<std::pair<int, int>> hold;
+        for (size_t i = size_t(own); i < corners.size(); ++i) hold.push_back({corners[i].x, corners[i].y});
+        isom_.holdNextApply(std::move(hold));
     }
     const std::optional<ProtectedBefore> kept = protectedBefore();
     if (!isom_.apply(corners)) {

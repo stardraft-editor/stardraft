@@ -135,6 +135,13 @@ public:
     bool sameGround(uint16_t terrain, uint16_t ground) const;
     // Steps between two terrains in the terrain tree (large if unreachable).
     int distance(uint16_t a, uint16_t b) const;
+    // For each terrain, the steps to `to` by borders that an edit may make (kNoWay: none): not through `avoid`, a ground by
+    // its center tiles only where `to` stands on it already (`like`) or it is one of `likes`, a twin's border only at the
+    // ends. distance also counts the ways that the settle then refuses.
+    static constexpr int kNoWay = 1000;
+    // The terrain that a terrain (or a copy) stands on by itself, with no twin; 0: the lowest one (withExtras).
+    uint16_t ownGround(uint16_t terrain) const;
+    std::vector<int> stepsTo(uint16_t to, uint16_t like, const std::vector<uint16_t>& avoid, const std::vector<uint16_t>& likes) const;
     // The longest of the distances between two terrains (the tree's diameter): how far an edit's terrains can need to
     // reach (IsomGrid::settleFrom stops past it).
     int diameter() const;
@@ -148,7 +155,10 @@ private:
     uint16_t firstTransition_;
     std::vector<Pair> pairs_;
     std::vector<const char*> names_;
+    bool findTwinOnly(uint16_t a, uint16_t b) const;
+    mutable std::vector<int8_t> twinOnly_;  // idCount()^2, each filled on first use (-1: not yet)
     mutable std::vector<int> distances_;  // idCount()^2, filled on first use
+    std::vector<uint16_t> ownGrounds_;  // (withExtras: ownGround of each terrain)
     std::vector<uint8_t> sameGrounds_;  // idCount()^2 (withExtras; empty: none)
     const IsomTerrainTable* game_ = nullptr;  // (withExtras: the game's table)
     bool levels_ = false;                     // (withExtras: hasLevels)
@@ -287,7 +297,7 @@ public:
     void setTileset(const struct Tileset* tileset);
     // The map's terrain table when it is not the game's (IsomTerrainTable::withExtras: a mod's terrains, whose tiles are
     // the pieces of the tileset's modTerrains, tag 1 the first); none: the game's. The next load() takes it.
-    void setTable(const IsomTerrainTable* table) { ownTable_ = table; }
+    void setTable(const IsomTerrainTable* table) { ownTable_ = table, stepsTable_ = diameterOf_ = nullptr; }
     // The tilesets of the mod's terrains whose template is another tileset's (Tileset::ModTerrain::templateEra): that
     // tileset's game tile groups (CV5) by its era; nullptr: not loaded (the terrain keeps its stand-in's tiles).
     void setTemplateTilesets(std::function<const struct Tileset*(uint8_t era)> get) { templateTileset_ = std::move(get); }
@@ -327,6 +337,7 @@ private:
     // Pull corners of rects that have no tiles for their ISOM combination one step further
     // toward `terrain`, until every changed rect can be tiled.
     void repairUntileable();
+    void repairPasses(bool careful, const std::function<void()>& passDone);
     void settleFrom(const std::vector<CornerValue>& seeds, bool markSource);
     bool rectTileable(int rx, int ry) const;
     bool pushRectToward(int rx, int ry, uint16_t terrain);
@@ -337,7 +348,14 @@ private:
     bool fixRectMinimal(int rx, int ry, uint16_t prefer, bool stacks = false, bool grow = true);
     // Can some tile for this rect sit under some tile for the rect above (the CV5 groups StarEdit picks for each)?
     bool stacksWithAbove(int rx, int ry) const;
-    bool pushRect(int rx, int ry) { uint16_t t = sourceNear(rx, ry); return t && pushRectToward(rx, ry, t); }
+    bool pushRect(int rx, int ry, bool careful);
+    int invalidInReach(std::set<std::pair<int, int>>* corners = nullptr) const;  // (the edit's own; their corners too)
+    std::map<std::pair<uint16_t, uint16_t>, std::vector<int>> steps_;  // (settleFrom: stepsTo per terrain and its ground, with
+    std::vector<uint16_t> stepsAvoid_, stepsLikes_;                     // these avoid_ and likes_)
+    const IsomTerrainTable* stepsTable_ = nullptr;
+    bool anyGround_ = false;  // (apply: the settle may take each ground that fits, where the strict rules leave no valid ISOM)
+    int reachTimes_ = 1;  // (apply: a wider reach for the settle, where the normal one leaves no valid ISOM)
+    int brokenInReach() const;  // (the invalid diamonds and untileable rects that the edit can reach)
     void encodeDirty();
     // `templates`: each mod shape as its template's (IsomTerrainTable::templateShape), for the terrain core.
     void writeIsom(Chk& chk, bool templates = false) const;
@@ -442,6 +460,21 @@ private:
     std::vector<uint16_t> isom_;        // raw slots
     std::vector<uint16_t> shapes_;      // per grid point (diamond centers only)
     std::vector<uint16_t> corners_;     // per grid point incl. 1-point margin (corners only)
+    bool changedAt(int rx, int ry) const;  // (the edit changed a corner of the rect or beside it; a mod's terrains)
+    std::vector<uint16_t> cornersBefore_;  // (the corners before the last apply; a mod's terrains, else empty)
+    std::vector<uint16_t> storedCorners_;  // (the ones before the first apply since the last store or load: changedAt)
+    // Takes away corners of a paste that can never be beside each other (not the held ones).
+    void dropClashes(std::vector<CornerValue>& asked, const std::vector<std::pair<int, int>>& hold) const;
+    // The corners that an edit of one terrain changes around it (a mod's terrains): each keeps its terrain where the way from
+    // it to the painted one has no more borders than there are corners between, else it goes back along that way.
+    std::vector<CornerValue> giveWay(const std::vector<CornerValue>& locked, uint16_t ring);
+    // Moves the corners of the rect that are farthest from the painted terrain one border closer to it along their ways, and
+    // what is around them where that needs it. False: no ways here (pushRectToward then).
+    bool pushAlongWays(int rx, int ry, uint16_t terrain);
+    std::vector<std::vector<uint16_t>> ways_;  // (giveWay: the terrains from a corner's own before the edit to the painted one)
+    std::vector<int> wayOf_;                   // (per corner, into ways_; -1: none)
+    std::vector<CornerValue> given_;  // (settleFrom: set with the seeds)
+    std::vector<uint8_t> leave_;  // per rect: untileable before the edit, which did not touch it (a mod's terrains; empty: none)
     std::vector<uint8_t> diamondDirty_; // per grid point
     std::vector<uint8_t> dirtyRects_;   // per rect
 };

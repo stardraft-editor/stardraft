@@ -224,10 +224,16 @@ group (STRATEGY.md, STR-3); StarCraft: Remastered mods are in game-mods.md. Mod 
   Two terrains can each stand on the other (High Crushed Rock and High Dirt that is on Crushed Rock). The painted terrain is then the one on
   top: High Crushed Rock goes level onto High Dirt, and High Dirt is a raised plateau on High Crushed Rock. The program keeps such a level
   patch as a copy of its terrain (`IsomTerrainTable::levelCopy`), in memory only: it has the name, the tiles and the ISOM values of the
-  terrain. A level patch that meets the terrain itself becomes one with it. A map layer does
+  terrain. A level patch that meets the terrain itself becomes one with it. A level patch that is dragged past the plateau's edge takes the
+  plateau along. A map layer does
   not store which of the two it has: a ring of High Dirt with High Crushed Rock inside, both in one layer, is level there after the layer was hidden. A terrain painted on its own ground is not such a copy: Higher
   Dirt on Highest Dirt (Higher Dirt) goes down to its own level.
   On each of these grounds a terrain has the shape that it has on its own one, with the lowest row of its walls (`IsomGrid::gameWall`).
+- MOD-135: The terrain around an edit of a mod's terrains goes down to the first ground that it has in common with the painted terrain, and up from
+  there to the painted one, one border for each corner (`IsomGrid::giveWay`). Each terrain is on a ground that the rules file gives it
+  (`IsomTerrainTable::stepsTo`), not on a terrain that only has the same center tiles. Where a border needs more room, the terrain goes farther along
+  the same way. A place that was broken before the edit, and that the edit does not touch, stays as it is. Where pasted corners ask for borders
+  that do not exist, the corners at the edge of the paste take what fits.
 - MOD-132: New variants during a stroke (TER-22) take only whole pieces of the terrain's own set, also for a terrain whose template is another
   tileset's.
 - MOD-133: The detailed tiles (TER-15) of a mod terrain are those after the first empty megatile of the mod's own tile group, and the variants
@@ -378,6 +384,8 @@ group (STRATEGY.md, STR-3); StarCraft: Remastered mods are in game-mods.md. Mod 
 
 - `tools/plugins/cmbw/tests/cmbw_test.cpp` (`cmbw_test <install> <Cosmonarchy map> <scratch dir> [Remastered install]`): the mod author's rules give terrains,
   recolor lines and math, the learned terrains, the brush on a Cosmonarchy map, an Askosi player saved and opened again, CRIG word lists. `cmbw_test --crigs` has only the checks of the CRIG values and lines and of the data changes, with no game data.
+- `tools/terrain_sim.py --exe <terrain_sim> --mod <install>`: the terrain fitting against the rules file (MOD-135, TER-I1): each terrain painted onto each other one, random
+  edits, and saved cases. Run it after a change of the settle, the repair or the rules.
 - Snapshot cases (`tools/sdl_snapshots.py`, need `--cmbwmap`): `cmbw-players-askosi`, `cmbw-solid-brush`, `cmbw-rect-variants`,
   `cmbw-terrain-mapper-new`, `cmbw-terrain-mapper-detailed`, `cmbw-terrain-mapper-fill`, `cmbw-terrain-mapper-repeat-mixed`, `cmbw-terrain-mapper-repeat-mixed-new`, `cmbw-terrain-mapper-fill-clicks`, `cmbw-terrain-mapper-file`, `cmbw-terrain-mapper-copy`, `cmbw-terrain-mapper-copy-mod`, `cmbw-terrain-mapper-stand-in`, `cmbw-options-plugins`, `cmbw-start-card`, `cmbw-file-menu`, `cmbw-reopen-starcraft`,
   `cmbw-crig-words`, `cmbw-crig-quickadd`, `cmbw-crig-comment-condition`.

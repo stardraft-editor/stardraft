@@ -127,6 +127,15 @@ uint16_t IsomTerrainTable::copyGround(uint16_t t) const {
 }
 
 bool IsomTerrainTable::twinOnly(uint16_t a, uint16_t b) const {
+    const size_t n = size_t(idCount());
+    if (a >= n || b >= n) return false;
+    if (twinOnly_.size() != n * n) twinOnly_.assign(n * n, -1);  // (the settle asks for each corner and terrain; not while withExtras adds pairs)
+    int8_t& known = twinOnly_[size_t(a) * n + b];
+    if (known < 0) known = findTwinOnly(a, b);
+    return known != 0;
+}
+
+bool IsomTerrainTable::findTwinOnly(uint16_t a, uint16_t b) const {
     bool twin = false;
     for (const auto& p : pairs_)
         if ((p.a == a && p.b == b) || (p.a == b && p.b == a)) {
@@ -240,7 +249,7 @@ std::unique_ptr<IsomTerrainTable> IsomTerrainTable::withExtras(const IsomTerrain
         if (!t->isTerrain(s.terrain) || !t->isTerrain(s.like) || s.terrain == s.like || s.like == s.ground) continue;
         if (t->linked(s.terrain, s.like)) {
             // (not where the terrain is the like ground's own one: Higher Dirt painted on Highest Dirt (Higher Dirt) goes down)
-            if (t->twinOnly(s.like, s.terrain)) both.push_back(s);
+            if (t->findTwinOnly(s.like, s.terrain)) both.push_back(s);
             continue;
         }
         const Pair* home = nullptr;
@@ -265,6 +274,10 @@ std::unique_ptr<IsomTerrainTable> IsomTerrainTable::withExtras(const IsomTerrain
         for (const Pair& p : before)
             if (p.b == s.terrain && p.ta && !p.copyOf && p.a != s.like) addLike(p, p.a, s.terrain, p.a, copy);
     }
+    t->ownGrounds_ = gameGrounds(game);
+    t->ownGrounds_.resize(size_t(t->idCount()), 0);
+    for (const auto& e : extras)
+        if (e.id < t->ownGrounds_.size()) t->ownGrounds_[e.id] = e.ground;
     if (t->hasUnsaved()) {  // (sameGround: the settle asks for each corner and terrain)
         const size_t n = size_t(t->idCount());
         t->sameGrounds_.assign(n * n, 0);
@@ -424,8 +437,42 @@ int IsomTerrainTable::distance(uint16_t a, uint16_t b) const {
     return a < n && b < n ? distances_[size_t(a) * n + b] : 1000;
 }
 
+std::vector<int> IsomTerrainTable::stepsTo(uint16_t to, uint16_t like, const std::vector<uint16_t>& avoid, const std::vector<uint16_t>& likes) const {
+    auto in = [](const std::vector<uint16_t>& l, uint16_t t) { return std::find(l.begin(), l.end(), t) != l.end(); };
+    auto unsaved = [](const Pair& p) { return p.savedGround && !p.copyOf; };
+    std::vector<int> steps(size_t(idCount()), kNoWay);
+    if (to >= steps.size()) return steps;
+    std::vector<uint16_t> queue{to};
+    steps[to] = 0;
+    for (size_t head = 0; head < queue.size(); ++head) {
+        const uint16_t t = queue[head];
+        for (const auto& p : pairs_) {
+            const uint16_t n = p.a == t ? p.b : p.b == t ? p.a : 0;
+            if (!n || steps[n] < kNoWay) continue;
+            if (p.twin && p.a != to) continue;
+            if (unsaved(p) && !(p.a == to && (p.b == like || in(likes, p.b)))) continue;
+            if (baseOf(n) != n && baseOf(to) == to) continue;  // (a copy: no way between other terrains, as in path)
+            steps[n] = steps[t] + 1;
+            if (!in(avoid, n)) queue.push_back(n);
+        }
+    }
+    return steps;
+}
+
+uint16_t IsomTerrainTable::ownGround(uint16_t terrain) const {
+    if (baseOf(terrain) != terrain) return copyGround(terrain);
+    return terrain < ownGrounds_.size() ? ownGrounds_[terrain] : uint16_t(0);
+}
+
 int IsomTerrainTable::diameter() const {
     int d = 0;
+    if (hasExtras()) {  // (by the borders that an edit may make)
+        for (uint16_t a = 1; a <= terrainCount(); ++a)
+            if (isTerrain(a))
+                for (const int k : stepsTo(a, 0, {}, {}))
+                    if (k < kNoWay) d = std::max(d, k);
+        return d;
+    }
     for (uint16_t a = 1; a <= terrainCount(); ++a)
         for (uint16_t b = uint16_t(a + 1); b <= terrainCount(); ++b)
             if (isTerrain(a) && isTerrain(b))
@@ -499,6 +546,7 @@ static bool sameVariant(const std::multimap<std::array<uint16_t, 3>, uint8_t>& v
 }
 
 bool IsomGrid::load(const Chk& chk, std::string& error) {
+    stepsTable_ = diameterOf_ = nullptr, storedCorners_.clear();  // (a new table can be at the old one's address)
     likes_.clear(), on_.clear();
     uint16_t w = 0, h = 0;
     if (!readDimensions(chk, w, h)) {
@@ -949,13 +997,168 @@ std::vector<CornerValue> IsomGrid::chooseCopies(std::vector<CornerValue> asked, 
     return asked;
 }
 
+// Corners of a paste that can never be beside each other: those copied from just off the map, where no diamond keeps them in
+// order. The one that clashes with the most others is not asked for: it takes what fits.
+void IsomGrid::dropClashes(std::vector<CornerValue>& asked, const std::vector<std::pair<int, int>>& hold) const {
+    static const int nb[8][2] = {{1, 1}, {1, -1}, {-1, 1}, {-1, -1}, {2, 0}, {-2, 0}, {0, 2}, {0, -2}};
+    std::map<std::pair<int, int>, uint16_t> at;
+    for (const auto& c : asked) at[{c.x, c.y}] = c.terrain;
+    auto clashes = [&](int x, int y, uint16_t t) {
+        int n = 0;
+        for (const auto& e : nb)
+            if (const auto i = at.find({x + e[0], y + e[1]}); i != at.end()) n += table_->distance(t, i->second) > 1;
+        return n;
+    };
+    const std::set<std::pair<int, int>> kept(hold.begin(), hold.end());
+    while (at.size() > 1) {
+        int most = 0;
+        std::pair<int, int> drop;
+        for (const auto& [p, t] : at)
+            if (const int n = clashes(p.first, p.second, t); n > most && !kept.count(p)) most = n, drop = p;
+        if (!most) break;
+        at.erase(drop);
+    }
+    asked.erase(std::remove_if(asked.begin(), asked.end(), [&](const CornerValue& c) { return !at.count({c.x, c.y}); }), asked.end());
+}
+
+std::vector<CornerValue> IsomGrid::giveWay(const std::vector<CornerValue>& locked, uint16_t ring) {
+    static const int nb[8][2] = {{1, 1}, {1, -1}, {-1, 1}, {-1, -1}, {2, 0}, {-2, 0}, {0, 2}, {0, -2}};
+    auto idx = [&](int x, int y) { return size_t(y + 1) * (rectCols_ + 3) + (x + 1); };
+    // What each corner stands on: the corner of its ground that is nearest to it in its patch (-1: none here).
+    int x0 = 1 << 30, y0 = 1 << 30, x1 = -(1 << 30), y1 = -(1 << 30);
+    for (const auto& c : locked) x0 = std::min(x0, c.x), y0 = std::min(y0, c.y), x1 = std::max(x1, c.x), y1 = std::max(y1, c.y);
+    const int area = 2 * settleReach();
+    x0 = std::max(-1, x0 - area), y0 = std::max(-1, y0 - area), x1 = std::min(rectCols_ + 1, x1 + area), y1 = std::min(rectRows_ + 1, y1 + area);
+    std::map<uint16_t, std::vector<uint16_t>> grounds;
+    auto groundsOf = [&](uint16_t t) -> const std::vector<uint16_t>& {
+        auto [it, first] = grounds.try_emplace(t);
+        if (first) {
+            it->second = table_->groundsOf(t);
+            if (const uint16_t own = table_->ownGround(t); own && std::find(it->second.begin(), it->second.end(), own) == it->second.end()) it->second.push_back(own);
+        }
+        return it->second;
+    };
+    std::vector<int> under(corners_.size(), -1);
+    std::vector<std::pair<int, int>> queue;
+    for (int y = y0; y <= y1; ++y)
+        for (int x = x0; x <= x1; ++x) {
+            if (!isCorner(x, y)) continue;
+            const uint16_t t = corner(x, y);
+            const std::vector<uint16_t>& of = groundsOf(t);
+            for (const auto& e : nb) {
+                if (!isCorner(x + e[0], y + e[1])) continue;
+                const uint16_t v = corner(x + e[0], y + e[1]);
+                if (v == t || table_->copyGround(v) == t || (std::find(of.begin(), of.end(), v) == of.end() && std::find(of.begin(), of.end(), table_->baseOf(v)) == of.end())) continue;
+                under[idx(x, y)] = int(idx(x + e[0], y + e[1])), queue.push_back({x, y});
+                break;
+            }
+        }
+    for (size_t head = 0; head < queue.size(); ++head) {
+        const auto [x, y] = queue[head];
+        for (const auto& e : nb) {
+            const int nx = x + e[0], ny = y + e[1];
+            if (nx < x0 || nx > x1 || ny < y0 || ny > y1 || !isCorner(nx, ny) || corner(nx, ny) != corner(x, y) || under[idx(nx, ny)] >= 0) continue;
+            under[idx(nx, ny)] = under[idx(x, y)], queue.push_back({nx, ny});
+        }
+    }
+    // The terrains under a corner, itself first, down to the lowest one.
+    auto down = [&](int at, uint16_t t, std::vector<uint16_t>& out) {
+        for (int n = 0; n < 24 && t; ++n) {
+            out.push_back(t);
+            at = at >= 0 ? under[size_t(at)] : -1;
+            t = at >= 0 ? corners_[size_t(at)] : table_->ownGround(t);
+        }
+    };
+    // Those under a painted terrain: its ring's here. (A paste has several terrains: each corner goes by its nearest one)
+    std::map<uint16_t, std::vector<uint16_t>> owns;
+    for (const auto& c : locked) owns.try_emplace(c.terrain, 1, c.terrain);
+    for (auto& [terrain, own] : owns) {
+        uint16_t g = ring && owns.size() == 1 ? ring : table_->ownGround(terrain);
+        if (owns.size() > 1) {  // (pasted beside one of its grounds: that one)
+            std::map<uint16_t, int> beside;
+            const std::vector<uint16_t>& of = groundsOf(terrain);
+            for (const auto& c : locked)
+                for (const auto& e : nb) {
+                    const int x = c.x + e[0], y = c.y + e[1];
+                    if (c.terrain != terrain || !isCorner(x, y) || (!locked_.empty() && locked_[idx(x, y)])) continue;
+                    if (const uint16_t v = corner(x, y); std::find(of.begin(), of.end(), v) != of.end()) ++beside[v];
+                }
+            int most = 0;
+            for (const auto& [v, times] : beside)
+                if (times > most) most = times, g = v;
+        }
+        if (!g) continue;
+        int at = -1;
+        for (const auto& c : locked)
+            for (const auto& e : nb)
+                if (at < 0 && c.terrain == terrain && isCorner(c.x + e[0], c.y + e[1]) && corner(c.x + e[0], c.y + e[1]) == g) at = int(idx(c.x + e[0], c.y + e[1]));
+        down(at, g, own);
+    }
+    // How many corners each is from the edit.
+    const int deep = settleReach() / 2;
+    std::vector<int> apart(corners_.size(), -1);
+    std::vector<uint16_t> to(corners_.size(), 0);  // (the painted terrain nearest to it)
+    std::vector<std::pair<int, int>> near;
+    for (const auto& c : locked)
+        if (isCorner(c.x, c.y) && apart[idx(c.x, c.y)] < 0) apart[idx(c.x, c.y)] = 0, to[idx(c.x, c.y)] = c.terrain, near.push_back({c.x, c.y});
+    const size_t edit = near.size();
+    for (size_t head = 0; head < near.size(); ++head) {
+        const auto [x, y] = near[head];
+        const int d = apart[idx(x, y)];
+        if (d >= 2 * deep) break;  // (twice: the repair's pushes go on along the ways)
+        for (const auto& e : nb)
+            if (isCorner(x + e[0], y + e[1]) && apart[idx(x + e[0], y + e[1])] < 0) apart[idx(x + e[0], y + e[1])] = d + 1, to[idx(x + e[0], y + e[1])] = to[idx(x, y)], near.push_back({x + e[0], y + e[1]});
+    }
+    ways_.clear(), wayOf_.assign(corners_.size(), -1);
+    std::map<std::vector<uint16_t>, int> known;
+    std::vector<uint16_t> now = corners_, way;
+    std::vector<CornerValue> out;
+    for (size_t i = 0; i < edit; ++i) now[idx(near[i].first, near[i].second)] = to[idx(near[i].first, near[i].second)];
+    for (size_t i = edit; i < near.size(); ++i) {
+        const auto [x, y] = near[i];
+        const size_t at = idx(x, y);
+        // The way from its terrain to the painted one: down to the first that is under both, and up from there.
+        const std::vector<uint16_t>& own = owns[to[at]];
+        way.clear();
+        down(int(at), corners_[at], way);
+        size_t up = own.size();
+        for (size_t k = 0; k < way.size() && up == own.size(); ++k) {
+            up = size_t(std::find(own.begin(), own.end(), way[k]) - own.begin());
+            if (up < own.size()) way.resize(k + 1);
+        }
+        if (up == own.size()) continue;
+        while (up > 0) way.push_back(own[--up]);
+        const auto [it, first] = known.try_emplace(way, int(ways_.size()));
+        if (first) ways_.push_back(way);
+        wayOf_[at] = it->second;
+        const int need = int(way.size()) - 1;
+        if (need <= apart[at]) continue;
+        const uint16_t t = way[size_t(need - apart[at])];
+        if (t != corners_[at]) now[at] = t, out.push_back({x, y, t});
+    }
+    // (borders outside the tree of ways, as a terrain on two grounds: where two of these do not fit, the wave finds one)
+    std::vector<uint8_t> drop(corners_.size(), 0);
+    for (const CornerValue& c : out)
+        for (const auto& e : nb) {
+            const int x = c.x + e[0], y = c.y + e[1];
+            if (!isCorner(x, y) || apart[idx(x, y)] < 0 || now[idx(x, y)] == corners_[idx(x, y)] || table_->distance(c.terrain, now[idx(x, y)]) <= 1) continue;
+            if (apart[idx(c.x, c.y)] >= apart[idx(x, y)]) drop[idx(c.x, c.y)] = 1;
+        }
+    out.erase(std::remove_if(out.begin(), out.end(), [&](const CornerValue& c) { return drop[idx(c.x, c.y)] != 0; }), out.end());
+    return out;
+}
+
 bool IsomGrid::apply(const std::vector<CornerValue>& asked) {
     const std::vector<std::pair<int, int>> hold = std::move(holdNext_);
     holdNext_.clear();
     if (!table_ || asked.empty()) return false;
     for (const auto& c : asked)
         if (!table_->isTerrain(c.terrain)) return false;
-    const std::vector<CornerValue> chosen = table_->hasCopies() ? chooseCopies(asked, hold) : std::vector<CornerValue>();
+    std::vector<CornerValue> chosen = table_->hasCopies() ? chooseCopies(asked, hold) : std::vector<CornerValue>();
+    if (table_->hasExtras() && std::any_of(asked.begin(), asked.end(), [&](const CornerValue& c) { return c.terrain != asked.front().terrain; })) {
+        if (chosen.empty()) chosen = asked;
+        dropClashes(chosen, hold);
+    }
     const std::vector<CornerValue>& locked = chosen.empty() ? asked : chosen;
     const size_t n = corners_.size();
     if (source_.size() != n) source_.assign(n, 0);
@@ -972,6 +1175,7 @@ bool IsomGrid::apply(const std::vector<CornerValue>& asked) {
     // settle does not take the others, so the stroke's ring is one terrain: Caution dragged from Substructure on Jungle
     // out onto Dirt keeps that Substructure, with Jungle around it, and not a seam of the two Substructures that cannot be)
     avoid_.clear(), likes_.clear(), ringOf_ = ringCopy_ = 0;
+    findLikes(locked);
     const uint16_t terrain = locked.front().terrain;
     const std::vector<uint16_t> grounds = table_->groundsOf(terrain);
     if (grounds.size() > 1) {
@@ -983,9 +1187,19 @@ bool IsomGrid::apply(const std::vector<CornerValue>& asked) {
             for (const auto& d : nb)
                 if (const int x = c.x + d[0], y = c.y + d[1]; isCorner(x, y))
                     for (size_t k = 0; k < grounds.size(); ++k)
-                        count[k] += corner(x, y) == grounds[k], far[k] += table_->distance(grounds[k], corner(x, y));
+                        count[k] += corner(x, y) == grounds[k];
+        // (by the borders that the settle may make: a ground that only looks like the one there is not near)
+        std::map<std::pair<uint16_t, uint16_t>, int> around;
+        for (const auto& c : locked)
+            for (const auto& d : nb)
+                if (const int x = c.x + d[0], y = c.y + d[1]; isCorner(x, y)) ++around[{corner(x, y), likeAt(x, y)}];
+        for (const auto& [there, times] : around) {
+            const std::vector<int> steps = table_->stepsTo(there.first, there.second, {}, {});
+            for (size_t k = 0; k < grounds.size(); ++k) far[k] += steps[grounds[k]] * times;
+        }
         for (size_t k = 0; k < grounds.size(); ++k)
-            if (table_->sameGround(terrain, grounds[k])) far[k] = std::numeric_limits<int>::max();
+            // (nor one that also stands on the terrain itself: the corners do not say which one is on the other)
+            if (table_->sameGround(terrain, grounds[k]) || table_->twinOnly(grounds[k], terrain)) far[k] = std::numeric_limits<int>::max();
         size_t best = size_t(std::max_element(count.begin(), count.end()) - count.begin());
         // (the stroke's ground stays while the stroke is beside it, or beside none of them: over another of them only, as
         // from one plateau to the next, the stroke goes on with that one)
@@ -1010,9 +1224,64 @@ bool IsomGrid::apply(const std::vector<CornerValue>& asked) {
         strokeTerrain_ = terrain, strokeGround_ = grounds[best];
         if (table_->sameGround(terrain, grounds[best])) likes_.assign(1, grounds[best]);
     }
-    findLikes(locked);
     painted_ = terrain;
-    settleFrom(locked, true);
+    const bool own = table_->hasExtras();
+    cornersBefore_ = own ? corners_ : std::vector<uint16_t>();
+    if (storedCorners_.size() != cornersBefore_.size()) storedCorners_ = cornersBefore_;
+    leave_.clear();
+    given_.clear(), ways_.clear(), wayOf_.clear();
+    if (own && held_.empty()) given_ = giveWay(locked, grounds.size() > 1 ? strokeGround_ : uint16_t(0));
+    if (own) {
+        // The strict rules first. Where they leave a diamond with no shape (another ground of the terrain that may not be
+        // used, no more room), without them, and then with more room; the best of these.
+        const auto source = source_;
+        const auto shapes = shapes_;
+        const auto avoid = avoid_;
+        auto given = given_;
+        const uint16_t ringOf = ringOf_;
+        int best = 1 << 30;
+        std::vector<uint16_t> bestCorners, bestShapes, bestSource;
+        const bool mixed = std::any_of(locked.begin(), locked.end(), [&](const CornerValue& c) { return c.terrain != locked.front().terrain; });
+        std::set<std::pair<int, int>> clash;  // (the corners of the diamonds with no shape, in each try)
+        for (int n = 0, freed = 0; best && (n < 4 || (mixed && freed < 8)); ++n) {
+            if (n == 4) {
+                // (a paste whose edge asks for what nothing beside it can meet: those corners take what fits)
+                const auto clashing = [&](const CornerValue& c) {
+                    return clash.count({c.x, c.y}) && (held_.empty() || !held_[size_t(c.y + 1) * (rectCols_ + 3) + (c.x + 1)]);
+                };
+                const auto going = std::count_if(chosen.begin(), chosen.end(), clashing);
+                if (!going || size_t(going) == chosen.size()) break;
+                chosen.erase(std::remove_if(chosen.begin(), chosen.end(), [&](const CornerValue& c) {
+                    if (!clashing(c)) return false;
+                    locked_[size_t(c.y + 1) * (rectCols_ + 3) + (c.x + 1)] = 0;
+                    return true;
+                }), chosen.end());
+                corners_ = cornersBefore_, shapes_ = shapes, source_ = source;
+                if (held_.empty()) given = giveWay(chosen, 0);
+                clash.clear(), n = 0, ++freed;
+            }
+            if (n || freed) corners_ = cornersBefore_, shapes_ = shapes, source_ = source;
+            reachTimes_ = n < 2 ? 1 : 3;
+            anyGround_ = n & 1;
+            if (anyGround_) avoid_.clear(), ringOf_ = 0, given_.clear();
+            else avoid_ = avoid, ringOf_ = ringOf, given_ = given;
+            settleFrom(locked, true);
+            if (const int bad = invalidInReach(mixed ? &clash : nullptr); bad < best) best = bad, bestCorners = corners_, bestShapes = shapes_, bestSource = source_;
+        }
+        reachTimes_ = 1, anyGround_ = false, avoid_ = avoid, ringOf_ = ringOf;
+        corners_ = std::move(bestCorners), shapes_ = std::move(bestShapes), source_ = std::move(bestSource);
+    } else {
+        settleFrom(locked, true);
+    }
+    given_.clear();
+    if (own) {  // (a place that was broken before and that the edit does not touch: not the edit's to repair)
+        for (int ry = std::max(0, reachY0_); ry <= std::min(rectRows_ - 1, reachY1_); ++ry)
+            for (int rx = std::max(0, reachX0_); rx <= std::min(rectCols_ - 1, reachX1_); ++rx) {
+                if (rectTileable(rx, ry) || changedAt(rx, ry)) continue;
+                if (leave_.empty()) leave_.assign(size_t(rectCols_) * rectRows_, 0);
+                leave_[size_t(ry) * rectCols_ + rx] = 1;
+            }
+    }
     painted_ = 0;
     lastTerrain_ = locked.front().terrain;
     repairUntileable();
@@ -1087,7 +1356,7 @@ int IsomGrid::settleReach() {
 // keep the wave going. `markSource` records the edit's terrain on every corner it changes.
 void IsomGrid::settleFrom(const std::vector<CornerValue>& seeds, bool markSource) {
     const size_t n = corners_.size();
-    std::vector<uint8_t> processed(n, 0);
+    std::vector<uint8_t> processed(n, 0), fresh(table_->hasExtras() ? n : 0, 0);  // (fresh: the corners that this wave set)
     auto idx = [&](int x, int y) { return size_t(y + 1) * (rectCols_ + 3) + (x + 1); };
     // Corners sharing a diamond: (+-1, +-1), (+-2, 0), (0, +-2).
     static const int nb[8][2] = {{1, 1}, {1, -1}, {-1, 1}, {-1, -1}, {2, 0}, {-2, 0}, {0, 2}, {0, -2}};
@@ -1098,10 +1367,15 @@ void IsomGrid::settleFrom(const std::vector<CornerValue>& seeds, bool markSource
     // terrains can ask for chains the space between two of them cannot hold, and then the wave never ended).
     int sx0 = 1 << 30, sy0 = 1 << 30, sx1 = -(1 << 30), sy1 = -(1 << 30);
     for (const auto& c : seeds) sx0 = std::min(sx0, c.x), sy0 = std::min(sy0, c.y), sx1 = std::max(sx1, c.x), sy1 = std::max(sy1, c.y);
-    const int reach = settleReach();
+    const int reach = settleReach() * reachTimes_;
     // (the game's terrains: no limit, as StarEdit's settle; a mod's only)
     const bool limited = table_->hasExtras();
-    auto inReach = [&](int x, int y) { return !limited || (x >= sx0 - reach && x <= sx1 + reach && y >= sy0 - reach && y <= sy1 + reach); };
+    // (the repair's waves stay in the edit's reach: what they break past it no one would see or repair)
+    const bool repair = limited && !markSource && reachX1_ >= reachX0_;
+    auto inReach = [&](int x, int y) {
+        if (repair && (x < reachX0_ || x > reachX1_ + 1 || y < reachY0_ || y > reachY1_ + 1)) return false;
+        return !limited || (x >= sx0 - reach && x <= sx1 + reach && y >= sy0 - reach && y <= sy1 + reach);
+    };
     if (markSource) {
         if (limited) reachX0_ = sx0 - reach, reachY0_ = sy0 - reach, reachX1_ = sx1 + reach, reachY1_ = sy1 + reach;
         else reachX0_ = 0, reachX1_ = -1;  // (no reach: repairUntileable runs where the edit made rects dirty)
@@ -1113,11 +1387,28 @@ void IsomGrid::settleFrom(const std::vector<CornerValue>& seeds, bool markSource
         if (markSource) sourceAt(c.x, c.y) = c.terrain;
         queue.push_back({c.x, c.y});
     }
+    if (markSource)
+        for (const auto& c : given_) {
+            setCorner(c.x, c.y, c.terrain);
+            processed[idx(c.x, c.y)] = fresh[idx(c.x, c.y)] = 1;
+            sourceAt(c.x, c.y) = seeds.front().terrain;
+            queue.push_back({c.x, c.y});
+        }
     for (size_t i = 0; i < held_.size(); ++i)  // (settled as they are: the wave fits round them, and they do not start it)
         if (held_[i]) processed[i] = 1;
+    if (limited && !markSource)  // (a repair: what the edit painted stays)
+        for (size_t i = 0; i < locked_.size(); ++i)
+            if (locked_[i]) processed[i] = 1;
     const std::vector<uint16_t> ringGrounds = ringOf_ ? table_->groundsOf(ringOf_) : std::vector<uint16_t>();
     uint16_t terrains = table_->terrainCount();
     while (table_->isTerrain(uint16_t(terrains + 1))) ++terrains;  // (the copies: levelCopy)
+    if (limited && (stepsTable_ != table_ || stepsAvoid_ != avoid_ || stepsLikes_ != likes_)) steps_.clear(), stepsTable_ = table_, stepsAvoid_ = avoid_, stepsLikes_ = likes_;
+    auto wayTo = [&](uint16_t t, uint16_t like) -> const std::vector<int>& {
+        auto [it, first] = steps_.try_emplace({t, like});
+        if (first) it->second = table_->stepsTo(t, like, avoid_, likes_);
+        return it->second;
+    };
+    constexpr int kAhead = 6;
     for (size_t head = 0; head < queue.size(); ++head) {
         auto [x, y] = queue[head];
         for (const auto& d : nb) {
@@ -1125,10 +1416,11 @@ void IsomGrid::settleFrom(const std::vector<CornerValue>& seeds, bool markSource
             if (!isCorner(cx, cy) || processed[idx(cx, cy)] || !inReach(cx, cy)) continue;
             processed[idx(cx, cy)] = 1;
             uint16_t settled[8], stands[8];  // (the settled ones beside it, and the ground each stood on: likeAt)
+            bool made[8];                    // (this edit's own)
             int ns = 0;
             for (const auto& e : nb) {
                 int sx = cx + e[0], sy = cy + e[1];
-                if (isCorner(sx, sy) && processed[idx(sx, sy)] && !(sx == cx && sy == cy)) stands[ns] = likeAt(sx, sy), settled[ns++] = corner(sx, sy);
+                if (isCorner(sx, sy) && processed[idx(sx, sy)] && !(sx == cx && sy == cy)) made[ns] = limited && fresh[idx(sx, sy)], stands[ns] = likeAt(sx, sy), settled[ns++] = corner(sx, sy);
             }
             uint16_t old = corner(cx, cy);
             auto worst = [&](uint16_t t) {
@@ -1136,9 +1428,31 @@ void IsomGrid::settleFrom(const std::vector<CornerValue>& seeds, bool markSource
                 for (int i = 0; i < ns; ++i) m = std::max(m, table_->distance(t, settled[i]));
                 return m;
             };
-            if (worst(old) <= 1) continue;
+            if (worst(old) <= 1) {
+                // (a mod's terrains: it stays, and it is not settled: what the wave sets beside it later can still change it)
+                if (limited) processed[idx(cx, cy)] = 0;
+                continue;
+            }
+            // (a mod's terrains: the settled corners farther away, each terrain with the fewest corners between. A terrain that
+            // needs more borders to one of them than there is room for would leave a place with none that fits)
+            std::vector<std::pair<const std::vector<int>*, int>> ahead;
+            if (limited) {
+                std::vector<std::pair<uint16_t, int>> seen;
+                for (int dy = -2 * kAhead; dy <= 2 * kAhead; ++dy)
+                    for (int dx = -(2 * kAhead - std::abs(dy)); dx <= 2 * kAhead - std::abs(dy); dx += 2) {
+                        const int apart = (std::abs(dx) + std::abs(dy)) / 2;
+                        if (apart < 2 || !isCorner(cx + dx, cy + dy) || !processed[idx(cx + dx, cy + dy)]) continue;
+                        const uint16_t t = corner(cx + dx, cy + dy);
+                        const auto it = std::find_if(seen.begin(), seen.end(), [&](const auto& s) { return s.first == t; });
+                        if (it == seen.end()) seen.push_back({t, apart});
+                        else it->second = std::min(it->second, apart);
+                    }
+                for (const auto& [t, apart] : seen) ahead.push_back({&wayTo(t, 0), apart});
+            }
             uint16_t best = old;
-            int bestWorst = 1 << 20, bestDist = 1 << 20;
+            int bestWorst = 1 << 20, bestDist = 1 << 20, bestNear = -1, bestShort = 1 << 20;
+            const std::vector<int>* steps = nullptr;
+            if (limited) steps = &wayTo(old, likeAt(cx, cy));
             for (uint16_t t = 1; t <= terrains; ++t) {
                 if (!table_->isTerrain(t) || std::find(avoid_.begin(), avoid_.end(), t) != avoid_.end()) continue;
                 // (a copy: only where the edit or a corner beside has it)
@@ -1147,23 +1461,33 @@ void IsomGrid::settleFrom(const std::vector<CornerValue>& seeds, bool markSource
                 // Outpost painted on Snow)
                 bool twinBeside = false;
                 for (int i = 0; i < ns && t != painted_; ++i) twinBeside = twinBeside || table_->twinOnly(t, settled[i]);
-                if (twinBeside) continue;
+                // (nor the other way round, under one that the edit made)
+                for (int i = 0; i < ns; ++i) twinBeside = twinBeside || (made[i] && settled[i] != painted_ && table_->twinOnly(settled[i], t));
+                if (twinBeside && !anyGround_) continue;
                 if (ringOf_ && t != ringOf_ && t != ringCopy_ && std::find(settled, settled + ns, ringOf_) != settled + ns && std::find(ringGrounds.begin(), ringGrounds.end(), t) != ringGrounds.end())
                     continue;
                 // Prefer terrains compatible with every settled neighbor, then the closest to the old one.
-                int w = worst(t), dd = table_->distance(t, old);
+                int w = worst(t), dd = !steps ? table_->distance(t, old) : (*steps)[t] < IsomTerrainTable::kNoWay ? (*steps)[t] : IsomTerrainTable::kNoWay + table_->distance(t, old);
                 int key = w <= 1 ? 0 : w;
-                if (!(key < bestWorst || (key == bestWorst && dd < bestDist))) continue;
+                // (of two just as near, the one that is there: a plateau keeps the ground that it stands on)
+                int near = 0;
+                if (limited)
+                    for (const auto& e : nb) near += isCorner(cx + e[0], cy + e[1]) && corner(cx + e[0], cy + e[1]) == t;
+                int shortOf = 0;  // (the borders that there is no room for)
+                for (const auto& [way, apart] : ahead)
+                    if ((*way)[t] < IsomTerrainTable::kNoWay) shortOf += std::max(0, (*way)[t] - apart);
+                if (std::tuple(key, shortOf, dd, -near) >= std::tuple(bestWorst, bestShort, bestDist, -bestNear)) continue;
                 // (a ground by its center tiles only: where it is already, never made; MOD-131)
                 if (std::find(likes_.begin(), likes_.end(), t) == likes_.end()) {
-                    bool made = table_->sameGround(old, t) && likeAt(cx, cy) != t;
-                    for (int i = 0; i < ns && !made; ++i) made = table_->sameGround(settled[i], t) && stands[i] != t;
-                    if (made) continue;
+                    bool brings = false;  // (one beside `old`: stepsTo does not count it as a way there)
+                    for (int i = 0; i < ns && !brings; ++i) brings = table_->sameGround(settled[i], t) && stands[i] != t;
+                    if (brings && !anyGround_) continue;
                 }
-                best = t, bestWorst = key, bestDist = dd;
+                best = t, bestWorst = key, bestDist = dd, bestNear = near, bestShort = shortOf;
             }
             if (best == old) continue;
             setCorner(cx, cy, best);
+            if (limited) fresh[idx(cx, cy)] = 1;
             if (markSource) sourceAt(cx, cy) = sourceAt(x, y);
             queue.push_back({cx, cy});
         }
@@ -1475,8 +1799,60 @@ bool IsomGrid::fixRectMinimal(int rx, int ry, uint16_t prefer, bool stacks, bool
     return true;
 }
 
+bool IsomGrid::pushAlongWays(int rx, int ry, uint16_t terrain) {
+    if (wayOf_.size() != corners_.size()) return false;
+    static const int nb[8][2] = {{1, 1}, {1, -1}, {-1, 1}, {-1, -1}, {2, 0}, {-2, 0}, {0, 2}, {0, -2}};
+    auto idx = [&](int x, int y) { return size_t(y + 1) * (rectCols_ + 3) + (x + 1); };
+    auto locked = [&](int x, int y) { return !locked_.empty() && locked_[idx(x, y)] != 0; };
+    auto left = [&](int x, int y) {  // (the borders from the corner to the painted terrain; -1: not on its way)
+        if (locked(x, y)) return corner(x, y) == terrain ? 0 : -1;
+        const int w = wayOf_[idx(x, y)];
+        if (w < 0) return -1;
+        const auto& way = ways_[size_t(w)];
+        const auto at = std::find(way.begin(), way.end(), corner(x, y));
+        return at == way.end() || way.back() != terrain ? -1 : int(way.end() - at) - 1;
+    };
+    const int par = (rx + ry) & 1, ax = rx, ay = par ? ry + 1 : ry, bx = rx + 1, by = par ? ry : ry + 1;
+    const int pts[6][2] = {{ax - 1, ay}, {ax, ay - 1}, {ax + 1, ay}, {ax, ay + 1}, {bx + 1, by}, {bx, par ? by - 1 : by + 1}};
+    // (toward what this edit paints there: the rect's source can be an earlier edit's)
+    uint16_t to = 0;
+    for (const auto& p : pts)
+        if (const int w = isCorner(p[0], p[1]) && !locked(p[0], p[1]) ? wayOf_[idx(p[0], p[1])] : -1; w >= 0) {
+            const uint16_t end = ways_[size_t(w)].back();
+            if (to && to != end) return false;
+            to = end;
+        }
+    if (to) terrain = to;
+    int far = 0;
+    for (const auto& p : pts) {
+        const int n = isCorner(p[0], p[1]) ? left(p[0], p[1]) : -1;
+        if (n < 0) return false;
+        far = std::max(far, n);
+    }
+    if (!far) return false;
+    std::vector<std::pair<int, int>> queue;
+    auto move = [&](int x, int y, int to) {
+        const auto& way = ways_[size_t(wayOf_[idx(x, y)])];
+        setCorner(x, y, way[way.size() - 1 - size_t(to)]);
+        queue.push_back({x, y});
+    };
+    for (const auto& p : pts)
+        if (!locked(p[0], p[1]) && left(p[0], p[1]) == far) move(p[0], p[1], far - 1);
+    for (size_t head = 0; head < queue.size(); ++head) {
+        const auto [x, y] = queue[head];
+        const int n = left(x, y);
+        for (const auto& e : nb) {
+            const int nx = x + e[0], ny = y + e[1];
+            if (!isCorner(nx, ny) || locked(nx, ny)) continue;
+            if (left(nx, ny) > n + 1) move(nx, ny, n + 1);
+        }
+    }
+    return !queue.empty();
+}
+
 bool IsomGrid::pushRectToward(int rx, int ry, uint16_t terrain) {
     if (rx < 0 || ry < 0 || rx >= rectCols_ || ry >= rectRows_) return false;
+    if (pushAlongWays(rx, ry, terrain)) return true;
     int par = (rx + ry) & 1;
     // Diamond centers of this rect, and its six corner points.
     int ax = rx, ay = par ? ry + 1 : ry, bx = rx + 1, by = par ? ry : ry + 1;
@@ -1500,7 +1876,8 @@ bool IsomGrid::pushRectToward(int rx, int ry, uint16_t terrain) {
     if (far <= 1) return false;
     std::vector<CornerValue> moved;
     for (const auto& p : pts) {
-        if (!held_.empty() && held_[size_t(p[1] + 1) * (rectCols_ + 3) + (p[0] + 1)]) continue;
+        const size_t at = size_t(p[1] + 1) * (rectCols_ + 3) + (p[0] + 1);
+        if ((!held_.empty() && held_[at]) || (table_->hasExtras() && !locked_.empty() && locked_[at])) continue;
         auto path = wayTo(corner(p[0], p[1]));
         if (path.size() == far) moved.push_back({p[0], p[1], path[path.size() - 2]});
     }
@@ -1510,7 +1887,89 @@ bool IsomGrid::pushRectToward(int rx, int ry, uint16_t terrain) {
     return !moved.empty();
 }
 
+bool IsomGrid::changedAt(int rx, int ry) const {
+    if (storedCorners_.size() != corners_.size()) return true;
+    for (int y = ry - 1; y <= ry + 2; ++y)
+        for (int x = rx - 1; x <= rx + 2; ++x)
+            if (isCorner(x, y) && corner(x, y) != storedCorners_[size_t(y + 1) * (rectCols_ + 3) + (x + 1)]) return true;
+    return false;
+}
+
+int IsomGrid::invalidInReach(std::set<std::pair<int, int>>* corners) const {
+    auto before = [&](int x, int y) { return isCorner(x, y) && cornersBefore_.size() == corners_.size() ? cornersBefore_[size_t(y + 1) * (rectCols_ + 3) + (x + 1)] : uint16_t(0); };
+    int n = 0;
+    for (int y = std::max(0, reachY0_ - 3); y < std::min(rectRows_ + 1, reachY1_ + 4); ++y)  // (the ones on the map's edge too)
+        for (int x = std::max(0, reachX0_ - 3); x < std::min(rectCols_ + 1, reachX1_ + 4); ++x) {
+            if (((x + y) & 1) || table_->shapeFor(cornersOf(x, y))) continue;
+            if (cornersOf(x, y) == std::array<uint16_t, 4>{before(x - 1, y), before(x, y - 1), before(x + 1, y), before(x, y + 1)}) continue;
+            ++n;
+            if (corners) corners->insert({{x - 1, y}, {x, y - 1}, {x + 1, y}, {x, y + 1}});
+        }
+    return n;
+}
+
+int IsomGrid::brokenInReach() const {
+    int n = 100 * invalidInReach();  // (much worse than a rect with no tiles)
+    for (int y = std::max(0, reachY0_ - 3); y <= std::min(rectRows_ - 1, reachY1_ + 3); ++y)  // (3: what a change at its edge can touch)
+        for (int x = std::max(0, reachX0_ - 3); x <= std::min(rectCols_ - 1, reachX1_ + 3); ++x) {
+            n += !rectTileable(x, y) && (leave_.empty() || !leave_[size_t(y) * rectCols_ + x]);
+        }
+    return n;
+}
+
+bool IsomGrid::pushRect(int rx, int ry, bool careful) {
+    const uint16_t t = sourceNear(rx, ry);
+    if (!t) return false;
+    if (!careful) return pushRectToward(rx, ry, t);
+    // (a push can break more than it repairs; then it is taken back)
+    const auto corners = corners_;
+    const auto shapes = shapes_;
+    const int before = brokenInReach();
+    if (!pushRectToward(rx, ry, t)) return false;
+    if (brokenInReach() < before) return true;
+    corners_ = corners, shapes_ = shapes;
+    return false;
+}
+
 void IsomGrid::repairUntileable() {
+    if (!table_->hasExtras() || reachX1_ < reachX0_) return repairPasses(false, [] {});
+    // A mod's terrains can ask for more room than there is: the pushes then break more than they repair. What the best pass
+    // left counts, and where that is not whole, once more with each push that does not help taken back.
+    const auto corners = corners_;
+    const auto shapes = shapes_;
+    // (a broken place counts as much as this many changed corners)
+    constexpr int kBroken = 100, kNoPiece = 5;
+    auto cost = [&] {
+        int n = brokenInReach() * kBroken;
+        if (!pieces_.empty()) {  // (and the rects that the template has tiles for, and the mod's set no piece)
+            for (int y = std::max(0, reachY0_); y <= std::min(rectRows_ - 1, reachY1_); ++y)
+                for (int x = std::max(0, reachX0_); x <= std::min(rectCols_ - 1, reachX1_); ++x) {
+                    if (!rectTileable(x, y)) continue;
+                    piecesOnly_ = true;
+                    n += kNoPiece * !rectTileable(x, y);
+                    piecesOnly_ = false;
+                }
+        }
+        for (size_t i = 0; i < corners_.size(); ++i) n += corners_[i] != corners[i];
+        return n;
+    };
+    int best = cost();
+    auto bestCorners = corners_;
+    auto bestShapes = shapes_;
+    bool ties = true;
+    auto passDone = [&] {
+        const int now = cost();
+        if (now < best || (ties && now == best)) best = now, bestCorners = corners_, bestShapes = shapes_;
+    };
+    repairPasses(false, passDone);
+    if (best >= kBroken) {
+        corners_ = corners, shapes_ = shapes, ties = false;
+        repairPasses(true, passDone);
+    }
+    corners_ = bestCorners, shapes_ = bestShapes;
+}
+
+void IsomGrid::repairPasses(bool careful, const std::function<void()>& passDone) {
     size_t lastBad = SIZE_MAX;  // (a pass that leaves no fewer untileable rects than the one before: the end)
     for (int pass = 0; pass < 16; ++pass) {
         bool changed = false;
@@ -1522,6 +1981,7 @@ void IsomGrid::repairUntileable() {
                 auto dirtyAt = [&](int x, int y) { return inGrid(x, y) && diamondDirty_[size_t(y) * (rectCols_ + 1) + x]; };
                 if (!dirtyAt(ax, ay) && !dirtyAt(bx, by)) continue;
                 // (within the edit's reach only: past it a rect keeps its terrain; the fixes do not run on across the map)
+                if (!leave_.empty() && leave_[size_t(ry) * rectCols_ + rx]) continue;
                 if (reachX1_ >= reachX0_ && (rx < reachX0_ || rx > reachX1_ || ry < reachY0_ || ry > reachY1_)) continue;
                 if (rectTileable(rx, ry)) {
                     // A mod's terrain where its set has no piece for the rect: the smallest change that gives it one,
@@ -1536,8 +1996,9 @@ void IsomGrid::repairUntileable() {
                 // The smallest fix first (keeps thin walls thin), the old push toward the painted
                 // terrain only when none exists.
                 ++bad;
-                changed |= fixRectMinimal(rx, ry, sourceNear(rx, ry)) || pushRect(rx, ry);
+                changed |= fixRectMinimal(rx, ry, sourceNear(rx, ry)) || pushRect(rx, ry, careful);
             }
+        if (changed) passDone();
         // (a mod's terrains: a pass that leaves no fewer untileable rects is the end; only the pieces-only fixes left: they
         // run on while they change)
         if (!changed || (table_->hasExtras() && bad && bad >= lastBad)) break;
@@ -1773,7 +2234,9 @@ bool IsomGrid::store(Chk& chk, std::string& error) {
         // shape is one StarEdit would not produce. Widen the edit there and regenerate.
         if (pass >= 6 || !lastTerrain_) break;
         bool pushed = false;
-        const auto breaks = stackBreaks(work, touched);
+        auto breaks = stackBreaks(work, touched);
+        if (own)  // (a seam that was there before, where the edit changed nothing, stays: its repair ran on along the wall)
+            breaks.erase(std::remove_if(breaks.begin(), breaks.end(), [&](const auto& r) { return !changedAt(r.first, r.second) && !changedAt(r.first, r.second - 1); }), breaks.end());
         // (no fewer breaks than the pass before: the changes do not help, more would only spread the terrain)
         if (own && pass > 0 && breaks.size() >= lastBreaks) break;
         lastBreaks = breaks.size();
@@ -1805,6 +2268,7 @@ bool IsomGrid::store(Chk& chk, std::string& error) {
         if (!pushed) break;
         repairUntileable();
     }
+    storedCorners_.clear();
     if (own) {
         writeIsom(chk);
         putPieces(chk, work, touched);
