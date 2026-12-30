@@ -234,7 +234,10 @@ and the guests (TRG-140, TRD-13).
 
 SVC-51: The host's order is the truth. An edit is a patch of absolute values; the last patch in the host's order wins for
 each cell. A program reads its own edits as the difference of the map from what it sent last, so no tool needs to know
-about sharing.
+about sharing. What two people make at the same moment both stays: each program takes new unit serials, location slots and
+strings from its own share of the free numbers (`Editor::setSharedNumbers`), so a member's new location can leave a gap in
+the location IDs. A string edit has only the strings that changed, by their ids. Each state of the objects that the host
+sends has the changes of one person.
 
 SVC-52: A member's edits show at once. Values from others for cells that the member changed and the host has not confirmed
 wait.
@@ -266,7 +269,8 @@ SVC-59: A guest has the Map workspace only. Map layers, the map pages, the other
 size cannot change while it is shared.
 
 SVC-60: The session ends when the map's tab closes. A lost connection gives the session up to 120 s to come back; a member that
-comes back with its ticket is let in again as the same person.
+comes back with its ticket is let in again as the same person. An edit that the host did not apply before the connection was
+lost goes again, once.
 
 SVC-61: People show their cursor (at most 20 times a second), view, tool and selection (at most 5 times a second), can ping
 a place, and can write a chat text of at most 255 bytes. A right click on the Chat column's lines copies the line

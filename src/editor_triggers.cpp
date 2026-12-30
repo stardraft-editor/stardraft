@@ -1427,7 +1427,7 @@ void Editor::renameLocation(int i, const std::string& name) {
     renameInComments(i, locationName(i), name);
     Location& l = locations_[i];
     if (l.nameString) strings_.set(l.nameString, name);
-    else l.nameString = uint16_t(strings_.add(name));
+    else l.nameString = uint16_t(addLocationName(name));
     strings_.write(chk_);
     writeLocations(chk_, locations_);
     commit(false);
@@ -1507,7 +1507,7 @@ bool Editor::editLocation(int i, const LocationEdit& edit, std::string* error) {
     if (rename) {
         renameInComments(i, locationName(i), edit.name);
         if (l.nameString) strings_.set(l.nameString, edit.name);
-        else l.nameString = uint16_t(strings_.add(edit.name));
+        else l.nameString = uint16_t(addLocationName(edit.name));
         strings_.write(chk_);
     }
     locations_[size_t(i)] = l;

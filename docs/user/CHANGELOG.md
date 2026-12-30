@@ -21,6 +21,15 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - Overlays work while a simulation runs: the eye in the tool bar opens the Display card. Unit collision boxes follow the moving units.
 - Two overlays have shorter names: Blocked town hall areas and Blocked resource areas.
 
+### Collaborative editing
+
+- When you delete or move another person's unit, that unit changes. Before, one of your own units could change instead.
+- Two people can make or rename locations at the same time. Before, one location or its name could be lost.
+- The host's map title and other texts stay when another person makes a location at the same time.
+- Undo no longer takes back another person's new location.
+- After a lost connection, your last units are on the map once. Before, they could be there twice.
+- Everyone in a session needs this version. StarDraft tells you who must update.
+
 ### Fixes
 
 - Cosmonarchy maps: every save and export is a map that the mod can open. If the texts are too long for the mod, the export stops and says so. Before, it made a file that the mod refused.

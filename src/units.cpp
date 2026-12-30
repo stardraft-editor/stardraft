@@ -83,7 +83,7 @@ uint32_t nextSerial(const std::vector<Unit>& units) {
     return s;
 }
 
-SerialCounter::SerialCounter(const std::vector<Unit>& units) : used_(units.size() + 1, false) {
+SerialCounter::SerialCounter(const std::vector<Unit>& units, uint32_t first, uint32_t step) : used_(units.size() + 1, false), next_(first), step_(step ? step : 1) {
     for (const auto& u : units)
         if (u.serial < used_.size()) used_[u.serial] = true;
         else high_.push_back(u.serial);
@@ -91,8 +91,10 @@ SerialCounter::SerialCounter(const std::vector<Unit>& units) : used_(units.size(
 }
 
 uint32_t SerialCounter::take() {
-    while (next_ < used_.size() ? bool(used_[next_]) : std::binary_search(high_.begin(), high_.end(), next_)) ++next_;
-    return next_++;  // the serials given are not used again
+    while (next_ < used_.size() ? bool(used_[next_]) : std::binary_search(high_.begin(), high_.end(), next_)) next_ += step_;
+    const uint32_t s = next_;
+    next_ += step_;  // the serials given are not used again
+    return s;
 }
 
 // --- units.dat / stat_txt.tbl --------------------------------------------------------------------

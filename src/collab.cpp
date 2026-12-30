@@ -14,6 +14,7 @@
 #include "stardraft/doodads.h"
 #include "stardraft/editor.h"
 #include "stardraft/map_notes.h"
+#include "stardraft/strings.h"
 #include "zlib.h"  // (StormLib's own zlib: the welcome is compressed)
 
 #ifdef _WIN32
@@ -44,6 +45,7 @@ enum Frame : uint8_t { kHello = 1, kHelloBack = 2, kSealed = 3 };
 // Messages (the first byte of a sealed frame's text).
 enum Msg : uint8_t { mJoin = 1, mWelcome, mDeny, mPatch, mAck, mReject, mCursor, mPeers, mRole, mBye, mCursors, mObjEdit, mObjState, mObjResync, mRename,
            mPresence, mPresences, mPing, mPinged, mHandover, mSay, mSaid, mWelcomePart, mAreas };
+constexpr uint32_t kMaxStringId = 65535;
 constexpr double kPresenceEvery = 0.2;  // seconds: presence at most 5 times a second
 constexpr size_t kMaxTickets = 64;
 constexpr double kObjectsEvery = 0.1;  // seconds: the host sends a changed object section at most 10 times a second
@@ -518,7 +520,7 @@ size_t patchCells(const Patch& p) {
 namespace {
 struct ObjDef {
     SectionName name;
-    size_t record;  // a record's or a slot's size (0: whole)
+    size_t record;  // a record's or a slot's size (0: strings)
     bool slots;
     size_t maxBytes;
     bool own = false;  // each record starts with its own length (record: 0)
@@ -529,6 +531,20 @@ const ObjDef kObj[kObjSections] = {
     {SectionName("MRGN"), 20, true, 1024 * 20},  {SectionName("STR "), 0, false, 512 * 1024}, {SectionName("STRx"), 0, false, 512 * 1024},
     {SectionName("    "), 0, false, 768 * 1024, true},  // (the notes: less than the relay takes in a message)
 };
+
+bool isTexts(uint8_t section) { return section == oStrings || section == oStringsX; }
+// The texts of a STR or a STRx section, and the section with other texts in it (empty: they do not fit in it).
+StringTable textsOf(uint8_t section, const Bytes& data) {
+    Chk c;
+    c.set(kObj[section].name, data);
+    return StringTable::read(c);
+}
+Bytes textsSection(uint8_t section, const StringTable& t) {
+    Chk c;
+    t.write(c);
+    const Section* s = c.find(kObj[section].name);
+    return s ? s->data : Bytes{};
+}
 
 // Where each record of a list starts, and the end of the last one. False: not whole records.
 bool recordStarts(const ObjDef& d, const Bytes& data, std::vector<size_t>& at) {
@@ -619,9 +635,15 @@ void writeObjEdit(Writer& w, const ObjEdit& e) {
     } else if (d.slots) {
         w.u32(uint32_t(e.slots.size()));
         for (const auto& [i, r] : e.slots) w.u32(i), w.b.insert(w.b.end(), r.begin(), r.end());
-    } else {
+    } else if (w.u8(e.whole); e.whole) {
         w.u32(uint32_t(e.data.size()));
         w.b.insert(w.b.end(), e.data.begin(), e.data.end());
+    } else {
+        w.u32(uint32_t(e.texts.size()));
+        for (const ObjEdit::Text& t : e.texts) {
+            w.u32(t.id);
+            for (const std::string* s : {&t.from, &t.to}) w.u32(uint32_t(s->size())), w.b.insert(w.b.end(), s->begin(), s->end());
+        }
     }
 }
 bool readObjEdit(Reader& r, ObjEdit& e) {
@@ -652,10 +674,23 @@ bool readObjEdit(Reader& r, ObjEdit& e) {
             if (!r.ok || (size_t(i) + 1) * d.record > d.maxBytes || !bytes(d.record, rec)) return false;
         }
     } else {
+        const uint8_t whole = r.u8();
         const uint32_t n = r.u32();
-        if (!r.ok || n > d.maxBytes) return false;
-        e.whole = true;
-        if (!bytes(n, e.data)) return false;
+        if (!r.ok || whole > 1 || n > d.maxBytes) return false;
+        e.whole = whole == 1;
+        if (e.whole) return bytes(n, e.data);
+        if (size_t(n) * 12 > r.n - r.i) return false;  // (a text: its id and two lengths at least)
+        e.texts.resize(n);
+        for (ObjEdit::Text& t : e.texts) {
+            t.id = r.u32();
+            if (!r.ok || t.id < 1 || t.id > kMaxStringId) return false;
+            for (std::string* s : {&t.from, &t.to}) {
+                Bytes b;
+                if (const uint32_t len = r.u32(); !r.ok || !bytes(len, b)) return false;
+                s->assign(b.begin(), b.end());
+                if (s->find('\0') != std::string::npos) return false;
+            }
+        }
     }
     return r.ok;
 }
@@ -722,6 +757,12 @@ ObjEdit diffObjects(uint8_t section, const Bytes& from, const Bytes& to) {
     e.section = section;
     const ObjDef& d = kObj[section];
     std::vector<size_t> fromAt, toAt;
+    if (isTexts(section) && !from.empty() && !to.empty()) {
+        const StringTable a = textsOf(section, from), b = textsOf(section, to);
+        for (uint32_t id = 1; id <= std::max(a.size(), b.size()) && id <= kMaxStringId; ++id)
+            if (a.get(id) != b.get(id)) e.texts.push_back({id, a.get(id), b.get(id)});
+        return e;  // (none: the same texts, at other places in the section)
+    }
     if (!recordStarts(d, from, fromAt) || !recordStarts(d, to, toAt)) {  // (whole, or a section that is not whole records)
         if (from != to) e.whole = true, e.data = to;
         return e;
@@ -752,6 +793,18 @@ ObjEdit diffObjects(uint8_t section, const Bytes& from, const Bytes& to) {
 Bytes applyObjects(uint8_t section, const Bytes& data, const ObjEdit& e) {
     const ObjDef& d = kObj[section];
     if (e.whole) return e.data;
+    if (isTexts(section)) {
+        StringTable t = textsOf(section, data);
+        bool changed = false;
+        for (const ObjEdit::Text& x : e.texts) {
+            // (a text that another person changed meanwhile does not go away with the one that this edit removes)
+            if (t.get(x.id) == x.to || (x.to.empty() && t.get(x.id) != x.from)) continue;
+            t.set(x.id, x.to), changed = true;
+        }
+        if (!changed) return data;
+        Bytes made = textsSection(section, t);
+        return made.empty() ? data : made;
+    }
     Bytes out = data;
     if (d.slots) {
         for (const auto& [i, rec] : e.slots) {
@@ -1118,6 +1171,7 @@ std::unique_ptr<Session> Session::join(const InviteLink& link, const std::string
 void Session::end(const std::string& why, bool notify) {
     if (ended_) return;
     ended_ = true;
+    shareNumbers(false);
     out_->close();
     links_.clear();  // (the keys wiped)
     for (Secret& k : secrets_) crypto_wipe(k.data(), k.size());
@@ -1311,8 +1365,33 @@ Peer* Session::peer(uint32_t id) {
     return nullptr;
 }
 
+// Host: a member's edits that wait are not applied: its connection was lost, and it sends them again when it comes back
+// (they would be there twice), or it was removed.
+void Session::dropWaiting(uint32_t id) {
+    std::erase_if(later_, [&](const Waiting& w) { return w.from == id && !w.left; });
+    std::erase_if(hostObjLater_, [&](const ObjEditWaiting& w) { return w.from == id && !w.left; });
+}
+
+void Session::setSlotWriter(uint8_t section, uint32_t i, uint32_t who) {
+    if (slotWriter_[section].size() <= i) slotWriter_[section].resize(size_t(i) + 1, 0);
+    slotWriter_[section][i] = who;
+}
+
+// New units and locations of each person who edits get numbers that the others do not give (Editor::setSharedNumbers).
+// The host is the first; the members go by their numbers in the session, which all programs know.
+void Session::shareNumbers(bool on) {
+    if (!ed_) return;
+    uint32_t mine = 0, of = 1;
+    for (const Peer& p : peers_)
+        if (on && p.approved && p.role == Role::Edit && p.id != 0) ++of, mine += !host_ && p.id < myId_;
+    if (!host_) ++mine, ++of;
+    if (!on) mine = 0, of = 1;
+    ed_->setSharedNumbers(mine, of);
+}
+
 void Session::forget(uint32_t id) {
     links_.erase(id);
+    dropWaiting(id);
     objSentTo_.erase(id), objKnown_.erase(id), objAck_.erase(id);
     linkTime_.erase(id);
     ticketOf_.erase(id);  // (its ticket stays: the member may come back with it)
@@ -1369,6 +1448,13 @@ void Session::hostFrame(uint32_t from, const uint8_t* p, size_t n) {
                 // A member that comes back (its connection was lost, or the session has a new host) with its ticket: in
                 // at once, as the same person (the ticket is used: the welcome gives a new one).
                 if (auto t = tickets_.find(ticket); !ticket.empty() && t != tickets_.end()) {
+                    // (its old connection, when the relay did not see yet that it was lost)
+                    for (auto o = ticketOf_.begin(); o != ticketOf_.end(); ++o)
+                        if (o->second == ticket && o->first != from) {
+                            const uint32_t old = o->first;
+                            kick(old), forget(old);
+                            break;
+                        }
                     np.color = t->second.color, np.role = t->second.role;
                     resumeAck_[from] = t->second.lastSeq;
                     if (t->second.person) personOf_[from] = t->second.person;
@@ -1434,6 +1520,10 @@ void Session::hostMessage(uint32_t from, const Bytes& m) {
     };
     if (type == mBye) {  // (left on purpose: no coming back with the ticket)
         if (auto t = ticketOf_.find(from); t != ticketOf_.end()) tickets_.erase(t->second), ticketOf_.erase(t);
+        for (Waiting& w : later_)  // (its last edits, that wait for this program's stroke to end, still count)
+            if (w.from == from) w.left = pr->approved && pr->role == Role::Edit && !lockedPatch(from, w.patch);
+        for (ObjEditWaiting& w : hostObjLater_)
+            if (w.from == from) w.left = true;
         return forget(from);
     }
     if (!pr->approved) return;  // (nothing but goodbye before the host's yes)
@@ -1758,7 +1848,7 @@ bool Session::applyToEditor(const Patch& p) {
 void Session::applyRemote(const Waiting& w, Terrain* editorNow) {
     if (host_) {
         Peer* pr = peer(w.from);
-        if (!pr || !pr->approved) return;
+        if (!w.left && (!pr || !pr->approved)) return;
         // The values now: what goes back to the author when the host cannot take the change.
         Patch before = w.patch;
         for (Run& r : before) std::copy_n(base_.cells[r.section].begin() + r.at, r.values.size(), r.values.begin());
@@ -1768,8 +1858,8 @@ void Session::applyRemote(const Waiting& w, Terrain* editorNow) {
             writePatchTo(rw, before);
             sendTo(w.from, rw.b);
         };
-        if (pr->role != Role::Edit) return reject("You can only view this map.");
-        if (const char* why = lockedPatch(w.from, w.patch)) return reject(why);
+        if (!w.left && pr->role != Role::Edit) return reject("You can only view this map.");
+        if (const char* why = w.left ? nullptr : lockedPatch(w.from, w.patch)) return reject(why);
         // (the host's own edits that are not sent yet keep their cells: they go after this one)
         Patch use;
         for (const Run& r : w.patch) {
@@ -2070,10 +2160,8 @@ void Session::noteMine(uint8_t section, const ObjEdit& e, const std::vector<std:
         ++mine[r];
         if (!less(pairedTo, r)) less(deleted, r);  // (a record this user deleted came back)
     }
-    for (const auto& [i, rec] : e.slots) {
-        if (slotWriter_[section].size() <= i) slotWriter_[section].resize(i + 1, 0);
-        slotWriter_[section][i] = me();
-    }
+    for (const auto& [i, rec] : e.slots) setSlotWriter(section, i, me());
+    for (const auto& t : e.texts) setSlotWriter(section, t.id, me());
     if (e.whole) objWriter_[section] = me();
 }
 
@@ -2089,7 +2177,9 @@ ObjEdit Session::filterUndo(uint8_t section, const ObjEdit& e, std::vector<std::
     ObjEdit keep;
     keep.section = section;
     for (const auto& s : e.slots)
-        if (s.first < slotWriter_[section].size() && slotWriter_[section][s.first] == me()) keep.slots.push_back(s);
+        if (slotWriter(section, s.first) == me()) keep.slots.push_back(s);
+    for (const auto& t : e.texts)
+        if (slotWriter(section, t.id) == me()) keep.texts.push_back(t);
     if (e.whole && objWriter_[section] == me()) keep.whole = true, keep.data = e.data;
     if (e.removed.empty() && e.added.empty()) return keep;
     const auto& mine = mineAdded_[section];
@@ -2154,7 +2244,10 @@ void Session::flushObjects(bool undone) {
         Bytes& shown = host_ ? objBase_[s] : objShown_[s];
         if (cur == shown) continue;
         ObjEdit e = diffObjects(s, shown, cur);
-        if (e.empty()) continue;
+        if (e.empty()) {  // (the same objects or texts, in other bytes: as the others have them)
+            if (isTexts(s)) applyObjectsToEditor(s, shown);
+            continue;
+        }
         if (role_ != Role::Edit) {  // view only: back as the host has it
             applyObjectsToEditor(s, shown);
             if (ev_.status) ev_.status("View only: edits are not sent");
@@ -2171,6 +2264,7 @@ void Session::flushObjects(bool undone) {
         }
         if (next != cur) applyObjectsToEditor(s, next);  // (an undo's part that is not this user's: back)
         if (e.empty()) continue;
+        if (host_ && objDirty_[s] && objWriter_[s] != 0) sendObjects(s);  // (a member's changes go first: a state is of one person)
         noteMine(s, e, pairs);
         shown = next;
         if (host_) {
@@ -2211,19 +2305,29 @@ void Session::hostObjects(uint32_t from, uint32_t seq, ObjEdit e) {
     flushLocal(true);
     if (ended_) return;
     const uint8_t s = e.section;
+    if (objDirty_[s] && objWriter_[s] != from) sendObjects(s);  // (another person's changes go first: a state is of one person)
     auto serialOf = [](const Bytes& r) { return uint32_t(r[0]) | uint32_t(r[1]) << 8 | uint32_t(r[2]) << 16 | uint32_t(r[3]) << 24; };
     auto setSerial = [](uint8_t* u, uint32_t v) {
         for (int b = 0; b < 4; ++b) u[b] = uint8_t(v >> (8 * b));
     };
-    if (s == oUnits)  // (a unit this member placed that got another serial here: the member's later edits of it use the old one)
-        for (auto* list : {&e.removed, &e.added})
-            for (Bytes& r : *list)
-                if (auto it = serialMap_.find({from, serialOf(r)}); it != serialMap_.end()) setSerial(r.data(), it->second);
+    if (s == oUnits) {  // (a unit this member placed that got another serial here: the member's next edits of it can have the old one)
+        std::set<uint32_t> renamed;
+        for (Bytes& r : e.removed)
+            if (auto it = serialMap_.find({from, serialOf(r)}); it != serialMap_.end() && it->second.last == r)
+                renamed.insert(serialOf(r)), setSerial(r.data(), it->second.serial);
+        for (Bytes& r : e.added)
+            if (const uint32_t was = serialOf(r); renamed.erase(was)) {
+                NewSerial& n = serialMap_[{from, was}];
+                n.last = r, setSerial(r.data(), n.serial);
+            }
+        for (uint32_t was : renamed) serialMap_.erase({from, was});  // (deleted)
+    }
     Bytes merged = applyObjects(s, objBase_[s], e);
     if (s == oUnits && merged.size() % 36 == 0) {  // (a unit added with a serial that another unit has: a new one)
         std::set<uint32_t> serials;
         uint32_t top = 0;
         const size_t kept = merged.size() / 36 - e.added.size();
+        std::map<uint32_t, uint32_t> given;  // (this edit's: the serial it came with -> the new one)
         for (size_t k = 0; k < kept; ++k) {
             const uint8_t* u = merged.data() + k * 36;
             const uint32_t v = uint32_t(u[0]) | uint32_t(u[1]) << 8 | uint32_t(u[2]) << 16 | uint32_t(u[3]) << 24;
@@ -2236,10 +2340,18 @@ void Session::hostObjects(uint32_t from, uint32_t seq, ObjEdit e) {
             if (serials.count(v)) {
                 v = ++top;
                 setSerial(u, v);
-                if (serialMap_.size() < 4096) serialMap_[{from, was}] = v;
+                given[was] = v;
+                if (serialMap_.size() < 4096) serialMap_[{from, was}] = {v, e.added[k - kept]};
             }
             serials.insert(v), top = std::max(top, v);
         }
+        if (!given.empty())  // (a building and its add-on that came together: linked by their new serials)
+            for (size_t k = kept; k < merged.size() / 36; ++k) {
+                uint8_t* u = merged.data() + k * 36;
+                const uint32_t with = uint32_t(u[32]) | uint32_t(u[33]) << 8 | uint32_t(u[34]) << 16 | uint32_t(u[35]) << 24;
+                if (u[10] | u[11])
+                    if (auto g = given.find(with); g != given.end()) setSerial(u + 32, g->second);
+            }
     }
     objAck_[from] = seq;
     noteApplied(from, seq);
@@ -2252,10 +2364,8 @@ void Session::hostObjects(uint32_t from, uint32_t seq, ObjEdit e) {
     objBase_[s] = merged;
     report(from, uint8_t(1 + s), nullptr, &old, &objBase_[s]);
     objWriter_[s] = from;
-    for (const auto& [i, rec] : e.slots) {
-        if (slotWriter_[s].size() <= i) slotWriter_[s].resize(i + 1, 0);
-        slotWriter_[s][i] = from;
-    }
+    for (const auto& [i, rec] : e.slots) setSlotWriter(s, i, from);
+    for (const auto& t : e.texts) setSlotWriter(s, t.id, from);
     for (const Bytes& r : e.removed)  // (the host's own records that a member removed are not the host's to undo)
         if (auto it = mineAdded_[s].find(r); it != mineAdded_[s].end() && --it->second <= 0) mineAdded_[s].erase(it);
     for (const Bytes& r : e.added) mineDeleted_[s].erase(r);  // (one the host deleted that a member made again: not the host's to bring back)
@@ -2291,6 +2401,8 @@ void Session::objectsFromHost(uint8_t section, uint32_t ack, uint32_t writer, By
             }
     } else if (old != objBase_[section]) {
         objWriter_[section] = writer;
+        if (isTexts(section))
+            for (const ObjEdit::Text& t : diffObjects(section, old, objBase_[section]).texts) setSlotWriter(section, t.id, writer);
     }
     if (writer != me() && old != objBase_[section]) report(writer, uint8_t(1 + section), nullptr, &old, &objBase_[section]);
     if (section == oUnits && objBase_[section].size() % 36 == 0)  // (this user's units that the host gave a new serial: still this user's)
@@ -2330,6 +2442,28 @@ void Session::afterUndo() {
     flushLocal(true);
 }
 
+// Host: a section's state to each member, as the change from what that member has.
+void Session::sendObjects(uint8_t s) {
+    objDirty_[s] = false;
+    const uint32_t hash = objectsHash(objBase_[s]);
+    Bytes lastHad, lastDelta;  // (the members usually have the same copy: one delta for them)
+    bool haveLast = false;
+    for (const Peer& p : peers_) {
+        if (!p.approved) continue;
+        Bytes& had = objSentTo_[p.id][s];
+        bool& known = objKnown_[p.id][s];
+        if (known && !(haveLast && had == lastHad)) lastHad = had, lastDelta = deltaObjects(s, had, objBase_[s]), haveLast = true;
+        const Bytes delta = known ? lastDelta : Bytes{};
+        const bool useDelta = known && delta.size() < objBase_[s].size();
+        const Bytes& body = useDelta ? delta : objBase_[s];
+        Writer w;
+        w.u8(mObjState), w.u8(s), w.u32(objAck_[p.id]), w.u32(objWriter_[s]), w.u8(useDelta ? 1 : 0), w.u32(hash), w.u32(uint32_t(body.size()));
+        w.b.insert(w.b.end(), body.begin(), body.end());
+        sendTo(p.id, w.b);
+        had = objBase_[s], known = true;
+    }
+}
+
 void Session::tick() {
     if (ended_ || inTick_) return;
     // Keep-alive: a ping when nothing came for pingEvery_; nothing for kDeadAfter times that: the connection is lost.
@@ -2339,6 +2473,7 @@ void Session::tick() {
         if (quiet >= pingEvery_ && t - lastPing_ >= pingEvery_) lastPing_ = t, out_->text("{\"t\":\"ping\"}");
     }
     inTick_ = true;
+    shareNumbers(true);
     if (ed_ && !ed_->isOpen()) {
         inTick_ = false;
         return end("The shared map was closed. The session ended.");
@@ -2400,27 +2535,8 @@ void Session::tick() {
         for (bool d : objDirty_) any |= d;
         if (any) {
             objSent_ = now();
-            for (uint8_t s = 0; s < kObjSections; ++s) {
-                if (!objDirty_[s]) continue;
-                objDirty_[s] = false;
-                const uint32_t hash = objectsHash(objBase_[s]);
-                Bytes lastHad, lastDelta;  // (the members usually have the same copy: one delta for them)
-                bool haveLast = false;
-                for (const Peer& p : peers_) {
-                    if (!p.approved) continue;
-                    Bytes& had = objSentTo_[p.id][s];
-                    bool& known = objKnown_[p.id][s];
-                    if (known && !(haveLast && had == lastHad)) lastHad = had, lastDelta = deltaObjects(s, had, objBase_[s]), haveLast = true;
-                    const Bytes delta = known ? lastDelta : Bytes{};
-                    const bool useDelta = known && delta.size() < objBase_[s].size();
-                    const Bytes& body = useDelta ? delta : objBase_[s];
-                    Writer w;
-                    w.u8(mObjState), w.u8(s), w.u32(objAck_[p.id]), w.u32(objWriter_[s]), w.u8(useDelta ? 1 : 0), w.u32(hash), w.u32(uint32_t(body.size()));
-                    w.b.insert(w.b.end(), body.begin(), body.end());
-                    sendTo(p.id, w.b);
-                    had = objBase_[s], known = true;
-                }
-            }
+            for (uint8_t s = 0; s < kObjSections; ++s)
+                if (objDirty_[s]) sendObjects(s);
         }
     }
     if (host_ && !ended_) {  // connections that did not make keys in time go

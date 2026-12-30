@@ -4429,7 +4429,7 @@ std::optional<std::pair<uint16_t, uint16_t>> Editor::findValidPosition(const Uni
     return std::nullopt;
 }
 
-uint32_t Editor::nextFreeSerial(const std::vector<Unit>& units) const { return nextSerial(units); }
+uint32_t Editor::nextFreeSerial(const std::vector<Unit>& units) const { return SerialCounter(units, sharedMine_, sharedOf_).take(); }
 
 Unit Editor::correctedOrSame(Unit u, bool correct, const std::vector<Unit>& against) const {
     if (!correct || placeOk(u, &against)) return u;
@@ -4579,7 +4579,7 @@ int Editor::sprayUnitsAt(const std::vector<uint16_t>& types, uint8_t owner, cons
     std::mt19937 rng(seed);
     std::vector<Unit> added;
     std::vector<Unit> all = units_;
-    SerialCounter serials(all);
+    SerialCounter serials(all, sharedMine_, sharedOf_);
     for (size_t i = 0; i < points.size(); ++i) {
         const auto [x, y] = points[i];
         uint16_t type = typeOfPoint && i < typeOfPoint->size() ? (*typeOfPoint)[i] : types[rng() % types.size()];
@@ -4628,7 +4628,7 @@ int Editor::placeMapRevealers(const std::vector<uint8_t>& owners, int spacingTil
     for (const Unit& u : units_)
         if (u.type == kMapRevealerUnit) have.insert(key(u.owner, u.x, u.y));
     std::vector<Unit> all = units_;
-    SerialCounter serials(all);
+    SerialCounter serials(all, sharedMine_, sharedOf_);
     std::vector<Unit> added;
     for (uint8_t owner : owners) {
         if (owner > 7) continue;  // Player 1 to Player 8

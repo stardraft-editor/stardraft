@@ -43,7 +43,8 @@ struct Program final : cb::Outbox {
     std::unique_ptr<cb::Session> s;
     std::unique_ptr<Editor> ed;  // guest: the map welcome made
     std::mutex m;
-    std::deque<std::function<void()>> q;
+    std::deque<std::pair<double, std::function<void()>>> q;  // (when it is there, the event)
+    double lag = 0;  // seconds: each event of the socket comes so much later (a network with a distance)
     std::string ended, lastStatus;
     std::vector<cb::Peer> requests;
     const GameData* data = nullptr;
@@ -63,7 +64,7 @@ struct Program final : cb::Outbox {
     }
     void push(std::function<void()> f) {
         std::lock_guard<std::mutex> lock(m);
-        q.push_back(std::move(f));
+        q.push_back({lag > 0 ? seconds() + lag : 0, std::move(f)});
     }
     // (each connection has a number: the events of one that was dropped do not reach the session)
     int gen = 0;
@@ -113,7 +114,7 @@ struct Program final : cb::Outbox {
         std::deque<std::function<void()>> now;
         {
             std::lock_guard<std::mutex> lock(m);
-            now.swap(q);
+            for (const double t = seconds(); !q.empty() && q.front().first <= t; q.pop_front()) now.push_back(std::move(q.front().second));
         }
         for (auto& f : now) f();
         if (s && retryAt && autoReconnect && seconds() >= retryAt) {
@@ -195,15 +196,17 @@ static bool paint(Editor& e, int x, int y, uint16_t terrain, float size = 2) {
     return mtxm(e) != before;
 }
 
-// collab_test stress <StarCraft folder> <server> <members> <seconds> [<map size>]: a host and members that all edit at
-// once (terrain, units, doodads, sprites, undo, redo) for that time, then stop: all maps must be the same. It prints the
+// collab_test stress <StarCraft folder> <server> <members> <seconds> [<map size>] [<seed>] [<units>] [<drops>] [<lag>]: a host and
+// members that all edit at once (terrain, units, doodads, sprites, notes, locations, undo, redo; drops: a connection is
+// lost every so many seconds, 0: none; lag: a network's delay, at most so many ms each way) for that time, then stop: all maps must be the same. It prints the
 // join time, how long the programs' work took (each pump: the received messages and the tick), the time until all were
 // the same, and the counts.
-static int stress(const GameData& data, const std::string& server, int members, double secs, int size, uint32_t seed, int startUnits) {
+static int stress(const GameData& data, const std::string& server, int members, double secs, int size, uint32_t seed, int startUnits, double drops, int lagMs) {
     std::vector<std::unique_ptr<Program>> ps;
     for (int i = 0; i <= members; ++i) {
         ps.push_back(std::make_unique<Program>());
         ps.back()->label = i ? "member " + std::to_string(i) : "host";
+        ps.back()->lag = lagMs * (0.5 + 0.5 * i / members) / 1000;  // (each at another distance)
         ps.back()->data = &data;
     }
     gAll.clear();
@@ -267,9 +270,16 @@ static int stress(const GameData& data, const std::string& server, int members, 
         }
     };
     const double until = seconds() + secs;
+    double nextDrop = seconds() + drops;
+    long dropped = 0;
     while (seconds() < until) {
         if (!lateAsked && seconds() > until - secs / 2) joinOne(late), lateAsked = true, lateJoined = seconds();
         for (; asked < host.requests.size(); ++asked) host.s->approve(host.requests[asked].id, true);
+        if (drops > 0 && seconds() > nextDrop && eds.size() == ps.size()) {  // (a connection is lost: any program's, the host's too)
+            nextDrop = seconds() + drops;
+            Program& p = *ps[size_t(pick(int(ps.size())))];
+            if (p.s->running() && !p.s->reconnecting()) p.drop(), ++dropped;
+        }
         if (lateAsked && eds.size() < size_t(late) + 1 && ps[size_t(late)]->ed) {
             eds.push_back(ps[size_t(late)]->ed.get());
             std::printf("stress: member %d joined halfway through, in %.2f s\n", late, seconds() - lateJoined);
@@ -288,7 +298,13 @@ static int stress(const GameData& data, const std::string& server, int members, 
                 e.deleteSelection();
             } else if (op < 78 && !doodads.empty()) e.placeDoodad(doodads[size_t(pick(int(doodads.size())))], x, y, false);
             else if (op < 81) e.placeSprite(uint16_t(130 + pick(20)), x, y, uint8_t(pick(8)));
-            else if (op < 84) addNote(e, x, y, pick(2) ? "note" : nullptr);
+            else if (op < 82) addNote(e, x, y, pick(2) ? "note" : nullptr);
+            else if (op < 84) {  // (locations: made, renamed, deleted)
+                const int k = pick(e.locationCount());
+                if (!e.locationUsed(k)) e.createLocation(Rect{x, y, x + 64, y + 64}, false, 3, "Made by " + std::to_string(i));
+                else if (pick(3)) e.renameLocation(k, "Renamed by " + std::to_string(i));
+                else e.deleteLocation(k);
+            }
             else if (op < 94) e.undo(1), p.s->afterUndo(), ++undos;
             else e.redo(1), p.s->afterUndo(), ++undos;
             p.s->cursor(x, y, true);
@@ -297,6 +313,7 @@ static int stress(const GameData& data, const std::string& server, int members, 
         std::this_thread::sleep_for(std::chrono::milliseconds(15));
     }
     const double stop = seconds();
+    if (drops > 0) std::printf("stress: %ld connections lost\n", dropped);
     bool same = false;
     while (seconds() - stop < 30 && !(same = [&] {
                for (size_t i = 1; i < eds.size(); ++i)
@@ -409,13 +426,197 @@ static int hostFor(const GameData& data, const std::string& server, const std::s
     return got ? 0 : 1;
 }
 
+// collab_test crowd <StarCraft folder> <server> [<lag, ms>]: a host and three editors who change the map at the same moment (each
+// program makes its edit before any message goes): each one's work must stay, and an edit must reach the object it was
+// made on. The stress only checks that all maps are the same; here is what must be in them.
+static int crowd(const GameData& data, const std::string& server, int lagMs) {
+    constexpr int kPeople = 4;
+    std::vector<std::unique_ptr<Program>> ps;
+    gAll.clear();
+    for (int i = 0; i < kPeople; ++i) {
+        ps.push_back(std::make_unique<Program>());
+        ps.back()->data = &data, ps.back()->lag = lagMs / 1000.0;
+        gAll.push_back(ps.back().get());
+    }
+    Program& host = *ps[0];
+    host.ed = std::make_unique<Editor>(data);
+    std::string err;
+    if (!host.ed->newMap(96, 96, 0, 1, err)) return std::printf("new map: %s\n", err.c_str()), 2;
+    host.s = cb::Session::host(*host.ed, server, "Host", host, host.events(), err);
+    if (!host.s) return std::printf("host: %s\n", err.c_str()), 2;
+    host.s->setClock(seconds), host.connect(cb::relayUrl(server));
+    if (!waitFor([&] { return !host.s->link(cb::Role::Edit).empty(); })) return std::printf("no room: %s\n", host.ended.c_str()), 1;
+    for (int i = 1; i < kPeople; ++i) {
+        cb::InviteLink l;
+        cb::parseInviteLink(host.s->link(cb::Role::Edit), l, err);
+        Program& p = *ps[size_t(i)];
+        p.s = cb::Session::join(l, "Member " + std::to_string(i), "test", p, p.events());
+        p.s->setClock(seconds), p.connect(cb::relayUrl(l.server, l.room));
+    }
+    size_t asked = 0;
+    CHECK(waitFor([&] {
+              for (; asked < host.requests.size(); ++asked) host.s->approve(host.requests[asked].id, true);
+              return ps[1]->ed && ps[2]->ed && ps[3]->ed;
+          }), "crowd: three editors join");
+    if (!ps[1]->ed || !ps[2]->ed || !ps[3]->ed) return 1;
+    const auto ed = [&](int i) -> Editor& { return *ps[size_t(i)]->ed; };
+    const auto same = [&] {
+        for (int i = 1; i < kPeople; ++i)
+            if (!sameMap(ed(0), ed(i))) return false;
+        return true;
+    };
+    const auto calm = [&] { return settle(0.5 + lagMs * 0.004), waitFor(same); };  // (all edits are in, and all maps are the same)
+    const auto undo = [&](int i) { ed(i).undo(1), ps[size_t(i)]->s->afterUndo(); };
+    const auto redo = [&](int i) { ed(i).redo(1), ps[size_t(i)]->s->afterUndo(); };
+
+    // --- Units ---
+    const auto unitAt = [&](Editor& e, uint16_t type, int x, int y) {
+        for (size_t k = 0; k < e.units().size(); ++k)
+            if (const Unit& u = e.units()[k]; u.type == type && u.x == x && u.y == y) return int(k);
+        return -1;
+    };
+    const auto drop = [&](int i, int unit) { ed(i).select(unit, false), ed(i).deleteSelection(); };
+    const auto oneSerialEach = [&] { return serials(ed(0)).size() == ed(0).units().size(); };
+    const size_t units0 = ed(0).units().size();
+    for (int i = 0; i < kPeople; ++i) ed(i).placeUnit(0, uint8_t(i), 400 + i * 200, 400, false);
+    CHECK(calm() && ed(0).units().size() == units0 + kPeople && oneSerialEach(), "crowd: four people place a unit at once: four units");
+    for (int i = 1; i < kPeople; ++i) ed(i).placeUnit(0, uint8_t(i), 400 + i * 200, 600, false);
+    calm();
+    drop(1, unitAt(ed(1), 0, 400, 400));  // (the host's)
+    CHECK(calm() && unitAt(ed(0), 0, 400, 400) < 0, "crowd: a member deletes the host's unit: it goes");
+    CHECK(ed(0).units().size() == units0 + 6, "crowd: and only that unit goes");
+    for (int owner : {2, 3}) drop(1, unitAt(ed(1), 0, 400 + owner * 200, 600));
+    CHECK(calm() && ed(0).units().size() == units0 + 4 && unitAt(ed(0), 0, 600, 600) >= 0 && unitAt(ed(0), 0, 600, 400) >= 0,
+          "crowd: a member deletes two members' units: those two go, the member's own stay");
+    for (int i = 0; i < kPeople; ++i) ed(i).placeUnit(1, uint8_t(i), 400 + i * 200, 1000, false);
+    calm();
+    undo(2);
+    CHECK(calm() && unitAt(ed(0), 1, 800, 1000) < 0 && unitAt(ed(0), 1, 400, 1000) >= 0 && unitAt(ed(0), 1, 600, 1000) >= 0 && unitAt(ed(0), 1, 1000, 1000) >= 0,
+          "crowd: one member's undo takes only that member's unit away");
+    redo(2);
+    CHECK(calm() && unitAt(ed(0), 1, 800, 1000) >= 0 && oneSerialEach(), "crowd: and the redo brings it back");
+    // A building with its add-on, linked, by each at once.
+    for (int i = 0; i < kPeople; ++i) {
+        ed(i).placeUnit(113, uint8_t(i), 400 + i * 400, 1400, false);  // (Factory)
+        const int factory = int(ed(i).units().size()) - 1;
+        ed(i).placeUnit(120, uint8_t(i), ed(i).units()[size_t(factory)].x + 80, ed(i).units()[size_t(factory)].y + 16, false);  // (Machine Shop)
+        const int shop = int(ed(i).units().size()) - 1;
+        if (!ed(i).units()[size_t(shop)].links) ed(i).linkUnits(factory, shop);
+    }
+    bool linked = calm();
+    for (int i = 0; i < kPeople; ++i) {
+        int f = -1;
+        for (size_t k = 0; k < ed(0).units().size(); ++k)
+            if (ed(0).units()[k].type == 113 && ed(0).units()[k].owner == i) f = int(k);
+        const int with = f < 0 ? -1 : ed(0).linkedUnit(f);
+        linked = linked && with >= 0 && ed(0).units()[size_t(with)].type == 120 && ed(0).units()[size_t(with)].owner == i;
+    }
+    CHECK(linked, "crowd: four people link an add-on at once: each building has its own add-on");
+
+    // --- Locations and their names ---
+    const auto named = [&](Editor& e, const std::string& name) {
+        int at = -1;
+        for (int k = 0; k < e.locationCount(); ++k)
+            if (e.locationUsed(k) && e.locationName(k) == name) at = at < 0 ? k : -2;
+        return at;
+    };
+    const auto place = [&](int i, int y) { return Rect{200 + i * 300, y, 400 + i * 300, y + 100}; };
+    const auto there = [&](const std::string& name, const Rect& r) {
+        const int k = named(ed(0), name);
+        return k >= 0 && ed(0).locationRect(k).left == r.left && ed(0).locationRect(k).top == r.top;
+    };
+    for (int i = 0; i < kPeople; ++i) ed(i).createLocation(place(i, 200), false, 3, "Base " + std::to_string(i));
+    bool ok = calm();
+    for (int i = 0; i < kPeople; ++i) ok = ok && there("Base " + std::to_string(i), place(i, 200));
+    CHECK(ok, "crowd: four people make a location at once: four locations, each with its name and place");
+    if (ok) {
+        for (int i = 0; i < kPeople; ++i) ed(i).renameLocation(named(ed(i), "Base " + std::to_string(i)), "Camp " + std::to_string(i));
+        ok = calm();
+        for (int i = 0; i < kPeople; ++i) ok = ok && there("Camp " + std::to_string(i), place(i, 200));
+        CHECK(ok, "crowd: four people rename a location each at once: all four names");
+        // One makes, one renames, one deletes, one moves.
+        ed(0).createLocation(place(0, 900), false, 3, "New");
+        ed(1).renameLocation(named(ed(1), "Camp 1"), "Renamed");
+        ed(2).deleteLocation(named(ed(2), "Camp 2"));
+        ed(3).setLocationRect(named(ed(3), "Camp 3"), place(3, 700));
+        CHECK(calm() && there("New", place(0, 900)) && there("Renamed", place(1, 200)) && named(ed(0), "Camp 2") == -1 && there("Camp 3", place(3, 700)) &&
+                  there("Camp 0", place(0, 200)),
+              "crowd: a new, a renamed, a deleted and a moved location at once: all four changes");
+        for (int i = 1; i < kPeople; ++i) ed(i).createLocation(place(i, 1200), false, 3, "Undo " + std::to_string(i));
+        calm();
+        undo(2);
+        CHECK(calm() && named(ed(0), "Undo 2") == -1 && there("Undo 1", place(1, 1200)) && there("Undo 3", place(3, 1200)),
+              "crowd: one member's undo takes only that member's location away");
+        redo(2);
+        CHECK(calm() && there("Undo 1", place(1, 1200)) && there("Undo 2", place(2, 1200)) && there("Undo 3", place(3, 1200)),
+              "crowd: and the redo brings it back");
+    }
+    // The host's other texts (names of the map, units, triggers) are in the same table as the locations' names.
+    ed(0).setScenarioText("The host's title", "The host's description");
+    ed(1).createLocation(place(1, 1500), false, 3, "While the title changes");
+    CHECK(calm() && ed(0).scenarioName() == "The host's title" && ed(0).scenarioDescription() == "The host's description" &&
+              there("While the title changes", place(1, 1500)),
+          "crowd: the host's map title stays when a member makes a location at the same moment");
+
+    // --- Lost connections ---
+    {
+        const size_t before = ed(0).units().size();
+        host.s->setHold(true);  // (the host has Unit properties open: the others' edits wait)
+        ed(1).placeUnit(2, 1, 500, 2000, false);
+        settle(0.4);
+        ps[1]->drop();
+        CHECK(waitFor([&] { return !ps[1]->s->reconnecting(); }), "crowd: a member's connection comes back while its edit waits at the host");
+        settle(0.3);
+        host.s->setHold(false);
+        CHECK(calm() && ed(0).units().size() == before + 1, "crowd: the edit is there once");
+        for (int i = 1; i < kPeople; ++i) ed(i).placeUnit(3, uint8_t(i), 400 + i * 200, 2200, false), ps[size_t(i)]->drop();
+        ed(0).placeUnit(3, 0, 400, 2200, false);
+        host.drop();
+        CHECK(waitFor([&] {
+                  for (auto& p : ps)
+                      if (p->s->reconnecting()) return false;
+                  return true;
+              }, 15), "crowd: everyone's connection is lost at once, and comes back");
+        CHECK(calm() && ed(0).units().size() == before + 1 + kPeople && host.requests.size() == asked, "crowd: each one's last edit is there once, with no new questions");
+    }
+
+    // --- The host changes ---
+    {
+        const uint32_t second = ps[1]->s->me();
+        for (int i = 0; i < kPeople; ++i) ed(i).placeUnit(4, uint8_t(i), 400 + i * 200, 2500, false);
+        settle(0.05);
+        CHECK(host.s->handOver(second), "crowd: the host hands the session to a member while all edit");
+        const auto sameNow = [&] { return sameMap(ed(1), ed(2)) && sameMap(ed(1), ed(3)); };
+        CHECK(waitFor([&] { return ps[1]->s->isHost() && !ps[1]->s->reconnecting() && !ps[2]->s->reconnecting() && !ps[3]->s->reconnecting() && ps[1]->s->peers().size() == 2; }, 15),
+              "crowd: the two others follow to the new host");
+        settle(0.5);
+        ok = waitFor(sameNow);
+        for (int i = 1; i < kPeople; ++i) ok = ok && unitAt(ed(1), 4, 400 + i * 200, 2500) >= 0;
+        CHECK(ok, "crowd: each one's last edit is there after it");
+        ed(2).createLocation(place(2, 1800), false, 3, "After");
+        ed(3).createLocation(place(3, 1800), false, 3, "Also after");
+        settle(0.5);
+        CHECK(waitFor(sameNow) && named(ed(1), "After") >= 0 && named(ed(1), "Also after") >= 0, "crowd: the new host takes two members' edits at once");
+        ps[1]->s->stop();
+        CHECK(waitFor([&] { return !ps[2]->ended.empty() && !ps[3]->ended.empty(); }), "crowd: the new host ends it for all");
+    }
+    std::printf(gFails ? "%d FAILED\n" : "all passed\n", gFails);
+    return gFails ? 1 : 0;
+}
+
 int main(int argc, char** argv) {
+    if (argc >= 4 && std::string(argv[1]) == "crowd") {
+        GameData data;
+        std::string err;
+        if (!data.open(argv[2], err)) return std::fprintf(stderr, "game data: %s\n", err.c_str()), 2;
+        return crowd(data, argv[3], argc >= 5 ? std::atoi(argv[4]) : 0);
+    }
     if (argc >= 6 && std::string(argv[1]) == "stress") {
         GameData data;
         std::string err;
         if (!data.open(argv[2], err)) return std::fprintf(stderr, "game data: %s\n", err.c_str()), 2;
         return stress(data, argv[3], std::atoi(argv[4]), std::atof(argv[5]), argc >= 7 ? std::atoi(argv[6]) : 256, argc >= 8 ? uint32_t(std::atoi(argv[7])) : 12345,
-                      argc >= 9 ? std::atoi(argv[8]) : 200);
+                      argc >= 9 ? std::atoi(argv[8]) : 200, argc >= 10 ? std::atof(argv[9]) : 0, argc >= 11 ? std::atoi(argv[10]) : 0);
     }
     if (argc >= 6 && std::string(argv[1]) == "host") {
         GameData data;

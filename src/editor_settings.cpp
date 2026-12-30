@@ -78,10 +78,30 @@ int Editor::locationInvertedAxes(int i) const {
     return (l.left > l.right ? 1 : 0) | (l.top > l.bottom ? 2 : 0);
 }
 
+// In a shared map, a member's new names take free strings from the end of the table (each member every sharedOf_th one),
+// away from the first free ones, which the host's editor takes for all its texts.
+uint32_t Editor::addLocationName(const std::string& text) {
+    if (!sharedMine_) return strings_.add(text);
+    const uint32_t end = uint32_t(std::max<size_t>(strings_.size(), 1024));  // (StringTable::write makes 1024 at least)
+    uint32_t id = 0;
+    for (uint32_t k = end; k >= 1 && !id; --k)
+        if (k % sharedOf_ == sharedMine_ && strings_.get(k).empty()) id = k;
+    for (uint32_t k = end + 1; !id; ++k)
+        if (k % sharedOf_ == sharedMine_) id = k;
+    strings_.set(id, text);
+    return id;
+}
+
 int Editor::createLocation(const Rect& rect, bool inverted, int axes, const std::string& name, uint16_t excluded) {
     Rect r = rect.normalized();
+    int at = -1;  // the first free slot (in a shared map: the first one of this editor's numbers, setSharedNumbers)
     for (int i = 0; i < int(locations_.size()); ++i) {
         if (i == kAnywhereLocation || locations_[i].used()) continue;
+        const bool own = uint32_t(i) % sharedOf_ == sharedMine_;
+        if (at < 0 || own) at = i;
+        if (own) break;
+    }
+    if (const int i = at; i >= 0) {
         beginEdit();
         Location& l = locations_[i];
         l = Location{};
@@ -91,7 +111,7 @@ int Editor::createLocation(const Rect& rect, bool inverted, int axes, const std:
         l.bottom = uint32_t(std::max(r.bottom, r.top + 1));
         if (inverted && (axes & 1)) std::swap(l.left, l.right);
         if (inverted && (axes & 2)) std::swap(l.top, l.bottom);
-        l.nameString = uint16_t(strings_.add(name.empty() ? "Location " + std::to_string(i + 1) : name));
+        l.nameString = uint16_t(addLocationName(name.empty() ? "Location " + std::to_string(i + 1) : name));
         l.elevation = uint16_t(excluded & LocationElevation::All);
         strings_.write(chk_);
         writeLocations(chk_, locations_);

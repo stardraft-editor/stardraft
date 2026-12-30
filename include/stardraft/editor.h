@@ -405,6 +405,10 @@ public:
     // The protected tiles that a save writes in place of protectedTiles (a shared map's guest: the host's, not the
     // drawing areas that lock tiles for it; include/stardraft/collab.h). nullopt: protectedTiles.
     void setProtectedTilesForSave(std::optional<std::vector<uint8_t>> mask) { saveProtected_ = std::move(mask); }
+    // Several people edit the map at once (collab.h), each in an editor of their own: this one is number `mine` (0: the
+    // host's) of `of`. New units and locations then get free numbers that the others' editors do not give (every `of`th
+    // one), so that what two people make at the same moment never has one number. of < 2: any free number.
+    void setSharedNumbers(uint32_t mine, uint32_t of) { sharedOf_ = of < 2 ? 1 : of, sharedMine_ = of < 2 ? 0 : mine % of; }
     // The protected tiles as the map's data has them: "<width>,<height>:<first>+<count>,..." (runs, by index row by
     // row); "": none. FromText: false for a text that is no mask of this size.
     static std::string protectedTilesText(const std::vector<uint8_t>& mask, int width, int height);
@@ -1480,6 +1484,8 @@ private:
     bool fillTerrainIsom(int px, int py, uint16_t terrain);
     bool fillTerrainMixIsom(int px, int py, const std::vector<uint16_t>& terrains, int patch, uint32_t seed);
     uint32_t nextFreeSerial(const std::vector<Unit>& units) const;
+    uint32_t addLocationName(const std::string& text);  // a new string for it: its id (setSharedNumbers)
+    uint32_t sharedMine_ = 0, sharedOf_ = 1;
     Unit correctedOrSame(Unit u, bool correct, const std::vector<Unit>& against) const;
     // Where a unit put at u's position goes by the placement options: as is (units anywhere, or it fits), else the
     // nearest spot where it fits (`correct`), else nullopt (refused).

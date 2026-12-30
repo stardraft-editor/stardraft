@@ -87,16 +87,21 @@ size_t patchCells(const Patch& p);
 // --- Units, doodads, sprites, locations (the map's objects) ---------------------------------------------------------------
 // Each is a section of the map: UNIT, DD2 and THG2 are lists of records (an edit: the records removed and the records
 // added, merged by the host); MRGN is a list of slots (an edit: the slots that changed); STR and STRx (the locations'
-// names) are whole (the last edit wins). The map's notes (stardraft/map_notes.h) are a file of its archive, not a
+// names, and all the other texts of the host's map) are texts by their string id (an edit: the texts that changed). The map's notes (stardraft/map_notes.h) are a file of its archive, not a
 // section: a list of records of any length (u32 its bytes, then packNote, or packNotePicture for a picture that images use), each known by its id as a unit by its serial.
 enum ObjSection : uint8_t { oUnits = 0, oDoodads, oSprites, oLocations, oStrings, oStringsX, oNotes, kObjSections };
 struct ObjEdit {
     uint8_t section = 0;
     std::vector<Bytes> removed, added;              // records
     std::vector<std::pair<uint32_t, Bytes>> slots;  // slots
-    bool whole = false;                             // the whole section (strings)
+    struct Text {
+        uint32_t id = 0;  // the string (1 and up)
+        std::string from, to;
+    };
+    std::vector<Text> texts;                        // strings
+    bool whole = false;                             // the whole section (strings: the section comes or goes)
     Bytes data;
-    bool empty() const { return removed.empty() && added.empty() && slots.empty() && !whole; }
+    bool empty() const { return removed.empty() && added.empty() && slots.empty() && texts.empty() && !whole; }
 };
 Bytes readObjects(const Chk& chk, uint8_t section);                // all sections of that name, one after the other (notes: none)
 Bytes readNotes(const Editor& ed);                                 // the map's notes as records
@@ -254,8 +259,8 @@ public:
     // The protocol's number: programs with the same number work together (2: tickets, presence, pings, handover; 3: the
     // welcome in compressed parts, keep-alive). mJoin's first two bytes (the type, this number) and mDeny keep their
     // form in each version, so the host can tell a member of another protocol which version to use.
-    static constexpr uint8_t kProtocol = 7;  // (4: the host's protected terrain and drawing areas; 5: the map's notes; 6: the notes'
-    // images, names, locks and levels; 7: what a person is about to place and their view settings)
+    static constexpr uint8_t kProtocol = 8;  // (4: the host's protected terrain and drawing areas; 5: the map's notes; 6: the notes'
+    // images, names, locks and levels; 7: what a person is about to place and their view settings; 8: strings by their ids)
     void setProtocol(uint8_t p) { proto_ = p; }  // (the tests: a program of another version)
     ~Session();
 
@@ -345,6 +350,7 @@ private:
     struct Waiting {
         uint32_t from = 0, seq = 0;
         Patch patch;
+        bool left = false;  // host: its author left on purpose after it (it still counts)
     };
     void end(const std::string& why, bool notify = true);
     void sendTo(uint32_t id, const Bytes& plain);
@@ -355,6 +361,11 @@ private:
     void guestMessage(const Bytes& m);
     bool flushLocal(bool force = false);
     void flushObjects(bool undone);
+    void sendObjects(uint8_t section);
+    void dropWaiting(uint32_t id);
+    void shareNumbers(bool on);
+    uint32_t slotWriter(uint8_t section, uint32_t i) const { return i < slotWriter_[section].size() ? slotWriter_[section][i] : 0; }
+    void setSlotWriter(uint8_t section, uint32_t i, uint32_t who);
     void objectsFromHost(uint8_t section, uint32_t ack, uint32_t writer, Bytes data);
     void applyObjectsToEditor(uint8_t section, const Bytes& data);
     Bytes shownObjects(uint8_t section);  // the editor's (the notes: read again only when their file changed)
@@ -438,9 +449,17 @@ private:
     struct ObjEditWaiting {
         uint32_t from = 0, seq = 0;
         ObjEdit edit;
+        bool left = false;  // (as Waiting::left)
     };
     std::vector<ObjEditWaiting> hostObjLater_;  // host: members' object edits that wait for a stroke to end
-    std::map<std::pair<uint32_t, uint32_t>, uint32_t> serialMap_;  // host: (member, its unit's serial) -> the serial the host gave
+    // Host: a unit of a member that came with a serial that another unit has: (member, that serial) -> the serial that the
+    // host gave, and the unit's record as the member has it. The member's next edits of it, made before the new serial
+    // reached the member, have the old one; an edit of any other record with that serial is of the other unit.
+    struct NewSerial {
+        uint32_t serial = 0;
+        Bytes last;
+    };
+    std::map<std::pair<uint32_t, uint32_t>, NewSerial> serialMap_;
     size_t slotLimit_ = 0;  // locations: at most the map's slots at the start (64 or 255)
     bool hold_ = false;
     // Presence: this user's (sent when dirty), the host's list of all (sent when dirty).

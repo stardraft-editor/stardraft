@@ -446,7 +446,7 @@ std::vector<Unit> Editor::pasteUnits(int x, int y) const {
 int Editor::paste(int x, int y, bool correct) {
     if (clipboard_.empty()) return 0;
     std::vector<Unit> all = units_;
-    SerialCounter serials(all);
+    SerialCounter serials(all, sharedMine_, sharedOf_);
     for (const Unit& u : pasteUnits(x, y)) {
         if (unitLimit_ > 0 && int(all.size()) >= unitLimit_) break;
         std::optional<Unit> f = fitted(u, correct, all);

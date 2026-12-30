@@ -64,8 +64,8 @@ What 1.0 needs: a stable program, and no work lost.
   Only one person can edit a map at a time. Teams send files to each other.
 
   Status (2026-12-30): in every build since 0.9.5, as experimental. Invited people edit the map only, not the triggers of
-  an EUD project (that is for after 1.0). Left for 1.0: checks C1 to C3 of docs/dev/in-game-checks.md, a long session
-  with more than two people, then take the word experimental away.
+  an EUD project (that is for after 1.0). A session of 15 minutes with five people passed, and check C1 (docs/dev/in-game-checks.md).
+  Left for 1.0: C2 through collab.stardraft.app, C3 (the relay's deploy), then take the word experimental away.
 - [ ] **R76 Projects that keep working.** *Tag:* Capability.
   Projects, triggers and settings that you make with 1.0 open in every later version.
 
