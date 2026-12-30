@@ -1,0 +1,52 @@
+{"format": "stardraft-triggers", "version": 9,
+"categories": [
+{"kind": "category", "id": "definitions", "name": "Definitions", "children": [
+  {"kind": "variable", "name": "gold", "comment": "The gold of 모든", "type": "number", "size": 8, "initial": "100"},
+  {"kind": "variable", "name": "open", "type": "flag", "size": 8, "initial": "1"},
+  {"kind": "variable", "name": "kills", "type": "perplayer", "size": 8, "values": ["1", "2", "3", "4", "5", "6", "7", "8"], "initial": "0"},
+  {"kind": "variable", "name": "types", "type": "array", "size": 4, "holds": "UnitType", "values": ["0", "37"], "initial": "0"},
+  {"kind": "variable", "name": "hero", "type": "unit", "size": 8, "per": "player", "initial": ""},
+  {"kind": "variable", "name": "count", "type": "constant", "size": 8, "initial": "12"},
+  {"kind": "variable", "name": "title", "type": "text", "size": 100, "initial": "Hello"},
+  {"kind": "variable", "name": "squad", "type": "unitgroup", "size": 8, "sizeFrom": "count", "initial": ""},
+  {"kind": "variable", "name": "wave", "type": "timer", "size": 8, "unit": "f", "end": "stop", "start": "trigger", "per": "player", "initial": "30"},
+  {"kind": "trigger", "name": "Reward", "sentence": "Give {who} {amount} for {kind}",
+   "params": [{"name": "who", "type": "Player", "default": "P1"}, {"name": "amount", "type": "Number", "default": "0"}, {"name": "kind", "type": "UnitType", "default": "0"}],
+   "conditions": [
+     {"type": "cond.always"}
+   ],
+   "actions": []},
+  {"kind": "trigger", "name": "Ready", "own": "condition",
+   "conditions": [
+     {"type": "cond.always"}
+   ],
+   "actions": []}
+]},
+{"kind": "category", "id": "map_start", "name": "On map start", "children": [
+  {"kind": "trigger", "name": "Off", "enabled": false,
+   "conditions": [
+     {"type": "cond.always"}
+   ],
+   "actions": []}
+]},
+{"kind": "category", "id": "trigger_cycle", "name": "On every trigger cycle", "children": [
+  {"kind": "folder", "name": "Waves", "children": [
+    {"kind": "trigger", "name": "First wave", "once": true, "comment": "One time",
+     "conditions": [
+       {"type": "cond.bring", "args": {"player": "P1", "cmp": "AtLeast", "n": "1", "unit": "0", "where": "64"}},
+       {"type": "cond.always"}
+     ],
+     "actions": [
+       {"type": "act.if", "folded": true,
+        "lists": {"if": [
+          {"type": "cond.always"}
+        ], "then": [
+          {"type": "act.createunit", "enabled": false, "args": {"n": "1", "unit": "0", "where": "64", "player": "P1"}},
+          {"type": "act.createunit", "args": {"n": "1", "unit": "0", "where": "64", "player": "P1"}}
+        ], "else": []}},
+       {"type": "act.newvar", "args": {"type": "Number", "name": "local", "value": "0"}},
+       {"type": "act.createunit", "args": {"n": {"type": "val.unitprop", "args": {"unit": "the unit", "prop": "hp"}}, "unit": "0", "where": "64", "player": "P1"}}
+     ]}
+  ]}
+]}
+]}

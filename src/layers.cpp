@@ -227,6 +227,10 @@ bool LayerStack::parse(const Bytes& data, LayerStack& out) {
     return true;
 }
 
+bool LayerStack::newer(const Bytes& data) {
+    return data.size() >= 4 && data[0] == 'L' && data[1] == 'A' && data[2] == 'Y' && data[3] > '2' && data[3] <= '9';
+}
+
 MapLayer& LayerStack::add(std::string name, int at) {
     MapLayer l;
     l.id = nextId++;

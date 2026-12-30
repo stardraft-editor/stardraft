@@ -549,6 +549,9 @@ target_link_libraries(pathing_test PRIVATE stardraft)
 add_executable(pathing_regions_test tools/tests/pathing_regions_test.cpp)
 target_link_libraries(pathing_regions_test PRIVATE stardraft)
 
+add_executable(formats_test tools/tests/formats_test.cpp)  # StarDraft's own files: the samples of each release open
+target_link_libraries(formats_test PRIVATE stardraft)
+target_compile_definitions(formats_test PRIVATE STARDRAFT_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 add_executable(settings_test tools/tests/settings_test.cpp)
 target_link_libraries(settings_test PRIVATE stardraft)
 add_executable(commands_test tools/tests/commands_test.cpp)

@@ -6401,6 +6401,7 @@ The letter height, in map pixels	Die Buchstabenhöhe in Kartenpixeln
 The brush width, in map pixels (Alt+wheel)	Die Pinselbreite in Kartenpixeln (Alt+Mausrad)
 The line thickness, in map pixels (Alt+wheel)	Die Liniendicke in Kartenpixeln (Alt+Mausrad)
 Could not change the notes. A newer version of StarDraft 2 made them.	Die Notizen konnten nicht geändert werden. Eine neuere Version von StarDraft 2 hat sie erstellt.
+Could not change the layers. A newer version of StarDraft 2 made them.	Die Ebenen konnten nicht geändert werden. Eine neuere Version von StarDraft 2 hat sie erstellt.
 A map has at most %d notes	Eine Karte hat höchstens %d Notizen
 Added the text	Text hinzugefügt
 Changed the text	Text geändert

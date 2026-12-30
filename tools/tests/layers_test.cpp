@@ -246,6 +246,20 @@ int main(int argc, char** argv) {
         for (ArchiveFile& f : other)
             if (f.name == kLayersCheckFile) f.data = {'0', '0'};
         check(writeMap(fs::path(argv[2]) / "stale-layers.scx", back.savedChk(), other, err), "a map with a check that differs");
+        // Layers of a newer version: an edit here and a save keep them, and the check still says what map they made.
+        const std::string was = back.terrainCheck();
+        Bytes later = s.serialize();
+        later[3] = '3';
+        back.setArchiveFiles({{kLayersFile, later}});
+        LayerStack none;
+        check(LayerStack::newer(later) && !LayerStack::newer(s.serialize()) && !LayerStack::parse(later, none), "a newer version's layers are told from this one's");
+        back.placeUnit(0, 0, 500, 500);
+        check(back.save(saved, err), "the map is edited and saved");
+        Editor again(data);
+        check(again.open(saved, err), "and opens");
+        const ArchiveFile* kept = again.archiveFile(kLayersFile);
+        mark = again.archiveFile(kLayersCheckFile);
+        check(kept && kept->data == later && mark && std::string(mark->data.begin(), mark->data.end()) == was && was != again.terrainCheck(), "the newer layers stay, and their check is not renewed");
     }
     // An edit of the Background under a layer: the cliff on the layer keeps its tiles, and its stacks stay whole.
     {

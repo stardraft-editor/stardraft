@@ -832,6 +832,11 @@ std::string uiFileMark(const Bytes& file) {  // (FNV-1a)
     for (const uint8_t b : file) h = (h ^ b) * 1099511628211ull;
     return std::to_string(h);
 }
+static bool standInsNewer(const Node& root) {
+    const Node* version = root.get("version");
+    int v = 1;
+    return version && whole(*version, v) && v > 1;
+}
 // {"version": 1, "screens": {"<file>": {"versions": {"<mark>": <number of its list>, ...}, "lists": [[{"id", "own", "type", "content", "rect",
 // "children": [the game's control], "under": [[id, content], ...]}, ...], ...]}}}
 // "type", "content" and "rect" are the mod's control's. The last version is the one that was written last.
@@ -839,7 +844,7 @@ void uiStandInsRead(const std::string& text, const std::string& place, const std
     screen.standIns.clear();
     NodeReader r{text};
     Node root;
-    if (!r.file(root)) return;
+    if (!r.file(root) || standInsNewer(root)) return;
     const Node *all = root.get("screens"), *of = all ? all->get(lower(place)) : nullptr, *marks = of ? of->get("versions") : nullptr, *lists = of ? of->get("lists") : nullptr;
     if (!marks || !lists || marks->fields.empty()) return;
     const Node* number = marks->get(mark);
@@ -882,6 +887,7 @@ std::string uiStandInsWrite(const std::string& text, const std::string& place, c
     NodeReader r{text};
     Node root;
     const bool good = r.file(root);  // (a damaged text: a new one)
+    if (good && standInsNewer(root)) return text;  // (nothing in it is lost)
     const Node* screens = good ? root.get("screens") : nullptr;
     const auto cut = [&](const Node& n) { return text.substr(n.from, n.to - n.from); };
     std::map<std::string, std::string> all;

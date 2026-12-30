@@ -77,6 +77,10 @@ What 1.0 needs: a stable program, and no work lost.
   The themes and Immersive mode are in the development builds only (SHL-150). Both are part of 1.0 (the owner,
   2026-12-30). A public build shows them only when its version is 1.0 or higher, so that master can ship at any time.
 
+  Done (2026-12-30): the list of the files and the rules (formats.md, FMT-87 and FMT-99 to FMT-104), a sample of each file
+  (`tools/tests/data/formats/1.0`), and `formats_test` in each build. Layers, a mod's name and its screens that a newer
+  version made are no longer written over. Left for 1.0: write the samples again just before the release (FMT-104).
+
 ## Next
 
 After 1.0: make StarDraft 2 a more powerful creation suite.

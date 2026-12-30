@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "bank": "sd0123456789abcdef.bank",
+  "script": "SV00",
+  "unit": 119,
+  "next": 3,
+  "values": [
+    {"key": "v1", "name": "Gold", "kind": "number", "start": 250, "unit": 121},
+    {"key": "v2", "name": "Met Raynor", "kind": "switch", "start": 1, "unit": 145}
+  ]
+}

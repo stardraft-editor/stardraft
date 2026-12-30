@@ -6412,6 +6412,7 @@ constexpr UiText kRows[] = {
     {L"The brush width, in map pixels (Alt+wheel)", L"\uBE0C\uB7EC\uC2DC \uB108\uBE44, \uB9F5 \uD53D\uC140 \uB2E8\uC704 (Alt+\uD720)"},
     {L"The line thickness, in map pixels (Alt+wheel)", L"\uC120 \uB450\uAED8, \uB9F5 \uD53D\uC140 \uB2E8\uC704 (Alt+\uD720)"},
     {L"Could not change the notes. A newer version of StarDraft 2 made them.", L"\uBA54\uBAA8\uB97C \uBC14\uAFC0 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4. \uB354 \uC0C8\uB85C\uC6B4 \uBC84\uC804\uC758 StarDraft 2\uC5D0\uC11C \uB9CC\uB4E0 \uBA54\uBAA8\uC785\uB2C8\uB2E4."},
+    {L"Could not change the layers. A newer version of StarDraft 2 made them.", L"\uB808\uC774\uC5B4\uB97C \uBC14\uAFC0 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4. \uB354 \uC0C8\uB85C\uC6B4 \uBC84\uC804\uC758 StarDraft 2\uC5D0\uC11C \uB9CC\uB4E0 \uB808\uC774\uC5B4\uC785\uB2C8\uB2E4."},
     {L"A map has at most %d notes", L"\uB9F5 \uD558\uB098\uC5D0 \uBA54\uBAA8\uB294 \uCD5C\uB300 %d\uAC1C\uC785\uB2C8\uB2E4"},
     {L"Added the text", L"\uAE00\uC744 \uCD94\uAC00\uD588\uC2B5\uB2C8\uB2E4"},
     {L"Changed the text", L"\uAE00\uC744 \uBC14\uAFE8\uC2B5\uB2C8\uB2E4"},

@@ -204,6 +204,8 @@ static void layersEdit(const std::function<bool(Editor&)>& edit) {
     Editor& ed = *app.ed;
     mapLayersSync();  // (the last edit is in its layer first)
     if (gMapLayers.ed != &ed || gMapLayers.filesPending) return setMessage(L"The map's files are still being read");
+    if (const ArchiveFile* file = ed.archiveFile(kLayersFile); file && LayerStack::newer(file->data))
+        return setMessage(tr(L"Could not change the layers. A newer version of StarDraft 2 made them."));
     ed.beginLayerEdit();
     const LayerObjectLists before = layerObjectsOf(ed);
     const bool changed = edit(ed);

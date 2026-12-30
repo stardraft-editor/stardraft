@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "keep": "melee",
+  "scripts": [
+    {"id": "AB01", "name": "Rush", "flags": 1, "body": [
+      {"k": "label", "text": "again"},
+      {"k": "repeat", "lists": [[
+        {"k": "step", "args": [1, 109, 80, 0], "off": true},
+        {"k": "every", "args": [1429], "lists": [[]]}
+      ]]},
+      {"k": "cmd", "op": "goto", "args": [0], "to": ["again"]}
+    ]}
+  ]
+}

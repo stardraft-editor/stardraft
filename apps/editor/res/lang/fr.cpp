@@ -6397,6 +6397,7 @@ constexpr UiText kRows[] = {
     {L"The brush width, in map pixels (Alt+wheel)", L"La largeur du pinceau, en pixels de la carte (Alt+molette)"},
     {L"The line thickness, in map pixels (Alt+wheel)", L"L'\u00E9paisseur de la ligne, en pixels de la carte (Alt+molette)"},
     {L"Could not change the notes. A newer version of StarDraft 2 made them.", L"Impossible de modifier les notes. Une version plus r\u00E9cente de StarDraft 2 les a cr\u00E9\u00E9es."},
+    {L"Could not change the layers. A newer version of StarDraft 2 made them.", L"Impossible de modifier les calques. Une version plus r\u00E9cente de StarDraft 2 les a cr\u00E9\u00E9s."},
     {L"A map has at most %d notes", L"Une carte a au plus %d notes"},
     {L"Added the text", L"Texte ajout\u00E9"},
     {L"Changed the text", L"Texte modifi\u00E9"},

@@ -1,0 +1,68 @@
+{
+  "version": 3,
+  "blocks": [
+    {
+      "kind": "trigger",
+      "name": "Waves",
+      "comment": "Each player",
+      "preserve": true,
+      "players": ["Player1", "Force2"],
+      "conditions": [
+        {"id": "cond.bring", "player": "Player1", "cmp": "AtLeast", "amount": "1", "unit": "229", "location": "64"}
+      ],
+      "actions": [
+        {"id": "act.var", "name": "n", "expr": "3"},
+        {"id": "act.repeat", "index": "i", "lists": [{"name": "player", "type": "player", "items": ["Player1", "Player2", "Player3", "Player4", "Player5", "Player6", "Player7", "Player8"]}],
+          "actions": [
+            {"id": "act.if", "expr": "n > 2", "else": true,
+              "actions": [
+                {"id": "act.set", "name": "gold", "op": "+", "expr": "n * 2"}
+              ],
+              "elseActions": [
+                {"id": "act.call", "name": "Reward", "args": ["Player1", {"var": "n"}]}
+              ]}
+          ]},
+        {"id": "act.while", "expr": "n < 9",
+          "actions": [
+            {"id": "act.set", "name": "gold", "op": "+", "expr": "n * 2"}
+          ]}
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "Reward",
+      "params": [{"name": "who", "type": "player"}, {"name": "amount", "type": "variable"}],
+      "actions": [
+        {"id": "act.return", "expr": "n"}
+      ]
+    },
+    {
+      "kind": "global",
+      "name": "gold",
+      "value": "5",
+      "size": 8
+    },
+    {
+      "kind": "constant",
+      "name": "MOST",
+      "value": "12"
+    },
+    {
+      "kind": "units",
+      "name": "Weak",
+      "props": {"Health": "50", "Cloaked": "true"}
+    },
+    {
+      "kind": "main",
+      "name": "main",
+      "actions": [
+        {"id": "act.call", "name": "Reward", "args": ["Player1", {"var": "n"}]}
+      ]
+    },
+    {
+      "kind": "code",
+      "name": "Own code",
+      "text": "fn own() {\n}\n"
+    }
+  ]
+}

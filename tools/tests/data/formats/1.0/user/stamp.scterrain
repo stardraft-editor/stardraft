@@ -1,0 +1,3 @@
+{"version": 1, "name": "Cliff (north)", "tileset": "jungle", "era": 4, "created": 1767132866, "width": 3, "height": 2,
+ "tiles": [1, 2, 3, 0, 5, 65535],
+ "mask": "111011"}

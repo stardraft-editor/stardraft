@@ -26,10 +26,11 @@ entry first, with the owner's decision, then the code.
 
 ## Data and formats
 
-- TRD-5: **No backward compatibility yet for StarDraft's own files.** `triggers.json`, project files and other
-  StarDraft formats change freely until there are real users of each format; old files get no migrations. Gave up:
-  opening files from older alpha builds in every case. Why: time goes to features before 1.0. Game formats (CHK, MPQ,
-  .dat, TBL) are not in this entry: they always follow the game. Look again: at 1.0, or when users report lost work.
+- TRD-5: **StarDraft's own files keep working from 1.0 on.** Projects, triggers, map data, mod data and settings made with
+  1.0 open in every later version (formats.md, FMT-87 and FMT-99 to FMT-104). Gave up: free changes of the formats, and small
+  readers. Why: people have work in these files. Until 1.0 is out the formats change with no migration, and files of alpha
+  builds may stop working. Game formats (CHK, MPQ, .dat, TBL) are not in this entry: they always follow the game. Look
+  again: at a 2.0 of the formats.
 - TRD-6: **Rules from the game's data, not tables by hand.** Placement, terrain transitions, names and ranges come
   from the game's files or are learned from Blizzard maps and eudplib. Gave up: quick special cases. Why: mods
   replace the game's files, so hand-written rules are wrong for mods.

@@ -1,0 +1,740 @@
+AIScript	AI Harass Here
+AIScript	AI Nuke Here
+AIScript	Brood Wars Protoss 1 - Town A
+AIScript	Brood Wars Protoss 1 - Town B
+AIScript	Brood Wars Protoss 1 - Town C
+AIScript	Brood Wars Protoss 1 - Town D
+AIScript	Brood Wars Protoss 1 - Town E
+AIScript	Brood Wars Protoss 1 - Town F
+AIScript	Brood Wars Protoss 2 - Town A
+AIScript	Brood Wars Protoss 2 - Town B
+AIScript	Brood Wars Protoss 2 - Town C
+AIScript	Brood Wars Protoss 2 - Town D
+AIScript	Brood Wars Protoss 2 - Town E
+AIScript	Brood Wars Protoss 2 - Town F
+AIScript	Brood Wars Protoss 3 - Town A
+AIScript	Brood Wars Protoss 3 - Town B
+AIScript	Brood Wars Protoss 3 - Town C
+AIScript	Brood Wars Protoss 3 - Town D
+AIScript	Brood Wars Protoss 3 - Town E
+AIScript	Brood Wars Protoss 3 - Town F
+AIScript	Brood Wars Protoss 4 - Town A
+AIScript	Brood Wars Protoss 4 - Town B
+AIScript	Brood Wars Protoss 4 - Town C
+AIScript	Brood Wars Protoss 4 - Town D
+AIScript	Brood Wars Protoss 4 - Town E
+AIScript	Brood Wars Protoss 4 - Town F
+AIScript	Brood Wars Protoss 5 - Town A
+AIScript	Brood Wars Protoss 5 - Town B
+AIScript	Brood Wars Protoss 5 - Town C
+AIScript	Brood Wars Protoss 5 - Town D
+AIScript	Brood Wars Protoss 5 - Town E
+AIScript	Brood Wars Protoss 5 - Town F
+AIScript	Brood Wars Protoss 6 - Town A
+AIScript	Brood Wars Protoss 6 - Town B
+AIScript	Brood Wars Protoss 6 - Town C
+AIScript	Brood Wars Protoss 6 - Town D
+AIScript	Brood Wars Protoss 6 - Town E
+AIScript	Brood Wars Protoss 6 - Town F
+AIScript	Brood Wars Protoss 7 - Town A
+AIScript	Brood Wars Protoss 7 - Town B
+AIScript	Brood Wars Protoss 7 - Town C
+AIScript	Brood Wars Protoss 7 - Town D
+AIScript	Brood Wars Protoss 7 - Town E
+AIScript	Brood Wars Protoss 7 - Town F
+AIScript	Brood Wars Protoss 8 - Town A
+AIScript	Brood Wars Protoss 8 - Town B
+AIScript	Brood Wars Protoss 8 - Town C
+AIScript	Brood Wars Protoss 8 - Town D
+AIScript	Brood Wars Protoss 8 - Town E
+AIScript	Brood Wars Protoss 8 - Town F
+AIScript	Brood Wars Terran 1 - Town A
+AIScript	Brood Wars Terran 1 - Town B
+AIScript	Brood Wars Terran 1 - Town C
+AIScript	Brood Wars Terran 1 - Town D
+AIScript	Brood Wars Terran 1 - Town E
+AIScript	Brood Wars Terran 1 - Town F
+AIScript	Brood Wars Terran 2 - Town A
+AIScript	Brood Wars Terran 2 - Town B
+AIScript	Brood Wars Terran 2 - Town C
+AIScript	Brood Wars Terran 2 - Town D
+AIScript	Brood Wars Terran 2 - Town E
+AIScript	Brood Wars Terran 2 - Town F
+AIScript	Brood Wars Terran 3 - Town A
+AIScript	Brood Wars Terran 3 - Town B
+AIScript	Brood Wars Terran 3 - Town C
+AIScript	Brood Wars Terran 3 - Town D
+AIScript	Brood Wars Terran 3 - Town E
+AIScript	Brood Wars Terran 3 - Town F
+AIScript	Brood Wars Terran 4 - Town A
+AIScript	Brood Wars Terran 4 - Town B
+AIScript	Brood Wars Terran 4 - Town C
+AIScript	Brood Wars Terran 4 - Town D
+AIScript	Brood Wars Terran 4 - Town E
+AIScript	Brood Wars Terran 4 - Town F
+AIScript	Brood Wars Terran 5 - Town A
+AIScript	Brood Wars Terran 5 - Town B
+AIScript	Brood Wars Terran 5 - Town C
+AIScript	Brood Wars Terran 5 - Town D
+AIScript	Brood Wars Terran 5 - Town E
+AIScript	Brood Wars Terran 5 - Town F
+AIScript	Brood Wars Terran 6 - Town A
+AIScript	Brood Wars Terran 6 - Town B
+AIScript	Brood Wars Terran 6 - Town C
+AIScript	Brood Wars Terran 6 - Town D
+AIScript	Brood Wars Terran 6 - Town E
+AIScript	Brood Wars Terran 6 - Town F
+AIScript	Brood Wars Terran 7 - Town A
+AIScript	Brood Wars Terran 7 - Town B
+AIScript	Brood Wars Terran 7 - Town C
+AIScript	Brood Wars Terran 7 - Town D
+AIScript	Brood Wars Terran 7 - Town E
+AIScript	Brood Wars Terran 7 - Town F
+AIScript	Brood Wars Terran 8 - Town A
+AIScript	Brood Wars Terran 8 - Town B
+AIScript	Brood Wars Terran 8 - Town C
+AIScript	Brood Wars Terran 8 - Town D
+AIScript	Brood Wars Terran 8 - Town E
+AIScript	Brood Wars Terran 8 - Town F
+AIScript	Brood Wars Zerg 1 - Town A
+AIScript	Brood Wars Zerg 1 - Town B
+AIScript	Brood Wars Zerg 1 - Town C
+AIScript	Brood Wars Zerg 1 - Town D
+AIScript	Brood Wars Zerg 1 - Town E
+AIScript	Brood Wars Zerg 1 - Town F
+AIScript	Brood Wars Zerg 10 - Town A
+AIScript	Brood Wars Zerg 10 - Town B
+AIScript	Brood Wars Zerg 10 - Town C
+AIScript	Brood Wars Zerg 10 - Town D
+AIScript	Brood Wars Zerg 10 - Town E
+AIScript	Brood Wars Zerg 10 - Town F
+AIScript	Brood Wars Zerg 2 - Town A
+AIScript	Brood Wars Zerg 2 - Town B
+AIScript	Brood Wars Zerg 2 - Town C
+AIScript	Brood Wars Zerg 2 - Town D
+AIScript	Brood Wars Zerg 2 - Town E
+AIScript	Brood Wars Zerg 2 - Town F
+AIScript	Brood Wars Zerg 3 - Town A
+AIScript	Brood Wars Zerg 3 - Town B
+AIScript	Brood Wars Zerg 3 - Town C
+AIScript	Brood Wars Zerg 3 - Town D
+AIScript	Brood Wars Zerg 3 - Town E
+AIScript	Brood Wars Zerg 3 - Town F
+AIScript	Brood Wars Zerg 4 - Town A
+AIScript	Brood Wars Zerg 4 - Town B
+AIScript	Brood Wars Zerg 4 - Town C
+AIScript	Brood Wars Zerg 4 - Town D
+AIScript	Brood Wars Zerg 4 - Town E
+AIScript	Brood Wars Zerg 4 - Town F
+AIScript	Brood Wars Zerg 5 - Town A
+AIScript	Brood Wars Zerg 5 - Town B
+AIScript	Brood Wars Zerg 5 - Town C
+AIScript	Brood Wars Zerg 5 - Town D
+AIScript	Brood Wars Zerg 5 - Town E
+AIScript	Brood Wars Zerg 5 - Town F
+AIScript	Brood Wars Zerg 6 - Town A
+AIScript	Brood Wars Zerg 6 - Town B
+AIScript	Brood Wars Zerg 6 - Town C
+AIScript	Brood Wars Zerg 6 - Town D
+AIScript	Brood Wars Zerg 6 - Town E
+AIScript	Brood Wars Zerg 6 - Town F
+AIScript	Brood Wars Zerg 7 - Town A
+AIScript	Brood Wars Zerg 7 - Town B
+AIScript	Brood Wars Zerg 7 - Town C
+AIScript	Brood Wars Zerg 7 - Town D
+AIScript	Brood Wars Zerg 7 - Town E
+AIScript	Brood Wars Zerg 7 - Town F
+AIScript	Brood Wars Zerg 8 - Town A
+AIScript	Brood Wars Zerg 8 - Town B
+AIScript	Brood Wars Zerg 8 - Town C
+AIScript	Brood Wars Zerg 8 - Town D
+AIScript	Brood Wars Zerg 8 - Town E
+AIScript	Brood Wars Zerg 8 - Town F
+AIScript	Brood Wars Zerg 9 - Town A
+AIScript	Brood Wars Zerg 9 - Town B
+AIScript	Brood Wars Zerg 9 - Town C
+AIScript	Brood Wars Zerg 9 - Town D
+AIScript	Brood Wars Zerg 9 - Town E
+AIScript	Brood Wars Zerg 9 - Town F
+AIScript	Clear Previous Combat Data
+AIScript	Disruption Web Here
+AIScript	Enter Closest Bunker
+AIScript	Enter Transport
+AIScript	Exit Transport
+AIScript	Expansion Protoss Campaign Area Town
+AIScript	Expansion Protoss Campaign Difficult
+AIScript	Expansion Protoss Campaign Easy
+AIScript	Expansion Protoss Campaign Insane
+AIScript	Expansion Protoss Campaign Medium
+AIScript	Expansion Terran Campaign Area Town
+AIScript	Expansion Terran Campaign Difficult
+AIScript	Expansion Terran Campaign Easy
+AIScript	Expansion Terran Campaign Insane
+AIScript	Expansion Terran Campaign Medium
+AIScript	Expansion Zerg Campaign Area Town
+AIScript	Expansion Zerg Campaign Difficult
+AIScript	Expansion Zerg Campaign Easy
+AIScript	Expansion Zerg Campaign Insane
+AIScript	Expansion Zerg Campaign Medium
+AIScript	Make These Units Patrol
+AIScript	Move Dark Templars to Region
+AIScript	Protoss 1 - Zerg Town
+AIScript	Protoss 10 - Mini-Town Master
+AIScript	Protoss 10 - Mini-Towns
+AIScript	Protoss 10 - Overmind Defenders
+AIScript	Protoss 2 - Zerg Town
+AIScript	Protoss 3 - Air Zerg Town
+AIScript	Protoss 3 - Ground Zerg Town
+AIScript	Protoss 4 - Zerg Town
+AIScript	Protoss 5 - Zerg Town Base
+AIScript	Protoss 5 - Zerg Town Island
+AIScript	Protoss 7 - Left Protoss Town
+AIScript	Protoss 7 - Right Protoss Town
+AIScript	Protoss 7 - Shrine Protoss
+AIScript	Protoss 8 - Left Protoss Town
+AIScript	Protoss 8 - Protoss Defenders
+AIScript	Protoss 8 - Right Protoss Town
+AIScript	Protoss 9 - Air Zerg
+AIScript	Protoss 9 - Ground Zerg
+AIScript	Protoss 9 - Spell Zerg
+AIScript	Protoss Campaign Area Town
+AIScript	Protoss Campaign Difficult
+AIScript	Protoss Campaign Easy
+AIScript	Protoss Campaign Insane
+AIScript	Protoss Campaign Medium
+AIScript	Protoss Custom Level
+AIScript	Protoss Expansion Custom Level
+AIScript	Recall Here
+AIScript	Send All Units on Random Suicide Missions
+AIScript	Send All Units on Strategic Suicide Missions
+AIScript	Set Generic Command Target
+AIScript	Set Player to Ally
+AIScript	Set Player to Enemy
+AIScript	Set Unit Order To: Junk Yard Dog
+AIScript	Switch Computer Player to Rescue Passive
+AIScript	Terran 1 - Electronic Distribution
+AIScript	Terran 1 - Shareware
+AIScript	Terran 10 - Confederate Towns
+AIScript	Terran 11 - Lower Protoss Town
+AIScript	Terran 11 - Upper Protoss Town
+AIScript	Terran 11 - Zerg Town
+AIScript	Terran 12 - Nuke Town
+AIScript	Terran 12 - Phoenix Town
+AIScript	Terran 12 - Tank Town
+AIScript	Terran 2 - Electronic Distribution
+AIScript	Terran 2 - Shareware
+AIScript	Terran 3 - Electronic Distribution
+AIScript	Terran 3 - Shareware
+AIScript	Terran 3 - Zerg Town
+AIScript	Terran 4 - Shareware
+AIScript	Terran 5 - Shareware
+AIScript	Terran 5 - Terran Harvest Town
+AIScript	Terran 5 - Terran Main Town
+AIScript	Terran 6 - Air Attack Zerg
+AIScript	Terran 6 - Ground Attack Zerg
+AIScript	Terran 6 - Zerg Support Town
+AIScript	Terran 7 - Bottom Zerg Town
+AIScript	Terran 7 - Middle Zerg Town
+AIScript	Terran 7 - Right Zerg Town
+AIScript	Terran 8 - Confederate Town
+AIScript	Terran 9 - Heavy Attack
+AIScript	Terran 9 - Light Attack
+AIScript	Terran Campaign Area Town
+AIScript	Terran Campaign Difficult
+AIScript	Terran Campaign Easy
+AIScript	Terran Campaign Insane
+AIScript	Terran Campaign Medium
+AIScript	Terran Custom Level
+AIScript	Terran Expansion Custom Level
+AIScript	Turn OFF Shared Vision for Player 1
+AIScript	Turn OFF Shared Vision for Player 2
+AIScript	Turn OFF Shared Vision for Player 3
+AIScript	Turn OFF Shared Vision for Player 4
+AIScript	Turn OFF Shared Vision for Player 5
+AIScript	Turn OFF Shared Vision for Player 6
+AIScript	Turn OFF Shared Vision for Player 7
+AIScript	Turn OFF Shared Vision for Player 8
+AIScript	Turn ON Shared Vision for Player 1
+AIScript	Turn ON Shared Vision for Player 2
+AIScript	Turn ON Shared Vision for Player 3
+AIScript	Turn ON Shared Vision for Player 4
+AIScript	Turn ON Shared Vision for Player 5
+AIScript	Turn ON Shared Vision for Player 6
+AIScript	Turn ON Shared Vision for Player 7
+AIScript	Turn ON Shared Vision for Player 8
+AIScript	Value This Area Higher
+AIScript	Zerg 1 - Terran Town
+AIScript	Zerg 10 - Left Teal (Attack
+AIScript	Zerg 10 - Left Yellow (Support
+AIScript	Zerg 10 - Red Protoss
+AIScript	Zerg 10 - Right Teal (Support
+AIScript	Zerg 10 - Right Yellow (Attack
+AIScript	Zerg 2 - Protoss Town
+AIScript	Zerg 3 - Terran Town
+AIScript	Zerg 4 - Lower Terran Town
+AIScript	Zerg 4 - Right Terran Town
+AIScript	Zerg 6 - Protoss Town
+AIScript	Zerg 7 - Air Town
+AIScript	Zerg 7 - Ground Town
+AIScript	Zerg 7 - Support Town
+AIScript	Zerg 8 - Scout Town
+AIScript	Zerg 8 - Templar Town
+AIScript	Zerg 9 - Left Orange Protoss
+AIScript	Zerg 9 - Left Yellow Protoss
+AIScript	Zerg 9 - Right Orange Protoss
+AIScript	Zerg 9 - Right Yellow Protoss
+AIScript	Zerg 9 - Teal Protoss
+AIScript	Zerg Campaign Area Town
+AIScript	Zerg Campaign Difficult
+AIScript	Zerg Campaign Easy
+AIScript	Zerg Campaign Insane
+AIScript	Zerg Campaign Medium
+AIScript	Zerg Custom Level
+AIScript	Zerg Expansion Custom Level
+AllyStatus	AlliedVictory
+AllyStatus	Ally
+AllyStatus	Enemy
+AnyLocale	"deDE"
+AnyLocale	"enUS"
+AnyLocale	"esES"
+AnyLocale	"esMX"
+AnyLocale	"frFR"
+AnyLocale	"itIT"
+AnyLocale	"jaJP"
+AnyLocale	"koKR"
+AnyLocale	"koUS"
+AnyLocale	"plPL"
+AnyLocale	"ptBR"
+AnyLocale	"ruRU"
+AnyLocale	"zhCN"
+AnyLocale	"zhTW"
+AnyLocale	any
+CameraMove	now
+CameraMove	smooth
+CameraMove	soft
+CanMake	0
+CanMake	1
+ChatNumber	1
+ChatNumber	2
+ChatNumber	3
+ChatNumber	4
+ChatNumber	5
+Comparison	AtLeast
+Comparison	AtMost
+Comparison	Exactly
+DamageType	1
+DamageType	2
+DamageType	3
+DamageType	4
+DisplayTo	P1
+DisplayTo	P2
+DisplayTo	P3
+DisplayTo	P4
+DisplayTo	P5
+DisplayTo	P6
+DisplayTo	P7
+DisplayTo	P8
+DisplayTo	all
+DisplayTo	current
+Invincible	clear_invincible()
+Invincible	set_invincible()
+Key	0
+Key	1
+Key	2
+Key	3
+Key	4
+Key	5
+Key	6
+Key	7
+Key	8
+Key	9
+Key	A
+Key	APPS
+Key	B
+Key	BACK
+Key	BACKSLASH
+Key	C
+Key	CAPSLOCK
+Key	COMMA
+Key	D
+Key	DELETE
+Key	DOWN
+Key	E
+Key	END
+Key	ENTER
+Key	EQUALS
+Key	ESC
+Key	F
+Key	F1
+Key	F10
+Key	F11
+Key	F12
+Key	F2
+Key	F3
+Key	F4
+Key	F5
+Key	F6
+Key	F7
+Key	F8
+Key	F9
+Key	G
+Key	GRAVE
+Key	H
+Key	HOME
+Key	I
+Key	INSERT
+Key	J
+Key	K
+Key	L
+Key	LALT
+Key	LBRACKET
+Key	LCTRL
+Key	LEFT
+Key	LSHIFT
+Key	LWIN
+Key	M
+Key	MINUS
+Key	N
+Key	NUMLOCK
+Key	NUMPAD0
+Key	NUMPAD1
+Key	NUMPAD2
+Key	NUMPAD3
+Key	NUMPAD4
+Key	NUMPAD5
+Key	NUMPAD6
+Key	NUMPAD7
+Key	NUMPAD8
+Key	NUMPAD9
+Key	NUMPAD_ADD
+Key	NUMPAD_DIV
+Key	NUMPAD_DOT
+Key	NUMPAD_MUL
+Key	NUMPAD_SUB
+Key	O
+Key	P
+Key	PAUSE
+Key	PERIOD
+Key	PGDN
+Key	PGUP
+Key	Q
+Key	QUOTE
+Key	R
+Key	RALT
+Key	RBRACKET
+Key	RCTRL
+Key	RIGHT
+Key	RSHIFT
+Key	RWIN
+Key	S
+Key	SCROLL
+Key	SEMICOLON
+Key	SHIFT
+Key	SLASH
+Key	SPACE
+Key	T
+Key	TAB
+Key	U
+Key	UP
+Key	V
+Key	W
+Key	X
+Key	Y
+Key	Z
+Locale	"deDE"
+Locale	"enUS"
+Locale	"esES"
+Locale	"esMX"
+Locale	"frFR"
+Locale	"itIT"
+Locale	"jaJP"
+Locale	"koKR"
+Locale	"koUS"
+Locale	"plPL"
+Locale	"ptBR"
+Locale	"ruRU"
+Locale	"zhCN"
+Locale	"zhTW"
+Modifier	Add
+Modifier	SetTo
+Modifier	Subtract
+MouseButton	L
+MouseButton	M
+MouseButton	R
+NumberComparison	!=
+NumberComparison	<
+NumberComparison	<=
+NumberComparison	==
+NumberComparison	>
+NumberComparison	>=
+OnOff	Disable
+OnOff	Enable
+OnOff	Toggle
+Order	Attack
+Order	Move
+Order	Patrol
+Player	CurrentPlayer
+Player	P1
+Player	P10
+Player	P11
+Player	P12
+Player	P2
+Player	P3
+Player	P4
+Player	P5
+Player	P6
+Player	P7
+Player	P8
+Player	P9
+PlayerForce	0
+PlayerForce	1
+PlayerForce	2
+PlayerForce	3
+PlayerForce	any
+PlayerGroup	AllPlayers
+PlayerGroup	Allies
+PlayerGroup	CurrentPlayer
+PlayerGroup	Foes
+PlayerGroup	Force1
+PlayerGroup	Force2
+PlayerGroup	Force3
+PlayerGroup	Force4
+PlayerGroup	NeutralPlayers
+PlayerGroup	NonAlliedVictoryPlayers
+PlayerGroup	P1
+PlayerGroup	P10
+PlayerGroup	P11
+PlayerGroup	P12
+PlayerGroup	P2
+PlayerGroup	P3
+PlayerGroup	P4
+PlayerGroup	P5
+PlayerGroup	P6
+PlayerGroup	P7
+PlayerGroup	P8
+PlayerGroup	P9
+PlayerId	P1
+PlayerId	P10
+PlayerId	P11
+PlayerId	P12
+PlayerId	P2
+PlayerId	P3
+PlayerId	P4
+PlayerId	P5
+PlayerId	P6
+PlayerId	P7
+PlayerId	P8
+PlayerId	P9
+PlayerId	getcurpl()
+PlayerKind	3
+PlayerKind	5
+PlayerKind	6
+PlayerKind	7
+PlayerKind	any
+PlayerRace	0
+PlayerRace	1
+PlayerRace	2
+PlayerRace	any
+PlayerStat	0x581E14
+PlayerStat	0x581E44
+PlayerStat	0x581E74
+PlayerStat	0x581EA4
+PlayerStat	0x581F64
+PlayerStat	0x581F94
+PlayerStat	0x581FC4
+PlayerStat	0x581FF4
+PlayerStat	0x582084
+PlayerStat	0x5820B4
+PlayerStat	0x5820E4
+PlayerStat	0x582114
+Researched	0
+Researched	1
+Resource	Gas
+Resource	Ore
+Resource	OreAndGas
+Score	Buildings
+Score	Custom
+Score	Kills
+Score	KillsAndRazings
+Score	Razings
+Score	Total
+Score	Units
+Score	UnitsAndBuildings
+SlotKind	0
+SlotKind	1
+SlotKind	10
+SlotKind	11
+SlotKind	2
+SlotKind	3
+SlotKind	7
+SwitchAction	Clear
+SwitchAction	Random
+SwitchAction	Set
+SwitchAction	Toggle
+SwitchState	Cleared
+SwitchState	Set
+TextPlace	chat
+TextPlace	line0
+TextPlace	line1
+TextPlace	line10
+TextPlace	line2
+TextPlace	line3
+TextPlace	line4
+TextPlace	line5
+TextPlace	line6
+TextPlace	line7
+TextPlace	line8
+TextPlace	line9
+TextPlace	middle
+TilePart	group
+TilePart	tile
+TimeUnit	f
+TimeUnit	s
+TimerDo	pause
+TimerDo	resume
+TimerDo	start
+TimerDo	stop
+TimerPlayer	CurrentPlayer
+TimerPlayer	P1
+TimerPlayer	P2
+TimerPlayer	P3
+TimerPlayer	P4
+TimerPlayer	P5
+TimerPlayer	P6
+TimerPlayer	P7
+TimerPlayer	P8
+TimerState	ends
+TimerState	paused
+TimerState	running
+TimerState	stopped
+TimerWhat	frames
+TimerWhat	left
+TimerWhat	passed
+TrueFalse	0
+TrueFalse	1
+UnitCountOf	all
+UnitCountOf	done
+UnitOrderNone	1
+UnitOrderNone	107
+UnitOrderNone	109
+UnitOrderNone	110
+UnitOrderNone	111
+UnitOrderNone	116
+UnitOrderNone	118
+UnitOrderNone	72
+UnitOrderNone	98
+UnitOrderNone	99
+UnitOrderPoint	112
+UnitOrderPoint	119
+UnitOrderPoint	122
+UnitOrderPoint	132
+UnitOrderPoint	137
+UnitOrderPoint	139
+UnitOrderPoint	14
+UnitOrderPoint	142
+UnitOrderPoint	144
+UnitOrderPoint	146
+UnitOrderPoint	147
+UnitOrderPoint	152
+UnitOrderPoint	181
+UnitOrderPoint	186
+UnitOrderPoint	6
+UnitOrderPoint	71
+UnitOrderUnit	10
+UnitOrderUnit	113
+UnitOrderUnit	115
+UnitOrderUnit	120
+UnitOrderUnit	121
+UnitOrderUnit	141
+UnitOrderUnit	143
+UnitOrderUnit	145
+UnitOrderUnit	148
+UnitOrderUnit	176
+UnitOrderUnit	180
+UnitOrderUnit	182
+UnitOrderUnit	184
+UnitOrderUnit	185
+UnitOrderUnit	34
+UnitOrderUnit	49
+UnitOrderUnit	79
+UnitOrderUnit	92
+UnitSize	0
+UnitSize	1
+UnitSize	2
+UnitSize	3
+UnitState	is_air()
+UnitState	is_burrowed()
+UnitState	is_completed()
+UnitState	is_dying()
+UnitState	is_hallucination()
+UnitState	is_in_building()
+UnitState	is_in_transport()
+UnitVital	0
+UnitVital	1
+UnitVital	2
+VarModifier	Add
+VarModifier	SetTo
+VarModifier	Subtract
+VarType	Dat:flingy
+VarType	Dat:images
+VarType	Dat:orders
+VarType	Dat:portdata
+VarType	Dat:sfxdata
+VarType	Dat:sprites
+VarType	Dat:techdata
+VarType	Dat:upgrades
+VarType	Dat:weapons
+VarType	Location
+VarType	Number
+VarType	Player
+VarType	Switch
+VarType	UnitRef
+VarType	UnitType
+VarType	YesNo
+VitalChange	0
+VitalChange	1
+YesNo	0
+YesNo	1
+parameter	Dat:flingy
+parameter	Dat:images
+parameter	Dat:orders
+parameter	Dat:portdata
+parameter	Dat:sfxdata
+parameter	Dat:sprites
+parameter	Dat:techdata
+parameter	Dat:upgrades
+parameter	Dat:weapons
+parameter	Location
+parameter	Number
+parameter	Player
+parameter	Property:CUnit
+parameter	Property:Flingy
+parameter	Property:Image
+parameter	Property:Sprite
+parameter	Property:Tech
+parameter	Property:TrgPlayer
+parameter	Property:TrgUnit
+parameter	Property:UnitOrder
+parameter	Property:Upgrade
+parameter	Property:Weapon
+parameter	Switch
+parameter	Text
+parameter	UnitRef
+parameter	UnitType
+parameter	YesNo
+variable	Dat:flingy
+variable	Dat:images
+variable	Dat:orders
+variable	Dat:portdata
+variable	Dat:sfxdata
+variable	Dat:sprites
+variable	Dat:techdata
+variable	Dat:upgrades
+variable	Dat:weapons
+variable	Location
+variable	Number
+variable	Player
+variable	Switch
+variable	UnitRef
+variable	UnitType
+variable	YesNo

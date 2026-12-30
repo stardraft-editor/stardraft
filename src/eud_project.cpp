@@ -13,6 +13,7 @@
 #include <cctype>
 #include <chrono>
 #include <cstdio>
+#include <cstdlib>
 #include <ctime>
 #include <fstream>
 #include <iterator>
@@ -142,6 +143,7 @@ bool EudProject::read(const fs::path& file, bool eds, std::string& error) {
         for (const auto& l : sections.front().lines) {
             std::string k, v;
             if (splitLine(l, k, v) && k == "name") name = v;
+            else if (splitLine(l, k, v) && k == "format" && std::atoi(v.c_str()) > kFormat) return error = file.string() + " is from a newer version", false;
             else if (splitLine(l, k, v) && k == "map") lines.push_back("input: " + v);
             else lines.push_back(l);
         }

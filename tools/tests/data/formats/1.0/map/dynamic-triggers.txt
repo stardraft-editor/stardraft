@@ -1,0 +1,9 @@
+dynamic-triggers 1
+first 12
+count 3
+crc 2309737967
+strings 4 9
+cuwp 1
+wav 0 2
+switches 7
+deaths 3:120

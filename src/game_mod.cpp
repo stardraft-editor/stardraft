@@ -104,6 +104,12 @@ std::string GameMod::nameOf(const fs::path& folder) {
 bool GameMod::setName(const std::string& name, std::string& error) {
     if (error = nameProblem(name); !error.empty()) return false;
     std::error_code ec;
+    if (std::optional<Bytes> b; readWhole(nameFile(folder_), b, error) && b) {
+        const std::string text(b->begin(), b->end());
+        JsonParser p{text};
+        if (const Json j = p.value(); p.ok && j.integer("version", 1) > 1) return error = utf8(nameFile(folder_)) + " is from a newer version", false;
+    }
+    error.clear();
     if (name.empty() || name == utf8(folder_.filename())) {  // (the folder's name: no file)
         if (fs::remove(nameFile(folder_), ec); ec) return error = "cannot write " + utf8(nameFile(folder_)) + " (" + ec.message() + ")", false;
     } else {

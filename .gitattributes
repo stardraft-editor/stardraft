@@ -7,3 +7,5 @@ tools/map_lab/** text eol=lf
 *.ttf binary
 *.otf binary
 *.dll binary
+# The samples of StarDraft's own files: byte for byte (formats_test).
+tools/tests/data/formats/** -text

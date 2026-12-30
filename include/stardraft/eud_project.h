@@ -43,6 +43,9 @@ public:
     static bool create(const std::filesystem::path& parent, const std::string& name, const std::filesystem::path& map,
                        EudProject& out, std::string& error);
     static constexpr const char* kFileName = "project.stardraft";
+    // The file's format. No file has it yet: a later format that this one cannot read writes "format: 2" in [project],
+    // and a file with a larger number than this does not open.
+    static constexpr int kFormat = 1;
     // Opens a project from its project.stardraft, its folder, or a .eds (the project.stardraft beside it; else the
     // .eds is read and a project.stardraft written from it).
     bool open(const std::filesystem::path& fileOrFolder, std::string& error);

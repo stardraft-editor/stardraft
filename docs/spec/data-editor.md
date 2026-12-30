@@ -402,7 +402,7 @@ at its start.
 - **Rules from game data** (TRD-6). Names of entries, icons, wireframes and portraits come from the game's files and
   tables, not from lists written for each case, except where the game's data does not hold them (entry names in
   `src/data/dat_names.inc`).
-- **No back-compat for the project's files yet** (TRD-5). `dat/*.json` has a version number but no migration.
+- **The project's files are fixed from 1.0 on** (TRD-5). `dat/*.json` has a version number; files of alpha builds get no migration.
 - **Help pages are not ASD-STE100.** They are the Darkened Fantasies descriptions, credited (DAT-105). The program's own
   labels follow the project's text rules.
 

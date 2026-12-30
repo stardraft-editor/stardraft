@@ -1,0 +1,4 @@
+{"version": 1, "notes": [
+{"kind": "line", "id": 1, "color": "#ff8000", "width": 6, "closed": true, "fill": 40, "points": [10,20,300,40,200,500]},
+{"kind": "text", "id": 2, "color": "#ffffff", "x": 64, "y": 96, "size": 32, "background": true, "shadow": false, "text": "Expand here\n여기"}
+]}

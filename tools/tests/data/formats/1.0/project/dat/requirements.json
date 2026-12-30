@@ -1,0 +1,8 @@
+{"version": 1, "lists": [
+  {"kind": "units", "entry": 3, "used": true, "ops": [[65282, 106], [65281], [111]]},
+  {"kind": "units", "entry": 5, "used": false, "ops": []},
+  {"kind": "upgrades", "entry": 3, "used": true, "ops": [[65282, 106], [65281], [111]]},
+  {"kind": "research", "entry": 3, "used": true, "ops": [[65282, 106], [65281], [111]]},
+  {"kind": "tech use", "entry": 3, "used": true, "ops": [[65282, 106], [65281], [111]]},
+  {"kind": "orders", "entry": 3, "used": true, "ops": [[65282, 106], [65281], [111]]}
+]}

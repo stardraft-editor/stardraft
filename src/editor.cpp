@@ -516,7 +516,9 @@ bool Editor::save(const std::filesystem::path& path, std::string& error) {
         const std::string text = protectedTilesText(saveProtected_ ? *saveProtected_ : protected_, width(), height());
         setMapValue("ProtectedTerrain", text.empty() ? std::nullopt : std::optional<Settings::Value>(text), false);
     }
-    if (filesError_.empty() && archiveFile(kLayersFile)) {  // (what the layers made: another editor's save differs)
+    // (what the layers made: another editor's save differs. Layers of a newer StarDraft did not make this map: the check
+    // stays, so that StarDraft sees that the map changed after them.)
+    if (const ArchiveFile* layers = filesError_.empty() ? archiveFile(kLayersFile) : nullptr; layers && !LayerStack::newer(layers->data)) {
         const std::string check = terrainCheck();
         setQuietArchiveFile(kLayersCheckFile, Bytes(check.begin(), check.end()));
         openCheck_ = check;  // (the map as this save left it: the layers' check compares with it from now on)

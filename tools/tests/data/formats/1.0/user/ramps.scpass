@@ -1,0 +1,7 @@
+{"format": "StarCraft passages", "version": 2,
+ "ramps": [
+  {"name": "Jungle ramp", "tileset": 4, "facing": 3, "repeat": true, "grid": 1, "gridAuto": false, "terrains": [{"ground": "Dirt", "cliff": "High Dirt"}],
+   "cells": [[1, 2, 291, 2, 1], [2, 2, -1, 1, 2]]}],
+ "bridges": [
+  {"name": "Bridge", "tileset": 0, "deck": 1, "grid": 0, "gridAuto": true, "terrains": [{"coastA": "Dirt", "water": "Water", "coastB": "Mud"}],
+   "cells": [[3, 4, 77, 5, 0]]}]}

@@ -1,0 +1,23 @@
+# StarDraft project. Build writes Sample.eds for euddraft from this file.
+
+[project]
+name: Sample
+map: Sample.scx
+output: Sample_EUD.scx
+debug: 1
+trace: 1
+remake: 1
+later: kept
+
+[eudTurbo]
+
+[generated/triggers.eps]
+
+[scripts/main.eps]
+
+[MSQC]
+KeyDown(A) : keys, 1
+NotTyping ; x \: y : 2
+
+[laterPlugin]
+value : 3

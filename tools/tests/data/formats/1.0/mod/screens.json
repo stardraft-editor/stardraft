@@ -1,0 +1,4 @@
+{"version": 1, "screens": {
+  "rez\\glumain.ui.json": {"versions": {"123": 0}, "lists": [[
+    {"id": 5, "own": -4, "type": "LTEXT", "content": "own", "rect": [1,2,30,40], "children": [], "under": [[8,"below"]]}]]}
+}}

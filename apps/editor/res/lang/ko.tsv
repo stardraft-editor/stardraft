@@ -6416,6 +6416,7 @@ The letter height, in map pixels	글자 높이(맵 픽셀)
 The brush width, in map pixels (Alt+wheel)	브러시 너비, 맵 픽셀 단위 (Alt+휠)
 The line thickness, in map pixels (Alt+wheel)	선 두께, 맵 픽셀 단위 (Alt+휠)
 Could not change the notes. A newer version of StarDraft 2 made them.	메모를 바꿀 수 없습니다. 더 새로운 버전의 StarDraft 2에서 만든 메모입니다.
+Could not change the layers. A newer version of StarDraft 2 made them.	레이어를 바꿀 수 없습니다. 더 새로운 버전의 StarDraft 2에서 만든 레이어입니다.
 A map has at most %d notes	맵 하나에 메모는 최대 %d개입니다
 Added the text	글을 추가했습니다
 Changed the text	글을 바꿨습니다

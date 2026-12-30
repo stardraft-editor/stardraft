@@ -76,6 +76,8 @@ struct LayerStack {
 
     Bytes serialize() const;
     static bool parse(const Bytes& data, LayerStack& out);
+    // The file is of a later version of StarDraft ("LAY3" and on): the caller leaves it as it is.
+    static bool newer(const Bytes& data);
 
     MapLayer& add(std::string name, int at);  // a new layer at this index
     // Puts the layers (indices) together in the lowest one, each one over those under it. The index of the result.

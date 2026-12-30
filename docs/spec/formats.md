@@ -394,9 +394,56 @@ and tiles (it has no `"format"` field; a `"format"` in older files is read when 
 at most 64 characters, and the file name at most 120. Files of 0.8 and earlier (`.sdstamp`) are read and moved to the
 new name.
 
-FMT-87: StarDraft's own files need no migration from older versions for now. A format may change in one commit,
-and old files may stop working. (Maps and project files that other programs read are not "own" formats: FMT-1 to
-FMT-31 and FMT-68 to FMT-76 hold.)
+FMT-87: What a person makes with 1.0 opens in every later version of StarDraft. This starts with the release of 1.0. Until
+then a format may change in one commit, and the files of alpha builds may stop working. The rules are FMT-99 to FMT-104.
+(Maps and project files that other programs read are not "own" formats: FMT-1 to FMT-31 and FMT-68 to FMT-76 hold.)
+
+### StarDraft's own files
+
+| File | What it has | Its version | A file of a newer version |
+| --- | --- | --- | --- |
+| `project.stardraft` | the project (FMT-68) | `format` in `[project]`; none: 1 | does not open |
+| `triggers.json` | the EUD triggers | `version`, 9 | opens; edits are not saved (PRJ-128) |
+| `dat/strings.json`, `requirements.json`, `buttons.json`, `unit_display.json` | the Data workspace's edits | `version`, 1 | is not read and not written |
+| `media.json` | music tracks and dot images | `version`, 1 | is not read and not written |
+| `aiscripts.json` (project, mod, Cosmonarchy map) | the blocks of the AI scripts | `version`, 1 | is not read and not written |
+| `stardraft\map.json` | the map's data (FMT-93) | none: names | values that are not known stay |
+| `stardraft\map-notes.json` | the notes (FMT-95) | `version`, 1 or 2 | is not read and not written |
+| `stardraft\layers.bin`, `layers-base.bin` | the layers | `LAY2` at the start | is not read and not written |
+| `stardraft\history.bin` | the history (FMT-94) | after `SDHI`, 2 | is not read and not written |
+| `stardraft\dynamic-triggers.json` | the dynamic triggers' blocks | `version`, 3 | is not read and not written |
+| `stardraft\dynamic-triggers.txt` | which triggers the last build made | the first line, 1 | the triggers stay as they are |
+| `.stardraft/mod.json`, `maps.json`, `values.json`, `screens.json` (mod) | the mod's name, maps, saved values, controls | `version`, 1 | is not written |
+| `settings.json` | the settings (FMT-59) | none: names | values that are not known stay (FMT-62) |
+| `<name>.scterrain` | custom terrain (FMT-86) | `version`, 1 | is read when its fields are there |
+| `<name>.scpass` | ramp and bridge mappings | `version`, 2 | is not read |
+
+`layers-map.txt`, `notes.txt` and `export.txt` are plain text with no version. The files in `generated/`, the cache, crash
+reports and drafts are made again, or are for one computer only: they are not in these rules.
+
+FMT-99: `tools/tests/data/formats/<release>/` has a sample of each file as that release writes it. `formats_test` opens the
+samples of all releases in each build and compares all that they have. A sample of a release that is out never changes
+and is never removed.
+
+FMT-100: A new field, block or choice that an older version can leave out keeps the version number. A missing field has a
+default that means the same as before the field was there.
+
+FMT-101: A change that an older version would read wrong gets a higher version number. The reader takes each version from
+1.0 on and changes the older ones as it reads them. The file is written in the new form at the next save, and not when it only opens.
+A file that does not use the new part keeps the older number, so that older versions open it (as `triggers.json` and the
+notes do). A change of the version number needs the owner's decision.
+
+FMT-102: A name in a file never goes and never gets another meaning: a field, the id of a block, a parameter, a choice or a
+setting. A block that goes from the lists still opens and builds, or becomes its new block as it is read.
+
+FMT-103: A file of a newer version is never written over. StarDraft says that a newer version made it, and the file stays as it
+is. When the map changes under layers of a newer version, `layers-map.txt` keeps the old check, so the newer version sees that
+another program changed the map.
+
+FMT-104: When a format changes, `formats_test` fails until there is a sample of the new form. Before 1.0 is out:
+`formats_test --write tools/tests/data/formats/1.0` writes the samples again. After it: write them to a new folder and
+keep only the files that changed and `blocks/`, in a folder with the number of the release that comes next. Write `blocks/`
+again just before each release, so that it has the blocks that are new.
 
 ## Invariants
 
@@ -424,7 +471,7 @@ FMT-31 and FMT-68 to FMT-76 hold.)
   StarEdit do not open STRx; Undo takes the change back, and a 1.16.1 or Cosmonarchy save writes STR when it can (FMT-90).
 - **Foreign data is kept.** Sections, settings values and project sections that StarDraft does not know stay as they
   are (FMT-8, FMT-62, FMT-72). The cost is that StarDraft cannot check them.
-- **No migrations for StarDraft's own formats yet** (FMT-87). Change formats freely until the formats are public.
+- **StarDraft's own formats are fixed from 1.0 on** (FMT-87). The cost is code that reads the older forms, for good.
 - **Remastered first.** On a computer with both games, the search opens Remastered, because it has all the art. The
   user can name the 1.16.1 folder (FMT-39).
 
@@ -465,6 +512,8 @@ FMT-31 and FMT-68 to FMT-76 hold.)
 - `tools/tests/strings_test.cpp` (uses follow strings, one undo step each, save and reopen), `tools/tests/unit_test.cpp`
   (UNIT writes back byte-identical), `tools/tests/classic_trigger_test.cpp` (TRIG and MBRF write back byte-identical),
   `tools/tests/briefing_test.cpp`.
+- `tools/tests/formats_test.cpp` with `tools/tests/data/formats/` (each file of StarDraft's own, FMT-87, FMT-99 to FMT-104),
+  `tools/tests/layers_test.cpp` (layers of a newer version stay).
 - `tools/tests/settings_test.cpp` (each kind of value, foreign values, unreadable file), `tools/tests/platform_test.cpp`.
 - `tools/tests/hd_test.cpp`, `tools/tests/terrain_render_test.cpp`, `tools/probes/terrain_check.cpp` (every map's
   tiles resolve, HD tiles match SD megatiles), `tools/tests/portrait_test.cpp` (WebM and Smacker).
