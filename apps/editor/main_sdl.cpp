@@ -1427,12 +1427,15 @@ int main(int argc, char** argv) {
                 std::string clicks;  // (<name>!clicks=<rect>:<group>.<subtile>,...: views_isom_rules_match.inc clicksTest)
                 for (std::string* s : {&name, &newOn})
                     if (const size_t d = s->find("!clicks="); d != std::string::npos) clicks = s->substr(d + 8), s->resize(d);
+                bool detailedTest = false;  // (<name>!detailed: views_isom_rules_match.inc detailedTest)
+                if (const size_t d = name.find("!detailed"); d != std::string::npos) detailedTest = true, name.resize(d);
                 bool fillTest = false;  // (<name>!fill: views_isom_rules_match.inc fillTest)
                 if (const size_t d = name.find("!fill"); d != std::string::npos) fillTest = true, name.resize(d);
                 if (const size_t d = name.find("!eyes"); d != std::string::npos)  // (<name>!eyes[=<row>]: the overlays' menu open, the mouse on that row)
                     gTerrainMapperView.showEyes(d + 6 < name.size() ? std::atoi(name.c_str() + d + 6) : -1), name.resize(d);
                 gTerrainMapperView.showFirst(era, name);
                 gTerrainMapperView.open();
+                if (detailedTest) std::printf("%s\n", gTerrainMapperView.detailedTest().c_str());
                 if (fillTest) std::printf("%s\n", gTerrainMapperView.fillTest(true).c_str());
                 if (repeatTest && newOn.empty()) std::printf("%s\n", gTerrainMapperView.repeatTest(repeatFrom, repeatMixed).c_str());
                 if (newArch && !gTerrainMapperView.newTerrainTest(newArch)) std::printf("no game border of archetype %d\n", newArch);

@@ -273,7 +273,7 @@ void activatePanel(PanelState* p) {
         gActivePanel = p;
         panelLoad(*p);
         syncTerrainCopies(true);
-        if (otherKind) app.hasTerrainSel = false, app.terrainSelMask.clear();
+        if (otherKind) app.hasTerrainSel = false, app.terrainSelMask.clear(), app.terrainSelByTiles = false;
     }
     DockedPanels& d = dockedPanelsOf(activeDocKey());
     d.lastOfMode[size_t(p->mode)] = p;

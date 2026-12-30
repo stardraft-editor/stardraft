@@ -940,6 +940,26 @@ void IsomRulesView::pasteMapping() {
 
 // Each click: rect g's first variant, its left tile selected in Template tiles, then a click on that mod tile: first with
 // Ctrl (that tile only: how many others it changed), undone, then with Ctrl+Shift (the fill). "all": the inside's rect.
+// Mark as detailed for the first matched template pair that is not detailed, undone and done again (MOD-134).
+std::string IsomRulesView::detailedTest() {
+    async_ = false, setMatchModeTest(true), matchLayout();
+    for (const MatchCell& m : std::vector<MatchCell>(matchCells_)) {
+        matchSelectBlock(m.row, m.col, m.row, m.col);
+        const std::vector<int> pieces = selectedPieces();
+        if (pieces.empty() || isDetailed(pieces)) continue;
+        markDetailed(pieces, true);
+        const bool on = isDetailed(selectedPieces());
+        undo(false);
+        const bool off = !isDetailed(selectedPieces());
+        undo(true);
+        const bool redone = isDetailed(selectedPieces());
+        markDetailed(selectedPieces(), false);
+        const bool clean = terrain()->t.detailedMarks.empty();  // (back to what the tile group says: no mark)
+        markDetailed(selectedPieces(), true), matchLayout();
+        return std::string("detailed test: ") + (on && off && redone && clean ? "right" : "wrong");
+    }
+    return "detailed test: no variant";
+}
 std::string IsomRulesView::clicksTest(const std::string& clicks) {
     holdCanvas_ = true;
     setMatchModeTest(true), matchLayout();
@@ -1271,6 +1291,7 @@ void IsomRulesView::paintMatch(draw::Canvas& c) {
     const int pad = scale(8), cell = palCell(), x0 = matchX0();
     if (!t || !matchTs_) return c.text({matchArea_.left + pad, matchArea_.top + pad, matchArea_.right, matchArea_.top + scale(30)}, L"Loading the template's tileset", kDim, draw::kMiddle);
     updateSuggestions(), updatePreview();
+    const std::set<std::pair<uint16_t, uint16_t>> rare = ovMine_ ? tileset_.detailedPieces(t->t) : std::set<std::pair<uint16_t, uint16_t>>{};
     c.pushClip(matchArea_);
     for (size_t i = 0; i < matchRows_.size(); ++i) {
         const int y = matchArea_.top + pad + int(i) * cell - matchScroll_;
@@ -1296,6 +1317,9 @@ void IsomRulesView::paintMatch(draw::Canvas& c) {
         if (matched) {
             const int px = markPixel(r.width());
             if (ovMine_) pixelMark(c, r.right - 7 * px, r.top, px, Mark::Check, kMarkGreen);  // (mapped: a check, top right)
+            const auto& pieces = t->t.pieces;  // (a detailed variant: a D, bottom left)
+            const auto isRare = [&](const MatchTarget& x) { const int pi = matchPiece(x.g, x.k); return pi >= 0 && rare.count({pieces[size_t(pi)][1], pieces[size_t(pi)][2]}) > 0; };
+            if (ovMine_ && !rare.empty() && std::any_of(m.targets.begin(), m.targets.end(), isRare)) pixelMark(c, r.left, r.bottom - 7 * px, px, Mark::Detailed, kMarkBlue);
         } else {
             if (const auto s = sugg_.find(m.v); ovSugg_ && s != sugg_.end()) {  // (a suggestion: a dot (sure) or a ring, bottom right)
                 const int px = markPixel(r.width());

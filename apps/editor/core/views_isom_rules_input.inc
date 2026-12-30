@@ -126,6 +126,10 @@ bool IsomRulesView::mouse(const draw::MouseEvent& e) {
                 if (!open) item(L"Match mirror", [this] { matchMirror(mirrorSource()); });
                 item(L"Fill rect, variants and mirror", [this] { fillSelected(); });
             }
+            if (const std::vector<int> pieces = selectedPieces(); !pieces.empty()) {
+                const bool detailed = isDetailed(pieces);
+                item(detailed ? L"Mark as common" : L"Mark as detailed", [this, pieces, detailed] { markDetailed(pieces, !detailed); });
+            }
             item(L"Keep original", [this] { keepOriginal(); });
             if (mapped) item(L"Clear mapping", [this] { matchClear(); });
             if (const int pick = shellContextMenuAt(*this, e.pt, items); pick > 0 && pick <= int(run.size())) run[size_t(pick - 1)]();

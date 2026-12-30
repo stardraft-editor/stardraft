@@ -272,7 +272,8 @@ public:
     // New variants for the mod's pieces in `rects` and the two rows above and below each (a wall's rows): their pieces
     // placed again as a store places them, from another seed (`salt`), so the rows of a block keep one variant. The
     // tiles changed.
-    int rerollPieces(Chk& chk, const std::vector<std::pair<int, int>>& rects, uint32_t salt) const;
+    // single: only these rects, and the rows of a wall that stack with them; else the rows above and below too.
+    int rerollPieces(Chk& chk, const std::vector<std::pair<int, int>>& rects, uint32_t salt, bool single = false) const;
     // Is rect (rx, ry), with these tiles, one of a mod's terrains (both tiles are its pieces: rerollPieces)?
     bool modRect(int rx, int ry, uint16_t left, uint16_t right) const {
         uint16_t gl = 0, gr = 0, tag = 0;
@@ -327,6 +328,7 @@ private:
     // The copy of the map the terrain core works on: the game's tiles in place of the mod's pieces in the rects of a mod's
     // terrain (DIM, ERA, TILE, MTXM).
     Chk gameCopy(const Chk& chk) const;
+    bool gameWall(int rx, int ry) const;
     mutable uint32_t pieceSalt_ = 0;  // (putPieces' seed: 0, except in rerollPieces)
     // One of a rect's mod pieces (`h`: the place's hash): one that the mod's maps have beside the pieces already placed
     // around it in `tile` (above, a row up to the left and to the right: Tileset::pieceNeighbors); fewer of those

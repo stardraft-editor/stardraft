@@ -624,7 +624,10 @@ private:
         x.t.groundTemplate = ground == tplGround ? 0 : tplGround;
         x.t.name = narrow(name);
         int lost = 0;
+        x.t.detailedMarks.clear();
         for (auto& p : x.t.pieces) {
+            const std::pair<uint16_t, uint16_t> was{p[1], p[2]};
+            const auto keepMark = [&] { if (const auto it = src.t.detailedMarks.find(was); it != src.t.detailedMarks.end()) x.t.detailedMarks[{p[1], p[2]}] = it->second; };
             if (!inside(p[0]))
                 for (int h = 1; h <= 2; ++h)
                     if (const uint16_t v = p[size_t(h)]; !isomrules::nullHalf(v)) {
@@ -632,6 +635,7 @@ private:
                         if (nv >= 16 && nv <= 0xFFFF && tileset_.megatileFor(uint16_t(nv)) > 0) p[size_t(h)] = uint16_t(nv);
                         else p[size_t(h)] = uint16_t(h - 1), ++lost;  // (no tile there: NULL)
                     }
+            keepMark();
         }
         normalizeOf(x.t);  // (the engine's order: a piece made NULL goes to the gaps)
         rules().terrains.push_back(std::move(x));
@@ -641,7 +645,7 @@ private:
         {  // (its shifting starts at the source's tiles: a step back reaches them, and the ones made NULL come back)
             const auto& t = rules().terrains.back();
             shift_ = {};
-            shift_.id = t.t.id, shift_.pieces = src.t.pieces, shift_.shown = t.t.pieces, shift_.n = d / 16;
+            shift_.id = t.t.id, shift_.pieces = src.t.pieces, shift_.shown = t.t.pieces, shift_.n = d / 16, shift_.marks = src.t.detailedMarks;
             shift_.setPieces = src.t.setPieces, shift_.gapPieces = src.t.gapPieces;
         }
         setMessage(name + L": edge tiles " + (d > 0 ? L"+" : L"") + std::to_wstring(d) + L" tiles" + (lost ? L" \x00b7 " + std::to_wstring(lost) + L" NULL" : L""));
@@ -660,6 +664,7 @@ private:
         uint16_t id = 0;
         std::vector<stardraft::TerrainPiece> pieces, shown;  // (at the start; as the last shift left them)
         size_t setPieces = 0, gapPieces = 0;  // (the start's)
+        std::map<std::pair<uint16_t, uint16_t>, bool> marks;  // (the start's: ModTerrain::detailedMarks)
         int n = 0;
     } shift_;
     bool shiftInside(const stardraft::terrainrules::Terrain& t, uint16_t g) const {
@@ -680,7 +685,7 @@ private:
     void shiftBegin(const stardraft::terrainrules::Terrain& t, int n) {
         if (shift_.id == t.t.id && shift_.shown == t.t.pieces) return;  // (the same shifting goes on)
         shift_ = {};
-        shift_.id = t.t.id, shift_.pieces = t.t.pieces, shift_.shown = t.t.pieces, shift_.n = n;
+        shift_.id = t.t.id, shift_.pieces = t.t.pieces, shift_.shown = t.t.pieces, shift_.n = n, shift_.marks = t.t.detailedMarks;
         shift_.setPieces = t.t.setPieces, shift_.gapPieces = t.t.gapPieces;
     }
     // The selected terrain's edge tiles to offset n from the start (one undo step).
@@ -691,7 +696,9 @@ private:
         if (!remember()) return;
         int lost = 0;
         t.t.pieces = shift_.pieces, t.t.setPieces = shift_.setPieces, t.t.gapPieces = shift_.gapPieces;
+        t.t.detailedMarks.clear();
         for (auto& p : t.t.pieces) {
+            const std::pair<uint16_t, uint16_t> was{p[1], p[2]};
             if (!shiftInside(t, p[0]))
                 for (int h = 1; h <= 2; ++h)
                     if (const uint16_t v = p[size_t(h)]; !isomrules::nullHalf(v)) {
@@ -699,6 +706,7 @@ private:
                         if (nv >= 16 && nv <= 0xFFFF && tileset_.megatileFor(uint16_t(nv)) > 0) p[size_t(h)] = uint16_t(nv);
                         else p[size_t(h)] = uint16_t(h - 1), ++lost;
                     }
+            if (const auto it = shift_.marks.find(was); it != shift_.marks.end()) t.t.detailedMarks[{p[1], p[2]}] = it->second;
         }
         shift_.n = n;
         // (other terrains' tiles among the new ones: said, not changed)
@@ -2303,6 +2311,37 @@ private:
         setMessage(L"Rect " + std::to_wstring(q[0]) + L": variant " + std::to_wstring(n) + L" of " + std::to_wstring(n) + L" (the brush picks one of them for each place)" +
                    (visibleGroups_.count(q[0]) ? L"" : L"; not on the terrain canvas"));
     }
+    // Detailed variants (the ones that Detailed tiles brings): by the mod's tile group, or by a mark here (MOD-134). A mark
+    // is for the two tiles, so each rect with the same pair has it.
+    bool isDetailed(const std::vector<int>& pieces) const {  // (every one of them)
+        const auto* t = terrain();
+        if (!t || pieces.empty()) return false;
+        const auto rare = tileset_.detailedPieces(t->t);
+        return std::all_of(pieces.begin(), pieces.end(), [&](int i) { return rare.count({t->t.pieces[size_t(i)][1], t->t.pieces[size_t(i)][2]}) > 0; });
+    }
+    void markDetailed(const std::vector<int>& pieces, bool on) {
+        if (loading_ || sel_ < 0 || sel_ >= int(rules().terrains.size()) || pieces.empty() || !remember()) return;
+        auto& m = rules().terrains[size_t(sel_)].t;
+        std::set<std::pair<uint16_t, uint16_t>> tiles;
+        for (int i : pieces) tiles.insert({m.pieces[size_t(i)][1], m.pieces[size_t(i)][2]});
+        for (const auto& q : tiles) m.detailedMarks.erase(q);
+        const auto byGroup = tileset_.detailedPieces(m);  // (no mark where the tile group says the same)
+        for (const auto& q : tiles)
+            if ((byGroup.count(q) > 0) != on) m.detailedMarks[q] = on;
+        shift_ = {};
+        changed();
+        setMessage(std::to_wstring(tiles.size()) + (tiles.size() == 1 ? L" variant: " : L" variants: ") + (on ? L"detailed" : L"common"));
+        invalidate();
+    }
+    // The complete pieces of the selected template tiles.
+    std::vector<int> selectedPieces() const {
+        std::set<int> out;
+        for (const MatchCell& m : matchCells_)
+            if (matchInSel(m.row, m.col))
+                for (const MatchTarget& x : m.targets)
+                    if (const int pi = matchPiece(x.g, x.k); pi >= 0 && !isomrules::anyNull(terrain()->t.pieces[size_t(pi)])) out.insert(pi);
+        return {out.begin(), out.end()};
+    }
     // The right button's menu of slot (piece k, half): Make Unique, Set to NULL, Use as Brush, Show in Tiles; on the canvas
     // also Remove From Canvas (the rect at that place; Edit > Restore removed pieces brings it back).
     std::pair<int, int> pinAt_{INT_MIN, INT_MIN};  // (the place of the slot's menu: its tile place)
@@ -2314,6 +2353,9 @@ private:
         std::vector<std::wstring> items{L"Make unique (unlink from linked tiles)", L"Set to NULL"};
         if (kBrushMode) items.push_back(L"Use as brush");
         items.push_back(L"Show in Tiles");
+        const std::vector<int> whole = isomrules::anyNull(terrain()->t.pieces[size_t(k)]) ? std::vector<int>{} : std::vector<int>{k};
+        const bool detailed = isDetailed(whole);
+        if (!whole.empty()) items.push_back(detailed ? L"Mark as common" : L"Mark as detailed");
         if (place >= 0) items.push_back(L"-"), items.push_back(L"Remove from canvas");  // (the canvas's own: the picture only, not the rules; Edit > Restore removed pieces undoes it)
         const int r = shellContextMenuAt(*this, at, items);
         const std::wstring picked = r >= 1 && r <= int(items.size()) ? items[size_t(r - 1)] : std::wstring();
@@ -2324,7 +2366,8 @@ private:
                 if (picked == L"Use as brush") pickBrush(v);
                 showRow(v >> 4, v);
             }
-        } else if (picked == L"Make unique (unlink from linked tiles)") makeUnique();
+        } else if (picked == L"Mark as common" || picked == L"Mark as detailed") markDetailed(whole, !detailed);
+        else if (picked == L"Make unique (unlink from linked tiles)") makeUnique();
         else if (picked == L"Remove from canvas") removeFromCanvas(place, half);
     }
     // The brush goes into the target (pair mode: both halves; single: the target's half). A stroke is one undo step.
@@ -2809,6 +2852,7 @@ public:
     }
     std::string fillTest(bool pictures);  // (the snapshot's <name>!fill)
     std::string suggestTest();
+    std::string detailedTest();  // (the snapshot's <name>!detailed)
     std::string clicksTest(const std::string& clicks);  // (the snapshot's <name>!clicks=<rect>:<group>.<subtile>,...)
     std::string matchGridTest(int from, int to) {
         setMatchModeTest(true);
@@ -3339,7 +3383,7 @@ private:
             }
         } else {
             const auto& src = ts.terrains[size_t(modelIx)].t;
-            x.t.fill = src.fill, x.t.fillKey = src.fillKey, x.t.pieces = src.pieces, x.t.setPieces = src.setPieces, x.t.gapPieces = src.gapPieces;
+            x.t.fill = src.fill, x.t.fillKey = src.fillKey, x.t.pieces = src.pieces, x.t.setPieces = src.setPieces, x.t.gapPieces = src.gapPieces, x.t.detailedMarks = src.detailedMarks;
         }
         stardraft::terrainrules::normalize(tts, x.t);
         ts.terrains.push_back(std::move(x));
@@ -3860,17 +3904,18 @@ private:
     // The overlay marks: 5 x 5 pixel art ('#': the mark's color), with a black outline around (7 x 7 pixels in all),
     // each pixel px x px (the screen scale only); (x, y): the top left corner. Matched: a green check; suggested: an amber dot (sure) or ring
     // (not sure); other terrains' tiles: a gray cross.
-    enum class Mark { Check, Dot, Ring, Cross, Bang };
+    enum class Mark { Check, Dot, Ring, Cross, Bang, Detailed };
     // (unmapped: orange, to stand out among the others)
-    static constexpr draw::Color kMarkGreen = 0x8AC97F, kMarkAmber = 0x3FB8F0, kMarkGray = 0xB4B4B4, kMarkOrange = 0x0A78FF, kMarkRed = 0x4650E6;  // (COLORREF)
+    static constexpr draw::Color kMarkGreen = 0x8AC97F, kMarkAmber = 0x3FB8F0, kMarkGray = 0xB4B4B4, kMarkOrange = 0x0A78FF, kMarkRed = 0x4650E6, kMarkBlue = 0xFFC46E;  // (COLORREF)
     static int markPixel(int) { return std::max(1, scale(1)); }  // (one size for every tile size: 7 x 7 at 100%)
     void pixelMark(draw::Canvas& c, int x, int y, int px, Mark k, draw::Color col) const {
-        static const char* const kArt[5][5] = {
+        static const char* const kArt[6][5] = {
             {"....#", "...##", "#.##.", "###..", ".#..."},  // (Check)
             {".###.", "#####", "#####", "#####", ".###."},  // (Dot)
             {".###.", "#...#", "#...#", "#...#", ".###."},  // (Ring)
             {"#...#", ".#.#.", "..#..", ".#.#.", "#...#"},  // (Cross)
             {"..#..", "..#..", "..#..", ".....", "..#.."},  // (Bang)
+            {"####.", "#...#", "#...#", "#...#", "####."},  // (Detailed: a D)
         };
         const auto& art = kArt[int(k)];
         auto on = [&](int ax, int ay) { return ax >= 0 && ay >= 0 && ax < 5 && ay < 5 && art[ay][ax] == '#'; };

@@ -1121,7 +1121,7 @@ void mapMouseUp(AppState& app, int sx, int sy, unsigned mods) {
         const Rect r = app.terrainRect && !app.dragMoved ? Rect{} : terrainSelectRect(wx, wy);  // Rectangle: a click clears it
         app.hasTerrainSel = r.right - r.left >= 32 && r.bottom - r.top >= 32;
         app.terrainSel = r;
-        app.terrainSelMask.clear();
+        app.terrainSelMask.clear(), app.terrainSelByTiles = false;
         if (app.terrainRect && app.hasTerrainSel)
             setMessage(app, tr(L"Selected ") + std::to_wstring((r.right - r.left) / 32) + L" x " + std::to_wstring((r.bottom - r.top) / 32) +
                        L" tiles. Press Ctrl+C to copy them.");

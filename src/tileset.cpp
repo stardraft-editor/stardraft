@@ -91,6 +91,10 @@ std::set<std::pair<uint16_t, uint16_t>> Tileset::detailedPieces(const ModTerrain
     std::set<std::pair<uint16_t, uint16_t>> out;
     for (const TerrainPiece& p : m.pieces)
         if (const auto it = first.find(p[0]); pastGap(p) || (it != first.end() && p.variant >= it->second)) out.insert({p[1], p[2]});
+    for (const auto& [tiles, detailed] : m.detailedMarks) {
+        if (detailed) out.insert(tiles);
+        else out.erase(tiles);
+    }
     return out;
 }
 

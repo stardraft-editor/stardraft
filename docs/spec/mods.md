@@ -191,7 +191,7 @@ group (STRATEGY.md, STR-3); StarCraft: Remastered mods are in game-mods.md. Mod 
 - MOD-57: When the Mod terrain mapper saves the file that is the override in use, the open mod maps load their terrain rules again. The map's
   tiles stay.
 - MOD-58: A rules file does not apply to a tileset whose tile groups differ from those it was made for (a fingerprint of the groups). The file
-  is little-endian, starts with `SDTR`, and has version 2 to 5.
+  is little-endian, starts with `SDTR`, and has version 2 to 6.
 - MOD-59: A mod terrain is a game border (its template: a stand-in terrain on a ground) with the mod's tiles in the template's rects. It gets 15
   ISOM values past the game's. The tiles come from the template first, then from the pieces (`IsomGrid::putPieces`), and a piece is
   accepted only next to a neighbor that the mod's maps show (`cmbw_neighbors.inc`).
@@ -220,12 +220,16 @@ group (STRATEGY.md, STR-3); StarCraft: Remastered mods are in game-mods.md. Mod 
   An edit of another terrain does not make such a ground either: beside a plateau, the program uses the ground that this plateau stood on
   before the edit (`IsomGrid::findLikes`), its own or another one. A patch of such a ground with no corner of its own comes back as the
   terrain's own ground after an undo or a reopen; its tiles are the same.
+  On each of these grounds a terrain has the shape that it has on its own one, with the lowest row of its walls (`IsomGrid::gameWall`).
 - MOD-132: New variants during a stroke (TER-22) take only whole pieces of the terrain's own set, also for a terrain whose template is another
   tileset's.
 - MOD-133: The detailed tiles (TER-15) of a mod terrain are those after the first empty megatile of the mod's own tile group, and the variants
   whose number in the rules file is past the first of them (`Tileset::detailedPieces`). They come with the chance of Detailed tiles; at 0
   percent there are none. A piece with both halves in one tile group says nothing about this. For a rect with no detailed piece, the first two
   variants come 4 times as often as each other one.
+- MOD-134: In the mapper, Mark as detailed and Mark as common (the right-click menus of Template tiles and the canvas) say whether a variant is a
+  detailed tile. The mark is for the variant's two tiles and goes before MOD-133. With Matched on, a detailed variant has a D. The rules file has a
+  mark only where the tile group says something else, and is version 6 then (`ModTerrain::detailedMarks`).
 - MOD-107: In the mapper, each template tile keeps the mod tile that was clicked for it, also when a rect repeats its tiles (several variants with the
   same two tiles). The variant number is part of the piece (`TerrainPiece`), so each edit (NULL, clear, Make Unique, Shift tiles, Duplicate with
   offset, undo, a save) changes only the tiles it is for.
@@ -368,7 +372,7 @@ group (STRATEGY.md, STR-3); StarCraft: Remastered mods are in game-mods.md. Mod 
 - `tools/plugins/cmbw/tests/cmbw_test.cpp` (`cmbw_test <install> <Cosmonarchy map> <scratch dir> [Remastered install]`): the mod author's rules give terrains,
   recolor lines and math, the learned terrains, the brush on a Cosmonarchy map, an Askosi player saved and opened again, CRIG word lists. `cmbw_test --crigs` has only the checks of the CRIG values and lines and of the data changes, with no game data.
 - Snapshot cases (`tools/sdl_snapshots.py`, need `--cmbwmap`): `cmbw-players-askosi`, `cmbw-solid-brush`, `cmbw-rect-variants`,
-  `cmbw-terrain-mapper-new`, `cmbw-terrain-mapper-fill`, `cmbw-terrain-mapper-repeat-mixed`, `cmbw-terrain-mapper-repeat-mixed-new`, `cmbw-terrain-mapper-fill-clicks`, `cmbw-terrain-mapper-file`, `cmbw-terrain-mapper-copy`, `cmbw-terrain-mapper-copy-mod`, `cmbw-terrain-mapper-stand-in`, `cmbw-options-plugins`, `cmbw-start-card`, `cmbw-file-menu`, `cmbw-reopen-starcraft`,
+  `cmbw-terrain-mapper-new`, `cmbw-terrain-mapper-detailed`, `cmbw-terrain-mapper-fill`, `cmbw-terrain-mapper-repeat-mixed`, `cmbw-terrain-mapper-repeat-mixed-new`, `cmbw-terrain-mapper-fill-clicks`, `cmbw-terrain-mapper-file`, `cmbw-terrain-mapper-copy`, `cmbw-terrain-mapper-copy-mod`, `cmbw-terrain-mapper-stand-in`, `cmbw-options-plugins`, `cmbw-start-card`, `cmbw-file-menu`, `cmbw-reopen-starcraft`,
   `cmbw-crig-words`, `cmbw-crig-quickadd`, `cmbw-crig-comment-condition`.
 - The probes in `tools/plugins/cmbw/probes/` are research tools, not tests, except those that `docs/dev/cmbw-update.md` names for a mod update.
 

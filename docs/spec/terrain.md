@@ -91,7 +91,7 @@ Users (STRATEGY.md, "Users"):
 - TER-21: A brush stroke is one undo step, with every symmetric copy of it. A press that paints nothing leaves no step.
 - TER-22: While a stroke goes on, painting over terrain that is already the brush's terrain gives new variants of the
   tiles (`rerollTerrain`), when the mouse moves at least 16 map pixels or the brush's extent times 32 pixels, whichever is more. The terrain
-  mask must be empty.
+  mask must be empty. A brush of size 0.5 gives them only to the 2 x 1 tiles under the mouse, and to the rows of a cliff that stack with them.
 - TER-23: Erase (E) paints Dirt with the brush, and where the tileset has no Dirt, its first terrain. It paints the
   same ground at every symmetric copy and ignores per-copy terrains.
 - TER-24: Spray puts down a share of the brush's corners at random, each once. The density is 1 to 100 percent; the
@@ -180,7 +180,7 @@ Users (STRATEGY.md, "Users"):
 
 - TER-42: Protected tiles keep their tiles through every terrain edit (brush, spray, fill, replace, paste, the tile
   tools, reroll, copy terrain). An ISOM edit keeps the corners of the protected rects as they are and fits the terrain
-  around them.
+  around them: the repair does not move them either, so nothing on the other side of a protected edge changes. Test: `cmbw_test`.
   With Options > Paint to protected terrain (also a check on the Terrain tool strip, which shows for Isometric when the map
   has protected tiles; off by default, kept in the settings), an ISOM edit paints the corners up to the protected tiles, and
   leaves out only a corner with protected tiles all around it. The borders then are where the protected tiles are, and

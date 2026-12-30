@@ -15,6 +15,8 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - Terrain > Tile: with more than one tile selected, hold Shift to see the size of the brush that places them at random. Before, it showed only after the first click.
 - Terrain > Tile and Custom: a right-click or Esc that stops the brush also clears the selected tiles.
 - Symmetry lines are easier to see on light terrain, such as snow.
+- Protected terrain: painting beside protected tiles no longer changes the terrain on the other side of them.
+- Isometric brush: with size 0.5, a click on the same terrain gives new variants only to the place you click. Before, up to 4 places changed.
 
 ### Look and words
 
@@ -36,8 +38,9 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 ### Cosmonarchy maps
 
 - Isometric brush: a terrain now goes on every terrain with the same ground tiles. For example, Higher Dirt goes on High Dirt that is surrounded by Crushed Rock, Lava or Jungle, and stays there without changing the terrain around it.
-- Isometric brush: dragging no longer breaks the edges of terrains such as Jungle (Dirt) and Crushed Rock (Dirt).
+- Isometric brush: dragging no longer breaks the edges of terrains such as Jungle (Dirt) and Crushed Rock (Dirt), and dragging one terrain across another no longer leaves squares of a wrong ground.
 - Detailed tiles now works for the terrains of the mod. At 0%, Structure has no pipes, planks or holes. Before, they came far too often.
+- Mod terrain mapper: right-click a template tile to mark its variant as detailed or common.
 - Town Center Markers: while you place one, red zones show where it cannot go, as for a town hall. It keeps 3 tiles from minerals and geysers. Hold Shift to place it anywhere.
 - Data workspace: change the name of any unit with the pencil beside it, also of units that Cosmonarchy adds, such as Scenario Unit 1.
 - Trigger commands: the old text of a command that you change or delete no longer stays in the map. Before, the map filled up with old texts, and the save stopped with "The map needs more than 65535 bytes of strings in STR". A map that is full of them saves again.

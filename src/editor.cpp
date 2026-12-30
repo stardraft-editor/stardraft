@@ -2606,8 +2606,14 @@ void Editor::maskCorners(std::vector<CornerValue>& corners) const {
     });
 }
 
-void Editor::holdMasked(const std::vector<CornerValue>& corners) {
-    if (terrainMask_.empty() || corners.empty()) return;
+void Editor::holdMasked(const std::vector<CornerValue>& corners, size_t own) {
+    if (corners.empty()) return;
+    std::vector<std::pair<int, int>> hold;  // (the protected corners first: the repair does not push them either)
+    for (size_t i = own; i < corners.size(); ++i) hold.push_back({corners[i].x, corners[i].y});
+    if (terrainMask_.empty()) {
+        if (!hold.empty()) isom_.holdNextApply(std::move(hold));
+        return;
+    }
     const IsomGrid& ground = maskGround_ ? *maskGround_ : isom_;
     int x0 = INT_MAX, y0 = INT_MAX, x1 = INT_MIN, y1 = INT_MIN;
     std::set<std::pair<int, int>> listed;
@@ -2616,7 +2622,6 @@ void Editor::holdMasked(const std::vector<CornerValue>& corners) {
         x0 = std::min(x0, c.x), y0 = std::min(y0, c.y), x1 = std::max(x1, c.x), y1 = std::max(y1, c.y);
     }
     const uint16_t painted = corners.front().terrain;  // (the edit's own come first: pinProtected)
-    std::vector<std::pair<int, int>> hold;
     for (int cy = std::max(-1, y0 - kProtectMargin); cy <= std::min(isom_.rectRows() + 1, y1 + kProtectMargin); ++cy)
         for (int cx = std::max(-1, x0 - kProtectMargin); cx <= std::min(isom_.rectCols() + 1, x1 + kProtectMargin); ++cx) {
             if (!isom_.isCorner(cx, cy) || listed.contains({cx, cy})) continue;
@@ -2669,7 +2674,7 @@ bool Editor::applyOld(const std::vector<CornerValue>& corners, int x0, int y0, i
     const std::vector<uint8_t> intact = doodadsIntact();
     const std::optional<ProtectedBefore> kept = protectedBefore();
     seedTiles();
-    holdMasked(corners);  // (the mask: the repair changes only what it lets change)
+    holdMasked(corners, own);  // (the mask, and the protected corners: the repair changes only what it lets change)
     if (!isom_.apply(corners)) return false;
     if (overPlaced)  // (the edit's own corners: not the protected ones it keeps)
         markPlacedTilesDirty(own < corners.size() ? std::vector<CornerValue>(corners.begin(), corners.begin() + long(own)) : corners);
@@ -2972,12 +2977,20 @@ int Editor::rerollTerrain(int px, int py, const Brush& brush, uint32_t seed) {
         const TileGroup* g = group(tx, ty);
         return g && (sub == 0 || g->megatiles[size_t(sub)] != 0);
     };
-    // Rects under the brush (a corner touches the rects around it).
+    // Rects under the brush (a corner touches the rects around it). The smallest brush (0.5) is for one place: the rect
+    // under the mouse, and the ones that its middle has in the symmetry (not from the brush's place: that is on the grid).
+    const bool one = std::max(brush.size, brush.height()) < 1;
     std::set<std::pair<int, int>> rects;
-    for (auto [cx, cy] : symmetricBrushCorners(px, py, brush))
+    auto add = [&](int rx, int ry) {
+        if (rx >= 0 && ry >= 0 && rx * 2 < w && ry < h) rects.insert({rx, ry});
+    };
+    if (one)
+        for (const SymmetricPlace& p : symmetricPlaces(int(std::floor(px / 64.0)) * 64 + 32, int(std::floor(py / 32.0)) * 32 + 16))
+            add(int(std::floor(p.x / 64.0)), int(std::floor(p.y / 32.0)));
+    else
+        for (auto [cx, cy] : symmetricBrushCorners(px, py, brush))
             for (int ry = cy - 1; ry <= cy; ++ry)
-                for (int rx = cx - 1; rx <= cx; ++rx)
-                    if (rx >= 0 && ry >= 0 && rx * 2 < w && ry < h) rects.insert({rx, ry});
+                for (int rx = cx - 1; rx <= cx; ++rx) add(rx, ry);
     std::mt19937 rng(seed);
     std::set<std::pair<int, int>> done;  // stack tops already re-rolled
     int changed = 0;
@@ -3038,7 +3051,7 @@ int Editor::rerollTerrain(int px, int py, const Brush& brush, uint32_t seed) {
         for (SectionName n : {SectionName("DIM "), SectionName("ERA ")})
             if (const Section* sec = chk_.find(n)) part.set(n, sec->data);
         part.set("TILE", pack(tile)), part.set("MTXM", pack(mtxm));
-        isom_.rerollPieces(part, modRects, uint32_t(rng()));
+        isom_.rerollPieces(part, modRects, uint32_t(rng()), one);
         const TerrainLayer nt = readTerrain(part, "TILE"), nm = readTerrain(part, "MTXM");
         // (a protected tile or one under a doodad stays, and so does its rect column: the rows of a block keep one variant)
         const size_t n = std::min({tile.tiles.size(), nt.tiles.size(), nm.tiles.size()});
@@ -3608,7 +3621,7 @@ int Editor::applyDabs(const std::vector<std::vector<CornerValue>>& dabs) {
         if (same) continue;
         const int mine = pinProtected(dab, kProtectMargin);  // (near protected tiles: their corners stay; -1: none near)
         if (mine == 0) continue;
-        holdMasked(dab);
+        holdMasked(dab, mine > 0 ? size_t(mine) : SIZE_MAX);
         if (!isom_.apply(dab)) continue;
         markPlacedTilesDirty(std::vector<CornerValue>(dab.begin(), mine > 0 ? dab.begin() + mine : dab.end()));
         std::string err;

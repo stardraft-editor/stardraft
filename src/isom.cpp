@@ -1502,7 +1502,7 @@ int IsomGrid::adoptCorners(Chk& chk, const std::vector<CornerValue>& corners) {
     return n;
 }
 
-int IsomGrid::rerollPieces(Chk& chk, const std::vector<std::pair<int, int>>& rects, uint32_t salt) const {
+int IsomGrid::rerollPieces(Chk& chk, const std::vector<std::pair<int, int>>& rects, uint32_t salt, bool single) const {
     if (!table_ || !table_->hasExtras() || !tileset_ || rects.empty()) return 0;
     const TerrainLayer before = readTerrain(chk, "TILE");
     // (each rect, and up to two rows above and below while they are pieces of its terrain: the rows of its block)
@@ -1512,15 +1512,23 @@ int IsomGrid::rerollPieces(Chk& chk, const std::vector<std::pair<int, int>>& rec
         return rx >= 0 && ry >= 0 && rx < rectCols_ && ry < rectRows_ && 2 * rx + 1 < mapWidth_ && k + 1 < before.tiles.size() &&
                pieceTile(before.tiles[k]) && pieceTile(before.tiles[k + 1]) && rectTemplate(rx, ry, gl, gr, tag) && tag;
     };
+    const Chk work = gameCopy(chk);
+    // (single: a row belongs to the block when the game's tiles there stack, as a wall's do; the rects of a flat ground do not)
+    const TerrainLayer game = readTerrain(work, "TILE");
+    auto stacks = [&](int rx, int y) {  // (row y stands under row y - 1)
+        const size_t k = size_t(y) * mapWidth_ + 2 * size_t(rx);
+        if (!tiles_ || y < 1 || k >= game.tiles.size()) return false;
+        const uint16_t link = tiles_->stackBottom(uint16_t(game.tiles[k - size_t(mapWidth_)] >> 4));
+        return link && link == tiles_->stackTop(uint16_t(game.tiles[k] >> 4));
+    };
     std::vector<uint8_t> mask(size_t(rectCols_) * rectRows_, 0);
     for (auto [rx, ry] : rects) {
         uint16_t tag = 0, t = 0;
         if (!pieceRect(rx, ry, tag)) continue;
         mask[size_t(ry) * rectCols_ + rx] = 1;
         for (int dir : {-1, 1})
-            for (int y = ry + dir; std::abs(y - ry) <= 2 && pieceRect(rx, y, t) && t == tag; y += dir) mask[size_t(y) * rectCols_ + rx] = 1;
+            for (int y = ry + dir; std::abs(y - ry) <= 2 && pieceRect(rx, y, t) && t == tag && (!single || stacks(rx, dir < 0 ? y + 1 : y)); y += dir) mask[size_t(y) * rectCols_ + rx] = 1;
     }
-    const Chk work = gameCopy(chk);
     pieceSalt_ = salt | 1u;
     putPieces(chk, work, mask);
     putForeign(chk, mask);
@@ -1542,8 +1550,15 @@ bool IsomGrid::store(Chk& chk, std::string& error) {
     size_t lastBreaks = 0;
     for (int pass = 0;; ++pass) {
         encodeDirty();
-        for (size_t i = 0; i < touched.size(); ++i) touched[i] |= dirtyRects_[i];
+        Bytes lastIsom;  // (the pass before's)
+        if (const Section* s = own && pass > 0 ? work.find("ISOM") : nullptr) lastIsom = s->data;
         writeIsom(work, own);
+        // (a mod's terrains: a rect of the ground is its template's ground beside a border (rectTemplate). When this pass
+        // takes the border of the pass before away, the rect's own shape is the same, but its tiles must be made again)
+        if (const Section* s = lastIsom.empty() ? nullptr : work.find("ISOM"))
+            for (size_t i = 0; i < dirtyRects_.size() && (i + 1) * 8 <= std::min(s->data.size(), lastIsom.size()); ++i)
+                if (!std::equal(s->data.begin() + long(i * 8), s->data.begin() + long(i * 8 + 8), lastIsom.begin() + long(i * 8))) dirtyRects_[i] = 1;
+        for (size_t i = 0; i < touched.size(); ++i) touched[i] |= dirtyRects_[i];
         const TerrainLayer before = readTerrain(work, "TILE");
         if (!tileset_) return error = "the map's tileset is not loaded", false;
         if (!regenerateTiles(work, dirtyRects_, *tileset_, error)) return false;
@@ -1751,6 +1766,14 @@ static uint32_t placeHash(uint32_t h) {
     return h ^ h >> 16;
 }
 
+// Rect (rx, ry) is in the border of a game terrain on a mod's ground (High Outpost on High Dirt (Snow)): its walls are the
+// game's own tiles.
+bool IsomGrid::gameWall(int rx, int ry) const {
+    const int par = (rx + ry) & 1;
+    uint16_t from = 0, to = 0, tag = 0;
+    return table_ && table_->levelGround(par ? shapeAt(rx, ry + 1) : shapeAt(rx, ry), par ? shapeAt(rx + 1, ry) : shapeAt(rx + 1, ry + 1), from, to, tag) && !tag;
+}
+
 void IsomGrid::putPieces(Chk& chk, const Chk& work, const std::vector<uint8_t>& rects, const IsomTiles* via, uint16_t onlyTag) const {
     const IsomTiles* tl = via ? via : tiles_;  // (the tables of `work`'s tileset)
     const LevelMask mask(*this);
@@ -1853,7 +1876,7 @@ void IsomGrid::putPieces(Chk& chk, const Chk& work, const std::vector<uint8_t>& 
                     if (std::find(here.begin(), here.end(), uint16_t(tile.tiles[k] >> 4)) != here.end()) continue;  // (it has them)
                     if (!groundTiles(m.ground, par, h, l, r)) continue;
                     ml = l, mr = r;
-                } else if (ground && groundTiles(ground, (rx + ry) & 1, h, l, r)) {
+                } else if (ground && !gameWall(rx, ry) && groundTiles(ground, (rx + ry) & 1, h, l, r)) {
                     ml = l, mr = r;
                 }
             } else if (pieceSalt_ && foreignTag(tag)) {  // (rerollPieces: its own pass (putForeign), and the ground's tiles there stay)
@@ -2282,11 +2305,12 @@ bool solidRectTiles(const Tileset& tileset, uint16_t terrain, const TerrainLayer
             thread_local struct {
                 const Tileset* of = nullptr;
                 std::vector<TerrainPiece> pieces;
+                std::map<std::pair<uint16_t, uint16_t>, bool> marks;
                 std::set<std::pair<uint16_t, uint16_t>> detailed;
             } last;
             const auto same = [](const TerrainPiece& a, const TerrainPiece& b) { return a[0] == b[0] && a[1] == b[1] && a[2] == b[2] && a.variant == b.variant; };
-            if (last.of != &tileset || !std::equal(last.pieces.begin(), last.pieces.end(), mod->pieces.begin(), mod->pieces.end(), same))
-                last.of = &tileset, last.pieces = mod->pieces, last.detailed = tileset.detailedPieces(*mod);
+            if (last.of != &tileset || last.marks != mod->detailedMarks || !std::equal(last.pieces.begin(), last.pieces.end(), mod->pieces.begin(), mod->pieces.end(), same))
+                last.of = &tileset, last.pieces = mod->pieces, last.marks = mod->detailedMarks, last.detailed = tileset.detailedPieces(*mod);
             const auto& detailed = last.detailed;
             const auto& ruled = tileset.pieceNeighborTiles;
             if (std::any_of(fill.begin(), fill.end(), [&](const auto& p) { return ruled.count(p.first) != 0; })) {

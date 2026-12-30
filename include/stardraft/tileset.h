@@ -91,6 +91,9 @@ struct Tileset {
         std::string name;
         using Piece = TerrainPiece;
         std::vector<Piece> pieces;  // {the game's left tile group, the mod's left tile, its right tile}, and its variant
+        // The Mod terrain mapper's marks: a piece's two tiles -> detailed (true) or common (false). No mark: detailedPieces
+        // decides by the tile group.
+        std::map<std::pair<uint16_t, uint16_t>, bool> detailedMarks;
         int emptyBlocks = 0;
         size_t setPieces = 0;  // pieces' first ones are its set's own; the rest its fill and its gaps
         size_t gapPieces = 0;  // pieces' last ones: the null tile for the border's game groups its set has no piece for
@@ -107,7 +110,7 @@ struct Tileset {
     // The detailed (rare) pieces of a mod terrain, as the game has them in its own terrains (detailedTileRoll): of the
     // pieces of one game group, those after the first empty megatile of the mod's own tile group, and those whose variant
     // number is past the first of them (a piece put together from halves can have its tiles before the gap). A piece with
-    // both halves in one group says nothing: the group's gaps are its layout.
+    // both halves in one group says nothing: the group's gaps are its layout. The mapper's marks go before all of this.
     std::set<std::pair<uint16_t, uint16_t>> detailedPieces(const ModTerrain& m) const;
     static constexpr uint16_t kModTerrainIds = 64;
     // A mod's variants (ModTerrain::variantOf) from here on: the rows before them may grow without moving them (saved maps

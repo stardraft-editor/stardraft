@@ -272,6 +272,13 @@ static size_t numbered(const Tileset::ModTerrain& m) {  // (its pieces with a va
     return size_t(std::count_if(m.pieces.begin(), m.pieces.end(), [](const TerrainPiece& p) { return p.variant >= 0; }));
 }
 
+static std::map<std::pair<uint16_t, uint16_t>, bool> marksOf(const Tileset::ModTerrain& m) {  // (its marks of pieces that it still has)
+    std::map<std::pair<uint16_t, uint16_t>, bool> out;
+    for (const TerrainPiece& p : m.pieces)
+        if (const auto it = m.detailedMarks.find({p[1], p[2]}); it != m.detailedMarks.end()) out.insert(*it);
+    return out;
+}
+
 std::vector<uint8_t> write(const Rules& r) {
     Out o;
     for (char c : std::string("SDTR")) o.u8(uint8_t(c));
@@ -279,8 +286,11 @@ std::vector<uint8_t> write(const Rules& r) {
     bool foreign = false;  // (version 5 only with a template from another tileset)
     for (const TilesetRules& ts : r.tilesets)
         for (const Terrain& x : ts.terrains) bases = bases || x.baseEra >= 0 || numbered(x.t) > 0, foreign = foreign || x.t.foreign();
-    bases = bases || foreign;  // (version 5: the version-3 and -4 fields too)
-    o.u16(foreign ? kVersion : bases ? 4 : 2), o.u16(uint16_t(r.tilesets.size()));
+    bool marks = false;  // (version 6 only with detailed marks)
+    for (const TilesetRules& ts : r.tilesets)
+        for (const Terrain& x : ts.terrains) marks = marks || !marksOf(x.t).empty();
+    foreign = foreign || marks, bases = bases || foreign;  // (version 5: the version-3 and -4 fields too; 6: also 5's)
+    o.u16(marks ? kVersion : foreign ? 5 : bases ? 4 : 2), o.u16(uint16_t(r.tilesets.size()));
     for (const TilesetRules& ts : r.tilesets) {
         o.u8(ts.era), o.u32(ts.groups), o.u64(ts.fingerprint), o.u16(uint16_t(ts.terrains.size()));
         for (const Terrain& x : ts.terrains) {
@@ -296,6 +306,11 @@ std::vector<uint8_t> write(const Rules& r) {
                 for (const auto& p : m.pieces)
                     if (p.variant >= 0) o.u16(p[0]), o.u16(p[1]), o.u16(p[2]), o.u8(uint8_t(p.variant));
                 if (foreign) o.u8(m.templateEra), o.u16(m.templateGround), o.u16(m.templateTerrain);
+                if (marks) {
+                    const auto own = marksOf(m);
+                    o.u16(uint16_t(own.size()));
+                    for (const auto& [tiles, detailed] : own) o.u16(tiles.first), o.u16(tiles.second), o.u8(detailed ? 1 : 0);
+                }
             }
         }
     }
@@ -308,7 +323,7 @@ bool read(const std::vector<uint8_t>& bytes, Rules& r, std::string& err) {
     if (bytes.size() < 8 || std::string(bytes.begin(), bytes.begin() + 4) != "SDTR") return err = "not a terrain rules file", false;
     in.at = 4;
     const uint16_t version = in.u16();
-    if (version < 1 || version > kVersion) return err = "terrain rules version " + std::to_string(version) + " (this program reads 1 to 5)", false;
+    if (version < 1 || version > kVersion) return err = "terrain rules version " + std::to_string(version) + " (this program reads 1 to 6)", false;
     const uint16_t sets = in.u16();
     for (uint16_t s = 0; s < sets && in.ok; ++s) {
         TilesetRules ts;
@@ -344,6 +359,14 @@ bool read(const std::vector<uint8_t>& bytes, Rules& r, std::string& err) {
                 }
                 if (version >= 5)  // (its pieces: that tileset's groups; 255: this one's)
                     m.templateEra = in.u8(), m.templateGround = in.u16(), m.templateTerrain = in.u16();
+                if (version >= 6) {
+                    const uint16_t marks = in.u16();
+                    if (!in.need(size_t(marks) * 5)) break;
+                    for (uint16_t i = 0; i < marks; ++i) {
+                        const uint16_t l = in.u16(), r2 = in.u16();
+                        m.detailedMarks[{l, r2}] = in.u8() != 0;
+                    }
+                }
             }
             ts.terrains.push_back(std::move(x));
         }
@@ -384,7 +407,7 @@ bool apply(Tileset& t, const Rules& r, std::string* why) {
             if (!replaced) t.modTerrains.push_back(m);
             // (its variants: its set again on another ground, the same pieces)
             for (Tileset::ModTerrain& v : t.modTerrains)
-                if (v.variantOf == m.id) v.pieces = m.pieces, v.setPieces = m.setPieces, v.gapPieces = m.gapPieces,
+                if (v.variantOf == m.id) v.pieces = m.pieces, v.setPieces = m.setPieces, v.gapPieces = m.gapPieces, v.detailedMarks = m.detailedMarks,
                     v.templateEra = m.templateEra, v.templateGround = m.templateGround, v.templateTerrain = m.templateTerrain;  // (the pieces' groups: its template's)
         }
         return true;

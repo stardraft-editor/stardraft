@@ -1038,6 +1038,7 @@ int main(int argc, char** argv) {
         // A drag with new variants keeps the two halves of each piece together (MOD-132), and detailed tiles at 0 percent are
         // none (MOD-133).
         int grounds = 0, wrong = 0, dragged = 0, broken = 0, detailed = 0, beside = 0, made = 0, filled = 0, away = 0, rims = 0, rimsLost = 0;
+        int shapes = 0, cut = 0, mixes = 0, leftOver = 0, clicks = 0, redrawn = 0, spread = 0, guards = 0, past = 0, tight = 0;
         const int percent = detailedTilePercent();
         for (uint16_t era = 0; era < 8; ++era) {
             Editor base(data);
@@ -1072,6 +1073,32 @@ int main(int argc, char** argv) {
                 again.setTileset(&t), again.setTable(table);
                 ok = ok && again.load(e.chk(), err) && terrains(again) == after;
                 ++grounds;
+                // (the same tile groups as on the terrain's own ground: a wall keeps its lowest row)
+                Editor home(data);
+                if (home.newMap(64, 64, era, way(p.savedGround, over), err)) {
+                    for (size_t i = 0; i < over.size(); ++i) home.paintBrush(1024, 1024, over[i], Brush{Brush::Diamond, i + 1 < over.size() ? 14.0f : 8.0f});
+                    Editor here(data);
+                    here.newMap(64, 64, era, way(p.b, over), err);
+                    for (size_t i = 0; i < over.size(); ++i) here.paintBrush(1024, 1024, over[i], Brush{Brush::Diamond, i + 1 < over.size() ? 14.0f : 8.0f});
+                    // (which tiles in the middle are not the ground's)
+                    const auto patch = [&](Editor& m) {
+                        const auto groupsAt = [&] {
+                            const TerrainLayer tile = readTerrain(m.chk(), "TILE");
+                            std::vector<int> all;
+                            for (int y = 26; y < 39; ++y)
+                                for (int x = 26; x < 38; ++x) all.push_back(tile.tiles[size_t(y) * 64 + size_t(x)] >> 4);
+                            return all;
+                        };
+                        const std::vector<int> was = groupsAt();
+                        const std::set<int> plain(was.begin(), was.end());
+                        m.paintBrush(1024, 1024, p.a, Brush{Brush::Diamond, 2.0f});
+                        std::vector<bool> out;
+                        for (int g : groupsAt()) out.push_back(!plain.count(g));
+                        return out;
+                    };
+                    ++shapes;
+                    if (patch(here) != patch(home)) ++cut, std::printf("      %s on %s: not the shape it has on %s\n", table->terrainName(p.a), table->terrainName(p.b), table->terrainName(p.savedGround));
+                }
                 if (!ok) ++wrong, std::printf("      %s on %s: not right\n", table->terrainName(p.a), table->terrainName(p.b));
                 // The other way: the terrain on its own ground, and what is under the other ground painted beside its edge.
                 // It does not bring the other ground (the plateau's whole edge was made again with it).
@@ -1107,6 +1134,76 @@ int main(int argc, char** argv) {
                     }
                 }
             }
+            // Several terrains dragged across each other on one of those grounds: each tile is its rect's terrain (a wall that a
+            // later terrain took away left squares of its template's ground).
+            std::set<uint16_t> on;
+            for (const IsomTerrainTable::Pair& p : table->pairs())
+                if (p.savedGround) on.insert(p.b);
+            for (uint16_t ground : on) {
+                Editor mix(data);
+                if (!mix.newMap(128, 128, era, way(ground, over), err)) continue;
+                for (size_t i = 0; i < over.size(); ++i) mix.paintBrush(2048, 2048, over[i], Brush{Brush::Diamond, i + 1 < over.size() ? 30.0f : 22.0f});
+                std::set<int> plain;
+                for (int y = 60; y < 68; ++y)
+                    for (int x = 60; x < 68; ++x) plain.insert(mix.terrain().tiles[size_t(y) * 128 + size_t(x)] >> 4);
+                std::vector<uint16_t> several;
+                for (const IsomTerrainTable::Pair& p : table->pairs())
+                    if (p.savedGround && p.b == ground) several.push_back(p.a);
+                for (size_t i = 0; i < several.size(); ++i) {
+                    const double angle = 3.14159 * double(i) / double(several.size());
+                    for (int d = -20; d <= 20; ++d) mix.paintBrush(2048 + int(std::cos(angle) * d * 40), 2048 + int(std::sin(angle) * d * 20), several[i], Brush{Brush::Diamond, 1.0f});
+                }
+                const std::vector<uint8_t> strange = mix.tilesNotFromIsom();
+                int n = 0;
+                for (size_t i = 0; i < strange.size(); ++i) n += strange[i] && !plain.count(mix.terrain().tiles[i] >> 4);
+                ++mixes;
+                if (n) leftOver += n, std::printf("      %d terrains dragged on %s: %d tiles of another ground\n", int(several.size()), table->terrainName(ground), n);
+            }
+            // With the edges of such a plateau protected, a brush inside (each corner of it) changes nothing at or past them, also beside the edge,
+            // and painting the ground back gives the plateau back (TER-42).
+            for (const IsomTerrainTable::Pair& p : table->pairs()) {
+                if (!p.savedGround) continue;
+                {
+                    const double at = 0.85;
+                    Editor g(data);
+                    if (!g.newMap(96, 96, era, way(p.b, over), err)) continue;
+                    for (size_t i = 0; i < over.size(); ++i) g.paintBrush(1536, 1536, over[i], Brush{Brush::Diamond, i + 1 < over.size() ? 20.0f : 10.0f});
+                    const std::vector<uint8_t> edge = g.edgeTiles();
+                    std::vector<uint8_t> inside(edge.size(), 0);
+                    std::vector<int> queue{48 * 96 + 48};
+                    if (edge[size_t(queue[0])]) continue;
+                    inside[size_t(queue[0])] = 1;
+                    while (!queue.empty()) {
+                        const int i = queue.back();
+                        queue.pop_back();
+                        for (int d : {1, -1, 96, -96})
+                            if (const int j = i + d; j >= 0 && j < 96 * 96 && !inside[size_t(j)] && !edge[size_t(j)]) inside[size_t(j)] = 1, queue.push_back(j);
+                    }
+                    g.setProtectedTiles(edge);
+                    const std::vector<uint16_t> was = g.terrain().tiles;
+                    const auto stroke = [&](uint16_t id) {
+                        for (int k = -10; k <= 10; ++k) {
+                            const int x = 1536 + int(640 * at * (1 - std::abs(k) * 0.06)), y = 1536 + int(320 * at * k * 0.06);
+                            bool within = true;
+                            for (auto [cx, cy] : g.isomGrid().brushCorners(x, y, Brush{Brush::Diamond, 1.0f}))
+                                for (int dy : {-1, 0})
+                                    for (int dx = -2; dx < 2; ++dx) {
+                                        const size_t i = size_t((cy + dy) * 96 + cx * 2 + dx);
+                                        within = within && (inside[i] || edge[i]);
+                                    }
+                            if (within) g.paintBrush(x, y, id, Brush{Brush::Diamond, 1.0f}), ++guards;
+                        }
+                    };
+                    stroke(p.a);
+                    int n = 0;
+                    for (size_t i = 0; i < was.size(); ++i) n += !inside[i] && g.terrain().tiles[i] != was[i];
+                    stroke(p.b);
+                    int left = 0;
+                    for (size_t i = 0; i < was.size(); ++i) left += (g.terrain().tiles[i] >> 4) != (was[i] >> 4);
+                    if (n) past += n, std::printf("      %s on %s, protected edge: %d tiles changed at or past it\n", table->terrainName(p.a), table->terrainName(p.b), n);
+                    if (left) tight += left, std::printf("      %s on %s at %.2f: %d tiles not the plateau's after painting back\n", table->terrainName(p.a), table->terrainName(p.b), at, left);
+                }
+            }
             // A fill of a large area far from every ground of the terrain: its own ground at the edges, also with thousands
             // of corners (the sum that chooses the ground was too large for an int).
             for (size_t i = 0; i < table->pairs().size(); ++i) {
@@ -1132,6 +1229,30 @@ int main(int argc, char** argv) {
                     for (int x = 0; x < 64; ++x) like += ((x + y) & 1) && table->sameGround(p.a, g.terrainAt(x, y));
                 if (like) ++away, std::printf("      a fill of %s: %d corners of another ground\n", table->terrainName(p.a), like);
                 break;  // (one for each tileset)
+            }
+            // A click with the smallest brush on its own terrain: new variants for the rect under the mouse only (with Stable
+            // turns too, where the brush itself goes to the grid: that rect and its copy).
+            for (const Tileset::ModTerrain& m : t.modTerrains) {
+                Editor e(data);
+                if (!e.newMap(64, 64, era, way(m.id, over), err)) continue;
+                for (uint16_t id : over) e.paintBrush(1024, 1024, id, Brush{Brush::Diamond, 12.0f});
+                const Brush half{Brush::Diamond, 0.5f};
+                const int turns = 1 + clicks % 2, x = 1024 + (clicks & 2 ? 40 : 90), y = 1024 + (clicks & 4 ? 9 : 40);
+                e.setTurns(turns), e.setStableTurns(turns > 1);
+                if (!e.brushAllTerrain(x, y, half, m.id)) continue;
+                ++clicks;
+                bool any = false;
+                for (uint32_t seed = 1; seed <= 12; ++seed) {
+                    const std::vector<uint16_t> was = e.terrain().tiles;
+                    e.rerollTerrain(x, y, half, seed), e.paintBrush(x, y, m.id, half);
+                    for (size_t i = 0; i < was.size(); ++i)
+                        if (e.terrain().tiles[i] != was[i]) {
+                            any = true;
+                            const int rx = int(i % 64) / 2, ry = int(i / 64);
+                            spread += !(rx == x / 64 && ry == y / 32) && !(turns > 1 && rx == 31 - x / 64 && ry == 63 - y / 32);
+                        }
+                }
+                redrawn += any;
             }
             setDetailedTilePercent(0);
             for (const Tileset::ModTerrain& m : t.modTerrains) {
@@ -1170,12 +1291,49 @@ int main(int argc, char** argv) {
         }
         std::printf("      %d grounds by their center tiles, %d terrains dragged\n", grounds, dragged);
         CHECK(grounds > 0 && wrong == 0, "what stands on a terrain stands on every terrain with the same center tiles");
+        CHECK(shapes > 0 && cut == 0, "a terrain has the same shape on each of its grounds, with the lowest row of its walls");
+        std::printf("      %d grounds with several terrains dragged; %d clicks with brush 0.5, %d with new variants, %d tiles beside\n", mixes, clicks, redrawn, spread);
+        CHECK(mixes > 0 && leftOver == 0, "terrains dragged across each other leave no tiles of another ground");
+        std::printf("      %d strokes inside a protected edge\n", guards);
+        CHECK(guards > 0 && past == 0 && tight == 0, "a brush inside a protected edge changes nothing past it, and painting back restores the plateau");
+        CHECK(clicks > 0 && spread == 0 && redrawn * 2 > clicks, "a click with brush 0.5 gives new variants only to the place under the mouse");
         std::printf("      %d painted beside, %d at a rim, %d fills\n", beside, rims, filled);
         CHECK(beside > 0 && made == 0, "terrain painted beside a plateau does not bring another ground with the same center tiles");
         CHECK(rims > 0 && rimsLost == 0, "terrain painted at a thin rim keeps the ground that the plateau stands on");
         CHECK(filled > 0 && away == 0, "a large fill has the terrain's own ground at its edges");
         CHECK(dragged > 0 && broken == 0, "a drag with new variants keeps each piece of a mod terrain whole");
         CHECK(detailed == 0, "detailed tiles at 0 percent: none in a mod terrain");
+    }
+    {
+        // The mapper's detailed marks (MOD-134): before the tile group's own say, and kept by the rules file. No mark: the file
+        // stays the version that other builds read.
+        Editor e(data);
+        CHECK(e.newMap(64, 64, 3, 2, err), "a map for the detailed marks");
+        const Tileset& t = e.tileset();
+        namespace tr = stardraft::terrainrules;
+        tr::Rules rules;
+        rules.tilesets.push_back(tr::rulesOf(t));
+        const auto plainBytes = tr::write(rules);
+        int marked = 0, right = 0;
+        for (tr::Terrain& x : rules.tilesets[0].terrains) {
+            if (x.t.pieces.empty()) continue;
+            const TerrainPiece p = x.t.pieces.front();
+            const std::pair<uint16_t, uint16_t> tiles{p[1], p[2]};
+            const bool was = t.detailedPieces(x.t).count(tiles) > 0;
+            x.t.detailedMarks[tiles] = !was, x.t.detailedMarks[{65535, 65535}] = true;  // (the second: of no piece it has)
+            ++marked, right += (t.detailedPieces(x.t).count(tiles) > 0) == !was;
+        }
+        tr::Rules again;
+        const auto bytes = tr::write(rules);
+        CHECK(marked > 0 && right == marked, "a detailed mark goes before the tile group");
+        CHECK(plainBytes[4] < 6 && bytes[4] == 6 && tr::read(bytes, again, err), "only a file with detailed marks is version 6");
+        bool same = again.tilesets.size() == 1 && again.tilesets[0].terrains.size() == rules.tilesets[0].terrains.size();
+        for (size_t i = 0; same && i < again.tilesets[0].terrains.size(); ++i) {
+            auto want = rules.tilesets[0].terrains[i].t.detailedMarks;
+            want.erase({65535, 65535});
+            same = again.tilesets[0].terrains[i].t.detailedMarks == want && again.tilesets[0].terrains[i].t.pieces == rules.tilesets[0].terrains[i].t.pieces;
+        }
+        CHECK(same, "the rules file keeps the detailed marks of the pieces that it has");
     }
     if (const Tileset::ModTerrain* asphalt = ed.era() == 3 && !ts.modTerrains.empty() ? &ts.modTerrains[0] : nullptr) {
         // Ash World's Asphalt (the mod's brush set Asphalt-1-dirt, in the terrain list): painted on Dirt, its rects are the
