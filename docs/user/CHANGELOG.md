@@ -21,6 +21,10 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - Overlays work while a simulation runs: the eye in the tool bar opens the Display card. Unit collision boxes follow the moving units.
 - Two overlays have shorter names: Blocked town hall areas and Blocked resource areas.
 
+### Fixes
+
+- Windows: after a crash in the graphics driver, StarDraft starts with another driver. Before, it did this only when the crash came while it was drawing.
+
 ## 0.9.9.1
 
 **Better terrain painting, most of all on Cosmonarchy maps, and blocks that look and work the same everywhere.**

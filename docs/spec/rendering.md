@@ -34,7 +34,7 @@ device). When every video card has Direct3D 12 at feature level 12_0, Direct3D 1
 Vulkan's video memory).
 
 RND-6: The driver that the user chooses (Program options > Graphics) goes first. A driver that stopped an earlier
-start (`gpu-skip.txt`) is left out, unless no other is left. `STARDRAFT_GPU_DRIVER` set to `direct3d12`, `vulkan` or
+start, or that a crash was in (SVC-38), (`gpu-skip.txt`) is left out, unless no other is left. `STARDRAFT_GPU_DRIVER` set to `direct3d12`, `vulkan` or
 `warp` allows only that driver.
 
 RND-7: A start marks the driver it tries on disk before it tries. The mark goes when the first frames show or the

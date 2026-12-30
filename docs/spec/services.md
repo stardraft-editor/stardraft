@@ -157,7 +157,9 @@ than 10 minutes is of a sender that stopped, and it is taken again. A sent repor
 
 SVC-37: Reports older than 30 days are deleted when Send mode checks the folder at the start.
 
-SVC-38: After a crash, the next start keeps its graphics driver choice (a crash can come from the driver).
+SVC-38: After a crash, the next start keeps its graphics driver choice, unless the crash came while a frame was drawn or
+the stack shows that it was in the driver in use (also on a thread of the driver itself). Then the next starts leave that
+driver out (RND-6). On Windows, the report names the video card of the main screen and the graphics in use.
 
 SVC-39: Only the crash handler uses the system's `MessageBoxW`. A crash is a text with the folder of the report.
 

@@ -611,10 +611,12 @@ void ended() {  // (the program ends as it should: its driver did not stop the c
     removeMark();
     if (owner) ReleaseMutex(owner), CloseHandle(owner), owner = nullptr;
 }
-void crashed() {  // (a crash report: in a driver's try the mark stays, so the next start does not try that driver)
+void crashed(const std::string& report) {  // (a crash report: in a driver's try the mark stays, so the next start does not try that driver)
     // A crash while the frames are drawn: the driver's device stopped (a video card whose Direct3D 12 stops on some
-    // frames: SDL's GPU calls then fail), so the next starts do not use that driver (Program options > Graphics).
-    if (madeAt != 0 && !gSilent && known(driver) && !std::getenv("STARDRAFT_GPU_DRIVER") && !folder().empty() && kit_sdl::drawingFrame()) {
+    // frames: SDL's GPU calls then fail), so the next starts do not use that driver (Program options > Graphics). Also a
+    // crash inside the driver at any other time, as on a thread of its own (crash report #399: NVIDIA's Vulkan).
+    if (madeAt != 0 && !gSilent && known(driver) && !std::getenv("STARDRAFT_GPU_DRIVER") && !folder().empty() &&
+        (kit_sdl::drawingFrame() || stardraft::platform::crashInGraphicsDriver(report, driver))) {
         std::vector<std::string> skips = skipList();
         if (std::find(skips.begin(), skips.end(), driver) == skips.end()) skips.push_back(driver), writeSkips(skips);
     }
@@ -626,7 +628,7 @@ void shown(long long frames) {  // (each turn: 60 frames, or 10 and 5 seconds (a
     if (!note.empty()) shellLogLine(note);
 }
 }  // namespace gpustart
-void sdlGpuStartCrashed() { gpustart::crashed(); }  // (shell_sdl_win.inc: crashWritten)
+void sdlGpuStartCrashed(const std::string& report) { gpustart::crashed(report); }  // (shell_sdl_win.inc: crashWritten)
 // Program options > Graphics: the chosen driver ("": Automatic, all of them) is no longer left out.
 void sdlGpuUnskip(const std::string& d) {
     if (gpustart::folder().empty()) return;

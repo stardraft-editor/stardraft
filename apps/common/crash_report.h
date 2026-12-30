@@ -41,6 +41,11 @@ std::string systemName();
 // finds its issue again.
 std::string crashTitle(const std::string& report);
 
+// Whether the report's crash is in the video card's driver for the graphics that the program uses ("vulkan",
+// "direct3d12" or "warp"): one of its files is in the stack before the program itself. A driver has threads of its own,
+// so such a crash can come at any time, not only while the program draws.
+bool crashInGraphicsDriver(const std::string& report, const std::string& graphics);
+
 // Sends <dir>/report.txt to the repository's issues with the token; true when it arrived (the folder is then marked
 // "sent"). A search that was not read completely sends nothing: the report waits for the next try.
 // `claimed`: the caller has the folder's "sending" mark already (claimCrashReport: the crashed program takes it for its

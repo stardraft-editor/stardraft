@@ -57,6 +57,40 @@ std::string crashTitle(const std::string& report) {
     return "Crash: " + e;
 }
 
+bool crashInGraphicsDriver(const std::string& report, const std::string& graphics) {
+    // (the starts of the files' names, in small letters: NVIDIA, AMD, Intel, Qualcomm, then the system's own)
+    static const std::vector<std::string> vulkan = {"nvoglv", "amdvlk", "igvk", "qcvk", "vulkan-1."};
+    static const std::vector<std::string> direct3d12 = {"nvwgf2um", "amdxc", "igd12um", "qcdx12", "d3d12.", "d3d12core."};
+    static const std::vector<std::string> warp = {"d3d10warp.", "d3d12.", "d3d12core."};
+    const size_t stack = report.find("\nStack:\n");
+    if (stack == std::string::npos) return false;
+    auto oneOf = [](const std::string& file, const std::vector<std::string>& starts) {
+        for (const std::string& s : starts)
+            if (file.compare(0, s.size(), s) == 0) return true;
+        return false;
+    };
+    bool inVulkan = false, inDirect3d12 = false, inWarp = false;
+    for (size_t at = stack + 8; at < report.size();) {
+        size_t end = report.find('\n', at);
+        if (end == std::string::npos) end = report.size();
+        std::string file = report.substr(at, end - at);
+        at = end + 1;
+        const size_t plus = file.find("+0x");
+        if (plus == std::string::npos) break;  // (the stack's end)
+        file.resize(plus);
+        file.erase(0, file.find_first_not_of(' '));
+        for (char& ch : file) ch = char(std::tolower(static_cast<unsigned char>(ch)));
+        if (file.size() > 4 && file.compare(file.size() - 4, 4, ".exe") == 0) break;  // the program: it called what is above
+        inVulkan = inVulkan || oneOf(file, vulkan);
+        inDirect3d12 = inDirect3d12 || oneOf(file, direct3d12);
+        inWarp = inWarp || oneOf(file, warp);
+    }
+    // (NVIDIA's Vulkan shows its frames through Direct3D 12: with both in the stack, the crash is Vulkan's)
+    if (graphics == "vulkan") return inVulkan;
+    if (graphics == "direct3d12") return inDirect3d12 && !inVulkan;
+    return graphics == "warp" && inWarp && !inVulkan;
+}
+
 namespace {
 const char* const kClaim = "sending";
 bool sendClaimed(const fs::path& dir, const std::string& repo, const std::string& token);

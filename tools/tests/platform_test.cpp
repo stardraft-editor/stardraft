@@ -182,6 +182,20 @@ int main(int argc, char** argv) {
     check(crashTitle("StarDraft\nException 0xC0000005 (access violation) at stardraft.exe+0x1234, reading 0x10\nStack:\n") ==
               "Crash: Exception 0xC0000005 (access violation) at stardraft.exe+0x1234",
           "a crash report's title");
+    // A crash in the video card's driver: the next start uses other graphics. NVIDIA's Vulkan on a thread of its own (it
+    // shows its frames through Direct3D 12), Qualcomm's with only the driver in the stack, and crashes that are not a
+    // driver's: the program's own, and one that the program's own code is above.
+    {
+        const std::string head = "StarDraft\nException 0xC0000005 (access violation) at a.dll+0x1\nWorkspace: Map\n\nStack:\n", tail = "\nLog (last lines):\n  nvoglv64.dll+0x1\n";
+        const std::string nvidia = head + "  nvwgf2umx.dll+0x7A12B8  OpenAdapter10\n  D3D12Core.dll+0x39B8C\n  nvoglv64.dll+0xE21A0D\n  ntdll.dll+0xC9C6C\n" + tail;
+        check(crashInGraphicsDriver(nvidia, "vulkan"), "a crash on a thread of NVIDIA's Vulkan is the driver's");
+        check(!crashInGraphicsDriver(nvidia, "direct3d12"), "a crash of NVIDIA's Vulkan is not Direct3D 12's");
+        check(crashInGraphicsDriver(head + "  qcvkarm64xum.dll+0x705C3C\n" + tail, "vulkan"), "a crash in Qualcomm's Vulkan is the driver's");
+        check(crashInGraphicsDriver(head + "  nvwgf2umx.dll+0x1\n  D3D12Core.dll+0x2\n  StarDraft 2.exe+0x3\n" + tail, "direct3d12"), "a crash in Direct3D 12 is the driver's");
+        check(!crashInGraphicsDriver(head + "  StarDraft 2.exe+0x3\n  nvoglv64.dll+0x1\n" + tail, "vulkan"), "a crash in the program is not the driver's");
+        check(!crashInGraphicsDriver(head + "  KERNEL32.DLL+0x3\n" + tail, "vulkan"), "the log's lines are not the stack");
+        check(!crashInGraphicsDriver("", "vulkan") && !crashInGraphicsDriver(nvidia, ""), "no report or no graphics: not the driver's");
+    }
     check(unsentCrashReports(dir / "no crashes").empty(), "no reports in a folder that is not there");
 
     // The install search: a StarCraft folder that is not there does not try the folder above it (C:\Program Files (x86)

@@ -8,7 +8,7 @@
 // Included by main_sdl.cpp after sdl_updates.inc.
 
 fs::path sdlCrashFolder();                 // the crash reports' folder (each system's)
-void sdlGpuStartCrashed();                 // (main_sdl.cpp: Windows; the start's graphics driver did not stop it)
+void sdlGpuStartCrashed(const std::string& report);  // (main_sdl.cpp: Windows; whether the graphics driver stopped the program)
 void sdlInstallCrashHandler(bool quiet);   // the system's crash handler (a test run: the report stays on disk)
 void sdlAskToSendCrashes();                // the question at start about an earlier crash's reports (the end of this file)
 
@@ -45,7 +45,10 @@ fs::path crashFolder() {
 // After the crash's report is written (in the crashed program: little is safe now): send it now (a new process sends
 // it), or say where it is (the next start asks, or crash reports are off). Test runs keep it on disk only.
 void crashWritten(const fs::path& dir) {
-    sdlGpuStartCrashed();  // (a crash: the next start keeps its graphics driver, main_sdl.cpp)
+    {  // (the next start keeps its graphics driver, unless the crash is the driver's: main_sdl.cpp)
+        std::ifstream in(dir / "report.txt", std::ios::binary);
+        sdlGpuStartCrashed(std::string((std::istreambuf_iterator<char>(in)), {}));
+    }
     if (gQuiet) {
         std::ofstream(dir / "sent") << "a test run: not sent";
         return;
@@ -406,6 +409,8 @@ void sdlTitleBarOfNewWindow(SDL_Window* w) {
 // After the window shows (not in a test run): the title bar in the theme, the reports of a crash, the file types.
 void sdlWindowsShown(bool testRun) {
     winsdl::titleBarsDark(!gLightTheme);
+    // (a crash's report: the graphics in use too. A laptop with two video cards can draw with the other one)
+    if (const std::wstring used = sdlGraphicsInUse(); !used.empty()) winsdl::gGpu += L", graphics: " + used;
     if (testRun) return;
     releases::sendPendingCrashes(winsdl::crashFolder(), gSdlCrashReports);
     shellPost(sdlAskToSendCrashes);
