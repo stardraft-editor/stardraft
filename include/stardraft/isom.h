@@ -84,6 +84,12 @@ public:
     static constexpr uint16_t kDynamicTerrain = 0xFF00;
     static bool isDynamic(uint16_t t) { return t >= kDynamicTerrain; }
     const std::vector<std::vector<uint16_t>>& joinedGroups() const { return joins_; }
+    // The terrains of a dynamic one (empty: not one of this table's, as a pick from before the rules changed).
+    const std::vector<uint16_t>& dynamicGroup(uint16_t t) const {
+        static const std::vector<uint16_t> none;
+        const size_t k = isDynamic(t) ? size_t(t - kDynamicTerrain) : SIZE_MAX;
+        return k < joins_.size() ? joins_[k] : none;
+    }
     std::string dynamicName(uint16_t t) const;
     // The terrain of a dynamic one's group that stands on `ground`, best by its own border (0: none).
     uint16_t joinedOn(uint16_t dynamic, uint16_t ground) const;
@@ -304,9 +310,13 @@ public:
     // widens transitions where no tiles exist, and (in store()) fixes cliff stacks. Returns false
     // if a terrain is not valid for the tileset.
     bool apply(const std::vector<CornerValue>& locked);
-    // The next apply keeps these corners as they are: its repair fits round them, and they do not start it (the terrain mask).
     // The next apply paints a dynamic terrain (Editor::resolveDynamic): its terrains join, and the ground beside them stays.
     void joinNextApply(bool on) { joinNext_ = on; }
+    // Joined terrains meet in these corners (a paste, a resize or a layer with a joined plateau): apply() joins them too.
+    bool joinsIn(const std::vector<CornerValue>& corners) const;
+    std::vector<uint8_t> joinedPlaces() const;  // (per corner: of a plateau that has joined terrains somewhere)
+    bool joinedIn(const std::vector<uint8_t>& places, const std::vector<CornerValue>& corners) const;  // (one of them is of these)
+    // The next apply keeps these corners as they are: its repair fits round them, and they do not start it (the terrain mask).
     void holdNextApply(std::vector<std::pair<int, int>> corners) { holdNext_ = std::move(corners); }
     // A copy of the symmetry, on corners: x' = a x + b y + ox, y' = c x + d y + oy.
     struct CornerCopy {
@@ -486,7 +496,6 @@ private:
     bool joinNext_ = false;  // (joinNextApply)
     // Joined terrains may meet at these corners in this edit: each of them was of a joined plateau before it, or the stroke is a dynamic one. (A
     // terrain painted as itself, High Dirt (Mud), gets its own ground round it.)
-    std::vector<uint8_t> joinedPlaces() const;  // (per corner: of a plateau that has joined terrains somewhere)
     bool mayJoin(std::initializer_list<std::pair<int, int>> corners) const;
     bool mayJoinAt(int x, int y) const { return mayJoin({{x - 1, y}, {x, y - 1}, {x + 1, y}, {x, y + 1}}); }  // (a diamond's)
     void findJoined();  // (load: the corners where joined terrains meet)

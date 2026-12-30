@@ -249,8 +249,8 @@ group (STRATEGY.md, STR-3); StarCraft: Remastered mods are in game-mods.md. Mod 
   (`IsomTerrainTable::joinedGroups`); a rules file does not list them. Each corner that High Dirt (*) paints becomes the terrain whose ground is beside
   it, else the one of the nearest corner (`Editor::resolveDynamic`), and the terrains of the group join there: one plateau, with a cliff foot for
   each ground. The map's ISOM has the borders and tiles that exist for the nearest of these terrains, and the plateau joins again when the map opens
-  (`IsomGrid::findJoined`). High Dirt (*) is of the brush only: the map has High Dirt (Mud) there. Only (*) joins terrains, and an edit
-  beside a plateau that is already joined keeps it joined (`IsomGrid::joinedPlaces`). All other painting is as without the groups. In a
+  (`IsomGrid::findJoined`). High Dirt (*) is of the brush only: the map has High Dirt (Mud) there. Only (*) joins terrains. An edit
+  beside a plateau that is already joined keeps it joined (`IsomGrid::joinedPlaces`), and so do a paste, a resize and a map layer (`IsomGrid::joinsIn`). All other painting is as without the groups. In a
   terrain mask, High Dirt (*) is each terrain of its group.
 - MOD-136: A terrain whose template is another tileset's needs only that tileset's tile groups (`Tileset::loadGroups`, CV5): the program does not
   read that tileset's pictures or terrain rules when a map opens.

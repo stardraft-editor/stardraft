@@ -256,6 +256,7 @@ bool Editor::composeLayers(const Bytes& base, LayerStack& stack, std::vector<std
     std::map<std::pair<int, int>, uint16_t> asked;
     const IsomGrid under = isom_;  // (the Background's: the corners that no layer has keep their terrain, but for the edges)
     if (isomOk_) {
+        const std::vector<uint8_t> joinedLast = hadGrid && modTable_ && modTable_->hasJoined() ? lastGrid.joinedPlaces() : std::vector<uint8_t>();
         for (const MapLayer& l : stack.layers) {
             if (!l.visible) continue;
             // (each terrain in turn, fitted to the ones before: two terrains that cannot touch are never both locked)
@@ -278,7 +279,22 @@ bool Editor::composeLayers(const Bytes& base, LayerStack& stack, std::vector<std
                     byTerrain[{both, terrain}].push_back(c);
                     asked[at] = terrain;
                 }
-            for (const auto& [terrain, corners] : byTerrain) isom_.apply(corners);
+            // (terrains that join, High Dirt (*): together, and with the plateau that they were a part of)
+            if (modTable_ && modTable_->hasJoined())
+                for (auto& [key, corners] : byTerrain) {
+                    if (corners.empty() || !modTable_->isJoinedTerrain(key.second)) continue;
+                    std::vector<CornerValue> all = corners;
+                    for (const auto& [other, more] : byTerrain)
+                        if (modTable_->joined(key.second, other.second)) all.insert(all.end(), more.begin(), more.end());
+                    if (all.size() == corners.size() || !isom_.joinsIn(all)) continue;
+                    for (auto& [other, more] : byTerrain)
+                        if (modTable_->joined(key.second, other.second)) more.clear();
+                    corners = std::move(all);
+                }
+            for (const auto& [terrain, corners] : byTerrain) {
+                isom_.joinNextApply(isom_.joinedIn(joinedLast, corners));
+                isom_.apply(corners);
+            }
         }
         seedTiles();
         std::string err;
