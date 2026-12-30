@@ -4,6 +4,7 @@
 //   pairs    each terrain of the tileset painted once (size 3) on a map full of each other terrain
 //   random   maps with random edits; a failure is cut down to the fewest edits that still give it
 //   cases    the edits in a file (--cases: a line "<tileset 0-7> | <edit>; <edit>"; "known" before it: it may fail)
+//   old      maps with a border that only saved maps have (MOD-137): opened, resized, and edited at it and beside it
 //   show     as cases, with a picture before the last edit and one after it for each line (--pictures)
 // options: --era <0-7>  --seconds <n> (pairs: 0, no limit; random: 40)  --seed <n>  --edits <n per map: 14>
 //          --shard <i>/<n> (pairs: a part of the grounds)  --cases <file>  --pictures <folder>  --rules <mapper file, .isom>
@@ -18,6 +19,7 @@
 //   runaway   terrain changed much further from the edit than the borders between the two terrains need
 //   unmapped  tiles of a mod in a border that the Mod terrain mapper's rules do not have there
 //   empty     an empty tile that those rules do not say is empty
+//   height    a mod terrain's border on a terrain of another height than its own ground: no cliff there, or a wrong one
 //   undo      undo or redo gives other tiles;  reopen: the saved map does
 // and, not a failure: "gaps", the empty tiles where the mapper's rules have no tile yet.
 
@@ -48,8 +50,8 @@ using namespace stardraft;
 namespace {
 
 constexpr int kSize = 64;  // the map, in tiles
-enum Kind { Invalid, Lost, Runaway, Unmapped, Empty, Undo, Reopen, kKinds };
-const char* const kKindNames[kKinds] = {"invalid", "lost", "runaway", "unmapped", "empty", "undo", "reopen"};
+enum Kind { Invalid, Lost, Runaway, Unmapped, Empty, Height, Undo, Reopen, kKinds };
+const char* const kKindNames[kKinds] = {"invalid", "lost", "runaway", "unmapped", "empty", "height", "undo", "reopen"};
 const char* const kEdits[] = {"brush", "square", "circle", "stroke", "line", "fill", "polygon", "paste"};
 enum EditKind { Dab, Square, Circle, Stroke, Line, Fill, Polygon, Paste, kEditKinds };
 
@@ -102,10 +104,30 @@ struct Sim {
             if (t != blank) e.fillTerrain(kSize * 16, kSize * 16, t);
             const auto tiles = e.terrain().tiles;
             for (size_t i = 0; i + 1 < tiles.size(); i += 2) fills[t].insert({tiles[i] >> 4, tiles[i + 1] >> 4});
+            int most[3] = {};  // (its height: the elevation that most of its tiles have, the lower of two)
+            for (const uint16_t v : tiles) {
+                const int mt = tileset.megatileFor(v);
+                if (mt <= 0 || size_t(mt) >= tileset.minitileFlags.size()) continue;
+                int sum = 0;
+                for (const uint16_t f : tileset.minitileFlags[size_t(mt)]) sum += f & 4 ? 2 : f & 2 ? 1 : 0;
+                ++most[(sum + 8) / 16];
+            }
+            heights[t] = int(std::max_element(most, most + 3) - most);
         }
         return true;
     }
     std::map<uint16_t, std::set<std::pair<int, int>>> fills;
+    std::map<uint16_t, int> heights;
+    // A border of two terrains has the step of the rules: one of them stands on the other, or on a ground as high as it.
+    bool rightStep(const IsomTerrainTable& table, uint16_t a, uint16_t b) const {
+        const IsomTerrainTable* game = IsomTerrainTable::forEra(era);
+        if (game->isTerrain(a) && game->isTerrain(b)) return game->linked(a, b);
+        const auto on = [&](uint16_t t, uint16_t ground) {
+            const uint16_t own = table.ownGround(t);
+            return own == ground || (own && heights.count(own) && heights.count(ground) && heights.at(own) == heights.at(ground));
+        };
+        return on(a, b) || on(b, a);
+    }
     std::map<uint16_t, std::string> names;
     std::string name(uint16_t t) const { const auto i = names.find(t); return i == names.end() ? "?" + std::to_string(t) : i->second; }
 
@@ -140,9 +162,10 @@ struct Sim {
     // The tiles against the mapper's rules: `r` counts what is not in them.
     void checkTiles(const Editor& e, const std::vector<uint16_t>& tiles, Result& r) const {
         const IsomGrid& g = e.isomGrid();
-        for (int y = 0; y < kSize; ++y)
-            for (int x = 0; x < kSize / 2; ++x) {
-                const uint16_t left = tiles[size_t(y) * kSize + x * 2], right = tiles[size_t(y) * kSize + x * 2 + 1];
+        const int wide = int(e.width());
+        for (int y = 0; y < int(e.height()); ++y)
+            for (int x = 0; x < wide / 2; ++x) {
+                const uint16_t left = tiles[size_t(y) * wide + x * 2], right = tiles[size_t(y) * wide + x * 2 + 1];
                 const bool null = left <= 1 || right <= 1;
                 uint16_t game = 0, tag = 0;
                 const bool mod = g.templateOf(x, y, game, tag) && tag && tag <= pieces.size();
@@ -192,6 +215,21 @@ struct Sim {
         for (int y = 0; y < g.rectRows() && table.hasExtras(); ++y)  // (and those on the edge of the map; a mod's terrains)
             for (int x = y & 1; x <= g.rectCols(); x += 2)
                 if ((!x || !y || x >= g.rectCols() - 1 || y == g.rectRows() - 1) && !table.shapeFor({g.terrainAt(x - 1, y), g.terrainAt(x, y - 1), g.terrainAt(x + 1, y), g.terrainAt(x, y + 1)})) miss(r, Invalid, x, y, "on the map's edge");
+        // The borders that the edit made, by the heights of their two terrains.
+        for (int y = 0; y < g.rectRows() && table.hasExtras(); ++y)
+            for (int x = y & 1; x <= g.rectCols(); x += 2) {
+                const std::pair<int, int> at[4] = {{x - 1, y}, {x, y - 1}, {x + 1, y}, {x, y + 1}};
+                bool made = false;
+                const bool saved = table.savedOnlyShape({g.terrainAt(x - 1, y), g.terrainAt(x, y - 1), g.terrainAt(x + 1, y), g.terrainAt(x, y + 1)}) != 0;
+                for (const auto& [cx, cy] : at) made = made || g.terrainAt(cx, cy) != was.terrainAt(cx, cy);
+                for (int k = 0; k < 4 && made; ++k) {
+                    const uint16_t a = g.terrainAt(at[k].first, at[k].second), b = g.terrainAt(at[(k + 1) % 4].first, at[(k + 1) % 4].second);
+                    if (a && b && a != b && (saved || table.linked(a, b)) && !rightStep(table, a, b)) {
+                        miss(r, Height, x, y, name(a) + " beside " + name(b));
+                        break;
+                    }
+                }
+            }
         // What the edit asked for.
         std::vector<std::pair<int, int>> asked;
         if (d.kind <= Circle) asked = g.brushCorners(d.at[0].first, d.at[0].second, Brush{Brush::Shape(d.kind), d.size});
@@ -243,6 +281,36 @@ struct Sim {
         for (int k = 0; k < kKinds; ++k)
             if (ignore.find(kKindNames[k]) != std::string::npos) r.count[k] = 0;
         return r;
+    }
+    // A saved map with a patch of a on b, a border that no edit makes any more.
+    bool oldMap(Editor& e, int size, uint16_t a, uint16_t b, float patch) {
+        Editor made(data);
+        if (!made.newMap(uint16_t(size), uint16_t(size), era, blank, error)) return false;
+        const auto all = made.isomTable()->withSavedOnly();
+        IsomGrid g;
+        g.setTileset(&tileset), g.setTable(all.get());
+        g.setTemplateTilesets([&](uint8_t of) { return made.templateTileset(of); });
+        Chk chk = made.chk();
+        if (!g.load(chk, error)) return false;
+        std::vector<uint16_t> under;
+        for (uint16_t t = b; t && t != blank && under.size() < 16; t = made.isomTable()->ownGround(t)) under.insert(under.begin(), t);
+        const auto put = [&](uint16_t t, float s) {
+            std::vector<CornerValue> corners;
+            for (const auto& [x, y] : g.brushCorners(size * 16, size * 16, Brush{Brush::Diamond, s}))
+                if (g.isCorner(x, y)) corners.push_back({x, y, t});
+            g.apply(corners);
+            return g.store(chk, error);
+        };
+        for (const uint16_t t : under)
+            if (!put(t, patch + (t == b ? 8.f : 14.f))) return false;
+        return put(a, patch) && e.openChk(chk, error);
+    }
+    int savedBorders(const Editor& e) const {
+        const IsomGrid& g = e.isomGrid();
+        int n = 0;
+        for (int y = 0; y <= g.rectRows(); ++y)
+            for (int x = y & 1; x <= g.rectCols(); x += 2) n += e.isomTable()->isSavedOnly(g.shapeAt(x, y));
+        return n;
     }
     static constexpr int kRunaway = 8;
     std::string ignore;  // (--ignore: the kinds that are no failure)
@@ -325,7 +393,7 @@ void line(const char* what, const Sim& s, const std::vector<Edit>& edits, const 
 }  // namespace
 
 int main(int argc, char** argv) {
-    if (argc < 4) return std::fprintf(stderr, "usage: terrain_sim <install> --mod|--game pairs|random|cases|show [options]\n"), 2;
+    if (argc < 4) return std::fprintf(stderr, "usage: terrain_sim <install> --mod|--game pairs|random|cases|old|show [options]\n"), 2;
     const std::string mode = argv[3];
     std::map<std::string, std::string> opt{{"--era", ""}, {"--seconds", mode == "random" ? "40" : "0"}, {"--seed", "0"}, {"--edits", "14"}, {"--shard", "0/1"}};
     for (int i = 4; i + 1 < argc; i += 2) opt[argv[i]] = argv[i + 1];
@@ -397,6 +465,49 @@ int main(int argc, char** argv) {
                     total.add(r);
                     if (r.failed()) line("FAIL", sim, {fill, d}, r);
                     if (e.undoSteps() > steps) e.undo(e.undoSteps() - steps);
+                }
+            }
+        } else if (mode == "old") {
+            const std::vector<IsomTerrainTable::Pair> pairs = sim.work->isomTable()->savedOnly();
+            std::mt19937 rng(uint32_t(std::atoi(opt["--seed"].c_str())));
+            sim.ignore += "runaway";  // (the whole of such a border gets its right one, however long it is)
+            for (const auto& p : pairs) {
+                if (sim.work->isomTable()->linked(p.a, p.b)) continue;  // (High Dirt and High Crushed Rock: level now, the other way round)
+                for (const int size : {kSize, 2 * kSize}) {
+                    const int mid = size * 16;
+                    const float patch = size == kSize ? 5.f : 24.f;
+                    const std::string what = "old map " + std::to_string(size) + ", " + sim.name(p.a) + " in " + sim.name(p.b);
+                    const auto check = [&](bool ok, const std::string& text) {
+                        total.edits++;
+                        if (!ok) ++total.failed, ++total.count[Reopen], std::printf("FAIL\t%s\t0\t%s\n", text.c_str(), what.c_str());
+                    };
+                    Editor e(data);
+                    if (!sim.oldMap(e, size, p.a, p.b, patch)) return std::fprintf(stderr, "%s: %s\n", what.c_str(), sim.error.c_str()), 1;
+                    const int borders = sim.savedBorders(e);
+                    const auto tiles = e.terrain().tiles;
+                    const auto other = e.tilesNotFromIsom();
+                    check(borders > 0, "no such border");
+                    check(std::none_of(other.begin(), other.end(), [](uint8_t v) { return v != 0; }), "its tiles are not the ISOM's");
+                    if (e.resizeMap(uint16_t(size + 16), uint16_t(size), sim.era, 0, 0, sim.blank, sim.error)) {
+                        int moved = 0;
+                        for (int y = 0; y < size; ++y)
+                            for (int x = 0; x < size - 12; ++x) moved += e.terrain().tiles[size_t(y) * (size + 16) + x] >> 4 != tiles[size_t(y) * size + x] >> 4;
+                        check(sim.savedBorders(e) == borders && !moved, "a wider map: " + std::to_string(sim.savedBorders(e)) + " of " + std::to_string(borders) + " borders, " + std::to_string(moved) + " other tiles");
+                        e.undo();
+                    } else check(false, "no resize: " + sim.error);
+                    e.remakeTilesFromIsom({{size / 2, size / 2 - int(patch)}, {size / 2 + 2, size / 2 - int(patch) + 1}, {size / 2 - 2, size / 2 - int(patch) + 1}});
+                    check(sim.savedBorders(e) == borders, "tiles made again: " + std::to_string(sim.savedBorders(e)) + " of " + std::to_string(borders) + " borders");
+                    while (e.undoSteps()) e.undo();
+                    check(e.terrain().tiles == tiles, "undo");
+                    for (int k = 0; k < (size == kSize ? 6 : 2); ++k) {
+                        const int w = int(patch) * 32;
+                        const uint16_t of[] = {p.a, p.b, e.isomTable()->ownGround(p.a), sim.ids[rng() % sim.ids.size()]};
+                        const Edit d{k % 3 == 2 ? Stroke : Dab, of[rng() % 4], float(1 + rng() % 3), {{mid + int(rng() % (2 * w)) - w, mid + int(rng() % w) - w / 2}, {mid, mid}}};
+                        const Result r = sim.apply(e, d, true);
+                        total.add(r);
+                        if (r.failed()) std::printf("# %s\n", what.c_str()), line("FAIL", sim, {d}, r);
+                        while (e.undoSteps()) e.undo();
+                    }
                 }
             }
         } else if (mode == "random") {

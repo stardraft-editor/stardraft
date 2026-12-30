@@ -47,6 +47,7 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - Isometric brush: a terrain now goes on every terrain with the same ground tiles. For example, Higher Dirt goes on High Dirt that is surrounded by Crushed Rock, Lava or Jungle, and stays there without changing the terrain around it. High Crushed Rock goes level onto High Dirt that is on Crushed Rock, and High Jungle onto High Dirt that is on Jungle.
 - Isometric brush: dragging no longer breaks the edges of terrains such as Jungle (Dirt) and Crushed Rock (Dirt), and dragging one terrain across another no longer leaves squares of a wrong ground.
 - Cosmonarchy maps open about twice as fast.
+- Isometric brush: low ground painted on high ground gets a cliff (Flagstones on High Dirt). Before, some terrains went flat onto ground of another height. Maps that have such borders keep them until you paint there.
 - Isometric brush and paste: terrain painted across other terrain gets its proper borders, and terrain farther away stays as it is. Before, some edits left broken borders or changed large parts of the map.
 - Detailed tiles now works for the terrains of the mod. At 0%, Structure has no pipes, planks or holes. Before, they came far too often.
 - Mod terrain mapper: right-click a template tile to mark its variant as detailed or common.

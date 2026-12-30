@@ -1,6 +1,5 @@
 # Terrain edits that once left broken terrain and must leave valid terrain (tools/terrain_sim.cpp has their text).
-# "known" first: it still changes terrain farther away than it should; its terrain is valid. (The last one: three terrains
-# that each border the other two meet at a point, and the rules have no tiles for that.)
+# "known" first: it still changes terrain farther away than it should; its terrain is valid.
 5 | fill High Compound (High Dirt) @645,173; square 3 Higher Jungle (Higher Dirt) @1278,520
 0 | brush 3 High Dirt (Mud) @1281,76; square 9 Asphalt (High Grass) @314,285
 0 | circle 2 Flagstones (Higher Dirt (High Dirt)) @737,1511; stroke 1 High Dirt (Mud) @986,1403>642,620; fill Flagstones (Higher Dirt (High Dirt)) @914,1730; polygon High Dirt (Mud) @1893,178>1983,216>878,1457; fill Flagstones (Higher Dirt (High Dirt)) @1396,589; polygon Flagstones (High Dirt) @191,1452>1533,1843>1286,1375
@@ -90,4 +89,12 @@ known 3 | brush 1 Lava (Dirt) @435,1920; line 1 Jungle (Dirt) @142,1823>789,1514
 7 | fill High Crushed Rock (Basilica) @368,148; square 3 Ash Field (High Dirt) @421,324; fill High Flagstones (High Crushed Rock) @589,350; stroke 1 High Flagstones (High Crushed Rock) @734,1105>747,767
 7 | line 1 Higher Dirt (High Dirt) @2026,1589>271,1132; paste @1925,1079,2391,1533>879,290
 7 | polygon Basilica (High Flagstones) @2090,1482>1153,427>729,1456; paste @1374,1285,2198,1665>887,259
-known 5 | fill High Dried Mud (High Sand Dunes) @1420,1826; square 3 High Dirt (Jungle) @1258,166; polygon High Dirt (Jungle) @2020,401>2017,1371>212,1728; paste @479,459,1134,990>995,861
+5 | fill High Dried Mud (High Sand Dunes) @1420,1826; square 3 High Dirt (Jungle) @1258,166; polygon High Dirt (Jungle) @2020,401>2017,1371>212,1728; paste @479,459,1134,990>995,861
+3 | brush 10 High Dirt (Dirt) @1024,1024; brush 4 Flagstones (Crushed Rock) @1024,1024
+3 | brush 14 High Dirt (Crushed Rock) @1024,1024; stroke 2 Flagstones (Crushed Rock) @700,1024>1300,1100
+3 | brush 14 High Crushed Rock (High Dirt) @1024,1024; brush 3 Flagstones (Crushed Rock) @1024,1024
+3 | brush 14 High Dirt (Crushed Rock) @1024,1024; brush 3 High Crushed Rock (High Dirt) @1024,1024
+3 | brush 14 Crushed Rock (Dirt) @1024,1024; brush 3 High Flagstones (High Crushed Rock) @1024,1024
+0 | brush 14 Basilica (High Dirt) @1024,1024; brush 3 Ruins (Basilica (Dirt)) @1024,1024
+5 | brush 14 High Jungle (High Dirt) @1024,1024; brush 3 Dried Mud (Jungle) @1024,1024
+5 | brush 14 Jungle (Sand Dunes) @1024,1024; brush 3 Dried Mud (Jungle) @1024,1024

@@ -2,7 +2,7 @@
 terrain mapper's rules. The checks and the edits' text are described in tools/terrain_sim.cpp.
 
 usage: python -I tools/terrain_sim.py --exe <terrain_sim> --mod <mod install> [--game <StarCraft install>]
-           [--modes cases,pairs,random] [--eras 0,3,5] [--seconds 40] [--seed 0] [--rules <mapper file, .isom>]
+           [--modes cases,pairs,random,old] [--eras 0,3,5] [--seconds 40] [--seed 0] [--rules <mapper file, .isom>]
            [--jobs N] [--out <folder>] [--save <file.json>] [--compare <file.json>] [--pictures]
 
 --save keeps the numbers; --compare shows them beside those of an earlier run (another build, or before a change).
@@ -20,7 +20,7 @@ import subprocess
 import sys
 import tempfile
 
-KINDS = ["invalid", "lost", "runaway", "unmapped", "empty", "undo", "reopen"]
+KINDS = ["invalid", "lost", "runaway", "unmapped", "empty", "height", "undo", "reopen"]
 TILESETS = ["Badlands", "Space", "Installation", "Ash World", "Jungle", "Desert", "Ice", "Twilight"]
 CASES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tests", "data", "terrain_sim_cases.txt")
 SHARDS = 3  # (the pairs of a mod's tileset, in this many programs)
@@ -37,7 +37,7 @@ def main():
     ap.add_argument("--exe", required=True)
     ap.add_argument("--mod")
     ap.add_argument("--game")
-    ap.add_argument("--modes", default="cases,pairs,random")
+    ap.add_argument("--modes", default="cases,pairs,random,old")
     ap.add_argument("--eras", default="0,1,2,3,4,5,6,7")
     ap.add_argument("--seconds", default="40")
     ap.add_argument("--seed", default="0")
@@ -64,11 +64,11 @@ def main():
             for era in eras:
                 jobs.append((("mod", "cases", era, 0), base + ["cases", "--cases", CASES, "--era", str(era)] + extra))
         for era in eras:
-            for mode in ("pairs", "random"):
+            for mode in ("pairs", "random") + (("old",) if name == "mod" else ()):
                 if mode not in modes:
                     continue
                 for shard in range(SHARDS if mode == "pairs" and name == "mod" else 1):
-                    more = ["--shard", "%d/%d" % (shard, SHARDS if name == "mod" else 1)] if mode == "pairs" else ["--seconds", a.seconds, "--seed", a.seed]
+                    more = ["--shard", "%d/%d" % (shard, SHARDS if name == "mod" else 1)] if mode == "pairs" else ["--seconds", a.seconds, "--seed", a.seed] if mode == "random" else ["--seed", a.seed]
                     jobs.append(((name, mode, era, shard), base + [mode, "--era", str(era)] + more + (extra if name == "mod" else [])))
 
     totals, gaps, failures, broken = collections.defaultdict(collections.Counter), collections.defaultdict(set), [], []

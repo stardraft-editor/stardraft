@@ -60,13 +60,16 @@ IsomTerrainTable::IsomTerrainTable(uint16_t firstTransition, std::vector<Pair> p
 void IsomTerrainTable::indexShapes() {
     size_t end = 0;
     for (const auto& s : solids_) end = std::max<size_t>(end, size_t(s.shape) + 1);
-    for (const auto& p : pairs_) end = std::max<size_t>(end, size_t(p.firstShape) + 14);
+    for (const auto* list : {&pairs_, &savedOnly_})
+        for (const auto& p : *list) end = std::max<size_t>(end, size_t(p.firstShape) + 14);
     shapeSolid_.assign(end, -1), shapePair_.assign(end, -1);
     for (size_t i = 0; i < solids_.size(); ++i)  // (the first one of a shape, as the scans found it)
         if (shapeSolid_[solids_[i].shape] < 0) shapeSolid_[solids_[i].shape] = int16_t(i);
-    for (size_t i = 0; i < pairs_.size(); ++i)
-        for (uint16_t k = 0; k < 14; ++k)
-            if (shapePair_[size_t(pairs_[i].firstShape) + k] < 0) shapePair_[size_t(pairs_[i].firstShape) + k] = int16_t(i);
+    for (size_t i = 0; i < pairs_.size() + savedOnly_.size(); ++i) {
+        const size_t first = (i < pairs_.size() ? pairs_[i] : savedOnly_[i - pairs_.size()]).firstShape;
+        for (size_t k = 0; k < 14; ++k)
+            if (shapePair_[first + k] < 0) shapePair_[first + k] = int16_t(i);
+    }
 }
 
 const IsomTerrainTable* IsomTerrainTable::forEra(uint16_t era) {
@@ -208,12 +211,14 @@ std::unique_ptr<IsomTerrainTable> IsomTerrainTable::withExtras(const IsomTerrain
     struct Twin {
         const Extra* e;
         uint16_t g;
+        bool savedOnly;
     };
     std::vector<Twin> twins;
     for (const Extra& e : extras)
         if (t->isTerrain(e.id))
-            for (uint16_t g : e.twins)
-                if (t->isTerrain(g) && g != e.ground && !t->linked(e.id, g)) twins.push_back({&e, g});
+            for (const auto* list : {&e.twins, &e.savedOnly})
+                for (uint16_t g : *list)
+                    if (t->isTerrain(g) && g != e.ground && !t->linked(e.id, g)) twins.push_back({&e, g, list == &e.savedOnly});
     std::sort(twins.begin(), twins.end(), [](const Twin& x, const Twin& y) {
         return std::make_tuple(std::max(x.e->id, x.g), x.e->id, x.g) < std::make_tuple(std::max(y.e->id, y.g), y.e->id, y.g);
     });
@@ -224,7 +229,7 @@ std::unique_ptr<IsomTerrainTable> IsomTerrainTable::withExtras(const IsomTerrain
         if (w + 15 > 4096 - 15 * kMoreCount) break;
         Pair p{uint16_t(w + 1), tw.e->id, tw.g, tw.e->templ, tw.e->groundTempl ? tw.e->groundTempl : tw.e->ground, tw.e->tag};
         p.twin = true;
-        t->pairs_.push_back(p);
+        (tw.savedOnly ? t->savedOnly_ : t->pairs_).push_back(p);
         w = uint16_t(w + 15);
     }
     // Its borders with the other terrains that have the center tiles of its ground: the same pieces again. They have no
@@ -290,8 +295,9 @@ std::unique_ptr<IsomTerrainTable> IsomTerrainTable::withExtras(const IsomTerrain
 
 uint16_t IsomTerrainTable::shapeEnd() const {
     uint16_t end = firstTransition_;
-    for (const auto& p : pairs_)
-        if (!p.savedGround) end = std::max<uint16_t>(end, uint16_t(p.firstShape + 14));
+    for (const auto* list : {&pairs_, &savedOnly_})
+        for (const auto& p : *list)
+            if (!p.savedGround) end = std::max<uint16_t>(end, uint16_t(p.firstShape + 14));
     for (const auto& s : solids_)
         if (s.shape < kUnsavedShapes) end = std::max<uint16_t>(end, uint16_t(s.shape + 1));
     return end;
@@ -310,7 +316,7 @@ bool IsomTerrainTable::savedTwins(uint16_t shape, uint16_t& ground, std::vector<
 
 bool IsomTerrainTable::levelGround(uint16_t left, uint16_t right, uint16_t& from, uint16_t& to, uint16_t& tag) const {
     const Pair *pl = pairOf(left), *pr = pairOf(right);  // (the pair first in the table of the two, as a scan of it)
-    const Pair* p = pl && pr ? (pl < pr ? pl : pr) : pl ? pl : pr;
+    const Pair* p = pl && pr ? (shapePair_[left] < shapePair_[right] ? pl : pr) : pl ? pl : pr;
     for (const Pair* q : {p, p == pl ? pr : pl})
         if (q && q->ta && q->b != q->tb) {
             from = q->b, to = q->tb, tag = q->tag;
@@ -404,7 +410,21 @@ uint16_t IsomTerrainTable::shapeFor(const std::array<uint16_t, 4>& c) const {
             if (s.id == c[0]) return s.shape;
         return (game_ ? game_->isTerrain(c[0]) : isTerrain(c[0])) ? c[0] : 0;
     }
-    for (const auto& p : pairs_) {
+    return shapeIn(pairs_, c);
+}
+
+uint16_t IsomTerrainTable::savedOnlyShape(const std::array<uint16_t, 4>& c) const { return savedOnly_.empty() || shapeFor(c) ? uint16_t(0) : shapeIn(savedOnly_, c); }
+
+std::unique_ptr<IsomTerrainTable> IsomTerrainTable::withSavedOnly() const {
+    auto t = std::make_unique<IsomTerrainTable>(*this);
+    t->pairs_.insert(t->pairs_.end(), savedOnly_.begin(), savedOnly_.end());
+    t->savedOnly_.clear(), t->distances_.clear(), t->twinOnly_.clear();
+    t->indexShapes();
+    return t;
+}
+
+uint16_t IsomTerrainTable::shapeIn(const std::vector<Pair>& pairs, const std::array<uint16_t, 4>& c) {
+    for (const auto& p : pairs) {
         std::array<uint8_t, 4> pat;
         bool ok = true;
         for (int i = 0; i < 4 && ok; ++i) {
@@ -1368,6 +1388,31 @@ void IsomGrid::settleFrom(const std::vector<CornerValue>& seeds, bool markSource
     int sx0 = 1 << 30, sy0 = 1 << 30, sx1 = -(1 << 30), sy1 = -(1 << 30);
     for (const auto& c : seeds) sx0 = std::min(sx0, c.x), sy0 = std::min(sy0, c.y), sx1 = std::max(sx1, c.x), sy1 = std::max(sy1, c.y);
     const int reach = settleReach() * reachTimes_;
+    // (a border that only saved maps have, in the reach: no edit makes a part of one, so the whole of it gets its right border)
+    if (!table_->savedOnly().empty()) {
+        std::vector<uint8_t> seen(shapes_.size(), 0);
+        std::vector<std::pair<int, int>> next;
+        auto look = [&](int x0, int y0, int x1, int y1) {
+            for (int y = std::max(0, y0); y <= std::min(rectRows_, y1); ++y)
+                for (int x = std::max(0, x0); x <= std::min(rectCols_, x1); ++x) {
+                    const size_t i = size_t(y) * (rectCols_ + 1) + x;
+                    if (((x + y) & 1) || seen[i] || !table_->isSavedOnly(shapes_[i])) continue;
+                    seen[i] = 1, next.push_back({x, y});
+                }
+        };
+        look(sx0 - reach, sy0 - reach, sx1 + reach, sy1 + reach);
+        for (size_t i = 0; i < next.size(); ++i) {
+            const auto [x, y] = next[i];
+            sx0 = std::min(sx0, x), sy0 = std::min(sy0, y), sx1 = std::max(sx1, x), sy1 = std::max(sy1, y);
+            look(x - 2, y - 2, x + 2, y + 2);
+        }
+    }
+    const bool saved = !table_->savedOnly().empty();
+    auto onSaved = [&](int x, int y) {
+        for (const auto& [dx, dy] : {std::pair{-1, 0}, {1, 0}, {0, -1}, {0, 1}})
+            if (saved && table_->isSavedOnly(shapeAt(x + dx, y + dy))) return true;
+        return false;
+    };
     // (the game's terrains: no limit, as StarEdit's settle; a mod's only)
     const bool limited = table_->hasExtras();
     // (the repair's waves stay in the edit's reach: what they break past it no one would see or repair)
@@ -1429,8 +1474,10 @@ void IsomGrid::settleFrom(const std::vector<CornerValue>& seeds, bool markSource
                 return m;
             };
             if (worst(old) <= 1) {
-                // (a mod's terrains: it stays, and it is not settled: what the wave sets beside it later can still change it)
-                if (limited) processed[idx(cx, cy)] = 0;
+                // (a mod's terrains: it stays, and it is not settled: what the wave sets beside it later can still change it.
+                // One on a border that only saved maps have is settled: the other side of that border has to fit it)
+                if (limited && onSaved(cx, cy)) queue.push_back({cx, cy});
+                else if (limited) processed[idx(cx, cy)] = 0;
                 continue;
             }
             // (a mod's terrains: the settled corners farther away, each terrain with the fewest corners between. A terrain that
@@ -1608,7 +1655,8 @@ void IsomGrid::setCorner(int x, int y, uint16_t terrain) {
         if (!inGrid(c[0], c[1])) continue;
         markDiamondDirty(c[0], c[1]);
         size_t i = size_t(c[1]) * (rectCols_ + 1) + c[0];
-        if (uint16_t s = table_->shapeFor(cornersOf(c[0], c[1]))) shapes_[i] = s;
+        const auto of = cornersOf(c[0], c[1]);
+        if (uint16_t s = table_->shapeFor(of); s || (s = table_->savedOnlyShape(of)) != 0) shapes_[i] = s;
     }
 }
 
@@ -2066,8 +2114,12 @@ int IsomGrid::invalidDiamonds() const {
     int n = 0;
     for (int y = 1; y < rectRows_ - 1; ++y)
         for (int x = 2 - (y & 1); x < rectCols_ - 1; x += 2)
-            if (!table_->shapeFor(cornersOf(x, y))) ++n;
+            if (!table_->shapeFor(cornersOf(x, y)) && !table_->savedOnlyShape(cornersOf(x, y))) ++n;
     return n;
+}
+
+bool IsomGrid::hasSavedOnly() const {
+    return table_ && !table_->savedOnly().empty() && std::any_of(shapes_.begin(), shapes_.end(), [&](uint16_t s) { return table_->isSavedOnly(s); });
 }
 
 Chk IsomGrid::gameCopy(const Chk& chk) const {

@@ -560,6 +560,41 @@ void Editor::buildModTable() {
     const IsomTerrainTable* game = IsomTerrainTable::forEra(era_);
     const IsomTiles* tiles = tileset_.modTerrains.empty() || tileset_.groups.empty() ? nullptr : IsomTiles::forTileset(tileset_);
     if (game && tiles) {
+        // What is inside each terrain: its tile groups, and its height, the elevation (VF4) that most of its tiles have (of two
+        // that as many have, the lower one).
+        std::map<uint16_t, std::set<uint16_t>> inside;
+        std::map<uint16_t, std::array<int, 3>> levels;
+        auto addTile = [&](uint16_t id, uint16_t tile) {
+            const int mt = tileset_.megatileFor(tile);
+            if (mt <= 0 || size_t(mt) >= tileset_.minitileFlags.size()) return;
+            int sum = 0;
+            for (uint16_t f : tileset_.minitileFlags[size_t(mt)]) sum += f & 4 ? 2 : f & 2 ? 1 : 0;
+            ++levels[id][size_t((sum + 8) / 16)];
+        };
+        for (uint16_t id = 1; id <= game->terrainCount(); ++id)
+            if (game->isTerrain(id))
+                for (int par : {0, 1})
+                    for (uint16_t g : tiles->groups(par, id, id)) {
+                        inside[id].insert(uint16_t(g & ~1));
+                        for (uint16_t k = 0; k < 16; ++k) addTile(id, uint16_t(g << 4 | k));
+                    }
+        for (const Tileset::ModTerrain& m : tileset_.modTerrains) {
+            const Tileset* of = m.foreign() ? templateTileset(m.templateEra) : &tileset_;  // (its pieces are for that tileset's groups)
+            const IsomTiles* its = of && !of->groups.empty() ? IsomTiles::forTileset(*of) : nullptr;
+            if (!its) continue;
+            const uint16_t templ = m.foreign() ? m.templateTerrain : m.standIn;
+            std::set<uint16_t> fill;  // (the template's groups for the inside)
+            for (int par : {0, 1})
+                for (uint16_t g : its->groups(par, templ, templ)) fill.insert(g);
+            for (size_t i = 0; i + m.gapPieces < m.pieces.size(); ++i)
+                if (const auto& [g, l, r] = m.pieces[i]; l > 1 && r > 1 && fill.count(g)) inside[m.id].insert(uint16_t((l >> 4) & ~1)), addTile(m.id, l), addTile(m.id, r);
+        }
+        auto height = [&](uint16_t id) {  // (-1: not known)
+            const Tileset::ModTerrain* m = tileset_.modTerrain(id);
+            const auto l = levels.find(m && !levels.count(id) ? m->standIn : id);  // (no tiles of its own inside: its stand-in's)
+            return l == levels.end() ? -1 : int(std::max_element(l->second.begin(), l->second.end()) - l->second.begin());
+        };
+        auto level = [&](uint16_t a, uint16_t b) { return height(a) < 0 || height(b) < 0 || height(a) == height(b); };
         std::vector<IsomTerrainTable::Extra> extras;
         auto on = [&](const Tileset::ModTerrain& m, uint16_t id) {  // (m stands on id: a level above it, maybe)
             uint16_t g = m.ground;
@@ -576,41 +611,26 @@ void Editor::buildModTable() {
             if (m.foreign()) continue;  // (another tileset's template: no twins; its stand-in only paints the map's own pass)
             const Tileset::ModTerrain* g = tileset_.modTerrain(m.ground);
             // (its ground's twins: each terrain with the ground's tiles inside and its template (the same game terrain
-            // in the template and on the same one there: a rect where a twin meets its own ground is one game tile), at
-            // any height (the tiles where they meet are the same ones, so the step up or down is the same): Caution on
-            // Substructure on Dirt or on Jungle; not one on the terrain itself)
+            // in the template and on the same one there: a rect where a twin meets its own ground is one game tile) and
+            // its height, so that the step up or down is the same: Caution on Substructure on Dirt or on Jungle; not one on
+            // the terrain itself. Flagstones on Crushed Rock have no cliff: not on High Crushed Rock. The ones at another
+            // height were twins too, and maps have them)
             const uint32_t key = g ? g->fillKey : 0xFFFF0000u | m.ground;
             if (!key) continue;
             const uint16_t templ = g ? g->standIn : m.ground, templGround = g ? (g->groundTemplate ? g->groundTemplate : g->ground) : 0;
             for (const Tileset::ModTerrain& o : tileset_.modTerrains)
                 if (o.id != m.ground && o.id != m.id && o.fillKey == key && o.standIn == templ && !on(o, m.id) &&
                     (!g || (o.groundTemplate ? o.groundTemplate : o.ground) == templGround))
-                    extras.back().twins.push_back(o.id);
+                    (level(o.id, m.ground) ? extras.back().twins : extras.back().savedOnly).push_back(o.id);
         }
         // The terrains with the same center tiles: what stands on one stands on each of them (High Dirt on Dirt, on Crushed
-        // Rock or on Jungle is one ground for Higher Dirt). By the tile groups inside each terrain.
-        std::map<uint16_t, std::set<uint16_t>> inside;
-        for (uint16_t id = 1; id <= game->terrainCount(); ++id)
-            if (game->isTerrain(id))
-                for (int par : {0, 1})
-                    for (uint16_t g : tiles->groups(par, id, id)) inside[id].insert(uint16_t(g & ~1));
-        for (const Tileset::ModTerrain& m : tileset_.modTerrains) {
-            const Tileset* of = m.foreign() ? templateTileset(m.templateEra) : &tileset_;  // (its pieces are for that tileset's groups)
-            const IsomTiles* its = of && !of->groups.empty() ? IsomTiles::forTileset(*of) : nullptr;
-            if (!its) continue;
-            const uint16_t templ = m.foreign() ? m.templateTerrain : m.standIn;
-            std::set<uint16_t> fill;  // (the template's groups for the inside)
-            for (int par : {0, 1})
-                for (uint16_t g : its->groups(par, templ, templ)) fill.insert(g);
-            for (size_t i = 0; i + m.gapPieces < m.pieces.size(); ++i)
-                if (const auto& [g, l, r] = m.pieces[i]; l > 1 && r > 1 && fill.count(g)) inside[m.id].insert(uint16_t((l >> 4) & ~1));
-        }
+        // Rock or on Jungle is one ground for Higher Dirt).
         std::vector<IsomTerrainTable::SameGround> same;
         auto addSame = [&](uint16_t terrain, uint16_t ground) {
             const auto g = inside.find(ground);
             if (g == inside.end() || g->second.empty()) return;
             for (const auto& [id, tilesOf] : inside)
-                if (id != terrain && id != ground && tilesOf == g->second) same.push_back({terrain, ground, id});
+                if (id != terrain && id != ground && tilesOf == g->second && level(id, ground)) same.push_back({terrain, ground, id});
         };
         for (const Tileset::ModTerrain& m : tileset_.modTerrains) addSame(m.id, m.ground);
         const std::vector<uint16_t> grounds = IsomTerrainTable::gameGrounds(*game);
@@ -2695,6 +2715,15 @@ std::vector<uint8_t> Editor::tilesNotFromIsom() const {
     return out;
 }
 
+bool Editor::withSavedBorders(bool any, const std::function<bool()>& change) {
+    if (!any || !modTable_) return change();
+    const std::unique_ptr<IsomTerrainTable> all = modTable_->withSavedOnly();  // (the same shapes: the grid stays as it is)
+    isom_.swapTable(all.get());
+    const bool ok = change();
+    isom_.swapTable(modTable_.get());
+    return ok;
+}
+
 int Editor::remakeTilesFromIsom(const std::vector<std::pair<int, int>>& tiles) {
     if (!isomOk_ || tiles.empty()) return 0;
     // (the ISOM corners of the tiles' rects, as they are: the edit changes no corner; its rects whose tiles are not the
@@ -2712,7 +2741,7 @@ int Editor::remakeTilesFromIsom(const std::vector<std::pair<int, int>>& tiles) {
         if (const uint16_t t = isom_.terrainAt(cx, cy)) corners.push_back({cx, cy, t});
     if (corners.empty()) return 0;
     const std::vector<uint16_t> before = readTerrain(chk_, "MTXM").tiles;
-    if (!applyOld(corners, x0, y0, x1, y1, true)) return 0;
+    if (!withSavedBorders(isom_.hasSavedOnly(), [&] { return applyOld(corners, x0, y0, x1, y1, true); })) return 0;
     const std::vector<uint16_t> after = readTerrain(chk_, "MTXM").tiles;
     int changed = 0;
     for (size_t i = 0; i < before.size() && i < after.size(); ++i) changed += before[i] != after[i];
@@ -4220,6 +4249,7 @@ bool Editor::resizeMap(uint16_t width, uint16_t height, uint16_t era, int shiftX
             }
     const std::vector<Doodad> oldDoodads = doodads_;
     const bool keepDoodads = era == era_;  // before reload() changes era_
+    const bool savedBorders = era == era_ && isom_.hasSavedOnly();
     const int oldWidth = width_, oldHeight = height_;
     const std::optional<ProtectedBefore> kept = protectedBefore();
     const std::vector<uint8_t> oldFog = fogMask();
@@ -4290,7 +4320,7 @@ bool Editor::resizeMap(uint16_t width, uint16_t height, uint16_t era, int shiftX
     writeLocations(chk_, locs);
     reload();  // the new tileset, terrain and doodad types
     std::erase_if(corners, [&](const CornerValue& c) { return !isom_.isCorner(c.x, c.y); });
-    if (!viaCore && (!isom_.apply(corners) || !isom_.store(chk_, err))) {
+    if (!viaCore && !withSavedBorders(savedBorders, [&] { return isom_.apply(corners) && isom_.store(chk_, err); })) {
         {
             chk_ = restore(undo_.back());  // as before (inside a stroke: as before the stroke)
             if (!inStroke_) dropLastUndo();

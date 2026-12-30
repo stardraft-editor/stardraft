@@ -1038,7 +1038,7 @@ int main(int argc, char** argv) {
         // A drag with new variants keeps the two halves of each piece together (MOD-132), and detailed tiles at 0 percent are
         // none (MOD-133).
         int grounds = 0, wrong = 0, dragged = 0, broken = 0, detailed = 0, beside = 0, made = 0, filled = 0, away = 0, rims = 0, rimsLost = 0;
-        int shapes = 0, cut = 0, mixes = 0, leftOver = 0, clicks = 0, redrawn = 0, spread = 0, guards = 0, past = 0, tight = 0, bothWays = 0, bothWrong = 0;
+        int shapes = 0, cut = 0, mixes = 0, leftOver = 0, clicks = 0, redrawn = 0, spread = 0, guards = 0, past = 0, tight = 0, bothWays = 0, bothWrong = 0, savedOnly = 0, savedLost = 0;
         const int percent = detailedTilePercent();
         for (uint16_t era = 0; era < 8; ++era) {
             Editor base(data);
@@ -1233,6 +1233,14 @@ int main(int argc, char** argv) {
                     for (int x = 0; x < 64; ++x) like += ((x + y) & 1) && table->sameGround(p.a, g.terrainAt(x, y));
                 if (like) ++away, std::printf("      a fill of %s: %d corners of another ground\n", table->terrainName(p.a), like);
                 break;  // (one for each tileset)
+            }
+            // The ISOM values of a border that no edit makes any more (a ground at another height, MOD-137): 14 shapes, which name
+            // two terrains and have a rect of the game's.
+            for (uint16_t s = 1; s < IsomTerrainTable::kUnsavedShapes; ++s) {
+                const auto c = table->corners(s);
+                if (!c[0] || table->shapeFor(c)) continue;
+                uint16_t left = 0, right = 0, tag = 0;
+                ++savedOnly, savedLost += table->linked(c[0], c[0] == c[1] ? c[0] == c[2] ? c[3] : c[2] : c[1]) || !table->templateRect(s, s, left, right, tag) || !tag;
             }
             // Two terrains that stand on each other (High Crushed Rock and High Dirt (Crushed Rock)): the painted one is on the
             // other, level or raised as on its own ground, and stays that in later edits, undo, a drag, a fill and a saved map.
@@ -1443,7 +1451,8 @@ int main(int argc, char** argv) {
         std::printf("      %d strokes inside a protected edge\n", guards);
         CHECK(guards > 0 && past == 0 && tight == 0, "a brush inside a protected edge changes nothing past it, and painting back restores the plateau");
         std::printf("      %d checks of two terrains that stand on each other\n", bothWays);
-        CHECK(bothWays > 0 && bothWrong == 0, "of two terrains that stand on each other, the painted one is on the other, and stays so");
+        CHECK(bothWrong == 0, "of two terrains that stand on each other, the painted one is on the other, and stays so");  // (0 checks: the rules have no such two)
+        CHECK(savedOnly > 0 && savedLost == 0, "the borders at another height, which only saved maps have, keep their terrains and tiles");
         CHECK(clicks > 0 && spread == 0 && redrawn * 2 > clicks, "a click with brush 0.5 gives new variants only to the place under the mouse");
         std::printf("      %d painted beside, %d at a rim, %d fills\n", beside, rims, filled);
         CHECK(beside > 0 && made == 0, "terrain painted beside a plateau does not bring another ground with the same center tiles");

@@ -53,6 +53,8 @@ public:
         std::string name;
         uint16_t groundTempl = 0;
         std::vector<uint16_t> twins;  // more terrains it borders as it does its ground (the same inside and height)
+        // (such ones at another height than its ground: only saved maps have that border, and it keeps its values)
+        std::vector<uint16_t> savedOnly;
     };
     // One more ground of a terrain (a mod's or the game's): `like` has the center tiles of `ground`, a terrain it borders.
     struct SameGround {
@@ -125,6 +127,13 @@ public:
     std::array<uint16_t, 4> corners(uint16_t shape) const;
     // Shape for four corner terrains, or 0 if the combination is not representable.
     uint16_t shapeFor(const std::array<uint16_t, 4>& corners) const;
+    // The same for a border that only saved maps have (Extra::savedOnly); 0: not one. shapeFor does not know these.
+    uint16_t savedOnlyShape(const std::array<uint16_t, 4>& corners) const;
+    bool isSavedOnly(uint16_t shape) const { return shape < shapePair_.size() && shapePair_[shape] >= 0 && size_t(shapePair_[shape]) >= pairs_.size(); }
+    const std::vector<Pair>& savedOnly() const { return savedOnly_; }
+    // This table with those borders as any other, with the same shapes: for a change of the map that keeps its terrain
+    // (Editor::resizeMap). It needs this table to exist (the names).
+    std::unique_ptr<IsomTerrainTable> withSavedOnly() const;
     // Terrains on the tree path from `from` to `to`, inclusive. Empty if unreachable.
     // (`avoid`: terrains the way does not go through, unless one is `from` or `to`; a ground by its center tiles only,
     // SameGround, is a way only as `from` or `to`, or as one of `likes`)
@@ -147,6 +156,7 @@ public:
     int diameter() const;
 
 private:
+    static uint16_t shapeIn(const std::vector<Pair>& pairs, const std::array<uint16_t, 4>& corners);
     struct Solid {
         uint16_t id, shape, templ, tag;
     };
@@ -154,6 +164,7 @@ private:
     std::vector<uint16_t> copies_;            // (withExtras: the terrain of each copy; their ids come after names_')
     uint16_t firstTransition_;
     std::vector<Pair> pairs_;
+    std::vector<Pair> savedOnly_;  // (withExtras, Extra::savedOnly: their shapes have corners and tiles; no edit makes them)
     std::vector<const char*> names_;
     bool findTwinOnly(uint16_t a, uint16_t b) const;
     mutable std::vector<int8_t> twinOnly_;  // idCount()^2, each filled on first use (-1: not yet)
@@ -164,12 +175,16 @@ private:
     bool levels_ = false;                     // (withExtras: hasLevels)
     std::vector<Solid> solids_;               // (withExtras: the mod's terrains' solid shapes)
     std::vector<uint16_t> unsaved_;           // (withExtras: by shape from kUnsavedShapes on: savedShape)
-    // (by shape value: the solid of solids_ and the pair of pairs_ it is one of, -1: none; made once the table is whole,
+    // (by shape value: the solid of solids_ and the pair of pairs_, then savedOnly_, it is one of, -1: none; made once the table is whole,
     // indexShapes: the whole-map passes look each rect's shapes up)
     std::vector<int16_t> shapeSolid_, shapePair_;
     void indexShapes();
     const Solid* solidOf(uint16_t shape) const { return shape < shapeSolid_.size() && shapeSolid_[shape] >= 0 ? &solids_[size_t(shapeSolid_[shape])] : nullptr; }
-    const Pair* pairOf(uint16_t shape) const { return shape < shapePair_.size() && shapePair_[shape] >= 0 ? &pairs_[size_t(shapePair_[shape])] : nullptr; }
+    const Pair* pairOf(uint16_t shape) const {
+        if (shape >= shapePair_.size() || shapePair_[shape] < 0) return nullptr;
+        const size_t i = size_t(shapePair_[shape]);
+        return i < pairs_.size() ? &pairs_[i] : &savedOnly_[i - pairs_.size()];
+    }
     std::vector<std::string> ownNames_;       // (withExtras: names_ points into it)
     std::vector<std::string> gameNames_;      // (withExtras: the game terrains' names with their ground, names_ points into it)
 };
@@ -324,6 +339,9 @@ public:
     uint16_t shapeAt(int x, int y) const;  // diamond center (x + y even), 0 if outside
     // Number of non-border diamonds whose corners are not a valid shape (should be 0 after
     // paint()). Border diamonds are skipped: StarEdit does not keep them consistent.
+    // The loaded map with another table of the same shapes (IsomTerrainTable::withSavedOnly), until it is set back.
+    void swapTable(const IsomTerrainTable* table) { table_ = table, stepsTable_ = diameterOf_ = nullptr; }
+    bool hasSavedOnly() const;  // a border that only saved maps have (IsomTerrainTable::savedOnly) is on the map
     int invalidDiamonds() const;
     const std::vector<uint8_t>& dirtyRects() const { return dirtyRects_; }
 

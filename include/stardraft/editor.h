@@ -1335,6 +1335,9 @@ private:
     bool useCore() const { return terrainCoreOn() && !modTable_; }
     // The old engine's part of an edit (IsomGrid::apply, then store): the corners and their grid area; overPlaced as
     // applyTerrain's.
+    // The ISOM with the borders that only saved maps have as any other (IsomTerrainTable::savedOnly), while `change` runs: it
+    // keeps the map's terrain.
+    bool withSavedBorders(bool any, const std::function<bool()>& change);
     bool applyOld(const std::vector<CornerValue>& corners, int x0, int y0, int x1, int y1, bool overPlaced = false, size_t own = SIZE_MAX);
     IsomCore core_;
     std::pair<int, int> mirror(int px, int py, int which, std::pair<int, int> center) const;
