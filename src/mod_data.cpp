@@ -326,13 +326,17 @@ std::vector<T> column(const DatTable& t, const char* name, T none = 0) {
     return out;
 }
 
-// The unit names of the mod's rez\stat_txt.json: a list of {"id", "Key", "Value"}. The keys are FIRST_UNIT_STRING, then
+// The unit names of the mod's rez\stat_txt.json (or .xml, read as one): a list of {"id", "Key", "Value"}. The keys are FIRST_UNIT_STRING, then
 // FIRST_UNIT_STRING-1 and so on; a value is the name, the subtitle and the editor's group with NULs between.
 std::map<int, std::vector<std::string>> unitTexts(const ModFiles& files) {
     std::map<int, std::vector<std::string>> out;
-    const fs::path* p = files.own("rez\\stat_txt.json");
+    const fs::path *p = files.own("rez\\stat_txt.json"), *xml = files.own("rez\\stat_txt.xml");
     Bytes b;
-    if (!p || !readDisk(*p, b)) return out;
+    if (xml && (!p || p->parent_path() == xml->parent_path())) {  // (the loader takes it before the .json beside it)
+        Bytes game, was;
+        std::string error;
+        if (!readDisk(*xml, was) || !files.base().readFileOffThread("locales\\enUS\\Assets\\rez\\stat_txt.json", game, error) || !StatTxt::fromXml(was, game, b, error)) return out;
+    } else if (!p || !readDisk(*p, b)) return out;
     size_t from = b.size() >= 3 && b[0] == 0xEF && b[1] == 0xBB && b[2] == 0xBF ? 3 : 0;
     const std::string text(b.begin() + long(from), b.end());
     JsonParser parser{text};

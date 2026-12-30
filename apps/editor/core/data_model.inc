@@ -44,6 +44,7 @@ struct DataExtrasModel {
     bool rawText = false;   // the edit box shows the whole string: a button's hotkey and type characters too
     std::string modWhy;     // a mod's button sets did not open: why (the Buttons tab says it)
     std::string textWhy;    // the same for its texts (the Strings tab)
+    bool textXml = false;   // the mod has its texts in a stat_txt.xml, not a .json
     stardraft::iscript::ModScripts scripts;  // a mod's animation scripts (data_scripts.inc)
     std::string scriptsWhy;
     // The overlay files that changed here, and what the mod has of them (empty: the game's shows; data_overlays.inc). The files of data_interface.inc too.
@@ -265,6 +266,7 @@ bool modTextsLoad() {
     StatTxt texts, all;
     x.textWhy.clear();
     if (!d.mod->loadTexts(texts, shellState().data, x.textWhy, language, language.empty() ? nullptr : &all)) return false;
+    x.textXml = d.mod->textFile(language).extension() == ".xml";
     x.strings = std::move(texts), x.stringsAll = std::move(all), x.stringsLoaded = false;  // (a project reads the game's again)
     return true;
 }

@@ -14,6 +14,7 @@
 
 #include "byteio.h"
 #include "mod_disk.h"
+#include "stardraft/dat_extras.h"
 #include "stardraft/game_data.h"
 #include "stardraft/hd_assets.h"
 #include "stardraft/iscript.h"
@@ -102,8 +103,18 @@ std::vector<ModFolderFiles::Entry> ModFolderFiles::list(const std::vector<std::s
     return out;
 }
 
+std::string ModFolderFiles::place(const std::string& name) const {
+    const std::string n = lowerName(name);
+    if (!xmlTexts_ || !(n == "rez\\stat_txt.json" || (n.starts_with("locales\\") && ends(n, "\\assets\\rez\\stat_txt.json")))) return name;
+    const std::string xml = name.substr(0, name.size() - 4) + "xml";
+    return ModFolderFiles(game_, folder_).has(xml) ? xml : name;
+}
+bool ModFolderFiles::gameTexts(const std::string& name, Bytes& out, std::string& error) const {
+    return game_.readFileOffThread(name, out, error) || game_.readFileOffThread("locales\\enUS\\Assets\\rez\\stat_txt.json", out, error);
+}
+
 fs::path ModFolderFiles::file(const std::string& name) const {
-    const std::vector<std::string> parts = partsOf(name);
+    const std::vector<std::string> parts = partsOf(place(name));
     if (parts.empty() || folder_.empty()) return {};  // (no folder: only the game's files)
     fs::path at = folder_;
     for (const std::string& part : parts) {
@@ -128,6 +139,10 @@ bool ModFolderFiles::has(const std::string& name) const {
 
 bool ModFolderFiles::read(const std::string& name, Bytes& out, bool& mod, std::string& error) const {
     mod = has(name);
+    if (mod && place(name) != name) {
+        Bytes xml, game;
+        return readDisk(file(name), xml, error) && gameTexts(name, game, error) && StatTxt::fromXml(xml, game, out, error);
+    }
     return mod ? readDisk(file(name), out, error) : game_.readFileOffThread(name, out, error);
 }
 
@@ -214,6 +229,10 @@ bool ModFolderFiles::undo(const std::vector<ModFileChange>& step, bool redo, std
 }
 
 bool ModFolderFiles::write(const std::string& name, const Bytes& bytes, std::string& error, bool keepOld) const {
+    if (const std::string xml = place(name); xml != name) {
+        Bytes now, game;
+        return readDisk(file(name), now, error) && gameTexts(name, game, error) && StatTxt::intoXml(bytes, game, now, error) && ModFolderFiles(game_, folder_).write(xml, now, error, keepOld);
+    }
     const fs::path to = file(name);
     if (to.empty()) return error = "not a game file name: " + name, false;
     if (!ModFileRecord::touch(folder_, name, to, error)) return false;
@@ -232,6 +251,7 @@ bool ModFolderFiles::write(const std::string& name, const Bytes& bytes, std::str
 }
 
 bool ModFolderFiles::reset(const std::string& name, std::string& error, bool keepOld) const {
+    if (const std::string xml = place(name); xml != name) return ModFolderFiles(game_, folder_).reset(xml, error, keepOld);
     if (!has(name)) return true;
     const fs::path own = file(name);
     if (!ModFileRecord::touch(folder_, name, own, error)) return false;

@@ -7148,6 +7148,7 @@ Command icons	명령 아이콘
 Icon 	아이콘 
 All icons	모든 아이콘
 stat_txt.json string 	stat_txt.json 문자열 
+stat_txt.xml string 	stat_txt.xml 문자열 
 Rename label	라벨 이름 바꾸기
 Remove label	라벨 제거
 Add label	라벨 추가
@@ -10174,7 +10175,7 @@ the folder <1> is not empty	폴더 <1>이(가) 비어 있지 않습니다
 the folder <1> is not a mod: it is an EUD project, or it has no mod files (for example arr/units.dat)	폴더 <1>은(는) 모드가 아닙니다. EUD 프로젝트이거나 모드 파일(예: arr/units.dat)이 없습니다
 <1> was changed by another program: not saved. Close the mod and open it again.	다른 프로그램이 <1>을(를) 바꿨으므로 저장하지 않았습니다. 모드를 닫았다가 다시 여세요.
 <1> was changed by another program. Close the mod and open it again.	다른 프로그램이 <1>을(를) 바꿨습니다. 모드를 닫았다가 다시 여세요.
-The mod has its texts in <1>, and StarDraft 2 cannot read them. The game takes that file, not a stat_txt.json.	모드의 텍스트가 <1>에 있는데 StarDraft 2가 읽을 수 없습니다. 게임은 stat_txt.json이 아니라 그 파일을 사용합니다.
+stat_txt.xml is not UTF-8. Save it as UTF-8.	stat_txt.xml이 UTF-8이 아닙니다. UTF-8로 저장하세요.
 First set a text for all languages: the plugins aice and mtl need all entries in rez\\stat_txt.json	먼저 모든 언어의 텍스트를 설정하세요. aice와 mtl 플러그인에는 rez\\stat_txt.json의 모든 항목이 필요합니다
 <1>.dat has requirements or buttons, and so has <2>. Remove one of them.	<1>.dat와 <2>에 모두 요건이나 버튼이 있습니다. 둘 중 하나를 제거하세요.
 <1>.dat did not open.	<1>.dat를 열지 못했습니다.

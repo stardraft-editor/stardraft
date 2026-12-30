@@ -207,7 +207,7 @@ void modFileDone(bool ok, const std::string& error, const std::string& name, con
         // (the pages that have the file open read it again; their undo steps are of the file before)
         const std::string n = modFileLower(name);
         const stardraft::GameMod* mod = activeGameMod();
-        if (mod && mod->folder() == folder && (n.starts_with("arr\\") || n.starts_with("scripts\\") || n.starts_with("samase\\") || n.ends_with("stat_txt.json") || n.ends_with("sfx.json") || n.ends_with(".fgp") || n.ends_with(".tbl"))) dataReloadMod();
+        if (mod && mod->folder() == folder && (n.starts_with("arr\\") || n.starts_with("scripts\\") || n.starts_with("samase\\") || n.ends_with("stat_txt.json") || n.ends_with("stat_txt.xml") || n.ends_with("sfx.json") || n.ends_with(".fgp") || n.ends_with(".tbl"))) dataReloadMod();
         else if (mod && mod->folder() == folder && (dataInterfaceFile(name) || stardraft::gameFileKind(name) == stardraft::GameFileKind::Overlay)) dataOverlaysForget();
         if (dataInterfaceFile(name)) dataInterfaceChangedFiles();
         if (n.starts_with("scripts\\") || n.ends_with("stat_txt.tbl")) aiForget();
@@ -383,6 +383,19 @@ bool modFileOfPage(const std::string& file, const std::string& name, bool list, 
     return language = e->mod || f != english ? of : std::string(stardraft::kAllLanguages), true;
 }
 
+// The same for the texts of the Strings tab: a stat_txt.xml of the mod is what the tab changes, not the .json beside it.
+bool modFileOfStrings(const std::string& file, std::string& language) {
+    const std::string f = modFileLower(file), json = "rez\\stat_txt.json", english = "locales\\enus\\assets\\";
+    const auto mods = [](const std::string& at) { const auto* m = modFileEntry(at); return m && m->mod; };
+    if (f.ends_with(json)) return !mods(f.substr(0, f.size() - 4) + "xml") && modFileOfPage(file, json, true, language);
+    if (!f.ends_with("rez\\stat_txt.xml") || !mods(f)) return false;
+    const std::string of = modFileLanguage(modFileEntry(file)->name);
+    language = stardraft::kAllLanguages;
+    if (of.empty()) return f == "rez\\stat_txt.xml";
+    if (f.starts_with(english) && !mods(json) && !mods("rez\\stat_txt.xml")) return true;
+    return language = of, true;
+}
+
 // What Edit opens: a map in a tab, a .dat file on its Data tab, the files of the other pages on theirs, and a text in the page. The file goes into the
 // mod with the first change.
 enum class ModFileEdit { None, Map, Data, Strings, Script, AiScripts, Screen, Story, Text };
@@ -397,7 +410,7 @@ ModFileEdit modFileEditor(const std::string& name) {
         if (text == n.ends_with(".txt")) return ModFileEdit::Script;
     }
     if (n == "scripts\\aiscript.bin") return ModFileEdit::AiScripts;
-    if (modFileOfPage(n, "rez\\stat_txt.json", true, language)) return ModFileEdit::Strings;
+    if (modFileOfStrings(n, language)) return ModFileEdit::Strings;
     if (n.ends_with("rez\\stat_txt.tbl"))  // (the tab changes the .json, which the game reads first: not a .tbl of the mod's)
         if (const auto* e = modFileEntry(n); e && !e->mod && modFileIsUsed(n, "rez\\stat_txt.tbl")) return ModFileEdit::Strings;
     if (n.ends_with(".ui.json") && modFileOfPage(n, "rez\\" + n.substr(n.find_last_of('\\') + 1), false, language)) return ModFileEdit::Screen;
@@ -769,7 +782,7 @@ private:
         std::string language = stardraft::kAllLanguages;
         switch (how) {
         case ModFileEdit::Strings:
-            modFileOfPage(name, "rez\\stat_txt.json", true, language);
+            modFileOfStrings(name, language);
             setWorkspace(Workspace::Data), dataLoadForProject();
             if (modLanguageSet(language)) inData("strings", 1);
             return;

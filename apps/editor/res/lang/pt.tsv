@@ -7136,6 +7136,7 @@ Command icons	Ícones de comando
 Icon 	Ícone 
 All icons	Todos os ícones
 stat_txt.json string 	Texto de stat_txt.json 
+stat_txt.xml string 	Texto de stat_txt.xml 
 Rename label	Renomear rótulo
 Remove label	Remover rótulo
 Add label	Adicionar rótulo
@@ -10174,7 +10175,7 @@ the folder <1> is not empty	a pasta <1> não está vazia
 the folder <1> is not a mod: it is an EUD project, or it has no mod files (for example arr/units.dat)	a pasta <1> não é um mod: é um projeto EUD ou não tem arquivos de mod (por exemplo arr/units.dat)
 <1> was changed by another program: not saved. Close the mod and open it again.	<1> foi mudado por outro programa: não foi salvo. Feche o mod e abra-o de novo.
 <1> was changed by another program. Close the mod and open it again.	<1> foi mudado por outro programa. Feche o mod e abra-o de novo.
-The mod has its texts in <1>, and StarDraft 2 cannot read them. The game takes that file, not a stat_txt.json.	O mod tem os textos em <1>, e o StarDraft 2 não consegue lê-los. O jogo usa esse arquivo, não um stat_txt.json.
+stat_txt.xml is not UTF-8. Save it as UTF-8.	stat_txt.xml não está em UTF-8. Salve-o como UTF-8.
 First set a text for all languages: the plugins aice and mtl need all entries in rez\\stat_txt.json	Primeiro defina um texto para todos os idiomas: os plugins aice e mtl precisam de todas as entradas em rez\\stat_txt.json
 <1>.dat has requirements or buttons, and so has <2>. Remove one of them.	<1>.dat tem requisitos ou botões, e <2> também. Remova um deles.
 <1>.dat did not open.	<1>.dat não abriu.

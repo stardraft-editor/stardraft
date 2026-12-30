@@ -104,7 +104,10 @@ The pages of a mod follow the work that modders do. A new command goes to the wo
 - SCR-65: Rename on a unit changes the string that the game finds by the unit's number (`FIRST_UNIT_STRING-<number>`). Duplicate as new entry on a unit makes
   that string for the new unit, with the name of the unit that it copies (a mod that has the string keeps its text). Rename makes it when a unit has none.
 - SCR-66: Duplicate as new entry on a string adds one at the end (`MOD_STRING-<number>`), for a label or a tooltip.
-- SCR-67: A text file that StarDraft cannot read in full, or in the form `rez\stat_txt.xml` (which the loader takes before a `stat_txt.json` beside it, by its author), stays as it is: the Strings tab says why, and Rename and the tooltips do not change it.
+- SCR-67: A mod with a `rez\stat_txt.xml` has its texts in that file: the loader takes it before a `stat_txt.json` beside it (by its author; each language's folder too), and that `.json` stays as it is.
+  It is a list of `<string>` with an `<id>` and a `<value>`. The game has one in each language, with the entries of its `.json` in the same order. An id has `_1` where the key has `-1`, control characters are in the
+  file as they are, and a unit's subtitle and group are not there: they are the game's. A change writes only its own value into the `.xml` (`StatTxt::intoXml`), and a new entry goes to the end. A file that is not UTF-8 is read
+  as Korean or Western European, and is UTF-8 after the first change. A text file that StarDraft cannot read in full stays as it is: the Strings tab says why, and Rename and the tooltips do not change it.
 - SCR-68: The form of an image in a mod has a Graphics section with the image's art in the three sizes: HD (`anim\main_NNN.anim`), HD2 (`HD2\anim\main_NNN.anim`)
   and SD (its entry in `SD\mainSD.anim`; not for a new image). It says whether the art is the mod's or the game's, and shows each frame of each layer.
 - SCR-69: Export > PNG pictures writes each frame of each layer as a PNG file (`<layer>_<frame>.png`, the names of Animosity) into a new folder. Import > PNG pictures takes a folder with such files:
@@ -667,7 +670,7 @@ only triggers know what happens in a mission. StarDraft makes the script, the de
 
 ## Non-goals
 
-- The other lists in extended `.dat` files, game text in `.xml` without a `.json`, the status panels and program edits of Firegraft (`.fgp`), and Carbot graphics.
+- The other lists in extended `.dat` files, the status panels and program edits of Firegraft (`.fgp`), and Carbot graphics.
   Such files stay as they are and go into the export.
 - An icon and a version number for the program (`--pack_icon`, `--pack-version`).
 
@@ -748,7 +751,7 @@ only triggers know what happens in a mission. StarDraft makes the script, the de
 - Tried in the game: a unit made with New unit from the Marine, made at the Barracks. Its button shows and works with its hotkey, and the unit comes out. The button did not show while it was the last one of its set (DAT-71). Not tried: a unit of a Larva or a worker.
 - Tried in the game: a map made here with a unit 261 whose flingy, sprite and image are new entries and whose art is `anim\main_999.anim`, started
   with `--map`. The unit stands there with that art. The ground in mtl's light has the colors of SCR-51 (24.7, 30.1, 37.1 in the game; 24.7, 29.8, 36.8 here).
-  Not tried: whether the game shows the name `FIRST_UNIT_STRING-261`.
+  Not tried: whether the game shows the name `FIRST_UNIT_STRING-261`, or `FIRST_UNIT_STRING_261` in a `stat_txt.xml`.
 - Tried in the game: an image moved by a script (the IScript tab), SD pictures imported into `SD\mainSD.anim`, and an overlay file with a moved point. All show as set.
 - Tried in the game: triggers with unit 261. Create unit, Command, Bring, Give units, Kill unit at location and Remove unit at location work. Deaths does not
   count a dead unit 261, and Kill reads a wrong number. Set deaths and then Deaths agree, but they write and read outside the game's table. Not

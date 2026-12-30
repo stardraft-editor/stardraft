@@ -86,7 +86,8 @@ public:
     // The mod's game text (stardraft/mod_languages.h): rez\stat_txt.json, or the English one in locales when the mod has that one only
     // (no file: the game's texts, and the first change makes it); with a `language` ("koKR"), what its players see and the file of that language.
     // `all`: the text for all languages then. saveTexts writes what loadTexts read; `data`: the game's own texts of the languages.
-    std::filesystem::path textFile() const;
+    // A mod with a rez\stat_txt.xml has its texts in that file (ModFolderFiles::withXmlTexts).
+    std::filesystem::path textFile(const std::string& language = {}) const;
     bool loadTexts(StatTxt& texts, const GameData& data, std::string& error, const std::string& language = {}, StatTxt* all = nullptr);
     bool saveTexts(const StatTxt& texts, std::string& error, const GameData* data = nullptr);
     bool saveButtons(const ButtonSets& sets, std::string& error);

@@ -35,6 +35,10 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - Triggers and Dynamic triggers: the code pane has line numbers. Line numbers, in the menu beside </>, turns them off.
 - View > Workspaces > Trigger code pane has a check mark while the code pane is open.
 
+### Mods of StarCraft: Remastered
+
+- Strings: a mod with its texts in stat_txt.xml opens, and changes go into that file. Before, StarDraft could not read it.
+
 ### Cosmonarchy maps
 
 - Isometric brush: a terrain now goes on every terrain with the same ground tiles. For example, Higher Dirt goes on High Dirt that is surrounded by Crushed Rock, Lava or Jungle, and stays there without changing the terrain around it.

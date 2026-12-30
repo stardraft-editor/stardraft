@@ -79,7 +79,17 @@ public:
 
     const GameData& game() const { return game_; }
 
+    // The same files, but a rez\stat_txt.xml of the mod is there as the stat_txt.json beside it, which the loader does not take then: it reads as
+    // one, and what is written goes into the .xml. So only the .xml's own bytes know which form it is.
+    ModFolderFiles withXmlTexts() const {
+        ModFolderFiles f = *this;
+        return f.xmlTexts_ = true, f;
+    }
+    std::string place(const std::string& name) const;  // the .xml for such a stat_txt.json; else `name`
+
 private:
+    bool gameTexts(const std::string& name, Bytes& out, std::string& error) const;  // the game's stat_txt.json for the mod's `name`
+    bool xmlTexts_ = false;
     std::filesystem::path oldFile(const std::string& name, int& last, std::vector<int>* all = nullptr) const;
     void thinOld(const std::string& name) const;
     const GameData& game_;

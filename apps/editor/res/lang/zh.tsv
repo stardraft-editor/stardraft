@@ -7136,6 +7136,7 @@ Command icons	命令图标
 Icon 	图标 
 All icons	所有图标
 stat_txt.json string 	stat_txt.json 字符串 
+stat_txt.xml string 	stat_txt.xml 字符串 
 Rename label	重命名标签
 Remove label	移除标签
 Add label	添加标签
@@ -10174,7 +10175,7 @@ the folder <1> is not empty	文件夹 <1> 不为空
 the folder <1> is not a mod: it is an EUD project, or it has no mod files (for example arr/units.dat)	文件夹 <1> 不是模组：它是 EUD 项目，或没有模组文件（例如 arr/units.dat）
 <1> was changed by another program: not saved. Close the mod and open it again.	<1> 已被其他程序更改：未保存。请关闭模组并重新打开。
 <1> was changed by another program. Close the mod and open it again.	<1> 已被其他程序更改。请关闭模组并重新打开。
-The mod has its texts in <1>, and StarDraft 2 cannot read them. The game takes that file, not a stat_txt.json.	模组的文本在 <1> 中，StarDraft 2 无法读取。游戏使用该文件，而不是 stat_txt.json。
+stat_txt.xml is not UTF-8. Save it as UTF-8.	stat_txt.xml 不是 UTF-8。请将其保存为 UTF-8。
 First set a text for all languages: the plugins aice and mtl need all entries in rez\\stat_txt.json	请先为所有语言设置文本：插件 aice 和 mtl 需要 rez\\stat_txt.json 中的所有条目
 <1>.dat has requirements or buttons, and so has <2>. Remove one of them.	<1>.dat 和 <2> 都有需求或按钮。请移除其中一个。
 <1>.dat did not open.	未能打开 <1>.dat。

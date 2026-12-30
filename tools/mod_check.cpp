@@ -256,9 +256,15 @@ void checkTexts(GameMod& mod, const GameData& game, const std::vector<std::strin
         std::string error;
         if (!mod.loadTexts(t, game, error)) problem("texts", "rez\\stat_txt", error);
         else gReaders["texts"].note = std::to_string(t.count()) + " texts, " + std::to_string(t.changedCount()) + " changed";
-        // (the .json alone, when another file is in its way)
+        // (the file alone)
         Bytes b;
         if (!readDisk(mod.textFile(), b)) return;
+        if (mod.textFile().extension() == ".xml") {
+            Bytes stock, json, same = b;
+            if (!game.readFile("locales\\enUS\\Assets\\rez\\stat_txt.json", stock, error) || !StatTxt::fromXml(b, stock, json, error) || !StatTxt::intoXml(json, stock, same, error)) return problem("texts", "rez\\stat_txt.xml", error);
+            if (same != b) problem("texts", "rez\\stat_txt.xml", "is not the same when it is written with no change");
+            return;
+        }
         StatTxt alone;
         if (!alone.loadMod(game, b, error)) return problem("texts", "rez\\stat_txt.json", error);
         if (alone.modFile() != b) problem("texts", "rez\\stat_txt.json", "is not the same when it is written with no change");

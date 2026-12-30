@@ -71,6 +71,12 @@ public:
     void setTaken(std::set<std::string> keys) { taken_ = std::move(keys); }  // keys that add() does not make: the mod's texts of other languages have them
     std::set<std::string> added() const { return {keys_.begin() + loaded_, keys_.end()}; }  // the keys of the entries since loadMod
     static std::string jsonText(const std::string& value);  // a value of the file (as a JSON reader gives it), its second escapes read
+    // rez\stat_txt.xml, the other form of the file, which the game has in each language too: a <string> has an <id> and a <value>. An id has "_1"
+    // where the key in the .json has "-1", a value has its control characters as they are, and a unit's subtitle and group are not there: they are the
+    // game's. fromXml makes the .json with the same entries; intoXml puts the texts of such a .json into the .xml that it came from, whose other
+    // bytes stay. `game`: the game's own stat_txt.json.
+    static bool fromXml(const Bytes& xml, const Bytes& game, Bytes& json, std::string& error);
+    static bool intoXml(const Bytes& json, const Bytes& game, Bytes& xml, std::string& error);
     bool asLoaded() const;                   // no change since loadMod
     Bytes modFile() const;                   // the file with the changes, the rest of it as it was
 

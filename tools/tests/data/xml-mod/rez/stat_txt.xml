@@ -1,0 +1,10 @@
+<strings>
+    <string>
+        <id>FIRST_UNIT_STRING</id>
+        <value>Field Marine</value>
+    </string>
+    <string>
+        <id>FIRST_UNIT_STRING_1</id>
+        <value>Field &amp; Ghost</value>
+    </string>
+</strings>

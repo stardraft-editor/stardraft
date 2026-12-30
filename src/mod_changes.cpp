@@ -262,7 +262,8 @@ void ModChanges::load(const GameData& game, const fs::path& folder, const std::s
 
     StatTxt texts;
     if (mod.loadTexts(texts, game, error, language)) {
-        known.insert(lowerName(languagePlace(files, "rez\\stat_txt.json", language).name));
+        const ModFolderFiles inXml = files.withXmlTexts();
+        known.insert(lowerName(inXml.place(languagePlace(inXml, "rez\\stat_txt.json", language).name)));
         for (const auto& [i, text] : texts.edits()) changes_.push_back({Kind::Text, {"strings", i + 1}, {}, {}, 0, 0, texts.stock(i), text});
         for (int u = kClassicUnits; all->find("units") && u < all->find("units")->schema().entries; ++u)
             if (const int at = texts.find("FIRST_UNIT_STRING-" + std::to_string(u)); at >= 0) all->unitText[u] = at + 1;

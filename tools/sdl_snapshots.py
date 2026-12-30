@@ -1306,6 +1306,8 @@ CASES += [
     ("mod-strings-esc", ["--gamemod", "{newdir}", "--data", "strings:687", "--box", "0", "--size", "1300x900", "--click", "500,430", "--key", "End", "--type", "X"], "data"),
     # The texts of a mod in one language ({langmod}: a copy of tools/tests/data/lang-mod): Korean; a Russian text typed in a mod with none, then All languages.
     ("mod-language", ["--gamemod", "{langmod}", "--data", "strings:1", "--box", "0", "--size", "1300x900", "--click", "776,213:Pick8"], "data"),
+    # The texts of a mod in a stat_txt.xml ({xmlmod}: a copy of tools/tests/data/xml-mod), and a new text for the Marine there.
+    ("mod-strings-xml", ["--gamemod", "{xmlmod}", "--data", "strings:1", "--box", "0", "--size", "1300x900", "--click", "500,360", "--key", "Ctrl+A", "--type", "Scout Marine", "--key", "Tab"], "data"),
     ("mod-language-list", ["--gamemod", "{langmod}", "--data", "strings:1", "--box", "0", "--size", "1300x900", "--popclick", "776,213"], "data"),
     ("mod-language-names", ["--gamemod", "{langmod}", "--data", "strings:1", "--box", "0", "--size", "1300x900", "--click", "776,213:Pick12", "--click", "95,116"], "data"),
     ("mod-language-edit", ["--gamemod", "{newdir}", "--data", "strings:1", "--box", "0", "--size", "1300x900", "--click", "776,213:Pick11", "--click", "500,360", "--key", "Ctrl+A", "--type", "\u041c\u043e\u0440\u043f\u0435\u0445",
@@ -10591,6 +10593,9 @@ def main():
                 f.write("".join(head.format(n) + "\twait 1\n" * 15000 + "\tend\n\n" for n in (2000, 2001, 2002)) + text + "\n" + head.format(2003) + "\tno_command\n\tend\n")
         if any("{langmod}" in x for x in args):
             shutil.copytree(os.path.join(ROOT, "tools", "tests", "data", "lang-mod"), langmod, dirs_exist_ok=True)
+        xmlmod = os.path.join(a.out, name + "-xmlmod")  # {xmlmod}: a mod with its texts in a stat_txt.xml
+        if any("{xmlmod}" in x for x in args):
+            shutil.copytree(os.path.join(ROOT, "tools", "tests", "data", "xml-mod"), xmlmod, dirs_exist_ok=True)
         screenmod = os.path.join(a.out, name + "-screenmod")  # {screenmod}: a mod whose main menu has two controls
         if any("{screenmod}" in x for x in args):
             shutil.copytree(os.path.join(ROOT, "tools", "tests", "data", "screen-mod"), screenmod, dirs_exist_ok=True)
@@ -10636,7 +10641,7 @@ def main():
             os.makedirs(os.path.join(brokenmod, "campaign", "terran", "terran01", "samase"), exist_ok=True)
             with open(os.path.join(brokenmod, "campaign", "terran", "terran01", "samase", "mtl_map.ini"), "wb") as f:
                 f.write("[timers]\r\nstim = 5\r\n".encode("utf-16"))
-        paths = dict(map2=map2, snapmap=os.path.join(ROOT, "tools", "tests", "data", "snapshots", "map.scx"), errproject=errproject, brokenmod=brokenmod, changemod=changemod, wrongmod=wrongmod, valuesmod=valuesmod, missionmod=missionmod, lightmod=lightmod, fitmod=fitmod, screenmod=screenmod, langmod=langmod, aicemod=aicemod, bigaicemod=bigaicemod, setmod=setmod, effectmod=effectmod, bigmod=bigmod, listmod=listmod, agents=agents, protectedmap=protectedmap, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
+        paths = dict(map2=map2, snapmap=os.path.join(ROOT, "tools", "tests", "data", "snapshots", "map.scx"), errproject=errproject, brokenmod=brokenmod, changemod=changemod, wrongmod=wrongmod, valuesmod=valuesmod, missionmod=missionmod, lightmod=lightmod, fitmod=fitmod, screenmod=screenmod, langmod=langmod, xmlmod=xmlmod, aicemod=aicemod, bigaicemod=bigaicemod, setmod=setmod, effectmod=effectmod, bigmod=bigmod, listmod=listmod, agents=agents, protectedmap=protectedmap, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
                      kodir=kodir, wav=wav, shotpcx=shotpcx, musicwav=musicwav, sheetpng=sheetpng, dotpng=dotpng, wirepng=wirepng, photojpg=photojpg, photopng=photopng, komusicwav=komusicwav, kodotpng=kodotpng, release=release, oldsettings=oldsettings, legacyhive=legacyhive, pfdir=pfdir,
                      releaseold=releaseold, htmllong=htmllong, symmetrystartsettings=symmetrystartsettings, nosnapsettings=nosnapsettings, sdsettings=sdsettings, keyssettings=keyssettings, simfieldsettings=simfieldsettings, simgassettings=simgassettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s,
                      timers=os.path.join(timers, "project.stardraft"), typed=os.path.join(typed, "project.stardraft"), typededit=os.path.join(typededit, "project.stardraft"), typedlocs=os.path.join(typededit, "project.stardraft"), defense=os.path.join(defense, "project.stardraft"), ownorder=os.path.join(ownorder, "project.stardraft"),

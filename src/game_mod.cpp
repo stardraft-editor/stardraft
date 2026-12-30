@@ -225,27 +225,20 @@ bool GameMod::saveButtons(const ButtonSets& sets, std::string& error) {
     return true;
 }
 
-fs::path GameMod::textFile() const {
+fs::path GameMod::textFile(const std::string& language) const {
     const GameData none;
-    const ModFolderFiles files(none, folder_);
-    return files.file(languageTarget(files, "rez\\stat_txt.json", kAllLanguages));
-}
-
-// The mod loader takes a stat_txt.xml before the .json beside it. False: the mod has one for these players, and a .json does not show.
-static bool textsInJson(const ModFolderFiles& files, const std::string& language, std::string& error) {
-    for (const std::string& f : {languageFile(language.empty() ? "enUS" : language, "rez\\stat_txt.xml"), std::string("rez\\stat_txt.xml")})
-        if (files.has(f)) return error = "The mod has its texts in " + utf8(files.file(f)) + ", and StarDraft 2 cannot read them. The game takes that file, not a stat_txt.json.", false;
-    return true;
+    const ModFolderFiles files = ModFolderFiles(none, folder_).withXmlTexts();
+    return files.file(languageTarget(files, "rez\\stat_txt.json", language));
 }
 
 bool GameMod::loadTexts(StatTxt& texts, const GameData& data, std::string& error, const std::string& language, StatTxt* all) {
     texts_.reset();
-    if (!textsInJson(ModFolderFiles(data, folder_), language, error)) return false;
+    const ModFolderFiles files = ModFolderFiles(data, folder_).withXmlTexts();
     auto l = std::make_shared<LanguageList>();
     const std::string stock = language.empty() ? "enUS" : language;
-    if (!languageListRead(data, ModFolderFiles(data, folder_), "rez\\stat_txt.json", language, *l, error) || !texts.loadMod(data, l->start, error, stock)) return false;
+    if (!languageListRead(data, files, "rez\\stat_txt.json", language, *l, error) || !texts.loadMod(data, l->start, error, stock)) return false;
     if (all && !all->loadMod(data, language.empty() ? l->file : l->all, error, stock)) return false;
-    texts.setTaken(languageListKeys(ModFolderFiles(data, folder_), "rez\\stat_txt.json"));
+    texts.setTaken(languageListKeys(files, "rez\\stat_txt.json"));
     texts_ = std::move(l), textsOwn_ = texts_->file.has_value();
     return true;
 }
@@ -253,12 +246,11 @@ bool GameMod::loadTexts(StatTxt& texts, const GameData& data, std::string& error
 bool GameMod::saveTexts(const StatTxt& texts, std::string& error, const GameData* data) {
     if (!texts_ || !texts.mod()) return error = utf8(textFile()) + " did not load: not saved, so nothing in it is lost", false;
     const GameData none;
-    const ModFolderFiles files(data ? *data : none, folder_);
+    const ModFolderFiles files = ModFolderFiles(data ? *data : none, folder_).withXmlTexts();
     std::optional<Bytes> want;  // (none: the file that an edit made goes with its last edit)
     if (textsOwn_ || !texts.asLoaded()) want = texts.modFile();
     languageListBack(files.game(), *texts_, want);
     if (want == texts_->file) return true;
-    if (!textsInJson(files, texts_->language, error)) return false;
     if (!languageListIsNow(files, *texts_)) return error = utf8(files.file(texts_->place)) + " was changed by another program: not saved. Close the mod and open it again.", false;
     // (with an empty list the plugins would have no entry to count)
     if (!texts_->language.empty() && !texts_->all && (mod_plugins::has(*this, "aice") || mod_plugins::has(*this, "mtl")))

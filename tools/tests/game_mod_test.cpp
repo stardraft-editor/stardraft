@@ -153,6 +153,61 @@ static int differs(const Bytes& a, const Bytes& b) {
     return n;
 }
 
+// The texts of a mod in the older form of the file, rez\stat_txt.xml, which the loader takes before a .json beside it. `made`: with FIRST_UNIT_STRING-261.
+static void modXmlTexts(const fs::path& folder, const GameData& game, const StatTxt& made) {
+    std::string err;
+    const fs::path file = folder / "rez" / "stat_txt.json", xml = folder / "rez" / "stat_txt.xml", korean = folder / "locales" / "koKR" / "Assets" / "rez";
+    const auto text = [](const fs::path& f) { const Bytes b = read(f); return std::string(b.begin(), b.end()); };
+    const auto put = [](const fs::path& f, const std::string& s) { fs::create_directories(f.parent_path()), write(f, Bytes(s.begin(), s.end())); };
+    const auto with = [](std::string s, const std::string& a, const std::string& b) { const size_t at = s.find(a); return at == s.npos ? "no " + a : s.replace(at, a.size(), b); };
+    const Bytes json = read(file);
+    GameMod mod;
+    StatTxt t;
+    const std::string damaged = "<strings>\n<string><id>A</id>\n<value>1</string></strings>";
+    put(xml, damaged);
+    check(mod.open(folder, err) && !mod.loadTexts(t, game, err) && !mod.saveTexts(t, err, &game) && read(file) == json && text(xml) == damaged, "xml: a damaged file stays, and the .json file beside it");
+    check(!mod.loadTexts(t, game, err) && err == "stat_txt.xml: line 3 is not valid", "xml: the line of the damage", err);
+
+    // The game's own .xml has the same texts as its .json (but one line of STR_CONSUME_REQ).
+    Bytes stock, again;
+    game.readFile("locales\\enUS\\Assets\\rez\\stat_txt.xml", stock, err);
+    write(xml, stock);
+    const int stop = made.find("STR_STOP"), stim = made.find("STR_RSRCH_STIM"), unit = made.find("FIRST_UNIT_STRING-261");
+    check(mod.loadTexts(t, game, err) && t.count() == unit && t.changedCount() == 1 && t.changed(t.find("STR_CONSUME_REQ")) && t.rest(1) == made.rest(1), "xml: the game's file has the game's texts", err);
+    check(mod.saveTexts(t, err, &game) && read(xml) == stock && mod.textFile() == xml, "xml: no change, the same bytes", err);
+    const std::string before = text(xml), was = t.text(stim);
+    t.set(1, "A & B <C>\n\x03" "D\\n"), t.set(stop, std::string("x\0Halt", 6));
+    const int own = t.add("FIRST_UNIT_STRING-261", 0);
+    t.set(own, "Big Marine");
+    std::string want = with(before, "<value>Terran Ghost</value>", "<value>A &amp; B &lt;C&gt;\r\n\x03" "D\\n</value>");
+    want = with(want, "s\x07\x03S\x01top</value>", "x\x07Halt</value>");
+    want = with(want, "</strings>", "    <string>\r\n        <id>FIRST_UNIT_STRING_261</id>\r\n        <value>Big Marine</value>\r\n    </string>\r\n</strings>");
+    check(mod.saveTexts(t, err, &game) && text(xml) == want && read(file) == json, "xml: only the changed texts change in the file, and a .json file beside it stays", err);
+    t.set(2, "Again");
+    check(mod.saveTexts(t, err, &game) && text(xml) == with(want, "<value>Terran Vulture</value>", "<value>Again</value>"), "xml: a second change", err);
+    GameMod second;
+    StatTxt back;
+    check(second.open(folder, err) && second.loadTexts(back, game, err) && back.text(1) == t.text(1) && back.text(stop) == t.text(stop) && back.text(own) == "Big Marine" && back.rest(own) == made.rest(0) && back.text(stim) == was, "xml: read again", err);
+    put(xml, before);
+    back.set(0, "X");
+    check(!second.saveTexts(back, err, &game) && text(xml) == before, "xml: a file that another program changed stays", err);
+
+    // A file from another program: its own form, and one language's from before UTF-8.
+    const std::string head = "\xEF\xBB\xBF<?xml version=\"1.0\"?>\n<!-- <a> --><strings>\n<string><id>FIRST_UNIT_STRING_1</id><value>A&#x4;&lt;&apos;& b</value></string>", mid = "<string><value><![CDATA[<Four>]]></value><note a='>'/><id> FIRST_UNIT_STRING_300 </id></string>",
+                      tail = "<string><id>MY_OWN_1</id><value/></string></strings>\n";
+    put(xml, head + mid + tail);
+    check(second.loadTexts(back, game, err) && back.text(1) == "A\x04<'& b" && !back.changed(0) && back.count() == unit + 2 && back.text(back.find("FIRST_UNIT_STRING-300")) == "<Four>" && back.text(back.find("MY_OWN_1")).empty(), "xml: another program's file", err);
+    back.set(back.find("MY_OWN_1"), "Mine");
+    check(second.saveTexts(back, err, &game) && text(xml) == head + mid + "<string><id>MY_OWN_1</id><value>Mine</value></string></strings>\n", "xml: the rest of it stays", err);
+    put(korean / "stat_txt.xml", "<strings><string><id>FIRST_UNIT_STRING</id><value>\xC7\xD1\xB1\xDB</value></string></strings>");
+    check(second.loadTexts(back, game, err, "koKR") && back.text(0) == "\xED\x95\x9C\xEA\xB8\x80" && second.textFile("koKR") == korean / "stat_txt.xml", "xml: a Korean file from before UTF-8", err);
+    // A change for all languages in the .xml: the Korean list gets a new text too, in its own .xml.
+    check(second.loadTexts(back, game, err) && back.add("MOD_STRING-9", 3) >= 0 && second.saveTexts(back, err, &game) && text(xml).find("<id>MOD_STRING-9</id>") != std::string::npos && text(korean / "stat_txt.xml").find("<id>MOD_STRING-9</id>") != std::string::npos &&
+              !fs::exists(korean / "stat_txt.json"), "xml: a new text goes into each language's file", err);
+    fs::remove(xml), fs::remove_all(folder / "locales");
+    check(second.loadTexts(back, game, err) && second.textFile() == file, "xml: without it, the .json file counts again", err);
+}
+
 // The requirement lists and the button sets of a mod.
 // The texts of a mod: rez\stat_txt.json.
 static void modTexts(const fs::path& scratch, const GameData& game) {
@@ -200,14 +255,7 @@ static void modTexts(const fs::path& scratch, const GameData& game) {
           "texts: the rest of it stays", now);
     check(second.loadTexts(back, game, err), "texts: read again", err);
     back.set(0, "Two");
-    const Bytes json = read(file);
-    write(folder / "rez" / "stat_txt.xml", Bytes{'<'});
-    check(!second.saveTexts(back, err) && read(file) == json, "texts: an .xml file came: the .json file beside it stays", err);
-    check(!second.loadTexts(back, game, err) && err.find("stat_txt.xml") != std::string::npos, "texts: the .xml file counts, also beside a .json file", err);
-    fs::rename(file, folder / "rez" / "old");
-    check(!second.loadTexts(back, game, err), "texts: an .xml file alone is not read", err);
-    fs::rename(folder / "rez" / "old", file);
-    fs::remove(folder / "rez" / "stat_txt.xml");
+    modXmlTexts(folder, game, t);
     write(file, Bytes{'[', '{', 'x'});
     check(!second.loadTexts(back, game, err) && !second.saveTexts(back, err) && read(file).size() == 3, "texts: a damaged file stays", err);
 }

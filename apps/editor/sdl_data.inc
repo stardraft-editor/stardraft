@@ -720,7 +720,7 @@ public:
     }
     std::wstring noTableText() override {
         const DataModel& d = gSdlDataState;
-        if (d.mod && d.datTab == stringsTab()) return widen(gSdlDataExtras.textWhy);
+        if (d.mod && d.datTab == stringsTab()) return trMessage(gSdlDataExtras.textWhy);
         if (d.mod && d.datTab == buttonsTab()) return widen(gSdlDataExtras.modWhy);
         if (d.mod && d.datTab == scriptsTab()) return widen(gSdlDataExtras.scriptsWhy);
         if (d.mod && d.datTab == iconsTab()) return tr(L"Icons need StarCraft: Remastered.");

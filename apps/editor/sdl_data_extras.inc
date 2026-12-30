@@ -440,7 +440,7 @@ void sdlPaintStringsForm(draw::Canvas& c, int& y) {
     const std::string raw = x.strings.text(id - 1);
     const bool one = dataState().mod && !modLanguageOf(dataState().mod->folder()).empty();
     const auto all = modTextOfAll(id - 1);
-    y = sdlx::title(c, l, y, stringLine(raw), (dataState().mod ? tr(L"stat_txt.json string ") : tr(L"stat_txt.tbl string ")) + std::to_wstring(id), one ? all.has_value() : x.strings.changed(id - 1), [id, one] {
+    y = sdlx::title(c, l, y, stringLine(raw), (dataState().mod ? x.textXml ? tr(L"stat_txt.xml string ") : tr(L"stat_txt.json string ") : tr(L"stat_txt.tbl string ")) + std::to_wstring(id), one ? all.has_value() : x.strings.changed(id - 1), [id, one] {
         if (const auto text = modTextOfAll(id - 1)) dataExtras().strings.set(id - 1, *text);
         else if (!one) dataExtras().strings.reset(id - 1);
         dataExtras().textFor = -1;
