@@ -64,6 +64,8 @@ public:
     // window that the first point is on (a modal dialog, in its own pixels, takes them all; else the last pop-out that
     // has the point, else `root`), by snapshotInput. A press outside the pop-outs closes them, as dispatch does.
     void snapshotMouse(draw::View& root, const std::vector<SDL_Event>& events);
+    // The title of the window whose root is `root` (empty: none).
+    std::wstring windowTitle(const draw::View& root) const;
     // A key (a press) and typed text for such a window, the same way as a window's (dispatch: Esc closes a pop-out;
     // the router: the view with the focus first, then its parents).
     void snapshotKey(draw::View& root, int w, int h, const draw::KeyEvent& k);
@@ -149,6 +151,10 @@ public:
     // The program shows its Report feedback menu there (the Windows program's feedbackAfterRightClick).
     using RightClickHook = std::function<void(draw::View& root, draw::Point pt, const std::wstring& title)>;
     void setRightClickHook(RightClickHook fn) { rightClick_ = std::move(fn); }
+    // A right click that a view took, in any window (the main one too): the same values.
+    void setRightTakenHook(RightClickHook fn) { rightTaken_ = std::move(fn); }
+    // Whether a window with the root view `root` is open (`root` can be gone).
+    bool hasWindow(const draw::View* root) const;
     // Whether the wheel event that SDL gives now is a trackpad's (precise) scroll, not a wheel's notches: macOS knows
     // it (NSEvent's hasPreciseScrollingDeltas; the program asks it). With no hook, no scroll is precise: on Windows
     // and Linux a smooth or high-resolution wheel also gives fractions, and SDL does not say which device it is.
@@ -296,6 +302,7 @@ private:
     unsigned modsSeen_ = 0;              // (the modifier keys that the hook knows)
     bool dropText_ = false;              // (a key that keyFilter_ took: the text it types goes nowhere)
     std::function<void(const std::string&, SDL_WindowID)> drop_;  // setDropHook
+    RightClickHook rightTaken_;                     // setRightTakenHook
     RightClickHook rightClick_;                     // setRightClickHook
     std::function<bool()> precise_;                 // setPreciseScrollHook
     float pinchLast_ = 1;                           // a pinch's scale so far (the systems that give it from its start)

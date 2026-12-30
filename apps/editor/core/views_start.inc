@@ -779,7 +779,10 @@ public:
     std::wstring tip(draw::Point pt) override { return surface_.tip(pt); }
     bool sameItem(draw::Point a, draw::Point b) const override { return surface_.sameItem(a, b); }
     // Report feedback names what is under the mouse: an enabled card by its name (it has no tip), else the tip.
-    std::wstring feedbackName(draw::Point pt) override { return surface_.feedbackName(pt); }
+    std::wstring feedbackName(draw::Point pt) override {
+        std::wstring t = surface_.feedbackName(pt);
+        return t.empty() ? L"the start page" : t;
+    }
 
     int scrollPos() const { return scroll_; }  // (how far the page is scrolled down, in pixels)
 

@@ -27,6 +27,11 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - Windows: at the start, StarDraft no longer opens Direct3D 12 on older video cards (for example the GeForce GTX 750 Ti), because this can stop the whole computer.
 - Windows: if the computer stops in the first seconds, the next start uses another graphics driver.
 
+### Feedback
+
+- Right-click > Report feedback works on every page, dialog and panel, also in text boxes and empty areas.
+- Report feedback names the part that you clicked, such as "Color (Player 1)", and says where it is. Before, it often named only the page.
+
 ## 0.9.9.1
 
 **Better terrain painting, most of all on Cosmonarchy maps, and blocks that look and work the same everywhere.**

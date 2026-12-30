@@ -39,6 +39,7 @@ public:
     bool key(const draw::KeyEvent& e) override;
     draw::Cursor cursor(draw::Point) override { return draw::Cursor::Hand; }
     std::wstring tip(draw::Point) override { return tip_; }
+    std::wstring feedbackName(draw::Point) override { return text_.empty() ? tip_ : text_; }
     bool focusable() const override { return true; }
 
 private:

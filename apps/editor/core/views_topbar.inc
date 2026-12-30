@@ -96,6 +96,7 @@ inline std::vector<TopModButton> topBarModButtons() {
 inline int topBarModButtonW(stardraft::draw::Canvas& c, const TopModButton& m) { return scale(16) + scale(8) + c.measure(tr(m.text)) + scale(24); }
 
 struct TopBarView final : stardraft::draw::View {
+    std::wstring feedbackName(stardraft::draw::Point p) override { std::wstring t = tip(p); return t.empty() ? L"the top bar" : t; }
     kitui::Surface surface;
     RECT overlaysRc{};  // the eye (Display options) at the last paint: a simulation leaves it usable
     RECT updateRc{};  // the Update button at the last paint (empty: not shown)

@@ -647,6 +647,7 @@ struct SimDoc {
 // its own that stays open (another simulation's end shows its report in it).
 class SimReportView final : public draw::View {
 public:
+    std::wstring feedbackName(stardraft::draw::Point) override { return L"the simulation report"; }
     SimReportView() {
         scroll_.setContent(&html_);
         add(scroll_, {});
@@ -1085,6 +1086,7 @@ void simEnd() {
 // are dimmed under a shield that takes their mouse. The menus stay. The shields are the last children (on top) of the
 // main window's view and of each palette window's view; simFrame keeps them in place.
 struct SimShield final : draw::View {
+    std::wstring feedbackName(stardraft::draw::Point) override { return L"the simulation"; }
     void paint(draw::Canvas& c) override { c.fill({0, 0, width(), height()}, kBg, 200); }
     bool mouse(const draw::MouseEvent&) override { return true; }
 };

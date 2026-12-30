@@ -223,6 +223,7 @@ class OverlaysPanel final : public draw::View {
     }
 
 public:
+    std::wstring feedbackName(stardraft::draw::Point) override { return L"the Overlays panel"; }
     OverlaysPanel() {
         add(bar_, {0, 0, 0, 0});
         add(transparency_, {0, 0, 0, 0});

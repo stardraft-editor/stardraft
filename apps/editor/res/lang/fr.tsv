@@ -11212,3 +11212,26 @@ Trigger <1> can have only 15 conditions with a saved value	Le déclencheur <1> n
 Item 	Élément 
 Reset to default value	Rétablir la valeur par défaut
 Item <1>'s default value must be a plain number	La valeur par défaut de l'élément <1> doit être un simple nombre
+the start page	la page d'accueil
+the trigger list	la liste des déclencheurs
+the simulation	la simulation
+the simulation report	le rapport de simulation
+the palette	la palette
+the pie palette	la palette circulaire
+the tools	les outils
+the location list	la liste des emplacements
+the unit list	la liste des unités
+the Notes list	la liste des notes
+the Layer list	la liste des calques
+the Custom list	la liste Personnalisé
+the Overlays panel	le panneau Superpositions
+the Symmetry options	les options de symétrie
+the Dynamic triggers page	la page Déclencheurs dynamiques
+the Log	le journal
+the workspace bar	la barre des espaces de travail
+the status bar	la barre d'état
+the tabs of the open maps	les onglets des cartes ouvertes
+the top bar	la barre du haut
+the side bar	la barre latérale
+the menu bar	la barre de menus
+a block of My blocks	un bloc de Mes blocs

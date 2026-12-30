@@ -844,6 +844,17 @@ class TrigPaneView final : public draw::View {
 public:
     explicit TrigPaneView(TrigPaneHost& host) : host_(host) { gTrigPaneHost = &host; }
 
+    // Report feedback: the block at the mouse, by its name in the picker (a block of the map's own: not its name, which is
+    // the user's).
+    std::wstring feedbackName(draw::Point p) override {
+        const TrigLine* l = trigLineAt(POINT{p.x, p.y});
+        TriggerNode* t = l ? trigSelected() : nullptr;
+        const TriggerCall* call = t ? trigBlock(*t, l->ref) : nullptr;
+        const TriggerDef* d = call ? TriggerDef::find(call->def) : nullptr;
+        if (!d) return L"the trigger";
+        return d->own ? L"a block of My blocks" : tr(widen(d->title)) + (d->condition ? L" (condition)" : L" (action)");
+    }
+
     // The pane at its zoom (Ctrl+mouse wheel): sizes (scale) and the UI font grow or shrink while it paints. Its hit
     // areas are recorded as it paints, so clicks follow.
     void paint(draw::Canvas& c) override {

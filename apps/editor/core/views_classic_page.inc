@@ -1671,6 +1671,7 @@ inline int ctCrigHeight(CtModel& m) {
 
 class CtEditorView final : public draw::View {
 public:
+    std::wstring feedbackName(stardraft::draw::Point) override { return L"the trigger"; }
     struct Callbacks {
         std::function<void(uint8_t type)> type;
         std::function<void(uint8_t bit, bool on)> flag;  // 2: Turn off, 4: Always show

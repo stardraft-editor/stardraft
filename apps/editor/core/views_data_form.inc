@@ -713,7 +713,7 @@ inline std::wstring DataFormView::feedbackName(draw::Point pt) {
     for (const auto& h : hits_)  // a field: its name
         if (h.r.contains(pt))
             if (const DatField* f = field(h.field)) n = datLabel(f->name);
-    return n;
+    return n.empty() ? L"the data form" : n;
 }
 
 inline bool DataFormView::vscroll(int code, int pos, int track, int page) {

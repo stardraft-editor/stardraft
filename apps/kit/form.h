@@ -48,6 +48,12 @@ public:
 
     void paint(draw::Canvas& c) override;
     void resized() override { place(nullptr); }
+    // The label of the row at the point (its field has no name of its own), or the section's name.
+    std::wstring feedbackName(draw::Point pt) override {
+        for (const Item& it : items_)
+            if ((it.kind == Kind::Row || it.kind == Kind::Section) && pt.y >= it.top && pt.y < it.top + it.h) return it.text;
+        return {};
+    }
 
 private:
     enum class Kind { Section, Row, Note, Space };

@@ -322,4 +322,9 @@ std::wstring TabStrip::tip(draw::Point p) {
     return h.index >= 0 ? tabs_[size_t(h.index)].tip : std::wstring{};
 }
 
+std::wstring TabStrip::feedbackName(draw::Point p) {
+    const Hit h = hitAt(p);
+    return h.index >= 0 && !tabs_[size_t(h.index)].closable ? tabs_[size_t(h.index)].text : std::wstring{};
+}
+
 }  // namespace stardraft::kit

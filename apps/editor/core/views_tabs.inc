@@ -393,6 +393,7 @@ void tabGroupMenu(stardraft::draw::View& at, stardraft::draw::Point pt, const fs
 int collabTabState(int doc);
 
 struct TabsView final : stardraft::draw::View {
+    std::wstring feedbackName(stardraft::draw::Point) override { return L"the tabs of the open maps"; }
     void paint(stardraft::draw::Canvas& c) override {
         const unsigned center = stardraft::draw::kCenter | stardraft::draw::kMiddle;
         const unsigned ellipsis = stardraft::draw::kMiddle | stardraft::draw::kEllipsis;

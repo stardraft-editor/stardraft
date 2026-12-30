@@ -252,6 +252,7 @@ TrigCodeMarks trigCodeMarksFor(const std::string& code, const std::vector<Trigge
 // of the text (gDock.triggerLines), those of the selected trigger brighter.
 class TrigCodeView final : public draw::View {
 public:
+    std::wstring feedbackName(stardraft::draw::Point) override { return L"the code"; }
     TrigCodeView() {
         field_.setPlain(true);
         field_.setMultiline(true);

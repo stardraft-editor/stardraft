@@ -10,6 +10,15 @@
 bool gHostGone = false;
 
 struct PaletteGridView : draw::View {
+    // Report feedback: the entry under the mouse, but no name that the user gave (a location's, a unit's own name).
+    std::wstring feedbackName(stardraft::draw::Point p) override {
+        const int h = rowAt(p), v = h >= 0 ? rows[size_t(h)].value : -1;
+        const AppState& app = shellState();
+        if (mode == Mode::Locations && !onEye(p)) return L"the location list";
+        if (mode == Mode::Units && v >= 0 && app.ed && v < int(app.ed->unitTypes().size())) return widen(app.ed->unitTypes()[uint16_t(v)].name);
+        const std::wstring t = tip(p);
+        return t.empty() ? L"the palette" : t;
+    }
     std::vector<PaletteRow> rows;
     int pinned = 0;            // rows 1 to pinned are the pinned doodads' copies
     kitui::ItemDrag pinDrag_;  // a pinned doodad's drag (its row), among the pins
@@ -407,6 +416,7 @@ private:
 // name fits in its slice; the row under the ring has the hot slice's name (or what letting go does). While it shows, it has the
 // mouse (the host's capture): the mouse's direction from the middle picks the hot slice, anywhere on the screen.
 struct PieView : draw::View {
+    std::wstring feedbackName(stardraft::draw::Point) override { return L"the pie palette"; }
     std::vector<uint16_t> items;
     int hot = -1;
     std::function<draw::Bitmap*(uint16_t terrain, int tiles)> picture;  // tiles x tiles tiles (an even number)

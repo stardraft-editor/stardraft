@@ -57,6 +57,7 @@
 #include <fstream>
 #include <functional>
 #include <map>
+#include <unordered_set>
 #include <memory>
 #include <mutex>
 #include <numeric>  // (core/views_classic_page.inc: std::iota; MSVC does not include it with the others)
@@ -222,6 +223,7 @@ bool gKeysFromOpener = false;
 #include "sdl_panel_windows.inc"  // the minimap and the Inspector in windows of their own, the panel tabs' menu
 #include "sdl_palette_panels.inc"  // the palette panels: palettes of their own in windows of their own, of a map tab
 #include "sdl_pending.inc"
+#include "sdl_feedback_name.inc"  // what a right click is on, for Report feedback
 #include "sdl_menus.inc"
 #include "sdl_soak.inc"  // --script: a long session's inputs from a file, the memory and the undo steps
 #include "sdl_native_menus.inc"  // macOS: the menu bar and the context menus are the system's (mac_menus.mm)
@@ -1073,6 +1075,8 @@ int main(int argc, char** argv) {
             if (gRoot && gState.keyHints) gRoot->status.invalidate();  // (the held key's hint is bright: core/tool_hints.inc)
             terrainMapperModifiers();  // (Rectangle match: the Ctrl+click block's shape in Mod tiles)
         });
+        kit::TextField::setMenuHook(sdlTextFieldMenu);  // (Report feedback in a text field's menu)
+        host.setRightTakenHook(sdlRightClickTaken);
         host.setRightClickHook(sdlWindowRightClick);  // Report feedback in the dialogs and pop-outs (sdl_menus.inc)
 #ifdef __APPLE__
         if (snapshot.empty()) {  // a trackpad's scroll moves the map, a wheel zooms it: macOS tells them apart (mac_input.mm)
@@ -1347,7 +1351,8 @@ int main(int argc, char** argv) {
             // The picture is the window's root, or the dialog's view (--dialog options|feedback|listpick) at the --size given.
             // --dialog about, message and tip take their own sizes: About's, the message box's for the Windows
             // program's msgbox: text, and the tooltip's for its text.
-            FeedbackView feedbackShot(gFeedbackProgram, L"StarDraft 2");
+            FeedbackView feedbackShot(gFeedbackProgram, L"Color (Player 1)");
+            feedbackShot.place = L"the Players page > Players";
             // screenshot: Report feedback's screenshot dialog on a test picture (a grid of colored squares, 640 x 400);
             // feedback:shot: the feedback dialog with that picture attached.
             FeedbackPicture testPicture;
@@ -1717,6 +1722,10 @@ int main(int argc, char** argv) {
                 for (const std::string& r : rclickArgs) sdlRightClickShot(r, shown == &root ? nullptr : shown, title);
                 host.snapshot(*shown, tex, width, height, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM);
             }
+            // STARDRAFT_RCLICK_GRID=<step>: a right click on each point of a grid over the window on top, after the inputs
+            // (tools/feedback_names.py sets it for the cases of tools/sdl_snapshots.py).
+            if (const char* grid = std::getenv("STARDRAFT_RCLICK_GRID"))
+                sdlRightClickGrid(std::atoi(grid), shown == &root ? nullptr : shown, dialogArg.rfind("options", 0) == 0 ? L"Program options" : L"");
             // The map's sprites and the palettes' pictures load over a few frames: frames until they are all there (as
             // the Windows program paints while images are pending).
             extern int gPaletteArtLeft;  // (sdl_pictures.inc)

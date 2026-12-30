@@ -430,7 +430,7 @@ CASES += [
     ("map-help-terrain-tools", ["--mode", "terrain", "--rclick", "184,427"], "map"),
     ("map-help-map", ["--mode", "units", "--rclick", "800,400"], "map"),
     # (more parts, at the places that tools/help_rclick sweep found: a panel tab, the Symmetry and Brushes fields,
-    # the brush size, the top bar's Overlays; and Report feedback's own name of the Players page)
+    # the brush size, the top bar's Overlays; and Report feedback's name of a list on the Players page)
     ("map-help-panel-tab", ["--mode", "terrain", "--rclick", "170,390:99"], "map"),  # (:99: no item; this menu waits for a pick)
     ("map-help-symmetry", ["--mode", "terrain", "--rclick", "88,526"], "map"),
     ("map-help-brushes", ["--mode", "terrain", "--rclick", "132,526"], "map"),
@@ -457,6 +457,27 @@ def check_help_on(title):
             return None
         got = re.findall(r"^menu: (Help on .*)$", o, re.M)
         return "the menu has no Help on %s just before Report feedback (it has: %s)" % (title, ", ".join(got) or "none")
+    return check
+
+
+# What Report feedback names (sdl_feedback_name.inc): a list of a table (its column and row), a text box with no text of
+# its own (its label, after the edit menu's items), an empty part of a page (its section), an option of a dialog and
+# a condition of a trigger. (tools/feedback_names.py lists the names everywhere.)
+FEEDBACK_NAMES = {
+    "map-feedback-list": (["--workspace", "players", "--rclick", "820,310:99"], "Color (Player 3)"),
+    "map-feedback-field": (["--workspace", "props", "--rclick", "500,480:99"], "Notes"),
+    "map-feedback-empty": (["--workspace", "files", "--rclick", "700,700:99"], "Game sounds"),
+    "map-feedback-condition": (["--workspace", "classictriggers", "--rclick", "700,372:99"], "Conditions"),
+    "map-feedback-minimap": (["--rclick", "200,200:99"], "the minimap"),
+    "start-feedback": (["--rclick", "1450,700:99"], "the start page"),
+}
+CASES += [(n, a, "" if n.startswith("start") else "map") for n, (a, _) in FEEDBACK_NAMES.items()]
+
+
+def check_feedback_name(name):
+    def check(o):
+        got = re.findall(r"^menu: Report feedback on (.*?)(?:\u2026|\.\.\.)?\r?$", o, re.M)
+        return None if got == [name] else "Report feedback names %s, not %s" % (", ".join(got) or "nothing", name)
     return check
 
 
@@ -9065,14 +9086,15 @@ CHECKS.update({
     # A right-click menu: "Help on <section>" just before "Report feedback on ...", in its group.
     "dialog-options-rclick": check_help_on("General"),
     "map-help-palette": check_help_on("Isometric"), "map-help-units-palette": check_help_on("Place units"),
-    "map-help-minimap": check_help_on("Minimap"), "map-help-tools": check_help_on("Rectangle"),
+    "map-help-minimap": check_help_on("Minimap"), "map-help-tools": check_help_on("Spray"),  # (the Units panel's fourth tool)
     "map-help-terrain-tools": check_help_on("Rectangle"), "map-help-map": check_help_on("The right-click menu"),
     "map-help-panel-tab": check_help_on("Doodads"), "map-help-symmetry": check_help_on("Symmetry"),
     "map-help-brushes": check_help_on("Symmetry"), "map-help-brush-size": check_help_on("Brush shape and size"),
     "map-help-overlays": check_help_on("Overlays"),
     "map-help-triggers-tabs": lambda o: None if re.search(r"^menu: Help on Classic triggers\r?$", o, re.M)
     else "the Triggers page's tabs have no Help on Classic triggers",
-    "map-help-players-page": lambda o: None if re.search(r"^menu: Help on Players and forces\r?\nmenu: Report feedback on the Players page", o, re.M)
+    **{n: check_feedback_name(name) for n, (_, name) in FEEDBACK_NAMES.items()},
+    "map-help-players-page": lambda o: None if re.search(r"^menu: Help on Players and forces\r?\nmenu: Report feedback on Color \(Player 7\)", o, re.M)
     else "the Players page's menu has no Help on Players and forces and Report feedback on the Players page",
     "help-page": check_help_page("units-dat", "hit-points", "Units (units.dat)"),
     "help-light": check_help_page("getting-started", "", "Getting started"),

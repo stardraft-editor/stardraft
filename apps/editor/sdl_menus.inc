@@ -359,19 +359,38 @@ bool commandEnabled(int id) { return sdlEnabled(id); }
 // The menu item's text in the program's language, without its access keys (core/views_shortcuts.inc).
 std::wstring accessFree(std::wstring s) { return shortcutsLabel(s); }
 
-// What "Report feedback on ..." names at `at` of `from` (the Windows feedbackThing): the name of the deepest view
-// there that has one (its feedbackName, else its tip), else `pane`, else the workspace.
+// What "Report feedback on ..." names at `at` of `from` (sdl_feedback_name.inc): the part there, else `pane`, else the
+// workspace.
 std::wstring sdlFeedbackOn(draw::View& from, draw::Point at, const std::wstring& pane) {
-    draw::Point local;
-    for (draw::View* v = from.viewAt(at, local); v; v = v == &from ? nullptr : v->parent()) {
-        const draw::Point o = v->origin(), f = from.origin();
-        if (std::wstring t = v->feedbackName({at.x + f.x - o.x, at.y + f.y - o.y}); !t.empty()) return feedbackShort(t);
-    }
-    return pane.empty() ? feedbackWorkspaceName(gWorkspace) : pane;
+    const std::vector<std::wstring> names = feedbackNamesAt(from, at);
+    if (!names.empty() && !(feedbackGeneral(names.front()) && !pane.empty())) return names.front();
+    if (!pane.empty()) return pane;
+    draw::View* top = &from;
+    while (top->parent()) top = top->parent();
+    if (top != gRoot && gHost)  // (in a dialog or a pop-out: its title)
+        if (const std::wstring title = gHost->windowTitle(*top); !title.empty()) return shellTr(title.c_str());
+    return names.empty() ? feedbackWorkspaceName(gWorkspace) : names.front();
+}
+
+// Where `at` of `from` is, for the report's "In:" line, from the window to the part: its window's title, and the names
+// around it ("Program options > Overlays"), without `on` itself. Empty: the main window, with no other name.
+std::wstring sdlFeedbackPlace(draw::View& from, draw::Point at, const std::wstring& on) {
+    std::vector<std::wstring> parts;
+    auto put = [&](const std::wstring& t) {
+        if (!t.empty() && t != on && std::find(parts.begin(), parts.end(), t) == parts.end()) parts.push_back(t);
+    };
+    for (const std::wstring& t : feedbackNamesAt(from, at)) put(t);
+    draw::View* top = &from;
+    while (top->parent()) top = top->parent();
+    if (top == gRoot) put(feedbackWorkspaceName(gWorkspace));
+    else if (gHost) put(shellTr(gHost->windowTitle(*top).c_str()));
+    std::wstring out;
+    for (auto it = parts.rbegin(); it != parts.rend(); ++it) out += (out.empty() ? L"" : L" > ") + *it;
+    return out;
 }
 
 void showFeedbackSdl(const std::wstring& on);  // (sdl_options.inc)
-void showFeedbackSdl(const std::wstring& on, draw::View* owner);
+void showFeedbackSdl(const std::wstring& on, draw::View* owner, const std::wstring& place);
 
 // --rclick in a snapshot (kit::Menu's test hook): the items of the menu that opens next go to the output ("menu:
 // <label>"). With gMenuShotPick n >= 0, item n runs and the menu does not open; with -1, the menu opens and the
@@ -380,7 +399,12 @@ int gMenuShotPick = -2;
 int gMenuShotSub = -1;  // (x,y:n.m: item m of item n's submenu runs)
 std::string gMenuShotLabel;  // (Menu=<label>: the item with that label runs, wherever it is in the menu or a submenu)
 bool gMenuShotOpen = false;
+std::vector<std::string>* gMenuShotLabels = nullptr;  // (sdlRightClickGrid: the labels of the menu that opens go here, nothing runs)
 bool sdlMenuShot(const std::vector<kit::MenuItem>& items) {
+    if (gMenuShotLabels) {
+        for (const kit::MenuItem& it : items) gMenuShotLabels->push_back(it.separator ? "-" : narrow(it.label));
+        return true;
+    }
     if (gMenuShotPick == -2) return false;
     for (const kit::MenuItem& it : items) {
         std::printf("menu: %s%s\n", it.separator ? "-" : narrow(it.label).c_str(), it.checked ? " (checked)" : "");
@@ -432,10 +456,11 @@ void sdlAddFeedbackItem(std::vector<kit::MenuItem>& items, const std::wstring& o
     if (!items.empty()) items.push_back(kit::MenuItem{}), items.back().separator = true;
     sdlInsertHelpItem(items, on, items.size(), from, pt);  // ("Help on <section>" first, in the same group)
     kit::MenuItem fb;
-    fb.label = shellTr(L"Report feedback on ") + on + L"\x2026";
+    fb.label = shellTr(L"Report feedback on ") + on + (on.empty() || on.back() != L'\x2026' ? L"\x2026" : L"");
     fb.icon = int(kFeedbackIcon);
     fb.iconColor = draw::Color(kFeedback);  // (as the Windows menus' feedbackBitmap)
-    fb.run = [on, owner] { showFeedbackSdl(on, owner); };
+    // (the place now: the view may be gone when the item runs)
+    fb.run = [on, owner, place = from ? sdlFeedbackPlace(*from, pt, on) : std::wstring()] { showFeedbackSdl(on, owner, place); };
     items.push_back(std::move(fb));
 }
 // A context menu (the Windows popupMenu): `items` at `at` of `from`, then the feedback item (on: sdlFeedbackOn).
@@ -455,13 +480,38 @@ bool sdlPopupMenu(draw::View& from, draw::Point at, std::vector<kit::MenuItem> i
 extern FeedbackView* gFbView;  // (sdl_options.inc)
 void sdlWindowRightClick(draw::View& root, draw::Point at, const std::wstring& title) {
     if (kit::Menu::open() || (gFbView && &root == static_cast<draw::View*>(gFbView))) return;
-    draw::Point local;
-    for (draw::View* v = root.viewAt(at, local); v; v = v->parent())
-        if (dynamic_cast<kit::TextField*>(v)) return;
     std::vector<kit::MenuItem> items;  // a floating palette's window: Dock in the side bar first (as the side bar's Make floating)
     if (&root == static_cast<draw::View*>(&gFloatPalView) && gFloatPalOpen) items.push_back(sdlPaletteFloatItem(gFloatPalMode));
     if (auto* pv = dynamic_cast<PalettePanelView*>(&root); pv && pv->floating) items.push_back(sdlPaletteFloatItem(pv->mode));
     sdlPopupMenu(root, at, std::move(items), sdlFeedbackOn(root, at, title.empty() ? std::wstring() : std::wstring(shellTr(title.c_str()))));
+}
+
+// A right click that a view took in any window, or that no view of the main window took: when no menu opened for it, the
+// menu with only Report feedback opens (an empty part of a list or a pane, a picture). Not where the right button does
+// something of its own: the map (a tool stops), the Custom isom terrain editor and the Ramp and bridge mapper (it
+// accepts, it erases).
+void sdlRightClickTaken(draw::View& root, draw::Point at, const std::wstring& title) {
+    draw::Point local;
+    draw::View* const under = root.viewAt(at, local);
+    if (gRoot && under == static_cast<draw::View*>(&gRoot->map) && !simBarShown()) return;  // (a simulation: its map has no menu of its own)
+    for (draw::View* v = under; v; v = v->parent())
+        if (dynamic_cast<IsomRulesView*>(v) || dynamic_cast<PassagesView*>(v)) return;
+    shellPost([r = &root, at, title] {  // (a view's menu may open after the event)
+        if (kit::Menu::open() || !gHost || (r != gRoot && !gMenuShotLabels && !gHost->hasWindow(r)) || (gFbView && r == static_cast<draw::View*>(gFbView))) return;
+        sdlPopupMenu(*r, at, {}, sdlFeedbackOn(*r, at, title.empty() ? title : std::wstring(shellTr(title.c_str()))));
+    });
+}
+
+// A text field's edit menu (kit::TextField::setMenuHook): its items, then Report feedback as every menu has. The
+// feedback dialog's own box keeps the plain menu.
+bool sdlTextFieldMenu(kit::TextField& field, draw::Point at, const std::vector<kit::MenuItem>& items) {
+    draw::View* top = &field;
+    while (top->parent()) top = top->parent();
+    if (!gHost || (gFbView && top == static_cast<draw::View*>(gFbView))) return false;
+    const draw::Point o = field.origin(), pt{at.x + o.x, at.y + o.y};  // (from the window: a field with no name takes its parent's)
+    const std::wstring title = top == gRoot ? std::wstring() : gHost->windowTitle(*top);
+    sdlPopupMenu(*top, pt, items, sdlFeedbackOn(*top, pt, title.empty() ? title : std::wstring(shellTr(title.c_str()))));
+    return true;
 }
 
 // A core menu model as kit items (a pick runs `pick` with the item's id; a check, a gray item as the model has them).
@@ -786,6 +836,60 @@ bool sequenceKey(const draw::KeyEvent& e) {
 // posted work; the menu that opens shows its items in the output and runs item n (sdlMenuShot), or with no n stays
 // open in the picture. `in`: the snapshot's view (the window, or a dialog of --dialog with its title: a click that no
 // view takes there gets the dialogs' Report feedback menu, sdlWindowRightClick).
+// STARDRAFT_RCLICK_GRID=<step>, in a snapshot: a right click on each point of a grid over the window on top (a dialog, a pop-out, else the main
+// window). One line for each name that Report feedback gives: how many points, the first one, the name, where it
+// is (the report's "In:"), and the view there (tools/feedback_names.py reads them). "(no menu)", "(no feedback)": what the point has instead.
+void sdlRightClickGrid(int step, draw::View* in, const std::wstring& title) {
+    if (!gRoot || !gHost || step < 1) return;
+    draw::Point size{};
+    draw::View& target = in ? *in : gHost->snapshotTop(*gRoot, size);
+    if (in) size = {in->width(), in->height()};
+    std::wstring name = title;
+    if (name.empty() && &target != gRoot) name = gHost->windowTitle(target);
+    kit::Menu::setTestHook(sdlMenuShot);
+    draw::Host* before = target.host();
+    if (!before) target.attach(gHost);
+    struct Found { int n = 0; draw::Point at; };
+    std::map<std::string, Found> found;
+    auto each = [&](auto&& visit) {
+        for (int y = step / 2; y < size.y; y += step)
+            for (int x = step / 2; x < size.x; x += step) visit(draw::Point{x, y});
+    };
+    auto add = [&](draw::Point pt, const std::string& report, const std::string& more) {
+        draw::Point local;
+        const draw::View* under = target.viewAt(pt, local);
+        Found& f = found[report + "\t" + more + "\t" + (under ? typeid(*under).name() : "none")];
+        if (!f.n++) f.at = pt;
+    };
+    // First the names, with nothing clicked (a right click can select a row, or open another tab), then the clicks: whether
+    // each opens a menu with Report feedback.
+    const std::wstring pane = name.empty() ? name : std::wstring(shellTr(name.c_str()));
+    each([&](draw::Point pt) {
+        const std::wstring on = sdlFeedbackOn(target, pt, pane);
+        add(pt, narrow(on), narrow(sdlFeedbackPlace(target, pt, on)));
+    });
+    each([&](draw::Point pt) {
+        draw::Router router(target);
+        std::vector<std::string> labels;
+        gMenuShotLabels = &labels;
+        draw::MouseEvent e;
+        e.button = 1, e.pt = pt, e.kind = draw::MouseKind::Down;
+        router.mouse(e);
+        e.kind = draw::MouseKind::Up;
+        const bool taken = router.mouse(e);
+        if (!taken && &target != gRoot && labels.empty()) sdlWindowRightClick(target, pt, name);
+        runPosted();
+        if ((taken || &target == gRoot) && labels.empty()) sdlRightClickTaken(target, pt, name), runPosted();
+        gMenuShotLabels = nullptr;
+        const std::string r = narrow(shellTr(L"Report feedback on "));
+        if (std::none_of(labels.begin(), labels.end(), [&](const std::string& l) { return l.rfind(r, 0) == 0; }))
+            add(pt, labels.empty() ? "(no menu)" : "(no feedback)", labels.empty() ? "" : labels.front());
+    });
+    if (!before) target.attach(nullptr);
+    std::printf("feedback grid: %dx%d step %d, window \"%s\"\n", size.x, size.y, step, narrow(name).c_str());
+    for (const auto& [k, f] : found) std::printf("feedback at\t%d\t%d,%d\t%s\n", f.n, f.at.x, f.at.y, k.c_str());
+}
+
 void sdlRightClickShot(const std::string& spec, draw::View* in, const std::wstring& title) {
     int x = 0, y = 0, n = -1, sub = -1;
     draw::View* target = in ? in : gRoot;

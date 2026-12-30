@@ -81,6 +81,7 @@ public:
 
     // The text the user typed (the self-test reads it), and the state of the dialog.
     const std::wstring& on() const { return on_; }
+    std::wstring place;  // where that is (the window and the parts around it): after the title, and in the report
     stardraft::kit::TextField& textField() { return text_; }
     std::wstring typed() const { return typed_.empty() ? text_.text() : typed_; }
     int stage() const { return stage_; }  // 0 typing, 1 sending, 2 done
@@ -238,7 +239,10 @@ void FeedbackView::paint(draw::Canvas& c) {
     c.fill({0, 0, W, H}, kBg);
     // The glyph and the title ("Feedback on <the thing>").
     c.icon({pad, pad + scale(1), pad + scale(20), pad + scale(21)}, int(kFeedbackIcon), kFeedback, scale(16));  // (on the title's line)
-    c.text({pad + scale(26), pad + scale(1), pad + w, pad + scale(21)}, tr(L"Feedback on ") + on_, kText, draw::kMiddle | draw::kEllipsis);
+    const std::wstring title = tr(L"Feedback on ") + on_;
+    c.text({pad + scale(26), pad + scale(1), pad + w, pad + scale(21)}, title, kText, draw::kMiddle | draw::kEllipsis);
+    if (const int x = pad + scale(26) + c.measure(title) + scale(12); !place.empty() && x < pad + w - scale(60))  // (dim, in the room after it)
+        c.text({x, pad + scale(1), pad + w, pad + scale(21)}, place, kDim, draw::kMiddle | draw::kEllipsis);
     int y = pad + scale(24);
     if (stage_ == 0) {  // what to write (the box's height less its line: the dialog keeps its size)
         c.text({pad, y, pad + w, y + scale(20)}, tr(L"Describe the issue and what you expect instead."), kText, draw::kMiddle | draw::kEllipsis);

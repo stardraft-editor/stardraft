@@ -17,6 +17,7 @@ void paintKeyHints(stardraft::draw::Canvas& c, const AppState& app, stardraft::d
 
 // The status bar's view: its texts are the app state's (AppState::statusText, the bar's seven parts).
 struct StatusView final : stardraft::draw::View {
+    std::wstring feedbackName(stardraft::draw::Point) override { return L"the status bar"; }
     explicit StatusView(AppState& s) : st(s) {}
     AppState& st;
     void paint(stardraft::draw::Canvas& c) override {

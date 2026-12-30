@@ -122,6 +122,10 @@ public:
     void focusChanged(bool has) override;
     void tabbedTo(bool back) override;
     void captureLost() override;
+    std::wstring feedbackName(draw::Point) override { return placeholder_; }  // (never its text: it is the user's)
+    // The program's own way to open the edit menu (it adds its items: Report feedback). false: the field opens it.
+    using MenuHook = std::function<bool(TextField& field, draw::Point at, const std::vector<MenuItem>& items)>;
+    static void setMenuHook(MenuHook h);
 
 private:
     // A right click opens the edit commands (Undo, Cut, Copy, Paste, Delete, Select all), as the native edit box did;

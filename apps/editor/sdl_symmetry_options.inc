@@ -198,6 +198,7 @@ class SymmetryOptionsPanel final : public draw::View {
         if(gNoBoxes)std::printf("symmetry-options: applied copy=%d enabled=%d terrain=%d default=%d\n",copies_.value(),enabled_.on(),terrains_[size_t(terrain_.value())],gState.ed->copyOptions().terrain);
     }
 public:
+    std::wstring feedbackName(stardraft::draw::Point) override { return L"the Symmetry options"; }
     bool open=false;
     static draw::Point preferredSize() { return {scale(780), scale(430)}; }
     static int split() { return scale(340); }  // the Copies column's width (the geometry); then Selected copy and All copies

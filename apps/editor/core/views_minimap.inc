@@ -109,6 +109,7 @@ void minimapJump(int mx, int my, bool glide = false) {
 // The minimap as a view: the terrain (one pixel per tile, scaled smooth), the units as player-colored dots, and the
 // current view as a tinted box. A click or a drag moves the view there.
 struct MinimapView final : stardraft::draw::View {
+    std::wstring feedbackName(stardraft::draw::Point) override { return L"the minimap"; }
     stardraft::draw::Bitmap terrain;  // the map's tiles, one pixel each
     uint64_t terrainRev = 0;
     // The map's units as dots, at the minimap's own pixels (kDotMargin more on each side: a dot at the map's edge goes

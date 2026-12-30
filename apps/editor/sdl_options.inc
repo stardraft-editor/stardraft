@@ -993,8 +993,8 @@ class FeedbackProgramSdl final : public FeedbackHost {
 public:
     void send(FeedbackView& v, const std::wstring& typed) override {
         // (the New map page: its choices go with the feedback, so that the map of the report can be made again)
-        const std::wstring where = gNewOpen && gWorkspace == Workspace::Map ? newPageReportText() : std::wstring(reportWorkspaceName(gWorkspace));
-        const fs::path file = feedbackWriteFile(v.on(), typed, where, narrow(shellBuildStamp()), sdlSystemName());
+        const std::wstring where = gNewOpen && gWorkspace == Workspace::Map ? newPageReportText() : feedbackWhereText();
+        const fs::path file = feedbackWriteFile(v.on(), v.place, typed, where, narrow(shellBuildStamp()), sdlSystemName());
         const FeedbackView* sentFrom = &v;  // the dialog that sent it (and its open): the result goes only there
         const unsigned serial = gFbSerial;
         feedbackSend(v, file, [sentFrom, serial]() -> FeedbackView* { return gFbView && gFbView == sentFrom && gFbSerial == serial ? gFbView : nullptr; },
@@ -1029,15 +1029,18 @@ ScreenshotPaintView* gShotPaint = nullptr;  // (a snapshot's screenshot dialog: 
 
 // Options > Report feedback: a modal dialog over the window, about `on` (the menu's name, or "StarDraft 2"). owner:
 // the root view of the window it opens over (a dialog or a pop-out that a right click was in); null: the main window.
-void showFeedbackSdl(const std::wstring& on, draw::View* owner) {
+// place: where that is (sdlFeedbackPlace).
+void showFeedbackSdl(const std::wstring& on, draw::View* owner, const std::wstring& place) {
     if (!gRoot || gFbView) return;
     FeedbackView view(gFeedbackProgram, on);
+    view.place = place;
     gFbView = &view;
     ++gFbSerial;
     gHost->runModal(owner && owner->host() ? *owner : *gRoot, view,
                     draw::WindowSpec{draw::WindowKind::Dialog, draw::Rect(0, 0, scale(592), scale(370)), L"Report feedback"});
     gFbView = nullptr;
 }
+void showFeedbackSdl(const std::wstring& on, draw::View* owner) { showFeedbackSdl(on, owner, {}); }
 void showFeedbackSdl(const std::wstring& on) { showFeedbackSdl(on, nullptr); }
 // The same, with a text already in the box (the simulation's short diagnostics; the user writes above them). owner: as
 // above (File > Import a project: its dialog).

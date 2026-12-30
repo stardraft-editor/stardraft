@@ -80,6 +80,7 @@ constexpr int kButtonsGap = 24;                             // Edit unit type to
 // The Units list's rows (Discord feedback #126): a plain click or Enter picks a row (the window shows that unit next),
 // Ctrl or Shift with a click only changes the selection. Delete, Ctrl+Z and Ctrl+Y go to the view (listKey).
 struct UnitRowsView final : stardraft::kit::ListView {
+    std::wstring feedbackName(stardraft::draw::Point) override { return L"the unit list"; }
     std::function<bool(const draw::KeyEvent&)> keyHook;  // true: the key is taken
     bool plainPick = false;                                // the last press was a plain click
     std::function<void(int)> onHeader;  // a click on a header cell: its column

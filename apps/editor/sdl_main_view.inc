@@ -294,6 +294,10 @@ bool collabChatText(const std::string& utf8);
 void sdlSidesClose();  // (below)
 void notesFieldPlace(draw::Canvas& c);  // (sdl_notes.inc)
 struct MapView final : draw::View {
+    std::wstring feedbackName(draw::Point p) override {
+        std::wstring t = tip(p);
+        return !t.empty() ? t : simBarShown() ? L"the simulation" : L"";
+    }
     bool rightDown = false;  // the right button went down on the map: its release opens the map's menu
     // The middle button held: Options > Middle mouse click and hold. Drag map: the map follows the mouse; Pan map (the
     // default): the map moves toward the mouse while the button is held (panStep, each frame), as the Win32 program.
@@ -615,6 +619,7 @@ bool floatPaletteSync(Mode m, bool shown, bool alt, draw::Rect slot);
 // The ground of a side bar: a shade darker than the panels, with a rounded card behind each group. It is over the map (a
 // folded side bar opens over it) and under the panels; it gives the edges and the menus to the main window.
 struct SideGround final : draw::View {
+    std::wstring feedbackName(stardraft::draw::Point) override { return L"the side bar"; }
     int side = 0;
     bool over = false;  // (open over the map: a press between the panels stays off the map)
     static draw::Color ground() {
@@ -629,6 +634,7 @@ struct SideGround final : draw::View {
 // A folded side bar: an icon for each of its panels. A click opens the side bar over the map, with that panel; a click on the
 // one that shows, or on the map, closes it.
 struct SideStrip final : draw::View {
+    std::wstring feedbackName(stardraft::draw::Point p) override { std::wstring t = tip(p); return t.empty() ? L"the side bar" : t; }
     int side = 0;
     std::vector<int> panels;
     int hot = -1;

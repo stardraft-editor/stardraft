@@ -66,6 +66,7 @@ NotesUses notesUses() {
 void shellMenuAt(draw::View& from, draw::Point at, const MenuModel& m, const std::wstring& on, std::function<void(int)> pick);  // (sdl_panels.inc)
 class NotesListView final : public draw::View {
 public:
+    std::wstring feedbackName(stardraft::draw::Point p) override { std::wstring t = tip(p); return t.empty() ? L"the Notes list" : t; }
     NotesListView() {
         add(bar_, {0, 0, 0, 0});
         bar_.onScroll = [this](int p) { scrollTo(p); };

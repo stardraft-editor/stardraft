@@ -677,6 +677,11 @@ bool MenuBar::openByLetter(int letter) {
     return false;
 }
 
+std::wstring MenuBar::feedbackName(draw::Point pt) {
+    const int i = nameAt(pt);
+    return i >= 0 ? menus_[size_t(i)].label + L" menu" : L"the menu bar";
+}
+
 bool MenuBar::mouse(const draw::MouseEvent& e) {
     switch (e.kind) {
     case MouseKind::Move: {

@@ -599,6 +599,15 @@ void SdlHost::snapshotMouse(draw::View& root, const std::vector<SDL_Event>& even
     snapshotInput(*target->root, target->pw, target->ph, moved);
 }
 
+bool SdlHost::hasWindow(const draw::View* root) const {
+    return std::any_of(wins_.begin(), wins_.end(), [&](const auto& w) { return w->root == root; });
+}
+
+std::wstring SdlHost::windowTitle(const draw::View& root) const {
+    const Win* w = rootWin(root);
+    return w ? w->title : std::wstring();
+}
+
 draw::View& SdlHost::snapshotTop(draw::View& root, Point& size) {
     for (auto it = wins_.rbegin(); it != wins_.rend(); ++it) {
         const Win& w = **it;
@@ -1387,6 +1396,8 @@ void SdlHost::dispatch(const SDL_Event& e) {
         if (rightClick_ && !taken && m.kind == MouseKind::Up && button == 1 && wid != mainId_)
             if (Win* now = findWin(wid); now && (now->kind == WindowKind::Dialog || now->kind == WindowKind::Popup || now->kind == WindowKind::Tool))
                 rightClick_(*now->root, m.pt, now->title);
+        if (rightTaken_ && (taken || wid == mainId_) && m.kind == MouseKind::Up && button == 1)
+            if (Win* now = findWin(wid); now && now->kind != WindowKind::Menu && now->kind != WindowKind::Tooltip) rightTaken_(*now->root, m.pt, now->title);
         // The cursor for what the press or release changed (a drag that starts or ends), before the mouse moves.
         if (Win* now = findWin(wid); now && now->kind != WindowKind::Tooltip) setCursor(now->router->cursor(now->mouse));
         return;

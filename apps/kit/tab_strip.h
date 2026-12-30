@@ -66,6 +66,8 @@ public:
     bool key(const draw::KeyEvent& e) override;
     draw::Cursor cursor(draw::Point p) override;
     std::wstring tip(draw::Point p) override;
+    // A page's name. Not a tab that closes: it is a file, whose name and folder are the user's.
+    std::wstring feedbackName(draw::Point p) override;
     bool focusable() const override { return true; }
     void resized() override { dirty_ = true; }
     void captureLost() override;

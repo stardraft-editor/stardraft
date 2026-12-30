@@ -37,6 +37,26 @@ std::wstring feedbackWorkspaceName(Workspace w) {
     return size_t(w) < std::size(ws) ? ws[size_t(w)] : L"StarDraft 2";
 }
 
+// The report's "Workspace:" line: the workspace and what it shows, in English (Map: the mode, the tileset and the size;
+// Data: the table and the entry's number). No name that the user gave.
+std::wstring feedbackWhereText() {
+    std::wstring t = reportWorkspaceName(gWorkspace), what;
+    const auto size = [](const auto& ed) {
+        return std::wstring(kTilesetNames[ed.era() & 7]) + L" " + std::to_wstring(ed.width()) + L" x " + std::to_wstring(ed.height());
+    };
+    if (gWorkspace == Workspace::Map) {
+        if (appState().ed && appState().ed->isOpen()) what = std::wstring(kModeNames[int(appState().mode)]) + L" mode, " + size(*appState().ed);
+        else what = L"start page";
+    } else if (gWorkspace == Workspace::Data && dataState().datTab >= 0 && dataState().datTab < dataTabCount()) {
+        const size_t tab = size_t(dataState().datTab);
+        what = widen(dataTabName(int(tab)));
+        if (tab < dataState().tabEntry.size()) what += L", entry " + std::to_wstring(dataState().tabEntry[tab]);
+    }
+    if (activeGameMod()) what += (what.empty() ? L"" : L", ") + std::wstring(L"in a mod");
+    else if (activeProject()) what += (what.empty() ? L"" : L", ") + std::wstring(L"in a project");
+    return what.empty() ? t : t + L" (" + what + L")";
+}
+
 std::mutex gSentMutex;  // sent.tsv: written by the thread that sends, read by the window
 std::filesystem::path feedbackFolder() { return shellFeedbackFolder(); }
 
@@ -211,10 +231,11 @@ void sendPendingFeedback() {
     }).detach();
 }
 
-// Writes the feedback to a file (it waits there if it cannot go now); returns the file. `where`: the workspace;
+// Writes the feedback to a file (it waits there if it cannot go now); returns the file. `place`: the window and the parts
+// that `on` is in ("Program options > Overlays"; empty: no line); `where`: the workspace;
 // `build`: "built <date>"; `system`: the system and its version. The file is taken (feedbackClaim) for the dialog's
 // Send: feedbackSend writes its screenshot and gives it back.
-std::filesystem::path feedbackWriteFile(const std::wstring& on, const std::wstring& typed, const std::wstring& where, const std::string& build,
+std::filesystem::path feedbackWriteFile(const std::wstring& on, const std::wstring& place, const std::wstring& typed, const std::wstring& where, const std::string& build,
                                         const std::string& system) {
     const auto now = std::chrono::system_clock::now();
     const std::time_t tt = std::chrono::system_clock::to_time_t(now);
@@ -231,7 +252,7 @@ std::filesystem::path feedbackWriteFile(const std::wstring& on, const std::wstri
     std::erase(body, '\r');
     const std::string summary = narrow(feedbackShort(typed));
     std::ofstream(file, std::ios::binary) << "Feedback on " << narrow(on) << ": " << summary << "\n"
-                                          << body << "\n\n---\nOn: " << narrow(on) << "\nWorkspace: " << narrow(where) << "\nStarDraft " << stardraft::buildVersion() << ", "
+                                          << body << "\n\n---\nOn: " << narrow(on) << (place.empty() ? "" : "\nIn: " + narrow(place)) << "\nWorkspace: " << narrow(where) << "\nStarDraft " << stardraft::buildVersion() << ", "
                                           << build << ", commit " << stardraft::buildCommit() << "\n" << system << "\n" << reportPluginsLine(true) << "\n";
     return file;
 }

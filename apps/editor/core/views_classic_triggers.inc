@@ -1000,6 +1000,7 @@ inline unsigned gCtClickMods = 0;  // the modifiers of the list click that runs 
 
 class CtListView final : public draw::View {
 public:
+    std::wstring feedbackName(draw::Point p) override { std::wstring t = tip(p); return !t.empty() ? t : triggers_ ? L"the trigger list" : L"the trigger"; }
     // `triggers`: the list of triggers (else the entries: the conditions and the actions).
     CtListView(CtListHost& host, bool triggers) : host_(host), triggers_(triggers) {}
 
@@ -1668,6 +1669,7 @@ private:
 // changes (setOn, setEnabled, the texts) do not call back; only a click does.
 class CtHeadView final : public draw::View {
 public:
+    std::wstring feedbackName(stardraft::draw::Point) override { return L"the trigger"; }
     struct Callbacks {
         std::function<void()> players;  // the Players field was clicked: its list
         std::function<void(bool on)> turnOff;  // the On box was clicked: the trigger on or off as it is now

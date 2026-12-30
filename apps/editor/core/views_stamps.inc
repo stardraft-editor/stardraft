@@ -440,12 +440,7 @@ public:
         const int r = rowAt(pt);
         return r >= 0 && !namesShown() && !rows_[size_t(r)].heading ? rows_[size_t(r)].label : std::wstring();
     }
-    std::wstring feedbackName(draw::Point pt) override {
-        const int r = rowAt(pt);
-        const auto& list = stampsList();
-        if (r >= 0 && !rows_[size_t(r)].heading && rows_[size_t(r)].index < int(list.size())) return widen(list[size_t(rows_[size_t(r)].index)].name);
-        return L"the Custom list";
-    }
+    std::wstring feedbackName(draw::Point) override { return L"the Custom list"; }  // (not a custom terrain's name: it is the user's)
     // The folder that a drop at `p` puts custom terrain into: a heading's folder, an item's folder, else none (out of the
     // folders).
     std::string dropFolder(draw::Point p) const {

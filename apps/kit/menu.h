@@ -112,6 +112,7 @@ public:
     void focusChanged(bool has) override;
     void tabbedTo(bool back) override;
     std::wstring focusedItem() const override;
+    std::wstring feedbackName(draw::Point pt) override;  // the menu's name
     ~MenuBar() override;
 
 private:

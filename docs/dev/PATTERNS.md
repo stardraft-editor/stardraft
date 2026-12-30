@@ -99,6 +99,9 @@ On the map, outside the area selection tools:
 - **A popup menu** is a MenuModel, shown with sdlPopupMenu. Then it has access keys, check marks, gray items and
   "Report feedback on…" at its end. A core view opens it with shellMenu (at the mouse) or shellMenuAt. Do not use
   shellContextMenu or kit::Menu::popup for new menus.
+- **A new page, panel or dialog** gets its names for Report feedback from the labels it paints. A view without labels (a
+  list, a canvas) has a `feedbackName`. Add its snapshot case to `tools/feedback_names.py` and run it: no point can be
+  without the menu item.
 - **A choice of a few values** that the user sees all the time is a dropdown or a segmented control, not a menu.
 - **A typed value** (a number, a size, a percent) is a kit text field in its place, with its range and its unit
   beside it. It refuses values out of range. Where there is no place for it, the number form asks for it

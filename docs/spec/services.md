@@ -166,17 +166,23 @@ SVC-39: Only the crash handler uses the system's `MessageBoxW`. A crash is a tex
 ### Feedback
 
 SVC-40: A right click on almost any part gives "Report feedback on <the thing>…" at the end of the menu. Where a right click
-opens no menu, one opens with only that item. Help > Report feedback, the top bar's Report feedback, and a link on the start
+opens no menu, one opens with only that item, also in an empty part of a list or a pane. Only the map while a tool is active,
+the Custom isom terrain editor and the Ramp and bridge mapper keep the right button for themselves. Help > Report feedback, the top bar's Report feedback, and a link on the start
 page open the same dialog. The glyph and its color (`kFeedback`) are the same everywhere.
 
-SVC-41: A view names what is under the mouse (`feedbackName`), else its tooltip, else the pane, else the workspace.
+SVC-41: A view names what is under the mouse (`feedbackName`), else its tooltip. Where that is nothing, or only the page or the
+pane ("the Players page"), the name is the label painted there, else the label at the left in the same row, else the heading
+above it (`apps/editor/sdl_feedback_name.inc`). A control in a table has the column's and the row's label: "Color (Player 1)".
+Last comes the pane, else the workspace. Only texts of the program count: a name that the user gave (a map, a trigger, a
+player, a file) never goes into a report. `tools/feedback_names.py` lists what each page, dialog and panel names.
 
-SVC-42: The dialog has a text box (at most 20 000 characters), Send and Cancel. Send is off while the box is empty.
+SVC-42: The dialog says what the feedback is on, and after it, dim, where that is. It has a text box (at most 20 000 characters), Send and Cancel. Send is off while the box is empty.
 Ctrl+Enter sends and Esc closes. The dialog says that feedback is anonymous and goes on the Discord server for review.
 
 SVC-43: Send writes the feedback to a file in the feedback folder, then sends it as an issue with the label `feedback`. The
-title is "Feedback on <thing>: <first line, at most 48 characters>". The body has the text and a footer with the thing, the
-workspace, the version, the build time, the commit, the system and the plugins line. It has no user name.
+title is "Feedback on <thing>: <first line, at most 48 characters>". The body has the text and a footer with the thing, where
+it is ("In: the Properties page > Forces"; in a dialog, its title first), the workspace and what it shows (the map's mode, tileset and
+size; the data table and the entry's number), the version, the build time, the commit, the system and the plugins line. It has no user name.
 
 SVC-44: Feedback that could not go waits in the feedback folder and is sent at the next start, and after a later send works.
 A reply that was not read completely keeps the file (a second issue is better than a lost note).
@@ -581,7 +587,7 @@ its own files.
 | Release tools | `tools/release.py`, `tools/ci/`, `.github/workflows/release.yml`, `.github/workflows/alpha.yml`, `.github/workflows/build.yml`, `.github/workflows/mac-release.yml`, `.github/workflows/nightly.yml`, `.github/workflows/data.yml` |
 | Version and token | `CMakeLists.txt` (`STARDRAFT_VERSION_NAME`, `STARDRAFT_ISSUES_TOKEN`), `apps/common/build_stamp.h` |
 | Crash handler and reports | `apps/common/crash_report.h`, `apps/common/crash_report.cpp`, `apps/common/crash_win32.cpp`, `apps/common/crash_posix.cpp`, `apps/editor/shell_sdl_win.inc` |
-| Feedback | `apps/editor/core/feedback_send.inc`, `apps/editor/core/views_feedback.inc`, `apps/editor/core/views_screenshot.inc`, `apps/editor/sdl_options.inc`, `apps/editor/sdl_menus.inc`, `apps/editor/shell_sdl_win.inc` (Whole screen), `.github/workflows/discord-issues.yml` |
+| Feedback | `apps/editor/core/feedback_send.inc`, `apps/editor/core/views_feedback.inc`, `apps/editor/core/views_screenshot.inc`, `apps/editor/sdl_options.inc`, `apps/editor/sdl_menus.inc`, `apps/editor/sdl_feedback_name.inc`, `tools/feedback_names.py`, `apps/editor/shell_sdl_win.inc` (Whole screen), `.github/workflows/discord-issues.yml` |
 | Feedback screenshots host | `tools/feedback-shots/README.md`, `tools/feedback-shots/worker/wrangler.toml`, `tools/feedback-shots/worker/src/index.js` |
 | Collaboration | `include/stardraft/collab.h`, `src/collab.cpp`, `apps/editor/sdl_collab.inc`, `apps/editor/core/others_tools.inc`, `apps/editor/core/view_look.inc`, `apps/common/websocket.h`, `websocket_win32.cpp`, `websocket_mac.mm`, `websocket_posix.cpp`, `websocket_proto.h`, `tools/collab-relay/` |
 | CLI | `apps/cli/main.cpp` and its `.inc` files, `apps/cli/pathing_repair.cpp`, `apps/cli/SKILL.md`, `docs/dev/CLI.md`, `include/stardraft/remix_run.h`, `src/remix_run.cpp` |

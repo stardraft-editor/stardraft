@@ -91,6 +91,7 @@ std::vector<std::pair<int, std::wstring>> railMenuItems() {
 
 // The rail as a view (apps/common/view.h): its window is a view window (kViewClass) that shows gRail.
 struct RailView final : stardraft::draw::View {
+    std::wstring feedbackName(stardraft::draw::Point p) override { std::wstring t = tip(p); return t.empty() ? L"the workspace bar" : t; }
     void paint(stardraft::draw::Canvas& c) override {
         using stardraft::draw::Rect;
         const Rect rc{0, 0, width(), height()};

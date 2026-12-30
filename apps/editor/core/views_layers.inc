@@ -9,6 +9,7 @@ int shellContextMenuAt(draw::View& from, draw::Point at, const std::vector<std::
 
 class LayersPanelView final : public draw::View {
 public:
+    std::wstring feedbackName(stardraft::draw::Point p) override { std::wstring t = tip(p); return t.empty() ? L"the Layer list" : t; }
     LayersPanelView() {
         opacity_.setTip(L"Opacity of the selected layer in this view: what is under it shows through. The map does not change.");
         opacity_.onChange = [this](int v) {

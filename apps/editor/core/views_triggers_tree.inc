@@ -56,6 +56,7 @@ public:
 
 class TrigTreeView final : public stardraft::kit::TreeView {
 public:
+    std::wstring feedbackName(stardraft::draw::Point) override { return L"the trigger list"; }
     explicit TrigTreeView(TrigTreeHost& host) : host_(host) {
         // The native tree's sizes: 24 px rows, levels 19 px apart, the chevron's box at the left, the 16 px icon at 22
         // and the label at 43 (level 0); no focus line around the tree.

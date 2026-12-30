@@ -351,6 +351,7 @@ void simMiningRestart() {
 }
 class SimMiningPanelView final : public draw::View {
 public:
+    std::wstring feedbackName(stardraft::draw::Point p) override { std::wstring t = tip(p); return t.empty() ? L"the simulation" : t; }
     kit::Button kind[2], metric[2], search[3], play, restart, copy;
     kit::IconButton slower, faster;
     SimNumberBox workers, gasWorkers, budget[3];

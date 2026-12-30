@@ -130,6 +130,7 @@ private:
 
 class LogPaneView final : public draw::View {
 public:
+    std::wstring feedbackName(stardraft::draw::Point) override { return L"the Log"; }
     LogPaneView() {
         text_.setMultiline(true), text_.setHangingIndent(10), text_.setReadOnly(true), text_.setPlain(true);  // (10: "hh:mm:ss  ")
         text_.setFont({draw::Face::Mono, 0});

@@ -30,6 +30,7 @@ public:
 
 class DataListView final : public draw::View {
 public:
+    std::wstring feedbackName(stardraft::draw::Point) override { return L"the data list"; }  // (not an entry's name: it can be the user's)
     explicit DataListView(DataListViewHost& host) : host_(host) {}
 
     // The row height in pixels (as the Windows list always had it).

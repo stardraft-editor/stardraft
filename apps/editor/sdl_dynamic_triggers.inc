@@ -208,6 +208,7 @@ class DynamicView;
 // The blocks at the left: a kit tree with the categories and their blocks (the EUD Triggers workspace's tree look).
 class DynTree final : public stardraft::kit::TreeView {
 public:
+    std::wstring feedbackName(stardraft::draw::Point) override { return L"the trigger list"; }
     explicit DynTree(DynamicView& v);
     bool mouse(const draw::MouseEvent& e) override;
 
@@ -221,6 +222,7 @@ private:
 // The selected block in the middle (in a kit scroll view): DynamicView paints it and takes its events.
 class DynFlow final : public draw::View {
 public:
+    std::wstring feedbackName(stardraft::draw::Point p) override { std::wstring t = tip(p); return t.empty() ? L"the trigger" : t; }
     explicit DynFlow(DynamicView& v) : v_(v) {}
     void paint(draw::Canvas& c) override;
     bool mouse(const draw::MouseEvent& e) override;
@@ -259,6 +261,7 @@ inline std::vector<std::string> dynSoundNames() {
 
 class DynamicView final : public draw::View {
 public:
+    std::wstring feedbackName(stardraft::draw::Point p) override { std::wstring t = tip(p); return t.empty() ? L"the Dynamic triggers page" : t; }
     DynamicView() : tree_(*this), flow_(*this) {
         code_.setMultiline(true);
         code_.setWrap(false);

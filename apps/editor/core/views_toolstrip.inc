@@ -639,6 +639,7 @@ extern ToolStripView* gStripInUse;  // the strip of the last mouse event (a drop
 
 class ToolStripView final : public draw::View {
 public:
+    std::wstring feedbackName(stardraft::draw::Point p) override { std::wstring t = tip(p); return t.empty() ? L"the tools" : t; }
     // Its panel's tools (panel_state.inc), whichever panel is active; a press on it makes the panel active first. Empty:
     // the active panel's.
     PanelState* state = nullptr;

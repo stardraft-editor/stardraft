@@ -455,8 +455,17 @@ std::vector<MenuItem> TextField::editMenu() {
     };
 }
 
+namespace {
+TextField::MenuHook& menuHook() {
+    static TextField::MenuHook h;
+    return h;
+}
+}  // namespace
+void TextField::setMenuHook(MenuHook h) { menuHook() = std::move(h); }
+
 void TextField::openEditMenu(draw::Point at) {
     const std::vector<MenuItem> items = editMenu();
+    if (menuHook() && menuHook()(*this, at, items)) return;
     Menu::popup(*this, at, items, menuLayout_.size.x ? menuLayout_ : Menu::measure(items));
 }
 

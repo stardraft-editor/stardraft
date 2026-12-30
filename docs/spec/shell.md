@@ -177,7 +177,7 @@ edits: their gray state changes the menus.
 
 SHL-39: A context menu is a popup of kit items made through `sdlPopupMenu`. It ends with "Report feedback on <the
 thing>…". A right click that no view takes, in a dialog or a pop-out, opens a menu with only that item. A text field has
-its own menu and gets none. On the New page the report names the page and its choices (the kind of map, the format,
+its edit menu (Cut, Copy, Paste), with the same item at its end. On the New page the report names the page and its choices (the kind of map, the format,
 Start from, the features, the settings), not only the workspace.
 
 SHL-40: View > Quick access > Find command (Ctrl+P) lists each item of the menu bar and the on-or-off options of Program options.

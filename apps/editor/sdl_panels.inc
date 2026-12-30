@@ -37,6 +37,7 @@ std::vector<kit::MenuItem> sdlTrigMenuKit(const MenuModel& items, const std::fun
 void sdlTrigPopup(draw::View& from, draw::Point at, const std::vector<kit::MenuItem>& items, const std::wstring& pane);
 void sdlMoveLocation(int from, int to);  // (sdl_history.inc)
 struct LocationListPanel final : kit::ListView {
+    std::wstring feedbackName(stardraft::draw::Point p) override { std::wstring t = tip(p); return t.empty() ? L"the location list" : t; }
     // A drag of a row changes the location's ID: only while the list has all the locations in the order of their IDs.
     static bool byNumber() {
         const PaletteSort sort = gSortByMode[int(Mode::Locations)];
@@ -147,6 +148,7 @@ kit::IconButton gLocSortBtnSdl{kit::IconGlyph::ofIcon(int(UiIcon::Sort)), kit::I
 // section: its list open). The View and Sort menus are of that list, and leave the mode as it is.
 struct OtherSearchCatch final : draw::View {
     enum What { Search, Owner, Section } what = Search;
+    std::wstring feedbackName(draw::Point) override { return what == Owner ? L"Owner" : what == Section ? L"Section" : L"Search"; }
     Mode mode = Mode::Terrain;
     bool mouse(const draw::MouseEvent& e) override {
         if (e.kind != draw::MouseKind::Down || e.button != 0) return true;
